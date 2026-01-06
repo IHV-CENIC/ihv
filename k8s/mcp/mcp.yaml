@@ -1,0 +1,65 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: ihv-mcp
+spec:
+  selector:
+    app: ihv-mcp
+  ports:
+    - name: http
+      port: 9291
+      targetPort: 9291
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ihv-mcp
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: ihv-mcp
+  template:
+    metadata:
+      labels:
+        app: ihv-mcp
+    spec:
+      containers:
+        - name: ihv-mcp
+          image: joeording3/ihv-mcp:latest
+          imagePullPolicy: Always
+          ports:
+            - name: http
+              containerPort: 9291
+          env:
+            - name: MCP_HOST
+              value: "0.0.0.0"
+            - name: MCP_PORT
+              value: "9291"
+            - name: QDRANT_URL
+              value: "http://qdrant:6333"
+            - name: QDRANT_COLLECTION
+              value: "ihv_chunks"
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 3
+            periodSeconds: 10
+            timeoutSeconds: 2
+            failureThreshold: 6
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 2
+            failureThreshold: 6
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 1Gi

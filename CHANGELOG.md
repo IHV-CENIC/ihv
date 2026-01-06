@@ -1,0 +1,28 @@
+# Changelog
+
+## 2026-01-06
+
+- Decide on embeddings: local `BAAI/bge-base-en-v1.5` with 768-dim vectors for the Qdrant collection.
+- Decide canonical IDs: deterministic UUIDv5 for `doc_id`/`chunk_id`.
+- Decide PDF chunking policy: ~900-token chunks with ~150-token overlap.
+- Validate local Qdrant workflow and document detached Docker run command.
+- Decide Qdrant collection: `ihv_chunks` with Cosine distance.
+- Add initial PDF per-page text extraction script (`scripts/extract_papers.py`).
+- Add chunking module + CLI to produce stable, overlap-aware chunks (`src/ihv/chunking.py`, `scripts/chunk_pages.py`).
+- Add local embedding + Qdrant upsert scripts (`src/ihv/embeddings.py`, `scripts/embed_chunks.py`, `scripts/upsert_points.py`).
+- Update Python dependencies for embeddings/Qdrant client (`requirements.txt`).
+- Add incremental indexer to skip unchanged PDFs and delete/re-upsert changed docs (`scripts/index_papers.py`, `src/ihv/indexer.py`).
+- Add MCP server exposing exactly `search` and `fetch` backed by Qdrant (`src/ihv/mcp_server.py`, `scripts/run_mcp_server.py`).
+- Add hybrid retrieval in `search` by combining Qdrant vector hits with a lightweight BM25 keyword scorer.
+- Add optional reranking of top-N `search` candidates (enable with `RERANKING=1`).
+- Rewrite README as a concise setup/tutorial for running Qdrant + indexing PDFs + connecting the MCP server from ChatGPT.
+- Choose Local LAN as the initial deployment target and document the LAN URL shape for ChatGPT (`http://<lan-ip>:9291/sse`).
+- Add `GET /health` endpoint and an SSE smoke test script (`scripts/smoke_mcp_sse.py`).
+- Add `QDRANT_API_KEY` support across Qdrant clients and provide `.env.example` for deployment configuration.
+- Add `doc_type` and `path` metadata to Qdrant payloads for future filtering.
+- Add best-effort PDF metadata extraction and propagate `authors`/`year`/`language` into chunk payloads.
+- Add a single-container Docker image that bundles Qdrant + the MCP server (`Dockerfile`, `docker/supervisord.conf`).
+- Add Kubernetes manifests to run Qdrant as a persistent single-replica StatefulSet (`k8s/qdrant/qdrant.yaml`) and document in-cluster usage.
+- Add an MCP-only container definition (`Dockerfile.mcp`) plus Kubernetes Service/Deployment/Ingress manifests for exposing the MCP server in-cluster (`k8s/mcp/*`).
+- Document how to create a public HTTPS tunnel for the MCP server via ngrok (plus a small helper script).
+- Add a macOS LaunchAgent + bootstrap script to auto-start the MCP server and ngrok tunnel on login, and fix the ngrok helper invocation.

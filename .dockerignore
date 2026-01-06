@@ -1,0 +1,14 @@
+.git
+.gitignore
+__pycache__
+**/__pycache__
+**/*.pyc
+.venv
+.env
+.env.*
+qdrant_storage
+qdrant_storage/**
+data
+data/**
+papers
+papers/**
