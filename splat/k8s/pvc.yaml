@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: __PVC_NAME__
+spec:
+  accessModes:
+    - ReadWriteMany
+  # Prefer CephFS for RWX; on Nautilus, the "pacific" class is typically the west-coast option.
+  # If your jobs need to run elsewhere, change this to the appropriate rook-cephfs-* class.
+  storageClassName: rook-cephfs-pacific
+  resources:
+    requests:
+      storage: 200Gi

@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Site-local defaults for Nautilus runs.
+#
+# Copy to `site_env.sh` (which is gitignored) and fill in your values.
+
+# Kubernetes
+export K8S_NAMESPACE="ordingj"
+
+# Ceph S3
+# NOTE: Bucket names are per-user/project; pick one you control.
+export S3_BUCKET="REPLACE_ME_BUCKET"
+
+# Secret name in your namespace that contains AWS creds (+ S3_ENDPOINT_URL).
+export S3_SECRET_NAME="s3-credentials"

@@ -1,0 +1,54 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: s3-mkbucket-__RUN_ID__
+spec:
+  backoffLimit: 0
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: mkbucket
+          image: amazon/aws-cli:2.15.57
+          imagePullPolicy: IfNotPresent
+          envFrom:
+            - secretRef:
+                name: __S3_SECRET_NAME__
+          env:
+            - name: S3_BUCKET
+              value: "__S3_BUCKET__"
+            - name: AWS_DEFAULT_REGION
+              value: "us-east-1"
+            - name: AWS_EC2_METADATA_DISABLED
+              value: "true"
+          command: ["sh", "-c"]
+          args:
+            - |
+              set -eu
+              if [ -z "${S3_BUCKET:-}" ]; then
+                echo "Missing S3_BUCKET" >&2
+                exit 2
+              fi
+
+              if [ -n "${S3_ENDPOINT_URL:-}" ]; then
+                AWS_ENDPOINT_ARGS="--endpoint-url ${S3_ENDPOINT_URL}"
+              else
+                AWS_ENDPOINT_ARGS=""
+              fi
+
+              echo "Checking bucket: ${S3_BUCKET}" >&2
+              if aws ${AWS_ENDPOINT_ARGS} s3api head-bucket --bucket "${S3_BUCKET}" 2>/dev/null; then
+                echo "OK: bucket exists (and credentials can access it): ${S3_BUCKET}" >&2
+                exit 0
+              fi
+
+              echo "Creating bucket: ${S3_BUCKET}" >&2
+              aws ${AWS_ENDPOINT_ARGS} s3api create-bucket --bucket "${S3_BUCKET}" >/dev/null
+              echo "OK: bucket created: ${S3_BUCKET}" >&2
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "120m"
+              memory: "154Mi"

@@ -1,0 +1,56 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: upload-__SCENE_ID__-__RUN_ID__
+spec:
+  backoffLimit: 0
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: upload
+          image: amazon/aws-cli:2.15.57
+          imagePullPolicy: IfNotPresent
+          envFrom:
+            - secretRef:
+                name: __S3_SECRET_NAME__
+          env:
+            - name: S3_BUCKET
+              value: "__S3_BUCKET__"
+            - name: S3_PREFIX_OUT
+              value: "__S3_PREFIX_OUT__"
+            - name: AWS_EC2_METADATA_DISABLED
+              value: "true"
+          command: ["sh", "-c"]
+          args:
+            - |
+              set -eu
+              if [ -n "${S3_ENDPOINT_URL:-}" ]; then
+                AWS_ENDPOINT_ARGS="--endpoint-url ${S3_ENDPOINT_URL}"
+              else
+                AWS_ENDPOINT_ARGS=""
+              fi
+
+              # Upload trainer outputs (if present)
+              if [ -d /work/out ]; then
+                aws ${AWS_ENDPOINT_ARGS} s3 sync --no-progress /work/out "s3://${S3_BUCKET}/${S3_PREFIX_OUT%/}/out/"
+              fi
+
+              # Upload logs (if present)
+              if [ -d /work/logs ]; then
+                aws ${AWS_ENDPOINT_ARGS} s3 sync --no-progress /work/logs "s3://${S3_BUCKET}/${S3_PREFIX_OUT%/}/logs/"
+              fi
+          volumeMounts:
+            - name: work
+              mountPath: /work
+          resources:
+            requests:
+              cpu: "1"
+              memory: "1Gi"
+            limits:
+              cpu: "2"
+              memory: "2Gi"
+      volumes:
+        - name: work
+          persistentVolumeClaim:
+            claimName: __PVC_NAME__

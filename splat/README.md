@@ -1,5 +1,3 @@
-README.md
-
 # Gaussian Splatting on NRP/Nautilus Kubernetes (COLMAP → 3DGS)
 
 This repo is a framework for running a reproducible, per-scene pipeline on the NRP/Nautilus Kubernetes cluster:
@@ -45,12 +43,13 @@ Per scene, we run two Jobs sharing a workspace PVC:
 - Downloads images from Ceph S3 → `/work/input/images`
 - Runs COLMAP feature extraction / matching / mapping
 - Writes outputs to `/work/colmap/...`
+- Uploads COLMAP artifacts + logs back to Ceph S3 under `S3_PREFIX_OUT` (can be disabled with `UPLOAD_S3=0`)
 
 ### Job B: `train-3dgs` (GPU)
 
 - Reads COLMAP results from `/work/colmap/...`
 - Converts to trainer format (if needed)
-- Trains gaussians
+- Trains gaussians (default implementation uses Nerfstudio `splatfacto`)
 - Writes outputs to `/work/out/...`
 - Uploads to Ceph S3
 
@@ -104,6 +103,7 @@ Why two Jobs?
 
 - A Nautilus namespace and kubeconfig context
 - Ceph S3 credentials (access key / secret key)
+- A Ceph S3 bucket name you own (get/create via the Nautilus portal: https://nrp.ai/s3token/)
 - A container registry you can push to (NRP GitLab registry is common, but any accessible registry works)
 
 ---
@@ -126,8 +126,14 @@ Why two Jobs?
 
 PVC access mode choice:
 
-- If jobs run sequentially (Job A then Job B), `ReadWriteOnce` block storage is usually enough.
-- If you want to mount the same volume from multiple pods at once, use a `ReadWriteMany` filesystem PVC (CephFS).
+- For concurrent mounts (e.g., debugging pod + running jobs, or other helpers), you need `ReadWriteMany` (RWX) from a filesystem storage class (typically CephFS on Nautilus).
+- `ReadWriteOnce` (RWO) can work if you guarantee only one pod mounts the PVC at a time.
+
+### Volume expansion / cleanup
+
+- Expansion: if your StorageClass supports it, you can increase PVC size by editing `spec.resources.requests.storage` and re-applying the manifest.
+- Cleanup: runs can accumulate large intermediate data (`/work/input/images`, `/work/colmap`, `/work/out`). Prefer uploading results to S3, then delete or re-create the per-scene PVC to reclaim space.
+- Debugging: you can mount the PVC using the debug pod ([splat/k8s/pods/debug-pvc.pod.yaml](splat/k8s/pods/debug-pvc.pod.yaml)) and inspect what’s consuming space.
 
 ### Suggested per-scene directory structure on the PVC
 
@@ -153,140 +159,326 @@ database.db
 
 ### 1) Create PVC
 
-Edit `k8s/pvc.yaml` for size and storageClass, then:
+Edit `k8s/pvc.yaml` for size and `storageClassName`, then:
+
+Default in this repo: `storageClassName: rook-cephfs-pacific` (CephFS RWX; west-coast).
 
 ```bash
 kubectl apply -f k8s/pvc.yaml
+```
 
-2) Create S3 credentials secret
+### 2) Create S3 credentials secret
 
-Template file: k8s/secrets/s3-credentials-secret.yaml (fill in values or create via CLI)
+Template file: k8s/secrets/s3-credentials-secret.yaml.example (copy locally or create via CLI)
 
 Example via CLI:
 
+```bash
 kubectl create secret generic s3-credentials \
   --from-literal=AWS_ACCESS_KEY_ID='...' \
   --from-literal=AWS_SECRET_ACCESS_KEY='...'
+```
 
 If you need to set a Ceph S3 endpoint, you can pass it as an env var (example):
 
-kubectl patch secret s3-credentials -p='{"stringData":{"S3_ENDPOINT_URL":"http://<in-cluster-ceph-s3-endpoint>"}}'
+````bash
+# West pool (default) in-cluster endpoint (recommended for Jobs):
+#   http://rook-ceph-rgw-nautiluss3.rook
+# Outside-cluster (e.g., from your laptop):
+#   https://s3-west.nrp-nautilus.io
+# See: https://nrp.ai/documentation/userdocs/storage/ceph-s3/
+kubectl -n <namespace> patch secret s3-credentials -p='{"stringData":{"S3_ENDPOINT_URL":"http://rook-ceph-rgw-nautiluss3.rook"}}'
 
-3) (Optional) Registry image pull secret
+Create a bucket (if you don’t already have one):
+
+- Recommended: use the Nautilus portal: https://nrp.ai/s3token/
+- Or create it in-cluster using your existing `s3-credentials` Secret:
+
+```bash
+export K8S_NAMESPACE=<namespace>
+export S3_BUCKET=<your-bucket-name>
+
+./splat/scripts/create_s3_bucket.sh
+````
+
+````
+
+### 3) (Optional) Registry image pull secret
 
 Only needed if your container images are in a private registry:
 
+Template file: `k8s/secrets/image-pull-secret.yaml.example` (recommended: generate via CLI and keep the real file untracked)
+
+```bash
 kubectl create secret docker-registry regcred \
   --docker-server=<registry> \
   --docker-username=<user> \
   --docker-password=<token> \
   --docker-email=<email>
+````
 
-4) Build and push images
+### 4) Build and push images
 
 Build:
 
+```bash
 docker build -t <registry>/<namespace>/colmap-runner:latest images/colmap-runner
 docker build -t <registry>/<namespace>/splat-trainer:latest images/splat-trainer
+```
+
+Notes:
+
+- The trainer image installs Nerfstudio from GitHub; pin it via build args:
+  - Default is pinned in the Dockerfile: `50e0e3c70c775e89333256213363badbf074f29d`
+  - Override via `--build-arg NERFSTUDIO_GIT_REF=<commit-or-tag>`
+  - `--build-arg TORCH_CUDA_INDEX_URL=https://download.pytorch.org/whl/cu121`
+- Or use the helper script [splat/scripts/build_push.sh](splat/scripts/build_push.sh):
+  - Forwards `NERFSTUDIO_GIT_REF` and `TORCH_CUDA_INDEX_URL` env vars as build args.
+  - If `TAG` is not set, it auto-tags images as `ns-<nerfstudio_ref_short>` for traceability.
 
 Push:
 
+```bash
 docker push <registry>/<namespace>/colmap-runner:latest
 docker push <registry>/<namespace>/splat-trainer:latest
+```
 
-
-⸻
+---
 
 Configure a scene (scaffold)
 
 We assume each scene is stored in Ceph S3 as:
- • s3://<bucket>/scenes/<scene_id>/images/  (inputs)
- • s3://<bucket>/scenes/<scene_id>/artifacts/ (outputs)
+
+- s3://{bucket}/scenes/{scene_id}/images/ (inputs)
+- s3://{bucket}/scenes/{scene_id}/artifacts/ (outputs)
 
 Set scene-specific values in one place (recommended):
- • scripts/scene_env.sh exports:
- • SCENE_ID
- • S3_BUCKET
- • S3_PREFIX_IN
- • S3_PREFIX_OUT
- • RUN_ID
- • any COLMAP/training presets you want
+• scripts/scene_env.sh exports:
+• SCENE_ID
+• S3_BUCKET
+• S3_PREFIX_IN
+• S3_PREFIX_OUT
+• RUN_ID
+• any COLMAP/training presets you want
 
-⸻
+Alternative (recommended for reproducibility): a single scene manifest file.
 
-Run the pipeline (recommended: sequential Jobs)
+- Example manifest: [splat/scenes/example-scene.json](splat/scenes/example-scene.json)
+- Submit from manifest:
 
-1) Submit COLMAP Job
+```bash
+python3 splat/scripts/submit_scene_manifest.py splat/scenes/example-scene.json
+```
 
-kubectl apply -f k8s/jobs/colmap-sfm.job.yaml
-./scripts/wait_job.sh colmap-sfm-${SCENE_ID}
+---
 
-2) Submit Training Job (GPU)
+Run the pipeline (recommended: submit script)
 
-kubectl apply -f k8s/jobs/train-3dgs.job.yaml
-./scripts/wait_job.sh train-3dgs-${SCENE_ID}
+The manifests under `k8s/jobs/` are templates (they contain `__TOKENS__`). Use the submit script, which renders the templates and submits the Jobs in order.
 
-3) Upload artifacts (if not done inside the training job)
+```bash
+# From the splat/ directory
+source ./scripts/scene_env.sh
 
-kubectl apply -f k8s/jobs/upload.job.yaml
-./scripts/wait_job.sh upload-${SCENE_ID}
+# Optional: run uploads as a separate CPU Job (instead of inside the GPU pod)
+# export SUBMIT_UPLOAD_JOB=1
 
+./scripts/submit_scene.sh
+```
 
-⸻
+---
+
+## Run via Argo Workflows (available)
+
+This uses the same two containers and the same PVC/S3 approach, but runs as a DAG.
+
+1. Set GPU concurrency (semaphore)
+
+```bash
+kubectl apply -f splat/k8s/argo/gpu-semaphore.configmap.yaml
+```
+
+1. Submit the workflow
+
+The workflow manifest is [splat/k8s/argo/colmap-train.workflow.yaml](splat/k8s/argo/colmap-train.workflow.yaml). Submit it with parameters:
+
+```bash
+argo submit -n <namespace> -f splat/k8s/argo/colmap-train.workflow.yaml \
+  -p pvcName=<pvc-name> \
+  -p colmapImage=<registry>/<namespace>/colmap-runner:latest \
+  -p trainImage=<registry>/<namespace>/splat-trainer:latest \
+  -p s3SecretName=s3-credentials \
+  -p s3Bucket=<bucket> \
+  -p s3PrefixIn=<prefix-to-images> \
+  -p s3PrefixOut=<prefix-to-artifacts> \
+  -p colmapPreset=sequential \
+  -p trainGpuCount=1 \
+  -p sceneId=<scene-id> \
+  -p runId=<run-id>
+```
+
+Kustomize option (per-scene overlays):
+
+- Base: [splat/k8s/kustomization.yaml](splat/k8s/kustomization.yaml)
+- Example overlay: [splat/k8s/overlays/example-scene](splat/k8s/overlays/example-scene)
+
+Apply the example (edit values first):
+
+```bash
+kubectl apply -k splat/k8s/overlays/example-scene
+```
+
+---
+
+## GPU compatibility smoke test
+
+This verifies that your chosen trainer image can see a GPU and that PyTorch CUDA is functional on the node.
+
+Prereqs:
+
+- You have pushed your trainer image to a registry accessible from Nautilus.
+
+Run:
+
+```bash
+export K8S_NAMESPACE=<namespace>
+export TRAIN_IMAGE=<registry>/<namespace>/splat-trainer:latest
+export TRAIN_GPU_COUNT=1
+
+./scripts/submit_gpu_smoke.sh
+```
+
+Then:
+
+```bash
+kubectl -n <namespace> logs -f job/gpu-smoke-<run-id>
+```
+
+If the job exits non-zero, check the logs for `torch.cuda.is_available()` and `nvidia-smi` output.
+
+---
+
+## Nerfstudio (splatfacto) inputs and outputs (current default)
+
+Inputs expected on the shared PVC:
+
+- Images: `/work/input/images` (staged from S3 by the COLMAP job)
+- COLMAP database: `/work/colmap/database.db`
+- COLMAP sparse model root: `/work/colmap/sparse/` (we copy the first model to the Nerfstudio dataset)
+
+What the trainer job generates:
+
+- Nerfstudio dataset: `/work/train/nerfstudio` (symlinked images + copied COLMAP model + generated metadata)
+- Training outputs: `/work/out/nerfstudio` (keep the entire directory; it contains experiment outputs such as configs, checkpoints/models, exports, renders, and metrics depending on method/settings)
+- Logs: `/work/logs/ns-process-data.log`, `/work/logs/train.log`
+
+For S3 uploads, the training container syncs the output directory to `s3://$S3_BUCKET/$S3_PREFIX_OUT` when `UPLOAD_S3=1`.
+
+If you want uploads to run as a separate CPU Job (instead of inside the GPU training pod), set `SUBMIT_UPLOAD_JOB=1` when calling `./scripts/submit_scene.sh`. This defaults the training job to `UPLOAD_S3=0` and runs `upload-<scene>-<run>` after training.
+
+---
+
+## CI (optional): build and push images on tag
+
+This repo includes a GitHub Actions workflow that builds the two splat images when you push a tag matching `splat-*`.
+
+Required GitHub Actions secrets:
+
+- `SPLAT_REGISTRY_HOST` (e.g. `ghcr.io` or `registry.example.com`)
+- `SPLAT_REGISTRY_USERNAME`
+- `SPLAT_REGISTRY_PASSWORD`
+- `SPLAT_REGISTRY_REPO` (e.g. `registry.example.com/myteam`)
+
+Workflow file: [.github/workflows/splat-images.yml](.github/workflows/splat-images.yml)
+
+---
+
+## Helm (optional): Argo WorkflowTemplate chart
+
+If you prefer Helm for installing the Argo semaphore + a reusable `WorkflowTemplate`, see:
+
+- Chart: [splat/helm/splat-argo](splat/helm/splat-argo)
+
+Install (example):
+
+```bash
+helm upgrade --install splat-argo ./splat/helm/splat-argo -n <namespace>
+```
+
+Then submit via Argo using the installed template:
+
+```bash
+argo submit -n <namespace> --from workflowtemplate/splat-pipeline \
+  -p pvcName=<pvc-name> \
+  -p colmapImage=<registry>/<namespace>/colmap-runner:latest \
+  -p trainImage=<registry>/<namespace>/splat-trainer:latest \
+  -p s3SecretName=s3-credentials \
+  -p s3Bucket=<bucket> \
+  -p s3PrefixIn=<prefix-to-images> \
+  -p s3PrefixOut=<prefix-to-artifacts> \
+  -p colmapPreset=sequential \
+  -p trainGpuCount=1 \
+  -p sceneId=<scene-id> \
+  -p runId=<run-id>
+```
+
+---
 
 Resource sizing (starting point)
 
 COLMAP Job (CPU/RAM heavy):
- • CPU: 16–64 cores
- • RAM: 64–256 GiB
+• CPU: 16–64 cores
+• RAM: 64–256 GiB
 
 Training Job (GPU heavy):
- • GPU: 1
- • CPU: 8–16 cores
- • RAM: 32–64 GiB
+• GPU: 1
+• CPU: 8–16 cores
+• RAM: 32–64 GiB
 
 Tune based on:
- • image count / resolution
- • matching strategy (sequential vs exhaustive)
- • trainer memory footprint
+• image count / resolution
+• matching strategy (sequential vs exhaustive)
+• trainer memory footprint
 
-⸻
+---
 
 Performance tuning checklist
 
 COLMAP
- • Use sequential matching for video-like frames
- • Consider downscaling for SfM (keep originals if trainer benefits)
- • Keep database + images on PVC (avoid streaming directly from object storage)
- • Prefer fast local scratch when available (node-local ephemeral + PVC for persist)
+• Use sequential matching for video-like frames
+• Consider downscaling for SfM (keep originals if trainer benefits)
+• Keep database + images on PVC (avoid streaming directly from object storage)
+• Prefer fast local scratch when available (node-local ephemeral + PVC for persist)
 
 Training
- • Ensure data is local on the PVC before training begins
- • Enable mixed precision if supported by your trainer
- • Save checkpoints periodically (so failed jobs don’t waste all time)
+• Ensure data is local on the PVC before training begins
+• Enable mixed precision if supported by your trainer
+• Save checkpoints periodically (so failed jobs don’t waste all time)
 
-⸻
+---
 
 Debugging / operations
 
 Get logs:
 
+```bash
 kubectl logs job/colmap-sfm-${SCENE_ID} -c colmap
-kubectl logs job/train-3dgs-${SCENE_ID} -c trainer
+kubectl logs job/train-3dgs-${SCENE_ID} -c train
+```
 
 Inspect outputs by launching a short-lived debug job that mounts the PVC (avoid long-running sleep loops).
 
 Common failure points:
- • insufficient RAM during COLMAP mapping
- • slow I/O from object storage (ensure you stage to PVC first)
- • wrong GPU resource request or no GPU nodes available
- • path mismatches between conversion output and trainer input
+• insufficient RAM during COLMAP mapping
+• slow I/O from object storage (ensure you stage to PVC first)
+• wrong GPU resource request or no GPU nodes available
+• path mismatches between conversion output and trainer input
 
-⸻
+---
 
 Security notes
- • Keep S3 keys in Kubernetes Secrets; never bake into images.
- • Prefer least-privilege bucket access if possible (separate read-only for inputs vs write for outputs).
+• Keep S3 keys in Kubernetes Secrets; never bake into images.
+• Prefer least-privilege bucket access if possible (separate read-only for inputs vs write for outputs).
 
 ⸻
 
@@ -297,5 +489,4 @@ COLMAP and your chosen 3DGS implementation have their own licenses; ensure compa
 
 ---
 
-A few Nautilus policy items that directly influenced the framework (Jobs vs pods, interactive time limits, and avoiding sleep infinity) are documented in Nautilus user docs.  ￼ Ceph S3 access/credentials are described in the Ceph S3 docs.  ￼ GPU job behavior and GPU-type selection are covered in the GPU Pods docs.  ￼
-```
+A few Nautilus policy items that directly influenced the framework (Jobs vs pods, interactive time limits, and avoiding sleep infinity) are documented in Nautilus user docs. Ceph S3 access/credentials are described in the Ceph S3 docs. GPU job behavior and GPU-type selection are covered in the GPU Pods docs.

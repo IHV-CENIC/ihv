@@ -26,3 +26,19 @@
 - Add an MCP-only container definition (`Dockerfile.mcp`) plus Kubernetes Service/Deployment/Ingress manifests for exposing the MCP server in-cluster (`k8s/mcp/*`).
 - Document how to create a public HTTPS tunnel for the MCP server via ngrok (plus a small helper script).
 - Add a macOS LaunchAgent + bootstrap script to auto-start the MCP server and ngrok tunnel on login, and fix the ngrok helper invocation.
+
+## 2026-01-08
+
+- Add Ruff configuration (line length 95) and a dev requirements file for Python formatting/linting (`pyproject.toml`, `requirements-dev.txt`).
+- Add Prettier configuration (print width 95) and npm scripts for formatting non-Python files (`.prettierrc.json`, `.prettierignore`, `package.json`).
+- Align common Python linters with 95-char lines via `setup.cfg` (flake8/pycodestyle).
+- Harden MCP SSE reliability behind HAProxy ingress by setting long server/tunnel timeouts (`k8s/mcp/ingress.yaml`).
+- Add configurable Qdrant client timeouts via `QDRANT_TIMEOUT_SECONDS` (deployment env + client initialization) to fail fast on stalled requests (`k8s/mcp/mcp.yaml`, `src/ihv/mcp_server.py`).
+- Add a GPU compatibility smoke-test Job for the splat trainer image and document Nerfstudio input/output expectations (`splat/k8s/jobs/gpu-smoke.job.yaml`, `splat/scripts/submit_gpu_smoke.sh`, `splat/README.md`).
+- Add optional GitHub Actions workflow to build and push splat images on `splat-*` tags (`.github/workflows/splat-images.yml`).
+- Add a template for Kubernetes registry imagePullSecrets for private registries (`splat/k8s/secrets/image-pull-secret.yaml.example`).
+- Add a minimal kustomize base + example per-scene overlay for Argo workflow submissions (`splat/k8s/kustomization.yaml`, `splat/k8s/overlays/example-scene/*`).
+- Add an optional Helm chart that installs an Argo GPU semaphore ConfigMap and a reusable `WorkflowTemplate` for the splat pipeline (`splat/helm/splat-argo/*`).
+- Add a simple JSON scene-manifest format and a helper to submit per-scene Jobs from that manifest (`splat/scenes/example-scene.json`, `splat/scripts/submit_scene_manifest.py`).
+- Record key software versions and run parameters into `/work/logs/versions.json` (COLMAP + trainer) and into trainer outputs under `/work/out/nerfstudio/metadata/versions.json` (`splat/images/colmap-runner/run_colmap.sh`, `splat/images/splat-trainer/run_train.sh`).
+- Add optional separate S3 upload Job support in the manual submission script, and template the upload manifest (`splat/scripts/submit_scene.sh`, `splat/k8s/jobs/upload.job.yaml`, `splat/k8s/jobs/train-3dgs.job.yaml`).

@@ -1,0 +1,161 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Workflow
+metadata:
+  generateName: splat-
+spec:
+  entrypoint: pipeline
+  arguments:
+    parameters:
+      - name: pvcName
+        value: splat-work
+      - name: colmapImage
+        value: REPLACE_ME/colmap-runner:latest
+      - name: trainImage
+        value: REPLACE_ME/splat-trainer:latest
+      - name: s3SecretName
+        value: s3-credentials
+      - name: s3Bucket
+        value: REPLACE_ME_BUCKET
+      - name: s3PrefixIn
+        value: path/to/images/
+      - name: s3PrefixOut
+        value: splat-artifacts/example-scene/
+      - name: colmapPreset
+        value: sequential
+      - name: trainGpuCount
+        value: "1"
+      - name: sceneId
+        value: example-scene
+      - name: runId
+        value: ""
+      - name: gpuSemaphoreConfigMap
+        value: splat-gpu-semaphore
+      - name: gpuSemaphoreKey
+        value: gpu
+
+  templates:
+    - name: pipeline
+      steps:
+        - - name: colmap
+            template: colmap
+        - - name: train
+            template: train
+
+    - name: colmap
+      retryStrategy:
+        limit: "2"
+        retryPolicy: "Always"
+        backoff:
+          duration: "30s"
+          factor: 2
+          maxDuration: "10m"
+      container:
+        image: "{{workflow.parameters.colmapImage}}"
+        imagePullPolicy: IfNotPresent
+        envFrom:
+          - secretRef:
+              name: "{{workflow.parameters.s3SecretName}}"
+        env:
+          - name: COLMAP_IMAGE
+            value: "{{workflow.parameters.colmapImage}}"
+          - name: K8S_POD_NAME
+            valueFrom:
+              fieldRef:
+                fieldPath: metadata.name
+          - name: K8S_NAMESPACE
+            valueFrom:
+              fieldRef:
+                fieldPath: metadata.namespace
+          - name: S3_BUCKET
+            value: "{{workflow.parameters.s3Bucket}}"
+          - name: S3_PREFIX_IN
+            value: "{{workflow.parameters.s3PrefixIn}}"
+          - name: S3_PREFIX_OUT
+            value: "{{workflow.parameters.s3PrefixOut}}"
+          - name: UPLOAD_S3
+            value: "1"
+          - name: COLMAP_PRESET
+            value: "{{workflow.parameters.colmapPreset}}"
+          - name: IMAGES_DIR
+            value: "/work/input/images"
+      volumeMounts:
+        - name: work
+          mountPath: /work
+      resources:
+        requests:
+          cpu: "4"
+          memory: "16Gi"
+        limits:
+          cpu: "8"
+          memory: "32Gi"
+
+    - name: train
+      synchronization:
+        semaphore:
+          configMapKeyRef:
+            name: "{{workflow.parameters.gpuSemaphoreConfigMap}}"
+            key: "{{workflow.parameters.gpuSemaphoreKey}}"
+      retryStrategy:
+        limit: "2"
+        retryPolicy: "Always"
+        backoff:
+          duration: "30s"
+          factor: 2
+          maxDuration: "10m"
+      container:
+        image: "{{workflow.parameters.trainImage}}"
+        imagePullPolicy: IfNotPresent
+        envFrom:
+          - secretRef:
+              name: "{{workflow.parameters.s3SecretName}}"
+        env:
+          - name: TRAIN_IMAGE
+            value: "{{workflow.parameters.trainImage}}"
+          - name: K8S_POD_NAME
+            valueFrom:
+              fieldRef:
+                fieldPath: metadata.name
+          - name: K8S_NAMESPACE
+            valueFrom:
+              fieldRef:
+                fieldPath: metadata.namespace
+          - name: S3_BUCKET
+            value: "{{workflow.parameters.s3Bucket}}"
+          - name: S3_PREFIX_OUT
+            value: "{{workflow.parameters.s3PrefixOut}}"
+          - name: METHOD
+            value: "nerfstudio"
+          - name: SCENE_ID
+            value: "{{workflow.parameters.sceneId}}"
+          - name: RUN_ID
+            value: "{{workflow.parameters.runId}}"
+          - name: UPLOAD_S3
+            value: "1"
+          - name: NS_METHOD
+            value: "splatfacto"
+          - name: NS_DATASET_DIR
+            value: "/work/train/nerfstudio"
+          - name: NS_OUTPUT_ROOT
+            value: "/work/out"
+          - name: NS_EXPERIMENT_NAME
+            value: "{{workflow.parameters.sceneId}}"
+          - name: NS_TIMESTAMP
+            value: "{{workflow.parameters.runId}}"
+      volumeMounts:
+        - name: work
+          mountPath: /work
+      resources:
+        requests:
+          cpu: "4"
+          memory: "16Gi"
+          nvidia.com/gpu: "{{workflow.parameters.trainGpuCount}}"
+        limits:
+          cpu: "8"
+          memory: "32Gi"
+          nvidia.com/gpu: "{{workflow.parameters.trainGpuCount}}"
+
+  volumeClaimTemplates: []
+  volumes:
+    - name: work
+      persistentVolumeClaim:
+        claimName: "{{workflow.parameters.pvcName}}"

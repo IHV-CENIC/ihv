@@ -1,0 +1,45 @@
+# Splat subproject ignore rules
+
+# Local kube contexts / creds
+kubeconfig
+*.kubeconfig
+
+# Local filled-in secrets (never commit)
+k8s/secrets/*.local.yaml
+k8s/secrets/s3-credentials-secret.yaml
+
+# Common artifacts
+/work/
+logs/
+
+# COLMAP outputs
+colmap/
+*.db
+
+# Training outputs
+out/
+runs/
+checkpoints/
+*.ckpt
+*.pth
+
+# Large media / datasets
+input/
+input/images/
+*.jpg
+*.jpeg
+*.png
+*.tif
+*.tiff
+*.heic
+*.mp4
+
+# OS/editor
+.DS_Store
+.vscode/
+.idea/
+
+# Python
+__pycache__/
+*.pyc
+.venv/

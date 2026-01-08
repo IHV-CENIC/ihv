@@ -1,0 +1,31 @@
+{
+  "scene_id": "example-scene",
+  "k8s_namespace": "ordingj",
+  "pvc_name": "splat-work",
+
+  "images": {
+    "s3_bucket": "REPLACE_ME_BUCKET",
+    "s3_prefix_in": "path/to/images/"
+  },
+
+  "artifacts": {
+    "s3_prefix_out": "splat-artifacts/example-scene/"
+  },
+
+  "s3": {
+    "secret_name": "s3-credentials",
+    "endpoint_url": ""
+  },
+
+  "colmap": {
+    "preset": "sequential"
+  },
+
+  "train": {
+    "image": "REPLACE_ME/splat-trainer:latest",
+    "gpu_count": 1
+  },
+
+  "colmap_image": "REPLACE_ME/colmap-runner:latest",
+  "run_id": ""
+}

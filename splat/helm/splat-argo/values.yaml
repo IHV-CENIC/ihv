@@ -1,0 +1,22 @@
+gpuSemaphore:
+  name: splat-gpu-semaphore
+  key: gpu
+  count: 4
+
+workflowTemplate:
+  name: splat-pipeline
+
+  # Defaults for Argo parameters; override at submit time or via Helm values.
+  parameters:
+    pvcName: ""
+    colmapImage: ""
+    trainImage: ""
+    s3SecretName: s3-credentials
+    s3Bucket: ""
+    s3PrefixIn: ""
+    s3PrefixOut: ""
+    s3EndpointUrl: ""
+    colmapPreset: sequential
+    trainGpuCount: "1"
+    sceneId: ""
+    runId: ""

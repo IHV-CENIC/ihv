@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: splat-gpu-semaphore
+data:
+  # Argo semaphore value: max number of concurrent GPU-consuming steps
+  gpu: "4"

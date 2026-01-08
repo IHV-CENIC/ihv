@@ -28,6 +28,13 @@ __pycache__/
 .vscode/
 .idea/
 
+# --- Splat: keep Kubernetes Secrets untracked ---
+splat/k8s/secrets/s3-credentials-secret.yaml
+splat/k8s/secrets/image-pull-secret.yaml
+
+# Site-local splat config (bucket/namespace/etc)
+splat/scripts/site_env.sh
+
 # --- Node / Prettier ---
 node_modules/
 package-lock.json
