@@ -16,9 +16,7 @@ def main() -> int:
         iter_pdf_files,
     )
 
-    parser = argparse.ArgumentParser(
-        description="Extract per-page text from PDFs."
-    )
+    parser = argparse.ArgumentParser(description="Extract per-page text from PDFs.")
     parser.add_argument(
         "--papers-dir",
         default="papers",
@@ -56,9 +54,7 @@ def main() -> int:
                 f.write(json.dumps(record, ensure_ascii=False) + "\n")
                 count_pages += 1
 
-    print(
-        f"Extracted {count_pages} pages from {count_files} PDFs -> {out_path}"
-    )
+    print(f"Extracted {count_pages} pages from {count_files} PDFs -> {out_path}")
     return 0
 
 

@@ -31,9 +31,7 @@ def _ensure_collection(
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(
-        description="Upsert JSONL points into Qdrant"
-    )
+    parser = argparse.ArgumentParser(description="Upsert JSONL points into Qdrant")
     parser.add_argument(
         "--points",
         default="data/points.jsonl",
@@ -70,7 +68,7 @@ def main() -> int:
 
     upserted = 0
     for i in range(0, len(raw_points), args.batch_size):
-        batch = raw_points[i:i+args.batch_size]
+        batch = raw_points[i : i + args.batch_size]
         points = [
             PointStruct(
                 id=p["id"],

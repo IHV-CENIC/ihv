@@ -19,9 +19,7 @@ def main() -> int:
     )
 
     parser = argparse.ArgumentParser(
-        description=(
-            "Chunk extracted PDF pages into overlapping text chunks."
-        )
+        description=("Chunk extracted PDF pages into overlapping text chunks.")
     )
     parser.add_argument(
         "--pages",

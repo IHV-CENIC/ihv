@@ -87,9 +87,7 @@ def load_state(state_path: Path) -> dict:
     docs = state.get("docs")
     if isinstance(docs, dict):
         state["docs"] = {
-            k: v
-            for k, v in docs.items()
-            if Path(k).name and not Path(k).name.startswith("._")
+            k: v for k, v in docs.items() if Path(k).name and not Path(k).name.startswith("._")
         }
     return state
 
@@ -156,37 +154,30 @@ def index_papers(
     embedding_threads_env = os.environ.get("EMBEDDING_THREADS", "")
     embedding_threads = (
         int(embedding_threads_env)
-        if embedding_threads_env.strip().isdigit()
-        and int(embedding_threads_env) > 0
+        if embedding_threads_env.strip().isdigit() and int(embedding_threads_env) > 0
         else None
     )
 
-    embedding_cuda = (
-        os.environ.get("EMBEDDING_CUDA", "").strip().lower()
-        in {"1", "true", "yes", "on"}
-    )
+    embedding_cuda = os.environ.get("EMBEDDING_CUDA", "").strip().lower() in {
+        "1",
+        "true",
+        "yes",
+        "on",
+    }
     embedding_device_ids_env = os.environ.get("EMBEDDING_DEVICE_IDS", "")
-    embedding_device_ids = (
-        [
-            int(x)
-            for x in embedding_device_ids_env.split(",")
-            if x.strip().isdigit()
-        ]
-        or None
-    )
+    embedding_device_ids = [
+        int(x) for x in embedding_device_ids_env.split(",") if x.strip().isdigit()
+    ] or None
 
     embedding_batch_env = os.environ.get("EMBEDDING_BATCH_SIZE", "")
     embedding_batch_size = (
         int(embedding_batch_env)
-        if embedding_batch_env.strip().isdigit()
-        and int(embedding_batch_env) > 0
+        if embedding_batch_env.strip().isdigit() and int(embedding_batch_env) > 0
         else 64
     )
 
     def _purge_fastembed_optimized_model() -> None:
-        cache_root = Path(
-            os.environ.get("FASTEMBED_CACHE_PATH", "/tmp/fastembed_cache")
-        )
+        cache_root = Path(os.environ.get("FASTEMBED_CACHE_PATH", "/tmp/fastembed_cache"))
         if not cache_root.exists():
             return
         for optimized in cache_root.rglob("model_optimized.onnx"):
@@ -241,15 +232,11 @@ def index_papers(
         best_overlap = -1
         best_span = 10**9
         for p in parents:
-            overlap = min(child_page_end, p.page_end) - max(
-                child_page_start, p.page_start
-            )
+            overlap = min(child_page_end, p.page_end) - max(child_page_start, p.page_start)
             if overlap < 0:
                 overlap = 0
             span = (p.page_end - p.page_start) + 1
-            if overlap > best_overlap or (
-                overlap == best_overlap and span < best_span
-            ):
+            if overlap > best_overlap or (overlap == best_overlap and span < best_span):
                 best_overlap = overlap
                 best_span = span
                 best_id = p.chunk_id
@@ -386,9 +373,7 @@ def index_papers(
                     return
 
                 for offset in range(0, len(chunks), embedding_batch_size):
-                    batch_chunks = chunks[
-                        offset: offset + embedding_batch_size
-                    ]
+                    batch_chunks = chunks[offset : offset + embedding_batch_size]
                     batch_texts = [c.text for c in batch_chunks]
                     batch_vectors = embedder.embed(batch_texts)
 

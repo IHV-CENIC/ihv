@@ -25,5 +25,5 @@ def embed_texts_batched(
     model_name: str = "BAAI/bge-base-en-v1.5",
 ) -> Iterable[list[list[float]]]:
     for i in range(0, len(texts), batch_size):
-        batch = texts[i:i+batch_size]
+        batch = texts[i : i + batch_size]
         yield embed_texts(batch, model_name=model_name)

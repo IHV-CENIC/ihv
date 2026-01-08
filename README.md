@@ -21,7 +21,7 @@ Tool result shapes follow the OpenAI MCP guide (JSON-encoded strings in a single
 
 ## 1) Prereqs
 
-- Python 3.11+ (3.12 recommended)
+- Confirm Python version supported by deps
 - Docker (for local Qdrant)
 
 Install Python deps:
@@ -30,6 +30,20 @@ Install Python deps:
 python -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
+```
+
+Dev tooling (format/lint):
+
+```bash
+pip install -r requirements-dev.txt
+ruff check .
+ruff format .
+```
+
+```bash
+npm install
+npm run format:check
+npm run format
 ```
 
 Optional: copy a template env file:
@@ -126,7 +140,7 @@ kubectl apply -f k8s/mcp/ingress.yaml
 Notes:
 
 - NRP Nautilus: the Ingress manifest is configured for `ingressClassName: haproxy` and a
-  `*.nrp-nautilus.io` hostname (see https://nrp.ai/documentation/userdocs/tutorial/basic2/).
+  `*.nrp-nautilus.io` hostname (see <https://nrp.ai/documentation/userdocs/tutorial/basic2/>).
 - Choose a unique host under `*.nrp-nautilus.io` and your namespace (this repo currently uses
   `ihv-mcp-ordingj.nrp-nautilus.io` in [k8s/mcp/ingress.yaml](k8s/mcp/ingress.yaml)).
 - The MCP server serves SSE at `/sse/` (so your external URL should end in `/sse/`).

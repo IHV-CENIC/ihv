@@ -58,9 +58,7 @@ async def main() -> int:
         first = text_blocks[0]
         text = getattr(first, "text", None)
         if not isinstance(text, str):
-            raise RuntimeError(
-                f"search() returned non-text content: {type(first)}"
-            )
+            raise RuntimeError(f"search() returned non-text content: {type(first)}")
 
         payload = json.loads(text)
         results = payload.get("results") or []
@@ -76,9 +74,7 @@ async def main() -> int:
             fetched = fetch_res.content[0]
             fetched_text = getattr(fetched, "text", None)
             if not isinstance(fetched_text, str) or not fetched_text.strip():
-                raise RuntimeError(
-                    f"fetch() returned non-text/empty content: {type(fetched)}"
-                )
+                raise RuntimeError(f"fetch() returned non-text/empty content: {type(fetched)}")
 
     return 0
 

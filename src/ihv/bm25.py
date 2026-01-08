@@ -36,9 +36,7 @@ class BM25Index:
 
         tokenized: list[list[str]] = [tokenize(d.text) for d in docs]
         self._doc_len = [len(toks) for toks in tokenized]
-        self._avgdl = (
-            (sum(self._doc_len) / len(self._doc_len)) if self._doc_len else 0.0
-        )
+        self._avgdl = (sum(self._doc_len) / len(self._doc_len)) if self._doc_len else 0.0
 
         # postings[token] -> list of (doc_idx, tf)
         postings: dict[str, list[tuple[int, int]]] = {}
@@ -57,9 +55,7 @@ class BM25Index:
     def docs(self) -> list[BM25Doc]:
         return self._docs
 
-    def search(
-        self, query: str, *, limit: int = 20
-    ) -> list[tuple[BM25Doc, float]]:
+    def search(self, query: str, *, limit: int = 20) -> list[tuple[BM25Doc, float]]:
         if not self._docs:
             return []
 
@@ -84,11 +80,7 @@ class BM25Index:
                 denom = tf + k1 * (1.0 - b + b * (dl / avgdl))
                 scores[doc_idx] += idf * ((tf * (k1 + 1.0)) / (denom or 1.0))
 
-        scored = [
-            (self._docs[i], s)
-            for i, s in enumerate(scores)
-            if s > 0.0
-        ]
+        scored = [(self._docs[i], s) for i, s in enumerate(scores) if s > 0.0]
         scored.sort(key=lambda x: x[1], reverse=True)
         return scored[: max(1, int(limit))]
 

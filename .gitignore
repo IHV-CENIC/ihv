@@ -27,3 +27,10 @@ __pycache__/
 
 .vscode/
 .idea/
+
+# --- Node / Prettier ---
+node_modules/
+package-lock.json
+npm-debug.log*
+yarn.lock
+pnpm-lock.yaml

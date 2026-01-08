@@ -13,8 +13,7 @@ def main() -> int:
 
     parser = argparse.ArgumentParser(
         description=(
-            "Incrementally index PDFs into Qdrant "
-            "(extract -> chunk -> embed -> upsert)."
+            "Incrementally index PDFs into Qdrant (extract -> chunk -> embed -> upsert)."
         ),
     )
     parser.add_argument("--papers-dir", default="papers")
@@ -28,9 +27,7 @@ def main() -> int:
         "--parent-target-tokens",
         type=int,
         default=0,
-        help=(
-            "If >0, also index parent chunks for hierarchical retrieval."
-        ),
+        help=("If >0, also index parent chunks for hierarchical retrieval."),
     )
     parser.add_argument(
         "--parent-overlap-tokens",
@@ -58,9 +55,7 @@ def main() -> int:
     args = parser.parse_args()
 
     max_files = args.max_files if args.max_files > 0 else None
-    parent_target_tokens = (
-        args.parent_target_tokens if args.parent_target_tokens > 0 else None
-    )
+    parent_target_tokens = args.parent_target_tokens if args.parent_target_tokens > 0 else None
 
     result = index_papers(
         papers_dir=Path(args.papers_dir),

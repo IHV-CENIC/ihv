@@ -1,0 +1,29 @@
+[tool.ruff]
+line-length = 95
+indent-width = 4
+
+# Keep Ruff scoped to our code by default.
+src = ["src", "scripts"]
+
+# Common non-source dirs to ignore.
+exclude = [
+  ".git",
+  ".mypy_cache",
+  ".pytest_cache",
+  ".ruff_cache",
+  ".venv",
+  "venv",
+  "__pycache__",
+  "build",
+  "dist",
+  "qdrant_storage",
+  "data",
+  "papers",
+]
+
+[tool.ruff.lint]
+# Be conservative by default; expand if you want stricter linting.
+select = ["E", "F"]
+
+[tool.ruff.format]
+line-ending = "auto"

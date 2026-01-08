@@ -81,6 +81,8 @@ spec:
               value: "http://qdrant:6333"
             - name: QDRANT_COLLECTION
               value: "ihv_chunks"
+            - name: QDRANT_TIMEOUT_SECONDS
+              value: "8"
             - name: HYBRID_RETRIEVAL
               value: "0"
             - name: EMBEDDING_THREADS
