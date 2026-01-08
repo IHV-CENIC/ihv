@@ -60,6 +60,16 @@ def chunk_id_for_doc(doc_id: str, chunk_index: int) -> str:
     return str(uuid.uuid5(_UUID_NAMESPACE, f"chunk:{doc_id}:{chunk_index}"))
 
 
+def chunk_id_for_doc_kind(doc_id: str, *, kind: str, chunk_index: int) -> str:
+    safe_kind = (kind or "chunk").strip() or "chunk"
+    return str(
+        uuid.uuid5(
+            _UUID_NAMESPACE,
+            f"chunk:{safe_kind}:{doc_id}:{chunk_index}",
+        )
+    )
+
+
 def estimate_tokens(text: str) -> int:
     return len(text.split())
 
@@ -90,6 +100,7 @@ def chunk_pages(
     year: int | None = None,
     language: str | None = None,
     last_modified: str,
+    chunk_id_kind: str = "chunk",
 ) -> list[ChunkRecord]:
     pages_list = list(pages)
     if not pages_list:
@@ -123,7 +134,11 @@ def chunk_pages(
 
         chunks.append(
             ChunkRecord(
-                chunk_id=chunk_id_for_doc(doc_id, chunk_index),
+                chunk_id=chunk_id_for_doc_kind(
+                    doc_id,
+                    kind=chunk_id_kind,
+                    chunk_index=chunk_index,
+                ),
                 doc_id=doc_id,
                 chunk_index=chunk_index,
                 source_path=source_path,

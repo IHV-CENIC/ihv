@@ -1,0 +1,29 @@
+# --- System files ---
+.DS_Store
+.AppleDouble
+.LSOverride
+.Spotlight-V100
+.Trashes
+__MACOSX/
+
+# Windows
+Thumbs.db
+Desktop.ini
+
+# --- Repo-specific ---
+# Requested: ignore GitHub config/workflows in this repo
+.github/
+
+# Local Qdrant persistence (if you run the docker command from README)
+qdrant_storage/
+
+# --- Common dev artifacts (safe defaults) ---
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.env
+.env.*
+
+.vscode/
+.idea/

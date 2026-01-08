@@ -6,12 +6,18 @@ This repo is a small self-hosted RAG stack:
 - A FastMCP server exposes exactly two MCP tools: `search(query)` and `fetch(id)`.
 - ChatGPT can call the server over SSE (the `/sse` endpoint) and retrieve grounded chunks.
 
+Tool result shapes follow the OpenAI MCP guide (JSON-encoded strings in a single `text` content item):
+
+- `search(query)` returns `{"results": [{"id","title","url"}, ...]}`
+- `fetch(id)` returns `{"id","title","text","url","metadata"}`
+
 ## Project decisions (already baked in)
 
 - Embeddings: local `fastembed` model `BAAI/bge-base-en-v1.5`
 - Vector size: `768`
 - Qdrant collection: `ihv_chunks` (Cosine distance)
-- Chunking: ~900 tokens with ~150 overlap
+- Default chunking (flat): ~900 tokens with ~150 overlap
+- Optional hierarchical chunking: index child + parent chunks (recommended settings used by the Kubernetes GPU ingestion Job are `300/50` for child and `1200/150` for parent)
 
 ## 1) Prereqs
 
@@ -68,6 +74,7 @@ Notes:
 
 - The manifest uses a `volumeClaimTemplates` PVC requesting `10Gi` (edit as needed).
 - Resource requests/limits are set in the StatefulSet (edit to match your cluster).
+- Qdrant's HTTP health endpoint for Kubernetes probes is `/healthz` (not `/health`).
 
 ## 2c) Run the MCP server on Kubernetes (Service + Ingress)
 
@@ -77,10 +84,37 @@ the in-cluster Qdrant Service (`http://qdrant:6333`).
 Build and push an MCP-only image (no Qdrant) using [Dockerfile.mcp](Dockerfile.mcp), then
 update `image: ihv-mcp:latest` in [k8s/mcp/mcp.yaml](k8s/mcp/mcp.yaml) to your registry.
 
+If you are deploying to NRP Nautilus (or any linux/amd64 cluster), ensure the image you push is
+linux/amd64 compatible.
+
 Apply the MCP Deployment + Service:
 
 ```bash
 kubectl apply -f k8s/mcp/mcp.yaml
+```
+
+Persistent storage (recommended):
+
+- For an always-on MCP server + separate ingestion Jobs, the manifests split storage:
+  - `ihv-papers` (ReadWriteMany via `rook-cephfs`) mounted at `/storage/papers` (shared inputs)
+  - `ihv-mcp-data` (ReadWriteOnce) mounted at `/storage/data` (server-local state)
+- Ingestion Jobs use a shared index state PVC:
+  - `ihv-index-state` (ReadWriteMany via `rook-cephfs`) mounted at `/storage/data` for ingestion-only state (`/app/data/index_state.json`)
+- On container start, the pod symlinks `/app/papers -> /storage/papers` and `/app/data -> /storage/data`.
+- The Deployment uses `strategy: Recreate` for conservative rollouts.
+
+To upload PDFs into the running pod:
+
+```bash
+pod=$(kubectl -n ordingj get pod -l app=ihv-mcp -o jsonpath='{.items[0].metadata.name}')
+kubectl -n ordingj cp papers/. "$pod":/app/papers/
+```
+
+If `kubectl cp` fails on macOS (some tar/filename edge cases), use a tar stream instead:
+
+```bash
+pod=$(kubectl -n ordingj get pod -l app=ihv-mcp -o jsonpath='{.items[0].metadata.name}')
+tar -cf - -C papers . | kubectl -n ordingj exec -i "$pod" -- tar -xf - -C /app/papers
 ```
 
 Expose it via Ingress:
@@ -91,8 +125,23 @@ kubectl apply -f k8s/mcp/ingress.yaml
 
 Notes:
 
-- The Ingress manifest uses `ingressClassName: nginx`; change it to match your cluster.
-- The MCP server serves SSE at `/sse` (so your external URL should end in `/sse`).
+- NRP Nautilus: the Ingress manifest is configured for `ingressClassName: haproxy` and a
+  `*.nrp-nautilus.io` hostname (see https://nrp.ai/documentation/userdocs/tutorial/basic2/).
+- Choose a unique host under `*.nrp-nautilus.io` and your namespace (this repo currently uses
+  `ihv-mcp-ordingj.nrp-nautilus.io` in [k8s/mcp/ingress.yaml](k8s/mcp/ingress.yaml)).
+- The MCP server serves SSE at `/sse/` (so your external URL should end in `/sse/`).
+  For convenience, `/sse` redirects → `/sse/`.
+
+Verify external access (HTTPS):
+
+```bash
+curl -fsS -i https://ihv-mcp-ordingj.nrp-nautilus.io/health
+```
+
+Expected response:
+
+- `HTTP/2 200`
+- `{"status":"ok"}`
 
 ### Optional: run everything in one Docker container (Qdrant + MCP server)
 
@@ -136,6 +185,72 @@ python scripts/index_papers.py \
   --qdrant-url http://localhost:6333 \
   --state data/index_state.json \
   --max-files 1
+```
+
+### Optional: hierarchical parent/child indexing
+
+To also index parent chunks (enables parent expansion at retrieval time), pass `--parent-target-tokens`/`--parent-overlap-tokens`.
+When hierarchical chunks exist, the server can retrieve via child chunks and expand results with parent context.
+
+Recommended settings (used by the Kubernetes GPU ingestion Job):
+
+```bash
+python scripts/index_papers.py \
+  --papers-dir papers \
+  --collection ihv_chunks \
+  --qdrant-url http://localhost:6333 \
+  --state data/index_state.json \
+  --target-tokens 300 \
+  --overlap-tokens 50 \
+  --parent-target-tokens 1200 \
+  --parent-overlap-tokens 150
+```
+
+Indexing state notes:
+
+- The state file includes an `index_config` hash so config changes trigger reindexing.
+- You can force a full reindex with `--force`.
+- You can wipe and recreate the collection with `--recreate-collection` (destructive).
+
+### Optional: confirm chunk counts
+
+This repo includes a helper that prints total points and the breakdown by `chunk_level`:
+
+```bash
+python scripts/qdrant_counts.py --url http://localhost:6333 --collection ihv_chunks
+```
+
+If Qdrant is in Kubernetes:
+
+```bash
+kubectl -n ordingj port-forward svc/qdrant 6333:6333
+python scripts/qdrant_counts.py --url http://127.0.0.1:6333 --collection ihv_chunks
+```
+
+## 3b) Optional: GPU-accelerated embeddings (Kubernetes)
+
+If your cluster has NVIDIA GPU nodes (and the `nvidia.com/gpu` resource is available), you can
+run embedding generation on GPU using ONNX Runtime GPU.
+
+This repo includes:
+
+- [Dockerfile.mcp.gpu](Dockerfile.mcp.gpu) → builds `joeording3/ihv-mcp-gpu:latest`
+- [k8s/mcp/mcp-gpu.yaml](k8s/mcp/mcp-gpu.yaml) → swaps the MCP Deployment to the GPU image
+- [k8s/mcp/ingest-gpu-job.yaml](k8s/mcp/ingest-gpu-job.yaml) → runs ingestion as a one-off GPU Job
+
+Notes:
+
+- Qdrant itself is CPU/RAM/disk-bound; GPU mainly helps the embedding step.
+- GPU usage is controlled by `EMBEDDING_CUDA=1` (and optionally `EMBEDDING_DEVICE_IDS`).
+- The ingestion Job writes to `ihv-index-state` (RWX) for incremental indexing state, and shares the RWX papers PVC.
+- Avoid running multiple ingestion jobs at the same time (they would contend on Qdrant and could race on shared inputs).
+
+Run ingestion on GPU (recommended, keeps the MCP server Deployment unchanged):
+
+```bash
+kubectl -n ordingj delete job ihv-ingest-gpu --ignore-not-found
+kubectl -n ordingj apply -f k8s/mcp/ingest-gpu-job.yaml
+kubectl -n ordingj logs -f job/ihv-ingest-gpu
 ```
 
 ## 4) Run the MCP server (SSE)
@@ -221,7 +336,7 @@ Notes:
 - Treat this as a dev/test path; if you expose this beyond localhost, consider adding access
   control (API key / allowlist) before relying on it.
 
-## 7) Autostart on macOS (LaunchAgent)
+## 6) Autostart on macOS (LaunchAgent)
 
 If you want the MCP server + ngrok tunnel to start automatically on login, this repo includes a
 LaunchAgent installer.
@@ -246,7 +361,7 @@ Uninstall:
 
 Logs are written to `~/Library/Logs/ihv/`.
 
-## 6) Quick sanity check
+## 7) Quick sanity check
 
 Once connected, ChatGPT should be able to:
 

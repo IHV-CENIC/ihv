@@ -1,4 +1,27 @@
 apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: ihv-papers
+spec:
+  accessModes:
+    - ReadWriteMany
+  storageClassName: rook-cephfs
+  resources:
+    requests:
+      storage: 10Gi
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: ihv-mcp-data
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 10Gi
+---
+apiVersion: v1
 kind: Service
 metadata:
   name: ihv-mcp
@@ -16,6 +39,8 @@ metadata:
   name: ihv-mcp
 spec:
   replicas: 1
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app: ihv-mcp
@@ -31,15 +56,51 @@ spec:
           ports:
             - name: http
               containerPort: 9291
+          command: ["sh", "-lc"]
+          args:
+            - |
+              set -e
+              mkdir -p /storage/papers /storage/data
+              rm -rf /app/papers /app/data
+              ln -s /storage/papers /app/papers
+              ln -s /storage/data /app/data
+              exec python scripts/run_mcp_server.py
+          volumeMounts:
+            - name: ihv-papers
+              mountPath: /storage/papers
+            - name: ihv-data
+              mountPath: /storage/data
           env:
             - name: MCP_HOST
               value: "0.0.0.0"
             - name: MCP_PORT
               value: "9291"
+            - name: MCP_SSE_PATH
+              value: "/sse/"
             - name: QDRANT_URL
               value: "http://qdrant:6333"
             - name: QDRANT_COLLECTION
               value: "ihv_chunks"
+            - name: HYBRID_RETRIEVAL
+              value: "0"
+            - name: EMBEDDING_THREADS
+              value: "4"
+            - name: TOKENIZERS_PARALLELISM
+              value: "false"
+            - name: OMP_NUM_THREADS
+              value: "4"
+            - name: MKL_NUM_THREADS
+              value: "4"
+            - name: OPENBLAS_NUM_THREADS
+              value: "4"
+            - name: NUMEXPR_NUM_THREADS
+              value: "4"
+            - name: OMP_PROC_BIND
+              value: "false"
+            - name: ORT_LOG_SEVERITY_LEVEL
+              value: "3"
+            - name: EMBEDDING_BATCH_SIZE
+              value: "64"
           readinessProbe:
             httpGet:
               path: /health
@@ -58,8 +119,15 @@ spec:
             failureThreshold: 6
           resources:
             requests:
-              cpu: 100m
-              memory: 256Mi
+              cpu: "1"
+              memory: 4Gi
             limits:
-              cpu: 500m
-              memory: 1Gi
+              cpu: "4"
+              memory: 12Gi
+      volumes:
+        - name: ihv-papers
+          persistentVolumeClaim:
+            claimName: ihv-papers
+        - name: ihv-data
+          persistentVolumeClaim:
+            claimName: ihv-mcp-data

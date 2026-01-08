@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kml xmlns="http://www.opengis.net/kml/2.2" xmlns:gx="http://www.google.com/kml/ext/2.2" xmlns:kml="http://www.opengis.net/kml/2.2" xmlns:atom="http://www.w3.org/2005/Atom">
+<Document>
+	<name>Ce.kml</name>
+	<Schema name="blocks_current" id="blocks_current">
+		<SimpleField type="int" name="ID"></SimpleField>
+		<SimpleField type="float" name="AREA"></SimpleField>
+		<SimpleField type="float" name="PERIMETER"></SimpleField>
+		<SimpleField type="string" name="BLOCK"></SimpleField>
+		<SimpleField type="string" name="ROWS"></SimpleField>
+		<SimpleField type="string" name="BLOCK_ROW"></SimpleField>
+		<SimpleField type="string" name="PLANTED"></SimpleField>
+		<SimpleField type="string" name="IRRIGATION"></SimpleField>
+		<SimpleField type="string" name="TRAIN_PRUN"></SimpleField>
+		<SimpleField type="string" name="TRELLIS_SY"></SimpleField>
+		<SimpleField type="float" name="BUDDED"></SimpleField>
+		<SimpleField type="int" name="PLANTS"></SimpleField>
+		<SimpleField type="int" name="PLANTS_C_"></SimpleField>
+		<SimpleField type="int" name="ORIENTATIO"></SimpleField>
+		<SimpleField type="float" name="ACRES"></SimpleField>
+		<SimpleField type="string" name="PLANT_ROW"></SimpleField>
+		<SimpleField type="float" name="ACRAREA"></SimpleField>
+		<SimpleField type="float" name="ROW_SPACIN"></SimpleField>
+		<SimpleField type="float" name="PLANT_SPAC"></SimpleField>
+		<SimpleField type="string" name="ROOTSTOCK"></SimpleField>
+		<SimpleField type="string" name="VARIETY"></SimpleField>
+		<SimpleField type="string" name="CLONE"></SimpleField>
+		<SimpleField type="int" name="Rip"></SimpleField>
+		<SimpleField type="float" name="Acres_Calc"></SimpleField>
+	</Schema>
+	<Style id="style">
+		<LineStyle>
+			<color>ff0000ff</color>
+		</LineStyle>
+		<PolyStyle>
+			<fill>0</fill>
+		</PolyStyle>
+	</Style>
+	<Style id="style0">
+		<LineStyle>
+			<color>ff0000ff</color>
+		</LineStyle>
+		<PolyStyle>
+			<fill>0</fill>
+		</PolyStyle>
+	</Style>
+	<StyleMap id="stylemap_id33">
+		<Pair>
+			<key>normal</key>
+			<styleUrl>#style</styleUrl>
+		</Pair>
+		<Pair>
+			<key>highlight</key>
+			<styleUrl>#style0</styleUrl>
+		</Pair>
+	</StyleMap>
+	<Placemark>
+		<name>Ce</name>
+		<styleUrl>#stylemap_id33</styleUrl>
+		<ExtendedData>
+			<SchemaData schemaUrl="#blocks_current">
+				<SimpleData name="ID">0</SimpleData>
+				<SimpleData name="AREA">0.000</SimpleData>
+				<SimpleData name="PERIMETER">0.000</SimpleData>
+				<SimpleData name="BLOCK">Ce</SimpleData>
+				<SimpleData name="BUDDED">0</SimpleData>
+				<SimpleData name="PLANTS">0</SimpleData>
+				<SimpleData name="PLANTS_C_">0</SimpleData>
+				<SimpleData name="ORIENTATIO">0</SimpleData>
+				<SimpleData name="ACRES">0.00</SimpleData>
+				<SimpleData name="ACRAREA">3.77000000</SimpleData>
+				<SimpleData name="ROW_SPACIN">0.0</SimpleData>
+				<SimpleData name="PLANT_SPAC">0.000</SimpleData>
+				<SimpleData name="VARIETY">Chardonnay</SimpleData>
+				<SimpleData name="Rip">0</SimpleData>
+				<SimpleData name="Acres_Calc">3.77000000000</SimpleData>
+			</SchemaData>
+		</ExtendedData>
+		<MultiGeometry>
+			<Polygon>
+				<outerBoundaryIs>
+					<LinearRing>
+						<coordinates>
+							-122.894312412462,38.4601585855785,0 -122.894262341461,38.460214211637,0 -122.894022902806,38.4602597125164,0 -122.893714880663,38.4603044596475,0 -122.893569663901,38.4603120016198,0 -122.89349291796,38.4603113113638,0 -122.89342750359,38.4603028308595,0 -122.893328456468,38.4603089370469,0 -122.893216710657,38.4603422924163,0 -122.893093623282,38.4604128684228,0 -122.892873401315,38.4605050823199,0 -122.892729537731,38.460566535215,0 -122.892470628098,38.4606335182587,0 -122.892211689009,38.4606981801293,0 -122.891776238759,38.460806977097,0 -122.891483383436,38.4608774528771,0 -122.892552807648,38.4593839583045,0 -122.894312412462,38.4601585855785,0 
+						</coordinates>
+					</LinearRing>
+				</outerBoundaryIs>
+			</Polygon>
+		</MultiGeometry>
+		<atom:link rel="app" href="https://www.google.com/earth/about/versions/#earth-pro" title="Google Earth Pro 7.3.6.10441"></atom:link>
+	</Placemark>
+</Document>
+</kml>

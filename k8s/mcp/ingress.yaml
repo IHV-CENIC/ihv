@@ -3,9 +3,13 @@ kind: Ingress
 metadata:
   name: ihv-mcp
 spec:
-  ingressClassName: nginx
+  # NRP Nautilus: expose services via the HAProxy Ingress controller.
+  # See: https://nrp.ai/documentation/userdocs/tutorial/basic2/
+  ingressClassName: haproxy
   rules:
-    - http:
+    # NOTE: Choose a unique subdomain under *.nrp-nautilus.io.
+    - host: ihv-mcp-ordingj.nrp-nautilus.io
+      http:
         paths:
           - path: /
             pathType: Prefix
@@ -14,3 +18,6 @@ spec:
                 name: ihv-mcp
                 port:
                   number: 9291
+  tls:
+    - hosts:
+        - ihv-mcp-ordingj.nrp-nautilus.io

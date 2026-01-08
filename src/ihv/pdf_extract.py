@@ -26,19 +26,26 @@ class PdfDocumentMeta:
 
 def extract_pdf_metadata(pdf_path: str | Path) -> PdfDocumentMeta:
     path = Path(pdf_path)
-    reader = PdfReader(str(path))
-    meta = reader.metadata
+    try:
+        reader = PdfReader(str(path), strict=False)
+    except TypeError:
+        reader = PdfReader(str(path))
+
+    try:
+        meta = reader.metadata
+    except Exception:
+        meta = None
 
     title = None
     author = None
     creation_date = None
 
     if meta is not None:
-        title = getattr(meta, "title", None) or meta.get("/Title")
-        author = getattr(meta, "author", None) or meta.get("/Author")
-        creation_date = getattr(meta, "creation_date", None) or meta.get(
-            "/CreationDate"
-        )
+        # Prefer raw dictionary values to avoid pypdf trying to parse
+        # malformed dates from metadata.
+        title = meta.get("/Title") or getattr(meta, "title", None)
+        author = meta.get("/Author") or getattr(meta, "author", None)
+        creation_date = meta.get("/CreationDate")
 
     title_str = str(title).strip() if title else None
     author_str = str(author).strip() if author else None
@@ -72,7 +79,10 @@ def extract_pdf_metadata(pdf_path: str | Path) -> PdfDocumentMeta:
 
 def extract_pdf_pages(pdf_path: str | Path) -> list[PdfPageText]:
     path = Path(pdf_path)
-    reader = PdfReader(str(path))
+    try:
+        reader = PdfReader(str(path), strict=False)
+    except TypeError:
+        reader = PdfReader(str(path))
 
     pages: list[PdfPageText] = []
     for i, page in enumerate(reader.pages, start=1):
@@ -89,4 +99,10 @@ def extract_pdf_pages(pdf_path: str | Path) -> list[PdfPageText]:
 
 def iter_pdf_files(root: str | Path) -> Iterable[Path]:
     root_path = Path(root)
-    yield from sorted(root_path.rglob("*.pdf"))
+    pdfs = list(root_path.rglob("*.pdf")) + list(root_path.rglob("*.PDF"))
+    for path in sorted(set(pdfs)):
+        if "__MACOSX" in path.parts:
+            continue
+        if path.name.startswith("._"):
+            continue
+        yield path

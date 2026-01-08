@@ -24,11 +24,43 @@ def main() -> int:
     parser.add_argument("--embedding-model", default="BAAI/bge-base-en-v1.5")
     parser.add_argument("--target-tokens", type=int, default=900)
     parser.add_argument("--overlap-tokens", type=int, default=150)
+    parser.add_argument(
+        "--parent-target-tokens",
+        type=int,
+        default=0,
+        help=(
+            "If >0, also index parent chunks for hierarchical retrieval."
+        ),
+    )
+    parser.add_argument(
+        "--parent-overlap-tokens",
+        type=int,
+        default=0,
+    )
     parser.add_argument("--max-files", type=int, default=0)
+    parser.add_argument(
+        "--force",
+        action="store_true",
+        help=(
+            "Reindex all PDFs even if unchanged since the last run. "
+            "Useful when chunking parameters change."
+        ),
+    )
+    parser.add_argument(
+        "--recreate-collection",
+        action="store_true",
+        help=(
+            "Delete and recreate the Qdrant collection before indexing. "
+            "This is destructive for that collection."
+        ),
+    )
 
     args = parser.parse_args()
 
     max_files = args.max_files if args.max_files > 0 else None
+    parent_target_tokens = (
+        args.parent_target_tokens if args.parent_target_tokens > 0 else None
+    )
 
     result = index_papers(
         papers_dir=Path(args.papers_dir),
@@ -37,8 +69,12 @@ def main() -> int:
         embedding_model=args.embedding_model,
         target_tokens=args.target_tokens,
         overlap_tokens=args.overlap_tokens,
+        parent_target_tokens=parent_target_tokens,
+        parent_overlap_tokens=args.parent_overlap_tokens,
         state_path=Path(args.state),
         max_files=max_files,
+        force_reindex=bool(args.force),
+        recreate_collection=bool(args.recreate_collection),
     )
 
     message = (

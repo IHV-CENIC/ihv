@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kml xmlns="http://www.opengis.net/kml/2.2" xmlns:gx="http://www.google.com/kml/ext/2.2" xmlns:kml="http://www.opengis.net/kml/2.2" xmlns:atom="http://www.w3.org/2005/Atom">
+<Document>
+	<name>Train Barn.kml</name>
+	<Schema name="blocks_current" id="blocks_current">
+		<SimpleField type="int" name="ID"></SimpleField>
+		<SimpleField type="float" name="AREA"></SimpleField>
+		<SimpleField type="float" name="PERIMETER"></SimpleField>
+		<SimpleField type="string" name="BLOCK"></SimpleField>
+		<SimpleField type="string" name="ROWS"></SimpleField>
+		<SimpleField type="string" name="BLOCK_ROW"></SimpleField>
+		<SimpleField type="string" name="PLANTED"></SimpleField>
+		<SimpleField type="string" name="IRRIGATION"></SimpleField>
+		<SimpleField type="string" name="TRAIN_PRUN"></SimpleField>
+		<SimpleField type="string" name="TRELLIS_SY"></SimpleField>
+		<SimpleField type="float" name="BUDDED"></SimpleField>
+		<SimpleField type="int" name="PLANTS"></SimpleField>
+		<SimpleField type="int" name="PLANTS_C_"></SimpleField>
+		<SimpleField type="int" name="ORIENTATIO"></SimpleField>
+		<SimpleField type="float" name="ACRES"></SimpleField>
+		<SimpleField type="string" name="PLANT_ROW"></SimpleField>
+		<SimpleField type="float" name="ACRAREA"></SimpleField>
+		<SimpleField type="float" name="ROW_SPACIN"></SimpleField>
+		<SimpleField type="float" name="PLANT_SPAC"></SimpleField>
+		<SimpleField type="string" name="ROOTSTOCK"></SimpleField>
+		<SimpleField type="string" name="VARIETY"></SimpleField>
+		<SimpleField type="string" name="CLONE"></SimpleField>
+		<SimpleField type="int" name="Rip"></SimpleField>
+		<SimpleField type="float" name="Acres_Calc"></SimpleField>
+	</Schema>
+	<Style id="style">
+		<LineStyle>
+			<color>ff0000ff</color>
+		</LineStyle>
+		<PolyStyle>
+			<fill>0</fill>
+		</PolyStyle>
+	</Style>
+	<Style id="style0">
+		<LineStyle>
+			<color>ff0000ff</color>
+		</LineStyle>
+		<PolyStyle>
+			<fill>0</fill>
+		</PolyStyle>
+	</Style>
+	<StyleMap id="stylemap_id38">
+		<Pair>
+			<key>normal</key>
+			<styleUrl>#style</styleUrl>
+		</Pair>
+		<Pair>
+			<key>highlight</key>
+			<styleUrl>#style0</styleUrl>
+		</Pair>
+	</StyleMap>
+	<Placemark>
+		<name>Train Barn</name>
+		<styleUrl>#stylemap_id38</styleUrl>
+		<ExtendedData>
+			<SchemaData schemaUrl="#blocks_current">
+				<SimpleData name="ID">0</SimpleData>
+				<SimpleData name="AREA">0.000</SimpleData>
+				<SimpleData name="PERIMETER">0.000</SimpleData>
+				<SimpleData name="BLOCK">Train Barn</SimpleData>
+				<SimpleData name="ROWS">93</SimpleData>
+				<SimpleData name="PLANTED">2008</SimpleData>
+				<SimpleData name="BUDDED">0</SimpleData>
+				<SimpleData name="PLANTS">4147</SimpleData>
+				<SimpleData name="PLANTS_C_">0</SimpleData>
+				<SimpleData name="ORIENTATIO">30</SimpleData>
+				<SimpleData name="ACRES">2.67</SimpleData>
+				<SimpleData name="ACRAREA">0.00000000</SimpleData>
+				<SimpleData name="ROW_SPACIN">7.0</SimpleData>
+				<SimpleData name="PLANT_SPAC">4.000</SimpleData>
+				<SimpleData name="VARIETY">Chardonnay</SimpleData>
+				<SimpleData name="Rip">0</SimpleData>
+				<SimpleData name="Acres_Calc">2.67000000000</SimpleData>
+			</SchemaData>
+		</ExtendedData>
+		<MultiGeometry>
+			<Polygon>
+				<outerBoundaryIs>
+					<LinearRing>
+						<coordinates>
+							-122.893674974263,38.4581047592461,0 -122.893969115446,38.4582407812062,0 -122.89400030989,38.4582503136176,0 -122.894041618607,38.4582734510476,0 -122.894071875842,38.4583074251399,0 -122.894102232407,38.4583779272198,0 -122.894142036449,38.4584214861762,0 -122.894198755295,38.4584957835727,0 -122.894266007899,38.458586246445,0 -122.894301964616,38.4586525809717,0 -122.894323153924,38.4586946592451,0 -122.894327570689,38.4587173709034,0 -122.894338124698,38.4587351609464,0 -122.894357125992,38.4587675079306,0 -122.89438025946,38.4587998229252,0 -122.89439302189,38.4588289687913,0 -122.894403738583,38.4588597551956,0 -122.894439675232,38.4589244651336,0 -122.89447141878,38.4589843334127,0 -122.894513568509,38.4590531204996,0 -122.894601848139,38.4592132724716,0 -122.894706778763,38.4593718959479,0 -122.894788787891,38.4596239363359,0 -122.894880687553,38.4599566452164,0 -122.894896100217,38.4600197607881,0 -122.894841109002,38.460104499955,0 -122.894777943551,38.460120318822,0 -122.894649319659,38.4601634714692,0 -122.894459798958,38.4602090116278,0 -122.894384065533,38.4601942682057,0 -122.894331789227,38.4601065271766,0 -122.89433076736,38.4600465078071,0 -122.894316608808,38.4600270667853,0 -122.894308283251,38.4599994507536,0 -122.894293174748,38.4599813411195,0 -122.894284767527,38.4599538395587,0 -122.894269894017,38.4599354005972,0 -122.894239301203,38.459921370625,0 -122.894272649387,38.4598597937887,0 -122.894233372667,38.4598371032541,0 -122.894191258154,38.4598151028563,0 -122.894077755809,38.4595697235116,0 -122.894064880123,38.4595415161613,0 -122.894059591534,38.459511909255,0 -122.89404854143,38.4594804133768,0 -122.894035193725,38.4594618256369,0 -122.894023356269,38.459432913921,0 -122.894007509415,38.4594111229256,0 -122.893997359586,38.4593860652572,0 -122.893988077752,38.4593648679802,0 -122.893973098911,38.4593469373722,0 -122.893957171476,38.4593187018134,0 -122.893954958212,38.4592954010062,0 -122.893950282208,38.4592718930976,0 -122.893936886263,38.4592518981316,0 -122.893927764109,38.4592232564076,0 -122.893915821503,38.4592026759488,0 -122.893905332226,38.4591815099988,0 -122.893890432714,38.4591580811842,0 -122.893882062389,38.4591311563784,0 -122.893867177258,38.4591088759417,0 -122.893855900305,38.459083122113,0 -122.893843170038,38.4590579537725,0 -122.89383482437,38.4590425786228,0 -122.893824260602,38.4590250373305,0 -122.893812728936,38.4589990309218,0 -122.893803424196,38.458978768655,0 -122.89379319818,38.4589537688565,0 -122.893781227088,38.4589270880358,0 -122.89377210974,38.458904576253,0 -122.893755316894,38.4588794916879,0 -122.893742025462,38.4588494772229,0 -122.893743615443,38.4588160857954,0 -122.893710046081,38.4587906930657,0 -122.893703427328,38.4587631186043,0 -122.893693542387,38.4587252097848,0 -122.893678017646,38.4586878379029,0 -122.893666474398,38.4586597582575,0 -122.893659252509,38.4586305959433,0 -122.893645247718,38.4586109399885,0 -122.893636922584,38.4585833239089,0 -122.893622601155,38.4585641117463,0 -122.893614276035,38.458536495665,0 -122.893600271274,38.4585168397047,0 -122.893593202726,38.4584874625358,0 -122.893578411376,38.4584689090134,0 -122.893570954566,38.4584400760165,0 -122.893556234853,38.4584214221127,0 -122.893548308105,38.4583932477598,0 -122.893534221714,38.4583737062636,0 -122.893527153206,38.4583443290906,0 -122.893512361903,38.4583257755597,0 -122.893504435183,38.4582976012039,0 -122.893508431296,38.4582783221437,0 -122.893518928025,38.458264822905,0 -122.893644504053,38.4580956286098,0 -122.893674974263,38.4581047592461,0 
+						</coordinates>
+					</LinearRing>
+				</outerBoundaryIs>
+			</Polygon>
+		</MultiGeometry>
+		<atom:link rel="app" href="https://www.google.com/earth/about/versions/#earth-pro" title="Google Earth Pro 7.3.6.10441"></atom:link>
+	</Placemark>
+</Document>
+</kml>

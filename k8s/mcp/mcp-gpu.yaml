@@ -1,0 +1,146 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: ihv-papers
+spec:
+  accessModes:
+    - ReadWriteMany
+  storageClassName: rook-cephfs
+  resources:
+    requests:
+      storage: 10Gi
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: ihv-mcp-data
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 10Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ihv-mcp
+spec:
+  selector:
+    app: ihv-mcp
+  ports:
+    - name: http
+      port: 9291
+      targetPort: 9291
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ihv-mcp
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: ihv-mcp
+  template:
+    metadata:
+      labels:
+        app: ihv-mcp
+    spec:
+      nodeSelector:
+        kubernetes.io/arch: amd64
+      containers:
+        - name: ihv-mcp
+          image: joeording3/ihv-mcp-gpu:latest
+          imagePullPolicy: Always
+          ports:
+            - name: http
+              containerPort: 9291
+          command: ["sh", "-lc"]
+          args:
+            - |
+              set -e
+              mkdir -p /storage/papers /storage/data
+              rm -rf /app/papers /app/data
+              ln -s /storage/papers /app/papers
+              ln -s /storage/data /app/data
+              exec python scripts/run_mcp_server.py
+          volumeMounts:
+            - name: ihv-papers
+              mountPath: /storage/papers
+            - name: ihv-data
+              mountPath: /storage/data
+            - name: dshm
+              mountPath: /dev/shm
+          env:
+            - name: MCP_HOST
+              value: "0.0.0.0"
+            - name: MCP_PORT
+              value: "9291"
+            - name: QDRANT_URL
+              value: "http://qdrant:6333"
+            - name: QDRANT_COLLECTION
+              value: "ihv_chunks"
+            # Enable GPU embeddings.
+            - name: EMBEDDING_CUDA
+              value: "1"
+            # If you have multiple GPUs, you can pin it (e.g. "0" or "0,1").
+            # - name: EMBEDDING_DEVICE_IDS
+            #   value: "0"
+            # Thread env vars still matter for tokenization / CPU-side work.
+            - name: EMBEDDING_THREADS
+              value: "4"
+            - name: TOKENIZERS_PARALLELISM
+              value: "false"
+            - name: OMP_NUM_THREADS
+              value: "4"
+            - name: MKL_NUM_THREADS
+              value: "4"
+            - name: OPENBLAS_NUM_THREADS
+              value: "4"
+            - name: NUMEXPR_NUM_THREADS
+              value: "4"
+            - name: OMP_PROC_BIND
+              value: "false"
+            - name: ORT_LOG_SEVERITY_LEVEL
+              value: "3"
+            - name: EMBEDDING_BATCH_SIZE
+              value: "64"
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 3
+            periodSeconds: 10
+            timeoutSeconds: 2
+            failureThreshold: 6
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 2
+            failureThreshold: 6
+          resources:
+            requests:
+              cpu: "4"
+              memory: 10Gi
+              nvidia.com/gpu: "1"
+            limits:
+              cpu: "4"
+              memory: 12Gi
+              nvidia.com/gpu: "1"
+      volumes:
+        - name: ihv-papers
+          persistentVolumeClaim:
+            claimName: ihv-papers
+        - name: ihv-data
+          persistentVolumeClaim:
+            claimName: ihv-mcp-data
+        - name: dshm
+          emptyDir:
+            medium: Memory
+            sizeLimit: 2Gi

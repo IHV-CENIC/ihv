@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import os
+from pathlib import Path
 import math
 import time
 from typing import Any
@@ -9,8 +10,9 @@ from typing import Any
 from fastembed import TextEmbedding
 from fastmcp import FastMCP
 from qdrant_client import QdrantClient
+from qdrant_client.http.models import FieldCondition, Filter, MatchValue
 from starlette.requests import Request
-from starlette.responses import JSONResponse, Response
+from starlette.responses import JSONResponse, RedirectResponse, Response
 
 from ihv.bm25 import BM25Doc, BM25Index, minmax_normalize
 
@@ -22,6 +24,28 @@ def build_server() -> FastMCP:
     embedding_model = os.environ.get(
         "EMBEDDING_MODEL",
         "BAAI/bge-base-en-v1.5",
+    )
+
+    embedding_threads_env = os.environ.get("EMBEDDING_THREADS", "")
+    embedding_threads = (
+        int(embedding_threads_env)
+        if embedding_threads_env.strip().isdigit()
+        and int(embedding_threads_env) > 0
+        else None
+    )
+
+    embedding_cuda = (
+        os.environ.get("EMBEDDING_CUDA", "").strip().lower()
+        in {"1", "true", "yes", "on"}
+    )
+    embedding_device_ids_env = os.environ.get("EMBEDDING_DEVICE_IDS", "")
+    embedding_device_ids = (
+        [
+            int(x)
+            for x in embedding_device_ids_env.split(",")
+            if x.strip().isdigit()
+        ]
+        or None
     )
 
     hybrid_enabled = (
@@ -45,7 +69,47 @@ def build_server() -> FastMCP:
     rerank_top_n_default = int(os.environ.get("RERANK_TOP_N", "24"))
     rerank_text_chars = int(os.environ.get("RERANK_TEXT_CHARS", "2000"))
 
-    embedder = TextEmbedding(model_name=embedding_model)
+    search_top_k_default = int(os.environ.get("SEARCH_TOP_K", "8"))
+
+    hierarchical_enabled = (
+        os.environ.get("HIERARCHICAL_CONTEXT", "1").strip().lower()
+        not in {"0", "false", "no", "off"}
+    )
+    hierarchical_use_child_filter = (
+        os.environ.get("HIERARCHICAL_CHILD_FILTER", "1").strip().lower()
+        not in {"0", "false", "no", "off"}
+    )
+
+    def _purge_fastembed_optimized_model() -> None:
+        cache_root = Path(
+            os.environ.get("FASTEMBED_CACHE_PATH", "/tmp/fastembed_cache")
+        )
+        if not cache_root.exists():
+            return
+        for optimized in cache_root.rglob("model_optimized.onnx"):
+            try:
+                optimized.unlink()
+            except FileNotFoundError:
+                pass
+
+    try:
+        embedder = TextEmbedding(
+            model_name=embedding_model,
+            threads=embedding_threads,
+            cuda=embedding_cuda,
+            device_ids=embedding_device_ids,
+        )
+    except Exception as e:
+        msg = str(e)
+        if "INVALID_PROTOBUF" not in msg and "InvalidProtobuf" not in msg:
+            raise
+        _purge_fastembed_optimized_model()
+        embedder = TextEmbedding(
+            model_name=embedding_model,
+            threads=embedding_threads,
+            cuda=embedding_cuda,
+            device_ids=embedding_device_ids,
+        )
     qdrant = QdrantClient(url=qdrant_url, api_key=qdrant_api_key)
 
     bm25_index: BM25Index | None = None
@@ -65,12 +129,24 @@ def build_server() -> FastMCP:
         docs: list[BM25Doc] = []
         try:
             offset: Any = None
+            scroll_filter: Filter | None = None
+            if hierarchical_enabled and hierarchical_use_child_filter:
+                scroll_filter = Filter(
+                    must=[
+                        FieldCondition(
+                            key="chunk_level",
+                            match=MatchValue(value="child"),
+                        )
+                    ]
+                )
+
             while True:
                 points, next_offset = qdrant.scroll(
                     collection_name=collection,
                     limit=256,
                     with_payload=["text", "title", "source_path"],
                     with_vectors=False,
+                    scroll_filter=scroll_filter,
                     offset=offset,
                 )
                 for p in points:
@@ -120,40 +196,57 @@ def build_server() -> FastMCP:
         "ihv-rag",
         instructions=(
             "Tools: search(query) -> JSON {results:[{id,title,url}]}; "
-            "fetch(id) -> underlying chunk text with source context."
+            "fetch(id) -> JSON {id,title,text,url,metadata}."
         ),
     )
 
-    @mcp.custom_route("/health", methods=["GET"], include_in_schema=False)
-    async def health(_: Request) -> Response:
-        return JSONResponse({"status": "ok"})
-
-    @mcp.tool()
-    def search(query: str, top_k: int = 8):
+    def _search_results(query: str, top_k: int) -> list[dict[str, str]]:
         query_text = (query or "").strip()
         if not query_text:
-            return [{"type": "text", "text": json.dumps({"results": []})}]
+            return []
 
         limit = max(1, min(int(top_k), 50))
 
         query_vector = next(iter(embedder.embed([query_text]))).tolist()
-        vec_response = qdrant.query_points(
-            collection_name=collection,
-            query=query_vector,
-            limit=limit,
-            with_payload=True,
-        )
+        vec_filter: Filter | None = None
+        if hierarchical_enabled and hierarchical_use_child_filter:
+            vec_filter = Filter(
+                must=[
+                    FieldCondition(
+                        key="chunk_level",
+                        match=MatchValue(value="child"),
+                    )
+                ]
+            )
+
+        vec_response = None
+        try:
+            vec_response = qdrant.query_points(
+                collection_name=collection,
+                query=query_vector,
+                query_filter=vec_filter,
+                limit=limit,
+                with_payload=True,
+            )
+        except Exception:
+            vec_response = qdrant.query_points(
+                collection_name=collection,
+                query=query_vector,
+                limit=limit,
+                with_payload=True,
+            )
 
         candidates: dict[str, dict[str, Any]] = {}
         vec_scores: list[float] = []
         vec_ids: list[str] = []
-        for hit in vec_response.points:
+        for hit in (vec_response.points if vec_response else []):
             payload = hit.payload or {}
             title = payload.get("title") or payload.get("source_path") or ""
             url = payload.get("source_path") or ""
             text = payload.get("text") or ""
             chunk_id = str(hit.id)
             score = float(getattr(hit, "score", 0.0) or 0.0)
+            parent_id = payload.get("parent_chunk_id") or None
             candidates[chunk_id] = {
                 "id": chunk_id,
                 "title": str(title),
@@ -161,6 +254,7 @@ def build_server() -> FastMCP:
                 "text": str(text),
                 "vec_score": score,
                 "kw_score": 0.0,
+                "parent_id": str(parent_id) if parent_id else None,
             }
             vec_ids.append(chunk_id)
             vec_scores.append(score)
@@ -186,7 +280,6 @@ def build_server() -> FastMCP:
                 kw_ids.append(chunk_id)
                 kw_scores.append(float(score))
 
-        # Merge scores by normalizing within each retrieval method.
         vec_norm_by_id = dict(
             zip(vec_ids, minmax_normalize(vec_scores), strict=False)
         )
@@ -194,7 +287,7 @@ def build_server() -> FastMCP:
             zip(kw_ids, minmax_normalize(kw_scores), strict=False)
         )
 
-        combined = []
+        combined: list[tuple[float, dict[str, Any]]] = []
         for chunk_id, item in candidates.items():
             vec_n = float(vec_norm_by_id.get(chunk_id, 0.0))
             kw_n = float(kw_norm_by_id.get(chunk_id, 0.0))
@@ -204,6 +297,25 @@ def build_server() -> FastMCP:
             combined.append((combined_score, item))
 
         combined.sort(key=lambda x: x[0], reverse=True)
+
+        if hierarchical_enabled and combined:
+            best_score_by_parent: dict[str, float] = {}
+            best_item_by_parent: dict[str, dict[str, Any]] = {}
+
+            for combined_score, item in combined:
+                parent_key = str(item.get("parent_id") or item.get("id"))
+                prev_score = best_score_by_parent.get(parent_key, -1.0)
+                if combined_score > prev_score:
+                    best_score_by_parent[parent_key] = float(combined_score)
+                    best_item_by_parent[parent_key] = item
+
+            # Dedupe by parent, but return the *child* ID. This guarantees the
+            # returned ID exists even if parent chunks weren't indexed.
+            combined = [
+                (best_score_by_parent[parent_id], best_item_by_parent[parent_id])
+                for parent_id in best_item_by_parent.keys()
+            ]
+            combined.sort(key=lambda x: x[0], reverse=True)
 
         if rerank_enabled and combined:
             rerank_n = max(limit, limit * 3, rerank_top_n_default)
@@ -217,8 +329,7 @@ def build_server() -> FastMCP:
             try:
                 doc_vecs = [v.tolist() for v in embedder.embed(texts)]
                 sims = [
-                    _cosine_similarity(query_vector, dv)
-                    for dv in doc_vecs
+                    _cosine_similarity(query_vector, dv) for dv in doc_vecs
                 ]
                 sim_norm = minmax_normalize(sims)
                 reranked = list(zip(sim_norm, top, strict=True))
@@ -231,39 +342,146 @@ def build_server() -> FastMCP:
             {"id": c[1]["id"], "title": c[1]["title"], "url": c[1]["url"]}
             for c in combined[:limit]
         ]
+        return results
 
-        return [{"type": "text", "text": json.dumps({"results": results})}]
-
-    @mcp.tool()
-    def fetch(id: str):
-        chunk_id = (id or "").strip()
-        if not chunk_id:
-            return [{"type": "text", "text": ""}]
+    def _fetch_result(chunk_id: str) -> dict[str, Any] | None:
+        cid = (chunk_id or "").strip()
+        if not cid:
+            return None
 
         points = qdrant.retrieve(
             collection_name=collection,
-            ids=[chunk_id],
+            ids=[cid],
             with_payload=True,
         )
 
         if not points:
-            return [{"type": "text", "text": f"Not found: {chunk_id}"}]
+            return None
 
         payload = points[0].payload or {}
+        parent_id = payload.get("parent_chunk_id")
+        chunk_level = payload.get("chunk_level")
+
+        if hierarchical_enabled and chunk_level == "child" and parent_id:
+            parent_points = qdrant.retrieve(
+                collection_name=collection,
+                ids=[str(parent_id)],
+                with_payload=True,
+            )
+            if parent_points and parent_points[0].payload:
+                payload = parent_points[0].payload or {}
+                cid = str(parent_points[0].id)
+
         source_path = payload.get("source_path", "")
+        title = payload.get("title") or source_path or cid
+        url = payload.get("url") or source_path or ""
         page_start = payload.get("page_start", "")
         page_end = payload.get("page_end", "")
-        text = payload.get("text", "")
-
-        header = {
-            "id": chunk_id,
-            "source_path": source_path,
-            "page_start": page_start,
-            "page_end": page_end,
+        return {
+            "id": cid,
+            "title": title,
+            "url": url,
+            "metadata": {
+                "source_path": source_path,
+                "page_start": page_start,
+                "page_end": page_end,
+            },
+            "text": payload.get("text", ""),
         }
 
-        body = json.dumps(header, ensure_ascii=False) + "\n\n" + str(text)
-        return [{"type": "text", "text": body}]
+    @mcp.custom_route("/health", methods=["GET"], include_in_schema=False)
+    async def health(_: Request) -> Response:
+        return JSONResponse({"status": "ok"})
+
+    @mcp.custom_route("/sse", methods=["GET"], include_in_schema=False)
+    async def sse_no_slash_redirect(_: Request) -> Response:
+        return RedirectResponse(url="/sse/", status_code=307)
+
+    @mcp.custom_route(
+        "/search", methods=["GET", "POST"], include_in_schema=False
+    )
+    async def http_search(request: Request) -> Response:
+        if request.method == "GET":
+            query = (
+                request.query_params.get("q")
+                or request.query_params.get("query")
+                or ""
+            )
+            top_k_raw = request.query_params.get("top_k")
+        else:
+            try:
+                body = await request.json()
+            except Exception:
+                body = {}
+            query = str(
+                body.get("q")
+                or body.get("query")
+                or body.get("text")
+                or ""
+            )
+            top_k_raw = body.get("top_k")
+
+        try:
+            top_k = int(top_k_raw) if top_k_raw is not None else 8
+        except Exception:
+            top_k = 8
+
+        return JSONResponse({"results": _search_results(query, top_k)})
+
+    @mcp.custom_route(
+        "/fetch", methods=["GET", "POST"], include_in_schema=False
+    )
+    async def http_fetch(request: Request) -> Response:
+        if request.method == "GET":
+            chunk_id = request.query_params.get("id") or ""
+        else:
+            try:
+                body = await request.json()
+            except Exception:
+                body = {}
+            chunk_id = str(body.get("id") or "")
+
+        result = _fetch_result(chunk_id)
+        if result is None:
+            return JSONResponse(
+                {"error": "not_found", "id": (chunk_id or "").strip()},
+                status_code=200,
+            )
+        return JSONResponse(result)
+
+    @mcp.tool()
+    def search(query: str):
+        # OpenAI MCP docs expect a single query string argument.
+        results = _search_results(query, search_top_k_default)
+        return [{"type": "text", "text": json.dumps({"results": results})}]
+
+    @mcp.tool()
+    def fetch(id: str):
+        result = _fetch_result(id)
+        if result is None:
+            missing = {
+                "id": (id or "").strip(),
+                "title": "",
+                "text": "",
+                "url": "",
+                "metadata": {"error": "not_found"},
+            }
+            return [
+                {
+                    "type": "text",
+                    "text": json.dumps(missing, ensure_ascii=False),
+                }
+            ]
+
+        # OpenAI MCP docs expect a JSON-encoded object with these keys.
+        doc = {
+            "id": result.get("id", ""),
+            "title": result.get("title", ""),
+            "text": result.get("text", ""),
+            "url": result.get("url", ""),
+            "metadata": result.get("metadata", {}),
+        }
+        return [{"type": "text", "text": json.dumps(doc, ensure_ascii=False)}]
 
     return mcp
 
@@ -271,7 +489,7 @@ def build_server() -> FastMCP:
 def main() -> None:
     host = os.environ.get("MCP_HOST", "0.0.0.0")
     port = int(os.environ.get("MCP_PORT", "9291"))
-    sse_path = os.environ.get("MCP_SSE_PATH", "/sse")
+    sse_path = os.environ.get("MCP_SSE_PATH", "/sse/")
 
     mcp = build_server()
     mcp.run(transport="sse", host=host, port=port, path=sse_path)

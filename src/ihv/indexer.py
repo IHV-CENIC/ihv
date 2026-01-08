@@ -18,6 +18,7 @@ from qdrant_client.http.models import (
 )
 
 from ihv.chunking import (
+    ChunkRecord,
     PageRecord,
     chunk_pages,
     iso_utc_from_mtime,
@@ -81,7 +82,16 @@ def load_state(state_path: Path) -> dict:
             "docs": {},
         }
     with state_path.open("r", encoding="utf-8") as f:
-        return json.load(f)
+        state = json.load(f)
+
+    docs = state.get("docs")
+    if isinstance(docs, dict):
+        state["docs"] = {
+            k: v
+            for k, v in docs.items()
+            if Path(k).name and not Path(k).name.startswith("._")
+        }
+    return state
 
 
 def save_state(state_path: Path, state: dict) -> None:
@@ -92,6 +102,26 @@ def save_state(state_path: Path, state: dict) -> None:
         f.write("\n")
 
 
+def _build_index_config(
+    *,
+    embedding_model: str,
+    target_tokens: int,
+    overlap_tokens: int,
+    parent_target_tokens: int | None,
+    parent_overlap_tokens: int,
+) -> dict:
+    # Bump this when chunk schema / payload semantics change.
+    chunk_schema_version = 2
+    return {
+        "chunk_schema_version": chunk_schema_version,
+        "embedding_model": str(embedding_model),
+        "target_tokens": int(target_tokens),
+        "overlap_tokens": int(overlap_tokens),
+        "parent_target_tokens": int(parent_target_tokens or 0),
+        "parent_overlap_tokens": int(parent_overlap_tokens or 0),
+    }
+
+
 def index_papers(
     *,
     papers_dir: Path,
@@ -100,18 +130,146 @@ def index_papers(
     embedding_model: str,
     target_tokens: int,
     overlap_tokens: int,
+    parent_target_tokens: int | None = None,
+    parent_overlap_tokens: int = 0,
     state_path: Path,
     max_files: int | None = None,
+    force_reindex: bool = False,
+    recreate_collection: bool = False,
 ) -> dict:
     state = load_state(state_path)
     docs: dict = state.setdefault("docs", {})
 
-    embedder = TextEmbedding(model_name=embedding_model)
+    current_config = _build_index_config(
+        embedding_model=embedding_model,
+        target_tokens=target_tokens,
+        overlap_tokens=overlap_tokens,
+        parent_target_tokens=parent_target_tokens,
+        parent_overlap_tokens=parent_overlap_tokens,
+    )
+    previous_config = state.get("index_config")
+    config_changed = previous_config != current_config
+    if config_changed:
+        state["index_config"] = current_config
+        save_state(state_path, state)
+
+    embedding_threads_env = os.environ.get("EMBEDDING_THREADS", "")
+    embedding_threads = (
+        int(embedding_threads_env)
+        if embedding_threads_env.strip().isdigit()
+        and int(embedding_threads_env) > 0
+        else None
+    )
+
+    embedding_cuda = (
+        os.environ.get("EMBEDDING_CUDA", "").strip().lower()
+        in {"1", "true", "yes", "on"}
+    )
+    embedding_device_ids_env = os.environ.get("EMBEDDING_DEVICE_IDS", "")
+    embedding_device_ids = (
+        [
+            int(x)
+            for x in embedding_device_ids_env.split(",")
+            if x.strip().isdigit()
+        ]
+        or None
+    )
+
+    embedding_batch_env = os.environ.get("EMBEDDING_BATCH_SIZE", "")
+    embedding_batch_size = (
+        int(embedding_batch_env)
+        if embedding_batch_env.strip().isdigit()
+        and int(embedding_batch_env) > 0
+        else 64
+    )
+
+    def _purge_fastembed_optimized_model() -> None:
+        cache_root = Path(
+            os.environ.get("FASTEMBED_CACHE_PATH", "/tmp/fastembed_cache")
+        )
+        if not cache_root.exists():
+            return
+        for optimized in cache_root.rglob("model_optimized.onnx"):
+            try:
+                optimized.unlink()
+            except FileNotFoundError:
+                pass
+
+    try:
+        embedder = TextEmbedding(
+            model_name=embedding_model,
+            threads=embedding_threads,
+            cuda=embedding_cuda,
+            device_ids=embedding_device_ids,
+        )
+    except Exception as e:
+        msg = str(e)
+        if "INVALID_PROTOBUF" not in msg and "InvalidProtobuf" not in msg:
+            raise
+        _purge_fastembed_optimized_model()
+        embedder = TextEmbedding(
+            model_name=embedding_model,
+            threads=embedding_threads,
+            cuda=embedding_cuda,
+            device_ids=embedding_device_ids,
+        )
     qdrant_api_key = os.environ.get("QDRANT_API_KEY")
     client = QdrantClient(url=qdrant_url, api_key=qdrant_api_key)
 
+    if recreate_collection:
+        try:
+            client.delete_collection(collection_name=collection)
+        except Exception:
+            pass
+
     processed = 0
     skipped = 0
+    failed = 0
+
+    parent_enabled = bool(parent_target_tokens and parent_target_tokens > 0)
+
+    def _assign_parent_chunk_id(
+        *,
+        child_page_start: int,
+        child_page_end: int,
+        parents: list[ChunkRecord],
+    ) -> str | None:
+        if not parents:
+            return None
+
+        best_id: str | None = None
+        best_overlap = -1
+        best_span = 10**9
+        for p in parents:
+            overlap = min(child_page_end, p.page_end) - max(
+                child_page_start, p.page_start
+            )
+            if overlap < 0:
+                overlap = 0
+            span = (p.page_end - p.page_start) + 1
+            if overlap > best_overlap or (
+                overlap == best_overlap and span < best_span
+            ):
+                best_overlap = overlap
+                best_span = span
+                best_id = p.chunk_id
+
+        # If nothing overlaps (rare), fall back to the closest-by-start parent.
+        if best_overlap <= 0:
+            parents_sorted = sorted(parents, key=lambda p: p.page_start)
+            for p in parents_sorted:
+                if child_page_start <= p.page_end:
+                    return p.chunk_id
+            return parents_sorted[-1].chunk_id
+
+        return best_id
+
+    def _ensure_collection_once(*, vector_size: int) -> None:
+        _ensure_collection(
+            client,
+            collection=collection,
+            vector_size=vector_size,
+        )
 
     for pdf_path in iter_pdf_files(papers_dir):
         if max_files is not None and processed + skipped >= max_files:
@@ -122,88 +280,213 @@ def index_papers(
         mtime_iso = iso_utc_from_mtime(mtime)
 
         prev = docs.get(source_path)
-        if prev and prev.get("mtime") == mtime_iso:
+        if (
+            not force_reindex
+            and not config_changed
+            and prev
+            and prev.get("mtime") == mtime_iso
+            and not prev.get("error")
+        ):
             skipped += 1
             continue
 
-        meta = extract_pdf_metadata(pdf_path)
-
-        pages = [
-            PageRecord(
-                source_path=p.source_path,
-                page_number=p.page_number,
-                text=p.text,
-                title=meta.title,
-                authors=meta.authors,
-                year=meta.year,
-                language=meta.language,
-            )
-            for p in extract_pdf_pages(pdf_path)
-        ]
-
-        chunks = chunk_pages(
-            pages,
-            target_tokens=target_tokens,
-            overlap_tokens=overlap_tokens,
-            title=meta.title or title_from_source_path(source_path),
-            authors=meta.authors,
-            year=meta.year,
-            language=meta.language,
-            last_modified=mtime_iso,
-        )
-
-        if not chunks:
+        try:
+            with pdf_path.open("rb") as f:
+                header = f.read(5)
+        except Exception as e:
             docs[source_path] = {
                 "mtime": mtime_iso,
                 "doc_id": None,
                 "chunks": 0,
+                "error": f"Unreadable file: {type(e).__name__}: {e}",
             }
-            processed += 1
+            failed += 1
+            save_state(state_path, state)
             continue
 
-        texts = [c.text for c in chunks]
-        vectors = [v.tolist() for v in embedder.embed(texts)]
-        vector_size = len(vectors[0])
-        _ensure_collection(
-            client,
-            collection=collection,
-            vector_size=vector_size,
-        )
+        if not header.startswith(b"%PDF-"):
+            docs[source_path] = {
+                "mtime": mtime_iso,
+                "doc_id": None,
+                "chunks": 0,
+                "error": "Invalid PDF header (missing %PDF-)",
+            }
+            failed += 1
+            save_state(state_path, state)
+            continue
 
-        _delete_doc_points(
-            client,
-            collection=collection,
-            doc_id=chunks[0].doc_id,
-        )
+        try:
+            meta = extract_pdf_metadata(pdf_path)
 
-        points = []
-        for chunk, vector in zip(chunks, vectors, strict=True):
-            payload = asdict(chunk)
-            payload.pop("chunk_id", None)
-            payload.setdefault("doc_type", "paper")
-            payload.setdefault("path", payload.get("source_path", ""))
-            points.append(
-                PointStruct(
-                    id=chunk.chunk_id,
-                    vector=vector,
-                    payload=payload,
+            pages = [
+                PageRecord(
+                    source_path=p.source_path,
+                    page_number=p.page_number,
+                    text=p.text,
+                    title=meta.title,
+                    authors=meta.authors,
+                    year=meta.year,
+                    language=meta.language,
                 )
+                for p in extract_pdf_pages(pdf_path)
+            ]
+
+            child_chunks = chunk_pages(
+                pages,
+                target_tokens=target_tokens,
+                overlap_tokens=overlap_tokens,
+                title=meta.title or title_from_source_path(source_path),
+                authors=meta.authors,
+                year=meta.year,
+                language=meta.language,
+                last_modified=mtime_iso,
+                chunk_id_kind="child",
             )
 
-        client.upsert(collection_name=collection, points=points)
+            parent_chunks: list[ChunkRecord] = []
+            if parent_enabled:
+                parent_chunks = chunk_pages(
+                    pages,
+                    target_tokens=int(parent_target_tokens or 0),
+                    overlap_tokens=int(parent_overlap_tokens or 0),
+                    title=meta.title or title_from_source_path(source_path),
+                    authors=meta.authors,
+                    year=meta.year,
+                    language=meta.language,
+                    last_modified=mtime_iso,
+                    chunk_id_kind="parent",
+                )
 
-        docs[source_path] = {
-            "mtime": mtime_iso,
-            "doc_id": chunks[0].doc_id,
-            "chunks": len(chunks),
-        }
-        processed += 1
+            if not child_chunks and not parent_chunks:
+                docs[source_path] = {
+                    "mtime": mtime_iso,
+                    "doc_id": None,
+                    "chunks": 0,
+                }
+                processed += 1
+                save_state(state_path, state)
+                continue
+
+            vector_size: int | None = None
+            collection_ready = False
+            doc_id = (
+                (parent_chunks[0].doc_id if parent_chunks else None)
+                or (child_chunks[0].doc_id if child_chunks else None)
+                or None
+            )
+
+            def _upsert_chunks(
+                *,
+                chunks: list[ChunkRecord],
+                level: str,
+                parents: list[ChunkRecord] | None = None,
+            ) -> None:
+                nonlocal vector_size, collection_ready
+                if not chunks:
+                    return
+
+                for offset in range(0, len(chunks), embedding_batch_size):
+                    batch_chunks = chunks[
+                        offset: offset + embedding_batch_size
+                    ]
+                    batch_texts = [c.text for c in batch_chunks]
+                    batch_vectors = embedder.embed(batch_texts)
+
+                    points: list[PointStruct] = []
+                    for chunk, vector_nd in zip(
+                        batch_chunks,
+                        batch_vectors,
+                        strict=True,
+                    ):
+                        vector = vector_nd.tolist()
+                        if vector_size is None:
+                            vector_size = len(vector)
+                        if not collection_ready:
+                            _ensure_collection_once(vector_size=vector_size)
+                            if doc_id is not None:
+                                _delete_doc_points(
+                                    client,
+                                    collection=collection,
+                                    doc_id=doc_id,
+                                )
+                            collection_ready = True
+
+                        payload = asdict(chunk)
+                        payload.pop("chunk_id", None)
+                        payload.setdefault("doc_type", "paper")
+                        payload.setdefault(
+                            "path",
+                            payload.get("source_path", ""),
+                        )
+                        payload["chunk_level"] = level
+                        payload["chunk_target_tokens"] = (
+                            int(parent_target_tokens or 0)
+                            if level == "parent"
+                            else int(target_tokens)
+                        )
+
+                        if level == "parent":
+                            payload["parent_chunk_id"] = chunk.chunk_id
+                        else:
+                            parent_id = None
+                            if parents:
+                                parent_id = _assign_parent_chunk_id(
+                                    child_page_start=chunk.page_start,
+                                    child_page_end=chunk.page_end,
+                                    parents=parents,
+                                )
+                            payload["parent_chunk_id"] = parent_id
+
+                        points.append(
+                            PointStruct(
+                                id=chunk.chunk_id,
+                                vector=vector,
+                                payload=payload,
+                            )
+                        )
+
+                    if points:
+                        client.upsert(
+                            collection_name=collection,
+                            points=points,
+                        )
+
+            # Upsert parents first so child->parent references are resolvable.
+            _upsert_chunks(
+                chunks=parent_chunks,
+                level="parent",
+            )
+            _upsert_chunks(
+                chunks=child_chunks,
+                level="child",
+                parents=parent_chunks,
+            )
+
+            docs[source_path] = {
+                "mtime": mtime_iso,
+                "doc_id": doc_id,
+                "chunks": len(child_chunks),
+                "parent_chunks": len(parent_chunks),
+            }
+            processed += 1
+            save_state(state_path, state)
+        except Exception as e:
+            docs[source_path] = {
+                "mtime": mtime_iso,
+                "doc_id": None,
+                "chunks": 0,
+                "error": f"{type(e).__name__}: {e}",
+            }
+            failed += 1
+            save_state(state_path, state)
+            continue
 
     save_state(state_path, state)
 
     return {
         "processed": processed,
         "skipped": skipped,
+        "failed": failed,
         "state_path": str(state_path),
         "collection": collection,
     }
