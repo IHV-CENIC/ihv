@@ -7,6 +7,8 @@ spec:
   template:
     spec:
       restartPolicy: Never
+      # __IMAGE_PULL_SECRETS_BLOCK__
+      # __TRAIN_NODE_AFFINITY_BLOCK__
       containers:
         - name: train
           image: __TRAIN_IMAGE__
@@ -49,6 +51,18 @@ spec:
               value: "__SCENE_ID__"
             - name: NS_TIMESTAMP
               value: "__RUN_ID__"
+            - name: SAVE_CHECKPOINT_INTERVAL
+              value: "__SAVE_CHECKPOINT_INTERVAL__"
+            - name: MAX_NUM_CHECKPOINTS
+              value: "__MAX_NUM_CHECKPOINTS__"
+            - name: EXPORT_ARTIFACTS
+              value: "__EXPORT_ARTIFACTS__"
+            - name: EXPORT_POINT_CLOUD
+              value: "__EXPORT_POINT_CLOUD__"
+            - name: EXPORT_GAUSSIAN_SPLAT
+              value: "__EXPORT_GAUSSIAN_SPLAT__"
+            - name: EXPORT_VIDEO
+              value: "__EXPORT_VIDEO__"
           volumeMounts:
             - name: work
               mountPath: /work
@@ -58,8 +72,8 @@ spec:
               memory: "16Gi"
               nvidia.com/gpu: "__TRAIN_GPU_COUNT__"
             limits:
-              cpu: "8"
-              memory: "32Gi"
+              cpu: "4"
+              memory: "16Gi"
               nvidia.com/gpu: "__TRAIN_GPU_COUNT__"
       volumes:
         - name: work

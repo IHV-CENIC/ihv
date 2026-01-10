@@ -25,6 +25,9 @@ __pycache__/
 .env
 .env.*
 
+# Scratch/temporary artifacts created by scripts/debugging
+.tmp/
+
 .vscode/
 .idea/
 

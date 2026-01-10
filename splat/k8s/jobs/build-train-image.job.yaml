@@ -1,0 +1,206 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: __JOB_NAME__
+spec:
+  backoffLimit: 1
+  activeDeadlineSeconds: 7200
+  template:
+    spec:
+      restartPolicy: Never
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: nvidia.com/gpu.present
+                    operator: DoesNotExist
+      initContainers:
+        - name: fetch-context
+          image: amazon/aws-cli:2.15.57
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: S3_ENDPOINT_URL
+              valueFrom:
+                secretKeyRef:
+                  name: __S3_SECRET_NAME__
+                  key: S3_ENDPOINT_URL
+            - name: AWS_ACCESS_KEY_ID
+              valueFrom:
+                secretKeyRef:
+                  name: __S3_SECRET_NAME__
+                  key: AWS_ACCESS_KEY_ID
+            - name: AWS_SECRET_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: __S3_SECRET_NAME__
+                  key: AWS_SECRET_ACCESS_KEY
+            - name: AWS_EC2_METADATA_DISABLED
+              value: "true"
+            - name: S3_CONTEXT_BUCKET
+              value: "__S3_CONTEXT_BUCKET__"
+            - name: S3_CONTEXT_KEY
+              value: "__S3_CONTEXT_KEY__"
+            - name: NVIDIA_VISIBLE_DEVICES
+              value: none
+          command: ["sh", "-c"]
+          args:
+            - |
+              set -eu
+              if [ -z "${S3_CONTEXT_BUCKET}" ] || [ -z "${S3_CONTEXT_KEY}" ]; then
+                echo "No S3 build context configured; skipping"
+                exit 0
+              fi
+              endpoint_args=""
+              if [ -n "${S3_ENDPOINT_URL:-}" ]; then
+                endpoint_args="--endpoint-url ${S3_ENDPOINT_URL}"
+              fi
+              aws ${endpoint_args} s3 cp "s3://${S3_CONTEXT_BUCKET}/${S3_CONTEXT_KEY}" /src/context.tgz
+          volumeMounts:
+            - name: src
+              mountPath: /src
+          resources:
+            requests:
+              cpu: "200m"
+              memory: "512Mi"
+            limits:
+              cpu: "200m"
+              memory: "512Mi"
+
+        - name: extract-context
+          image: alpine:3.19
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: NVIDIA_VISIBLE_DEVICES
+              value: none
+          command: ["sh", "-c"]
+          args:
+            - |
+              set -eu
+              if [ ! -f /src/context.tgz ]; then
+                echo "No S3 build context tarball present; skipping"
+                exit 0
+              fi
+              tar -xzf /src/context.tgz -C /src
+          volumeMounts:
+            - name: src
+              mountPath: /src
+          resources:
+            requests:
+              cpu: "200m"
+              memory: "512Mi"
+            limits:
+              cpu: "200m"
+              memory: "512Mi"
+
+        - name: git-clone
+          image: alpine/git:2.45.2
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: GIT_CLONE_URL
+              value: "__GIT_CLONE_URL__"
+            - name: GIT_CLONE_REF
+              value: "__GIT_CLONE_REF__"
+            # __GIT_AUTH_ENV_BLOCK__
+            - name: NVIDIA_VISIBLE_DEVICES
+              value: none
+          command: ["sh", "-c"]
+          args:
+            - |
+              set -eu
+              if [ -z "${GIT_CLONE_URL}" ]; then
+                echo "No git clone URL configured; skipping"
+                exit 0
+              fi
+              url="${GIT_CLONE_URL}"
+              if [ -n "${GIT_TOKEN:-}" ]; then
+                url="https://${GIT_USERNAME:-token}:${GIT_TOKEN}@${GIT_CLONE_URL#https://}"
+              fi
+              git clone --depth 1 "${url}" /src
+              if [ -n "${GIT_CLONE_REF:-}" ]; then
+                cd /src
+                git fetch --depth 1 origin "${GIT_CLONE_REF}" || true
+                git checkout "${GIT_CLONE_REF}" || true
+              fi
+          volumeMounts:
+            - name: src
+              mountPath: /src
+          resources:
+            requests:
+              cpu: "200m"
+              memory: "512Mi"
+            limits:
+              cpu: "200m"
+              memory: "512Mi"
+
+        - name: kaniko-build
+          image: gcr.io/kaniko-project/executor:v1.23.2
+          imagePullPolicy: IfNotPresent
+          args:
+            - --dockerfile=__DOCKERFILE__
+            - --context=dir:///workspace/__CONTEXT_SUBPATH__
+            - --destination=__DESTINATION_IMAGE__
+            - --no-push
+            - --tar-path=/workspace/image.tar
+            - --snapshot-mode=redo
+            - --use-new-run
+            - --verbosity=info
+            # __KANIKO_BUILD_ARGS_BLOCK__
+          volumeMounts:
+            - name: docker-config
+              mountPath: /kaniko/.docker
+            - name: src
+              mountPath: /workspace
+          resources:
+            requests:
+              cpu: "4"
+              memory: "16Gi"
+            limits:
+              cpu: "4"
+              memory: "16Gi"
+      containers:
+        - name: skopeo-push
+          image: quay.io/skopeo/stable:v1.14.0
+          imagePullPolicy: IfNotPresent
+          env:
+            # Mitigation for occasional stalls when pushing via HTTP/2 through
+            # certain registry/proxy configurations.
+            - name: GODEBUG
+              value: http2client=0
+            - name: NVIDIA_VISIBLE_DEVICES
+              value: none
+          command: ["sh", "-c"]
+          args:
+            - |
+              set -eu
+              if [ ! -f /workspace/image.tar ]; then
+                echo "Missing /workspace/image.tar (Kaniko build did not produce tarball)" >&2
+                exit 2
+              fi
+
+              echo "Pushing image via skopeo: __DESTINATION_IMAGE__" >&2
+              skopeo --debug copy --retry-times 10 \
+                --dest-authfile /auth/config.json \
+                docker-archive:/workspace/image.tar \
+                docker://__DESTINATION_IMAGE__
+          volumeMounts:
+            - name: docker-config
+              mountPath: /auth
+            - name: src
+              mountPath: /workspace
+          resources:
+            requests:
+              cpu: "1"
+              memory: "2Gi"
+            limits:
+              cpu: "1"
+              memory: "2Gi"
+      volumes:
+        - name: docker-config
+          secret:
+            secretName: __REGISTRY_SECRET_NAME__
+            items:
+              - key: .dockerconfigjson
+                path: config.json
+        - name: src
+          emptyDir: {}

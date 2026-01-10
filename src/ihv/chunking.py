@@ -22,6 +22,33 @@ class PageRecord:
 
 
 @dataclass(frozen=True)
+class CodeSymbolRecord:
+    """Record for a code symbol (function/class/method)."""
+
+    source_path: str
+    language: str
+    module: str
+    symbol_name: str
+    symbol_type: str  # "function", "class", "method"
+    line_start: int
+    line_end: int
+    text: str
+    repo_path: str | None = None
+
+
+@dataclass(frozen=True)
+class ImageTextChunk:
+    """Record for text extracted from an image."""
+
+    source_path: str
+    text: str  # Combined OCR text and caption
+    width: int
+    height: int
+    format: str
+    image_url: str | None = None  # Optional URL/path reference
+
+
+@dataclass(frozen=True)
 class ChunkRecord:
     chunk_id: str
     doc_id: str
@@ -191,3 +218,103 @@ def iso_utc_from_mtime(mtime_seconds: float) -> str:
 
 def title_from_source_path(source_path: str) -> str:
     return Path(source_path).name
+
+
+def chunk_code_symbols(
+    symbols: Iterable[CodeSymbolRecord],
+    *,
+    last_modified: str,
+    chunk_id_kind: str = "code",
+) -> list[ChunkRecord]:
+    """
+    Convert code symbols to chunk records.
+
+    Each symbol becomes its own chunk with metadata preserved.
+    """
+    symbols_list = list(symbols)
+    if not symbols_list:
+        return []
+
+    source_path = normalize_source_path(symbols_list[0].source_path)
+    doc_id = doc_id_for_source_path(source_path)
+
+    chunks: list[ChunkRecord] = []
+    for chunk_index, symbol in enumerate(symbols_list):
+        chunk_id = chunk_id_for_doc_kind(
+            doc_id,
+            kind=chunk_id_kind,
+            chunk_index=chunk_index,
+        )
+
+        # For code symbols, page_start/page_end represent line numbers
+        symbol_title = (
+            f"{symbol.module}.{symbol.symbol_name}"
+            if symbol.module
+            else symbol.symbol_name
+        )
+        chunks.append(
+            ChunkRecord(
+                chunk_id=chunk_id,
+                doc_id=doc_id,
+                chunk_index=chunk_index,
+                source_path=source_path,
+                title=symbol_title,
+                authors=None,
+                year=None,
+                language=symbol.language,
+                page_start=symbol.line_start,
+                page_end=symbol.line_end,
+                last_modified=last_modified,
+                text=symbol.text,
+            )
+        )
+
+    return chunks
+
+
+def chunk_images(
+    images: Iterable[ImageTextChunk],
+    *,
+    last_modified: str,
+    chunk_id_kind: str = "image",
+) -> list[ChunkRecord]:
+    """
+    Convert image text records to chunk records.
+
+    Each image becomes its own chunk with the extracted/generated text.
+    """
+    images_list = list(images)
+    if not images_list:
+        return []
+
+    source_path = normalize_source_path(images_list[0].source_path)
+    doc_id = doc_id_for_source_path(source_path)
+
+    chunks: list[ChunkRecord] = []
+    for chunk_index, img in enumerate(images_list):
+        chunk_id = chunk_id_for_doc_kind(
+            doc_id,
+            kind=chunk_id_kind,
+            chunk_index=chunk_index,
+        )
+
+        title = Path(img.source_path).name
+
+        chunks.append(
+            ChunkRecord(
+                chunk_id=chunk_id,
+                doc_id=doc_id,
+                chunk_index=chunk_index,
+                source_path=source_path,
+                title=title,
+                authors=None,
+                year=None,
+                language=None,
+                page_start=1,  # Images don't have pages
+                page_end=1,
+                last_modified=last_modified,
+                text=img.text,
+            )
+        )
+
+    return chunks

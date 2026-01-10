@@ -1,5 +1,3 @@
-<!-- working-on: Code ingestion -->
-
 # TODO — Implement the README plan
 
 **_DO NOT RUN CONSOLE COMMANDS >1024 BYTES OR PTY HOST WILL CRASH_**
@@ -14,12 +12,12 @@ The original “Implement the README plan” checklist is complete; the work is 
 
 ## Multimodal expansion plan (later)
 
-- [/] Code ingestion
-  - [ ] Parse repo files, chunk by symbols (functions/classes)
-  - [ ] Add metadata: `language`, `module`, `repo_path`, `line_start/line_end`
-- [ ] Images
-  - [ ] Generate captions/OCR text, embed that text
-  - [ ] Store references to original image files
+- [x] Code ingestion
+  - [x] Parse repo files, chunk by symbols (functions/classes)
+  - [x] Add metadata: `language`, `module`, `repo_path`, `line_start/line_end`
+- [x] Images
+  - [x] Generate captions/OCR text, embed that text
+  - [x] Store references to original image files
 - [ ] Video
   - [ ] Extract transcript (ASR), scene/keyframe captions, OCR
   - [ ] Chunk by time ranges and store `t_start/t_end`

@@ -1,0 +1,98 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Upload a local images directory to Nautilus Ceph S3.
+#
+# This is meant for staging inputs before running the in-cluster COLMAP job.
+#
+# Required env vars:
+#   S3_BUCKET
+#   S3_PREFIX_IN   (destination prefix, e.g. BLOCKS/H4/2026-1-7/images/)
+#
+# Optional env vars:
+#   S3_ENDPOINT_URL (recommended for local/laptop uploads: https://s3-west.nrp-nautilus.io)
+#   LOCAL_IMAGES_DIR (or pass as $1)
+#
+# Example:
+#   export S3_BUCKET=ihv-splat-ordingj-xxxx
+#   export S3_PREFIX_IN=BLOCKS/H4/2026-1-7/images/
+#   export S3_ENDPOINT_URL=https://s3-west.nrp-nautilus.io
+#   ./splat/scripts/upload_local_images.sh splat/data/BLOCKS/H4/2026-1-7/images
+
+require() {
+  local name="$1"
+  if [[ -z "${!name:-}" ]]; then
+    echo "Missing required env var: ${name}" >&2
+    exit 2
+  fi
+}
+
+if ! command -v aws >/dev/null 2>&1; then
+  echo "Missing 'aws' CLI. Install awscli or use rclone (see splat/README.md)." >&2
+  exit 2
+fi
+
+require S3_BUCKET
+require S3_PREFIX_IN
+
+local_dir="${LOCAL_IMAGES_DIR:-${1:-}}"
+if [[ -z "${local_dir}" ]]; then
+  echo "Usage: $0 <local-images-dir>" >&2
+  exit 2
+fi
+
+if [[ ! -d "${local_dir}" ]]; then
+  echo "Local images dir not found: ${local_dir}" >&2
+  exit 2
+fi
+
+export AWS_EC2_METADATA_DISABLED="${AWS_EC2_METADATA_DISABLED:-true}"
+export AWS_DEFAULT_REGION="${AWS_DEFAULT_REGION:-us-east-1}"
+
+# Nautilus Ceph S3 note:
+# The NRP docs call out AWS CLI multipart UploadPart issues for some objects.
+# Workaround: raise multipart_threshold so typical files use single PUT (no multipart)
+# and force path-style addressing.
+# See: https://nrp.ai/documentation/userdocs/storage/ceph-s3/
+tmpdir="$(mktemp -d)"
+trap 'rm -rf "$tmpdir"' EXIT
+
+aws_config_file="${tmpdir}/aws-config"
+aws_profile="${AWS_PROFILE:-}"
+cfg_section="[default]"
+if [[ -n "$aws_profile" ]]; then
+  cfg_section="[profile ${aws_profile}]"
+fi
+
+{
+  echo "$cfg_section"
+  echo "output = json"
+  echo "s3 ="
+  echo "    signature_version = s3v4"
+  echo "    addressing_style = path"
+  echo "    multipart_threshold = 1GB"
+  echo "    multipart_chunksize = 256MB"
+  if [[ -n "${S3_ENDPOINT_URL:-}" ]]; then
+    echo "    endpoint_url = ${S3_ENDPOINT_URL}"
+  fi
+} >"$aws_config_file"
+
+export AWS_CONFIG_FILE="$aws_config_file"
+
+endpoint_args=()
+if [[ -n "${S3_ENDPOINT_URL:-}" ]]; then
+  endpoint_args=(--endpoint-url "$S3_ENDPOINT_URL")
+fi
+
+dst="s3://${S3_BUCKET%/}/${S3_PREFIX_IN#/}"
+
+echo "Uploading local images: ${local_dir}" >&2
+echo "To: ${dst}" >&2
+
+# Avoid uploading macOS artifacts.
+aws "${endpoint_args[@]}" s3 sync --no-progress \
+  --exclude ".DS_Store" \
+  "${local_dir%/}/" \
+  "${dst%/}/"
+
+echo "OK: upload complete" >&2

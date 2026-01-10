@@ -14,7 +14,9 @@ ENV TORCH_CUDA_INDEX_URL=${TORCH_CUDA_INDEX_URL}
 ENV NERFSTUDIO_GIT_REF=${NERFSTUDIO_GIT_REF}
 
 RUN apt-get update \
+    -o Acquire::Retries=5 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30 \
     && apt-get install -y --no-install-recommends \
+    -o Acquire::Retries=5 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30 \
     ca-certificates \
     curl \
     ffmpeg \

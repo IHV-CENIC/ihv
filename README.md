@@ -241,6 +241,71 @@ kubectl -n ordingj port-forward svc/qdrant 6333:6333
 python scripts/qdrant_counts.py --url http://127.0.0.1:6333 --collection ihv_chunks
 ```
 
+## 3c) Index code repositories (optional)
+
+To enable semantic search over code (functions, classes, methods), use the code indexing script:
+
+```bash
+python scripts/index_code.py \
+  --repo-root . \
+  --collection ihv_code \
+  --qdrant-url http://localhost:6333 \
+  --state-path data/code_index_state.json
+```
+
+Options:
+
+- `--extensions` — file extensions to index (default: `.py`)
+- `--max-files` — limit files for testing
+- `--force-reindex` — force reindex all files
+- `--recreate-collection` — delete and recreate collection
+
+Code chunks include rich metadata:
+
+- `language` — programming language (e.g., `python`)
+- `module` — dotted module path (e.g., `ihv.indexer`)
+- `symbol_name` — function/class/method name
+- `symbol_type` — `function`, `class`, or `method`
+- `repo_path` — relative path from repo root
+- `line_start`, `line_end` — source location
+
+Currently supports Python; other languages can be added by extending `src/ihv/code_extract.py`.
+
+## 3d) Index images (optional)
+
+To enable semantic search over images via OCR text extraction:
+
+```bash
+python scripts/index_images.py \\
+  --images-dir images \\
+  --collection ihv_images \\
+  --qdrant-url http://localhost:6333 \\
+  --state-path data/image_index_state.json
+```
+
+Requirements:
+
+- Install Pillow: `pip install Pillow`
+- Install pytesseract: `pip install pytesseract`
+- Install Tesseract OCR engine (system dependency):
+  - macOS: `brew install tesseract`
+  - Ubuntu/Debian: `apt-get install tesseract-ocr`
+  - Windows: Download from <https://github.com/tesseract-ocr/tesseract>
+
+Options:
+
+- `--extensions` — image file extensions (default: `.jpg`, `.jpeg`, `.png`)
+- `--no-ocr` — skip OCR text extraction
+- `--use-caption` — generate image captions (requires vision model, not yet implemented)
+- `--max-files` — limit files for testing
+- `--force-reindex` — force reindex all files
+
+Image chunks include metadata:
+
+- `width`, `height` — image dimensions
+- `format` — image format (e.g., "JPEG", "PNG")
+- `image_url` — path/reference to original image
+
 ## 3b) Optional: GPU-accelerated embeddings (Kubernetes)
 
 If your cluster has NVIDIA GPU nodes (and the `nvidia.com/gpu` resource is available), you can

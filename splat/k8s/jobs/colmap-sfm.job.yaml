@@ -7,6 +7,8 @@ spec:
   template:
     spec:
       restartPolicy: Never
+      # __IMAGE_PULL_SECRETS_BLOCK__
+      # __NODE_AFFINITY_BLOCK__
       containers:
         - name: colmap
           image: __COLMAP_IMAGE__
@@ -29,6 +31,8 @@ spec:
               value: "__S3_BUCKET__"
             - name: S3_PREFIX_IN
               value: "__S3_PREFIX_IN__"
+            - name: S3_PREFIX_IN_SOURCES
+              value: "__S3_PREFIX_IN_SOURCES__"
             - name: S3_PREFIX_OUT
               value: "__S3_PREFIX_OUT__"
             - name: UPLOAD_S3
@@ -39,6 +43,14 @@ spec:
               value: "/work/input/images"
             - name: RUN_UNDISTORT
               value: "0"
+            - name: EXTRACT_VIDEO_FRAMES
+              value: "__EXTRACT_VIDEO_FRAMES__"
+            - name: VIDEO_FPS
+              value: "__VIDEO_FPS__"
+            - name: VIDEO_FRAME_INTERVAL
+              value: "__VIDEO_FRAME_INTERVAL__"
+            - name: VIDEO_FRAME_QUALITY
+              value: "__VIDEO_FRAME_QUALITY__"
           volumeMounts:
             - name: work
               mountPath: /work
@@ -46,9 +58,11 @@ spec:
             requests:
               cpu: "4"
               memory: "16Gi"
+              # __COLMAP_GPU_RESOURCES__
             limits:
-              cpu: "8"
-              memory: "32Gi"
+              cpu: "4"
+              memory: "16Gi"
+              # __COLMAP_GPU_RESOURCES__
       volumes:
         - name: work
           persistentVolumeClaim:

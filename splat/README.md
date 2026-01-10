@@ -38,12 +38,20 @@ The design is optimized for Nautilus norms:
 
 Per scene, we run two Jobs sharing a workspace PVC:
 
-### Job A: `colmap-sfm` (CPU/RAM)
+### Job A: `colmap-sfm` (CPU/RAM, optional GPU)
 
 - Downloads images from Ceph S3 → `/work/input/images`
+- Extracts frames from videos if enabled (requires `EXTRACT_VIDEO_FRAMES=1`)
 - Runs COLMAP feature extraction / matching / mapping
 - Writes outputs to `/work/colmap/...`
 - Uploads COLMAP artifacts + logs back to Ceph S3 under `S3_PREFIX_OUT` (can be disabled with `UPLOAD_S3=0`)
+
+**GPU acceleration:** The COLMAP runner image includes CUDA libraries for GPU-accelerated feature extraction and matching. To enable:
+
+- Set `COLMAP_GPU_COUNT=1` in your scene environment
+- COLMAP will automatically use GPU if available on the node
+
+Note: The Ubuntu-packaged COLMAP may have limited GPU support. For full GPU acceleration, consider building COLMAP from source with CUDA enabled.
 
 ### Job B: `train-3dgs` (GPU)
 
@@ -58,6 +66,29 @@ Why two Jobs?
 - Better GPU utilization (GPU only used for training)
 - Easier retries and debugging (rerun a single stage)
 - Clear resource sizing for each stage
+
+---
+
+## Status (2026-01-09)
+
+- S3 build-context tarball uploaded (used by Kaniko builds when git clone/auth is painful):
+  - `s3://ihv-splat-ordingj-e9076de2/buildctx/splat-buildctx-20260109-100327.tgz`
+- Trainer image build:
+  - First attempt OOMKilled (Kaniko at 8Gi): `build-train-20260109-102853`
+  - Re-submitted with higher memory (Kaniko at 16Gi), but push failed (`RESUMABLE_BLOB_UPLOAD_INVALID`): `build-train-20260109-104055`
+  - Re-submitted again with push retries enabled (`--push-retry=10`):
+    - Job: `build-train-20260109-105619`
+    - Image: `gitlab-registry.nrp-nautilus.io/ordingj/ihv-splat/splat-trainer:20260109-105619`
+    - Track logs: `kubectl -n ordingj logs -l job-name=build-train-20260109-105619 --all-containers --tail=200`
+- Next: confirm the pushed trainer image, then submit the H4 run via `./splat/scripts/submit_scene_server.sh`.
+
+H4 convenience env file (no secrets): [splat/scenes/h4-20260107.env.sh](splat/scenes/h4-20260107.env.sh)
+
+Tip: avoid local polling loops. For a quick, on-demand healthcheck of a build/job:
+
+```bash
+./splat/scripts/check_job.sh <job-name> <namespace>
+```
 
 ---
 
@@ -76,9 +107,13 @@ Why two Jobs?
 │ │ ├── colmap-sfm.job.yaml
 │ │ ├── train-3dgs.job.yaml
 │ │ └── upload.job.yaml (optional if you prefer separate upload step)
+│ │ └── scene-runner.job.yaml (server-side: orchestrates colmap → train)
+│ ├── rbac/
+│ │ └── scene-runner.rbac.yaml
 │ └── kustomization.yaml # optional
 ├── scripts/
 │ ├── submit_scene.sh # submits jobs in order and waits
+│ ├── submit_scene_server.sh # submits a runner Job (no local waiting)
 │ ├── wait_job.sh
 │ ├── s3_sync_down.sh
 │ ├── s3_sync_up.sh
@@ -134,6 +169,54 @@ PVC access mode choice:
 - Expansion: if your StorageClass supports it, you can increase PVC size by editing `spec.resources.requests.storage` and re-applying the manifest.
 - Cleanup: runs can accumulate large intermediate data (`/work/input/images`, `/work/colmap`, `/work/out`). Prefer uploading results to S3, then delete or re-create the per-scene PVC to reclaim space.
 - Debugging: you can mount the PVC using the debug pod ([splat/k8s/pods/debug-pvc.pod.yaml](splat/k8s/pods/debug-pvc.pod.yaml)) and inspect what’s consuming space.
+
+### Recommended PVC sizes per scene
+
+Storage requirements vary significantly based on scene characteristics. Here are sizing guidelines:
+
+**Small scene (< 100 images):**
+
+- Input images: ~1-2 GB
+- COLMAP database + sparse model: ~500 MB
+- Training outputs + checkpoints: ~2-5 GB
+- **Recommended PVC size: 20-50 GB**
+
+**Medium scene (100-500 images):**
+
+- Input images: ~5-15 GB
+- COLMAP database + sparse model: ~2-5 GB
+- Training outputs + checkpoints: ~5-20 GB
+- **Recommended PVC size: 50-100 GB**
+
+**Large scene (500-2000 images):**
+
+- Input images: ~20-100 GB
+- COLMAP database + sparse model: ~10-30 GB
+- Training outputs + checkpoints: ~20-50 GB
+- **Recommended PVC size: 100-200 GB**
+
+**Very large scene (2000+ images or multi-source combined):**
+
+- Input images: ~100-500+ GB
+- COLMAP database + sparse model: ~30-100+ GB
+- Training outputs + checkpoints: ~50-200+ GB
+- **Recommended PVC size: 200-500+ GB**
+
+**Factors affecting storage:**
+
+- Image resolution (higher resolution = more storage)
+- COLMAP matching mode (exhaustive creates larger databases than sequential)
+- Training iterations (more iterations = larger checkpoint history)
+- Export artifacts (point clouds, videos add significant storage)
+- Multi-source scenes combine storage from all sources
+
+**Storage optimization tips:**
+
+- Use sequential COLMAP matching for video-like sequences (smaller database)
+- Disable checkpoint saving for short training runs (`SAVE_CHECKPOINT_INTERVAL=0`)
+- Disable artifact exports if not needed (`EXPORT_ARTIFACTS=0`)
+- Upload outputs to S3 and clean `/work/input/` between runs
+- Consider separate PVCs per scene for large projects
 
 ### Suggested per-scene directory structure on the PVC
 
@@ -219,6 +302,49 @@ kubectl create secret docker-registry regcred \
 
 ### 4) Build and push images
 
+If you want the build to run fully in the background (submit and disconnect), set `WAIT_FOR_COMPLETION=0`.
+
+Recommended: build in Kubernetes (no local Docker builds)
+
+This is the recommended flow on Nautilus/NRP if you don’t want to build locally.
+
+1. Create a registry credential secret in your namespace (needed to push)
+
+```bash
+kubectl -n <namespace> create secret docker-registry regcred \
+  --docker-server=<registry> \
+  --docker-username=<user> \
+  --docker-password=<token> \
+  --docker-email=<email>
+```
+
+If you already have a `kubernetes.io/dockerconfigjson` secret (e.g. `gitlab-registry`), you can use that as `REGISTRY_SECRET_NAME` instead.
+
+Note for NRP GitLab registry: the registry path is tied to a GitLab project. If the project doesn’t exist yet (e.g. pushing to `gitlab-registry.nrp-nautilus.io/<user>/ihv-splat/...`), the push can fail with `UNAUTHORIZED`. Create the project in GitLab first.
+
+2. Submit in-cluster builds (Kaniko)
+
+```bash
+export K8S_NAMESPACE=<namespace>
+export REGISTRY_REPO=<registry>/<path>     # e.g. ghcr.io/<user> or registry.example.com/myteam
+export REGISTRY_SECRET_NAME=regcred
+
+# Optional: if the Git repo is private, create a secret with `username` + `token`
+# and set `GIT_CLONE_SECRET_NAME`.
+# export GIT_CLONE_SECRET_NAME=github-token
+
+# Optional: pin Nerfstudio commit/tag for the trainer image
+# export NERFSTUDIO_GIT_REF=<commit-or-tag>
+
+./splat/scripts/build_images_in_k8s.sh
+```
+
+The script prints `export COLMAP_IMAGE=...` and `export TRAIN_IMAGE=...` you can paste into your scene env.
+
+---
+
+Alternative: build locally (only if you explicitly want local builds)
+
 Build:
 
 ```bash
@@ -247,48 +373,111 @@ docker push <registry>/<namespace>/splat-trainer:latest
 
 Configure a scene (scaffold)
 
-We assume each scene is stored in Ceph S3 as:
+We assume each scene is stored in Ceph S3. The system supports two modes:
 
-- s3://{bucket}/scenes/{scene_id}/images/ (inputs)
-- s3://{bucket}/scenes/{scene_id}/artifacts/ (outputs)
+**Single-source mode:** All images from one capture method/location
+
+- s3://{bucket}/BLOCKS/{block}/{date}/{source}/images/ (inputs)
+- s3://{bucket}/BLOCKS/{block}/{date}/{source}/splat/{run_id}/ (outputs)
+- Example: `s3://bucket/BLOCKS/H4/2026-1-7/mini/images/`
+
+**Multi-source mode:** Combine images from multiple capture methods (mini, m3m, 360)
+
+- Sources: multiple S3 prefixes combined into one COLMAP reconstruction
+- Example sources:
+  - `BLOCKS/H4/2026-1-7/mini/images/`
+  - `BLOCKS/H4/2026-1-7/m3m/images/`
+  - `BLOCKS/H4/2026-1-7/360/images/`
+- Combined output: `s3://bucket/BLOCKS/H4/2026-1-7/combined/splat/{run_id}/`
 
 Set scene-specific values in one place (recommended):
-• scripts/scene_env.sh exports:
-• SCENE_ID
-• S3_BUCKET
-• S3_PREFIX_IN
-• S3_PREFIX_OUT
-• RUN_ID
-• any COLMAP/training presets you want
 
-Alternative (recommended for reproducibility): a single scene manifest file.
+**Option 1: Environment file** (scripts/scene_env.sh or a custom scene file)
 
-- Example manifest: [splat/scenes/example-scene.json](splat/scenes/example-scene.json)
+Single-source example:
+
+```bash
+export SCENE_ID="H4-2026-01-07-mini"
+export S3_BUCKET="ihv-splat-ordingj-xxxx"
+export S3_PREFIX_IN="BLOCKS/H4/2026-1-7/mini/images/"
+export S3_PREFIX_OUT="BLOCKS/H4/2026-1-7/mini/splat/${RUN_ID}/"
+# Leave S3_PREFIX_IN_SOURCES empty for single-source mode
+export S3_PREFIX_IN_SOURCES=""
+```
+
+Multi-source example:
+
+```bash
+export SCENE_ID="H4-2026-01-07-combined"
+export S3_BUCKET="ihv-splat-ordingj-xxxx"
+# Set S3_PREFIX_IN_SOURCES to comma-separated list
+export S3_PREFIX_IN_SOURCES="BLOCKS/H4/2026-1-7/mini/images/,BLOCKS/H4/2026-1-7/m3m/images/,BLOCKS/H4/2026-1-7/360/images/"
+export S3_PREFIX_IN=""  # Empty signals multi-source mode
+export S3_PREFIX_OUT="BLOCKS/H4/2026-1-7/combined/splat/${RUN_ID}/"
+```
+
+**Option 2: Scene manifest file** (recommended for reproducibility)
+
+- Legacy single-source example: [splat/scenes/example-scene.json](splat/scenes/example-scene.json)
+- Multi-source example: [splat/scenes/example-scene-multisource.json](splat/scenes/example-scene-multisource.json)
 - Submit from manifest:
 
 ```bash
 python3 splat/scripts/submit_scene_manifest.py splat/scenes/example-scene.json
 ```
 
+**Option 3: Convenience scene env files**
+
+- Single-source H4 example: [splat/scenes/h4-20260107.env.sh](splat/scenes/h4-20260107.env.sh)
+- Multi-source H4 example: [splat/scenes/h4-20260107-multisource.env.sh](splat/scenes/h4-20260107-multisource.env.sh)
+
+Usage:
+
+```bash
+# Single source (mini only)
+export SOURCE_NAME=mini
+source ./scenes/h4-20260107-multisource.env.sh
+
+# Multi-source (combine all)
+unset SOURCE_NAME
+source ./scenes/h4-20260107-multisource.env.sh
+```
+
 ---
 
-Run the pipeline (recommended: submit script)
+Run the pipeline
 
 The manifests under `k8s/jobs/` are templates (they contain `__TOKENS__`). Use the submit script, which renders the templates and submits the Jobs in order.
+
+Option A: submit + wait locally (good for interactive debugging)
 
 ```bash
 # From the splat/ directory
 source ./scripts/scene_env.sh
 
-# Optional: run uploads as a separate CPU Job (instead of inside the GPU pod)
+./scripts/submit_scene.sh
+```
+
+Option B: submit server-side runner Job (recommended if you want to disconnect)
+
+```bash
+source ./scripts/scene_env.sh
+
+# Optional: run uploads as a separate CPU Job after training
 # export SUBMIT_UPLOAD_JOB=1
 
-./scripts/submit_scene.sh
+./scripts/submit_scene_server.sh
 ```
 
 ---
 
-## Run via Argo Workflows (available)
+## Run via Argo Workflows (if installed)
+
+This requires Argo Workflows CRDs in your cluster. Quick check:
+
+```bash
+kubectl get crd workflows.argoproj.io
+```
 
 This uses the same two containers and the same PVC/S3 approach, but runs as a DAG.
 
@@ -326,6 +515,185 @@ Apply the example (edit values first):
 
 ```bash
 kubectl apply -k splat/k8s/overlays/example-scene
+```
+
+---
+
+## H4 quickstart (S3-backed test dataset)
+
+This quickstart assumes your H4 images are already in Ceph S3:
+
+- `s3://ihv-splat-ordingj-e9076de2/BLOCKS/H4/2026-1-7/images/`
+
+If you need to upload from your laptop anyway, see [Uploading local images to Ceph S3](#uploading-local-images-to-ceph-s3).
+
+### Step 1: Run COLMAP → train on Nautilus (server-side)
+
+This uses the in-cluster endpoint stored in your `ordingj/s3-credentials` Secret:
+
+- `S3_ENDPOINT_URL=http://rook-ceph-rgw-nautiluss3.rook`
+
+```bash
+cd splat
+
+# Optional: set/override RUN_ID *before* sourcing so derived vars (like S3_PREFIX_OUT) match.
+export RUN_ID=${RUN_ID:-$(date +%Y%m%d-%H%M%S)}
+
+# Load the H4 defaults (no secrets in this file):
+source ./scenes/h4-20260107.env.sh
+
+# If your images are in a private registry, ensure this is set to a docker-registry Secret name
+# in your namespace (the H4 env file defaults to `gitlab-registry`).
+# export IMAGE_PULL_SECRET_NAME=gitlab-registry
+
+# You must set these to images you built/pushed to an accessible registry
+# (or keep the defaults from the env file if they match your pushed tags).
+export COLMAP_IMAGE=${COLMAP_IMAGE:?set COLMAP_IMAGE}
+export TRAIN_IMAGE=${TRAIN_IMAGE:?set TRAIN_IMAGE}
+
+# Optional: run uploads outside the GPU pod
+# export SUBMIT_UPLOAD_JOB=1
+
+./scripts/submit_scene_server.sh
+```
+
+### Step 2: Check status (one-shot, no polling)
+
+### Working with S3 storage locally
+
+### Mounting S3 as a local filesystem (recommended for interactive workflows)
+
+For easier file transfer between your local machine and S3 storage, you can mount the S3 bucket as a local directory using `s3fs-fuse`. This provides a familiar filesystem interface for browsing, copying, and managing files.
+
+**Prerequisites:**
+
+Install s3fs-fuse:
+
+- macOS: `brew install s3fs`
+- Ubuntu/Debian: `sudo apt-get install s3fs`
+- RHEL/CentOS: `sudo yum install s3fs-fuse`
+
+**Usage:**
+
+```bash
+export S3_BUCKET=<your-bucket-name>
+export AWS_ACCESS_KEY_ID='...'
+export AWS_SECRET_ACCESS_KEY='...'
+# Optional: export S3_ENDPOINT_URL=https://s3-west.nrp-nautilus.io
+
+./splat/scripts/mount_s3_local.sh
+```
+
+By default, this mounts the bucket to `./s3-mount` (relative to the splat/ directory). You can then browse and transfer files:
+
+```bash
+# Browse bucket contents
+ls -lh s3-mount/
+
+# Copy files to S3
+cp -r my-images/ s3-mount/BLOCKS/H4/2026-1-7/images/
+
+# Copy files from S3
+cp -r s3-mount/BLOCKS/H4/2026-1-7/splat/output/ ./local-output/
+```
+
+To unmount:
+
+```bash
+./splat/scripts/unmount_s3_local.sh
+# Or manually:
+#   macOS: umount ./s3-mount
+#   Linux: fusermount -u ./s3-mount
+```
+
+**Custom mount point:**
+
+```bash
+export MOUNT_POINT=/mnt/my-s3-bucket
+./splat/scripts/mount_s3_local.sh
+```
+
+**Notes:**
+
+- The mount uses `allow_other` to permit access from all users (useful for some workflows)
+- Performance may be slower than direct S3 CLI operations for large transfers
+- For scripted/automated uploads, prefer the direct upload script below
+
+### Uploading local images to Ceph S3 (direct CLI method)
+
+Use the west HTTPS endpoint for laptop uploads (per NRP docs): https://nrp.ai/documentation/userdocs/storage/ceph-s3/
+
+Note: Nautilus documents an AWS CLI multipart upload issue that can surface as `XAmzContentSHA256Mismatch` during `UploadPart`. The helper script uses the recommended workaround (disable multipart for typical files) so uploads are reliable.
+
+```bash
+export S3_BUCKET=<your-bucket-name>
+export S3_PREFIX_IN=<prefix>/images/
+export S3_ENDPOINT_URL=https://s3-west.nrp-nautilus.io
+
+chmod +x ./splat/scripts/upload_local_images.sh
+./splat/scripts/upload_local_images.sh <local_images_dir>
+```
+
+### Working with video inputs
+
+The pipeline supports automatic frame extraction from video files. Videos can be:
+
+- Uploaded to S3 (alongside or instead of images)
+- Processed locally before upload
+
+**Extracting frames locally:**
+
+```bash
+# Extract 1 frame per second from a video
+./splat/scripts/extract_video_frames.py \
+  --input my-video.mp4 \
+  --output frames/ \
+  --fps 1
+
+# Extract every 30th frame
+./splat/scripts/extract_video_frames.py \
+  --input my-video.mp4 \
+  --output frames/ \
+  --interval 30
+
+# Extract from multiple videos with custom quality
+./splat/scripts/extract_video_frames.py \
+  --input vid1.mp4 vid2.mov vid3.avi \
+  --output frames/ \
+  --fps 2 \
+  --quality 95
+```
+
+**Automatic extraction in COLMAP job:**
+
+1. Upload videos to S3 under a `videos/` subdirectory (e.g., `BLOCKS/H4/2026-1-7/mini/videos/`)
+2. Set environment variables in your scene config:
+
+```bash
+export EXTRACT_VIDEO_FRAMES=1
+export VIDEO_FPS=1  # Extract 1 frame per second
+# Or use: export VIDEO_FRAME_INTERVAL=30  # Extract every 30th frame
+export VIDEO_FRAME_QUALITY=95  # JPEG quality (1-100)
+```
+
+3. The COLMAP runner will automatically:
+   - Detect video files in `/work/input/videos/`
+   - Extract frames to `/work/input/images/`
+   - Process all images (both uploaded and extracted) in COLMAP
+
+**Supported video formats:** mp4, mov, avi, mkv (anything ffmpeg can read)
+
+The scene runner job name is printed by `submit_scene_server.sh`. Check it like this:
+
+```bash
+./scripts/check_job.sh <runner-job-name> ${K8S_NAMESPACE}
+```
+
+If you want to check the sub-jobs directly:
+
+```bash
+./scripts/check_job.sh colmap-${SCENE_ID}-${RUN_ID} ${K8S_NAMESPACE}
+./scripts/check_job.sh train-${SCENE_ID}-${RUN_ID} ${K8S_NAMESPACE}
 ```
 
 ---
@@ -371,6 +739,43 @@ What the trainer job generates:
 - Nerfstudio dataset: `/work/train/nerfstudio` (symlinked images + copied COLMAP model + generated metadata)
 - Training outputs: `/work/out/nerfstudio` (keep the entire directory; it contains experiment outputs such as configs, checkpoints/models, exports, renders, and metrics depending on method/settings)
 - Logs: `/work/logs/ns-process-data.log`, `/work/logs/train.log`
+
+**Checkpoint saving:**
+
+The trainer saves checkpoints periodically during training to prevent losing progress on failures. Control this with environment variables:
+
+- `SAVE_CHECKPOINT_INTERVAL`: Number of iterations between checkpoint saves (default: 5000, set to 0 to disable)
+- `MAX_NUM_CHECKPOINTS`: Maximum number of checkpoints to keep (default: 3, older ones auto-deleted)
+
+Checkpoints are saved to the Nerfstudio output directory and uploaded to S3 with the final artifacts.
+
+Example configuration:
+
+```bash
+export SAVE_CHECKPOINT_INTERVAL=5000  # Save every 5000 steps
+export MAX_NUM_CHECKPOINTS=3          # Keep last 3 checkpoints
+```
+
+**Artifact exports:**
+
+The trainer can automatically export additional artifacts beyond the default Nerfstudio outputs (point clouds, Gaussian splat PLY, rendered videos). Control this with environment variables:
+
+- `EXPORT_ARTIFACTS`: Set to `1` to enable automatic exports after training (default: 0)
+- `EXPORT_POINT_CLOUD`: Export point cloud if supported by method (default: 1 when exports enabled)
+- `EXPORT_GAUSSIAN_SPLAT`: Export Gaussian splat PLY for splatfacto (default: 1 when exports enabled)
+- `EXPORT_VIDEO`: Export rendered video (default: 0, requires camera path configuration)
+
+Example configuration:
+
+```bash
+export EXPORT_ARTIFACTS=1              # Enable automatic exports
+export EXPORT_POINT_CLOUD=1            # Export point cloud
+export EXPORT_GAUSSIAN_SPLAT=1         # Export Gaussian splat PLY
+export EXPORT_VIDEO=1                  # Export rendered video
+export EXPORT_VIDEO_ARGS="--camera-path-filename path/to/camera_path.json"  # Custom camera path
+```
+
+Exported artifacts are saved to `/work/out/exports/` and uploaded to S3 with other outputs.
 
 For S3 uploads, the training container syncs the output directory to `s3://$S3_BUCKET/$S3_PREFIX_OUT` when `UPLOAD_S3=1`.
 
@@ -424,6 +829,35 @@ argo submit -n <namespace> --from workflowtemplate/splat-pipeline \
 
 ---
 
+Node affinity (optional)
+
+You can optionally configure node affinity to schedule jobs on specific node types. This is useful for:
+
+- COLMAP jobs: targeting high-memory nodes or nodes with fast local storage
+- Trainer jobs: targeting specific GPU types or avoiding shared GPU pools
+
+Configure via environment variables in [splat/scripts/scene_env.sh](splat/scripts/scene_env.sh):
+
+```bash
+# COLMAP job node selector (example: high-memory nodes)
+export COLMAP_NODE_SELECTOR="node.kubernetes.io/instance-type=highmem"
+
+# Trainer job node selector (example: specific GPU type)
+export TRAIN_NODE_SELECTOR="nvidia.com/gpu.product=Tesla-V100"
+```
+
+Common node selector labels in Nautilus:
+
+- `nvidia.com/gpu.product=<GPU-MODEL>` - GPU type (e.g., Tesla-V100, A100-SXM4-40GB)
+- `node.kubernetes.io/instance-type=<TYPE>` - Instance type
+- `topology.kubernetes.io/region=<REGION>` - Geographic region
+
+Leave these empty (default) to let Kubernetes schedule pods anywhere.
+
+**Note:** On Nautilus with CephFS storage, node locality typically doesn't improve I/O performance since CephFS is accessible cluster-wide. Node selectors are most useful for targeting specific hardware (GPU types, high-memory nodes).
+
+---
+
 Resource sizing (starting point)
 
 COLMAP Job (CPU/RAM heavy):
@@ -453,7 +887,8 @@ COLMAP
 Training
 • Ensure data is local on the PVC before training begins
 • Enable mixed precision if supported by your trainer
-• Save checkpoints periodically (so failed jobs don’t waste all time)
+• Save checkpoints periodically (configured via `SAVE_CHECKPOINT_INTERVAL` and `MAX_NUM_CHECKPOINTS`)
+• Consider disabling checkpoint saving for very short training runs to save storage
 
 ---
 

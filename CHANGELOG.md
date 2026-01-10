@@ -1,5 +1,21 @@
 # Changelog
 
+## 2026-01-10
+
+- **Code ingestion**: Added support for indexing code repositories
+  - New module `src/ihv/code_extract.py` for extracting Python symbols (functions, classes, methods)
+  - Extended `src/ihv/chunking.py` with `CodeSymbolRecord` and `chunk_code_symbols()` for code-specific chunking
+  - Added `index_code_files()` function in `src/ihv/indexer.py` to index code files into Qdrant
+  - New script `scripts/index_code.py` for command-line code indexing
+  - Code chunks include metadata: `language`, `module`, `repo_path`, `line_start`, `line_end`, `symbol_name`, `symbol_type`
+- **Image ingestion**: Added support for indexing images via OCR and captioning
+  - New module `src/ihv/image_extract.py` for extracting text from images via OCR (Tesseract) and optional captioning
+  - Extended `src/ihv/chunking.py` with `ImageTextChunk` and `chunk_images()` for image-specific chunking
+  - Added `index_images()` function in `src/ihv/indexer.py` to index images into Qdrant
+  - New script `scripts/index_images.py` for command-line image indexing
+  - Image chunks include metadata: `width`, `height`, `format`, `image_url`
+  - Optional dependencies documented in `requirements.txt`: `Pillow` and `pytesseract`
+
 ## 2026-01-06
 
 - Decide on embeddings: local `BAAI/bge-base-en-v1.5` with 768-dim vectors for the Qdrant collection.

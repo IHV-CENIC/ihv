@@ -51,4 +51,4 @@ spec:
               memory: "128Mi"
             limits:
               cpu: "120m"
-              memory: "154Mi"
+              memory: "153Mi"

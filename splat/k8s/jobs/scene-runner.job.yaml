@@ -1,0 +1,326 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: scene-runner-__SCENE_ID_K8S__-__RUN_ID_K8S__
+spec:
+  backoffLimit: 0
+  template:
+    spec:
+      restartPolicy: Never
+      serviceAccountName: splat-scene-runner
+      containers:
+        - name: runner
+          image: __KUBECTL_IMAGE__
+          imagePullPolicy: IfNotPresent
+          resources:
+            requests:
+              cpu: "500m"
+              memory: "512Mi"
+            limits:
+              cpu: "500m"
+              memory: "512Mi"
+          env:
+            - name: K8S_NAMESPACE
+              value: "__K8S_NAMESPACE__"
+            - name: PVC_NAME
+              value: "__PVC_NAME__"
+            - name: COLMAP_IMAGE
+              value: "__COLMAP_IMAGE__"
+            - name: TRAIN_IMAGE
+              value: "__TRAIN_IMAGE__"
+            - name: SCENE_ID
+              value: "__SCENE_ID__"
+            - name: SCENE_ID_K8S
+              value: "__SCENE_ID_K8S__"
+            - name: RUN_ID
+              value: "__RUN_ID__"
+            - name: RUN_ID_K8S
+              value: "__RUN_ID_K8S__"
+            - name: S3_BUCKET
+              value: "__S3_BUCKET__"
+            - name: S3_PREFIX_IN
+              value: "__S3_PREFIX_IN__"
+            - name: S3_PREFIX_OUT
+              value: "__S3_PREFIX_OUT__"
+            - name: S3_SECRET_NAME
+              value: "__S3_SECRET_NAME__"
+            - name: COLMAP_PRESET
+              value: "__COLMAP_PRESET__"
+            - name: TRAIN_GPU_COUNT
+              value: "__TRAIN_GPU_COUNT__"
+            - name: IMAGE_PULL_SECRET_NAME
+              value: "__IMAGE_PULL_SECRET_NAME__"
+            - name: SUBMIT_UPLOAD_JOB
+              value: "__SUBMIT_UPLOAD_JOB__"
+          command: ["sh", "-c"]
+          args:
+            - |
+              set -eu
+
+              ns="$K8S_NAMESPACE"
+
+              wait_job() {
+                job="$1"
+                i=0
+                while :; do
+                  succeeded=$(kubectl -n "$ns" get job "$job" -o jsonpath='{.status.succeeded}' 2>/dev/null || true)
+                  failed=$(kubectl -n "$ns" get job "$job" -o jsonpath='{.status.failed}' 2>/dev/null || true)
+                  succeeded=${succeeded:-0}
+                  failed=${failed:-0}
+
+                  if [ "$succeeded" -ge 1 ]; then
+                    return 0
+                  fi
+                  if [ "$failed" -ge 1 ]; then
+                    echo "Job failed: $job" >&2
+                    kubectl -n "$ns" describe job "$job" >&2 || true
+                    kubectl -n "$ns" get pods -l job-name="$job" -o wide >&2 || true
+                    return 1
+                  fi
+
+                  i=$((i+1))
+                  if [ "$i" -ge 11520 ]; then
+                    echo "Timed out waiting for job: $job" >&2
+                    return 1
+                  fi
+                  sleep 15
+                done
+              }
+
+              # Ensure PVC exists (do not create it here; just fail fast with a helpful message).
+              if ! kubectl -n "$ns" get pvc "$PVC_NAME" >/dev/null 2>&1; then
+                echo "Missing PVC: $PVC_NAME in namespace $ns" >&2
+                exit 2
+              fi
+
+              train_upload_s3="1"
+              if [ "${SUBMIT_UPLOAD_JOB:-0}" = "1" ]; then
+                train_upload_s3="0"
+              fi
+
+              scene_id_k8s="${SCENE_ID_K8S:-${SCENE_ID}}"
+              run_id_k8s="${RUN_ID_K8S:-${RUN_ID}}"
+
+              colmap_job="colmap-sfm-${scene_id_k8s}-${run_id_k8s}"
+              train_job="train-3dgs-${scene_id_k8s}-${run_id_k8s}"
+              upload_job="upload-${scene_id_k8s}-${run_id_k8s}"
+
+              emit_pull_secrets() {
+                if [ -n "${IMAGE_PULL_SECRET_NAME:-}" ]; then
+                  cat <<PULL
+                    imagePullSecrets:
+                      - name: ${IMAGE_PULL_SECRET_NAME}
+              PULL
+                fi
+              }
+
+              # Submit COLMAP job
+              {
+                cat <<EOF
+              apiVersion: batch/v1
+              kind: Job
+              metadata:
+                name: ${colmap_job}
+              spec:
+                backoffLimit: 0
+                template:
+                  spec:
+                    restartPolicy: Never
+              EOF
+                emit_pull_secrets
+                cat <<EOF
+                    containers:
+                      - name: colmap
+                        image: ${COLMAP_IMAGE}
+                        imagePullPolicy: IfNotPresent
+                        envFrom:
+                          - secretRef:
+                              name: ${S3_SECRET_NAME}
+                        env:
+                          - name: COLMAP_IMAGE
+                            value: "${COLMAP_IMAGE}"
+                          - name: K8S_POD_NAME
+                            valueFrom:
+                              fieldRef:
+                                fieldPath: metadata.name
+                          - name: K8S_NAMESPACE
+                            valueFrom:
+                              fieldRef:
+                                fieldPath: metadata.namespace
+                          - name: S3_BUCKET
+                            value: "${S3_BUCKET}"
+                          - name: S3_PREFIX_IN
+                            value: "${S3_PREFIX_IN}"
+                          - name: S3_PREFIX_OUT
+                            value: "${S3_PREFIX_OUT}"
+                          - name: UPLOAD_S3
+                            value: "1"
+                          - name: COLMAP_PRESET
+                            value: "${COLMAP_PRESET}"
+                          - name: IMAGES_DIR
+                            value: "/work/input/images"
+                          - name: RUN_UNDISTORT
+                            value: "0"
+                        volumeMounts:
+                          - name: work
+                            mountPath: /work
+                        resources:
+                          requests:
+                            cpu: "4"
+                            memory: "12Gi"
+                          limits:
+                            cpu: "4"
+                            memory: "12Gi"
+                    volumes:
+                      - name: work
+                        persistentVolumeClaim:
+                          claimName: ${PVC_NAME}
+              EOF
+              } | kubectl -n "$ns" apply -f -
+
+              wait_job "$colmap_job"
+
+              # Submit TRAIN job
+              {
+                cat <<EOF
+              apiVersion: batch/v1
+              kind: Job
+              metadata:
+                name: ${train_job}
+              spec:
+                backoffLimit: 0
+                template:
+                  spec:
+                    restartPolicy: Never
+              EOF
+                emit_pull_secrets
+                cat <<EOF
+                    containers:
+                      - name: trainer
+                        image: ${TRAIN_IMAGE}
+                        imagePullPolicy: IfNotPresent
+                        envFrom:
+                          - secretRef:
+                              name: ${S3_SECRET_NAME}
+                        env:
+                          - name: TRAIN_IMAGE
+                            value: "${TRAIN_IMAGE}"
+                          - name: K8S_POD_NAME
+                            valueFrom:
+                              fieldRef:
+                                fieldPath: metadata.name
+                          - name: K8S_NAMESPACE
+                            valueFrom:
+                              fieldRef:
+                                fieldPath: metadata.namespace
+                          - name: S3_BUCKET
+                            value: "${S3_BUCKET}"
+                          - name: S3_PREFIX_OUT
+                            value: "${S3_PREFIX_OUT}"
+                          - name: METHOD
+                            value: "nerfstudio"
+                          - name: SCENE_ID
+                            value: "${SCENE_ID}"
+                          - name: RUN_ID
+                            value: "${RUN_ID}"
+                          - name: UPLOAD_S3
+                            value: "${train_upload_s3}"
+                          - name: NS_METHOD
+                            value: "splatfacto"
+                          - name: NS_DATASET_DIR
+                            value: "/work/train/nerfstudio"
+                          - name: NS_OUTPUT_ROOT
+                            value: "/work/out"
+                          - name: NS_EXPERIMENT_NAME
+                            value: "${SCENE_ID}"
+                          - name: NS_TIMESTAMP
+                            value: "${RUN_ID}"
+                        volumeMounts:
+                          - name: work
+                            mountPath: /work
+                        resources:
+                          requests:
+                            cpu: "4"
+                            memory: "16Gi"
+                            nvidia.com/gpu: "${TRAIN_GPU_COUNT}"
+                          limits:
+                            cpu: "4"
+                            memory: "16Gi"
+                            nvidia.com/gpu: "${TRAIN_GPU_COUNT}"
+                    volumes:
+                      - name: work
+                        persistentVolumeClaim:
+                          claimName: ${PVC_NAME}
+              EOF
+              } | kubectl -n "$ns" apply -f -
+
+              wait_job "$train_job"
+
+              if [ "${SUBMIT_UPLOAD_JOB:-0}" = "1" ]; then
+                # Submit UPLOAD job (CPU) after training so the GPU job can exit sooner.
+                {
+                  cat <<EOF
+              apiVersion: batch/v1
+              kind: Job
+              metadata:
+                name: ${upload_job}
+              spec:
+                backoffLimit: 0
+                template:
+                  spec:
+                    restartPolicy: Never
+              EOF
+                  emit_pull_secrets
+                  cat <<EOF
+                    containers:
+                      - name: upload
+                        image: amazon/aws-cli:2.15.57
+                        imagePullPolicy: IfNotPresent
+                        envFrom:
+                          - secretRef:
+                              name: ${S3_SECRET_NAME}
+                        env:
+                          - name: S3_BUCKET
+                            value: "${S3_BUCKET}"
+                          - name: S3_PREFIX_OUT
+                            value: "${S3_PREFIX_OUT}"
+                          - name: AWS_EC2_METADATA_DISABLED
+                            value: "true"
+                        command: ["sh", "-c"]
+                        args:
+                          - |
+                            set -eu
+                            if [ -n "${S3_ENDPOINT_URL:-}" ]; then
+                              AWS_ENDPOINT_ARGS="--endpoint-url ${S3_ENDPOINT_URL}"
+                            else
+                              AWS_ENDPOINT_ARGS=""
+                            fi
+
+                            if [ -d /work/out ]; then
+                              aws ${AWS_ENDPOINT_ARGS} s3 sync --no-progress /work/out "s3://${S3_BUCKET}/${S3_PREFIX_OUT%/}/out/"
+                            fi
+
+                            if [ -d /work/logs ]; then
+                              aws ${AWS_ENDPOINT_ARGS} s3 sync --no-progress /work/logs "s3://${S3_BUCKET}/${S3_PREFIX_OUT%/}/logs/"
+                            fi
+                        volumeMounts:
+                          - name: work
+                            mountPath: /work
+                        resources:
+                          requests:
+                            cpu: "1"
+                            memory: "1Gi"
+                          limits:
+                            cpu: "1"
+                            memory: "1Gi"
+                    volumes:
+                      - name: work
+                        persistentVolumeClaim:
+                          claimName: ${PVC_NAME}
+              EOF
+                } | kubectl -n "$ns" apply -f -
+
+                wait_job "$upload_job"
+              fi
+
+              echo "OK: completed scene=${SCENE_ID} run=${RUN_ID} out=${S3_PREFIX_OUT}"

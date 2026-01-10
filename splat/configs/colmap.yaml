@@ -11,6 +11,10 @@ presets:
     sift_max_image_size: 3200
     sift_max_num_features: 8192
     sift_max_num_matches: 32768
+    sift_num_threads: 1
+    match_num_threads: 1
+    sift_use_gpu: false
+    match_use_gpu: false
     single_camera: true
     camera_model: OPENCV
 
@@ -19,6 +23,10 @@ presets:
     sift_max_image_size: 3200
     sift_max_num_features: 8192
     sift_max_num_matches: 32768
+    sift_num_threads: 1
+    match_num_threads: 1
+    sift_use_gpu: false
+    match_use_gpu: false
     single_camera: false
     camera_model: OPENCV
 
@@ -27,5 +35,9 @@ presets:
     sift_max_image_size: 1200
     sift_max_num_features: 2048
     sift_max_num_matches: 8192
+    sift_num_threads: 1
+    match_num_threads: 1
+    sift_use_gpu: false
+    match_use_gpu: false
     single_camera: true
     camera_model: OPENCV

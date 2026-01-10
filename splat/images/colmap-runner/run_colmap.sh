@@ -38,7 +38,7 @@ def _cmd(args):
         return f"ERROR: {exc}"
 
 
-  def _safe_k8s_image_id():
+def _safe_k8s_image_id():
     """Best-effort: query Kubernetes API for this Pod and extract imageID (digest)."""
     token_path = "/var/run/secrets/kubernetes.io/serviceaccount/token"
     ca_path = "/var/run/secrets/kubernetes.io/serviceaccount/ca.crt"
@@ -136,36 +136,127 @@ maybe_upload_s3() {
 }
 
 s3_sync_down() {
-  local src="s3://${S3_BUCKET}/${S3_PREFIX_IN}"
   local dst="/work/input/images"
-
   mkdir -p "$dst"
 
-  local args=(s3 sync "$src" "$dst")
+  local endpoint_args=()
   if [[ -n "${S3_ENDPOINT_URL:-}" ]]; then
-    args+=(--endpoint-url "$S3_ENDPOINT_URL")
+    endpoint_args=(--endpoint-url "$S3_ENDPOINT_URL")
   fi
 
-  log "Downloading images: ${src} -> ${dst}"
-  aws "${args[@]}"
+  # Multi-source support: check for S3_PREFIX_IN_SOURCES (comma-separated list)
+  if [[ -n "${S3_PREFIX_IN_SOURCES:-}" ]]; then
+    log "Multi-source mode detected: S3_PREFIX_IN_SOURCES=${S3_PREFIX_IN_SOURCES}"
+    IFS=',' read -ra SOURCES <<< "$S3_PREFIX_IN_SOURCES"
+    
+    for prefix in "${SOURCES[@]}"; do
+      # Trim whitespace
+      prefix="$(echo "$prefix" | xargs)"
+      if [[ -z "$prefix" ]]; then
+        continue
+      fi
+      
+      local src="s3://${S3_BUCKET}/${prefix}"
+      log "Downloading from source: ${src} -> ${dst}"
+      aws s3 sync "$src" "$dst" "${endpoint_args[@]}"
+    done
+  elif [[ -n "${S3_PREFIX_IN:-}" ]]; then
+    # Single source mode
+    local src="s3://${S3_BUCKET}/${S3_PREFIX_IN}"
+    log "Downloading images: ${src} -> ${dst}"
+    aws s3 sync "$src" "$dst" "${endpoint_args[@]}"
+  else
+    die "Neither S3_PREFIX_IN nor S3_PREFIX_IN_SOURCES is set"
+  fi
+}
+
+extract_video_frames() {
+  local images_dir="$1"
+  local video_dir="/work/input/videos"
+  
+  # Check if we have videos to process
+  if [[ ! -d "$video_dir" ]]; then
+    log "No video directory found at ${video_dir}"
+    return 0
+  fi
+  
+  local video_count=$(find "$video_dir" -type f \( -iname "*.mp4" -o -iname "*.mov" -o -iname "*.avi" -o -iname "*.mkv" \) | wc -l)
+  if [[ "$video_count" -eq 0 ]]; then
+    log "No video files found in ${video_dir}"
+    return 0
+  fi
+  
+  log "Found ${video_count} video file(s) in ${video_dir}"
+  log "Extracting frames to ${images_dir}"
+  
+  # Build extraction command
+  local extract_args=(--output "$images_dir")
+  
+  # Add all video files as input
+  local videos=()
+  while IFS= read -r -d '' video; do
+    videos+=("$video")
+  done < <(find "$video_dir" -type f \( -iname "*.mp4" -o -iname "*.mov" -o -iname "*.avi" -o -iname "*.mkv" \) -print0)
+  
+  extract_args+=(--input "${videos[@]}")
+  
+  # Frame extraction rate (default: 1 fps if not specified)
+  if [[ -n "${VIDEO_FPS:-}" ]]; then
+    extract_args+=(--fps "$VIDEO_FPS")
+  elif [[ -n "${VIDEO_FRAME_INTERVAL:-}" ]]; then
+    extract_args+=(--interval "$VIDEO_FRAME_INTERVAL")
+  else
+    # Default: extract at 1 fps
+    extract_args+=(--fps 1)
+  fi
+  
+  # Quality setting
+  if [[ -n "${VIDEO_FRAME_QUALITY:-}" ]]; then
+    extract_args+=(--quality "$VIDEO_FRAME_QUALITY")
+  fi
+  
+  log "Running frame extraction with: python3 /opt/splat/scripts/extract_video_frames.py ${extract_args[*]}"
+  
+  python3 /opt/splat/scripts/extract_video_frames.py "${extract_args[@]}"
+  
+  local frame_count=$(find "$images_dir" -type f \( -iname "*.jpg" -o -iname "*.png" \) | wc -l)
+  log "Extracted ${frame_count} frames from ${video_count} video(s)"
 }
 
 main() {
   mkdir -p /work/logs
+
+  # COLMAP binaries are linked against Qt; in headless K8s pods we must force an offscreen backend.
+  export QT_QPA_PLATFORM="${QT_QPA_PLATFORM:-offscreen}"
 
   # Record environment + key versions into logs for reproducibility.
   write_versions_json "/work/logs/versions.json"
 
   if [[ "${SKIP_S3_DOWNLOAD:-0}" != "1" ]]; then
     require S3_BUCKET
-    require S3_PREFIX_IN
+    # Either S3_PREFIX_IN or S3_PREFIX_IN_SOURCES must be set
+    if [[ -z "${S3_PREFIX_IN:-}" && -z "${S3_PREFIX_IN_SOURCES:-}" ]]; then
+      die "Must set S3_PREFIX_IN (single source) or S3_PREFIX_IN_SOURCES (multi-source)"
+    fi
     s3_sync_down
   else
     log "Skipping S3 download (SKIP_S3_DOWNLOAD=1)"
   fi
 
   local images_dir="${IMAGES_DIR:-/work/input/images}"
-  [[ -d "$images_dir" ]] || die "Images directory not found: ${images_dir}"
+  [[ -d "$images_dir" ]] || mkdir -p "$images_dir"
+  
+  # Extract frames from videos if any exist
+  if [[ "${EXTRACT_VIDEO_FRAMES:-0}" == "1" ]]; then
+    extract_video_frames "$images_dir"
+  fi
+  
+  # Verify we have images to process
+  local image_count=$(find "$images_dir" -type f \( -iname "*.jpg" -o -iname "*.png" -o -iname "*.jpeg" \) | wc -l)
+  if [[ "$image_count" -eq 0 ]]; then
+    die "No images found in ${images_dir}. Ensure images are uploaded or video extraction is enabled."
+  fi
+  log "Processing ${image_count} images from ${images_dir}"
 
   require COLMAP_PRESET
 
@@ -196,22 +287,37 @@ PY
   )"
 
   local matching
-  matching="$(python3 -c 'import json,os; print(json.loads(os.environ["P"]) ["matching"])' P="$preset_json")"
+  matching="$(P="$preset_json" python3 -c 'import json, os; print(json.loads(os.environ["P"])["matching"])')"
 
   local sift_max_image_size
-  sift_max_image_size="$(python3 -c 'import json,os; print(json.loads(os.environ["P"]).get("sift_max_image_size", 3200))' P="$preset_json")"
+  sift_max_image_size="$(P="$preset_json" python3 -c 'import json, os; print(json.loads(os.environ["P"]).get("sift_max_image_size", 3200))')"
 
   local sift_max_num_features
-  sift_max_num_features="$(python3 -c 'import json,os; print(json.loads(os.environ["P"]).get("sift_max_num_features", 8192))' P="$preset_json")"
+  sift_max_num_features="$(P="$preset_json" python3 -c 'import json, os; print(json.loads(os.environ["P"]).get("sift_max_num_features", 8192))')"
 
   local sift_max_num_matches
-  sift_max_num_matches="$(python3 -c 'import json,os; print(json.loads(os.environ["P"]).get("sift_max_num_matches", 32768))' P="$preset_json")"
+  sift_max_num_matches="$(P="$preset_json" python3 -c 'import json, os; print(json.loads(os.environ["P"]).get("sift_max_num_matches", 32768))')"
 
   local single_camera
-  single_camera="$(python3 -c 'import json,os; print(str(json.loads(os.environ["P"]).get("single_camera", True)).lower())' P="$preset_json")"
+  single_camera="$(P="$preset_json" python3 -c 'import json, os; print(str(json.loads(os.environ["P"]).get("single_camera", True)).lower())')"
 
   local camera_model
-  camera_model="$(python3 -c 'import json,os; print(json.loads(os.environ["P"]).get("camera_model", "OPENCV"))' P="$preset_json")"
+  camera_model="$(P="$preset_json" python3 -c 'import json, os; print(json.loads(os.environ["P"]).get("camera_model", "OPENCV"))')"
+
+  # COLMAP's default SIFT implementation may use SiftGPU (OpenGL). In headless CPU pods
+  # this fails unless explicitly disabled.
+  local sift_use_gpu
+  sift_use_gpu="$(P="$preset_json" python3 -c 'import json, os; print(1 if bool(json.loads(os.environ["P"]).get("sift_use_gpu", False)) else 0)')"
+
+  local match_use_gpu
+  match_use_gpu="$(P="$preset_json" python3 -c 'import json, os; print(1 if bool(json.loads(os.environ["P"]).get("match_use_gpu", False)) else 0)')"
+
+  # CPU SIFT can consume a lot of RAM per thread; keep defaults conservative.
+  local sift_num_threads
+  sift_num_threads="$(P="$preset_json" python3 -c 'import json, os; print(int(json.loads(os.environ["P"]).get("sift_num_threads", 1)))')"
+
+  local match_num_threads
+  match_num_threads="$(P="$preset_json" python3 -c 'import json, os; print(int(json.loads(os.environ["P"]).get("match_num_threads", 1)))')"
 
   mkdir -p /work/colmap
 
@@ -224,20 +330,27 @@ PY
     --image_path "$images_dir" \
     --ImageReader.single_camera "$single_camera" \
     --ImageReader.camera_model "$camera_model" \
+    --SiftExtraction.use_gpu "$sift_use_gpu" \
+    --SiftExtraction.num_threads "$sift_num_threads" \
     --SiftExtraction.max_image_size "$sift_max_image_size" \
     --SiftExtraction.max_num_features "$sift_max_num_features" \
-    --SiftMatching.max_num_matches "$sift_max_num_matches" \
     2>&1 | tee "/work/logs/colmap_feature_extractor.log"
 
   if [[ "$matching" == "sequential" ]]; then
     log "Running COLMAP sequential matching"
     colmap sequential_matcher \
       --database_path "$db" \
+      --SiftMatching.use_gpu "$match_use_gpu" \
+      --SiftMatching.num_threads "$match_num_threads" \
+      --SiftMatching.max_num_matches "$sift_max_num_matches" \
       2>&1 | tee "/work/logs/colmap_sequential_matcher.log"
   elif [[ "$matching" == "exhaustive" ]]; then
     log "Running COLMAP exhaustive matching"
     colmap exhaustive_matcher \
       --database_path "$db" \
+      --SiftMatching.use_gpu "$match_use_gpu" \
+      --SiftMatching.num_threads "$match_num_threads" \
+      --SiftMatching.max_num_matches "$sift_max_num_matches" \
       2>&1 | tee "/work/logs/colmap_exhaustive_matcher.log"
   else
     die "Unknown matching mode in preset: ${matching}"

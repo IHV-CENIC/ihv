@@ -72,7 +72,10 @@ def main(argv: list[str]) -> int:
     scripts_dir = Path(__file__).resolve().parent
     submit = scripts_dir / "submit_scene.sh"
 
-    print(f"Submitting scene={env['SCENE_ID']} run={env['RUN_ID']} ns={env['K8S_NAMESPACE']}", file=sys.stderr)
+    print(
+        f"Submitting scene={env['SCENE_ID']} run={env['RUN_ID']} ns={env['K8S_NAMESPACE']}",
+        file=sys.stderr,
+    )
     return subprocess.call(["bash", str(submit)], env=env)
 
 

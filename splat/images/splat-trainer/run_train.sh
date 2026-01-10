@@ -216,6 +216,20 @@ run_nerfstudio() {
   local experiment_name="${NS_EXPERIMENT_NAME:-${SCENE_ID:-scene}}"
   local timestamp="${NS_TIMESTAMP:-${RUN_ID:-run}}"
 
+  # Checkpoint configuration
+  local checkpoint_interval="${SAVE_CHECKPOINT_INTERVAL:-5000}"
+  local max_checkpoints="${MAX_NUM_CHECKPOINTS:-3}"
+  local checkpoint_args=""
+  
+  if [[ -n "$checkpoint_interval" && "$checkpoint_interval" != "0" ]]; then
+    log "Enabling periodic checkpoints: interval=${checkpoint_interval}, max_num=${max_checkpoints}"
+    # Nerfstudio saves checkpoints every N steps (configured via logging.steps-per-save)
+    # and keeps the last max_num_iterations checkpoints
+    checkpoint_args="--logging.steps-per-save ${checkpoint_interval} --logging.max-num-checkpoints ${max_checkpoints}"
+  else
+    log "Periodic checkpoints disabled (only final model will be saved)"
+  fi
+
   log "Training Nerfstudio method=${ns_method} output_dir=${output_dir}"
   ns-train "$ns_method" \
     --data "$dataset_dir" \
@@ -223,7 +237,53 @@ run_nerfstudio() {
     --experiment-name "$experiment_name" \
     --timestamp "$timestamp" \
     --viewer.quit-on-train-completion True \
+    ${checkpoint_args} \
     ${NS_TRAIN_ARGS:-} 2>&1 | tee "/work/logs/train.log"
+
+  # Optional: export additional artifacts beyond default Nerfstudio outputs
+  # Check if exports are requested via EXPORT_ARTIFACTS env var
+  if [[ "${EXPORT_ARTIFACTS:-0}" == "1" ]]; then
+    log "Exporting additional artifacts..."
+    
+    # Find the config file from the training run
+    local config_path="${output_dir}/${experiment_name}/${ns_method}/${timestamp}/config.yml"
+    
+    if [[ -f "$config_path" ]]; then
+      local export_dir="${output_root%/}/exports"
+      mkdir -p "$export_dir"
+      
+      # Export point cloud (if supported by method)
+      if [[ "${EXPORT_POINT_CLOUD:-1}" == "1" ]]; then
+        log "Exporting point cloud..."
+        ns-export pointcloud \
+          --load-config "$config_path" \
+          --output-dir "$export_dir" \
+          ${EXPORT_POINT_CLOUD_ARGS:-} 2>&1 | tee -a "/work/logs/export-pointcloud.log" || log "Point cloud export failed (may not be supported by method)"
+      fi
+      
+      # Export Gaussian splat PLY (for splatfacto)
+      if [[ "${EXPORT_GAUSSIAN_SPLAT:-1}" == "1" && "$ns_method" == "splatfacto" ]]; then
+        log "Exporting Gaussian splat..."
+        ns-export gaussian-splat \
+          --load-config "$config_path" \
+          --output-dir "$export_dir" \
+          ${EXPORT_GAUSSIAN_SPLAT_ARGS:-} 2>&1 | tee -a "/work/logs/export-gaussian-splat.log" || log "Gaussian splat export failed"
+      fi
+      
+      # Export renders/video (if requested)
+      if [[ "${EXPORT_VIDEO:-0}" == "1" ]]; then
+        log "Exporting video renders..."
+        # Note: ns-render requires camera path specification
+        # Users should provide custom camera path via EXPORT_VIDEO_ARGS
+        ns-render camera-path \
+          --load-config "$config_path" \
+          --output-path "${export_dir}/render.mp4" \
+          ${EXPORT_VIDEO_ARGS:---camera-path-filename camera_path.json} 2>&1 | tee -a "/work/logs/export-video.log" || log "Video export failed (camera path may be missing)"
+      fi
+    else
+      log "WARNING: config.yml not found at ${config_path}; skipping exports"
+    fi
+  fi
 
   maybe_upload_s3 "$output_dir"
 }

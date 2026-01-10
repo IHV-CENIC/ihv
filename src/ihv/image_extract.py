@@ -1,0 +1,239 @@
+from __future__ import annotations
+
+import base64
+import io
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Iterable
+
+try:
+    from PIL import Image
+except ImportError:
+    Image = None  # type: ignore[assignment]
+
+try:
+    import pytesseract  # pyright: ignore[reportMissingImports]
+except ImportError:
+    pytesseract = None
+
+
+@dataclass(frozen=True)
+class ImageMetadata:
+    """Metadata extracted from an image file."""
+
+    source_path: str
+    width: int
+    height: int
+    format: str  # e.g., "JPEG", "PNG"
+    mode: str  # e.g., "RGB", "RGBA"
+
+
+@dataclass(frozen=True)
+class ImageTextRecord:
+    """Text extracted from an image via OCR and/or captioning."""
+
+    source_path: str
+    ocr_text: str | None
+    caption: str | None
+    width: int
+    height: int
+    format: str
+
+
+def extract_image_metadata(image_path: str | Path) -> ImageMetadata:
+    """
+    Extract metadata from an image file.
+
+    Args:
+        image_path: Path to image file
+
+    Returns:
+        ImageMetadata with dimensions and format info
+
+    Raises:
+        ImportError: If PIL is not installed
+        FileNotFoundError: If image file doesn't exist
+    """
+    if Image is None:
+        raise ImportError(
+            "PIL (Pillow) is required for image processing. "
+            "Install with: pip install Pillow"
+        )
+
+    path = Path(image_path)
+    if not path.exists():
+        raise FileNotFoundError(f"Image not found: {path}")
+
+    with Image.open(path) as img:
+        return ImageMetadata(
+            source_path=str(path.as_posix()),
+            width=img.width,
+            height=img.height,
+            format=img.format or "unknown",
+            mode=img.mode,
+        )
+
+
+def extract_ocr_text(image_path: str | Path) -> str:
+    """
+    Extract text from image using OCR (Tesseract).
+
+    Args:
+        image_path: Path to image file
+
+    Returns:
+        Extracted text (empty string if no text found)
+
+    Raises:
+        ImportError: If pytesseract is not installed
+    """
+    if pytesseract is None:
+        raise ImportError(
+            "pytesseract is required for OCR. "
+            "Install with: pip install pytesseract"
+        )
+    if Image is None:
+        raise ImportError(
+            "PIL (Pillow) is required for image processing. "
+            "Install with: pip install Pillow"
+        )
+
+    path = Path(image_path)
+    with Image.open(path) as img:
+        text = pytesseract.image_to_string(img)
+        return text.strip()
+
+
+def generate_caption_local(image_path: str | Path) -> str:
+    """
+    Generate image caption using a local vision model.
+
+    Note: This is a placeholder. Actual implementation would use
+    a vision-language model like BLIP, CLIP, or similar.
+
+    Args:
+        image_path: Path to image file
+
+    Returns:
+        Generated caption
+    """
+    # Placeholder - to be implemented with actual vision model
+    # Options:
+    # - transformers: Salesforce/blip-image-captioning-base
+    # - transformers: nlpconnect/vit-gpt2-image-captioning
+    # - OpenCLIP for zero-shot classification
+    return ""
+
+
+def extract_image_text(
+    image_path: str | Path, *, use_ocr: bool = True, use_caption: bool = False
+) -> ImageTextRecord:
+    """
+    Extract text from an image via OCR and/or captioning.
+
+    Args:
+        image_path: Path to image file
+        use_ocr: Whether to extract text via OCR
+        use_caption: Whether to generate a caption
+
+    Returns:
+        ImageTextRecord with extracted text and metadata
+    """
+    meta = extract_image_metadata(image_path)
+
+    ocr_text = None
+    if use_ocr:
+        try:
+            ocr_text = extract_ocr_text(image_path)
+        except ImportError:
+            pass
+
+    caption = None
+    if use_caption:
+        caption = generate_caption_local(image_path)
+
+    return ImageTextRecord(
+        source_path=meta.source_path,
+        ocr_text=ocr_text,
+        caption=caption,
+        width=meta.width,
+        height=meta.height,
+        format=meta.format,
+    )
+
+
+def iter_image_files(
+    root: str | Path, *, extensions: list[str] | None = None
+) -> Iterable[Path]:
+    """
+    Iterate over image files in a directory.
+
+    Args:
+        root: Root directory to search
+        extensions: File extensions to include (default: common image formats)
+
+    Yields:
+        Path objects for each image file
+    """
+    if extensions is None:
+        extensions = [
+            ".jpg",
+            ".jpeg",
+            ".png",
+            ".gif",
+            ".bmp",
+            ".tiff",
+            ".webp",
+        ]
+
+    root_path = Path(root)
+    for ext in extensions:
+        for path in root_path.rglob(f"*{ext}"):
+            # Skip common ignore patterns
+            if any(
+                part.startswith(".")
+                or part
+                in {
+                    "__pycache__",
+                    "node_modules",
+                    "build",
+                    "dist",
+                    "target",
+                    "venv",
+                    ".venv",
+                    "__MACOSX",
+                }
+                for part in path.parts
+            ):
+                continue
+            if path.name.startswith("._"):
+                continue
+            yield path
+
+
+def image_to_base64(image_path: str | Path) -> str:
+    """
+    Convert image to base64-encoded string.
+
+    Useful for embedding images in JSON or API requests.
+
+    Args:
+        image_path: Path to image file
+
+    Returns:
+        Base64-encoded image data
+    """
+    if Image is None:
+        raise ImportError("PIL (Pillow) is required. Install with: pip install Pillow")
+
+    path = Path(image_path)
+    with Image.open(path) as img:
+        buffer = io.BytesIO()
+        # Convert RGBA to RGB if needed
+        if img.mode in ("RGBA", "LA", "P"):
+            rgb_img = Image.new("RGB", img.size, (255, 255, 255))
+            rgb_img.paste(img, mask=img.split()[-1] if img.mode == "RGBA" else None)
+            rgb_img.save(buffer, format="JPEG")
+        else:
+            img.save(buffer, format=img.format or "JPEG")
+        return base64.b64encode(buffer.getvalue()).decode("utf-8")
