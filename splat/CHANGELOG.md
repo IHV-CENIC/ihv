@@ -1,5 +1,65 @@
 # Splat CHANGELOG
 
+## 2026-01-13
+
+- Enable GPU SIFT extraction/matching by default in COLMAP presets for fastest runs on GPU
+  nodes, while auto-disabling if the pod has no NVIDIA device.
+  - Presets: [splat/configs/colmap.yaml](splat/configs/colmap.yaml)
+  - Runner:
+    [splat/images/colmap-runner/run_colmap.sh](splat/images/colmap-runner/run_colmap.sh)
+
+- Repair `write_versions_json` in the COLMAP runner (embedded Python block was corrupted) and
+  restore `aws_retry` + use it for S3 sync operations; add function-level doc comments across
+  the main splat helper scripts.
+  - Runner:
+    [splat/images/colmap-runner/run_colmap.sh](splat/images/colmap-runner/run_colmap.sh)
+  - Scripts: [splat/scripts/submit_scene.sh](splat/scripts/submit_scene.sh),
+    [splat/scripts/submit_scene_server.sh](splat/scripts/submit_scene_server.sh),
+    [splat/scripts/build_images_in_k8s.sh](splat/scripts/build_images_in_k8s.sh),
+    [splat/scripts/verify_run.sh](splat/scripts/verify_run.sh)
+
+- Add function-level doc comments to the trainer entrypoint and harden retry/checkpoint sleep
+  behavior to avoid long sleeps while preserving periodic upload semantics.
+  - Trainer runner:
+    [splat/images/splat-trainer/run_train.sh](splat/images/splat-trainer/run_train.sh)
+
+- Add docstrings to CLI entrypoints and helpers across repo-root and splat Python scripts.
+  - Repo scripts: [scripts/](scripts/)
+  - Splat scripts: [splat/scripts/](splat/scripts/)
+
+- Add header comments to splat Kubernetes/Helm manifests so their purpose and placeholders are
+  clear at a glance.
+  - Manifests: [splat/k8s/](splat/k8s/), [splat/helm/splat-argo/](splat/helm/splat-argo/)
+
+- Enable Nerfstudio artifact exports by default so Gaussian splat `.ply` files are produced.
+  - Exports toggle: `EXPORT_ARTIFACTS=1` (disable with `EXPORT_ARTIFACTS=0`)
+  - Exports location: `/work/out/exports/` (uploaded to
+    `s3://$S3_BUCKET/$S3_PREFIX_OUT/exports/`)
+
+- Add a macOS-friendly `rclone mount` helper to mount import/export prefixes locally.
+  - Script:
+    [splat/scripts/mount_s3_import_export_rclone.sh](splat/scripts/mount_s3_import_export_rclone.sh)
+  - Unmount: [splat/scripts/unmount_rclone_local.sh](splat/scripts/unmount_rclone_local.sh)
+
+- Add a bucket-root `rclone mount` helper for traversing all S3 prefixes locally.
+  - Script:
+    [splat/scripts/mount_s3_bucket_root_rclone.sh](splat/scripts/mount_s3_bucket_root_rclone.sh)
+
+- Confirm trainer patch build compiles `gsplat` CUDA extension in a CPU-only Kaniko build
+  environment (using `TORCH_CUDA_ARCH_LIST=7.0` for V100), and verifies `_C` loads with
+  `CameraModelType` present.
+  - Trainer patch:
+    [splat/images/splat-trainer/Dockerfile.patch](splat/images/splat-trainer/Dockerfile.patch)
+
+- Standardize the Kaniko build-context tarball layout to include the `splat/` prefix so
+  `--context=dir:///workspace/splat` resolves `images/...` paths correctly.
+  - Build context upload:
+    [splat/k8s/jobs/upload-buildctx.job.yaml](splat/k8s/jobs/upload-buildctx.job.yaml)
+
+- Document current operational status and known registry-push stall behavior for the new
+  trainer tag.
+  - Docs: [splat/README.md](splat/README.md), [splat/TODO.md](splat/TODO.md)
+
 ## 2026-01-12
 
 - Add an in-cluster S3 build-context upload Job (with required CPU/memory requests/limits for
@@ -186,6 +246,9 @@
 - Video input support: add automatic frame extraction from video files for COLMAP
   reconstruction.
   - Frame extraction script:
+
+- Default COLMAP jobs to request 1 GPU (can be overridden by setting `COLMAP_GPU_COUNT=0`).
+  - Scene env defaults: [splat/scripts/scene_env.sh](splat/scripts/scene_env.sh)
     [splat/scripts/extract_video_frames.py](splat/scripts/extract_video_frames.py)
   - COLMAP runner: integrate video frame extraction with ffmpeg:
     [splat/images/colmap-runner/run_colmap.sh](splat/images/colmap-runner/run_colmap.sh)

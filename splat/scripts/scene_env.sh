@@ -83,10 +83,14 @@ export COLMAP_DOWNSCALE_MAX_DIM="${COLMAP_DOWNSCALE_MAX_DIM:-}"
 export COLMAP_DOWNSCALE_KEEP_ORIGINALS="${COLMAP_DOWNSCALE_KEEP_ORIGINALS:-0}"
 export COLMAP_DOWNSCALE_JPEG_QUALITY="${COLMAP_DOWNSCALE_JPEG_QUALITY:-2}"
 
-# Optional: GPU count for COLMAP job (for GPU-accelerated feature extraction/matching)
-# Set to 0 or leave empty for CPU-only COLMAP
-# Note: GPU-accelerated COLMAP requires CUDA-enabled COLMAP build
-export COLMAP_GPU_COUNT="${COLMAP_GPU_COUNT:-0}"
+# Optional: GPU count for COLMAP job (for GPU-accelerated feature extraction/matching).
+#
+# This controls *scheduling* (adds an `nvidia.com/gpu` request to the COLMAP Job). The
+# presets in `splat/configs/colmap.yaml` control whether COLMAP *uses* the GPU.
+#
+# Override to 0 to force CPU-only COLMAP runs.
+# Note: GPU-accelerated COLMAP requires a CUDA-enabled COLMAP build and a GPU-capable node.
+export COLMAP_GPU_COUNT="${COLMAP_GPU_COUNT:-1}"
 
 # Video frame extraction (if EXTRACT_VIDEO_FRAMES=1)
 # Videos should be placed in /work/input/videos/ or downloaded from S3_PREFIX_IN_VIDEOS
@@ -110,7 +114,7 @@ export TRAIN_S3_CHECKPOINT_EVERY_SECONDS="${TRAIN_S3_CHECKPOINT_EVERY_SECONDS:-0
 export MAX_NUM_CHECKPOINTS="${MAX_NUM_CHECKPOINTS:-3}"
 # Optional: export additional artifacts beyond default Nerfstudio outputs
 # Set EXPORT_ARTIFACTS=1 to enable automatic exports after training
-export EXPORT_ARTIFACTS="${EXPORT_ARTIFACTS:-0}"
+export EXPORT_ARTIFACTS="${EXPORT_ARTIFACTS:-1}"
 
 # Control which artifacts to export (only if EXPORT_ARTIFACTS=1)
 export EXPORT_POINT_CLOUD="${EXPORT_POINT_CLOUD:-1}"           # Export point cloud (if supported)

@@ -1,4 +1,12 @@
 #!/usr/bin/env sh
+# Start an ngrok tunnel pointing at the local MCP server.
+#
+# Usage:
+#   scripts/ngrok_tunnel.sh [port]
+#
+# Notes:
+# - This expects ngrok to be installed and configured (auth token, etc.).
+# - The MCP server uses SSE at `/sse/`.
 set -eu
 
 PORT="${1:-9291}"

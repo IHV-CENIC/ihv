@@ -19,6 +19,9 @@ set -euo pipefail
 #   export S3_ENDPOINT_URL=https://s3-west.nrp-nautilus.io
 #   ./splat/scripts/upload_local_images.sh splat/data/BLOCKS/H4/2026-1-7/images
 
+# require validates that an environment variable is set and non-empty.
+# Args:
+#   $1: env var name
 require() {
   local name="$1"
   if [[ -z "${!name:-}" ]]; then

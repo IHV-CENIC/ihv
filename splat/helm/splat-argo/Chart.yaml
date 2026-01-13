@@ -1,3 +1,4 @@
+# Helm chart metadata for the splat Argo templates.
 apiVersion: v2
 name: splat-argo
 description: Minimal Argo Workflows templates for the splat pipeline (COLMAP -> train)

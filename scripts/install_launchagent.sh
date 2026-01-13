@@ -1,4 +1,13 @@
 #!/usr/bin/env sh
+# Install a macOS LaunchAgent to start the MCP server + ngrok tunnel on login.
+#
+# What it does:
+# - Writes a plist under ~/Library/LaunchAgents.
+# - Points the agent at scripts/macos_bootstrap.sh.
+# - Bootstraps/enables/kickstarts the agent via launchctl.
+#
+# Usage:
+#   scripts/install_launchagent.sh
 set -eu
 
 LABEL="com.joeording3.ihv.mcp-ngrok"

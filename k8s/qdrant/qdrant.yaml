@@ -1,3 +1,8 @@
+# Qdrant service + StatefulSet for persistent vector storage.
+#
+# Notes:
+# - Uses a volumeClaimTemplate for /qdrant/storage.
+# - Exposes both HTTP (6333) and gRPC (6334).
 apiVersion: v1
 kind: Service
 metadata:

@@ -1,3 +1,7 @@
+# In-cluster Kaniko Job template for building the colmap-runner image.
+#
+# This job intentionally avoids GPU nodes; it is a CPU build that can still compile
+# CUDA-related dependencies if needed.
 apiVersion: batch/v1
 kind: Job
 metadata:

@@ -27,6 +27,9 @@ set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="$(cd "${here}/.." && pwd)"
 
+# require validates that an environment variable is set and non-empty.
+# Args:
+#   $1: env var name
 require() {
   local name="$1"
   if [[ -z "${!name:-}" ]]; then
@@ -67,6 +70,9 @@ if [[ -n "${GIT_CLONE_SECRET_NAME}" ]]; then
   git_auth_env_block=$'            - name: GIT_USERNAME\n              valueFrom:\n                secretKeyRef:\n                  name: '"${GIT_CLONE_SECRET_NAME}"$'\n                  key: username\n                  optional: true\n            - name: GIT_TOKEN\n              valueFrom:\n                secretKeyRef:\n                  name: '"${GIT_CLONE_SECRET_NAME}"$'\n                  key: token\n                  optional: true\n'
 fi
 
+# sanitize_k8s_name converts an arbitrary string into a K8s-friendly name.
+# Args:
+#   $1: raw string
 sanitize_k8s_name() {
   # K8s name: lowercase alnum + '-' and must start/end with alnum.
   local raw="$1"
@@ -77,6 +83,9 @@ sanitize_k8s_name() {
   echo "$raw"
 }
 
+# sanitize_tag converts an arbitrary string into a Docker tag-safe string.
+# Args:
+#   $1: raw tag
 sanitize_tag() {
   # Docker tags must match [A-Za-z0-9_][A-Za-z0-9_.-]{0,127}
   local raw="$1"
@@ -107,6 +116,13 @@ if [[ -n "${BASE_TRAIN_IMAGE:-}" ]]; then
   build_args_block+=$'            - --build-arg=BASE_TRAIN_IMAGE='"${BASE_TRAIN_IMAGE}"$'\n'
 fi
 
+# render templates a Kaniko Job manifest with the selected context/source and destination.
+# Writes the rendered YAML to stdout.
+# Args:
+#   $1: template file path
+#   $2: job name
+#   $3: destination image (including tag)
+#   $4: dockerfile path (relative to build context)
 render() {
   local src="$1"
   # Use Python for templating because macOS/BSD sed can't safely replace

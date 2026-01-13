@@ -20,6 +20,9 @@ fi
 tag="${TAG:-latest}"
 push="${PUSH:-0}"
 
+# sanitize_docker_tag converts an arbitrary string into a Docker tag-safe string.
+# Args:
+#   $1: raw tag
 sanitize_docker_tag() {
   # Docker tags must match [A-Za-z0-9_][A-Za-z0-9_.-]{0,127}
   # We keep this lightweight: replace common separators and drop other invalid chars.

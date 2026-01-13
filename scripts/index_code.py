@@ -23,6 +23,7 @@ from ihv.indexer import index_code_files  # noqa: E402
 
 
 def main() -> None:
+    """CLI entrypoint: index repository code files into Qdrant."""
     parser = argparse.ArgumentParser(description="Index code files into Qdrant")
     parser.add_argument(
         "--repo-root",

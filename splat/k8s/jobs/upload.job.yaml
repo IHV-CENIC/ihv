@@ -1,3 +1,4 @@
+# Optional S3 upload Job template for copying outputs from /work to object storage.
 apiVersion: batch/v1
 kind: Job
 metadata:

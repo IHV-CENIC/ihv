@@ -1,5 +1,19 @@
 from __future__ import annotations
 
+"""Chunking utilities for building retrieval-friendly records.
+
+The indexers in this repo operate on a unified `ChunkRecord` schema. This module
+provides helpers to:
+
+- Normalize source paths and derive stable document/chunk IDs.
+- Split page text into semantic-ish segments.
+- Assemble segments into token-sized chunks with optional overlap.
+- Convert extracted artifacts (code symbols, image OCR/captions) into chunks.
+
+The chunk ID strategy uses UUIDv5 with a fixed namespace to make IDs stable
+across re-index runs as long as the source path and chunk ordering are stable.
+"""
+
 import uuid
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -12,6 +26,20 @@ _UUID_NAMESPACE = uuid.UUID("7c8a3a5e-6f1d-4d87-a269-2d2c4c88a7d5")
 
 @dataclass(frozen=True)
 class PageRecord:
+    """A page of text extracted from a source document.
+
+    This is the intermediate representation used by `chunk_pages`.
+
+    Attributes:
+        source_path: Path identifying the source document.
+        page_number: 1-based page number.
+        text: Extracted text content.
+        title: Optional document title.
+        authors: Optional author list.
+        year: Optional publication/creation year.
+        language: Optional language hint.
+    """
+
     source_path: str
     page_number: int  # 1-based
     text: str
@@ -23,7 +51,19 @@ class PageRecord:
 
 @dataclass(frozen=True)
 class CodeSymbolRecord:
-    """Record for a code symbol (function/class/method)."""
+    """A code symbol converted into a chunkable record.
+
+    Attributes:
+        source_path: Path to the file containing the symbol.
+        language: Programming language identifier (e.g., "python").
+        module: Dotted module path when applicable.
+        symbol_name: Name of the symbol.
+        symbol_type: One of "function", "class", "method".
+        line_start: 1-based starting line number.
+        line_end: 1-based ending line number.
+        text: Source code text for the symbol.
+        repo_path: Optional path relative to the repo root.
+    """
 
     source_path: str
     language: str
@@ -38,7 +78,16 @@ class CodeSymbolRecord:
 
 @dataclass(frozen=True)
 class ImageTextChunk:
-    """Record for text extracted from an image."""
+    """A chunkable record derived from an image.
+
+    Attributes:
+        source_path: Path to the image.
+        text: Combined extracted text (OCR) and generated caption.
+        width: Image width in pixels.
+        height: Image height in pixels.
+        format: Image format (e.g., "JPEG").
+        image_url: Optional URL/path reference for clients.
+    """
 
     source_path: str
     text: str  # Combined OCR text and caption
@@ -50,6 +99,23 @@ class ImageTextChunk:
 
 @dataclass(frozen=True)
 class ChunkRecord:
+    """The normalized chunk schema stored in Qdrant payloads.
+
+    Attributes:
+        chunk_id: Stable chunk identifier (UUIDv5 string).
+        doc_id: Stable document identifier (UUIDv5 string).
+        chunk_index: Chunk index within the document.
+        source_path: Normalized path to the source artifact.
+        title: Chunk title (often document title or symbol name).
+        authors: Optional author list.
+        year: Optional publication/creation year.
+        language: Optional language hint.
+        page_start: Inclusive start page (or line number for code).
+        page_end: Inclusive end page (or line number for code).
+        last_modified: ISO-8601 timestamp derived from the file mtime.
+        text: Chunk text content.
+    """
+
     chunk_id: str
     doc_id: str
     chunk_index: int
@@ -72,6 +138,19 @@ class _Segment:
 
 
 def normalize_source_path(source_path: str) -> str:
+    """Normalize a path into a stable POSIX-like identifier.
+
+    This:
+    - Replaces Windows path separators with `/`.
+    - Strips surrounding whitespace.
+    - Removes a leading `./`.
+
+    Args:
+        source_path: Raw input path.
+
+    Returns:
+        Normalized path string.
+    """
     normalized = source_path.replace("\\", "/").strip()
     if normalized.startswith("./"):
         normalized = normalized[2:]
@@ -79,15 +158,30 @@ def normalize_source_path(source_path: str) -> str:
 
 
 def doc_id_for_source_path(source_path: str) -> str:
+    """Derive a stable UUIDv5 document ID for a source path."""
     normalized = normalize_source_path(source_path)
     return str(uuid.uuid5(_UUID_NAMESPACE, f"doc:{normalized}"))
 
 
 def chunk_id_for_doc(doc_id: str, chunk_index: int) -> str:
+    """Derive a stable UUIDv5 chunk ID from a doc ID and chunk index."""
     return str(uuid.uuid5(_UUID_NAMESPACE, f"chunk:{doc_id}:{chunk_index}"))
 
 
 def chunk_id_for_doc_kind(doc_id: str, *, kind: str, chunk_index: int) -> str:
+    """Derive a stable UUIDv5 chunk ID with a logical kind.
+
+    The `kind` is used to keep different chunk families (e.g., parent/child,
+    code/image) from colliding when they share the same doc_id.
+
+    Args:
+        doc_id: Document ID.
+        kind: Logical chunk type label.
+        chunk_index: Index within that type.
+
+    Returns:
+        A UUIDv5 string.
+    """
     safe_kind = (kind or "chunk").strip() or "chunk"
     return str(
         uuid.uuid5(
@@ -98,10 +192,27 @@ def chunk_id_for_doc_kind(doc_id: str, *, kind: str, chunk_index: int) -> str:
 
 
 def estimate_tokens(text: str) -> int:
+    """Estimate token count for chunk sizing.
+
+    This uses a naive whitespace split. It's intentionally cheap and consistent
+    across environments; callers should treat it as an approximation.
+    """
     return len(text.split())
 
 
 def split_into_segments(page_text: str, page_number: int) -> list[_Segment]:
+    """Split a page into paragraph-like segments.
+
+    The segmentation is based on double newlines. Each segment stores its token
+    estimate so chunking can respect token targets.
+
+    Args:
+        page_text: Raw page text.
+        page_number: 1-based page number for metadata.
+
+    Returns:
+        A list of segments with normalized whitespace.
+    """
     raw_parts = page_text.replace("\r\n", "\n").split("\n\n")
     segments: list[_Segment] = []
     for part in raw_parts:
@@ -129,6 +240,28 @@ def chunk_pages(
     last_modified: str,
     chunk_id_kind: str = "chunk",
 ) -> list[ChunkRecord]:
+    """Chunk a document's pages into approximately token-sized records.
+
+    The algorithm:
+    1) Converts each page into paragraph-like segments.
+    2) Packs segments into chunks up to `target_tokens`.
+    3) Optionally carries forward up to `overlap_tokens` of segments to the next
+       chunk to preserve continuity.
+
+    Args:
+        pages: Page records for a single document.
+        target_tokens: Target chunk size (approximate).
+        overlap_tokens: Approximate overlap size between adjacent chunks.
+        title: Document title to store in each chunk.
+        authors: Optional author list.
+        year: Optional year.
+        language: Optional language.
+        last_modified: ISO-8601 timestamp (typically from file mtime).
+        chunk_id_kind: Logical kind label used for stable chunk IDs.
+
+    Returns:
+        List of chunk records in creation order.
+    """
     pages_list = list(pages)
     if not pages_list:
         return []
@@ -213,10 +346,12 @@ def chunk_pages(
 
 
 def iso_utc_from_mtime(mtime_seconds: float) -> str:
+    """Convert a UNIX mtime timestamp to an ISO-8601 UTC string."""
     return datetime.fromtimestamp(mtime_seconds, tz=timezone.utc).isoformat()
 
 
 def title_from_source_path(source_path: str) -> str:
+    """Derive a display title from a path (basename only)."""
     return Path(source_path).name
 
 
@@ -226,10 +361,18 @@ def chunk_code_symbols(
     last_modified: str,
     chunk_id_kind: str = "code",
 ) -> list[ChunkRecord]:
-    """
-    Convert code symbols to chunk records.
+    """Convert code symbols into chunk records.
 
-    Each symbol becomes its own chunk with metadata preserved.
+    Each symbol becomes its own chunk. Line ranges are stored in
+    `page_start`/`page_end` so downstream systems can treat them uniformly.
+
+    Args:
+        symbols: Code symbol records.
+        last_modified: ISO-8601 timestamp (typically from file mtime).
+        chunk_id_kind: Logical kind label used for stable chunk IDs.
+
+    Returns:
+        A list of `ChunkRecord` items.
     """
     symbols_list = list(symbols)
     if not symbols_list:
@@ -276,10 +419,18 @@ def chunk_images(
     last_modified: str,
     chunk_id_kind: str = "image",
 ) -> list[ChunkRecord]:
-    """
-    Convert image text records to chunk records.
+    """Convert image-derived text into chunk records.
 
-    Each image becomes its own chunk with the extracted/generated text.
+    Each image becomes a single chunk. Image dimensions/format are preserved
+    on the input record; only the combined text is stored in the chunk.
+
+    Args:
+        images: Image text records.
+        last_modified: ISO-8601 timestamp (typically from file mtime).
+        chunk_id_kind: Logical kind label used for stable chunk IDs.
+
+    Returns:
+        A list of `ChunkRecord` items.
     """
     images_list = list(images)
     if not images_list:

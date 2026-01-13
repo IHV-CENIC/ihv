@@ -1,4 +1,8 @@
 #!/usr/bin/env sh
+# Uninstall the macOS LaunchAgent created by scripts/install_launchagent.sh.
+#
+# Usage:
+#   scripts/uninstall_launchagent.sh
 set -eu
 
 LABEL="com.joeording3.ihv.mcp-ngrok"

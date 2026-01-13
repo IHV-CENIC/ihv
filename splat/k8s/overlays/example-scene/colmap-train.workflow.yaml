@@ -1,3 +1,6 @@
+# Example Argo Workflow with placeholder values filled for a single scene.
+#
+# Replace REPLACE_ME_* values before submitting.
 apiVersion: argoproj.io/v1alpha1
 kind: Workflow
 metadata:

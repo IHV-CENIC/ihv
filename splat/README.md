@@ -52,7 +52,8 @@ Per scene, we run two Jobs sharing a workspace PVC:
 feature extraction and matching. To enable:
 
 - Set `COLMAP_GPU_COUNT=1` in your scene environment
-- COLMAP will automatically use GPU if available on the node
+- Ensure your COLMAP preset has GPU enabled (this repo defaults `sift_use_gpu`/ `match_use_gpu`
+  to `true` in [splat/configs/colmap.yaml](splat/configs/colmap.yaml))
 
 Note: The Ubuntu-packaged COLMAP may have limited GPU support. For full GPU acceleration,
 consider building COLMAP from source with CUDA enabled.
@@ -67,27 +68,29 @@ consider building COLMAP from source with CUDA enabled.
 
 Why two Jobs?
 
-- Better GPU utilization (GPU only used for training)
 - Easier retries and debugging (rerun a single stage)
 - Clear resource sizing for each stage
 
 ---
 
-## Status (2026-01-09)
+## Status (2026-01-13)
 
-- S3 build-context tarball uploaded (used by Kaniko builds when git clone/auth is painful):
-  - `s3://ihv-splat-ordingj-e9076de2/buildctx/splat-buildctx-20260109-100327.tgz`
-- Trainer image build:
-  - First attempt OOMKilled (Kaniko at 8Gi): `build-train-20260109-102853`
-  - Re-submitted with higher memory (Kaniko at 16Gi), but push failed
-    (`RESUMABLE_BLOB_UPLOAD_INVALID`): `build-train-20260109-104055`
-  - Re-submitted again with push retries enabled (`--push-retry=10`):
-    - Job: `build-train-20260109-105619`
-    - Image: `gitlab-registry.nrp-nautilus.io/ordingj/ihv-splat/splat-trainer:20260109-105619`
-    - Track logs:
-      `kubectl -n ordingj logs -l job-name=build-train-20260109-105619 --all-containers --tail=200`
-- Next: confirm the pushed trainer image, then submit the H4 run via
-  `./splat/scripts/submit_scene_server.sh`.
+- Trainer patch image now **builds `gsplat` with CUDA extensions** (required by Nerfstudio
+  `splatfacto`), including a build-time sanity check (`gsplat cuda ok`).
+  - Target tag:
+    `gitlab-registry.nrp-nautilus.io/ordingj/ihv-splat/splat-trainer:20260113-0000-gsplat9`
+- Build context strategy is standardized on a single “latest” tarball:
+  - `s3://ihv-splat-ordingj-e9076de2/buildctx/splat-buildctx-latest.tgz`
+- Current blocker: the in-cluster skopeo push for the above tag is taking unusually long and
+  may appear stalled.
+  - Job: `build-train-20260113-020327` (namespace `ordingj`)
+  - Kaniko build completed successfully; skopeo push is the remaining step.
+
+Recommended monitoring (avoid local polling loops):
+
+```bash
+./splat/scripts/check_job.sh build-train-20260113-020327 ordingj
+```
 
 H4 convenience env file (no secrets):
 [splat/scenes/h4-20260107.env.sh](splat/scenes/h4-20260107.env.sh)
@@ -630,17 +633,21 @@ export TRAIN_IMAGE=${TRAIN_IMAGE:?set TRAIN_IMAGE}
 
 ### Mounting S3 as a local filesystem (recommended for interactive workflows)
 
-For easier file transfer between your local machine and S3 storage, you can mount the S3 bucket
-as a local directory using `s3fs-fuse`. This provides a familiar filesystem interface for
-browsing, copying, and managing files.
+For easier file transfer between your local machine and S3 storage, you can mount S3 as a local
+directory.
 
 **Prerequisites:**
 
-Install s3fs-fuse:
+Install a mounter:
 
-- macOS: `brew install s3fs`
-- Ubuntu/Debian: `sudo apt-get install s3fs`
-- RHEL/CentOS: `sudo yum install s3fs-fuse`
+- macOS (recommended): `rclone mount` + macFUSE
+  - Install macFUSE: `brew install --cask macfuse` (reboot may be required)
+  - Install rclone _official binary_ (Homebrew builds may not support `rclone mount`):
+    <https://rclone.org/downloads/>
+  - Optional: set `RCLONE_BIN` to your downloaded binary path (e.g. `~/bin/rclone-official`)
+- Linux: `s3fs-fuse` (or `rclone`)
+  - Ubuntu/Debian: `sudo apt-get install s3fs`
+  - RHEL/CentOS: `sudo yum install s3fs-fuse`
 
 **Usage:**
 
@@ -650,27 +657,47 @@ export AWS_ACCESS_KEY_ID='...'
 export AWS_SECRET_ACCESS_KEY='...'
 # Optional: export S3_ENDPOINT_URL=https://s3-west.nrp-nautilus.io
 
-./splat/scripts/mount_s3_local.sh
+# If you installed the official rclone binary somewhere non-default:
+# export RCLONE_BIN=$HOME/bin/rclone-official
+
+./splat/scripts/mount_s3_import_export_rclone.sh
+
+# If you want to traverse the entire bucket (all prefixes), mount the bucket root instead:
+# ./splat/scripts/mount_s3_bucket_root_rclone.sh
+
+# Linux alternative (mount whole bucket with s3fs):
+# ./splat/scripts/mount_s3_local.sh
 ```
 
-By default, this mounts the bucket to `./s3-mount` (relative to the splat/ directory). You can
-then browse and transfer files:
+By default, this mounts:
+
+- Import prefix (`S3_PREFIX_IN`) at `./s3-mount/import`
+- Export prefix (`S3_PREFIX_OUT`) at `./s3-mount/export`
+
+If you mount the bucket root instead, it mounts:
+
+- Bucket root (`s3://$S3_BUCKET/`) at `./s3-mount/bucket`
+
+You can then browse and transfer files:
 
 ```bash
 # Browse bucket contents
-ls -lh s3-mount/
+ls -lh s3-mount/import/
+ls -lh s3-mount/export/
 
 # Copy files to S3
-cp -r my-images/ s3-mount/BLOCKS/H4/2026-1-7/images/
+cp -r my-images/ s3-mount/import/
 
 # Copy files from S3
-cp -r s3-mount/BLOCKS/H4/2026-1-7/splat/output/ ./local-output/
+cp -r s3-mount/export/ ./local-output/
 ```
 
 To unmount:
 
 ```bash
-./splat/scripts/unmount_s3_local.sh
+./splat/scripts/unmount_rclone_local.sh s3-mount/import
+./splat/scripts/unmount_rclone_local.sh s3-mount/export
+./splat/scripts/unmount_rclone_local.sh s3-mount/bucket
 # Or manually:
 #   macOS: umount ./s3-mount
 #   Linux: fusermount -u ./s3-mount
@@ -681,6 +708,12 @@ To unmount:
 ```bash
 export MOUNT_POINT=/mnt/my-s3-bucket
 ./splat/scripts/mount_s3_local.sh
+
+# For rclone mounts, override MOUNT_ROOT/MOUNT_IMPORT/MOUNT_EXPORT instead:
+#   export MOUNT_ROOT=/mnt/my-s3-bucket
+#   export MOUNT_IMPORT=/mnt/my-s3-bucket/import
+#   export MOUNT_EXPORT=/mnt/my-s3-bucket/export
+#   ./splat/scripts/mount_s3_import_export_rclone.sh
 ```
 
 **Notes:**
@@ -850,7 +883,7 @@ export MAX_NUM_CHECKPOINTS=3          # Keep last 3 checkpoints
 The trainer can automatically export additional artifacts beyond the default Nerfstudio outputs
 (point clouds, Gaussian splat PLY, rendered videos). Control this with environment variables:
 
-- `EXPORT_ARTIFACTS`: Set to `1` to enable automatic exports after training (default: 0)
+- `EXPORT_ARTIFACTS`: Set to `1` to enable automatic exports after training (default: 1)
 - `EXPORT_POINT_CLOUD`: Export point cloud if supported by method (default: 1 when exports
   enabled)
 - `EXPORT_GAUSSIAN_SPLAT`: Export Gaussian splat PLY for splatfacto (default: 1 when exports
@@ -868,6 +901,9 @@ export EXPORT_VIDEO_ARGS="--camera-path-filename path/to/camera_path.json"  # Cu
 ```
 
 Exported artifacts are saved to `/work/out/exports/` and uploaded to S3 with other outputs.
+
+When `UPLOAD_S3=1`, exports are uploaded under the `exports/` sub-prefix:
+`s3://$S3_BUCKET/$S3_PREFIX_OUT/exports/`
 
 For S3 uploads, the training container syncs the output directory to
 `s3://$S3_BUCKET/$S3_PREFIX_OUT` when `UPLOAD_S3=1`.
@@ -1056,15 +1092,3 @@ Security notes • Keep S3 keys in Kubernetes Secrets; never bake into images. �
 least-privilege bucket access if possible (separate read-only for inputs vs write for outputs).
 
 ⸻
-
-License
-
-This repo’s glue code should be permissively licensed (MIT/Apache-2.0 recommended). COLMAP and
-your chosen 3DGS implementation have their own licenses; ensure compatibility.
-
----
-
-A few Nautilus policy items that directly influenced the framework (Jobs vs pods, interactive
-time limits, and avoiding sleep infinity) are documented in Nautilus user docs. Ceph S3
-access/credentials are described in the Ceph S3 docs. GPU job behavior and GPU-type selection
-are covered in the GPU Pods docs.

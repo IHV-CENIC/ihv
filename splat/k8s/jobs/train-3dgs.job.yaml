@@ -1,3 +1,6 @@
+# Nerfstudio/3DGS training Job template used by the splat pipeline.
+#
+# This job typically consumes GPU(s) and writes outputs under /work.
 apiVersion: batch/v1
 kind: Job
 metadata:

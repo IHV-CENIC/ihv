@@ -1,4 +1,15 @@
-"""Image indexing utilities for Qdrant."""
+"""Image indexing utilities for Qdrant.
+
+This module indexes images into a Qdrant collection by:
+
+1) Discovering image files under a directory.
+2) Extracting text via OCR and/or caption generation.
+3) Embedding the resulting text with `fastembed`.
+4) Upserting chunk payloads into Qdrant.
+
+It shares state-file and collection-management helpers with the PDF/code
+indexers in `ihv.indexer`.
+"""
 
 from __future__ import annotations
 
@@ -34,7 +45,34 @@ def index_images(
     force_reindex: bool = False,
     recreate_collection: bool = False,
 ) -> dict:
-    """Index image files into Qdrant using OCR and/or captions."""
+    """Index image files into Qdrant using OCR and/or captions.
+
+    This function maintains a JSON state file keyed by source path to avoid
+    reprocessing unchanged files unless configuration changes.
+
+    Environment variables (optional):
+        - `QDRANT_API_KEY`: API key if Qdrant is secured.
+        - `EMBEDDING_THREADS`: Thread count for `fastembed`.
+        - `EMBEDDING_CUDA`: Enable CUDA in `fastembed` ("1"/"true").
+        - `EMBEDDING_DEVICE_IDS`: Comma-separated GPU IDs.
+        - `EMBEDDING_BATCH_SIZE`: Batch size for embedding.
+
+    Args:
+        images_dir: Directory containing images.
+        qdrant_url: Qdrant base URL.
+        collection: Qdrant collection name.
+        embedding_model: `fastembed` model identifier.
+        state_path: Path to the JSON state file.
+        extensions: Restrict to specific image extensions.
+        use_ocr: Whether to extract OCR text.
+        use_caption: Whether to add generated captions.
+        max_files: Maximum number of files to process.
+        force_reindex: Reprocess regardless of file modification times.
+        recreate_collection: Delete and recreate the target collection.
+
+    Returns:
+        A dict with `processed`, `skipped`, `failed`, plus state/collection info.
+    """
     state = load_state(state_path)
     docs: dict = state.setdefault("docs", {})
 
@@ -170,7 +208,7 @@ def index_images(
             collection_ready = False
 
             for offset in range(0, len(chunks), embedding_batch_size):
-                batch_chunks = chunks[offset : offset + embedding_batch_size]
+                batch_chunks = chunks[offset: offset + embedding_batch_size]
                 batch_texts = [c.text for c in batch_chunks]
                 batch_vectors = embedder.embed(batch_texts)
 

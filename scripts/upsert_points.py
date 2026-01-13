@@ -1,3 +1,9 @@
+"""CLI: upsert embedded points into Qdrant.
+
+Reads point records produced by `scripts/embed_chunks.py` and upserts them into
+a target Qdrant collection.
+"""
+
 from __future__ import annotations
 
 import argparse
@@ -20,6 +26,7 @@ def _ensure_collection(
     vector_size: int,
     distance: Distance = Distance.COSINE,
 ) -> None:
+    """Ensure a Qdrant collection exists, creating it if missing."""
     try:
         client.get_collection(collection)
         return
@@ -31,6 +38,7 @@ def _ensure_collection(
 
 
 def main() -> int:
+    """Upsert JSONL point records into Qdrant (creating the collection if needed)."""
     parser = argparse.ArgumentParser(description="Upsert JSONL points into Qdrant")
     parser.add_argument(
         "--points",
@@ -68,7 +76,7 @@ def main() -> int:
 
     upserted = 0
     for i in range(0, len(raw_points), args.batch_size):
-        batch = raw_points[i : i + args.batch_size]
+        batch = raw_points[i:i + args.batch_size]
         points = [
             PointStruct(
                 id=p["id"],

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# usage prints brief CLI usage to stderr.
 usage() {
   echo "Usage: $0 <job-name> [namespace]" >&2
 }

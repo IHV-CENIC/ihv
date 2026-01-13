@@ -1,3 +1,6 @@
+# RBAC for the scene-runner job to create/inspect Jobs and read Pods/PVCs.
+#
+# Placeholders like __K8S_NAMESPACE__ are substituted by submission scripts.
 apiVersion: v1
 kind: ServiceAccount
 metadata:

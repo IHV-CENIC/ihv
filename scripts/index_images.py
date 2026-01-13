@@ -25,6 +25,7 @@ from ihv.image_indexer import index_images  # noqa: E402
 
 
 def main() -> None:
+    """CLI entrypoint: index images into Qdrant (OCR and/or captioning)."""
     parser = argparse.ArgumentParser(description="Index images into Qdrant")
     parser.add_argument(
         "--images-dir",

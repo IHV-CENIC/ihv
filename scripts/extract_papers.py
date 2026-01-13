@@ -1,3 +1,9 @@
+"""CLI: extract per-page text and metadata from PDFs.
+
+This script is useful for inspecting extraction quality and producing a simple
+JSONL artifact suitable for downstream chunking.
+"""
+
 from __future__ import annotations
 
 import argparse
@@ -10,6 +16,10 @@ sys.path.insert(0, str(REPO_ROOT / "src"))
 
 
 def main() -> int:
+    """Extract per-page text and metadata from PDFs into JSONL.
+
+    Iterates PDFs under --papers-dir and writes one JSON object per page to --out.
+    """
     from ihv.pdf_extract import (
         extract_pdf_metadata,
         extract_pdf_pages,

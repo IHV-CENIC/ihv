@@ -1,3 +1,4 @@
+# Semaphore ConfigMap used by Argo to limit concurrent GPU-consuming steps.
 apiVersion: v1
 kind: ConfigMap
 metadata:

@@ -30,5 +30,8 @@ export S3_SECRET_NAME="${S3_SECRET_NAME:-s3-credentials}"
 # COLMAP preset (must exist in splat/configs/colmap.yaml)
 export COLMAP_PRESET="${COLMAP_PRESET:-sequential}"
 
+# GPU count for COLMAP (enables GPU-accelerated feature extraction/matching)
+export COLMAP_GPU_COUNT="${COLMAP_GPU_COUNT:-1}"
+
 # GPU count for trainer
 export TRAIN_GPU_COUNT="${TRAIN_GPU_COUNT:-1}"

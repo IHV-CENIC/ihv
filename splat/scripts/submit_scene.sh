@@ -7,6 +7,9 @@ set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="$(cd "${here}/.." && pwd)"
 
+# require validates that an environment variable is set and non-empty.
+# Args:
+#   $1: env var name
 require() {
   local name="$1"
   if [[ -z "${!name:-}" ]]; then
@@ -23,6 +26,10 @@ require S3_BUCKET
 require S3_PREFIX_OUT
 require S3_SECRET_NAME
 
+# escape_sed_repl escapes a string for safe insertion into a sed replacement.
+# This prevents `sed` from treating user-provided args as metacharacters.
+# Args:
+#   $1: raw string
 escape_sed_repl() {
   # Escape replacement strings for sed when using a '|' delimiter.
   # Escapes: backslash, ampersand, delimiter.
@@ -47,6 +54,12 @@ fi
 # - RUN_COLMAP=0 RUN_TRAIN=1: run only TRAIN (expects COLMAP outputs already on the PVC)
 RUN_COLMAP="${RUN_COLMAP:-1}"
 RUN_TRAIN="${RUN_TRAIN:-1}"
+
+# If you want to render manifests but not apply anything to the cluster, set:
+#   RENDER_ONLY=1
+# This is useful for quickly verifying templating (e.g., GPU requests, node selectors)
+# without creating Jobs.
+RENDER_ONLY="${RENDER_ONLY:-0}"
 
 # If you want to submit Jobs but not block (e.g. to tail logs yourself), set:
 #   WAIT_FOR_JOBS=0
@@ -88,8 +101,12 @@ fi
 
 export TRAIN_UPLOAD_S3
 
-# Build GPU resource block for COLMAP if requested
-COLMAP_GPU_COUNT="${COLMAP_GPU_COUNT:-0}"
+# Build GPU resource block for COLMAP if requested.
+#
+# Note: this affects *scheduling* only (injects an `nvidia.com/gpu` request/limit into the
+# rendered Job YAML). Whether COLMAP actually uses the GPU is controlled separately by the
+# preset flags in `splat/configs/colmap.yaml`.
+COLMAP_GPU_COUNT="${COLMAP_GPU_COUNT:-1}"
 colmap_gpu_resources=""
 if [[ "${COLMAP_GPU_COUNT}" -gt 0 ]]; then
   colmap_gpu_resources="nvidia.com/gpu: \"${COLMAP_GPU_COUNT}\""
@@ -111,6 +128,9 @@ if [[ -n "${TRAIN_NODE_SELECTOR:-}" ]]; then
 "
 fi
 
+# render expands placeholders in a YAML template and writes the result to stdout.
+# Args:
+#   $1: template file path
 render() {
   local src="$1"
   # Replace placeholders. Use perl for the multi-line imagePullSecrets block because
@@ -151,7 +171,7 @@ render() {
       -e "s|__SAVE_CHECKPOINT_INTERVAL__|${SAVE_CHECKPOINT_INTERVAL:-5000}|g" \
       -e "s|__MAX_NUM_CHECKPOINTS__|${MAX_NUM_CHECKPOINTS:-3}|g" \
       -e "s|__TRAIN_S3_CHECKPOINT_EVERY_SECONDS__|${TRAIN_S3_CHECKPOINT_EVERY_SECONDS:-0}|g" \
-      -e "s|__EXPORT_ARTIFACTS__|${EXPORT_ARTIFACTS:-0}|g" \
+      -e "s|__EXPORT_ARTIFACTS__|${EXPORT_ARTIFACTS:-1}|g" \
       -e "s|__EXPORT_POINT_CLOUD__|${EXPORT_POINT_CLOUD:-1}|g" \
       -e "s|__EXPORT_GAUSSIAN_SPLAT__|${EXPORT_GAUSSIAN_SPLAT:-1}|g" \
       -e "s|__EXPORT_VIDEO__|${EXPORT_VIDEO:-0}|g"
@@ -167,6 +187,13 @@ render "${root}/k8s/pvc.yaml" > "${tmpdir}/pvc.yaml"
 render "${root}/k8s/jobs/colmap-sfm.job.yaml" > "${tmpdir}/colmap-sfm.job.yaml"
 render "${root}/k8s/jobs/train-3dgs.job.yaml" > "${tmpdir}/train-3dgs.job.yaml"
 render "${root}/k8s/jobs/upload.job.yaml" > "${tmpdir}/upload.job.yaml"
+
+if [[ "$RENDER_ONLY" == "1" ]]; then
+  echo "Rendered manifests in: ${tmpdir}" >&2
+  # Print the rendered COLMAP Job to stdout (so callers can grep for GPU resources).
+  cat "${tmpdir}/colmap-sfm.job.yaml"
+  exit 0
+fi
 
 kubectl -n "$namespace" apply -f "${tmpdir}/pvc.yaml"
 

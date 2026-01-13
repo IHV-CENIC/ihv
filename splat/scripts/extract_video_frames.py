@@ -29,17 +29,18 @@ from pathlib import Path
 
 
 def log(msg):
+    """Log a message to stderr with a consistent prefix."""
     print(f"[extract_frames] {msg}", file=sys.stderr)
 
 
 def extract_frames_ffmpeg(
     input_video: Path,
     output_dir: Path,
-    fps: float = None,
-    interval: int = None,
+    fps: float | None = None,
+    interval: int | None = None,
     quality: int = 95,
     prefix: str = "frame",
-):
+) -> bool:
     """
     Extract frames from a video using ffmpeg.
 
@@ -135,6 +136,7 @@ def get_video_info(video_path: Path):
 
 
 def main():
+    """CLI entrypoint: extract frames from one or more videos using ffmpeg."""
     parser = argparse.ArgumentParser(
         description="Extract frames from video files for COLMAP reconstruction"
     )

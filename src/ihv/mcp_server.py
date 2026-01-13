@@ -1,5 +1,53 @@
 from __future__ import annotations
 
+"""MCP server for hybrid (vector + keyword) retrieval over Qdrant.
+
+This module exposes a small MCP surface area:
+
+- Tool `search(query)` returning candidate chunk IDs and titles.
+- Tool `fetch(id)` returning the stored text and metadata for a chunk.
+
+It also provides HTTP endpoints (`/search`, `/fetch`, `/health`) for simple
+integration and debugging.
+
+Retrieval modes:
+    - Dense vector search (always on).
+    - Optional BM25 keyword search (hybrid fusion).
+    - Optional reranking (re-embed candidates and re-score by cosine similarity).
+    - Optional hierarchical context (dedupe by parent chunk and fetch parent
+      payloads for child results).
+
+Environment variables:
+    Qdrant:
+        - `QDRANT_URL` (default: http://localhost:6333)
+        - `QDRANT_API_KEY` (optional)
+        - `QDRANT_COLLECTION` (default: ihv_chunks)
+        - `QDRANT_TIMEOUT_SECONDS` (default: 30)
+    Embedding:
+        - `EMBEDDING_MODEL` (default: BAAI/bge-base-en-v1.5)
+        - `EMBEDDING_THREADS` (optional)
+        - `EMBEDDING_CUDA` (optional)
+        - `EMBEDDING_DEVICE_IDS` (optional)
+        - `FASTEMBED_CACHE_PATH` (optional)
+    Hybrid retrieval:
+        - `HYBRID_RETRIEVAL` (default: 1)
+        - `HYBRID_BM25_REFRESH_SECONDS` (default: 300)
+        - `HYBRID_KEYWORD_WEIGHT` (default: 0.35)
+    Reranking:
+        - `RERANKING` (default: 0)
+        - `RERANK_TOP_N` (default: 24)
+        - `RERANK_TEXT_CHARS` (default: 2000)
+    Result sizing:
+        - `SEARCH_TOP_K` (default: 8)
+    Hierarchical behavior:
+        - `HIERARCHICAL_CONTEXT` (default: 1)
+        - `HIERARCHICAL_CHILD_FILTER` (default: 1)
+    MCP server:
+        - `MCP_HOST` (default: 0.0.0.0)
+        - `MCP_PORT` (default: 9291)
+        - `MCP_SSE_PATH` (default: /sse/)
+"""
+
 import json
 import os
 from pathlib import Path
@@ -19,10 +67,19 @@ from ihv.bm25 import BM25Doc, BM25Index, minmax_normalize
 
 
 def build_server() -> FastMCP:
+    """Construct a configured `FastMCP` server instance.
+
+    The returned server includes:
+    - MCP tools: `search`, `fetch`
+    - HTTP endpoints: `/health`, `/search`, `/fetch`, `/sse` redirect
+
+    Returns:
+        A configured `FastMCP` instance.
+    """
     qdrant_url = os.environ.get("QDRANT_URL", "http://localhost:6333")
     qdrant_api_key = os.environ.get("QDRANT_API_KEY")
     collection = os.environ.get("QDRANT_COLLECTION", "ihv_chunks")
-    qdrant_timeout_seconds = float(os.environ.get("QDRANT_TIMEOUT_SECONDS", "30"))
+    qdrant_timeout_seconds = int(float(os.environ.get("QDRANT_TIMEOUT_SECONDS", "30")))
     embedding_model = os.environ.get(
         "EMBEDDING_MODEL",
         "BAAI/bge-base-en-v1.5",
@@ -77,6 +134,12 @@ def build_server() -> FastMCP:
     ).strip().lower() not in {"0", "false", "no", "off"}
 
     def _purge_fastembed_optimized_model() -> None:
+        """Remove cached optimized ONNX model artifacts.
+
+        This is a targeted workaround for a known `fastembed` failure mode where
+        a previously cached optimized model becomes incompatible and triggers an
+        INVALID_PROTOBUF/InvalidProtobuf error.
+        """
         cache_root = Path(os.environ.get("FASTEMBED_CACHE_PATH", "/tmp/fastembed_cache"))
         if not cache_root.exists():
             return
@@ -114,6 +177,15 @@ def build_server() -> FastMCP:
     bm25_built_at: float = 0.0
 
     def _maybe_build_bm25_index() -> BM25Index | None:
+        """Build (or reuse) a BM25 index over Qdrant payload text.
+
+        The BM25 index is rebuilt on a timer (`HYBRID_BM25_REFRESH_SECONDS`).
+        When hierarchical filtering is enabled, the index can be restricted to
+        child chunks to reduce duplication.
+
+        Returns:
+            A `BM25Index` instance, or `None` if hybrid retrieval is disabled.
+        """
         nonlocal bm25_index, bm25_built_at
         if not hybrid_enabled:
             return None
@@ -172,6 +244,7 @@ def build_server() -> FastMCP:
         return bm25_index
 
     def _cosine_similarity(a: list[float], b: list[float]) -> float:
+        """Compute cosine similarity between two vectors."""
         dot = 0.0
         na = 0.0
         nb = 0.0
@@ -193,6 +266,15 @@ def build_server() -> FastMCP:
     )
 
     def _search_results(query: str, top_k: int) -> list[dict[str, str]]:
+        """Run the configured retrieval pipeline and return lightweight results.
+
+        Args:
+            query: Free-text query.
+            top_k: Maximum number of results to return (bounded internally).
+
+        Returns:
+            A list of dicts with keys: `id`, `title`, `url`.
+        """
         query_text = (query or "").strip()
         if not query_text:
             return []
@@ -221,9 +303,9 @@ def build_server() -> FastMCP:
                 with_payload=True,
             )
         except Exception as e:
-            # Don't double-wait on timeouts.
+            # If the filtered query times out, fall back to an unfiltered query.
             if isinstance(e, ResponseHandlingException) and "timed out" in str(e).lower():
-                return []
+                vec_response = None
             try:
                 vec_response = qdrant.query_points(
                     collection_name=collection,
@@ -335,6 +417,18 @@ def build_server() -> FastMCP:
         return results
 
     def _fetch_result(chunk_id: str) -> dict[str, Any] | None:
+        """Fetch the full payload for a chunk ID.
+
+        When hierarchical context is enabled and the requested chunk is a child
+        with a parent, this function prefers returning the parent's payload.
+
+        Args:
+            chunk_id: Qdrant point ID.
+
+        Returns:
+            A JSON-serializable dict with `id`, `title`, `url`, `metadata`, and
+            `text`, or `None` if not found.
+        """
         cid = (chunk_id or "").strip()
         if not cid:
             return None
@@ -387,14 +481,22 @@ def build_server() -> FastMCP:
 
     @mcp.custom_route("/health", methods=["GET"], include_in_schema=False)
     async def health(_: Request) -> Response:
+        """Health check endpoint."""
         return JSONResponse({"status": "ok"})
 
     @mcp.custom_route("/sse", methods=["GET"], include_in_schema=False)
     async def sse_no_slash_redirect(_: Request) -> Response:
+        """Redirect `/sse` to the canonical `/sse/` path."""
         return RedirectResponse(url="/sse/", status_code=307)
 
     @mcp.custom_route("/search", methods=["GET", "POST"], include_in_schema=False)
     async def http_search(request: Request) -> Response:
+        """HTTP wrapper for search.
+
+        Accepts:
+            - GET: `?q=` or `?query=`, optional `?top_k=`
+            - POST JSON: `{q|query|text: str, top_k?: int}`
+        """
         if request.method == "GET":
             query = request.query_params.get("q") or request.query_params.get("query") or ""
             top_k_raw = request.query_params.get("top_k")
@@ -415,6 +517,12 @@ def build_server() -> FastMCP:
 
     @mcp.custom_route("/fetch", methods=["GET", "POST"], include_in_schema=False)
     async def http_fetch(request: Request) -> Response:
+        """HTTP wrapper for fetch.
+
+        Accepts:
+            - GET: `?id=`
+            - POST JSON: `{id: str}`
+        """
         if request.method == "GET":
             chunk_id = request.query_params.get("id") or ""
         else:
@@ -434,12 +542,14 @@ def build_server() -> FastMCP:
 
     @mcp.tool()
     def search(query: str):
+        """MCP tool: return search result IDs/titles for a query."""
         # OpenAI MCP docs expect a single query string argument.
         results = _search_results(query, search_top_k_default)
         return [{"type": "text", "text": json.dumps({"results": results})}]
 
     @mcp.tool()
     def fetch(id: str):
+        """MCP tool: fetch the text/metadata for a chunk ID."""
         result = _fetch_result(id)
         if result is None:
             missing = {
@@ -470,6 +580,7 @@ def build_server() -> FastMCP:
 
 
 def main() -> None:
+    """CLI entrypoint to run the MCP server."""
     host = os.environ.get("MCP_HOST", "0.0.0.0")
     port = int(os.environ.get("MCP_PORT", "9291"))
     sse_path = os.environ.get("MCP_SSE_PATH", "/sse/")

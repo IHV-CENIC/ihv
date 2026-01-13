@@ -1,3 +1,6 @@
+# COLMAP SfM Job template used by the splat pipeline.
+#
+# Placeholders like __COLMAP_IMAGE__ and __S3_SECRET_NAME__ are substituted at submit time.
 apiVersion: batch/v1
 kind: Job
 metadata:

@@ -1,5 +1,28 @@
 from __future__ import annotations
 
+"""Index extracted content into Qdrant.
+
+This module contains the main indexing entrypoints used by the repo's scripts.
+It supports:
+
+- PDF papers: extract metadata + page text, chunk into parent/child levels, embed,
+  and upsert into a Qdrant collection.
+- Code files: extract Python symbols, chunk by symbol, embed, and upsert.
+
+State tracking:
+    A JSON state file keyed by source path stores mtimes and error status to
+    avoid reprocessing unchanged files. Index configuration changes (e.g.
+    different chunk sizes or embedding model) will trigger reindex for all files.
+
+Environment variables (optional):
+    - `QDRANT_API_KEY`: API key if Qdrant is secured.
+    - `FASTEMBED_CACHE_PATH`: Directory used by `fastembed` for model cache.
+    - `EMBEDDING_THREADS`: Thread count for `fastembed`.
+    - `EMBEDDING_CUDA`: Enable CUDA in `fastembed` ("1"/"true").
+    - `EMBEDDING_DEVICE_IDS`: Comma-separated GPU IDs.
+    - `EMBEDDING_BATCH_SIZE`: Batch size for embedding.
+"""
+
 import json
 import os
 from dataclasses import asdict
@@ -45,6 +68,17 @@ def _ensure_collection(
     vector_size: int,
     distance: Distance = Distance.COSINE,
 ) -> None:
+    """Ensure a Qdrant collection exists.
+
+    This is a best-effort helper that creates the collection if it cannot be
+    retrieved.
+
+    Args:
+        client: Qdrant client.
+        collection: Collection name.
+        vector_size: Vector dimensionality.
+        distance: Distance metric (cosine by default).
+    """
     try:
         client.get_collection(collection)
         return
@@ -64,6 +98,13 @@ def _delete_doc_points(
     collection: str,
     doc_id: str,
 ) -> None:
+    """Delete all points for a document from a collection.
+
+    Args:
+        client: Qdrant client.
+        collection: Collection name.
+        doc_id: Document ID to match on payload field `doc_id`.
+    """
     client.delete(
         collection_name=collection,
         points_selector=Filter(
@@ -78,10 +119,25 @@ def _delete_doc_points(
 
 
 def _iso_utc_now() -> str:
+    """Return the current time as an ISO-8601 UTC string."""
     return datetime.now(tz=timezone.utc).isoformat()
 
 
 def load_state(state_path: Path) -> dict:
+    """Load an indexing state file.
+
+    The state file is a JSON dict containing:
+    - `version`: Schema version.
+    - `generated_at`: Timestamp of last write.
+    - `docs`: Per-source-path metadata (mtime, doc_id, chunks, error, ...).
+
+    Args:
+        state_path: Path to state JSON.
+
+    Returns:
+        The loaded state dict. If the file does not exist, returns a default
+        initialized state.
+    """
     if not state_path.exists():
         return {
             "version": 1,
@@ -100,6 +156,12 @@ def load_state(state_path: Path) -> dict:
 
 
 def save_state(state_path: Path, state: dict) -> None:
+    """Persist indexing state to disk.
+
+    Args:
+        state_path: Path to state JSON.
+        state: State dict to write.
+    """
     state["generated_at"] = _iso_utc_now()
     state_path.parent.mkdir(parents=True, exist_ok=True)
     with state_path.open("w", encoding="utf-8") as f:
@@ -115,6 +177,11 @@ def _build_index_config(
     parent_target_tokens: int | None,
     parent_overlap_tokens: int,
 ) -> dict:
+    """Build the index configuration signature for paper indexing.
+
+    The returned dict is stored in the state file. If it changes between runs,
+    the indexer will reprocess all documents.
+    """
     # Bump this when chunk schema / payload semantics change.
     chunk_schema_version = 2
     return {
@@ -142,6 +209,32 @@ def index_papers(
     force_reindex: bool = False,
     recreate_collection: bool = False,
 ) -> dict:
+    """Index PDF papers into Qdrant.
+
+    This pipeline:
+    - Discovers PDFs in `papers_dir`.
+    - Extracts metadata and page text.
+    - Chunks into child chunks (and optional parent chunks).
+    - Embeds chunk text with `fastembed`.
+    - Upserts to Qdrant and records per-file state.
+
+    Args:
+        papers_dir: Directory to search for PDFs.
+        qdrant_url: Qdrant base URL.
+        collection: Qdrant collection name.
+        embedding_model: `fastembed` model identifier.
+        target_tokens: Target token count for child chunks.
+        overlap_tokens: Overlap token count for child chunks.
+        parent_target_tokens: If provided (>0), enable parent chunks.
+        parent_overlap_tokens: Overlap token count for parent chunks.
+        state_path: Path to the JSON state file.
+        max_files: Maximum number of files to process.
+        force_reindex: Reprocess regardless of mtime/config.
+        recreate_collection: Delete and recreate the target collection.
+
+    Returns:
+        A dict with processed/skipped/failed counts plus state/collection info.
+    """
     state = load_state(state_path)
     docs: dict = state.setdefault("docs", {})
 
@@ -184,6 +277,12 @@ def index_papers(
     )
 
     def _purge_fastembed_optimized_model() -> None:
+        """Remove cached optimized ONNX model artifacts.
+
+        This is a targeted workaround for a known `fastembed` failure mode where
+        a previously cached optimized model becomes incompatible and triggers an
+        INVALID_PROTOBUF/InvalidProtobuf error.
+        """
         cache_root = Path(os.environ.get("FASTEMBED_CACHE_PATH", "/tmp/fastembed_cache"))
         if not cache_root.exists():
             return
@@ -232,6 +331,12 @@ def index_papers(
         child_page_end: int,
         parents: list[ChunkRecord],
     ) -> str | None:
+        """Choose the best parent chunk for a child chunk.
+
+        The heuristic prefers the parent with the highest page-range overlap.
+        Ties break toward the smallest parent span (more specific). If no parent
+        overlaps, it chooses the closest-by-start.
+        """
         if not parents:
             return None
 
@@ -259,6 +364,7 @@ def index_papers(
         return best_id
 
     def _ensure_collection_once(*, vector_size: int) -> None:
+        """Create the collection once per run (lazy initialization)."""
         _ensure_collection(
             client,
             collection=collection,
@@ -375,12 +481,19 @@ def index_papers(
                 level: str,
                 parents: list[ChunkRecord] | None = None,
             ) -> None:
+                """Embed and upsert a set of chunks.
+
+                Args:
+                    chunks: Chunks to upsert.
+                    level: Chunk level label (e.g., "parent" or "child").
+                    parents: Optional parent chunks for parent ID assignment.
+                """
                 nonlocal vector_size, collection_ready
                 if not chunks:
                     return
 
                 for offset in range(0, len(chunks), embedding_batch_size):
-                    batch_chunks = chunks[offset : offset + embedding_batch_size]
+                    batch_chunks = chunks[offset: offset + embedding_batch_size]
                     batch_texts = [c.text for c in batch_chunks]
                     batch_vectors = embedder.embed(batch_texts)
 
@@ -511,7 +624,7 @@ def index_code_files(
         recreate_collection: Delete and recreate collection
 
     Returns:
-        Dict with processed/skipped/failed counts
+        Dict with processed/skipped/failed counts.
     """
     state = load_state(state_path)
     docs: dict = state.setdefault("docs", {})
@@ -666,7 +779,7 @@ def index_code_files(
 
             # Embed and upsert chunks
             for offset in range(0, len(chunks), embedding_batch_size):
-                batch_chunks = chunks[offset : offset + embedding_batch_size]
+                batch_chunks = chunks[offset: offset + embedding_batch_size]
                 batch_texts = [c.text for c in batch_chunks]
                 batch_vectors = embedder.embed(batch_texts)
 

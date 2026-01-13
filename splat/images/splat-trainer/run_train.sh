@@ -1,10 +1,18 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# log prints a timestamped message to stderr.
+# Args:
+#   $*: message parts
 log() {
   echo "[$(date -u +%Y-%m-%dT%H:%M:%SZ)] $*" >&2
 }
 
+# timing_log appends a single timing sample to /work/logs/timing.log.
+# Format: ISO8601Z<TAB>name<TAB>seconds
+# Args:
+#   $1: name (string)
+#   $2: seconds (integer)
 timing_log() {
   # Append to a shared log for quick profiling.
   # Format: ISO8601Z\tname\tseconds
@@ -19,6 +27,13 @@ die() {
   exit 1
 }
 
+# aws_retry runs an AWS CLI command with exponential backoff.
+# This protects uploads/checkpointing against transient S3/network errors.
+# Env:
+#   AWS_RETRY_MAX_ATTEMPTS (default 5)
+#   AWS_RETRY_INITIAL_DELAY_SECONDS (default 5)
+# Args:
+#   $@: aws CLI args (everything after the implicit `aws`)
 aws_retry() {
   local max_attempts="${AWS_RETRY_MAX_ATTEMPTS:-5}"
   local delay_seconds="${AWS_RETRY_INITIAL_DELAY_SECONDS:-5}"
@@ -42,9 +57,14 @@ aws_retry() {
     sleep "$delay_seconds"
     attempt=$((attempt + 1))
     delay_seconds=$((delay_seconds * 2))
+    if [[ "$delay_seconds" -gt 60 ]]; then
+      delay_seconds=60
+    fi
   done
 }
 
+# ns_process_data runs Nerfstudio's dataset processing step.
+# Uses the CLI if present, otherwise falls back to `python -m ...` for compatibility.
 ns_process_data() {
   if command -v ns-process-data >/dev/null 2>&1; then
     ns-process-data "$@"
@@ -53,6 +73,8 @@ ns_process_data() {
   python3 -m nerfstudio.scripts.process_data "$@"
 }
 
+# ns_train runs Nerfstudio training.
+# Uses the CLI if present, otherwise falls back to `python -m ...` for compatibility.
 ns_train() {
   if command -v ns-train >/dev/null 2>&1; then
     ns-train "$@"
@@ -61,6 +83,8 @@ ns_train() {
   python3 -m nerfstudio.scripts.train "$@"
 }
 
+# ns_export runs Nerfstudio export subcommands.
+# Uses the CLI if present, otherwise falls back to `python -m ...` for compatibility.
 ns_export() {
   if command -v ns-export >/dev/null 2>&1; then
     ns-export "$@"
@@ -69,6 +93,8 @@ ns_export() {
   python3 -m nerfstudio.scripts.exporter "$@"
 }
 
+# ns_render runs Nerfstudio rendering subcommands.
+# Uses the CLI if present, otherwise falls back to `python -m ...` for compatibility.
 ns_render() {
   if command -v ns-render >/dev/null 2>&1; then
     ns-render "$@"
@@ -77,6 +103,9 @@ ns_render() {
   python3 -m nerfstudio.scripts.render "$@"
 }
 
+# write_versions_json records versions and key runtime environment into a JSON file.
+# Args:
+#   $1: destination path (e.g. /work/logs/versions.json)
 write_versions_json() {
   local dst="$1"
   mkdir -p "$(dirname "$dst")"
@@ -191,6 +220,8 @@ print(json.dumps(data, indent=2, sort_keys=True))
 PY
 }
 
+# maybe_upload_logs_s3 uploads /work/logs to S3 (best-effort).
+# Controlled by UPLOAD_S3 and requires S3_BUCKET + S3_PREFIX_OUT.
 maybe_upload_logs_s3() {
   if [[ "${UPLOAD_S3:-1}" != "1" ]]; then
     log "UPLOAD_S3!=1; skipping S3 upload"
@@ -215,6 +246,8 @@ maybe_upload_logs_s3() {
 
 checkpoint_pid=""
 
+# start_checkpoint_loop starts a background loop that periodically uploads checkpoints/logs.
+# Controlled by TRAIN_S3_CHECKPOINT_EVERY_SECONDS.
 start_checkpoint_loop() {
   local interval="${TRAIN_S3_CHECKPOINT_EVERY_SECONDS:-0}"
   if [[ -z "$interval" || "$interval" == "0" ]]; then
@@ -230,7 +263,16 @@ start_checkpoint_loop() {
   log "Starting periodic training checkpoint uploads every ${interval}s"
   (
     while true; do
-      sleep "$interval"
+      # Avoid long sleeps so the loop responds quickly to termination signals.
+      local remaining="$interval"
+      while [[ "$remaining" -gt 0 ]]; do
+        local step=60
+        if [[ "$remaining" -lt 60 ]]; then
+          step="$remaining"
+        fi
+        sleep "$step"
+        remaining=$((remaining - step))
+      done
       log "Periodic training checkpoint upload"
       maybe_upload_s3 "${CHECKPOINT_UPLOAD_DIR:-/work/out}" || log "Checkpoint output upload failed (continuing)"
       maybe_upload_logs_s3 || log "Checkpoint log upload failed (continuing)"
@@ -239,6 +281,7 @@ start_checkpoint_loop() {
   checkpoint_pid="$!"
 }
 
+# stop_checkpoint_loop stops the background checkpoint uploader, if started.
 stop_checkpoint_loop() {
   if [[ -n "${checkpoint_pid}" ]]; then
     kill "${checkpoint_pid}" >/dev/null 2>&1 || true
@@ -247,6 +290,9 @@ stop_checkpoint_loop() {
   fi
 }
 
+# find_first_colmap_model_dir picks a COLMAP sparse model directory under sparse/.
+# Args:
+#   $1: sparse root directory (e.g. /work/colmap/sparse)
 find_first_colmap_model_dir() {
   local sparse_root="$1"
 
@@ -260,8 +306,13 @@ find_first_colmap_model_dir() {
   find "$sparse_root" -maxdepth 1 -mindepth 1 -type d | sort | head -n 1
 }
 
+# maybe_upload_s3 uploads a directory tree to S3 (best-effort).
+# Controlled by UPLOAD_S3 and requires S3_BUCKET + S3_PREFIX_OUT.
+# Args:
+#   $1: source directory
 maybe_upload_s3() {
   local src_dir="$1"
+  local dst_suffix="${2:-}"
 
   if [[ "${UPLOAD_S3:-1}" != "1" ]]; then
     log "UPLOAD_S3!=1; skipping S3 upload"
@@ -274,6 +325,9 @@ maybe_upload_s3() {
   fi
 
   local dst="s3://${S3_BUCKET%/}/${S3_PREFIX_OUT#/}"
+  if [[ -n "${dst_suffix}" ]]; then
+    dst="${dst%/}/${dst_suffix#/}"
+  fi
   log "Uploading outputs to ${dst}"
 
   local args=(s3 sync --only-show-errors "$src_dir" "$dst")
@@ -282,10 +336,13 @@ maybe_upload_s3() {
   fi
 
   local t0=$SECONDS
-  aws "${args[@]}"
+  aws_retry "${args[@]}"
   timing_log "s3_upload_train" "$((SECONDS - t0))"
 }
 
+# run_nerfstudio trains a Nerfstudio method using COLMAP outputs already on the shared PVC.
+# It creates a Nerfstudio dataset with `--skip-colmap`, runs training, and optionally exports
+# extra artifacts, then uploads outputs/logs to S3.
 run_nerfstudio() {
   trap stop_checkpoint_loop EXIT
   mkdir -p /work/logs
@@ -391,7 +448,7 @@ run_nerfstudio() {
 
   # Optional: export additional artifacts beyond default Nerfstudio outputs
   # Check if exports are requested via EXPORT_ARTIFACTS env var
-  if [[ "${EXPORT_ARTIFACTS:-0}" == "1" ]]; then
+  if [[ "${EXPORT_ARTIFACTS:-1}" == "1" ]]; then
     log "Exporting additional artifacts..."
     
     # Find the config file from the training run
@@ -429,6 +486,8 @@ run_nerfstudio() {
           --output-path "${export_dir}/render.mp4" \
           ${EXPORT_VIDEO_ARGS:---camera-path-filename camera_path.json} 2>&1 | tee -a "/work/logs/export-video.log" || log "Video export failed (camera path may be missing)"
       fi
+      # Exported artifacts live outside NS_OUTPUT_DIR by default, so upload them explicitly.
+      maybe_upload_s3 "$export_dir" "exports" || log "Export upload failed (continuing)"
     else
       log "WARNING: config.yml not found at ${config_path}; skipping exports"
     fi
@@ -438,6 +497,8 @@ run_nerfstudio() {
   maybe_upload_logs_s3
 }
 
+# run_custom executes an arbitrary training command (TRAIN_CMD) with periodic checkpoint
+# uploads/log uploads, while still validating COLMAP outputs exist.
 run_custom() {
   trap stop_checkpoint_loop EXIT
   mkdir -p /work/logs /work/out
@@ -471,6 +532,7 @@ run_custom() {
   maybe_upload_logs_s3
 }
 
+# main dispatches to either the Nerfstudio pipeline or a custom TRAIN_CMD runner.
 main() {
   local method="${METHOD:-nerfstudio}"
   case "$method" in

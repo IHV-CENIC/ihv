@@ -1,3 +1,6 @@
+# Utility Pod for copying/migrating persistent storage (papers/data) between PVCs.
+#
+# This is deliberately interactive and should be created only when needed.
 apiVersion: v1
 kind: Pod
 metadata:

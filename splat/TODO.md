@@ -18,41 +18,21 @@ keep all splat-specific files organized under the splat/ subfolder
 
 This doc only tracks remaining work. Completed milestones are recorded in CHANGELOG.md.
 
-## Current status (2026-01-09)
+## Current status (2026-01-13)
 
-- S3 build context tarball uploaded:
-  - `s3://ihv-splat-ordingj-e9076de2/buildctx/splat-buildctx-20260109-100327.tgz`
-  - (Used for Kaniko build context to avoid in-cluster `git clone` auth friction.)
-- Trainer image build submitted (Kaniko in-cluster, background):
-  - First attempt OOMKilled (Kaniko at 8Gi): `build-train-20260109-102853`
-  - Re-submitted with higher memory (Kaniko at 16Gi), but push failed
-    (`RESUMABLE_BLOB_UPLOAD_INVALID`): `build-train-20260109-104055`
-  - Re-submitted again with push retries enabled (`--push-retry=10`):
-    - Job: `build-train-20260109-105619`
-    - Image tag:
-      `gitlab-registry.nrp-nautilus.io/ordingj/ihv-splat/splat-trainer:20260109-105619`
-- Switched push strategy to “Kaniko tarball + skopeo push” to avoid Kaniko push stalls; build
-  job submitted:
-  - Job: `build-train-20260109-113416`
-  - Image tag:
-    `gitlab-registry.nrp-nautilus.io/ordingj/ihv-splat/splat-trainer:20260109-113416`
-- Trainer image push confirmed working:
-  - Image tag:
-    `gitlab-registry.nrp-nautilus.io/ordingj/ihv-splat/splat-trainer:20260109-120455`
-- COLMAP image build submitted (same skopeo-based push flow):
-  - Job: `build-colmap-20260109-125603`
-  - Image tag:
-    `gitlab-registry.nrp-nautilus.io/ordingj/ihv-splat/colmap-runner:20260109-120455`
-- COLMAP image push confirmed working:
-  - Image tag:
-    `gitlab-registry.nrp-nautilus.io/ordingj/ihv-splat/colmap-runner:20260109-120455`
-- H4 server-side run submitted:
-  - Scene runner job: `scene-runner-h4-2026-01-07-20260109-231803`
-  - COLMAP job is running: `colmap-sfm-h4-2026-01-07-20260109-231803`
-  - S3 output prefix (from runner env):
-    `s3://ihv-splat-ordingj-e9076de2/BLOCKS/H4/2026-1-7/splat/20260109-232136/`
-- Helper: use `./splat/scripts/check_job.sh <job> <ns>` for a quick status/log tail without
-  polling.
+- Trainer patch image now compiles `gsplat` with CUDA extensions during build (fixes
+  `CameraModelType`/`_C` load failures in `splatfacto`).
+- Build context tarball is standardized as:
+  - `s3://ihv-splat-ordingj-e9076de2/buildctx/splat-buildctx-latest.tgz`
+- New trainer tag intended for H4 rerun:
+  - `gitlab-registry.nrp-nautilus.io/ordingj/ihv-splat/splat-trainer:20260113-0000-gsplat9`
+- In-cluster build job:
+  - `build-train-20260113-020327` (namespace `ordingj`)
+  - Kaniko build finished successfully; skopeo push is still in progress and may appear
+    stalled.
+
+Helper: use `./splat/scripts/check_job.sh <job> <ns>` for a quick status/log tail without
+polling.
 
 ## Priority Tasks
 

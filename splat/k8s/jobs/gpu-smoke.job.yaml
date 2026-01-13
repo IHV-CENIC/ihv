@@ -1,3 +1,4 @@
+# GPU smoke-test Job template for validating the trainer image on a GPU node.
 apiVersion: batch/v1
 kind: Job
 metadata:

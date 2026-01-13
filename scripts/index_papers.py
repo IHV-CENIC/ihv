@@ -1,3 +1,8 @@
+"""CLI: index PDFs into Qdrant.
+
+This is a thin command-line wrapper around `ihv.indexer.index_papers`.
+"""
+
 from __future__ import annotations
 
 import argparse
@@ -9,6 +14,7 @@ sys.path.insert(0, str(REPO_ROOT / "src"))
 
 
 def main() -> int:
+    """CLI entrypoint: incrementally index PDFs into Qdrant for retrieval."""
     from ihv.indexer import index_papers
 
     parser = argparse.ArgumentParser(

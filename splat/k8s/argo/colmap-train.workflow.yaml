@@ -1,3 +1,6 @@
+# Argo Workflow definition for the splat pipeline (COLMAP SfM -> 3DGS training).
+#
+# This is a concrete Workflow (not a template); values are supplied via parameters.
 apiVersion: argoproj.io/v1alpha1
 kind: Workflow
 metadata:

@@ -9,6 +9,9 @@ set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="$(cd "${here}/.." && pwd)"
 
+# require validates that an environment variable is set and non-empty.
+# Args:
+#   $1: env var name
 require() {
   local name="$1"
   if [[ -z "${!name:-}" ]]; then
@@ -34,7 +37,11 @@ require S3_SECRET_NAME
 require COLMAP_PRESET
 
 TRAIN_GPU_COUNT="${TRAIN_GPU_COUNT:-1}"
-COLMAP_GPU_COUNT="${COLMAP_GPU_COUNT:-0}"
+
+# `COLMAP_GPU_COUNT` controls scheduling only (adds an `nvidia.com/gpu` request/limit to the
+# COLMAP Job). The COLMAP preset controls whether COLMAP uses GPU SIFT extraction/matching.
+# Set to 0 to force CPU-only COLMAP.
+COLMAP_GPU_COUNT="${COLMAP_GPU_COUNT:-1}"
 IMAGE_PULL_SECRET_NAME="${IMAGE_PULL_SECRET_NAME:-}"
 SUBMIT_UPLOAD_JOB="${SUBMIT_UPLOAD_JOB:-0}"
 KUBECTL_IMAGE="${KUBECTL_IMAGE:-bitnami/kubectl:latest}"
@@ -44,7 +51,8 @@ KUBECTL_IMAGE="${KUBECTL_IMAGE:-bitnami/kubectl:latest}"
 SCENE_ID_K8S="$(printf '%s' "$SCENE_ID" | tr '[:upper:]' '[:lower:]' | tr -c 'a-z0-9-' '-' | sed -e 's/^[-]\+//' -e 's/[-]\+$//')"
 RUN_ID_K8S="$(printf '%s' "$RUN_ID" | tr '[:upper:]' '[:lower:]' | tr -c 'a-z0-9-' '-' | sed -e 's/^[-]\+//' -e 's/[-]\+$//')"
 
-# Build GPU resource block for COLMAP if requested
+# Build GPU resource block for COLMAP if requested.
+# Injected into templates via the `__COLMAP_GPU_RESOURCES__` placeholder.
 colmap_gpu_resources=""
 if [[ "${COLMAP_GPU_COUNT}" -gt 0 ]]; then
   colmap_gpu_resources="nvidia.com/gpu: \"${COLMAP_GPU_COUNT}\""
@@ -65,6 +73,9 @@ if [[ -n "${TRAIN_NODE_SELECTOR:-}" ]]; then
 "
 fi
 
+# render expands placeholders in a YAML template and writes the result to stdout.
+# Args:
+#   $1: template file path
 render() {
   local src="$1"
   COLMAP_GPU_RESOURCES="$colmap_gpu_resources" \
@@ -105,7 +116,7 @@ render() {
     -e "s|__SAVE_CHECKPOINT_INTERVAL__|${SAVE_CHECKPOINT_INTERVAL:-5000}|g" \
     -e "s|__MAX_NUM_CHECKPOINTS__|${MAX_NUM_CHECKPOINTS:-3}|g" \
     -e "s|__TRAIN_S3_CHECKPOINT_EVERY_SECONDS__|${TRAIN_S3_CHECKPOINT_EVERY_SECONDS:-0}|g" \
-    -e "s|__EXPORT_ARTIFACTS__|${EXPORT_ARTIFACTS:-0}|g" \
+    -e "s|__EXPORT_ARTIFACTS__|${EXPORT_ARTIFACTS:-1}|g" \
     -e "s|__EXPORT_POINT_CLOUD__|${EXPORT_POINT_CLOUD:-1}|g" \
     -e "s|__EXPORT_GAUSSIAN_SPLAT__|${EXPORT_GAUSSIAN_SPLAT:-1}|g" \
     -e "s|__EXPORT_VIDEO__|${EXPORT_VIDEO:-0}|g"

@@ -1,5 +1,11 @@
 #!/usr/bin/env python3
 
+"""Submit splat pipeline runs from a JSON manifest.
+
+This script parses a scene manifest and translates it into environment
+variables passed to `splat/scripts/submit_scene.sh`.
+"""
+
 from __future__ import annotations
 
 import json
@@ -11,10 +17,16 @@ from pathlib import Path
 
 
 def _now_run_id() -> str:
+    """Return a UTC timestamp suitable for use as RUN_ID."""
     return datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
 
 
 def main(argv: list[str]) -> int:
+    """Submit a scene described by a JSON manifest via submit_scene.sh.
+
+    Parses the manifest, translates it into environment variables, and invokes the bash
+    submit script so users can drive runs from a single JSON config.
+    """
     if len(argv) != 2:
         print(f"Usage: {argv[0]} <scene-manifest.json>", file=sys.stderr)
         return 2
@@ -23,6 +35,7 @@ def main(argv: list[str]) -> int:
     data = json.loads(manifest_path.read_text(encoding="utf-8"))
 
     def req(path: str) -> str:
+        """Fetch a required string value from a dotted-path in the manifest."""
         cur: object = data
         for part in path.split("."):
             if not isinstance(cur, dict) or part not in cur:
@@ -33,6 +46,7 @@ def main(argv: list[str]) -> int:
         return cur
 
     def opt_str(path: str, default: str = "") -> str:
+        """Fetch an optional string value from a dotted-path in the manifest."""
         cur: object = data
         for part in path.split("."):
             if not isinstance(cur, dict) or part not in cur:
@@ -41,6 +55,7 @@ def main(argv: list[str]) -> int:
         return cur if isinstance(cur, str) else default
 
     def opt_int(path: str, default: int) -> int:
+        """Fetch an optional int value from a dotted-path in the manifest."""
         cur: object = data
         for part in path.split("."):
             if not isinstance(cur, dict) or part not in cur:

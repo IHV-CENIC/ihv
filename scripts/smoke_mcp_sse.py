@@ -1,3 +1,9 @@
+"""CLI: smoke-test the MCP server over SSE.
+
+This script checks `/health` and then exercises the MCP `search` and `fetch`
+tools to validate end-to-end request/response wiring.
+"""
+
 from __future__ import annotations
 
 import argparse
@@ -11,6 +17,10 @@ from fastmcp import Client
 
 
 async def main() -> int:
+    """Smoke test the ihv MCP server over SSE.
+
+    Verifies /health, then exercises the MCP `search` and `fetch` tools.
+    """
     parser = argparse.ArgumentParser(
         description="Smoke test ihv MCP server over SSE",
     )

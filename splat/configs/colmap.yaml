@@ -14,8 +14,14 @@ presets:
     sift_max_num_matches: 32768
     sift_num_threads: 1
     match_num_threads: 1
-    sift_use_gpu: false
-    match_use_gpu: false
+    # GPU acceleration: these flags control COLMAP's SIFT extraction/matching GPU usage.
+    # For them to take effect, the COLMAP Job must also be scheduled onto a GPU node
+    # (see `COLMAP_GPU_COUNT` in `splat/scripts/scene_env.sh`).
+    #
+    # If these are enabled but the pod ends up on a CPU-only node, the runner will
+    # force them back to 0 at runtime to avoid hard failures.
+    sift_use_gpu: true
+    match_use_gpu: true
     single_camera: true
     camera_model: OPENCV
 
@@ -26,8 +32,9 @@ presets:
     sift_max_num_matches: 32768
     sift_num_threads: 1
     match_num_threads: 1
-    sift_use_gpu: false
-    match_use_gpu: false
+    # Same GPU behavior as `sequential`.
+    sift_use_gpu: true
+    match_use_gpu: true
     single_camera: false
     camera_model: OPENCV
 
@@ -38,7 +45,8 @@ presets:
     sift_max_num_matches: 8192
     sift_num_threads: 1
     match_num_threads: 1
-    sift_use_gpu: false
-    match_use_gpu: false
+    # Debug preset still uses GPU by default to keep iteration fast on GPU nodes.
+    sift_use_gpu: true
+    match_use_gpu: true
     single_camera: true
     camera_model: OPENCV

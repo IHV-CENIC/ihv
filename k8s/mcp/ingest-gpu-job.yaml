@@ -1,3 +1,7 @@
+# One-shot Kubernetes Job to run ingestion/indexing using GPU embeddings.
+#
+# This is intended for in-cluster indexing runs where embeddings are computed on
+# a GPU node but the target Qdrant service may be remote or in-cluster.
 apiVersion: batch/v1
 kind: Job
 metadata:

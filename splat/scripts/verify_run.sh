@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# usage prints help text to stderr.
 usage() {
   echo "Usage: $0 <scene-id> <run-id> [namespace]" >&2
   echo "" >&2
@@ -29,6 +30,10 @@ fi
 
 verify_logs="${VERIFY_LOGS:-1}"
 
+# sanitize_k8s_name converts an arbitrary string into a K8s-compatible-ish name.
+# It lowercases and replaces invalid characters with '-'.
+# Args:
+#   $1: raw name
 sanitize_k8s_name() {
   # K8s RFC1123-ish: lowercase, alnum + '-', trim leading/trailing '-'
   printf '%s' "$1" |
@@ -40,11 +45,17 @@ sanitize_k8s_name() {
 scene_k8s="$(sanitize_k8s_name "$scene_id")"
 run_k8s="$(sanitize_k8s_name "$run_id")"
 
+# job_exists checks whether a Job exists in the target namespace.
+# Args:
+#   $1: job name
 job_exists() {
   local job="$1"
   kubectl -n "$namespace" get "job/${job}" >/dev/null 2>&1
 }
 
+# pick_job_name tries candidate job names and prints the first that exists.
+# Args:
+#   $@: candidate job names
 pick_job_name() {
   # Try candidate names in order; print the first that exists.
   local candidates=("$@")
@@ -58,6 +69,9 @@ pick_job_name() {
   return 1
 }
 
+# job_status prints a compact status summary for a Job.
+# Args:
+#   $1: job name
 job_status() {
   local job="$1"
   local succeeded failed active
@@ -72,6 +86,10 @@ job_status() {
   echo "succeeded=${succeeded} failed=${failed} active=${active}"
 }
 
+# require_job_succeeded returns success only if the given Job has succeeded.
+# It prints a summary line to stderr to aid debugging.
+# Args:
+#   $1: job name
 require_job_succeeded() {
   local job="$1"
   local succeeded failed active
@@ -96,6 +114,10 @@ require_job_succeeded() {
   return 1
 }
 
+# logs_contain checks whether the recent logs of a Job contain a given string.
+# Args:
+#   $1: job name
+#   $2: needle (grep pattern)
 logs_contain() {
   local job="$1"
   local needle="$2"

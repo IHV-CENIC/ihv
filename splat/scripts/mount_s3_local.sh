@@ -3,6 +3,10 @@ set -euo pipefail
 
 # Mount a Nautilus Ceph S3 bucket to a local directory using s3fs-fuse.
 #
+# NOTE: Homebrew no longer provides `s3fs` on macOS (formula is Linux-only). If you're on
+# macOS, use the rclone-based helper instead:
+#   ./splat/scripts/mount_s3_import_export_rclone.sh
+#
 # This script sets up a FUSE mount for easy file transfer between local machine
 # and S3 storage (input images/video and exports/output).
 #
@@ -17,9 +21,10 @@ set -euo pipefail
 #   S3FS_OPTS              Additional s3fs options (default: allows read/write, no strict permissions)
 #
 # Prerequisites:
-#   - s3fs-fuse must be installed:
-#     macOS: brew install s3fs
-#     Linux: apt-get install s3fs or yum install s3fs-fuse
+#   - Linux: s3fs-fuse must be installed:
+#     Ubuntu/Debian: sudo apt-get install s3fs
+#     RHEL/CentOS: sudo yum install s3fs-fuse
+#   - macOS: use rclone instead (see note above)
 #
 # Usage:
 #   export S3_BUCKET=ihv-splat-ordingj-xxxx
@@ -34,6 +39,9 @@ set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="$(cd "${here}/.." && pwd)"
 
+# require validates that an environment variable is set and non-empty.
+# Args:
+#   $1: env var name
 require() {
   local name="$1"
   if [[ -z "${!name:-}" ]]; then
@@ -42,14 +50,18 @@ require() {
   fi
 }
 
-# Check for s3fs
+# Check for s3fs (Linux-only via common package managers)
 if ! command -v s3fs >/dev/null 2>&1; then
   echo "ERROR: s3fs-fuse not found." >&2
   echo "" >&2
   echo "Install s3fs-fuse first:" >&2
-  echo "  macOS: brew install s3fs" >&2
   echo "  Ubuntu/Debian: sudo apt-get install s3fs" >&2
   echo "  RHEL/CentOS: sudo yum install s3fs-fuse" >&2
+  echo "" >&2
+  echo "On macOS, use rclone instead:" >&2
+  echo "  brew install rclone" >&2
+  echo "  brew install --cask macfuse" >&2
+  echo "  ./splat/scripts/mount_s3_import_export_rclone.sh" >&2
   echo "" >&2
   exit 2
 fi

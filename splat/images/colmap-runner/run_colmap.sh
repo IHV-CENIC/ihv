@@ -1,10 +1,27 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# COLMAP runner for Kubernetes.
+#
+# GPU behavior:
+# - The tuning presets (splat/configs/colmap.yaml) can request GPU SIFT extraction/matching.
+# - The Job must also request a GPU (COLMAP_GPU_COUNT>0) so it schedules onto a GPU node.
+# - As a safety net, if the preset requests GPU but the pod has no NVIDIA devices, we
+#   force COLMAP's `--SiftExtraction.use_gpu` / `--SiftMatching.use_gpu` to 0.
+
+# log prints a timestamped message to stderr.
+# Args:
+#   $*: message parts
+
 log() {
   echo "[$(date -u +%Y-%m-%dT%H:%M:%SZ)] $*" >&2
 }
 
+# timing_log appends a single timing sample to /work/logs/timing.log.
+# Format: ISO8601Z<TAB>name<TAB>seconds
+# Args:
+#   $1: name (string)
+#   $2: seconds (integer)
 timing_log() {
   # Append to a shared log for quick profiling.
   # Format: ISO8601Z\tname\tseconds
@@ -19,6 +36,9 @@ die() {
   exit 1
 }
 
+# require validates that an environment variable is set and non-empty.
+# Args:
+#   $1: env var name
 require() {
   local name="$1"
   if [[ -z "${!name:-}" ]]; then
@@ -26,44 +46,56 @@ require() {
   fi
 }
 
+# aws_retry runs an AWS CLI command with exponential backoff.
+# This protects the pipeline from transient S3/network errors.
+# Env:
+#   AWS_RETRY_MAX_ATTEMPTS (default 5)
+#   AWS_RETRY_INITIAL_DELAY_SECONDS (default 5)
+# Args:
+#   $@: aws CLI args (everything after the implicit `aws`)
+aws_retry() {
+  local max_attempts="${AWS_RETRY_MAX_ATTEMPTS:-5}"
+  local delay_seconds="${AWS_RETRY_INITIAL_DELAY_SECONDS:-5}"
+  local attempt=1
+
+  if ! [[ "$max_attempts" =~ ^[0-9]+$ ]] || [[ "$max_attempts" -lt 1 ]]; then
+    die "AWS_RETRY_MAX_ATTEMPTS must be a positive integer (got: ${max_attempts})"
+  fi
+  if ! [[ "$delay_seconds" =~ ^[0-9]+$ ]] || [[ "$delay_seconds" -lt 1 ]]; then
+    die "AWS_RETRY_INITIAL_DELAY_SECONDS must be a positive integer (got: ${delay_seconds})"
+  fi
+
+  while true; do
+    if aws "$@"; then
+      return 0
+    fi
+    if [[ "$attempt" -ge "$max_attempts" ]]; then
+      return 1
+    fi
+    log "aws failed (attempt ${attempt}/${max_attempts}); retrying in ${delay_seconds}s"
+    sleep "$delay_seconds"
+    attempt=$((attempt + 1))
+    delay_seconds=$((delay_seconds * 2))
+    if [[ "$delay_seconds" -gt 60 ]]; then
+      delay_seconds=60
+    fi
+  done
+}
+
+# write_versions_json records versions and key runtime environment into a JSON file.
+# This is used for debugging reproducibility (COLMAP version, container image, key env vars).
+# Args:
+#   $1: destination path (e.g. /work/logs/versions.json)
 write_versions_json() {
   local dst="$1"
   mkdir -p "$(dirname "$dst")"
 
   python3 - <<'PY' >"$dst"
 import json
-
-  aws_retry() {
-    local max_attempts="${AWS_RETRY_MAX_ATTEMPTS:-5}"
-    local delay_seconds="${AWS_RETRY_INITIAL_DELAY_SECONDS:-5}"
-    local attempt=1
-
-    if ! [[ "$max_attempts" =~ ^[0-9]+$ ]] || [[ "$max_attempts" -lt 1 ]]; then
-      die "AWS_RETRY_MAX_ATTEMPTS must be a positive integer (got: ${max_attempts})"
-    fi
-    if ! [[ "$delay_seconds" =~ ^[0-9]+$ ]] || [[ "$delay_seconds" -lt 1 ]]; then
-      die "AWS_RETRY_INITIAL_DELAY_SECONDS must be a positive integer (got: ${delay_seconds})"
-    fi
-
-    while true; do
-      if aws "$@"; then
-        return 0
-      fi
-      if [[ "$attempt" -ge "$max_attempts" ]]; then
-        return 1
-      fi
-      log "aws failed (attempt ${attempt}/${max_attempts}); retrying in ${delay_seconds}s"
-      sleep "$delay_seconds"
-      attempt=$((attempt + 1))
-      delay_seconds=$((delay_seconds * 2))
-    done
-  }
 import os
 import platform
 import subprocess
 import sys
-import ssl
-import urllib.request
 
 
 def _cmd(args):
@@ -73,82 +105,43 @@ def _cmd(args):
         return f"ERROR: {exc}"
 
 
-def _safe_k8s_image_id():
-    """Best-effort: query Kubernetes API for this Pod and extract imageID (digest)."""
-    token_path = "/var/run/secrets/kubernetes.io/serviceaccount/token"
-    ca_path = "/var/run/secrets/kubernetes.io/serviceaccount/ca.crt"
-    ns_path = "/var/run/secrets/kubernetes.io/serviceaccount/namespace"
-    aws_retry "${args[@]}" "/work/colmap" "${dst_base%/}/colmap"
-    if not os.path.exists(token_path) or not os.path.exists(ca_path) or not os.path.exists(ns_path):
-      return {"available": False}
-
-    aws_retry "${args[@]}" "/work/logs" "${dst_base%/}/logs/colmap"
-      token = open(token_path, "r", encoding="utf-8").read().strip()
-      namespace = open(ns_path, "r", encoding="utf-8").read().strip()
-      pod_name = os.environ.get("K8S_POD_NAME") or os.environ.get("HOSTNAME")
-      if not pod_name:
-        return {"available": True, "error": "missing pod name"}
-
-      url = f"https://kubernetes.default.svc/api/v1/namespaces/{namespace}/pods/{pod_name}"
-      req = urllib.request.Request(
-        url,
-        headers={"Authorization": f"Bearer {token}"},
-      )
-      ctx = ssl.create_default_context(cafile=ca_path)
-      with urllib.request.urlopen(req, context=ctx, timeout=5) as resp:
-        pod = json.load(resp)
-
-      want_image = os.environ.get("COLMAP_IMAGE")
-      statuses = ((pod.get("status") or {}).get("containerStatuses") or [])
-      chosen = None
-      for st in statuses:
-        if want_image and st.get("image") == want_image:
-          chosen = st
-          break
-      if chosen is None and statuses:
-        chosen = statuses[0]
-
-      return {
-        "available": True,
-        aws_retry s3 sync "$src" "$dst" "${endpoint_args[@]}"
-        "image": chosen.get("image") if isinstance(chosen, dict) else None,
-        "image_id": chosen.get("imageID") if isinstance(chosen, dict) else None,
-      }
-    except Exception as exc:
-      return {"available": True, "error": str(exc)}
-
-
-      aws_retry s3 sync "$src" "$dst" "${endpoint_args[@]}"
+data = {
     "colmap": {
         "version": _cmd(["colmap", "--version"]),
     },
-  "container": {
-    "image": os.environ.get("COLMAP_IMAGE"),
-    "k8s": _safe_k8s_image_id(),
-  },
+    "ffmpeg": {
+        "version": _cmd(["ffmpeg", "-version"]).splitlines()[0],
+    },
     "python": {
         "version": sys.version,
         "platform": platform.platform(),
     },
+    "container": {
+        "image": os.environ.get("COLMAP_IMAGE"),
+    },
     "env": {
         "COLMAP_PRESET": os.environ.get("COLMAP_PRESET"),
-      "COLMAP_MATCHING": os.environ.get("COLMAP_MATCHING"),
-      "SKIP_SFM_IF_PRESENT": os.environ.get("SKIP_SFM_IF_PRESENT"),
-      "FORCE_SFM": os.environ.get("FORCE_SFM"),
-      "COLMAP_S3_CHECKPOINT_AFTER_PHASES": os.environ.get("COLMAP_S3_CHECKPOINT_AFTER_PHASES"),
-      "COLMAP_S3_CHECKPOINT_EVERY_SECONDS": os.environ.get("COLMAP_S3_CHECKPOINT_EVERY_SECONDS"),
-      "COLMAP_DOWNSCALE_MAX_DIM": os.environ.get("COLMAP_DOWNSCALE_MAX_DIM"),
-      "COLMAP_DOWNSCALE_KEEP_ORIGINALS": os.environ.get("COLMAP_DOWNSCALE_KEEP_ORIGINALS"),
-      "COLMAP_DOWNSCALE_JPEG_QUALITY": os.environ.get("COLMAP_DOWNSCALE_JPEG_QUALITY"),
+        "COLMAP_MATCHING": os.environ.get("COLMAP_MATCHING"),
+        "SKIP_SFM_IF_PRESENT": os.environ.get("SKIP_SFM_IF_PRESENT"),
+        "FORCE_SFM": os.environ.get("FORCE_SFM"),
+        "COLMAP_S3_CHECKPOINT_AFTER_PHASES": os.environ.get("COLMAP_S3_CHECKPOINT_AFTER_PHASES"),
+        "COLMAP_S3_CHECKPOINT_EVERY_SECONDS": os.environ.get("COLMAP_S3_CHECKPOINT_EVERY_SECONDS"),
+        "COLMAP_DOWNSCALE_MAX_DIM": os.environ.get("COLMAP_DOWNSCALE_MAX_DIM"),
+        "COLMAP_DOWNSCALE_KEEP_ORIGINALS": os.environ.get("COLMAP_DOWNSCALE_KEEP_ORIGINALS"),
+        "COLMAP_DOWNSCALE_JPEG_QUALITY": os.environ.get("COLMAP_DOWNSCALE_JPEG_QUALITY"),
         "IMAGES_DIR": os.environ.get("IMAGES_DIR"),
-    "COLMAP_IMAGE": os.environ.get("COLMAP_IMAGE"),
-    "K8S_POD_NAME": os.environ.get("K8S_POD_NAME"),
-    "K8S_NAMESPACE": os.environ.get("K8S_NAMESPACE"),
+        "COLMAP_IMAGE": os.environ.get("COLMAP_IMAGE"),
+        "K8S_POD_NAME": os.environ.get("K8S_POD_NAME"),
+        "K8S_NAMESPACE": os.environ.get("K8S_NAMESPACE"),
         "S3_BUCKET": os.environ.get("S3_BUCKET"),
         "S3_PREFIX_IN": os.environ.get("S3_PREFIX_IN"),
+        "S3_PREFIX_IN_SOURCES": os.environ.get("S3_PREFIX_IN_SOURCES"),
         "S3_PREFIX_OUT": os.environ.get("S3_PREFIX_OUT"),
         "S3_ENDPOINT_URL": os.environ.get("S3_ENDPOINT_URL"),
         "RUN_UNDISTORT": os.environ.get("RUN_UNDISTORT"),
+        "VIDEO_FPS": os.environ.get("VIDEO_FPS"),
+        "VIDEO_FRAME_INTERVAL": os.environ.get("VIDEO_FRAME_INTERVAL"),
+        "VIDEO_FRAME_QUALITY": os.environ.get("VIDEO_FRAME_QUALITY"),
     },
 }
 
@@ -158,6 +151,8 @@ PY
 
 checkpoint_pid=""
 
+# start_checkpoint_loop starts a background loop that periodically uploads checkpoints to S3.
+# Controlled by COLMAP_S3_CHECKPOINT_EVERY_SECONDS.
 start_checkpoint_loop() {
   local interval="${COLMAP_S3_CHECKPOINT_EVERY_SECONDS:-0}"
   if [[ -z "$interval" || "$interval" == "0" ]]; then
@@ -173,7 +168,16 @@ start_checkpoint_loop() {
   log "Starting periodic COLMAP checkpoint uploads every ${interval}s"
   (
     while true; do
-      sleep "$interval"
+      # Avoid long sleeps so the loop responds quickly to termination signals.
+      local remaining="$interval"
+      while [[ "$remaining" -gt 0 ]]; do
+        local step=60
+        if [[ "$remaining" -lt 60 ]]; then
+          step="$remaining"
+        fi
+        sleep "$step"
+        remaining=$((remaining - step))
+      done
       log "Periodic COLMAP checkpoint upload"
       maybe_upload_s3 || log "Checkpoint upload failed (continuing)"
     done
@@ -181,6 +185,7 @@ start_checkpoint_loop() {
   checkpoint_pid="$!"
 }
 
+# stop_checkpoint_loop stops the background checkpoint uploader, if started.
 stop_checkpoint_loop() {
   if [[ -n "${checkpoint_pid}" ]]; then
     kill "${checkpoint_pid}" >/dev/null 2>&1 || true
@@ -189,6 +194,10 @@ stop_checkpoint_loop() {
   fi
 }
 
+# maybe_checkpoint_after_phase uploads a checkpoint after a named pipeline phase.
+# This is only active when COLMAP_S3_CHECKPOINT_AFTER_PHASES=1.
+# Args:
+#   $1: phase name
 maybe_checkpoint_after_phase() {
   local phase="$1"
   if [[ "${COLMAP_S3_CHECKPOINT_AFTER_PHASES:-0}" != "1" ]]; then
@@ -198,6 +207,8 @@ maybe_checkpoint_after_phase() {
   maybe_upload_s3 || log "Checkpoint upload failed (continuing)"
 }
 
+# maybe_upload_s3 uploads /work/colmap and /work/logs to S3 (best-effort).
+# This is controlled by UPLOAD_S3 and requires S3_BUCKET + S3_PREFIX_OUT.
 maybe_upload_s3() {
   if [[ "${UPLOAD_S3:-1}" != "1" ]]; then
     log "UPLOAD_S3!=1; skipping S3 upload"
@@ -217,14 +228,16 @@ maybe_upload_s3() {
 
   log "Uploading COLMAP artifacts to ${dst_base}"
   local t0=$SECONDS
-  aws "${args[@]}" "/work/colmap" "${dst_base%/}/colmap"
+  aws_retry "${args[@]}" "/work/colmap" "${dst_base%/}/colmap"
   timing_log "s3_upload_colmap" "$((SECONDS - t0))"
 
   t0=$SECONDS
-  aws "${args[@]}" "/work/logs" "${dst_base%/}/logs/colmap"
+  aws_retry "${args[@]}" "/work/logs" "${dst_base%/}/logs/colmap"
   timing_log "s3_upload_colmap_logs" "$((SECONDS - t0))"
 }
 
+# s3_sync_down downloads images from S3 into IMAGES_DIR.
+# Supports either S3_PREFIX_IN (single source) or S3_PREFIX_IN_SOURCES (comma-separated multi-source).
 s3_sync_down() {
   local dst="${IMAGES_DIR:-/work/input/images}"
   mkdir -p "$dst"
@@ -249,7 +262,7 @@ s3_sync_down() {
       local src="s3://${S3_BUCKET}/${prefix}"
       log "Downloading from source: ${src} -> ${dst}"
       local t0=$SECONDS
-      aws s3 sync "$src" "$dst" "${endpoint_args[@]}"
+      aws_retry s3 sync "$src" "$dst" "${endpoint_args[@]}"
       timing_log "s3_download_images" "$((SECONDS - t0))"
     done
   elif [[ -n "${S3_PREFIX_IN:-}" ]]; then
@@ -257,13 +270,17 @@ s3_sync_down() {
     local src="s3://${S3_BUCKET}/${S3_PREFIX_IN}"
     log "Downloading images: ${src} -> ${dst}"
     local t0=$SECONDS
-    aws s3 sync "$src" "$dst" "${endpoint_args[@]}"
+    aws_retry s3 sync "$src" "$dst" "${endpoint_args[@]}"
     timing_log "s3_download_images" "$((SECONDS - t0))"
   else
     die "Neither S3_PREFIX_IN nor S3_PREFIX_IN_SOURCES is set"
   fi
 }
 
+# downscale_images optionally downsamples images in-place to speed up SfM.
+# Args:
+#   $1: images directory
+#   $2: max dimension (integer). 0/empty disables.
 downscale_images() {
   local images_dir="$1"
   local max_dim="$2"
@@ -337,6 +354,10 @@ downscale_images() {
   log "Downscale complete: ${count} images now under ${images_dir}"
 }
 
+# extract_video_frames extracts frames from videos under /work/input/videos into the images dir.
+# Uses /opt/splat/scripts/extract_video_frames.py.
+# Args:
+#   $1: images directory
 extract_video_frames() {
   local images_dir="$1"
   local video_dir="/work/input/videos"
@@ -390,6 +411,12 @@ extract_video_frames() {
   log "Extracted ${frame_count} frames from ${video_count} video(s)"
 }
 
+# main orchestrates the full COLMAP pipeline:
+# - optional S3 download
+# - optional video frame extraction
+# - optional downscale
+# - SfM/matching/undistort
+# - optional S3 upload/checkpointing
 main() {
   trap stop_checkpoint_loop EXIT
   mkdir -p /work/logs
@@ -519,13 +546,29 @@ PY
   local camera_model
   camera_model="$(P="$preset_json" python3 -c 'import json, os; print(json.loads(os.environ["P"]).get("camera_model", "OPENCV"))')"
 
-  # COLMAP's default SIFT implementation may use SiftGPU (OpenGL). In headless CPU pods
-  # this fails unless explicitly disabled.
+  # GPU SIFT extraction/matching.
+  #
+  # COLMAP expects integer flags for `--SiftExtraction.use_gpu` and `--SiftMatching.use_gpu`
+  # (0/1). Our presets expose them as booleans; we translate to 0/1 here.
+  #
+  # We default presets to GPU-on for speed, but we defensively disable if the pod doesn't
+  # actually have an NVIDIA device. This avoids hard failures when a Job lands on a CPU-only
+  # node (misconfigured COLMAP_GPU_COUNT / node selector / cluster capacity).
   local sift_use_gpu
   sift_use_gpu="$(P="$preset_json" python3 -c 'import json, os; print(1 if bool(json.loads(os.environ["P"]).get("sift_use_gpu", False)) else 0)')"
 
   local match_use_gpu
   match_use_gpu="$(P="$preset_json" python3 -c 'import json, os; print(1 if bool(json.loads(os.environ["P"]).get("match_use_gpu", False)) else 0)')"
+
+  if [[ "$sift_use_gpu" == "1" || "$match_use_gpu" == "1" ]]; then
+    # Best-effort NVIDIA device detection. When Kubernetes allocates a GPU, the device plugin
+    # should mount `/dev/nvidia*` (and usually `/proc/driver/nvidia/version`).
+    if [[ ! -e /dev/nvidiactl && ! -e /dev/nvidia0 && ! -e /proc/driver/nvidia/version ]]; then
+      log "No NVIDIA device detected; forcing SiftExtraction/SiftMatching use_gpu=0"
+      sift_use_gpu=0
+      match_use_gpu=0
+    fi
+  fi
 
   # CPU SIFT can consume a lot of RAM per thread; keep defaults conservative.
   local sift_num_threads

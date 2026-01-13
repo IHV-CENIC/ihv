@@ -1,3 +1,4 @@
+# Build-context upload Job: stages a build tarball into S3 for in-cluster Kaniko builds.
 apiVersion: batch/v1
 kind: Job
 metadata:

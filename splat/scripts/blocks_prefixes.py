@@ -19,6 +19,7 @@ from pathlib import Path
 
 
 def _default_kml_dir(repo_root: Path) -> Path:
+    """Pick the default directory containing per-block KML files."""
     # Prefer `ihv/blocks/` per TODO, but fall back to `studio/BLOCKS/` (current repo).
     candidate_a = repo_root / "ihv" / "blocks"
     candidate_b = repo_root / "studio" / "BLOCKS"
@@ -28,6 +29,7 @@ def _default_kml_dir(repo_root: Path) -> Path:
 
 
 def main() -> int:
+    """Print/create the preferred BLOCKS/{block_id}/{date}/images/ prefix layout."""
     parser = argparse.ArgumentParser()
     parser.add_argument(
         "--kml-dir",

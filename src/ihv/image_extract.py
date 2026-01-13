@@ -1,5 +1,17 @@
 from __future__ import annotations
 
+"""Image metadata and text extraction.
+
+This module supports indexing images into Qdrant by extracting text via OCR and
+optionally generating captions.
+
+Key behaviors:
+- Pillow is required for reading image metadata and pixel data.
+- Tesseract OCR is optional; if unavailable, callers can choose to fail (by
+    calling `extract_ocr_text`) or to proceed without OCR (via `extract_image_text`,
+    which suppresses ImportError).
+"""
+
 import base64
 import io
 from dataclasses import dataclass
@@ -12,7 +24,7 @@ except ImportError:
     Image = None  # type: ignore[assignment]
 
 try:
-    import pytesseract  # pyright: ignore[reportMissingImports]
+    import pytesseract  # type: ignore[import-not-found]  # pyright: ignore
 except ImportError:
     pytesseract = None
 
@@ -48,7 +60,7 @@ def extract_image_metadata(image_path: str | Path) -> ImageMetadata:
         image_path: Path to image file
 
     Returns:
-        ImageMetadata with dimensions and format info
+        `ImageMetadata` with dimensions and format info.
 
     Raises:
         ImportError: If PIL is not installed
@@ -81,7 +93,7 @@ def extract_ocr_text(image_path: str | Path) -> str:
         image_path: Path to image file
 
     Returns:
-        Extracted text (empty string if no text found)
+        Extracted text (empty string if no text found).
 
     Raises:
         ImportError: If pytesseract is not installed
@@ -105,8 +117,9 @@ def generate_caption_local(image_path: str | Path) -> str:
     """
     Generate image caption using a local vision model.
 
-    Note: This is a placeholder. Actual implementation would use
-    a vision-language model like BLIP, CLIP, or similar.
+    Note:
+        This is currently a placeholder. A future implementation could use a
+        vision-language model (e.g., BLIP) to generate captions.
 
     Args:
         image_path: Path to image file
@@ -134,7 +147,11 @@ def extract_image_text(
         use_caption: Whether to generate a caption
 
     Returns:
-        ImageTextRecord with extracted text and metadata
+        `ImageTextRecord` with extracted text and metadata.
+
+    Notes:
+        If `use_ocr=True` but `pytesseract` (or its system dependency) is not
+        installed, OCR is skipped and `ocr_text` will be `None`.
     """
     meta = extract_image_metadata(image_path)
 

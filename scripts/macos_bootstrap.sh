@@ -26,6 +26,7 @@ cd "$REPO_ROOT"
 mcp_pid=""
 ngrok_pid=""
 
+# cleanup tears down the background MCP and ngrok processes (best-effort).
 cleanup() {
   # Best-effort teardown.
   if [ -n "${ngrok_pid}" ] && kill -0 "$ngrok_pid" 2>/dev/null; then

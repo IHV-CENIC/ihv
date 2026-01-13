@@ -1,5 +1,11 @@
 #!/usr/bin/env python3
 
+"""CLI: report point counts for a Qdrant collection.
+
+This helper is useful for quickly checking index size and (when applicable)
+child/parent chunk distributions.
+"""
+
 import argparse
 import time
 
@@ -8,6 +14,7 @@ from qdrant_client.http.models import Filter, FieldCondition, MatchValue
 
 
 def _parse_args() -> argparse.Namespace:
+    """Parse CLI args for collection count reporting."""
     p = argparse.ArgumentParser(description="Count points in a Qdrant collection.")
     p.add_argument("--url", default="http://127.0.0.1:6333")
     p.add_argument("--collection", default="ihv_chunks")
@@ -17,6 +24,7 @@ def _parse_args() -> argparse.Namespace:
 
 
 def main() -> None:
+    """Report total/child/parent point counts for a Qdrant collection."""
     args = _parse_args()
 
     client = QdrantClient(url=args.url, timeout=60)

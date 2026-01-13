@@ -1,3 +1,10 @@
+"""CLI: chunk extracted page text into retrieval chunks.
+
+Reads JSONL page records (typically produced by `scripts/extract_papers.py`),
+groups them by source PDF, and emits chunk JSONL suitable for embedding and
+upserting into Qdrant.
+"""
+
 from __future__ import annotations
 
 import argparse
@@ -8,6 +15,11 @@ from pathlib import Path
 
 
 def main() -> int:
+    """Chunk extracted PDF pages into overlapping text chunks.
+
+    Reads JSONL page records (from scripts/extract_papers.py), groups by source PDF, and
+    writes JSONL chunk records suitable for embedding/upsert.
+    """
     repo_root = Path(__file__).resolve().parents[1]
     sys.path.insert(0, str(repo_root / "src"))
 

@@ -1,3 +1,9 @@
+"""CLI: embed chunk JSONL into Qdrant-ready point JSONL.
+
+This script reads chunk records (typically produced by `scripts/chunk_pages.py`),
+embeds the chunk text, and writes point records suitable for upsert.
+"""
+
 from __future__ import annotations
 
 import argparse
@@ -10,6 +16,11 @@ sys.path.insert(0, str(REPO_ROOT / "src"))
 
 
 def main() -> int:
+    """Embed chunk records into vectors and write Qdrant point JSONL.
+
+    Reads JSONL chunks (from scripts/chunk_pages.py), calls the embedding backend, and
+    writes JSONL points compatible with scripts/upsert_points.py.
+    """
     from ihv.embeddings import embed_texts
 
     parser = argparse.ArgumentParser(
@@ -44,7 +55,7 @@ def main() -> int:
     count = 0
     with out_path.open("w", encoding="utf-8") as out:
         for i in range(0, len(records), args.batch_size):
-            batch = records[i : i + args.batch_size]
+            batch = records[i:i + args.batch_size]
             texts = [r["text"] for r in batch]
             vectors = embed_texts(texts, model_name=args.model)
 

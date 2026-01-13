@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# usage prints brief CLI usage to stderr.
 usage() {
   echo "Usage: $0 <job-name> [namespace]" >&2
   echo "Exit codes: 0=succeeded, 1=running, 2=failed, 3=not-found" >&2

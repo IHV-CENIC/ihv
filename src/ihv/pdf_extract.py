@@ -1,5 +1,18 @@
 from __future__ import annotations
 
+"""PDF text and metadata extraction.
+
+This module wraps `pypdf` to provide:
+
+- Per-page text extraction for downstream chunking/indexing.
+- Lightweight metadata extraction with defensive parsing.
+- A small iterator for discovering PDFs under a directory.
+
+The metadata extractor is intentionally conservative: PDF metadata is often
+malformed in the wild, so we prefer raw dictionary values when available and
+fall back to filename heuristics for the publication year.
+"""
+
 import re
 from dataclasses import dataclass
 from pathlib import Path
@@ -10,6 +23,14 @@ from pypdf import PdfReader  # pyright: ignore[reportMissingImports]
 
 @dataclass(frozen=True)
 class PdfPageText:
+    """A single extracted page of text.
+
+    Attributes:
+        source_path: POSIX path to the PDF file.
+        page_number: 1-based page number.
+        text: Extracted text for that page (may be empty).
+    """
+
     source_path: str
     page_number: int  # 1-based
     text: str
@@ -17,6 +38,16 @@ class PdfPageText:
 
 @dataclass(frozen=True)
 class PdfDocumentMeta:
+    """Document-level metadata extracted from a PDF.
+
+    Attributes:
+        source_path: POSIX path to the PDF file.
+        title: Title if available.
+        authors: List of authors if available.
+        year: Best-effort publication/creation year.
+        language: Language if known (currently not detected).
+    """
+
     source_path: str
     title: str | None
     authors: list[str] | None
@@ -25,6 +56,18 @@ class PdfDocumentMeta:
 
 
 def extract_pdf_metadata(pdf_path: str | Path) -> PdfDocumentMeta:
+    """Extract metadata from a PDF.
+
+    The implementation prefers raw dictionary values from `pypdf` when
+    available because metadata fields (especially dates) are frequently
+    malformed and can trigger parsing errors.
+
+    Args:
+        pdf_path: Path to a PDF file.
+
+    Returns:
+        A `PdfDocumentMeta` record with best-effort fields.
+    """
     path = Path(pdf_path)
     try:
         reader = PdfReader(str(path), strict=False)
@@ -78,6 +121,14 @@ def extract_pdf_metadata(pdf_path: str | Path) -> PdfDocumentMeta:
 
 
 def extract_pdf_pages(pdf_path: str | Path) -> list[PdfPageText]:
+    """Extract per-page text content from a PDF.
+
+    Args:
+        pdf_path: Path to a PDF file.
+
+    Returns:
+        A list of `PdfPageText` records ordered by page number.
+    """
     path = Path(pdf_path)
     try:
         reader = PdfReader(str(path), strict=False)
@@ -98,6 +149,17 @@ def extract_pdf_pages(pdf_path: str | Path) -> list[PdfPageText]:
 
 
 def iter_pdf_files(root: str | Path) -> Iterable[Path]:
+    """Yield PDF file paths under a directory.
+
+    This normalizes common macOS artifacts (e.g., `__MACOSX`, `._*` sidecars)
+    and returns paths in a stable order.
+
+    Args:
+        root: Root directory to search.
+
+    Yields:
+        Paths to discovered PDF files.
+    """
     root_path = Path(root)
     pdfs = list(root_path.rglob("*.pdf")) + list(root_path.rglob("*.PDF"))
     for path in sorted(set(pdfs)):

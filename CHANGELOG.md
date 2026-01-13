@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-01-13
+
+- **Documentation**: Added verbose module/class/function docstrings across `src/ihv/` and
+  module-level docstrings across Python entrypoint scripts, plus header comments for key
+  shell/Kubernetes/Helm assets, to make the codebase easier to understand and maintain.
+
 ## 2026-01-10
 
 - **Code ingestion**: Added support for indexing code repositories

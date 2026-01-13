@@ -1,3 +1,9 @@
+"""Thin wrapper to run the MCP server from this repo.
+
+This script ensures `src/` is on `sys.path` and then delegates to
+`ihv.mcp_server.main()`.
+"""
+
 from __future__ import annotations
 
 import sys

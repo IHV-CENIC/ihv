@@ -12,6 +12,9 @@ set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="$(cd "${here}/.." && pwd)"
 
+# require validates that an environment variable is set and non-empty.
+# Args:
+#   $1: env var name
 require() {
   local name="$1"
   if [[ -z "${!name:-}" ]]; then
@@ -27,6 +30,9 @@ run_id="${RUN_ID:-$(date +%Y%m%d-%H%M%S)}"
 gpu_count="${TRAIN_GPU_COUNT:-1}"
 namespace="$K8S_NAMESPACE"
 
+# render templates a YAML file by substituting placeholders with env/config values.
+# Args:
+#   $1: template file path
 render() {
   local src="$1"
   sed \

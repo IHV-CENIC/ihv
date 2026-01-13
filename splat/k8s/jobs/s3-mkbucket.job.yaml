@@ -1,3 +1,4 @@
+# S3 bucket creation Job template (uses AWS CLI against an S3-compatible endpoint).
 apiVersion: batch/v1
 kind: Job
 metadata:

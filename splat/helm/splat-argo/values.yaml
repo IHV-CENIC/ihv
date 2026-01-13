@@ -1,3 +1,7 @@
+# Default values for the splat Argo Helm chart.
+#
+# These are primarily defaults for Argo WorkflowTemplate parameters; override via
+# `helm install/upgrade -f ...` or by supplying parameters at submission time.
 gpuSemaphore:
   name: splat-gpu-semaphore
   key: gpu

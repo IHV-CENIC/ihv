@@ -1,3 +1,9 @@
+# Kubernetes resources for running the MCP server (CPU) with persistent storage.
+#
+# Includes:
+# - RWX PVC for papers
+# - RWO PVC for MCP state/data
+# - Deployment + Service for the MCP server
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
@@ -82,7 +88,7 @@ spec:
             - name: QDRANT_COLLECTION
               value: "ihv_chunks"
             - name: QDRANT_TIMEOUT_SECONDS
-              value: "8"
+              value: "30"
             - name: HYBRID_RETRIEVAL
               value: "0"
             - name: EMBEDDING_THREADS

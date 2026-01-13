@@ -1,3 +1,7 @@
+# Scene-runner Job: orchestrates COLMAP and training Jobs for a scene.
+#
+# This job runs kubectl inside the cluster and is the main entrypoint used by
+# higher-level submission scripts.
 apiVersion: batch/v1
 kind: Job
 metadata:

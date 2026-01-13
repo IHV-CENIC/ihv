@@ -12,6 +12,8 @@ MCP server** exposing exactly **`search`** and **`fetch`**.
 The original “Implement the README plan” checklist is complete; the work is recorded in
 CHANGELOG.md.
 
+- [x] Add verbose docstrings across `src/ihv/`, plus headers for scripts/manifests
+
 ## Multimodal expansion plan (later)
 
 - [x] Code ingestion
