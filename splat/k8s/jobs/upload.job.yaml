@@ -26,6 +26,25 @@ spec:
           args:
             - |
               set -eu
+
+              retry() {
+                max_attempts="${AWS_RETRY_MAX_ATTEMPTS:-5}"
+                delay_seconds="${AWS_RETRY_INITIAL_DELAY_SECONDS:-5}"
+                attempt=1
+
+                while true; do
+                  if "$@"; then
+                    return 0
+                  fi
+                  if [ "$attempt" -ge "$max_attempts" ]; then
+                    return 1
+                  fi
+                  echo "retry: command failed (attempt ${attempt}/${max_attempts}); sleeping ${delay_seconds}s" >&2
+                  sleep "$delay_seconds"
+                  attempt=$((attempt + 1))
+                  delay_seconds=$((delay_seconds * 2))
+                done
+              }
               if [ -n "${S3_ENDPOINT_URL:-}" ]; then
                 AWS_ENDPOINT_ARGS="--endpoint-url ${S3_ENDPOINT_URL}"
               else
@@ -34,12 +53,12 @@ spec:
 
               # Upload trainer outputs (if present)
               if [ -d /work/out ]; then
-                aws ${AWS_ENDPOINT_ARGS} s3 sync --no-progress /work/out "s3://${S3_BUCKET}/${S3_PREFIX_OUT%/}/out/"
+                retry aws ${AWS_ENDPOINT_ARGS} s3 sync --no-progress /work/out "s3://${S3_BUCKET}/${S3_PREFIX_OUT%/}/out/"
               fi
 
               # Upload logs (if present)
               if [ -d /work/logs ]; then
-                aws ${AWS_ENDPOINT_ARGS} s3 sync --no-progress /work/logs "s3://${S3_BUCKET}/${S3_PREFIX_OUT%/}/logs/"
+                retry aws ${AWS_ENDPOINT_ARGS} s3 sync --no-progress /work/logs "s3://${S3_BUCKET}/${S3_PREFIX_OUT%/}/logs/"
               fi
           volumeMounts:
             - name: work

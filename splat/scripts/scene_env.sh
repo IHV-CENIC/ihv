@@ -38,6 +38,13 @@ export S3_PREFIX_IN_SOURCES="${S3_PREFIX_IN_SOURCES:-}"
 
 export S3_PREFIX_OUT="${S3_PREFIX_OUT:-splat-artifacts/${SCENE_ID}/${RUN_ID}/}"
 
+# Optional: pass additional args through to nerfstudio commands.
+# Examples:
+#   export NS_PROCESS_ARGS="--num-downscales 2"
+#   export NS_TRAIN_ARGS="--max-num-iterations 100 --steps-per-save 50"
+export NS_PROCESS_ARGS="${NS_PROCESS_ARGS:-}"
+export NS_TRAIN_ARGS="${NS_TRAIN_ARGS:-}"
+
 # Optional: Ceph S3 endpoint URL (leave empty for AWS default)
 # NOTE: For Nautilus Ceph S3, prefer setting `S3_ENDPOINT_URL` in the Kubernetes Secret
 # (so in-cluster Jobs automatically use the fast internal endpoint).
@@ -51,6 +58,30 @@ export S3_SECRET_NAME="${S3_SECRET_NAME:-s3-credentials}"
 
 # COLMAP preset (must exist in splat/configs/colmap.yaml)
 export COLMAP_PRESET="${COLMAP_PRESET:-sequential}"
+
+# Optional: override matching mode independent of preset tuning.
+# Allowed: sequential | exhaustive
+# Leave empty to use the preset's default.
+export COLMAP_MATCHING="${COLMAP_MATCHING:-}"
+
+# Optional: skip COLMAP SfM if outputs already exist on the PVC (safe retries).
+# FORCE_SFM=1 overrides and clears /work/colmap before rerun.
+export SKIP_SFM_IF_PRESENT="${SKIP_SFM_IF_PRESENT:-0}"
+export FORCE_SFM="${FORCE_SFM:-0}"
+
+# Optional: checkpoint COLMAP partial outputs to S3 for preemption/retry safety.
+# - COLMAP_S3_CHECKPOINT_AFTER_PHASES=1 uploads after each major COLMAP phase.
+# - COLMAP_S3_CHECKPOINT_EVERY_SECONDS>0 uploads periodically.
+export COLMAP_S3_CHECKPOINT_AFTER_PHASES="${COLMAP_S3_CHECKPOINT_AFTER_PHASES:-0}"
+export COLMAP_S3_CHECKPOINT_EVERY_SECONDS="${COLMAP_S3_CHECKPOINT_EVERY_SECONDS:-0}"
+
+# Optional: downscale images before COLMAP SfM to reduce RAM/CPU.
+# This downscales the images on the PVC (and the trainer will use the downscaled images).
+# - Set COLMAP_DOWNSCALE_MAX_DIM to an integer max dimension (e.g., 1600)
+# - Set COLMAP_DOWNSCALE_KEEP_ORIGINALS=1 to keep originals under /work/input/images_original
+export COLMAP_DOWNSCALE_MAX_DIM="${COLMAP_DOWNSCALE_MAX_DIM:-}"
+export COLMAP_DOWNSCALE_KEEP_ORIGINALS="${COLMAP_DOWNSCALE_KEEP_ORIGINALS:-0}"
+export COLMAP_DOWNSCALE_JPEG_QUALITY="${COLMAP_DOWNSCALE_JPEG_QUALITY:-2}"
 
 # Optional: GPU count for COLMAP job (for GPU-accelerated feature extraction/matching)
 # Set to 0 or leave empty for CPU-only COLMAP
@@ -71,6 +102,9 @@ export TRAIN_GPU_COUNT="${TRAIN_GPU_COUNT:-1}"
 # Example: 5000 = save every 5000 steps
 # Leave empty or set to 0 to disable periodic checkpoints (only saves final model)
 export SAVE_CHECKPOINT_INTERVAL="${SAVE_CHECKPOINT_INTERVAL:-5000}"
+
+# Optional: periodically sync training outputs/logs to S3 during training.
+export TRAIN_S3_CHECKPOINT_EVERY_SECONDS="${TRAIN_S3_CHECKPOINT_EVERY_SECONDS:-0}"
 
 # Maximum number of checkpoints to keep (older ones are auto-deleted)
 export MAX_NUM_CHECKPOINTS="${MAX_NUM_CHECKPOINTS:-3}"

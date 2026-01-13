@@ -154,10 +154,10 @@ spec:
           resources:
             requests:
               cpu: "4"
-              memory: "16Gi"
+              memory: "32Gi"
             limits:
               cpu: "4"
-              memory: "16Gi"
+              memory: "32Gi"
       containers:
         - name: skopeo-push
           image: quay.io/skopeo/stable:v1.14.0

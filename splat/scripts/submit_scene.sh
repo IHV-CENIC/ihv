@@ -23,6 +23,16 @@ require S3_BUCKET
 require S3_PREFIX_OUT
 require S3_SECRET_NAME
 
+escape_sed_repl() {
+  # Escape replacement strings for sed when using a '|' delimiter.
+  # Escapes: backslash, ampersand, delimiter.
+  local s="$1"
+  s="${s//\\/\\\\}"
+  s="${s//&/\\&}"
+  s="${s//|/\\|}"
+  printf '%s' "$s"
+}
+
 # K8s resource names must be lowercase RFC1123. Keep SCENE_ID as-is for S3 paths,
 # but use a sanitized form for Job names.
 SCENE_ID_K8S="$(printf '%s' "$SCENE_ID" | tr '[:upper:]' '[:lower:]' | tr -c 'a-z0-9-' '-' | sed -e 's/^-\+//' -e 's/-\+$//')"
@@ -37,6 +47,10 @@ fi
 # - RUN_COLMAP=0 RUN_TRAIN=1: run only TRAIN (expects COLMAP outputs already on the PVC)
 RUN_COLMAP="${RUN_COLMAP:-1}"
 RUN_TRAIN="${RUN_TRAIN:-1}"
+
+# If you want to submit Jobs but not block (e.g. to tail logs yourself), set:
+#   WAIT_FOR_JOBS=0
+WAIT_FOR_JOBS="${WAIT_FOR_JOBS:-1}"
 
 if [[ "$RUN_COLMAP" == "1" ]]; then
   require COLMAP_IMAGE
@@ -118,14 +132,25 @@ render() {
       -e "s|__COLMAP_IMAGE__|${COLMAP_IMAGE}|g" \
       -e "s|__TRAIN_IMAGE__|${TRAIN_IMAGE}|g" \
       -e "s|__COLMAP_PRESET__|${COLMAP_PRESET}|g" \
+      -e "s|__COLMAP_MATCHING__|${COLMAP_MATCHING:-}|g" \
+      -e "s|__SKIP_SFM_IF_PRESENT__|${SKIP_SFM_IF_PRESENT:-0}|g" \
+      -e "s|__FORCE_SFM__|${FORCE_SFM:-0}|g" \
+      -e "s|__COLMAP_S3_CHECKPOINT_AFTER_PHASES__|${COLMAP_S3_CHECKPOINT_AFTER_PHASES:-0}|g" \
+      -e "s|__COLMAP_S3_CHECKPOINT_EVERY_SECONDS__|${COLMAP_S3_CHECKPOINT_EVERY_SECONDS:-0}|g" \
+      -e "s|__COLMAP_DOWNSCALE_MAX_DIM__|${COLMAP_DOWNSCALE_MAX_DIM:-}|g" \
+      -e "s|__COLMAP_DOWNSCALE_KEEP_ORIGINALS__|${COLMAP_DOWNSCALE_KEEP_ORIGINALS:-0}|g" \
+      -e "s|__COLMAP_DOWNSCALE_JPEG_QUALITY__|${COLMAP_DOWNSCALE_JPEG_QUALITY:-2}|g" \
       -e "s|__TRAIN_GPU_COUNT__|${TRAIN_GPU_COUNT:-1}|g" \
       -e "s|__TRAIN_UPLOAD_S3__|${TRAIN_UPLOAD_S3}|g" \
+      -e "s|__NS_PROCESS_ARGS__|$(escape_sed_repl "${NS_PROCESS_ARGS:-}")|g" \
+      -e "s|__NS_TRAIN_ARGS__|$(escape_sed_repl "${NS_TRAIN_ARGS:-}")|g" \
       -e "s|__EXTRACT_VIDEO_FRAMES__|${EXTRACT_VIDEO_FRAMES:-0}|g" \
       -e "s|__VIDEO_FPS__|${VIDEO_FPS:-}|g" \
       -e "s|__VIDEO_FRAME_INTERVAL__|${VIDEO_FRAME_INTERVAL:-}|g" \
       -e "s|__VIDEO_FRAME_QUALITY__|${VIDEO_FRAME_QUALITY:-95}|g" \
       -e "s|__SAVE_CHECKPOINT_INTERVAL__|${SAVE_CHECKPOINT_INTERVAL:-5000}|g" \
       -e "s|__MAX_NUM_CHECKPOINTS__|${MAX_NUM_CHECKPOINTS:-3}|g" \
+      -e "s|__TRAIN_S3_CHECKPOINT_EVERY_SECONDS__|${TRAIN_S3_CHECKPOINT_EVERY_SECONDS:-0}|g" \
       -e "s|__EXPORT_ARTIFACTS__|${EXPORT_ARTIFACTS:-0}|g" \
       -e "s|__EXPORT_POINT_CLOUD__|${EXPORT_POINT_CLOUD:-1}|g" \
       -e "s|__EXPORT_GAUSSIAN_SPLAT__|${EXPORT_GAUSSIAN_SPLAT:-1}|g" \
@@ -149,18 +174,26 @@ colmap_job="colmap-sfm-${SCENE_ID_K8S}-${RUN_ID}"
 train_job="train-3dgs-${SCENE_ID_K8S}-${RUN_ID}"
 upload_job="upload-${SCENE_ID_K8S}-${RUN_ID}"
 
+echo "Jobs: colmap=${colmap_job} train=${train_job} upload=${upload_job} (WAIT_FOR_JOBS=${WAIT_FOR_JOBS})" >&2
+
 if [[ "$RUN_COLMAP" == "1" ]]; then
   kubectl -n "$namespace" apply -f "${tmpdir}/colmap-sfm.job.yaml"
-  "${here}/wait_job.sh" "$colmap_job" "$namespace"
+  if [[ "$WAIT_FOR_JOBS" == "1" ]]; then
+    "${here}/wait_job.sh" "$colmap_job" "$namespace"
+  fi
 fi
 
 if [[ "$RUN_TRAIN" == "1" ]]; then
   kubectl -n "$namespace" apply -f "${tmpdir}/train-3dgs.job.yaml"
-  "${here}/wait_job.sh" "$train_job" "$namespace"
+  if [[ "$WAIT_FOR_JOBS" == "1" ]]; then
+    "${here}/wait_job.sh" "$train_job" "$namespace"
+  fi
 
   if [[ "$SUBMIT_UPLOAD_JOB" == "1" ]]; then
     kubectl -n "$namespace" apply -f "${tmpdir}/upload.job.yaml"
-    "${here}/wait_job.sh" "$upload_job" "$namespace"
+    if [[ "$WAIT_FOR_JOBS" == "1" ]]; then
+      "${here}/wait_job.sh" "$upload_job" "$namespace"
+    fi
   fi
 fi
 

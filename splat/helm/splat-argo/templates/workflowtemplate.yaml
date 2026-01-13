@@ -20,8 +20,31 @@ spec:
         value: { { .Values.workflowTemplate.parameters.s3PrefixIn | quote } }
       - name: s3PrefixOut
         value: { { .Values.workflowTemplate.parameters.s3PrefixOut | quote } }
+      - name: s3EndpointUrl
+        value: { { .Values.workflowTemplate.parameters.s3EndpointUrl | quote } }
       - name: colmapPreset
         value: { { .Values.workflowTemplate.parameters.colmapPreset | quote } }
+      - name: colmapMatching
+        value: { { .Values.workflowTemplate.parameters.colmapMatching | quote } }
+      - name: colmapDownscaleMaxDim
+        value: { { .Values.workflowTemplate.parameters.colmapDownscaleMaxDim | quote } }
+      - name: colmapDownscaleKeepOriginals
+        value: { { .Values.workflowTemplate.parameters.colmapDownscaleKeepOriginals | quote } }
+      - name: colmapDownscaleJpegQuality
+        value: { { .Values.workflowTemplate.parameters.colmapDownscaleJpegQuality | quote } }
+      - name: skipSfmIfPresent
+        value: { { .Values.workflowTemplate.parameters.skipSfmIfPresent | quote } }
+      - name: forceSfm
+        value: { { .Values.workflowTemplate.parameters.forceSfm | quote } }
+      - name: colmapS3CheckpointAfterPhases
+        value:
+          { { .Values.workflowTemplate.parameters.colmapS3CheckpointAfterPhases | quote } }
+      - name: colmapS3CheckpointEverySeconds
+        value:
+          { { .Values.workflowTemplate.parameters.colmapS3CheckpointEverySeconds | quote } }
+      - name: trainS3CheckpointEverySeconds
+        value:
+          { { .Values.workflowTemplate.parameters.trainS3CheckpointEverySeconds | quote } }
       - name: trainGpuCount
         value: { { .Values.workflowTemplate.parameters.trainGpuCount | quote } }
       - name: sceneId
@@ -72,10 +95,28 @@ spec:
             value: "{{`{{workflow.parameters.s3PrefixIn}}`}}"
           - name: S3_PREFIX_OUT
             value: "{{`{{workflow.parameters.s3PrefixOut}}`}}"
+          - name: S3_ENDPOINT_URL
+            value: "{{`{{workflow.parameters.s3EndpointUrl}}`}}"
           - name: UPLOAD_S3
             value: "1"
           - name: COLMAP_PRESET
             value: "{{`{{workflow.parameters.colmapPreset}}`}}"
+          - name: COLMAP_MATCHING
+            value: "{{`{{workflow.parameters.colmapMatching}}`}}"
+          - name: COLMAP_DOWNSCALE_MAX_DIM
+            value: "{{`{{workflow.parameters.colmapDownscaleMaxDim}}`}}"
+          - name: COLMAP_DOWNSCALE_KEEP_ORIGINALS
+            value: "{{`{{workflow.parameters.colmapDownscaleKeepOriginals}}`}}"
+          - name: COLMAP_DOWNSCALE_JPEG_QUALITY
+            value: "{{`{{workflow.parameters.colmapDownscaleJpegQuality}}`}}"
+          - name: SKIP_SFM_IF_PRESENT
+            value: "{{`{{workflow.parameters.skipSfmIfPresent}}`}}"
+          - name: FORCE_SFM
+            value: "{{`{{workflow.parameters.forceSfm}}`}}"
+          - name: COLMAP_S3_CHECKPOINT_AFTER_PHASES
+            value: "{{`{{workflow.parameters.colmapS3CheckpointAfterPhases}}`}}"
+          - name: COLMAP_S3_CHECKPOINT_EVERY_SECONDS
+            value: "{{`{{workflow.parameters.colmapS3CheckpointEverySeconds}}`}}"
           - name: IMAGES_DIR
             value: "/work/input/images"
       volumeMounts:
@@ -88,6 +129,22 @@ spec:
         limits:
           cpu: "8"
           memory: "32Gi"
+
+      outputs:
+        artifacts:
+          - name: colmap-logs
+            path: /work/logs
+            s3:
+              endpoint: "{{`{{workflow.parameters.s3EndpointUrl}}`}}"
+              insecure: true
+              bucket: "{{`{{workflow.parameters.s3Bucket}}`}}"
+              key: "{{`{{workflow.parameters.s3PrefixOut}}`}}/argo/{{`{{workflow.name}}`}}/colmap/logs.tgz"
+              accessKeySecret:
+                name: "{{`{{workflow.parameters.s3SecretName}}`}}"
+                key: AWS_ACCESS_KEY_ID
+              secretKeySecret:
+                name: "{{`{{workflow.parameters.s3SecretName}}`}}"
+                key: AWS_SECRET_ACCESS_KEY
 
     - name: train
       synchronization:
@@ -123,6 +180,8 @@ spec:
             value: "{{`{{workflow.parameters.s3Bucket}}`}}"
           - name: S3_PREFIX_OUT
             value: "{{`{{workflow.parameters.s3PrefixOut}}`}}"
+          - name: S3_ENDPOINT_URL
+            value: "{{`{{workflow.parameters.s3EndpointUrl}}`}}"
           - name: METHOD
             value: "nerfstudio"
           - name: SCENE_ID
@@ -141,6 +200,8 @@ spec:
             value: "{{`{{workflow.parameters.sceneId}}`}}"
           - name: NS_TIMESTAMP
             value: "{{`{{workflow.parameters.runId}}`}}"
+          - name: TRAIN_S3_CHECKPOINT_EVERY_SECONDS
+            value: "{{`{{workflow.parameters.trainS3CheckpointEverySeconds}}`}}"
       volumeMounts:
         - name: work
           mountPath: /work
@@ -153,6 +214,22 @@ spec:
           cpu: "8"
           memory: "32Gi"
           nvidia.com/gpu: "{{`{{workflow.parameters.trainGpuCount}}`}}"
+
+      outputs:
+        artifacts:
+          - name: train-logs
+            path: /work/logs
+            s3:
+              endpoint: "{{`{{workflow.parameters.s3EndpointUrl}}`}}"
+              insecure: true
+              bucket: "{{`{{workflow.parameters.s3Bucket}}`}}"
+              key: "{{`{{workflow.parameters.s3PrefixOut}}`}}/argo/{{`{{workflow.name}}`}}/train/logs.tgz"
+              accessKeySecret:
+                name: "{{`{{workflow.parameters.s3SecretName}}`}}"
+                key: AWS_ACCESS_KEY_ID
+              secretKeySecret:
+                name: "{{`{{workflow.parameters.s3SecretName}}`}}"
+                key: AWS_SECRET_ACCESS_KEY
 
   volumes:
     - name: work

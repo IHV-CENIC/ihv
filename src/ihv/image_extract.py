@@ -56,8 +56,7 @@ def extract_image_metadata(image_path: str | Path) -> ImageMetadata:
     """
     if Image is None:
         raise ImportError(
-            "PIL (Pillow) is required for image processing. "
-            "Install with: pip install Pillow"
+            "PIL (Pillow) is required for image processing. Install with: pip install Pillow"
         )
 
     path = Path(image_path)
@@ -89,13 +88,11 @@ def extract_ocr_text(image_path: str | Path) -> str:
     """
     if pytesseract is None:
         raise ImportError(
-            "pytesseract is required for OCR. "
-            "Install with: pip install pytesseract"
+            "pytesseract is required for OCR. Install with: pip install pytesseract"
         )
     if Image is None:
         raise ImportError(
-            "PIL (Pillow) is required for image processing. "
-            "Install with: pip install Pillow"
+            "PIL (Pillow) is required for image processing. Install with: pip install Pillow"
         )
 
     path = Path(image_path)

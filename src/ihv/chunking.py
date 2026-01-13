@@ -248,9 +248,7 @@ def chunk_code_symbols(
 
         # For code symbols, page_start/page_end represent line numbers
         symbol_title = (
-            f"{symbol.module}.{symbol.symbol_name}"
-            if symbol.module
-            else symbol.symbol_name
+            f"{symbol.module}.{symbol.symbol_name}" if symbol.module else symbol.symbol_name
         )
         chunks.append(
             ChunkRecord(

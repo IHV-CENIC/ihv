@@ -46,8 +46,26 @@ spec:
               value: "__S3_SECRET_NAME__"
             - name: COLMAP_PRESET
               value: "__COLMAP_PRESET__"
+            - name: COLMAP_MATCHING
+              value: "__COLMAP_MATCHING__"
+            - name: SKIP_SFM_IF_PRESENT
+              value: "__SKIP_SFM_IF_PRESENT__"
+            - name: FORCE_SFM
+              value: "__FORCE_SFM__"
+            - name: COLMAP_S3_CHECKPOINT_AFTER_PHASES
+              value: "__COLMAP_S3_CHECKPOINT_AFTER_PHASES__"
+            - name: COLMAP_S3_CHECKPOINT_EVERY_SECONDS
+              value: "__COLMAP_S3_CHECKPOINT_EVERY_SECONDS__"
+            - name: COLMAP_DOWNSCALE_MAX_DIM
+              value: "__COLMAP_DOWNSCALE_MAX_DIM__"
+            - name: COLMAP_DOWNSCALE_KEEP_ORIGINALS
+              value: "__COLMAP_DOWNSCALE_KEEP_ORIGINALS__"
+            - name: COLMAP_DOWNSCALE_JPEG_QUALITY
+              value: "__COLMAP_DOWNSCALE_JPEG_QUALITY__"
             - name: TRAIN_GPU_COUNT
               value: "__TRAIN_GPU_COUNT__"
+            - name: TRAIN_S3_CHECKPOINT_EVERY_SECONDS
+              value: "__TRAIN_S3_CHECKPOINT_EVERY_SECONDS__"
             - name: IMAGE_PULL_SECRET_NAME
               value: "__IMAGE_PULL_SECRET_NAME__"
             - name: SUBMIT_UPLOAD_JOB
@@ -157,6 +175,22 @@ spec:
                             value: "1"
                           - name: COLMAP_PRESET
                             value: "${COLMAP_PRESET}"
+                          - name: COLMAP_MATCHING
+                            value: "${COLMAP_MATCHING:-}"
+                          - name: SKIP_SFM_IF_PRESENT
+                            value: "${SKIP_SFM_IF_PRESENT:-0}"
+                          - name: FORCE_SFM
+                            value: "${FORCE_SFM:-0}"
+                          - name: COLMAP_S3_CHECKPOINT_AFTER_PHASES
+                            value: "${COLMAP_S3_CHECKPOINT_AFTER_PHASES:-0}"
+                          - name: COLMAP_S3_CHECKPOINT_EVERY_SECONDS
+                            value: "${COLMAP_S3_CHECKPOINT_EVERY_SECONDS:-0}"
+                          - name: COLMAP_DOWNSCALE_MAX_DIM
+                            value: "${COLMAP_DOWNSCALE_MAX_DIM:-}"
+                          - name: COLMAP_DOWNSCALE_KEEP_ORIGINALS
+                            value: "${COLMAP_DOWNSCALE_KEEP_ORIGINALS:-0}"
+                          - name: COLMAP_DOWNSCALE_JPEG_QUALITY
+                            value: "${COLMAP_DOWNSCALE_JPEG_QUALITY:-2}"
                           - name: IMAGES_DIR
                             value: "/work/input/images"
                           - name: RUN_UNDISTORT
@@ -167,10 +201,10 @@ spec:
                         resources:
                           requests:
                             cpu: "4"
-                            memory: "12Gi"
+                            memory: "16Gi"
                           limits:
-                            cpu: "4"
-                            memory: "12Gi"
+                            cpu: "8"
+                            memory: "32Gi"
                     volumes:
                       - name: work
                         persistentVolumeClaim:
@@ -235,6 +269,8 @@ spec:
                             value: "${SCENE_ID}"
                           - name: NS_TIMESTAMP
                             value: "${RUN_ID}"
+                          - name: TRAIN_S3_CHECKPOINT_EVERY_SECONDS
+                            value: "${TRAIN_S3_CHECKPOINT_EVERY_SECONDS:-0}"
                         volumeMounts:
                           - name: work
                             mountPath: /work
@@ -244,8 +280,8 @@ spec:
                             memory: "16Gi"
                             nvidia.com/gpu: "${TRAIN_GPU_COUNT}"
                           limits:
-                            cpu: "4"
-                            memory: "16Gi"
+                            cpu: "8"
+                            memory: "32Gi"
                             nvidia.com/gpu: "${TRAIN_GPU_COUNT}"
                     volumes:
                       - name: work

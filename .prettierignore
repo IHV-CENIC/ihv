@@ -9,3 +9,6 @@ data/
 papers/
 *.pdf
 *.ipynb
+
+# Helm templates (contain Go templating that YAML formatters may rewrite)
+splat/helm/splat-argo/templates/*.yaml

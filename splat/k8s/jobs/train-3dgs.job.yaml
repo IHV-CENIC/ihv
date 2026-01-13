@@ -17,6 +17,17 @@ spec:
             - secretRef:
                 name: __S3_SECRET_NAME__
           env:
+            # Ensure Nerfstudio CLIs and imports resolve even if the image's PATH isn't
+            # set up as expected (some older trainer tags rely on /opt/venv but don't
+            # export it).
+            - name: VIRTUAL_ENV
+              value: "/opt/venv"
+            - name: PATH
+              value: "/opt/venv/bin:/usr/local/cuda/bin:/usr/local/cuda-12.1/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+            - name: CUDA_HOME
+              value: "/usr/local/cuda"
+            - name: LD_LIBRARY_PATH
+              value: "/usr/local/cuda/lib64:/usr/local/cuda-12.1/lib64"
             - name: TRAIN_IMAGE
               value: "__TRAIN_IMAGE__"
             - name: K8S_POD_NAME
@@ -51,10 +62,16 @@ spec:
               value: "__SCENE_ID__"
             - name: NS_TIMESTAMP
               value: "__RUN_ID__"
+            - name: NS_PROCESS_ARGS
+              value: "__NS_PROCESS_ARGS__"
+            - name: NS_TRAIN_ARGS
+              value: "__NS_TRAIN_ARGS__"
             - name: SAVE_CHECKPOINT_INTERVAL
               value: "__SAVE_CHECKPOINT_INTERVAL__"
             - name: MAX_NUM_CHECKPOINTS
               value: "__MAX_NUM_CHECKPOINTS__"
+            - name: TRAIN_S3_CHECKPOINT_EVERY_SECONDS
+              value: "__TRAIN_S3_CHECKPOINT_EVERY_SECONDS__"
             - name: EXPORT_ARTIFACTS
               value: "__EXPORT_ARTIFACTS__"
             - name: EXPORT_POINT_CLOUD
@@ -72,8 +89,8 @@ spec:
               memory: "16Gi"
               nvidia.com/gpu: "__TRAIN_GPU_COUNT__"
             limits:
-              cpu: "4"
-              memory: "16Gi"
+              cpu: "8"
+              memory: "32Gi"
               nvidia.com/gpu: "__TRAIN_GPU_COUNT__"
       volumes:
         - name: work

@@ -1,12 +1,25 @@
 # ihv
 
+\***\*DO NOT RUN CONSOLE COMMANDS >1024 BYTES OR PTY HOST WILL CRASH\*\***
+
+\***\*WRITE REUSABLE DEV SCRIPTS TO TMP/ INSTEAD OF PASTING TO CONSOLE\*\***
+
+\***\*SPLIT FILE EDITS INTO CHUNKS (<50 LINES) TO AVOID LINT ERRORS\*\***
+
+\***\*IF YOU HAVE ERRORS AFTER EDITS, INCREMENTAL FIXES NOT BIG ONES\*\***
+
+\***\*NEVER USE SLEEP COMMANDS >60 SECONDS\*\***
+
+\***\*DON'T BE LAZY!\*\***
+
 This repo is a small self-hosted RAG stack:
 
 - Qdrant stores PDF “chunks” as vectors + rich payload metadata.
 - A FastMCP server exposes exactly two MCP tools: `search(query)` and `fetch(id)`.
 - ChatGPT can call the server over SSE (the `/sse` endpoint) and retrieve grounded chunks.
 
-Tool result shapes follow the OpenAI MCP guide (JSON-encoded strings in a single `text` content item):
+Tool result shapes follow the OpenAI MCP guide (JSON-encoded strings in a single `text` content
+item):
 
 - `search(query)` returns `{"results": [{"id","title","url"}, ...]}`
 - `fetch(id)` returns `{"id","title","text","url","metadata"}`
@@ -17,7 +30,8 @@ Tool result shapes follow the OpenAI MCP guide (JSON-encoded strings in a single
 - Vector size: `768`
 - Qdrant collection: `ihv_chunks` (Cosine distance)
 - Default chunking (flat): ~900 tokens with ~150 overlap
-- Optional hierarchical chunking: index child + parent chunks (recommended settings used by the Kubernetes GPU ingestion Job are `300/50` for child and `1200/150` for parent)
+- Optional hierarchical chunking: index child + parent chunks (recommended settings used by the
+  Kubernetes GPU ingestion Job are `300/50` for child and `1200/150` for parent)
 
 ## 1) Prereqs
 
@@ -113,8 +127,10 @@ Persistent storage (recommended):
   - `ihv-papers` (ReadWriteMany via `rook-cephfs`) mounted at `/storage/papers` (shared inputs)
   - `ihv-mcp-data` (ReadWriteOnce) mounted at `/storage/data` (server-local state)
 - Ingestion Jobs use a shared index state PVC:
-  - `ihv-index-state` (ReadWriteMany via `rook-cephfs`) mounted at `/storage/data` for ingestion-only state (`/app/data/index_state.json`)
-- On container start, the pod symlinks `/app/papers -> /storage/papers` and `/app/data -> /storage/data`.
+  - `ihv-index-state` (ReadWriteMany via `rook-cephfs`) mounted at `/storage/data` for
+    ingestion-only state (`/app/data/index_state.json`)
+- On container start, the pod symlinks `/app/papers -> /storage/papers` and
+  `/app/data -> /storage/data`.
 - The Deployment uses `strategy: Recreate` for conservative rollouts.
 
 To upload PDFs into the running pod:
@@ -143,8 +159,8 @@ Notes:
   `*.nrp-nautilus.io` hostname (see <https://nrp.ai/documentation/userdocs/tutorial/basic2/>).
 - Choose a unique host under `*.nrp-nautilus.io` and your namespace (this repo currently uses
   `ihv-mcp-ordingj.nrp-nautilus.io` in [k8s/mcp/ingress.yaml](k8s/mcp/ingress.yaml)).
-- The MCP server serves SSE at `/sse/` (so your external URL should end in `/sse/`).
-  For convenience, `/sse` redirects → `/sse/`.
+- The MCP server serves SSE at `/sse/` (so your external URL should end in `/sse/`). For
+  convenience, `/sse` redirects → `/sse/`.
 
 Verify external access (HTTPS):
 
@@ -171,7 +187,8 @@ docker run --rm --name ihv-bundled \
   ihv-bundled
 ```
 
-- Qdrant is available on `http://localhost:6333` (so you can still run `scripts/index_papers.py` from your host).
+- Qdrant is available on `http://localhost:6333` (so you can still run
+  `scripts/index_papers.py` from your host).
 - The MCP server is available at `http://localhost:9291/sse`.
 
 You can override server settings with `-e` (for example, `-e MCP_PORT=9291`).
@@ -203,8 +220,9 @@ python scripts/index_papers.py \
 
 ### Optional: hierarchical parent/child indexing
 
-To also index parent chunks (enables parent expansion at retrieval time), pass `--parent-target-tokens`/`--parent-overlap-tokens`.
-When hierarchical chunks exist, the server can retrieve via child chunks and expand results with parent context.
+To also index parent chunks (enables parent expansion at retrieval time), pass
+`--parent-target-tokens`/`--parent-overlap-tokens`. When hierarchical chunks exist, the server
+can retrieve via child chunks and expand results with parent context.
 
 Recommended settings (used by the Kubernetes GPU ingestion Job):
 
@@ -243,7 +261,8 @@ python scripts/qdrant_counts.py --url http://127.0.0.1:6333 --collection ihv_chu
 
 ## 3c) Index code repositories (optional)
 
-To enable semantic search over code (functions, classes, methods), use the code indexing script:
+To enable semantic search over code (functions, classes, methods), use the code indexing
+script:
 
 ```bash
 python scripts/index_code.py \
@@ -315,14 +334,17 @@ This repo includes:
 
 - [Dockerfile.mcp.gpu](Dockerfile.mcp.gpu) → builds `joeording3/ihv-mcp-gpu:latest`
 - [k8s/mcp/mcp-gpu.yaml](k8s/mcp/mcp-gpu.yaml) → swaps the MCP Deployment to the GPU image
-- [k8s/mcp/ingest-gpu-job.yaml](k8s/mcp/ingest-gpu-job.yaml) → runs ingestion as a one-off GPU Job
+- [k8s/mcp/ingest-gpu-job.yaml](k8s/mcp/ingest-gpu-job.yaml) → runs ingestion as a one-off GPU
+  Job
 
 Notes:
 
 - Qdrant itself is CPU/RAM/disk-bound; GPU mainly helps the embedding step.
 - GPU usage is controlled by `EMBEDDING_CUDA=1` (and optionally `EMBEDDING_DEVICE_IDS`).
-- The ingestion Job writes to `ihv-index-state` (RWX) for incremental indexing state, and shares the RWX papers PVC.
-- Avoid running multiple ingestion jobs at the same time (they would contend on Qdrant and could race on shared inputs).
+- The ingestion Job writes to `ihv-index-state` (RWX) for incremental indexing state, and
+  shares the RWX papers PVC.
+- Avoid running multiple ingestion jobs at the same time (they would contend on Qdrant and
+  could race on shared inputs).
 
 Run ingestion on GPU (recommended, keeps the MCP server Deployment unchanged):
 

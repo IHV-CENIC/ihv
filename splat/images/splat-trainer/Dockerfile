@@ -18,6 +18,7 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends \
     -o Acquire::Retries=5 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30 \
     ca-certificates \
+    colmap \
     curl \
     ffmpeg \
     git \
@@ -32,12 +33,23 @@ RUN apt-get update \
     python3-dev \
     && rm -rf /var/lib/apt/lists/*
 
-RUN python3 -m pip install --no-cache-dir \
+# Use a dedicated venv so CLI entrypoints (ns-*) and imports are consistent.
+RUN python3 -m venv /opt/venv
+ENV VIRTUAL_ENV=/opt/venv
+ENV PATH=/opt/venv/bin:$PATH
+
+RUN pip install --no-cache-dir --upgrade pip setuptools wheel
+
+RUN pip install --no-cache-dir \
     pyyaml \
-    && python3 -m pip install --no-cache-dir \
+    && pip install --no-cache-dir \
     torch torchvision --index-url ${TORCH_CUDA_INDEX_URL} \
-    && python3 -m pip install --no-cache-dir \
+    && pip install --no-cache-dir \
     "git+https://github.com/nerfstudio-project/nerfstudio.git@${NERFSTUDIO_GIT_REF}"
+
+# Sanity check: ensure Nerfstudio imports and its core script modules are present.
+RUN python3 -c "import nerfstudio; print('nerfstudio import ok')" \
+    && python3 -c "import importlib; importlib.import_module('nerfstudio.scripts.process_data'); importlib.import_module('nerfstudio.scripts.train'); print('nerfstudio scripts ok')"
 
 COPY images/splat-trainer/run_train.sh /opt/splat/bin/run_train.sh
 RUN chmod +x /opt/splat/bin/run_train.sh

@@ -39,6 +39,22 @@ spec:
               value: "1"
             - name: COLMAP_PRESET
               value: "__COLMAP_PRESET__"
+            - name: COLMAP_MATCHING
+              value: "__COLMAP_MATCHING__"
+            - name: SKIP_SFM_IF_PRESENT
+              value: "__SKIP_SFM_IF_PRESENT__"
+            - name: FORCE_SFM
+              value: "__FORCE_SFM__"
+            - name: COLMAP_S3_CHECKPOINT_AFTER_PHASES
+              value: "__COLMAP_S3_CHECKPOINT_AFTER_PHASES__"
+            - name: COLMAP_S3_CHECKPOINT_EVERY_SECONDS
+              value: "__COLMAP_S3_CHECKPOINT_EVERY_SECONDS__"
+            - name: COLMAP_DOWNSCALE_MAX_DIM
+              value: "__COLMAP_DOWNSCALE_MAX_DIM__"
+            - name: COLMAP_DOWNSCALE_KEEP_ORIGINALS
+              value: "__COLMAP_DOWNSCALE_KEEP_ORIGINALS__"
+            - name: COLMAP_DOWNSCALE_JPEG_QUALITY
+              value: "__COLMAP_DOWNSCALE_JPEG_QUALITY__"
             - name: IMAGES_DIR
               value: "/work/input/images"
             - name: RUN_UNDISTORT
@@ -60,8 +76,8 @@ spec:
               memory: "16Gi"
               # __COLMAP_GPU_RESOURCES__
             limits:
-              cpu: "4"
-              memory: "16Gi"
+              cpu: "8"
+              memory: "32Gi"
               # __COLMAP_GPU_RESOURCES__
       volumes:
         - name: work

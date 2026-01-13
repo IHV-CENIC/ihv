@@ -2,13 +2,15 @@
 
 **_DO NOT RUN CONSOLE COMMANDS >1024 BYTES OR PTY HOST WILL CRASH_**
 
-This repo’s target: a self-hosted RAG stack using **Qdrant** as the vector DB and a **remote MCP server** exposing exactly **`search`** and **`fetch`**.
+This repo’s target: a self-hosted RAG stack using **Qdrant** as the vector DB and a **remote
+MCP server** exposing exactly **`search`** and **`fetch`**.
 
 ---
 
 ## Completed
 
-The original “Implement the README plan” checklist is complete; the work is recorded in CHANGELOG.md.
+The original “Implement the README plan” checklist is complete; the work is recorded in
+CHANGELOG.md.
 
 ## Multimodal expansion plan (later)
 

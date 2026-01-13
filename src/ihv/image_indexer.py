@@ -1,4 +1,5 @@
 """Image indexing utilities for Qdrant."""
+
 from __future__ import annotations
 
 import os
@@ -169,7 +170,7 @@ def index_images(
             collection_ready = False
 
             for offset in range(0, len(chunks), embedding_batch_size):
-                batch_chunks = chunks[offset:offset + embedding_batch_size]
+                batch_chunks = chunks[offset : offset + embedding_batch_size]
                 batch_texts = [c.text for c in batch_chunks]
                 batch_vectors = embedder.embed(batch_texts)
 

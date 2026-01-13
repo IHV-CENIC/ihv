@@ -3,6 +3,7 @@
 # Notes:
 # - `matching: sequential` uses `colmap sequential_matcher`
 # - `matching: exhaustive` uses `colmap exhaustive_matcher`
+# - `COLMAP_MATCHING` env var (optional) overrides the preset's `matching`
 # - Keep this file simple so it can be parsed in-container.
 
 presets:

@@ -1,0 +1,50 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: upload-buildctx
+spec:
+  backoffLimit: 0
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: upload
+          image: amazon/aws-cli:2.15.57
+          resources:
+            requests:
+              cpu: "200m"
+              memory: "512Mi"
+            limits:
+              cpu: "200m"
+              memory: "512Mi"
+          envFrom:
+            - secretRef:
+                name: s3-credentials
+          env:
+            - name: S3_CONTEXT_BUCKET
+              value: ihv-splat-ordingj-e9076de2
+            - name: S3_CONTEXT_KEY
+              value: buildctx/splat-buildctx-latest.tgz
+            - name: AWS_EC2_METADATA_DISABLED
+              value: "true"
+            - name: AWS_DEFAULT_REGION
+              value: us-east-1
+          command: ["sh", "-c"]
+          args:
+            - >-
+              set -eu;
+              endpoint_args="";
+              if [ -n "${S3_ENDPOINT_URL:-}" ]; then endpoint_args="--endpoint-url ${S3_ENDPOINT_URL}"; fi;
+              aws ${endpoint_args} s3 cp /context/context.tgz "s3://${S3_CONTEXT_BUCKET}/${S3_CONTEXT_KEY}";
+              echo OK >&2
+          volumeMounts:
+            - name: context
+              mountPath: /context
+              readOnly: true
+      volumes:
+        - name: context
+          configMap:
+            name: buildctx-latest
+            items:
+              - key: context.tgz
+                path: context.tgz

@@ -18,12 +18,21 @@
   },
 
   "colmap": {
-    "preset": "sequential"
+    "preset": "sequential",
+    "matching": "",
+    "downscale_max_dim": 0,
+    "downscale_keep_originals": 0,
+    "downscale_jpeg_quality": 2,
+    "skip_sfm_if_present": 0,
+    "force_sfm": 0,
+    "s3_checkpoint_after_phases": 0,
+    "s3_checkpoint_every_seconds": 0
   },
 
   "train": {
     "image": "REPLACE_ME/splat-trainer:latest",
-    "gpu_count": 1
+    "gpu_count": 1,
+    "s3_checkpoint_every_seconds": 0
   },
 
   "colmap_image": "REPLACE_ME/colmap-runner:latest",

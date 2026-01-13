@@ -109,9 +109,7 @@ def extract_python_symbols(
     return symbols
 
 
-def extract_code_metadata(
-    file_path: str | Path, *, repo_root: str | Path
-) -> CodeDocumentMeta:
+def extract_code_metadata(file_path: str | Path, *, repo_root: str | Path) -> CodeDocumentMeta:
     """Extract metadata from a code file."""
     path = Path(file_path)
     repo_path = Path(repo_root)
@@ -166,7 +164,8 @@ def iter_code_files(
             # Skip common ignore patterns
             if any(
                 part.startswith(".")
-                or part in {
+                or part
+                in {
                     "__pycache__",
                     "node_modules",
                     "build",

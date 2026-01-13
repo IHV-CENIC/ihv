@@ -50,6 +50,25 @@ def main(argv: list[str]) -> int:
 
     run_id = opt_str("run_id", "") or _now_run_id()
 
+    colmap_matching = opt_str("colmap.matching", "")
+    if colmap_matching not in ("", "sequential", "exhaustive"):
+        raise ValueError("colmap.matching")
+
+    colmap_downscale_max_dim = opt_int("colmap.downscale_max_dim", 0)
+    colmap_downscale_keep_originals = opt_int("colmap.downscale_keep_originals", 0)
+    colmap_downscale_jpeg_quality = opt_int("colmap.downscale_jpeg_quality", 2)
+
+    skip_sfm_if_present = opt_int("colmap.skip_sfm_if_present", 0)
+    force_sfm = opt_int("colmap.force_sfm", 0)
+
+    colmap_s3_checkpoint_after_phases = opt_int("colmap.s3_checkpoint_after_phases", 0)
+    colmap_s3_checkpoint_every_seconds = opt_int("colmap.s3_checkpoint_every_seconds", 0)
+    train_s3_checkpoint_every_seconds = opt_int("train.s3_checkpoint_every_seconds", 0)
+
+    colmap_downscale_max_dim_str = (
+        str(colmap_downscale_max_dim) if colmap_downscale_max_dim > 0 else ""
+    )
+
     env = os.environ.copy()
     env.update(
         {
@@ -65,6 +84,17 @@ def main(argv: list[str]) -> int:
             "S3_ENDPOINT_URL": opt_str("s3.endpoint_url", ""),
             "S3_SECRET_NAME": opt_str("s3.secret_name", "s3-credentials"),
             "COLMAP_PRESET": opt_str("colmap.preset", "sequential"),
+            "COLMAP_MATCHING": colmap_matching,
+            "SKIP_SFM_IF_PRESENT": "1" if skip_sfm_if_present else "0",
+            "FORCE_SFM": "1" if force_sfm else "0",
+            "COLMAP_S3_CHECKPOINT_AFTER_PHASES": "1"
+            if colmap_s3_checkpoint_after_phases
+            else "0",
+            "COLMAP_S3_CHECKPOINT_EVERY_SECONDS": str(colmap_s3_checkpoint_every_seconds),
+            "COLMAP_DOWNSCALE_MAX_DIM": colmap_downscale_max_dim_str,
+            "COLMAP_DOWNSCALE_KEEP_ORIGINALS": "1" if colmap_downscale_keep_originals else "0",
+            "COLMAP_DOWNSCALE_JPEG_QUALITY": str(colmap_downscale_jpeg_quality),
+            "TRAIN_S3_CHECKPOINT_EVERY_SECONDS": str(train_s3_checkpoint_every_seconds),
             "TRAIN_GPU_COUNT": str(opt_int("train.gpu_count", 1)),
         }
     )
