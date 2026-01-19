@@ -15,7 +15,7 @@ export IMAGE_PULL_SECRET_NAME="${IMAGE_PULL_SECRET_NAME:-gitlab-registry}"
 # Container images
 # Trainer image is confirmed pushed; COLMAP image should be built with the matching tag.
 export COLMAP_IMAGE="${COLMAP_IMAGE:-gitlab-registry.nrp-nautilus.io/ordingj/ihv-splat/colmap-runner:20260109-120455}"
-export TRAIN_IMAGE="${TRAIN_IMAGE:-gitlab-registry.nrp-nautilus.io/ordingj/ihv-splat/splat-trainer:20260109-120455}"
+export TRAIN_IMAGE="${TRAIN_IMAGE:-gitlab-registry.nrp-nautilus.io/ordingj/ihv-splat/splat-trainer:20260113-0000-gsplat9}"
 
 # Scene identifiers
 export SCENE_ID="${SCENE_ID:-H4-2026-01-07}"
@@ -35,3 +35,7 @@ export COLMAP_GPU_COUNT="${COLMAP_GPU_COUNT:-1}"
 
 # GPU count for trainer
 export TRAIN_GPU_COUNT="${TRAIN_GPU_COUNT:-1}"
+
+# Ensure PLY export is enabled for splatfacto runs
+export EXPORT_ARTIFACTS="${EXPORT_ARTIFACTS:-1}"
+export EXPORT_GAUSSIAN_SPLAT="${EXPORT_GAUSSIAN_SPLAT:-1}"

@@ -21,7 +21,7 @@ spec:
                     operator: DoesNotExist
       initContainers:
         - name: fetch-context
-          image: amazon/aws-cli:2.15.57
+          image: public.ecr.aws/aws-cli/aws-cli:2.15.57
           imagePullPolicy: IfNotPresent
           env:
             - name: S3_ENDPOINT_URL
@@ -118,7 +118,7 @@ spec:
               fi
               url="${GIT_CLONE_URL}"
               if [ -n "${GIT_TOKEN:-}" ]; then
-                url="https://${GIT_USERNAME:-token}:${GIT_TOKEN}@${GIT_CLONE_URL#https://}"
+                url="https://oauth2:${GIT_TOKEN}@${GIT_CLONE_URL#https://}"
               fi
               git clone --depth 1 "${url}" /src
               if [ -n "${GIT_CLONE_REF:-}" ]; then

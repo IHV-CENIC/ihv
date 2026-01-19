@@ -1,4 +1,4 @@
-<!-- working-on: (none) -->
+<!-- working-on: validate EGL/GL-enabled colmap-runner run completes (configmap override) -->
 
 # TODO — Gaussian Splatting on Nautilus (COLMAP → 3DGS)
 
@@ -6,11 +6,13 @@
 
 \***\*WRITE REUSABLE DEV SCRIPTS TO TMP/ INSTEAD OF PASTING TO CONSOLE\*\***
 
-\***\*SPLIT FILE EDITS INTO CHUNKS (<50 LINES) TO AVOID LINT ERRORS\*\***
+\***\*SPLIT FILE EDITS INTO CHUNKS TO AVOID LINT ERRORS\*\***
 
 \***\*IF YOU HAVE ERRORS AFTER EDITS, INCREMENTAL FIXES NOT BIG ONES\*\***
 
 \***\*NEVER USE SLEEP COMMANDS >60 SECONDS\*\***
+
+\***\*RUN LONG SCRIPTS IN BACKGROUND\*\***
 
 \***\*DON'T BE LAZY!\*\***
 
@@ -18,23 +20,35 @@ keep all splat-specific files organized under the splat/ subfolder
 
 This doc only tracks remaining work. Completed milestones are recorded in CHANGELOG.md.
 
-## Current status (2026-01-13)
+## Current status (2026-01-19)
 
-- Trainer patch image now compiles `gsplat` with CUDA extensions during build (fixes
-  `CameraModelType`/`_C` load failures in `splatfacto`).
-- Build context tarball is standardized as:
-  - `s3://ihv-splat-ordingj-e9076de2/buildctx/splat-buildctx-latest.tgz`
-- New trainer tag intended for H4 rerun:
-  - `gitlab-registry.nrp-nautilus.io/ordingj/ihv-splat/splat-trainer:20260113-0000-gsplat9`
-- In-cluster build job:
-  - `build-train-20260113-020327` (namespace `ordingj`)
-  - Kaniko build finished successfully; skopeo push is still in progress and may appear
-    stalled.
+- COLMAP runner rebuilt with EGL/GL deps + headless OpenGL envs; new tag:
+  `gitlab-registry.nrp-nautilus.io/ordingj/ihv-splat/colmap-runner:20260119-134614`
+- COLMAP job template now mounts `colmap-config-threads` and sets
+  `COLMAP_CONFIG_PATH=/work/config/colmap.yaml` by default.
+- Build context available via GitLab repo (`https://gitlab.nrp-nautilus.io/ordingj/ihv.git`)
+  for in-cluster Kaniko builds.
 
-Helper: use `./splat/scripts/check_job.sh <job> <ns>` for a quick status/log tail without
-polling.
+Helper: use `./splat/scripts/check_job.sh <job> <ns>` for quick status/log tails.
 
 ## Priority Tasks
+
+- [/] confirm updated colmap job works with CUDA COLMAP image (unordered + exhaustive)
+  - [x] increase COLMAP thread counts for unordered preset (sift/match threads = 8)
+  - [x] add EGL/GL dependencies to colmap-runner for headless OpenGL
+  - [x] rebuild colmap-runner via in-cluster Kaniko using GitLab repo
+    (`gitlab-registry.nrp-nautilus.io/ordingj/ihv-splat/colmap-runner:20260119-134614`)
+  - [x] wire colmap-config-threads ConfigMap + COLMAP_CONFIG_PATH into
+    colmap-sfm.job.yaml to avoid manual patching
+  - [/] re-run COLMAP with the new image + configmap-mounted colmap.yaml override
+    (job: colmap-sfm-h4-2026-01-07-20260119-140902)
+- [ ] confirm trainer job works on this colmap run's outputs and its generated files are
+        output to S3
+    - In progress: train-3dgs-h4-2026-01-07-20260117-075013 running; ns-process-data still
+      active
+
+- [ ] update splat/README.md with exact, detailed commands for install/use; prune outdated
+      info; add 'quick start' section with summary of commands to run end-to-end pipeline
 
 - [x] mount S3 volume on local machine for easy file transfer (input images/video and
       exports/output)

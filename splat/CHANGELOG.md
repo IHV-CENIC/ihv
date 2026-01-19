@@ -1,5 +1,36 @@
 # Splat CHANGELOG
 
+## 2026-01-19
+
+- Rebuild the COLMAP runner image with EGL/GL dependencies and headless OpenGL envs to fix
+  GPU feature extraction failures (`context_.create()`).
+  - Image: `gitlab-registry.nrp-nautilus.io/ordingj/ihv-splat/colmap-runner:20260119-134614`
+  - Dockerfile: [splat/images/colmap-runner/Dockerfile](splat/images/colmap-runner/Dockerfile)
+- Wire the COLMAP preset override via ConfigMap into the COLMAP Job template so runs no
+  longer need manual patching; set `COLMAP_CONFIG_PATH` and mount
+  `colmap-config-threads`.
+  - Job: [splat/k8s/jobs/colmap-sfm.job.yaml](splat/k8s/jobs/colmap-sfm.job.yaml)
+  - Docs: [splat/README.md](splat/README.md)
+- Refresh docs/TODOs for current run state and remove the obsolete one-off export job
+  manifest.
+  - Docs: [splat/README.md](splat/README.md), [splat/TODO.md](splat/TODO.md)
+  - Removed: `splat/k8s/jobs/export-splat-h4-2026-01-07-20260117-075013.job.yaml`
+
+## 2026-01-15
+
+- Update example scene manifests and env snippets to favor unordered + exhaustive matching for
+  best reconstruction quality on unordered photo sets.
+  - Examples: [splat/scenes/example-scene.json](splat/scenes/example-scene.json),
+    [splat/scenes/example-scene-multisource.json](splat/scenes/example-scene-multisource.json)
+  - Docs: [splat/README.md](splat/README.md)
+
+- Add explicit COLMAP GPU detection log marker and optional verification checks for matching
+  mode/GPU logs in `verify_run.sh`.
+  - Runner:
+    [splat/images/colmap-runner/run_colmap.sh](splat/images/colmap-runner/run_colmap.sh)
+  - Script: [splat/scripts/verify_run.sh](splat/scripts/verify_run.sh)
+  - Docs: [splat/README.md](splat/README.md)
+
 ## 2026-01-13
 
 - Enable GPU SIFT extraction/matching by default in COLMAP presets for fastest runs on GPU
@@ -46,8 +77,8 @@
     [splat/scripts/mount_s3_bucket_root_rclone.sh](splat/scripts/mount_s3_bucket_root_rclone.sh)
 
 - Confirm trainer patch build compiles `gsplat` CUDA extension in a CPU-only Kaniko build
-  environment (using `TORCH_CUDA_ARCH_LIST=7.0` for V100), and verifies `_C` loads with
-  `CameraModelType` present.
+  environment (using `TORCH_CUDA_ARCH_LIST=8.6+PTX` for RTX A4000 / sm_86), and verifies `_C`
+  loads with `CameraModelType` present.
   - Trainer patch:
     [splat/images/splat-trainer/Dockerfile.patch](splat/images/splat-trainer/Dockerfile.patch)
 

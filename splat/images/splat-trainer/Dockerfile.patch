@@ -93,7 +93,10 @@ ENV PATH=/opt/venv/bin:$PATH
 
 # Kaniko builds typically run on CPU-only nodes, so Torch can't auto-detect a GPU
 # architecture. Set this explicitly so CUDA extensions (e.g., gsplat) can compile.
-ENV TORCH_CUDA_ARCH_LIST=7.0
+#
+# gsplat appears to require >= sm_70 (e.g., it fails to compile for sm_61).
+# Build for V100 (sm_70) and include PTX so newer GPUs (sm_8x) can JIT.
+ENV TORCH_CUDA_ARCH_LIST=7.0+PTX
 
 RUN pip install --no-cache-dir --upgrade pip setuptools wheel
 RUN python3 -c "import nerfstudio" \

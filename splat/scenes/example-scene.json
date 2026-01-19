@@ -18,8 +18,8 @@
   },
 
   "colmap": {
-    "preset": "sequential",
-    "matching": "",
+    "preset": "unordered",
+    "matching": "exhaustive",
     "downscale_max_dim": 0,
     "downscale_keep_originals": 0,
     "downscale_jpeg_quality": 2,

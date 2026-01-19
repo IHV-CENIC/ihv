@@ -10,6 +10,8 @@ usage() {
   echo "Environment (optional):" >&2
   echo "  K8S_NAMESPACE   default namespace if [namespace] omitted" >&2
   echo "  VERIFY_LOGS=0   skip log marker checks (default: 1)" >&2
+  echo "  VERIFY_COLMAP_MATCHING=sequential|exhaustive  check matching mode log" >&2
+  echo "  VERIFY_COLMAP_GPU=1  require NVIDIA detection log in COLMAP" >&2
   echo "" >&2
   echo "Exit codes: 0=verified, 1=verification failed, 2=usage" >&2
 }
@@ -29,6 +31,8 @@ if ! command -v kubectl >/dev/null 2>&1; then
 fi
 
 verify_logs="${VERIFY_LOGS:-1}"
+verify_colmap_matching="${VERIFY_COLMAP_MATCHING:-}"
+verify_colmap_gpu="${VERIFY_COLMAP_GPU:-0}"
 
 # sanitize_k8s_name converts an arbitrary string into a K8s-compatible-ish name.
 # It lowercases and replaces invalid characters with '-'.
@@ -148,6 +152,18 @@ if colmap_job="$(pick_job_name "colmap-sfm-${scene_k8s}-${run_k8s}" "colmap-sfm-
     if ! logs_contain "$colmap_job" "COLMAP stage complete"; then
       echo "FAIL: COLMAP logs missing marker: 'COLMAP stage complete'" >&2
       failures=$((failures + 1))
+    fi
+    if [[ -n "$verify_colmap_matching" ]]; then
+      if ! logs_contain "$colmap_job" "Running COLMAP ${verify_colmap_matching} matching"; then
+        echo "FAIL: COLMAP logs missing matching marker: ${verify_colmap_matching}" >&2
+        failures=$((failures + 1))
+      fi
+    fi
+    if [[ "$verify_colmap_gpu" == "1" ]]; then
+      if ! logs_contain "$colmap_job" "NVIDIA device detected"; then
+        echo "FAIL: COLMAP logs missing GPU detection marker" >&2
+        failures=$((failures + 1))
+      fi
     fi
   fi
 else

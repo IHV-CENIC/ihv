@@ -567,6 +567,8 @@ PY
       log "No NVIDIA device detected; forcing SiftExtraction/SiftMatching use_gpu=0"
       sift_use_gpu=0
       match_use_gpu=0
+    else
+      log "NVIDIA device detected; keeping SiftExtraction/SiftMatching GPU flags"
     fi
   fi
 

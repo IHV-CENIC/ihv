@@ -414,16 +414,16 @@ run_nerfstudio() {
     local help_out
     help_out="$(ns_train "$ns_method" --help 2>&1 || true)"
 
-    if echo "$help_out" | grep -q -- "--logging.steps-per-save"; then
-      checkpoint_args+=("--logging.steps-per-save" "$checkpoint_interval")
-      if echo "$help_out" | grep -q -- "--logging.max-num-checkpoints"; then
-        checkpoint_args+=("--logging.max-num-checkpoints" "$max_checkpoints")
-      fi
-    elif echo "$help_out" | grep -q -- "--steps-per-save"; then
+    if echo "$help_out" | grep -q -- "--steps-per-save"; then
       checkpoint_args+=("--steps-per-save" "$checkpoint_interval")
       if echo "$help_out" | grep -q -- "--max-num-checkpoints"; then
         checkpoint_args+=("--max-num-checkpoints" "$max_checkpoints")
       elif echo "$help_out" | grep -q -- "--logging.max-num-checkpoints"; then
+        checkpoint_args+=("--logging.max-num-checkpoints" "$max_checkpoints")
+      fi
+    elif echo "$help_out" | grep -q -- "--logging.steps-per-save"; then
+      checkpoint_args+=("--logging.steps-per-save" "$checkpoint_interval")
+      if echo "$help_out" | grep -q -- "--logging.max-num-checkpoints"; then
         checkpoint_args+=("--logging.max-num-checkpoints" "$max_checkpoints")
       fi
     else
@@ -432,6 +432,29 @@ run_nerfstudio() {
     fi
   else
     log "Periodic checkpoints disabled (only final model will be saved)"
+  fi
+
+  # Torch 2.x may route some Nerfstudio ops through torch.compile/Inductor (Triton).
+  # Triton requires GPUs with CUDA capability >= 7.0; older GPUs (e.g., GTX 1080 Ti sm_61)
+  # will error at runtime. Detect this case and force eager mode.
+  if [[ "${DISABLE_TORCH_COMPILE_ON_OLD_GPUS:-1}" == "1" ]]; then
+    local disable_compile
+    disable_compile="$(python3 -c 'import sys
+try:
+  import torch
+  if not torch.cuda.is_available():
+    print(0); sys.exit(0)
+  major, minor = torch.cuda.get_device_capability(0)
+  print(1 if major < 7 else 0)
+except Exception:
+  print(0)
+')"
+    if [[ "${disable_compile}" == "1" ]]; then
+      log "Detected GPU compute capability < 7.0; disabling torch compile (TORCHDYNAMO_DISABLE=1)"
+      export TORCHDYNAMO_DISABLE=1
+      export TORCHINDUCTOR_DISABLE=1
+      export TORCH_LOGS=
+    fi
   fi
 
   log "Training Nerfstudio method=${ns_method} output_dir=${output_dir}"

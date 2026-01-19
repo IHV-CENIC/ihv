@@ -16,24 +16,12 @@ The design is optimized for Nautilus norms:
 - Separate CPU-heavy COLMAP from GPU-heavy training so you don’t hold GPUs unnecessarily.
 - Keep intermediate outputs on a PVC for resumability and debugging.
 
----
-
 ## Goals
 
 - Fast turnaround vs. local runs by using cluster CPU/GPU resources
 - Reproducible runs (same containers + configs)
 - Resumable workflow with clear artifacts per scene
 - No proprietary tooling: only free/open-source software
-
----
-
-## Non-goals
-
-- Distributed COLMAP across multiple nodes (COLMAP is not designed for multi-node scaling)
-- Multi-GPU training unless your chosen 3DGS implementation truly supports it well
-- Building a full data ingestion UI (this repo focuses on repeatable batch jobs)
-
----
 
 ## Architecture
 
@@ -48,15 +36,15 @@ Per scene, we run two Jobs sharing a workspace PVC:
 - Uploads COLMAP artifacts + logs back to Ceph S3 under `S3_PREFIX_OUT` (can be disabled with
   `UPLOAD_S3=0`)
 
-**GPU acceleration:** The COLMAP runner image includes CUDA libraries for GPU-accelerated
-feature extraction and matching. To enable:
+**GPU acceleration:** The COLMAP runner image now uses a CUDA-enabled prebuilt COLMAP image
+(`colmap/colmap:20231022.10`) for GPU-accelerated feature extraction and matching. To enable:
 
 - Set `COLMAP_GPU_COUNT=1` in your scene environment
 - Ensure your COLMAP preset has GPU enabled (this repo defaults `sift_use_gpu`/ `match_use_gpu`
   to `true` in [splat/configs/colmap.yaml](splat/configs/colmap.yaml))
 
-Note: The Ubuntu-packaged COLMAP may have limited GPU support. For full GPU acceleration,
-consider building COLMAP from source with CUDA enabled.
+Note: The COLMAP runner still requires a GPU-capable node and the GPU-enabled settings in the
+COLMAP preset; the base image already includes CUDA-enabled COLMAP.
 
 ### Job B: `train-3dgs` (GPU)
 
@@ -66,30 +54,18 @@ consider building COLMAP from source with CUDA enabled.
 - Writes outputs to `/work/out/...`
 - Uploads to Ceph S3
 
-Why two Jobs?
+## Status (2026-01-19)
 
-- Easier retries and debugging (rerun a single stage)
-- Clear resource sizing for each stage
-
----
-
-## Status (2026-01-13)
-
-- Trainer patch image now **builds `gsplat` with CUDA extensions** (required by Nerfstudio
-  `splatfacto`), including a build-time sanity check (`gsplat cuda ok`).
-  - Target tag:
-    `gitlab-registry.nrp-nautilus.io/ordingj/ihv-splat/splat-trainer:20260113-0000-gsplat9`
-- Build context strategy is standardized on a single “latest” tarball:
-  - `s3://ihv-splat-ordingj-e9076de2/buildctx/splat-buildctx-latest.tgz`
-- Current blocker: the in-cluster skopeo push for the above tag is taking unusually long and
-  may appear stalled.
-  - Job: `build-train-20260113-020327` (namespace `ordingj`)
-  - Kaniko build completed successfully; skopeo push is the remaining step.
+- COLMAP runner rebuilt with EGL/GL dependencies and headless OpenGL envs to avoid
+  `context_.create()` failures during GPU feature extraction.
+  - Image: `gitlab-registry.nrp-nautilus.io/ordingj/ihv-splat/colmap-runner:20260119-134614`
+- COLMAP job template now mounts the `colmap-config-threads` ConfigMap by default and sets
+  `COLMAP_CONFIG_PATH=/work/config/colmap.yaml` for preset overrides.
 
 Recommended monitoring (avoid local polling loops):
 
 ```bash
-./splat/scripts/check_job.sh build-train-20260113-020327 ordingj
+./splat/scripts/check_job.sh <job-name> <namespace>
 ```
 
 H4 convenience env file (no secrets):
@@ -279,7 +255,18 @@ export S3_BUCKET=<your-bucket-name>
 ./splat/scripts/create_s3_bucket.sh
 ```
 
-### 3) (Optional) Registry image pull secret
+### 3) Create COLMAP preset ConfigMap
+
+The COLMAP job template expects a ConfigMap named `colmap-config-threads` with
+`colmap.yaml`. Create/update it whenever you adjust presets:
+
+```bash
+kubectl -n <namespace> create configmap colmap-config-threads \
+  --from-file=colmap.yaml=splat/configs/colmap.yaml \
+  --dry-run=client -o yaml | kubectl apply -f -
+```
+
+### 4) (Optional) Registry image pull secret
 
 Only needed if your container images are in a private registry:
 
@@ -294,7 +281,7 @@ kubectl -n <namespace> create secret docker-registry regcred \
   --docker-email=<email>
 ```
 
-### 4) Build and push images
+### 5) Build and push images
 
 If you want the build to run fully in the background (submit and disconnect), set
 `WAIT_FOR_COMPLETION=0`.
@@ -319,6 +306,8 @@ use that as `REGISTRY_SECRET_NAME` instead.
 Note for NRP GitLab registry: the registry path is tied to a GitLab project. If the project
 doesn’t exist yet (e.g. pushing to `gitlab-registry.nrp-nautilus.io/<user>/ihv-splat/...`), the
 push can fail with `UNAUTHORIZED`. Create the project in GitLab first.
+If you build in-cluster, set `GIT_CLONE_URL` to a GitLab repo you can access with a PAT
+secret (username/token keys) so Kaniko can clone the build context.
 
 1. Submit in-cluster builds (Kaniko)
 
@@ -330,6 +319,9 @@ export REGISTRY_SECRET_NAME=regcred
 # Optional: if the Git repo is private, create a secret with `username` + `token`
 # and set `GIT_CLONE_SECRET_NAME`.
 # export GIT_CLONE_SECRET_NAME=github-token
+# If you're using the NRP GitLab registry, point GIT_CLONE_URL at a GitLab repo and set
+# GIT_CLONE_SECRET_NAME to a GitLab PAT secret (username/token keys).
+# export GIT_CLONE_URL=https://gitlab.nrp-nautilus.io/<user>/<repo>.git
 
 # Optional: pin Nerfstudio commit/tag for the trainer image
 # export NERFSTUDIO_GIT_REF=<commit-or-tag>
@@ -370,6 +362,38 @@ docker push <registry>/<namespace>/splat-trainer:latest
 
 ---
 
+Override COLMAP preset config without rebuilding the image
+
+If you want to tune `splat/configs/colmap.yaml` (e.g., thread counts) without rebuilding
+`colmap-runner`, you can mount it via a ConfigMap and set `COLMAP_CONFIG_PATH`. The
+`colmap-sfm` job template now expects this configmap by default.
+
+```bash
+kubectl -n <namespace> create configmap colmap-config-threads \
+  --from-file=colmap.yaml=splat/configs/colmap.yaml
+```
+
+Then add to the COLMAP Job:
+
+```yaml
+env:
+  - name: COLMAP_CONFIG_PATH
+    value: /work/config/colmap.yaml
+volumeMounts:
+  - name: colmap-config
+    mountPath: /work/config
+    readOnly: true
+volumes:
+  - name: colmap-config
+    configMap:
+      name: colmap-config-threads
+      items:
+        - key: colmap.yaml
+          path: colmap.yaml
+```
+
+---
+
 Configure a scene (scaffold)
 
 We assume each scene is stored in Ceph S3. The system supports two modes:
@@ -404,11 +428,12 @@ export S3_PREFIX_OUT="BLOCKS/H4/2026-1-7/mini/splat/${RUN_ID}/"
 export S3_PREFIX_IN_SOURCES=""
 
 # COLMAP tuning preset (see splat/configs/colmap.yaml)
-export COLMAP_PRESET="sequential"
+export COLMAP_PRESET="unordered"
 
 # Optional: override matching strategy independent of preset
 # Allowed: sequential | exhaustive (empty = use preset default)
-export COLMAP_MATCHING=""
+export COLMAP_MATCHING="exhaustive"
+# Tip: for unordered photo sets, prefer the unordered preset + exhaustive matching for best results.
 
 # Optional: downscale images before SfM to reduce RAM/CPU
 # Note: the trainer will use the downscaled images on the PVC.
@@ -438,8 +463,8 @@ export S3_PREFIX_IN_SOURCES="BLOCKS/H4/2026-1-7/mini/images/,BLOCKS/H4/2026-1-7/
 export S3_PREFIX_IN=""  # Empty signals multi-source mode
 export S3_PREFIX_OUT="BLOCKS/H4/2026-1-7/combined/splat/${RUN_ID}/"
 
-export COLMAP_PRESET="sequential"
-export COLMAP_MATCHING=""
+export COLMAP_PRESET="unordered"
+export COLMAP_MATCHING="exhaustive"
 
 export COLMAP_DOWNSCALE_MAX_DIM=""
 export COLMAP_DOWNSCALE_KEEP_ORIGINALS="0"
@@ -808,6 +833,14 @@ Or do a single end-to-end verification (Jobs succeeded + log markers):
 ./scripts/verify_run.sh ${SCENE_ID} ${RUN_ID} ${K8S_NAMESPACE}
 ```
 
+Optional COLMAP log checks:
+
+```bash
+export VERIFY_COLMAP_MATCHING=exhaustive
+export VERIFY_COLMAP_GPU=1
+./scripts/verify_run.sh ${SCENE_ID} ${RUN_ID} ${K8S_NAMESPACE}
+```
+
 ---
 
 ## GPU compatibility smoke test
@@ -1036,6 +1069,14 @@ upload, COLMAP phases, Nerfstudio phases).
 ---
 
 Common issues
+
+COLMAP GPU OpenGL context failure (e.g., `Check failed: context_.create()`)
+
+- Use a COLMAP runner image that includes EGL/GL libraries and headless OpenGL envs.
+- This repo's updated `colmap-runner` Dockerfile installs EGL/GL deps and sets:
+  `QT_QPA_PLATFORM=offscreen` and `QT_OPENGL=egl`.
+- If the cluster GPU stack still lacks headless GL support, disable GPU SIFT in the preset
+  (`sift_use_gpu: false`, `match_use_gpu: false`).
 
 COLMAP OOMKilled (feature extraction / matching / mapping)
 

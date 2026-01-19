@@ -22,6 +22,8 @@ spec:
           env:
             - name: COLMAP_IMAGE
               value: "__COLMAP_IMAGE__"
+            - name: COLMAP_CONFIG_PATH
+              value: "/work/config/colmap.yaml"
             - name: K8S_POD_NAME
               valueFrom:
                 fieldRef:
@@ -73,6 +75,9 @@ spec:
           volumeMounts:
             - name: work
               mountPath: /work
+            - name: colmap-config
+              mountPath: /work/config
+              readOnly: true
           resources:
             requests:
               cpu: "4"
@@ -86,3 +91,9 @@ spec:
         - name: work
           persistentVolumeClaim:
             claimName: __PVC_NAME__
+        - name: colmap-config
+          configMap:
+            name: colmap-config-threads
+            items:
+              - key: colmap.yaml
+                path: colmap.yaml

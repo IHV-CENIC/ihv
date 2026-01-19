@@ -1,43 +1,33 @@
-FROM ubuntu:22.04
+FROM colmap/colmap:20231022.10
 
 ENV DEBIAN_FRONTEND=noninteractive
+ENV NVIDIA_DRIVER_CAPABILITIES=compute,utility,graphics
+ENV QT_QPA_PLATFORM=offscreen
+ENV QT_OPENGL=egl
 
-# Install CUDA libraries for GPU-accelerated COLMAP features
-# COLMAP can use CUDA for:
-# - GPU-accelerated feature extraction (SiftGPU)
-# - GPU-accelerated feature matching
-# - Dense reconstruction (optional)
-#
-# Note: This adds ~500MB to the image but enables significantly faster processing
-# when COLMAP jobs are scheduled on GPU nodes.
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends \
-    ca-certificates \
-    curl \
-    gnupg \
-    && curl -fsSL https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2204/x86_64/3bf863cc.pub | gpg --dearmor -o /usr/share/keyrings/cuda-archive-keyring.gpg \
-    && echo "deb [signed-by=/usr/share/keyrings/cuda-archive-keyring.gpg] https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2204/x86_64/ /" > /etc/apt/sources.list.d/cuda-ubuntu2204-x86_64.list \
-    && apt-get update \
-    && apt-get install -y --no-install-recommends \
-    colmap \
-    python3 \
-    python3-pip \
+    && mkdir -p /tmp/apt-cache/partial \
+    && apt-get -o dir::cache::archives=/tmp/apt-cache install -y --no-install-recommends \
     awscli \
     ffmpeg \
-    cuda-cudart-11-8 \
-    cuda-nvcc-11-8 \
-    libcudnn8 \
-    libcublas-11-8 \
-    libcufft-11-8 \
-    libcurand-11-8 \
-    libcusparse-11-8 \
-    libcusolver-11-8 \
-    && rm -rf /var/lib/apt/lists/*
-
-# Set CUDA environment variables
-ENV PATH=/usr/local/cuda-11.8/bin:${PATH}
-ENV LD_LIBRARY_PATH=/usr/local/cuda-11.8/lib64:${LD_LIBRARY_PATH}
-ENV CUDA_HOME=/usr/local/cuda-11.8
+    python3 \
+    python3-pip \
+    libegl1 \
+    libgl1 \
+    libgl1-mesa-dri \
+    libglx0 \
+    libglu1-mesa \
+    libice6 \
+    libsm6 \
+    libx11-6 \
+    libx11-xcb1 \
+    libxext6 \
+    libxfixes3 \
+    libxkbcommon0 \
+    libxkbcommon-x11-0 \
+    libxrandr2 \
+    libxrender1 \
+    && rm -rf /var/lib/apt/lists/* /var/cache/apt/archives/* /tmp/apt-cache
 
 RUN python3 -m pip install --no-cache-dir pyyaml
 

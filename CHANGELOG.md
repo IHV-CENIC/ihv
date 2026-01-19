@@ -1,5 +1,27 @@
 # Changelog
 
+## 2026-01-19
+
+- **VS Code terminal**: Override macOS zsh profile/args in workspace settings to avoid the
+  failing venv activation wrapper when launching integrated terminals.
+- **VS Code terminal**: Run zsh without login args to avoid .zshrc failures killing the
+  integrated terminal.
+- **Documentation**: Reconcile README script examples and defaults (image indexing line
+  continuations, embedding defaults, and `MCP_SSE_PATH` guidance).
+- **Documentation**: Remove local MCP/Qdrant run paths and tailor README to Kubernetes-only
+  deployment and ingress access.
+
+## 2026-01-15
+
+- **Splat H4 defaults**: Updated the H4 scene env files to use the gsplat-enabled trainer image
+  tag and explicitly enable Gaussian splat PLY exports.
+- **Splat trainer**: Prefer `--steps-per-save` over deprecated logging flags to avoid
+  `ns-train` argument errors during training.
+- **Splat COLMAP runner**: Switched the COLMAP runner image to a CUDA-enabled prebuilt COLMAP
+  base image (`colmap/colmap:20231022.10`).
+- **Splat image builds**: Use the public ECR AWS CLI image in Kaniko build Jobs to avoid Docker
+  Hub pull failures.
+
 ## 2026-01-13
 
 - **Documentation**: Added verbose module/class/function docstrings across `src/ihv/` and
