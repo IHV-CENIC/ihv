@@ -31,11 +31,11 @@ root="$(cd "${here}/.." && pwd)"
 # Args:
 #   $1: env var name
 require() {
-  local name="$1"
-  if [[ -z "${!name:-}" ]]; then
-    echo "Missing required env var: ${name}" >&2
-    exit 2
-  fi
+	local name="$1"
+	if [[ -z "${!name:-}" ]]; then
+		echo "Missing required env var: ${name}" >&2
+		exit 2
+	fi
 }
 
 require K8S_NAMESPACE
@@ -56,44 +56,44 @@ WAIT_FOR_COMPLETION="${WAIT_FOR_COMPLETION:-1}"
 TRAIN_DOCKERFILE="${TRAIN_DOCKERFILE:-images/splat-trainer/Dockerfile}"
 
 if [[ -n "${S3_CONTEXT_BUCKET}" || -n "${S3_CONTEXT_KEY}" ]]; then
-  if [[ -z "${S3_CONTEXT_BUCKET}" || -z "${S3_CONTEXT_KEY}" ]]; then
-    echo "If using S3 build context, set both S3_CONTEXT_BUCKET and S3_CONTEXT_KEY" >&2
-    exit 2
-  fi
-  # Disable git clone when S3 build context is provided.
-  GIT_CLONE_URL=""
-  GIT_CLONE_REF=""
+	if [[ -z "${S3_CONTEXT_BUCKET}" || -z "${S3_CONTEXT_KEY}" ]]; then
+		echo "If using S3 build context, set both S3_CONTEXT_BUCKET and S3_CONTEXT_KEY" >&2
+		exit 2
+	fi
+	# Disable git clone when S3 build context is provided.
+	GIT_CLONE_URL=""
+	GIT_CLONE_REF=""
 fi
 
 git_auth_env_block=""
 if [[ -n "${GIT_CLONE_SECRET_NAME}" ]]; then
-  git_auth_env_block=$'            - name: GIT_USERNAME\n              valueFrom:\n                secretKeyRef:\n                  name: '"${GIT_CLONE_SECRET_NAME}"$'\n                  key: username\n                  optional: true\n            - name: GIT_TOKEN\n              valueFrom:\n                secretKeyRef:\n                  name: '"${GIT_CLONE_SECRET_NAME}"$'\n                  key: token\n                  optional: true\n'
+	git_auth_env_block=$'            - name: GIT_USERNAME\n              valueFrom:\n                secretKeyRef:\n                  name: '"${GIT_CLONE_SECRET_NAME}"$'\n                  key: username\n                  optional: true\n            - name: GIT_TOKEN\n              valueFrom:\n                secretKeyRef:\n                  name: '"${GIT_CLONE_SECRET_NAME}"$'\n                  key: token\n                  optional: true\n'
 fi
 
 # sanitize_k8s_name converts an arbitrary string into a K8s-friendly name.
 # Args:
 #   $1: raw string
 sanitize_k8s_name() {
-  # K8s name: lowercase alnum + '-' and must start/end with alnum.
-  local raw="$1"
-  raw="${raw,,}"
-  raw="${raw//[^a-z0-9-]/-}"
-  raw="${raw#-}"
-  raw="${raw%-}"
-  echo "$raw"
+	# K8s name: lowercase alnum + '-' and must start/end with alnum.
+	local raw="$1"
+	raw="${raw,,}"
+	raw="${raw//[^a-z0-9-]/-}"
+	raw="${raw#-}"
+	raw="${raw%-}"
+	echo "$raw"
 }
 
 # sanitize_tag converts an arbitrary string into a Docker tag-safe string.
 # Args:
 #   $1: raw tag
 sanitize_tag() {
-  # Docker tags must match [A-Za-z0-9_][A-Za-z0-9_.-]{0,127}
-  local raw="$1"
-  raw="${raw//\//-}"
-  raw="${raw//:/-}"
-  raw="${raw//@/-}"
-  raw="${raw// /-}"
-  echo "$raw" | tr -cd 'A-Za-z0-9_.-'
+	# Docker tags must match [A-Za-z0-9_][A-Za-z0-9_.-]{0,127}
+	local raw="$1"
+	raw="${raw//\//-}"
+	raw="${raw//:/-}"
+	raw="${raw//@/-}"
+	raw="${raw// /-}"
+	echo "$raw" | tr -cd 'A-Za-z0-9_.-'
 }
 
 TAG="$(sanitize_tag "$TAG")"
@@ -107,13 +107,13 @@ train_job="$(sanitize_k8s_name "build-train-${run_id}")"
 
 build_args_block=""
 if [[ -n "${NERFSTUDIO_GIT_REF:-}" ]]; then
-  build_args_block+=$'            - --build-arg=NERFSTUDIO_GIT_REF='"${NERFSTUDIO_GIT_REF}"$'\n'
+	build_args_block+=$'            - --build-arg=NERFSTUDIO_GIT_REF='"${NERFSTUDIO_GIT_REF}"$'\n'
 fi
 if [[ -n "${TORCH_CUDA_INDEX_URL:-}" ]]; then
-  build_args_block+=$'            - --build-arg=TORCH_CUDA_INDEX_URL='"${TORCH_CUDA_INDEX_URL}"$'\n'
+	build_args_block+=$'            - --build-arg=TORCH_CUDA_INDEX_URL='"${TORCH_CUDA_INDEX_URL}"$'\n'
 fi
 if [[ -n "${BASE_TRAIN_IMAGE:-}" ]]; then
-  build_args_block+=$'            - --build-arg=BASE_TRAIN_IMAGE='"${BASE_TRAIN_IMAGE}"$'\n'
+	build_args_block+=$'            - --build-arg=BASE_TRAIN_IMAGE='"${BASE_TRAIN_IMAGE}"$'\n'
 fi
 
 # render templates a Kaniko Job manifest with the selected context/source and destination.
@@ -124,19 +124,19 @@ fi
 #   $3: destination image (including tag)
 #   $4: dockerfile path (relative to build context)
 render() {
-  local src="$1"
-  # Use Python for templating because macOS/BSD sed can't safely replace
-  # multi-line blocks (e.g. build args) in-place.
-  CONTEXT_SUBPATH="${CONTEXT_SUBPATH}" \
-  REGISTRY_SECRET_NAME="${REGISTRY_SECRET_NAME}" \
-  GIT_CLONE_URL="${GIT_CLONE_URL}" \
-  GIT_CLONE_REF="${GIT_CLONE_REF}" \
-  S3_SECRET_NAME="${S3_SECRET_NAME}" \
-  S3_CONTEXT_BUCKET="${S3_CONTEXT_BUCKET}" \
-  S3_CONTEXT_KEY="${S3_CONTEXT_KEY}" \
-  GIT_AUTH_ENV_BLOCK="${git_auth_env_block}" \
-  KANIKO_BUILD_ARGS_BLOCK="${build_args_block}" \
-  python3 - "${src}" "${2}" "${3}" "${4}" <<'PY'
+	local src="$1"
+	# Use Python for templating because macOS/BSD sed can't safely replace
+	# multi-line blocks (e.g. build args) in-place.
+	CONTEXT_SUBPATH="${CONTEXT_SUBPATH}" \
+		REGISTRY_SECRET_NAME="${REGISTRY_SECRET_NAME}" \
+		GIT_CLONE_URL="${GIT_CLONE_URL}" \
+		GIT_CLONE_REF="${GIT_CLONE_REF}" \
+		S3_SECRET_NAME="${S3_SECRET_NAME}" \
+		S3_CONTEXT_BUCKET="${S3_CONTEXT_BUCKET}" \
+		S3_CONTEXT_KEY="${S3_CONTEXT_KEY}" \
+		GIT_AUTH_ENV_BLOCK="${git_auth_env_block}" \
+		KANIKO_BUILD_ARGS_BLOCK="${build_args_block}" \
+		python3 - "${src}" "${2}" "${3}" "${4}" <<'PY'
 import os
 import sys
 
@@ -175,40 +175,40 @@ PY
 tmpdir="$(mktemp -d)"
 trap 'rm -rf "$tmpdir"' EXIT
 
-render "${root}/k8s/jobs/build-colmap-image.job.yaml" "$colmap_job" "$colmap_image" "images/colmap-runner/Dockerfile" > "${tmpdir}/build-colmap.yaml"
-render "${root}/k8s/jobs/build-train-image.job.yaml" "$train_job" "$train_image" "${TRAIN_DOCKERFILE}" > "${tmpdir}/build-train.yaml"
+render "${root}/k8s/jobs/build-colmap-image.job.yaml" "$colmap_job" "$colmap_image" "images/colmap-runner/Dockerfile" >"${tmpdir}/build-colmap.yaml"
+render "${root}/k8s/jobs/build-train-image.job.yaml" "$train_job" "$train_image" "${TRAIN_DOCKERFILE}" >"${tmpdir}/build-train.yaml"
 
 if [[ "${BUILD_COLMAP}" == "1" ]]; then
-  kubectl -n "${K8S_NAMESPACE}" apply -f "${tmpdir}/build-colmap.yaml"
-  if [[ "${WAIT_FOR_COMPLETION}" == "1" ]]; then
-    "${here}/wait_job.sh" "${colmap_job}" "${K8S_NAMESPACE}"
-  fi
+	kubectl -n "${K8S_NAMESPACE}" apply -f "${tmpdir}/build-colmap.yaml"
+	if [[ "${WAIT_FOR_COMPLETION}" == "1" ]]; then
+		"${here}/wait_job.sh" "${colmap_job}" "${K8S_NAMESPACE}"
+	fi
 else
-  colmap_image=""
+	colmap_image=""
 fi
 
 if [[ "${BUILD_TRAIN}" == "1" ]]; then
-  kubectl -n "${K8S_NAMESPACE}" apply -f "${tmpdir}/build-train.yaml"
-  if [[ "${WAIT_FOR_COMPLETION}" == "1" ]]; then
-    "${here}/wait_job.sh" "${train_job}" "${K8S_NAMESPACE}"
-  fi
+	kubectl -n "${K8S_NAMESPACE}" apply -f "${tmpdir}/build-train.yaml"
+	if [[ "${WAIT_FOR_COMPLETION}" == "1" ]]; then
+		"${here}/wait_job.sh" "${train_job}" "${K8S_NAMESPACE}"
+	fi
 else
-  train_image=""
+	train_image=""
 fi
 
 if [[ "${WAIT_FOR_COMPLETION}" == "1" ]]; then
-  echo "Built & pushed:" >&2
+	echo "Built & pushed:" >&2
 else
-  echo "Submitted build jobs (running in-cluster):" >&2
+	echo "Submitted build jobs (running in-cluster):" >&2
 fi
 [[ -n "${colmap_image}" ]] && echo "  ${colmap_image}" >&2
 [[ -n "${train_image}" ]] && echo "  ${train_image}" >&2
 
 if [[ "${WAIT_FOR_COMPLETION}" != "1" ]]; then
-  [[ -n "${colmap_image}" ]] && echo "Track colmap build: kubectl -n ${K8S_NAMESPACE} logs -l job-name=${colmap_job} --all-containers --tail=200" >&2
-  [[ -n "${train_image}" ]] && echo "Track train build: kubectl -n ${K8S_NAMESPACE} logs -l job-name=${train_job} --all-containers --tail=200" >&2
-  [[ -n "${colmap_image}" ]] && echo "Check colmap status: ./splat/scripts/check_job.sh ${colmap_job} ${K8S_NAMESPACE}" >&2
-  [[ -n "${train_image}" ]] && echo "Check train status: ./splat/scripts/check_job.sh ${train_job} ${K8S_NAMESPACE}" >&2
+	[[ -n "${colmap_image}" ]] && echo "Track colmap build: kubectl -n ${K8S_NAMESPACE} logs -l job-name=${colmap_job} --all-containers --tail=200" >&2
+	[[ -n "${train_image}" ]] && echo "Track train build: kubectl -n ${K8S_NAMESPACE} logs -l job-name=${train_job} --all-containers --tail=200" >&2
+	[[ -n "${colmap_image}" ]] && echo "Check colmap status: ./splat/scripts/check_job.sh ${colmap_job} ${K8S_NAMESPACE}" >&2
+	[[ -n "${train_image}" ]] && echo "Check train status: ./splat/scripts/check_job.sh ${train_job} ${K8S_NAMESPACE}" >&2
 fi
 
 # Print exports to make chaining easy.

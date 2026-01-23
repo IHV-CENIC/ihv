@@ -28,6 +28,21 @@ try:
 except ImportError:
     pytesseract = None
 
+try:
+    from transformers import (  # type: ignore[import-not-found]
+        BlipForConditionalGeneration,
+        BlipProcessor,
+    )
+    import torch  # type: ignore[import-not-found]
+except ImportError:
+    BlipForConditionalGeneration = None
+    BlipProcessor = None
+    torch = None
+
+_BLIP_MODEL_NAME = "Salesforce/blip-image-captioning-base"
+_BLIP_PROCESSOR: BlipProcessor | None = None
+_BLIP_MODEL: BlipForConditionalGeneration | None = None
+
 
 @dataclass(frozen=True)
 class ImageMetadata:
@@ -118,8 +133,8 @@ def generate_caption_local(image_path: str | Path) -> str:
     Generate image caption using a local vision model.
 
     Note:
-        This is currently a placeholder. A future implementation could use a
-        vision-language model (e.g., BLIP) to generate captions.
+        This uses BLIP when `transformers` + `torch` are installed. If the
+        dependencies are missing, this returns an empty string.
 
     Args:
         image_path: Path to image file
@@ -127,12 +142,26 @@ def generate_caption_local(image_path: str | Path) -> str:
     Returns:
         Generated caption
     """
-    # Placeholder - to be implemented with actual vision model
-    # Options:
-    # - transformers: Salesforce/blip-image-captioning-base
-    # - transformers: nlpconnect/vit-gpt2-image-captioning
-    # - OpenCLIP for zero-shot classification
-    return ""
+    if BlipProcessor is None or BlipForConditionalGeneration is None or torch is None:
+        return ""
+    if Image is None:
+        raise ImportError(
+            "PIL (Pillow) is required for image processing. Install with: pip install Pillow"
+        )
+
+    global _BLIP_PROCESSOR
+    global _BLIP_MODEL
+
+    if _BLIP_PROCESSOR is None or _BLIP_MODEL is None:
+        _BLIP_PROCESSOR = BlipProcessor.from_pretrained(_BLIP_MODEL_NAME)
+        _BLIP_MODEL = BlipForConditionalGeneration.from_pretrained(_BLIP_MODEL_NAME)
+
+    path = Path(image_path)
+    with Image.open(path).convert("RGB") as img:
+        inputs = _BLIP_PROCESSOR(img, return_tensors="pt")
+        output_ids = _BLIP_MODEL.generate(**inputs, max_new_tokens=32)
+        caption = _BLIP_PROCESSOR.decode(output_ids[0], skip_special_tokens=True)
+        return caption.strip()
 
 
 def extract_image_text(

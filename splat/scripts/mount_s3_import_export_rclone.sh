@@ -47,19 +47,19 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="$(cd "${here}/.." && pwd)"
 
 require() {
-  local name="$1"
-  if [[ -z "${!name:-}" ]]; then
-    echo "Missing required env var: ${name}" >&2
-    exit 2
-  fi
+	local name="$1"
+	if [[ -z "${!name:-}" ]]; then
+		echo "Missing required env var: ${name}" >&2
+		exit 2
+	fi
 }
 
 : "${RCLONE_BIN:=rclone}"
 
 if ! command -v "${RCLONE_BIN}" >/dev/null 2>&1; then
-  echo "ERROR: rclone not found: ${RCLONE_BIN}" >&2
-  echo "Install it first: brew install rclone" >&2
-  exit 2
+	echo "ERROR: rclone not found: ${RCLONE_BIN}" >&2
+	echo "Install it first: brew install rclone" >&2
+	exit 2
 fi
 
 require S3_BUCKET
@@ -84,10 +84,10 @@ _prefix_in="${_prefix_in#/}"
 _prefix_out="${_prefix_out#/}"
 
 if [[ -z "${_prefix_in}" ]]; then
-  echo "ERROR: S3_PREFIX_IN is empty. For multi-source input, mount the bucket root instead," >&2
-  echo "or set S3_PREFIX_IN to a single prefix. Example:" >&2
-  echo "  export S3_PREFIX_IN=BLOCKS/H4/2026-1-7/mini/images/" >&2
-  exit 2
+	echo "ERROR: S3_PREFIX_IN is empty. For multi-source input, mount the bucket root instead," >&2
+	echo "or set S3_PREFIX_IN to a single prefix. Example:" >&2
+	echo "  export S3_PREFIX_IN=BLOCKS/H4/2026-1-7/mini/images/" >&2
+	exit 2
 fi
 
 # Write an rclone config file so credentials are not exposed in process args.
@@ -112,18 +112,18 @@ EOF
 chmod 600 "${rclone_config}"
 
 common_mount_flags=(
-  --dir-cache-time 1m
-  --poll-interval 0
-  --log-level "${RCLONE_LOG_LEVEL}"
+	--dir-cache-time 1m
+	--poll-interval 0
+	--log-level "${RCLONE_LOG_LEVEL}"
 )
 
 import_cache_flags=(--vfs-cache-mode full)
 export_cache_flags=(--vfs-cache-mode writes)
 
 if [[ "${IMPORT_READONLY}" == "1" ]]; then
-  import_ro_flags=(--read-only)
+	import_ro_flags=(--read-only)
 else
-  import_ro_flags=()
+	import_ro_flags=()
 fi
 
 src_import="nautilus:${S3_BUCKET%/}/${_prefix_in%/}"
@@ -135,36 +135,36 @@ echo "  -> ${MOUNT_IMPORT}" >&2
 
 daemon_flags=()
 if [[ "${RCLONE_DAEMON}" == "1" ]]; then
-  daemon_flags=(--daemon)
+	daemon_flags=(--daemon)
 fi
 
 # --daemon is supported on macOS/Linux and avoids blocking the terminal.
 # shellcheck disable=SC2206
 mount_import_cmd=(
-  "${RCLONE_BIN}" mount "${src_import}" "${MOUNT_IMPORT}"
-  --config "${rclone_config}"
-  "${common_mount_flags[@]}"
-  "${import_cache_flags[@]}"
-  "${import_ro_flags[@]}"
+	"${RCLONE_BIN}" mount "${src_import}" "${MOUNT_IMPORT}"
+	--config "${rclone_config}"
+	"${common_mount_flags[@]}"
+	"${import_cache_flags[@]}"
+	"${import_ro_flags[@]}"
 )
 
 if [[ -n "${RCLONE_IMPORT_OPTS:-}" ]]; then
-  # shellcheck disable=SC2206
-  mount_import_cmd+=( ${RCLONE_IMPORT_OPTS} )
+	# shellcheck disable=SC2206
+	mount_import_cmd+=(${RCLONE_IMPORT_OPTS})
 fi
 
-mount_import_cmd+=( "${daemon_flags[@]}" )
+mount_import_cmd+=("${daemon_flags[@]}")
 
 tmp_err_import="$(mktemp)"
 if ! "${mount_import_cmd[@]}" 2>"${tmp_err_import}"; then
-  if grep -q "not supported on MacOS when rclone is installed via Homebrew" "${tmp_err_import}"; then
-    echo "ERROR: This rclone build cannot mount on macOS (Homebrew build limitation)." >&2
-    echo "Install the official rclone binary from https://rclone.org/downloads/ and rerun." >&2
-    echo "Tip: set RCLONE_BIN=/path/to/official/rclone to use a non-default binary." >&2
-  fi
-  cat "${tmp_err_import}" >&2
-  rm -f "${tmp_err_import}"
-  exit 1
+	if grep -q "not supported on MacOS when rclone is installed via Homebrew" "${tmp_err_import}"; then
+		echo "ERROR: This rclone build cannot mount on macOS (Homebrew build limitation)." >&2
+		echo "Install the official rclone binary from https://rclone.org/downloads/ and rerun." >&2
+		echo "Tip: set RCLONE_BIN=/path/to/official/rclone to use a non-default binary." >&2
+	fi
+	cat "${tmp_err_import}" >&2
+	rm -f "${tmp_err_import}"
+	exit 1
 fi
 rm -f "${tmp_err_import}"
 
@@ -174,29 +174,29 @@ echo "  -> ${MOUNT_EXPORT}" >&2
 
 # shellcheck disable=SC2206
 mount_export_cmd=(
-  "${RCLONE_BIN}" mount "${src_export}" "${MOUNT_EXPORT}"
-  --config "${rclone_config}"
-  "${common_mount_flags[@]}"
-  "${export_cache_flags[@]}"
+	"${RCLONE_BIN}" mount "${src_export}" "${MOUNT_EXPORT}"
+	--config "${rclone_config}"
+	"${common_mount_flags[@]}"
+	"${export_cache_flags[@]}"
 )
 
 if [[ -n "${RCLONE_EXPORT_OPTS:-}" ]]; then
-  # shellcheck disable=SC2206
-  mount_export_cmd+=( ${RCLONE_EXPORT_OPTS} )
+	# shellcheck disable=SC2206
+	mount_export_cmd+=(${RCLONE_EXPORT_OPTS})
 fi
 
-mount_export_cmd+=( "${daemon_flags[@]}" )
+mount_export_cmd+=("${daemon_flags[@]}")
 
 tmp_err_export="$(mktemp)"
 if ! "${mount_export_cmd[@]}" 2>"${tmp_err_export}"; then
-  if grep -q "not supported on MacOS when rclone is installed via Homebrew" "${tmp_err_export}"; then
-    echo "ERROR: This rclone build cannot mount on macOS (Homebrew build limitation)." >&2
-    echo "Install the official rclone binary from https://rclone.org/downloads/ and rerun." >&2
-    echo "Tip: set RCLONE_BIN=/path/to/official/rclone to use a non-default binary." >&2
-  fi
-  cat "${tmp_err_export}" >&2
-  rm -f "${tmp_err_export}"
-  exit 1
+	if grep -q "not supported on MacOS when rclone is installed via Homebrew" "${tmp_err_export}"; then
+		echo "ERROR: This rclone build cannot mount on macOS (Homebrew build limitation)." >&2
+		echo "Install the official rclone binary from https://rclone.org/downloads/ and rerun." >&2
+		echo "Tip: set RCLONE_BIN=/path/to/official/rclone to use a non-default binary." >&2
+	fi
+	cat "${tmp_err_export}" >&2
+	rm -f "${tmp_err_export}"
+	exit 1
 fi
 rm -f "${tmp_err_export}"
 

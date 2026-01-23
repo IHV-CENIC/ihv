@@ -14,8 +14,8 @@ export PVC_NAME="${PVC_NAME:-splat-work}"
 export IMAGE_PULL_SECRET_NAME="${IMAGE_PULL_SECRET_NAME:-gitlab-registry}"
 
 # Container images
-export COLMAP_IMAGE="${COLMAP_IMAGE:-gitlab-registry.nrp-nautilus.io/ordingj/ihv-splat/colmap-runner:20260109-120455}"
-export TRAIN_IMAGE="${TRAIN_IMAGE:-gitlab-registry.nrp-nautilus.io/ordingj/ihv-splat/splat-trainer:20260113-0000-gsplat9}"
+export COLMAP_IMAGE="${COLMAP_IMAGE:-gitlab-registry.nrp-nautilus.io/ordingj/ihv-splat/colmap-runner:20260122-0001}"
+export TRAIN_IMAGE="${TRAIN_IMAGE:-gitlab-registry.nrp-nautilus.io/ordingj/ihv-splat/splat-trainer:20260122-1235}"
 
 # Scene identifiers
 export SCENE_ID="${SCENE_ID:-H4-2026-01-07}"
@@ -28,7 +28,7 @@ export S3_SECRET_NAME="${S3_SECRET_NAME:-s3-credentials}"
 # Data source selection
 # Set SOURCE_NAME to process a single source, or leave empty to combine all available sources.
 # Valid source names: 'mini', 'm3m', '360'
-export SOURCE_NAME="${SOURCE_NAME:-}"  # Empty = combine all sources
+export SOURCE_NAME="${SOURCE_NAME:-}" # Empty = combine all sources
 
 # Source-specific S3 prefixes (will be combined if SOURCE_NAME is empty)
 export S3_PREFIX_IN_MINI="${S3_PREFIX_IN_MINI:-BLOCKS/H4/2026-1-7/mini/images/}"
@@ -37,30 +37,30 @@ export S3_PREFIX_IN_360="${S3_PREFIX_IN_360:-BLOCKS/H4/2026-1-7/360/images/}"
 
 # Computed: actual S3_PREFIX_IN based on SOURCE_NAME
 if [[ -n "${SOURCE_NAME}" ]]; then
-  # Single source mode
-  case "${SOURCE_NAME}" in
-    mini)
-      export S3_PREFIX_IN="${S3_PREFIX_IN_MINI}"
-      ;;
-    m3m)
-      export S3_PREFIX_IN="${S3_PREFIX_IN_M3M}"
-      ;;
-    360)
-      export S3_PREFIX_IN="${S3_PREFIX_IN_360}"
-      ;;
-    *)
-      echo "ERROR: Invalid SOURCE_NAME='${SOURCE_NAME}'. Valid values: mini, m3m, 360" >&2
-      exit 1
-      ;;
-  esac
-  # Include source in output path
-  export S3_PREFIX_OUT="${S3_PREFIX_OUT:-BLOCKS/H4/2026-1-7/${SOURCE_NAME}/splat/${RUN_ID}/}"
+	# Single source mode
+	case "${SOURCE_NAME}" in
+	mini)
+		export S3_PREFIX_IN="${S3_PREFIX_IN_MINI}"
+		;;
+	m3m)
+		export S3_PREFIX_IN="${S3_PREFIX_IN_M3M}"
+		;;
+	360)
+		export S3_PREFIX_IN="${S3_PREFIX_IN_360}"
+		;;
+	*)
+		echo "ERROR: Invalid SOURCE_NAME='${SOURCE_NAME}'. Valid values: mini, m3m, 360" >&2
+		exit 1
+		;;
+	esac
+	# Include source in output path
+	export S3_PREFIX_OUT="${S3_PREFIX_OUT:-BLOCKS/H4/2026-1-7/${SOURCE_NAME}/splat/${RUN_ID}/}"
 else
-  # Multi-source mode: combine all sources
-  # The scripts will need to download from multiple prefixes
-  export S3_PREFIX_IN_SOURCES="${S3_PREFIX_IN_MINI},${S3_PREFIX_IN_M3M},${S3_PREFIX_IN_360}"
-  export S3_PREFIX_IN=""  # Signal multi-source mode
-  export S3_PREFIX_OUT="${S3_PREFIX_OUT:-BLOCKS/H4/2026-1-7/combined/splat/${RUN_ID}/}"
+	# Multi-source mode: combine all sources
+	# The scripts will need to download from multiple prefixes
+	export S3_PREFIX_IN_SOURCES="${S3_PREFIX_IN_MINI},${S3_PREFIX_IN_M3M},${S3_PREFIX_IN_360}"
+	export S3_PREFIX_IN="" # Signal multi-source mode
+	export S3_PREFIX_OUT="${S3_PREFIX_OUT:-BLOCKS/H4/2026-1-7/combined/splat/${RUN_ID}/}"
 fi
 
 # COLMAP preset (must exist in splat/configs/colmap.yaml)

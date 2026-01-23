@@ -98,6 +98,25 @@ class ImageTextChunk:
 
 
 @dataclass(frozen=True)
+class VideoTextSegment:
+    """A time-bounded segment extracted from a video.
+
+    Attributes:
+        source_path: Path to the video file.
+        t_start: Segment start time in seconds.
+        t_end: Segment end time in seconds.
+        text: Transcript, OCR, or caption text.
+        frame_path: Optional keyframe image path.
+    """
+
+    source_path: str
+    t_start: float
+    t_end: float
+    text: str
+    frame_path: str | None = None
+
+
+@dataclass(frozen=True)
 class ChunkRecord:
     """The normalized chunk schema stored in Qdrant payloads.
 
@@ -114,6 +133,8 @@ class ChunkRecord:
         page_end: Inclusive end page (or line number for code).
         last_modified: ISO-8601 timestamp derived from the file mtime.
         text: Chunk text content.
+        t_start: Optional start time in seconds (for video chunks).
+        t_end: Optional end time in seconds (for video chunks).
     """
 
     chunk_id: str
@@ -128,6 +149,8 @@ class ChunkRecord:
     page_end: int
     last_modified: str
     text: str
+    t_start: float | None = None
+    t_end: float | None = None
 
 
 @dataclass(frozen=True)
@@ -466,4 +489,93 @@ def chunk_images(
             )
         )
 
+    return chunks
+
+
+def chunk_video_segments(
+    segments: Iterable[VideoTextSegment],
+    *,
+    last_modified: str,
+    target_tokens: int,
+    overlap_tokens: int,
+    chunk_id_kind: str = "video",
+) -> list[ChunkRecord]:
+    """Chunk time-bounded video segments into chunk records."""
+    segments_list = sorted(list(segments), key=lambda seg: (seg.t_start, seg.t_end))
+    if not segments_list:
+        return []
+
+    source_path = normalize_source_path(segments_list[0].source_path)
+    doc_id = doc_id_for_source_path(source_path)
+    title = Path(source_path).name
+
+    chunks: list[ChunkRecord] = []
+    chunk_segments: list[VideoTextSegment] = []
+    chunk_tokens = 0
+    chunk_index = 0
+
+    def flush_chunk() -> list[VideoTextSegment]:
+        nonlocal chunk_index
+        nonlocal chunk_tokens
+
+        if not chunk_segments:
+            return []
+
+        chunk_text = "\n\n".join(seg.text for seg in chunk_segments)
+        t_start = min(seg.t_start for seg in chunk_segments)
+        t_end = max(seg.t_end for seg in chunk_segments)
+
+        chunks.append(
+            ChunkRecord(
+                chunk_id=chunk_id_for_doc_kind(
+                    doc_id,
+                    kind=chunk_id_kind,
+                    chunk_index=chunk_index,
+                ),
+                doc_id=doc_id,
+                chunk_index=chunk_index,
+                source_path=source_path,
+                title=title,
+                authors=None,
+                year=None,
+                language=None,
+                page_start=1,
+                page_end=1,
+                last_modified=last_modified,
+                text=chunk_text,
+                t_start=t_start,
+                t_end=t_end,
+            )
+        )
+        chunk_index += 1
+
+        if overlap_tokens <= 0:
+            return []
+
+        carried: list[VideoTextSegment] = []
+        carried_tokens = 0
+        for seg in reversed(chunk_segments):
+            seg_tokens = estimate_tokens(seg.text)
+            if carried_tokens + seg_tokens > overlap_tokens and carried:
+                break
+            carried.append(seg)
+            carried_tokens += seg_tokens
+
+        chunk_tokens = sum(estimate_tokens(seg.text) for seg in carried)
+        return list(reversed(carried))
+
+    for seg in segments_list:
+        seg_tokens = estimate_tokens(seg.text)
+        if not chunk_segments:
+            chunk_segments = [seg]
+            chunk_tokens = seg_tokens
+            continue
+
+        if chunk_tokens + seg_tokens > target_tokens:
+            chunk_segments = flush_chunk()
+
+        chunk_segments.append(seg)
+        chunk_tokens += seg_tokens
+
+    flush_chunk()
     return chunks

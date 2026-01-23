@@ -1,0 +1,60 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: export-splat-h4-2026-01-07-20260119-000001
+spec:
+  backoffLimit: 0
+  template:
+    spec:
+      restartPolicy: Never
+      imagePullSecrets:
+        - name: gitlab-registry
+      containers:
+        - name: export
+          image: gitlab-registry.nrp-nautilus.io/ordingj/ihv-splat/splat-trainer:20260113-0000-gsplat9
+          imagePullPolicy: IfNotPresent
+          envFrom:
+            - secretRef:
+                name: s3-credentials
+          env:
+            - name: VIRTUAL_ENV
+              value: "/opt/venv"
+            - name: PATH
+              value: "/opt/venv/bin:/usr/local/cuda/bin:/usr/local/cuda-12.1/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+            - name: S3_BUCKET
+              value: "ihv-splat-ordingj-e9076de2"
+            - name: S3_PREFIX_OUT
+              value: "BLOCKS/H4/2026-1-7/splat/20260119-000001/"
+          command: ["/bin/bash", "-lc"]
+          args:
+            - |
+              set -euo pipefail
+              config="/work/out/nerfstudio/h4-2026-01-07/splatfacto/20260119-000001/config.yml"
+              if [[ ! -f "$config" ]]; then
+                echo "Missing config: $config" >&2
+                ls -lah "/work/out/nerfstudio/h4-2026-01-07/splatfacto/20260119-000001" || true
+                exit 1
+              fi
+              mkdir -p /work/out/exports
+              ns-export gaussian-splat --load-config "$config" --output-dir /work/out/exports
+              args=(s3 sync --only-show-errors /work/out/exports "s3://${S3_BUCKET%/}/${S3_PREFIX_OUT#/}exports")
+              if [[ -n "${S3_ENDPOINT_URL:-}" ]]; then
+                args+=(--endpoint-url "$S3_ENDPOINT_URL")
+              fi
+              aws "${args[@]}"
+          volumeMounts:
+            - name: work
+              mountPath: /work
+          resources:
+            requests:
+              cpu: "2"
+              memory: "8Gi"
+              nvidia.com/gpu: "1"
+            limits:
+              cpu: "4"
+              memory: "16Gi"
+              nvidia.com/gpu: "1"
+      volumes:
+        - name: work
+          persistentVolumeClaim:
+            claimName: splat-work

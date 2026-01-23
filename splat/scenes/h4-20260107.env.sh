@@ -14,8 +14,8 @@ export IMAGE_PULL_SECRET_NAME="${IMAGE_PULL_SECRET_NAME:-gitlab-registry}"
 
 # Container images
 # Trainer image is confirmed pushed; COLMAP image should be built with the matching tag.
-export COLMAP_IMAGE="${COLMAP_IMAGE:-gitlab-registry.nrp-nautilus.io/ordingj/ihv-splat/colmap-runner:20260109-120455}"
-export TRAIN_IMAGE="${TRAIN_IMAGE:-gitlab-registry.nrp-nautilus.io/ordingj/ihv-splat/splat-trainer:20260113-0000-gsplat9}"
+export COLMAP_IMAGE="${COLMAP_IMAGE:-gitlab-registry.nrp-nautilus.io/ordingj/ihv-splat/colmap-runner:20260122-0001}"
+export TRAIN_IMAGE="${TRAIN_IMAGE:-gitlab-registry.nrp-nautilus.io/ordingj/ihv-splat/splat-trainer:20260122-1235}"
 
 # Scene identifiers
 export SCENE_ID="${SCENE_ID:-H4-2026-01-07}"

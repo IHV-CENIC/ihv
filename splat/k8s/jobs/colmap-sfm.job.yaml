@@ -24,6 +24,8 @@ spec:
               value: "__COLMAP_IMAGE__"
             - name: COLMAP_CONFIG_PATH
               value: "/work/config/colmap.yaml"
+            - name: RUN_ID
+              value: "__RUN_ID__"
             - name: K8S_POD_NAME
               valueFrom:
                 fieldRef:
@@ -61,7 +63,9 @@ spec:
             - name: COLMAP_DOWNSCALE_JPEG_QUALITY
               value: "__COLMAP_DOWNSCALE_JPEG_QUALITY__"
             - name: IMAGES_DIR
-              value: "/work/input/images"
+              value: "/work/input/__RUN_ID__/images"
+            - name: COLMAP_OUTPUT_DIR
+              value: "/work/input/__RUN_ID__/colmap"
             - name: RUN_UNDISTORT
               value: "0"
             - name: EXTRACT_VIDEO_FRAMES

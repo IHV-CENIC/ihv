@@ -1,18 +1,25 @@
 # Splat CHANGELOG
 
+## 2026-01-22
+
+- Add COLMAP runner log markers for image/config/version plus optional COLMAP image
+  verification in `verify_run.sh`, and document CUDA/unordered verification steps.
+  - Runner:
+    [splat/images/colmap-runner/run_colmap.sh](splat/images/colmap-runner/run_colmap.sh)
+  - Script: [splat/scripts/verify_run.sh](splat/scripts/verify_run.sh)
+  - Docs: [splat/README.md](splat/README.md)
+
 ## 2026-01-19
 
-- Rebuild the COLMAP runner image with EGL/GL dependencies and headless OpenGL envs to fix
-  GPU feature extraction failures (`context_.create()`).
+- Rebuild the COLMAP runner image with EGL/GL dependencies and headless OpenGL envs to fix GPU
+  feature extraction failures (`context_.create()`).
   - Image: `gitlab-registry.nrp-nautilus.io/ordingj/ihv-splat/colmap-runner:20260119-134614`
   - Dockerfile: [splat/images/colmap-runner/Dockerfile](splat/images/colmap-runner/Dockerfile)
-- Wire the COLMAP preset override via ConfigMap into the COLMAP Job template so runs no
-  longer need manual patching; set `COLMAP_CONFIG_PATH` and mount
-  `colmap-config-threads`.
+- Wire the COLMAP preset override via ConfigMap into the COLMAP Job template so runs no longer
+  need manual patching; set `COLMAP_CONFIG_PATH` and mount `colmap-config-threads`.
   - Job: [splat/k8s/jobs/colmap-sfm.job.yaml](splat/k8s/jobs/colmap-sfm.job.yaml)
   - Docs: [splat/README.md](splat/README.md)
-- Refresh docs/TODOs for current run state and remove the obsolete one-off export job
-  manifest.
+- Refresh docs/TODOs for current run state and remove the obsolete one-off export job manifest.
   - Docs: [splat/README.md](splat/README.md), [splat/TODO.md](splat/TODO.md)
   - Removed: `splat/k8s/jobs/export-splat-h4-2026-01-07-20260117-075013.job.yaml`
 

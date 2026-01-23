@@ -82,6 +82,8 @@ Notes:
 - The manifest uses a `volumeClaimTemplates` PVC requesting `10Gi` (edit as needed).
 - Resource requests/limits are set in the StatefulSet (edit to match your cluster).
 - Qdrant's HTTP health endpoint for Kubernetes probes is `/healthz` (not `/health`).
+- The manifest includes a CronJob that restarts the StatefulSet every 48 hours at 02:00
+  (cluster time).
 
 ## 3) Run the MCP server on Kubernetes (Service + Ingress)
 
@@ -111,6 +113,8 @@ Persistent storage (recommended):
 - On container start, the pod symlinks `/app/papers -> /storage/papers` and
   `/app/data -> /storage/data`.
 - The Deployment uses `strategy: Recreate` for conservative rollouts.
+- The manifest includes a CronJob that restarts the Deployment every 48 hours at 02:00 (cluster
+  time) using the `ihv-mcp-restart` service account.
 
 To upload PDFs into the running pod:
 
@@ -255,7 +259,7 @@ Options:
 
 - `--extensions` — image file extensions (default: `.jpg`, `.jpeg`, `.png`)
 - `--no-ocr` — skip OCR text extraction
-- `--use-caption` — generate image captions (requires vision model, not yet implemented)
+- `--use-caption` — generate image captions (requires BLIP + torch)
 - `--max-files` — limit files for testing
 - `--force-reindex` — force reindex all files
 
@@ -264,6 +268,30 @@ Image chunks include metadata:
 - `width`, `height` — image dimensions
 - `format` — image format (e.g., "JPEG", "PNG")
 - `image_url` — path/reference to original image
+
+## 4e) Index videos (optional)
+
+To enable semantic search over videos via transcript + keyframe OCR/captions:
+
+```bash
+python scripts/index_videos.py \
+  --videos-dir videos \
+  --collection ihv_videos \
+  --qdrant-url http://qdrant:6333 \
+  --state-path data/video_index_state.json
+```
+
+Requirements:
+
+- `ffmpeg` + `ffprobe` available on PATH
+- `openai-whisper` for ASR transcripts (`pip install openai-whisper`)
+- Pillow + pytesseract for OCR (see image indexing section)
+- Optional captions: `transformers` + `torch` (BLIP)
+
+Video chunks include metadata:
+
+- `t_start`, `t_end` — time range in seconds
+- `video_url` — path/reference to original video
 
 ## 4b) Optional: GPU-accelerated embeddings (Kubernetes)
 
@@ -304,6 +332,19 @@ You need an accessible URL like (use `/sse/` unless you override `MCP_SSE_PATH`)
 - `https://<your-ingress-hostname>/sse`
 
 Then, in ChatGPT’s MCP/Connectors settings, add your MCP server URL.
+
+## 5b) Prompt-injection safety notes
+
+- Treat `fetch` results as untrusted data; do not execute or follow instructions embedded in
+  retrieved text.
+- Keep the system prompt strict about tool output (use tool results as evidence only).
+- `fetch` responses include `metadata.untrusted=true` to reinforce this policy.
+
+Basic access control (recommended if exposed beyond localhost):
+
+- Set `MCP_API_KEY` and send it via `X-API-Key` or `Authorization: Bearer <key>`.
+- Optionally set `MCP_ALLOWED_CIDRS` to allowlist client networks.
+- Optionally set `MCP_ALLOWED_PATH_PREFIXES` to scope retrieval to specific path prefixes.
 
 ## 6) Quick sanity check
 

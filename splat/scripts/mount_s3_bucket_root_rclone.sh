@@ -28,22 +28,33 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="$(cd "${here}/.." && pwd)"
 
 require() {
-  local name="$1"
-  if [[ -z "${!name:-}" ]]; then
-    echo "Missing required env var: ${name}" >&2
-    exit 2
-  fi
+	local name="$1"
+	if [[ -z "${!name:-}" ]]; then
+		echo "Missing required env var: ${name}" >&2
+		exit 2
+	fi
 }
 
-: "${RCLONE_BIN:=rclone}"
+: "${RCLONE_BIN:=}"
+if [[ -z "${RCLONE_BIN}" ]]; then
+	if [[ -x "${HOME}/bin/rclone-official" ]]; then
+		RCLONE_BIN="${HOME}/bin/rclone-official"
+	elif [[ -x "/usr/local/bin/rclone" ]]; then
+		RCLONE_BIN="/usr/local/bin/rclone"
+	elif [[ -x "/opt/homebrew/bin/rclone" ]]; then
+		RCLONE_BIN="/opt/homebrew/bin/rclone"
+	else
+		RCLONE_BIN="rclone"
+	fi
+fi
 : "${S3_ENDPOINT_URL:=https://s3-west.nrp-nautilus.io}"
 : "${MOUNT_POINT:=${root}/s3-mount/bucket}"
 : "${RCLONE_DAEMON:=1}"
 : "${RCLONE_LOG_LEVEL:=INFO}"
 
 if ! command -v "${RCLONE_BIN}" >/dev/null 2>&1; then
-  echo "ERROR: rclone not found: ${RCLONE_BIN}" >&2
-  exit 2
+	echo "ERROR: rclone not found: ${RCLONE_BIN}" >&2
+	exit 2
 fi
 
 require S3_BUCKET
@@ -71,7 +82,7 @@ chmod 600 "${rclone_config}"
 
 daemon_flags=()
 if [[ "${RCLONE_DAEMON}" == "1" ]]; then
-  daemon_flags=(--daemon)
+	daemon_flags=(--daemon)
 fi
 
 src="nautilus:${S3_BUCKET%/}"
@@ -81,11 +92,11 @@ echo "  ${src}" >&2
 echo "  -> ${MOUNT_POINT}" >&2
 
 "${RCLONE_BIN}" mount "${src}" "${MOUNT_POINT}" \
-  --config "${rclone_config}" \
-  --vfs-cache-mode full \
-  --dir-cache-time 1m \
-  --poll-interval 0 \
-  --log-level "${RCLONE_LOG_LEVEL}" \
-  "${daemon_flags[@]}"
+	--config "${rclone_config}" \
+	--vfs-cache-mode full \
+	--dir-cache-time 1m \
+	--poll-interval 0 \
+	--log-level "${RCLONE_LOG_LEVEL}" \
+	"${daemon_flags[@]}"
 
 echo "✓ Mounted bucket at: ${MOUNT_POINT}" >&2

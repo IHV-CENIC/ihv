@@ -16,11 +16,11 @@ root="$(cd "${here}/.." && pwd)"
 # Args:
 #   $1: env var name
 require() {
-  local name="$1"
-  if [[ -z "${!name:-}" ]]; then
-    echo "Missing required env var: ${name}" >&2
-    exit 2
-  fi
+	local name="$1"
+	if [[ -z "${!name:-}" ]]; then
+		echo "Missing required env var: ${name}" >&2
+		exit 2
+	fi
 }
 
 require K8S_NAMESPACE
@@ -34,18 +34,18 @@ namespace="$K8S_NAMESPACE"
 # Args:
 #   $1: template file path
 render() {
-  local src="$1"
-  sed \
-    -e "s|__RUN_ID__|${run_id}|g" \
-    -e "s|__TRAIN_IMAGE__|${TRAIN_IMAGE}|g" \
-    -e "s|__TRAIN_GPU_COUNT__|${gpu_count}|g" \
-    "$src"
+	local src="$1"
+	sed \
+		-e "s|__RUN_ID__|${run_id}|g" \
+		-e "s|__TRAIN_IMAGE__|${TRAIN_IMAGE}|g" \
+		-e "s|__TRAIN_GPU_COUNT__|${gpu_count}|g" \
+		"$src"
 }
 
 tmpdir="$(mktemp -d)"
 trap 'rm -rf "$tmpdir"' EXIT
 
-render "${root}/k8s/jobs/gpu-smoke.job.yaml" > "${tmpdir}/gpu-smoke.job.yaml"
+render "${root}/k8s/jobs/gpu-smoke.job.yaml" >"${tmpdir}/gpu-smoke.job.yaml"
 
 kubectl -n "$namespace" apply -f "${tmpdir}/gpu-smoke.job.yaml"
 

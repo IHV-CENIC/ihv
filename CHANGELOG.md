@@ -1,5 +1,34 @@
 # Changelog
 
+## 2026-01-22
+
+- **Documentation**: Confirm MCP restart CronJob configuration and close the TODO task.
+- **Kubernetes**: Add a Qdrant restart CronJob (every 48 hours at 02:00) with scoped RBAC.
+- **Kubernetes**: Add resource requests/limits for the Qdrant restart CronJob to satisfy
+  Gatekeeper.
+- **Kubernetes**: Bump kubectl image tags for restart CronJobs to a valid release.
+- **Kubernetes**: Switch restart CronJobs to the official kubectl image registry and align
+  resource ratios.
+- **Kubernetes**: Call kubectl directly in restart CronJobs (image has no shell).
+
+## 2026-01-21
+
+- **Kubernetes**: Add an MCP restart CronJob (every 48 hours at 02:00) with scoped RBAC.
+- **Video ingestion**: Add ASR + keyframe OCR/caption indexing with time-range chunking.
+- **Image captions**: Enable optional BLIP-based captioning when dependencies are installed.
+- **Splat docs**: Record H4 PLY header validation and note viewer verification guidance.
+- **Security**: Tag `fetch` metadata as untrusted and document prompt-injection handling.
+- **Security**: Add API key/CIDR access control and optional path prefix scoping.
+- **Shell scripts**: Apply shfmt and resolve shellcheck warnings in splat and MCP helper
+  scripts.
+
+## 2026-01-20
+
+- **Documentation**: Replace the splat RBAC RoleBinding heredoc example with a file-based
+  manifest and apply command.
+- **Splat RBAC**: Add gitlab RoleBinding and service-account token Secret manifests, and
+  document the file-based Secret example.
+
 ## 2026-01-19
 
 - **VS Code terminal**: Override macOS zsh profile/args in workspace settings to avoid the
@@ -10,6 +39,8 @@
   continuations, embedding defaults, and `MCP_SSE_PATH` guidance).
 - **Documentation**: Remove local MCP/Qdrant run paths and tailor README to Kubernetes-only
   deployment and ingress access.
+- **S3 tooling**: Auto-detect the rclone binary (prefer official) in the bucket-root mount
+  helper.
 
 ## 2026-01-15
 

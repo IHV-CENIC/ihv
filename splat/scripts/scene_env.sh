@@ -95,9 +95,9 @@ export COLMAP_GPU_COUNT="${COLMAP_GPU_COUNT:-1}"
 # Video frame extraction (if EXTRACT_VIDEO_FRAMES=1)
 # Videos should be placed in /work/input/videos/ or downloaded from S3_PREFIX_IN_VIDEOS
 export EXTRACT_VIDEO_FRAMES="${EXTRACT_VIDEO_FRAMES:-0}"
-export VIDEO_FPS="${VIDEO_FPS:-}"  # Extract at specified fps (e.g., 1, 2, 5)
-export VIDEO_FRAME_INTERVAL="${VIDEO_FRAME_INTERVAL:-}"  # Or extract every Nth frame (e.g., 30)
-export VIDEO_FRAME_QUALITY="${VIDEO_FRAME_QUALITY:-95}"  # JPEG quality (1-100)
+export VIDEO_FPS="${VIDEO_FPS:-}"                       # Extract at specified fps (e.g., 1, 2, 5)
+export VIDEO_FRAME_INTERVAL="${VIDEO_FRAME_INTERVAL:-}" # Or extract every Nth frame (e.g., 30)
+export VIDEO_FRAME_QUALITY="${VIDEO_FRAME_QUALITY:-95}" # JPEG quality (1-100)
 
 # GPU count for trainer job
 export TRAIN_GPU_COUNT="${TRAIN_GPU_COUNT:-1}"
@@ -117,9 +117,9 @@ export MAX_NUM_CHECKPOINTS="${MAX_NUM_CHECKPOINTS:-3}"
 export EXPORT_ARTIFACTS="${EXPORT_ARTIFACTS:-1}"
 
 # Control which artifacts to export (only if EXPORT_ARTIFACTS=1)
-export EXPORT_POINT_CLOUD="${EXPORT_POINT_CLOUD:-1}"           # Export point cloud (if supported)
-export EXPORT_GAUSSIAN_SPLAT="${EXPORT_GAUSSIAN_SPLAT:-1}"     # Export Gaussian splat PLY (splatfacto)
-export EXPORT_VIDEO="${EXPORT_VIDEO:-0}"                       # Export rendered video (requires camera path)
+export EXPORT_POINT_CLOUD="${EXPORT_POINT_CLOUD:-1}"       # Export point cloud (if supported)
+export EXPORT_GAUSSIAN_SPLAT="${EXPORT_GAUSSIAN_SPLAT:-1}" # Export Gaussian splat PLY (splatfacto)
+export EXPORT_VIDEO="${EXPORT_VIDEO:-0}"                   # Export rendered video (requires camera path)
 
 # Optional: custom args for exports
 export EXPORT_POINT_CLOUD_ARGS="${EXPORT_POINT_CLOUD_ARGS:-}"

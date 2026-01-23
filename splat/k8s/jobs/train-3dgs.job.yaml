@@ -69,6 +69,8 @@ spec:
               value: "__NS_PROCESS_ARGS__"
             - name: NS_TRAIN_ARGS
               value: "__NS_TRAIN_ARGS__"
+            - name: SKIP_PROCESS_DATA
+              value: "1"
             - name: SAVE_CHECKPOINT_INTERVAL
               value: "__SAVE_CHECKPOINT_INTERVAL__"
             - name: MAX_NUM_CHECKPOINTS
@@ -83,6 +85,12 @@ spec:
               value: "__EXPORT_GAUSSIAN_SPLAT__"
             - name: EXPORT_VIDEO
               value: "__EXPORT_VIDEO__"
+            - name: IMAGES_DIR
+              value: "/work/input/__RUN_ID__/images"
+            - name: COLMAP_OUTPUT_DIR
+              value: "/work/input/__RUN_ID__/colmap"
+            - name: CLEANUP_INPUTS
+              value: "1"
           volumeMounts:
             - name: work
               mountPath: /work

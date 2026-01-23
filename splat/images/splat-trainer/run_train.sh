@@ -5,7 +5,7 @@ set -euo pipefail
 # Args:
 #   $*: message parts
 log() {
-  echo "[$(date -u +%Y-%m-%dT%H:%M:%SZ)] $*" >&2
+	echo "[$(date -u +%Y-%m-%dT%H:%M:%SZ)] $*" >&2
 }
 
 # timing_log appends a single timing sample to /work/logs/timing.log.
@@ -14,17 +14,17 @@ log() {
 #   $1: name (string)
 #   $2: seconds (integer)
 timing_log() {
-  # Append to a shared log for quick profiling.
-  # Format: ISO8601Z\tname\tseconds
-  local name="$1"
-  local seconds="$2"
-  mkdir -p /work/logs
-  printf '%s\t%s\t%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$name" "$seconds" >>/work/logs/timing.log
+	# Append to a shared log for quick profiling.
+	# Format: ISO8601Z\tname\tseconds
+	local name="$1"
+	local seconds="$2"
+	mkdir -p /work/logs
+	printf '%s\t%s\t%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$name" "$seconds" >>/work/logs/timing.log
 }
 
 die() {
-  log "ERROR: $*"
-  exit 1
+	log "ERROR: $*"
+	exit 1
 }
 
 # aws_retry runs an AWS CLI command with exponential backoff.
@@ -35,82 +35,82 @@ die() {
 # Args:
 #   $@: aws CLI args (everything after the implicit `aws`)
 aws_retry() {
-  local max_attempts="${AWS_RETRY_MAX_ATTEMPTS:-5}"
-  local delay_seconds="${AWS_RETRY_INITIAL_DELAY_SECONDS:-5}"
-  local attempt=1
+	local max_attempts="${AWS_RETRY_MAX_ATTEMPTS:-5}"
+	local delay_seconds="${AWS_RETRY_INITIAL_DELAY_SECONDS:-5}"
+	local attempt=1
 
-  if ! [[ "$max_attempts" =~ ^[0-9]+$ ]] || [[ "$max_attempts" -lt 1 ]]; then
-    die "AWS_RETRY_MAX_ATTEMPTS must be a positive integer (got: ${max_attempts})"
-  fi
-  if ! [[ "$delay_seconds" =~ ^[0-9]+$ ]] || [[ "$delay_seconds" -lt 1 ]]; then
-    die "AWS_RETRY_INITIAL_DELAY_SECONDS must be a positive integer (got: ${delay_seconds})"
-  fi
+	if ! [[ "$max_attempts" =~ ^[0-9]+$ ]] || [[ "$max_attempts" -lt 1 ]]; then
+		die "AWS_RETRY_MAX_ATTEMPTS must be a positive integer (got: ${max_attempts})"
+	fi
+	if ! [[ "$delay_seconds" =~ ^[0-9]+$ ]] || [[ "$delay_seconds" -lt 1 ]]; then
+		die "AWS_RETRY_INITIAL_DELAY_SECONDS must be a positive integer (got: ${delay_seconds})"
+	fi
 
-  while true; do
-    if aws "$@"; then
-      return 0
-    fi
-    if [[ "$attempt" -ge "$max_attempts" ]]; then
-      return 1
-    fi
-    log "aws failed (attempt ${attempt}/${max_attempts}); retrying in ${delay_seconds}s"
-    sleep "$delay_seconds"
-    attempt=$((attempt + 1))
-    delay_seconds=$((delay_seconds * 2))
-    if [[ "$delay_seconds" -gt 60 ]]; then
-      delay_seconds=60
-    fi
-  done
+	while true; do
+		if aws "$@"; then
+			return 0
+		fi
+		if [[ "$attempt" -ge "$max_attempts" ]]; then
+			return 1
+		fi
+		log "aws failed (attempt ${attempt}/${max_attempts}); retrying in ${delay_seconds}s"
+		sleep "$delay_seconds"
+		attempt=$((attempt + 1))
+		delay_seconds=$((delay_seconds * 2))
+		if [[ "$delay_seconds" -gt 60 ]]; then
+			delay_seconds=60
+		fi
+	done
 }
 
 # ns_process_data runs Nerfstudio's dataset processing step.
 # Uses the CLI if present, otherwise falls back to `python -m ...` for compatibility.
 ns_process_data() {
-  if command -v ns-process-data >/dev/null 2>&1; then
-    ns-process-data "$@"
-    return
-  fi
-  python3 -m nerfstudio.scripts.process_data "$@"
+	if command -v ns-process-data >/dev/null 2>&1; then
+		ns-process-data "$@"
+		return
+	fi
+	python3 -m nerfstudio.scripts.process_data "$@"
 }
 
 # ns_train runs Nerfstudio training.
 # Uses the CLI if present, otherwise falls back to `python -m ...` for compatibility.
 ns_train() {
-  if command -v ns-train >/dev/null 2>&1; then
-    ns-train "$@"
-    return
-  fi
-  python3 -m nerfstudio.scripts.train "$@"
+	if command -v ns-train >/dev/null 2>&1; then
+		ns-train "$@"
+		return
+	fi
+	python3 -m nerfstudio.scripts.train "$@"
 }
 
 # ns_export runs Nerfstudio export subcommands.
 # Uses the CLI if present, otherwise falls back to `python -m ...` for compatibility.
 ns_export() {
-  if command -v ns-export >/dev/null 2>&1; then
-    ns-export "$@"
-    return
-  fi
-  python3 -m nerfstudio.scripts.exporter "$@"
+	if command -v ns-export >/dev/null 2>&1; then
+		ns-export "$@"
+		return
+	fi
+	python3 -m nerfstudio.scripts.exporter "$@"
 }
 
 # ns_render runs Nerfstudio rendering subcommands.
 # Uses the CLI if present, otherwise falls back to `python -m ...` for compatibility.
 ns_render() {
-  if command -v ns-render >/dev/null 2>&1; then
-    ns-render "$@"
-    return
-  fi
-  python3 -m nerfstudio.scripts.render "$@"
+	if command -v ns-render >/dev/null 2>&1; then
+		ns-render "$@"
+		return
+	fi
+	python3 -m nerfstudio.scripts.render "$@"
 }
 
 # write_versions_json records versions and key runtime environment into a JSON file.
 # Args:
 #   $1: destination path (e.g. /work/logs/versions.json)
 write_versions_json() {
-  local dst="$1"
-  mkdir -p "$(dirname "$dst")"
+	local dst="$1"
+	mkdir -p "$(dirname "$dst")"
 
-  python3 - <<'PY' >"$dst"
+	python3 - <<'PY' >"$dst"
 import json
 import os
 import platform
@@ -223,25 +223,25 @@ PY
 # maybe_upload_logs_s3 uploads /work/logs to S3 (best-effort).
 # Controlled by UPLOAD_S3 and requires S3_BUCKET + S3_PREFIX_OUT.
 maybe_upload_logs_s3() {
-  if [[ "${UPLOAD_S3:-1}" != "1" ]]; then
-    log "UPLOAD_S3!=1; skipping S3 upload"
-    return 0
-  fi
+	if [[ "${UPLOAD_S3:-1}" != "1" ]]; then
+		log "UPLOAD_S3!=1; skipping S3 upload"
+		return 0
+	fi
 
-  if [[ -z "${S3_BUCKET:-}" || -z "${S3_PREFIX_OUT:-}" ]]; then
-    log "S3_BUCKET/S3_PREFIX_OUT not set; skipping S3 upload"
-    return 0
-  fi
+	if [[ -z "${S3_BUCKET:-}" || -z "${S3_PREFIX_OUT:-}" ]]; then
+		log "S3_BUCKET/S3_PREFIX_OUT not set; skipping S3 upload"
+		return 0
+	fi
 
-  local dst_base="s3://${S3_BUCKET%/}/${S3_PREFIX_OUT#/}"
-  log "Uploading logs to ${dst_base%/}/logs/train"
+	local dst_base="s3://${S3_BUCKET%/}/${S3_PREFIX_OUT#/}"
+	log "Uploading logs to ${dst_base%/}/logs/train"
 
-  local args=(s3 sync --only-show-errors "/work/logs" "${dst_base%/}/logs/train")
-  if [[ -n "${S3_ENDPOINT_URL:-}" ]]; then
-    args+=(--endpoint-url "$S3_ENDPOINT_URL")
-  fi
+	local args=(s3 sync --only-show-errors "/work/logs" "${dst_base%/}/logs/train")
+	if [[ -n "${S3_ENDPOINT_URL:-}" ]]; then
+		args+=(--endpoint-url "$S3_ENDPOINT_URL")
+	fi
 
-  aws_retry "${args[@]}"
+	aws_retry "${args[@]}"
 }
 
 checkpoint_pid=""
@@ -249,61 +249,61 @@ checkpoint_pid=""
 # start_checkpoint_loop starts a background loop that periodically uploads checkpoints/logs.
 # Controlled by TRAIN_S3_CHECKPOINT_EVERY_SECONDS.
 start_checkpoint_loop() {
-  local interval="${TRAIN_S3_CHECKPOINT_EVERY_SECONDS:-0}"
-  if [[ -z "$interval" || "$interval" == "0" ]]; then
-    return 0
-  fi
-  if ! [[ "$interval" =~ ^[0-9]+$ ]]; then
-    die "TRAIN_S3_CHECKPOINT_EVERY_SECONDS must be an integer (got: ${interval})"
-  fi
-  if [[ "$interval" -lt 60 ]]; then
-    die "TRAIN_S3_CHECKPOINT_EVERY_SECONDS too small (${interval}); expected >= 60"
-  fi
+	local interval="${TRAIN_S3_CHECKPOINT_EVERY_SECONDS:-0}"
+	if [[ -z "$interval" || "$interval" == "0" ]]; then
+		return 0
+	fi
+	if ! [[ "$interval" =~ ^[0-9]+$ ]]; then
+		die "TRAIN_S3_CHECKPOINT_EVERY_SECONDS must be an integer (got: ${interval})"
+	fi
+	if [[ "$interval" -lt 60 ]]; then
+		die "TRAIN_S3_CHECKPOINT_EVERY_SECONDS too small (${interval}); expected >= 60"
+	fi
 
-  log "Starting periodic training checkpoint uploads every ${interval}s"
-  (
-    while true; do
-      # Avoid long sleeps so the loop responds quickly to termination signals.
-      local remaining="$interval"
-      while [[ "$remaining" -gt 0 ]]; do
-        local step=60
-        if [[ "$remaining" -lt 60 ]]; then
-          step="$remaining"
-        fi
-        sleep "$step"
-        remaining=$((remaining - step))
-      done
-      log "Periodic training checkpoint upload"
-      maybe_upload_s3 "${CHECKPOINT_UPLOAD_DIR:-/work/out}" || log "Checkpoint output upload failed (continuing)"
-      maybe_upload_logs_s3 || log "Checkpoint log upload failed (continuing)"
-    done
-  ) &
-  checkpoint_pid="$!"
+	log "Starting periodic training checkpoint uploads every ${interval}s"
+	(
+		while true; do
+			# Avoid long sleeps so the loop responds quickly to termination signals.
+			local remaining="$interval"
+			while [[ "$remaining" -gt 0 ]]; do
+				local step=60
+				if [[ "$remaining" -lt 60 ]]; then
+					step="$remaining"
+				fi
+				sleep "$step"
+				remaining=$((remaining - step))
+			done
+			log "Periodic training checkpoint upload"
+			maybe_upload_s3 "${CHECKPOINT_UPLOAD_DIR:-/work/out}" || log "Checkpoint output upload failed (continuing)"
+			maybe_upload_logs_s3 || log "Checkpoint log upload failed (continuing)"
+		done
+	) &
+	checkpoint_pid="$!"
 }
 
 # stop_checkpoint_loop stops the background checkpoint uploader, if started.
 stop_checkpoint_loop() {
-  if [[ -n "${checkpoint_pid}" ]]; then
-    kill "${checkpoint_pid}" >/dev/null 2>&1 || true
-    wait "${checkpoint_pid}" >/dev/null 2>&1 || true
-    checkpoint_pid=""
-  fi
+	if [[ -n "${checkpoint_pid}" ]]; then
+		kill "${checkpoint_pid}" >/dev/null 2>&1 || true
+		wait "${checkpoint_pid}" >/dev/null 2>&1 || true
+		checkpoint_pid=""
+	fi
 }
 
 # find_first_colmap_model_dir picks a COLMAP sparse model directory under sparse/.
 # Args:
 #   $1: sparse root directory (e.g. /work/colmap/sparse)
 find_first_colmap_model_dir() {
-  local sparse_root="$1"
+	local sparse_root="$1"
 
-  # Heuristic: COLMAP mapper outputs `sparse/<model_id>/`.
-  # Prefer `0` if present; otherwise take the first directory.
-  if [[ -d "${sparse_root}/0" ]]; then
-    echo "${sparse_root}/0"
-    return 0
-  fi
+	# Heuristic: COLMAP mapper outputs `sparse/<model_id>/`.
+	# Prefer `0` if present; otherwise take the first directory.
+	if [[ -d "${sparse_root}/0" ]]; then
+		echo "${sparse_root}/0"
+		return 0
+	fi
 
-  find "$sparse_root" -maxdepth 1 -mindepth 1 -type d | sort | head -n 1
+	find "$sparse_root" -maxdepth 1 -mindepth 1 -type d | sort | head -n 1
 }
 
 # maybe_upload_s3 uploads a directory tree to S3 (best-effort).
@@ -311,135 +311,188 @@ find_first_colmap_model_dir() {
 # Args:
 #   $1: source directory
 maybe_upload_s3() {
-  local src_dir="$1"
-  local dst_suffix="${2:-}"
+	local src_dir="$1"
+	local dst_suffix="${2:-}"
 
-  if [[ "${UPLOAD_S3:-1}" != "1" ]]; then
-    log "UPLOAD_S3!=1; skipping S3 upload"
-    return 0
-  fi
+	if [[ "${UPLOAD_S3:-1}" != "1" ]]; then
+		log "UPLOAD_S3!=1; skipping S3 upload"
+		return 0
+	fi
 
-  if [[ -z "${S3_BUCKET:-}" || -z "${S3_PREFIX_OUT:-}" ]]; then
-    log "S3_BUCKET/S3_PREFIX_OUT not set; skipping S3 upload"
-    return 0
-  fi
+	if [[ -z "${S3_BUCKET:-}" || -z "${S3_PREFIX_OUT:-}" ]]; then
+		log "S3_BUCKET/S3_PREFIX_OUT not set; skipping S3 upload"
+		return 0
+	fi
 
-  local dst="s3://${S3_BUCKET%/}/${S3_PREFIX_OUT#/}"
-  if [[ -n "${dst_suffix}" ]]; then
-    dst="${dst%/}/${dst_suffix#/}"
-  fi
-  log "Uploading outputs to ${dst}"
+	local dst="s3://${S3_BUCKET%/}/${S3_PREFIX_OUT#/}"
+	if [[ -n "${dst_suffix}" ]]; then
+		dst="${dst%/}/${dst_suffix#/}"
+	fi
+	log "Uploading outputs to ${dst}"
 
-  local args=(s3 sync --only-show-errors "$src_dir" "$dst")
-  if [[ -n "${S3_ENDPOINT_URL:-}" ]]; then
-    args+=(--endpoint-url "$S3_ENDPOINT_URL")
-  fi
+	local args=(s3 sync --only-show-errors "$src_dir" "$dst")
+	if [[ -n "${S3_ENDPOINT_URL:-}" ]]; then
+		args+=(--endpoint-url "$S3_ENDPOINT_URL")
+	fi
 
-  local t0=$SECONDS
-  aws_retry "${args[@]}"
-  timing_log "s3_upload_train" "$((SECONDS - t0))"
+	local t0=$SECONDS
+	aws_retry "${args[@]}"
+	timing_log "s3_upload_train" "$((SECONDS - t0))"
 }
 
 # run_nerfstudio trains a Nerfstudio method using COLMAP outputs already on the shared PVC.
 # It creates a Nerfstudio dataset with `--skip-colmap`, runs training, and optionally exports
 # extra artifacts, then uploads outputs/logs to S3.
+cleanup_inputs() {
+	if [[ "${CLEANUP_INPUTS:-0}" != "1" ]]; then
+		return 0
+	fi
+
+	local images_dir="$1"
+	local colmap_root="$2"
+	local run_id="${RUN_ID:-}"
+
+	if [[ -z "$run_id" ]]; then
+		log "CLEANUP_INPUTS=1 but RUN_ID is empty; skipping cleanup"
+		return 0
+	fi
+
+	for path in "$images_dir" "$colmap_root"; do
+		if [[ -n "$path" && "$path" == /work/input/*"/${run_id}/"* ]]; then
+			log "Cleaning up ${path}"
+			rm -rf "$path"
+		else
+			log "Skip cleanup for unsafe path: ${path}"
+		fi
+	done
+}
+
 run_nerfstudio() {
-  trap stop_checkpoint_loop EXIT
-  mkdir -p /work/logs
+	trap stop_checkpoint_loop EXIT
+	mkdir -p /work/logs
 
-  local images_dir="${IMAGES_DIR:-/work/input/images}"
-  local db_path="${COLMAP_DB_PATH:-/work/colmap/database.db}"
-  local sparse_root="${COLMAP_SPARSE_ROOT:-/work/colmap/sparse}"
+	local images_dir="${IMAGES_DIR:-}"
+	if [[ -z "$images_dir" ]]; then
+		if [[ -n "${RUN_ID:-}" ]]; then
+			images_dir="/work/input/${RUN_ID}/images"
+		else
+			images_dir="/work/input/images"
+		fi
+	fi
+	local colmap_root="${COLMAP_OUTPUT_DIR:-}"
+	if [[ -z "$colmap_root" ]]; then
+		local parent
+		parent="$(dirname "${images_dir%/}")"
+		colmap_root="${parent%/}/colmap"
+	fi
 
-  [[ -d "$images_dir" ]] || die "Images dir not found: ${images_dir}"
-  [[ -f "$db_path" ]] || die "COLMAP database not found: ${db_path}"
-  [[ -d "$sparse_root" ]] || die "COLMAP sparse root not found: ${sparse_root}"
+	local db_path="${COLMAP_DB_PATH:-${colmap_root%/}/database.db}"
+	local sparse_root="${COLMAP_SPARSE_ROOT:-${colmap_root%/}/sparse}"
+	if [[ -z "${COLMAP_DB_PATH:-}" && ! -f "$db_path" && -f "/work/colmap/database.db" ]]; then
+		db_path="/work/colmap/database.db"
+	fi
+	if [[ -z "${COLMAP_SPARSE_ROOT:-}" && ! -d "$sparse_root" && -d "/work/colmap/sparse" ]]; then
+		sparse_root="/work/colmap/sparse"
+	fi
 
-  local model_dir
-  model_dir="$(find_first_colmap_model_dir "$sparse_root")"
-  [[ -n "$model_dir" && -d "$model_dir" ]] || die "No COLMAP model directory found under ${sparse_root}"
+	[[ -d "$images_dir" ]] || die "Images dir not found: ${images_dir}"
+	[[ -f "$db_path" ]] || die "COLMAP database not found: ${db_path}"
+	[[ -d "$sparse_root" ]] || die "COLMAP sparse root not found: ${sparse_root}"
 
-  log "Found COLMAP model: ${model_dir}"
+	local model_dir
+	model_dir="$(find_first_colmap_model_dir "$sparse_root")"
+	[[ -n "$model_dir" && -d "$model_dir" ]] || die "No COLMAP model directory found under ${sparse_root}"
 
-  # Nerfstudio dataset layout we create on the shared PVC.
-  local dataset_dir="${NS_DATASET_DIR:-/work/train/nerfstudio}"
-  local dataset_images_dir="${dataset_dir}/images"
-  local dataset_colmap_model_dir_rel="colmap/sparse/0"
-  local dataset_colmap_model_dir_abs="${dataset_dir}/${dataset_colmap_model_dir_rel}"
-  mkdir -p "$dataset_dir"
+	log "Found COLMAP model: ${model_dir}"
 
-  # Use a symlink for images to avoid duplicating large files on the PVC.
-  if [[ ! -e "$dataset_images_dir" ]]; then
-    ln -s "$images_dir" "$dataset_images_dir"
-  fi
+	# Nerfstudio dataset layout we create on the shared PVC.
+	local dataset_dir="${NS_DATASET_DIR:-/work/train/nerfstudio}"
+	local dataset_images_dir="${dataset_dir}/images"
+	local dataset_colmap_model_dir_rel="colmap/sparse/0"
+	local dataset_colmap_model_dir_abs="${dataset_dir}/${dataset_colmap_model_dir_rel}"
+	mkdir -p "$dataset_dir"
 
-  mkdir -p "$dataset_colmap_model_dir_abs"
-  rsync -a --delete "${model_dir%/}/" "${dataset_colmap_model_dir_abs%/}/"
+	# Use a symlink for images to avoid duplicating large files on the PVC.
+	if [[ ! -e "$dataset_images_dir" ]]; then
+		ln -s "$images_dir" "$dataset_images_dir"
+	fi
 
-  log "Creating Nerfstudio dataset (skip COLMAP; reuse existing model)"
-  # Note: `ns-process-data images` supports `--skip-colmap` and `--colmap-model-path`.
-  local t0=$SECONDS
-  ns_process_data images \
-    --data "$dataset_images_dir" \
-    --output-dir "$dataset_dir" \
-    --skip-colmap \
-    --colmap-model-path "$dataset_colmap_model_dir_rel" \
-    ${NS_PROCESS_ARGS:-} 2>&1 | tee "/work/logs/ns-process-data.log"
-  timing_log "ns_process_data" "$((SECONDS - t0))"
+	mkdir -p "$dataset_colmap_model_dir_abs"
+	rsync -a --delete "${model_dir%/}/" "${dataset_colmap_model_dir_abs%/}/"
 
-  local ns_method="${NS_METHOD:-splatfacto}"
-  local output_root="${NS_OUTPUT_ROOT:-/work/out}"
-  local output_dir="${NS_OUTPUT_DIR:-${output_root%/}/nerfstudio}"
-  mkdir -p "$output_dir"
+	local transforms_path="${dataset_dir%/}/transforms.json"
+	if [[ "${SKIP_PROCESS_DATA:-0}" == "1" && -f "$transforms_path" ]]; then
+		log "SKIP_PROCESS_DATA=1 and transforms.json exists; skipping ns-process-data"
+	else
+		log "Creating Nerfstudio dataset (skip COLMAP; reuse existing model)"
+		# Note: `ns-process-data images` supports `--skip-colmap` and `--colmap-model-path`.
+		local t0=$SECONDS
+		local ns_process_args=()
+		if [[ -n "${NS_PROCESS_ARGS:-}" ]]; then
+			read -r -a ns_process_args <<<"${NS_PROCESS_ARGS}"
+		fi
+		ns_process_data images \
+			--data "$dataset_images_dir" \
+			--output-dir "$dataset_dir" \
+			--skip-colmap \
+			--colmap-model-path "$dataset_colmap_model_dir_rel" \
+			"${ns_process_args[@]}" 2>&1 | tee "/work/logs/ns-process-data.log"
+		timing_log "ns_process_data" "$((SECONDS - t0))"
+	fi
 
-  export CHECKPOINT_UPLOAD_DIR="$output_dir"
-  start_checkpoint_loop
+	local ns_method="${NS_METHOD:-splatfacto}"
+	local output_root="${NS_OUTPUT_ROOT:-/work/out}"
+	local output_dir="${NS_OUTPUT_DIR:-${output_root%/}/nerfstudio}"
+	mkdir -p "$output_dir"
 
-  # Record environment + key versions into artifacts for reproducibility.
-  write_versions_json "/work/logs/versions.json"
-  write_versions_json "${output_dir%/}/metadata/versions.json"
+	export CHECKPOINT_UPLOAD_DIR="$output_dir"
+	start_checkpoint_loop
 
-  local experiment_name="${NS_EXPERIMENT_NAME:-${SCENE_ID:-scene}}"
-  local timestamp="${NS_TIMESTAMP:-${RUN_ID:-run}}"
+	# Record environment + key versions into artifacts for reproducibility.
+	write_versions_json "/work/logs/versions.json"
+	write_versions_json "${output_dir%/}/metadata/versions.json"
 
-  # Checkpoint configuration
-  local checkpoint_interval="${SAVE_CHECKPOINT_INTERVAL:-5000}"
-  local max_checkpoints="${MAX_NUM_CHECKPOINTS:-3}"
-  local checkpoint_args=()
-  
-  if [[ -n "$checkpoint_interval" && "$checkpoint_interval" != "0" ]]; then
-    log "Enabling periodic checkpoints: interval=${checkpoint_interval}, max_num=${max_checkpoints}"
-    # Nerfstudio CLI flag names have changed across versions. Detect supported options.
-    # We intentionally probe help output once to keep the runtime behavior compatible.
-    local help_out
-    help_out="$(ns_train "$ns_method" --help 2>&1 || true)"
+	local experiment_name="${NS_EXPERIMENT_NAME:-${SCENE_ID:-scene}}"
+	local timestamp="${NS_TIMESTAMP:-${RUN_ID:-run}}"
 
-    if echo "$help_out" | grep -q -- "--steps-per-save"; then
-      checkpoint_args+=("--steps-per-save" "$checkpoint_interval")
-      if echo "$help_out" | grep -q -- "--max-num-checkpoints"; then
-        checkpoint_args+=("--max-num-checkpoints" "$max_checkpoints")
-      elif echo "$help_out" | grep -q -- "--logging.max-num-checkpoints"; then
-        checkpoint_args+=("--logging.max-num-checkpoints" "$max_checkpoints")
-      fi
-    elif echo "$help_out" | grep -q -- "--logging.steps-per-save"; then
-      checkpoint_args+=("--logging.steps-per-save" "$checkpoint_interval")
-      if echo "$help_out" | grep -q -- "--logging.max-num-checkpoints"; then
-        checkpoint_args+=("--logging.max-num-checkpoints" "$max_checkpoints")
-      fi
-    else
-      log "WARNING: could not detect a checkpoint flag in ns-train help; proceeding without periodic saves"
-      checkpoint_args=()
-    fi
-  else
-    log "Periodic checkpoints disabled (only final model will be saved)"
-  fi
+	# Checkpoint configuration
+	local checkpoint_interval="${SAVE_CHECKPOINT_INTERVAL:-5000}"
+	local max_checkpoints="${MAX_NUM_CHECKPOINTS:-3}"
+	local checkpoint_args=()
 
-  # Torch 2.x may route some Nerfstudio ops through torch.compile/Inductor (Triton).
-  # Triton requires GPUs with CUDA capability >= 7.0; older GPUs (e.g., GTX 1080 Ti sm_61)
-  # will error at runtime. Detect this case and force eager mode.
-  if [[ "${DISABLE_TORCH_COMPILE_ON_OLD_GPUS:-1}" == "1" ]]; then
-    local disable_compile
-    disable_compile="$(python3 -c 'import sys
+	if [[ -n "$checkpoint_interval" && "$checkpoint_interval" != "0" ]]; then
+		log "Enabling periodic checkpoints: interval=${checkpoint_interval}, max_num=${max_checkpoints}"
+		# Nerfstudio CLI flag names have changed across versions. Detect supported options.
+		# We intentionally probe help output once to keep the runtime behavior compatible.
+		local help_out
+		help_out="$(ns_train "$ns_method" --help 2>&1 || true)"
+
+		if echo "$help_out" | grep -q -- "--steps-per-save"; then
+			checkpoint_args+=("--steps-per-save" "$checkpoint_interval")
+			if echo "$help_out" | grep -q -- "--max-num-checkpoints"; then
+				checkpoint_args+=("--max-num-checkpoints" "$max_checkpoints")
+			elif echo "$help_out" | grep -q -- "--logging.max-num-checkpoints"; then
+				checkpoint_args+=("--logging.max-num-checkpoints" "$max_checkpoints")
+			fi
+		elif echo "$help_out" | grep -q -- "--logging.steps-per-save"; then
+			checkpoint_args+=("--logging.steps-per-save" "$checkpoint_interval")
+			if echo "$help_out" | grep -q -- "--logging.max-num-checkpoints"; then
+				checkpoint_args+=("--logging.max-num-checkpoints" "$max_checkpoints")
+			fi
+		else
+			log "WARNING: could not detect a checkpoint flag in ns-train help; proceeding without periodic saves"
+			checkpoint_args=()
+		fi
+	else
+		log "Periodic checkpoints disabled (only final model will be saved)"
+	fi
+
+	# Torch 2.x may route some Nerfstudio ops through torch.compile/Inductor (Triton).
+	# Triton requires GPUs with CUDA capability >= 7.0; older GPUs (e.g., GTX 1080 Ti sm_61)
+	# will error at runtime. Detect this case and force eager mode.
+	if [[ "${DISABLE_TORCH_COMPILE_ON_OLD_GPUS:-1}" == "1" ]]; then
+		local disable_compile
+		disable_compile="$(python3 -c 'import sys
 try:
   import torch
   if not torch.cuda.is_available():
@@ -449,128 +502,165 @@ try:
 except Exception:
   print(0)
 ')"
-    if [[ "${disable_compile}" == "1" ]]; then
-      log "Detected GPU compute capability < 7.0; disabling torch compile (TORCHDYNAMO_DISABLE=1)"
-      export TORCHDYNAMO_DISABLE=1
-      export TORCHINDUCTOR_DISABLE=1
-      export TORCH_LOGS=
-    fi
-  fi
+		if [[ "${disable_compile}" == "1" ]]; then
+			log "Detected GPU compute capability < 7.0; disabling torch compile (TORCHDYNAMO_DISABLE=1)"
+			export TORCHDYNAMO_DISABLE=1
+			export TORCHINDUCTOR_DISABLE=1
+			export TORCH_LOGS=
+		fi
+	fi
 
-  log "Training Nerfstudio method=${ns_method} output_dir=${output_dir}"
-  t0=$SECONDS
-  ns_train "$ns_method" \
-    --data "$dataset_dir" \
-    --output-dir "$output_dir" \
-    --experiment-name "$experiment_name" \
-    --timestamp "$timestamp" \
-    --viewer.quit-on-train-completion True \
-    "${checkpoint_args[@]}" \
-    ${NS_TRAIN_ARGS:-} 2>&1 | tee "/work/logs/train.log"
-  timing_log "ns_train" "$((SECONDS - t0))"
+	log "Training Nerfstudio method=${ns_method} output_dir=${output_dir}"
+	t0=$SECONDS
+	local ns_train_args=()
+	if [[ -n "${NS_TRAIN_ARGS:-}" ]]; then
+		read -r -a ns_train_args <<<"${NS_TRAIN_ARGS}"
+	fi
+	ns_train "$ns_method" \
+		--data "$dataset_dir" \
+		--output-dir "$output_dir" \
+		--experiment-name "$experiment_name" \
+		--timestamp "$timestamp" \
+		--viewer.quit-on-train-completion True \
+		"${checkpoint_args[@]}" \
+		"${ns_train_args[@]}" 2>&1 | tee "/work/logs/train.log"
+	timing_log "ns_train" "$((SECONDS - t0))"
 
-  # Optional: export additional artifacts beyond default Nerfstudio outputs
-  # Check if exports are requested via EXPORT_ARTIFACTS env var
-  if [[ "${EXPORT_ARTIFACTS:-1}" == "1" ]]; then
-    log "Exporting additional artifacts..."
-    
-    # Find the config file from the training run
-    local config_path="${output_dir}/${experiment_name}/${ns_method}/${timestamp}/config.yml"
-    
-    if [[ -f "$config_path" ]]; then
-      local export_dir="${output_root%/}/exports"
-      mkdir -p "$export_dir"
-      
-      # Export point cloud (if supported by method)
-      if [[ "${EXPORT_POINT_CLOUD:-1}" == "1" ]]; then
-        log "Exporting point cloud..."
-        ns_export pointcloud \
-          --load-config "$config_path" \
-          --output-dir "$export_dir" \
-          ${EXPORT_POINT_CLOUD_ARGS:-} 2>&1 | tee -a "/work/logs/export-pointcloud.log" || log "Point cloud export failed (may not be supported by method)"
-      fi
-      
-      # Export Gaussian splat PLY (for splatfacto)
-      if [[ "${EXPORT_GAUSSIAN_SPLAT:-1}" == "1" && "$ns_method" == "splatfacto" ]]; then
-        log "Exporting Gaussian splat..."
-        ns_export gaussian-splat \
-          --load-config "$config_path" \
-          --output-dir "$export_dir" \
-          ${EXPORT_GAUSSIAN_SPLAT_ARGS:-} 2>&1 | tee -a "/work/logs/export-gaussian-splat.log" || log "Gaussian splat export failed"
-      fi
-      
-      # Export renders/video (if requested)
-      if [[ "${EXPORT_VIDEO:-0}" == "1" ]]; then
-        log "Exporting video renders..."
-        # Note: ns-render requires camera path specification
-        # Users should provide custom camera path via EXPORT_VIDEO_ARGS
-        ns_render camera-path \
-          --load-config "$config_path" \
-          --output-path "${export_dir}/render.mp4" \
-          ${EXPORT_VIDEO_ARGS:---camera-path-filename camera_path.json} 2>&1 | tee -a "/work/logs/export-video.log" || log "Video export failed (camera path may be missing)"
-      fi
-      # Exported artifacts live outside NS_OUTPUT_DIR by default, so upload them explicitly.
-      maybe_upload_s3 "$export_dir" "exports" || log "Export upload failed (continuing)"
-    else
-      log "WARNING: config.yml not found at ${config_path}; skipping exports"
-    fi
-  fi
+	# Optional: export additional artifacts beyond default Nerfstudio outputs
+	# Check if exports are requested via EXPORT_ARTIFACTS env var
+	if [[ "${EXPORT_ARTIFACTS:-1}" == "1" ]]; then
+		log "Exporting additional artifacts..."
 
-  maybe_upload_s3 "$output_dir"
-  maybe_upload_logs_s3
+		# Find the config file from the training run
+		local config_path="${output_dir}/${experiment_name}/${ns_method}/${timestamp}/config.yml"
+
+		if [[ -f "$config_path" ]]; then
+			local export_dir="${output_root%/}/exports"
+			mkdir -p "$export_dir"
+
+			# Export point cloud (if supported by method)
+			if [[ "${EXPORT_POINT_CLOUD:-1}" == "1" ]]; then
+				log "Exporting point cloud..."
+				local export_point_cloud_args=()
+				if [[ -n "${EXPORT_POINT_CLOUD_ARGS:-}" ]]; then
+					read -r -a export_point_cloud_args <<<"${EXPORT_POINT_CLOUD_ARGS}"
+				fi
+				ns_export pointcloud \
+					--load-config "$config_path" \
+					--output-dir "$export_dir" \
+					"${export_point_cloud_args[@]}" 2>&1 | tee -a "/work/logs/export-pointcloud.log" || log "Point cloud export failed (may not be supported by method)"
+			fi
+
+			# Export Gaussian splat PLY (for splatfacto)
+			if [[ "${EXPORT_GAUSSIAN_SPLAT:-1}" == "1" && "$ns_method" == "splatfacto" ]]; then
+				log "Exporting Gaussian splat..."
+				local export_gaussian_splat_args=()
+				if [[ -n "${EXPORT_GAUSSIAN_SPLAT_ARGS:-}" ]]; then
+					read -r -a export_gaussian_splat_args <<<"${EXPORT_GAUSSIAN_SPLAT_ARGS}"
+				fi
+				ns_export gaussian-splat \
+					--load-config "$config_path" \
+					--output-dir "$export_dir" \
+					"${export_gaussian_splat_args[@]}" 2>&1 | tee -a "/work/logs/export-gaussian-splat.log" || log "Gaussian splat export failed"
+			fi
+
+			# Export renders/video (if requested)
+			if [[ "${EXPORT_VIDEO:-0}" == "1" ]]; then
+				log "Exporting video renders..."
+				# Note: ns-render requires camera path specification
+				# Users should provide custom camera path via EXPORT_VIDEO_ARGS
+				local export_video_args=()
+				read -r -a export_video_args <<<"${EXPORT_VIDEO_ARGS:---camera-path-filename camera_path.json}"
+				ns_render camera-path \
+					--load-config "$config_path" \
+					--output-path "${export_dir}/render.mp4" \
+					"${export_video_args[@]}" 2>&1 | tee -a "/work/logs/export-video.log" || log "Video export failed (camera path may be missing)"
+			fi
+			# Exported artifacts live outside NS_OUTPUT_DIR by default, so upload them explicitly.
+			maybe_upload_s3 "$export_dir" "exports" || log "Export upload failed (continuing)"
+		else
+			log "WARNING: config.yml not found at ${config_path}; skipping exports"
+		fi
+	fi
+
+	maybe_upload_s3 "$output_dir"
+	maybe_upload_logs_s3
+	cleanup_inputs "$images_dir" "$colmap_root"
 }
 
 # run_custom executes an arbitrary training command (TRAIN_CMD) with periodic checkpoint
 # uploads/log uploads, while still validating COLMAP outputs exist.
 run_custom() {
-  trap stop_checkpoint_loop EXIT
-  mkdir -p /work/logs /work/out
+	trap stop_checkpoint_loop EXIT
+	mkdir -p /work/logs /work/out
 
-  export CHECKPOINT_UPLOAD_DIR="/work/out"
-  start_checkpoint_loop
+	export CHECKPOINT_UPLOAD_DIR="/work/out"
+	start_checkpoint_loop
 
-  local sparse_root="${COLMAP_SPARSE_ROOT:-/work/colmap/sparse}"
-  local db_path="${COLMAP_DB_PATH:-/work/colmap/database.db}"
+	local images_dir="${IMAGES_DIR:-}"
+	if [[ -z "$images_dir" ]]; then
+		if [[ -n "${RUN_ID:-}" ]]; then
+			images_dir="/work/input/${RUN_ID}/images"
+		else
+			images_dir="/work/input/images"
+		fi
+	fi
+	local colmap_root="${COLMAP_OUTPUT_DIR:-}"
+	if [[ -z "$colmap_root" ]]; then
+		local parent
+		parent="$(dirname "${images_dir%/}")"
+		colmap_root="${parent%/}/colmap"
+	fi
 
-  [[ -f "$db_path" ]] || die "COLMAP database not found: ${db_path}"
-  [[ -d "$sparse_root" ]] || die "COLMAP sparse root not found: ${sparse_root}"
+	local db_path="${COLMAP_DB_PATH:-${colmap_root%/}/database.db}"
+	local sparse_root="${COLMAP_SPARSE_ROOT:-${colmap_root%/}/sparse}"
+	if [[ -z "${COLMAP_DB_PATH:-}" && ! -f "$db_path" && -f "/work/colmap/database.db" ]]; then
+		db_path="/work/colmap/database.db"
+	fi
+	if [[ -z "${COLMAP_SPARSE_ROOT:-}" && ! -d "$sparse_root" && -d "/work/colmap/sparse" ]]; then
+		sparse_root="/work/colmap/sparse"
+	fi
 
-  local model_dir
-  model_dir="$(find_first_colmap_model_dir "$sparse_root")"
-  [[ -n "$model_dir" ]] || die "No COLMAP model directory found under ${sparse_root}"
+	[[ -f "$db_path" ]] || die "COLMAP database not found: ${db_path}"
+	[[ -d "$sparse_root" ]] || die "COLMAP sparse root not found: ${sparse_root}"
 
-  log "Found COLMAP model: ${model_dir}"
+	local model_dir
+	model_dir="$(find_first_colmap_model_dir "$sparse_root")"
+	[[ -n "$model_dir" ]] || die "No COLMAP model directory found under ${sparse_root}"
 
-  if [[ -z "${TRAIN_CMD:-}" ]]; then
-    die "TRAIN_CMD is not set. Provide a trainer command, e.g. TRAIN_CMD='python train.py --help'"
-  fi
+	log "Found COLMAP model: ${model_dir}"
 
-  log "Running TRAIN_CMD"
-  bash -lc "$TRAIN_CMD" 2>&1 | tee "/work/logs/train.log"
+	if [[ -z "${TRAIN_CMD:-}" ]]; then
+		die "TRAIN_CMD is not set. Provide a trainer command, e.g. TRAIN_CMD='python train.py --help'"
+	fi
 
-  write_versions_json "/work/logs/versions.json"
-  write_versions_json "/work/out/metadata/versions.json"
+	log "Running TRAIN_CMD"
+	bash -lc "$TRAIN_CMD" 2>&1 | tee "/work/logs/train.log"
 
-  maybe_upload_s3 "/work/out"
-  maybe_upload_logs_s3
+	write_versions_json "/work/logs/versions.json"
+	write_versions_json "/work/out/metadata/versions.json"
+
+	maybe_upload_s3 "/work/out"
+	maybe_upload_logs_s3
+	cleanup_inputs "$images_dir" "$colmap_root"
 }
 
 # main dispatches to either the Nerfstudio pipeline or a custom TRAIN_CMD runner.
 main() {
-  local method="${METHOD:-nerfstudio}"
-  case "$method" in
-    nerfstudio)
-      run_nerfstudio
-      ;;
-    custom)
-      run_custom
-      ;;
-    *)
-      die "Unknown METHOD: ${method} (expected 'nerfstudio' or 'custom')"
-      ;;
-  esac
+	local method="${METHOD:-nerfstudio}"
+	case "$method" in
+	nerfstudio)
+		run_nerfstudio
+		;;
+	custom)
+		run_custom
+		;;
+	*)
+		die "Unknown METHOD: ${method} (expected 'nerfstudio' or 'custom')"
+		;;
+	esac
 
-  log "Training stage complete"
+	log "Training stage complete"
 }
 
 main "$@"

@@ -11,7 +11,7 @@
 set -eu
 
 LABEL="com.joeording3.ihv.mcp-ngrok"
-REPO_ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+REPO_ROOT=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
 AGENTS_DIR="$HOME/Library/LaunchAgents"
 PLIST_PATH="$AGENTS_DIR/$LABEL.plist"
 LOG_DIR="$HOME/Library/Logs/ihv"

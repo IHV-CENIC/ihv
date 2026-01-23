@@ -32,7 +32,8 @@ Per scene, we run two Jobs sharing a workspace PVC:
 - Downloads images from Ceph S3 → `/work/input/images`
 - Extracts frames from videos if enabled (requires `EXTRACT_VIDEO_FRAMES=1`)
 - Runs COLMAP feature extraction / matching / mapping
-- Writes outputs to `/work/colmap/...`
+- Writes outputs to `/work/colmap/...` and copies them to a sibling `colmap/` directory next to
+  the processed images (default: `/work/input/colmap`)
 - Uploads COLMAP artifacts + logs back to Ceph S3 under `S3_PREFIX_OUT` (can be disabled with
   `UPLOAD_S3=0`)
 
@@ -48,7 +49,8 @@ COLMAP preset; the base image already includes CUDA-enabled COLMAP.
 
 ### Job B: `train-3dgs` (GPU)
 
-- Reads COLMAP results from `/work/colmap/...`
+- Reads COLMAP results from the sibling `colmap/` directory next to the images (default:
+  `/work/input/colmap`, fallback: `/work/colmap`)
 - Converts to trainer format (if needed)
 - Trains gaussians (default implementation uses Nerfstudio `splatfacto`)
 - Writes outputs to `/work/out/...`
@@ -58,9 +60,13 @@ COLMAP preset; the base image already includes CUDA-enabled COLMAP.
 
 - COLMAP runner rebuilt with EGL/GL dependencies and headless OpenGL envs to avoid
   `context_.create()` failures during GPU feature extraction.
-  - Image: `gitlab-registry.nrp-nautilus.io/ordingj/ihv-splat/colmap-runner:20260119-134614`
+  - Image: `gitlab-registry.nrp-nautilus.io/ordingj/ihv-splat/colmap-runner:20260119-212300`
 - COLMAP job template now mounts the `colmap-config-threads` ConfigMap by default and sets
   `COLMAP_CONFIG_PATH=/work/config/colmap.yaml` for preset overrides.
+- Splat trainer rebuilt with export upload step enabled:
+  - Image: `gitlab-registry.nrp-nautilus.io/ordingj/ihv-splat/splat-trainer:20260119-212300`
+  - Prior run `20260119-000001` required a one-off export sync; new runs should upload
+    `exports/splat.ply` automatically under `S3_PREFIX_OUT/exports/`.
 
 Recommended monitoring (avoid local polling loops):
 
@@ -143,9 +149,9 @@ PVC access mode choice:
 
 - Expansion: if your StorageClass supports it, you can increase PVC size by editing
   `spec.resources.requests.storage` and re-applying the manifest.
-- Cleanup: runs can accumulate large intermediate data (`/work/input/images`, `/work/colmap`,
-  `/work/out`). Prefer uploading results to S3, then delete or re-create the per-scene PVC to
-  reclaim space.
+- Cleanup: runs can accumulate large intermediate data (`/work/input/images`,
+  `/work/input/colmap`, `/work/colmap`, `/work/out`). Prefer uploading results to S3, then
+  delete or re-create the per-scene PVC to reclaim space.
 - Debugging: you can mount the PVC using the debug pod
   ([splat/k8s/pods/debug-pvc.pod.yaml](splat/k8s/pods/debug-pvc.pod.yaml)) and inspect what’s
   consuming space.
@@ -257,8 +263,8 @@ export S3_BUCKET=<your-bucket-name>
 
 ### 3) Create COLMAP preset ConfigMap
 
-The COLMAP job template expects a ConfigMap named `colmap-config-threads` with
-`colmap.yaml`. Create/update it whenever you adjust presets:
+The COLMAP job template expects a ConfigMap named `colmap-config-threads` with `colmap.yaml`.
+Create/update it whenever you adjust presets:
 
 ```bash
 kubectl -n <namespace> create configmap colmap-config-threads \
@@ -305,9 +311,9 @@ use that as `REGISTRY_SECRET_NAME` instead.
 
 Note for NRP GitLab registry: the registry path is tied to a GitLab project. If the project
 doesn’t exist yet (e.g. pushing to `gitlab-registry.nrp-nautilus.io/<user>/ihv-splat/...`), the
-push can fail with `UNAUTHORIZED`. Create the project in GitLab first.
-If you build in-cluster, set `GIT_CLONE_URL` to a GitLab repo you can access with a PAT
-secret (username/token keys) so Kaniko can clone the build context.
+push can fail with `UNAUTHORIZED`. Create the project in GitLab first. If you build in-cluster,
+set `GIT_CLONE_URL` to a GitLab repo you can access with a PAT secret (username/token keys) so
+Kaniko can clone the build context.
 
 1. Submit in-cluster builds (Kaniko)
 
@@ -443,7 +449,7 @@ export COLMAP_DOWNSCALE_JPEG_QUALITY="2"      # ffmpeg qscale (lower=better)
 
 # Optional: safe retries for COLMAP stage
 export SKIP_SFM_IF_PRESENT="0"                # 1 skips if /work/colmap outputs exist
-export FORCE_SFM="0"                          # 1 clears /work/colmap and reruns
+export FORCE_SFM="0"                          # 1 clears /work/colmap and reruns (copy refreshes)
 
 # Optional: checkpoint partial outputs to S3 (for preemptible pods / long runs)
 export COLMAP_S3_CHECKPOINT_AFTER_PHASES="0"  # 1 uploads after each COLMAP phase
@@ -499,7 +505,7 @@ The manifest supports the same matching override as the env-based flow:
 - `colmap.downscale_keep_originals`: 0/1 (keep `/work/input/images_original`)
 - `colmap.downscale_jpeg_quality`: ffmpeg qscale for JPEG outputs
 - `colmap.skip_sfm_if_present`: 0/1 (skip COLMAP if outputs exist on PVC)
-- `colmap.force_sfm`: 0/1 (clear `/work/colmap` and rerun)
+- `colmap.force_sfm`: 0/1 (clear `/work/colmap` and rerun; copy refreshes)
 - `colmap.s3_checkpoint_after_phases`: 0/1 (upload after each phase)
 - `colmap.s3_checkpoint_every_seconds`: integer seconds (0 = disabled)
 - `train.s3_checkpoint_every_seconds`: integer seconds (0 = disabled)
@@ -838,8 +844,20 @@ Optional COLMAP log checks:
 ```bash
 export VERIFY_COLMAP_MATCHING=exhaustive
 export VERIFY_COLMAP_GPU=1
+export VERIFY_COLMAP_IMAGE=<colmap-runner-image-tag>
 ./scripts/verify_run.sh ${SCENE_ID} ${RUN_ID} ${K8S_NAMESPACE}
 ```
+
+To confirm unordered + exhaustive CUDA COLMAP runs end-to-end, set:
+
+```bash
+export COLMAP_PRESET=unordered
+export COLMAP_MATCHING=exhaustive
+export COLMAP_GPU_COUNT=1
+```
+
+Then run the verification block above to ensure the logs show exhaustive matching, NVIDIA
+device detection, and the expected COLMAP runner image tag.
 
 ---
 
@@ -878,9 +896,10 @@ output.
 Inputs expected on the shared PVC:
 
 - Images: `/work/input/images` (staged from S3 by the COLMAP job)
-- COLMAP database: `/work/colmap/database.db`
-- COLMAP sparse model root: `/work/colmap/sparse/` (we copy the first model to the Nerfstudio
-  dataset)
+- COLMAP database: sibling `colmap/` next to the images (default:
+  `/work/input/colmap/database.db`, fallback: `/work/colmap/database.db`)
+- COLMAP sparse model root: sibling `colmap/` next to the images (default:
+  `/work/input/colmap/sparse/`, fallback: `/work/colmap/sparse/`)
 
 What the trainer job generates:
 
@@ -940,6 +959,11 @@ When `UPLOAD_S3=1`, exports are uploaded under the `exports/` sub-prefix:
 
 For S3 uploads, the training container syncs the output directory to
 `s3://$S3_BUCKET/$S3_PREFIX_OUT` when `UPLOAD_S3=1`.
+
+Validation (2026-01-21): H4 sample exports under `s3-mount/bucket/BLOCKS/H4/2026-1-7/splat/`
+include `exports/splat.ply` files with standard Nerfstudio PLY headers (`binary_little_endian`,
+`end_header`). No block-specific fixes were required based on header inspection; open in your
+preferred viewer (Meshlab/CloudCompare) to confirm full rendering.
 
 If you want uploads to run as a separate CPU Job (instead of inside the GPU training pod), set
 `SUBMIT_UPLOAD_JOB=1` when calling `./scripts/submit_scene.sh`. This defaults the training job

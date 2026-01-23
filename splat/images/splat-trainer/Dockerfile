@@ -1,4 +1,4 @@
-FROM nvidia/cuda:12.1.1-cudnn8-runtime-ubuntu22.04
+FROM nvidia/cuda:12.1.1-cudnn8-devel-ubuntu22.04
 
 ENV DEBIAN_FRONTEND=noninteractive
 
@@ -9,9 +9,17 @@ ARG TORCH_CUDA_INDEX_URL=https://download.pytorch.org/whl/cu121
 # Override at build time via: --build-arg NERFSTUDIO_GIT_REF=<commit|tag>
 ARG NERFSTUDIO_GIT_REF=50e0e3c70c775e89333256213363badbf074f29d
 
+# Pin torch/torchvision to a known-good pair to avoid API mismatches.
+ARG TORCH_VERSION=2.1.2+cu121
+ARG TORCHVISION_VERSION=0.16.2+cu121
+
 # Persist these into the runtime environment so the training job can write them into artifacts.
 ENV TORCH_CUDA_INDEX_URL=${TORCH_CUDA_INDEX_URL}
 ENV NERFSTUDIO_GIT_REF=${NERFSTUDIO_GIT_REF}
+ENV CUDA_HOME=/usr/local/cuda
+ENV PATH=/usr/local/cuda/bin:$PATH
+ENV LD_LIBRARY_PATH=/usr/local/cuda/lib64:${LD_LIBRARY_PATH}
+ENV FORCE_CUDA=1
 
 RUN apt-get update \
     -o Acquire::Retries=5 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30 \
@@ -40,10 +48,11 @@ ENV PATH=/opt/venv/bin:$PATH
 
 RUN pip install --no-cache-dir --upgrade pip setuptools wheel
 
-RUN pip install --no-cache-dir \
+RUN /usr/local/cuda/bin/nvcc --version \
+    && pip install --no-cache-dir \
     pyyaml \
     && pip install --no-cache-dir \
-    torch torchvision --index-url ${TORCH_CUDA_INDEX_URL} \
+    "torch==${TORCH_VERSION}" "torchvision==${TORCHVISION_VERSION}" --index-url ${TORCH_CUDA_INDEX_URL} \
     && pip install --no-cache-dir \
     "git+https://github.com/nerfstudio-project/nerfstudio.git@${NERFSTUDIO_GIT_REF}"
 

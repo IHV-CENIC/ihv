@@ -14,28 +14,31 @@ root="$(cd "${here}/.." && pwd)"
 mount_point="${1:-${root}/s3-mount}"
 
 if [[ ! -d "${mount_point}" ]]; then
-  echo "Mount point not found: ${mount_point}" >&2
-  exit 1
+	echo "Mount point not found: ${mount_point}" >&2
+	exit 1
 fi
 
 # Check if actually mounted
 if ! mount | grep -q "s3fs.*${mount_point}"; then
-  echo "WARNING: ${mount_point} does not appear to be mounted" >&2
-  exit 1
+	echo "WARNING: ${mount_point} does not appear to be mounted" >&2
+	exit 1
 fi
 
 echo "Unmounting: ${mount_point}"
 
 # Unmount based on OS
 if [[ "$OSTYPE" == "darwin"* ]]; then
-  umount "${mount_point}"
+	if umount "${mount_point}"; then
+		echo "✓ Successfully unmounted ${mount_point}"
+	else
+		echo "ERROR: Failed to unmount ${mount_point}" >&2
+		exit 1
+	fi
 else
-  fusermount -u "${mount_point}"
-fi
-
-if [[ $? -eq 0 ]]; then
-  echo "✓ Successfully unmounted ${mount_point}"
-else
-  echo "ERROR: Failed to unmount ${mount_point}" >&2
-  exit 1
+	if fusermount -u "${mount_point}"; then
+		echo "✓ Successfully unmounted ${mount_point}"
+	else
+		echo "ERROR: Failed to unmount ${mount_point}" >&2
+		exit 1
+	fi
 fi

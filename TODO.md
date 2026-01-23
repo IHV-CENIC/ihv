@@ -25,8 +25,23 @@ CHANGELOG.md.
 - [x] Add verbose docstrings across `src/ihv/`, plus headers for scripts/manifests
 - [x] Audit README script examples for accuracy
 - [x] Remove local MCP run docs
+- [x] Auto-detect rclone path for mounts
+- [x] Update splat RBAC RoleBinding example to use a file-based manifest
+- [x] Add file-based gitlab service account Secret example
 
 ## Multimodal expansion plan (later)
+
+- [x] add resource requests/limits to qdrant restart CronJob and validate manual trigger
+
+- [x] configure Qdrant to restart every 48 hours at 0200 (like MCP)
+  - Later: review the Dockerfile TODO about the bundled services; unrelated to Qdrant restarts.
+
+- [x] run shfmt and shellcheck, fix any errors/warnings
+
+- [x] configure the any running MCP-related pods to restart every 48 hours at 0200 to prevent
+      warnings for long-running pods
+  - Later: address the TODO in splat/scripts/blocks_prefixes.py (prefer ihv/blocks paths);
+    unrelated to MCP restarts and already tracked under Video ingestion.
 
 - [x] Code ingestion
   - [x] Parse repo files, chunk by symbols (functions/classes)
@@ -34,22 +49,24 @@ CHANGELOG.md.
 - [x] Images
   - [x] Generate captions/OCR text, embed that text
   - [x] Store references to original image files
-- [ ] Video
-  - [ ] Extract transcript (ASR), scene/keyframe captions, OCR
-  - [ ] Chunk by time ranges and store `t_start/t_end`
+- [x] Video
+  - [x] Extract transcript (ASR), scene/keyframe captions, OCR
+  - [x] Chunk by time ranges and store `t_start/t_end`
+  - Later: address `splat/scripts/blocks_prefixes.py` TODO about preferring ihv/blocks paths;
+    unrelated to video ingestion.
 
 ## Splat stack validation (H4)
 
 - [x] Run the H4 sample splat pipeline and verify Gaussian splat PLY export.
-- [ ] Confirm PLYs open correctly and document any block-specific fixes.
+- [x] Confirm PLYs open correctly and document any block-specific fixes.
 
 ## Security hardening (minimum safe posture)
 
-- [ ] Enforce least privilege
-  - [ ] MCP tools are read-only (`search`, `fetch` only)
-- [ ] Mitigate prompt injection via retrieved content
-  - [ ] Keep system prompts strict about tool output
-  - [ ] Treat retrieved text as untrusted data
-- [ ] Add basic access control (if exposed beyond localhost)
-  - [ ] API key or network allowlist
-  - [ ] Consider per-user/project scoping via metadata filters
+- [x] Enforce least privilege
+  - [x] MCP tools are read-only (`search`, `fetch` only)
+- [x] Mitigate prompt injection via retrieved content
+  - [x] Keep system prompts strict about tool output
+  - [x] Treat retrieved text as untrusted data
+- [x] Add basic access control (if exposed beyond localhost)
+  - [x] API key or network allowlist
+  - [x] Consider per-user/project scoping via metadata filters

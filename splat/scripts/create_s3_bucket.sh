@@ -19,11 +19,11 @@ root="$(cd "${here}/.." && pwd)"
 # Args:
 #   $1: env var name
 require() {
-  local name="$1"
-  if [[ -z "${!name:-}" ]]; then
-    echo "Missing required env var: ${name}" >&2
-    exit 2
-  fi
+	local name="$1"
+	if [[ -z "${!name:-}" ]]; then
+		echo "Missing required env var: ${name}" >&2
+		exit 2
+	fi
 }
 
 : "${S3_SECRET_NAME:=s3-credentials}"
@@ -37,18 +37,18 @@ run_id="${RUN_ID:-$(date +%Y%m%d-%H%M%S)}"
 # Args:
 #   $1: template file path
 render() {
-  local src="$1"
-  sed \
-    -e "s|__RUN_ID__|${run_id}|g" \
-    -e "s|__S3_SECRET_NAME__|${S3_SECRET_NAME}|g" \
-    -e "s|__S3_BUCKET__|${S3_BUCKET}|g" \
-    "$src"
+	local src="$1"
+	sed \
+		-e "s|__RUN_ID__|${run_id}|g" \
+		-e "s|__S3_SECRET_NAME__|${S3_SECRET_NAME}|g" \
+		-e "s|__S3_BUCKET__|${S3_BUCKET}|g" \
+		"$src"
 }
 
 tmpdir="$(mktemp -d)"
 trap 'rm -rf "$tmpdir"' EXIT
 
-render "${root}/k8s/jobs/s3-mkbucket.job.yaml" > "${tmpdir}/s3-mkbucket.job.yaml"
+render "${root}/k8s/jobs/s3-mkbucket.job.yaml" >"${tmpdir}/s3-mkbucket.job.yaml"
 
 job="s3-mkbucket-${run_id}"
 

@@ -5,10 +5,11 @@
 
 set -eu
 
-SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+SCRIPT_DIR=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
+cd "$SCRIPT_DIR"
 
-# shellcheck disable=SC1090
-. "${SCRIPT_DIR}/scene_env.sh"
+# shellcheck source=./splat/scripts/scene_env.sh
+. "./scene_env.sh"
 
 : "${SCENE_ID:?SCENE_ID is required}"
 : "${RUN_ID:?RUN_ID is required}"

@@ -13,8 +13,8 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="$(cd "${here}/.." && pwd)"
 
 if [[ -z "${REGISTRY_REPO:-}" ]]; then
-  echo "Missing REGISTRY_REPO (e.g. registry.example.com/myteam)" >&2
-  exit 2
+	echo "Missing REGISTRY_REPO (e.g. registry.example.com/myteam)" >&2
+	exit 2
 fi
 
 tag="${TAG:-latest}"
@@ -24,26 +24,26 @@ push="${PUSH:-0}"
 # Args:
 #   $1: raw tag
 sanitize_docker_tag() {
-  # Docker tags must match [A-Za-z0-9_][A-Za-z0-9_.-]{0,127}
-  # We keep this lightweight: replace common separators and drop other invalid chars.
-  local raw="$1"
-  raw="${raw//\//-}"
-  raw="${raw//:/-}"
-  raw="${raw//@/-}"
-  raw="${raw// /-}"
-  echo "$raw" | tr -cd 'A-Za-z0-9_.-'
+	# Docker tags must match [A-Za-z0-9_][A-Za-z0-9_.-]{0,127}
+	# We keep this lightweight: replace common separators and drop other invalid chars.
+	local raw="$1"
+	raw="${raw//\//-}"
+	raw="${raw//:/-}"
+	raw="${raw//@/-}"
+	raw="${raw// /-}"
+	echo "$raw" | tr -cd 'A-Za-z0-9_.-'
 }
 
 if [[ -z "${TAG:-}" ]]; then
-  # If caller didn't specify TAG, try to embed the Nerfstudio ref in the tag for traceability.
-  nerfstudio_ref="${NERFSTUDIO_GIT_REF:-}"
-  if [[ -z "$nerfstudio_ref" ]]; then
-    nerfstudio_ref="$(grep -E '^ARG NERFSTUDIO_GIT_REF=' "${root}/images/splat-trainer/Dockerfile" | head -n 1 | cut -d= -f2- || true)"
-  fi
-  if [[ -n "$nerfstudio_ref" ]]; then
-    nerfstudio_ref_short="${nerfstudio_ref:0:12}"
-    tag="$(sanitize_docker_tag "ns-${nerfstudio_ref_short}")"
-  fi
+	# If caller didn't specify TAG, try to embed the Nerfstudio ref in the tag for traceability.
+	nerfstudio_ref="${NERFSTUDIO_GIT_REF:-}"
+	if [[ -z "$nerfstudio_ref" ]]; then
+		nerfstudio_ref="$(grep -E '^ARG NERFSTUDIO_GIT_REF=' "${root}/images/splat-trainer/Dockerfile" | head -n 1 | cut -d= -f2- || true)"
+	fi
+	if [[ -n "$nerfstudio_ref" ]]; then
+		nerfstudio_ref_short="${nerfstudio_ref:0:12}"
+		tag="$(sanitize_docker_tag "ns-${nerfstudio_ref_short}")"
+	fi
 fi
 
 colmap_image="${REGISTRY_REPO}/colmap-runner:${tag}"
@@ -54,10 +54,10 @@ docker build -t "$colmap_image" -f "${root}/images/colmap-runner/Dockerfile" "${
 
 train_build_args=()
 if [[ -n "${NERFSTUDIO_GIT_REF:-}" ]]; then
-  train_build_args+=(--build-arg "NERFSTUDIO_GIT_REF=${NERFSTUDIO_GIT_REF}")
+	train_build_args+=(--build-arg "NERFSTUDIO_GIT_REF=${NERFSTUDIO_GIT_REF}")
 fi
 if [[ -n "${TORCH_CUDA_INDEX_URL:-}" ]]; then
-  train_build_args+=(--build-arg "TORCH_CUDA_INDEX_URL=${TORCH_CUDA_INDEX_URL}")
+	train_build_args+=(--build-arg "TORCH_CUDA_INDEX_URL=${TORCH_CUDA_INDEX_URL}")
 fi
 
 docker build -t "$train_image" "${train_build_args[@]}" -f "${root}/images/splat-trainer/Dockerfile" "${root}"
@@ -67,7 +67,7 @@ echo "  ${colmap_image}" >&2
 echo "  ${train_image}" >&2
 
 if [[ "$push" == "1" ]]; then
-  docker push "$colmap_image"
-  docker push "$train_image"
-  echo "Pushed." >&2
+	docker push "$colmap_image"
+	docker push "$train_image"
+	echo "Pushed." >&2
 fi

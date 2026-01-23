@@ -46,6 +46,11 @@ Environment variables:
         - `MCP_HOST` (default: 0.0.0.0)
         - `MCP_PORT` (default: 9291)
         - `MCP_SSE_PATH` (default: /sse/)
+    Access control:
+        - `MCP_API_KEY` (optional, require API key)
+        - `MCP_API_KEY_HEADER` (default: x-api-key)
+        - `MCP_ALLOWED_CIDRS` (optional, comma-separated CIDR allowlist)
+        - `MCP_ALLOWED_PATH_PREFIXES` (optional, comma-separated path prefixes)
 """
 
 import json
@@ -54,9 +59,13 @@ from pathlib import Path
 import math
 import time
 from typing import Any
+import ipaddress
 
 from fastembed import TextEmbedding
 from fastmcp import FastMCP
+from fastmcp.exceptions import ToolError
+from fastmcp.server.dependencies import get_http_request
+from fastmcp.server.middleware import Middleware, MiddlewareContext
 from qdrant_client import QdrantClient
 from qdrant_client.http.models import FieldCondition, Filter, MatchValue
 from qdrant_client.http.exceptions import ResponseHandlingException
@@ -64,6 +73,8 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse, RedirectResponse, Response
 
 from ihv.bm25 import BM25Doc, BM25Index, minmax_normalize
+
+_ALLOWED_MCP_TOOLS = {"search", "fetch"}
 
 
 def build_server() -> FastMCP:
@@ -132,6 +143,20 @@ def build_server() -> FastMCP:
     hierarchical_use_child_filter = os.environ.get(
         "HIERARCHICAL_CHILD_FILTER", "1"
     ).strip().lower() not in {"0", "false", "no", "off"}
+
+    mcp_api_key = os.environ.get("MCP_API_KEY")
+    mcp_api_key_header = os.environ.get("MCP_API_KEY_HEADER", "x-api-key")
+    allowed_cidrs_env = os.environ.get("MCP_ALLOWED_CIDRS", "")
+    allowed_networks = [
+        ipaddress.ip_network(cidr.strip(), strict=False)
+        for cidr in allowed_cidrs_env.split(",")
+        if cidr.strip()
+    ]
+    allowed_path_prefixes = [
+        prefix.strip()
+        for prefix in os.environ.get("MCP_ALLOWED_PATH_PREFIXES", "").split(",")
+        if prefix.strip()
+    ]
 
     def _purge_fastembed_optimized_model() -> None:
         """Remove cached optimized ONNX model artifacts.
@@ -257,12 +282,69 @@ def build_server() -> FastMCP:
             return 0.0
         return dot / denom
 
+    def _extract_api_key(request: Request) -> str | None:
+        header_key = mcp_api_key_header.strip()
+        key = request.headers.get(header_key)
+        if not key:
+            auth = request.headers.get("authorization")
+            if auth and auth.lower().startswith("bearer "):
+                key = auth[7:].strip()
+        if not key:
+            key = request.query_params.get("api_key")
+        return key
+
+    def _is_request_allowed(request: Request) -> bool:
+        if allowed_networks:
+            client_host = request.client.host if request.client else ""
+            if not client_host:
+                return False
+            try:
+                client_ip = ipaddress.ip_address(client_host)
+            except ValueError:
+                return False
+            if not any(client_ip in net for net in allowed_networks):
+                return False
+        if mcp_api_key:
+            key = _extract_api_key(request)
+            if key != mcp_api_key:
+                return False
+        return True
+
+    def _path_allowed(source_path: str) -> bool:
+        if not allowed_path_prefixes:
+            return True
+        return any(source_path.startswith(prefix) for prefix in allowed_path_prefixes)
+
+    def _require_http_auth(request: Request) -> Response | None:
+        if not mcp_api_key and not allowed_networks:
+            return None
+        if _is_request_allowed(request):
+            return None
+        return JSONResponse({"error": "unauthorized"}, status_code=401)
+
+    class AccessControlMiddleware(Middleware):
+        async def on_request(
+            self,
+            context: MiddlewareContext[Any],
+            call_next: Any,
+        ) -> Any:
+            if not mcp_api_key and not allowed_networks:
+                return await call_next(context)
+            try:
+                request = get_http_request()
+            except Exception as exc:
+                raise ToolError("Unauthorized") from exc
+            if not _is_request_allowed(request):
+                raise ToolError("Unauthorized")
+            return await call_next(context)
+
     mcp = FastMCP(
         "ihv-rag",
         instructions=(
             "Tools: search(query) -> JSON {results:[{id,title,url}]}; "
             "fetch(id) -> JSON {id,title,text,url,metadata}."
         ),
+        middleware=[AccessControlMiddleware()],
     )
 
     def _search_results(query: str, top_k: int) -> list[dict[str, str]]:
@@ -321,8 +403,11 @@ def build_server() -> FastMCP:
         vec_ids: list[str] = []
         for hit in vec_response.points if vec_response else []:
             payload = hit.payload or {}
-            title = payload.get("title") or payload.get("source_path") or ""
-            url = payload.get("source_path") or ""
+            source_path = str(payload.get("source_path") or "")
+            if not _path_allowed(source_path):
+                continue
+            title = payload.get("title") or source_path or ""
+            url = source_path
             text = payload.get("text") or ""
             chunk_id = str(hit.id)
             score = float(getattr(hit, "score", 0.0) or 0.0)
@@ -344,6 +429,8 @@ def build_server() -> FastMCP:
         kw_ids: list[str] = []
         if kw_index is not None:
             for doc, score in kw_index.search(query_text, limit=limit * 3):
+                if not _path_allowed(str(doc.url or "")):
+                    continue
                 chunk_id = doc.id
                 existing = candidates.get(chunk_id)
                 if existing is None:
@@ -462,7 +549,9 @@ def build_server() -> FastMCP:
                 payload = parent_points[0].payload or {}
                 cid = str(parent_points[0].id)
 
-        source_path = payload.get("source_path", "")
+        source_path = str(payload.get("source_path", ""))
+        if not _path_allowed(source_path):
+            return None
         title = payload.get("title") or source_path or cid
         url = payload.get("url") or source_path or ""
         page_start = payload.get("page_start", "")
@@ -480,13 +569,19 @@ def build_server() -> FastMCP:
         }
 
     @mcp.custom_route("/health", methods=["GET"], include_in_schema=False)
-    async def health(_: Request) -> Response:
+    async def health(request: Request) -> Response:
         """Health check endpoint."""
+        auth_error = _require_http_auth(request)
+        if auth_error:
+            return auth_error
         return JSONResponse({"status": "ok"})
 
     @mcp.custom_route("/sse", methods=["GET"], include_in_schema=False)
-    async def sse_no_slash_redirect(_: Request) -> Response:
+    async def sse_no_slash_redirect(request: Request) -> Response:
         """Redirect `/sse` to the canonical `/sse/` path."""
+        auth_error = _require_http_auth(request)
+        if auth_error:
+            return auth_error
         return RedirectResponse(url="/sse/", status_code=307)
 
     @mcp.custom_route("/search", methods=["GET", "POST"], include_in_schema=False)
@@ -497,6 +592,9 @@ def build_server() -> FastMCP:
             - GET: `?q=` or `?query=`, optional `?top_k=`
             - POST JSON: `{q|query|text: str, top_k?: int}`
         """
+        auth_error = _require_http_auth(request)
+        if auth_error:
+            return auth_error
         if request.method == "GET":
             query = request.query_params.get("q") or request.query_params.get("query") or ""
             top_k_raw = request.query_params.get("top_k")
@@ -523,6 +621,9 @@ def build_server() -> FastMCP:
             - GET: `?id=`
             - POST JSON: `{id: str}`
         """
+        auth_error = _require_http_auth(request)
+        if auth_error:
+            return auth_error
         if request.method == "GET":
             chunk_id = request.query_params.get("id") or ""
         else:
@@ -567,14 +668,36 @@ def build_server() -> FastMCP:
             ]
 
         # OpenAI MCP docs expect a JSON-encoded object with these keys.
+        metadata = dict(result.get("metadata") or {})
+        metadata.setdefault("untrusted", True)
+        metadata.setdefault("source", "qdrant")
+        metadata.setdefault("tool", "fetch")
         doc = {
             "id": result.get("id", ""),
             "title": result.get("title", ""),
             "text": result.get("text", ""),
             "url": result.get("url", ""),
-            "metadata": result.get("metadata", {}),
+            "metadata": metadata,
         }
         return [{"type": "text", "text": json.dumps(doc, ensure_ascii=False)}]
+
+    def _assert_allowed_tools(server: FastMCP) -> None:
+        tools = getattr(server, "tools", None) or getattr(server, "_tools", None)
+        if not tools:
+            return
+        names: set[str] = set()
+        for tool in tools:
+            name = getattr(tool, "name", None)
+            if not name and isinstance(tool, dict):
+                name = tool.get("name")
+            if not name:
+                continue
+            names.add(str(name))
+        unexpected = names - _ALLOWED_MCP_TOOLS
+        if unexpected:
+            raise RuntimeError(f"Unexpected MCP tools registered: {sorted(unexpected)}")
+
+    _assert_allowed_tools(mcp)
 
     return mcp
 

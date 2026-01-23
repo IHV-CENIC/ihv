@@ -9,9 +9,9 @@ LABEL="com.joeording3.ihv.mcp-ngrok"
 PLIST_PATH="$HOME/Library/LaunchAgents/$LABEL.plist"
 
 if [ -f "$PLIST_PATH" ]; then
-  launchctl bootout "gui/$(id -u)" "$PLIST_PATH" >/dev/null 2>&1 || true
-  rm -f "$PLIST_PATH"
-  echo "Removed LaunchAgent: $PLIST_PATH"
+	launchctl bootout "gui/$(id -u)" "$PLIST_PATH" >/dev/null 2>&1 || true
+	rm -f "$PLIST_PATH"
+	echo "Removed LaunchAgent: $PLIST_PATH"
 else
-  echo "No LaunchAgent found at: $PLIST_PATH"
+	echo "No LaunchAgent found at: $PLIST_PATH"
 fi
