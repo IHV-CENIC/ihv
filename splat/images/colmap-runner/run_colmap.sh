@@ -207,7 +207,7 @@ maybe_checkpoint_after_phase() {
 	maybe_upload_s3 || log "Checkpoint upload failed (continuing)"
 }
 
-# maybe_upload_s3 uploads /work/colmap and /work/logs to S3 (best-effort).
+# maybe_upload_s3 uploads COLMAP outputs and logs to S3 (best-effort).
 # This is controlled by UPLOAD_S3 and requires S3_BUCKET + S3_PREFIX_OUT.
 maybe_upload_s3() {
 	if [[ "${UPLOAD_S3:-1}" != "1" ]]; then
@@ -228,7 +228,8 @@ maybe_upload_s3() {
 
 	log "Uploading COLMAP artifacts to ${dst_base}"
 	local t0=$SECONDS
-	aws_retry "${args[@]}" "/work/colmap" "${dst_base%/}/colmap"
+	local colmap_root="${COLMAP_ROOT:-/work/colmap}"
+	aws_retry "${args[@]}" "${colmap_root}" "${dst_base%/}/colmap"
 	timing_log "s3_upload_colmap" "$((SECONDS - t0))"
 
 	t0=$SECONDS
@@ -420,18 +421,16 @@ extract_video_frames() {
 # - SfM/matching/undistort
 # - optional S3 upload/checkpointing
 copy_colmap_outputs() {
-	local images_dir="$1"
-	local src="/work/colmap"
-	local dest="${COLMAP_OUTPUT_DIR:-}"
+	local src="$1"
+	local dest="${2:-}"
 
 	if [[ -z "$dest" ]]; then
-		local parent
-		parent="$(dirname "${images_dir%/}")"
-		dest="${parent%/}/colmap"
+		log "COLMAP_PERSIST_DIR not set; skipping copy"
+		return 0
 	fi
 
 	if [[ "$dest" == "$src" ]]; then
-		log "COLMAP_OUTPUT_DIR points to /work/colmap; skipping copy"
+		log "COLMAP_PERSIST_DIR matches source; skipping copy"
 		return 0
 	fi
 
@@ -466,14 +465,30 @@ main() {
 			images_dir="/work/input/images"
 		fi
 	fi
-	local db="/work/colmap/database.db"
-	local sparse="/work/colmap/sparse"
+	local colmap_root="${COLMAP_OUTPUT_DIR:-/work/colmap}"
+	local colmap_persist_dir="${COLMAP_PERSIST_DIR:-}"
+	local db="${colmap_root%/}/database.db"
+	local sparse="${colmap_root%/}/sparse"
+
+	if [[ "${LOCAL_SCRATCH:-0}" == "1" && -d /scratch ]]; then
+		local scratch_root="/scratch/${RUN_ID:-colmap}"
+		local scratch_images="${scratch_root%/}/images"
+		local scratch_colmap="${scratch_root%/}/colmap"
+		mkdir -p "$scratch_images" "$scratch_colmap"
+		log "Copying images to local scratch: ${images_dir} -> ${scratch_images}"
+		rsync -a --delete "${images_dir%/}/" "${scratch_images%/}/"
+		images_dir="$scratch_images"
+		colmap_root="$scratch_colmap"
+		db="${colmap_root%/}/database.db"
+		sparse="${colmap_root%/}/sparse"
+	fi
+	export COLMAP_ROOT="$colmap_root"
 
 	local skip_if_present="${SKIP_SFM_IF_PRESENT:-0}"
 	local force_sfm="${FORCE_SFM:-0}"
 	if [[ "$force_sfm" == "1" ]]; then
-		log "FORCE_SFM=1; clearing existing COLMAP outputs under /work/colmap"
-		rm -rf /work/colmap
+		log "FORCE_SFM=1; clearing existing COLMAP outputs under ${colmap_root}"
+		rm -rf "${colmap_root}"
 	elif [[ "$skip_if_present" == "1" ]]; then
 		local have_model_dir=""
 		if [[ -d "$sparse" ]]; then
@@ -626,7 +641,7 @@ PY
 	local match_num_threads
 	match_num_threads="$(P="$preset_json" python3 -c 'import json, os; print(int(json.loads(os.environ["P"]).get("match_num_threads", 1)))')"
 
-	mkdir -p /work/colmap
+	mkdir -p "${colmap_root}"
 
 	log "Running COLMAP feature extraction"
 	local t0=$SECONDS
@@ -681,7 +696,7 @@ PY
 	maybe_checkpoint_after_phase "colmap_mapper"
 
 	if [[ "${RUN_UNDISTORT:-0}" == "1" ]]; then
-		local dense="/work/colmap/dense"
+		local dense="${colmap_root%/}/dense"
 		mkdir -p "$dense"
 
 		# Use the first model directory produced by mapper.
@@ -701,8 +716,8 @@ PY
 		maybe_checkpoint_after_phase "colmap_undistorter"
 	fi
 
-	log "COLMAP stage complete. Outputs under /work/colmap"
-	copy_colmap_outputs "$images_dir"
+	log "COLMAP stage complete. Outputs under ${colmap_root}"
+	copy_colmap_outputs "${colmap_root}" "${colmap_persist_dir}"
 
 	maybe_upload_s3
 }

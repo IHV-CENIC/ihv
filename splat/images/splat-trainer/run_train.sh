@@ -379,6 +379,15 @@ run_nerfstudio() {
 			images_dir="/work/input/images"
 		fi
 	fi
+	local images_dir_persist="$images_dir"
+	if [[ "${LOCAL_SCRATCH:-0}" == "1" && -d /scratch ]]; then
+		local scratch_root="/scratch/${RUN_ID:-train}"
+		local scratch_images="${scratch_root%/}/images"
+		mkdir -p "$scratch_images"
+		log "Copying images to local scratch: ${images_dir_persist} -> ${scratch_images}"
+		rsync -a --delete "${images_dir_persist%/}/" "${scratch_images%/}/"
+		images_dir="$scratch_images"
+	fi
 	local colmap_root="${COLMAP_OUTPUT_DIR:-}"
 	if [[ -z "$colmap_root" ]]; then
 		local parent
@@ -604,6 +613,15 @@ run_custom() {
 		else
 			images_dir="/work/input/images"
 		fi
+	fi
+	local images_dir_persist="$images_dir"
+	if [[ "${LOCAL_SCRATCH:-0}" == "1" && -d /scratch ]]; then
+		local scratch_root="/scratch/${RUN_ID:-train}"
+		local scratch_images="${scratch_root%/}/images"
+		mkdir -p "$scratch_images"
+		log "Copying images to local scratch: ${images_dir_persist} -> ${scratch_images}"
+		rsync -a --delete "${images_dir_persist%/}/" "${scratch_images%/}/"
+		images_dir="$scratch_images"
 	fi
 	local colmap_root="${COLMAP_OUTPUT_DIR:-}"
 	if [[ -z "$colmap_root" ]]; then

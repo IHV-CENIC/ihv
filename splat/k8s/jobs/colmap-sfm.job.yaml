@@ -66,6 +66,10 @@ spec:
               value: "/work/input/__RUN_ID__/images"
             - name: COLMAP_OUTPUT_DIR
               value: "/work/input/__RUN_ID__/colmap"
+            - name: COLMAP_PERSIST_DIR
+              value: "/work/input/__RUN_ID__/colmap"
+            - name: LOCAL_SCRATCH
+              value: "1"
             - name: RUN_UNDISTORT
               value: "0"
             - name: EXTRACT_VIDEO_FRAMES
@@ -79,6 +83,8 @@ spec:
           volumeMounts:
             - name: work
               mountPath: /work
+            - name: scratch
+              mountPath: /scratch
             - name: colmap-config
               mountPath: /work/config
               readOnly: true
@@ -86,15 +92,19 @@ spec:
             requests:
               cpu: "4"
               memory: "16Gi"
+              ephemeral-storage: "200Gi"
               # __COLMAP_GPU_RESOURCES__
             limits:
               cpu: "8"
               memory: "32Gi"
+              ephemeral-storage: "200Gi"
               # __COLMAP_GPU_RESOURCES__
       volumes:
         - name: work
           persistentVolumeClaim:
             claimName: __PVC_NAME__
+        - name: scratch
+          emptyDir: {}
         - name: colmap-config
           configMap:
             name: colmap-config-threads

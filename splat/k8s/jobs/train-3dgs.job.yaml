@@ -91,19 +91,27 @@ spec:
               value: "/work/input/__RUN_ID__/colmap"
             - name: CLEANUP_INPUTS
               value: "1"
+            - name: LOCAL_SCRATCH
+              value: "1"
           volumeMounts:
             - name: work
               mountPath: /work
+            - name: scratch
+              mountPath: /scratch
           resources:
             requests:
               cpu: "4"
               memory: "16Gi"
+              ephemeral-storage: "200Gi"
               nvidia.com/gpu: "__TRAIN_GPU_COUNT__"
             limits:
               cpu: "8"
               memory: "32Gi"
+              ephemeral-storage: "200Gi"
               nvidia.com/gpu: "__TRAIN_GPU_COUNT__"
       volumes:
         - name: work
           persistentVolumeClaim:
             claimName: __PVC_NAME__
+        - name: scratch
+          emptyDir: {}
