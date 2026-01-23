@@ -23,6 +23,9 @@ checkpoints/
 *.ckpt
 *.pth
 
+# Local S3 mount (never commit)
+s3-mount/
+
 # Large media / datasets
 input/
 input/images/
