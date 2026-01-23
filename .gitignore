@@ -28,6 +28,11 @@ __pycache__/
 # Scratch/temporary artifacts created by scripts/debugging
 .tmp/
 
+# Local datasets
+data/
+splat/data/
+splat/s3-mount/
+
 .vscode/
 .idea/
 
