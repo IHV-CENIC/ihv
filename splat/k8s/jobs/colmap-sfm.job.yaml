@@ -104,7 +104,8 @@ spec:
           persistentVolumeClaim:
             claimName: __PVC_NAME__
         - name: scratch
-          emptyDir: {}
+          emptyDir:
+            sizeLimit: "200Gi"
         - name: colmap-config
           configMap:
             name: colmap-config-threads
