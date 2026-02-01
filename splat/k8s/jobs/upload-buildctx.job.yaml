@@ -20,12 +20,12 @@ spec:
               memory: "512Mi"
           envFrom:
             - secretRef:
-                name: s3-credentials
+                name: __S3_SECRET_NAME__
           env:
             - name: S3_CONTEXT_BUCKET
-              value: ihv-splat-ordingj-e9076de2
+              value: __S3_CONTEXT_BUCKET__
             - name: S3_CONTEXT_KEY
-              value: buildctx/splat-buildctx-latest.tgz
+              value: __S3_CONTEXT_KEY__
             - name: AWS_EC2_METADATA_DISABLED
               value: "true"
             - name: AWS_DEFAULT_REGION

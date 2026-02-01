@@ -1,0 +1,27 @@
+# H4 (2026-01-07) multi-source defaults.
+# No secrets here; assumes your namespace already has `s3-credentials` and your RWX PVC exists.
+# To run a single source, set S3_PREFIX_IN to one prefix and clear S3_PREFIX_IN_SOURCES.
+
+env:
+  K8S_NAMESPACE: ordingj
+  PVC_NAME: splat-work
+  IMAGE_PULL_SECRET_NAME: gitlab-registry
+
+  COLMAP_IMAGE: gitlab-registry.nrp-nautilus.io/ordingj/ihv-splat/colmap-runner:20260123-0010
+  TRAIN_IMAGE: gitlab-registry.nrp-nautilus.io/ordingj/ihv-splat/splat-trainer:20260123-0010
+
+  SCENE_ID: H4-2026-01-07
+  RUN_ID: ""
+
+  S3_BUCKET: ihv-splat-ordingj-e9076de2
+  S3_PREFIX_IN: "" # Empty signals multi-source mode
+  S3_PREFIX_IN_SOURCES: "BLOCKS/H4/2026-1-7/mini/images/,BLOCKS/H4/2026-1-7/m3m/images/,BLOCKS/H4/2026-1-7/360/images/"
+  S3_PREFIX_OUT: BLOCKS/H4/2026-1-7/combined/splat/${RUN_ID}/
+  S3_SECRET_NAME: s3-credentials
+
+  COLMAP_PRESET: sequential
+  COLMAP_GPU_COUNT: 1
+  TRAIN_GPU_COUNT: 1
+
+  EXPORT_ARTIFACTS: 1
+  EXPORT_GAUSSIAN_SPLAT: 1

@@ -5,7 +5,7 @@ set -euo pipefail
 #
 # This is meant for staging inputs before running the in-cluster COLMAP job.
 #
-# Required env vars:
+# Required env vars (loaded from configs/storage.yaml by default):
 #   S3_BUCKET
 #   S3_PREFIX_IN   (destination prefix, e.g. BLOCKS/H4/2026-1-7/images/)
 #
@@ -13,22 +13,17 @@ set -euo pipefail
 #   S3_ENDPOINT_URL (recommended for local/laptop uploads: https://s3-west.nrp-nautilus.io)
 #   LOCAL_IMAGES_DIR (or pass as $1)
 #
+# Override with:
+#   STORAGE_CONFIG_PATH=./configs/storage.yaml
+#
 # Example:
-#   export S3_BUCKET=ihv-splat-ordingj-xxxx
-#   export S3_PREFIX_IN=BLOCKS/H4/2026-1-7/images/
-#   export S3_ENDPOINT_URL=https://s3-west.nrp-nautilus.io
 #   ./splat/scripts/upload_local_images.sh splat/data/BLOCKS/H4/2026-1-7/images
 
-# require validates that an environment variable is set and non-empty.
-# Args:
-#   $1: env var name
-require() {
-	local name="$1"
-	if [[ -z "${!name:-}" ]]; then
-		echo "Missing required env var: ${name}" >&2
-		exit 2
-	fi
-}
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+# shellcheck source=./common.sh
+source "${here}/common.sh"
+load_storage_config
 
 if ! command -v aws >/dev/null 2>&1; then
 	echo "Missing 'aws' CLI. Install awscli or use rclone (see splat/README.md)." >&2

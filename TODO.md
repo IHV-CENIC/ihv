@@ -40,7 +40,7 @@ CHANGELOG.md.
 
 - [x] configure the any running MCP-related pods to restart every 48 hours at 0200 to prevent
       warnings for long-running pods
-  - Later: address the TODO in splat/scripts/blocks_prefixes.py (prefer ihv/blocks paths);
+  - Later: address the TODO in splat/scripts/storage/blocks_prefixes.py (prefer ihv/blocks paths);
     unrelated to MCP restarts and already tracked under Video ingestion.
 
 - [x] Code ingestion
@@ -52,7 +52,7 @@ CHANGELOG.md.
 - [x] Video
   - [x] Extract transcript (ASR), scene/keyframe captions, OCR
   - [x] Chunk by time ranges and store `t_start/t_end`
-  - Later: address `splat/scripts/blocks_prefixes.py` TODO about preferring ihv/blocks paths;
+  - Later: address `splat/scripts/storage/blocks_prefixes.py` TODO about preferring ihv/blocks paths;
     unrelated to video ingestion.
 
 ## Splat stack validation (H4)

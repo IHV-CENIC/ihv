@@ -3,13 +3,18 @@ set -euo pipefail
 
 # Deletes jobs for a given scene/run.
 
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=./common.sh
+source "${here}/common.sh"
+load_scene_config
+
 scene_id="${1:-${SCENE_ID:-}}"
 run_id="${2:-${RUN_ID:-}}"
 namespace="${K8S_NAMESPACE:-default}"
 
 if [[ -z "$scene_id" || -z "$run_id" ]]; then
 	echo "Usage: $0 <scene-id> <run-id>" >&2
-	echo "Or set SCENE_ID and RUN_ID env vars." >&2
+	echo "Or set SCENE_ID/RUN_ID (loaded from SCENE_CONFIG_PATH)." >&2
 	exit 2
 fi
 

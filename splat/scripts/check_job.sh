@@ -3,12 +3,56 @@ set -euo pipefail
 
 # usage prints brief CLI usage to stderr.
 usage() {
-	echo "Usage: $0 <job-name> [namespace]" >&2
+	echo "Usage: $0 <job-name> [namespace] [--wait] [--poll <seconds>] [--timeout <seconds>]" >&2
 	echo "Exit codes: 0=succeeded, 1=running, 2=failed, 3=not-found" >&2
+	echo "Env: SCENE_CONFIG_PATH to load default namespace from YAML" >&2
 }
+
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=./common.sh
+source "${here}/common.sh"
+load_scene_config
 
 job_name="${1:-}"
 namespace="${2:-${K8S_NAMESPACE:-default}}"
+shift_count=0
+if [[ -n "${job_name}" ]]; then
+	shift_count=$((shift_count + 1))
+fi
+if [[ -n "${2:-}" ]]; then
+	shift_count=$((shift_count + 1))
+fi
+shift ${shift_count} || true
+
+wait_mode=0
+poll_seconds="${WAIT_POLL_SECONDS:-15}"
+timeout_seconds="${WAIT_TIMEOUT_SECONDS:-172800}"
+
+while [[ $# -gt 0 ]]; do
+	case "$1" in
+		--wait)
+			wait_mode=1
+			shift
+			;;
+		--poll)
+			poll_seconds="$2"
+			shift 2
+			;;
+		--timeout)
+			timeout_seconds="$2"
+			shift 2
+			;;
+		-h|--help)
+			usage
+			exit 0
+			;;
+		*)
+			echo "Unknown option: $1" >&2
+			usage
+			exit 2
+			;;
+	esac
+done
 
 if [[ -z "${job_name}" ]]; then
 	usage
@@ -18,6 +62,42 @@ fi
 if ! kubectl -n "${namespace}" get "job/${job_name}" >/dev/null 2>&1; then
 	echo "Job not found: ${job_name} (ns=${namespace})" >&2
 	exit 3
+fi
+
+if [[ "${wait_mode}" == "1" ]]; then
+	start_epoch="$(date +%s)"
+	while true; do
+		succeeded="$(kubectl -n "${namespace}" get "job/${job_name}" -o jsonpath='{.status.succeeded}' 2>/dev/null || true)"
+		failed="$(kubectl -n "${namespace}" get "job/${job_name}" -o jsonpath='{.status.failed}' 2>/dev/null || true)"
+		active="$(kubectl -n "${namespace}" get "job/${job_name}" -o jsonpath='{.status.active}' 2>/dev/null || true)"
+
+		succeeded="${succeeded:-0}"
+		failed="${failed:-0}"
+		active="${active:-0}"
+
+		echo "job/${job_name} ns=${namespace} succeeded=${succeeded} failed=${failed} active=${active}"
+
+		if [[ "${failed}" -ge 1 ]]; then
+			kubectl -n "${namespace}" describe "job/${job_name}" >&2 || true
+			kubectl -n "${namespace}" get pods -l "job-name=${job_name}" -o wide >&2 || true
+			kubectl -n "${namespace}" logs -l "job-name=${job_name}" --all-containers --tail=2000 >&2 || true
+			exit 2
+		fi
+		if [[ "${succeeded}" -ge 1 ]]; then
+			kubectl -n "${namespace}" logs -l "job-name=${job_name}" --all-containers --tail=2000
+			exit 0
+		fi
+
+		now_epoch="$(date +%s)"
+		if ((now_epoch - start_epoch > timeout_seconds)); then
+			echo "Timed out waiting for job: ${job_name} (ns=${namespace})" >&2
+			kubectl -n "${namespace}" describe "job/${job_name}" >&2 || true
+			kubectl -n "${namespace}" get pods -l "job-name=${job_name}" -o wide >&2 || true
+			exit 2
+		fi
+
+		sleep "${poll_seconds}"
+	done
 fi
 
 succeeded="$(kubectl -n "${namespace}" get "job/${job_name}" -o jsonpath='{.status.succeeded}' 2>/dev/null || true)"

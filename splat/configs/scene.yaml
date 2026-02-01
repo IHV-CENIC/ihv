@@ -1,0 +1,76 @@
+# Scene/job defaults for splat pipeline scripts.
+# Values under env map 1:1 to variables used by splat/scripts/*.sh.
+# Leave a value empty ("" or null) to let scripts apply computed defaults.
+
+env:
+  # Kubernetes
+  K8S_NAMESPACE: ordingj
+  PVC_NAME: splat-work
+  IMAGE_PULL_SECRET_NAME: gitlab-registry
+
+  # Container images (set to your registry)
+  COLMAP_IMAGE: gitlab-registry.nrp-nautilus.io/ordingj/ihv-splat/colmap-runner:20260123-0010
+  TRAIN_IMAGE: gitlab-registry.nrp-nautilus.io/ordingj/ihv-splat/splat-trainer:20260123-0010
+
+  # Scene identifiers
+  SCENE_ID: H4-2026-01-07
+  RUN_ID: "" # auto if empty
+
+  # S3 / Ceph
+  S3_BUCKET: ihv-splat-ordingj-e9076de2
+  S3_PREFIX_IN: BLOCKS/H4/2026-1-7/images/
+  S3_PREFIX_IN_SOURCES: ""
+  S3_PREFIX_OUT: BLOCKS/H4/2026-1-7/splat/${RUN_ID}/
+  S3_ENDPOINT_URL: "" # leave empty for AWS default
+  S3_SECRET_NAME: s3-credentials
+
+  # COLMAP preset + overrides
+  COLMAP_PRESET: sequential
+  COLMAP_MATCHING: ""
+  SKIP_SFM_IF_PRESENT: 0
+  FORCE_SFM: 0
+  COLMAP_S3_CHECKPOINT_AFTER_PHASES: 0
+  COLMAP_S3_CHECKPOINT_EVERY_SECONDS: 0
+  COLMAP_DOWNSCALE_MAX_DIM: ""
+  COLMAP_DOWNSCALE_KEEP_ORIGINALS: 0
+  COLMAP_DOWNSCALE_JPEG_QUALITY: 2
+  COLMAP_GPU_COUNT: 1
+  COLMAP_NODE_SELECTOR: ""
+
+  # Video frame extraction
+  EXTRACT_VIDEO_FRAMES: 0
+  VIDEO_FPS: ""
+  VIDEO_FRAME_INTERVAL: ""
+  VIDEO_FRAME_QUALITY: 95
+
+  # Training
+  TRAIN_GPU_COUNT: 1
+  SAVE_CHECKPOINT_INTERVAL: 5000
+  TRAIN_S3_CHECKPOINT_EVERY_SECONDS: 0
+  MAX_NUM_CHECKPOINTS: 3
+
+  # Optional: pass additional args through to nerfstudio commands.
+  NS_PROCESS_ARGS: ""
+  NS_TRAIN_ARGS: ""
+
+  # Exports
+  EXPORT_ARTIFACTS: 1
+  EXPORT_POINT_CLOUD: 1
+  EXPORT_GAUSSIAN_SPLAT: 1
+  EXPORT_VIDEO: 0
+  EXPORT_POINT_CLOUD_ARGS: ""
+  EXPORT_GAUSSIAN_SPLAT_ARGS: ""
+  EXPORT_VIDEO_ARGS: "--camera-path-filename camera_path.json"
+
+  # Node selector for trainer
+  TRAIN_NODE_SELECTOR: ""
+
+  # Pipeline control
+  RUN_COLMAP: 1
+  RUN_TRAIN: 1
+  WAIT_FOR_JOBS: 1
+  RENDER_ONLY: 0
+  TRAIN_UPLOAD_S3: "" # empty = auto
+
+  # Scene runner (server-side)
+  KUBECTL_IMAGE: bitnami/kubectl:latest

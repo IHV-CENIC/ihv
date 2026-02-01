@@ -43,7 +43,7 @@ Helper: use `./splat/scripts/check_job.sh <job> <ns>` for quick status/log tails
   - [x] add COLMAP image/version log markers and optional verify_run image check
   - [ ] run a colmap-sfm job with unordered+exhaustive + GPU and verify logs with
         VERIFY_COLMAP_MATCHING=exhaustive, VERIFY_COLMAP_GPU=1, VERIFY_COLMAP_IMAGE=<tag>
-  - Later: address TODO in splat/scripts/blocks_prefixes.py (prefer ihv/blocks paths);
+  - Later: address TODO in splat/scripts/storage/blocks_prefixes.py (prefer ihv/blocks paths);
     unrelated to COLMAP CUDA verification.
 - [ ] confirm trainer job works on this colmap run's outputs and its generated files are output
       to S3

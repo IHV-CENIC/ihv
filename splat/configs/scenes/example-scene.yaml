@@ -1,0 +1,36 @@
+# Example scene config (single source).
+# Copy this file and edit values for new scenes.
+
+env:
+  K8S_NAMESPACE: ordingj
+  PVC_NAME: splat-work
+  IMAGE_PULL_SECRET_NAME: ""
+
+  COLMAP_IMAGE: REPLACE_ME/colmap-runner:latest
+  TRAIN_IMAGE: REPLACE_ME/splat-trainer:latest
+
+  SCENE_ID: example-scene
+  RUN_ID: ""
+
+  S3_BUCKET: REPLACE_ME_BUCKET
+  S3_PREFIX_IN: path/to/images/
+  S3_PREFIX_IN_SOURCES: ""
+  S3_PREFIX_OUT: splat-artifacts/example-scene/
+  S3_ENDPOINT_URL: ""
+  S3_SECRET_NAME: s3-credentials
+
+  COLMAP_PRESET: unordered
+  COLMAP_MATCHING: exhaustive
+  COLMAP_DOWNSCALE_MAX_DIM: ""
+  COLMAP_DOWNSCALE_KEEP_ORIGINALS: 0
+  COLMAP_DOWNSCALE_JPEG_QUALITY: 2
+  SKIP_SFM_IF_PRESENT: 0
+  FORCE_SFM: 0
+  COLMAP_S3_CHECKPOINT_AFTER_PHASES: 0
+  COLMAP_S3_CHECKPOINT_EVERY_SECONDS: 0
+
+  TRAIN_GPU_COUNT: 1
+  TRAIN_S3_CHECKPOINT_EVERY_SECONDS: 0
+
+  EXPORT_ARTIFACTS: 1
+  EXPORT_GAUSSIAN_SPLAT: 1

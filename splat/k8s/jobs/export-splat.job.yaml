@@ -1,38 +1,38 @@
 apiVersion: batch/v1
 kind: Job
 metadata:
-  name: export-splat-h4-2026-01-07-20260119-000001
+  name: export-splat-__SCENE_ID__-__RUN_ID__
 spec:
   backoffLimit: 0
   template:
     spec:
       restartPolicy: Never
       imagePullSecrets:
-        - name: gitlab-registry
+        - name: __IMAGE_PULL_SECRET_NAME__
       containers:
         - name: export
-          image: gitlab-registry.nrp-nautilus.io/ordingj/ihv-splat/splat-trainer:20260113-0000-gsplat9
+          image: __TRAIN_IMAGE__
           imagePullPolicy: IfNotPresent
           envFrom:
             - secretRef:
-                name: s3-credentials
+                name: __S3_SECRET_NAME__
           env:
             - name: VIRTUAL_ENV
               value: "/opt/venv"
             - name: PATH
               value: "/opt/venv/bin:/usr/local/cuda/bin:/usr/local/cuda-12.1/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
             - name: S3_BUCKET
-              value: "ihv-splat-ordingj-e9076de2"
+              value: "__S3_BUCKET__"
             - name: S3_PREFIX_OUT
-              value: "BLOCKS/H4/2026-1-7/splat/20260119-000001/"
+              value: "__S3_PREFIX_OUT__"
           command: ["/bin/bash", "-lc"]
           args:
             - |
               set -euo pipefail
-              config="/work/out/nerfstudio/h4-2026-01-07/splatfacto/20260119-000001/config.yml"
+              config="/work/out/nerfstudio/__SCENE_ID__/splatfacto/__RUN_ID__/config.yml"
               if [[ ! -f "$config" ]]; then
                 echo "Missing config: $config" >&2
-                ls -lah "/work/out/nerfstudio/h4-2026-01-07/splatfacto/20260119-000001" || true
+                ls -lah "/work/out/nerfstudio/__SCENE_ID__/splatfacto/__RUN_ID__" || true
                 exit 1
               fi
               mkdir -p /work/out/exports
@@ -57,4 +57,4 @@ spec:
       volumes:
         - name: work
           persistentVolumeClaim:
-            claimName: splat-work
+            claimName: __PVC_NAME__

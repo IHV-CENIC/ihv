@@ -4,12 +4,12 @@ set -euo pipefail
 # Unmount S3 bucket that was mounted using mount_s3_local.sh
 #
 # Usage:
-#   ./splat/scripts/unmount_s3_local.sh [mount-point]
+#   ./splat/scripts/storage/unmount_s3_local.sh [mount-point]
 #
-# If mount-point is not specified, uses default: ./s3-mount
+# If mount-point is not specified, uses default: ./splat/s3-mount
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-root="$(cd "${here}/.." && pwd)"
+root="$(cd "${here}/../.." && pwd)"
 
 mount_point="${1:-${root}/s3-mount}"
 

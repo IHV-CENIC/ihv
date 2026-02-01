@@ -8,23 +8,17 @@ set -euo pipefail
 #   - an S3 credentials Secret in the namespace (default: s3-credentials)
 #
 # Usage:
+#   # Values load from configs/storage.yaml by default (or set explicitly)
 #   export K8S_NAMESPACE=ordingj
 #   export S3_BUCKET=my-bucket-name
-#   ./splat/scripts/create_s3_bucket.sh
+#   ./splat/scripts/storage/create_s3_bucket.sh
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-root="$(cd "${here}/.." && pwd)"
+root="$(cd "${here}/../.." && pwd)"
 
-# require validates that an environment variable is set and non-empty.
-# Args:
-#   $1: env var name
-require() {
-	local name="$1"
-	if [[ -z "${!name:-}" ]]; then
-		echo "Missing required env var: ${name}" >&2
-		exit 2
-	fi
-}
+# shellcheck source=../common.sh
+source "${here}/../common.sh"
+load_storage_config
 
 : "${S3_SECRET_NAME:=s3-credentials}"
 

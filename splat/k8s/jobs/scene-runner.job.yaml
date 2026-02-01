@@ -72,8 +72,6 @@ spec:
               value: "__TRAIN_S3_CHECKPOINT_EVERY_SECONDS__"
             - name: IMAGE_PULL_SECRET_NAME
               value: "__IMAGE_PULL_SECRET_NAME__"
-            - name: SUBMIT_UPLOAD_JOB
-              value: "__SUBMIT_UPLOAD_JOB__"
           command: ["sh", "-c"]
           args:
             - |
@@ -116,9 +114,6 @@ spec:
               fi
 
               train_upload_s3="1"
-              if [ "${SUBMIT_UPLOAD_JOB:-0}" = "1" ]; then
-                train_upload_s3="0"
-              fi
 
               scene_id_k8s="${SCENE_ID_K8S:-${SCENE_ID}}"
               run_id_k8s="${RUN_ID_K8S:-${RUN_ID}}"
@@ -295,72 +290,5 @@ spec:
               } | kubectl -n "$ns" apply -f -
 
               wait_job "$train_job"
-
-              if [ "${SUBMIT_UPLOAD_JOB:-0}" = "1" ]; then
-                # Submit UPLOAD job (CPU) after training so the GPU job can exit sooner.
-                {
-                  cat <<EOF
-              apiVersion: batch/v1
-              kind: Job
-              metadata:
-                name: ${upload_job}
-              spec:
-                backoffLimit: 0
-                template:
-                  spec:
-                    restartPolicy: Never
-              EOF
-                  emit_pull_secrets
-                  cat <<EOF
-                    containers:
-                      - name: upload
-                        image: amazon/aws-cli:2.15.57
-                        imagePullPolicy: IfNotPresent
-                        envFrom:
-                          - secretRef:
-                              name: ${S3_SECRET_NAME}
-                        env:
-                          - name: S3_BUCKET
-                            value: "${S3_BUCKET}"
-                          - name: S3_PREFIX_OUT
-                            value: "${S3_PREFIX_OUT}"
-                          - name: AWS_EC2_METADATA_DISABLED
-                            value: "true"
-                        command: ["sh", "-c"]
-                        args:
-                          - |
-                            set -eu
-                            if [ -n "${S3_ENDPOINT_URL:-}" ]; then
-                              AWS_ENDPOINT_ARGS="--endpoint-url ${S3_ENDPOINT_URL}"
-                            else
-                              AWS_ENDPOINT_ARGS=""
-                            fi
-
-                            if [ -d /work/out ]; then
-                              aws ${AWS_ENDPOINT_ARGS} s3 sync --no-progress /work/out "s3://${S3_BUCKET}/${S3_PREFIX_OUT%/}/out/"
-                            fi
-
-                            if [ -d /work/logs ]; then
-                              aws ${AWS_ENDPOINT_ARGS} s3 sync --no-progress /work/logs "s3://${S3_BUCKET}/${S3_PREFIX_OUT%/}/logs/"
-                            fi
-                        volumeMounts:
-                          - name: work
-                            mountPath: /work
-                        resources:
-                          requests:
-                            cpu: "1"
-                            memory: "1Gi"
-                          limits:
-                            cpu: "1"
-                            memory: "1Gi"
-                    volumes:
-                      - name: work
-                        persistentVolumeClaim:
-                          claimName: ${PVC_NAME}
-              EOF
-                } | kubectl -n "$ns" apply -f -
-
-                wait_job "$upload_job"
-              fi
 
               echo "OK: completed scene=${SCENE_ID} run=${RUN_ID} out=${S3_PREFIX_OUT}"

@@ -4,7 +4,7 @@ set -euo pipefail
 # Unmount a FUSE mount created by rclone.
 #
 # Usage:
-#   ./splat/scripts/unmount_rclone_local.sh <mount-path>
+#   ./splat/scripts/storage/unmount_rclone_local.sh <mount-path>
 #
 # Notes:
 # - macOS prefers `umount` or `diskutil unmount`.

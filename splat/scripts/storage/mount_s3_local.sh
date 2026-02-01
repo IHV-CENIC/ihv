@@ -5,7 +5,7 @@ set -euo pipefail
 # - macOS: uses rclone + macFUSE
 # - Linux: defaults to s3fs for root mounts (rclone for import/export)
 #
-# Required env vars:
+# Required env vars (loaded from configs/storage.yaml by default):
 #   S3_BUCKET
 #   AWS_ACCESS_KEY_ID
 #   AWS_SECRET_ACCESS_KEY
@@ -17,19 +17,23 @@ set -euo pipefail
 #   RCLONE_LOG_LEVEL  (default: INFO)
 #
 # Root mode options:
-#   MOUNT_POINT       (default: <repo>/s3-mount or <repo>/s3-mount/bucket for rclone)
+#   MOUNT_POINT       (default: <repo>/splat/s3-mount or <repo>/splat/s3-mount/bucket for rclone)
 #   S3FS_OPTS         (s3fs only)
 #
 # Import/export mode options:
 #   S3_PREFIX_IN
 #   S3_PREFIX_OUT
-#   MOUNT_ROOT        (default: <repo>/s3-mount)
+#   MOUNT_ROOT        (default: <repo>/splat/s3-mount)
 #   MOUNT_IMPORT      (default: $MOUNT_ROOT/import)
 #   MOUNT_EXPORT      (default: $MOUNT_ROOT/export)
 #   IMPORT_READONLY   (default: 1)
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-root="$(cd "${here}/.." && pwd)"
+root="$(cd "${here}/../.." && pwd)"
+
+# shellcheck source=../common.sh
+source "${here}/../common.sh"
+load_storage_config
 
 usage() {
 	cat <<EOF
@@ -62,13 +66,6 @@ Import/export mode options:
 EOF
 }
 
-require() {
-	local name="$1"
-	if [[ -z "${!name:-}" ]]; then
-		echo "Missing required env var: ${name}" >&2
-		exit 2
-	fi
-}
 
 resolve_rclone_bin() {
 	: "${RCLONE_BIN:=}"

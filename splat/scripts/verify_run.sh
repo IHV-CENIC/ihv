@@ -9,6 +9,7 @@ usage() {
 	echo "" >&2
 	echo "Environment (optional):" >&2
 	echo "  K8S_NAMESPACE   default namespace if [namespace] omitted" >&2
+	echo "  SCENE_CONFIG_PATH  load K8S_NAMESPACE from a scene YAML" >&2
 	echo "  VERIFY_LOGS=0   skip log marker checks (default: 1)" >&2
 	echo "  VERIFY_COLMAP_MATCHING=sequential|exhaustive  check matching mode log" >&2
 	echo "  VERIFY_COLMAP_GPU=1  require NVIDIA detection log in COLMAP" >&2
@@ -16,6 +17,11 @@ usage() {
 	echo "" >&2
 	echo "Exit codes: 0=verified, 1=verification failed, 2=usage" >&2
 }
+
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=./common.sh
+source "${here}/common.sh"
+load_scene_config
 
 scene_id="${1:-}"
 run_id="${2:-}"

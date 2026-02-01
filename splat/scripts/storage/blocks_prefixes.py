@@ -5,10 +5,10 @@ This repo stores KML per block (e.g. studio/BLOCKS/*.kml). This script lists
 block IDs and prints the corresponding image-prefix layout.
 
 Examples:
-  python3 splat/scripts/blocks_prefixes.py --date 2026-01-08
-  python3 splat/scripts/blocks_prefixes.py --kml-dir studio/BLOCKS --date 2026-01-08
-  python3 splat/scripts/blocks_prefixes.py --date 2026-01-08 --mkdir --root splat/data
-    python3 splat/scripts/blocks_prefixes.py --mkdir-blocks --root splat/data
+  python3 splat/scripts/storage/blocks_prefixes.py --date 2026-01-08
+  python3 splat/scripts/storage/blocks_prefixes.py --kml-dir studio/BLOCKS --date 2026-01-08
+  python3 splat/scripts/storage/blocks_prefixes.py --date 2026-01-08 --mkdir --root splat/data
+    python3 splat/scripts/storage/blocks_prefixes.py --mkdir-blocks --root splat/data
 """
 
 from __future__ import annotations

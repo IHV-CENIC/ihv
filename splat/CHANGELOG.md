@@ -27,8 +27,9 @@
 
 - Update example scene manifests and env snippets to favor unordered + exhaustive matching for
   best reconstruction quality on unordered photo sets.
-  - Examples: [splat/scenes/example-scene.json](splat/scenes/example-scene.json),
-    [splat/scenes/example-scene-multisource.json](splat/scenes/example-scene-multisource.json)
+  - Examples:
+    [splat/configs/scenes/example-scene.yaml](splat/configs/scenes/example-scene.yaml),
+    [splat/configs/scenes/example-scene-multisource.yaml](splat/configs/scenes/example-scene-multisource.yaml)
   - Docs: [splat/README.md](splat/README.md)
 
 - Add explicit COLMAP GPU detection log marker and optional verification checks for matching
@@ -76,12 +77,13 @@
 
 - Add a macOS-friendly `rclone mount` helper to mount import/export prefixes locally.
   - Script:
-    [splat/scripts/mount_s3_import_export_rclone.sh](splat/scripts/mount_s3_import_export_rclone.sh)
-  - Unmount: [splat/scripts/unmount_rclone_local.sh](splat/scripts/unmount_rclone_local.sh)
+    [splat/scripts/storage/mount_s3_import_export_rclone.sh](splat/scripts/storage/mount_s3_import_export_rclone.sh)
+  - Unmount:
+    [splat/scripts/storage/unmount_rclone_local.sh](splat/scripts/storage/unmount_rclone_local.sh)
 
 - Add a bucket-root `rclone mount` helper for traversing all S3 prefixes locally.
   - Script:
-    [splat/scripts/mount_s3_bucket_root_rclone.sh](splat/scripts/mount_s3_bucket_root_rclone.sh)
+    [splat/scripts/storage/mount_s3_bucket_root_rclone.sh](splat/scripts/storage/mount_s3_bucket_root_rclone.sh)
 
 - Confirm trainer patch build compiles `gsplat` CUDA extension in a CPU-only Kaniko build
   environment (using `TORCH_CUDA_ARCH_LIST=8.6+PTX` for RTX A4000 / sm_86), and verifies `_C`
@@ -315,15 +317,17 @@
     [splat/scripts/submit_scene_server.sh](splat/scripts/submit_scene_server.sh),
     [splat/scripts/scene_env.sh](splat/scripts/scene_env.sh)
   - Example configurations:
-    [splat/scenes/example-scene-multisource.json](splat/scenes/example-scene-multisource.json),
-    [splat/scenes/h4-20260107-multisource.env.sh](splat/scenes/h4-20260107-multisource.env.sh)
+    [splat/configs/scenes/example-scene-multisource.yaml](splat/configs/scenes/example-scene-multisource.yaml),
+    [splat/configs/scenes/h4-20260107-multisource.yaml](splat/configs/scenes/h4-20260107-multisource.yaml)
   - Documentation: expanded "Configure a scene" section with single-source and multi-source
     examples: [splat/README.md](splat/README.md)
 
 - S3 local mounting: add scripts for mounting Ceph S3 buckets as local directories using
   s3fs-fuse for easier file transfer.
-  - Mount script: [splat/scripts/mount_s3_local.sh](splat/scripts/mount_s3_local.sh)
-  - Unmount script: [splat/scripts/unmount_s3_local.sh](splat/scripts/unmount_s3_local.sh)
+  - Mount script:
+    [splat/scripts/storage/mount_s3_local.sh](splat/scripts/storage/mount_s3_local.sh)
+  - Unmount script:
+    [splat/scripts/storage/unmount_s3_local.sh](splat/scripts/storage/unmount_s3_local.sh)
   - Documentation: expanded "Working with S3 storage locally" section in
     [splat/README.md](splat/README.md)
 
@@ -340,7 +344,8 @@
     [splat/k8s/jobs/scene-runner.job.yaml](splat/k8s/jobs/scene-runner.job.yaml),
     [splat/scripts/submit_scene_server.sh](splat/scripts/submit_scene_server.sh)
   - Default H4 runs to use `IMAGE_PULL_SECRET_NAME=gitlab-registry` so private registry images
-    can be pulled: [splat/scenes/h4-20260107.env.sh](splat/scenes/h4-20260107.env.sh)
+    can be pulled:
+    [splat/configs/scenes/h4-20260107.yaml](splat/configs/scenes/h4-20260107.yaml)
 
 - In-cluster image build improvements:
   - Support “submit and disconnect” builds: `WAIT_FOR_COMPLETION=0` in
@@ -389,7 +394,7 @@
 - COLMAP job: [splat/k8s/jobs/colmap-sfm.job.yaml](splat/k8s/jobs/colmap-sfm.job.yaml)
 - Training job: [splat/k8s/jobs/train-3dgs.job.yaml](splat/k8s/jobs/train-3dgs.job.yaml)
 
-- PVC: [splat/k8s/pvc.yaml](splat/k8s/pvc.yaml)
+- PVC: [splat/configs/pvc.yaml](splat/configs/pvc.yaml)
 
 - Upload job template: [splat/k8s/jobs/upload.job.yaml](splat/k8s/jobs/upload.job.yaml)
 - Submission switch: `SUBMIT_UPLOAD_JOB=1` in
@@ -400,7 +405,8 @@
 - Wait helper: [splat/scripts/wait_job.sh](splat/scripts/wait_job.sh)
 - Cleanup helper: [splat/scripts/cleanup_scene.sh](splat/scripts/cleanup_scene.sh)
 
-- Example manifest: [splat/scenes/example-scene.json](splat/scenes/example-scene.json)
+- Example manifest:
+  [splat/configs/scenes/example-scene.yaml](splat/configs/scenes/example-scene.yaml)
 - Submit helper:
   [splat/scripts/submit_scene_manifest.py](splat/scripts/submit_scene_manifest.py)
 
@@ -425,4 +431,5 @@
 - Add an in-cluster helper to create/validate the Ceph S3 bucket using the existing Kubernetes
   Secret credentials.
   - Job template: [splat/k8s/jobs/s3-mkbucket.job.yaml](splat/k8s/jobs/s3-mkbucket.job.yaml)
-  - Script: [splat/scripts/create_s3_bucket.sh](splat/scripts/create_s3_bucket.sh)
+  - Script:
+    [splat/scripts/storage/create_s3_bucket.sh](splat/scripts/storage/create_s3_bucket.sh)

@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 
-"""Submit splat pipeline runs from a JSON manifest.
+"""Submit splat pipeline runs from a manifest or YAML scene config.
 
-This script parses a scene manifest and translates it into environment
-variables passed to `splat/scripts/submit_scene.sh`.
+Supports two formats:
+- Legacy manifest schema (JSON/YAML) mapped to env vars.
+- YAML scene config with top-level `env` (configs/scenes/*.yaml), passed via SCENE_CONFIG_PATH.
 """
 
 from __future__ import annotations
@@ -28,11 +29,36 @@ def main(argv: list[str]) -> int:
     submit script so users can drive runs from a single JSON config.
     """
     if len(argv) != 2:
-        print(f"Usage: {argv[0]} <scene-manifest.json>", file=sys.stderr)
+        print(
+            f"Usage: {argv[0]} <scene-manifest.json|yaml | scene-config.yaml>",
+            file=sys.stderr,
+        )
         return 2
 
     manifest_path = Path(argv[1])
-    data = json.loads(manifest_path.read_text(encoding="utf-8"))
+
+    def load_manifest(path: Path) -> dict:
+        text = path.read_text(encoding="utf-8")
+        if path.suffix.lower() in (".yaml", ".yml"):
+            try:
+                import yaml
+            except Exception as exc:
+                raise SystemExit("Missing PyYAML. Install with: pip install pyyaml") from exc
+            return yaml.safe_load(text) or {}
+        return json.loads(text)
+
+    data = load_manifest(manifest_path)
+
+    if isinstance(data, dict) and "env" in data:
+        env = os.environ.copy()
+        env["SCENE_CONFIG_PATH"] = str(manifest_path)
+        scripts_dir = Path(__file__).resolve().parent
+        submit = scripts_dir / "submit_scene.sh"
+        print(
+            f"Submitting via SCENE_CONFIG_PATH={manifest_path}",
+            file=sys.stderr,
+        )
+        return subprocess.call(["bash", str(submit)], env=env)
 
     def req(path: str) -> str:
         """Fetch a required string value from a dotted-path in the manifest."""

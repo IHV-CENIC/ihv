@@ -4,14 +4,14 @@ set -euo pipefail
 # Mount Nautilus Ceph S3 prefixes to local directories using rclone.
 #
 # NOTE: This script is now a thin wrapper around:
-#   ./splat/scripts/mount_s3_bucket_root_rclone.sh --mode import-export
+#   ./splat/scripts/storage/mount_s3_bucket_root_rclone.sh --mode import-export
 #
 # This is the recommended local-mount approach on macOS (Homebrew no longer ships `s3fs`).
 # It mounts *two* prefixes:
 #   - import: `s3://$S3_BUCKET/$S3_PREFIX_IN`
 #   - export: `s3://$S3_BUCKET/$S3_PREFIX_OUT`
 #
-# Required env vars:
+# Required env vars (loaded from configs/storage.yaml by default):
 #   S3_BUCKET
 #   AWS_ACCESS_KEY_ID
 #   AWS_SECRET_ACCESS_KEY
@@ -20,7 +20,7 @@ set -euo pipefail
 #
 # Optional env vars:
 #   S3_ENDPOINT_URL         (default: https://s3-west.nrp-nautilus.io)
-#   MOUNT_ROOT              (default: <repo>/s3-mount)
+#   MOUNT_ROOT              (default: <repo>/splat/s3-mount)
 #   MOUNT_IMPORT            (default: $MOUNT_ROOT/import)
 #   MOUNT_EXPORT            (default: $MOUNT_ROOT/export)
 #   IMPORT_READONLY         (default: 1)
@@ -41,13 +41,17 @@ set -euo pipefail
 #   export AWS_ACCESS_KEY_ID='...'
 #   export AWS_SECRET_ACCESS_KEY='...'
 #   export RCLONE_BIN="$HOME/bin/rclone-official"   # if you installed the official binary here
-#   ./splat/scripts/mount_s3_import_export_rclone.sh
+#   ./splat/scripts/storage/mount_s3_import_export_rclone.sh
 #
 # Unmount:
-#   ./splat/scripts/unmount_rclone_local.sh <mount-path>
+#   ./splat/scripts/storage/unmount_rclone_local.sh <mount-path>
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-root="$(cd "${here}/.." && pwd)"
+root="$(cd "${here}/../.." && pwd)"
+
+# shellcheck source=../common.sh
+source "${here}/../common.sh"
+load_storage_config
 
 "${here}/mount_s3_bucket_root_rclone.sh" --mode import-export "$@"
 exit $?

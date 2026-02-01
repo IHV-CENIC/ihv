@@ -2,12 +2,28 @@
 set -euo pipefail
 
 # Source this file before calling `submit_scene.sh`.
+# Scene defaults now live in configs/scene.yaml.
 # Keep values scene-specific. Avoid committing secrets.
 
 # Optional: load site-local defaults (untracked). See `scripts/site_env.sh.example`.
-if [[ -f "$(dirname "${BASH_SOURCE[0]}")/site_env.sh" ]]; then
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+root="$(cd "${here}/.." && pwd)"
+
+if [[ -f "${here}/site_env.sh" ]]; then
 	# shellcheck disable=SC1091
-	source "$(dirname "${BASH_SOURCE[0]}")/site_env.sh"
+	source "${here}/site_env.sh"
+fi
+
+# Load YAML config (defaults). You can override with SCENE_CONFIG_PATH.
+# Set SCENE_CONFIG_OVERRIDE=1 to force YAML values to replace existing envs.
+# shellcheck source=./load_yaml_env.sh
+source "${here}/load_yaml_env.sh"
+SCENE_CONFIG_PATH="${SCENE_CONFIG_PATH:-${root}/configs/scene.yaml}"
+SCENE_CONFIG_OVERRIDE="${SCENE_CONFIG_OVERRIDE:-0}"
+if [[ -f "${SCENE_CONFIG_PATH}" ]]; then
+	load_yaml_env "${SCENE_CONFIG_PATH}" "${SCENE_CONFIG_OVERRIDE}"
+else
+	echo "WARN: scene config not found at ${SCENE_CONFIG_PATH}" >&2
 fi
 
 # Kubernetes
@@ -135,3 +151,5 @@ export COLMAP_NODE_SELECTOR="${COLMAP_NODE_SELECTOR:-}"
 # Leave empty to disable node affinity
 # Example: export TRAIN_NODE_SELECTOR="nvidia.com/gpu.product=Tesla-V100"
 export TRAIN_NODE_SELECTOR="${TRAIN_NODE_SELECTOR:-}"
+
+export SCENE_CONFIG_LOADED=1

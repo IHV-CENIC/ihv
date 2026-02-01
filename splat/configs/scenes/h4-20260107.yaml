@@ -1,0 +1,26 @@
+# H4 (2026-01-07) scene defaults.
+# No secrets here; assumes your namespace already has `s3-credentials` and your RWX PVC exists.
+
+env:
+  K8S_NAMESPACE: ordingj
+  PVC_NAME: splat-work
+  IMAGE_PULL_SECRET_NAME: gitlab-registry
+
+  COLMAP_IMAGE: gitlab-registry.nrp-nautilus.io/ordingj/ihv-splat/colmap-runner:20260123-0010
+  TRAIN_IMAGE: gitlab-registry.nrp-nautilus.io/ordingj/ihv-splat/splat-trainer:20260123-0010
+
+  SCENE_ID: H4-2026-01-07
+  RUN_ID: ""
+
+  S3_BUCKET: ihv-splat-ordingj-e9076de2
+  S3_PREFIX_IN: BLOCKS/H4/2026-1-7/images/
+  S3_PREFIX_IN_SOURCES: ""
+  S3_PREFIX_OUT: BLOCKS/H4/2026-1-7/splat/${RUN_ID}/
+  S3_SECRET_NAME: s3-credentials
+
+  COLMAP_PRESET: sequential
+  COLMAP_GPU_COUNT: 1
+  TRAIN_GPU_COUNT: 1
+
+  EXPORT_ARTIFACTS: 1
+  EXPORT_GAUSSIAN_SPLAT: 1

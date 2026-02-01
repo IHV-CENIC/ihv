@@ -3,11 +3,22 @@
 This repo is a framework for running a reproducible, per-scene pipeline on the NRP/Nautilus
 Kubernetes cluster:
 
-1. Stage inputs (images) from Ceph S3 to a workspace volume (PVC)
-2. Run COLMAP (SfM) to produce cameras/poses + (optional) undistorted images
-3. Convert outputs to your Gaussian Splatting trainer’s expected format
-4. Train 3D Gaussian Splatting on GPUs
-5. Upload artifacts (checkpoints / point clouds / renders) back to Ceph S3
+- mirror a local folder to ceph s3 storage - mostly comprised of image and video data collected
+  from various sources (mavic m3m and hero mini drones, insta360 camera) - organized by
+  block/date/source
+  - allow for manual processing of new/existing data
+- process new sets with COLMAP (SfM) to produce cameras/poses + (optional) undistorted images
+  for 3d gaussian splatting
+  - Stage inputs from Ceph S3 to node's ephemeral storage for max performance
+  - configure colmap parameters via config file
+  - tune config/resources for best performance on cluster
+  - Convert outputs to your Gaussian Splatting trainer’s expected format if necessary
+  - transfer to ceph storage
+- Train 3D Gaussian Splatting on GPUs
+  - use node's ephemeral storage for max performance
+  - Upload artifacts (checkpoints / point clouds / renders) back to Ceph S3
+- allow for manual processing of new/existing data - ability to rerun stages as needed -
+  ability to combine multiple sources for a single reconstruction (e.g., mini + m3m + 360)
 
 The design is optimized for Nautilus norms:
 
@@ -20,27 +31,27 @@ The design is optimized for Nautilus norms:
 
 - Fast turnaround vs. local runs by using cluster CPU/GPU resources
 - Reproducible runs (same containers + configs)
+- Wire in config files for custom runs/tuning without rebuilding images
 - Resumable workflow with clear artifacts per scene
 - No proprietary tooling: only free/open-source software
+- Efficient, well-documented codebase for easy maintenance and extension
 
 ## Architecture
 
-Per scene, we run two Jobs sharing a workspace PVC:
+Per scene, we run two Jobs:
 
 ### Job A: `colmap-sfm` (CPU/RAM, optional GPU)
 
-- Downloads images from Ceph S3 → `/work/input/images`
+- Copy images from Ceph S3 to node ephemeral storage (fastest I/O)
 - Extracts frames from videos if enabled (requires `EXTRACT_VIDEO_FRAMES=1`)
 - Runs COLMAP feature extraction / matching / mapping
-- Writes outputs to `/work/colmap/...` and copies them to a sibling `colmap/` directory next to
-  the processed images (default: `/work/input/colmap`)
-- Uploads COLMAP artifacts + logs back to Ceph S3 under `S3_PREFIX_OUT` (can be disabled with
-  `UPLOAD_S3=0`)
+- Uploads COLMAP artifacts + logs back to Ceph S3 in a `colmap/` subdirectory next to the
+  images
 
-**GPU acceleration:** The COLMAP runner image now uses a CUDA-enabled prebuilt COLMAP image
-(`colmap/colmap:20231022.10`) for GPU-accelerated feature extraction and matching. To enable:
+**GPU acceleration:** The COLMAP runner image uses a CUDA-enabled prebuilt COLMAP image
+(`colmap/colmap:20231022.10`) for GPU-accelerated feature extraction and matching.
 
-- Set `COLMAP_GPU_COUNT=1` in your scene environment
+- Set `COLMAP_GPU_COUNT=<number>` in config file
 - Ensure your COLMAP preset has GPU enabled (this repo defaults `sift_use_gpu`/ `match_use_gpu`
   to `true` in [splat/configs/colmap.yaml](splat/configs/colmap.yaml))
 
@@ -74,8 +85,8 @@ Recommended monitoring (avoid local polling loops):
 ./splat/scripts/check_job.sh <job-name> <namespace>
 ```
 
-H4 convenience env file (no secrets):
-[splat/scenes/h4-20260107.env.sh](splat/scenes/h4-20260107.env.sh)
+H4 convenience scene config (no secrets):
+[splat/configs/scenes/h4-20260107.yaml](splat/configs/scenes/h4-20260107.yaml)
 
 Tip: avoid local polling loops. For a quick, on-demand healthcheck of a build/job:
 
@@ -85,19 +96,46 @@ Tip: avoid local polling loops. For a quick, on-demand healthcheck of a build/jo
 
 ---
 
-## Repository layout (suggested)
+## Repository layout (splat/)
 
-. ├── images/ │ ├── colmap-runner/ # Dockerfile + scripts for COLMAP stage │ └──
-splat-trainer/ # Dockerfile + scripts for training stage ├── k8s/ │ ├── pvc.yaml │ ├── secrets/
-│ │ ├── s3-credentials-secret.yaml (template) │ │ └── image-pull-secret.yaml (optional) │ ├──
-jobs/ │ │ ├── colmap-sfm.job.yaml │ │ ├── train-3dgs.job.yaml │ │ └── upload.job.yaml (optional
-if you prefer separate upload step) │ │ └── scene-runner.job.yaml (server-side: orchestrates
-colmap → train) │ ├── rbac/ │ │ └── scene-runner.rbac.yaml │ └── kustomization.yaml # optional
-├── scripts/ │ ├── submit_scene.sh # submits jobs in order and waits │ ├──
-submit_scene_server.sh # submits a runner Job (no local waiting) │ ├── wait_job.sh │ ├──
-s3_sync_down.sh │ ├── s3_sync_up.sh │ └── scene_env.sh # scene-specific env vars └── configs/
-├── colmap.yaml # COLMAP params presets (sequential vs unordered) └── train.yaml # trainer
-params presets
+```text
+splat/
+├── CHANGELOG.md
+├── README.md
+├── TODO.md
+├── configs/
+│   ├── colmap.yaml            # COLMAP presets (sequential vs unordered)
+│   ├── scene.yaml             # Generic defaults (do not edit per-scene)
+│   ├── storage.yaml           # Storage defaults
+│   └── scenes/                # Per-scene YAML configs (copy example-scene.yaml)
+├── _wip/
+│   ├── argo/                   # Future Argo workflows (not part of main stack)
+│   └── helm/                   # Future Helm chart(s) (not part of main stack)
+├── data/
+│   └── BLOCKS/                # Example block data
+├── images/
+│   ├── colmap-runner/          # Dockerfile + scripts for COLMAP stage
+│   └── splat-trainer/          # Dockerfile + scripts for training stage
+├── k8s/
+│   ├── rbac/gitlab-rolebinding.yaml
+│   ├── configs/pvc.yaml
+│   ├── jobs/
+│   │   ├── colmap-sfm.job.yaml
+│   │   └── train-3dgs.job.yaml
+│   ├── pods/                   # Debug/utility pods
+│   ├── rbac/
+│   └── secrets/                # Secret templates
+├── s3-mount/
+│   ├── bucket/                 # Placeholders for mount paths
+│   ├── export/
+│   └── import/
+└── scripts/
+  ├── blocks_prefixes.py
+  ├── build_images_in_k8s.sh
+  ├── build_push.sh
+  ├── check_job.sh
+  └── ...
+```
 
 ---
 
@@ -153,8 +191,8 @@ PVC access mode choice:
   `/work/input/colmap`, `/work/colmap`, `/work/out`). Prefer uploading results to S3, then
   delete or re-create the per-scene PVC to reclaim space.
 - Debugging: you can mount the PVC using the debug pod
-  ([splat/k8s/pods/debug-pvc.pod.yaml](splat/k8s/pods/debug-pvc.pod.yaml)) and inspect what’s
-  consuming space.
+  ([splat/k8s/jobs/debug/debug-pvc.pod.yaml](splat/k8s/jobs/debug/debug-pvc.pod.yaml)) and
+  inspect what’s consuming space.
 
 ### Recommended PVC sizes per scene
 
@@ -218,12 +256,12 @@ All commands below assume you are running from the repo root.
 
 ### 1) Create PVC
 
-Edit `splat/k8s/pvc.yaml` for size and `storageClassName`, then:
+Edit `splat/configs/pvc.yaml` for size and `storageClassName`, then:
 
 Default in this repo: `storageClassName: rook-cephfs-pacific` (CephFS RWX; west-coast).
 
 ```bash
-kubectl -n <namespace> apply -f splat/k8s/pvc.yaml
+kubectl -n <namespace> apply -f splat/configs/pvc.yaml
 ```
 
 ### 2) Create S3 credentials secret
@@ -258,7 +296,7 @@ Create a bucket (if you don’t already have one):
 export K8S_NAMESPACE=<namespace>
 export S3_BUCKET=<your-bucket-name>
 
-./splat/scripts/create_s3_bucket.sh
+./splat/scripts/storage/create_s3_bucket.sh
 ```
 
 ### 3) Create COLMAP preset ConfigMap
@@ -485,47 +523,27 @@ export COLMAP_S3_CHECKPOINT_EVERY_SECONDS="0"
 export TRAIN_S3_CHECKPOINT_EVERY_SECONDS="0"
 ```
 
-**Option 2: Scene manifest file** (recommended for reproducibility)
+**Option 2: Scene config file (YAML)** (recommended)
 
-- Legacy single-source example:
-  [splat/scenes/example-scene.json](splat/scenes/example-scene.json)
-- Multi-source example:
-  [splat/scenes/example-scene-multisource.json](splat/scenes/example-scene-multisource.json)
-- Submit from manifest:
+Copy and modify the example scene config:
 
-```bash
-python3 splat/scripts/submit_scene_manifest.py splat/scenes/example-scene.json
-```
+- Single-source template:
+  [splat/configs/scenes/example-scene.yaml](splat/configs/scenes/example-scene.yaml)
+- Multi-source template:
+  [splat/configs/scenes/example-scene-multisource.yaml](splat/configs/scenes/example-scene-multisource.yaml)
 
-The manifest supports the same matching override as the env-based flow:
-
-- `colmap.preset`: selects the tuning preset (SIFT params, camera model, etc)
-- `colmap.matching`: optional override (`sequential` | `exhaustive` | empty)
-- `colmap.downscale_max_dim`: optional max dimension (0 = disabled)
-- `colmap.downscale_keep_originals`: 0/1 (keep `/work/input/images_original`)
-- `colmap.downscale_jpeg_quality`: ffmpeg qscale for JPEG outputs
-- `colmap.skip_sfm_if_present`: 0/1 (skip COLMAP if outputs exist on PVC)
-- `colmap.force_sfm`: 0/1 (clear `/work/colmap` and rerun; copy refreshes)
-- `colmap.s3_checkpoint_after_phases`: 0/1 (upload after each phase)
-- `colmap.s3_checkpoint_every_seconds`: integer seconds (0 = disabled)
-- `train.s3_checkpoint_every_seconds`: integer seconds (0 = disabled)
-
-### Option 3: Convenience scene env files
-
-- Single-source H4 example: [splat/scenes/h4-20260107.env.sh](splat/scenes/h4-20260107.env.sh)
-- Multi-source H4 example:
-  [splat/scenes/h4-20260107-multisource.env.sh](splat/scenes/h4-20260107-multisource.env.sh)
-
-Usage:
+New scenes **should be copied/modified based on** `example-scene.yaml`.
 
 ```bash
-# Single source (mini only)
-export SOURCE_NAME=mini
-source ./scenes/h4-20260107-multisource.env.sh
+# Copy the template and edit values
+cp splat/configs/scenes/example-scene.yaml splat/configs/scenes/my-scene.yaml
 
-# Multi-source (combine all)
-unset SOURCE_NAME
-source ./scenes/h4-20260107-multisource.env.sh
+# Point the loader at your scene config
+export SCENE_CONFIG_PATH=./configs/scenes/my-scene.yaml
+source ./scripts/scene_env.sh
+
+# Submit locally (or use submit_scene_server.sh)
+./scripts/submit_scene.sh
 ```
 
 ---
@@ -547,64 +565,22 @@ source ./scripts/scene_env.sh
 Option B: submit server-side runner Job (recommended if you want to disconnect)
 
 ```bash
+export SCENE_CONFIG_PATH=./configs/scenes/my-scene.yaml
 source ./scripts/scene_env.sh
-
-# Optional: run uploads as a separate CPU Job after training
-# export SUBMIT_UPLOAD_JOB=1
 
 ./scripts/submit_scene_server.sh
 ```
 
 ---
 
-## Run via Argo Workflows (if installed)
+## Argo/Helm (future work)
 
-This requires Argo Workflows CRDs in your cluster. Quick check:
+Argo workflows and Helm assets were moved to splat/\_wip to keep the main stack focused. Treat
+them as future work and keep the current pipeline centered on Kubernetes Jobs.
 
-```bash
-kubectl get crd workflows.argoproj.io
-```
+---
 
-This uses the same two containers and the same PVC/S3 approach, but runs as a DAG.
-
-1. Set GPU concurrency (semaphore)
-
-```bash
-kubectl apply -f splat/k8s/argo/gpu-semaphore.configmap.yaml
-```
-
-1. Submit the workflow
-
-The workflow manifest is
-[splat/k8s/argo/colmap-train.workflow.yaml](splat/k8s/argo/colmap-train.workflow.yaml). Submit
-it with parameters:
-
-```bash
-argo submit -n <namespace> -f splat/k8s/argo/colmap-train.workflow.yaml \
-  -p pvcName=<pvc-name> \
-  -p colmapImage=<registry>/<namespace>/colmap-runner:latest \
-  -p trainImage=<registry>/<namespace>/splat-trainer:latest \
-  -p s3SecretName=s3-credentials \
-  -p s3Bucket=<bucket> \
-  -p s3PrefixIn=<prefix-to-images> \
-  -p s3PrefixOut=<prefix-to-artifacts> \
-  -p s3EndpointUrl=http://rook-ceph-rgw-nautiluss3.rook \
-  -p colmapPreset=sequential \
-  -p colmapMatching=sequential \
-  -p colmapDownscaleMaxDim=1600 \
-  -p colmapDownscaleKeepOriginals=0 \
-  -p colmapDownscaleJpegQuality=2 \
-  -p skipSfmIfPresent=1 \
-  -p forceSfm=0 \
-  -p trainGpuCount=1 \
-  -p sceneId=<scene-id> \
-  -p runId=<run-id>
-```
-
-This workflow uploads per-step logs as Argo artifacts to S3 under:
-
-- `s3://<bucket>/<s3PrefixOut>/argo/<workflow-name>/colmap/logs.tgz`
-- `s3://<bucket>/<s3PrefixOut>/argo/<workflow-name>/train/logs.tgz`
+## Kustomize (optional)
 
 Kustomize option (per-scene overlays):
 
@@ -641,24 +617,41 @@ cd splat
 export RUN_ID=${RUN_ID:-$(date +%Y%m%d-%H%M%S)}
 
 # Load the H4 defaults (no secrets in this file):
-source ./scenes/h4-20260107.env.sh
+export SCENE_CONFIG_PATH=./configs/scenes/h4-20260107.yaml
+source ./scripts/scene_env.sh
 
 # If your images are in a private registry, ensure this is set to a docker-registry Secret name
-# in your namespace (the H4 env file defaults to `gitlab-registry`).
+# in your namespace (the H4 scene config defaults to `gitlab-registry`).
 # export IMAGE_PULL_SECRET_NAME=gitlab-registry
 
 # You must set these to images you built/pushed to an accessible registry
-# (or keep the defaults from the env file if they match your pushed tags).
+# (or keep the defaults from the scene config if they match your pushed tags).
 export COLMAP_IMAGE=${COLMAP_IMAGE:?set COLMAP_IMAGE}
 export TRAIN_IMAGE=${TRAIN_IMAGE:?set TRAIN_IMAGE}
-
-# Optional: run uploads outside the GPU pod
-# export SUBMIT_UPLOAD_JOB=1
 
 ./scripts/submit_scene_server.sh
 ```
 
 ### Step 2: Check status (one-shot, no polling)
+
+### Manual job templates (use for ad-hoc runs)
+
+These templates are kept for manual runs and are **not** required for the main pipeline
+(COLMAP + training already handle uploads/exports in-container).
+
+- `splat/k8s/jobs/export-splat.job.yaml`
+  - Purpose: run `ns-export gaussian-splat` and upload `/work/out/exports` to S3.
+  - Required placeholders: `__TRAIN_IMAGE__`, `__S3_SECRET_NAME__`, `__S3_BUCKET__`,
+    `__S3_PREFIX_OUT__`, `__PVC_NAME__`, `__SCENE_ID__`, `__RUN_ID__`.
+  - Optional placeholder: `__IMAGE_PULL_SECRET_NAME__` if using a private registry.
+
+- `splat/k8s/jobs/upload-buildctx.job.yaml`
+  - Purpose: upload a build context tarball to S3 for in-cluster Kaniko builds.
+  - Required placeholders: `__S3_SECRET_NAME__`, `__S3_CONTEXT_BUCKET__`, `__S3_CONTEXT_KEY__`.
+
+To run manually, copy the template, replace the placeholders with your values, and apply it
+with `kubectl`. The templates are intentionally explicit so you can use them without any
+submission scripts.
 
 ### Working with S3 storage locally
 
@@ -691,60 +684,60 @@ export AWS_SECRET_ACCESS_KEY='...'
 # If you installed the official rclone binary somewhere non-default:
 # export RCLONE_BIN=$HOME/bin/rclone-official
 
-./splat/scripts/mount_s3_import_export_rclone.sh
+./splat/scripts/storage/mount_s3_import_export_rclone.sh
 
 # If you want to traverse the entire bucket (all prefixes), mount the bucket root instead:
-# ./splat/scripts/mount_s3_bucket_root_rclone.sh
+# ./splat/scripts/storage/mount_s3_bucket_root_rclone.sh
 
 # Linux alternative (mount whole bucket with s3fs):
-# ./splat/scripts/mount_s3_local.sh
+# ./splat/scripts/storage/mount_s3_local.sh
 ```
 
 By default, this mounts:
 
-- Import prefix (`S3_PREFIX_IN`) at `./s3-mount/import`
-- Export prefix (`S3_PREFIX_OUT`) at `./s3-mount/export`
+- Import prefix (`S3_PREFIX_IN`) at `./splat/s3-mount/import`
+- Export prefix (`S3_PREFIX_OUT`) at `./splat/s3-mount/export`
 
 If you mount the bucket root instead, it mounts:
 
-- Bucket root (`s3://$S3_BUCKET/`) at `./s3-mount/bucket`
+- Bucket root (`s3://$S3_BUCKET/`) at `./splat/s3-mount/bucket`
 
 You can then browse and transfer files:
 
 ```bash
 # Browse bucket contents
-ls -lh s3-mount/import/
-ls -lh s3-mount/export/
+ls -lh splat/s3-mount/import/
+ls -lh splat/s3-mount/export/
 
 # Copy files to S3
-cp -r my-images/ s3-mount/import/
+cp -r my-images/ splat/s3-mount/import/
 
 # Copy files from S3
-cp -r s3-mount/export/ ./local-output/
+cp -r splat/s3-mount/export/ ./local-output/
 ```
 
 To unmount:
 
 ```bash
-./splat/scripts/unmount_rclone_local.sh s3-mount/import
-./splat/scripts/unmount_rclone_local.sh s3-mount/export
-./splat/scripts/unmount_rclone_local.sh s3-mount/bucket
+./splat/scripts/storage/unmount_rclone_local.sh splat/s3-mount/import
+./splat/scripts/storage/unmount_rclone_local.sh splat/s3-mount/export
+./splat/scripts/storage/unmount_rclone_local.sh splat/s3-mount/bucket
 # Or manually:
-#   macOS: umount ./s3-mount
-#   Linux: fusermount -u ./s3-mount
+#   macOS: umount ./splat/s3-mount
+#   Linux: fusermount -u ./splat/s3-mount
 ```
 
 **Custom mount point:**
 
 ```bash
 export MOUNT_POINT=/mnt/my-s3-bucket
-./splat/scripts/mount_s3_local.sh
+./splat/scripts/storage/mount_s3_local.sh
 
 # For rclone mounts, override MOUNT_ROOT/MOUNT_IMPORT/MOUNT_EXPORT instead:
 #   export MOUNT_ROOT=/mnt/my-s3-bucket
 #   export MOUNT_IMPORT=/mnt/my-s3-bucket/import
 #   export MOUNT_EXPORT=/mnt/my-s3-bucket/export
-#   ./splat/scripts/mount_s3_import_export_rclone.sh
+#   ./splat/scripts/storage/mount_s3_import_export_rclone.sh
 ```
 
 **Notes:**
@@ -960,10 +953,12 @@ When `UPLOAD_S3=1`, exports are uploaded under the `exports/` sub-prefix:
 For S3 uploads, the training container syncs the output directory to
 `s3://$S3_BUCKET/$S3_PREFIX_OUT` when `UPLOAD_S3=1`.
 
-Validation (2026-01-21): H4 sample exports under `s3-mount/bucket/BLOCKS/H4/2026-1-7/splat/`
-include `exports/splat.ply` files with standard Nerfstudio PLY headers (`binary_little_endian`,
-`end_header`). No block-specific fixes were required based on header inspection; open in your
-preferred viewer (Meshlab/CloudCompare) to confirm full rendering.
+Validation (2026-01-21): H4 sample exports under
+`splat/s3-mount/bucket/BLOCKS/H4/2026-1-7/splat/` include `exports/splat.ply` files with
+standard Nerfstudio PLY headers (`binary_little_endian`, `end_header`). No block-specific fixes
+were required based on header inspection; open in your preferred viewer (Meshlab/CloudCompare)
+ere required based on header inspection; open in your preferred viewer (Meshlab/CloudCompare)
+to confirm full rendering.
 
 If you want uploads to run as a separate CPU Job (instead of inside the GPU training pod), set
 `SUBMIT_UPLOAD_JOB=1` when calling `./scripts/submit_scene.sh`. This defaults the training job
@@ -987,47 +982,10 @@ Workflow file: [.github/workflows/splat-images.yml](.github/workflows/splat-imag
 
 ---
 
-## Helm (optional): Argo WorkflowTemplate chart
+## Helm (future work)
 
-If you prefer Helm for installing the Argo semaphore + a reusable `WorkflowTemplate`, see:
-
-- Chart: [splat/helm/splat-argo](splat/helm/splat-argo)
-
-Install (example):
-
-```bash
-helm upgrade --install splat-argo ./splat/helm/splat-argo -n <namespace>
-```
-
-Validate the chart renders cleanly (recommended if you use format-on-save):
-
-```bash
-./splat/scripts/validate_helm_splat_argo.sh
-```
-
-Then submit via Argo using the installed template:
-
-```bash
-argo submit -n <namespace> --from workflowtemplate/splat-pipeline \
-  -p pvcName=<pvc-name> \
-  -p colmapImage=<registry>/<namespace>/colmap-runner:latest \
-  -p trainImage=<registry>/<namespace>/splat-trainer:latest \
-  -p s3SecretName=s3-credentials \
-  -p s3Bucket=<bucket> \
-  -p s3PrefixIn=<prefix-to-images> \
-  -p s3PrefixOut=<prefix-to-artifacts> \
-  -p s3EndpointUrl=http://rook-ceph-rgw-nautiluss3.rook \
-  -p colmapPreset=sequential \
-  -p colmapMatching=sequential \
-  -p colmapDownscaleMaxDim=1600 \
-  -p colmapDownscaleKeepOriginals=0 \
-  -p colmapDownscaleJpegQuality=2 \
-  -p skipSfmIfPresent=1 \
-  -p forceSfm=0 \
-  -p trainGpuCount=1 \
-  -p sceneId=<scene-id> \
-  -p runId=<run-id>
-```
+Helm packaging for Argo workflows is parked under splat/\_wip. It is intentionally out of the
+main stack until we revisit it.
 
 ---
 
@@ -1111,7 +1069,6 @@ COLMAP OOMKilled (feature extraction / matching / mapping)
 Training job stuck Pending (no GPU)
 
 - Confirm your Job requests a GPU (`nvidia.com/gpu: 1`) and your namespace can schedule GPUs.
-- If using Argo, ensure the GPU semaphore ConfigMap exists and has capacity.
 - Use `TRAIN_NODE_SELECTOR` to target a specific GPU type if needed.
 
 Bad matches / poor reconstruction

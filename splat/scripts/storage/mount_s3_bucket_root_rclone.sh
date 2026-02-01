@@ -6,14 +6,14 @@ set -euo pipefail
 # This is useful when you want to traverse multiple prefixes (e.g. BLOCKS/, exports/, etc)
 # rather than mounting a single import/export prefix.
 #
-# Required env vars:
+# Required env vars (loaded from configs/storage.yaml by default):
 #   S3_BUCKET
 #   AWS_ACCESS_KEY_ID
 #   AWS_SECRET_ACCESS_KEY
 #
 # Optional env vars:
 #   S3_ENDPOINT_URL   (default: https://s3-west.nrp-nautilus.io)
-#   MOUNT_POINT       (default: <repo>/s3-mount/bucket)
+#   MOUNT_POINT       (default: <repo>/splat/s3-mount/bucket)
 #   RCLONE_BIN        (default: rclone)
 #   RCLONE_DAEMON     (default: 1)
 #   RCLONE_LOG_LEVEL  (default: INFO)
@@ -25,7 +25,11 @@ set -euo pipefail
 # - Requires macFUSE: `brew install --cask macfuse` (reboot may be required)
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-root="$(cd "${here}/.." && pwd)"
+root="$(cd "${here}/../.." && pwd)"
+
+# shellcheck source=../common.sh
+source "${here}/../common.sh"
+load_storage_config
 
 usage() {
 	cat <<EOF
@@ -56,13 +60,6 @@ Import/export mode options:
 EOF
 }
 
-require() {
-	local name="$1"
-	if [[ -z "${!name:-}" ]]; then
-		echo "Missing required env var: ${name}" >&2
-		exit 2
-	fi
-}
 
 resolve_rclone_bin() {
 	: "${RCLONE_BIN:=}"

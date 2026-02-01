@@ -2,7 +2,7 @@
 set -euo pipefail
 
 # Submits a simple GPU smoke-test Job using the trainer image.
-# Required env vars:
+# Required env vars (loaded from configs/scene.yaml by default):
 #   K8S_NAMESPACE
 #   TRAIN_IMAGE
 # Optional:
@@ -12,16 +12,9 @@ set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="$(cd "${here}/.." && pwd)"
 
-# require validates that an environment variable is set and non-empty.
-# Args:
-#   $1: env var name
-require() {
-	local name="$1"
-	if [[ -z "${!name:-}" ]]; then
-		echo "Missing required env var: ${name}" >&2
-		exit 2
-	fi
-}
+# shellcheck source=../common.sh
+source "${root}/scripts/common.sh"
+load_scene_config
 
 require K8S_NAMESPACE
 require TRAIN_IMAGE

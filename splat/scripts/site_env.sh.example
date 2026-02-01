@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Site-local defaults for Nautilus runs.
+# Site-local overrides for Nautilus runs.
 #
 # Copy to `site_env.sh` (which is gitignored) and fill in your values.
+# These values override configs/scene.yaml (and any SCENE_CONFIG_PATH) because
+# site_env.sh is sourced before YAML loading.
 
 # Kubernetes
 export K8S_NAMESPACE="ordingj"

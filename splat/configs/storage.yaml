@@ -1,0 +1,45 @@
+# Storage defaults for splat/scripts/storage/*.sh and upload_local_images.sh.
+# Values under env map 1:1 to variables used by scripts.
+# Leave empty ("" or null) to preserve script defaults.
+
+env:
+  # Kubernetes
+  K8S_NAMESPACE: ordingj
+
+  # Ceph S3
+  S3_BUCKET: ihv-splat-ordingj-e9076de2
+  S3_ENDPOINT_URL: https://s3-west.nrp-nautilus.io
+  S3_SECRET_NAME: s3-credentials
+  S3_PREFIX_IN: ""
+  S3_PREFIX_OUT: ""
+
+  # Build context upload
+  S3_CONTEXT_BUCKET: ihv-splat-ordingj-e9076de2
+  S3_CONTEXT_KEY: buildctx/splat-buildctx-latest.tgz
+
+  # Local upload
+  LOCAL_IMAGES_DIR: ""
+
+  # Credentials (avoid committing real values)
+  AWS_ACCESS_KEY_ID: ""
+  AWS_SECRET_ACCESS_KEY: ""
+
+  # Optional: load AWS creds + endpoint from the k8s Secret (requires kubectl)
+  STORAGE_LOAD_K8S_SECRET: 1
+
+  # Rclone
+  RCLONE_BIN: ""
+  RCLONE_DAEMON: 1
+  RCLONE_LOG_LEVEL: INFO
+  RCLONE_IMPORT_OPTS: ""
+  RCLONE_EXPORT_OPTS: ""
+
+  # Mounts
+  MOUNT_POINT: ""
+  MOUNT_ROOT: ""
+  MOUNT_IMPORT: ""
+  MOUNT_EXPORT: ""
+  IMPORT_READONLY: 1
+
+  # s3fs
+  S3FS_OPTS: allow_other,use_path_request_style,default_acl=private,enable_noobj_cache
