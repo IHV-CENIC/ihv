@@ -91,7 +91,8 @@ This repo includes minimal manifests for running the MCP server as a Deployment 
 the in-cluster Qdrant Service (`http://qdrant:6333`).
 
 Build and push an MCP-only image (no Qdrant) using [Dockerfile.mcp](Dockerfile.mcp), then
-update `image: ihv-mcp:latest` in [k8s/mcp/mcp.yaml](k8s/mcp/mcp.yaml) to your registry.
+update `image: joeording3/ihv-mcp:latest` in [k8s/mcp/mcp.yaml](k8s/mcp/mcp.yaml) to your
+registry.
 
 If you are deploying to NRP Nautilus (or any linux/amd64 cluster), ensure the image you push is
 linux/amd64 compatible.
@@ -109,25 +110,27 @@ Persistent storage (recommended):
   - `ihv-mcp-data` (ReadWriteOnce) mounted at `/storage/data` (server-local state)
 - Ingestion Jobs use a shared index state PVC:
   - `ihv-index-state` (ReadWriteMany via `rook-cephfs`) mounted at `/storage/data` for
-    ingestion-only state (`/app/data/index_state.json`)
+    ingestion-only state (`/storage/data/index_state.json`)
 - On container start, the pod symlinks `/app/papers -> /storage/papers` and
   `/app/data -> /storage/data`.
 - The Deployment uses `strategy: Recreate` for conservative rollouts.
+- The Deployment manifest disables hybrid retrieval by default (`HYBRID_RETRIEVAL=0`). Set it
+  to `1` to enable BM25 fusion.
 - The manifest includes a CronJob that restarts the Deployment every 48 hours at 02:00 (cluster
   time) using the `ihv-mcp-restart` service account.
 
 To upload PDFs into the running pod:
 
 ```bash
-pod=$(kubectl -n ordingj get pod -l app=ihv-mcp -o jsonpath='{.items[0].metadata.name}')
-kubectl -n ordingj cp papers/. "$pod":/app/papers/
+pod=$(kubectl -n ihv-cenic get pod -l app=ihv-mcp -o jsonpath='{.items[0].metadata.name}')
+kubectl -n ihv-cenic cp papers/. "$pod":/app/papers/
 ```
 
 If `kubectl cp` fails on macOS (some tar/filename edge cases), use a tar stream instead:
 
 ```bash
-pod=$(kubectl -n ordingj get pod -l app=ihv-mcp -o jsonpath='{.items[0].metadata.name}')
-tar -cf - -C papers . | kubectl -n ordingj exec -i "$pod" -- tar -xf - -C /app/papers
+pod=$(kubectl -n ihv-cenic get pod -l app=ihv-mcp -o jsonpath='{.items[0].metadata.name}')
+tar -cf - -C papers . | kubectl -n ihv-cenic exec -i "$pod" -- tar -xf - -C /app/papers
 ```
 
 Expose it via Ingress:
@@ -141,14 +144,14 @@ Notes:
 - NRP Nautilus: the Ingress manifest is configured for `ingressClassName: haproxy` and a
   `*.nrp-nautilus.io` hostname (see <https://nrp.ai/documentation/userdocs/tutorial/basic2/>).
 - Choose a unique host under `*.nrp-nautilus.io` and your namespace (this repo currently uses
-  `ihv-mcp-ordingj.nrp-nautilus.io` in [k8s/mcp/ingress.yaml](k8s/mcp/ingress.yaml)).
+  `mcp-ihv-cenic.nrp-nautilus.io` in [k8s/mcp/ingress.yaml](k8s/mcp/ingress.yaml)).
 - The MCP server serves SSE at `/sse/` (so your external URL should end in `/sse/`). For
   convenience, `/sse` redirects → `/sse/`.
 
 Verify external access (HTTPS):
 
 ```bash
-curl -fsS -i https://ihv-mcp-ordingj.nrp-nautilus.io/health
+curl -fsS -i https://mcp-ihv-cenic.nrp-nautilus.io/health
 ```
 
 Expected response:
@@ -163,12 +166,16 @@ pod as shown above), then run ingestion inside the cluster. The recommended appr
 the ingestion Job manifest:
 
 ```bash
-kubectl -n ordingj delete job ihv-ingest-gpu --ignore-not-found
-kubectl -n ordingj apply -f k8s/mcp/ingest-gpu-job.yaml
-kubectl -n ordingj logs -f job/ihv-ingest-gpu
+kubectl -n ihv-cenic delete job ihv-ingest-gpu --ignore-not-found
+kubectl -n ihv-cenic apply -f k8s/mcp/ingest-gpu-job.yaml
+kubectl -n ihv-cenic logs -f job/ihv-ingest-gpu
 ```
 
 If your Qdrant requires auth, set `QDRANT_API_KEY` in the Job env (see the manifest).
+
+Note: the Job args include `--force` (full reindex) and the manifest pins `qdrant` via
+`hostAliases`. Remove `--force` for incremental indexing and update/remove the host alias if
+you use the in-cluster Service DNS.
 
 ### Optional: hierarchical parent/child indexing
 
@@ -193,7 +200,7 @@ Indexing state notes:
 This repo includes a helper that prints total points and the breakdown by `chunk_level`:
 
 ```bash
-kubectl -n ordingj port-forward svc/qdrant 6333:6333
+kubectl -n ihv-cenic port-forward svc/qdrant 6333:6333
 python scripts/qdrant_counts.py --url http://127.0.0.1:6333 --collection ihv_chunks
 ```
 
@@ -317,9 +324,9 @@ Notes:
 Run ingestion on GPU (recommended, keeps the MCP server Deployment unchanged):
 
 ```bash
-kubectl -n ordingj delete job ihv-ingest-gpu --ignore-not-found
-kubectl -n ordingj apply -f k8s/mcp/ingest-gpu-job.yaml
-kubectl -n ordingj logs -f job/ihv-ingest-gpu
+kubectl -n ihv-cenic delete job ihv-ingest-gpu --ignore-not-found
+kubectl -n ihv-cenic apply -f k8s/mcp/ingest-gpu-job.yaml
+kubectl -n ihv-cenic logs -f job/ihv-ingest-gpu
 ```
 
 ## 5) Connect it to ChatGPT

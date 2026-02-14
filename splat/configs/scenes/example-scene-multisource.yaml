@@ -3,7 +3,7 @@
 # Use S3_PREFIX_IN_SOURCES (comma-separated list) and keep S3_PREFIX_IN empty.
 
 env:
-  K8S_NAMESPACE: ordingj
+  K8S_NAMESPACE: ihv-cenic
   PVC_NAME: splat-work
   IMAGE_PULL_SECRET_NAME: ""
 

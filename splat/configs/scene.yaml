@@ -4,7 +4,7 @@
 
 env:
   # Kubernetes
-  K8S_NAMESPACE: ordingj
+  K8S_NAMESPACE: ihv-cenic
   PVC_NAME: splat-work
   IMAGE_PULL_SECRET_NAME: gitlab-registry
 
@@ -17,7 +17,7 @@ env:
   RUN_ID: "" # auto if empty
 
   # S3 / Ceph
-  S3_BUCKET: ihv-splat-ordingj-e9076de2
+  S3_BUCKET: ihv-cenic-s3
   S3_PREFIX_IN: BLOCKS/H4/2026-1-7/images/
   S3_PREFIX_IN_SOURCES: ""
   S3_PREFIX_OUT: BLOCKS/H4/2026-1-7/splat/${RUN_ID}/

@@ -34,7 +34,7 @@ set -euo pipefail
 #   - Linux: rclone from your package manager is usually fine
 #
 # Usage:
-#   export S3_BUCKET=ihv-splat-ordingj-xxxx
+#   export S3_BUCKET=ihv-cenic-s3
 #   export S3_PREFIX_IN=BLOCKS/H4/2026-1-7/mini/images/
 #   export S3_PREFIX_OUT=BLOCKS/H4/2026-1-7/mini/splat/${RUN_ID}/
 #   export S3_ENDPOINT_URL=https://s3-west.nrp-nautilus.io

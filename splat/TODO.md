@@ -23,10 +23,10 @@ This doc only tracks remaining work. Completed milestones are recorded in CHANGE
 ## Current status (2026-01-19)
 
 - COLMAP runner rebuilt with EGL/GL deps + headless OpenGL envs; new tag:
-  `gitlab-registry.nrp-nautilus.io/ordingj/ihv-splat/colmap-runner:20260119-212300`
+  `gitlab-registry.nrp-nautilus.io/ihv-cenic/ihv-splat/colmap-runner:20260119-212300`
 - COLMAP job template now mounts `colmap-config-threads` and sets
   `COLMAP_CONFIG_PATH=/work/config/colmap.yaml` by default.
-- Build context available via GitLab repo (`https://gitlab.nrp-nautilus.io/ordingj/ihv.git`)
+- Build context available via GitLab repo (`https://gitlab.nrp-nautilus.io/ihv-cenic/ihv.git`)
   for in-cluster Kaniko builds.
 
 Helper: use `./splat/scripts/check_job.sh <job> <ns>` for quick status/log tails.
@@ -37,7 +37,7 @@ Helper: use `./splat/scripts/check_job.sh <job> <ns>` for quick status/log tails
   - [x] increase COLMAP thread counts for unordered preset (sift/match threads = 8)
   - [x] add EGL/GL dependencies to colmap-runner for headless OpenGL
   - [x] rebuild colmap-runner via in-cluster Kaniko using GitLab repo
-        (`gitlab-registry.nrp-nautilus.io/ordingj/ihv-splat/colmap-runner:20260119-134614`)
+        (`gitlab-registry.nrp-nautilus.io/ihv-cenic/ihv-splat/colmap-runner:20260119-134614`)
   - [x] wire colmap-config-threads ConfigMap + COLMAP_CONFIG_PATH into colmap-sfm.job.yaml to
         avoid manual patching
   - [x] add COLMAP image/version log markers and optional verify_run image check
@@ -52,10 +52,10 @@ Helper: use `./splat/scripts/check_job.sh <job> <ns>` for quick status/log tails
       each job
 
 - [x] Rebuild/push the colmap-runner image so the new copy behavior takes effect.
-      (`gitlab-registry.nrp-nautilus.io/ordingj/ihv-splat/colmap-runner:20260119-212300`)
+      (`gitlab-registry.nrp-nautilus.io/ihv-cenic/ihv-splat/colmap-runner:20260119-212300`)
 - [/] Rebuild/push the splat-trainer image so it reads from the new colmap/ location. - Done:
   build-train-20260119-215351 - New tag:
-  gitlab-registry.nrp-nautilus.io/ordingj/ihv-splat/splat-trainer:20260119-212300
+  gitlab-registry.nrp-nautilus.io/ihv-cenic/ihv-splat/splat-trainer:20260119-212300
 - [x] Update your scene envs/templates to point at the new image tags; optionally set
       COLMAP_OUTPUT_DIR if you want a non-default path.
 

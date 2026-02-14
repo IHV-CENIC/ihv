@@ -20,7 +20,7 @@ spec:
   ingressClassName: haproxy
   rules:
     # NOTE: Choose a unique subdomain under *.nrp-nautilus.io.
-    - host: ihv-mcp-ordingj.nrp-nautilus.io
+    - host: mcp-ihv-cenic.nrp-nautilus.io
       http:
         paths:
           - path: /
@@ -32,4 +32,4 @@ spec:
                   number: 9291
   tls:
     - hosts:
-        - ihv-mcp-ordingj.nrp-nautilus.io
+        - mcp-ihv-cenic.nrp-nautilus.io

@@ -13,7 +13,7 @@
 
 - Rebuild the COLMAP runner image with EGL/GL dependencies and headless OpenGL envs to fix GPU
   feature extraction failures (`context_.create()`).
-  - Image: `gitlab-registry.nrp-nautilus.io/ordingj/ihv-splat/colmap-runner:20260119-134614`
+  - Image: `gitlab-registry.nrp-nautilus.io/ihv-cenic/ihv-splat/colmap-runner:20260119-134614`
   - Dockerfile: [splat/images/colmap-runner/Dockerfile](splat/images/colmap-runner/Dockerfile)
 - Wire the COLMAP preset override via ConfigMap into the COLMAP Job template so runs no longer
   need manual patching; set `COLMAP_CONFIG_PATH` and mount `colmap-config-threads`.

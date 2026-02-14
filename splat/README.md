@@ -71,11 +71,11 @@ COLMAP preset; the base image already includes CUDA-enabled COLMAP.
 
 - COLMAP runner rebuilt with EGL/GL dependencies and headless OpenGL envs to avoid
   `context_.create()` failures during GPU feature extraction.
-  - Image: `gitlab-registry.nrp-nautilus.io/ordingj/ihv-splat/colmap-runner:20260119-212300`
+  - Image: `gitlab-registry.nrp-nautilus.io/ihv-cenic/ihv-splat/colmap-runner:20260119-212300`
 - COLMAP job template now mounts the `colmap-config-threads` ConfigMap by default and sets
   `COLMAP_CONFIG_PATH=/work/config/colmap.yaml` for preset overrides.
 - Splat trainer rebuilt with export upload step enabled:
-  - Image: `gitlab-registry.nrp-nautilus.io/ordingj/ihv-splat/splat-trainer:20260119-212300`
+  - Image: `gitlab-registry.nrp-nautilus.io/ihv-cenic/ihv-splat/splat-trainer:20260119-212300`
   - Prior run `20260119-000001` required a one-off export sync; new runs should upload
     `exports/splat.ply` automatically under `S3_PREFIX_OUT/exports/`.
 
@@ -465,7 +465,7 @@ Single-source example:
 
 ```bash
 export SCENE_ID="H4-2026-01-07-mini"
-export S3_BUCKET="ihv-splat-ordingj-xxxx"
+export S3_BUCKET="ihv-cenic-s3"
 export S3_PREFIX_IN="BLOCKS/H4/2026-1-7/mini/images/"
 export S3_PREFIX_OUT="BLOCKS/H4/2026-1-7/mini/splat/${RUN_ID}/"
 # Leave S3_PREFIX_IN_SOURCES empty for single-source mode
@@ -501,7 +501,7 @@ Multi-source example:
 
 ```bash
 export SCENE_ID="H4-2026-01-07-combined"
-export S3_BUCKET="ihv-splat-ordingj-xxxx"
+export S3_BUCKET="ihv-cenic-s3"
 # Set S3_PREFIX_IN_SOURCES to comma-separated list
 export S3_PREFIX_IN_SOURCES="BLOCKS/H4/2026-1-7/mini/images/,BLOCKS/H4/2026-1-7/m3m/images/,BLOCKS/H4/2026-1-7/360/images/"
 export S3_PREFIX_IN=""  # Empty signals multi-source mode
@@ -599,14 +599,14 @@ kubectl apply -k splat/k8s/overlays/example-scene
 
 This quickstart assumes your H4 images are already in Ceph S3:
 
-- `s3://ihv-splat-ordingj-e9076de2/BLOCKS/H4/2026-1-7/images/`
+- `s3://ihv-cenic-s3/BLOCKS/H4/2026-1-7/images/`
 
 If you need to upload from your laptop anyway, see
 [Uploading local images to Ceph S3](#uploading-local-images-to-ceph-s3).
 
 ### Step 1: Run COLMAP → train on Nautilus (server-side)
 
-This uses the in-cluster endpoint stored in your `ordingj/s3-credentials` Secret:
+This uses the in-cluster endpoint stored in your `ihv-cenic/s3-credentials` Secret:
 
 - `S3_ENDPOINT_URL=http://rook-ceph-rgw-nautiluss3.rook`
 

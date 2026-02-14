@@ -9,7 +9,7 @@ set -euo pipefail
 #
 # Usage:
 #   # Values load from configs/storage.yaml by default (or set explicitly)
-#   export K8S_NAMESPACE=ordingj
+#   export K8S_NAMESPACE=ihv-cenic
 #   export S3_BUCKET=my-bucket-name
 #   ./splat/scripts/storage/create_s3_bucket.sh
 
@@ -47,6 +47,6 @@ render "${root}/k8s/jobs/s3-mkbucket.job.yaml" >"${tmpdir}/s3-mkbucket.job.yaml"
 job="s3-mkbucket-${run_id}"
 
 kubectl -n "$K8S_NAMESPACE" apply -f "${tmpdir}/s3-mkbucket.job.yaml"
-"${here}/wait_job.sh" "$job" "$K8S_NAMESPACE"
+"${root}/scripts/wait_job.sh" "$job" "$K8S_NAMESPACE"
 
 echo "OK: bucket ready: ${S3_BUCKET}" >&2

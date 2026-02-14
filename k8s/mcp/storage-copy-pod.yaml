@@ -5,7 +5,7 @@ apiVersion: v1
 kind: Pod
 metadata:
   name: ihv-storage-copy
-  namespace: ordingj
+  namespace: ihv-cenic
 spec:
   restartPolicy: Never
   nodeSelector:

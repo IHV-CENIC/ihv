@@ -4,17 +4,17 @@
 
 env:
   # Kubernetes
-  K8S_NAMESPACE: ordingj
+  K8S_NAMESPACE: ihv-cenic
 
   # Ceph S3
-  S3_BUCKET: ihv-splat-ordingj-e9076de2
+  S3_BUCKET: ihv-cenic-s3
   S3_ENDPOINT_URL: https://s3-west.nrp-nautilus.io
   S3_SECRET_NAME: s3-credentials
   S3_PREFIX_IN: ""
   S3_PREFIX_OUT: ""
 
   # Build context upload
-  S3_CONTEXT_BUCKET: ihv-splat-ordingj-e9076de2
+  S3_CONTEXT_BUCKET: ihv-cenic-s3
   S3_CONTEXT_KEY: buildctx/splat-buildctx-latest.tgz
 
   # Local upload
