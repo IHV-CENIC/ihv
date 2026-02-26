@@ -1,0 +1,14 @@
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: ihv-cenic-admin
+  namespace: ihv-cenic
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: admin
+subjects:
+  # Bind the ihv-cenic admin group from OIDC.
+  - kind: Group
+    name: oidcgroup:ihv-cenic:admin
+    apiGroup: rbac.authorization.k8s.io

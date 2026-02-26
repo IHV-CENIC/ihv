@@ -1,0 +1,82 @@
+# S3 bucket public-read policy Job template (uses AWS CLI against an S3-compatible endpoint).
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: s3-public-policy-__RUN_ID__
+spec:
+  backoffLimit: 0
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: set-policy
+          image: public.ecr.aws/aws-cli/aws-cli:2.15.57
+          imagePullPolicy: IfNotPresent
+          envFrom:
+            - secretRef:
+                name: __S3_SECRET_NAME__
+          env:
+            - name: S3_BUCKET
+              value: "__S3_BUCKET__"
+            - name: AWS_DEFAULT_REGION
+              value: "us-east-1"
+            - name: AWS_EC2_METADATA_DISABLED
+              value: "true"
+          command: ["sh", "-c"]
+          args:
+            - |
+              set -eu
+              if [ -z "${S3_BUCKET:-}" ]; then
+                echo "Missing S3_BUCKET" >&2
+                exit 2
+              fi
+
+              if [ -n "${S3_ENDPOINT_URL:-}" ]; then
+                AWS_ENDPOINT_ARGS="--endpoint-url ${S3_ENDPOINT_URL}"
+              else
+                AWS_ENDPOINT_ARGS=""
+              fi
+
+              echo "Setting public-read policy for bucket: ${S3_BUCKET}" >&2
+
+              # Create the policy JSON
+              cat > /tmp/policy.json <<'EOF'
+              {
+                "Version": "2012-10-17",
+                "Statement": [
+                  {
+                    "Sid": "PublicReadGetObject",
+                    "Effect": "Allow",
+                    "Principal": "*",
+                    "Action": ["s3:GetObject"],
+                    "Resource": ["arn:aws:s3:::__S3_BUCKET__/*"]
+                  }
+                ]
+              }
+              EOF
+
+              # Replace bucket name in policy
+              sed -i "s|__S3_BUCKET__|${S3_BUCKET}|g" /tmp/policy.json
+
+              echo "Policy to apply:" >&2
+              cat /tmp/policy.json >&2
+
+              # Apply the policy
+              aws ${AWS_ENDPOINT_ARGS} s3api put-bucket-policy \
+                --bucket "${S3_BUCKET}" \
+                --policy file:///tmp/policy.json
+
+              echo "OK: public-read policy applied to bucket: ${S3_BUCKET}" >&2
+              echo "Objects in this bucket are now publicly readable at:" >&2
+              if [ -n "${S3_ENDPOINT_URL:-}" ]; then
+                echo "  ${S3_ENDPOINT_URL}/${S3_BUCKET}/<object-key>" >&2
+              else
+                echo "  https://${S3_BUCKET}.s3.amazonaws.com/<object-key>" >&2
+              fi
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "120m"
+              memory: "153Mi"

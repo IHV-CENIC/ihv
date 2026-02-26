@@ -4,7 +4,7 @@
 
 \***\*WRITE REUSABLE DEV SCRIPTS TO TMP/ INSTEAD OF PASTING TO CONSOLE\*\***
 
-\***\*SPLIT FILE EDITS INTO CHUNKS (<50 LINES) TO AVOID LINT ERRORS\*\***
+\***\*SPLIT FILE EDITS INTO CHUNKS TO AVOID LINT ERRORS\*\***
 
 \***\*IF YOU HAVE ERRORS AFTER EDITS, INCREMENTAL FIXES NOT BIG ONES\*\***
 
@@ -17,19 +17,10 @@ MCP server** exposing exactly **`search`** and **`fetch`**.
 
 ---
 
-## Completed
+## Pending Tasks
 
-The original “Implement the README plan” checklist is complete; the work is recorded in
-CHANGELOG.md.
-
-- [x] Add verbose docstrings across `src/ihv/`, plus headers for scripts/manifests
-- [x] Audit README script examples for accuracy
-- [x] Remove local MCP run docs
-- [x] Auto-detect rclone path for mounts
-- [x] Update splat RBAC RoleBinding example to use a file-based manifest
-- [x] Add file-based gitlab service account Secret example
-
-## Multimodal expansion plan (later)
+- [ ] MCP: getting warnings that jobs are running too long without restarts; need to configure
+      regular restarts and validate that they work.
 
 - [x] add resource requests/limits to qdrant restart CronJob and validate manual trigger
 
@@ -40,8 +31,8 @@ CHANGELOG.md.
 
 - [x] configure the any running MCP-related pods to restart every 48 hours at 0200 to prevent
       warnings for long-running pods
-  - Later: address the TODO in splat/scripts/storage/blocks_prefixes.py (prefer ihv/blocks paths);
-    unrelated to MCP restarts and already tracked under Video ingestion.
+  - Later: address the TODO in splat/scripts/storage/blocks_prefixes.py (prefer ihv/blocks
+    paths); unrelated to MCP restarts and already tracked under Video ingestion.
 
 - [x] Code ingestion
   - [x] Parse repo files, chunk by symbols (functions/classes)
@@ -52,8 +43,8 @@ CHANGELOG.md.
 - [x] Video
   - [x] Extract transcript (ASR), scene/keyframe captions, OCR
   - [x] Chunk by time ranges and store `t_start/t_end`
-  - Later: address `splat/scripts/storage/blocks_prefixes.py` TODO about preferring ihv/blocks paths;
-    unrelated to video ingestion.
+  - Later: address `splat/scripts/storage/blocks_prefixes.py` TODO about preferring ihv/blocks
+    paths; unrelated to video ingestion.
 
 ## Splat stack validation (H4)
 

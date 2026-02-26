@@ -1,5 +1,24 @@
 # Changelog
 
+## 2026-02-24
+
+- **Nextcloud ingestion**: Add public-share WebDAV support and listing-only inventory script
+  (`src/ihv/nextcloud_share.py`, `scripts/list_nextcloud_share.py`).
+- **Kubernetes**: Add nightly Nextcloud→S3 mirror CronJob at 02:00 targeting
+  `s3://ihv-splat-ordingj-e9076de2/IHV_UPLOAD/` (`k8s/mcp/nextcloud-mirror-cronjob.yaml`).
+- **Kubernetes**: Add scoped RBAC + ServiceAccount for a Lease-based mutex that prevents
+  overlap between scheduled and manual mirror runs (`k8s/mcp/nextcloud-mirror-rbac.yaml`).
+- **Reliability**: Add `activeDeadlineSeconds` to force-stop hung mirror runs and keep
+  `concurrencyPolicy: Forbid`.
+- **Ops workflow**: Add CronJob-based ad hoc trigger helper and document single execution path
+  (`scripts/trigger_nextcloud_mirror_now.sh`, `README.md`).
+- **Documentation**: Add an operations runbook subsection for Nextcloud mirror monitoring,
+  failure triage, and safe retries (`README.md`).
+- **Cleanup**: Remove standalone mirror Job manifest so mirror runs are created from CronJob
+  template only (`k8s/mcp/nextcloud-mirror-job.yaml`).
+- **Storage config**: Switch active S3 target bucket from `ihv-splat-ordingj-e9076de2` to
+  `ihv-cenic` in mirror config/docs and local env defaults.
+
 ## 2026-01-22
 
 - **Documentation**: Confirm MCP restart CronJob configuration and close the TODO task.

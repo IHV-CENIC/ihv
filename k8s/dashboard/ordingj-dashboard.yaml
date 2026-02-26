@@ -1,0 +1,116 @@
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: ihv-dashboard-sa
+  namespace: ihv-cenic
+
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: ihv-dashboard-role
+  namespace: ihv-cenic
+rules:
+  - apiGroups: [""]
+    resources:
+      [
+        "pods",
+        "pods/log",
+        "services",
+        "endpoints",
+        "configmaps",
+        "secrets",
+        "events",
+        "persistentvolumeclaims",
+      ]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["apps"]
+    resources: ["deployments", "replicasets", "statefulsets", "daemonsets"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["batch"]
+    resources: ["jobs", "cronjobs"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["autoscaling"]
+    resources: ["horizontalpodautoscalers"]
+    verbs: ["get", "list", "watch"]
+
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: ihv-dashboard-rolebinding
+  namespace: ihv-cenic
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: ihv-dashboard-role
+subjects:
+  - kind: ServiceAccount
+    name: ihv-dashboard-sa
+    namespace: ihv-cenic
+
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ihv-dashboard
+  namespace: ihv-cenic
+  labels:
+    app: ihv-dashboard
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: ihv-dashboard
+  template:
+    metadata:
+      labels:
+        app: ihv-dashboard
+    spec:
+      serviceAccountName: ihv-dashboard-sa
+      containers:
+        - name: dashboard
+          image: kubernetesui/dashboard:v2.7.0
+          imagePullPolicy: IfNotPresent
+          args:
+            - --auto-generate-certificates
+            - --namespace=ihv-cenic
+          ports:
+            - containerPort: 8443
+          livenessProbe:
+            httpGet:
+              scheme: HTTPS
+              path: /
+              port: 8443
+            initialDelaySeconds: 30
+            timeoutSeconds: 30
+          readinessProbe:
+            httpGet:
+              scheme: HTTPS
+              path: /
+              port: 8443
+            initialDelaySeconds: 30
+            timeoutSeconds: 30
+          resources:
+            requests:
+              cpu: 100m
+              memory: 200Mi
+            limits:
+              cpu: 250m
+              memory: 300Mi
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ihv-dashboard
+  namespace: ihv-cenic
+spec:
+  selector:
+    app: ihv-dashboard
+  ports:
+    - name: https
+      port: 443
+      targetPort: 8443
+  type: ClusterIP

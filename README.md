@@ -238,6 +238,120 @@ Code chunks include rich metadata:
 
 Currently supports Python; other languages can be added by extending `src/ihv/code_extract.py`.
 
+## Nextcloud public share (list-only)
+
+If your source files live in a publicly shared Nextcloud folder, you can generate a local
+manifest (no downloads) via WebDAV:
+
+```bash
+export NEXTCLOUD_SHARE="https://nextcloud.example.org/s/<token>"
+# Optional if share is password-protected:
+export NEXTCLOUD_SHARE_PASSWORD=""
+
+python scripts/list_nextcloud_share.py --max-files 50
+```
+
+By default this writes a JSONL manifest to `data/nextcloud_share_listing.jsonl`.
+
+### Nextcloud mirror scheduling and ad hoc runs
+
+Use the CronJob as the single execution path for both scheduled and manual runs:
+
+```bash
+# One-time setup in cluster:
+kubectl apply -f k8s/mcp/nextcloud-mirror-rbac.yaml
+kubectl apply -f k8s/mcp/nextcloud-mirror-cronjob.yaml
+
+# Provide the Nextcloud public share URL/token via Secret:
+kubectl -n ihv-cenic create secret generic nextcloud-share \
+  --from-literal=NEXTCLOUD_SHARE="https://nextcloud.example.org/s/<token>" \
+  --dry-run=client -o yaml | kubectl apply -f -
+```
+
+Optional (only if the public share is password-protected):
+
+```bash
+kubectl -n ihv-cenic create secret generic nextcloud-share \
+  --from-literal=NEXTCLOUD_SHARE="https://nextcloud.example.org/s/<token>" \
+  --from-literal=NEXTCLOUD_SHARE_PASSWORD="<password>" \
+  --dry-run=client -o yaml | kubectl apply -f -
+```
+
+`S3_BUCKET` is set in the CronJob manifest (`ihv-cenic`) and S3 credentials are read from the
+existing `s3-credentials` Secret.
+
+```bash
+# Nightly schedule (02:00):
+kubectl -n ihv-cenic get cronjob ihv-nextcloud-mirror-nightly
+
+# Ad hoc run (creates a Job from the CronJob template):
+./scripts/trigger_nextcloud_mirror_now.sh
+```
+
+The mirror CronJob includes:
+
+- `concurrencyPolicy: Forbid`
+- `activeDeadlineSeconds` to stop hung runs
+- a Kubernetes `Lease`-based mutex to prevent overlap between manual and scheduled runs
+
+Manifest files:
+
+- `k8s/mcp/nextcloud-mirror-cronjob.yaml`
+- `k8s/mcp/nextcloud-mirror-rbac.yaml`
+
+### Nextcloud mirror runbook
+
+#### Monitoring
+
+```bash
+# CronJob health and schedule
+kubectl -n ihv-cenic get cronjob ihv-nextcloud-mirror-nightly -o wide
+
+# Recent mirror Jobs (scheduled + ad hoc)
+kubectl -n ihv-cenic get jobs | grep ihv-nextcloud-mirror || true
+
+# Follow logs for the latest mirror job
+latest_job=$(kubectl -n ihv-cenic get jobs --sort-by=.metadata.creationTimestamp \
+  -o jsonpath='{range .items[*]}{.metadata.name}{"\n"}{end}' | grep ihv-nextcloud-mirror | tail -n1)
+kubectl -n ihv-cenic logs -f job/${latest_job}
+```
+
+#### Failure triage
+
+```bash
+# Inspect CronJob and latest Job events/status
+kubectl -n ihv-cenic describe cronjob ihv-nextcloud-mirror-nightly
+kubectl -n ihv-cenic describe job "${latest_job}"
+
+# Inspect init-container (Lease lock) and mirror container logs separately
+pod=$(kubectl -n ihv-cenic get pods -l job-name="${latest_job}" -o jsonpath='{.items[0].metadata.name}')
+kubectl -n ihv-cenic logs "${pod}" -c acquire-lease-lock --tail=200
+kubectl -n ihv-cenic logs "${pod}" -c mirror --tail=200
+
+# Check current Lease holder (mutex state)
+kubectl -n ihv-cenic get lease ihv-nextcloud-mirror-lock -o yaml
+```
+
+#### Safe retry
+
+```bash
+# 1) If a previous run is still active, do not force overlap; inspect first:
+kubectl -n ihv-cenic get jobs | grep ihv-nextcloud-mirror || true
+
+# 2) Trigger a retry through the CronJob template (single execution path)
+./scripts/trigger_nextcloud_mirror_now.sh
+
+# 3) Watch the new run
+kubectl -n ihv-cenic get jobs --watch
+```
+
+Notes:
+
+- Do not run a standalone mirror Job manifest; use the CronJob path only.
+- If a run exits with lock code `14`, another mirror run currently holds the Lease.
+- The Lease expires automatically; only delete it manually if you have confirmed no mirror Job
+  is active.
+
 ## 4d) Index images (optional)
 
 To enable semantic search over images via OCR text extraction:

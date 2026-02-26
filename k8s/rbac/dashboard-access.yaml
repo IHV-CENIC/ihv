@@ -1,0 +1,31 @@
+---
+# Role to access the Kubernetes Dashboard in kube-system
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: dashboard-viewer
+  namespace: kube-system
+rules:
+  - apiGroups: [""]
+    resources: ["services/proxy"]
+    resourceNames: ["https:kubernetes-dashboard:", "kubernetes-dashboard"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: [""]
+    resources: ["services"]
+    verbs: ["get", "list"]
+
+---
+# RoleBinding for your user in kube-system
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: dashboard-viewer-binding
+  namespace: kube-system
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: dashboard-viewer
+subjects:
+  - kind: User
+    name: "http://cilogon.org/serverE/users/415358"
+    apiGroup: rbac.authorization.k8s.io

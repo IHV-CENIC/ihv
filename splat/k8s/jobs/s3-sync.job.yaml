@@ -1,0 +1,55 @@
+# S3 bucket sync Job template (uses AWS CLI against an S3-compatible endpoint).
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: s3-sync-__RUN_ID__
+spec:
+  backoffLimit: 0
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: s3-sync
+          image: amazon/aws-cli:2.15.57
+          imagePullPolicy: IfNotPresent
+          envFrom:
+            - secretRef:
+                name: __S3_SECRET_NAME__
+          env:
+            - name: S3_SRC_BUCKET
+              value: "__S3_SRC_BUCKET__"
+            - name: S3_DST_BUCKET
+              value: "__S3_DST_BUCKET__"
+            - name: S3_SYNC_ARGS
+              value: "__S3_SYNC_ARGS__"
+            - name: AWS_DEFAULT_REGION
+              value: "us-east-1"
+            - name: AWS_EC2_METADATA_DISABLED
+              value: "true"
+          command: ["sh", "-c"]
+          args:
+            - |
+              set -eu
+              if [ -z "${S3_SRC_BUCKET:-}" ] || [ -z "${S3_DST_BUCKET:-}" ]; then
+                echo "Missing S3_SRC_BUCKET or S3_DST_BUCKET" >&2
+                exit 2
+              fi
+
+              if [ -n "${S3_ENDPOINT_URL:-}" ]; then
+                AWS_ENDPOINT_ARGS="--endpoint-url ${S3_ENDPOINT_URL}"
+              else
+                AWS_ENDPOINT_ARGS=""
+              fi
+
+              SYNC_ARGS="${S3_SYNC_ARGS:-}"
+
+              echo "Syncing: s3://${S3_SRC_BUCKET} -> s3://${S3_DST_BUCKET}" >&2
+              aws ${AWS_ENDPOINT_ARGS} s3 sync "s3://${S3_SRC_BUCKET}" "s3://${S3_DST_BUCKET}" ${SYNC_ARGS}
+              echo "OK: sync complete" >&2
+          resources:
+            requests:
+              cpu: "250m"
+              memory: "256Mi"
+            limits:
+              cpu: "500m"
+              memory: "512Mi"
