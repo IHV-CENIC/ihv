@@ -120,8 +120,8 @@ spec:
               cpu: 2500m
               memory: 8Gi
             limits:
-              cpu: "4"
-              memory: 16Gi
+              cpu: "3"
+              memory: 9.6Gi
           volumeMounts:
             - name: qdrant-storage
               mountPath: /qdrant/storage

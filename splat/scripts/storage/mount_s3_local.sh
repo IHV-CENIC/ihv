@@ -15,15 +15,20 @@ set -euo pipefail
 #   RCLONE_BIN        (default: rclone)
 #   RCLONE_DAEMON     (default: 1)
 #   RCLONE_LOG_LEVEL  (default: INFO)
+#   RCLONE_DIR_CACHE_TIME (default: 15m)
+#   RCLONE_ATTR_TIMEOUT   (default: 1m)
 #
 # Root mode options:
-#   MOUNT_POINT       (default: <repo>/splat/s3-mount or <repo>/splat/s3-mount/bucket for rclone)
-#   S3FS_OPTS         (s3fs only)
+#   MOUNT_POINT       (default: ~/mnt/ihv-cenic)
+#   MOUNT_VOLNAME     (macOS only; default: S3_BUCKET for root mode)
+#   MOUNT_IMPORT_VOLNAME (macOS only; default: <S3_BUCKET>-import)
+#   MOUNT_EXPORT_VOLNAME (macOS only; default: <S3_BUCKET>-export)
+#   S3FS_OPTS         (s3fs only; default includes aggressive stat/object caching)
 #
 # Import/export mode options:
 #   S3_PREFIX_IN
 #   S3_PREFIX_OUT
-#   MOUNT_ROOT        (default: <repo>/splat/s3-mount)
+#   MOUNT_ROOT        (default: ~/mnt/ihv-cenic)
 #   MOUNT_IMPORT      (default: $MOUNT_ROOT/import)
 #   MOUNT_EXPORT      (default: $MOUNT_ROOT/export)
 #   IMPORT_READONLY   (default: 1)
@@ -54,6 +59,7 @@ Common options (or env vars):
 
 Root mode options:
 	--mount-point <path>        (MOUNT_POINT)
+	--volname <name>            (MOUNT_VOLNAME; macOS only)
 
 Import/export mode options:
 	--import-prefix <prefix>    (S3_PREFIX_IN)
@@ -61,6 +67,8 @@ Import/export mode options:
 	--mount-root <path>         (MOUNT_ROOT)
 	--mount-import <path>       (MOUNT_IMPORT)
 	--mount-export <path>       (MOUNT_EXPORT)
+	--import-volname <name>     (MOUNT_IMPORT_VOLNAME; macOS only)
+	--export-volname <name>     (MOUNT_EXPORT_VOLNAME; macOS only)
 	--readonly-import           (IMPORT_READONLY=1)
 	--readwrite-import          (IMPORT_READONLY=0)
 EOF
@@ -139,6 +147,10 @@ while [[ $# -gt 0 ]]; do
 			MOUNT_POINT="$2"
 			shift 2
 			;;
+		--volname)
+			MOUNT_VOLNAME="$2"
+			shift 2
+			;;
 		--mount-root)
 			MOUNT_ROOT="$2"
 			shift 2
@@ -149,6 +161,14 @@ while [[ $# -gt 0 ]]; do
 			;;
 		--mount-export)
 			MOUNT_EXPORT="$2"
+			shift 2
+			;;
+		--import-volname)
+			MOUNT_IMPORT_VOLNAME="$2"
+			shift 2
+			;;
+		--export-volname)
+			MOUNT_EXPORT_VOLNAME="$2"
 			shift 2
 			;;
 		--import-prefix)
@@ -190,6 +210,8 @@ done
 : "${S3_ENDPOINT_URL:=https://s3-west.nrp-nautilus.io}"
 : "${RCLONE_DAEMON:=1}"
 : "${RCLONE_LOG_LEVEL:=INFO}"
+: "${RCLONE_DIR_CACHE_TIME:=15m}"
+: "${RCLONE_ATTR_TIMEOUT:=1m}"
 
 require S3_BUCKET
 require AWS_ACCESS_KEY_ID
@@ -229,7 +251,7 @@ if [[ -n "${use_rclone}" ]]; then
 	fi
 
 	if [[ "${mode}" == "import-export" ]]; then
-		: "${MOUNT_ROOT:=${root}/s3-mount}"
+		: "${MOUNT_ROOT:=${HOME}/mnt/ihv-cenic}"
 		: "${MOUNT_IMPORT:=${MOUNT_ROOT}/import}"
 		: "${MOUNT_EXPORT:=${MOUNT_ROOT}/export}"
 		: "${IMPORT_READONLY:=1}"
@@ -255,10 +277,20 @@ if [[ -n "${use_rclone}" ]]; then
 		write_rclone_config "${rclone_config}"
 
 		common_mount_flags=(
-			--dir-cache-time 1m
+			--dir-cache-time "${RCLONE_DIR_CACHE_TIME}"
+			--attr-timeout "${RCLONE_ATTR_TIMEOUT}"
 			--poll-interval 0
 			--log-level "${RCLONE_LOG_LEVEL}"
 		)
+
+		import_volname_flags=()
+		export_volname_flags=()
+		if [[ "$OSTYPE" == "darwin"* ]]; then
+			: "${MOUNT_IMPORT_VOLNAME:=${S3_BUCKET}-import}"
+			: "${MOUNT_EXPORT_VOLNAME:=${S3_BUCKET}-export}"
+			import_volname_flags=(--volname "${MOUNT_IMPORT_VOLNAME}")
+			export_volname_flags=(--volname "${MOUNT_EXPORT_VOLNAME}")
+		fi
 
 		import_cache_flags=(--vfs-cache-mode full)
 		export_cache_flags=(--vfs-cache-mode writes)
@@ -283,6 +315,7 @@ if [[ -n "${use_rclone}" ]]; then
 			"${common_mount_flags[@]}"
 			"${import_cache_flags[@]}"
 			"${import_ro_flags[@]}"
+			"${import_volname_flags[@]}"
 		)
 
 		if [[ -n "${RCLONE_IMPORT_OPTS:-}" ]]; then
@@ -315,6 +348,7 @@ if [[ -n "${use_rclone}" ]]; then
 			--config "${rclone_config}"
 			"${common_mount_flags[@]}"
 			"${export_cache_flags[@]}"
+			"${export_volname_flags[@]}"
 		)
 
 		if [[ -n "${RCLONE_EXPORT_OPTS:-}" ]]; then
@@ -342,7 +376,7 @@ if [[ -n "${use_rclone}" ]]; then
 		echo "Import mounted at: ${MOUNT_IMPORT}" >&2
 		echo "Export mounted at: ${MOUNT_EXPORT}" >&2
 	else
-		: "${MOUNT_POINT:=${root}/s3-mount/bucket}"
+		: "${MOUNT_POINT:=${HOME}/mnt/ihv-cenic}"
 
 		mkdir -p "${MOUNT_POINT}"
 
@@ -352,6 +386,12 @@ if [[ -n "${use_rclone}" ]]; then
 
 		src="nautilus:${S3_BUCKET%/}"
 
+		root_volname_flags=()
+		if [[ "$OSTYPE" == "darwin"* ]]; then
+			: "${MOUNT_VOLNAME:=${S3_BUCKET}}"
+			root_volname_flags=(--volname "${MOUNT_VOLNAME}")
+		fi
+
 		echo "Mounting bucket:" >&2
 		echo "  ${src}" >&2
 		echo "  -> ${MOUNT_POINT}" >&2
@@ -360,9 +400,11 @@ if [[ -n "${use_rclone}" ]]; then
 		if ! "${RCLONE_BIN}" mount "${src}" "${MOUNT_POINT}" \
 			--config "${rclone_config}" \
 			--vfs-cache-mode full \
-			--dir-cache-time 1m \
+			--dir-cache-time "${RCLONE_DIR_CACHE_TIME}" \
+			--attr-timeout "${RCLONE_ATTR_TIMEOUT}" \
 			--poll-interval 0 \
 			--log-level "${RCLONE_LOG_LEVEL}" \
+			"${root_volname_flags[@]}" \
 			"${daemon_flags[@]}" 2>"${tmp_err_root}"; then
 			if grep -q "not supported on MacOS when rclone is installed via Homebrew" "${tmp_err_root}"; then
 				echo "ERROR: This rclone build cannot mount on macOS (Homebrew build limitation)." >&2
@@ -395,8 +437,8 @@ if ! command -v s3fs >/dev/null 2>&1; then
 	exit 2
 fi
 
-: "${MOUNT_POINT:=${root}/s3-mount}"
-: "${S3FS_OPTS:=allow_other,use_path_request_style,default_acl=private,enable_noobj_cache}"
+: "${MOUNT_POINT:=${HOME}/mnt/ihv-cenic}"
+: "${S3FS_OPTS:=allow_other,use_path_request_style,default_acl=private,enable_noobj_cache,stat_cache_expire=900}"
 
 endpoint_url="${S3_ENDPOINT_URL}"
 

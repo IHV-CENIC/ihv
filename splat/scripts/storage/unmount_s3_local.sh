@@ -6,12 +6,12 @@ set -euo pipefail
 # Usage:
 #   ./splat/scripts/storage/unmount_s3_local.sh [mount-point]
 #
-# If mount-point is not specified, uses default: ./splat/s3-mount
+# If mount-point is not specified, uses default: ~/mnt/ihv-cenic
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="$(cd "${here}/../.." && pwd)"
 
-mount_point="${1:-${root}/s3-mount}"
+mount_point="${1:-${HOME}/mnt/ihv-cenic}"
 
 if [[ ! -d "${mount_point}" ]]; then
 	echo "Mount point not found: ${mount_point}" >&2

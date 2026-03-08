@@ -1,0 +1,15 @@
+SORTED 2026-03-07 16:35:41
+
+Unsorted root: /Users/josephording/mnt/ihv-cenic/IHV_UPLOAD/_unsorted
+Sets analyzed: 1
+
+Set: I360/DCIM/Camera01/VID_20250826_120921_00_001.insv
+Timestamp: 2026-03-07 16:35:41
+Assigned blocks: UNKNOWN
+Files analyzed: 1
+Destination: IHV_BLOCKS/UNKNOWN/2025-08-26/I360/VID_20250826_120921_00_001.insv
+Filename chunks:
+  - VID_20250826_120921_00_001.insv -> UNKNOWN (1 file) | IHV_BLOCKS/UNKNOWN/2025-08-26/I360/VID_20250826_120921_00_001.insv
+Video point chunks:
+  - unavailable: no geotag telemetry found in this file
+

@@ -202,8 +202,8 @@ spec:
                             cpu: "4"
                             memory: "16Gi"
                           limits:
-                            cpu: "8"
-                            memory: "32Gi"
+                            cpu: "4.8"
+                            memory: "19.2Gi"
                     volumes:
                       - name: work
                         persistentVolumeClaim:
@@ -279,8 +279,8 @@ spec:
                             memory: "16Gi"
                             nvidia.com/gpu: "${TRAIN_GPU_COUNT}"
                           limits:
-                            cpu: "8"
-                            memory: "32Gi"
+                            cpu: "4.8"
+                            memory: "19.2Gi"
                             nvidia.com/gpu: "${TRAIN_GPU_COUNT}"
                     volumes:
                       - name: work

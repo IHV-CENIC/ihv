@@ -12,6 +12,7 @@ set -euo pipefail
 # Usage:
 #   # Values load from configs/storage.yaml by default (or set explicitly)
 #   export K8S_NAMESPACE=ihv-cenic
+#   export SECRET_SOURCE_NAMESPACE=$(kubectl config view --minify --output 'jsonpath={..namespace}')
 #   export S3_BUCKET=ihv-cenic-s3
 #   ./splat/scripts/storage/set_public_read_policy.sh
 
@@ -23,9 +24,12 @@ source "${here}/../common.sh"
 load_storage_config
 
 : "${S3_SECRET_NAME:=s3-credentials}"
+: "${SECRET_SOURCE_NAMESPACE:=$(current_kubectl_namespace)}"
 
 require K8S_NAMESPACE
 require S3_BUCKET
+
+ensure_secret_in_namespace "${S3_SECRET_NAME}" "${K8S_NAMESPACE}" "${SECRET_SOURCE_NAMESPACE}"
 
 run_id="${RUN_ID:-$(date +%Y%m%d-%H%M%S)}"
 

@@ -19,8 +19,36 @@ MCP server** exposing exactly **`search`** and **`fetch`**.
 
 ## Pending Tasks
 
-- [ ] MCP: getting warnings that jobs are running too long without restarts; need to configure
+- [x] find out why the local s3 bucket mount has this extra "s3{v-4pa}" text before 'ihv-cenic'
+      in finder? the path shows /Users/josephording/mnt/ihv-cenic; have the mount name shown as
+      'ihv-cenic' in finder
+
+- [x] update s3 mount script(s):
+  - [x] make sure all project scripts referencing the local s3 mount use ~/mnt/ihv-cenic (and
+        not the previous s3-splat bucket); don't hardcode the full path with my username
+  - [x] mount with aggressive directory/stat caching
+
+- [x] update all scripts to avoid these warnings:
+
+  Warning: [container-must-meet-memory-and-cpu-ratio] container <s3-sync> cpu limit <500m> is
+  higher than the maximum allowed ratio of <1.2> Warning:
+  [container-must-meet-memory-and-cpu-ratio] container <s3-sync> memory limit <512Mi> is higher
+  than the maximum allowed ratio of <1.2>
+
+- [x] update all scripts to run in ihv-cenic namespace (previous was ordingj); shared 'secrets'
+      can be moved to ihv-cenic and references updated; private keys (s3, gitlab) should stay
+      in ordingj; update scripts to reference those secrets in the user's default namespace
+      instead of hardcoding ordingj; add documentation about this split and referring users to
+      NRP docs for how to create/access secrets in their own namespace.
+
+- [x] MCP: getting warnings that jobs are running too long without restarts; need to configure
       regular restarts and validate that they work.
+
+- [x] write a script to look at media folders in ihv-cenic/IHV_UPLOAD/\_unsorted/ - identify
+      which 'block' the data was captured; use the embedded/sidecar metadata to determine which
+      block(s) the data belongs to using the IHV kmz data; create a SORTED <date>.txt with the
+      list of folders and their assigned block(s); for media folders with data from multiple
+      blocks, list the range of files that belong in each block
 
 - [x] add resource requests/limits to qdrant restart CronJob and validate manual trigger
 

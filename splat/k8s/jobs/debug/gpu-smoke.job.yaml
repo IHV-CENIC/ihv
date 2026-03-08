@@ -43,6 +43,6 @@ spec:
               memory: "2Gi"
               nvidia.com/gpu: "__TRAIN_GPU_COUNT__"
             limits:
-              cpu: "2"
-              memory: "4Gi"
+              cpu: "1.2"
+              memory: "2.4Gi"
               nvidia.com/gpu: "__TRAIN_GPU_COUNT__"

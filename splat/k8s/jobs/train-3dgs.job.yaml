@@ -105,8 +105,8 @@ spec:
               ephemeral-storage: "200Gi"
               nvidia.com/gpu: "__TRAIN_GPU_COUNT__"
             limits:
-              cpu: "8"
-              memory: "32Gi"
+              cpu: "4.8"
+              memory: "19.2Gi"
               ephemeral-storage: "200Gi"
               nvidia.com/gpu: "__TRAIN_GPU_COUNT__"
       volumes:

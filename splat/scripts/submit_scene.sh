@@ -29,6 +29,13 @@ require S3_BUCKET
 require S3_PREFIX_OUT
 require S3_SECRET_NAME
 
+: "${SECRET_SOURCE_NAMESPACE:=$(current_kubectl_namespace)}"
+
+ensure_secret_in_namespace "${S3_SECRET_NAME}" "${K8S_NAMESPACE}" "${SECRET_SOURCE_NAMESPACE}"
+if [[ -n "${IMAGE_PULL_SECRET_NAME:-}" ]]; then
+	ensure_secret_in_namespace "${IMAGE_PULL_SECRET_NAME}" "${K8S_NAMESPACE}" "${SECRET_SOURCE_NAMESPACE}"
+fi
+
 # escape_sed_repl escapes a string for safe insertion into a sed replacement.
 # This prevents `sed` from treating user-provided args as metacharacters.
 # Args:

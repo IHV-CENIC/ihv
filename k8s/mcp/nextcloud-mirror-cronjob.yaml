@@ -198,8 +198,8 @@ spec:
                   cpu: "100m"
                   memory: 256Mi
                 limits:
-                  cpu: "200m"
-                  memory: 512Mi
+                  cpu: "120m"
+                  memory: 307Mi
           containers:
             - name: mirror
               image: rclone/rclone:1.69
@@ -244,8 +244,15 @@ spec:
                     export RCLONE_CONFIG_NC_PASS="${NEXTCLOUD_SHARE_PASSWORD}"
                   fi
 
-                  echo "Starting mirror to s3://${S3_BUCKET}/IHV_UPLOAD/ ..."
-                  rclone sync "nc:/" "s3dst:${S3_BUCKET}/IHV_UPLOAD/" \
+                  MIRROR_PREFIX="IHV_UPLOAD"
+                  MIRROR_DEST="s3dst:${S3_BUCKET}/${MIRROR_PREFIX}/"
+                  if [ "${MIRROR_PREFIX}" != "IHV_UPLOAD" ]; then
+                    echo "ERROR: Refusing to run mirror outside IHV_UPLOAD/ (got: ${MIRROR_PREFIX})" >&2
+                    exit 2
+                  fi
+
+                  echo "Starting mirror to s3://${S3_BUCKET}/${MIRROR_PREFIX}/ ..."
+                  rclone sync "nc:/" "${MIRROR_DEST}" \
                     --config /tmp/rclone.conf \
                     --log-level INFO \
                     --stats-log-level NOTICE \
@@ -294,5 +301,5 @@ spec:
                   cpu: "500m"
                   memory: 1Gi
                 limits:
-                  cpu: "2"
-                  memory: 4Gi
+                  cpu: "600m"
+                  memory: 1.2Gi

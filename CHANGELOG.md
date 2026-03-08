@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-03-07
+
+- **S3 local mounts**: Set explicit macOS `rclone mount --volname` defaults so Finder shows
+  stable names like `ihv-cenic` instead of generated `s3{...}` labels; add CLI/env overrides
+  for root and import/export mount names, and document usage in `splat/README.md`.
+- **S3 local mounts**: Standardize local mount defaults to `~/mnt/ihv-cenic` (no hardcoded
+  username paths) and add aggressive, configurable directory/stat caching defaults for both
+  `rclone` and `s3fs` mount paths.
+
 ## 2026-02-24
 
 - **Nextcloud ingestion**: Add public-share WebDAV support and listing-only inventory script

@@ -25,7 +25,7 @@ load_scene_config
 
 scene_id="${1:-}"
 run_id="${2:-}"
-namespace="${3:-${K8S_NAMESPACE:-default}}"
+namespace="${3:-${K8S_NAMESPACE:-ihv-cenic}}"
 
 if [[ -z "$scene_id" || -z "$run_id" ]]; then
 	usage

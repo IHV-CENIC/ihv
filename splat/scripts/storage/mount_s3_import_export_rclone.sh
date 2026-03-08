@@ -20,7 +20,7 @@ set -euo pipefail
 #
 # Optional env vars:
 #   S3_ENDPOINT_URL         (default: https://s3-west.nrp-nautilus.io)
-#   MOUNT_ROOT              (default: <repo>/splat/s3-mount)
+#   MOUNT_ROOT              (default: ~/mnt/ihv-cenic)
 #   MOUNT_IMPORT            (default: $MOUNT_ROOT/import)
 #   MOUNT_EXPORT            (default: $MOUNT_ROOT/export)
 #   IMPORT_READONLY         (default: 1)

@@ -95,8 +95,8 @@ spec:
               ephemeral-storage: "200Gi"
               # __COLMAP_GPU_RESOURCES__
             limits:
-              cpu: "8"
-              memory: "32Gi"
+              cpu: "4.8"
+              memory: "19.2Gi"
               ephemeral-storage: "200Gi"
               # __COLMAP_GPU_RESOURCES__
       volumes:

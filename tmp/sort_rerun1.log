@@ -1,0 +1,10 @@
+WARN: skipping unreadable set (timeout/error): /Users/josephording/mnt/ihv-cenic/IHV_UPLOAD/_unsorted/M3M/DJI_202601171530_001
+WARN: skipping unreadable set (timeout/error): /Users/josephording/mnt/ihv-cenic/IHV_UPLOAD/_unsorted/M3M/DJI_202601171603_002
+WARN: skipping unreadable set (timeout/error): /Users/josephording/mnt/ihv-cenic/IHV_UPLOAD/_unsorted/M3M/DJI_202602081133_001
+WARN: skipping unreadable set (timeout/error): /Users/josephording/mnt/ihv-cenic/IHV_UPLOAD/_unsorted/M3M/DJI_202602081207_002
+WARN: skipping unreadable set (timeout/error): /Users/josephording/mnt/ihv-cenic/IHV_UPLOAD/_unsorted/M3M/DJI_202602081241_003
+WROTE /Users/josephording/Downloads/ihv/SORTED_2026-03-07.txt
+SETS 26
+real 2405.79
+user 73.05
+sys 3.89

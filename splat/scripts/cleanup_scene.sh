@@ -10,7 +10,7 @@ load_scene_config
 
 scene_id="${1:-${SCENE_ID:-}}"
 run_id="${2:-${RUN_ID:-}}"
-namespace="${K8S_NAMESPACE:-default}"
+namespace="${K8S_NAMESPACE:-ihv-cenic}"
 
 if [[ -z "$scene_id" || -z "$run_id" ]]; then
 	echo "Usage: $0 <scene-id> <run-id>" >&2

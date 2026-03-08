@@ -27,7 +27,7 @@ else
 fi
 
 # Kubernetes
-export K8S_NAMESPACE="${K8S_NAMESPACE:-default}"
+export K8S_NAMESPACE="${K8S_NAMESPACE:-ihv-cenic}"
 export PVC_NAME="${PVC_NAME:-splat-work}"
 
 # Optional: image pull secret (only needed for private registries)

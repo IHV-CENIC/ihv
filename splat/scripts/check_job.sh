@@ -14,7 +14,7 @@ source "${here}/common.sh"
 load_scene_config
 
 job_name="${1:-}"
-namespace="${2:-${K8S_NAMESPACE:-default}}"
+namespace="${2:-${K8S_NAMESPACE:-ihv-cenic}}"
 shift_count=0
 if [[ -n "${job_name}" ]]; then
 	shift_count=$((shift_count + 1))

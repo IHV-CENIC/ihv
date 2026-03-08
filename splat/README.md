@@ -254,6 +254,27 @@ guidelines:
 
 All commands below assume you are running from the repo root.
 
+### Namespace and secret split (important)
+
+- Runtime namespace for this repo is `ihv-cenic` by default (`K8S_NAMESPACE`).
+- Shared, non-sensitive objects (PVCs, ConfigMaps, Jobs, Deployments) should live in
+  `ihv-cenic`.
+- Keep private credentials (for example `s3-credentials`, `gitlab-registry`, Git clone PAT
+  secrets) in your own namespace.
+- Scripts that submit jobs now resolve `SECRET_SOURCE_NAMESPACE` from your active kubectl
+  namespace by default, then sync required secrets into `K8S_NAMESPACE` at submit time.
+- Override source namespace explicitly if needed:
+
+```bash
+export SECRET_SOURCE_NAMESPACE=<your-namespace>
+```
+
+NRP references:
+
+- Namespace basics and Kubernetes workflow:
+  <https://nrp.ai/documentation/userdocs/tutorial/basic2/>
+- NRP user documentation index: <https://nrp.ai/documentation/userdocs/>
+
 ### 1) Create PVC
 
 Edit `splat/configs/pvc.yaml` for size and `storageClassName`, then:
@@ -276,6 +297,15 @@ kubectl -n <namespace> create secret generic s3-credentials \
   --from-literal=AWS_ACCESS_KEY_ID='...' \
   --from-literal=AWS_SECRET_ACCESS_KEY='...'
 ```
+
+If you keep private credentials in your personal namespace, set:
+
+```bash
+export SECRET_SOURCE_NAMESPACE=<your-namespace>
+```
+
+before running `submit_scene.sh` or storage scripts so they can sync the secret into
+`K8S_NAMESPACE`.
 
 If you need to set a Ceph S3 endpoint for in-cluster Jobs (recommended), patch it into the
 Secret:
@@ -695,36 +725,38 @@ export AWS_SECRET_ACCESS_KEY='...'
 
 By default, this mounts:
 
-- Import prefix (`S3_PREFIX_IN`) at `./splat/s3-mount/import`
-- Export prefix (`S3_PREFIX_OUT`) at `./splat/s3-mount/export`
+- Import prefix (`S3_PREFIX_IN`) at `~/mnt/ihv-cenic/import`
+- Export prefix (`S3_PREFIX_OUT`) at `~/mnt/ihv-cenic/export`
 
 If you mount the bucket root instead, it mounts:
 
-- Bucket root (`s3://$S3_BUCKET/`) at `./splat/s3-mount/bucket`
+- Bucket root (`s3://$S3_BUCKET/`) at `~/mnt/ihv-cenic`
+- On macOS, Finder display name defaults to the bucket name (for example, `ihv-cenic`) to avoid
+  generated labels like `s3{...}...`
 
 You can then browse and transfer files:
 
 ```bash
 # Browse bucket contents
-ls -lh splat/s3-mount/import/
-ls -lh splat/s3-mount/export/
+ls -lh ~/mnt/ihv-cenic/import/
+ls -lh ~/mnt/ihv-cenic/export/
 
 # Copy files to S3
-cp -r my-images/ splat/s3-mount/import/
+cp -r my-images/ ~/mnt/ihv-cenic/import/
 
 # Copy files from S3
-cp -r splat/s3-mount/export/ ./local-output/
+cp -r ~/mnt/ihv-cenic/export/ ./local-output/
 ```
 
 To unmount:
 
 ```bash
-./splat/scripts/storage/unmount_rclone_local.sh splat/s3-mount/import
-./splat/scripts/storage/unmount_rclone_local.sh splat/s3-mount/export
-./splat/scripts/storage/unmount_rclone_local.sh splat/s3-mount/bucket
+./splat/scripts/storage/unmount_rclone_local.sh ~/mnt/ihv-cenic/import
+./splat/scripts/storage/unmount_rclone_local.sh ~/mnt/ihv-cenic/export
+./splat/scripts/storage/unmount_rclone_local.sh ~/mnt/ihv-cenic
 # Or manually:
-#   macOS: umount ./splat/s3-mount
-#   Linux: fusermount -u ./splat/s3-mount
+#   macOS: umount ~/mnt/ihv-cenic
+#   Linux: fusermount -u ~/mnt/ihv-cenic
 ```
 
 **Custom mount point:**
@@ -738,6 +770,18 @@ export MOUNT_POINT=/mnt/my-s3-bucket
 #   export MOUNT_IMPORT=/mnt/my-s3-bucket/import
 #   export MOUNT_EXPORT=/mnt/my-s3-bucket/export
 #   ./splat/scripts/storage/mount_s3_import_export_rclone.sh
+
+# Optional macOS Finder display names (rclone --volname):
+#   export MOUNT_VOLNAME=ihv-cenic
+#   export MOUNT_IMPORT_VOLNAME=ihv-cenic-import
+#   export MOUNT_EXPORT_VOLNAME=ihv-cenic-export
+#   ./splat/scripts/storage/mount_s3_bucket_root_rclone.sh --volname ihv-cenic
+
+# Optional caching controls (aggressive defaults are already enabled):
+#   export RCLONE_DIR_CACHE_TIME=15m
+#   export RCLONE_ATTR_TIMEOUT=1m
+#   # s3fs root mode only:
+#   export S3FS_OPTS='allow_other,use_path_request_style,default_acl=private,enable_noobj_cache,stat_cache_expire=900'
 ```
 
 **Notes:**
@@ -953,12 +997,11 @@ When `UPLOAD_S3=1`, exports are uploaded under the `exports/` sub-prefix:
 For S3 uploads, the training container syncs the output directory to
 `s3://$S3_BUCKET/$S3_PREFIX_OUT` when `UPLOAD_S3=1`.
 
-Validation (2026-01-21): H4 sample exports under
-`splat/s3-mount/bucket/BLOCKS/H4/2026-1-7/splat/` include `exports/splat.ply` files with
-standard Nerfstudio PLY headers (`binary_little_endian`, `end_header`). No block-specific fixes
-were required based on header inspection; open in your preferred viewer (Meshlab/CloudCompare)
-ere required based on header inspection; open in your preferred viewer (Meshlab/CloudCompare)
-to confirm full rendering.
+Validation (2026-01-21): H4 sample exports under `~/mnt/ihv-cenic/BLOCKS/H4/2026-1-7/splat/`
+include `exports/splat.ply` files with standard Nerfstudio PLY headers (`binary_little_endian`,
+`end_header`). No block-specific fixes were required based on header inspection; open in your
+preferred viewer (Meshlab/CloudCompare) ere required based on header inspection; open in your
+preferred viewer (Meshlab/CloudCompare) to confirm full rendering.
 
 If you want uploads to run as a separate CPU Job (instead of inside the GPU training pod), set
 `SUBMIT_UPLOAD_JOB=1` when calling `./scripts/submit_scene.sh`. This defaults the training job

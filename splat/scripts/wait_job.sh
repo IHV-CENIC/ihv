@@ -5,7 +5,7 @@ set -euo pipefail
 # Waits for a Kubernetes Job to complete and prints logs on failure.
 
 job_name="${1:-}"
-namespace="${2:-${K8S_NAMESPACE:-default}}"
+namespace="${2:-${K8S_NAMESPACE:-ihv-cenic}}"
 
 if [[ -z "${job_name}" ]]; then
 	echo "Usage: $0 <job-name> <namespace>" >&2
