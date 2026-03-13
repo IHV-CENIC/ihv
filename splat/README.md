@@ -759,6 +759,46 @@ To unmount:
 #   Linux: fusermount -u ~/mnt/ihv-cenic
 ```
 
+### macOS rclone mount recovery notes
+
+If a local `rclone mount` looks stuck on macOS, check the mountpoint before retrying. `rclone`
+will refuse to mount onto a non-empty directory, and Finder commonly drops a hidden `.DS_Store`
+file into `~/mnt/ihv-cenic`.
+
+Recommended recovery sequence for the bucket-root mount:
+
+```bash
+pkill -f "rclone mount .* /Users/$USER/mnt/ihv-cenic"
+pkill -f "mount_macfuse .* /Users/$USER/mnt/ihv-cenic"
+umount -f /Users/$USER/mnt/ihv-cenic 2>/dev/null || true
+rm -f /Users/$USER/mnt/ihv-cenic/.DS_Store
+
+rclone mount ":s3,provider=Other,endpoint='https://s3-west.nrp-nautilus.io',anonymous=true:ihv-cenic" \
+  /Users/$USER/mnt/ihv-cenic \
+  --vfs-cache-mode full \
+  --dir-cache-time 1m \
+  --poll-interval 0 \
+  --log-level INFO \
+  --daemon
+```
+
+Why this works:
+
+- `--daemon` backgrounds only after the mount is established, which is more reliable than
+  `nohup ... &` for `rclone mount`.
+- Removing `.DS_Store` avoids
+  `Fatal error: ... is not empty, use --allow-non-empty to mount anyway`.
+- Killing stale `mount_macfuse` helpers prevents half-attached macFUSE processes from blocking
+  the next mount.
+
+Quick verification:
+
+```bash
+mount | rg ihv-cenic
+ls -la ~/mnt/ihv-cenic | head
+ps aux | rg '[r]clone mount|mount_macfuse .*ihv-cenic'
+```
+
 **Custom mount point:**
 
 ```bash
@@ -789,6 +829,225 @@ export MOUNT_POINT=/mnt/my-s3-bucket
 - The mount uses `allow_other` to permit access from all users (useful for some workflows)
 - Performance may be slower than direct S3 CLI operations for large transfers
 - For scripted/automated uploads, prefer the direct upload script below
+
+### Accessing Ceph S3 from a Jupyter notebook
+
+Use this flow for notebook-based data exploration and media processing against `ihv-cenic`.
+
+1. Install notebook packages:
+
+```bash
+pip install boto3 python-dotenv pandas
+```
+
+2. Create `.env.notebook`:
+
+```bash
+# create/update the env file
+cat > .env.notebook <<'EOF'
+S3_BUCKET=ihv-cenic
+S3_ENDPOINT_URL=https://s3-west.nrp-nautilus.io
+AWS_ACCESS_KEY_ID=<your-access-key>
+AWS_SECRET_ACCESS_KEY=<your-secret-key>
+EOF
+
+# restrict permissions
+chmod 600 .env.notebook
+
+# verify
+ls -l .env.notebook
+```
+
+If the notebook runs inside Nautilus, set this endpoint in `.env.notebook` instead:
+
+```env
+S3_ENDPOINT_URL=http://rook-ceph-rgw-nautiluss3.rook
+```
+
+3. Load `.env.notebook` and connect:
+
+```python
+import os
+from pathlib import Path
+import boto3
+from botocore.exceptions import ClientError
+from dotenv import load_dotenv
+
+candidate_envs = [
+    Path.cwd() / ".env.notebook",
+    Path.cwd().parent / ".env.notebook",
+    Path(".env.notebook"),
+]
+env_path = next((p for p in candidate_envs if p.exists()), None)
+if env_path is None:
+    raise FileNotFoundError("Could not find .env.notebook")
+
+load_dotenv(env_path, override=True)
+
+bucket = os.environ["S3_BUCKET"]
+endpoint = os.environ["S3_ENDPOINT_URL"]
+
+s3 = boto3.client(
+    "s3",
+    endpoint_url=endpoint,
+    aws_access_key_id=os.environ["AWS_ACCESS_KEY_ID"],
+    aws_secret_access_key=os.environ["AWS_SECRET_ACCESS_KEY"],
+)
+
+try:
+    s3.head_bucket(Bucket=bucket)
+    print(f"Connected: bucket {bucket} is accessible")
+except ClientError as e:
+    raise RuntimeError(
+        f"Bucket access failed for {bucket} via endpoint {endpoint}: {e}. "
+        "If running locally, use https://s3-west.nrp-nautilus.io; "
+        "if running in-cluster, use http://rook-ceph-rgw-nautiluss3.rook."
+    )
+```
+
+4. List, search, and filter:
+
+```python
+from fnmatch import fnmatch
+
+# Examples:
+# prefix = "IHV_UPLOAD/_sorted_data/BLOCKS/"
+# prefix = "IHV_UPLOAD/_sorted_data/BLOCKS/H4/"
+# prefix = "IHV_UPLOAD/_sorted_data/BLOCKS/H4/2026-1-7/mini/"
+prefix = "IHV_UPLOAD/_sorted_data/BLOCKS/"
+
+resp = s3.list_objects_v2(Bucket=bucket, Prefix=prefix, Delimiter="/")
+folders = [p["Prefix"] for p in resp.get("CommonPrefixes", [])]
+print("Top folders under prefix:")
+for f in folders[:50]:
+    print(" -", f)
+
+paginator = s3.get_paginator("list_objects_v2")
+all_keys = []
+for page in paginator.paginate(Bucket=bucket, Prefix=prefix):
+    all_keys.extend(obj["Key"] for obj in page.get("Contents", []))
+
+csv_keys = [k for k in all_keys if k.lower().endswith(".csv")]
+json_keys = [k for k in all_keys if k.lower().endswith(".json")]
+image_keys = [k for k in all_keys if fnmatch(k.lower(), "*.jpg") or fnmatch(k.lower(), "*.jpeg") or fnmatch(k.lower(), "*.png")]
+video_keys = [k for k in all_keys if fnmatch(k.lower(), "*.mp4") or fnmatch(k.lower(), "*.mov") or fnmatch(k.lower(), "*.mkv")]
+print(f"total={len(all_keys)} csv={len(csv_keys)} json={len(json_keys)} images={len(image_keys)} videos={len(video_keys)}")
+```
+
+5. Copy files to local storage:
+
+```python
+from pathlib import Path
+
+local_root = Path("./tmp/s3_downloads")
+local_root.mkdir(parents=True, exist_ok=True)
+
+# Download one file by exact key
+single_key = "<path/in/ihv-cenic/to/file.mp4>"
+if not single_key.startswith("<"):
+    single_dest = local_root / Path(single_key).name
+    s3.download_file(bucket, single_key, str(single_dest))
+    print("Downloaded:", single_dest)
+else:
+    print("Set single_key to a real key before running this cell.")
+
+# Download all JPG files under one prefix
+source_prefix = "IHV_UPLOAD/_sorted_data/BLOCKS/<block>/<date>/<source>/images/"
+if "<" not in source_prefix:
+    for key in all_keys:
+        if key.startswith(source_prefix) and key.lower().endswith(".jpg"):
+            dst = local_root / key
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            s3.download_file(bucket, key, str(dst))
+else:
+    print("Set source_prefix to a real prefix before running this cell.")
+```
+
+Most media tools (`ffmpeg`, `exiftool`, OpenCV) operate on local files, not `s3://` URIs.
+
+```bash
+ffmpeg -i ./tmp/s3_downloads/file.mp4 -vf fps=0.5 ./tmp/frames/frame_%04d.jpg
+exiftool -DateTimeOriginal -GPSLatitude -GPSLongitude -Model ./tmp/s3_downloads/image.jpg
+```
+
+6. Upload back to `ihv-cenic` with overwrite confirmation:
+
+```python
+# Upload one processed file (with overwrite confirmation)
+processed_local = Path("./tmp/processed/video_h264.mp4")
+dest_key = "IHV_UPLOAD/_sorted_data/BLOCKS/<block>/<date>/<source>/processed/video_h264.mp4"
+
+if processed_local.exists() and "<" not in dest_key:
+    dest_key = dest_key.lstrip("/")
+    dest_prefix = dest_key.rsplit("/", 1)[0] if "/" in dest_key else ""
+
+    exists = False
+    try:
+        s3.head_object(Bucket=bucket, Key=dest_key)
+        exists = True
+    except ClientError as e:
+        code = e.response.get("Error", {}).get("Code")
+        if code not in ("404", "NoSuchKey", "NotFound"):
+            raise
+
+    if exists:
+        print("WARNING: destination exists and would be overwritten.")
+    confirm = input("Proceed with upload? Type yes to continue: ").strip().lower()
+    if confirm == "yes":
+        # Optional folder marker key for folder-style UIs
+        if dest_prefix:
+            marker = f"{dest_prefix.rstrip('/')}/"
+            try:
+                s3.head_object(Bucket=bucket, Key=marker)
+            except ClientError:
+                s3.put_object(Bucket=bucket, Key=marker, Body=b"")
+        s3.upload_file(str(processed_local), bucket, dest_key)
+        print("Uploaded:", dest_key)
+else:
+    print("Set dest_key and ensure processed_local exists.")
+```
+
+```python
+# Upload a whole folder recursively (with overwrite confirmation)
+upload_root = Path("./tmp/frames")
+upload_prefix = "IHV_UPLOAD/_sorted_data/BLOCKS/<block>/<date>/<source>/frames/"
+
+if upload_root.exists() and "<" not in upload_prefix:
+    upload_prefix = upload_prefix.lstrip("/")
+    planned = []
+    for p in upload_root.rglob("*"):
+        if p.is_file():
+            rel = p.relative_to(upload_root).as_posix()
+            planned.append((p, f"{upload_prefix.rstrip('/')}/{rel}"))
+
+    existing = set()
+    paginator = s3.get_paginator("list_objects_v2")
+    for page in paginator.paginate(Bucket=bucket, Prefix=f"{upload_prefix.rstrip('/')}/"):
+        for obj in page.get("Contents", []):
+            existing.add(obj["Key"])
+
+    to_overwrite = [k for _, k in planned if k in existing]
+    print(f"Planned uploads: {len(planned)}")
+    print(f"Would overwrite: {len(to_overwrite)}")
+
+    confirm = input("Proceed with bulk upload? Type yes to continue: ").strip().lower()
+    if confirm == "yes":
+        if to_overwrite:
+            confirm_overwrite = input("Overwrites detected. Type overwrite to allow them: ").strip().lower()
+            if confirm_overwrite != "overwrite":
+                planned = [(p, k) for p, k in planned if k not in existing]
+        for p, key in planned:
+            s3.upload_file(str(p), bucket, key)
+else:
+    print("Set upload_prefix and ensure upload_root exists.")
+```
+
+Addressing the same file across tools:
+
+- `boto3`: `Bucket="ihv-cenic"`, `Key="IHV_UPLOAD/_sorted_data/BLOCKS/<...>/file.ext"`
+- s3fs: `s3://ihv-cenic/IHV_UPLOAD/_sorted_data/BLOCKS/<...>/file.ext`
+- AWS CLI:
+  `aws --endpoint-url "$S3_ENDPOINT_URL" s3 cp s3://ihv-cenic/IHV_UPLOAD/_sorted_data/BLOCKS/<...>/file.ext .`
 
 ### Uploading local images to Ceph S3
 

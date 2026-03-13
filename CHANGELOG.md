@@ -1,5 +1,45 @@
 # Changelog
 
+## 2026-03-13
+
+- **Coverage**: Add focused regression coverage for moved `mcp/src/ihv` helpers and shared
+  scripts, including BM25, chunking, code extraction, embeddings, PDF extraction, video
+  indexing helpers, Kubernetes resource ratio checks, and Nextcloud helper/listing flows; add a
+  reusable `tmp/coverage_summary.py` helper for reading JSON coverage reports.
+- **GitLab push helper**: Fix `scripts/gitlab_push_https.sh` so it resolves the repository root
+  correctly, reads the repo-local `.env`, reports the active GitLab user, and supports
+  `VERIFY_ONLY=1` auth checks before pushing to `ihv-cenic/ihv.git`.
+- **Validation**: Fix Ruff module-header violations after the `mcp/src` package move, add a
+  shared pytest path bootstrap for `ihv` imports, and document the repo validation commands in
+  `README.md`.
+- **Unsorted media reporting**: Extend `scripts/sort_unsorted_media_by_block.py` with a
+  persistent JSON snapshot that records the unsorted file/directory tree, diffs against the
+  prior run, emits a plaintext change summary, and cleans up per-file S3 downloads after
+  analysis; update the in-cluster sorter Job to reuse the previous
+  `_test/unsorted_media_report.json` and publish the refreshed snapshot alongside the dated
+  `SORTED_<date>.txt` report.
+
+## 2026-03-12
+
+- **MCP layout**: Move the remaining retrieval source package, ingestion helpers, env template,
+  and Kubernetes manifests under `mcp/`, and update tooling/runtime references to the
+  consolidated `mcp/src`, `mcp/scripts`, and `mcp/k8s` layout.
+- **Sorter output**: Change the in-cluster unsorted sorter defaults so `SORTED_<date>.txt`
+  publishes under bucket-root `_test/` instead of `IHV_UPLOAD/_unsorted`, avoiding deletion by
+  the nightly Nextcloud mirror sync.
+
+## 2026-03-10
+
+- **MCP layout**: Move MCP-only Dockerfiles and helper scripts under `mcp/`, update runtime
+  references, add `mcp/README.md`, and reduce the root README to a project-level overview.
+- **MCP layout**: Move the remaining MCP-only local bootstrap helpers and combined Qdrant+MCP
+  container assets under `mcp/` to make the operational layout strict.
+- **Sorter launcher**: Harden `scripts/trigger_sort_unsorted_job.sh` log following by retrying
+  while pods are still initializing, reducing false-negative exits caused by early
+  `ContainerCreating` races.
+- **Documentation**: Update unsorted sorter runbook defaults to publish reports under
+  `IHV_UPLOAD/_unsorted` and document expected `SORTED_<date>.txt` output path (`README.md`).
+
 ## 2026-03-07
 
 - **S3 local mounts**: Set explicit macOS `rclone mount --volname` defaults so Finder shows
@@ -8,15 +48,22 @@
 - **S3 local mounts**: Standardize local mount defaults to `~/mnt/ihv-cenic` (no hardcoded
   username paths) and add aggressive, configurable directory/stat caching defaults for both
   `rclone` and `s3fs` mount paths.
+- **Kubernetes jobs**: Add an in-cluster unsorted-media sorter Job template and launcher script
+  to avoid local mount bottlenecks by syncing from S3 in pod-local storage, running
+  `scripts/sort_unsorted_media_by_block.py`, and uploading `SORTED_<date>.txt` back to S3
+  (`mcp/k8s/sort-unsorted-job.yaml`, `scripts/trigger_sort_unsorted_job.sh`, `README.md`).
+- **Sorter**: Add native `s3://` input mode to `scripts/sort_unsorted_media_by_block.py` so it
+  can enumerate S3 keys and download only sampled media/sidecars on demand instead of requiring
+  a full `aws s3 sync` first; wire the Kubernetes sorter Job to this mode.
 
 ## 2026-02-24
 
 - **Nextcloud ingestion**: Add public-share WebDAV support and listing-only inventory script
-  (`src/ihv/nextcloud_share.py`, `scripts/list_nextcloud_share.py`).
+  (`mcp/src/ihv/nextcloud_share.py`, `scripts/list_nextcloud_share.py`).
 - **Kubernetes**: Add nightly Nextcloud→S3 mirror CronJob at 02:00 targeting
-  `s3://ihv-splat-ordingj-e9076de2/IHV_UPLOAD/` (`k8s/mcp/nextcloud-mirror-cronjob.yaml`).
+  `s3://ihv-splat-ordingj-e9076de2/IHV_UPLOAD/` (`mcp/k8s/nextcloud-mirror-cronjob.yaml`).
 - **Kubernetes**: Add scoped RBAC + ServiceAccount for a Lease-based mutex that prevents
-  overlap between scheduled and manual mirror runs (`k8s/mcp/nextcloud-mirror-rbac.yaml`).
+  overlap between scheduled and manual mirror runs (`mcp/k8s/nextcloud-mirror-rbac.yaml`).
 - **Reliability**: Add `activeDeadlineSeconds` to force-stop hung mirror runs and keep
   `concurrencyPolicy: Forbid`.
 - **Ops workflow**: Add CronJob-based ad hoc trigger helper and document single execution path
@@ -24,7 +71,7 @@
 - **Documentation**: Add an operations runbook subsection for Nextcloud mirror monitoring,
   failure triage, and safe retries (`README.md`).
 - **Cleanup**: Remove standalone mirror Job manifest so mirror runs are created from CronJob
-  template only (`k8s/mcp/nextcloud-mirror-job.yaml`).
+  template only (`mcp/k8s/nextcloud-mirror-job.yaml`).
 - **Storage config**: Switch active S3 target bucket from `ihv-splat-ordingj-e9076de2` to
   `ihv-cenic` in mirror config/docs and local env defaults.
 
@@ -83,28 +130,29 @@
 
 ## 2026-01-13
 
-- **Documentation**: Added verbose module/class/function docstrings across `src/ihv/` and
+- **Documentation**: Added verbose module/class/function docstrings across `mcp/src/ihv/` and
   module-level docstrings across Python entrypoint scripts, plus header comments for key
   shell/Kubernetes/Helm assets, to make the codebase easier to understand and maintain.
 
 ## 2026-01-10
 
 - **Code ingestion**: Added support for indexing code repositories
-  - New module `src/ihv/code_extract.py` for extracting Python symbols (functions, classes,
+  - New module `mcp/src/ihv/code_extract.py` for extracting Python symbols (functions, classes,
     methods)
-  - Extended `src/ihv/chunking.py` with `CodeSymbolRecord` and `chunk_code_symbols()` for
+  - Extended `mcp/src/ihv/chunking.py` with `CodeSymbolRecord` and `chunk_code_symbols()` for
     code-specific chunking
-  - Added `index_code_files()` function in `src/ihv/indexer.py` to index code files into Qdrant
-  - New script `scripts/index_code.py` for command-line code indexing
+  - Added `index_code_files()` function in `mcp/src/ihv/indexer.py` to index code files into
+    Qdrant
+  - New script `mcp/scripts/index_code.py` for command-line code indexing
   - Code chunks include metadata: `language`, `module`, `repo_path`, `line_start`, `line_end`,
     `symbol_name`, `symbol_type`
 - **Image ingestion**: Added support for indexing images via OCR and captioning
-  - New module `src/ihv/image_extract.py` for extracting text from images via OCR (Tesseract)
-    and optional captioning
-  - Extended `src/ihv/chunking.py` with `ImageTextChunk` and `chunk_images()` for
+  - New module `mcp/src/ihv/image_extract.py` for extracting text from images via OCR
+    (Tesseract) and optional captioning
+  - Extended `mcp/src/ihv/chunking.py` with `ImageTextChunk` and `chunk_images()` for
     image-specific chunking
-  - Added `index_images()` function in `src/ihv/indexer.py` to index images into Qdrant
-  - New script `scripts/index_images.py` for command-line image indexing
+  - Added `index_images()` function in `mcp/src/ihv/indexer.py` to index images into Qdrant
+  - New script `mcp/scripts/index_images.py` for command-line image indexing
   - Image chunks include metadata: `width`, `height`, `format`, `image_url`
   - Optional dependencies documented in `requirements.txt`: `Pillow` and `pytesseract`
 
@@ -116,16 +164,16 @@
 - Decide PDF chunking policy: ~900-token chunks with ~150-token overlap.
 - Validate local Qdrant workflow and document detached Docker run command.
 - Decide Qdrant collection: `ihv_chunks` with Cosine distance.
-- Add initial PDF per-page text extraction script (`scripts/extract_papers.py`).
-- Add chunking module + CLI to produce stable, overlap-aware chunks (`src/ihv/chunking.py`,
-  `scripts/chunk_pages.py`).
-- Add local embedding + Qdrant upsert scripts (`src/ihv/embeddings.py`,
-  `scripts/embed_chunks.py`, `scripts/upsert_points.py`).
+- Add initial PDF per-page text extraction script (`mcp/scripts/extract_papers.py`).
+- Add chunking module + CLI to produce stable, overlap-aware chunks (`mcp/src/ihv/chunking.py`,
+  `mcp/scripts/chunk_pages.py`).
+- Add local embedding + Qdrant upsert scripts (`mcp/src/ihv/embeddings.py`,
+  `mcp/scripts/embed_chunks.py`, `mcp/scripts/upsert_points.py`).
 - Update Python dependencies for embeddings/Qdrant client (`requirements.txt`).
 - Add incremental indexer to skip unchanged PDFs and delete/re-upsert changed docs
-  (`scripts/index_papers.py`, `src/ihv/indexer.py`).
+  (`mcp/scripts/index_papers.py`, `mcp/src/ihv/indexer.py`).
 - Add MCP server exposing exactly `search` and `fetch` backed by Qdrant
-  (`src/ihv/mcp_server.py`, `scripts/run_mcp_server.py`).
+  (`mcp/src/ihv/mcp_server.py`, `mcp/scripts/run_mcp_server.py`).
 - Add hybrid retrieval in `search` by combining Qdrant vector hits with a lightweight BM25
   keyword scorer.
 - Add optional reranking of top-N `search` candidates (enable with `RERANKING=1`).
@@ -133,18 +181,18 @@
   the MCP server from ChatGPT.
 - Choose Local LAN as the initial deployment target and document the LAN URL shape for ChatGPT
   (`http://<lan-ip>:9291/sse`).
-- Add `GET /health` endpoint and an SSE smoke test script (`scripts/smoke_mcp_sse.py`).
-- Add `QDRANT_API_KEY` support across Qdrant clients and provide `.env.example` for deployment
-  configuration.
+- Add `GET /health` endpoint and an SSE smoke test script (`mcp/scripts/smoke_mcp_sse.py`).
+- Add `QDRANT_API_KEY` support across Qdrant clients and provide `mcp/.env.example` for
+  deployment configuration.
 - Add `doc_type` and `path` metadata to Qdrant payloads for future filtering.
 - Add best-effort PDF metadata extraction and propagate `authors`/`year`/`language` into chunk
   payloads.
-- Add a single-container Docker image that bundles Qdrant + the MCP server (`Dockerfile`,
-  `docker/supervisord.conf`).
+- Add a single-container Docker image that bundles Qdrant + the MCP server
+  (`mcp/Dockerfile.combined`, `mcp/supervisord.conf`).
 - Add Kubernetes manifests to run Qdrant as a persistent single-replica StatefulSet
-  (`k8s/qdrant/qdrant.yaml`) and document in-cluster usage.
-- Add an MCP-only container definition (`Dockerfile.mcp`) plus Kubernetes
-  Service/Deployment/Ingress manifests for exposing the MCP server in-cluster (`k8s/mcp/*`).
+  (`mcp/k8s/qdrant.yaml`) and document in-cluster usage.
+- Add an MCP-only container definition (`mcp/Dockerfile`) plus Kubernetes
+  Service/Deployment/Ingress manifests for exposing the MCP server in-cluster (`mcp/k8s/*`).
 - Document how to create a public HTTPS tunnel for the MCP server via ngrok (plus a small
   helper script).
 - Add a macOS LaunchAgent + bootstrap script to auto-start the MCP server and ngrok tunnel on
@@ -158,10 +206,10 @@
   (`.prettierrc.json`, `.prettierignore`, `package.json`).
 - Align common Python linters with 95-char lines via `setup.cfg` (flake8/pycodestyle).
 - Harden MCP SSE reliability behind HAProxy ingress by setting long server/tunnel timeouts
-  (`k8s/mcp/ingress.yaml`).
+  (`mcp/k8s/ingress.yaml`).
 - Add configurable Qdrant client timeouts via `QDRANT_TIMEOUT_SECONDS` (deployment env + client
-  initialization) to fail fast on stalled requests (`k8s/mcp/mcp.yaml`,
-  `src/ihv/mcp_server.py`).
+  initialization) to fail fast on stalled requests (`mcp/k8s/mcp.yaml`,
+  `mcp/src/ihv/mcp_server.py`).
 - Add a GPU compatibility smoke-test Job for the splat trainer image and document Nerfstudio
   input/output expectations (`splat/k8s/jobs/gpu-smoke.job.yaml`,
   `splat/scripts/submit_gpu_smoke.sh`, `splat/README.md`).

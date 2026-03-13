@@ -1,0 +1,41 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: debug-skopeo-inspect-splat-trainer-20260113-1440
+spec:
+  backoffLimit: 0
+  template:
+    spec:
+      restartPolicy: Never
+      nodeSelector:
+        kubernetes.io/hostname: prp-gpu-2.t2.ucsd.edu
+      imagePullSecrets:
+        - name: gitlab-registry
+      containers:
+        - name: inspect
+          image: quay.io/skopeo/stable:v1.14.0
+          command: ["/bin/sh", "-lc"]
+          args:
+            - |
+              set -euo pipefail
+              echo "Inspecting manifest..."
+              skopeo inspect --tls-verify=true --authfile /secrets/.dockerconfigjson docker://gitlab-registry.nrp-nautilus.io/ordingj/ihv-splat/splat-trainer:20260113-1440-a4000sm86 >/dev/null
+              echo "OK"
+          resources:
+            requests:
+              cpu: "200m"
+              memory: "256Mi"
+            limits:
+              cpu: "240m"
+              memory: "307Mi"
+          volumeMounts:
+            - name: regsecret
+              mountPath: /secrets
+              readOnly: true
+      volumes:
+        - name: regsecret
+          secret:
+            secretName: gitlab-registry
+            items:
+              - key: .dockerconfigjson
+                path: .dockerconfigjson

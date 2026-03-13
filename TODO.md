@@ -1,3 +1,5 @@
+<!-- working-on: add targeted coverage for the remaining integration-heavy `mcp/src/ihv` modules and helper scripts that still sit below the changed-file 80% threshold -->
+
 # TODO — Implement the README plan
 
 \***\*DO NOT RUN CONSOLE COMMANDS >1024 BYTES OR PTY HOST WILL CRASH\*\***
@@ -12,12 +14,39 @@
 
 \***\*DON'T BE LAZY!\*\***
 
-This repo’s target: a self-hosted RAG stack using **Qdrant** as the vector DB and a **remote
-MCP server** exposing exactly **`search`** and **`fetch`**.
-
 ---
 
 ## Pending Tasks
+
+- [x] diagnose why the we are getting errors pushing to the ihv-cenic gitlab repo; confirm we
+      are using the ihv-cenic user
+  - Placeholder scan: remaining first-party placeholders are already tracked elsewhere
+    (`mcp/Dockerfile.combined`, `splat/scripts/storage/blocks_prefixes.py`), so no new
+    follow-up item was added for this fix.
+
+- [x] revise the unsorted media processing script to create a json report in s3 bucket
+      ihv-cenic in /\_test/ that is persistent; have it create a tree of files/dirs in the
+      unsorted folder to be processed; then copy/process metadata file by file, deleting the
+      local copies after processing and before copying the next one so the storage used never
+      exceeds the pod's limits; have the json report be persistent - subsequent runs check
+      existing files/folders against the records and track changes/deletions; when scan
+      finished also generate plaintext report as currently, with added section detailing
+      changes/deletions since last scan; confirm the scripts runs successfully and the report
+      is generated and updated correctly; add documentation about the report and how to use it
+      to track the unsorted media processing.
+
+- [x] pull the remaining shared MCP/Qdrant source code, ingestion helpers, env template, and
+      Kubernetes manifests under `mcp/`; update imports, tooling config, docs, and runtime
+      references to match the consolidated layout.
+- [x] make MCP layout strict by moving remaining MCP-only operational files under `mcp/` and
+      update references/docs for the combined local container and macOS bootstrap helpers.
+- [x] migrate mcp-related files to mcp/ subfolder; update all references; add README.md with
+      overview and usage instructions; revise root README.md as a top-level overview for the
+      project and general project info/references, pointing to mcp and splat READMEs for their
+      respective details.
+  - Placeholder scan: the only first-party code placeholder found was
+    `splat/scripts/storage/blocks_prefixes.py`, and it is already tracked under the existing
+    splat/video follow-up items.
 
 - [x] find out why the local s3 bucket mount has this extra "s3{v-4pa}" text before 'ihv-cenic'
       in finder? the path shows /Users/josephording/mnt/ihv-cenic; have the mount name shown as
@@ -56,6 +85,20 @@ MCP server** exposing exactly **`search`** and **`fetch`**.
   - Later: review the Dockerfile TODO about the bundled services; unrelated to Qdrant restarts.
 
 - [x] run shfmt and shellcheck, fix any errors/warnings
+
+- [x] add coverage for the moved `mcp/src/ihv` modules and the new helper scripts so broad
+      workspace validation can satisfy the changed-file 80% coverage target when those files
+      are part of the active diff
+  - Added focused coverage for `bm25.py` (96%), `chunking.py` (91%), `code_extract.py` (90%),
+    `embeddings.py` (100%), `pdf_extract.py` (92%), `video_indexer.py` (80%),
+    `check_k8s_resource_ratio.py` (90%), `nextcloud_share.py` (91%), and
+    `list_nextcloud_share.py` (84%).
+
+- [ ] add targeted coverage for the remaining integration-heavy `mcp/src/ihv` modules and
+      helper scripts that still sit below the changed-file 80% threshold
+  - Current uncovered follow-ups from the latest saved report are
+    `mcp/src/ihv/image_extract.py`, `mcp/src/ihv/image_indexer.py`, `mcp/src/ihv/indexer.py`,
+    `mcp/src/ihv/mcp_server.py`, and `scripts/build_i360_embedded_table.py`.
 
 - [x] configure the any running MCP-related pods to restart every 48 hours at 0200 to prevent
       warnings for long-running pods

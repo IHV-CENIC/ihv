@@ -17,7 +17,6 @@ import sys
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(REPO_ROOT / "src"))
 
 
 def _as_record(entry) -> dict:
@@ -31,7 +30,10 @@ def _as_record(entry) -> dict:
 
 
 def main() -> int:
-    from ihv.nextcloud_share import NextcloudPublicShareWebDav, NextcloudShareError
+    from nextcloud_share import (
+        NextcloudPublicShareWebDav,
+        NextcloudShareError,
+    )
 
     parser = argparse.ArgumentParser(
         description="List files in a public Nextcloud share (WebDAV) without downloading",

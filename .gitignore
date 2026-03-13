@@ -13,6 +13,7 @@ Desktop.ini
 # --- Repo-specific ---
 # Requested: ignore GitHub config/workflows in this repo
 .github/
+.gitignore
 
 # Local Qdrant persistence (if you run the docker command from README)
 qdrant_storage/
@@ -24,9 +25,20 @@ __pycache__/
 *.py[cod]
 .env
 .env.*
+.mypy_cache/
+.pytest_cache/
+.coverage
+.ruff_cache/
+.dockerignore
+.envrc
+.prettier*
+mypy.ini
+setup.cfg
 
 # Scratch/temporary artifacts created by scripts/debugging
 .tmp/
+temp/
+tmp/
 
 # Local datasets
 data/

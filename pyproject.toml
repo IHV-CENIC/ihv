@@ -3,7 +3,7 @@ line-length = 95
 indent-width = 4
 
 # Keep Ruff scoped to our code by default.
-src = ["src", "scripts"]
+src = ["mcp/src", "mcp/scripts", "scripts"]
 
 # Common non-source dirs to ignore.
 exclude = [
