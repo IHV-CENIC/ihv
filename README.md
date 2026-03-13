@@ -13,6 +13,8 @@ operate both stacks.
 - `mcp/` - MCP/Qdrant operational assets, helper scripts, container definitions, and usage
   documentation, including the retrieval source tree and Kubernetes manifests
 - `splat/` - Gaussian splatting pipeline configs, scripts, and documentation
+- `notebooks/` - shared interactive notebooks plus the notebook-specific setup and S3 access
+  guide
 - `k8s/` - non-MCP Kubernetes manifests such as dashboard and RBAC support assets
 - `scripts/` - shared operational helpers that are not MCP-only
 - `GIS/` - KML, QGIS, and block geometry assets used by ingestion/sorting workflows
@@ -21,6 +23,7 @@ operate both stacks.
 
 - MCP stack overview and runbook: [mcp/README.md](mcp/README.md)
 - Gaussian splatting pipeline: [splat/README.md](splat/README.md)
+- Notebook setup and usage: [notebooks/README.md](notebooks/README.md)
 - Project task tracking: [TODO.md](TODO.md)
 - Change history: [CHANGELOG.md](CHANGELOG.md)
 
@@ -53,6 +56,25 @@ trainer execution, and artifact handling.
 - Kubernetes usage in this repo assumes the `ihv-cenic` namespace unless a manifest explicitly
   says otherwise.
 
+## Local env files
+
+- Copy `.env.example` to `.env` when you need to use `scripts/gitlab_push_https.sh`.
+- Copy `mcp/.env.example` to `mcp/.env` when you want local MCP/Qdrant defaults.
+- Keep local `.env` files untracked. This repo ignores `.env`, `mcp/.env`, and
+  `notebooks/.env.notebook` so personal tokens and notebook settings do not end up in git.
+
+Notebook-specific package setup, `.env.notebook` usage, and S3 access examples now live in
+[notebooks/README.md](notebooks/README.md).
+
+## Common tasks
+
+- Python setup:
+  `python3 -m venv .venv && ./.venv/bin/python -m pip install -r requirements.txt -r requirements-dev.txt`
+- Formatting dependencies: `npm install`
+- Verify GitLab auth without pushing: `VERIFY_ONLY=1 bash scripts/gitlab_push_https.sh`
+- Trigger the in-cluster unsorted-media sorter:
+  `NAMESPACE=ihv-cenic S3_BUCKET=ihv-cenic S3_SOURCE_PREFIX=IHV_UPLOAD/_unsorted S3_OUTPUT_PREFIX=_test SAMPLE_DENSITY=10 FOLDER_DENSITY=10 bash scripts/trigger_sort_unsorted_job.sh`
+
 ## Validation
 
 This repo currently uses config-driven validation rather than a `Makefile`.
@@ -65,8 +87,7 @@ This repo currently uses config-driven validation rather than a `Makefile`.
 Focused helper-script coverage check:
 
 - `./.venv/bin/python -m coverage run -m pytest tests/test_helper_scripts_coverage.py`
-- `./.venv/bin/python -m coverage json -o tmp/nextcloud_cov.json --include='scripts/nextcloud_share.py,scripts/list_nextcloud_share.py'`
-- `./.venv/bin/python tmp/coverage_summary.py tmp/nextcloud_cov.json scripts/nextcloud_share.py scripts/list_nextcloud_share.py`
+- `./.venv/bin/python -m coverage report --include='scripts/nextcloud_share.py,scripts/list_nextcloud_share.py'`
 
 Pytest path bootstrap for the moved `ihv` package lives in `tests/conftest.py`, which adds
 `mcp/src` to `sys.path` for repository tests.
@@ -76,11 +97,38 @@ Pytest path bootstrap for the moved `ihv` package lives in `tests/conftest.py`, 
 Use `scripts/gitlab_push_https.sh` when you need to push this repo to the NRP GitLab project
 over HTTPS with a PAT from the repo-local `.env`.
 
+- Start by copying `.env.example` to `.env`, then fill in `GITLAB_URL`, `GITLAB_USER`, and
+  `GITLAB_TOKEN`.
 - The helper reads `GITLAB_URL`, `GITLAB_USER`, and `GITLAB_TOKEN` from `.env` by default.
 - The expected project user for this repo is `ihv-cenic`, so the remote resolves to
   `https://gitlab.nrp-nautilus.io/ihv-cenic/ihv.git`.
 - Run `VERIFY_ONLY=1 bash scripts/gitlab_push_https.sh` first to confirm auth without pushing.
 - Run `BRANCH=<branch> bash scripts/gitlab_push_https.sh` to push once verification succeeds.
+
+### GitLab auth troubleshooting
+
+If `VERIFY_ONLY=1 bash scripts/gitlab_push_https.sh` succeeds but plain Git or the VS Code
+Source Control panel still fails with an error like:
+
+- `remote: The project you were looking for could not be found or you don't have permission to view it.`
+- `fatal: repository 'https://gitlab.nrp-nautilus.io/ihv-cenic/ihv.git/' not found`
+
+then the usual cause is stale macOS Keychain credentials from the global `osxkeychain`
+credential helper. In that state, the repo-local PAT in `.env` is valid, but plain Git is not
+actually using it.
+
+Recommended sequence:
+
+- First verify the PAT path with `VERIFY_ONLY=1 bash scripts/gitlab_push_https.sh`.
+- If that passes, refresh or remove the saved Keychain credential for `gitlab.nrp-nautilus.io`,
+  then retry plain Git.
+- If VS Code keeps showing the old auth error after credentials are corrected, reload the
+  window so the Git extension picks up the updated auth state.
+
+For this repository, a successful plain-Git check looks like:
+
+- `git fetch --tags gitlab main`
+- `git pull --tags gitlab main`
 
 ## Unsorted media reporting
 

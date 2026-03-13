@@ -1,4 +1,6 @@
-# --- System files ---
+.env
+mcp/.env
+splat/notebooks/.env.notebook# --- System files ---
 .DS_Store
 .AppleDouble
 .LSOverride

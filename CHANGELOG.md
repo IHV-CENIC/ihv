@@ -2,13 +2,29 @@
 
 ## 2026-03-13
 
+- **Notebook docs**: Move notebook-specific setup and Ceph S3 usage guidance into
+  `notebooks/README.md`, add a CephFS-backed persistent notebook storage section, update the
+  root README to point to the new notebook runbook, and remove the stale embedded notebook
+  instructions from `splat/README.md`.
+- **Notebook workflow**: Update `notebooks/s3_ihv_cenic_workflow.ipynb` to document
+  `rook-cephfs`-backed persistent local storage and replace the old write-back-to-`ihv-cenic`
+  examples with local CephFS staging flows.
+- **Documentation**: Audit the root, MCP, and splat READMEs against the current repository
+  layout; replace stale commands and links; add safe local `.env` examples/ignore rules for
+  GitLab and notebook workflows.
 - **Coverage**: Add focused regression coverage for moved `mcp/src/ihv` helpers and shared
   scripts, including BM25, chunking, code extraction, embeddings, PDF extraction, video
-  indexing helpers, Kubernetes resource ratio checks, and Nextcloud helper/listing flows; add a
-  reusable `tmp/coverage_summary.py` helper for reading JSON coverage reports.
+  indexing helpers, Kubernetes resource ratio checks, and Nextcloud helper/listing flows; push
+  `image_extract.py`, `image_indexer.py`, `indexer.py`, `mcp_server.py`, and
+  `build_i360_embedded_table.py` to the changed-file coverage target; add a reusable
+  `tmp/coverage_summary.py` helper for reading JSON coverage reports.
 - **GitLab push helper**: Fix `scripts/gitlab_push_https.sh` so it resolves the repository root
   correctly, reads the repo-local `.env`, reports the active GitLab user, and supports
   `VERIFY_ONLY=1` auth checks before pushing to `ihv-cenic/ihv.git`.
+- **GitLab auth docs**: Document the macOS `osxkeychain` stale-credential failure mode where
+  plain Git or VS Code can report `repository not found` for `ihv-cenic/ihv.git` even though
+  the repo-local PAT is valid, and record the expected verify/fetch/pull troubleshooting path
+  in `README.md`.
 - **Validation**: Fix Ruff module-header violations after the `mcp/src` package move, add a
   shared pytest path bootstrap for `ihv` imports, and document the repo validation commands in
   `README.md`.

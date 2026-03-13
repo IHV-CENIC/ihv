@@ -20,7 +20,10 @@ keep all splat-specific files organized under the splat/ subfolder
 
 This doc only tracks remaining work. Completed milestones are recorded in CHANGELOG.md.
 
-## Current status (2026-01-19)
+## Current status
+
+- [x] Run the H4 sample splat pipeline and verify Gaussian splat PLY export.
+- [x] Confirm PLYs open correctly and document any block-specific fixes.
 
 - COLMAP runner rebuilt with EGL/GL deps + headless OpenGL envs; new tag:
   `gitlab-registry.nrp-nautilus.io/ihv-cenic/ihv-splat/colmap-runner:20260119-212300`
@@ -43,8 +46,6 @@ Helper: use `./splat/scripts/check_job.sh <job> <ns>` for quick status/log tails
   - [x] add COLMAP image/version log markers and optional verify_run image check
   - [ ] run a colmap-sfm job with unordered+exhaustive + GPU and verify logs with
         VERIFY_COLMAP_MATCHING=exhaustive, VERIFY_COLMAP_GPU=1, VERIFY_COLMAP_IMAGE=<tag>
-  - Later: address TODO in splat/scripts/storage/blocks_prefixes.py (prefer ihv/blocks paths);
-    unrelated to COLMAP CUDA verification.
 - [ ] confirm trainer job works on this colmap run's outputs and its generated files are output
       to S3
 - [ ] verify that jobs transfer files from s3 to fast block storage for processing and don't
@@ -70,13 +71,6 @@ Helper: use `./splat/scripts/check_job.sh <job> <ns>` for quick status/log tails
       particular block/date; update scene manifest format accordingly; sources at the moment
       will be 'm3m', 'mini', or '360'
 - [x] add support for video inputs (extract frames, run COLMAP on frames, etc)
-
-- [ ] fully-automated stack:
-  - [ ] root s3 storage mounted on local machine (macOS) so all files accessible locally
-  - [ ] launchagent script that mirrors a local folder (~/Documents/\_data/) to the s3 bucket;
-        if there are new scenes, it triggers the colmap-splat pipeline for those scenes
-        automatically
-  - [ ] notification (email) when pipeline completes (success/failure)
 
 - [ ] alternate colmap runner with GLOMAP instead of COLMAP
       (<https://github.com/colmap/glomap>)
@@ -120,11 +114,3 @@ Helper: use `./splat/scripts/check_job.sh <job> <ns>` for quick status/log tails
 - [x] Fill in README install/use sections with exact commands
 - [x] Add “common issues” section (OOM, no GPU, bad matches, slow S3)
 - [x] Add example scene manifest and example run
-
-## 9) (Optional) Workflow engine
-
-- [x] Evaluate whether Argo Workflows is available/allowed in your namespace
-- [x] If yes:
-  - [x] Implement an Argo workflow DAG for the two stages
-  - [x] Add artifact tracking
-  - [x] Add step-level retries
