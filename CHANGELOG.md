@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026-03-14
+
+- **Notebook storage workflow**: Streamline the notebook CephFS guidance around the checked-in
+  PVC and transfer-pod manifests, shorten the S3 <-> PVC and notebook <-> PVC copy flows, and
+  remove the duplicated inline manifest-generation steps from the notebook docs.
+- **Notebook training docs**: Add more explicit beginner-facing explanations for how Jupyter
+  code cells map S3 bucket/key syntax to local file paths, what the Python file-operation cells
+  are doing, and how notebook/local/Kubernetes command examples fit together.
+- **Notebook tutorial flow**: Make the early notebook exploration cells more step-by-step for
+  beginners and add a short glossary covering bucket, key, prefix, local path, PVC, pod, and
+  CephFS.
+
 ## 2026-03-13
 
 - **Notebook docs**: Move notebook-specific setup and Ceph S3 usage guidance into

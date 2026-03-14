@@ -48,56 +48,138 @@ If the notebook runs inside Nautilus, switch the endpoint to:
 S3_ENDPOINT_URL=http://rook-ceph-rgw-nautiluss3.rook
 ```
 
+## Concept glossary
+
+These terms show up repeatedly in the notebook and in the shell examples.
+
+- `bucket`: the top-level S3 container. In this project the main bucket is `ihv-cenic`.
+- `key`: the full object name inside the bucket, such as
+  `IHV_UPLOAD/_sorted_data/BLOCKS/H4/2026-1-7/mini/image_0001.jpg`.
+- `prefix`: the leading part of a key used for browsing or narrowing a search, such as
+  `IHV_UPLOAD/_sorted_data/BLOCKS/H4/`.
+- `local path`: a normal filesystem path on your laptop, notebook pod, or mounted CephFS
+  volume, such as `./tmp/s3_downloads/file.jpg` or `/workspace/exports/file.jpg`.
+- `PVC`: a PersistentVolumeClaim. This is the Kubernetes object that asks the cluster for
+  storage you can mount into pods.
+- `pod`: the basic runnable unit in Kubernetes. A notebook server or helper transfer container
+  both run inside pods.
+- `CephFS`: the shared filesystem backing the persistent notebook storage workflow here. It
+  behaves like a regular mounted filesystem once attached to a pod.
+
 ## Persistent local notebook storage on Nautilus
 
 If the notebook needs scratch space that survives pod restarts, mount a CephFS-backed volume
 instead of writing only to the container filesystem. The current Nautilus guidance is here:
 <https://nrp.ai/documentation/userdocs/storage/ceph/>.
 
-Typical flow:
+Use the checked-in manifests instead of recreating YAML by hand:
 
-1. Create a PersistentVolumeClaim that uses the CephFS storage class available in your cluster
-   or namespace.
-2. Mount that claim into the notebook pod, for example at `/workspace` or `/data`.
-3. Keep larger downloads, extracted frames, and intermediate outputs on the mounted path.
-4. Continue storing credentials in `notebooks/.env.notebook`; the CephFS volume is for data,
-   not secrets.
+- `k8s/storage/notebook-cephfs-pvc.yaml` creates the `ihv-notebook-cephfs` claim.
+- `k8s/storage/notebook-cephfs-transfer-pod.yaml` creates a small helper pod that mounts the
+  claim at `/pvc`.
 
-Minimal PVC example:
+Recommended flow:
 
-```yaml
-apiVersion: v1
-kind: PersistentVolumeClaim
-metadata:
-  name: notebook-cephfs
-spec:
-  accessModes:
-    - ReadWriteMany
-  resources:
-    requests:
-      storage: 50Gi
-  storageClassName: rook-cephfs-pacific
+1. Review and apply the PVC manifest.
+
+```bash
+kubectl apply -f k8s/storage/notebook-cephfs-pvc.yaml
+kubectl wait --for=jsonpath='{.status.phase}'=Bound pvc/ihv-notebook-cephfs -n ihv-cenic --timeout=120s
+kubectl get pvc ihv-notebook-cephfs -n ihv-cenic -o wide
 ```
 
-Example notebook pod mount fragment:
+Edit `storageClassName`, `storage`, or `namespace` in `k8s/storage/notebook-cephfs-pvc.yaml`
+first if your cluster differs.
 
-```yaml
-spec:
-    containers:
-        - name: notebook
-            volumeMounts:
-                - name: notebook-storage
-                    mountPath: /workspace
-    volumes:
-        - name: notebook-storage
-            persistentVolumeClaim:
-                claimName: notebook-cephfs
+1. Start the transfer pod that exposes the PVC at `/pvc`.
+
+```bash
+kubectl apply -f k8s/storage/notebook-cephfs-transfer-pod.yaml
+kubectl wait --for=condition=Ready pod/ihv-notebook-cephfs-transfer -n ihv-cenic --timeout=120s
+kubectl exec -it -n ihv-cenic ihv-notebook-cephfs-transfer -- sh -lc 'df -h /pvc && ls -lah /pvc'
 ```
 
-With that mount in place, point local downloads and derived outputs at the mounted path, for
-example `/workspace/tmp/s3_downloads`, instead of the ephemeral container root.
+1. Keep notebook downloads on mounted storage when possible.
+
+- Set `NOTEBOOK_DATA_ROOT=/workspace` or another mounted CephFS path before running the
+  download cells.
+- Continue storing credentials in `notebooks/.env.notebook`; the CephFS volume is for data, not
+  secrets.
+
+1. Move data between S3 and the PVC through the transfer pod.
+
+Load your S3 settings into the shell that will run `aws`:
+
+```bash
+set -a
+source notebooks/.env.notebook
+set +a
+```
+
+Copy one object from S3 into the PVC:
+
+```bash
+mkdir -p ./tmp/pvc_stage
+aws --endpoint-url "$S3_ENDPOINT_URL" s3 cp \
+    "s3://$S3_BUCKET/IHV_UPLOAD/_misc/8-27-2025/MISC/dji_m3x.db" \
+    ./tmp/pvc_stage/dji_m3x.db
+kubectl exec -n ihv-cenic ihv-notebook-cephfs-transfer -- mkdir -p /pvc/IHV_UPLOAD/_misc/8-27-2025/MISC
+kubectl cp ./tmp/pvc_stage/dji_m3x.db \
+    ihv-cenic/ihv-notebook-cephfs-transfer:/pvc/IHV_UPLOAD/_misc/8-27-2025/MISC/dji_m3x.db
+```
+
+Copy a directory back out of the PVC and return it to S3:
+
+```bash
+mkdir -p ./tmp/pvc_export
+kubectl cp \
+    ihv-cenic/ihv-notebook-cephfs-transfer:/pvc/IHV_UPLOAD/_misc/8-27-2025/MISC \
+    ./tmp/pvc_export/
+aws --endpoint-url "$S3_ENDPOINT_URL" s3 cp \
+    ./tmp/pvc_export/MISC \
+    "s3://$S3_BUCKET/IHV_UPLOAD/_misc/8-27-2025/MISC/" \
+    --recursive
+```
+
+1. Move data between the notebook pod and the PVC.
+
+If the notebook runtime can run `kubectl`, stream directly from notebook scratch storage into
+the transfer pod:
+
+```bash
+tar -C /tmp/s3_downloads -cf - . | \
+kubectl exec -i -n ihv-cenic ihv-notebook-cephfs-transfer -- \
+    sh -lc 'mkdir -p /pvc/notebook_scratch_backup && tar -C /pvc/notebook_scratch_backup -xf -'
+```
+
+If the notebook runtime cannot talk to the cluster directly, copy through your local machine:
+
+```bash
+kubectl cp ihv-cenic/<notebook-pod-name>:/tmp/s3_downloads/. ./tmp/notebook_scratch_export/
+kubectl exec -n ihv-cenic ihv-notebook-cephfs-transfer -- mkdir -p /pvc/notebook_scratch_backup
+kubectl cp ./tmp/notebook_scratch_export/. \
+    ihv-cenic/ihv-notebook-cephfs-transfer:/pvc/notebook_scratch_backup/
+```
+
+1. Delete the helper pod when you are done. The PVC remains intact.
+
+```bash
+kubectl delete pod ihv-notebook-cephfs-transfer -n ihv-cenic
+```
 
 ## Loading the environment in a notebook
+
+For people new to notebooks: this section is the bridge between a one-time shell setup and the
+Python cells you run interactively in Jupyter.
+
+- A notebook kernel is just a live Python process. When you run a code cell, it executes inside
+  that process and can reuse variables created by earlier cells.
+- `notebooks/.env.notebook` is a plain text file holding credentials and connection settings.
+  Loading it means later Python cells can read values like `S3_BUCKET` and `S3_ENDPOINT_URL`
+  from `os.environ` instead of hardcoding secrets in the notebook.
+- `boto3.client("s3", ...)` creates the Python object that talks to the S3-compatible object
+  store. From that point on, notebook cells can list objects, download objects, and inspect
+  metadata.
 
 The current notebook can load the nearest `notebooks/.env.notebook` file with:
 
@@ -144,6 +226,14 @@ except ClientError as error:
 
 ## Common exploration pattern
 
+S3 object storage is not a normal mounted filesystem by default.
+
+- A bucket such as `ihv-cenic` is the top-level container.
+- A key such as `IHV_UPLOAD/_sorted_data/BLOCKS/H4/.../image.jpg` is the full path-like name of
+  one object inside the bucket.
+- Notebook code usually does two things in sequence: first list keys that match some prefix,
+  and then download only the specific files you want to process locally.
+
 A typical bucket listing flow from the notebook looks like this:
 
 ```python
@@ -161,6 +251,52 @@ print("\nFiltered matches:")
 for folder in matches:
     print(folder)
 ```
+
+The early notebook cells expand this into a guided sequence:
+
+1. Confirm your credentials and endpoint work.
+2. Inspect whether the bucket has any objects at all.
+3. List top-level prefixes so you can see the rough data layout.
+4. Choose one prefix and recursively collect concrete object keys.
+5. Build filtered views over those keys before downloading anything.
+
+## Common Python-side file operations
+
+These are the main patterns beginners usually need to understand before modifying the notebook.
+
+1. List remote objects in the bucket.
+
+- Use `list_objects_v2` when you want to discover what is available remotely.
+- `Prefix=` narrows the search to one logical subtree.
+- `Delimiter="/"` asks S3 to group results into folder-like prefixes for browsing.
+
+1. Download one remote object to a local file for processing.
+
+- `s3.download_file(bucket, key, str(path))` copies one object out of S3 onto the notebook or
+  local machine filesystem.
+- After download, tools such as `pandas`, `ffmpeg`, `PIL`, or `exiftool` work on the local file
+  path, not on the original S3 URL.
+
+1. Download a set of objects while preserving the bucket path locally.
+
+- Building the destination as `local_root / key` keeps the S3 path structure under your local
+  staging directory.
+- That makes it easier to see where a file came from and easier to copy trees onto CephFS later
+  without inventing a new directory layout.
+
+1. Copy processed outputs to persistent storage instead of directly back to the bucket.
+
+- In this notebook, `NOTEBOOK_DATA_ROOT` and `NOTEBOOK_EXPORT_ROOT` point to local or CephFS
+  filesystem paths.
+- The notebook stages downloaded inputs locally, processes them locally, and then copies
+  results to persistent local storage for later review or handoff.
+- Separate CLI or Kubernetes workflows can publish those outputs elsewhere if needed.
+
+1. Translate the same asset between three syntaxes.
+
+- S3 object syntax: bucket + key, for example `ihv-cenic` and `IHV_UPLOAD/.../file.jpg`.
+- Python local-path syntax: `Path("./tmp/s3_downloads/file.jpg")` or a CephFS-mounted path.
+- CLI syntax: `s3://ihv-cenic/IHV_UPLOAD/.../file.jpg` for AWS CLI examples.
 
 ## Related docs
 

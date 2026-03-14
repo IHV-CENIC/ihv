@@ -16,6 +16,9 @@
 
 ## Pending Tasks
 
+- [ ] make a schedule for drone flights - which blocks are prioritized, what is the flight time
+      for each block, etc.
+
 - [x] /notebooks folder moved to root; create notebooks/README.md and move all
       notebook-specific instructions there; update this README to point to that for any
       notebook-related instructions;
