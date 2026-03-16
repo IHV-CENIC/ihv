@@ -21,6 +21,9 @@ REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 TEMPLATE="${REPO_ROOT}/mcp/k8s/sort-unsorted-job.yaml"
 SORTER="${REPO_ROOT}/scripts/sort_unsorted_media_by_block.py"
 KML_DIR="${REPO_ROOT}/GIS/BLOCKS"
+KML_KMZ="${REPO_ROOT}/GIS/IHV.kmz"
+asset_kml_dir="${KML_DIR}"
+temp_kml_dir=""
 
 if [[ ! -f "${TEMPLATE}" ]]; then
   echo "Missing Job template: ${TEMPLATE}" >&2
@@ -30,8 +33,8 @@ if [[ ! -f "${SORTER}" ]]; then
   echo "Missing sorter script: ${SORTER}" >&2
   exit 1
 fi
-if [[ ! -d "${KML_DIR}" ]]; then
-  echo "Missing KML directory: ${KML_DIR}" >&2
+if [[ ! -f "${KML_KMZ}" && ! -d "${KML_DIR}" ]]; then
+  echo "Missing KML source: expected ${KML_KMZ} or ${KML_DIR}" >&2
   exit 1
 fi
 
@@ -42,13 +45,92 @@ rendered_yaml="$(mktemp)"
 
 cleanup_tmp() {
   rm -f "${rendered_yaml}"
+  if [[ -n "${temp_kml_dir}" ]]; then
+    rm -rf "${temp_kml_dir}"
+  fi
 }
 trap cleanup_tmp EXIT
 
+if [[ -f "${KML_KMZ}" ]]; then
+  if ! command -v python3 >/dev/null 2>&1; then
+    echo "python3 is required to extract placemarks from ${KML_KMZ}" >&2
+    exit 1
+  fi
+
+  temp_kml_dir="$(mktemp -d)"
+  if ! python3 - "${KML_KMZ}" "${temp_kml_dir}" <<'PY'
+import re
+import sys
+import zipfile
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+kmz_path = Path(sys.argv[1])
+output_dir = Path(sys.argv[2])
+
+with zipfile.ZipFile(kmz_path) as archive:
+    root = ET.fromstring(archive.read("doc.kml"))
+
+name_counts: dict[str, int] = {}
+written = 0
+
+for placemark in root.iter():
+    if not placemark.tag.lower().endswith("placemark"):
+        continue
+
+    raw_name = None
+    polygon_points = 0
+    for child in placemark.iter():
+        tag = child.tag.lower()
+        if tag.endswith("name") and raw_name is None:
+            text = (child.text or "").strip()
+            if text:
+                raw_name = text
+        elif tag.endswith("coordinates"):
+            text = (child.text or "").strip()
+            if text:
+                polygon_points = max(
+                    polygon_points,
+                    len([chunk for chunk in text.replace("\n", " ").split() if chunk]),
+                )
+
+    if polygon_points < 3:
+        continue
+
+    safe_name = re.sub(r"[^A-Za-z0-9._-]+", "_", raw_name or "placemark")
+    safe_name = safe_name.strip("._-") or "placemark"
+    name_counts[safe_name] = name_counts.get(safe_name, 0) + 1
+    if name_counts[safe_name] > 1:
+        safe_name = f"{safe_name}_{name_counts[safe_name]}"
+
+    kml_root = ET.Element("kml", xmlns="http://www.opengis.net/kml/2.2")
+    document = ET.SubElement(kml_root, "Document")
+    document.append(placemark)
+    ET.ElementTree(kml_root).write(
+        output_dir / f"{safe_name}.kml",
+        encoding="utf-8",
+        xml_declaration=True,
+    )
+    written += 1
+
+if written == 0:
+    raise SystemExit(f"No polygon placemarks found in {kmz_path}")
+
+print(written)
+PY
+  then
+    echo "Failed to extract block polygons from ${KML_KMZ}" >&2
+    exit 1
+  fi
+
+  asset_kml_dir="${temp_kml_dir}"
+  echo "Using KML assets extracted from ${KML_KMZ}"
+fi
+
 echo "Creating ConfigMap ${configmap_name} in namespace ${NAMESPACE}"
-kml_files=("${KML_DIR}"/*.kml)
+kml_files=("${asset_kml_dir}"/*.kml)
 if [[ ${#kml_files[@]} -eq 0 ]]; then
-  echo "No KML files found in ${KML_DIR}" >&2
+  echo "No KML files found in ${asset_kml_dir}" >&2
   exit 1
 fi
 

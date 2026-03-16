@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import datetime as dt
 import importlib.util
 import json
 import sys
@@ -14,6 +15,9 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 MODULE_PATH = REPO_ROOT / "scripts" / "sort_unsorted_media_by_block.py"
 if not MODULE_PATH.exists():
     MODULE_PATH = REPO_ROOT / "tmp" / "sort_unsorted_media_by_block.py"
+KML_DIR = REPO_ROOT / "GIS" / "BLOCKS"
+if not KML_DIR.exists():
+    KML_DIR = REPO_ROOT / "GIS" / "_archive" / "BLOCKS"
 SPEC = importlib.util.spec_from_file_location("sort_unsorted_media_by_block", MODULE_PATH)
 assert SPEC is not None
 assert SPEC.loader is not None
@@ -24,6 +28,35 @@ SPEC.loader.exec_module(SORTER)
 
 class SortUnsortedMediaReportingTests(unittest.TestCase):
     """Validate persistent report helpers without requiring live S3 access."""
+
+    def test_build_set_date_info_prefers_metadata_and_notes_discrepancy(self) -> None:
+        media_set = SORTER.MediaSet(
+            source="M3M",
+            mode="folder-set",
+            set_path=Path("/__tmp__/M3M/DJI_202603130000_001"),
+            media_files=[
+                Path("/__tmp__/M3M/DJI_202603130000_001/DJI_20260313000000_0001_D.JPG")
+            ],
+        )
+
+        with patch.object(
+            SORTER,
+            "extract_metadata_capture_date",
+            return_value=(dt.date(2026, 3, 16), "DateTimeOriginal"),
+        ):
+            info = SORTER.build_set_date_info(
+                media_set,
+                "2026-03-20",
+                s3ctx=None,
+                use_exiftool=True,
+                exiftool_cmd="exiftool",
+            )
+
+        self.assertEqual(info.created_date, "2026-03-16")
+        self.assertEqual(info.metadata_date, "2026-03-16")
+        self.assertEqual(info.filename_date, "2026-03-13")
+        self.assertEqual(info.metadata_source, "DateTimeOriginal")
+        self.assertIn("differ by 3 days", info.discrepancy_note or "")
 
     def test_diff_inventory_detects_added_changed_deleted(self) -> None:
         previous_inventory = {
@@ -153,14 +186,19 @@ class SortUnsortedMediaReportingTests(unittest.TestCase):
                     "deleted": [{"path": "deleted.txt", "type": "file", "previous": {}}],
                 },
                 "2026-03-12T00:00:00+00:00",
+                ["Filename date 2026-03-10 and metadata date 2026-03-13 differ by 3 days"],
             )
 
             text = report_path.read_text(encoding="utf-8")
 
         self.assertIn("Changes since last scan:", text)
         self.assertIn("Added entries: 1", text)
-        self.assertIn("Changed entries detail:", text)
-        self.assertIn("deleted.txt", text)
+        self.assertIn("Changed entries: 1", text)
+        self.assertIn("Deleted entries: 1", text)
+        self.assertIn("Discrepancies from this scan:", text)
+        self.assertIn("metadata date 2026-03-13 differ by 3 days", text)
+        self.assertNotIn("Added entries detail:", text)
+        self.assertNotIn("Deleted entries detail:", text)
 
     def test_s3_media_context_removes_downloaded_files(self) -> None:
         with tempfile.TemporaryDirectory() as temp_dir:
@@ -219,7 +257,7 @@ class SortUnsortedMediaReportingTests(unittest.TestCase):
 
             report_path = out_dir / "SORTED_2026-03-13.txt"
             json_path = out_dir / "unsorted_media_report.json"
-            kml_dir = REPO_ROOT / "GIS" / "BLOCKS"
+            kml_dir = KML_DIR
 
             first_argv = [
                 str(MODULE_PATH),
@@ -249,10 +287,22 @@ class SortUnsortedMediaReportingTests(unittest.TestCase):
 
             self.assertEqual(first_payload["processed_sets"], 1)
             self.assertEqual(first_payload["changes"]["deleted"], [])
+            self.assertEqual(first_payload["sets"][0]["set_created"]["date"], "2026-03-13")
+            self.assertEqual(
+                first_payload["sets"][0]["set_created"]["filename_date"],
+                "2026-03-13",
+            )
+            self.assertIsNone(first_payload["sets"][0]["set_created"]["metadata_date"])
             self.assertIn(
                 "No previous JSON report found; baseline created from this run.",
                 first_report,
             )
+            self.assertIn("Set created: 2026-03-13", first_report)
+            self.assertIn(
+                "Set created filename hint: 2026-03-13 | from DJI_20260313000000_0001_D.JPG",
+                first_report,
+            )
+            self.assertNotIn("Timestamp:", first_report)
 
             first_file.unlink()
             second_file.write_bytes(b"")
@@ -293,8 +343,8 @@ class SortUnsortedMediaReportingTests(unittest.TestCase):
             )
             self.assertIn("Added entries: 1", second_report)
             self.assertIn("Deleted entries: 1", second_report)
-            self.assertIn("DJI_20260313000000_0002_D.JPG", second_report)
-            self.assertIn("DJI_20260313000000_0001_D.JPG", second_report)
+            self.assertNotIn("Added entries detail:", second_report)
+            self.assertNotIn("Deleted entries detail:", second_report)
 
 
 if __name__ == "__main__":

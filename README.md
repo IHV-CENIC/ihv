@@ -24,6 +24,8 @@ operate both stacks.
 - MCP stack overview and runbook: [mcp/README.md](mcp/README.md)
 - Gaussian splatting pipeline: [splat/README.md](splat/README.md)
 - Notebook setup and usage: [notebooks/README.md](notebooks/README.md)
+- Drone and i360 field planning:
+  [GIS/Field Capture Schedule.md](GIS/Field%20Capture%20Schedule.md)
 - Project task tracking: [TODO.md](TODO.md)
 - Change history: [CHANGELOG.md](CHANGELOG.md)
 
@@ -239,6 +241,15 @@ two report outputs for each scan:
 The JSON snapshot stores the current unsorted file/directory tree, the per-set routing results,
 and a diff against the previous snapshot so later runs can detect additions, metadata changes,
 and deletions.
+
+Each set entry now reports a `Set created` date derived from the earliest media file in the
+set. The sorter prefers embedded capture metadata when `exiftool` is available, falls back to a
+date parsed from the filename when needed, and notes any filename-versus-metadata mismatch
+greater than one day in the plaintext and JSON reports.
+
+The `Changes since last scan` section is intentionally count-only for added, changed, and
+deleted entries. It now lists detail lines only for meaningful scan discrepancies such as date
+conflicts, rather than dumping every touched file path.
 
 For in-cluster runs, `mcp/k8s/sort-unsorted-job.yaml` and
 `scripts/trigger_sort_unsorted_job.sh` treat `_test/unsorted_media_report.json` as the

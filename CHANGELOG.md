@@ -1,5 +1,21 @@
 # Changelog
 
+## 2026-03-16
+
+- **Flight planning**: Extend the GIS planning doc and reusable schedule helper with i360
+  recording estimates based on the checked-in GPS-backed H5 videos, adding per-block i360
+  timings plus tier and cadence guidance alongside the existing drone schedule.
+- **Flight planning**: Refine the drone schedule tiers so non-bearing block `I` drops out of
+  the weekly sensor tier, collapse the plan from four tiers to three, and recompute the tier
+  totals and cadence guidance from the updated schedule model.
+- **Flight planning**: Add a GIS-backed drone flight schedule that combines the new sensor CSV,
+  KMZ block styling, and acreage-scaled flight-time estimates into priority tiers, per-block
+  estimates, and cadence options; add a reusable temp analysis helper for recomputing the plan.
+- **Unsorted media dates**: Update `scripts/sort_unsorted_media_by_block.py` so each set report
+  shows a metadata-first `Set created` date based on the earliest file in the set, preserves
+  the filename-derived date as a hint, flags discrepancies larger than one day, and documents
+  the new report fields in the root and MCP runbooks.
+
 ## 2026-03-14
 
 - **Notebook storage workflow**: Streamline the notebook CephFS guidance around the checked-in

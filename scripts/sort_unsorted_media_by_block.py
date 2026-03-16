@@ -60,6 +60,18 @@ class MediaSet:
 
 
 @dataclass
+class SetDateInfo:
+    created_date: str
+    metadata_date: str | None
+    metadata_source: str | None
+    metadata_file: str | None
+    filename_date: str | None
+    filename_source: str | None
+    filename_file: str | None
+    discrepancy_note: str | None
+
+
+@dataclass
 class S3Context:
     bucket: str
     prefix: str
@@ -73,6 +85,15 @@ class S3Context:
 
 VID_KEY_RE = re.compile(r"^(VID_\d{8}_\d{6}_\d{2}_\d{3})", re.IGNORECASE)
 DJI_DIR_RE = re.compile(r"^DJI_(\d{8})\d{4}_\d+$", re.IGNORECASE)
+METADATA_DATE_TAGS = (
+    "DateTimeOriginal",
+    "CreateDate",
+    "MediaCreateDate",
+    "TrackCreateDate",
+    "ContentCreateDate",
+    "CreationDate",
+    "FileCreateDate",
+)
 
 
 def canonical_i360_video_key(name: str) -> str:
@@ -1422,14 +1443,13 @@ def summarize_block_mix(
 
 
 def build_set_report_record(
-    run_date: str,
     unsorted_root: Path,
     media_set: MediaSet,
     assignments: list[FileAssignment],
+    set_date_info: SetDateInfo,
 ) -> dict[str, Any]:
     set_rel = media_set.set_path.relative_to(unsorted_root).as_posix()
     primary_block, block_mix = summarize_block_mix(media_set, assignments)
-    set_date = infer_set_date(media_set, run_date)
 
     record: dict[str, Any] = {
         "set": set_rel,
@@ -1439,8 +1459,22 @@ def build_set_report_record(
         "assigned_blocks": block_mix,
         "primary_block": primary_block,
         "files_analyzed": len(assignments),
-        "set_date": set_date,
-        "destination": destination_for_set(media_set, primary_block, set_date),
+        "set_date": set_date_info.created_date,
+        "set_created": {
+            "date": set_date_info.created_date,
+            "metadata_date": set_date_info.metadata_date,
+            "metadata_source": set_date_info.metadata_source,
+            "metadata_file": set_date_info.metadata_file,
+            "filename_date": set_date_info.filename_date,
+            "filename_source": set_date_info.filename_source,
+            "filename_file": set_date_info.filename_file,
+            "discrepancy_note": set_date_info.discrepancy_note,
+        },
+        "destination": destination_for_set(
+            media_set,
+            primary_block,
+            set_date_info.created_date,
+        ),
         "filename_chunks": [],
         "inferred_assignments": sum(
             1 for assignment in assignments if assignment.inferred_from
@@ -1454,7 +1488,12 @@ def build_set_report_record(
                 "end": end,
                 "block": block,
                 "count": count,
-                "destination": destination_for_chunk(media_set, block, set_date, start),
+                "destination": destination_for_chunk(
+                    media_set,
+                    block,
+                    set_date_info.created_date,
+                    start,
+                ),
             }
         )
 
@@ -1500,8 +1539,33 @@ def append_report_set(
     set_record: dict[str, Any],
 ) -> None:
     with report_path.open("a", encoding="utf-8") as handle:
+        set_created = set_record.get("set_created")
+        set_created_info = set_created if isinstance(set_created, dict) else {}
         handle.write(f"Set: {set_record['set']}\n")
-        handle.write(f"Timestamp: {set_record['timestamp']}\n")
+        handle.write(f"Set created: {set_record['set_date']}\n")
+        metadata_date = str(set_created_info.get("metadata_date") or "")
+        metadata_file = str(set_created_info.get("metadata_file") or "")
+        metadata_source = str(set_created_info.get("metadata_source") or "")
+        if metadata_date:
+            metadata_parts = [metadata_date]
+            if metadata_file:
+                metadata_parts.append(f"from {metadata_file}")
+            if metadata_source:
+                metadata_parts.append(f"via {metadata_source}")
+            handle.write(f"Set created metadata: {' | '.join(metadata_parts)}\n")
+
+        filename_date = str(set_created_info.get("filename_date") or "")
+        filename_file = str(set_created_info.get("filename_file") or "")
+        if filename_date:
+            filename_parts = [filename_date]
+            if filename_file:
+                filename_parts.append(f"from {filename_file}")
+            handle.write(f"Set created filename hint: {' | '.join(filename_parts)}\n")
+
+        discrepancy_note = str(set_created_info.get("discrepancy_note") or "")
+        if discrepancy_note:
+            handle.write(f"Date discrepancy: {discrepancy_note}\n")
+
         handle.write(f"Assigned blocks: {set_record['assigned_blocks']}\n")
         handle.write(f"Primary block: {set_record['primary_block']}\n")
         handle.write(f"Files analyzed: {set_record['files_analyzed']}\n")
@@ -1547,6 +1611,7 @@ def append_change_summary(
     report_path: Path,
     changes: dict[str, list[dict[str, Any]]],
     previous_generated_at: str | None,
+    discrepancies: list[str],
 ) -> None:
     with report_path.open("a", encoding="utf-8") as handle:
         handle.write("Changes since last scan:\n")
@@ -1562,23 +1627,10 @@ def append_change_summary(
         handle.write(f"Changed entries: {len(changes['changed'])}\n")
         handle.write(f"Deleted entries: {len(changes['deleted'])}\n")
 
-        if changes["added"]:
-            handle.write("Added entries detail:\n")
-            for entry in changes["added"]:
-                handle.write(f"  - {entry.get('type')}: {entry.get('path')}\n")
-
-        if changes["changed"]:
-            handle.write("Changed entries detail:\n")
-            for entry in changes["changed"]:
-                handle.write(
-                    f"  - {entry.get('type')}: {entry.get('path')}"
-                    f" | {describe_inventory_change(entry)}\n"
-                )
-
-        if changes["deleted"]:
-            handle.write("Deleted entries detail:\n")
-            for entry in changes["deleted"]:
-                handle.write(f"  - {entry.get('type')}: {entry.get('path')}\n")
+        if discrepancies:
+            handle.write("Discrepancies from this scan:\n")
+            for note in discrepancies:
+                handle.write(f"  - {note}\n")
 
         handle.write("\n")
         handle.flush()
@@ -1710,19 +1762,164 @@ def infer_date_from_name(text: str) -> str | None:
     return f"{m.group(1)}-{m.group(2)}-{m.group(3)}"
 
 
-def infer_set_date(media_set: MediaSet, fallback_date: str) -> str:
-    dji_match = DJI_DIR_RE.match(media_set.set_path.parent.name)
-    if dji_match:
-        ymd = dji_match.group(1)
-        return f"{ymd[0:4]}-{ymd[4:6]}-{ymd[6:8]}"
+def parse_date_text(value: str | None) -> dt.date | None:
+    if not value:
+        return None
+    match = re.search(r"(20\d{2})[:\-](\d{2})[:\-](\d{2})", value)
+    if not match:
+        return None
+    try:
+        return dt.date(
+            int(match.group(1)),
+            int(match.group(2)),
+            int(match.group(3)),
+        )
+    except ValueError:
+        return None
 
-    candidates = [media_set.set_path.name]
-    candidates.extend([p.name for p in media_set.media_files[:3]])
-    for cand in candidates:
-        inferred = infer_date_from_name(cand)
-        if inferred:
-            return inferred
-    return fallback_date
+
+def infer_filename_date_for_path(path: Path) -> tuple[dt.date | None, str | None]:
+    candidates = [path.name]
+    if path.parent != path:
+        candidates.append(path.parent.name)
+    candidates.append(path.as_posix())
+    for candidate in candidates:
+        inferred = infer_date_from_name(candidate)
+        parsed = parse_date_text(inferred)
+        if parsed is not None:
+            return parsed, candidate
+    return None, None
+
+
+def extract_metadata_capture_date(
+    media_file: Path,
+    use_exiftool: bool,
+    exiftool_cmd: str,
+) -> tuple[dt.date | None, str | None]:
+    if not use_exiftool:
+        return None, None
+
+    cmd = [
+        exiftool_cmd,
+        "-json",
+        *(f"-{tag}" for tag in METADATA_DATE_TAGS),
+        str(media_file),
+    ]
+    try:
+        proc = subprocess.run(
+            cmd,
+            check=False,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None, None
+
+    if proc.returncode != 0:
+        return None, None
+
+    try:
+        payload = json.loads(proc.stdout or "[]")
+    except json.JSONDecodeError:
+        return None, None
+
+    if not isinstance(payload, list) or not payload or not isinstance(payload[0], dict):
+        return None, None
+
+    metadata = payload[0]
+    for tag in METADATA_DATE_TAGS:
+        parsed = parse_date_text(str(metadata.get(tag) or ""))
+        if parsed is not None:
+            return parsed, tag
+    return None, None
+
+
+def build_set_date_info(
+    media_set: MediaSet,
+    fallback_date: str,
+    s3ctx: S3Context | None,
+    use_exiftool: bool,
+    exiftool_cmd: str,
+) -> SetDateInfo:
+    filename_candidates: list[tuple[dt.date, Path, str]] = []
+    for media_file in media_set.media_files:
+        parsed, source_text = infer_filename_date_for_path(media_file)
+        if parsed is not None:
+            filename_candidates.append((parsed, media_file, source_text or media_file.name))
+
+    filename_date: dt.date | None = None
+    filename_file: Path | None = None
+    filename_source: str | None = None
+    if filename_candidates:
+        filename_date, filename_file, filename_source = min(
+            filename_candidates,
+            key=lambda item: (item[0], item[1].name),
+        )
+
+    metadata_date: dt.date | None = None
+    metadata_file: Path | None = None
+    metadata_source: str | None = None
+
+    metadata_targets = (
+        [filename_file]
+        if filename_file is not None
+        else list(media_set.media_files)
+    )
+    for candidate in metadata_targets:
+        if candidate is None:
+            continue
+        if s3ctx is not None:
+            with ensure_s3_media_local(s3ctx, candidate) as local_media:
+                parsed, tag = extract_metadata_capture_date(
+                    local_media,
+                    use_exiftool=use_exiftool,
+                    exiftool_cmd=exiftool_cmd,
+                )
+        else:
+            parsed, tag = extract_metadata_capture_date(
+                candidate,
+                use_exiftool=use_exiftool,
+                exiftool_cmd=exiftool_cmd,
+            )
+        if parsed is None:
+            continue
+        metadata_date = parsed
+        metadata_file = candidate
+        metadata_source = tag
+        break
+
+    created_date = metadata_date or filename_date or parse_date_text(fallback_date)
+    discrepancy_note: str | None = None
+    if metadata_date is not None and filename_date is not None:
+        delta_days = abs((metadata_date - filename_date).days)
+        if delta_days > 1:
+            discrepancy_file = (
+                metadata_file.name
+                if metadata_file is not None
+                else media_set.set_path.name
+            )
+            discrepancy_note = (
+                "Filename date "
+                f"{filename_date.isoformat()} and metadata date {metadata_date.isoformat()} "
+                f"for {discrepancy_file} "
+                f"differ by {delta_days} days"
+            )
+
+    if created_date is None:
+        created_date = dt.date.today()
+
+    return SetDateInfo(
+        created_date=created_date.isoformat(),
+        metadata_date=metadata_date.isoformat() if metadata_date is not None else None,
+        metadata_source=metadata_source,
+        metadata_file=metadata_file.name if metadata_file is not None else None,
+        filename_date=filename_date.isoformat() if filename_date is not None else None,
+        filename_source=filename_source,
+        filename_file=filename_file.name if filename_file is not None else None,
+        discrepancy_note=discrepancy_note,
+    )
 
 
 def destination_for_set(media_set: MediaSet, block_label: str, set_date: str) -> str:
@@ -1983,10 +2180,16 @@ def main() -> int:
                     assignments.append(assignment)
 
             set_record = build_set_report_record(
-                args.date,
                 unsorted_root,
                 media_set,
                 assignments,
+                build_set_date_info(
+                    media_set,
+                    args.date,
+                    s3ctx,
+                    use_exiftool=use_exiftool,
+                    exiftool_cmd=exiftool_path or "exiftool",
+                ),
             )
             set_reports.append(set_record)
             append_report_set(output_path, set_record)
@@ -1995,7 +2198,17 @@ def main() -> int:
         previous_generated_at = None
         if previous_report is not None:
             previous_generated_at = str(previous_report.get("generated_at") or "") or None
-        append_change_summary(output_path, changes, previous_generated_at)
+        discrepancy_notes = [
+            str(set_report.get("set_created", {}).get("discrepancy_note") or "")
+            for set_report in set_reports
+            if str(set_report.get("set_created", {}).get("discrepancy_note") or "")
+        ]
+        append_change_summary(
+            output_path,
+            changes,
+            previous_generated_at,
+            discrepancy_notes,
+        )
 
         json_payload = {
             "schema_version": 1,

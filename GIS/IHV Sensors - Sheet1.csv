@@ -1,0 +1,21 @@
+Device Name,Block,Description,Match with EUI
+EM500-CO2-915M-1,P,"LoRaWAN CO₂, temperature, and humidity sensor (Milesight EM500 series, 915 MHz).",
+EM500-CO2-915M-2,Cc,"LoRaWAN CO₂, temperature, and humidity sensor (Milesight EM500 series, 915 MHz).",
+EM500-CO2-915M-3,B North,"LoRaWAN CO₂, temperature, and humidity sensor (Milesight EM500 series, 915 MHz).",
+EM500-CO2-915M-4,F,"LoRaWAN CO₂, temperature, and humidity sensor (Milesight EM500 series, 915 MHz).",
+EM500-PP-4842,Office,Milesight EM500 pulse-count interface for external sensors/meters (LoRaWAN).,
+SDI-12-LS-US915-1,P,LoRaWAN SDI-12 interface node for soil matric sensor (US915 band).,
+SDI-12-LS-US915-f1055,B North,LoRaWAN SDI-12 interface node for soil matric sensor (US915 band).,f1055
+SDI-12-LS-US915-f1056,F,LoRaWAN SDI-12 interface node for soil matric sensor (US915 band).,f1056
+SDI-12-LS-US915-c5efb,I,LoRaWAN SDI-12 interface node for soil matric sensor (US915 band).,c5efb
+SDI-12-LS-US915-###,,LoRaWAN SDI-12 interface node for soil matric sensor (US915 band).,not seen
+SE01-LS-1,Cc,LoRaWAN soil/environment sensor node (SenseEdge series) for field environmental monitoring.,
+SE01-LS-2,P,LoRaWAN soil/environment sensor node (SenseEdge series) for field environmental monitoring.,
+SE01-LS-dd933,F ,LoRaWAN soil/environment sensor node (SenseEdge series) for field environmental monitoring.,dd933
+SE01-LS-dd92b,B North,LoRaWAN soil/environment sensor node (SenseEdge series) for field environmental monitoring.,dd92b
+SE0X-LS-1,P,LoRaWAN SenseEdge environmental sensor node - Quad Version,
+SE0X-LS-2,Ca,LoRaWAN SenseEdge environmental sensor node - Quad Version,
+SE0X-LS-dcd94,B North,LoRaWAN SenseEdge environmental sensor node - Quad Version,dcd94
+SE0X-LS-dd3cf,F,LoRaWAN SenseEdge environmental sensor node - Quad Version,dd3cf
+SenseCAP-S2103-CO2-1,Office,"SenseCAP S2103 LoRaWAN CO₂, temperature, and humidity environmental sensor.",
+SenseCAP-S2103-CO2-2,Office,"SenseCAP S2103 LoRaWAN CO₂, temperature, and humidity environmental sensor.",

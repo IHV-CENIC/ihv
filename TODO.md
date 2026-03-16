@@ -16,11 +16,26 @@
 
 ## Pending Tasks
 
-- [ ] make a schedule for drone flights - order by which blocks are prioritized (blocks with
-      sensors, blocks with green shading, blocks with red outlines lowest); what is the est.
-      flight time for each block (roughly double the UGCS predicted time), etc.; determine what
-      flight intervals are possible based on the total time to do all blocks desired so we can
-      determine the schedule (i.e. do we cover some weekly, some monthly, etc)
+- [x] unsorted media script: replace the current set timestamp line (currently showing the time
+      it was processed) with a line for the date that set was created; this can be done by
+      looking at the metadata of the earliest file in the set; also parse the filename (i.e.
+      I360/DCIM/Camera01/VID_20250828_125403_00_002.insv -> 2025-08-28 and
+      M3M/DJI_202602081748_004 -> 2026-08-08) if it contains a date; note a filename and
+      metadata date discrepancy in the report if they differ by more than a day;
+  - [x] in the 'changes since last scan' section of the report, don't list every single file,
+        just summarize the number of files added/changed/deleted and then list any
+        discrepancies from the scan
+
+- [/] make a schedule for drone flights - order by which blocks are prioritized (blocks with
+  sensors, blocks with green shading, blocks with red outlines lowest); what is the est. flight
+  time for each block (roughly double the UGCS predicted time), etc.; determine what flight
+  intervals are possible based on the total time to do all blocks desired so we can determine
+  the schedule (i.e. do we cover some weekly, some monthly, etc); the flight time for the Cd
+  block is roughly 45 minutes, scale this based on the area of the other blocks to estimate
+  their flight times
+  - [/] generate a similar schedule for i360 video recording; compare the length of the
+    recorded videos with gps metadata to the block size and estimate how long it will take to
+    record the same blocks/tiers as the drone schedule
 
 - [x] /notebooks folder moved to root; create notebooks/README.md and move all
       notebook-specific instructions there; update this README to point to that for any
