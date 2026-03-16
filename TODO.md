@@ -16,8 +16,11 @@
 
 ## Pending Tasks
 
-- [ ] make a schedule for drone flights - which blocks are prioritized, what is the flight time
-      for each block, etc.
+- [ ] make a schedule for drone flights - order by which blocks are prioritized (blocks with
+      sensors, blocks with green shading, blocks with red outlines lowest); what is the est.
+      flight time for each block (roughly double the UGCS predicted time), etc.; determine what
+      flight intervals are possible based on the total time to do all blocks desired so we can
+      determine the schedule (i.e. do we cover some weekly, some monthly, etc)
 
 - [x] /notebooks folder moved to root; create notebooks/README.md and move all
       notebook-specific instructions there; update this README to point to that for any

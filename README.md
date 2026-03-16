@@ -66,6 +66,104 @@ trainer execution, and artifact handling.
 Notebook-specific package setup, `.env.notebook` usage, and S3 access examples now live in
 [notebooks/README.md](notebooks/README.md).
 
+## Working with S3 storage locally
+
+### Mounting S3 as a local filesystem
+
+For easier file transfer between your local machine and S3 storage, you can mount S3 as a local
+directory.
+
+Prerequisites:
+
+- macOS (recommended): `rclone mount` + macFUSE
+  - Install macFUSE: `brew install --cask macfuse` (reboot may be required)
+  - Install the rclone official binary. Homebrew builds may not support `rclone mount`:
+    <https://rclone.org/downloads/>
+  - Optional: set `RCLONE_BIN` to your downloaded binary path, for example
+    `~/bin/rclone-official`
+- Linux: `s3fs-fuse` or `rclone`
+  - Ubuntu/Debian: `sudo apt-get install s3fs`
+  - RHEL/CentOS: `sudo yum install s3fs-fuse`
+
+Usage:
+
+```bash
+export S3_BUCKET=<your-bucket-name>
+export AWS_ACCESS_KEY_ID='...'
+export AWS_SECRET_ACCESS_KEY='...'
+# Optional: export S3_ENDPOINT_URL=https://s3-west.nrp-nautilus.io
+
+# If you installed the official rclone binary somewhere non-default:
+# export RCLONE_BIN=$HOME/bin/rclone-official
+
+./splat/scripts/storage/mount_s3_import_export_rclone.sh
+
+# If you want to traverse the entire bucket (all prefixes), mount the bucket root instead:
+# ./splat/scripts/storage/mount_s3_bucket_root_rclone.sh
+
+# Linux alternative (mount whole bucket with s3fs):
+# ./splat/scripts/storage/mount_s3_local.sh
+```
+
+By default, this mounts:
+
+- Import prefix (`S3_PREFIX_IN`) at `~/mnt/ihv-cenic/import`
+- Export prefix (`S3_PREFIX_OUT`) at `~/mnt/ihv-cenic/export`
+
+If you mount the bucket root instead, it mounts:
+
+- Bucket root (`s3://$S3_BUCKET/`) at `~/mnt/ihv-cenic`
+- On macOS, Finder display name defaults to the bucket name, for example `ihv-cenic`, to avoid
+  generated labels like `s3{...}...`
+
+You can then browse and transfer files:
+
+```bash
+# Browse bucket contents
+ls -lh ~/mnt/ihv-cenic/import/
+ls -lh ~/mnt/ihv-cenic/export/
+
+# Copy files to S3
+cp -r my-images/ ~/mnt/ihv-cenic/import/
+
+# Copy files from S3
+cp -r ~/mnt/ihv-cenic/export/ ./local-output/
+```
+
+To unmount:
+
+```bash
+./splat/scripts/storage/unmount_rclone_local.sh ~/mnt/ihv-cenic/import
+./splat/scripts/storage/unmount_rclone_local.sh ~/mnt/ihv-cenic/export
+./splat/scripts/storage/unmount_rclone_local.sh ~/mnt/ihv-cenic
+# Or manually:
+#   macOS: umount ~/mnt/ihv-cenic
+#   Linux: fusermount -u ~/mnt/ihv-cenic
+```
+
+### macOS rclone mount recovery notes
+
+If a local `rclone mount` looks stuck on macOS, check the mountpoint before retrying. `rclone`
+will refuse to mount onto a non-empty directory, and Finder commonly drops a hidden `.DS_Store`
+file into `~/mnt/ihv-cenic`.
+
+Recommended recovery sequence for the bucket-root mount:
+
+```bash
+pkill -f "rclone mount .* /Users/$USER/mnt/ihv-cenic"
+pkill -f "mount_macfuse .* /Users/$USER/mnt/ihv-cenic"
+umount -f /Users/$USER/mnt/ihv-cenic 2>/dev/null || true
+rm -f /Users/$USER/mnt/ihv-cenic/.DS_Store
+
+rclone mount ":s3,provider=Other,endpoint='https://s3-west.nrp-nautilus.io',anonymous=true:ihv-cenic" \
+  /Users/$USER/mnt/ihv-cenic \
+  --vfs-cache-mode full \
+  --dir-cache-time 1m \
+  --poll-interval 0 \
+  --log-level INFO \
+  --daemon
+```
+
 ## Common tasks
 
 - Python setup:
