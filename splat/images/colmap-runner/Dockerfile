@@ -1,5 +1,11 @@
 FROM colmap/colmap:20231022.10
 
+# Runtime image used by the COLMAP job template.
+# The currently validated tag lineage is the `20260318-colmapfix6` rebuild, which includes:
+# - the moved frame-extractor path under `scripts/python/`
+# - `rsync` for PVC -> local scratch staging
+# - stdin-safe ffmpeg image validation used by the successful `20260318-ptest5` rerun
+
 ENV DEBIAN_FRONTEND=noninteractive
 ENV NVIDIA_DRIVER_CAPABILITIES=compute,utility,graphics
 ENV QT_QPA_PLATFORM=offscreen
@@ -12,6 +18,7 @@ RUN apt-get update \
     ffmpeg \
     python3 \
     python3-pip \
+    rsync \
     libegl1 \
     libgl1 \
     libgl1-mesa-dri \
@@ -31,10 +38,10 @@ RUN apt-get update \
 
 RUN python3 -m pip install --no-cache-dir pyyaml
 
-# Build context is `splat/` (see `splat/scripts/build_push.sh`)
+# Build context is `splat/` (see `splat/images/build_push.sh`).
 COPY configs/colmap.yaml /opt/splat/configs/colmap.yaml
 COPY images/colmap-runner/run_colmap.sh /opt/splat/bin/run_colmap.sh
-COPY scripts/extract_video_frames.py /opt/splat/scripts/extract_video_frames.py
+COPY scripts/python/extract_video_frames.py /opt/splat/scripts/extract_video_frames.py
 
 RUN chmod +x /opt/splat/bin/run_colmap.sh /opt/splat/scripts/extract_video_frames.py
 

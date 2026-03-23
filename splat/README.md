@@ -64,9 +64,9 @@ PVC access mode choice:
 
 - Expansion: if your StorageClass supports it, you can increase PVC size by editing
   `spec.resources.requests.storage` and re-applying the manifest.
-- Cleanup: runs can accumulate large intermediate data (`/work/input/images`,
-  `/work/input/colmap`, `/work/colmap`, `/work/out`). Prefer uploading results to S3, then
-  delete or re-create the per-scene PVC to reclaim space.
+- Cleanup: runs can accumulate large intermediate data (`/work/input/<run_id>/images`,
+  `/work/input/<run_id>/colmap`, `/work/out`). Prefer uploading results to S3, then delete or
+  re-create the per-scene PVC to reclaim space.
 - Debugging: you can mount the PVC using the debug pod
   ([splat/k8s/jobs/debug/debug-pvc.pod.yaml](splat/k8s/jobs/debug/debug-pvc.pod.yaml)) and
   inspect what’s consuming space.
@@ -122,8 +122,14 @@ guidelines:
 
 ### Suggested per-scene directory structure on the PVC
 
-/work /input/images /colmap database.db /sparse /dense (optional) /undistorted (optional)
-/train /data (converted format) /runs/<run_id> /out /checkpoints /gaussians /renders /logs
+```text
+/work
+  /input/<run_id>/images          # staged from S3
+  /input/<run_id>/colmap          # COLMAP outputs (database.db, sparse/)
+  /train/<run_id>/nerfstudio      # Nerfstudio dataset (images + COLMAP model + transforms.json)
+  /out/nerfstudio/<scene_id>/<run_id>  # training outputs (checkpoints, exports, metrics)
+  /logs                           # timing.log, ns-process-data.log, train.log, etc.
+```
 
 ---
 
@@ -259,6 +265,11 @@ doesn’t exist yet (e.g. pushing to `gitlab-registry.nrp-nautilus.io/<user>/ihv
 push can fail with `UNAUTHORIZED`. Create the project in GitLab first. If you build in-cluster,
 set `GIT_CLONE_URL` to a GitLab repo you can access with a PAT secret (username/token keys) so
 Kaniko can clone the build context.
+
+Current checked-in scene defaults use `gitlab-registry.nrp-nautilus.io/ordingj/ihv-splat/...`
+because the active pull secret can start pods from that project. The previously referenced
+`ihv-cenic/ihv-splat` path currently returns `404 Project Not Found` via the GitLab API and
+`insufficient_scope` from the registry.
 
 1. Submit in-cluster builds (Kaniko)
 
@@ -653,19 +664,19 @@ The pipeline supports automatic frame extraction from video files. Videos can be
 
 ```bash
 # Extract 1 frame per second from a video
-./splat/scripts/extract_video_frames.py \
+python3 ./splat/scripts/python/extract_video_frames.py \
   --input my-video.mp4 \
   --output frames/ \
   --fps 1
 
 # Extract every 30th frame
-./splat/scripts/extract_video_frames.py \
+python3 ./splat/scripts/python/extract_video_frames.py \
   --input my-video.mp4 \
   --output frames/ \
   --interval 30
 
 # Extract from multiple videos with custom quality
-./splat/scripts/extract_video_frames.py \
+python3 ./splat/scripts/python/extract_video_frames.py \
   --input vid1.mp4 vid2.mov vid3.avi \
   --output frames/ \
   --fps 2 \
@@ -719,6 +730,54 @@ export VERIFY_COLMAP_IMAGE=<colmap-runner-image-tag>
 ./scripts/verify_run.sh ${SCENE_ID} ${RUN_ID} ${K8S_NAMESPACE}
 ```
 
+COLMAP-only verification for the P-block stack test in
+[splat/configs/scenes/p-2025-10-02-m3m-dji-202510021649-002.yaml](splat/configs/scenes/p-2025-10-02-m3m-dji-202510021649-002.yaml):
+
+```bash
+export SCENE_CONFIG_PATH=splat/configs/scenes/p-2025-10-02-m3m-dji-202510021649-002.yaml
+export SCENE_CONFIG_OVERRIDE=1
+export RUN_ID=$(date +%Y%m%d-%H%M%S)
+export RUN_COLMAP=1
+export RUN_TRAIN=0
+
+./splat/scripts/submit_scene.sh
+
+export VERIFY_STAGES=colmap
+export VERIFY_COLMAP_MATCHING=exhaustive
+export VERIFY_COLMAP_GPU=1
+export VERIFY_COLMAP_IMAGE=${COLMAP_IMAGE}
+export VERIFY_COLMAP_S3_DOWNLOAD=1
+export VERIFY_COLMAP_LOCAL_SCRATCH=1
+export VERIFY_COLMAP_S3_UPLOAD=1
+
+./splat/scripts/verify_run.sh ${SCENE_ID} ${RUN_ID} ${K8S_NAMESPACE}
+```
+
+During the COLMAP stage, the runner now preflights every `jpg`/`jpeg`/`png` with `ffmpeg`
+before feature extraction. Unreadable files are moved aside into a sibling `*_invalid/`
+directory and logged to `/work/logs/invalid_images.txt` on the PVC.
+
+To continue with training against the same COLMAP outputs, keep the same `RUN_ID` and run:
+
+```bash
+export RUN_COLMAP=0
+export RUN_TRAIN=1
+
+./splat/scripts/submit_scene.sh
+
+export VERIFY_STAGES=train
+export VERIFY_TRAIN_LOCAL_SCRATCH=1
+export VERIFY_TRAIN_S3_UPLOAD=1
+
+./splat/scripts/verify_run.sh ${SCENE_ID} ${RUN_ID} ${K8S_NAMESPACE}
+```
+
+`SCENE_CONFIG_OVERRIDE=1` is recommended when using committed scene YAMLs so a stale shell
+environment does not leak older `S3_BUCKET`, image, or prefix values into the run.
+
+Long scene ids are automatically compacted for Kubernetes Job names. The runtime `SCENE_ID` and
+`RUN_ID` stay unchanged for S3 paths and log metadata.
+
 To confirm unordered + exhaustive CUDA COLMAP runs end-to-end, set:
 
 ```bash
@@ -729,6 +788,65 @@ export COLMAP_GPU_COUNT=1
 
 Then run the verification block above to ensure the logs show exhaustive matching, NVIDIA
 device detection, and the expected COLMAP runner image tag.
+
+---
+
+## Validated run configurations
+
+### P-block single-source (m3m drone, `20260318-ptest5`)
+
+This configuration produced a successful end-to-end run (COLMAP + training) on 202 DJI M3M
+drone images from the P block. Use it as a reference for similar single-source drone captures.
+
+**Scene config:**
+[splat/configs/scenes/p-2025-10-02-m3m-dji-202510021649-002.yaml](splat/configs/scenes/p-2025-10-02-m3m-dji-202510021649-002.yaml)
+
+**COLMAP settings:**
+
+| Setting | Value |
+| --- | --- |
+| Preset | `unordered` |
+| Matching | `exhaustive` |
+| SIFT max image size | 3200 |
+| SIFT max features | 8192 |
+| SIFT max matches | 32768 |
+| Camera model | `OPENCV` |
+| Single camera | `false` |
+| GPU acceleration | enabled (1 GPU) |
+| Threads (SIFT + matching) | 8 |
+
+**Training settings (Nerfstudio splatfacto):**
+
+| Setting | Value |
+| --- | --- |
+| Method | `splatfacto` |
+| `NS_TRAIN_ARGS` | `--vis tensorboard --pipeline.model.stop-split-at 5000 --pipeline.model.max-gs-num 500000` |
+| Checkpoint interval | 5000 steps |
+| Max checkpoints | 3 |
+| Export Gaussian splat PLY | enabled |
+| Export artifacts | enabled |
+
+**Results:**
+
+| Metric | Value |
+| --- | --- |
+| Input images | 202 JPGs |
+| Image validation | 202/202 passed (0 failures) |
+| Sparse model 0 | 9 registered images (subset) |
+| Sparse model 1 | 193 registered images (primary) |
+| Registration coverage | 193/202 (95.5%) |
+
+The trainer must select the sparse submodel with the highest registered image count (model 1
+in this case). An earlier bug selected `sparse/0` (9 images) instead of `sparse/1` (193
+images); this was fixed in `splat-trainer:20260319-trainfix2`.
+
+**Container images used:**
+
+- COLMAP: `gitlab-registry.nrp-nautilus.io/ihv-cenic/ihv/colmap-runner:20260318-colmapfix6`
+- Trainer: `gitlab-registry.nrp-nautilus.io/ihv-cenic/ihv/splat-trainer:20260319-trainfix2`
+
+**Output location:**
+`s3://ihv-cenic/_splat/BLOCKS/P/2025-10-02/m3m/DJI_202510021649_002/20260318-ptest5/`
 
 ---
 
@@ -764,21 +882,23 @@ output.
 
 ## Nerfstudio (splatfacto) inputs and outputs (current default)
 
-Inputs expected on the shared PVC:
+Inputs expected on the shared PVC (all paths are run-scoped via `RUN_ID`):
 
-- Images: `/work/input/images` (staged from S3 by the COLMAP job)
-- COLMAP database: sibling `colmap/` next to the images (default:
-  `/work/input/colmap/database.db`, fallback: `/work/colmap/database.db`)
-- COLMAP sparse model root: sibling `colmap/` next to the images (default:
-  `/work/input/colmap/sparse/`, fallback: `/work/colmap/sparse/`)
+- Images: `/work/input/<run_id>/images` (staged from S3 by the COLMAP job)
+- COLMAP database: `/work/input/<run_id>/colmap/database.db`
+- COLMAP sparse model root: `/work/input/<run_id>/colmap/sparse/` (may contain multiple
+  submodels `0/`, `1/`, etc.)
+
+The trainer automatically selects the sparse submodel with the highest registered image count,
+rather than blindly using `sparse/0`. This is important when COLMAP produces multiple submodels
+(e.g., a 9-image subset vs. a 193-image primary model).
 
 What the trainer job generates:
 
-- Nerfstudio dataset: `/work/train/nerfstudio` (symlinked images + copied COLMAP model +
-  generated metadata)
-- Training outputs: `/work/out/nerfstudio` (keep the entire directory; it contains experiment
-  outputs such as configs, checkpoints/models, exports, renders, and metrics depending on
-  method/settings)
+- Nerfstudio dataset: `/work/train/<run_id>/nerfstudio` (images + copied COLMAP model +
+  generated transforms.json)
+- Training outputs: `/work/out/nerfstudio/<scene_id>/<run_id>` (configs, checkpoints/models,
+  exports, renders, and metrics)
 - Logs: `/work/logs/ns-process-data.log`, `/work/logs/train.log`
 
 **Checkpoint saving:**
@@ -834,7 +954,6 @@ For S3 uploads, the training container syncs the output directory to
 Validation (2026-01-21): H4 sample exports under `~/mnt/ihv-cenic/BLOCKS/H4/2026-1-7/splat/`
 include `exports/splat.ply` files with standard Nerfstudio PLY headers (`binary_little_endian`,
 `end_header`). No block-specific fixes were required based on header inspection; open in your
-preferred viewer (Meshlab/CloudCompare) ere required based on header inspection; open in your
 preferred viewer (Meshlab/CloudCompare) to confirm full rendering.
 
 If you want uploads to run as a separate CPU Job (instead of inside the GPU training pod), set
@@ -901,9 +1020,14 @@ targeting specific hardware (GPU types, high-memory nodes).
 
 Resource sizing (starting point)
 
-COLMAP Job (CPU/RAM heavy): • CPU: 16–64 cores • RAM: 64–256 GiB
+Current job template defaults (validated with ptest5):
 
-Training Job (GPU heavy): • GPU: 1 • CPU: 8–16 cores • RAM: 32–64 GiB
+COLMAP Job (CPU + optional GPU): • CPU: 4 request / 4.8 limit • RAM: 16 Gi request / ~19.2 Gi
+limit • Ephemeral storage: 200 Gi • GPU: 1 (for SIFT/matching acceleration via
+`COLMAP_GPU_COUNT`)
+
+Training Job (GPU): • GPU: 1 • CPU: 4 request / 4.8 limit • RAM: 32 Gi request / 38 Gi limit
+• Ephemeral storage: 200 Gi
 
 Tune based on: • image count / resolution • matching strategy (sequential vs exhaustive) •
 trainer memory footprint
@@ -943,6 +1067,18 @@ COLMAP OOMKilled (feature extraction / matching / mapping)
 - Prefer sequential matching when images are time-ordered (smaller DB than exhaustive).
 - Increase pod memory limits (and/or lower thread counts via the COLMAP preset).
 
+COLMAP logs `Failed to read image file format`
+
+- The runner now performs a preflight decode of every `jpg`/`jpeg`/`png` with `ffmpeg` before
+  COLMAP starts.
+- Unreadable files are moved aside into a sibling `*_invalid/` directory and logged to
+  `/work/logs/invalid_images.txt` instead of failing later inside COLMAP.
+- Recent validation against the P-block prefix found `0` `ffmpeg` decode failures across all
+  `202` JPGs inside the container.
+- Reduced `colmap feature_extractor` runs also succeeded on the `9` `1920x1080` JPGs and on a
+  `9`-image `5280x3956` control subset, so that lower-resolution tail is not the root cause by
+  itself.
+
 Training job stuck Pending (no GPU)
 
 - Confirm your Job requests a GPU (`nvidia.com/gpu: 1`) and your namespace can schedule GPUs.
@@ -966,6 +1102,17 @@ Transient S3 upload/download failures
 
 - The pipeline wraps `aws s3 sync` with exponential-backoff retries.
 - Tune with `AWS_RETRY_MAX_ATTEMPTS` and `AWS_RETRY_INITIAL_DELAY_SECONDS` if needed.
+
+Image pull fails with `insufficient_scope` or `ImagePullBackOff`
+
+- Confirm `IMAGE_PULL_SECRET_NAME` points at a `kubernetes.io/dockerconfigjson` secret that can
+  pull from the exact GitLab project path, not just authenticate to the registry host.
+- If you see `pull access denied` for
+  `gitlab-registry.nrp-nautilus.io/ihv-cenic/ihv-splat/...`, either create or expose that
+  GitLab project to the pull secret's credentials, or retag/push the images into a project the
+  secret already owns.
+- Successful host-level auth alone is not enough; the registry can still return
+  `insufficient_scope` for a project-level permission mismatch.
 
 ---
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Mount Nautilus Ceph S3 locally with a single entrypoint.
+# Mount Nautilus Ceph S3 locally with one operator-facing entrypoint.
 # - macOS: uses rclone + macFUSE
 # - Linux: defaults to s3fs for root mounts (rclone for import/export)
 #

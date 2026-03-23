@@ -1,14 +1,25 @@
 # splat/scripts
 
-- `scene_env.sh`: load configs/scene.yaml into env (source it)
-- `submit_scene.sh`: submit COLMAP then training job
-- `wait_job.sh`: wait + logs on failure
-- `cleanup_scene.sh`: delete jobs for a given scene/run
-- `build_push.sh`: build (and optionally push) container images
-- `test/submit_gpu_smoke.sh`: submit a GPU+PyTorch smoke test job
-- `submit_scene_manifest.py`: submit a scene using a JSON/YAML manifest or
-  configs/scenes/\*.yaml
-- `common.sh`: shared helpers (require, config loaders)
+These helpers are the operator-facing wrapper layer around the Kubernetes job templates in
+`splat/k8s/jobs/`. The current checked-in defaults and comments are aligned with the latest
+successful P-block COLMAP run (`20260318-ptest5`) and its trainer follow-up fixes.
+
+Core entrypoints:
+
+- `scene_env.sh`: source scene defaults from `configs/scene.yaml` or `SCENE_CONFIG_PATH`
+- `submit_scene.sh`: render and submit the COLMAP/train/upload jobs for a scene
+- `verify_run.sh`: verify job success and expected log markers for a run
+- `check_job.sh`: inspect or wait on one Job with useful pod/log output
+- `wait_job.sh`: blocking wait helper used by the submit/build scripts
+- `cleanup_scene.sh`: delete current and legacy-named jobs for a scene/run
+- `upload_local_images.sh`: stage local input imagery to the configured S3 prefix
+- `python/submit_scene_manifest.py`: invoke `submit_scene.sh` from a legacy manifest or scene YAML
+- `common.sh`: shared helpers for config loading, secret syncing, and bounded K8s naming
+
+Image build helpers live under `splat/images/`, not here:
+
+- `../images/build_images_in_k8s.sh`: canonical in-cluster Kaniko build flow
+- `../images/build_push.sh`: optional local Docker build/push helper
 
 Configs:
 

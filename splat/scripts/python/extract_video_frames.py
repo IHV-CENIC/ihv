@@ -8,6 +8,11 @@ Supports:
 - Quality control via output format and quality settings
 - Parallel processing for multiple videos
 
+This file serves two roles:
+- it is the standalone local helper under ``splat/scripts/python/``
+- it is copied into the COLMAP runtime image at ``/opt/splat/scripts/extract_video_frames.py``
+  so local preprocessing and in-cluster execution share the same frame-selection logic
+
 Usage:
     # Extract 1 frame per second
     python3 extract_video_frames.py --input video.mp4 --output frames/ --fps 1

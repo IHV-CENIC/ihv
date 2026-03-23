@@ -3,6 +3,9 @@ set -euo pipefail
 
 # Unmount a FUSE mount created by rclone.
 #
+# This is the expected counterpart for both the bucket-root and import/export rclone mount
+# helpers.
+#
 # Usage:
 #   ./splat/scripts/storage/unmount_rclone_local.sh <mount-path>
 #

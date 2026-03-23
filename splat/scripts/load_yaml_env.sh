@@ -2,9 +2,16 @@
 set -euo pipefail
 
 # load_yaml_env <config_path> [override]
-# Reads YAML and exports keys under "env:" (or top-level if no env key).
-# Skips empty/null values to allow defaults in scripts.
-# If override=1, exports even when env already set.
+# Read a YAML config file and export its values as environment variables.
+#
+# Expected schemas:
+# - a top-level `env:` mapping (preferred for scene manifests), or
+# - a flat top-level mapping (used by smaller helper configs).
+#
+# Behavior:
+# - empty/null values are skipped so shell defaults can still apply
+# - lists/dicts are serialized to JSON strings
+# - if override=1, YAML values replace already-exported environment variables
 load_yaml_env() {
 	local config_path="$1"
 	local override="${2:-0}"

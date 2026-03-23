@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Copies all objects from one Ceph S3 bucket to another using in-cluster credentials.
+# Copy all objects from one Ceph S3 bucket to another using an in-cluster Job.
+#
+# This keeps large transfers close to Nautilus storage rather than routing them through the
+# operator workstation.
 # NOTE: Credentials must have read access to the source bucket and write access to the dest.
 #
 # Requires:

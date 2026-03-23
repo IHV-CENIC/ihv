@@ -1,21 +1,51 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Source this file before calling `submit_scene.sh`.
-# Scene defaults now live in configs/scene.yaml.
-# Keep values scene-specific. Avoid committing secrets.
+# Source this file before invoking the scene submission/verification helpers.
+#
+# This script is the canonical place where scene-level defaults become exported environment
+# variables. Checked-in configs should stay scene-specific and secret-free; cluster secrets are
+# loaded separately by `storage_env.sh` or by the job manifests themselves.
 
 # Optional: load site-local defaults (untracked). See `scripts/site_env.sh.example`.
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="$(cd "${here}/.." && pwd)"
+
+# expand_env_value resolves ${VAR} references inside a string using the current environment.
+# This lets scene YAML files use templates like `.../${RUN_ID}/` safely after defaults exist.
+# Args:
+#   $1: raw string value
+expand_env_value() {
+	local value="$1"
+	VALUE_TO_EXPAND="$value" python3 - <<'PY'
+import os
+
+print(os.path.expandvars(os.environ["VALUE_TO_EXPAND"]))
+PY
+}
+
+# expand_scene_templates resolves env var references in selected scene values after defaults are set.
+expand_scene_templates() {
+	local name raw expanded
+	for name in S3_PREFIX_IN S3_PREFIX_IN_SOURCES S3_PREFIX_OUT; do
+		raw="${!name:-}"
+		if [[ -z "$raw" ]]; then
+			continue
+		fi
+		expanded="$(expand_env_value "$raw")"
+		printf -v "$name" '%s' "$expanded"
+		export "$name"
+	done
+}
 
 if [[ -f "${here}/site_env.sh" ]]; then
 	# shellcheck disable=SC1091
 	source "${here}/site_env.sh"
 fi
 
-# Load YAML config (defaults). You can override with SCENE_CONFIG_PATH.
-# Set SCENE_CONFIG_OVERRIDE=1 to force YAML values to replace existing envs.
+# Load YAML defaults from `configs/scene.yaml` unless the caller points at a per-scene file via
+# `SCENE_CONFIG_PATH`. Set `SCENE_CONFIG_OVERRIDE=1` to force YAML values to replace already-set
+# environment variables.
 # shellcheck source=./load_yaml_env.sh
 source "${here}/load_yaml_env.sh"
 SCENE_CONFIG_PATH="${SCENE_CONFIG_PATH:-${root}/configs/scene.yaml}"
@@ -53,6 +83,7 @@ export S3_PREFIX_IN="${S3_PREFIX_IN:-path/to/images/}"
 export S3_PREFIX_IN_SOURCES="${S3_PREFIX_IN_SOURCES:-}"
 
 export S3_PREFIX_OUT="${S3_PREFIX_OUT:-splat-artifacts/${SCENE_ID}/${RUN_ID}/}"
+expand_scene_templates
 
 # Optional: pass additional args through to nerfstudio commands.
 # Examples:

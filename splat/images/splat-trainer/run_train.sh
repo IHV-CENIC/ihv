@@ -1,6 +1,19 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# Run the Nerfstudio training/export stage for a splat pipeline job.
+#
+# High-level flow:
+# 1. Reuse COLMAP outputs already staged on the shared PVC.
+# 2. Pick the sparse model with the highest registered-image count.
+# 3. Materialize a run-scoped Nerfstudio dataset without mutating the original image inputs.
+# 4. Train, checkpoint, export extra artifacts, and upload outputs/logs back to S3.
+#
+# The current behavior captures the trainer-side fixes discovered while replaying the
+# successful `20260318-ptest5` COLMAP artifacts:
+# - avoid symlinking `${NS_DATASET_DIR}/images` back into the source image directory
+# - prefer the fullest sparse model instead of assuming `sparse/0` is the right one
+
 # log prints a timestamped message to stderr.
 # Args:
 #   $*: message parts
@@ -290,20 +303,38 @@ stop_checkpoint_loop() {
 	fi
 }
 
-# find_first_colmap_model_dir picks a COLMAP sparse model directory under sparse/.
+# find_first_colmap_model_dir picks the most complete COLMAP sparse model directory under
+# `sparse/` by comparing each candidate's "Registered images" count via `colmap model_analyzer`.
+# This avoids the stale assumption that `sparse/0` is always the primary reconstruction.
 # Args:
 #   $1: sparse root directory (e.g. /work/colmap/sparse)
 find_first_colmap_model_dir() {
 	local sparse_root="$1"
+	local best_dir=""
+	local best_count=-1
+	local model_dir registered_count
 
-	# Heuristic: COLMAP mapper outputs `sparse/<model_id>/`.
-	# Prefer `0` if present; otherwise take the first directory.
-	if [[ -d "${sparse_root}/0" ]]; then
-		echo "${sparse_root}/0"
+	while IFS= read -r model_dir; do
+		registered_count="$({
+			colmap model_analyzer --path "$model_dir" 2>/dev/null |
+				sed -n 's/^Registered images: //p' |
+				head -n 1
+		} || true)"
+		if [[ -z "$registered_count" ]]; then
+			registered_count=0
+		fi
+		if (( registered_count > best_count )); then
+			best_count=$registered_count
+			best_dir="$model_dir"
+		fi
+	done < <(find "$sparse_root" -maxdepth 1 -mindepth 1 -type d | sort)
+
+	if [[ -n "$best_dir" ]]; then
+		echo "$best_dir"
 		return 0
 	fi
 
-	find "$sparse_root" -maxdepth 1 -mindepth 1 -type d | sort | head -n 1
+	return 1
 }
 
 # maybe_upload_s3 uploads a directory tree to S3 (best-effort).
@@ -340,9 +371,9 @@ maybe_upload_s3() {
 	timing_log "s3_upload_train" "$((SECONDS - t0))"
 }
 
-# run_nerfstudio trains a Nerfstudio method using COLMAP outputs already on the shared PVC.
-# It creates a Nerfstudio dataset with `--skip-colmap`, runs training, and optionally exports
-# extra artifacts, then uploads outputs/logs to S3.
+# cleanup_inputs removes run-scoped input directories after a fully successful train/export
+# when `CLEANUP_INPUTS=1`. The path guard is intentionally strict so a malformed RUN_ID cannot
+# expand the delete scope beyond `/work/input/.../<run_id>/...`.
 cleanup_inputs() {
 	if [[ "${CLEANUP_INPUTS:-0}" != "1" ]]; then
 		return 0
@@ -367,6 +398,12 @@ cleanup_inputs() {
 	done
 }
 
+# run_nerfstudio trains and exports a Nerfstudio scene using precomputed COLMAP outputs.
+#
+# The dataset generation intentionally points `ns-process-data` at the real source image
+# directory instead of a symlink inside `${NS_DATASET_DIR}`. That change came directly from the
+# `20260318-ptest5` follow-up investigation: older retries polluted the shared source inputs
+# with generated `frame_*.JPG` files.
 run_nerfstudio() {
 	trap stop_checkpoint_loop EXIT
 	mkdir -p /work/logs
@@ -421,18 +458,17 @@ run_nerfstudio() {
 	local dataset_colmap_model_dir_abs="${dataset_dir}/${dataset_colmap_model_dir_rel}"
 	mkdir -p "$dataset_dir"
 
-	# Use a symlink for images to avoid duplicating large files on the PVC.
-	if [[ ! -e "$dataset_images_dir" ]]; then
-		ln -s "$images_dir" "$dataset_images_dir"
-	fi
-
 	mkdir -p "$dataset_colmap_model_dir_abs"
 	rsync -a --delete "${model_dir%/}/" "${dataset_colmap_model_dir_abs%/}/"
 
 	local transforms_path="${dataset_dir%/}/transforms.json"
-	if [[ "${SKIP_PROCESS_DATA:-0}" == "1" && -f "$transforms_path" ]]; then
+	if [[ "${SKIP_PROCESS_DATA:-0}" == "1" && -f "$transforms_path" && -e "$dataset_images_dir" ]]; then
 		log "SKIP_PROCESS_DATA=1 and transforms.json exists; skipping ns-process-data"
 	else
+		if [[ -L "$dataset_images_dir" ]]; then
+			rm -f "$dataset_images_dir"
+		fi
+		rm -rf "$dataset_images_dir" "${dataset_dir}/images_2" "${dataset_dir}/images_4" "${dataset_dir}/images_8"
 		log "Creating Nerfstudio dataset (skip COLMAP; reuse existing model)"
 		# Note: `ns-process-data images` supports `--skip-colmap` and `--colmap-model-path`.
 		local t0=$SECONDS
@@ -441,7 +477,7 @@ run_nerfstudio() {
 			read -r -a ns_process_args <<<"${NS_PROCESS_ARGS}"
 		fi
 		ns_process_data images \
-			--data "$dataset_images_dir" \
+			--data "$images_dir" \
 			--output-dir "$dataset_dir" \
 			--skip-colmap \
 			--colmap-model-path "$dataset_colmap_model_dir_rel" \
@@ -515,7 +551,6 @@ except Exception:
 			log "Detected GPU compute capability < 7.0; disabling torch compile (TORCHDYNAMO_DISABLE=1)"
 			export TORCHDYNAMO_DISABLE=1
 			export TORCHINDUCTOR_DISABLE=1
-			export TORCH_LOGS=
 		fi
 	fi
 

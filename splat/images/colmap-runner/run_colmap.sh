@@ -1,13 +1,26 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# COLMAP runner for Kubernetes.
+# Run the COLMAP stage for a splat pipeline job inside Kubernetes.
+#
+# High-level flow:
+# 1. Optionally pull images or videos from S3 onto the shared PVC.
+# 2. Optionally extract frames from videos, then optionally downscale images.
+# 3. Preflight-decode every candidate image with ffmpeg and quarantine unreadable files.
+# 4. Optionally copy the clean dataset onto node-local scratch for the heavy COLMAP work.
+# 5. Run feature extraction, matching, mapping, and optional undistortion.
+# 6. Upload artifacts and logs back to S3.
+#
+# The current checked-in behavior reflects the fixes that made `20260318-ptest5` succeed:
+# - stage data on the PVC before local-scratch rsync
+# - keep `ffmpeg` out of the `find -print0` stdin stream via `-nostdin`
+# - retain unreadable images under a sibling `*_invalid/` tree for postmortem inspection
 #
 # GPU behavior:
 # - The tuning presets (splat/configs/colmap.yaml) can request GPU SIFT extraction/matching.
-# - The Job must also request a GPU (COLMAP_GPU_COUNT>0) so it schedules onto a GPU node.
-# - As a safety net, if the preset requests GPU but the pod has no NVIDIA devices, we
-#   force COLMAP's `--SiftExtraction.use_gpu` / `--SiftMatching.use_gpu` to 0.
+# - The Job must also request a GPU so Kubernetes lands the pod on a GPU-capable node.
+# - As a safety net, if the preset requests GPU but the pod has no NVIDIA devices, the script
+#   forces COLMAP's `use_gpu` switches back to `0`.
 
 # log prints a timestamped message to stderr.
 # Args:
@@ -414,6 +427,51 @@ extract_video_frames() {
 	log "Extracted ${frame_count} frames from ${video_count} video(s)"
 }
 
+# validate_images preflights candidate images before COLMAP starts.
+# Any unreadable file is moved into a sibling quarantine tree so the remaining run can proceed
+# deterministically and operators can inspect the failures afterward.
+# Args:
+#   $1: images directory
+validate_images() {
+	local images_dir="$1"
+	local invalid_root="${INVALID_IMAGES_DIR:-${images_dir%/}_invalid}"
+	local invalid_log="/work/logs/invalid_images.txt"
+	local total=0
+	local valid=0
+	local invalid=0
+	local start=$SECONDS
+
+	: >"$invalid_log"
+	rm -rf "$invalid_root"
+	mkdir -p "$invalid_root"
+
+	while IFS= read -r -d '' src; do
+		local rel="${src#"${images_dir%/}"/}"
+		local dst="${invalid_root%/}/${rel}"
+		total=$((total + 1))
+
+		if ffmpeg -nostdin -v error -i "$src" -f null - >/dev/null 2>"/tmp/colmap-image-validate.err"; then
+			valid=$((valid + 1))
+			continue
+		fi
+
+		invalid=$((invalid + 1))
+		mkdir -p "$(dirname "$dst")"
+		mv "$src" "$dst"
+		printf '%s\t%s\t%s\n' "$rel" "$dst" "$(tr '\n' ' ' </tmp/colmap-image-validate.err)" >>"$invalid_log"
+		log "Skipping unreadable image: ${rel}"
+		: >"/tmp/colmap-image-validate.err"
+	done < <(find "$images_dir" -type f \( -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.png" \) -print0)
+
+	rm -f /tmp/colmap-image-validate.err
+	timing_log "validate_images" "$((SECONDS - start))"
+	log "Image preflight complete: total=${total} valid=${valid} invalid=${invalid} invalid_dir=${invalid_root}"
+
+	if [[ "$valid" -eq 0 ]]; then
+		die "No readable images remain under ${images_dir} after preflight validation"
+	fi
+}
+
 # main orchestrates the full COLMAP pipeline:
 # - optional S3 download
 # - optional video frame extraction
@@ -465,19 +523,22 @@ main() {
 			images_dir="/work/input/images"
 		fi
 	fi
+	local staging_images_dir="$images_dir"
 	local colmap_root="${COLMAP_OUTPUT_DIR:-/work/colmap}"
 	local colmap_persist_dir="${COLMAP_PERSIST_DIR:-}"
 	local db="${colmap_root%/}/database.db"
 	local sparse="${colmap_root%/}/sparse"
+	local use_local_scratch="0"
+	local scratch_root=""
+	local scratch_images=""
+	local scratch_colmap=""
 
 	if [[ "${LOCAL_SCRATCH:-0}" == "1" && -d /scratch ]]; then
-		local scratch_root="/scratch/${RUN_ID:-colmap}"
-		local scratch_images="${scratch_root%/}/images"
-		local scratch_colmap="${scratch_root%/}/colmap"
+		use_local_scratch="1"
+		scratch_root="/scratch/${RUN_ID:-colmap}"
+		scratch_images="${scratch_root%/}/images"
+		scratch_colmap="${scratch_root%/}/colmap"
 		mkdir -p "$scratch_images" "$scratch_colmap"
-		log "Copying images to local scratch: ${images_dir} -> ${scratch_images}"
-		rsync -a --delete "${images_dir%/}/" "${scratch_images%/}/"
-		images_dir="$scratch_images"
 		colmap_root="$scratch_colmap"
 		db="${colmap_root%/}/database.db"
 		sparse="${colmap_root%/}/sparse"
@@ -520,17 +581,27 @@ main() {
 		log "Skipping S3 download (SKIP_S3_DOWNLOAD=1)"
 	fi
 
-	[[ -d "$images_dir" ]] || mkdir -p "$images_dir"
+	[[ -d "$staging_images_dir" ]] || mkdir -p "$staging_images_dir"
 
 	# Extract frames from videos if any exist
 	if [[ "${EXTRACT_VIDEO_FRAMES:-0}" == "1" ]]; then
-		extract_video_frames "$images_dir"
+		extract_video_frames "$staging_images_dir"
 	fi
 
 	# Optional: downscale images in-place (keeps originals under /work/input/images_original
 	# if COLMAP_DOWNSCALE_KEEP_ORIGINALS=1).
 	if [[ -n "${COLMAP_DOWNSCALE_MAX_DIM:-}" && "${COLMAP_DOWNSCALE_MAX_DIM}" != "0" ]]; then
-		downscale_images "$images_dir" "${COLMAP_DOWNSCALE_MAX_DIM}"
+		downscale_images "$staging_images_dir" "${COLMAP_DOWNSCALE_MAX_DIM}"
+	fi
+
+	validate_images "$staging_images_dir"
+
+	if [[ "$use_local_scratch" == "1" ]]; then
+		log "Copying images to local scratch: ${staging_images_dir} -> ${scratch_images}"
+		rsync -a --delete "${staging_images_dir%/}/" "${scratch_images%/}/"
+		images_dir="$scratch_images"
+	else
+		images_dir="$staging_images_dir"
 	fi
 
 	# Verify we have images to process

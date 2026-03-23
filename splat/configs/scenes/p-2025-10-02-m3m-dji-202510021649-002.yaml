@@ -1,0 +1,28 @@
+# P block validation scene defaults for the stack test in splat/TODO.md.
+# Use an explicit RUN_ID when submitting so the COLMAP-only and training jobs share one prefix.
+
+env:
+  K8S_NAMESPACE: ihv-cenic
+  PVC_NAME: splat-work
+  IMAGE_PULL_SECRET_NAME: gitlab-registry
+
+  COLMAP_IMAGE: gitlab-registry.nrp-nautilus.io/ihv-cenic/ihv/colmap-runner:20260318-colmapfix6
+  TRAIN_IMAGE: gitlab-registry.nrp-nautilus.io/ihv-cenic/ihv/splat-trainer:20260319-trainfix2
+
+  SCENE_ID: P-2025-10-02-m3m-DJI_202510021649_002
+  RUN_ID: ""
+
+  S3_BUCKET: ihv-cenic-s3
+  S3_PREFIX_IN: IHV_UPLOAD/_sorted_data/BLOCKS/P/2025-10-02/m3m/DJI_202510021649_002/
+  S3_PREFIX_IN_SOURCES: ""
+  S3_PREFIX_OUT: _splat/BLOCKS/P/2025-10-02/m3m/DJI_202510021649_002/${RUN_ID}/
+  S3_SECRET_NAME: s3-credentials
+
+  COLMAP_PRESET: unordered
+  COLMAP_MATCHING: exhaustive
+  COLMAP_GPU_COUNT: 1
+  TRAIN_GPU_COUNT: 1
+
+  EXPORT_ARTIFACTS: 1
+  EXPORT_GAUSSIAN_SPLAT: 1
+  NS_TRAIN_ARGS: "--vis tensorboard --pipeline.model.stop-split-at 5000 --pipeline.model.max-gs-num 500000"

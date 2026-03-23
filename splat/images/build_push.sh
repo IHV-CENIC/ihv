@@ -1,7 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Builds and optionally pushes the two splat images.
+# Build the local development variants of the two splat container images.
+#
+# This helper is still useful for quick local iteration, but the in-cluster Kaniko flow in
+# `splat/images/build_images_in_k8s.sh` is the canonical path used for the recent validated
+# Nautilus runs.
 #
 # Required:
 #   REGISTRY_REPO (e.g. registry.example.com/myteam)

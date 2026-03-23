@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Creates (or validates) a Ceph S3 bucket using in-cluster credentials.
+# Create or validate a Ceph S3 bucket using an in-cluster Job.
+#
+# The operation runs inside Kubernetes so every operator can reuse the same namespace-scoped
+# credential flow instead of configuring local AWS CLI state first.
 #
 # Requires:
 #   - kubectl context pointing at Nautilus

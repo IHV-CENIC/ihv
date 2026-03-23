@@ -2,7 +2,7 @@
 apiVersion: batch/v1
 kind: Job
 metadata:
-  name: upload-__SCENE_ID__-__RUN_ID__
+  name: upload-__SCENE_ID_K8S__-__RUN_ID_K8S__
 spec:
   backoffLimit: 0
   template:
@@ -70,7 +70,7 @@ spec:
               memory: "1Gi"
             limits:
               cpu: "1.2"
-              memory: "1.2Gi"
+              memory: "1229Mi"
       volumes:
         - name: work
           persistentVolumeClaim:

@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# Load storage-related defaults and, optionally, Ceph S3 credentials from Kubernetes.
+#
+# Local helper scripts source this file so they agree on bucket names, endpoints, mount
+# defaults, and the optional "pull creds from secret" behavior.
+
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="$(cd "${here}/.." && pwd)"
 

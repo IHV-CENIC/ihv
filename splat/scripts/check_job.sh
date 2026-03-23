@@ -1,6 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# Inspect one Kubernetes Job and optionally wait for it to finish.
+#
+# This helper is intentionally lightweight: it prints the current Job counters, a pod summary,
+# and a recent log tail so operators can triage failures without hand-assembling multiple
+# `kubectl` commands every time.
+
 # usage prints brief CLI usage to stderr.
 usage() {
 	echo "Usage: $0 <job-name> [namespace] [--wait] [--poll <seconds>] [--timeout <seconds>]" >&2

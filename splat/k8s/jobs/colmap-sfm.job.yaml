@@ -4,7 +4,7 @@
 apiVersion: batch/v1
 kind: Job
 metadata:
-  name: colmap-sfm-__SCENE_ID__-__RUN_ID__
+  name: colmap-sfm-__SCENE_ID_K8S__-__RUN_ID_K8S__
 spec:
   backoffLimit: 0
   template:
@@ -96,7 +96,7 @@ spec:
               # __COLMAP_GPU_RESOURCES__
             limits:
               cpu: "4.8"
-              memory: "19.2Gi"
+              memory: "19661Mi"
               ephemeral-storage: "200Gi"
               # __COLMAP_GPU_RESOURCES__
       volumes:

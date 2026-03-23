@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Unmount S3 bucket that was mounted using mount_s3_local.sh
+# Unmount an S3 bucket mount created by `mount_s3_local.sh`.
 #
 # Usage:
 #   ./splat/scripts/storage/unmount_s3_local.sh [mount-point]
 #
-# If mount-point is not specified, uses default: ~/mnt/ihv-cenic
+# If mount-point is not specified, uses default: `~/mnt/ihv-cenic`.
+# This helper only detects `s3fs`-style root mounts; use `unmount_rclone_local.sh` for rclone.
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="$(cd "${here}/../.." && pwd)"

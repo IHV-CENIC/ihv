@@ -1,5 +1,138 @@
 # Splat CHANGELOG
 
+## 2026-03-22
+
+- Refresh the operator-facing files under `splat/images/` and `splat/scripts/` so their
+  comments/docs match the current `20260318-ptest5` COLMAP-success + trainer-follow-up state,
+  fix the stale `submit_scene_manifest.py` path to `submit_scene.sh`, and remove generated
+  `__pycache__` noise from `splat/scripts/`.
+
+## 2026-03-16
+
+- Fix two trainer-side rerun bugs that surfaced while replaying P-block run `20260318-ptest5`.
+  - Dataset-generation fix: stop symlinking `${NS_DATASET_DIR}/images` to the source image
+    directory before `ns-process-data`, and regenerate the dataset directly from the source
+    directory instead. This prevents generated `frame_*.JPG` files from polluting
+    `/work/input/<run_id>/images` during retries.
+  - Model-selection fix: choose the sparse submodel with the highest `Registered images` count
+    instead of blindly preferring `sparse/0`, which selected the 9-image subset instead of the
+    193-image primary model for `20260318-ptest5`.
+  - Runtime fix:
+    [splat/images/splat-trainer/run_train.sh](splat/images/splat-trainer/run_train.sh)
+  - Job template fix: [splat/k8s/jobs/train-3dgs.job.yaml](splat/k8s/jobs/train-3dgs.job.yaml)
+  - Validation image:
+    `gitlab-registry.nrp-nautilus.io/ihv-cenic/ihv/splat-trainer:20260319-trainfix2`
+- Measure sparse-model coverage for P-block rerun `20260318-ptest5` and confirm that only the
+  193-image model should be used for training.
+  - Database JPG count: `202`
+  - Sparse `0`: `9` registered images
+  - Sparse `1`: `193` registered images
+  - The 9-image model is a subset of the 193-image model, so effective unique registration
+    coverage is `193 / 202`.
+
+- Fix the preflight image validator so `ffmpeg` does not consume the surrounding `find -print0`
+  filename stream while decoding candidate images.
+  - Root cause: `ffmpeg` was reading stdin inside the validation loop, which truncated later
+    filenames and caused a false `mv: cannot stat 'ork/input/...'` failure during rerun
+    `20260318-ptest4`.
+  - Runtime fix:
+    [splat/images/colmap-runner/run_colmap.sh](splat/images/colmap-runner/run_colmap.sh)
+  - Validation image:
+    `gitlab-registry.nrp-nautilus.io/ihv-cenic/ihv/colmap-runner:20260318-colmapfix6`
+- Rebuild the COLMAP runner with the stdin-safe validator and rerun the full P-block COLMAP job
+  successfully.
+  - Failed validation rerun: `20260318-ptest4`
+  - Successful rerun: `20260318-ptest5`
+  - Result: the previous `Failed to read image file format` path did not reproduce on the fixed
+    image; the run completed the COLMAP stage and uploaded artifacts to
+    `s3://ihv-cenic/_splat/BLOCKS/P/2025-10-02/m3m/DJI_202510021649_002/20260318-ptest5/`
+
+- Fix the COLMAP runner input staging order so the S3 download finishes on the PVC before the
+  local-scratch copy starts, then add a preflight image validator that decodes each
+  `jpg`/`jpeg`/`png` with `ffmpeg`, moves unreadable files into a sibling `*_invalid/`
+  directory, and records details in `/work/logs/invalid_images.txt` before COLMAP begins.
+  - Runtime fix:
+    [splat/images/colmap-runner/run_colmap.sh](splat/images/colmap-runner/run_colmap.sh)
+  - Validation image:
+    `gitlab-registry.nrp-nautilus.io/ihv-cenic/ihv/colmap-runner:20260317-colmapfix4`
+- Validate the real P-block image set inside the container and rule out two easy failure modes.
+  - Full in-container `ffmpeg` decode across all `202` JPGs returned `0` failures.
+  - Reduced `colmap feature_extractor` runs succeeded for both the `9` lower-resolution
+    `1920x1080` JPGs and a `9`-image `5280x3956` control subset, so the low-resolution tail is
+    not the trigger by itself.
+
+- Publish the canonical COLMAP image to `ihv-cenic/ihv`, verify the new tag exists in the
+  GitLab registry, and confirm Kubernetes can pull it.
+  - Image: `gitlab-registry.nrp-nautilus.io/ihv-cenic/ihv/colmap-runner:20260317-colmapfix2`
+  - Validation runs: `build-colmap-20260316-224511`, `pulltest-ihv3`
+- Confirm the real P-block COLMAP run no longer hits `No images found`, and isolate the next
+  runtime blocker to a missing `rsync` binary used for the local scratch copy step.
+  - Validation run: `20260317-ptest1`
+  - Image fix: [splat/images/colmap-runner/Dockerfile](splat/images/colmap-runner/Dockerfile)
+- Switch checked-in COLMAP scene defaults back from the temporary `ordingj/ihv-splat` image to
+  the canonical `ihv-cenic/ihv` image while leaving the trainer image unchanged until a
+  canonical trainer publish is available.
+  - Scene configs: [splat/configs/scene.yaml](splat/configs/scene.yaml),
+    [splat/configs/scenes/h4-20260107.yaml](splat/configs/scenes/h4-20260107.yaml),
+    [splat/configs/scenes/h4-20260107-multisource.yaml](splat/configs/scenes/h4-20260107-multisource.yaml),
+    [splat/configs/scenes/p-2025-10-02-m3m-dji-202510021649-002.yaml](splat/configs/scenes/p-2025-10-02-m3m-dji-202510021649-002.yaml)
+
+- Fix the COLMAP image Docker build to copy the moved video frame extractor from
+  `splat/scripts/python/extract_video_frames.py`, and update the operator docs to use that real
+  path for local frame extraction.
+  - Image build: [splat/images/colmap-runner/Dockerfile](splat/images/colmap-runner/Dockerfile)
+  - Docs: [splat/README.md](splat/README.md), [splat/TODO.md](splat/TODO.md)
+- Verify that the canonical `ihv-cenic/ihv` COLMAP image can now build from the uploaded S3
+  build context, but document that the remaining blocker is registry push scope: both the
+  existing `gitlab-registry` secret and a Docker auth secret derived from
+  `gitlab-git-credentials` are denied `repository:ihv-cenic/ihv/colmap-runner:pull,push`.
+  - Validation runs: `build-colmap-20260316-205637`, `build-colmap-20260316-212754`,
+    `registry-push-probe`
+
+- Switch checked-in scene defaults from the inaccessible `ihv-cenic/ihv-splat` registry path to
+  the pullable `ordingj/ihv-splat` path after confirming the current image-pull secret can
+  start pods from that project while `ihv-cenic/ihv-splat` returns `404 Project Not Found` via
+  the GitLab API and `insufficient_scope` from the registry.
+  - Scene configs: [splat/configs/scene.yaml](splat/configs/scene.yaml),
+    [splat/configs/scenes/h4-20260107.yaml](splat/configs/scenes/h4-20260107.yaml),
+    [splat/configs/scenes/h4-20260107-multisource.yaml](splat/configs/scenes/h4-20260107-multisource.yaml),
+    [splat/configs/scenes/p-2025-10-02-m3m-dji-202510021649-002.yaml](splat/configs/scenes/p-2025-10-02-m3m-dji-202510021649-002.yaml)
+  - Docs: [splat/README.md](splat/README.md), [splat/TODO.md](splat/TODO.md)
+
+- Expand `${VAR}` placeholders from scene YAML values after defaults are resolved so committed
+  scene configs can safely use `${RUN_ID}` in output prefixes.
+  - Script: [splat/scripts/scene_env.sh](splat/scripts/scene_env.sh)
+- Compact long scene/run identifiers into bounded Kubernetes-safe Job names while preserving
+  the full runtime identifiers for S3 paths and logs.
+  - Scripts: [splat/scripts/common.sh](splat/scripts/common.sh),
+    [splat/scripts/submit_scene.sh](splat/scripts/submit_scene.sh),
+    [splat/scripts/verify_run.sh](splat/scripts/verify_run.sh),
+    [splat/scripts/cleanup_scene.sh](splat/scripts/cleanup_scene.sh)
+  - Job templates: [splat/k8s/jobs/colmap-sfm.job.yaml](splat/k8s/jobs/colmap-sfm.job.yaml),
+    [splat/k8s/jobs/train-3dgs.job.yaml](splat/k8s/jobs/train-3dgs.job.yaml),
+    [splat/k8s/jobs/upload.job.yaml](splat/k8s/jobs/upload.job.yaml)
+- Replace fractional `Gi` memory limits in job templates with integer `Mi` values so `kubectl`
+  no longer warns during apply.
+  - Job templates: [splat/k8s/jobs/colmap-sfm.job.yaml](splat/k8s/jobs/colmap-sfm.job.yaml),
+    [splat/k8s/jobs/train-3dgs.job.yaml](splat/k8s/jobs/train-3dgs.job.yaml),
+    [splat/k8s/jobs/upload.job.yaml](splat/k8s/jobs/upload.job.yaml),
+    [splat/k8s/jobs/scene-runner.job.yaml](splat/k8s/jobs/scene-runner.job.yaml)
+- Point the checked-in scene defaults back at the known-good `20260119-212300` COLMAP and
+  trainer images after the `20260123-0010` tags failed to pull from the registry.
+  - Scene configs: [splat/configs/scene.yaml](splat/configs/scene.yaml),
+    [splat/configs/scenes/h4-20260107.yaml](splat/configs/scenes/h4-20260107.yaml),
+    [splat/configs/scenes/h4-20260107-multisource.yaml](splat/configs/scenes/h4-20260107-multisource.yaml),
+    [splat/configs/scenes/p-2025-10-02-m3m-dji-202510021649-002.yaml](splat/configs/scenes/p-2025-10-02-m3m-dji-202510021649-002.yaml)
+- Add stage-scoped verification controls so the COLMAP-only checkpoint in the splat stack test
+  can be validated before training, including explicit log checks for S3 download/upload and
+  local scratch staging.
+  - Script: [splat/scripts/verify_run.sh](splat/scripts/verify_run.sh)
+  - Docs: [splat/README.md](splat/README.md)
+- Add a committed scene config for the P block CUDA COLMAP + trainer validation run tracked in
+  `splat/TODO.md`.
+  - Scene config:
+    [splat/configs/scenes/p-2025-10-02-m3m-dji-202510021649-002.yaml](splat/configs/scenes/p-2025-10-02-m3m-dji-202510021649-002.yaml)
+
 ## 2026-01-22
 
 - Add COLMAP runner log markers for image/config/version plus optional COLMAP image
@@ -286,10 +419,10 @@
 - Video input support: add automatic frame extraction from video files for COLMAP
   reconstruction.
   - Frame extraction script:
+    [splat/scripts/python/extract_video_frames.py](splat/scripts/python/extract_video_frames.py)
 
 - Default COLMAP jobs to request 1 GPU (can be overridden by setting `COLMAP_GPU_COUNT=0`).
   - Scene env defaults: [splat/scripts/scene_env.sh](splat/scripts/scene_env.sh)
-    [splat/scripts/extract_video_frames.py](splat/scripts/extract_video_frames.py)
   - COLMAP runner: integrate video frame extraction with ffmpeg:
     [splat/images/colmap-runner/run_colmap.sh](splat/images/colmap-runner/run_colmap.sh)
   - Dockerfile: add ffmpeg for video processing:

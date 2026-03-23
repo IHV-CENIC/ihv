@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Mount an entire Nautilus Ceph S3 bucket as a local directory using rclone.
+# Mount Nautilus Ceph S3 locally with rclone.
 #
 # This is useful when you want to traverse multiple prefixes (e.g. BLOCKS/, exports/, etc)
-# rather than mounting a single import/export prefix.
+# rather than mounting a single import/export prefix. This script also implements the
+# import/export dual-mount mode that the thinner wrapper scripts delegate to.
 #
 # Required env vars (loaded from configs/storage.yaml by default):
 #   S3_BUCKET

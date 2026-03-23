@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Check if COLMAP can detect and use GPU acceleration.
-# This script is meant to be run inside the COLMAP container.
+# Check whether COLMAP can detect and plausibly use GPU acceleration.
+#
+# This script is intended to run inside the COLMAP container image for quick diagnostics when a
+# pod landed on a GPU node but feature extraction or matching still appears CPU-bound.
 
 echo "=== COLMAP GPU Detection Test ==="
 echo ""

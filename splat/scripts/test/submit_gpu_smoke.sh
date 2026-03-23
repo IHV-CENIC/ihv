@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Submits a simple GPU smoke-test Job using the trainer image.
+# Submit a simple GPU smoke-test Job using the trainer image.
+#
+# This is the quick preflight for registry access and basic CUDA/PyTorch availability before
+# starting a full training run.
 # Required env vars (loaded from configs/scene.yaml by default):
 #   K8S_NAMESPACE
 #   TRAIN_IMAGE

@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# wait_job.sh <job-name> <namespace>
-# Waits for a Kubernetes Job to complete and prints logs on failure.
+# Wait for one Kubernetes Job to complete and print recent logs on exit.
+#
+# This is the blocking helper used by submit/build scripts when `WAIT_FOR_*` flags are enabled.
+# It prefers a short, deterministic success path and a verbose failure path.
 
 job_name="${1:-}"
 namespace="${2:-${K8S_NAMESPACE:-ihv-cenic}}"

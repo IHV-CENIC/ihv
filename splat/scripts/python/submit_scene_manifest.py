@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
 
-"""Submit splat pipeline runs from a manifest or YAML scene config.
+"""Submit splat pipeline runs from a manifest or checked-in scene YAML.
 
 Supports two formats:
 - Legacy manifest schema (JSON/YAML) mapped to env vars.
 - YAML scene config with top-level `env` (configs/scenes/*.yaml), passed via SCENE_CONFIG_PATH.
+
+The helper shells out to `splat/scripts/submit_scene.sh` so the Python entrypoint stays aligned
+with the same bounded job-name logic, secret syncing, and render/apply flow used by operators.
 """
 
 from __future__ import annotations
@@ -25,8 +28,9 @@ def _now_run_id() -> str:
 def main(argv: list[str]) -> int:
     """Submit a scene described by a JSON manifest via submit_scene.sh.
 
-    Parses the manifest, translates it into environment variables, and invokes the bash
-    submit script so users can drive runs from a single JSON config.
+    Parses the manifest, translates it into environment variables, and invokes the shared bash
+    submit script so users can drive runs from one config file without duplicating orchestration
+    logic in Python.
     """
     if len(argv) != 2:
         print(
@@ -52,7 +56,7 @@ def main(argv: list[str]) -> int:
     if isinstance(data, dict) and "env" in data:
         env = os.environ.copy()
         env["SCENE_CONFIG_PATH"] = str(manifest_path)
-        scripts_dir = Path(__file__).resolve().parent
+        scripts_dir = Path(__file__).resolve().parents[1]
         submit = scripts_dir / "submit_scene.sh"
         print(
             f"Submitting via SCENE_CONFIG_PATH={manifest_path}",
@@ -140,7 +144,7 @@ def main(argv: list[str]) -> int:
         }
     )
 
-    scripts_dir = Path(__file__).resolve().parent
+    scripts_dir = Path(__file__).resolve().parents[1]
     submit = scripts_dir / "submit_scene.sh"
 
     print(

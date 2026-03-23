@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Upload a local images directory to Nautilus Ceph S3.
+# Upload a local image directory to Nautilus Ceph S3.
 #
-# This is meant for staging inputs before running the in-cluster COLMAP job.
+# This is meant for staging operator-provided inputs before running the in-cluster COLMAP job.
+# It writes directly to the configured input prefix and uses an AWS CLI config tuned for Ceph's
+# path-style addressing and conservative multipart behavior.
 #
 # Required env vars (loaded from configs/storage.yaml by default):
 #   S3_BUCKET

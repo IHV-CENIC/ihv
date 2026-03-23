@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Mount Nautilus Ceph S3 prefixes to local directories using rclone.
+# Mount the configured Nautilus Ceph S3 import/export prefixes using rclone.
 #
 # NOTE: This script is now a thin wrapper around:
 #   ./splat/scripts/storage/mount_s3_bucket_root_rclone.sh --mode import-export

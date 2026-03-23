@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Sets a public-read policy on a Ceph S3 bucket using in-cluster credentials.
+# Set a public-read policy on a Ceph S3 bucket using an in-cluster Job.
 # This makes all objects in the bucket publicly readable (no authentication required).
 #
 # Requires:

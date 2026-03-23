@@ -1,7 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Build splat images inside Kubernetes using Kaniko (no local Docker builds).
+# Build the `colmap-runner` and `splat-trainer` images inside Kubernetes with Kaniko.
+#
+# This is the preferred image-build path for the Nautilus workflow because it keeps Docker
+# off the operator laptop and uses the same cluster-side registry access pattern that was
+# validated during the successful `20260318-ptest5` COLMAP rerun and the subsequent trainer
+# replay work.
 #
 # Required env vars:
 #   K8S_NAMESPACE
@@ -116,8 +121,9 @@ if [[ -n "${BASE_TRAIN_IMAGE:-}" ]]; then
 	build_args_block+=$'            - --build-arg=BASE_TRAIN_IMAGE='"${BASE_TRAIN_IMAGE}"$'\n'
 fi
 
-# render templates a Kaniko Job manifest with the selected context/source and destination.
-# Writes the rendered YAML to stdout.
+# render writes a Kaniko Job manifest with the selected build context and destination image.
+# The job template stays generic; this helper injects the repo/S3 source, registry target, and
+# optional build args so the checked-in YAML does not need per-run edits.
 # Args:
 #   $1: template file path
 #   $2: job name

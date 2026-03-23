@@ -1,11 +1,15 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Submits COLMAP job then trainer job and waits for each.
-# Scene defaults are loaded from YAML via `splat/scripts/scene_env.sh`.
-# Set SCENE_CONFIG_PATH to a per-scene YAML (configs/scenes/*.yaml).
+# Submit the splat pipeline jobs for one scene/run.
 #
-# Use "--server" to submit the in-cluster scene-runner job (server-side flow).
+# Modes:
+# - default: render/apply the PVC + stage jobs directly from the operator shell
+# - `--server`: submit the in-cluster scene-runner job that performs the same work server-side
+#
+# Scene defaults are loaded from YAML via `splat/scripts/scene_env.sh`. The checked-in defaults
+# now point at the image tags validated around the `20260318-ptest5` COLMAP success and its
+# follow-up trainer replay.
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="$(cd "${here}/.." && pwd)"
@@ -37,7 +41,8 @@ if [[ -n "${IMAGE_PULL_SECRET_NAME:-}" ]]; then
 fi
 
 # escape_sed_repl escapes a string for safe insertion into a sed replacement.
-# This prevents `sed` from treating user-provided args as metacharacters.
+# This keeps optional argument blobs such as `NS_PROCESS_ARGS` or `NS_TRAIN_ARGS` from being
+# reinterpreted as replacement metacharacters.
 # Args:
 #   $1: raw string
 escape_sed_repl() {
@@ -50,13 +55,9 @@ escape_sed_repl() {
 	printf '%s' "$s"
 }
 
-# K8s resource names must be lowercase RFC1123. Keep SCENE_ID as-is for S3 paths,
-# but use a sanitized form for Job names.
-SCENE_ID_K8S="$(printf '%s' "$SCENE_ID" | tr '[:upper:]' '[:lower:]' | tr -c 'a-z0-9-' '-' | sed -e 's/^[-]\+//' -e 's/[-]\+$//')"
-if [[ -z "$SCENE_ID_K8S" ]]; then
-	echo "SCENE_ID becomes empty after sanitization; set SCENE_ID to something like 'h4'" >&2
-	exit 2
-fi
+assign_k8s_scene_run_tokens "$SCENE_ID" "$RUN_ID"
+SCENE_ID_K8S="$K8S_SCENE_TOKEN"
+RUN_ID_K8S="$K8S_RUN_TOKEN"
 
 # Control which stages to run.
 # - RUN_COLMAP=1 RUN_TRAIN=1 (default): full pipeline
@@ -119,9 +120,9 @@ export TRAIN_UPLOAD_S3
 
 # Build GPU resource block for COLMAP if requested.
 #
-# Note: this affects *scheduling* only (injects an `nvidia.com/gpu` request/limit into the
-# rendered Job YAML). Whether COLMAP actually uses the GPU is controlled separately by the
-# preset flags in `splat/configs/colmap.yaml`.
+# This affects scheduling only by injecting an `nvidia.com/gpu` request/limit into the rendered
+# Job YAML. Whether COLMAP itself uses the GPU is still controlled by the preset flags in
+# `splat/configs/colmap.yaml`.
 COLMAP_GPU_COUNT="${COLMAP_GPU_COUNT:-1}"
 colmap_gpu_resources=""
 if [[ "${COLMAP_GPU_COUNT}" -gt 0 ]]; then
@@ -155,8 +156,10 @@ render_local() {
 		perl -0777 -pe 's/^[ \t]*# __IMAGE_PULL_SECRETS_BLOCK__\n/$ENV{IMAGE_PULL_SECRETS_BLOCK}/m; s/# __COLMAP_GPU_RESOURCES__/$ENV{COLMAP_GPU_RESOURCES}/g; s/^[ \t]*# __NODE_AFFINITY_BLOCK__\n/$ENV{COLMAP_NODE_AFFINITY}/m; s/^[ \t]*# __TRAIN_NODE_AFFINITY_BLOCK__\n/$ENV{TRAIN_NODE_AFFINITY}/m' "$src" |
 		sed \
 			-e "s|__PVC_NAME__|${PVC_NAME}|g" \
-			-e "s|__SCENE_ID__|${SCENE_ID_K8S}|g" \
+			-e "s|__SCENE_ID__|${SCENE_ID}|g" \
+			-e "s|__SCENE_ID_K8S__|${SCENE_ID_K8S}|g" \
 			-e "s|__RUN_ID__|${RUN_ID}|g" \
+			-e "s|__RUN_ID_K8S__|${RUN_ID_K8S}|g" \
 			-e "s|__S3_BUCKET__|${S3_BUCKET}|g" \
 			-e "s|__S3_PREFIX_IN__|${S3_PREFIX_IN:-}|g" \
 			-e "s|__S3_PREFIX_IN_SOURCES__|${S3_PREFIX_IN_SOURCES:-}|g" \
@@ -244,8 +247,6 @@ tmpdir="$(mktemp -d)"
 trap 'rm -rf "$tmpdir"' EXIT
 
 if [[ "$MODE" == "server" ]]; then
-	RUN_ID_K8S="$(printf '%s' "$RUN_ID" | tr '[:upper:]' '[:lower:]' | tr -c 'a-z0-9-' '-' | sed -e 's/^[-]\+//' -e 's/[-]\+$//')"
-
 	render_server "${root}/k8s/rbac/scene-runner.rbac.yaml" >"${tmpdir}/rbac.yaml"
 	render_server "${root}/k8s/jobs/scene-runner.job.yaml" >"${tmpdir}/runner.yaml"
 	render_server "${root}/k8s/jobs/upload-buildctx.job.yaml" >"${tmpdir}/upload-buildctx.job.yaml"
@@ -287,9 +288,9 @@ fi
 
 kubectl -n "$namespace" apply -f "${tmpdir}/pvc.yaml"
 
-colmap_job="colmap-sfm-${SCENE_ID_K8S}-${RUN_ID}"
-train_job="train-3dgs-${SCENE_ID_K8S}-${RUN_ID}"
-upload_job="upload-${SCENE_ID_K8S}-${RUN_ID}"
+colmap_job="colmap-sfm-${SCENE_ID_K8S}-${RUN_ID_K8S}"
+train_job="train-3dgs-${SCENE_ID_K8S}-${RUN_ID_K8S}"
+upload_job="upload-${SCENE_ID_K8S}-${RUN_ID_K8S}"
 buildctx_job="upload-buildctx"
 
 echo "Jobs: colmap=${colmap_job} train=${train_job} upload=${upload_job} (WAIT_FOR_JOBS=${WAIT_FOR_JOBS})" >&2

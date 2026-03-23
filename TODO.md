@@ -26,16 +26,16 @@
         just summarize the number of files added/changed/deleted and then list any
         discrepancies from the scan
 
-- [/] make a schedule for drone flights - order by which blocks are prioritized (blocks with
-  sensors, blocks with green shading, blocks with red outlines lowest); what is the est. flight
-  time for each block (roughly double the UGCS predicted time), etc.; determine what flight
-  intervals are possible based on the total time to do all blocks desired so we can determine
-  the schedule (i.e. do we cover some weekly, some monthly, etc); the flight time for the Cd
-  block is roughly 45 minutes, scale this based on the area of the other blocks to estimate
-  their flight times
-  - [/] generate a similar schedule for i360 video recording; compare the length of the
-    recorded videos with gps metadata to the block size and estimate how long it will take to
-    record the same blocks/tiers as the drone schedule
+- [x] make a schedule for drone flights - order by which blocks are prioritized (blocks with
+      sensors, blocks with green shading, blocks with red outlines lowest); what is the est.
+      flight time for each block (roughly double the UGCS predicted time), etc.; determine what
+      flight intervals are possible based on the total time to do all blocks desired so we can
+      determine the schedule (i.e. do we cover some weekly, some monthly, etc); the flight time
+      for the Cd block is roughly 45 minutes, scale this based on the area of the other blocks
+      to estimate their flight times
+  - [x] generate a similar schedule for i360 video recording; compare the length of the
+        recorded videos with gps metadata to the block size and estimate how long it will take
+        to record the same blocks/tiers as the drone schedule
 
 - [x] /notebooks folder moved to root; create notebooks/README.md and move all
       notebook-specific instructions there; update this README to point to that for any
