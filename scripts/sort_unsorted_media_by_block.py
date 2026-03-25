@@ -26,6 +26,7 @@ from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Iterator
+from zoneinfo import ZoneInfo
 
 IMAGE_EXTS = {
     ".jpg",
@@ -120,6 +121,26 @@ def default_unsorted_root(repo_root: Path) -> Path:
         if candidate.is_dir():
             return candidate
     return candidates[0]
+
+
+def current_report_date() -> str:
+    pacific = ZoneInfo("America/Los_Angeles")
+    return dt.datetime.now(pacific).date().isoformat()
+
+
+def disambiguate_output_path(output_path: Path) -> Path:
+    if not output_path.exists():
+        return output_path
+
+    suffix = output_path.suffix
+    stem = output_path.stem
+    parent = output_path.parent
+    counter = 2
+    while True:
+        candidate = parent / f"{stem} {counter}{suffix}"
+        if not candidate.exists():
+            return candidate
+        counter += 1
 
 
 def iso_utc_from_mtime(mtime_seconds: float) -> str:
@@ -1639,7 +1660,7 @@ def append_change_summary(
 def parse_args() -> argparse.Namespace:
     repo_root = repo_root_from_script()
     default_root = default_unsorted_root(repo_root)
-    today = dt.date.today().isoformat()
+    today = current_report_date()
 
     parser = argparse.ArgumentParser(description="Sort unsorted IHV media sets by GIS block")
     default_root_text = str(default_root)
@@ -1989,6 +2010,9 @@ def main() -> int:
         output_path = Path.cwd() / f"SORTED_{args.date}.txt"
     else:
         output_path = unsorted_root / f"SORTED_{args.date}.txt"
+
+    if args.output is None:
+        output_path = disambiguate_output_path(output_path)
 
     if args.json_output is not None:
         json_output_path = args.json_output

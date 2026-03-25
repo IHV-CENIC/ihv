@@ -7,6 +7,7 @@ splat/notebooks/.env.notebook# --- System files ---
 .Spotlight-V100
 .Trashes
 __MACOSX/
+_private/
 
 # Windows
 Thumbs.db

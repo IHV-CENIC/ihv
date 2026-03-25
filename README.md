@@ -269,6 +269,10 @@ FOLDER_DENSITY=10 \
 bash scripts/trigger_sort_unsorted_job.sh
 ```
 
+For an unattended nightly run at 01:00 Pacific time, install the CronJob from
+[mcp/k8s/sort-unsorted-cronjob.yaml](mcp/k8s/sort-unsorted-cronjob.yaml) with
+[mcp/scripts/install_sort_unsorted_cronjob.sh](mcp/scripts/install_sort_unsorted_cronjob.sh).
+
 When the sorter reads from `s3://` input, it stages one media file and its sidecars at a time
 in pod-local scratch space and deletes those local copies immediately after analysis so the run
 stays within the Job's storage limits.

@@ -491,6 +491,37 @@ source ./scripts/scene_env.sh
 
 ---
 
+## COLMAP / Splat Job Flow
+
+The pipeline is split into two Kubernetes Jobs so COLMAP and GPU training can run separately:
+
+1. `scene_env.sh` loads the scene YAML, expands derived values like `RUN_ID` and S3 prefixes,
+   and sets the image tags, namespace, and storage settings used by the Jobs.
+2. `submit_scene.sh` renders the Job templates in `k8s/jobs/`, creates the per-scene PVC
+   manifest, and submits `colmap-sfm-<scene>-<run>` first, then `train-3dgs-<scene>-<run>`.
+3. The COLMAP Job stages source images from S3 into `/work/input/<run_id>/images` on the PVC,
+   and can also extract video frames into that same directory when `EXTRACT_VIDEO_FRAMES=1`.
+4. Before reconstruction, the COLMAP runner validates the input images, optionally downsamples
+   them, and then runs feature extraction, matching, and mapping according to `COLMAP_PRESET`
+   and `COLMAP_MATCHING`.
+5. COLMAP writes its database and sparse reconstruction under `/work/input/<run_id>/colmap` and
+   logs timing and diagnostics to `/work/logs/` on the PVC.
+6. When the COLMAP Job finishes, it uploads the COLMAP outputs and logs back to S3 so the
+   reconstruction can be inspected or reused later.
+7. The trainer Job mounts the same PVC, copies the source images to local scratch for faster
+   access, and builds the Nerfstudio dataset under `/work/train/<run_id>/nerfstudio`.
+8. The trainer selects the COLMAP sparse submodel with the most registered images, then runs
+   `ns-process-data` and `ns-train splatfacto` with the configured `NS_TRAIN_ARGS`, checkpoint
+   settings, and export settings.
+9. During training, the trainer periodically writes checkpoints, saves the experiment config
+   and logs, and can export point clouds, Gaussian splats, and optional renders to
+   `/work/out/exports`.
+10. After training completes, the trainer uploads the final outputs and logs to S3, then exits
+    so the Job can complete cleanly.
+
+If you already have COLMAP outputs on the PVC and only want to rerun training, set
+`RUN_COLMAP=0` and `RUN_TRAIN=1` before submitting.
+
 ## Argo/Helm (future work)
 
 Argo workflows and Helm assets were moved to splat/\_wip to keep the main stack focused. Treat
@@ -803,42 +834,42 @@ drone images from the P block. Use it as a reference for similar single-source d
 
 **COLMAP settings:**
 
-| Setting | Value |
-| --- | --- |
-| Preset | `unordered` |
-| Matching | `exhaustive` |
-| SIFT max image size | 3200 |
-| SIFT max features | 8192 |
-| SIFT max matches | 32768 |
-| Camera model | `OPENCV` |
-| Single camera | `false` |
-| GPU acceleration | enabled (1 GPU) |
-| Threads (SIFT + matching) | 8 |
+| Setting                   | Value           |
+| ------------------------- | --------------- |
+| Preset                    | `unordered`     |
+| Matching                  | `exhaustive`    |
+| SIFT max image size       | 3200            |
+| SIFT max features         | 8192            |
+| SIFT max matches          | 32768           |
+| Camera model              | `OPENCV`        |
+| Single camera             | `false`         |
+| GPU acceleration          | enabled (1 GPU) |
+| Threads (SIFT + matching) | 8               |
 
 **Training settings (Nerfstudio splatfacto):**
 
-| Setting | Value |
-| --- | --- |
-| Method | `splatfacto` |
-| `NS_TRAIN_ARGS` | `--vis tensorboard --pipeline.model.stop-split-at 5000 --pipeline.model.max-gs-num 500000` |
-| Checkpoint interval | 5000 steps |
-| Max checkpoints | 3 |
-| Export Gaussian splat PLY | enabled |
-| Export artifacts | enabled |
+| Setting                   | Value                                                                                      |
+| ------------------------- | ------------------------------------------------------------------------------------------ |
+| Method                    | `splatfacto`                                                                               |
+| `NS_TRAIN_ARGS`           | `--vis tensorboard --pipeline.model.stop-split-at 5000 --pipeline.model.max-gs-num 500000` |
+| Checkpoint interval       | 5000 steps                                                                                 |
+| Max checkpoints           | 3                                                                                          |
+| Export Gaussian splat PLY | enabled                                                                                    |
+| Export artifacts          | enabled                                                                                    |
 
 **Results:**
 
-| Metric | Value |
-| --- | --- |
-| Input images | 202 JPGs |
-| Image validation | 202/202 passed (0 failures) |
-| Sparse model 0 | 9 registered images (subset) |
-| Sparse model 1 | 193 registered images (primary) |
-| Registration coverage | 193/202 (95.5%) |
+| Metric                | Value                           |
+| --------------------- | ------------------------------- |
+| Input images          | 202 JPGs                        |
+| Image validation      | 202/202 passed (0 failures)     |
+| Sparse model 0        | 9 registered images (subset)    |
+| Sparse model 1        | 193 registered images (primary) |
+| Registration coverage | 193/202 (95.5%)                 |
 
-The trainer must select the sparse submodel with the highest registered image count (model 1
-in this case). An earlier bug selected `sparse/0` (9 images) instead of `sparse/1` (193
-images); this was fixed in `splat-trainer:20260319-trainfix2`.
+The trainer must select the sparse submodel with the highest registered image count (model 1 in
+this case). An earlier bug selected `sparse/0` (9 images) instead of `sparse/1` (193 images);
+this was fixed in `splat-trainer:20260319-trainfix2`.
 
 **Container images used:**
 
@@ -1026,8 +1057,8 @@ COLMAP Job (CPU + optional GPU): • CPU: 4 request / 4.8 limit • RAM: 16 Gi r
 limit • Ephemeral storage: 200 Gi • GPU: 1 (for SIFT/matching acceleration via
 `COLMAP_GPU_COUNT`)
 
-Training Job (GPU): • GPU: 1 • CPU: 4 request / 4.8 limit • RAM: 32 Gi request / 38 Gi limit
-• Ephemeral storage: 200 Gi
+Training Job (GPU): • GPU: 1 • CPU: 4 request / 4.8 limit • RAM: 32 Gi request / 38 Gi limit •
+Ephemeral storage: 200 Gi
 
 Tune based on: • image count / resolution • matching strategy (sequential vs exhaustive) •
 trainer memory footprint
