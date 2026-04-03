@@ -193,11 +193,10 @@ Only needed if your container images are in a private registry:
 Template file: `k8s/secrets/image-pull-secret.yaml.example` (recommended: generate via CLI and keep the real file untracked)
 
 ```bash
-kubectl create secret docker-registry regcred \
-  --docker-server=<registry> \
-  --docker-username=<user> \
-  --docker-password=<token> \
-  --docker-email=<email>
+kubectl create secret generic gitlab-git-ihv-cenic \
+  --from-literal=username=<user> \
+  --from-literal=token=<token> \
+  --from-literal=.dockerconfigjson='<dockerconfigjson-json>'
 ````
 
 ### 4) Build and push images
@@ -206,29 +205,29 @@ Recommended: build in Kubernetes (no local Docker builds)
 
 This is the recommended flow on Nautilus/NRP if you don’t want to build locally.
 
-1. Create a registry credential secret in your namespace (needed to push)
+1. Create a combined GitLab auth secret in your namespace (needed to push and clone)
 
 ```bash
-kubectl -n <namespace> create secret docker-registry regcred \
-  --docker-server=<registry> \
-  --docker-username=<user> \
-  --docker-password=<token> \
-  --docker-email=<email>
+kubectl -n <namespace> create secret generic gitlab-git-ihv-cenic \
+  --from-literal=username=<user> \
+  --from-literal=token=<token> \
+  --from-literal=.dockerconfigjson='<dockerconfigjson-json>'
 ```
 
-If you already have a `kubernetes.io/dockerconfigjson` secret (e.g. `gitlab-registry`), you can
-use that as `REGISTRY_SECRET_NAME` instead.
+If you already have a secret with `username`, `token`, and `.dockerconfigjson` data keys (for
+example `gitlab-git-ihv-cenic`), you can use that as both `REGISTRY_SECRET_NAME` and
+`GIT_CLONE_SECRET_NAME`.
 
 2. Submit in-cluster builds (Kaniko)
 
 ```bash
 export K8S_NAMESPACE=<namespace>
 export REGISTRY_REPO=<registry>/<path>     # e.g. ghcr.io/<user> or registry.example.com/myteam
-export REGISTRY_SECRET_NAME=regcred
+export REGISTRY_SECRET_NAME=gitlab-git-ihv-cenic
 
 # Optional: if the Git repo is private, create a secret with `username` + `token`
 # and set `GIT_CLONE_SECRET_NAME`.
-# export GIT_CLONE_SECRET_NAME=github-token
+# export GIT_CLONE_SECRET_NAME=gitlab-git-ihv-cenic
 
 # Optional: pin Nerfstudio commit/tag for the trainer image
 # export NERFSTUDIO_GIT_REF=<commit-or-tag>

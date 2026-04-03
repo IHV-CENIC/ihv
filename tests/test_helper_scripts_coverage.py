@@ -7,6 +7,7 @@ import importlib.util
 import io
 import json
 import os
+import subprocess
 import sys
 import tempfile
 import types
@@ -22,6 +23,7 @@ CHECK_RATIO_PATH = REPO_ROOT / "scripts" / "check_k8s_resource_ratio.py"
 NEXTCLOUD_SHARE_PATH = REPO_ROOT / "scripts" / "nextcloud_share.py"
 LIST_NEXTCLOUD_PATH = REPO_ROOT / "scripts" / "list_nextcloud_share.py"
 BUILD_I360_TABLE_PATH = REPO_ROOT / "scripts" / "build_i360_embedded_table.py"
+MONITOR_TRAINER_BUILD_PATH = REPO_ROOT / "tmp" / "monitor_trainer_build.sh"
 
 
 def load_module(module_name: str, module_path: Path):
@@ -198,6 +200,80 @@ class HelperScriptCoverageTests(unittest.TestCase):
         self.assertIn("cpu 100m->500m", violations[0])
         self.assertEqual(exit_code, 1)
         self.assertIn("-- total violations: 1", stdout.getvalue())
+
+    def test_monitor_trainer_build_exits_on_failed_job(self) -> None:
+        kubectl_output = ""
+        sleep_was_called = False
+        with tempfile.TemporaryDirectory() as temp_dir:
+            temp_root = Path(temp_dir)
+            bin_dir = temp_root / "bin"
+            bin_dir.mkdir()
+            kubectl_log = temp_root / "kubectl.log"
+            sleep_log = temp_root / "sleep.log"
+
+            fake_kubectl = bin_dir / "kubectl"
+            fake_kubectl.write_text(
+                "\n".join(
+                    [
+                        "#!/usr/bin/env bash",
+                        "set -euo pipefail",
+                        f"printf '%s|%s\\n' \"$PWD\" \"$*\" >> \"{kubectl_log}\"",
+                        "job_name=\"$5\"",
+                        "jsonpath=\"$7\"",
+                        "case \"${job_name}:${jsonpath}\" in",
+                        "  base-job:jsonpath={.status.active}) echo 0 ;;",
+                        "  base-job:jsonpath={.status.succeeded}) echo 0 ;;",
+                        "  base-job:jsonpath={.status.failed}) echo 1 ;;",
+                        "  train-job:jsonpath={.status.active}) echo 1 ;;",
+                        "  train-job:jsonpath={.status.succeeded}) echo 0 ;;",
+                        "  train-job:jsonpath={.status.failed}) echo 0 ;;",
+                        "  *) echo \"unexpected kubectl call: $*\" >&2; exit 99 ;;",
+                        "esac",
+                    ]
+                )
+                + "\n",
+                encoding="utf-8",
+            )
+            fake_kubectl.chmod(fake_kubectl.stat().st_mode | 0o111)
+
+            fake_sleep = bin_dir / "sleep"
+            fake_sleep.write_text(
+                "\n".join(
+                    [
+                        "#!/usr/bin/env bash",
+                        "set -euo pipefail",
+                        f"printf '%s|%s\\n' \"$PWD\" \"$*\" >> \"{sleep_log}\"",
+                        "exit 88",
+                    ]
+                )
+                + "\n",
+                encoding="utf-8",
+            )
+            fake_sleep.chmod(fake_sleep.stat().st_mode | 0o111)
+
+            result = subprocess.run(
+                ["bash", str(MONITOR_TRAINER_BUILD_PATH)],
+                cwd=REPO_ROOT,
+                env={
+                    "PATH": f"{bin_dir}:/usr/bin:/bin",
+                    "BASE_JOB": "base-job",
+                    "TRAIN_JOB": "train-job",
+                    "K8S_NAMESPACE": "ihv-cenic",
+                },
+                check=False,
+                capture_output=True,
+                text=True,
+            )
+
+            kubectl_output = kubectl_log.read_text(encoding="utf-8")
+            sleep_was_called = sleep_log.exists()
+
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("Monitoring base-job and train-job", result.stderr)
+        self.assertIn("Base job failed: 0/0/1", result.stderr)
+        self.assertIn("base=0/0/1 train=1/0/0", result.stdout)
+        self.assertTrue(kubectl_output.strip())
+        self.assertFalse(sleep_was_called)
 
     def test_nextcloud_share_helpers_and_recursive_iteration(self) -> None:
         info = NEXTCLOUD_SHARE.parse_nextcloud_share_url(

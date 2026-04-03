@@ -142,8 +142,8 @@ All commands below assume you are running from the repo root.
 - Runtime namespace for this repo is `ihv-cenic` by default (`K8S_NAMESPACE`).
 - Shared, non-sensitive objects (PVCs, ConfigMaps, Jobs, Deployments) should live in
   `ihv-cenic`.
-- Keep private credentials (for example `s3-credentials`, `gitlab-registry`, Git clone PAT
-  secrets) in your own namespace.
+- Keep private credentials (for example `s3-credentials`, `gitlab-git-ihv-cenic`,
+  `gitlab-registry-push`) in your own namespace.
 - Scripts that submit jobs now resolve `SECRET_SOURCE_NAMESPACE` from your active kubectl
   namespace by default, then sync required secrets into `K8S_NAMESPACE` at submit time.
 - Override source namespace explicitly if needed:
@@ -231,7 +231,7 @@ Template file: `splat/k8s/secrets/image-pull-secret.yaml.example` (recommended: 
 CLI and keep the real file untracked)
 
 ```bash
-kubectl -n <namespace> create secret docker-registry regcred \
+kubectl -n <namespace> create secret docker-registry gitlab-registry-push \
   --docker-server=<registry> \
   --docker-username=<user> \
   --docker-password=<token> \
@@ -247,52 +247,84 @@ Recommended: build in Kubernetes (no local Docker builds)
 
 This is the recommended flow on Nautilus/NRP if you don’t want to build locally.
 
-1. Create a registry credential secret in your namespace (needed to push)
+1. Create a registry secret in your namespace for Kaniko push/pull
 
 ```bash
-kubectl -n <namespace> create secret docker-registry regcred \
+kubectl -n <namespace> create secret docker-registry gitlab-registry-push \
   --docker-server=<registry> \
   --docker-username=<user> \
   --docker-password=<token> \
   --docker-email=<email>
 ```
 
-If you already have a `kubernetes.io/dockerconfigjson` secret (e.g. `gitlab-registry`), you can
-use that as `REGISTRY_SECRET_NAME` instead.
+If you already have a `kubernetes.io/dockerconfigjson` secret (for example
+`gitlab-registry-push`), you can use that as `REGISTRY_SECRET_NAME`.
+
+1. Create or reuse the GitLab PAT secret used for cloning
+
+```bash
+kubectl -n <namespace> create secret generic gitlab-git-ihv-cenic \
+  --from-literal=username=<user> \
+  --from-literal=token=<token>
+```
+
+If you already have a secret with `username` and `token` data keys (for example
+`gitlab-git-ihv-cenic`), you can use that as `GIT_CLONE_SECRET_NAME`.
+
+If you prefer SSH-based GitLab clone access, create a secret with the private key under
+`id_ed25519` and point `GIT_CLONE_SSH_SECRET_NAME` at it:
+
+```bash
+kubectl -n <namespace> create secret generic gitlab-ssh-key \
+  --from-file=id_ed25519=/Users/josephording/.ssh/id_ed25519-ihv
+```
+
+If you already have a secret with an `id_ed25519` data key, you can use that as
+`GIT_CLONE_SSH_SECRET_NAME`. When this is set, the helper converts an HTTPS GitLab clone URL to
+SSH and mounts the key into the Kaniko git-clone init container on port 30622.
 
 Note for NRP GitLab registry: the registry path is tied to a GitLab project. If the project
-doesn’t exist yet (e.g. pushing to `gitlab-registry.nrp-nautilus.io/<user>/ihv-splat/...`), the
-push can fail with `UNAUTHORIZED`. Create the project in GitLab first. If you build in-cluster,
-set `GIT_CLONE_URL` to a GitLab repo you can access with a PAT secret (username/token keys) so
+doesn’t exist yet (e.g. pushing to `gitlab-registry.nrp-nautilus.io/<user>/ihv/...`), the push
+can fail with `UNAUTHORIZED`. Create the project in GitLab first. If you build in-cluster, set
+`GIT_CLONE_URL` to a GitLab repo you can access with a PAT secret (username/token keys) so
 Kaniko can clone the build context.
 
-Current checked-in scene defaults use `gitlab-registry.nrp-nautilus.io/ordingj/ihv-splat/...`
-because the active pull secret can start pods from that project. The previously referenced
-`ihv-cenic/ihv-splat` path currently returns `404 Project Not Found` via the GitLab API and
-`insufficient_scope` from the registry.
+Current checked-in scene defaults use `gitlab-registry.nrp-nautilus.io/ihv-cenic/ihv/...` with
+`gitlab-registry-push` for registry pulls/pushes and `gitlab-git-ihv-cenic` for Git clone
+access.
 
 1. Submit in-cluster builds (Kaniko)
 
 ```bash
 export K8S_NAMESPACE=<namespace>
 export REGISTRY_REPO=<registry>/<path>     # e.g. ghcr.io/<user> or registry.example.com/myteam
-export REGISTRY_SECRET_NAME=regcred
+export REGISTRY_SECRET_NAME=gitlab-registry-push
 
-# Optional: if the Git repo is private, create a secret with `username` + `token`
-# and set `GIT_CLONE_SECRET_NAME`.
-# export GIT_CLONE_SECRET_NAME=github-token
+# Optional: if the Git repo is private, set `GIT_CLONE_SECRET_NAME` to the PAT secret.
+# export GIT_CLONE_SECRET_NAME=gitlab-git-ihv-cenic
+# Or set `GIT_CLONE_SSH_SECRET_NAME` to a secret with `id_ed25519` for SSH clone auth.
+# export GIT_CLONE_SSH_SECRET_NAME=gitlab-ssh-key
 # If you're using the NRP GitLab registry, point GIT_CLONE_URL at a GitLab repo and set
-# GIT_CLONE_SECRET_NAME to a GitLab PAT secret (username/token keys).
+# `GIT_CLONE_SECRET_NAME=gitlab-git-ihv-cenic` (username/token keys).
 # export GIT_CLONE_URL=https://gitlab.nrp-nautilus.io/<user>/<repo>.git
 
-# Optional: pin Nerfstudio commit/tag for the trainer image
+# Optional: pin Nerfstudio commit/tag for the trainer base image
 # export NERFSTUDIO_GIT_REF=<commit-or-tag>
 
-./splat/scripts/build_images_in_k8s.sh
+./splat/images/build_images_in_k8s.sh
 ```
 
-The script prints `export COLMAP_IMAGE=...` and `export TRAIN_IMAGE=...` you can paste into
-your scene env.
+The script prints `export COLMAP_IMAGE=...`, `export TRAIN_BASE_IMAGE=...`, and
+`export TRAIN_IMAGE=...` you can paste into your scene env.
+
+The trainer build now publishes a cached dependency layer as
+`<registry>/<namespace>/splat-trainer-base:<tag>` first, then builds the thin runtime image
+`<registry>/<namespace>/splat-trainer:<tag>` on top of that base.
+
+For repo-clone builds, the trainer Kaniko context defaults to `splat/images/splat-trainer/` so
+the Dockerfile path resolves from the repo root. If you use the S3 build-context path, make the
+tarball root the contents of `images/splat-trainer/` so the trainer Kaniko job only snapshots
+the trainer Dockerfiles and `run_train.sh`.
 
 ---
 
@@ -301,24 +333,30 @@ Alternative: build locally (only if you explicitly want local builds)
 Build:
 
 ```bash
-docker build -t <registry>/<namespace>/colmap-runner:latest images/colmap-runner
-docker build -t <registry>/<namespace>/splat-trainer:latest images/splat-trainer
+docker build -t <registry>/<namespace>/colmap-runner:latest \
+  -f images/colmap-runner/Dockerfile .
+docker build -t <registry>/<namespace>/splat-trainer-base:latest images/splat-trainer
+docker build -t <registry>/<namespace>/splat-trainer:latest \
+  --build-arg BASE_TRAIN_IMAGE=<registry>/<namespace>/splat-trainer-base:latest \
+  -f images/splat-trainer/Dockerfile.patch images/splat-trainer
 ```
 
 Notes:
 
-- The trainer image installs Nerfstudio from GitHub; pin it via build args:
+- The trainer base image installs Nerfstudio from GitHub; pin it via build args:
   - Default is pinned in the Dockerfile: `50e0e3c70c775e89333256213363badbf074f29d`
   - Override via `--build-arg NERFSTUDIO_GIT_REF=<commit-or-tag>`
   - `--build-arg TORCH_CUDA_INDEX_URL=https://download.pytorch.org/whl/cu121`
-- Or use the helper script [splat/scripts/build_push.sh](splat/scripts/build_push.sh):
-  - Forwards `NERFSTUDIO_GIT_REF` and `TORCH_CUDA_INDEX_URL` env vars as build args.
+- Or use the helper script [splat/images/build_push.sh](splat/images/build_push.sh):
+  - Forwards `NERFSTUDIO_GIT_REF` and `TORCH_CUDA_INDEX_URL` env vars to the base build.
+  - Pushes `splat-trainer-base:<tag>` first, then the thin `splat-trainer:<tag>` image.
   - If `TAG` is not set, it auto-tags images as `ns-<nerfstudio_ref_short>` for traceability.
 
 Push:
 
 ```bash
 docker push <registry>/<namespace>/colmap-runner:latest
+docker push <registry>/<namespace>/splat-trainer-base:latest
 docker push <registry>/<namespace>/splat-trainer:latest
 ```
 
@@ -383,11 +421,13 @@ Single-source example:
 
 ```bash
 export SCENE_ID="H4-2026-01-07-mini"
-export S3_BUCKET="ihv-cenic-s3"
+export S3_BUCKET="ihv-cenic"
 export S3_PREFIX_IN="BLOCKS/H4/2026-1-7/mini/images/"
 export S3_PREFIX_OUT="BLOCKS/H4/2026-1-7/mini/splat/${RUN_ID}/"
 # Leave S3_PREFIX_IN_SOURCES empty for single-source mode
 export S3_PREFIX_IN_SOURCES=""
+# Optional: restrict a mixed prefix to RGB photos only
+export S3_SYNC_INCLUDE="*.JPG,*.jpg,*.JPEG,*.jpeg,*.PNG,*.png"
 
 # COLMAP tuning preset (see splat/configs/colmap.yaml)
 export COLMAP_PRESET="unordered"
@@ -419,11 +459,12 @@ Multi-source example:
 
 ```bash
 export SCENE_ID="H4-2026-01-07-combined"
-export S3_BUCKET="ihv-cenic-s3"
+export S3_BUCKET="ihv-cenic"
 # Set S3_PREFIX_IN_SOURCES to comma-separated list
 export S3_PREFIX_IN_SOURCES="BLOCKS/H4/2026-1-7/mini/images/,BLOCKS/H4/2026-1-7/m3m/images/,BLOCKS/H4/2026-1-7/360/images/"
 export S3_PREFIX_IN=""  # Empty signals multi-source mode
 export S3_PREFIX_OUT="BLOCKS/H4/2026-1-7/combined/splat/${RUN_ID}/"
+export S3_SYNC_INCLUDE="*.JPG,*.jpg,*.JPEG,*.jpeg,*.PNG,*.png"
 
 export COLMAP_PRESET="unordered"
 export COLMAP_MATCHING="exhaustive"
@@ -460,7 +501,7 @@ cp splat/configs/scenes/example-scene.yaml splat/configs/scenes/my-scene.yaml
 export SCENE_CONFIG_PATH=./configs/scenes/my-scene.yaml
 source ./scripts/scene_env.sh
 
-# Submit locally (or use submit_scene_server.sh)
+# Submit locally (or use submit_scene.sh --server)
 ./scripts/submit_scene.sh
 ```
 
@@ -486,7 +527,7 @@ Option B: submit server-side runner Job (recommended if you want to disconnect)
 export SCENE_CONFIG_PATH=./configs/scenes/my-scene.yaml
 source ./scripts/scene_env.sh
 
-./scripts/submit_scene_server.sh
+./scripts/submit_scene.sh --server
 ```
 
 ---
@@ -548,7 +589,7 @@ kubectl apply -k splat/k8s/overlays/example-scene
 
 This quickstart assumes your H4 images are already in Ceph S3:
 
-- `s3://ihv-cenic-s3/BLOCKS/H4/2026-1-7/images/`
+- `s3://ihv-cenic/BLOCKS/H4/2026-1-7/images/`
 
 If you need to upload from your laptop anyway, see
 [Uploading local images to Ceph S3](#uploading-local-images-to-ceph-s3).
@@ -570,15 +611,15 @@ export SCENE_CONFIG_PATH=./configs/scenes/h4-20260107.yaml
 source ./scripts/scene_env.sh
 
 # If your images are in a private registry, ensure this is set to a docker-registry Secret name
-# in your namespace (the H4 scene config defaults to `gitlab-registry`).
-# export IMAGE_PULL_SECRET_NAME=gitlab-registry
+# in your namespace (the H4 scene config defaults to `gitlab-git-ihv-cenic`).
+# export IMAGE_PULL_SECRET_NAME=gitlab-git-ihv-cenic
 
 # You must set these to images you built/pushed to an accessible registry
 # (or keep the defaults from the scene config if they match your pushed tags).
 export COLMAP_IMAGE=${COLMAP_IMAGE:?set COLMAP_IMAGE}
 export TRAIN_IMAGE=${TRAIN_IMAGE:?set TRAIN_IMAGE}
 
-./scripts/submit_scene_server.sh
+./scripts/submit_scene.sh --server
 ```
 
 ### Step 2: Check status (one-shot, no polling)
@@ -733,7 +774,7 @@ export VIDEO_FRAME_QUALITY=95  # JPEG quality (1-100)
 
 **Supported video formats:** mp4, mov, avi, mkv (anything ffmpeg can read)
 
-The scene runner job name is printed by `submit_scene_server.sh`. Check it like this:
+The scene runner job name is printed by `submit_scene.sh --server`. Check it like this:
 
 ```bash
 ./scripts/check_job.sh <runner-job-name> ${K8S_NAMESPACE}
@@ -742,8 +783,8 @@ The scene runner job name is printed by `submit_scene_server.sh`. Check it like 
 If you want to check the sub-jobs directly:
 
 ```bash
-./scripts/check_job.sh colmap-${SCENE_ID}-${RUN_ID} ${K8S_NAMESPACE}
-./scripts/check_job.sh train-${SCENE_ID}-${RUN_ID} ${K8S_NAMESPACE}
+./scripts/check_job.sh colmap-sfm-${SCENE_ID}-${RUN_ID} ${K8S_NAMESPACE}
+./scripts/check_job.sh train-3dgs-${SCENE_ID}-${RUN_ID} ${K8S_NAMESPACE}
 ```
 
 Or do a single end-to-end verification (Jobs succeeded + log markers):
@@ -806,6 +847,10 @@ export VERIFY_TRAIN_S3_UPLOAD=1
 `SCENE_CONFIG_OVERRIDE=1` is recommended when using committed scene YAMLs so a stale shell
 environment does not leak older `S3_BUCKET`, image, or prefix values into the run.
 
+If a source prefix mixes COLMAP-ready RGB photos with other artifacts such as multispectral
+`TIF` files, `SRT` sidecars, or `MP4` videos, set `S3_SYNC_INCLUDE` to a comma-separated glob
+list so the sync step downloads only the intended inputs for that run.
+
 Long scene ids are automatically compacted for Kubernetes Job names. The runtime `SCENE_ID` and
 `RUN_ID` stay unchanged for S3 paths and log metadata.
 
@@ -826,8 +871,10 @@ device detection, and the expected COLMAP runner image tag.
 
 ### P-block single-source (m3m drone, `20260318-ptest5`)
 
-This configuration produced a successful end-to-end run (COLMAP + training) on 202 DJI M3M
-drone images from the P block. Use it as a reference for similar single-source drone captures.
+This configuration produced a successful COLMAP run on the RGB subset of a mixed DJI M3M
+P-block capture, and the trainer follow-up work from the same run produced the checked-in
+`splat-trainer:20260319-trainfix2` fixes. Use it as the reference validation scene for similar
+single-source drone captures.
 
 **Scene config:**
 [splat/configs/scenes/p-2025-10-02-m3m-dji-202510021649-002.yaml](splat/configs/scenes/p-2025-10-02-m3m-dji-202510021649-002.yaml)
@@ -958,8 +1005,7 @@ The trainer can automatically export additional artifacts beyond the default Ner
 (point clouds, Gaussian splat PLY, rendered videos). Control this with environment variables:
 
 - `EXPORT_ARTIFACTS`: Set to `1` to enable automatic exports after training (default: 1)
-- `EXPORT_POINT_CLOUD`: Export point cloud if supported by method (default: 1 when exports
-  enabled)
+- `EXPORT_POINT_CLOUD`: Export point cloud after training (default: 1 when exports enabled)
 - `EXPORT_GAUSSIAN_SPLAT`: Export Gaussian splat PLY for splatfacto (default: 1 when exports
   enabled)
 - `EXPORT_VIDEO`: Export rendered video (default: 0, requires camera path configuration)
@@ -1138,10 +1184,9 @@ Image pull fails with `insufficient_scope` or `ImagePullBackOff`
 
 - Confirm `IMAGE_PULL_SECRET_NAME` points at a `kubernetes.io/dockerconfigjson` secret that can
   pull from the exact GitLab project path, not just authenticate to the registry host.
-- If you see `pull access denied` for
-  `gitlab-registry.nrp-nautilus.io/ihv-cenic/ihv-splat/...`, either create or expose that
-  GitLab project to the pull secret's credentials, or retag/push the images into a project the
-  secret already owns.
+- If you see `pull access denied` for `gitlab-registry.nrp-nautilus.io/ihv-cenic/ihv/...`, make
+  sure the repo-specific `gitlab-git-ihv-cenic` secret is installed in the namespace and the
+  project path exists.
 - Successful host-level auth alone is not enough; the registry can still return
   `insufficient_scope` for a project-level permission mismatch.
 

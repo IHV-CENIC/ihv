@@ -8,7 +8,7 @@ metadata:
   name: __JOB_NAME__
 spec:
   backoffLimit: 1
-  activeDeadlineSeconds: 7200
+  activeDeadlineSeconds: 14400
   template:
     spec:
       restartPolicy: Never
@@ -137,18 +137,20 @@ spec:
               cpu: "200m"
               memory: "512Mi"
 
+      containers:
         - name: kaniko-build
-          image: gcr.io/kaniko-project/executor:v1.23.2
+          image: gcriokaniko/executor:v1.23.2-slim
           imagePullPolicy: IfNotPresent
           args:
             - --dockerfile=__DOCKERFILE__
             - --context=dir:///workspace/__CONTEXT_SUBPATH__
             - --destination=__DESTINATION_IMAGE__
-            - --no-push
-            - --tar-path=/workspace/image.tar
+            - --registry-mirror=__KANIKO_REGISTRY_MIRROR__
+            - --image-download-retry=__KANIKO_IMAGE_DOWNLOAD_RETRY__
             - --snapshot-mode=redo
             - --use-new-run
             - --verbosity=info
+            # __KANIKO_SKIP_PUSH_PERMISSION_CHECK__
             # __KANIKO_BUILD_ARGS_BLOCK__
           volumeMounts:
             - name: docker-config
@@ -162,42 +164,6 @@ spec:
             limits:
               cpu: "2"
               memory: "4Gi"
-
-      containers:
-        - name: skopeo-push
-          image: quay.io/skopeo/stable:v1.14.0
-          imagePullPolicy: IfNotPresent
-          env:
-            - name: GODEBUG
-              value: http2client=0
-            - name: NVIDIA_VISIBLE_DEVICES
-              value: none
-          command: ["sh", "-c"]
-          args:
-            - |
-              set -eu
-              if [ ! -f /workspace/image.tar ]; then
-                echo "Missing /workspace/image.tar (Kaniko build did not produce tarball)" >&2
-                exit 2
-              fi
-
-              echo "Pushing image via skopeo: __DESTINATION_IMAGE__" >&2
-              skopeo --debug copy --retry-times 10 \
-                --dest-authfile /auth/config.json \
-                docker-archive:/workspace/image.tar \
-                docker://__DESTINATION_IMAGE__
-          volumeMounts:
-            - name: docker-config
-              mountPath: /auth
-            - name: src
-              mountPath: /workspace
-          resources:
-            requests:
-              cpu: "1"
-              memory: "2Gi"
-            limits:
-              cpu: "1"
-              memory: "2Gi"
       volumes:
         - name: docker-config
           secret:

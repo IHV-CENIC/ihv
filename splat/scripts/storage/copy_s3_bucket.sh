@@ -15,8 +15,8 @@ set -euo pipefail
 #   # Values load from configs/storage.yaml by default (or set explicitly)
 #   export K8S_NAMESPACE=ihv-cenic
 #   export SECRET_SOURCE_NAMESPACE=$(kubectl config view --minify --output 'jsonpath={..namespace}')
-#   export S3_SRC_BUCKET=ihv-cenic-s3
-#   export S3_DST_BUCKET=ihv-cenic-s3
+#   export S3_SRC_BUCKET=ihv-cenic
+#   export S3_DST_BUCKET=ihv-cenic
 #   ./splat/scripts/storage/copy_s3_bucket.sh
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -27,7 +27,7 @@ source "${here}/../common.sh"
 load_storage_config
 
 : "${S3_SECRET_NAME:=s3-credentials}"
-: "${S3_SRC_BUCKET:=${S3_BUCKET:-ihv-cenic-s3}}"
+: "${S3_SRC_BUCKET:=${S3_BUCKET:-ihv-cenic}}"
 : "${S3_DST_BUCKET:=${S3_BUCKET:-}}"
 : "${S3_SYNC_ARGS:=--only-show-errors}"
 : "${SECRET_SOURCE_NAMESPACE:=$(current_kubectl_namespace)}"

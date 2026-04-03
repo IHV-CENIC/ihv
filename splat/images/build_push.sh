@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Build the local development variants of the two splat container images.
+# Build the local development variants of the splat container images.
 #
 # This helper is still useful for quick local iteration, but the in-cluster Kaniko flow in
 # `splat/images/build_images_in_k8s.sh` is the canonical path used for the recent validated
@@ -51,27 +51,32 @@ if [[ -z "${TAG:-}" ]]; then
 fi
 
 colmap_image="${REGISTRY_REPO}/colmap-runner:${tag}"
+train_base_image="${REGISTRY_REPO}/splat-trainer-base:${tag}"
 train_image="${REGISTRY_REPO}/splat-trainer:${tag}"
 
 # Build context is `splat/` so Dockerfiles can COPY `configs/`.
 docker build -t "$colmap_image" -f "${root}/images/colmap-runner/Dockerfile" "${root}"
 
-train_build_args=()
+train_base_build_args=()
 if [[ -n "${NERFSTUDIO_GIT_REF:-}" ]]; then
-	train_build_args+=(--build-arg "NERFSTUDIO_GIT_REF=${NERFSTUDIO_GIT_REF}")
+	train_base_build_args+=(--build-arg "NERFSTUDIO_GIT_REF=${NERFSTUDIO_GIT_REF}")
 fi
 if [[ -n "${TORCH_CUDA_INDEX_URL:-}" ]]; then
-	train_build_args+=(--build-arg "TORCH_CUDA_INDEX_URL=${TORCH_CUDA_INDEX_URL}")
+	train_base_build_args+=(--build-arg "TORCH_CUDA_INDEX_URL=${TORCH_CUDA_INDEX_URL}")
 fi
 
-docker build -t "$train_image" "${train_build_args[@]}" -f "${root}/images/splat-trainer/Dockerfile" "${root}"
+docker build -t "$train_base_image" "${train_base_build_args[@]}" -f "${root}/images/splat-trainer/Dockerfile" "${root}/images/splat-trainer"
+
+docker build -t "$train_image" --build-arg "BASE_TRAIN_IMAGE=${train_base_image}" -f "${root}/images/splat-trainer/Dockerfile.patch" "${root}/images/splat-trainer"
 
 echo "Built:" >&2
 echo "  ${colmap_image}" >&2
+echo "  ${train_base_image}" >&2
 echo "  ${train_image}" >&2
 
 if [[ "$push" == "1" ]]; then
 	docker push "$colmap_image"
+	docker push "$train_base_image"
 	docker push "$train_image"
 	echo "Pushed." >&2
 fi

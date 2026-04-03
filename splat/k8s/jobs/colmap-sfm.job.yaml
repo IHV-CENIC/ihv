@@ -42,6 +42,10 @@ spec:
               value: "__S3_PREFIX_IN_SOURCES__"
             - name: S3_PREFIX_OUT
               value: "__S3_PREFIX_OUT__"
+            - name: S3_SYNC_INCLUDE
+              value: "__S3_SYNC_INCLUDE__"
+            - name: S3_SYNC_EXCLUDE
+              value: "__S3_SYNC_EXCLUDE__"
             - name: UPLOAD_S3
               value: "1"
             - name: COLMAP_PRESET
@@ -96,7 +100,7 @@ spec:
               # __COLMAP_GPU_RESOURCES__
             limits:
               cpu: "4.8"
-              memory: "19661Mi"
+              memory: "19660Mi"
               ephemeral-storage: "200Gi"
               # __COLMAP_GPU_RESOURCES__
       volumes:

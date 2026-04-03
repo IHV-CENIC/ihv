@@ -1,9 +1,7 @@
 FROM nvidia/cuda:12.1.1-cudnn8-devel-ubuntu22.04
 
-# Runtime image used by the training job template.
-# The checked-in package pins match the trainer rebuild path that produced
-# `gitlab-registry.nrp-nautilus.io/ihv-cenic/ihv/splat-trainer:20260319-trainfix2`,
-# which is the image line validated after the `20260318-ptest5` COLMAP output replay.
+# Base trainer image used by the split build flow.
+# The thin patch image copies only the runtime script and entrypoint.
 
 ENV DEBIAN_FRONTEND=noninteractive
 
@@ -38,7 +36,18 @@ RUN apt-get update \
     ffmpeg \
     git \
     libgl1 \
+    libglx0 \
+    libglu1-mesa \
+    libopengl0 \
     libglib2.0-0 \
+    libx11-6 \
+    libxext6 \
+    libxrender1 \
+    libxi6 \
+    libxxf86vm1 \
+    libxfixes3 \
+    libxkbcommon0 \
+    libxcb1 \
     rsync \
     python3 \
     python3-pip \
@@ -63,14 +72,16 @@ RUN /usr/local/cuda/bin/nvcc --version \
     "torch==${TORCH_VERSION}" "torchvision==${TORCHVISION_VERSION}" --index-url ${TORCH_CUDA_INDEX_URL} \
     && pip install --no-cache-dir \
     "git+https://github.com/nerfstudio-project/nerfstudio.git@${NERFSTUDIO_GIT_REF}" \
-    && pip install --no-cache-dir --force-reinstall "numpy==${NUMPY_VERSION}" "setuptools${SETUPTOOLS_SPEC}"
+    # Nerfstudio 1.1.5 expects opencv-python-headless 4.10.0.84.
+    # Keep the trainer image on the NumPy 1.26 line and match that exact OpenCV build.
+    && pip install --no-cache-dir --force-reinstall \
+    "numpy==${NUMPY_VERSION}" \
+    "opencv-python==4.10.0.84" \
+    "opencv-python-headless==4.10.0.84" \
+    "setuptools${SETUPTOOLS_SPEC}"
 
 # Sanity check: ensure Nerfstudio imports and its core script modules are present.
 RUN python3 -c "import nerfstudio; print('nerfstudio import ok')" \
     && python3 -c "import pkg_resources; import importlib; importlib.import_module('nerfstudio.scripts.process_data'); importlib.import_module('nerfstudio.scripts.train'); print('nerfstudio scripts ok')"
 
-COPY images/splat-trainer/run_train.sh /opt/splat/bin/run_train.sh
-RUN chmod +x /opt/splat/bin/run_train.sh
-
 WORKDIR /work
-ENTRYPOINT ["/opt/splat/bin/run_train.sh"]

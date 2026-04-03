@@ -16,6 +16,24 @@
 
 ## Pending Tasks
 
+- [x] audit all project docs and update gitlab auth instructions to reflect the current working
+      setup (especially regarding building/pushing images); ensure no secrets are exposed in
+      repo or docs; ensure any stale information in the docs has been updated - [x] audit all
+      project scripts and code for out-dated gitlab auth methods or secrets and update to
+      reflect the current working setup; ensure no secrets are exposed in repo or code; ensure
+      any stale code has been updated
+
+- [x] files/folders added to .gitignore - confirm that they are removed from repo history and
+      not committed
+
+- [ ] use markdownlint after prettier's formatting rules so that '- [/]' is treated the same as
+      '- [ ]' and '- [x]' for indentation, etc.
+
+- [ ] audit project documentation for accuracy and completeness; confirm that all filenames,
+      paths, and instructions are up to date with the current state of the codebase and
+      workflows; update as needed; ensure that any new scripts or tools added to the repo are
+      reflected in the documentation
+
 - [x] unsorted media script: replace the current set timestamp line (currently showing the time
       it was processed) with a line for the date that set was created; this can be done by
       looking at the metadata of the earliest file in the set; also parse the filename (i.e.

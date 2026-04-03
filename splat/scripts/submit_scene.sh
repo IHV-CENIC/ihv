@@ -164,6 +164,8 @@ render_local() {
 			-e "s|__S3_PREFIX_IN__|${S3_PREFIX_IN:-}|g" \
 			-e "s|__S3_PREFIX_IN_SOURCES__|${S3_PREFIX_IN_SOURCES:-}|g" \
 			-e "s|__S3_PREFIX_OUT__|${S3_PREFIX_OUT}|g" \
+			-e "s|__S3_SYNC_INCLUDE__|$(escape_sed_repl "${S3_SYNC_INCLUDE:-}")|g" \
+			-e "s|__S3_SYNC_EXCLUDE__|$(escape_sed_repl "${S3_SYNC_EXCLUDE:-}")|g" \
 			-e "s|__S3_SECRET_NAME__|${S3_SECRET_NAME}|g" \
 			-e "s|__IMAGE_PULL_SECRET_NAME__|${IMAGE_PULL_SECRET_NAME:-}|g" \
 			-e "s|__COLMAP_IMAGE__|${COLMAP_IMAGE}|g" \
@@ -216,6 +218,8 @@ render_server() {
 			-e "s|__S3_PREFIX_IN__|${S3_PREFIX_IN:-}|g" \
 			-e "s|__S3_PREFIX_IN_SOURCES__|${S3_PREFIX_IN_SOURCES:-}|g" \
 			-e "s|__S3_PREFIX_OUT__|${S3_PREFIX_OUT}|g" \
+			-e "s|__S3_SYNC_INCLUDE__|$(escape_sed_repl "${S3_SYNC_INCLUDE:-}")|g" \
+			-e "s|__S3_SYNC_EXCLUDE__|$(escape_sed_repl "${S3_SYNC_EXCLUDE:-}")|g" \
 			-e "s|__S3_SECRET_NAME__|${S3_SECRET_NAME}|g" \
 			-e "s|__IMAGE_PULL_SECRET_NAME__|${IMAGE_PULL_SECRET_NAME:-}|g" \
 			-e "s|__COLMAP_PRESET__|${COLMAP_PRESET}|g" \

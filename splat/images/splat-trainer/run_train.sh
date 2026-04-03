@@ -592,7 +592,7 @@ except Exception:
 				ns_export pointcloud \
 					--load-config "$config_path" \
 					--output-dir "$export_dir" \
-					"${export_point_cloud_args[@]}" 2>&1 | tee -a "/work/logs/export-pointcloud.log" || log "Point cloud export failed (may not be supported by method)"
+					"${export_point_cloud_args[@]}" 2>&1 | tee -a "/work/logs/export-pointcloud.log" || log "Point cloud export failed"
 			fi
 
 			# Export Gaussian splat PLY (for splatfacto)

@@ -85,6 +85,13 @@ export S3_PREFIX_IN_SOURCES="${S3_PREFIX_IN_SOURCES:-}"
 export S3_PREFIX_OUT="${S3_PREFIX_OUT:-splat-artifacts/${SCENE_ID}/${RUN_ID}/}"
 expand_scene_templates
 
+# Optional: restrict which objects are downloaded from the source prefix before COLMAP.
+# Use comma-separated AWS CLI sync glob patterns, for example:
+#   S3_SYNC_INCLUDE="*.JPG,*.jpg,*.PNG,*.png"
+#   S3_SYNC_EXCLUDE="*.SRT,*.MP4"
+export S3_SYNC_INCLUDE="${S3_SYNC_INCLUDE:-}"
+export S3_SYNC_EXCLUDE="${S3_SYNC_EXCLUDE:-}"
+
 # Optional: pass additional args through to nerfstudio commands.
 # Examples:
 #   export NS_PROCESS_ARGS="--num-downscales 2"

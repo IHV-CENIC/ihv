@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-04-03
+
+- **Gitignore cleanup**: Untrack the generated splat trainer zip and scratch `tmp/` outputs
+  that had been added to `.gitignore`, so future commits no longer carry those generated
+  artifacts.
+- **GitLab secret hygiene**: Redact the committed top-level GitLab secret export so the repo
+  only keeps a safe example manifest, while preserving the current PAT-based helper/docs flow
+  and the in-cluster secret naming conventions already used by the build scripts.
+
 ## 2026-03-16
 
 - **Flight planning**: Extend the GIS planning doc and reusable schedule helper with i360

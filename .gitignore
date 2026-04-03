@@ -8,6 +8,9 @@ splat/notebooks/.env.notebook# --- System files ---
 .Trashes
 __MACOSX/
 _private/
+splat/3dgrut
+splat/skysplat_blender_mac_0.4.1.zip
+tmp/*
 
 # Windows
 Thumbs.db
@@ -36,6 +39,10 @@ __pycache__/
 .envrc
 .prettier*
 mypy.ini
+setup.cfg
+.prettier*
+mypy.ini
+pyrightconfig*
 setup.cfg
 
 # Scratch/temporary artifacts created by scripts/debugging

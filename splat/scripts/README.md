@@ -13,12 +13,14 @@ Core entrypoints:
 - `wait_job.sh`: blocking wait helper used by the submit/build scripts
 - `cleanup_scene.sh`: delete current and legacy-named jobs for a scene/run
 - `upload_local_images.sh`: stage local input imagery to the configured S3 prefix
-- `python/submit_scene_manifest.py`: invoke `submit_scene.sh` from a legacy manifest or scene YAML
+- `python/submit_scene_manifest.py`: invoke `submit_scene.sh` from a legacy manifest or scene
+  YAML
 - `common.sh`: shared helpers for config loading, secret syncing, and bounded K8s naming
 
 Image build helpers live under `splat/images/`, not here:
 
-- `../images/build_images_in_k8s.sh`: canonical in-cluster Kaniko build flow
+- `../images/build_images_in_k8s.sh`: canonical in-cluster Kaniko build flow; builds the
+  trainer base image first, then the thin trainer image
 - `../images/build_push.sh`: optional local Docker build/push helper
 
 Configs:

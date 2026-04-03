@@ -1,5 +1,48 @@
 # Splat CHANGELOG
 
+## 2026-04-03
+
+- Fix the in-cluster trainer build helper so repo-clone builds use the repo-root trainer
+  context path `splat/images/splat-trainer/`, which lets Kaniko resolve the trainer Dockerfile
+  correctly without manual overrides.
+- Update the main splat README to point at the actual Kaniko build helper and document the
+  repo-clone versus S3 trainer build-context layouts.
+- Add optional SSH clone support to the in-cluster trainer build flow, including
+  `GIT_CLONE_SSH_SECRET_NAME` wiring through the Job template and README instructions for a
+  secret carrying `id_ed25519`.
+
+## 2026-04-02
+
+- Split the trainer image build into a cached `splat-trainer-base` dependency layer plus a thin
+  `splat-trainer` wrapper, update the Kaniko and local build helpers to publish both tags in
+  order, and document the trainer-only build context used by the split flow.
+- Verify the split trainer build end-to-end in-cluster: publish both trainer tags and confirm a
+  pull-test job can start from
+  `gitlab-registry.nrp-nautilus.io/ihv-cenic/ihv/splat-trainer:20260402-trainer-cache`.
+
+## 2026-03-27
+
+- Rebuild and publish the COLMAP runner as
+  `gitlab-registry.nrp-nautilus.io/ihv-cenic/ihv/colmap-runner:20260326-colmapfix8` after
+  routing Kaniko base-image pulls through `mirror.gcr.io`, then verify P-block rerun
+  `20260327-ptest10` completes with the new image, unordered+exhaustive CUDA matching, local
+  scratch staging, S3 upload, and RGB-only input sync from the mixed M3M prefix.
+
+## 2026-03-26
+
+- Align the checked-in splat scene/storage defaults and operator README examples with the
+  active `ihv-cenic` bucket, replace stale `submit_scene_server.sh` doc references with
+  `submit_scene.sh --server`, and correct the P-block validation note so it matches the actual
+  `20260318-ptest5` COLMAP-success-plus-trainer-follow-up state.
+- Lower the COLMAP job memory limit from `19661Mi` to `19660Mi` so fresh submissions satisfy
+  the cluster's 1.2 request-to-limit policy without emitting a Gatekeeper warning.
+- Add configurable `S3_SYNC_INCLUDE`/`S3_SYNC_EXCLUDE` filters to the COLMAP input sync path
+  and set the P-block validation scene to pull only RGB image files from the mixed M3M source
+  prefix.
+- Route in-cluster Kaniko base-image pulls through `mirror.gcr.io` and add download retries so
+  the COLMAP/trainer image builds are less likely to fail on transient Docker Hub stream
+  errors.
+
 ## 2026-03-22
 
 - Refresh the operator-facing files under `splat/images/` and `splat/scripts/` so their
@@ -84,8 +127,8 @@
   - Docs: [splat/README.md](splat/README.md), [splat/TODO.md](splat/TODO.md)
 - Verify that the canonical `ihv-cenic/ihv` COLMAP image can now build from the uploaded S3
   build context, but document that the remaining blocker is registry push scope: both the
-  existing `gitlab-registry` secret and a Docker auth secret derived from
-  `gitlab-git-credentials` are denied `repository:ihv-cenic/ihv/colmap-runner:pull,push`.
+  existing `gitlab-git-ihv-cenic` secret and a Docker auth secret derived from
+  `gitlab-git-ihv-cenic` are denied `repository:ihv-cenic/ihv/colmap-runner:pull,push`.
   - Validation runs: `build-colmap-20260316-205637`, `build-colmap-20260316-212754`,
     `registry-push-probe`
 
@@ -476,8 +519,8 @@
     broken pinning:
     [splat/k8s/jobs/scene-runner.job.yaml](splat/k8s/jobs/scene-runner.job.yaml),
     [splat/scripts/submit_scene_server.sh](splat/scripts/submit_scene_server.sh)
-  - Default H4 runs to use `IMAGE_PULL_SECRET_NAME=gitlab-registry` so private registry images
-    can be pulled:
+  - Default H4 runs to use `IMAGE_PULL_SECRET_NAME=gitlab-git-ihv-cenic` so private registry
+    images can be pulled:
     [splat/configs/scenes/h4-20260107.yaml](splat/configs/scenes/h4-20260107.yaml)
 
 - In-cluster image build improvements:

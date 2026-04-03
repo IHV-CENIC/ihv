@@ -257,8 +257,33 @@ s3_sync_down() {
 	mkdir -p "$dst"
 
 	local endpoint_args=()
+	local sync_filter_args=()
+	local include_csv="${S3_SYNC_INCLUDE:-}"
+	local exclude_csv="${S3_SYNC_EXCLUDE:-}"
+	local pattern
+	local -a include_patterns=()
+	local -a exclude_patterns=()
 	if [[ -n "${S3_ENDPOINT_URL:-}" ]]; then
 		endpoint_args=(--endpoint-url "$S3_ENDPOINT_URL")
+	fi
+	if [[ -n "$include_csv" ]]; then
+		IFS=',' read -r -a include_patterns <<<"$include_csv"
+		sync_filter_args+=(--exclude '*')
+		for pattern in "${include_patterns[@]}"; do
+			pattern="$(echo "$pattern" | xargs)"
+			if [[ -n "$pattern" ]]; then
+				sync_filter_args+=(--include "$pattern")
+			fi
+		done
+	fi
+	if [[ -n "$exclude_csv" ]]; then
+		IFS=',' read -r -a exclude_patterns <<<"$exclude_csv"
+		for pattern in "${exclude_patterns[@]}"; do
+			pattern="$(echo "$pattern" | xargs)"
+			if [[ -n "$pattern" ]]; then
+				sync_filter_args+=(--exclude "$pattern")
+			fi
+		done
 	fi
 
 	# Multi-source support: check for S3_PREFIX_IN_SOURCES (comma-separated list)
@@ -276,7 +301,7 @@ s3_sync_down() {
 			local src="s3://${S3_BUCKET}/${prefix}"
 			log "Downloading from source: ${src} -> ${dst}"
 			local t0=$SECONDS
-			aws_retry s3 sync "$src" "$dst" "${endpoint_args[@]}"
+			aws_retry s3 sync "$src" "$dst" "${endpoint_args[@]}" "${sync_filter_args[@]}"
 			timing_log "s3_download_images" "$((SECONDS - t0))"
 		done
 	elif [[ -n "${S3_PREFIX_IN:-}" ]]; then
@@ -284,7 +309,7 @@ s3_sync_down() {
 		local src="s3://${S3_BUCKET}/${S3_PREFIX_IN}"
 		log "Downloading images: ${src} -> ${dst}"
 		local t0=$SECONDS
-		aws_retry s3 sync "$src" "$dst" "${endpoint_args[@]}"
+		aws_retry s3 sync "$src" "$dst" "${endpoint_args[@]}" "${sync_filter_args[@]}"
 		timing_log "s3_download_images" "$((SECONDS - t0))"
 	else
 		die "Neither S3_PREFIX_IN nor S3_PREFIX_IN_SOURCES is set"

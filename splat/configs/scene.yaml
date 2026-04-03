@@ -6,18 +6,18 @@ env:
   # Kubernetes
   K8S_NAMESPACE: ihv-cenic
   PVC_NAME: splat-work
-  IMAGE_PULL_SECRET_NAME: gitlab-registry
+  IMAGE_PULL_SECRET_NAME: gitlab-registry-push
 
   # Container images (set to your registry)
   COLMAP_IMAGE: gitlab-registry.nrp-nautilus.io/ihv-cenic/ihv/colmap-runner:20260318-colmapfix6
-  TRAIN_IMAGE: gitlab-registry.nrp-nautilus.io/ihv-cenic/ihv/splat-trainer:20260319-trainfix2
+  TRAIN_IMAGE: gitlab-registry.nrp-nautilus.io/ihv-cenic/ihv/splat-trainer:20260402-trainer-cache
 
   # Scene identifiers
   SCENE_ID: H4-2026-01-07
   RUN_ID: "" # auto if empty
 
   # S3 / Ceph
-  S3_BUCKET: ihv-cenic-s3
+  S3_BUCKET: ihv-cenic
   S3_PREFIX_IN: BLOCKS/H4/2026-1-7/images/
   S3_PREFIX_IN_SOURCES: ""
   S3_PREFIX_OUT: BLOCKS/H4/2026-1-7/splat/${RUN_ID}/

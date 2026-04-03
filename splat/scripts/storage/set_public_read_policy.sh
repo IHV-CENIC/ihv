@@ -13,7 +13,7 @@ set -euo pipefail
 #   # Values load from configs/storage.yaml by default (or set explicitly)
 #   export K8S_NAMESPACE=ihv-cenic
 #   export SECRET_SOURCE_NAMESPACE=$(kubectl config view --minify --output 'jsonpath={..namespace}')
-#   export S3_BUCKET=ihv-cenic-s3
+#   export S3_BUCKET=ihv-cenic
 #   ./splat/scripts/storage/set_public_read_policy.sh
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
