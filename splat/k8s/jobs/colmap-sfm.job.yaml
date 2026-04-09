@@ -52,6 +52,8 @@ spec:
               value: "__COLMAP_PRESET__"
             - name: COLMAP_MATCHING
               value: "__COLMAP_MATCHING__"
+            - name: COLMAP_SFM_MODE
+              value: "__COLMAP_SFM_MODE__"
             - name: SKIP_SFM_IF_PRESENT
               value: "__SKIP_SFM_IF_PRESENT__"
             - name: FORCE_SFM

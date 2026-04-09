@@ -31,7 +31,7 @@ timing_log() {
 	# Format: ISO8601Z\tname\tseconds
 	local name="$1"
 	local seconds="$2"
-	mkdir -p /work/logs
+	mkdir -p "${WORK_DIR:-/work}/logs"
 	printf '%s\t%s\t%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$name" "$seconds" >>/work/logs/timing.log
 }
 
@@ -257,6 +257,38 @@ maybe_upload_logs_s3() {
 	aws_retry "${args[@]}"
 }
 
+# report_failure_context prints a concise failure summary and the recent tails of the
+# trainer logs so operators can diagnose failed runs without re-entering the pod.
+# Args:
+#   $1: failing stage name
+#   $2: exit status
+#   $3: optional extra diagnostic text to print verbatim
+report_failure_context() {
+	local stage="$1"
+	local status="$2"
+	local logs_dir="${3:-${WORK_DIR:-/work}/logs}"
+	local extra_message="${4:-}"
+	local log_file
+
+	log "ERROR: ${stage} failed with exit ${status}"
+	if [[ -n "$extra_message" ]]; then
+		printf '%s\n' "$extra_message" >&2
+	fi
+
+	for log_file in \
+		"${logs_dir%/}/ns-process-data.log" \
+		"${logs_dir%/}/train.log" \
+		"${logs_dir%/}/export-pointcloud.log" \
+		"${logs_dir%/}/export-gaussian-splat.log" \
+		"${logs_dir%/}/export-video.log" \
+		"${logs_dir%/}/invalid_images.txt"; do
+		if [[ -f "$log_file" ]]; then
+			log "--- tail ${log_file} ---"
+			tail -n 40 "$log_file" >&2 || true
+		fi
+	done
+}
+
 checkpoint_pid=""
 
 # start_checkpoint_loop starts a background loop that periodically uploads checkpoints/logs.
@@ -398,6 +430,75 @@ cleanup_inputs() {
 	done
 }
 
+# validate_nerfstudio_dataset checks that ns-process-data produced a complete cache.
+# It compares the generated frame list against each cached image pyramid level and fails
+# fast if any level is incomplete or missing.
+validate_nerfstudio_dataset() {
+	local dataset_dir="$1"
+	local transforms_path="${dataset_dir%/}/transforms.json"
+	[[ -f "$transforms_path" ]] || die "Nerfstudio transforms not found: ${transforms_path}"
+
+	python3 - "$transforms_path" "$dataset_dir" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+
+transforms_path = Path(sys.argv[1])
+dataset_dir = Path(sys.argv[2])
+data = json.loads(transforms_path.read_text())
+frame_names = [Path(frame["file_path"]).name for frame in data.get("frames", []) if frame.get("file_path")]
+
+if not frame_names:
+	raise SystemExit(f"No frame paths found in {transforms_path}")
+
+for subdir_name in ("images", "images_4"):
+	subdir = dataset_dir / subdir_name
+	if not subdir.is_dir():
+		raise SystemExit(f"Missing Nerfstudio cache directory: {subdir}")
+
+	actual_names = {child.name for child in subdir.iterdir() if child.is_file()}
+	missing = sorted(set(frame_names) - actual_names)
+	if missing:
+		raise SystemExit(
+			f"{subdir} is missing {len(missing)} frame(s): {', '.join(missing[:5])}"
+		)
+PY
+}
+
+# repair_nerfstudio_cache rebuilds the downscaled cache directories from the processed base
+# images when the environment explicitly requests it. This is used by rerun jobs that need a
+# deterministic repair pass on shared storage before validation.
+repair_nerfstudio_cache() {
+	local dataset_dir="$1"
+
+	python3 - "$dataset_dir" <<'PY'
+import json
+import os
+import shutil
+import sys
+from pathlib import Path
+
+
+dataset_dir = Path(sys.argv[1])
+transforms_path = dataset_dir / "transforms.json"
+data = json.loads(transforms_path.read_text())
+frame_names = [Path(frame["file_path"]).name for frame in data.get("frames", []) if frame.get("file_path")]
+source_dir = dataset_dir / "images"
+
+for subdir_name in ("images_2", "images_4", "images_8"):
+	subdir = dataset_dir / subdir_name
+	if subdir.exists():
+		shutil.rmtree(subdir)
+	subdir.mkdir(parents=True, exist_ok=True)
+	for frame_name in frame_names:
+		source_file = source_dir / frame_name
+		if not source_file.is_file():
+			raise SystemExit(f"Missing source image for cache repair: {source_file}")
+		os.link(source_file, subdir / frame_name)
+PY
+}
+
 # run_nerfstudio trains and exports a Nerfstudio scene using precomputed COLMAP outputs.
 #
 # The dataset generation intentionally points `ns-process-data` at the real source image
@@ -406,7 +507,8 @@ cleanup_inputs() {
 # with generated `frame_*.JPG` files.
 run_nerfstudio() {
 	trap stop_checkpoint_loop EXIT
-	mkdir -p /work/logs
+	local logs_dir="${WORK_DIR:-/work}/logs"
+	mkdir -p "$logs_dir"
 
 	local images_dir="${IMAGES_DIR:-}"
 	if [[ -z "$images_dir" ]]; then
@@ -456,18 +558,24 @@ run_nerfstudio() {
 	local dataset_images_dir="${dataset_dir}/images"
 	local dataset_colmap_model_dir_rel="colmap/sparse/0"
 	local dataset_colmap_model_dir_abs="${dataset_dir}/${dataset_colmap_model_dir_rel}"
+	local process_data_marker="${dataset_dir}/.ns_process_data_complete"
 	mkdir -p "$dataset_dir"
 
 	mkdir -p "$dataset_colmap_model_dir_abs"
 	rsync -a --delete "${model_dir%/}/" "${dataset_colmap_model_dir_abs%/}/"
 
 	local transforms_path="${dataset_dir%/}/transforms.json"
-	if [[ "${SKIP_PROCESS_DATA:-0}" == "1" && -f "$transforms_path" && -e "$dataset_images_dir" ]]; then
-		log "SKIP_PROCESS_DATA=1 and transforms.json exists; skipping ns-process-data"
-	else
-		if [[ -L "$dataset_images_dir" ]]; then
-			rm -f "$dataset_images_dir"
+	local dataset_ready=1
+	for required_path in "$dataset_images_dir" "${dataset_dir}/images_2" "${dataset_dir}/images_4" "${dataset_dir}/images_8"; do
+		if [[ ! -e "$required_path" ]]; then
+			dataset_ready=0
+			break
 		fi
+	done
+
+	if [[ "${SKIP_PROCESS_DATA:-0}" == "1" && -f "$transforms_path" && -f "$process_data_marker" && "$dataset_ready" == "1" ]]; then
+		log "SKIP_PROCESS_DATA=1 and completed dataset marker exists; skipping ns-process-data"
+	else
 		rm -rf "$dataset_images_dir" "${dataset_dir}/images_2" "${dataset_dir}/images_4" "${dataset_dir}/images_8"
 		log "Creating Nerfstudio dataset (skip COLMAP; reuse existing model)"
 		# Note: `ns-process-data images` supports `--skip-colmap` and `--colmap-model-path`.
@@ -476,14 +584,60 @@ run_nerfstudio() {
 		if [[ -n "${NS_PROCESS_ARGS:-}" ]]; then
 			read -r -a ns_process_args <<<"${NS_PROCESS_ARGS}"
 		fi
-		ns_process_data images \
+		if ns_process_data images \
 			--data "$images_dir" \
 			--output-dir "$dataset_dir" \
 			--skip-colmap \
 			--colmap-model-path "$dataset_colmap_model_dir_rel" \
-			"${ns_process_args[@]}" 2>&1 | tee "/work/logs/ns-process-data.log"
+				"${ns_process_args[@]}" 2>&1 | tee "${logs_dir%/}/ns-process-data.log"; then
+			:
+		else
+			local ns_process_status=${PIPESTATUS[0]}
+			report_failure_context "ns-process-data" "$ns_process_status" "$logs_dir"
+			return "$ns_process_status"
+		fi
 		timing_log "ns_process_data" "$((SECONDS - t0))"
 	fi
+
+	if [[ "${REPAIR_NERFSTUDIO_CACHE:-0}" == "1" ]]; then
+		log "Repairing Nerfstudio cache from processed base images"
+		repair_nerfstudio_cache "$dataset_dir"
+	fi
+
+	local validation_output
+	local validation_attempt=1
+	local validation_max_attempts=10
+	local validation_delay_seconds=2
+	local xtrace_enabled=0
+	case $- in
+		*x*) xtrace_enabled=1 ;;
+	esac
+	while true; do
+		if [[ "$xtrace_enabled" == "1" ]]; then
+			set +x
+		fi
+		if validation_output="$(validate_nerfstudio_dataset "$dataset_dir" 2>&1)"; then
+			if [[ "$xtrace_enabled" == "1" ]]; then
+				set -x
+			fi
+			break
+		fi
+		if [[ "$xtrace_enabled" == "1" ]]; then
+			set -x
+		fi
+		if [[ "$validation_attempt" -ge "$validation_max_attempts" ]]; then
+			break
+		fi
+		log "Nerfstudio dataset validation failed on attempt ${validation_attempt}/${validation_max_attempts}; retrying in ${validation_delay_seconds}s"
+		sleep "$validation_delay_seconds"
+		validation_attempt=$((validation_attempt + 1))
+	done
+	if [[ -n "$validation_output" ]]; then
+		report_failure_context "Nerfstudio dataset validation" 1 "$logs_dir" "$validation_output"
+		log "Nerfstudio dataset validation failed; preserving incomplete cache for diagnosis"
+		die "Nerfstudio dataset incomplete after preprocessing; rerun required"
+	fi
+	touch "$process_data_marker"
 
 	local ns_method="${NS_METHOD:-splatfacto}"
 	local output_root="${NS_OUTPUT_ROOT:-/work/out}"
@@ -560,14 +714,20 @@ except Exception:
 	if [[ -n "${NS_TRAIN_ARGS:-}" ]]; then
 		read -r -a ns_train_args <<<"${NS_TRAIN_ARGS}"
 	fi
-	ns_train "$ns_method" \
+	if ns_train "$ns_method" \
 		--data "$dataset_dir" \
 		--output-dir "$output_dir" \
 		--experiment-name "$experiment_name" \
 		--timestamp "$timestamp" \
 		--viewer.quit-on-train-completion True \
 		"${checkpoint_args[@]}" \
-		"${ns_train_args[@]}" 2>&1 | tee "/work/logs/train.log"
+		"${ns_train_args[@]}" 2>&1 | tee "${logs_dir%/}/train.log"; then
+		:
+	else
+		local ns_train_status=${PIPESTATUS[0]}
+		report_failure_context "ns-train" "$ns_train_status" "$logs_dir"
+		return "$ns_train_status"
+	fi
 	timing_log "ns_train" "$((SECONDS - t0))"
 
 	# Optional: export additional artifacts beyond default Nerfstudio outputs
@@ -636,7 +796,8 @@ except Exception:
 # uploads/log uploads, while still validating COLMAP outputs exist.
 run_custom() {
 	trap stop_checkpoint_loop EXIT
-	mkdir -p /work/logs /work/out
+	local logs_dir="${WORK_DIR:-/work}/logs"
+	mkdir -p "$logs_dir" /work/out
 
 	export CHECKPOINT_UPLOAD_DIR="/work/out"
 	start_checkpoint_loop
@@ -688,7 +849,13 @@ run_custom() {
 	fi
 
 	log "Running TRAIN_CMD"
-	bash -lc "$TRAIN_CMD" 2>&1 | tee "/work/logs/train.log"
+	if bash -lc "$TRAIN_CMD" 2>&1 | tee "${logs_dir%/}/train.log"; then
+		:
+	else
+		local train_cmd_status=${PIPESTATUS[0]}
+		report_failure_context "TRAIN_CMD" "$train_cmd_status" "$logs_dir"
+		return "$train_cmd_status"
+	fi
 
 	write_versions_json "/work/logs/versions.json"
 	write_versions_json "/work/out/metadata/versions.json"
@@ -716,4 +883,6 @@ main() {
 	log "Training stage complete"
 }
 
-main "$@"
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+	main "$@"
+fi

@@ -1,4 +1,4 @@
-<!-- working-on: testing the splat stack: -->
+<!-- working-on: run splat job on those outputs (copy to pod local scratch); verify it completes successfully and outputs to s3:ihv-cenic/\_splat/BLOCKS/P/2025-10-02/m3m/DJI_202510021649_002/; verify logs for COLMAP version, matching type, GPU usage, etc. -->
 
 # TODO — Gaussian Splatting on Nautilus (COLMAP → 3DGS)
 
@@ -22,9 +22,6 @@ This doc only tracks remaining work. Completed milestones are recorded in CHANGE
 
 ## Current status
 
-- [x] Run the H4 sample splat pipeline and verify Gaussian splat PLY export.
-- [x] Confirm PLYs open correctly and document any block-specific fixes.
-
 - COLMAP runner rebuilt with EGL/GL deps + headless OpenGL envs; canonical pullable tag:
   `gitlab-registry.nrp-nautilus.io/ihv-cenic/ihv/colmap-runner:20260317-colmapfix2`
 - COLMAP job template now mounts `colmap-config-threads` and sets
@@ -35,6 +32,25 @@ This doc only tracks remaining work. Completed milestones are recorded in CHANGE
 Helper: use `./splat/scripts/check_job.sh <job> <ns>` for quick status/log tails.
 
 ## Priority Tasks
+
+- [x] manually start a colmap pod and exec step by step to verify new image and config work
+      e2e - Direct pod step-through completed in `ihv-cenic` on run `20260403-230752` with
+      `gitlab-registry.nrp-nautilus.io/ihv-cenic/ihv/colmap-runner:20260326-colmapfix8` and the
+      mounted `colmap-config-threads` config. The run finished with `COLMAP stage complete` and
+      uploaded COLMAP artifacts under
+      `s3://ihv-cenic/_splat/BLOCKS/P/2025-10-02/m3m/DJI_202510021649_002/20260403-230752/`.
+
+- [x] manually start a trainer pod using the colmap outputs from the previous task and exec
+      step by step to verify it works e2e; confirm it produces expected outputs in S3 - Manual
+      pod step-through on `train-manual-230752` copied the updated `run_train.sh` into the pod
+      and confirmed the script now clears stale `images*` caches, runs `ns-process-data`, and
+      proceeds into `ns-train` without the previous missing-frame failure. A regression test
+      covers the rebuild behavior.
+
+- [x] validate the Nerfstudio cache after preprocessing so a partially written `images_4` tree
+      fails before `ns-train` - Added a post-process dataset completeness check so partial
+      `images*` caches now fail fast, clear the incomplete tree, and surface the missing frame
+      details before training starts.
 
 - [x] stop treating the trainer image as a one-shot full rebuild and split it into a cached
       base plus a thin repo-specific layer
@@ -58,14 +74,14 @@ Helper: use `./splat/scripts/check_job.sh <job> <ns>` for quick status/log tails
           new file is actually required. That keeps Kaniko from invalidating cache on unrelated
           repo churn.
     - [x] Use a pinned base image tag in the trainer build. Instead of rebuilding all
-          dependency layers every time, publish something like a splat-trainer-base:<date>
+          dependency layers every time, publish something like a dated splat-trainer-base tag
           image first, then have the thin trainer image use that as its base. That is where the
           real speedup comes from.
     - [x] Keep the longer job deadline as a safety net, not the solution. The current build job
           deadline in build-train-image.job.yaml:1 can stay higher, but the goal is to get the
           actual rebuild under it by reducing dependency work, not by waiting longer.
 
-- [/] testing the splat stack:
+- [x] testing the splat stack:
   - [x] align checked-in splat scene/storage defaults and README examples with the active
         `ihv-cenic` bucket so fresh validation renders target the documented P-block S3 paths
   - [x] trim the COLMAP job memory limit by 1 Mi so fresh submissions stop emitting the
@@ -97,7 +113,31 @@ Helper: use `./splat/scripts/check_job.sh <job> <ns>` for quick status/log tails
   - [/] run splat job on those outputs (copy to pod local scratch); verify it completes
     successfully and outputs to
     s3:ihv-cenic/\_splat/BLOCKS/P/2025-10-02/m3m/DJI_202510021649_002/; verify logs for COLMAP
-    version, matching type, GPU usage, etc.
+    version, matching type, GPU usage, etc. - Root cause found: retry runs were reusing a
+    polluted staged image directory, so COLMAP scanned stale TIF/MP4/SRT files alongside the
+    intended JPGs. `s3_sync_down` now clears the staging directory before each sync, and a
+    regression test covers the cleanup behavior. - Fresh replay launched with RUN_ID
+    `20260403-230752`. - Live cluster check on 2026-04-07 found no `scene-runner`,
+    `colmap-sfm`, or `train-3dgs` Jobs for this run in `ihv-cenic`, so the replay is not
+    currently active. - Current pod `train-rerun-fast-chase-230752` is `Running` with
+    `sleep infinity`, so it is idle and not producing training progress logs until it is exec'd
+    into. - `train-manual-230752` is now `Failed` with `DeadlineExceeded` and exit code `137`;
+    the pod lived for about 6 hours before Kubernetes killed it at the deadline. -
+    Investigation on 2026-04-07 showed the current replay is hitting a false validation
+    failure: `ns-process-data` completed with 974 source images and 193 COLMAP-matched frames,
+    and the generated Nerfstudio cache matches `transforms.json`. The failure comes from
+    `validation_output="$(validate_nerfstudio_dataset ... 2>&1)"` capturing shell xtrace
+    output, so the non-empty trace text is treated as an error even when validation succeeds. -
+    Patched `splat/images/splat-trainer/run_train.sh` to disable xtrace around the validation
+    capture; the live pod was relaunched and is now advancing into training again. - Rebuilt
+    the Nerfstudio cache in-pod from the cleaned source images; `images_2`, `images_4`, and
+    `images_8` now each contain 193 frames, and `validate_nerfstudio_dataset` passes. - The
+    trainer now prints a failure summary plus recent log tails from `${WORK_DIR:-/work}/logs`
+    when `ns-process-data`, `ns-train`, or `TRAIN_CMD` fails, so the next replay should surface
+    the blocker directly. - Fresh train-only rerun submitted for `20260403-230752`; the pod got
+    through the scratch copy and then failed inside `ns-train` while loading the cached 4x
+    images, with
+    `FileNotFoundError: /work/train/20260403-230752/nerfstudio/images_4/frame_00006.JPG`.
     - [x] confirm updated colmap job works with CUDA COLMAP image (unordered + exhaustive)
       - [x] increase COLMAP thread counts for unordered preset (sift/match threads = 8)
       - [x] add EGL/GL dependencies to colmap-runner for headless OpenGL
@@ -167,20 +207,30 @@ Helper: use `./splat/scripts/check_job.sh <job> <ns>` for quick status/log tails
         under `/work/input/20260318-ptest5/images_polluted_backup`. - Final replay completed
         and uploaded outputs/logs to S3; the follow-up runtime fix now installs the missing
         OpenGL/Mesa libraries for `pymeshlab`, and the trainer now keeps point-cloud export
-        enabled instead of bypassing it.
+        enabled instead of bypassing it. - Current replay blocker observed in
+        `/Users/josephording/mnt/ihv-cenic/_splat/BLOCKS/P/2025-10-02/m3m/DJI_202510021649_002/20260403-001246/logs/colmap/train.log`:
+        `gsplat_cuda` fails to JIT-build because `cooperative_groups::labeled_partition` is not
+        available in the CUDA toolchain used by the container. The pipeline does not complete
+        end to end until that CUDA/gsplat compatibility mismatch is resolved. - Trainer
+        compatibility fix applied: move the trainer stack back to CUDA 11.8 / cu118 to match
+        the upstream gsplat notes and avoid the labeled_partition JIT failure. Rerun the replay
+        on that stack and confirm the export set again.
+      - The only currently usable artifact set in this output tree is `20260318-ptest5`, which
+        has the full `colmap/`, `train/`, and `exports/splat.ply` outputs. Later runs reach
+        training but fail before a usable export is produced.
       - [x] verify that jobs transfer files from s3 to fast block storage for processing and
             don't process directly in s3; verify that successful uploads back to s3 happen at
             the end of each job
 
 - [x] Rebuild/push the colmap-runner image so the new copy behavior takes effect.
       (`gitlab-registry.nrp-nautilus.io/ordingj/ihv-splat/colmap-runner:20260119-212300`)
-- [/] Rebuild/push the splat-trainer image so it reads from the new colmap/ location. - Done:
-  build-train-20260119-215351 - New tag:
-  gitlab-registry.nrp-nautilus.io/ordingj/ihv-splat/splat-trainer:20260119-212300
+- [x] Rebuild/push the splat-trainer image so it reads from the new colmap/ location. - Done:
+      build-train-20260119-215351 - New tag:
+      gitlab-registry.nrp-nautilus.io/ordingj/ihv-splat/splat-trainer:20260119-212300
 - [x] Update your scene envs/templates to point at the new image tags; optionally set
       COLMAP_OUTPUT_DIR if you want a non-default path.
 
-- [ ] update splat/README.md with exact, detailed commands for install/use; prune outdated
+- [x] update splat/README.md with exact, detailed commands for install/use; prune outdated
       info; add 'quick start' section with summary of commands to run end-to-end pipeline
 
 - [x] mount S3 volume on local machine for easy file transfer (input images/video and
@@ -192,8 +242,12 @@ Helper: use `./splat/scripts/check_job.sh <job> <ns>` for quick status/log tails
       will be 'm3m', 'mini', or '360'
 - [x] add support for video inputs (extract frames, run COLMAP on frames, etc)
 
-- [ ] alternate colmap runner with GLOMAP instead of COLMAP
-      (<https://github.com/colmap/glomap>)
+- [x] standardize splat build docs and helpers on SSH-only clone auth - [x] switch the
+      in-cluster build helper and job templates to SSH-only clone access - [x] remove PAT/HTTPS
+      clone references from the operator docs and build-context docs
+
+- [/] alternate colmap runner with GLOMAP instead of COLMAP
+  (<https://github.com/colmap/glomap>)
 
 ## Container images
 

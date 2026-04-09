@@ -1463,14 +1463,82 @@ def summarize_block_mix(
     return primary_block, ", ".join(parts)
 
 
+def build_folder_gps_seam_summary(
+    assignments: list[FileAssignment],
+    block_order: dict[str, int] | None,
+) -> dict[str, Any] | None:
+    """Return seam metadata when a folder spans non-adjacent GPS blocks."""
+
+    if block_order is None or not assignments:
+        return None
+
+    chunks = [chunk for chunk in compress_file_ranges(assignments) if chunk[2] != "UNKNOWN"]
+    if len(chunks) < 2:
+        return None
+
+    block_sequence: list[str] = []
+    for _, _, block, _ in chunks:
+        if not block_sequence or block_sequence[-1] != block:
+            block_sequence.append(block)
+
+    if len(set(block_sequence)) < 2:
+        return None
+
+    for index, (before_block, after_block) in enumerate(
+        zip(block_sequence, block_sequence[1:]),
+        start=1,
+    ):
+        before_index = block_order.get(before_block)
+        after_index = block_order.get(after_block)
+        if before_index is None or after_index is None:
+            continue
+
+        block_gap = abs(after_index - before_index)
+        if block_gap <= 1:
+            continue
+
+        before_start, before_end, _, before_count = chunks[index - 1]
+        after_start, after_end, _, after_count = chunks[index]
+        return {
+            "detected": True,
+            "block_sequence": block_sequence,
+            "split_ranges": [
+                {
+                    "start": start,
+                    "end": end,
+                    "block": block,
+                    "count": count,
+                }
+                for start, end, block, count in chunks
+            ],
+            "seam_transition": {
+                "before_block": before_block,
+                "after_block": after_block,
+                "before_start": before_start,
+                "before_end": before_end,
+                "before_count": before_count,
+                "after_start": after_start,
+                "after_end": after_end,
+                "after_count": after_count,
+                "block_gap": block_gap,
+            },
+        }
+
+    return None
+
+
 def build_set_report_record(
     unsorted_root: Path,
     media_set: MediaSet,
     assignments: list[FileAssignment],
     set_date_info: SetDateInfo,
+    block_order: dict[str, int] | None = None,
 ) -> dict[str, Any]:
     set_rel = media_set.set_path.relative_to(unsorted_root).as_posix()
     primary_block, block_mix = summarize_block_mix(media_set, assignments)
+    gps_seam = None
+    if media_set.mode == "folder-set":
+        gps_seam = build_folder_gps_seam_summary(assignments, block_order)
 
     record: dict[str, Any] = {
         "set": set_rel,
@@ -1496,6 +1564,7 @@ def build_set_report_record(
             primary_block,
             set_date_info.created_date,
         ),
+        "gps_seam": gps_seam,
         "filename_chunks": [],
         "inferred_assignments": sum(
             1 for assignment in assignments if assignment.inferred_from
@@ -1604,6 +1673,22 @@ def append_report_set(
                 handle.write(
                     f"  - {start} .. {end} -> {block} ({count} files) | {chunk_dest}\n"
                 )
+
+        gps_seam = set_record.get("gps_seam")
+        gps_seam_info = gps_seam if isinstance(gps_seam, dict) else {}
+        if gps_seam_info.get("detected"):
+            seam = gps_seam_info.get("seam_transition") or {}
+            before_block = str(seam.get("before_block") or "UNKNOWN")
+            after_block = str(seam.get("after_block") or "UNKNOWN")
+            before_end = str(seam.get("before_end") or "")
+            after_start = str(seam.get("after_start") or "")
+            handle.write(
+                "GPS seam detected: "
+                f"{before_block} -> {after_block}"
+            )
+            if before_end or after_start:
+                handle.write(f" between {before_end} and {after_start}")
+            handle.write("\n")
 
         inferred_count = int(set_record.get("inferred_assignments") or 0)
         if inferred_count:
@@ -2065,6 +2150,7 @@ def main() -> int:
         else:
             inventory = build_local_inventory(unsorted_root)
         tree = build_inventory_tree(inventory)
+        block_order = {block_name: idx for idx, block_name in enumerate(block_polygons)}
         changes = diff_inventory(
             previous_report.get("inventory") if previous_report else None,
             inventory,
@@ -2214,6 +2300,7 @@ def main() -> int:
                     use_exiftool=use_exiftool,
                     exiftool_cmd=exiftool_path or "exiftool",
                 ),
+                block_order=block_order,
             )
             set_reports.append(set_record)
             append_report_set(output_path, set_record)

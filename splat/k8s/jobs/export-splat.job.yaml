@@ -20,7 +20,7 @@ spec:
             - name: VIRTUAL_ENV
               value: "/opt/venv"
             - name: PATH
-              value: "/opt/venv/bin:/usr/local/cuda/bin:/usr/local/cuda-12.1/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+              value: "/opt/venv/bin:/usr/local/cuda/bin:/usr/local/cuda-11.8/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
             - name: S3_BUCKET
               value: "__S3_BUCKET__"
             - name: S3_PREFIX_OUT

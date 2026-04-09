@@ -2,6 +2,18 @@
 
 ## 2026-04-03
 
+- **Unsorted media seam hints**: Teach `scripts/sort_unsorted_media_by_block.py` to flag folder
+  sets whose GPS metadata spans non-adjacent blocks, and record the split boundary in both the
+  plaintext and JSON reports.
+- **Splat runner**: Add a configurable `COLMAP_SFM_MODE` branch so the COLMAP job can run
+  either the existing incremental mapper or the global SfM path, and thread the new mode
+  through scene envs, job templating, and the runner logs.
+- **Splat README**: Add a quick-start section and clean up stale repo-root vs. `splat/`
+  script-path assumptions in the Gaussian splatting runbook, keeping the install and submission
+  examples aligned with the checked-in helper scripts.
+- **Markdown linting**: Add markdownlint with a Prettier-compatible workspace config and a
+  custom exception for the in-progress `[/]` TODO marker, plus npm scripts for linting and
+  autofixing Markdown files.
 - **Gitignore cleanup**: Untrack the generated splat trainer zip and scratch `tmp/` outputs
   that had been added to `.gitignore`, so future commits no longer carry those generated
   artifacts.

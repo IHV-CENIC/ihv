@@ -101,11 +101,11 @@ spec:
           image: alpine/git:2.45.2
           imagePullPolicy: IfNotPresent
           env:
+            # __GIT_AUTH_ENV_BLOCK__
             - name: GIT_CLONE_URL
               value: "__GIT_CLONE_URL__"
             - name: GIT_CLONE_REF
               value: "__GIT_CLONE_REF__"
-            # __GIT_AUTH_ENV_BLOCK__
             # __GIT_SSH_ENV_BLOCK__
             - name: NVIDIA_VISIBLE_DEVICES
               value: none
@@ -117,20 +117,15 @@ spec:
                 echo "No git clone URL configured; skipping"
                 exit 0
               fi
-              url="${GIT_CLONE_URL}"
-              if [ -n "${GIT_TOKEN:-}" ]; then
-                url="https://oauth2:${GIT_TOKEN}@${GIT_CLONE_URL#https://}"
-              elif [ -n "${GIT_SSH_COMMAND:-}" ]; then
-                case "${url}" in
-                  https://*)
-                    ssh_host="${url#https://}"
-                    ssh_host="${ssh_host%%/*}"
-                    ssh_path="${url#https://${ssh_host}/}"
-                    url="git@${ssh_host}:${ssh_path}"
-                    ;;
-                esac
+              if [ -n "${GIT_PASSWORD:-}" ] || [ -n "${GIT_USERNAME:-}" ]; then
+                askpass="/tmp/git-askpass.sh"
+                printf '%s\n' '#!/bin/sh' 'case "$1" in' '  Username*) echo "${GIT_USERNAME:-oauth2}" ;;' '  Password*) echo "${GIT_PASSWORD:-}" ;;' '  *) echo "" ;;' 'esac' > "${askpass}"
+                chmod 700 "${askpass}"
+                GIT_TERMINAL_PROMPT=0 GIT_ASKPASS="${askpass}" git -c credential.helper= -c core.askpass="${askpass}" clone --depth 1 "${GIT_CLONE_URL}" /src
+                rm -f "${askpass}"
+              else
+                git clone --depth 1 "${GIT_CLONE_URL}" /src
               fi
-              git clone --depth 1 "${url}" /src
               if [ -n "${GIT_CLONE_REF:-}" ]; then
                 cd /src
                 git fetch --depth 1 origin "${GIT_CLONE_REF}" || true
@@ -154,10 +149,11 @@ spec:
           imagePullPolicy: IfNotPresent
           args:
             - --dockerfile=__DOCKERFILE__
-            - --context=dir:///workspace/__CONTEXT_SUBPATH__
+            - --context=__CONTEXT__
             - --destination=__DESTINATION_IMAGE__
             - --registry-mirror=__KANIKO_REGISTRY_MIRROR__
             - --image-download-retry=__KANIKO_IMAGE_DOWNLOAD_RETRY__
+            - --push-retry=10
             - --snapshot-mode=redo
             - --use-new-run
             - --verbosity=info

@@ -53,6 +53,9 @@ trainer execution, and artifact handling.
 ## Shared development notes
 
 - Python dependencies live in `requirements.txt` and `requirements-dev.txt`.
+- Markdown linting uses `markdownlint` with the repo's Prettier-compatible config. Run
+  `npm run lint:markdown` to check the maintained Markdown docs and `npm run lint:markdown:fix`
+  to apply the auto-fixable rules.
 - Project metadata and tooling configuration live in `pyproject.toml`, `setup.cfg`, `mypy.ini`,
   and `pyrightconfig.json`.
 - Kubernetes usage in this repo assumes the `ihv-cenic` namespace unless a manifest explicitly
@@ -98,13 +101,13 @@ export AWS_SECRET_ACCESS_KEY='...'
 # If you installed the official rclone binary somewhere non-default:
 # export RCLONE_BIN=$HOME/bin/rclone-official
 
-./splat/scripts/storage/mount_s3_import_export_rclone.sh
+./splat/scripts/storage/mount_s3_local.sh --mode import-export
 
 # If you want to traverse the entire bucket (all prefixes), mount the bucket root instead:
-# ./splat/scripts/storage/mount_s3_bucket_root_rclone.sh
+./splat/scripts/storage/mount_s3_local.sh --mode root --use-rclone
 
-# Linux alternative (mount whole bucket with s3fs):
-# ./splat/scripts/storage/mount_s3_local.sh
+# Linux alternative for root mode (mount whole bucket with s3fs):
+# ./splat/scripts/storage/mount_s3_local.sh --mode root --use-s3fs
 ```
 
 By default, this mounts:
@@ -135,12 +138,9 @@ cp -r ~/mnt/ihv-cenic/export/ ./local-output/
 To unmount:
 
 ```bash
-./splat/scripts/storage/unmount_rclone_local.sh ~/mnt/ihv-cenic/import
-./splat/scripts/storage/unmount_rclone_local.sh ~/mnt/ihv-cenic/export
-./splat/scripts/storage/unmount_rclone_local.sh ~/mnt/ihv-cenic
-# Or manually:
-#   macOS: umount ~/mnt/ihv-cenic
-#   Linux: fusermount -u ~/mnt/ihv-cenic
+./splat/scripts/storage/unmount_s3_local.sh ~/mnt/ihv-cenic/import
+./splat/scripts/storage/unmount_s3_local.sh ~/mnt/ihv-cenic/export
+./splat/scripts/storage/unmount_s3_local.sh ~/mnt/ihv-cenic
 ```
 
 ### macOS rclone mount recovery notes
@@ -195,7 +195,7 @@ Pytest path bootstrap for the moved `ihv` package lives in `tests/conftest.py`, 
 ## GitLab push helper
 
 Use `scripts/gitlab_push_https.sh` when you need to push this repo to the NRP GitLab project
-over HTTPS with a PAT from the repo-local `.env`.
+over HTTPS with a PAT from the repo-local `.env`. Use REST v4.
 
 - Start by copying `.env.example` to `.env`, then fill in `GITLAB_URL`, `GITLAB_USER`, and
   `GITLAB_TOKEN`.
@@ -204,6 +204,12 @@ over HTTPS with a PAT from the repo-local `.env`.
   `https://gitlab.nrp-nautilus.io/ihv-cenic/ihv.git`.
 - Run `VERIFY_ONLY=1 bash scripts/gitlab_push_https.sh` first to confirm auth without pushing.
 - Run `BRANCH=<branch> bash scripts/gitlab_push_https.sh` to push once verification succeeds.
+
+If you are validating the token itself, `GET /api/v4/personal_access_tokens/self` with the
+`PRIVATE-TOKEN` header should return JSON for the token. For registry-related validation, use
+GitLab API v4 checks such as `GET /api/v4/projects/<path>` and
+`GET /api/v4/projects/<id>/registry/repositories` to confirm the project and registry are
+present.
 
 ### GitLab auth troubleshooting
 
@@ -246,6 +252,10 @@ Each set entry now reports a `Set created` date derived from the earliest media 
 set. The sorter prefers embedded capture metadata when `exiftool` is available, falls back to a
 date parsed from the filename when needed, and notes any filename-versus-metadata mismatch
 greater than one day in the plaintext and JSON reports.
+
+When a folder-set's GPS metadata spans non-adjacent block regions, the report also adds a GPS
+seam hint and the compressed split ranges so the folder can be broken into block-specific sets
+at the boundary.
 
 The `Changes since last scan` section is intentionally count-only for added, changed, and
 deleted entries. It now lists detail lines only for meaningful scan discrepancies such as date

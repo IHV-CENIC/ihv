@@ -2,6 +2,7 @@
 set -euo pipefail
 
 # Mount Nautilus Ceph S3 locally with one operator-facing entrypoint.
+# This is the canonical script; the older rclone-specific helpers delegate here.
 # - macOS: uses rclone + macFUSE
 # - Linux: defaults to s3fs for root mounts (rclone for import/export)
 #
@@ -323,7 +324,9 @@ if [[ -n "${use_rclone}" ]]; then
 			mount_import_cmd+=(${RCLONE_IMPORT_OPTS})
 		fi
 
-		mount_import_cmd+=("${daemon_flags[@]}")
+		if [[ "${#daemon_flags[@]}" -gt 0 ]]; then
+			mount_import_cmd+=("${daemon_flags[@]}")
+		fi
 
 		tmp_err_import="$(mktemp)"
 		if ! "${mount_import_cmd[@]}" 2>"${tmp_err_import}"; then
@@ -356,7 +359,9 @@ if [[ -n "${use_rclone}" ]]; then
 			mount_export_cmd+=(${RCLONE_EXPORT_OPTS})
 		fi
 
-		mount_export_cmd+=("${daemon_flags[@]}")
+		if [[ "${#daemon_flags[@]}" -gt 0 ]]; then
+			mount_export_cmd+=("${daemon_flags[@]}")
+		fi
 
 		tmp_err_export="$(mktemp)"
 		if ! "${mount_export_cmd[@]}" 2>"${tmp_err_export}"; then
@@ -396,16 +401,24 @@ if [[ -n "${use_rclone}" ]]; then
 		echo "  ${src}" >&2
 		echo "  -> ${MOUNT_POINT}" >&2
 
+		# shellcheck disable=SC2206
+		root_mount_cmd=(
+			"${RCLONE_BIN}" mount "${src}" "${MOUNT_POINT}"
+			--config "${rclone_config}"
+			--vfs-cache-mode full
+			--dir-cache-time "${RCLONE_DIR_CACHE_TIME}"
+			--attr-timeout "${RCLONE_ATTR_TIMEOUT}"
+			--poll-interval 0
+			--log-level "${RCLONE_LOG_LEVEL}"
+			"${root_volname_flags[@]}"
+		)
+
+		if [[ "${#daemon_flags[@]}" -gt 0 ]]; then
+			root_mount_cmd+=("${daemon_flags[@]}")
+		fi
+
 		tmp_err_root="$(mktemp)"
-		if ! "${RCLONE_BIN}" mount "${src}" "${MOUNT_POINT}" \
-			--config "${rclone_config}" \
-			--vfs-cache-mode full \
-			--dir-cache-time "${RCLONE_DIR_CACHE_TIME}" \
-			--attr-timeout "${RCLONE_ATTR_TIMEOUT}" \
-			--poll-interval 0 \
-			--log-level "${RCLONE_LOG_LEVEL}" \
-			"${root_volname_flags[@]}" \
-			"${daemon_flags[@]}" 2>"${tmp_err_root}"; then
+		if ! "${root_mount_cmd[@]}" 2>"${tmp_err_root}"; then
 			if grep -q "not supported on MacOS when rclone is installed via Homebrew" "${tmp_err_root}"; then
 				echo "ERROR: This rclone build cannot mount on macOS (Homebrew build limitation)." >&2
 				echo "Install the official rclone binary from https://rclone.org/downloads/ and rerun." >&2

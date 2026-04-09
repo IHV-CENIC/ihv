@@ -200,6 +200,88 @@ class SortUnsortedMediaReportingTests(unittest.TestCase):
         self.assertNotIn("Added entries detail:", text)
         self.assertNotIn("Deleted entries detail:", text)
 
+    def test_folder_report_flags_nonadjacent_gps_seam(self) -> None:
+        media_set = SORTER.MediaSet(
+            source="M3M",
+            mode="folder-set",
+            set_path=Path("/__unsorted__/M3M/DJI_202603130000_001"),
+            media_files=[
+                Path("/__unsorted__/M3M/DJI_202603130000_001/DJI_20260313000000_0001_D.JPG"),
+                Path("/__unsorted__/M3M/DJI_202603130000_001/DJI_20260313000000_0002_D.JPG"),
+                Path("/__unsorted__/M3M/DJI_202603130000_001/DJI_20260313000000_0003_D.JPG"),
+                Path("/__unsorted__/M3M/DJI_202603130000_001/DJI_20260313000000_0004_D.JPG"),
+            ],
+        )
+        assignments = [
+            SORTER.FileAssignment(
+                file_name="DJI_20260313000000_0001_D.JPG",
+                dominant_block="N",
+                point_count=1,
+                block_counts=SORTER.Counter({"N": 1}),
+                point_blocks=["N"],
+            ),
+            SORTER.FileAssignment(
+                file_name="DJI_20260313000000_0002_D.JPG",
+                dominant_block="N",
+                point_count=1,
+                block_counts=SORTER.Counter({"N": 1}),
+                point_blocks=["N"],
+            ),
+            SORTER.FileAssignment(
+                file_name="DJI_20260313000000_0003_D.JPG",
+                dominant_block="P",
+                point_count=1,
+                block_counts=SORTER.Counter({"P": 1}),
+                point_blocks=["P"],
+            ),
+            SORTER.FileAssignment(
+                file_name="DJI_20260313000000_0004_D.JPG",
+                dominant_block="P",
+                point_count=1,
+                block_counts=SORTER.Counter({"P": 1}),
+                point_blocks=["P"],
+            ),
+        ]
+        set_date_info = SORTER.SetDateInfo(
+            created_date="2026-03-13",
+            metadata_date="2026-03-13",
+            metadata_source="GPSLatitude",
+            metadata_file="DJI_20260313000000_0002_D.JPG",
+            filename_date="2026-03-13",
+            filename_source="filename",
+            filename_file="DJI_20260313000000_0001_D.JPG",
+            discrepancy_note=None,
+        )
+
+        record = SORTER.build_set_report_record(
+            Path("/__unsorted__"),
+            media_set,
+            assignments,
+            set_date_info,
+            block_order={"M": 0, "N": 1, "O": 2, "P": 3},
+        )
+
+        self.assertIsInstance(record["gps_seam"], dict)
+        seam = record["gps_seam"]
+        assert isinstance(seam, dict)
+        self.assertTrue(seam["detected"])
+        self.assertEqual(seam["seam_transition"]["before_block"], "N")
+        self.assertEqual(seam["seam_transition"]["after_block"], "P")
+        self.assertEqual(
+            [chunk["block"] for chunk in seam["split_ranges"]],
+            ["N", "P"],
+        )
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            report_path = Path(temp_dir) / "SORTED_2026-03-13.txt"
+            SORTER.write_report_header(report_path, Path("/__unsorted__"), 1)
+            SORTER.append_report_set(report_path, record)
+            text = report_path.read_text(encoding="utf-8")
+
+        self.assertIn("GPS seam detected: N -> P", text)
+        self.assertIn("DJI_20260313000000_0002_D.JPG", text)
+        self.assertIn("DJI_20260313000000_0003_D.JPG", text)
+
     def test_s3_media_context_removes_downloaded_files(self) -> None:
         with tempfile.TemporaryDirectory() as temp_dir:
             temp_root = Path(temp_dir)

@@ -2,10 +2,14 @@
   "name": "ihv",
   "private": true,
   "devDependencies": {
+    "markdownlint": "^0.38.0",
+    "markdownlint-cli2": "^0.18.1",
     "prettier": "^3.3.3"
   },
   "scripts": {
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "lint:markdown": "markdownlint-cli2 README.md CHANGELOG.md TODO.md mcp/**/*.md notebooks/**/*.md GIS/**/*.md",
+    "lint:markdown:fix": "markdownlint-cli2 --fix README.md CHANGELOG.md TODO.md mcp/**/*.md notebooks/**/*.md GIS/**/*.md"
   }
 }

@@ -1,20 +1,20 @@
-FROM nvidia/cuda:12.1.1-cudnn8-devel-ubuntu22.04
+FROM nvidia/cuda:11.8.0-cudnn8-devel-ubuntu22.04
 
 # Base trainer image used by the split build flow.
 # The thin patch image copies only the runtime script and entrypoint.
 
 ENV DEBIAN_FRONTEND=noninteractive
 
-# Torch wheels are tied to CUDA versions; make this configurable at build time.
-ARG TORCH_CUDA_INDEX_URL=https://download.pytorch.org/whl/cu121
+# Torch wheels are tied to CUDA versions; keep this aligned with the trainer base image.
+ARG TORCH_CUDA_INDEX_URL=https://download.pytorch.org/whl/cu118
 
 # Install Nerfstudio from GitHub; default is pinned for reproducible builds.
 # Override at build time via: --build-arg NERFSTUDIO_GIT_REF=<commit|tag>
 ARG NERFSTUDIO_GIT_REF=50e0e3c70c775e89333256213363badbf074f29d
 
 # Pin torch/torchvision to a known-good pair to avoid API mismatches.
-ARG TORCH_VERSION=2.1.2+cu121
-ARG TORCHVISION_VERSION=0.16.2+cu121
+ARG TORCH_VERSION=2.1.2+cu118
+ARG TORCHVISION_VERSION=0.16.2+cu118
 ARG NUMPY_VERSION=1.26.4
 ARG SETUPTOOLS_SPEC=<81
 

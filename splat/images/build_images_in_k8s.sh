@@ -20,11 +20,10 @@ set -euo pipefail
 #   TRAIN_CONTEXT_SUBPATH       trainer build context subdir (default: splat/images/splat-trainer)
 #   TRAIN_BASE_DOCKERFILE       trainer base Dockerfile under TRAIN_CONTEXT_SUBPATH (default: Dockerfile)
 #   TRAIN_DOCKERFILE            thin trainer Dockerfile under TRAIN_CONTEXT_SUBPATH (default: Dockerfile.patch)
-#   GIT_CLONE_URL              repo URL to clone inside the cluster (default: https://github.com/joeording3/ihv.git)
+#   GIT_CLONE_URL              repo URL to clone inside the cluster (default: git@gitlab.nrp-nautilus.io:ihv-cenic/ihv.git)
 #   GIT_CLONE_REF              git ref (branch/tag/commit) to checkout (default: main)
-#   GIT_CLONE_SECRET_NAME      optional secret with keys: username, token (for private repos;
-#                              for this repo, use gitlab-git-ihv-cenic)
-#   GIT_CLONE_SSH_SECRET_NAME  optional secret with key: id_ed25519 for SSH clone auth
+#   GIT_CLONE_SECRET_NAME      secret with keys: username, password for HTTPS clone auth
+#   GIT_CLONE_SSH_SECRET_NAME  secret with key: id_ed25519 for SSH clone auth
 #   GIT_CLONE_SSH_PORT         SSH port for GitLab (default: 30622)
 #   S3_SECRET_NAME             secret with keys: AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, S3_ENDPOINT_URL (default: s3-credentials)
 #   S3_CONTEXT_BUCKET          if set, fetch build context tarball from S3 instead of git
@@ -34,6 +33,7 @@ set -euo pipefail
 #   KANIKO_REGISTRY_MIRROR     registry mirror for Docker Hub pulls (default: mirror.gcr.io)
 #   KANIKO_IMAGE_DOWNLOAD_RETRY retry count for base image pulls (default: 3)
 #   KANIKO_SKIP_PUSH_PERMISSION_CHECK set to 1 to skip Kaniko's push preflight check (default: 1)
+#   KUBECTL_VALIDATE           set to false to skip kubectl OpenAPI validation on apply
 #   NERFSTUDIO_GIT_REF         forwarded to trainer base image build
 #   TORCH_CUDA_INDEX_URL       forwarded to trainer base image build
 #   WAIT_FOR_COMPLETION        set to 0 to submit the trainer build and exit after the base image is ready (default: 1)
@@ -57,7 +57,7 @@ require K8S_NAMESPACE
 require REGISTRY_REPO
 
 REGISTRY_SECRET_NAME="${REGISTRY_SECRET_NAME:-gitlab-registry-push}"
-GIT_CLONE_URL="${GIT_CLONE_URL:-https://github.com/joeording3/ihv.git}"
+GIT_CLONE_URL="${GIT_CLONE_URL:-git@gitlab.nrp-nautilus.io:ihv-cenic/ihv.git}"
 GIT_CLONE_REF="${GIT_CLONE_REF:-main}"
 GIT_CLONE_SECRET_NAME="${GIT_CLONE_SECRET_NAME:-}"
 GIT_CLONE_SSH_SECRET_NAME="${GIT_CLONE_SSH_SECRET_NAME:-}"
@@ -68,6 +68,7 @@ S3_CONTEXT_KEY="${S3_CONTEXT_KEY:-}"
 KANIKO_REGISTRY_MIRROR="${KANIKO_REGISTRY_MIRROR:-mirror.gcr.io}"
 KANIKO_IMAGE_DOWNLOAD_RETRY="${KANIKO_IMAGE_DOWNLOAD_RETRY:-3}"
 KANIKO_SKIP_PUSH_PERMISSION_CHECK="${KANIKO_SKIP_PUSH_PERMISSION_CHECK:-1}"
+KUBECTL_VALIDATE="${KUBECTL_VALIDATE:-true}"
 TAG="${TAG:-$(date +%Y%m%d-%H%M%S)}"
 BUILD_COLMAP="${BUILD_COLMAP:-1}"
 BUILD_TRAIN="${BUILD_TRAIN:-1}"
@@ -86,13 +87,9 @@ if [[ -n "${S3_CONTEXT_BUCKET}" || -n "${S3_CONTEXT_KEY}" ]]; then
 	GIT_CLONE_REF=""
 	# S3 trainer tarballs are scoped to the trainer files themselves, so the archive root
 	# becomes the build context when Kaniko extracts it.
-	TRAIN_CONTEXT_SUBPATH="."
+	TRAIN_CONTEXT_SUBPATH=""
 fi
 
-git_auth_env_block=""
-if [[ -n "${GIT_CLONE_SECRET_NAME}" ]]; then
-	git_auth_env_block=$'            - name: GIT_USERNAME\n              valueFrom:\n                secretKeyRef:\n                  name: '"${GIT_CLONE_SECRET_NAME}"$'\n                  key: username\n                  optional: true\n            - name: GIT_TOKEN\n              valueFrom:\n                secretKeyRef:\n                  name: '"${GIT_CLONE_SECRET_NAME}"$'\n                  key: token\n                  optional: true\n'
-fi
 
 git_ssh_env_block=""
 git_ssh_volume_block=""
@@ -101,6 +98,17 @@ if [[ -n "${GIT_CLONE_SSH_SECRET_NAME}" ]]; then
 	git_ssh_env_block=$'            - name: GIT_SSH_COMMAND\n              value: "ssh -p '"${GIT_CLONE_SSH_PORT}"$' -i /git-ssh/id_ed25519 -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"\n'
 	git_ssh_volume_block=$'        - name: git-ssh-key\n          secret:\n            secretName: '"${GIT_CLONE_SSH_SECRET_NAME}"$'\n            defaultMode: 0400\n            items:\n              - key: id_ed25519\n                path: id_ed25519\n'
 	git_ssh_volume_mount_block=$'            - name: git-ssh-key\n              mountPath: /git-ssh\n'
+fi
+
+git_auth_env_block=""
+if [[ -n "${GIT_CLONE_SECRET_NAME}" ]]; then
+	git_auth_env_block=$'            - name: GIT_USERNAME\n              valueFrom:\n                secretKeyRef:\n                  name: '"${GIT_CLONE_SECRET_NAME}"$'\n                  key: username\n                  optional: true\n            - name: GIT_PASSWORD\n              valueFrom:\n                secretKeyRef:\n                  name: '"${GIT_CLONE_SECRET_NAME}"$'\n                  key: password\n                  optional: true\n'
+	if [[ "${GIT_CLONE_URL}" == git@*:* ]]; then
+		gitlab_host="${GIT_CLONE_URL#git@}"
+		gitlab_host="${gitlab_host%%:*}"
+		gitlab_path="${GIT_CLONE_URL#*:}"
+		GIT_CLONE_URL="https://${gitlab_host}/${gitlab_path}"
+	fi
 fi
 
 # sanitize_k8s_name converts an arbitrary string into a K8s-friendly name.
@@ -172,18 +180,24 @@ render() {
 	local dockerfile="$4"
 	local context_subpath="$5"
 	local build_args_block="$6"
+	local s3_context_key="$7"
+	local context_path="/workspace"
+	if [[ -n "${context_subpath}" ]]; then
+		context_path="/workspace/${context_subpath}"
+	fi
 	# Use Python for templating because macOS/BSD sed can't safely replace
 	# multi-line blocks (e.g. build args) in-place.
+	KANIKO_CONTEXT="${context_path}" \
 	CONTEXT_SUBPATH="${context_subpath}" \
 		REGISTRY_SECRET_NAME="${REGISTRY_SECRET_NAME}" \
 		GIT_CLONE_URL="${GIT_CLONE_URL}" \
 		GIT_CLONE_REF="${GIT_CLONE_REF}" \
+		GIT_AUTH_ENV_BLOCK="${git_auth_env_block}" \
 		S3_SECRET_NAME="${S3_SECRET_NAME}" \
 		S3_CONTEXT_BUCKET="${S3_CONTEXT_BUCKET}" \
-		S3_CONTEXT_KEY="${S3_CONTEXT_KEY}" \
+		S3_CONTEXT_KEY="${s3_context_key}" \
 		KANIKO_REGISTRY_MIRROR="${KANIKO_REGISTRY_MIRROR}" \
 		KANIKO_IMAGE_DOWNLOAD_RETRY="${KANIKO_IMAGE_DOWNLOAD_RETRY}" \
-		GIT_AUTH_ENV_BLOCK="${git_auth_env_block}" \
 		GIT_SSH_ENV_BLOCK="${git_ssh_env_block}" \
 		GIT_SSH_VOLUME_BLOCK="${git_ssh_volume_block}" \
 		GIT_SSH_VOLUME_MOUNT_BLOCK="${git_ssh_volume_mount_block}" \
@@ -199,7 +213,7 @@ text = open(path, "r", encoding="utf-8").read()
 repls = {
     "__JOB_NAME__": job_name,
     "__DESTINATION_IMAGE__": destination_image,
-    "__CONTEXT_SUBPATH__": os.environ.get("CONTEXT_SUBPATH", ""),
+	"__CONTEXT__": os.environ.get("KANIKO_CONTEXT", ""),
     "__REGISTRY_SECRET_NAME__": os.environ.get("REGISTRY_SECRET_NAME", ""),
     "__GIT_CLONE_URL__": os.environ.get("GIT_CLONE_URL", ""),
     "__GIT_CLONE_REF__": os.environ.get("GIT_CLONE_REF", ""),
@@ -212,20 +226,19 @@ repls = {
 }
 
 for key, value in repls.items():
-    text = text.replace(key, value)
-
-git_block = os.environ.get("GIT_AUTH_ENV_BLOCK", "")
+	text = text.replace(key, value)
 git_ssh_block = os.environ.get("GIT_SSH_ENV_BLOCK", "")
 git_ssh_volume_block = os.environ.get("GIT_SSH_VOLUME_BLOCK", "")
 git_ssh_volume_mount_block = os.environ.get("GIT_SSH_VOLUME_MOUNT_BLOCK", "")
+git_auth_block = os.environ.get("GIT_AUTH_ENV_BLOCK", "")
 skip_push_permission_check_block = os.environ.get("KANIKO_SKIP_PUSH_PERMISSION_CHECK_BLOCK", "")
 kaniko_block = os.environ.get("KANIKO_BUILD_ARGS_BLOCK", "")
 
 # Replace full lines (including indentation) so inserted YAML doesn't accidentally become
 # a continuation of the previous scalar (a common failure mode when injecting multi-line
 # blocks into list contexts).
-text = text.replace("            # __GIT_AUTH_ENV_BLOCK__", git_block.rstrip("\n"))
 text = text.replace("            # __GIT_SSH_ENV_BLOCK__", git_ssh_block.rstrip("\n"))
+text = text.replace("            # __GIT_AUTH_ENV_BLOCK__", git_auth_block.rstrip("\n"))
 text = text.replace("            # __KANIKO_SKIP_PUSH_PERMISSION_CHECK__", skip_push_permission_check_block.rstrip("\n"))
 text = text.replace("            # __KANIKO_BUILD_ARGS_BLOCK__", kaniko_block.rstrip("\n"))
 text = text.replace("        # __GIT_SSH_VOLUME_BLOCK__", git_ssh_volume_block.rstrip("\n"))
@@ -238,9 +251,14 @@ PY
 tmpdir="$(mktemp -d)"
 trap 'rm -rf "$tmpdir"' EXIT
 
-render "${root}/k8s/jobs/build-colmap-image.job.yaml" "$colmap_job" "$colmap_image" "images/colmap-runner/Dockerfile" "splat" "" >"${tmpdir}/build-colmap.yaml"
-render "${root}/k8s/jobs/build-train-image.job.yaml" "$train_base_job" "$train_base_image" "${TRAIN_BASE_DOCKERFILE}" "${TRAIN_CONTEXT_SUBPATH}" "${train_base_build_args_block}" >"${tmpdir}/build-train-base.yaml"
-render "${root}/k8s/jobs/build-train-image.job.yaml" "$train_job" "$train_image" "${TRAIN_DOCKERFILE}" "${TRAIN_CONTEXT_SUBPATH}" "${train_build_args_block}" >"${tmpdir}/build-train.yaml"
+render "${root}/k8s/jobs/build-colmap-image.job.yaml" "$colmap_job" "$colmap_image" "Dockerfile" "colmap-buildctx" "" "${COLMAP_S3_CONTEXT_KEY:-${S3_CONTEXT_KEY}}" >"${tmpdir}/build-colmap.yaml"
+render "${root}/k8s/jobs/build-train-image.job.yaml" "$train_base_job" "$train_base_image" "${TRAIN_BASE_DOCKERFILE}" "${TRAIN_CONTEXT_SUBPATH}" "${train_base_build_args_block}" "${S3_CONTEXT_KEY}" >"${tmpdir}/build-train-base.yaml"
+render "${root}/k8s/jobs/build-train-image.job.yaml" "$train_job" "$train_image" "${TRAIN_DOCKERFILE}" "${TRAIN_CONTEXT_SUBPATH}" "${train_build_args_block}" "${S3_CONTEXT_KEY}" >"${tmpdir}/build-train.yaml"
+
+kubectl_apply_validate_args=()
+if [[ "${KUBECTL_VALIDATE}" == "false" ]]; then
+	kubectl_apply_validate_args+=(--validate=false)
+fi
 
 if [[ "${WAIT_FOR_COMPLETION}" == "1" || "${BUILD_TRAIN}" == "1" ]]; then
 	if [[ ! -x "${wait_job_helper}" ]]; then
@@ -250,7 +268,7 @@ if [[ "${WAIT_FOR_COMPLETION}" == "1" || "${BUILD_TRAIN}" == "1" ]]; then
 fi
 
 if [[ "${BUILD_COLMAP}" == "1" ]]; then
-	kubectl -n "${K8S_NAMESPACE}" apply -f "${tmpdir}/build-colmap.yaml"
+	kubectl -n "${K8S_NAMESPACE}" apply "${kubectl_apply_validate_args[@]}" -f "${tmpdir}/build-colmap.yaml"
 	if [[ "${WAIT_FOR_COMPLETION}" == "1" ]]; then
 		"${wait_job_helper}" "${colmap_job}" "${K8S_NAMESPACE}"
 	fi
@@ -259,11 +277,11 @@ else
 fi
 
 if [[ "${BUILD_TRAIN}" == "1" ]]; then
-	kubectl -n "${K8S_NAMESPACE}" apply -f "${tmpdir}/build-train-base.yaml"
+	kubectl -n "${K8S_NAMESPACE}" apply "${kubectl_apply_validate_args[@]}" -f "${tmpdir}/build-train-base.yaml"
 	if [[ "${WAIT_FOR_COMPLETION}" == "1" ]]; then
 		"${wait_job_helper}" "${train_base_job}" "${K8S_NAMESPACE}"
 	fi
-	kubectl -n "${K8S_NAMESPACE}" apply -f "${tmpdir}/build-train.yaml"
+	kubectl -n "${K8S_NAMESPACE}" apply "${kubectl_apply_validate_args[@]}" -f "${tmpdir}/build-train.yaml"
 	if [[ "${WAIT_FOR_COMPLETION}" == "1" ]]; then
 		"${wait_job_helper}" "${train_job}" "${K8S_NAMESPACE}"
 	fi

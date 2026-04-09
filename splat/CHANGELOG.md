@@ -1,7 +1,53 @@
 # Splat CHANGELOG
 
+## 2026-04-08
+
+- Improve trainer failure diagnostics by printing the failing phase plus recent log tails from
+  the active logs directory when `ns-process-data`, `ns-train`, or `TRAIN_CMD` fails, and add a
+  regression test that covers the `ns-train` failure path.
+
+## 2026-04-07
+
+- Consolidate the local S3 mount helpers onto `mount_s3_local.sh` as the canonical entrypoint,
+  keeping the root and import/export rclone scripts as compatibility shims that delegate to it.
+- Consolidate the local S3 unmount helpers onto `unmount_s3_local.sh`, covering both rclone and
+  s3fs teardown paths with one entrypoint.
+- Add a Nerfstudio dataset completeness check after `ns-process-data` so partially written
+  `images*` caches fail fast before `ns-train`; cover the incomplete-cache case with a
+  regression test and preserve the failed cache for diagnosis.
+- Keep `cleanup_inputs` behind the successful train/export path so failed Nerfstudio runs leave
+  their input state intact for debugging.
+- Relax the cache validator to ignore unused image pyramid levels and keep the default
+  Nerfstudio preprocessing depth on the 4x cache (`--num-downscales 2`).
+
+## 2026-04-06
+
+- Harden the trainer replay against stale Nerfstudio caches by rebuilding the dataset whenever
+  the `.ns_process_data_complete` marker is missing, clearing the cached `images*` directories
+  before preprocessing, and adding a regression test for the rebuild path.
+
+## 2026-04-05
+
+- Complete the direct `ihv-cenic` COLMAP replay for the P-block validation scene on run
+  `20260403-230752`, confirming the pod stepped through S3 sync, image preflight, scratch copy,
+  mapper, and artifact upload with the checked-in `colmap-config-threads` mount.
+
 ## 2026-04-03
 
+- Clear the COLMAP staging directory before each S3 sync so retries do not inherit stale mixed-
+  source files; add a regression test that verifies the downloader removes old TIF files before
+  copying the fresh JPG subset.
+- Standardize the in-cluster splat image build flow on the SSH clone path only: update the
+  Kaniko helper and job templates to use the SSH secret, and remove the HTTPS/PAT clone
+  references from the operator-facing docs.
+- Add an explicit SSH secret creation example to the build-context README so the SSH-only clone
+  path is documented end to end without the old PAT-based clone flow.
+- Confirm the S3 output-tree replay status: `20260318-ptest5` is the only run with a complete
+  usable COLMAP/train/export artifact set, while `20260403-001246` dies in `gsplat_cuda` JIT
+  compilation because `cooperative_groups::labeled_partition` is unavailable in the container's
+  CUDA toolchain.
+- Move the trainer stack back to CUDA 11.8 / cu118 so the gsplat JIT path matches the upstream
+  compatibility notes and the replay can be retried on a supported toolchain.
 - Fix the in-cluster trainer build helper so repo-clone builds use the repo-root trainer
   context path `splat/images/splat-trainer/`, which lets Kaniko resolve the trainer Dockerfile
   correctly without manual overrides.
@@ -252,14 +298,12 @@
     `s3://$S3_BUCKET/$S3_PREFIX_OUT/exports/`)
 
 - Add a macOS-friendly `rclone mount` helper to mount import/export prefixes locally.
-  - Script:
-    [splat/scripts/storage/mount_s3_import_export_rclone.sh](splat/scripts/storage/mount_s3_import_export_rclone.sh)
+  - Script: [splat/scripts/storage/mount_s3_local.sh](splat/scripts/storage/mount_s3_local.sh)
   - Unmount:
-    [splat/scripts/storage/unmount_rclone_local.sh](splat/scripts/storage/unmount_rclone_local.sh)
+    [splat/scripts/storage/unmount_s3_local.sh](splat/scripts/storage/unmount_s3_local.sh)
 
 - Add a bucket-root `rclone mount` helper for traversing all S3 prefixes locally.
-  - Script:
-    [splat/scripts/storage/mount_s3_bucket_root_rclone.sh](splat/scripts/storage/mount_s3_bucket_root_rclone.sh)
+  - Script: [splat/scripts/storage/mount_s3_local.sh](splat/scripts/storage/mount_s3_local.sh)
 
 - Confirm trainer patch build compiles `gsplat` CUDA extension in a CPU-only Kaniko build
   environment (using `TORCH_CUDA_ARCH_LIST=8.6+PTX` for RTX A4000 / sm_86), and verifies `_C`

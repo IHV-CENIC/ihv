@@ -93,10 +93,11 @@ export S3_SYNC_INCLUDE="${S3_SYNC_INCLUDE:-}"
 export S3_SYNC_EXCLUDE="${S3_SYNC_EXCLUDE:-}"
 
 # Optional: pass additional args through to nerfstudio commands.
+# Default to building the 4x image cache Nerfstudio expects during training.
 # Examples:
-#   export NS_PROCESS_ARGS="--num-downscales 2"
+#   export NS_PROCESS_ARGS="--num-downscales 3"
 #   export NS_TRAIN_ARGS="--max-num-iterations 100 --steps-per-save 50"
-export NS_PROCESS_ARGS="${NS_PROCESS_ARGS:-}"
+export NS_PROCESS_ARGS="${NS_PROCESS_ARGS:---num-downscales 2}"
 export NS_TRAIN_ARGS="${NS_TRAIN_ARGS:-}"
 
 # Optional: Ceph S3 endpoint URL (leave empty for AWS default)
@@ -117,6 +118,10 @@ export COLMAP_PRESET="${COLMAP_PRESET:-sequential}"
 # Allowed: sequential | exhaustive
 # Leave empty to use the preset's default.
 export COLMAP_MATCHING="${COLMAP_MATCHING:-}"
+
+# Optional: select the SfM pipeline.
+# Allowed: incremental | global
+export COLMAP_SFM_MODE="${COLMAP_SFM_MODE:-incremental}"
 
 # Optional: skip COLMAP SfM if outputs already exist on the PVC (safe retries).
 # FORCE_SFM=1 overrides and clears /work/colmap before rerun.

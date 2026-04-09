@@ -1,16 +1,15 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Unmount an S3 bucket mount created by `mount_s3_local.sh`.
+# Unmount a local S3 mount created by `mount_s3_local.sh`.
+# This handles both rclone and s3fs mounts.
 #
 # Usage:
 #   ./splat/scripts/storage/unmount_s3_local.sh [mount-point]
 #
 # If mount-point is not specified, uses default: `~/mnt/ihv-cenic`.
-# This helper only detects `s3fs`-style root mounts; use `unmount_rclone_local.sh` for rclone.
-
-here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-root="$(cd "${here}/../.." && pwd)"
+# On macOS, `umount` is preferred and `diskutil` is a fallback.
+# On Linux, `fusermount3`/`fusermount` are preferred for FUSE mounts.
 
 mount_point="${1:-${HOME}/mnt/ihv-cenic}"
 
@@ -19,27 +18,37 @@ if [[ ! -d "${mount_point}" ]]; then
 	exit 1
 fi
 
-# Check if actually mounted
-if ! mount | grep -q "s3fs.*${mount_point}"; then
-	echo "WARNING: ${mount_point} does not appear to be mounted" >&2
-	exit 1
-fi
-
 echo "Unmounting: ${mount_point}"
 
-# Unmount based on OS
 if [[ "$OSTYPE" == "darwin"* ]]; then
+	if umount "${mount_point}" 2>/dev/null; then
+		echo "✓ Successfully unmounted ${mount_point}"
+		exit 0
+	fi
+	if command -v diskutil >/dev/null 2>&1; then
+		diskutil unmount force "${mount_point}" >/dev/null
+		echo "✓ Successfully unmounted ${mount_point}"
+		exit 0
+	fi
+	echo "ERROR: Failed to unmount ${mount_point}" >&2
+	exit 1
+else
+	if command -v fusermount3 >/dev/null 2>&1; then
+		if fusermount3 -u "${mount_point}"; then
+			echo "✓ Successfully unmounted ${mount_point}"
+			exit 0
+		fi
+	fi
+	if command -v fusermount >/dev/null 2>&1; then
+		if fusermount -u "${mount_point}"; then
+			echo "✓ Successfully unmounted ${mount_point}"
+			exit 0
+		fi
+	fi
 	if umount "${mount_point}"; then
 		echo "✓ Successfully unmounted ${mount_point}"
-	else
-		echo "ERROR: Failed to unmount ${mount_point}" >&2
-		exit 1
+		exit 0
 	fi
-else
-	if fusermount -u "${mount_point}"; then
-		echo "✓ Successfully unmounted ${mount_point}"
-	else
-		echo "ERROR: Failed to unmount ${mount_point}" >&2
-		exit 1
-	fi
+	echo "ERROR: Failed to unmount ${mount_point}" >&2
+	exit 1
 fi

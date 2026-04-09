@@ -135,6 +135,7 @@ data = {
     "env": {
         "COLMAP_PRESET": os.environ.get("COLMAP_PRESET"),
         "COLMAP_MATCHING": os.environ.get("COLMAP_MATCHING"),
+		"COLMAP_SFM_MODE": os.environ.get("COLMAP_SFM_MODE"),
         "SKIP_SFM_IF_PRESENT": os.environ.get("SKIP_SFM_IF_PRESENT"),
         "FORCE_SFM": os.environ.get("FORCE_SFM"),
         "COLMAP_S3_CHECKPOINT_AFTER_PHASES": os.environ.get("COLMAP_S3_CHECKPOINT_AFTER_PHASES"),
@@ -254,6 +255,10 @@ maybe_upload_s3() {
 # Supports either S3_PREFIX_IN (single source) or S3_PREFIX_IN_SOURCES (comma-separated multi-source).
 s3_sync_down() {
 	local dst="${IMAGES_DIR:-/work/input/images}"
+	if [[ -d "$dst" ]]; then
+		log "Clearing staged images directory: ${dst}"
+		rm -rf "$dst"
+	fi
 	mkdir -p "$dst"
 
 	local endpoint_args=()
@@ -309,7 +314,14 @@ s3_sync_down() {
 		local src="s3://${S3_BUCKET}/${S3_PREFIX_IN}"
 		log "Downloading images: ${src} -> ${dst}"
 		local t0=$SECONDS
-		aws_retry s3 sync "$src" "$dst" "${endpoint_args[@]}" "${sync_filter_args[@]}"
+		local -a aws_args=(s3 sync "$src" "$dst")
+		if [[ "${#endpoint_args[@]}" -gt 0 ]]; then
+			aws_args+=("${endpoint_args[@]}")
+		fi
+		if [[ "${#sync_filter_args[@]}" -gt 0 ]]; then
+			aws_args+=("${sync_filter_args[@]}")
+		fi
+		aws_retry "${aws_args[@]}"
 		timing_log "s3_download_images" "$((SECONDS - t0))"
 	else
 		die "Neither S3_PREFIX_IN nor S3_PREFIX_IN_SOURCES is set"
@@ -679,6 +691,15 @@ PY
 		matching="$matching_override"
 	fi
 
+	local sfm_mode="${COLMAP_SFM_MODE:-incremental}"
+	case "$sfm_mode" in
+		incremental | global)
+			;;
+		*)
+			die "Unknown COLMAP_SFM_MODE: ${sfm_mode} (expected 'incremental' or 'global')"
+			;;
+	esac
+
 	local colmap_version
 	colmap_version="$(colmap --version 2>/dev/null | head -n 1 || true)"
 	if [[ -z "$colmap_version" ]]; then
@@ -686,7 +707,7 @@ PY
 	fi
 
 	log "COLMAP image: ${COLMAP_IMAGE:-unknown}"
-	log "COLMAP config: ${config} preset: ${COLMAP_PRESET} matching: ${matching}"
+	log "COLMAP config: ${config} preset: ${COLMAP_PRESET} matching: ${matching} sfm_mode: ${sfm_mode}"
 	log "COLMAP version: ${colmap_version}"
 
 	local sift_max_image_size
@@ -780,16 +801,39 @@ PY
 		die "Unknown matching mode in preset: ${matching}"
 	fi
 
-	log "Running COLMAP mapper"
 	mkdir -p "$sparse"
-	t0=$SECONDS
-	colmap mapper \
-		--database_path "$db" \
-		--image_path "$images_dir" \
-		--output_path "$sparse" \
-		2>&1 | tee "/work/logs/colmap_mapper.log"
-	timing_log "colmap_mapper" "$((SECONDS - t0))"
-	maybe_checkpoint_after_phase "colmap_mapper"
+	if [[ "$sfm_mode" == "global" ]]; then
+		local global_db="${colmap_root%/}/database_global.db"
+		cp "$db" "$global_db"
+
+		log "Running COLMAP view graph calibration"
+		t0=$SECONDS
+		colmap view_graph_calibrator \
+			--database_path "$global_db" \
+			2>&1 | tee "/work/logs/colmap_view_graph_calibrator.log"
+		timing_log "colmap_view_graph_calibrator" "$((SECONDS - t0))"
+		maybe_checkpoint_after_phase "colmap_view_graph_calibrator"
+
+		log "Running COLMAP global mapper"
+		t0=$SECONDS
+		colmap global_mapper \
+			--database_path "$global_db" \
+			--image_path "$images_dir" \
+			--output_path "$sparse" \
+			2>&1 | tee "/work/logs/colmap_global_mapper.log"
+		timing_log "colmap_global_mapper" "$((SECONDS - t0))"
+		maybe_checkpoint_after_phase "colmap_global_mapper"
+	else
+		log "Running COLMAP mapper"
+		t0=$SECONDS
+		colmap mapper \
+			--database_path "$db" \
+			--image_path "$images_dir" \
+			--output_path "$sparse" \
+			2>&1 | tee "/work/logs/colmap_mapper.log"
+		timing_log "colmap_mapper" "$((SECONDS - t0))"
+		maybe_checkpoint_after_phase "colmap_mapper"
+	fi
 
 	if [[ "${RUN_UNDISTORT:-0}" == "1" ]]; then
 		local dense="${colmap_root%/}/dense"
@@ -818,4 +862,6 @@ PY
 	maybe_upload_s3
 }
 
-main "$@"
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+	main "$@"
+fi

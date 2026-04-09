@@ -47,6 +47,41 @@ The design is optimized for Nautilus norms:
 
 ---
 
+## Quick Start
+
+Use this path if you already know your bucket, namespace, and scene config.
+
+1. Set the registry secret and SSH clone secret, then build and push the images.
+
+```bash
+export K8S_NAMESPACE=<namespace>
+export REGISTRY_REPO=<registry>/<path>
+export REGISTRY_SECRET_NAME=gitlab-registry-push
+export GIT_CLONE_SSH_SECRET_NAME=gitlab-ssh-key
+
+./splat/images/build_images_in_k8s.sh
+```
+
+2. Point the scene at your data and load the scene defaults.
+
+```bash
+export SCENE_CONFIG_PATH=./splat/configs/scenes/<scene>.yaml
+source ./splat/scripts/scene_env.sh
+```
+
+3. Submit the run and then verify it.
+
+```bash
+./splat/scripts/submit_scene.sh --server
+./splat/scripts/check_job.sh <job-name> ${K8S_NAMESPACE}
+./splat/scripts/verify_run.sh ${SCENE_ID} ${RUN_ID} ${K8S_NAMESPACE}
+```
+
+If you need PVCs, bucket creation, or alternative image build flows, use the detailed setup
+sections below.
+
+---
+
 ## Storage plan
 
 ### Option A (recommended): Workspace PVC + Ceph S3 for durable I/O
@@ -142,8 +177,8 @@ All commands below assume you are running from the repo root.
 - Runtime namespace for this repo is `ihv-cenic` by default (`K8S_NAMESPACE`).
 - Shared, non-sensitive objects (PVCs, ConfigMaps, Jobs, Deployments) should live in
   `ihv-cenic`.
-- Keep private credentials (for example `s3-credentials`, `gitlab-git-ihv-cenic`,
-  `gitlab-registry-push`) in your own namespace.
+- Keep private credentials (for example `s3-credentials`, `gitlab-registry-push`,
+  `gitlab-ssh-key`) in your own namespace.
 - Scripts that submit jobs now resolve `SECRET_SOURCE_NAMESPACE` from your active kubectl
   namespace by default, then sync required secrets into `K8S_NAMESPACE` at submit time.
 - Override source namespace explicitly if needed:
@@ -260,17 +295,6 @@ kubectl -n <namespace> create secret docker-registry gitlab-registry-push \
 If you already have a `kubernetes.io/dockerconfigjson` secret (for example
 `gitlab-registry-push`), you can use that as `REGISTRY_SECRET_NAME`.
 
-1. Create or reuse the GitLab PAT secret used for cloning
-
-```bash
-kubectl -n <namespace> create secret generic gitlab-git-ihv-cenic \
-  --from-literal=username=<user> \
-  --from-literal=token=<token>
-```
-
-If you already have a secret with `username` and `token` data keys (for example
-`gitlab-git-ihv-cenic`), you can use that as `GIT_CLONE_SECRET_NAME`.
-
 If you prefer SSH-based GitLab clone access, create a secret with the private key under
 `id_ed25519` and point `GIT_CLONE_SSH_SECRET_NAME` at it:
 
@@ -280,18 +304,42 @@ kubectl -n <namespace> create secret generic gitlab-ssh-key \
 ```
 
 If you already have a secret with an `id_ed25519` data key, you can use that as
-`GIT_CLONE_SSH_SECRET_NAME`. When this is set, the helper converts an HTTPS GitLab clone URL to
-SSH and mounts the key into the Kaniko git-clone init container on port 30622.
+`GIT_CLONE_SSH_SECRET_NAME`. When this is set, the helper mounts the key into the Kaniko
+git-clone init container on port 30622 and uses the SSH clone URL directly.
+
+If your SSH key is not authorized for the GitLab repo, you can fall back to the existing
+`gitlab-git-credentials` secret instead:
+
+```bash
+export GIT_CLONE_SECRET_NAME=gitlab-git-credentials
+```
+
+When `GIT_CLONE_SECRET_NAME` is set, the helper converts the default SSH clone URL to HTTPS and
+uses the `username` and `password` keys from that secret. If you're using a GitLab personal
+access token, put the token in `password` and set `username` to your GitLab username (or
+`oauth2`).
+
+To verify a GitLab personal access token directly, use:
+
+```bash
+curl --header "PRIVATE-TOKEN: <token>" \
+  https://gitlab.nrp-nautilus.io/api/v4/personal_access_tokens/self
+```
+
+If a long image push fails near the end of a build, retry with registry push retries enabled.
+The checked-in Kaniko jobs now pass `--push-retry=10` to reduce transient push failures on the
+GitLab registry.
 
 Note for NRP GitLab registry: the registry path is tied to a GitLab project. If the project
 doesn’t exist yet (e.g. pushing to `gitlab-registry.nrp-nautilus.io/<user>/ihv/...`), the push
 can fail with `UNAUTHORIZED`. Create the project in GitLab first. If you build in-cluster, set
-`GIT_CLONE_URL` to a GitLab repo you can access with a PAT secret (username/token keys) so
-Kaniko can clone the build context.
+`GIT_CLONE_URL` to the SSH clone URL of a GitLab repo you can access with your SSH key secret
+so Kaniko can clone the build context.
 
 Current checked-in scene defaults use `gitlab-registry.nrp-nautilus.io/ihv-cenic/ihv/...` with
-`gitlab-registry-push` for registry pulls/pushes and `gitlab-git-ihv-cenic` for Git clone
-access.
+`gitlab-registry-push` for registry pulls/pushes and `gitlab-ssh-key` for Git clone access. If
+that SSH key is not authorized for the repo, use `gitlab-git-credentials` as the HTTPS clone
+fallback instead (REST v4).
 
 1. Submit in-cluster builds (Kaniko)
 
@@ -300,19 +348,21 @@ export K8S_NAMESPACE=<namespace>
 export REGISTRY_REPO=<registry>/<path>     # e.g. ghcr.io/<user> or registry.example.com/myteam
 export REGISTRY_SECRET_NAME=gitlab-registry-push
 
-# Optional: if the Git repo is private, set `GIT_CLONE_SECRET_NAME` to the PAT secret.
-# export GIT_CLONE_SECRET_NAME=gitlab-git-ihv-cenic
-# Or set `GIT_CLONE_SSH_SECRET_NAME` to a secret with `id_ed25519` for SSH clone auth.
+# Set `GIT_CLONE_SSH_SECRET_NAME` to a secret with `id_ed25519` for SSH clone auth.
 # export GIT_CLONE_SSH_SECRET_NAME=gitlab-ssh-key
-# If you're using the NRP GitLab registry, point GIT_CLONE_URL at a GitLab repo and set
-# `GIT_CLONE_SECRET_NAME=gitlab-git-ihv-cenic` (username/token keys).
-# export GIT_CLONE_URL=https://gitlab.nrp-nautilus.io/<user>/<repo>.git
+# If the SSH key is not authorized, fall back to the GitLab username/password secret:
+# export GIT_CLONE_SECRET_NAME=gitlab-git-credentials
+# Use the SSH clone URL for the repo you want to build.
+# export GIT_CLONE_URL=git@gitlab.nrp-nautilus.io/<group>/<repo>.git
 
 # Optional: pin Nerfstudio commit/tag for the trainer base image
 # export NERFSTUDIO_GIT_REF=<commit-or-tag>
 
 ./splat/images/build_images_in_k8s.sh
 ```
+
+If `kubectl apply` times out while fetching OpenAPI validation, rerun with
+`KUBECTL_VALIDATE=false`.
 
 The script prints `export COLMAP_IMAGE=...`, `export TRAIN_BASE_IMAGE=...`, and
 `export TRAIN_IMAGE=...` you can paste into your scene env.
@@ -346,7 +396,7 @@ Notes:
 - The trainer base image installs Nerfstudio from GitHub; pin it via build args:
   - Default is pinned in the Dockerfile: `50e0e3c70c775e89333256213363badbf074f29d`
   - Override via `--build-arg NERFSTUDIO_GIT_REF=<commit-or-tag>`
-  - `--build-arg TORCH_CUDA_INDEX_URL=https://download.pytorch.org/whl/cu121`
+  - `--build-arg TORCH_CUDA_INDEX_URL=https://download.pytorch.org/whl/cu118`
 - Or use the helper script [splat/images/build_push.sh](splat/images/build_push.sh):
   - Forwards `NERFSTUDIO_GIT_REF` and `TORCH_CUDA_INDEX_URL` env vars to the base build.
   - Pushes `splat-trainer-base:<tag>` first, then the thin `splat-trainer:<tag>` image.
@@ -432,6 +482,10 @@ export S3_SYNC_INCLUDE="*.JPG,*.jpg,*.JPEG,*.jpeg,*.PNG,*.png"
 # COLMAP tuning preset (see splat/configs/colmap.yaml)
 export COLMAP_PRESET="unordered"
 
+# Optional: set to `global` to use the GLOMAP-style global SfM pipeline instead of the
+# incremental mapper.
+export COLMAP_SFM_MODE="incremental"
+
 # Optional: override matching strategy independent of preset
 # Allowed: sequential | exhaustive (empty = use preset default)
 export COLMAP_MATCHING="exhaustive"
@@ -467,6 +521,7 @@ export S3_PREFIX_OUT="BLOCKS/H4/2026-1-7/combined/splat/${RUN_ID}/"
 export S3_SYNC_INCLUDE="*.JPG,*.jpg,*.JPEG,*.jpeg,*.PNG,*.png"
 
 export COLMAP_PRESET="unordered"
+export COLMAP_SFM_MODE="incremental"
 export COLMAP_MATCHING="exhaustive"
 
 export COLMAP_DOWNSCALE_MAX_DIM=""
@@ -499,10 +554,10 @@ cp splat/configs/scenes/example-scene.yaml splat/configs/scenes/my-scene.yaml
 
 # Point the loader at your scene config
 export SCENE_CONFIG_PATH=./configs/scenes/my-scene.yaml
-source ./scripts/scene_env.sh
+source ./splat/scripts/scene_env.sh
 
 # Submit locally (or use submit_scene.sh --server)
-./scripts/submit_scene.sh
+./splat/scripts/submit_scene.sh
 ```
 
 ---
@@ -515,19 +570,18 @@ script, which renders the templates and submits the Jobs in order.
 Option A: submit + wait locally (good for interactive debugging)
 
 ```bash
-# From the splat/ directory
-source ./scripts/scene_env.sh
+source ./splat/scripts/scene_env.sh
 
-./scripts/submit_scene.sh
+./splat/scripts/submit_scene.sh
 ```
 
 Option B: submit server-side runner Job (recommended if you want to disconnect)
 
 ```bash
 export SCENE_CONFIG_PATH=./configs/scenes/my-scene.yaml
-source ./scripts/scene_env.sh
+source ./splat/scripts/scene_env.sh
 
-./scripts/submit_scene.sh --server
+./splat/scripts/submit_scene.sh --server
 ```
 
 ---
@@ -543,8 +597,8 @@ The pipeline is split into two Kubernetes Jobs so COLMAP and GPU training can ru
 3. The COLMAP Job stages source images from S3 into `/work/input/<run_id>/images` on the PVC,
    and can also extract video frames into that same directory when `EXTRACT_VIDEO_FRAMES=1`.
 4. Before reconstruction, the COLMAP runner validates the input images, optionally downsamples
-   them, and then runs feature extraction, matching, and mapping according to `COLMAP_PRESET`
-   and `COLMAP_MATCHING`.
+   them, and then runs feature extraction, matching, and either incremental or global mapping
+   according to `COLMAP_PRESET`, `COLMAP_MATCHING`, and `COLMAP_SFM_MODE`.
 5. COLMAP writes its database and sparse reconstruction under `/work/input/<run_id>/colmap` and
    logs timing and diagnostics to `/work/logs/` on the PVC.
 6. When the COLMAP Job finishes, it uploads the COLMAP outputs and logs back to S3 so the
@@ -601,25 +655,23 @@ This uses the in-cluster endpoint stored in your `ihv-cenic/s3-credentials` Secr
 - `S3_ENDPOINT_URL=http://rook-ceph-rgw-nautiluss3.rook`
 
 ```bash
-cd splat
-
 # Optional: set/override RUN_ID *before* sourcing so derived vars (like S3_PREFIX_OUT) match.
 export RUN_ID=${RUN_ID:-$(date +%Y%m%d-%H%M%S)}
 
 # Load the H4 defaults (no secrets in this file):
 export SCENE_CONFIG_PATH=./configs/scenes/h4-20260107.yaml
-source ./scripts/scene_env.sh
+source ./splat/scripts/scene_env.sh
 
 # If your images are in a private registry, ensure this is set to a docker-registry Secret name
-# in your namespace (the H4 scene config defaults to `gitlab-git-ihv-cenic`).
-# export IMAGE_PULL_SECRET_NAME=gitlab-git-ihv-cenic
+# in your namespace (the H4 scene config defaults to `gitlab-registry-push`).
+# export IMAGE_PULL_SECRET_NAME=gitlab-registry-push
 
 # You must set these to images you built/pushed to an accessible registry
 # (or keep the defaults from the scene config if they match your pushed tags).
 export COLMAP_IMAGE=${COLMAP_IMAGE:?set COLMAP_IMAGE}
 export TRAIN_IMAGE=${TRAIN_IMAGE:?set TRAIN_IMAGE}
 
-./scripts/submit_scene.sh --server
+./splat/scripts/submit_scene.sh --server
 ```
 
 ### Step 2: Check status (one-shot, no polling)
@@ -673,19 +725,19 @@ ps aux | rg '[r]clone mount|mount_macfuse .*ihv-cenic'
 
 ```bash
 export MOUNT_POINT=/mnt/my-s3-bucket
-./splat/scripts/storage/mount_s3_local.sh
+./splat/scripts/storage/mount_s3_local.sh --mode import-export
 
 # For rclone mounts, override MOUNT_ROOT/MOUNT_IMPORT/MOUNT_EXPORT instead:
 #   export MOUNT_ROOT=/mnt/my-s3-bucket
 #   export MOUNT_IMPORT=/mnt/my-s3-bucket/import
 #   export MOUNT_EXPORT=/mnt/my-s3-bucket/export
-#   ./splat/scripts/storage/mount_s3_import_export_rclone.sh
+#   ./splat/scripts/storage/mount_s3_local.sh --mode import-export
 
 # Optional macOS Finder display names (rclone --volname):
 #   export MOUNT_VOLNAME=ihv-cenic
 #   export MOUNT_IMPORT_VOLNAME=ihv-cenic-import
 #   export MOUNT_EXPORT_VOLNAME=ihv-cenic-export
-#   ./splat/scripts/storage/mount_s3_bucket_root_rclone.sh --volname ihv-cenic
+#   ./splat/scripts/storage/mount_s3_local.sh --mode root --use-rclone --volname ihv-cenic
 
 # Optional caching controls (aggressive defaults are already enabled):
 #   export RCLONE_DIR_CACHE_TIME=15m
@@ -777,20 +829,20 @@ export VIDEO_FRAME_QUALITY=95  # JPEG quality (1-100)
 The scene runner job name is printed by `submit_scene.sh --server`. Check it like this:
 
 ```bash
-./scripts/check_job.sh <runner-job-name> ${K8S_NAMESPACE}
+./splat/scripts/check_job.sh <runner-job-name> ${K8S_NAMESPACE}
 ```
 
 If you want to check the sub-jobs directly:
 
 ```bash
-./scripts/check_job.sh colmap-sfm-${SCENE_ID}-${RUN_ID} ${K8S_NAMESPACE}
-./scripts/check_job.sh train-3dgs-${SCENE_ID}-${RUN_ID} ${K8S_NAMESPACE}
+./splat/scripts/check_job.sh colmap-sfm-${SCENE_ID}-${RUN_ID} ${K8S_NAMESPACE}
+./splat/scripts/check_job.sh train-3dgs-${SCENE_ID}-${RUN_ID} ${K8S_NAMESPACE}
 ```
 
 Or do a single end-to-end verification (Jobs succeeded + log markers):
 
 ```bash
-./scripts/verify_run.sh ${SCENE_ID} ${RUN_ID} ${K8S_NAMESPACE}
+./splat/scripts/verify_run.sh ${SCENE_ID} ${RUN_ID} ${K8S_NAMESPACE}
 ```
 
 Optional COLMAP log checks:
@@ -799,7 +851,7 @@ Optional COLMAP log checks:
 export VERIFY_COLMAP_MATCHING=exhaustive
 export VERIFY_COLMAP_GPU=1
 export VERIFY_COLMAP_IMAGE=<colmap-runner-image-tag>
-./scripts/verify_run.sh ${SCENE_ID} ${RUN_ID} ${K8S_NAMESPACE}
+./splat/scripts/verify_run.sh ${SCENE_ID} ${RUN_ID} ${K8S_NAMESPACE}
 ```
 
 COLMAP-only verification for the P-block stack test in
@@ -944,7 +996,7 @@ export K8S_NAMESPACE=<namespace>
 export TRAIN_IMAGE=<registry>/<namespace>/splat-trainer:latest
 export TRAIN_GPU_COUNT=1
 
-./scripts/submit_gpu_smoke.sh
+./splat/scripts/submit_gpu_smoke.sh
 ```
 
 Then:
@@ -1034,8 +1086,8 @@ include `exports/splat.ply` files with standard Nerfstudio PLY headers (`binary_
 preferred viewer (Meshlab/CloudCompare) to confirm full rendering.
 
 If you want uploads to run as a separate CPU Job (instead of inside the GPU training pod), set
-`SUBMIT_UPLOAD_JOB=1` when calling `./scripts/submit_scene.sh`. This defaults the training job
-to `UPLOAD_S3=0` and runs `upload-<scene>-<run>` after training.
+`SUBMIT_UPLOAD_JOB=1` when calling `./splat/scripts/submit_scene.sh`. This defaults the
+training job to `UPLOAD_S3=0` and runs `upload-<scene>-<run>` after training.
 
 ---
 
@@ -1185,7 +1237,7 @@ Image pull fails with `insufficient_scope` or `ImagePullBackOff`
 - Confirm `IMAGE_PULL_SECRET_NAME` points at a `kubernetes.io/dockerconfigjson` secret that can
   pull from the exact GitLab project path, not just authenticate to the registry host.
 - If you see `pull access denied` for `gitlab-registry.nrp-nautilus.io/ihv-cenic/ihv/...`, make
-  sure the repo-specific `gitlab-git-ihv-cenic` secret is installed in the namespace and the
+  sure the repo-specific `gitlab-registry-push` secret is installed in the namespace and the
   project path exists.
 - Successful host-level auth alone is not enough; the registry can still return
   `insufficient_scope` for a project-level permission mismatch.
@@ -1200,6 +1252,10 @@ Get logs:
 kubectl logs job/colmap-sfm-${SCENE_ID} -c colmap
 kubectl logs job/train-3dgs-${SCENE_ID} -c train
 ```
+
+When the trainer fails, it now prints the failing phase and the tails of the recent logs from
+`/work/logs` (or `${WORK_DIR:-/work}/logs` if you override the working directory), so start
+with the `ns-process-data.log` and `train.log` files before reopening the pod.
 
 Inspect outputs by launching a short-lived debug job that mounts the PVC (avoid long-running
 sleep loops).

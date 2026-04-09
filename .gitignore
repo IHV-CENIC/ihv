@@ -61,6 +61,9 @@ splat/s3-mount/
 # --- Splat: keep Kubernetes Secrets untracked ---
 splat/k8s/secrets/s3-credentials-secret.yaml
 splat/k8s/secrets/image-pull-secret.yaml
+splat/k8s/secrets/gitlab-git-credentials.secret.yaml
+splat/k8s/secrets/gitlab-git-token.yaml
+splat/k8s/secrets/gitlab-registry-from-gitlab-credentials.secret.yaml
 
 # Site-local splat config (bucket/namespace/etc)
 splat/scripts/site_env.sh

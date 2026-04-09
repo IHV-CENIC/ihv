@@ -172,6 +172,7 @@ render_local() {
 			-e "s|__TRAIN_IMAGE__|${TRAIN_IMAGE}|g" \
 			-e "s|__COLMAP_PRESET__|${COLMAP_PRESET}|g" \
 			-e "s|__COLMAP_MATCHING__|${COLMAP_MATCHING:-}|g" \
+			-e "s|__COLMAP_SFM_MODE__|${COLMAP_SFM_MODE:-incremental}|g" \
 			-e "s|__SKIP_SFM_IF_PRESENT__|${SKIP_SFM_IF_PRESENT:-0}|g" \
 			-e "s|__FORCE_SFM__|${FORCE_SFM:-0}|g" \
 			-e "s|__COLMAP_S3_CHECKPOINT_AFTER_PHASES__|${COLMAP_S3_CHECKPOINT_AFTER_PHASES:-0}|g" \
@@ -224,6 +225,7 @@ render_server() {
 			-e "s|__IMAGE_PULL_SECRET_NAME__|${IMAGE_PULL_SECRET_NAME:-}|g" \
 			-e "s|__COLMAP_PRESET__|${COLMAP_PRESET}|g" \
 			-e "s|__COLMAP_MATCHING__|${COLMAP_MATCHING:-}|g" \
+			-e "s|__COLMAP_SFM_MODE__|${COLMAP_SFM_MODE:-incremental}|g" \
 			-e "s|__SKIP_SFM_IF_PRESENT__|${SKIP_SFM_IF_PRESENT:-0}|g" \
 			-e "s|__FORCE_SFM__|${FORCE_SFM:-0}|g" \
 			-e "s|__COLMAP_S3_CHECKPOINT_AFTER_PHASES__|${COLMAP_S3_CHECKPOINT_AFTER_PHASES:-0}|g" \

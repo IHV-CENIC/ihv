@@ -7,6 +7,7 @@ import importlib.util
 import io
 import json
 import os
+import shlex
 import subprocess
 import sys
 import tempfile
@@ -24,6 +25,9 @@ NEXTCLOUD_SHARE_PATH = REPO_ROOT / "scripts" / "nextcloud_share.py"
 LIST_NEXTCLOUD_PATH = REPO_ROOT / "scripts" / "list_nextcloud_share.py"
 BUILD_I360_TABLE_PATH = REPO_ROOT / "scripts" / "build_i360_embedded_table.py"
 MONITOR_TRAINER_BUILD_PATH = REPO_ROOT / "tmp" / "monitor_trainer_build.sh"
+COLMAP_RUNNER_PATH = REPO_ROOT / "splat" / "images" / "colmap-runner" / "run_colmap.sh"
+SCENE_ENV_PATH = REPO_ROOT / "splat" / "scripts" / "scene_env.sh"
+TRAIN_RUNNER_PATH = REPO_ROOT / "splat" / "images" / "splat-trainer" / "run_train.sh"
 
 
 def load_module(module_name: str, module_path: Path):
@@ -274,6 +278,582 @@ class HelperScriptCoverageTests(unittest.TestCase):
         self.assertIn("base=0/0/1 train=1/0/0", result.stdout)
         self.assertTrue(kubectl_output.strip())
         self.assertFalse(sleep_was_called)
+
+    def test_colmap_s3_sync_down_clears_stale_images_before_sync(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            fake_bin = root / "bin"
+            fake_bin.mkdir()
+
+            source_dir = root / "source"
+            source_dir.mkdir()
+            (source_dir / "fresh.JPG").write_bytes(b"jpg")
+
+            images_dir = root / "images"
+            images_dir.mkdir()
+            (images_dir / "stale.TIF").write_bytes(b"stale")
+
+            fake_aws = fake_bin / "aws"
+            fake_aws.write_text(
+                "\n".join(
+                    [
+                        "#!/usr/bin/env bash",
+                        "set -euo pipefail",
+                        "if [[ \"${1:-}\" != 's3' || \"${2:-}\" != 'sync' ]]; then",
+                        "  echo 'unexpected aws invocation' >&2",
+                        "  exit 99",
+                        "fi",
+                        "src=\"$3\"",
+                        "dst=\"$4\"",
+                        "mkdir -p \"$dst\"",
+                        "cp -a \"${FAKE_S3_SRC_DIR%/}/.\" \"${dst%/}/\"",
+                    ]
+                )
+                + "\n",
+                encoding="utf-8",
+            )
+            fake_aws.chmod(fake_aws.stat().st_mode | 0o111)
+
+            result = subprocess.run(
+                [
+                    "bash",
+                    "-c",
+                    "source '" + str(COLMAP_RUNNER_PATH) + "'\n"
+                    "timing_log() { :; }\n"
+                    "export S3_BUCKET=demo-bucket\n"
+                    "export S3_PREFIX_IN=prefix/\n"
+                    "export IMAGES_DIR='" + str(images_dir) + "'\n"
+                    "export FAKE_S3_SRC_DIR='" + str(source_dir) + "'\n"
+                    "s3_sync_down\n",
+                ],
+                cwd=REPO_ROOT,
+                env={
+                    "PATH": f"{fake_bin}:/usr/bin:/bin",
+                },
+                check=False,
+                capture_output=True,
+                text=True,
+            )
+
+            staged_files = sorted(p.name for p in images_dir.iterdir())
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(staged_files, ["fresh.JPG"])
+
+    def test_run_train_rebuilds_dataset_when_marker_missing(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            fake_bin = root / "bin"
+            fake_bin.mkdir()
+
+            fake_rsync = fake_bin / "rsync"
+            fake_rsync.write_text(
+                "\n".join(
+                    [
+                        "#!/usr/bin/env bash",
+                        "set -euo pipefail",
+                        "args=(\"$@\")",
+                        "src=\"${args[$(( $# - 2 ))]}\"",
+                        "dst=\"${args[$(( $# - 1 ))]}\"",
+                        "rm -rf \"$dst\"",
+                        "mkdir -p \"$dst\"",
+                        "cp -a \"${src%/}/.\" \"${dst%/}/\"",
+                    ]
+                )
+                + "\n",
+                encoding="utf-8",
+            )
+            fake_rsync.chmod(fake_rsync.stat().st_mode | 0o111)
+
+            fake_colmap = fake_bin / "colmap"
+            fake_colmap.write_text(
+                "\n".join(
+                    [
+                        "#!/usr/bin/env bash",
+                        "set -euo pipefail",
+                        "if [[ \"${1:-}\" == 'model_analyzer' ]]; then",
+                        "  echo 'Registered images: 7'",
+                        "  exit 0",
+                        "fi",
+                        "echo 'unexpected colmap invocation' >&2",
+                        "exit 99",
+                    ]
+                )
+                + "\n",
+                encoding="utf-8",
+            )
+            fake_colmap.chmod(fake_colmap.stat().st_mode | 0o111)
+
+            images_dir = root / "input" / "images"
+            images_dir.mkdir(parents=True)
+            (images_dir / "frame_00001.JPG").write_bytes(b"jpg")
+
+            colmap_root = root / "input" / "colmap"
+            sparse_model = colmap_root / "sparse" / "0"
+            sparse_model.mkdir(parents=True)
+            (colmap_root / "database.db").write_bytes(b"db")
+            (sparse_model / "dummy.txt").write_text("model", encoding="utf-8")
+
+            dataset_dir = root / "train" / "nerfstudio"
+            for subdir in ["images", "images_2", "images_4", "images_8"]:
+                (dataset_dir / subdir).mkdir(parents=True, exist_ok=True)
+            (dataset_dir / "transforms.json").write_text("stale", encoding="utf-8")
+            (dataset_dir / "images_4" / "frame_00006.JPG").write_bytes(b"stale")
+
+            ns_called = root / "ns_process_data_called.txt"
+            script = f"""
+set -euo pipefail
+source {shlex.quote(str(TRAIN_RUNNER_PATH))}
+log() {{ :; }}
+timing_log() {{ :; }}
+write_versions_json() {{ :; }}
+start_checkpoint_loop() {{ :; }}
+maybe_upload_s3() {{ :; }}
+maybe_upload_logs_s3() {{ :; }}
+cleanup_inputs() {{ :; }}
+ns_process_data() {{
+  test ! -e {shlex.quote(str(dataset_dir / 'images'))}
+  test ! -e {shlex.quote(str(dataset_dir / 'images_2'))}
+  test ! -e {shlex.quote(str(dataset_dir / 'images_4'))}
+  test ! -e {shlex.quote(str(dataset_dir / 'images_8'))}
+  printf 'called\n' > {shlex.quote(str(ns_called))}
+  return 17
+}}
+export PATH={shlex.quote(f"{fake_bin}:/usr/bin:/bin")}
+export METHOD=nerfstudio
+export SKIP_PROCESS_DATA=1
+export WORK_DIR={shlex.quote(str(root))}
+export IMAGES_DIR={shlex.quote(str(images_dir))}
+export COLMAP_OUTPUT_DIR={shlex.quote(str(colmap_root))}
+export NS_DATASET_DIR={shlex.quote(str(dataset_dir))}
+export NS_OUTPUT_ROOT={shlex.quote(str(root / 'out'))}
+export S3_BUCKET=demo
+export S3_PREFIX_OUT=out/
+export UPLOAD_S3=0
+run_nerfstudio
+"""
+
+            result = subprocess.run(
+                ["bash", "-c", script],
+                cwd=REPO_ROOT,
+                check=False,
+                capture_output=True,
+                text=True,
+            )
+
+            self.assertEqual(result.returncode, 17, result.stderr)
+            self.assertTrue(ns_called.exists())
+            self.assertFalse((dataset_dir / "images").exists())
+            self.assertFalse((dataset_dir / "images_2").exists())
+            self.assertFalse((dataset_dir / "images_4").exists())
+            self.assertFalse((dataset_dir / "images_8").exists())
+
+    def test_run_train_rejects_incomplete_dataset_after_process_data(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            fake_bin = root / "bin"
+            fake_bin.mkdir()
+
+            fake_rsync = fake_bin / "rsync"
+            fake_rsync.write_text(
+                "\n".join(
+                    [
+                        "#!/usr/bin/env bash",
+                        "set -euo pipefail",
+                        "args=(\"$@\")",
+                        "src=\"${args[$(( $# - 2 ))]}\"",
+                        "dst=\"${args[$(( $# - 1 ))]}\"",
+                        "rm -rf \"$dst\"",
+                        "mkdir -p \"$dst\"",
+                        "cp -a \"${src%/}/.\" \"${dst%/}/\"",
+                    ]
+                )
+                + "\n",
+                encoding="utf-8",
+            )
+            fake_rsync.chmod(fake_rsync.stat().st_mode | 0o111)
+
+            fake_colmap = fake_bin / "colmap"
+            fake_colmap.write_text(
+                "\n".join(
+                    [
+                        "#!/usr/bin/env bash",
+                        "set -euo pipefail",
+                        "if [[ \"${1:-}\" == 'model_analyzer' ]]; then",
+                        "  echo 'Registered images: 7'",
+                        "  exit 0",
+                        "fi",
+                        "echo 'unexpected colmap invocation' >&2",
+                        "exit 99",
+                    ]
+                )
+                + "\n",
+                encoding="utf-8",
+            )
+            fake_colmap.chmod(fake_colmap.stat().st_mode | 0o111)
+
+            images_dir = root / "input" / "images"
+            images_dir.mkdir(parents=True)
+            for index in range(1, 8):
+                (images_dir / f"frame_{index:05d}.JPG").write_bytes(b"jpg")
+
+            colmap_root = root / "input" / "colmap"
+            sparse_model = colmap_root / "sparse" / "0"
+            sparse_model.mkdir(parents=True)
+            (colmap_root / "database.db").write_bytes(b"db")
+            (sparse_model / "dummy.txt").write_text("model", encoding="utf-8")
+
+            dataset_dir = root / "train" / "nerfstudio"
+            frame_names = [f"frame_{index:05d}.JPG" for index in range(1, 8)]
+            transforms_json = json.dumps(
+                {"frames": [{"file_path": f"images/{name}"} for name in frame_names]},
+                indent=2,
+            )
+            frame_name_list = " ".join(frame_names)
+
+            ns_called = root / "ns_process_data_called.txt"
+            script = f"""
+set -euo pipefail
+source {shlex.quote(str(TRAIN_RUNNER_PATH))}
+log() {{ :; }}
+timing_log() {{ :; }}
+write_versions_json() {{ :; }}
+start_checkpoint_loop() {{ :; }}
+maybe_upload_s3() {{ :; }}
+maybe_upload_logs_s3() {{ :; }}
+cleanup_inputs() {{ :; }}
+ns_process_data() {{
+  mkdir -p {shlex.quote(str(dataset_dir / 'images'))} \
+    {shlex.quote(str(dataset_dir / 'images_2'))} \
+    {shlex.quote(str(dataset_dir / 'images_4'))} \
+    {shlex.quote(str(dataset_dir / 'images_8'))}
+  cat > {shlex.quote(str(dataset_dir / 'transforms.json'))} <<'JSON'
+{transforms_json}
+JSON
+  for subdir in images images_2 images_8; do
+    for frame_name in {frame_name_list}; do
+      printf 'jpg' > {shlex.quote(str(dataset_dir))}/"$subdir"/"$frame_name"
+    done
+  done
+  printf 'jpg' > {shlex.quote(str(dataset_dir))}/images_4/frame_00001.JPG
+  printf 'called\n' > {shlex.quote(str(ns_called))}
+  return 0
+}}
+export PATH={shlex.quote(f"{fake_bin}:/usr/bin:/bin")}
+export METHOD=nerfstudio
+export SKIP_PROCESS_DATA=0
+export WORK_DIR={shlex.quote(str(root))}
+export IMAGES_DIR={shlex.quote(str(images_dir))}
+export COLMAP_OUTPUT_DIR={shlex.quote(str(colmap_root))}
+export NS_DATASET_DIR={shlex.quote(str(dataset_dir))}
+export NS_OUTPUT_ROOT={shlex.quote(str(root / 'out'))}
+export S3_BUCKET=demo
+export S3_PREFIX_OUT=out/
+export UPLOAD_S3=0
+run_nerfstudio
+"""
+
+            result = subprocess.run(
+                ["bash", "-c", script],
+                cwd=REPO_ROOT,
+                check=False,
+                capture_output=True,
+                text=True,
+            )
+
+            self.assertNotEqual(result.returncode, 0, result.stderr)
+            self.assertIn("images_4 is missing 6 frame(s)", result.stderr)
+            self.assertTrue(ns_called.exists())
+            self.assertTrue((dataset_dir / "images").exists())
+            self.assertTrue((dataset_dir / "images_2").exists())
+            self.assertTrue((dataset_dir / "images_4").exists())
+            self.assertTrue((dataset_dir / "images_8").exists())
+            self.assertFalse((dataset_dir / ".ns_process_data_complete").exists())
+
+    def test_run_train_cleans_up_only_after_successful_train(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            fake_bin = root / "bin"
+            fake_bin.mkdir()
+
+            fake_rsync = fake_bin / "rsync"
+            fake_rsync.write_text(
+                "\n".join(
+                    [
+                        "#!/usr/bin/env bash",
+                        "set -euo pipefail",
+                        "args=(\"$@\")",
+                        "src=\"${args[$(( $# - 2 ))]}\"",
+                        "dst=\"${args[$(( $# - 1 ))]}\"",
+                        "rm -rf \"$dst\"",
+                        "mkdir -p \"$dst\"",
+                        "cp -a \"${src%/}/.\" \"${dst%/}/\"",
+                    ]
+                )
+                + "\n",
+                encoding="utf-8",
+            )
+            fake_rsync.chmod(fake_rsync.stat().st_mode | 0o111)
+
+            fake_colmap = fake_bin / "colmap"
+            fake_colmap.write_text(
+                "\n".join(
+                    [
+                        "#!/usr/bin/env bash",
+                        "set -euo pipefail",
+                        "case \"${1:-}\" in",
+                        "  model_analyzer)",
+                        "    echo 'Registered images: 7'",
+                        "    exit 0",
+                        "    ;;",
+                        "esac",
+                        "echo 'unexpected colmap invocation' >&2",
+                        "exit 99",
+                    ]
+                )
+                + "\n",
+                encoding="utf-8",
+            )
+            fake_colmap.chmod(fake_colmap.stat().st_mode | 0o111)
+
+            images_dir = root / "input" / "images"
+            images_dir.mkdir(parents=True)
+            for index in range(1, 8):
+                frame_path = images_dir / f"frame_{index:05d}.JPG"
+                frame_path.write_bytes(b"jpg")
+
+            colmap_root = root / "input" / "colmap"
+            sparse_model = colmap_root / "sparse" / "0"
+            sparse_model.mkdir(parents=True)
+            (colmap_root / "database.db").write_bytes(b"db")
+            (sparse_model / "dummy.txt").write_text("model", encoding="utf-8")
+
+            dataset_dir = root / "train" / "nerfstudio"
+            frame_names = [f"frame_{index:05d}.JPG" for index in range(1, 8)]
+            frames = [{"file_path": f"images/{name}"} for name in frame_names]
+            transforms_json = json.dumps({"frames": frames}, indent=2)
+            frame_name_list = " ".join(frame_names)
+            train_done = root / "train_done.txt"
+            cleanup_called = root / "cleanup_called.txt"
+
+            quoted_train_done = shlex.quote(str(train_done))
+            quoted_cleanup_called = shlex.quote(str(cleanup_called))
+            quoted_dataset_dir = shlex.quote(str(dataset_dir))
+            quoted_images_dir = shlex.quote(str(images_dir))
+            quoted_colmap_root = shlex.quote(str(colmap_root))
+            quoted_work_dir = shlex.quote(str(root))
+            quoted_train_runner = shlex.quote(str(TRAIN_RUNNER_PATH))
+            quoted_path = shlex.quote(f"{fake_bin}:/usr/bin:/bin")
+
+            script = f"""
+set -euo pipefail
+source {quoted_train_runner}
+log() {{ printf '%s\n' "$*" >&2; }}
+timing_log() {{ :; }}
+write_versions_json() {{ :; }}
+start_checkpoint_loop() {{ :; }}
+stop_checkpoint_loop() {{ :; }}
+maybe_upload_s3() {{ :; }}
+maybe_upload_logs_s3() {{ :; }}
+tee() {{
+    if [[ "${1:-}" == "-a" ]]; then
+        shift
+    fi
+    cat >/dev/null
+}}
+cleanup_inputs() {{
+    test -f {quoted_train_done}
+    printf 'cleaned\n' > {quoted_cleanup_called}
+}}
+ns_process_data() {{
+    mkdir -p {quoted_dataset_dir}/images \
+        {quoted_dataset_dir}/images_2 \
+        {quoted_dataset_dir}/images_4 \
+        {quoted_dataset_dir}/images_8
+    cat > {quoted_dataset_dir}/transforms.json <<'JSON'
+{transforms_json}
+JSON
+    for subdir in images images_2 images_4 images_8; do
+        for frame_name in {frame_name_list}; do
+            printf 'jpg' > {quoted_dataset_dir}/"$subdir"/"$frame_name"
+        done
+    done
+    return 0
+}}
+ns_train() {{
+    printf 'trained\n' > {quoted_train_done}
+    return 0
+}}
+export PATH={quoted_path}
+export METHOD=nerfstudio
+export SKIP_PROCESS_DATA=0
+export WORK_DIR={quoted_work_dir}
+export IMAGES_DIR={quoted_images_dir}
+export COLMAP_OUTPUT_DIR={quoted_colmap_root}
+export NS_DATASET_DIR={quoted_dataset_dir}
+export NS_OUTPUT_ROOT={shlex.quote(str(root / 'out'))}
+export S3_BUCKET=demo
+export S3_PREFIX_OUT=out/
+export UPLOAD_S3=0
+run_nerfstudio
+"""
+
+            result = subprocess.run(
+                ["bash", "-c", script],
+                cwd=REPO_ROOT,
+                check=False,
+                capture_output=True,
+                text=True,
+            )
+
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertTrue(train_done.exists())
+            self.assertTrue(cleanup_called.exists())
+
+    def test_run_train_reports_failed_training_log_tail(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            fake_bin = root / "bin"
+            fake_bin.mkdir()
+
+            fake_colmap = fake_bin / "colmap"
+            fake_colmap.write_text(
+                "\n".join(
+                    [
+                        "#!/usr/bin/env bash",
+                        "set -euo pipefail",
+                        "if [[ \"${1:-}\" == 'model_analyzer' ]]; then",
+                        "  echo 'Registered images: 7'",
+                        "  exit 0",
+                        "fi",
+                        "echo 'unexpected colmap invocation' >&2",
+                        "exit 99",
+                    ]
+                )
+                + "\n",
+                encoding="utf-8",
+            )
+            fake_colmap.chmod(fake_colmap.stat().st_mode | 0o111)
+
+            images_dir = root / "input" / "images"
+            images_dir.mkdir(parents=True)
+            (images_dir / "frame_00001.JPG").write_bytes(b"jpg")
+
+            colmap_root = root / "input" / "colmap"
+            sparse_model = colmap_root / "sparse" / "0"
+            sparse_model.mkdir(parents=True)
+            (colmap_root / "database.db").write_bytes(b"db")
+            (sparse_model / "dummy.txt").write_text("model", encoding="utf-8")
+
+            dataset_dir = root / "train" / "nerfstudio"
+            transforms_json = json.dumps(
+                {"frames": [{"file_path": "images/frame_00001.JPG"}]},
+                indent=2,
+            )
+
+            quoted_train_runner = shlex.quote(str(TRAIN_RUNNER_PATH))
+            quoted_fake_path = shlex.quote(f"{fake_bin}:/usr/bin:/bin")
+            quoted_root = shlex.quote(str(root))
+            quoted_images_dir = shlex.quote(str(images_dir))
+            quoted_colmap_root = shlex.quote(str(colmap_root))
+            quoted_dataset_dir = shlex.quote(str(dataset_dir))
+
+            script = f"""
+set -euo pipefail
+source {quoted_train_runner}
+log() {{ printf '%s\n' "$*" >&2; }}
+timing_log() {{ :; }}
+write_versions_json() {{ :; }}
+start_checkpoint_loop() {{ :; }}
+stop_checkpoint_loop() {{ :; }}
+maybe_upload_s3() {{ :; }}
+maybe_upload_logs_s3() {{ :; }}
+cleanup_inputs() {{ :; }}
+ns_process_data() {{
+    mkdir -p {quoted_dataset_dir}/images \
+        {quoted_dataset_dir}/images_2 \
+        {quoted_dataset_dir}/images_4 \
+        {quoted_dataset_dir}/images_8
+    cat > {quoted_dataset_dir}/transforms.json <<'JSON'
+{transforms_json}
+JSON
+    for subdir in images images_2 images_4 images_8; do
+        printf 'jpg' > {quoted_dataset_dir}/"$subdir"/frame_00001.JPG
+    done
+    return 0
+}}
+ns_train() {{
+    printf 'train phase started\n'
+    printf 'ns-train: missing device context\n' >&2
+    return 17
+}}
+export PATH={quoted_fake_path}
+export METHOD=nerfstudio
+export SKIP_PROCESS_DATA=0
+export WORK_DIR={quoted_root}
+export LOCAL_SCRATCH=0
+export IMAGES_DIR={quoted_images_dir}
+export COLMAP_OUTPUT_DIR={quoted_colmap_root}
+export NS_DATASET_DIR={quoted_dataset_dir}
+export NS_OUTPUT_ROOT={shlex.quote(str(root / 'out'))}
+export S3_BUCKET=demo
+export S3_PREFIX_OUT=out/
+export UPLOAD_S3=0
+run_nerfstudio
+"""
+
+            result = subprocess.run(
+                ["bash", "-c", script],
+                cwd=REPO_ROOT,
+                check=False,
+                capture_output=True,
+                text=True,
+            )
+
+            self.assertEqual(result.returncode, 17, result.stderr)
+            self.assertIn("ERROR: ns-train failed with exit 17", result.stderr)
+            self.assertIn("--- tail ", result.stderr)
+            self.assertIn("train phase started", result.stderr)
+            self.assertIn("ns-train: missing device context", result.stderr)
+
+    def test_scene_env_defaults_ns_process_args_for_training(self) -> None:
+        result = subprocess.run(
+            [
+                "bash",
+                "-lc",
+                "source '" + str(SCENE_ENV_PATH) + "' >/dev/null 2>&1\n"
+                "printf '%s' \"${NS_PROCESS_ARGS}\"\n",
+            ],
+            cwd=REPO_ROOT,
+            env=os.environ.copy(),
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.strip(), "--num-downscales 2")
+
+    def test_scene_env_preserves_explicit_ns_process_args(self) -> None:
+        env = os.environ.copy()
+        env["NS_PROCESS_ARGS"] = "--num-downscales 3"
+
+        result = subprocess.run(
+            [
+                "bash",
+                "-lc",
+                "source '" + str(SCENE_ENV_PATH) + "' >/dev/null 2>&1\n"
+                "printf '%s' \"${NS_PROCESS_ARGS}\"\n",
+            ],
+            cwd=REPO_ROOT,
+            env=env,
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.strip(), "--num-downscales 3")
 
     def test_nextcloud_share_helpers_and_recursive_iteration(self) -> None:
         info = NEXTCLOUD_SHARE.parse_nextcloud_share_url(

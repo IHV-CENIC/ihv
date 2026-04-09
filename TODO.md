@@ -1,38 +1,20 @@
 # TODO — Implement the README plan
 
-\***\*DO NOT RUN CONSOLE COMMANDS >1024 BYTES OR PTY HOST WILL CRASH\*\***
+\*\*\*\*DO NOT RUN CONSOLE COMMANDS >1024 BYTES OR PTY HOST WILL CRASH\*\*
 
-\***\*WRITE REUSABLE DEV SCRIPTS TO TMP/ INSTEAD OF PASTING TO CONSOLE\*\***
+\*\*\*\*WRITE REUSABLE DEV SCRIPTS TO TMP/ INSTEAD OF PASTING TO CONSOLE\*\*
 
-\***\*SPLIT FILE EDITS INTO CHUNKS TO AVOID LINT ERRORS\*\***
+\*\*\*\*SPLIT FILE EDITS INTO CHUNKS TO AVOID LINT ERRORS\*\*
 
-\***\*IF YOU HAVE ERRORS AFTER EDITS, INCREMENTAL FIXES NOT BIG ONES\*\***
+\*\*\*\*IF YOU HAVE ERRORS AFTER EDITS, INCREMENTAL FIXES NOT BIG ONES\*\*
 
-\***\*NEVER USE SLEEP COMMANDS >60 SECONDS\*\***
+\*\*\*\*NEVER USE SLEEP COMMANDS >60 SECONDS\*\*
 
-\***\*DON'T BE LAZY!\*\***
+\*\*\*\*DON'T BE LAZY!\*\*
 
 ---
 
 ## Pending Tasks
-
-- [x] audit all project docs and update gitlab auth instructions to reflect the current working
-      setup (especially regarding building/pushing images); ensure no secrets are exposed in
-      repo or docs; ensure any stale information in the docs has been updated - [x] audit all
-      project scripts and code for out-dated gitlab auth methods or secrets and update to
-      reflect the current working setup; ensure no secrets are exposed in repo or code; ensure
-      any stale code has been updated
-
-- [x] files/folders added to .gitignore - confirm that they are removed from repo history and
-      not committed
-
-- [ ] use markdownlint after prettier's formatting rules so that '- [/]' is treated the same as
-      '- [ ]' and '- [x]' for indentation, etc.
-
-- [ ] audit project documentation for accuracy and completeness; confirm that all filenames,
-      paths, and instructions are up to date with the current state of the codebase and
-      workflows; update as needed; ensure that any new scripts or tools added to the repo are
-      reflected in the documentation
 
 - [x] unsorted media script: replace the current set timestamp line (currently showing the time
       it was processed) with a line for the date that set was created; this can be done by
@@ -55,22 +37,10 @@
         recorded videos with gps metadata to the block size and estimate how long it will take
         to record the same blocks/tiers as the drone schedule
 
-- [x] /notebooks folder moved to root; create notebooks/README.md and move all
-      notebook-specific instructions there; update this README to point to that for any
-      notebook-related instructions;
-  - [x] add section to notebook on creating/mounting a rook-cephfs volume for local storage
-        that is persistent (<https://nrp.ai/documentation/userdocs/storage/ceph/>)
-
-- [x] revise the unsorted media processing script to create a json report in s3 bucket
-      ihv-cenic in /\_test/ that is persistent; have it create a tree of files/dirs in the
-      unsorted folder to be processed; then copy/process metadata file by file, deleting the
-      local copies after processing and before copying the next one so the storage used never
-      exceeds the pod's limits; have the json report be persistent - subsequent runs check
-      existing files/folders against the records and track changes/deletions; when scan
-      finished also generate plaintext report as currently, with added section detailing
-      changes/deletions since last scan; confirm the scripts runs successfully and the report
-      is generated and updated correctly; add documentation about the report and how to use it
-      to track the unsorted media processing.
+- [x] revise the unsorted media processing script to flag when a folder contains gps metadata
+      for blocks that aren't adjacent to each other (i.e. if it contains GPS metadata for
+      blocks N and P); perform extra processing to determine where the 'seam' is so the media
+      can be split into separate sets for each block;
 
 - [x] update s3 mount script(s):
   - [x] make sure all project scripts referencing the local s3 mount use ~/mnt/ihv-cenic (and

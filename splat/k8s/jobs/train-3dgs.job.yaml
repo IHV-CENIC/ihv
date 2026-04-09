@@ -31,11 +31,11 @@ spec:
             - name: VIRTUAL_ENV
               value: "/opt/venv"
             - name: PATH
-              value: "/opt/venv/bin:/usr/local/cuda/bin:/usr/local/cuda-12.1/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+              value: "/opt/venv/bin:/usr/local/cuda/bin:/usr/local/cuda-11.8/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
             - name: CUDA_HOME
               value: "/usr/local/cuda"
             - name: LD_LIBRARY_PATH
-              value: "/usr/local/cuda/lib64:/usr/local/cuda-12.1/lib64"
+              value: "/usr/local/cuda/lib64:/usr/local/cuda-11.8/lib64"
             - name: DISABLE_TORCH_COMPILE_ON_OLD_GPUS
               value: "0"
             - name: TORCHDYNAMO_DISABLE
