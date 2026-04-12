@@ -81,7 +81,7 @@ def build_s3_inventory(s3ctx: S3Context) -> dict[str, dict[str, Any]]:
 
     for key in s3ctx.keys:
         if prefix_with_slash and key.startswith(prefix_with_slash):
-            rel = key[len(prefix_with_slash):]
+            rel = key[len(prefix_with_slash) :]
         else:
             rel = key
         rel = rel.strip("/")

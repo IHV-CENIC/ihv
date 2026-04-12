@@ -5,6 +5,8 @@ FROM ${BASE_TRAIN_IMAGE}
 
 WORKDIR /work
 
+COPY pipeline_common.sh /opt/splat/bin/pipeline_common.sh
+COPY nerfstudio_helpers.sh /opt/splat/bin/nerfstudio_helpers.sh
 COPY run_train.sh /opt/splat/bin/run_train.sh
 RUN chmod +x /opt/splat/bin/run_train.sh
 

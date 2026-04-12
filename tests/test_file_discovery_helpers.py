@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from tests.ihv_test_support import load_ihv_source_module
+from tests.test_ihv_module_loaders import load_ihv_source_module
 
 
 class FileDiscoveryHelperTests(unittest.TestCase):

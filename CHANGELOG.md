@@ -2,6 +2,177 @@
 
 ## 2026-04-12
 
+- **Sorter destination-path builder split**: Move the duplicated `IHV_BLOCKS/...` path assembly
+  out of the set-level and chunk-level destination helpers in
+  `scripts/ihv_sorter/set_reports.py` into one shared builder, preserve the current folder-set
+  and per-file destination contracts, and keep the focused sorter reporting slice green
+  (`4 passed`).
+- **Sorter sidecar candidate ranking split**: Move the duplicate keyword-based GPX/CSV/SRT
+  sidecar ranking rule out of the local and S3 sidecar loaders in
+  `scripts/ihv_sorter/gps_parsing.py` and `scripts/ihv_sorter/gps_localization.py` into one
+  shared helper, preserve candidate ordering and cleanup behavior, and keep the focused sorter
+  local + S3 sidecar tests green (`3 passed`).
+- **Indexer config-builder factory split**: Remove the repeated `_build_current_config(...)`
+  closures from the paper, code, image, and video indexers by routing them through one shared
+  builder factory in `mcp/src/ihv/indexing_runtime.py`, preserve the current persisted
+  index-config contracts, and keep the focused indexing helper + media coverage slices green
+  (`7 passed`).
+- **Retrieval search-candidate builder split**: Move the repeated vector-hit and BM25 candidate
+  dict assembly in `mcp/src/ihv/retrieval_runtime.py` behind one typed shared helper, preserve
+  the current search ranking and result payload contracts, and keep the full retrieval runtime
+  test file green (`4 passed`).
+- **Sorter S3 sidecar parser dispatch split**: Remove the duplicate suffix-based GPX/CSV/SRT
+  parser dispatch from `scripts/ihv_sorter/gps_localization.py`, route S3 sidecar parsing
+  through the shared `parse_points_file(...)` helper in `scripts/ihv_sorter/gps_parsing.py`,
+  preserve candidate ordering and sidecar-download cleanup behavior, and keep the focused
+  sorter main-flow slice green (`5 passed`).
+- **Sorter AWS CLI helper split**: Remove the duplicate endpoint-aware AWS CLI base-command
+  builder from `scripts/ihv_sorter/gps_localization.py`, route the sorter S3 download helpers
+  through the existing shared helper in `scripts/ihv_sorter/runtime.py`, preserve the current
+  sorter S3 download command contract, and keep the focused sorter main-flow slice green
+  (`4 passed`).
+- **Retrieval child-filter inline split**: Remove the pure config-forwarding wrapper around
+  `build_child_chunk_filter(...)` in `mcp/src/ihv/retrieval_runtime.py`, inline the
+  config-field callsites, preserve the current hierarchical query-filter behavior, and keep the
+  focused retrieval runtime suite green (`4 passed`).
+- **Indexer skipped-result split**: Move the repeated
+  `IndexingPathResult(status="skipped", doc_id=None, chunks=0, error=...)` construction out of
+  the image and video indexers into a shared helper in `mcp/src/ihv/indexing_runtime.py`,
+  preserve the current extraction-failure error contracts, and keep the focused indexing
+  runtime + media coverage slice green (`4 passed`).
+- **Sorter range compression split**: Move the repeated contiguous-range accumulation and
+  flush-on-boundary logic out of the file-name and label compression helpers in
+  `scripts/ihv_sorter/set_reports.py` into one shared helper, preserve the existing filename
+  chunk and video label range contracts, and keep the focused sorter reporting slice green
+  (`4 passed`).
+- **Sorter GPS parser dispatch split**: Move the repeated coordinate coercion and
+  suffix-to-parser dispatch out of the GPX/CSV/SRT sidecar parsing flow in
+  `scripts/ihv_sorter/gps_parsing.py` into focused shared helpers, preserve the current
+  `(lon, lat)` tuple and sidecar discovery contracts, and keep the focused sorter orchestration
+  slice green (`2 passed`).
+- **Sorter report-line builder split**: Move the repeated typed-field extraction and
+  singular/plural range-line formatting out of the filename chunk, video point chunk, and
+  assignment evidence helpers in `scripts/ihv_sorter/reporting.py` into shared helpers, keep
+  the plaintext sorter report contract stable, and preserve the focused sorter reporting suite
+  (`8 passed`).
+- **HTTP route auth guard split**: Move the repeated request-authorizer guard flow out of the
+  `/health`, `/sse`, `/search`, and `/fetch` routes in `mcp/src/ihv/mcp_server_http.py` into a
+  shared helper, preserve the existing HTTP auth and route-response contracts, and keep the
+  focused MCP helper + server coverage slice green (`10 passed`).
+- **Retrieval payload normalization split**: Move the repeated config-aware child-filter
+  construction and Qdrant payload field normalization inside `mcp/src/ihv/retrieval_runtime.py`
+  into focused shared helpers, keep the MCP-visible search and fetch payload contracts stable,
+  and preserve the focused retrieval + MCP-server coverage slice (`6 passed`).
+- **Chunk-record builder split**: Move the repeated normalized source/doc-id setup and
+  `ChunkRecord` construction out of `mcp/src/ihv/page_chunking.py` and `artifact_chunking.py`
+  into shared helpers in `mcp/src/ihv/chunk_utils.py`, keep the page/code/image/video chunk
+  grouping behavior stable, and preserve the focused chunk-helper + moved-module coverage slice
+  (`12 passed`).
+- **Indexer path post-processing split**: Move the shared processed-result shaping and chunk
+  upsert handoff out of `mcp/src/ihv/indexer.py`, `image_indexer.py`, and `video_indexer.py`
+  into `mcp/src/ihv/indexing_runtime.py`, keep `mcp/src/ihv/indexer_entrypoint_helpers.py`
+  focused on extension/config/discovery wrapper logic, preserve the paper/code/image/video
+  indexing behavior, and keep the focused helper + moved-module coverage slice green
+  (`16 passed`).
+- **Indexer pipeline wrapper split**: Extend `mcp/src/ihv/indexer_entrypoint_helpers.py` so the
+  paper/code/image/video indexers share the outer extension-resolution, index-config assembly,
+  and discovery-to-runtime wrapper flow while keeping the public `index_*` signatures and
+  module-level discovery patch seams stable for the focused moved-module coverage tests
+  (`10 passed`).
+- **Indexer entrypoint helper split**: Extract the repeated extension normalization,
+  processed-result shaping, and discovery-to-runtime handoff out of `mcp/src/ihv/indexer.py`,
+  `image_indexer.py`, and `video_indexer.py` into the new
+  `mcp/src/ihv/indexer_entrypoint_helpers.py` module, keep the public `index_*` signatures
+  stable, and extend the focused runtime/media regression slice (`15 passed`).
+- **Indexer CLI framework split**: Extract the repeated repo-root bootstrap, argparse setup,
+  max-file normalization, and summary-print flow out of `mcp/scripts/index_papers.py`,
+  `index_code.py`, `index_images.py`, and `index_videos.py` into the new shared
+  `mcp/scripts/indexer_cli_framework.py` helper, keep the operator-facing CLI entrypoints
+  stable, and add direct regression coverage for the shared CLI surface (`5 passed`).
+- **Sorter scan-discovery source split**: Extract the duplicated i360 / `m3m` / `mini` /
+  generic source-routing logic out of `scripts/ihv_sorter/scan_discovery.py` into the new
+  `scripts/ihv_sorter/scan_discovery_sources.py` helper module, keep the local filesystem and
+  S3 discovery paths focused on enumeration, add direct regression coverage in
+  `tests/test_sort_unsorted_media_scan_discovery.py`, and preserve the focused sorter
+  discovery/orchestration validation slice (`19 passed`).
+- **MCP server module split**: Extract the env/config parsing, request-auth/middleware flow,
+  and HTTP request/route wiring out of `mcp/src/ihv/mcp_server.py` into focused
+  `mcp_server_config.py`, `mcp_server_auth.py`, and `mcp_server_http.py` helper modules,
+  retarget the focused MCP helper loaders/tests to the new helper home, keep `ihv.mcp_server`
+  limited to server assembly and MCP tool registration, and preserve the focused MCP server
+  validation suite (`7 passed`).
+- **Retrieval runtime search/scoring cleanup**: Review `mcp/src/ihv/indexer.py`, defer
+  indexer-specific changes because the module is already lean, then simplify
+  `mcp/src/ihv/retrieval_runtime.py` by consolidating the dense-query fallback and normalized
+  score-fusion paths behind shared helpers, extend `tests/test_retrieval_runtime.py`, and keep
+  the focused retrieval + MCP-server runtime suite green (`6 passed`).
+- **MCP server auth helper cleanup**: Consolidate the overlapping HTTP auth, API-key
+  extraction, CIDR allowlist checks, and middleware access-control flow in
+  `mcp/src/ihv/mcp_server.py` behind shared `MCPRequestAuthorizer` and
+  `AccessControlMiddleware` helpers, add focused authorizer coverage in
+  `tests/test_mcp_server_config_helpers.py`, and keep the focused MCP server suite green
+  (`7 passed`).
+- **Splat-train helper-script test split**: Replace the 494-line
+  `tests/test_helper_scripts_splat_train.py` monolith with focused
+  `tests/test_helper_scripts_splat_train_dataset.py` and
+  `tests/test_helper_scripts_splat_train_runtime.py` modules at 108 and 131 lines, move the
+  shared shell-fixture builders into the 200-line `tests/test_helper_scripts_test_support.py`,
+  and keep the focused split suite green (`4 passed`).
+- **Sorter runtime/reporting helper split**: Move the report-date selection, output-path
+  disambiguation, output/progress path resolution, source payload shaping, and heartbeat JSON
+  writes out of `scripts/ihv_sorter/runtime.py` into `scripts/ihv_sorter/reporting.py`,
+  retarget the sorter entrypoint, orchestration layer, and focused reporting coverage to the
+  new helper home, reduce `runtime.py` from 498 lines to 360, and keep the focused sorter suite
+  green.
+- **IHV test support module split**: Replace the 539-line `tests/test_ihv_test_support.py`
+  monolith with focused `tests/test_ihv_test_doubles.py` and `tests/test_ihv_module_loaders.py`
+  modules at 310 and 248 lines, retarget the focused tests and shared helper support modules to
+  the new imports, delete the duplicate non-prefixed support files, and keep the full
+  `tests/test_*.py` suite green.
+- **Vendored Blender boundary note**: Exclude `splat/nerfstudio_blender.py` from the
+  first-party oversized-module cleanup sweep because it is third-party vendored code and should
+  remain unchanged.
+- **Test filename cleanup**: Rename the shared first-party test-support modules under `tests/`
+  so they begin with `test_`, retarget the focused test imports and README references to the
+  new paths, and leave pytest's special `conftest.py` and `__init__.py` filenames unchanged.
+- **Retrieval chunking module split**: Replace the 581-line `mcp/src/ihv/chunking.py` monolith
+  with focused `chunk_models.py`, `chunk_utils.py`, `page_chunking.py`, and
+  `artifact_chunking.py` modules at 85, 61, 136, and 194 lines, retarget the retrieval indexers
+  and focused chunking coverage to the new imports, and keep the split suite green.
+- **Helper-script coverage test split**: Replace the 1335-line
+  `tests/test_helper_scripts_coverage.py` monolith with shared helper-script test support plus
+  dedicated metadata, Nextcloud, scene-env, splat-build, and splat-train regression modules at
+  189, 324, 54, 339, and 494 lines, keep the focused split suite green, and fix
+  `splat/images/colmap-runner/run_colmap.sh` to source the shared pipeline helper from the
+  current sibling `splat-trainer/` path.
+- **Moved-module coverage test split**: Replace the 1984-line
+  `tests/test_moved_module_coverage.py` monolith with shared moved-module coverage test support
+  plus dedicated foundation, code-indexer, paper-indexer, MCP-server, and media regression
+  modules at 424, 324, 256, 460, and 398 lines, while keeping the split suite green.
+- **Sorter reporting test module split**: Replace the 1331-line
+  `tests/test_sort_unsorted_media_reporting.py` monolith with shared sorter test support plus
+  dedicated orchestration, set-date, reporting, and main-flow regression modules at 441, 214,
+  425, and 294 lines, while keeping the focused sorter suite green.
+- **Sorter set-date helper submodule split**: Replace `scripts/ihv_sorter/set_dates.py` with
+  `scripts/ihv_sorter/set_date_cache.py` and `scripts/ihv_sorter/set_date_resolution.py`,
+  retarget the sorter orchestration/report-record imports plus the focused sorter-reporting
+  tests to the new helper surfaces, and reduce the oversized set-date helper into 324-line and
+  306-line modules.
+- **Sorter orchestration/output submodule split**: Move the remaining progress-tracking,
+  inventory preparation, set-discovery, per-set processing, and final-output helpers out of
+  `scripts/sort_unsorted_media_by_block.py` into `scripts/ihv_sorter/orchestration.py`,
+  retarget the focused sorter-reporting tests to the extracted module surface, and reduce the
+  main sorter entrypoint from 519 lines to 179.
+- **Splat storage mount helper split**: Split `splat/scripts/storage/mount_s3_local.sh` into
+  `splat/scripts/storage/mount_s3_rclone.sh` and `splat/scripts/storage/mount_s3_s3fs.sh`, keep
+  `mount_s3_local.sh` as the sole operator-facing CLI/dispatch layer, preserve the focused
+  storage mount regression suite, and reduce the entrypoint from 505 lines to 261.
+- **Splat COLMAP/trainer shell helper split**: Extract the shared shell runtime scaffolding out
+  of `splat/images/colmap-runner/run_colmap.sh` and `splat/images/splat-trainer/run_train.sh`
+  into `splat/images/splat-trainer/pipeline_common.sh` plus the stage-specific
+  `colmap_helpers.sh` and `nerfstudio_helpers.sh`, update the image Dockerfiles to copy those
+  helpers into `/opt/splat/bin`, and reduce the entrypoint scripts from 867/888 lines to
+  362/409 lines.
 - **Sorter scan inventory/discovery submodule split**: Replace the former
   `scripts/ihv_sorter/scan.py` monolith with `scripts/ihv_sorter/scan_discovery.py` and
   `scripts/ihv_sorter/scan_inventory.py`, retarget the sorter entrypoint and focused
@@ -200,6 +371,38 @@
 
 ## 2026-04-03
 
+- **HTTP route auth guard split**: Move the repeated request-authorizer guard flow out of the
+  `/health`, `/sse`, `/search`, and `/fetch` routes in `mcp/src/ihv/mcp_server_http.py` into a
+  shared helper, preserve the existing HTTP auth and route-response contracts, and keep the
+  focused MCP helper + server coverage slice green.
+- **HTTP request parser consolidation**: Extract the shared GET-versus-POST field lookup flow
+  in `mcp/src/ihv/mcp_server_http.py` so search and fetch request parsing now share one helper
+  while preserving the existing query fallback order, `top_k` coercion behavior, and HTTP route
+  contracts (`8 passed`).
+- **MCP config responsibility split**: Split the mixed access-control and transport settings in
+  `mcp/src/ihv/mcp_server_config.py` into focused `MCPAccessConfig` and `MCPTransportConfig`
+  loaders, add a shared request-authorizer builder in `mcp/src/ihv/mcp_server_auth.py`, and
+  retarget `mcp/src/ihv/mcp_server.py` plus the focused MCP helper tests to the nested config
+  boundary (`8 passed`).
+- **Env parsing helper consolidation**: Move the duplicated raw integer, float, CSV, and
+  embedding device-id environment parsing out of `mcp/src/ihv/embeddings.py` and
+  `mcp/src/ihv/mcp_server_config.py` into shared parsers in `mcp/src/ihv/env_helpers.py`,
+  remove the module-local wrapper helpers, and retarget the focused embedding/MCP helper tests
+  to the shared parser surface (`22 passed`).
+- **Retrieval/MCP result-formatting split**: Move the shared search/fetch payload shaping,
+  missing-fetch payloads, and MCP text-response wrapping out of
+  `mcp/src/ihv/retrieval_runtime.py`, `mcp/src/ihv/mcp_server.py`, and
+  `mcp/src/ihv/mcp_server_http.py` into the new `mcp/src/ihv/result_formatting.py` module,
+  while preserving the existing runtime, HTTP, and MCP response contracts (`9 passed`).
+- **Chunking sliding-window helper split**: Move the duplicated token-target and overlap-carry
+  loop out of `mcp/src/ihv/page_chunking.py` and `mcp/src/ihv/artifact_chunking.py` into the
+  shared `mcp/src/ihv/chunk_utils.py` helper, keep `chunk_pages()` and `chunk_video_segments()`
+  signatures stable, and preserve the focused chunking regression slice (`8 passed`).
+- **Video extraction module split**: Move the ffprobe/ffmpeg/Whisper helpers, timestamp
+  labeling, and transcript/keyframe segment builders out of `mcp/src/ihv/video_indexer.py` into
+  the new `mcp/src/ihv/video_extract.py` module, keep `index_videos()` focused on orchestration
+  and upsert flow, and preserve the focused video extraction/chunking/media regression slice
+  (`7 passed`).
 - **Unsorted media seam hints**: Teach `scripts/sort_unsorted_media_by_block.py` to flag folder
   sets whose GPS metadata spans non-adjacent blocks, and record the split boundary in both the
   plaintext and JSON reports.
@@ -219,14 +422,9 @@
   only keeps a safe example manifest, while preserving the current PAT-based helper/docs flow
   and the in-cluster secret naming conventions already used by the build scripts.
 
-## 2026-03-16
-
-- **Flight planning**: Extend the GIS planning doc and reusable schedule helper with i360
-  recording estimates based on the checked-in GPS-backed H5 videos, adding per-block i360
-  timings plus tier and cadence guidance alongside the existing drone schedule.
-- **Flight planning**: Refine the drone schedule tiers so non-bearing block `I` drops out of
-  the weekly sensor tier, collapse the plan from four tiers to three, and recompute the tier
-  totals and cadence guidance from the updated schedule model.
+- **Flight planning refinement**: Remove the weekly sensor tier, collapse the plan from four
+  tiers to three, and recompute the tier totals and cadence guidance from the updated schedule
+  model.
 - **Flight planning**: Add a GIS-backed drone flight schedule that combines the new sensor CSV,
   KMZ block styling, and acreage-scaled flight-time estimates into priority tiers, per-block
   estimates, and cadence options; add a reusable temp analysis helper for recomputing the plan.

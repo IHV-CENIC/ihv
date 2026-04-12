@@ -1,36 +1,21 @@
-"""Media-discovery helpers for the unsorted-media sorter."""
+"""Media-discovery entrypoints for the unsorted-media sorter."""
 
 from __future__ import annotations
 
 import os
-import re
 import subprocess
 from pathlib import Path
 
 from ihv_sorter.models import MediaSet, S3Context
-
-IMAGE_EXTS = {
-    ".jpg",
-    ".jpeg",
-    ".png",
-    ".heic",
-    ".dng",
-    ".tif",
-    ".tiff",
-}
-VIDEO_EXTS = {".mp4", ".mov", ".m4v", ".insv", ".avi", ".mkv"}
-MEDIA_EXTS = IMAGE_EXTS | VIDEO_EXTS
-VID_KEY_RE = re.compile(r"^(VID_\d{8}_\d{6}_\d{2}_\d{3})", re.IGNORECASE)
-
-
-def canonical_i360_video_key(name: str) -> str:
-    """Return canonical capture key like VID_YYYYMMDD_HHMMSS_00_NNN if present."""
-
-    base = Path(name).stem
-    match = VID_KEY_RE.match(base)
-    if not match:
-        return ""
-    return match.group(1).upper()
+from ihv_sorter.scan_discovery_sources import (
+    IMAGE_EXTS,
+    MEDIA_EXTS,
+    VIDEO_EXTS,
+    build_drone_source_sets,
+    build_generic_folder_sets,
+    build_i360_video_sets,
+    canonical_i360_video_key,
+)
 
 
 def collect_media_files(root: Path, recursive: bool = True) -> list[Path]:
@@ -76,6 +61,25 @@ def collect_media_files_via_find(root: Path, recursive: bool) -> list[Path]:
     return files
 
 
+def _extend_sets(
+    sets: list[MediaSet],
+    discovered_sets: list[MediaSet],
+    *,
+    max_sets: int,
+) -> bool:
+    """Append discovered sets while respecting the requested maximum count."""
+    if max_sets <= 0:
+        sets.extend(discovered_sets)
+        return False
+
+    remaining = max_sets - len(sets)
+    if remaining <= 0:
+        return True
+
+    sets.extend(discovered_sets[:remaining])
+    return len(sets) >= max_sets
+
+
 def discover_sets_from_s3(
     s3ctx: S3Context,
     max_sets: int = 0,
@@ -88,7 +92,7 @@ def discover_sets_from_s3(
     prefix_with_slash = f"{prefix}/" if prefix else ""
     for key in s3ctx.keys:
         if prefix_with_slash and key.startswith(prefix_with_slash):
-            rel = key[len(prefix_with_slash):]
+            rel = key[len(prefix_with_slash) :]
         else:
             rel = key
         rel = rel.strip("/")
@@ -111,48 +115,23 @@ def discover_sets_from_s3(
         ]
 
         if src_lower == "i360":
-            videos = [
-                s3ctx.virtual_root / rel
-                for rel in src_keys
-                if Path(rel).suffix.lower() in VIDEO_EXTS
-            ]
-            videos.sort(
-                key=lambda path: (
-                    0 if path.suffix.lower() == ".insv" else 1,
-                    0 if path.name.upper().startswith("VID_") else 1,
-                    path.name,
-                )
-            )
-
-            chosen_by_key: dict[str, Path] = {}
-            passthrough: list[Path] = []
-            for video in videos:
-                key = canonical_i360_video_key(video.name)
-                if not key:
-                    passthrough.append(video)
-                    continue
-                existing = chosen_by_key.get(key)
-                if existing is None:
-                    chosen_by_key[key] = video
-                    continue
-                if existing.suffix.lower() != ".insv" and video.suffix.lower() == ".insv":
-                    chosen_by_key[key] = video
-
-            videos = sorted(chosen_by_key.values(), key=lambda path: path.name) + passthrough
-            for video in videos:
-                sets.append(
-                    MediaSet(
-                        source=source_name,
-                        mode="i360-video-set",
-                        set_path=video,
-                        media_files=[video],
-                    )
-                )
-                if max_sets > 0 and len(sets) >= max_sets:
-                    return sets
+            if _extend_sets(
+                sets,
+                build_i360_video_sets(
+                    source_name,
+                    [
+                        s3ctx.virtual_root / rel
+                        for rel in src_keys
+                        if Path(rel).suffix.lower() in VIDEO_EXTS
+                    ],
+                ),
+                max_sets=max_sets,
+            ):
+                return sets
             continue
 
         if src_lower in {"m3m", "mini"}:
+            child_media_files: dict[Path, list[Path]] = {}
             child_dirs = sorted(
                 {
                     rel.split("/", 2)[1]
@@ -170,79 +149,43 @@ def discover_sets_from_s3(
                     and rel.count("/") == 2
                     and Path(rel).suffix.lower() in MEDIA_EXTS
                 ]
-                if not child_root_media:
-                    continue
-                child_root_media.sort(key=lambda path: path.name)
-                videos = [
-                    path for path in child_root_media if path.suffix.lower() in VIDEO_EXTS
-                ]
-                images = [
-                    path for path in child_root_media if path.suffix.lower() in IMAGE_EXTS
-                ]
-
-                for video in videos:
-                    sets.append(
-                        MediaSet(
-                            source=source_name,
-                            mode="i360-video-set",
-                            set_path=video,
-                            media_files=[video],
-                        )
+                if child_root_media:
+                    child_media_files[s3ctx.virtual_root / source_name / child] = (
+                        child_root_media
                     )
-                    if max_sets > 0 and len(sets) >= max_sets:
-                        return sets
-
-                if images:
-                    sets.append(
-                        MediaSet(
-                            source=source_name,
-                            mode="folder-set",
-                            set_path=s3ctx.virtual_root / source_name / child,
-                            media_files=images,
-                        )
-                    )
-                if max_sets > 0 and len(sets) >= max_sets:
-                    return sets
 
             loose_media = [
                 s3ctx.virtual_root / rel
-                for rel in rel_keys
+                for rel in src_keys
                 if rel.startswith(src_prefix)
                 and rel.count("/") == 1
                 and Path(rel).suffix.lower() in MEDIA_EXTS
             ]
-            if loose_media:
-                loose_media.sort(key=lambda path: path.name)
-                sets.append(
-                    MediaSet(
-                        source=source_name,
-                        mode="folder-set",
-                        set_path=s3ctx.virtual_root / source_name,
-                        media_files=loose_media,
-                    )
-                )
-                if max_sets > 0 and len(sets) >= max_sets:
-                    return sets
+            if _extend_sets(
+                sets,
+                build_drone_source_sets(
+                    source_name,
+                    source_root=s3ctx.virtual_root / source_name,
+                    child_media_files=child_media_files,
+                    loose_media=loose_media,
+                ),
+                max_sets=max_sets,
+            ):
+                return sets
             continue
 
-        folders: dict[str, list[Path]] = {}
+        folders: dict[Path, list[Path]] = {}
         for rel in src_keys:
             if Path(rel).suffix.lower() not in MEDIA_EXTS:
                 continue
-            folder_rel = str(Path(rel).parent)
-            folders.setdefault(folder_rel, []).append(s3ctx.virtual_root / rel)
-        for folder_rel in sorted(folders):
-            media_files = sorted(folders[folder_rel], key=lambda path: path.name)
-            sets.append(
-                MediaSet(
-                    source=source_name,
-                    mode="folder-set",
-                    set_path=s3ctx.virtual_root / folder_rel,
-                    media_files=media_files,
-                )
-            )
-            if max_sets > 0 and len(sets) >= max_sets:
-                return sets
+            folder_path = s3ctx.virtual_root / Path(rel).parent
+            folders.setdefault(folder_path, []).append(s3ctx.virtual_root / rel)
+        if _extend_sets(
+            sets,
+            build_generic_folder_sets(source_name, folders),
+            max_sets=max_sets,
+        ):
+            return sets
 
     return sets
 
@@ -265,116 +208,69 @@ def discover_sets(
             continue
 
         if src_lower == "i360":
-            videos = [
-                path
-                for path in collect_media_files_via_find(source_dir, recursive=True)
-                if path.suffix.lower() in VIDEO_EXTS
-            ]
-            videos.sort(
-                key=lambda path: (
-                    0 if path.suffix.lower() == ".insv" else 1,
-                    0 if path.name.upper().startswith("VID_") else 1,
-                    path.name,
-                )
-            )
-
-            chosen_by_key: dict[str, Path] = {}
-            passthrough: list[Path] = []
-            for video in videos:
-                key = canonical_i360_video_key(video.name)
-                if not key:
-                    passthrough.append(video)
-                    continue
-                existing = chosen_by_key.get(key)
-                if existing is None:
-                    chosen_by_key[key] = video
-                    continue
-                if existing.suffix.lower() != ".insv" and video.suffix.lower() == ".insv":
-                    chosen_by_key[key] = video
-
-            videos = sorted(chosen_by_key.values(), key=lambda path: path.name) + passthrough
-            for video in videos:
-                sets.append(
-                    MediaSet(
-                        source=source_dir.name,
-                        mode="i360-video-set",
-                        set_path=video,
-                        media_files=[video],
-                    )
-                )
-                if max_sets > 0 and len(sets) >= max_sets:
-                    return sets
+            if _extend_sets(
+                sets,
+                build_i360_video_sets(
+                    source_dir.name,
+                    [
+                        path
+                        for path in collect_media_files_via_find(source_dir, recursive=True)
+                        if path.suffix.lower() in VIDEO_EXTS
+                    ],
+                ),
+                max_sets=max_sets,
+            ):
+                return sets
             continue
 
         if src_lower in {"m3m", "mini"}:
+            child_media_files: dict[Path, list[Path]] = {}
             child_dirs = [path for path in sorted(source_dir.iterdir()) if path.is_dir()]
             for child_dir in child_dirs:
                 folder_media_files = collect_media_files_via_find(child_dir, recursive=False)
-                if not folder_media_files:
-                    continue
-                videos = [
-                    path for path in folder_media_files if path.suffix.lower() in VIDEO_EXTS
-                ]
-                images = [
-                    path for path in folder_media_files if path.suffix.lower() in IMAGE_EXTS
-                ]
-
-                for video in videos:
-                    sets.append(
-                        MediaSet(
-                            source=source_dir.name,
-                            mode="i360-video-set",
-                            set_path=video,
-                            media_files=[video],
-                        )
-                    )
-                    if max_sets > 0 and len(sets) >= max_sets:
-                        return sets
-
-                if images:
-                    sets.append(
-                        MediaSet(
-                            source=source_dir.name,
-                            mode="folder-set",
-                            set_path=child_dir,
-                            media_files=images,
-                        )
-                    )
-                if max_sets > 0 and len(sets) >= max_sets:
-                    return sets
+                if folder_media_files:
+                    child_media_files[child_dir] = folder_media_files
 
             loose_media = collect_media_files_via_find(source_dir, recursive=False)
-            if loose_media:
-                sets.append(
-                    MediaSet(
-                        source=source_dir.name,
-                        mode="folder-set",
-                        set_path=source_dir,
-                        media_files=loose_media,
-                    )
-                )
-                if max_sets > 0 and len(sets) >= max_sets:
-                    return sets
+            if _extend_sets(
+                sets,
+                build_drone_source_sets(
+                    source_dir.name,
+                    source_root=source_dir,
+                    child_media_files=child_media_files,
+                    loose_media=loose_media,
+                ),
+                max_sets=max_sets,
+            ):
+                return sets
             continue
 
+        folders: dict[Path, list[Path]] = {}
         for dirpath, _, filenames in os.walk(source_dir):
             media_files = [
                 Path(dirpath) / name
                 for name in filenames
                 if (Path(dirpath) / name).suffix.lower() in MEDIA_EXTS
             ]
-            if not media_files:
-                continue
-            media_files.sort(key=lambda path: path.name)
-            sets.append(
-                MediaSet(
-                    source=source_dir.name,
-                    mode="folder-set",
-                    set_path=Path(dirpath),
-                    media_files=media_files,
-                )
-            )
-            if max_sets > 0 and len(sets) >= max_sets:
-                return sets
+            if media_files:
+                folders[Path(dirpath)] = media_files
+        if _extend_sets(
+            sets,
+            build_generic_folder_sets(source_dir.name, folders),
+            max_sets=max_sets,
+        ):
+            return sets
 
     return sets
+
+
+__all__ = [
+    "IMAGE_EXTS",
+    "MEDIA_EXTS",
+    "VIDEO_EXTS",
+    "canonical_i360_video_key",
+    "collect_media_files",
+    "collect_media_files_via_find",
+    "discover_sets",
+    "discover_sets_from_s3",
+]

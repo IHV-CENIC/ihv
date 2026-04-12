@@ -50,8 +50,14 @@ profiles, and notebook storage guidance.
 The retrieval side of the repo is a self-hosted RAG stack with these core pieces:
 
 - Qdrant stores vectors plus structured metadata.
-- [mcp/src/ihv/mcp_server.py](mcp/src/ihv/mcp_server.py) exposes exactly two MCP tools:
-  `search` and `fetch`.
+- [mcp/src/ihv/mcp_server.py](mcp/src/ihv/mcp_server.py) remains the MCP entrypoint and exposes
+  exactly two MCP tools: `search` and `fetch`.
+- Transport helpers for that server now live alongside it in
+  [mcp/src/ihv/mcp_server_config.py](mcp/src/ihv/mcp_server_config.py),
+  [mcp/src/ihv/mcp_server_auth.py](mcp/src/ihv/mcp_server_auth.py), and
+  [mcp/src/ihv/mcp_server_http.py](mcp/src/ihv/mcp_server_http.py), which keep config, access
+  control, and HTTP route wiring separate from server assembly, with nested access/transport
+  config loaders now keeping auth-only settings out of the retrieval/runtime config surface.
 - Indexing helpers under `mcp/scripts/` populate collections from papers, code, images, and
   video.
 - Kubernetes manifests under `mcp/k8s/` deploy Qdrant, the server, ingress, scheduled jobs, and
@@ -63,12 +69,19 @@ Shared `fastembed` runtime settings for the MCP server and all retrieval indexer
 when you need to tune embedding throughput or recover from a stale optimized-model cache.
 
 Shared environment parsing helpers for the same retrieval stack now live in
-[mcp/src/ihv/env_helpers.py](mcp/src/ihv/env_helpers.py), which keeps boolean env-flag parsing
-semantics aligned across the embedding runtime and MCP server.
+[mcp/src/ihv/env_helpers.py](mcp/src/ihv/env_helpers.py), which keeps boolean, integer, float,
+CSV, and embedding device-id env parsing semantics aligned across the embedding runtime and MCP
+server.
 
 Shared subprocess helpers for shell-driven retrieval utilities now live in
 [mcp/src/ihv/subprocess_helpers.py](mcp/src/ihv/subprocess_helpers.py), which keeps required
 binary lookup and captured process execution aligned across the video indexing path.
+
+Shared video extraction helpers now live in
+[mcp/src/ihv/video_extract.py](mcp/src/ihv/video_extract.py), which keeps ffprobe/ffmpeg
+probing, audio extraction, Whisper transcription, timestamp labeling, and transcript/keyframe
+segment shaping separate from the higher-level `index_videos()` orchestration in
+[mcp/src/ihv/video_indexer.py](mcp/src/ihv/video_indexer.py).
 
 Shared Qdrant client/bootstrap helpers for the same retrieval stack now live in
 [mcp/src/ihv/qdrant_helpers.py](mcp/src/ihv/qdrant_helpers.py), which keeps env-driven client
@@ -79,9 +92,24 @@ aligned across the papers/code/image/video indexers, MCP server, and batch upser
 Shared retrieval indexer state/config/runtime helpers now live in
 [mcp/src/ihv/indexing_runtime.py](mcp/src/ihv/indexing_runtime.py), which keeps state-file
 loading/saving, shared config-signature assembly, config-change detection, embedder/client
-setup, the shared per-file indexing loop, the shared indexing entrypoint factory,
-unchanged-file skips, and per-document state persistence aligned across the
+setup, the shared per-file indexing loop, unchanged-file skips, processed-result shaping,
+per-path chunk upsert handoff, and per-document state persistence aligned across the
 papers/code/image/video indexers.
+
+Shared retrieval indexer wrapper helpers now live in
+[mcp/src/ihv/indexer_entrypoint_helpers.py](mcp/src/ihv/indexer_entrypoint_helpers.py), which
+keeps extension resolution, outer index-config assembly, and the discovery-to-runtime wrapper
+flow aligned across the paper/code/image/video indexers while leaving extraction, chunking, and
+post-chunk result/upsert behavior in their artifact-specific or runtime modules.
+
+Shared retrieval chunk records and chunk builders now live across
+[mcp/src/ihv/chunk_models.py](mcp/src/ihv/chunk_models.py),
+[mcp/src/ihv/chunk_utils.py](mcp/src/ihv/chunk_utils.py),
+[mcp/src/ihv/page_chunking.py](mcp/src/ihv/page_chunking.py), and
+[mcp/src/ihv/artifact_chunking.py](mcp/src/ihv/artifact_chunking.py), which keeps the stable
+chunk schema, normalized chunk-document context, shared `ChunkRecord` builders, ID/path
+helpers, the shared sliding-window overlap grouping logic, page text packing, and code/image/
+video chunk assembly aligned without a single oversized chunking module.
 
 Shared retrieval file-discovery helpers now live in
 [mcp/src/ihv/file_discovery.py](mcp/src/ihv/file_discovery.py), which keeps extension matching,
@@ -90,8 +118,14 @@ video ingestion paths.
 
 Shared retrieval search/fetch pipeline helpers now live in
 [mcp/src/ihv/retrieval_runtime.py](mcp/src/ihv/retrieval_runtime.py), which keeps hierarchical
-child filtering, BM25 refresh, vector/keyword score fusion, reranking, parent deduplication,
-and parent payload fetch behavior aligned behind the MCP server transport layer.
+child filtering, config-aware child-filter reuse, BM25 refresh, shared payload-field
+normalization, vector/keyword score fusion, reranking, parent deduplication, and parent payload
+fetch behavior aligned behind the MCP server transport layer.
+
+Shared retrieval result-formatting helpers now live in
+[mcp/src/ihv/result_formatting.py](mcp/src/ihv/result_formatting.py), which keeps the shared
+search result shape, fetch payload assembly, HTTP not-found payloads, and MCP text-response
+wrapping aligned between `retrieval_runtime.py`, `mcp_server.py`, and `mcp_server_http.py`.
 
 Use [mcp/README.md](mcp/README.md) for image builds, Kubernetes deployment, ingestion, and
 smoke testing.
@@ -161,6 +195,11 @@ export AWS_SECRET_ACCESS_KEY='...'
 # Linux alternative for root mode (mount whole bucket with s3fs):
 # ./splat/scripts/storage/mount_s3_local.sh --mode root --use-s3fs
 ```
+
+The public entrypoint remains `./splat/scripts/storage/mount_s3_local.sh`; the backend-specific
+`rclone` and `s3fs` execution paths now live in sibling helper libraries under
+`splat/scripts/storage/` so the CLI and defaults stay centralized without keeping every mount
+branch in one oversized shell script.
 
 By default, this mounts:
 
@@ -233,16 +272,30 @@ This repo currently uses config-driven validation rather than a `Makefile`.
 
 - Python lint: `./.venv/bin/python -m ruff check mcp/src mcp/scripts scripts tests`
 - Tests with coverage:
-  `./.venv/bin/python -m pytest tests/test_embedding_runtime_helpers.py tests/test_file_discovery_helpers.py tests/test_indexing_runtime_helpers.py tests/test_qdrant_helpers.py tests/test_retrieval_runtime.py tests/test_sort_unsorted_media_reporting.py tests/test_video_chunking.py tests/test_moved_module_coverage.py tests/test_helper_scripts_coverage.py --cov=mcp/src --cov=scripts --cov-report=term-missing`
+  `./.venv/bin/python -m pytest tests/test_embedding_runtime_helpers.py tests/test_file_discovery_helpers.py tests/test_indexing_runtime_helpers.py tests/test_qdrant_helpers.py tests/test_retrieval_runtime.py tests/test_sort_unsorted_media_*.py tests/test_video_chunking.py tests/test_moved_module_coverage_*.py tests/test_helper_scripts_*.py --cov=mcp/src --cov=scripts --cov-report=term-missing`
 - Formatting: `npm run format:check`
 
 Focused helper-script coverage check:
 
-- `./.venv/bin/python -m coverage run -m pytest tests/test_helper_scripts_coverage.py`
-- `./.venv/bin/python -m coverage report --include='scripts/nextcloud_share.py,scripts/list_nextcloud_share.py'`
+- `./.venv/bin/python -m coverage run -m pytest tests/test_helper_scripts_*.py`
+- `./.venv/bin/python -m coverage report --include='scripts/build_i360_embedded_table.py,scripts/check_k8s_resource_ratio.py,scripts/nextcloud_share.py,scripts/list_nextcloud_share.py'`
 
 Pytest path bootstrap for the moved `ihv` package lives in `tests/conftest.py`, which adds
 `mcp/src` to `sys.path` for repository tests.
+
+Shared repo/module loader helpers for the focused test suite now live in
+`tests/test_ihv_module_loaders.py`, while reusable fake Qdrant, HTTP, MCP, and retrieval
+runtime doubles now live in `tests/test_ihv_test_doubles.py`.
+
+The focused moved-module regression coverage now lives in
+`tests/test_moved_module_coverage_*.py`, with shared Qdrant/path stub support in
+`tests/test_moved_module_coverage_test_support.py` and dedicated files for the
+foundation/image, code-indexer, paper-indexer, MCP-server, and PDF/video surfaces.
+
+The focused helper-script regression coverage now lives in `tests/test_helper_scripts_*.py`,
+with shared script/module loading in `tests/test_helper_scripts_test_support.py` and dedicated
+files for metadata/K8s helpers, Nextcloud helpers, scene-env defaults, splat build scripts, and
+splat trainer flows.
 
 ## GitLab push helper
 
@@ -301,12 +354,15 @@ The unsorted-media sorter lives in `scripts/sort_unsorted_media_by_block.py`. It
 two report outputs for each scan:
 
 The entrypoint remains that script, while the extracted helper modules under
-`scripts/ihv_sorter/` now hold the shared sorter dataclasses, set-date resolution, per-set
-routing/report-record assembly, report-output logic, runtime/bootstrap helpers for CLI parsing,
-S3 input resolution, exiftool selection, output/progress path shaping, and heartbeat writes,
-dedicated scan-discovery and scan-inventory helpers for media-set discovery, local and S3
-inventory loading, inventory tree/diff generation, and persisted JSON report-state loading,
-plus a split GPS/KML helper stack with dedicated modules for polygon/track parsing and
+`scripts/ihv_sorter/` now hold the shared sorter dataclasses, split set-date cache and
+resolution helpers, per-set routing/report-record assembly, report-output logic plus
+report-date/path resolution, source payload shaping, and heartbeat writes, a dedicated
+orchestration module for progress tracking, inventory preparation, set discovery, per-set
+processing, and final summary writes, focused runtime/bootstrap helpers for CLI parsing,
+filesystem and S3 input resolution, path validation, exiftool selection, and source
+normalization, dedicated scan-discovery and scan-inventory helpers for media-set discovery,
+local and S3 inventory loading, inventory tree/diff generation, and persisted JSON report-state
+loading, plus a split GPS/KML helper stack with dedicated modules for polygon/track parsing and
 sampling, S3 media localization, and per-set block assignment that used to live inline first in
 the main sorter and later in one large GPS helper.
 
@@ -351,6 +407,10 @@ refreshed JSON back under `_test/`. The persistent JSON now also carries a `medi
 section keyed by S3 key plus ETag so unchanged objects can reuse previously derived capture
 dates. During long in-cluster runs, the Job periodically uploads the partial text report and a
 small `unsorted_media_progress.json` heartbeat file under the same output prefix.
+
+The focused sorter regression coverage now lives in `tests/test_sort_unsorted_media_*.py`, with
+shared module loading in `tests/test_sort_unsorted_media_test_support.py` and separate files
+for the orchestration, set-date, reporting, and main-flow surfaces.
 
 Concrete manual run command:
 

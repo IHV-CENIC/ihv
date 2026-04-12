@@ -7,8 +7,10 @@ import re
 import subprocess
 import xml.etree.ElementTree as ET
 from pathlib import Path
+from typing import SupportsFloat
 
 VIDEO_EXTS = {".mp4", ".mov", ".m4v", ".insv", ".avi", ".mkv"}
+SIDECAR_RANKING_KEYWORDS = ("geo", "gps", "flight", "track")
 
 
 def polygon_bounds(
@@ -98,6 +100,30 @@ def blocks_for_point(
     return hits
 
 
+def append_point(
+    points: list[tuple[float, float]],
+    *,
+    lat_raw: str | SupportsFloat,
+    lon_raw: str | SupportsFloat,
+) -> None:
+    """Append one `(lon, lat)` point when the raw coordinate values are parseable."""
+    try:
+        lat = float(lat_raw)
+        lon = float(lon_raw)
+    except (TypeError, ValueError):
+        return
+    points.append((lon, lat))
+
+
+def sidecar_candidate_sort_key(path: Path | str) -> tuple[int, str]:
+    """Prefer keyword-bearing sidecar names before the regular filename sort order."""
+    name = Path(path).name.lower()
+    return (
+        0 if any(keyword in name for keyword in SIDECAR_RANKING_KEYWORDS) else 1,
+        name,
+    )
+
+
 def parse_gpx_points(path: Path) -> list[tuple[float, float]]:
     try:
         tree = ET.parse(path)
@@ -113,12 +139,7 @@ def parse_gpx_points(path: Path) -> list[tuple[float, float]]:
         lon_raw = elem.attrib.get("lon")
         if not lat_raw or not lon_raw:
             continue
-        try:
-            lat = float(lat_raw)
-            lon = float(lon_raw)
-        except ValueError:
-            continue
-        points.append((lon, lat))
+        append_point(points, lat_raw=lat_raw, lon_raw=lon_raw)
     return points
 
 
@@ -140,12 +161,11 @@ def parse_csv_points(path: Path) -> list[tuple[float, float]]:
                 return []
 
             for row in reader:
-                try:
-                    lat = float((row.get(lat_field) or "").strip())
-                    lon = float((row.get(lon_field) or "").strip())
-                except ValueError:
-                    continue
-                points.append((lon, lat))
+                append_point(
+                    points,
+                    lat_raw=(row.get(lat_field) or "").strip(),
+                    lon_raw=(row.get(lon_field) or "").strip(),
+                )
     except OSError:
         return []
 
@@ -168,12 +188,11 @@ def parse_srt_points(path: Path) -> list[tuple[float, float]]:
         lat_match = lat_pat.search(line)
         lon_match = lon_pat.search(line)
         if lat_match and lon_match:
-            try:
-                lat = float(lat_match.group(1))
-                lon = float(lon_match.group(1))
-            except ValueError:
-                continue
-            points.append((lon, lat))
+            append_point(
+                points,
+                lat_raw=lat_match.group(1),
+                lon_raw=lon_match.group(1),
+            )
             continue
 
         pair_match = pair_pat.search(line)
@@ -186,9 +205,24 @@ def parse_srt_points(path: Path) -> list[tuple[float, float]]:
             continue
 
         if abs(first) <= 90 and abs(second) <= 180:
-            points.append((second, first))
+            append_point(points, lat_raw=first, lon_raw=second)
 
     return points
+
+
+GPS_POINT_PARSERS = {
+    ".csv": parse_csv_points,
+    ".gpx": parse_gpx_points,
+    ".srt": parse_srt_points,
+}
+
+
+def parse_points_file(path: Path) -> list[tuple[float, float]]:
+    """Parse a supported GPS sidecar file based on its suffix."""
+    parser = GPS_POINT_PARSERS.get(path.suffix.lower())
+    if parser is None:
+        return []
+    return parser(path)
 
 
 def parse_folder_sidecar_points(folder: Path) -> list[tuple[float, float]]:
@@ -198,25 +232,10 @@ def parse_folder_sidecar_points(folder: Path) -> list[tuple[float, float]]:
     for ext in ("*.csv", "*.gpx", "*.srt"):
         candidates.extend(sorted(folder.glob(ext)))
 
-    candidates.sort(
-        key=lambda path: (
-            0
-            if any(
-                keyword in path.name.lower()
-                for keyword in ("geo", "gps", "flight", "track")
-            )
-            else 1,
-            path.name.lower(),
-        )
-    )
+    candidates.sort(key=sidecar_candidate_sort_key)
 
     for candidate in candidates:
-        if candidate.suffix.lower() == ".csv":
-            points = parse_csv_points(candidate)
-        elif candidate.suffix.lower() == ".gpx":
-            points = parse_gpx_points(candidate)
-        else:
-            points = parse_srt_points(candidate)
+        points = parse_points_file(candidate)
         if points:
             return points
     return []
@@ -230,7 +249,7 @@ def extract_sidecar_points(media_file: Path) -> list[tuple[float, float]]:
     for ext, parser in ((".gpx", parse_gpx_points), (".csv", parse_csv_points)):
         sidecar = parent / f"{stem}{ext}"
         if sidecar.is_file():
-            points.extend(parser(sidecar))
+            points.extend(parse_points_file(sidecar))
 
     return points
 

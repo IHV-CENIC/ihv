@@ -5,60 +5,62 @@ from __future__ import annotations
 import datetime as dt
 from collections import Counter
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable, Sequence, TypeVar
 
 from ihv_sorter.models import FileAssignment, MediaSet
-from ihv_sorter.set_dates import SetDateInfo
+from ihv_sorter.set_date_resolution import SetDateInfo
+
+ItemT = TypeVar("ItemT")
+ValueT = TypeVar("ValueT")
 
 
-def compress_file_ranges(assignments: list[FileAssignment]) -> list[tuple[str, str, str, int]]:
-    ranges: list[tuple[str, str, str, int]] = []
-    if not assignments:
-        return ranges
-
-    start = assignments[0].file_name
-    end = assignments[0].file_name
-    block = assignments[0].dominant_block
-    count = 1
-
-    for item in assignments[1:]:
-        if item.dominant_block == block:
-            end = item.file_name
-            count += 1
-            continue
-        ranges.append((start, end, block, count))
-        start = item.file_name
-        end = item.file_name
-        block = item.dominant_block
-        count = 1
-
-    ranges.append((start, end, block, count))
-    return ranges
-
-
-def compress_label_ranges(labels: list[str]) -> list[tuple[int, int, str, int]]:
-    ranges: list[tuple[int, int, str, int]] = []
-    if not labels:
+def compress_value_ranges(
+    items: Sequence[ItemT],
+    *,
+    get_value: Callable[[ItemT], ValueT],
+) -> list[tuple[int, int, ValueT, int]]:
+    ranges: list[tuple[int, int, ValueT, int]] = []
+    if not items:
         return ranges
 
     start_idx = 1
     end_idx = 1
-    current = labels[0]
+    current = get_value(items[0])
     count = 1
 
-    for idx, label in enumerate(labels[1:], start=2):
-        if label == current:
+    for idx, item in enumerate(items[1:], start=2):
+        value = get_value(item)
+        if value == current:
             end_idx = idx
             count += 1
             continue
         ranges.append((start_idx, end_idx, current, count))
         start_idx = idx
         end_idx = idx
-        current = label
+        current = value
         count = 1
 
     ranges.append((start_idx, end_idx, current, count))
     return ranges
+
+
+def compress_file_ranges(assignments: list[FileAssignment]) -> list[tuple[str, str, str, int]]:
+    return [
+        (
+            assignments[start_idx - 1].file_name,
+            assignments[end_idx - 1].file_name,
+            block,
+            count,
+        )
+        for start_idx, end_idx, block, count in compress_value_ranges(
+            assignments,
+            get_value=lambda assignment: assignment.dominant_block,
+        )
+    ]
+
+
+def compress_label_ranges(labels: list[str]) -> list[tuple[int, int, str, int]]:
+    return compress_value_ranges(labels, get_value=lambda label: label)
 
 
 def choose_primary_block(counts: Counter[str]) -> tuple[str, str | None]:
@@ -209,14 +211,24 @@ def build_set_created_payload(set_date_info: SetDateInfo) -> dict[str, str | Non
     }
 
 
-def destination_for_set(media_set: MediaSet, block_label: str, set_date: str) -> str:
+def build_destination_path(
+    media_set: MediaSet,
+    block_label: str,
+    set_date: str,
+    *,
+    file_name: str | None = None,
+) -> str:
     source = media_set.source.upper()
+    block = block_label if block_label else "UNKNOWN"
     if media_set.mode == "folder-set":
         leaf = media_set.set_path.name
     else:
-        leaf = media_set.media_files[0].name
-    block = block_label if block_label else "UNKNOWN"
+        leaf = file_name or media_set.media_files[0].name
     return f"IHV_BLOCKS/{block}/{set_date}/{source}/{leaf}"
+
+
+def destination_for_set(media_set: MediaSet, block_label: str, set_date: str) -> str:
+    return build_destination_path(media_set, block_label, set_date)
 
 
 def destination_for_chunk(
@@ -225,13 +237,7 @@ def destination_for_chunk(
     set_date: str,
     file_name: str,
 ) -> str:
-    source = media_set.source.upper()
-    block_name = block if block else "UNKNOWN"
-    if media_set.mode == "folder-set":
-        leaf = media_set.set_path.name
-    else:
-        leaf = file_name
-    return f"IHV_BLOCKS/{block_name}/{set_date}/{source}/{leaf}"
+    return build_destination_path(media_set, block, set_date, file_name=file_name)
 
 
 def build_filename_chunk_records(

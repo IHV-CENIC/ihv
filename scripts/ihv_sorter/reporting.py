@@ -2,10 +2,146 @@
 
 from __future__ import annotations
 
+import argparse
 import datetime as dt
 import json
 from pathlib import Path
 from typing import Any
+from zoneinfo import ZoneInfo
+
+from ihv_sorter.models import S3Context, SorterOutputPaths
+
+
+def current_report_date() -> str:
+    pacific = ZoneInfo("America/Los_Angeles")
+    return dt.datetime.now(pacific).date().isoformat()
+
+
+def disambiguate_output_path(output_path: Path) -> Path:
+    if not output_path.exists():
+        return output_path
+
+    suffix = output_path.suffix
+    stem = output_path.stem
+    parent = output_path.parent
+    counter = 2
+    while True:
+        candidate = parent / f"{stem} {counter}{suffix}"
+        if not candidate.exists():
+            return candidate
+        counter += 1
+
+
+def resolve_output_paths(
+    args: argparse.Namespace,
+    *,
+    unsorted_root: Path,
+    s3_mode: bool,
+) -> SorterOutputPaths:
+    if args.output is not None:
+        output_path = args.output
+    elif s3_mode:
+        output_path = Path.cwd() / f"SORTED_{args.date}.txt"
+    else:
+        output_path = unsorted_root / f"SORTED_{args.date}.txt"
+
+    if args.output is None:
+        output_path = disambiguate_output_path(output_path)
+
+    if args.json_output is not None:
+        json_output_path = args.json_output
+    elif s3_mode:
+        json_output_path = Path.cwd() / "unsorted_media_report.json"
+    else:
+        json_output_path = unsorted_root / "unsorted_media_report.json"
+
+    if args.progress_json_output is not None:
+        progress_output_path = args.progress_json_output
+    elif s3_mode:
+        progress_output_path = Path.cwd() / "unsorted_media_progress.json"
+    else:
+        progress_output_path = output_path.parent / "unsorted_media_progress.json"
+
+    previous_json_path = args.previous_json
+    if previous_json_path is None and json_output_path.exists():
+        previous_json_path = json_output_path
+
+    return SorterOutputPaths(
+        report_text_path=output_path,
+        json_report_path=json_output_path,
+        progress_report_path=progress_output_path,
+        previous_json_path=previous_json_path,
+    )
+
+
+def build_source_payload(
+    unsorted_root: Path,
+    s3ctx: S3Context | None,
+) -> dict[str, Any]:
+    if s3ctx is not None:
+        return {
+            "mode": "s3",
+            "bucket": s3ctx.bucket,
+            "prefix": s3ctx.prefix,
+            "endpoint_url": s3ctx.endpoint_url,
+        }
+    return {
+        "mode": "filesystem",
+        "path": str(unsorted_root),
+    }
+
+
+def write_progress_update(
+    progress_path: Path,
+    *,
+    status: str,
+    phase: str,
+    unsorted_root: Path,
+    run_date: str,
+    processed_sets: int,
+    total_sets: int | None,
+    source: dict[str, Any],
+    report_text_path: Path,
+    json_report_path: Path,
+    current_set: str | None = None,
+    current_file: str | None = None,
+    message: str | None = None,
+) -> None:
+    payload: dict[str, Any] = {
+        "status": status,
+        "phase": phase,
+        "heartbeat_at": dt.datetime.now(dt.timezone.utc).isoformat(),
+        "run_date": run_date,
+        "unsorted_root": str(unsorted_root),
+        "processed_sets": processed_sets,
+        "total_sets": total_sets,
+        "report_text_path": str(report_text_path),
+        "json_report_path": str(json_report_path),
+        "source": source,
+    }
+    if current_set is not None:
+        payload["current_set"] = current_set
+    if current_file is not None:
+        payload["current_file"] = current_file
+    if message is not None:
+        payload["message"] = message
+
+    write_json_report(progress_path, payload)
+
+    total_sets_text = str(total_sets) if total_sets is not None else "?"
+    parts = [
+        "HEARTBEAT",
+        f"status={status}",
+        f"phase={phase}",
+        f"processed={processed_sets}/{total_sets_text}",
+    ]
+    if current_set:
+        parts.append(f"set={current_set}")
+    if current_file:
+        parts.append(f"file={current_file}")
+    if message:
+        parts.append(f"message={message}")
+    print(" ".join(parts), flush=True)
 
 
 def write_report_header(
@@ -86,14 +222,73 @@ def build_set_created_report_lines(set_record: dict[str, Any]) -> list[str]:
     return lines
 
 
+def report_mapping(value: object) -> dict[str, Any]:
+    """Return a dict payload for report helpers, falling back to an empty mapping."""
+    return value if isinstance(value, dict) else {}
+
+
+def report_text_field(
+    source: object,
+    key: str,
+    *,
+    default: str = "",
+) -> str:
+    """Read one report field as text with the module's existing fallback behavior."""
+    return str(report_mapping(source).get(key) or default)
+
+
+def report_int_field(
+    source: object,
+    key: str,
+    *,
+    default: int = 0,
+) -> int:
+    """Read one report field as an integer with the module's existing fallback behavior."""
+    try:
+        return int(report_mapping(source).get(key) or default)
+    except Exception:
+        return default
+
+
+def format_report_range_line(
+    *,
+    start: object,
+    end: object,
+    block: str,
+    count: int,
+    single_range_prefix: str,
+    multi_range_prefix: str,
+    singular_unit: str,
+    plural_unit: str,
+    range_separator: str = "..",
+    destination: str = "",
+) -> str:
+    """Format one chunk/sample range line while preserving singular/plural wording."""
+    start_text = str(start)
+    end_text = str(end)
+    count_unit = singular_unit if count == 1 else plural_unit
+    single_prefix = f"{single_range_prefix} " if single_range_prefix else ""
+    multi_prefix = f"{multi_range_prefix} " if multi_range_prefix else ""
+    if start_text == end_text:
+        line = f"  - {single_prefix}{start_text} -> {block} ({count} {count_unit})"
+    else:
+        line = (
+            f"  - {multi_prefix}{start_text}{range_separator}{end_text} -> {block} "
+            f"({count} {count_unit})"
+        )
+    if destination:
+        line += f" | {destination}"
+    return line
+
+
 def build_assignment_evidence_line(set_record: dict[str, Any]) -> str | None:
     assignment_stats = set_record.get("assignment_stats")
     if not isinstance(assignment_stats, dict):
         return None
 
-    direct_assignments = int(assignment_stats.get("direct_assignments") or 0)
-    inferred_assignments = int(assignment_stats.get("inferred_assignments") or 0)
-    unknown_assignments = int(assignment_stats.get("unknown_assignments") or 0)
+    direct_assignments = report_int_field(assignment_stats, "direct_assignments")
+    inferred_assignments = report_int_field(assignment_stats, "inferred_assignments")
+    unknown_assignments = report_int_field(assignment_stats, "unknown_assignments")
     return (
         "Assignment evidence: "
         f"{direct_assignments} direct, "
@@ -105,15 +300,20 @@ def build_assignment_evidence_line(set_record: dict[str, Any]) -> str | None:
 def build_filename_chunk_report_lines(set_record: dict[str, Any]) -> list[str]:
     lines = ["Filename chunks:"]
     for chunk in set_record.get("filename_chunks", []):
-        start = str(chunk.get("start") or "")
-        end = str(chunk.get("end") or "")
-        block = str(chunk.get("block") or "UNKNOWN")
-        count = int(chunk.get("count") or 0)
-        chunk_dest = str(chunk.get("destination") or "")
-        if start == end:
-            lines.append(f"  - {start} -> {block} ({count} file) | {chunk_dest}")
-        else:
-            lines.append(f"  - {start} .. {end} -> {block} ({count} files) | {chunk_dest}")
+        lines.append(
+            format_report_range_line(
+                start=report_text_field(chunk, "start"),
+                end=report_text_field(chunk, "end"),
+                block=report_text_field(chunk, "block", default="UNKNOWN"),
+                count=report_int_field(chunk, "count"),
+                single_range_prefix="",
+                multi_range_prefix="",
+                singular_unit="file",
+                plural_unit="files",
+                range_separator=" .. ",
+                destination=report_text_field(chunk, "destination"),
+            )
+        )
     return lines
 
 
@@ -141,14 +341,18 @@ def build_video_point_chunk_report_lines(set_record: dict[str, Any]) -> list[str
 
     lines = ["Video point chunks:"]
     for point_range in point_ranges:
-        start_idx = int(point_range.get("start") or 0)
-        end_idx = int(point_range.get("end") or 0)
-        block = str(point_range.get("block") or "UNKNOWN")
-        count = int(point_range.get("count") or 0)
-        if start_idx == end_idx:
-            lines.append(f"  - sample {start_idx} -> {block} ({count} sample)")
-        else:
-            lines.append(f"  - samples {start_idx}..{end_idx} -> {block} ({count} samples)")
+        lines.append(
+            format_report_range_line(
+                start=report_int_field(point_range, "start"),
+                end=report_int_field(point_range, "end"),
+                block=report_text_field(point_range, "block", default="UNKNOWN"),
+                count=report_int_field(point_range, "count"),
+                single_range_prefix="sample",
+                multi_range_prefix="samples",
+                singular_unit="sample",
+                plural_unit="samples",
+            )
+        )
     return lines
 
 

@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import unittest
 
-from ihv.chunking import VideoTextSegment, chunk_video_segments  # noqa: E402
+from ihv.artifact_chunking import chunk_video_segments  # noqa: E402
+from ihv.chunk_models import VideoTextSegment  # noqa: E402
 
 
 class VideoChunkingTests(unittest.TestCase):

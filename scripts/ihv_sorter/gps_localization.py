@@ -8,8 +8,9 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Iterator
 
-from ihv_sorter.gps_parsing import parse_csv_points, parse_gpx_points, parse_srt_points
+from ihv_sorter.gps_parsing import parse_points_file, sidecar_candidate_sort_key
 from ihv_sorter.models import S3Context
+from ihv_sorter.runtime import aws_cli_base_cmd
 
 S3_DOWNLOAD_ATTEMPTS = 3
 S3_DOWNLOAD_RETRY_DELAYS_SECONDS = (1.0, 2.0)
@@ -26,13 +27,6 @@ def s3_key_from_rel(prefix: str, rel_posix: str) -> str:
     return rel
 
 
-def _aws_cli_base_cmd(endpoint_url: str | None) -> list[str]:
-    cmd = ["aws"]
-    if endpoint_url:
-        cmd.extend(["--endpoint-url", endpoint_url])
-    return cmd
-
-
 def s3_download_rel(s3ctx: S3Context, rel_posix: str) -> Path:
     rel = rel_posix.strip("/")
     local_path = s3ctx.temp_root / rel
@@ -42,7 +36,7 @@ def s3_download_rel(s3ctx: S3Context, rel_posix: str) -> Path:
     key = s3_key_from_rel(s3ctx.prefix, rel)
     source = f"s3://{s3ctx.bucket}/{key}"
     cmd = [
-        *_aws_cli_base_cmd(s3ctx.endpoint_url),
+        *aws_cli_base_cmd(s3ctx.endpoint_url),
         "s3",
         "cp",
         "--no-progress",
@@ -124,39 +118,23 @@ def parse_folder_sidecar_points_s3(
     candidates: list[str] = []
     for key in s3ctx.keys:
         if s3ctx.prefix and key.startswith(f"{s3ctx.prefix}/"):
-            rel = key[len(s3ctx.prefix) + 1:]
+            rel = key[len(s3ctx.prefix) + 1 :]
         else:
             rel = key
         if folder_prefix and not rel.startswith(folder_prefix):
             continue
-        tail = rel[len(folder_prefix):] if folder_prefix else rel
+        tail = rel[len(folder_prefix) :] if folder_prefix else rel
         if "/" in tail:
             continue
         if Path(tail).suffix.lower() in {".csv", ".gpx", ".srt"}:
             candidates.append(rel)
 
-    candidates.sort(
-        key=lambda rel: (
-            0
-            if any(
-                keyword in Path(rel).name.lower()
-                for keyword in ("geo", "gps", "flight", "track")
-            )
-            else 1,
-            Path(rel).name.lower(),
-        )
-    )
+    candidates.sort(key=sidecar_candidate_sort_key)
 
     for rel in candidates:
         local_path = s3_download_rel(s3ctx, rel)
         try:
-            suffix = local_path.suffix.lower()
-            if suffix == ".csv":
-                points = parse_csv_points(local_path)
-            elif suffix == ".gpx":
-                points = parse_gpx_points(local_path)
-            else:
-                points = parse_srt_points(local_path)
+            points = parse_points_file(local_path)
             if points:
                 return points
         finally:

@@ -388,10 +388,16 @@ The trainer build now publishes a cached dependency layer as
 `<registry>/<namespace>/splat-trainer-base:<tag>` first, then builds the thin runtime image
 `<registry>/<namespace>/splat-trainer:<tag>` on top of that base.
 
+The COLMAP and trainer runtime entrypoints now stay thin and source helper libraries copied
+into `/opt/splat/bin`, with shared shell runtime scaffolding in
+`splat/images/splat-trainer/pipeline_common.sh` and stage-specific helpers in
+`splat/images/colmap-runner/colmap_helpers.sh` and
+`splat/images/splat-trainer/nerfstudio_helpers.sh`.
+
 For repo-clone builds, the trainer Kaniko context defaults to `splat/images/splat-trainer/` so
 the Dockerfile path resolves from the repo root. If you use the S3 build-context path, make the
 tarball root the contents of `images/splat-trainer/` so the trainer Kaniko job only snapshots
-the trainer Dockerfiles and `run_train.sh`.
+the trainer Dockerfiles, `run_train.sh`, `pipeline_common.sh`, and `nerfstudio_helpers.sh`.
 
 ---
 
@@ -725,6 +731,10 @@ README: [../README.md](../README.md#working-with-s3-storage-locally).
 
 Use those instructions when mounting import/export prefixes or the full bucket locally for file
 inspection, manual transfers, or ad hoc artifact review.
+
+Internally, `splat/scripts/storage/mount_s3_local.sh` now keeps the operator-facing CLI,
+default handling, and backend selection while the backend-specific mount execution lives in
+`splat/scripts/storage/mount_s3_rclone.sh` and `splat/scripts/storage/mount_s3_s3fs.sh`.
 
 Why this works:
 

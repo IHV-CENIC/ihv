@@ -11,10 +11,9 @@ import sys
 import tempfile
 from pathlib import Path
 from typing import Any
-from zoneinfo import ZoneInfo
 
 from ihv_sorter import reporting as REPORTING
-from ihv_sorter.models import ExiftoolRuntime, S3Context, SorterInputContext, SorterOutputPaths
+from ihv_sorter.models import ExiftoolRuntime, S3Context, SorterInputContext
 
 
 def repo_root_from_script() -> Path:
@@ -32,26 +31,6 @@ def default_unsorted_root(repo_root: Path) -> Path:
         if candidate.is_dir():
             return candidate
     return candidates[0]
-
-
-def current_report_date() -> str:
-    pacific = ZoneInfo("America/Los_Angeles")
-    return dt.datetime.now(pacific).date().isoformat()
-
-
-def disambiguate_output_path(output_path: Path) -> Path:
-    if not output_path.exists():
-        return output_path
-
-    suffix = output_path.suffix
-    stem = output_path.stem
-    parent = output_path.parent
-    counter = 2
-    while True:
-        candidate = parent / f"{stem} {counter}{suffix}"
-        if not candidate.exists():
-            return candidate
-        counter += 1
 
 
 def iso_utc_from_mtime(mtime_seconds: float) -> str:
@@ -143,63 +122,10 @@ def list_s3_objects(
     return objects
 
 
-def write_progress_update(
-    progress_path: Path,
-    *,
-    status: str,
-    phase: str,
-    unsorted_root: Path,
-    run_date: str,
-    processed_sets: int,
-    total_sets: int | None,
-    source: dict[str, Any],
-    report_text_path: Path,
-    json_report_path: Path,
-    current_set: str | None = None,
-    current_file: str | None = None,
-    message: str | None = None,
-) -> None:
-    payload: dict[str, Any] = {
-        "status": status,
-        "phase": phase,
-        "heartbeat_at": dt.datetime.now(dt.timezone.utc).isoformat(),
-        "run_date": run_date,
-        "unsorted_root": str(unsorted_root),
-        "processed_sets": processed_sets,
-        "total_sets": total_sets,
-        "report_text_path": str(report_text_path),
-        "json_report_path": str(json_report_path),
-        "source": source,
-    }
-    if current_set is not None:
-        payload["current_set"] = current_set
-    if current_file is not None:
-        payload["current_file"] = current_file
-    if message is not None:
-        payload["message"] = message
-
-    REPORTING.write_json_report(progress_path, payload)
-
-    total_sets_text = str(total_sets) if total_sets is not None else "?"
-    parts = [
-        "HEARTBEAT",
-        f"status={status}",
-        f"phase={phase}",
-        f"processed={processed_sets}/{total_sets_text}",
-    ]
-    if current_set:
-        parts.append(f"set={current_set}")
-    if current_file:
-        parts.append(f"file={current_file}")
-    if message:
-        parts.append(f"message={message}")
-    print(" ".join(parts), flush=True)
-
-
 def parse_args() -> argparse.Namespace:
     repo_root = repo_root_from_script()
     default_root = default_unsorted_root(repo_root)
-    today = current_report_date()
+    today = REPORTING.current_report_date()
 
     parser = argparse.ArgumentParser(description="Sort unsorted IHV media sets by GIS block")
     default_root_text = str(default_root)
@@ -412,65 +338,6 @@ def resolve_exiftool_runtime(
     return ExiftoolRuntime(path=exiftool_path, enabled=use_exiftool)
 
 
-def resolve_output_paths(
-    args: argparse.Namespace,
-    *,
-    unsorted_root: Path,
-    s3_mode: bool,
-) -> SorterOutputPaths:
-    if args.output is not None:
-        output_path = args.output
-    elif s3_mode:
-        output_path = Path.cwd() / f"SORTED_{args.date}.txt"
-    else:
-        output_path = unsorted_root / f"SORTED_{args.date}.txt"
-
-    if args.output is None:
-        output_path = disambiguate_output_path(output_path)
-
-    if args.json_output is not None:
-        json_output_path = args.json_output
-    elif s3_mode:
-        json_output_path = Path.cwd() / "unsorted_media_report.json"
-    else:
-        json_output_path = unsorted_root / "unsorted_media_report.json"
-
-    if args.progress_json_output is not None:
-        progress_output_path = args.progress_json_output
-    elif s3_mode:
-        progress_output_path = Path.cwd() / "unsorted_media_progress.json"
-    else:
-        progress_output_path = output_path.parent / "unsorted_media_progress.json"
-
-    previous_json_path = args.previous_json
-    if previous_json_path is None and json_output_path.exists():
-        previous_json_path = json_output_path
-
-    return SorterOutputPaths(
-        report_text_path=output_path,
-        json_report_path=json_output_path,
-        progress_report_path=progress_output_path,
-        previous_json_path=previous_json_path,
-    )
-
-
-def build_source_payload(
-    unsorted_root: Path,
-    s3ctx: S3Context | None,
-) -> dict[str, Any]:
-    if s3ctx is not None:
-        return {
-            "mode": "s3",
-            "bucket": s3ctx.bucket,
-            "prefix": s3ctx.prefix,
-            "endpoint_url": s3ctx.endpoint_url,
-        }
-    return {
-        "mode": "filesystem",
-        "path": str(unsorted_root),
-    }
-
-
 def resolve_sorter_sources(source_args: list[str]) -> set[str]:
     include_sources = {source.strip().lower() for source in source_args if source.strip()}
     return include_sources or {"i360", "m3m", "mini"}
@@ -479,20 +346,15 @@ def resolve_sorter_sources(source_args: list[str]) -> set[str]:
 __all__ = [
     "aws_cli_base_cmd",
     "aws_cli_json",
-    "build_source_payload",
-    "current_report_date",
     "default_unsorted_root",
-    "disambiguate_output_path",
     "iso_utc_from_mtime",
     "list_s3_objects",
     "parse_args",
     "parse_s3_uri",
     "repo_root_from_script",
     "resolve_exiftool_runtime",
-    "resolve_output_paths",
     "resolve_sorter_input_context",
     "resolve_sorter_sources",
     "shutil_which",
     "validate_sorter_paths",
-    "write_progress_update",
 ]

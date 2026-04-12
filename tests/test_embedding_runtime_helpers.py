@@ -8,7 +8,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from tests.ihv_test_support import load_embeddings_source_module
+from tests.test_ihv_module_loaders import load_embeddings_source_module
 
 
 class EmbeddingRuntimeHelperTests(unittest.TestCase):

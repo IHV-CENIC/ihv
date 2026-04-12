@@ -1,6 +1,6 @@
-# TODO — Implement the README plan
+<!-- working-on: Identify all opportunities to simplify/refactor/remove redundant/overlapping functions across the codebase. -->
 
-<!-- working-on: Split modules >500 lines; Identify all opportunities to simplify/refactor/remove redundant/overlapping functions across the codebase (include tests and dev tools/scripts) to reduce complexity and improve maintainability; update callsites to the new simplified flow and remove the old code, including any related tests, without creating/preserving fallbacks/shims/aliases/wrappers for removed/consolidated functions; small refactors have largely been exhausted, and existing ones are likely due to complexity boundaries; focus on larger refactors that may touch multiple files/modules; include css, tests and dev tools/scripts; prioritize larger refactors that touch multiple files/modules for maximum impact; consider complexity implications when deciding whether to inline small helpers, try to combine related ones, or split large ones; ensure that all refactors are well-tested and that the test suite remains comprehensive and robust throughout the process; update documentation to reflect the new code structure and any changes in functionality or usage patterns; this is a major effort that may require multiple passes and careful attention to detail to ensure a clean, modern codebase without legacy artifacts. -->
+# TODO — Implement the README plan
 
 \*\*\*\*DO NOT RUN CONSOLE COMMANDS >1024 BYTES OR PTY HOST WILL CRASH\*\*
 
@@ -18,20 +18,20 @@
 
 ## Pending Tasks
 
-- [/] Split modules >500 lines; Identify all opportunities to simplify/refactor/remove
-  redundant/overlapping functions across the codebase (include tests and dev tools/scripts) to
-  reduce complexity and improve maintainability; update callsites to the new simplified flow
-  and remove the old code, including any related tests, without creating/preserving
-  fallbacks/shims/aliases/wrappers for removed/consolidated functions; small refactors have
-  largely been exhausted, and existing ones are likely due to complexity boundaries; focus on
-  larger refactors that may touch multiple files/modules; include css, tests and dev
-  tools/scripts; prioritize larger refactors that touch multiple files/modules for maximum
-  impact; consider complexity implications when deciding whether to inline small helpers, try
-  to combine related ones, or split large ones; ensure that all refactors are well-tested and
-  that the test suite remains comprehensive and robust throughout the process; update
-  documentation to reflect the new code structure and any changes in functionality or usage
-  patterns; this is a major effort that may require multiple passes and careful attention to
-  detail to ensure a clean, modern codebase without legacy artifacts.
+- [/] Identify all opportunities to simplify/refactor/remove redundant/overlapping functions
+  across the codebase (include tests and dev tools/scripts) to reduce complexity and improve
+  maintainability; update callsites to the new simplified flow and remove the old code,
+  including any related tests, without creating/preserving fallbacks/shims/aliases/wrappers for
+  removed/consolidated functions; Split modules >500 lines; small refactors have largely been
+  exhausted, and existing ones are likely due to complexity boundaries; focus on larger
+  refactors that may touch multiple files/modules; include css, tests and dev tools/scripts;
+  prioritize larger refactors that touch multiple files/modules for maximum impact; consider
+  complexity implications when deciding whether to inline small helpers, try to combine related
+  ones, or split large ones; ensure that all refactors are well-tested and that the test suite
+  remains comprehensive and robust throughout the process; update documentation to reflect the
+  new code structure and any changes in functionality or usage patterns; this is a major effort
+  that may require multiple passes and careful attention to detail to ensure a clean, modern
+  codebase without legacy artifacts.
   - [/] code quality audit - goal is to ensure there are no
     legacy/compatibility/migration/fallback shims/surfaces in the codebase and everything is
     aligned directly; update stale references to proper locations and cleanup deprecated code;
@@ -64,18 +64,50 @@
     process, take the time to thoroughly review and test each refactor to ensure that it is
     successful and does not introduce new issues; don't skip refactors just because they are
     large or touch multiple modules - these are often the most valuable opportunities for
-    improvement, so approach them methodically and with a focus on quality and
-    maintainability. - [x] sorter scan inventory/discovery submodule split - replace
-    `scripts/ihv_sorter/scan.py` with `scripts/ihv_sorter/scan_discovery.py` and
-    `scripts/ihv_sorter/scan_inventory.py`, retarget the sorter entrypoint and focused
-    sorter-reporting tests to the dedicated module surfaces, and keep each extracted scan
-    helper below the oversized-module threshold. - Deferred unrelated placeholder hits outside
-    the sorter path; the focused `scripts/**` and `tests/**` scan only surfaced
-    `splat/scripts/storage/blocks_prefixes.py` referencing `TODO.md`, not new sorter-scoped
-    stubs. - [/] sorter entrypoint orchestration/output submodule split - move additional
-    orchestration helpers out of `scripts/sort_unsorted_media_by_block.py` so the main sorter
-    entrypoint drops back below the oversized-module threshold after the scan split and keeps
-    only top-level run coordination.
+    improvement, so approach them methodically and with a focus on quality and maintainability.
+    - [x] sorter AWS CLI helper split - remove the duplicate endpoint-aware AWS CLI
+          base-command builder from `scripts/ihv_sorter/gps_localization.py` and route S3
+          download helpers through the existing shared helper in
+          `scripts/ihv_sorter/runtime.py` while preserving the current sorter S3 download
+          command contract (`4 passed`).
+      - No new placeholder hits were introduced in `scripts/ihv_sorter/gps_localization.py` or
+        `tests/test_sort_unsorted_media_main_flow.py`.
+    - [x] sorter S3 sidecar parser dispatch split - remove the duplicate suffix-based
+          GPX/CSV/SRT parser dispatch from `scripts/ihv_sorter/gps_localization.py` and route
+          S3 sidecar parsing through the shared `parse_points_file(...)` helper in
+          `scripts/ihv_sorter/gps_parsing.py` while preserving candidate ordering and
+          sidecar-download cleanup behavior (`5 passed`).
+      - No new placeholder hits were introduced in `scripts/ihv_sorter/gps_localization.py` or
+        `tests/test_sort_unsorted_media_main_flow.py`.
+    - [x] retrieval search-candidate builder split - move the repeated vector-hit and BM25
+          candidate dict assembly in `mcp/src/ihv/retrieval_runtime.py` behind one typed shared
+          helper while preserving the current search ranking and result payload contracts
+          (`4 passed`).
+      - No new placeholder hits were introduced in `mcp/src/ihv/retrieval_runtime.py` or
+        `tests/test_retrieval_runtime.py`.
+    - [x] indexer config-builder factory split - remove the repeated
+          `_build_current_config(...)` closures from the paper, code, image, and video indexers
+          by routing them through one shared builder factory in
+          `mcp/src/ihv/indexing_runtime.py` while preserving the current persisted index-config
+          contracts (`7 passed`).
+      - No new placeholder hits were introduced in `mcp/src/ihv/indexing_runtime.py`,
+        `mcp/src/ihv/indexer.py`, `mcp/src/ihv/image_indexer.py`,
+        `mcp/src/ihv/video_indexer.py`, or `tests/test_indexing_runtime_helpers.py`.
+    - [x] sorter sidecar candidate ranking split - move the duplicate keyword-based GPX/CSV/SRT
+          sidecar ranking rule out of the local and S3 sidecar loaders in
+          `scripts/ihv_sorter/gps_parsing.py` and `scripts/ihv_sorter/gps_localization.py` into
+          one shared helper while preserving candidate ordering and cleanup behavior
+          (`3 passed`).
+      - No new placeholder hits were introduced in `scripts/ihv_sorter/gps_parsing.py`,
+        `scripts/ihv_sorter/gps_localization.py`,
+        `tests/test_sort_unsorted_media_orchestration.py`, or
+        `tests/test_sort_unsorted_media_main_flow.py`.
+    - [x] sorter destination-path builder split - move the duplicated `IHV_BLOCKS/...` path
+          assembly out of the set-level and chunk-level destination helpers in
+          `scripts/ihv_sorter/set_reports.py` into one shared builder while preserving the
+          current folder-set and per-file destination contracts (`4 passed`).
+      - No new placeholder hits were introduced in `scripts/ihv_sorter/set_reports.py` or
+        `tests/test_sort_unsorted_media_reporting.py`.
 
 - [ ] add sphinx/google-style docstrings to all modules, classes, and functions across the
       codebase; ensure that all functions and classes have clear and comprehensive docstrings

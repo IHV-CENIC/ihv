@@ -6,13 +6,152 @@ import json
 import tempfile
 import types
 import unittest
+from collections.abc import Callable
 from pathlib import Path
+from typing import cast
 from unittest.mock import sentinel
 
-from tests.ihv_test_support import load_indexing_runtime_source_module
+from tests.test_ihv_module_loaders import load_indexing_runtime_source_module
 
 
 class IndexingRuntimeHelperTests(unittest.TestCase):
+    def test_build_processed_result_and_upsert_processed_chunks_share_path_flow(self) -> None:
+        upsert_calls: list[dict[str, object]] = []
+
+        def fake_upsert_embedded_chunks(**kwargs):
+            upsert_calls.append(kwargs)
+            return sentinel.next_state
+
+        runtime = load_indexing_runtime_source_module(
+            "test_indexing_runtime_result_module",
+            embeddings_module=types.SimpleNamespace(
+                load_embedding_runtime_config=lambda: types.SimpleNamespace(batch_size=1),
+                create_text_embedder=lambda **_kwargs: object(),
+            ),
+            qdrant_helpers_module=types.SimpleNamespace(
+                QdrantUpsertState=object,
+                upsert_embedded_chunks=fake_upsert_embedded_chunks,
+            ),
+        )
+
+        context = runtime.IndexingRunContext(
+            state_path=Path("state.json"),
+            state={"version": 1, "docs": {}},
+            docs={},
+            config_changed=False,
+            embedder=sentinel.embedder,
+            embedding_batch_size=3,
+            client=sentinel.client,
+        )
+        chunks = [
+            types.SimpleNamespace(doc_id="chunk-doc", text="alpha"),
+            types.SimpleNamespace(doc_id="chunk-doc", text="beta"),
+        ]
+
+        override = runtime.build_processed_result(
+            chunks=[],
+            doc_id="override-doc",
+            extra_fields={"parent_chunks": 1},
+        )
+        result, next_state = runtime.upsert_processed_chunks(
+            context,
+            collection="docs",
+            chunks=chunks,
+            build_payload=lambda chunk: {"text": chunk.text},
+            doc_id="override-doc",
+            extra_fields={"kind": "paper"},
+            upsert_state=sentinel.previous_state,
+        )
+        empty_result, empty_state = runtime.upsert_processed_chunks(
+            context,
+            collection="docs",
+            chunks=[],
+            build_payload=lambda _chunk: {},
+            doc_id="override-doc",
+            extra_fields={"kind": "paper"},
+            upsert_state=sentinel.next_state,
+        )
+
+        self.assertEqual(
+            override,
+            runtime.IndexingPathResult(
+                status="processed",
+                doc_id="override-doc",
+                chunks=0,
+                extra_fields={"parent_chunks": 1},
+            ),
+        )
+        self.assertEqual(
+            result,
+            runtime.IndexingPathResult(
+                status="processed",
+                doc_id="override-doc",
+                chunks=2,
+                extra_fields={"kind": "paper"},
+            ),
+        )
+        self.assertIs(next_state, sentinel.next_state)
+        self.assertEqual(len(upsert_calls), 1)
+        self.assertEqual(upsert_calls[0]["client"], sentinel.client)
+        self.assertEqual(upsert_calls[0]["collection"], "docs")
+        self.assertEqual(upsert_calls[0]["chunks"], chunks)
+        self.assertEqual(upsert_calls[0]["embedder"], sentinel.embedder)
+        self.assertEqual(upsert_calls[0]["batch_size"], 3)
+        self.assertEqual(upsert_calls[0]["doc_id"], "override-doc")
+        self.assertEqual(upsert_calls[0]["state"], sentinel.previous_state)
+        build_payload = cast(
+            Callable[[object], dict[str, object]],
+            upsert_calls[0]["build_payload"],
+        )
+        self.assertEqual(
+            build_payload(chunks[0]),
+            {"text": "alpha"},
+        )
+        self.assertEqual(
+            empty_result,
+            runtime.IndexingPathResult(
+                status="processed",
+                doc_id="override-doc",
+                chunks=0,
+                extra_fields={"kind": "paper"},
+            ),
+        )
+        self.assertIs(empty_state, sentinel.next_state)
+
+    def test_build_skipped_result_normalizes_empty_chunk_failures(self) -> None:
+        runtime = load_indexing_runtime_source_module(
+            "test_indexing_runtime_skipped_module",
+            embeddings_module=types.SimpleNamespace(
+                load_embedding_runtime_config=lambda: types.SimpleNamespace(batch_size=1),
+                create_text_embedder=lambda **_kwargs: object(),
+            ),
+            qdrant_helpers_module=types.SimpleNamespace(),
+        )
+
+        self.assertEqual(
+            runtime.build_skipped_result(error="No text extracted"),
+            runtime.IndexingPathResult(
+                status="skipped",
+                doc_id=None,
+                chunks=0,
+                error="No text extracted",
+            ),
+        )
+        self.assertEqual(
+            runtime.build_skipped_result(
+                error="No transcript or keyframe text extracted",
+                doc_id="video-doc",
+                extra_fields={"kind": "video"},
+            ),
+            runtime.IndexingPathResult(
+                status="skipped",
+                doc_id="video-doc",
+                chunks=0,
+                error="No transcript or keyframe text extracted",
+                extra_fields={"kind": "video"},
+            ),
+        )
+
     def test_build_index_config_normalizes_extensions_and_extra_fields(self) -> None:
         runtime = load_indexing_runtime_source_module(
             "test_indexing_runtime_config_module",
@@ -46,6 +185,56 @@ class IndexingRuntimeHelperTests(unittest.TestCase):
                 "extensions": [".png", ".jpg"],
                 "use_ocr": True,
                 "target_tokens": 256,
+            },
+        )
+
+    def test_make_index_config_builder_covers_extension_and_non_extension_entrypoints(
+        self,
+    ) -> None:
+        runtime = load_indexing_runtime_source_module(
+            "test_indexing_runtime_config_builder_module",
+            embeddings_module=types.SimpleNamespace(
+                load_embedding_runtime_config=lambda: types.SimpleNamespace(batch_size=1),
+                create_text_embedder=lambda **_kwargs: object(),
+            ),
+            qdrant_helpers_module=types.SimpleNamespace(
+                build_qdrant_client=lambda *, qdrant_url: qdrant_url,
+                recreate_collection_if_requested=(
+                    lambda _client, *, collection, recreate_collection: (
+                        collection,
+                        recreate_collection,
+                    )
+                ),
+            ),
+        )
+
+        image_builder = runtime.make_index_config_builder(
+            chunk_schema_version=4,
+            embedding_model="image-model",
+            extra_fields={"use_ocr": True},
+        )
+        paper_builder = runtime.make_index_config_builder(
+            chunk_schema_version=2,
+            embedding_model="paper-model",
+            extra_fields={"target_tokens": 200},
+            include_extensions=False,
+        )
+
+        self.assertEqual(
+            image_builder([".png", ".jpg"]),
+            {
+                "chunk_schema_version": 4,
+                "embedding_model": "image-model",
+                "extensions": [".png", ".jpg"],
+                "use_ocr": True,
+            },
+        )
+        self.assertEqual(
+            paper_builder([".pdf"]),
+            {
+                "chunk_schema_version": 2,
+                "embedding_model": "paper-model",
+                "target_tokens": 200,
             },
         )
 

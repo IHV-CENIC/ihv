@@ -5,10 +5,10 @@ from __future__ import annotations
 import types
 import unittest
 
-from tests.ihv_test_support import (
+from tests.test_ihv_module_loaders import load_retrieval_runtime_source_module
+from tests.test_ihv_test_doubles import (
     FakeResponseHandlingException,
     build_fake_qdrant_hit,
-    load_retrieval_runtime_source_module,
     make_fake_retrieval_qdrant_client_class,
 )
 
@@ -228,21 +228,102 @@ class RetrievalRuntimeTests(unittest.TestCase):
         retrieval_runtime = load_retrieval_runtime_source_module(
             "test_retrieval_runtime_helpers_module"
         )
+        config = retrieval_runtime.RetrievalRuntimeConfig(
+            collection="docs",
+            hierarchical_enabled=True,
+            hierarchical_use_child_filter=True,
+        )
 
         child_filter = retrieval_runtime.build_child_chunk_filter(
             hierarchical_enabled=True,
             hierarchical_use_child_filter=True,
         )
+        config_filter = retrieval_runtime.build_child_chunk_filter(
+            hierarchical_enabled=config.hierarchical_enabled,
+            hierarchical_use_child_filter=config.hierarchical_use_child_filter,
+        )
+        fields = retrieval_runtime.normalize_payload_fields(
+            {
+                "source_path": "allowed/doc.txt",
+                "title": "",
+                "text": "alpha body",
+                "parent_chunk_id": 42,
+                "page_start": 1,
+                "page_end": 3,
+            }
+        )
+        fallback_fields = retrieval_runtime.normalize_payload_fields(
+            {},
+            title_fallback="fallback-id",
+        )
+        bm25_doc = retrieval_runtime.build_bm25_doc_from_payload(
+            point_id="chunk-1",
+            payload={
+                "source_path": "allowed/doc.txt",
+                "title": "Allowed",
+                "text": "alpha body",
+            },
+        )
+        candidate = retrieval_runtime.build_search_candidate(
+            chunk_id="chunk-1",
+            title="Allowed",
+            source_path="allowed/doc.txt",
+            text="alpha body",
+            vec_score=0.75,
+            kw_score=0.25,
+            parent_id="parent-1",
+        )
 
         self.assertEqual(child_filter.must[0].key, "chunk_level")
+        self.assertEqual(config_filter.must[0].match.value, "child")
         self.assertIsNone(
             retrieval_runtime.build_child_chunk_filter(
                 hierarchical_enabled=False,
                 hierarchical_use_child_filter=True,
             )
         )
+        self.assertEqual(fields.source_path, "allowed/doc.txt")
+        self.assertEqual(fields.title, "allowed/doc.txt")
+        self.assertEqual(fields.text, "alpha body")
+        self.assertEqual(fields.parent_id, "42")
+        self.assertEqual(fields.page_end, 3)
+        self.assertEqual(fallback_fields.title, "fallback-id")
+        self.assertEqual(
+            retrieval_runtime.payload_result_url(
+                {"url": "https://example.test/custom"},
+                source_path="allowed/doc.txt",
+                fallback="fallback-id",
+            ),
+            "https://example.test/custom",
+        )
+        self.assertEqual(bm25_doc.id, "chunk-1")
+        self.assertEqual(bm25_doc.title, "Allowed")
+        self.assertEqual(bm25_doc.url, "allowed/doc.txt")
+        self.assertEqual(bm25_doc.text, "alpha body")
+        self.assertEqual(
+            candidate,
+            {
+                "id": "chunk-1",
+                "title": "Allowed",
+                "url": "allowed/doc.txt",
+                "text": "alpha body",
+                "vec_score": 0.75,
+                "kw_score": 0.25,
+                "parent_id": "parent-1",
+            },
+        )
+        self.assertIsNone(
+            retrieval_runtime.build_bm25_doc_from_payload(
+                point_id="chunk-2",
+                payload={"source_path": "allowed/empty.txt", "text": ""},
+            )
+        )
         self.assertTrue(retrieval_runtime.path_allowed("allowed/doc.txt", ("allowed/",)))
         self.assertFalse(retrieval_runtime.path_allowed("denied/doc.txt", ("allowed/",)))
+        self.assertEqual(
+            retrieval_runtime.normalized_score_map(["a", "b"], [2.0, 4.0]),
+            {"a": 0.0, "b": 1.0},
+        )
         self.assertEqual(
             retrieval_runtime.cosine_similarity([0.0, 0.0], [1.0, 0.0]),
             0.0,
