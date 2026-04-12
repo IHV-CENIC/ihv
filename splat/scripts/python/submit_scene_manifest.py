@@ -28,9 +28,9 @@ def _now_run_id() -> str:
 def main(argv: list[str]) -> int:
     """Submit a scene described by a JSON manifest via submit_scene.sh.
 
-    Parses the manifest, translates it into environment variables, and invokes the shared bash
-    submit script so users can drive runs from one config file without duplicating orchestration
-    logic in Python.
+    Parses the manifest, translates it into environment variables, and invokes
+    the shared bash submit script so users can drive runs from one config file
+    without duplicating orchestration logic in Python.
     """
     if len(argv) != 2:
         print(

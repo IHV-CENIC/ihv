@@ -282,7 +282,7 @@ Recommended: build in Kubernetes (no local Docker builds)
 
 This is the recommended flow on Nautilus/NRP if you don’t want to build locally.
 
-1. Create a registry secret in your namespace for Kaniko push/pull
+1. Create a registry secret in your namespace for Kaniko build auth and skopeo push/pull
 
 ```bash
 kubectl -n <namespace> create secret docker-registry gitlab-registry-push \
@@ -294,6 +294,12 @@ kubectl -n <namespace> create secret docker-registry gitlab-registry-push \
 
 If you already have a `kubernetes.io/dockerconfigjson` secret (for example
 `gitlab-registry-push`), you can use that as `REGISTRY_SECRET_NAME`.
+
+If you want a starting template, use
+`splat/k8s/secrets/gitlab-registry-from-gitlab-credentials.secret.yaml` and replace the
+placeholders with your GitLab username and PAT before applying it. Docker and Kaniko will use
+that config to complete the GitLab JWT exchange at `https://gitlab.nrp-nautilus.io/jwt/auth`
+and then push/pull via `/v2/`.
 
 If you prefer SSH-based GitLab clone access, create a secret with the private key under
 `id_ed25519` and point `GIT_CLONE_SSH_SECRET_NAME` at it:
@@ -326,9 +332,11 @@ curl --header "PRIVATE-TOKEN: <token>" \
   https://gitlab.nrp-nautilus.io/api/v4/personal_access_tokens/self
 ```
 
-If a long image push fails near the end of a build, retry with registry push retries enabled.
-The checked-in Kaniko jobs now pass `--push-retry=10` to reduce transient push failures on the
-GitLab registry.
+The checked-in in-cluster jobs now build a tarball with Kaniko and push it with skopeo, which
+avoids the Kaniko push path that was stalling against the GitLab registry.
+
+If a build fails near the end of the push step, retry the job. The push now happens in a
+separate skopeo container, so the old Kaniko push-retry advice no longer applies.
 
 Note for NRP GitLab registry: the registry path is tied to a GitLab project. If the project
 doesn’t exist yet (e.g. pushing to `gitlab-registry.nrp-nautilus.io/<user>/ihv/...`), the push
@@ -336,12 +344,21 @@ can fail with `UNAUTHORIZED`. Create the project in GitLab first. If you build i
 `GIT_CLONE_URL` to the SSH clone URL of a GitLab repo you can access with your SSH key secret
 so Kaniko can clone the build context.
 
+NRP GitLab registry auth uses a Bearer challenge at `https://gitlab.nrp-nautilus.io/jwt/auth`
+with `service=container_registry`. Kaniko and skopeo exchange the configured credentials there
+to get a registry token, then use that token for the `/v2/` push/pull flow.
+
+If you see a push log like `POST https://gitlab-registry.nrp-nautilus.io/v2/...`, that is the
+Docker Registry HTTP API endpoint used by skopeo and GitLab container registry pushes. It is
+not controlled by GitLab REST API versioning, so there is no `/api/v4` equivalent for the image
+push itself.
+
 Current checked-in scene defaults use `gitlab-registry.nrp-nautilus.io/ihv-cenic/ihv/...` with
 `gitlab-registry-push` for registry pulls/pushes and `gitlab-ssh-key` for Git clone access. If
 that SSH key is not authorized for the repo, use `gitlab-git-credentials` as the HTTPS clone
 fallback instead (REST v4).
 
-1. Submit in-cluster builds (Kaniko)
+1. Submit in-cluster builds (Kaniko + skopeo)
 
 ```bash
 export K8S_NAMESPACE=<namespace>
@@ -400,6 +417,11 @@ Notes:
 - Or use the helper script [splat/images/build_push.sh](splat/images/build_push.sh):
   - Forwards `NERFSTUDIO_GIT_REF` and `TORCH_CUDA_INDEX_URL` env vars to the base build.
   - Pushes `splat-trainer-base:<tag>` first, then the thin `splat-trainer:<tag>` image.
+  - If you set `REGISTRY_USERNAME`/`REGISTRY_PASSWORD` or the matching
+    `SPLAT_REGISTRY_USERNAME`/`SPLAT_REGISTRY_PASSWORD` pair, it performs a non-interactive
+    `docker login` to the registry host before pushing.
+  - `SPLAT_REGISTRY_REPO` and `SPLAT_REGISTRY_HOST` are accepted as fallbacks for the repo and
+    registry host.
   - If `TAG` is not set, it auto-tags images as `ns-<nerfstudio_ref_short>` for traceability.
 
 Push:
@@ -972,8 +994,8 @@ this was fixed in `splat-trainer:20260319-trainfix2`.
 
 **Container images used:**
 
-- COLMAP: `gitlab-registry.nrp-nautilus.io/ihv-cenic/ihv/colmap-runner:20260318-colmapfix6`
-- Trainer: `gitlab-registry.nrp-nautilus.io/ihv-cenic/ihv/splat-trainer:20260319-trainfix2`
+- COLMAP: `gitlab-registry.nrp-nautilus.io/ihv-cenic/ihv/colmap-runner:20260326-colmapfix8`
+- Trainer: `gitlab-registry.nrp-nautilus.io/ihv-cenic/ihv/splat-trainer:20260402-trainer-cache`
 
 **Output location:**
 `s3://ihv-cenic/_splat/BLOCKS/P/2025-10-02/m3m/DJI_202510021649_002/20260318-ptest5/`

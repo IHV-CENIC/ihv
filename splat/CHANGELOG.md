@@ -1,5 +1,20 @@
 # Splat CHANGELOG
 
+## 2026-04-09
+
+- Clarify that the NRP GitLab container registry uses the Bearer/JWT auth flow at
+  `https://gitlab.nrp-nautilus.io/jwt/auth` and sanitize the committed registry-secret template
+  so it no longer contains live credentials.
+- Teach the local `splat/images/build_push.sh` helper to accept the same `SPLAT_REGISTRY_*`
+  environment variables used by GitHub Actions, then add a regression test that proves it logs
+  in before pushing.
+
+## 2026-04-10
+
+- Move the in-cluster splat image jobs off direct Kaniko pushes: build tarballs with Kaniko and
+  push them with skopeo using the existing registry secret, then update the helper-script test
+  to assert the new split flow is rendered for both trainer and COLMAP jobs.
+
 ## 2026-04-08
 
 - Improve trainer failure diagnostics by printing the failing phase plus recent log tails from

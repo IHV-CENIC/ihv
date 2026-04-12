@@ -168,8 +168,8 @@ class NextcloudPublicShareWebDav:
         url = self._build_url(remote_path)
 
         body = (
-            "<?xml version=\"1.0\" encoding=\"utf-8\"?>"
-            "<d:propfind xmlns:d=\"DAV:\">"
+            '<?xml version="1.0" encoding="utf-8"?>'
+            '<d:propfind xmlns:d="DAV:">'
             "  <d:prop>"
             "    <d:resourcetype/>"
             "    <d:getcontentlength/>"
@@ -208,7 +208,7 @@ class NextcloudPublicShareWebDav:
             # Convert /public.php/webdav/<path> -> /<path>
             rel = href_path
             if rel.startswith(self._webdav_path_prefix):
-                rel = rel[len(self._webdav_path_prefix):]
+                rel = rel[len(self._webdav_path_prefix) :]
             if not rel.startswith("/"):
                 rel = "/" + rel
             rel = rel.rstrip("/") or "/"

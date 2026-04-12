@@ -8,8 +8,10 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from tests.ihv_test_support import repo_path
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
+
+REPO_ROOT = repo_path()
 MOUNT_SCRIPT = REPO_ROOT / "splat" / "scripts" / "storage" / "mount_s3_local.sh"
 UNMOUNT_SCRIPT = REPO_ROOT / "splat" / "scripts" / "storage" / "unmount_s3_local.sh"
 
@@ -22,7 +24,7 @@ class StorageMountScriptTests(unittest.TestCase):
                 [
                     "#!/usr/bin/env bash",
                     "set -euo pipefail",
-                    "printf 'CALL:%s\\n' \"$*\" >> \"${FAKE_LOG}\"",
+                    'printf \'CALL:%s\\n\' "$*" >> "${FAKE_LOG}"',
                 ]
             )
             + "\n",

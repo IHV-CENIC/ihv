@@ -10,8 +10,10 @@ import textwrap
 import unittest
 from pathlib import Path
 
+from tests.ihv_test_support import repo_path
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
+
+REPO_ROOT = repo_path()
 SOURCE_SCRIPT = REPO_ROOT / "scripts" / "gitlab_push_https.sh"
 
 

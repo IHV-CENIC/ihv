@@ -66,10 +66,10 @@ spec:
           resources:
             requests:
               cpu: "200m"
-              memory: "512Mi"
+              memory: "2Gi"
             limits:
               cpu: "200m"
-              memory: "512Mi"
+              memory: "2Gi"
 
         - name: extract-context
           image: alpine:3.19
@@ -92,10 +92,10 @@ spec:
           resources:
             requests:
               cpu: "200m"
-              memory: "512Mi"
+              memory: "4Gi"
             limits:
               cpu: "200m"
-              memory: "512Mi"
+              memory: "4Gi"
 
         - name: git-clone
           image: alpine/git:2.45.2
@@ -138,10 +138,10 @@ spec:
           resources:
             requests:
               cpu: "200m"
-              memory: "512Mi"
+              memory: "4Gi"
             limits:
               cpu: "200m"
-              memory: "512Mi"
+              memory: "4Gi"
 
         - name: stage-context
           image: alpine:3.19
@@ -169,12 +169,11 @@ spec:
           resources:
             requests:
               cpu: "200m"
-              memory: "512Mi"
+              memory: "4Gi"
             limits:
               cpu: "200m"
-              memory: "512Mi"
+              memory: "4Gi"
 
-      containers:
         - name: kaniko-build
           image: gcriokaniko/executor:v1.23.2-slim
           imagePullPolicy: IfNotPresent
@@ -182,13 +181,13 @@ spec:
             - --dockerfile=__DOCKERFILE__
             - --context=__CONTEXT__
             - --destination=__DESTINATION_IMAGE__
+            - --tarPath=/workspace/image.tar
+            - --no-push
             - --registry-mirror=__KANIKO_REGISTRY_MIRROR__
             - --image-download-retry=__KANIKO_IMAGE_DOWNLOAD_RETRY__
-            - --push-retry=10
             - --snapshot-mode=redo
             - --use-new-run
             - --verbosity=info
-            # __KANIKO_SKIP_PUSH_PERMISSION_CHECK__
             # __KANIKO_BUILD_ARGS_BLOCK__
           volumeMounts:
             - name: docker-config
@@ -201,6 +200,31 @@ spec:
               memory: "4Gi"
             limits:
               cpu: "2"
+              memory: "4Gi"
+      containers:
+        - name: skopeo-push
+          image: __SKOPEO_IMAGE__
+          imagePullPolicy: IfNotPresent
+          command: ["skopeo"]
+          args:
+            - copy
+            - --dest-authfile=/kaniko/.docker/config.json
+            - --dest-compress
+            - --dest-compress-format=gzip
+            - --retry-times=10
+            - docker-archive:/workspace/image.tar:__DESTINATION_IMAGE__
+            - docker://__DESTINATION_IMAGE__
+          volumeMounts:
+            - name: docker-config
+              mountPath: /kaniko/.docker
+            - name: src
+              mountPath: /workspace
+          resources:
+            requests:
+              cpu: "200m"
+              memory: "4Gi"
+            limits:
+              cpu: "200m"
               memory: "4Gi"
       volumes:
         - name: docker-config

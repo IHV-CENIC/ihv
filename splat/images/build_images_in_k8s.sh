@@ -11,7 +11,8 @@ set -euo pipefail
 # Required env vars:
 #   K8S_NAMESPACE
 #   REGISTRY_REPO              e.g. ghcr.io/joeording3 or registry.example.com/myteam
-#   REGISTRY_SECRET_NAME       registry secret with .dockerconfigjson for Kaniko push/pull
+#   REGISTRY_SECRET_NAME       registry secret with .dockerconfigjson for Kaniko build auth and skopeo push/pull
+#                              (GitLab registry auth exchanges these creds at /jwt/auth)
 #                              (default: gitlab-registry-push)
 # Optional env vars:
 #   TAG                        image tag (default: yyyymmdd-hhmmss)
@@ -32,7 +33,7 @@ set -euo pipefail
 #   extracted at the archive root. Colmap keeps using `splat/`.
 #   KANIKO_REGISTRY_MIRROR     registry mirror for Docker Hub pulls (default: mirror.gcr.io)
 #   KANIKO_IMAGE_DOWNLOAD_RETRY retry count for base image pulls (default: 3)
-#   KANIKO_SKIP_PUSH_PERMISSION_CHECK set to 1 to skip Kaniko's push preflight check (default: 1)
+#   SKOPEO_IMAGE               image used for the registry push step (default: quay.io/skopeo/stable:v1.21.0)
 #   KUBECTL_VALIDATE           set to false to skip kubectl OpenAPI validation on apply
 #   NERFSTUDIO_GIT_REF         forwarded to trainer base image build
 #   TORCH_CUDA_INDEX_URL       forwarded to trainer base image build
@@ -67,7 +68,7 @@ S3_CONTEXT_BUCKET="${S3_CONTEXT_BUCKET:-}"
 S3_CONTEXT_KEY="${S3_CONTEXT_KEY:-}"
 KANIKO_REGISTRY_MIRROR="${KANIKO_REGISTRY_MIRROR:-mirror.gcr.io}"
 KANIKO_IMAGE_DOWNLOAD_RETRY="${KANIKO_IMAGE_DOWNLOAD_RETRY:-3}"
-KANIKO_SKIP_PUSH_PERMISSION_CHECK="${KANIKO_SKIP_PUSH_PERMISSION_CHECK:-1}"
+SKOPEO_IMAGE="${SKOPEO_IMAGE:-quay.io/skopeo/stable:v1.21.0}"
 KUBECTL_VALIDATE="${KUBECTL_VALIDATE:-true}"
 TAG="${TAG:-$(date +%Y%m%d-%H%M%S)}"
 BUILD_COLMAP="${BUILD_COLMAP:-1}"
@@ -158,11 +159,6 @@ fi
 
 train_build_args_block=$'            - --build-arg=BASE_TRAIN_IMAGE='"${train_base_image}"$'\n'
 
-kaniko_skip_push_permission_check_block=""
-if [[ "${KANIKO_SKIP_PUSH_PERMISSION_CHECK}" != "0" ]]; then
-	kaniko_skip_push_permission_check_block=$'            - --skip-push-permission-check\n'
-fi
-
 # render writes a Kaniko Job manifest with the selected build context and destination image.
 # The job template stays generic; this helper injects the repo/S3 source, registry target, and
 # optional build args so the checked-in YAML does not need per-run edits.
@@ -198,10 +194,10 @@ render() {
 		S3_CONTEXT_KEY="${s3_context_key}" \
 		KANIKO_REGISTRY_MIRROR="${KANIKO_REGISTRY_MIRROR}" \
 		KANIKO_IMAGE_DOWNLOAD_RETRY="${KANIKO_IMAGE_DOWNLOAD_RETRY}" \
+		SKOPEO_IMAGE="${SKOPEO_IMAGE}" \
 		GIT_SSH_ENV_BLOCK="${git_ssh_env_block}" \
 		GIT_SSH_VOLUME_BLOCK="${git_ssh_volume_block}" \
 		GIT_SSH_VOLUME_MOUNT_BLOCK="${git_ssh_volume_mount_block}" \
-		KANIKO_SKIP_PUSH_PERMISSION_CHECK_BLOCK="${kaniko_skip_push_permission_check_block}" \
 		KANIKO_BUILD_ARGS_BLOCK="${build_args_block}" \
 		python3 - "${src}" "${job_name}" "${destination_image}" "${dockerfile}" <<'PY'
 import os
@@ -222,6 +218,7 @@ repls = {
     "__S3_CONTEXT_KEY__": os.environ.get("S3_CONTEXT_KEY", ""),
 	"__KANIKO_REGISTRY_MIRROR__": os.environ.get("KANIKO_REGISTRY_MIRROR", ""),
 	"__KANIKO_IMAGE_DOWNLOAD_RETRY__": os.environ.get("KANIKO_IMAGE_DOWNLOAD_RETRY", ""),
+	"__SKOPEO_IMAGE__": os.environ.get("SKOPEO_IMAGE", ""),
     "__DOCKERFILE__": dockerfile,
 }
 
@@ -231,7 +228,6 @@ git_ssh_block = os.environ.get("GIT_SSH_ENV_BLOCK", "")
 git_ssh_volume_block = os.environ.get("GIT_SSH_VOLUME_BLOCK", "")
 git_ssh_volume_mount_block = os.environ.get("GIT_SSH_VOLUME_MOUNT_BLOCK", "")
 git_auth_block = os.environ.get("GIT_AUTH_ENV_BLOCK", "")
-skip_push_permission_check_block = os.environ.get("KANIKO_SKIP_PUSH_PERMISSION_CHECK_BLOCK", "")
 kaniko_block = os.environ.get("KANIKO_BUILD_ARGS_BLOCK", "")
 
 # Replace full lines (including indentation) so inserted YAML doesn't accidentally become
@@ -239,7 +235,6 @@ kaniko_block = os.environ.get("KANIKO_BUILD_ARGS_BLOCK", "")
 # blocks into list contexts).
 text = text.replace("            # __GIT_SSH_ENV_BLOCK__", git_ssh_block.rstrip("\n"))
 text = text.replace("            # __GIT_AUTH_ENV_BLOCK__", git_auth_block.rstrip("\n"))
-text = text.replace("            # __KANIKO_SKIP_PUSH_PERMISSION_CHECK__", skip_push_permission_check_block.rstrip("\n"))
 text = text.replace("            # __KANIKO_BUILD_ARGS_BLOCK__", kaniko_block.rstrip("\n"))
 text = text.replace("        # __GIT_SSH_VOLUME_BLOCK__", git_ssh_volume_block.rstrip("\n"))
 text = text.replace("            # __GIT_SSH_VOLUME_MOUNT_BLOCK__", git_ssh_volume_mount_block.rstrip("\n"))

@@ -1,6 +1,7 @@
 # type: ignore
 
-# Copyright 2022 the Regents of the University of California, Nerfstudio Team and contributors. All rights reserved.
+# Copyright 2022 the Regents of the University of California,
+# Nerfstudio Team and contributors. All rights reserved.
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -47,7 +48,7 @@ class CreateJSONCameraPath(bpy.types.Operator):
     nerf_bg_mesh = None  # the background NeRF as a mesh
 
     fov_list = []  # list of FOV at each frame
-    transformed_camera_path_mat = []  # final transformed world matrix of the camera at each frame
+    transformed_camera_path_mat = []  # final transformed world matrix of the camera
 
     complete_json_obj = {}  # full Nerfstudio input json object
 
@@ -70,8 +71,13 @@ class CreateJSONCameraPath(bpy.types.Operator):
 
                 if self.cam_obj.data.sensor_fit == "HORIZONTAL":
                     # convert horizontal fov to vertical fov with aspect ratio
-                    cam_aspect_ratio = bpy.context.scene.render.resolution_y / bpy.context.scene.render.resolution_x
-                    nerfstudio_fov = 2 * atan(tan(self.cam_obj.data.angle / 2.0) * cam_aspect_ratio)
+                    cam_aspect_ratio = (
+                        bpy.context.scene.render.resolution_y
+                        / bpy.context.scene.render.resolution_x
+                    )
+                    nerfstudio_fov = 2 * atan(
+                        tan(self.cam_obj.data.angle / 2.0) * cam_aspect_ratio
+                    )
                 else:
                     # sensor fit is either vertical or auto
                     nerfstudio_fov = self.cam_obj.data.angle
@@ -84,8 +90,13 @@ class CreateJSONCameraPath(bpy.types.Operator):
                 else:
                     # sensor fit is either horizontal or auto
                     # convert horizontal fov to vertical fov with aspect ratio
-                    cam_aspect_ratio = bpy.context.scene.render.resolution_y / bpy.context.scene.render.resolution_x
-                    nerfstudio_fov = 2 * atan(tan(self.cam_obj.data.angle / 2.0) * cam_aspect_ratio)
+                    cam_aspect_ratio = (
+                        bpy.context.scene.render.resolution_y
+                        / bpy.context.scene.render.resolution_x
+                    )
+                    nerfstudio_fov = 2 * atan(
+                        tan(self.cam_obj.data.angle / 2.0) * cam_aspect_ratio
+                    )
 
             self.fov_list += [degrees(nerfstudio_fov)]
             curr_frame += bpy.context.scene.frame_step
@@ -97,16 +108,28 @@ class CreateJSONCameraPath(bpy.types.Operator):
 
         # transform the camera world matrix based on the NeRF mesh transformation
         for i, org_cam_path_mat_val in enumerate(org_camera_path_mat):
-            self.transformed_camera_path_mat += [nerf_mesh_mat_list[i].inverted() @ org_cam_path_mat_val]
+            self.transformed_camera_path_mat += [
+                nerf_mesh_mat_list[i].inverted() @ org_cam_path_mat_val
+            ]
 
     def get_list_from_matrix_path(self, input_mat):
         """Flatten matrix to list for camera path."""
-        full_arr = list(input_mat.row[0]) + list(input_mat.row[1]) + list(input_mat.row[2]) + list(input_mat.row[3])
+        full_arr = (
+            list(input_mat.row[0])
+            + list(input_mat.row[1])
+            + list(input_mat.row[2])
+            + list(input_mat.row[3])
+        )
         return full_arr
 
     def get_list_from_matrix_keyframe(self, input_mat):
         """Flatten matrix to list for keyframes."""
-        full_arr = list(input_mat.col[0]) + list(input_mat.col[1]) + list(input_mat.col[2]) + list(input_mat.col[3])
+        full_arr = (
+            list(input_mat.col[0])
+            + list(input_mat.col[1])
+            + list(input_mat.col[2])
+            + list(input_mat.col[3])
+        )
         return full_arr
 
     def construct_json_obj(self):
@@ -114,19 +137,27 @@ class CreateJSONCameraPath(bpy.types.Operator):
         cam_type = self.cam_obj.data.type
         if cam_type == "PERSP":
             cam_type = "perspective"
-        elif cam_type == "PANO" and self.cam_obj.data.cycles.panorama_type == "EQUIRECTANGULAR":
+        elif (
+            cam_type == "PANO" and self.cam_obj.data.cycles.panorama_type == "EQUIRECTANGULAR"
+        ):
             cam_type = "equirectangular"
         else:
             self.report(
-                {"WARNING"}, "Nerfstudio Add-on Warning: Only perspective and equirectangular cameras are supported"
+                {"WARNING"},
+                (
+                    "Nerfstudio Add-on Warning: Only perspective and "
+                    "equirectangular cameras are supported"
+                ),
             )
             cam_type = "perspective"
 
         render_height = int(
-            bpy.context.scene.render.resolution_y * (bpy.context.scene.render.resolution_percentage * 0.01)
+            bpy.context.scene.render.resolution_y
+            * (bpy.context.scene.render.resolution_percentage * 0.01)
         )
         render_width = int(
-            bpy.context.scene.render.resolution_x * (bpy.context.scene.render.resolution_percentage * 0.01)
+            bpy.context.scene.render.resolution_x
+            * (bpy.context.scene.render.resolution_percentage * 0.01)
         )
         render_fps = bpy.context.scene.render.fps
 
@@ -135,7 +166,9 @@ class CreateJSONCameraPath(bpy.types.Operator):
             render_seconds = 1 / render_fps
         else:
             render_seconds = (
-                (bpy.context.scene.frame_end - bpy.context.scene.frame_start) // (bpy.context.scene.frame_step) + 1
+                (bpy.context.scene.frame_end - bpy.context.scene.frame_start)
+                // (bpy.context.scene.frame_step)
+                + 1
             ) / render_fps
 
         smoothness_value = 0
@@ -146,7 +179,9 @@ class CreateJSONCameraPath(bpy.types.Operator):
 
         for i, transformed_camera_path_mat_val in enumerate(self.transformed_camera_path_mat):
             camera_path_elem = {
-                "camera_to_world": self.get_list_from_matrix_path(transformed_camera_path_mat_val),
+                "camera_to_world": self.get_list_from_matrix_path(
+                    transformed_camera_path_mat_val
+                ),
                 "fov": self.fov_list[i],
                 "aspect": 1,
             }
@@ -167,7 +202,9 @@ class CreateJSONCameraPath(bpy.types.Operator):
             )
 
             keyframe_elem = {
-                "matrix": str(self.get_list_from_matrix_keyframe(self.transformed_camera_path_mat[i])),
+                "matrix": str(
+                    self.get_list_from_matrix_keyframe(self.transformed_camera_path_mat[i])
+                ),
                 "fov": self.fov_list[i],
                 "aspect": 1,
                 "properties": curr_properties,
@@ -210,12 +247,19 @@ class CreateJSONCameraPath(bpy.types.Operator):
         # check input
         if self.nerf_bg_mesh is None:
             self.report(
-                {"ERROR"}, "Nerfstudio add-on Error! - Please input NeRF representation (as mesh or point cloud)"
+                {"ERROR"},
+                (
+                    "Nerfstudio add-on Error! - Please input NeRF representation "
+                    "(as mesh or point cloud)"
+                ),
             )
             return {"FINISHED"}
 
         if self.file_path_json == "":
-            self.report({"ERROR"}, "Nerfstudio add-on Error! - Please input a file path for the output JSON")
+            self.report(
+                {"ERROR"},
+                "Nerfstudio add-on Error! - Please input a file path for the output JSON",
+            )
             return {"FINISHED"}
 
         # reset lists before running
@@ -241,7 +285,7 @@ class ReadJSONinputCameraPath(bpy.types.Operator):
     nerf_bg_mesh = None  # the background NeRF as a mesh
 
     fov_list = []  # list of FOV at each frame
-    transformed_camera_path_mat = []  # final transformed world matrix of the camera at each frame
+    transformed_camera_path_mat = []  # final transformed world matrix of the camera
     input_json = None
 
     def read_camera_coordinates(self):
@@ -256,10 +300,14 @@ class ReadJSONinputCameraPath(bpy.types.Operator):
             cam_to_world = cam_keyframe["camera_to_world"]
 
             # convert cam_to_world to 4x4 matrix
-            orig_cam_mat = Matrix([cam_to_world[0:4], cam_to_world[4:8], cam_to_world[8:12], cam_to_world[12:]])
+            orig_cam_mat = Matrix(
+                [cam_to_world[0:4], cam_to_world[4:8], cam_to_world[8:12], cam_to_world[12:]]
+            )
 
             # matrix transformation based on the nerf mesh to find relative camera positions
-            self.transformed_camera_path_mat += [self.nerf_bg_mesh.matrix_world.copy() @ orig_cam_mat]
+            self.transformed_camera_path_mat += [
+                self.nerf_bg_mesh.matrix_world.copy() @ orig_cam_mat
+            ]
 
             # record fov
             self.fov_list += [cam_keyframe["fov"]]
@@ -267,7 +315,7 @@ class ReadJSONinputCameraPath(bpy.types.Operator):
             keyframe_counter += 1
 
     def generate_camera(self):
-        """Create a new camera with the animation (position and fov) and the corresponding type."""
+        """Create a camera with animation and the corresponding Nerfstudio type."""
 
         json_cam_path = self.input_json["camera_path"]
 
@@ -280,7 +328,9 @@ class ReadJSONinputCameraPath(bpy.types.Operator):
         while curr_frame < len(json_cam_path):
             actual_frame = curr_frame + 1
             # animate camera transform
-            nerfstudio_camera_object.matrix_world = self.transformed_camera_path_mat[curr_frame]
+            nerfstudio_camera_object.matrix_world = self.transformed_camera_path_mat[
+                curr_frame
+            ]
             nerfstudio_camera_object.keyframe_insert("location", frame=actual_frame)
             nerfstudio_camera_object.keyframe_insert("rotation_euler", frame=actual_frame)
 
@@ -307,24 +357,35 @@ class ReadJSONinputCameraPath(bpy.types.Operator):
             nerfstudio_camera_object.data.cycles.panorama_type = "EQUIRECTANGULAR"
         if input_cam_type == "fisheye":
             nerfstudio_camera_object.data.type = "PERSP"
-            self.report({"WARNING"}, "Nerfstudio Add-on Warning: Fisheye cameras are not supported")
+            self.report(
+                {"WARNING"}, "Nerfstudio Add-on Warning: Fisheye cameras are not supported"
+            )
 
     def execute(self, context):
         """Execute Blender camera creation process."""
 
         # initializat variables
         self.nerf_bg_mesh = context.scene.NeRF
-        file_path_ns_json = context.scene.NS_input_jsonFilePath  # input file path for the input json file
+        file_path_ns_json = (
+            context.scene.NS_input_jsonFilePath
+        )  # input file path for the input json file
 
         # check input
         if self.nerf_bg_mesh is None:
             self.report(
-                {"ERROR"}, "Nerfstudio add-on Error! - Please input NeRF representation (as mesh or point cloud)"
+                {"ERROR"},
+                (
+                    "Nerfstudio add-on Error! - Please input NeRF representation "
+                    "(as mesh or point cloud)"
+                ),
             )
             return {"FINISHED"}
 
         if file_path_ns_json == "":
-            self.report({"ERROR"}, "Nerfstudio add-on Error! - Please input a Nerfstudio JSON camera path")
+            self.report(
+                {"ERROR"},
+                "Nerfstudio add-on Error! - Please input a Nerfstudio JSON camera path",
+            )
             return {"FINISHED"}
 
         # open the json file
@@ -417,7 +478,12 @@ CLASSES = [
 INPUT_PROPERTIES = [
     (
         "JSONInputFilePath",
-        bpy.props.StringProperty(name="JSON File Path", default="//", description="Path for JSON", subtype="DIR_PATH"),
+        bpy.props.StringProperty(
+            name="JSON File Path",
+            default="//",
+            description="Path for JSON",
+            subtype="DIR_PATH",
+        ),
     )
 ]
 

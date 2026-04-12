@@ -33,19 +33,53 @@ Helper: use `./splat/scripts/check_job.sh <job> <ns>` for quick status/log tails
 
 ## Priority Tasks
 
-- [x] manually start a colmap pod and exec step by step to verify new image and config work
-      e2e - Direct pod step-through completed in `ihv-cenic` on run `20260403-230752` with
-      `gitlab-registry.nrp-nautilus.io/ihv-cenic/ihv/colmap-runner:20260326-colmapfix8` and the
-      mounted `colmap-config-threads` config. The run finished with `COLMAP stage complete` and
-      uploaded COLMAP artifacts under
-      `s3://ihv-cenic/_splat/BLOCKS/P/2025-10-02/m3m/DJI_202510021649_002/20260403-230752/`.
-
-- [x] manually start a trainer pod using the colmap outputs from the previous task and exec
-      step by step to verify it works e2e; confirm it produces expected outputs in S3 - Manual
-      pod step-through on `train-manual-230752` copied the updated `run_train.sh` into the pod
-      and confirmed the script now clears stale `images*` caches, runs `ns-process-data`, and
-      proceeds into `ns-train` without the previous missing-frame failure. A regression test
-      covers the rebuild behavior.
+- [/] Split modules >500 lines; Identify all opportunities to simplify/refactor/remove
+  redundant/overlapping functions across the codebase (include tests and dev tools/scripts) to
+  reduce complexity and improve maintainability; update callsites to the new simplified flow
+  and remove the old code, including any related tests, without creating/preserving
+  fallbacks/shims/aliases/wrappers for removed/consolidated functions; small refactors have
+  largely been exhausted, and existing ones are likely due to complexity boundaries; focus on
+  larger refactors that may touch multiple files/modules; include css, tests and dev
+  tools/scripts; prioritize larger refactors that touch multiple files/modules for maximum
+  impact; consider complexity implications when deciding whether to inline small helpers, try
+  to combine related ones, or split large ones; ensure that all refactors are well-tested and
+  that the test suite remains comprehensive and robust throughout the process; update
+  documentation to reflect the new code structure and any changes in functionality or usage
+  patterns; this is a major effort that may require multiple passes and careful attention to
+  detail to ensure a clean, modern codebase without legacy artifacts.
+  - [/] code quality audit - goal is to ensure there are no
+    legacy/compatibility/migration/fallback shims/surfaces in the codebase and everything is
+    aligned directly; update stale references to proper locations and cleanup deprecated code;
+    if there is any legacy/compatibility code that cannot be removed immediately, clearly mark
+    it as such and document the plan for its removal; if there are any references to
+    legacy/compatibility code in documentation, update it to reflect the current state and
+    remove any mentions of legacy/compatibility code; ensure that all documentation is
+    up-to-date and accurately reflects the current implementation; tests that rely on
+    legacy/compatibility code should be updated to use the modern implementation, and any tests
+    that are no longer relevant due to the removal of legacy/compatibility code should be
+    removed; this audit should be thorough and systematic, covering all code, documentation,
+    and tests to ensure that there are no lingering references to legacy/compatibility code and
+    that the project is fully aligned with the modern implementation.
+  - [/] redundant/overlapping functions across the codebase; update callsites to the new
+    simplified flows and remove the old code, including any related tests, without
+    creating/preserving fallbacks/shims/aliases/wrappers for removed/consolidated code;
+    identify all opportunities to simplify/refactor/remove redundant/overlapping functions
+    across the codebase if they reduce complexity and improve maintainability especially in
+    areas that have grown organically without refactoring; update callsites to the new
+    simplified flow and remove the old code, including any related tests, without
+    creating/preserving fallbacks or shims for removed/consolidated functions; prioritize
+    larger refactors that touch multiple files/modules for maximum impact; consider complexity
+    implications when deciding whether to inline small helpers, try to combine related ones, or
+    split large ones; ensure that all refactors are well-tested and that the test suite remains
+    comprehensive and robust throughout the process; update documentation to reflect the new
+    code structure and any changes in functionality or usage patterns; this is a major effort
+    that may require multiple passes and careful attention to detail to ensure a clean, modern
+    codebase without legacy artifacts; this will be a long and ongoing effort, but it is
+    essential for improving the maintainability and quality of the project; do not rush this
+    process, take the time to thoroughly review and test each refactor to ensure that it is
+    successful and does not introduce new issues; don't skip refactors just because they are
+    large or touch multiple modules - these are often the most valuable opportunities for
+    improvement, so approach them methodically and with a focus on quality and maintainability.
 
 - [x] validate the Nerfstudio cache after preprocessing so a partially written `images_4` tree
       fails before `ns-train` - Added a post-process dataset completeness check so partial

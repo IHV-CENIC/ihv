@@ -8,8 +8,8 @@ from pathlib import Path
 RESOURCE_RE = re.compile(r"\bresources:\s*$")
 CPU_RE = r'cpu:\s*"?([0-9.]+m?)"?'
 MEM_RE = r'memory:\s*"?([0-9.]+(?:Mi|Gi))"?'
-REQ_RE = r'requests:\s*(?:\n\s+[^\n]*)*?\n\s*{metric}'
-LIM_RE = r'limits:\s*(?:\n\s+[^\n]*)*?\n\s*{metric}'
+REQ_RE = r"requests:\s*(?:\n\s+[^\n]*)*?\n\s*{metric}"
+LIM_RE = r"limits:\s*(?:\n\s+[^\n]*)*?\n\s*{metric}"
 EXCLUDED_DIRS = {".git", "qdrant_storage", "node_modules", ".venv", "venv", "__pycache__"}
 DEFAULT_MANIFEST_DIRS = ("k8s", "splat/k8s")
 
@@ -50,7 +50,7 @@ def find_ratio_violations(
             if not RESOURCE_RE.search(line):
                 continue
 
-            block = "\n".join(lines[index:index + 30])
+            block = "\n".join(lines[index : index + 30])
             req_cpu = re.search(REQ_RE.format(metric=CPU_RE), block)
             lim_cpu = re.search(LIM_RE.format(metric=CPU_RE), block)
             req_mem = re.search(REQ_RE.format(metric=MEM_RE), block)

@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import csv
-import importlib.util
 import io
 import json
 import os
@@ -18,31 +17,25 @@ from datetime import datetime, timezone
 from pathlib import Path
 from unittest.mock import patch
 
+from tests.ihv_test_support import load_module_from_path, repo_path
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
+
+REPO_ROOT = repo_path()
 CHECK_RATIO_PATH = REPO_ROOT / "scripts" / "check_k8s_resource_ratio.py"
 NEXTCLOUD_SHARE_PATH = REPO_ROOT / "scripts" / "nextcloud_share.py"
 LIST_NEXTCLOUD_PATH = REPO_ROOT / "scripts" / "list_nextcloud_share.py"
 BUILD_I360_TABLE_PATH = REPO_ROOT / "scripts" / "build_i360_embedded_table.py"
 MONITOR_TRAINER_BUILD_PATH = REPO_ROOT / "tmp" / "monitor_trainer_build.sh"
+BUILD_IMAGES_PATH = REPO_ROOT / "splat" / "images" / "build_images_in_k8s.sh"
+BUILD_PUSH_PATH = REPO_ROOT / "splat" / "images" / "build_push.sh"
 COLMAP_RUNNER_PATH = REPO_ROOT / "splat" / "images" / "colmap-runner" / "run_colmap.sh"
 SCENE_ENV_PATH = REPO_ROOT / "splat" / "scripts" / "scene_env.sh"
 TRAIN_RUNNER_PATH = REPO_ROOT / "splat" / "images" / "splat-trainer" / "run_train.sh"
 
 
-def load_module(module_name: str, module_path: Path):
-    spec = importlib.util.spec_from_file_location(module_name, module_path)
-    assert spec is not None
-    assert spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    sys.modules[module_name] = module
-    spec.loader.exec_module(module)
-    return module
-
-
-CHECK_RATIO = load_module("test_check_ratio_module", CHECK_RATIO_PATH)
-NEXTCLOUD_SHARE = load_module("test_nextcloud_share_module", NEXTCLOUD_SHARE_PATH)
-LIST_NEXTCLOUD = load_module("test_list_nextcloud_module", LIST_NEXTCLOUD_PATH)
+CHECK_RATIO = load_module_from_path("test_check_ratio_module", CHECK_RATIO_PATH)
+NEXTCLOUD_SHARE = load_module_from_path("test_nextcloud_share_module", NEXTCLOUD_SHARE_PATH)
+LIST_NEXTCLOUD = load_module_from_path("test_list_nextcloud_module", LIST_NEXTCLOUD_PATH)
 
 
 class HelperScriptCoverageTests(unittest.TestCase):
@@ -90,7 +83,7 @@ class HelperScriptCoverageTests(unittest.TestCase):
 
         stdout = io.StringIO()
         with patch("pathlib.Path.open", new=fake_open), redirect_stdout(stdout):
-            module = load_module("test_build_i360_module", BUILD_I360_TABLE_PATH)
+            module = load_module_from_path("test_build_i360_module", BUILD_I360_TABLE_PATH)
 
         rows = list(csv.DictReader(io.StringIO(output_buffer.getvalue()), delimiter="|"))
         rows_by_name = {row["field_name"]: row for row in rows}
@@ -111,7 +104,10 @@ class HelperScriptCoverageTests(unittest.TestCase):
         self.assertIn("WROTE", stdout.getvalue())
 
     def test_build_i360_embedded_table_helper_branches_cover_remaining_formats(self) -> None:
-        module = load_module("test_build_i360_branches_module", BUILD_I360_TABLE_PATH)
+        module = load_module_from_path(
+            "test_build_i360_branches_module",
+            BUILD_I360_TABLE_PATH,
+        )
 
         self.assertEqual(module.infer_scope("Other", 2), "header")
         self.assertEqual(module.infer_category("Field", "QuickTime"), "Container header")
@@ -193,11 +189,14 @@ class HelperScriptCoverageTests(unittest.TestCase):
             violations = CHECK_RATIO.find_ratio_violations(resolved_root, 1.2, ["k8s"])
 
             stdout = io.StringIO()
-            with patch.object(
-                sys,
-                "argv",
-                ["check", "--root", str(resolved_root), "--manifest-dir", "k8s"],
-            ), redirect_stdout(stdout):
+            with (
+                patch.object(
+                    sys,
+                    "argv",
+                    ["check", "--root", str(resolved_root), "--manifest-dir", "k8s"],
+                ),
+                redirect_stdout(stdout),
+            ):
                 exit_code = CHECK_RATIO.main()
 
         self.assertEqual(len(violations), 1)
@@ -221,17 +220,17 @@ class HelperScriptCoverageTests(unittest.TestCase):
                     [
                         "#!/usr/bin/env bash",
                         "set -euo pipefail",
-                        f"printf '%s|%s\\n' \"$PWD\" \"$*\" >> \"{kubectl_log}\"",
-                        "job_name=\"$5\"",
-                        "jsonpath=\"$7\"",
-                        "case \"${job_name}:${jsonpath}\" in",
+                        f'printf \'%s|%s\\n\' "$PWD" "$*" >> "{kubectl_log}"',
+                        'job_name="$5"',
+                        'jsonpath="$7"',
+                        'case "${job_name}:${jsonpath}" in',
                         "  base-job:jsonpath={.status.active}) echo 0 ;;",
                         "  base-job:jsonpath={.status.succeeded}) echo 0 ;;",
                         "  base-job:jsonpath={.status.failed}) echo 1 ;;",
                         "  train-job:jsonpath={.status.active}) echo 1 ;;",
                         "  train-job:jsonpath={.status.succeeded}) echo 0 ;;",
                         "  train-job:jsonpath={.status.failed}) echo 0 ;;",
-                        "  *) echo \"unexpected kubectl call: $*\" >&2; exit 99 ;;",
+                        '  *) echo "unexpected kubectl call: $*" >&2; exit 99 ;;',
                         "esac",
                     ]
                 )
@@ -246,7 +245,7 @@ class HelperScriptCoverageTests(unittest.TestCase):
                     [
                         "#!/usr/bin/env bash",
                         "set -euo pipefail",
-                        f"printf '%s|%s\\n' \"$PWD\" \"$*\" >> \"{sleep_log}\"",
+                        f'printf \'%s|%s\\n\' "$PWD" "$*" >> "{sleep_log}"',
                         "exit 88",
                     ]
                 )
@@ -279,6 +278,181 @@ class HelperScriptCoverageTests(unittest.TestCase):
         self.assertTrue(kubectl_output.strip())
         self.assertFalse(sleep_was_called)
 
+    def test_build_images_in_k8s_wires_gitlab_token_secret_for_clone_auth(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            fake_bin = root / "bin"
+            fake_bin.mkdir()
+            capture_dir = root / "captures"
+            capture_dir.mkdir()
+            bash_bin = (
+                "/opt/homebrew/bin/bash" if Path("/opt/homebrew/bin/bash").exists() else "bash"
+            )
+
+            fake_kubectl = fake_bin / "kubectl"
+            fake_kubectl.write_text(
+                "\n".join(
+                    [
+                        "#!/usr/bin/env bash",
+                        "set -euo pipefail",
+                        'capture_dir="${FAKE_CAPTURE_DIR:?}"',
+                        "if [[ \"${1:-}\" != '-n' ]]; then",
+                        "  echo 'unexpected kubectl namespace args' >&2",
+                        "  exit 99",
+                        "fi",
+                        "shift 2",
+                        "if [[ \"${1:-}\" != 'apply' ]]; then",
+                        "  echo 'unexpected kubectl command' >&2",
+                        "  exit 99",
+                        "fi",
+                        "shift",
+                        'while [[ "${1:-}" == --* ]]; do',
+                        "  shift",
+                        "done",
+                        "if [[ \"${1:-}\" != '-f' ]]; then",
+                        "  echo 'missing -f flag' >&2",
+                        "  exit 99",
+                        "fi",
+                        "shift",
+                        'src="${1:?missing rendered yaml path}"',
+                        'cp "${src}" "${capture_dir}/$(basename "${src}")"',
+                    ]
+                )
+                + "\n",
+                encoding="utf-8",
+            )
+            fake_kubectl.chmod(fake_kubectl.stat().st_mode | 0o111)
+
+            env = os.environ.copy()
+            env.update(
+                {
+                    "PATH": f"{fake_bin}:/usr/bin:/bin",
+                    "FAKE_CAPTURE_DIR": str(capture_dir),
+                    "K8S_NAMESPACE": "ihv-cenic",
+                    "REGISTRY_REPO": "gitlab-registry.nrp-nautilus.io/ihv-cenic/ihv",
+                    "GIT_CLONE_SECRET_NAME": "gitlab-git-token",
+                    "BUILD_COLMAP": "1",
+                    "BUILD_TRAIN": "1",
+                    "WAIT_FOR_COMPLETION": "0",
+                    "KUBECTL_VALIDATE": "false",
+                    "TAG": "token-test",
+                }
+            )
+
+            result = subprocess.run(
+                [bash_bin, str(BUILD_IMAGES_PATH)],
+                cwd=REPO_ROOT,
+                env=env,
+                check=False,
+                capture_output=True,
+                text=True,
+            )
+
+            self.assertEqual(result.returncode, 0, result.stderr)
+
+            train_base_yaml = (capture_dir / "build-train-base.yaml").read_text(
+                encoding="utf-8"
+            )
+            train_yaml = (capture_dir / "build-train.yaml").read_text(encoding="utf-8")
+            colmap_yaml = (capture_dir / "build-colmap.yaml").read_text(encoding="utf-8")
+
+            expected_clone_url = "https://gitlab.nrp-nautilus.io/ihv-cenic/ihv.git"
+            expected_skopeo_image = "quay.io/skopeo/stable:v1.21.0"
+
+            self.assertIn(f'value: "{expected_clone_url}"', train_base_yaml)
+            self.assertIn(f'value: "{expected_clone_url}"', train_yaml)
+            self.assertIn(f'value: "{expected_clone_url}"', colmap_yaml)
+            self.assertIn("name: GIT_USERNAME", train_base_yaml)
+            self.assertIn("name: GIT_PASSWORD", train_base_yaml)
+            self.assertIn("name: gitlab-git-token", train_base_yaml)
+            self.assertIn("key: username", train_base_yaml)
+            self.assertIn("key: password", train_base_yaml)
+            self.assertIn("name: GIT_USERNAME", train_yaml)
+            self.assertIn("name: GIT_PASSWORD", train_yaml)
+            self.assertIn("name: gitlab-git-token", train_yaml)
+            self.assertIn(f"image: {expected_skopeo_image}", train_yaml)
+            self.assertIn(" --tarPath=/workspace/image.tar", train_yaml)
+            self.assertIn(" --no-push", train_yaml)
+            self.assertIn("docker-archive:/workspace/image.tar:", train_yaml)
+            self.assertIn("docker://", train_yaml)
+            self.assertIn(f"image: {expected_skopeo_image}", colmap_yaml)
+            self.assertIn(" --tarPath=/workspace/image.tar", colmap_yaml)
+            self.assertIn(" --no-push", colmap_yaml)
+            self.assertIn("docker-archive:/workspace/image.tar:", colmap_yaml)
+            self.assertIn("docker://", colmap_yaml)
+
+    def test_build_push_uses_splat_registry_env_fallbacks_for_login(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            fake_bin = root / "bin"
+            fake_bin.mkdir()
+            capture_dir = root / "captures"
+            capture_dir.mkdir()
+
+            fake_docker = fake_bin / "docker"
+            fake_docker.write_text(
+                "\n".join(
+                    [
+                        "#!/usr/bin/env bash",
+                        "set -euo pipefail",
+                        'capture_dir="${FAKE_CAPTURE_DIR:?}"',
+                        'printf \'%s\n\' "$*" >> "${capture_dir}/docker-calls.txt"',
+                        "if [[ \"${1:-}\" == 'login' ]]; then",
+                        "  cat >/dev/null",
+                        "fi",
+                    ]
+                )
+                + "\nexit 0\n",
+                encoding="utf-8",
+            )
+            fake_docker.chmod(fake_docker.stat().st_mode | 0o111)
+
+            env = os.environ.copy()
+            env.update(
+                {
+                    "PATH": f"{fake_bin}:/usr/bin:/bin",
+                    "FAKE_CAPTURE_DIR": str(capture_dir),
+                    "SPLAT_REGISTRY_REPO": "gitlab-registry.nrp-nautilus.io/ihv-cenic/ihv",
+                    "SPLAT_REGISTRY_HOST": "gitlab-registry.nrp-nautilus.io",
+                    "SPLAT_REGISTRY_USERNAME": "ihv-cenic",
+                    "SPLAT_REGISTRY_PASSWORD": "token-value",
+                    "PUSH": "1",
+                    "TAG": "token-test",
+                }
+            )
+
+            result = subprocess.run(
+                ["bash", str(BUILD_PUSH_PATH)],
+                cwd=REPO_ROOT,
+                env=env,
+                check=False,
+                capture_output=True,
+                text=True,
+            )
+
+            self.assertEqual(result.returncode, 0, result.stderr)
+
+            docker_calls = (capture_dir / "docker-calls.txt").read_text(encoding="utf-8")
+            self.assertIn(
+                "login gitlab-registry.nrp-nautilus.io -u ihv-cenic --password-stdin",
+                docker_calls,
+            )
+            self.assertIn(
+                "push gitlab-registry.nrp-nautilus.io/ihv-cenic/ihv/colmap-runner:token-test",
+                docker_calls,
+            )
+            self.assertIn(
+                (
+                    "push gitlab-registry.nrp-nautilus.io/ihv-cenic/ihv/"
+                    "splat-trainer-base:token-test"
+                ),
+                docker_calls,
+            )
+            self.assertIn(
+                "push gitlab-registry.nrp-nautilus.io/ihv-cenic/ihv/splat-trainer:token-test",
+                docker_calls,
+            )
+
     def test_colmap_s3_sync_down_clears_stale_images_before_sync(self) -> None:
         with tempfile.TemporaryDirectory() as temp_dir:
             root = Path(temp_dir)
@@ -303,10 +477,10 @@ class HelperScriptCoverageTests(unittest.TestCase):
                         "  echo 'unexpected aws invocation' >&2",
                         "  exit 99",
                         "fi",
-                        "src=\"$3\"",
-                        "dst=\"$4\"",
-                        "mkdir -p \"$dst\"",
-                        "cp -a \"${FAKE_S3_SRC_DIR%/}/.\" \"${dst%/}/\"",
+                        'src="$3"',
+                        'dst="$4"',
+                        'mkdir -p "$dst"',
+                        'cp -a "${FAKE_S3_SRC_DIR%/}/." "${dst%/}/"',
                     ]
                 )
                 + "\n",
@@ -352,12 +526,12 @@ class HelperScriptCoverageTests(unittest.TestCase):
                     [
                         "#!/usr/bin/env bash",
                         "set -euo pipefail",
-                        "args=(\"$@\")",
-                        "src=\"${args[$(( $# - 2 ))]}\"",
-                        "dst=\"${args[$(( $# - 1 ))]}\"",
-                        "rm -rf \"$dst\"",
-                        "mkdir -p \"$dst\"",
-                        "cp -a \"${src%/}/.\" \"${dst%/}/\"",
+                        'args=("$@")',
+                        'src="${args[$(( $# - 2 ))]}"',
+                        'dst="${args[$(( $# - 1 ))]}"',
+                        'rm -rf "$dst"',
+                        'mkdir -p "$dst"',
+                        'cp -a "${src%/}/." "${dst%/}/"',
                     ]
                 )
                 + "\n",
@@ -412,10 +586,10 @@ maybe_upload_s3() {{ :; }}
 maybe_upload_logs_s3() {{ :; }}
 cleanup_inputs() {{ :; }}
 ns_process_data() {{
-  test ! -e {shlex.quote(str(dataset_dir / 'images'))}
-  test ! -e {shlex.quote(str(dataset_dir / 'images_2'))}
-  test ! -e {shlex.quote(str(dataset_dir / 'images_4'))}
-  test ! -e {shlex.quote(str(dataset_dir / 'images_8'))}
+  test ! -e {shlex.quote(str(dataset_dir / "images"))}
+  test ! -e {shlex.quote(str(dataset_dir / "images_2"))}
+  test ! -e {shlex.quote(str(dataset_dir / "images_4"))}
+  test ! -e {shlex.quote(str(dataset_dir / "images_8"))}
   printf 'called\n' > {shlex.quote(str(ns_called))}
   return 17
 }}
@@ -426,7 +600,7 @@ export WORK_DIR={shlex.quote(str(root))}
 export IMAGES_DIR={shlex.quote(str(images_dir))}
 export COLMAP_OUTPUT_DIR={shlex.quote(str(colmap_root))}
 export NS_DATASET_DIR={shlex.quote(str(dataset_dir))}
-export NS_OUTPUT_ROOT={shlex.quote(str(root / 'out'))}
+export NS_OUTPUT_ROOT={shlex.quote(str(root / "out"))}
 export S3_BUCKET=demo
 export S3_PREFIX_OUT=out/
 export UPLOAD_S3=0
@@ -460,12 +634,12 @@ run_nerfstudio
                     [
                         "#!/usr/bin/env bash",
                         "set -euo pipefail",
-                        "args=(\"$@\")",
-                        "src=\"${args[$(( $# - 2 ))]}\"",
-                        "dst=\"${args[$(( $# - 1 ))]}\"",
-                        "rm -rf \"$dst\"",
-                        "mkdir -p \"$dst\"",
-                        "cp -a \"${src%/}/.\" \"${dst%/}/\"",
+                        'args=("$@")',
+                        'src="${args[$(( $# - 2 ))]}"',
+                        'dst="${args[$(( $# - 1 ))]}"',
+                        'rm -rf "$dst"',
+                        'mkdir -p "$dst"',
+                        'cp -a "${src%/}/." "${dst%/}/"',
                     ]
                 )
                 + "\n",
@@ -523,11 +697,11 @@ maybe_upload_s3() {{ :; }}
 maybe_upload_logs_s3() {{ :; }}
 cleanup_inputs() {{ :; }}
 ns_process_data() {{
-  mkdir -p {shlex.quote(str(dataset_dir / 'images'))} \
-    {shlex.quote(str(dataset_dir / 'images_2'))} \
-    {shlex.quote(str(dataset_dir / 'images_4'))} \
-    {shlex.quote(str(dataset_dir / 'images_8'))}
-  cat > {shlex.quote(str(dataset_dir / 'transforms.json'))} <<'JSON'
+  mkdir -p {shlex.quote(str(dataset_dir / "images"))} \
+    {shlex.quote(str(dataset_dir / "images_2"))} \
+    {shlex.quote(str(dataset_dir / "images_4"))} \
+    {shlex.quote(str(dataset_dir / "images_8"))}
+  cat > {shlex.quote(str(dataset_dir / "transforms.json"))} <<'JSON'
 {transforms_json}
 JSON
   for subdir in images images_2 images_8; do
@@ -546,7 +720,7 @@ export WORK_DIR={shlex.quote(str(root))}
 export IMAGES_DIR={shlex.quote(str(images_dir))}
 export COLMAP_OUTPUT_DIR={shlex.quote(str(colmap_root))}
 export NS_DATASET_DIR={shlex.quote(str(dataset_dir))}
-export NS_OUTPUT_ROOT={shlex.quote(str(root / 'out'))}
+export NS_OUTPUT_ROOT={shlex.quote(str(root / "out"))}
 export S3_BUCKET=demo
 export S3_PREFIX_OUT=out/
 export UPLOAD_S3=0
@@ -582,12 +756,12 @@ run_nerfstudio
                     [
                         "#!/usr/bin/env bash",
                         "set -euo pipefail",
-                        "args=(\"$@\")",
-                        "src=\"${args[$(( $# - 2 ))]}\"",
-                        "dst=\"${args[$(( $# - 1 ))]}\"",
-                        "rm -rf \"$dst\"",
-                        "mkdir -p \"$dst\"",
-                        "cp -a \"${src%/}/.\" \"${dst%/}/\"",
+                        'args=("$@")',
+                        'src="${args[$(( $# - 2 ))]}"',
+                        'dst="${args[$(( $# - 1 ))]}"',
+                        'rm -rf "$dst"',
+                        'mkdir -p "$dst"',
+                        'cp -a "${src%/}/." "${dst%/}/"',
                     ]
                 )
                 + "\n",
@@ -601,7 +775,7 @@ run_nerfstudio
                     [
                         "#!/usr/bin/env bash",
                         "set -euo pipefail",
-                        "case \"${1:-}\" in",
+                        'case "${1:-}" in',
                         "  model_analyzer)",
                         "    echo 'Registered images: 7'",
                         "    exit 0",
@@ -691,7 +865,7 @@ export WORK_DIR={quoted_work_dir}
 export IMAGES_DIR={quoted_images_dir}
 export COLMAP_OUTPUT_DIR={quoted_colmap_root}
 export NS_DATASET_DIR={quoted_dataset_dir}
-export NS_OUTPUT_ROOT={shlex.quote(str(root / 'out'))}
+export NS_OUTPUT_ROOT={shlex.quote(str(root / "out"))}
 export S3_BUCKET=demo
 export S3_PREFIX_OUT=out/
 export UPLOAD_S3=0
@@ -795,7 +969,7 @@ export LOCAL_SCRATCH=0
 export IMAGES_DIR={quoted_images_dir}
 export COLMAP_OUTPUT_DIR={quoted_colmap_root}
 export NS_DATASET_DIR={quoted_dataset_dir}
-export NS_OUTPUT_ROOT={shlex.quote(str(root / 'out'))}
+export NS_OUTPUT_ROOT={shlex.quote(str(root / "out"))}
 export S3_BUCKET=demo
 export S3_PREFIX_OUT=out/
 export UPLOAD_S3=0
@@ -1053,23 +1227,28 @@ run_nerfstudio
             out_path = Path(temp_dir) / "listing.json"
             stdout = io.StringIO()
             stderr = io.StringIO()
-            with patch.dict(
-                sys.modules,
-                {"nextcloud_share": fake_module},
-                clear=False,
-            ), patch.object(
-                sys,
-                "argv",
-                [
-                    "list_nextcloud_share.py",
-                    "--share-url",
-                    "https://example.test/s/token123",
-                    "--format",
-                    "json",
-                    "--out",
-                    str(out_path),
-                ],
-            ), redirect_stdout(stdout), redirect_stderr(stderr):
+            with (
+                patch.dict(
+                    sys.modules,
+                    {"nextcloud_share": fake_module},
+                    clear=False,
+                ),
+                patch.object(
+                    sys,
+                    "argv",
+                    [
+                        "list_nextcloud_share.py",
+                        "--share-url",
+                        "https://example.test/s/token123",
+                        "--format",
+                        "json",
+                        "--out",
+                        str(out_path),
+                    ],
+                ),
+                redirect_stdout(stdout),
+                redirect_stderr(stderr),
+            ):
                 exit_code = LIST_NEXTCLOUD.main()
 
             payload = json.loads(out_path.read_text(encoding="utf-8"))
@@ -1081,11 +1260,15 @@ run_nerfstudio
             self.assertEqual(stderr.getvalue(), "")
 
         stderr = io.StringIO()
-        with patch.object(sys, "argv", ["list_nextcloud_share.py"]), patch.dict(
-            os.environ,
-            {"NEXTCLOUD_SHARE": "", "NEXTCLOUD_SHARE_PASSWORD": ""},
-            clear=False,
-        ), redirect_stderr(stderr):
+        with (
+            patch.object(sys, "argv", ["list_nextcloud_share.py"]),
+            patch.dict(
+                os.environ,
+                {"NEXTCLOUD_SHARE": "", "NEXTCLOUD_SHARE_PASSWORD": ""},
+                clear=False,
+            ),
+            redirect_stderr(stderr),
+        ):
             with patch.dict(
                 sys.modules,
                 {"nextcloud_share": NEXTCLOUD_SHARE},
@@ -1120,24 +1303,28 @@ run_nerfstudio
         )
 
         stdout = io.StringIO()
-        with patch.dict(
-            sys.modules,
-            {"nextcloud_share": fake_module},
-            clear=False,
-        ), patch.object(
-            sys,
-            "argv",
-            [
-                "list_nextcloud_share.py",
-                "--share-url",
-                "https://example.test/s/token123",
-                "--no-recursive",
-                "--format",
-                "text",
-                "--out",
-                "-",
-            ],
-        ), redirect_stdout(stdout):
+        with (
+            patch.dict(
+                sys.modules,
+                {"nextcloud_share": fake_module},
+                clear=False,
+            ),
+            patch.object(
+                sys,
+                "argv",
+                [
+                    "list_nextcloud_share.py",
+                    "--share-url",
+                    "https://example.test/s/token123",
+                    "--no-recursive",
+                    "--format",
+                    "text",
+                    "--out",
+                    "-",
+                ],
+            ),
+            redirect_stdout(stdout),
+        ):
             exit_code = LIST_NEXTCLOUD.main()
 
         self.assertEqual(exit_code, 0)

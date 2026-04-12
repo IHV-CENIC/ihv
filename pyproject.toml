@@ -25,5 +25,8 @@ exclude = [
 # Be conservative by default; expand if you want stricter linting.
 select = ["E", "F"]
 
+[tool.ruff.lint.per-file-ignores]
+"notebooks/s3_ihv_cenic_workflow.ipynb" = ["E501"]
+
 [tool.ruff.format]
 line-ending = "auto"

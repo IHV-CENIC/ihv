@@ -1,0 +1,320 @@
+"""Per-set routing and record helpers for the unsorted-media sorter."""
+
+from __future__ import annotations
+
+import datetime as dt
+from collections import Counter
+from pathlib import Path
+from typing import Any
+
+from ihv_sorter.models import FileAssignment, MediaSet
+from ihv_sorter.set_dates import SetDateInfo
+
+
+def compress_file_ranges(assignments: list[FileAssignment]) -> list[tuple[str, str, str, int]]:
+    ranges: list[tuple[str, str, str, int]] = []
+    if not assignments:
+        return ranges
+
+    start = assignments[0].file_name
+    end = assignments[0].file_name
+    block = assignments[0].dominant_block
+    count = 1
+
+    for item in assignments[1:]:
+        if item.dominant_block == block:
+            end = item.file_name
+            count += 1
+            continue
+        ranges.append((start, end, block, count))
+        start = item.file_name
+        end = item.file_name
+        block = item.dominant_block
+        count = 1
+
+    ranges.append((start, end, block, count))
+    return ranges
+
+
+def compress_label_ranges(labels: list[str]) -> list[tuple[int, int, str, int]]:
+    ranges: list[tuple[int, int, str, int]] = []
+    if not labels:
+        return ranges
+
+    start_idx = 1
+    end_idx = 1
+    current = labels[0]
+    count = 1
+
+    for idx, label in enumerate(labels[1:], start=2):
+        if label == current:
+            end_idx = idx
+            count += 1
+            continue
+        ranges.append((start_idx, end_idx, current, count))
+        start_idx = idx
+        end_idx = idx
+        current = label
+        count = 1
+
+    ranges.append((start_idx, end_idx, current, count))
+    return ranges
+
+
+def choose_primary_block(counts: Counter[str]) -> tuple[str, str | None]:
+    if not counts:
+        return "UNKNOWN", "No GPS hits found"
+
+    known_ranked = sorted(
+        ((block, value) for block, value in counts.items() if block != "UNKNOWN"),
+        key=lambda kv: (-kv[1], kv[0]),
+    )
+    if not known_ranked:
+        return "UNKNOWN", "No known block hits found"
+
+    top_block, top_count = known_ranked[0]
+    unknown_count = counts.get("UNKNOWN", 0)
+    tied_blocks = [block for block, value in known_ranked if value == top_count]
+    if unknown_count >= top_count and unknown_count > 0:
+        return "UNKNOWN", "UNKNOWN hits are at least as common as the strongest known block"
+    if len(tied_blocks) > 1:
+        return "UNKNOWN", f"Tied top block counts: {', '.join(tied_blocks)}"
+    return top_block, None
+
+
+def summarize_block_mix(
+    media_set: MediaSet,
+    assignments: list[FileAssignment],
+) -> tuple[str, str, str | None]:
+    """Return the primary block, display mix, and optional routing note."""
+
+    if not assignments:
+        return "UNKNOWN", "UNKNOWN", "No assignments were produced"
+
+    counts: Counter[str] = Counter()
+    total = 0
+
+    if media_set.mode == "i360-video-set":
+        for label in assignments[0].point_blocks:
+            counts[label] += 1
+            total += 1
+    else:
+        for assignment in assignments:
+            counts[assignment.dominant_block] += 1
+            total += 1
+
+    if total <= 0:
+        return "UNKNOWN", "UNKNOWN", "No GPS hits found"
+
+    primary_block, routing_note = choose_primary_block(counts)
+    display_items = sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))
+    parts = [
+        f"{block} ({value}/{total}, {int(round((value / total) * 100))}%)"
+        for block, value in display_items
+    ]
+    return primary_block, ", ".join(parts), routing_note
+
+
+def build_folder_gps_seam_summary(
+    assignments: list[FileAssignment],
+    block_order: dict[str, int] | None,
+) -> dict[str, Any] | None:
+    """Return seam metadata when a folder spans non-adjacent GPS blocks."""
+
+    if block_order is None or not assignments:
+        return None
+
+    chunks = [chunk for chunk in compress_file_ranges(assignments) if chunk[2] != "UNKNOWN"]
+    if len(chunks) < 2:
+        return None
+
+    block_sequence: list[str] = []
+    for _, _, block, _ in chunks:
+        if not block_sequence or block_sequence[-1] != block:
+            block_sequence.append(block)
+
+    if len(set(block_sequence)) < 2:
+        return None
+
+    for index, (before_block, after_block) in enumerate(
+        zip(block_sequence, block_sequence[1:]),
+        start=1,
+    ):
+        before_index = block_order.get(before_block)
+        after_index = block_order.get(after_block)
+        if before_index is None or after_index is None:
+            continue
+
+        block_gap = abs(after_index - before_index)
+        if block_gap <= 1:
+            continue
+
+        before_start, before_end, _, before_count = chunks[index - 1]
+        after_start, after_end, _, after_count = chunks[index]
+        return {
+            "detected": True,
+            "block_sequence": block_sequence,
+            "split_ranges": [
+                {
+                    "start": start,
+                    "end": end,
+                    "block": block,
+                    "count": count,
+                }
+                for start, end, block, count in chunks
+            ],
+            "seam_transition": {
+                "before_block": before_block,
+                "after_block": after_block,
+                "before_start": before_start,
+                "before_end": before_end,
+                "before_count": before_count,
+                "after_start": after_start,
+                "after_end": after_end,
+                "after_count": after_count,
+                "block_gap": block_gap,
+            },
+        }
+
+    return None
+
+
+def build_assignment_stats(assignments: list[FileAssignment]) -> dict[str, int]:
+    direct_assignments = sum(1 for assignment in assignments if not assignment.inferred_from)
+    inferred_assignments = len(assignments) - direct_assignments
+    unknown_assignments = sum(
+        1 for assignment in assignments if assignment.dominant_block == "UNKNOWN"
+    )
+    return {
+        "direct_assignments": direct_assignments,
+        "inferred_assignments": inferred_assignments,
+        "unknown_assignments": unknown_assignments,
+    }
+
+
+def build_set_created_payload(set_date_info: SetDateInfo) -> dict[str, str | None]:
+    return {
+        "date": set_date_info.created_date,
+        "resolved_via": set_date_info.resolved_via,
+        "metadata_date": set_date_info.metadata_date,
+        "metadata_source": set_date_info.metadata_source,
+        "metadata_file": set_date_info.metadata_file,
+        "filename_date": set_date_info.filename_date,
+        "filename_source": set_date_info.filename_source,
+        "filename_file": set_date_info.filename_file,
+        "last_modified_date": set_date_info.last_modified_date,
+        "last_modified_source": set_date_info.last_modified_source,
+        "last_modified_file": set_date_info.last_modified_file,
+        "discrepancy_note": set_date_info.discrepancy_note,
+    }
+
+
+def destination_for_set(media_set: MediaSet, block_label: str, set_date: str) -> str:
+    source = media_set.source.upper()
+    if media_set.mode == "folder-set":
+        leaf = media_set.set_path.name
+    else:
+        leaf = media_set.media_files[0].name
+    block = block_label if block_label else "UNKNOWN"
+    return f"IHV_BLOCKS/{block}/{set_date}/{source}/{leaf}"
+
+
+def destination_for_chunk(
+    media_set: MediaSet,
+    block: str,
+    set_date: str,
+    file_name: str,
+) -> str:
+    source = media_set.source.upper()
+    block_name = block if block else "UNKNOWN"
+    if media_set.mode == "folder-set":
+        leaf = media_set.set_path.name
+    else:
+        leaf = file_name
+    return f"IHV_BLOCKS/{block_name}/{set_date}/{source}/{leaf}"
+
+
+def build_filename_chunk_records(
+    media_set: MediaSet,
+    assignments: list[FileAssignment],
+    *,
+    set_date: str,
+) -> list[dict[str, Any]]:
+    return [
+        {
+            "start": start,
+            "end": end,
+            "block": block,
+            "count": count,
+            "destination": destination_for_chunk(
+                media_set,
+                block,
+                set_date,
+                start,
+            ),
+        }
+        for start, end, block, count in compress_file_ranges(assignments)
+    ]
+
+
+def build_video_point_chunk_records(assignments: list[FileAssignment]) -> list[dict[str, Any]]:
+    if not assignments:
+        return []
+
+    return [
+        {
+            "start": start_idx,
+            "end": end_idx,
+            "block": block,
+            "count": count,
+        }
+        for start_idx, end_idx, block, count in compress_label_ranges(
+            assignments[0].point_blocks
+        )
+    ]
+
+
+def build_set_report_record(
+    unsorted_root: Path,
+    media_set: MediaSet,
+    assignments: list[FileAssignment],
+    set_date_info: SetDateInfo,
+    block_order: dict[str, int] | None = None,
+) -> dict[str, Any]:
+    set_rel = media_set.set_path.relative_to(unsorted_root).as_posix()
+    primary_block, block_mix, routing_note = summarize_block_mix(media_set, assignments)
+    gps_seam = None
+    if media_set.mode == "folder-set":
+        gps_seam = build_folder_gps_seam_summary(assignments, block_order)
+
+    assignment_stats = build_assignment_stats(assignments)
+    record: dict[str, Any] = {
+        "set": set_rel,
+        "source": media_set.source,
+        "mode": media_set.mode,
+        "timestamp": dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+        "assigned_blocks": block_mix,
+        "primary_block": primary_block,
+        "files_analyzed": len(assignments),
+        "set_date": set_date_info.created_date,
+        "set_created": build_set_created_payload(set_date_info),
+        "destination": destination_for_set(
+            media_set,
+            primary_block,
+            set_date_info.created_date,
+        ),
+        "routing_note": routing_note,
+        "gps_seam": gps_seam,
+        "filename_chunks": build_filename_chunk_records(
+            media_set,
+            assignments,
+            set_date=set_date_info.created_date,
+        ),
+        "assignment_stats": assignment_stats,
+        "inferred_assignments": assignment_stats["inferred_assignments"],
+    }
+
+    if media_set.mode == "i360-video-set" and assignments:
+        record["video_point_chunks"] = build_video_point_chunk_records(assignments)
+
+    return record

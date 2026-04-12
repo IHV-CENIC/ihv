@@ -1,7 +1,7 @@
 FROM colmap/colmap:20231022.10
 
 # Runtime image used by the COLMAP job template.
-# The currently validated tag lineage is the `20260318-colmapfix6` rebuild, which includes:
+# The currently validated tag lineage is the `20260326-colmapfix8` rebuild, which includes:
 # - the moved frame-extractor path under `scripts/python/`
 # - `rsync` for PVC -> local scratch staging
 # - stdin-safe ffmpeg image validation used by the successful `20260318-ptest5` rerun

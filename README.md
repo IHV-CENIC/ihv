@@ -13,8 +13,8 @@ operate both stacks.
 - `mcp/` - MCP/Qdrant operational assets, helper scripts, container definitions, and usage
   documentation, including the retrieval source tree and Kubernetes manifests
 - `splat/` - Gaussian splatting pipeline configs, scripts, and documentation
-- `notebooks/` - shared interactive notebooks plus the notebook-specific setup and S3 access
-  guide
+- `notebooks/` - shared interactive notebooks, the notebook-specific setup and S3 access guide,
+  and the JupyterHub Helm values file
 - `k8s/` - non-MCP Kubernetes manifests such as dashboard and RBAC support assets
 - `scripts/` - shared operational helpers that are not MCP-only
 - `GIS/` - KML, QGIS, and block geometry assets used by ingestion/sorting workflows
@@ -23,11 +23,27 @@ operate both stacks.
 
 - MCP stack overview and runbook: [mcp/README.md](mcp/README.md)
 - Gaussian splatting pipeline: [splat/README.md](splat/README.md)
-- Notebook setup and usage: [notebooks/README.md](notebooks/README.md)
+- Notebook setup, JupyterHub access, and usage: [notebooks/README.md](notebooks/README.md)
 - Drone and i360 field planning:
   [GIS/Field Capture Schedule.md](GIS/Field%20Capture%20Schedule.md)
 - Project task tracking: [TODO.md](TODO.md)
 - Change history: [CHANGELOG.md](CHANGELOG.md)
+
+## Shared JupyterHub access
+
+Use the shared `ihv-cenic` JupyterHub when you want a browser-based notebook environment on the
+cluster instead of running notebooks locally.
+
+- URL: <https://ihv-cenic.nrp-nautilus.io/>
+- Authentication: click the CILogon sign-in button, then choose either Sonoma State University
+  or University of California, San Diego.
+- Allowed identities currently map to `sonoma.edu` and `ucsd.edu` email addresses.
+- JupyterLab is the default landing page after login.
+- The deployed Helm values for this service live in
+  [notebooks/config.yaml](notebooks/config.yaml).
+
+Use [notebooks/README.md](notebooks/README.md) for the step-by-step login flow, available
+profiles, and notebook storage guidance.
 
 ## MCP stack summary
 
@@ -40,6 +56,42 @@ The retrieval side of the repo is a self-hosted RAG stack with these core pieces
   video.
 - Kubernetes manifests under `mcp/k8s/` deploy Qdrant, the server, ingress, scheduled jobs, and
   related operational resources.
+
+Shared `fastembed` runtime settings for the MCP server and all retrieval indexers now live in
+[mcp/src/ihv/embeddings.py](mcp/src/ihv/embeddings.py). Use `EMBEDDING_THREADS`,
+`EMBEDDING_CUDA`, `EMBEDDING_DEVICE_IDS`, `EMBEDDING_BATCH_SIZE`, and `FASTEMBED_CACHE_PATH`
+when you need to tune embedding throughput or recover from a stale optimized-model cache.
+
+Shared environment parsing helpers for the same retrieval stack now live in
+[mcp/src/ihv/env_helpers.py](mcp/src/ihv/env_helpers.py), which keeps boolean env-flag parsing
+semantics aligned across the embedding runtime and MCP server.
+
+Shared subprocess helpers for shell-driven retrieval utilities now live in
+[mcp/src/ihv/subprocess_helpers.py](mcp/src/ihv/subprocess_helpers.py), which keeps required
+binary lookup and captured process execution aligned across the video indexing path.
+
+Shared Qdrant client/bootstrap helpers for the same retrieval stack now live in
+[mcp/src/ihv/qdrant_helpers.py](mcp/src/ihv/qdrant_helpers.py), which keeps env-driven client
+construction, collection creation/reset, per-document point deletion, and the shared batched
+embed-and-upsert flow plus the shared chunk-payload base builder and per-type payload factories
+aligned across the papers/code/image/video indexers, MCP server, and batch upsert CLI.
+
+Shared retrieval indexer state/config/runtime helpers now live in
+[mcp/src/ihv/indexing_runtime.py](mcp/src/ihv/indexing_runtime.py), which keeps state-file
+loading/saving, shared config-signature assembly, config-change detection, embedder/client
+setup, the shared per-file indexing loop, the shared indexing entrypoint factory,
+unchanged-file skips, and per-document state persistence aligned across the
+papers/code/image/video indexers.
+
+Shared retrieval file-discovery helpers now live in
+[mcp/src/ihv/file_discovery.py](mcp/src/ihv/file_discovery.py), which keeps extension matching,
+hidden/platform artifact filtering, and stable path ordering aligned across the code/pdf/image/
+video ingestion paths.
+
+Shared retrieval search/fetch pipeline helpers now live in
+[mcp/src/ihv/retrieval_runtime.py](mcp/src/ihv/retrieval_runtime.py), which keeps hierarchical
+child filtering, BM25 refresh, vector/keyword score fusion, reranking, parent deduplication,
+and parent payload fetch behavior aligned behind the MCP server transport layer.
 
 Use [mcp/README.md](mcp/README.md) for image builds, Kubernetes deployment, ingestion, and
 smoke testing.
@@ -181,7 +233,7 @@ This repo currently uses config-driven validation rather than a `Makefile`.
 
 - Python lint: `./.venv/bin/python -m ruff check mcp/src mcp/scripts scripts tests`
 - Tests with coverage:
-  `./.venv/bin/python -m pytest tests/test_sort_unsorted_media_reporting.py tests/test_video_chunking.py tests/test_moved_module_coverage.py tests/test_helper_scripts_coverage.py --cov=mcp/src --cov=scripts --cov-report=term-missing`
+  `./.venv/bin/python -m pytest tests/test_embedding_runtime_helpers.py tests/test_file_discovery_helpers.py tests/test_indexing_runtime_helpers.py tests/test_qdrant_helpers.py tests/test_retrieval_runtime.py tests/test_sort_unsorted_media_reporting.py tests/test_video_chunking.py tests/test_moved_module_coverage.py tests/test_helper_scripts_coverage.py --cov=mcp/src --cov=scripts --cov-report=term-missing`
 - Formatting: `npm run format:check`
 
 Focused helper-script coverage check:
@@ -210,6 +262,13 @@ If you are validating the token itself, `GET /api/v4/personal_access_tokens/self
 GitLab API v4 checks such as `GET /api/v4/projects/<path>` and
 `GET /api/v4/projects/<id>/registry/repositories` to confirm the project and registry are
 present.
+
+If the logs mention `POST https://gitlab-registry.nrp-nautilus.io/v2/...`, that is the Docker
+Registry HTTP API used for image push/pull. It is expected registry behavior, not a GitLab REST
+endpoint, and it cannot be switched to `/api/v4`. For NRP GitLab, the registry challenge is a
+Bearer exchange at `https://gitlab.nrp-nautilus.io/jwt/auth` with `service=container_registry`;
+clients exchange their GitLab credentials there for a registry token and then use that token on
+the `/v2/` endpoints.
 
 ### GitLab auth troubleshooting
 
@@ -241,6 +300,16 @@ For this repository, a successful plain-Git check looks like:
 The unsorted-media sorter lives in `scripts/sort_unsorted_media_by_block.py`. It now produces
 two report outputs for each scan:
 
+The entrypoint remains that script, while the extracted helper modules under
+`scripts/ihv_sorter/` now hold the shared sorter dataclasses, set-date resolution, per-set
+routing/report-record assembly, report-output logic, runtime/bootstrap helpers for CLI parsing,
+S3 input resolution, exiftool selection, output/progress path shaping, and heartbeat writes,
+dedicated scan-discovery and scan-inventory helpers for media-set discovery, local and S3
+inventory loading, inventory tree/diff generation, and persisted JSON report-state loading,
+plus a split GPS/KML helper stack with dedicated modules for polygon/track parsing and
+sampling, S3 media localization, and per-set block assignment that used to live inline first in
+the main sorter and later in one large GPS helper.
+
 - a dated plaintext report such as `SORTED_2026-03-13.txt`
 - a persistent JSON snapshot named `unsorted_media_report.json`
 
@@ -248,10 +317,23 @@ The JSON snapshot stores the current unsorted file/directory tree, the per-set r
 and a diff against the previous snapshot so later runs can detect additions, metadata changes,
 and deletions.
 
+When a folder-set has a sidecar GPS track, the sorter now aligns that track across every media
+file in the folder instead of sampling a few files and projecting nearest-sample guesses across
+the rest. If `--force-sidecar-and-metadata` is enabled, sampled embedded metadata still runs as
+an overlay and can replace the sidecar-derived block for the sampled files.
+
 Each set entry now reports a `Set created` date derived from the earliest media file in the
-set. The sorter prefers embedded capture metadata when `exiftool` is available, falls back to a
-date parsed from the filename when needed, and notes any filename-versus-metadata mismatch
-greater than one day in the plaintext and JSON reports.
+set. The sorter now prefers a date parsed from the filename, then falls back to S3
+`LastModified` in `s3://` mode (or local mtime for filesystem runs), and only reuses embedded
+capture metadata from the persistent cache or extracts it as a last resort. When the JSON
+snapshot already has a cached capture-date entry for the same S3 key and ETag, the sorter
+reuses that metadata without re-downloading the object. Any filename-versus-metadata mismatch
+greater than one day is still called out in the plaintext and JSON reports.
+
+Assigned-block summaries now include raw counts as well as percentages, for example
+`N (6/10, 60%)`. When `UNKNOWN` hits are at least as common as the strongest known block, or
+when the top known blocks are tied, the set-level destination stays `UNKNOWN` and the report
+adds a routing note instead of arbitrarily picking a block.
 
 When a folder-set's GPS metadata spans non-adjacent block regions, the report also adds a GPS
 seam hint and the compressed split ranges so the folder can be broken into block-specific sets
@@ -265,7 +347,10 @@ For in-cluster runs, `mcp/k8s/sort-unsorted-job.yaml` and
 `scripts/trigger_sort_unsorted_job.sh` treat `_test/unsorted_media_report.json` as the
 persistent state file. Each run downloads the previous JSON snapshot if it exists, generates
 the new plaintext and JSON outputs, then uploads the dated `SORTED_<date>.txt` report and
-refreshed JSON back under `_test/`.
+refreshed JSON back under `_test/`. The persistent JSON now also carries a `media_metadata`
+section keyed by S3 key plus ETag so unchanged objects can reuse previously derived capture
+dates. During long in-cluster runs, the Job periodically uploads the partial text report and a
+small `unsorted_media_progress.json` heartbeat file under the same output prefix.
 
 Concrete manual run command:
 

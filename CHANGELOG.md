@@ -1,5 +1,203 @@
 # Changelog
 
+## 2026-04-12
+
+- **Sorter scan inventory/discovery submodule split**: Replace the former
+  `scripts/ihv_sorter/scan.py` monolith with `scripts/ihv_sorter/scan_discovery.py` and
+  `scripts/ihv_sorter/scan_inventory.py`, retarget the sorter entrypoint and focused
+  sorter-reporting tests to the dedicated scan module surfaces, and keep the extracted scan
+  helpers below the oversized-module threshold at 380 and 267 lines.
+- **Sorter GPS helper submodule split**: Replace the former `scripts/ihv_sorter/gps.py`
+  monolith with `scripts/ihv_sorter/gps_parsing.py`, `scripts/ihv_sorter/gps_localization.py`,
+  and `scripts/ihv_sorter/gps_assignment.py`, retarget the sorter entrypoint and focused
+  sorter-reporting tests to the new module surfaces, and keep every extracted GPS helper below
+  the oversized-module threshold.
+- **Sorter runtime/bootstrap module split**: Move the CLI argument parsing, S3/AWS input
+  resolution, exiftool runtime selection, output/progress path shaping, and progress-heartbeat
+  helpers out of `scripts/sort_unsorted_media_by_block.py` into
+  `scripts/ihv_sorter/runtime.py`, retarget the focused sorter tests to the extracted runtime
+  surface, and reduce the main sorter script from 972 lines to 510 lines.
+- **Sorter GPS assignment module split**: Move the KML polygon parsing, point-to-block lookup,
+  sidecar and exiftool GPS extraction, sample expansion, S3 media localization, and per-set
+  block assignment helpers out of `scripts/sort_unsorted_media_by_block.py` into
+  `scripts/ihv_sorter/gps.py`, retarget the focused sorter tests to the extracted GPS module
+  surface, and reduce the main sorter script from 1,801 lines to 972 lines.
+
+## 2026-04-11
+
+- **Sorter scan/discovery module split**: Move the media-set discovery, local/S3 inventory
+  normalization, inventory tree/diff generation, and persisted JSON report loading helpers out
+  of `scripts/sort_unsorted_media_by_block.py` into `scripts/ihv_sorter/scan.py`, update the
+  sorter entrypoint to delegate scan preparation through that module, retarget the focused
+  sorter tests to the extracted scan surface, and reduce the main sorter script from 2,414
+  lines to 1,801 lines.
+- **Sorter models and set-record module split**: Move the shared sorter dataclasses into
+  `scripts/ihv_sorter/models.py`, move the per-set routing and report-record helpers into
+  `scripts/ihv_sorter/set_reports.py`, update the sorter entrypoint to construct runtime
+  objects from the shared models module and delegate set-record assembly to the extracted
+  helper, and retarget the focused sorter tests to the new module surfaces.
+- **Sorter report-output module split**: Move the plaintext report rendering, report file I/O,
+  discrepancy aggregation, and JSON payload shaping helpers from
+  `scripts/sort_unsorted_media_by_block.py` into `scripts/ihv_sorter/reporting.py`, update the
+  sorter orchestration to write both the heartbeat JSON and final reports through the extracted
+  module, and retarget the focused reporting tests to the new helper surface.
+- **Sorter set-date module split**: Move the set-date resolution and media-metadata cache
+  helpers from `scripts/sort_unsorted_media_by_block.py` into
+  `scripts/ihv_sorter/set_dates.py`, update the focused sorter tests to construct the moved
+  dataclass from the extracted module, and keep the sorter bootstrap/type-check path clean so
+  the split produces a real file-size reduction while preserving the existing report and cache
+  behavior.
+- **Sorter run-preparation helper cleanup**: Extract the include-source normalization, block
+  context loading, inventory/change preparation, and set discovery branch in
+  `scripts/sort_unsorted_media_by_block.py` into dedicated helpers so `main()` stays focused on
+  the high-level run flow while preserving the current discovery, inventory, and focused sorter
+  coverage behavior.
+- **Sorter per-set loop helper cleanup**: Extract the discovered-set processing loop, per-set
+  progress/report updates, and max-files-per-set trimming in
+  `scripts/sort_unsorted_media_by_block.py` into dedicated helpers so `main()` stays focused on
+  setup and final output while preserving the current report output, progress heartbeat
+  behavior, and focused sorter coverage.
+- **Sorter startup helper cleanup**: Extract the unsorted-root / S3 context resolution, startup
+  path validation, and exiftool runtime selection in `scripts/sort_unsorted_media_by_block.py`
+  into dedicated helpers so `main()` stays focused on the startup-to-processing handoff while
+  preserving the current source-selection behavior, startup warnings, and focused sorter
+  coverage.
+- **Sorter final-output helper cleanup**: Extract the previous-report timestamp lookup,
+  discrepancy-note collection, shared source payload shaping, and final JSON-report assembly /
+  write path in `scripts/sort_unsorted_media_by_block.py` into dedicated helpers so `main()`
+  stays focused on the run sequence while preserving the current text/progress/JSON report
+  outputs and focused sorter coverage.
+- **Sorter report helper cleanup**: Extract the report payload shaping and plaintext rendering
+  branches in `scripts/sort_unsorted_media_by_block.py` into dedicated helpers so
+  `build_set_report_record()` and `append_report_set()` stay focused on the high-level report
+  flow while preserving the current JSON/text report schema and focused sorter coverage.
+- **Sorter set-date helper cleanup**: Extract the set-date evidence collection, cached metadata
+  lookup, and final precedence resolution in `scripts/sort_unsorted_media_by_block.py` into
+  dedicated helpers so `build_set_date_info()` stays focused on the high-level flow while
+  preserving cached S3 metadata reuse and focused sorter coverage.
+- **Sorter orchestration cleanup**: Extract the output-path resolution, progress tracking, and
+  per-set assignment flow in `scripts/sort_unsorted_media_by_block.py` into helper
+  dataclasses/functions so the sorter entrypoint stays focused on the high-level run sequence
+  while preserving report output and focused sorter coverage.
+- **Repo-root helper cleanup**: Replace the remaining test-local repo-root declarations in
+  `tests/conftest.py` and the helper-script tests with the shared `repo_path()` helper from
+  `tests/ihv_test_support.py`.
+- **Qdrant helper bootstrap cleanup**: Extend `tests/ihv_test_support.py` with a shared
+  `qdrant_helpers.py` loader that returns both the loaded helper module and a recording fake
+  Qdrant client type, then update the focused Qdrant helper tests and moved-module coverage
+  tests to reuse that helper instead of reconstructing the same fake model/client wiring.
+- **Thin test-loader forwarder cleanup**: Remove the last one-line loader wrappers from the
+  focused indexing-runtime helper tests and script-coverage tests so they call the shared test
+  support loaders directly instead of re-wrapping `load_indexing_runtime_source_module()` and
+  `load_module_from_path()`.
+- **MCP server loader cleanup**: Extend `tests/ihv_test_support.py` with a shared
+  `mcp_server.py` loader, then update the focused MCP server config tests and moved-module
+  coverage tests to reuse that shared FastMCP/Starlette/retrieval stub path instead of
+  rebuilding the same loader map inline.
+- **Stubbed test loader cleanup**: Extend `tests/ihv_test_support.py` with shared source-module
+  loaders for `embeddings.py`, `qdrant_helpers.py`, `indexing_runtime.py`, and
+  `retrieval_runtime.py`, then update the focused helper tests and moved-module coverage tests
+  to reuse those helpers instead of keeping local stubbed loader wrappers.
+- **Test path helper cleanup**: Extend `tests/ihv_test_support.py` with shared repo-root and
+  `mcp/src/ihv` path helpers, then update the focused helper tests and broader coverage tests
+  to reuse those helpers instead of re-declaring `REPO_ROOT` and repeated module-path joins.
+- **Focused Qdrant helper test cleanup**: Extend the shared recording Qdrant test client with
+  delete-log and per-instance missing-collection controls, then update the focused Qdrant
+  helper tests to reuse that shared factory instead of defining another local fake client.
+- **Retrieval Qdrant test fixture cleanup**: Extend `tests/ihv_test_support.py` with shared
+  retrieval-oriented Qdrant client and hit helpers, then update the focused retrieval runtime
+  tests and moved-module coverage tests to reuse the shared search/fetch stub factory instead
+  of redefining those retrieval doubles inline.
+- **MCP server test support cleanup**: Extend `tests/ihv_test_support.py` with shared fake
+  request, response, redirect, tool-error, and `FastMCP` doubles, then update the focused MCP
+  server helper tests and moved-module coverage tests to reuse the shared transport stubs
+  instead of redefining them inline.
+- **Fake embedder/client test fixture cleanup**: Extend `tests/ihv_test_support.py` with shared
+  fake `TextEmbedding` and recording Qdrant-client factories, then update the moved-module
+  coverage tests to reuse those helpers instead of redefining the same embedder/client test
+  doubles inline across indexer, server, and video scenarios.
+- **Qdrant test fixture cleanup**: Centralize the repeated Qdrant-related fake model/value
+  classes in `tests/ihv_test_support.py`, then update the focused helper and moved-module
+  coverage tests to reuse the shared fake types instead of redefining them inline.
+- **Script test harness cleanup**: Extend `tests/ihv_test_support.py` to the remaining
+  script-oriented coverage tests so they also reuse the shared dynamic module loader instead of
+  keeping standalone `spec_from_file_location(...)` setup.
+- **Subprocess helper cleanup**: Add `mcp/src/ihv/subprocess_helpers.py` to centralize shared
+  binary lookup and process execution for shell-driven indexing utilities, then update the
+  video indexer and focused coverage to reuse that helper path.
+- **Test harness cleanup**: Centralize the repeated dynamic module-loading setup used by the
+  focused `mcp/src/ihv` helper tests in `tests/ihv_test_support.py`, then update those tests to
+  reuse the shared loader path instead of hand-rolling `spec_from_file_location(...)`.
+- **Env helper cleanup**: Add `mcp/src/ihv/env_helpers.py` to centralize shared truthy/falsy
+  boolean env parsing, then update the embedding runtime and MCP server to reuse the shared
+  parsing path instead of carrying separate env-flag semantics.
+- **MCP HTTP parsing cleanup**: Extract the shared GET/POST request parsing and `top_k`
+  coercion for the MCP `/search` and `/fetch` HTTP endpoints into module helpers in
+  `mcp/src/ihv/mcp_server.py` while preserving the existing response behavior.
+- **MCP server config cleanup**: Extract the environment and access-control parsing in
+  `mcp/src/ihv/mcp_server.py` into a typed server-config loader so `build_server()` and
+  `main()` reuse one config path while keeping the transport behavior unchanged.
+- **Index config cleanup**: Centralize retrieval index configuration signature assembly in
+  `mcp/src/ihv/indexing_runtime.py`, then update the papers/code/image/video indexers to reuse
+  the shared builder instead of hand-rolling their `current_config` dictionaries.
+- **Payload factory cleanup**: Centralize the per-type chunk payload specializers in
+  `mcp/src/ihv/qdrant_helpers.py`, then update the papers/code/image/video indexers to reuse
+  the shared paper/code/image/video payload factory path instead of defining local closures.
+- **Indexing entrypoint cleanup**: Centralize the shared config, context, loop, and summary
+  boilerplate for retrieval indexers in `mcp/src/ihv/indexing_runtime.py`, then update the
+  papers/code/image/video indexers to keep only their type-specific indexing functions.
+- **Payload builder cleanup**: Centralize the shared chunk-payload base shaping in
+  `mcp/src/ihv/qdrant_helpers.py`, then update the papers/code/image/video indexers to reuse
+  that helper while keeping their type-specific metadata local.
+- **Indexing loop cleanup**: Centralize the shared per-file indexing loop in
+  `mcp/src/ihv/indexing_runtime.py`, then update the papers/code/image/video indexers to reuse
+  the same skip, error, persistence, and processed/skipped/failed accounting flow.
+- **Retrieval runtime cleanup**: Centralize the shared hierarchical search/fetch pipeline from
+  `mcp/src/ihv/mcp_server.py` into `mcp/src/ihv/retrieval_runtime.py`, including child-only
+  filtering, BM25 refresh, score fusion, reranking, parent deduplication, and parent payload
+  fetch behavior.
+- **File discovery cleanup**: Centralize the shared retrieval file-discovery rules in
+  `mcp/src/ihv/file_discovery.py`, then update the code/pdf/image/video ingestion paths and
+  focused coverage to use the shared ignore and extension-matching flow.
+- **Indexing runtime cleanup**: Centralize the shared retrieval-indexer state-file lifecycle,
+  config-change detection, embedder/client setup, and per-document state persistence in
+  `mcp/src/ihv/indexing_runtime.py`, then update the papers/code/image/video indexers and
+  focused coverage to use the shared path.
+- **Qdrant batch upsert cleanup**: Centralize the shared batched embed-and-upsert loop in
+  `mcp/src/ihv/qdrant_helpers.py`, then update the papers/code/image/video indexers to reuse
+  that helper while keeping each indexer's payload-specific metadata local.
+- **Qdrant helper cleanup**: Centralize shared Qdrant client/bootstrap logic in
+  `mcp/src/ihv/qdrant_helpers.py`, including env-driven client construction, collection
+  creation/reset, and document-point deletion, then reuse that helper across the retrieval
+  indexers, MCP server, and `mcp/scripts/upsert_points.py`.
+- **Embedding runtime cleanup**: Centralize shared `fastembed` runtime parsing in
+  `mcp/src/ihv/embeddings.py`, including `EMBEDDING_*` env handling and `INVALID_PROTOBUF`
+  cache cleanup/retry, then reuse that helper across the papers/code/image/ video indexers and
+  the MCP server.
+- **Sorter routing clarity**: Update `scripts/sort_unsorted_media_by_block.py` so
+  folder-sidecar GPS tracks align across every file in a folder, polygon checks short-circuit
+  on per-polygon bounding boxes before full point-in-polygon work, and ambiguous set summaries
+  stay `UNKNOWN` with explicit routing notes instead of defaulting to an arbitrary block.
+
+## 2026-04-10
+
+- **Sorter progress + cache**: Update `scripts/sort_unsorted_media_by_block.py` to prefer
+  filename dates and S3 `LastModified` for `Set created`, reuse embedded capture dates from a
+  new S3 key + ETag media-metadata cache in `unsorted_media_report.json`, and emit a
+  periodically refreshed `unsorted_media_progress.json` heartbeat that the sorter Job/CronJob
+  uploads during long runs.
+- **Notebook docs**: Document how to access the shared `ihv-cenic` JupyterHub, including the
+  public URL, CILogon institution flow, available notebook profiles, and the moved
+  `notebooks/config.yaml` Helm values path.
+- **JupyterHub auth config**: Fix the malformed `hub.config.CILogonOAuthenticator.allowed_idps`
+  mapping in `config.yaml`, then replace the UCSD placeholder hostname with the official
+  CILogon/InCommon EntityID `urn:mace:incommon:ucsd.edu`, so Helm values parse correctly and
+  the hub can start with the intended Sonoma and UCSD IdP restrictions.
+- **Sorter retries**: Retry transient `aws s3 cp` failures in
+  `scripts/sort_unsorted_media_by_block.py`, cleaning up partial local downloads between
+  attempts so the nightly unsorted-media CronJob is less likely to fail on RGW `IncompleteRead`
+  interruptions.
+
 ## 2026-04-03
 
 - **Unsorted media seam hints**: Teach `scripts/sort_unsorted_media_by_block.py` to flag folder

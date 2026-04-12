@@ -3,10 +3,8 @@
 from __future__ import annotations
 
 import asyncio
-import importlib.util
 import json
 import os
-import sys
 import tempfile
 import types
 import unittest
@@ -15,32 +13,36 @@ from typing import Any
 from unittest.mock import patch
 
 from ihv import bm25, chunking, code_extract
+from tests.ihv_test_support import (
+    FakeFastMCP,
+    FakeHTTPRequest,
+    FakeResponseHandlingException,
+    FakeToolError,
+    build_fake_qdrant_hit,
+    build_fake_qdrant_model_namespace,
+    ihv_source_path,
+    load_embeddings_source_module,
+    load_ihv_source_module,
+    load_indexing_runtime_source_module,
+    load_mcp_server_source_module,
+    load_module_from_path,
+    load_qdrant_helpers_with_recording_client,
+    load_retrieval_runtime_source_module,
+    make_fake_text_embedding_class,
+    make_fake_retrieval_qdrant_client_class,
+    make_recording_qdrant_client_class,
+)
 
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
-EMBEDDINGS_PATH = REPO_ROOT / "mcp" / "src" / "ihv" / "embeddings.py"
-IMAGE_EXTRACT_PATH = REPO_ROOT / "mcp" / "src" / "ihv" / "image_extract.py"
-IMAGE_INDEXER_PATH = REPO_ROOT / "mcp" / "src" / "ihv" / "image_indexer.py"
-INDEXER_PATH = REPO_ROOT / "mcp" / "src" / "ihv" / "indexer.py"
-MCP_SERVER_PATH = REPO_ROOT / "mcp" / "src" / "ihv" / "mcp_server.py"
-PDF_EXTRACT_PATH = REPO_ROOT / "mcp" / "src" / "ihv" / "pdf_extract.py"
-VIDEO_INDEXER_PATH = REPO_ROOT / "mcp" / "src" / "ihv" / "video_indexer.py"
+IMAGE_EXTRACT_PATH = ihv_source_path("image_extract.py")
+IMAGE_INDEXER_PATH = ihv_source_path("image_indexer.py")
+INDEXER_PATH = ihv_source_path("indexer.py")
+MCP_SERVER_PATH = ihv_source_path("mcp_server.py")
+PDF_EXTRACT_PATH = ihv_source_path("pdf_extract.py")
+VIDEO_INDEXER_PATH = ihv_source_path("video_indexer.py")
 
 
-def load_module(
-    module_name: str,
-    module_path: Path,
-    *,
-    stub_modules: dict[str, object] | None = None,
-):
-    spec = importlib.util.spec_from_file_location(module_name, module_path)
-    assert spec is not None
-    assert spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    with patch.dict(sys.modules, stub_modules or {}, clear=False):
-        sys.modules[module_name] = module
-        spec.loader.exec_module(module)
-    return module
+load_module = load_module_from_path
 
 
 class _FakeVector:
@@ -49,6 +51,213 @@ class _FakeVector:
 
     def tolist(self) -> list[float]:
         return list(self._values)
+
+
+def _recreate_collection_if_requested(
+    client: Any,
+    *,
+    collection: str,
+    recreate_collection: bool,
+) -> None:
+    if recreate_collection:
+        client.delete_collection(collection)
+
+
+class _StubQdrantUpsertState:
+    def __init__(
+        self,
+        *,
+        collection_ready: bool = False,
+        vector_size: int | None = None,
+    ) -> None:
+        self.collection_ready = collection_ready
+        self.vector_size = vector_size
+
+
+def _build_qdrant_helpers_stub(
+    *,
+    client_factory,
+    ensured: list[tuple[str, int]] | None = None,
+    deleted_docs: list[str] | None = None,
+):
+    def _build_chunk_payload(
+        chunk,
+        *,
+        doc_type: str,
+        path: str | None = None,
+        extra_fields: dict[str, object] | None = None,
+    ) -> dict[str, object]:
+        payload = dict(vars(chunk))
+        payload.pop("chunk_id", None)
+        payload.setdefault("doc_type", doc_type)
+        payload.setdefault("path", path or payload.get("source_path", ""))
+        if extra_fields:
+            payload.update(extra_fields)
+        return payload
+
+    def _build_qdrant_client(*, qdrant_url: str, timeout=None):
+        return client_factory(qdrant_url=qdrant_url, timeout=timeout)
+
+    def _build_paper_payload_factory(
+        *,
+        level: str,
+        target_tokens: int,
+        parent_target_tokens: int | None = None,
+        resolve_parent_chunk_id=None,
+    ):
+        if level not in {"parent", "child"}:
+            raise ValueError("level must be 'parent' or 'child'")
+
+        chunk_target_tokens = (
+            int(parent_target_tokens or 0) if level == "parent" else int(target_tokens)
+        )
+
+        def _build_payload(chunk):
+            payload = _build_chunk_payload(
+                chunk,
+                doc_type="paper",
+                extra_fields={
+                    "chunk_level": level,
+                    "chunk_target_tokens": chunk_target_tokens,
+                },
+            )
+            payload["parent_chunk_id"] = (
+                getattr(chunk, "chunk_id", None)
+                if level == "parent"
+                else (
+                    resolve_parent_chunk_id(chunk)
+                    if resolve_parent_chunk_id is not None
+                    else None
+                )
+            )
+            return payload
+
+        return _build_payload
+
+    def _build_code_payload_factory():
+        def _build_payload(chunk):
+            payload = _build_chunk_payload(chunk, doc_type="code")
+            symbol_title = getattr(chunk, "title", "") or ""
+            if "." in symbol_title:
+                module_name, symbol_name = symbol_title.rsplit(".", maxsplit=1)
+            else:
+                module_name, symbol_name = "", symbol_title
+            payload["module"] = module_name
+            payload["symbol_name"] = symbol_name
+            payload["line_start"] = getattr(chunk, "page_start", None)
+            payload["line_end"] = getattr(chunk, "page_end", None)
+            return payload
+
+        return _build_payload
+
+    def _build_image_payload_factory(
+        *,
+        image_url: str,
+        width: int,
+        height: int,
+        image_format: str | None,
+    ):
+        def _build_payload(chunk):
+            return _build_chunk_payload(
+                chunk,
+                doc_type="image",
+                extra_fields={
+                    "image_url": image_url,
+                    "width": width,
+                    "height": height,
+                    "format": image_format,
+                },
+            )
+
+        return _build_payload
+
+    def _build_video_payload_factory(*, video_url: str):
+        def _build_payload(chunk):
+            return _build_chunk_payload(
+                chunk,
+                doc_type="video",
+                extra_fields={"video_url": video_url},
+            )
+
+        return _build_payload
+
+    def _ensure_collection(_client, *, collection: str, vector_size: int) -> None:
+        if ensured is not None:
+            ensured.append((collection, vector_size))
+
+    def _delete_doc_points(_client, *, collection: str, doc_id: str) -> None:
+        del collection
+        if deleted_docs is not None:
+            deleted_docs.append(doc_id)
+
+    def _upsert_embedded_chunks(
+        *,
+        client,
+        collection: str,
+        chunks,
+        embedder,
+        batch_size: int,
+        build_payload,
+        doc_id: str | None,
+        state=None,
+    ):
+        if batch_size <= 0:
+            raise ValueError("batch_size must be > 0")
+
+        current_state = state or _StubQdrantUpsertState()
+        for offset in range(0, len(chunks), batch_size):
+            batch_chunks = chunks[offset : offset + batch_size]
+            batch_vectors = embedder.embed([chunk.text for chunk in batch_chunks])
+
+            points: list[object] = []
+            for chunk, vector_nd in zip(batch_chunks, batch_vectors, strict=True):
+                vector = vector_nd.tolist()
+                if current_state.vector_size is None:
+                    current_state.vector_size = len(vector)
+
+                if not current_state.collection_ready:
+                    _ensure_collection(
+                        client,
+                        collection=collection,
+                        vector_size=current_state.vector_size,
+                    )
+                    if doc_id is not None:
+                        _delete_doc_points(
+                            client,
+                            collection=collection,
+                            doc_id=doc_id,
+                        )
+                    current_state.collection_ready = True
+
+                points.append(
+                    types.SimpleNamespace(
+                        id=chunk.chunk_id,
+                        vector=vector,
+                        payload=build_payload(chunk),
+                    )
+                )
+
+            if points:
+                client.upsert(
+                    collection_name=collection,
+                    points=points,
+                )
+
+        return current_state
+
+    return types.SimpleNamespace(
+        QdrantUpsertState=_StubQdrantUpsertState,
+        build_code_payload_factory=_build_code_payload_factory,
+        build_chunk_payload=_build_chunk_payload,
+        build_image_payload_factory=_build_image_payload_factory,
+        build_paper_payload_factory=_build_paper_payload_factory,
+        build_qdrant_client=_build_qdrant_client,
+        build_video_payload_factory=_build_video_payload_factory,
+        delete_doc_points=_delete_doc_points,
+        ensure_collection=_ensure_collection,
+        recreate_collection_if_requested=_recreate_collection_if_requested,
+        upsert_embedded_chunks=_upsert_embedded_chunks,
+    )
 
 
 class MovedIhvModuleCoverageTests(unittest.TestCase):
@@ -124,6 +333,10 @@ class MovedIhvModuleCoverageTests(unittest.TestCase):
                 "torch": types.SimpleNamespace(),
             },
         )
+        file_discovery = load_ihv_source_module(
+            "test_image_file_discovery_module",
+            "file_discovery.py",
+        )
 
         with tempfile.TemporaryDirectory() as temp_dir:
             root = Path(temp_dir)
@@ -146,7 +359,10 @@ class MovedIhvModuleCoverageTests(unittest.TestCase):
                 use_caption=True,
             )
             discovered = list(
-                image_extract.iter_image_files(root, extensions=[".png", ".jpg"])
+                file_discovery.iter_files_by_extensions(
+                    root,
+                    extensions=[".png", ".jpg"],
+                )
             )
             base64_payload = image_extract.image_to_base64(visible)
 
@@ -162,31 +378,10 @@ class MovedIhvModuleCoverageTests(unittest.TestCase):
             success = root / "success.png"
             success.write_bytes(b"image")
 
-            class FakeTextEmbedding:
-                instances: list["FakeTextEmbedding"] = []
-
-                def __init__(self, **kwargs) -> None:
-                    self.kwargs = kwargs
-                    type(self).instances.append(self)
-
-                def embed(self, texts: list[str]):
-                    for text in texts:
-                        yield _FakeVector([float(len(text)), 1.0])
-
-            class FakeClient:
-                instances: list["FakeClient"] = []
-
-                def __init__(self, **kwargs) -> None:
-                    self.kwargs = kwargs
-                    self.deleted: list[str] = []
-                    self.upserts: list[tuple[str, list[object]]] = []
-                    type(self).instances.append(self)
-
-                def delete_collection(self, collection_name: str) -> None:
-                    self.deleted.append(collection_name)
-
-                def upsert(self, collection_name: str, points: list[object]) -> None:
-                    self.upserts.append((collection_name, points))
+            FakeTextEmbedding = make_fake_text_embedding_class(
+                vector_builder=lambda text, _index: [float(len(text)), 1.0],
+            )
+            FakeClient = make_recording_qdrant_client_class(deleted_collection_attr="deleted")
 
             class FakePointStruct:
                 def __init__(self, *, id: str, vector: list[float], payload: dict) -> None:
@@ -194,35 +389,35 @@ class MovedIhvModuleCoverageTests(unittest.TestCase):
                     self.vector = vector
                     self.payload = payload
 
-            saved_states: list[dict] = []
             ensured: list[tuple[str, int]] = []
             deleted_docs: list[str] = []
+            embeddings_module = load_embeddings_source_module(
+                "test_image_embeddings_module",
+                text_embedding=FakeTextEmbedding,
+            )
+            qdrant_helpers = _build_qdrant_helpers_stub(
+                client_factory=lambda *, qdrant_url, timeout=None: FakeClient(
+                    url=qdrant_url,
+                    api_key=os.environ.get("QDRANT_API_KEY"),
+                    timeout=timeout,
+                ),
+                ensured=ensured,
+                deleted_docs=deleted_docs,
+            )
+            indexing_runtime = load_indexing_runtime_source_module(
+                "test_image_indexing_runtime_module",
+                embeddings_module=embeddings_module,
+                qdrant_helpers_module=qdrant_helpers,
+            )
+            state_path = root / "image-state.json"
 
             image_indexer = load_module(
                 "test_image_indexer_module",
                 IMAGE_INDEXER_PATH,
                 stub_modules={
-                    "fastembed": types.SimpleNamespace(TextEmbedding=FakeTextEmbedding),
-                    "qdrant_client": types.SimpleNamespace(QdrantClient=FakeClient),
-                    "qdrant_client.http.models": types.SimpleNamespace(
-                        PointStruct=FakePointStruct
-                    ),
                     "ihv.image_extract": image_extract,
-                    "ihv.indexer": types.SimpleNamespace(
-                        _delete_doc_points=lambda _client, *, collection, doc_id: (
-                            deleted_docs.append(doc_id)
-                        ),
-                        _ensure_collection=lambda _client, *, collection, vector_size: (
-                            ensured.append((collection, vector_size))
-                        ),
-                        load_state=lambda *_args, **_kwargs: {"docs": {}},
-                        save_state=lambda _state_path, state: saved_states.append(
-                            {
-                                "docs": dict(state["docs"]),
-                                "index_config": dict(state.get("index_config") or {}),
-                            }
-                        ),
-                    ),
+                    "ihv.indexing_runtime": indexing_runtime,
+                    "ihv.qdrant_helpers": qdrant_helpers,
                 },
             )
 
@@ -244,33 +439,39 @@ class MovedIhvModuleCoverageTests(unittest.TestCase):
                     format="PNG",
                 )
 
-            with patch.dict(
-                os.environ,
-                {
-                    "EMBEDDING_THREADS": "2",
-                    "EMBEDDING_CUDA": "yes",
-                    "EMBEDDING_DEVICE_IDS": "0,2",
-                    "EMBEDDING_BATCH_SIZE": "1",
-                    "QDRANT_API_KEY": "secret",
-                },
-                clear=False,
-            ), patch.object(
-                image_indexer,
-                "iter_image_files",
-                return_value=[empty, success],
-            ), patch.object(
-                image_indexer,
-                "extract_image_text",
-                side_effect=fake_extract_image_text,
+            with (
+                patch.dict(
+                    os.environ,
+                    {
+                        "EMBEDDING_THREADS": "2",
+                        "EMBEDDING_CUDA": "yes",
+                        "EMBEDDING_DEVICE_IDS": "0,2",
+                        "EMBEDDING_BATCH_SIZE": "1",
+                        "QDRANT_API_KEY": "secret",
+                    },
+                    clear=False,
+                ),
+                patch.object(
+                    image_indexer,
+                    "iter_files_by_extensions",
+                    return_value=[empty, success],
+                ),
+                patch.object(
+                    image_indexer,
+                    "extract_image_text",
+                    side_effect=fake_extract_image_text,
+                ),
             ):
                 result = image_indexer.index_images(
                     images_dir=root,
                     qdrant_url="http://qdrant",
                     collection="images",
                     embedding_model="test-model",
-                    state_path=root / "image-state.json",
+                    state_path=state_path,
                     recreate_collection=True,
                 )
+
+            saved_state = json.loads(state_path.read_text(encoding="utf-8"))
 
         self.assertEqual(metadata.width, 640)
         self.assertEqual(ocr_text, "OCR text")
@@ -290,7 +491,7 @@ class MovedIhvModuleCoverageTests(unittest.TestCase):
         self.assertEqual(FakeClient.instances[0].kwargs["api_key"], "secret")
         self.assertIn(
             "No text extracted",
-            saved_states[-2]["docs"][empty.as_posix()]["error"],
+            saved_state["docs"][empty.as_posix()]["error"],
         )
 
     def test_bm25_index_scores_and_normalizes(self) -> None:
@@ -389,6 +590,11 @@ class MovedIhvModuleCoverageTests(unittest.TestCase):
         self.assertEqual(image_chunks[0].title, "frame.jpg")
 
     def test_code_extract_reads_symbols_metadata_and_filters_files(self) -> None:
+        file_discovery = load_ihv_source_module(
+            "test_code_file_discovery_module",
+            "file_discovery.py",
+        )
+
         with tempfile.TemporaryDirectory() as temp_dir:
             repo_root = Path(temp_dir)
             package_dir = repo_root / "pkg"
@@ -408,7 +614,12 @@ class MovedIhvModuleCoverageTests(unittest.TestCase):
 
             meta = code_extract.extract_code_metadata(source_path, repo_root=repo_root)
             symbols = code_extract.extract_python_symbols(source_path, repo_root=repo_root)
-            files = list(code_extract.iter_code_files(repo_root, extensions=[".py"]))
+            files = list(
+                file_discovery.iter_files_by_extensions(
+                    repo_root,
+                    extensions=[".py"],
+                )
+            )
 
         self.assertEqual(meta.language, "python")
         self.assertEqual(meta.module, "pkg.sample")
@@ -424,20 +635,13 @@ class MovedIhvModuleCoverageTests(unittest.TestCase):
         self.assertEqual([path.name for path in files], ["sample.py"])
 
     def test_embeddings_helpers_batch_vectors(self) -> None:
-        class FakeTextEmbedding:
-            def __init__(self, *, model_name: str) -> None:
-                self.model_name = model_name
+        FakeTextEmbedding = make_fake_text_embedding_class(
+            vector_builder=lambda _text, index: [float(index), float(index) + 0.5],
+        )
 
-            def embed(self, texts: list[str]):
-                for index, _text in enumerate(texts, start=1):
-                    yield _FakeVector([float(index), float(index) + 0.5])
-
-        embeddings = load_module(
+        embeddings = load_embeddings_source_module(
             "test_embeddings_module",
-            EMBEDDINGS_PATH,
-            stub_modules={
-                "fastembed": types.SimpleNamespace(TextEmbedding=FakeTextEmbedding),
-            },
+            text_embedding=FakeTextEmbedding,
         )
 
         vectors = embeddings.embed_texts(["a", "b"], model_name="test-model")
@@ -454,84 +658,29 @@ class MovedIhvModuleCoverageTests(unittest.TestCase):
         self.assertEqual(batches[1], [[1.0, 1.5]])
 
     def test_indexer_helpers_and_index_code_files_cover_state_and_qdrant_paths(self) -> None:
-        class FakeTextEmbedding:
-            def __init__(self, **kwargs) -> None:
-                self.kwargs = kwargs
+        FakeTextEmbedding = make_fake_text_embedding_class(
+            vector_builder=lambda _text, index: [float(index), float(index) + 1.0],
+        )
 
-            def embed(self, texts: list[str]):
-                for index, _text in enumerate(texts, start=1):
-                    yield _FakeVector([float(index), float(index) + 1.0])
-
-        class FakeVectorParams:
-            def __init__(self, *, size: int, distance: object) -> None:
-                self.size = size
-                self.distance = distance
-
-        class FakeMatchValue:
-            def __init__(self, *, value: str) -> None:
-                self.value = value
-
-        class FakeFieldCondition:
-            def __init__(self, *, key: str, match: FakeMatchValue) -> None:
-                self.key = key
-                self.match = match
-
-        class FakeFilter:
-            def __init__(self, *, must: list[FakeFieldCondition]) -> None:
-                self.must = must
-
-        class FakePointStruct:
-            def __init__(self, *, id: str, vector: list[float], payload: dict) -> None:
-                self.id = id
-                self.vector = vector
-                self.payload = payload
-
-        class FakeClient:
-            instances: list["FakeClient"] = []
-
-            def __init__(self, **kwargs) -> None:
-                self.kwargs = kwargs
-                self.created: list[tuple[str, FakeVectorParams]] = []
-                self.deleted_collections: list[str] = []
-                self.deleted_selectors: list[FakeFilter] = []
-                self.upserts: list[tuple[str, list[FakePointStruct]]] = []
-                type(self).instances.append(self)
-
-            def get_collection(self, _collection_name: str) -> None:
-                raise RuntimeError("missing")
-
-            def create_collection(
-                self,
-                *,
-                collection_name: str,
-                vectors_config: FakeVectorParams,
-            ) -> None:
-                self.created.append((collection_name, vectors_config))
-
-            def delete_collection(self, *, collection_name: str) -> None:
-                self.deleted_collections.append(collection_name)
-
-            def delete(self, *, collection_name: str, points_selector: FakeFilter) -> None:
-                del collection_name
-                self.deleted_selectors.append(points_selector)
-
-            def upsert(self, *, collection_name: str, points: list[FakePointStruct]) -> None:
-                self.upserts.append((collection_name, points))
-
+        embeddings_module = load_embeddings_source_module(
+            "test_indexer_embeddings_module",
+            text_embedding=FakeTextEmbedding,
+        )
+        qdrant_helpers, FakeClient = load_qdrant_helpers_with_recording_client(
+            "test_indexer_qdrant_helpers_module",
+            missing_on_get=True,
+        )
+        indexing_runtime = load_indexing_runtime_source_module(
+            "test_indexer_indexing_runtime_module",
+            embeddings_module=embeddings_module,
+            qdrant_helpers_module=qdrant_helpers,
+        )
         indexer = load_module(
             "test_indexer_module",
             INDEXER_PATH,
             stub_modules={
-                "fastembed": types.SimpleNamespace(TextEmbedding=FakeTextEmbedding),
-                "qdrant_client": types.SimpleNamespace(QdrantClient=FakeClient),
-                "qdrant_client.http.models": types.SimpleNamespace(
-                    Distance=types.SimpleNamespace(COSINE="cosine"),
-                    FieldCondition=FakeFieldCondition,
-                    Filter=FakeFilter,
-                    MatchValue=FakeMatchValue,
-                    PointStruct=FakePointStruct,
-                    VectorParams=FakeVectorParams,
-                ),
+                "ihv.indexing_runtime": indexing_runtime,
+                "ihv.qdrant_helpers": qdrant_helpers,
             },
         )
 
@@ -564,15 +713,18 @@ class MovedIhvModuleCoverageTests(unittest.TestCase):
                 encoding="utf-8",
             )
 
-            filtered_state = indexer.load_state(state_path)
-            config = indexer._build_index_config(
+            filtered_state = indexer.indexing_runtime.load_state(state_path)
+            config = indexing_runtime.build_index_config(
+                chunk_schema_version=2,
                 embedding_model="test-model",
-                target_tokens=200,
-                overlap_tokens=25,
-                parent_target_tokens=400,
-                parent_overlap_tokens=50,
+                extra_fields={
+                    "target_tokens": 200,
+                    "overlap_tokens": 25,
+                    "parent_target_tokens": 400,
+                    "parent_overlap_tokens": 50,
+                },
             )
-            indexer.save_state(state_path, filtered_state)
+            indexer.indexing_runtime.save_state(state_path, filtered_state)
 
             with patch.dict(
                 os.environ,
@@ -611,90 +763,32 @@ class MovedIhvModuleCoverageTests(unittest.TestCase):
         self.assertGreaterEqual(len(client.upserts), 1)
 
     def test_indexer_index_papers_covers_parent_chunks_and_failure_paths(self) -> None:
-        class FakeTextEmbedding:
-            init_calls = 0
+        FakeTextEmbedding = make_fake_text_embedding_class(
+            vector_builder=lambda _text, index: [float(index), float(index) + 0.25],
+            fail_on_init_call=1,
+            init_exception_factory=lambda: RuntimeError("INVALID_PROTOBUF stale cache"),
+        )
 
-            def __init__(self, **kwargs) -> None:
-                type(self).init_calls += 1
-                self.kwargs = kwargs
-                if type(self).init_calls == 1:
-                    raise RuntimeError("INVALID_PROTOBUF stale cache")
-
-            def embed(self, texts: list[str]):
-                for index, _text in enumerate(texts, start=1):
-                    yield _FakeVector([float(index), float(index) + 0.25])
-
-        class FakeVectorParams:
-            def __init__(self, *, size: int, distance: object) -> None:
-                self.size = size
-                self.distance = distance
-
-        class FakeMatchValue:
-            def __init__(self, *, value: str) -> None:
-                self.value = value
-
-        class FakeFieldCondition:
-            def __init__(self, *, key: str, match: FakeMatchValue) -> None:
-                self.key = key
-                self.match = match
-
-        class FakeFilter:
-            def __init__(self, *, must: list[FakeFieldCondition]) -> None:
-                self.must = must
-
-        class FakePointStruct:
-            def __init__(self, *, id: str, vector: list[float], payload: dict) -> None:
-                self.id = id
-                self.vector = vector
-                self.payload = payload
-
-        class FakeClient:
-            instances: list["FakeClient"] = []
-
-            def __init__(self, **kwargs) -> None:
-                self.kwargs = kwargs
-                self.created: list[tuple[str, FakeVectorParams]] = []
-                self.deleted_collections: list[str] = []
-                self.deleted_selectors: list[FakeFilter] = []
-                self.upserts: list[tuple[str, list[FakePointStruct]]] = []
-                type(self).instances.append(self)
-
-            def get_collection(self, _collection_name: str) -> None:
-                raise RuntimeError("missing")
-
-            def create_collection(
-                self,
-                *,
-                collection_name: str,
-                vectors_config: FakeVectorParams,
-            ) -> None:
-                self.created.append((collection_name, vectors_config))
-
-            def delete_collection(self, *, collection_name: str) -> None:
-                self.deleted_collections.append(collection_name)
-                raise RuntimeError("already missing")
-
-            def delete(self, *, collection_name: str, points_selector: FakeFilter) -> None:
-                del collection_name
-                self.deleted_selectors.append(points_selector)
-
-            def upsert(self, *, collection_name: str, points: list[FakePointStruct]) -> None:
-                self.upserts.append((collection_name, points))
-
+        embeddings_module = load_embeddings_source_module(
+            "test_indexer_papers_embeddings_module",
+            text_embedding=FakeTextEmbedding,
+        )
+        qdrant_helpers, FakeClient = load_qdrant_helpers_with_recording_client(
+            "test_indexer_papers_qdrant_helpers_module",
+            missing_on_get=True,
+            delete_collection_error_factory=lambda: RuntimeError("already missing"),
+        )
+        indexing_runtime = load_indexing_runtime_source_module(
+            "test_indexer_papers_indexing_runtime_module",
+            embeddings_module=embeddings_module,
+            qdrant_helpers_module=qdrant_helpers,
+        )
         indexer = load_module(
             "test_indexer_papers_module",
             INDEXER_PATH,
             stub_modules={
-                "fastembed": types.SimpleNamespace(TextEmbedding=FakeTextEmbedding),
-                "qdrant_client": types.SimpleNamespace(QdrantClient=FakeClient),
-                "qdrant_client.http.models": types.SimpleNamespace(
-                    Distance=types.SimpleNamespace(COSINE="cosine"),
-                    FieldCondition=FakeFieldCondition,
-                    Filter=FakeFilter,
-                    MatchValue=FakeMatchValue,
-                    PointStruct=FakePointStruct,
-                    VectorParams=FakeVectorParams,
-                ),
+                "ihv.indexing_runtime": indexing_runtime,
+                "ihv.qdrant_helpers": qdrant_helpers,
             },
         )
 
@@ -808,34 +902,41 @@ class MovedIhvModuleCoverageTests(unittest.TestCase):
                     ),
                 ]
 
-            with patch.dict(
-                os.environ,
-                {
-                    "FASTEMBED_CACHE_PATH": str(cache_root),
-                    "EMBEDDING_THREADS": "4",
-                    "EMBEDDING_CUDA": "true",
-                    "EMBEDDING_DEVICE_IDS": "0,3",
-                    "EMBEDDING_BATCH_SIZE": "1",
-                    "QDRANT_API_KEY": "paper-secret",
-                },
-                clear=False,
-            ), patch.object(
-                indexer,
-                "iter_pdf_files",
-                return_value=[good, invalid, empty, broken, unreadable],
-            ), patch.object(
-                indexer,
-                "extract_pdf_metadata",
-                side_effect=fake_extract_pdf_metadata,
-            ), patch.object(
-                indexer,
-                "extract_pdf_pages",
-                side_effect=fake_extract_pdf_pages,
-            ), patch.object(
-                indexer,
-                "chunk_pages",
-                side_effect=fake_chunk_pages,
-            ), patch("pathlib.Path.open", new=patched_path_open):
+            with (
+                patch.dict(
+                    os.environ,
+                    {
+                        "FASTEMBED_CACHE_PATH": str(cache_root),
+                        "EMBEDDING_THREADS": "4",
+                        "EMBEDDING_CUDA": "true",
+                        "EMBEDDING_DEVICE_IDS": "0,3",
+                        "EMBEDDING_BATCH_SIZE": "1",
+                        "QDRANT_API_KEY": "paper-secret",
+                    },
+                    clear=False,
+                ),
+                patch.object(
+                    indexer,
+                    "iter_files_by_extensions",
+                    return_value=[good, invalid, empty, broken, unreadable],
+                ),
+                patch.object(
+                    indexer,
+                    "extract_pdf_metadata",
+                    side_effect=fake_extract_pdf_metadata,
+                ),
+                patch.object(
+                    indexer,
+                    "extract_pdf_pages",
+                    side_effect=fake_extract_pdf_pages,
+                ),
+                patch.object(
+                    indexer,
+                    "chunk_pages",
+                    side_effect=fake_chunk_pages,
+                ),
+                patch("pathlib.Path.open", new=patched_path_open),
+            ):
                 result = indexer.index_papers(
                     papers_dir=root,
                     qdrant_url="http://qdrant",
@@ -892,89 +993,31 @@ class MovedIhvModuleCoverageTests(unittest.TestCase):
         )
 
     def test_index_code_files_covers_retry_skip_and_error_paths(self) -> None:
-        class FakeTextEmbedding:
-            init_calls = 0
+        FakeTextEmbedding = make_fake_text_embedding_class(
+            vector_builder=lambda _text, index: [float(index), float(index) + 2.0],
+            fail_on_init_call=1,
+            init_exception_factory=lambda: RuntimeError("InvalidProtobuf cache"),
+        )
 
-            def __init__(self, **kwargs) -> None:
-                type(self).init_calls += 1
-                self.kwargs = kwargs
-                if type(self).init_calls == 1:
-                    raise RuntimeError("InvalidProtobuf cache")
-
-            def embed(self, texts: list[str]):
-                for index, _text in enumerate(texts, start=1):
-                    yield _FakeVector([float(index), float(index) + 2.0])
-
-        class FakeVectorParams:
-            def __init__(self, *, size: int, distance: object) -> None:
-                self.size = size
-                self.distance = distance
-
-        class FakeMatchValue:
-            def __init__(self, *, value: str) -> None:
-                self.value = value
-
-        class FakeFieldCondition:
-            def __init__(self, *, key: str, match: FakeMatchValue) -> None:
-                self.key = key
-                self.match = match
-
-        class FakeFilter:
-            def __init__(self, *, must: list[FakeFieldCondition]) -> None:
-                self.must = must
-
-        class FakePointStruct:
-            def __init__(self, *, id: str, vector: list[float], payload: dict) -> None:
-                self.id = id
-                self.vector = vector
-                self.payload = payload
-
-        class FakeClient:
-            instances: list["FakeClient"] = []
-
-            def __init__(self, **kwargs) -> None:
-                self.kwargs = kwargs
-                self.deleted_collections: list[str] = []
-                self.deleted_selectors: list[FakeFilter] = []
-                self.created: list[tuple[str, FakeVectorParams]] = []
-                self.upserts: list[tuple[str, list[FakePointStruct]]] = []
-                type(self).instances.append(self)
-
-            def get_collection(self, _collection_name: str) -> None:
-                raise RuntimeError("missing")
-
-            def create_collection(
-                self,
-                *,
-                collection_name: str,
-                vectors_config: FakeVectorParams,
-            ) -> None:
-                self.created.append((collection_name, vectors_config))
-
-            def delete_collection(self, *, collection_name: str) -> None:
-                self.deleted_collections.append(collection_name)
-
-            def delete(self, *, collection_name: str, points_selector: FakeFilter) -> None:
-                del collection_name
-                self.deleted_selectors.append(points_selector)
-
-            def upsert(self, *, collection_name: str, points: list[FakePointStruct]) -> None:
-                self.upserts.append((collection_name, points))
-
+        embeddings_module = load_embeddings_source_module(
+            "test_indexer_code_edges_embeddings_module",
+            text_embedding=FakeTextEmbedding,
+        )
+        qdrant_helpers, FakeClient = load_qdrant_helpers_with_recording_client(
+            "test_indexer_code_edges_qdrant_helpers_module",
+            missing_on_get=True,
+        )
+        indexing_runtime = load_indexing_runtime_source_module(
+            "test_indexer_code_edges_indexing_runtime_module",
+            embeddings_module=embeddings_module,
+            qdrant_helpers_module=qdrant_helpers,
+        )
         indexer = load_module(
             "test_indexer_code_edges_module",
             INDEXER_PATH,
             stub_modules={
-                "fastembed": types.SimpleNamespace(TextEmbedding=FakeTextEmbedding),
-                "qdrant_client": types.SimpleNamespace(QdrantClient=FakeClient),
-                "qdrant_client.http.models": types.SimpleNamespace(
-                    Distance=types.SimpleNamespace(COSINE="cosine"),
-                    FieldCondition=FakeFieldCondition,
-                    Filter=FakeFilter,
-                    MatchValue=FakeMatchValue,
-                    PointStruct=FakePointStruct,
-                    VectorParams=FakeVectorParams,
-                ),
+                "ihv.indexing_runtime": indexing_runtime,
+                "ihv.qdrant_helpers": qdrant_helpers,
             },
         )
 
@@ -1010,7 +1053,9 @@ class MovedIhvModuleCoverageTests(unittest.TestCase):
                         },
                         "docs": {
                             skip_file.as_posix(): {
-                                "mtime": indexer.iso_utc_from_mtime(skip_file.stat().st_mtime),
+                                "mtime": indexing_runtime.iso_utc_from_mtime(
+                                    skip_file.stat().st_mtime
+                                ),
                                 "doc_id": "doc-skip",
                                 "chunks": 1,
                             }
@@ -1072,30 +1117,36 @@ class MovedIhvModuleCoverageTests(unittest.TestCase):
                     )
                 ]
 
-            with patch.dict(
-                os.environ,
-                {
-                    "FASTEMBED_CACHE_PATH": str(cache_root),
-                    "EMBEDDING_BATCH_SIZE": "1",
-                    "QDRANT_API_KEY": "code-secret",
-                },
-                clear=False,
-            ), patch.object(
-                indexer,
-                "iter_code_files",
-                return_value=[skip_file, unsupported, empty, boom, good],
-            ), patch.object(
-                indexer,
-                "extract_code_metadata",
-                side_effect=fake_extract_code_metadata,
-            ), patch.object(
-                indexer,
-                "extract_python_symbols",
-                side_effect=fake_extract_python_symbols,
-            ), patch.object(
-                indexer,
-                "chunk_code_symbols",
-                side_effect=fake_chunk_code_symbols,
+            with (
+                patch.dict(
+                    os.environ,
+                    {
+                        "FASTEMBED_CACHE_PATH": str(cache_root),
+                        "EMBEDDING_BATCH_SIZE": "1",
+                        "QDRANT_API_KEY": "code-secret",
+                    },
+                    clear=False,
+                ),
+                patch.object(
+                    indexer,
+                    "iter_files_by_extensions",
+                    return_value=[skip_file, unsupported, empty, boom, good],
+                ),
+                patch.object(
+                    indexer,
+                    "extract_code_metadata",
+                    side_effect=fake_extract_code_metadata,
+                ),
+                patch.object(
+                    indexer,
+                    "extract_python_symbols",
+                    side_effect=fake_extract_python_symbols,
+                ),
+                patch.object(
+                    indexer,
+                    "chunk_code_symbols",
+                    side_effect=fake_chunk_code_symbols,
+                ),
             ):
                 result = indexer.index_code_files(
                     repo_root=repo_root,
@@ -1135,223 +1186,137 @@ class MovedIhvModuleCoverageTests(unittest.TestCase):
         )
 
     def test_mcp_server_build_server_covers_search_fetch_routes_and_auth(self) -> None:
-        class FakeToolError(RuntimeError):
-            pass
-
-        class FakeResponse:
-            def __init__(self, content: object = None, status_code: int = 200) -> None:
-                self.content = content
-                self.status_code = status_code
-
-        class FakeJSONResponse(FakeResponse):
-            pass
-
-        class FakeRedirectResponse(FakeResponse):
-            def __init__(self, *, url: str, status_code: int) -> None:
-                super().__init__(content=None, status_code=status_code)
-                self.url = url
-
-        class FakeRequest:
-            def __init__(
-                self,
-                *,
-                method: str = "GET",
-                headers: dict[str, str] | None = None,
-                query_params: dict[str, object] | None = None,
-                body: dict[str, object] | None = None,
-                client_host: str = "127.0.0.1",
-            ) -> None:
-                self.method = method
-                self.headers = headers or {}
-                self.query_params = query_params or {}
-                self._body = body or {}
-                self.client = types.SimpleNamespace(host=client_host)
-
-            async def json(self) -> dict[str, object]:
-                return self._body
-
-        class FakeFastMCP:
-            def __init__(
-                self,
-                *_args,
-                middleware: list[object] | None = None,
-                **_kwargs,
-            ) -> None:
-                self.middleware = middleware or []
-                self.routes: dict[tuple[str, str], object] = {}
-                self._tools: list[object] = []
-
-            def custom_route(self, path: str, *, methods: list[str], include_in_schema: bool):
-                del include_in_schema
-
-                def decorator(func):
-                    for method in methods:
-                        self.routes[(path, method)] = func
-                    return func
-
-                return decorator
-
-            def tool(self):
-                def decorator(func):
-                    func.name = func.__name__
-                    self._tools.append(func)
-                    return func
-
-                return decorator
-
-            def run(self, **kwargs) -> None:
-                self.run_kwargs = kwargs
-
-        class FakeTextEmbedding:
-            init_calls = 0
-
-            def __init__(self, **kwargs) -> None:
-                type(self).init_calls += 1
-                self.kwargs = kwargs
-                if type(self).init_calls == 1:
-                    raise RuntimeError("INVALID_PROTOBUF bad cache")
-
-            def embed(self, texts: list[str]):
-                for text in texts:
-                    yield _FakeVector([float(len(text)), 2.0])
-
-        class FakeFilter:
-            def __init__(self, *, must: list[object]) -> None:
-                self.must = must
-
-        class FakeFieldCondition:
-            def __init__(self, *, key: str, match: object) -> None:
-                self.key = key
-                self.match = match
-
-        class FakeMatchValue:
-            def __init__(self, *, value: object) -> None:
-                self.value = value
-
-        class FakeResponseHandlingException(Exception):
-            pass
-
-        class FakeQdrantClient:
-            def __init__(self, **kwargs) -> None:
-                self.kwargs = kwargs
-                self.filtered_failed = False
-
-            def scroll(self, **_kwargs):
-                return (
-                    [
-                        types.SimpleNamespace(
-                            id="child-1",
-                            payload={
-                                "text": "alpha beta",
-                                "title": "Allowed child",
-                                "source_path": "allowed/doc.txt",
-                            },
-                        )
-                    ],
-                    None,
-                )
-
-            def query_points(self, **kwargs):
-                if kwargs.get("query_filter") is not None and not self.filtered_failed:
-                    self.filtered_failed = True
-                    raise FakeResponseHandlingException("timed out")
-                return types.SimpleNamespace(
-                    points=[
-                        types.SimpleNamespace(
-                            id="child-1",
-                            score=0.8,
-                            payload={
-                                "title": "Allowed child",
-                                "source_path": "allowed/doc.txt",
-                                "text": "alpha beta child",
-                                "parent_chunk_id": "parent-1",
-                                "chunk_level": "child",
-                            },
-                        ),
-                        types.SimpleNamespace(
-                            id="child-2",
-                            score=0.2,
-                            payload={
-                                "title": "Blocked child",
-                                "source_path": "blocked/doc.txt",
-                                "text": "blocked result",
-                            },
-                        ),
-                    ]
-                )
-
-            def retrieve(self, *, ids: list[str], **_kwargs):
-                if ids == ["child-1"]:
-                    return [
-                        types.SimpleNamespace(
-                            id="child-1",
-                            payload={
-                                "source_path": "allowed/doc.txt",
-                                "title": "Allowed child",
-                                "text": "child payload",
-                                "parent_chunk_id": "parent-1",
-                                "chunk_level": "child",
-                                "page_start": 1,
-                                "page_end": 2,
-                            },
-                        )
-                    ]
-                if ids == ["parent-1"]:
-                    return [
-                        types.SimpleNamespace(
-                            id="parent-1",
-                            payload={
-                                "source_path": "allowed/doc.txt",
-                                "title": "Allowed parent",
-                                "text": "parent payload",
-                                "page_start": 1,
-                                "page_end": 5,
-                            },
-                        )
-                    ]
-                return []
-
-        mcp_server = load_module(
-            "test_mcp_server_module",
-            MCP_SERVER_PATH,
-            stub_modules={
-                "fastembed": types.SimpleNamespace(TextEmbedding=FakeTextEmbedding),
-                "fastmcp": types.SimpleNamespace(FastMCP=FakeFastMCP),
-                "fastmcp.exceptions": types.SimpleNamespace(ToolError=FakeToolError),
-                "fastmcp.server.dependencies": types.SimpleNamespace(
-                    get_http_request=lambda: FakeRequest(headers={"x-api-key": "secret"})
-                ),
-                "fastmcp.server.middleware": types.SimpleNamespace(
-                    Middleware=object,
-                    MiddlewareContext=object,
-                ),
-                "qdrant_client": types.SimpleNamespace(QdrantClient=FakeQdrantClient),
-                "qdrant_client.http.models": types.SimpleNamespace(
-                    FieldCondition=FakeFieldCondition,
-                    Filter=FakeFilter,
-                    MatchValue=FakeMatchValue,
-                ),
-                "qdrant_client.http.exceptions": types.SimpleNamespace(
-                    ResponseHandlingException=FakeResponseHandlingException
-                ),
-                "starlette.requests": types.SimpleNamespace(Request=FakeRequest),
-                "starlette.responses": types.SimpleNamespace(
-                    JSONResponse=FakeJSONResponse,
-                    RedirectResponse=FakeRedirectResponse,
-                    Response=FakeResponse,
-                ),
-            },
+        FakeTextEmbedding = make_fake_text_embedding_class(
+            vector_builder=lambda text, _index: [float(len(text)), 2.0],
+            fail_on_init_call=1,
+            init_exception_factory=lambda: RuntimeError("INVALID_PROTOBUF bad cache"),
         )
 
-        with tempfile.TemporaryDirectory() as temp_dir, patch.dict(
-            os.environ,
-            {
-                "FASTEMBED_CACHE_PATH": temp_dir,
-                "MCP_API_KEY": "secret",
-                "MCP_ALLOWED_PATH_PREFIXES": "allowed/",
-                "RERANKING": "0",
-            },
-            clear=False,
+        fake_qdrant_models = build_fake_qdrant_model_namespace()
+
+        def search_scroll_handler(_client, _kwargs: dict[str, object]):
+            return (
+                [
+                    build_fake_qdrant_hit(
+                        id="child-1",
+                        payload={
+                            "text": "alpha beta",
+                            "title": "Allowed child",
+                            "source_path": "allowed/doc.txt",
+                        },
+                    )
+                ],
+                None,
+            )
+
+        def search_query_points_handler(client, kwargs: dict[str, object]):
+            if kwargs.get("query_filter") is not None and not client.filtered_failed:
+                client.filtered_failed = True
+                raise FakeResponseHandlingException("timed out")
+            return types.SimpleNamespace(
+                points=[
+                    build_fake_qdrant_hit(
+                        id="child-1",
+                        score=0.8,
+                        payload={
+                            "title": "Allowed child",
+                            "source_path": "allowed/doc.txt",
+                            "text": "alpha beta child",
+                            "parent_chunk_id": "parent-1",
+                            "chunk_level": "child",
+                        },
+                    ),
+                    build_fake_qdrant_hit(
+                        id="child-2",
+                        score=0.2,
+                        payload={
+                            "title": "Blocked child",
+                            "source_path": "blocked/doc.txt",
+                            "text": "blocked result",
+                        },
+                    ),
+                ]
+            )
+
+        def search_retrieve_handler(
+            _client,
+            ids: list[str],
+            _kwargs: dict[str, object],
+        ):
+            if ids == ["child-1"]:
+                return [
+                    build_fake_qdrant_hit(
+                        id="child-1",
+                        payload={
+                            "source_path": "allowed/doc.txt",
+                            "title": "Allowed child",
+                            "text": "child payload",
+                            "parent_chunk_id": "parent-1",
+                            "chunk_level": "child",
+                            "page_start": 1,
+                            "page_end": 2,
+                        },
+                    )
+                ]
+            if ids == ["parent-1"]:
+                return [
+                    build_fake_qdrant_hit(
+                        id="parent-1",
+                        payload={
+                            "source_path": "allowed/doc.txt",
+                            "title": "Allowed parent",
+                            "text": "parent payload",
+                            "page_start": 1,
+                            "page_end": 5,
+                        },
+                    )
+                ]
+            return []
+
+        FakeQdrantClient = make_fake_retrieval_qdrant_client_class(
+            scroll_handler=search_scroll_handler,
+            query_points_handler=search_query_points_handler,
+            retrieve_handler=search_retrieve_handler,
+        )
+
+        retrieval_runtime = load_retrieval_runtime_source_module(
+            "test_retrieval_runtime_module",
+            qdrant_models=fake_qdrant_models,
+            qdrant_exceptions=types.SimpleNamespace(
+                ResponseHandlingException=FakeResponseHandlingException
+            ),
+        )
+        embeddings_module = load_embeddings_source_module(
+            "test_mcp_server_embeddings_module",
+            text_embedding=FakeTextEmbedding,
+        )
+
+        mcp_server = load_mcp_server_source_module(
+            "test_mcp_server_module",
+            embeddings_module=embeddings_module,
+            qdrant_helpers_module=types.SimpleNamespace(
+                build_qdrant_client=lambda *, qdrant_url, timeout=None: FakeQdrantClient(
+                    url=qdrant_url,
+                    api_key=os.environ.get("QDRANT_API_KEY"),
+                    timeout=timeout,
+                ),
+            ),
+            retrieval_runtime_module=retrieval_runtime,
+            get_http_request=lambda: FakeHTTPRequest(headers={"x-api-key": "secret"}),
+        )
+
+        with (
+            tempfile.TemporaryDirectory() as temp_dir,
+            patch.dict(
+                os.environ,
+                {
+                    "FASTEMBED_CACHE_PATH": temp_dir,
+                    "MCP_API_KEY": "secret",
+                    "MCP_ALLOWED_PATH_PREFIXES": "allowed/",
+                    "RERANKING": "0",
+                },
+                clear=False,
+            ),
         ):
             cache_root = Path(temp_dir)
             optimized = cache_root / "subdir" / "model_optimized.onnx"
@@ -1369,13 +1334,13 @@ class MovedIhvModuleCoverageTests(unittest.TestCase):
             fetch_payload = json.loads(fetch_tool("child-1")[0]["text"])
             missing_payload = json.loads(fetch_tool("missing")[0]["text"])
 
-            unauthorized = asyncio.run(health_route(FakeRequest(headers={})))
+            unauthorized = asyncio.run(health_route(FakeHTTPRequest(headers={})))
             authorized = asyncio.run(
-                health_route(FakeRequest(headers={"x-api-key": "secret"}))
+                health_route(FakeHTTPRequest(headers={"x-api-key": "secret"}))
             )
             search_response = asyncio.run(
                 search_route(
-                    FakeRequest(
+                    FakeHTTPRequest(
                         headers={"x-api-key": "secret"},
                         query_params={"query": "alpha", "top_k": "bad"},
                     )
@@ -1398,226 +1363,133 @@ class MovedIhvModuleCoverageTests(unittest.TestCase):
     def test_mcp_server_post_routes_middleware_and_main_cover_extra_paths(self) -> None:
         current_request: dict[str, object] = {}
 
-        class FakeToolError(RuntimeError):
-            pass
-
-        class FakeResponse:
-            def __init__(self, content: object = None, status_code: int = 200) -> None:
-                self.content = content
-                self.status_code = status_code
-
-        class FakeJSONResponse(FakeResponse):
-            pass
-
-        class FakeRedirectResponse(FakeResponse):
-            def __init__(self, *, url: str, status_code: int) -> None:
-                super().__init__(content=None, status_code=status_code)
-                self.url = url
-
-        class FakeRequest:
-            def __init__(
-                self,
-                *,
-                method: str = "GET",
-                headers: dict[str, str] | None = None,
-                query_params: dict[str, object] | None = None,
-                body: dict[str, object] | None = None,
-                client_host: str = "10.1.2.3",
-                json_error: bool = False,
-            ) -> None:
-                self.method = method
-                self.headers = headers or {}
-                self.query_params = query_params or {}
-                self._body = body or {}
-                self._json_error = json_error
-                self.client = types.SimpleNamespace(host=client_host)
-
-            async def json(self) -> dict[str, object]:
-                if self._json_error:
-                    raise ValueError("bad json")
-                return self._body
-
-        class FakeFastMCP:
-            def __init__(
-                self,
-                *_args,
-                middleware: list[object] | None = None,
-                **_kwargs,
-            ) -> None:
-                self.middleware = middleware or []
-                self.routes: dict[tuple[str, str], object] = {}
-                self._tools: list[object] = []
-                self.run_kwargs: dict[str, object] | None = None
-
-            def custom_route(self, path: str, *, methods: list[str], include_in_schema: bool):
-                del include_in_schema
-
-                def decorator(func):
-                    for method in methods:
-                        self.routes[(path, method)] = func
-                    return func
-
-                return decorator
-
-            def tool(self):
-                def decorator(func):
-                    func.name = func.__name__
-                    self._tools.append(func)
-                    return func
-
-                return decorator
-
-            def run(self, **kwargs) -> None:
-                self.run_kwargs = kwargs
-
-        class FakeTextEmbedding:
-            def __init__(self, **kwargs) -> None:
-                self.kwargs = kwargs
-
-            def embed(self, texts: list[str]):
-                for text in texts:
-                    if text.startswith("allowed"):
-                        yield _FakeVector([4.0, 1.0])
-                    else:
-                        yield _FakeVector([float(len(text) or 1), 0.5])
-
-        class FakeFilter:
-            def __init__(self, *, must: list[object]) -> None:
-                self.must = must
-
-        class FakeFieldCondition:
-            def __init__(self, *, key: str, match: object) -> None:
-                self.key = key
-                self.match = match
-
-        class FakeMatchValue:
-            def __init__(self, *, value: object) -> None:
-                self.value = value
-
-        class FakeQdrantClient:
-            instances: list["FakeQdrantClient"] = []
-
-            def __init__(self, **kwargs) -> None:
-                self.kwargs = kwargs
-                self.scroll_calls = 0
-                type(self).instances.append(self)
-
-            def scroll(self, **_kwargs):
-                self.scroll_calls += 1
-                if self.scroll_calls == 1:
-                    raise RuntimeError("scroll failed")
-                return (
-                    [
-                        types.SimpleNamespace(
-                            id="kw-1",
-                            payload={
-                                "text": "allowed keyword text",
-                                "title": "Allowed keyword",
-                                "source_path": "allowed/doc.txt",
-                            },
-                        )
-                    ],
-                    None,
+        FakeTextEmbedding = make_fake_text_embedding_class(
+            vector_builder=(
+                lambda text, _index: (
+                    [4.0, 1.0] if text.startswith("allowed") else [float(len(text) or 1), 0.5]
                 )
+            ),
+        )
 
-            def query_points(self, **_kwargs):
-                return types.SimpleNamespace(
-                    points=[
-                        types.SimpleNamespace(
-                            id="child-1",
-                            score=0.8,
-                            payload={
-                                "title": "Allowed child",
-                                "source_path": "allowed/doc.txt",
-                                "text": "allowed child body",
-                                "parent_chunk_id": "parent-1",
-                                "chunk_level": "child",
-                            },
-                        ),
-                        types.SimpleNamespace(
-                            id="child-2",
-                            score=0.7,
-                            payload={
-                                "title": "Denied child",
-                                "source_path": "denied/doc.txt",
-                                "text": "denied child body",
-                            },
-                        ),
-                    ]
-                )
+        fake_qdrant_models = build_fake_qdrant_model_namespace()
 
-            def retrieve(self, *, ids: list[str], **_kwargs):
-                if ids == ["child-1"]:
-                    return [
-                        types.SimpleNamespace(
-                            id="child-1",
-                            payload={
-                                "source_path": "allowed/doc.txt",
-                                "title": "Allowed child",
-                                "text": "allowed child body",
-                                "parent_chunk_id": "parent-1",
-                                "chunk_level": "child",
-                                "page_start": 1,
-                                "page_end": 2,
-                            },
-                        )
-                    ]
-                if ids == ["parent-1"]:
-                    return [
-                        types.SimpleNamespace(
-                            id="parent-1",
-                            payload={
-                                "source_path": "allowed/doc.txt",
-                                "title": "Allowed parent",
-                                "text": "allowed parent body",
-                                "page_start": 1,
-                                "page_end": 4,
-                            },
-                        )
-                    ]
-                if ids == ["blocked"]:
-                    return [
-                        types.SimpleNamespace(
-                            id="blocked",
-                            payload={
-                                "source_path": "denied/doc.txt",
-                                "title": "Denied",
-                                "text": "secret",
-                            },
-                        )
-                    ]
-                return []
+        def extra_scroll_handler(client, _kwargs: dict[str, object]):
+            if client.scroll_call_count == 1:
+                raise RuntimeError("scroll failed")
+            return (
+                [
+                    build_fake_qdrant_hit(
+                        id="kw-1",
+                        payload={
+                            "text": "allowed keyword text",
+                            "title": "Allowed keyword",
+                            "source_path": "allowed/doc.txt",
+                        },
+                    )
+                ],
+                None,
+            )
 
-        mcp_server = load_module(
+        def extra_query_points_handler(_client, _kwargs: dict[str, object]):
+            return types.SimpleNamespace(
+                points=[
+                    build_fake_qdrant_hit(
+                        id="child-1",
+                        score=0.8,
+                        payload={
+                            "title": "Allowed child",
+                            "source_path": "allowed/doc.txt",
+                            "text": "allowed child body",
+                            "parent_chunk_id": "parent-1",
+                            "chunk_level": "child",
+                        },
+                    ),
+                    build_fake_qdrant_hit(
+                        id="child-2",
+                        score=0.7,
+                        payload={
+                            "title": "Denied child",
+                            "source_path": "denied/doc.txt",
+                            "text": "denied child body",
+                        },
+                    ),
+                ]
+            )
+
+        def extra_retrieve_handler(
+            _client,
+            ids: list[str],
+            _kwargs: dict[str, object],
+        ):
+            if ids == ["child-1"]:
+                return [
+                    build_fake_qdrant_hit(
+                        id="child-1",
+                        payload={
+                            "source_path": "allowed/doc.txt",
+                            "title": "Allowed child",
+                            "text": "allowed child body",
+                            "parent_chunk_id": "parent-1",
+                            "chunk_level": "child",
+                            "page_start": 1,
+                            "page_end": 2,
+                        },
+                    )
+                ]
+            if ids == ["parent-1"]:
+                return [
+                    build_fake_qdrant_hit(
+                        id="parent-1",
+                        payload={
+                            "source_path": "allowed/doc.txt",
+                            "title": "Allowed parent",
+                            "text": "allowed parent body",
+                            "page_start": 1,
+                            "page_end": 4,
+                        },
+                    )
+                ]
+            if ids == ["blocked"]:
+                return [
+                    build_fake_qdrant_hit(
+                        id="blocked",
+                        payload={
+                            "source_path": "denied/doc.txt",
+                            "title": "Denied",
+                            "text": "secret",
+                        },
+                    )
+                ]
+            return []
+
+        FakeQdrantClient = make_fake_retrieval_qdrant_client_class(
+            scroll_handler=extra_scroll_handler,
+            query_points_handler=extra_query_points_handler,
+            retrieve_handler=extra_retrieve_handler,
+        )
+
+        retrieval_runtime = load_retrieval_runtime_source_module(
+            "test_retrieval_runtime_extra_module",
+            qdrant_models=fake_qdrant_models,
+            qdrant_exceptions=types.SimpleNamespace(ResponseHandlingException=RuntimeError),
+        )
+        embeddings_module = load_embeddings_source_module(
+            "test_mcp_server_extra_embeddings_module",
+            text_embedding=FakeTextEmbedding,
+        )
+
+        mcp_server = load_mcp_server_source_module(
             "test_mcp_server_extra_module",
-            MCP_SERVER_PATH,
-            stub_modules={
-                "fastembed": types.SimpleNamespace(TextEmbedding=FakeTextEmbedding),
-                "fastmcp": types.SimpleNamespace(FastMCP=FakeFastMCP),
-                "fastmcp.exceptions": types.SimpleNamespace(ToolError=FakeToolError),
-                "fastmcp.server.dependencies": types.SimpleNamespace(
-                    get_http_request=lambda: current_request["request"]
+            embeddings_module=embeddings_module,
+            qdrant_helpers_module=types.SimpleNamespace(
+                build_qdrant_client=lambda *, qdrant_url, timeout=None: FakeQdrantClient(
+                    url=qdrant_url,
+                    api_key=os.environ.get("QDRANT_API_KEY"),
+                    timeout=timeout,
                 ),
-                "fastmcp.server.middleware": types.SimpleNamespace(
-                    Middleware=object,
-                    MiddlewareContext=object,
-                ),
-                "qdrant_client": types.SimpleNamespace(QdrantClient=FakeQdrantClient),
-                "qdrant_client.http.models": types.SimpleNamespace(
-                    FieldCondition=FakeFieldCondition,
-                    Filter=FakeFilter,
-                    MatchValue=FakeMatchValue,
-                ),
-                "qdrant_client.http.exceptions": types.SimpleNamespace(
-                    ResponseHandlingException=RuntimeError
-                ),
-                "starlette.requests": types.SimpleNamespace(Request=FakeRequest),
-                "starlette.responses": types.SimpleNamespace(
-                    JSONResponse=FakeJSONResponse,
-                    RedirectResponse=FakeRedirectResponse,
-                    Response=FakeResponse,
-                ),
-            },
+            ),
+            retrieval_runtime_module=retrieval_runtime,
+            get_http_request=lambda: current_request["request"],
         )
 
         async def allow_next(_context: object) -> str:
@@ -1650,8 +1522,9 @@ class MovedIhvModuleCoverageTests(unittest.TestCase):
             health_route = server.routes[("/health", "GET")]
             redirect_route = server.routes[("/sse", "GET")]
 
-            current_request["request"] = FakeRequest(
-                headers={"authorization": "Bearer secret"}
+            current_request["request"] = FakeHTTPRequest(
+                headers={"authorization": "Bearer secret"},
+                client_host="10.1.2.3",
             )
             middleware_result = asyncio.run(
                 server.middleware[0].on_request(
@@ -1659,53 +1532,61 @@ class MovedIhvModuleCoverageTests(unittest.TestCase):
                     allow_next,
                 )
             )
-            current_request["request"] = FakeRequest(headers={}, client_host="192.168.1.5")
+            current_request["request"] = FakeHTTPRequest(
+                headers={},
+                client_host="192.168.1.5",
+            )
             with self.assertRaises(FakeToolError):
                 asyncio.run(server.middleware[0].on_request(object(), deny_next))
 
             search_response = asyncio.run(
                 search_post(
-                    FakeRequest(
+                    FakeHTTPRequest(
                         method="POST",
                         headers={"authorization": "Bearer secret"},
+                        client_host="10.1.2.3",
                         body={"text": "allowed query", "top_k": 2},
                     )
                 )
             )
             empty_response = asyncio.run(
                 search_post(
-                    FakeRequest(
+                    FakeHTTPRequest(
                         method="POST",
                         headers={"authorization": "Bearer secret"},
+                        client_host="10.1.2.3",
                         json_error=True,
                     )
                 )
             )
             fetch_response = asyncio.run(
                 fetch_post(
-                    FakeRequest(
+                    FakeHTTPRequest(
                         method="POST",
                         headers={"authorization": "Bearer secret"},
+                        client_host="10.1.2.3",
                         body={"id": "child-1"},
                     )
                 )
             )
             blocked_fetch = asyncio.run(
                 fetch_post(
-                    FakeRequest(
+                    FakeHTTPRequest(
                         method="POST",
                         headers={"authorization": "Bearer secret"},
+                        client_host="10.1.2.3",
                         body={"id": "blocked"},
                     )
                 )
             )
             denied_health = asyncio.run(
-                health_route(FakeRequest(headers={}, client_host="192.168.1.5"))
+                health_route(FakeHTTPRequest(headers={}, client_host="192.168.1.5"))
             )
             redirect_response = asyncio.run(
                 redirect_route(
-                    FakeRequest(
+                    FakeHTTPRequest(
                         headers={"authorization": "Bearer secret"},
+                        client_host="10.1.2.3",
                         query_params={"api_key": "secret"},
                     )
                 )
@@ -1761,6 +1642,10 @@ class MovedIhvModuleCoverageTests(unittest.TestCase):
                 "pypdf": types.SimpleNamespace(PdfReader=fake_pdf_reader),
             },
         )
+        file_discovery = load_ihv_source_module(
+            "test_pdf_file_discovery_module",
+            "file_discovery.py",
+        )
 
         with tempfile.TemporaryDirectory() as temp_dir:
             root = Path(temp_dir)
@@ -1774,7 +1659,9 @@ class MovedIhvModuleCoverageTests(unittest.TestCase):
 
             meta = pdf_extract.extract_pdf_metadata(pdf_path)
             pages = pdf_extract.extract_pdf_pages(pdf_path)
-            discovered = list(pdf_extract.iter_pdf_files(root))
+            discovered = list(
+                file_discovery.iter_files_by_extensions(root, extensions=[".pdf"])
+            )
 
         self.assertEqual(meta.title, "Demo PDF")
         self.assertEqual(meta.authors, ["Alice", "Bob"])
@@ -1784,31 +1671,10 @@ class MovedIhvModuleCoverageTests(unittest.TestCase):
         self.assertEqual(discovered, [pdf_path])
 
     def test_video_indexer_helpers_and_index_videos_work_with_stubs(self) -> None:
-        class FakeTextEmbedding:
-            def __init__(self, **kwargs) -> None:
-                self.kwargs = kwargs
-
-            def embed(self, texts: list[str]):
-                for text in texts:
-                    yield _FakeVector([float(len(text)), 1.0])
-
-        class FakeClient:
-            def __init__(self, **kwargs) -> None:
-                self.kwargs = kwargs
-                self.deleted: list[str] = []
-                self.upserts: list[tuple[str, list[object]]] = []
-
-            def delete_collection(self, collection_name: str) -> None:
-                self.deleted.append(collection_name)
-
-            def upsert(self, collection_name: str, points: list[object]) -> None:
-                self.upserts.append((collection_name, points))
-
-        class FakePointStruct:
-            def __init__(self, *, id: str, vector: list[float], payload: dict) -> None:
-                self.id = id
-                self.vector = vector
-                self.payload = payload
+        FakeTextEmbedding = make_fake_text_embedding_class(
+            vector_builder=lambda text, _index: [float(len(text)), 1.0],
+        )
+        FakeClient = make_recording_qdrant_client_class(deleted_collection_attr="deleted")
 
         fake_image_extract = types.SimpleNamespace(
             extract_image_text=lambda *args, **kwargs: types.SimpleNamespace(
@@ -1816,24 +1682,39 @@ class MovedIhvModuleCoverageTests(unittest.TestCase):
                 caption="frame caption",
             )
         )
-        fake_indexer = types.SimpleNamespace(
-            _delete_doc_points=lambda *args, **kwargs: None,
-            _ensure_collection=lambda *args, **kwargs: None,
-            load_state=lambda *_args, **_kwargs: {"docs": {}},
-            save_state=lambda *_args, **_kwargs: None,
+        ensured: list[tuple[str, int]] = []
+        deleted_docs: list[str] = []
+        fake_qdrant_helpers = _build_qdrant_helpers_stub(
+            client_factory=lambda *, qdrant_url, timeout=None: FakeClient(
+                url=qdrant_url,
+                api_key=os.environ.get("QDRANT_API_KEY"),
+                timeout=timeout,
+            ),
+            ensured=ensured,
+            deleted_docs=deleted_docs,
+        )
+        embeddings_module = load_embeddings_source_module(
+            "test_video_embeddings_module",
+            text_embedding=FakeTextEmbedding,
+        )
+        indexing_runtime = load_indexing_runtime_source_module(
+            "test_video_indexing_runtime_module",
+            embeddings_module=embeddings_module,
+            qdrant_helpers_module=fake_qdrant_helpers,
+        )
+        subprocess_helpers = load_ihv_source_module(
+            "test_video_subprocess_helpers_module",
+            "subprocess_helpers.py",
         )
 
         video_indexer = load_module(
             "test_video_indexer_module",
             VIDEO_INDEXER_PATH,
             stub_modules={
-                "fastembed": types.SimpleNamespace(TextEmbedding=FakeTextEmbedding),
-                "qdrant_client": types.SimpleNamespace(QdrantClient=FakeClient),
-                "qdrant_client.http.models": types.SimpleNamespace(
-                    PointStruct=FakePointStruct
-                ),
                 "ihv.image_extract": fake_image_extract,
-                "ihv.indexer": fake_indexer,
+                "ihv.indexing_runtime": indexing_runtime,
+                "ihv.qdrant_helpers": fake_qdrant_helpers,
+                "ihv.subprocess_helpers": subprocess_helpers,
             },
         )
 
@@ -1856,15 +1737,20 @@ class MovedIhvModuleCoverageTests(unittest.TestCase):
             video_path = temp_root / "demo.mp4"
             video_path.write_bytes(b"video")
 
-            with patch.object(
-                video_indexer,
-                "_require_binary",
-                return_value="ffmpeg",
-            ), patch.object(
-                video_indexer,
-                "_ffprobe_time_base",
-                return_value=0.5,
-            ), patch.object(video_indexer, "_run_process") as run_process:
+            with (
+                patch.object(
+                    video_indexer,
+                    "require_binary",
+                    return_value="ffmpeg",
+                ),
+                patch.object(
+                    video_indexer,
+                    "_ffprobe_time_base",
+                    return_value=0.5,
+                ),
+                patch.object(video_indexer, "run_process") as run_process,
+            ):
+
                 def fake_run_process(args: list[str]) -> str:
                     if str(output_dir / "keyframe_%d.jpg") in args:
                         (output_dir / "keyframe_2.jpg").write_bytes(b"img")
@@ -1897,137 +1783,109 @@ class MovedIhvModuleCoverageTests(unittest.TestCase):
             self.assertEqual(len(keyframe_segments), 1)
             self.assertIn("Keyframe [00:01.00]", keyframe_segments[0].text)
 
-            saved_states: list[dict] = []
-            ensured: list[tuple[str, int]] = []
-            deleted_docs: list[str] = []
+            state_path = temp_root / "state.json"
 
-            def fake_save_state(_state_path: Path, state: dict) -> None:
-                saved_states.append(
-                    {
-                        "docs": dict(state["docs"]),
-                        "index_config": dict(state["index_config"]),
-                    }
-                )
-
-            fake_client = FakeClient(url="http://qdrant", api_key=None)
-
-            with patch.object(
-                video_indexer,
-                "iter_video_files",
-                return_value=[video_path],
-            ), patch.object(
-                video_indexer,
-                "QdrantClient",
-                return_value=fake_client,
-            ), patch.object(
-                video_indexer,
-                "save_state",
-                side_effect=fake_save_state,
-            ), patch.object(
-                video_indexer,
-                "load_state",
-                return_value={"docs": {}},
-            ), patch.object(
-                video_indexer,
-                "_extract_audio",
-                return_value=None,
-            ), patch.object(
-                video_indexer,
-                "_transcribe_with_whisper",
-                return_value=[{"start": 0.0, "end": 1.0, "text": "alpha beta"}],
-            ), patch.object(
-                video_indexer,
-                "_extract_keyframes",
-                return_value=[
-                    video_indexer.VideoFrame(
-                        path=output_dir / "frame.jpg",
-                        t_seconds=2.0,
-                    )
-                ],
-            ), patch.object(
-                video_indexer,
-                "_ensure_collection",
-                side_effect=lambda client, collection, vector_size: ensured.append(
-                    (collection, vector_size)
+            with (
+                patch.object(
+                    video_indexer,
+                    "iter_files_by_extensions",
+                    return_value=[video_path],
                 ),
-            ), patch.object(
-                video_indexer,
-                "_delete_doc_points",
-                side_effect=lambda client, collection, doc_id: deleted_docs.append(doc_id),
+                patch.object(
+                    video_indexer,
+                    "_extract_audio",
+                    return_value=None,
+                ),
+                patch.object(
+                    video_indexer,
+                    "_transcribe_with_whisper",
+                    return_value=[{"start": 0.0, "end": 1.0, "text": "alpha beta"}],
+                ),
+                patch.object(
+                    video_indexer,
+                    "_extract_keyframes",
+                    return_value=[
+                        video_indexer.VideoFrame(
+                            path=output_dir / "frame.jpg",
+                            t_seconds=2.0,
+                        )
+                    ],
+                ),
             ):
                 result = video_indexer.index_videos(
                     videos_dir=temp_root,
                     qdrant_url="http://qdrant",
                     collection="videos",
                     embedding_model="test-model",
-                    state_path=temp_root / "state.json",
+                    state_path=state_path,
                     target_tokens=50,
                     overlap_tokens=0,
                     recreate_collection=True,
                 )
 
+            saved_state = json.loads(state_path.read_text(encoding="utf-8"))
+
+        client = FakeClient.instances[0]
         self.assertEqual(result["processed"], 1)
         self.assertEqual(result["failed"], 0)
-        self.assertEqual(fake_client.deleted, ["videos"])
+        self.assertEqual(client.deleted, ["videos"])
         self.assertEqual(ensured, [("videos", 2)])
         self.assertEqual(len(deleted_docs), 1)
-        self.assertEqual(len(fake_client.upserts), 1)
-        self.assertTrue(saved_states)
-        saved_doc = next(iter(saved_states[-1]["docs"].values()))
+        self.assertEqual(len(client.upserts), 1)
+        saved_doc = next(iter(saved_state["docs"].values()))
         self.assertEqual(saved_doc["chunks"], 1)
 
     def test_video_indexer_covers_binary_timebase_and_skip_paths(self) -> None:
-        class FakeTextEmbedding:
-            def __init__(self, **kwargs) -> None:
-                self.kwargs = kwargs
+        FakeTextEmbedding = make_fake_text_embedding_class(
+            vector_builder=lambda _text, _index: [],
+        )
+        FakeClient = make_recording_qdrant_client_class(deleted_collection_attr="deleted")
 
-            def embed(self, texts: list[str]):
-                return iter(())
-
-        class FakeClient:
-            def __init__(self, **kwargs) -> None:
-                self.kwargs = kwargs
-
-            def delete_collection(self, collection_name: str) -> None:
-                return None
+        fake_qdrant_helpers = _build_qdrant_helpers_stub(
+            client_factory=lambda *, qdrant_url, timeout=None: FakeClient(
+                url=qdrant_url,
+                api_key=os.environ.get("QDRANT_API_KEY"),
+                timeout=timeout,
+            ),
+        )
+        embeddings_module = load_embeddings_source_module(
+            "test_video_extra_embeddings_module",
+            text_embedding=FakeTextEmbedding,
+        )
+        indexing_runtime = load_indexing_runtime_source_module(
+            "test_video_extra_indexing_runtime_module",
+            embeddings_module=embeddings_module,
+            qdrant_helpers_module=fake_qdrant_helpers,
+        )
+        subprocess_helpers = load_ihv_source_module(
+            "test_video_extra_subprocess_helpers_module",
+            "subprocess_helpers.py",
+        )
 
         video_indexer = load_module(
             "test_video_indexer_module_extra",
             VIDEO_INDEXER_PATH,
             stub_modules={
-                "fastembed": types.SimpleNamespace(TextEmbedding=FakeTextEmbedding),
-                "qdrant_client": types.SimpleNamespace(QdrantClient=FakeClient),
-                "qdrant_client.http.models": types.SimpleNamespace(
-                    PointStruct=object
-                ),
                 "ihv.image_extract": types.SimpleNamespace(
                     extract_image_text=lambda *args, **kwargs: None
                 ),
-                "ihv.indexer": types.SimpleNamespace(
-                    _delete_doc_points=lambda *args, **kwargs: None,
-                    _ensure_collection=lambda *args, **kwargs: None,
-                    load_state=lambda *_args, **_kwargs: {"docs": {}},
-                    save_state=lambda *_args, **_kwargs: None,
-                ),
+                "ihv.indexing_runtime": indexing_runtime,
+                "ihv.qdrant_helpers": fake_qdrant_helpers,
+                "ihv.subprocess_helpers": subprocess_helpers,
             },
         )
 
-        with patch.object(video_indexer.shutil, "which", return_value=None):
-            with self.assertRaises(FileNotFoundError):
-                video_indexer._require_binary("ffmpeg")
-
-        with patch.object(video_indexer.subprocess, "run") as run_process:
-            run_process.return_value = types.SimpleNamespace(stdout="ok\n")
-            self.assertEqual(video_indexer._run_process(["echo", "ok"]), "ok")
-
-        with patch.object(
-            video_indexer,
-            "_require_binary",
-            return_value="ffprobe",
-        ), patch.object(
-            video_indexer,
-            "_run_process",
-            side_effect=["1/25", "not-a-fraction"],
+        with (
+            patch.object(
+                video_indexer,
+                "require_binary",
+                return_value="ffprobe",
+            ),
+            patch.object(
+                video_indexer,
+                "run_process",
+                side_effect=["1/25", "not-a-fraction"],
+            ),
         ):
             self.assertEqual(video_indexer._ffprobe_time_base(Path("demo.mp4")), 0.04)
             self.assertEqual(video_indexer._ffprobe_time_base(Path("demo.mp4")), 1.0)
@@ -2051,29 +1909,29 @@ class MovedIhvModuleCoverageTests(unittest.TestCase):
                 "use_ocr": False,
                 "use_caption": False,
             }
-            saved_states: list[dict] = []
+            state_path = temp_root / "state.json"
+            state_path.write_text(
+                json.dumps(
+                    {
+                        "version": 1,
+                        "generated_at": "2026-03-13T00:00:00+00:00",
+                        "docs": {
+                            video_path.as_posix(): {
+                                "mtime": mtime_iso,
+                                "error": None,
+                            }
+                        },
+                        "index_config": current_config,
+                    }
+                ),
+                encoding="utf-8",
+            )
 
-            with patch.object(
-                video_indexer,
-                "iter_video_files",
-                return_value=[video_path],
-            ), patch.object(
-                video_indexer,
-                "load_state",
-                return_value={
-                    "docs": {
-                        video_path.as_posix(): {
-                            "mtime": mtime_iso,
-                            "error": None,
-                        }
-                    },
-                    "index_config": current_config,
-                },
-            ), patch.object(
-                video_indexer,
-                "save_state",
-                side_effect=lambda _state_path, state: saved_states.append(
-                    state.copy()
+            with (
+                patch.object(
+                    video_indexer,
+                    "iter_files_by_extensions",
+                    return_value=[video_path],
                 ),
             ):
                 result = video_indexer.index_videos(
@@ -2081,7 +1939,7 @@ class MovedIhvModuleCoverageTests(unittest.TestCase):
                     qdrant_url="http://qdrant",
                     collection="videos",
                     embedding_model="test-model",
-                    state_path=temp_root / "state.json",
+                    state_path=state_path,
                     use_asr=False,
                     use_ocr=False,
                     use_caption=False,
@@ -2089,41 +1947,36 @@ class MovedIhvModuleCoverageTests(unittest.TestCase):
 
             self.assertEqual(result["skipped"], 1)
 
-            no_segments_states: list[dict] = []
-            with patch.object(
-                video_indexer,
-                "iter_video_files",
-                return_value=[video_path],
-            ), patch.object(
-                video_indexer,
-                "load_state",
-                return_value={"docs": {}},
-            ), patch.object(
-                video_indexer,
-                "save_state",
-                side_effect=lambda _state_path, state: no_segments_states.append(
-                    {"docs": dict(state["docs"])}
+            no_segments_state_path = temp_root / "empty-state.json"
+            with (
+                patch.object(
+                    video_indexer,
+                    "iter_files_by_extensions",
+                    return_value=[video_path],
                 ),
-            ), patch.object(
-                video_indexer,
-                "_extract_keyframes",
-                return_value=[],
+                patch.object(
+                    video_indexer,
+                    "_extract_keyframes",
+                    return_value=[],
+                ),
             ):
                 result = video_indexer.index_videos(
                     videos_dir=temp_root,
                     qdrant_url="http://qdrant",
                     collection="videos",
                     embedding_model="test-model",
-                    state_path=temp_root / "state.json",
+                    state_path=no_segments_state_path,
                     use_asr=False,
                     use_ocr=False,
                     use_caption=False,
                 )
+
+            no_segments_state = json.loads(no_segments_state_path.read_text(encoding="utf-8"))
 
             self.assertEqual(result["skipped"], 1)
             self.assertIn(
                 "No transcript or keyframe text extracted",
-                next(iter(no_segments_states[-1]["docs"].values()))["error"],
+                next(iter(no_segments_state["docs"].values()))["error"],
             )
 
 

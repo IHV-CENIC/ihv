@@ -10,6 +10,60 @@ one-off data exploration.
 - `.env.notebook` - local-only environment file for notebook credentials and endpoint settings.
   Keep it untracked and locked down with `chmod 600`.
 
+## Accessing the shared JupyterHub
+
+The shared `ihv-cenic` JupyterHub is the fastest way to get a browser-based notebook running on
+the Nautilus cluster.
+
+1. Open <https://ihv-cenic.nrp-nautilus.io/> in your browser.
+1. Click the CILogon sign-in button.
+1. Choose your institution from the configured identity providers: Sonoma State University or
+   University of California, San Diego.
+1. Complete your campus login flow with an identity that resolves to a `sonoma.edu` or
+   `ucsd.edu` email address.
+1. After authentication, JupyterHub sends you to JupyterLab by default.
+1. Select the notebook image/profile you want if the spawner presents profile choices.
+
+The current hub exposes these notebook profiles from [config.yaml](config.yaml):
+
+- Scipy
+- R
+- Julia
+- Tensorflow
+- Pytorch
+- Datascience (scipy, Julia, R)
+- Pyspark
+- All Spark
+- B-Data python scipy
+- B-Data Julia
+- B-Data R
+- B-Data R tidyverse
+- B-Data R verse
+- B-Data R geospatial
+- B-Data R qgisprocess
+
+If login fails, first make sure you selected the right institution in CILogon. The hub is not
+open to arbitrary IdPs; it is currently restricted to the Sonoma and UCSD EntityIDs configured
+in [config.yaml](config.yaml).
+
+## JupyterHub operations
+
+The Helm values for the shared hub are stored in [config.yaml](config.yaml). From the
+repository root, apply changes with:
+
+```bash
+helm upgrade --cleanup-on-fail --install jhub jupyterhub/jupyterhub \
+  --namespace ihv-cenic \
+  --version=4.3.3 \
+  --values notebooks/config.yaml
+```
+
+After an upgrade, confirm the hub rollout with:
+
+```bash
+kubectl -n ihv-cenic rollout status deployment/hub --timeout=120s
+```
+
 ## Python dependencies
 
 Install the notebook packages into your active environment before opening the notebook:
