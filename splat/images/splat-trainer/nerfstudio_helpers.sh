@@ -2,6 +2,7 @@
 
 # Nerfstudio-specific runtime helpers sourced by run_train.sh.
 
+# ns_process_data runs Nerfstudio's data-preparation command or its Python module fallback.
 ns_process_data() {
 	if command -v ns-process-data >/dev/null 2>&1; then
 		ns-process-data "$@"
@@ -10,6 +11,7 @@ ns_process_data() {
 	python3 -m nerfstudio.scripts.process_data "$@"
 }
 
+# ns_train runs Nerfstudio's training entrypoint or its Python module fallback.
 ns_train() {
 	if command -v ns-train >/dev/null 2>&1; then
 		ns-train "$@"
@@ -18,6 +20,7 @@ ns_train() {
 	python3 -m nerfstudio.scripts.train "$@"
 }
 
+# ns_export runs Nerfstudio's exporter entrypoint or its Python module fallback.
 ns_export() {
 	if command -v ns-export >/dev/null 2>&1; then
 		ns-export "$@"
@@ -26,6 +29,7 @@ ns_export() {
 	python3 -m nerfstudio.scripts.exporter "$@"
 }
 
+# ns_render runs Nerfstudio's renderer entrypoint or its Python module fallback.
 ns_render() {
 	if command -v ns-render >/dev/null 2>&1; then
 		ns-render "$@"
@@ -34,6 +38,8 @@ ns_render() {
 	python3 -m nerfstudio.scripts.render "$@"
 }
 
+# write_versions_json captures the runtime versions and selected environment settings used by a
+# Nerfstudio run.
 write_versions_json() {
 	local dst="$1"
 	mkdir -p "$(dirname "$dst")"
@@ -148,6 +154,7 @@ print(json.dumps(data, indent=2, sort_keys=True))
 PY
 }
 
+# maybe_upload_logs_s3 synchronizes the active log directory to S3 when uploads are enabled.
 maybe_upload_logs_s3() {
 	if [[ "${UPLOAD_S3:-1}" != "1" ]]; then
 		log "UPLOAD_S3!=1; skipping S3 upload"
@@ -170,6 +177,7 @@ maybe_upload_logs_s3() {
 	aws_retry "${args[@]}"
 }
 
+# report_failure_context prints a focused failure summary and recent log tails for debugging.
 report_failure_context() {
 	local stage="$1"
 	local status="$2"
@@ -198,6 +206,7 @@ report_failure_context() {
 
 checkpoint_pid=""
 
+# start_checkpoint_loop launches periodic training checkpoint uploads while the job is running.
 start_checkpoint_loop() {
 	local interval="${TRAIN_S3_CHECKPOINT_EVERY_SECONDS:-0}"
 	if [[ -z "$interval" || "$interval" == "0" ]]; then
@@ -230,6 +239,7 @@ start_checkpoint_loop() {
 	checkpoint_pid="$!"
 }
 
+# stop_checkpoint_loop terminates the background checkpoint uploader, if one is active.
 stop_checkpoint_loop() {
 	if [[ -n "${checkpoint_pid}" ]]; then
 		kill "${checkpoint_pid}" >/dev/null 2>&1 || true
@@ -238,6 +248,7 @@ stop_checkpoint_loop() {
 	fi
 }
 
+# find_first_colmap_model_dir returns the sparse model directory with the most registered images.
 find_first_colmap_model_dir() {
 	local sparse_root="$1"
 	local best_dir=""
@@ -267,6 +278,7 @@ find_first_colmap_model_dir() {
 	return 1
 }
 
+# maybe_upload_s3 synchronizes a checkpoint output tree to S3 when uploads are enabled.
 maybe_upload_s3() {
 	local src_dir="$1"
 	local dst_suffix="${2:-}"
@@ -297,6 +309,7 @@ maybe_upload_s3() {
 	timing_log "s3_upload_train" "$((SECONDS - t0))"
 }
 
+# cleanup_inputs removes temporary inputs only when the configured run path is safe to delete.
 cleanup_inputs() {
 	if [[ "${CLEANUP_INPUTS:-0}" != "1" ]]; then
 		return 0
@@ -321,6 +334,7 @@ cleanup_inputs() {
 	done
 }
 
+# validate_nerfstudio_dataset checks the generated dataset and cache layout before training.
 validate_nerfstudio_dataset() {
 	local dataset_dir="$1"
 	local transforms_path="${dataset_dir%/}/transforms.json"
@@ -354,6 +368,7 @@ for subdir_name in ("images", "images_4"):
 PY
 }
 
+# repair_nerfstudio_cache rebuilds the numbered image cache directories from the primary image set.
 repair_nerfstudio_cache() {
 	local dataset_dir="$1"
 

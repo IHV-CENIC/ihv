@@ -15,8 +15,10 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""
-nerfstudio_blender.py
+"""Blender addon for importing and exporting Nerfstudio camera paths.
+
+The addon exposes two operators: one to export the active Blender camera animation as a
+Nerfstudio JSON path, and one to recreate a Blender camera from a Nerfstudio JSON file.
 """
 
 bl_info = {
@@ -39,7 +41,7 @@ from mathutils import Matrix  # noqa: E402
 
 
 class CreateJSONCameraPath(bpy.types.Operator):
-    """Create a JSON camera path from the Blender camera animation."""
+    """Export the active Blender camera animation as a Nerfstudio JSON path."""
 
     bl_idname = "opr.create_json_camera_path"
     bl_label = "Nerfstudio Camera Path Generator"
@@ -55,7 +57,11 @@ class CreateJSONCameraPath(bpy.types.Operator):
     file_path_json = ""  # file path input
 
     def get_camera_coordinates(self):
-        """Create a list of transformed Blender camera coordinates and converted FOV."""
+        """Collect transformed camera matrices and vertical field-of-view values.
+
+        The method samples the active Blender camera across the configured frame range and
+        stores the transformed matrices and FOV values on the operator instance.
+        """
 
         org_camera_path_mat = []  # list of world matrix of the active camera at each frame
         nerf_mesh_mat_list = []  # list of world matrix of the NeRF mesh at each frame
@@ -113,7 +119,14 @@ class CreateJSONCameraPath(bpy.types.Operator):
             ]
 
     def get_list_from_matrix_path(self, input_mat):
-        """Flatten matrix to list for camera path."""
+        """Flatten a matrix to a row-major list for the camera path.
+
+        Args:
+            input_mat: Matrix to flatten.
+
+        Returns:
+            The matrix values in row-major order.
+        """
         full_arr = (
             list(input_mat.row[0])
             + list(input_mat.row[1])
@@ -123,7 +136,14 @@ class CreateJSONCameraPath(bpy.types.Operator):
         return full_arr
 
     def get_list_from_matrix_keyframe(self, input_mat):
-        """Flatten matrix to list for keyframes."""
+        """Flatten a matrix to a column-major list for keyframes.
+
+        Args:
+            input_mat: Matrix to flatten.
+
+        Returns:
+            The matrix values in column-major order.
+        """
         full_arr = (
             list(input_mat.col[0])
             + list(input_mat.col[1])
@@ -133,7 +153,10 @@ class CreateJSONCameraPath(bpy.types.Operator):
         return full_arr
 
     def construct_json_obj(self):
-        """Get fields for JSON camera path."""
+        """Build the Nerfstudio JSON payload from the sampled camera path.
+
+        The resulting JSON string is stored on ``self.complete_json_obj``.
+        """
         cam_type = self.cam_obj.data.type
         if cam_type == "PERSP":
             cam_type = "perspective"
@@ -226,7 +249,7 @@ class CreateJSONCameraPath(bpy.types.Operator):
         self.complete_json_obj = json.dumps(overall_json, indent=2)
 
     def write_json_to_file(self):
-        """Write the JSON object to a new file."""
+        """Write the generated Nerfstudio JSON file to disk."""
 
         full_abs_file_path = bpy.path.abspath(self.file_path_json + "camera_path_blender.json")
         with open(full_abs_file_path, "w", encoding="utf8") as output_json_camera_path:
@@ -237,7 +260,14 @@ class CreateJSONCameraPath(bpy.types.Operator):
         print("\nFinished creating camera path json file at " + full_abs_file_path + "\n")
 
     def execute(self, context):
-        """Execute the camera path creation process."""
+        """Execute the camera-path export workflow.
+
+        Args:
+            context: Active Blender context.
+
+        Returns:
+            A Blender operator status set.
+        """
         # get user specified values from UI
 
         self.cam_obj = bpy.context.scene.camera
@@ -276,7 +306,7 @@ class CreateJSONCameraPath(bpy.types.Operator):
 
 
 class ReadJSONinputCameraPath(bpy.types.Operator):
-    """Create a camera with an animation path based on an input Nerfstudio JSON."""
+    """Create a Blender camera animation from a Nerfstudio JSON path."""
 
     bl_idname = "opr.read_json_camera_path"
     bl_label = "Blender Camera Generator from JSON"
@@ -289,7 +319,7 @@ class ReadJSONinputCameraPath(bpy.types.Operator):
     input_json = None
 
     def read_camera_coordinates(self):
-        """Read the camera coordinates (world matrix and fov) from the json camera path."""
+        """Read camera matrices and FOV values from the Nerfstudio JSON payload."""
 
         json_cam_path = self.input_json["camera_path"]
         self.fov_list = []
@@ -315,7 +345,7 @@ class ReadJSONinputCameraPath(bpy.types.Operator):
             keyframe_counter += 1
 
     def generate_camera(self):
-        """Create a camera with animation and the corresponding Nerfstudio type."""
+        """Create an animated Blender camera from the loaded Nerfstudio data."""
 
         json_cam_path = self.input_json["camera_path"]
 
@@ -362,7 +392,14 @@ class ReadJSONinputCameraPath(bpy.types.Operator):
             )
 
     def execute(self, context):
-        """Execute Blender camera creation process."""
+        """Execute the camera import workflow.
+
+        Args:
+            context: Active Blender context.
+
+        Returns:
+            A Blender operator status set.
+        """
 
         # initializat variables
         self.nerf_bg_mesh = context.scene.NeRF
@@ -404,7 +441,7 @@ class ReadJSONinputCameraPath(bpy.types.Operator):
 
 
 class NerfstudioMainPanel(bpy.types.Panel):
-    """Blender UI main panel for the add-on."""
+    """Main Blender properties panel for the Nerfstudio addon."""
 
     bl_idname = "NERFSTUDIO_PT_NerfstudioMainPanel"
     bl_label = "Nerfstudio Add-on"
@@ -413,7 +450,7 @@ class NerfstudioMainPanel(bpy.types.Panel):
     bl_context = "render"
 
     def draw(self, context):
-        """Main panel UI components."""
+        """Render the main addon panel UI."""
         # NeRF representation object input box
         self.layout.label(text="NeRF Representation (mesh or point cloud)")
         self.layout.prop_search(context.scene, "NeRF", context.scene, "objects")
@@ -421,7 +458,7 @@ class NerfstudioMainPanel(bpy.types.Panel):
 
 
 class NerfstudioBgPanel(bpy.types.Panel):
-    """Blender UI sub-panel for the camera path creation."""
+    """Sub-panel for exporting a Nerfstudio camera path."""
 
     bl_idname = "NERFSTUDIO_PT_NerfstudioBgPanel"
     bl_label = "Nerfstudio Path Generator"
@@ -431,7 +468,7 @@ class NerfstudioBgPanel(bpy.types.Panel):
     bl_context = "render"
 
     def draw(self, context):
-        """Sub-panel UI components."""
+        """Render the camera-path export panel UI."""
 
         self.layout.label(text="Camera path for Nerfstudio")
 
@@ -444,7 +481,7 @@ class NerfstudioBgPanel(bpy.types.Panel):
 
 
 class NerfstudioInputPanel(bpy.types.Panel):
-    """Blender UI sub-panel for the Blender camera creation."""
+    """Sub-panel for importing a Nerfstudio camera path."""
 
     bl_idname = "NERFSTUDIO_PT_NerfstudioInputPanel"
     bl_label = "Nerfstudio Camera Generator"
@@ -454,7 +491,7 @@ class NerfstudioInputPanel(bpy.types.Panel):
     bl_context = "render"
 
     def draw(self, context):
-        """Sub-panel UI components."""
+        """Render the camera import panel UI."""
 
         col = self.layout.column()
         self.layout.label(text="Create Blender Camera From Nerfstudio JSON")
@@ -503,7 +540,7 @@ OBJ_PROPERTIES = ["NeRF", "RenderCamera"]
 
 
 def register():
-    """Register classes for UI panel."""
+    """Register the addon classes and scene properties."""
 
     for prop_name, prop_value in INPUT_PROPERTIES:
         setattr(bpy.types.Scene, prop_name, prop_value)
@@ -518,7 +555,7 @@ def register():
 
 
 def unregister():
-    """Unregister classes for UI panel."""
+    """Unregister the addon classes and scene properties."""
 
     for prop_name, _ in INPUT_PROPERTIES:
         delattr(bpy.types.Scene, prop_name)

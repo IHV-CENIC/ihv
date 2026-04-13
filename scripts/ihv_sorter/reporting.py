@@ -1,4 +1,8 @@
-"""Plaintext and JSON report helpers for the unsorted-media sorter."""
+"""Plaintext and JSON report helpers for the unsorted-media sorter.
+
+The helpers in this module format the human-readable text report, progress heartbeat payloads,
+and structured JSON report emitted by the sorter.
+"""
 
 from __future__ import annotations
 
@@ -9,15 +13,29 @@ from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
 
+from ihv_sorter.field_extraction import as_dict, int_field, text_field
 from ihv_sorter.models import S3Context, SorterOutputPaths
 
 
 def current_report_date() -> str:
+    """Return the current report date in the Pacific time zone.
+
+    Returns:
+        The current date formatted as ``YYYY-MM-DD``.
+    """
     pacific = ZoneInfo("America/Los_Angeles")
     return dt.datetime.now(pacific).date().isoformat()
 
 
 def disambiguate_output_path(output_path: Path) -> Path:
+    """Pick a non-colliding output path by appending a numeric suffix.
+
+    Args:
+        output_path: Desired output path.
+
+    Returns:
+        The original path when unused, otherwise a numbered sibling path.
+    """
     if not output_path.exists():
         return output_path
 
@@ -38,6 +56,16 @@ def resolve_output_paths(
     unsorted_root: Path,
     s3_mode: bool,
 ) -> SorterOutputPaths:
+    """Resolve the report, JSON, and progress output paths for a run.
+
+    Args:
+        args: Parsed CLI arguments.
+        unsorted_root: Root directory for unsorted media.
+        s3_mode: Whether the run is operating against S3-backed media.
+
+    Returns:
+        The resolved output path bundle.
+    """
     if args.output is not None:
         output_path = args.output
     elif s3_mode:
@@ -78,6 +106,15 @@ def build_source_payload(
     unsorted_root: Path,
     s3ctx: S3Context | None,
 ) -> dict[str, Any]:
+    """Build the source block for progress and JSON reports.
+
+    Args:
+        unsorted_root: Root directory for unsorted media.
+        s3ctx: Optional S3 context for remote runs.
+
+    Returns:
+        A serializable mapping describing the source of the current run.
+    """
     if s3ctx is not None:
         return {
             "mode": "s3",
@@ -107,6 +144,23 @@ def write_progress_update(
     current_file: str | None = None,
     message: str | None = None,
 ) -> None:
+    """Write a heartbeat payload and emit a one-line progress update.
+
+    Args:
+        progress_path: Path to the JSON heartbeat file.
+        status: Current progress status.
+        phase: Current progress phase.
+        unsorted_root: Root directory for unsorted media.
+        run_date: Current run date.
+        processed_sets: Number of processed sets so far.
+        total_sets: Total number of sets, if known.
+        source: Source payload describing the current run.
+        report_text_path: Path to the plaintext report.
+        json_report_path: Path to the JSON report.
+        current_set: Optional current set identifier.
+        current_file: Optional current file name.
+        message: Optional human-readable status message.
+    """
     payload: dict[str, Any] = {
         "status": status,
         "phase": phase,
@@ -149,6 +203,13 @@ def write_report_header(
     unsorted_root: Path,
     total_sets: int | None,
 ) -> None:
+    """Write the opening header for the plaintext report.
+
+    Args:
+        report_path: Path to the plaintext report file.
+        unsorted_root: Root directory for unsorted media.
+        total_sets: Total number of sets, if known.
+    """
     report_path.parent.mkdir(parents=True, exist_ok=True)
 
     started_at = dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
@@ -170,6 +231,17 @@ def build_set_created_hint_line(
     file_name: str = "",
     source: str = "",
 ) -> str | None:
+    """Build a single hint line for a resolved set-created value.
+
+    Args:
+        label: Label for the line.
+        value: Resolved value to display.
+        file_name: Optional source file name.
+        source: Optional source label.
+
+    Returns:
+        A formatted hint line or ``None`` when ``value`` is empty.
+    """
     if not value:
         return None
 
@@ -182,9 +254,16 @@ def build_set_created_hint_line(
 
 
 def build_set_created_report_lines(set_record: dict[str, Any]) -> list[str]:
-    set_created = set_record.get("set_created")
-    set_created_info = set_created if isinstance(set_created, dict) else {}
-    resolved_via = str(set_created_info.get("resolved_via") or "")
+    """Build the report lines for the resolved set-created date.
+
+    Args:
+        set_record: Structured set report payload.
+
+    Returns:
+        Plaintext lines describing how the set-created date was resolved.
+    """
+    set_created_info = as_dict(set_record.get("set_created"))
+    resolved_via = text_field(set_created_info, "resolved_via")
     if resolved_via:
         lines = [f"Set created: {set_record['set_date']} | via {resolved_via}"]
     else:
@@ -192,62 +271,34 @@ def build_set_created_report_lines(set_record: dict[str, Any]) -> list[str]:
 
     metadata_line = build_set_created_hint_line(
         "Set created metadata",
-        str(set_created_info.get("metadata_date") or ""),
-        file_name=str(set_created_info.get("metadata_file") or ""),
-        source=str(set_created_info.get("metadata_source") or ""),
+        text_field(set_created_info, "metadata_date"),
+        file_name=text_field(set_created_info, "metadata_file"),
+        source=text_field(set_created_info, "metadata_source"),
     )
     if metadata_line is not None:
         lines.append(metadata_line)
 
     filename_line = build_set_created_hint_line(
         "Set created filename hint",
-        str(set_created_info.get("filename_date") or ""),
-        file_name=str(set_created_info.get("filename_file") or ""),
+        text_field(set_created_info, "filename_date"),
+        file_name=text_field(set_created_info, "filename_file"),
     )
     if filename_line is not None:
         lines.append(filename_line)
 
     last_modified_line = build_set_created_hint_line(
         "Set created last-modified hint",
-        str(set_created_info.get("last_modified_date") or ""),
-        file_name=str(set_created_info.get("last_modified_file") or ""),
-        source=str(set_created_info.get("last_modified_source") or ""),
+        text_field(set_created_info, "last_modified_date"),
+        file_name=text_field(set_created_info, "last_modified_file"),
+        source=text_field(set_created_info, "last_modified_source"),
     )
     if last_modified_line is not None:
         lines.append(last_modified_line)
 
-    discrepancy_note = str(set_created_info.get("discrepancy_note") or "")
+    discrepancy_note = text_field(set_created_info, "discrepancy_note")
     if discrepancy_note:
         lines.append(f"Date discrepancy: {discrepancy_note}")
     return lines
-
-
-def report_mapping(value: object) -> dict[str, Any]:
-    """Return a dict payload for report helpers, falling back to an empty mapping."""
-    return value if isinstance(value, dict) else {}
-
-
-def report_text_field(
-    source: object,
-    key: str,
-    *,
-    default: str = "",
-) -> str:
-    """Read one report field as text with the module's existing fallback behavior."""
-    return str(report_mapping(source).get(key) or default)
-
-
-def report_int_field(
-    source: object,
-    key: str,
-    *,
-    default: int = 0,
-) -> int:
-    """Read one report field as an integer with the module's existing fallback behavior."""
-    try:
-        return int(report_mapping(source).get(key) or default)
-    except Exception:
-        return default
 
 
 def format_report_range_line(
@@ -263,7 +314,23 @@ def format_report_range_line(
     range_separator: str = "..",
     destination: str = "",
 ) -> str:
-    """Format one chunk/sample range line while preserving singular/plural wording."""
+    """Format one range line while preserving singular and plural wording.
+
+    Args:
+        start: Range start value.
+        end: Range end value.
+        block: Block label for the range.
+        count: Number of items in the range.
+        single_range_prefix: Prefix when the range collapses to one value.
+        multi_range_prefix: Prefix when the range spans multiple values.
+        singular_unit: Unit label when count is one.
+        plural_unit: Unit label when count is plural.
+        range_separator: Text used between start and end when they differ.
+        destination: Optional destination suffix.
+
+    Returns:
+        A formatted plaintext report line.
+    """
     start_text = str(start)
     end_text = str(end)
     count_unit = singular_unit if count == 1 else plural_unit
@@ -282,13 +349,21 @@ def format_report_range_line(
 
 
 def build_assignment_evidence_line(set_record: dict[str, Any]) -> str | None:
+    """Build the assignment-evidence summary line.
+
+    Args:
+        set_record: Structured set report payload.
+
+    Returns:
+        A summary line or ``None`` when no assignment stats exist.
+    """
     assignment_stats = set_record.get("assignment_stats")
     if not isinstance(assignment_stats, dict):
         return None
 
-    direct_assignments = report_int_field(assignment_stats, "direct_assignments")
-    inferred_assignments = report_int_field(assignment_stats, "inferred_assignments")
-    unknown_assignments = report_int_field(assignment_stats, "unknown_assignments")
+    direct_assignments = int_field(assignment_stats, "direct_assignments")
+    inferred_assignments = int_field(assignment_stats, "inferred_assignments")
+    unknown_assignments = int_field(assignment_stats, "unknown_assignments")
     return (
         "Assignment evidence: "
         f"{direct_assignments} direct, "
@@ -298,36 +373,51 @@ def build_assignment_evidence_line(set_record: dict[str, Any]) -> str | None:
 
 
 def build_filename_chunk_report_lines(set_record: dict[str, Any]) -> list[str]:
+    """Build the filename-chunk section for one set report.
+
+    Args:
+        set_record: Structured set report payload.
+
+    Returns:
+        Plaintext lines for filename-derived chunks.
+    """
     lines = ["Filename chunks:"]
     for chunk in set_record.get("filename_chunks", []):
         lines.append(
             format_report_range_line(
-                start=report_text_field(chunk, "start"),
-                end=report_text_field(chunk, "end"),
-                block=report_text_field(chunk, "block", default="UNKNOWN"),
-                count=report_int_field(chunk, "count"),
+                start=text_field(chunk, "start"),
+                end=text_field(chunk, "end"),
+                block=text_field(chunk, "block", default="UNKNOWN"),
+                count=int_field(chunk, "count"),
                 single_range_prefix="",
                 multi_range_prefix="",
                 singular_unit="file",
                 plural_unit="files",
                 range_separator=" .. ",
-                destination=report_text_field(chunk, "destination"),
+                destination=text_field(chunk, "destination"),
             )
         )
     return lines
 
 
 def build_gps_seam_report_line(set_record: dict[str, Any]) -> str | None:
-    gps_seam = set_record.get("gps_seam")
-    gps_seam_info = gps_seam if isinstance(gps_seam, dict) else {}
+    """Build the GPS seam summary line when a seam is detected.
+
+    Args:
+        set_record: Structured set report payload.
+
+    Returns:
+        A seam summary line or ``None`` when no seam was detected.
+    """
+    gps_seam_info = as_dict(set_record.get("gps_seam"))
     if not gps_seam_info.get("detected"):
         return None
 
-    seam = gps_seam_info.get("seam_transition") or {}
-    before_block = str(seam.get("before_block") or "UNKNOWN")
-    after_block = str(seam.get("after_block") or "UNKNOWN")
-    before_end = str(seam.get("before_end") or "")
-    after_start = str(seam.get("after_start") or "")
+    seam = as_dict(gps_seam_info.get("seam_transition"))
+    before_block = text_field(seam, "before_block", default="UNKNOWN")
+    after_block = text_field(seam, "after_block", default="UNKNOWN")
+    before_end = text_field(seam, "before_end")
+    after_start = text_field(seam, "after_start")
     line = f"GPS seam detected: {before_block} -> {after_block}"
     if before_end or after_start:
         line += f" between {before_end} and {after_start}"
@@ -335,6 +425,14 @@ def build_gps_seam_report_line(set_record: dict[str, Any]) -> str | None:
 
 
 def build_video_point_chunk_report_lines(set_record: dict[str, Any]) -> list[str]:
+    """Build the video-point chunk section for one set report.
+
+    Args:
+        set_record: Structured set report payload.
+
+    Returns:
+        Plaintext lines for video point chunks, or an empty list.
+    """
     point_ranges = set_record.get("video_point_chunks") or []
     if not point_ranges:
         return []
@@ -343,10 +441,10 @@ def build_video_point_chunk_report_lines(set_record: dict[str, Any]) -> list[str
     for point_range in point_ranges:
         lines.append(
             format_report_range_line(
-                start=report_int_field(point_range, "start"),
-                end=report_int_field(point_range, "end"),
-                block=report_text_field(point_range, "block", default="UNKNOWN"),
-                count=report_int_field(point_range, "count"),
+                start=int_field(point_range, "start"),
+                end=int_field(point_range, "end"),
+                block=text_field(point_range, "block", default="UNKNOWN"),
+                count=int_field(point_range, "count"),
                 single_range_prefix="sample",
                 multi_range_prefix="samples",
                 singular_unit="sample",
@@ -357,6 +455,14 @@ def build_video_point_chunk_report_lines(set_record: dict[str, Any]) -> list[str
 
 
 def build_set_report_lines(set_record: dict[str, Any]) -> list[str]:
+    """Build the plaintext report lines for a single set.
+
+    Args:
+        set_record: Structured set report payload.
+
+    Returns:
+        Complete plaintext lines for the set report.
+    """
     lines = [f"Set: {set_record['set']}"]
     lines.extend(build_set_created_report_lines(set_record))
     lines.append(f"Assigned blocks: {set_record['assigned_blocks']}")
@@ -386,6 +492,12 @@ def append_report_set(
     report_path: Path,
     set_record: dict[str, Any],
 ) -> None:
+    """Append one set report to the plaintext report file.
+
+    Args:
+        report_path: Path to the plaintext report file.
+        set_record: Structured set report payload.
+    """
     with report_path.open("a", encoding="utf-8") as handle:
         handle.write("\n".join(build_set_report_lines(set_record)))
         handle.write("\n\n")
@@ -398,6 +510,14 @@ def append_change_summary(
     previous_generated_at: str | None,
     discrepancies: list[str],
 ) -> None:
+    """Append a change summary section to the plaintext report.
+
+    Args:
+        report_path: Path to the plaintext report file.
+        changes: Inventory diff payload.
+        previous_generated_at: Timestamp of the previous JSON report, if any.
+        discrepancies: Human-readable discrepancy notes.
+    """
     with report_path.open("a", encoding="utf-8") as handle:
         handle.write("Changes since last scan:\n")
         if not previous_generated_at:
@@ -422,17 +542,32 @@ def append_change_summary(
 
 
 def previous_generated_at_from_report(previous_report: dict[str, Any] | None) -> str | None:
+    """Extract the previous generated-at timestamp from a report payload.
+
+    Args:
+        previous_report: Prior JSON report payload, if available.
+
+    Returns:
+        The previous generated-at timestamp or ``None``.
+    """
     if previous_report is None:
         return None
     return str(previous_report.get("generated_at") or "") or None
 
 
 def collect_discrepancy_notes(set_reports: list[dict[str, Any]]) -> list[str]:
+    """Collect discrepancy notes from the set report payloads.
+
+    Args:
+        set_reports: List of structured set report payloads.
+
+    Returns:
+        A list of non-empty discrepancy notes.
+    """
     notes: list[str] = []
     for set_report in set_reports:
-        set_created = set_report.get("set_created")
-        set_created_info = set_created if isinstance(set_created, dict) else {}
-        note = str(set_created_info.get("discrepancy_note") or "")
+        set_created_info = as_dict(set_report.get("set_created"))
+        note = text_field(set_created_info, "discrepancy_note")
         if note:
             notes.append(note)
     return notes
@@ -452,6 +587,24 @@ def build_json_report_payload(
     source: dict[str, Any],
     media_metadata: dict[str, dict[str, Any]],
 ) -> dict[str, Any]:
+    """Build the JSON payload for the unsorted-media report.
+
+    Args:
+        unsorted_root: Root directory for unsorted media.
+        run_date: Current run date.
+        report_text_path: Path to the plaintext report file.
+        inventory_summary: Inventory summary counts.
+        inventory: Inventory data keyed by relative path.
+        tree: Inventory tree payload.
+        changes: Inventory diff payload.
+        set_reports: Structured set report payloads.
+        processed_sets: Number of processed sets.
+        source: Source payload describing the current run.
+        media_metadata: Cached media metadata for S3 runs.
+
+    Returns:
+        A serializable JSON payload.
+    """
     payload: dict[str, Any] = {
         "schema_version": 3,
         "generated_at": dt.datetime.now(dt.timezone.utc).isoformat(),
@@ -472,6 +625,12 @@ def build_json_report_payload(
 
 
 def write_json_report(report_path: Path, payload: dict[str, Any]) -> None:
+    """Write the JSON report payload to disk.
+
+    Args:
+        report_path: Path to the JSON report file.
+        payload: JSON-serializable payload to write.
+    """
     report_path.parent.mkdir(parents=True, exist_ok=True)
     with report_path.open("w", encoding="utf-8") as handle:
         json.dump(payload, handle, ensure_ascii=False, indent=2)

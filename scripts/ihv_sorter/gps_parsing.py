@@ -1,4 +1,8 @@
-"""GPS parsing, spatial lookup, and sampling helpers for the sorter."""
+"""GPS parsing, spatial lookup, and sampling helpers for the sorter.
+
+The helpers in this module load KML polygons, parse GPS sidecars and exiftool output, and map
+media points to block polygons for routing.
+"""
 
 from __future__ import annotations
 
@@ -16,6 +20,14 @@ SIDECAR_RANKING_KEYWORDS = ("geo", "gps", "flight", "track")
 def polygon_bounds(
     polygon: list[tuple[float, float]],
 ) -> tuple[float, float, float, float]:
+    """Compute a bounding box for one polygon.
+
+    Args:
+        polygon: A polygon expressed as ``(lon, lat)`` tuples.
+
+    Returns:
+        ``(min_lon, max_lon, min_lat, max_lat)`` for the polygon.
+    """
     lons = [lon for lon, _ in polygon]
     lats = [lat for _, lat in polygon]
     return (min(lons), max(lons), min(lats), max(lats))
@@ -24,6 +36,14 @@ def polygon_bounds(
 def build_block_bounds(
     block_polygons: dict[str, list[list[tuple[float, float]]]],
 ) -> dict[str, list[tuple[float, float, float, float]]]:
+    """Pre-compute bounds for each polygon in each block.
+
+    Args:
+        block_polygons: Block polygons keyed by block name.
+
+    Returns:
+        Bounds for each polygon grouped by block name.
+    """
     return {
         block_id: [polygon_bounds(polygon) for polygon in polygons]
         for block_id, polygons in block_polygons.items()
@@ -31,6 +51,14 @@ def build_block_bounds(
 
 
 def parse_kml_polygons(kml_dir: Path) -> dict[str, list[list[tuple[float, float]]]]:
+    """Parse block polygons from KML files in a directory.
+
+    Args:
+        kml_dir: Directory that contains block KML files.
+
+    Returns:
+        Block polygons keyed by KML stem.
+    """
     blocks: dict[str, list[list[tuple[float, float]]]] = {}
     for kml_file in sorted(kml_dir.glob("*.kml")):
         try:
@@ -67,6 +95,16 @@ def parse_kml_polygons(kml_dir: Path) -> dict[str, list[list[tuple[float, float]
 
 
 def point_in_polygon(lon: float, lat: float, polygon: list[tuple[float, float]]) -> bool:
+    """Test whether a point lies inside a polygon.
+
+    Args:
+        lon: Point longitude.
+        lat: Point latitude.
+        polygon: Polygon expressed as ``(lon, lat)`` tuples.
+
+    Returns:
+        ``True`` when the point is inside the polygon.
+    """
     inside = False
     j = len(polygon) - 1
     for i, (xi, yi) in enumerate(polygon):
@@ -86,6 +124,17 @@ def blocks_for_point(
     block_polygons: dict[str, list[list[tuple[float, float]]]],
     block_bounds: dict[str, list[tuple[float, float, float, float]]] | None = None,
 ) -> list[str]:
+    """Return every block that contains a point.
+
+    Args:
+        lon: Point longitude.
+        lat: Point latitude.
+        block_polygons: Block polygons keyed by block name.
+        block_bounds: Optional pre-computed polygon bounds.
+
+    Returns:
+        Block names that contain the point.
+    """
     hits: list[str] = []
     for block_id, polygons in block_polygons.items():
         bounds_list = block_bounds.get(block_id, []) if block_bounds is not None else []
@@ -106,7 +155,13 @@ def append_point(
     lat_raw: str | SupportsFloat,
     lon_raw: str | SupportsFloat,
 ) -> None:
-    """Append one `(lon, lat)` point when the raw coordinate values are parseable."""
+    """Append one point when the raw coordinate values are parseable.
+
+    Args:
+        points: Mutable point list to extend.
+        lat_raw: Raw latitude value.
+        lon_raw: Raw longitude value.
+    """
     try:
         lat = float(lat_raw)
         lon = float(lon_raw)
@@ -116,7 +171,14 @@ def append_point(
 
 
 def sidecar_candidate_sort_key(path: Path | str) -> tuple[int, str]:
-    """Prefer keyword-bearing sidecar names before the regular filename sort order."""
+    """Rank sidecar filenames so keyword-bearing names sort first.
+
+    Args:
+        path: Candidate sidecar path.
+
+    Returns:
+        A sort key that prioritizes keyword-bearing names.
+    """
     name = Path(path).name.lower()
     return (
         0 if any(keyword in name for keyword in SIDECAR_RANKING_KEYWORDS) else 1,
@@ -125,6 +187,14 @@ def sidecar_candidate_sort_key(path: Path | str) -> tuple[int, str]:
 
 
 def parse_gpx_points(path: Path) -> list[tuple[float, float]]:
+    """Parse GPS points from a GPX file.
+
+    Args:
+        path: GPX file path.
+
+    Returns:
+        Parsed ``(lon, lat)`` points, or an empty list when parsing fails.
+    """
     try:
         tree = ET.parse(path)
     except ET.ParseError:
@@ -144,10 +214,26 @@ def parse_gpx_points(path: Path) -> list[tuple[float, float]]:
 
 
 def _norm_key(value: str) -> str:
+    """Normalize a CSV field name for coordinate lookup.
+
+    Args:
+        value: Raw CSV field name.
+
+    Returns:
+        The normalized lookup key.
+    """
     return value.strip().lower().replace("_", "")
 
 
 def parse_csv_points(path: Path) -> list[tuple[float, float]]:
+    """Parse GPS points from a CSV file.
+
+    Args:
+        path: CSV file path.
+
+    Returns:
+        Parsed ``(lon, lat)`` points, or an empty list when parsing fails.
+    """
     points: list[tuple[float, float]] = []
     try:
         with path.open("r", encoding="utf-8", errors="replace", newline="") as handle:
@@ -173,7 +259,14 @@ def parse_csv_points(path: Path) -> list[tuple[float, float]]:
 
 
 def parse_srt_points(path: Path) -> list[tuple[float, float]]:
-    """Parse GPS points from DJI-style subtitle files when available."""
+    """Parse GPS points from DJI-style subtitle files when available.
+
+    Args:
+        path: SRT file path.
+
+    Returns:
+        Parsed ``(lon, lat)`` points, or an empty list when parsing fails.
+    """
 
     points: list[tuple[float, float]] = []
     lat_pat = re.compile(r"lat(?:itude)?\s*[:=]\s*(-?\d+(?:\.\d+)?)", re.IGNORECASE)
@@ -218,7 +311,14 @@ GPS_POINT_PARSERS = {
 
 
 def parse_points_file(path: Path) -> list[tuple[float, float]]:
-    """Parse a supported GPS sidecar file based on its suffix."""
+    """Parse a supported GPS sidecar file based on its suffix.
+
+    Args:
+        path: Sidecar file path.
+
+    Returns:
+        Parsed points for the file type, or an empty list when unsupported.
+    """
     parser = GPS_POINT_PARSERS.get(path.suffix.lower())
     if parser is None:
         return []
@@ -226,7 +326,14 @@ def parse_points_file(path: Path) -> list[tuple[float, float]]:
 
 
 def parse_folder_sidecar_points(folder: Path) -> list[tuple[float, float]]:
-    """Find and parse sidecar GPS track files for M3M folders."""
+    """Find and parse sidecar GPS track files for M3M folders.
+
+    Args:
+        folder: Folder to scan for sidecars.
+
+    Returns:
+        The first non-empty set of parsed sidecar points.
+    """
 
     candidates: list[Path] = []
     for ext in ("*.csv", "*.gpx", "*.srt"):
@@ -242,6 +349,14 @@ def parse_folder_sidecar_points(folder: Path) -> list[tuple[float, float]]:
 
 
 def extract_sidecar_points(media_file: Path) -> list[tuple[float, float]]:
+    """Collect sidecar points that sit beside a media file.
+
+    Args:
+        media_file: Media file whose sibling sidecars should be parsed.
+
+    Returns:
+        All points found in sibling GPX and CSV sidecars.
+    """
     stem = media_file.stem
     parent = media_file.parent
     points: list[tuple[float, float]] = []
@@ -260,6 +375,17 @@ def exiftool_points(
     sample_every: int,
     max_points: int,
 ) -> list[tuple[float, float]]:
+    """Extract GPS points from exiftool output.
+
+    Args:
+        exiftool_cmd: Exiftool executable to run.
+        media_file: Media file to inspect.
+        sample_every: Keep every Nth point from the stream.
+        max_points: Maximum points to collect, or ``0`` for no limit.
+
+    Returns:
+        Parsed ``(lon, lat)`` points from exiftool output.
+    """
     cmd = [
         exiftool_cmd,
         "-n",
@@ -316,7 +442,15 @@ def sample_points_at_percent_intervals(
     points: list[tuple[float, float]],
     interval_percent: int = 10,
 ) -> list[tuple[float, float]]:
-    """Return points sampled at fixed percent checkpoints from start to end."""
+    """Return points sampled at fixed percent checkpoints from start to end.
+
+    Args:
+        points: Input point sequence.
+        interval_percent: Percent spacing between checkpoints.
+
+    Returns:
+        Sampled points at regular percent intervals.
+    """
 
     if not points:
         return []
@@ -330,7 +464,15 @@ def sample_points_at_percent_intervals(
 
 
 def evenly_spaced_indices(total: int, sample_count: int) -> list[int]:
-    """Return up to `sample_count` evenly-spaced indices across a sequence."""
+    """Return up to ``sample_count`` evenly spaced indices across a sequence.
+
+    Args:
+        total: Total number of items in the sequence.
+        sample_count: Desired number of samples.
+
+    Returns:
+        Evenly spaced indices into the sequence.
+    """
 
     if total <= 0:
         return []
@@ -351,6 +493,15 @@ def evenly_spaced_indices(total: int, sample_count: int) -> list[int]:
 
 
 def aligned_point_indices(point_count: int, file_count: int) -> list[int]:
+    """Align a point sequence to a file sequence.
+
+    Args:
+        point_count: Number of points available.
+        file_count: Number of files to align.
+
+    Returns:
+        Point indices aligned across the file sequence.
+    """
     if point_count <= 0 or file_count <= 0:
         return []
     if file_count == 1:

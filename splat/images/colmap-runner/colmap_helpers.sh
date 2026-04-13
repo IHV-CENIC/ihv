@@ -2,6 +2,8 @@
 
 # COLMAP-specific runtime helpers sourced by run_colmap.sh.
 
+# write_versions_json captures the runtime versions and selected environment settings used by a
+# COLMAP run.
 write_versions_json() {
 	local dst="$1"
 	mkdir -p "$(dirname "$dst")"
@@ -68,6 +70,7 @@ PY
 
 checkpoint_pid=""
 
+# start_checkpoint_loop launches periodic COLMAP checkpoint uploads while the job is running.
 start_checkpoint_loop() {
 	local interval="${COLMAP_S3_CHECKPOINT_EVERY_SECONDS:-0}"
 	if [[ -z "$interval" || "$interval" == "0" ]]; then
@@ -99,6 +102,7 @@ start_checkpoint_loop() {
 	checkpoint_pid="$!"
 }
 
+# stop_checkpoint_loop terminates the background checkpoint uploader, if one is active.
 stop_checkpoint_loop() {
 	if [[ -n "${checkpoint_pid}" ]]; then
 		kill "${checkpoint_pid}" >/dev/null 2>&1 || true
@@ -107,6 +111,7 @@ stop_checkpoint_loop() {
 	fi
 }
 
+# maybe_checkpoint_after_phase uploads a checkpoint after a named phase when enabled.
 maybe_checkpoint_after_phase() {
 	local phase="$1"
 	if [[ "${COLMAP_S3_CHECKPOINT_AFTER_PHASES:-0}" != "1" ]]; then
@@ -116,6 +121,7 @@ maybe_checkpoint_after_phase() {
 	maybe_upload_s3 || log "Checkpoint upload failed (continuing)"
 }
 
+# maybe_upload_s3 synchronizes COLMAP outputs and logs to S3 when uploads are enabled.
 maybe_upload_s3() {
 	if [[ "${UPLOAD_S3:-1}" != "1" ]]; then
 		log "UPLOAD_S3!=1; skipping S3 upload"
@@ -144,6 +150,7 @@ maybe_upload_s3() {
 	timing_log "s3_upload_colmap_logs" "$((SECONDS - t0))"
 }
 
+# s3_sync_down stages source images from S3 into the local working directory.
 s3_sync_down() {
 	local dst="${IMAGES_DIR:-/work/input/images}"
 	if [[ -d "$dst" ]]; then
@@ -216,6 +223,7 @@ s3_sync_down() {
 	fi
 }
 
+# downscale_images reduces image resolution before COLMAP when requested.
 downscale_images() {
 	local images_dir="$1"
 	local max_dim="$2"
@@ -289,6 +297,7 @@ downscale_images() {
 	log "Downscale complete: ${count} images now under ${images_dir}"
 }
 
+# extract_video_frames converts input videos to still frames using the shared extractor script.
 extract_video_frames() {
 	local images_dir="$1"
 	local video_dir="/work/input/videos"
@@ -337,6 +346,7 @@ extract_video_frames() {
 	log "Extracted ${frame_count} frames from ${video_count} video(s)"
 }
 
+# validate_images quarantines unreadable images before COLMAP starts.
 validate_images() {
 	local images_dir="$1"
 	local invalid_root="${INVALID_IMAGES_DIR:-${images_dir%/}_invalid}"
@@ -377,6 +387,7 @@ validate_images() {
 	fi
 }
 
+# copy_colmap_outputs persists generated COLMAP artifacts to an optional output directory.
 copy_colmap_outputs() {
 	local src="$1"
 	local dest="${2:-}"

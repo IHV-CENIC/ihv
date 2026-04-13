@@ -1,4 +1,8 @@
-"""Per-set routing and record helpers for the unsorted-media sorter."""
+"""Per-set routing and record helpers for the unsorted-media sorter.
+
+The helpers in this module compress per-file assignments into report-friendly ranges and build
+the structured per-set payloads used by the sorter reports.
+"""
 
 from __future__ import annotations
 
@@ -19,6 +23,15 @@ def compress_value_ranges(
     *,
     get_value: Callable[[ItemT], ValueT],
 ) -> list[tuple[int, int, ValueT, int]]:
+    """Compress adjacent items with equal values into range tuples.
+
+    Args:
+        items: Ordered items to compress.
+        get_value: Callback that extracts the value used for grouping.
+
+    Returns:
+        A list of ``(start_idx, end_idx, value, count)`` tuples.
+    """
     ranges: list[tuple[int, int, ValueT, int]] = []
     if not items:
         return ranges
@@ -45,6 +58,14 @@ def compress_value_ranges(
 
 
 def compress_file_ranges(assignments: list[FileAssignment]) -> list[tuple[str, str, str, int]]:
+    """Compress file assignments into filename ranges.
+
+    Args:
+        assignments: File assignments to compress.
+
+    Returns:
+        Ranges expressed by start file name, end file name, block, and count.
+    """
     return [
         (
             assignments[start_idx - 1].file_name,
@@ -60,10 +81,26 @@ def compress_file_ranges(assignments: list[FileAssignment]) -> list[tuple[str, s
 
 
 def compress_label_ranges(labels: list[str]) -> list[tuple[int, int, str, int]]:
+    """Compress repeated labels into range tuples.
+
+    Args:
+        labels: Ordered labels to compress.
+
+    Returns:
+        A list of ``(start_idx, end_idx, label, count)`` tuples.
+    """
     return compress_value_ranges(labels, get_value=lambda label: label)
 
 
 def choose_primary_block(counts: Counter[str]) -> tuple[str, str | None]:
+    """Choose the primary block for a set and optional routing note.
+
+    Args:
+        counts: Assignment counts keyed by block name.
+
+    Returns:
+        A tuple of primary block label and optional routing note.
+    """
     if not counts:
         return "UNKNOWN", "No GPS hits found"
 
@@ -88,7 +125,15 @@ def summarize_block_mix(
     media_set: MediaSet,
     assignments: list[FileAssignment],
 ) -> tuple[str, str, str | None]:
-    """Return the primary block, display mix, and optional routing note."""
+    """Summarize the block mix for a set of assignments.
+
+    Args:
+        media_set: Media set being summarized.
+        assignments: File assignments for the set.
+
+    Returns:
+        The primary block, display mix, and optional routing note.
+    """
 
     if not assignments:
         return "UNKNOWN", "UNKNOWN", "No assignments were produced"
@@ -121,7 +166,15 @@ def build_folder_gps_seam_summary(
     assignments: list[FileAssignment],
     block_order: dict[str, int] | None,
 ) -> dict[str, Any] | None:
-    """Return seam metadata when a folder spans non-adjacent GPS blocks."""
+    """Return seam metadata when a folder spans non-adjacent GPS blocks.
+
+    Args:
+        assignments: File assignments for the folder set.
+        block_order: Optional block ordering map.
+
+    Returns:
+        A seam summary payload or ``None`` when no seam is detected.
+    """
 
     if block_order is None or not assignments:
         return None
@@ -182,6 +235,14 @@ def build_folder_gps_seam_summary(
 
 
 def build_assignment_stats(assignments: list[FileAssignment]) -> dict[str, int]:
+    """Build simple assignment statistics for a set.
+
+    Args:
+        assignments: File assignments for the set.
+
+    Returns:
+        Counts of direct, inferred, and unknown assignments.
+    """
     direct_assignments = sum(1 for assignment in assignments if not assignment.inferred_from)
     inferred_assignments = len(assignments) - direct_assignments
     unknown_assignments = sum(
@@ -195,6 +256,14 @@ def build_assignment_stats(assignments: list[FileAssignment]) -> dict[str, int]:
 
 
 def build_set_created_payload(set_date_info: SetDateInfo) -> dict[str, str | None]:
+    """Convert set-date resolution details into a serializable payload.
+
+    Args:
+        set_date_info: Resolved set-date information.
+
+    Returns:
+        A JSON-serializable payload with provenance fields.
+    """
     return {
         "date": set_date_info.created_date,
         "resolved_via": set_date_info.resolved_via,
@@ -218,6 +287,17 @@ def build_destination_path(
     *,
     file_name: str | None = None,
 ) -> str:
+    """Build the destination path for a set or chunk.
+
+    Args:
+        media_set: Media set being reported.
+        block_label: Block label to place in the destination path.
+        set_date: Resolved set date.
+        file_name: Optional leaf file name for chunk destinations.
+
+    Returns:
+        The destination path under ``IHV_BLOCKS``.
+    """
     source = media_set.source.upper()
     block = block_label if block_label else "UNKNOWN"
     if media_set.mode == "folder-set":
@@ -228,6 +308,7 @@ def build_destination_path(
 
 
 def destination_for_set(media_set: MediaSet, block_label: str, set_date: str) -> str:
+    """Build the destination path for a whole set."""
     return build_destination_path(media_set, block_label, set_date)
 
 
@@ -237,6 +318,7 @@ def destination_for_chunk(
     set_date: str,
     file_name: str,
 ) -> str:
+    """Build the destination path for one chunk file."""
     return build_destination_path(media_set, block, set_date, file_name=file_name)
 
 
@@ -246,6 +328,16 @@ def build_filename_chunk_records(
     *,
     set_date: str,
 ) -> list[dict[str, Any]]:
+    """Build filename-chunk records for a set report.
+
+    Args:
+        media_set: Media set being reported.
+        assignments: File assignments for the set.
+        set_date: Resolved set date.
+
+    Returns:
+        A list of filename-chunk record mappings.
+    """
     return [
         {
             "start": start,
@@ -264,6 +356,14 @@ def build_filename_chunk_records(
 
 
 def build_video_point_chunk_records(assignments: list[FileAssignment]) -> list[dict[str, Any]]:
+    """Build video-point chunk records for a set report.
+
+    Args:
+        assignments: File assignments for the set.
+
+    Returns:
+        A list of video-point chunk record mappings.
+    """
     if not assignments:
         return []
 
@@ -287,6 +387,18 @@ def build_set_report_record(
     set_date_info: SetDateInfo,
     block_order: dict[str, int] | None = None,
 ) -> dict[str, Any]:
+    """Build the structured report record for one media set.
+
+    Args:
+        unsorted_root: Root directory for unsorted media.
+        media_set: Media set being reported.
+        assignments: File assignments for the set.
+        set_date_info: Resolved set-date information.
+        block_order: Optional block ordering map.
+
+    Returns:
+        A JSON-serializable report record for the set.
+    """
     set_rel = media_set.set_path.relative_to(unsorted_root).as_posix()
     primary_block, block_mix, routing_note = summarize_block_mix(media_set, assignments)
     gps_seam = None

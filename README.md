@@ -305,8 +305,8 @@ over HTTPS with a PAT from the repo-local `.env`. Use REST v4.
 - Start by copying `.env.example` to `.env`, then fill in `GITLAB_URL`, `GITLAB_USER`, and
   `GITLAB_TOKEN`.
 - The helper reads `GITLAB_URL`, `GITLAB_USER`, and `GITLAB_TOKEN` from `.env` by default.
-- The expected project user for this repo is `ihv-cenic`, so the remote resolves to
-  `https://gitlab.nrp-nautilus.io/ihv-cenic/ihv.git`.
+- The expected project user for this repo is `ihv-cenic1`, so the remote resolves to
+  `https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv.git`.
 - Run `VERIFY_ONLY=1 bash scripts/gitlab_push_https.sh` first to confirm auth without pushing.
 - Run `BRANCH=<branch> bash scripts/gitlab_push_https.sh` to push once verification succeeds.
 
@@ -329,7 +329,7 @@ If `VERIFY_ONLY=1 bash scripts/gitlab_push_https.sh` succeeds but plain Git or t
 Source Control panel still fails with an error like:
 
 - `remote: The project you were looking for could not be found or you don't have permission to view it.`
-- `fatal: repository 'https://gitlab.nrp-nautilus.io/ihv-cenic/ihv.git/' not found`
+- `fatal: repository 'https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv.git/' not found`
 
 then the usual cause is stale macOS Keychain credentials from the global `osxkeychain`
 credential helper. In that state, the repo-local PAT in `.env` is valid, but plain Git is not
@@ -427,6 +427,24 @@ bash scripts/trigger_sort_unsorted_job.sh
 For an unattended nightly run at 01:00 Pacific time, install the CronJob from
 [mcp/k8s/sort-unsorted-cronjob.yaml](mcp/k8s/sort-unsorted-cronjob.yaml) with
 [mcp/scripts/install_sort_unsorted_cronjob.sh](mcp/scripts/install_sort_unsorted_cronjob.sh).
+
+The sorter Job now uses a dedicated image built from
+[mcp/Dockerfile.sort-unsorted](mcp/Dockerfile.sort-unsorted), which installs a current
+`Image::ExifTool` from CPAN. A simple local build tag is:
+
+```bash
+docker build -f mcp/Dockerfile.sort-unsorted -t ihv-sort-unsorted:latest .
+```
+
+Then point the launcher at that tag, or at the registry URL where you pushed it:
+
+```bash
+SORTER_IMAGE=ihv-sort-unsorted:latest bash scripts/trigger_sort_unsorted_job.sh
+```
+
+The sorter pod loads block polygons from the newest `IHV*.kmz` object under `S3_KMZ_PREFIX`,
+which defaults to `IHV_UPLOAD/GIS/IHV`. If a newer KMZ export lands in S3, the pod prefers the
+latest object by `LastModified` before extracting the KML placemarks.
 
 When the sorter reads from `s3://` input, it stages one media file and its sidecars at a time
 in pod-local scratch space and deletes those local copies immediately after analysis so the run

@@ -179,7 +179,7 @@ aws --endpoint-url "$S3_ENDPOINT_URL" s3 cp \
     ./tmp/pvc_stage/dji_m3x.db
 kubectl exec -n ihv-cenic ihv-notebook-cephfs-transfer -- mkdir -p /pvc/IHV_UPLOAD/_misc/8-27-2025/MISC
 kubectl cp ./tmp/pvc_stage/dji_m3x.db \
-    ihv-cenic/ihv-notebook-cephfs-transfer:/pvc/IHV_UPLOAD/_misc/8-27-2025/MISC/dji_m3x.db
+    ihv-cenic1/ihv-notebook-cephfs-transfer:/pvc/IHV_UPLOAD/_misc/8-27-2025/MISC/dji_m3x.db
 ```
 
 Copy a directory back out of the PVC and return it to S3:
@@ -187,7 +187,7 @@ Copy a directory back out of the PVC and return it to S3:
 ```bash
 mkdir -p ./tmp/pvc_export
 kubectl cp \
-    ihv-cenic/ihv-notebook-cephfs-transfer:/pvc/IHV_UPLOAD/_misc/8-27-2025/MISC \
+    ihv-cenic1/ihv-notebook-cephfs-transfer:/pvc/IHV_UPLOAD/_misc/8-27-2025/MISC \
     ./tmp/pvc_export/
 aws --endpoint-url "$S3_ENDPOINT_URL" s3 cp \
     ./tmp/pvc_export/MISC \
@@ -212,7 +212,7 @@ If the notebook runtime cannot talk to the cluster directly, copy through your l
 kubectl cp ihv-cenic/<notebook-pod-name>:/tmp/s3_downloads/. ./tmp/notebook_scratch_export/
 kubectl exec -n ihv-cenic ihv-notebook-cephfs-transfer -- mkdir -p /pvc/notebook_scratch_backup
 kubectl cp ./tmp/notebook_scratch_export/. \
-    ihv-cenic/ihv-notebook-cephfs-transfer:/pvc/notebook_scratch_backup/
+    ihv-cenic1/ihv-notebook-cephfs-transfer:/pvc/notebook_scratch_backup/
 ```
 
 1. Delete the helper pod when you are done. The PVC remains intact.

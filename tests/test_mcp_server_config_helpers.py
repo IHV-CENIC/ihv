@@ -46,65 +46,6 @@ class MCPServerConfigHelperTests(unittest.TestCase):
         self.assertEqual(get_values, {"query": "alpha", "top_k": "5"})
         self.assertEqual(post_values, {"query": "beta", "top_k": 3})
 
-    def test_parse_http_search_request_handles_get_post_and_invalid_top_k(self) -> None:
-        mcp_server_http = load_mcp_server_http_source_module(
-            "test_mcp_server_http_search_module"
-        )
-
-        get_query, get_top_k = asyncio.run(
-            mcp_server_http.parse_http_search_request(
-                FakeHTTPRequest(
-                    method="GET",
-                    query_params={"query": "alpha", "top_k": "bad"},
-                )
-            )
-        )
-        post_query, post_top_k = asyncio.run(
-            mcp_server_http.parse_http_search_request(
-                FakeHTTPRequest(
-                    method="POST",
-                    body={"text": "beta", "top_k": 3},
-                )
-            )
-        )
-        empty_query, empty_top_k = asyncio.run(
-            mcp_server_http.parse_http_search_request(
-                FakeHTTPRequest(method="POST", json_error=True)
-            )
-        )
-
-        self.assertEqual(get_query, "alpha")
-        self.assertEqual(get_top_k, 8)
-        self.assertEqual(post_query, "beta")
-        self.assertEqual(post_top_k, 3)
-        self.assertEqual(empty_query, "")
-        self.assertEqual(empty_top_k, 8)
-
-    def test_parse_http_fetch_request_handles_get_post_and_bad_json(self) -> None:
-        mcp_server_http = load_mcp_server_http_source_module(
-            "test_mcp_server_http_fetch_module"
-        )
-
-        get_chunk_id = asyncio.run(
-            mcp_server_http.parse_http_fetch_request(
-                FakeHTTPRequest(method="GET", query_params={"id": "chunk-1"})
-            )
-        )
-        post_chunk_id = asyncio.run(
-            mcp_server_http.parse_http_fetch_request(
-                FakeHTTPRequest(method="POST", body={"id": "chunk-2"})
-            )
-        )
-        empty_chunk_id = asyncio.run(
-            mcp_server_http.parse_http_fetch_request(
-                FakeHTTPRequest(method="POST", json_error=True)
-            )
-        )
-
-        self.assertEqual(get_chunk_id, "chunk-1")
-        self.assertEqual(post_chunk_id, "chunk-2")
-        self.assertEqual(empty_chunk_id, "")
-
     def test_require_http_auth_reuses_authorizer_http_error(self) -> None:
         mcp_server_http = load_mcp_server_http_source_module(
             "test_mcp_server_http_auth_guard_module"

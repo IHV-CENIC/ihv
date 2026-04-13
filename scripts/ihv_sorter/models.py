@@ -1,4 +1,8 @@
-"""Shared dataclasses for the unsorted-media sorter helpers."""
+"""Shared dataclasses for the unsorted-media sorter helpers.
+
+The dataclasses in this module define the core records exchanged between the sorter discovery,
+assignment, reporting, and runtime layers.
+"""
 
 from __future__ import annotations
 
@@ -11,6 +15,8 @@ from typing import Any
 
 @dataclass
 class FileAssignment:
+    """Describe the block assignment for one media file."""
+
     file_name: str
     dominant_block: str
     point_count: int
@@ -21,6 +27,8 @@ class FileAssignment:
 
 @dataclass
 class MediaSet:
+    """Group media files that are processed as one sorter set."""
+
     source: str
     mode: str
     set_path: Path
@@ -29,6 +37,8 @@ class MediaSet:
 
 @dataclass
 class S3Context:
+    """Carry S3-backed discovery state for a sorter run."""
+
     bucket: str
     prefix: str
     endpoint_url: str | None
@@ -41,6 +51,8 @@ class S3Context:
 
 @dataclass(frozen=True)
 class SorterOutputPaths:
+    """Hold the report paths emitted by the sorter."""
+
     report_text_path: Path
     json_report_path: Path
     progress_report_path: Path
@@ -49,6 +61,8 @@ class SorterOutputPaths:
 
 @dataclass
 class SorterInputContext:
+    """Describe the resolved input root and any temporary S3 state."""
+
     unsorted_root: Path
     s3_mode: bool
     s3ctx: S3Context | None
@@ -57,5 +71,7 @@ class SorterInputContext:
 
 @dataclass(frozen=True)
 class ExiftoolRuntime:
+    """Describe the exiftool executable selected for a run."""
+
     path: str | None
     enabled: bool

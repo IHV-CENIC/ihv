@@ -1,5 +1,32 @@
 # Splat CHANGELOG
 
+## 2026-04-13
+
+- Normalize the block-prefix helper's local KML directory guidance in
+  [splat/scripts/storage/blocks_prefixes.py](splat/scripts/storage/blocks_prefixes.py) so the
+  fallback note no longer references a TODO marker.
+- Add Google-style docstrings to the Blender addon in
+  [splat/nerfstudio_blender.py](splat/nerfstudio_blender.py), covering the camera export and
+  import operators plus the UI panels.
+- Add Google-style docstrings to the smaller splat Python utilities in
+  [splat/scripts/python/extract_video_frames.py](splat/scripts/python/extract_video_frames.py),
+  [splat/scripts/python/submit_scene_manifest.py](splat/scripts/python/submit_scene_manifest.py),
+  and [splat/scripts/storage/blocks_prefixes.py](splat/scripts/storage/blocks_prefixes.py).
+- Add descriptive comments to the shared COLMAP and trainer shell helper bundles in
+  [splat/images/colmap-runner/colmap_helpers.sh](splat/images/colmap-runner/colmap_helpers.sh)
+  and
+  [splat/images/splat-trainer/nerfstudio_helpers.sh](splat/images/splat-trainer/nerfstudio_helpers.sh),
+  continuing the splat documentation slice.
+- Collapse the duplicated image-input and local-scratch setup into a shared helper in
+  [splat/images/splat-trainer/pipeline_common.sh](splat/images/splat-trainer/pipeline_common.sh),
+  then switch both the COLMAP and trainer entrypoints to the shared staging flow.
+- Add the first Google-style docstring pass to the shared splat shell helpers and
+  [scripts/ihv_sorter/kmz_source.py](scripts/ihv_sorter/kmz_source.py), then leave the
+  remaining splat helper scripts for the next documentation pass.
+- Extract the duplicated sorter launcher asset-packaging logic into
+  [mcp/scripts/sort_unsorted_common.sh](mcp/scripts/sort_unsorted_common.sh), then have both
+  sorter launchers source it and add direct regression coverage for the shared helper.
+
 ## 2026-04-09
 
 - Clarify that the NRP GitLab container registry uses the Bearer/JWT auth flow at
@@ -79,12 +106,12 @@
   order, and document the trainer-only build context used by the split flow.
 - Verify the split trainer build end-to-end in-cluster: publish both trainer tags and confirm a
   pull-test job can start from
-  `gitlab-registry.nrp-nautilus.io/ihv-cenic/ihv/splat-trainer:20260402-trainer-cache`.
+  `gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/splat-trainer:20260402-trainer-cache`.
 
 ## 2026-03-27
 
 - Rebuild and publish the COLMAP runner as
-  `gitlab-registry.nrp-nautilus.io/ihv-cenic/ihv/colmap-runner:20260326-colmapfix8` after
+  `gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/colmap-runner:20260326-colmapfix8` after
   routing Kaniko base-image pulls through `mirror.gcr.io`, then verify P-block rerun
   `20260327-ptest10` completes with the new image, unordered+exhaustive CUDA matching, local
   scratch staging, S3 upload, and RGB-only input sync from the mixed M3M prefix.
@@ -125,7 +152,7 @@
     [splat/images/splat-trainer/run_train.sh](splat/images/splat-trainer/run_train.sh)
   - Job template fix: [splat/k8s/jobs/train-3dgs.job.yaml](splat/k8s/jobs/train-3dgs.job.yaml)
   - Validation image:
-    `gitlab-registry.nrp-nautilus.io/ihv-cenic/ihv/splat-trainer:20260319-trainfix2`
+    `gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/splat-trainer:20260319-trainfix2`
 - Measure sparse-model coverage for P-block rerun `20260318-ptest5` and confirm that only the
   193-image model should be used for training.
   - Database JPG count: `202`
@@ -142,7 +169,7 @@
   - Runtime fix:
     [splat/images/colmap-runner/run_colmap.sh](splat/images/colmap-runner/run_colmap.sh)
   - Validation image:
-    `gitlab-registry.nrp-nautilus.io/ihv-cenic/ihv/colmap-runner:20260318-colmapfix6`
+    `gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/colmap-runner:20260318-colmapfix6`
 - Rebuild the COLMAP runner with the stdin-safe validator and rerun the full P-block COLMAP job
   successfully.
   - Failed validation rerun: `20260318-ptest4`
@@ -158,23 +185,23 @@
   - Runtime fix:
     [splat/images/colmap-runner/run_colmap.sh](splat/images/colmap-runner/run_colmap.sh)
   - Validation image:
-    `gitlab-registry.nrp-nautilus.io/ihv-cenic/ihv/colmap-runner:20260317-colmapfix4`
+    `gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/colmap-runner:20260317-colmapfix4`
 - Validate the real P-block image set inside the container and rule out two easy failure modes.
   - Full in-container `ffmpeg` decode across all `202` JPGs returned `0` failures.
   - Reduced `colmap feature_extractor` runs succeeded for both the `9` lower-resolution
     `1920x1080` JPGs and a `9`-image `5280x3956` control subset, so the low-resolution tail is
     not the trigger by itself.
 
-- Publish the canonical COLMAP image to `ihv-cenic/ihv`, verify the new tag exists in the
+- Publish the canonical COLMAP image to `ihv-cenic1/ihv`, verify the new tag exists in the
   GitLab registry, and confirm Kubernetes can pull it.
-  - Image: `gitlab-registry.nrp-nautilus.io/ihv-cenic/ihv/colmap-runner:20260317-colmapfix2`
+  - Image: `gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/colmap-runner:20260317-colmapfix2`
   - Validation runs: `build-colmap-20260316-224511`, `pulltest-ihv3`
 - Confirm the real P-block COLMAP run no longer hits `No images found`, and isolate the next
   runtime blocker to a missing `rsync` binary used for the local scratch copy step.
   - Validation run: `20260317-ptest1`
   - Image fix: [splat/images/colmap-runner/Dockerfile](splat/images/colmap-runner/Dockerfile)
 - Switch checked-in COLMAP scene defaults back from the temporary `ordingj/ihv-splat` image to
-  the canonical `ihv-cenic/ihv` image while leaving the trainer image unchanged until a
+  the canonical `ihv-cenic1/ihv` image while leaving the trainer image unchanged until a
   canonical trainer publish is available.
   - Scene configs: [splat/configs/scene.yaml](splat/configs/scene.yaml),
     [splat/configs/scenes/h4-20260107.yaml](splat/configs/scenes/h4-20260107.yaml),
@@ -186,16 +213,16 @@
   path for local frame extraction.
   - Image build: [splat/images/colmap-runner/Dockerfile](splat/images/colmap-runner/Dockerfile)
   - Docs: [splat/README.md](splat/README.md), [splat/TODO.md](splat/TODO.md)
-- Verify that the canonical `ihv-cenic/ihv` COLMAP image can now build from the uploaded S3
+- Verify that the canonical `ihv-cenic1/ihv` COLMAP image can now build from the uploaded S3
   build context, but document that the remaining blocker is registry push scope: both the
   existing `gitlab-git-ihv-cenic` secret and a Docker auth secret derived from
-  `gitlab-git-ihv-cenic` are denied `repository:ihv-cenic/ihv/colmap-runner:pull,push`.
+  `gitlab-git-ihv-cenic` are denied `repository:ihv-cenic1/ihv/colmap-runner:pull,push`.
   - Validation runs: `build-colmap-20260316-205637`, `build-colmap-20260316-212754`,
     `registry-push-probe`
 
-- Switch checked-in scene defaults from the inaccessible `ihv-cenic/ihv-splat` registry path to
-  the pullable `ordingj/ihv-splat` path after confirming the current image-pull secret can
-  start pods from that project while `ihv-cenic/ihv-splat` returns `404 Project Not Found` via
+- Switch checked-in scene defaults from the inaccessible `ihv-cenic1/ihv-splat` registry path
+  to the pullable `ordingj/ihv-splat` path after confirming the current image-pull secret can
+  start pods from that project while `ihv-cenic1/ihv-splat` returns `404 Project Not Found` via
   the GitLab API and `insufficient_scope` from the registry.
   - Scene configs: [splat/configs/scene.yaml](splat/configs/scene.yaml),
     [splat/configs/scenes/h4-20260107.yaml](splat/configs/scenes/h4-20260107.yaml),
@@ -250,7 +277,7 @@
 
 - Rebuild the COLMAP runner image with EGL/GL dependencies and headless OpenGL envs to fix GPU
   feature extraction failures (`context_.create()`).
-  - Image: `gitlab-registry.nrp-nautilus.io/ihv-cenic/ihv-splat/colmap-runner:20260119-134614`
+  - Image: `gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv-splat/colmap-runner:20260119-134614`
   - Dockerfile: [splat/images/colmap-runner/Dockerfile](splat/images/colmap-runner/Dockerfile)
 - Wire the COLMAP preset override via ConfigMap into the COLMAP Job template so runs no longer
   need manual patching; set `COLMAP_CONFIG_PATH` and mount `colmap-config-threads`.

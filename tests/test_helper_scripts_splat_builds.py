@@ -143,7 +143,7 @@ class HelperScriptSplatBuildCoverageTests(unittest.TestCase):
                     "PATH": f"{fake_bin}:/usr/bin:/bin",
                     "FAKE_CAPTURE_DIR": str(capture_dir),
                     "K8S_NAMESPACE": "ihv-cenic",
-                    "REGISTRY_REPO": "gitlab-registry.nrp-nautilus.io/ihv-cenic/ihv",
+                    "REGISTRY_REPO": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv",
                     "GIT_CLONE_SECRET_NAME": "gitlab-git-token",
                     "BUILD_COLMAP": "1",
                     "BUILD_TRAIN": "1",
@@ -170,7 +170,7 @@ class HelperScriptSplatBuildCoverageTests(unittest.TestCase):
             train_yaml = (capture_dir / "build-train.yaml").read_text(encoding="utf-8")
             colmap_yaml = (capture_dir / "build-colmap.yaml").read_text(encoding="utf-8")
 
-            expected_clone_url = "https://gitlab.nrp-nautilus.io/ihv-cenic/ihv.git"
+            expected_clone_url = "https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv.git"
             expected_skopeo_image = "quay.io/skopeo/stable:v1.21.0"
 
             self.assertIn(f'value: "{expected_clone_url}"', train_base_yaml)
@@ -226,7 +226,7 @@ class HelperScriptSplatBuildCoverageTests(unittest.TestCase):
                 {
                     "PATH": f"{fake_bin}:/usr/bin:/bin",
                     "FAKE_CAPTURE_DIR": str(capture_dir),
-                    "SPLAT_REGISTRY_REPO": "gitlab-registry.nrp-nautilus.io/ihv-cenic/ihv",
+                    "SPLAT_REGISTRY_REPO": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv",
                     "SPLAT_REGISTRY_HOST": "gitlab-registry.nrp-nautilus.io",
                     "SPLAT_REGISTRY_USERNAME": "ihv-cenic",
                     "SPLAT_REGISTRY_PASSWORD": "token-value",
@@ -252,18 +252,18 @@ class HelperScriptSplatBuildCoverageTests(unittest.TestCase):
                 docker_calls,
             )
             self.assertIn(
-                "push gitlab-registry.nrp-nautilus.io/ihv-cenic/ihv/colmap-runner:token-test",
+                "push gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/colmap-runner:token-test",
                 docker_calls,
             )
             self.assertIn(
                 (
-                    "push gitlab-registry.nrp-nautilus.io/ihv-cenic/ihv/"
+                    "push gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/"
                     "splat-trainer-base:token-test"
                 ),
                 docker_calls,
             )
             self.assertIn(
-                "push gitlab-registry.nrp-nautilus.io/ihv-cenic/ihv/splat-trainer:token-test",
+                "push gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/splat-trainer:token-test",
                 docker_calls,
             )
 
@@ -327,6 +327,38 @@ class HelperScriptSplatBuildCoverageTests(unittest.TestCase):
 
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(staged_files, ["fresh.JPG"])
+
+    def test_colmap_prepare_image_inputs_uses_shared_staging_helper(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            images_dir = root / "input" / "images"
+            images_dir.mkdir(parents=True)
+
+            result = subprocess.run(
+                [
+                    "bash",
+                    "-c",
+                    "source '"
+                    + str(COLMAP_RUNNER_PATH)
+                    + "'\n"
+                    + "export IMAGES_DIR='"
+                    + str(images_dir)
+                    + "'\n"
+                    + "prepare_image_inputs\n"
+                    + 'printf \'%s\n%s\n\' "$PIPELINE_INPUT_IMAGES_DIR" "$PIPELINE_IMAGES_DIR"\n',
+                ],
+                cwd=REPO_ROOT,
+                env={"PATH": "/usr/bin:/bin"},
+                check=False,
+                capture_output=True,
+                text=True,
+            )
+
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(
+                result.stdout.splitlines(),
+                [str(images_dir), str(images_dir)],
+            )
 
 
 if __name__ == "__main__":

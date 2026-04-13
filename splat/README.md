@@ -353,7 +353,7 @@ Docker Registry HTTP API endpoint used by skopeo and GitLab container registry p
 not controlled by GitLab REST API versioning, so there is no `/api/v4` equivalent for the image
 push itself.
 
-Current checked-in scene defaults use `gitlab-registry.nrp-nautilus.io/ihv-cenic/ihv/...` with
+Current checked-in scene defaults use `gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/...` with
 `gitlab-registry-push` for registry pulls/pushes and `gitlab-ssh-key` for Git clone access. If
 that SSH key is not authorized for the repo, use `gitlab-git-credentials` as the HTTPS clone
 fallback instead (REST v4).
@@ -1004,8 +1004,9 @@ this was fixed in `splat-trainer:20260319-trainfix2`.
 
 **Container images used:**
 
-- COLMAP: `gitlab-registry.nrp-nautilus.io/ihv-cenic/ihv/colmap-runner:20260326-colmapfix8`
-- Trainer: `gitlab-registry.nrp-nautilus.io/ihv-cenic/ihv/splat-trainer:20260402-trainer-cache`
+- COLMAP: `gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/colmap-runner:20260326-colmapfix8`
+- Trainer:
+  `gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/splat-trainer:20260402-trainer-cache`
 
 **Output location:**
 `s3://ihv-cenic/_splat/BLOCKS/P/2025-10-02/m3m/DJI_202510021649_002/20260318-ptest5/`
@@ -1268,9 +1269,9 @@ Image pull fails with `insufficient_scope` or `ImagePullBackOff`
 
 - Confirm `IMAGE_PULL_SECRET_NAME` points at a `kubernetes.io/dockerconfigjson` secret that can
   pull from the exact GitLab project path, not just authenticate to the registry host.
-- If you see `pull access denied` for `gitlab-registry.nrp-nautilus.io/ihv-cenic/ihv/...`, make
-  sure the repo-specific `gitlab-registry-push` secret is installed in the namespace and the
-  project path exists.
+- If you see `pull access denied` for `gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/...`,
+  make sure the repo-specific `gitlab-registry-push` secret is installed in the namespace and
+  the project path exists.
 - Successful host-level auth alone is not enough; the registry can still return
   `insufficient_scope` for a project-level permission mismatch.
 

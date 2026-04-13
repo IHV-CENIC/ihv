@@ -1,4 +1,8 @@
-"""Inventory and persisted-report helpers for the unsorted-media sorter."""
+"""Inventory and persisted-report helpers for the unsorted-media sorter.
+
+The helpers in this module normalize persisted inventory records, build inventories from local
+and S3 media trees, and describe changes between scans.
+"""
 
 from __future__ import annotations
 
@@ -11,6 +15,14 @@ from ihv_sorter.models import S3Context
 
 
 def inventory_entry_signature(entry: dict[str, Any]) -> str:
+    """Build a stable signature for one inventory entry.
+
+    Args:
+        entry: Inventory entry to summarize.
+
+    Returns:
+        A colon-delimited signature covering the entry type, size, modified time, and ETag.
+    """
     parts = [str(entry.get("type") or "")]
     for key in ("size", "modified", "etag"):
         value = entry.get(key)
@@ -19,6 +31,14 @@ def inventory_entry_signature(entry: dict[str, Any]) -> str:
 
 
 def normalize_inventory_entry(entry: dict[str, Any]) -> dict[str, Any]:
+    """Normalize one raw inventory entry into the persisted schema.
+
+    Args:
+        entry: Raw inventory mapping.
+
+    Returns:
+        A normalized inventory record with a derived signature.
+    """
     normalized = {
         "path": str(entry.get("path") or "").strip("/"),
         "type": str(entry.get("type") or ""),
@@ -35,6 +55,15 @@ def build_local_inventory(
     *,
     iso_utc_from_mtime: Any,
 ) -> dict[str, dict[str, Any]]:
+    """Build an inventory snapshot from a local directory tree.
+
+    Args:
+        unsorted_root: Root directory to scan.
+        iso_utc_from_mtime: Callback that converts an mtime to an ISO timestamp.
+
+    Returns:
+        A mapping of relative paths to normalized inventory records.
+    """
     inventory: dict[str, dict[str, Any]] = {}
 
     for dirpath, dirnames, filenames in os.walk(unsorted_root):
@@ -75,6 +104,14 @@ def build_local_inventory(
 
 
 def build_s3_inventory(s3ctx: S3Context) -> dict[str, dict[str, Any]]:
+    """Build an inventory snapshot from an S3-backed media context.
+
+    Args:
+        s3ctx: S3 discovery context.
+
+    Returns:
+        A mapping of relative paths to normalized inventory records.
+    """
     inventory: dict[str, dict[str, Any]] = {}
     directories: set[str] = set()
     prefix_with_slash = f"{s3ctx.prefix}/" if s3ctx.prefix else ""
@@ -119,6 +156,14 @@ def build_s3_inventory(s3ctx: S3Context) -> dict[str, dict[str, Any]]:
 
 
 def inventory_counts(inventory: dict[str, dict[str, Any]]) -> dict[str, int]:
+    """Count inventory entries by type.
+
+    Args:
+        inventory: Inventory mapping to summarize.
+
+    Returns:
+        Totals for entries, directories, and files.
+    """
     directories = sum(1 for entry in inventory.values() if entry.get("type") == "directory")
     files = sum(1 for entry in inventory.values() if entry.get("type") == "file")
     return {
@@ -129,6 +174,14 @@ def inventory_counts(inventory: dict[str, dict[str, Any]]) -> dict[str, int]:
 
 
 def build_inventory_tree(inventory: dict[str, dict[str, Any]]) -> dict[str, Any]:
+    """Build a nested tree view from an inventory mapping.
+
+    Args:
+        inventory: Inventory mapping to transform.
+
+    Returns:
+        The root node of the inventory tree.
+    """
     nodes: dict[str, dict[str, Any]] = {
         "": {
             "name": ".",
@@ -201,6 +254,17 @@ def build_inventory_tree(inventory: dict[str, dict[str, Any]]) -> dict[str, Any]
 
 
 def load_json_report(report_path: Path | None) -> dict[str, Any] | None:
+    """Load a JSON report payload if the file exists.
+
+    Args:
+        report_path: Path to the JSON report, or ``None``.
+
+    Returns:
+        The parsed JSON object, or ``None`` when no report is available.
+
+    Raises:
+        RuntimeError: If the JSON payload is not an object.
+    """
     if report_path is None or not report_path.exists():
         return None
     with report_path.open("r", encoding="utf-8") as handle:
@@ -214,6 +278,15 @@ def diff_inventory(
     previous_inventory: dict[str, Any] | None,
     current_inventory: dict[str, dict[str, Any]],
 ) -> dict[str, list[dict[str, Any]]]:
+    """Diff two inventory snapshots.
+
+    Args:
+        previous_inventory: Previous persisted inventory mapping.
+        current_inventory: Current inventory mapping.
+
+    Returns:
+        Added, changed, and deleted inventory entries.
+    """
     previous_entries_raw = previous_inventory if isinstance(previous_inventory, dict) else {}
     previous_entries = {
         path: normalize_inventory_entry(entry)
@@ -252,6 +325,14 @@ def diff_inventory(
 
 
 def describe_inventory_change(change: dict[str, Any]) -> str:
+    """Describe the changed fields for one inventory diff entry.
+
+    Args:
+        change: A diff entry from :func:`diff_inventory`.
+
+    Returns:
+        A human-readable summary of the changed metadata.
+    """
     current_value = change.get("current")
     previous_value = change.get("previous")
     current = current_value if isinstance(current_value, dict) else {}

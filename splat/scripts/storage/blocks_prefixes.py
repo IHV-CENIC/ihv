@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
-"""Generate the preferred BLOCKS/{block_id}/{yyyy-mm-dd}/images/ hierarchy.
+"""Generate the preferred ``BLOCKS/{block_id}/{yyyy-mm-dd}/images/`` hierarchy.
 
-This repo stores KML per block (e.g. studio/BLOCKS/*.kml). This script lists
-block IDs and prints the corresponding image-prefix layout.
+The repo stores one KML file per block. This helper lists block IDs and prints the matching
+image-prefix layout, and it can optionally create the corresponding local directory tree.
 
 Examples:
-  python3 splat/scripts/storage/blocks_prefixes.py --date 2026-01-08
-  python3 splat/scripts/storage/blocks_prefixes.py --kml-dir studio/BLOCKS --date 2026-01-08
-  python3 splat/scripts/storage/blocks_prefixes.py --date 2026-01-08 --mkdir --root splat/data
-  python3 splat/scripts/storage/blocks_prefixes.py --mkdir-blocks --root splat/data
+    python3 splat/scripts/storage/blocks_prefixes.py --date 2026-01-08
+    python3 splat/scripts/storage/blocks_prefixes.py --kml-dir studio/BLOCKS --date 2026-01-08
+    python3 splat/scripts/storage/blocks_prefixes.py --date 2026-01-08 --mkdir \
+        --root splat/data
+    python3 splat/scripts/storage/blocks_prefixes.py --mkdir-blocks --root splat/data
 """
 
 from __future__ import annotations
@@ -19,8 +20,14 @@ from pathlib import Path
 
 
 def _default_kml_dir(repo_root: Path) -> Path:
-    """Pick the default directory containing per-block KML files."""
-    # Prefer `ihv/blocks/` per TODO, but fall back to `studio/BLOCKS/` (current repo).
+    """Pick the default directory containing per-block KML files.
+
+    Args:
+        repo_root: Repository root directory.
+
+    Returns:
+        The first existing directory containing per-block KML files.
+    """
     candidate_a = repo_root / "ihv" / "blocks"
     candidate_b = repo_root / "studio" / "BLOCKS"
     if candidate_a.is_dir():
@@ -29,14 +36,18 @@ def _default_kml_dir(repo_root: Path) -> Path:
 
 
 def main() -> int:
-    """Print/create the preferred BLOCKS/{block_id}/{date}/images/ prefix layout."""
+    """Print or create the preferred block-prefix layout.
+
+    Returns:
+        Zero on success.
+    """
     parser = argparse.ArgumentParser()
     parser.add_argument(
         "--kml-dir",
         type=Path,
         default=None,
         help=(
-            "Directory containing per-block .kml files (default: ihv/blocks or studio/BLOCKS)"
+            "Directory containing per-block .kml files (default: first existing local KML dir)"
         ),
     )
     parser.add_argument(

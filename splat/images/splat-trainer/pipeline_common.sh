@@ -8,10 +8,12 @@
 # runtime scaffolding in both long entrypoint scripts.
 
 log() {
+	# log prints a timestamped message to stderr.
 	echo "[$(date -u +%Y-%m-%dT%H:%M:%SZ)] $*" >&2
 }
 
 timing_log() {
+	# timing_log appends a single timing record to the shared logs directory.
 	local name="$1"
 	local seconds="$2"
 	local work_dir="${WORK_DIR:-/work}"
@@ -21,11 +23,13 @@ timing_log() {
 }
 
 die() {
+	# die logs an error message and exits non-zero.
 	log "ERROR: $*"
 	exit 1
 }
 
 require() {
+	# require fails fast when the requested environment variable is unset or empty.
 	local name="$1"
 	if [[ -z "${!name:-}" ]]; then
 		die "Missing required env var: ${name}"
@@ -33,6 +37,7 @@ require() {
 }
 
 aws_retry() {
+	# aws_retry retries the AWS CLI with exponential backoff for transient failures.
 	local max_attempts="${AWS_RETRY_MAX_ATTEMPTS:-5}"
 	local delay_seconds="${AWS_RETRY_INITIAL_DELAY_SECONDS:-5}"
 	local attempt=1
@@ -59,4 +64,28 @@ aws_retry() {
 			delay_seconds=60
 		fi
 	done
+}
+
+prepare_image_inputs() {
+	# prepare_image_inputs resolves the source image tree and optionally stages it on scratch.
+	local source_images_dir="${IMAGES_DIR:-}"
+	local scratch_root
+
+	if [[ -z "${source_images_dir}" ]]; then
+		if [[ -n "${RUN_ID:-}" ]]; then
+			source_images_dir="/work/input/${RUN_ID}/images"
+		else
+			source_images_dir="/work/input/images"
+		fi
+	fi
+
+	PIPELINE_INPUT_IMAGES_DIR="${source_images_dir}"
+	PIPELINE_IMAGES_DIR="${source_images_dir}"
+	if [[ "${LOCAL_SCRATCH:-0}" == "1" && -d /scratch ]]; then
+		scratch_root="/scratch/${RUN_ID:-train}"
+		PIPELINE_IMAGES_DIR="${scratch_root%/}/images"
+		mkdir -p "${PIPELINE_IMAGES_DIR}"
+		log "Copying images to local scratch: ${PIPELINE_INPUT_IMAGES_DIR} -> ${PIPELINE_IMAGES_DIR}"
+		rsync -a --delete "${PIPELINE_INPUT_IMAGES_DIR%/}/" "${PIPELINE_IMAGES_DIR%/}/"
+	fi
 }

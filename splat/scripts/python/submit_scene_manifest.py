@@ -2,12 +2,10 @@
 
 """Submit splat pipeline runs from a manifest or checked-in scene YAML.
 
-Supports two formats:
-- Legacy manifest schema (JSON/YAML) mapped to env vars.
-- YAML scene config with top-level `env` (configs/scenes/*.yaml), passed via SCENE_CONFIG_PATH.
-
-The helper shells out to `splat/scripts/submit_scene.sh` so the Python entrypoint stays aligned
-with the same bounded job-name logic, secret syncing, and render/apply flow used by operators.
+The helper supports the legacy manifest schema as well as the checked-in scene configs under
+``configs/scenes/*.yaml``. In both cases it shells out to ``splat/scripts/submit_scene.sh`` so
+the Python entrypoint stays aligned with the same bounded job-name logic, secret syncing, and
+render/apply flow used by operators.
 """
 
 from __future__ import annotations
@@ -21,16 +19,22 @@ from pathlib import Path
 
 
 def _now_run_id() -> str:
-    """Return a UTC timestamp suitable for use as RUN_ID."""
+    """Return a UTC timestamp suitable for use as ``RUN_ID``.
+
+    Returns:
+        A timestamp in ``YYYYMMDD-HHMMSS`` format.
+    """
     return datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
 
 
 def main(argv: list[str]) -> int:
-    """Submit a scene described by a JSON manifest via submit_scene.sh.
+    """Submit a scene described by a manifest via ``submit_scene.sh``.
 
-    Parses the manifest, translates it into environment variables, and invokes
-    the shared bash submit script so users can drive runs from one config file
-    without duplicating orchestration logic in Python.
+    Args:
+        argv: Command-line argument vector, including the program name.
+
+    Returns:
+        Process exit status code.
     """
     if len(argv) != 2:
         print(
@@ -65,7 +69,14 @@ def main(argv: list[str]) -> int:
         return subprocess.call(["bash", str(submit)], env=env)
 
     def req(path: str) -> str:
-        """Fetch a required string value from a dotted-path in the manifest."""
+        """Fetch a required string value from a dotted path in the manifest.
+
+        Args:
+            path: Dotted key path to resolve.
+
+        Returns:
+            The resolved string value.
+        """
         cur: object = data
         for part in path.split("."):
             if not isinstance(cur, dict) or part not in cur:
@@ -76,7 +87,15 @@ def main(argv: list[str]) -> int:
         return cur
 
     def opt_str(path: str, default: str = "") -> str:
-        """Fetch an optional string value from a dotted-path in the manifest."""
+        """Fetch an optional string value from a dotted path in the manifest.
+
+        Args:
+            path: Dotted key path to resolve.
+            default: Value to return when the key is absent.
+
+        Returns:
+            The resolved string value or ``default``.
+        """
         cur: object = data
         for part in path.split("."):
             if not isinstance(cur, dict) or part not in cur:
@@ -85,7 +104,15 @@ def main(argv: list[str]) -> int:
         return cur if isinstance(cur, str) else default
 
     def opt_int(path: str, default: int) -> int:
-        """Fetch an optional int value from a dotted-path in the manifest."""
+        """Fetch an optional int value from a dotted path in the manifest.
+
+        Args:
+            path: Dotted key path to resolve.
+            default: Value to return when the key is absent or empty.
+
+        Returns:
+            The resolved integer value or ``default``.
+        """
         cur: object = data
         for part in path.split("."):
             if not isinstance(cur, dict) or part not in cur:

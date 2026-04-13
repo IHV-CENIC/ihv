@@ -1,6 +1,6 @@
 <!-- working-on: Identify all opportunities to simplify/refactor/remove redundant/overlapping functions across the codebase. -->
 
-# TODO — Implement the README plan
+# IHV - TODO Tasklist
 
 \*\*\*\*DO NOT RUN CONSOLE COMMANDS >1024 BYTES OR PTY HOST WILL CRASH\*\*
 
@@ -65,60 +65,57 @@
     successful and does not introduce new issues; don't skip refactors just because they are
     large or touch multiple modules - these are often the most valuable opportunities for
     improvement, so approach them methodically and with a focus on quality and maintainability.
-    - [x] sorter AWS CLI helper split - remove the duplicate endpoint-aware AWS CLI
-          base-command builder from `scripts/ihv_sorter/gps_localization.py` and route S3
-          download helpers through the existing shared helper in
-          `scripts/ihv_sorter/runtime.py` while preserving the current sorter S3 download
-          command contract (`4 passed`).
-      - No new placeholder hits were introduced in `scripts/ihv_sorter/gps_localization.py` or
-        `tests/test_sort_unsorted_media_main_flow.py`.
-    - [x] sorter S3 sidecar parser dispatch split - remove the duplicate suffix-based
-          GPX/CSV/SRT parser dispatch from `scripts/ihv_sorter/gps_localization.py` and route
-          S3 sidecar parsing through the shared `parse_points_file(...)` helper in
-          `scripts/ihv_sorter/gps_parsing.py` while preserving candidate ordering and
-          sidecar-download cleanup behavior (`5 passed`).
-      - No new placeholder hits were introduced in `scripts/ihv_sorter/gps_localization.py` or
-        `tests/test_sort_unsorted_media_main_flow.py`.
-    - [x] retrieval search-candidate builder split - move the repeated vector-hit and BM25
-          candidate dict assembly in `mcp/src/ihv/retrieval_runtime.py` behind one typed shared
-          helper while preserving the current search ranking and result payload contracts
-          (`4 passed`).
-      - No new placeholder hits were introduced in `mcp/src/ihv/retrieval_runtime.py` or
-        `tests/test_retrieval_runtime.py`.
-    - [x] indexer config-builder factory split - remove the repeated
-          `_build_current_config(...)` closures from the paper, code, image, and video indexers
-          by routing them through one shared builder factory in
-          `mcp/src/ihv/indexing_runtime.py` while preserving the current persisted index-config
-          contracts (`7 passed`).
-      - No new placeholder hits were introduced in `mcp/src/ihv/indexing_runtime.py`,
-        `mcp/src/ihv/indexer.py`, `mcp/src/ihv/image_indexer.py`,
-        `mcp/src/ihv/video_indexer.py`, or `tests/test_indexing_runtime_helpers.py`.
-    - [x] sorter sidecar candidate ranking split - move the duplicate keyword-based GPX/CSV/SRT
-          sidecar ranking rule out of the local and S3 sidecar loaders in
-          `scripts/ihv_sorter/gps_parsing.py` and `scripts/ihv_sorter/gps_localization.py` into
-          one shared helper while preserving candidate ordering and cleanup behavior
-          (`3 passed`).
-      - No new placeholder hits were introduced in `scripts/ihv_sorter/gps_parsing.py`,
-        `scripts/ihv_sorter/gps_localization.py`,
-        `tests/test_sort_unsorted_media_orchestration.py`, or
-        `tests/test_sort_unsorted_media_main_flow.py`.
-    - [x] sorter destination-path builder split - move the duplicated `IHV_BLOCKS/...` path
-          assembly out of the set-level and chunk-level destination helpers in
-          `scripts/ihv_sorter/set_reports.py` into one shared builder while preserving the
-          current folder-set and per-file destination contracts (`4 passed`).
-      - No new placeholder hits were introduced in `scripts/ihv_sorter/set_reports.py` or
-        `tests/test_sort_unsorted_media_reporting.py`.
+    - [x] inline the thin HTTP request parsing wrappers in
+          [mcp/src/ihv/mcp_server_http.py](mcp/src/ihv/mcp_server_http.py) so the search and
+          fetch routes parse their payloads directly, then update the focused MCP server helper
+          tests to match the simplified flow.
+    - [x] consolidate the shared HTTP auth-and-parse preamble in
+          [mcp/src/ihv/mcp_server_http.py](mcp/src/ihv/mcp_server_http.py) so the search and
+          fetch routes share one request-preparation helper, then keep the route coverage
+          aligned.
+      - [x] extract the shared sorter field-extraction helpers out of
+            [scripts/ihv_sorter/reporting.py](scripts/ihv_sorter/reporting.py) into
+            [scripts/ihv_sorter/field_extraction.py](scripts/ihv_sorter/field_extraction.py),
+            then update the set-date and KMZ helpers to use the shared module.
+      - [/] remove the dynamic import workaround from
+        [scripts/ihv_sorter/scan_discovery.py](scripts/ihv_sorter/scan_discovery.py) now that
+        the sibling discovery helpers resolve directly, then keep the discovery test coverage
+        aligned.
+        - Follow-up: the path-based test loader still forces the package loader workaround
+          here, so keep this slice open until the loader can import the discovery module with
+          standard package resolution.
 
-- [ ] add sphinx/google-style docstrings to all modules, classes, and functions across the
-      codebase; ensure that all functions and classes have clear and comprehensive docstrings
-      that explain their purpose, parameters, return values, and any exceptions they may raise;
-      for complex functions or classes, include examples in the docstrings to illustrate how
-      they should be used; update existing docstrings to follow a consistent style and format;
-      this will improve the readability and maintainability of the codebase, making it easier
-      for new contributors to understand and work with the code.
+- [/] add sphinx/google-style docstrings to all modules, classes, and functions across the
+  codebase; ensure that all functions and classes have clear and comprehensive docstrings that
+  explain their purpose, parameters, return values, and any exceptions they may raise; for
+  complex functions or classes, include examples in the docstrings to illustrate how they
+  should be used; update existing docstrings to follow a consistent style and format; this will
+  improve the readability and maintainability of the codebase, making it easier for new
+  contributors to understand and work with the code.
 
-- [/] refine the unsorted-media sorting script to improve processing speed, routing accuracy,
-  and report readability
+- [x] refine the unsorted-media sorting script to improve processing speed, routing accuracy,
+      and report readability
+  - [x] create a dedicated sorter container image from `mcp/Dockerfile.sort-unsorted` that
+        installs a current `Image::ExifTool` via CPAN, then point the ad hoc Job and nightly
+        CronJob at that image through `SORTER_IMAGE` (`3 passed`).
+    - No new placeholder hits were introduced in `mcp/Dockerfile.sort-unsorted`,
+      `scripts/trigger_sort_unsorted_job.sh`, `mcp/scripts/install_sort_unsorted_cronjob.sh`,
+      `mcp/k8s/sort-unsorted-job.yaml`, `mcp/k8s/sort-unsorted-cronjob.yaml`, or
+      `tests/test_helper_scripts_sort_unsorted_job.py`.
+  - [x] repair the in-cluster sorter launch assets so the ad hoc and nightly helpers accept the
+        repo's dated `GIS/*.kmz` exports and stage the split `scripts/ihv_sorter/*.py` package
+        into the ConfigMap payload before running in-cluster (`2 passed`).
+    - No new placeholder hits were introduced in `scripts/trigger_sort_unsorted_job.sh`,
+      `mcp/scripts/install_sort_unsorted_cronjob.sh`, `mcp/k8s/sort-unsorted-job.yaml`,
+      `mcp/k8s/sort-unsorted-cronjob.yaml`, or
+      `tests/test_helper_scripts_sort_unsorted_job.py`.
+  - [x] switch the block-info source to the newest `IHV*.kmz` object under
+        `IHV_UPLOAD/GIS/IHV`, extract the KML placemarks in-pod, and keep the ad hoc + nightly
+        sorter launch paths aligned (`4 passed`).
+    - No new placeholder hits were introduced in `scripts/trigger_sort_unsorted_job.sh`,
+      `mcp/scripts/install_sort_unsorted_cronjob.sh`, `mcp/k8s/sort-unsorted-job.yaml`,
+      `mcp/k8s/sort-unsorted-cronjob.yaml`, or
+      `tests/test_helper_scripts_sort_unsorted_job.py`.
 
 - [x] replace full-media date extraction with filename date plus S3 LastModified by default;
       cache derived media metadata by S3 key + ETag; flush sorter heartbeat/progress uploads

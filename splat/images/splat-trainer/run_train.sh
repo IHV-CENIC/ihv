@@ -31,30 +31,15 @@ run_nerfstudio() {
 	local logs_dir="${WORK_DIR:-/work}/logs"
 	mkdir -p "$logs_dir"
 
-	local images_dir="${IMAGES_DIR:-}"
-	if [[ -z "$images_dir" ]]; then
-		if [[ -n "${RUN_ID:-}" ]]; then
-			images_dir="/work/input/${RUN_ID}/images"
-		else
-			images_dir="/work/input/images"
-		fi
-	fi
-	local images_dir_persist="$images_dir"
-	if [[ "${LOCAL_SCRATCH:-0}" == "1" && -d /scratch ]]; then
-		local scratch_root="/scratch/${RUN_ID:-train}"
-		local scratch_images="${scratch_root%/}/images"
-		mkdir -p "$scratch_images"
-		log "Copying images to local scratch: ${images_dir_persist} -> ${scratch_images}"
-		rsync -a --delete "${images_dir_persist%/}/" "${scratch_images%/}/"
-		images_dir="$scratch_images"
-	fi
+	prepare_image_inputs
+	local images_dir="${PIPELINE_IMAGES_DIR}"
+	local input_images_dir="${PIPELINE_INPUT_IMAGES_DIR}"
 	local colmap_root="${COLMAP_OUTPUT_DIR:-}"
 	if [[ -z "$colmap_root" ]]; then
 		local parent
-		parent="$(dirname "${images_dir%/}")"
+		parent="$(dirname "${input_images_dir%/}")"
 		colmap_root="${parent%/}/colmap"
 	fi
-
 	local db_path="${COLMAP_DB_PATH:-${colmap_root%/}/database.db}"
 	local sparse_root="${COLMAP_SPARSE_ROOT:-${colmap_root%/}/sparse}"
 	if [[ -z "${COLMAP_DB_PATH:-}" && ! -f "$db_path" && -f "/work/colmap/database.db" ]]; then
@@ -323,30 +308,15 @@ run_custom() {
 	export CHECKPOINT_UPLOAD_DIR="/work/out"
 	start_checkpoint_loop
 
-	local images_dir="${IMAGES_DIR:-}"
-	if [[ -z "$images_dir" ]]; then
-		if [[ -n "${RUN_ID:-}" ]]; then
-			images_dir="/work/input/${RUN_ID}/images"
-		else
-			images_dir="/work/input/images"
-		fi
-	fi
-	local images_dir_persist="$images_dir"
-	if [[ "${LOCAL_SCRATCH:-0}" == "1" && -d /scratch ]]; then
-		local scratch_root="/scratch/${RUN_ID:-train}"
-		local scratch_images="${scratch_root%/}/images"
-		mkdir -p "$scratch_images"
-		log "Copying images to local scratch: ${images_dir_persist} -> ${scratch_images}"
-		rsync -a --delete "${images_dir_persist%/}/" "${scratch_images%/}/"
-		images_dir="$scratch_images"
-	fi
+	prepare_image_inputs
+	local images_dir="${PIPELINE_IMAGES_DIR}"
+	local input_images_dir="${PIPELINE_INPUT_IMAGES_DIR}"
 	local colmap_root="${COLMAP_OUTPUT_DIR:-}"
 	if [[ -z "$colmap_root" ]]; then
 		local parent
-		parent="$(dirname "${images_dir%/}")"
+		parent="$(dirname "${input_images_dir%/}")"
 		colmap_root="${parent%/}/colmap"
 	fi
-
 	local db_path="${COLMAP_DB_PATH:-${colmap_root%/}/database.db}"
 	local sparse_root="${COLMAP_SPARSE_ROOT:-${colmap_root%/}/sparse}"
 	if [[ -z "${COLMAP_DB_PATH:-}" && ! -f "$db_path" && -f "/work/colmap/database.db" ]]; then

@@ -42,7 +42,7 @@ SET_DATE_RESOLUTION = load_module_from_path(
 MODELS = load_module_from_path("ihv_sorter_models", MODELS_PATH)
 REPORTING = load_module_from_path("ihv_sorter_reporting", REPORTING_PATH)
 SCAN_DISCOVERY = load_module_from_path(
-    "ihv_sorter_scan_discovery",
+    "ihv_sorter.scan_discovery",
     SCAN_DISCOVERY_PATH,
 )
 SCAN_INVENTORY = load_module_from_path(

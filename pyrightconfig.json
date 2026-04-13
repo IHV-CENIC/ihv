@@ -6,11 +6,15 @@
   "executionEnvironments": [
     {
       "root": ".",
-      "extraPaths": ["mcp/src"]
+      "extraPaths": ["mcp/src", "scripts"]
+    },
+    {
+      "root": "scripts",
+      "extraPaths": ["mcp/src", "."]
     },
     {
       "root": "mcp/scripts",
-      "extraPaths": ["mcp/src"]
+      "extraPaths": ["mcp/src", "scripts"]
     }
   ]
 }

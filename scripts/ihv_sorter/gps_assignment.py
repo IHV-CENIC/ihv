@@ -1,10 +1,15 @@
-"""GPS assignment and S3 localization helpers for the sorter."""
+"""GPS assignment and S3 localization helpers for the sorter.
+
+The module assigns media files and folder sets to blocks by combining parsed GPS points,
+optional exiftool samples, and S3-backed localization helpers.
+"""
 
 from __future__ import annotations
 
 from collections import Counter
+from collections.abc import Callable
 from pathlib import Path
-from typing import Protocol
+from typing import Protocol, TypeVar
 
 from ihv_sorter import gps_localization as LOCALIZATION
 from ihv_sorter.gps_parsing import (
@@ -21,6 +26,8 @@ from ihv_sorter.models import FileAssignment, MediaSet, S3Context
 
 
 class ProgressTracker(Protocol):
+    """Protocol for reporting sorter progress during assignment runs."""
+
     current_file: str | None
 
     def write(
@@ -32,11 +39,42 @@ class ProgressTracker(Protocol):
     ) -> None: ...
 
 
+T = TypeVar("T")
+
+
+def _dispatch_s3_context(
+    s3ctx: S3Context | None,
+    s3_handler: Callable[[S3Context], T],
+    local_handler: Callable[[], T],
+) -> T:
+    """Dispatch between S3-backed and local execution paths.
+
+    Args:
+        s3ctx: Active S3 context, if the media set is backed by S3.
+        s3_handler: Handler to call when S3 context is available.
+        local_handler: Handler to call for local-only execution.
+
+    Returns:
+        The result returned by the selected handler.
+    """
+    if s3ctx is not None:
+        return s3_handler(s3ctx)
+    return local_handler()
+
+
 def expand_sampled_assignments(
     media_files: list[Path],
     sampled: dict[int, FileAssignment],
 ) -> list[FileAssignment]:
-    """Project sparse sampled assignments onto all files by nearest sampled index."""
+    """Project sparse sampled assignments onto all files by nearest sampled index.
+
+    Args:
+        media_files: Ordered list of media files in the set.
+        sampled: Sparse assignments keyed by sampled file index.
+
+    Returns:
+        A full assignment list matching ``media_files``.
+    """
 
     sorted_idxs = sorted(sampled.keys())
     if not sorted_idxs:
@@ -70,6 +108,20 @@ def assign_file_to_block(
     max_points: int,
     block_bounds: dict[str, list[tuple[float, float, float, float]]] | None = None,
 ) -> FileAssignment:
+    """Assign one media file to the dominant block inferred from its GPS points.
+
+    Args:
+        media_file: Media file to analyze.
+        block_polygons: Parsed block polygons keyed by block name.
+        use_exiftool: Whether to sample additional points with exiftool.
+        exiftool_cmd: Exiftool command to invoke when sampling metadata.
+        sample_every: Exiftool sampling interval.
+        max_points: Maximum number of metadata points to collect.
+        block_bounds: Optional bounding boxes for coarse block filtering.
+
+    Returns:
+        The inferred file assignment.
+    """
     points = extract_sidecar_points(media_file)
     if use_exiftool:
         points.extend(
@@ -122,6 +174,18 @@ def assignment_for_point(
     block_polygons: dict[str, list[list[tuple[float, float]]]],
     block_bounds: dict[str, list[tuple[float, float, float, float]]] | None = None,
 ) -> FileAssignment:
+    """Build a file assignment from a single GPS coordinate.
+
+    Args:
+        file_name: Source file name.
+        lon: Longitude value.
+        lat: Latitude value.
+        block_polygons: Parsed block polygons keyed by block name.
+        block_bounds: Optional bounding boxes for coarse block filtering.
+
+    Returns:
+        The inferred file assignment for the point.
+    """
     hits = blocks_for_point(lon, lat, block_polygons, block_bounds=block_bounds)
     if hits:
         block = sorted(hits)[0]
@@ -148,6 +212,17 @@ def assign_folder_files_from_sidecar(
     block_polygons: dict[str, list[list[tuple[float, float]]]],
     block_bounds: dict[str, list[tuple[float, float, float, float]]] | None = None,
 ) -> list[FileAssignment]:
+    """Assign folder files by aligning them with shared sidecar GPS points.
+
+    Args:
+        media_files: Ordered media files within the folder set.
+        sidecar_points: GPS points parsed from the folder sidecar.
+        block_polygons: Parsed block polygons keyed by block name.
+        block_bounds: Optional bounding boxes for coarse block filtering.
+
+    Returns:
+        A list of file assignments aligned to ``media_files``.
+    """
     if not media_files or not sidecar_points:
         return []
 
@@ -178,26 +253,44 @@ def assign_media_file_to_block(
     max_points: int,
     block_bounds: dict[str, list[tuple[float, float, float, float]]] | None = None,
 ) -> FileAssignment:
-    if s3ctx is not None:
-        with LOCALIZATION.ensure_s3_media_local(s3ctx, media_file) as analysis_media_file:
-            return assign_file_to_block(
-                analysis_media_file,
-                block_polygons,
-                use_exiftool=use_exiftool,
-                exiftool_cmd=exiftool_cmd,
-                sample_every=sample_every,
-                max_points=max_points,
-                block_bounds=block_bounds,
-            )
+    """Assign one media file, local or S3-backed, to the dominant block.
 
-    return assign_file_to_block(
-        media_file,
-        block_polygons,
-        use_exiftool=use_exiftool,
-        exiftool_cmd=exiftool_cmd,
-        sample_every=sample_every,
-        max_points=max_points,
-        block_bounds=block_bounds,
+    Args:
+        media_file: Media file to analyze.
+        s3ctx: Optional S3 context used to localize remote media.
+        block_polygons: Parsed block polygons keyed by block name.
+        use_exiftool: Whether to sample additional points with exiftool.
+        exiftool_cmd: Exiftool command to invoke when sampling metadata.
+        sample_every: Exiftool sampling interval.
+        max_points: Maximum number of metadata points to collect.
+        block_bounds: Optional bounding boxes for coarse block filtering.
+
+    Returns:
+        The inferred file assignment.
+    """
+
+    def assign_with_media_file(analysis_media_file: Path) -> FileAssignment:
+        return assign_file_to_block(
+            analysis_media_file,
+            block_polygons,
+            use_exiftool=use_exiftool,
+            exiftool_cmd=exiftool_cmd,
+            sample_every=sample_every,
+            max_points=max_points,
+            block_bounds=block_bounds,
+        )
+
+    def assign_with_s3_context(active_s3ctx: S3Context) -> FileAssignment:
+        with LOCALIZATION.ensure_s3_media_local(
+            active_s3ctx,
+            media_file,
+        ) as analysis_media_file:
+            return assign_with_media_file(analysis_media_file)
+
+    return _dispatch_s3_context(
+        s3ctx,
+        assign_with_s3_context,
+        lambda: assign_with_media_file(media_file),
     )
 
 
@@ -206,9 +299,23 @@ def load_folder_sidecar_points(
     *,
     s3ctx: S3Context | None,
 ) -> list[tuple[float, float]]:
-    if s3ctx is not None:
-        return LOCALIZATION.parse_folder_sidecar_points_s3(s3ctx, media_set.set_path)
-    return parse_folder_sidecar_points(media_set.set_path)
+    """Load folder-sidecar GPS points from local files or S3-backed media.
+
+    Args:
+        media_set: Folder-set metadata describing the media directory.
+        s3ctx: Optional S3 context used to localize remote media.
+
+    Returns:
+        Parsed longitude/latitude points for the folder sidecar.
+    """
+    return _dispatch_s3_context(
+        s3ctx,
+        lambda active_s3ctx: LOCALIZATION.parse_folder_sidecar_points_s3(
+            active_s3ctx,
+            media_set.set_path,
+        ),
+        lambda: parse_folder_sidecar_points(media_set.set_path),
+    )
 
 
 def assign_folder_media_set(
@@ -226,6 +333,25 @@ def assign_folder_media_set(
     force_sidecar_and_metadata: bool,
     progress: ProgressTracker,
 ) -> list[FileAssignment]:
+    """Assign every file in a folder set using sidecars or sampled metadata.
+
+    Args:
+        media_set: Folder-set metadata for the current media group.
+        media_files: Ordered media files in the folder set.
+        s3ctx: Optional S3 context used to localize remote media.
+        block_polygons: Parsed block polygons keyed by block name.
+        use_exiftool: Whether to sample additional points with exiftool.
+        exiftool_cmd: Exiftool command to invoke when sampling metadata.
+        sample_every: Exiftool sampling interval.
+        max_points: Maximum number of metadata points to collect.
+        block_bounds: Optional bounding boxes for coarse block filtering.
+        folder_density: Number of metadata samples to take when no sidecar is used.
+        force_sidecar_and_metadata: Whether to sample metadata even when a sidecar exists.
+        progress: Progress reporter for orchestration updates.
+
+    Returns:
+        A list of file assignments for the folder set.
+    """
     if s3ctx is not None:
         progress.write(
             status="running",
@@ -298,6 +424,22 @@ def assign_non_folder_media_set(
     block_bounds: dict[str, list[tuple[float, float, float, float]]] | None,
     progress: ProgressTracker,
 ) -> list[FileAssignment]:
+    """Assign every file in a non-folder media set.
+
+    Args:
+        media_files: Ordered media files in the set.
+        s3ctx: Optional S3 context used to localize remote media.
+        block_polygons: Parsed block polygons keyed by block name.
+        use_exiftool: Whether to sample additional points with exiftool.
+        exiftool_cmd: Exiftool command to invoke when sampling metadata.
+        sample_every: Exiftool sampling interval.
+        max_points: Maximum number of metadata points to collect.
+        block_bounds: Optional bounding boxes for coarse block filtering.
+        progress: Progress reporter for orchestration updates.
+
+    Returns:
+        A list of file assignments for the non-folder media set.
+    """
     assignments: list[FileAssignment] = []
     for media_file in media_files:
         progress.current_file = media_file.name
@@ -336,6 +478,25 @@ def assign_media_set(
     force_sidecar_and_metadata: bool,
     progress: ProgressTracker,
 ) -> list[FileAssignment]:
+    """Assign the media set using the appropriate folder or non-folder strategy.
+
+    Args:
+        media_set: Media-set metadata describing the current source.
+        media_files: Ordered media files in the set.
+        s3ctx: Optional S3 context used to localize remote media.
+        block_polygons: Parsed block polygons keyed by block name.
+        use_exiftool: Whether to sample additional points with exiftool.
+        exiftool_cmd: Exiftool command to invoke when sampling metadata.
+        sample_every: Exiftool sampling interval.
+        max_points: Maximum number of metadata points to collect.
+        block_bounds: Optional bounding boxes for coarse block filtering.
+        folder_density: Number of metadata samples to take when no sidecar is used.
+        force_sidecar_and_metadata: Whether to sample metadata even when a sidecar exists.
+        progress: Progress reporter for orchestration updates.
+
+    Returns:
+        A list of file assignments for the media set.
+    """
     if media_set.mode == "folder-set":
         return assign_folder_media_set(
             media_set,

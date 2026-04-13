@@ -1,4 +1,9 @@
-"""Media metadata cache and candidate helpers for sorter set-date resolution."""
+"""Media metadata cache and candidate helpers for sorter set-date resolution.
+
+The helpers in this module infer candidate dates from filenames, filesystem timestamps,
+embedded metadata, and cached S3 inventory details so the set-date resolver can pick a final
+date with consistent provenance.
+"""
 
 from __future__ import annotations
 
@@ -9,6 +14,8 @@ import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable
+
+from ihv_sorter.field_extraction import as_dict
 
 METADATA_DATE_TAGS = (
     "DateTimeOriginal",
@@ -23,6 +30,8 @@ METADATA_DATE_TAGS = (
 
 @dataclass(frozen=True)
 class SetDateCandidate:
+    """A date candidate paired with the media file and source that produced it."""
+
     date: dt.date
     media_file: Path
     source: str
@@ -30,12 +39,22 @@ class SetDateCandidate:
 
 @dataclass
 class MediaCacheDetails:
+    """Cache details associated with one media file during set-date resolution."""
+
     rel_posix: str
     inventory_entry: dict[str, Any]
     cache_entry: dict[str, Any] | None
 
 
 def infer_date_from_name(text: str) -> str | None:
+    """Infer a YYYY-MM-DD date string from a text fragment.
+
+    Args:
+        text: Text that may contain a compact date.
+
+    Returns:
+        A normalized date string or ``None`` when no date is found.
+    """
     match = re.search(r"(20\d{2})(\d{2})(\d{2})", text)
     if not match:
         return None
@@ -43,6 +62,14 @@ def infer_date_from_name(text: str) -> str | None:
 
 
 def parse_date_text(value: str | None) -> dt.date | None:
+    """Parse a date string into a ``datetime.date``.
+
+    Args:
+        value: Date text in ``YYYY-MM-DD`` or ``YYYY:MM:DD`` form.
+
+    Returns:
+        The parsed date or ``None`` when the value is empty or invalid.
+    """
     if not value:
         return None
     match = re.search(r"(20\d{2})[:\-](\d{2})[:\-](\d{2})", value)
@@ -59,6 +86,14 @@ def parse_date_text(value: str | None) -> dt.date | None:
 
 
 def infer_filename_date_for_path(path: Path) -> tuple[dt.date | None, str | None]:
+    """Infer a date candidate from a file path and its parent directory.
+
+    Args:
+        path: Path to the media file being inspected.
+
+    Returns:
+        A tuple of parsed date and the text fragment that produced it.
+    """
     candidates = [path.name]
     if path.parent != path:
         candidates.append(path.parent.name)
@@ -76,6 +111,16 @@ def extract_metadata_capture_date(
     use_exiftool: bool,
     exiftool_cmd: str,
 ) -> tuple[dt.date | None, str | None]:
+    """Extract the first usable capture date from embedded metadata.
+
+    Args:
+        media_file: Media file to inspect.
+        use_exiftool: Whether embedded metadata extraction is enabled.
+        exiftool_cmd: Exiftool command to invoke.
+
+    Returns:
+        A tuple of parsed date and the metadata tag that produced it.
+    """
     if not use_exiftool:
         return None, None
 
@@ -108,7 +153,7 @@ def extract_metadata_capture_date(
     if not isinstance(payload, list) or not payload or not isinstance(payload[0], dict):
         return None, None
 
-    metadata = payload[0]
+    metadata = as_dict(payload[0])
     for tag in METADATA_DATE_TAGS:
         parsed = parse_date_text(str(metadata.get(tag) or ""))
         if parsed is not None:
@@ -119,6 +164,17 @@ def extract_metadata_capture_date(
 def _require_s3_key_from_rel(
     s3_key_from_rel: Callable[[str, str], str] | None,
 ) -> Callable[[str, str], str]:
+    """Require a helper for translating relative paths into S3 keys.
+
+    Args:
+        s3_key_from_rel: Optional callback supplied by the caller.
+
+    Returns:
+        The callback when present.
+
+    Raises:
+        ValueError: If the callback is missing.
+    """
     if s3_key_from_rel is None:
         raise ValueError("s3_key_from_rel is required for S3 media metadata helpers")
     return s3_key_from_rel
@@ -131,6 +187,17 @@ def build_media_metadata_cache_key(
     *,
     s3_key_from_rel: Callable[[str, str], str] | None = None,
 ) -> str | None:
+    """Build the cache key used for metadata derived from one S3 object.
+
+    Args:
+        rel_posix: Relative path to the media file.
+        inventory_entry: Inventory metadata for the file.
+        s3ctx: Optional S3 context; when absent no cache key is built.
+        s3_key_from_rel: Optional callback for translating paths into S3 keys.
+
+    Returns:
+        A stable cache key or ``None`` when no cache entry should be used.
+    """
     if s3ctx is None:
         return None
     etag = str(inventory_entry.get("etag") or "").strip()
@@ -147,11 +214,22 @@ def load_media_metadata_cache(
     *,
     s3_key_from_rel: Callable[[str, str], str] | None = None,
 ) -> dict[str, dict[str, Any]]:
+    """Load a filtered media-metadata cache from a previous report.
+
+    Args:
+        previous_report: Prior JSON report payload, if available.
+        current_inventory: Current inventory keyed by relative path.
+        s3ctx: Optional S3 context; when absent no cache is loaded.
+        s3_key_from_rel: Optional callback for translating paths into S3 keys.
+
+    Returns:
+        The subset of cached metadata that still matches the current inventory.
+    """
     if previous_report is None or s3ctx is None:
         return {}
 
-    raw_cache = previous_report.get("media_metadata")
-    if not isinstance(raw_cache, dict):
+    raw_cache = as_dict(previous_report.get("media_metadata"))
+    if not raw_cache:
         return {}
 
     valid_keys: set[str] = set()
@@ -169,7 +247,8 @@ def load_media_metadata_cache(
 
     media_metadata: dict[str, dict[str, Any]] = {}
     for cache_key, entry in raw_cache.items():
-        if cache_key not in valid_keys or not isinstance(entry, dict):
+        entry = as_dict(entry)
+        if cache_key not in valid_keys or not entry:
             continue
         media_metadata[cache_key] = dict(entry)
     return media_metadata
@@ -185,6 +264,20 @@ def seed_media_metadata_cache_entry(
     *,
     s3_key_from_rel: Callable[[str, str], str] | None = None,
 ) -> dict[str, Any] | None:
+    """Seed or reuse the metadata cache entry for one media file.
+
+    Args:
+        media_metadata: Mutable cache indexed by cache key.
+        cache_key: Cache key for the current media file.
+        media_file: Media file being cached.
+        rel_posix: Relative path to the media file.
+        inventory_entry: Inventory metadata for the media file.
+        s3ctx: Optional S3 context for remote media.
+        s3_key_from_rel: Optional callback for translating paths into S3 keys.
+
+    Returns:
+        The cached entry when one is available, otherwise ``None``.
+    """
     if cache_key is None:
         return None
 
@@ -201,6 +294,7 @@ def seed_media_metadata_cache_entry(
 
 
 def touch_media_metadata_cache_entry(entry: dict[str, Any] | None) -> None:
+    """Refresh the cache entry timestamp when metadata is updated."""
     if entry is None:
         return
     entry["updated_at"] = dt.datetime.now(dt.timezone.utc).isoformat()
@@ -215,6 +309,19 @@ def build_media_cache_details(
     s3ctx: Any,
     s3_key_from_rel: Callable[[str, str], str] | None = None,
 ) -> MediaCacheDetails:
+    """Build the cache bookkeeping needed for one media file.
+
+    Args:
+        media_file: Media file being inspected.
+        unsorted_root: Root directory for unsorted media.
+        inventory: Inventory data keyed by relative path.
+        media_metadata: Mutable cache of metadata details.
+        s3ctx: Optional S3 context for remote media.
+        s3_key_from_rel: Optional callback for translating paths into S3 keys.
+
+    Returns:
+        Cache details describing the file and its backing metadata entry.
+    """
     rel_posix = media_file.relative_to(unsorted_root).as_posix()
     inventory_entry = inventory.get(rel_posix, {})
     cache_key = build_media_metadata_cache_key(
@@ -248,6 +355,19 @@ def collect_set_date_candidates(
     s3ctx: Any,
     s3_key_from_rel: Callable[[str, str], str] | None = None,
 ) -> tuple[list[SetDateCandidate], list[SetDateCandidate], dict[Path, MediaCacheDetails]]:
+    """Collect filename and LastModified candidates for each media file.
+
+    Args:
+        media_files: Ordered media files in the current set.
+        unsorted_root: Root directory for unsorted media.
+        inventory: Inventory data keyed by relative path.
+        media_metadata: Mutable cache of metadata details.
+        s3ctx: Optional S3 context for remote media.
+        s3_key_from_rel: Optional callback for translating paths into S3 keys.
+
+    Returns:
+        Filename candidates, LastModified candidates, and per-file cache details.
+    """
     filename_candidates: list[SetDateCandidate] = []
     last_modified_candidates: list[SetDateCandidate] = []
     media_details: dict[Path, MediaCacheDetails] = {}
@@ -301,6 +421,14 @@ def collect_set_date_candidates(
 def select_earliest_set_date_candidate(
     candidates: list[SetDateCandidate],
 ) -> SetDateCandidate | None:
+    """Select the earliest candidate, breaking ties by path name.
+
+    Args:
+        candidates: Candidate dates to consider.
+
+    Returns:
+        The earliest candidate or ``None`` when the list is empty.
+    """
     if not candidates:
         return None
     return min(candidates, key=lambda item: (item.date, item.media_file.as_posix()))

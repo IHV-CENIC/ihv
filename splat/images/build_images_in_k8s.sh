@@ -21,7 +21,7 @@ set -euo pipefail
 #   TRAIN_CONTEXT_SUBPATH       trainer build context subdir (default: splat/images/splat-trainer)
 #   TRAIN_BASE_DOCKERFILE       trainer base Dockerfile under TRAIN_CONTEXT_SUBPATH (default: Dockerfile)
 #   TRAIN_DOCKERFILE            thin trainer Dockerfile under TRAIN_CONTEXT_SUBPATH (default: Dockerfile.patch)
-#   GIT_CLONE_URL              repo URL to clone inside the cluster (default: git@gitlab.nrp-nautilus.io:ihv-cenic/ihv.git)
+#   GIT_CLONE_URL              repo URL to clone inside the cluster (default: git@gitlab.nrp-nautilus.io:ihv-cenic1/ihv.git)
 #   GIT_CLONE_REF              git ref (branch/tag/commit) to checkout (default: main)
 #   GIT_CLONE_SECRET_NAME      secret with keys: username, password for HTTPS clone auth
 #   GIT_CLONE_SSH_SECRET_NAME  secret with key: id_ed25519 for SSH clone auth
@@ -58,7 +58,7 @@ require K8S_NAMESPACE
 require REGISTRY_REPO
 
 REGISTRY_SECRET_NAME="${REGISTRY_SECRET_NAME:-gitlab-registry-push}"
-GIT_CLONE_URL="${GIT_CLONE_URL:-git@gitlab.nrp-nautilus.io:ihv-cenic/ihv.git}"
+GIT_CLONE_URL="${GIT_CLONE_URL:-git@gitlab.nrp-nautilus.io:ihv-cenic1/ihv.git}"
 GIT_CLONE_REF="${GIT_CLONE_REF:-main}"
 GIT_CLONE_SECRET_NAME="${GIT_CLONE_SECRET_NAME:-}"
 GIT_CLONE_SSH_SECRET_NAME="${GIT_CLONE_SSH_SECRET_NAME:-}"

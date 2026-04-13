@@ -87,7 +87,7 @@ class GitlabPushHttpsScriptTests(unittest.TestCase):
 
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertIn(
-                "Remote: https://gitlab.nrp-nautilus.io/ihv-cenic/ihv.git",
+                "Remote: https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv.git",
                 result.stdout,
             )
             self.assertIn("GitLab user: ihv-cenic", result.stdout)
@@ -98,7 +98,7 @@ class GitlabPushHttpsScriptTests(unittest.TestCase):
             self.assertTrue(all(line.startswith(f"{repo_root}|") for line in log_lines))
             self.assertTrue(
                 any(
-                    "remote add gitlab https://gitlab.nrp-nautilus.io/ihv-cenic/ihv.git"
+                    "remote add gitlab https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv.git"
                     in line
                     for line in log_lines
                 )

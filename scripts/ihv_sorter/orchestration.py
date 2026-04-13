@@ -1,4 +1,8 @@
-"""Orchestration helpers for the unsorted-media sorter entrypoint."""
+"""Orchestration helpers for the unsorted-media sorter entrypoint.
+
+The helpers in this module connect discovery, GPS assignment, date resolution, and report
+writing into the end-to-end sorter workflow.
+"""
 
 from __future__ import annotations
 
@@ -21,6 +25,8 @@ from ihv_sorter.set_date_resolution import build_set_date_info
 
 @dataclass
 class SorterProgressTracker:
+    """Progress tracker passed through sorter orchestration steps."""
+
     progress_path: Path
     unsorted_root: Path
     run_date: str
@@ -33,6 +39,13 @@ class SorterProgressTracker:
     current_file: str | None = None
 
     def write(self, *, status: str, phase: str, message: str | None = None) -> None:
+        """Write the current progress heartbeat to disk.
+
+        Args:
+            status: Current progress status.
+            phase: Current progress phase.
+            message: Optional human-readable status message.
+        """
         REPORTING.write_progress_update(
             self.progress_path,
             status=status,
@@ -64,6 +77,21 @@ def write_final_sorter_outputs(
     s3ctx: S3Context | None,
     media_metadata: dict[str, dict[str, Any]],
 ) -> None:
+    """Write the final plaintext, JSON, and progress outputs for a run.
+
+    Args:
+        output_paths: Resolved sorter output paths.
+        progress: Progress tracker for the current run.
+        previous_report: Prior JSON report payload, if available.
+        changes: Inventory diff payload.
+        unsorted_root: Root directory for unsorted media.
+        run_date: Current run date.
+        inventory: Inventory data keyed by relative path.
+        tree: Inventory tree payload.
+        set_reports: Structured set report payloads.
+        s3ctx: Optional S3 context for remote runs.
+        media_metadata: Cached media metadata for S3 runs.
+    """
     progress.write(
         status="running",
         phase="writing_summary",
@@ -105,6 +133,17 @@ def discover_media_sets_for_source(
     max_sets: int,
     include_sources: set[str],
 ) -> list[MediaSet]:
+    """Discover media sets from either S3 or the local filesystem.
+
+    Args:
+        unsorted_root: Root directory for unsorted media.
+        s3ctx: Optional S3 context for remote discovery.
+        max_sets: Maximum number of sets to return.
+        include_sources: Source names to include.
+
+    Returns:
+        The discovered media sets.
+    """
     if s3ctx is not None:
         return SCAN_DISCOVERY.discover_sets_from_s3(
             s3ctx,
@@ -123,6 +162,15 @@ def media_files_for_analysis(
     *,
     max_files_per_set: int,
 ) -> list[Path]:
+    """Select the media files to analyze for one set.
+
+    Args:
+        media_set: Media set to sample.
+        max_files_per_set: Maximum files to analyze from the set.
+
+    Returns:
+        The media files selected for analysis.
+    """
     if max_files_per_set <= 0:
         return media_set.media_files
     return media_set.media_files[:max_files_per_set]
@@ -149,6 +197,31 @@ def process_media_set_for_report(
     block_order: dict[str, int] | None,
     progress: SorterProgressTracker,
 ) -> dict[str, Any]:
+    """Process one media set and append its report record.
+
+    Args:
+        media_set: Media set to process.
+        unsorted_root: Root directory for unsorted media.
+        report_text_path: Path to the plaintext report file.
+        fallback_date: Date string used when no other candidate is available.
+        max_files_per_set: Maximum files to analyze from the set.
+        s3ctx: Optional S3 context for remote runs.
+        block_polygons: Parsed block polygons keyed by block name.
+        use_exiftool: Whether to sample additional points with exiftool.
+        exiftool_cmd: Exiftool command to invoke when sampling metadata.
+        sample_every: Exiftool sampling interval.
+        max_points: Maximum number of metadata points to collect.
+        block_bounds: Optional bounding boxes for coarse block filtering.
+        folder_density: Number of metadata samples to take when no sidecar is used.
+        force_sidecar_and_metadata: Whether to sample metadata even when a sidecar exists.
+        inventory: Inventory data keyed by relative path.
+        media_metadata: Cached media metadata for S3 runs.
+        block_order: Optional block ordering map.
+        progress: Progress tracker for the current run.
+
+    Returns:
+        The structured set report record.
+    """
     progress.current_set = media_set.set_path.relative_to(unsorted_root).as_posix()
     progress.current_file = None
     progress.write(
@@ -225,6 +298,31 @@ def process_discovered_sets(
     block_order: dict[str, int] | None,
     progress: SorterProgressTracker,
 ) -> list[dict[str, Any]]:
+    """Process every discovered set and collect structured report records.
+
+    Args:
+        discovered_sets: Media sets discovered for the current run.
+        unsorted_root: Root directory for unsorted media.
+        report_text_path: Path to the plaintext report file.
+        fallback_date: Date string used when no other candidate is available.
+        max_files_per_set: Maximum files to analyze from each set.
+        s3ctx: Optional S3 context for remote runs.
+        block_polygons: Parsed block polygons keyed by block name.
+        use_exiftool: Whether to sample additional points with exiftool.
+        exiftool_cmd: Exiftool command to invoke when sampling metadata.
+        sample_every: Exiftool sampling interval.
+        max_points: Maximum number of metadata points to collect.
+        block_bounds: Optional bounding boxes for coarse block filtering.
+        folder_density: Number of metadata samples to take when no sidecar is used.
+        force_sidecar_and_metadata: Whether to sample metadata even when a sidecar exists.
+        inventory: Inventory data keyed by relative path.
+        media_metadata: Cached media metadata for S3 runs.
+        block_order: Optional block ordering map.
+        progress: Progress tracker for the current run.
+
+    Returns:
+        A list of structured set report records.
+    """
     set_reports: list[dict[str, Any]] = []
     progress.write(
         status="running",
@@ -266,6 +364,17 @@ def load_block_context(
     dict[str, list[tuple[float, float, float, float]]],
     dict[str, int],
 ]:
+    """Load block polygons, bounds, and block ordering from the KML directory.
+
+    Args:
+        kml_dir: Directory containing per-block KML files.
+
+    Returns:
+        A tuple of polygons, bounds, and block-order mapping.
+
+    Raises:
+        SystemExit: If the KML directory does not contain usable polygons.
+    """
     block_polygons = GPS_PARSING.parse_kml_polygons(kml_dir)
     if not block_polygons:
         raise SystemExit(f"No usable KML polygons found in: {kml_dir}")
@@ -287,6 +396,16 @@ def prepare_sorter_inventory(
     dict[str, Any],
     dict[str, list[dict[str, Any]]],
 ]:
+    """Build the inventory, cache, tree, and diff payloads for a run.
+
+    Args:
+        unsorted_root: Root directory for unsorted media.
+        previous_report: Prior JSON report payload, if available.
+        s3ctx: Optional S3 context for remote runs.
+
+    Returns:
+        Inventory, media metadata, inventory tree, and inventory diff payloads.
+    """
     if s3ctx is not None:
         inventory = SCAN_INVENTORY.build_s3_inventory(s3ctx)
     else:
@@ -316,6 +435,17 @@ def discover_sorter_media_sets(
     source_args: list[str],
     s3ctx: S3Context | None,
 ) -> list[MediaSet]:
+    """Discover the media sets the sorter should process.
+
+    Args:
+        unsorted_root: Root directory for unsorted media.
+        max_sets: Maximum number of sets to return.
+        source_args: Source filters supplied on the command line.
+        s3ctx: Optional S3 context for remote discovery.
+
+    Returns:
+        The discovered media sets.
+    """
     return discover_media_sets_for_source(
         unsorted_root,
         s3ctx=s3ctx,

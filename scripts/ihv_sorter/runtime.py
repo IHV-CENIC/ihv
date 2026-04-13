@@ -1,4 +1,8 @@
-"""Runtime and bootstrap helpers for the unsorted-media sorter."""
+"""Runtime and bootstrap helpers for the unsorted-media sorter.
+
+The helpers in this module resolve repository paths, parse command-line arguments, prepare the
+local or S3 input context, and locate the exiftool runtime used during media analysis.
+"""
 
 from __future__ import annotations
 
@@ -17,10 +21,23 @@ from ihv_sorter.models import ExiftoolRuntime, S3Context, SorterInputContext
 
 
 def repo_root_from_script() -> Path:
+    """Return the repository root relative to this script.
+
+    Returns:
+        The workspace root directory that contains the sorter scripts.
+    """
     return Path(__file__).resolve().parents[2]
 
 
 def default_unsorted_root(repo_root: Path) -> Path:
+    """Choose the best local unsorted-media root available on this machine.
+
+    Args:
+        repo_root: Repository root used to probe in-repo S3 mounts.
+
+    Returns:
+        The first usable unsorted-media directory, or the preferred default path.
+    """
     candidates = [
         Path.home() / "mnt" / "ihv-cenic" / "IHV_UPLOAD" / "_unsorted",
         repo_root / "splat" / "s3-mount" / "ihv-cenic" / "IHV_UPLOAD" / "_unsorted",
@@ -34,10 +51,29 @@ def default_unsorted_root(repo_root: Path) -> Path:
 
 
 def iso_utc_from_mtime(mtime_seconds: float) -> str:
+    """Convert a POSIX mtime to an ISO-8601 UTC timestamp.
+
+    Args:
+        mtime_seconds: File modification time in seconds since the epoch.
+
+    Returns:
+        The timestamp formatted as an ISO-8601 UTC string.
+    """
     return dt.datetime.fromtimestamp(mtime_seconds, tz=dt.timezone.utc).isoformat()
 
 
 def parse_s3_uri(uri: str) -> tuple[str, str]:
+    """Parse an ``s3://`` URI into bucket and prefix components.
+
+    Args:
+        uri: S3 URI to parse.
+
+    Returns:
+        A ``(bucket, prefix)`` tuple.
+
+    Raises:
+        ValueError: If the URI is not an S3 URI or is missing a bucket name.
+    """
     value = uri.strip()
     if not value.lower().startswith("s3://"):
         raise ValueError(f"Not an s3:// URI: {uri}")
@@ -54,6 +90,14 @@ def parse_s3_uri(uri: str) -> tuple[str, str]:
 
 
 def aws_cli_base_cmd(endpoint_url: str | None) -> list[str]:
+    """Build the common AWS CLI command prefix.
+
+    Args:
+        endpoint_url: Optional custom S3 endpoint URL.
+
+    Returns:
+        The base AWS CLI command prefix.
+    """
     cmd = ["aws"]
     if endpoint_url:
         cmd.extend(["--endpoint-url", endpoint_url])
@@ -61,6 +105,17 @@ def aws_cli_base_cmd(endpoint_url: str | None) -> list[str]:
 
 
 def aws_cli_json(cmd: list[str]) -> dict[str, Any]:
+    """Run an AWS CLI command and decode its JSON payload.
+
+    Args:
+        cmd: Full AWS CLI command to execute.
+
+    Returns:
+        The decoded JSON object from stdout.
+
+    Raises:
+        RuntimeError: If the command fails or does not return JSON.
+    """
     try:
         proc = subprocess.run(
             cmd,
@@ -90,6 +145,16 @@ def list_s3_objects(
     prefix: str,
     endpoint_url: str | None,
 ) -> list[dict[str, Any]]:
+    """List all S3 objects under a prefix, following pagination.
+
+    Args:
+        bucket: S3 bucket name.
+        prefix: Prefix to list within the bucket.
+        endpoint_url: Optional custom S3 endpoint URL.
+
+    Returns:
+        A list of raw S3 object metadata mappings.
+    """
     objects: list[dict[str, Any]] = []
     continuation_token: str | None = None
 
@@ -123,6 +188,11 @@ def list_s3_objects(
 
 
 def parse_args() -> argparse.Namespace:
+    """Parse command-line arguments for the sorter entrypoint.
+
+    Returns:
+        The parsed argument namespace.
+    """
     repo_root = repo_root_from_script()
     default_root = default_unsorted_root(repo_root)
     today = REPORTING.current_report_date()
@@ -255,6 +325,15 @@ def resolve_sorter_input_context(
     *,
     s3_endpoint_url: str | None,
 ) -> SorterInputContext:
+    """Resolve a local or S3-backed input context for the sorter.
+
+    Args:
+        unsorted_root_raw: User-provided unsorted-root value.
+        s3_endpoint_url: Optional S3 endpoint override.
+
+    Returns:
+        The resolved sorter input context, including temporary S3 state when needed.
+    """
     raw_value = unsorted_root_raw.strip()
     s3_mode = raw_value.lower().startswith("s3://")
     if not s3_mode:
@@ -295,6 +374,16 @@ def validate_sorter_paths(
     kml_dir: Path,
     s3_mode: bool,
 ) -> None:
+    """Validate the sorter input and KML paths before processing.
+
+    Args:
+        unsorted_root: Resolved unsorted-media root.
+        kml_dir: Directory containing block KML files.
+        s3_mode: Whether the run is operating on S3-backed input.
+
+    Raises:
+        SystemExit: If any required path is missing.
+    """
     if not s3_mode and not unsorted_root.is_dir():
         raise SystemExit(f"Unsorted root not found: {unsorted_root}")
     if not kml_dir.is_dir():
@@ -302,6 +391,14 @@ def validate_sorter_paths(
 
 
 def shutil_which(cmd: str) -> str | None:
+    """Resolve an executable by scanning the current ``PATH``.
+
+    Args:
+        cmd: Command name to locate.
+
+    Returns:
+        The resolved executable path, or ``None`` when not found.
+    """
     for path_dir in os.environ.get("PATH", "").split(os.pathsep):
         candidate = Path(path_dir) / cmd
         if candidate.is_file() and os.access(candidate, os.X_OK):
@@ -314,6 +411,15 @@ def resolve_exiftool_runtime(
     *,
     disable_exiftool: bool,
 ) -> ExiftoolRuntime:
+    """Resolve the exiftool runtime configuration for the sorter.
+
+    Args:
+        exiftool_arg: Explicit exiftool path from the CLI.
+        disable_exiftool: Whether embedded metadata extraction is disabled.
+
+    Returns:
+        The resolved exiftool runtime configuration.
+    """
     exiftool_path = exiftool_arg or shutil_which("exiftool")
     if exiftool_path is None:
         fallback = Path("/opt/homebrew/bin/exiftool")
@@ -339,6 +445,14 @@ def resolve_exiftool_runtime(
 
 
 def resolve_sorter_sources(source_args: list[str]) -> set[str]:
+    """Normalize the requested source filters for sorter runs.
+
+    Args:
+        source_args: Raw ``--source`` values from the CLI.
+
+    Returns:
+        The set of lowercase source names to include.
+    """
     include_sources = {source.strip().lower() for source in source_args if source.strip()}
     return include_sources or {"i360", "m3m", "mini"}
 

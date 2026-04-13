@@ -1,4 +1,8 @@
-"""Set-date resolution helpers for the unsorted-media sorter."""
+"""Set-date resolution helpers for the unsorted-media sorter.
+
+These helpers combine filename-derived dates, S3 LastModified timestamps, and embedded
+metadata to resolve the final set date that gets recorded in the sorter outputs.
+"""
 
 from __future__ import annotations
 
@@ -7,6 +11,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable
 
+from ihv_sorter.field_extraction import text_field
 from ihv_sorter.set_date_cache import (
     MediaCacheDetails,
     SetDateCandidate,
@@ -21,6 +26,8 @@ from ihv_sorter.set_date_cache import (
 
 @dataclass
 class SetDateInfo:
+    """Resolved set-date details for one media set."""
+
     created_date: str
     resolved_via: str
     metadata_date: str | None
@@ -41,6 +48,16 @@ def resolve_metadata_target(
     filename_candidate: SetDateCandidate | None,
     last_modified_candidate: SetDateCandidate | None,
 ) -> Path | None:
+    """Pick the media file that should be used for embedded metadata extraction.
+
+    Args:
+        media_files: Ordered media files in the current set.
+        filename_candidate: Earliest filename-derived date candidate, if any.
+        last_modified_candidate: Earliest S3 LastModified-derived candidate, if any.
+
+    Returns:
+        The preferred media file to inspect, or ``None`` when the set is empty.
+    """
     if filename_candidate is not None:
         return filename_candidate.media_file
     if last_modified_candidate is not None:
@@ -65,6 +82,25 @@ def resolve_metadata_date_candidate(
     s3_key_from_rel: Callable[[str, str], str] | None = None,
     ensure_s3_media_local: Callable[[Any, Path], Any] | None = None,
 ) -> tuple[SetDateCandidate | None, bool]:
+    """Resolve an embedded-metadata date candidate for the current media set.
+
+    Args:
+        media_files: Ordered media files in the current set.
+        unsorted_root: Root directory for unsorted media.
+        inventory: Optional inventory data keyed by relative path.
+        media_metadata: Cached S3 metadata keyed by S3 object key.
+        media_details: Per-file cache details that can be updated in place.
+        filename_candidate: Earliest filename-derived date candidate, if any.
+        last_modified_candidate: Earliest S3 LastModified-derived candidate, if any.
+        s3ctx: Optional S3 context for remote media localization.
+        use_exiftool: Whether embedded metadata should be sampled with exiftool.
+        exiftool_cmd: Exiftool command to invoke when sampling metadata.
+        s3_key_from_rel: Optional helper for converting relative paths to S3 keys.
+        ensure_s3_media_local: Optional helper for localizing S3 media files.
+
+    Returns:
+        A tuple of the resolved candidate and a flag indicating whether it came from cache.
+    """
     metadata_target = resolve_metadata_target(
         media_files,
         filename_candidate=filename_candidate,
@@ -86,11 +122,9 @@ def resolve_metadata_date_candidate(
         media_details[metadata_target] = details
 
     cache_entry = details.cache_entry
-    cached_metadata_date = parse_date_text(
-        str(cache_entry.get("metadata_date") or "") if cache_entry is not None else None
-    )
+    cached_metadata_date = parse_date_text(text_field(cache_entry, "metadata_date"))
     if cached_metadata_date is not None:
-        metadata_source = str(cache_entry.get("metadata_source") or "") if cache_entry else ""
+        metadata_source = text_field(cache_entry, "metadata_source")
         return (
             SetDateCandidate(
                 date=cached_metadata_date,
@@ -146,6 +180,18 @@ def resolve_created_date_candidate(
     metadata_candidate: SetDateCandidate | None,
     metadata_from_cache: bool,
 ) -> tuple[dt.date, str, Path | None]:
+    """Pick the final created-date value and explain how it was resolved.
+
+    Args:
+        fallback_date: Date string used when no other candidate is available.
+        filename_candidate: Earliest filename-derived date candidate, if any.
+        last_modified_candidate: Earliest S3 LastModified-derived candidate, if any.
+        metadata_candidate: Embedded-metadata candidate, if any.
+        metadata_from_cache: Whether the metadata candidate came from cache.
+
+    Returns:
+        A tuple of resolved date, resolution label, and source file path.
+    """
     if filename_candidate is not None:
         return filename_candidate.date, "filename", filename_candidate.media_file
     if last_modified_candidate is not None:
@@ -169,6 +215,16 @@ def build_set_date_discrepancy_note(
     filename_candidate: SetDateCandidate | None,
     metadata_candidate: SetDateCandidate | None,
 ) -> str | None:
+    """Build a note when filename and metadata dates differ meaningfully.
+
+    Args:
+        media_set: Media-set object describing the current group.
+        filename_candidate: Earliest filename-derived date candidate, if any.
+        metadata_candidate: Embedded-metadata candidate, if any.
+
+    Returns:
+        A human-readable discrepancy note or ``None`` when no note is needed.
+    """
     if metadata_candidate is None or filename_candidate is None:
         return None
 
@@ -193,6 +249,14 @@ def record_created_date_resolution(
     created_date: dt.date,
     resolved_via: str,
 ) -> None:
+    """Persist the chosen created-date resolution back into the cache entry.
+
+    Args:
+        media_details: Cache details keyed by media file path.
+        created_file: Media file whose cache entry should be updated.
+        created_date: Final created date that was resolved.
+        resolved_via: Label describing which candidate won.
+    """
     if created_file is None:
         return
     details = media_details.get(created_file)
@@ -216,6 +280,23 @@ def build_set_date_info(
     s3_key_from_rel: Callable[[str, str], str] | None = None,
     ensure_s3_media_local: Callable[[Any, Path], Any] | None = None,
 ) -> SetDateInfo:
+    """Resolve and package the final set-date information for a media set.
+
+    Args:
+        media_set: Media-set object describing the current group.
+        fallback_date: Date string used when no other candidate is available.
+        unsorted_root: Root directory for unsorted media.
+        inventory: Optional inventory data keyed by relative path.
+        media_metadata: Cached S3 metadata keyed by S3 object key.
+        s3ctx: Optional S3 context for remote media localization.
+        use_exiftool: Whether embedded metadata should be sampled with exiftool.
+        exiftool_cmd: Exiftool command to invoke when sampling metadata.
+        s3_key_from_rel: Optional helper for converting relative paths to S3 keys.
+        ensure_s3_media_local: Optional helper for localizing S3 media files.
+
+    Returns:
+        A ``SetDateInfo`` payload summarizing the resolved date and provenance.
+    """
     filename_candidates, last_modified_candidates, media_details = collect_set_date_candidates(
         media_set.media_files,
         unsorted_root=unsorted_root,

@@ -1,24 +1,41 @@
-"""Media-discovery entrypoints for the unsorted-media sorter."""
+"""Media-discovery entrypoints for the unsorted-media sorter.
+
+The helpers in this module scan local or S3-backed media roots and group files into the set
+structures consumed by the sorter.
+"""
 
 from __future__ import annotations
 
 import os
 import subprocess
 from pathlib import Path
+from importlib import import_module
 
-from ihv_sorter.models import MediaSet, S3Context
-from ihv_sorter.scan_discovery_sources import (
-    IMAGE_EXTS,
-    MEDIA_EXTS,
-    VIDEO_EXTS,
-    build_drone_source_sets,
-    build_generic_folder_sets,
-    build_i360_video_sets,
-    canonical_i360_video_key,
-)
+from .models import MediaSet, S3Context
+
+# Load the sibling discovery helpers through the package loader so this module remains
+# importable under the path-based test harness used in this repository.
+SCAN_DISCOVERY_SOURCES = import_module("scripts.ihv_sorter.scan_discovery_sources")
+
+IMAGE_EXTS = SCAN_DISCOVERY_SOURCES.IMAGE_EXTS
+MEDIA_EXTS = SCAN_DISCOVERY_SOURCES.MEDIA_EXTS
+VIDEO_EXTS = SCAN_DISCOVERY_SOURCES.VIDEO_EXTS
+build_drone_source_sets = SCAN_DISCOVERY_SOURCES.build_drone_source_sets
+build_generic_folder_sets = SCAN_DISCOVERY_SOURCES.build_generic_folder_sets
+build_i360_video_sets = SCAN_DISCOVERY_SOURCES.build_i360_video_sets
+canonical_i360_video_key = SCAN_DISCOVERY_SOURCES.canonical_i360_video_key
 
 
 def collect_media_files(root: Path, recursive: bool = True) -> list[Path]:
+    """Collect media files from a local tree.
+
+    Args:
+        root: Directory to scan.
+        recursive: Whether to recurse into subdirectories.
+
+    Returns:
+        Media files sorted by file name.
+    """
     files: list[Path] = []
     iterator = root.rglob("*") if recursive else root.glob("*")
 
@@ -85,6 +102,16 @@ def discover_sets_from_s3(
     max_sets: int = 0,
     include_sources: set[str] | None = None,
 ) -> list[MediaSet]:
+    """Discover media sets from an S3 context.
+
+    Args:
+        s3ctx: S3-backed discovery context.
+        max_sets: Maximum number of sets to return, or ``0`` for no limit.
+        include_sources: Optional lowercase source-name filter.
+
+    Returns:
+        Discovered media sets in source order.
+    """
     sets: list[MediaSet] = []
 
     rel_keys: list[str] = []
@@ -92,7 +119,7 @@ def discover_sets_from_s3(
     prefix_with_slash = f"{prefix}/" if prefix else ""
     for key in s3ctx.keys:
         if prefix_with_slash and key.startswith(prefix_with_slash):
-            rel = key[len(prefix_with_slash) :]
+            rel = key[len(prefix_with_slash):]
         else:
             rel = key
         rel = rel.strip("/")
@@ -150,9 +177,9 @@ def discover_sets_from_s3(
                     and Path(rel).suffix.lower() in MEDIA_EXTS
                 ]
                 if child_root_media:
-                    child_media_files[s3ctx.virtual_root / source_name / child] = (
-                        child_root_media
-                    )
+                    child_media_files[
+                        s3ctx.virtual_root / source_name / child
+                    ] = child_root_media
 
             loose_media = [
                 s3ctx.virtual_root / rel
@@ -195,6 +222,16 @@ def discover_sets(
     max_sets: int = 0,
     include_sources: set[str] | None = None,
 ) -> list[MediaSet]:
+    """Discover media sets from a local unsorted-media tree.
+
+    Args:
+        unsorted_root: Root directory to scan.
+        max_sets: Maximum number of sets to return, or ``0`` for no limit.
+        include_sources: Optional lowercase source-name filter.
+
+    Returns:
+        Discovered media sets in source order.
+    """
     sets: list[MediaSet] = []
     source_dirs = [path for path in sorted(unsorted_root.iterdir()) if path.is_dir()]
 

@@ -1,30 +1,13 @@
 #!/usr/bin/env python3
-"""
-Extract frames from video files for use in COLMAP reconstruction.
+"""Extract video frames for COLMAP preprocessing.
 
-Supports:
-- Multiple video formats (mp4, mov, avi, etc. - anything ffmpeg can read)
-- Configurable frame extraction rate (fps or frame interval)
-- Quality control via output format and quality settings
-- Parallel processing for multiple videos
+This helper is used both as a checked-in script and as the copy baked into the COLMAP runtime
+image so local preprocessing and in-cluster execution share the same frame selection behavior.
 
-This file serves two roles:
-- it is the standalone local helper under ``splat/scripts/python/``
-- it is copied into the COLMAP runtime image at ``/opt/splat/scripts/extract_video_frames.py``
-  so local preprocessing and in-cluster execution share the same frame-selection logic
-
-Usage:
-    # Extract 1 frame per second
-    python3 extract_video_frames.py --input video.mp4 --output frames/ --fps 1
-
-    # Extract every 30th frame
-    python3 extract_video_frames.py --input video.mp4 --output frames/ --interval 30
-
-    # Extract from multiple videos (combine into single frame set)
-    python3 extract_video_frames.py --input vid1.mp4 vid2.mp4 --output frames/ --fps 2
-
-    # Extract with quality settings
-    python3 extract_video_frames.py --input video.mp4 --output frames/ --fps 1 --quality 95
+Typical usage:
+        python3 extract_video_frames.py --input video.mp4 --output frames/ --fps 1
+        python3 extract_video_frames.py --input video.mp4 --output frames/ --interval 30
+        python3 extract_video_frames.py --input vid1.mp4 vid2.mp4 --output frames/ --fps 2
 """
 
 import argparse
@@ -33,8 +16,12 @@ import sys
 from pathlib import Path
 
 
-def log(msg):
-    """Log a message to stderr with a consistent prefix."""
+def log(msg: str) -> None:
+    """Log a message to stderr.
+
+    Args:
+        msg: Message text to emit.
+    """
     print(f"[extract_frames] {msg}", file=sys.stderr)
 
 
@@ -46,16 +33,18 @@ def extract_frames_ffmpeg(
     quality: int = 95,
     prefix: str = "frame",
 ) -> bool:
-    """
-    Extract frames from a video using ffmpeg.
+    """Extract frames from a video using ffmpeg.
 
     Args:
-        input_video: Path to input video file
-        output_dir: Directory to save extracted frames
-        fps: Target frame rate (frames per second) - mutually exclusive with interval
-        interval: Extract every Nth frame - mutually exclusive with fps
-        quality: JPEG quality (1-100, higher is better)
-        prefix: Prefix for output frame filenames
+        input_video: Path to the source video file.
+        output_dir: Directory where extracted frames should be written.
+        fps: Target frame rate in frames per second.
+        interval: Extract every Nth frame instead of using fps.
+        quality: JPEG quality from 1 to 100.
+        prefix: Prefix for output frame filenames.
+
+    Returns:
+        True when frame extraction succeeds, otherwise False.
     """
     output_dir.mkdir(parents=True, exist_ok=True)
 
@@ -100,7 +89,15 @@ def extract_frames_ffmpeg(
 
 
 def get_video_info(video_path: Path):
-    """Get video metadata using ffprobe."""
+    """Get video metadata using ffprobe.
+
+    Args:
+        video_path: Path to the video file to inspect.
+
+    Returns:
+        A dictionary with fps, duration, and frame_count values when probing succeeds,
+        otherwise ``None``.
+    """
     cmd = [
         "ffprobe",
         "-v",
@@ -141,7 +138,7 @@ def get_video_info(video_path: Path):
 
 
 def main():
-    """CLI entrypoint: extract frames from one or more videos using ffmpeg."""
+    """Run the CLI entrypoint for frame extraction."""
     parser = argparse.ArgumentParser(
         description="Extract frames from video files for COLMAP reconstruction"
     )

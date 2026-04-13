@@ -1,7 +1,91 @@
 # Changelog
 
+## 2026-04-13
+
+- **MCP HTTP route-preparation helper**: Consolidate the shared auth-and-parse preamble in
+  [mcp/src/ihv/mcp_server_http.py](mcp/src/ihv/mcp_server_http.py) so the search and fetch
+  routes share one request-preparation helper.
+- **MCP HTTP parsing wrapper consolidation**: Inline the thin search/fetch request parsing
+  wrappers in [mcp/src/ihv/mcp_server_http.py](mcp/src/ihv/mcp_server_http.py) and trim the
+  now-redundant helper tests so the HTTP routes parse their payloads directly.
+- **Sorter shared field-extraction helper**: Move the repeated safe dict/text/int access logic
+  out of [scripts/ihv_sorter/reporting.py](scripts/ihv_sorter/reporting.py) into
+  [scripts/ihv_sorter/field_extraction.py](scripts/ihv_sorter/field_extraction.py), then update
+  the set-date and KMZ helpers to use the shared module.
+- **Sorter runtime/GPS/model docstrings**: Add Google-style docstrings to
+  [scripts/ihv_sorter/runtime.py](scripts/ihv_sorter/runtime.py),
+  [scripts/ihv_sorter/gps_parsing.py](scripts/ihv_sorter/gps_parsing.py), and
+  [scripts/ihv_sorter/models.py](scripts/ihv_sorter/models.py) so the runtime, spatial lookup,
+  and dataclass helpers are documented.
+- **Sorter discovery/inventory docstrings**: Add Google-style docstrings to
+  [scripts/ihv_sorter/scan_discovery.py](scripts/ihv_sorter/scan_discovery.py) and
+  [scripts/ihv_sorter/scan_inventory.py](scripts/ihv_sorter/scan_inventory.py) so the media
+  discovery and inventory helpers are documented.
+- **Sorter GPS localization docstrings**: Add Google-style docstrings to
+  [scripts/ihv_sorter/gps_localization.py](scripts/ihv_sorter/gps_localization.py) so the S3
+  localization and cleanup helpers are documented.
+- **Sorter set-date cache docstrings**: Add Google-style docstrings to
+  [scripts/ihv_sorter/set_date_cache.py](scripts/ihv_sorter/set_date_cache.py) so the cache
+  helpers, candidate builders, and dataclasses are documented.
+- **Sorter set-date resolution docstrings**: Add Google-style docstrings to
+  [scripts/ihv_sorter/set_date_resolution.py](scripts/ihv_sorter/set_date_resolution.py) so the
+  date-resolution helpers and dataclass are documented.
+- **Sorter GPS assignment docstrings**: Add Google-style docstrings to
+  [scripts/ihv_sorter/gps_assignment.py](scripts/ihv_sorter/gps_assignment.py) so the core
+  assignment helpers and progress protocol are documented.
+- **Splat Blender docstring slice**: Add Google-style docstrings to the Blender addon in
+  [splat/nerfstudio_blender.py](splat/nerfstudio_blender.py), covering the camera export and
+  import operators plus the UI panels.
+- **Splat Python docstring slice**: Add Google-style docstrings to the smaller splat Python
+  utilities in
+  [splat/scripts/python/extract_video_frames.py](splat/scripts/python/extract_video_frames.py),
+  [splat/scripts/python/submit_scene_manifest.py](splat/scripts/python/submit_scene_manifest.py),
+  and [splat/scripts/storage/blocks_prefixes.py](splat/scripts/storage/blocks_prefixes.py).
+- **Splat helper doc comment pass**: Add descriptive comments to the shared COLMAP and trainer
+  shell helper bundles in
+  [splat/images/colmap-runner/colmap_helpers.sh](splat/images/colmap-runner/colmap_helpers.sh)
+  and
+  [splat/images/splat-trainer/nerfstudio_helpers.sh](splat/images/splat-trainer/nerfstudio_helpers.sh),
+  continuing the splat documentation slice.
+- **Sorter GPS dispatch helper**: Collapse the repeated S3-vs-local branching in
+  [scripts/ihv_sorter/gps_assignment.py](scripts/ihv_sorter/gps_assignment.py) behind one
+  shared dispatcher and cover the refactor with focused orchestration tests.
+- **Sorter S3 KMZ source migration**: Update the ad hoc and nightly sorter launch paths so the
+  pod selects the newest `IHV*.kmz` object under `IHV_UPLOAD/GIS/IHV`, extracts the KML
+  placemarks in-cluster, and keeps the focused helper-script regression slice green
+  (`4 passed`).
+- **Shared splat staging helper**: Collapse the duplicated image-input and local-scratch setup
+  into `splat/images/splat-trainer/pipeline_common.sh`, then switch both the COLMAP and trainer
+  entrypoints to the shared staging flow and cover it with a focused regression test
+  (`9 passed`).
+- **Splat docstring pass**: Add Google-style docstrings to the shared splat pipeline helpers
+  and the KMZ helper module as the first documentation slice, then leave the remaining splat
+  helper scripts for the next pass.
+- **Shared sorter launcher helper**: Extract the duplicated sorter ConfigMap asset-packaging
+  logic into `mcp/scripts/sort_unsorted_common.sh`, then have both sorter launchers source it
+  and add direct regression coverage for the shared helper.
+
 ## 2026-04-12
 
+- **Sorter set report docstrings**: Add Google-style docstrings to
+  [scripts/ihv_sorter/set_reports.py](scripts/ihv_sorter/set_reports.py) so the per-set routing
+  and record builders are documented.
+- **Sorter orchestration docstrings**: Add Google-style docstrings to
+  [scripts/ihv_sorter/orchestration.py](scripts/ihv_sorter/orchestration.py) so the entrypoint
+  progress, discovery, reporting, and inventory helpers are documented.
+- **Sorter reporting docstrings**: Add Google-style docstrings to
+  [scripts/ihv_sorter/reporting.py](scripts/ihv_sorter/reporting.py) so the plaintext and JSON
+  report helpers are documented.
+- **Sorter exiftool container**: Add `mcp/Dockerfile.sort-unsorted`, update the sorter Job and
+  CronJob templates to use a configurable `SORTER_IMAGE`, document the local build tag flow in
+  the README files, and keep the focused helper-script regression slice green (`3 passed`).
+- **Sorter in-cluster launcher repair**: Update `scripts/trigger_sort_unsorted_job.sh`,
+  `mcp/scripts/install_sort_unsorted_cronjob.sh`, `mcp/k8s/sort-unsorted-job.yaml`, and
+  `mcp/k8s/sort-unsorted-cronjob.yaml` so the ad hoc and nightly sorter launch paths accept
+  dated `GIS/*.kmz` exports, stage the split `scripts/ihv_sorter/*.py` helper package into the
+  asset ConfigMap, keep the focused helper-script regression slice green (`2 passed`), and
+  successfully relaunch the ad hoc in-cluster sorter as Job `ihv-sort-unsorted-20260412230702`
+  in namespace `ihv-cenic`.
 - **Sorter destination-path builder split**: Move the duplicated `IHV_BLOCKS/...` path assembly
   out of the set-level and chunk-level destination helpers in
   `scripts/ihv_sorter/set_reports.py` into one shared builder, preserve the current folder-set

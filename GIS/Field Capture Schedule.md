@@ -6,7 +6,7 @@ and acreage into repeatable drone-flight and i360-recording plans.
 ## Inputs
 
 - Sensor blocks come from [IHV Sensors - Sheet1.csv](IHV%20Sensors%20-%20Sheet1.csv).
-- Block acreage and styling come from [IHV.kmz](IHV.kmz).
+- Block acreage and styling come from the current checked-in `IHV*.kmz` export in this folder.
 - Estimated flight time is anchored to recent photogrammetry routes over `P` and `Ca`:
   `52 minutes / 10.79 acres`, or about `4.82 minutes per acre`.
 - Published estimates keep `P = 21 minutes` and `Ca = 31 minutes` as measured values, then

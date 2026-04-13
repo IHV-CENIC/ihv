@@ -38,9 +38,22 @@ def load_module_from_path(
     assert spec is not None
     assert spec.loader is not None
     module = importlib.util.module_from_spec(spec)
-    with patch.dict(sys.modules, stub_modules or {}, clear=False):
+    package_parts = module_name.split(".")[:-1]
+    package_modules: dict[str, types.ModuleType] = {}
+    package_path = module_path.parent
+    for package_name in reversed(package_parts):
+        package_module = types.ModuleType(package_name)
+        package_module.__path__ = [str(package_path)]
+        package_modules[package_name] = package_module
+        package_path = package_path.parent
+
+    with patch.dict(sys.modules, {**package_modules, **(stub_modules or {})}, clear=False):
         sys.modules[module_name] = module
         spec.loader.exec_module(module)
+        parent_name = module_name.rpartition(".")[0]
+        if parent_name:
+            parent_module = sys.modules[parent_name]
+            setattr(parent_module, module_name.rpartition(".")[2], module)
     return module
 
 

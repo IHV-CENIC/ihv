@@ -47,14 +47,8 @@ main() {
 	# Record environment + key versions into logs for reproducibility.
 	write_versions_json "/work/logs/versions.json"
 
-	local images_dir="${IMAGES_DIR:-}"
-	if [[ -z "$images_dir" ]]; then
-		if [[ -n "${RUN_ID:-}" ]]; then
-			images_dir="/work/input/${RUN_ID}/images"
-		else
-			images_dir="/work/input/images"
-		fi
-	fi
+	prepare_image_inputs
+	local images_dir="${PIPELINE_IMAGES_DIR}"
 	local staging_images_dir="$images_dir"
 	local colmap_root="${COLMAP_OUTPUT_DIR:-/work/colmap}"
 	local colmap_persist_dir="${COLMAP_PERSIST_DIR:-}"
@@ -62,15 +56,13 @@ main() {
 	local sparse="${colmap_root%/}/sparse"
 	local use_local_scratch="0"
 	local scratch_root=""
-	local scratch_images=""
 	local scratch_colmap=""
 
 	if [[ "${LOCAL_SCRATCH:-0}" == "1" && -d /scratch ]]; then
 		use_local_scratch="1"
 		scratch_root="/scratch/${RUN_ID:-colmap}"
-		scratch_images="${scratch_root%/}/images"
 		scratch_colmap="${scratch_root%/}/colmap"
-		mkdir -p "$scratch_images" "$scratch_colmap"
+		mkdir -p "$scratch_colmap"
 		colmap_root="$scratch_colmap"
 		db="${colmap_root%/}/database.db"
 		sparse="${colmap_root%/}/sparse"

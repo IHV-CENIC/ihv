@@ -5,6 +5,7 @@ from __future__ import annotations
 import io
 import tempfile
 import unittest
+from contextlib import nullcontext
 from pathlib import Path
 from unittest.mock import patch
 
@@ -139,6 +140,103 @@ class SortUnsortedMediaOrchestrationTests(unittest.TestCase):
             ORCHESTRATION.media_files_for_analysis(media_set, max_files_per_set=2),
             media_set.media_files[:2],
         )
+
+    def test_assign_media_file_to_block_uses_shared_s3_dispatch(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            temp_root = Path(temp_dir)
+            media_file = temp_root / "clip.mp4"
+            media_file.write_text("clip", encoding="utf-8")
+            s3ctx = MODELS.S3Context(
+                bucket="ihv-cenic",
+                prefix="IHV_UPLOAD/_unsorted",
+                endpoint_url=None,
+                virtual_root=Path("/__s3__/ihv-cenic/IHV_UPLOAD/_unsorted"),
+                temp_root=temp_root,
+                keys=[],
+                key_set=set(),
+                object_map={},
+            )
+            localized_media = temp_root / "localized.mp4"
+            assignment = object()
+
+            with (
+                patch.object(
+                    GPS_ASSIGNMENT.LOCALIZATION,
+                    "ensure_s3_media_local",
+                    return_value=nullcontext(localized_media),
+                ) as ensure_local,
+                patch.object(
+                    GPS_ASSIGNMENT,
+                    "assign_file_to_block",
+                    return_value=assignment,
+                ) as assign_file_to_block,
+            ):
+                result = GPS_ASSIGNMENT.assign_media_file_to_block(
+                    media_file,
+                    s3ctx=s3ctx,
+                    block_polygons={},
+                    use_exiftool=False,
+                    exiftool_cmd="exiftool",
+                    sample_every=1,
+                    max_points=0,
+                    block_bounds=None,
+                )
+
+            self.assertIs(result, assignment)
+            ensure_local.assert_called_once_with(s3ctx, media_file)
+            assign_file_to_block.assert_called_once_with(
+                localized_media,
+                {},
+                use_exiftool=False,
+                exiftool_cmd="exiftool",
+                sample_every=1,
+                max_points=0,
+                block_bounds=None,
+            )
+
+    def test_load_folder_sidecar_points_dispatches_on_s3_context(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            temp_root = Path(temp_dir)
+            media_set = MODELS.MediaSet(
+                source="M3M",
+                mode="folder-set",
+                set_path=temp_root / "M3M" / "set",
+                media_files=[],
+            )
+            s3ctx = MODELS.S3Context(
+                bucket="ihv-cenic",
+                prefix="IHV_UPLOAD/_unsorted",
+                endpoint_url=None,
+                virtual_root=Path("/__s3__/ihv-cenic/IHV_UPLOAD/_unsorted"),
+                temp_root=temp_root,
+                keys=[],
+                key_set=set(),
+                object_map={},
+            )
+
+            with (
+                patch.object(
+                    GPS_ASSIGNMENT.LOCALIZATION,
+                    "parse_folder_sidecar_points_s3",
+                    return_value=[(-122.6, 38.2)],
+                ) as parse_s3,
+                patch.object(
+                    GPS_ASSIGNMENT,
+                    "parse_folder_sidecar_points",
+                    return_value=[(-121.0, 37.0)],
+                ) as parse_local,
+            ):
+                self.assertEqual(
+                    GPS_ASSIGNMENT.load_folder_sidecar_points(media_set, s3ctx=s3ctx),
+                    [(-122.6, 38.2)],
+                )
+                self.assertEqual(
+                    GPS_ASSIGNMENT.load_folder_sidecar_points(media_set, s3ctx=None),
+                    [(-121.0, 37.0)],
+                )
+
+            parse_s3.assert_called_once_with(s3ctx, media_set.set_path)
+            parse_local.assert_called_once_with(media_set.set_path)
 
     def test_process_media_set_for_report_trims_assignments_and_updates_progress(self) -> None:
         unsorted_root = Path("/__tmp__")

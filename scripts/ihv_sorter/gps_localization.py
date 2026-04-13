@@ -1,4 +1,8 @@
-"""GPS S3 localization and download helpers for the sorter."""
+"""GPS S3 localization and download helpers for the sorter.
+
+These helpers translate virtual media paths into S3 downloads, clean up temporary copies,
+and parse folder-sidecar GPS points from S3-backed media sets.
+"""
 
 from __future__ import annotations
 
@@ -17,10 +21,28 @@ S3_DOWNLOAD_RETRY_DELAYS_SECONDS = (1.0, 2.0)
 
 
 def rel_posix_from_virtual(path: Path, virtual_root: Path) -> str:
+    """Convert a virtual media path into a relative POSIX path.
+
+    Args:
+        path: Path inside the virtual media tree.
+        virtual_root: Root path used for the virtual media tree.
+
+    Returns:
+        The relative path expressed with POSIX separators.
+    """
     return path.relative_to(virtual_root).as_posix()
 
 
 def s3_key_from_rel(prefix: str, rel_posix: str) -> str:
+    """Join an S3 prefix and relative path into a single object key.
+
+    Args:
+        prefix: S3 prefix that anchors the media tree.
+        rel_posix: Relative path expressed with POSIX separators.
+
+    Returns:
+        The normalized S3 object key.
+    """
     rel = rel_posix.strip("/")
     if prefix:
         return f"{prefix.rstrip('/')}/{rel}" if rel else prefix.rstrip("/")
@@ -28,6 +50,18 @@ def s3_key_from_rel(prefix: str, rel_posix: str) -> str:
 
 
 def s3_download_rel(s3ctx: S3Context, rel_posix: str) -> Path:
+    """Download one relative media path into the S3 temp root.
+
+    Args:
+        s3ctx: S3 context describing the source bucket and temp root.
+        rel_posix: Relative path to download.
+
+    Returns:
+        The local path to the downloaded file.
+
+    Raises:
+        RuntimeError: If the AWS CLI copy fails after the configured retries.
+    """
     rel = rel_posix.strip("/")
     local_path = s3ctx.temp_root / rel
     if local_path.exists():
@@ -72,6 +106,12 @@ def s3_download_rel(s3ctx: S3Context, rel_posix: str) -> Path:
 
 
 def cleanup_local_temp_path(temp_root: Path, target_path: Path) -> None:
+    """Delete a temporary file and prune now-empty parent directories.
+
+    Args:
+        temp_root: Root temporary directory that should be preserved.
+        target_path: File path to delete.
+    """
     if target_path.exists():
         target_path.unlink()
 
@@ -86,6 +126,15 @@ def cleanup_local_temp_path(temp_root: Path, target_path: Path) -> None:
 
 @contextmanager
 def ensure_s3_media_local(s3ctx: S3Context, virtual_media_file: Path) -> Iterator[Path]:
+    """Yield a local copy of a virtual media file and its sidecars.
+
+    Args:
+        s3ctx: S3 context describing the source bucket and temp root.
+        virtual_media_file: Media file path in the virtual tree.
+
+    Yields:
+        The local media file path inside the temporary download root.
+    """
     rel = rel_posix_from_virtual(virtual_media_file, s3ctx.virtual_root)
     local_media = s3_download_rel(s3ctx, rel)
     downloaded_paths = [local_media]
@@ -112,6 +161,15 @@ def parse_folder_sidecar_points_s3(
     s3ctx: S3Context,
     virtual_folder: Path,
 ) -> list[tuple[float, float]]:
+    """Parse folder-sidecar GPS points from media that lives in S3.
+
+    Args:
+        s3ctx: S3 context describing the source bucket and temp root.
+        virtual_folder: Folder path in the virtual tree.
+
+    Returns:
+        Parsed longitude/latitude points from the first usable sidecar file, or an empty list.
+    """
     folder_rel = rel_posix_from_virtual(virtual_folder, s3ctx.virtual_root).strip("/")
     folder_prefix = f"{folder_rel}/" if folder_rel else ""
 

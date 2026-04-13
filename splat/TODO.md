@@ -23,10 +23,10 @@ This doc only tracks remaining work. Completed milestones are recorded in CHANGE
 ## Current status
 
 - COLMAP runner rebuilt with EGL/GL deps + headless OpenGL envs; canonical pullable tag:
-  `gitlab-registry.nrp-nautilus.io/ihv-cenic/ihv/colmap-runner:20260317-colmapfix2`
+  `gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/colmap-runner:20260317-colmapfix2`
 - COLMAP job template now mounts `colmap-config-threads` and sets
   `COLMAP_CONFIG_PATH=/work/config/colmap.yaml` by default.
-- Build context available via GitLab repo (`https://gitlab.nrp-nautilus.io/ihv-cenic/ihv.git`)
+- Build context available via GitLab repo (`https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv.git`)
   for in-cluster Kaniko builds.
 
 Helper: use `./splat/scripts/check_job.sh <job> <ns>` for quick status/log tails.
@@ -124,7 +124,7 @@ Helper: use `./splat/scripts/check_job.sh <job> <ns>` for quick status/log tails
         RGB images instead of the full mixed M3M prefix - Fresh validation reruns
         `20260326-ptest7` and `20260326-ptest8` confirmed the checked-in scene config reaches
         the cluster, but they still ran the old
-        `gitlab-registry.nrp-nautilus.io/ihv-cenic/ihv/colmap-runner:20260318-colmapfix6`
+        `gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/colmap-runner:20260318-colmapfix6`
         image, so the new sync-filter logic in `splat/images/colmap-runner/run_colmap.sh` will
         not take effect until that image is rebuilt and published.
   - [x] run a fresh CUDA-enabled COLMAP job
@@ -136,7 +136,7 @@ Helper: use `./splat/scripts/check_job.sh <job> <ns>` for quick status/log tails
     - [x] when finished, copy inputs/outputs to
           s3:ihv-cenic/\_splat/BLOCKS/P/2025-10-02/m3m/DJI_202510021649_002/
     - Verified rerun `20260327-ptest10` used image
-      `gitlab-registry.nrp-nautilus.io/ihv-cenic/ihv/colmap-runner:20260326-colmapfix8`,
+      `gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/colmap-runner:20260326-colmapfix8`,
       processed `202` RGB images from local scratch, logged
       `Running COLMAP exhaustive matching`, kept GPU SIFT enabled
       (`NVIDIA device detected; keeping SiftExtraction/SiftMatching GPU flags`), uploaded
@@ -176,7 +176,7 @@ Helper: use `./splat/scripts/check_job.sh <job> <ns>` for quick status/log tails
       - [x] increase COLMAP thread counts for unordered preset (sift/match threads = 8)
       - [x] add EGL/GL dependencies to colmap-runner for headless OpenGL
       - [x] rebuild colmap-runner via in-cluster Kaniko using GitLab repo
-            (`gitlab-registry.nrp-nautilus.io/ihv-cenic/ihv-splat/colmap-runner:20260119-134614`)
+            (`gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv-splat/colmap-runner:20260119-134614`)
       - [x] wire colmap-config-threads ConfigMap + COLMAP_CONFIG_PATH into colmap-sfm.job.yaml
             to avoid manual patching
       - [x] add COLMAP image/version log markers and optional verify_run image check
@@ -190,27 +190,27 @@ Helper: use `./splat/scripts/check_job.sh <job> <ns>` for quick status/log tails
             `stream ID ... INTERNAL_ERROR`; the checked-in build jobs now use `mirror.gcr.io`
             plus Kaniko image-download retries; rerun `build-colmap-20260326-165855` completed
             and published
-            `gitlab-registry.nrp-nautilus.io/ihv-cenic/ihv/colmap-runner:20260326-colmapfix8`
+            `gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/colmap-runner:20260326-colmapfix8`
       - attempted runs `20260316-174646` and `20260316-175132` submitted cleanly but hit
         `ImagePullBackOff` with `insufficient_scope` pulling
-        `gitlab-registry.nrp-nautilus.io/ihv-cenic/ihv-splat/colmap-runner:*`; default scene
+        `gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv-splat/colmap-runner:*`; default scene
         configs were temporarily switched to `ordingj/ihv-splat`, but the canonical target is
-        `ihv-cenic/ihv`; canonical rebuild `build-colmap-20260316-205637` failed because
+        `ihv-cenic1/ihv`; canonical rebuild `build-colmap-20260316-205637` failed because
         `splat/images/colmap-runner/Dockerfile` still copied the moved extractor from the stale
         path `scripts/extract_video_frames.py` instead of
         `scripts/python/extract_video_frames.py` - rerun `build-colmap-20260316-212754` from
         the uploaded S3 build context proved the Dockerfile fix works, but the final `skopeo`
         push still fails with `401                   insufficient_scope` on
-        `repository:ihv-cenic/ihv/colmap-runner:pull,push` - follow-up probe
+        `repository:ihv-cenic1/ihv/colmap-runner:pull,push` - follow-up probe
         `registry-push-probe` showed the same push denial even with `gitlab-git-ihv-cenic`
         rebuilt from `gitlab-git-ihv-cenic`; rerun `build-colmap-20260316-224511` with the
         `ihv-cenic` password-backed registry secret published
-        `gitlab-registry.nrp-nautilus.io/ihv-cenic/ihv/colmap-runner:20260317-colmapfix2`, and
+        `gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/colmap-runner:20260317-colmapfix2`, and
         a fresh pull test completed successfully - rerun `20260317-ptest1` proved the earlier
         `No images found` failure is gone, but the next blocker is
         `/opt/splat/bin/run_colmap.sh: line 479: rsync: command not found` during the
         local-scratch copy step; rerun `20260317-ptest3` with
-        `gitlab-registry.nrp-nautilus.io/ihv-cenic/ihv/colmap-runner:20260317-colmapfix4` fixed
+        `gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/colmap-runner:20260317-colmapfix4` fixed
         the staging order and got through S3 download -> PVC staging -> local scratch copy.
         Follow-up validation found `0` in-container `ffmpeg` decode failures across all `202`
         JPGs, and reduced `colmap feature_extractor` runs succeeded for both the `9`
@@ -219,7 +219,7 @@ Helper: use `./splat/scripts/check_job.sh <job> <ns>` for quick status/log tails
         unreadable files aside before COLMAP. Rerun `20260318-ptest4` exposed a validator bug
         where `ffmpeg` consumed stdin inside the `find -print0` loop and truncated a later
         filename during the quarantine `mv`; rebuilt image
-        `gitlab-registry.nrp-nautilus.io/ihv-cenic/ihv/colmap-runner:20260318-colmapfix6` added
+        `gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/colmap-runner:20260318-colmapfix6` added
         `-nostdin`, and rerun `20260318-ptest5` completed the full P-block COLMAP stage
         successfully and uploaded artifacts to
         `s3://ihv-cenic/_splat/BLOCKS/P/2025-10-02/m3m/DJI_202510021649_002/20260318-ptest5/`. -
@@ -235,7 +235,7 @@ Helper: use `./splat/scripts/check_job.sh <job> <ns>` for quick status/log tails
         [splat/images/splat-trainer/run_train.sh](splat/images/splat-trainer/run_train.sh) and
         [splat/k8s/jobs/train-3dgs.job.yaml](splat/k8s/jobs/train-3dgs.job.yaml), and rebuilt
         into
-        `gitlab-registry.nrp-nautilus.io/ihv-cenic/ihv/splat-trainer:20260402-trainer-cache`.
+        `gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/splat-trainer:20260402-trainer-cache`.
         Operationally, `/work/input/20260318-ptest5/images` was remapped to a clean 193-image
         set derived from the primary sparse model while the polluted directory was preserved
         under `/work/input/20260318-ptest5/images_polluted_backup`. - Final replay completed
