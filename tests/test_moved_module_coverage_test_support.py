@@ -25,11 +25,15 @@ def _recreate_collection_if_requested(
     collection: str,
     recreate_collection: bool,
 ) -> None:
+    """Delete the collection in tests when the recreate flag is enabled."""
+
     if recreate_collection:
         client.delete_collection(collection)
 
 
 class _StubQdrantUpsertState:
+    """Minimal mutable state object used by the Qdrant helper test double."""
+
     def __init__(
         self,
         *,
@@ -46,6 +50,8 @@ def build_qdrant_helpers_stub(
     ensured: list[tuple[str, int]] | None = None,
     deleted_docs: list[str] | None = None,
 ):
+    """Build a lightweight Qdrant helper stub for moved-module coverage tests."""
+
     def _build_chunk_payload(
         chunk,
         *,

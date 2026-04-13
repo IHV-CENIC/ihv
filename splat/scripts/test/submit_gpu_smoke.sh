@@ -26,7 +26,8 @@ run_id="${RUN_ID:-$(date +%Y%m%d-%H%M%S)}"
 gpu_count="${TRAIN_GPU_COUNT:-1}"
 namespace="$K8S_NAMESPACE"
 
-# render templates a YAML file by substituting placeholders with env/config values.
+# Render the checked-in smoke-test Job template by replacing its placeholder tokens with the
+# current run/image settings.
 # Args:
 #   $1: template file path
 render() {

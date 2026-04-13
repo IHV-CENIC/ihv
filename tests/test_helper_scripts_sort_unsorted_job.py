@@ -20,6 +20,18 @@ SORTER_COMMON_HELPER = REPO_ROOT / "mcp" / "scripts" / "sort_unsorted_common.sh"
 
 
 class SortUnsortedJobScriptTests(unittest.TestCase):
+    """Cover the sorter job launcher and CronJob helper scripts."""
+
+    def test_install_cronjob_script_header_documents_configmap_packaging(self) -> None:
+        script_text = INSTALL_CRONJOB_SCRIPT.read_text(encoding="utf-8")
+
+        self.assertIn(
+            "Install or update the nightly in-cluster unsorted-media sorter CronJob.",
+            script_text,
+        )
+        self.assertIn("packages the sorter entrypoint plus the", script_text)
+        self.assertIn("Bundle the current sorter script plus helper modules", script_text)
+
     def _write_executable(self, path: Path, lines: list[str]) -> None:
         path.write_text("\n".join(lines) + "\n", encoding="utf-8")
         path.chmod(path.stat().st_mode | 0o111)

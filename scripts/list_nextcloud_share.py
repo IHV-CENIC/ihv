@@ -20,6 +20,8 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 
 
 def _as_record(entry) -> dict:
+    """Convert a WebDAV entry object into the serialized output record shape."""
+
     lm = entry.last_modified
     return {
         "path": entry.path,
@@ -30,6 +32,8 @@ def _as_record(entry) -> dict:
 
 
 def main() -> int:
+    """Parse CLI arguments, list the share contents, and emit the requested format."""
+
     from nextcloud_share import (
         NextcloudPublicShareWebDav,
         NextcloudShareError,

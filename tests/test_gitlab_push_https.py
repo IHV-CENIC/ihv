@@ -20,6 +20,19 @@ SOURCE_SCRIPT = REPO_ROOT / "scripts" / "gitlab_push_https.sh"
 class GitlabPushHttpsScriptTests(unittest.TestCase):
     """Validate repo-root resolution and remote construction."""
 
+    def test_script_header_documents_pat_workflow(self) -> None:
+        script_text = SOURCE_SCRIPT.read_text(encoding="utf-8")
+
+        self.assertIn(
+            (
+                "Push this repository to the NRP GitLab project over HTTPS using "
+                "repo-local PAT settings."
+            ),
+            script_text,
+        )
+        self.assertIn("VERIFY_ONLY=1 bash scripts/gitlab_push_https.sh", script_text)
+        self.assertIn("GITLAB_TOKEN", script_text)
+
     def test_script_uses_repo_local_env_and_ihv_cenic_remote(self) -> None:
         with tempfile.TemporaryDirectory() as temp_dir:
             temp_root = Path(temp_dir)
@@ -36,7 +49,7 @@ class GitlabPushHttpsScriptTests(unittest.TestCase):
                 "\n".join(
                     [
                         "GITLAB_URL=https://gitlab.nrp-nautilus.io",
-                        "GITLAB_USER=ihv-cenic",
+                        "GITLAB_USER=ihv-cenic1",
                         "GITLAB_TOKEN=test-token",
                     ]
                 )
@@ -90,8 +103,8 @@ class GitlabPushHttpsScriptTests(unittest.TestCase):
                 "Remote: https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv.git",
                 result.stdout,
             )
-            self.assertIn("GitLab user: ihv-cenic", result.stdout)
-            self.assertIn("Verified GitLab access for ihv-cenic", result.stdout)
+            self.assertIn("GitLab user: ihv-cenic1", result.stdout)
+            self.assertIn("Verified GitLab access for ihv-cenic1", result.stdout)
 
             log_lines = log_path.read_text(encoding="utf-8").splitlines()
             self.assertGreaterEqual(len(log_lines), 3)

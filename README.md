@@ -297,6 +297,16 @@ with shared script/module loading in `tests/test_helper_scripts_test_support.py`
 files for metadata/K8s helpers, Nextcloud helpers, scene-env defaults, splat build scripts, and
 splat trainer flows.
 
+The smaller first-party Python utilities under `scripts/` are expected to keep module and
+function Google-style docstrings current alongside that focused helper-script regression slice.
+Shell entrypoints and sourced helper libraries should likewise keep top-of-file purpose/usage
+comments current, with inline comments reserved for non-obvious shell control flow or backend
+selection decisions.
+
+Repo-wide enforcement for that documentation contract now lives in
+`tests/test_docstring_coverage.py`, which audits first-party Python modules, classes, and
+functions plus the maintained shell entrypoint/header comment set.
+
 ## GitLab push helper
 
 Use `scripts/gitlab_push_https.sh` when you need to push this repo to the NRP GitLab project

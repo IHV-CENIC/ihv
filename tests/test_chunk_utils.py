@@ -15,11 +15,15 @@ from ihv.chunk_utils import (
 
 @dataclass(frozen=True)
 class _Segment:
+    """Minimal segment record used to exercise token-overlap grouping."""
+
     label: str
     tokens: int
 
 
 class ChunkUtilsTests(unittest.TestCase):
+    """Exercise the shared chunk utility helpers."""
+
     def test_prepare_chunk_document_and_build_chunk_record_share_ids(self) -> None:
         document = prepare_chunk_document("./docs\\demo.pdf")
         chunk = build_chunk_record(

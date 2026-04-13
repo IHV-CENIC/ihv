@@ -14,6 +14,8 @@ from tests.test_ihv_module_loaders import load_ihv_source_module
 
 @dataclass(frozen=True)
 class FakeIndexingPathResult:
+    """Minimal stand-in for the runtime's indexing path result dataclass."""
+
     status: str
     doc_id: str | None
     chunks: int
@@ -52,6 +54,8 @@ def load_entrypoint_helpers(
 
 
 class IndexerEntrypointHelperTests(unittest.TestCase):
+    """Exercise the shared discovery-to-runtime indexer entrypoint helpers."""
+
     def test_resolve_file_extensions_copies_defaults_and_overrides(self) -> None:
         helpers = load_entrypoint_helpers("test_indexer_entrypoint_ext_module")
 

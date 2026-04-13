@@ -12,6 +12,8 @@ from tests.test_ihv_module_loaders import load_qdrant_helpers_with_recording_cli
 
 
 class QdrantHelperTests(unittest.TestCase):
+    """Exercise the shared Qdrant client and payload helpers."""
+
     def test_build_qdrant_client_uses_env_api_key_and_integer_timeout(self) -> None:
         qdrant_helpers, fake_client_type = load_qdrant_helpers_with_recording_client(
             "test_qdrant_helpers_build",

@@ -17,6 +17,8 @@ from tests.test_ihv_test_doubles import FakeHTTPRequest
 
 
 class MCPServerConfigHelperTests(unittest.TestCase):
+    """Exercise the MCP server config and access-control helper loaders."""
+
     def test_parse_http_request_fields_shares_get_and_post_lookup_logic(self) -> None:
         mcp_server_http = load_mcp_server_http_source_module(
             "test_mcp_server_http_field_parser_module"

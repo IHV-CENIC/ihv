@@ -17,6 +17,8 @@ from ihv.result_formatting import (
 
 
 class ResultFormattingTests(unittest.TestCase):
+    """Exercise the shared search and fetch result-formatting helpers."""
+
     def test_search_formatters_build_shared_result_and_envelope_shapes(self) -> None:
         result = format_search_result(
             chunk_id="child-1",

@@ -13,10 +13,31 @@ from tests.test_ihv_module_loaders import repo_path
 
 REPO_ROOT = repo_path()
 MOUNT_SCRIPT = REPO_ROOT / "splat" / "scripts" / "storage" / "mount_s3_local.sh"
+RCLONE_HELPER_SCRIPT = REPO_ROOT / "splat" / "scripts" / "storage" / "mount_s3_rclone.sh"
 UNMOUNT_SCRIPT = REPO_ROOT / "splat" / "scripts" / "storage" / "unmount_s3_local.sh"
 
 
 class StorageMountScriptTests(unittest.TestCase):
+    """Exercise the local S3 mount and unmount shell helpers."""
+
+    def test_mount_scripts_headers_document_entrypoint_and_rclone_helper(self) -> None:
+        mount_text = MOUNT_SCRIPT.read_text(encoding="utf-8")
+        rclone_text = RCLONE_HELPER_SCRIPT.read_text(encoding="utf-8")
+
+        self.assertIn(
+            "Mount Nautilus Ceph S3 locally with one operator-facing entrypoint.",
+            mount_text,
+        )
+        self.assertIn(
+            "Prefix-scoped import/export mounts are only implemented via rclone",
+            mount_text,
+        )
+        self.assertIn(
+            "This file is a helper library, not an operator-facing CLI.",
+            rclone_text,
+        )
+        self.assertIn("Homebrew mount limitation", rclone_text)
+
     def _make_fake_command(self, bin_dir: Path, name: str, log_path: Path) -> Path:
         command_path = bin_dir / name
         command_path.write_text(

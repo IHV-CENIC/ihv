@@ -43,6 +43,8 @@ def load_video_extract_module(
 
 
 class VideoExtractTests(unittest.TestCase):
+    """Exercise the shared ffprobe, ffmpeg, and transcript shaping helpers."""
+
     def test_format_timestamp_and_transcript_segments(self) -> None:
         video_extract = load_video_extract_module("test_video_extract_format_module")
 

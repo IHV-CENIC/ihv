@@ -21,6 +21,8 @@ from tests.test_moved_module_coverage_test_support import INDEXER_PATH, load_mod
 
 
 class MovedIhvIndexerCoverageTests(unittest.TestCase):
+    """Cover the split indexer modules and shared runtime helpers."""
+
     def test_indexer_helpers_and_index_code_files_cover_state_and_qdrant_paths(self) -> None:
         FakeTextEmbedding = make_fake_text_embedding_class(
             vector_builder=lambda _text, index: [float(index), float(index) + 1.0],

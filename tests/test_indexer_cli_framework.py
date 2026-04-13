@@ -42,6 +42,8 @@ def capture_stdout(func: object) -> tuple[int, str]:
 
 
 class IndexerCliFrameworkTests(unittest.TestCase):
+    """Exercise the shared CLI parser and summary-formatting helpers."""
+
     def test_framework_helpers_normalize_counts_and_reject_unknown_styles(self) -> None:
         framework = load_script_module(
             "test_indexer_cli_framework_module",

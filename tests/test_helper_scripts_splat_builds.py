@@ -17,7 +17,24 @@ from tests.test_helper_scripts_test_support import (
 )
 
 
+SUBMIT_GPU_SMOKE_PATH = REPO_ROOT / "splat" / "scripts" / "test" / "submit_gpu_smoke.sh"
+COMMON_SCRIPT = REPO_ROOT / "splat" / "scripts" / "common.sh"
+
+
 class HelperScriptSplatBuildCoverageTests(unittest.TestCase):
+    """Exercise the splat image-build and shell helper scripts."""
+
+    def test_shell_helper_comments_cover_smoke_rendering_and_name_truncation(self) -> None:
+        submit_script = SUBMIT_GPU_SMOKE_PATH.read_text(encoding="utf-8")
+        common_script = COMMON_SCRIPT.read_text(encoding="utf-8")
+
+        self.assertIn(
+            "Submit a simple GPU smoke-test Job using the trainer image.",
+            submit_script,
+        )
+        self.assertIn("Render the checked-in smoke-test Job template", submit_script)
+        self.assertIn("checksum suffix when truncating", common_script)
+
     def test_monitor_trainer_build_exits_on_failed_job(self) -> None:
         kubectl_output = ""
         sleep_was_called = False
@@ -345,7 +362,10 @@ class HelperScriptSplatBuildCoverageTests(unittest.TestCase):
                     + str(images_dir)
                     + "'\n"
                     + "prepare_image_inputs\n"
-                    + 'printf \'%s\n%s\n\' "$PIPELINE_INPUT_IMAGES_DIR" "$PIPELINE_IMAGES_DIR"\n',
+                    + (
+                        'printf \'%s\n%s\n\' "$PIPELINE_INPUT_IMAGES_DIR" '
+                        '"$PIPELINE_IMAGES_DIR"\n'
+                    ),
                 ],
                 cwd=REPO_ROOT,
                 env={"PATH": "/usr/bin:/bin"},

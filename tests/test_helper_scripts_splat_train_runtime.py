@@ -21,6 +21,8 @@ from tests.test_helper_scripts_test_support import (
 
 
 class HelperScriptSplatTrainRuntimeCoverageTests(unittest.TestCase):
+    """Exercise the trainer runtime shell helpers and failure handling."""
+
     def test_run_train_cleans_up_only_after_successful_train(self) -> None:
         with tempfile.TemporaryDirectory() as temp_dir:
             layout = build_splat_train_layout(Path(temp_dir), image_count=7)

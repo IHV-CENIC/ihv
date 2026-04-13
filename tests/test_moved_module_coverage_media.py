@@ -30,6 +30,8 @@ from tests.test_moved_module_coverage_test_support import (
 
 
 class MovedIhvMediaCoverageTests(unittest.TestCase):
+    """Cover the split media extraction and indexing modules."""
+
     def test_pdf_extract_handles_metadata_pages_and_file_iteration(self) -> None:
         class FakePage:
             def __init__(self, text: str) -> None:

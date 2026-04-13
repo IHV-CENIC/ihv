@@ -19,6 +19,8 @@ from tests.test_ihv_module_loaders import load_module_from_path
 
 
 class HelperScriptMetadataCoverageTests(unittest.TestCase):
+    """Cover the metadata and K8s helper script documentation slices."""
+
     def test_build_i360_embedded_table_generates_expected_rows(self) -> None:
         class NonClosingStringIO(io.StringIO):
             def close(self) -> None:
@@ -68,6 +70,11 @@ class HelperScriptMetadataCoverageTests(unittest.TestCase):
         rows = list(csv.DictReader(io.StringIO(output_buffer.getvalue()), delimiter="|"))
         rows_by_name = {row["field_name"]: row for row in rows}
 
+        self.assertIn("embedded-metadata field table", module.__doc__ or "")
+        self.assertIn("header-level or per-frame", module.infer_scope.__doc__ or "")
+        self.assertIn("dominant ExifTool group", module.infer_category.__doc__ or "")
+        self.assertIn("representation format", module.infer_format.__doc__ or "")
+        self.assertIn("short description", module.infer_description.__doc__ or "")
         self.assertIn("GPS Latitude", rows_by_name)
         self.assertEqual(rows_by_name["GPS Latitude"]["category"], "GPS telemetry")
         self.assertEqual(rows_by_name["Accelerometer"]["scope"], "per-frame")
@@ -145,6 +152,20 @@ class HelperScriptMetadataCoverageTests(unittest.TestCase):
         )
 
     def test_check_k8s_resource_ratio_helpers_and_main(self) -> None:
+        self.assertIn("request-to-limit ratios", CHECK_RATIO.__doc__ or "")
+        self.assertIn(
+            "CPU quantity into millicores",
+            CHECK_RATIO.parse_cpu_to_millicores.__doc__ or "",
+        )
+        self.assertIn(
+            "memory quantity into mebibytes",
+            CHECK_RATIO.parse_mem_to_mib.__doc__ or "",
+        )
+        self.assertIn(
+            "ratio violations from YAML manifests",
+            CHECK_RATIO.find_ratio_violations.__doc__ or "",
+        )
+        self.assertIn("command-line ratio checker", CHECK_RATIO.main.__doc__ or "")
         self.assertEqual(CHECK_RATIO.parse_cpu_to_millicores("500m"), 500.0)
         self.assertEqual(CHECK_RATIO.parse_cpu_to_millicores("2"), 2000.0)
         self.assertEqual(CHECK_RATIO.parse_mem_to_mib("512Mi"), 512.0)

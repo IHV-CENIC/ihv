@@ -21,6 +21,8 @@ from tests.test_moved_module_coverage_test_support import INDEXER_PATH, load_mod
 
 
 class MovedIhvPaperCoverageTests(unittest.TestCase):
+    """Cover the split paper extraction and chunking helpers."""
+
     def test_indexer_index_papers_covers_parent_chunks_and_failure_paths(self) -> None:
         FakeTextEmbedding = make_fake_text_embedding_class(
             vector_builder=lambda _text, index: [float(index), float(index) + 0.25],

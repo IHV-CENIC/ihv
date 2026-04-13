@@ -21,6 +21,8 @@ if str(_SCRIPT_DIR) not in sys.path:
 
 
 def _load_sorter_helpers() -> tuple[Any, Any, Any]:
+    """Import the split sorter modules while keeping this entrypoint lightweight."""
+
     from ihv_sorter import orchestration as imported_orchestration
     from ihv_sorter import reporting as imported_reporting
     from ihv_sorter import runtime as imported_runtime
@@ -36,6 +38,8 @@ def _load_sorter_helpers() -> tuple[Any, Any, Any]:
 
 
 def main() -> int:
+    """Run one sorter pass from CLI arguments through final report emission."""
+
     args = RUNTIME.parse_args()
 
     input_context = RUNTIME.resolve_sorter_input_context(

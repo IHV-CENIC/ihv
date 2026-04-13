@@ -10,6 +10,8 @@ from tests.test_helper_scripts_test_support import REPO_ROOT, SCENE_ENV_PATH
 
 
 class HelperScriptSceneEnvCoverageTests(unittest.TestCase):
+    """Exercise the shared scene-environment shell helper behavior."""
+
     def test_scene_env_defaults_ns_process_args_for_training(self) -> None:
         result = subprocess.run(
             [

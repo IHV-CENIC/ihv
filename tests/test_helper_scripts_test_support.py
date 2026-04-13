@@ -29,6 +29,8 @@ DATASET_SUBDIRS = ("images", "images_2", "images_4", "images_8")
 
 @dataclass(frozen=True)
 class SplatTrainLayout:
+    """Temporary filesystem layout used by the splat trainer shell tests."""
+
     root: Path
     fake_bin: Path
     images_dir: Path
@@ -37,15 +39,21 @@ class SplatTrainLayout:
 
 
 def shell_quote(value: str | Path) -> str:
+    """Shell-quote a string or path for inline bash snippets."""
+
     return shlex.quote(str(value))
 
 
 def write_executable(path: Path, lines: Sequence[str]) -> None:
+    """Write a small executable shell stub used by the helper-script tests."""
+
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
     path.chmod(path.stat().st_mode | 0o111)
 
 
 def install_fake_rsync(bin_dir: Path) -> Path:
+    """Install a fake rsync binary that copies the requested source tree into place."""
+
     fake_rsync = bin_dir / "rsync"
     write_executable(
         fake_rsync,
@@ -64,6 +72,8 @@ def install_fake_rsync(bin_dir: Path) -> Path:
 
 
 def install_fake_colmap(bin_dir: Path, *, registered_images: int = 7) -> Path:
+    """Install a fake colmap binary that reports a configurable image count."""
+
     fake_colmap = bin_dir / "colmap"
     write_executable(
         fake_colmap,
@@ -82,10 +92,14 @@ def install_fake_colmap(bin_dir: Path, *, registered_images: int = 7) -> Path:
 
 
 def build_frame_names(image_count: int) -> list[str]:
+    """Build deterministic frame basenames for synthetic image fixtures."""
+
     return [f"frame_{index:05d}.JPG" for index in range(1, image_count + 1)]
 
 
 def build_transforms_json(frame_names: Sequence[str]) -> str:
+    """Build a minimal Nerfstudio transforms payload for the given frame list."""
+
     return json.dumps(
         {"frames": [{"file_path": f"images/{name}"} for name in frame_names]},
         indent=2,
@@ -93,6 +107,8 @@ def build_transforms_json(frame_names: Sequence[str]) -> str:
 
 
 def build_splat_train_layout(root: Path, *, image_count: int) -> SplatTrainLayout:
+    """Create the temporary directory layout used by the trainer shell tests."""
+
     fake_bin = root / "bin"
     fake_bin.mkdir()
 
@@ -117,10 +133,14 @@ def build_splat_train_layout(root: Path, *, image_count: int) -> SplatTrainLayou
 
 
 def dataset_subdir_paths(layout: SplatTrainLayout) -> list[Path]:
+    """Return the expected Nerfstudio dataset subdirectories for a test layout."""
+
     return [layout.dataset_dir / subdir for subdir in DATASET_SUBDIRS]
 
 
 def build_dataset_mkdir_command(layout: SplatTrainLayout) -> str:
+    """Build the shell command that creates the expected dataset directories."""
+
     quoted_dirs = " ".join(shell_quote(path) for path in dataset_subdir_paths(layout))
     return f"mkdir -p {quoted_dirs}"
 
@@ -130,6 +150,8 @@ def build_train_runtime_stubs(
     verbose: bool = False,
     include_stop_checkpoint_loop: bool = False,
 ) -> list[str]:
+    """Build shell stub functions that isolate the trainer runtime under test."""
+
     log_body = "printf '%s\\n' \"$*\" >&2" if verbose else ":"
     stub_lines = [
         f"log() {{ {log_body}; }}",
@@ -157,6 +179,8 @@ def build_train_script(
     stub_lines: Sequence[str] | None = None,
     extra_exports: Mapping[str, str | int] | None = None,
 ) -> str:
+    """Assemble a bash script that sources the trainer entrypoint with test stubs."""
+
     exports: dict[str, str] = {
         "PATH": f"{layout.fake_bin}:/usr/bin:/bin",
         "METHOD": "nerfstudio",
@@ -186,6 +210,8 @@ def build_train_script(
 
 
 def run_train_script(script: str) -> subprocess.CompletedProcess[str]:
+    """Execute a generated trainer shell script from the repository root."""
+
     return subprocess.run(
         ["bash", "-c", script],
         cwd=REPO_ROOT,

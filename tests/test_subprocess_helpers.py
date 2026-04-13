@@ -10,6 +10,8 @@ from tests.test_ihv_module_loaders import load_ihv_source_module
 
 
 class SubprocessHelperTests(unittest.TestCase):
+    """Exercise the shared subprocess execution and binary lookup helpers."""
+
     def test_require_binary_returns_path_and_raises_when_missing(self) -> None:
         subprocess_helpers = load_ihv_source_module(
             "test_subprocess_helpers_require",

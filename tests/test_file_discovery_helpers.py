@@ -10,6 +10,8 @@ from tests.test_ihv_module_loaders import load_ihv_source_module
 
 
 class FileDiscoveryHelperTests(unittest.TestCase):
+    """Cover the shared file discovery helpers used by the indexers."""
+
     def test_iter_files_by_extensions_filters_hidden_entries_and_sorts_results(self) -> None:
         file_discovery = load_ihv_source_module(
             "test_file_discovery_module",

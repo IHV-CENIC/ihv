@@ -45,6 +45,8 @@ compact_k8s_token() {
 
 	hash="$(printf '%s' "$token" | cksum | awk '{print $1}')"
 	hash="${hash:0:8}"
+	# Preserve a short checksum suffix when truncating so distinct long identifiers do not
+	# collapse to the same Kubernetes token after sanitization.
 	keep_len=$((max_len - ${#hash} - 1))
 	if [[ "$keep_len" -lt 1 ]]; then
 		keep_len=1

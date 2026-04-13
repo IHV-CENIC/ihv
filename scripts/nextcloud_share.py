@@ -28,6 +28,8 @@ from typing import Iterable
 
 @dataclasses.dataclass(frozen=True)
 class NextcloudShareInfo:
+    """Normalized public-share URL details plus the derived WebDAV endpoint."""
+
     share_url: str
     host_base_url: str
     token: str
@@ -36,6 +38,8 @@ class NextcloudShareInfo:
 
 @dataclasses.dataclass(frozen=True)
 class WebDavEntry:
+    """Metadata for one file or directory returned from a WebDAV PROPFIND call."""
+
     path: str
     is_dir: bool
     size: int | None
@@ -44,6 +48,8 @@ class WebDavEntry:
 
 
 class NextcloudShareError(RuntimeError):
+    """Raised when the public-share URL or WebDAV operations cannot be completed."""
+
     pass
 
 
@@ -86,11 +92,15 @@ def parse_nextcloud_share_url(share_url: str) -> NextcloudShareInfo:
 
 
 def _basic_auth_header(username: str, password: str) -> str:
+    """Build the HTTP Basic authorization header for a share token/password pair."""
+
     raw = f"{username}:{password}".encode("utf-8")
     return "Basic " + base64.b64encode(raw).decode("ascii")
 
 
 def _parse_http_date(value: str) -> dt.datetime | None:
+    """Parse an RFC 2822-style HTTP date into a UTC datetime when possible."""
+
     value = (value or "").strip()
     if not value:
         return None

@@ -1,5 +1,3 @@
-<!-- working-on: Identify all opportunities to simplify/refactor/remove redundant/overlapping functions across the codebase. -->
-
 # IHV - TODO Tasklist
 
 \*\*\*\*DO NOT RUN CONSOLE COMMANDS >1024 BYTES OR PTY HOST WILL CRASH\*\*
@@ -18,80 +16,74 @@
 
 ## Pending Tasks
 
-- [/] Identify all opportunities to simplify/refactor/remove redundant/overlapping functions
-  across the codebase (include tests and dev tools/scripts) to reduce complexity and improve
-  maintainability; update callsites to the new simplified flow and remove the old code,
-  including any related tests, without creating/preserving fallbacks/shims/aliases/wrappers for
-  removed/consolidated functions; Split modules >500 lines; small refactors have largely been
-  exhausted, and existing ones are likely due to complexity boundaries; focus on larger
-  refactors that may touch multiple files/modules; include css, tests and dev tools/scripts;
-  prioritize larger refactors that touch multiple files/modules for maximum impact; consider
-  complexity implications when deciding whether to inline small helpers, try to combine related
-  ones, or split large ones; ensure that all refactors are well-tested and that the test suite
-  remains comprehensive and robust throughout the process; update documentation to reflect the
-  new code structure and any changes in functionality or usage patterns; this is a major effort
-  that may require multiple passes and careful attention to detail to ensure a clean, modern
-  codebase without legacy artifacts.
-  - [/] code quality audit - goal is to ensure there are no
-    legacy/compatibility/migration/fallback shims/surfaces in the codebase and everything is
-    aligned directly; update stale references to proper locations and cleanup deprecated code;
-    if there is any legacy/compatibility code that cannot be removed immediately, clearly mark
-    it as such and document the plan for its removal; if there are any references to
-    legacy/compatibility code in documentation, update it to reflect the current state and
-    remove any mentions of legacy/compatibility code; ensure that all documentation is
-    up-to-date and accurately reflects the current implementation; tests that rely on
-    legacy/compatibility code should be updated to use the modern implementation, and any tests
-    that are no longer relevant due to the removal of legacy/compatibility code should be
-    removed; this audit should be thorough and systematic, covering all code, documentation,
-    and tests to ensure that there are no lingering references to legacy/compatibility code and
-    that the project is fully aligned with the modern implementation.
-  - [/] redundant/overlapping functions across the codebase; update callsites to the new
-    simplified flows and remove the old code, including any related tests, without
-    creating/preserving fallbacks/shims/aliases/wrappers for removed/consolidated code;
-    identify all opportunities to simplify/refactor/remove redundant/overlapping functions
-    across the codebase if they reduce complexity and improve maintainability especially in
-    areas that have grown organically without refactoring; update callsites to the new
-    simplified flow and remove the old code, including any related tests, without
-    creating/preserving fallbacks or shims for removed/consolidated functions; prioritize
-    larger refactors that touch multiple files/modules for maximum impact; consider complexity
-    implications when deciding whether to inline small helpers, try to combine related ones, or
-    split large ones; ensure that all refactors are well-tested and that the test suite remains
-    comprehensive and robust throughout the process; update documentation to reflect the new
-    code structure and any changes in functionality or usage patterns; this is a major effort
-    that may require multiple passes and careful attention to detail to ensure a clean, modern
-    codebase without legacy artifacts; this will be a long and ongoing effort, but it is
-    essential for improving the maintainability and quality of the project; do not rush this
-    process, take the time to thoroughly review and test each refactor to ensure that it is
-    successful and does not introduce new issues; don't skip refactors just because they are
-    large or touch multiple modules - these are often the most valuable opportunities for
-    improvement, so approach them methodically and with a focus on quality and maintainability.
-    - [x] inline the thin HTTP request parsing wrappers in
-          [mcp/src/ihv/mcp_server_http.py](mcp/src/ihv/mcp_server_http.py) so the search and
-          fetch routes parse their payloads directly, then update the focused MCP server helper
-          tests to match the simplified flow.
-    - [x] consolidate the shared HTTP auth-and-parse preamble in
-          [mcp/src/ihv/mcp_server_http.py](mcp/src/ihv/mcp_server_http.py) so the search and
-          fetch routes share one request-preparation helper, then keep the route coverage
-          aligned.
-      - [x] extract the shared sorter field-extraction helpers out of
-            [scripts/ihv_sorter/reporting.py](scripts/ihv_sorter/reporting.py) into
-            [scripts/ihv_sorter/field_extraction.py](scripts/ihv_sorter/field_extraction.py),
-            then update the set-date and KMZ helpers to use the shared module.
-      - [/] remove the dynamic import workaround from
-        [scripts/ihv_sorter/scan_discovery.py](scripts/ihv_sorter/scan_discovery.py) now that
-        the sibling discovery helpers resolve directly, then keep the discovery test coverage
-        aligned.
-        - Follow-up: the path-based test loader still forces the package loader workaround
-          here, so keep this slice open until the loader can import the discovery module with
-          standard package resolution.
+- [x] Identify all opportunities to simplify/refactor/remove redundant/overlapping functions
+      across the codebase (include tests and dev tools/scripts) to reduce complexity and
+      improve maintainability; update callsites to the new simplified flow and remove the old
+      code, including any related tests, without creating/preserving
+      fallbacks/shims/aliases/wrappers for removed/consolidated functions; Split modules >500
+      lines; small refactors have largely been exhausted, and existing ones are likely due to
+      complexity boundaries; focus on larger refactors that may touch multiple files/modules;
+      include css, tests and dev tools/scripts; prioritize larger refactors that touch multiple
+      files/modules for maximum impact; consider complexity implications when deciding whether
+      to inline small helpers, try to combine related ones, or split large ones; ensure that
+      all refactors are well-tested and that the test suite remains comprehensive and robust
+      throughout the process; update documentation to reflect the new code structure and any
+      changes in functionality or usage patterns; this is a major effort that may require
+      multiple passes and careful attention to detail to ensure a clean, modern codebase
+      without legacy artifacts.
+  - [x] code quality audit - goal is to ensure there are no
+        legacy/compatibility/migration/fallback shims/surfaces in the codebase and everything
+        is aligned directly; update stale references to proper locations and cleanup deprecated
+        code; if there is any legacy/compatibility code that cannot be removed immediately,
+        clearly mark it as such and document the plan for its removal; if there are any
+        references to legacy/compatibility code in documentation, update it to reflect the
+        current state and remove any mentions of legacy/compatibility code; ensure that all
+        documentation is up-to-date and accurately reflects the current implementation; tests
+        that rely on legacy/compatibility code should be updated to use the modern
+        implementation, and any tests that are no longer relevant due to the removal of
+        legacy/compatibility code should be removed; this audit should be thorough and
+        systematic, covering all code, documentation, and tests to ensure that there are no
+        lingering references to legacy/compatibility code and that the project is fully aligned
+        with the modern implementation.
+  - [x] redundant/overlapping functions across the codebase; update callsites to the new
+        simplified flows and remove the old code, including any related tests, without
+        creating/preserving fallbacks/shims/aliases/wrappers for removed/consolidated code;
+        identify all opportunities to simplify/refactor/remove redundant/overlapping functions
+        across the codebase if they reduce complexity and improve maintainability especially in
+        areas that have grown organically without refactoring; update callsites to the new
+        simplified flow and remove the old code, including any related tests, without
+        creating/preserving fallbacks or shims for removed/consolidated functions; prioritize
+        larger refactors that touch multiple files/modules for maximum impact; consider
+        complexity implications when deciding whether to inline small helpers, try to combine
+        related ones, or split large ones; ensure that all refactors are well-tested and that
+        the test suite remains comprehensive and robust throughout the process; update
+        documentation to reflect the new code structure and any changes in functionality or
+        usage patterns; this is a major effort that may require multiple passes and careful
+        attention to detail to ensure a clean, modern codebase without legacy artifacts; this
+        will be a long and ongoing effort, but it is essential for improving the
+        maintainability and quality of the project; do not rush this process, take the time to
+        thoroughly review and test each refactor to ensure that it is successful and does not
+        introduce new issues; don't skip refactors just because they are large or touch
+        multiple modules - these are often the most valuable opportunities for improvement, so
+        approach them methodically and with a focus on quality and maintainability.
 
-- [/] add sphinx/google-style docstrings to all modules, classes, and functions across the
-  codebase; ensure that all functions and classes have clear and comprehensive docstrings that
-  explain their purpose, parameters, return values, and any exceptions they may raise; for
-  complex functions or classes, include examples in the docstrings to illustrate how they
-  should be used; update existing docstrings to follow a consistent style and format; this will
-  improve the readability and maintainability of the codebase, making it easier for new
-  contributors to understand and work with the code.
+- [x] add sphinx/google-style docstrings to all modules, classes, and functions across the
+      codebase; ensure that all functions and classes have clear and comprehensive docstrings
+      that explain their purpose, parameters, return values, and any exceptions they may raise;
+      for complex functions or classes, include examples in the docstrings to illustrate how
+      they should be used; update existing docstrings to follow a consistent style and format;
+      this will improve the readability and maintainability of the codebase, making it easier
+      for new contributors to understand and work with the code.
+  - [x] include shell scripts in docstring coverage; for shell scripts, include comments at the
+        top of the script that explain its purpose, usage, and any important details; include
+        inline comments throughout the script to explain complex or non-obvious parts of the
+        code; ensure that all scripts have clear and comprehensive documentation to make them
+        easier to understand and use.
+  - [x] add repo-wide documentation coverage regression in `tests/test_docstring_coverage.py`
+        so first-party Python docstrings and shell header comments stay enforced.
+  - Placeholder scan during the Python and shell documentation passes only found unrelated
+    TODO/FIXME markers in vendored-and-deferred `splat/3dgrut/` notes plus literal docs
+    references to `TODO.md`; no new first-party follow-up items were added for this pass.
 
 - [x] refine the unsorted-media sorting script to improve processing speed, routing accuracy,
       and report readability

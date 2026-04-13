@@ -18,6 +18,8 @@ from tests.test_helper_scripts_test_support import LIST_NEXTCLOUD, NEXTCLOUD_SHA
 
 
 class HelperScriptNextcloudCoverageTests(unittest.TestCase):
+    """Exercise the Nextcloud helper modules and CLI wrappers."""
+
     def test_nextcloud_share_helpers_and_recursive_iteration(self) -> None:
         info = NEXTCLOUD_SHARE.parse_nextcloud_share_url(
             "https://example.test/index.php/s/token123"

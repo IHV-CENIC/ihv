@@ -29,6 +29,8 @@ from tests.test_ihv_test_doubles import (
 
 
 class MovedIhvMcpServerCoverageTests(unittest.TestCase):
+    """Cover the split MCP server modules and their shared helpers."""
+
     def test_mcp_server_build_server_covers_search_fetch_routes_and_auth(self) -> None:
         FakeTextEmbedding = make_fake_text_embedding_class(
             vector_builder=lambda text, _index: [float(len(text)), 2.0],

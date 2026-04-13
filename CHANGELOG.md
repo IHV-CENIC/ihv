@@ -2,6 +2,20 @@
 
 ## 2026-04-13
 
+- **Repo-wide documentation coverage audit**: Fill the remaining docstring gaps in the
+  Nextcloud, sorter, and indexing entrypoints plus the focused regression tests, then add
+  [tests/test_docstring_coverage.py](tests/test_docstring_coverage.py) to enforce first-party
+  Python docstrings and shell header comments.
+- **Shell helper documentation slice**: Add missing top-of-file purpose/usage comments to
+  [scripts/gitlab_push_https.sh](scripts/gitlab_push_https.sh),
+  [mcp/scripts/install_sort_unsorted_cronjob.sh](mcp/scripts/install_sort_unsorted_cronjob.sh),
+  and [splat/scripts/storage/mount_s3_rclone.sh](splat/scripts/storage/mount_s3_rclone.sh), add
+  clarifying inline comments to the shared splat shell helpers, and extend the focused
+  shell-script regression tests to keep that documentation contract covered.
+- **Metadata/K8s helper docstrings**: Add Google-style docstrings to
+  [scripts/build_i360_embedded_table.py](scripts/build_i360_embedded_table.py) and
+  [scripts/check_k8s_resource_ratio.py](scripts/check_k8s_resource_ratio.py), then extend the
+  focused helper-script coverage assertions so the new documentation contract stays exercised.
 - **MCP HTTP route-preparation helper**: Consolidate the shared auth-and-parse preamble in
   [mcp/src/ihv/mcp_server_http.py](mcp/src/ihv/mcp_server_http.py) so the search and fetch
   routes share one request-preparation helper.

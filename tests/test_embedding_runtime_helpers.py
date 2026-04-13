@@ -12,6 +12,8 @@ from tests.test_ihv_module_loaders import load_embeddings_source_module
 
 
 class EmbeddingRuntimeHelperTests(unittest.TestCase):
+    """Cover the shared embedding runtime configuration helpers."""
+
     def test_load_embedding_runtime_config_parses_env(self) -> None:
         embeddings = load_embeddings_source_module("test_embeddings_runtime_parse")
 

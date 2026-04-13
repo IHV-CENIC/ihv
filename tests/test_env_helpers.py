@@ -8,6 +8,8 @@ from tests.test_ihv_module_loaders import load_ihv_source_module
 
 
 class EnvHelperTests(unittest.TestCase):
+    """Exercise the shared environment parsing helpers."""
+
     def test_parse_bool_recognizes_truthy_and_falsy_values(self) -> None:
         env_helpers = load_ihv_source_module("test_env_helpers_truthy", "env_helpers.py")
 

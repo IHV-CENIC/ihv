@@ -40,6 +40,8 @@ from tests.test_moved_module_coverage_test_support import (
 
 
 class MovedIhvFoundationCoverageTests(unittest.TestCase):
+    """Cover the shared foundation helpers after the module split refactor."""
+
     def test_image_extract_helpers_and_image_indexer_cover_success_and_skip_paths(
         self,
     ) -> None:

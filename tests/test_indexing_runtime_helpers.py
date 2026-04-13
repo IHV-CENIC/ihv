@@ -15,6 +15,8 @@ from tests.test_ihv_module_loaders import load_indexing_runtime_source_module
 
 
 class IndexingRuntimeHelperTests(unittest.TestCase):
+    """Exercise the shared indexing runtime orchestration helpers."""
+
     def test_build_processed_result_and_upsert_processed_chunks_share_path_flow(self) -> None:
         upsert_calls: list[dict[str, object]] = []
 

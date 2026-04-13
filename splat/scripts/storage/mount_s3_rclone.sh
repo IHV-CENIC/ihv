@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
 
 # rclone-backed S3 mount helpers sourced by mount_s3_local.sh.
+#
+# This file is a helper library, not an operator-facing CLI. The public entrypoint remains
+# mount_s3_local.sh, which owns argument parsing, mode selection, default handling, and backend
+# dispatch before delegating the actual rclone mount calls here.
 
 resolve_rclone_bin() {
 	: "${RCLONE_BIN:=}"
@@ -37,6 +41,8 @@ run_rclone_mount_command() {
 	local tmp_err
 	tmp_err="$(mktemp)"
 	if ! "$@" 2>"${tmp_err}"; then
+		# Surface the common macOS Homebrew mount limitation with a concrete remediation before
+		# printing the raw rclone stderr for any other failure details.
 		if grep -q "not supported on MacOS when rclone is installed via Homebrew" "${tmp_err}"; then
 			echo "ERROR: This rclone build cannot mount on macOS (Homebrew build limitation)." >&2
 			echo "Install the official rclone binary from https://rclone.org/downloads/ and rerun." >&2
@@ -46,7 +52,7 @@ run_rclone_mount_command() {
 		rm -f "${tmp_err}"
 		return 1
 	fi
-		rm -f "${tmp_err}"
+	rm -f "${tmp_err}"
 }
 
 mount_import_export_with_rclone() {

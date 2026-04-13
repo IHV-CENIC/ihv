@@ -1,6 +1,23 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# Push this repository to the NRP GitLab project over HTTPS using repo-local PAT settings.
+#
+# Usage:
+#   VERIFY_ONLY=1 bash scripts/gitlab_push_https.sh
+#   BRANCH=<branch> bash scripts/gitlab_push_https.sh
+#
+# Required values loaded from ENV_FILE (default: .env):
+#   GITLAB_URL
+#   GITLAB_USER
+#   GITLAB_TOKEN
+#
+# Optional env vars:
+#   ENV_FILE     Override the repo-local env file path.
+#   PROJECT_NAME Override the GitLab project name segment.
+#   BRANCH       Select which branch to push when VERIFY_ONLY=0.
+#   VERIFY_ONLY  Validate auth and remote wiring without pushing when set to 1.
+
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR"
 
@@ -41,6 +58,8 @@ ASKPASS="/tmp/ihv_gitlab_askpass.sh"
 cleanup() { rm -f "$ASKPASS"; }
 trap cleanup EXIT
 
+# Use a one-shot askpass script so git ignores stale interactive credentials and reads the
+# repo-local PAT for both the verification probe and the real push.
 cat >"$ASKPASS" <<SH
 #!/bin/sh
 case "\$1" in

@@ -1,4 +1,11 @@
 #!/usr/bin/env python3
+"""Check Kubernetes request-to-limit ratios across repo manifests.
+
+The helper scans YAML manifests under the configured manifest directories,
+locates resource request/limit blocks, and reports any CPU or memory ratio that
+exceeds a configurable threshold.
+"""
+
 from __future__ import annotations
 
 import argparse
@@ -15,10 +22,28 @@ DEFAULT_MANIFEST_DIRS = ("k8s", "splat/k8s")
 
 
 def parse_cpu_to_millicores(value: str) -> float:
+    """Convert a Kubernetes CPU quantity into millicores.
+
+    Args:
+        value: CPU quantity string such as ``500m`` or ``2``.
+
+    Returns:
+        The normalized quantity in millicores.
+    """
+
     return float(value[:-1]) if value.endswith("m") else float(value) * 1000
 
 
 def parse_mem_to_mib(value: str) -> float:
+    """Convert a Kubernetes memory quantity into mebibytes.
+
+    Args:
+        value: Memory quantity string such as ``512Mi`` or ``2Gi``.
+
+    Returns:
+        The normalized quantity in MiB.
+    """
+
     return float(value[:-2]) if value.endswith("Mi") else float(value[:-2]) * 1024
 
 
@@ -27,6 +52,18 @@ def find_ratio_violations(
     ratio_limit: float,
     manifest_dirs: list[str],
 ) -> list[str]:
+    """Collect CPU and memory ratio violations from YAML manifests.
+
+    Args:
+        root: Repository root used to resolve manifest directories.
+        ratio_limit: Maximum allowed limit-to-request ratio.
+        manifest_dirs: Relative directories to scan for YAML manifests.
+
+    Returns:
+        A sorted list of violation strings containing file paths, line numbers,
+        and the offending CPU and/or memory ratios.
+    """
+
     violations: list[str] = []
     yaml_files: list[Path] = []
     for relative_dir in manifest_dirs:
@@ -50,7 +87,7 @@ def find_ratio_violations(
             if not RESOURCE_RE.search(line):
                 continue
 
-            block = "\n".join(lines[index : index + 30])
+            block = "\n".join(lines[index:index + 30])
             req_cpu = re.search(REQ_RE.format(metric=CPU_RE), block)
             lim_cpu = re.search(LIM_RE.format(metric=CPU_RE), block)
             req_mem = re.search(REQ_RE.format(metric=MEM_RE), block)
@@ -81,6 +118,13 @@ def find_ratio_violations(
 
 
 def main() -> int:
+    """Run the command-line ratio checker and print any violations.
+
+    Returns:
+        ``0`` when no violations are found, otherwise ``1`` after printing the
+        offending manifest locations.
+    """
+
     parser = argparse.ArgumentParser(
         description="Check Kubernetes resource request/limit ratio across YAML manifests"
     )

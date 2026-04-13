@@ -21,6 +21,8 @@ from tests.test_helper_scripts_test_support import (
 
 
 class HelperScriptSplatTrainDatasetCoverageTests(unittest.TestCase):
+    """Exercise the dataset-preparation branches in the trainer shell helpers."""
+
     def test_run_train_rebuilds_dataset_when_marker_missing(self) -> None:
         with tempfile.TemporaryDirectory() as temp_dir:
             layout = build_splat_train_layout(Path(temp_dir), image_count=1)

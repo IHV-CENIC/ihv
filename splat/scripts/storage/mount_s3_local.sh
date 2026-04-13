@@ -217,15 +217,20 @@ validate_backend_request() {
 }
 
 select_mount_backend() {
+	# macOS mounts are standardized on the maintained rclone + macFUSE path in this repo.
 	if [[ "$OSTYPE" == "darwin"* ]]; then
 		use_rclone=1
 	fi
 
+	# Prefix-scoped import/export mounts are only implemented via rclone; s3fs is reserved for
+	# whole-bucket Linux root mounts.
 	if [[ "${mode}" == "import-export" ]]; then
 		use_rclone=1
 	fi
 
 	if [[ -z "${use_rclone}" && -z "${use_s3fs}" ]]; then
+		# On Linux root mounts, prefer s3fs when available for the whole-bucket workflow and fall
+		# back to rclone otherwise so both platforms still share one entrypoint.
 		if [[ "${mode}" == "root" && "$OSTYPE" != "darwin"* ]] && command -v s3fs >/dev/null 2>&1; then
 			use_s3fs=1
 		else

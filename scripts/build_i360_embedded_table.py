@@ -1,3 +1,10 @@
+"""Build a summarized embedded-metadata field table for sampled i360 dumps.
+
+The script reads a fixed pair of ExifTool metadata dumps, infers a coarse field
+category, storage format, and scope for each discovered key, and writes the
+resulting catalog to a pipe-delimited CSV file at the repo root.
+"""
+
 import csv
 import re
 from collections import Counter, defaultdict
@@ -52,6 +59,17 @@ telemetry_keys = {
 
 
 def infer_scope(key: str, count: int) -> str:
+    """Classify a metadata field as header-level or per-frame.
+
+    Args:
+        key: Metadata field name reported by ExifTool.
+        count: Number of times the field appeared across the sampled files.
+
+    Returns:
+        A coarse scope label describing whether the field is repeated for many
+        samples or only appears in a file/header context.
+    """
+
     if key in telemetry_keys:
         return "per-frame"
     if count >= 100:
@@ -60,6 +78,16 @@ def infer_scope(key: str, count: int) -> str:
 
 
 def infer_category(key: str, top_group: str) -> str:
+    """Map a field and its dominant ExifTool group to a readable category.
+
+    Args:
+        key: Metadata field name reported by ExifTool.
+        top_group: Most common group heading that contained the field.
+
+    Returns:
+        A broad category string used in the generated summary table.
+    """
+
     lower_key = key.lower()
     if lower_key.startswith("gps "):
         return "GPS telemetry"
@@ -97,6 +125,16 @@ def infer_category(key: str, top_group: str) -> str:
 
 
 def infer_format(key: str, sample: str) -> str:
+    """Infer a generic representation format from a field name and sample.
+
+    Args:
+        key: Metadata field name reported by ExifTool.
+        sample: Example string value captured for the field.
+
+    Returns:
+        A human-readable description of the field's apparent data format.
+    """
+
     sample = (sample or "").strip()
     if key in {"GPS Latitude", "GPS Longitude"}:
         return "DMS with hemisphere (DD deg MM' SS.SS\" N/W)"
@@ -153,6 +191,16 @@ def infer_format(key: str, sample: str) -> str:
 
 
 def infer_description(key: str) -> str:
+    """Return a short description for a summarized metadata field.
+
+    Args:
+        key: Metadata field name reported by ExifTool.
+
+    Returns:
+        A human-readable explanation of the field's meaning in the output
+        catalog.
+    """
+
     explicit = {
         "ExifTool Version Number": "Version of ExifTool used for extraction.",
         "Warning": "Warning emitted during metadata parsing.",

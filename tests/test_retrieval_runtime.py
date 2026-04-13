@@ -14,6 +14,8 @@ from tests.test_ihv_test_doubles import (
 
 
 class RetrievalRuntimeTests(unittest.TestCase):
+    """Exercise the shared retrieval search and fetch runtime helpers."""
+
     def test_search_results_filters_paths_and_dedupes_by_parent(self) -> None:
         retrieval_runtime = load_retrieval_runtime_source_module(
             "test_retrieval_runtime_search_module"
