@@ -98,7 +98,7 @@ class SortUnsortedMediaMainFlowTests(unittest.TestCase):
                 local_path.write_text("complete", encoding="utf-8")
                 return subprocess.CompletedProcess(cmd, 0, stdout="", stderr="")
 
-            with patch.object(GPS_LOCALIZATION.subprocess, "run", side_effect=fake_run):
+            with patch.object(GPS_LOCALIZATION, "run_quiet_command", side_effect=fake_run):
                 with patch.object(GPS_LOCALIZATION.time, "sleep") as sleep_mock:
                     result = GPS_LOCALIZATION.s3_download_rel(s3ctx, "I360/clip.mp4")
 
@@ -130,7 +130,7 @@ class SortUnsortedMediaMainFlowTests(unittest.TestCase):
                 local_path.write_text("complete", encoding="utf-8")
                 return subprocess.CompletedProcess(cmd, 0, stdout="", stderr="")
 
-            with patch.object(GPS_LOCALIZATION.subprocess, "run", side_effect=fake_run):
+            with patch.object(GPS_LOCALIZATION, "run_quiet_command", side_effect=fake_run):
                 result = GPS_LOCALIZATION.s3_download_rel(s3ctx, "I360/clip.mp4")
 
             self.assertEqual(result, temp_root / "I360" / "clip.mp4")
@@ -175,7 +175,7 @@ class SortUnsortedMediaMainFlowTests(unittest.TestCase):
                     stderr="IncompleteRead(10 bytes read, 5 more expected)",
                 )
 
-            with patch.object(GPS_LOCALIZATION.subprocess, "run", side_effect=fake_run):
+            with patch.object(GPS_LOCALIZATION, "run_quiet_command", side_effect=fake_run):
                 with patch.object(GPS_LOCALIZATION.time, "sleep") as sleep_mock:
                     expected_message = (
                         "Failed to download "
@@ -188,7 +188,7 @@ class SortUnsortedMediaMainFlowTests(unittest.TestCase):
             self.assertFalse(local_path.parent.exists())
             self.assertEqual(sleep_mock.call_count, 2)
 
-    def test_parse_folder_sidecar_points_s3_uses_shared_parser_dispatch(self) -> None:
+    def test_parse_folder_sidecar_points_s3_reuses_ranked_candidate_parsing(self) -> None:
         with tempfile.TemporaryDirectory() as temp_dir:
             temp_root = Path(temp_dir)
             s3ctx = MODELS.S3Context(
@@ -247,6 +247,68 @@ class SortUnsortedMediaMainFlowTests(unittest.TestCase):
             )
             self.assertFalse((temp_root / "M3M" / "set" / "flight_track.gpx").exists())
             self.assertFalse((temp_root / "M3M" / "set" / "track.csv").exists())
+
+    def test_parse_folder_sidecar_points_s3_uses_shared_folder_parser(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            temp_root = Path(temp_dir)
+            s3ctx = MODELS.S3Context(
+                bucket="ihv-cenic",
+                prefix="IHV_UPLOAD/_unsorted",
+                endpoint_url=None,
+                virtual_root=Path("/__s3__/ihv-cenic/IHV_UPLOAD/_unsorted"),
+                temp_root=temp_root,
+                keys=[],
+                key_set=set(),
+                object_map={},
+            )
+            virtual_folder = s3ctx.virtual_root / "M3M" / "set"
+            local_path = temp_root / "M3M" / "set" / "track.csv"
+
+            with (
+                patch.object(
+                    GPS_LOCALIZATION,
+                    "folder_sidecar_rel_paths",
+                    return_value=["M3M/set/track.csv"],
+                ) as rel_paths,
+                patch.object(
+                    GPS_LOCALIZATION,
+                    "parse_folder_sidecar_points",
+                    return_value=[(-122.6, 38.2)],
+                ) as parse_folder,
+            ):
+                points = GPS_LOCALIZATION.parse_folder_sidecar_points_s3(
+                    s3ctx,
+                    virtual_folder,
+                )
+
+            self.assertEqual(points, [(-122.6, 38.2)])
+            rel_paths.assert_called_once_with(s3ctx, virtual_folder)
+            parse_folder.assert_called_once()
+            self.assertEqual(parse_folder.call_args.args, (virtual_folder,))
+            self.assertEqual(
+                parse_folder.call_args.kwargs["candidates"],
+                ["M3M/set/track.csv"],
+            )
+
+            parse_candidate = parse_folder.call_args.kwargs["parse_candidate"]
+            with (
+                patch.object(
+                    GPS_LOCALIZATION,
+                    "s3_download_rel",
+                    return_value=local_path,
+                ) as download,
+                patch.object(
+                    GPS_LOCALIZATION,
+                    "parse_points_file",
+                    return_value=[(-122.6, 38.2)],
+                ) as parse_points,
+                patch.object(GPS_LOCALIZATION, "cleanup_local_temp_path") as cleanup,
+            ):
+                self.assertEqual(parse_candidate("M3M/set/track.csv"), [(-122.6, 38.2)])
+
+            download.assert_called_once_with(s3ctx, "M3M/set/track.csv")
+            parse_points.assert_called_once_with(local_path)
+            cleanup.assert_called_once_with(s3ctx.temp_root, local_path)
 
     def test_main_writes_and_updates_persistent_json_report(self) -> None:
         with tempfile.TemporaryDirectory() as temp_dir:

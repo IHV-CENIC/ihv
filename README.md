@@ -271,6 +271,7 @@ rclone mount ":s3,provider=Other,endpoint='https://s3-west.nrp-nautilus.io',anon
 This repo currently uses config-driven validation rather than a `Makefile`.
 
 - Python lint: `./.venv/bin/python -m ruff check mcp/src mcp/scripts scripts tests`
+- Repo-wide tests: `./.venv/bin/python -m pytest -W error`
 - Tests with coverage:
   `./.venv/bin/python -m pytest tests/test_embedding_runtime_helpers.py tests/test_file_discovery_helpers.py tests/test_indexing_runtime_helpers.py tests/test_qdrant_helpers.py tests/test_retrieval_runtime.py tests/test_sort_unsorted_media_*.py tests/test_video_chunking.py tests/test_moved_module_coverage_*.py tests/test_helper_scripts_*.py --cov=mcp/src --cov=scripts --cov-report=term-missing`
 - Formatting: `npm run format:check`
@@ -281,7 +282,9 @@ Focused helper-script coverage check:
 - `./.venv/bin/python -m coverage report --include='scripts/build_i360_embedded_table.py,scripts/check_k8s_resource_ratio.py,scripts/nextcloud_share.py,scripts/list_nextcloud_share.py'`
 
 Pytest path bootstrap for the moved `ihv` package lives in `tests/conftest.py`, which adds
-`mcp/src` to `sys.path` for repository tests.
+`mcp/src` to `sys.path` for repository tests. Default pytest discovery is scoped to `tests/`,
+which keeps vendored or upstream-only suites such as `splat/3dgrut/` out of the repo's normal
+validation pass unless you opt into them explicitly.
 
 Shared repo/module loader helpers for the focused test suite now live in
 `tests/test_ihv_module_loaders.py`, while reusable fake Qdrant, HTTP, MCP, and retrieval

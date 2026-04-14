@@ -7,8 +7,10 @@ import unittest
 
 from ihv.chunk_utils import (
     build_chunk_record,
+    build_chunk_records_for_document,
     chunk_id_for_doc_kind,
     prepare_chunk_document,
+    prepare_source_chunk_items,
     sliding_window_chunks_with_overlap,
 )
 
@@ -19,6 +21,14 @@ class _Segment:
 
     label: str
     tokens: int
+
+
+@dataclass(frozen=True)
+class _SourceItem:
+    """Minimal source-backed item used to exercise shared chunk preparation."""
+
+    source_path: str
+    order: int
 
 
 class ChunkUtilsTests(unittest.TestCase):
@@ -52,6 +62,40 @@ class ChunkUtilsTests(unittest.TestCase):
         self.assertEqual(chunk.page_end, 4)
         self.assertEqual(chunk.t_start, 1.0)
         self.assertEqual(chunk.t_end, 2.0)
+
+    def test_prepare_source_chunk_items_and_build_chunk_records_for_document(self) -> None:
+        prepared = prepare_source_chunk_items(
+            [
+                _SourceItem("docs/second.txt", 2),
+                _SourceItem("./docs\\first.txt", 1),
+            ],
+            get_source_path=lambda item: item.source_path,
+            sort_key=lambda item: item.order,
+        )
+
+        self.assertIsNotNone(prepared)
+        assert prepared is not None
+        items, document = prepared
+        self.assertEqual([item.order for item in items], [1, 2])
+        self.assertEqual(document.source_path, "docs/first.txt")
+
+        chunks = build_chunk_records_for_document(
+            items,
+            context=document,
+            last_modified="2026-03-13T00:00:00+00:00",
+            chunk_id_kind="artifact",
+            build_fields=lambda item: {
+                "title": f"Item {item.order}",
+                "text": f"body {item.order}",
+                "page_start": item.order,
+                "page_end": item.order,
+            },
+        )
+
+        self.assertEqual([chunk.page_start for chunk in chunks], [1, 2])
+        self.assertEqual(chunks[0].doc_id, chunks[1].doc_id)
+        self.assertEqual(chunks[0].chunk_index, 0)
+        self.assertEqual(chunks[1].chunk_index, 1)
 
     def test_sliding_window_chunks_with_overlap_carries_tail_segments(self) -> None:
         grouped = sliding_window_chunks_with_overlap(

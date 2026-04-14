@@ -21,7 +21,15 @@ MONITOR_TRAINER_BUILD_PATH = REPO_ROOT / "tmp" / "monitor_trainer_build.sh"
 BUILD_IMAGES_PATH = REPO_ROOT / "splat" / "images" / "build_images_in_k8s.sh"
 BUILD_PUSH_PATH = REPO_ROOT / "splat" / "images" / "build_push.sh"
 COLMAP_RUNNER_PATH = REPO_ROOT / "splat" / "images" / "colmap-runner" / "run_colmap.sh"
+CLI_UTILS_PATH = REPO_ROOT / "splat" / "scripts" / "cli_utils.py"
+BLOCKS_PREFIXES_PATH = REPO_ROOT / "splat" / "scripts" / "storage" / "blocks_prefixes.py"
+EXTRACT_VIDEO_FRAMES_PATH = (
+    REPO_ROOT / "splat" / "scripts" / "python" / "extract_video_frames.py"
+)
 SCENE_ENV_PATH = REPO_ROOT / "splat" / "scripts" / "scene_env.sh"
+SUBMIT_SCENE_MANIFEST_PATH = (
+    REPO_ROOT / "splat" / "scripts" / "python" / "submit_scene_manifest.py"
+)
 TRAIN_RUNNER_PATH = REPO_ROOT / "splat" / "images" / "splat-trainer" / "run_train.sh"
 
 DATASET_SUBDIRS = ("images", "images_2", "images_4", "images_8")
@@ -224,3 +232,19 @@ def run_train_script(script: str) -> subprocess.CompletedProcess[str]:
 CHECK_RATIO = load_module_from_path("test_check_ratio_module", CHECK_RATIO_PATH)
 NEXTCLOUD_SHARE = load_module_from_path("test_nextcloud_share_module", NEXTCLOUD_SHARE_PATH)
 LIST_NEXTCLOUD = load_module_from_path("test_list_nextcloud_module", LIST_NEXTCLOUD_PATH)
+CLI_UTILS = load_module_from_path(
+    "test_cli_utils_module",
+    CLI_UTILS_PATH,
+)
+BLOCKS_PREFIXES = load_module_from_path(
+    "test_blocks_prefixes_module",
+    BLOCKS_PREFIXES_PATH,
+)
+EXTRACT_VIDEO_FRAMES = load_module_from_path(
+    "test_extract_video_frames_module",
+    EXTRACT_VIDEO_FRAMES_PATH,
+)
+SUBMIT_SCENE_MANIFEST = load_module_from_path(
+    "test_submit_scene_manifest_module",
+    SUBMIT_SCENE_MANIFEST_PATH,
+)

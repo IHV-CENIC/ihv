@@ -6,8 +6,7 @@ import json
 import unittest
 
 from ihv.result_formatting import (
-    build_mcp_fetch_response,
-    build_mcp_search_response,
+    build_mcp_text_result,
     format_fetch_result,
     format_missing_fetch_http_error,
     format_mcp_fetch_result,
@@ -32,7 +31,12 @@ class ResultFormattingTests(unittest.TestCase):
         )
         self.assertEqual(format_search_response([result]), {"results": [result]})
         self.assertEqual(
-            json.loads(build_mcp_search_response([result])[0]["text"]),
+            json.loads(
+                build_mcp_text_result(
+                    format_search_response([result]),
+                    ensure_ascii=True,
+                )[0]["text"]
+            ),
             {"results": [result]},
         )
 
@@ -67,7 +71,12 @@ class ResultFormattingTests(unittest.TestCase):
         self.assertEqual(mcp_result["metadata"]["source"], "qdrant")
         self.assertEqual(mcp_result["metadata"]["tool"], "fetch")
         self.assertEqual(
-            json.loads(build_mcp_fetch_response(result, chunk_id="child-1")[0]["text"]),
+            json.loads(
+                build_mcp_text_result(
+                    format_mcp_fetch_result(result, chunk_id="child-1"),
+                    ensure_ascii=False,
+                )[0]["text"]
+            ),
             mcp_result,
         )
 
@@ -77,7 +86,12 @@ class ResultFormattingTests(unittest.TestCase):
             {"error": "not_found", "id": "missing"},
         )
         self.assertEqual(
-            json.loads(build_mcp_fetch_response(None, chunk_id=" missing ")[0]["text"]),
+            json.loads(
+                build_mcp_text_result(
+                    format_mcp_fetch_result(None, chunk_id=" missing "),
+                    ensure_ascii=False,
+                )[0]["text"]
+            ),
             {
                 "id": "missing",
                 "title": "",

@@ -57,41 +57,6 @@ def compress_value_ranges(
     return ranges
 
 
-def compress_file_ranges(assignments: list[FileAssignment]) -> list[tuple[str, str, str, int]]:
-    """Compress file assignments into filename ranges.
-
-    Args:
-        assignments: File assignments to compress.
-
-    Returns:
-        Ranges expressed by start file name, end file name, block, and count.
-    """
-    return [
-        (
-            assignments[start_idx - 1].file_name,
-            assignments[end_idx - 1].file_name,
-            block,
-            count,
-        )
-        for start_idx, end_idx, block, count in compress_value_ranges(
-            assignments,
-            get_value=lambda assignment: assignment.dominant_block,
-        )
-    ]
-
-
-def compress_label_ranges(labels: list[str]) -> list[tuple[int, int, str, int]]:
-    """Compress repeated labels into range tuples.
-
-    Args:
-        labels: Ordered labels to compress.
-
-    Returns:
-        A list of ``(start_idx, end_idx, label, count)`` tuples.
-    """
-    return compress_value_ranges(labels, get_value=lambda label: label)
-
-
 def choose_primary_block(counts: Counter[str]) -> tuple[str, str | None]:
     """Choose the primary block for a set and optional routing note.
 
@@ -179,7 +144,19 @@ def build_folder_gps_seam_summary(
     if block_order is None or not assignments:
         return None
 
-    chunks = [chunk for chunk in compress_file_ranges(assignments) if chunk[2] != "UNKNOWN"]
+    chunks = [
+        (
+            assignments[start_idx - 1].file_name,
+            assignments[end_idx - 1].file_name,
+            block,
+            count,
+        )
+        for start_idx, end_idx, block, count in compress_value_ranges(
+            assignments,
+            get_value=lambda assignment: assignment.dominant_block,
+        )
+        if block != "UNKNOWN"
+    ]
     if len(chunks) < 2:
         return None
 
@@ -234,52 +211,6 @@ def build_folder_gps_seam_summary(
     return None
 
 
-def build_assignment_stats(assignments: list[FileAssignment]) -> dict[str, int]:
-    """Build simple assignment statistics for a set.
-
-    Args:
-        assignments: File assignments for the set.
-
-    Returns:
-        Counts of direct, inferred, and unknown assignments.
-    """
-    direct_assignments = sum(1 for assignment in assignments if not assignment.inferred_from)
-    inferred_assignments = len(assignments) - direct_assignments
-    unknown_assignments = sum(
-        1 for assignment in assignments if assignment.dominant_block == "UNKNOWN"
-    )
-    return {
-        "direct_assignments": direct_assignments,
-        "inferred_assignments": inferred_assignments,
-        "unknown_assignments": unknown_assignments,
-    }
-
-
-def build_set_created_payload(set_date_info: SetDateInfo) -> dict[str, str | None]:
-    """Convert set-date resolution details into a serializable payload.
-
-    Args:
-        set_date_info: Resolved set-date information.
-
-    Returns:
-        A JSON-serializable payload with provenance fields.
-    """
-    return {
-        "date": set_date_info.created_date,
-        "resolved_via": set_date_info.resolved_via,
-        "metadata_date": set_date_info.metadata_date,
-        "metadata_source": set_date_info.metadata_source,
-        "metadata_file": set_date_info.metadata_file,
-        "filename_date": set_date_info.filename_date,
-        "filename_source": set_date_info.filename_source,
-        "filename_file": set_date_info.filename_file,
-        "last_modified_date": set_date_info.last_modified_date,
-        "last_modified_source": set_date_info.last_modified_source,
-        "last_modified_file": set_date_info.last_modified_file,
-        "discrepancy_note": set_date_info.discrepancy_note,
-    }
-
-
 def build_destination_path(
     media_set: MediaSet,
     block_label: str,
@@ -307,21 +238,6 @@ def build_destination_path(
     return f"IHV_BLOCKS/{block}/{set_date}/{source}/{leaf}"
 
 
-def destination_for_set(media_set: MediaSet, block_label: str, set_date: str) -> str:
-    """Build the destination path for a whole set."""
-    return build_destination_path(media_set, block_label, set_date)
-
-
-def destination_for_chunk(
-    media_set: MediaSet,
-    block: str,
-    set_date: str,
-    file_name: str,
-) -> str:
-    """Build the destination path for one chunk file."""
-    return build_destination_path(media_set, block, set_date, file_name=file_name)
-
-
 def build_filename_chunk_records(
     media_set: MediaSet,
     assignments: list[FileAssignment],
@@ -340,18 +256,21 @@ def build_filename_chunk_records(
     """
     return [
         {
-            "start": start,
-            "end": end,
+            "start": assignments[start_idx - 1].file_name,
+            "end": assignments[end_idx - 1].file_name,
             "block": block,
             "count": count,
-            "destination": destination_for_chunk(
+            "destination": build_destination_path(
                 media_set,
                 block,
                 set_date,
-                start,
+                file_name=assignments[start_idx - 1].file_name,
             ),
         }
-        for start, end, block, count in compress_file_ranges(assignments)
+        for start_idx, end_idx, block, count in compress_value_ranges(
+            assignments,
+            get_value=lambda assignment: assignment.dominant_block,
+        )
     ]
 
 
@@ -374,8 +293,9 @@ def build_video_point_chunk_records(assignments: list[FileAssignment]) -> list[d
             "block": block,
             "count": count,
         }
-        for start_idx, end_idx, block, count in compress_label_ranges(
-            assignments[0].point_blocks
+        for start_idx, end_idx, block, count in compress_value_ranges(
+            assignments[0].point_blocks,
+            get_value=lambda label: label,
         )
     ]
 
@@ -405,7 +325,16 @@ def build_set_report_record(
     if media_set.mode == "folder-set":
         gps_seam = build_folder_gps_seam_summary(assignments, block_order)
 
-    assignment_stats = build_assignment_stats(assignments)
+    direct_assignments = sum(1 for assignment in assignments if not assignment.inferred_from)
+    inferred_assignments = len(assignments) - direct_assignments
+    unknown_assignments = sum(
+        1 for assignment in assignments if assignment.dominant_block == "UNKNOWN"
+    )
+    assignment_stats = {
+        "direct_assignments": direct_assignments,
+        "inferred_assignments": inferred_assignments,
+        "unknown_assignments": unknown_assignments,
+    }
     record: dict[str, Any] = {
         "set": set_rel,
         "source": media_set.source,
@@ -415,8 +344,21 @@ def build_set_report_record(
         "primary_block": primary_block,
         "files_analyzed": len(assignments),
         "set_date": set_date_info.created_date,
-        "set_created": build_set_created_payload(set_date_info),
-        "destination": destination_for_set(
+        "set_created": {
+            "date": set_date_info.created_date,
+            "resolved_via": set_date_info.resolved_via,
+            "metadata_date": set_date_info.metadata_date,
+            "metadata_source": set_date_info.metadata_source,
+            "metadata_file": set_date_info.metadata_file,
+            "filename_date": set_date_info.filename_date,
+            "filename_source": set_date_info.filename_source,
+            "filename_file": set_date_info.filename_file,
+            "last_modified_date": set_date_info.last_modified_date,
+            "last_modified_source": set_date_info.last_modified_source,
+            "last_modified_file": set_date_info.last_modified_file,
+            "discrepancy_note": set_date_info.discrepancy_note,
+        },
+        "destination": build_destination_path(
             media_set,
             primary_block,
             set_date_info.created_date,
@@ -429,7 +371,7 @@ def build_set_report_record(
             set_date=set_date_info.created_date,
         ),
         "assignment_stats": assignment_stats,
-        "inferred_assignments": assignment_stats["inferred_assignments"],
+        "inferred_assignments": inferred_assignments,
     }
 
     if media_set.mode == "i360-video-set" and assignments:

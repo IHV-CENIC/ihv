@@ -2,6 +2,221 @@
 
 ## 2026-04-13
 
+- **Changed-file coverage cleanup**: Add dedicated branch-coverage suites in
+  [tests/test_helper_scripts_splat_cli_branches.py](tests/test_helper_scripts_splat_cli_branches.py)
+  and
+  [tests/test_sort_unsorted_media_branch_coverage.py](tests/test_sort_unsorted_media_branch_coverage.py)
+  so the changed splat CLI helpers plus sorter assignment/parsing/runtime/discovery modules
+  clear the 80% changed-file threshold while keeping the repo-wide validation pass green.
+- **Pytest discovery boundary cleanup**: Scope default pytest collection to [tests](tests) in
+  [pyproject.toml](pyproject.toml) so vendored [splat/3dgrut](splat/3dgrut) suites with
+  optional Torch dependencies do not block the repo's normal validation pass, and document the
+  repo-wide `pytest -W error` workflow in [README.md](README.md).
+- **Splat scene render helper cleanup**: Add the shared `render_scene_manifest_with_perl()`
+  wrapper in [splat/scripts/submit_scene.sh](splat/scripts/submit_scene.sh), route the local
+  and server renderers through it, extend
+  [tests/test_helper_scripts_splat_builds.py](tests/test_helper_scripts_splat_builds.py) with
+  shared-render-helper coverage, and keep the focused splat helper slice green (`21 passed`).
+- **Splat scene manifest staging cleanup**: Add the shared `stage_submit_scene_manifests()`
+  helper in [splat/scripts/submit_scene.sh](splat/scripts/submit_scene.sh), route the local and
+  server manifest staging branches through it, extend
+  [tests/test_helper_scripts_splat_builds.py](tests/test_helper_scripts_splat_builds.py) with
+  render-only staging-layout coverage, and keep the focused splat helper slice green
+  (`21 passed`).
+- **Splat scene submit input validation cleanup**: Add the shared
+  `require_colmap_submission_inputs()` helper in
+  [splat/scripts/submit_scene.sh](splat/scripts/submit_scene.sh), reuse it across the local and
+  server validation branches, extend
+  [tests/test_helper_scripts_splat_builds.py](tests/test_helper_scripts_splat_builds.py) with
+  submit-scene validation regressions, and keep the focused splat helper slice green
+  (`21 passed`).
+- **Splat scene submit apply/wait cleanup**: Add shared staged-manifest apply helpers in
+  [splat/scripts/common.sh](splat/scripts/common.sh), route
+  [splat/scripts/submit_scene.sh](splat/scripts/submit_scene.sh) through them for local and
+  server-side submission, extend
+  [tests/test_helper_scripts_splat_builds.py](tests/test_helper_scripts_splat_builds.py) with
+  staged-helper and `WAIT_FOR_JOBS=0` regressions, and keep the focused splat helper slice
+  green (`21 passed`).
+- **Splat scene render placeholder cleanup**: Consolidate the duplicated shared sed placeholder
+  chains in [splat/scripts/submit_scene.sh](splat/scripts/submit_scene.sh) behind a common
+  builder, extend
+  [tests/test_helper_scripts_splat_builds.py](tests/test_helper_scripts_splat_builds.py) with a
+  `RENDER_ONLY=1` regression, and keep the focused splat helper slice green (`21 passed`).
+- **Splat shell escape helper cleanup**: Remove the duplicate sed-replacement escape helper
+  from [splat/scripts/submit_scene.sh](splat/scripts/submit_scene.sh), align the shared escape
+  logic in [splat/scripts/common.sh](splat/scripts/common.sh), extend
+  [tests/test_helper_scripts_splat_builds.py](tests/test_helper_scripts_splat_builds.py), and
+  keep the focused splat helper slice green (`20 passed`).
+- **Splat storage job bootstrap cleanup**: Add the shared `prepare_incluster_storage_job()`
+  helper in [splat/scripts/common.sh](splat/scripts/common.sh), route
+  [splat/scripts/storage/create_s3_bucket.sh](splat/scripts/storage/create_s3_bucket.sh),
+  [splat/scripts/storage/copy_s3_bucket.sh](splat/scripts/storage/copy_s3_bucket.sh), and
+  [splat/scripts/storage/set_public_read_policy.sh](splat/scripts/storage/set_public_read_policy.sh)
+  through the shared secret-sync plus run-id bootstrap flow, extend
+  [tests/test_helper_scripts_splat_builds.py](tests/test_helper_scripts_splat_builds.py), and
+  keep the focused splat helper slice green (`18 passed`).
+- **Splat storage job staging cleanup**: Add the shared rendered-manifest apply/wait helpers in
+  [splat/scripts/common.sh](splat/scripts/common.sh), route
+  [splat/scripts/storage/create_s3_bucket.sh](splat/scripts/storage/create_s3_bucket.sh),
+  [splat/scripts/storage/copy_s3_bucket.sh](splat/scripts/storage/copy_s3_bucket.sh), and
+  [splat/scripts/storage/set_public_read_policy.sh](splat/scripts/storage/set_public_read_policy.sh)
+  through the shared staging flow, extend
+  [tests/test_helper_scripts_splat_builds.py](tests/test_helper_scripts_splat_builds.py), and
+  keep the focused splat helper slice green (`17 passed`).
+- **Splat storage template-renderer cleanup**: Add the shared `render_placeholder_template()`
+  helper in [splat/scripts/common.sh](splat/scripts/common.sh), route
+  [splat/scripts/storage/create_s3_bucket.sh](splat/scripts/storage/create_s3_bucket.sh),
+  [splat/scripts/storage/copy_s3_bucket.sh](splat/scripts/storage/copy_s3_bucket.sh), and
+  [splat/scripts/storage/set_public_read_policy.sh](splat/scripts/storage/set_public_read_policy.sh)
+  through it, extend
+  [tests/test_helper_scripts_splat_builds.py](tests/test_helper_scripts_splat_builds.py), and
+  keep the focused splat helper slice green (`15 passed`).
+- **Splat CLI bootstrap cleanup**: Add the shared file-path loader in
+  [splat/scripts/cli_bootstrap.py](splat/scripts/cli_bootstrap.py), route
+  [splat/scripts/python/extract_video_frames.py](splat/scripts/python/extract_video_frames.py),
+  [splat/scripts/python/submit_scene_manifest.py](splat/scripts/python/submit_scene_manifest.py),
+  and [splat/scripts/storage/blocks_prefixes.py](splat/scripts/storage/blocks_prefixes.py)
+  through it instead of local `sys.path` mutation, and keep the focused splat helper slice
+  green (`13 passed`).
+- **Splat manifest env-builder consolidation**: Replace the repetitive extract/convert/env-dict
+  assembly in
+  [splat/scripts/python/submit_scene_manifest.py](splat/scripts/python/submit_scene_manifest.py)
+  with a declarative manifest-to-env builder, extend
+  [tests/test_helper_scripts_splat_builds.py](tests/test_helper_scripts_splat_builds.py), and
+  keep the focused splat helper slice green (`13 passed`).
+- **Splat subprocess helper extraction**: Move the reusable stderr logger and logged subprocess
+  runner from
+  [splat/scripts/python/extract_video_frames.py](splat/scripts/python/extract_video_frames.py)
+  into [splat/scripts/cli_utils.py](splat/scripts/cli_utils.py), keep
+  [tests/test_helper_scripts_splat_builds.py](tests/test_helper_scripts_splat_builds.py) green,
+  and preserve the focused splat helper slice (`12 passed`).
+- **Splat submit-scene entrypoint alignment**: Route
+  [splat/scripts/python/submit_scene_manifest.py](splat/scripts/python/submit_scene_manifest.py)
+  through the shared `run_cli()` pattern used by the other splat Python CLIs, update
+  [tests/test_helper_scripts_splat_builds.py](tests/test_helper_scripts_splat_builds.py), and
+  keep the focused splat CLI slice green (`12 passed`).
+- **Splat CLI entrypoint consolidation**: Add the shared CLI runner in
+  [splat/scripts/cli_utils.py](splat/scripts/cli_utils.py), route
+  [splat/scripts/python/extract_video_frames.py](splat/scripts/python/extract_video_frames.py)
+  and [splat/scripts/storage/blocks_prefixes.py](splat/scripts/storage/blocks_prefixes.py)
+  through explicit parser plus handler entrypoints, extend
+  [tests/test_helper_scripts_splat_builds.py](tests/test_helper_scripts_splat_builds.py) and
+  [tests/test_helper_scripts_test_support.py](tests/test_helper_scripts_test_support.py), and
+  keep the focused splat CLI slice green (`12 passed`).
+- **Splat frame-extraction subprocess cleanup**: Consolidate the repeated logged
+  `subprocess.run(...)` boilerplate in
+  [splat/scripts/python/extract_video_frames.py](splat/scripts/python/extract_video_frames.py),
+  extend
+  [tests/test_helper_scripts_splat_builds.py](tests/test_helper_scripts_splat_builds.py), and
+  keep the focused splat helper slice green (`10 passed`).
+- **Splat manifest accessor cleanup**: Consolidate the repeated dotted-path manifest lookup and
+  submit-script resolution in
+  [splat/scripts/python/submit_scene_manifest.py](splat/scripts/python/submit_scene_manifest.py),
+  extend
+  [tests/test_helper_scripts_splat_builds.py](tests/test_helper_scripts_splat_builds.py), and
+  keep the focused splat helper slice green (`8 passed`).
+- **Sorter report line builder consolidation**: Share the duplicated range-section builder
+  logic in [scripts/ihv_sorter/reporting.py](scripts/ihv_sorter/reporting.py) across the
+  filename and video chunk sections, extend
+  [tests/test_sort_unsorted_media_reporting.py](tests/test_sort_unsorted_media_reporting.py),
+  and keep the focused sorter reporting slice green (`11 passed`).
+- **Sorter localized media wrapper cleanup**: Add the shared local-or-S3 media analysis helper
+  in [scripts/ihv_sorter/media_analysis.py](scripts/ihv_sorter/media_analysis.py), route
+  [scripts/ihv_sorter/gps_assignment.py](scripts/ihv_sorter/gps_assignment.py) and
+  [scripts/ihv_sorter/set_date_resolution.py](scripts/ihv_sorter/set_date_resolution.py)
+  through it, extend
+  [tests/test_sort_unsorted_media_orchestration.py](tests/test_sort_unsorted_media_orchestration.py)
+  and
+  [tests/test_sort_unsorted_media_set_dates.py](tests/test_sort_unsorted_media_set_dates.py),
+  and keep the focused sorter regression slice green (`33 passed`).
+- **Sorter GPS sidecar wrapper cleanup**: Route both local and S3 folder-sidecar parsing
+  through the shared parser in
+  [scripts/ihv_sorter/gps_parsing.py](scripts/ihv_sorter/gps_parsing.py), slim the S3 wrapper
+  in [scripts/ihv_sorter/gps_localization.py](scripts/ihv_sorter/gps_localization.py), extend
+  [tests/test_sort_unsorted_media_orchestration.py](tests/test_sort_unsorted_media_orchestration.py)
+  and
+  [tests/test_sort_unsorted_media_main_flow.py](tests/test_sort_unsorted_media_main_flow.py),
+  and keep the focused sorter regression slice green (`26 passed`).
+- **MCP script bootstrap cleanup**: Centralize the repeated `mcp/src` `sys.path` bootstraps in
+  [mcp/scripts/indexer_cli_framework.py](mcp/scripts/indexer_cli_framework.py), remove the
+  duplicated startup blocks from [mcp/scripts/index_papers.py](mcp/scripts/index_papers.py),
+  [mcp/scripts/index_code.py](mcp/scripts/index_code.py),
+  [mcp/scripts/index_images.py](mcp/scripts/index_images.py),
+  [mcp/scripts/index_videos.py](mcp/scripts/index_videos.py),
+  [mcp/scripts/embed_chunks.py](mcp/scripts/embed_chunks.py),
+  [mcp/scripts/extract_papers.py](mcp/scripts/extract_papers.py),
+  [mcp/scripts/chunk_pages.py](mcp/scripts/chunk_pages.py),
+  [mcp/scripts/run_mcp_server.py](mcp/scripts/run_mcp_server.py), and
+  [mcp/scripts/upsert_points.py](mcp/scripts/upsert_points.py), extend
+  [tests/test_indexer_cli_framework.py](tests/test_indexer_cli_framework.py), and keep the
+  focused script regression slice green (`8 passed`).
+- **MCP result-formatting wrapper cleanup**: Remove the final thin MCP search/fetch response
+  wrappers from [mcp/src/ihv/result_formatting.py](mcp/src/ihv/result_formatting.py), wire
+  [mcp/src/ihv/mcp_server.py](mcp/src/ihv/mcp_server.py) directly to the shared text-envelope
+  plus lower-level formatter helpers, update
+  [tests/test_result_formatting.py](tests/test_result_formatting.py), and keep the focused MCP
+  formatting slice green (`5 passed`).
+- **MCP indexer CLI wrapper cleanup**: Add shared parser-shell and parse→dispatch→summary
+  helpers in [mcp/scripts/indexer_cli_framework.py](mcp/scripts/indexer_cli_framework.py) so
+  [mcp/scripts/index_papers.py](mcp/scripts/index_papers.py),
+  [mcp/scripts/index_code.py](mcp/scripts/index_code.py),
+  [mcp/scripts/index_images.py](mcp/scripts/index_images.py), and
+  [mcp/scripts/index_videos.py](mcp/scripts/index_videos.py) share the repeated CLI wrapper
+  flow while keeping their artifact-specific flags, and keep the focused CLI slice green
+  (`6 passed`).
+- **MCP indexer orchestration cleanup**: Add a higher-level typed entrypoint helper in
+  [mcp/src/ihv/indexer_entrypoint_helpers.py](mcp/src/ihv/indexer_entrypoint_helpers.py) so
+  [mcp/src/ihv/indexer.py](mcp/src/ihv/indexer.py),
+  [mcp/src/ihv/image_indexer.py](mcp/src/ihv/image_indexer.py), and
+  [mcp/src/ihv/video_indexer.py](mcp/src/ihv/video_indexer.py) share the repeated config-
+  builder plus `run_indexer_entrypoint(...)` wrapper flow, add direct helper coverage in
+  [tests/test_indexer_entrypoint_helpers.py](tests/test_indexer_entrypoint_helpers.py), and
+  keep the focused indexing slice green (`15 passed`).
+- **MCP chunk builder cleanup**: Consolidate the repeated list/document/chunk-building flow in
+  [mcp/src/ihv/page_chunking.py](mcp/src/ihv/page_chunking.py) and
+  [mcp/src/ihv/artifact_chunking.py](mcp/src/ihv/artifact_chunking.py) behind the new shared
+  source-item preparation and chunk-record builder helpers in
+  [mcp/src/ihv/chunk_utils.py](mcp/src/ihv/chunk_utils.py), add direct helper coverage in
+  [tests/test_chunk_utils.py](tests/test_chunk_utils.py), and keep the focused chunking slice
+  green (`10 passed`).
+- **Sorter subprocess runner cleanup**: Centralize the shared captured-text
+  `subprocess.run(...)` boilerplate in
+  [scripts/ihv_sorter/runtime.py](scripts/ihv_sorter/runtime.py), route the quiet exiftool,
+  `find`, and AWS command callsites in
+  [scripts/ihv_sorter/set_date_cache.py](scripts/ihv_sorter/set_date_cache.py),
+  [scripts/ihv_sorter/gps_parsing.py](scripts/ihv_sorter/gps_parsing.py),
+  [scripts/ihv_sorter/scan_discovery.py](scripts/ihv_sorter/scan_discovery.py), and
+  [scripts/ihv_sorter/gps_localization.py](scripts/ihv_sorter/gps_localization.py) through the
+  shared runner, and keep the focused sorter regression slice green (`31 passed`).
+- **MCP server retrieval wrapper cleanup**: Remove the thin nested `_search_results()` and
+  `_fetch_result()` forwarding closures from
+  [mcp/src/ihv/mcp_server.py](mcp/src/ihv/mcp_server.py), wire the MCP tools and HTTP routes
+  directly to the shared retrieval runtime methods, and keep the focused MCP server coverage
+  slice green (`2 passed`).
+- **Sorter scan-discovery dead wrapper cleanup**: Remove the unused local
+  `collect_media_files()` wrapper and export from
+  [scripts/ihv_sorter/scan_discovery.py](scripts/ihv_sorter/scan_discovery.py), keep the active
+  `find`-based collection path intact, and keep the focused discovery + main-flow regression
+  slice green (`8 passed`).
+- **Sorter set-report wrapper cleanup**: Remove the single-use range, destination, stats, and
+  set-created payload wrappers from
+  [scripts/ihv_sorter/set_reports.py](scripts/ihv_sorter/set_reports.py), keep
+  [tests/test_sort_unsorted_media_reporting.py](tests/test_sort_unsorted_media_reporting.py)
+  aligned to the generic range and destination helpers plus the public set-record contract, and
+  keep the focused reporting + orchestration regression slice green (`27 passed`).
+- **Sorter set-date cache surface cleanup**: Move the public filtered cache loader onto
+  [scripts/ihv_sorter/set_date_resolution.py](scripts/ihv_sorter/set_date_resolution.py),
+  centralize cache-entry mutation across
+  [scripts/ihv_sorter/set_date_cache.py](scripts/ihv_sorter/set_date_cache.py) and
+  [scripts/ihv_sorter/set_date_resolution.py](scripts/ihv_sorter/set_date_resolution.py),
+  remove the thin metadata-target and earliest-candidate wrappers, and keep the focused sorter
+  set-date + orchestration regression slice green (`21 passed`).
+- **Sorter folder-sidecar dispatch cleanup**: Remove the generic S3/local lambda dispatcher
+  from [scripts/ihv_sorter/gps_assignment.py](scripts/ihv_sorter/gps_assignment.py), share the
+  ranked folder-sidecar candidate parsing flow across
+  [scripts/ihv_sorter/gps_parsing.py](scripts/ihv_sorter/gps_parsing.py) and
+  [scripts/ihv_sorter/gps_localization.py](scripts/ihv_sorter/gps_localization.py), and keep
+  the focused sorter regression slice green (`23 passed`).
 - **Repo-wide documentation coverage audit**: Fill the remaining docstring gaps in the
   Nextcloud, sorter, and indexing entrypoints plus the focused regression tests, then add
   [tests/test_docstring_coverage.py](tests/test_docstring_coverage.py) to enforce first-party
@@ -533,6 +748,18 @@
 
 ## 2026-03-14
 
+- **Splat scene node selector block cleanup**: Add the shared `build_node_selector_block()`
+  helper in [splat/scripts/submit_scene.sh](splat/scripts/submit_scene.sh), reuse it for the
+  COLMAP and train node-selector blocks, extend
+  [tests/test_helper_scripts_splat_builds.py](tests/test_helper_scripts_splat_builds.py) with
+  render-only node-selector coverage, and keep the focused splat helper slice green
+  (`21 passed`).
+- **Splat scene buildctx upload validation cleanup**: Add the shared
+  `require_buildctx_upload_inputs()` helper in
+  [splat/scripts/submit_scene.sh](splat/scripts/submit_scene.sh), reuse it across the local and
+  server buildctx submission branches, extend
+  [tests/test_helper_scripts_splat_builds.py](tests/test_helper_scripts_splat_builds.py) with
+  buildctx validation regressions, and keep the focused splat helper slice green (`21 passed`).
 - **Notebook storage workflow**: Streamline the notebook CephFS guidance around the checked-in
   PVC and transfer-pod manifests, shorten the S3 <-> PVC and notebook <-> PVC copy flows, and
   remove the duplicated inline manifest-generation steps from the notebook docs.

@@ -181,3 +181,143 @@ ensure_secret_in_namespace() {
 			-e '/^  managedFields:/,/^  [^ ]/d' |
 		kubectl -n "${target_namespace}" apply -f - >/dev/null
 }
+
+# escape_sed_replacement escapes replacement text for sed ``s|||`` expressions.
+# Args:
+#   $1: replacement text
+escape_sed_replacement() {
+	printf '%s' "$1" | sed -e 's/[\\&|]/\\&/g'
+}
+
+# render_placeholder_template substitutes ``__NAME__`` placeholders in a template file.
+# Args:
+#   $1: template file path
+#   remaining args: alternating placeholder name and replacement value
+render_placeholder_template() {
+	local src="$1"
+	shift
+
+	if (( $# % 2 != 0 )); then
+		echo "render_placeholder_template: expected placeholder/value pairs" >&2
+		return 2
+	fi
+
+	local sed_args=()
+	local key value escaped_value
+	while (( $# > 0 )); do
+		key="$1"
+		value="$2"
+		shift 2
+		escaped_value="$(escape_sed_replacement "$value")"
+		sed_args+=(-e "s|__${key}__|${escaped_value}|g")
+	done
+
+	sed "${sed_args[@]}" "$src"
+}
+
+# prepare_incluster_storage_job applies the shared bootstrap for in-cluster storage Job scripts.
+# Args:
+#   remaining args: required environment-variable names beyond K8S_NAMESPACE
+prepare_incluster_storage_job() {
+	local required_name
+
+	: "${S3_SECRET_NAME:=s3-credentials}"
+	: "${SECRET_SOURCE_NAMESPACE:=$(current_kubectl_namespace)}"
+
+	require K8S_NAMESPACE
+	for required_name in "$@"; do
+		require "$required_name"
+	done
+
+	ensure_secret_in_namespace "${S3_SECRET_NAME}" "${K8S_NAMESPACE}" "${SECRET_SOURCE_NAMESPACE}"
+	printf '%s\n' "${RUN_ID:-$(date +%Y%m%d-%H%M%S)}"
+}
+
+# wait_for_k8s_job_completion waits for a Job via the shared helper, with an optional fallback.
+# Args:
+#   $1: job name
+#   $2: namespace
+#   $3: wait mode (required|fallback|skip)
+wait_for_k8s_job_completion() {
+	local job_name="$1"
+	local namespace="$2"
+	local wait_mode="${3:-required}"
+	local wait_helper="${SPLAT_SCRIPTS_DIR}/wait_job.sh"
+
+	case "$wait_mode" in
+		required)
+			"${wait_helper}" "$job_name" "$namespace"
+			;;
+		fallback)
+			if [[ -x "${wait_helper}" ]]; then
+				"${wait_helper}" "$job_name" "$namespace"
+			else
+				kubectl -n "${namespace}" wait --for=condition=complete --timeout=60s "job/${job_name}" || true
+			fi
+			;;
+		skip)
+			return 0
+			;;
+		*)
+			echo "wait_for_k8s_job_completion: unsupported wait mode '${wait_mode}'" >&2
+			return 2
+			;;
+	esac
+}
+
+	# apply_staged_k8s_manifest applies an already-rendered manifest file in one namespace.
+	# Args:
+	#   $1: rendered manifest path
+	#   $2: namespace
+	apply_staged_k8s_manifest() {
+		local manifest_path="$1"
+		local namespace="$2"
+
+		kubectl -n "$namespace" apply -f "${manifest_path}"
+	}
+
+	# run_staged_k8s_job applies an already-rendered Job manifest and optionally waits.
+	# Args:
+	#   $1: rendered manifest path
+	#   $2: namespace
+	#   $3: job name
+	#   $4: wait mode (required|fallback|skip)
+	run_staged_k8s_job() {
+		local manifest_path="$1"
+		local namespace="$2"
+		local job_name="$3"
+		local wait_mode="${4:-required}"
+
+		apply_staged_k8s_manifest "${manifest_path}" "${namespace}"
+		wait_for_k8s_job_completion "$job_name" "$namespace" "$wait_mode"
+	}
+
+# run_rendered_k8s_job renders a template into a temporary manifest, applies it, and waits.
+# Args:
+#   $1: template file path
+#   $2: rendered manifest file name
+#   $3: namespace
+#   $4: job name
+#   $5: wait mode (required|fallback|skip)
+#   remaining args: alternating placeholder name and replacement value
+run_rendered_k8s_job() {
+	local template_path="$1"
+	local manifest_name="$2"
+	local namespace="$3"
+	local job_name="$4"
+	local wait_mode="$5"
+	shift 5
+
+	local tmpdir manifest_path exit_code=0
+	tmpdir="$(mktemp -d)"
+	manifest_path="${tmpdir}/${manifest_name}"
+
+	if ! render_placeholder_template "$template_path" "$@" >"${manifest_path}"; then
+		exit_code=$?
+	elif ! run_staged_k8s_job "${manifest_path}" "$namespace" "$job_name" "$wait_mode"; then
+		exit_code=$?
+	fi
+
+	rm -rf "$tmpdir"
+	return "$exit_code"
+}

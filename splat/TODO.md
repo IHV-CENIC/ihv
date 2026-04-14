@@ -210,17 +210,17 @@ Helper: use `./splat/scripts/check_job.sh <job> <ns>` for quick status/log tails
         `No images found` failure is gone, but the next blocker is
         `/opt/splat/bin/run_colmap.sh: line 479: rsync: command not found` during the
         local-scratch copy step; rerun `20260317-ptest3` with
-        `gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/colmap-runner:20260317-colmapfix4` fixed
-        the staging order and got through S3 download -> PVC staging -> local scratch copy.
-        Follow-up validation found `0` in-container `ffmpeg` decode failures across all `202`
-        JPGs, and reduced `colmap feature_extractor` runs succeeded for both the `9`
+        `gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/colmap-runner:20260317-colmapfix4`
+        fixed the staging order and got through S3 download -> PVC staging -> local scratch
+        copy. Follow-up validation found `0` in-container `ffmpeg` decode failures across all
+        `202` JPGs, and reduced `colmap feature_extractor` runs succeeded for both the `9`
         `1920x1080` JPGs and a `9`-image `5280x3956` control subset, so that low-resolution
         tail is not the trigger by itself. The runner now preflight-validates images and moves
         unreadable files aside before COLMAP. Rerun `20260318-ptest4` exposed a validator bug
         where `ffmpeg` consumed stdin inside the `find -print0` loop and truncated a later
         filename during the quarantine `mv`; rebuilt image
-        `gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/colmap-runner:20260318-colmapfix6` added
-        `-nostdin`, and rerun `20260318-ptest5` completed the full P-block COLMAP stage
+        `gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/colmap-runner:20260318-colmapfix6`
+        added `-nostdin`, and rerun `20260318-ptest5` completed the full P-block COLMAP stage
         successfully and uploaded artifacts to
         `s3://ihv-cenic/_splat/BLOCKS/P/2025-10-02/m3m/DJI_202510021649_002/20260318-ptest5/`. -
         [x] confirm trainer job works on this colmap run's outputs and its generated files are

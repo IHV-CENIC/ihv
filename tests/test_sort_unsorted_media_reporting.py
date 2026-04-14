@@ -400,7 +400,17 @@ class SortUnsortedMediaReportingTests(unittest.TestCase):
             "Assignment evidence: 2 direct, 1 inferred, 0 unknown",
         )
 
-    def test_set_report_range_helpers_preserve_contiguous_grouping(self) -> None:
+    def test_chunk_report_helpers_preserve_empty_section_behavior(self) -> None:
+        self.assertEqual(
+            REPORTING.build_filename_chunk_report_lines({}),
+            ["Filename chunks:"],
+        )
+        self.assertEqual(
+            REPORTING.build_video_point_chunk_report_lines({}),
+            [],
+        )
+
+    def test_range_helpers_preserve_contiguous_grouping(self) -> None:
         assignments = [
             MODELS.FileAssignment(
                 file_name="IMG_0001.JPG",
@@ -440,15 +450,21 @@ class SortUnsortedMediaReportingTests(unittest.TestCase):
         ]
 
         self.assertEqual(
-            SET_REPORTS.compress_file_ranges(assignments),
+            SET_REPORTS.compress_value_ranges(
+                assignments,
+                get_value=lambda assignment: assignment.dominant_block,
+            ),
             [
-                ("IMG_0001.JPG", "IMG_0002.JPG", "N", 2),
-                ("IMG_0003.JPG", "IMG_0003.JPG", "P", 1),
-                ("IMG_0004.JPG", "IMG_0005.JPG", "UNKNOWN", 2),
+                (1, 2, "N", 2),
+                (3, 3, "P", 1),
+                (4, 5, "UNKNOWN", 2),
             ],
         )
         self.assertEqual(
-            SET_REPORTS.compress_label_ranges(["N", "N", "P", "UNKNOWN", "UNKNOWN"]),
+            SET_REPORTS.compress_value_ranges(
+                ["N", "N", "P", "UNKNOWN", "UNKNOWN"],
+                get_value=lambda label: label,
+            ),
             [
                 (1, 2, "N", 2),
                 (3, 3, "P", 1),
@@ -456,7 +472,7 @@ class SortUnsortedMediaReportingTests(unittest.TestCase):
             ],
         )
 
-    def test_destination_helpers_preserve_folder_and_file_leaf_contracts(self) -> None:
+    def test_destination_path_preserves_folder_and_file_leaf_contracts(self) -> None:
         folder_set = MODELS.MediaSet(
             source="M3M",
             mode="folder-set",
@@ -471,28 +487,28 @@ class SortUnsortedMediaReportingTests(unittest.TestCase):
         )
 
         self.assertEqual(
-            SET_REPORTS.destination_for_set(folder_set, "N", "2026-03-13"),
+            SET_REPORTS.build_destination_path(folder_set, "N", "2026-03-13"),
             "IHV_BLOCKS/N/2026-03-13/M3M/DJI_202603130000_001",
         )
         self.assertEqual(
-            SET_REPORTS.destination_for_chunk(
+            SET_REPORTS.build_destination_path(
                 folder_set,
                 "P",
                 "2026-03-13",
-                "frame_0001.JPG",
+                file_name="frame_0001.JPG",
             ),
             "IHV_BLOCKS/P/2026-03-13/M3M/DJI_202603130000_001",
         )
         self.assertEqual(
-            SET_REPORTS.destination_for_set(video_set, "", "2026-03-13"),
+            SET_REPORTS.build_destination_path(video_set, "", "2026-03-13"),
             "IHV_BLOCKS/UNKNOWN/2026-03-13/I360/clip.mp4",
         )
         self.assertEqual(
-            SET_REPORTS.destination_for_chunk(
+            SET_REPORTS.build_destination_path(
                 video_set,
                 "Q",
                 "2026-03-13",
-                "frame_001.JPG",
+                file_name="frame_001.JPG",
             ),
             "IHV_BLOCKS/Q/2026-03-13/I360/frame_001.JPG",
         )

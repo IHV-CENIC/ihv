@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import io
+import subprocess
 import tempfile
 import unittest
 from contextlib import nullcontext
@@ -120,6 +121,36 @@ class SortUnsortedMediaOrchestrationTests(unittest.TestCase):
         self.assertFalse(disabled_runtime.enabled)
         self.assertIn("INFO: embedded metadata disabled via --no-exiftool", stderr.getvalue())
 
+    def test_exiftool_points_uses_shared_runner_for_video_streams(self) -> None:
+        proc = subprocess.CompletedProcess(
+            ["exiftool"],
+            0,
+            stdout="0,0\n38.1,-122.5\ninvalid\n38.2,-122.6\n",
+            stderr="",
+        )
+
+        with patch.object(GPS_PARSING, "run_quiet_command", return_value=proc) as run_mock:
+            points = GPS_PARSING.exiftool_points(
+                "exiftool",
+                Path("/tmp/clip.mov"),
+                sample_every=1,
+                max_points=2,
+            )
+
+        self.assertEqual(points, [(-122.5, 38.1), (-122.6, 38.2)])
+        run_mock.assert_called_once_with(
+            [
+                "exiftool",
+                "-ee",
+                "-n",
+                "-GPSLatitude",
+                "-GPSLongitude",
+                "-p",
+                "$GPSLatitude,$GPSLongitude",
+                "/tmp/clip.mov",
+            ]
+        )
+
     def test_media_files_for_analysis_respects_max_files_per_set(self) -> None:
         media_set = MODELS.MediaSet(
             source="M3M",
@@ -141,7 +172,7 @@ class SortUnsortedMediaOrchestrationTests(unittest.TestCase):
             media_set.media_files[:2],
         )
 
-    def test_assign_media_file_to_block_uses_shared_s3_dispatch(self) -> None:
+    def test_assign_media_file_to_block_localizes_s3_media_before_assignment(self) -> None:
         with tempfile.TemporaryDirectory() as temp_dir:
             temp_root = Path(temp_dir)
             media_file = temp_root / "clip.mp4"
@@ -193,6 +224,44 @@ class SortUnsortedMediaOrchestrationTests(unittest.TestCase):
                 max_points=0,
                 block_bounds=None,
             )
+
+    def test_assign_media_file_to_block_skips_localization_for_local_media(self) -> None:
+        media_file = Path("/__tmp__/clip.mp4")
+        assignment = object()
+
+        with (
+            patch.object(
+                GPS_ASSIGNMENT.LOCALIZATION,
+                "ensure_s3_media_local",
+                side_effect=AssertionError("should not localize local media"),
+            ),
+            patch.object(
+                GPS_ASSIGNMENT,
+                "assign_file_to_block",
+                return_value=assignment,
+            ) as assign_file_to_block,
+        ):
+            result = GPS_ASSIGNMENT.assign_media_file_to_block(
+                media_file,
+                s3ctx=None,
+                block_polygons={},
+                use_exiftool=False,
+                exiftool_cmd="exiftool",
+                sample_every=1,
+                max_points=0,
+                block_bounds=None,
+            )
+
+        self.assertIs(result, assignment)
+        assign_file_to_block.assert_called_once_with(
+            media_file,
+            {},
+            use_exiftool=False,
+            exiftool_cmd="exiftool",
+            sample_every=1,
+            max_points=0,
+            block_bounds=None,
+        )
 
     def test_load_folder_sidecar_points_dispatches_on_s3_context(self) -> None:
         with tempfile.TemporaryDirectory() as temp_dir:
@@ -614,6 +683,24 @@ class SortUnsortedMediaOrchestrationTests(unittest.TestCase):
                 [path.name for path in seen_candidates],
                 ["track.csv"],
             )
+
+    def test_parse_folder_sidecar_points_accepts_precomputed_candidates(self) -> None:
+        seen_candidates: list[str] = []
+
+        def fake_parse_candidate(candidate: str) -> list[tuple[float, float]]:
+            seen_candidates.append(candidate)
+            if candidate == "track.csv":
+                return [(-122.6, 38.2)]
+            return []
+
+        points = GPS_PARSING.parse_folder_sidecar_points(
+            Path("/__virtual__/M3M/set"),
+            candidates=["notes.srt", "a.csv", "track.csv"],
+            parse_candidate=fake_parse_candidate,
+        )
+
+        self.assertEqual(points, [(-122.6, 38.2)])
+        self.assertEqual(seen_candidates, ["track.csv"])
 
 
 if __name__ == "__main__":

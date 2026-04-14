@@ -10,11 +10,17 @@ import csv
 import re
 import subprocess
 import xml.etree.ElementTree as ET
+from collections.abc import Callable, Iterable
 from pathlib import Path
-from typing import SupportsFloat
+from typing import SupportsFloat, TypeVar
+
+from ihv_sorter.runtime import run_quiet_command
 
 VIDEO_EXTS = {".mp4", ".mov", ".m4v", ".insv", ".avi", ".mkv"}
 SIDECAR_RANKING_KEYWORDS = ("geo", "gps", "flight", "track")
+SIDECAR_POINT_EXTS = (".csv", ".gpx", ".srt")
+
+T = TypeVar("T", Path, str)
 
 
 def polygon_bounds(
@@ -186,6 +192,42 @@ def sidecar_candidate_sort_key(path: Path | str) -> tuple[int, str]:
     )
 
 
+def first_parsed_sidecar_points(
+    candidates: Iterable[T],
+    *,
+    parse_candidate: Callable[[T], list[tuple[float, float]]],
+) -> list[tuple[float, float]]:
+    """Return the first ranked sidecar candidate that yields GPS points.
+
+    Args:
+        candidates: Candidate sidecar identifiers or paths.
+        parse_candidate: Callback that parses one candidate into points.
+
+    Returns:
+        The first non-empty parsed point list.
+    """
+    for candidate in sorted(candidates, key=sidecar_candidate_sort_key):
+        points = parse_candidate(candidate)
+        if points:
+            return points
+    return []
+
+
+def folder_sidecar_candidates(folder: Path) -> list[Path]:
+    """Collect supported sidecar files for a media folder.
+
+    Args:
+        folder: Folder to scan for sidecars.
+
+    Returns:
+        Candidate sidecar paths for the folder.
+    """
+    candidates: list[Path] = []
+    for suffix in SIDECAR_POINT_EXTS:
+        candidates.extend(folder.glob(f"*{suffix}"))
+    return candidates
+
+
 def parse_gpx_points(path: Path) -> list[tuple[float, float]]:
     """Parse GPS points from a GPX file.
 
@@ -325,27 +367,35 @@ def parse_points_file(path: Path) -> list[tuple[float, float]]:
     return parser(path)
 
 
-def parse_folder_sidecar_points(folder: Path) -> list[tuple[float, float]]:
-    """Find and parse sidecar GPS track files for M3M folders.
+def parse_folder_sidecar_points(
+    folder: Path,
+    *,
+    candidates: Iterable[T] | None = None,
+    parse_candidate: Callable[[T], list[tuple[float, float]]] | None = None,
+) -> list[tuple[float, float]]:
+    """Find and parse ranked sidecar GPS track files for one media folder.
 
     Args:
-        folder: Folder to scan for sidecars.
+        folder: Folder to scan when explicit candidates are not supplied.
+        candidates: Optional sidecar candidates to rank and parse.
+        parse_candidate: Optional parser to use with explicit candidates.
 
     Returns:
         The first non-empty set of parsed sidecar points.
     """
+    if candidates is None:
+        return first_parsed_sidecar_points(
+            folder_sidecar_candidates(folder),
+            parse_candidate=parse_points_file,
+        )
 
-    candidates: list[Path] = []
-    for ext in ("*.csv", "*.gpx", "*.srt"):
-        candidates.extend(sorted(folder.glob(ext)))
+    if parse_candidate is None:
+        raise ValueError("parse_candidate is required when candidates are provided")
 
-    candidates.sort(key=sidecar_candidate_sort_key)
-
-    for candidate in candidates:
-        points = parse_points_file(candidate)
-        if points:
-            return points
-    return []
+    return first_parsed_sidecar_points(
+        candidates,
+        parse_candidate=parse_candidate,
+    )
 
 
 def extract_sidecar_points(media_file: Path) -> list[tuple[float, float]]:
@@ -361,7 +411,7 @@ def extract_sidecar_points(media_file: Path) -> list[tuple[float, float]]:
     parent = media_file.parent
     points: list[tuple[float, float]] = []
 
-    for ext, parser in ((".gpx", parse_gpx_points), (".csv", parse_csv_points)):
+    for ext in (".gpx", ".csv"):
         sidecar = parent / f"{stem}{ext}"
         if sidecar.is_file():
             points.extend(parse_points_file(sidecar))
@@ -399,14 +449,7 @@ def exiftool_points(
     cmd.append(str(media_file))
 
     try:
-        proc = subprocess.run(
-            cmd,
-            check=False,
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-        )
+        proc = run_quiet_command(cmd)
     except (OSError, subprocess.SubprocessError):
         return []
 

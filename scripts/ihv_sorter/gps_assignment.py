@@ -7,11 +7,11 @@ optional exiftool samples, and S3-backed localization helpers.
 from __future__ import annotations
 
 from collections import Counter
-from collections.abc import Callable
 from pathlib import Path
-from typing import Protocol, TypeVar
+from typing import Protocol
 
 from ihv_sorter import gps_localization as LOCALIZATION
+from ihv_sorter.media_analysis import analyze_localized_media_file
 from ihv_sorter.gps_parsing import (
     VIDEO_EXTS,
     aligned_point_indices,
@@ -37,29 +37,6 @@ class ProgressTracker(Protocol):
         phase: str,
         message: str | None = None,
     ) -> None: ...
-
-
-T = TypeVar("T")
-
-
-def _dispatch_s3_context(
-    s3ctx: S3Context | None,
-    s3_handler: Callable[[S3Context], T],
-    local_handler: Callable[[], T],
-) -> T:
-    """Dispatch between S3-backed and local execution paths.
-
-    Args:
-        s3ctx: Active S3 context, if the media set is backed by S3.
-        s3_handler: Handler to call when S3 context is available.
-        local_handler: Handler to call for local-only execution.
-
-    Returns:
-        The result returned by the selected handler.
-    """
-    if s3ctx is not None:
-        return s3_handler(s3ctx)
-    return local_handler()
 
 
 def expand_sampled_assignments(
@@ -269,7 +246,7 @@ def assign_media_file_to_block(
         The inferred file assignment.
     """
 
-    def assign_with_media_file(analysis_media_file: Path) -> FileAssignment:
+    def analyze_local_file(analysis_media_file: Path) -> FileAssignment:
         return assign_file_to_block(
             analysis_media_file,
             block_polygons,
@@ -280,17 +257,11 @@ def assign_media_file_to_block(
             block_bounds=block_bounds,
         )
 
-    def assign_with_s3_context(active_s3ctx: S3Context) -> FileAssignment:
-        with LOCALIZATION.ensure_s3_media_local(
-            active_s3ctx,
-            media_file,
-        ) as analysis_media_file:
-            return assign_with_media_file(analysis_media_file)
-
-    return _dispatch_s3_context(
-        s3ctx,
-        assign_with_s3_context,
-        lambda: assign_with_media_file(media_file),
+    return analyze_localized_media_file(
+        media_file,
+        s3ctx=s3ctx,
+        analyze_local_file=analyze_local_file,
+        ensure_s3_media_local=LOCALIZATION.ensure_s3_media_local,
     )
 
 
@@ -308,13 +279,11 @@ def load_folder_sidecar_points(
     Returns:
         Parsed longitude/latitude points for the folder sidecar.
     """
-    return _dispatch_s3_context(
+    if s3ctx is None:
+        return parse_folder_sidecar_points(media_set.set_path)
+    return LOCALIZATION.parse_folder_sidecar_points_s3(
         s3ctx,
-        lambda active_s3ctx: LOCALIZATION.parse_folder_sidecar_points_s3(
-            active_s3ctx,
-            media_set.set_path,
-        ),
-        lambda: parse_folder_sidecar_points(media_set.set_path),
+        media_set.set_path,
     )
 
 

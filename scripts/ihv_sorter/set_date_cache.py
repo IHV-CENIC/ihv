@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from ihv_sorter.field_extraction import as_dict
+from ihv_sorter.runtime import run_quiet_command
 
 METADATA_DATE_TAGS = (
     "DateTimeOriginal",
@@ -131,14 +132,7 @@ def extract_metadata_capture_date(
         str(media_file),
     ]
     try:
-        proc = subprocess.run(
-            cmd,
-            check=False,
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-        )
+        proc = run_quiet_command(cmd)
     except (OSError, subprocess.SubprocessError):
         return None, None
 
@@ -207,53 +201,6 @@ def build_media_metadata_cache_key(
     return f"{key_from_rel(s3ctx.prefix, rel_posix)}#{etag}"
 
 
-def load_media_metadata_cache(
-    previous_report: dict[str, Any] | None,
-    current_inventory: dict[str, dict[str, Any]],
-    s3ctx: Any,
-    *,
-    s3_key_from_rel: Callable[[str, str], str] | None = None,
-) -> dict[str, dict[str, Any]]:
-    """Load a filtered media-metadata cache from a previous report.
-
-    Args:
-        previous_report: Prior JSON report payload, if available.
-        current_inventory: Current inventory keyed by relative path.
-        s3ctx: Optional S3 context; when absent no cache is loaded.
-        s3_key_from_rel: Optional callback for translating paths into S3 keys.
-
-    Returns:
-        The subset of cached metadata that still matches the current inventory.
-    """
-    if previous_report is None or s3ctx is None:
-        return {}
-
-    raw_cache = as_dict(previous_report.get("media_metadata"))
-    if not raw_cache:
-        return {}
-
-    valid_keys: set[str] = set()
-    for rel_path, entry in current_inventory.items():
-        if entry.get("type") != "file":
-            continue
-        cache_key = build_media_metadata_cache_key(
-            rel_path,
-            entry,
-            s3ctx,
-            s3_key_from_rel=s3_key_from_rel,
-        )
-        if cache_key is not None:
-            valid_keys.add(cache_key)
-
-    media_metadata: dict[str, dict[str, Any]] = {}
-    for cache_key, entry in raw_cache.items():
-        entry = as_dict(entry)
-        if cache_key not in valid_keys or not entry:
-            continue
-        media_metadata[cache_key] = dict(entry)
-    return media_metadata
-
-
 def seed_media_metadata_cache_entry(
     media_metadata: dict[str, dict[str, Any]],
     cache_key: str | None,
@@ -298,6 +245,22 @@ def touch_media_metadata_cache_entry(entry: dict[str, Any] | None) -> None:
     if entry is None:
         return
     entry["updated_at"] = dt.datetime.now(dt.timezone.utc).isoformat()
+
+
+def update_media_metadata_cache_entry(
+    entry: dict[str, Any] | None,
+    **fields: Any,
+) -> None:
+    """Store cache fields and refresh the entry timestamp.
+
+    Args:
+        entry: Cache entry to update.
+        **fields: Fields to merge into the cache entry.
+    """
+    if entry is None:
+        return
+    entry.update(fields)
+    touch_media_metadata_cache_entry(entry)
 
 
 def build_media_cache_details(
@@ -394,10 +357,11 @@ def collect_set_date_candidates(
                     source=filename_source,
                 )
             )
-            if details.cache_entry is not None:
-                details.cache_entry["filename_date"] = parsed.isoformat()
-                details.cache_entry["filename_source"] = filename_source
-                touch_media_metadata_cache_entry(details.cache_entry)
+            update_media_metadata_cache_entry(
+                details.cache_entry,
+                filename_date=parsed.isoformat(),
+                filename_source=filename_source,
+            )
 
         modified_raw = str(details.inventory_entry.get("modified") or "") or None
         modified_date = parse_date_text(modified_raw)
@@ -409,29 +373,14 @@ def collect_set_date_candidates(
                     source=last_modified_source,
                 )
             )
-            if details.cache_entry is not None:
-                details.cache_entry["last_modified_date"] = modified_date.isoformat()
-                details.cache_entry["last_modified_source"] = last_modified_source
-                details.cache_entry["last_modified_raw"] = modified_raw
-                touch_media_metadata_cache_entry(details.cache_entry)
+            update_media_metadata_cache_entry(
+                details.cache_entry,
+                last_modified_date=modified_date.isoformat(),
+                last_modified_source=last_modified_source,
+                last_modified_raw=modified_raw,
+            )
 
     return filename_candidates, last_modified_candidates, media_details
-
-
-def select_earliest_set_date_candidate(
-    candidates: list[SetDateCandidate],
-) -> SetDateCandidate | None:
-    """Select the earliest candidate, breaking ties by path name.
-
-    Args:
-        candidates: Candidate dates to consider.
-
-    Returns:
-        The earliest candidate or ``None`` when the list is empty.
-    """
-    if not candidates:
-        return None
-    return min(candidates, key=lambda item: (item.date, item.media_file.as_posix()))
 
 
 __all__ = [
@@ -444,9 +393,8 @@ __all__ = [
     "extract_metadata_capture_date",
     "infer_date_from_name",
     "infer_filename_date_for_path",
-    "load_media_metadata_cache",
     "parse_date_text",
     "seed_media_metadata_cache_entry",
-    "select_earliest_set_date_candidate",
     "touch_media_metadata_cache_entry",
+    "update_media_metadata_cache_entry",
 ]

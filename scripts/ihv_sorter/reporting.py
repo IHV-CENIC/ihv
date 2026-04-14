@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import json
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -348,6 +349,65 @@ def format_report_range_line(
     return line
 
 
+def build_report_range_section_lines(
+    title: str,
+    ranges: list[dict[str, Any]] | None,
+    *,
+    start_value: Callable[[dict[str, Any]], object],
+    end_value: Callable[[dict[str, Any]], object],
+    single_range_prefix: str,
+    multi_range_prefix: str,
+    singular_unit: str,
+    plural_unit: str,
+    include_when_empty: bool = True,
+    range_separator: str = "..",
+    destination_value: Callable[[dict[str, Any]], str] | None = None,
+) -> list[str]:
+    """Build one report section from a sequence of contiguous range records.
+
+    Args:
+        title: Section heading for the report block.
+        ranges: Structured range records to format.
+        start_value: Callback that extracts the start value from one range record.
+        end_value: Callback that extracts the end value from one range record.
+        single_range_prefix: Prefix used when the range collapses to one value.
+        multi_range_prefix: Prefix used when the range spans multiple values.
+        singular_unit: Singular unit label for the count.
+        plural_unit: Plural unit label for the count.
+        include_when_empty: Whether to emit the section title when there are no ranges.
+        range_separator: Text used between start and end when they differ.
+        destination_value: Optional callback that extracts a destination suffix.
+
+    Returns:
+        Plaintext lines for the section, or an empty list when omitted.
+    """
+    section_ranges = ranges or []
+    if not section_ranges and not include_when_empty:
+        return []
+
+    lines = [title]
+    for raw_range in section_ranges:
+        range_record = as_dict(raw_range)
+        destination = ""
+        if destination_value is not None:
+            destination = destination_value(range_record)
+        lines.append(
+            format_report_range_line(
+                start=start_value(range_record),
+                end=end_value(range_record),
+                block=text_field(range_record, "block", default="UNKNOWN"),
+                count=int_field(range_record, "count"),
+                single_range_prefix=single_range_prefix,
+                multi_range_prefix=multi_range_prefix,
+                singular_unit=singular_unit,
+                plural_unit=plural_unit,
+                range_separator=range_separator,
+                destination=destination,
+            )
+        )
+    return lines
+
+
 def build_assignment_evidence_line(set_record: dict[str, Any]) -> str | None:
     """Build the assignment-evidence summary line.
 
@@ -381,23 +441,18 @@ def build_filename_chunk_report_lines(set_record: dict[str, Any]) -> list[str]:
     Returns:
         Plaintext lines for filename-derived chunks.
     """
-    lines = ["Filename chunks:"]
-    for chunk in set_record.get("filename_chunks", []):
-        lines.append(
-            format_report_range_line(
-                start=text_field(chunk, "start"),
-                end=text_field(chunk, "end"),
-                block=text_field(chunk, "block", default="UNKNOWN"),
-                count=int_field(chunk, "count"),
-                single_range_prefix="",
-                multi_range_prefix="",
-                singular_unit="file",
-                plural_unit="files",
-                range_separator=" .. ",
-                destination=text_field(chunk, "destination"),
-            )
-        )
-    return lines
+    return build_report_range_section_lines(
+        "Filename chunks:",
+        set_record.get("filename_chunks"),
+        start_value=lambda chunk: text_field(chunk, "start"),
+        end_value=lambda chunk: text_field(chunk, "end"),
+        single_range_prefix="",
+        multi_range_prefix="",
+        singular_unit="file",
+        plural_unit="files",
+        range_separator=" .. ",
+        destination_value=lambda chunk: text_field(chunk, "destination"),
+    )
 
 
 def build_gps_seam_report_line(set_record: dict[str, Any]) -> str | None:
@@ -433,25 +488,17 @@ def build_video_point_chunk_report_lines(set_record: dict[str, Any]) -> list[str
     Returns:
         Plaintext lines for video point chunks, or an empty list.
     """
-    point_ranges = set_record.get("video_point_chunks") or []
-    if not point_ranges:
-        return []
-
-    lines = ["Video point chunks:"]
-    for point_range in point_ranges:
-        lines.append(
-            format_report_range_line(
-                start=int_field(point_range, "start"),
-                end=int_field(point_range, "end"),
-                block=text_field(point_range, "block", default="UNKNOWN"),
-                count=int_field(point_range, "count"),
-                single_range_prefix="sample",
-                multi_range_prefix="samples",
-                singular_unit="sample",
-                plural_unit="samples",
-            )
-        )
-    return lines
+    return build_report_range_section_lines(
+        "Video point chunks:",
+        set_record.get("video_point_chunks"),
+        start_value=lambda point_range: int_field(point_range, "start"),
+        end_value=lambda point_range: int_field(point_range, "end"),
+        single_range_prefix="sample",
+        multi_range_prefix="samples",
+        singular_unit="sample",
+        plural_unit="samples",
+        include_when_empty=False,
+    )
 
 
 def build_set_report_lines(set_record: dict[str, Any]) -> list[str]:

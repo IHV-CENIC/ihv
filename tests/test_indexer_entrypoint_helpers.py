@@ -28,16 +28,41 @@ def load_entrypoint_helpers(
     *,
     run_indexer: object | None = None,
     iter_files_by_extensions: object | None = None,
+    make_index_config_builder: object | None = None,
 ) -> Any:
     """Load the helper module with stubbed runtime and discovery dependencies."""
     if run_indexer is None:
         run_indexer = lambda **_kwargs: {}  # noqa: E731
     if iter_files_by_extensions is None:
         iter_files_by_extensions = lambda *_args, **_kwargs: []  # noqa: E731
+    if make_index_config_builder is None:
+
+        def make_index_config_builder(
+            *,
+            chunk_schema_version: int,
+            embedding_model: str,
+            extra_fields: dict[str, object] | None = None,
+            include_extensions: bool = True,
+        ):
+            shared_extra_fields = dict(extra_fields) if extra_fields else None
+
+            def build_current_config(file_extensions: list[str]) -> dict[str, object]:
+                config: dict[str, object] = {
+                    "chunk_schema_version": chunk_schema_version,
+                    "embedding_model": embedding_model,
+                }
+                if include_extensions:
+                    config["extensions"] = list(file_extensions)
+                if shared_extra_fields:
+                    config.update(shared_extra_fields)
+                return config
+
+            return build_current_config
 
     runtime_stub = types.SimpleNamespace(
         IndexingRunContext=object,
         IndexingPathResult=FakeIndexingPathResult,
+        make_index_config_builder=make_index_config_builder,
         run_indexer=run_indexer,
     )
 
@@ -187,6 +212,104 @@ class IndexerEntrypointHelperTests(unittest.TestCase):
             },
         )
         self.assertEqual(result, {"processed": 2, "collection": "code"})
+
+    def test_run_typed_indexer_entrypoint_builds_shared_config_then_dispatches(self) -> None:
+        recorded: dict[str, object] = {}
+
+        def fake_make_index_config_builder(
+            *,
+            chunk_schema_version: int,
+            embedding_model: str,
+            extra_fields: dict[str, object] | None = None,
+            include_extensions: bool = True,
+        ):
+            recorded["config_builder_args"] = {
+                "chunk_schema_version": chunk_schema_version,
+                "embedding_model": embedding_model,
+                "extra_fields": dict(extra_fields or {}),
+                "include_extensions": include_extensions,
+            }
+
+            def build_current_config(file_extensions: list[str]) -> dict[str, object]:
+                recorded["build_current_config_extensions"] = list(file_extensions)
+                config: dict[str, object] = {
+                    "chunk_schema_version": chunk_schema_version,
+                    "embedding_model": embedding_model,
+                }
+                if include_extensions:
+                    config["extensions"] = list(file_extensions)
+                if extra_fields:
+                    config.update(extra_fields)
+                return config
+
+            return build_current_config
+
+        def fake_iter_files_by_extensions(root_dir: Path, *, extensions: list[str]):
+            recorded["root_dir"] = root_dir
+            recorded["extensions"] = list(extensions)
+            return [Path("frame.jpg")]
+
+        def fake_run_indexer(**kwargs):
+            recorded["run_indexer_kwargs"] = kwargs
+            return {"processed": 1, "collection": kwargs["collection"]}
+
+        helpers = load_entrypoint_helpers(
+            "test_indexer_entrypoint_typed_module",
+            run_indexer=fake_run_indexer,
+            iter_files_by_extensions=fake_iter_files_by_extensions,
+            make_index_config_builder=fake_make_index_config_builder,
+        )
+
+        result = helpers.run_typed_indexer_entrypoint(
+            root_dir=Path("images"),
+            extensions=None,
+            default_extensions=[".png", ".jpg"],
+            state_path=Path("state.json"),
+            qdrant_url="http://qdrant",
+            collection="images",
+            embedding_model="image-model",
+            recreate_collection=True,
+            force_reindex=False,
+            max_files=4,
+            chunk_schema_version=4,
+            extra_config_fields={"use_ocr": True},
+            include_extensions_in_config=True,
+            process_path=sentinel.process_path,
+        )
+
+        self.assertEqual(recorded["root_dir"], Path("images"))
+        self.assertEqual(recorded["extensions"], [".png", ".jpg"])
+        self.assertEqual(
+            recorded["config_builder_args"],
+            {
+                "chunk_schema_version": 4,
+                "embedding_model": "image-model",
+                "extra_fields": {"use_ocr": True},
+                "include_extensions": True,
+            },
+        )
+        self.assertEqual(recorded["build_current_config_extensions"], [".png", ".jpg"])
+        self.assertEqual(
+            recorded["run_indexer_kwargs"],
+            {
+                "state_path": Path("state.json"),
+                "current_config": {
+                    "chunk_schema_version": 4,
+                    "embedding_model": "image-model",
+                    "extensions": [".png", ".jpg"],
+                    "use_ocr": True,
+                },
+                "qdrant_url": "http://qdrant",
+                "collection": "images",
+                "embedding_model": "image-model",
+                "recreate_collection": True,
+                "paths": [Path("frame.jpg")],
+                "force_reindex": False,
+                "max_files": 4,
+                "process_path": sentinel.process_path,
+            },
+        )
+        self.assertEqual(result, {"processed": 1, "collection": "images"})
 
 
 if __name__ == "__main__":

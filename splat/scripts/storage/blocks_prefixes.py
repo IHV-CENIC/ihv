@@ -16,7 +16,12 @@ from __future__ import annotations
 
 import argparse
 import os
+from collections.abc import Sequence
 from pathlib import Path
+from runpy import run_path
+
+_cli_bootstrap = run_path(str(Path(__file__).resolve().parents[1] / "cli_bootstrap.py"))
+run_cli = _cli_bootstrap["load_cli_utils"](__file__)["run_cli"]
 
 
 def _default_kml_dir(repo_root: Path) -> Path:
@@ -35,12 +40,8 @@ def _default_kml_dir(repo_root: Path) -> Path:
     return candidate_b
 
 
-def main() -> int:
-    """Print or create the preferred block-prefix layout.
-
-    Returns:
-        Zero on success.
-    """
+def build_parser() -> argparse.ArgumentParser:
+    """Build the CLI parser for block-prefix generation."""
     parser = argparse.ArgumentParser()
     parser.add_argument(
         "--kml-dir",
@@ -77,7 +78,16 @@ def main() -> int:
             "(and write .gitkeep files)"
         ),
     )
-    args = parser.parse_args()
+
+    return parser
+
+
+def run_with_args(args: argparse.Namespace) -> int:
+    """Print or create the preferred block-prefix layout.
+
+    Returns:
+        Zero on success.
+    """
 
     repo_root = Path(__file__).resolve().parents[2]
     kml_dir = args.kml_dir or _default_kml_dir(repo_root)
@@ -116,6 +126,11 @@ def main() -> int:
                 os.makedirs(local_dir, exist_ok=True)
 
     return 0
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    """Run the CLI entrypoint for block-prefix generation."""
+    return run_cli(build_parser, run_with_args, argv)
 
 
 if __name__ == "__main__":

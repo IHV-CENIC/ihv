@@ -104,6 +104,25 @@ def aws_cli_base_cmd(endpoint_url: str | None) -> list[str]:
     return cmd
 
 
+def run_quiet_command(cmd: list[str]) -> subprocess.CompletedProcess[str]:
+    """Run a command with the sorter's standard captured-text settings.
+
+    Args:
+        cmd: Full command to execute.
+
+    Returns:
+        The completed process with decoded stdout and stderr text.
+    """
+    return subprocess.run(
+        cmd,
+        check=False,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+    )
+
+
 def aws_cli_json(cmd: list[str]) -> dict[str, Any]:
     """Run an AWS CLI command and decode its JSON payload.
 
@@ -117,14 +136,7 @@ def aws_cli_json(cmd: list[str]) -> dict[str, Any]:
         RuntimeError: If the command fails or does not return JSON.
     """
     try:
-        proc = subprocess.run(
-            cmd,
-            check=False,
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-        )
+        proc = run_quiet_command(cmd)
     except OSError as exc:
         raise RuntimeError(f"Failed to execute AWS CLI: {exc}") from exc
     if proc.returncode != 0:
@@ -469,6 +481,7 @@ __all__ = [
     "resolve_exiftool_runtime",
     "resolve_sorter_input_context",
     "resolve_sorter_sources",
+    "run_quiet_command",
     "shutil_which",
     "validate_sorter_paths",
 ]

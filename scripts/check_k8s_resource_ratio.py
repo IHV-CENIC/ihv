@@ -87,7 +87,7 @@ def find_ratio_violations(
             if not RESOURCE_RE.search(line):
                 continue
 
-            block = "\n".join(lines[index:index + 30])
+            block = "\n".join(lines[index : index + 30])
             req_cpu = re.search(REQ_RE.format(metric=CPU_RE), block)
             lim_cpu = re.search(LIM_RE.format(metric=CPU_RE), block)
             req_mem = re.search(REQ_RE.format(metric=MEM_RE), block)

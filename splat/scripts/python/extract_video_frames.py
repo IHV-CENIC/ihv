@@ -10,19 +10,18 @@ Typical usage:
         python3 extract_video_frames.py --input vid1.mp4 vid2.mp4 --output frames/ --fps 2
 """
 
+from __future__ import annotations
+
 import argparse
-import subprocess
-import sys
+from collections.abc import Sequence
 from pathlib import Path
+from runpy import run_path
 
-
-def log(msg: str) -> None:
-    """Log a message to stderr.
-
-    Args:
-        msg: Message text to emit.
-    """
-    print(f"[extract_frames] {msg}", file=sys.stderr)
+_cli_bootstrap = run_path(str(Path(__file__).resolve().parents[1] / "cli_bootstrap.py"))
+_cli_utils = _cli_bootstrap["load_cli_utils"](__file__)
+run_cli = _cli_utils["run_cli"]
+run_logged_subprocess = _cli_utils["run_logged_subprocess"]
+log = _cli_utils["prefixed_stderr_logger"]("extract_frames")
 
 
 def extract_frames_ffmpeg(
@@ -71,24 +70,20 @@ def extract_frames_ffmpeg(
     cmd.append(output_pattern)
 
     log(f"Extracting frames from {input_video.name}")
-    log(f"Command: {' '.join(cmd)}")
-
-    try:
-        subprocess.run(
-            cmd,
-            check=True,
-            capture_output=True,
-            text=True,
-        )
-        log(f"✓ Successfully extracted frames from {input_video.name}")
-        return True
-    except subprocess.CalledProcessError as e:
-        log(f"ERROR: Failed to extract frames from {input_video.name}")
-        log(f"stderr: {e.stderr}")
+    result = run_logged_subprocess(
+        cmd,
+        error_message=f"Failed to extract frames from {input_video.name}",
+        logger=log,
+        log_command=True,
+    )
+    if result is None:
         return False
 
+    log(f"✓ Successfully extracted frames from {input_video.name}")
+    return True
 
-def get_video_info(video_path: Path):
+
+def get_video_info(video_path: Path) -> dict[str, float | int] | None:
     """Get video metadata using ffprobe.
 
     Args:
@@ -112,8 +107,16 @@ def get_video_info(video_path: Path):
         str(video_path),
     ]
 
+    result = run_logged_subprocess(
+        cmd,
+        error_message=f"Could not get video info for {video_path.name}",
+        logger=log,
+        error_level="WARNING",
+    )
+    if result is None:
+        return None
+
     try:
-        result = subprocess.run(cmd, check=True, capture_output=True, text=True)
         parts = result.stdout.strip().split(",")
         if len(parts) >= 2:
             fps_str = parts[0]
@@ -131,14 +134,14 @@ def get_video_info(video_path: Path):
                 "duration": duration,
                 "frame_count": frame_count,
             }
-    except Exception as e:
-        log(f"WARNING: Could not get video info for {video_path.name}: {e}")
+    except (TypeError, ValueError) as exc:
+        log(f"WARNING: Could not parse video info for {video_path.name}: {exc}")
 
     return None
 
 
-def main():
-    """Run the CLI entrypoint for frame extraction."""
+def build_parser() -> argparse.ArgumentParser:
+    """Build the CLI parser for frame extraction."""
     parser = argparse.ArgumentParser(
         description="Extract frames from video files for COLMAP reconstruction"
     )
@@ -181,26 +184,28 @@ def main():
         help="Prefix for output frame filenames (default: frame)",
     )
 
-    args = parser.parse_args()
+    return parser
+
+
+def run_with_args(args: argparse.Namespace) -> int:
+    """Execute frame extraction for parsed CLI arguments."""
 
     # Validate arguments
     if args.fps is not None and args.interval is not None:
         log("ERROR: --fps and --interval are mutually exclusive")
-        sys.exit(1)
+        return 1
 
     if args.quality < 1 or args.quality > 100:
         log("ERROR: --quality must be between 1 and 100")
-        sys.exit(1)
+        return 1
 
-    # Convert paths
     output_dir = Path(args.output)
     video_paths = [Path(v) for v in args.input]
 
-    # Validate input videos
     for video_path in video_paths:
         if not video_path.exists():
             log(f"ERROR: Video file not found: {video_path}")
-            sys.exit(1)
+            return 1
 
     log(f"Extracting frames from {len(video_paths)} video(s)")
     log(f"Output directory: {output_dir}")
@@ -212,10 +217,8 @@ def main():
         log("Frame rate: all frames")
     log(f"Quality: {args.quality}")
 
-    # Extract frames from each video
     success_count = 0
     for i, video_path in enumerate(video_paths):
-        # Get video info
         info = get_video_info(video_path)
         if info:
             log(f"Video {i + 1}/{len(video_paths)}: {video_path.name}")
@@ -223,7 +226,6 @@ def main():
             log(f"  Native FPS: {info['fps']:.2f}")
             log(f"  Total frames: {info['frame_count']}")
 
-        # Use video name as prefix if multiple videos
         if len(video_paths) > 1:
             prefix = f"{args.prefix}_{video_path.stem}_"
         else:
@@ -241,7 +243,6 @@ def main():
         if success:
             success_count += 1
 
-    # Summary
     frame_count = len(list(output_dir.glob("*.jpg")))
     log("")
     log("Extraction complete:")
@@ -250,8 +251,15 @@ def main():
     log(f"  Output directory: {output_dir}")
 
     if success_count < len(video_paths):
-        sys.exit(1)
+        return 1
+
+    return 0
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    """Run the CLI entrypoint for frame extraction."""
+    return run_cli(build_parser, run_with_args, argv)
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

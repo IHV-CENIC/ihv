@@ -40,21 +40,6 @@ if [[ -n "${IMAGE_PULL_SECRET_NAME:-}" ]]; then
 	ensure_secret_in_namespace "${IMAGE_PULL_SECRET_NAME}" "${K8S_NAMESPACE}" "${SECRET_SOURCE_NAMESPACE}"
 fi
 
-# escape_sed_repl escapes a string for safe insertion into a sed replacement.
-# This keeps optional argument blobs such as `NS_PROCESS_ARGS` or `NS_TRAIN_ARGS` from being
-# reinterpreted as replacement metacharacters.
-# Args:
-#   $1: raw string
-escape_sed_repl() {
-	# Escape replacement strings for sed when using a '|' delimiter.
-	# Escapes: backslash, ampersand, delimiter.
-	local s="$1"
-	s="${s//\\/\\\\}"
-	s="${s//&/\\&}"
-	s="${s//|/\\|}"
-	printf '%s' "$s"
-}
-
 assign_k8s_scene_run_tokens "$SCENE_ID" "$RUN_ID"
 SCENE_ID_K8S="$K8S_SCENE_TOKEN"
 RUN_ID_K8S="$K8S_RUN_TOKEN"
@@ -76,24 +61,29 @@ RENDER_ONLY="${RENDER_ONLY:-0}"
 #   WAIT_FOR_JOBS=0
 WAIT_FOR_JOBS="${WAIT_FOR_JOBS:-1}"
 
-if [[ "$MODE" == "server" ]]; then
+require_colmap_submission_inputs() {
 	require COLMAP_IMAGE
-	require TRAIN_IMAGE
-	# Either S3_PREFIX_IN or S3_PREFIX_IN_SOURCES must be set
+	# Either S3_PREFIX_IN or S3_PREFIX_IN_SOURCES must be set.
 	if [[ -z "${S3_PREFIX_IN:-}" && -z "${S3_PREFIX_IN_SOURCES:-}" ]]; then
 		echo "Must set S3_PREFIX_IN (single source) or S3_PREFIX_IN_SOURCES (multi-source)" >&2
 		exit 2
 	fi
 	require COLMAP_PRESET
+}
+
+require_buildctx_upload_inputs() {
+	if [[ -z "${S3_CONTEXT_BUCKET:-}" || -z "${S3_CONTEXT_KEY:-}" ]]; then
+		echo "Missing S3_CONTEXT_BUCKET or S3_CONTEXT_KEY for buildctx upload." >&2
+		exit 2
+	fi
+}
+
+if [[ "$MODE" == "server" ]]; then
+	require TRAIN_IMAGE
+	require_colmap_submission_inputs
 else
 	if [[ "$RUN_COLMAP" == "1" ]]; then
-		require COLMAP_IMAGE
-		# Either S3_PREFIX_IN or S3_PREFIX_IN_SOURCES must be set
-		if [[ -z "${S3_PREFIX_IN:-}" && -z "${S3_PREFIX_IN_SOURCES:-}" ]]; then
-			echo "Must set S3_PREFIX_IN (single source) or S3_PREFIX_IN_SOURCES (multi-source)" >&2
-			exit 2
-		fi
-		require COLMAP_PRESET
+		require_colmap_submission_inputs
 	fi
 
 	if [[ "$RUN_TRAIN" == "1" ]]; then
@@ -130,142 +120,132 @@ if [[ "${COLMAP_GPU_COUNT}" -gt 0 ]]; then
 fi
 
 # Build node affinity blocks if requested
-colmap_node_affinity=""
-if [[ -n "${COLMAP_NODE_SELECTOR:-}" ]]; then
-	# Simple nodeSelector (for exact matches)
-	colmap_node_affinity="      nodeSelector:
-        ${COLMAP_NODE_SELECTOR}
-"
-fi
+build_node_selector_block() {
+	local selector="${1:-}"
 
-train_node_affinity=""
-if [[ -n "${TRAIN_NODE_SELECTOR:-}" ]]; then
-	train_node_affinity="      nodeSelector:
-        ${TRAIN_NODE_SELECTOR}
-"
-fi
+	if [[ -z "$selector" ]]; then
+		return 0
+	fi
 
-render_local() {
+	printf '      nodeSelector:\n        %s\n' "$selector"
+}
+
+colmap_node_affinity="$(build_node_selector_block "${COLMAP_NODE_SELECTOR:-}")"
+train_node_affinity="$(build_node_selector_block "${TRAIN_NODE_SELECTOR:-}")"
+
+build_scene_render_sed_args_common() {
+	SCENE_RENDER_SED_ARGS=(
+		-e "s|__PVC_NAME__|${PVC_NAME}|g"
+		-e "s|__COLMAP_IMAGE__|${COLMAP_IMAGE}|g"
+		-e "s|__TRAIN_IMAGE__|${TRAIN_IMAGE}|g"
+		-e "s|__SCENE_ID__|${SCENE_ID}|g"
+		-e "s|__SCENE_ID_K8S__|${SCENE_ID_K8S}|g"
+		-e "s|__RUN_ID__|${RUN_ID}|g"
+		-e "s|__RUN_ID_K8S__|${RUN_ID_K8S}|g"
+		-e "s|__S3_BUCKET__|${S3_BUCKET}|g"
+		-e "s|__S3_PREFIX_IN__|${S3_PREFIX_IN:-}|g"
+		-e "s|__S3_PREFIX_IN_SOURCES__|${S3_PREFIX_IN_SOURCES:-}|g"
+		-e "s|__S3_PREFIX_OUT__|${S3_PREFIX_OUT}|g"
+		-e "s|__S3_SYNC_INCLUDE__|$(escape_sed_replacement "${S3_SYNC_INCLUDE:-}")|g"
+		-e "s|__S3_SYNC_EXCLUDE__|$(escape_sed_replacement "${S3_SYNC_EXCLUDE:-}")|g"
+		-e "s|__S3_SECRET_NAME__|${S3_SECRET_NAME}|g"
+		-e "s|__IMAGE_PULL_SECRET_NAME__|${IMAGE_PULL_SECRET_NAME:-}|g"
+		-e "s|__COLMAP_PRESET__|${COLMAP_PRESET}|g"
+		-e "s|__COLMAP_MATCHING__|${COLMAP_MATCHING:-}|g"
+		-e "s|__COLMAP_SFM_MODE__|${COLMAP_SFM_MODE:-incremental}|g"
+		-e "s|__SKIP_SFM_IF_PRESENT__|${SKIP_SFM_IF_PRESENT:-0}|g"
+		-e "s|__FORCE_SFM__|${FORCE_SFM:-0}|g"
+		-e "s|__COLMAP_S3_CHECKPOINT_AFTER_PHASES__|${COLMAP_S3_CHECKPOINT_AFTER_PHASES:-0}|g"
+		-e "s|__COLMAP_S3_CHECKPOINT_EVERY_SECONDS__|${COLMAP_S3_CHECKPOINT_EVERY_SECONDS:-0}|g"
+		-e "s|__COLMAP_DOWNSCALE_MAX_DIM__|${COLMAP_DOWNSCALE_MAX_DIM:-}|g"
+		-e "s|__COLMAP_DOWNSCALE_KEEP_ORIGINALS__|${COLMAP_DOWNSCALE_KEEP_ORIGINALS:-0}|g"
+		-e "s|__COLMAP_DOWNSCALE_JPEG_QUALITY__|${COLMAP_DOWNSCALE_JPEG_QUALITY:-2}|g"
+		-e "s|__TRAIN_GPU_COUNT__|${TRAIN_GPU_COUNT:-1}|g"
+		-e "s|__EXTRACT_VIDEO_FRAMES__|${EXTRACT_VIDEO_FRAMES:-0}|g"
+		-e "s|__VIDEO_FPS__|${VIDEO_FPS:-}|g"
+		-e "s|__VIDEO_FRAME_INTERVAL__|${VIDEO_FRAME_INTERVAL:-}|g"
+		-e "s|__VIDEO_FRAME_QUALITY__|${VIDEO_FRAME_QUALITY:-95}|g"
+		-e "s|__SAVE_CHECKPOINT_INTERVAL__|${SAVE_CHECKPOINT_INTERVAL:-5000}|g"
+		-e "s|__MAX_NUM_CHECKPOINTS__|${MAX_NUM_CHECKPOINTS:-3}|g"
+		-e "s|__TRAIN_S3_CHECKPOINT_EVERY_SECONDS__|${TRAIN_S3_CHECKPOINT_EVERY_SECONDS:-0}|g"
+		-e "s|__EXPORT_ARTIFACTS__|${EXPORT_ARTIFACTS:-1}|g"
+		-e "s|__EXPORT_POINT_CLOUD__|${EXPORT_POINT_CLOUD:-1}|g"
+		-e "s|__EXPORT_GAUSSIAN_SPLAT__|${EXPORT_GAUSSIAN_SPLAT:-1}|g"
+		-e "s|__EXPORT_VIDEO__|${EXPORT_VIDEO:-0}|g"
+		-e "s|__S3_CONTEXT_BUCKET__|${S3_CONTEXT_BUCKET:-}|g"
+		-e "s|__S3_CONTEXT_KEY__|${S3_CONTEXT_KEY:-}|g"
+	)
+}
+
+render_scene_manifest_with_perl() {
 	local src="$1"
+	local perl_script="$2"
+
 	# Replace placeholders. Use perl for the multi-line imagePullSecrets block because
 	# BSD/macOS sed can't safely handle embedded newlines in the replacement string.
 	IMAGE_PULL_SECRETS_BLOCK="$image_pull_secrets_block" \
 		COLMAP_GPU_RESOURCES="$colmap_gpu_resources" \
 		COLMAP_NODE_AFFINITY="$colmap_node_affinity" \
 		TRAIN_NODE_AFFINITY="$train_node_affinity" \
-		perl -0777 -pe 's/^[ \t]*# __IMAGE_PULL_SECRETS_BLOCK__\n/$ENV{IMAGE_PULL_SECRETS_BLOCK}/m; s/# __COLMAP_GPU_RESOURCES__/$ENV{COLMAP_GPU_RESOURCES}/g; s/^[ \t]*# __NODE_AFFINITY_BLOCK__\n/$ENV{COLMAP_NODE_AFFINITY}/m; s/^[ \t]*# __TRAIN_NODE_AFFINITY_BLOCK__\n/$ENV{TRAIN_NODE_AFFINITY}/m' "$src" |
-		sed \
-			-e "s|__PVC_NAME__|${PVC_NAME}|g" \
-			-e "s|__SCENE_ID__|${SCENE_ID}|g" \
-			-e "s|__SCENE_ID_K8S__|${SCENE_ID_K8S}|g" \
-			-e "s|__RUN_ID__|${RUN_ID}|g" \
-			-e "s|__RUN_ID_K8S__|${RUN_ID_K8S}|g" \
-			-e "s|__S3_BUCKET__|${S3_BUCKET}|g" \
-			-e "s|__S3_PREFIX_IN__|${S3_PREFIX_IN:-}|g" \
-			-e "s|__S3_PREFIX_IN_SOURCES__|${S3_PREFIX_IN_SOURCES:-}|g" \
-			-e "s|__S3_PREFIX_OUT__|${S3_PREFIX_OUT}|g" \
-			-e "s|__S3_SYNC_INCLUDE__|$(escape_sed_repl "${S3_SYNC_INCLUDE:-}")|g" \
-			-e "s|__S3_SYNC_EXCLUDE__|$(escape_sed_repl "${S3_SYNC_EXCLUDE:-}")|g" \
-			-e "s|__S3_SECRET_NAME__|${S3_SECRET_NAME}|g" \
-			-e "s|__IMAGE_PULL_SECRET_NAME__|${IMAGE_PULL_SECRET_NAME:-}|g" \
-			-e "s|__COLMAP_IMAGE__|${COLMAP_IMAGE}|g" \
-			-e "s|__TRAIN_IMAGE__|${TRAIN_IMAGE}|g" \
-			-e "s|__COLMAP_PRESET__|${COLMAP_PRESET}|g" \
-			-e "s|__COLMAP_MATCHING__|${COLMAP_MATCHING:-}|g" \
-			-e "s|__COLMAP_SFM_MODE__|${COLMAP_SFM_MODE:-incremental}|g" \
-			-e "s|__SKIP_SFM_IF_PRESENT__|${SKIP_SFM_IF_PRESENT:-0}|g" \
-			-e "s|__FORCE_SFM__|${FORCE_SFM:-0}|g" \
-			-e "s|__COLMAP_S3_CHECKPOINT_AFTER_PHASES__|${COLMAP_S3_CHECKPOINT_AFTER_PHASES:-0}|g" \
-			-e "s|__COLMAP_S3_CHECKPOINT_EVERY_SECONDS__|${COLMAP_S3_CHECKPOINT_EVERY_SECONDS:-0}|g" \
-			-e "s|__COLMAP_DOWNSCALE_MAX_DIM__|${COLMAP_DOWNSCALE_MAX_DIM:-}|g" \
-			-e "s|__COLMAP_DOWNSCALE_KEEP_ORIGINALS__|${COLMAP_DOWNSCALE_KEEP_ORIGINALS:-0}|g" \
-			-e "s|__COLMAP_DOWNSCALE_JPEG_QUALITY__|${COLMAP_DOWNSCALE_JPEG_QUALITY:-2}|g" \
-			-e "s|__TRAIN_GPU_COUNT__|${TRAIN_GPU_COUNT:-1}|g" \
-			-e "s|__TRAIN_UPLOAD_S3__|${TRAIN_UPLOAD_S3}|g" \
-			-e "s|__NS_PROCESS_ARGS__|$(escape_sed_repl "${NS_PROCESS_ARGS:-}")|g" \
-			-e "s|__NS_TRAIN_ARGS__|$(escape_sed_repl "${NS_TRAIN_ARGS:-}")|g" \
-			-e "s|__EXTRACT_VIDEO_FRAMES__|${EXTRACT_VIDEO_FRAMES:-0}|g" \
-			-e "s|__VIDEO_FPS__|${VIDEO_FPS:-}|g" \
-			-e "s|__VIDEO_FRAME_INTERVAL__|${VIDEO_FRAME_INTERVAL:-}|g" \
-			-e "s|__VIDEO_FRAME_QUALITY__|${VIDEO_FRAME_QUALITY:-95}|g" \
-			-e "s|__SAVE_CHECKPOINT_INTERVAL__|${SAVE_CHECKPOINT_INTERVAL:-5000}|g" \
-			-e "s|__MAX_NUM_CHECKPOINTS__|${MAX_NUM_CHECKPOINTS:-3}|g" \
-			-e "s|__TRAIN_S3_CHECKPOINT_EVERY_SECONDS__|${TRAIN_S3_CHECKPOINT_EVERY_SECONDS:-0}|g" \
-			-e "s|__EXPORT_ARTIFACTS__|${EXPORT_ARTIFACTS:-1}|g" \
-			-e "s|__EXPORT_POINT_CLOUD__|${EXPORT_POINT_CLOUD:-1}|g" \
-			-e "s|__EXPORT_GAUSSIAN_SPLAT__|${EXPORT_GAUSSIAN_SPLAT:-1}|g" \
-			-e "s|__EXPORT_VIDEO__|${EXPORT_VIDEO:-0}|g" \
-			-e "s|__S3_CONTEXT_BUCKET__|${S3_CONTEXT_BUCKET:-}|g" \
-			-e "s|__S3_CONTEXT_KEY__|${S3_CONTEXT_KEY:-}|g"
+		perl -0777 -pe "$perl_script" "$src" |
+		sed "${SCENE_RENDER_SED_ARGS[@]}"
+}
+
+render_local() {
+	local src="$1"
+	build_scene_render_sed_args_common
+	SCENE_RENDER_SED_ARGS+=(
+		-e "s|__TRAIN_UPLOAD_S3__|${TRAIN_UPLOAD_S3}|g"
+		-e "s|__NS_PROCESS_ARGS__|$(escape_sed_replacement "${NS_PROCESS_ARGS:-}")|g"
+		-e "s|__NS_TRAIN_ARGS__|$(escape_sed_replacement "${NS_TRAIN_ARGS:-}")|g"
+	)
+	render_scene_manifest_with_perl "$src" 's/^[ \t]*# __IMAGE_PULL_SECRETS_BLOCK__\n/$ENV{IMAGE_PULL_SECRETS_BLOCK}/m; s/# __COLMAP_GPU_RESOURCES__/$ENV{COLMAP_GPU_RESOURCES}/g; s/^[ \t]*# __NODE_AFFINITY_BLOCK__\n/$ENV{COLMAP_NODE_AFFINITY}/m; s/^[ \t]*# __TRAIN_NODE_AFFINITY_BLOCK__\n/$ENV{TRAIN_NODE_AFFINITY}/m'
 }
 
 render_server() {
 	local src="$1"
-	COLMAP_GPU_RESOURCES="$colmap_gpu_resources" \
-		COLMAP_NODE_AFFINITY="$colmap_node_affinity" \
-		TRAIN_NODE_AFFINITY="$train_node_affinity" \
-		perl -0777 -pe 's/# __COLMAP_GPU_RESOURCES__/$ENV{COLMAP_GPU_RESOURCES}/g; s/^[ \t]*# __NODE_AFFINITY_BLOCK__\n/$ENV{COLMAP_NODE_AFFINITY}/m; s/^[ \t]*# __TRAIN_NODE_AFFINITY_BLOCK__\n/$ENV{TRAIN_NODE_AFFINITY}/m' "$src" |
-		sed \
-			-e "s|__K8S_NAMESPACE__|${K8S_NAMESPACE}|g" \
-			-e "s|__PVC_NAME__|${PVC_NAME}|g" \
-			-e "s|__KUBECTL_IMAGE__|${KUBECTL_IMAGE:-bitnami/kubectl:latest}|g" \
-			-e "s|__COLMAP_IMAGE__|${COLMAP_IMAGE}|g" \
-			-e "s|__TRAIN_IMAGE__|${TRAIN_IMAGE}|g" \
-			-e "s|__SCENE_ID__|${SCENE_ID}|g" \
-			-e "s|__SCENE_ID_K8S__|${SCENE_ID_K8S}|g" \
-			-e "s|__RUN_ID__|${RUN_ID}|g" \
-			-e "s|__RUN_ID_K8S__|${RUN_ID_K8S}|g" \
-			-e "s|__S3_BUCKET__|${S3_BUCKET}|g" \
-			-e "s|__S3_PREFIX_IN__|${S3_PREFIX_IN:-}|g" \
-			-e "s|__S3_PREFIX_IN_SOURCES__|${S3_PREFIX_IN_SOURCES:-}|g" \
-			-e "s|__S3_PREFIX_OUT__|${S3_PREFIX_OUT}|g" \
-			-e "s|__S3_SYNC_INCLUDE__|$(escape_sed_repl "${S3_SYNC_INCLUDE:-}")|g" \
-			-e "s|__S3_SYNC_EXCLUDE__|$(escape_sed_repl "${S3_SYNC_EXCLUDE:-}")|g" \
-			-e "s|__S3_SECRET_NAME__|${S3_SECRET_NAME}|g" \
-			-e "s|__IMAGE_PULL_SECRET_NAME__|${IMAGE_PULL_SECRET_NAME:-}|g" \
-			-e "s|__COLMAP_PRESET__|${COLMAP_PRESET}|g" \
-			-e "s|__COLMAP_MATCHING__|${COLMAP_MATCHING:-}|g" \
-			-e "s|__COLMAP_SFM_MODE__|${COLMAP_SFM_MODE:-incremental}|g" \
-			-e "s|__SKIP_SFM_IF_PRESENT__|${SKIP_SFM_IF_PRESENT:-0}|g" \
-			-e "s|__FORCE_SFM__|${FORCE_SFM:-0}|g" \
-			-e "s|__COLMAP_S3_CHECKPOINT_AFTER_PHASES__|${COLMAP_S3_CHECKPOINT_AFTER_PHASES:-0}|g" \
-			-e "s|__COLMAP_S3_CHECKPOINT_EVERY_SECONDS__|${COLMAP_S3_CHECKPOINT_EVERY_SECONDS:-0}|g" \
-			-e "s|__COLMAP_DOWNSCALE_MAX_DIM__|${COLMAP_DOWNSCALE_MAX_DIM:-}|g" \
-			-e "s|__COLMAP_DOWNSCALE_KEEP_ORIGINALS__|${COLMAP_DOWNSCALE_KEEP_ORIGINALS:-0}|g" \
-			-e "s|__COLMAP_DOWNSCALE_JPEG_QUALITY__|${COLMAP_DOWNSCALE_JPEG_QUALITY:-2}|g" \
-			-e "s|__TRAIN_GPU_COUNT__|${TRAIN_GPU_COUNT:-1}|g" \
-			-e "s|__EXTRACT_VIDEO_FRAMES__|${EXTRACT_VIDEO_FRAMES:-0}|g" \
-			-e "s|__VIDEO_FPS__|${VIDEO_FPS:-}|g" \
-			-e "s|__VIDEO_FRAME_INTERVAL__|${VIDEO_FRAME_INTERVAL:-}|g" \
-			-e "s|__VIDEO_FRAME_QUALITY__|${VIDEO_FRAME_QUALITY:-95}|g" \
-			-e "s|__SAVE_CHECKPOINT_INTERVAL__|${SAVE_CHECKPOINT_INTERVAL:-5000}|g" \
-			-e "s|__MAX_NUM_CHECKPOINTS__|${MAX_NUM_CHECKPOINTS:-3}|g" \
-			-e "s|__TRAIN_S3_CHECKPOINT_EVERY_SECONDS__|${TRAIN_S3_CHECKPOINT_EVERY_SECONDS:-0}|g" \
-			-e "s|__EXPORT_ARTIFACTS__|${EXPORT_ARTIFACTS:-1}|g" \
-			-e "s|__EXPORT_POINT_CLOUD__|${EXPORT_POINT_CLOUD:-1}|g" \
-			-e "s|__EXPORT_GAUSSIAN_SPLAT__|${EXPORT_GAUSSIAN_SPLAT:-1}|g" \
-			-e "s|__EXPORT_VIDEO__|${EXPORT_VIDEO:-0}|g" \
-			-e "s|__S3_CONTEXT_BUCKET__|${S3_CONTEXT_BUCKET:-}|g" \
-			-e "s|__S3_CONTEXT_KEY__|${S3_CONTEXT_KEY:-}|g"
+	build_scene_render_sed_args_common
+	SCENE_RENDER_SED_ARGS+=(
+		-e "s|__K8S_NAMESPACE__|${K8S_NAMESPACE}|g"
+		-e "s|__KUBECTL_IMAGE__|${KUBECTL_IMAGE:-bitnami/kubectl:latest}|g"
+	)
+	render_scene_manifest_with_perl "$src" 's/# __COLMAP_GPU_RESOURCES__/$ENV{COLMAP_GPU_RESOURCES}/g; s/^[ \t]*# __NODE_AFFINITY_BLOCK__\n/$ENV{COLMAP_NODE_AFFINITY}/m; s/^[ \t]*# __TRAIN_NODE_AFFINITY_BLOCK__\n/$ENV{TRAIN_NODE_AFFINITY}/m'
+}
+
+stage_submit_scene_manifests() {
+	local render_fn="$1"
+	shift
+
+	if (( $# % 2 != 0 )); then
+		echo "stage_submit_scene_manifests: expected template/output pairs" >&2
+		return 2
+	fi
+
+	local src=""
+	local staged_name=""
+	while (( $# > 0 )); do
+		src="$1"
+		staged_name="$2"
+		shift 2
+		"${render_fn}" "$src" >"${tmpdir}/${staged_name}"
+	done
 }
 
 tmpdir="$(mktemp -d)"
 trap 'rm -rf "$tmpdir"' EXIT
 
 if [[ "$MODE" == "server" ]]; then
-	render_server "${root}/k8s/rbac/scene-runner.rbac.yaml" >"${tmpdir}/rbac.yaml"
-	render_server "${root}/k8s/jobs/scene-runner.job.yaml" >"${tmpdir}/runner.yaml"
-	render_server "${root}/k8s/jobs/upload-buildctx.job.yaml" >"${tmpdir}/upload-buildctx.job.yaml"
+	stage_submit_scene_manifests render_server \
+		"${root}/k8s/rbac/scene-runner.rbac.yaml" "rbac.yaml" \
+		"${root}/k8s/jobs/scene-runner.job.yaml" "runner.yaml" \
+		"${root}/k8s/jobs/upload-buildctx.job.yaml" "upload-buildctx.job.yaml"
 
-	kubectl -n "${K8S_NAMESPACE}" apply -f "${tmpdir}/rbac.yaml"
-	kubectl -n "${K8S_NAMESPACE}" apply -f "${tmpdir}/runner.yaml"
+	apply_staged_k8s_manifest "${tmpdir}/rbac.yaml" "${K8S_NAMESPACE}"
+	apply_staged_k8s_manifest "${tmpdir}/runner.yaml" "${K8S_NAMESPACE}"
 
 	if [[ "$SUBMIT_BUILDCTX_UPLOAD_JOB" == "1" ]]; then
-		if [[ -z "${S3_CONTEXT_BUCKET:-}" || -z "${S3_CONTEXT_KEY:-}" ]]; then
-			echo "Missing S3_CONTEXT_BUCKET or S3_CONTEXT_KEY for buildctx upload." >&2
-			exit 2
-		fi
-		kubectl -n "${K8S_NAMESPACE}" apply -f "${tmpdir}/upload-buildctx.job.yaml"
+		require_buildctx_upload_inputs
+		apply_staged_k8s_manifest "${tmpdir}/upload-buildctx.job.yaml" "${K8S_NAMESPACE}"
 	fi
 
 	echo "Submitted scene runner job (server-side)." >&2
@@ -276,14 +256,12 @@ if [[ "$MODE" == "server" ]]; then
 	exit 0
 fi
 
-# PVC
-render_local "${root}/configs/pvc.yaml" >"${tmpdir}/pvc.yaml"
-
-# Jobs
-render_local "${root}/k8s/jobs/colmap-sfm.job.yaml" >"${tmpdir}/colmap-sfm.job.yaml"
-render_local "${root}/k8s/jobs/train-3dgs.job.yaml" >"${tmpdir}/train-3dgs.job.yaml"
-render_local "${root}/k8s/jobs/upload.job.yaml" >"${tmpdir}/upload.job.yaml"
-render_local "${root}/k8s/jobs/upload-buildctx.job.yaml" >"${tmpdir}/upload-buildctx.job.yaml"
+stage_submit_scene_manifests render_local \
+	"${root}/configs/pvc.yaml" "pvc.yaml" \
+	"${root}/k8s/jobs/colmap-sfm.job.yaml" "colmap-sfm.job.yaml" \
+	"${root}/k8s/jobs/train-3dgs.job.yaml" "train-3dgs.job.yaml" \
+	"${root}/k8s/jobs/upload.job.yaml" "upload.job.yaml" \
+	"${root}/k8s/jobs/upload-buildctx.job.yaml" "upload-buildctx.job.yaml"
 
 if [[ "$RENDER_ONLY" == "1" ]]; then
 	echo "Rendered manifests in: ${tmpdir}" >&2
@@ -292,7 +270,12 @@ if [[ "$RENDER_ONLY" == "1" ]]; then
 	exit 0
 fi
 
-kubectl -n "$namespace" apply -f "${tmpdir}/pvc.yaml"
+job_wait_mode="skip"
+if [[ "$WAIT_FOR_JOBS" == "1" ]]; then
+	job_wait_mode="required"
+fi
+
+apply_staged_k8s_manifest "${tmpdir}/pvc.yaml" "$namespace"
 
 colmap_job="colmap-sfm-${SCENE_ID_K8S}-${RUN_ID_K8S}"
 train_job="train-3dgs-${SCENE_ID_K8S}-${RUN_ID_K8S}"
@@ -302,29 +285,17 @@ buildctx_job="upload-buildctx"
 echo "Jobs: colmap=${colmap_job} train=${train_job} upload=${upload_job} (WAIT_FOR_JOBS=${WAIT_FOR_JOBS})" >&2
 
 if [[ "$RUN_COLMAP" == "1" ]]; then
-	kubectl -n "$namespace" apply -f "${tmpdir}/colmap-sfm.job.yaml"
-	if [[ "$WAIT_FOR_JOBS" == "1" ]]; then
-		"${here}/wait_job.sh" "$colmap_job" "$namespace"
-	fi
+	run_staged_k8s_job "${tmpdir}/colmap-sfm.job.yaml" "$namespace" "$colmap_job" "$job_wait_mode"
 fi
 
 if [[ "$RUN_TRAIN" == "1" ]]; then
-	kubectl -n "$namespace" apply -f "${tmpdir}/train-3dgs.job.yaml"
-	if [[ "$WAIT_FOR_JOBS" == "1" ]]; then
-		"${here}/wait_job.sh" "$train_job" "$namespace"
-	fi
+	run_staged_k8s_job "${tmpdir}/train-3dgs.job.yaml" "$namespace" "$train_job" "$job_wait_mode"
 
 fi
 
 if [[ "$SUBMIT_BUILDCTX_UPLOAD_JOB" == "1" ]]; then
-	if [[ -z "${S3_CONTEXT_BUCKET:-}" || -z "${S3_CONTEXT_KEY:-}" ]]; then
-		echo "Missing S3_CONTEXT_BUCKET or S3_CONTEXT_KEY for buildctx upload." >&2
-		exit 2
-	fi
-	kubectl -n "$namespace" apply -f "${tmpdir}/upload-buildctx.job.yaml"
-	if [[ "$WAIT_FOR_JOBS" == "1" ]]; then
-		"${here}/wait_job.sh" "$buildctx_job" "$namespace"
-	fi
+	require_buildctx_upload_inputs
+	run_staged_k8s_job "${tmpdir}/upload-buildctx.job.yaml" "$namespace" "$buildctx_job" "$job_wait_mode"
 fi
 
 echo "OK: completed scene=${SCENE_ID} run=${RUN_ID}" >&2

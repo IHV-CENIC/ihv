@@ -1,3 +1,5 @@
+<!-- working-on: Identify all opportunities to simplify/refactor/remove redundant/overlapping functions across the codebase (include tests and dev tools/scripts) to reduce complexity and improve maintainability; update callsites to the new simplified flow and remove the old code, including any related tests, without creating/preserving fallbacks/shims/aliases/wrappers for removed/consolidated functions; Split modules >500 lines; small refactors have largely been exhausted, and existing ones are likely due to complexity boundaries; focus on larger refactors that may touch multiple files/modules; include css, tests and dev tools/scripts; prioritize larger refactors that touch multiple files/modules for maximum impact; consider complexity implications when deciding whether to inline small helpers, try to combine related ones, or split large ones; ensure that all refactors are well-tested and that the test suite remains comprehensive and robust throughout the process; update documentation to reflect the new code structure and any changes in functionality or usage patterns; this is a major effort that may require multiple passes and careful attention to detail to ensure a clean, modern codebase without legacy artifacts. -->
+
 # IHV - TODO Tasklist
 
 \*\*\*\*DO NOT RUN CONSOLE COMMANDS >1024 BYTES OR PTY HOST WILL CRASH\*\*
@@ -16,74 +18,122 @@
 
 ## Pending Tasks
 
-- [x] Identify all opportunities to simplify/refactor/remove redundant/overlapping functions
-      across the codebase (include tests and dev tools/scripts) to reduce complexity and
-      improve maintainability; update callsites to the new simplified flow and remove the old
-      code, including any related tests, without creating/preserving
-      fallbacks/shims/aliases/wrappers for removed/consolidated functions; Split modules >500
-      lines; small refactors have largely been exhausted, and existing ones are likely due to
-      complexity boundaries; focus on larger refactors that may touch multiple files/modules;
-      include css, tests and dev tools/scripts; prioritize larger refactors that touch multiple
-      files/modules for maximum impact; consider complexity implications when deciding whether
-      to inline small helpers, try to combine related ones, or split large ones; ensure that
-      all refactors are well-tested and that the test suite remains comprehensive and robust
-      throughout the process; update documentation to reflect the new code structure and any
-      changes in functionality or usage patterns; this is a major effort that may require
-      multiple passes and careful attention to detail to ensure a clean, modern codebase
-      without legacy artifacts.
-  - [x] code quality audit - goal is to ensure there are no
-        legacy/compatibility/migration/fallback shims/surfaces in the codebase and everything
-        is aligned directly; update stale references to proper locations and cleanup deprecated
-        code; if there is any legacy/compatibility code that cannot be removed immediately,
-        clearly mark it as such and document the plan for its removal; if there are any
-        references to legacy/compatibility code in documentation, update it to reflect the
-        current state and remove any mentions of legacy/compatibility code; ensure that all
-        documentation is up-to-date and accurately reflects the current implementation; tests
-        that rely on legacy/compatibility code should be updated to use the modern
-        implementation, and any tests that are no longer relevant due to the removal of
-        legacy/compatibility code should be removed; this audit should be thorough and
-        systematic, covering all code, documentation, and tests to ensure that there are no
-        lingering references to legacy/compatibility code and that the project is fully aligned
-        with the modern implementation.
-  - [x] redundant/overlapping functions across the codebase; update callsites to the new
-        simplified flows and remove the old code, including any related tests, without
-        creating/preserving fallbacks/shims/aliases/wrappers for removed/consolidated code;
-        identify all opportunities to simplify/refactor/remove redundant/overlapping functions
-        across the codebase if they reduce complexity and improve maintainability especially in
-        areas that have grown organically without refactoring; update callsites to the new
-        simplified flow and remove the old code, including any related tests, without
-        creating/preserving fallbacks or shims for removed/consolidated functions; prioritize
-        larger refactors that touch multiple files/modules for maximum impact; consider
-        complexity implications when deciding whether to inline small helpers, try to combine
-        related ones, or split large ones; ensure that all refactors are well-tested and that
-        the test suite remains comprehensive and robust throughout the process; update
-        documentation to reflect the new code structure and any changes in functionality or
-        usage patterns; this is a major effort that may require multiple passes and careful
-        attention to detail to ensure a clean, modern codebase without legacy artifacts; this
-        will be a long and ongoing effort, but it is essential for improving the
-        maintainability and quality of the project; do not rush this process, take the time to
-        thoroughly review and test each refactor to ensure that it is successful and does not
-        introduce new issues; don't skip refactors just because they are large or touch
-        multiple modules - these are often the most valuable opportunities for improvement, so
-        approach them methodically and with a focus on quality and maintainability.
+- [/] Identify all opportunities to simplify/refactor/remove redundant/overlapping functions
+  across the codebase (include tests and dev tools/scripts) to reduce complexity and improve
+  maintainability; update callsites to the new simplified flow and remove the old code,
+  including any related tests, without creating/preserving fallbacks/shims/aliases/wrappers for
+  removed/consolidated functions; Split modules >500 lines; small refactors have largely been
+  exhausted, and existing ones are likely due to complexity boundaries; focus on larger
+  refactors that may touch multiple files/modules; include css, tests and dev tools/scripts;
+  prioritize larger refactors that touch multiple files/modules for maximum impact; consider
+  complexity implications when deciding whether to inline small helpers, try to combine related
+  ones, or split large ones; ensure that all refactors are well-tested and that the test suite
+  remains comprehensive and robust throughout the process; update documentation to reflect the
+  new code structure and any changes in functionality or usage patterns; this is a major effort
+  that may require multiple passes and careful attention to detail to ensure a clean, modern
+  codebase without legacy artifacts.
+  - [/] code quality audit - goal is to ensure there are no
+    legacy/compatibility/migration/fallback shims/surfaces in the codebase and everything is
+    aligned directly; update stale references to proper locations and cleanup deprecated code;
+    if there is any legacy/compatibility code that cannot be removed immediately, clearly mark
+    it as such and document the plan for its removal; if there are any references to
+    legacy/compatibility code in documentation, update it to reflect the current state and
+    remove any mentions of legacy/compatibility code; ensure that all documentation is
+    up-to-date and accurately reflects the current implementation; tests that rely on
+    legacy/compatibility code should be updated to use the modern implementation, and any tests
+    that are no longer relevant due to the removal of legacy/compatibility code should be
+    removed; this audit should be thorough and systematic, covering all code, documentation,
+    and tests to ensure that there are no lingering references to legacy/compatibility code and
+    that the project is fully aligned with the modern implementation.
+  - [/] redundant/overlapping functions across the codebase; update callsites to the new
+    simplified flows and remove the old code, including any related tests, without
+    creating/preserving fallbacks/shims/aliases/wrappers for removed/consolidated code;
+    identify all opportunities to simplify/refactor/remove redundant/overlapping functions
+    across the codebase if they reduce complexity and improve maintainability especially in
+    areas that have grown organically without refactoring; update callsites to the new
+    simplified flow and remove the old code, including any related tests, without
+    creating/preserving fallbacks or shims for removed/consolidated functions; prioritize
+    larger refactors that touch multiple files/modules for maximum impact; consider complexity
+    implications when deciding whether to inline small helpers, try to combine related ones, or
+    split large ones; ensure that all refactors are well-tested and that the test suite remains
+    comprehensive and robust throughout the process; update documentation to reflect the new
+    code structure and any changes in functionality or usage patterns; this is a major effort
+    that may require multiple passes and careful attention to detail to ensure a clean, modern
+    codebase without legacy artifacts; this will be a long and ongoing effort, but it is
+    essential for improving the maintainability and quality of the project; do not rush this
+    process, take the time to thoroughly review and test each refactor to ensure that it is
+    successful and does not introduce new issues; don't skip refactors just because they are
+    large or touch multiple modules - these are often the most valuable opportunities for
+    improvement, so approach them methodically and with a focus on quality and maintainability.
+  - [x] splat scene submit apply/wait cleanup - consolidate the repeated `kubectl apply` plus
+        optional wait flow in `splat/scripts/submit_scene.sh` around shared shell helpers,
+        preserve the current rendered file layout and operator-facing status messages, and keep
+        the focused splat helper regression slice green (`21 passed`).
+    - No new TODO/FIXME-style placeholder markers were introduced in `splat/` or `tests/`
+      during this slice; the current placeholder hits remain intentional helper/test behavior
+      descriptions plus deferred `splat/3dgrut` notes.
+  - [x] splat scene submit input validation cleanup - consolidate the repeated COLMAP input and
+        preset validation between the local and server paths in
+        `splat/scripts/submit_scene.sh`, preserve the current error text and stage-gating
+        semantics, and keep the focused splat helper regression slice green (`21 passed`).
+    - No new TODO/FIXME-style placeholder markers were introduced in `splat/scripts/` or
+      `tests/` during this slice; the current placeholder hits remain intentional helper/test
+      behavior descriptions.
+  - [x] splat scene manifest staging cleanup - consolidate the repeated local and server
+        manifest staging lines in `splat/scripts/submit_scene.sh` around a shared staging
+        helper, preserve the current tmpdir layout and `RENDER_ONLY=1` output, and keep the
+        focused splat helper regression slice green (`21 passed`).
+    - No new TODO/FIXME-style placeholder markers were introduced in
+      `splat/scripts/submit_scene.sh` or `tests/test_helper_scripts_splat_builds.py` during
+      this slice; the current matches remain intentional helper/test placeholder wording.
+  - [x] splat scene render helper cleanup - consolidate the shared perl-plus-sed manifest
+        rendering flow between `render_local()` and `render_server()` in
+        `splat/scripts/submit_scene.sh`, preserve the current image-pull-secret and
+        node-affinity injection behavior, and keep the focused splat helper regression slice
+        green (`21 passed`).
+    - No new TODO/FIXME-style placeholder markers were introduced in
+      `splat/scripts/submit_scene.sh` or `tests/test_helper_scripts_splat_builds.py` during
+      this slice; the current matches remain intentional helper/test placeholder wording.
+  - [x] splat scene buildctx upload validation cleanup - consolidate the duplicated
+        `S3_CONTEXT_BUCKET`/`S3_CONTEXT_KEY` guard used by the local and server
+        `SUBMIT_BUILDCTX_UPLOAD_JOB=1` branches in `splat/scripts/submit_scene.sh`, preserve
+        the current error text and submit behavior, and keep the focused splat helper
+        regression slice green (`21 passed`).
+    - No new TODO/FIXME-style placeholder markers were introduced in
+      `splat/scripts/submit_scene.sh` or `tests/test_helper_scripts_splat_builds.py` during
+      this slice; the current matches remain intentional helper/test placeholder wording.
+  - [x] splat scene node selector block cleanup - consolidate the duplicated `colmap` and
+        `train` node-selector YAML block builders in `splat/scripts/submit_scene.sh` around a
+        shared helper, preserve the current indentation and render-only output, and keep the
+        focused splat helper regression slice green (`21 passed`).
+    - No new TODO/FIXME-style placeholder markers were introduced in
+      `splat/scripts/submit_scene.sh` or `tests/test_helper_scripts_splat_builds.py` during
+      this slice; the current matches remain intentional helper/test placeholder wording.
+  - [x] pytest discovery boundary cleanup - scope default pytest collection to `tests/` in
+        `pyproject.toml` so vendored `splat/3dgrut` suites with optional Torch dependencies do
+        not block the repo validation pass, document the repo-wide `pytest -W error` workflow
+        in `README.md`, and keep the broad test/lint checks green.
+    - [x] changed-file coverage cleanup - add direct branch coverage for the low changed-file
+          splat CLI helpers and sorter assignment/parsing/runtime/discovery modules so the
+          changed Python file set clears the 80% coverage threshold, and keep the full repo
+          validation pass green.
+  - [/] splat scene render arg cleanup - consolidate the small mode-specific
+    `SCENE_RENDER_SED_ARGS` append blocks in `splat/scripts/submit_scene.sh` around a shared
+    helper, preserve the current placeholder substitutions and render output, and keep the
+    focused splat helper regression slice green.
 
-- [x] add sphinx/google-style docstrings to all modules, classes, and functions across the
-      codebase; ensure that all functions and classes have clear and comprehensive docstrings
-      that explain their purpose, parameters, return values, and any exceptions they may raise;
-      for complex functions or classes, include examples in the docstrings to illustrate how
-      they should be used; update existing docstrings to follow a consistent style and format;
-      this will improve the readability and maintainability of the codebase, making it easier
-      for new contributors to understand and work with the code.
-  - [x] include shell scripts in docstring coverage; for shell scripts, include comments at the
-        top of the script that explain its purpose, usage, and any important details; include
-        inline comments throughout the script to explain complex or non-obvious parts of the
-        code; ensure that all scripts have clear and comprehensive documentation to make them
-        easier to understand and use.
-  - [x] add repo-wide documentation coverage regression in `tests/test_docstring_coverage.py`
-        so first-party Python docstrings and shell header comments stay enforced.
-  - Placeholder scan during the Python and shell documentation passes only found unrelated
-    TODO/FIXME markers in vendored-and-deferred `splat/3dgrut/` notes plus literal docs
-    references to `TODO.md`; no new first-party follow-up items were added for this pass.
+- [/] add sphinx/google-style docstrings to all modules, classes, and functions across the
+  codebase; ensure that all functions and classes have clear and comprehensive docstrings that
+  explain their purpose, parameters, return values, and any exceptions they may raise; for
+  complex functions or classes, include examples in the docstrings to illustrate how they
+  should be used; update existing docstrings to follow a consistent style and format; this will
+  improve the readability and maintainability of the codebase, making it easier for new
+  contributors to understand and work with the code.
+  - [/] include shell scripts in docstring coverage; for shell scripts, include comments at the
+    top of the script that explain its purpose, usage, and any important details; include
+    inline comments throughout the script to explain complex or non-obvious parts of the code;
+    ensure that all scripts have clear and comprehensive documentation to make them easier to
+    understand and use.
 
 - [x] refine the unsorted-media sorting script to improve processing speed, routing accuracy,
       and report readability

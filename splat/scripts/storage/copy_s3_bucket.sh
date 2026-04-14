@@ -26,38 +26,10 @@ root="$(cd "${here}/../.." && pwd)"
 source "${here}/../common.sh"
 load_storage_config
 
-: "${S3_SECRET_NAME:=s3-credentials}"
 : "${S3_SRC_BUCKET:=${S3_BUCKET:-ihv-cenic}}"
 : "${S3_DST_BUCKET:=${S3_BUCKET:-}}"
 : "${S3_SYNC_ARGS:=--only-show-errors}"
-: "${SECRET_SOURCE_NAMESPACE:=$(current_kubectl_namespace)}"
-
-require K8S_NAMESPACE
-require S3_SRC_BUCKET
-require S3_DST_BUCKET
-
-ensure_secret_in_namespace "${S3_SECRET_NAME}" "${K8S_NAMESPACE}" "${SECRET_SOURCE_NAMESPACE}"
-
-run_id="${RUN_ID:-$(date +%Y%m%d-%H%M%S)}"
-
-# render templates a YAML file by substituting placeholders with env/config values.
-# Args:
-#   $1: template file path
-render() {
-	local src="$1"
-	sed \
-		-e "s|__RUN_ID__|${run_id}|g" \
-		-e "s|__S3_SECRET_NAME__|${S3_SECRET_NAME}|g" \
-		-e "s|__S3_SRC_BUCKET__|${S3_SRC_BUCKET}|g" \
-		-e "s|__S3_DST_BUCKET__|${S3_DST_BUCKET}|g" \
-		-e "s|__S3_SYNC_ARGS__|${S3_SYNC_ARGS}|g" \
-		"$src"
-}
-
-tmpdir="$(mktemp -d)"
-trap 'rm -rf "$tmpdir"' EXIT
-
-render "${root}/k8s/jobs/s3-sync.job.yaml" >"${tmpdir}/s3-sync.job.yaml"
+run_id="$(prepare_incluster_storage_job S3_SRC_BUCKET S3_DST_BUCKET)"
 
 job="s3-sync-${run_id}"
 
@@ -67,6 +39,14 @@ echo "  Source: s3://${S3_SRC_BUCKET}" >&2
 echo "  Dest:   s3://${S3_DST_BUCKET}" >&2
 echo "========================================" >&2
 
-kubectl -n "$K8S_NAMESPACE" apply -f "${tmpdir}/s3-sync.job.yaml"
-
-"${root}/scripts/wait_job.sh" "$job" "$K8S_NAMESPACE"
+run_rendered_k8s_job \
+	"${root}/k8s/jobs/s3-sync.job.yaml" \
+	"s3-sync.job.yaml" \
+	"${K8S_NAMESPACE}" \
+	"${job}" \
+	"required" \
+	"RUN_ID" "${run_id}" \
+	"S3_SECRET_NAME" "${S3_SECRET_NAME}" \
+	"S3_SRC_BUCKET" "${S3_SRC_BUCKET}" \
+	"S3_DST_BUCKET" "${S3_DST_BUCKET}" \
+	"S3_SYNC_ARGS" "${S3_SYNC_ARGS}"

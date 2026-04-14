@@ -19,8 +19,7 @@ from ihv_sorter import scan_discovery as SCAN_DISCOVERY
 from ihv_sorter import scan_inventory as SCAN_INVENTORY
 from ihv_sorter import set_reports as SET_REPORTS
 from ihv_sorter.models import MediaSet, S3Context, SorterOutputPaths
-from ihv_sorter.set_date_cache import load_media_metadata_cache
-from ihv_sorter.set_date_resolution import build_set_date_info
+from ihv_sorter.set_date_resolution import build_set_date_info, load_media_metadata_cache
 
 
 @dataclass

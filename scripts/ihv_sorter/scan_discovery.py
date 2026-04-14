@@ -12,6 +12,7 @@ from pathlib import Path
 from importlib import import_module
 
 from .models import MediaSet, S3Context
+from .runtime import run_quiet_command
 
 # Load the sibling discovery helpers through the package loader so this module remains
 # importable under the path-based test harness used in this repository.
@@ -26,27 +27,6 @@ build_i360_video_sets = SCAN_DISCOVERY_SOURCES.build_i360_video_sets
 canonical_i360_video_key = SCAN_DISCOVERY_SOURCES.canonical_i360_video_key
 
 
-def collect_media_files(root: Path, recursive: bool = True) -> list[Path]:
-    """Collect media files from a local tree.
-
-    Args:
-        root: Directory to scan.
-        recursive: Whether to recurse into subdirectories.
-
-    Returns:
-        Media files sorted by file name.
-    """
-    files: list[Path] = []
-    iterator = root.rglob("*") if recursive else root.glob("*")
-
-    for path in iterator:
-        if path.is_file() and path.suffix.lower() in MEDIA_EXTS:
-            files.append(path)
-
-    files.sort(key=lambda path: path.name)
-    return files
-
-
 def collect_media_files_via_find(root: Path, recursive: bool) -> list[Path]:
     """Collect media files using `find` with no subprocess timeout."""
 
@@ -55,14 +35,7 @@ def collect_media_files_via_find(root: Path, recursive: bool) -> list[Path]:
         cmd.extend(["-maxdepth", "1"])
     cmd.extend(["-type", "f"])
     try:
-        proc = subprocess.run(
-            cmd,
-            check=False,
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-        )
+        proc = run_quiet_command(cmd)
     except (OSError, subprocess.SubprocessError):
         return []
 
@@ -119,7 +92,7 @@ def discover_sets_from_s3(
     prefix_with_slash = f"{prefix}/" if prefix else ""
     for key in s3ctx.keys:
         if prefix_with_slash and key.startswith(prefix_with_slash):
-            rel = key[len(prefix_with_slash):]
+            rel = key[len(prefix_with_slash) :]
         else:
             rel = key
         rel = rel.strip("/")
@@ -177,9 +150,9 @@ def discover_sets_from_s3(
                     and Path(rel).suffix.lower() in MEDIA_EXTS
                 ]
                 if child_root_media:
-                    child_media_files[
-                        s3ctx.virtual_root / source_name / child
-                    ] = child_root_media
+                    child_media_files[s3ctx.virtual_root / source_name / child] = (
+                        child_root_media
+                    )
 
             loose_media = [
                 s3ctx.virtual_root / rel
@@ -306,7 +279,6 @@ __all__ = [
     "MEDIA_EXTS",
     "VIDEO_EXTS",
     "canonical_i360_video_key",
-    "collect_media_files",
     "collect_media_files_via_find",
     "discover_sets",
     "discover_sets_from_s3",

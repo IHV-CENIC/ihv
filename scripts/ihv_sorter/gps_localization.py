@@ -6,15 +6,18 @@ and parse folder-sidecar GPS points from S3-backed media sets.
 
 from __future__ import annotations
 
-import subprocess
 import time
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Iterator
 
-from ihv_sorter.gps_parsing import parse_points_file, sidecar_candidate_sort_key
+from ihv_sorter.gps_parsing import (
+    SIDECAR_POINT_EXTS,
+    parse_folder_sidecar_points,
+    parse_points_file,
+)
 from ihv_sorter.models import S3Context
-from ihv_sorter.runtime import aws_cli_base_cmd
+from ihv_sorter.runtime import aws_cli_base_cmd, run_quiet_command
 
 S3_DOWNLOAD_ATTEMPTS = 3
 S3_DOWNLOAD_RETRY_DELAYS_SECONDS = (1.0, 2.0)
@@ -81,14 +84,7 @@ def s3_download_rel(s3ctx: S3Context, rel_posix: str) -> Path:
     for attempt in range(1, S3_DOWNLOAD_ATTEMPTS + 1):
         local_path.parent.mkdir(parents=True, exist_ok=True)
         try:
-            proc = subprocess.run(
-                cmd,
-                check=False,
-                capture_output=True,
-                text=True,
-                encoding="utf-8",
-                errors="replace",
-            )
+            proc = run_quiet_command(cmd)
         except OSError as exc:
             raise RuntimeError(f"Failed to execute AWS CLI copy: {exc}") from exc
         if proc.returncode == 0:
@@ -157,18 +153,15 @@ def ensure_s3_media_local(s3ctx: S3Context, virtual_media_file: Path) -> Iterato
             cleanup_local_temp_path(s3ctx.temp_root, local_path)
 
 
-def parse_folder_sidecar_points_s3(
-    s3ctx: S3Context,
-    virtual_folder: Path,
-) -> list[tuple[float, float]]:
-    """Parse folder-sidecar GPS points from media that lives in S3.
+def folder_sidecar_rel_paths(s3ctx: S3Context, virtual_folder: Path) -> list[str]:
+    """Collect supported folder-sidecar relative paths for one S3-backed folder.
 
     Args:
         s3ctx: S3 context describing the source bucket and temp root.
         virtual_folder: Folder path in the virtual tree.
 
     Returns:
-        Parsed longitude/latitude points from the first usable sidecar file, or an empty list.
+        Relative object paths for supported sidecar files in the folder.
     """
     folder_rel = rel_posix_from_virtual(virtual_folder, s3ctx.virtual_root).strip("/")
     folder_prefix = f"{folder_rel}/" if folder_rel else ""
@@ -184,20 +177,37 @@ def parse_folder_sidecar_points_s3(
         tail = rel[len(folder_prefix) :] if folder_prefix else rel
         if "/" in tail:
             continue
-        if Path(tail).suffix.lower() in {".csv", ".gpx", ".srt"}:
+        if Path(tail).suffix.lower() in SIDECAR_POINT_EXTS:
             candidates.append(rel)
+    return candidates
 
-    candidates.sort(key=sidecar_candidate_sort_key)
 
-    for rel in candidates:
-        local_path = s3_download_rel(s3ctx, rel)
+def parse_folder_sidecar_points_s3(
+    s3ctx: S3Context,
+    virtual_folder: Path,
+) -> list[tuple[float, float]]:
+    """Parse folder-sidecar GPS points from media that lives in S3.
+
+    Args:
+        s3ctx: S3 context describing the source bucket and temp root.
+        virtual_folder: Folder path in the virtual tree.
+
+    Returns:
+        Parsed longitude/latitude points from the first usable sidecar file, or an empty list.
+    """
+
+    def parse_candidate(rel_posix: str) -> list[tuple[float, float]]:
+        local_path = s3_download_rel(s3ctx, rel_posix)
         try:
-            points = parse_points_file(local_path)
-            if points:
-                return points
+            return parse_points_file(local_path)
         finally:
             cleanup_local_temp_path(s3ctx.temp_root, local_path)
-    return []
+
+    return parse_folder_sidecar_points(
+        virtual_folder,
+        candidates=folder_sidecar_rel_paths(s3ctx, virtual_folder),
+        parse_candidate=parse_candidate,
+    )
 
 
 __all__ = [
