@@ -133,6 +133,14 @@ build_node_selector_block() {
 colmap_node_affinity="$(build_node_selector_block "${COLMAP_NODE_SELECTOR:-}")"
 train_node_affinity="$(build_node_selector_block "${TRAIN_NODE_SELECTOR:-}")"
 
+if [[ -n "$colmap_node_affinity" ]]; then
+	colmap_node_affinity+=$'\n'
+fi
+
+if [[ -n "$train_node_affinity" ]]; then
+	train_node_affinity+=$'\n'
+fi
+
 build_scene_render_sed_args_common() {
 	SCENE_RENDER_SED_ARGS=(
 		-e "s|__PVC_NAME__|${PVC_NAME}|g"
@@ -177,6 +185,53 @@ build_scene_render_sed_args_common() {
 	)
 }
 
+append_scene_render_sed_args_for_mode() {
+	local mode="${1:-}"
+	local mode_args=()
+
+	case "$mode" in
+		local)
+			mode_args=(
+				-e "s|__TRAIN_UPLOAD_S3__|${TRAIN_UPLOAD_S3}|g"
+				-e "s|__NS_PROCESS_ARGS__|$(escape_sed_replacement "${NS_PROCESS_ARGS:-}")|g"
+				-e "s|__NS_TRAIN_ARGS__|$(escape_sed_replacement "${NS_TRAIN_ARGS:-}")|g"
+			)
+			;;
+		server)
+			mode_args=(
+				-e "s|__K8S_NAMESPACE__|${K8S_NAMESPACE}|g"
+				-e "s|__KUBECTL_IMAGE__|${KUBECTL_IMAGE:-bitnami/kubectl:latest}|g"
+			)
+			;;
+		*)
+			echo "append_scene_render_sed_args_for_mode: unsupported mode '${mode}'" >&2
+			return 2
+			;;
+	esac
+
+	SCENE_RENDER_SED_ARGS+=("${mode_args[@]}")
+}
+
+build_scene_render_perl_script() {
+	local mode="${1:-}"
+	local common_script='s/# __COLMAP_GPU_RESOURCES__/$ENV{COLMAP_GPU_RESOURCES}/g; s/^[ 	]*# __NODE_AFFINITY_BLOCK__\n/$ENV{COLMAP_NODE_AFFINITY}/m; s/^[ 	]*# __TRAIN_NODE_AFFINITY_BLOCK__\n/$ENV{TRAIN_NODE_AFFINITY}/m'
+	local prefix=""
+
+	case "$mode" in
+		local)
+			prefix='s/^[ 	]*# __IMAGE_PULL_SECRETS_BLOCK__\n/$ENV{IMAGE_PULL_SECRETS_BLOCK}/m; '
+			;;
+		server)
+			;;
+		*)
+			echo "build_scene_render_perl_script: unsupported mode '${mode}'" >&2
+			return 2
+			;;
+	esac
+
+	printf '%s%s' "$prefix" "$common_script"
+}
+
 render_scene_manifest_with_perl() {
 	local src="$1"
 	local perl_script="$2"
@@ -191,29 +246,19 @@ render_scene_manifest_with_perl() {
 		sed "${SCENE_RENDER_SED_ARGS[@]}"
 }
 
-render_local() {
-	local src="$1"
-	build_scene_render_sed_args_common
-	SCENE_RENDER_SED_ARGS+=(
-		-e "s|__TRAIN_UPLOAD_S3__|${TRAIN_UPLOAD_S3}|g"
-		-e "s|__NS_PROCESS_ARGS__|$(escape_sed_replacement "${NS_PROCESS_ARGS:-}")|g"
-		-e "s|__NS_TRAIN_ARGS__|$(escape_sed_replacement "${NS_TRAIN_ARGS:-}")|g"
-	)
-	render_scene_manifest_with_perl "$src" 's/^[ \t]*# __IMAGE_PULL_SECRETS_BLOCK__\n/$ENV{IMAGE_PULL_SECRETS_BLOCK}/m; s/# __COLMAP_GPU_RESOURCES__/$ENV{COLMAP_GPU_RESOURCES}/g; s/^[ \t]*# __NODE_AFFINITY_BLOCK__\n/$ENV{COLMAP_NODE_AFFINITY}/m; s/^[ \t]*# __TRAIN_NODE_AFFINITY_BLOCK__\n/$ENV{TRAIN_NODE_AFFINITY}/m'
-}
+render_scene_manifest_for_mode() {
+	local mode="$1"
+	local src="$2"
+	local perl_script=""
 
-render_server() {
-	local src="$1"
 	build_scene_render_sed_args_common
-	SCENE_RENDER_SED_ARGS+=(
-		-e "s|__K8S_NAMESPACE__|${K8S_NAMESPACE}|g"
-		-e "s|__KUBECTL_IMAGE__|${KUBECTL_IMAGE:-bitnami/kubectl:latest}|g"
-	)
-	render_scene_manifest_with_perl "$src" 's/# __COLMAP_GPU_RESOURCES__/$ENV{COLMAP_GPU_RESOURCES}/g; s/^[ \t]*# __NODE_AFFINITY_BLOCK__\n/$ENV{COLMAP_NODE_AFFINITY}/m; s/^[ \t]*# __TRAIN_NODE_AFFINITY_BLOCK__\n/$ENV{TRAIN_NODE_AFFINITY}/m'
+	append_scene_render_sed_args_for_mode "$mode"
+	perl_script="$(build_scene_render_perl_script "$mode")"
+	render_scene_manifest_with_perl "$src" "$perl_script"
 }
 
 stage_submit_scene_manifests() {
-	local render_fn="$1"
+	local mode="$1"
 	shift
 
 	if (( $# % 2 != 0 )); then
@@ -227,75 +272,201 @@ stage_submit_scene_manifests() {
 		src="$1"
 		staged_name="$2"
 		shift 2
-		"${render_fn}" "$src" >"${tmpdir}/${staged_name}"
+		render_scene_manifest_for_mode "$mode" "$src" >"${tmpdir}/${staged_name}"
 	done
+}
+
+stage_submit_scene_manifests_for_mode() {
+	local mode="$1"
+	local manifest_pairs=()
+
+	case "$mode" in
+		local)
+			manifest_pairs=(
+				"${root}/configs/pvc.yaml" "pvc.yaml"
+				"${root}/k8s/jobs/colmap-sfm.job.yaml" "colmap-sfm.job.yaml"
+				"${root}/k8s/jobs/train-3dgs.job.yaml" "train-3dgs.job.yaml"
+				"${root}/k8s/jobs/upload.job.yaml" "upload.job.yaml"
+				"${root}/k8s/jobs/upload-buildctx.job.yaml" "upload-buildctx.job.yaml"
+			)
+			;;
+		server)
+			manifest_pairs=(
+				"${root}/k8s/rbac/scene-runner.rbac.yaml" "rbac.yaml"
+				"${root}/k8s/jobs/scene-runner.job.yaml" "runner.yaml"
+				"${root}/k8s/jobs/upload-buildctx.job.yaml" "upload-buildctx.job.yaml"
+			)
+			;;
+		*)
+			echo "stage_submit_scene_manifests_for_mode: unsupported mode '${mode}'" >&2
+			return 2
+			;;
+	esac
+
+	stage_submit_scene_manifests "$mode" "${manifest_pairs[@]}"
+}
+
+submit_staged_buildctx_upload_job() {
+	local mode="$1"
+	local manifest_path="$2"
+	local namespace="$3"
+	local job_name="${4:-upload-buildctx}"
+	local wait_mode="${5:-required}"
+
+	require_buildctx_upload_inputs
+
+	case "$mode" in
+		local)
+			run_staged_k8s_job "$manifest_path" "$namespace" "$job_name" "$wait_mode"
+			;;
+		server)
+			apply_staged_k8s_manifest "$manifest_path" "$namespace"
+			;;
+		*)
+			echo "submit_staged_buildctx_upload_job: unsupported mode '${mode}'" >&2
+			return 2
+			;;
+	esac
+}
+
+submit_optional_buildctx_upload_job() {
+	local mode="$1"
+	local namespace="$2"
+	local job_name="${3:-upload-buildctx}"
+	local wait_mode="${4:-required}"
+
+	if [[ "$SUBMIT_BUILDCTX_UPLOAD_JOB" != "1" ]]; then
+		return 0
+	fi
+
+	submit_staged_buildctx_upload_job \
+		"$mode" \
+		"${tmpdir}/upload-buildctx.job.yaml" \
+		"$namespace" \
+		"$job_name" \
+		"$wait_mode"
+}
+
+submit_optional_staged_scene_job() {
+	local enabled="$1"
+	local manifest_path="$2"
+	local namespace="$3"
+	local job_name="$4"
+	local wait_mode="${5:-required}"
+
+	if [[ "$enabled" != "1" ]]; then
+		return 0
+	fi
+
+	run_staged_k8s_job "$manifest_path" "$namespace" "$job_name" "$wait_mode"
+}
+
+print_scene_runner_tracking_instructions() {
+	local namespace="$1"
+	local job_name="$2"
+
+	echo "Track it with:" >&2
+	echo "  kubectl -n ${namespace} get job ${job_name}" >&2
+	echo "  kubectl -n ${namespace} logs -l job-name=${job_name} --all-containers --tail=200" >&2
+	echo "  ./splat/scripts/check_job.sh ${job_name} ${namespace}" >&2
+}
+
+print_render_only_scene_output() {
+	local manifest_path="$1"
+
+	echo "Rendered manifests in: ${tmpdir}" >&2
+	# Print the rendered COLMAP Job to stdout (so callers can grep for GPU resources).
+	cat "$manifest_path"
+}
+
+prepare_local_scene_job_state() {
+	SCENE_LOCAL_JOB_WAIT_MODE="skip"
+	if [[ "$WAIT_FOR_JOBS" == "1" ]]; then
+		SCENE_LOCAL_JOB_WAIT_MODE="required"
+	fi
+
+	SCENE_LOCAL_COLMAP_JOB="colmap-sfm-${SCENE_ID_K8S}-${RUN_ID_K8S}"
+	SCENE_LOCAL_TRAIN_JOB="train-3dgs-${SCENE_ID_K8S}-${RUN_ID_K8S}"
+	SCENE_LOCAL_UPLOAD_JOB="upload-${SCENE_ID_K8S}-${RUN_ID_K8S}"
+	SCENE_LOCAL_BUILDCTX_JOB="upload-buildctx"
+}
+
+submit_local_scene_pipeline_jobs() {
+	local namespace="$1"
+
+	apply_staged_k8s_manifest "${tmpdir}/pvc.yaml" "$namespace"
+
+	echo "Jobs: colmap=${SCENE_LOCAL_COLMAP_JOB} train=${SCENE_LOCAL_TRAIN_JOB} upload=${SCENE_LOCAL_UPLOAD_JOB} (WAIT_FOR_JOBS=${WAIT_FOR_JOBS})" >&2
+
+	submit_optional_staged_scene_job \
+		"$RUN_COLMAP" \
+		"${tmpdir}/colmap-sfm.job.yaml" \
+		"$namespace" \
+		"$SCENE_LOCAL_COLMAP_JOB" \
+		"$SCENE_LOCAL_JOB_WAIT_MODE"
+
+	submit_optional_staged_scene_job \
+		"$RUN_TRAIN" \
+		"${tmpdir}/train-3dgs.job.yaml" \
+		"$namespace" \
+		"$SCENE_LOCAL_TRAIN_JOB" \
+		"$SCENE_LOCAL_JOB_WAIT_MODE"
+
+	submit_optional_buildctx_upload_job \
+		"local" \
+		"$namespace" \
+		"$SCENE_LOCAL_BUILDCTX_JOB" \
+		"$SCENE_LOCAL_JOB_WAIT_MODE"
+}
+
+apply_server_scene_manifests() {
+	local namespace="$1"
+
+	apply_staged_k8s_manifest "${tmpdir}/rbac.yaml" "$namespace"
+	apply_staged_k8s_manifest "${tmpdir}/runner.yaml" "$namespace"
+}
+
+submit_server_scene_runner() {
+	local namespace="$1"
+	local job_name="scene-runner-${SCENE_ID_K8S}-${RUN_ID_K8S}"
+
+	stage_submit_scene_manifests_for_mode "server"
+	apply_server_scene_manifests "$namespace"
+
+	submit_optional_buildctx_upload_job "server" "$namespace"
+
+	echo "Submitted scene runner job (server-side)." >&2
+	print_scene_runner_tracking_instructions "$namespace" "$job_name"
+}
+
+submit_local_scene_runner() {
+	local namespace="$1"
+
+	stage_submit_scene_manifests_for_mode "local"
+
+	if [[ "$RENDER_ONLY" == "1" ]]; then
+		print_render_only_scene_output "${tmpdir}/colmap-sfm.job.yaml"
+		return 0
+	fi
+
+	prepare_local_scene_job_state
+	submit_local_scene_pipeline_jobs "$namespace"
+
+	echo "OK: completed scene=${SCENE_ID} run=${RUN_ID}" >&2
 }
 
 tmpdir="$(mktemp -d)"
 trap 'rm -rf "$tmpdir"' EXIT
 
-if [[ "$MODE" == "server" ]]; then
-	stage_submit_scene_manifests render_server \
-		"${root}/k8s/rbac/scene-runner.rbac.yaml" "rbac.yaml" \
-		"${root}/k8s/jobs/scene-runner.job.yaml" "runner.yaml" \
-		"${root}/k8s/jobs/upload-buildctx.job.yaml" "upload-buildctx.job.yaml"
-
-	apply_staged_k8s_manifest "${tmpdir}/rbac.yaml" "${K8S_NAMESPACE}"
-	apply_staged_k8s_manifest "${tmpdir}/runner.yaml" "${K8S_NAMESPACE}"
-
-	if [[ "$SUBMIT_BUILDCTX_UPLOAD_JOB" == "1" ]]; then
-		require_buildctx_upload_inputs
-		apply_staged_k8s_manifest "${tmpdir}/upload-buildctx.job.yaml" "${K8S_NAMESPACE}"
-	fi
-
-	echo "Submitted scene runner job (server-side)." >&2
-	echo "Track it with:" >&2
-	echo "  kubectl -n ${K8S_NAMESPACE} get job scene-runner-${SCENE_ID_K8S}-${RUN_ID_K8S}" >&2
-	echo "  kubectl -n ${K8S_NAMESPACE} logs -l job-name=scene-runner-${SCENE_ID_K8S}-${RUN_ID_K8S} --all-containers --tail=200" >&2
-	echo "  ./splat/scripts/check_job.sh scene-runner-${SCENE_ID_K8S}-${RUN_ID_K8S} ${K8S_NAMESPACE}" >&2
-	exit 0
-fi
-
-stage_submit_scene_manifests render_local \
-	"${root}/configs/pvc.yaml" "pvc.yaml" \
-	"${root}/k8s/jobs/colmap-sfm.job.yaml" "colmap-sfm.job.yaml" \
-	"${root}/k8s/jobs/train-3dgs.job.yaml" "train-3dgs.job.yaml" \
-	"${root}/k8s/jobs/upload.job.yaml" "upload.job.yaml" \
-	"${root}/k8s/jobs/upload-buildctx.job.yaml" "upload-buildctx.job.yaml"
-
-if [[ "$RENDER_ONLY" == "1" ]]; then
-	echo "Rendered manifests in: ${tmpdir}" >&2
-	# Print the rendered COLMAP Job to stdout (so callers can grep for GPU resources).
-	cat "${tmpdir}/colmap-sfm.job.yaml"
-	exit 0
-fi
-
-job_wait_mode="skip"
-if [[ "$WAIT_FOR_JOBS" == "1" ]]; then
-	job_wait_mode="required"
-fi
-
-apply_staged_k8s_manifest "${tmpdir}/pvc.yaml" "$namespace"
-
-colmap_job="colmap-sfm-${SCENE_ID_K8S}-${RUN_ID_K8S}"
-train_job="train-3dgs-${SCENE_ID_K8S}-${RUN_ID_K8S}"
-upload_job="upload-${SCENE_ID_K8S}-${RUN_ID_K8S}"
-buildctx_job="upload-buildctx"
-
-echo "Jobs: colmap=${colmap_job} train=${train_job} upload=${upload_job} (WAIT_FOR_JOBS=${WAIT_FOR_JOBS})" >&2
-
-if [[ "$RUN_COLMAP" == "1" ]]; then
-	run_staged_k8s_job "${tmpdir}/colmap-sfm.job.yaml" "$namespace" "$colmap_job" "$job_wait_mode"
-fi
-
-if [[ "$RUN_TRAIN" == "1" ]]; then
-	run_staged_k8s_job "${tmpdir}/train-3dgs.job.yaml" "$namespace" "$train_job" "$job_wait_mode"
-
-fi
-
-if [[ "$SUBMIT_BUILDCTX_UPLOAD_JOB" == "1" ]]; then
-	require_buildctx_upload_inputs
-	run_staged_k8s_job "${tmpdir}/upload-buildctx.job.yaml" "$namespace" "$buildctx_job" "$job_wait_mode"
-fi
-
-echo "OK: completed scene=${SCENE_ID} run=${RUN_ID}" >&2
+case "$MODE" in
+	server)
+		submit_server_scene_runner "${K8S_NAMESPACE}"
+		;;
+	local)
+		submit_local_scene_runner "$namespace"
+		;;
+	*)
+		echo "submit_scene.sh: unsupported mode '${MODE}'" >&2
+		exit 2
+		;;
+esac

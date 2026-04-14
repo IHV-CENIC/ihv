@@ -1,7 +1,120 @@
 # Changelog
 
+## 2026-04-14
+
+- **Splat scene mode wrapper cleanup**: Remove the thin `submit_scene_local_mode()` and
+  `submit_scene_server_mode()` wrappers from
+  [splat/scripts/submit_scene.sh](splat/scripts/submit_scene.sh), route the bottom-level mode
+  dispatch directly to the shared runner helpers, extend
+  [tests/test_helper_scripts_splat_builds.py](tests/test_helper_scripts_splat_builds.py) with
+  updated mode-dispatch coverage, and keep the focused splat helper slice green (`57 passed`).
+- **Splat scene local submission helper cleanup**: Add the shared `submit_local_scene_runner()`
+  helper in [splat/scripts/submit_scene.sh](splat/scripts/submit_scene.sh), route the remaining
+  local staging, render-only, state-prep, submit, and completion flow through it, extend
+  [tests/test_helper_scripts_splat_builds.py](tests/test_helper_scripts_splat_builds.py) with
+  shared local-submission helper coverage, and keep the focused splat helper slice green
+  (`57 passed`).
+- **Splat scene optional buildctx helper cleanup**: Add the shared
+  `submit_optional_buildctx_upload_job()` helper in
+  [splat/scripts/submit_scene.sh](splat/scripts/submit_scene.sh), route the remaining local and
+  server `SUBMIT_BUILDCTX_UPLOAD_JOB` gates through it, extend
+  [tests/test_helper_scripts_splat_builds.py](tests/test_helper_scripts_splat_builds.py) with
+  shared optional-buildctx helper coverage, and keep the focused splat helper slice green
+  (`56 passed`).
+- **Splat scene server submission helper cleanup**: Add the shared
+  `submit_server_scene_runner()` helper in
+  [splat/scripts/submit_scene.sh](splat/scripts/submit_scene.sh), route the remaining server
+  manifest staging, optional buildctx submission, and tracking output through it, extend
+  [tests/test_helper_scripts_splat_builds.py](tests/test_helper_scripts_splat_builds.py) with
+  shared server-submission helper coverage, and keep the focused splat helper slice green
+  (`55 passed`).
+- **Splat scene server manifest apply helper cleanup**: Add the shared
+  `apply_server_scene_manifests()` helper in
+  [splat/scripts/submit_scene.sh](splat/scripts/submit_scene.sh), route the staged server
+  `rbac.yaml` and `runner.yaml` applies through it, extend
+  [tests/test_helper_scripts_splat_builds.py](tests/test_helper_scripts_splat_builds.py) with
+  shared server-apply helper coverage, and keep the focused splat helper slice green
+  (`54 passed`).
+- **Splat scene render-only helper cleanup**: Add the shared `print_render_only_scene_output()`
+  helper in [splat/scripts/submit_scene.sh](splat/scripts/submit_scene.sh), route the local
+  render-only manifest output through it, extend
+  [tests/test_helper_scripts_splat_builds.py](tests/test_helper_scripts_splat_builds.py) with
+  shared render-only helper coverage, and keep the focused splat helper slice green
+  (`53 passed`).
+- **Splat scene local pipeline submit helper cleanup**: Add the shared
+  `submit_local_scene_pipeline_jobs()` helper in
+  [splat/scripts/submit_scene.sh](splat/scripts/submit_scene.sh), route the local PVC apply,
+  job summary, and staged job submissions through it, extend
+  [tests/test_helper_scripts_splat_builds.py](tests/test_helper_scripts_splat_builds.py) with
+  shared local-pipeline helper coverage, and keep the focused splat helper slice green
+  (`52 passed`).
+- **Splat scene local job state helper cleanup**: Add the shared
+  `prepare_local_scene_job_state()` helper in
+  [splat/scripts/submit_scene.sh](splat/scripts/submit_scene.sh), route the local wait-mode and
+  staged job-name setup through it, extend
+  [tests/test_helper_scripts_splat_builds.py](tests/test_helper_scripts_splat_builds.py) with
+  shared local-job-state helper coverage, and keep the focused splat helper slice green
+  (`51 passed`).
+- **Splat scene server tracking message cleanup**: Add the shared
+  `print_scene_runner_tracking_instructions()` helper in
+  [splat/scripts/submit_scene.sh](splat/scripts/submit_scene.sh), route the server-side job
+  tracking output through it, extend
+  [tests/test_helper_scripts_splat_builds.py](tests/test_helper_scripts_splat_builds.py) with
+  shared server-tracking helper coverage, and keep the focused splat helper slice green
+  (`50 passed`).
+- **Splat scene mode dispatch cleanup**: Add the shared `submit_scene_server_mode()` and
+  `submit_scene_local_mode()` helpers in
+  [splat/scripts/submit_scene.sh](splat/scripts/submit_scene.sh), route the top-level mode
+  dispatch through a single `case`, extend
+  [tests/test_helper_scripts_splat_builds.py](tests/test_helper_scripts_splat_builds.py) with
+  mode-dispatch helper coverage, and keep the focused splat helper slice green (`49 passed`).
+- **Splat scene render wrapper cleanup**: Remove the thin `render_local()` and
+  `render_server()` wrappers from
+  [splat/scripts/submit_scene.sh](splat/scripts/submit_scene.sh), route staged manifest
+  rendering through `render_scene_manifest_for_mode()` directly, extend
+  [tests/test_helper_scripts_splat_builds.py](tests/test_helper_scripts_splat_builds.py) with
+  updated render-mode helper coverage, and keep the focused splat helper slice green
+  (`49 passed`).
+- **Splat scene manifest list helper cleanup**: Add the shared
+  `stage_submit_scene_manifests_for_mode()` helper in
+  [splat/scripts/submit_scene.sh](splat/scripts/submit_scene.sh), route the local and server
+  manifest pair lists through it, extend
+  [tests/test_helper_scripts_splat_builds.py](tests/test_helper_scripts_splat_builds.py) with
+  mode-aware manifest staging coverage, and keep the focused splat helper slice green
+  (`49 passed`).
+
 ## 2026-04-13
 
+- **Splat scene optional staged job helper cleanup**: Add the shared
+  `submit_optional_staged_scene_job()` helper in
+  [splat/scripts/submit_scene.sh](splat/scripts/submit_scene.sh), route the local COLMAP and
+  train job branches through it, extend
+  [tests/test_helper_scripts_splat_builds.py](tests/test_helper_scripts_splat_builds.py) with
+  shared-optional-job helper coverage, and keep the focused splat helper slice green
+  (`47 passed`).
+- **Splat scene buildctx submit helper cleanup**: Add the shared
+  `submit_staged_buildctx_upload_job()` helper in
+  [splat/scripts/submit_scene.sh](splat/scripts/submit_scene.sh), route the local and server
+  build-context upload branches through it, extend
+  [tests/test_helper_scripts_splat_builds.py](tests/test_helper_scripts_splat_builds.py) with
+  shared-buildctx-submit helper coverage, and keep the focused splat helper slice green
+  (`47 passed`).
+- **Splat scene render mode helper cleanup**: Add the shared `render_scene_manifest_for_mode()`
+  helper in [splat/scripts/submit_scene.sh](splat/scripts/submit_scene.sh), route
+  `render_local()` and `render_server()` through it, extend
+  [tests/test_helper_scripts_splat_builds.py](tests/test_helper_scripts_splat_builds.py) with
+  shared-render-mode helper coverage, and keep the focused splat helper slice green
+  (`45 passed`).
+- **Splat scene perl replacement cleanup**: Add the shared `build_scene_render_perl_script()`
+  helper in [splat/scripts/submit_scene.sh](splat/scripts/submit_scene.sh), route the local and
+  server renderers through it, extend
+  [tests/test_helper_scripts_splat_builds.py](tests/test_helper_scripts_splat_builds.py) with
+  shared-perl-helper coverage, and keep the focused splat helper slice green (`43 passed`).
+- **Splat scene render arg cleanup**: Add the shared `append_scene_render_sed_args_for_mode()`
+  helper in [splat/scripts/submit_scene.sh](splat/scripts/submit_scene.sh), route the local and
+  server renderers through it, fix the rendered node-selector newline handling, extend
+  [tests/test_helper_scripts_splat_builds.py](tests/test_helper_scripts_splat_builds.py) with
+  shared-render-arg coverage, and keep the focused splat helper slice green (`43 passed`).
 - **Changed-file coverage cleanup**: Add dedicated branch-coverage suites in
   [tests/test_helper_scripts_splat_cli_branches.py](tests/test_helper_scripts_splat_cli_branches.py)
   and
@@ -684,6 +797,13 @@
 
 ## 2026-04-03
 
+- **Splat scene server tracking message cleanup**: Add the shared
+  `print_scene_runner_tracking_instructions()` helper in
+  [splat/scripts/submit_scene.sh](splat/scripts/submit_scene.sh), route the server-side job
+  tracking output through it, extend
+  [tests/test_helper_scripts_splat_builds.py](tests/test_helper_scripts_splat_builds.py) with
+  shared server-tracking helper coverage, and keep the focused splat helper slice green
+  (`50 passed`).
 - **HTTP route auth guard split**: Move the repeated request-authorizer guard flow out of the
   `/health`, `/sse`, `/search`, and `/fetch` routes in `mcp/src/ihv/mcp_server_http.py` into a
   shared helper, preserve the existing HTTP auth and route-response contracts, and keep the

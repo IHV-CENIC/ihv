@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import argparse
 import io
 import json
 import os
@@ -17,6 +18,7 @@ from tests.test_helper_scripts_test_support import (
     BLOCKS_PREFIXES,
     BUILD_IMAGES_PATH,
     BUILD_PUSH_PATH,
+    CLI_UTILS,
     COLMAP_RUNNER_PATH,
     EXTRACT_VIDEO_FRAMES,
     MONITOR_TRAINER_BUILD_PATH,
@@ -37,6 +39,48 @@ SUBMIT_SCENE_SCRIPT = REPO_ROOT / "splat" / "scripts" / "submit_scene.sh"
 
 class HelperScriptSplatBuildCoverageTests(unittest.TestCase):
     """Exercise the splat image-build and shell helper scripts."""
+
+    def test_cli_utils_run_logged_subprocess_logs_command_on_success(self) -> None:
+        logged_messages: list[str] = []
+
+        with patch.object(
+            CLI_UTILS.subprocess,
+            "run",
+            return_value=subprocess.CompletedProcess(["demo"], 0, stdout="ok", stderr=""),
+        ) as run_mock:
+            result = CLI_UTILS.run_logged_subprocess(
+                ["demo", "--flag"],
+                error_message="demo failed",
+                logger=logged_messages.append,
+                log_command=True,
+            )
+
+        self.assertEqual(result.stdout, "ok")
+        self.assertEqual(logged_messages, ["Command: demo --flag"])
+        run_mock.assert_called_once_with(
+            ["demo", "--flag"],
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+
+    def test_cli_utils_run_logged_subprocess_logs_failures(self) -> None:
+        logged_messages: list[str] = []
+        failure = subprocess.CalledProcessError(2, ["demo"], stderr="boom")
+
+        with patch.object(
+            CLI_UTILS.subprocess,
+            "run",
+            side_effect=failure,
+        ):
+            result = CLI_UTILS.run_logged_subprocess(
+                ["demo"],
+                error_message="demo failed",
+                logger=logged_messages.append,
+            )
+
+        self.assertIsNone(result)
+        self.assertEqual(logged_messages, ["ERROR: demo failed", "stderr: boom"])
 
     def test_extract_video_frames_main_accepts_explicit_argv(self) -> None:
         with tempfile.TemporaryDirectory() as temp_dir:
@@ -153,6 +197,208 @@ class HelperScriptSplatBuildCoverageTests(unittest.TestCase):
         )
         self.assertEqual(run_logged.call_args.args[0][-1], "/tmp/input.mp4")
         self.assertEqual(run_logged.call_args.kwargs["error_level"], "WARNING")
+
+    def test_extract_video_frames_uses_interval_filter_and_failure_path(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            input_video = root / "input.mp4"
+            input_video.write_bytes(b"video")
+            output_dir = root / "frames"
+
+            with patch.object(
+                EXTRACT_VIDEO_FRAMES,
+                "run_logged_subprocess",
+                return_value=None,
+            ) as run_logged:
+                success = EXTRACT_VIDEO_FRAMES.extract_frames_ffmpeg(
+                    input_video,
+                    output_dir,
+                    interval=30,
+                    quality=90,
+                    prefix="frame",
+                )
+
+        self.assertFalse(success)
+        self.assertIn("select='not(mod(n\\,30))'", run_logged.call_args.args[0])
+        self.assertIn("-vsync", run_logged.call_args.args[0])
+
+    def test_extract_video_frames_handles_probe_failure_and_invalid_probe_output(self) -> None:
+        with patch.object(
+            EXTRACT_VIDEO_FRAMES,
+            "run_logged_subprocess",
+            return_value=None,
+        ):
+            self.assertIsNone(EXTRACT_VIDEO_FRAMES.get_video_info(Path("/tmp/input.mp4")))
+
+        with patch.object(
+            EXTRACT_VIDEO_FRAMES,
+            "run_logged_subprocess",
+            return_value=subprocess.CompletedProcess(
+                ["ffprobe"],
+                0,
+                stdout="bad,data",
+                stderr="",
+            ),
+        ):
+            self.assertIsNone(EXTRACT_VIDEO_FRAMES.get_video_info(Path("/tmp/input.mp4")))
+
+    def test_extract_video_frames_run_with_args_rejects_invalid_inputs(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            input_video = root / "input.mp4"
+            input_video.write_bytes(b"video")
+
+            self.assertEqual(
+                EXTRACT_VIDEO_FRAMES.run_with_args(
+                    argparse.Namespace(
+                        input=[str(input_video)],
+                        output=str(root / "frames"),
+                        fps=1.0,
+                        interval=10,
+                        quality=95,
+                        prefix="frame",
+                    )
+                ),
+                1,
+            )
+            self.assertEqual(
+                EXTRACT_VIDEO_FRAMES.run_with_args(
+                    argparse.Namespace(
+                        input=[str(input_video)],
+                        output=str(root / "frames"),
+                        fps=None,
+                        interval=None,
+                        quality=101,
+                        prefix="frame",
+                    )
+                ),
+                1,
+            )
+            self.assertEqual(
+                EXTRACT_VIDEO_FRAMES.run_with_args(
+                    argparse.Namespace(
+                        input=[str(root / "missing.mp4")],
+                        output=str(root / "frames"),
+                        fps=None,
+                        interval=None,
+                        quality=95,
+                        prefix="frame",
+                    )
+                ),
+                1,
+            )
+
+    def test_extract_video_frames_run_with_args_uses_multi_video_prefixes(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            first_video = root / "first.mp4"
+            second_video = root / "second.mp4"
+            first_video.write_bytes(b"video")
+            second_video.write_bytes(b"video")
+            output_dir = root / "frames"
+            output_dir.mkdir()
+            (output_dir / "frame_000001.jpg").write_bytes(b"jpg")
+
+            with (
+                patch.object(
+                    EXTRACT_VIDEO_FRAMES,
+                    "get_video_info",
+                    return_value={"fps": 1.0, "duration": 2.0, "frame_count": 3},
+                ),
+                patch.object(
+                    EXTRACT_VIDEO_FRAMES,
+                    "extract_frames_ffmpeg",
+                    side_effect=[True, False],
+                ) as extract_frames,
+            ):
+                exit_code = EXTRACT_VIDEO_FRAMES.run_with_args(
+                    argparse.Namespace(
+                        input=[str(first_video), str(second_video)],
+                        output=str(output_dir),
+                        fps=None,
+                        interval=15,
+                        quality=95,
+                        prefix="frame",
+                    )
+                )
+
+        self.assertEqual(exit_code, 1)
+        self.assertEqual(
+            [call.kwargs["prefix"] for call in extract_frames.call_args_list],
+            ["frame_first_", "frame_second_"],
+        )
+
+    def test_blocks_prefixes_prefers_repo_local_kml_dir_and_mkdir_blocks(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            repo_root = root / "repo"
+            blocks_dir = repo_root / "ihv" / "blocks"
+            blocks_dir.mkdir(parents=True)
+            (blocks_dir / "N.kml").write_text("<kml />", encoding="utf-8")
+
+            self.assertEqual(BLOCKS_PREFIXES._default_kml_dir(repo_root), blocks_dir)
+
+            runpy_root = repo_root / "splat" / "scripts" / "storage"
+            runpy_root.mkdir(parents=True)
+            output_root = repo_root / "output"
+
+            with patch.object(BLOCKS_PREFIXES.Path, "resolve", return_value=runpy_root):
+                exit_code = BLOCKS_PREFIXES.run_with_args(
+                    argparse.Namespace(
+                        kml_dir=None,
+                        date=None,
+                        root=output_root,
+                        mkdir=False,
+                        mkdir_blocks=True,
+                    )
+                )
+
+            self.assertEqual(exit_code, 0)
+            self.assertTrue((output_root / "BLOCKS" / ".gitkeep").exists())
+            self.assertTrue((output_root / "BLOCKS" / "N" / ".gitkeep").exists())
+
+    def test_blocks_prefixes_validates_kml_inputs_and_date_requirement(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            empty_dir = root / "empty"
+            empty_dir.mkdir()
+
+            with self.assertRaisesRegex(SystemExit, "KML dir not found"):
+                BLOCKS_PREFIXES.run_with_args(
+                    argparse.Namespace(
+                        kml_dir=root / "missing",
+                        date="2026-01-08",
+                        root=root,
+                        mkdir=False,
+                        mkdir_blocks=False,
+                    )
+                )
+
+            with self.assertRaisesRegex(SystemExit, "No .kml files found"):
+                BLOCKS_PREFIXES.run_with_args(
+                    argparse.Namespace(
+                        kml_dir=empty_dir,
+                        date="2026-01-08",
+                        root=root,
+                        mkdir=False,
+                        mkdir_blocks=False,
+                    )
+                )
+
+            populated_dir = root / "kml"
+            populated_dir.mkdir()
+            (populated_dir / "N.kml").write_text("<kml />", encoding="utf-8")
+
+            with self.assertRaisesRegex(SystemExit, "--date is required"):
+                BLOCKS_PREFIXES.run_with_args(
+                    argparse.Namespace(
+                        kml_dir=populated_dir,
+                        date=None,
+                        root=root,
+                        mkdir=True,
+                        mkdir_blocks=False,
+                    )
+                )
 
     def test_submit_scene_manifest_uses_checked_in_scene_config_path(self) -> None:
         with tempfile.TemporaryDirectory() as temp_dir:
@@ -317,7 +563,9 @@ class HelperScriptSplatBuildCoverageTests(unittest.TestCase):
             root = Path(temp_dir)
             template_path = root / "template.yaml"
             template_path.write_text(
-                "run=__RUN_ID__\nsync=__S3_SYNC_ARGS__\nbucket=__S3_BUCKET__\n",
+                "run=__RUN_ID__\n"
+                "sync=__S3_SYNC_ARGS__\n"
+                "bucket=__S3_BUCKET__\n",
                 encoding="utf-8",
             )
 
@@ -364,7 +612,7 @@ class HelperScriptSplatBuildCoverageTests(unittest.TestCase):
                         f"source {shlex.quote(str(COMMON_SCRIPT))}",
                         (
                             "ensure_secret_in_namespace() { "
-                            'printf \'sync:%s:%s:%s\\n\' "$1" "$2" "$3" >&2; '
+                            "printf 'sync:%s:%s:%s\\n' \"$1\" \"$2\" \"$3\" >&2; "
                             "}"
                         ),
                         "export K8S_NAMESPACE=demo-ns",
@@ -423,13 +671,97 @@ class HelperScriptSplatBuildCoverageTests(unittest.TestCase):
             root = Path(temp_dir)
             template_path = root / "job.yaml"
             template_path.write_text(
-                "metadata:\n  name: __RUN_ID__\nspec:\n  bucket: __S3_BUCKET__\n",
+                "metadata:\n"
+                "  name: __RUN_ID__\n"
+                "spec:\n"
+                "  bucket: __S3_BUCKET__\n",
                 encoding="utf-8",
             )
             fake_bin = root / "bin"
             fake_bin.mkdir()
             log_path = root / "kubectl.log"
             manifest_capture = root / "rendered.yaml"
+
+            fake_kubectl = fake_bin / "kubectl"
+            fake_kubectl.write_text(
+                "\n".join(
+                    [
+                        "#!/usr/bin/env bash",
+                        "set -euo pipefail",
+                        f'printf \'%s\\n\' \"$*\" >> {shlex.quote(str(log_path))}',
+                        'if [[ "$3" == "apply" ]]; then',
+                        '  cp "$5" ' + shlex.quote(str(manifest_capture)),
+                        '  exit 0',
+                        'fi',
+                        'if [[ "$3" == "wait" ]]; then',
+                        '  exit 0',
+                        'fi',
+                        'if [[ "$3" == "logs" ]]; then',
+                        '  exit 0',
+                        'fi',
+                        'exit 0',
+                    ]
+                )
+                + "\n",
+                encoding="utf-8",
+            )
+            fake_kubectl.chmod(fake_kubectl.stat().st_mode | 0o111)
+
+            result = subprocess.run(
+                [
+                    "bash",
+                    "-c",
+                    "\n".join(
+                        [
+                            "set -euo pipefail",
+                            f"source {shlex.quote(str(COMMON_SCRIPT))}",
+                            "run_rendered_k8s_job "
+                            f"{shlex.quote(str(template_path))} "
+                            'rendered-job.yaml demo-ns demo-job required '
+                            'RUN_ID 20260413-120000 S3_BUCKET demo-bucket',
+                        ]
+                    ),
+                ],
+                cwd=REPO_ROOT,
+                env={"PATH": f"{fake_bin}:/usr/bin:/bin"},
+                check=False,
+                capture_output=True,
+                text=True,
+            )
+            manifest_text = manifest_capture.read_text(encoding="utf-8")
+            kubectl_calls = log_path.read_text(encoding="utf-8").splitlines()
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(
+            manifest_text,
+            "metadata:\n"
+            "  name: 20260413-120000\n"
+            "spec:\n"
+            "  bucket: demo-bucket\n",
+        )
+        self.assertEqual(len(kubectl_calls), 3)
+        self.assertTrue(kubectl_calls[0].startswith("-n demo-ns apply -f "))
+        self.assertEqual(
+            kubectl_calls[1:],
+            [
+                "-n demo-ns wait --for=condition=complete --timeout=20m job/demo-job",
+                "-n demo-ns logs -l job-name=demo-job --all-containers --tail=200",
+            ],
+        )
+
+    def test_common_run_staged_k8s_job_applies_manifest_then_waits(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            manifest_path = root / "job.yaml"
+            manifest_path.write_text(
+                "metadata:\n"
+                "  name: demo-job\n",
+                encoding="utf-8",
+            )
+            fake_bin = root / "bin"
+            fake_bin.mkdir()
+            log_path = root / "kubectl.log"
+            manifest_capture = root / "applied.yaml"
 
             fake_kubectl = fake_bin / "kubectl"
             fake_kubectl.write_text(
@@ -464,10 +796,9 @@ class HelperScriptSplatBuildCoverageTests(unittest.TestCase):
                         [
                             "set -euo pipefail",
                             f"source {shlex.quote(str(COMMON_SCRIPT))}",
-                            "run_rendered_k8s_job "
-                            f"{shlex.quote(str(template_path))} "
-                            "rendered-job.yaml demo-ns demo-job required "
-                            "RUN_ID 20260413-120000 S3_BUCKET demo-bucket",
+                            "run_staged_k8s_job "
+                            f"{shlex.quote(str(manifest_path))} "
+                            "demo-ns demo-job required",
                         ]
                     ),
                 ],
@@ -481,15 +812,11 @@ class HelperScriptSplatBuildCoverageTests(unittest.TestCase):
             kubectl_calls = log_path.read_text(encoding="utf-8").splitlines()
 
         self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(manifest_text, "metadata:\n  name: demo-job\n")
         self.assertEqual(
-            manifest_text,
-            "metadata:\n  name: 20260413-120000\nspec:\n  bucket: demo-bucket\n",
-        )
-        self.assertEqual(len(kubectl_calls), 3)
-        self.assertTrue(kubectl_calls[0].startswith("-n demo-ns apply -f "))
-        self.assertEqual(
-            kubectl_calls[1:],
+            kubectl_calls,
             [
+                f"-n demo-ns apply -f {manifest_path}",
                 "-n demo-ns wait --for=condition=complete --timeout=20m job/demo-job",
                 "-n demo-ns logs -l job-name=demo-job --all-containers --tail=200",
             ],
@@ -526,6 +853,762 @@ class HelperScriptSplatBuildCoverageTests(unittest.TestCase):
         self.assertNotIn("escape_sed_repl()", submit_script)
         self.assertIn("escape_sed_replacement", submit_script)
         self.assertIn("build_scene_render_sed_args_common", submit_script)
+
+    def test_submit_scene_uses_shared_staged_apply_helpers(self) -> None:
+        submit_script = SUBMIT_SCENE_SCRIPT.read_text(encoding="utf-8")
+
+        self.assertIn("apply_staged_k8s_manifest", submit_script)
+        self.assertIn("run_staged_k8s_job", submit_script)
+        self.assertNotIn('"${here}/wait_job.sh"', submit_script)
+        self.assertNotIn(
+            'kubectl -n "$namespace" apply -f "${tmpdir}/colmap-sfm.job.yaml"',
+            submit_script,
+        )
+        self.assertNotIn(
+            'kubectl -n "$namespace" apply -f "${tmpdir}/train-3dgs.job.yaml"',
+            submit_script,
+        )
+        self.assertNotIn(
+            'kubectl -n "$namespace" apply -f "${tmpdir}/upload-buildctx.job.yaml"',
+            submit_script,
+        )
+
+    def test_submit_scene_wait_for_jobs_zero_skips_wait_calls(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            fake_bin = root / "bin"
+            fake_bin.mkdir()
+            log_path = root / "kubectl.log"
+
+            fake_kubectl = fake_bin / "kubectl"
+            fake_kubectl.write_text(
+                "\n".join(
+                    [
+                        "#!/usr/bin/env bash",
+                        "set -euo pipefail",
+                        f"printf '%s\\n' \"$*\" >> {shlex.quote(str(log_path))}",
+                        "exit 0",
+                    ]
+                )
+                + "\n",
+                encoding="utf-8",
+            )
+            fake_kubectl.chmod(fake_kubectl.stat().st_mode | 0o111)
+
+            result = subprocess.run(
+                ["bash", str(SUBMIT_SCENE_SCRIPT)],
+                cwd=REPO_ROOT,
+                env={
+                    **os.environ,
+                    "PATH": f"{fake_bin}:/usr/bin:/bin",
+                    "WAIT_FOR_JOBS": "0",
+                    "SECRET_SOURCE_NAMESPACE": "demo-ns",
+                    "K8S_NAMESPACE": "demo-ns",
+                    "PVC_NAME": "splat-pvc",
+                    "SCENE_ID": "demo-scene",
+                    "RUN_ID": "20260413-150000",
+                    "S3_BUCKET": "ihv-demo",
+                    "S3_PREFIX_IN": "input/demo",
+                    "S3_PREFIX_OUT": "output/demo",
+                    "S3_SECRET_NAME": "s3-credentials",
+                    "COLMAP_IMAGE": "colmap:test",
+                    "TRAIN_IMAGE": "trainer:test",
+                    "COLMAP_PRESET": "sequential",
+                },
+                check=False,
+                capture_output=True,
+                text=True,
+            )
+            kubectl_calls = log_path.read_text(encoding="utf-8").splitlines()
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn(
+            "Jobs: colmap=colmap-sfm-demo-scene-20260413-150000",
+            result.stderr,
+        )
+        self.assertEqual(
+            kubectl_calls,
+            [
+                next(call for call in kubectl_calls if "pvc.yaml" in call),
+                next(call for call in kubectl_calls if "colmap-sfm.job.yaml" in call),
+                next(call for call in kubectl_calls if "train-3dgs.job.yaml" in call),
+            ],
+        )
+        self.assertFalse(any(" wait " in call for call in kubectl_calls))
+        self.assertFalse(any(" logs " in call for call in kubectl_calls))
+
+    def test_submit_scene_uses_shared_colmap_validation_helper(self) -> None:
+        submit_script = SUBMIT_SCENE_SCRIPT.read_text(encoding="utf-8")
+
+        self.assertIn("require_colmap_submission_inputs()", submit_script)
+        self.assertEqual(
+            submit_script.count(
+                "Must set S3_PREFIX_IN (single source) or S3_PREFIX_IN_SOURCES (multi-source)"
+            ),
+            1,
+        )
+
+    def test_submit_scene_uses_shared_manifest_staging_helper(self) -> None:
+        submit_script = SUBMIT_SCENE_SCRIPT.read_text(encoding="utf-8")
+
+        self.assertIn("stage_submit_scene_manifests()", submit_script)
+        self.assertNotIn(
+            'render_server "${root}/k8s/rbac/scene-runner.rbac.yaml" >"${tmpdir}/rbac.yaml"',
+            submit_script,
+        )
+        self.assertNotIn(
+            'render_local "${root}/configs/pvc.yaml" >"${tmpdir}/pvc.yaml"',
+            submit_script,
+        )
+
+    def test_submit_scene_uses_mode_aware_manifest_staging_helper(self) -> None:
+        submit_script = SUBMIT_SCENE_SCRIPT.read_text(encoding="utf-8")
+
+        self.assertIn("stage_submit_scene_manifests_for_mode()", submit_script)
+        self.assertIn('stage_submit_scene_manifests_for_mode "server"', submit_script)
+        self.assertIn('stage_submit_scene_manifests_for_mode "local"', submit_script)
+        self.assertEqual(
+            submit_script.count('stage_submit_scene_manifests "$mode" "${manifest_pairs[@]}"'),
+            1,
+        )
+
+    def test_submit_scene_uses_shared_render_pipeline_helper(self) -> None:
+        submit_script = SUBMIT_SCENE_SCRIPT.read_text(encoding="utf-8")
+
+        self.assertIn("render_scene_manifest_with_perl()", submit_script)
+        self.assertEqual(submit_script.count("perl -0777 -pe"), 1)
+        self.assertEqual(
+            submit_script.count('COLMAP_GPU_RESOURCES="$colmap_gpu_resources"'),
+            1,
+        )
+
+    def test_submit_scene_uses_shared_render_arg_helper(self) -> None:
+        submit_script = SUBMIT_SCENE_SCRIPT.read_text(encoding="utf-8")
+
+        self.assertIn("append_scene_render_sed_args_for_mode()", submit_script)
+        self.assertIn('append_scene_render_sed_args_for_mode "$mode"', submit_script)
+        self.assertEqual(submit_script.count('SCENE_RENDER_SED_ARGS+=("${mode_args[@]}")'), 1)
+
+    def test_submit_scene_uses_shared_render_perl_helper(self) -> None:
+        submit_script = SUBMIT_SCENE_SCRIPT.read_text(encoding="utf-8")
+
+        self.assertIn("build_scene_render_perl_script()", submit_script)
+        self.assertIn(
+            'perl_script="$(build_scene_render_perl_script "$mode")"',
+            submit_script,
+        )
+        self.assertEqual(
+            submit_script.count(
+                's/# __COLMAP_GPU_RESOURCES__/$ENV{COLMAP_GPU_RESOURCES}/g'
+            ),
+            1,
+        )
+
+    def test_submit_scene_uses_shared_render_mode_helper(self) -> None:
+        submit_script = SUBMIT_SCENE_SCRIPT.read_text(encoding="utf-8")
+
+        self.assertIn("render_scene_manifest_for_mode()", submit_script)
+        self.assertIn('render_scene_manifest_for_mode "$mode" "$src"', submit_script)
+        self.assertNotIn("render_local() {", submit_script)
+        self.assertNotIn("render_server() {", submit_script)
+        self.assertEqual(
+            submit_script.count('append_scene_render_sed_args_for_mode "$mode"'),
+            1,
+        )
+
+    def test_submit_scene_uses_shared_buildctx_validation_helper(self) -> None:
+        submit_script = SUBMIT_SCENE_SCRIPT.read_text(encoding="utf-8")
+
+        self.assertIn("require_buildctx_upload_inputs()", submit_script)
+        self.assertEqual(
+            submit_script.count(
+                "Missing S3_CONTEXT_BUCKET or S3_CONTEXT_KEY for buildctx upload."
+            ),
+            1,
+        )
+
+    def test_submit_scene_uses_shared_buildctx_submit_helper(self) -> None:
+        submit_script = SUBMIT_SCENE_SCRIPT.read_text(encoding="utf-8")
+
+        self.assertIn("submit_staged_buildctx_upload_job()", submit_script)
+        self.assertEqual(submit_script.count("require_buildctx_upload_inputs"), 2)
+        self.assertIn(
+            'run_staged_k8s_job "$manifest_path" "$namespace" "$job_name" "$wait_mode"',
+            submit_script,
+        )
+
+    def test_submit_scene_uses_shared_optional_buildctx_submit_helper(self) -> None:
+        submit_script = SUBMIT_SCENE_SCRIPT.read_text(encoding="utf-8")
+
+        self.assertIn("submit_optional_buildctx_upload_job()", submit_script)
+        self.assertIn(
+            'submit_optional_buildctx_upload_job "server" "$namespace"',
+            submit_script,
+        )
+        self.assertIn(
+            'submit_optional_buildctx_upload_job \\\n\t\t"local" \\\n\t\t"$namespace"',
+            submit_script,
+        )
+        self.assertEqual(
+            submit_script.count('if [[ "$SUBMIT_BUILDCTX_UPLOAD_JOB" != "1" ]]; then'),
+            1,
+        )
+
+    def test_submit_scene_uses_shared_optional_job_submit_helper(self) -> None:
+        submit_script = SUBMIT_SCENE_SCRIPT.read_text(encoding="utf-8")
+
+        self.assertIn("submit_optional_staged_scene_job()", submit_script)
+        self.assertEqual(submit_script.count("submit_optional_staged_scene_job \\\n"), 2)
+        self.assertIn(
+            '"$RUN_COLMAP" \\\n\t\t"${tmpdir}/colmap-sfm.job.yaml"',
+            submit_script,
+        )
+        self.assertIn(
+            '"$RUN_TRAIN" \\\n\t\t"${tmpdir}/train-3dgs.job.yaml"',
+            submit_script,
+        )
+        self.assertIn('if [[ "$enabled" != "1" ]]; then', submit_script)
+        self.assertIn(
+            'run_staged_k8s_job "$manifest_path" "$namespace" "$job_name" "$wait_mode"',
+            submit_script,
+        )
+
+    def test_submit_scene_uses_mode_dispatch_helpers(self) -> None:
+        submit_script = SUBMIT_SCENE_SCRIPT.read_text(encoding="utf-8")
+
+        self.assertNotIn("submit_scene_server_mode()", submit_script)
+        self.assertNotIn("submit_scene_local_mode()", submit_script)
+        self.assertIn('case "$MODE" in', submit_script)
+        self.assertIn(
+            '\tserver)\n\t\tsubmit_server_scene_runner "${K8S_NAMESPACE}"',
+            submit_script,
+        )
+        self.assertIn(
+            '\tlocal)\n\t\tsubmit_local_scene_runner "$namespace"',
+            submit_script,
+        )
+
+    def test_submit_scene_uses_shared_server_apply_helper(self) -> None:
+        submit_script = SUBMIT_SCENE_SCRIPT.read_text(encoding="utf-8")
+
+        self.assertIn("apply_server_scene_manifests()", submit_script)
+        self.assertIn('apply_server_scene_manifests "$namespace"', submit_script)
+        self.assertEqual(
+            submit_script.count(
+                'apply_staged_k8s_manifest "${tmpdir}/rbac.yaml" "$namespace"'
+            ),
+            1,
+        )
+        self.assertEqual(
+            submit_script.count(
+                'apply_staged_k8s_manifest "${tmpdir}/runner.yaml" "$namespace"'
+            ),
+            1,
+        )
+
+    def test_submit_scene_uses_shared_server_submission_helper(self) -> None:
+        submit_script = SUBMIT_SCENE_SCRIPT.read_text(encoding="utf-8")
+
+        self.assertIn("submit_server_scene_runner()", submit_script)
+        self.assertIn(
+            'submit_server_scene_runner "${K8S_NAMESPACE}"',
+            submit_script,
+        )
+        self.assertEqual(
+            submit_script.count('stage_submit_scene_manifests_for_mode "server"'),
+            1,
+        )
+        self.assertEqual(
+            submit_script.count('scene-runner-${SCENE_ID_K8S}-${RUN_ID_K8S}'),
+            1,
+        )
+        self.assertEqual(
+            submit_script.count(
+                'print_scene_runner_tracking_instructions "$namespace" "$job_name"'
+            ),
+            1,
+        )
+
+    def test_submit_scene_uses_shared_local_submission_helper(self) -> None:
+        submit_script = SUBMIT_SCENE_SCRIPT.read_text(encoding="utf-8")
+
+        self.assertIn("submit_local_scene_runner()", submit_script)
+        self.assertIn('submit_local_scene_runner "$namespace"', submit_script)
+        self.assertEqual(
+            submit_script.count('stage_submit_scene_manifests_for_mode "local"'),
+            1,
+        )
+        self.assertEqual(
+            submit_script.count(
+                'print_render_only_scene_output "${tmpdir}/colmap-sfm.job.yaml"'
+            ),
+            1,
+        )
+        self.assertEqual(
+            submit_script.count('submit_local_scene_pipeline_jobs "$namespace"'),
+            1,
+        )
+
+    def test_submit_scene_uses_shared_server_tracking_helper(self) -> None:
+        submit_script = SUBMIT_SCENE_SCRIPT.read_text(encoding="utf-8")
+
+        self.assertIn("print_scene_runner_tracking_instructions()", submit_script)
+        self.assertIn(
+            'print_scene_runner_tracking_instructions "$namespace" "$job_name"',
+            submit_script,
+        )
+        self.assertEqual(
+            submit_script.count('scene-runner-${SCENE_ID_K8S}-${RUN_ID_K8S}'),
+            1,
+        )
+
+    def test_submit_scene_uses_shared_render_only_output_helper(self) -> None:
+        submit_script = SUBMIT_SCENE_SCRIPT.read_text(encoding="utf-8")
+
+        self.assertIn("print_render_only_scene_output()", submit_script)
+        self.assertIn(
+            'print_render_only_scene_output "${tmpdir}/colmap-sfm.job.yaml"',
+            submit_script,
+        )
+        self.assertEqual(submit_script.count('Rendered manifests in: ${tmpdir}'), 1)
+
+    def test_submit_scene_uses_shared_local_job_state_helper(self) -> None:
+        submit_script = SUBMIT_SCENE_SCRIPT.read_text(encoding="utf-8")
+
+        self.assertIn("prepare_local_scene_job_state()", submit_script)
+        self.assertIn("prepare_local_scene_job_state", submit_script)
+        self.assertEqual(submit_script.count('SCENE_LOCAL_JOB_WAIT_MODE="skip"'), 1)
+        self.assertIn('"$SCENE_LOCAL_COLMAP_JOB"', submit_script)
+        self.assertIn('"$SCENE_LOCAL_TRAIN_JOB"', submit_script)
+        self.assertIn('"$SCENE_LOCAL_BUILDCTX_JOB"', submit_script)
+
+    def test_submit_scene_uses_shared_local_pipeline_submit_helper(self) -> None:
+        submit_script = SUBMIT_SCENE_SCRIPT.read_text(encoding="utf-8")
+
+        self.assertIn("submit_local_scene_pipeline_jobs()", submit_script)
+        self.assertIn('submit_local_scene_pipeline_jobs "$namespace"', submit_script)
+        self.assertEqual(
+            submit_script.count('apply_staged_k8s_manifest "${tmpdir}/pvc.yaml" "$namespace"'),
+            1,
+        )
+        self.assertEqual(submit_script.count("submit_optional_staged_scene_job \\\n"), 2)
+
+    def test_submit_scene_uses_shared_node_selector_helper(self) -> None:
+        submit_script = SUBMIT_SCENE_SCRIPT.read_text(encoding="utf-8")
+
+        self.assertIn("build_node_selector_block()", submit_script)
+        self.assertEqual(submit_script.count("nodeSelector:"), 1)
+        self.assertIn(
+            'colmap_node_affinity="$(build_node_selector_block "${COLMAP_NODE_SELECTOR:-}")"',
+            submit_script,
+        )
+        self.assertIn(
+            'train_node_affinity="$(build_node_selector_block "${TRAIN_NODE_SELECTOR:-}")"',
+            submit_script,
+        )
+
+    def test_submit_scene_render_only_preserves_manifest_staging_layout(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            fake_bin = root / "bin"
+            fake_bin.mkdir()
+            staged_dir = root / "rendered-manifests"
+
+            fake_mktemp = fake_bin / "mktemp"
+            fake_mktemp.write_text(
+                "\n".join(
+                    [
+                        "#!/usr/bin/env bash",
+                        "set -euo pipefail",
+                        'mkdir -p "${STAGED_DIR:?}"',
+                        'printf "%s\\n" "${STAGED_DIR}"',
+                    ]
+                )
+                + "\n",
+                encoding="utf-8",
+            )
+            fake_mktemp.chmod(fake_mktemp.stat().st_mode | 0o111)
+
+            fake_rm = fake_bin / "rm"
+            fake_rm.write_text(
+                "\n".join(
+                    [
+                        "#!/usr/bin/env bash",
+                        "set -euo pipefail",
+                        "exit 0",
+                    ]
+                )
+                + "\n",
+                encoding="utf-8",
+            )
+            fake_rm.chmod(fake_rm.stat().st_mode | 0o111)
+
+            result = subprocess.run(
+                ["bash", str(SUBMIT_SCENE_SCRIPT)],
+                cwd=REPO_ROOT,
+                env={
+                    **os.environ,
+                    "PATH": f"{fake_bin}:/usr/bin:/bin",
+                    "STAGED_DIR": str(staged_dir),
+                    "RENDER_ONLY": "1",
+                    "WAIT_FOR_JOBS": "0",
+                    "SECRET_SOURCE_NAMESPACE": "demo-ns",
+                    "K8S_NAMESPACE": "demo-ns",
+                    "PVC_NAME": "splat-pvc",
+                    "SCENE_ID": "demo-scene",
+                    "RUN_ID": "20260413-170000",
+                    "S3_BUCKET": "ihv-demo",
+                    "S3_PREFIX_IN": "input/demo",
+                    "S3_PREFIX_OUT": "output/demo",
+                    "S3_SECRET_NAME": "s3-credentials",
+                    "COLMAP_IMAGE": "colmap:test",
+                    "TRAIN_IMAGE": "trainer:test",
+                    "COLMAP_PRESET": "sequential",
+                },
+                check=False,
+                capture_output=True,
+                text=True,
+            )
+
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn(f"Rendered manifests in: {staged_dir}", result.stderr)
+            self.assertEqual(
+                sorted(path.name for path in staged_dir.iterdir()),
+                [
+                    "colmap-sfm.job.yaml",
+                    "pvc.yaml",
+                    "train-3dgs.job.yaml",
+                    "upload-buildctx.job.yaml",
+                    "upload.job.yaml",
+                ],
+            )
+            self.assertTrue(result.stdout)
+
+    def test_submit_scene_buildctx_upload_requires_context_inputs(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            fake_bin = root / "bin"
+            fake_bin.mkdir()
+            log_path = root / "kubectl.log"
+            storage_config_path = root / "storage.yaml"
+            storage_config_path.write_text(
+                "env:\n  STORAGE_LOAD_K8S_SECRET: 0\n",
+                encoding="utf-8",
+            )
+
+            fake_kubectl = fake_bin / "kubectl"
+            fake_kubectl.write_text(
+                "\n".join(
+                    [
+                        "#!/usr/bin/env bash",
+                        "set -euo pipefail",
+                        f"printf '%s\\n' \"$*\" >> {shlex.quote(str(log_path))}",
+                        "exit 0",
+                    ]
+                )
+                + "\n",
+                encoding="utf-8",
+            )
+            fake_kubectl.chmod(fake_kubectl.stat().st_mode | 0o111)
+
+            base_env = {
+                **os.environ,
+                "PATH": f"{fake_bin}:/usr/bin:/bin",
+                "STORAGE_CONFIG_PATH": str(storage_config_path),
+                "SUBMIT_BUILDCTX_UPLOAD_JOB": "1",
+                "S3_CONTEXT_BUCKET": "",
+                "S3_CONTEXT_KEY": "",
+                "WAIT_FOR_JOBS": "0",
+                "SECRET_SOURCE_NAMESPACE": "demo-ns",
+                "K8S_NAMESPACE": "demo-ns",
+                "PVC_NAME": "splat-pvc",
+                "SCENE_ID": "demo-scene",
+                "RUN_ID": "20260413-180000",
+                "S3_BUCKET": "ihv-demo",
+                "S3_PREFIX_IN": "input/demo",
+                "S3_PREFIX_OUT": "output/demo",
+                "S3_SECRET_NAME": "s3-credentials",
+                "COLMAP_IMAGE": "colmap:test",
+                "TRAIN_IMAGE": "trainer:test",
+                "COLMAP_PRESET": "sequential",
+            }
+
+            local_result = subprocess.run(
+                ["bash", str(SUBMIT_SCENE_SCRIPT)],
+                cwd=REPO_ROOT,
+                env={
+                    **base_env,
+                    "RUN_COLMAP": "0",
+                    "RUN_TRAIN": "0",
+                },
+                check=False,
+                capture_output=True,
+                text=True,
+            )
+            local_calls = log_path.read_text(encoding="utf-8").splitlines()
+            log_path.write_text("", encoding="utf-8")
+
+            server_result = subprocess.run(
+                ["bash", str(SUBMIT_SCENE_SCRIPT), "--server"],
+                cwd=REPO_ROOT,
+                env=base_env,
+                check=False,
+                capture_output=True,
+                text=True,
+            )
+            server_calls = log_path.read_text(encoding="utf-8").splitlines()
+
+        self.assertEqual(local_result.returncode, 2)
+        self.assertIn(
+            "Missing S3_CONTEXT_BUCKET or S3_CONTEXT_KEY for buildctx upload.",
+            local_result.stderr,
+        )
+        self.assertTrue(any("pvc.yaml" in call for call in local_calls))
+        self.assertFalse(any("upload-buildctx.job.yaml" in call for call in local_calls))
+
+        self.assertEqual(server_result.returncode, 2)
+        self.assertIn(
+            "Missing S3_CONTEXT_BUCKET or S3_CONTEXT_KEY for buildctx upload.",
+            server_result.stderr,
+        )
+        self.assertTrue(any("rbac.yaml" in call for call in server_calls))
+        self.assertTrue(any("runner.yaml" in call for call in server_calls))
+        self.assertFalse(any("upload-buildctx.job.yaml" in call for call in server_calls))
+
+    def test_submit_scene_server_manifests_preserve_server_render_args(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            fake_bin = root / "bin"
+            fake_bin.mkdir()
+            staged_dir = root / "rendered-manifests"
+            log_path = root / "kubectl.log"
+
+            fake_mktemp = fake_bin / "mktemp"
+            fake_mktemp.write_text(
+                "\n".join(
+                    [
+                        "#!/usr/bin/env bash",
+                        "set -euo pipefail",
+                        'mkdir -p "${STAGED_DIR:?}"',
+                        'printf "%s\\n" "${STAGED_DIR}"',
+                    ]
+                )
+                + "\n",
+                encoding="utf-8",
+            )
+            fake_mktemp.chmod(fake_mktemp.stat().st_mode | 0o111)
+
+            fake_rm = fake_bin / "rm"
+            fake_rm.write_text(
+                "\n".join(
+                    [
+                        "#!/usr/bin/env bash",
+                        "set -euo pipefail",
+                        "exit 0",
+                    ]
+                )
+                + "\n",
+                encoding="utf-8",
+            )
+            fake_rm.chmod(fake_rm.stat().st_mode | 0o111)
+
+            fake_kubectl = fake_bin / "kubectl"
+            fake_kubectl.write_text(
+                "\n".join(
+                    [
+                        "#!/usr/bin/env bash",
+                        "set -euo pipefail",
+                        f"printf '%s\\n' \"$*\" >> {shlex.quote(str(log_path))}",
+                        "exit 0",
+                    ]
+                )
+                + "\n",
+                encoding="utf-8",
+            )
+            fake_kubectl.chmod(fake_kubectl.stat().st_mode | 0o111)
+
+            result = subprocess.run(
+                ["bash", str(SUBMIT_SCENE_SCRIPT), "--server"],
+                cwd=REPO_ROOT,
+                env={
+                    **os.environ,
+                    "PATH": f"{fake_bin}:/usr/bin:/bin",
+                    "STAGED_DIR": str(staged_dir),
+                    "WAIT_FOR_JOBS": "0",
+                    "SECRET_SOURCE_NAMESPACE": "demo-ns",
+                    "K8S_NAMESPACE": "demo-ns",
+                    "PVC_NAME": "splat-pvc",
+                    "SCENE_ID": "demo-scene",
+                    "RUN_ID": "20260413-191500",
+                    "S3_BUCKET": "ihv-demo",
+                    "S3_PREFIX_IN": "input/demo",
+                    "S3_PREFIX_OUT": "output/demo",
+                    "S3_SECRET_NAME": "s3-credentials",
+                    "COLMAP_IMAGE": "colmap:test",
+                    "TRAIN_IMAGE": "trainer:test",
+                    "COLMAP_PRESET": "sequential",
+                    "KUBECTL_IMAGE": "kubectl:test",
+                },
+                check=False,
+                capture_output=True,
+                text=True,
+            )
+            rbac_manifest = (staged_dir / "rbac.yaml").read_text(encoding="utf-8")
+            runner_manifest = (staged_dir / "runner.yaml").read_text(encoding="utf-8")
+            kubectl_calls = log_path.read_text(encoding="utf-8").splitlines()
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("namespace: demo-ns", rbac_manifest)
+        self.assertIn("value: \"demo-ns\"", runner_manifest)
+        self.assertIn("image: kubectl:test", runner_manifest)
+        self.assertTrue(any("rbac.yaml" in call for call in kubectl_calls))
+        self.assertTrue(any("runner.yaml" in call for call in kubectl_calls))
+
+    def test_submit_scene_render_only_preserves_node_selector_blocks(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            fake_bin = root / "bin"
+            fake_bin.mkdir()
+            staged_dir = root / "rendered-manifests"
+
+            fake_mktemp = fake_bin / "mktemp"
+            fake_mktemp.write_text(
+                "\n".join(
+                    [
+                        "#!/usr/bin/env bash",
+                        "set -euo pipefail",
+                        'mkdir -p "${STAGED_DIR:?}"',
+                        'printf "%s\\n" "${STAGED_DIR}"',
+                    ]
+                )
+                + "\n",
+                encoding="utf-8",
+            )
+            fake_mktemp.chmod(fake_mktemp.stat().st_mode | 0o111)
+
+            fake_rm = fake_bin / "rm"
+            fake_rm.write_text(
+                "\n".join(
+                    [
+                        "#!/usr/bin/env bash",
+                        "set -euo pipefail",
+                        "exit 0",
+                    ]
+                )
+                + "\n",
+                encoding="utf-8",
+            )
+            fake_rm.chmod(fake_rm.stat().st_mode | 0o111)
+
+            result = subprocess.run(
+                ["bash", str(SUBMIT_SCENE_SCRIPT)],
+                cwd=REPO_ROOT,
+                env={
+                    **os.environ,
+                    "PATH": f"{fake_bin}:/usr/bin:/bin",
+                    "STAGED_DIR": str(staged_dir),
+                    "RENDER_ONLY": "1",
+                    "WAIT_FOR_JOBS": "0",
+                    "SECRET_SOURCE_NAMESPACE": "demo-ns",
+                    "K8S_NAMESPACE": "demo-ns",
+                    "PVC_NAME": "splat-pvc",
+                    "SCENE_ID": "demo-scene",
+                    "RUN_ID": "20260413-181000",
+                    "S3_BUCKET": "ihv-demo",
+                    "S3_PREFIX_IN": "input/demo",
+                    "S3_PREFIX_OUT": "output/demo",
+                    "S3_SECRET_NAME": "s3-credentials",
+                    "COLMAP_IMAGE": "colmap:test",
+                    "TRAIN_IMAGE": "trainer:test",
+                    "COLMAP_PRESET": "sequential",
+                    "COLMAP_NODE_SELECTOR": "accelerator: a100",
+                    "TRAIN_NODE_SELECTOR": "workload: trainer",
+                },
+                check=False,
+                capture_output=True,
+                text=True,
+            )
+            colmap_manifest = (staged_dir / "colmap-sfm.job.yaml").read_text(encoding="utf-8")
+            train_manifest = (staged_dir / "train-3dgs.job.yaml").read_text(encoding="utf-8")
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("nodeSelector:\n        accelerator: a100\n", colmap_manifest)
+        self.assertIn("nodeSelector:\n        workload: trainer\n", train_manifest)
+
+    def test_submit_scene_requires_colmap_inputs_only_when_colmap_runs(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            scene_config_path = root / "scene.yaml"
+            scene_config_path.write_text(
+                "\n".join(
+                    [
+                        "env:",
+                        "  S3_PREFIX_IN: ${EMPTY_SCENE_PREFIX}",
+                        "  S3_PREFIX_IN_SOURCES: ${EMPTY_SCENE_PREFIX}",
+                    ]
+                )
+                + "\n",
+                encoding="utf-8",
+            )
+
+            missing_prefix_result = subprocess.run(
+                ["bash", str(SUBMIT_SCENE_SCRIPT)],
+                cwd=REPO_ROOT,
+                env={
+                    **os.environ,
+                    "SCENE_CONFIG_PATH": str(scene_config_path),
+                    "EMPTY_SCENE_PREFIX": "",
+                    "SECRET_SOURCE_NAMESPACE": "demo-ns",
+                    "K8S_NAMESPACE": "demo-ns",
+                    "PVC_NAME": "splat-pvc",
+                    "SCENE_ID": "demo-scene",
+                    "RUN_ID": "20260413-160000",
+                    "S3_BUCKET": "ihv-demo",
+                    "S3_PREFIX_OUT": "output/demo",
+                    "S3_SECRET_NAME": "s3-credentials",
+                    "COLMAP_IMAGE": "colmap:test",
+                    "COLMAP_PRESET": "sequential",
+                    "TRAIN_IMAGE": "trainer:test",
+                },
+                check=False,
+                capture_output=True,
+                text=True,
+            )
+
+            skipped_colmap_result = subprocess.run(
+                ["bash", str(SUBMIT_SCENE_SCRIPT)],
+                cwd=REPO_ROOT,
+                env={
+                    **os.environ,
+                    "SCENE_CONFIG_PATH": str(scene_config_path),
+                    "EMPTY_SCENE_PREFIX": "",
+                    "RUN_COLMAP": "0",
+                    "RUN_TRAIN": "1",
+                    "RENDER_ONLY": "1",
+                    "SECRET_SOURCE_NAMESPACE": "demo-ns",
+                    "K8S_NAMESPACE": "demo-ns",
+                    "PVC_NAME": "splat-pvc",
+                    "SCENE_ID": "demo-scene",
+                    "RUN_ID": "20260413-160100",
+                    "S3_BUCKET": "ihv-demo",
+                    "S3_PREFIX_OUT": "output/demo",
+                    "S3_SECRET_NAME": "s3-credentials",
+                    "COLMAP_IMAGE": "colmap:test",
+                    "COLMAP_PRESET": "sequential",
+                    "TRAIN_IMAGE": "trainer:test",
+                },
+                check=False,
+                capture_output=True,
+                text=True,
+            )
+
+        self.assertEqual(missing_prefix_result.returncode, 2)
+        self.assertIn(
+            "Must set S3_PREFIX_IN (single source) or S3_PREFIX_IN_SOURCES (multi-source)",
+            missing_prefix_result.stderr,
+        )
+        self.assertEqual(skipped_colmap_result.returncode, 0, skipped_colmap_result.stderr)
+        self.assertIn("Rendered manifests in:", skipped_colmap_result.stderr)
 
     def test_monitor_trainer_build_exits_on_failed_job(self) -> None:
         kubectl_output = ""
@@ -855,7 +1938,7 @@ class HelperScriptSplatBuildCoverageTests(unittest.TestCase):
                     + "'\n"
                     + "prepare_image_inputs\n"
                     + (
-                        "printf '%s\n%s\n' \"$PIPELINE_INPUT_IMAGES_DIR\" "
+                        'printf \'%s\n%s\n\' "$PIPELINE_INPUT_IMAGES_DIR" '
                         '"$PIPELINE_IMAGES_DIR"\n'
                     ),
                 ],
