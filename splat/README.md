@@ -51,7 +51,7 @@ The design is optimized for Nautilus norms:
 
 Use this path if you already know your bucket, namespace, and scene config.
 
-1. Set the registry secret and SSH clone secret, then build and push the images.
+1. Set the registry secret and a repo-clone secret, then build and push the images.
 
 ```bash
 export K8S_NAMESPACE=<namespace>
@@ -61,6 +61,15 @@ export GIT_CLONE_SSH_SECRET_NAME=gitlab-ssh-key
 
 ./splat/images/build_images_in_k8s.sh
 ```
+
+`build_images_in_k8s.sh` defaults to `BUILD_CONTEXT_SOURCE=auto`: it prefers the repo-clone
+path whenever `GIT_CLONE_SSH_SECRET_NAME` or `GIT_CLONE_SECRET_NAME` is configured, and only
+falls back to S3 build-context tarballs when clone auth is unavailable. To force the fallback
+path, set `BUILD_CONTEXT_SOURCE=s3` together with `S3_CONTEXT_BUCKET` and `S3_CONTEXT_KEY`. If
+large image tarballs are hitting `unexpected EOF` on the build pod's local `emptyDir`, set
+`IMAGE_TAR_PVC_NAME=<pvc>` (for example `splat-work`). The jobs still use
+`/workspace/image.tar`, but that path is backed by the PVC so Kaniko, skopeo, and the relay
+helper keep the same interface while the tarball lives off the build-context volume.
 
 2. Point the scene at your data and load the scene defaults.
 
@@ -338,6 +347,14 @@ avoids the Kaniko push path that was stalling against the GitLab registry.
 If a build fails near the end of the push step, retry the job. The push now happens in a
 separate skopeo container, so the old Kaniko push-retry advice no longer applies.
 
+If Kaniko already finished and `/workspace/image.tar` exists but the final `skopeo-push`
+container stalls, use
+[splat/scripts/push_image_from_pod.sh](splat/scripts/push_image_from_pod.sh) to keep the
+recovery path in-cluster. It launches a separate relay Job that streams the tarball from the
+source pod over `kubectl exec` and then runs only the registry push step. If you set
+`IMAGE_TAR_PVC_NAME` on the original build, the same `/workspace/image.tar` path is still valid
+inside the source pod, so the relay flow does not need a different fetch path.
+
 Note for NRP GitLab registry: the registry path is tied to a GitLab project. If the project
 doesn’t exist yet (e.g. pushing to `gitlab-registry.nrp-nautilus.io/<user>/ihv/...`), the push
 can fail with `UNAUTHORIZED`. Create the project in GitLab first. If you build in-cluster, set
@@ -378,11 +395,31 @@ export REGISTRY_SECRET_NAME=gitlab-registry-push
 ./splat/images/build_images_in_k8s.sh
 ```
 
+The script now defaults to `BUILD_CONTEXT_SOURCE=auto`, which keeps repo clone as the primary
+path and only uses S3 build contexts as a fallback when no clone secret is configured. If you
+need to force the fallback path, set `BUILD_CONTEXT_SOURCE=s3`, `S3_CONTEXT_BUCKET`, and
+`S3_CONTEXT_KEY` before invoking the script. For large trainer rebuilds, you can also set
+`IMAGE_TAR_PVC_NAME=<pvc>` to store the rendered `/workspace/image.tar` on a PVC instead of the
+build pod's `emptyDir` while keeping the same path for the subsequent skopeo push and any
+relay-based recovery.
+
 If `kubectl apply` times out while fetching OpenAPI validation, rerun with
 `KUBECTL_VALIDATE=false`.
 
 The script prints `export COLMAP_IMAGE=...`, `export TRAIN_BASE_IMAGE=...`, and
 `export TRAIN_IMAGE=...` you can paste into your scene env.
+
+If only the final push step is stuck and the build pod already has `/workspace/image.tar`,
+relay that tarball into a fresh in-cluster push job instead of routing it through your laptop:
+
+```bash
+export K8S_NAMESPACE=<namespace>
+export SOURCE_POD=<build-pod-name>
+export SOURCE_CONTAINER=skopeo-push
+export DESTINATION_IMAGE=<registry>/<namespace>/<image>:<tag>
+
+./splat/scripts/push_image_from_pod.sh
+```
 
 The trainer build now publishes a cached dependency layer as
 `<registry>/<namespace>/splat-trainer-base:<tag>` first, then builds the thin runtime image
@@ -395,9 +432,10 @@ into `/opt/splat/bin`, with shared shell runtime scaffolding in
 `splat/images/splat-trainer/nerfstudio_helpers.sh`.
 
 For repo-clone builds, the trainer Kaniko context defaults to `splat/images/splat-trainer/` so
-the Dockerfile path resolves from the repo root. If you use the S3 build-context path, make the
-tarball root the contents of `images/splat-trainer/` so the trainer Kaniko job only snapshots
-the trainer Dockerfiles, `run_train.sh`, `pipeline_common.sh`, and `nerfstudio_helpers.sh`.
+the Dockerfile path resolves from the repo root. If auto mode falls back to S3 or you
+explicitly set `BUILD_CONTEXT_SOURCE=s3`, make the tarball root the contents of
+`images/splat-trainer/` so the trainer Kaniko job only snapshots the trainer Dockerfiles,
+`run_train.sh`, `pipeline_common.sh`, and `nerfstudio_helpers.sh`.
 
 ---
 
@@ -718,6 +756,14 @@ These templates are kept for manual runs and are **not** required for the main p
 - `splat/k8s/jobs/upload-buildctx.job.yaml`
   - Purpose: upload a build context tarball to S3 for in-cluster Kaniko builds.
   - Required placeholders: `__S3_SECRET_NAME__`, `__S3_CONTEXT_BUCKET__`, `__S3_CONTEXT_KEY__`.
+
+- `splat/k8s/jobs/push-image-from-pod.job.yaml`
+  - Purpose: recover a completed `/workspace/image.tar` from a source pod into a separate
+    in-cluster skopeo push job.
+  - Required placeholders: `__JOB_NAME__`, `__KUBECTL_IMAGE__`, `__SKOPEO_IMAGE__`,
+    `__REGISTRY_SECRET_NAME__`, `__SOURCE_NAMESPACE__`, `__SOURCE_POD__`,
+    `__SOURCE_CONTAINER__`, `__SOURCE_IMAGE_TAR_PATH__`, `__DESTINATION_IMAGE__`.
+  - Companion RBAC: `splat/k8s/rbac/push-image-from-pod.rbac.yaml`.
 
 To run manually, copy the template, replace the placeholders with your values, and apply it
 with `kubectl`. The templates are intentionally explicit so you can use them without any

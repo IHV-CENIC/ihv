@@ -18,10 +18,13 @@ from tests.test_helper_scripts_test_support import (
     BLOCKS_PREFIXES,
     BUILD_IMAGES_PATH,
     BUILD_PUSH_PATH,
+    CHECK_RATIO,
     CLI_UTILS,
     COLMAP_RUNNER_PATH,
     EXTRACT_VIDEO_FRAMES,
     MONITOR_TRAINER_BUILD_PATH,
+    PUSH_IMAGE_FROM_POD_SCRIPT_PATH,
+    PUSH_IMAGE_FROM_POD_JOB_PATH,
     REPO_ROOT,
     SUBMIT_SCENE_MANIFEST,
 )
@@ -35,6 +38,7 @@ SET_PUBLIC_READ_POLICY_SCRIPT = (
     REPO_ROOT / "splat" / "scripts" / "storage" / "set_public_read_policy.sh"
 )
 SUBMIT_SCENE_SCRIPT = REPO_ROOT / "splat" / "scripts" / "submit_scene.sh"
+PUSH_IMAGE_FROM_POD_SCRIPT = PUSH_IMAGE_FROM_POD_SCRIPT_PATH
 
 
 class HelperScriptSplatBuildCoverageTests(unittest.TestCase):
@@ -563,9 +567,7 @@ class HelperScriptSplatBuildCoverageTests(unittest.TestCase):
             root = Path(temp_dir)
             template_path = root / "template.yaml"
             template_path.write_text(
-                "run=__RUN_ID__\n"
-                "sync=__S3_SYNC_ARGS__\n"
-                "bucket=__S3_BUCKET__\n",
+                "run=__RUN_ID__\nsync=__S3_SYNC_ARGS__\nbucket=__S3_BUCKET__\n",
                 encoding="utf-8",
             )
 
@@ -612,7 +614,7 @@ class HelperScriptSplatBuildCoverageTests(unittest.TestCase):
                         f"source {shlex.quote(str(COMMON_SCRIPT))}",
                         (
                             "ensure_secret_in_namespace() { "
-                            "printf 'sync:%s:%s:%s\\n' \"$1\" \"$2\" \"$3\" >&2; "
+                            'printf \'sync:%s:%s:%s\\n\' "$1" "$2" "$3" >&2; '
                             "}"
                         ),
                         "export K8S_NAMESPACE=demo-ns",
@@ -671,10 +673,7 @@ class HelperScriptSplatBuildCoverageTests(unittest.TestCase):
             root = Path(temp_dir)
             template_path = root / "job.yaml"
             template_path.write_text(
-                "metadata:\n"
-                "  name: __RUN_ID__\n"
-                "spec:\n"
-                "  bucket: __S3_BUCKET__\n",
+                "metadata:\n  name: __RUN_ID__\nspec:\n  bucket: __S3_BUCKET__\n",
                 encoding="utf-8",
             )
             fake_bin = root / "bin"
@@ -688,18 +687,18 @@ class HelperScriptSplatBuildCoverageTests(unittest.TestCase):
                     [
                         "#!/usr/bin/env bash",
                         "set -euo pipefail",
-                        f'printf \'%s\\n\' \"$*\" >> {shlex.quote(str(log_path))}',
+                        f"printf '%s\\n' \"$*\" >> {shlex.quote(str(log_path))}",
                         'if [[ "$3" == "apply" ]]; then',
                         '  cp "$5" ' + shlex.quote(str(manifest_capture)),
-                        '  exit 0',
-                        'fi',
+                        "  exit 0",
+                        "fi",
                         'if [[ "$3" == "wait" ]]; then',
-                        '  exit 0',
-                        'fi',
+                        "  exit 0",
+                        "fi",
                         'if [[ "$3" == "logs" ]]; then',
-                        '  exit 0',
-                        'fi',
-                        'exit 0',
+                        "  exit 0",
+                        "fi",
+                        "exit 0",
                     ]
                 )
                 + "\n",
@@ -717,8 +716,8 @@ class HelperScriptSplatBuildCoverageTests(unittest.TestCase):
                             f"source {shlex.quote(str(COMMON_SCRIPT))}",
                             "run_rendered_k8s_job "
                             f"{shlex.quote(str(template_path))} "
-                            'rendered-job.yaml demo-ns demo-job required '
-                            'RUN_ID 20260413-120000 S3_BUCKET demo-bucket',
+                            "rendered-job.yaml demo-ns demo-job required "
+                            "RUN_ID 20260413-120000 S3_BUCKET demo-bucket",
                         ]
                     ),
                 ],
@@ -734,10 +733,7 @@ class HelperScriptSplatBuildCoverageTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(
             manifest_text,
-            "metadata:\n"
-            "  name: 20260413-120000\n"
-            "spec:\n"
-            "  bucket: demo-bucket\n",
+            "metadata:\n  name: 20260413-120000\nspec:\n  bucket: demo-bucket\n",
         )
         self.assertEqual(len(kubectl_calls), 3)
         self.assertTrue(kubectl_calls[0].startswith("-n demo-ns apply -f "))
@@ -754,8 +750,7 @@ class HelperScriptSplatBuildCoverageTests(unittest.TestCase):
             root = Path(temp_dir)
             manifest_path = root / "job.yaml"
             manifest_path.write_text(
-                "metadata:\n"
-                "  name: demo-job\n",
+                "metadata:\n  name: demo-job\n",
                 encoding="utf-8",
             )
             fake_bin = root / "bin"
@@ -998,9 +993,7 @@ class HelperScriptSplatBuildCoverageTests(unittest.TestCase):
             submit_script,
         )
         self.assertEqual(
-            submit_script.count(
-                's/# __COLMAP_GPU_RESOURCES__/$ENV{COLMAP_GPU_RESOURCES}/g'
-            ),
+            submit_script.count("s/# __COLMAP_GPU_RESOURCES__/$ENV{COLMAP_GPU_RESOURCES}/g"),
             1,
         )
 
@@ -1119,7 +1112,7 @@ class HelperScriptSplatBuildCoverageTests(unittest.TestCase):
             1,
         )
         self.assertEqual(
-            submit_script.count('scene-runner-${SCENE_ID_K8S}-${RUN_ID_K8S}'),
+            submit_script.count("scene-runner-${SCENE_ID_K8S}-${RUN_ID_K8S}"),
             1,
         )
         self.assertEqual(
@@ -1158,7 +1151,7 @@ class HelperScriptSplatBuildCoverageTests(unittest.TestCase):
             submit_script,
         )
         self.assertEqual(
-            submit_script.count('scene-runner-${SCENE_ID_K8S}-${RUN_ID_K8S}'),
+            submit_script.count("scene-runner-${SCENE_ID_K8S}-${RUN_ID_K8S}"),
             1,
         )
 
@@ -1170,7 +1163,7 @@ class HelperScriptSplatBuildCoverageTests(unittest.TestCase):
             'print_render_only_scene_output "${tmpdir}/colmap-sfm.job.yaml"',
             submit_script,
         )
-        self.assertEqual(submit_script.count('Rendered manifests in: ${tmpdir}'), 1)
+        self.assertEqual(submit_script.count("Rendered manifests in: ${tmpdir}"), 1)
 
     def test_submit_scene_uses_shared_local_job_state_helper(self) -> None:
         submit_script = SUBMIT_SCENE_SCRIPT.read_text(encoding="utf-8")
@@ -1459,8 +1452,12 @@ class HelperScriptSplatBuildCoverageTests(unittest.TestCase):
 
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("namespace: demo-ns", rbac_manifest)
-        self.assertIn("value: \"demo-ns\"", runner_manifest)
+        self.assertIn('value: "demo-ns"', runner_manifest)
         self.assertIn("image: kubectl:test", runner_manifest)
+        self.assertEqual(
+            CHECK_RATIO.find_ratio_violations(staged_dir.resolve(), 1.2, ["."]),
+            [],
+        )
         self.assertTrue(any("rbac.yaml" in call for call in kubectl_calls))
         self.assertTrue(any("runner.yaml" in call for call in kubectl_calls))
 
@@ -1684,7 +1681,10 @@ class HelperScriptSplatBuildCoverageTests(unittest.TestCase):
         self.assertTrue(kubectl_output.strip())
         self.assertFalse(sleep_was_called)
 
-    def test_build_images_in_k8s_wires_gitlab_token_secret_for_clone_auth(self) -> None:
+    def _run_build_images_in_k8s(
+        self,
+        extra_env: dict[str, str] | None = None,
+    ) -> tuple[subprocess.CompletedProcess[str], dict[str, str]]:
         with tempfile.TemporaryDirectory() as temp_dir:
             root = Path(temp_dir)
             fake_bin = root / "bin"
@@ -1702,12 +1702,18 @@ class HelperScriptSplatBuildCoverageTests(unittest.TestCase):
                         "#!/usr/bin/env bash",
                         "set -euo pipefail",
                         'capture_dir="${FAKE_CAPTURE_DIR:?}"',
-                        "if [[ \"${1:-}\" != '-n' ]]; then",
+                        'if [[ "${1:-}" != "-n" ]]; then',
                         "  echo 'unexpected kubectl namespace args' >&2",
                         "  exit 99",
                         "fi",
                         "shift 2",
-                        "if [[ \"${1:-}\" != 'apply' ]]; then",
+                        'if [[ "${1:-}" == "delete" ]]; then',
+                        "  exit 0",
+                        "fi",
+                        'if [[ "${1:-}" == "wait" ]]; then',
+                        "  exit 0",
+                        "fi",
+                        'if [[ "${1:-}" != "apply" ]]; then',
                         "  echo 'unexpected kubectl command' >&2",
                         "  exit 99",
                         "fi",
@@ -1715,7 +1721,7 @@ class HelperScriptSplatBuildCoverageTests(unittest.TestCase):
                         'while [[ "${1:-}" == --* ]]; do',
                         "  shift",
                         "done",
-                        "if [[ \"${1:-}\" != '-f' ]]; then",
+                        'if [[ "${1:-}" != "-f" ]]; then',
                         "  echo 'missing -f flag' >&2",
                         "  exit 99",
                         "fi",
@@ -1736,14 +1742,15 @@ class HelperScriptSplatBuildCoverageTests(unittest.TestCase):
                     "FAKE_CAPTURE_DIR": str(capture_dir),
                     "K8S_NAMESPACE": "ihv-cenic",
                     "REGISTRY_REPO": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv",
-                    "GIT_CLONE_SECRET_NAME": "gitlab-git-token",
                     "BUILD_COLMAP": "1",
                     "BUILD_TRAIN": "1",
                     "WAIT_FOR_COMPLETION": "0",
                     "KUBECTL_VALIDATE": "false",
-                    "TAG": "token-test",
+                    "TAG": "test-build-images",
                 }
             )
+            if extra_env is not None:
+                env.update(extra_env)
 
             result = subprocess.run(
                 [bash_bin, str(BUILD_IMAGES_PATH)],
@@ -1753,39 +1760,346 @@ class HelperScriptSplatBuildCoverageTests(unittest.TestCase):
                 capture_output=True,
                 text=True,
             )
+            captured_yamls = {
+                path.name: path.read_text(encoding="utf-8")
+                for path in capture_dir.glob("*.yaml")
+            }
 
-            self.assertEqual(result.returncode, 0, result.stderr)
+        return result, captured_yamls
 
-            train_base_yaml = (capture_dir / "build-train-base.yaml").read_text(
-                encoding="utf-8"
+    def _run_push_image_from_pod(
+        self,
+        extra_env: dict[str, str] | None = None,
+    ) -> tuple[subprocess.CompletedProcess[str], dict[str, str]]:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            fake_bin = root / "bin"
+            fake_bin.mkdir()
+            capture_dir = root / "captures"
+            capture_dir.mkdir()
+
+            fake_kubectl = fake_bin / "kubectl"
+            fake_kubectl.write_text(
+                "\n".join(
+                    [
+                        "#!/usr/bin/env bash",
+                        "set -euo pipefail",
+                        'capture_dir="${FAKE_CAPTURE_DIR:?}"',
+                        'if [[ "${1:-}" != "-n" ]]; then',
+                        "  echo 'unexpected kubectl namespace args' >&2",
+                        "  exit 99",
+                        "fi",
+                        "shift 2",
+                        'if [[ "${1:-}" == "delete" ]]; then',
+                        "  exit 0",
+                        "fi",
+                        'if [[ "${1:-}" == "wait" ]]; then',
+                        "  exit 0",
+                        "fi",
+                        'if [[ "${1:-}" != "apply" ]]; then',
+                        "  echo 'unexpected kubectl command' >&2",
+                        "  exit 99",
+                        "fi",
+                        "shift",
+                        'if [[ "${1:-}" != "-f" ]]; then',
+                        "  echo 'missing -f flag' >&2",
+                        "  exit 99",
+                        "fi",
+                        "shift",
+                        'src="${1:?missing rendered yaml path}"',
+                        'cp "${src}" "${capture_dir}/$(basename "${src}")"',
+                    ]
+                )
+                + "\n",
+                encoding="utf-8",
             )
-            train_yaml = (capture_dir / "build-train.yaml").read_text(encoding="utf-8")
-            colmap_yaml = (capture_dir / "build-colmap.yaml").read_text(encoding="utf-8")
+            fake_kubectl.chmod(fake_kubectl.stat().st_mode | 0o111)
 
-            expected_clone_url = "https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv.git"
-            expected_skopeo_image = "quay.io/skopeo/stable:v1.21.0"
+            env = os.environ.copy()
+            env.update(
+                {
+                    "PATH": f"{fake_bin}:/usr/bin:/bin",
+                    "FAKE_CAPTURE_DIR": str(capture_dir),
+                    "K8S_NAMESPACE": "relay-ns",
+                    "SECRET_SOURCE_NAMESPACE": "relay-ns",
+                    "SOURCE_POD": "build-train-20260414-071451-r2-rj9jh",
+                    "DESTINATION_IMAGE": (
+                        "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/"
+                        "splat-trainer:20260414-rebuild3"
+                    ),
+                    "WAIT_FOR_COMPLETION": "0",
+                    "IMAGE_PUSH_JOB_NAME": "push-image-demo",
+                }
+            )
+            if extra_env is not None:
+                env.update(extra_env)
 
-            self.assertIn(f'value: "{expected_clone_url}"', train_base_yaml)
-            self.assertIn(f'value: "{expected_clone_url}"', train_yaml)
-            self.assertIn(f'value: "{expected_clone_url}"', colmap_yaml)
-            self.assertIn("name: GIT_USERNAME", train_base_yaml)
-            self.assertIn("name: GIT_PASSWORD", train_base_yaml)
-            self.assertIn("name: gitlab-git-token", train_base_yaml)
-            self.assertIn("key: username", train_base_yaml)
-            self.assertIn("key: password", train_base_yaml)
-            self.assertIn("name: GIT_USERNAME", train_yaml)
-            self.assertIn("name: GIT_PASSWORD", train_yaml)
-            self.assertIn("name: gitlab-git-token", train_yaml)
-            self.assertIn(f"image: {expected_skopeo_image}", train_yaml)
-            self.assertIn(" --tarPath=/workspace/image.tar", train_yaml)
-            self.assertIn(" --no-push", train_yaml)
-            self.assertIn("docker-archive:/workspace/image.tar:", train_yaml)
-            self.assertIn("docker://", train_yaml)
-            self.assertIn(f"image: {expected_skopeo_image}", colmap_yaml)
-            self.assertIn(" --tarPath=/workspace/image.tar", colmap_yaml)
-            self.assertIn(" --no-push", colmap_yaml)
-            self.assertIn("docker-archive:/workspace/image.tar:", colmap_yaml)
-            self.assertIn("docker://", colmap_yaml)
+            result = subprocess.run(
+                ["bash", str(PUSH_IMAGE_FROM_POD_SCRIPT)],
+                cwd=REPO_ROOT,
+                env=env,
+                check=False,
+                capture_output=True,
+                text=True,
+            )
+            captured_yamls = {
+                path.name: path.read_text(encoding="utf-8")
+                for path in capture_dir.glob("*.yaml")
+            }
+
+        return result, captured_yamls
+
+    def test_build_images_in_k8s_wires_gitlab_token_secret_for_clone_auth(self) -> None:
+        result, captured_yamls = self._run_build_images_in_k8s(
+            {
+                "GIT_CLONE_SECRET_NAME": "gitlab-git-token",
+                "TAG": "token-test",
+            }
+        )
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+        train_base_yaml = captured_yamls["build-train-base.yaml"]
+        train_yaml = captured_yamls["build-train.yaml"]
+        colmap_yaml = captured_yamls["build-colmap.yaml"]
+
+        expected_clone_url = "https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv.git"
+        expected_skopeo_image = "quay.io/skopeo/stable:v1.21.0"
+
+        self.assertIn(f'value: "{expected_clone_url}"', train_base_yaml)
+        self.assertIn(f'value: "{expected_clone_url}"', train_yaml)
+        self.assertIn(f'value: "{expected_clone_url}"', colmap_yaml)
+        self.assertIn("Using git clone build context", result.stderr)
+        self.assertIn("name: GIT_USERNAME", train_base_yaml)
+        self.assertIn("name: GIT_PASSWORD", train_base_yaml)
+        self.assertIn("name: gitlab-git-token", train_base_yaml)
+        self.assertIn("key: username", train_base_yaml)
+        self.assertIn("key: password", train_base_yaml)
+        self.assertIn("name: GIT_USERNAME", train_yaml)
+        self.assertIn("name: GIT_PASSWORD", train_yaml)
+        self.assertIn("name: gitlab-git-token", train_yaml)
+        self.assertIn(f"image: {expected_skopeo_image}", train_yaml)
+        self.assertIn("name: prepare-image-tar", train_yaml)
+        self.assertIn('ln -sfn "/image-tar/', train_yaml)
+        self.assertIn(" /src/image.tar", train_yaml)
+        self.assertIn("- name: image-tar\n          emptyDir: {}", train_yaml)
+        self.assertIn(" --tarPath=/workspace/image.tar", train_yaml)
+        self.assertIn(" --no-push", train_yaml)
+        self.assertIn("docker-archive:/workspace/image.tar:", train_yaml)
+        self.assertIn("docker://", train_yaml)
+        self.assertIn(f"image: {expected_skopeo_image}", colmap_yaml)
+        self.assertIn("name: prepare-image-tar", colmap_yaml)
+        self.assertIn('ln -sfn "/image-tar/', colmap_yaml)
+        self.assertIn(" /src/image.tar", colmap_yaml)
+        self.assertIn("- name: image-tar\n          emptyDir: {}", colmap_yaml)
+        self.assertIn(" --tarPath=/workspace/image.tar", colmap_yaml)
+        self.assertIn(" --no-push", colmap_yaml)
+        self.assertIn("docker-archive:/workspace/image.tar:", colmap_yaml)
+        self.assertIn("docker://", colmap_yaml)
+
+    def test_build_images_in_k8s_uses_pvc_backed_image_tar_staging_when_configured(
+        self,
+    ) -> None:
+        result, captured_yamls = self._run_build_images_in_k8s(
+            {
+                "GIT_CLONE_SECRET_NAME": "gitlab-git-token",
+                "IMAGE_TAR_PVC_NAME": "splat-work",
+                "TAG": "tar-pvc-test",
+            }
+        )
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+        train_yaml = captured_yamls["build-train.yaml"]
+        colmap_yaml = captured_yamls["build-colmap.yaml"]
+
+        self.assertIn("Using PVC-backed image tar staging: splat-work", result.stderr)
+        self.assertIn(
+            "- name: image-tar\n"
+            "          persistentVolumeClaim:\n"
+            "            claimName: splat-work",
+            train_yaml,
+        )
+        self.assertIn(
+            "- name: image-tar\n"
+            "          persistentVolumeClaim:\n"
+            "            claimName: splat-work",
+            colmap_yaml,
+        )
+        self.assertIn(" --tarPath=/workspace/image.tar", train_yaml)
+        self.assertIn("docker-archive:/workspace/image.tar:", train_yaml)
+
+    def test_build_images_in_k8s_auto_prefers_git_over_s3_when_clone_auth_exists(self) -> None:
+        result, captured_yamls = self._run_build_images_in_k8s(
+            {
+                "GIT_CLONE_SSH_SECRET_NAME": "gitlab-ssh-key",
+                "S3_CONTEXT_BUCKET": "ihv-cenic",
+                "S3_CONTEXT_KEY": "buildctx/splat-buildctx-min.tgz",
+                "COLMAP_S3_CONTEXT_KEY": "buildctx/colmap-buildctx-min.tgz",
+                "TAG": "git-auto-test",
+            }
+        )
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+        train_base_yaml = captured_yamls["build-train-base.yaml"]
+        colmap_yaml = captured_yamls["build-colmap.yaml"]
+
+        self.assertIn(
+            "name: GIT_CLONE_URL\n"
+            '              value: "git@gitlab.nrp-nautilus.io:ihv-cenic1/ihv.git"',
+            train_base_yaml,
+        )
+        self.assertIn("name: GIT_SSH_COMMAND", train_base_yaml)
+        self.assertIn("secretName: gitlab-ssh-key", train_base_yaml)
+        self.assertIn('name: S3_CONTEXT_BUCKET\n              value: ""', train_base_yaml)
+        self.assertIn('name: S3_CONTEXT_KEY\n              value: ""', train_base_yaml)
+        self.assertIn('name: S3_CONTEXT_BUCKET\n              value: ""', colmap_yaml)
+        self.assertIn('name: S3_CONTEXT_KEY\n              value: ""', colmap_yaml)
+        self.assertIn("Using git clone build context", result.stderr)
+
+    def test_build_images_in_k8s_auto_falls_back_to_s3_without_clone_auth(self) -> None:
+        result, captured_yamls = self._run_build_images_in_k8s(
+            {
+                "S3_CONTEXT_BUCKET": "ihv-cenic",
+                "S3_CONTEXT_KEY": "buildctx/splat-buildctx-min.tgz",
+                "COLMAP_S3_CONTEXT_KEY": "buildctx/colmap-buildctx-min.tgz",
+                "TAG": "s3-auto-test",
+            }
+        )
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+        train_base_yaml = captured_yamls["build-train-base.yaml"]
+        colmap_yaml = captured_yamls["build-colmap.yaml"]
+
+        self.assertIn('name: GIT_CLONE_URL\n              value: ""', train_base_yaml)
+        self.assertIn(
+            'name: S3_CONTEXT_BUCKET\n              value: "ihv-cenic"',
+            train_base_yaml,
+        )
+        self.assertIn(
+            'name: S3_CONTEXT_KEY\n              value: "buildctx/splat-buildctx-min.tgz"',
+            train_base_yaml,
+        )
+        self.assertIn('name: GIT_CLONE_URL\n              value: ""', colmap_yaml)
+        self.assertIn(
+            'name: S3_CONTEXT_KEY\n              value: "buildctx/colmap-buildctx-min.tgz"',
+            colmap_yaml,
+        )
+        self.assertIn("Using S3 build context fallback", result.stderr)
+
+    def test_build_images_in_k8s_errors_when_no_clone_auth_or_s3_context_exists(self) -> None:
+        result, captured_yamls = self._run_build_images_in_k8s({"TAG": "missing-source-test"})
+
+        self.assertEqual(result.returncode, 2)
+        self.assertEqual(captured_yamls, {})
+        self.assertIn(
+            "No build context source available. Set GIT_CLONE_SSH_SECRET_NAME or "
+            "GIT_CLONE_SECRET_NAME for repo-clone builds, or set BUILD_CONTEXT_SOURCE=s3 "
+            "with S3_CONTEXT_BUCKET and S3_CONTEXT_KEY.",
+            result.stderr,
+        )
+
+    def test_push_image_from_pod_renders_cross_namespace_exec_rbac(self) -> None:
+        result, captured_yamls = self._run_push_image_from_pod(
+            {
+                "SOURCE_NAMESPACE": "source-ns",
+                "KUBECTL_IMAGE": "kubectl:test",
+                "SKOPEO_IMAGE": "skopeo:test",
+            }
+        )
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+        rbac_yaml = captured_yamls["rbac.yaml"]
+        job_yaml = captured_yamls["push-image.job.yaml"]
+
+        self.assertIn("name: splat-image-tar-pusher", rbac_yaml)
+        self.assertIn("namespace: relay-ns", rbac_yaml)
+        self.assertIn("namespace: source-ns", rbac_yaml)
+        self.assertIn('resources: ["pods/exec"]', rbac_yaml)
+        self.assertIn('verbs: ["create"]', rbac_yaml)
+        self.assertIn("kind: Job", job_yaml)
+        self.assertIn("name: push-image-demo", job_yaml)
+        self.assertIn("serviceAccountName: splat-image-tar-pusher", job_yaml)
+        self.assertIn("image: kubectl:test", job_yaml)
+        self.assertIn("image: skopeo:test", job_yaml)
+        self.assertIn(
+            'value: "source-ns"',
+            job_yaml,
+        )
+        self.assertIn(
+            'value: "build-train-20260414-071451-r2-rj9jh"',
+            job_yaml,
+        )
+        self.assertIn(
+            "docker-archive:/workspace/image.tar:"
+            "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/"
+            "splat-trainer:20260414-rebuild3",
+            job_yaml,
+        )
+        self.assertIn("Submitted in-cluster image push relay job.", result.stderr)
+        self.assertIn("export PUSH_IMAGE_JOB=push-image-demo", result.stdout)
+
+    def test_push_image_from_pod_defaults_namespace_with_empty_container(self) -> None:
+        result, captured_yamls = self._run_push_image_from_pod({"SOURCE_CONTAINER": ""})
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+        job_yaml = captured_yamls["push-image.job.yaml"]
+
+        self.assertIn('value: "relay-ns"', job_yaml)
+        self.assertIn('value: ""', job_yaml)
+        self.assertIn('if [ -n "${SOURCE_CONTAINER}" ]; then', job_yaml)
+        self.assertIn(
+            'cat "${SOURCE_IMAGE_TAR_PATH}" > /workspace/image.tar',
+            job_yaml,
+        )
+
+    def test_push_image_from_pod_job_template_exists(self) -> None:
+        template = PUSH_IMAGE_FROM_POD_JOB_PATH.read_text(encoding="utf-8")
+
+        self.assertIn("kind: Job", template)
+        self.assertIn("backoffLimit: 1", template)
+        self.assertIn("serviceAccountName: splat-image-tar-pusher", template)
+
+    def test_build_colmap_job_template_stages_required_helpers(self) -> None:
+        template = (
+            REPO_ROOT / "splat" / "k8s" / "jobs" / "build-colmap-image.job.yaml"
+        ).read_text(encoding="utf-8")
+
+        self.assertIn(
+            "mkdir -p /src/colmap-buildctx/configs /src/colmap-buildctx/images/colmap-runner "
+            "/src/colmap-buildctx/images/splat-trainer /src/colmap-buildctx/scripts/python",
+            template,
+        )
+        self.assertIn(
+            "cp /src/splat/images/splat-trainer/pipeline_common.sh "
+            "/src/colmap-buildctx/images/splat-trainer/pipeline_common.sh",
+            template,
+        )
+        self.assertIn(
+            "cp /src/splat/images/colmap-runner/colmap_helpers.sh "
+            "/src/colmap-buildctx/images/colmap-runner/colmap_helpers.sh",
+            template,
+        )
+
+    def test_colmap_dockerfile_preserves_runtime_helper_layout(self) -> None:
+        dockerfile = (
+            REPO_ROOT / "splat" / "images" / "colmap-runner" / "Dockerfile"
+        ).read_text(encoding="utf-8")
+        entrypoint = COLMAP_RUNNER_PATH.read_text(encoding="utf-8")
+
+        self.assertIn(
+            "COPY images/splat-trainer/pipeline_common.sh "
+            "/opt/splat/splat-trainer/pipeline_common.sh",
+            dockerfile,
+        )
+        self.assertIn(
+            'source "${script_dir}/../splat-trainer/pipeline_common.sh"',
+            entrypoint,
+        )
 
     def test_build_push_uses_splat_registry_env_fallbacks_for_login(self) -> None:
         with tempfile.TemporaryDirectory() as temp_dir:
@@ -1938,7 +2252,7 @@ class HelperScriptSplatBuildCoverageTests(unittest.TestCase):
                     + "'\n"
                     + "prepare_image_inputs\n"
                     + (
-                        'printf \'%s\n%s\n\' "$PIPELINE_INPUT_IMAGES_DIR" '
+                        "printf '%s\n%s\n' \"$PIPELINE_INPUT_IMAGES_DIR\" "
                         '"$PIPELINE_IMAGES_DIR"\n'
                     ),
                 ],

@@ -2,6 +2,50 @@
 
 ## 2026-04-14
 
+- **Splat PVC-backed image tar staging**: Update
+  [splat/images/build_images_in_k8s.sh](splat/images/build_images_in_k8s.sh),
+  [splat/k8s/jobs/build-train-image.job.yaml](splat/k8s/jobs/build-train-image.job.yaml), and
+  [splat/k8s/jobs/build-colmap-image.job.yaml](splat/k8s/jobs/build-colmap-image.job.yaml) so
+  the in-cluster Kaniko jobs can keep `/workspace/image.tar` at the same path while staging the
+  actual tarball on a dedicated `image-tar` volume backed by an optional PVC via
+  `IMAGE_TAR_PVC_NAME`; extend
+  [tests/test_helper_scripts_splat_builds.py](tests/test_helper_scripts_splat_builds.py) with
+  coverage for both the default and PVC-backed render paths, and refresh
+  [splat/README.md](splat/README.md) plus [splat/scripts/README.md](splat/scripts/README.md)
+  with the new staging guidance.
+- **Splat in-cluster image push relay**: Add
+  [splat/scripts/push_image_from_pod.sh](splat/scripts/push_image_from_pod.sh) plus the
+  companion manifests
+  [splat/k8s/jobs/push-image-from-pod.job.yaml](splat/k8s/jobs/push-image-from-pod.job.yaml)
+  and
+  [splat/k8s/rbac/push-image-from-pod.rbac.yaml](splat/k8s/rbac/push-image-from-pod.rbac.yaml)
+  so finished Kaniko tarballs can be re-pushed entirely in-cluster when the original
+  `skopeo-push` step stalls; extend
+  [tests/test_helper_scripts_splat_builds.py](tests/test_helper_scripts_splat_builds.py) with
+  relay-manifest coverage and document the recovery path in [splat/README.md](splat/README.md)
+  and [splat/scripts/README.md](splat/scripts/README.md) (`4 passed`).
+- **Splat scene-runner memory ratio cleanup**: Update
+  [splat/k8s/jobs/scene-runner.job.yaml](splat/k8s/jobs/scene-runner.job.yaml) so the
+  server-submitted COLMAP and train Jobs use `19660Mi` instead of the stale `19661Mi` limit,
+  extend [tests/test_helper_scripts_splat_builds.py](tests/test_helper_scripts_splat_builds.py)
+  with a ratio-based server-render assertion on `runner.yaml`, and keep the targeted
+  server-mode regression green (`1 passed`).
+- **Splat COLMAP repo-clone build fix**: Update
+  [splat/k8s/jobs/build-colmap-image.job.yaml](splat/k8s/jobs/build-colmap-image.job.yaml) so
+  the repo-clone `stage-context` init container stages the helper files required by the current
+  COLMAP Dockerfile, extend
+  [tests/test_helper_scripts_splat_builds.py](tests/test_helper_scripts_splat_builds.py) with a
+  focused regression check for the staged helper set, and keep the targeted build helper slice
+  green (`5 passed`).
+- **Splat build context source selection cleanup**: Update
+  [splat/images/build_images_in_k8s.sh](splat/images/build_images_in_k8s.sh) so auto mode
+  prefers the repo-clone build context whenever clone auth is configured and only falls back to
+  S3 build-context tarballs when clone auth is unavailable or `BUILD_CONTEXT_SOURCE=s3` is
+  requested, extend
+  [tests/test_helper_scripts_splat_builds.py](tests/test_helper_scripts_splat_builds.py) with
+  focused auto-selection coverage, refresh [splat/README.md](splat/README.md) and
+  [splat/scripts/README.md](splat/scripts/README.md) to document the git-first behavior, and
+  keep the focused build-wrapper regression slice green (`4 passed`).
 - **Splat scene mode wrapper cleanup**: Remove the thin `submit_scene_local_mode()` and
   `submit_scene_server_mode()` wrappers from
   [splat/scripts/submit_scene.sh](splat/scripts/submit_scene.sh), route the bottom-level mode

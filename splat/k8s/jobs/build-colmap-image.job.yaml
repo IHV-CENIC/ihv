@@ -153,7 +153,7 @@ spec:
           args:
             - |
               set -eu
-              mkdir -p /src/colmap-buildctx/configs /src/colmap-buildctx/images/colmap-runner /src/colmap-buildctx/scripts/python
+              mkdir -p /src/colmap-buildctx/configs /src/colmap-buildctx/images/colmap-runner /src/colmap-buildctx/images/splat-trainer /src/colmap-buildctx/scripts/python
               if [ ! -f /src/splat/images/colmap-runner/Dockerfile ]; then
                 echo "Missing expected Dockerfile under /src/splat/images/colmap-runner" >&2
                 find /src -maxdepth 3 -type f | sort >&2
@@ -161,6 +161,8 @@ spec:
               fi
               cp /src/splat/images/colmap-runner/Dockerfile /src/colmap-buildctx/Dockerfile
               cp /src/splat/configs/colmap.yaml /src/colmap-buildctx/configs/colmap.yaml
+              cp /src/splat/images/splat-trainer/pipeline_common.sh /src/colmap-buildctx/images/splat-trainer/pipeline_common.sh
+              cp /src/splat/images/colmap-runner/colmap_helpers.sh /src/colmap-buildctx/images/colmap-runner/colmap_helpers.sh
               cp /src/splat/images/colmap-runner/run_colmap.sh /src/colmap-buildctx/images/colmap-runner/run_colmap.sh
               cp /src/splat/scripts/python/extract_video_frames.py /src/colmap-buildctx/scripts/python/extract_video_frames.py
           volumeMounts:
@@ -173,6 +175,31 @@ spec:
             limits:
               cpu: "200m"
               memory: "4Gi"
+
+        - name: prepare-image-tar
+          image: alpine:3.19
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: NVIDIA_VISIBLE_DEVICES
+              value: none
+          command: ["sh", "-c"]
+          args:
+            - |
+              set -eu
+              mkdir -p "$(dirname "__IMAGE_TAR_PATH__")"
+              ln -sfn "__IMAGE_TAR_PATH__" /src/image.tar
+          volumeMounts:
+            - name: src
+              mountPath: /src
+            - name: image-tar
+              mountPath: /image-tar
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "100m"
+              memory: "128Mi"
 
         - name: kaniko-build
           image: gcriokaniko/executor:v1.23.2-slim
@@ -194,6 +221,8 @@ spec:
               mountPath: /kaniko/.docker
             - name: src
               mountPath: /workspace
+            - name: image-tar
+              mountPath: /image-tar
           resources:
             requests:
               cpu: "2"
@@ -219,6 +248,8 @@ spec:
               mountPath: /kaniko/.docker
             - name: src
               mountPath: /workspace
+            - name: image-tar
+              mountPath: /image-tar
           resources:
             requests:
               cpu: "200m"
@@ -235,4 +266,5 @@ spec:
                 path: config.json
         - name: src
           emptyDir: {}
+        # __IMAGE_TAR_VOLUME_BLOCK__
         # __GIT_SSH_VOLUME_BLOCK__

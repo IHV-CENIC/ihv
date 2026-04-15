@@ -143,6 +143,31 @@ spec:
               cpu: "200m"
               memory: "4Gi"
 
+        - name: prepare-image-tar
+          image: alpine:3.19
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: NVIDIA_VISIBLE_DEVICES
+              value: none
+          command: ["sh", "-c"]
+          args:
+            - |
+              set -eu
+              mkdir -p "$(dirname "__IMAGE_TAR_PATH__")"
+              ln -sfn "__IMAGE_TAR_PATH__" /src/image.tar
+          volumeMounts:
+            - name: src
+              mountPath: /src
+            - name: image-tar
+              mountPath: /image-tar
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "100m"
+              memory: "128Mi"
+
         - name: kaniko-build
           image: gcriokaniko/executor:v1.23.2-slim
           imagePullPolicy: IfNotPresent
@@ -163,6 +188,8 @@ spec:
               mountPath: /kaniko/.docker
             - name: src
               mountPath: /workspace
+            - name: image-tar
+              mountPath: /image-tar
           resources:
             requests:
               cpu: "4"
@@ -188,6 +215,8 @@ spec:
               mountPath: /kaniko/.docker
             - name: src
               mountPath: /workspace
+            - name: image-tar
+              mountPath: /image-tar
           resources:
             requests:
               cpu: "200m"
@@ -204,4 +233,5 @@ spec:
                 path: config.json
         - name: src
           emptyDir: {}
+        # __IMAGE_TAR_VOLUME_BLOCK__
         # __GIT_SSH_VOLUME_BLOCK__

@@ -12,6 +12,8 @@ Core entrypoints:
 - `check_job.sh`: inspect or wait on one Job with useful pod/log output
 - `wait_job.sh`: blocking wait helper used by the submit/build scripts
 - `cleanup_scene.sh`: delete current and legacy-named jobs for a scene/run
+- `push_image_from_pod.sh`: recover a finished `/workspace/image.tar` from a source pod into a
+  dedicated in-cluster skopeo push job when the original push step stalls
 - `upload_local_images.sh`: stage local input imagery to the configured S3 prefix
 - `python/submit_scene_manifest.py`: invoke `submit_scene.sh` from a legacy manifest or scene
   YAML
@@ -19,8 +21,11 @@ Core entrypoints:
 
 Image build helpers live under `splat/images/`, not here:
 
-- `../images/build_images_in_k8s.sh`: canonical in-cluster Kaniko build flow; builds the
-  trainer base image first, then the thin trainer image
+- `../images/build_images_in_k8s.sh`: canonical in-cluster Kaniko build flow; defaults to the
+  repo-clone build context when clone auth is configured, falls back to S3 tarballs only when
+  clone auth is unavailable or `BUILD_CONTEXT_SOURCE=s3` is set, and builds the trainer base
+  image first, then the thin trainer image. Set `IMAGE_TAR_PVC_NAME=<pvc>` when you need the
+  generated `/workspace/image.tar` staged on a PVC instead of the pod-local `emptyDir`.
 - `../images/build_push.sh`: optional local Docker build/push helper
 
 Configs:
@@ -39,4 +44,8 @@ Namespace/secret behavior:
 Manual job templates:
 
 - k8s/jobs/export-splat.job.yaml: export Gaussian splat + upload exports to S3
-- k8s/jobs/upload-buildctx.job.yaml: upload build context tarball to S3 (for in-cluster builds)
+- k8s/jobs/push-image-from-pod.job.yaml: relay an existing `/workspace/image.tar` from a source
+  pod into a separate in-cluster skopeo push job (paired with
+  `k8s/rbac/push-image-from-pod.rbac.yaml`)
+- k8s/jobs/upload-buildctx.job.yaml: upload build context tarball to S3 for the fallback
+  in-cluster build path when repo-clone auth is unavailable

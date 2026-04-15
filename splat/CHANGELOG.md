@@ -1,5 +1,30 @@
 # Splat CHANGELOG
 
+## 2026-04-14
+
+- Keep `/workspace/image.tar` stable while allowing PVC-backed staging in the in-cluster image
+  build jobs: update
+  [splat/images/build_images_in_k8s.sh](splat/images/build_images_in_k8s.sh),
+  [splat/k8s/jobs/build-train-image.job.yaml](splat/k8s/jobs/build-train-image.job.yaml), and
+  [splat/k8s/jobs/build-colmap-image.job.yaml](splat/k8s/jobs/build-colmap-image.job.yaml) so
+  `IMAGE_TAR_PVC_NAME` renders a dedicated `image-tar` PVC volume plus the symlink setup that
+  keeps Kaniko, skopeo, and the relay helper all pointed at the same `/workspace/image.tar`
+  path.
+- Add the checked-in in-cluster image push relay:
+  [splat/scripts/push_image_from_pod.sh](splat/scripts/push_image_from_pod.sh),
+  [splat/k8s/jobs/push-image-from-pod.job.yaml](splat/k8s/jobs/push-image-from-pod.job.yaml),
+  and
+  [splat/k8s/rbac/push-image-from-pod.rbac.yaml](splat/k8s/rbac/push-image-from-pod.rbac.yaml),
+  then cover the rendered relay manifests in
+  [tests/test_helper_scripts_splat_builds.py](tests/test_helper_scripts_splat_builds.py) so
+  stalled `skopeo-push` builds can be recovered fully in-cluster.
+- Lower the stale server-side scene-runner COLMAP and trainer memory limits from `19661Mi` to
+  `19660Mi` in [splat/k8s/jobs/scene-runner.job.yaml](splat/k8s/jobs/scene-runner.job.yaml) so
+  `submit_scene.sh --server` stays under the cluster's 1.2 request-to-limit Gatekeeper policy,
+  and extend
+  [tests/test_helper_scripts_splat_builds.py](tests/test_helper_scripts_splat_builds.py) with a
+  ratio-based rendered `runner.yaml` assertion.
+
 ## 2026-04-13
 
 - Normalize the block-prefix helper's local KML directory guidance in

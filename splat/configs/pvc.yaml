@@ -13,4 +13,4 @@ spec:
   storageClassName: rook-cephfs-pacific
   resources:
     requests:
-      storage: 200Gi
+      storage: 5Ti

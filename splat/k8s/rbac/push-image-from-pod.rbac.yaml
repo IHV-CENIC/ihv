@@ -1,0 +1,37 @@
+# RBAC for the in-cluster image-tar relay job.
+#
+# The relay runs in `__K8S_NAMESPACE__` but may need to exec into a source pod that lives in
+# `__SOURCE_NAMESPACE__`, so the RoleBinding targets the source namespace and binds the service
+# account back to the relay namespace.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: splat-image-tar-pusher
+  namespace: __K8S_NAMESPACE__
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: splat-image-tar-pusher-source
+  namespace: __SOURCE_NAMESPACE__
+rules:
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "list"]
+  - apiGroups: [""]
+    resources: ["pods/exec"]
+    verbs: ["create"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: splat-image-tar-pusher-source
+  namespace: __SOURCE_NAMESPACE__
+subjects:
+  - kind: ServiceAccount
+    name: splat-image-tar-pusher
+    namespace: __K8S_NAMESPACE__
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: splat-image-tar-pusher-source

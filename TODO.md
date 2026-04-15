@@ -65,209 +65,51 @@
     successful and does not introduce new issues; don't skip refactors just because they are
     large or touch multiple modules - these are often the most valuable opportunities for
     improvement, so approach them methodically and with a focus on quality and maintainability.
-  - [x] splat scene submit apply/wait cleanup - consolidate the repeated `kubectl apply` plus
-        optional wait flow in `splat/scripts/submit_scene.sh` around shared shell helpers,
-        preserve the current rendered file layout and operator-facing status messages, and keep
-        the focused splat helper regression slice green (`21 passed`).
-    - No new TODO/FIXME-style placeholder markers were introduced in `splat/` or `tests/`
-      during this slice; the current placeholder hits remain intentional helper/test behavior
-      descriptions plus deferred `splat/3dgrut` notes.
-  - [x] splat scene submit input validation cleanup - consolidate the repeated COLMAP input and
-        preset validation between the local and server paths in
-        `splat/scripts/submit_scene.sh`, preserve the current error text and stage-gating
-        semantics, and keep the focused splat helper regression slice green (`21 passed`).
-    - No new TODO/FIXME-style placeholder markers were introduced in `splat/scripts/` or
-      `tests/` during this slice; the current placeholder hits remain intentional helper/test
-      behavior descriptions.
-  - [x] splat scene manifest staging cleanup - consolidate the repeated local and server
-        manifest staging lines in `splat/scripts/submit_scene.sh` around a shared staging
-        helper, preserve the current tmpdir layout and `RENDER_ONLY=1` output, and keep the
-        focused splat helper regression slice green (`21 passed`).
-    - No new TODO/FIXME-style placeholder markers were introduced in
-      `splat/scripts/submit_scene.sh` or `tests/test_helper_scripts_splat_builds.py` during
-      this slice; the current matches remain intentional helper/test placeholder wording.
-  - [x] splat scene render helper cleanup - consolidate the shared perl-plus-sed manifest
-        rendering flow between `render_local()` and `render_server()` in
-        `splat/scripts/submit_scene.sh`, preserve the current image-pull-secret and
-        node-affinity injection behavior, and keep the focused splat helper regression slice
-        green (`21 passed`).
-    - No new TODO/FIXME-style placeholder markers were introduced in
-      `splat/scripts/submit_scene.sh` or `tests/test_helper_scripts_splat_builds.py` during
-      this slice; the current matches remain intentional helper/test placeholder wording.
-  - [x] splat scene buildctx upload validation cleanup - consolidate the duplicated
-        `S3_CONTEXT_BUCKET`/`S3_CONTEXT_KEY` guard used by the local and server
-        `SUBMIT_BUILDCTX_UPLOAD_JOB=1` branches in `splat/scripts/submit_scene.sh`, preserve
-        the current error text and submit behavior, and keep the focused splat helper
-        regression slice green (`21 passed`).
-    - No new TODO/FIXME-style placeholder markers were introduced in
-      `splat/scripts/submit_scene.sh` or `tests/test_helper_scripts_splat_builds.py` during
-      this slice; the current matches remain intentional helper/test placeholder wording.
-  - [x] splat scene node selector block cleanup - consolidate the duplicated `colmap` and
-        `train` node-selector YAML block builders in `splat/scripts/submit_scene.sh` around a
-        shared helper, preserve the current indentation and render-only output, and keep the
-        focused splat helper regression slice green (`21 passed`).
-    - No new TODO/FIXME-style placeholder markers were introduced in
-      `splat/scripts/submit_scene.sh` or `tests/test_helper_scripts_splat_builds.py` during
-      this slice; the current matches remain intentional helper/test placeholder wording.
-  - [x] pytest discovery boundary cleanup - scope default pytest collection to `tests/` in
-        `pyproject.toml` so vendored `splat/3dgrut` suites with optional Torch dependencies do
-        not block the repo validation pass, document the repo-wide `pytest -W error` workflow
-        in `README.md`, and keep the broad test/lint checks green.
-    - [x] changed-file coverage cleanup - add direct branch coverage for the low changed-file
-          splat CLI helpers and sorter assignment/parsing/runtime/discovery modules so the
-          changed Python file set clears the 80% coverage threshold, and keep the full repo
-          validation pass green.
-  - [x] splat scene render arg cleanup - consolidate the small mode-specific
-        `SCENE_RENDER_SED_ARGS` append blocks in `splat/scripts/submit_scene.sh` around a
-        shared helper, preserve the current placeholder substitutions and render output, fix
-        the rendered node-selector newline regression, and keep the focused splat helper
-        regression slice green (`43 passed`).
-    - No new TODO/FIXME-style placeholder markers were introduced in
-      `splat/scripts/submit_scene.sh` or `tests/test_helper_scripts_splat_builds.py` during
-      this slice; the current placeholder hits remain the unrelated deferred `splat/3dgrut`
-      notes.
-  - [x] splat scene perl replacement cleanup - consolidate the small mode-specific perl
-        replacement strings between `render_local()` and `render_server()` in
-        `splat/scripts/submit_scene.sh` around a shared helper, preserve the current
-        image-pull-secret and node-affinity substitutions, and keep the focused splat helper
-        regression slice green (`43 passed`).
-    - No new TODO/FIXME-style placeholder markers were introduced in
-      `splat/scripts/submit_scene.sh` or `tests/test_helper_scripts_splat_builds.py` during
-      this slice; the current placeholder hits remain the unrelated deferred `splat/3dgrut`
-      notes.
-  - [x] splat scene render mode helper cleanup - consolidate the remaining two-step
-        `build_scene_render_sed_args_common` plus mode-append plus perl-script handoff in
-        `render_local()` and `render_server()` behind a shared mode-aware render helper in
-        `splat/scripts/submit_scene.sh`, preserve the current local/server manifest output, and
-        keep the focused splat helper regression slice green (`47 passed`).
-    - No new TODO/FIXME-style placeholder markers were introduced in
-      `splat/scripts/submit_scene.sh` or `tests/test_helper_scripts_splat_builds.py` during
-      this slice; the current placeholder hits remain the unrelated deferred `splat/3dgrut`
-      notes.
-  - [x] splat scene buildctx submit helper cleanup - consolidate the duplicated local and
-        server `SUBMIT_BUILDCTX_UPLOAD_JOB=1` submission branches in
-        `splat/scripts/submit_scene.sh` around a shared staged-manifest helper, preserve the
-        current validation gate and local wait behavior, and keep the focused splat helper
-        regression slice green (`47 passed`).
-    - No new TODO/FIXME-style placeholder markers were introduced in
-      `splat/scripts/submit_scene.sh` or `tests/test_helper_scripts_splat_builds.py` during
-      this slice; the current placeholder hits remain the unrelated deferred `splat/3dgrut`
-      notes.
-  - [x] splat scene optional staged job helper cleanup - consolidate the duplicated local
-        COLMAP/train staged-job branches in `splat/scripts/submit_scene.sh` around a shared
-        helper, preserve the current job gating and wait behavior, and keep the focused splat
-        helper regression slice green (`47 passed`).
-    - No new TODO/FIXME-style placeholder markers were introduced in
-      `splat/scripts/submit_scene.sh` or `tests/test_helper_scripts_splat_builds.py` during
-      this slice; the current placeholder hits remain the unrelated deferred `splat/3dgrut`
-      notes.
-  - [x] splat scene manifest list helper cleanup - consolidate the duplicated local/server
-        template and staged-file lists passed to `stage_submit_scene_manifests` in
-        `splat/scripts/submit_scene.sh` behind a shared mode-aware staging helper, preserve the
-        current staged filenames and render-only output, and keep the focused splat helper
-        regression slice green (`49 passed`).
-    - No new TODO/FIXME-style placeholder markers were introduced in
-      `splat/scripts/submit_scene.sh` or `tests/test_helper_scripts_splat_builds.py` during
-      this slice; the current placeholder hits remain the unrelated deferred `splat/3dgrut`
-      notes.
-  - [x] splat scene render wrapper cleanup - remove the thin `render_local()` and
-        `render_server()` wrappers from `splat/scripts/submit_scene.sh` by teaching the shared
-        manifest staging helper to call `render_scene_manifest_for_mode()` directly, preserve
-        the current render output, and keep the focused splat helper regression slice green
-        (`49 passed`).
-    - No new TODO/FIXME-style placeholder markers were introduced in
-      `splat/scripts/submit_scene.sh` or `tests/test_helper_scripts_splat_builds.py` during
-      this slice; the current placeholder hits remain the unrelated deferred `splat/3dgrut`
-      notes.
-  - [x] splat scene mode dispatch cleanup - consolidate the top-level local and server submit
-        flows in `splat/scripts/submit_scene.sh` around explicit mode-dispatch helpers,
-        preserve the current render-only output and server tracking messages, and keep the
-        focused splat helper regression slice green (`49 passed`).
-    - No new TODO/FIXME-style placeholder markers were introduced in
-      `splat/scripts/submit_scene.sh` or `tests/test_helper_scripts_splat_builds.py` during
-      this slice; the current placeholder hits remain the unrelated deferred `splat/3dgrut`
-      notes.
-  - [x] splat scene server tracking message cleanup - consolidate the repeated
-        `scene-runner-${SCENE_ID_K8S}-${RUN_ID_K8S}` tracking lines in
-        `splat/scripts/submit_scene.sh` around a shared helper, preserve the current operator
-        guidance text, and keep the focused splat helper regression slice green
-        (`50     passed`).
-    - No new TODO/FIXME-style placeholder markers were introduced in
-      `splat/scripts/submit_scene.sh` or `tests/test_helper_scripts_splat_builds.py` during
-      this slice; the current placeholder hits remain the unrelated deferred `splat/3dgrut`
-      notes.
-  - [x] splat scene local job state helper cleanup - consolidate the local-mode `job_wait_mode`
-        plus staged job-name setup in `splat/scripts/submit_scene.sh` around a shared helper,
-        preserve the current stderr job summary and wait behavior, and keep the focused splat
-        helper regression slice green (`51 passed`).
-    - No new TODO/FIXME-style placeholder markers were introduced in
-      `splat/scripts/submit_scene.sh` or `tests/test_helper_scripts_splat_builds.py` during
-      this slice; the current placeholder hits remain the unrelated deferred `splat/3dgrut`
-      notes.
-  - [x] splat scene local pipeline submit helper cleanup - consolidate the local-mode PVC
-        apply, job summary, and staged job submission cluster in
-        `splat/scripts/submit_scene.sh` around a shared helper, preserve the current wait
-        behavior and stderr summary output, and keep the focused splat helper regression slice
-        green (`52 passed`).
-    - No new TODO/FIXME-style placeholder markers were introduced in
-      `splat/scripts/submit_scene.sh` or `tests/test_helper_scripts_splat_builds.py` during
-      this slice; the current placeholder hits remain the unrelated deferred `splat/3dgrut`
-      notes.
-  - [x] splat scene render-only helper cleanup - consolidate the local-mode `RENDER_ONLY`
-        manifest-output branch in `splat/scripts/submit_scene.sh` around a shared helper,
-        preserve the current stdout manifest and stderr location message, and keep the focused
-        splat helper regression slice green (`53 passed`).
-    - No new TODO/FIXME-style placeholder markers were introduced in
-      `splat/scripts/submit_scene.sh` or `tests/test_helper_scripts_splat_builds.py` during
-      this slice; the current placeholder hits remain the unrelated deferred `splat/3dgrut`
-      notes.
-  - [x] splat scene server manifest apply helper cleanup - consolidate the server-side staged
-        `rbac.yaml` and `runner.yaml` apply steps in `splat/scripts/submit_scene.sh` around a
-        shared helper, preserve the current manifest order and operator-visible tracking flow,
-        and keep the focused splat helper regression slice green (`54 passed`).
-    - No new TODO/FIXME-style placeholder markers were introduced in
-      `splat/scripts/submit_scene.sh` or `tests/test_helper_scripts_splat_builds.py` during
-      this slice; the current placeholder hits remain the unrelated deferred `splat/3dgrut`
-      notes.
-  - [x] splat scene server submission helper cleanup - consolidate the remaining server-mode
-        manifest staging, optional buildctx submission, and status output flow in
-        `splat/scripts/submit_scene.sh` around a shared helper, preserve the current operator
-        guidance text and manifest order, and keep the focused splat helper regression slice
-        green (`55 passed`).
-    - No new TODO/FIXME-style placeholder markers were introduced in
-      `splat/scripts/submit_scene.sh` or `tests/test_helper_scripts_splat_builds.py` during
-      this slice; the current placeholder hits remain the unrelated deferred `splat/3dgrut`
-      notes.
-  - [x] splat scene optional buildctx helper cleanup - consolidate the remaining local/server
-        `SUBMIT_BUILDCTX_UPLOAD_JOB` gates in `splat/scripts/submit_scene.sh` around a shared
-        helper, preserve the current local/server buildctx behavior, and keep the focused splat
-        helper regression slice green (`56 passed`).
-    - No new TODO/FIXME-style placeholder markers were introduced in
-      `splat/scripts/submit_scene.sh` or `tests/test_helper_scripts_splat_builds.py` during
-      this slice; the current placeholder hits remain the unrelated deferred `splat/3dgrut`
-      notes.
-  - [x] splat scene local submission helper cleanup - consolidate the remaining local-mode
-        staging, render-only, state-prep, submit, and completion flow in
-        `splat/scripts/submit_scene.sh` around a shared helper, preserve the current stdout and
-        stderr behavior, and keep the focused splat helper regression slice green
-        (`57     passed`).
-    - No new TODO/FIXME-style placeholder markers were introduced in
-      `splat/scripts/submit_scene.sh` or `tests/test_helper_scripts_splat_builds.py` during
-      this slice; the current placeholder hits remain the unrelated deferred `splat/3dgrut`
-      notes.
-  - [x] splat scene mode wrapper cleanup - remove the remaining thin
-        `submit_scene_local_mode()` and `submit_scene_server_mode()` wrappers from
-        `splat/scripts/submit_scene.sh` by routing the bottom-level mode dispatch directly to
-        the shared runner helpers, preserve the current mode validation and stdout/stderr
-        behavior, and keep the focused splat helper regression slice green (`57 passed`).
-    - No new TODO/FIXME-style placeholder markers were introduced in
-      `splat/scripts/submit_scene.sh` or `tests/test_helper_scripts_splat_builds.py` during
-      this slice; the current placeholder hits remain the unrelated deferred `splat/3dgrut`
-      notes.
   - [/] splat scene namespace flow cleanup - remove the redundant global `namespace` alias in
     `splat/scripts/submit_scene.sh` and route `K8S_NAMESPACE` directly into the shared
     runner/apply helpers where needed, preserve the current secret sync and apply behavior, and
     keep the focused splat helper regression slice green.
+  - [x] splat scene-runner memory ratio cleanup - update `splat/k8s/jobs/scene-runner.job.yaml`
+        so the server-submitted COLMAP and trainer Jobs use the policy-safe `19660Mi` limit
+        instead of the stale `19661Mi` value, extend
+        `tests/test_helper_scripts_splat_builds.py` with a ratio-based `runner.yaml` regression
+        assertion, and keep the focused server-mode slice green (`1 passed`).
+    - No new TODO/FIXME-style placeholder markers were introduced in
+      `splat/k8s/jobs/scene-runner.job.yaml` or `tests/test_helper_scripts_splat_builds.py`
+      during this slice; the current placeholder hits remain the unrelated deferred
+      `splat/3dgrut` notes.
+      - [x] splat in-cluster image push relay - add `splat/scripts/push_image_from_pod.sh` with
+            companion manifests `splat/k8s/jobs/push-image-from-pod.job.yaml` and
+            `splat/k8s/rbac/push-image-from-pod.rbac.yaml` so finished `/workspace/image.tar`
+            artifacts can be re-pushed in-cluster when the original `skopeo-push` step stalls,
+            extend `tests/test_helper_scripts_splat_builds.py` with relay-manifest coverage,
+            and document the recovery flow in `splat/README.md` plus `splat/scripts/README.md`
+            (`4 passed`).
+        - Operational note: the `20260414-rebuild3` publish attempt later hit a registry-side
+          HTTP 500 during blob upload; if the source pod is deleted before the relay Job
+          finishes, a replacement pod will be stuck in `PodInitializing` because it can no
+          longer re-read `/workspace/image.tar` from the source. Keep the source pod alive
+          until the relay Job completes, or stage the tarball on a PVC if retries are needed.
+        - Follow-up: the latest rerun also failed with `disk quota exceeded` while writing
+          `/workspace/image.tar`, and the direct registry inspect still returned
+          `manifest unknown`, so the trainer tag is not published yet.
+        - Follow-up: the shared `image-tar` PVC has been expanded to 5Ti, and a fresh trainer
+          publish rerun is now running as `build-colmap-20260415-064011`.
+  - [x] splat colmap repo-clone staging fix - update
+        `splat/k8s/jobs/build-colmap-image.job.yaml` so the repo-clone `stage-context` init
+        container stages `pipeline_common.sh` and `colmap_helpers.sh` alongside the existing
+        COLMAP files, extend `tests/test_helper_scripts_splat_builds.py` with a focused
+        template regression check, and keep the targeted build helper slice green (`5 passed`).
+    - No new TODO/FIXME-style placeholder markers were introduced in
+      `splat/k8s/jobs/build-colmap-image.job.yaml` or
+      `tests/test_helper_scripts_splat_builds.py` during this slice; the current placeholder
+      hits remain the unrelated deferred `splat/3dgrut` notes.
+    - [x] splat PVC-backed image tar staging - update `splat/images/build_images_in_k8s.sh`,
+          `splat/k8s/jobs/build-train-image.job.yaml`, and
+          `splat/k8s/jobs/build-colmap-image.job.yaml` so `/workspace/image.tar` can be staged
+          on a dedicated `image-tar` volume backed by `IMAGE_TAR_PVC_NAME` without changing the
+          existing Kaniko/skopeo/relay path; extend `tests/test_helper_scripts_splat_builds.py`
+          with default and PVC-backed render coverage.
 
 - [/] add sphinx/google-style docstrings to all modules, classes, and functions across the
   codebase; ensure that all functions and classes have clear and comprehensive docstrings that

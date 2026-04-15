@@ -1,0 +1,110 @@
+# Relay a completed in-cluster `image.tar` into a separate skopeo-only push job.
+#
+# This is the recovery path for builds that completed Kaniko (`/workspace/image.tar` exists)
+# but got stuck in the final registry push step.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: __JOB_NAME__
+spec:
+  backoffLimit: 1
+  activeDeadlineSeconds: __POD_ACTIVE_DEADLINE_SECONDS__
+  template:
+    spec:
+      serviceAccountName: splat-image-tar-pusher
+      restartPolicy: Never
+      initContainers:
+        - name: fetch-image-tar
+          image: __KUBECTL_IMAGE__
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: SOURCE_NAMESPACE
+              value: "__SOURCE_NAMESPACE__"
+            - name: SOURCE_POD
+              value: "__SOURCE_POD__"
+            - name: SOURCE_CONTAINER
+              value: "__SOURCE_CONTAINER__"
+            - name: SOURCE_IMAGE_TAR_PATH
+              value: "__SOURCE_IMAGE_TAR_PATH__"
+            - name: SOURCE_WAIT_TIMEOUT_SECONDS
+              value: "__SOURCE_WAIT_TIMEOUT_SECONDS__"
+            - name: NVIDIA_VISIBLE_DEVICES
+              value: none
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              set -eu
+              deadline=$(( $(date +%s) + ${SOURCE_WAIT_TIMEOUT_SECONDS} ))
+              while true; do
+                if [ -n "${SOURCE_CONTAINER}" ]; then
+                  if kubectl -n "${SOURCE_NAMESPACE}" exec "${SOURCE_POD}" -c "${SOURCE_CONTAINER}" -- \
+                    test -r "${SOURCE_IMAGE_TAR_PATH}" 2>/dev/null; then
+                    kubectl -n "${SOURCE_NAMESPACE}" exec "${SOURCE_POD}" -c "${SOURCE_CONTAINER}" -- \
+                      cat "${SOURCE_IMAGE_TAR_PATH}" > /workspace/image.tar
+                    exit 0
+                  fi
+                else
+                  if kubectl -n "${SOURCE_NAMESPACE}" exec "${SOURCE_POD}" -- \
+                    test -r "${SOURCE_IMAGE_TAR_PATH}" 2>/dev/null; then
+                    kubectl -n "${SOURCE_NAMESPACE}" exec "${SOURCE_POD}" -- \
+                      cat "${SOURCE_IMAGE_TAR_PATH}" > /workspace/image.tar
+                    exit 0
+                  fi
+                fi
+
+                if [ "$(date +%s)" -ge "${deadline}" ]; then
+                  echo "Timed out waiting for ${SOURCE_NAMESPACE}/${SOURCE_POD}:${SOURCE_CONTAINER:-default} ${SOURCE_IMAGE_TAR_PATH}" >&2
+                  kubectl -n "${SOURCE_NAMESPACE}" get pod "${SOURCE_POD}" -o wide >&2 || true
+                  exit 1
+                fi
+
+                sleep 10
+              done
+          volumeMounts:
+            - name: workspace
+              mountPath: /workspace
+          resources:
+            requests:
+              cpu: "500m"
+              memory: "4Gi"
+              ephemeral-storage: "50Gi"
+            limits:
+              cpu: "500m"
+              memory: "4Gi"
+              ephemeral-storage: "50Gi"
+      containers:
+        - name: skopeo-push
+          image: __SKOPEO_IMAGE__
+          imagePullPolicy: IfNotPresent
+          command: ["skopeo"]
+          args:
+            - copy
+            - --dest-authfile=/kaniko/.docker/config.json
+            - --dest-compress
+            - --dest-compress-format=gzip
+            - --retry-times=10
+            - docker-archive:/workspace/image.tar:__DESTINATION_IMAGE__
+            - docker://__DESTINATION_IMAGE__
+          volumeMounts:
+            - name: docker-config
+              mountPath: /kaniko/.docker
+            - name: workspace
+              mountPath: /workspace
+          resources:
+            requests:
+              cpu: "500m"
+              memory: "4Gi"
+              ephemeral-storage: "50Gi"
+            limits:
+              cpu: "500m"
+              memory: "4Gi"
+              ephemeral-storage: "50Gi"
+      volumes:
+        - name: docker-config
+          secret:
+            secretName: __REGISTRY_SECRET_NAME__
+            items:
+              - key: .dockerconfigjson
+                path: config.json
+        - name: workspace
+          emptyDir: {}

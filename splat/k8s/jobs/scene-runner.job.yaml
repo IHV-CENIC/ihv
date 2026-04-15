@@ -203,7 +203,7 @@ spec:
                             memory: "16Gi"
                           limits:
                             cpu: "4.8"
-                            memory: "19661Mi"
+                            memory: "19660Mi"
                     volumes:
                       - name: work
                         persistentVolumeClaim:
@@ -280,7 +280,7 @@ spec:
                             nvidia.com/gpu: "${TRAIN_GPU_COUNT}"
                           limits:
                             cpu: "4.8"
-                            memory: "19661Mi"
+                            memory: "19660Mi"
                             nvidia.com/gpu: "${TRAIN_GPU_COUNT}"
                     volumes:
                       - name: work

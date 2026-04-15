@@ -18,6 +18,9 @@ set -euo pipefail
 #   TAG                        image tag (default: yyyymmdd-hhmmss)
 #   BUILD_COLMAP               set to 0 to skip building colmap-runner (default: 1)
 #   BUILD_TRAIN                set to 0 to skip building the trainer base + final images (default: 1)
+#   BUILD_CONTEXT_SOURCE       build context selector: auto (default), git, or s3
+#                              auto prefers repo clone when clone auth is configured and only
+#                              falls back to S3 when clone auth is unavailable
 #   TRAIN_CONTEXT_SUBPATH       trainer build context subdir (default: splat/images/splat-trainer)
 #   TRAIN_BASE_DOCKERFILE       trainer base Dockerfile under TRAIN_CONTEXT_SUBPATH (default: Dockerfile)
 #   TRAIN_DOCKERFILE            thin trainer Dockerfile under TRAIN_CONTEXT_SUBPATH (default: Dockerfile.patch)
@@ -27,10 +30,16 @@ set -euo pipefail
 #   GIT_CLONE_SSH_SECRET_NAME  secret with key: id_ed25519 for SSH clone auth
 #   GIT_CLONE_SSH_PORT         SSH port for GitLab (default: 30622)
 #   S3_SECRET_NAME             secret with keys: AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, S3_ENDPOINT_URL (default: s3-credentials)
-#   S3_CONTEXT_BUCKET          if set, fetch build context tarball from S3 instead of git
-#   S3_CONTEXT_KEY             S3 key for the tarball (e.g. buildctx/splat-ctx.tgz)
+#   S3_CONTEXT_BUCKET          when BUILD_CONTEXT_SOURCE resolves to s3, fetch build context
+#                              tarball from this bucket instead of cloning the repo
+#   S3_CONTEXT_KEY             when BUILD_CONTEXT_SOURCE resolves to s3, use this tarball
+#                              key (e.g. buildctx/splat-ctx.tgz)
+#   COLMAP_S3_CONTEXT_KEY      optional S3 override for the COLMAP tarball when using s3 mode
 #   Trainer repo-clone builds use `splat/images/splat-trainer`; S3 trainer tarballs are
 #   extracted at the archive root. Colmap keeps using `splat/`.
+#   IMAGE_TAR_PVC_NAME         optional PVC name used to store `/workspace/image.tar` off the
+#                              build context volume while preserving the same in-pod path for
+#                              skopeo and relay recovery
 #   KANIKO_REGISTRY_MIRROR     registry mirror for Docker Hub pulls (default: mirror.gcr.io)
 #   KANIKO_IMAGE_DOWNLOAD_RETRY retry count for base image pulls (default: 3)
 #   SKOPEO_IMAGE               image used for the registry push step (default: quay.io/skopeo/stable:v1.21.0)
@@ -58,6 +67,7 @@ require K8S_NAMESPACE
 require REGISTRY_REPO
 
 REGISTRY_SECRET_NAME="${REGISTRY_SECRET_NAME:-gitlab-registry-push}"
+BUILD_CONTEXT_SOURCE="${BUILD_CONTEXT_SOURCE:-auto}"
 GIT_CLONE_URL="${GIT_CLONE_URL:-git@gitlab.nrp-nautilus.io:ihv-cenic1/ihv.git}"
 GIT_CLONE_REF="${GIT_CLONE_REF:-main}"
 GIT_CLONE_SECRET_NAME="${GIT_CLONE_SECRET_NAME:-}"
@@ -66,6 +76,7 @@ GIT_CLONE_SSH_PORT="${GIT_CLONE_SSH_PORT:-30622}"
 S3_SECRET_NAME="${S3_SECRET_NAME:-s3-credentials}"
 S3_CONTEXT_BUCKET="${S3_CONTEXT_BUCKET:-}"
 S3_CONTEXT_KEY="${S3_CONTEXT_KEY:-}"
+COLMAP_S3_CONTEXT_KEY="${COLMAP_S3_CONTEXT_KEY:-}"
 KANIKO_REGISTRY_MIRROR="${KANIKO_REGISTRY_MIRROR:-mirror.gcr.io}"
 KANIKO_IMAGE_DOWNLOAD_RETRY="${KANIKO_IMAGE_DOWNLOAD_RETRY:-3}"
 SKOPEO_IMAGE="${SKOPEO_IMAGE:-quay.io/skopeo/stable:v1.21.0}"
@@ -77,18 +88,77 @@ WAIT_FOR_COMPLETION="${WAIT_FOR_COMPLETION:-1}"
 TRAIN_CONTEXT_SUBPATH="${TRAIN_CONTEXT_SUBPATH:-splat/images/splat-trainer}"
 TRAIN_BASE_DOCKERFILE="${TRAIN_BASE_DOCKERFILE:-Dockerfile}"
 TRAIN_DOCKERFILE="${TRAIN_DOCKERFILE:-Dockerfile.patch}"
+IMAGE_TAR_PVC_NAME="${IMAGE_TAR_PVC_NAME:-}"
 
-if [[ -n "${S3_CONTEXT_BUCKET}" || -n "${S3_CONTEXT_KEY}" ]]; then
+require_s3_build_context() {
 	if [[ -z "${S3_CONTEXT_BUCKET}" || -z "${S3_CONTEXT_KEY}" ]]; then
 		echo "If using S3 build context, set both S3_CONTEXT_BUCKET and S3_CONTEXT_KEY" >&2
 		exit 2
 	fi
-	# Disable git clone when S3 build context is provided.
-	GIT_CLONE_URL=""
-	GIT_CLONE_REF=""
-	# S3 trainer tarballs are scoped to the trainer files themselves, so the archive root
-	# becomes the build context when Kaniko extracts it.
-	TRAIN_CONTEXT_SUBPATH=""
+}
+
+resolve_build_context_source() {
+	case "${BUILD_CONTEXT_SOURCE}" in
+	auto)
+		if [[ -n "${GIT_CLONE_SSH_SECRET_NAME}" || -n "${GIT_CLONE_SECRET_NAME}" ]]; then
+			printf 'git\n'
+			return 0
+		fi
+		if [[ -n "${S3_CONTEXT_BUCKET}" || -n "${S3_CONTEXT_KEY}" ]]; then
+			require_s3_build_context
+			printf 's3\n'
+			return 0
+		fi
+		echo "No build context source available. Set GIT_CLONE_SSH_SECRET_NAME or GIT_CLONE_SECRET_NAME for repo-clone builds, or set BUILD_CONTEXT_SOURCE=s3 with S3_CONTEXT_BUCKET and S3_CONTEXT_KEY." >&2
+		exit 2
+		;;
+	git)
+		if [[ -z "${GIT_CLONE_URL}" ]]; then
+			echo "BUILD_CONTEXT_SOURCE=git requires GIT_CLONE_URL" >&2
+			exit 2
+		fi
+		if [[ -z "${GIT_CLONE_SSH_SECRET_NAME}" && -z "${GIT_CLONE_SECRET_NAME}" ]]; then
+			echo "BUILD_CONTEXT_SOURCE=git requires GIT_CLONE_SSH_SECRET_NAME or GIT_CLONE_SECRET_NAME for this repo" >&2
+			exit 2
+		fi
+		printf 'git\n'
+		;;
+	s3)
+		require_s3_build_context
+		printf 's3\n'
+		;;
+	*)
+		echo "Unsupported BUILD_CONTEXT_SOURCE: ${BUILD_CONTEXT_SOURCE} (expected auto, git, or s3)" >&2
+		exit 2
+		;;
+	esac
+}
+
+build_context_source="$(resolve_build_context_source)"
+active_s3_context_bucket=""
+active_train_s3_context_key=""
+active_colmap_s3_context_key=""
+
+case "${build_context_source}" in
+	git)
+		echo "Using git clone build context: ${GIT_CLONE_URL}" >&2
+		;;
+	s3)
+		# Disable repo clone when the S3 fallback path is selected.
+		GIT_CLONE_URL=""
+		GIT_CLONE_REF=""
+		# S3 trainer tarballs are scoped to the trainer files themselves, so the archive root
+		# becomes the build context when Kaniko extracts it.
+		TRAIN_CONTEXT_SUBPATH=""
+		active_s3_context_bucket="${S3_CONTEXT_BUCKET}"
+		active_train_s3_context_key="${S3_CONTEXT_KEY}"
+		active_colmap_s3_context_key="${COLMAP_S3_CONTEXT_KEY:-${S3_CONTEXT_KEY}}"
+		echo "Using S3 build context fallback: s3://${S3_CONTEXT_BUCKET}/${S3_CONTEXT_KEY}" >&2
+		;;
+esac
+
+if [[ -n "${IMAGE_TAR_PVC_NAME}" ]]; then
+	echo "Using PVC-backed image tar staging: ${IMAGE_TAR_PVC_NAME}" >&2
 fi
 
 
@@ -178,19 +248,26 @@ render() {
 	local build_args_block="$6"
 	local s3_context_key="$7"
 	local context_path="/workspace"
+	local image_tar_path="/image-tar/${job_name}/image.tar"
+	local image_tar_volume_block=$'        - name: image-tar\n          emptyDir: {}'
+	if [[ -n "${IMAGE_TAR_PVC_NAME}" ]]; then
+		image_tar_volume_block=$'        - name: image-tar\n          persistentVolumeClaim:\n            claimName: '"${IMAGE_TAR_PVC_NAME}"
+	fi
 	if [[ -n "${context_subpath}" ]]; then
 		context_path="/workspace/${context_subpath}"
 	fi
 	# Use Python for templating because macOS/BSD sed can't safely replace
 	# multi-line blocks (e.g. build args) in-place.
 	KANIKO_CONTEXT="${context_path}" \
+	IMAGE_TAR_PATH="${image_tar_path}" \
+	IMAGE_TAR_VOLUME_BLOCK="${image_tar_volume_block}" \
 	CONTEXT_SUBPATH="${context_subpath}" \
 		REGISTRY_SECRET_NAME="${REGISTRY_SECRET_NAME}" \
 		GIT_CLONE_URL="${GIT_CLONE_URL}" \
 		GIT_CLONE_REF="${GIT_CLONE_REF}" \
 		GIT_AUTH_ENV_BLOCK="${git_auth_env_block}" \
 		S3_SECRET_NAME="${S3_SECRET_NAME}" \
-		S3_CONTEXT_BUCKET="${S3_CONTEXT_BUCKET}" \
+		S3_CONTEXT_BUCKET="${active_s3_context_bucket}" \
 		S3_CONTEXT_KEY="${s3_context_key}" \
 		KANIKO_REGISTRY_MIRROR="${KANIKO_REGISTRY_MIRROR}" \
 		KANIKO_IMAGE_DOWNLOAD_RETRY="${KANIKO_IMAGE_DOWNLOAD_RETRY}" \
@@ -220,6 +297,7 @@ repls = {
 	"__KANIKO_IMAGE_DOWNLOAD_RETRY__": os.environ.get("KANIKO_IMAGE_DOWNLOAD_RETRY", ""),
 	"__SKOPEO_IMAGE__": os.environ.get("SKOPEO_IMAGE", ""),
     "__DOCKERFILE__": dockerfile,
+	"__IMAGE_TAR_PATH__": os.environ.get("IMAGE_TAR_PATH", ""),
 }
 
 for key, value in repls.items():
@@ -229,6 +307,7 @@ git_ssh_volume_block = os.environ.get("GIT_SSH_VOLUME_BLOCK", "")
 git_ssh_volume_mount_block = os.environ.get("GIT_SSH_VOLUME_MOUNT_BLOCK", "")
 git_auth_block = os.environ.get("GIT_AUTH_ENV_BLOCK", "")
 kaniko_block = os.environ.get("KANIKO_BUILD_ARGS_BLOCK", "")
+image_tar_volume_block = os.environ.get("IMAGE_TAR_VOLUME_BLOCK", "")
 
 # Replace full lines (including indentation) so inserted YAML doesn't accidentally become
 # a continuation of the previous scalar (a common failure mode when injecting multi-line
@@ -236,6 +315,7 @@ kaniko_block = os.environ.get("KANIKO_BUILD_ARGS_BLOCK", "")
 text = text.replace("            # __GIT_SSH_ENV_BLOCK__", git_ssh_block.rstrip("\n"))
 text = text.replace("            # __GIT_AUTH_ENV_BLOCK__", git_auth_block.rstrip("\n"))
 text = text.replace("            # __KANIKO_BUILD_ARGS_BLOCK__", kaniko_block.rstrip("\n"))
+text = text.replace("        # __IMAGE_TAR_VOLUME_BLOCK__", image_tar_volume_block.rstrip("\n"))
 text = text.replace("        # __GIT_SSH_VOLUME_BLOCK__", git_ssh_volume_block.rstrip("\n"))
 text = text.replace("            # __GIT_SSH_VOLUME_MOUNT_BLOCK__", git_ssh_volume_mount_block.rstrip("\n"))
 
@@ -246,9 +326,9 @@ PY
 tmpdir="$(mktemp -d)"
 trap 'rm -rf "$tmpdir"' EXIT
 
-render "${root}/k8s/jobs/build-colmap-image.job.yaml" "$colmap_job" "$colmap_image" "Dockerfile" "colmap-buildctx" "" "${COLMAP_S3_CONTEXT_KEY:-${S3_CONTEXT_KEY}}" >"${tmpdir}/build-colmap.yaml"
-render "${root}/k8s/jobs/build-train-image.job.yaml" "$train_base_job" "$train_base_image" "${TRAIN_BASE_DOCKERFILE}" "${TRAIN_CONTEXT_SUBPATH}" "${train_base_build_args_block}" "${S3_CONTEXT_KEY}" >"${tmpdir}/build-train-base.yaml"
-render "${root}/k8s/jobs/build-train-image.job.yaml" "$train_job" "$train_image" "${TRAIN_DOCKERFILE}" "${TRAIN_CONTEXT_SUBPATH}" "${train_build_args_block}" "${S3_CONTEXT_KEY}" >"${tmpdir}/build-train.yaml"
+render "${root}/k8s/jobs/build-colmap-image.job.yaml" "$colmap_job" "$colmap_image" "Dockerfile" "colmap-buildctx" "" "${active_colmap_s3_context_key}" >"${tmpdir}/build-colmap.yaml"
+render "${root}/k8s/jobs/build-train-image.job.yaml" "$train_base_job" "$train_base_image" "${TRAIN_BASE_DOCKERFILE}" "${TRAIN_CONTEXT_SUBPATH}" "${train_base_build_args_block}" "${active_train_s3_context_key}" >"${tmpdir}/build-train-base.yaml"
+render "${root}/k8s/jobs/build-train-image.job.yaml" "$train_job" "$train_image" "${TRAIN_DOCKERFILE}" "${TRAIN_CONTEXT_SUBPATH}" "${train_build_args_block}" "${active_train_s3_context_key}" >"${tmpdir}/build-train.yaml"
 
 kubectl_apply_validate_args=()
 if [[ "${KUBECTL_VALIDATE}" == "false" ]]; then

@@ -26,6 +26,10 @@ BLOCKS_PREFIXES_PATH = REPO_ROOT / "splat" / "scripts" / "storage" / "blocks_pre
 EXTRACT_VIDEO_FRAMES_PATH = (
     REPO_ROOT / "splat" / "scripts" / "python" / "extract_video_frames.py"
 )
+PUSH_IMAGE_FROM_POD_SCRIPT_PATH = REPO_ROOT / "splat" / "scripts" / "push_image_from_pod.sh"
+PUSH_IMAGE_FROM_POD_JOB_PATH = (
+    REPO_ROOT / "splat" / "k8s" / "jobs" / "push-image-from-pod.job.yaml"
+)
 SCENE_ENV_PATH = REPO_ROOT / "splat" / "scripts" / "scene_env.sh"
 SUBMIT_SCENE_MANIFEST_PATH = (
     REPO_ROOT / "splat" / "scripts" / "python" / "submit_scene_manifest.py"

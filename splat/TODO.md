@@ -116,8 +116,19 @@ Helper: use `./splat/scripts/check_job.sh <job> <ns>` for quick status/log tails
           actual rebuild under it by reducing dependency work, not by waiting longer.
 
 - [x] testing the splat stack:
+  - [x] keep `/workspace/image.tar` on a dedicated optional PVC-backed `image-tar` volume for
+        in-cluster image builds via `IMAGE_TAR_PVC_NAME`, so large tarball writes no longer
+        depend on the build pod's local `emptyDir` while the existing skopeo and relay flows
+        keep the same path
   - [x] align checked-in splat scene/storage defaults and README examples with the active
         `ihv-cenic` bucket so fresh validation renders target the documented P-block S3 paths
+  - [x] add a reusable in-cluster image-tar relay recovery path for stalled `skopeo-push`
+        builds via `splat/scripts/push_image_from_pod.sh` plus the companion relay Job/RBAC
+        manifests, so completed `/workspace/image.tar` artifacts can be re-pushed without
+        routing the payload through the operator laptop
+  - [x] align the server-side scene runner's embedded COLMAP/trainer memory limits with the
+        policy-safe `19660Mi` value so `submit_scene.sh --server` stops emitting the Gatekeeper
+        1.2 ratio warning
   - [x] trim the COLMAP job memory limit by 1 Mi so fresh submissions stop emitting the
         Gatekeeper 1.2 ratio warning at apply time
   - [x] add S3 sync include filters so the P-block validation scene downloads only COLMAP-ready
