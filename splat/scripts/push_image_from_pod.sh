@@ -10,7 +10,6 @@ set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="$(cd "${here}/.." && pwd)"
-wait_job_helper="${root}/scripts/wait_job.sh"
 
 # shellcheck source=./common.sh
 source "${here}/common.sh"
@@ -28,7 +27,12 @@ require DESTINATION_IMAGE
 : "${POD_ACTIVE_DEADLINE_SECONDS:=14400}"
 : "${SOURCE_WAIT_TIMEOUT_SECONDS:=7200}"
 : "${POD_WAIT_TIMEOUT_SECONDS:=14400}"
+: "${PUSH_JOB_RETRIES:=3}"
+: "${PUSH_JOB_RETRY_DELAY_SECONDS:=15}"
+: "${WAIT_JOB_HELPER:=${root}/scripts/wait_job.sh}"
 : "${SECRET_SOURCE_NAMESPACE:=$(current_kubectl_namespace)}"
+
+wait_job_helper="${WAIT_JOB_HELPER}"
 
 if [[ -z "${SOURCE_CONTAINER+x}" ]]; then
 	SOURCE_CONTAINER="skopeo-push"
@@ -43,6 +47,52 @@ ensure_secret_in_namespace "${REGISTRY_SECRET_NAME}" "${K8S_NAMESPACE}" "${SECRE
 
 tmpdir="$(mktemp -d)"
 trap 'rm -rf "${tmpdir}"' EXIT
+
+submit_push_job() {
+	local job_name="$1"
+	local job_yaml="$2"
+
+	kubectl -n "${K8S_NAMESPACE}" delete job "${job_name}" --ignore-not-found >/dev/null
+	kubectl -n "${K8S_NAMESPACE}" wait --for=delete --timeout=60s "job/${job_name}" >/dev/null 2>&1 || true
+	apply_staged_k8s_manifest "${job_yaml}" "${K8S_NAMESPACE}"
+}
+
+wait_for_push_job_completion() {
+	local job_name="$1"
+	local namespace="$2"
+	local timeout_seconds="$3"
+
+	if [[ -x "${wait_job_helper}" ]]; then
+		"${wait_job_helper}" "${job_name}" "${namespace}"
+	else
+		wait_for_relay_job "${job_name}" "${namespace}" "${timeout_seconds}"
+	fi
+}
+
+run_push_job_attempt() {
+	local job_name="$1"
+	local job_yaml="$2"
+	local attempt="$3"
+	local total_attempts="$4"
+
+	submit_push_job "${job_name}" "${job_yaml}"
+
+	if [[ "${WAIT_FOR_COMPLETION}" != "1" ]]; then
+		return 0
+	fi
+
+	if wait_for_push_job_completion "${job_name}" "${K8S_NAMESPACE}" "${POD_WAIT_TIMEOUT_SECONDS}"; then
+		return 0
+	fi
+
+	if [[ "${attempt}" -lt "${total_attempts}" ]]; then
+		echo "Push job attempt ${attempt}/${total_attempts} failed; retrying in ${PUSH_JOB_RETRY_DELAY_SECONDS}s..." >&2
+		sleep "${PUSH_JOB_RETRY_DELAY_SECONDS}"
+		return 1
+	fi
+
+	return 1
+}
 
 wait_for_relay_job() {
 	local job_name="$1"
@@ -95,16 +145,22 @@ render_placeholder_template \
 	"DESTINATION_IMAGE" "${DESTINATION_IMAGE}" >"${tmpdir}/push-image.job.yaml"
 
 apply_staged_k8s_manifest "${tmpdir}/rbac.yaml" "${K8S_NAMESPACE}"
-kubectl -n "${K8S_NAMESPACE}" delete job "${IMAGE_PUSH_JOB_NAME}" --ignore-not-found >/dev/null
-kubectl -n "${K8S_NAMESPACE}" wait --for=delete --timeout=60s "job/${IMAGE_PUSH_JOB_NAME}" >/dev/null 2>&1 || true
-apply_staged_k8s_manifest "${tmpdir}/push-image.job.yaml" "${K8S_NAMESPACE}"
+
+attempt=1
+while true; do
+	if run_push_job_attempt "${IMAGE_PUSH_JOB_NAME}" "${tmpdir}/push-image.job.yaml" "${attempt}" "${PUSH_JOB_RETRIES}"; then
+		break
+	fi
+
+	if [[ "${attempt}" -ge "${PUSH_JOB_RETRIES}" ]]; then
+		echo "Push job failed after ${PUSH_JOB_RETRIES} attempts." >&2
+		exit 1
+	fi
+
+	attempt=$((attempt + 1))
+done
 
 if [[ "${WAIT_FOR_COMPLETION}" == "1" ]]; then
-	if [[ -x "${wait_job_helper}" ]]; then
-		"${wait_job_helper}" "${IMAGE_PUSH_JOB_NAME}" "${K8S_NAMESPACE}"
-	else
-		wait_for_relay_job "${IMAGE_PUSH_JOB_NAME}" "${K8S_NAMESPACE}" "${POD_WAIT_TIMEOUT_SECONDS}"
-	fi
 	echo "Pushed ${DESTINATION_IMAGE}" >&2
 else
 	echo "Submitted in-cluster image push relay job." >&2

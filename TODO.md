@@ -18,6 +18,9 @@
 
 ## Pending Tasks
 
+- [x] registry auth guardrail - add a GitLab API v4-first registry diagnosis helper and
+      docs/tests so a `/v2` Bearer challenge is not mistaken for bad credentials.
+
 - [/] Identify all opportunities to simplify/refactor/remove redundant/overlapping functions
   across the codebase (include tests and dev tools/scripts) to reduce complexity and improve
   maintainability; update callsites to the new simplified flow and remove the old code,
@@ -68,48 +71,13 @@
   - [/] splat scene namespace flow cleanup - remove the redundant global `namespace` alias in
     `splat/scripts/submit_scene.sh` and route `K8S_NAMESPACE` directly into the shared
     runner/apply helpers where needed, preserve the current secret sync and apply behavior, and
-    keep the focused splat helper regression slice green.
-  - [x] splat scene-runner memory ratio cleanup - update `splat/k8s/jobs/scene-runner.job.yaml`
-        so the server-submitted COLMAP and trainer Jobs use the policy-safe `19660Mi` limit
-        instead of the stale `19661Mi` value, extend
-        `tests/test_helper_scripts_splat_builds.py` with a ratio-based `runner.yaml` regression
-        assertion, and keep the focused server-mode slice green (`1 passed`).
-    - No new TODO/FIXME-style placeholder markers were introduced in
-      `splat/k8s/jobs/scene-runner.job.yaml` or `tests/test_helper_scripts_splat_builds.py`
-      during this slice; the current placeholder hits remain the unrelated deferred
-      `splat/3dgrut` notes.
-      - [x] splat in-cluster image push relay - add `splat/scripts/push_image_from_pod.sh` with
-            companion manifests `splat/k8s/jobs/push-image-from-pod.job.yaml` and
-            `splat/k8s/rbac/push-image-from-pod.rbac.yaml` so finished `/workspace/image.tar`
-            artifacts can be re-pushed in-cluster when the original `skopeo-push` step stalls,
-            extend `tests/test_helper_scripts_splat_builds.py` with relay-manifest coverage,
-            and document the recovery flow in `splat/README.md` plus `splat/scripts/README.md`
-            (`4 passed`).
-        - Operational note: the `20260414-rebuild3` publish attempt later hit a registry-side
-          HTTP 500 during blob upload; if the source pod is deleted before the relay Job
-          finishes, a replacement pod will be stuck in `PodInitializing` because it can no
-          longer re-read `/workspace/image.tar` from the source. Keep the source pod alive
-          until the relay Job completes, or stage the tarball on a PVC if retries are needed.
-        - Follow-up: the latest rerun also failed with `disk quota exceeded` while writing
-          `/workspace/image.tar`, and the direct registry inspect still returned
-          `manifest unknown`, so the trainer tag is not published yet.
-        - Follow-up: the shared `image-tar` PVC has been expanded to 5Ti, and a fresh trainer
-          publish rerun is now running as `build-colmap-20260415-064011`.
-  - [x] splat colmap repo-clone staging fix - update
-        `splat/k8s/jobs/build-colmap-image.job.yaml` so the repo-clone `stage-context` init
-        container stages `pipeline_common.sh` and `colmap_helpers.sh` alongside the existing
-        COLMAP files, extend `tests/test_helper_scripts_splat_builds.py` with a focused
-        template regression check, and keep the targeted build helper slice green (`5 passed`).
-    - No new TODO/FIXME-style placeholder markers were introduced in
-      `splat/k8s/jobs/build-colmap-image.job.yaml` or
-      `tests/test_helper_scripts_splat_builds.py` during this slice; the current placeholder
-      hits remain the unrelated deferred `splat/3dgrut` notes.
-    - [x] splat PVC-backed image tar staging - update `splat/images/build_images_in_k8s.sh`,
-          `splat/k8s/jobs/build-train-image.job.yaml`, and
-          `splat/k8s/jobs/build-colmap-image.job.yaml` so `/workspace/image.tar` can be staged
-          on a dedicated `image-tar` volume backed by `IMAGE_TAR_PVC_NAME` without changing the
-          existing Kaniko/skopeo/relay path; extend `tests/test_helper_scripts_splat_builds.py`
-          with default and PVC-backed render coverage.
+    keep the focused splat helper regression slice green. - Operational note: the
+    `20260414-rebuild3` publish attempt later hit a registry-side HTTP 500 during blob upload;
+    if the source pod is deleted before the relay Job finishes, a replacement pod will be stuck
+    in `PodInitializing` because it can no longer re-read `/workspace/image.tar` from the
+    source. Keep the source pod alive until the relay Job completes, or stage the tarball on a
+    PVC if retries are needed. <-- make sure this note is recorded where it is relevant, not
+    just in the tasklist.
 
 - [/] add sphinx/google-style docstrings to all modules, classes, and functions across the
   codebase; ensure that all functions and classes have clear and comprehensive docstrings that

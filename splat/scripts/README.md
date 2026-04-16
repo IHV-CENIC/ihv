@@ -13,7 +13,9 @@ Core entrypoints:
 - `wait_job.sh`: blocking wait helper used by the submit/build scripts
 - `cleanup_scene.sh`: delete current and legacy-named jobs for a scene/run
 - `push_image_from_pod.sh`: recover a finished `/workspace/image.tar` from a source pod into a
-  dedicated in-cluster skopeo push job when the original push step stalls
+  dedicated in-cluster skopeo push job when the original push step stalls; the helper retries
+  failed push jobs with bounded backoff so transient registry disconnects can recover without
+  rerunning the build
 - `upload_local_images.sh`: stage local input imagery to the configured S3 prefix
 - `python/submit_scene_manifest.py`: invoke `submit_scene.sh` from a legacy manifest or scene
   YAML

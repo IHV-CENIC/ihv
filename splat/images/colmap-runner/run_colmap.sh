@@ -23,8 +23,8 @@ set -euo pipefail
 #   forces COLMAP's `use_gpu` switches back to `0`.
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-# shellcheck source=../splat-trainer/pipeline_common.sh
-source "${script_dir}/../splat-trainer/pipeline_common.sh"
+# shellcheck source=./pipeline_common.sh
+source "${script_dir}/pipeline_common.sh"
 # shellcheck source=./colmap_helpers.sh
 source "${script_dir}/colmap_helpers.sh"
 

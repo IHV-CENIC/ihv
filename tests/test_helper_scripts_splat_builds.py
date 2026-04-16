@@ -1702,6 +1702,9 @@ class HelperScriptSplatBuildCoverageTests(unittest.TestCase):
                         "#!/usr/bin/env bash",
                         "set -euo pipefail",
                         'capture_dir="${FAKE_CAPTURE_DIR:?}"',
+                        'if [[ -n "${FAKE_COMMAND_LOG:-}" ]]; then',
+                        '  printf "%s\n" "$*" >> "${FAKE_COMMAND_LOG}"',
+                        "fi",
                         'if [[ "${1:-}" != "-n" ]]; then',
                         "  echo 'unexpected kubectl namespace args' >&2",
                         "  exit 99",
@@ -2057,6 +2060,51 @@ class HelperScriptSplatBuildCoverageTests(unittest.TestCase):
             job_yaml,
         )
 
+    def test_push_image_from_pod_retries_failed_push_job_attempts(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            wait_helper = root / "wait_job.sh"
+            wait_state = root / "wait_attempts.txt"
+
+            wait_helper.write_text(
+                "\n".join(
+                    [
+                        "#!/usr/bin/env bash",
+                        "set -euo pipefail",
+                        'state_file="${FAKE_WAIT_COUNTER_FILE:?}"',
+                        "count=0",
+                        'if [[ -f "${state_file}" ]]; then',
+                        '  count="$(cat "${state_file}")"',
+                        "fi",
+                        'count="$((count + 1))"',
+                        'printf "%s\n" "${count}" > "${state_file}"',
+                        'if [[ "${count}" -lt 2 ]]; then',
+                        "  echo 'simulated push job failure' >&2",
+                        "  exit 1",
+                        "fi",
+                        "exit 0",
+                    ]
+                )
+                + "\n",
+                encoding="utf-8",
+            )
+            wait_helper.chmod(wait_helper.stat().st_mode | 0o111)
+
+            result, captured_yamls = self._run_push_image_from_pod(
+                {
+                    "FAKE_WAIT_COUNTER_FILE": str(wait_state),
+                    "PUSH_JOB_RETRIES": "2",
+                    "PUSH_JOB_RETRY_DELAY_SECONDS": "0",
+                    "WAIT_JOB_HELPER": str(wait_helper),
+                    "WAIT_FOR_COMPLETION": "1",
+                }
+            )
+
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn("Push job attempt 1/2 failed; retrying in 0s...", result.stderr)
+            self.assertEqual(wait_state.read_text(encoding="utf-8").strip(), "2")
+            self.assertIn("kind: Job", captured_yamls["push-image.job.yaml"])
+
     def test_push_image_from_pod_job_template_exists(self) -> None:
         template = PUSH_IMAGE_FROM_POD_JOB_PATH.read_text(encoding="utf-8")
 
@@ -2093,11 +2141,11 @@ class HelperScriptSplatBuildCoverageTests(unittest.TestCase):
 
         self.assertIn(
             "COPY images/splat-trainer/pipeline_common.sh "
-            "/opt/splat/splat-trainer/pipeline_common.sh",
+            "/opt/splat/bin/pipeline_common.sh",
             dockerfile,
         )
         self.assertIn(
-            'source "${script_dir}/../splat-trainer/pipeline_common.sh"',
+            'source "${script_dir}/pipeline_common.sh"',
             entrypoint,
         )
 

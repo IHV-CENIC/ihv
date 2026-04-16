@@ -365,6 +365,13 @@ NRP GitLab registry auth uses a Bearer challenge at `https://gitlab.nrp-nautilus
 with `service=container_registry`. Kaniko and skopeo exchange the configured credentials there
 to get a registry token, then use that token for the `/v2/` push/pull flow.
 
+If a `/v2` request returns `401`, check the `WWW-Authenticate` header before concluding the
+registry secret is wrong. A Bearer challenge from `https://gitlab.nrp-nautilus.io/jwt/auth`
+means the registry wants a scoped token exchange; it is not proof of bad credentials. The
+helper
+`python3 scripts/gitlab_registry_diagnose.py --project-path <group>/<repo> --registry-repo <group>/<repo>/<image> --tag <tag>`
+checks GitLab API v4 metadata first and then classifies the registry challenge.
+
 If you see a push log like `POST https://gitlab-registry.nrp-nautilus.io/v2/...`, that is the
 Docker Registry HTTP API endpoint used by skopeo and GitLab container registry pushes. It is
 not controlled by GitLab REST API versioning, so there is no `/api/v4` equivalent for the image
@@ -420,6 +427,10 @@ export DESTINATION_IMAGE=<registry>/<namespace>/<image>:<tag>
 
 ./splat/scripts/push_image_from_pod.sh
 ```
+
+The relay helper retries the full push job on failure by default, which helps recover from
+transient registry disconnects and dropped `skopeo` uploads. Tune the outer retry with
+`PUSH_JOB_RETRIES` (default `3`) and `PUSH_JOB_RETRY_DELAY_SECONDS` (default `15`).
 
 The trainer build now publishes a cached dependency layer as
 `<registry>/<namespace>/splat-trainer-base:<tag>` first, then builds the thin runtime image

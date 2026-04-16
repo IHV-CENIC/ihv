@@ -329,6 +329,13 @@ GitLab API v4 checks such as `GET /api/v4/projects/<path>` and
 `GET /api/v4/projects/<id>/registry/repositories` to confirm the project and registry are
 present.
 
+When a registry request returns `401`, inspect the `WWW-Authenticate` header before blaming the
+credentials. A Bearer challenge from `https://gitlab.nrp-nautilus.io/jwt/auth` means the
+registry is asking for a scoped token exchange, not that the credentials are necessarily bad.
+Use
+`python3 scripts/gitlab_registry_diagnose.py --project-path <group>/<repo> --registry-repo <group>/<repo>/<image> --tag <tag>`
+to check GitLab API v4 metadata first and treat a `/v2` Bearer challenge as an auth handshake.
+
 If the logs mention `POST https://gitlab-registry.nrp-nautilus.io/v2/...`, that is the Docker
 Registry HTTP API used for image push/pull. It is expected registry behavior, not a GitLab REST
 endpoint, and it cannot be switched to `/api/v4`. For NRP GitLab, the registry challenge is a

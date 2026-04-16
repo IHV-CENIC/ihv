@@ -1,5 +1,24 @@
 # Changelog
 
+## 2026-04-16
+
+- **GitLab registry diagnosis guardrail**: Add
+  [scripts/gitlab_registry_diagnose.py](scripts/gitlab_registry_diagnose.py) plus focused tests
+  in [tests/test_gitlab_registry_diagnose.py](tests/test_gitlab_registry_diagnose.py) to make
+  GitLab API v4 the first stop for registry metadata checks and classify `/v2` Bearer
+  challenges correctly; refresh [README.md](README.md) and [splat/README.md](splat/README.md)
+  with the auth-handshake guidance.
+- **Splat colmap runner path normalization**: Change
+  [splat/images/colmap-runner/run_colmap.sh](splat/images/colmap-runner/run_colmap.sh) and
+  [splat/images/colmap-runner/Dockerfile](splat/images/colmap-runner/Dockerfile) so the shared
+  `pipeline_common.sh` helper is sourced from `/opt/splat/bin`, and update
+  [tests/test_helper_scripts_splat_builds.py](tests/test_helper_scripts_splat_builds.py) to
+  match the corrected layout.
+- **Splat push relay retries**: Extend
+  [splat/scripts/push_image_from_pod.sh](splat/scripts/push_image_from_pod.sh) to retry failed
+  in-cluster relay jobs with bounded backoff and document the recovery flow in
+  [splat/scripts/README.md](splat/scripts/README.md) and [splat/README.md](splat/README.md).
+
 ## 2026-04-14
 
 - **Splat PVC-backed image tar staging**: Update
