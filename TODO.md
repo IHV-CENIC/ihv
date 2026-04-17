@@ -16,6 +16,10 @@
 
 ## Pending Tasks
 
+- [ ] normalize the markdown formatting/rules between auto-format on save, prettier,
+      markdownlint, the various markdown formatting/linting scripts and checks. We have been
+      wasting too much time stamping down races between formatters and linters.
+
 [x] harden sorter exiftool warning handling - let the unsorted-media sorter accept warning exit
 codes from ExifTool when it still returns usable GPS or capture-date data, so the nightly
 CronJob and manual Job both keep parsing large Insta360 and M3M videos.

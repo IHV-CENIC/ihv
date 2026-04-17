@@ -506,6 +506,9 @@
   asset ConfigMap, keep the focused helper-script regression slice green (`2 passed`), and
   successfully relaunch the ad hoc in-cluster sorter as Job `ihv-sort-unsorted-20260412230702`
   in namespace `ihv-cenic`.
+- **Sorter in-cluster import path fix**: Export `PYTHONPATH=/work/repo` in the ad hoc and
+  nightly sorter pod entrypoints so `scripts.ihv_sorter.kmz_source` and the sorter entrypoint
+  can import the shared helper package when they are executed by file path inside the pod.
 - **Sorter destination-path builder split**: Move the duplicated `IHV_BLOCKS/...` path assembly
   out of the set-level and chunk-level destination helpers in
   `scripts/ihv_sorter/set_reports.py` into one shared builder, preserve the current folder-set

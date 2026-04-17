@@ -462,6 +462,9 @@ Then point the launcher at that tag, or at the registry URL where you pushed it:
 SORTER_IMAGE=ihv-sort-unsorted:latest bash scripts/trigger_sort_unsorted_job.sh
 ```
 
+The in-cluster launcher exports `PYTHONPATH=/work/repo` inside the pod, so the helper scripts
+can import the shared `scripts.ihv_sorter` package when they are executed by file path.
+
 The sorter tolerates ExifTool warning exit codes when usable GPS or capture-date data is still
 present, which helps large Insta360 and M3M video files parse cleanly even when ExifTool emits
 minor warnings.

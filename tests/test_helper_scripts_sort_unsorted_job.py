@@ -274,6 +274,14 @@ class SortUnsortedJobScriptTests(unittest.TestCase):
         self.assertIn("image: __SORTER_IMAGE__", job_yaml)
         self.assertIn("image: __SORTER_IMAGE__", cron_yaml)
 
+    def test_sorter_job_templates_set_pythonpath_for_repo_imports(self) -> None:
+        repo_root = Path(__file__).resolve().parents[1]
+        job_yaml = (repo_root / "mcp" / "k8s" / "sort-unsorted-job.yaml").read_text()
+        cron_yaml = (repo_root / "mcp" / "k8s" / "sort-unsorted-cronjob.yaml").read_text()
+
+        self.assertIn('export PYTHONPATH="/work/repo${PYTHONPATH:+:${PYTHONPATH}}"', job_yaml)
+        self.assertIn('export PYTHONPATH="/work/repo${PYTHONPATH:+:${PYTHONPATH}}"', cron_yaml)
+
 
 if __name__ == "__main__":
     unittest.main()
