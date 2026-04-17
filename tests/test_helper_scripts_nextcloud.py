@@ -14,7 +14,17 @@ from datetime import datetime, timezone
 from pathlib import Path
 from unittest.mock import patch
 
+import yaml
+
 from tests.test_helper_scripts_test_support import LIST_NEXTCLOUD, NEXTCLOUD_SHARE
+
+
+NEXTCLOUD_MIRROR_CRONJOB = (
+    Path(__file__).resolve().parents[1] / "mcp" / "k8s" / "nextcloud-mirror-cronjob.yaml"
+)
+NEXTCLOUD_MIRROR_RBAC = (
+    Path(__file__).resolve().parents[1] / "mcp" / "k8s" / "nextcloud-mirror-rbac.yaml"
+)
 
 
 class HelperScriptNextcloudCoverageTests(unittest.TestCase):
@@ -320,6 +330,27 @@ class HelperScriptNextcloudCoverageTests(unittest.TestCase):
 
         self.assertEqual(exit_code, 0)
         self.assertIn("7\t/demo.txt", stdout.getvalue())
+
+    def test_nextcloud_mirror_cronjob_releases_lease_after_failure(self) -> None:
+        manifest = yaml.safe_load(NEXTCLOUD_MIRROR_CRONJOB.read_text(encoding="utf-8"))
+        pod_spec = manifest["spec"]["jobTemplate"]["spec"]["template"]["spec"]
+        mirror = next(container for container in pod_spec["containers"] if container["name"] == "mirror")
+        release = next(
+            container for container in pod_spec["containers"] if container["name"] == "release-lease-lock"
+        )
+
+        self.assertIn("trap record_exit_status EXIT", mirror["args"][0])
+        self.assertIn("/lease-status/exit-code", mirror["args"][0])
+        self.assertIn("touch /lease-status/done", mirror["args"][0])
+        self.assertIn("Deleted lease after mirror exit code", release["args"][0])
+        self.assertIn("lease-status", [volume["name"] for volume in pod_spec["volumes"]])
+
+    def test_nextcloud_mirror_rbac_allows_lease_delete(self) -> None:
+        docs = list(yaml.safe_load_all(NEXTCLOUD_MIRROR_RBAC.read_text(encoding="utf-8")))
+        role = next(doc for doc in docs if doc["kind"] == "Role")
+        lease_rule = next(rule for rule in role["rules"] if "leases" in rule["resources"])
+
+        self.assertIn("delete", lease_rule["verbs"])
 
 
 if __name__ == "__main__":

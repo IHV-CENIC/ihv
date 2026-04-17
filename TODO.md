@@ -1,5 +1,3 @@
-<!-- working-on: Identify all opportunities to simplify/refactor/remove redundant/overlapping functions across the codebase (include tests and dev tools/scripts) to reduce complexity and improve maintainability; update callsites to the new simplified flow and remove the old code, including any related tests, without creating/preserving fallbacks/shims/aliases/wrappers for removed/consolidated functions; Split modules >500 lines; small refactors have largely been exhausted, and existing ones are likely due to complexity boundaries; focus on larger refactors that may touch multiple files/modules; include css, tests and dev tools/scripts; prioritize larger refactors that touch multiple files/modules for maximum impact; consider complexity implications when deciding whether to inline small helpers, try to combine related ones, or split large ones; ensure that all refactors are well-tested and that the test suite remains comprehensive and robust throughout the process; update documentation to reflect the new code structure and any changes in functionality or usage patterns; this is a major effort that may require multiple passes and careful attention to detail to ensure a clean, modern codebase without legacy artifacts. -->
-
 # IHV - TODO Tasklist
 
 \*\*\*\*DO NOT RUN CONSOLE COMMANDS >1024 BYTES OR PTY HOST WILL CRASH\*\*
@@ -18,8 +16,24 @@
 
 ## Pending Tasks
 
+- [x] remove nextcloud mirror lease when a pod fails - update the nightly Nextcloud mirror Job
+      so the lease is deleted after a failed mirror run, which lets retries proceed without
+      waiting for the full lease timeout.
+
 - [x] registry auth guardrail - add a GitLab API v4-first registry diagnosis helper and
       docs/tests so a `/v2` Bearer challenge is not mistaken for bad credentials.
+
+- [x] investigate why the nextcloud mirror job failed - the nightly
+      `ihv-nextcloud-mirror-nightly-29606520` Job failed because the lease guard in the
+      `acquire-lease-lock` init container exited with code 14 after seeing
+      `Lease held by ihv-nextcloud-mirror-nightly-29606520-wbzhn`; the replacement pod
+      `ihv-nextcloud-mirror-nightly-29606520-cp8d5` is stuck in `PodInitializing` and never
+      reaches the `mirror` container. The original pod then failed in `rclone sync` after
+      repeated Nextcloud WebDAV `503 Service Unavailable` and timeout errors while listing
+      directories.
+
+- [/] build fresh splat images - publish a new trainer image tag for the H4 rerun, then point
+  the scene at the published image and resubmit the run.
 
 - [/] Identify all opportunities to simplify/refactor/remove redundant/overlapping functions
   across the codebase (include tests and dev tools/scripts) to reduce complexity and improve

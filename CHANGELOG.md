@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-04-17
+
+- **Nextcloud mirror lease cleanup on failure**: Update
+  [mcp/k8s/nextcloud-mirror-cronjob.yaml](mcp/k8s/nextcloud-mirror-cronjob.yaml) so the mirror
+  pod records its exit status, a small watcher sidecar deletes the Lease after a failed run,
+  and [mcp/k8s/nextcloud-mirror-rbac.yaml](mcp/k8s/nextcloud-mirror-rbac.yaml) grants the extra
+  `delete` verb needed for that cleanup path.
+
 ## 2026-04-16
 
 - **GitLab registry diagnosis guardrail**: Add
