@@ -69,7 +69,7 @@ spec:
             - name: COLMAP_DOWNSCALE_JPEG_QUALITY
               value: "__COLMAP_DOWNSCALE_JPEG_QUALITY__"
             - name: IMAGES_DIR
-              value: "/work/input/__RUN_ID__/images"
+              value: "/work/input/images"
             - name: COLMAP_OUTPUT_DIR
               value: "/work/input/__RUN_ID__/colmap"
             - name: COLMAP_PERSIST_DIR

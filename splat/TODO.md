@@ -1,4 +1,4 @@
-<!-- working-on: run splat job on those outputs (copy to pod local scratch); verify it completes successfully and outputs to s3:ihv-cenic/\_splat/BLOCKS/P/2025-10-02/m3m/DJI_202510021649_002/; verify logs for COLMAP version, matching type, GPU usage, etc. -->
+<!-- working-on: verify the H4 trainer rerun starts with the rebuilt trainer image and completes on the existing run id -->
 
 # TODO — Gaussian Splatting on Nautilus (COLMAP → 3DGS)
 
@@ -28,6 +28,9 @@ This doc only tracks remaining work. Completed milestones are recorded in CHANGE
   `COLMAP_CONFIG_PATH=/work/config/colmap.yaml` by default.
 - Build context available via GitLab repo (`https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv.git`)
   for in-cluster Kaniko builds.
+- H4 scene defaults now point at
+  `gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/splat-trainer:20260417-rebuild4`, and the
+  train-only rerun for `20260416-205244` has been recreated with that tag.
 
 Helper: use `./splat/scripts/check_job.sh <job> <ns>` for quick status/log tails.
 

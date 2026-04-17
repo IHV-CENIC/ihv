@@ -13,6 +13,10 @@
 - Point the H4 scene at the rebuilt trainer image tag
   `gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/splat-trainer:20260414-rebuild3` so fresh
   runs no longer stall on `ImagePullBackOff` for the stale `20260402-trainer-cache` reference.
+- Refresh the shared scene defaults to the newer trainer tag
+  `gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/splat-trainer:20260417-rebuild4` and recreate
+  the `train-3dgs-h4-2026-01-07-20260416-205244` job so the existing H4 training run can start
+  with the published image instead of the stale cache reference.
 
 ## 2026-04-14
 

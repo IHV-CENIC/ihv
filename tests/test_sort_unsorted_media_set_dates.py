@@ -105,6 +105,30 @@ class SortUnsortedMediaSetDateTests(unittest.TestCase):
             ]
         )
 
+    def test_extract_metadata_capture_date_accepts_warning_exit_codes(self) -> None:
+        proc = subprocess.CompletedProcess(
+            ["exiftool"],
+            1,
+            stdout=json.dumps(
+                [
+                    {
+                        "CreateDate": "2026:03:17 12:00:00",
+                    }
+                ]
+            ),
+            stderr="warning: minor metadata issue",
+        )
+
+        with patch.object(SET_DATE_CACHE, "run_quiet_command", return_value=proc):
+            parsed, tag = SET_DATE_CACHE.extract_metadata_capture_date(
+                Path("/tmp/clip.mp4"),
+                use_exiftool=True,
+                exiftool_cmd="exiftool",
+            )
+
+        self.assertEqual(parsed, dt.date(2026, 3, 17))
+        self.assertEqual(tag, "CreateDate")
+
     def test_resolve_created_date_candidate_prefers_expected_evidence_order(self) -> None:
         filename_candidate = SET_DATE_CACHE.SetDateCandidate(
             date=dt.date(2026, 3, 13),

@@ -1285,6 +1285,7 @@ class HelperScriptSplatBuildCoverageTests(unittest.TestCase):
                 'limits:\n              cpu: "9.6"\n              memory: "39320Mi"\n              ephemeral-storage: "200Gi"',
                 colmap_manifest,
             )
+            self.assertIn('value: "/work/input/images"', colmap_manifest)
             self.assertIn(
                 'requests:\n              cpu: "8"\n              memory: "48Gi"\n              ephemeral-storage: "200Gi"',
                 train_manifest,

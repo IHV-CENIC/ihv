@@ -136,7 +136,7 @@ def extract_metadata_capture_date(
     except (OSError, subprocess.SubprocessError):
         return None, None
 
-    if proc.returncode != 0:
+    if proc.returncode not in (0, 1):
         return None, None
 
     try:

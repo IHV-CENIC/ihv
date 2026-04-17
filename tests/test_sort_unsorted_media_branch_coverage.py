@@ -492,6 +492,38 @@ class SortUnsortedMediaBranchCoverageTests(unittest.TestCase):
             ]
         )
 
+    def test_exiftool_points_accepts_warning_exit_with_video_points(self) -> None:
+        with patch.object(
+            GPS_PARSING,
+            "run_quiet_command",
+            return_value=subprocess.CompletedProcess(
+                ["exiftool"],
+                1,
+                stdout="38.1,-122.5\n38.2,-122.6\n",
+                stderr="warning: minor metadata issue",
+            ),
+        ) as run_mock:
+            points = GPS_PARSING.exiftool_points(
+                "exiftool",
+                Path("/tmp/clip.insv"),
+                sample_every=1,
+                max_points=0,
+            )
+
+        self.assertEqual(points, [(-122.5, 38.1), (-122.6, 38.2)])
+        run_mock.assert_called_once_with(
+            [
+                "exiftool",
+                "-ee",
+                "-n",
+                "-GPSLatitude",
+                "-GPSLongitude",
+                "-p",
+                "$GPSLatitude,$GPSLongitude",
+                "/tmp/clip.insv",
+            ]
+        )
+
     def test_sampling_index_helpers_cover_edge_cases(self) -> None:
         self.assertEqual(GPS_PARSING.sample_points_at_percent_intervals([], 20), [])
         self.assertEqual(

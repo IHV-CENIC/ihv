@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- **Sorter exiftool warning handling**: Teach the unsorted-media sorter to accept warning exit
+  codes from ExifTool when it still emits parseable GPS or capture-date output, which keeps
+  large Insta360 and M3M video files from falling back to UNKNOWN during nightly and manual
+  runs.
+
 ## 2026-04-17
 
 - **Nextcloud mirror lease cleanup on failure**: Update

@@ -16,6 +16,10 @@
 
 ## Pending Tasks
 
+[x] harden sorter exiftool warning handling - let the unsorted-media sorter accept warning exit
+codes from ExifTool when it still returns usable GPS or capture-date data, so the nightly
+CronJob and manual Job both keep parsing large Insta360 and M3M videos.
+
 - [x] remove nextcloud mirror lease when a pod fails - update the nightly Nextcloud mirror Job
       so the lease is deleted after a failed mirror run, which lets retries proceed without
       waiting for the full lease timeout.

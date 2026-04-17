@@ -462,6 +462,10 @@ Then point the launcher at that tag, or at the registry URL where you pushed it:
 SORTER_IMAGE=ihv-sort-unsorted:latest bash scripts/trigger_sort_unsorted_job.sh
 ```
 
+The sorter tolerates ExifTool warning exit codes when usable GPS or capture-date data is still
+present, which helps large Insta360 and M3M video files parse cleanly even when ExifTool emits
+minor warnings.
+
 The sorter pod loads block polygons from the newest `IHV*.kmz` object under `S3_KMZ_PREFIX`,
 which defaults to `IHV_UPLOAD/GIS/IHV`. If a newer KMZ export lands in S3, the pod prefers the
 latest object by `LastModified` before extracting the KML placemarks.

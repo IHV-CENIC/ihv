@@ -453,7 +453,7 @@ def exiftool_points(
     except (OSError, subprocess.SubprocessError):
         return []
 
-    if proc.returncode != 0:
+    if proc.returncode not in (0, 1):
         return []
 
     points: list[tuple[float, float]] = []
