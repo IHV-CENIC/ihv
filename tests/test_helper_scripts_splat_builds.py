@@ -1275,6 +1275,24 @@ class HelperScriptSplatBuildCoverageTests(unittest.TestCase):
                     "upload.job.yaml",
                 ],
             )
+            colmap_manifest = (staged_dir / "colmap-sfm.job.yaml").read_text(encoding="utf-8")
+            train_manifest = (staged_dir / "train-3dgs.job.yaml").read_text(encoding="utf-8")
+            self.assertIn(
+                'requests:\n              cpu: "8"\n              memory: "32Gi"\n              ephemeral-storage: "200Gi"',
+                colmap_manifest,
+            )
+            self.assertIn(
+                'limits:\n              cpu: "9.6"\n              memory: "39320Mi"\n              ephemeral-storage: "200Gi"',
+                colmap_manifest,
+            )
+            self.assertIn(
+                'requests:\n              cpu: "8"\n              memory: "48Gi"\n              ephemeral-storage: "200Gi"',
+                train_manifest,
+            )
+            self.assertIn(
+                'limits:\n              cpu: "9.6"\n              memory: "58982Mi"\n              ephemeral-storage: "200Gi"',
+                train_manifest,
+            )
             self.assertTrue(result.stdout)
 
     def test_submit_scene_buildctx_upload_requires_context_inputs(self) -> None:
@@ -1453,6 +1471,7 @@ class HelperScriptSplatBuildCoverageTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("namespace: demo-ns", rbac_manifest)
         self.assertIn('value: "demo-ns"', runner_manifest)
+        self.assertIn("S3_PREFIX_IN_SOURCES", runner_manifest)
         self.assertIn("image: kubectl:test", runner_manifest)
         self.assertEqual(
             CHECK_RATIO.find_ratio_violations(staged_dir.resolve(), 1.2, ["."]),
@@ -2227,6 +2246,8 @@ class HelperScriptSplatBuildCoverageTests(unittest.TestCase):
             fake_bin = root / "bin"
             fake_bin.mkdir()
 
+            aws_args_file = root / "aws-args.txt"
+
             source_dir = root / "source"
             source_dir.mkdir()
             (source_dir / "fresh.JPG").write_bytes(b"jpg")
@@ -2241,14 +2262,12 @@ class HelperScriptSplatBuildCoverageTests(unittest.TestCase):
                     [
                         "#!/usr/bin/env bash",
                         "set -euo pipefail",
-                        "if [[ \"${1:-}\" != 's3' || \"${2:-}\" != 'sync' ]]; then",
-                        "  echo 'unexpected aws invocation' >&2",
-                        "  exit 99",
-                        "fi",
-                        'src="$3"',
-                        'dst="$4"',
-                        'mkdir -p "$dst"',
-                        'cp -a "${FAKE_S3_SRC_DIR%/}/." "${dst%/}/"',
+                        'printf "%s\n" "$@" > "$AWS_ARGS_FILE"',
+                        'if [[ "${1:-}" == "s3" && "${2:-}" == "sync" ]]; then',
+                        '  dst="$4"',
+                        '  mkdir -p "$dst"',
+                        '  cp -a "${FAKE_S3_SRC_DIR%/}/." "${dst%/}/"',
+                        'fi',
                     ]
                 )
                 + "\n",
@@ -2260,12 +2279,14 @@ class HelperScriptSplatBuildCoverageTests(unittest.TestCase):
                 [
                     "bash",
                     "-c",
-                    "source '" + str(COLMAP_RUNNER_PATH) + "'\n"
+                    "source '" + str(REPO_ROOT / 'splat' / 'images' / 'splat-trainer' / 'pipeline_common.sh') + "'\n"
                     "timing_log() { :; }\n"
+                    "source '" + str(REPO_ROOT / 'splat' / 'images' / 'colmap-runner' / 'colmap_helpers.sh') + "'\n"
                     "export S3_BUCKET=demo-bucket\n"
                     "export S3_PREFIX_IN=prefix/\n"
                     "export IMAGES_DIR='" + str(images_dir) + "'\n"
                     "export FAKE_S3_SRC_DIR='" + str(source_dir) + "'\n"
+                    "export AWS_ARGS_FILE='" + str(aws_args_file) + "'\n"
                     "s3_sync_down\n",
                 ],
                 cwd=REPO_ROOT,
@@ -2278,9 +2299,84 @@ class HelperScriptSplatBuildCoverageTests(unittest.TestCase):
             )
 
             staged_files = sorted(p.name for p in images_dir.iterdir())
+            aws_args = aws_args_file.read_text(encoding="utf-8").splitlines()
 
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(staged_files, ["fresh.JPG"])
+        self.assertIn("s3", aws_args)
+        self.assertIn("sync", aws_args)
+        self.assertLess(aws_args.index("s3"), aws_args.index("sync"))
+        self.assertIn(f"s3://demo-bucket/prefix/", aws_args)
+        self.assertIn(str(images_dir), aws_args)
+        self.assertIn("--exclude", aws_args)
+        self.assertIn("*", aws_args)
+        self.assertIn("--include", aws_args)
+        self.assertIn("*.JPG", aws_args)
+        self.assertIn("*.jpg", aws_args)
+        self.assertIn("*.JPEG", aws_args)
+        self.assertIn("*.jpeg", aws_args)
+
+    def test_upload_local_images_syncs_only_jpegs(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            fake_bin = root / "bin"
+            fake_bin.mkdir()
+
+            local_dir = root / "local-images"
+            local_dir.mkdir()
+            (local_dir / "keep.JPG").write_bytes(b"jpg")
+            (local_dir / "skip.TIF").write_bytes(b"tif")
+
+            aws_args_file = root / "aws-args.txt"
+
+            fake_aws = fake_bin / "aws"
+            fake_aws.write_text(
+                "\n".join(
+                    [
+                        "#!/usr/bin/env bash",
+                        "set -euo pipefail",
+                        'printf "%s\n" "$@" > "$AWS_ARGS_FILE"',
+                        "exit 0",
+                    ]
+                )
+                + "\n",
+                encoding="utf-8",
+            )
+            fake_aws.chmod(fake_aws.stat().st_mode | 0o111)
+
+            env = os.environ.copy()
+            env.update(
+                {
+                    "PATH": f"{fake_bin}:/usr/bin:/bin",
+                    "S3_BUCKET": "demo-bucket",
+                    "S3_PREFIX_IN": "demo/input/",
+                    "LOCAL_IMAGES_DIR": str(local_dir),
+                    "AWS_ARGS_FILE": str(aws_args_file),
+                }
+            )
+
+            result = subprocess.run(
+                ["bash", str(REPO_ROOT / "splat" / "scripts" / "upload_local_images.sh")],
+                cwd=REPO_ROOT,
+                env=env,
+                check=False,
+                capture_output=True,
+                text=True,
+            )
+
+            aws_args = aws_args_file.read_text(encoding="utf-8").splitlines()
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("s3", aws_args)
+        self.assertIn("sync", aws_args)
+        self.assertLess(aws_args.index("s3"), aws_args.index("sync"))
+        self.assertIn("--no-progress", aws_args)
+        self.assertIn("--exclude", aws_args)
+        self.assertIn("--include", aws_args)
+        self.assertEqual(aws_args.count("*.JPG"), 1)
+        self.assertEqual(aws_args.count("*.jpg"), 1)
+        self.assertEqual(aws_args.count("*.JPEG"), 1)
+        self.assertEqual(aws_args.count("*.jpeg"), 1)
 
     def test_colmap_prepare_image_inputs_uses_shared_staging_helper(self) -> None:
         with tempfile.TemporaryDirectory() as temp_dir:

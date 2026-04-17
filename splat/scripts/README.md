@@ -7,7 +7,9 @@ successful P-block COLMAP run (`20260318-ptest5`) and its trainer follow-up fixe
 Core entrypoints:
 
 - `scene_env.sh`: source scene defaults from `configs/scene.yaml` or `SCENE_CONFIG_PATH`
-- `submit_scene.sh`: render and submit the COLMAP/train/upload jobs for a scene
+- `submit_scene.sh`: render and submit the COLMAP/train/upload jobs for a scene and prefer the
+  checked-in scene YAML values over stale exported shell defaults unless
+  `SCENE_CONFIG_OVERRIDE=0` is set explicitly
 - `verify_run.sh`: verify job success and expected log markers for a run
 - `check_job.sh`: inspect or wait on one Job with useful pod/log output
 - `wait_job.sh`: blocking wait helper used by the submit/build scripts

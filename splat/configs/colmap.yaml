@@ -12,8 +12,8 @@ presets:
     sift_max_image_size: 3200
     sift_max_num_features: 8192
     sift_max_num_matches: 32768
-    sift_num_threads: 1
-    match_num_threads: 1
+    sift_num_threads: 8
+    match_num_threads: 8
     # GPU acceleration: these flags control COLMAP's SIFT extraction/matching GPU usage.
     # For them to take effect, the COLMAP Job must also be scheduled onto a GPU node
     # (see `COLMAP_GPU_COUNT` in `splat/scripts/scene_env.sh`).

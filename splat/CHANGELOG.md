@@ -1,5 +1,19 @@
 # Splat CHANGELOG
 
+## 2026-04-17
+
+- Scale the default COLMAP and trainer job envelopes for the H4 scene runner:
+  [splat/k8s/jobs/colmap-sfm.job.yaml](splat/k8s/jobs/colmap-sfm.job.yaml),
+  [splat/k8s/jobs/train-3dgs.job.yaml](splat/k8s/jobs/train-3dgs.job.yaml),
+  [splat/k8s/jobs/scene-runner.job.yaml](splat/k8s/jobs/scene-runner.job.yaml), and
+  [splat/\_wip/helm/splat-argo/templates/workflowtemplate.yaml](splat/_wip/helm/splat-argo/templates/workflowtemplate.yaml)
+  now request 8 CPU with larger memory reservations, and the sequential COLMAP preset in
+  [splat/configs/colmap.yaml](splat/configs/colmap.yaml) now uses 8 extraction/matching threads
+  to match the larger pod sizing.
+- Point the H4 scene at the rebuilt trainer image tag
+  `gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/splat-trainer:20260414-rebuild3` so fresh
+  runs no longer stall on `ImagePullBackOff` for the stale `20260402-trainer-cache` reference.
+
 ## 2026-04-14
 
 - Keep `/workspace/image.tar` stable while allowing PVC-backed staging in the in-cluster image

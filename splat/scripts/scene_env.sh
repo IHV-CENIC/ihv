@@ -56,6 +56,14 @@ else
 	echo "WARN: scene config not found at ${SCENE_CONFIG_PATH}" >&2
 fi
 
+# Multi-source scene configs intentionally leave S3_PREFIX_IN empty and populate
+# S3_PREFIX_IN_SOURCES instead. Clear any stale single-source export so the job
+# renderer does not fall back to an old local-shell value.
+if [[ -n "${S3_PREFIX_IN_SOURCES:-}" ]]; then
+	S3_PREFIX_IN=""
+	export S3_PREFIX_IN
+fi
+
 # Kubernetes
 export K8S_NAMESPACE="${K8S_NAMESPACE:-ihv-cenic}"
 export PVC_NAME="${PVC_NAME:-splat-work}"
@@ -74,22 +82,29 @@ export RUN_ID="${RUN_ID:-$(date +%Y%m%d-%H%M%S)}"
 # S3 / Ceph
 export S3_BUCKET="${S3_BUCKET:-REPLACE_ME_BUCKET}"
 
-# Single-source mode: set S3_PREFIX_IN to a single S3 prefix
-export S3_PREFIX_IN="${S3_PREFIX_IN:-path/to/images/}"
+# Single-source mode: set S3_PREFIX_IN to a single S3 prefix unless the scene uses
+# S3_PREFIX_IN_SOURCES instead.
 
 # Multi-source mode: set S3_PREFIX_IN_SOURCES to a comma-separated list of S3 prefixes
 # Example: "BLOCKS/H4/2026-1-7/mini/images/,BLOCKS/H4/2026-1-7/m3m/images/,BLOCKS/H4/2026-1-7/360/images/"
 # Leave empty for single-source mode
 export S3_PREFIX_IN_SOURCES="${S3_PREFIX_IN_SOURCES:-}"
 
+if [[ -n "${S3_PREFIX_IN_SOURCES}" ]]; then
+	export S3_PREFIX_IN="${S3_PREFIX_IN:-}"
+else
+	export S3_PREFIX_IN="${S3_PREFIX_IN:-path/to/images/}"
+fi
+
 export S3_PREFIX_OUT="${S3_PREFIX_OUT:-splat-artifacts/${SCENE_ID}/${RUN_ID}/}"
 expand_scene_templates
 
 # Optional: restrict which objects are downloaded from the source prefix before COLMAP.
-# Use comma-separated AWS CLI sync glob patterns, for example:
-#   S3_SYNC_INCLUDE="*.JPG,*.jpg,*.PNG,*.png"
+# The default is JPEG-only so mixed-source trees do not stage TIFFs into COLMAP or Nerfstudio.
+# Use comma-separated AWS CLI sync glob patterns to override, for example:
+#   S3_SYNC_INCLUDE="*.JPG,*.jpg,*.JPEG,*.jpeg"
 #   S3_SYNC_EXCLUDE="*.SRT,*.MP4"
-export S3_SYNC_INCLUDE="${S3_SYNC_INCLUDE:-}"
+export S3_SYNC_INCLUDE="${S3_SYNC_INCLUDE:-*.JPG,*.jpg,*.JPEG,*.jpeg}"
 export S3_SYNC_EXCLUDE="${S3_SYNC_EXCLUDE:-}"
 
 # Optional: pass additional args through to nerfstudio commands.

@@ -6,16 +6,16 @@ env:
   PVC_NAME: splat-work
   IMAGE_PULL_SECRET_NAME: gitlab-registry-push
 
-  COLMAP_IMAGE: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/colmap-runner:20260326-colmapfix8
-  TRAIN_IMAGE: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/splat-trainer:20260402-trainer-cache
+  COLMAP_IMAGE: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/colmap-runner:20260416-colmapfix9
+  TRAIN_IMAGE: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/splat-trainer:20260414-rebuild3
 
   SCENE_ID: H4-2026-01-07
   RUN_ID: ""
 
   S3_BUCKET: ihv-cenic
-  S3_PREFIX_IN: BLOCKS/H4/2026-1-7/images/
+  S3_PREFIX_IN: IHV_UPLOAD/_sorted_data/BLOCKS/H4/2026-01-07/m3m/
   S3_PREFIX_IN_SOURCES: ""
-  S3_PREFIX_OUT: BLOCKS/H4/2026-1-7/splat/${RUN_ID}/
+  S3_PREFIX_OUT: IHV_UPLOAD/_sorted_data/BLOCKS/H4/2026-01-07/combined/splat/${RUN_ID}/
   S3_SECRET_NAME: s3-credentials
 
   COLMAP_PRESET: sequential

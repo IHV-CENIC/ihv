@@ -125,11 +125,11 @@ spec:
           mountPath: /work
       resources:
         requests:
-          cpu: "4"
-          memory: "16Gi"
-        limits:
           cpu: "8"
           memory: "32Gi"
+        limits:
+          cpu: "9.6"
+          memory: "39320Mi"
 
       outputs:
         artifacts:
@@ -208,12 +208,12 @@ spec:
           mountPath: /work
       resources:
         requests:
-          cpu: "4"
-          memory: "16Gi"
+          cpu: "8"
+          memory: "48Gi"
           nvidia.com/gpu: "{{`{{workflow.parameters.trainGpuCount}}`}}"
         limits:
-          cpu: "8"
-          memory: "32Gi"
+          cpu: "9.6"
+          memory: "58982Mi"
           nvidia.com/gpu: "{{`{{workflow.parameters.trainGpuCount}}`}}"
 
       outputs:

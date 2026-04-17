@@ -96,13 +96,13 @@ spec:
               readOnly: true
           resources:
             requests:
-              cpu: "4"
-              memory: "16Gi"
+              cpu: "8"
+              memory: "32Gi"
               ephemeral-storage: "200Gi"
               # __COLMAP_GPU_RESOURCES__
             limits:
-              cpu: "4.8"
-              memory: "19660Mi"
+              cpu: "9.6"
+              memory: "39320Mi"
               ephemeral-storage: "200Gi"
               # __COLMAP_GPU_RESOURCES__
       volumes:

@@ -554,7 +554,8 @@ export S3_PREFIX_OUT="BLOCKS/H4/2026-1-7/mini/splat/${RUN_ID}/"
 # Leave S3_PREFIX_IN_SOURCES empty for single-source mode
 export S3_PREFIX_IN_SOURCES=""
 # Optional: restrict a mixed prefix to RGB photos only
-export S3_SYNC_INCLUDE="*.JPG,*.jpg,*.JPEG,*.jpeg,*.PNG,*.png"
+# (JPEG-only is the default; broaden this if a scene really needs more file types.)
+export S3_SYNC_INCLUDE="*.JPG,*.jpg,*.JPEG,*.jpeg"
 
 # COLMAP tuning preset (see splat/configs/colmap.yaml)
 export COLMAP_PRESET="unordered"
@@ -595,7 +596,7 @@ export S3_BUCKET="ihv-cenic"
 export S3_PREFIX_IN_SOURCES="BLOCKS/H4/2026-1-7/mini/images/,BLOCKS/H4/2026-1-7/m3m/images/,BLOCKS/H4/2026-1-7/360/images/"
 export S3_PREFIX_IN=""  # Empty signals multi-source mode
 export S3_PREFIX_OUT="BLOCKS/H4/2026-1-7/combined/splat/${RUN_ID}/"
-export S3_SYNC_INCLUDE="*.JPG,*.jpg,*.JPEG,*.jpeg,*.PNG,*.png"
+export S3_SYNC_INCLUDE="*.JPG,*.jpg,*.JPEG,*.jpeg"
 
 export COLMAP_PRESET="unordered"
 export COLMAP_SFM_MODE="incremental"
@@ -988,9 +989,9 @@ export VERIFY_TRAIN_S3_UPLOAD=1
 `SCENE_CONFIG_OVERRIDE=1` is recommended when using committed scene YAMLs so a stale shell
 environment does not leak older `S3_BUCKET`, image, or prefix values into the run.
 
-If a source prefix mixes COLMAP-ready RGB photos with other artifacts such as multispectral
-`TIF` files, `SRT` sidecars, or `MP4` videos, set `S3_SYNC_INCLUDE` to a comma-separated glob
-list so the sync step downloads only the intended inputs for that run.
+The sync step defaults to JPEG-only inputs so mixed prefixes do not stage TIFFs into COLMAP or
+Nerfstudio. If a source prefix needs additional file types, set `S3_SYNC_INCLUDE` to a
+comma-separated glob list so the sync step downloads only the intended inputs for that run.
 
 Long scene ids are automatically compacted for Kubernetes Job names. The runtime `SCENE_ID` and
 `RUN_ID` stay unchanged for S3 paths and log metadata.
@@ -1241,12 +1242,12 @@ Resource sizing (starting point)
 
 Current job template defaults (validated with ptest5):
 
-COLMAP Job (CPU + optional GPU): • CPU: 4 request / 4.8 limit • RAM: 16 Gi request / ~19.2 Gi
+COLMAP Job (CPU + optional GPU): • CPU: 8 request / 9.6 limit • RAM: 32 Gi request / ~38.4 Gi
 limit • Ephemeral storage: 200 Gi • GPU: 1 (for SIFT/matching acceleration via
 `COLMAP_GPU_COUNT`)
 
-Training Job (GPU): • GPU: 1 • CPU: 4 request / 4.8 limit • RAM: 32 Gi request / 38 Gi limit •
-Ephemeral storage: 200 Gi
+Training Job (GPU): • GPU: 1 • CPU: 8 request / 9.6 limit • RAM: 48 Gi request / ~57.6 Gi limit
+• Ephemeral storage: 200 Gi
 
 Tune based on: • image count / resolution • matching strategy (sequential vs exhaustive) •
 trainer memory footprint

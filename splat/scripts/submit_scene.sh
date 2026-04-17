@@ -9,13 +9,19 @@ set -euo pipefail
 #
 # Scene defaults are loaded from YAML via `splat/scripts/scene_env.sh`. The checked-in defaults
 # now point at the image tags validated around the `20260318-ptest5` COLMAP success and its
-# follow-up trainer replay.
+# follow-up trainer replay. This script forces scene YAML values to override stale exported
+# shell defaults unless the caller explicitly sets `SCENE_CONFIG_OVERRIDE=0`.
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="$(cd "${here}/.." && pwd)"
 
 # shellcheck source=./common.sh
 source "${here}/common.sh"
+if [[ -n "${SCENE_CONFIG_PATH:-}" ]]; then
+	SCENE_CONFIG_OVERRIDE="${SCENE_CONFIG_OVERRIDE:-1}"
+else
+	SCENE_CONFIG_OVERRIDE="${SCENE_CONFIG_OVERRIDE:-0}"
+fi
 load_scene_config
 load_storage_config
 

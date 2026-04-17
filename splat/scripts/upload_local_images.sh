@@ -4,8 +4,8 @@ set -euo pipefail
 # Upload a local image directory to Nautilus Ceph S3.
 #
 # This is meant for staging operator-provided inputs before running the in-cluster COLMAP job.
-# It writes directly to the configured input prefix and uses an AWS CLI config tuned for Ceph's
-# path-style addressing and conservative multipart behavior.
+# It writes directly to the configured input prefix, copying only JPEG inputs, and uses an AWS
+# CLI config tuned for Ceph's path-style addressing and conservative multipart behavior.
 #
 # Required env vars (loaded from configs/storage.yaml by default):
 #   S3_BUCKET
@@ -89,8 +89,13 @@ dst="s3://${S3_BUCKET%/}/${S3_PREFIX_IN#/}"
 echo "Uploading local images: ${local_dir}" >&2
 echo "To: ${dst}" >&2
 
-# Avoid uploading macOS artifacts.
+# Avoid uploading macOS artifacts and non-JPEG inputs.
 aws "${endpoint_args[@]}" s3 sync --no-progress \
+	--exclude '*' \
+	--include '*.JPG' \
+	--include '*.jpg' \
+	--include '*.JPEG' \
+	--include '*.jpeg' \
 	--exclude ".DS_Store" \
 	"${local_dir%/}/" \
 	"${dst%/}/"

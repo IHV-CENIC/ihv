@@ -44,6 +44,8 @@ spec:
               value: "__S3_BUCKET__"
             - name: S3_PREFIX_IN
               value: "__S3_PREFIX_IN__"
+            - name: S3_PREFIX_IN_SOURCES
+              value: "__S3_PREFIX_IN_SOURCES__"
             - name: S3_PREFIX_OUT
               value: "__S3_PREFIX_OUT__"
             - name: S3_SECRET_NAME
@@ -168,6 +170,8 @@ spec:
                             value: "${S3_BUCKET}"
                           - name: S3_PREFIX_IN
                             value: "${S3_PREFIX_IN}"
+                          - name: S3_PREFIX_IN_SOURCES
+                            value: "${S3_PREFIX_IN_SOURCES:-}"
                           - name: S3_PREFIX_OUT
                             value: "${S3_PREFIX_OUT}"
                           - name: UPLOAD_S3
@@ -199,11 +203,11 @@ spec:
                             mountPath: /work
                         resources:
                           requests:
-                            cpu: "4"
-                            memory: "16Gi"
+                            cpu: "8"
+                            memory: "32Gi"
                           limits:
-                            cpu: "4.8"
-                            memory: "19660Mi"
+                            cpu: "9.6"
+                            memory: "39320Mi"
                     volumes:
                       - name: work
                         persistentVolumeClaim:
@@ -275,12 +279,12 @@ spec:
                             mountPath: /work
                         resources:
                           requests:
-                            cpu: "4"
-                            memory: "16Gi"
+                            cpu: "8"
+                            memory: "48Gi"
                             nvidia.com/gpu: "${TRAIN_GPU_COUNT}"
                           limits:
-                            cpu: "4.8"
-                            memory: "19660Mi"
+                            cpu: "9.6"
+                            memory: "58982Mi"
                             nvidia.com/gpu: "${TRAIN_GPU_COUNT}"
                     volumes:
                       - name: work

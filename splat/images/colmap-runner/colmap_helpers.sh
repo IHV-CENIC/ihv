@@ -166,6 +166,7 @@ s3_sync_down() {
 	local pattern
 	local -a include_patterns=()
 	local -a exclude_patterns=()
+	local -a default_include_patterns=("*.JPG" "*.jpg" "*.JPEG" "*.jpeg")
 	if [[ -n "${S3_ENDPOINT_URL:-}" ]]; then
 		endpoint_args=(--endpoint-url "$S3_ENDPOINT_URL")
 	fi
@@ -177,6 +178,11 @@ s3_sync_down() {
 			if [[ -n "$pattern" ]]; then
 				sync_filter_args+=(--include "$pattern")
 			fi
+		done
+	else
+		sync_filter_args+=(--exclude '*')
+		for pattern in "${default_include_patterns[@]}"; do
+			sync_filter_args+=(--include "$pattern")
 		done
 	fi
 	if [[ -n "$exclude_csv" ]]; then
