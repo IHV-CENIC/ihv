@@ -17,6 +17,7 @@ tmp/*
 mypy.ini
 pyrightconfig*
 setup.cfg
+splat/_vendor/
 
 # Windows
 Thumbs.db

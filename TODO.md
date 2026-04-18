@@ -25,7 +25,7 @@
   - [ ] update documentation to reflect the new structure
   - [ ] update any related scripts or tools to reflect the new structure
 
-- [x] create a new standalone nerfstudio job: refer to external nerfstudio docs:
+- [ ] create a new standalone nerfstudio job: refer to external nerfstudio docs:
       <https://docs.nerf.studio/>; do not use existing COLMAP runner or trainer jobs as a base;
       use docker image ghcr.io/nerfstudio-project/nerfstudio:latest; implement a nerfstudio
       flow that copies the specified set (jpeg images or mp4) from s3 to local scratch, runs
@@ -46,23 +46,6 @@
       between those first two samples to locate exactly where the 'seam' is; if it's images,
       first see if there is a timestamp gap, then compare the gps metadata to see if it splits
       at that point
-
-- [x] normalize the markdown formatting/rules between auto-format on save, prettier,
-      markdownlint, the various markdown formatting/linting scripts and checks. We have been
-      wasting too much time stamping down races between formatters and linters.
-  - [x] verify by running the auto-formatters and then lint/checks and make sure they aren't
-        fighting any more
-
-[x] harden sorter exiftool warning handling - let the unsorted-media sorter accept warning exit
-codes from ExifTool when it still returns usable GPS or capture-date data, so the nightly
-CronJob and manual Job both keep parsing large Insta360 and M3M videos.
-
-- [x] remove nextcloud mirror lease when a pod fails - update the nightly Nextcloud mirror Job
-      so the lease is deleted after a failed mirror run, which lets retries proceed without
-      waiting for the full lease timeout.
-
-- [x] registry auth guardrail - add a GitLab API v4-first registry diagnosis helper and
-      docs/tests so a `/v2` Bearer challenge is not mistaken for bad credentials.
 
 - [x] investigate why the nextcloud mirror job failed - the nightly
       `ihv-nextcloud-mirror-nightly-29606520` Job failed because the lease guard in the

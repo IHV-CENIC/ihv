@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Repo path cleanup for moved scripts**: Align the sorter entrypoint, sorter job manifests,
+  focused regression tests, and stale documentation links with the current `scripts/dev`,
+  `scripts/ihv_sorter`, and `splat/scripts/python` layout.
 - **Splat COLMAP undistort model selection**: Move the sparse-model chooser into the shared
   pipeline helper and have the COLMAP runner use the highest-registered-image sparse model for
   undistortion instead of the first directory on disk; add regression coverage for the

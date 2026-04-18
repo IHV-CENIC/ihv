@@ -542,7 +542,7 @@ We assume each scene is stored in Ceph S3. The system supports two modes:
 
 Set scene-specific values in one place (recommended):
 
-**Option 1: Environment file** (scripts/scene_env.sh or a custom scene file)
+**Option 1: Environment file** (splat/scripts/scene_env.sh or a custom scene file)
 
 Single-source example:
 

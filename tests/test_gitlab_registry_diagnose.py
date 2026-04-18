@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import unittest
 
-from scripts.gitlab_registry_diagnose import (
+from scripts.dev.gitlab_registry_diagnose import (
     RegistryAuthOutcome,
     build_registry_manifest_url,
     build_v4_project_url,

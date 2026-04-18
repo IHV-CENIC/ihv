@@ -16,8 +16,10 @@ import sys
 from typing import Any
 
 _SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
-if str(_SCRIPT_DIR) not in sys.path:
-    sys.path.insert(0, str(_SCRIPT_DIR))
+_PACKAGE_PARENT = os.path.dirname(_SCRIPT_DIR)
+for search_path in (_PACKAGE_PARENT, _SCRIPT_DIR):
+    if search_path not in sys.path:
+        sys.path.insert(0, search_path)
 
 
 def _load_sorter_helpers() -> tuple[Any, Any, Any]:

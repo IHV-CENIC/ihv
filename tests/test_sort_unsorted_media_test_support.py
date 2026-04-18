@@ -8,7 +8,7 @@ from tests.test_ihv_module_loaders import load_module_from_path, repo_path
 
 
 REPO_ROOT = repo_path()
-MODULE_PATH = REPO_ROOT / "scripts" / "sort_unsorted_media_by_block.py"
+MODULE_PATH = REPO_ROOT / "scripts" / "ihv_sorter" / "sort_unsorted_media_by_block.py"
 if not MODULE_PATH.exists():
     MODULE_PATH = REPO_ROOT / "tmp" / "sort_unsorted_media_by_block.py"
 

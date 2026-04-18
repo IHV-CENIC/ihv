@@ -121,7 +121,7 @@ class SortUnsortedJobScriptTests(unittest.TestCase):
             SORTER_COMMON_HELPER,
             repo_root / "mcp" / "scripts" / SORTER_COMMON_HELPER.name,
         )
-        (repo_root / "scripts" / "sort_unsorted_media_by_block.py").write_text(
+        (repo_root / "scripts" / "ihv_sorter" / "sort_unsorted_media_by_block.py").write_text(
             "print('sorter')\n",
             encoding="utf-8",
         )
@@ -234,7 +234,7 @@ class SortUnsortedJobScriptTests(unittest.TestCase):
                     + str(repo_root / "mcp" / "scripts" / SORTER_COMMON_HELPER.name)
                     + "'\n"
                     + "sort_unsorted_build_configmap_args '"
-                    + str(repo_root / "scripts" / "sort_unsorted_media_by_block.py")
+                    + str(repo_root / "scripts" / "ihv_sorter" / "sort_unsorted_media_by_block.py")
                     + "' '"
                     + str(repo_root / "scripts" / "ihv_sorter")
                     + "'\n"
@@ -281,6 +281,22 @@ class SortUnsortedJobScriptTests(unittest.TestCase):
 
         self.assertIn('export PYTHONPATH="/work/repo${PYTHONPATH:+:${PYTHONPATH}}"', job_yaml)
         self.assertIn('export PYTHONPATH="/work/repo${PYTHONPATH:+:${PYTHONPATH}}"', cron_yaml)
+        self.assertIn(
+            "/work/repo/scripts/ihv_sorter/sort_unsorted_media_by_block.py",
+            job_yaml,
+        )
+        self.assertIn(
+            "/work/repo/scripts/ihv_sorter/sort_unsorted_media_by_block.py",
+            cron_yaml,
+        )
+        self.assertNotIn(
+            "/work/repo/scripts/sort_unsorted_media_by_block.py",
+            job_yaml,
+        )
+        self.assertNotIn(
+            "/work/repo/scripts/sort_unsorted_media_by_block.py",
+            cron_yaml,
+        )
 
 
 if __name__ == "__main__":
