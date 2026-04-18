@@ -334,9 +334,13 @@ class HelperScriptNextcloudCoverageTests(unittest.TestCase):
     def test_nextcloud_mirror_cronjob_releases_lease_after_failure(self) -> None:
         manifest = yaml.safe_load(NEXTCLOUD_MIRROR_CRONJOB.read_text(encoding="utf-8"))
         pod_spec = manifest["spec"]["jobTemplate"]["spec"]["template"]["spec"]
-        mirror = next(container for container in pod_spec["containers"] if container["name"] == "mirror")
+        mirror = next(
+            container for container in pod_spec["containers"] if container["name"] == "mirror"
+        )
         release = next(
-            container for container in pod_spec["containers"] if container["name"] == "release-lease-lock"
+            container
+            for container in pod_spec["containers"]
+            if container["name"] == "release-lease-lock"
         )
 
         self.assertIn("trap record_exit_status EXIT", mirror["args"][0])

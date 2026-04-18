@@ -20,7 +20,7 @@ S3_KMZ_PREFIX="${S3_KMZ_PREFIX:-IHV_UPLOAD/GIS/IHV}"
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 TEMPLATE="${REPO_ROOT}/mcp/k8s/sort-unsorted-job.yaml"
-SORTER="${REPO_ROOT}/scripts/sort_unsorted_media_by_block.py"
+SORTER="${REPO_ROOT}/scripts/ihv_sorter/sort_unsorted_media_by_block.py"
 SORTER_HELPER_DIR="${REPO_ROOT}/scripts/ihv_sorter"
 # shellcheck source=../mcp/scripts/sort_unsorted_common.sh
 source "${REPO_ROOT}/mcp/scripts/sort_unsorted_common.sh"

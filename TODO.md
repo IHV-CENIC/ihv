@@ -1,3 +1,5 @@
+<!-- working-on: repo organization - swapped files between scripts/ and splat/ -->
+
 # IHV - TODO Tasklist
 
 \*\*\*\*DO NOT RUN CONSOLE COMMANDS >1024 BYTES OR PTY HOST WILL CRASH\*\*
@@ -15,6 +17,22 @@
 ---
 
 ## Pending Tasks
+
+- [/] repo organization - swapped files between scripts/ and splat/ to group files in a more
+  logical way - now need to update the imports and references in all affected files, and make
+  sure the new structure is reflected in documentation and any related scripts or tools.
+  - [ ] update imports and references in all affected files to reflect the new structure
+  - [ ] update documentation to reflect the new structure
+  - [ ] update any related scripts or tools to reflect the new structure
+
+- [x] create a new standalone nerfstudio job: refer to external nerfstudio docs:
+      <https://docs.nerf.studio/>; do not use existing COLMAP runner or trainer jobs as a base;
+      use docker image ghcr.io/nerfstudio-project/nerfstudio:latest; implement a nerfstudio
+      flow that copies the specified set (jpeg images or mp4) from s3 to local scratch, runs
+      'ns-train nerfacto' with appropriate arguments to read from the local input and write to
+      the local output, then syncs the output back to s3; ensure the job is provisioned with
+      adequate cpu/gpu/storage resources; test the job with the h4/2026-01-07 images and
+      confirm it completes successfully and produces the expected output.
 
 - [x] add --retry-times=20 and --debug flags to the skopeo command - make sure this was a
       permanent change to the image push scripts so they are resilient to transient connection
@@ -96,7 +114,15 @@ CronJob and manual Job both keep parsing large Insta360 and M3M videos.
     existing linter complexity caps in place during this work; do not loosen thresholds or rely
     on ignores as a substitute for simplifying the code. Make this audit thorough and
     systematic across code, documentation, and tests so there are no lingering references to
-    legacy or compatibility code anywhere in the project.
+    legacy or compatibility code anywhere in the project. - Completed first pass: extracted
+    shared prepared-item chunk assembly in
+    [mcp/src/ihv/artifact_chunking.py](mcp/src/ihv/artifact_chunking.py) and kept the public
+    code/image/video chunkers covered by the focused chunking tests. Also consolidated the
+    COLMAP sparse-model chooser into
+    [splat/images/splat-trainer/pipeline_common.sh](splat/images/splat-trainer/pipeline_common.sh)
+    and updated
+    [splat/images/colmap-runner/run_colmap.sh](splat/images/colmap-runner/run_colmap.sh) to use
+    the best sparse submodel for undistortion.
   - [/] Focus on redundant and overlapping functions across the codebase, especially in areas
     that have grown organically without enough refactoring. Consolidate where doing so
     meaningfully reduces complexity and improves maintainability. Update callsites to the

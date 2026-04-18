@@ -13,16 +13,16 @@ from tests.test_ihv_module_loaders import load_module_from_path, repo_path
 
 
 REPO_ROOT = repo_path()
-CHECK_RATIO_PATH = REPO_ROOT / "scripts" / "check_k8s_resource_ratio.py"
+CHECK_RATIO_PATH = REPO_ROOT / "scripts" / "dev" / "check_k8s_resource_ratio.py"
 NEXTCLOUD_SHARE_PATH = REPO_ROOT / "scripts" / "nextcloud_share.py"
 LIST_NEXTCLOUD_PATH = REPO_ROOT / "scripts" / "list_nextcloud_share.py"
-BUILD_I360_TABLE_PATH = REPO_ROOT / "scripts" / "build_i360_embedded_table.py"
+BUILD_I360_TABLE_PATH = REPO_ROOT / "scripts" / "ihv_sorter" / "build_i360_embedded_table.py"
 MONITOR_TRAINER_BUILD_PATH = REPO_ROOT / "tmp" / "monitor_trainer_build.sh"
 BUILD_IMAGES_PATH = REPO_ROOT / "splat" / "images" / "build_images_in_k8s.sh"
 BUILD_PUSH_PATH = REPO_ROOT / "splat" / "images" / "build_push.sh"
 COLMAP_RUNNER_PATH = REPO_ROOT / "splat" / "images" / "colmap-runner" / "run_colmap.sh"
 CLI_UTILS_PATH = REPO_ROOT / "splat" / "scripts" / "cli_utils.py"
-BLOCKS_PREFIXES_PATH = REPO_ROOT / "splat" / "scripts" / "storage" / "blocks_prefixes.py"
+BLOCKS_PREFIXES_PATH = REPO_ROOT / "scripts" / "storage" / "blocks_prefixes.py"
 EXTRACT_VIDEO_FRAMES_PATH = (
     REPO_ROOT / "splat" / "scripts" / "python" / "extract_video_frames.py"
 )

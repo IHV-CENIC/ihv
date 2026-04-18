@@ -326,9 +326,8 @@ PY
 		local dense="${colmap_root%/}/dense"
 		mkdir -p "$dense"
 
-		# Use the first model directory produced by mapper.
 		local model_dir
-		model_dir="$(find "$sparse" -maxdepth 1 -mindepth 1 -type d | sort | head -n 1)"
+		model_dir="$(find_first_colmap_model_dir "$sparse")"
 		[[ -n "$model_dir" ]] || die "No sparse model output found under ${sparse}"
 
 		log "Running COLMAP image undistorter"

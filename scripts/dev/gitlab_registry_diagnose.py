@@ -86,9 +86,7 @@ def build_registry_manifest_url(registry_host: str, repository_path: str, tag: s
     return f"https://{registry_host.rstrip('/')}/v2/{repository_path}/manifests/{tag}"
 
 
-def http_get_json(
-    url: str, headers: dict[str, str]
-) -> tuple[int, dict[str, str], Any]:
+def http_get_json(url: str, headers: dict[str, str]) -> tuple[int, dict[str, str], Any]:
     """Fetch JSON from a URL and return the response status, headers, and payload."""
 
     request = urllib.request.Request(url, headers=headers)

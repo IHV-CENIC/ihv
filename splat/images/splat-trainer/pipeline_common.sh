@@ -89,3 +89,33 @@ prepare_image_inputs() {
 		rsync -a --delete "${PIPELINE_INPUT_IMAGES_DIR%/}/" "${PIPELINE_IMAGES_DIR%/}/"
 	fi
 }
+
+# find_first_colmap_model_dir returns the sparse model directory with the most registered images.
+find_first_colmap_model_dir() {
+	local sparse_root="$1"
+	local best_dir=""
+	local best_count=-1
+	local model_dir registered_count
+
+	while IFS= read -r model_dir; do
+		registered_count="$({
+			colmap model_analyzer --path "$model_dir" 2>/dev/null |
+				sed -n 's/^Registered images: //p' |
+				head -n 1
+		} || true)"
+		if [[ -z "$registered_count" ]]; then
+			registered_count=0
+		fi
+		if (( registered_count > best_count )); then
+			best_count=$registered_count
+			best_dir="$model_dir"
+		fi
+	done < <(find "$sparse_root" -maxdepth 1 -mindepth 1 -type d | sort)
+
+	if [[ -n "$best_dir" ]]; then
+		echo "$best_dir"
+		return 0
+	fi
+
+	return 1
+}

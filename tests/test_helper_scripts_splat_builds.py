@@ -2170,8 +2170,7 @@ class HelperScriptSplatBuildCoverageTests(unittest.TestCase):
         entrypoint = COLMAP_RUNNER_PATH.read_text(encoding="utf-8")
 
         self.assertIn(
-            "COPY images/splat-trainer/pipeline_common.sh "
-            "/opt/splat/bin/pipeline_common.sh",
+            "COPY images/splat-trainer/pipeline_common.sh /opt/splat/bin/pipeline_common.sh",
             dockerfile,
         )
         self.assertIn(
@@ -2278,7 +2277,7 @@ class HelperScriptSplatBuildCoverageTests(unittest.TestCase):
                         '  dst="$4"',
                         '  mkdir -p "$dst"',
                         '  cp -a "${FAKE_S3_SRC_DIR%/}/." "${dst%/}/"',
-                        'fi',
+                        "fi",
                     ]
                 )
                 + "\n",
@@ -2290,9 +2289,17 @@ class HelperScriptSplatBuildCoverageTests(unittest.TestCase):
                 [
                     "bash",
                     "-c",
-                    "source '" + str(REPO_ROOT / 'splat' / 'images' / 'splat-trainer' / 'pipeline_common.sh') + "'\n"
+                    "source '"
+                    + str(
+                        REPO_ROOT / "splat" / "images" / "splat-trainer" / "pipeline_common.sh"
+                    )
+                    + "'\n"
                     "timing_log() { :; }\n"
-                    "source '" + str(REPO_ROOT / 'splat' / 'images' / 'colmap-runner' / 'colmap_helpers.sh') + "'\n"
+                    "source '"
+                    + str(
+                        REPO_ROOT / "splat" / "images" / "colmap-runner" / "colmap_helpers.sh"
+                    )
+                    + "'\n"
                     "export S3_BUCKET=demo-bucket\n"
                     "export S3_PREFIX_IN=prefix/\n"
                     "export IMAGES_DIR='" + str(images_dir) + "'\n"
@@ -2317,7 +2324,7 @@ class HelperScriptSplatBuildCoverageTests(unittest.TestCase):
         self.assertIn("s3", aws_args)
         self.assertIn("sync", aws_args)
         self.assertLess(aws_args.index("s3"), aws_args.index("sync"))
-        self.assertIn(f"s3://demo-bucket/prefix/", aws_args)
+        self.assertIn("s3://demo-bucket/prefix/", aws_args)
         self.assertIn(str(images_dir), aws_args)
         self.assertIn("--exclude", aws_args)
         self.assertIn("*", aws_args)
@@ -2423,6 +2430,124 @@ class HelperScriptSplatBuildCoverageTests(unittest.TestCase):
                 result.stdout.splitlines(),
                 [str(images_dir), str(images_dir)],
             )
+
+    def test_colmap_undistort_selects_best_sparse_model(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            fake_bin = root / "bin"
+            fake_bin.mkdir()
+
+            images_dir = root / "images"
+            images_dir.mkdir()
+            (images_dir / "frame_00001.JPG").write_bytes(b"jpg")
+
+            colmap_root = root / "colmap"
+            sparse_root = colmap_root / "sparse"
+            sparse_zero = sparse_root / "0"
+            sparse_one = sparse_root / "1"
+            sparse_zero.mkdir(parents=True)
+            sparse_one.mkdir(parents=True)
+            (colmap_root / "database.db").write_bytes(b"db")
+
+            calls_file = root / "colmap-calls.txt"
+            fake_colmap = fake_bin / "colmap"
+            fake_colmap.write_text(
+                "\n".join(
+                    [
+                        "#!/usr/bin/env bash",
+                        "set -euo pipefail",
+                        'printf "%s\\n" "$*" >> "$FAKE_COLMAP_CALLS"',
+                        'case "${1:-}" in',
+                        '  --version)',
+                        '    echo "colmap 3.10"',
+                        '    exit 0',
+                        '    ;;',
+                        '  model_analyzer)',
+                        '    case "${3:-}" in',
+                        f'      "{sparse_zero}") echo "Registered images: 9" ;;',
+                        f'      "{sparse_one}") echo "Registered images: 193" ;;',
+                        '      *) echo "Registered images: 0" ;;',
+                        '    esac',
+                        '    exit 0',
+                        '    ;;',
+                        '  feature_extractor|sequential_matcher|exhaustive_matcher|mapper)',
+                        '    exit 0',
+                        '    ;;',
+                        '  image_undistorter)',
+                        '    output_path=""',
+                        '    while [[ $# -gt 0 ]]; do',
+                        '      case "$1" in',
+                        '        --output_path)',
+                        '          output_path="$2"',
+                        '          shift 2',
+                        '          ;;',
+                        '        *) shift ;;',
+                        '      esac',
+                        '    done',
+                        '    mkdir -p "$output_path"',
+                        '    exit 0',
+                        '    ;;',
+                        'esac',
+                        "echo 'unexpected colmap invocation' >&2",
+                        "exit 99",
+                    ]
+                )
+                + "\n",
+                encoding="utf-8",
+            )
+            fake_colmap.chmod(fake_colmap.stat().st_mode | 0o111)
+
+            result = subprocess.run(
+                [
+                    "bash",
+                    "-c",
+                    "source '"
+                    + str(COLMAP_RUNNER_PATH)
+                    + "'\n"
+                    "prepare_image_inputs() { :; }\n"
+                    "validate_images() { :; }\n"
+                    "copy_colmap_outputs() { :; }\n"
+                    "maybe_upload_s3() { :; }\n"
+                    "start_checkpoint_loop() { :; }\n"
+                    "stop_checkpoint_loop() { :; }\n"
+                    "export PATH='"
+                    + str(fake_bin)
+                    + ":/usr/bin:/bin'\n"
+                    "export FAKE_COLMAP_CALLS='"
+                    + str(calls_file)
+                    + "'\n"
+                    "export COLMAP_CONFIG_PATH='"
+                    + str(REPO_ROOT / "splat" / "configs" / "colmap.yaml")
+                    + "'\n"
+                    "export COLMAP_PRESET=sequential\n"
+                    "export COLMAP_IMAGE=colmap:test\n"
+                    "export COLMAP_OUTPUT_DIR='"
+                    + str(colmap_root)
+                    + "'\n"
+                    "export PIPELINE_IMAGES_DIR='"
+                    + str(images_dir)
+                    + "'\n"
+                    "export SKIP_S3_DOWNLOAD=1\n"
+                    "export RUN_UNDISTORT=1\n"
+                    "main\n",
+                ],
+                cwd=REPO_ROOT,
+                check=False,
+                capture_output=True,
+                text=True,
+            )
+
+            calls = calls_file.read_text(encoding="utf-8").splitlines()
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue(any("model_analyzer --path" in call for call in calls))
+        self.assertTrue(
+            any(
+                "image_undistorter" in call and str(sparse_one) in call
+                for call in calls
+            ),
+            calls,
+        )
 
 
 if __name__ == "__main__":

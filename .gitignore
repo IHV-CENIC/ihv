@@ -11,6 +11,12 @@ _private/
 splat/3dgrut
 splat/skysplat_blender_mac_0.4.1.zip
 tmp/*
+.envrc
+.markdownlint.json
+.prettier*
+mypy.ini
+pyrightconfig*
+setup.cfg
 
 # Windows
 Thumbs.db

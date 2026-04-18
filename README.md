@@ -279,7 +279,7 @@ This repo currently uses config-driven validation rather than a `Makefile`.
 Focused helper-script coverage check:
 
 - `./.venv/bin/python -m coverage run -m pytest tests/test_helper_scripts_*.py`
-- `./.venv/bin/python -m coverage report --include='scripts/build_i360_embedded_table.py,scripts/check_k8s_resource_ratio.py,scripts/nextcloud_share.py,scripts/list_nextcloud_share.py'`
+- `./.venv/bin/python -m coverage report --include='scripts/ihv_sorter/build_i360_embedded_table.py,scripts/dev/check_k8s_resource_ratio.py,scripts/nextcloud_share.py,scripts/list_nextcloud_share.py'`
 
 Pytest path bootstrap for the moved `ihv` package lives in `tests/conftest.py`, which adds
 `mcp/src` to `sys.path` for repository tests. Default pytest discovery is scoped to `tests/`,
@@ -333,7 +333,7 @@ When a registry request returns `401`, inspect the `WWW-Authenticate` header bef
 credentials. A Bearer challenge from `https://gitlab.nrp-nautilus.io/jwt/auth` means the
 registry is asking for a scoped token exchange, not that the credentials are necessarily bad.
 Use
-`python3 scripts/gitlab_registry_diagnose.py --project-path <group>/<repo> --registry-repo <group>/<repo>/<image> --tag <tag>`
+`python3 scripts/dev/gitlab_registry_diagnose.py --project-path <group>/<repo> --registry-repo <group>/<repo>/<image> --tag <tag>`
 to check GitLab API v4 metadata first and treat a `/v2` Bearer challenge as an auth handshake.
 
 If the logs mention `POST https://gitlab-registry.nrp-nautilus.io/v2/...`, that is the Docker
@@ -370,8 +370,8 @@ For this repository, a successful plain-Git check looks like:
 
 ## Unsorted media reporting
 
-The unsorted-media sorter lives in `scripts/sort_unsorted_media_by_block.py`. It now produces
-two report outputs for each scan:
+The unsorted-media sorter lives in `scripts/ihv_sorter/sort_unsorted_media_by_block.py`. It now
+produces two report outputs for each scan:
 
 The entrypoint remains that script, while the extracted helper modules under
 `scripts/ihv_sorter/` now hold the shared sorter dataclasses, split set-date cache and

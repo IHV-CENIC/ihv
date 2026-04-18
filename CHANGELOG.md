@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- **Splat COLMAP undistort model selection**: Move the sparse-model chooser into the shared
+  pipeline helper and have the COLMAP runner use the highest-registered-image sparse model for
+  undistortion instead of the first directory on disk; add regression coverage for the
+  runner-side selection path.
+- **Artifact chunking helper consolidation**: Extract the shared prepared-item chunk assembly
+  in [mcp/src/ihv/artifact_chunking.py](mcp/src/ihv/artifact_chunking.py) so the code, image,
+  and video chunkers reuse one helper path, then validate the refactor with the focused
+  chunking tests.
 - **Markdown formatting workflow normalization**: Reformat
   [splat/k8s/jobs/push-image-from-pod.job.yaml](splat/k8s/jobs/push-image-from-pod.job.yaml)
   and verify the workspace Prettier-on-save settings stay aligned with the repo's markdown

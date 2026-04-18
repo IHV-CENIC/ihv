@@ -2,6 +2,9 @@
 
 ## 2026-04-18
 
+- Move the sparse-model chooser into the shared pipeline helper and have the COLMAP runner use
+  the highest-registered-image sparse model for undistortion instead of the first directory on
+  disk; add focused regression coverage for the runner-side selection path.
 - Add a fast GPU/CUDA driver preflight to scene submission so the COLMAP and trainer Jobs check
   `nvidia-smi` plus a CUDA runtime init call before the full run launches, retry the preflight
   on a different node when possible, and fix the server-side scene-runner template so node

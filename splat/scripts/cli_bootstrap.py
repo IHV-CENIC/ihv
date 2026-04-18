@@ -17,7 +17,15 @@ def load_cli_utils(script_file: str | Path) -> dict[str, Any]:
         The globals dictionary produced by executing ``cli_utils.py``.
     """
     scripts_root = Path(script_file).resolve().parents[1]
-    return run_path(str(scripts_root / "cli_utils.py"))
+    candidate = scripts_root / "cli_utils.py"
+    if candidate.is_file():
+        return run_path(str(candidate))
+
+    fallback = scripts_root.parent / "splat" / "scripts" / "cli_utils.py"
+    if fallback.is_file():
+        return run_path(str(fallback))
+
+    return run_path(str(candidate))
 
 
 __all__ = ["load_cli_utils"]

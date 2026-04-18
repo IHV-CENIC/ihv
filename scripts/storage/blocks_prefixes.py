@@ -20,7 +20,9 @@ from collections.abc import Sequence
 from pathlib import Path
 from runpy import run_path
 
-_cli_bootstrap = run_path(str(Path(__file__).resolve().parents[1] / "cli_bootstrap.py"))
+_cli_bootstrap = run_path(
+    str(Path(__file__).resolve().parents[2] / "splat" / "scripts" / "cli_bootstrap.py")
+)
 run_cli = _cli_bootstrap["load_cli_utils"](__file__)["run_cli"]
 
 

@@ -71,7 +71,9 @@ class HelperScriptSceneEnvCoverageTests(unittest.TestCase):
 
     def test_scene_env_override_replaces_stale_exported_values(self) -> None:
         env = os.environ.copy()
-        env["SCENE_CONFIG_PATH"] = str(REPO_ROOT / "splat" / "configs" / "scenes" / "h4-20260107.yaml")
+        env["SCENE_CONFIG_PATH"] = str(
+            REPO_ROOT / "splat" / "configs" / "scenes" / "h4-20260107.yaml"
+        )
         env["SCENE_CONFIG_OVERRIDE"] = "1"
         env["S3_PREFIX_IN"] = "path/to/images/"
         env["S3_PREFIX_IN_SOURCES"] = ""
@@ -81,7 +83,7 @@ class HelperScriptSceneEnvCoverageTests(unittest.TestCase):
                 "bash",
                 "-lc",
                 "source '" + str(SCENE_ENV_PATH) + "' >/dev/null 2>&1\n"
-                "printf '%s\\n%s' \"${S3_PREFIX_IN}\" \"${S3_PREFIX_IN_SOURCES}\"\n",
+                'printf \'%s\\n%s\' "${S3_PREFIX_IN}" "${S3_PREFIX_IN_SOURCES}"\n',
             ],
             cwd=REPO_ROOT,
             env=env,
