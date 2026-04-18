@@ -1,5 +1,15 @@
 # Splat CHANGELOG
 
+## 2026-04-18
+
+- Add a fast GPU/CUDA driver preflight to scene submission so the COLMAP and trainer Jobs check
+  `nvidia-smi` plus a CUDA runtime init call before the full run launches, retry the preflight
+  on a different node when possible, and fix the server-side scene-runner template so node
+  selector blocks render correctly from the documented `key=value` format.
+- Harden the checked-in skopeo push commands in the COLMAP build and in-cluster relay push job
+  with `--retry-times=20` and `--debug`, then cover the rendered manifests in the helper-script
+  tests so the transient-registry retry behavior stays permanent.
+
 ## 2026-04-17
 
 - Scale the default COLMAP and trainer job envelopes for the H4 scene runner:
@@ -17,6 +27,9 @@
   `gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/splat-trainer:20260417-rebuild4` and recreate
   the `train-3dgs-h4-2026-01-07-20260416-205244` job so the existing H4 training run can start
   with the published image instead of the stale cache reference.
+- Submit a fresh server-side scene-runner job for the H4 rerun against
+  `gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/splat-trainer:20260417-rebuild4` after the
+  earlier run failed on a missing `/work/input/20260416-205244/images` path.
 
 ## 2026-04-14
 

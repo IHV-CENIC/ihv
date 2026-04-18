@@ -79,10 +79,11 @@ spec:
           command: ["skopeo"]
           args:
             - copy
+            - --debug
             - --dest-authfile=/kaniko/.docker/config.json
             - --dest-compress
             - --dest-compress-format=gzip
-            - --retry-times=10
+            - --retry-times=20
             - docker-archive:/workspace/image.tar:__DESTINATION_IMAGE__
             - docker://__DESTINATION_IMAGE__
           volumeMounts:

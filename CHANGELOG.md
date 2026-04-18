@@ -2,6 +2,27 @@
 
 ## Unreleased
 
+- **Markdown formatting workflow normalization**: Reformat
+  [splat/k8s/jobs/push-image-from-pod.job.yaml](splat/k8s/jobs/push-image-from-pod.job.yaml)
+  and verify the workspace Prettier-on-save settings stay aligned with the repo's markdown
+  linting scripts so `npm run format:check` and `npm run lint:markdown` both pass cleanly.
+- **Splat skopeo push retry hardening**: Add `--retry-times=20` and `--debug` to the checked-in
+  skopeo push commands in
+  [splat/k8s/jobs/build-colmap-image.job.yaml](splat/k8s/jobs/build-colmap-image.job.yaml) and
+  [splat/k8s/jobs/push-image-from-pod.job.yaml](splat/k8s/jobs/push-image-from-pod.job.yaml),
+  then extend
+  [tests/test_helper_scripts_splat_builds.py](tests/test_helper_scripts_splat_builds.py) so the
+  rendered manifests keep the transient-registry retry behavior permanent.
+- **Splat GPU driver preflight**: Add a fast CUDA runtime preflight to scene submission so GPU
+  jobs check `nvidia-smi` and `cudaGetDeviceCount` before the full run starts, and retry the
+  preflight on a different node when the scheduler lands on an incompatible host.
+- **Splat trainer image path alignment**: Update the rendered trainer manifests so the train
+  job reads `/work/input/images`, matching the COLMAP stage's image staging path and avoiding
+  the missing run-scoped directory that caused the H4 training job to fail.
+- **Nextcloud mirror failure diagnosis**: Confirm the latest nightly mirror failure was driven
+  by upstream Nextcloud `502 Bad Gateway` / `503 Service Unavailable` responses during
+  `rclone sync`; the lease cleanup sidecar still deletes the Lease after failure, so the mirror
+  regression is source-side rather than a stale-lock issue.
 - **Sorter exiftool warning handling**: Teach the unsorted-media sorter to accept warning exit
   codes from ExifTool when it still emits parseable GPS or capture-date output, which keeps
   large Insta360 and M3M video files from falling back to UNKNOWN during nightly and manual

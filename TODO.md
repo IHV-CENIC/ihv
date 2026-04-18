@@ -16,9 +16,24 @@
 
 ## Pending Tasks
 
-- [ ] normalize the markdown formatting/rules between auto-format on save, prettier,
+- [x] add --retry-times=20 and --debug flags to the skopeo command - make sure this was a
+      permanent change to the image push scripts so they are resilient to transient connection
+      errors
+
+- [ ] sorting script - when GPS metadata found but not inside a block boundary, in addition to
+      marking it 'unknown', note the nearest block and distance
+
+- [ ] sorting script - when a 'hard' gps boundary is detected (i.e. gps metadata from
+      non-adjacent blocks), i want the script to analyze the timestamps and gps metadata
+      between those first two samples to locate exactly where the 'seam' is; if it's images,
+      first see if there is a timestamp gap, then compare the gps metadata to see if it splits
+      at that point
+
+- [x] normalize the markdown formatting/rules between auto-format on save, prettier,
       markdownlint, the various markdown formatting/linting scripts and checks. We have been
       wasting too much time stamping down races between formatters and linters.
+  - [x] verify by running the auto-formatters and then lint/checks and make sure they aren't
+        fighting any more
 
 [x] harden sorter exiftool warning handling - let the unsorted-media sorter accept warning exit
 codes from ExifTool when it still returns usable GPS or capture-date data, so the nightly
@@ -39,67 +54,73 @@ CronJob and manual Job both keep parsing large Insta360 and M3M videos.
       reaches the `mirror` container. The original pod then failed in `rclone sync` after
       repeated Nextcloud WebDAV `503 Service Unavailable` and timeout errors while listing
       directories.
+  - [x] latest nightly `ihv-nextcloud-mirror-nightly-29607960` also failed on upstream
+        Nextcloud `502 Bad Gateway` / `503 Service Unavailable` responses during `rclone sync`;
+        the lease cleanup sidecar still releases the lock after failure, so there is no stale
+        lease regression in the current manifest.
 
-- [/] build fresh splat images - publish a new trainer image tag for the H4 rerun, then point
-  the scene at the published image and resubmit the run.
+- [x] build fresh splat images - publish a new trainer image tag for the H4 rerun, then point
+      the scene at the published image and resubmit the run.
 
-- [/] Identify all opportunities to simplify/refactor/remove redundant/overlapping functions
-  across the codebase (include tests and dev tools/scripts) to reduce complexity and improve
-  maintainability; update callsites to the new simplified flow and remove the old code,
-  including any related tests, without creating/preserving fallbacks/shims/aliases/wrappers for
-  removed/consolidated functions; Split modules >500 lines; small refactors have largely been
-  exhausted, and existing ones are likely due to complexity boundaries; focus on larger
-  refactors that may touch multiple files/modules; include css, tests and dev tools/scripts;
-  prioritize larger refactors that touch multiple files/modules for maximum impact; consider
-  complexity implications when deciding whether to inline small helpers, try to combine related
-  ones, or split large ones; ensure that all refactors are well-tested and that the test suite
-  remains comprehensive and robust throughout the process; update documentation to reflect the
-  new code structure and any changes in functionality or usage patterns; this is a major effort
-  that may require multiple passes and careful attention to detail to ensure a clean, modern
-  codebase without legacy artifacts.
-  - [/] code quality audit - goal is to ensure there are no
-    legacy/compatibility/migration/fallback shims/surfaces in the codebase and everything is
-    aligned directly; update stale references to proper locations and cleanup deprecated code;
-    if there is any legacy/compatibility code that cannot be removed immediately, clearly mark
-    it as such and document the plan for its removal; if there are any references to
-    legacy/compatibility code in documentation, update it to reflect the current state and
-    remove any mentions of legacy/compatibility code; ensure that all documentation is
-    up-to-date and accurately reflects the current implementation; tests that rely on
-    legacy/compatibility code should be updated to use the modern implementation, and any tests
-    that are no longer relevant due to the removal of legacy/compatibility code should be
-    removed; this audit should be thorough and systematic, covering all code, documentation,
-    and tests to ensure that there are no lingering references to legacy/compatibility code and
-    that the project is fully aligned with the modern implementation.
-  - [/] redundant/overlapping functions across the codebase; update callsites to the new
-    simplified flows and remove the old code, including any related tests, without
-    creating/preserving fallbacks/shims/aliases/wrappers for removed/consolidated code;
-    identify all opportunities to simplify/refactor/remove redundant/overlapping functions
-    across the codebase if they reduce complexity and improve maintainability especially in
-    areas that have grown organically without refactoring; update callsites to the new
-    simplified flow and remove the old code, including any related tests, without
-    creating/preserving fallbacks or shims for removed/consolidated functions; prioritize
-    larger refactors that touch multiple files/modules for maximum impact; consider complexity
-    implications when deciding whether to inline small helpers, try to combine related ones, or
-    split large ones; ensure that all refactors are well-tested and that the test suite remains
-    comprehensive and robust throughout the process; update documentation to reflect the new
-    code structure and any changes in functionality or usage patterns; this is a major effort
-    that may require multiple passes and careful attention to detail to ensure a clean, modern
-    codebase without legacy artifacts; this will be a long and ongoing effort, but it is
-    essential for improving the maintainability and quality of the project; do not rush this
-    process, take the time to thoroughly review and test each refactor to ensure that it is
-    successful and does not introduce new issues; don't skip refactors just because they are
-    large or touch multiple modules - these are often the most valuable opportunities for
-    improvement, so approach them methodically and with a focus on quality and maintainability.
-  - [/] splat scene namespace flow cleanup - remove the redundant global `namespace` alias in
-    `splat/scripts/submit_scene.sh` and route `K8S_NAMESPACE` directly into the shared
-    runner/apply helpers where needed, preserve the current secret sync and apply behavior, and
-    keep the focused splat helper regression slice green. - Operational note: the
-    `20260414-rebuild3` publish attempt later hit a registry-side HTTP 500 during blob upload;
-    if the source pod is deleted before the relay Job finishes, a replacement pod will be stuck
-    in `PodInitializing` because it can no longer re-read `/workspace/image.tar` from the
-    source. Keep the source pod alive until the relay Job completes, or stage the tarball on a
-    PVC if retries are needed. <-- make sure this note is recorded where it is relevant, not
-    just in the tasklist.
+- [x] add a fast GPU/CUDA preflight to scene submission so COLMAP and trainer jobs check the
+      target node's driver before the full run starts, and retry the preflight on a different
+      node when possible.
+
+- [x] align the trainer scene manifest with COLMAP image staging so the train job reads
+      `/work/input/images` instead of a run-scoped path that never gets created by the COLMAP
+      stage.
+
+- [/] Identify opportunities across the codebase to simplify, refactor, or remove redundant and
+  overlapping functions in ways that reduce complexity and improve maintainability. Include
+  tests, CSS, and dev tools/scripts. Update callsites to use the simplified flow, then remove
+  the old code and any related tests without preserving fallbacks, shims, aliases, or wrappers
+  for removed or consolidated functions. Small refactors have largely been exhausted and
+  remaining ones are likely constrained by complexity boundaries, so prioritize larger
+  refactors with maximum impact, especially those spanning multiple files or modules. Split
+  modules over 500 lines. Be deliberate about complexity when deciding whether to inline small
+  helpers, combine related helpers, or split large ones. Maintain the default complexity caps
+  enforced by linters; do not raise limits, add ignores, or otherwise bypass those constraints
+  to make a refactor fit. Ensure refactors are thoroughly tested and that the test suite
+  remains comprehensive and robust throughout. Update documentation to reflect the new code
+  structure and any resulting changes in functionality or usage. Treat this as a major,
+  multi-pass effort requiring careful attention to detail to produce a clean, modern codebase
+  without legacy artifacts.
+  - [/] Code quality audit — ensure there are no legacy, compatibility, migration, or fallback
+    shims or surfaces left in the codebase, and that everything is aligned directly with the
+    current implementation. Update stale references to their proper locations and clean up
+    deprecated code. If any legacy or compatibility code cannot be removed immediately, clearly
+    mark it and document the removal plan. Update documentation to remove references to legacy
+    or compatibility code and accurately reflect the current state of the implementation.
+    Update tests that still rely on legacy or compatibility paths to use the modern
+    implementation, and remove tests that are no longer relevant once old code is deleted. Keep
+    existing linter complexity caps in place during this work; do not loosen thresholds or rely
+    on ignores as a substitute for simplifying the code. Make this audit thorough and
+    systematic across code, documentation, and tests so there are no lingering references to
+    legacy or compatibility code anywhere in the project.
+  - [/] Focus on redundant and overlapping functions across the codebase, especially in areas
+    that have grown organically without enough refactoring. Consolidate where doing so
+    meaningfully reduces complexity and improves maintainability. Update callsites to the
+    simplified flows and remove the replaced code and related tests without keeping fallbacks
+    or shims. Do not avoid large refactors just because they span multiple modules; those are
+    often the highest-value opportunities and should be approached methodically with a strong
+    emphasis on quality and maintainability. Consider complexity tradeoffs when choosing
+    whether to inline small helpers, combine related helpers, or split large ones. Keep default
+    linter complexity limits unchanged throughout; no cheesing by increasing caps, suppressing
+    rules, or adding ignores instead of improving the design. Keep testing rigorous,
+    documentation current, and the overall effort deliberate. This is long-term work that may
+    require multiple passes, and it should be done carefully rather than rushed so each
+    refactor is successful and does not introduce new issues.
+
+- [/] splat scene namespace flow cleanup - remove the redundant global `namespace` alias in
+  `splat/scripts/submit_scene.sh` and route `K8S_NAMESPACE` directly into the shared
+  runner/apply helpers where needed, preserve the current secret sync and apply behavior, and
+  keep the focused splat helper regression slice green. - Operational note: the
+  `20260414-rebuild3` publish attempt later hit a registry-side HTTP 500 during blob upload; if
+  the source pod is deleted before the relay Job finishes, a replacement pod will be stuck in
+  `PodInitializing` because it can no longer re-read `/workspace/image.tar` from the source.
+  Keep the source pod alive until the relay Job completes, or stage the tarball on a PVC if
+  retries are needed. <-- make sure this note is recorded where it is relevant, not just in the
+  tasklist.
 
 - [/] add sphinx/google-style docstrings to all modules, classes, and functions across the
   codebase; ensure that all functions and classes have clear and comprehensive docstrings that
@@ -113,115 +134,3 @@ CronJob and manual Job both keep parsing large Insta360 and M3M videos.
     inline comments throughout the script to explain complex or non-obvious parts of the code;
     ensure that all scripts have clear and comprehensive documentation to make them easier to
     understand and use.
-
-- [x] refine the unsorted-media sorting script to improve processing speed, routing accuracy,
-      and report readability
-  - [x] create a dedicated sorter container image from `mcp/Dockerfile.sort-unsorted` that
-        installs a current `Image::ExifTool` via CPAN, then point the ad hoc Job and nightly
-        CronJob at that image through `SORTER_IMAGE` (`3 passed`).
-    - No new placeholder hits were introduced in `mcp/Dockerfile.sort-unsorted`,
-      `scripts/trigger_sort_unsorted_job.sh`, `mcp/scripts/install_sort_unsorted_cronjob.sh`,
-      `mcp/k8s/sort-unsorted-job.yaml`, `mcp/k8s/sort-unsorted-cronjob.yaml`, or
-      `tests/test_helper_scripts_sort_unsorted_job.py`.
-  - [x] repair the in-cluster sorter launch assets so the ad hoc and nightly helpers accept the
-        repo's dated `GIS/*.kmz` exports and stage the split `scripts/ihv_sorter/*.py` package
-        into the ConfigMap payload before running in-cluster (`2 passed`).
-    - No new placeholder hits were introduced in `scripts/trigger_sort_unsorted_job.sh`,
-      `mcp/scripts/install_sort_unsorted_cronjob.sh`, `mcp/k8s/sort-unsorted-job.yaml`,
-      `mcp/k8s/sort-unsorted-cronjob.yaml`, or
-      `tests/test_helper_scripts_sort_unsorted_job.py`.
-  - [x] switch the block-info source to the newest `IHV*.kmz` object under
-        `IHV_UPLOAD/GIS/IHV`, extract the KML placemarks in-pod, and keep the ad hoc + nightly
-        sorter launch paths aligned (`4 passed`).
-    - No new placeholder hits were introduced in `scripts/trigger_sort_unsorted_job.sh`,
-      `mcp/scripts/install_sort_unsorted_cronjob.sh`, `mcp/k8s/sort-unsorted-job.yaml`,
-      `mcp/k8s/sort-unsorted-cronjob.yaml`, or
-      `tests/test_helper_scripts_sort_unsorted_job.py`.
-
-- [x] replace full-media date extraction with filename date plus S3 LastModified by default;
-      cache derived media metadata by S3 key + ETag; flush sorter heartbeat/progress uploads
-      during long runs
-  - Deferred unrelated placeholder hits outside the sorter path; the repo-wide scan only found
-    `splat/` references and literal mentions of `TODO.md`, not new sorter-scoped stubs.
-
-- [x] check the sorting job status
-  - Deferred unrelated placeholder hits in the `splat/` subtree; they do not affect the current
-    sorter status check.
-
-- [x] document how to access the ihv-cenic JupyterHub instance
-
-- [x] unsorted media script: replace the current set timestamp line (currently showing the time
-      it was processed) with a line for the date that set was created; this can be done by
-      looking at the metadata of the earliest file in the set; also parse the filename (i.e.
-      I360/DCIM/Camera01/VID_20250828_125403_00_002.insv -> 2025-08-28 and
-      M3M/DJI_202602081748_004 -> 2026-08-08) if it contains a date; note a filename and
-      metadata date discrepancy in the report if they differ by more than a day;
-  - [x] in the 'changes since last scan' section of the report, don't list every single file,
-        just summarize the number of files added/changed/deleted and then list any
-        discrepancies from the scan
-
-- [x] make a schedule for drone flights - order by which blocks are prioritized (blocks with
-      sensors, blocks with green shading, blocks with red outlines lowest); what is the est.
-      flight time for each block (roughly double the UGCS predicted time), etc.; determine what
-      flight intervals are possible based on the total time to do all blocks desired so we can
-      determine the schedule (i.e. do we cover some weekly, some monthly, etc); the flight time
-      for the Cd block is roughly 45 minutes, scale this based on the area of the other blocks
-      to estimate their flight times
-  - [x] generate a similar schedule for i360 video recording; compare the length of the
-        recorded videos with gps metadata to the block size and estimate how long it will take
-        to record the same blocks/tiers as the drone schedule
-
-- [x] revise the unsorted media processing script to flag when a folder contains gps metadata
-      for blocks that aren't adjacent to each other (i.e. if it contains GPS metadata for
-      blocks N and P); perform extra processing to determine where the 'seam' is so the media
-      can be split into separate sets for each block;
-
-- [x] harden the unsorted media S3 download helper with retries and partial-file cleanup so
-      transient RGW `IncompleteRead` errors do not fail the nightly sorter immediately
-
-- [x] fix the malformed JupyterHub `allowed_idps` YAML in `config.yaml` so the CILogon hub
-      config parses and the release can roll out cleanly
-
-- [x] replace the UCSD `allowed_idps` placeholder in `config.yaml` with the official CILogon /
-      InCommon EntityID `urn:mace:incommon:ucsd.edu`
-
-- [x] update s3 mount script(s):
-  - [x] make sure all project scripts referencing the local s3 mount use ~/mnt/ihv-cenic (and
-        not the previous s3-splat bucket); don't hardcode the full path with my username
-  - [x] mount with aggressive directory/stat caching
-
-- [x] update all scripts to avoid these warnings:
-
-  Warning: [container-must-meet-memory-and-cpu-ratio] container `s3-sync` cpu limit `500m` is
-  higher than the maximum allowed ratio of `1.2` Warning:
-  [container-must-meet-memory-and-cpu-ratio] container `s3-sync` memory limit `512Mi` is higher
-  than the maximum allowed ratio of `1.2`
-
-- [x] add resource requests/limits to qdrant restart CronJob and validate manual trigger
-
-- [x] add targeted coverage for the remaining integration-heavy `mcp/src/ihv` modules and
-      helper scripts that still sit below the changed-file 80% threshold
-  - Current uncovered follow-ups from the latest saved report are
-    `mcp/src/ihv/image_extract.py`, `mcp/src/ihv/image_indexer.py`, `mcp/src/ihv/indexer.py`,
-    `mcp/src/ihv/mcp_server.py`, and `scripts/build_i360_embedded_table.py`.
-
-- [x] Code ingestion
-  - [x] Parse repo files, chunk by symbols (functions/classes)
-  - [x] Add metadata: `language`, `module`, `repo_path`, `line_start/line_end`
-- [x] Images
-  - [x] Generate captions/OCR text, embed that text
-  - [x] Store references to original image files
-- [x] Video
-  - [x] Extract transcript (ASR), scene/keyframe captions, OCR
-  - [x] Chunk by time ranges and store `t_start/t_end`
-
-## Security hardening (minimum safe posture)
-
-- [x] Enforce least privilege
-  - [x] MCP tools are read-only (`search`, `fetch` only)
-- [x] Mitigate prompt injection via retrieved content
-  - [x] Keep system prompts strict about tool output
-  - [x] Treat retrieved text as untrusted data
-- [x] Add basic access control (if exposed beyond localhost)
-  - [x] API key or network allowlist
-  - [x] Consider per-user/project scoping via metadata filters

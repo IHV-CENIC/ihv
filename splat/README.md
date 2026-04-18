@@ -1236,6 +1236,11 @@ Leave these empty (default) to let Kubernetes schedule pods anywhere.
 performance since CephFS is accessible cluster-wide. Node selectors are most useful for
 targeting specific hardware (GPU types, high-memory nodes).
 
+The scene submission path now performs a fast GPU preflight before launching COLMAP or training
+jobs. It checks `nvidia-smi` plus a CUDA runtime init call, and retries the preflight on a
+different node up to `GPU_PREFLIGHT_MAX_ATTEMPTS` times (default: `3`). Set
+`GPU_PREFLIGHT_ENABLED=0` to skip the check when you know the node pool is already compatible.
+
 ---
 
 Resource sizing (starting point)

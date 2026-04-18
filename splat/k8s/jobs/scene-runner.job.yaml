@@ -145,6 +145,7 @@ spec:
                 template:
                   spec:
                     restartPolicy: Never
+                    # __NODE_AFFINITY_BLOCK__
               EOF
                 emit_pull_secrets
                 cat <<EOF
@@ -229,6 +230,7 @@ spec:
                 template:
                   spec:
                     restartPolicy: Never
+                    # __TRAIN_NODE_AFFINITY_BLOCK__
               EOF
                 emit_pull_secrets
                 cat <<EOF
@@ -272,6 +274,8 @@ spec:
                             value: "${SCENE_ID}"
                           - name: NS_TIMESTAMP
                             value: "${RUN_ID}"
+                          - name: IMAGES_DIR
+                            value: "/work/input/images"
                           - name: TRAIN_S3_CHECKPOINT_EVERY_SECONDS
                             value: "${TRAIN_S3_CHECKPOINT_EVERY_SECONDS:-0}"
                         volumeMounts:

@@ -1294,6 +1294,7 @@ class HelperScriptSplatBuildCoverageTests(unittest.TestCase):
                 'limits:\n              cpu: "9.6"\n              memory: "58982Mi"\n              ephemeral-storage: "200Gi"',
                 train_manifest,
             )
+            self.assertIn('value: "/work/input/images"', train_manifest)
             self.assertTrue(result.stdout)
 
     def test_submit_scene_buildctx_upload_requires_context_inputs(self) -> None:
@@ -1460,6 +1461,7 @@ class HelperScriptSplatBuildCoverageTests(unittest.TestCase):
                     "TRAIN_IMAGE": "trainer:test",
                     "COLMAP_PRESET": "sequential",
                     "KUBECTL_IMAGE": "kubectl:test",
+                    "GPU_PREFLIGHT_ENABLED": "0",
                 },
                 check=False,
                 capture_output=True,
@@ -1473,6 +1475,7 @@ class HelperScriptSplatBuildCoverageTests(unittest.TestCase):
         self.assertIn("namespace: demo-ns", rbac_manifest)
         self.assertIn('value: "demo-ns"', runner_manifest)
         self.assertIn("S3_PREFIX_IN_SOURCES", runner_manifest)
+        self.assertIn('value: "/work/input/images"', runner_manifest)
         self.assertIn("image: kubectl:test", runner_manifest)
         self.assertEqual(
             CHECK_RATIO.find_ratio_violations(staged_dir.resolve(), 1.2, ["."]),
@@ -1551,6 +1554,7 @@ class HelperScriptSplatBuildCoverageTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("nodeSelector:\n        accelerator: a100\n", colmap_manifest)
         self.assertIn("nodeSelector:\n        workload: trainer\n", train_manifest)
+        self.assertIn('value: "/work/input/images"', train_manifest)
 
     def test_submit_scene_requires_colmap_inputs_only_when_colmap_runs(self) -> None:
         with tempfile.TemporaryDirectory() as temp_dir:
@@ -1910,6 +1914,8 @@ class HelperScriptSplatBuildCoverageTests(unittest.TestCase):
         self.assertIn(" --no-push", train_yaml)
         self.assertIn("docker-archive:/workspace/image.tar:", train_yaml)
         self.assertIn("docker://", train_yaml)
+        self.assertIn(" --debug", train_yaml)
+        self.assertIn(" --retry-times=20", train_yaml)
         self.assertIn(f"image: {expected_skopeo_image}", colmap_yaml)
         self.assertIn("name: prepare-image-tar", colmap_yaml)
         self.assertIn('ln -sfn "/image-tar/', colmap_yaml)
@@ -1919,6 +1925,8 @@ class HelperScriptSplatBuildCoverageTests(unittest.TestCase):
         self.assertIn(" --no-push", colmap_yaml)
         self.assertIn("docker-archive:/workspace/image.tar:", colmap_yaml)
         self.assertIn("docker://", colmap_yaml)
+        self.assertIn(" --debug", colmap_yaml)
+        self.assertIn(" --retry-times=20", colmap_yaml)
 
     def test_build_images_in_k8s_uses_pvc_backed_image_tar_staging_when_configured(
         self,
@@ -2062,6 +2070,8 @@ class HelperScriptSplatBuildCoverageTests(unittest.TestCase):
             "splat-trainer:20260414-rebuild3",
             job_yaml,
         )
+        self.assertIn(" --debug", job_yaml)
+        self.assertIn(" --retry-times=20", job_yaml)
         self.assertIn("Submitted in-cluster image push relay job.", result.stderr)
         self.assertIn("export PUSH_IMAGE_JOB=push-image-demo", result.stdout)
 

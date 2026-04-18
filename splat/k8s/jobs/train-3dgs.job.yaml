@@ -97,7 +97,7 @@ spec:
             - name: EXPORT_VIDEO
               value: "__EXPORT_VIDEO__"
             - name: IMAGES_DIR
-              value: "/work/input/__RUN_ID__/images"
+              value: "/work/input/images"
             - name: COLMAP_OUTPUT_DIR
               value: "/work/input/__RUN_ID__/colmap"
             - name: CLEANUP_INPUTS
