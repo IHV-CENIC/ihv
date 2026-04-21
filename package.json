@@ -9,7 +9,7 @@
   "scripts": {
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "lint:markdown": "markdownlint-cli2 README.md CHANGELOG.md TODO.md mcp/**/*.md notebooks/**/*.md GIS/**/*.md",
-    "lint:markdown:fix": "markdownlint-cli2 --fix README.md CHANGELOG.md TODO.md mcp/**/*.md notebooks/**/*.md GIS/**/*.md"
+    "lint:markdown": "markdownlint-cli2 README.md CHANGELOG.md TODO.md tmp/README.md mcp/**/*.md notebooks/**/*.md GIS/**/*.md",
+    "lint:markdown:fix": "markdownlint-cli2 --fix README.md CHANGELOG.md TODO.md tmp/README.md mcp/**/*.md notebooks/**/*.md GIS/**/*.md"
   }
 }

@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kml xmlns="http://www.opengis.net/kml/2.2" xmlns:gx="http://www.google.com/kml/ext/2.2" xmlns:kml="http://www.opengis.net/kml/2.2" xmlns:atom="http://www.w3.org/2005/Atom">
+<Document>
+	<name>Ca.kml</name>
+	<Schema name="blocks_current" id="blocks_current">
+		<SimpleField type="int" name="ID"></SimpleField>
+		<SimpleField type="float" name="AREA"></SimpleField>
+		<SimpleField type="float" name="PERIMETER"></SimpleField>
+		<SimpleField type="string" name="BLOCK"></SimpleField>
+		<SimpleField type="string" name="ROWS"></SimpleField>
+		<SimpleField type="string" name="BLOCK_ROW"></SimpleField>
+		<SimpleField type="string" name="PLANTED"></SimpleField>
+		<SimpleField type="string" name="IRRIGATION"></SimpleField>
+		<SimpleField type="string" name="TRAIN_PRUN"></SimpleField>
+		<SimpleField type="string" name="TRELLIS_SY"></SimpleField>
+		<SimpleField type="float" name="BUDDED"></SimpleField>
+		<SimpleField type="int" name="PLANTS"></SimpleField>
+		<SimpleField type="int" name="PLANTS_C_"></SimpleField>
+		<SimpleField type="int" name="ORIENTATIO"></SimpleField>
+		<SimpleField type="float" name="ACRES"></SimpleField>
+		<SimpleField type="string" name="PLANT_ROW"></SimpleField>
+		<SimpleField type="float" name="ACRAREA"></SimpleField>
+		<SimpleField type="float" name="ROW_SPACIN"></SimpleField>
+		<SimpleField type="float" name="PLANT_SPAC"></SimpleField>
+		<SimpleField type="string" name="ROOTSTOCK"></SimpleField>
+		<SimpleField type="string" name="VARIETY"></SimpleField>
+		<SimpleField type="string" name="CLONE"></SimpleField>
+		<SimpleField type="int" name="Rip"></SimpleField>
+		<SimpleField type="float" name="Acres_Calc"></SimpleField>
+	</Schema>
+	<Style id="style">
+		<LineStyle>
+			<color>ff0000ff</color>
+		</LineStyle>
+		<PolyStyle>
+			<fill>0</fill>
+		</PolyStyle>
+	</Style>
+	<Style id="style0">
+		<LineStyle>
+			<color>ff0000ff</color>
+		</LineStyle>
+		<PolyStyle>
+			<fill>0</fill>
+		</PolyStyle>
+	</Style>
+	<StyleMap id="stylemap_id29">
+		<Pair>
+			<key>normal</key>
+			<styleUrl>#style0</styleUrl>
+		</Pair>
+		<Pair>
+			<key>highlight</key>
+			<styleUrl>#style</styleUrl>
+		</Pair>
+	</StyleMap>
+	<Placemark>
+		<name>Ca</name>
+		<styleUrl>#stylemap_id29</styleUrl>
+		<ExtendedData>
+			<SchemaData schemaUrl="#blocks_current">
+				<SimpleData name="ID">0</SimpleData>
+				<SimpleData name="AREA">0.000</SimpleData>
+				<SimpleData name="PERIMETER">0.000</SimpleData>
+				<SimpleData name="BLOCK">Ca</SimpleData>
+				<SimpleData name="BUDDED">0</SimpleData>
+				<SimpleData name="PLANTS">0</SimpleData>
+				<SimpleData name="PLANTS_C_">0</SimpleData>
+				<SimpleData name="ORIENTATIO">0</SimpleData>
+				<SimpleData name="ACRES">0.00</SimpleData>
+				<SimpleData name="ACRAREA">5.97000000</SimpleData>
+				<SimpleData name="ROW_SPACIN">0.0</SimpleData>
+				<SimpleData name="PLANT_SPAC">0.000</SimpleData>
+				<SimpleData name="VARIETY">Chardonnay</SimpleData>
+				<SimpleData name="Rip">0</SimpleData>
+				<SimpleData name="Acres_Calc">5.97000000000</SimpleData>
+			</SchemaData>
+		</ExtendedData>
+		<MultiGeometry>
+			<Polygon>
+				<outerBoundaryIs>
+					<LinearRing>
+						<coordinates>
+							-122.892851252205,38.4575573675897,0 -122.890513629204,38.4608182215835,0 -122.89050156539,38.4608063897209,0 -122.890413529624,38.4606963375294,0 -122.889907982874,38.4600186901923,0 -122.889963091598,38.4599358313338,0 -122.890487857971,38.4597004430044,0 -122.890551861896,38.4596597130204,0 -122.890576289757,38.4596149950875,0 -122.890440698951,38.4594274439732,0 -122.890403347115,38.4593474962859,0 -122.890470336568,38.4592661230116,0 -122.890565400969,38.4592758678743,0 -122.890666637786,38.4592462742117,0 -122.891003193029,38.4590202395388,0 -122.891510620823,38.4583561197728,0 -122.891738392808,38.4582356385834,0 -122.891813936875,38.4581568567232,0 -122.891902525117,38.4580732582737,0 -122.891917336802,38.4579884131914,0 -122.891800995064,38.4578368856828,0 -122.891823454047,38.4577940321074,0 -122.892060832386,38.4576616087081,0 -122.892131426787,38.4576473840225,0 -122.892212011456,38.4575980350925,0 -122.892289324337,38.4575952024605,0 -122.892409464084,38.4575541670456,0 -122.892511199341,38.4575317848431,0 -122.892643580653,38.4575284482476,0 -122.892734547436,38.4575299821841,0 -122.892793189039,38.4575312751835,0 -122.892819978358,38.4575425925929,0 -122.892836536177,38.4575525921626,0 -122.892851252205,38.4575573675897,0 
+						</coordinates>
+					</LinearRing>
+				</outerBoundaryIs>
+			</Polygon>
+		</MultiGeometry>
+		<atom:link rel="app" href="https://www.google.com/earth/about/versions/#earth-pro" title="Google Earth Pro 7.3.6.10441"></atom:link>
+	</Placemark>
+</Document>
+</kml>

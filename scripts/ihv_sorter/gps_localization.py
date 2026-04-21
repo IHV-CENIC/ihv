@@ -11,13 +11,14 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Iterator
 
-from ihv_sorter.gps_parsing import (
+from ihv_sorter.gps_sidecar import (
     SIDECAR_POINT_EXTS,
     parse_folder_sidecar_points,
-    parse_points_file,
 )
+from ihv_sorter.gps_parsing import parse_points_file
 from ihv_sorter.models import S3Context
-from ihv_sorter.runtime import aws_cli_base_cmd, run_quiet_command
+from ihv_sorter.runtime import aws_cli_base_cmd
+from ihv.subprocess_helpers import run_text_command
 
 S3_DOWNLOAD_ATTEMPTS = 3
 S3_DOWNLOAD_RETRY_DELAYS_SECONDS = (1.0, 2.0)
@@ -84,7 +85,7 @@ def s3_download_rel(s3ctx: S3Context, rel_posix: str) -> Path:
     for attempt in range(1, S3_DOWNLOAD_ATTEMPTS + 1):
         local_path.parent.mkdir(parents=True, exist_ok=True)
         try:
-            proc = run_quiet_command(cmd)
+            proc = run_text_command(cmd)
         except OSError as exc:
             raise RuntimeError(f"Failed to execute AWS CLI copy: {exc}") from exc
         if proc.returncode == 0:
@@ -169,12 +170,12 @@ def folder_sidecar_rel_paths(s3ctx: S3Context, virtual_folder: Path) -> list[str
     candidates: list[str] = []
     for key in s3ctx.keys:
         if s3ctx.prefix and key.startswith(f"{s3ctx.prefix}/"):
-            rel = key[len(s3ctx.prefix) + 1 :]
+            rel = key[len(s3ctx.prefix) + 1:]
         else:
             rel = key
         if folder_prefix and not rel.startswith(folder_prefix):
             continue
-        tail = rel[len(folder_prefix) :] if folder_prefix else rel
+        tail = rel[len(folder_prefix):] if folder_prefix else rel
         if "/" in tail:
             continue
         if Path(tail).suffix.lower() in SIDECAR_POINT_EXTS:

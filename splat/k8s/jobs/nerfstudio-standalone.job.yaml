@@ -1,0 +1,196 @@
+# Standalone Nerfstudio Job template for direct S3 -> local scratch -> ns-train nerfacto runs.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: __JOB_NAME__
+spec:
+  backoffLimit: 0
+  template:
+    spec:
+      restartPolicy: Never
+      initContainers:
+        - name: stage-input
+          image: __AWS_CLI_IMAGE__
+          imagePullPolicy: IfNotPresent
+          resources:
+            requests:
+              cpu: "250m"
+              memory: "512Mi"
+            limits:
+              cpu: "300m"
+              memory: "614Mi"
+          envFrom:
+            - secretRef:
+                name: __S3_SECRET_NAME__
+          env:
+            - name: AWS_DEFAULT_REGION
+              value: us-east-1
+            - name: AWS_EC2_METADATA_DISABLED
+              value: "true"
+            - name: S3_BUCKET
+              value: "__S3_BUCKET__"
+            - name: S3_PREFIX_IN
+              value: "__S3_PREFIX_IN__"
+            - name: NS_INPUT_KIND
+              value: "__NS_INPUT_KIND__"
+            - name: S3_SYNC_INCLUDE
+              value: "__S3_SYNC_INCLUDE__"
+          command: ["sh", "-lc"]
+          args:
+            - |
+              set -eu
+              input_root="/scratch/input/raw"
+              mkdir -p "${input_root}"
+              endpoint_args=""
+              if [ -n "${S3_ENDPOINT_URL:-}" ]; then
+                endpoint_args="--endpoint-url ${S3_ENDPOINT_URL}"
+              fi
+              src_uri="s3://${S3_BUCKET}/${S3_PREFIX_IN#/}"
+              case "${NS_INPUT_KIND}" in
+                images)
+                  old_ifs="$IFS"
+                  set -- aws ${endpoint_args} s3 sync --only-show-errors "${src_uri}" "${input_root}" --exclude "*"
+                  IFS=','
+                  for pattern in ${S3_SYNC_INCLUDE}; do
+                    set -- "$@" --include "$pattern"
+                  done
+                  IFS="$old_ifs"
+                  "$@"
+                  ;;
+                video)
+                  case "${S3_PREFIX_IN}" in
+                    *.mp4|*.MP4)
+                      aws ${endpoint_args} s3 cp --only-show-errors "${src_uri}" "${input_root}/input.mp4"
+                      ;;
+                    *)
+                      aws ${endpoint_args} s3 sync --only-show-errors "${src_uri}" "${input_root}" --exclude "*" --include "*.mp4" --include "*.MP4"
+                      ;;
+                  esac
+                  ;;
+                *)
+                  echo "Unsupported NS_INPUT_KIND: ${NS_INPUT_KIND}" >&2
+                  exit 2
+                  ;;
+              esac
+          volumeMounts:
+            - name: scratch
+              mountPath: /scratch
+      containers:
+        - name: nerfstudio
+          image: __NERFSTUDIO_IMAGE__
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: NERFSTUDIO_IMAGE
+              value: "__NERFSTUDIO_IMAGE__"
+            - name: RUN_ID
+              value: "__RUN_ID__"
+            - name: NS_INPUT_KIND
+              value: "__NS_INPUT_KIND__"
+            - name: NS_METHOD
+              value: "__NS_METHOD__"
+            - name: NS_PROCESS_ARGS
+              value: "__NS_PROCESS_ARGS__"
+            - name: NS_TRAIN_ARGS
+              value: "__NS_TRAIN_ARGS__"
+            - name: LOCAL_INPUT_DIR
+              value: /scratch/input/raw
+            - name: NS_DATASET_DIR
+              value: /scratch/workspace/dataset
+            - name: NS_OUTPUT_DIR
+              value: /scratch/output
+            - name: NS_LOGS_DIR
+              value: /scratch/logs
+            - name: STATUS_FILE
+              value: /status/train.status
+            - name: K8S_POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            - name: K8S_NAMESPACE
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.namespace
+          command: ["bash", "/opt/ihv/bin/run_nerfstudio_standalone.sh"]
+          resources:
+            requests:
+              cpu: "__NERFSTUDIO_CPU_REQUEST__"
+              memory: "__NERFSTUDIO_MEMORY_REQUEST__"
+              ephemeral-storage: "__NERFSTUDIO_EPHEMERAL_STORAGE__"
+              nvidia.com/gpu: "__NERFSTUDIO_GPU_COUNT__"
+            limits:
+              cpu: "__NERFSTUDIO_CPU_LIMIT__"
+              memory: "__NERFSTUDIO_MEMORY_LIMIT__"
+              ephemeral-storage: "__NERFSTUDIO_EPHEMERAL_STORAGE__"
+              nvidia.com/gpu: "__NERFSTUDIO_GPU_COUNT__"
+          volumeMounts:
+            - name: scratch
+              mountPath: /scratch
+            - name: status
+              mountPath: /status
+            - name: assets
+              mountPath: /opt/ihv/bin
+              readOnly: true
+            - name: dshm
+              mountPath: /dev/shm
+        - name: upload-output
+          image: __AWS_CLI_IMAGE__
+          imagePullPolicy: IfNotPresent
+          resources:
+            requests:
+              cpu: "250m"
+              memory: "512Mi"
+            limits:
+              cpu: "300m"
+              memory: "614Mi"
+          envFrom:
+            - secretRef:
+                name: __S3_SECRET_NAME__
+          env:
+            - name: AWS_DEFAULT_REGION
+              value: us-east-1
+            - name: AWS_EC2_METADATA_DISABLED
+              value: "true"
+            - name: S3_BUCKET
+              value: "__S3_BUCKET__"
+            - name: S3_PREFIX_OUT
+              value: "__S3_PREFIX_OUT__"
+          command: ["sh", "-lc"]
+          args:
+            - |
+              set -eu
+              status_file="/status/train.status"
+              while [ ! -f "${status_file}" ]; do
+                sleep 5
+              done
+              status="$(cat "${status_file}")"
+              if [ "${status}" != "success" ]; then
+                echo "Trainer exited with status ${status}; skipping upload" >&2
+                exit 0
+              fi
+              endpoint_args=""
+              if [ -n "${S3_ENDPOINT_URL:-}" ]; then
+                endpoint_args="--endpoint-url ${S3_ENDPOINT_URL}"
+              fi
+              dst_uri="s3://${S3_BUCKET}/${S3_PREFIX_OUT#/}"
+              aws ${endpoint_args} s3 sync --only-show-errors "/scratch/workspace/dataset" "${dst_uri%/}/dataset"
+              aws ${endpoint_args} s3 sync --only-show-errors "/scratch/output" "${dst_uri}"
+              aws ${endpoint_args} s3 sync --only-show-errors "/scratch/logs" "${dst_uri%/}/logs"
+          volumeMounts:
+            - name: scratch
+              mountPath: /scratch
+            - name: status
+              mountPath: /status
+      volumes:
+        - name: scratch
+          emptyDir:
+            sizeLimit: "__NERFSTUDIO_EPHEMERAL_STORAGE__"
+        - name: status
+          emptyDir: {}
+        - name: assets
+          configMap:
+            name: __ASSET_CONFIGMAP__
+            defaultMode: 0755
+        - name: dshm
+          emptyDir:
+            medium: Memory
+            sizeLimit: "__NERFSTUDIO_SHM_SIZE__"

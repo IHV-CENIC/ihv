@@ -1,0 +1,245 @@
+"""KML block polygon loading and spatial lookup helpers.
+
+This module handles all geometry concerns for the sorter's block system:
+
+- Parsing KML files into polygon data structures.
+- Point-in-polygon testing via a ray-casting algorithm.
+- Haversine (great-circle) distance computation.
+- Mapping GPS points to named block polygons.
+"""
+
+from __future__ import annotations
+
+import math
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+
+def polygon_bounds(
+    polygon: list[tuple[float, float]],
+) -> tuple[float, float, float, float]:
+    """Compute a bounding box for one polygon.
+
+    Args:
+        polygon: A polygon expressed as ``(lon, lat)`` tuples.
+
+    Returns:
+        ``(min_lon, max_lon, min_lat, max_lat)`` for the polygon.
+    """
+    lons = [lon for lon, _ in polygon]
+    lats = [lat for _, lat in polygon]
+    return (min(lons), max(lons), min(lats), max(lats))
+
+
+def build_block_bounds(
+    block_polygons: dict[str, list[list[tuple[float, float]]]],
+) -> dict[str, list[tuple[float, float, float, float]]]:
+    """Pre-compute bounds for each polygon in each block.
+
+    Args:
+        block_polygons: Block polygons keyed by block name.
+
+    Returns:
+        Bounds for each polygon grouped by block name.
+    """
+    return {
+        block_id: [polygon_bounds(polygon) for polygon in polygons]
+        for block_id, polygons in block_polygons.items()
+    }
+
+
+def parse_kml_polygons(kml_dir: Path) -> dict[str, list[list[tuple[float, float]]]]:
+    """Parse block polygons from KML files in a directory.
+
+    Args:
+        kml_dir: Directory that contains block KML files.
+
+    Returns:
+        Block polygons keyed by KML stem.
+    """
+    blocks: dict[str, list[list[tuple[float, float]]]] = {}
+    for kml_file in sorted(kml_dir.glob("*.kml")):
+        try:
+            tree = ET.parse(kml_file)
+        except ET.ParseError:
+            continue
+
+        polygons: list[list[tuple[float, float]]] = []
+        for elem in tree.iter():
+            if not elem.tag.lower().endswith("coordinates"):
+                continue
+            text = (elem.text or "").strip()
+            if not text:
+                continue
+
+            points: list[tuple[float, float]] = []
+            for chunk in text.replace("\n", " ").split():
+                parts = chunk.split(",")
+                if len(parts) < 2:
+                    continue
+                try:
+                    lon = float(parts[0])
+                    lat = float(parts[1])
+                except ValueError:
+                    continue
+                points.append((lon, lat))
+
+            if len(points) >= 3:
+                polygons.append(points)
+
+        if polygons:
+            blocks[kml_file.stem] = polygons
+    return blocks
+
+
+def point_in_polygon(lon: float, lat: float, polygon: list[tuple[float, float]]) -> bool:
+    """Test whether a point lies inside a polygon.
+
+    Args:
+        lon: Point longitude.
+        lat: Point latitude.
+        polygon: Polygon expressed as ``(lon, lat)`` tuples.
+
+    Returns:
+        ``True`` when the point is inside the polygon.
+    """
+    inside = False
+    j = len(polygon) - 1
+    for i, (xi, yi) in enumerate(polygon):
+        xj, yj = polygon[j]
+        intersects = ((yi > lat) != (yj > lat)) and (
+            lon < (xj - xi) * (lat - yi) / ((yj - yi) if (yj - yi) else 1e-12) + xi
+        )
+        if intersects:
+            inside = not inside
+        j = i
+    return inside
+
+
+def blocks_for_point(
+    lon: float,
+    lat: float,
+    block_polygons: dict[str, list[list[tuple[float, float]]]],
+    block_bounds: dict[str, list[tuple[float, float, float, float]]] | None = None,
+) -> list[str]:
+    """Return every block that contains a point.
+
+    Args:
+        lon: Point longitude.
+        lat: Point latitude.
+        block_polygons: Block polygons keyed by block name.
+        block_bounds: Optional pre-computed polygon bounds.
+
+    Returns:
+        Block names that contain the point.
+    """
+    hits: list[str] = []
+    for block_id, polygons in block_polygons.items():
+        bounds_list = block_bounds.get(block_id, []) if block_bounds is not None else []
+        for index, polygon in enumerate(polygons):
+            if block_bounds is not None and index < len(bounds_list):
+                min_lon, max_lon, min_lat, max_lat = bounds_list[index]
+                if lon < min_lon or lon > max_lon or lat < min_lat or lat > max_lat:
+                    continue
+            if point_in_polygon(lon, lat, polygon):
+                hits.append(block_id)
+                break
+    return hits
+
+
+_EARTH_RADIUS_M = 6_371_000.0
+
+
+def haversine_dist_m(
+    lon1: float,
+    lat1: float,
+    lon2: float,
+    lat2: float,
+) -> float:
+    """Compute the great-circle distance in metres between two WGS-84 points.
+
+    Args:
+        lon1: Longitude of the first point in decimal degrees.
+        lat1: Latitude of the first point in decimal degrees.
+        lon2: Longitude of the second point in decimal degrees.
+        lat2: Latitude of the second point in decimal degrees.
+
+    Returns:
+        Distance in metres.
+    """
+    dlat = math.radians(lat2 - lat1)
+    dlon = math.radians(lon2 - lon1)
+    lat1_r = math.radians(lat1)
+    lat2_r = math.radians(lat2)
+    a = math.sin(dlat / 2) ** 2 + math.cos(lat1_r) * math.cos(lat2_r) * math.sin(dlon / 2) ** 2
+    return _EARTH_RADIUS_M * 2 * math.asin(math.sqrt(a))
+
+
+def nearest_block_for_point(
+    lon: float,
+    lat: float,
+    block_polygons: dict[str, list[list[tuple[float, float]]]],
+) -> tuple[str, float] | None:
+    """Return the name and distance of the closest block polygon.
+
+    Iterates every vertex of every polygon in every block and returns the block
+    whose nearest vertex is closest to ``(lon, lat)``.
+
+    Args:
+        lon: Query longitude in decimal degrees.
+        lat: Query latitude in decimal degrees.
+        block_polygons: Block polygons keyed by block name.
+
+    Returns:
+        ``(block_name, distance_m)`` or ``None`` when no polygons are available.
+    """
+    best_block: str | None = None
+    best_dist = math.inf
+    for block_id, polygons in block_polygons.items():
+        for polygon in polygons:
+            for vlon, vlat in polygon:
+                d = haversine_dist_m(lon, lat, vlon, vlat)
+                if d < best_dist:
+                    best_dist = d
+                    best_block = block_id
+    if best_block is None:
+        return None
+    return best_block, best_dist
+
+
+def nearest_block_across_points(
+    points: list[tuple[float, float]],
+    block_polygons: dict[str, list[list[tuple[float, float]]]],
+) -> tuple[str, float] | None:
+    """Return the nearest block and distance for a collection of GPS points.
+
+    Selects the ``(block, distance)`` pair with the minimum distance across all
+    points.
+
+    Args:
+        points: Longitude/latitude points to query.
+        block_polygons: Block polygons keyed by block name.
+
+    Returns:
+        ``(block_name, distance_m)`` or ``None`` when no data is available.
+    """
+    best: tuple[str, float] | None = None
+    for lon, lat in points:
+        result = nearest_block_for_point(lon, lat, block_polygons)
+        if result is None:
+            continue
+        if best is None or result[1] < best[1]:
+            best = result
+    return best
+
+
+__all__ = [
+    "blocks_for_point",
+    "build_block_bounds",
+    "haversine_dist_m",
+    "nearest_block_across_points",
+    "nearest_block_for_point",
+    "parse_kml_polygons",
+    "point_in_polygon",
+    "polygon_bounds",
+]

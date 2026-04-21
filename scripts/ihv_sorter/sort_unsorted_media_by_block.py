@@ -16,25 +16,33 @@ import sys
 from typing import Any
 
 _SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
-_PACKAGE_PARENT = os.path.dirname(_SCRIPT_DIR)
-for search_path in (_PACKAGE_PARENT, _SCRIPT_DIR):
+_PACKAGE_ROOT = os.path.dirname(_SCRIPT_DIR)
+_REPO_ROOT = os.path.dirname(_PACKAGE_ROOT)
+for search_path in (_REPO_ROOT, _PACKAGE_ROOT, _SCRIPT_DIR):
     if search_path not in sys.path:
         sys.path.insert(0, search_path)
 
 
-def _load_sorter_helpers() -> tuple[Any, Any, Any]:
+def _load_sorter_helpers() -> tuple[Any, Any, Any, Any]:
     """Import the split sorter modules while keeping this entrypoint lightweight."""
 
-    from ihv_sorter import orchestration as imported_orchestration
-    from ihv_sorter import reporting as imported_reporting
-    from ihv_sorter import runtime as imported_runtime
+    from scripts.ihv_sorter import orchestration as imported_orchestration
+    from scripts.ihv_sorter import reporting_io as imported_reporting_io
+    from scripts.ihv_sorter import reporting_paths as imported_reporting_paths
+    from scripts.ihv_sorter import runtime as imported_runtime
 
-    return imported_orchestration, imported_reporting, imported_runtime
+    return (
+        imported_orchestration,
+        imported_reporting_io,
+        imported_reporting_paths,
+        imported_runtime,
+    )
 
 
 (
     ORCHESTRATION,
-    REPORTING,
+    REPORTING_IO,
+    REPORTING_PATHS,
     RUNTIME,
 ) = _load_sorter_helpers()
 
@@ -60,7 +68,7 @@ def main() -> int:
         s3_mode=s3_mode,
     )
 
-    output_paths = REPORTING.resolve_output_paths(
+    output_paths = REPORTING_PATHS.resolve_output_paths(
         args,
         unsorted_root=unsorted_root,
         s3_mode=s3_mode,
@@ -69,7 +77,7 @@ def main() -> int:
         progress_path=output_paths.progress_report_path,
         unsorted_root=unsorted_root,
         run_date=args.date,
-        source=REPORTING.build_source_payload(unsorted_root, s3ctx),
+        source=REPORTING_PATHS.build_source_payload(unsorted_root, s3ctx),
         report_text_path=output_paths.report_text_path,
         json_report_path=output_paths.json_report_path,
     )
@@ -82,7 +90,7 @@ def main() -> int:
         )
 
         # Clear and seed the report immediately so progress is visible from the start.
-        REPORTING.write_report_header(
+        REPORTING_IO.write_report_header(
             output_paths.report_text_path,
             unsorted_root,
             None,
@@ -117,7 +125,7 @@ def main() -> int:
         )
 
         progress.total_sets = len(discovered_sets)
-        REPORTING.write_report_header(
+        REPORTING_IO.write_report_header(
             output_paths.report_text_path,
             unsorted_root,
             progress.total_sets,

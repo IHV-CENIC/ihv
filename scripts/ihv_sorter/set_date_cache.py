@@ -15,8 +15,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable
 
+from ihv.subprocess_helpers import run_text_command
 from ihv_sorter.field_extraction import as_dict
-from ihv_sorter.runtime import run_quiet_command
 
 METADATA_DATE_TAGS = (
     "DateTimeOriginal",
@@ -132,7 +132,7 @@ def extract_metadata_capture_date(
         str(media_file),
     ]
     try:
-        proc = run_quiet_command(cmd)
+        proc = run_text_command(cmd)
     except (OSError, subprocess.SubprocessError):
         return None, None
 

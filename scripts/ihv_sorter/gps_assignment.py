@@ -12,15 +12,21 @@ from typing import Protocol
 
 from ihv_sorter import gps_localization as LOCALIZATION
 from ihv_sorter.media_analysis import analyze_localized_media_file
-from ihv_sorter.gps_parsing import (
-    VIDEO_EXTS,
-    aligned_point_indices,
+from ihv_sorter.kml_blocks import (
     blocks_for_point,
+    nearest_block_across_points,
+    nearest_block_for_point,
+)
+from ihv_sorter.gps_parsing import (
+    aligned_point_indices,
     evenly_spaced_indices,
+    sample_points_at_percent_intervals,
+)
+from ihv_sorter.gps_sidecar import (
+    VIDEO_EXTS,
     exiftool_points,
     extract_sidecar_points,
     parse_folder_sidecar_points,
-    sample_points_at_percent_intervals,
 )
 from ihv_sorter.models import FileAssignment, MediaSet, S3Context
 
@@ -70,6 +76,8 @@ def expand_sampled_assignments(
                 block_counts=Counter(base.block_counts),
                 point_blocks=list(base.point_blocks),
                 inferred_from=inferred_from,
+                nearest_block=base.nearest_block,
+                nearest_block_dist_m=base.nearest_block_dist_m,
             )
         )
 
@@ -126,12 +134,15 @@ def assign_file_to_block(
             block_counts[block] += 1
 
     if not block_counts:
+        nearest = nearest_block_across_points(points, block_polygons)
         return FileAssignment(
             file_name=media_file.name,
             dominant_block="UNKNOWN",
             point_count=len(points),
             block_counts=block_counts,
             point_blocks=point_blocks,
+            nearest_block=nearest[0] if nearest else None,
+            nearest_block_dist_m=nearest[1] if nearest else None,
         )
 
     dominant = sorted(block_counts.items(), key=lambda item: (-item[1], item[0]))[0][0]
@@ -172,14 +183,19 @@ def assignment_for_point(
             point_count=1,
             block_counts=Counter({block: 1}),
             point_blocks=[block],
+            gps_point=(lon, lat),
         )
 
+    nearest = nearest_block_for_point(lon, lat, block_polygons)
     return FileAssignment(
         file_name=file_name,
         dominant_block="UNKNOWN",
         point_count=1,
         block_counts=Counter(),
         point_blocks=["UNKNOWN"],
+        nearest_block=nearest[0] if nearest else None,
+        nearest_block_dist_m=nearest[1] if nearest else None,
+        gps_point=(lon, lat),
     )
 
 

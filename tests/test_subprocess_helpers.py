@@ -1,40 +1,216 @@
-"""Focused tests for shared subprocess helper utilities."""
-
 from __future__ import annotations
 
-import types
-import unittest
-from unittest.mock import patch
+import base64
+import importlib
+import json
+import subprocess
+from pathlib import Path
+import zipfile
 
-from tests.test_ihv_module_loaders import load_ihv_source_module
+from ihv.subprocess_helpers import run_text_command
 
 
-class SubprocessHelperTests(unittest.TestCase):
-    """Exercise the shared subprocess execution and binary lookup helpers."""
+def test_run_text_command_uses_text_capture_defaults(monkeypatch):
+    recorded: dict[str, object] = {}
 
-    def test_require_binary_returns_path_and_raises_when_missing(self) -> None:
-        subprocess_helpers = load_ihv_source_module(
-            "test_subprocess_helpers_require",
-            "subprocess_helpers.py",
+    def fake_run(args: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
+        recorded["args"] = args
+        recorded["kwargs"] = kwargs
+        return subprocess.CompletedProcess(args, 0, stdout="ok\n", stderr="warn\n")
+
+    monkeypatch.setattr(subprocess, "run", fake_run)
+
+    result = run_text_command(["tool", "arg"], input_text="payload")
+
+    assert result.stdout == "ok\n"
+    assert result.stderr == "warn\n"
+    assert recorded["args"] == ["tool", "arg"]
+    assert recorded["kwargs"] == {
+        "check": False,
+        "capture_output": True,
+        "text": True,
+        "input": "payload",
+        "encoding": "utf-8",
+        "errors": "replace",
+    }
+
+
+def test_run_text_command_honors_check_flag(monkeypatch):
+    recorded: dict[str, object] = {}
+
+    def fake_run(args: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
+        recorded["kwargs"] = kwargs
+        return subprocess.CompletedProcess(args, 0, stdout="done", stderr="")
+
+    monkeypatch.setattr(subprocess, "run", fake_run)
+
+    run_text_command(["tool"], check=True)
+
+    assert recorded["kwargs"] == {
+        "check": True,
+        "capture_output": True,
+        "text": True,
+        "input": None,
+        "encoding": "utf-8",
+        "errors": "replace",
+    }
+
+
+def test_retry_k8s_job_uses_shared_runner(monkeypatch):
+    retry_k8s_job = importlib.import_module("retry_k8s_job")
+    recorded: dict[str, object] = {}
+
+    def fake_run(args: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
+        calls = recorded.setdefault("calls", [])
+        if not isinstance(calls, list):
+            raise AssertionError("calls record must be a list")
+        calls.append((args, kwargs))
+        if args[3:6] == ["get", "job", "source-job"]:
+            return subprocess.CompletedProcess(args, 0, stdout='{"kind":"Job"}', stderr="")
+        return subprocess.CompletedProcess(args, 0, stdout="", stderr="")
+
+    monkeypatch.setattr(retry_k8s_job, "run_text_command", fake_run)
+
+    job = retry_k8s_job.load_job("ns", "source-job")
+    assert job == {"kind": "Job"}
+
+    retry_k8s_job.create_job("ns", {"metadata": {"name": "new-job"}})
+
+    calls = recorded["calls"]
+    assert calls[0][0] == ["kubectl", "-n", "ns", "get", "job", "source-job", "-o", "json"]
+    assert calls[0][1] == {"check": True}
+    assert calls[1][0] == ["kubectl", "-n", "ns", "create", "-f", "-"]
+    assert calls[1][1] == {
+        "check": True,
+        "input_text": '{"metadata": {"name": "new-job"}}',
+    }
+
+
+def test_kmz_source_uses_shared_runner_and_extracts_placemarks(tmp_path: Path, monkeypatch):
+    kmz_source = importlib.import_module("ihv_sorter.kmz_source")
+    recorded: dict[str, object] = {}
+
+    def fake_run(args: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
+        recorded["args"] = args
+        recorded["kwargs"] = kwargs
+        payload = {
+            "Contents": [
+                {"Key": "exports/older.kmz", "LastModified": "2025-01-01T00:00:00Z"},
+                {"Key": "exports/newer.kmz", "LastModified": "2025-01-02T00:00:00Z"},
+            ]
+        }
+        return subprocess.CompletedProcess(args, 0, stdout=json.dumps(payload), stderr="")
+
+    monkeypatch.setattr(kmz_source, "run_text_command", fake_run)
+
+    assert kmz_source.select_latest_kmz_key("bucket", "exports/", None) == "exports/newer.kmz"
+    assert recorded["args"] == [
+        "aws",
+        "s3api",
+        "list-objects-v2",
+        "--bucket",
+        "bucket",
+        "--prefix",
+        "exports/",
+        "--output",
+        "json",
+    ]
+    assert recorded["kwargs"] == {"check": True}
+
+    kmz_path = tmp_path / "sample.kmz"
+    with zipfile.ZipFile(kmz_path, "w") as archive:
+        archive.writestr(
+            "doc.kml",
+            """<?xml version='1.0' encoding='UTF-8'?>
+<kml xmlns='http://www.opengis.net/kml/2.2'>
+  <Document>
+    <Placemark>
+      <name>Block A</name>
+      <Polygon>
+        <outerBoundaryIs>
+          <LinearRing>
+            <coordinates>
+              -122.0,38.0,0 -122.0,38.1,0 -122.1,38.1,0 -122.0,38.0,0
+            </coordinates>
+          </LinearRing>
+        </outerBoundaryIs>
+      </Polygon>
+    </Placemark>
+  </Document>
+</kml>
+""",
         )
 
-        with patch.object(subprocess_helpers.shutil, "which", return_value="/usr/bin/ffmpeg"):
-            self.assertEqual(subprocess_helpers.require_binary("ffmpeg"), "/usr/bin/ffmpeg")
+    output_dir = tmp_path / "out"
+    output_dir.mkdir()
+    assert kmz_source.extract_kmz_placemarks(kmz_path, output_dir) == 1
+    assert (output_dir / "Block_A.kml").exists()
 
-        with patch.object(subprocess_helpers.shutil, "which", return_value=None):
-            with self.assertRaises(FileNotFoundError):
-                subprocess_helpers.require_binary("ffmpeg")
 
-    def test_run_process_returns_stripped_stdout(self) -> None:
-        subprocess_helpers = load_ihv_source_module(
-            "test_subprocess_helpers_run",
-            "subprocess_helpers.py",
+def test_check_registry_access_uses_shared_runner(monkeypatch, capsys):
+    check_registry_access = importlib.import_module("dev.check_registry_access")
+    secret_payload = {
+        "data": {
+            ".dockerconfigjson": base64.b64encode(
+                json.dumps(
+                    {
+                        "auths": {
+                            "gitlab-registry.nrp-nautilus.io": {
+                                "password": "token-value"
+                            }
+                        }
+                    }
+                ).encode("utf-8")
+            ).decode("utf-8")
+        }
+    }
+    recorded: dict[str, object] = {}
+
+    def fake_run(args: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
+        recorded["args"] = args
+        recorded["kwargs"] = kwargs
+        return subprocess.CompletedProcess(
+            args,
+            0,
+            stdout=json.dumps(secret_payload),
+            stderr="",
         )
 
-        with patch.object(subprocess_helpers.subprocess, "run") as run_process:
-            run_process.return_value = types.SimpleNamespace(stdout="ok\n")
-            self.assertEqual(subprocess_helpers.run_process(["echo", "ok"]), "ok")
+    monkeypatch.setattr(check_registry_access, "run_text_command", fake_run)
+    monkeypatch.setattr(
+        check_registry_access,
+        "fetch",
+        lambda url, token: (
+            200,
+            json.dumps(
+                {
+                    "id": 42,
+                    "path_with_namespace": "ihv-cenic/ihv",
+                    "container_registry_enabled": True,
+                    "container_registry_access_level": "enabled",
+                }
+            ),
+        )
+        if url.endswith("/projects/ihv-cenic%2Fihv")
+        else (200, json.dumps([{"path": "repo", "status": "ready", "location": "loc"}])),
+    )
 
+    cfg = check_registry_access.get_secret_config()
+    assert cfg["auths"]["gitlab-registry.nrp-nautilus.io"]["password"] == "token-value"
+    assert recorded["args"] == [
+        "kubectl",
+        "-n",
+        "ihv-cenic",
+        "get",
+        "secret",
+        "gitlab-registry-push",
+        "-o",
+        "json",
+    ]
+    assert recorded["kwargs"] == {"check": True}
 
-if __name__ == "__main__":
-    unittest.main()
+    exit_code = check_registry_access.main()
+    assert exit_code == 0
+    output = capsys.readouterr().out
+    assert "PROJECT_STATUS 200" in output
+    assert "REPOS_COUNT 1" in output

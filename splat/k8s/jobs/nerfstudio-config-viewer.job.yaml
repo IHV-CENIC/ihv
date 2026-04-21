@@ -1,0 +1,178 @@
+# Standalone Nerfstudio viewer Job template for loading a saved run tree from S3.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: __JOB_NAME__
+spec:
+  backoffLimit: 0
+  template:
+    spec:
+      restartPolicy: Never
+      initContainers:
+        - name: stage-config
+          image: __AWS_CLI_IMAGE__
+          imagePullPolicy: IfNotPresent
+          resources:
+            requests:
+              cpu: "250m"
+              memory: "512Mi"
+            limits:
+              cpu: "300m"
+              memory: "614Mi"
+          envFrom:
+            - secretRef:
+                name: __S3_SECRET_NAME__
+          env:
+            - name: AWS_DEFAULT_REGION
+              value: us-east-1
+            - name: AWS_EC2_METADATA_DISABLED
+              value: "true"
+            - name: S3_BUCKET
+              value: "__S3_BUCKET__"
+            - name: S3_PREFIX_IN
+              value: "__S3_PREFIX_IN__"
+          command: ["sh", "-lc"]
+          args:
+            - |
+              set -eu
+              input_root="/scratch/workspace"
+              mkdir -p "${input_root}"
+              endpoint_args=""
+              if [ -n "${S3_ENDPOINT_URL:-}" ]; then
+                endpoint_args="--endpoint-url ${S3_ENDPOINT_URL}"
+              fi
+              stage_source="${S3_PREFIX_IN%/}"
+              case "${stage_source}" in
+                *.yml|*.yaml)
+                  stage_source="${stage_source%/*}"
+                  stage_source="${stage_source%/*}"
+                  stage_source="${stage_source%/*}"
+                  ;;
+              esac
+              src_uri="s3://${S3_BUCKET}/${stage_source#/}"
+              aws ${endpoint_args} s3 sync --only-show-errors "${src_uri}" "${input_root}"
+          volumeMounts:
+            - name: scratch
+              mountPath: /scratch
+        - name: stage-dataset-source
+          image: __AWS_CLI_IMAGE__
+          imagePullPolicy: IfNotPresent
+          resources:
+            requests:
+              cpu: "250m"
+              memory: "512Mi"
+            limits:
+              cpu: "300m"
+              memory: "614Mi"
+          envFrom:
+            - secretRef:
+                name: __S3_SECRET_NAME__
+          env:
+            - name: AWS_DEFAULT_REGION
+              value: us-east-1
+            - name: AWS_EC2_METADATA_DISABLED
+              value: "true"
+            - name: S3_BUCKET
+              value: "__S3_BUCKET__"
+            - name: S3_PREFIX_DATASET_IN
+              value: "__S3_PREFIX_DATASET_IN__"
+          command: ["sh", "-lc"]
+          args:
+            - |
+              set -eu
+              if [ -z "${S3_PREFIX_DATASET_IN:-}" ]; then
+                exit 0
+              fi
+              dataset_source_root="/scratch/input/dataset-source"
+              mkdir -p "${dataset_source_root}"
+              endpoint_args=""
+              if [ -n "${S3_ENDPOINT_URL:-}" ]; then
+                endpoint_args="--endpoint-url ${S3_ENDPOINT_URL}"
+              fi
+              dataset_src_uri="s3://${S3_BUCKET}/${S3_PREFIX_DATASET_IN#/}"
+              aws ${endpoint_args} s3 sync --only-show-errors "${dataset_src_uri}" "${dataset_source_root}"
+          volumeMounts:
+            - name: scratch
+              mountPath: /scratch
+      containers:
+        - name: nerfstudio
+          image: __NERFSTUDIO_IMAGE__
+          imagePullPolicy: IfNotPresent
+          workingDir: /scratch/workspace
+          env:
+            - name: VIEWER_PORT
+              value: "__VIEWER_PORT__"
+          command: ["bash", "-lc"]
+          args:
+            - |
+              set -eu
+              dataset_dir="/scratch/workspace/dataset"
+              dataset_source_root="/scratch/input/dataset-source"
+              image_source_root="${dataset_source_root}"
+
+              if [ -n "${S3_PREFIX_DATASET_IN:-}" ]; then
+                mkdir -p "${dataset_dir}"
+                if [ -f "${dataset_source_root}/transforms.json" ]; then
+                  rsync -a --delete "${dataset_source_root%/}/" "${dataset_dir%/}/"
+                else
+                  if [ -d "${dataset_source_root}/images" ]; then
+                    image_source_root="${dataset_source_root}/images"
+                  fi
+                  video_input="$(find "${dataset_source_root}" -type f \( -iname '*.mp4' -o -iname '*.MP4' \) -print -quit)"
+                  if [ -n "${video_input}" ]; then
+                    echo "Preparing Nerfstudio dataset from video input ${video_input}" >&2
+                    ns-process-data video \
+                      --data "${video_input}" \
+                      --output-dir "${dataset_dir}"
+                  else
+                    echo "Preparing Nerfstudio dataset from image input ${image_source_root}" >&2
+                    ns-process-data images \
+                      --data "${image_source_root}" \
+                      --output-dir "${dataset_dir}" \
+                      --num-downscales 2
+                  fi
+                fi
+              fi
+
+              if [ ! -f "${dataset_dir}/transforms.json" ]; then
+                echo "Dataset tree missing transforms.json after preparation: ${dataset_dir}" >&2
+                find "${dataset_dir}" -maxdepth 2 -type f >&2 || true
+                exit 2
+              fi
+
+              config_path="$(find /scratch/workspace -type f \( -name config.yml -o -name config.yaml \) -print -quit)"
+              if [ -z "${config_path}" ]; then
+                echo "No Nerfstudio config file found under /scratch/workspace" >&2
+                find /scratch/workspace -maxdepth 6 -type f >&2 || true
+                exit 2
+              fi
+              echo "Loading Nerfstudio config from ${config_path}" >&2
+              exec ns-viewer \
+                --load-config "${config_path}" \
+                --viewer.websocket-host 0.0.0.0 \
+                --viewer.websocket-port "${VIEWER_PORT}" \
+                --vis viewer
+          resources:
+            requests:
+              cpu: "__NERFSTUDIO_CPU_REQUEST__"
+              memory: "__NERFSTUDIO_MEMORY_REQUEST__"
+              ephemeral-storage: "__NERFSTUDIO_EPHEMERAL_STORAGE__"
+              nvidia.com/gpu: "__NERFSTUDIO_GPU_COUNT__"
+            limits:
+              cpu: "__NERFSTUDIO_CPU_LIMIT__"
+              memory: "__NERFSTUDIO_MEMORY_LIMIT__"
+              ephemeral-storage: "__NERFSTUDIO_EPHEMERAL_STORAGE__"
+              nvidia.com/gpu: "__NERFSTUDIO_GPU_COUNT__"
+          volumeMounts:
+            - name: scratch
+              mountPath: /scratch
+            - name: dshm
+              mountPath: /dev/shm
+      volumes:
+        - name: scratch
+          emptyDir:
+            sizeLimit: "__NERFSTUDIO_EPHEMERAL_STORAGE__"
+        - name: dshm
+          emptyDir:
+            medium: Memory
+            sizeLimit: "__NERFSTUDIO_SHM_SIZE__"

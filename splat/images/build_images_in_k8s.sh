@@ -51,6 +51,9 @@ set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="$(cd "${here}/.." && pwd)"
 wait_job_helper="${root}/scripts/wait_job.sh"
+if [[ ! -x "${wait_job_helper}" ]]; then
+	wait_job_helper="${root}/../scripts/wait_job.sh"
+fi
 
 # require validates that an environment variable is set and non-empty.
 # Args:
@@ -335,7 +338,7 @@ if [[ "${KUBECTL_VALIDATE}" == "false" ]]; then
 	kubectl_apply_validate_args+=(--validate=false)
 fi
 
-if [[ "${WAIT_FOR_COMPLETION}" == "1" || "${BUILD_TRAIN}" == "1" ]]; then
+if [[ "${WAIT_FOR_COMPLETION}" == "1" ]]; then
 	if [[ ! -x "${wait_job_helper}" ]]; then
 		echo "Missing wait helper: ${wait_job_helper}" >&2
 		exit 2

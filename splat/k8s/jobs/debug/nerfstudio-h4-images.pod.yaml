@@ -1,0 +1,87 @@
+# Manual Nerfstudio exec pod for staging the H4 image source prefix from S3.
+#
+# Apply this manifest, wait for the pod to become Ready, and then exec into the running
+# Nerfstudio container for ad hoc inspection or debugging.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: debug-nerfstudio-h4-images
+spec:
+  restartPolicy: Never
+  initContainers:
+    - name: stage-input
+      image: public.ecr.aws/aws-cli/aws-cli:2.15.57
+      imagePullPolicy: IfNotPresent
+      resources:
+        requests:
+          cpu: "250m"
+          memory: "512Mi"
+        limits:
+          cpu: "300m"
+          memory: "614Mi"
+      envFrom:
+        - secretRef:
+            name: __S3_SECRET_NAME__
+      env:
+        - name: AWS_DEFAULT_REGION
+          value: us-east-1
+        - name: AWS_EC2_METADATA_DISABLED
+          value: "true"
+        - name: S3_BUCKET
+          value: "__S3_BUCKET__"
+        - name: S3_PREFIX_IN
+          value: "__S3_PREFIX_IN__"
+        - name: S3_SYNC_INCLUDE
+          value: "__S3_SYNC_INCLUDE__"
+      command: ["sh", "-lc"]
+      args:
+        - |
+          set -eu
+          input_root="/scratch/input/raw"
+          mkdir -p "${input_root}"
+          endpoint_args=""
+          if [ -n "${S3_ENDPOINT_URL:-}" ]; then
+            endpoint_args="--endpoint-url ${S3_ENDPOINT_URL}"
+          fi
+          src_uri="s3://${S3_BUCKET}/${S3_PREFIX_IN#/}"
+          old_ifs="$IFS"
+          set -- aws ${endpoint_args} s3 sync --only-show-errors "${src_uri}" "${input_root}" --exclude "*"
+          IFS=','
+          for pattern in ${S3_SYNC_INCLUDE}; do
+            set -- "$@" --include "$pattern"
+          done
+          IFS="$old_ifs"
+          "$@"
+      volumeMounts:
+        - name: scratch
+          mountPath: /scratch
+  containers:
+    - name: nerfstudio
+      image: ghcr.io/nerfstudio-project/nerfstudio:latest
+      imagePullPolicy: IfNotPresent
+      command: ["bash", "-lc", "sleep infinity"]
+      stdin: true
+      tty: true
+      workingDir: /scratch
+      resources:
+        requests:
+          cpu: "4"
+          memory: "24Gi"
+          ephemeral-storage: "50Gi"
+        limits:
+          cpu: "6"
+          memory: "32Gi"
+          ephemeral-storage: "50Gi"
+      volumeMounts:
+        - name: scratch
+          mountPath: /scratch
+        - name: dshm
+          mountPath: /dev/shm
+  volumes:
+    - name: scratch
+      emptyDir:
+        sizeLimit: "50Gi"
+    - name: dshm
+      emptyDir:
+        medium: Memory
+        sizeLimit: "8Gi"

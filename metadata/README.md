@@ -1,0 +1,31 @@
+# metadata
+
+Reference data and vendor SDK archives for the Iron Horse Vineyard capture hardware.
+
+## Contents
+
+### Embedded metadata tables
+
+- `I360_EMBEDDED.csv` — embedded metadata extracted from Insta360 I360 camera files; consumed
+  by
+  [`scripts/ihv_sorter/build_i360_embedded_table.py`](../scripts/ihv_sorter/build_i360_embedded_table.py)
+  and the field-planning notes in
+  [`GIS/Field Capture Schedule.md`](../GIS/Field%20Capture%20Schedule.md).
+- `influxdb device query.csv` — InfluxDB device inventory query export; used for cross-
+  referencing sensor serial numbers against capture sessions.
+
+### Vendor SDK archives
+
+These archives are kept here for reference and reproducibility. They are **not** required to
+run any pipeline scripts; they exist so that SDK version pinning is documented alongside the
+capture data.
+
+- `iOS_v1.9.2/` — iOS 1.9.2 Insta360 camera app IPA and Bluetooth SDK sample project.
+- `Linux_CameraSDK-2.1.1_MediaSDK-3.1.1/` — Linux binary distributions for the Insta360 Camera
+  SDK (2.1.1) and Media SDK (3.1.1).
+- `sdk_demo_1.9.11/` — Android SDK demo APK (1.9.11) and its companion demo source tree.
+
+## Related
+
+- `scripts/ihv_sorter/` — sorting and GPS-assignment pipeline that consumes `I360_EMBEDDED.csv`
+- `GIS/` — KML block boundaries and QGIS assets used alongside the metadata tables

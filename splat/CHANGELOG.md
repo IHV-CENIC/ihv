@@ -2,6 +2,30 @@
 
 ## 2026-04-18
 
+- Add
+  [splat/k8s/jobs/debug/nerfstudio-h4-images.pod.yaml](splat/k8s/jobs/debug/nerfstudio-h4-images.pod.yaml)
+  so the H4 image source prefix can be staged into a long-lived official Nerfstudio pod and
+  inspected interactively with `kubectl exec` without starting training.
+- Add
+  [splat/scripts/submit_nerfstudio_viewer_job.sh](splat/scripts/submit_nerfstudio_viewer_job.sh)
+  and
+  [splat/k8s/jobs/nerfstudio-config-viewer.job.yaml](splat/k8s/jobs/nerfstudio-config-viewer.job.yaml)
+  so a saved Nerfstudio run tree can be staged from S3, the matching dataset tree can also be
+  staged when the saved config still points at `/scratch/workspace/dataset`, the saved
+  `config.yml` can be loaded, and a standalone `ns-viewer` pod can survive after the original
+  training job ends.
+- Add a standalone Nerfstudio submission path with
+  [splat/scripts/submit_nerfstudio_job.sh](splat/scripts/submit_nerfstudio_job.sh),
+  [splat/scripts/run_nerfstudio_standalone.sh](splat/scripts/run_nerfstudio_standalone.sh), and
+  [splat/k8s/jobs/nerfstudio-standalone.job.yaml](splat/k8s/jobs/nerfstudio-standalone.job.yaml)
+  so operators can stage JPEG images or a single MP4 from S3 to node-local scratch, run the
+  official `ghcr.io/nerfstudio-project/nerfstudio:latest` image directly, and upload outputs
+  plus logs back to S3 without going through the COLMAP or scene-runner jobs.
+- Add [splat/scripts/expose_nerfstudio_viewer.sh](splat/scripts/expose_nerfstudio_viewer.sh)
+  plus
+  [splat/k8s/networking/nerfstudio-viewer.yaml](splat/k8s/networking/nerfstudio-viewer.yaml) so
+  a running standalone Nerfstudio Job can expose its live viewer on a dedicated
+  `*.nrp-nautilus.io` hostname backed by a `Service`, `Ingress`, and `HTTPRoute`.
 - Move the sparse-model chooser into the shared pipeline helper and have the COLMAP runner use
   the highest-registered-image sparse model for undistortion instead of the first directory on
   disk; add focused regression coverage for the runner-side selection path.
@@ -462,7 +486,7 @@
 - Set `PATH`/`VIRTUAL_ENV` in the trainer K8s job so Nerfstudio CLIs resolve reliably.
   [splat/images/colmap-runner/run_colmap.sh](splat/images/colmap-runner/run_colmap.sh)
   - Manifest submission: `colmap.matching` → `COLMAP_MATCHING`:
-    [splat/scripts/submit_scene_manifest.py](splat/scripts/submit_scene_manifest.py)
+    [splat/scripts/python/submit_scene_manifest.py](splat/scripts/python/submit_scene_manifest.py)
   - Job templates + submit scripts: plumb `COLMAP_MATCHING` into jobs/workflows:
     [splat/k8s/jobs/colmap-sfm.job.yaml](splat/k8s/jobs/colmap-sfm.job.yaml),
     [splat/k8s/jobs/scene-runner.job.yaml](splat/k8s/jobs/scene-runner.job.yaml),
@@ -475,7 +499,7 @@
     [splat/images/colmap-runner/run_colmap.sh](splat/images/colmap-runner/run_colmap.sh)
   - Scene config: expose env vars + manifest fields:
     [splat/scripts/scene_env.sh](splat/scripts/scene_env.sh),
-    [splat/scripts/submit_scene_manifest.py](splat/scripts/submit_scene_manifest.py)
+    [splat/scripts/python/submit_scene_manifest.py](splat/scripts/python/submit_scene_manifest.py)
   - Orchestration: plumb vars through Jobs + Argo + Helm template:
     [splat/k8s/jobs/colmap-sfm.job.yaml](splat/k8s/jobs/colmap-sfm.job.yaml),
     [splat/k8s/argo/colmap-train.workflow.yaml](splat/k8s/argo/colmap-train.workflow.yaml),
@@ -501,7 +525,7 @@
     [splat/images/splat-trainer/run_train.sh](splat/images/splat-trainer/run_train.sh)
   - Scene config + orchestration: plumb checkpoint knobs through env/manifest/jobs/Argo/Helm:
     [splat/scripts/scene_env.sh](splat/scripts/scene_env.sh),
-    [splat/scripts/submit_scene_manifest.py](splat/scripts/submit_scene_manifest.py),
+    [splat/scripts/python/submit_scene_manifest.py](splat/scripts/python/submit_scene_manifest.py),
     [splat/k8s/argo/colmap-train.workflow.yaml](splat/k8s/argo/colmap-train.workflow.yaml),
     [splat/helm/splat-argo](splat/helm/splat-argo)
 
@@ -729,7 +753,7 @@
 - Example manifest:
   [splat/configs/scenes/example-scene.yaml](splat/configs/scenes/example-scene.yaml)
 - Submit helper:
-  [splat/scripts/submit_scene_manifest.py](splat/scripts/submit_scene_manifest.py)
+  [splat/scripts/python/submit_scene_manifest.py](splat/scripts/python/submit_scene_manifest.py)
 
 - Workflow:
   [splat/k8s/argo/colmap-train.workflow.yaml](splat/k8s/argo/colmap-train.workflow.yaml)

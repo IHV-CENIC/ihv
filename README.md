@@ -18,6 +18,9 @@ operate both stacks.
 - `k8s/` - non-MCP Kubernetes manifests such as dashboard and RBAC support assets
 - `scripts/` - shared operational helpers that are not MCP-only
 - `GIS/` - KML, QGIS, and block geometry assets used by ingestion/sorting workflows
+- `tmp/` - scratch workspace for reusable one-off helpers, notebook staging directories,
+  build-context archives, and dated debug artifacts; see [tmp/README.md](tmp/README.md) for the
+  intentionally kept entries
 
 ## Start here
 
@@ -26,6 +29,7 @@ operate both stacks.
 - Notebook setup, JupyterHub access, and usage: [notebooks/README.md](notebooks/README.md)
 - Drone and i360 field planning:
   [GIS/Field Capture Schedule.md](GIS/Field%20Capture%20Schedule.md)
+- Scratch workspace inventory: [tmp/README.md](tmp/README.md)
 - Project task tracking: [TODO.md](TODO.md)
 - Change history: [CHANGELOG.md](CHANGELOG.md)
 
@@ -142,6 +146,10 @@ trainer execution, and artifact handling.
 - Markdown linting uses `markdownlint` with the repo's Prettier-compatible config. Run
   `npm run lint:markdown` to check the maintained Markdown docs and `npm run lint:markdown:fix`
   to apply the auto-fixable rules.
+- `tmp/` is intentionally used for scratch scripts and local artifacts while workflows are
+  still moving. Keep incident-local helpers there, and promote them into `scripts/` or
+  `splat/scripts/` once they become part of a documented repeatable workflow. The currently
+  active and reusable entries are cataloged in [tmp/README.md](tmp/README.md).
 - Project metadata and tooling configuration live in `pyproject.toml`, `setup.cfg`, `mypy.ini`,
   and `pyrightconfig.json`.
 - Kubernetes usage in this repo assumes the `ihv-cenic` namespace unless a manifest explicitly

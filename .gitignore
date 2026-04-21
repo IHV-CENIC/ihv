@@ -57,6 +57,11 @@ setup.cfg
 temp/
 tmp/
 
+# Keep the tmp inventory tracked while leaving the rest of the scratch workspace ignored.
+!tmp/
+tmp/*
+!tmp/README.md
+
 # Local datasets
 data/
 splat/data/

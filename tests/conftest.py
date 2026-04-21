@@ -1,11 +1,10 @@
-"""Shared pytest setup for repository tests."""
+"""Root pytest configuration — ensure the repo packages are importable."""
 
 from __future__ import annotations
 
 import sys
+from pathlib import Path
 
-from tests.test_ihv_module_loaders import repo_path
-
-
-REPO_ROOT = repo_path()
-sys.path.insert(0, str(REPO_ROOT / "mcp" / "src"))
+repo_root = Path(__file__).resolve().parents[1]
+for path in (repo_root / "scripts", repo_root / "mcp" / "src", repo_root):
+	sys.path.insert(0, str(path))

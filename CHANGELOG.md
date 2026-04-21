@@ -1,7 +1,206 @@
 # Changelog
 
+## 2026-04-20
+
+- **Exhaustive subprocess sweep**: Finished the remaining tracked command wrappers by switching
+  [scripts/retry_k8s_job.py](scripts/retry_k8s_job.py),
+  [scripts/ihv_sorter/kmz_source.py](scripts/ihv_sorter/kmz_source.py), and
+  [scripts/dev/check_registry_access.py](scripts/dev/check_registry_access.py) over to the
+  shared [run_text_command()](mcp/src/ihv/subprocess_helpers.py) helper. Extended
+  [tests/test_subprocess_helpers.py](tests/test_subprocess_helpers.py) to cover the new call
+  paths.
+
+- **Subprocess helper consolidation**: Added a shared
+  [run_text_command()](mcp/src/ihv/subprocess_helpers.py) helper for text-capturing subprocess
+  execution, migrated the sorter and MCP command callsites to it, updated the splat frame
+  extractor to reuse the shared helper, removed the old `run_process` / `run_quiet_command` /
+  `run_logged_subprocess` wrappers, and added
+  [tests/test_subprocess_helpers.py](tests/test_subprocess_helpers.py).
+
+- **Sorter reporting helpers split**: Split the oversized
+  [scripts/ihv_sorter/reporting.py](scripts/ihv_sorter/reporting.py) module into
+  [scripts/ihv_sorter/reporting_paths.py](scripts/ihv_sorter/reporting_paths.py) for current
+  date / output-path resolution and source payloads,
+  [scripts/ihv_sorter/reporting_io.py](scripts/ihv_sorter/reporting_io.py) for progress / JSON
+  / append helpers, and a trimmed reporting module that now only formats plaintext set reports.
+  Updated the sorter callsites to use the new modules and added focused coverage in
+  [tests/test_sorter_reporting_paths.py](tests/test_sorter_reporting_paths.py).
+
+- **CephFS infrastructure for primary field-data storage**: Implements the
+  `local → CephFS → S3` backup flow, replacing the planned S3→Nextcloud K8s CronJob approach.
+  Nextcloud mirroring is handled externally by an existing local-folder sync utility and
+  requires no K8s component.
+  - **`k8s/storage/ihv-data-cephfs-pvc.yaml`** — 5 TiB `ReadWriteMany` CephFS PVC
+    (`rook-cephfs-pacific`, namespace `ihv-cenic`); primary field-data store shared between the
+    WebDAV server pod and the nightly sync CronJob.
+  - **`mcp/k8s/cephfs-webdav.yaml`** — rclone WebDAV Deployment (1 replica,
+    `rclone/rclone:1.69`, mounts PVC at `/data`) + ClusterIP Service + HAProxy Ingress exposing
+    `https://cephfs-ihv-cenic.nrp-nautilus.io`; allows the macOS field machine to mount CephFS
+    r/w over the network. Credentials from `cephfs-webdav-credentials` secret.
+  - **`mcp/k8s/cephfs-webdav-credentials.yaml.example`** — scaffold for the
+    `cephfs-webdav-credentials` secret (WEBDAV_USER, WEBDAV_PASS).
+  - **`mcp/k8s/cephfs-to-s3-cronjob.yaml`** — nightly CronJob `ihv-cephfs-to-s3-nightly` at
+    02:00 UTC; `rclone sync /data/ s3dst:ihv-cenic/` (full CephFS→S3 sync); reuses
+    `ihv-nextcloud-mirror` ServiceAccount and lease-lock pattern (lease
+    `ihv-cephfs-to-s3-lock`); credentials from `s3-credentials` secret.
+  - **`scripts/trigger_cephfs_to_s3_now.sh`** — ad-hoc trigger for the CephFS→S3 CronJob.
+  - **`scripts/launchagents/run-cephfs-mount.sh`** — wrapper script that sources
+    `~/.config/ihv/upload.env`, obscures `WEBDAV_PASS` at runtime for `rclone` on-the-fly
+    remote syntax, force-unmounts any stale mount, then `exec rclone mount :webdav:`
+    `~/mnt/ihv-cephfs`.
+  - **`scripts/launchagents/com.ihv.cephfs-mount.plist.tpl`** — LaunchAgent plist template for
+    the CephFS mount; same `RunAtLoad/KeepAlive/ThrottleInterval` pattern as
+    `com.ihv.s3-mount`.
+  - **`scripts/launchagents/install.sh`** — updated to install `com.ihv.cephfs-mount`, create
+    `~/mnt/ihv-cephfs`, add `WEBDAV_URL/WEBDAV_USER/WEBDAV_PASS` to the env file scaffold, and
+    note that `com.ihv.nightly-upload` is superseded by the K8s CronJob after cutover.
+
+- **macOS LaunchAgents for field upload machine**: New `scripts/launchagents/` directory with
+  two plist templates and an `install.sh` setup helper for the `local → S3` flow.
+  `com.ihv.s3-mount` (started at login, `KeepAlive` on crash) mounts `s3://ihv-cenic` at
+  `~/mnt/ihv-s3` r/w via `rclone mount` using an on-the-fly Ceph S3 remote with
+  `--vfs-cache-mode writes`. `com.ihv.nightly-upload` runs `upload_ihv_data.sh` nightly at
+  02:00 via `StartCalendarInterval`. Both agents source credentials from
+  `~/.config/ihv/upload.env` (created by `install.sh` as a stub if absent). `install.sh`
+  performs a one-time setup: prerequisite check, scaffold env file (chmod 600), placeholder
+  substitution (`@@REPO_ROOT@@`, `@@LOGS_DIR@@`) into `~/Library/LaunchAgents/`, and
+  `launchctl bootstrap` load.
+
+- **`scripts/upload_ihv_data.sh` — local → S3 upload script**: New general-purpose field-data
+  upload script for the `local → S3 → Nextcloud` flow. Targets
+  `s3://<S3_BUCKET>/IHV_UPLOAD/_unsorted/<UPLOAD_DATE>/<SOURCE>/` by default (no file-type
+  filtering). Configurable via `UPLOAD_DATE` (default: today), `SOURCE` (default: `misc`), and
+  `S3_ENDPOINT_URL`. Supports `DRY_RUN=1` mode. Uses the same Ceph-tuned AWS CLI config
+  (path-style addressing, 1 GB multipart threshold) as `splat/scripts/upload_local_images.sh`.
+
+When a hard GPS boundary is detected (non-adjacent blocks), the sorter now pinpoints the exact
+seam within the transition range. Added `gps_point: tuple[float, float] | None` field to
+`FileAssignment` (`models.py`) and populated it in `assignment_for_point`
+(`gps_assignment.py`). New `_haversine_m` helper in `set_reports.py` computes great-circle
+distance between GPS points. New `_locate_seam_boundary` scans all consecutive file pairs in
+the boundary range, finding the largest timestamp gap (via mtime) and largest GPS distance jump
+(via haversine); UNKNOWN-assigned files in the range are included.
+`build_folder_gps_seam_summary` now accepts `media_files` and returns a `seam_analysis`
+sub-dict with `timestamp_seam_before`, `timestamp_seam_after`, `timestamp_gap_s`,
+`gps_seam_before`, `gps_seam_after`, and `gps_distance_m`. Report line in `reporting.py`
+extended to surface seam analysis details. Added `conftest.py` for pytest PYTHONPATH setup and
+new test suite `tests/test_gps_seam_detection.py` (18 tests, all passing).
+
+- **Backup flow migration plan**: Planned migration from `local → Nextcloud → S3` to
+  `local → S3 → Nextcloud`. Plan doc at
+  [tmp/migration-plan-local-s3-nextcloud.md](tmp/migration-plan-local-s3-nextcloud.md).
+  Breakdown: (1) new `scripts/upload_ihv_data.sh` for general local→S3 upload, (2) new
+  `mcp/k8s/s3-to-nextcloud-sync-cronjob.yaml` reversing the rclone direction, (3) prerequisite
+  NC write credentials secret, (4) parallel-run cutover steps, (5) retirement of
+  `ihv-nextcloud-mirror-nightly` CronJob. Sub-tasks recorded in TODO.md.
+- **Nerfstudio standalone workflow notebook**: Added
+  [notebooks/nerfstudio_standalone_workflow.ipynb](notebooks/nerfstudio_standalone_workflow.ipynb),
+  the interactive JupyterHub companion to the production standalone Nerfstudio Kubernetes Job.
+  The notebook drives `splat/scripts/submit_nerfstudio_job.sh` directly so changes to the
+  production script are immediately reflected. Sections: environment setup, repo detection,
+  configurable run parameters, S3 credential loading, input-prefix verification, job
+  submission, job name parsing, live status polling, output listing, and sample download. Added
+  `tmp/gen_nerfstudio_notebook.py` as the generator script for the notebook.
+- **Splat scene namespace flow cleanup**: Removed the redundant global `namespace` alias from
+  [splat/scripts/submit_scene.sh](splat/scripts/submit_scene.sh); both dispatch paths now pass
+  `${K8S_NAMESPACE}` directly to `submit_local_scene_runner` and `submit_server_scene_runner`.
+- **`gps_parsing.py` module split**: Split the 660-line
+  [scripts/ihv_sorter/gps_parsing.py](scripts/ihv_sorter/gps_parsing.py) into three focused
+  modules: [`kml_blocks.py`](scripts/ihv_sorter/kml_blocks.py) (KML polygon loading and spatial
+  lookup), [`gps_sidecar.py`](scripts/ihv_sorter/gps_sidecar.py) (sidecar file discovery and
+  exiftool GPS extraction), and a trimmed `gps_parsing.py` (GPS file format parsing and
+  point-sequence sampling only). Updated callsites in `gps_assignment.py`,
+  `gps_localization.py`, and `orchestration.py`. Added the source-pod-lifetime operational note
+  to
+  [notebooks/k8s/build-nerfstudio-jupyterhub.job.yaml](notebooks/k8s/build-nerfstudio-jupyterhub.job.yaml)
+  so it is recorded at the relevant callsite rather than only in the task list.
+
+## 2026-04-19
+
+- **Fix Nerfstudio JupyterHub profile CrashLoopBackOff on spawn**: The
+  `nerfstudio-jupyterhub:latest` registry image was missing the `jupyterhub` package entirely —
+  the kaniko build job had been hitting disk-pressure failures on small cluster nodes and never
+  successfully pushing the built image. The fix:
+  - Updated `notebooks/Dockerfile.nerfstudio-jupyterhub` to `pip install jupyterhub==5.4.3` on
+    top of the nerfstudio base image.
+  - Rewrote `notebooks/k8s/build-nerfstudio-jupyterhub.job.yaml`: kaniko builds with
+    `--no-push --tarPath=/workspace/image.tar`, then a skopeo init container copies the tar to
+    the GitLab registry. Kaniko's built-in push was abandoned because the GitLab JWT auth
+    server only grants push scope to `ordingj`'s PAT — `ihv-cenic` PAT and deploy tokens only
+    receive pull scope regardless of project role or PAT scopes configured.
+  - Skopeo resources bumped to 4 Gi memory (needed to copy the ~5.5 GB image tar).
+  - `ephemeral-storage: 20Gi` on the kaniko container so the scheduler picks a node with
+    sufficient disk for the uncompressed layer cache + output tar.
+  - Updated `kaniko-registry-config` cluster secret to use `ordingj` credentials.
+
 ## Unreleased
 
+- **GPS nearest-block hint for UNKNOWN assignments**: When the sorter assigns a file as
+  `UNKNOWN` (GPS metadata found but no point fell inside any block boundary), it now computes
+  the nearest block polygon and the distance to it (in metres). The nearest block and distance
+  are stored on `FileAssignment` (`nearest_block`, `nearest_block_dist_m`), included in the
+  JSON report's `filename_chunks` for UNKNOWN ranges and in a per-set `nearest_unknown_block`
+  summary field, and printed in the plaintext report as
+  `Nearest block for unknown GPS: <block> (~<dist> m)`.
+  - Added `haversine_dist_m`, `nearest_block_for_point`, and `nearest_block_across_points`
+    helpers to `gps_parsing.py`.
+  - Extended `FileAssignment` with optional `nearest_block` and `nearest_block_dist_m` fields.
+  - Both UNKNOWN return paths in `gps_assignment.py` (`assign_file_to_block` and
+    `assignment_for_point`) populate these fields; `expand_sampled_assignments` propagates
+    them.
+- **Repo cleanup and reorganisation**: Organised `tmp/` scratch workspace, added missing
+  READMEs, and promoted reusable helpers to canonical locations.
+  - Moved `tmp/Iron-Horse.qgs` → `GIS/qgis/Iron-Horse.qgs`.
+  - Promoted `tmp/retry_k8s_job.py` → `scripts/retry_k8s_job.py` (generic k8s job retry
+    utility).
+  - Promoted `tmp/check_registry_access.py` → `scripts/dev/check_registry_access.py` (GitLab
+    registry diagnostic tool).
+  - Restored `GIS/_archive/BLOCKS/` → `GIS/BLOCKS/` so the `runtime.py` default `--kml-dir`
+    path resolves correctly.
+  - Added `GIS/README.md` documenting spatial assets, block KML directory, and QGIS projects.
+  - Added `metadata/README.md` documenting embedded metadata tables and vendor SDK archives.
+  - Updated `tmp/README.md` to reflect promotions and document previously undocumented scratch
+    files (`watch_colmap.sh`, `check_h4_*.sh`, `manual_trainer_check.sh`,
+    `monitor_trainer_build.sh`, `retry_trainer.sh`, `probe_registry_v2.py`,
+    `sort_unsorted_configmap_patch.json`, `bin/`).
+- **Nextcloud mirror verification**: Verified manual execution of the nextcloud mirror job
+  successfully completes mirroring.
+- **JupyterHub Nerfstudio spawn fix (blob corruption)**: Root cause of the `ImagePullBackOff` /
+  `unexpected commit digest` spawn failure was a corrupted image layer in the GitLab registry
+  from a previous failed push. Added
+  [notebooks/k8s/build-nerfstudio-jupyterhub.job.yaml](notebooks/k8s/build-nerfstudio-jupyterhub.job.yaml),
+  a self-contained Kaniko build + skopeo-push Job that rebuilds and re-publishes the wrapper
+  image to `gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/nerfstudio-jupyterhub:latest`.
+  Corrected the wrong `ghcr.io` registry reference in
+  [notebooks/README.md](notebooks/README.md) and added operator instructions for rebuild and
+  recovery. The `tmp/kaniko-build-nerfstudio-jupyterhub.yaml` placeholder pod is documented as
+  superseded.
+- **JupyterHub Nerfstudio Profile Fix**: Fixed the
+  `ghcr.io/nerfstudio-project/nerfstudio-jupyterhub` Dockerfile so the single-user server binds
+  to `0.0.0.0` and avoids timeout errors on spawn.
+- **Manual Nerfstudio exec pod**: Add
+  [splat/k8s/jobs/debug/nerfstudio-h4-images.pod.yaml](splat/k8s/jobs/debug/nerfstudio-h4-images.pod.yaml)
+  so the H4 image prefix can be staged into a long-lived official Nerfstudio pod and inspected
+  interactively with `kubectl exec` without launching training.
+- **Standalone Nerfstudio viewer ingress**: Add
+  [splat/scripts/expose_nerfstudio_viewer.sh](splat/scripts/expose_nerfstudio_viewer.sh) and
+  [splat/k8s/networking/nerfstudio-viewer.yaml](splat/k8s/networking/nerfstudio-viewer.yaml) so
+  a running standalone Nerfstudio Job can publish its live viewer on a dedicated
+  `*.nrp-nautilus.io` hostname while training continues.
+- **Standalone Nerfstudio config viewer job**: Add
+  [splat/scripts/submit_nerfstudio_viewer_job.sh](splat/scripts/submit_nerfstudio_viewer_job.sh)
+  and
+  [splat/k8s/jobs/nerfstudio-config-viewer.job.yaml](splat/k8s/jobs/nerfstudio-config-viewer.job.yaml)
+  so operators can stage a saved Nerfstudio run tree from S3, optionally stage the matching
+  dataset tree for configs that still point at `/scratch/workspace/dataset`, load its saved
+  `config.yml`, and keep `ns-viewer` running independently of the training pod lifecycle.
+- **JupyterHub Nerfstudio profile**: Add a new `Nerfstudio` singleuser profile in
+  [notebooks/config.yaml](notebooks/config.yaml) and document it in
+  [notebooks/README.md](notebooks/README.md) so the shared `ihv-cenic` hub exposes the
+  standalone Nerfstudio notebook workflow directly in the spawn screen.
+- **tmp workspace inventory**: Add a tracked [tmp/README.md](tmp/README.md) inventory, wire it
+  into the root README and markdown linting, and document which `tmp/` entries are still
+  active, reusable, or just scratch artifacts.
 - **Repo path cleanup for moved scripts**: Align the sorter entrypoint, sorter job manifests,
   focused regression tests, and stale documentation links with the current `scripts/dev`,
   `scripts/ihv_sorter`, and `splat/scripts/python` layout.
@@ -50,8 +249,9 @@
 ## 2026-04-16
 
 - **GitLab registry diagnosis guardrail**: Add
-  [scripts/gitlab_registry_diagnose.py](scripts/gitlab_registry_diagnose.py) plus focused tests
-  in [tests/test_gitlab_registry_diagnose.py](tests/test_gitlab_registry_diagnose.py) to make
+  [scripts/dev/gitlab_registry_diagnose.py](scripts/dev/gitlab_registry_diagnose.py) plus
+  focused tests in
+  [tests/test_gitlab_registry_diagnose.py](tests/test_gitlab_registry_diagnose.py) to make
   GitLab API v4 the first stop for registry metadata checks and classify `/v2` Bearer
   challenges correctly; refresh [README.md](README.md) and [splat/README.md](splat/README.md)
   with the auth-handshake guidance.
@@ -451,9 +651,10 @@
   clarifying inline comments to the shared splat shell helpers, and extend the focused
   shell-script regression tests to keep that documentation contract covered.
 - **Metadata/K8s helper docstrings**: Add Google-style docstrings to
-  [scripts/build_i360_embedded_table.py](scripts/build_i360_embedded_table.py) and
-  [scripts/check_k8s_resource_ratio.py](scripts/check_k8s_resource_ratio.py), then extend the
-  focused helper-script coverage assertions so the new documentation contract stays exercised.
+  [scripts/ihv_sorter/build_i360_embedded_table.py](scripts/ihv_sorter/build_i360_embedded_table.py)
+  and [scripts/dev/check_k8s_resource_ratio.py](scripts/dev/check_k8s_resource_ratio.py), then
+  extend the focused helper-script coverage assertions so the new documentation contract stays
+  exercised.
 - **MCP HTTP route-preparation helper**: Consolidate the shared auth-and-parse preamble in
   [mcp/src/ihv/mcp_server_http.py](mcp/src/ihv/mcp_server_http.py) so the search and fetch
   routes share one request-preparation helper.
@@ -699,9 +900,9 @@
   306-line modules.
 - **Sorter orchestration/output submodule split**: Move the remaining progress-tracking,
   inventory preparation, set-discovery, per-set processing, and final-output helpers out of
-  `scripts/sort_unsorted_media_by_block.py` into `scripts/ihv_sorter/orchestration.py`,
-  retarget the focused sorter-reporting tests to the extracted module surface, and reduce the
-  main sorter entrypoint from 519 lines to 179.
+  `scripts/ihv_sorter/sort_unsorted_media_by_block.py` into
+  `scripts/ihv_sorter/orchestration.py`, retarget the focused sorter-reporting tests to the
+  extracted module surface, and reduce the main sorter entrypoint from 519 lines to 179.
 - **Splat storage mount helper split**: Split `splat/scripts/storage/mount_s3_local.sh` into
   `splat/scripts/storage/mount_s3_rclone.sh` and `splat/scripts/storage/mount_s3_s3fs.sh`, keep
   `mount_s3_local.sh` as the sole operator-facing CLI/dispatch layer, preserve the focused
@@ -724,12 +925,12 @@
   the oversized-module threshold.
 - **Sorter runtime/bootstrap module split**: Move the CLI argument parsing, S3/AWS input
   resolution, exiftool runtime selection, output/progress path shaping, and progress-heartbeat
-  helpers out of `scripts/sort_unsorted_media_by_block.py` into
+  helpers out of `scripts/ihv_sorter/sort_unsorted_media_by_block.py` into
   `scripts/ihv_sorter/runtime.py`, retarget the focused sorter tests to the extracted runtime
   surface, and reduce the main sorter script from 972 lines to 510 lines.
 - **Sorter GPS assignment module split**: Move the KML polygon parsing, point-to-block lookup,
   sidecar and exiftool GPS extraction, sample expansion, S3 media localization, and per-set
-  block assignment helpers out of `scripts/sort_unsorted_media_by_block.py` into
+  block assignment helpers out of `scripts/ihv_sorter/sort_unsorted_media_by_block.py` into
   `scripts/ihv_sorter/gps.py`, retarget the focused sorter tests to the extracted GPS module
   surface, and reduce the main sorter script from 1,801 lines to 972 lines.
 
@@ -737,10 +938,10 @@
 
 - **Sorter scan/discovery module split**: Move the media-set discovery, local/S3 inventory
   normalization, inventory tree/diff generation, and persisted JSON report loading helpers out
-  of `scripts/sort_unsorted_media_by_block.py` into `scripts/ihv_sorter/scan.py`, update the
-  sorter entrypoint to delegate scan preparation through that module, retarget the focused
-  sorter tests to the extracted scan surface, and reduce the main sorter script from 2,414
-  lines to 1,801 lines.
+  of `scripts/ihv_sorter/sort_unsorted_media_by_block.py` into `scripts/ihv_sorter/scan.py`,
+  update the sorter entrypoint to delegate scan preparation through that module, retarget the
+  focused sorter tests to the extracted scan surface, and reduce the main sorter script from
+  2,414 lines to 1,801 lines.
 - **Sorter models and set-record module split**: Move the shared sorter dataclasses into
   `scripts/ihv_sorter/models.py`, move the per-set routing and report-record helpers into
   `scripts/ihv_sorter/set_reports.py`, update the sorter entrypoint to construct runtime
@@ -748,45 +949,46 @@
   helper, and retarget the focused sorter tests to the new module surfaces.
 - **Sorter report-output module split**: Move the plaintext report rendering, report file I/O,
   discrepancy aggregation, and JSON payload shaping helpers from
-  `scripts/sort_unsorted_media_by_block.py` into `scripts/ihv_sorter/reporting.py`, update the
-  sorter orchestration to write both the heartbeat JSON and final reports through the extracted
-  module, and retarget the focused reporting tests to the new helper surface.
+  `scripts/ihv_sorter/sort_unsorted_media_by_block.py` into `scripts/ihv_sorter/reporting.py`,
+  update the sorter orchestration to write both the heartbeat JSON and final reports through
+  the extracted module, and retarget the focused reporting tests to the new helper surface.
 - **Sorter set-date module split**: Move the set-date resolution and media-metadata cache
-  helpers from `scripts/sort_unsorted_media_by_block.py` into
+  helpers from `scripts/ihv_sorter/sort_unsorted_media_by_block.py` into
   `scripts/ihv_sorter/set_dates.py`, update the focused sorter tests to construct the moved
   dataclass from the extracted module, and keep the sorter bootstrap/type-check path clean so
   the split produces a real file-size reduction while preserving the existing report and cache
   behavior.
 - **Sorter run-preparation helper cleanup**: Extract the include-source normalization, block
   context loading, inventory/change preparation, and set discovery branch in
-  `scripts/sort_unsorted_media_by_block.py` into dedicated helpers so `main()` stays focused on
-  the high-level run flow while preserving the current discovery, inventory, and focused sorter
-  coverage behavior.
+  `scripts/ihv_sorter/sort_unsorted_media_by_block.py` into dedicated helpers so `main()` stays
+  focused on the high-level run flow while preserving the current discovery, inventory, and
+  focused sorter coverage behavior.
 - **Sorter per-set loop helper cleanup**: Extract the discovered-set processing loop, per-set
   progress/report updates, and max-files-per-set trimming in
-  `scripts/sort_unsorted_media_by_block.py` into dedicated helpers so `main()` stays focused on
-  setup and final output while preserving the current report output, progress heartbeat
-  behavior, and focused sorter coverage.
+  `scripts/ihv_sorter/sort_unsorted_media_by_block.py` into dedicated helpers so `main()` stays
+  focused on setup and final output while preserving the current report output, progress
+  heartbeat behavior, and focused sorter coverage.
 - **Sorter startup helper cleanup**: Extract the unsorted-root / S3 context resolution, startup
-  path validation, and exiftool runtime selection in `scripts/sort_unsorted_media_by_block.py`
-  into dedicated helpers so `main()` stays focused on the startup-to-processing handoff while
-  preserving the current source-selection behavior, startup warnings, and focused sorter
-  coverage.
+  path validation, and exiftool runtime selection in
+  `scripts/ihv_sorter/sort_unsorted_media_by_block.py` into dedicated helpers so `main()` stays
+  focused on the startup-to-processing handoff while preserving the current source-selection
+  behavior, startup warnings, and focused sorter coverage.
 - **Sorter final-output helper cleanup**: Extract the previous-report timestamp lookup,
   discrepancy-note collection, shared source payload shaping, and final JSON-report assembly /
-  write path in `scripts/sort_unsorted_media_by_block.py` into dedicated helpers so `main()`
-  stays focused on the run sequence while preserving the current text/progress/JSON report
-  outputs and focused sorter coverage.
+  write path in `scripts/ihv_sorter/sort_unsorted_media_by_block.py` into dedicated helpers so
+  `main()` stays focused on the run sequence while preserving the current text/progress/JSON
+  report outputs and focused sorter coverage.
 - **Sorter report helper cleanup**: Extract the report payload shaping and plaintext rendering
-  branches in `scripts/sort_unsorted_media_by_block.py` into dedicated helpers so
+  branches in `scripts/ihv_sorter/sort_unsorted_media_by_block.py` into dedicated helpers so
   `build_set_report_record()` and `append_report_set()` stay focused on the high-level report
   flow while preserving the current JSON/text report schema and focused sorter coverage.
 - **Sorter set-date helper cleanup**: Extract the set-date evidence collection, cached metadata
-  lookup, and final precedence resolution in `scripts/sort_unsorted_media_by_block.py` into
-  dedicated helpers so `build_set_date_info()` stays focused on the high-level flow while
-  preserving cached S3 metadata reuse and focused sorter coverage.
+  lookup, and final precedence resolution in
+  `scripts/ihv_sorter/sort_unsorted_media_by_block.py` into dedicated helpers so
+  `build_set_date_info()` stays focused on the high-level flow while preserving cached S3
+  metadata reuse and focused sorter coverage.
 - **Sorter orchestration cleanup**: Extract the output-path resolution, progress tracking, and
-  per-set assignment flow in `scripts/sort_unsorted_media_by_block.py` into helper
+  per-set assignment flow in `scripts/ihv_sorter/sort_unsorted_media_by_block.py` into helper
   dataclasses/functions so the sorter entrypoint stays focused on the high-level run sequence
   while preserving report output and focused sorter coverage.
 - **Repo-root helper cleanup**: Replace the remaining test-local repo-root declarations in
@@ -884,16 +1086,16 @@
   `mcp/src/ihv/embeddings.py`, including `EMBEDDING_*` env handling and `INVALID_PROTOBUF`
   cache cleanup/retry, then reuse that helper across the papers/code/image/ video indexers and
   the MCP server.
-- **Sorter routing clarity**: Update `scripts/sort_unsorted_media_by_block.py` so
+- **Sorter routing clarity**: Update `scripts/ihv_sorter/sort_unsorted_media_by_block.py` so
   folder-sidecar GPS tracks align across every file in a folder, polygon checks short-circuit
   on per-polygon bounding boxes before full point-in-polygon work, and ambiguous set summaries
   stay `UNKNOWN` with explicit routing notes instead of defaulting to an arbitrary block.
 
 ## 2026-04-10
 
-- **Sorter progress + cache**: Update `scripts/sort_unsorted_media_by_block.py` to prefer
-  filename dates and S3 `LastModified` for `Set created`, reuse embedded capture dates from a
-  new S3 key + ETag media-metadata cache in `unsorted_media_report.json`, and emit a
+- **Sorter progress + cache**: Update `scripts/ihv_sorter/sort_unsorted_media_by_block.py` to
+  prefer filename dates and S3 `LastModified` for `Set created`, reuse embedded capture dates
+  from a new S3 key + ETag media-metadata cache in `unsorted_media_report.json`, and emit a
   periodically refreshed `unsorted_media_progress.json` heartbeat that the sorter Job/CronJob
   uploads during long runs.
 - **Notebook docs**: Document how to access the shared `ihv-cenic` JupyterHub, including the
@@ -904,9 +1106,9 @@
   CILogon/InCommon EntityID `urn:mace:incommon:ucsd.edu`, so Helm values parse correctly and
   the hub can start with the intended Sonoma and UCSD IdP restrictions.
 - **Sorter retries**: Retry transient `aws s3 cp` failures in
-  `scripts/sort_unsorted_media_by_block.py`, cleaning up partial local downloads between
-  attempts so the nightly unsorted-media CronJob is less likely to fail on RGW `IncompleteRead`
-  interruptions.
+  `scripts/ihv_sorter/sort_unsorted_media_by_block.py`, cleaning up partial local downloads
+  between attempts so the nightly unsorted-media CronJob is less likely to fail on RGW
+  `IncompleteRead` interruptions.
 
 ## 2026-04-03
 
@@ -949,9 +1151,9 @@
   the new `mcp/src/ihv/video_extract.py` module, keep `index_videos()` focused on orchestration
   and upsert flow, and preserve the focused video extraction/chunking/media regression slice
   (`7 passed`).
-- **Unsorted media seam hints**: Teach `scripts/sort_unsorted_media_by_block.py` to flag folder
-  sets whose GPS metadata spans non-adjacent blocks, and record the split boundary in both the
-  plaintext and JSON reports.
+- **Unsorted media seam hints**: Teach `scripts/ihv_sorter/sort_unsorted_media_by_block.py` to
+  flag folder sets whose GPS metadata spans non-adjacent blocks, and record the split boundary
+  in both the plaintext and JSON reports.
 - **Splat runner**: Add a configurable `COLMAP_SFM_MODE` branch so the COLMAP job can run
   either the existing incremental mapper or the global SfM path, and thread the new mode
   through scene envs, job templating, and the runner logs.
@@ -974,10 +1176,10 @@
 - **Flight planning**: Add a GIS-backed drone flight schedule that combines the new sensor CSV,
   KMZ block styling, and acreage-scaled flight-time estimates into priority tiers, per-block
   estimates, and cadence options; add a reusable temp analysis helper for recomputing the plan.
-- **Unsorted media dates**: Update `scripts/sort_unsorted_media_by_block.py` so each set report
-  shows a metadata-first `Set created` date based on the earliest file in the set, preserves
-  the filename-derived date as a hint, flags discrepancies larger than one day, and documents
-  the new report fields in the root and MCP runbooks.
+- **Unsorted media dates**: Update `scripts/ihv_sorter/sort_unsorted_media_by_block.py` so each
+  set report shows a metadata-first `Set created` date based on the earliest file in the set,
+  preserves the filename-derived date as a hint, flags discrepancies larger than one day, and
+  documents the new report fields in the root and MCP runbooks.
 
 ## 2026-03-14
 
@@ -1031,9 +1233,9 @@
 - **Validation**: Fix Ruff module-header violations after the `mcp/src` package move, add a
   shared pytest path bootstrap for `ihv` imports, and document the repo validation commands in
   `README.md`.
-- **Unsorted media reporting**: Extend `scripts/sort_unsorted_media_by_block.py` with a
-  persistent JSON snapshot that records the unsorted file/directory tree, diffs against the
-  prior run, emits a plaintext change summary, and cleans up per-file S3 downloads after
+- **Unsorted media reporting**: Extend `scripts/ihv_sorter/sort_unsorted_media_by_block.py`
+  with a persistent JSON snapshot that records the unsorted file/directory tree, diffs against
+  the prior run, emits a plaintext change summary, and cleans up per-file S3 downloads after
   analysis; update the in-cluster sorter Job to reuse the previous
   `_test/unsorted_media_report.json` and publish the refreshed snapshot alongside the dated
   `SORTED_<date>.txt` report.
@@ -1069,11 +1271,13 @@
   `rclone` and `s3fs` mount paths.
 - **Kubernetes jobs**: Add an in-cluster unsorted-media sorter Job template and launcher script
   to avoid local mount bottlenecks by syncing from S3 in pod-local storage, running
-  `scripts/sort_unsorted_media_by_block.py`, and uploading `SORTED_<date>.txt` back to S3
-  (`mcp/k8s/sort-unsorted-job.yaml`, `scripts/trigger_sort_unsorted_job.sh`, `README.md`).
-- **Sorter**: Add native `s3://` input mode to `scripts/sort_unsorted_media_by_block.py` so it
-  can enumerate S3 keys and download only sampled media/sidecars on demand instead of requiring
-  a full `aws s3 sync` first; wire the Kubernetes sorter Job to this mode.
+  `scripts/ihv_sorter/sort_unsorted_media_by_block.py`, and uploading `SORTED_<date>.txt` back
+  to S3 (`mcp/k8s/sort-unsorted-job.yaml`, `scripts/trigger_sort_unsorted_job.sh`,
+  `README.md`).
+- **Sorter**: Add native `s3://` input mode to
+  `scripts/ihv_sorter/sort_unsorted_media_by_block.py` so it can enumerate S3 keys and download
+  only sampled media/sidecars on demand instead of requiring a full `aws s3 sync` first; wire
+  the Kubernetes sorter Job to this mode.
 
 ## 2026-02-24
 
@@ -1241,10 +1445,12 @@
 - Add an optional Helm chart that installs an Argo GPU semaphore ConfigMap and a reusable
   `WorkflowTemplate` for the splat pipeline (`splat/helm/splat-argo/*`).
 - Add a simple JSON scene-manifest format and a helper to submit per-scene Jobs from that
-  manifest (`splat/scenes/example-scene.json`, `splat/scripts/submit_scene_manifest.py`).
+  manifest (`splat/scenes/example-scene.json`,
+  `splat/scripts/python/submit_scene_manifest.py`).
 - Record key software versions and run parameters into `/work/logs/versions.json` (COLMAP +
   trainer) and into trainer outputs under `/work/out/nerfstudio/metadata/versions.json`
   (`splat/images/colmap-runner/run_colmap.sh`, `splat/images/splat-trainer/run_train.sh`).
 - Add optional separate S3 upload Job support in the manual submission script, and template the
   upload manifest (`splat/scripts/submit_scene.sh`, `splat/k8s/jobs/upload.job.yaml`,
   `splat/k8s/jobs/train-3dgs.job.yaml`).
+

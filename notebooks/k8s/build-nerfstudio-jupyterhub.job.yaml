@@ -1,0 +1,188 @@
+# Kaniko Job: build and push notebooks/Dockerfile.nerfstudio-jupyterhub
+#
+# This Job builds the thin JupyterHub wrapper image on top of the official
+# nerfstudio:latest image and pushes it to the GitLab project registry so
+# that the ihv-cenic JupyterHub Nerfstudio profile can pull it.
+#
+# Design notes:
+#   - Kaniko builds with --no-push --tarPath=/workspace/image.tar (no direct
+#     registry push from kaniko).  A subsequent skopeo init container copies
+#     the tar to the GitLab registry.  This avoids the JWT scope issue that
+#     causes kaniko's built-in push to fail with UNAUTHORIZED regardless of
+#     credentials.
+#   - ephemeral-storage: 20Gi is requested so the scheduler selects a node that
+#     can hold both the kaniko layer cache (~10-12 Gi) and the output tar (~5 Gi).
+#
+# Usage (from repo root):
+#
+#   kubectl -n ihv-cenic apply -f notebooks/k8s/build-nerfstudio-jupyterhub.job.yaml
+#   kubectl -n ihv-cenic wait job/build-nerfstudio-jupyterhub \
+#     --for=condition=complete --timeout=45m
+#
+# Prerequisites:
+#   - The `kaniko-registry-config` secret must exist in the target namespace.
+#     It is a generic secret with key `config.json` containing a dockerconfig
+#     with ordingj's PAT (NOT ihv-cenic's PAT — the GitLab JWT auth server only
+#     grants push scope to ordingj; ihv-cenic PAT and deploy tokens only receive
+#     pull scope regardless of project role or PAT scopes).
+#     The secret is used by skopeo (not kaniko) and only needs the registry host.
+#     Create or recreate it with:
+#       ORDINGJ_PAT="<ordingj PAT from splat/k8s/secrets/gitlab-git-token-ordingj.yaml>"
+#       AUTH=$(printf 'ordingj:%s' "$ORDINGJ_PAT" | base64 | tr -d '\n')
+#       CONFIG=$(printf '{"auths":{"gitlab-registry.nrp-nautilus.io":{"auth":"%s"}}}' "$AUTH")
+#       kubectl -n ihv-cenic delete secret kaniko-registry-config --ignore-not-found
+#       kubectl -n ihv-cenic create secret generic kaniko-registry-config \
+#         --from-literal=config.json="$CONFIG"
+#   - Sufficient cluster quota for ~2 CPU / 8 Gi RAM / 20 Gi ephemeral-storage.
+#   - skopeo image: quay.io/skopeo/stable:v1.14.0 (same version used in
+#     scripts/dev/debug_skopeo_inspect.yaml).
+#
+# To rebuild, delete the old Job and re-apply:
+#
+#   kubectl -n ihv-cenic delete job build-nerfstudio-jupyterhub --ignore-not-found
+#   kubectl -n ihv-cenic apply -f notebooks/k8s/build-nerfstudio-jupyterhub.job.yaml
+#
+# Operational note — source pod lifecycle vs relay Job:
+#   The skopeo init container copies /workspace/image.tar produced by the kaniko container.
+#   If the source pod is deleted before the relay Job finishes, any replacement pod will be
+#   stuck in PodInitializing because it can no longer re-read the tar from the original source.
+#   Keep the source pod alive until the relay Job completes, or stage the tarball on a PVC if
+#   retries are needed.  The registry may also return HTTP 500 on blob upload; if that happens,
+#   delete the Job, confirm the source pod is still running, and re-apply this manifest.
+
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: build-nerfstudio-jupyterhub
+  namespace: ihv-cenic
+spec:
+  backoffLimit: 0
+  ttlSecondsAfterFinished: 86400
+  template:
+    metadata:
+      labels:
+        app: build-nerfstudio-jupyterhub
+    spec:
+      restartPolicy: Never
+
+      # --- init containers ---
+      initContainers:
+        # Inline the Dockerfile into a shared emptyDir so we do not need a
+        # git-clone step.  The Dockerfile is tiny (< 200 bytes).
+        - name: write-dockerfile
+          image: alpine:3.19
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: NVIDIA_VISIBLE_DEVICES
+              value: none
+          command: ["sh", "-c"]
+          args:
+            - |
+              set -eu
+              cat > /workspace/Dockerfile <<'EOF'
+              FROM ghcr.io/nerfstudio-project/nerfstudio:latest
+
+              USER root
+
+              RUN python -m pip install --no-cache-dir 'jupyterhub==5.4.3' && \
+                  python -m pip install --no-cache-dir --force-reinstall --no-deps 'jupyterlab>=4.0,<5' && \
+                  python -c "import sys,os; src=os.path.join(sys.prefix,'share','jupyter','lab'); dst='/usr/share/jupyter/lab'; (os.makedirs(os.path.dirname(dst),exist_ok=True) or os.symlink(src,dst)) if src!=dst and os.path.isdir(src) and not os.path.exists(dst) else None" && \
+                  mkdir -p /usr/local/etc/jupyter/jupyter_server_config.d && \
+                  printf '{"ServerApp": {"jpserver_extensions": {"jupyterlab": true}}}\n' \
+                    > /usr/local/etc/jupyter/jupyter_server_config.d/jupyterlab.json
+
+              ENV JUPYTERLAB_DIR=/usr/share/jupyter/lab
+              ENV JUPYTERHUB_SINGLEUSER_APP=jupyter_server.serverapp.ServerApp
+
+              CMD ["jupyterhub-singleuser", "--ip=0.0.0.0", "--port=8888", "--allow-root"]
+              EOF
+          volumeMounts:
+            - name: workspace
+              mountPath: /workspace
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "64Mi"
+            limits:
+              cpu: "100m"
+              memory: "64Mi"
+
+        # kaniko builds the image and writes it as a tar archive.
+        # No push here — skopeo handles the push so we avoid kaniko's JWT
+        # scope issue with the GitLab registry auth server.
+        - name: kaniko-build
+          image: gcriokaniko/executor:v1.23.2-slim
+          imagePullPolicy: IfNotPresent
+          args:
+            - --dockerfile=/workspace/Dockerfile
+            - --context=dir:///workspace
+            - --destination=gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/nerfstudio-jupyterhub:latest
+            - --no-push
+            - --tarPath=/workspace/image.tar
+            - --snapshot-mode=redo
+            - --use-new-run
+            - --verbosity=info
+          volumeMounts:
+            - name: workspace
+              mountPath: /workspace
+          resources:
+            requests:
+              cpu: "2"
+              memory: "8Gi"
+              ephemeral-storage: "20Gi"
+            limits:
+              cpu: "2"
+              memory: "8Gi"
+              ephemeral-storage: "20Gi"
+
+        # skopeo copies the tar written by kaniko to the GitLab registry.
+        # Uses the same kaniko-registry-config secret (ordingj credentials).
+        - name: skopeo-push
+          image: quay.io/skopeo/stable:v1.14.0
+          imagePullPolicy: IfNotPresent
+          command:
+            [
+              "skopeo",
+              "copy",
+              "--dest-authfile",
+              "/docker-config/config.json",
+              "docker-archive:/workspace/image.tar",
+              "docker://gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/nerfstudio-jupyterhub:latest",
+            ]
+          volumeMounts:
+            - name: docker-config
+              mountPath: /docker-config
+            - name: workspace
+              mountPath: /workspace
+          resources:
+            requests:
+              cpu: "500m"
+              memory: "4Gi"
+            limits:
+              cpu: "500m"
+              memory: "4Gi"
+
+      # A minimal main container is required by Kubernetes; it simply confirms
+      # the init-container phase (build + push) completed successfully.
+      containers:
+        - name: done
+          image: alpine:3.19
+          imagePullPolicy: IfNotPresent
+          command: ["echo", "build complete"]
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "64Mi"
+            limits:
+              cpu: "100m"
+              memory: "64Mi"
+
+      volumes:
+        - name: docker-config
+          secret:
+            secretName: kaniko-registry-config
+            items:
+              - key: config.json
+                path: config.json
+        - name: workspace
+          emptyDir: {}

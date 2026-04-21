@@ -7,6 +7,7 @@ the structured per-set payloads used by the sorter reports.
 from __future__ import annotations
 
 import datetime as dt
+import math
 from collections import Counter
 from pathlib import Path
 from typing import Any, Callable, Sequence, TypeVar
@@ -16,6 +17,21 @@ from ihv_sorter.set_date_resolution import SetDateInfo
 
 ItemT = TypeVar("ItemT")
 ValueT = TypeVar("ValueT")
+
+
+def _chunk_nearest_block(
+    assignments: list[FileAssignment],
+    start_idx: int,
+    end_idx: int,
+) -> tuple[str, float] | None:
+    """Return the nearest block and distance for a slice of assignments (1-based indices)."""
+    best: tuple[str, float] | None = None
+    for assignment in assignments[start_idx - 1:end_idx]:
+        if assignment.nearest_block is None or assignment.nearest_block_dist_m is None:
+            continue
+        if best is None or assignment.nearest_block_dist_m < best[1]:
+            best = (assignment.nearest_block, assignment.nearest_block_dist_m)
+    return best
 
 
 def compress_value_ranges(
@@ -127,15 +143,109 @@ def summarize_block_mix(
     return primary_block, ", ".join(parts), routing_note
 
 
+def _haversine_m(lon1: float, lat1: float, lon2: float, lat2: float) -> float:
+    """Great-circle distance in metres between two (lon, lat) points.
+
+    Args:
+        lon1: Longitude of the first point in decimal degrees.
+        lat1: Latitude of the first point in decimal degrees.
+        lon2: Longitude of the second point in decimal degrees.
+        lat2: Latitude of the second point in decimal degrees.
+
+    Returns:
+        Distance in metres.
+    """
+    R = 6_371_000.0
+    phi1, phi2 = math.radians(lat1), math.radians(lat2)
+    dphi = math.radians(lat2 - lat1)
+    dlam = math.radians(lon2 - lon1)
+    a = (
+        math.sin(dphi / 2) ** 2
+        + math.cos(phi1) * math.cos(phi2) * math.sin(dlam / 2) ** 2
+    )
+    return R * 2.0 * math.atan2(math.sqrt(a), math.sqrt(1.0 - a))
+
+
+def _locate_seam_boundary(
+    assignments: list[FileAssignment],
+    from_idx: int,
+    to_idx: int,
+    *,
+    media_files: list[Path] | None,
+) -> dict[str, Any]:
+    """Scan the boundary range to pinpoint the exact seam location.
+
+    Checks each consecutive file pair in ``[from_idx, to_idx]`` (0-based,
+    inclusive) to find the largest timestamp gap and the largest GPS distance
+    jump.  Both metrics are independent: the timestamp seam and GPS seam may
+    land at different pairs when UNKNOWN-assigned files sit between the two
+    block regions.
+
+    Args:
+        assignments: Ordered file assignments for the folder set.
+        from_idx: 0-based index of the last file in the before-block run.
+        to_idx: 0-based index of the first file in the after-block run.
+        media_files: Optional list of local media paths used for mtime lookup.
+
+    Returns:
+        A dict with ``timestamp_seam_before``, ``timestamp_seam_after``,
+        ``timestamp_gap_s``, ``gps_seam_before``, ``gps_seam_after``, and
+        ``gps_distance_m`` keys (each present only when data is available).
+    """
+    by_name: dict[str, Path] = {}
+    if media_files is not None:
+        by_name = {f.name: f for f in media_files}
+
+    best_ts: tuple[int, float] | None = None
+    best_gps: tuple[int, float] | None = None
+
+    for i in range(from_idx, to_idx):
+        asgn_a = assignments[i]
+        asgn_b = assignments[i + 1]
+
+        if by_name:
+            path_a = by_name.get(asgn_a.file_name)
+            path_b = by_name.get(asgn_b.file_name)
+            if path_a is not None and path_b is not None:
+                try:
+                    gap_s = abs(path_b.stat().st_mtime - path_a.stat().st_mtime)
+                    if best_ts is None or gap_s > best_ts[1]:
+                        best_ts = (i, gap_s)
+                except OSError:
+                    pass
+
+        if asgn_a.gps_point is not None and asgn_b.gps_point is not None:
+            lon_a, lat_a = asgn_a.gps_point
+            lon_b, lat_b = asgn_b.gps_point
+            dist_m = _haversine_m(lon_a, lat_a, lon_b, lat_b)
+            if best_gps is None or dist_m > best_gps[1]:
+                best_gps = (i, dist_m)
+
+    result: dict[str, Any] = {}
+    if best_ts is not None:
+        ts_idx, ts_gap = best_ts
+        result["timestamp_seam_before"] = assignments[ts_idx].file_name
+        result["timestamp_seam_after"] = assignments[ts_idx + 1].file_name
+        result["timestamp_gap_s"] = round(ts_gap, 1)
+    if best_gps is not None:
+        gps_idx, gps_dist = best_gps
+        result["gps_seam_before"] = assignments[gps_idx].file_name
+        result["gps_seam_after"] = assignments[gps_idx + 1].file_name
+        result["gps_distance_m"] = round(gps_dist, 1)
+    return result
+
+
 def build_folder_gps_seam_summary(
     assignments: list[FileAssignment],
     block_order: dict[str, int] | None,
+    media_files: list[Path] | None = None,
 ) -> dict[str, Any] | None:
     """Return seam metadata when a folder spans non-adjacent GPS blocks.
 
     Args:
         assignments: File assignments for the folder set.
         block_order: Optional block ordering map.
+        media_files: Optional local media paths for timestamp gap analysis.
 
     Returns:
         A seam summary payload or ``None`` when no seam is detected.
@@ -144,6 +254,14 @@ def build_folder_gps_seam_summary(
     if block_order is None or not assignments:
         return None
 
+    non_unknown_ranges = [
+        (start_idx, end_idx, block, count)
+        for start_idx, end_idx, block, count in compress_value_ranges(
+            assignments,
+            get_value=lambda assignment: assignment.dominant_block,
+        )
+        if block != "UNKNOWN"
+    ]
     chunks = [
         (
             assignments[start_idx - 1].file_name,
@@ -151,11 +269,7 @@ def build_folder_gps_seam_summary(
             block,
             count,
         )
-        for start_idx, end_idx, block, count in compress_value_ranges(
-            assignments,
-            get_value=lambda assignment: assignment.dominant_block,
-        )
-        if block != "UNKNOWN"
+        for start_idx, end_idx, block, count in non_unknown_ranges
     ]
     if len(chunks) < 2:
         return None
@@ -182,7 +296,15 @@ def build_folder_gps_seam_summary(
             continue
 
         before_start, before_end, _, before_count = chunks[index - 1]
+        before_end_asgn_idx = non_unknown_ranges[index - 1][1] - 1
         after_start, after_end, _, after_count = chunks[index]
+        after_start_asgn_idx = non_unknown_ranges[index][0] - 1
+        seam_analysis = _locate_seam_boundary(
+            assignments,
+            before_end_asgn_idx,
+            after_start_asgn_idx,
+            media_files=media_files,
+        )
         return {
             "detected": True,
             "block_sequence": block_sequence,
@@ -206,6 +328,7 @@ def build_folder_gps_seam_summary(
                 "after_count": after_count,
                 "block_gap": block_gap,
             },
+            "seam_analysis": seam_analysis,
         }
 
     return None
@@ -254,8 +377,12 @@ def build_filename_chunk_records(
     Returns:
         A list of filename-chunk record mappings.
     """
-    return [
-        {
+    records: list[dict[str, Any]] = []
+    for start_idx, end_idx, block, count in compress_value_ranges(
+        assignments,
+        get_value=lambda assignment: assignment.dominant_block,
+    ):
+        chunk: dict[str, Any] = {
             "start": assignments[start_idx - 1].file_name,
             "end": assignments[end_idx - 1].file_name,
             "block": block,
@@ -267,11 +394,13 @@ def build_filename_chunk_records(
                 file_name=assignments[start_idx - 1].file_name,
             ),
         }
-        for start_idx, end_idx, block, count in compress_value_ranges(
-            assignments,
-            get_value=lambda assignment: assignment.dominant_block,
-        )
-    ]
+        if block == "UNKNOWN":
+            nb = _chunk_nearest_block(assignments, start_idx, end_idx)
+            if nb is not None:
+                chunk["nearest_block"] = nb[0]
+                chunk["nearest_block_dist_m"] = round(nb[1])
+        records.append(chunk)
+    return records
 
 
 def build_video_point_chunk_records(assignments: list[FileAssignment]) -> list[dict[str, Any]]:
@@ -323,7 +452,11 @@ def build_set_report_record(
     primary_block, block_mix, routing_note = summarize_block_mix(media_set, assignments)
     gps_seam = None
     if media_set.mode == "folder-set":
-        gps_seam = build_folder_gps_seam_summary(assignments, block_order)
+        gps_seam = build_folder_gps_seam_summary(
+            assignments,
+            block_order,
+            media_set.media_files,
+        )
 
     direct_assignments = sum(1 for assignment in assignments if not assignment.inferred_from)
     inferred_assignments = len(assignments) - direct_assignments
@@ -373,6 +506,21 @@ def build_set_report_record(
         "assignment_stats": assignment_stats,
         "inferred_assignments": inferred_assignments,
     }
+
+    unknown_nearest: tuple[str, float] | None = None
+    for assignment in assignments:
+        if (
+            assignment.dominant_block == "UNKNOWN"
+            and assignment.nearest_block is not None
+            and assignment.nearest_block_dist_m is not None
+        ):
+            if unknown_nearest is None or assignment.nearest_block_dist_m < unknown_nearest[1]:
+                unknown_nearest = (assignment.nearest_block, assignment.nearest_block_dist_m)
+    record["nearest_unknown_block"] = (
+        {"block": unknown_nearest[0], "dist_m": round(unknown_nearest[1])}
+        if unknown_nearest is not None
+        else None
+    )
 
     if media_set.mode == "i360-video-set" and assignments:
         record["video_point_chunks"] = build_video_point_chunk_records(assignments)

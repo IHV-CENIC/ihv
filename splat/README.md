@@ -752,6 +752,77 @@ export TRAIN_IMAGE=${TRAIN_IMAGE:?set TRAIN_IMAGE}
 ./splat/scripts/submit_scene.sh --server
 ```
 
+### Standalone Nerfstudio quickstart (skip COLMAP, train directly from S3 inputs)
+
+Use this path when you want a single Nerfstudio preprocessing + `nerfacto` training Job in the
+official image without going through the checked-in COLMAP or scene-runner flows.
+
+The standalone submission helper:
+
+- stages JPEG images or a single MP4 from S3 onto node-local `/scratch`
+- runs `ns-process-data {images|video}` and then `ns-train nerfacto`
+- writes outputs and logs under `/scratch/output` and `/scratch/logs`
+- uploads both trees back to S3 with a pinned `public.ecr.aws/aws-cli/aws-cli:2.15.57` sidecar
+
+Checked-in defaults target a single GPU with `8` CPU requested, `48Gi` memory requested,
+`58982Mi` memory limit, `300Gi` ephemeral storage, and `12Gi` shared memory. Override the
+`NERFSTUDIO_*` resource variables when a dataset needs a larger envelope.
+
+H4 image example using the current sorted-data prefix:
+
+```bash
+export K8S_NAMESPACE=ihv-cenic
+export SECRET_SOURCE_NAMESPACE=${SECRET_SOURCE_NAMESPACE:-$(kubectl config view --minify --output 'jsonpath={..namespace}')}
+export RUN_ID=${RUN_ID:-$(date +%Y%m%d-%H%M%S)}
+export S3_BUCKET=ihv-cenic
+export S3_PREFIX_IN=IHV_UPLOAD/_sorted_data/BLOCKS/H4/2026-01-07/m3m/
+export S3_PREFIX_OUT=IHV_UPLOAD/_sorted_data/BLOCKS/H4/2026-01-07/combined/nerfstudio/${RUN_ID}/
+export NS_INPUT_KIND=images
+export NS_PROCESS_ARGS="--num-downscales 2"
+export NS_TRAIN_ARGS="--max-num-iterations 30000"
+
+./splat/scripts/submit_nerfstudio_job.sh
+```
+
+Video example:
+
+```bash
+export S3_PREFIX_IN=IHV_UPLOAD/_sorted_data/BLOCKS/H4/2026-01-07/mini/videos/input.mp4
+export S3_PREFIX_OUT=IHV_UPLOAD/_sorted_data/BLOCKS/H4/2026-01-07/combined/nerfstudio-video/${RUN_ID}/
+export NS_INPUT_KIND=video
+export NS_PROCESS_ARGS="--downscale-factor 2"
+export NS_TRAIN_ARGS="--max-num-iterations 30000"
+
+./splat/scripts/submit_nerfstudio_job.sh
+```
+
+Notes:
+
+- For `NS_INPUT_KIND=images`, `S3_PREFIX_IN` can be a prefix containing JPEG files anywhere
+  below it. The stage container syncs only `*.jpg`/`*.jpeg` by default; override
+  `S3_SYNC_INCLUDE` if a dataset uses additional extensions.
+- For `NS_INPUT_KIND=video`, point `S3_PREFIX_IN` at either one `.mp4` object or a prefix that
+  contains exactly one MP4.
+- Outputs land under the `S3_PREFIX_OUT` prefix you provide. The job also uploads the processed
+  Nerfstudio dataset tree under `dataset/` and mirrors logs under its `logs/` child.
+- Follow progress with `kubectl -n ${K8S_NAMESPACE} logs -f job/<job-name> --all-containers`.
+- To expose the live viewer on a dedicated hostname while training is still running, use
+  `./splat/scripts/expose_nerfstudio_viewer.sh <job-name>`. The helper creates a `Service`,
+  `Ingress`, and `HTTPRoute` for port `7007` and prints the resulting `https://...` URL.
+- The viewer uses root-relative `/assets/...` paths, so it needs a dedicated host instead of a
+  path-prefixed ingress route.
+- To launch a viewer-only pod against a saved Nerfstudio run, use
+  `./splat/scripts/submit_nerfstudio_viewer_job.sh` with `S3_PREFIX_IN` pointing at the saved
+  run tree. If the saved config still references `/scratch/workspace/dataset`, also set
+  `S3_PREFIX_DATASET_IN` to the matching dataset prefix so the job can recreate that tree at
+  `/scratch/workspace/dataset` when it already contains `transforms.json`, or preprocess the
+  staged raw inputs into that folder when the prefix still contains images or a video, before
+  it runs `ns-viewer --load-config` in the official Nerfstudio image. If the staged source has
+  a top-level `images/` directory, the job now preprocesses that nested directory directly.
+- After the viewer pod is running, expose it with
+  `./splat/scripts/expose_nerfstudio_viewer.sh <job-name>` to get a dedicated
+  `*.nrp-nautilus.io` URL.
+
 ### Step 2: Check status (one-shot, no polling)
 
 ### Manual job templates (use for ad-hoc runs)
@@ -776,6 +847,15 @@ These templates are kept for manual runs and are **not** required for the main p
     `__REGISTRY_SECRET_NAME__`, `__SOURCE_NAMESPACE__`, `__SOURCE_POD__`,
     `__SOURCE_CONTAINER__`, `__SOURCE_IMAGE_TAR_PATH__`, `__DESTINATION_IMAGE__`.
   - Companion RBAC: `splat/k8s/rbac/push-image-from-pod.rbac.yaml`.
+
+- `splat/k8s/jobs/debug/nerfstudio-h4-images.pod.yaml`
+  - Purpose: start a long-lived Nerfstudio shell pod that stages the H4 image source prefix
+    from S3 into `/scratch/input/raw` and then sleeps so you can `kubectl exec` into it for
+    manual inspection.
+  - Required placeholders: `__S3_SECRET_NAME__`, `__S3_BUCKET__`, `__S3_PREFIX_IN__`.
+  - Optional placeholder: `__S3_SYNC_INCLUDE__` if the source uses extra suffixes.
+  - Apply the pod manually, wait for it to become Ready, and then exec into the `nerfstudio`
+    container when you want an interactive shell.
 
 To run manually, copy the template, replace the placeholders with your values, and apply it
 with `kubectl`. The templates are intentionally explicit so you can use them without any
@@ -1117,7 +1197,8 @@ rather than blindly using `sparse/0`. This is important when COLMAP produces mul
 What the trainer job generates:
 
 - Nerfstudio dataset: `/work/train/<run_id>/nerfstudio` (images + copied COLMAP model +
-  generated transforms.json)
+  generated transforms.json). The standalone job uploads this tree to S3 as `dataset/` under
+  the run prefix.
 - Training outputs: `/work/out/nerfstudio/<scene_id>/<run_id>` (configs, checkpoints/models,
   exports, renders, and metrics)
 - Logs: `/work/logs/ns-process-data.log`, `/work/logs/train.log`

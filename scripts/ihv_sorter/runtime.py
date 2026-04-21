@@ -10,14 +10,14 @@ import argparse
 import datetime as dt
 import json
 import os
-import subprocess
 import sys
 import tempfile
 from pathlib import Path
 from typing import Any
 
-from ihv_sorter import reporting as REPORTING
+from ihv.subprocess_helpers import run_text_command
 from ihv_sorter.models import ExiftoolRuntime, S3Context, SorterInputContext
+from ihv_sorter.reporting_paths import current_report_date
 
 
 def repo_root_from_script() -> Path:
@@ -104,25 +104,6 @@ def aws_cli_base_cmd(endpoint_url: str | None) -> list[str]:
     return cmd
 
 
-def run_quiet_command(cmd: list[str]) -> subprocess.CompletedProcess[str]:
-    """Run a command with the sorter's standard captured-text settings.
-
-    Args:
-        cmd: Full command to execute.
-
-    Returns:
-        The completed process with decoded stdout and stderr text.
-    """
-    return subprocess.run(
-        cmd,
-        check=False,
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        errors="replace",
-    )
-
-
 def aws_cli_json(cmd: list[str]) -> dict[str, Any]:
     """Run an AWS CLI command and decode its JSON payload.
 
@@ -136,7 +117,7 @@ def aws_cli_json(cmd: list[str]) -> dict[str, Any]:
         RuntimeError: If the command fails or does not return JSON.
     """
     try:
-        proc = run_quiet_command(cmd)
+        proc = run_text_command(cmd)
     except OSError as exc:
         raise RuntimeError(f"Failed to execute AWS CLI: {exc}") from exc
     if proc.returncode != 0:
@@ -207,7 +188,7 @@ def parse_args() -> argparse.Namespace:
     """
     repo_root = repo_root_from_script()
     default_root = default_unsorted_root(repo_root)
-    today = REPORTING.current_report_date()
+    today = current_report_date()
 
     parser = argparse.ArgumentParser(description="Sort unsorted IHV media sets by GIS block")
     default_root_text = str(default_root)
@@ -481,7 +462,6 @@ __all__ = [
     "resolve_exiftool_runtime",
     "resolve_sorter_input_context",
     "resolve_sorter_sources",
-    "run_quiet_command",
     "shutil_which",
     "validate_sorter_paths",
 ]

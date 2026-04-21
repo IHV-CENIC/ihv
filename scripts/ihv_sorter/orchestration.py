@@ -12,8 +12,9 @@ from typing import Any
 
 from ihv_sorter import gps_assignment as GPS_ASSIGNMENT
 from ihv_sorter import gps_localization as GPS_LOCALIZATION
-from ihv_sorter import gps_parsing as GPS_PARSING
-from ihv_sorter import reporting as REPORTING
+from ihv_sorter import kml_blocks as KML_BLOCKS
+from ihv_sorter import reporting_io as REPORTING_IO
+from ihv_sorter import reporting_paths as REPORTING_PATHS
 from ihv_sorter import runtime as RUNTIME
 from ihv_sorter import scan_discovery as SCAN_DISCOVERY
 from ihv_sorter import scan_inventory as SCAN_INVENTORY
@@ -45,7 +46,7 @@ class SorterProgressTracker:
             phase: Current progress phase.
             message: Optional human-readable status message.
         """
-        REPORTING.write_progress_update(
+        REPORTING_IO.write_progress_update(
             self.progress_path,
             status=status,
             phase=phase,
@@ -96,15 +97,15 @@ def write_final_sorter_outputs(
         phase="writing_summary",
         message="writing final report outputs",
     )
-    REPORTING.append_change_summary(
+    REPORTING_IO.append_change_summary(
         output_paths.report_text_path,
         changes,
-        REPORTING.previous_generated_at_from_report(previous_report),
-        REPORTING.collect_discrepancy_notes(set_reports),
+        REPORTING_IO.previous_generated_at_from_report(previous_report),
+        REPORTING_IO.collect_discrepancy_notes(set_reports),
     )
-    REPORTING.write_json_report(
+    REPORTING_IO.write_json_report(
         output_paths.json_report_path,
-        REPORTING.build_json_report_payload(
+        REPORTING_IO.build_json_report_payload(
             unsorted_root,
             run_date=run_date,
             report_text_path=output_paths.report_text_path,
@@ -114,7 +115,7 @@ def write_final_sorter_outputs(
             changes=changes,
             set_reports=set_reports,
             processed_sets=progress.processed_sets,
-            source=REPORTING.build_source_payload(unsorted_root, s3ctx),
+            source=REPORTING_PATHS.build_source_payload(unsorted_root, s3ctx),
             media_metadata=media_metadata,
         ),
     )
@@ -265,7 +266,7 @@ def process_media_set_for_report(
         ),
         block_order=block_order,
     )
-    REPORTING.append_report_set(report_text_path, set_record)
+    REPORTING_IO.append_report_set(report_text_path, set_record)
     progress.processed_sets += 1
     progress.current_file = None
     progress.write(
@@ -374,12 +375,12 @@ def load_block_context(
     Raises:
         SystemExit: If the KML directory does not contain usable polygons.
     """
-    block_polygons = GPS_PARSING.parse_kml_polygons(kml_dir)
+    block_polygons = KML_BLOCKS.parse_kml_polygons(kml_dir)
     if not block_polygons:
         raise SystemExit(f"No usable KML polygons found in: {kml_dir}")
     return (
         block_polygons,
-        GPS_PARSING.build_block_bounds(block_polygons),
+        KML_BLOCKS.build_block_bounds(block_polygons),
         {block_name: idx for idx, block_name in enumerate(block_polygons)},
     )
 
@@ -456,8 +457,7 @@ def discover_sorter_media_sets(
 __all__ = [
     "GPS_ASSIGNMENT",
     "GPS_LOCALIZATION",
-    "GPS_PARSING",
-    "REPORTING",
+    "KML_BLOCKS",
     "SCAN_DISCOVERY",
     "SCAN_INVENTORY",
     "SET_REPORTS",

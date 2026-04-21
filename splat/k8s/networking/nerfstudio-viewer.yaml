@@ -1,0 +1,64 @@
+# Service + ingress resources for exposing a running standalone Nerfstudio viewer.
+apiVersion: v1
+kind: Service
+metadata:
+  name: __RESOURCE_NAME__
+  namespace: __K8S_NAMESPACE__
+spec:
+  selector:
+    job-name: __JOB_NAME__
+  ports:
+    - name: http
+      port: __VIEWER_PORT__
+      targetPort: __VIEWER_PORT__
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: __RESOURCE_NAME__
+  namespace: __K8S_NAMESPACE__
+  annotations:
+    haproxy.org/timeout-server: "3600s"
+    haproxy-ingress.github.io/timeout-server: "3600s"
+    haproxy-ingress.github.io/timeout-tunnel: "3600s"
+spec:
+  ingressClassName: haproxy
+  rules:
+    - host: __VIEWER_HOST__
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: __RESOURCE_NAME__
+                port:
+                  number: __VIEWER_PORT__
+  tls:
+    - hosts:
+        - __VIEWER_HOST__
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: __RESOURCE_NAME__
+  namespace: __K8S_NAMESPACE__
+spec:
+  hostnames:
+    - __VIEWER_HOST__
+  parentRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: __VIEWER_GATEWAY_NAME__
+      namespace: __VIEWER_GATEWAY_NAMESPACE__
+  rules:
+    - backendRefs:
+        - group: ""
+          kind: Service
+          name: __RESOURCE_NAME__
+          port: __VIEWER_PORT__
+          weight: 1
+      matches:
+        - path:
+            type: PathPrefix
+            value: /

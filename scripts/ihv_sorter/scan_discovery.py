@@ -11,8 +11,8 @@ import subprocess
 from pathlib import Path
 from importlib import import_module
 
+from ihv.subprocess_helpers import run_text_command
 from .models import MediaSet, S3Context
-from .runtime import run_quiet_command
 
 # Load the sibling discovery helpers through the package loader so this module remains
 # importable under the path-based test harness used in this repository.
@@ -35,7 +35,7 @@ def collect_media_files_via_find(root: Path, recursive: bool) -> list[Path]:
         cmd.extend(["-maxdepth", "1"])
     cmd.extend(["-type", "f"])
     try:
-        proc = run_quiet_command(cmd)
+        proc = run_text_command(cmd)
     except (OSError, subprocess.SubprocessError):
         return []
 
@@ -92,7 +92,7 @@ def discover_sets_from_s3(
     prefix_with_slash = f"{prefix}/" if prefix else ""
     for key in s3ctx.keys:
         if prefix_with_slash and key.startswith(prefix_with_slash):
-            rel = key[len(prefix_with_slash) :]
+            rel = key[len(prefix_with_slash):]
         else:
             rel = key
         rel = rel.strip("/")

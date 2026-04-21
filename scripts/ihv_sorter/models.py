@@ -23,6 +23,9 @@ class FileAssignment:
     block_counts: Counter[str]
     point_blocks: list[str]
     inferred_from: str = ""
+    nearest_block: str | None = None
+    nearest_block_dist_m: float | None = None
+    gps_point: tuple[float, float] | None = None
 
 
 @dataclass

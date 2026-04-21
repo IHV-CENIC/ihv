@@ -4,13 +4,20 @@
 from __future__ import annotations
 
 import json
-import subprocess
+import importlib
 import sys
 import zipfile
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-from scripts.ihv_sorter.field_extraction import as_dict
+_repo_root = Path(__file__).resolve().parents[2]
+_mcp_src = _repo_root / "mcp" / "src"
+for _path in (str(_repo_root), str(_mcp_src)):
+    if _path not in sys.path:
+        sys.path.insert(0, _path)
+
+run_text_command = importlib.import_module("ihv.subprocess_helpers").run_text_command
+as_dict = importlib.import_module("scripts.ihv_sorter.field_extraction").as_dict
 
 
 def select_latest_kmz_key(bucket: str, prefix: str, endpoint_url: str | None) -> str:
@@ -42,7 +49,7 @@ def select_latest_kmz_key(bucket: str, prefix: str, endpoint_url: str | None) ->
             "json",
         ]
     )
-    result = subprocess.run(command, check=True, capture_output=True, text=True)
+    result = run_text_command(command, check=True)
     payload = json.loads(result.stdout)
     objects = payload.get("Contents") or []
     candidates = []

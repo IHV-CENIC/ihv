@@ -7,8 +7,17 @@ one-off data exploration.
 
 - `s3_ihv_cenic_workflow.ipynb` - exploratory workflow for browsing and processing data in the
   `ihv-cenic` Ceph S3 bucket.
+- `nerfstudio_standalone_workflow.ipynb` - JupyterHub workflow for submitting, monitoring, and
+  inspecting the standalone Nerfstudio Kubernetes Job using the same checked-in scripts and
+  image references as the operator shell flow.
 - `.env.notebook` - local-only environment file for notebook credentials and endpoint settings.
   Keep it untracked and locked down with `chmod 600`.
+
+The standalone Nerfstudio notebook intentionally drives the checked-in Kubernetes job instead
+of building a separate notebook-only training path. That keeps notebook development aligned
+with `splat/scripts/submit_nerfstudio_job.sh`, `splat/scripts/run_nerfstudio_standalone.sh`,
+and the official `ghcr.io/nerfstudio-project/nerfstudio:latest` runtime used by the cluster
+job.
 
 ## Accessing the shared JupyterHub
 
@@ -31,6 +40,7 @@ The current hub exposes these notebook profiles from [config.yaml](config.yaml):
 - Julia
 - Tensorflow
 - Pytorch
+- Nerfstudio
 - Datascience (scipy, Julia, R)
 - Pyspark
 - All Spark
@@ -41,6 +51,31 @@ The current hub exposes these notebook profiles from [config.yaml](config.yaml):
 - B-Data R verse
 - B-Data R geospatial
 - B-Data R qgisprocess
+
+The Nerfstudio profile uses a thin wrapper image built on top of the official
+`ghcr.io/nerfstudio-project/nerfstudio:latest` image. The wrapper adds the Hub launcher once
+and then starts the Jupyter single-user server, so the profile can run Nerfstudio inside
+JupyterHub without per-spawn package installs.
+
+Build and publish the wrapper image as
+`gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/nerfstudio-jupyterhub:latest` using the
+checked-in Kaniko Job before enabling the profile in production, or to recover from a
+registry-side blob corruption (the `unexpected commit digest` / `ImagePullBackOff` error seen
+when K8s nodes cannot pull a partially-pushed layer):
+
+```bash
+# Delete any previous attempt first to clear Job immutability
+kubectl -n ihv-cenic delete job build-nerfstudio-jupyterhub --ignore-not-found
+kubectl -n ihv-cenic apply -f notebooks/k8s/build-nerfstudio-jupyterhub.job.yaml
+kubectl -n ihv-cenic wait job/build-nerfstudio-jupyterhub \
+  --for=condition=complete --timeout=30m
+```
+
+Verify the push succeeded before spawning a new server:
+
+```bash
+kubectl -n ihv-cenic logs job/build-nerfstudio-jupyterhub -c skopeo-push | tail -5
+```
 
 If login fails, first make sure you selected the right institution in CILogon. The hub is not
 open to arbitrary IdPs; it is currently restricted to the Sonoma and UCSD EntityIDs configured

@@ -102,8 +102,6 @@ if [[ -n "${IMAGE_PULL_SECRET_NAME:-}" ]]; then
 	image_pull_secrets_block=$'      imagePullSecrets:\n        - name: '"${IMAGE_PULL_SECRET_NAME}"$'\n'
 fi
 
-namespace="$K8S_NAMESPACE"
-
 # Optional jobs:
 # - SUBMIT_BUILDCTX_UPLOAD_JOB=1: upload build context tarball to S3
 SUBMIT_BUILDCTX_UPLOAD_JOB="${SUBMIT_BUILDCTX_UPLOAD_JOB:-0}"
@@ -676,7 +674,7 @@ case "$MODE" in
 		submit_server_scene_runner "${K8S_NAMESPACE}"
 		;;
 	local)
-		submit_local_scene_runner "$namespace"
+		submit_local_scene_runner "${K8S_NAMESPACE}"
 		;;
 	*)
 		echo "submit_scene.sh: unsupported mode '${MODE}'" >&2

@@ -211,7 +211,7 @@ Helper: use `./splat/scripts/check_job.sh <job> <ns>` for quick status/log tails
         configs were temporarily switched to `ordingj/ihv-splat`, but the canonical target is
         `ihv-cenic1/ihv`; canonical rebuild `build-colmap-20260316-205637` failed because
         `splat/images/colmap-runner/Dockerfile` still copied the moved extractor from the stale
-      path `scripts/extract_video_frames.py` instead of
+        path `scripts/extract_video_frames.py` instead of
         `scripts/python/extract_video_frames.py` - rerun `build-colmap-20260316-212754` from
         the uploaded S3 build context proved the Dockerfile fix works, but the final `skopeo`
         push still fails with `401                   insufficient_scope` on

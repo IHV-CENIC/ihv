@@ -243,6 +243,9 @@ wait_for_k8s_job_completion() {
 	local namespace="$2"
 	local wait_mode="${3:-required}"
 	local wait_helper="${SPLAT_SCRIPTS_DIR}/wait_job.sh"
+	if [[ ! -x "${wait_helper}" ]]; then
+		wait_helper="${SPLAT_ROOT}/../scripts/wait_job.sh"
+	fi
 
 	case "$wait_mode" in
 		required)
@@ -288,8 +291,8 @@ wait_for_k8s_job_completion() {
 		local job_name="$3"
 		local wait_mode="${4:-required}"
 
-		apply_staged_k8s_manifest "${manifest_path}" "${namespace}"
-		wait_for_k8s_job_completion "$job_name" "$namespace" "$wait_mode"
+		apply_staged_k8s_manifest "${manifest_path}" "${namespace}" || return $?
+		wait_for_k8s_job_completion "$job_name" "$namespace" "$wait_mode" || return $?
 	}
 
 # run_rendered_k8s_job renders a template into a temporary manifest, applies it, and waits.
@@ -312,9 +315,9 @@ run_rendered_k8s_job() {
 	tmpdir="$(mktemp -d)"
 	manifest_path="${tmpdir}/${manifest_name}"
 
-	if ! render_placeholder_template "$template_path" "$@" >"${manifest_path}"; then
-		exit_code=$?
-	elif ! run_staged_k8s_job "${manifest_path}" "$namespace" "$job_name" "$wait_mode"; then
+	if render_placeholder_template "$template_path" "$@" >"${manifest_path}"; then
+		run_staged_k8s_job "${manifest_path}" "$namespace" "$job_name" "$wait_mode" || exit_code=$?
+	else
 		exit_code=$?
 	fi
 
