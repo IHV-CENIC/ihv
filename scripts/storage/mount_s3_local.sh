@@ -36,9 +36,10 @@ set -euo pipefail
 #   IMPORT_READONLY   (default: 1)
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+root="$(cd "${here}/../.." && pwd)"
 
-# shellcheck source=../common.sh
-source "${here}/../common.sh"
+# shellcheck source=../../splat/scripts/common.sh
+source "${root}/splat/scripts/common.sh"
 # shellcheck source=./mount_s3_rclone.sh
 source "${here}/mount_s3_rclone.sh"
 # shellcheck source=./mount_s3_s3fs.sh

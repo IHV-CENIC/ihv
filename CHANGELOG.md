@@ -1,6 +1,72 @@
 # Changelog
 
+## 2026-04-22
+
+- **Nerfstudio notebook repo-root detection**: Updated
+  [notebooks/nerfstudio_standalone_workflow.ipynb](notebooks/nerfstudio_standalone_workflow.ipynb)
+  and `tmp/gen_nerfstudio_notebook.py` so the notebook now honors `NOTEBOOK_REPO_ROOT` and
+  searches common JupyterHub mount points before falling back to `Path.cwd()`. That keeps the
+  standalone workflow working when the kernel starts in `/home/jovyan` instead of the repo
+  checkout.
+
+- **Nerfstudio notebook kubectl support**: Added `kubectl` to
+  [notebooks/Dockerfile.nerfstudio-jupyterhub](notebooks/Dockerfile.nerfstudio-jupyterhub) and
+  the inline Dockerfile in
+  [notebooks/k8s/build-nerfstudio-jupyterhub.job.yaml](notebooks/k8s/build-nerfstudio-jupyterhub.job.yaml),
+  and taught [splat/scripts/common.sh](splat/scripts/common.sh) to derive the source namespace
+  from the pod service account and bootstrap a temporary kubeconfig when kubectl starts inside
+  JupyterHub without one. That lets the notebook submit the Nerfstudio Job and copy
+  `s3-credentials` without a manual kubeconfig.
+
+- **Nerfstudio notebook image git support**: Added `git` to
+  [notebooks/Dockerfile.nerfstudio-jupyterhub](notebooks/Dockerfile.nerfstudio-jupyterhub) and
+  the inline Dockerfile in
+  [notebooks/k8s/build-nerfstudio-jupyterhub.job.yaml](notebooks/k8s/build-nerfstudio-jupyterhub.job.yaml)
+  so the notebook container can clone the repo without relying on runtime package installation.
+
+## 2026-04-21
+
+- **Nerfstudio JupyterHub asset-path fix**: Updated
+  [notebooks/Dockerfile.nerfstudio-jupyterhub](notebooks/Dockerfile.nerfstudio-jupyterhub) and
+  [notebooks/k8s/build-nerfstudio-jupyterhub.job.yaml](notebooks/k8s/build-nerfstudio-jupyterhub.job.yaml)
+  so the image points JUPYTERLAB_DIR at `/usr/local/share/jupyter/lab`, matching the base image
+  layout. Rebuilt the local image and reran the cluster Job successfully.
+
+- **Nerfstudio JupyterHub registry push retry hardening**: Added `--debug` and
+  `--retry-times=20` to
+  [notebooks/k8s/build-nerfstudio-jupyterhub.job.yaml](notebooks/k8s/build-nerfstudio-jupyterhub.job.yaml)
+  so the skopeo init container can survive transient GitLab registry EOF or 5xx upload failures
+  while publishing
+  `gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/nerfstudio-jupyterhub:latest`.
+
+- **Nerfstudio JupyterHub build Job retry hardening**: Updated
+  [notebooks/k8s/build-nerfstudio-jupyterhub.job.yaml](notebooks/k8s/build-nerfstudio-jupyterhub.job.yaml)
+  to retry pod-level failures and avoid `k8s-chase-ci-02.calit2.optiputer.net` after repeated
+  secret-mount failures during the rebuild.
+
+- **Nerfstudio JupyterHub version skew fix**: Bumped the notebook image and cluster Job to
+  `jupyterhub==5.4.4` so the user image matches the Hub's patch version exactly and avoids the
+  redirect-loop spawn failure.
+
 ## 2026-04-20
+
+- **Shared haversine helper**: Removed the duplicate haversine implementation from
+  [scripts/ihv_sorter/set_report_ranges.py](scripts/ihv_sorter/set_report_ranges.py) and had
+  seam analysis reuse the public distance helper from
+  [scripts/ihv_sorter/kml_blocks.py](scripts/ihv_sorter/kml_blocks.py). Updated
+  [tests/test_gps_seam_detection.py](tests/test_gps_seam_detection.py) to exercise the shared
+  helper directly.
+
+- **Sorter module splits**: Split `scripts/ihv_sorter/gps_assignment.py` into low-level
+  per-file helpers plus `scripts/ihv_sorter/gps_assignment_sets.py`, and moved the range and
+  seam reporting helpers out of `scripts/ihv_sorter/set_reports.py` into
+  `scripts/ihv_sorter/set_report_ranges.py` so both maintained sorter modules now stay below
+  500 lines.
+
+- **Scene GPU preflight split**: Extracted the GPU preflight helpers from
+  [splat/scripts/submit_scene.sh](splat/scripts/submit_scene.sh) into
+  [splat/scripts/scene_gpu_preflight.sh](splat/scripts/scene_gpu_preflight.sh), trimming the
+  scene submitter below 500 lines while keeping the preflight retry/manifest logic reusable.
 
 - **Exhaustive subprocess sweep**: Finished the remaining tracked command wrappers by switching
   [scripts/retry_k8s_job.py](scripts/retry_k8s_job.py),
@@ -1453,4 +1519,3 @@ new test suite `tests/test_gps_seam_detection.py` (18 tests, all passing).
 - Add optional separate S3 upload Job support in the manual submission script, and template the
   upload manifest (`splat/scripts/submit_scene.sh`, `splat/k8s/jobs/upload.job.yaml`,
   `splat/k8s/jobs/train-3dgs.job.yaml`).
-

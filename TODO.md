@@ -18,6 +18,8 @@
 
 ## Pending Tasks
 
+- [ ] sorting script - investigate why m3m gps metadata isn't extracted from videos
+
 - [/] plan migration from current file backup flow (local>nextcloud>s3) to local>cephfs>s3 with
   nextcloud local folder sync as secondary mirror
   - Plan doc:
@@ -61,6 +63,15 @@
       implementation to ensure consistency and make it a useful tool for future testing and
       development; this will allow for iterative development and debugging of the nerfstudio
       workflow in a more interactive environment before finalizing the job implementation.
+      Verified the rebuilt local image and the cluster Job after fixing the JupyterLab asset
+      path mismatch in the base image. Also bumped the notebook image to `jupyterhub==5.4.4` to
+      match the Hub's patch version exactly and eliminate the redirect loop. The cluster build
+      Job now also retries pod-level failures and avoids `k8s-chase-ci-02.calit2.optiputer.net`
+      after repeated secret-mount failures. The notebook image now includes `git`, so cloning
+      the repo inside the container does not depend on runtime `apt` access. The notebook image
+      now also includes `kubectl`, and the shared shell helpers auto-bootstrap an in-cluster
+      kubeconfig from the pod service account so the notebook can submit jobs and copy
+      `s3-credentials` without a hand-built kubeconfig.
 
 - [x] add --retry-times=20 and --debug flags to the skopeo command - make sure this was a
       permanent change to the image push scripts so they are resilient to transient connection
@@ -127,6 +138,17 @@
           `scripts/retry_k8s_job.py`, `scripts/ihv_sorter/kmz_source.py`, and
           `scripts/dev/check_registry_access.py`; all three now use the shared helper and are
           covered by `tests/test_subprocess_helpers.py`.
+    - [x] Split the GPU preflight helpers out of `splat/scripts/submit_scene.sh` into
+          `splat/scripts/scene_gpu_preflight.sh`, trimming the scene submitter below the
+          500-line split threshold while keeping the preflight Job logic reusable.
+    - [x] Split `scripts/ihv_sorter/gps_assignment.py` into per-file helpers plus
+          `scripts/ihv_sorter/gps_assignment_sets.py`, and moved the range/seam report helpers
+          out of `scripts/ihv_sorter/set_reports.py` into
+          `scripts/ihv_sorter/set_report_ranges.py` so both maintained sorter modules stay
+          below 500 lines.
+    - [x] Consolidated the duplicated haversine helper by reusing
+          `scripts/ihv_sorter/kml_blocks.py` from `scripts/ihv_sorter/set_report_ranges.py` and
+          updated the seam tests to import the shared public helper.
 
 - [x] splat scene namespace flow cleanup - remove the redundant global `namespace` alias in
       `splat/scripts/submit_scene.sh` and route `K8S_NAMESPACE` directly into the shared

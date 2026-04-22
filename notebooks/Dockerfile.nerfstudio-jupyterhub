@@ -2,16 +2,20 @@ FROM ghcr.io/nerfstudio-project/nerfstudio:latest
 
 USER root
 
-RUN python -m pip install --no-cache-dir 'jupyterhub==5.4.3' && \
+# Install git and kubectl so the notebook image can clone the repo and talk to the cluster.
+RUN apt-get update && \
+  apt-get install -y --no-install-recommends git curl ca-certificates && \
+    rm -rf /var/lib/apt/lists/* && \
+  kubectl_version="v1.31.0" && \
+  arch="$(dpkg --print-architecture)" && \
+  curl -fsSL -o /usr/local/bin/kubectl "https://dl.k8s.io/release/${kubectl_version}/bin/linux/${arch}/kubectl" && \
+  chmod 0755 /usr/local/bin/kubectl && \
+    python -m pip install --no-cache-dir 'jupyterhub==5.4.4' && \
+    python -m pip install --no-cache-dir --force-reinstall 'jupyter_server_terminals' && \
     python -m pip install --no-cache-dir --force-reinstall --no-deps 'jupyterlab>=4.0,<5' && \
-    # Symlink the pip-installed lab assets into /usr/share/jupyter/lab.
-    # (jupyter lab build is not used: `jupyter` is not in PATH in the conda
-    # environment and the command fails with exit 127.  The pip data_files
-    # for jupyterlab are installed at sys.prefix/share/jupyter/lab, so we
-    # create a symlink instead.)
-    python -c "import sys,os; src=os.path.join(sys.prefix,'share','jupyter','lab'); dst='/usr/share/jupyter/lab'; (os.makedirs(os.path.dirname(dst),exist_ok=True) or os.symlink(src,dst)) if src!=dst and os.path.isdir(src) and not os.path.exists(dst) else None" && \
+    python -c "import os; src='/usr/local/share/jupyter/lab'; dst='/usr/share/jupyter/lab'; (os.makedirs(os.path.dirname(dst),exist_ok=True) or os.symlink(src,dst)) if os.path.isdir(src) and not os.path.exists(dst) else None" && \
     mkdir -p /usr/local/etc/jupyter/jupyter_server_config.d && \
-    printf '{"ServerApp": {"jpserver_extensions": {"jupyterlab": true}}}\n' \
+    printf '{"ServerApp": {"jpserver_extensions": {"jupyterlab": true, "jupyter_server_terminals": true}}}\n' \
       > /usr/local/etc/jupyter/jupyter_server_config.d/jupyterlab.json
 
 # Tell JupyterLab where the pre-built assets live.

@@ -300,6 +300,27 @@ def build_video_point_chunk_report_lines(set_record: dict[str, Any]) -> list[str
     )
 
 
+def build_failed_set_report_lines(set_record: dict[str, Any]) -> list[str]:
+    """Build the report lines for a set that failed during processing."""
+    error_text = " ".join(str(set_record.get("error") or "").split()) or "unknown error"
+    lines = [f"Set: {set_record['set']}", "Status: failed"]
+
+    timestamp = str(set_record.get("timestamp") or "")
+    if timestamp:
+        lines.append(f"Timestamp: {timestamp}")
+
+    source = str(set_record.get("source") or "")
+    if source:
+        lines.append(f"Source: {source}")
+
+    mode = str(set_record.get("mode") or "")
+    if mode:
+        lines.append(f"Mode: {mode}")
+
+    lines.append(f"Error: {error_text}")
+    return lines
+
+
 def build_set_report_lines(set_record: dict[str, Any]) -> list[str]:
     """Build the plaintext report lines for a single set.
 
@@ -309,6 +330,9 @@ def build_set_report_lines(set_record: dict[str, Any]) -> list[str]:
     Returns:
         Complete plaintext lines for the set report.
     """
+    if str(set_record.get("status") or "").lower() == "failed":
+        return build_failed_set_report_lines(set_record)
+
     lines = [f"Set: {set_record['set']}"]
     lines.extend(build_set_created_report_lines(set_record))
     lines.append(f"Assigned blocks: {set_record['assigned_blocks']}")
@@ -346,6 +370,7 @@ __all__ = [
     "build_filename_chunk_report_lines",
     "build_gps_seam_report_line",
     "build_report_range_section_lines",
+    "build_failed_set_report_lines",
     "build_set_created_hint_line",
     "build_set_created_report_lines",
     "build_set_report_lines",

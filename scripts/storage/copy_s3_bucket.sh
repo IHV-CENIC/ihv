@@ -22,8 +22,8 @@ set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="$(cd "${here}/../.." && pwd)"
 
-# shellcheck source=../common.sh
-source "${here}/../common.sh"
+# shellcheck source=../../splat/scripts/common.sh
+source "${root}/splat/scripts/common.sh"
 load_storage_config
 
 : "${S3_SRC_BUCKET:=${S3_BUCKET:-ihv-cenic}}"

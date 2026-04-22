@@ -3,6 +3,7 @@ from __future__ import annotations
 import base64
 import importlib
 import json
+import os
 import subprocess
 from pathlib import Path
 import zipfile
@@ -214,3 +215,98 @@ def test_check_registry_access_uses_shared_runner(monkeypatch, capsys):
     output = capsys.readouterr().out
     assert "PROJECT_STATUS 200" in output
     assert "REPOS_COUNT 1" in output
+
+
+def test_common_sh_bootstraps_incluster_kubectl_config(tmp_path: Path, monkeypatch):
+    common_sh = Path("/Users/josephording/Downloads/ihv/splat/scripts/common.sh")
+    serviceaccount_dir = tmp_path / "serviceaccount"
+    serviceaccount_dir.mkdir()
+    (serviceaccount_dir / "token").write_text("token-value", encoding="utf-8")
+    (serviceaccount_dir / "ca.crt").write_text("ca-value", encoding="utf-8")
+    (serviceaccount_dir / "namespace").write_text("source-ns", encoding="utf-8")
+
+    fake_bin = tmp_path / "bin"
+    fake_bin.mkdir()
+    kubectl_log = tmp_path / "kubectl.log"
+    kubeconfig_state = tmp_path / "kubeconfig.state"
+    fake_kubectl = fake_bin / "kubectl"
+    fake_kubectl.write_text(
+        "#!/usr/bin/env python3\n"
+        "from pathlib import Path\n"
+        "import os\n"
+        "import sys\n"
+        "log_path = Path(os.environ['KUBECTL_LOG'])\n"
+        "log_path.parent.mkdir(parents=True, exist_ok=True)\n"
+        "with log_path.open('a', encoding='utf-8') as handle:\n"
+        "    handle.write(' '.join(sys.argv[1:]) + '\\n')\n"
+        "args = sys.argv[1:]\n"
+        "if args[:2] == ['config', 'current-context']:\n"
+        "    state = Path(os.environ['KUBECONFIG_STATE'])\n"
+        "    if state.exists() and state.read_text(encoding='utf-8').strip():\n"
+        "        print('incluster')\n"
+        "        raise SystemExit(0)\n"
+        "    raise SystemExit(1)\n"
+        "if args[:2] == ['config', 'view']:\n"
+        "    state = Path(os.environ['KUBECONFIG_STATE'])\n"
+        "    if state.exists():\n"
+        "        print(state.read_text(encoding='utf-8'), end='')\n"
+        "    raise SystemExit(0)\n"
+        "if args[:2] == ['config', 'set-cluster']:\n"
+        "    state = Path(os.environ['KUBECONFIG_STATE'])\n"
+        "    state.write_text('cluster: set\\n', encoding='utf-8')\n"
+        "    raise SystemExit(0)\n"
+        "if args[:2] == ['config', 'set-credentials']:\n"
+        "    raise SystemExit(0)\n"
+        "if args[:2] == ['config', 'set-context']:\n"
+        "    state = Path(os.environ['KUBECONFIG_STATE'])\n"
+        "    state.write_text('current-context: incluster\\n  namespace: source-ns\\n', encoding='utf-8')\n"
+        "    raise SystemExit(0)\n"
+        "if args[:2] == ['config', 'use-context']:\n"
+        "    raise SystemExit(0)\n"
+        "if len(args) >= 4 and args[0] == '-n' and args[2] == 'get' and args[3] == 'secret':\n"
+        "    if args[1] != 'source-ns' or args[4] != 's3-credentials':\n"
+        "        raise SystemExit(2)\n"
+        "    raise SystemExit(0)\n"
+        "if len(args) >= 4 and args[0] == '-n' and args[2] == 'apply' and args[3] == '-f':\n"
+        "    if args[1] != 'target-ns':\n"
+        "        raise SystemExit(2)\n"
+        "    raise SystemExit(0)\n"
+        "raise SystemExit(2)\n",
+        encoding="utf-8",
+    )
+    fake_kubectl.chmod(0o755)
+
+    env = os.environ.copy()
+    env.update(
+        {
+            "PATH": f"{fake_bin}:{env.get('PATH', '')}",
+            "KUBECTL_LOG": str(kubectl_log),
+            "KUBECONFIG_STATE": str(kubeconfig_state),
+            "KUBERNETES_SERVICEACCOUNT_DIR": str(serviceaccount_dir),
+            "KUBERNETES_SERVICE_HOST": "kubernetes.default.svc",
+            "KUBERNETES_SERVICE_PORT": "443",
+        }
+    )
+
+    script = f"""
+        set -euo pipefail
+        source '{common_sh}'
+        namespace="$(current_kubectl_namespace)"
+        ensure_secret_in_namespace s3-credentials target-ns "$namespace"
+        printf '%s\n' "$namespace"
+    """
+
+    proc = subprocess.run(
+        ["bash", "--noprofile", "--norc", "-lc", script],
+        check=False,
+        capture_output=True,
+        text=True,
+        env=env,
+    )
+
+    assert proc.returncode == 0, proc.stderr
+    assert proc.stdout.splitlines()[-1] == "source-ns"
+    log = kubectl_log.read_text(encoding="utf-8")
+    assert "config set-cluster" in log
+    assert "-n source-ns get secret s3-credentials" in log
+    assert "-n target-ns apply -f -" in log

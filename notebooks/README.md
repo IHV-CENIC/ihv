@@ -17,7 +17,13 @@ The standalone Nerfstudio notebook intentionally drives the checked-in Kubernete
 of building a separate notebook-only training path. That keeps notebook development aligned
 with `splat/scripts/submit_nerfstudio_job.sh`, `splat/scripts/run_nerfstudio_standalone.sh`,
 and the official `ghcr.io/nerfstudio-project/nerfstudio:latest` runtime used by the cluster
-job.
+job. The notebook image also includes `git` and `kubectl`, so cloning the repo inside the
+notebook container and submitting jobs from JupyterHub both work without extra image surgery.
+When the notebook runs in-cluster, `kubectl` is auto-seeded from the pod service account so the
+submit helper can copy `s3-credentials` and apply Kubernetes objects without a hand-built
+kubeconfig. The wrapper also force-enables `jupyter_server_terminals` so the JupyterLab
+Terminal launcher remains available. The notebook still prefers a mounted checkout and honors
+`NOTEBOOK_REPO_ROOT` if the checkout is mounted somewhere unusual.
 
 ## Accessing the shared JupyterHub
 
@@ -71,10 +77,14 @@ kubectl -n ihv-cenic wait job/build-nerfstudio-jupyterhub \
   --for=condition=complete --timeout=30m
 ```
 
+The skopeo push stage in the Job retries transient GitLab registry upload failures with
+`--debug --retry-times=20`, so brief EOF or 5xx errors should self-heal without manual
+restarts.
+
 Verify the push succeeded before spawning a new server:
 
 ```bash
-kubectl -n ihv-cenic logs job/build-nerfstudio-jupyterhub -c skopeo-push | tail -5
+kubectl -n ihv-cenic logs job/build-nerfstudio-jupyterhub -c skopeo-push --tail=5
 ```
 
 If login fails, first make sure you selected the right institution in CILogon. The hub is not

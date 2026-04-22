@@ -1,4 +1,4 @@
-"""Tests for GPS seam boundary analysis in set_reports."""
+"""Tests for GPS seam boundary analysis in set_report_ranges."""
 
 from __future__ import annotations
 
@@ -8,9 +8,9 @@ from pathlib import Path
 
 import pytest
 
+from ihv_sorter.kml_blocks import haversine_dist_m
 from ihv_sorter.models import FileAssignment
-from ihv_sorter.set_reports import (
-    _haversine_m,
+from ihv_sorter.set_report_ranges import (
     _locate_seam_boundary,
     build_folder_gps_seam_summary,
 )
@@ -41,26 +41,29 @@ BLOCK_ORDER = {"A": 0, "B": 2, "C": 4, "D": 6}
 
 
 # ---------------------------------------------------------------------------
-# _haversine_m
+# haversine_dist_m
 # ---------------------------------------------------------------------------
 
-class TestHaversineM:
+class TestHaversineDistM:
     def test_same_point_is_zero(self) -> None:
-        assert _haversine_m(-122.4, 38.5, -122.4, 38.5) == pytest.approx(0.0, abs=1e-6)
+        assert haversine_dist_m(-122.4, 38.5, -122.4, 38.5) == pytest.approx(
+            0.0,
+            abs=1e-6,
+        )
 
     def test_known_distance(self) -> None:
         # Roughly 1 degree of latitude ≈ 111 km at the equator.
-        d = _haversine_m(0.0, 0.0, 0.0, 1.0)
+        d = haversine_dist_m(0.0, 0.0, 0.0, 1.0)
         assert 110_000 < d < 112_000
 
     def test_symmetric(self) -> None:
-        d1 = _haversine_m(-122.4, 38.5, -122.3, 38.6)
-        d2 = _haversine_m(-122.3, 38.6, -122.4, 38.5)
+        d1 = haversine_dist_m(-122.4, 38.5, -122.3, 38.6)
+        d2 = haversine_dist_m(-122.3, 38.6, -122.4, 38.5)
         assert d1 == pytest.approx(d2, rel=1e-9)
 
     def test_lon_displacement(self) -> None:
         # Small east displacement near 38° N latitude.
-        d = _haversine_m(-122.4, 38.0, -122.3, 38.0)
+        d = haversine_dist_m(-122.4, 38.0, -122.3, 38.0)
         # 0.1° lon at 38° N ≈ 8 700 m
         assert 8_000 < d < 9_500
 
@@ -79,7 +82,7 @@ class TestLocateSeamBoundary:
         assert result["gps_seam_before"] == "a.jpg"
         assert result["gps_seam_after"] == "b.jpg"
         assert result["gps_distance_m"] == pytest.approx(
-            _haversine_m(-122.40, 38.50, -121.90, 38.50), rel=0.01
+            haversine_dist_m(-122.40, 38.50, -121.90, 38.50), rel=0.01
         )
 
     def test_largest_gps_jump_chosen_across_multiple_pairs(self) -> None:

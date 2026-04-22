@@ -41,9 +41,11 @@ Configs:
 Namespace/secret behavior:
 
 - `K8S_NAMESPACE` defaults to `ihv-cenic` in scene/storage configs.
-- `SECRET_SOURCE_NAMESPACE` defaults to your active kubectl namespace.
+- `SECRET_SOURCE_NAMESPACE` defaults to your active kubectl namespace, or to the in-cluster
+  service-account namespace when the helper runs inside a pod with no existing kubeconfig.
 - Submit/storage scripts sync required Secrets (for example `s3-credentials`, optional image
-  pull secret) from `SECRET_SOURCE_NAMESPACE` into `K8S_NAMESPACE` when they differ.
+  pull secret) from `SECRET_SOURCE_NAMESPACE` into `K8S_NAMESPACE` when they differ, and
+  auto-bootstrap a kubeconfig from the pod service account when kubectl is running in-cluster.
 
 Manual job templates:
 

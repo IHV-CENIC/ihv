@@ -124,17 +124,81 @@ load_storage_config() {
 # current_kubectl_namespace returns the namespace from the active kubectl context.
 # Falls back to "default" if the context has no namespace configured.
 current_kubectl_namespace() {
+	local serviceaccount_dir namespace
+	serviceaccount_dir="${KUBERNETES_SERVICEACCOUNT_DIR:-/var/run/secrets/kubernetes.io/serviceaccount}"
+	if [[ -r "${serviceaccount_dir}/namespace" ]]; then
+		namespace="$(<"${serviceaccount_dir}/namespace")"
+		if [[ -n "${namespace}" ]]; then
+			echo "${namespace}"
+			return 0
+		fi
+	fi
+
 	if ! command -v kubectl >/dev/null 2>&1; then
 		echo "default"
 		return 0
 	fi
 
-	local ns
-	ns="$(kubectl config view --minify --output 'jsonpath={..namespace}' 2>/dev/null || true)"
-	if [[ -z "${ns}" ]]; then
-		ns="default"
+	ensure_kubectl_incluster_config >/dev/null 2>&1 || true
+	namespace="$(kubectl config view --minify --output 'jsonpath={..namespace}' 2>/dev/null || true)"
+	if [[ -n "${namespace}" ]]; then
+		echo "${namespace}"
+		return 0
 	fi
-	echo "${ns}"
+
+	echo "default"
+}
+
+# ensure_kubectl_incluster_config writes a kubeconfig from the in-cluster service account when
+# kubectl has no usable context yet.
+ensure_kubectl_incluster_config() {
+	if ! command -v kubectl >/dev/null 2>&1; then
+		return 1
+	fi
+
+	if kubectl config current-context >/dev/null 2>&1; then
+		return 0
+	fi
+
+	local serviceaccount_dir token_path ca_path ns_path host port namespace kubeconfig_dir kubeconfig_path
+	serviceaccount_dir="${KUBERNETES_SERVICEACCOUNT_DIR:-/var/run/secrets/kubernetes.io/serviceaccount}"
+	token_path="${serviceaccount_dir}/token"
+	ca_path="${serviceaccount_dir}/ca.crt"
+	ns_path="${serviceaccount_dir}/namespace"
+	host="${KUBERNETES_SERVICE_HOST:-}"
+	port="${KUBERNETES_SERVICE_PORT:-443}"
+	if [[ ! -r "${token_path}" || ! -r "${ca_path}" || -z "${host}" ]]; then
+		return 1
+	fi
+
+	namespace="default"
+	if [[ -r "${ns_path}" ]]; then
+		namespace="$(<"${ns_path}")"
+		if [[ -z "${namespace}" ]]; then
+			namespace="default"
+		fi
+	fi
+
+	kubeconfig_dir="${XDG_CACHE_HOME:-${HOME}/.cache}/ihv"
+	kubeconfig_path="${kubeconfig_dir}/kubectl-incluster.config"
+	mkdir -p "${kubeconfig_dir}"
+
+	kubectl config set-cluster ihv-incluster \
+		--server="https://${host}:${port}" \
+		--certificate-authority="${ca_path}" \
+		--embed-certs=true \
+		--kubeconfig "${kubeconfig_path}" >/dev/null
+	kubectl config set-credentials ihv-incluster \
+		--token="$(<"${token_path}")" \
+		--kubeconfig "${kubeconfig_path}" >/dev/null
+	kubectl config set-context ihv-incluster \
+		--cluster=ihv-incluster \
+		--user=ihv-incluster \
+		--namespace="${namespace}" \
+		--kubeconfig "${kubeconfig_path}" >/dev/null
+	kubectl config use-context ihv-incluster --kubeconfig "${kubeconfig_path}" >/dev/null
+	export KUBECONFIG="${kubeconfig_path}"
+	kubectl config current-context >/dev/null 2>&1
 }
 
 # ensure_secret_in_namespace copies a Secret from source namespace to target namespace when needed.
@@ -162,6 +226,11 @@ ensure_secret_in_namespace() {
 
 	if ! command -v kubectl >/dev/null 2>&1; then
 		echo "kubectl not found; cannot copy secret ${secret_name} from ${source_namespace} to ${target_namespace}." >&2
+		return 2
+	fi
+
+	if ! ensure_kubectl_incluster_config; then
+		echo "kubectl is not configured; cannot copy secret ${secret_name} from ${source_namespace} to ${target_namespace}." >&2
 		return 2
 	fi
 
@@ -229,6 +298,7 @@ prepare_incluster_storage_job() {
 		require "$required_name"
 	done
 
+	ensure_kubectl_incluster_config >/dev/null 2>&1 || true
 	ensure_secret_in_namespace "${S3_SECRET_NAME}" "${K8S_NAMESPACE}" "${SECRET_SOURCE_NAMESPACE}"
 	printf '%s\n' "${RUN_ID:-$(date +%Y%m%d-%H%M%S)}"
 }

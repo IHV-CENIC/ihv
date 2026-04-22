@@ -6,11 +6,12 @@ writing into the end-to-end sorter workflow.
 
 from __future__ import annotations
 
+import datetime as dt
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from ihv_sorter import gps_assignment as GPS_ASSIGNMENT
+from ihv_sorter import gps_assignment_sets as GPS_ASSIGNMENT
 from ihv_sorter import gps_localization as GPS_LOCALIZATION
 from ihv_sorter import kml_blocks as KML_BLOCKS
 from ihv_sorter import reporting_io as REPORTING_IO
@@ -277,6 +278,53 @@ def process_media_set_for_report(
     return set_record
 
 
+def _build_failed_set_report_record(
+    media_set: MediaSet,
+    *,
+    unsorted_root: Path,
+    error: Exception,
+) -> dict[str, Any]:
+    """Build a placeholder report record for a set that failed mid-processing."""
+    set_rel = media_set.set_path.relative_to(unsorted_root).as_posix()
+    return {
+        "set": set_rel,
+        "source": media_set.source,
+        "mode": media_set.mode,
+        "timestamp": dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+        "status": "failed",
+        "error": str(error),
+        "assigned_blocks": "UNKNOWN",
+        "primary_block": "UNKNOWN",
+        "files_analyzed": 0,
+        "set_date": "",
+        "set_created": {
+            "date": "",
+            "resolved_via": "",
+            "metadata_date": "",
+            "metadata_source": "",
+            "metadata_file": "",
+            "filename_date": "",
+            "filename_source": "",
+            "filename_file": "",
+            "last_modified_date": "",
+            "last_modified_source": "",
+            "last_modified_file": "",
+            "discrepancy_note": "",
+        },
+        "destination": "",
+        "routing_note": "",
+        "gps_seam": None,
+        "filename_chunks": [],
+        "assignment_stats": {
+            "direct_assignments": 0,
+            "inferred_assignments": 0,
+            "unknown_assignments": 0,
+        },
+        "inferred_assignments": 0,
+        "nearest_unknown_block": None,
+    }
+
+
 def process_discovered_sets(
     discovered_sets: list[MediaSet],
     *,
@@ -331,28 +379,44 @@ def process_discovered_sets(
     )
 
     for media_set in discovered_sets:
-        set_reports.append(
-            process_media_set_for_report(
+        try:
+            set_reports.append(
+                process_media_set_for_report(
+                    media_set,
+                    unsorted_root=unsorted_root,
+                    report_text_path=report_text_path,
+                    fallback_date=fallback_date,
+                    max_files_per_set=max_files_per_set,
+                    s3ctx=s3ctx,
+                    block_polygons=block_polygons,
+                    use_exiftool=use_exiftool,
+                    exiftool_cmd=exiftool_cmd,
+                    sample_every=sample_every,
+                    max_points=max_points,
+                    block_bounds=block_bounds,
+                    folder_density=folder_density,
+                    force_sidecar_and_metadata=force_sidecar_and_metadata,
+                    inventory=inventory,
+                    media_metadata=media_metadata,
+                    block_order=block_order,
+                    progress=progress,
+                )
+            )
+        except Exception as exc:
+            failure_record = _build_failed_set_report_record(
                 media_set,
                 unsorted_root=unsorted_root,
-                report_text_path=report_text_path,
-                fallback_date=fallback_date,
-                max_files_per_set=max_files_per_set,
-                s3ctx=s3ctx,
-                block_polygons=block_polygons,
-                use_exiftool=use_exiftool,
-                exiftool_cmd=exiftool_cmd,
-                sample_every=sample_every,
-                max_points=max_points,
-                block_bounds=block_bounds,
-                folder_density=folder_density,
-                force_sidecar_and_metadata=force_sidecar_and_metadata,
-                inventory=inventory,
-                media_metadata=media_metadata,
-                block_order=block_order,
-                progress=progress,
+                error=exc,
             )
-        )
+            REPORTING_IO.append_report_set(report_text_path, failure_record)
+            set_reports.append(failure_record)
+            progress.processed_sets += 1
+            progress.current_file = None
+            progress.write(
+                status="running",
+                phase="processing_sets",
+                message=f"set failed; continuing: {exc}",
+            )
 
     return set_reports
 

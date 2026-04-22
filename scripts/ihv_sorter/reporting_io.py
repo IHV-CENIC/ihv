@@ -185,6 +185,12 @@ def collect_discrepancy_notes(set_reports: list[dict[str, Any]]) -> list[str]:
     """
     notes: list[str] = []
     for set_report in set_reports:
+        if str(set_report.get("status") or "").lower() == "failed":
+            error_text = str(set_report.get("error") or "").strip()
+            if error_text:
+                notes.append(f"Set {set_report.get('set', 'UNKNOWN')} failed: {error_text}")
+            continue
+
         set_created_info = as_dict(set_report.get("set_created"))
         note = text_field(set_created_info, "discrepancy_note")
         if note:
