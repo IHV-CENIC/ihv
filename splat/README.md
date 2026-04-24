@@ -3,9 +3,11 @@
 This repo is a framework for running a reproducible, per-scene pipeline on the NRP/Nautilus
 Kubernetes cluster:
 
-- mirror a local folder to ceph s3 storage - mostly comprised of image and video data collected
-  from various sources (mavic m3m and hero mini drones, insta360 camera) - organized by
-  block/date/source
+- upload field data to CephFS (`~/mnt/ihv-cephfs` on the field Mac → K8s CronJob
+  `ihv-cephfs-to-s3-nightly` → `s3://ihv-cenic/`) — mostly image and video data collected from
+  various sources (mavic m3m and hero mini drones, insta360 camera) - organized by
+  block/date/source; Nextcloud is a secondary mirror handled by an existing local-folder sync
+  utility
   - allow for manual processing of new/existing data
 - process new sets with COLMAP (SfM) to produce cameras/poses + (optional) undistorted images
   for 3d gaussian splatting

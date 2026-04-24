@@ -23,19 +23,21 @@ for search_path in (_REPO_ROOT, _PACKAGE_ROOT, _SCRIPT_DIR):
         sys.path.insert(0, search_path)
 
 
-def _load_sorter_helpers() -> tuple[Any, Any, Any, Any]:
+def _load_sorter_helpers() -> tuple[Any, Any, Any, Any, Any]:
     """Import the split sorter modules while keeping this entrypoint lightweight."""
 
     from scripts.ihv_sorter import orchestration as imported_orchestration
     from scripts.ihv_sorter import reporting_io as imported_reporting_io
     from scripts.ihv_sorter import reporting_paths as imported_reporting_paths
     from scripts.ihv_sorter import runtime as imported_runtime
+    from scripts.ihv_sorter import scan_inventory as imported_scan_inventory
 
     return (
         imported_orchestration,
         imported_reporting_io,
         imported_reporting_paths,
         imported_runtime,
+        imported_scan_inventory,
     )
 
 
@@ -44,6 +46,7 @@ def _load_sorter_helpers() -> tuple[Any, Any, Any, Any]:
     REPORTING_IO,
     REPORTING_PATHS,
     RUNTIME,
+    SCAN_INVENTORY,
 ) = _load_sorter_helpers()
 
 
@@ -85,7 +88,7 @@ def main() -> int:
     max_points = max(0, args.max_points_per_file)
 
     try:
-        previous_report = ORCHESTRATION.SCAN_INVENTORY.load_json_report(
+        previous_report = SCAN_INVENTORY.load_json_report(
             output_paths.previous_json_path
         )
 
@@ -110,7 +113,7 @@ def main() -> int:
         exiftool_path = exiftool_runtime.path
         use_exiftool = exiftool_runtime.enabled
 
-        max_sets = args.max_sets if args.max_sets > 0 else args.max_folders
+        max_sets = args.max_sets
         inventory, media_metadata, tree, changes = ORCHESTRATION.prepare_sorter_inventory(
             unsorted_root,
             previous_report=previous_report,

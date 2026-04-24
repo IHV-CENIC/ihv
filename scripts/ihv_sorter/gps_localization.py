@@ -18,7 +18,7 @@ from ihv_sorter.gps_sidecar import (
 from ihv_sorter.gps_parsing import parse_points_file
 from ihv_sorter.models import S3Context
 from ihv_sorter.runtime import aws_cli_base_cmd
-from ihv.subprocess_helpers import run_text_command
+from ihv_sorter.subprocess_helpers import run_text_command
 
 S3_DOWNLOAD_ATTEMPTS = 5
 S3_DOWNLOAD_RETRY_DELAYS_SECONDS = (1.0, 2.0, 4.0, 8.0)
@@ -138,10 +138,12 @@ def ensure_s3_media_local(s3ctx: S3Context, virtual_media_file: Path) -> Iterato
 
     stem = virtual_media_file.stem
     parent_rel = str(Path(rel).parent)
-    for ext in (".gpx", ".csv"):
-        sidecar_rel = (Path(parent_rel) / f"{stem}{ext}").as_posix()
-        if s3_key_from_rel(s3ctx.prefix, sidecar_rel) in s3ctx.key_set:
-            downloaded_paths.append(s3_download_rel(s3ctx, sidecar_rel))
+    for ext in (".gpx", ".csv", ".srt"):
+        for candidate_ext in (ext, ext.upper()):
+            sidecar_rel = (Path(parent_rel) / f"{stem}{candidate_ext}").as_posix()
+            if s3_key_from_rel(s3ctx.prefix, sidecar_rel) in s3ctx.key_set:
+                downloaded_paths.append(s3_download_rel(s3ctx, sidecar_rel))
+                break
 
     try:
         yield local_media
@@ -198,6 +200,7 @@ def parse_folder_sidecar_points_s3(
     """
 
     def parse_candidate(rel_posix: str) -> list[tuple[float, float]]:
+        """Download one S3 sidecar candidate and parse its GPS points."""
         local_path = s3_download_rel(s3ctx, rel_posix)
         try:
             return parse_points_file(local_path)

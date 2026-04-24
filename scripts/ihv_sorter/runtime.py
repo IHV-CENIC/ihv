@@ -15,7 +15,7 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
-from ihv.subprocess_helpers import run_text_command
+from ihv_sorter.subprocess_helpers import run_text_command
 from ihv_sorter.models import ExiftoolRuntime, S3Context, SorterInputContext
 from ihv_sorter.reporting_paths import current_report_date
 
@@ -253,12 +253,6 @@ def parse_args() -> argparse.Namespace:
         type=int,
         default=0,
         help="If >0, analyze at most this many discovered sets",
-    )
-    parser.add_argument(
-        "--max-folders",
-        type=int,
-        default=0,
-        help="Backward-compatible alias for --max-sets",
     )
     parser.add_argument(
         "--sample-density",

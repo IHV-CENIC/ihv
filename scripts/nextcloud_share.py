@@ -124,6 +124,14 @@ class NextcloudPublicShareWebDav:
         user_agent: str = "ihv-nextcloud-sync/1.0",
         timeout_seconds: float = 30.0,
     ) -> None:
+        """Initialise the WebDAV client from a public share URL.
+
+        Args:
+            share_url: Full URL to the public Nextcloud share.
+            password: Optional password for password-protected shares.
+            user_agent: HTTP User-Agent header to send.
+            timeout_seconds: Per-request network timeout.
+        """
         info = parse_nextcloud_share_url(share_url)
         self.info = info
         self._auth_header = _basic_auth_header(info.token, password or "")
@@ -134,6 +142,14 @@ class NextcloudPublicShareWebDav:
         self._webdav_path_prefix = urllib.parse.urlparse(info.webdav_base_url).path.rstrip("/")
 
     def _build_url(self, remote_path: str) -> str:
+        """Build the full WebDAV URL for a share-relative path.
+
+        Args:
+            remote_path: Path relative to the share root (e.g. ``/Photos``).
+
+        Returns:
+            Absolute WebDAV URL with path components percent-encoded.
+        """
         remote_path = (remote_path or "").strip()
         if remote_path in {"", "/"}:
             return self.info.webdav_base_url + "/"
@@ -148,6 +164,20 @@ class NextcloudPublicShareWebDav:
         headers: dict[str, str] | None = None,
         body: bytes | None = None,
     ) -> bytes:
+        """Send one authenticated HTTP request and return the raw response body.
+
+        Args:
+            method: HTTP method (e.g. ``PROPFIND``, ``GET``).
+            url: Full request URL.
+            headers: Additional request headers to merge with auth headers.
+            body: Optional request body bytes.
+
+        Returns:
+            Raw response body bytes.
+
+        Raises:
+            NextcloudShareError: On HTTP or network errors.
+        """
         req_headers = {
             "Authorization": self._auth_header,
             "User-Agent": self._user_agent,
@@ -175,6 +205,15 @@ class NextcloudPublicShareWebDav:
             ) from e
 
     def _propfind(self, remote_path: str, *, depth: int = 1) -> list[WebDavEntry]:
+        """Send a WebDAV PROPFIND and return parsed directory entries.
+
+        Args:
+            remote_path: Share-relative path to list.
+            depth: WebDAV ``Depth`` header value (0 = resource only, 1 = immediate children).
+
+        Returns:
+            List of ``WebDavEntry`` objects for each response element.
+        """
         url = self._build_url(remote_path)
 
         body = (

@@ -15,7 +15,7 @@ from collections.abc import Callable, Iterable
 from pathlib import Path
 from typing import TypeVar
 
-from ihv.subprocess_helpers import run_text_command
+from ihv_sorter.subprocess_helpers import run_text_command
 from ihv_sorter.gps_parsing import parse_points_file
 
 VIDEO_EXTS = {".mp4", ".mov", ".m4v", ".insv", ".avi", ".mkv"}
@@ -115,16 +115,17 @@ def extract_sidecar_points(media_file: Path) -> list[tuple[float, float]]:
         media_file: Media file whose sibling sidecars should be parsed.
 
     Returns:
-        All points found in sibling GPX and CSV sidecars.
+        All points found in sibling GPX, CSV, and SRT sidecars.
     """
     stem = media_file.stem
     parent = media_file.parent
     points: list[tuple[float, float]] = []
 
-    for ext in (".gpx", ".csv"):
-        sidecar = parent / f"{stem}{ext}"
-        if sidecar.is_file():
-            points.extend(parse_points_file(sidecar))
+    for ext in (".gpx", ".csv", ".srt"):
+        for candidate in (parent / f"{stem}{ext}", parent / f"{stem}{ext.upper()}"):
+            if candidate.is_file():
+                points.extend(parse_points_file(candidate))
+                break
 
     return points
 

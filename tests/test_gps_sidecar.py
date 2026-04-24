@@ -3,14 +3,95 @@ from __future__ import annotations
 import subprocess
 from pathlib import Path
 
-from ihv_sorter import gps_sidecar
+from ihv_sorter import gps_localization, gps_sidecar
+from ihv_sorter.models import S3Context
 
+
+def test_extract_sidecar_points_parses_srt_sidecar(tmp_path: Path) -> None:
+    srt = tmp_path / "DJI_20260325121532_0001_D_point0.srt"
+    srt.write_text(
+        "1\n00:00:00,000 --> 00:00:00,033\n"
+        "[latitude: 38.5001] [longitude: -122.4001]\n\n"
+        "2\n00:00:00,033 --> 00:00:00,066\n"
+        "[latitude: 38.5002] [longitude: -122.4002]\n\n"
+    )
+    video = tmp_path / "DJI_20260325121532_0001_D_point0.MP4"
+    video.write_bytes(b"")
+
+    points = gps_sidecar.extract_sidecar_points(video)
+
+    assert len(points) == 2
+    assert points[0] == (-122.4001, 38.5001)
+
+
+def test_extract_sidecar_points_parses_uppercase_srt_sidecar(tmp_path: Path) -> None:
+    srt = tmp_path / "DJI_20260325121532_0001_D_point0.SRT"
+    srt.write_text(
+        "1\n00:00:00,000 --> 00:00:00,033\n"
+        "[latitude: 38.5001] [longitude: -122.4001]\n\n"
+    )
+    video = tmp_path / "DJI_20260325121532_0001_D_point0.MP4"
+    video.write_bytes(b"")
+
+    points = gps_sidecar.extract_sidecar_points(video)
+
+    assert len(points) == 1
+    assert points[0] == (-122.4001, 38.5001)
+
+
+def test_ensure_s3_media_local_downloads_uppercase_srt_sidecar(
+    tmp_path: Path, monkeypatch
+) -> None:
+    virtual_root = tmp_path / "virtual"
+    temp_root = tmp_path / "tmp"
+    virtual_root.mkdir()
+    temp_root.mkdir()
+
+    bucket = "test-bucket"
+    prefix = "IHV_UPLOAD/_unsorted"
+    stem = "DJI_20260325121532_0001_D_point0"
+    video_key = f"{prefix}/M3M/set1/{stem}.MP4"
+    srt_key = f"{prefix}/M3M/set1/{stem}.SRT"
+    key_set = {video_key, srt_key}
+
+    downloaded: list[str] = []
+
+    def fake_download(s3ctx: S3Context, rel_posix: str) -> Path:
+        local = temp_root / rel_posix
+        local.parent.mkdir(parents=True, exist_ok=True)
+        local.write_text("[latitude: 38.5001] [longitude: -122.4001]\n")
+        downloaded.append(rel_posix)
+        return local
+
+    monkeypatch.setattr(gps_localization, "s3_download_rel", fake_download)
+
+    s3ctx = S3Context(
+        bucket=bucket,
+        prefix=prefix,
+        endpoint_url=None,
+        virtual_root=virtual_root,
+        temp_root=temp_root,
+        keys=list(key_set),
+        key_set=key_set,
+        object_map={},
+    )
+    virtual_video = virtual_root / "M3M" / "set1" / f"{stem}.MP4"
+    virtual_video.parent.mkdir(parents=True, exist_ok=True)
+    virtual_video.write_bytes(b"")
+
+    with gps_localization.ensure_s3_media_local(s3ctx, virtual_video):
+        pass
+
+    srt_rel = f"M3M/set1/{stem}.SRT"
+    assert srt_rel in downloaded, f"SRT sidecar not downloaded; got: {downloaded}"
 
 def test_exiftool_points_keeps_video_gps_points_when_exiftool_warns(monkeypatch) -> None:
     recorded: dict[str, list[str]] = {}
     video_file = Path("DJI_202510021649_002.mp4")
 
-    def fake_run_text_command(args: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
+    def fake_run_text_command(
+        args: list[str], **kwargs: object
+    ) -> subprocess.CompletedProcess[str]:
         recorded["args"] = args
         recorded["kwargs"] = list(kwargs.keys())
         return subprocess.CompletedProcess(
@@ -41,7 +122,9 @@ def test_exiftool_points_omits_embedded_track_flag_for_stills(monkeypatch) -> No
     recorded: dict[str, list[str]] = {}
     image_file = Path("frame_0001.jpg")
 
-    def fake_run_text_command(args: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
+    def fake_run_text_command(
+        args: list[str], **kwargs: object
+    ) -> subprocess.CompletedProcess[str]:
         recorded["args"] = args
         recorded["kwargs"] = list(kwargs.keys())
         return subprocess.CompletedProcess(

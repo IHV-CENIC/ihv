@@ -81,7 +81,7 @@ def extract_frames_ffmpeg(
             log(f"stderr: {exc.stderr}")
         return False
 
-    log(f"✓ Successfully extracted frames from {input_video.name}")
+    log(f"[OK] Successfully extracted frames from {input_video.name}")
     return True
 
 

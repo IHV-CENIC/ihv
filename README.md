@@ -165,6 +165,43 @@ trainer execution, and artifact handling.
 Notebook-specific package setup, `.env.notebook` usage, and S3 access examples now live in
 [notebooks/README.md](notebooks/README.md).
 
+## Field data upload (primary flow)
+
+Field data is stored via a **local → CephFS → S3** pipeline:
+
+1. The field machine mounts the cluster CephFS PVC as `~/mnt/ihv-cephfs` on login, via the
+   `com.ihv.cephfs-mount` LaunchAgent (rclone WebDAV pointing at
+   `https://cephfs-ihv-cenic.nrp-nautilus.io`).
+2. Copy or move captured media into `~/mnt/ihv-cephfs/` as normal files.
+3. The K8s CronJob `ihv-cephfs-to-s3-nightly` runs daily at 02:00 UTC and syncs the PVC to
+   `s3://ihv-cenic/` via rclone. Trigger a manual sync at any time with:
+   ```bash
+   scripts/trigger_cephfs_to_s3_now.sh
+   ```
+4. Nextcloud remains a secondary mirror handled by an existing local-folder sync utility on the
+   field machine — no K8s component is required.
+
+**One-time setup on the field Mac:**
+
+```bash
+# Apply the CephFS PVC and WebDAV server (cluster side — once per cluster):
+kubectl -n ihv-cenic apply -f k8s/storage/ihv-data-cephfs-pvc.yaml
+cp mcp/k8s/cephfs-webdav-credentials.yaml.example mcp/k8s/cephfs-webdav-credentials.yaml
+# Edit: set base64-encoded WEBDAV_USER and WEBDAV_PASS
+kubectl -n ihv-cenic apply -f mcp/k8s/cephfs-webdav-credentials.yaml
+kubectl -n ihv-cenic apply -f mcp/k8s/cephfs-webdav.yaml
+kubectl -n ihv-cenic apply -f mcp/k8s/cephfs-to-s3-cronjob.yaml
+
+# Client side — install LaunchAgents and fill credentials:
+cd /path/to/ihv-repo
+scripts/launchagents/install.sh
+# Edit ~/.config/ihv/upload.env: set WEBDAV_URL, WEBDAV_USER, WEBDAV_PASS
+launchctl kickstart -k gui/$(id -u)/com.ihv.cephfs-mount
+```
+
+See [tmp/migration-plan-local-s3-nextcloud.md](tmp/migration-plan-local-s3-nextcloud.md) for
+the full migration plan and cutover steps.
+
 ## Working with S3 storage locally
 
 ### Mounting S3 as a local filesystem
@@ -281,42 +318,22 @@ This repo currently uses config-driven validation rather than a `Makefile`.
 - Python lint: `./.venv/bin/python -m ruff check mcp/src mcp/scripts scripts tests`
 - Repo-wide tests: `./.venv/bin/python -m pytest -W error`
 - Tests with coverage:
-  `./.venv/bin/python -m pytest tests/test_embedding_runtime_helpers.py tests/test_file_discovery_helpers.py tests/test_indexing_runtime_helpers.py tests/test_qdrant_helpers.py tests/test_retrieval_runtime.py tests/test_sort_unsorted_media_*.py tests/test_video_chunking.py tests/test_moved_module_coverage_*.py tests/test_helper_scripts_*.py --cov=mcp/src --cov=scripts --cov-report=term-missing`
+  `./.venv/bin/python -m pytest tests/ --cov=mcp/src --cov=scripts --cov-report=term-missing`
 - Formatting: `npm run format:check`
-
-Focused helper-script coverage check:
-
-- `./.venv/bin/python -m coverage run -m pytest tests/test_helper_scripts_*.py`
-- `./.venv/bin/python -m coverage report --include='scripts/ihv_sorter/build_i360_embedded_table.py,scripts/dev/check_k8s_resource_ratio.py,scripts/nextcloud_share.py,scripts/list_nextcloud_share.py'`
 
 Pytest path bootstrap for the moved `ihv` package lives in `tests/conftest.py`, which adds
 `mcp/src` to `sys.path` for repository tests. Default pytest discovery is scoped to `tests/`,
 which keeps vendored or upstream-only suites such as `splat/3dgrut/` out of the repo's normal
 validation pass unless you opt into them explicitly.
 
-Shared repo/module loader helpers for the focused test suite now live in
-`tests/test_ihv_module_loaders.py`, while reusable fake Qdrant, HTTP, MCP, and retrieval
-runtime doubles now live in `tests/test_ihv_test_doubles.py`.
-
-The focused moved-module regression coverage now lives in
-`tests/test_moved_module_coverage_*.py`, with shared Qdrant/path stub support in
-`tests/test_moved_module_coverage_test_support.py` and dedicated files for the
-foundation/image, code-indexer, paper-indexer, MCP-server, and PDF/video surfaces.
-
-The focused helper-script regression coverage now lives in `tests/test_helper_scripts_*.py`,
-with shared script/module loading in `tests/test_helper_scripts_test_support.py` and dedicated
-files for metadata/K8s helpers, Nextcloud helpers, scene-env defaults, splat build scripts, and
-splat trainer flows.
+The current focused test suite covers GPS seam detection, GPS sidecar helpers, sorter reporting
+paths and output, and subprocess helpers. Test files live directly under `tests/` with no
+shared loader or support stubs currently in place.
 
 The smaller first-party Python utilities under `scripts/` are expected to keep module and
-function Google-style docstrings current alongside that focused helper-script regression slice.
-Shell entrypoints and sourced helper libraries should likewise keep top-of-file purpose/usage
-comments current, with inline comments reserved for non-obvious shell control flow or backend
-selection decisions.
-
-Repo-wide enforcement for that documentation contract now lives in
-`tests/test_docstring_coverage.py`, which audits first-party Python modules, classes, and
-functions plus the maintained shell entrypoint/header comment set.
+function Google-style docstrings current. Shell entrypoints and sourced helper libraries should
+likewise keep top-of-file purpose/usage comments current, with inline comments reserved for
+non-obvious shell control flow or backend selection decisions.
 
 ## GitLab push helper
 
@@ -436,9 +453,9 @@ section keyed by S3 key plus ETag so unchanged objects can reuse previously deri
 dates. During long in-cluster runs, the Job periodically uploads the partial text report and a
 small `unsorted_media_progress.json` heartbeat file under the same output prefix.
 
-The focused sorter regression coverage now lives in `tests/test_sort_unsorted_media_*.py`, with
-shared module loading in `tests/test_sort_unsorted_media_test_support.py` and separate files
-for the orchestration, set-date, reporting, and main-flow surfaces.
+The focused sorter regression coverage lives in `tests/test_sorter_reporting.py` and
+`tests/test_sorter_reporting_paths.py`, which cover report output, date/path resolution, and
+set-date helpers.
 
 Concrete manual run command:
 

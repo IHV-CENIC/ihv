@@ -6,6 +6,8 @@
 # mount_s3_local.sh, which owns argument parsing, mode selection, default handling, and backend
 # dispatch before delegating the actual rclone mount calls here.
 
+# resolve_rclone_bin sets RCLONE_BIN to the best available rclone binary, preferring the
+# official binary at ~/bin/rclone-official over Homebrew or system-wide installations.
 resolve_rclone_bin() {
 	: "${RCLONE_BIN:=}"
 	if [[ -z "${RCLONE_BIN}" ]]; then
@@ -21,6 +23,8 @@ resolve_rclone_bin() {
 	fi
 }
 
+# write_rclone_config writes a minimal rclone S3/Ceph backend config to the given path.
+# The resulting file is chmod 600; it is written to a temp directory and removed on exit.
 write_rclone_config() {
 	local config_path="$1"
 	cat >"${config_path}" <<EOF
@@ -37,6 +41,8 @@ EOF
 	chmod 600 "${config_path}"
 }
 
+# run_rclone_mount_command runs an rclone mount command and surfaces a human-readable error
+# for the common macOS Homebrew build limitation before printing raw rclone stderr.
 run_rclone_mount_command() {
 	local tmp_err
 	tmp_err="$(mktemp)"
@@ -55,6 +61,8 @@ run_rclone_mount_command() {
 	rm -f "${tmp_err}"
 }
 
+# mount_import_export_with_rclone mounts S3_PREFIX_IN at MOUNT_IMPORT (read-only by default)
+# and S3_PREFIX_OUT at MOUNT_EXPORT using separate rclone FUSE mount processes.
 mount_import_export_with_rclone() {
 	local prefix_in prefix_out rclone_config src_import src_export
 	local -a common_mount_flags import_volname_flags export_volname_flags
@@ -163,11 +171,13 @@ mount_import_export_with_rclone() {
 	run_rclone_mount_command "${mount_export_cmd[@]}"
 
 	echo "" >&2
-	echo "✓ Mounted." >&2
+	echo "[OK] Mounted." >&2
 	echo "Import mounted at: ${MOUNT_IMPORT}" >&2
 	echo "Export mounted at: ${MOUNT_EXPORT}" >&2
 }
 
+# mount_root_with_rclone mounts the full S3_BUCKET at MOUNT_POINT using a single rclone
+# FUSE mount process with full VFS caching enabled.
 mount_root_with_rclone() {
 	local rclone_config_dir rclone_config src
 	local -a root_volname_flags root_mount_cmd
@@ -209,9 +219,12 @@ mount_root_with_rclone() {
 
 	run_rclone_mount_command "${root_mount_cmd[@]}"
 
-	echo "✓ Mounted bucket at: ${MOUNT_POINT}" >&2
+	echo "[OK] Mounted bucket at: ${MOUNT_POINT}" >&2
 }
 
+# mount_with_rclone dispatches to the appropriate rclone mount helper based on mode:
+#   import-export — separate read-only import and read-write export mounts
+#   root          — full bucket mount at MOUNT_POINT
 mount_with_rclone() {
 	local mode="$1"
 

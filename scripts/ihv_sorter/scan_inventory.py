@@ -192,6 +192,7 @@ def build_inventory_tree(inventory: dict[str, dict[str, Any]]) -> dict[str, Any]
     }
 
     def ensure_directory(rel_path: str) -> dict[str, Any]:
+        """Return the virtual-tree node for ``rel_path``, creating parent nodes as needed."""
         key = rel_path.strip("/")
         node = nodes.get(key)
         if node is not None:
@@ -236,6 +237,8 @@ def build_inventory_tree(inventory: dict[str, dict[str, Any]]) -> dict[str, Any]
         )
 
     def sort_children(node: dict[str, Any]) -> None:
+        """Recursively sort a node's children: directories first, then files, both
+        alphabetically."""
         children = node.get("children")
         if not isinstance(children, list):
             return

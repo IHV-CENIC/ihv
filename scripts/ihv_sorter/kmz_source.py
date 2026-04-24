@@ -4,20 +4,16 @@
 from __future__ import annotations
 
 import json
-import importlib
 import sys
 import zipfile
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-_repo_root = Path(__file__).resolve().parents[2]
-_mcp_src = _repo_root / "mcp" / "src"
-for _path in (str(_repo_root), str(_mcp_src)):
-    if _path not in sys.path:
-        sys.path.insert(0, _path)
+_scripts = Path(__file__).resolve().parents[1]
+if str(_scripts) not in sys.path:
+    sys.path.insert(0, str(_scripts))
 
-run_text_command = importlib.import_module("ihv.subprocess_helpers").run_text_command
-as_dict = importlib.import_module("scripts.ihv_sorter.field_extraction").as_dict
+from ihv_sorter.subprocess_helpers import run_text_command  # noqa: E402
 
 
 def select_latest_kmz_key(bucket: str, prefix: str, endpoint_url: str | None) -> str:
@@ -54,10 +50,11 @@ def select_latest_kmz_key(bucket: str, prefix: str, endpoint_url: str | None) ->
     objects = payload.get("Contents") or []
     candidates = []
     for obj in objects:
-        obj_dict = as_dict(obj)
-        key = str(obj_dict.get("Key") or "")
+        if not isinstance(obj, dict):
+            continue
+        key = str(obj.get("Key") or "")
         if key.startswith(prefix.rstrip("/")) and key.lower().endswith(".kmz"):
-            candidates.append(obj_dict)
+            candidates.append(obj)
     if not candidates:
         raise SystemExit(1)
 

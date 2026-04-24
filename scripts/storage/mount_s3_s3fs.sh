@@ -2,6 +2,8 @@
 
 # s3fs-backed root mount helpers sourced by mount_s3_local.sh.
 
+# mount_root_with_s3fs mounts S3_BUCKET at MOUNT_POINT using s3fs-fuse.
+# Credentials are written to a temp file (chmod 600) and cleaned up on exit.
 mount_root_with_s3fs() {
 	local endpoint_url tmpdir creds_file entry_count
 
@@ -52,7 +54,7 @@ mount_root_with_s3fs() {
 		-o url="${endpoint_url}" \
 		-o "${S3FS_OPTS}"; then
 		echo ""
-		echo "✓ Successfully mounted s3://${S3_BUCKET} to ${MOUNT_POINT}"
+		echo "[OK] Successfully mounted s3://${S3_BUCKET} to ${MOUNT_POINT}"
 		echo ""
 		echo "To unmount:"
 		echo "  fusermount -u \"${MOUNT_POINT}\""

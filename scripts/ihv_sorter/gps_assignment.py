@@ -16,7 +16,7 @@ from ihv_sorter.kml_blocks import (
     nearest_block_across_points,
     nearest_block_for_point,
 )
-from ihv_sorter.gps_parsing import sample_points_at_percent_intervals
+from ihv_sorter.gps_parsing import aligned_point_indices, sample_points_at_percent_intervals
 from ihv_sorter.gps_sidecar import (
     VIDEO_EXTS,
     exiftool_points,
@@ -243,6 +243,7 @@ def assign_media_file_to_block(
     """
 
     def analyze_local_file(analysis_media_file: Path) -> FileAssignment:
+        """Assign a locally available media file to a block polygon."""
         return assign_file_to_block(
             analysis_media_file,
             block_polygons,

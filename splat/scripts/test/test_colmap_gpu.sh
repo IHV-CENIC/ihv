@@ -12,31 +12,31 @@ echo ""
 # Check for CUDA runtime
 echo "1. Checking for CUDA runtime..."
 if command -v nvidia-smi &>/dev/null; then
-	echo "✓ nvidia-smi found"
+	echo "[OK] nvidia-smi found"
 	nvidia-smi --query-gpu=name,driver_version,memory.total --format=csv,noheader
 	echo ""
 else
-	echo "✗ nvidia-smi not found (no GPU available or NVIDIA drivers not installed)"
+	echo "[FAIL] nvidia-smi not found (no GPU available or NVIDIA drivers not installed)"
 	echo ""
 fi
 
 # Check CUDA libraries
 echo "2. Checking for CUDA libraries..."
 if [ -d "/usr/local/cuda" ] || [ -d "/usr/local/cuda-11.8" ]; then
-	echo "✓ CUDA installation found:"
+	echo "[OK] CUDA installation found:"
 	ls -la /usr/local/cuda*/lib64/libcudart.so* 2>/dev/null || echo "  (cudart library not found)"
 	echo ""
 else
-	echo "✗ CUDA installation not found"
+	echo "[FAIL] CUDA installation not found"
 	echo ""
 fi
 
 # Check COLMAP build info
 echo "3. Checking COLMAP build configuration..."
 if colmap --help 2>&1 | grep -i cuda >/dev/null; then
-	echo "✓ COLMAP mentions CUDA in help output"
+	echo "[OK] COLMAP mentions CUDA in help output"
 else
-	echo "⚠ COLMAP help does not mention CUDA (may not be CUDA-enabled)"
+	echo "[WARN] COLMAP help does not mention CUDA (may not be CUDA-enabled)"
 fi
 
 # Try to get COLMAP version and capabilities

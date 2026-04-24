@@ -140,6 +140,13 @@ spec:
                 exit 2
               fi
 
+              # The training job writes to /scratch/output; the config.yml contains absolute
+              # paths rooted there. Create a symlink so those paths resolve against the
+              # staged workspace without rewriting the config.
+              if [ ! -e /scratch/output ]; then
+                ln -s /scratch/workspace /scratch/output
+              fi
+
               config_path="$(find /scratch/workspace -type f \( -name config.yml -o -name config.yaml \) -print -quit)"
               if [ -z "${config_path}" ]; then
                 echo "No Nerfstudio config file found under /scratch/workspace" >&2

@@ -1,4 +1,13 @@
 #!/usr/bin/env python3
+"""Clone a failed Kubernetes Job into a new Job name for manual retry.
+
+Usage:
+    retry_k8s_job.py <job-name> [--namespace NS] [--new-name NAME]
+
+Reads the existing Job spec, strips cluster-managed fields, and submits a
+fresh Job under a new name so the failed run can be replayed without editing
+the manifest by hand.
+"""
 
 from __future__ import annotations
 
@@ -10,6 +19,7 @@ from pathlib import Path
 
 
 def _load_run_text_command():
+    """Bootstrap import of run_text_command from the ihv package."""
     repo_root = Path(__file__).resolve().parents[1]
     mcp_src = repo_root / "mcp" / "src"
     for path in (str(repo_root), str(mcp_src)):
@@ -25,6 +35,7 @@ run_text_command = _load_run_text_command()
 
 
 def parse_args() -> argparse.Namespace:
+    """Parse command-line arguments for the job retry CLI."""
     parser = argparse.ArgumentParser(
         description="Clone a failed Kubernetes Job into a new Job name for retry."
     )
@@ -45,6 +56,7 @@ def parse_args() -> argparse.Namespace:
 
 
 def load_job(namespace: str, source_job: str) -> dict:
+    """Fetch the current JSON spec for a Kubernetes Job via kubectl."""
     result = run_text_command(
         ["kubectl", "-n", namespace, "get", "job", source_job, "-o", "json"],
         check=True,
@@ -53,6 +65,7 @@ def load_job(namespace: str, source_job: str) -> dict:
 
 
 def sanitize_job(job: dict, new_job: str, backoff_limit: int | None) -> dict:
+    """Strip cluster-managed fields and rename a Job manifest for re-submission."""
     job.pop("status", None)
 
     metadata = job.setdefault("metadata", {})
@@ -92,6 +105,7 @@ def sanitize_job(job: dict, new_job: str, backoff_limit: int | None) -> dict:
 
 
 def create_job(namespace: str, job: dict) -> None:
+    """Submit a sanitized Job manifest to Kubernetes via kubectl create."""
     run_text_command(
         ["kubectl", "-n", namespace, "create", "-f", "-"],
         check=True,
@@ -100,6 +114,7 @@ def create_job(namespace: str, job: dict) -> None:
 
 
 def main() -> int:
+    """Entry point: parse args, clone and submit the Job, return exit code."""
     args = parse_args()
     try:
         job = load_job(args.namespace, args.source_job)

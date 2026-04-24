@@ -296,3 +296,59 @@ def build_set_report_record(
         record["video_point_chunks"] = build_video_point_chunk_records(assignments)
 
     return record
+
+
+def build_failed_set_report_record(
+    media_set: MediaSet,
+    *,
+    unsorted_root: Path,
+    error: Exception,
+) -> dict[str, Any]:
+    """Build a placeholder report record for a set that failed mid-processing.
+
+    Args:
+        media_set: The media set that failed.
+        unsorted_root: Root directory used to compute the relative set path.
+        error: The exception that caused the failure.
+
+    Returns:
+        A structured set report record with status "failed".
+    """
+    set_rel = media_set.set_path.relative_to(unsorted_root).as_posix()
+    return {
+        "set": set_rel,
+        "source": media_set.source,
+        "mode": media_set.mode,
+        "timestamp": dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+        "status": "failed",
+        "error": str(error),
+        "assigned_blocks": "UNKNOWN",
+        "primary_block": "UNKNOWN",
+        "files_analyzed": 0,
+        "set_date": "",
+        "set_created": {
+            "date": "",
+            "resolved_via": "",
+            "metadata_date": "",
+            "metadata_source": "",
+            "metadata_file": "",
+            "filename_date": "",
+            "filename_source": "",
+            "filename_file": "",
+            "last_modified_date": "",
+            "last_modified_source": "",
+            "last_modified_file": "",
+            "discrepancy_note": "",
+        },
+        "destination": "",
+        "routing_note": "",
+        "gps_seam": None,
+        "filename_chunks": [],
+        "assignment_stats": {
+            "direct_assignments": 0,
+            "inferred_assignments": 0,
+            "unknown_assignments": 0,
+        },
+        "inferred_assignments": 0,
+        "nearest_unknown_block": None,
+    }

@@ -62,7 +62,9 @@ def test_process_discovered_sets_continues_after_one_failure(
     processed_sets: list[str] = []
     appended_records: list[dict[str, object]] = []
 
-    def fake_process_media_set_for_report(media_set: MediaSet, **kwargs: object) -> dict[str, object]:
+    def fake_process_media_set_for_report(
+        media_set: MediaSet, **kwargs: object
+    ) -> dict[str, object]:
         processed_sets.append(media_set.set_path.name)
         if media_set.set_path.name == "set-2":
             raise RuntimeError("download failed")

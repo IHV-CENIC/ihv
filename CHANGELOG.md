@@ -1,5 +1,129 @@
 # Changelog
 
+## 2026-04-24
+
+- **Fix in-cluster `ModuleNotFoundError: No module named 'ihv'` in sort-unsorted job**: All
+  Python files injected via ConfigMap (`scripts/ihv_sorter/*.py`) referenced
+  `from ihv.subprocess_helpers import run_text_command`, but `mcp/src/ihv/` is never present
+  in-cluster — only the `scripts/ihv_sorter/` tree is bundled. Fixed by adding
+  `scripts/ihv_sorter/subprocess_helpers.py` (a slim copy of the two helpers needed in-cluster:
+  `require_binary` and `run_text_command`) so it is automatically co-bundled with the rest of
+  the sorter. Migrated `from ihv.subprocess_helpers` → `from ihv_sorter.subprocess_helpers` in
+  all six affected files (`kmz_source.py`, `scan_discovery.py`, `gps_localization.py`,
+  `gps_sidecar.py`, `set_date_cache.py`, `runtime.py`). Also fixed a companion bug in
+  `scan_discovery.py` where
+  `importlib.import_module("scripts.ihv_sorter.scan_discovery_sources")` used a root-relative
+  module path that only resolves from the workspace, not in-cluster; corrected to
+  `"ihv_sorter.scan_discovery_sources"`. All 36 tests pass; `ruff check` clean.
+
+- **Launch nerfstudio config-viewer job for `note_test` training run**: Submitted
+  `nerfstudio-config-viewer-note-test` Job against the saved checkpoint at
+  `s3://ihv-cenic/IHV_UPLOAD/nerfstudio/note_test/` using `submit_nerfstudio_viewer_job.sh`.
+  The completed training run (`nerfstudio-standalone-note-test`) produced the checkpoint that
+  this viewer job stages and serves via `ns-viewer`. Expose the viewer with
+  `splat/scripts/expose_nerfstudio_viewer.sh nerfstudio-config-viewer-note-test` to get a
+  public `*.nrp-nautilus.io` URL. Also fixed resource defaults in
+  `submit_nerfstudio_viewer_job.sh` to satisfy the cluster's
+  `container-must-meet-memory-and-cpu-ratio` policy (max ratio 1.2): CPU request raised from 4
+  → 5 cores (limit stays 6, ratio 1.2), memory request raised from 24Gi → 27Gi (limit stays
+  32Gi, ratio ≈ 1.185).
+
+- **Revise terminal-discipline skill** (`rules.instructions.md` §0.d): expanded with three new
+  sub-sections — _Terminal Test Discipline_ (live/foreground/unpiped only; no background
+  polling loops), _idle-terminal reuse_ (check for idle sessions before opening new ones), and
+  _Terminal Failure Protocol_ (reassess → diagnose → alternate approach → escalate to user when
+  options exhausted). Matching updates made to user memory `terminal-workflow.md`.
+
+- **Fix M3M video GPS: include `.srt`/`.SRT` in per-file sidecar extraction**: DJI M3M videos
+  are accompanied by a `.SRT` subtitle/telemetry file that carries the GPS track.
+  `extract_sidecar_points` only looked for `.gpx` and `.csv` sidecars, so M3M GPS was never
+  parsed and sets routed to `UNKNOWN`. Fixed by adding `.srt` (and its uppercase variant
+  `.SRT`) to the per-file sidecar scan in `extract_sidecar_points` (`gps_sidecar.py`) and to
+  the S3 sidecar download loop in `ensure_s3_media_local` (`gps_localization.py`). Added three
+  tests in `test_gps_sidecar.py` covering lowercase SRT, uppercase `.SRT`, and the S3 download
+  path.
+
+- **Remove `scripts.ihv_sorter.field_extraction` dependency from `kmz_source.py`**: The
+  `as_dict` helper was imported via a legacy
+  `importlib.import_module("scripts.ihv_sorter .field_extraction")` dynamic import that
+  bypassed ruff's E402 check. Since `as_dict` is a trivial type guard
+  (`value if isinstance(value, dict) else {}`), inlined the check directly in
+  `select_latest_kmz_key` and removed the `importlib` call. Simplified the `sys.path` bootstrap
+  to a single entry (`_mcp_src`) now that the `scripts` path is no longer needed at module
+  level.
+
+- **Move `build_failed_set_report_record` to `set_reports.py`**: Relocated the failure
+  placeholder record builder from `orchestration.py` to `set_reports.py` (renamed public) so
+  that all set-record construction lives in one module. Updated the single callsite in
+  `process_discovered_sets` to use `SET_REPORTS.build_failed_set_report_record`. Reduces
+  `orchestration.py` from 538 to 490 lines (under the 500-line threshold). Removed the
+  now-unused `datetime` import from `orchestration.py`.
+
+- **Remove module alias re-exports from `orchestration.__all__`**: `orchestration.py` was
+  exporting imported sub-module aliases (`GPS_ASSIGNMENT`, `GPS_LOCALIZATION`, `KML_BLOCKS`,
+  `SCAN_DISCOVERY`, `SCAN_INVENTORY`, `SET_REPORTS`) as re-exports through `__all__`. The only
+  external caller was `sort_unsorted_media_by_block.py` using `ORCHESTRATION.SCAN_INVENTORY`.
+  Updated `_load_sorter_helpers()` to import `scan_inventory` directly and removed the
+  sub-module aliases from `__all__`.
+
+- **Fix missing `aligned_point_indices` import in `gps_assignment.py`**: The function was
+  called but never imported, triggering an F821 undefined-name error from ruff. Added it to the
+  `from ihv_sorter.gps_parsing import` line alongside `sample_points_at_percent_intervals`.
+
+- **Fix E501 line-length violations**: Wrapped long docstring and function-signature lines in
+  `mcp/src/ihv/mcp_server_auth.py`, `mcp/src/ihv/video_indexer.py`,
+  `scripts/ihv_sorter/scan_inventory.py`, `tests/test_gps_sidecar.py`,
+  `tests/test_sorter_reporting.py`, and `tests/test_subprocess_helpers.py`. All pre-existing;
+  `ruff check` now exits clean with zero errors.
+
+- **Add shell script header and function comments**: Added per-function comments to all
+  undocumented functions in `scripts/storage/mount_s3_rclone.sh` (`resolve_rclone_bin`,
+  `write_rclone_config`, `run_rclone_mount_command`, `mount_import_export_with_rclone`,
+  `mount_root_with_rclone`, `mount_with_rclone`), `scripts/storage/mount_s3_s3fs.sh`
+  (`mount_root_with_s3fs`), and `mcp/scripts/sort_unsorted_common.sh`
+  (`sort_unsorted_validate_inputs`, `sort_unsorted_build_configmap_args`). All other project
+  shell scripts already had purpose/usage header blocks.
+
+- **Add Google-style docstrings to 25 identified gaps**: Added module docstring to
+  `scripts/retry_k8s_job.py`; added function docstrings to `flush_current` in
+  `mcp/src/ihv/chunk_utils.py`, `_index_image_path` in `mcp/src/ihv/image_indexer.py`,
+  `_index_paper_path` and `_index_code_path` in `mcp/src/ihv/indexer.py`,
+  `build_current_config` in `mcp/src/ihv/indexing_runtime.py`, `_assert_allowed_tools` in
+  `mcp/src/ihv/mcp_server.py`, `__init__` and `on_request` in `mcp/src/ihv/mcp_server_auth.py`,
+  two `build_response` closures in `mcp/src/ihv/mcp_server_http.py`, four `_build_payload`
+  closures in `mcp/src/ihv/qdrant_helpers.py`, `_index_video_path` in
+  `mcp/src/ihv/video_indexer.py`, `analyze_local_file` in
+  `scripts/ihv_sorter/gps_assignment.py`, `parse_candidate` in
+  `scripts/ihv_sorter/gps_localization.py`, `ensure_directory` and `sort_children` in
+  `scripts/ihv_sorter/scan_inventory.py`, `emit_line` in `scripts/list_nextcloud_share.py`, and
+  `__init__`, `_build_url`, `_request`, `_propfind` in `scripts/nextcloud_share.py`. All 6
+  functions in `scripts/retry_k8s_job.py` also covered. Docstring check now reports 0 missing
+  across `mcp/src/ihv`, `scripts/ihv_sorter`, and `scripts`.
+
+- **Fix stale test-suite references in README.md**: Removed aspirational references to
+  non-existent test files (`test_embedding_runtime_helpers.py`,
+  `test_file_discovery_helpers.py`, `test_indexing_runtime_helpers.py`,
+  `test_qdrant_helpers.py`, `test_retrieval_runtime.py`, `test_sort_unsorted_media_*.py`,
+  `test_video_chunking.py`, `test_moved_module_coverage_*.py`, `test_helper_scripts_*.py`,
+  `test_docstring_coverage.py`, `test_ihv_module_loaders.py`, `test_ihv_test_doubles.py`).
+  Updated the Validation section to reference only the actual test files under `tests/`,
+  updated the "Tests with coverage" command to use `tests/`, and updated the sorter regression
+  paragraph to reflect the real test file locations.
+
+- **Update READMEs with primary upload flow**: Added "Field data upload (primary flow)" section
+  to [README.md](README.md), added CephFS data-plane infrastructure notes to
+  [mcp/README.md](mcp/README.md), and updated the data-mirror description in
+  [splat/README.md](splat/README.md). Documents the
+  `local → ~/mnt/ihv-cephfs (rclone WebDAV, com.ihv.cephfs-mount) → S3 (K8s nightly CronJob ihv-cephfs-to-s3-nightly)`
+  pipeline as the primary field upload path, with Nextcloud as a secondary mirror.
+
+- **Remove emojis from scripts and docs**: Replaced all Unicode emoji/symbol characters (`✓`,
+  `✗`, `⚠`) with plain-text equivalents (`[OK]`, `[FAIL]`, `[WARN]`) across
+  `scripts/storage/unmount_s3_local.sh`, `scripts/storage/mount_s3_rclone.sh`,
+  `scripts/storage/mount_s3_s3fs.sh`, `splat/scripts/extract_video_frames.py`,
+  `splat/scripts/test/test_colmap_gpu.sh`, and corresponding `tmp/` build-context archive
+  copies.
+
 ## 2026-04-22
 
 - **Nerfstudio notebook repo-root detection**: Updated

@@ -22,12 +22,12 @@ echo "Unmounting: ${mount_point}"
 
 if [[ "$OSTYPE" == "darwin"* ]]; then
 	if umount "${mount_point}" 2>/dev/null; then
-		echo "✓ Successfully unmounted ${mount_point}"
+		echo "[OK] Successfully unmounted ${mount_point}"
 		exit 0
 	fi
 	if command -v diskutil >/dev/null 2>&1; then
 		diskutil unmount force "${mount_point}" >/dev/null
-		echo "✓ Successfully unmounted ${mount_point}"
+		echo "[OK] Successfully unmounted ${mount_point}"
 		exit 0
 	fi
 	echo "ERROR: Failed to unmount ${mount_point}" >&2
@@ -35,18 +35,18 @@ if [[ "$OSTYPE" == "darwin"* ]]; then
 else
 	if command -v fusermount3 >/dev/null 2>&1; then
 		if fusermount3 -u "${mount_point}"; then
-			echo "✓ Successfully unmounted ${mount_point}"
+			echo "[OK] Successfully unmounted ${mount_point}"
 			exit 0
 		fi
 	fi
 	if command -v fusermount >/dev/null 2>&1; then
 		if fusermount -u "${mount_point}"; then
-			echo "✓ Successfully unmounted ${mount_point}"
+			echo "[OK] Successfully unmounted ${mount_point}"
 			exit 0
 		fi
 	fi
 	if umount "${mount_point}"; then
-		echo "✓ Successfully unmounted ${mount_point}"
+		echo "[OK] Successfully unmounted ${mount_point}"
 		exit 0
 	fi
 	echo "ERROR: Failed to unmount ${mount_point}" >&2

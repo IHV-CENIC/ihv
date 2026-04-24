@@ -134,6 +134,7 @@ def main() -> int:
         out_f = open(out_path, "a", encoding="utf-8")
 
     def emit_line(line: str) -> None:
+        """Write one output line to stdout or to the open output file."""
         if out_is_stdout:
             print(line)
             return

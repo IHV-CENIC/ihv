@@ -6,7 +6,6 @@ writing into the end-to-end sorter workflow.
 
 from __future__ import annotations
 
-import datetime as dt
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -278,53 +277,6 @@ def process_media_set_for_report(
     return set_record
 
 
-def _build_failed_set_report_record(
-    media_set: MediaSet,
-    *,
-    unsorted_root: Path,
-    error: Exception,
-) -> dict[str, Any]:
-    """Build a placeholder report record for a set that failed mid-processing."""
-    set_rel = media_set.set_path.relative_to(unsorted_root).as_posix()
-    return {
-        "set": set_rel,
-        "source": media_set.source,
-        "mode": media_set.mode,
-        "timestamp": dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-        "status": "failed",
-        "error": str(error),
-        "assigned_blocks": "UNKNOWN",
-        "primary_block": "UNKNOWN",
-        "files_analyzed": 0,
-        "set_date": "",
-        "set_created": {
-            "date": "",
-            "resolved_via": "",
-            "metadata_date": "",
-            "metadata_source": "",
-            "metadata_file": "",
-            "filename_date": "",
-            "filename_source": "",
-            "filename_file": "",
-            "last_modified_date": "",
-            "last_modified_source": "",
-            "last_modified_file": "",
-            "discrepancy_note": "",
-        },
-        "destination": "",
-        "routing_note": "",
-        "gps_seam": None,
-        "filename_chunks": [],
-        "assignment_stats": {
-            "direct_assignments": 0,
-            "inferred_assignments": 0,
-            "unknown_assignments": 0,
-        },
-        "inferred_assignments": 0,
-        "nearest_unknown_block": None,
-    }
-
-
 def process_discovered_sets(
     discovered_sets: list[MediaSet],
     *,
@@ -403,7 +355,7 @@ def process_discovered_sets(
                 )
             )
         except Exception as exc:
-            failure_record = _build_failed_set_report_record(
+            failure_record = SET_REPORTS.build_failed_set_report_record(
                 media_set,
                 unsorted_root=unsorted_root,
                 error=exc,
@@ -519,12 +471,6 @@ def discover_sorter_media_sets(
 
 
 __all__ = [
-    "GPS_ASSIGNMENT",
-    "GPS_LOCALIZATION",
-    "KML_BLOCKS",
-    "SCAN_DISCOVERY",
-    "SCAN_INVENTORY",
-    "SET_REPORTS",
     "SorterProgressTracker",
     "discover_media_sets_for_source",
     "discover_sorter_media_sets",
