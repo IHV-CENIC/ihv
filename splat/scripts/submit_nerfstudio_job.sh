@@ -22,6 +22,7 @@ root="$(cd "${here}/.." && pwd)"
 
 # shellcheck source=./common.sh
 source "${here}/common.sh"
+ensure_kubectl_binary
 
 : "${K8S_NAMESPACE:=ihv-cenic}"
 : "${S3_SECRET_NAME:=s3-credentials}"
@@ -41,7 +42,11 @@ source "${here}/common.sh"
 : "${NERFSTUDIO_SHM_SIZE:=12Gi}"
 : "${WAIT_MODE:=required}"
 
+S3_PREFIX_IN="$(normalize_s3_prefix "${S3_PREFIX_IN}")"
+S3_PREFIX_OUT="$(normalize_s3_prefix "${S3_PREFIX_OUT}")"
+
 run_id="$(prepare_incluster_storage_job S3_BUCKET S3_PREFIX_IN S3_PREFIX_OUT)"
+ensure_nerfstudio_submit_permissions "${K8S_NAMESPACE}" "${SECRET_SOURCE_NAMESPACE}"
 s3_prefix_out_rendered="${S3_PREFIX_OUT//\$\{RUN_ID\}/${run_id}}"
 run_token="$(compact_k8s_token "${run_id}" 28)"
 job_name="nerfstudio-standalone-${run_token}"

@@ -310,3 +310,64 @@ def test_common_sh_bootstraps_incluster_kubectl_config(tmp_path: Path, monkeypat
     assert "config set-cluster" in log
     assert "-n source-ns get secret s3-credentials" in log
     assert "-n target-ns apply -f -" in log
+
+
+def test_common_sh_rejects_missing_nerfstudio_permissions(tmp_path: Path, monkeypatch):
+    common_sh = Path("/Users/josephording/Downloads/ihv/splat/scripts/common.sh")
+
+    fake_bin = tmp_path / "bin"
+    fake_bin.mkdir()
+    fake_kubectl = fake_bin / "kubectl"
+    fake_kubectl.write_text(
+        "#!/usr/bin/env python3\n"
+        "import sys\n"
+        "args = sys.argv[1:]\n"
+        "if args[:2] == ['auth', 'can-i']:\n"
+        "    print('no')\n"
+        "    raise SystemExit(0)\n"
+        "raise SystemExit(0)\n",
+        encoding="utf-8",
+    )
+    fake_kubectl.chmod(0o755)
+
+    env = os.environ.copy()
+    env.update({"PATH": f"{fake_bin}:{env.get('PATH', '')}"})
+
+    script = f"""
+        set -euo pipefail
+        source '{common_sh}'
+        ensure_nerfstudio_submit_permissions ihv-cenic
+    """
+
+    proc = subprocess.run(
+        ["bash", "--noprofile", "--norc", "-lc", script],
+        check=False,
+        capture_output=True,
+        text=True,
+        env=env,
+    )
+
+    assert proc.returncode == 1
+    assert "Nerfstudio notebook permissions are missing" in proc.stderr
+    assert "kubectl auth can-i get configmaps -n ihv-cenic" in proc.stderr
+
+
+def test_common_sh_normalizes_s3_prefixes(tmp_path: Path):
+    common_sh = Path("/Users/josephording/Downloads/ihv/splat/scripts/common.sh")
+
+    script = f"""
+        set -euo pipefail
+        source '{common_sh}'
+        printf '%s\n' "$(normalize_s3_prefix '/IHV_UPLOAD/input///')"
+        printf '%s\n' "$(normalize_s3_prefix 'IHV_UPLOAD/output')"
+    """
+
+    proc = subprocess.run(
+        ["bash", "--noprofile", "--norc", "-lc", script],
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+
+    assert proc.returncode == 0, proc.stderr
+    assert proc.stdout.splitlines() == ["IHV_UPLOAD/input/", "IHV_UPLOAD/output/"]

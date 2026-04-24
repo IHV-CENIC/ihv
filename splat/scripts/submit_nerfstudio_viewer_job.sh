@@ -20,6 +20,7 @@ root="$(cd "${here}/.." && pwd)"
 
 # shellcheck source=./common.sh
 source "${here}/common.sh"
+ensure_kubectl_binary
 
 : "${K8S_NAMESPACE:=ihv-cenic}"
 : "${S3_SECRET_NAME:=s3-credentials}"

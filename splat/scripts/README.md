@@ -46,6 +46,8 @@ Namespace/secret behavior:
 - Submit/storage scripts sync required Secrets (for example `s3-credentials`, optional image
   pull secret) from `SECRET_SOURCE_NAMESPACE` into `K8S_NAMESPACE` when they differ, and
   auto-bootstrap a kubeconfig from the pod service account when kubectl is running in-cluster.
+  If the live notebook image is missing `kubectl`, the shared shell helpers download a local
+  copy into `${XDG_CACHE_HOME:-$HOME/.cache}/ihv/bin` before they issue cluster commands.
 
 Manual job templates:
 

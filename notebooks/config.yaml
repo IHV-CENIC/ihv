@@ -130,6 +130,8 @@ singleuser:
         image_spec: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/nerfstudio-jupyterhub:latest
         image_pull_policy: Always
         image_pull_secrets: ["gitlab-registry-push"]
+        service_account: nerfstudio-notebook
+        automount_service_account_token: true
     - display_name: Datascience (scipy, Julia, R)
       kubespawner_override:
         image_spec: quay.io/jupyter/datascience-notebook:2024-04-22

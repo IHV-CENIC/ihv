@@ -18,6 +18,16 @@
   JupyterHub without one. That lets the notebook submit the Nerfstudio Job and copy
   `s3-credentials` without a manual kubeconfig.
 
+- **Nerfstudio notebook service-account mount**: Enabled
+  [notebooks/config.yaml](notebooks/config.yaml) to mount the Nerfstudio profile's pod
+  service-account token again so the shared kubectl bootstrap can create a kubeconfig inside
+  JupyterHub instead of falling back to localhost.
+
+- **Nerfstudio notebook kubectl fallback**: Added an on-demand kubectl downloader to
+  [splat/scripts/common.sh](splat/scripts/common.sh) so the notebook submit and verify helpers
+  still work if a live pod is briefly running an older image that did not include kubectl.
+  Updated the notebook notes to describe the cache path used for that fallback.
+
 - **Nerfstudio notebook image git support**: Added `git` to
   [notebooks/Dockerfile.nerfstudio-jupyterhub](notebooks/Dockerfile.nerfstudio-jupyterhub) and
   the inline Dockerfile in
@@ -200,6 +210,16 @@ new test suite `tests/test_gps_seam_detection.py` (18 tests, all passing).
   - Updated `kaniko-registry-config` cluster secret to use `ordingj` credentials.
 
 ## Unreleased
+
+- **Nerfstudio notebook submit preflight**: Added a kubectl RBAC preflight to
+  [splat/scripts/submit_nerfstudio_job.sh](splat/scripts/submit_nerfstudio_job.sh) so the
+  notebook now fails fast with a clear profile/restart hint when it is still running under the
+  default JupyterHub service account instead of the dedicated Nerfstudio one.
+
+- **Sorter video GPS regression coverage**: Added focused tests for
+  [scripts/ihv_sorter/gps_sidecar.py](scripts/ihv_sorter/gps_sidecar.py) that lock in embedded
+  GPS extraction for video files, including the ExifTool warning-exit case that affects M3M
+  clips.
 
 - **GPS nearest-block hint for UNKNOWN assignments**: When the sorter assigns a file as
   `UNKNOWN` (GPS metadata found but no point fell inside any block boundary), it now computes

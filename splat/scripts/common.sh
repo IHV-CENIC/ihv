@@ -56,6 +56,24 @@ compact_k8s_token() {
 	echo "${token}-${hash}"
 }
 
+# normalize_s3_prefix strips accidental leading slashes and enforces one trailing slash.
+# Args:
+#   $1: raw S3 prefix
+normalize_s3_prefix() {
+	local prefix="${1:-}"
+
+	while [[ "${prefix}" == /* ]]; do
+		prefix="${prefix#/}"
+	done
+	while [[ "${prefix}" == */ ]]; do
+		prefix="${prefix%/}"
+	done
+
+	if [[ -n "${prefix}" ]]; then
+		printf '%s/\n' "${prefix}"
+	fi
+}
+
 # assign_k8s_scene_run_tokens creates bounded scene/run tokens that fit all job-name prefixes.
 # It exports K8S_SCENE_TOKEN and K8S_RUN_TOKEN for reuse by submit/verify/cleanup helpers.
 # Args:
@@ -121,6 +139,75 @@ load_storage_config() {
 	fi
 }
 
+# ensure_kubectl_binary makes kubectl available on PATH, downloading a local copy when the
+# notebook image or shell environment did not bake it in.
+# It is safe to call repeatedly.
+ensure_kubectl_binary() {
+	local kubectl_path kubectl_version kubectl_arch install_dir install_path download_url
+
+	kubectl_path="$(type -P kubectl 2>/dev/null || true)"
+	if [[ -n "${kubectl_path}" ]]; then
+		return 0
+	fi
+
+	kubectl_version="${KUBECTL_VERSION:-v1.31.0}"
+	case "$(uname -m)" in
+		x86_64|amd64)
+			kubectl_arch="amd64"
+			;;
+		aarch64|arm64)
+			kubectl_arch="arm64"
+			;;
+		*)
+			echo "ensure_kubectl_binary: unsupported architecture '$(uname -m)'" >&2
+			return 2
+			;;
+	esac
+
+	install_dir="${KUBECTL_INSTALL_DIR:-${XDG_CACHE_HOME:-${HOME}/.cache}/ihv/bin}"
+	install_path="${install_dir}/kubectl"
+	if [[ -x "${install_path}" ]]; then
+		PATH="${install_dir}:${PATH}"
+		export PATH
+		return 0
+	fi
+
+	mkdir -p "${install_dir}"
+
+	if ! command -v curl >/dev/null 2>&1; then
+		if command -v python >/dev/null 2>&1; then
+			download_url="https://dl.k8s.io/release/${kubectl_version}/bin/linux/${kubectl_arch}/kubectl"
+			if ! python - "${install_path}" "${download_url}" <<'PY'
+import pathlib
+import sys
+import urllib.request
+
+target = pathlib.Path(sys.argv[1])
+url = sys.argv[2]
+with urllib.request.urlopen(url) as response:
+    target.write_bytes(response.read())
+PY
+			then
+				rm -f "${install_path}"
+				echo "ensure_kubectl_binary: failed to download kubectl ${kubectl_version} for ${kubectl_arch}" >&2
+				return 1
+			fi
+		else
+			echo "ensure_kubectl_binary: curl or python not found; cannot download kubectl" >&2
+			return 1
+		fi
+	else
+		if ! curl -fsSL -o "${install_path}" "https://dl.k8s.io/release/${kubectl_version}/bin/linux/${kubectl_arch}/kubectl"; then
+			rm -f "${install_path}"
+			echo "ensure_kubectl_binary: failed to download kubectl ${kubectl_version} for ${kubectl_arch}" >&2
+			return 1
+		fi
+	fi
+	chmod 0755 "${install_path}"
+	PATH="${install_dir}:${PATH}"
+	export PATH
+}
+
 # current_kubectl_namespace returns the namespace from the active kubectl context.
 # Falls back to "default" if the context has no namespace configured.
 current_kubectl_namespace() {
@@ -134,7 +221,7 @@ current_kubectl_namespace() {
 		fi
 	fi
 
-	if ! command -v kubectl >/dev/null 2>&1; then
+	if ! type -P kubectl >/dev/null 2>&1; then
 		echo "default"
 		return 0
 	fi
@@ -152,7 +239,7 @@ current_kubectl_namespace() {
 # ensure_kubectl_incluster_config writes a kubeconfig from the in-cluster service account when
 # kubectl has no usable context yet.
 ensure_kubectl_incluster_config() {
-	if ! command -v kubectl >/dev/null 2>&1; then
+	if ! ensure_kubectl_binary; then
 		return 1
 	fi
 
@@ -216,17 +303,17 @@ ensure_secret_in_namespace() {
 		return 2
 	fi
 
+	if ! ensure_kubectl_binary; then
+		echo "kubectl not found; cannot copy secret ${secret_name} from ${source_namespace:-unknown} to ${target_namespace}." >&2
+		return 2
+	fi
+
 	if [[ -z "${source_namespace}" ]]; then
 		source_namespace="$(current_kubectl_namespace)"
 	fi
 
 	if [[ "${source_namespace}" == "${target_namespace}" ]]; then
 		return 0
-	fi
-
-	if ! command -v kubectl >/dev/null 2>&1; then
-		echo "kubectl not found; cannot copy secret ${secret_name} from ${source_namespace} to ${target_namespace}." >&2
-		return 2
 	fi
 
 	if ! ensure_kubectl_incluster_config; then
@@ -250,6 +337,63 @@ ensure_secret_in_namespace() {
 			-e '/^  managedFields:/,/^  [^ ]/d' |
 		kubectl -n "${target_namespace}" apply -f - >/dev/null
 }
+
+	# ensure_kubectl_auth_can_i checks whether kubectl auth allows one verb/resource pair.
+	# Args:
+	#   $1: verb
+	#   $2: resource
+	#   $3: namespace
+	#   $4: failure message to print when access is missing
+	ensure_kubectl_auth_can_i() {
+		local verb="$1"
+		local resource="$2"
+		local namespace="$3"
+		local failure_message="$4"
+		local can_i
+
+		can_i="$(kubectl auth can-i "$verb" "$resource" -n "$namespace" 2>/dev/null || true)"
+		if [[ "$can_i" != "yes" ]]; then
+			echo "$failure_message" >&2
+			echo "  missing: kubectl auth can-i ${verb} ${resource} -n ${namespace}" >&2
+			return 1
+		fi
+	}
+
+	# ensure_nerfstudio_submit_permissions verifies the RBAC needed by submit_nerfstudio_job.sh.
+	# It fails fast with a profile/restart hint when the notebook pod is still running under the
+	# default JupyterHub service account.
+	ensure_nerfstudio_submit_permissions() {
+		local namespace="$1"
+		local secret_source_namespace="${2:-$namespace}"
+		local failure_message="ERROR: Nerfstudio notebook permissions are missing. Stop the current JupyterHub server, respawn the Nerfstudio profile, and make sure notebooks/config.yaml and k8s/rbac/nerfstudio-notebook-access.yaml have been applied."
+		local check verb resource check_namespace
+
+		for check in \
+			"get configmaps ${namespace}" \
+			"create configmaps ${namespace}" \
+			"patch configmaps ${namespace}" \
+			"update configmaps ${namespace}" \
+			"create jobs ${namespace}" \
+			"delete jobs ${namespace}" \
+			"get pods ${namespace}" \
+			"get pods/log ${namespace}"
+		do
+			read -r verb resource check_namespace <<<"${check}"
+			ensure_kubectl_auth_can_i "$verb" "$resource" "$check_namespace" "$failure_message" || return 1
+		done
+
+		if [[ "$secret_source_namespace" != "$namespace" ]]; then
+			for check in \
+				"get secrets ${secret_source_namespace}" \
+				"create secrets ${namespace}" \
+				"patch secrets ${namespace}" \
+				"update secrets ${namespace}"
+			do
+				read -r verb resource check_namespace <<<"${check}"
+				ensure_kubectl_auth_can_i "$verb" "$resource" "$check_namespace" "$failure_message" || return 1
+			done
+		fi
+	}
 
 # escape_sed_replacement escapes replacement text for sed ``s|||`` expressions.
 # Args:

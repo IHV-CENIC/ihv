@@ -34,6 +34,7 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=./common.sh
 source "${here}/common.sh"
 load_scene_config
+ensure_kubectl_binary
 
 scene_id="${1:-}"
 run_id="${2:-}"

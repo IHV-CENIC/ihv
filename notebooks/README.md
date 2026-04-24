@@ -19,11 +19,20 @@ with `splat/scripts/submit_nerfstudio_job.sh`, `splat/scripts/run_nerfstudio_sta
 and the official `ghcr.io/nerfstudio-project/nerfstudio:latest` runtime used by the cluster
 job. The notebook image also includes `git` and `kubectl`, so cloning the repo inside the
 notebook container and submitting jobs from JupyterHub both work without extra image surgery.
-When the notebook runs in-cluster, `kubectl` is auto-seeded from the pod service account so the
-submit helper can copy `s3-credentials` and apply Kubernetes objects without a hand-built
-kubeconfig. The wrapper also force-enables `jupyter_server_terminals` so the JupyterLab
-Terminal launcher remains available. The notebook still prefers a mounted checkout and honors
-`NOTEBOOK_REPO_ROOT` if the checkout is mounted somewhere unusual.
+If a live pod is still running an older image without `kubectl`, the submit helpers bootstrap a
+local copy into `${XDG_CACHE_HOME:-$HOME/.cache}/ihv/bin` before they talk to the cluster. When
+the notebook runs in-cluster, the Nerfstudio profile uses the dedicated `nerfstudio-notebook`
+service account and mounts its pod token so `kubectl` is auto-seeded from that token and can
+apply Kubernetes objects without a hand-built kubeconfig. Apply
+[k8s/rbac/nerfstudio-notebook-access.yaml](../k8s/rbac/nerfstudio-notebook-access.yaml) before
+spawning the profile; it grants the notebook the ConfigMap, Job, pod-log, and Secret access it
+needs, plus the narrow `default/s3-credentials` read path if you point
+`SECRET_SOURCE_NAMESPACE` at `default`. The submit helper now checks those permissions up front
+and stops with a clear message if the notebook server is still running under the default
+profile; in that case, stop the current server, respawn the Nerfstudio profile, and retry after
+the new pod comes up. The wrapper also force-enables `jupyter_server_terminals` so the
+JupyterLab Terminal launcher remains available. The notebook still prefers a mounted checkout
+and honors `NOTEBOOK_REPO_ROOT` if the checkout is mounted somewhere unusual.
 
 ## Accessing the shared JupyterHub
 

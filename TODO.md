@@ -1,4 +1,4 @@
-<!-- working-on: Identify opportunities across the codebase to simplify, refactor, or remove redundant and overlapping functions -->
+<!-- working-on: test cutover: write 1-2 field sessions to CephFS mount, verify K8s CronJob syncs to S3, then retire the nightly-upload LaunchAgent -->
 
 # IHV - TODO Tasklist
 
@@ -18,7 +18,12 @@
 
 ## Pending Tasks
 
-- [ ] sorting script - investigate why m3m gps metadata isn't extracted from videos
+- [x] sorting script - investigate why m3m gps metadata isn't extracted from videos - Verified
+      the current ExifTool video path already accepts warning exits and keeps embedded GPS
+      points from falling back to UNKNOWN; added regression coverage in
+      [tests/test_gps_sidecar.py](tests/test_gps_sidecar.py). - Deferred: remaining TODO/FIXME
+      hits are confined to vendored 3dgrut sources and the separate `splat/TODO.md` backlog, so
+      they are not part of this sorter fix.
 
 - [/] plan migration from current file backup flow (local>nextcloud>s3) to local>cephfs>s3 with
   nextcloud local folder sync as secondary mirror
@@ -38,8 +43,11 @@
   - [x] macOS: `com.ihv.cephfs-mount` LaunchAgent — mount the WebDAV endpoint at
         `~/mnt/ihv-cephfs` via rclone; add to `scripts/launchagents/install.sh`; NC backup
         handled externally by existing local-folder sync utility (no K8s component needed)
-  - [ ] test cutover: write 1-2 field sessions to CephFS mount, verify K8s CronJob syncs to S3,
-        then retire the nightly-upload LaunchAgent
+  - [/] test cutover: write 1-2 field sessions to CephFS mount, verify K8s CronJob syncs to S3,
+    then retire the nightly-upload LaunchAgent
+    - Blocker: this needs the live field Mac CephFS mount and an actual CronJob sync cycle,
+      which are not available in the current workspace.
+
   - [ ] retire `ihv-nextcloud-mirror-nightly` CronJob (suspend, then delete after cutover
         confirmed); retire `com.ihv.nightly-upload` LaunchAgent once CephFS→S3 CronJob is
         stable
@@ -70,8 +78,10 @@
       after repeated secret-mount failures. The notebook image now includes `git`, so cloning
       the repo inside the container does not depend on runtime `apt` access. The notebook image
       now also includes `kubectl`, and the shared shell helpers auto-bootstrap an in-cluster
-      kubeconfig from the pod service account so the notebook can submit jobs and copy
-      `s3-credentials` without a hand-built kubeconfig.
+      kubeconfig from the pod service account while also downloading a cached kubectl binary on
+      demand if a live pod is still on an older image. The Nerfstudio profile now mounts the
+      pod service-account token again so that bootstrap can succeed. That keeps the notebook
+      able to submit jobs and copy `s3-credentials` without a hand-built kubeconfig.
 
 - [x] add --retry-times=20 and --debug flags to the skopeo command - make sure this was a
       permanent change to the image push scripts so they are resilient to transient connection

@@ -17,6 +17,7 @@ root="$(cd "${here}/.." && pwd)"
 
 # shellcheck source=./common.sh
 source "${here}/common.sh"
+ensure_kubectl_binary
 # shellcheck source=./scene_gpu_preflight.sh
 source "${here}/scene_gpu_preflight.sh"
 if [[ -n "${SCENE_CONFIG_PATH:-}" ]]; then
