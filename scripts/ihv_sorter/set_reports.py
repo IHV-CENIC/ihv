@@ -18,6 +18,30 @@ from ihv_sorter.set_report_ranges import (
 )
 from ihv_sorter.set_date_resolution import SetDateInfo
 
+# Bounding box for the M3M waypoint-1 zone (between H2 and I blocks, ~100 m buffer).
+# H2: lon [-122.8984, -122.8972] lat [38.4556, 38.4571]
+# I:  lon [-122.9007, -122.8981] lat [38.4538, 38.4559]
+# (min_lon, max_lon, min_lat, max_lat)
+M3M_WAYPOINT1_ZONE = (-122.902, -122.896, 38.452, 38.458)
+
+
+def is_in_m3m_waypoint1_zone(lon: float, lat: float) -> bool:
+    """Return True if the GPS point falls within the M3M waypoint-1 zone.
+
+    The zone covers the area between and around the H2 and I blocks where the
+    drone is expected to capture a photo at waypoint 1 before each M3M survey
+    flight.
+
+    Args:
+        lon: Longitude.
+        lat: Latitude.
+
+    Returns:
+        True if the point falls within the waypoint-1 zone.
+    """
+    min_lon, max_lon, min_lat, max_lat = M3M_WAYPOINT1_ZONE
+    return min_lon <= lon <= max_lon and min_lat <= lat <= max_lat
+
 
 def _chunk_nearest_block(
     assignments: list[FileAssignment],
@@ -199,12 +223,55 @@ def build_video_point_chunk_records(assignments: list[FileAssignment]) -> list[d
     ]
 
 
+def build_set_position_records(
+    assignments: list[FileAssignment],
+    *,
+    skip_first_for_start: bool = False,
+) -> tuple[dict[str, Any] | None, dict[str, Any] | None]:
+    """Return start and end position records from the GPS-bearing assignments.
+
+    Scans ``assignments`` for entries with a ``gps_point`` and returns the
+    first (start) and last (end) as structured dicts.  When
+    ``skip_first_for_start`` is ``True`` and more than one GPS-bearing
+    assignment exists the first GPS entry is skipped for the start position
+    (used to step past the M3M waypoint-1 shot).
+
+    Args:
+        assignments: File assignments for the set.
+        skip_first_for_start: Skip the first GPS-bearing assignment when
+            determining the start position.
+
+    Returns:
+        A ``(start_position, end_position)`` tuple.  Either element is
+        ``None`` when no suitable GPS-bearing assignment was found.
+    """
+    gps_assignments = [a for a in assignments if a.gps_point is not None]
+    if not gps_assignments:
+        return None, None
+
+    start_idx = 1 if skip_first_for_start and len(gps_assignments) > 1 else 0
+    start_a = gps_assignments[start_idx]
+    end_a = gps_assignments[-1]
+
+    def _pos(assignment: FileAssignment) -> dict[str, Any]:
+        lon, lat = assignment.gps_point  # type: ignore[misc]
+        return {
+            "file": assignment.file_name,
+            "lon": lon,
+            "lat": lat,
+            "block": assignment.dominant_block,
+        }
+
+    return _pos(start_a), _pos(end_a)
+
+
 def build_set_report_record(
     unsorted_root: Path,
     media_set: MediaSet,
     assignments: list[FileAssignment],
     set_date_info: SetDateInfo,
     block_order: dict[str, int] | None = None,
+    waypoint_1_point: tuple[float, float] | None = None,
 ) -> dict[str, Any]:
     """Build the structured report record for one media set.
 
@@ -214,6 +281,8 @@ def build_set_report_record(
         assignments: File assignments for the set.
         set_date_info: Resolved set-date information.
         block_order: Optional block ordering map.
+        waypoint_1_point: Optional first-file GPS point used for the M3M
+            waypoint-1 check. Only consumed for M3M folder-sets.
 
     Returns:
         A JSON-serializable report record for the set.
@@ -294,6 +363,30 @@ def build_set_report_record(
 
     if media_set.mode == "i360-video-set" and assignments:
         record["video_point_chunks"] = build_video_point_chunk_records(assignments)
+
+    if media_set.source == "m3m" and media_set.mode == "folder-set":
+        if waypoint_1_point is not None:
+            lon, lat = waypoint_1_point
+            record["waypoint_1"] = {
+                "has_gps": True,
+                "in_zone": is_in_m3m_waypoint1_zone(lon, lat),
+            }
+        else:
+            record["waypoint_1"] = {"has_gps": False, "in_zone": None}
+
+    waypoint_1_in_zone = (
+        isinstance(record.get("waypoint_1"), dict)
+        and bool(record["waypoint_1"].get("has_gps"))
+        and bool(record["waypoint_1"].get("in_zone"))
+    )
+    start_position, end_position = build_set_position_records(
+        assignments,
+        skip_first_for_start=waypoint_1_in_zone,
+    )
+    if start_position is not None:
+        record["start_position"] = start_position
+    if end_position is not None:
+        record["end_position"] = end_position
 
     return record
 

@@ -26,7 +26,7 @@ fi
 
 # Resolve upload_ihv_data.sh relative to this script's location.
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-upload_script="${here}/../upload_ihv_data.sh"
+upload_script="${here}/../scripts/upload_ihv_data.sh"
 
 if [[ ! -x "${upload_script}" ]]; then
     echo "upload_ihv_data.sh not found or not executable: ${upload_script}" >&2

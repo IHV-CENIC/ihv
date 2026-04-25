@@ -10,7 +10,7 @@
     - ~/.config/ihv/upload.env exists and sets LOCAL_DIR, S3_BUCKET, etc.
 
   Install:
-    scripts/launchagents/install.sh
+    storage/macos/install.sh
 
   Manual trigger:
     launchctl kickstart -k gui/$(id -u)/com.ihv.nightly-upload
@@ -26,7 +26,7 @@
 
     <key>ProgramArguments</key>
     <array>
-        <string>@@REPO_ROOT@@/scripts/launchagents/run-nightly-upload.sh</string>
+        <string>@@REPO_ROOT@@/storage/macos/run-nightly-upload.sh</string>
     </array>
 
     <!-- Run nightly at 02:00. -->

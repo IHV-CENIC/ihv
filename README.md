@@ -16,7 +16,9 @@ operate both stacks.
 - `notebooks/` - shared interactive notebooks, the notebook-specific setup and S3 access guide,
   and the JupyterHub Helm values file
 - `k8s/` - non-MCP Kubernetes manifests such as dashboard and RBAC support assets
-- `scripts/` - shared operational helpers that are not MCP-only
+- `scripts/` - shared operational helpers that are not MCP-only or storage-only
+- `storage/` - all field-data storage resources: S3/CephFS scripts, K8s manifests, and macOS
+  LaunchAgent files; see [storage/README.md](storage/README.md)
 - `GIS/` - KML, QGIS, and block geometry assets used by ingestion/sorting workflows
 - `tmp/` - scratch workspace for reusable one-off helpers, notebook staging directories,
   build-context archives, and dated debug artifacts; see [tmp/README.md](tmp/README.md) for the
@@ -176,7 +178,7 @@ Field data is stored via a **local → CephFS → S3** pipeline:
 3. The K8s CronJob `ihv-cephfs-to-s3-nightly` runs daily at 02:00 UTC and syncs the PVC to
    `s3://ihv-cenic/` via rclone. Trigger a manual sync at any time with:
    ```bash
-   scripts/trigger_cephfs_to_s3_now.sh
+   storage/scripts/trigger_cephfs_to_s3_now.sh
    ```
 4. Nextcloud remains a secondary mirror handled by an existing local-folder sync utility on the
    field machine — no K8s component is required.
@@ -185,16 +187,16 @@ Field data is stored via a **local → CephFS → S3** pipeline:
 
 ```bash
 # Apply the CephFS PVC and WebDAV server (cluster side — once per cluster):
-kubectl -n ihv-cenic apply -f k8s/storage/ihv-data-cephfs-pvc.yaml
-cp mcp/k8s/cephfs-webdav-credentials.yaml.example mcp/k8s/cephfs-webdav-credentials.yaml
+kubectl -n ihv-cenic apply -f storage/k8s/ihv-data-cephfs-pvc.yaml
+cp storage/k8s/cephfs-webdav-credentials.yaml.example storage/k8s/cephfs-webdav-credentials.yaml
 # Edit: set base64-encoded WEBDAV_USER and WEBDAV_PASS
-kubectl -n ihv-cenic apply -f mcp/k8s/cephfs-webdav-credentials.yaml
-kubectl -n ihv-cenic apply -f mcp/k8s/cephfs-webdav.yaml
-kubectl -n ihv-cenic apply -f mcp/k8s/cephfs-to-s3-cronjob.yaml
+kubectl -n ihv-cenic apply -f storage/k8s/cephfs-webdav-credentials.yaml
+kubectl -n ihv-cenic apply -f storage/k8s/cephfs-webdav.yaml
+kubectl -n ihv-cenic apply -f storage/k8s/cephfs-to-s3-cronjob.yaml
 
 # Client side — install LaunchAgents and fill credentials:
 cd /path/to/ihv-repo
-scripts/launchagents/install.sh
+storage/macos/install.sh
 # Edit ~/.config/ihv/upload.env: set WEBDAV_URL, WEBDAV_USER, WEBDAV_PASS
 launchctl kickstart -k gui/$(id -u)/com.ihv.cephfs-mount
 ```
@@ -232,19 +234,19 @@ export AWS_SECRET_ACCESS_KEY='...'
 # If you installed the official rclone binary somewhere non-default:
 # export RCLONE_BIN=$HOME/bin/rclone-official
 
-./splat/scripts/storage/mount_s3_local.sh --mode import-export
+./storage/scripts/mount_s3_local.sh --mode import-export
 
 # If you want to traverse the entire bucket (all prefixes), mount the bucket root instead:
-./splat/scripts/storage/mount_s3_local.sh --mode root --use-rclone
+./storage/scripts/mount_s3_local.sh --mode root --use-rclone
 
 # Linux alternative for root mode (mount whole bucket with s3fs):
-# ./splat/scripts/storage/mount_s3_local.sh --mode root --use-s3fs
+# ./storage/scripts/mount_s3_local.sh --mode root --use-s3fs
 ```
 
-The public entrypoint remains `./splat/scripts/storage/mount_s3_local.sh`; the backend-specific
+The public entrypoint remains `./storage/scripts/mount_s3_local.sh`; the backend-specific
 `rclone` and `s3fs` execution paths now live in sibling helper libraries under
-`splat/scripts/storage/` so the CLI and defaults stay centralized without keeping every mount
-branch in one oversized shell script.
+`storage/scripts/` so the CLI and defaults stay centralized without keeping every mount branch
+in one oversized shell script.
 
 By default, this mounts:
 
@@ -274,9 +276,9 @@ cp -r ~/mnt/ihv-cenic/export/ ./local-output/
 To unmount:
 
 ```bash
-./splat/scripts/storage/unmount_s3_local.sh ~/mnt/ihv-cenic/import
-./splat/scripts/storage/unmount_s3_local.sh ~/mnt/ihv-cenic/export
-./splat/scripts/storage/unmount_s3_local.sh ~/mnt/ihv-cenic
+./storage/scripts/unmount_s3_local.sh ~/mnt/ihv-cenic/import
+./storage/scripts/unmount_s3_local.sh ~/mnt/ihv-cenic/export
+./storage/scripts/unmount_s3_local.sh ~/mnt/ihv-cenic
 ```
 
 ### macOS rclone mount recovery notes

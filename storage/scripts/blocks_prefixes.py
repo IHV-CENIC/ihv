@@ -5,11 +5,11 @@ The repo stores one KML file per block. This helper lists block IDs and prints t
 image-prefix layout, and it can optionally create the corresponding local directory tree.
 
 Examples:
-    python3 splat/scripts/storage/blocks_prefixes.py --date 2026-01-08
-    python3 splat/scripts/storage/blocks_prefixes.py --kml-dir studio/BLOCKS --date 2026-01-08
-    python3 splat/scripts/storage/blocks_prefixes.py --date 2026-01-08 --mkdir \
+    python3 storage/scripts/blocks_prefixes.py --date 2026-01-08
+    python3 storage/scripts/blocks_prefixes.py --kml-dir studio/BLOCKS --date 2026-01-08
+    python3 storage/scripts/blocks_prefixes.py --date 2026-01-08 --mkdir \
         --root splat/data
-    python3 splat/scripts/storage/blocks_prefixes.py --mkdir-blocks --root splat/data
+    python3 storage/scripts/blocks_prefixes.py --mkdir-blocks --root splat/data
 """
 
 from __future__ import annotations

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Trigger an ad-hoc run of the ihv-cephfs-to-s3-nightly CronJob.
-# Usage: scripts/trigger_cephfs_to_s3_now.sh [<suffix>]
+# Usage: storage/scripts/trigger_cephfs_to_s3_now.sh [<suffix>]
 set -euo pipefail
 
 CRONJOB="ihv-cephfs-to-s3-nightly"

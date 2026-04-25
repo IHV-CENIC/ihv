@@ -1,5 +1,49 @@
 # Changelog
 
+## 2026-04-25
+
+- **Storage folder reorganization**: Consolidated all field-data storage resources into a new
+  top-level `storage/` directory. Moved S3/CephFS scripts from `scripts/storage/` →
+  `storage/scripts/`, macOS LaunchAgent files from `scripts/launchagents/` → `storage/macos/`,
+  Kubernetes manifests from `k8s/storage/` and `mcp/k8s/` (CephFS/S3 manifests only) →
+  `storage/k8s/`. Fixed a pre-existing bug where storage scripts referenced
+  `${root}/k8s/jobs/*.job.yaml` instead of the correct `${root}/splat/k8s/jobs/` path. Updated
+  all internal path references in moved files (shell scripts, Python, K8s YAML, plist
+  templates). Updated all documentation references in `README.md`, `mcp/README.md`,
+  `notebooks/README.md`, and `notebooks/s3_ihv_cenic_workflow.ipynb`. Wrote comprehensive
+  `storage/README.md` covering the full upload flow, all K8s manifests, scripts, and macOS
+  LaunchAgent setup. Ruff and pytest clean (61 tests pass).
+
+- **Start/end position rows in sort report**: Every set record now includes `start_position`
+  and `end_position` entries (file name, lon, lat, block) derived from the first and last file
+  assignments that have a per-file GPS point. For M3M sets where `waypoint_1.in_zone` is
+  `true`, the start position skips the waypoint-1 shot and uses the next GPS-bearing file. The
+  report text renders these as "Start position: lon, lat (Block) [filename]" and "End position:
+  …" between the "Waypoint 1?" and "Destination" lines. Implemented via
+  `build_set_position_records()` in `set_reports.py` and updated `reporting.py`. 11 new tests
+  added; 61 tests total pass; `ruff check` clean.
+
+- **M3M waypoint-1 check in sort report**: For M3M folder-set image sets, the sort report now
+  includes a "Waypoint 1?" row indicating whether the first file in the set has GPS metadata
+  that falls within the expected waypoint-1 zone (the area between the H2 and I blocks,
+  bounding box lon [-122.902, -122.896] lat [38.452, 38.458]). Reports `true`, `false`, or
+  `false (no GPS)`. The check is independent of block assignment — the waypoint-1 GPS position
+  is not used for block detection. Implemented via `first_file_gps_point()` in
+  `gps_localization.py`, `is_in_m3m_waypoint1_zone()` + `M3M_WAYPOINT1_ZONE` in
+  `set_reports.py`, and updated `orchestration.py` + `reporting.py`. 14 new tests added; 50
+  tests total pass; `ruff check` clean.
+
+- **Verified M3M GPS parsing live in K8s sort job**: Triggered sort job
+  `ihv-sort-unsorted-20260424190844` against `s3://ihv-cenic/IHV_UPLOAD/_unsorted` using the
+  updated `scripts/ihv_sorter/` (with the `subprocess_helpers.py` shim and M3M `.srt`/`.SRT`
+  GPS fixes). Job completed successfully in ~178 minutes processing 411 sets (68 M3M). Of the
+  68 M3M sets, 30 received block assignments (F, G, Cd, Cb, Cc, P, N, I, Ca, B_North); the
+  remaining 38 UNKNOWN sets had routing notes of "UNKNOWN hits at least as common" or "No known
+  block hits found" — neither is "No GPS hits found", confirming that GPS is now being
+  extracted from M3M files for all sets. 9 GPS seams were detected across set boundaries.
+  Report uploaded to `s3://ihv-cenic/_test/SORTED_2026-04-24.txt`. Job and ConfigMap cleaned
+  up.
+
 ## 2026-04-24
 
 - **Fix in-cluster `ModuleNotFoundError: No module named 'ihv'` in sort-unsorted job**: All

@@ -1,9 +1,11 @@
 from __future__ import annotations
 
+from collections import Counter
 from pathlib import Path
 
-from ihv_sorter import orchestration, reporting
-from ihv_sorter.models import MediaSet
+from ihv_sorter import orchestration, reporting, set_reports
+from ihv_sorter.models import FileAssignment, MediaSet
+from ihv_sorter.set_date_resolution import SetDateInfo
 
 
 def test_build_set_report_lines_includes_failed_set() -> None:
@@ -96,7 +98,7 @@ def test_process_discovered_sets_continues_after_one_failure(
         total_sets=len(discovered_sets),
     )
 
-    set_reports = orchestration.process_discovered_sets(
+    set_reports_result = orchestration.process_discovered_sets(
         discovered_sets,
         unsorted_root=unsorted_root,
         report_text_path=report_path,
@@ -118,8 +120,413 @@ def test_process_discovered_sets_continues_after_one_failure(
     )
 
     assert processed_sets == ["set-1", "set-2", "set-3"]
-    assert [record["set"] for record in set_reports] == ["set-1", "set-2", "set-3"]
-    assert set_reports[1]["status"] == "failed"
-    assert set_reports[1]["error"] == "download failed"
+    assert [record["set"] for record in set_reports_result] == ["set-1", "set-2", "set-3"]
+    assert set_reports_result[1]["status"] == "failed"
+    assert set_reports_result[1]["error"] == "download failed"
     assert len(appended_records) == 1
     assert appended_records[0]["status"] == "failed"
+
+
+# ---------------------------------------------------------------------------
+# M3M waypoint-1 zone helpers
+# ---------------------------------------------------------------------------
+
+
+def test_is_in_m3m_waypoint1_zone_true_for_point_inside() -> None:
+    # A point squarely between H2 and I blocks
+    assert set_reports.is_in_m3m_waypoint1_zone(-122.899, 38.455) is True
+
+
+def test_is_in_m3m_waypoint1_zone_false_for_point_outside() -> None:
+    # A point far from the H2/I area
+    assert set_reports.is_in_m3m_waypoint1_zone(-122.7, 38.5) is False
+
+
+# ---------------------------------------------------------------------------
+# build_set_report_record — waypoint_1 field
+# ---------------------------------------------------------------------------
+
+
+def _minimal_date_info() -> SetDateInfo:
+    return SetDateInfo(
+        created_date="2026-04-25",
+        resolved_via="",
+        metadata_date=None,
+        metadata_source=None,
+        metadata_file=None,
+        filename_date=None,
+        filename_source=None,
+        filename_file=None,
+        last_modified_date=None,
+        last_modified_source=None,
+        last_modified_file=None,
+        discrepancy_note=None,
+    )
+
+
+def _minimal_m3m_assignment() -> FileAssignment:
+    return FileAssignment(
+        file_name="DJI_0001.JPG",
+        dominant_block="UNKNOWN",
+        point_count=0,
+        block_counts=Counter(),
+        point_blocks=[],
+    )
+
+
+def test_build_set_report_record_waypoint1_true_for_m3m_point_in_zone(
+    tmp_path: Path,
+) -> None:
+    (tmp_path / "M3M" / "set1").mkdir(parents=True)
+    media_set = MediaSet(
+        source="m3m",
+        mode="folder-set",
+        set_path=tmp_path / "M3M" / "set1",
+        media_files=[tmp_path / "M3M" / "set1" / "DJI_0001.JPG"],
+    )
+
+    record = set_reports.build_set_report_record(
+        tmp_path,
+        media_set,
+        [_minimal_m3m_assignment()],
+        _minimal_date_info(),
+        waypoint_1_point=(-122.899, 38.455),
+    )
+
+    assert record["waypoint_1"] == {"has_gps": True, "in_zone": True}
+
+
+def test_build_set_report_record_waypoint1_false_for_m3m_point_outside_zone(
+    tmp_path: Path,
+) -> None:
+    (tmp_path / "M3M" / "set1").mkdir(parents=True)
+    media_set = MediaSet(
+        source="m3m",
+        mode="folder-set",
+        set_path=tmp_path / "M3M" / "set1",
+        media_files=[tmp_path / "M3M" / "set1" / "DJI_0001.JPG"],
+    )
+
+    record = set_reports.build_set_report_record(
+        tmp_path,
+        media_set,
+        [_minimal_m3m_assignment()],
+        _minimal_date_info(),
+        waypoint_1_point=(-122.7, 38.5),
+    )
+
+    assert record["waypoint_1"] == {"has_gps": True, "in_zone": False}
+
+
+def test_build_set_report_record_waypoint1_no_gps_when_point_is_none(
+    tmp_path: Path,
+) -> None:
+    (tmp_path / "M3M" / "set1").mkdir(parents=True)
+    media_set = MediaSet(
+        source="m3m",
+        mode="folder-set",
+        set_path=tmp_path / "M3M" / "set1",
+        media_files=[tmp_path / "M3M" / "set1" / "DJI_0001.JPG"],
+    )
+
+    record = set_reports.build_set_report_record(
+        tmp_path,
+        media_set,
+        [_minimal_m3m_assignment()],
+        _minimal_date_info(),
+        waypoint_1_point=None,
+    )
+
+    assert record["waypoint_1"] == {"has_gps": False, "in_zone": None}
+
+
+def test_build_set_report_record_no_waypoint1_for_non_m3m_set(
+    tmp_path: Path,
+) -> None:
+    (tmp_path / "mini" / "set1").mkdir(parents=True)
+    media_set = MediaSet(
+        source="mini",
+        mode="folder-set",
+        set_path=tmp_path / "mini" / "set1",
+        media_files=[tmp_path / "mini" / "set1" / "DJI_0001.JPG"],
+    )
+
+    record = set_reports.build_set_report_record(
+        tmp_path,
+        media_set,
+        [_minimal_m3m_assignment()],
+        _minimal_date_info(),
+        waypoint_1_point=(-122.899, 38.455),
+    )
+
+    assert "waypoint_1" not in record
+
+
+# ---------------------------------------------------------------------------
+# build_set_report_lines — waypoint_1 text output
+# ---------------------------------------------------------------------------
+
+
+def _minimal_set_record(**overrides: object) -> dict[str, object]:
+    base: dict[str, object] = {
+        "set": "M3M/DJI_001",
+        "set_date": "2026-04-25",
+        "set_created": {},
+        "assigned_blocks": "UNKNOWN",
+        "primary_block": "UNKNOWN",
+        "files_analyzed": 1,
+        "routing_note": "",
+        "nearest_unknown_block": None,
+        "destination": "IHV_BLOCKS/UNKNOWN/2026-04-25/M3M/DJI_001",
+        "filename_chunks": [],
+        "gps_seam": None,
+    }
+    base.update(overrides)
+    return base
+
+
+def test_build_set_report_lines_waypoint1_true() -> None:
+    record = _minimal_set_record(waypoint_1={"has_gps": True, "in_zone": True})
+    lines = reporting.build_set_report_lines(record)
+    assert "Waypoint 1?: true" in lines
+
+
+def test_build_set_report_lines_waypoint1_false_out_of_zone() -> None:
+    record = _minimal_set_record(waypoint_1={"has_gps": True, "in_zone": False})
+    lines = reporting.build_set_report_lines(record)
+    assert "Waypoint 1?: false" in lines
+    assert "Waypoint 1?: false (no GPS)" not in lines
+
+
+def test_build_set_report_lines_waypoint1_false_no_gps() -> None:
+    record = _minimal_set_record(waypoint_1={"has_gps": False, "in_zone": None})
+    lines = reporting.build_set_report_lines(record)
+    assert "Waypoint 1?: false (no GPS)" in lines
+
+
+def test_build_set_report_lines_no_waypoint1_when_field_absent() -> None:
+    record = _minimal_set_record()
+    lines = reporting.build_set_report_lines(record)
+    assert not any(line.startswith("Waypoint 1?:") for line in lines)
+
+
+# ---------------------------------------------------------------------------
+# build_set_position_records helper
+# ---------------------------------------------------------------------------
+
+
+def _m3m_assignment_with_gps(
+    file_name: str, lon: float, lat: float, block: str = "G"
+) -> FileAssignment:
+    a = FileAssignment(
+        file_name=file_name,
+        dominant_block=block,
+        point_count=1,
+        block_counts=Counter({block: 1}),
+        point_blocks=[block],
+        gps_point=(lon, lat),
+    )
+    return a
+
+
+def test_build_set_position_records_start_and_end_with_gps() -> None:
+    assignments = [
+        _m3m_assignment_with_gps("DJI_0001.JPG", -122.900, 38.454, "F"),
+        _m3m_assignment_with_gps("DJI_0002.JPG", -122.901, 38.455, "G"),
+        _m3m_assignment_with_gps("DJI_0003.JPG", -122.902, 38.456, "H"),
+    ]
+
+    start, end = set_reports.build_set_position_records(assignments)
+
+    assert start == {"file": "DJI_0001.JPG", "lon": -122.900, "lat": 38.454, "block": "F"}
+    assert end == {"file": "DJI_0003.JPG", "lon": -122.902, "lat": 38.456, "block": "H"}
+
+
+def test_build_set_position_records_skips_first_for_start_when_flag_set() -> None:
+    assignments = [
+        _m3m_assignment_with_gps("DJI_0001.JPG", -122.899, 38.455, "WP"),
+        _m3m_assignment_with_gps("DJI_0002.JPG", -122.900, 38.454, "F"),
+        _m3m_assignment_with_gps("DJI_0003.JPG", -122.902, 38.456, "H"),
+    ]
+
+    start, end = set_reports.build_set_position_records(
+        assignments, skip_first_for_start=True
+    )
+
+    assert start is not None
+    assert start["file"] == "DJI_0002.JPG"
+    assert start["block"] == "F"
+    assert end is not None
+    assert end["file"] == "DJI_0003.JPG"
+
+
+def test_build_set_position_records_returns_none_when_no_gps() -> None:
+    assignments = [_minimal_m3m_assignment(), _minimal_m3m_assignment()]
+
+    start, end = set_reports.build_set_position_records(assignments)
+
+    assert start is None
+    assert end is None
+
+
+def test_build_set_position_records_uses_only_entry_when_skip_and_single() -> None:
+    """With skip_first_for_start=True but only one GPS entry, still use it."""
+    assignments = [_m3m_assignment_with_gps("DJI_0001.JPG", -122.900, 38.454, "F")]
+
+    start, end = set_reports.build_set_position_records(
+        assignments, skip_first_for_start=True
+    )
+
+    assert start is not None
+    assert start["file"] == "DJI_0001.JPG"
+    assert end is not None
+    assert end["file"] == "DJI_0001.JPG"
+
+
+# ---------------------------------------------------------------------------
+# build_set_report_record — start_position / end_position fields
+# ---------------------------------------------------------------------------
+
+
+def test_build_set_report_record_includes_start_and_end_position(
+    tmp_path: Path,
+) -> None:
+    (tmp_path / "M3M" / "set1").mkdir(parents=True)
+    media_set = MediaSet(
+        source="m3m",
+        mode="folder-set",
+        set_path=tmp_path / "M3M" / "set1",
+        media_files=[
+            tmp_path / "M3M" / "set1" / "DJI_0001.JPG",
+            tmp_path / "M3M" / "set1" / "DJI_0050.JPG",
+        ],
+    )
+    assignments = [
+        _m3m_assignment_with_gps("DJI_0001.JPG", -122.900, 38.454, "F"),
+        _m3m_assignment_with_gps("DJI_0050.JPG", -122.902, 38.456, "H"),
+    ]
+
+    record = set_reports.build_set_report_record(
+        tmp_path, media_set, assignments, _minimal_date_info()
+    )
+
+    assert record["start_position"] == {
+        "file": "DJI_0001.JPG",
+        "lon": -122.900,
+        "lat": 38.454,
+        "block": "F",
+    }
+    assert record["end_position"] == {
+        "file": "DJI_0050.JPG",
+        "lon": -122.902,
+        "lat": 38.456,
+        "block": "H",
+    }
+
+
+def test_build_set_report_record_skips_first_for_start_when_waypoint1_in_zone(
+    tmp_path: Path,
+) -> None:
+    (tmp_path / "M3M" / "set1").mkdir(parents=True)
+    media_set = MediaSet(
+        source="m3m",
+        mode="folder-set",
+        set_path=tmp_path / "M3M" / "set1",
+        media_files=[
+            tmp_path / "M3M" / "set1" / "DJI_0001.JPG",
+            tmp_path / "M3M" / "set1" / "DJI_0002.JPG",
+        ],
+    )
+    assignments = [
+        _m3m_assignment_with_gps("DJI_0001.JPG", -122.899, 38.455, "WP"),
+        _m3m_assignment_with_gps("DJI_0002.JPG", -122.900, 38.454, "F"),
+    ]
+
+    # waypoint_1_point inside zone → waypoint_1.in_zone=True → skip first for start
+    record = set_reports.build_set_report_record(
+        tmp_path,
+        media_set,
+        assignments,
+        _minimal_date_info(),
+        waypoint_1_point=(-122.899, 38.455),
+    )
+
+    assert record["start_position"]["file"] == "DJI_0002.JPG"
+    assert record["end_position"]["file"] == "DJI_0002.JPG"
+
+
+def test_build_set_report_record_no_positions_when_no_gps(
+    tmp_path: Path,
+) -> None:
+    (tmp_path / "M3M" / "set1").mkdir(parents=True)
+    media_set = MediaSet(
+        source="m3m",
+        mode="folder-set",
+        set_path=tmp_path / "M3M" / "set1",
+        media_files=[tmp_path / "M3M" / "set1" / "DJI_0001.JPG"],
+    )
+
+    record = set_reports.build_set_report_record(
+        tmp_path, media_set, [_minimal_m3m_assignment()], _minimal_date_info()
+    )
+
+    assert "start_position" not in record
+    assert "end_position" not in record
+
+
+# ---------------------------------------------------------------------------
+# build_set_report_lines — start_position / end_position text output
+# ---------------------------------------------------------------------------
+
+
+def test_build_set_report_lines_includes_start_position() -> None:
+    record = _minimal_set_record(
+        start_position={"file": "DJI_0001.JPG", "lon": -122.9, "lat": 38.454, "block": "F"}
+    )
+    lines = reporting.build_set_report_lines(record)
+
+    assert any(line.startswith("Start position:") for line in lines)
+    start_line = next(line for line in lines if line.startswith("Start position:"))
+    assert "-122.9" in start_line
+    assert "38.454" in start_line
+    assert "(F)" in start_line
+    assert "DJI_0001.JPG" in start_line
+
+
+def test_build_set_report_lines_includes_end_position() -> None:
+    record = _minimal_set_record(
+        end_position={"file": "DJI_0050.JPG", "lon": -122.901, "lat": 38.456, "block": "H"}
+    )
+    lines = reporting.build_set_report_lines(record)
+
+    assert any(line.startswith("End position:") for line in lines)
+    end_line = next(line for line in lines if line.startswith("End position:"))
+    assert "-122.901" in end_line
+    assert "38.456" in end_line
+    assert "(H)" in end_line
+    assert "DJI_0050.JPG" in end_line
+
+
+def test_build_set_report_lines_omits_positions_when_absent() -> None:
+    record = _minimal_set_record()
+    lines = reporting.build_set_report_lines(record)
+
+    assert not any(line.startswith("Start position:") for line in lines)
+    assert not any(line.startswith("End position:") for line in lines)
+
+
+def test_build_set_report_lines_positions_appear_between_waypoint1_and_destination() -> None:
+    record = _minimal_set_record(
+        waypoint_1={"has_gps": True, "in_zone": True},
+        start_position={"file": "DJI_0002.JPG", "lon": -122.900, "lat": 38.454, "block": "F"},
+        end_position={"file": "DJI_0050.JPG", "lon": -122.901, "lat": 38.456, "block": "H"},
+    )
+    lines = reporting.build_set_report_lines(record)
+
+    waypoint_idx = next(i for i, ln in enumerate(lines) if ln.startswith("Waypoint 1?:"))
+    start_idx = next(i for i, ln in enumerate(lines) if ln.startswith("Start position:"))
+    end_idx = next(i for i, ln in enumerate(lines) if ln.startswith("End position:"))
+    dest_idx = next(i for i, ln in enumerate(lines) if ln.startswith("Destination:"))
+
+    assert waypoint_idx < start_idx < end_idx < dest_idx
+

@@ -5,7 +5,7 @@ set -euo pipefail
 # This handles both rclone and s3fs mounts.
 #
 # Usage:
-#   ./splat/scripts/storage/unmount_s3_local.sh [mount-point]
+#   ./storage/scripts/unmount_s3_local.sh [mount-point]
 #
 # If mount-point is not specified, uses default: `~/mnt/ihv-cenic`.
 # On macOS, `umount` is preferred and `diskutil` is a fallback.

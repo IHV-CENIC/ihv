@@ -354,6 +354,39 @@ def build_set_report_lines(set_record: dict[str, Any]) -> list[str]:
         if nb_dist is not None:
             lines.append(f"Nearest block for unknown GPS: {nb_block} (~{nb_dist} m)")
 
+    waypoint_1 = set_record.get("waypoint_1")
+    if isinstance(waypoint_1, dict):
+        has_gps = bool(waypoint_1.get("has_gps"))
+        in_zone = waypoint_1.get("in_zone")
+        if not has_gps:
+            lines.append("Waypoint 1?: false (no GPS)")
+        elif in_zone:
+            lines.append("Waypoint 1?: true")
+        else:
+            lines.append("Waypoint 1?: false")
+
+    start_pos = set_record.get("start_position")
+    if isinstance(start_pos, dict):
+        sp_lon = start_pos.get("lon")
+        sp_lat = start_pos.get("lat")
+        sp_block = start_pos.get("block") or "UNKNOWN"
+        sp_file = start_pos.get("file") or ""
+        sp_file_suffix = f" [{sp_file}]" if sp_file else ""
+        lines.append(
+            f"Start position: {sp_lon}, {sp_lat} ({sp_block}){sp_file_suffix}"
+        )
+
+    end_pos = set_record.get("end_position")
+    if isinstance(end_pos, dict):
+        ep_lon = end_pos.get("lon")
+        ep_lat = end_pos.get("lat")
+        ep_block = end_pos.get("block") or "UNKNOWN"
+        ep_file = end_pos.get("file") or ""
+        ep_file_suffix = f" [{ep_file}]" if ep_file else ""
+        lines.append(
+            f"End position: {ep_lon}, {ep_lat} ({ep_block}){ep_file_suffix}"
+        )
+
     lines.append(f"Destination: {set_record['destination']}")
     lines.extend(build_filename_chunk_report_lines(set_record))
 

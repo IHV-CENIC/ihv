@@ -17,7 +17,7 @@ set -euo pipefail
 #   export SECRET_SOURCE_NAMESPACE=$(kubectl config view --minify --output 'jsonpath={..namespace}')
 #   export S3_SRC_BUCKET=ihv-cenic
 #   export S3_DST_BUCKET=ihv-cenic
-#   ./splat/scripts/storage/copy_s3_bucket.sh
+#   ./storage/scripts/copy_s3_bucket.sh
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="$(cd "${here}/../.." && pwd)"
@@ -40,7 +40,7 @@ echo "  Dest:   s3://${S3_DST_BUCKET}" >&2
 echo "========================================" >&2
 
 run_rendered_k8s_job \
-	"${root}/k8s/jobs/s3-sync.job.yaml" \
+	"${root}/splat/k8s/jobs/s3-sync.job.yaml" \
 	"s3-sync.job.yaml" \
 	"${K8S_NAMESPACE}" \
 	"${job}" \

@@ -148,3 +148,103 @@ def test_exiftool_points_omits_embedded_track_flag_for_stills(monkeypatch) -> No
         "$GPSLatitude,$GPSLongitude",
         str(image_file),
     ]
+
+
+def test_first_file_gps_point_returns_first_point_from_local_srt(tmp_path: Path) -> None:
+    srt = tmp_path / "DJI_20260325121532_0001_D_point0.SRT"
+    srt.write_text(
+        "1\n00:00:00,000 --> 00:00:00,033\n"
+        "[latitude: 38.4560] [longitude: -122.8980]\n\n"
+        "2\n00:00:00,033 --> 00:00:00,066\n"
+        "[latitude: 38.4562] [longitude: -122.8982]\n\n"
+    )
+    image = tmp_path / "DJI_20260325121532_0001_D_point0.JPG"
+    image.write_bytes(b"")
+
+    point = gps_localization.first_file_gps_point(image, s3ctx=None)
+
+    assert point == (-122.8980, 38.4560)
+
+
+def test_first_file_gps_point_returns_none_when_no_sidecar(tmp_path: Path) -> None:
+    image = tmp_path / "DJI_20260325121532_0001_D_point0.JPG"
+    image.write_bytes(b"")
+
+    point = gps_localization.first_file_gps_point(image, s3ctx=None)
+
+    assert point is None
+
+
+def test_first_file_gps_point_downloads_s3_srt_and_returns_first_point(
+    tmp_path: Path, monkeypatch
+) -> None:
+    virtual_root = tmp_path / "virtual"
+    temp_root = tmp_path / "tmp"
+    virtual_root.mkdir()
+    temp_root.mkdir()
+
+    prefix = "IHV_UPLOAD/_unsorted"
+    stem = "DJI_20260325121532_0001_D_point0"
+    srt_key = f"{prefix}/M3M/set1/{stem}.SRT"
+    key_set = {srt_key}
+
+    def fake_download(s3ctx: S3Context, rel_posix: str) -> Path:
+        local = temp_root / rel_posix
+        local.parent.mkdir(parents=True, exist_ok=True)
+        local.write_text(
+            "1\n00:00:00,000 --> 00:00:00,033\n"
+            "[latitude: 38.4560] [longitude: -122.8980]\n\n"
+        )
+        return local
+
+    monkeypatch.setattr(gps_localization, "s3_download_rel", fake_download)
+
+    s3ctx = S3Context(
+        bucket="test-bucket",
+        prefix=prefix,
+        endpoint_url=None,
+        virtual_root=virtual_root,
+        temp_root=temp_root,
+        keys=list(key_set),
+        key_set=key_set,
+        object_map={},
+    )
+    virtual_image = virtual_root / "M3M" / "set1" / f"{stem}.JPG"
+    virtual_image.parent.mkdir(parents=True, exist_ok=True)
+    virtual_image.write_bytes(b"")
+
+    point = gps_localization.first_file_gps_point(virtual_image, s3ctx=s3ctx)
+
+    assert point == (-122.8980, 38.4560)
+
+
+def test_first_file_gps_point_returns_none_when_no_s3_sidecar(
+    tmp_path: Path,
+) -> None:
+    virtual_root = tmp_path / "virtual"
+    temp_root = tmp_path / "tmp"
+    virtual_root.mkdir()
+    temp_root.mkdir()
+
+    prefix = "IHV_UPLOAD/_unsorted"
+    stem = "DJI_20260325121532_0001_D_point0"
+    # No sidecar keys in key_set
+    key_set: set[str] = {f"{prefix}/M3M/set1/{stem}.JPG"}
+
+    s3ctx = S3Context(
+        bucket="test-bucket",
+        prefix=prefix,
+        endpoint_url=None,
+        virtual_root=virtual_root,
+        temp_root=temp_root,
+        keys=list(key_set),
+        key_set=key_set,
+        object_map={},
+    )
+    virtual_image = virtual_root / "M3M" / "set1" / f"{stem}.JPG"
+    virtual_image.parent.mkdir(parents=True, exist_ok=True)
+    virtual_image.write_bytes(b"")
+
+    point = gps_localization.first_file_gps_point(virtual_image, s3ctx=s3ctx)
+
+    assert point is None

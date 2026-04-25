@@ -13,6 +13,7 @@ from typing import Iterator
 
 from ihv_sorter.gps_sidecar import (
     SIDECAR_POINT_EXTS,
+    extract_sidecar_points,
     parse_folder_sidecar_points,
 )
 from ihv_sorter.gps_parsing import parse_points_file
@@ -156,7 +157,53 @@ def ensure_s3_media_local(s3ctx: S3Context, virtual_media_file: Path) -> Iterato
             cleanup_local_temp_path(s3ctx.temp_root, local_path)
 
 
-def folder_sidecar_rel_paths(s3ctx: S3Context, virtual_folder: Path) -> list[str]:
+def first_file_gps_point(
+    media_file: Path,
+    *,
+    s3ctx: S3Context | None,
+) -> tuple[float, float] | None:
+    """Extract the first GPS point from a media file's per-file sidecar.
+
+    Checks supported sidecar extensions in order. Returns the first GPS
+    point found, or ``None`` when no sidecar yields parseable GPS data.
+    Does not invoke exiftool.
+
+    Args:
+        media_file: Path to the media file (local path or virtual path for S3
+            runs).
+        s3ctx: Optional S3 context for remote media.
+
+    Returns:
+        The first ``(lon, lat)`` point from the sidecar, or ``None``.
+    """
+    if s3ctx is None:
+        points = extract_sidecar_points(media_file)
+        return points[0] if points else None
+
+    rel = rel_posix_from_virtual(media_file, s3ctx.virtual_root)
+    stem = media_file.stem
+    parent_rel = str(Path(rel).parent)
+
+    for ext in (".srt", ".csv", ".gpx"):
+        for candidate_ext in (ext, ext.upper()):
+            sidecar_rel = (Path(parent_rel) / f"{stem}{candidate_ext}").as_posix()
+            if s3_key_from_rel(s3ctx.prefix, sidecar_rel) not in s3ctx.key_set:
+                continue
+            local_path = s3_download_rel(s3ctx, sidecar_rel)
+            try:
+                points = parse_points_file(local_path)
+                if points:
+                    return points[0]
+            finally:
+                cleanup_local_temp_path(s3ctx.temp_root, local_path)
+
+    return None
+
+
+def folder_sidecar_rel_paths(
+    s3ctx: S3Context,
+    virtual_folder: Path,
+) -> list[str]:
     """Collect supported folder-sidecar relative paths for one S3-backed folder.
 
     Args:
@@ -219,6 +266,7 @@ __all__ = [
     "S3_DOWNLOAD_RETRY_DELAYS_SECONDS",
     "cleanup_local_temp_path",
     "ensure_s3_media_local",
+    "first_file_gps_point",
     "parse_folder_sidecar_points_s3",
     "rel_posix_from_virtual",
     "s3_download_rel",

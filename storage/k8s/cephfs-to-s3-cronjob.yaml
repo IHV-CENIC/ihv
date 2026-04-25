@@ -14,7 +14,7 @@
 #     S3_ENDPOINT_URL
 #     S3_BUCKET  (optional; defaults to ihv-cenic if absent from secret)
 #
-# Manual trigger: scripts/trigger_cephfs_to_s3_now.sh
+# Manual trigger: storage/scripts/trigger_cephfs_to_s3_now.sh
 #
 # RBAC: reuses ihv-nextcloud-mirror ServiceAccount + Role from nextcloud-mirror-rbac.yaml.
 apiVersion: batch/v1

@@ -12,7 +12,7 @@
 #
 # Usage:
 #   cd /path/to/ihv-repo
-#   scripts/launchagents/install.sh
+#   storage/macos/install.sh
 #
 # After install, edit ~/.config/ihv/upload.env to set your credentials, then:
 #   launchctl kickstart gui/$(id -u)/com.ihv.s3-mount
@@ -72,7 +72,7 @@ SOURCE=misc         # subfolder label in IHV_UPLOAD/_unsorted/<date>/<SOURCE>/
 # IHV_MOUNT_POINT=${HOME}/mnt/ihv-s3   # uncomment to override mount point
 
 # CephFS WebDAV mount (com.ihv.cephfs-mount):
-# Set the values from mcp/k8s/cephfs-webdav-credentials.yaml
+# Set the values from storage/k8s/cephfs-webdav-credentials.yaml
 WEBDAV_URL=https://cephfs-ihv-cenic.nrp-nautilus.io
 WEBDAV_USER=
 WEBDAV_PASS=
@@ -137,7 +137,7 @@ Next steps:
   1. Edit credentials and paths:
        ${env_file}
      Ensure WEBDAV_URL, WEBDAV_USER, WEBDAV_PASS are filled in for the CephFS mount.
-     The K8s WebDAV server must be deployed first (mcp/k8s/cephfs-webdav.yaml).
+     The K8s WebDAV server must be deployed first (storage/k8s/cephfs-webdav.yaml).
   2. Reload the agents after editing (or they will pick up changes on next login):
        launchctl kickstart -k gui/${uid}/com.ihv.s3-mount
        launchctl kickstart -k gui/${uid}/com.ihv.cephfs-mount

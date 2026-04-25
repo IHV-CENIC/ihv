@@ -24,7 +24,7 @@ set -euo pipefail
 #   S3_BUCKET=ihv-cenic \
 #   S3_ENDPOINT_URL=https://s3-west.nrp-nautilus.io \
 #   SOURCE=gopro \
-#   ./scripts/upload_ihv_data.sh /Volumes/Field/GoPro/2026-05-01
+#   ./storage/scripts/upload_ihv_data.sh /Volumes/Field/GoPro/2026-05-01
 #
 # Ceph S3 note (Nautilus NRP):
 #   The NRP Ceph cluster requires path-style addressing and benefits from raising the

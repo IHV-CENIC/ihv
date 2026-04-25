@@ -182,8 +182,8 @@ instead of writing only to the container filesystem. The current Nautilus guidan
 
 Use the checked-in manifests instead of recreating YAML by hand:
 
-- `k8s/storage/notebook-cephfs-pvc.yaml` creates the `ihv-notebook-cephfs` claim.
-- `k8s/storage/notebook-cephfs-transfer-pod.yaml` creates a small helper pod that mounts the
+- `storage/k8s/notebook-cephfs-pvc.yaml` creates the `ihv-notebook-cephfs` claim.
+- `storage/k8s/notebook-cephfs-transfer-pod.yaml` creates a small helper pod that mounts the
   claim at `/pvc`.
 
 Recommended flow:
@@ -191,18 +191,18 @@ Recommended flow:
 1. Review and apply the PVC manifest.
 
 ```bash
-kubectl apply -f k8s/storage/notebook-cephfs-pvc.yaml
+kubectl apply -f storage/k8s/notebook-cephfs-pvc.yaml
 kubectl wait --for=jsonpath='{.status.phase}'=Bound pvc/ihv-notebook-cephfs -n ihv-cenic --timeout=120s
 kubectl get pvc ihv-notebook-cephfs -n ihv-cenic -o wide
 ```
 
-Edit `storageClassName`, `storage`, or `namespace` in `k8s/storage/notebook-cephfs-pvc.yaml`
+Edit `storageClassName`, `storage`, or `namespace` in `storage/k8s/notebook-cephfs-pvc.yaml`
 first if your cluster differs.
 
 1. Start the transfer pod that exposes the PVC at `/pvc`.
 
 ```bash
-kubectl apply -f k8s/storage/notebook-cephfs-transfer-pod.yaml
+kubectl apply -f storage/k8s/notebook-cephfs-transfer-pod.yaml
 kubectl wait --for=condition=Ready pod/ihv-notebook-cephfs-transfer -n ihv-cenic --timeout=120s
 kubectl exec -it -n ihv-cenic ihv-notebook-cephfs-transfer -- sh -lc 'df -h /pvc && ls -lah /pvc'
 ```

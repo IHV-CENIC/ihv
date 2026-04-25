@@ -4,11 +4,11 @@
 # (com.ihv.cephfs-mount LaunchAgent).  The nightly CephFS→S3 CronJob reads from the same PVC.
 #
 # Prerequisites:
-#   kubectl -n ihv-cenic apply -f mcp/k8s/cephfs-webdav-credentials.yaml  (from example)
-#   kubectl -n ihv-cenic apply -f k8s/storage/ihv-data-cephfs-pvc.yaml
+#   kubectl -n ihv-cenic apply -f storage/k8s/cephfs-webdav-credentials.yaml  (from example)
+#   kubectl -n ihv-cenic apply -f storage/k8s/ihv-data-cephfs-pvc.yaml
 #
 # Apply:
-#   kubectl -n ihv-cenic apply -f mcp/k8s/cephfs-webdav.yaml
+#   kubectl -n ihv-cenic apply -f storage/k8s/cephfs-webdav.yaml
 ---
 apiVersion: apps/v1
 kind: Deployment

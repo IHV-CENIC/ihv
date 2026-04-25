@@ -265,6 +265,16 @@ def process_media_set_for_report(
             ensure_s3_media_local=GPS_LOCALIZATION.ensure_s3_media_local,
         ),
         block_order=block_order,
+        waypoint_1_point=(
+            GPS_LOCALIZATION.first_file_gps_point(
+                media_set.media_files[0],
+                s3ctx=s3ctx,
+            )
+            if media_set.source == "m3m"
+            and media_set.mode == "folder-set"
+            and media_set.media_files
+            else None
+        ),
     )
     REPORTING_IO.append_report_set(report_text_path, set_record)
     progress.processed_sets += 1

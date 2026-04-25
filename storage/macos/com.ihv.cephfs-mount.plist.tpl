@@ -2,29 +2,30 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN"
     "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!--
-  LaunchAgent: com.ihv.s3-mount
-  Mounts s3://ihv-cenic at ~/mnt/ihv-s3 (r/w) via rclone on user login.
+  LaunchAgent: com.ihv.cephfs-mount
+  Mounts the CephFS WebDAV endpoint at ~/mnt/ihv-cephfs via rclone on user login.
 
   Prerequisites:
     - macFUSE installed: https://osxfuse.github.io
     - rclone installed (Homebrew: brew install rclone)
-    - ~/.config/ihv/upload.env exists (created by install.sh)
+    - ~/.config/ihv/upload.env contains WEBDAV_URL, WEBDAV_USER, WEBDAV_PASS
+    - Kubernetes WebDAV server running (storage/k8s/cephfs-webdav.yaml deployed)
 
   Install:
-    scripts/launchagents/install.sh
+    storage/macos/install.sh
 
   Manual load/unload:
-    launchctl bootstrap  gui/$(id -u) ~/Library/LaunchAgents/com.ihv.s3-mount.plist
-    launchctl bootout    gui/$(id -u) ~/Library/LaunchAgents/com.ihv.s3-mount.plist
+    launchctl bootstrap  gui/$(id -u) ~/Library/LaunchAgents/com.ihv.cephfs-mount.plist
+    launchctl bootout    gui/$(id -u) ~/Library/LaunchAgents/com.ihv.cephfs-mount.plist
 -->
 <plist version="1.0">
 <dict>
     <key>Label</key>
-    <string>com.ihv.s3-mount</string>
+    <string>com.ihv.cephfs-mount</string>
 
     <key>ProgramArguments</key>
     <array>
-        <string>@@REPO_ROOT@@/scripts/launchagents/run-s3-mount.sh</string>
+        <string>@@REPO_ROOT@@/storage/macos/run-cephfs-mount.sh</string>
     </array>
 
     <!-- Start on login and restart if the process crashes. -->
@@ -37,13 +38,13 @@
         <false/>
     </dict>
 
-    <!-- Throttle rapid restart loops (e.g. macFUSE not yet available). -->
+    <!-- Throttle rapid restart loops (e.g. WebDAV server not yet reachable). -->
     <key>ThrottleInterval</key>
     <integer>30</integer>
 
     <key>StandardOutPath</key>
-    <string>@@LOGS_DIR@@/ihv-s3-mount.log</string>
+    <string>@@LOGS_DIR@@/ihv-cephfs-mount.log</string>
     <key>StandardErrorPath</key>
-    <string>@@LOGS_DIR@@/ihv-s3-mount.log</string>
+    <string>@@LOGS_DIR@@/ihv-cephfs-mount.log</string>
 </dict>
 </plist>

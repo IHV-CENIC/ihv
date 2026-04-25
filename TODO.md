@@ -1,5 +1,3 @@
-<!-- working-on: trigger manual K8s sort run and verify M3M GPS parsing -->
-
 # IHV - TODO Tasklist
 
 \*\*\*\*AVOID TERMINAL COMMANDS >1024 BYTES OR PTY HOST MAY CRASH\*\*
@@ -16,31 +14,26 @@
 
 ## Pending Tasks
 
-- [x] sorting script - investigate why m3m gps metadata isn't parsed from videos; example from
-      from latest run showing no GPS hits: Set:
-      M3M/DJI_202603251213_005/DJI_20260325121532_0001_D_point0.MP4 Set created: 2026-03-25 |
-      via filename Set created filename hint: 2026-03-25 | from
-      DJI_20260325121532_0001_D_point0.MP4 Set created last-modified hint: 2026-03-26 | from
-      DJI_20260325121532_0001_D_point0.MP4 | via S3 LastModified Assigned blocks: UNKNOWN
-      Primary block: UNKNOWN Files analyzed: 1 Routing note: No GPS hits found Assignment
-      evidence: 1 direct, 0 inferred, 1 unknown Destination:
-      IHV_BLOCKS/UNKNOWN/2026-03-25/M3M/DJI_20260325121532_0001_D_point0.MP4 Filename chunks: -
-      DJI_20260325121532_0001_D_point0.MP4 -> UNKNOWN (1 file) |
-      IHV_BLOCKS/UNKNOWN/2026-03-25/M3M/DJI_20260325121532_0001_D_point0.MP4 Root cause:
-      `extract_sidecar_points` and `ensure_s3_media_local` only looked for `.gpx`/`.csv`
-      sidecars per-file, never `.srt`/`.SRT`. DJI M3M always produces a `.SRT` telemetry file.
-      Fixed in `gps_sidecar.py` and `gps_localization.py`; 3 tests added.
-  - [/] trigger a manual run and verify the gps metadata successfully parses for m3m videos
+- [x] storage - i created a storage/ folder and empty README.md; move all storage-related code
+      into that folder; consolidate all storage-related documentation into storage/README.md;
+      update all references to the new locations; this should include all code and
+      documentation related to S3, CephFS, and any other storage systems we use for field data;
+      the goal is to have a clear, organized structure for all storage-related resources in the
+      project.
 
-  - [ ] sorting script - m3m image sets should have an image taken at 'waypoint 1' at the
-        beginning of their set, which should have a gps location roughly between the h2 and i
-        blocks; update the script to always check the first image/frame of each set for gps
-        metadata (independent of the existing logic); for m3m image sets specifically, add a
-        row 'Waypoint 1?' and true/false based on whether that first image has gps metadata
-        with a location in that area; do not use this gps position for block-detection; this
-        will help us identify any m3m sets that are not being parsed correctly and may need
-        special handling, and it will also give us more confidence in the gps parsing for m3m
-        sets overall;
+- [/] sorting script - m3m image sets should have an image taken at 'waypoint 1' at the
+  beginning of their set, which should have a gps location roughly between the h2 and i blocks;
+  update the script to always check the first image/frame of each set for gps metadata
+  (independent of the existing logic); for m3m image sets specifically, add a row 'Waypoint 1?'
+  and true/false based on whether that first image has gps metadata with a location in that
+  area; do not use this gps position for block-detection; this will help us identify any m3m
+  sets that are not being parsed correctly and may need special handling, and it will also give
+  us more confidence in the gps parsing for m3m sets overall;
+  - [x] add 'start position' and 'end position' rows to each set record in the report, with the
+        gps coordinates and block of the first and last media files/video frames in the set
+        that have gps metadata; if 'waypoint 1' is true, then use the next media file for the
+        start position
+  - [/] run a manual sorting job and verify that the new report fields are generated correctly
 
 - [/] plan migration from current file backup flow (local>nextcloud>s3) to local>cephfs>s3 with
   nextcloud local folder sync as secondary mirror
@@ -64,47 +57,23 @@
     then retire the nightly-upload LaunchAgent
     - Blocker: this needs the live field Mac CephFS mount and an actual CronJob sync cycle,
       which are not available in the current workspace.
-
   - [ ] retire `ihv-nextcloud-mirror-nightly` CronJob (suspend, then delete after cutover
         confirmed); retire `com.ihv.nightly-upload` LaunchAgent once CephFS→S3 CronJob is
         stable
   - [ ] move old scripts to `scripts/legacy/`
   - [x] update README.md, mcp/README.md, splat/README.md to reflect new primary upload flow
 
-- [x] create a new standalone nerfstudio job: refer to external nerfstudio docs:
-      <https://docs.nerf.studio/>; do not use existing COLMAP runner or trainer jobs as a base;
-      use docker image ghcr.io/nerfstudio-project/nerfstudio:latest; implement a nerfstudio
-      flow that copies the specified set (jpeg images or mp4) from s3 to local scratch, runs
-      'ns-train nerfacto' with appropriate arguments to read from the local input and write to
-      the local output, then syncs the output back to s3; ensure the job is provisioned with
-      adequate cpu/gpu/storage resources; test the job with the h4/2026-01-07 images and
-      confirm it completes successfully and produces the expected output.
+- [ ] jupyter notebook for nerfstudio workflow - surface knobs for provisioning pod/running
+      with >1 gpu:
 
-- [x] create jupyter notebook for the nerfstudio workflow in the ihv-cenic Jupyterhub
-      environment for testing and development; this notebook should include steps to set up the
-      environment, prepare the input data, run the nerfstudio training, and handle the output;
-      ensure that the notebook is well-documented and can be easily adapted for different
-      datasets or configurations; wire it to use the same commands as the final job
-      implementation to ensure consistency and make it a useful tool for future testing and
-      development; this will allow for iterative development and debugging of the nerfstudio
-      workflow in a more interactive environment before finalizing the job implementation.
-      Verified the rebuilt local image and the cluster Job after fixing the JupyterLab asset
-      path mismatch in the base image. Also bumped the notebook image to `jupyterhub==5.4.4` to
-      match the Hub's patch version exactly and eliminate the redirect loop. The cluster build
-      Job now also retries pod-level failures and avoids `k8s-chase-ci-02.calit2.optiputer.net`
-      after repeated secret-mount failures. The notebook image now includes `git`, so cloning
-      the repo inside the container does not depend on runtime `apt` access. The notebook image
-      now also includes `kubectl`, and the shared shell helpers auto-bootstrap an in-cluster
-      kubeconfig from the pod service account while also downloading a cached kubectl binary on
-      demand if a live pod is still on an older image. The Nerfstudio profile now mounts the
-      pod service-account token again so that bootstrap can succeed. That keeps the notebook
-      able to submit jobs and copy `s3-credentials` without a hand-built kubeconfig.
-
-- [x] sorting script - when a 'hard' gps boundary is detected (i.e. gps metadata from
-      non-adjacent blocks), i want the script to analyze the timestamps and gps metadata
-      between those first two samples to locate exactly where the 'seam' is; if it's images,
-      first see if there is a timestamp gap, then compare the gps metadata to see if it splits
-      at that point
+      '''
+      # 1 GPU (8192 rays per GPU per batch)
+      export CUDA_VISIBLE_DEVICES=0
+      ns-train nerfacto-big --vis viewer+wandb --machine.num-devices 1 --pipeline.datamanager.train-num-rays-per-batch 4096 --data data/nerfstudio/aspen
+      # 2 GPUs (4096 rays per GPU per batch, effectively 8192 rays per batch)
+      export CUDA_VISIBLE_DEVICES=0,1
+      ns-train nerfacto --vis viewer+wandb --machine.num-devices 2 --pipeline.datamanager.train-num-rays-per-batch 4096 --data data/nerfstudio/aspen
+      '''
 
 - [/] Identify opportunities across the codebase to simplify, refactor, or remove redundant and
   overlapping functions in ways that reduce complexity and improve maintainability. Include
@@ -121,32 +90,31 @@
   structure and any resulting changes in functionality or usage. Treat this as a major,
   multi-pass effort requiring careful attention to detail to produce a clean, modern codebase
   without legacy artifacts.
-  - [x] Code quality audit — ensure there are no legacy, compatibility, migration, or fallback
-        shims or surfaces left in the codebase, and that everything is aligned directly with
-        the current implementation. Update stale references to their proper locations and clean
-        up deprecated code. If any legacy or compatibility code cannot be removed immediately,
-        clearly mark it and document the removal plan. Update documentation to remove
-        references to legacy or compatibility code and accurately reflect the current state of
-        the implementation. Update tests that still rely on legacy or compatibility paths to
-        use the modern implementation, and remove tests that are no longer relevant once old
-        code is deleted. Keep existing linter complexity caps in place during this work; do not
-        loosen thresholds or rely on ignores as a substitute for simplifying the code. Make
-        this audit thorough and systematic across code, documentation, and tests so there are
-        no lingering references to legacy or compatibility code anywhere in the project.
-  - [x] Focus on redundant and overlapping functions across the codebase, especially in areas
-        that have grown organically without enough refactoring. Consolidate where doing so
-        meaningfully reduces complexity and improves maintainability. Update callsites to the
-        simplified flows and remove the replaced code and related tests without keeping
-        fallbacks or shims. Do not avoid large refactors just because they span multiple
-        modules; those are often the highest-value opportunities and should be approached
-        methodically with a strong emphasis on quality and maintainability. Consider complexity
-        tradeoffs when choosing whether to inline small helpers, combine related helpers, or
-        split large ones. Keep default linter complexity limits unchanged throughout; no
-        cheesing by increasing caps, suppressing rules, or adding ignores instead of improving
-        the design. Keep testing rigorous, documentation current, and the overall effort
-        deliberate. This is long-term work that may require multiple passes, and it should be
-        done carefully rather than rushed so each refactor is successful and does not introduce
-        new issues.
+  - [/] Code quality audit — ensure there are no legacy, compatibility, migration, or fallback
+    shims or surfaces left in the codebase, and that everything is aligned directly with the
+    current implementation. Update stale references to their proper locations and clean up
+    deprecated code. If any legacy or compatibility code cannot be removed immediately, clearly
+    mark it and document the removal plan. Update documentation to remove references to legacy
+    or compatibility code and accurately reflect the current state of the implementation.
+    Update tests that still rely on legacy or compatibility paths to use the modern
+    implementation, and remove tests that are no longer relevant once old code is deleted. Keep
+    existing linter complexity caps in place during this work; do not loosen thresholds or rely
+    on ignores as a substitute for simplifying the code. Make this audit thorough and
+    systematic across code, documentation, and tests so there are no lingering references to
+    legacy or compatibility code anywhere in the project.
+  - [/] Focus on redundant and overlapping functions across the codebase, especially in areas
+    that have grown organically without enough refactoring. Consolidate where doing so
+    meaningfully reduces complexity and improves maintainability. Update callsites to the
+    simplified flows and remove the replaced code and related tests without keeping fallbacks
+    or shims. Do not avoid large refactors just because they span multiple modules; those are
+    often the highest-value opportunities and should be approached methodically with a strong
+    emphasis on quality and maintainability. Consider complexity tradeoffs when choosing
+    whether to inline small helpers, combine related helpers, or split large ones. Keep default
+    linter complexity limits unchanged throughout; no cheesing by increasing caps, suppressing
+    rules, or adding ignores instead of improving the design. Keep testing rigorous,
+    documentation current, and the overall effort deliberate. This is long-term work that may
+    require multiple passes, and it should be done carefully rather than rushed so each
+    refactor is successful and does not introduce new issues.
 
 - [x] splat scene namespace flow cleanup - remove the redundant global `namespace` alias in
       `splat/scripts/submit_scene.sh` and route `K8S_NAMESPACE` directly into the shared

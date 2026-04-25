@@ -14,7 +14,7 @@ set -euo pipefail
 #   export K8S_NAMESPACE=ihv-cenic
 #   export SECRET_SOURCE_NAMESPACE=$(kubectl config view --minify --output 'jsonpath={..namespace}')
 #   export S3_BUCKET=ihv-cenic
-#   ./splat/scripts/storage/set_public_read_policy.sh
+#   ./storage/scripts/set_public_read_policy.sh
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="$(cd "${here}/../.." && pwd)"
@@ -44,7 +44,7 @@ fi
 
 echo "Waiting for job to complete..." >&2
 run_rendered_k8s_job \
-	"${root}/k8s/jobs/s3-public-read-policy.job.yaml" \
+	"${root}/splat/k8s/jobs/s3-public-read-policy.job.yaml" \
 	"s3-public-read-policy.job.yaml" \
 	"${K8S_NAMESPACE}" \
 	"${job}" \

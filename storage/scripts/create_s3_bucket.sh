@@ -15,7 +15,7 @@ set -euo pipefail
 #   export K8S_NAMESPACE=ihv-cenic
 #   export SECRET_SOURCE_NAMESPACE=$(kubectl config view --minify --output 'jsonpath={..namespace}')
 #   export S3_BUCKET=my-bucket-name
-#   ./splat/scripts/storage/create_s3_bucket.sh
+#   ./storage/scripts/create_s3_bucket.sh
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="$(cd "${here}/../.." && pwd)"
@@ -29,7 +29,7 @@ run_id="$(prepare_incluster_storage_job S3_BUCKET)"
 job="s3-mkbucket-${run_id}"
 
 run_rendered_k8s_job \
-	"${root}/k8s/jobs/s3-mkbucket.job.yaml" \
+	"${root}/splat/k8s/jobs/s3-mkbucket.job.yaml" \
 	"s3-mkbucket.job.yaml" \
 	"${K8S_NAMESPACE}" \
 	"${job}" \
