@@ -118,6 +118,11 @@ After an upgrade, confirm the hub rollout with:
 kubectl -n ihv-cenic rollout status deployment/hub --timeout=120s
 ```
 
+The JupyterHub `proxy` Deployment is the configurable-http-proxy front door for the shared hub.
+If you want it refreshed automatically on the same operational cadence as the MCP/Qdrant
+restart jobs, apply [k8s/jhub-proxy-restart.yaml](k8s/jhub-proxy-restart.yaml) in `ihv-cenic`.
+It rolls `deployment/proxy` nightly at 02:00 UTC.
+
 ## Python dependencies
 
 Install the notebook packages into your active environment before opening the notebook:

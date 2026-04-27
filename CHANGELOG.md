@@ -1,5 +1,24 @@
 # Changelog
 
+## Unreleased
+
+- **Sorter set report base-record cleanup**: Consolidated the duplicated success/failure set
+  report skeleton in `scripts/ihv_sorter/set_reports.py` behind shared base-record helpers,
+  added direct regression coverage for failed-record defaults, and kept the focused reporting
+  tests plus ruff clean.
+
+- **Sort job CephFS mount**: Migrated the sort-unsorted K8s Job and CronJob from S3-download
+  mode to direct CephFS read. The `ihv-data-cephfs` PVC is now mounted at `/cephfs` in sort
+  pods; `--unsorted-root` receives a local path instead of an `s3://` URI. Renamed env var
+  `S3_SOURCE_PREFIX` → `CEPHFS_SOURCE_PATH` across `sort-unsorted-job.yaml`,
+  `sort-unsorted-cronjob.yaml`, `scripts/trigger_sort_unsorted_job.sh`, and
+  `mcp/scripts/install_sort_unsorted_cronjob.sh`. Removed now-unneeded `--s3-endpoint-url`
+  injection from the inline sort script. Updated `README.md` and `mcp/README.md` command
+  examples. Fixed a separate bug where `media_set.source` was stored with its original
+  filesystem casing (e.g. `M3M`) while comparison sites expected lowercase `m3m`, causing the
+  Waypoint 1 row to be silently omitted from M3M sort reports. Regression test added. 62 tests
+  pass.
+
 ## 2026-04-25
 
 - **Storage folder reorganization**: Consolidated all field-data storage resources into a new
@@ -14,6 +33,12 @@
   `storage/README.md` covering the full upload flow, all K8s manifests, scripts, and macOS
   LaunchAgent setup. Ruff and pytest clean (61 tests pass).
 
+- **JupyterHub proxy nightly restart**: Added
+  [notebooks/k8s/jhub-proxy-restart.yaml](notebooks/k8s/jhub-proxy-restart.yaml) to roll the
+  shared `proxy` Deployment nightly at 02:00 UTC. The proxy is the configurable-http-proxy
+  front door for the `ihv-cenic` JupyterHub and now follows the same restart-job pattern as
+  MCP/Qdrant.
+
 - **Start/end position rows in sort report**: Every set record now includes `start_position`
   and `end_position` entries (file name, lon, lat, block) derived from the first and last file
   assignments that have a per-file GPS point. For M3M sets where `waypoint_1.in_zone` is
@@ -21,7 +46,9 @@
   report text renders these as "Start position: lon, lat (Block) [filename]" and "End position:
   …" between the "Waypoint 1?" and "Destination" lines. Implemented via
   `build_set_position_records()` in `set_reports.py` and updated `reporting.py`. 11 new tests
-  added; 61 tests total pass; `ruff check` clean.
+  added; 61 tests total pass; `ruff check` clean. Verified in a live K8s sort job (103 sets,
+  `s3://ihv-cenic/_test/SORTED_2026-04-25.txt`): start/end position lines appear correctly for
+  all M3M sets with GPS metadata, with the right format, order, and block labels.
 
 - **M3M waypoint-1 check in sort report**: For M3M folder-set image sets, the sort report now
   includes a "Waypoint 1?" row indicating whether the first file in the set has GPS metadata
@@ -377,7 +404,7 @@ new test suite `tests/test_gps_seam_detection.py` (18 tests, all passing).
     sufficient disk for the uncompressed layer cache + output tar.
   - Updated `kaniko-registry-config` cluster secret to use `ordingj` credentials.
 
-## Unreleased
+## 2026-04-18
 
 - **Nerfstudio notebook submit preflight**: Added a kubectl RBAC preflight to
   [splat/scripts/submit_nerfstudio_job.sh](splat/scripts/submit_nerfstudio_job.sh) so the

@@ -92,7 +92,7 @@ def discover_sets_from_s3(
     prefix_with_slash = f"{prefix}/" if prefix else ""
     for key in s3ctx.keys:
         if prefix_with_slash and key.startswith(prefix_with_slash):
-            rel = key[len(prefix_with_slash):]
+            rel = key[len(prefix_with_slash) :]
         else:
             rel = key
         rel = rel.strip("/")
@@ -164,7 +164,7 @@ def discover_sets_from_s3(
             if _extend_sets(
                 sets,
                 build_drone_source_sets(
-                    source_name,
+                    src_lower,
                     source_root=s3ctx.virtual_root / source_name,
                     child_media_files=child_media_files,
                     loose_media=loose_media,
@@ -245,7 +245,7 @@ def discover_sets(
             if _extend_sets(
                 sets,
                 build_drone_source_sets(
-                    source_dir.name,
+                    src_lower,
                     source_root=source_dir,
                     child_media_files=child_media_files,
                     loose_media=loose_media,

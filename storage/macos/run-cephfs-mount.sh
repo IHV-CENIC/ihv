@@ -45,9 +45,18 @@ mkdir -p "${MOUNT_POINT}"
 
 # If a previous mount is lingering (e.g. after a crash), force-unmount it so
 # the fresh rclone mount can take over.
+#
+# NOTE: On macOS, 'diskutil unmount force' resolves paths through FUSE mounts
+# to the underlying APFS volume, which prevents it from unmounting zombie FUSE
+# mounts.  Use 'umount -f' directly on the path, with sudo as fallback for
+# zombie mounts where the FUSE daemon has already died.  Never use
+# 'launchctl kickstart -k' to restart this agent — use 'launchctl stop' first
+# to let rclone exit cleanly, then 'launchctl start'.
 if mount | grep -qF " ${MOUNT_POINT} "; then
     echo "Unmounting stale mount at ${MOUNT_POINT}" >&2
-    diskutil unmount force "${MOUNT_POINT}" 2>/dev/null || true
+    if ! umount -f "${MOUNT_POINT}" 2>/dev/null; then
+        sudo umount -f "${MOUNT_POINT}" 2>/dev/null || true
+    fi
     sleep 2
 fi
 
@@ -63,6 +72,7 @@ export RCLONE_WEBDAV_PASS="$(rclone obscure "${WEBDAV_PASS}")"
 exec rclone mount \
     ":webdav:" \
     "${MOUNT_POINT}" \
+    --volname "ihv-cephfs" \
     --vfs-cache-mode writes \
     --vfs-cache-max-size 2G \
     --vfs-write-back 5s \

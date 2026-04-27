@@ -255,7 +255,7 @@ Create a bucket (if you don’t already have one):
 export K8S_NAMESPACE=<namespace>
 export S3_BUCKET=<your-bucket-name>
 
-./splat/scripts/storage/create_s3_bucket.sh
+./storage/scripts/create_s3_bucket.sh
 ```
 
 ### 3) Create COLMAP preset ConfigMap
@@ -865,16 +865,16 @@ submission scripts.
 
 ### Working with S3 storage locally
 
-The S3 bucket mount helpers under `splat/scripts/storage/` are shared operational tooling, so
-the canonical setup, mount, unmount, and macOS recovery notes now live in the repository root
+The S3 bucket mount helpers under `storage/scripts/` are shared operational tooling, so the
+canonical setup, mount, unmount, and macOS recovery notes now live in the repository root
 README: [../README.md](../README.md#working-with-s3-storage-locally).
 
 Use those instructions when mounting import/export prefixes or the full bucket locally for file
 inspection, manual transfers, or ad hoc artifact review.
 
-Internally, `splat/scripts/storage/mount_s3_local.sh` now keeps the operator-facing CLI,
-default handling, and backend selection while the backend-specific mount execution lives in
-`splat/scripts/storage/mount_s3_rclone.sh` and `splat/scripts/storage/mount_s3_s3fs.sh`.
+Internally, `storage/scripts/mount_s3_local.sh` now keeps the operator-facing CLI, default
+handling, and backend selection while the backend-specific mount execution lives in
+`storage/scripts/mount_s3_rclone.sh` and `storage/scripts/mount_s3_s3fs.sh`.
 
 Why this works:
 
@@ -897,19 +897,19 @@ ps aux | rg '[r]clone mount|mount_macfuse .*ihv-cenic'
 
 ```bash
 export MOUNT_POINT=/mnt/my-s3-bucket
-./splat/scripts/storage/mount_s3_local.sh --mode import-export
+./storage/scripts/mount_s3_local.sh --mode import-export
 
 # For rclone mounts, override MOUNT_ROOT/MOUNT_IMPORT/MOUNT_EXPORT instead:
 #   export MOUNT_ROOT=/mnt/my-s3-bucket
 #   export MOUNT_IMPORT=/mnt/my-s3-bucket/import
 #   export MOUNT_EXPORT=/mnt/my-s3-bucket/export
-#   ./splat/scripts/storage/mount_s3_local.sh --mode import-export
+#   ./storage/scripts/mount_s3_local.sh --mode import-export
 
 # Optional macOS Finder display names (rclone --volname):
 #   export MOUNT_VOLNAME=ihv-cenic
 #   export MOUNT_IMPORT_VOLNAME=ihv-cenic-import
 #   export MOUNT_EXPORT_VOLNAME=ihv-cenic-export
-#   ./splat/scripts/storage/mount_s3_local.sh --mode root --use-rclone --volname ihv-cenic
+#   ./storage/scripts/mount_s3_local.sh --mode root --use-rclone --volname ihv-cenic
 
 # Optional caching controls (aggressive defaults are already enabled):
 #   export RCLONE_DIR_CACHE_TIME=15m

@@ -154,13 +154,7 @@ def test_check_registry_access_uses_shared_runner(monkeypatch, capsys):
         "data": {
             ".dockerconfigjson": base64.b64encode(
                 json.dumps(
-                    {
-                        "auths": {
-                            "gitlab-registry.nrp-nautilus.io": {
-                                "password": "token-value"
-                            }
-                        }
-                    }
+                    {"auths": {"gitlab-registry.nrp-nautilus.io": {"password": "token-value"}}}
                 ).encode("utf-8")
             ).decode("utf-8")
         }
@@ -182,18 +176,20 @@ def test_check_registry_access_uses_shared_runner(monkeypatch, capsys):
         check_registry_access,
         "fetch",
         lambda url, token: (
-            200,
-            json.dumps(
-                {
-                    "id": 42,
-                    "path_with_namespace": "ihv-cenic/ihv",
-                    "container_registry_enabled": True,
-                    "container_registry_access_level": "enabled",
-                }
-            ),
-        )
-        if url.endswith("/projects/ihv-cenic%2Fihv")
-        else (200, json.dumps([{"path": "repo", "status": "ready", "location": "loc"}])),
+            (
+                200,
+                json.dumps(
+                    {
+                        "id": 42,
+                        "path_with_namespace": "ihv-cenic/ihv",
+                        "container_registry_enabled": True,
+                        "container_registry_access_level": "enabled",
+                    }
+                ),
+            )
+            if url.endswith("/projects/ihv-cenic%2Fihv")
+            else (200, json.dumps([{"path": "repo", "status": "ready", "location": "loc"}]))
+        ),
     )
 
     cfg = check_registry_access.get_secret_config()

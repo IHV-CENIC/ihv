@@ -1,3 +1,5 @@
+<!-- working-on: Identify opportunities across the codebase to simplify, refactor, or remove redundant and overlapping functions in ways that reduce complexity and improve maintainability. -->
+
 # IHV - TODO Tasklist
 
 \*\*\*\*AVOID TERMINAL COMMANDS >1024 BYTES OR PTY HOST MAY CRASH\*\*
@@ -14,26 +16,8 @@
 
 ## Pending Tasks
 
-- [x] storage - i created a storage/ folder and empty README.md; move all storage-related code
-      into that folder; consolidate all storage-related documentation into storage/README.md;
-      update all references to the new locations; this should include all code and
-      documentation related to S3, CephFS, and any other storage systems we use for field data;
-      the goal is to have a clear, organized structure for all storage-related resources in the
-      project.
-
-- [/] sorting script - m3m image sets should have an image taken at 'waypoint 1' at the
-  beginning of their set, which should have a gps location roughly between the h2 and i blocks;
-  update the script to always check the first image/frame of each set for gps metadata
-  (independent of the existing logic); for m3m image sets specifically, add a row 'Waypoint 1?'
-  and true/false based on whether that first image has gps metadata with a location in that
-  area; do not use this gps position for block-detection; this will help us identify any m3m
-  sets that are not being parsed correctly and may need special handling, and it will also give
-  us more confidence in the gps parsing for m3m sets overall;
-  - [x] add 'start position' and 'end position' rows to each set record in the report, with the
-        gps coordinates and block of the first and last media files/video frames in the set
-        that have gps metadata; if 'waypoint 1' is true, then use the next media file for the
-        start position
-  - [/] run a manual sorting job and verify that the new report fields are generated correctly
+- [x] sorting script - revise the job to mount the cephfs volume instead of copying from s3
+      bucket so script can read files directly; run a manual sort and verify
 
 - [/] plan migration from current file backup flow (local>nextcloud>s3) to local>cephfs>s3 with
   nextcloud local folder sync as secondary mirror
@@ -115,17 +99,12 @@
     documentation current, and the overall effort deliberate. This is long-term work that may
     require multiple passes, and it should be done carefully rather than rushed so each
     refactor is successful and does not introduce new issues.
-
-- [x] splat scene namespace flow cleanup - remove the redundant global `namespace` alias in
-      `splat/scripts/submit_scene.sh` and route `K8S_NAMESPACE` directly into the shared
-      runner/apply helpers where needed, preserve the current secret sync and apply behavior,
-      and keep the focused splat helper regression slice green. - Operational note: the
-      `20260414-rebuild3` publish attempt later hit a registry-side HTTP 500 during blob
-      upload; if the source pod is deleted before the relay Job finishes, a replacement pod
-      will be stuck in `PodInitializing` because it can no longer re-read
-      `/workspace/image.tar` from the source. Keep the source pod alive until the relay Job
-      completes, or stage the tarball on a PVC if retries are needed. Note recorded in
-      `notebooks/k8s/build-nerfstudio-jupyterhub.job.yaml`.
+    - [x] Consolidated the duplicated success/failure set report skeleton in
+          `scripts/ihv_sorter/set_reports.py` into shared base-record helpers and added direct
+          regression coverage for failed-record defaults.
+    - Placeholder scan: remaining matches are historical changelog text, documented manifest or
+      template placeholders, package-lock content, tmp debug stubs, and already-deferred splat
+      TODO notes; none are actionable in this sorter report refactor pass.
 
 - [x] add sphinx/google-style docstrings to all modules, classes, and functions across the
       codebase; ensure that all functions and classes have clear and comprehensive docstrings

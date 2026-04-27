@@ -311,7 +311,7 @@ rclone mount ":s3,provider=Other,endpoint='https://s3-west.nrp-nautilus.io',anon
 - Formatting dependencies: `npm install`
 - Verify GitLab auth without pushing: `VERIFY_ONLY=1 bash scripts/gitlab_push_https.sh`
 - Trigger the in-cluster unsorted-media sorter:
-  `NAMESPACE=ihv-cenic S3_BUCKET=ihv-cenic S3_SOURCE_PREFIX=IHV_UPLOAD/_unsorted S3_OUTPUT_PREFIX=_test SAMPLE_DENSITY=10 FOLDER_DENSITY=10 bash scripts/trigger_sort_unsorted_job.sh`
+  `NAMESPACE=ihv-cenic S3_BUCKET=ihv-cenic CEPHFS_SOURCE_PATH=IHV_UPLOAD/_unsorted S3_OUTPUT_PREFIX=_test SAMPLE_DENSITY=10 FOLDER_DENSITY=10 bash scripts/trigger_sort_unsorted_job.sh`
 
 ## Validation
 
@@ -464,7 +464,7 @@ Concrete manual run command:
 ```bash
 NAMESPACE=ihv-cenic \
 S3_BUCKET=ihv-cenic \
-S3_SOURCE_PREFIX=IHV_UPLOAD/_unsorted \
+CEPHFS_SOURCE_PATH=IHV_UPLOAD/_unsorted \
 S3_OUTPUT_PREFIX=_test \
 SAMPLE_DENSITY=10 \
 FOLDER_DENSITY=10 \

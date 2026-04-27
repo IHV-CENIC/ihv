@@ -20,6 +20,7 @@ from ihv_sorter.set_report_ranges import (
 # Helpers
 # ---------------------------------------------------------------------------
 
+
 def _asgn(
     name: str,
     block: str,
@@ -43,6 +44,7 @@ BLOCK_ORDER = {"A": 0, "B": 2, "C": 4, "D": 6}
 # ---------------------------------------------------------------------------
 # haversine_dist_m
 # ---------------------------------------------------------------------------
+
 
 class TestHaversineDistM:
     def test_same_point_is_zero(self) -> None:
@@ -72,6 +74,7 @@ class TestHaversineDistM:
 # _locate_seam_boundary
 # ---------------------------------------------------------------------------
 
+
 class TestLocateSeamBoundary:
     def test_gps_jump_detected_at_single_pair(self) -> None:
         asgns = [
@@ -89,7 +92,7 @@ class TestLocateSeamBoundary:
         asgns = [
             _asgn("a.jpg", "A", gps=(-122.40, 38.50)),
             _asgn("b.jpg", "UNKNOWN", gps=(-122.39, 38.50)),  # small jump
-            _asgn("c.jpg", "B", gps=(-121.80, 38.50)),        # large jump
+            _asgn("c.jpg", "B", gps=(-121.80, 38.50)),  # large jump
         ]
         result = _locate_seam_boundary(asgns, 0, 2, media_files=None)
         assert result["gps_seam_before"] == "b.jpg"
@@ -118,9 +121,7 @@ class TestLocateSeamBoundary:
             _asgn("a.jpg", "A"),
             _asgn("b.jpg", "B"),
         ]
-        result = _locate_seam_boundary(
-            asgns, 0, 1, media_files=[file_a, file_b]
-        )
+        result = _locate_seam_boundary(asgns, 0, 1, media_files=[file_a, file_b])
         assert result["timestamp_seam_before"] == "a.jpg"
         assert result["timestamp_seam_after"] == "b.jpg"
         assert result["timestamp_gap_s"] == pytest.approx(300.0, abs=1.0)
@@ -147,9 +148,7 @@ class TestLocateSeamBoundary:
             _asgn("missing.jpg", "B"),
         ]
         # Should not raise even though "missing.jpg" is absent from media_files
-        result = _locate_seam_boundary(
-            asgns, 0, 1, media_files=[existing]
-        )
+        result = _locate_seam_boundary(asgns, 0, 1, media_files=[existing])
         assert "timestamp_seam_before" not in result
 
     def test_from_equals_to_returns_empty(self) -> None:
@@ -161,6 +160,7 @@ class TestLocateSeamBoundary:
 # ---------------------------------------------------------------------------
 # build_folder_gps_seam_summary
 # ---------------------------------------------------------------------------
+
 
 class TestBuildFolderGpsSeamSummary:
     def test_no_seam_when_block_order_is_none(self) -> None:
@@ -232,9 +232,7 @@ class TestBuildFolderGpsSeamSummary:
             _asgn("a.jpg", "A", gps=(-122.40, 38.50)),
             _asgn("b.jpg", "C", gps=(-122.00, 38.50)),
         ]
-        result = build_folder_gps_seam_summary(
-            asgns, BLOCK_ORDER, [file_a, file_b]
-        )
+        result = build_folder_gps_seam_summary(asgns, BLOCK_ORDER, [file_a, file_b])
         assert result is not None
         analysis = result["seam_analysis"]
         assert analysis.get("timestamp_gap_s") == pytest.approx(600.0, abs=1.0)

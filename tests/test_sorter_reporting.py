@@ -30,6 +30,65 @@ def test_build_set_report_lines_includes_failed_set() -> None:
     ]
 
 
+def test_build_failed_set_report_record_uses_complete_default_shape(tmp_path: Path) -> None:
+    unsorted_root = tmp_path / "unsorted"
+    set_path = unsorted_root / "I360" / "set-1"
+    set_path.mkdir(parents=True)
+    media_set = MediaSet(
+        source="I360",
+        mode="i360-video-set",
+        set_path=set_path,
+        media_files=[set_path / "file-1.insv"],
+    )
+
+    first = set_reports.build_failed_set_report_record(
+        media_set,
+        unsorted_root=unsorted_root,
+        error=RuntimeError("download failed"),
+    )
+    second = set_reports.build_failed_set_report_record(
+        media_set,
+        unsorted_root=unsorted_root,
+        error=RuntimeError("metadata failed"),
+    )
+
+    assert first["set"] == "I360/set-1"
+    assert first["status"] == "failed"
+    assert first["error"] == "download failed"
+    assert first["assigned_blocks"] == "UNKNOWN"
+    assert first["primary_block"] == "UNKNOWN"
+    assert first["files_analyzed"] == 0
+    assert first["set_date"] == ""
+    assert first["destination"] == ""
+    assert first["routing_note"] == ""
+    assert first["gps_seam"] is None
+    assert first["filename_chunks"] == []
+    assert first["assignment_stats"] == {
+        "direct_assignments": 0,
+        "inferred_assignments": 0,
+        "unknown_assignments": 0,
+    }
+    assert first["inferred_assignments"] == 0
+    assert first["nearest_unknown_block"] is None
+    assert set(first["set_created"]) == {
+        "date",
+        "resolved_via",
+        "metadata_date",
+        "metadata_source",
+        "metadata_file",
+        "filename_date",
+        "filename_source",
+        "filename_file",
+        "last_modified_date",
+        "last_modified_source",
+        "last_modified_file",
+        "discrepancy_note",
+    }
+    assert first["set_created"] is not second["set_created"]
+    assert first["filename_chunks"] is not second["filename_chunks"]
+    assert first["assignment_stats"] is not second["assignment_stats"]
+
+
 def test_process_discovered_sets_continues_after_one_failure(
     tmp_path: Path,
     monkeypatch,
@@ -262,6 +321,31 @@ def test_build_set_report_record_no_waypoint1_for_non_m3m_set(
     assert "waypoint_1" not in record
 
 
+def test_build_set_report_record_waypoint1_present_when_source_is_uppercase_m3m(
+    tmp_path: Path,
+) -> None:
+    # Regression: scan_discovery used to pass source_dir.name (e.g. "M3M") directly,
+    # so the == "m3m" check never matched and waypoint_1 was silently omitted.
+    (tmp_path / "M3M" / "set1").mkdir(parents=True)
+    media_set = MediaSet(
+        source="M3M",
+        mode="folder-set",
+        set_path=tmp_path / "M3M" / "set1",
+        media_files=[tmp_path / "M3M" / "set1" / "DJI_0001.JPG"],
+    )
+
+    record = set_reports.build_set_report_record(
+        tmp_path,
+        media_set,
+        [_minimal_m3m_assignment()],
+        _minimal_date_info(),
+        waypoint_1_point=(-122.899, 38.455),
+    )
+
+    # With "M3M" source the waypoint_1 block should still be populated
+    assert "waypoint_1" in record
+
+
 # ---------------------------------------------------------------------------
 # build_set_report_lines — waypoint_1 text output
 # ---------------------------------------------------------------------------
@@ -349,9 +433,7 @@ def test_build_set_position_records_skips_first_for_start_when_flag_set() -> Non
         _m3m_assignment_with_gps("DJI_0003.JPG", -122.902, 38.456, "H"),
     ]
 
-    start, end = set_reports.build_set_position_records(
-        assignments, skip_first_for_start=True
-    )
+    start, end = set_reports.build_set_position_records(assignments, skip_first_for_start=True)
 
     assert start is not None
     assert start["file"] == "DJI_0002.JPG"
@@ -373,9 +455,7 @@ def test_build_set_position_records_uses_only_entry_when_skip_and_single() -> No
     """With skip_first_for_start=True but only one GPS entry, still use it."""
     assignments = [_m3m_assignment_with_gps("DJI_0001.JPG", -122.900, 38.454, "F")]
 
-    start, end = set_reports.build_set_position_records(
-        assignments, skip_first_for_start=True
-    )
+    start, end = set_reports.build_set_position_records(assignments, skip_first_for_start=True)
 
     assert start is not None
     assert start["file"] == "DJI_0001.JPG"
@@ -529,4 +609,3 @@ def test_build_set_report_lines_positions_appear_between_waypoint1_and_destinati
     dest_idx = next(i for i, ln in enumerate(lines) if ln.startswith("Destination:"))
 
     assert waypoint_idx < start_idx < end_idx < dest_idx
-

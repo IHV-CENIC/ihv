@@ -219,12 +219,12 @@ def folder_sidecar_rel_paths(
     candidates: list[str] = []
     for key in s3ctx.keys:
         if s3ctx.prefix and key.startswith(f"{s3ctx.prefix}/"):
-            rel = key[len(s3ctx.prefix) + 1:]
+            rel = key[len(s3ctx.prefix) + 1 :]
         else:
             rel = key
         if folder_prefix and not rel.startswith(folder_prefix):
             continue
-        tail = rel[len(folder_prefix):] if folder_prefix else rel
+        tail = rel[len(folder_prefix) :] if folder_prefix else rel
         if "/" in tail:
             continue
         if Path(tail).suffix.lower() in SIDECAR_POINT_EXTS:

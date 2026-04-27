@@ -88,9 +88,7 @@ def main() -> int:
     max_points = max(0, args.max_points_per_file)
 
     try:
-        previous_report = SCAN_INVENTORY.load_json_report(
-            output_paths.previous_json_path
-        )
+        previous_report = SCAN_INVENTORY.load_json_report(output_paths.previous_json_path)
 
         # Clear and seed the report immediately so progress is visible from the start.
         REPORTING_IO.write_report_header(

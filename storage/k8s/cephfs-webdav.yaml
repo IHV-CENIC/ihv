@@ -78,7 +78,7 @@ spec:
                   # probe uses a fixed header; value must be base64("user:pass") of the
                   # credentials from the secret — update after changing credentials.
                   # Generate: echo -n 'user:pass' | base64
-                  value: "Basic cGxhY2Vob2xkZXI="
+                  value: "Basic aWh2LWNlcGhzOkBOUlAxMjNpaHY="
             initialDelaySeconds: 10
             periodSeconds: 30
             timeoutSeconds: 5

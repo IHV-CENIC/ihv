@@ -270,7 +270,7 @@ def process_media_set_for_report(
                 media_set.media_files[0],
                 s3ctx=s3ctx,
             )
-            if media_set.source == "m3m"
+            if media_set.source.lower() == "m3m"
             and media_set.mode == "folder-set"
             and media_set.media_files
             else None

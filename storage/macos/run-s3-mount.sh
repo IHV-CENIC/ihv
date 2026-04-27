@@ -38,19 +38,29 @@ mkdir -p "${MOUNT_POINT}"
 
 # If a previous mount is lingering (e.g. after a crash), force-unmount it so
 # the fresh rclone mount can take over.
+#
+# NOTE: 'diskutil unmount force' resolves paths through FUSE mounts to the
+# underlying APFS volume — wrong for FUSE cleanup.  Use 'umount -f' directly.
 if mount | grep -qF " ${MOUNT_POINT} "; then
     echo "Unmounting stale mount at ${MOUNT_POINT}" >&2
-    diskutil unmount force "${MOUNT_POINT}" 2>/dev/null || true
+    if ! umount -f "${MOUNT_POINT}" 2>/dev/null; then
+        sudo umount -f "${MOUNT_POINT}" 2>/dev/null || true
+    fi
     sleep 2
 fi
 
 echo "Mounting s3://${S3_BUCKET} → ${MOUNT_POINT}" >&2
 
-# Use an on-the-fly rclone remote (no rclone.conf needed).
-# --s3-env-auth lets rclone pick up AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY.
+# Pass S3 backend config via env vars to avoid the ':' in the endpoint URL
+# being misinterpreted as a path delimiter in the rclone connection string.
+export RCLONE_S3_PROVIDER="Ceph"
+export RCLONE_S3_ENV_AUTH="true"
+export RCLONE_S3_ENDPOINT="${S3_ENDPOINT_URL}"
+
 exec rclone mount \
-    ":s3,provider=Ceph,env_auth=true,endpoint=${S3_ENDPOINT_URL}:${S3_BUCKET}" \
+    ":s3:${S3_BUCKET}" \
     "${MOUNT_POINT}" \
+    --volname "ihv-s3" \
     --vfs-cache-mode writes \
     --vfs-cache-max-size 2G \
     --vfs-write-back 5s \

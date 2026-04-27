@@ -16,7 +16,6 @@ from pathlib import Path
 from typing import SupportsFloat
 
 
-
 def append_point(
     points: list[tuple[float, float]],
     *,

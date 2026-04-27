@@ -24,7 +24,7 @@
 
     <key>ProgramArguments</key>
     <array>
-        <string>@@REPO_ROOT@@/storage/macos/run-s3-mount.sh</string>
+        <string>@@SCRIPTS_DIR@@/run-s3-mount.sh</string>
     </array>
 
     <!-- Start on login and restart if the process crashes. -->
