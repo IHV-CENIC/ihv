@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
-# Nightly upload: mirror LOCAL_DIR → S3 via upload_ihv_data.sh.
+# Nightly backup: mirror the local backup volume → S3 via upload_ihv_data.sh.
 #
 # Called by the com.ihv.nightly-upload LaunchAgent at 02:00 daily.
 # Credentials and path configuration are sourced from ~/.config/ihv/upload.env.
 #
 # Env vars read from ~/.config/ihv/upload.env:
-#   LOCAL_DIR                — directory to upload (required)
+#   LOCAL_DIR                — directory to upload (default: /Volumes/ihv-studio-ext)
 #   S3_BUCKET                — bucket name (default: ihv-cenic)
 #   S3_ENDPOINT_URL          — Ceph endpoint (default: https://s3-west.nrp-nautilus.io)
 #   AWS_ACCESS_KEY_ID        — S3 access key (required)
 #   AWS_SECRET_ACCESS_KEY    — S3 secret key (required)
-#   SOURCE                   — source label subfolder in S3 (default: misc)
-#   UPLOAD_DATE              — date partition override (default: today YYYY-MM-DD)
+#   S3_PREFIX                — optional destination prefix inside the bucket
+#   DELETE_REMOVED           — set to 1 to delete S3 objects missing locally
 
 set -euo pipefail
 

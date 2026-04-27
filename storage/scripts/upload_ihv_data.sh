@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Upload a local directory to IHV's primary S3 staging area.
+# Back up a local filesystem tree to IHV's primary S3 bucket.
 #
-# This is the general-purpose field-data upload script for the local → S3 → Nextcloud flow.
-# It writes all files (no file-type filter) to:
-#   s3://<S3_BUCKET>/IHV_UPLOAD/_unsorted/<UPLOAD_DATE>/<SOURCE>/
+# This is the local-machine side of the local → S3 → CephFS flow. By default it backs up the
+# external "ihv-studio-ext" volume mounted at /Volumes/ihv-studio-ext to the root of the
+# existing S3 bucket. Set S3_PREFIX to back up under a bucket prefix instead.
 #
 # Required env vars:
 #   S3_BUCKET              — target bucket (e.g. ihv-cenic)
@@ -15,16 +15,20 @@ set -euo pipefail
 # Optional env vars:
 #   S3_ENDPOINT_URL        — override endpoint (recommended for laptop uploads;
 #                            e.g. https://s3-west.nrp-nautilus.io)
-#   UPLOAD_DATE            — override upload date partition (default: today, YYYY-MM-DD)
-#   SOURCE                 — logical source name subfolder (default: misc)
+#   LOCAL_DIR              — source directory (default: /Volumes/ihv-studio-ext)
+#   S3_PREFIX              — optional destination prefix inside the bucket (default: bucket root)
+#   DELETE_REMOVED         — set to 1 to delete S3 objects missing locally (default: 0)
 #   DRY_RUN                — set to 1 to print the aws command without executing it
-#   LOCAL_DIR              — source directory (alternative to positional argument)
+#   EXPECTED_VOLUME_DEVICE — macOS disk identifier to verify when diskutil exists
+#                            (default: disk5s2)
+#   EXPECTED_VOLUME_NAME   — macOS volume name to verify when diskutil exists
+#                            (default: ihv-studio-ext)
+#   SKIP_VOLUME_CHECK      — set to 1 to skip diskutil device/name verification
 #
 # Example:
 #   S3_BUCKET=ihv-cenic \
 #   S3_ENDPOINT_URL=https://s3-west.nrp-nautilus.io \
-#   SOURCE=gopro \
-#   ./storage/scripts/upload_ihv_data.sh /Volumes/Field/GoPro/2026-05-01
+#   ./storage/scripts/upload_ihv_data.sh
 #
 # Ceph S3 note (Nautilus NRP):
 #   The NRP Ceph cluster requires path-style addressing and benefits from raising the
@@ -40,23 +44,53 @@ fi
 : "${AWS_ACCESS_KEY_ID:?AWS_ACCESS_KEY_ID is required}"
 : "${AWS_SECRET_ACCESS_KEY:?AWS_SECRET_ACCESS_KEY is required}"
 
-local_dir="${LOCAL_DIR:-${1:-}}"
-if [[ -z "${local_dir}" ]]; then
-    echo "Usage: $0 <local-dir>" >&2
-    echo "  or:  LOCAL_DIR=<path> $0" >&2
-    exit 2
-fi
+local_dir="${1:-${LOCAL_DIR:-/Volumes/ihv-studio-ext}}"
 
 if [[ ! -d "${local_dir}" ]]; then
     echo "Local directory not found: ${local_dir}" >&2
     exit 2
 fi
 
-UPLOAD_DATE="${UPLOAD_DATE:-$(date +%Y-%m-%d)}"
-SOURCE="${SOURCE:-misc}"
+verify_expected_volume() {
+    local info expected_device expected_name
 
-upload_prefix="IHV_UPLOAD/_unsorted/${UPLOAD_DATE}/${SOURCE}"
-dst="s3://${S3_BUCKET%/}/${upload_prefix}/"
+    if [[ "${SKIP_VOLUME_CHECK:-0}" == "1" ]]; then
+        return 0
+    fi
+    if ! command -v diskutil >/dev/null 2>&1; then
+        return 0
+    fi
+
+    expected_device="${EXPECTED_VOLUME_DEVICE:-disk5s2}"
+    expected_name="${EXPECTED_VOLUME_NAME:-ihv-studio-ext}"
+    info="$(diskutil info "${local_dir}" 2>/dev/null || true)"
+    if [[ -z "${info}" ]]; then
+        echo "Could not verify volume with diskutil: ${local_dir}" >&2
+        echo "Set SKIP_VOLUME_CHECK=1 to bypass this guard." >&2
+        exit 2
+    fi
+    if ! grep -q "Device Identifier:[[:space:]]*${expected_device}" <<<"${info}"; then
+        echo "Unexpected backup volume device for ${local_dir}; expected ${expected_device}." >&2
+        echo "Set EXPECTED_VOLUME_DEVICE or SKIP_VOLUME_CHECK=1 if this is intentional." >&2
+        exit 2
+    fi
+    if ! grep -q "Volume Name:[[:space:]]*${expected_name}" <<<"${info}"; then
+        echo "Unexpected backup volume name for ${local_dir}; expected ${expected_name}." >&2
+        echo "Set EXPECTED_VOLUME_NAME or SKIP_VOLUME_CHECK=1 if this is intentional." >&2
+        exit 2
+    fi
+}
+
+verify_expected_volume
+
+s3_prefix="${S3_PREFIX:-}"
+s3_prefix="${s3_prefix#/}"
+s3_prefix="${s3_prefix%/}"
+if [[ -n "${s3_prefix}" ]]; then
+    dst="s3://${S3_BUCKET%/}/${s3_prefix}/"
+else
+    dst="s3://${S3_BUCKET%/}/"
+fi
 
 export AWS_EC2_METADATA_DISABLED="${AWS_EC2_METADATA_DISABLED:-true}"
 export AWS_DEFAULT_REGION="${AWS_DEFAULT_REGION:-us-east-1}"
@@ -92,11 +126,17 @@ if [[ -n "${S3_ENDPOINT_URL:-}" ]]; then
     endpoint_args=(--endpoint-url "$S3_ENDPOINT_URL")
 fi
 
+delete_args=()
+if [[ "${DELETE_REMOVED:-0}" == "1" ]]; then
+    delete_args=(--delete)
+fi
+
 sync_cmd=(
     aws "${endpoint_args[@]}" s3 sync
     --only-show-errors
     --exclude ".DS_Store"
     --exclude "*.DS_Store"
+    "${delete_args[@]}"
     "${local_dir%/}/"
     "${dst}"
 )

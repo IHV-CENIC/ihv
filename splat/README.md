@@ -3,11 +3,12 @@
 This repo is a framework for running a reproducible, per-scene pipeline on the NRP/Nautilus
 Kubernetes cluster:
 
-- upload field data to CephFS (`~/mnt/ihv-cephfs` on the field Mac → K8s CronJob
-  `ihv-cephfs-to-s3-nightly` → `s3://ihv-cenic/`) — mostly image and video data collected from
+- back up field data from the macOS external volume
+  (`/Volumes/ihv-studio-ext`, `disk5s2`) to `s3://ihv-cenic/`, then mirror S3 into CephFS with
+  the K8s CronJob `ihv-s3-to-cephfs-nightly` — mostly image and video data collected from
   various sources (mavic m3m and hero mini drones, insta360 camera) - organized by
-  block/date/source; Nextcloud is a secondary mirror handled by an existing local-folder sync
-  utility
+  block/date/source; keep the existing Nextcloud mirror active until the S3 backup path is
+  verified
   - allow for manual processing of new/existing data
 - process new sets with COLMAP (SfM) to produce cameras/poses + (optional) undistorted images
   for 3d gaussian splatting

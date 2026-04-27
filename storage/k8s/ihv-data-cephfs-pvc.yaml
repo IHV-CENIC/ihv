@@ -2,7 +2,7 @@
 #
 # Mounted r/w in:
 #   - storage/k8s/cephfs-webdav.yaml   — rclone WebDAV server (exposes PVC to macOS field machine)
-#   - storage/k8s/cephfs-to-s3-cronjob.yaml — nightly CephFS→S3 sync
+#   - storage/k8s/s3-to-cephfs-cronjob.yaml — nightly S3→CephFS sync
 #
 # accessModes: ReadWriteMany allows simultaneous mount by WebDAV pod and CronJob pod.
 #

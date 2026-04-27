@@ -10,6 +10,7 @@ import argparse
 import datetime as dt
 import json
 import os
+import shutil
 import sys
 import tempfile
 from pathlib import Path
@@ -377,22 +378,6 @@ def validate_sorter_paths(
         raise SystemExit(f"KML dir not found: {kml_dir}")
 
 
-def shutil_which(cmd: str) -> str | None:
-    """Resolve an executable by scanning the current ``PATH``.
-
-    Args:
-        cmd: Command name to locate.
-
-    Returns:
-        The resolved executable path, or ``None`` when not found.
-    """
-    for path_dir in os.environ.get("PATH", "").split(os.pathsep):
-        candidate = Path(path_dir) / cmd
-        if candidate.is_file() and os.access(candidate, os.X_OK):
-            return str(candidate)
-    return None
-
-
 def resolve_exiftool_runtime(
     exiftool_arg: str | None,
     *,
@@ -407,7 +392,7 @@ def resolve_exiftool_runtime(
     Returns:
         The resolved exiftool runtime configuration.
     """
-    exiftool_path = exiftool_arg or shutil_which("exiftool")
+    exiftool_path = exiftool_arg or shutil.which("exiftool")
     if exiftool_path is None:
         fallback = Path("/opt/homebrew/bin/exiftool")
         if fallback.is_file() and os.access(fallback, os.X_OK):
@@ -456,6 +441,5 @@ __all__ = [
     "resolve_exiftool_runtime",
     "resolve_sorter_input_context",
     "resolve_sorter_sources",
-    "shutil_which",
     "validate_sorter_paths",
 ]

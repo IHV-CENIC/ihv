@@ -4,6 +4,7 @@
 # Sets up:
 #   com.ihv.s3-mount     — mounts s3://ihv-cenic at ~/mnt/ihv-s3 on login (r/w via rclone)
 #   com.ihv.cephfs-mount — mounts CephFS WebDAV at ~/mnt/ihv-cephfs on login (r/w via rclone)
+#   com.ihv.nightly-upload — backs up /Volumes/ihv-studio-ext to S3 at 02:00
 #
 # Run once on the target Mac after cloning the repo.  Re-running is safe; it
 # will reload existing agents and update the plists if the repo path changed.
@@ -15,6 +16,7 @@
 # After install, edit ~/.config/ihv/upload.env to set your credentials, then:
 #   launchctl kickstart gui/$(id -u)/com.ihv.s3-mount
 #   launchctl kickstart gui/$(id -u)/com.ihv.cephfs-mount
+#   launchctl kickstart -k gui/$(id -u)/com.ihv.nightly-upload
 
 set -euo pipefail
 
@@ -30,6 +32,7 @@ env_file="${HOME}/.config/ihv/upload.env"
 # ---------------------------------------------------------------------------
 missing=()
 command -v rclone >/dev/null 2>&1 || missing+=("rclone  (brew install rclone)")
+command -v aws >/dev/null 2>&1 || missing+=("awscli  (brew install awscli)")
 
 if [[ ${#missing[@]} -gt 0 ]]; then
     echo "WARNING: the following tools are not in PATH (install before using the agents):" >&2
@@ -60,10 +63,12 @@ AWS_SECRET_ACCESS_KEY=
 S3_BUCKET=ihv-cenic
 S3_ENDPOINT_URL=https://s3-west.nrp-nautilus.io
 
-# upload_ihv_data.sh options:
-LOCAL_DIR=          # absolute path to the local directory to upload nightly
-SOURCE=misc         # subfolder label in IHV_UPLOAD/_unsorted/<date>/<SOURCE>/
-# UPLOAD_DATE=      # override date partition (default: today's date)
+# Local backup source and S3 destination:
+LOCAL_DIR=/Volumes/ihv-studio-ext
+S3_PREFIX=          # optional; blank backs up to s3://$S3_BUCKET/
+DELETE_REMOVED=0    # set to 1 only when S3 should exactly mirror LOCAL_DIR
+EXPECTED_VOLUME_DEVICE=disk5s2
+EXPECTED_VOLUME_NAME=ihv-studio-ext
 
 # S3 mount options:
 # IHV_MOUNT_POINT=${HOME}/mnt/ihv-s3   # uncomment to override mount point
@@ -77,7 +82,8 @@ WEBDAV_PASS=
 EOF
     chmod 600 "${env_file}"
     echo "Created credential scaffold: ${env_file}"
-    echo "  → Fill in AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, and LOCAL_DIR before use."
+    echo "  → Fill in AWS credentials before the S3 mount or nightly backup runs."
+    echo "  → Fill in WEBDAV_URL, WEBDAV_USER, and WEBDAV_PASS before mounting CephFS."
 else
     echo "Existing env file found: ${env_file} (not modified)"
 fi
@@ -86,7 +92,7 @@ fi
 # 4. Copy run scripts to ~/Library/Scripts/ihv (outside ~/Downloads so launchd
 #    can execute them without com.apple.provenance restrictions).
 # ---------------------------------------------------------------------------
-for script in run-s3-mount.sh run-cephfs-mount.sh; do
+for script in run-s3-mount.sh run-cephfs-mount.sh run-nightly-upload.sh; do
     cp "${here}/${script}" "${scripts_dir}/${script}"
     chmod +x "${scripts_dir}/${script}"
 done
@@ -94,7 +100,9 @@ done
 # ---------------------------------------------------------------------------
 # 5. Generate plists from templates (substitute @@REPO_ROOT@@ and @@LOGS_DIR@@)
 # ---------------------------------------------------------------------------
-for tpl in com.ihv.s3-mount.plist.tpl com.ihv.cephfs-mount.plist.tpl; do
+for tpl in com.ihv.s3-mount.plist.tpl \
+           com.ihv.cephfs-mount.plist.tpl \
+           com.ihv.nightly-upload.plist.tpl; do
     label="${tpl%.plist.tpl}"
     dest_plist="${agent_dir}/${label}.plist"
 
@@ -112,7 +120,7 @@ done
 # ---------------------------------------------------------------------------
 uid="$(id -u)"
 
-for label in com.ihv.s3-mount com.ihv.cephfs-mount; do
+for label in com.ihv.s3-mount com.ihv.cephfs-mount com.ihv.nightly-upload; do
     plist="${agent_dir}/${label}.plist"
 
     # Bootout first (safe if not loaded — ignore error).
@@ -131,6 +139,7 @@ Installation complete.
 Agents installed:
   com.ihv.s3-mount     — mounts s3://${S3_BUCKET:-ihv-cenic} → ~/mnt/ihv-s3 at login
   com.ihv.cephfs-mount — mounts CephFS WebDAV → ~/mnt/ihv-cephfs at login
+  com.ihv.nightly-upload — backs up ${LOCAL_DIR:-/Volumes/ihv-studio-ext} → s3://${S3_BUCKET:-ihv-cenic}/${S3_PREFIX:-} nightly
 
 Next steps:
   1. Edit credentials and paths:
@@ -142,10 +151,14 @@ Next steps:
        launchctl start gui/${uid}/com.ihv.s3-mount
        launchctl stop gui/${uid}/com.ihv.cephfs-mount
        launchctl start gui/${uid}/com.ihv.cephfs-mount
+       launchctl stop gui/${uid}/com.ihv.nightly-upload
+       launchctl start gui/${uid}/com.ihv.nightly-upload
   3. Watch logs:
        tail -f ${logs_dir}/ihv-s3-mount.log
        tail -f ${logs_dir}/ihv-cephfs-mount.log
+       tail -f ${logs_dir}/ihv-nightly-upload.log
   4. Check agent status:
        launchctl print gui/${uid}/com.ihv.s3-mount
        launchctl print gui/${uid}/com.ihv.cephfs-mount
+       launchctl print gui/${uid}/com.ihv.nightly-upload
 EOF

@@ -18,15 +18,17 @@ storage/
 
 ```
 Field machine (macOS)
-  └── ~/mnt/ihv-cephfs/   ← rclone WebDAV mount (com.ihv.cephfs-mount LaunchAgent)
-        ↓  write captured media here
-  CephFS PVC (ihv-data-cephfs, 5 TiB, RWX)
-        ↓  nightly rclone sync (02:00 UTC)
+  └── /Volumes/ihv-studio-ext   ← external volume, disk5s2
+        ↓  nightly aws s3 sync (com.ihv.nightly-upload)
   S3 bucket  s3://ihv-cenic/
+        ↓  nightly rclone sync (02:00 UTC)
+  CephFS PVC (ihv-data-cephfs, 5 TiB, RWX)
 ```
 
-The `com.ihv.nightly-upload` LaunchAgent (direct rclone to S3) is kept as a fallback; the K8s
-CronJob is the authoritative nightly sync once cutover is confirmed.
+The current backup source is the external `ihv-studio-ext` volume mounted at
+`/Volumes/ihv-studio-ext`. `upload_ihv_data.sh` verifies that volume as `disk5s2` on macOS
+before syncing to S3 unless `SKIP_VOLUME_CHECK=1` is set. During cutover, keep the existing
+Nextcloud mirror flow active until the S3 upload path is verified.
 
 ---
 
@@ -37,7 +39,7 @@ CronJob is the authoritative nightly sync once cutover is confirmed.
 | `ihv-data-cephfs-pvc.yaml`               | 5 TiB RWX CephFS PVC (`ihv-data-cephfs`)                 |
 | `cephfs-webdav.yaml`                     | rclone WebDAV server exposing the PVC over HTTPS         |
 | `cephfs-webdav-credentials.yaml.example` | Credential secret scaffold (copy → fill → apply)         |
-| `cephfs-to-s3-cronjob.yaml`              | Nightly CephFS → S3 CronJob (`ihv-cephfs-to-s3-nightly`) |
+| `s3-to-cephfs-cronjob.yaml`              | Nightly S3 → CephFS CronJob and its Lease-lock RBAC      |
 | `notebook-cephfs-pvc.yaml`               | 100 GiB CephFS PVC for JupyterHub notebooks              |
 | `notebook-cephfs-transfer-pod.yaml`      | Helper pod that mounts notebook PVC at `/pvc`            |
 | `storage-copy-pod.yaml`                  | Ephemeral pod for ad-hoc data copies between PVCs        |
@@ -57,7 +59,7 @@ kubectl -n ihv-cenic apply -f storage/k8s/cephfs-webdav-credentials.yaml
 kubectl -n ihv-cenic apply -f storage/k8s/cephfs-webdav.yaml
 
 # 4. Deploy the nightly sync CronJob
-kubectl -n ihv-cenic apply -f storage/k8s/cephfs-to-s3-cronjob.yaml
+kubectl -n ihv-cenic apply -f storage/k8s/s3-to-cephfs-cronjob.yaml
 ```
 
 ---
@@ -100,18 +102,20 @@ export AWS_SECRET_ACCESS_KEY='...'
 ./storage/scripts/set_public_read_policy.sh <bucket-name>
 ```
 
-### Field data upload (direct to CephFS mount)
+### Field data backup (local volume to S3)
 
 ```bash
-./storage/scripts/upload_ihv_data.sh /Volumes/Field/GoPro/2026-05-01
+./storage/scripts/upload_ihv_data.sh
 ```
 
-Copies a local directory into `~/mnt/ihv-cephfs/`; the nightly CronJob then syncs to S3.
+Backs up `/Volumes/ihv-studio-ext` to `s3://ihv-cenic/` by default. Set `S3_PREFIX` to write
+under a bucket prefix, or pass an explicit path if you are intentionally backing up a different
+source. The script does not delete S3 objects unless `DELETE_REMOVED=1` is set.
 
-### Manual CephFS → S3 trigger
+### Manual S3 → CephFS trigger
 
 ```bash
-./storage/scripts/trigger_cephfs_to_s3_now.sh
+./storage/scripts/trigger_s3_to_cephfs_now.sh
 ```
 
 Creates an ad-hoc K8s Job from the CronJob spec and tails its logs.
@@ -127,16 +131,29 @@ Generates `BLOCKS/{block_id}/{yyyy-mm-dd}/images/` directory prefixes from the G
 
 ---
 
+### Transitional Nextcloud mirror
+
+The current backup machine still writes through Nextcloud, so
+`mcp/k8s/nextcloud-mirror-cronjob.yaml` remains active until the local S3 backup path is
+verified. You can trigger the existing mirror path manually with:
+
+```bash
+storage/scripts/trigger_nextcloud_mirror_now.sh
+```
+
+---
+
 ## macOS LaunchAgents (`storage/macos/`)
 
-Automounts S3 and CephFS on login and runs the nightly upload on the field Mac.
+Automounts S3 and CephFS on login on the backup Mac and installs the nightly local-volume S3
+backup agent.
 
 | File                               | Purpose                                                                                        |
 | ---------------------------------- | ---------------------------------------------------------------------------------------------- |
 | `install.sh`                       | One-time installer — renders plists, installs LaunchAgents, creates `~/.config/ihv/upload.env` |
 | `com.ihv.s3-mount.plist.tpl`       | Mounts `s3://ihv-cenic` at `~/mnt/ihv-s3` on login                                             |
 | `com.ihv.cephfs-mount.plist.tpl`   | Mounts CephFS WebDAV at `~/mnt/ihv-cephfs` on login                                            |
-| `com.ihv.nightly-upload.plist.tpl` | Runs `upload_ihv_data.sh` nightly at 02:00                                                     |
+| `com.ihv.nightly-upload.plist.tpl` | Backs up `/Volumes/ihv-studio-ext` to `s3://ihv-cenic/` nightly                               |
 | `run-s3-mount.sh`                  | Called by the s3-mount LaunchAgent                                                             |
 | `run-cephfs-mount.sh`              | Called by the cephfs-mount LaunchAgent                                                         |
 | `run-nightly-upload.sh`            | Called by the nightly-upload LaunchAgent                                                       |
@@ -155,5 +172,6 @@ launchctl kickstart -k gui/$(id -u)/com.ihv.nightly-upload
 Prerequisites:
 
 - `rclone` (official binary recommended — see <https://rclone.org/downloads/>)
+- `awscli` (`brew install awscli`)
 - `macFUSE` (`brew install --cask macfuse`; may require reboot)
 - CephFS WebDAV server deployed (`storage/k8s/cephfs-webdav.yaml`)

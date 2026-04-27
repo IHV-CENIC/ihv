@@ -169,21 +169,21 @@ Notebook-specific package setup, `.env.notebook` usage, and S3 access examples n
 
 ## Field data upload (primary flow)
 
-Field data is stored via a **local → CephFS → S3** pipeline:
+Field data is stored via a **local → S3 → CephFS** pipeline:
 
-1. The field machine mounts the cluster CephFS PVC as `~/mnt/ihv-cephfs` on login, via the
-   `com.ihv.cephfs-mount` LaunchAgent (rclone WebDAV pointing at
-   `https://cephfs-ihv-cenic.nrp-nautilus.io`).
-2. Copy or move captured media into `~/mnt/ihv-cephfs/` as normal files.
-3. The K8s CronJob `ihv-cephfs-to-s3-nightly` runs daily at 02:00 UTC and syncs the PVC to
-   `s3://ihv-cenic/` via rclone. Trigger a manual sync at any time with:
+1. The backup machine reads the external `ihv-studio-ext` volume at `/Volumes/ihv-studio-ext`
+   (`disk5s2`) and syncs it to the existing `s3://ihv-cenic/` bucket with
+   `storage/scripts/upload_ihv_data.sh`.
+2. The K8s CronJob `ihv-s3-to-cephfs-nightly` runs daily at 02:00 UTC and syncs the bucket into
+   the `ihv-data-cephfs` PVC. Trigger a manual sync at any time with:
    ```bash
-   storage/scripts/trigger_cephfs_to_s3_now.sh
+   storage/scripts/trigger_s3_to_cephfs_now.sh
    ```
-4. Nextcloud remains a secondary mirror handled by an existing local-folder sync utility on the
-   field machine — no K8s component is required.
+3. CephFS is available in-cluster and over WebDAV for jobs and operator access.
+4. During cutover, the existing local → Nextcloud → S3 path can remain active through
+   `ihv-nextcloud-mirror-nightly` until the backup machine's S3 upload is verified.
 
-**One-time setup on the field Mac:**
+**One-time setup on the backup Mac:**
 
 ```bash
 # Apply the CephFS PVC and WebDAV server (cluster side — once per cluster):
@@ -192,12 +192,16 @@ cp storage/k8s/cephfs-webdav-credentials.yaml.example storage/k8s/cephfs-webdav-
 # Edit: set base64-encoded WEBDAV_USER and WEBDAV_PASS
 kubectl -n ihv-cenic apply -f storage/k8s/cephfs-webdav-credentials.yaml
 kubectl -n ihv-cenic apply -f storage/k8s/cephfs-webdav.yaml
-kubectl -n ihv-cenic apply -f storage/k8s/cephfs-to-s3-cronjob.yaml
+kubectl -n ihv-cenic apply -f storage/k8s/s3-to-cephfs-cronjob.yaml
 
 # Client side — install LaunchAgents and fill credentials:
 cd /path/to/ihv-repo
 storage/macos/install.sh
-# Edit ~/.config/ihv/upload.env: set WEBDAV_URL, WEBDAV_USER, WEBDAV_PASS
+# Edit ~/.config/ihv/upload.env:
+# - set AWS credentials for upload_ihv_data.sh / com.ihv.nightly-upload
+# - keep LOCAL_DIR=/Volumes/ihv-studio-ext, EXPECTED_VOLUME_DEVICE=disk5s2
+# - set WEBDAV_URL, WEBDAV_USER, WEBDAV_PASS if mounting CephFS locally
+launchctl kickstart -k gui/$(id -u)/com.ihv.nightly-upload
 launchctl kickstart -k gui/$(id -u)/com.ihv.cephfs-mount
 ```
 

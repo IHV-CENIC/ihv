@@ -7,7 +7,7 @@
 
   Prerequisites:
     - awscli v2 installed (brew install awscli)
-    - ~/.config/ihv/upload.env exists and sets LOCAL_DIR, S3_BUCKET, etc.
+    - ~/.config/ihv/upload.env exists and sets LOCAL_DIR, S3_BUCKET, credentials, etc.
 
   Install:
     storage/macos/install.sh
@@ -26,7 +26,7 @@
 
     <key>ProgramArguments</key>
     <array>
-        <string>@@REPO_ROOT@@/storage/macos/run-nightly-upload.sh</string>
+        <string>@@SCRIPTS_DIR@@/run-nightly-upload.sh</string>
     </array>
 
     <!-- Run nightly at 02:00. -->

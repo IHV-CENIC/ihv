@@ -1,4 +1,4 @@
-<!-- working-on: Identify opportunities across the codebase to simplify, refactor, or remove redundant and overlapping functions in ways that reduce complexity and improve maintainability. -->
+<!-- working-on: plan migration from current file backup flow (local>nextcloud>s3) to local>s3>cephfs, with the local backup source at /Volumes/ihv-studio-ext -->
 
 # IHV - TODO Tasklist
 
@@ -19,33 +19,37 @@
 - [x] sorting script - revise the job to mount the cephfs volume instead of copying from s3
       bucket so script can read files directly; run a manual sort and verify
 
-- [/] plan migration from current file backup flow (local>nextcloud>s3) to local>cephfs>s3 with
-  nextcloud local folder sync as secondary mirror
+- [/] plan migration from current file backup flow (local>nextcloud>s3) to local>s3>cephfs,
+  backing up `/Volumes/ihv-studio-ext` (`disk5s2`) to the existing S3 bucket first
   - Plan doc:
     [tmp/migration-plan-local-s3-nextcloud.md](tmp/migration-plan-local-s3-nextcloud.md)
-  - [x] implement `scripts/upload_ihv_data.sh` — general-purpose local→S3 upload (kept as
-        ad-hoc / fallback tool)
+  - [x] revise `storage/scripts/upload_ihv_data.sh` — default to backing up
+        `/Volumes/ihv-studio-ext` (`disk5s2`) to `s3://ihv-cenic/`, with optional `S3_PREFIX`
+        and no deletes unless `DELETE_REMOVED=1`
   - [x] macOS LaunchAgent: mount S3 bucket r/w via rclone at `~/mnt/ihv-s3`
-  - [x] K8s: create 5Ti CephFS PVC `ihv-data-cephfs` (`k8s/storage/ihv-data-cephfs-pvc.yaml`,
+  - [x] K8s: create 5Ti CephFS PVC `ihv-data-cephfs` (`storage/k8s/ihv-data-cephfs-pvc.yaml`,
         `rook-cephfs-pacific`, ReadWriteMany) — primary field-data store
-  - [x] K8s: rclone WebDAV server (`mcp/k8s/cephfs-webdav.yaml`) — Deployment + ClusterIP
+  - [x] K8s: rclone WebDAV server (`storage/k8s/cephfs-webdav.yaml`) — Deployment + ClusterIP
         Service + HAProxy Ingress exposing the CephFS PVC over HTTPS; scaffold credentials
-        secret at `mcp/k8s/cephfs-webdav-credentials.yaml.example`
-  - [x] K8s: nightly CronJob CephFS→S3 (`mcp/k8s/cephfs-to-s3-cronjob.yaml`) — replaces the
-        `com.ihv.nightly-upload` LaunchAgent; reuse lease-lock pattern; add manual trigger
-        `scripts/trigger_cephfs_to_s3_now.sh`
+        secret at `storage/k8s/cephfs-webdav-credentials.yaml.example`
+  - [x] K8s: nightly CronJob S3→CephFS (`storage/k8s/s3-to-cephfs-cronjob.yaml`) — mirrors
+        `s3://ihv-cenic/` into the CephFS PVC; owns its Lease-lock RBAC; add manual trigger
+        `storage/scripts/trigger_s3_to_cephfs_now.sh`
   - [x] macOS: `com.ihv.cephfs-mount` LaunchAgent — mount the WebDAV endpoint at
-        `~/mnt/ihv-cephfs` via rclone; add to `scripts/launchagents/install.sh`; NC backup
-        handled externally by existing local-folder sync utility (no K8s component needed)
-  - [/] test cutover: write 1-2 field sessions to CephFS mount, verify K8s CronJob syncs to S3,
-    then retire the nightly-upload LaunchAgent
-    - Blocker: this needs the live field Mac CephFS mount and an actual CronJob sync cycle,
-      which are not available in the current workspace.
-  - [ ] retire `ihv-nextcloud-mirror-nightly` CronJob (suspend, then delete after cutover
-        confirmed); retire `com.ihv.nightly-upload` LaunchAgent once CephFS→S3 CronJob is
-        stable
-  - [ ] move old scripts to `scripts/legacy/`
+        `~/mnt/ihv-cephfs` via rclone; add to `storage/macos/install.sh`; NC backup handled
+        externally by existing local-folder sync utility (no K8s component needed)
+  - [/] test cutover: run local backup from `/Volumes/ihv-studio-ext` to S3, verify the
+        S3→CephFS CronJob syncs to CephFS, then retire the Nextcloud mirror CronJob
+    - Blocker: this needs the live backup Mac, the external `ihv-studio-ext` volume mounted as
+      `disk5s2`, valid S3 credentials, and an actual CronJob sync cycle.
+  - [ ] after local backup machine cutover, retire `ihv-nextcloud-mirror-nightly` CronJob
+        (suspend, then delete after cutover confirmed). Until then, preserve the current
+        Nextcloud-based backup flow as overlap.
+  - [ ] after cutover, move or remove old scripts instead of changing the active backup path
+        prematurely
   - [x] update README.md, mcp/README.md, splat/README.md to reflect new primary upload flow
+  - Placeholder scan: remaining matches are task-tracking docs, historical changelog text, and
+    already-deferred splat TODO notes; none are actionable in this storage cutover pass.
 
 - [ ] jupyter notebook for nerfstudio workflow - surface knobs for provisioning pod/running
       with >1 gpu:
@@ -99,12 +103,6 @@
     documentation current, and the overall effort deliberate. This is long-term work that may
     require multiple passes, and it should be done carefully rather than rushed so each
     refactor is successful and does not introduce new issues.
-    - [x] Consolidated the duplicated success/failure set report skeleton in
-          `scripts/ihv_sorter/set_reports.py` into shared base-record helpers and added direct
-          regression coverage for failed-record defaults.
-    - Placeholder scan: remaining matches are historical changelog text, documented manifest or
-      template placeholders, package-lock content, tmp debug stubs, and already-deferred splat
-      TODO notes; none are actionable in this sorter report refactor pass.
 
 - [x] add sphinx/google-style docstrings to all modules, classes, and functions across the
       codebase; ensure that all functions and classes have clear and comprehensive docstrings

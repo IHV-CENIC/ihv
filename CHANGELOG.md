@@ -2,6 +2,35 @@
 
 ## Unreleased
 
+- **Local S3 backup first storage plan**: Revised the storage migration to
+  `local → S3 → CephFS` instead of `local → CephFS → S3`. `upload_ihv_data.sh` now defaults to
+  backing up `/Volumes/ihv-studio-ext` (`disk5s2`) to the existing `ihv-cenic` S3 bucket, with
+  macOS volume verification and optional `S3_PREFIX`/`DELETE_REMOVED` controls. Renamed the
+  cluster mirror to `storage/k8s/s3-to-cephfs-cronjob.yaml` with
+  `ihv-s3-to-cephfs-nightly` and `storage/scripts/trigger_s3_to_cephfs_now.sh`. Updated the
+  macOS installer to load `com.ihv.nightly-upload` for the local S3 backup.
+
+- **Storage mirror RBAC cleanup**: The S3→CephFS mirror CronJob owns its dedicated
+  `ihv-s3-to-cephfs-sync` ServiceAccount, Role, and RoleBinding instead of depending on the
+  Nextcloud mirror RBAC. The existing `ihv-nextcloud-mirror-nightly` flow and manual trigger
+  remain active until the new local S3 backup path is verified.
+
+- **Indexer entrypoint wrapper-chain collapse**: Removed the two internal indirection layers
+  (`resolve_file_extensions`, `run_discovered_indexer`, `run_indexer_entrypoint`) from
+  `mcp/src/ihv/indexer_entrypoint_helpers.py` by inlining their logic directly into the single
+  public function `run_typed_indexer_entrypoint`. All three callers (`indexer.py`,
+  `image_indexer.py`, `video_indexer.py`) already imported only `run_typed_indexer_entrypoint`
+  so no call sites changed. `__all__` updated to export only the one public function.
+
+- **Remove `embed_texts_batched` dead code**: `embed_texts_batched` in
+  `mcp/src/ihv/embeddings.py` had no callers outside the file. Removed the function and the
+  now-unused `Iterable` import.
+
+- **Replace `shutil_which` with `shutil.which`**: The manual PATH-scanning loop in
+  `scripts/ihv_sorter/runtime.py` was a reimplementation of the stdlib `shutil.which`. Removed
+  the custom function, added `import shutil`, updated the one call site in
+  `resolve_exiftool_runtime`, and removed `shutil_which` from `__all__`. 69 tests pass.
+
 - **Sorter set report base-record cleanup**: Consolidated the duplicated success/failure set
   report skeleton in `scripts/ihv_sorter/set_reports.py` behind shared base-record helpers,
   added direct regression coverage for failed-record defaults, and kept the focused reporting

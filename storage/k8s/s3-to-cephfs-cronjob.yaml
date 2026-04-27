@@ -1,11 +1,10 @@
-# Nightly CronJob to sync the ihv-data-cephfs PVC to S3.
+# Nightly CronJob to sync S3 into the ihv-data-cephfs PVC.
 #
-# Mounts the CephFS PVC at /data and uses rclone sync to push its contents to S3.
-# This is the primary field-data → S3 path; it replaces the com.ihv.nightly-upload
-# macOS LaunchAgent once cutover is confirmed.
+# Mounts the CephFS PVC at /data and uses rclone sync to pull S3 contents into CephFS.
+# This is the cluster-side mirror for the local → S3 → CephFS backup path.
 #
-# Source:      /data/  (ihv-data-cephfs PVC)
-# Destination: s3://<S3_BUCKET>/  (full sync; preserve paths from CephFS root)
+# Source:      s3://<S3_BUCKET>/  (full sync)
+# Destination: /data/  (ihv-data-cephfs PVC; preserve paths from S3 root)
 #
 # Secrets expected in namespace ihv-cenic:
 # - s3-credentials (all keys injected via envFrom):
@@ -14,13 +13,46 @@
 #     S3_ENDPOINT_URL
 #     S3_BUCKET  (optional; defaults to ihv-cenic if absent from secret)
 #
-# Manual trigger: storage/scripts/trigger_cephfs_to_s3_now.sh
+# Manual trigger: storage/scripts/trigger_s3_to_cephfs_now.sh
 #
-# RBAC: reuses ihv-nextcloud-mirror ServiceAccount + Role from nextcloud-mirror-rbac.yaml.
+# RBAC: this manifest owns the ServiceAccount and Lease permissions needed by its sync lock.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: ihv-s3-to-cephfs-sync
+  namespace: ihv-cenic
+
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: ihv-s3-to-cephfs-lease
+  namespace: ihv-cenic
+rules:
+  - apiGroups: ["coordination.k8s.io"]
+    resources: ["leases"]
+    verbs: ["get", "create", "update", "patch", "delete"]
+
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: ihv-s3-to-cephfs-lease
+  namespace: ihv-cenic
+subjects:
+  - kind: ServiceAccount
+    name: ihv-s3-to-cephfs-sync
+    namespace: ihv-cenic
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: ihv-s3-to-cephfs-lease
+
+---
 apiVersion: batch/v1
 kind: CronJob
 metadata:
-  name: ihv-cephfs-to-s3-nightly
+  name: ihv-s3-to-cephfs-nightly
   namespace: ihv-cenic
 spec:
   schedule: "0 2 * * *"
@@ -35,10 +67,10 @@ spec:
       template:
         metadata:
           labels:
-            app: ihv-cephfs-to-s3-mirror
+            app: ihv-s3-to-cephfs-mirror
         spec:
           restartPolicy: Never
-          serviceAccountName: ihv-nextcloud-mirror
+          serviceAccountName: ihv-s3-to-cephfs-sync
           nodeSelector:
             kubernetes.io/arch: amd64
           initContainers:
@@ -63,7 +95,7 @@ spec:
                   namespace = open(ns_path, "r", encoding="utf-8").read().strip()
                   token = open(token_path, "r", encoding="utf-8").read().strip()
                   holder = os.environ.get("POD_NAME", "") or "unknown"
-                  lease_name = "ihv-cephfs-to-s3-lock"
+                  lease_name = "ihv-s3-to-cephfs-lock"
                   lease_duration = 18000
 
                   api = (
@@ -232,7 +264,7 @@ spec:
                   : "${AWS_SECRET_ACCESS_KEY:?Missing AWS_SECRET_ACCESS_KEY}"
 
                   cat > /tmp/rclone.conf <<EOF
-                  [s3dst]
+                  [s3src]
                   type = s3
                   provider = Other
                   access_key_id = ${AWS_ACCESS_KEY_ID}
@@ -242,8 +274,8 @@ spec:
                   no_check_bucket = true
                   EOF
 
-                  echo "Starting CephFS → S3 sync: /data/ → s3://${S3_BUCKET}/ ..."
-                  rclone sync /data/ "s3dst:${S3_BUCKET}/" \
+                  echo "Starting S3 → CephFS sync: s3://${S3_BUCKET}/ → /data/ ..."
+                  rclone sync "s3src:${S3_BUCKET}/" /data/ \
                     --config /tmp/rclone.conf \
                     --log-level INFO \
                     --stats-log-level NOTICE \
@@ -262,7 +294,6 @@ spec:
               volumeMounts:
                 - name: data
                   mountPath: /data
-                  readOnly: true
                 - name: lease-status
                   mountPath: /lease-status
               envFrom:
@@ -298,7 +329,7 @@ spec:
 
                   namespace = open(ns_path, "r", encoding="utf-8").read().strip()
                   token = open(token_path, "r", encoding="utf-8").read().strip()
-                  lease_name = "ihv-cephfs-to-s3-lock"
+                  lease_name = "ihv-s3-to-cephfs-lock"
                   api = (
                       f"https://kubernetes.default.svc/apis/coordination.k8s.io/v1/"
                       f"namespaces/{namespace}/leases/{lease_name}"
