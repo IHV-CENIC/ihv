@@ -41,15 +41,19 @@ Use the shared `ihv-cenic` JupyterHub when you want a browser-based notebook env
 cluster instead of running notebooks locally.
 
 - URL: <https://ihv-cenic.nrp-nautilus.io/>
-- Authentication: click the CILogon sign-in button, then choose either Sonoma State University
-  or University of California, San Diego.
-- Allowed identities currently map to `sonoma.edu` and `ucsd.edu` email addresses.
+- Authentication: click the CILogon sign-in button, then choose Sonoma State University,
+  University of California, San Diego, or University of California, Riverside.
+- Allowed identities currently map to `sonoma.edu`, `ucsd.edu`, and `ucr.edu` email addresses.
 - JupyterLab is the default landing page after login.
 - The deployed Helm values for this service live in
   [notebooks/config.yaml](notebooks/config.yaml).
 
 Use [notebooks/README.md](notebooks/README.md) for the step-by-step login flow, available
 profiles, and notebook storage guidance.
+
+The shared field-data CephFS PVC `ihv-data-cephfs` is mounted read-only into every JupyterHub
+user pod at `/home/shared/ihv-data`; notebook workflows also receive `NOTEBOOK_DATA_ROOT`
+pointing at that path.
 
 ## MCP stack summary
 

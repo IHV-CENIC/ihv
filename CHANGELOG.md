@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- **JupyterHub UC Riverside IdP**: Added University of California, Riverside to the
+  CILogon allowed IdP list in `notebooks/config.yaml` using EntityID
+  `urn:mace:incommon:ucr.edu`, with `ucr.edu` as the allowed email domain.
+
+- **JupyterHub shared IHV data volume**: Mounted the existing `ihv-data-cephfs` PVC read-only
+  into every JupyterHub user pod at `/home/shared/ihv-data` via
+  `singleuser.storage.extraVolumes` and `extraVolumeMounts` in `notebooks/config.yaml`, and set
+  `NOTEBOOK_DATA_ROOT` to that path. Updated notebook and storage docs to describe the shared
+  mount.
+
 - **Local S3 backup first storage plan**: Revised the storage migration to
   `local → S3 → CephFS` instead of `local → CephFS → S3`. `upload_ihv_data.sh` now defaults to
   backing up `/Volumes/ihv-studio-ext` (`disk5s2`) to the existing `ihv-cenic` S3 bucket, with

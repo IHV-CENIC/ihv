@@ -23,6 +23,8 @@ Field machine (macOS)
   S3 bucket  s3://ihv-cenic/
         ↓  nightly rclone sync (02:00 UTC)
   CephFS PVC (ihv-data-cephfs, 5 TiB, RWX)
+        ↓  JupyterHub shared read-only mount
+  /home/shared/ihv-data
 ```
 
 The current backup source is the external `ihv-studio-ext` volume mounted at

@@ -22,6 +22,11 @@ hub:
             - ucsd.edu
           username_derivation:
             username_claim: email
+        "urn:mace:incommon:ucr.edu":
+          allowed_domains:
+            - ucr.edu
+          username_derivation:
+            username_claim: email
     JupyterHub:
       admin_access: true
       admin_users: ["ordingj@sonoma.edu"]
@@ -67,6 +72,7 @@ singleuser:
   fsGid: 100
   extraEnv:
     GRANT_SUDO: "yes"
+    NOTEBOOK_DATA_ROOT: /home/shared/ihv-data
   extraPodConfig:
     securityContext:
       fsGroupChangePolicy: "OnRootMismatch"
@@ -84,8 +90,14 @@ singleuser:
   storage:
     type: dynamic
     extraLabels: {}
-    extraVolumes: []
-    extraVolumeMounts: []
+    extraVolumes:
+      - name: ihv-data-cephfs
+        persistentVolumeClaim:
+          claimName: ihv-data-cephfs
+    extraVolumeMounts:
+      - name: ihv-data-cephfs
+        mountPath: /home/shared/ihv-data
+        readOnly: true
     capacity: 5Gi
     homeMountPath: /home/jovyan
     dynamic:
