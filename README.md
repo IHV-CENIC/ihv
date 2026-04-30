@@ -20,6 +20,8 @@ operate both stacks.
 - `storage/` - all field-data storage resources: S3/CephFS scripts, K8s manifests, and macOS
   LaunchAgent files; see [storage/README.md](storage/README.md)
 - `GIS/` - KML, QGIS, and block geometry assets used by ingestion/sorting workflows
+- `map/` - planning docs for the map-first vineyard application, including source assets,
+  schemas, implementation phases, and task tracking
 - `tmp/` - scratch workspace for reusable one-off helpers, notebook staging directories,
   build-context archives, and dated debug artifacts; see [tmp/README.md](tmp/README.md) for the
   intentionally kept entries
@@ -31,6 +33,9 @@ operate both stacks.
 - Notebook setup, JupyterHub access, and usage: [notebooks/README.md](notebooks/README.md)
 - Drone and i360 field planning:
   [GIS/Field Capture Schedule.md](GIS/Field%20Capture%20Schedule.md)
+- Map application planning: [map/MAP.md](map/MAP.md),
+  [map/ASSET_SOURCES.md](map/ASSET_SOURCES.md), [map/SCHEMA.md](map/SCHEMA.md), and
+  [map/TODO.md](map/TODO.md)
 - Scratch workspace inventory: [tmp/README.md](tmp/README.md)
 - Project task tracking: [TODO.md](TODO.md)
 - Change history: [CHANGELOG.md](CHANGELOG.md)

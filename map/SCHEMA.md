@@ -1,0 +1,210 @@
+# Map Data Schema
+
+This is the initial planning schema for cataloging IHV map assets. It is intentionally
+implementation-neutral: app-specific schema examples live here under `map/`, while reusable
+parsing, sorting, GPS assignment, storage, and metadata extraction should stay in shared repo
+modules when they are useful outside the map app.
+
+## Core Dataset Record
+
+Every map-visible asset should have a dataset record that can be queried by space, time, and
+modality.
+
+Required fields:
+
+- `dataset_id`: Stable ID for the registered asset or derived product.
+- `asset_class`: One of the allowed asset classes listed below.
+- `modality`: Human-facing modality, such as `i360`, `rgb`, `video`, `multispectral`,
+  `vegetation_index`, `sensor`, or `3d`.
+- `source`: Capture platform or system, such as `I360`, `M3M`, `mini`, `influxdb`, or
+  `derived`.
+- `capture_start`: ISO-8601 timestamp when the capture or sensor query window starts.
+- `capture_end`: ISO-8601 timestamp when the capture or sensor query window ends.
+- `bbox`: Spatial bounding box when known.
+- `storage_uri`: URI for the source file, source prefix, derived product, or catalog pointer.
+- `processing_state`: One of the allowed processing states listed below.
+- `created_at`: Registration timestamp.
+- `updated_at`: Last catalog update timestamp.
+
+Recommended fields:
+
+- `source_files`: Original files or prefixes that produced the dataset.
+- `derived_from`: Dataset IDs for source assets used to create a derived product.
+- `block_id`: Normalized vineyard block label when assigned.
+- `route_id`: Route or capture path ID when the dataset spans a path.
+- `device_id`: Camera, drone, or sensor device identifier.
+- `operator`: Optional field operator or upload source.
+- `resolution`: Spatial, temporal, or media resolution when available.
+- `tags`: Lightweight labels for search and filtering.
+- `review_notes`: Notes for ambiguous, incomplete, or manually corrected records.
+
+## Spatial Asset Record
+
+Spatial asset records describe geometry linked to a dataset.
+
+Required fields:
+
+- `spatial_asset_id`: Stable ID for the geometry record.
+- `dataset_id`: Dataset this geometry describes.
+- `geometry_type`: `point`, `line`, `polygon`, `multipolygon`, or `bbox`.
+- `geometry`: GeoJSON-compatible geometry or a pointer to one.
+- `geometry_source`: GPS metadata, KML/KMZ, sidecar file, manual draw, sorter output, or
+  derived footprint.
+
+Recommended fields:
+
+- `footprint`: Polygon footprint for raster, video, or 3D assets.
+- `capture_path`: Line geometry for I360 row video, drone video, and flight routes.
+- `altitude_m`: Altitude when known.
+- `heading_deg`: Heading or camera bearing when known.
+- `block_id`: Block assignment from the shared GIS boundary source.
+- `assignment_confidence`: `high`, `medium`, `low`, or `needs_review`.
+- `assignment_evidence`: GPS sample counts, nearest-block distance, route segment, source
+  report, or manual note.
+
+## Sensor Record
+
+Sensor records join physical deployment references with InfluxDB identity.
+
+Required fields:
+
+- `sensor_id`: Stable map-facing sensor ID.
+- `serial_number`: Field sensor serial number when available.
+- `influx_device_id`: InfluxDB device ID or tag value.
+- `location`: Point geometry for the sensor.
+- `measurement_types`: Soil moisture, temperature, EC, microclimate, or other readings.
+- `deployment_start`: Timestamp or date when the deployment begins.
+
+Recommended fields:
+
+- `deployment_end`: Timestamp or date when the deployment ends, if known.
+- `block_id`: Vineyard block associated with the deployment.
+- `influx_bucket`: InfluxDB bucket or database.
+- `influx_measurement`: InfluxDB measurement name.
+- `influx_tags`: Tags required to query the sensor.
+- `source_reference`: `GIS/IHV Sensors - Sheet1.csv`, `metadata/influxdb device query.csv`, or
+  another import source.
+
+## Time Query
+
+All map layers should accept the same time query shape.
+
+Required fields:
+
+- `start_time`: ISO-8601 query start.
+- `end_time`: ISO-8601 query end.
+
+Optional filters:
+
+- `bbox`: Spatial bounding box.
+- `block_id`: Vineyard block.
+- `asset_class`: Allowed asset class.
+- `modality`: Map layer modality.
+- `source`: Capture source or system.
+- `scale`: `point`, `block`, `multi_block`, or `global`.
+- `processing_state`: Raw, sorted, registered, derived, published, or review state.
+
+## Allowed Asset Classes
+
+- `i360_row_video`: Insta360 row-drive captures, usually `.insv` or exported video.
+- `drone_rgb_image`: Drone still imagery or image folders intended for visual RGB context.
+- `drone_rgb_video`: Drone video captures.
+- `drone_multispectral`: Multispectral drone source data.
+- `sensor_timeseries`: InfluxDB-backed sensor readings or query references.
+- `derived_raster`: COGs, NDVI, vegetation indices, orthomosaics, DEMs, and other rasters.
+- `derived_3d_asset`: Meshes, point clouds, Gaussian splats, NeRF-derived assets, and related
+  products.
+
+## Processing States
+
+- `raw`: Source file or prefix has been observed but not organized.
+- `sorted`: Source has been grouped by date, source, block, route, or modality.
+- `registered`: Dataset has a catalog record.
+- `derived`: One or more derived products exist.
+- `published`: Dataset is visible to the app.
+- `needs_review`: Dataset has missing or ambiguous metadata that requires human review.
+
+## Example Records
+
+### I360 Row Video
+
+```json
+{
+  "dataset_id": "i360-20260107-h4-vid-022",
+  "asset_class": "i360_row_video",
+  "modality": "i360",
+  "source": "I360",
+  "capture_start": "2026-01-07T12:01:00Z",
+  "capture_end": "2026-01-07T12:31:00Z",
+  "bbox": null,
+  "storage_uri": "s3://ihv-cenic/IHV_UPLOAD/_sorted_data/BLOCKS/H4/2026-01-07/i360/",
+  "processing_state": "registered",
+  "block_id": "H4",
+  "source_files": ["VID_20260107_120100_00_022.insv"]
+}
+```
+
+### Drone RGB Imagery
+
+```json
+{
+  "dataset_id": "drone-rgb-20260318-p",
+  "asset_class": "drone_rgb_image",
+  "modality": "rgb",
+  "source": "M3M",
+  "capture_start": "2026-03-18T17:00:00Z",
+  "capture_end": "2026-03-18T17:45:00Z",
+  "bbox": null,
+  "storage_uri": "s3://ihv-cenic/IHV_UPLOAD/_sorted_data/BLOCKS/P/2026-03-18/m3m/images/",
+  "processing_state": "sorted",
+  "block_id": "P"
+}
+```
+
+### Drone Multispectral Derived Raster
+
+```json
+{
+  "dataset_id": "ndvi-20260318-p",
+  "asset_class": "derived_raster",
+  "modality": "vegetation_index",
+  "source": "derived",
+  "capture_start": "2026-03-18T17:00:00Z",
+  "capture_end": "2026-03-18T17:45:00Z",
+  "bbox": null,
+  "storage_uri": "s3://ihv-cenic/IHV_UPLOAD/derived/rasters/P/2026-03-18/ndvi.tif",
+  "processing_state": "derived",
+  "block_id": "P",
+  "derived_from": ["drone-multispectral-20260318-p"]
+}
+```
+
+### Sensor Time-Series
+
+```json
+{
+  "dataset_id": "sensor-timeseries-b-north-202604",
+  "asset_class": "sensor_timeseries",
+  "modality": "sensor",
+  "source": "influxdb",
+  "capture_start": "2026-04-01T00:00:00Z",
+  "capture_end": "2026-04-30T23:59:59Z",
+  "bbox": null,
+  "storage_uri": "influxdb://ihv-cenic/sensors",
+  "processing_state": "registered",
+  "block_id": "B North"
+}
+```
+
+## Known Edge Cases
+
+- I360 captures may have both `.insv` source files and exported video duplicates.
+- Some captures may have timestamps but no usable GPS.
+- Some GPS samples may fall outside known block polygons.
+- A route or folder may span multiple blocks and need segment-level assignments.
+- Known block counts may tie, or `UNKNOWN` samples may be as common as the strongest known
+  block.
+- Sensor serial numbers, deployment labels, and InfluxDB tag values may not use the same
+  identifier.
+- Multispectral source data and derived vegetation-index products should be linked but not
+  treated as the same asset.

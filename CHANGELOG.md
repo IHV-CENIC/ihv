@@ -2,9 +2,17 @@
 
 ## Unreleased
 
-- **JupyterHub UC Riverside IdP**: Added University of California, Riverside to the
-  CILogon allowed IdP list in `notebooks/config.yaml` using EntityID
-  `urn:mace:incommon:ucr.edu`, with `ucr.edu` as the allowed email domain.
+- **Map planning asset alignment**: Updated `map/MAP.md` and `map/TODO.md` to plan around
+  already collected IHV assets: Insta360 row video, drone RGB/video captures, drone
+  multispectral imagery, InfluxDB sensor data, GIS block boundaries, and existing metadata
+  exports. Added `map/ASSET_SOURCES.md` to capture map-specific source-of-truth rules while
+  reusing existing GIS, sorter, and storage code for boundary handling, plus `map/SCHEMA.md`
+  for the initial map dataset, spatial asset, sensor, time-query, and asset-state schema.
+  Linked the new map planning docs from the root `README.md`.
+
+- **JupyterHub UC Riverside IdP**: Added University of California, Riverside to the CILogon
+  allowed IdP list in `notebooks/config.yaml` using EntityID `urn:mace:incommon:ucr.edu`, with
+  `ucr.edu` as the allowed email domain.
 
 - **JupyterHub shared IHV data volume**: Mounted the existing `ihv-data-cephfs` PVC read-only
   into every JupyterHub user pod at `/home/shared/ihv-data` via
@@ -16,9 +24,9 @@
   `local → S3 → CephFS` instead of `local → CephFS → S3`. `upload_ihv_data.sh` now defaults to
   backing up `/Volumes/ihv-studio-ext` (`disk5s2`) to the existing `ihv-cenic` S3 bucket, with
   macOS volume verification and optional `S3_PREFIX`/`DELETE_REMOVED` controls. Renamed the
-  cluster mirror to `storage/k8s/s3-to-cephfs-cronjob.yaml` with
-  `ihv-s3-to-cephfs-nightly` and `storage/scripts/trigger_s3_to_cephfs_now.sh`. Updated the
-  macOS installer to load `com.ihv.nightly-upload` for the local S3 backup.
+  cluster mirror to `storage/k8s/s3-to-cephfs-cronjob.yaml` with `ihv-s3-to-cephfs-nightly` and
+  `storage/scripts/trigger_s3_to_cephfs_now.sh`. Updated the macOS installer to load
+  `com.ihv.nightly-upload` for the local S3 backup.
 
 - **Storage mirror RBAC cleanup**: The S3→CephFS mirror CronJob owns its dedicated
   `ihv-s3-to-cephfs-sync` ServiceAccount, Role, and RoleBinding instead of depending on the

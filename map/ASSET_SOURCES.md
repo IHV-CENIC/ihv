@@ -1,0 +1,134 @@
+# Map Asset Sources
+
+This file records the source-of-truth inputs the map application should use while it is being
+built. Map-specific planning stays in `map/`; reusable parsing, sorting, and storage behavior
+should continue to live in the shared repo modules that already serve the sorter, storage, and
+field-capture workflows.
+
+## Boundary Source of Truth
+
+Use the repo's GIS assets as the authoritative boundary source:
+
+- `GIS/BLOCKS/` is the active per-block KML dataset.
+- `GIS/IHV 2026-03-25.kmz` is the current checked-in vineyard KMZ export.
+- `GIS/_archive/` contains superseded boundary assets for historical reference only.
+
+Do not create a separate map-only copy of the block polygons. The map backend should load from
+the same KML/KMZ sources that the sorter and field-planning docs already use.
+
+## Sensor Source of Truth
+
+Use the existing sensor references as the starting point for map sensor identity:
+
+- `GIS/IHV Sensors - Sheet1.csv` maps sensor serial numbers to physical deployment locations.
+- `metadata/influxdb device query.csv` is the current InfluxDB device inventory export.
+- InfluxDB remains the live/time-series source for sensor readings.
+
+The map app should not maintain a separate manual sensor registry unless it is backed by an
+import from those files and the InfluxDB tag model. Map-facing sensor records should preserve
+both the physical deployment fields and the InfluxDB identity fields so readings can be linked
+back to vineyard blocks and nearby capture sessions.
+
+## Insta360 Source of Truth
+
+Use existing I360 metadata and sorter behavior for row-video captures:
+
+- Raw Insta360 captures remain in their original storage location and format.
+- `.insv` files should be preferred over duplicate exported video when both represent the same
+  canonical `VID_YYYYMMDD_HHMMSS_00_NNN` capture.
+- `metadata/I360_EMBEDDED.csv` is the starting table for embedded GPS, timestamps, and camera
+  metadata.
+- `scripts/ihv_sorter/scan_discovery_sources.py` already contains the canonical I360 video-set
+  grouping logic.
+
+The map catalog should represent I360 captures as route-like assets with capture time, route
+geometry when available, block assignment evidence, and links to any generated proxy video,
+panorama, frame sample, or 360 viewer asset.
+
+## Drone Source of Truth
+
+Treat existing drone data as distinct map asset classes:
+
+- Drone RGB still-image folders.
+- Drone RGB/video captures.
+- Drone multispectral captures.
+- Derived rasters such as NDVI or other vegetation-index products.
+
+The sorter already has shared discovery behavior for drone folder sets and video sets in
+`scripts/ihv_sorter/scan_discovery_sources.py`. The map ingestion plan should reuse that source
+grouping where possible, then add map-specific catalog fields for raster products, footprints,
+flight paths, and derived vegetation-index outputs.
+
+## Raw and Derived Storage Rules
+
+Raw files should stay immutable. The map system should add catalog records and derived outputs
+without rewriting source captures.
+
+Use separate prefixes or directories for:
+
+- Raw source media.
+- Sorted or categorized views.
+- Catalog metadata and registration outputs.
+- Derived raster products such as COGs and vegetation indices.
+- Proxy assets such as thumbnails, frame samples, stitched previews, or 360 viewer outputs.
+- Review-queue records for ambiguous captures.
+
+When code for prefix generation or storage layout is useful outside the map app, add it to the
+shared storage or sorter modules. Keep map-only examples and planning notes in `map/`.
+
+## Existing Shared Code to Reuse
+
+The map ingestion work should reuse or augment these shared modules when boundary behavior must
+be implemented in code:
+
+- `scripts/ihv_sorter/kml_blocks.py` parses per-block KML polygons, builds block bounds, maps
+  GPS points to blocks, and finds nearest blocks.
+- `scripts/ihv_sorter/kmz_source.py` selects the newest KMZ object and extracts polygon
+  placemarks into standalone KML files for in-cluster sorting.
+- `scripts/ihv_sorter/orchestration.py` exposes `load_block_context()` for loading block
+  polygons, bounds, and block order from a KML directory.
+- `scripts/ihv_sorter/gps_assignment.py` and `scripts/ihv_sorter/gps_assignment_sets.py` apply
+  the loaded block context to media files and media sets.
+- `scripts/ihv_sorter/scan_discovery_sources.py` groups I360 videos, drone videos, and drone
+  folder-based image sets.
+- `storage/scripts/blocks_prefixes.py` derives block/date storage prefixes from the GIS block
+  KMLs.
+
+If map ingestion needs a reusable boundary helper, add it to the shared sorter or storage layer
+only when it is useful outside the map app. Keep map-only orchestration, docs, schema examples,
+and frontend-specific notes under `map/`.
+
+## Boundary Semantics for Map Planning
+
+Map datasets should store the boundary evidence used for each assignment:
+
+- `boundary_source`: `GIS/BLOCKS`, checked-in KMZ, or selected S3 KMZ object.
+- `boundary_source_path`: repository path, S3 key, or extracted KML path.
+- `boundary_source_version`: file name plus mtime, object version/ETag, or commit reference.
+- `block_id`: normalized block label matching the KML stem, such as `B North`, `Ca`, or `H4`.
+- `assignment_method`: direct polygon hit, dominant GPS sample, nearest block, manual review,
+  or imported sorter result.
+- `assignment_confidence`: high, medium, low, or needs review.
+- `assignment_evidence`: GPS sample counts, nearest-block distance, route segment, or manual
+  note.
+
+These fields let the frontend filter by block while preserving enough evidence to explain why a
+file, route, image, or derived product was assigned there.
+
+## Initial Boundary Workflow
+
+1. Load `GIS/BLOCKS/` for local development and tests.
+2. In cluster or S3-backed workflows, prefer the newest `IHV*.kmz` under the configured KMZ
+   prefix, then extract KML placemarks using the shared KMZ helper.
+3. Build block bounds once and reuse them for point-in-polygon checks.
+4. Assign capture assets to blocks using existing GPS assignment helpers where possible.
+5. Mark assets as `needs_review` when GPS is missing, points land outside known polygons, known
+   blocks are tied, or `UNKNOWN` samples are at least as common as the strongest known block.
+6. Store the boundary source and assignment evidence with the registered dataset.
+
+## Open Follow-Ups
+
+- Define the exact normalized block ID field name in the map dataset schema.
+- Decide whether the map backend should ingest sorter JSON output directly or recompute
+  assignments from source media and boundary data.
+- Add a small boundary fixture for map ingestion tests after the schema files exist.
