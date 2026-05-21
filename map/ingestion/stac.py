@@ -125,7 +125,13 @@ def dataset_to_stac_item(
         "ihv:scale": data.get("scale") or infer_scale(record),
         "ihv:source": data["source"],
     }
-    optional_fields = ("assignment_confidence", "device_id", "route_id", "storage_uri")
+    optional_fields = (
+        "assignment_confidence",
+        "device_id",
+        "processed_date",
+        "route_id",
+        "storage_uri",
+    )
     for field in optional_fields:
         if data.get(field):
             properties[f"ihv:{field}"] = data[field]

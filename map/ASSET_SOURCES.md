@@ -61,13 +61,15 @@ flight paths, and derived vegetation-index outputs.
 
 ## Raw and Derived Storage Rules
 
-S3 is the map media/object storage layer. Raw files should stay immutable after upload. The map
-system should add catalog records and derived outputs without rewriting source captures.
+S3 is the map media/object storage layer. Raw files land first under
+`s3://ihv-cenic/IHV_UPLOAD/_unsorted/` and should stay immutable after upload. The map system
+should add catalog records, sorted tags/copies, and derived outputs without rewriting source
+captures.
 
 Use separate S3 prefixes for:
 
-- Raw source media.
-- Sorted or categorized views.
+- Raw source media under `IHV_UPLOAD/_unsorted/`.
+- Sorted or categorized views under `IHV_UPLOAD/_sorted_data/BLOCKS/...`.
 - Catalog metadata and registration outputs.
 - Derived raster products such as COGs and vegetation indices.
 - Proxy assets such as thumbnails, frame samples, stitched previews, or 360 viewer outputs.
@@ -82,9 +84,13 @@ shared storage or sorter modules. Keep map-only examples and planning notes in `
 Dagster should become the map ingestion orchestrator once the first manual registration flow is
 proven. Each ingestion step should have a clear write target:
 
-- Source discovery and block assignment reuse sorter and GIS helpers.
+- Source discovery starts from `IHV_UPLOAD/_unsorted/`.
 - ExifTool and ffmpeg extract image/video timestamps, GPS, camera, and media metadata.
-- GDAL and Rasterio create or inspect geospatial rasters and COGs.
+- GDAL and Rasterio inspect geospatial rasters and prepare COG workflows.
+- The sorter/organizer uses extracted metadata to copy or tag files into
+  `IHV_UPLOAD/_sorted_data/BLOCKS/<block>/<date>/<source>/<set>/`.
+- Set assembly groups sorted files into logical map datasets.
+- Block assignment reuses sorter and GIS helpers after metadata extraction.
 - OpenDroneMap handles heavy drone photogrammetry products, including orthomosaics, DEMs, point
   clouds, and vegetation-index outputs where appropriate.
 - PostGIS receives geometry: block boundaries, sensor points, capture paths, footprints, routes,

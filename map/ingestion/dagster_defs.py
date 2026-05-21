@@ -19,6 +19,10 @@ from map.ingestion.pipeline import (
     register_sorted_media_scan,
 )
 from map.ingestion.store import CatalogStore
+from map.ingestion.unsorted_intake import (
+    UnsortedIntakeOptions,
+    build_unsorted_media_intake_report,
+)
 
 try:
     from dagster import Definitions, asset
@@ -107,6 +111,36 @@ if asset is not None:
         path.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
         return {"output_path": str(path), "summary": report["summary"]}
 
+    @asset(
+        config_schema={
+            "s3_uri": str,
+            "endpoint_url": str,
+            "output_path": str,
+            "sorted_prefix": str,
+            "sample_limit": int,
+            "max_sidecar_bytes": int,
+            "parse_sidecar_content": bool,
+        }
+    )
+    def map_unsorted_media_intake(context) -> dict[str, Any]:
+        """Dagster asset that scans unsorted uploads and writes sorting candidates."""
+
+        config = dict(context.op_config)
+        report = build_unsorted_media_intake_report(
+            UnsortedIntakeOptions(
+                uri=config["s3_uri"],
+                endpoint_url=config.get("endpoint_url") or os.environ.get("S3_ENDPOINT_URL"),
+                sorted_prefix=config.get("sorted_prefix", "IHV_UPLOAD/_sorted_data/BLOCKS"),
+                sample_limit=config.get("sample_limit", 25),
+                max_sidecar_bytes=config.get("max_sidecar_bytes", 64_000),
+                parse_sidecar_content=config.get("parse_sidecar_content", False),
+            )
+        )
+        path = Path(config["output_path"])
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+        return {"output_path": str(path), "summary": report["summary"]}
+
     defs = Definitions(
         assets=[
             map_register_dataset,
@@ -114,6 +148,7 @@ if asset is not None:
             map_publish_dataset,
             map_register_sorted_media_scan,
             map_sorted_media_metadata_report,
+            map_unsorted_media_intake,
         ]
     )
 else:

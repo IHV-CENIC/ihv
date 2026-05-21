@@ -22,6 +22,11 @@ from map.ingestion.metadata_report import (
 )
 from map.ingestion.s3_scanner import DEFAULT_SORTED_MEDIA_URI, scan_sorted_media
 from map.ingestion.store import CatalogStore
+from map.ingestion.unsorted_intake import (
+    DEFAULT_UNSORTED_MEDIA_URI,
+    UnsortedIntakeOptions,
+    build_unsorted_media_intake_report,
+)
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -95,6 +100,21 @@ def build_parser() -> argparse.ArgumentParser:
     metadata_report.add_argument("--max-sidecar-bytes", type=int, default=64_000)
     metadata_report.add_argument("--no-sidecar-content", action="store_true")
 
+    unsorted_intake = subcommands.add_parser(
+        "unsorted-intake",
+        help="Scan unsorted S3 uploads and write sorting/tagging candidates.",
+    )
+    unsorted_intake.add_argument("--s3-uri", default=DEFAULT_UNSORTED_MEDIA_URI)
+    unsorted_intake.add_argument("--endpoint-url")
+    unsorted_intake.add_argument(
+        "--sorted-prefix",
+        default="IHV_UPLOAD/_sorted_data/BLOCKS",
+    )
+    unsorted_intake.add_argument("--sample-limit", type=int, default=25)
+    unsorted_intake.add_argument("--max-sidecar-bytes", type=int, default=64_000)
+    unsorted_intake.add_argument("--parse-sidecar-content", action="store_true")
+    unsorted_intake.add_argument("--output")
+
     return parser
 
 
@@ -160,6 +180,26 @@ def run_with_args(args: argparse.Namespace) -> dict[str, Any]:
             parse_sidecar_content=not args.no_sidecar_content,
         )
         report = build_sorted_media_metadata_report(options)
+        if args.output:
+            path = Path(args.output)
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(
+                json.dumps(report, indent=2, sort_keys=True) + "\n",
+                encoding="utf-8",
+            )
+            return {"output": str(path), "summary": report["summary"]}
+        return {"summary": report["summary"], "source": report["source"]}
+    if args.command == "unsorted-intake":
+        report = build_unsorted_media_intake_report(
+            UnsortedIntakeOptions(
+                uri=args.s3_uri,
+                endpoint_url=args.endpoint_url,
+                sorted_prefix=args.sorted_prefix,
+                sample_limit=args.sample_limit,
+                max_sidecar_bytes=args.max_sidecar_bytes,
+                parse_sidecar_content=args.parse_sidecar_content,
+            )
+        )
         if args.output:
             path = Path(args.output)
             path.parent.mkdir(parents=True, exist_ok=True)

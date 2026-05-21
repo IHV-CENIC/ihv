@@ -39,6 +39,8 @@ Required fields:
 - `processing_state`: One of the allowed processing states listed below.
 - `created_at`: Registration timestamp.
 - `updated_at`: Last catalog update timestamp.
+- `processed_date`: Last ingestion/catalog processing timestamp for registration, update, or
+  publication.
 
 Recommended fields:
 
@@ -53,6 +55,24 @@ Recommended fields:
 - `resolution`: Spatial, temporal, or media resolution when available.
 - `tags`: Lightweight labels for search and filtering.
 - `review_notes`: Notes for ambiguous, incomplete, or manually corrected records.
+
+## Catalog Audit History
+
+Every catalog mutation must preserve enough history to explain what changed, when it changed,
+and what previous state was overwritten.
+
+Local JSON catalog writes use two audit surfaces that mirror the intended live PostGIS/pgSTAC
+behavior:
+
+- `logs/ingestion_events.jsonl`: operational ingestion events for registration, processing,
+  publishing, asset attachment, and review queue writes.
+- `logs/catalog_audit.jsonl` plus `catalog/history/<record_type>/<record_id>.jsonl`:
+  timestamped record history with `created_at`, `updated_at`, `source`, `record_type`,
+  `record_id`, `action`, `previous_state`, and `new_state`.
+
+The live catalog writer should keep the same semantics when PostGIS and pgSTAC writes are
+enabled. If SQLAlchemy becomes the PostGIS write layer, use SQLAlchemy-Continuum or an
+equivalent append-only version table instead of replacing this history with update-only rows.
 
 ## Spatial Asset Record
 

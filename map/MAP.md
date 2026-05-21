@@ -248,9 +248,11 @@ to sort, categorize, register, and rediscover these captures as they arrive:
 ### Core Architecture
 
 ```text
-S3 raw uploads, processed media, COGs, videos, 3D assets
-  -> Dagster ingestion pipelines with GDAL, Rasterio, ExifTool, ffmpeg, and OpenDroneMap
-  -> PostGIS + STAC/pgSTAC + InfluxDB for spatial metadata, catalog, and sensor time-series
+S3 raw uploads under IHV_UPLOAD/_unsorted/
+  -> Dagster-triggered scan, metadata extraction, and sorting/tagging candidates
+  -> sorter/organizer writes IHV_UPLOAD/_sorted_data/BLOCKS/<block>/<date>/<source>/<set>/
+  -> set assembly, spatial classification, derivatives, and catalog registration
+  -> PostGIS + pgSTAC + InfluxDB for spatial metadata, catalog, and sensor time-series
   -> stac-fastapi + TiTiler for search and raster tiles
   -> MapLibre + deck.gl + Pannellum + Cesium frontend
 ```
@@ -277,15 +279,16 @@ S3 is the media/object storage layer.
 It should be organized into areas like:
 
 ```text
-IHV/
-  SORTED/
-    BLOCK/
-      DATE/
-        SOURCE/
-          set/
-          <processed: ndvi, etc>/
-  UNSORTED/
-    set/
+IHV_UPLOAD/
+  _unsorted/
+    <raw upload tree>/
+  _sorted_data/
+    BLOCKS/
+      <block>/
+        <date>/
+          <source>/
+            <set>/
+            <processed: ndvi, etc>/
 ```
 
 ### Ingestion and Processing Layer
@@ -299,8 +302,9 @@ state.
 | -------------------- | ------------------------------------------------------------------------- |
 | ingest-watcher       | Detects new uploads                                                       |
 | metadata-extractor   | Extracts metadata from images and videos using ExifTool, GDAL, and ffmpeg |
+| asset-organizer      | Uses extracted metadata to write the canonical sorted S3 layout           |
+| set-assembler        | Groups sorted files into map-facing logical datasets                      |
 | spatial-classifier   | Assigns block/route based on spatial data                                 |
-| asset-organizer      | Writes canonical S3 layout                                                |
 | derivative-generator | Generates COGs, thumbnails, and proxy videos                              |
 | stac-registrar       | Creates STAC items                                                        |
 | publish-service      | Makes datasets visible                                                    |
@@ -493,15 +497,24 @@ This should likely come after the 2D map, imagery, sensors, and 360 workflows ar
 ### Main System Flow
 
 1. Data lands in S3 unsorted folder.
-2. Dagster detects or is triggered.
-3. Metadata is extracted with ExifTool / ffmpeg / GDAL.
-4. Drone datasets are processed with OpenDroneMap when needed.
-5. Files are moved or copied into canonical S3 structure.
-6. Spatial metadata is written to PostGIS.
-7. Dataset metadata is registered in STAC/pgSTAC.
-8. Raster outputs are served through TiTiler.
-9. Sensor readings stay in InfluxDB.
-10. Frontend discovers and displays everything through map and time controls.
+2. Dagster detects or is triggered for the new prefix.
+3. Scanner inventories all objects.
+4. Metadata is extracted from S3 object metadata, ExifTool, ffmpeg, GDAL/Rasterio, and
+   sidecars such as `.SRT`, `.MRK`, `.NAV`, and `.OBS`.
+5. Sorter/organizer uses the extracted metadata to copy or tag files into the canonical sorted
+   prefix and remove the unsorted tag.
+6. Set assembler groups sorted files into logical map datasets.
+7. Spatial classifier derives footprints and capture paths, intersects GIS block boundaries,
+   and records assignment confidence.
+8. Review queue catches missing GPS, ambiguous multi-block assignments, unknown media types,
+   and conflicting timestamps.
+9. Derivative jobs create COGs, vegetation-index rasters, thumbnails, proxy videos, and ODM
+   outputs when needed.
+10. Spatial metadata is written to PostGIS.
+11. Dataset metadata is registered in STAC/pgSTAC.
+12. Raster outputs are served through TiTiler.
+13. Sensor readings stay in InfluxDB.
+14. Frontend discovers and displays everything through map and time controls.
 
 ## Implementation Plan
 

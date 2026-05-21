@@ -87,7 +87,9 @@ def process_dataset(
     store.save_product(dataset_id, product)
     updated = dict(record.to_dict())
     updated["processing_state"] = "derived"
-    updated["updated_at"] = utc_timestamp()
+    processed_at = utc_timestamp()
+    updated["updated_at"] = processed_at
+    updated["processed_date"] = processed_at
     updated_record = validate_dataset_record(updated)
     store.update_dataset(updated_record)
     _write_stac_snapshot(store, updated_record)
@@ -100,11 +102,20 @@ def publish_dataset(store: CatalogStore, dataset_id: str) -> DatasetRecord:
     record = store.load_dataset(dataset_id)
     updated = dict(record.to_dict())
     updated["processing_state"] = "published"
-    updated["updated_at"] = utc_timestamp()
+    processed_at = utc_timestamp()
+    updated["updated_at"] = processed_at
+    updated["processed_date"] = processed_at
     published = validate_dataset_record(updated)
     store.update_dataset(published)
     _write_stac_snapshot(store, published)
-    store.write_event("dataset_published", dataset_id, published.to_dict())
+    store.write_event(
+        "dataset_published",
+        dataset_id,
+        published.to_dict(),
+        previous_state=record.to_dict(),
+        record_type="dataset",
+        record_id=dataset_id,
+    )
     return published
 
 

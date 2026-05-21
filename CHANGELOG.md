@@ -2,6 +2,29 @@
 
 ## Unreleased
 
+- **Map catalog audit history**: Added normalized `processed_date` dataset timestamps and
+  first-class local catalog audit history that records source, action, previous state, and new
+  state for dataset, asset, product, STAC, and review records.
+
+- **Map pipeline documentation alignment**: Updated the map pipeline overview so raw S3 uploads
+  are scanned by Dagster before sorting/tagging, metadata extraction feeds the canonical
+  `_sorted_data/BLOCKS/...` organizer step, and sorted registration happens after files are in
+  the canonical structure.
+
+- **Map unsorted upload intake**: Added an unsorted S3 intake report for
+  `s3://ihv-cenic/IHV_UPLOAD/_unsorted/` that groups upload sets, extracts object and filename
+  metadata, classifies media, and proposes canonical `_sorted_data/BLOCKS/...` destinations.
+  Exposed it through the CLI and Dagster as `unsorted-intake` / `map_unsorted_media_intake`.
+
+- **Map unsorted extraction planning**: Extended the unsorted intake report with per-file
+  extractor requirements for ExifTool, ffmpeg/ffprobe, GDAL, and Rasterio, plus optional
+  bounded GPS sidecar parsing for `.SRT`, `.GPX`, `.CSV`, `.MRK`, `.NAV`, and `.OBS` files.
+
+- **Map local Quick Access LaunchAgent**: Added `map/macos/` with a
+  `com.ihv.map-port-forwards` macOS LaunchAgent installer that keeps local `kubectl
+  port-forward` access open for Dagster, stac-fastapi, and PostGIS. Added Quick Access links to
+  `map/README.md`.
+
 - **Map sorted-media ingestion scaffold**: Added an S3 scanner for
   `s3://ihv-cenic/IHV_UPLOAD/_sorted_data/`, sorted-path parsing into dataset metadata,
   media-set classification, batch sorted-media registration through CLI/Dagster, and a fresh

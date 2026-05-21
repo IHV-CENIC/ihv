@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import os
+import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Mapping
@@ -68,12 +70,32 @@ class CatalogStore:
 
         return self.root / "logs" / "ingestion_events.jsonl"
 
+    @property
+    def audit_log_path(self) -> Path:
+        """Return the catalog-wide audit JSONL path."""
+
+        return self.root / "logs" / "catalog_audit.jsonl"
+
+    @property
+    def history_dir(self) -> Path:
+        """Return the per-record catalog history directory."""
+
+        return self.root / "catalog" / "history"
+
     def save_dataset(self, record: DatasetRecord) -> Path:
         """Write a validated dataset record and append a registration event."""
 
         path = self.datasets_dir / f"{record.dataset_id}.json"
+        previous = _read_json(path)
         _write_json(path, record.to_dict())
-        self.write_event("dataset_registered", record.dataset_id, record.to_dict())
+        self.write_event(
+            "dataset_registered",
+            record.dataset_id,
+            record.to_dict(),
+            previous_state=previous,
+            record_type="dataset",
+            record_id=record.dataset_id,
+        )
         reasons = review_reasons(record)
         if reasons:
             self.write_review(record, reasons)
@@ -101,8 +123,16 @@ class CatalogStore:
         """Write an updated dataset record without changing its event kind."""
 
         path = self.datasets_dir / f"{record.dataset_id}.json"
+        previous = _read_json(path)
         _write_json(path, record.to_dict())
-        self.write_event("dataset_updated", record.dataset_id, record.to_dict())
+        self.write_event(
+            "dataset_updated",
+            record.dataset_id,
+            record.to_dict(),
+            previous_state=previous,
+            record_type="dataset",
+            record_id=record.dataset_id,
+        )
         return path
 
     def save_asset(self, dataset_id: str, asset: Mapping[str, Any]) -> Path:
@@ -110,8 +140,17 @@ class CatalogStore:
 
         asset_id = str(asset["asset_id"])
         path = self.assets_dir / dataset_id / f"{asset_id}.json"
-        _write_json(path, dict(asset))
-        self.write_event("asset_attached", dataset_id, dict(asset))
+        payload = dict(asset)
+        previous = _read_json(path)
+        _write_json(path, payload)
+        self.write_event(
+            "asset_attached",
+            dataset_id,
+            payload,
+            previous_state=previous,
+            record_type="asset",
+            record_id=f"{dataset_id}/{asset_id}",
+        )
         return path
 
     def load_assets(self, dataset_id: str) -> list[dict[str, Any]]:
@@ -124,8 +163,17 @@ class CatalogStore:
 
         product_name = str(product["product_name"])
         path = self.products_dir / dataset_id / f"{product_name}.json"
-        _write_json(path, dict(product))
-        self.write_event("asset_processed", dataset_id, dict(product))
+        payload = dict(product)
+        previous = _read_json(path)
+        _write_json(path, payload)
+        self.write_event(
+            "asset_processed",
+            dataset_id,
+            payload,
+            previous_state=previous,
+            record_type="product",
+            record_id=f"{dataset_id}/{product_name}",
+        )
         return path
 
     def load_products(self, dataset_id: str) -> list[dict[str, Any]]:
@@ -139,7 +187,16 @@ class CatalogStore:
         paths = []
         for collection in collections:
             path = self.stac_collections_dir / f"{collection['id']}.json"
+            payload = dict(collection)
+            previous = _read_json(path)
             _write_json(path, collection)
+            self.write_audit_record(
+                "stac_collection",
+                str(collection["id"]),
+                "stac_collection_saved",
+                payload,
+                previous_state=previous,
+            )
             paths.append(path)
         return paths
 
@@ -148,7 +205,16 @@ class CatalogStore:
 
         collection_id = str(item["collection"])
         path = self.stac_items_dir / collection_id / f"{item['id']}.json"
-        _write_json(path, item)
+        payload = dict(item)
+        previous = _read_json(path)
+        _write_json(path, payload)
+        self.write_audit_record(
+            "stac_item",
+            str(item["id"]),
+            "stac_item_saved",
+            payload,
+            previous_state=previous,
+        )
         return path
 
     def write_review(self, record: DatasetRecord, reasons: list[str]) -> Path:
@@ -161,8 +227,16 @@ class CatalogStore:
             "created_at": utc_timestamp(),
         }
         path = self.review_dir / f"{record.dataset_id}.json"
+        previous = _read_json(path)
         _write_json(path, payload)
-        self.write_event("review_queued", record.dataset_id, payload)
+        self.write_event(
+            "review_queued",
+            record.dataset_id,
+            payload,
+            previous_state=previous,
+            record_type="review",
+            record_id=record.dataset_id,
+        )
         return path
 
     def write_event(
@@ -170,18 +244,68 @@ class CatalogStore:
         event_type: str,
         dataset_id: str,
         payload: Mapping[str, Any],
+        *,
+        previous_state: Mapping[str, Any] | None = None,
+        record_type: str = "dataset",
+        record_id: str | None = None,
     ) -> None:
         """Append a JSONL event for ingestion observability."""
 
         self.event_log_path.parent.mkdir(parents=True, exist_ok=True)
+        created_at = utc_timestamp()
         event = {
             "event_type": event_type,
             "dataset_id": dataset_id,
             "payload": dict(payload),
-            "created_at": utc_timestamp(),
+            "previous_state": dict(previous_state) if previous_state is not None else None,
+            "record_id": record_id or dataset_id,
+            "record_type": record_type,
+            "source": _change_source(),
+            "created_at": created_at,
+            "updated_at": created_at,
         }
         with self.event_log_path.open("a", encoding="utf-8") as handle:
             handle.write(json.dumps(event, sort_keys=True) + "\n")
+        self.write_audit_record(
+            record_type,
+            record_id or dataset_id,
+            event_type,
+            payload,
+            previous_state=previous_state,
+            created_at=created_at,
+        )
+
+    def write_audit_record(
+        self,
+        record_type: str,
+        record_id: str,
+        action: str,
+        new_state: Mapping[str, Any],
+        *,
+        previous_state: Mapping[str, Any] | None = None,
+        created_at: str | None = None,
+    ) -> None:
+        """Append catalog audit history globally and for one logical record."""
+
+        timestamp = created_at or utc_timestamp()
+        audit_event = {
+            "action": action,
+            "created_at": timestamp,
+            "new_state": dict(new_state),
+            "previous_state": dict(previous_state) if previous_state is not None else None,
+            "record_id": record_id,
+            "record_type": record_type,
+            "source": _change_source(),
+            "updated_at": timestamp,
+        }
+        self.audit_log_path.parent.mkdir(parents=True, exist_ok=True)
+        with self.audit_log_path.open("a", encoding="utf-8") as handle:
+            handle.write(json.dumps(audit_event, sort_keys=True) + "\n")
+        history_name = f"{_safe_history_name(record_id)}.jsonl"
+        history_path = self.history_dir / record_type / history_name
+        history_path.parent.mkdir(parents=True, exist_ok=True)
+        with history_path.open("a", encoding="utf-8") as handle:
+            handle.write(json.dumps(audit_event, sort_keys=True) + "\n")
 
 
 def review_reasons(record: DatasetRecord) -> list[str]:
@@ -208,6 +332,13 @@ def _write_json(path: Path, payload: Mapping[str, Any]) -> None:
         handle.write("\n")
 
 
+def _read_json(path: Path) -> dict[str, Any] | None:
+    if not path.exists():
+        return None
+    with path.open("r", encoding="utf-8") as handle:
+        return dict(json.load(handle))
+
+
 def _load_json_records(directory: Path) -> list[dict[str, Any]]:
     if not directory.exists():
         return []
@@ -216,3 +347,11 @@ def _load_json_records(directory: Path) -> list[dict[str, Any]]:
         with path.open("r", encoding="utf-8") as handle:
             records.append(dict(json.load(handle)))
     return records
+
+
+def _change_source() -> str:
+    return os.environ.get("MAP_INGESTION_CHANGE_SOURCE", "local_catalog_store")
+
+
+def _safe_history_name(record_id: str) -> str:
+    return re.sub(r"[^A-Za-z0-9_.-]+", "_", record_id).strip("._") or "record"

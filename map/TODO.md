@@ -6,6 +6,52 @@ infrastructure available.
 
 ## Priority Task
 
+- [x] track all edits for all records in the catalog for auditability and debugging; a full
+      history of changes for each record in PostGIS, pgSTAC, dagster, and anything else that
+      modifies the catalog; use a timestamped changelog with created_at and updated_at fields;
+      consider using a library like SQLAlchemy-Continuum for automatic versioning in PostGIS if
+      this functionality isn't provided by an element currently in our stack; ensure that all
+      updates to dataset records, spatial assets, and STAC items are logged with the source of
+      the change and the previous state for traceability.
+  - [x] add a 'processed-date' field to the dataset schema if it doesn't already exist, and use
+        it to track when datasets are registered or updated in the catalog.
+- [x] Add the first unsorted S3 intake pass for `IHV_UPLOAD/_unsorted/` that extracts S3 and
+      filename metadata, classifies upload sets, and writes sorting/tagging candidates for the
+      canonical sorted structure.
+- [x] Extend unsorted intake extraction with ExifTool, ffmpeg, GDAL, Rasterio, and sidecar GPS
+      parsers before automated copy/tagging.
+- [ ] extraction and classification: map/EXTRACTION.md and map/CLASSIFICATION.md should
+      document this pipeline; anything useful from the existing `scripts/ihv-sorter/` can be
+      migrated and expanded here;
+  - [ ] implement a review queue for edge cases such as missing timestamps, missing GPS,
+        ambiguous block assignment, or unknown source type; this will allow us to handle
+        exceptions without blocking the entire ingestion pipeline and will provide a way to
+        iteratively improve our classification rules based on real-world data quality and edge
+        cases.
+  - [ ] test the with logic dry-run against a subset of existing unsorted uploads to validate
+        the expected metadata outputs and candidate classifications;
+  - [ ] when we're confident in the extraction and classification logic, run on the entire
+        sorted dataset to generate a full metadata report for the current unsorted uploads; use
+        this report to identify edge cases, validate classification rules, and prioritize
+        review queue items; it's possible that the existing sorted dataset isn't 'perfect' and
+        may contain misclassified items, so this full run will help us understand the
+        real-world data quality and edge cases we need to handle (i.e. some sets may have mixed
+        blocks but are only sorted under one currently).
+  - [ ] once we have verified the sorting logic, we can dry-run against the unsorted dataset
+        and generate a report of what would be sorted, what metadata was extracted, and what
+        would be sent to the review queue; this will help us identify any remaining edge cases
+        or misclassifications before we run the actual copy/tagging step.
+  - [ ] only when we have exhaustively tested the extraction, classification, and review logic
+        should we run the actual copy/tagging step that moves files into the sorted structure;
+        this will minimize the risk of misclassifying or misplacing files in S3, which could
+        cause issues for downstream processing and cataloging; we should also have a rollback
+        plan in case we discover any issues after the fact.
+- [ ] Add a Dagster schedule or sensor that continuously monitors `IHV_UPLOAD/_unsorted/` for
+      new or changed upload sets.
+- [ ] Implement the S3 copy/tagging step that applies approved sorting candidates into
+      `IHV_UPLOAD/_sorted_data/BLOCKS/<block>/<date>/<source>/<set>/`.
+- [ ] Apply the catalog audit contract to the live PostGIS and pgSTAC writers when those
+      writers replace the local JSON catalog store.
 - [x] scaffold postgis and pgstac container(s) in ihv-cenic namespace; use latest stable
       versions; use 'ihv-cenic' for db name/user, and use @NRP123ihv for password
 - [x] implement dagster and scaffold the ingestion assets for registering datasets, processing
@@ -26,6 +72,8 @@ infrastructure available.
 - [x] Create a fresh sorted-media metadata report by scanning all files directly, without
       relying on `_test/unsorted_media_report.json`; parse all objects, extract path/S3/file
       metadata, and link sidecar files where available.
+- [x] Set up a local macOS LaunchAgent that keeps map service access tunnels running and add
+      Quick Access links for Dagster, stac-fastapi, and PostGIS to `map/README.md`.
 - [ ] Write live catalog and spatial records to pgSTAC and PostGIS instead of only local JSON
       STAC artifacts.
 
@@ -109,7 +157,7 @@ infrastructure available.
 - [ ] Implement production Dagster assets or jobs for upload detection, metadata extraction,
       spatial classification, S3 organization, derivative generation, STAC registration, and
       publishing.
-- [ ] Add an ingest-watcher path for detecting new unsorted S3 uploads.
+- [x] Add an ingest-watcher path for detecting new unsorted S3 uploads.
 - [ ] Add a metadata-extractor path that records ExifTool, ffmpeg, GDAL, and Rasterio outputs.
 - [ ] Add a spatial-classifier path that assigns blocks, routes, and assignment confidence from
       GIS boundaries and capture geometry.

@@ -126,8 +126,13 @@ def validate_dataset_record(record: Mapping[str, Any]) -> DatasetRecord:
     _validate_timestamp("capture_start", str(data["capture_start"]))
     _validate_timestamp("capture_end", str(data["capture_end"]))
     _validate_optional_bbox(data.get("bbox"))
-    data.setdefault("created_at", utc_timestamp())
+    now = utc_timestamp()
+    data.setdefault("created_at", now)
     data.setdefault("updated_at", data["created_at"])
+    data.setdefault("processed_date", data["updated_at"])
+    _validate_timestamp("created_at", str(data["created_at"]))
+    _validate_timestamp("updated_at", str(data["updated_at"]))
+    _validate_timestamp("processed_date", str(data["processed_date"]))
     return DatasetRecord(data)
 
 

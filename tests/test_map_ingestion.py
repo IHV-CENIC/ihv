@@ -28,6 +28,11 @@ from map.ingestion.sorted_paths import (
     parse_sorted_set_path,
 )
 from map.ingestion.store import CatalogStore
+from map.ingestion.unsorted_intake import (
+    UnsortedIntakeOptions,
+    build_unsorted_media_intake_report,
+    parse_sidecar_gps_points_text,
+)
 
 FIXTURES = Path("map/fixtures/datasets")
 
@@ -38,6 +43,7 @@ def test_validate_dataset_record_and_prefixes() -> None:
     record = validate_dataset_record(load_metadata(FIXTURES / "i360_h4_20260107.json"))
 
     assert record.dataset_id == "i360-20260107-h4-vid-022"
+    assert record.data["processed_date"] == record.data["updated_at"]
     assert dataset_storage_prefix(record) == (
         "IHV/SORTED/H4/2026-01-07/I360/VID_20260107_120100_00_022/"
     )
@@ -83,6 +89,14 @@ def test_register_dataset_writes_catalog_log_and_review_queue(tmp_path: Path) ->
 
     assert catalog_path.exists()
     assert review_path.exists()
+    assert (tmp_path / "logs" / "catalog_audit.jsonl").exists()
+    assert (
+        tmp_path
+        / "catalog"
+        / "history"
+        / "dataset"
+        / "drone-video-20260320-unknown.jsonl"
+    ).exists()
     assert (
         tmp_path
         / "catalog"
@@ -100,6 +114,16 @@ def test_register_dataset_writes_catalog_log_and_review_queue(tmp_path: Path) ->
     assert "review_queued" in (tmp_path / "logs" / "ingestion_events.jsonl").read_text(
         encoding="utf-8"
     )
+    audit_events = [
+        json.loads(line)
+        for line in (tmp_path / "logs" / "catalog_audit.jsonl")
+        .read_text(encoding="utf-8")
+        .splitlines()
+    ]
+    assert audit_events[0]["action"] == "dataset_registered"
+    assert audit_events[0]["previous_state"] is None
+    assert audit_events[0]["record_type"] == "dataset"
+    assert audit_events[0]["source"] == "local_catalog_store"
 
 
 def test_register_dataset_writes_stac_collections_and_item(tmp_path: Path) -> None:
@@ -210,6 +234,7 @@ def test_cli_register_process_publish_roundtrip(tmp_path: Path) -> None:
     )
 
     assert published["processing_state"] == "published"
+    assert published["processed_date"] == published["updated_at"]
     assert product["asset_uri"] == "IHV/SORTED/P/2026-03-18/M3M/ndvi/"
     stac_item = json.loads(
         (
@@ -222,7 +247,38 @@ def test_cli_register_process_publish_roundtrip(tmp_path: Path) -> None:
         ).read_text(encoding="utf-8")
     )
     assert stac_item["properties"]["ihv:processing_state"] == "published"
+    assert stac_item["properties"]["ihv:processed_date"] == published["processed_date"]
     assert stac_item["assets"]["ndvi"]["roles"] == ["derived"]
+
+    history_events = [
+        json.loads(line)
+        for line in (
+            tmp_path
+            / "catalog"
+            / "history"
+            / "dataset"
+            / "drone-rgb-20260318-p.jsonl"
+        )
+        .read_text(encoding="utf-8")
+        .splitlines()
+    ]
+    assert [event["action"] for event in history_events] == [
+        "dataset_registered",
+        "dataset_updated",
+        "dataset_updated",
+        "dataset_published",
+    ]
+    assert history_events[-1]["previous_state"]["processing_state"] == "derived"
+    assert history_events[-1]["new_state"]["processing_state"] == "published"
+
+    stac_history = (
+        tmp_path
+        / "catalog"
+        / "history"
+        / "stac_item"
+        / "drone-rgb-20260318-p.jsonl"
+    )
+    assert stac_history.exists()
 
 
 def test_cli_search_returns_feature_collection(
@@ -648,6 +704,184 @@ def test_cli_metadata_report_writes_output(
             "--output",
             str(output_path),
             "--no-sidecar-content",
+        ]
+    ) == 0
+
+    response = json.loads(capsys.readouterr().out)
+    assert response["output"] == str(output_path)
+    assert output_path.exists()
+
+
+def test_build_unsorted_media_intake_report_creates_sorting_candidates() -> None:
+    """Unsorted intake groups uploads and proposes canonical sorted destinations."""
+
+    def fake_lister(
+        bucket: str,
+        prefix: str,
+        endpoint_url: str | None,
+    ) -> list[dict[str, object]]:
+        assert bucket == "ihv-cenic"
+        assert prefix == "IHV_UPLOAD/_unsorted"
+        return [
+            {
+                "Key": (
+                    "IHV_UPLOAD/_unsorted/M3M/DJI_202603251450_001/"
+                    "DJI_20260325150238_0001_MS_NIR.TIF"
+                ),
+                "Size": 30,
+                "LastModified": "2026-03-26T02:04:46+00:00",
+                "ETag": '"etag-1"',
+            },
+            {
+                "Key": (
+                    "IHV_UPLOAD/_unsorted/M3M/DJI_202603251450_001/"
+                    "DJI_20260325150238_0001_D.JPG"
+                ),
+                "Size": 20,
+                "LastModified": "2026-03-26T02:04:45+00:00",
+                "ETag": '"etag-2"',
+            },
+            {
+                "Key": (
+                    "IHV_UPLOAD/_unsorted/M3M/DJI_202603251450_001/"
+                    "DJI_20260325150238_0001_F_point0.SRT"
+                ),
+                "Size": 10,
+                "LastModified": "2026-03-26T02:01:12+00:00",
+                "ETag": '"etag-3"',
+            },
+            {
+                "Key": (
+                    "IHV_UPLOAD/_unsorted/I360/DCIM/Camera01/"
+                    "VID_20260107_120100_00_022.insv"
+                ),
+                "Size": 40,
+                "LastModified": "2026-02-28T02:27:55+00:00",
+                "ETag": '"etag-4"',
+            },
+        ]
+
+    def fake_sidecar_loader(
+        bucket: str,
+        key: str,
+        endpoint_url: str | None,
+        max_bytes: int,
+    ) -> str:
+        assert bucket == "ihv-cenic"
+        assert key.endswith(".SRT")
+        assert endpoint_url == "https://s3-west.nrp-nautilus.io"
+        assert max_bytes == 64_000
+        return (
+            "1\n"
+            "00:00:00,000 --> 00:00:00,033\n"
+            "[latitude: 38.5001] [longitude: -122.4001]\n"
+        )
+
+    report = build_unsorted_media_intake_report(
+        UnsortedIntakeOptions(
+            endpoint_url="https://s3-west.nrp-nautilus.io",
+            parse_sidecar_content=True,
+        ),
+        object_lister=fake_lister,
+        sidecar_loader=fake_sidecar_loader,
+    )
+
+    assert report["summary"] == {
+        "by_asset_class": {"drone_multispectral": 1, "i360_row_video": 1},
+        "by_sorting_status": {"needs_review": 2},
+        "object_count": 4,
+        "set_count": 2,
+        "total_size": 100,
+    }
+    m3m_set = report["sets"][1]
+    assert m3m_set["relative_set_path"] == "M3M/DJI_202603251450_001"
+    assert m3m_set["classification"]["asset_class"] == "drone_multispectral"
+    assert m3m_set["extracted_metadata"]["capture_date"] == "2026-03-25"
+    assert m3m_set["extracted_metadata"]["capture_date_source"] == "filename"
+    assert m3m_set["extracted_metadata"]["multispectral_bands"] == ["NIR"]
+    assert m3m_set["extracted_metadata"]["required_extractor_packages"] == [
+        "exiftool",
+        "gdal",
+        "rasterio",
+    ]
+    assert m3m_set["extracted_metadata"]["required_tools"] == [
+        "exiftool",
+        "gdalinfo",
+        "rasterio",
+        "sidecar_parser",
+    ]
+    assert m3m_set["extracted_metadata"]["sidecar_gps_summary"] == {
+        "first_point": [-122.4001, 38.5001],
+        "last_point": [-122.4001, 38.5001],
+        "parsed_sidecar_file_count": 1,
+        "point_count": 1,
+        "sidecar_file_count": 1,
+    }
+    tif_file = next(item for item in m3m_set["files"] if item["extension"] == ".tif")
+    jpg_file = next(item for item in m3m_set["files"] if item["extension"] == ".jpg")
+    srt_file = next(item for item in m3m_set["files"] if item["extension"] == ".srt")
+    assert [item["tool"] for item in tif_file["extraction_requirements"]] == [
+        "exiftool",
+        "gdalinfo",
+        "rasterio",
+    ]
+    assert [item["tool"] for item in jpg_file["extraction_requirements"]] == [
+        "exiftool"
+    ]
+    assert srt_file["sidecar_gps_metadata"]["point_count"] == 1
+    assert m3m_set["sorting_candidate"]["destination_prefix"] == (
+        "IHV_UPLOAD/_sorted_data/BLOCKS/_review/2026-03-25/m3m/"
+        "DJI_202603251450_001/"
+    )
+    assert "block assignment requires GPS/GIS classification" in m3m_set[
+        "sorting_candidate"
+    ]["reasons"]
+
+
+def test_parse_sidecar_gps_points_text_supports_srt_csv_and_gpx() -> None:
+    """Sidecar parsing extracts GPS points from common field metadata formats."""
+
+    assert parse_sidecar_gps_points_text(
+        "[latitude: 38.5001] [longitude: -122.4001]",
+        ".srt",
+    ) == [(-122.4001, 38.5001)]
+    assert parse_sidecar_gps_points_text(
+        "time,latitude,longitude\n0,38.5,-122.4\n",
+        ".csv",
+    ) == [(-122.4, 38.5)]
+    assert parse_sidecar_gps_points_text(
+        '<gpx><trk><trkseg><trkpt lat="38.51" lon="-122.41" /></trkseg></trk></gpx>',
+        ".gpx",
+    ) == [(-122.41, 38.51)]
+
+
+def test_cli_unsorted_intake_writes_output(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The unsorted-intake CLI writes a report and prints the summary."""
+
+    output_path = tmp_path / "unsorted-intake.json"
+    report = {
+        "schema_version": 1,
+        "source": {"bucket": "ihv-cenic", "prefix": "IHV_UPLOAD/_unsorted"},
+        "summary": {"object_count": 0, "set_count": 0},
+        "sets": [],
+    }
+
+    monkeypatch.setattr(
+        "map.ingestion.cli.build_unsorted_media_intake_report",
+        lambda _: report,
+    )
+
+    assert ingestion_main(
+        [
+            "unsorted-intake",
+            "--s3-uri",
+            "s3://ihv-cenic/IHV_UPLOAD/_unsorted/",
+            "--output",
+            str(output_path),
         ]
     ) == 0
 
