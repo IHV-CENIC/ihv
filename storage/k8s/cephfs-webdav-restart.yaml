@@ -1,0 +1,69 @@
+# Bi-daily restart for the ihv-cephfs-webdav Deployment.
+#
+# Rolls the rclone WebDAV server on the same schedule as the other long-running
+# service restart CronJobs (every two days, offset to 04:00 UTC).
+#
+# Apply:
+#   kubectl -n ihv-cenic apply -f storage/k8s/cephfs-webdav-restart.yaml
+
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: cephfs-webdav-restart
+  namespace: ihv-cenic
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: cephfs-webdav-restart
+  namespace: ihv-cenic
+rules:
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    verbs: ["get", "patch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: cephfs-webdav-restart
+  namespace: ihv-cenic
+subjects:
+  - kind: ServiceAccount
+    name: cephfs-webdav-restart
+    namespace: ihv-cenic
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: cephfs-webdav-restart
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: cephfs-webdav-restart
+  namespace: ihv-cenic
+spec:
+  schedule: "0 4 */2 * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          serviceAccountName: cephfs-webdav-restart
+          restartPolicy: Never
+          containers:
+            - name: rollout-restart
+              image: registry.k8s.io/kubectl:v1.29.6
+              command:
+                - kubectl
+                - rollout
+                - restart
+                - deployment/ihv-cephfs-webdav
+              resources:
+                requests:
+                  cpu: "100m"
+                  memory: "128Mi"
+                limits:
+                  cpu: "200m"
+                  memory: "256Mi"

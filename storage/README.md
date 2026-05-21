@@ -1,11 +1,11 @@
 # storage/
 
-All field-data storage resources for the IHV project — S3, CephFS, and macOS integration. For
-the full operational narrative see the root [README.md](../README.md).
+All field-data storage resources for the IHV project: S3, CephFS, WebDAV, Kubernetes sync jobs,
+and macOS integration. For project-level orientation see the root [README.md](../README.md).
 
 ## Directory layout
 
-```
+```text
 storage/
   k8s/        — Kubernetes manifests (PVCs, WebDAV server, CronJobs, helper pods)
   scripts/    — Shell/Python helpers for S3 and CephFS operations
@@ -16,7 +16,7 @@ storage/
 
 ## Field data upload flow (primary path)
 
-```
+```text
 Field machine (macOS)
   └── /Volumes/ihv-studio-ext   ← external volume, disk5s2
         ↓  nightly aws s3 sync (com.ihv.nightly-upload)
@@ -36,15 +36,15 @@ Nextcloud mirror flow active until the S3 upload path is verified.
 
 ## Kubernetes manifests (`storage/k8s/`)
 
-| File                                     | Purpose                                                  |
-| ---------------------------------------- | -------------------------------------------------------- |
-| `ihv-data-cephfs-pvc.yaml`               | 5 TiB RWX CephFS PVC (`ihv-data-cephfs`)                 |
-| `cephfs-webdav.yaml`                     | rclone WebDAV server exposing the PVC over HTTPS         |
-| `cephfs-webdav-credentials.yaml.example` | Credential secret scaffold (copy → fill → apply)         |
-| `s3-to-cephfs-cronjob.yaml`              | Nightly S3 → CephFS CronJob and its Lease-lock RBAC      |
-| `notebook-cephfs-pvc.yaml`               | 100 GiB CephFS PVC for JupyterHub notebooks              |
-| `notebook-cephfs-transfer-pod.yaml`      | Helper pod that mounts notebook PVC at `/pvc`            |
-| `storage-copy-pod.yaml`                  | Ephemeral pod for ad-hoc data copies between PVCs        |
+| File                                     | Purpose                                             |
+| ---------------------------------------- | --------------------------------------------------- |
+| `ihv-data-cephfs-pvc.yaml`               | 5 TiB RWX CephFS PVC (`ihv-data-cephfs`)            |
+| `cephfs-webdav.yaml`                     | rclone WebDAV server exposing the PVC over HTTPS    |
+| `cephfs-webdav-credentials.yaml.example` | Credential secret scaffold (copy → fill → apply)    |
+| `s3-to-cephfs-cronjob.yaml`              | Nightly S3 → CephFS CronJob and its Lease-lock RBAC |
+| `notebook-cephfs-pvc.yaml`               | 100 GiB CephFS PVC for JupyterHub notebooks         |
+| `notebook-cephfs-transfer-pod.yaml`      | Helper pod that mounts notebook PVC at `/pvc`       |
+| `storage-copy-pod.yaml`                  | Ephemeral pod for ad-hoc data copies between PVCs   |
 
 ### One-time cluster setup
 
@@ -155,7 +155,7 @@ backup agent.
 | `install.sh`                       | One-time installer — renders plists, installs LaunchAgents, creates `~/.config/ihv/upload.env` |
 | `com.ihv.s3-mount.plist.tpl`       | Mounts `s3://ihv-cenic` at `~/mnt/ihv-s3` on login                                             |
 | `com.ihv.cephfs-mount.plist.tpl`   | Mounts CephFS WebDAV at `~/mnt/ihv-cephfs` on login                                            |
-| `com.ihv.nightly-upload.plist.tpl` | Backs up `/Volumes/ihv-studio-ext` to `s3://ihv-cenic/` nightly                               |
+| `com.ihv.nightly-upload.plist.tpl` | Backs up `/Volumes/ihv-studio-ext` to `s3://ihv-cenic/` nightly                                |
 | `run-s3-mount.sh`                  | Called by the s3-mount LaunchAgent                                                             |
 | `run-cephfs-mount.sh`              | Called by the cephfs-mount LaunchAgent                                                         |
 | `run-nightly-upload.sh`            | Called by the nightly-upload LaunchAgent                                                       |

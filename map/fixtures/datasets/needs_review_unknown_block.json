@@ -1,0 +1,13 @@
+{
+  "asset_class": "drone_rgb_video",
+  "bbox": null,
+  "capture_end": "2026-03-20T18:08:00Z",
+  "capture_start": "2026-03-20T18:00:00Z",
+  "dataset_id": "drone-video-20260320-unknown",
+  "modality": "video",
+  "processing_state": "needs_review",
+  "review_notes": "GPS samples did not intersect known block polygons.",
+  "set_name": "DJI_20260320_unknown",
+  "source": "M3M",
+  "storage_uri": "s3://ihv-cenic/IHV/UNSORTED/DJI_20260320_unknown/"
+}

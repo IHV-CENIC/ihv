@@ -1,0 +1,132 @@
+# scripts/ihv_sorter/
+
+Python package for routing unsorted field media into vineyard-block destinations and producing
+human-readable plus machine-readable scan reports.
+
+The cluster entrypoint remains
+[../trigger_sort_unsorted_job.sh](../trigger_sort_unsorted_job.sh). The Python CLI entrypoint
+is [sort_unsorted_media_by_block.py](sort_unsorted_media_by_block.py).
+
+## What It Does
+
+The sorter scans an unsorted media tree, groups related files into capture sets, resolves block
+assignments from GPS/KML data, and writes:
+
+- `SORTED_<date>.txt` - human-readable routing report
+- `unsorted_media_report.json` - persistent snapshot and diff state
+- `unsorted_media_progress.json` - in-flight heartbeat payload for long cluster runs
+
+In cluster runs, the Job reads media directly from the `ihv-data-cephfs` PVC and uploads report
+artifacts to the configured S3 output prefix.
+
+## Cluster Run
+
+Run from the repository root:
+
+```bash
+NAMESPACE=ihv-cenic \
+S3_BUCKET=ihv-cenic \
+CEPHFS_SOURCE_PATH=IHV_UPLOAD/_unsorted \
+S3_OUTPUT_PREFIX=_test \
+SAMPLE_DENSITY=10 \
+FOLDER_DENSITY=10 \
+bash scripts/trigger_sort_unsorted_job.sh
+```
+
+The launcher uses:
+
+- Job template: `mcp/k8s/sort-unsorted-job.yaml`
+- CronJob template: `mcp/k8s/sort-unsorted-cronjob.yaml`
+- CronJob installer: `mcp/scripts/install_sort_unsorted_cronjob.sh`
+- sorter image: `mcp/Dockerfile.sort-unsorted`
+
+To install the nightly CronJob with the default namespace and output prefix:
+
+```bash
+bash mcp/scripts/install_sort_unsorted_cronjob.sh
+```
+
+The CronJob runs at 01:00 Pacific time and follows daylight-saving changes through Kubernetes
+`timeZone: America/Los_Angeles`.
+
+## Sorter Image
+
+Build a local sorter image with:
+
+```bash
+docker build -f mcp/Dockerfile.sort-unsorted -t ihv-sort-unsorted:latest .
+```
+
+Then pass the tag when launching a Job or installing the CronJob:
+
+```bash
+SORTER_IMAGE=ihv-sort-unsorted:latest bash scripts/trigger_sort_unsorted_job.sh
+```
+
+The image installs a current `Image::ExifTool` from CPAN. The in-cluster launcher exports
+`PYTHONPATH=/work/repo` so the injected scripts can import `scripts.ihv_sorter`.
+
+## Routing Inputs
+
+- Unsorted media root: `CEPHFS_SOURCE_PATH`, defaulting to `IHV_UPLOAD/_unsorted`
+- Block geometry: newest `IHV*.kmz` object under `S3_KMZ_PREFIX`, defaulting to
+  `IHV_UPLOAD/GIS/IHV`
+- Previous report state: `unsorted_media_report.json` under `S3_OUTPUT_PREFIX`
+
+When reading from S3 paths, the sorter stages one media file and sidecars at a time in local
+scratch space and removes those staged copies after analysis.
+
+## Report Behavior
+
+Each set entry includes:
+
+- destination block
+- assigned-block counts and percentages
+- set-created date
+- routing notes for ties, strong `UNKNOWN` results, or missing known block hits
+- start and end GPS positions when available
+- M3M waypoint-1 status for M3M folder sets
+- GPS seam hints when a folder set spans non-adjacent block regions
+
+Set-created dates prefer filename-derived dates, then S3 `LastModified` in S3 mode or local
+mtime in filesystem mode, then cached or freshly extracted embedded capture metadata. Date
+conflicts larger than one day are included in the text and JSON reports.
+
+When a folder set has a sidecar GPS track, the sorter aligns that track across every media file
+in the folder. If `--force-sidecar-and-metadata` is enabled, sampled embedded metadata still
+runs as an overlay and can replace the sidecar-derived block for sampled files.
+
+The `Changes since last scan` section stays count-focused for added, changed, and deleted
+entries. Detail lines are reserved for meaningful scan discrepancies such as date conflicts.
+
+## Package Structure
+
+- `sort_unsorted_media_by_block.py` - CLI entrypoint
+- `runtime.py` - CLI parsing, source normalization, and runtime setup
+- `orchestration.py` - scan orchestration and progress tracking
+- `scan_discovery*.py` and `scan_inventory.py` - media discovery, inventory, and snapshot state
+- `gps_*`, `kml_blocks.py`, and `kmz_source.py` - geometry, GPS parsing, and block assignment
+- `set_*` modules - set-level date resolution and report records
+- `reporting*.py` - text/JSON report assembly, paths, and output writes
+- `models.py` - shared dataclasses and report models
+
+Keep detailed option semantics in module and function docstrings rather than expanding this
+README into an API reference.
+
+## Tests
+
+Focused coverage lives in:
+
+- `tests/test_gps_seam_detection.py`
+- `tests/test_gps_sidecar.py`
+- `tests/test_sorter_reporting.py`
+- `tests/test_sorter_reporting_paths.py`
+
+Run the focused suite with:
+
+```bash
+./.venv/bin/python -m pytest tests/test_gps_seam_detection.py \
+  tests/test_gps_sidecar.py \
+  tests/test_sorter_reporting.py \
+  tests/test_sorter_reporting_paths.py
+```

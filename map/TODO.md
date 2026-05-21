@@ -1,7 +1,33 @@
 # Map Application TODO
 
-This checklist expands the implementation plan from [MAP.md](MAP.md). Estimates assume one to
-two people working part time, with existing sensor data and storage infrastructure available.
+This checklist expands the product and implementation plan from [MAP.md](MAP.md). Estimates
+assume one to two people working part time, with existing sensor data and storage
+infrastructure available.
+
+## Priority Task
+
+- [x] scaffold postgis and pgstac container(s) in ihv-cenic namespace; use latest stable
+      versions; use 'ihv-cenic' for db name/user, and use @NRP123ihv for password
+- [x] implement dagster and scaffold the ingestion assets for registering datasets, processing
+      assets, and publishing assets; align the CLI/API commands with the plan in MAP.md; use
+      the defined data contracts for metadata validation; use the defined S3 prefix layout for
+      file storage; implement logging and a review queue for edge cases; create fixture
+      datasets for testing and development.
+- [x] Deploy a running Dagster webserver service in the `ihv-cenic` namespace for the map
+      ingestion assets.
+- [x] Add an S3 scanner for `s3://ihv-cenic/IHV_UPLOAD/_sorted_data/`; refer to
+      scripts/ihv-sorter/
+- [x] Parse sorted S3 paths such as `IHV_UPLOAD/_sorted_data/CREEK/2025-10-03/m3m/DJI_.../`
+      into dataset records.
+- [x] Add classification logic for I360 row video, drone RGB imagery, drone RGB/video captures,
+      drone multispectral sets, and review-needed cases.
+- [x] Add batch Dagster jobs or assets that register discovered sorted-media sets
+      automatically.
+- [x] Create a fresh sorted-media metadata report by scanning all files directly, without
+      relying on `_test/unsorted_media_report.json`; parse all objects, extract path/S3/file
+      metadata, and link sidecar files where available.
+- [ ] Write live catalog and spatial records to pgSTAC and PostGIS instead of only local JSON
+      STAC artifacts.
 
 ## Current Asset Inputs
 
@@ -15,7 +41,7 @@ two people working part time, with existing sensor data and storage infrastructu
 - [x] Treat existing drone captures as separate asset classes for RGB images, RGB/video
       captures, and multispectral captures.
 - [x] Keep raw files immutable and write sorted/cataloged/derived products beside them or under
-      clearly separated prefixes.
+      clearly separated S3 prefixes.
 
 ## Phase 0: Define Data Contracts
 
@@ -39,57 +65,81 @@ two people working part time, with existing sensor data and storage infrastructu
 - [x] Create example records for I360 video, drone RGB imagery, drone video, drone
       multispectral imagery, sensor time-series, and derived rasters.
 - [x] Review the schemas against current captured data and adjust for known edge cases.
+- [ ] Define a first-class note/observation schema for point, area, and global notes with text,
+      photos, videos, timestamps, authorship, spatial scope, and search fields.
+- [ ] Define how notes link to blocks, sensor readings, imagery, 360 captures, and time ranges.
 
 ## Phase 1: MVP Foundation
 
 **Rough estimate:** ~1-3 weeks.
 
-- [ ] Stand up or identify the PostGIS database for map metadata.
+- [x] Scaffold local and Kubernetes PostGIS/pgSTAC services for map metadata.
+- [ ] Promote the PostGIS/pgSTAC scaffold into the selected live map environment.
 - [ ] Load vineyard field and site boundaries into PostGIS.
 - [ ] Load sensor locations into PostGIS.
 - [ ] Define tables for capture paths and dataset footprints.
-- [ ] Confirm object storage layout for raw I360, raw drone, derived COGs, 360 proxy assets,
-      and 3D assets.
+- [x] Confirm S3 prefix layout for raw I360, raw drone, derived COGs, 360 proxy assets, and 3D
+      assets.
 - [ ] Confirm InfluxDB access for existing sensor time-series.
 - [ ] Confirm how InfluxDB device IDs map to field sensor serial numbers and block references.
-- [ ] Stand up STAC + pgSTAC for searchable dataset metadata.
-- [ ] Define the initial STAC collection structure.
+- [x] Scaffold STAC + pgSTAC for searchable dataset metadata.
+- [ ] Promote stac-fastapi from scaffold to the selected live map API environment.
+- [x] Define the initial STAC collection structure.
+- [x] Define the catalog search contract for block, bounding box, time range, modality,
+      processing state, and spatial scale.
 - [ ] Register at least one representative I360 capture manually.
 - [ ] Register at least one representative drone RGB or video capture manually.
 - [ ] Register at least one representative multispectral capture manually.
 - [ ] Register at least one representative sensor time-series reference manually.
-- [ ] Verify that a dataset can be queried by location and time range.
-- [ ] Document local setup, environment variables, and smoke-test commands.
+- [ ] Verify that a dataset can be queried by block/location, time range, modality, and
+      processing state through stac-fastapi.
+- [x] Document local PostGIS/pgSTAC setup, environment variables, and smoke-test commands.
 
 ## Phase 2: Ingestion Tooling
 
 **Rough estimate:** ~2-4 weeks.
 
-- [ ] Design the ingestion CLI/API command structure.
-- [ ] Implement `POST /datasets/register` or equivalent CLI behavior.
-- [ ] Implement `POST /datasets/{id}/assets` or equivalent CLI behavior.
-- [ ] Implement `POST /datasets/{id}/process` or equivalent CLI behavior.
-- [ ] Implement `POST /datasets/{id}/publish` or equivalent CLI behavior.
-- [ ] Validate required metadata before upload or registration.
-- [ ] Upload raw and processed files into the agreed object storage layout.
+- [x] Design the ingestion CLI/API command structure.
+- [x] Implement `POST /datasets/register` or equivalent CLI behavior.
+- [x] Implement `POST /datasets/{id}/assets` or equivalent CLI behavior.
+- [x] Implement `POST /datasets/{id}/process` or equivalent CLI behavior.
+- [x] Implement `POST /datasets/{id}/publish` or equivalent CLI behavior.
+- [x] Map the ingestion CLI/API units to Dagster assets or jobs.
+- [x] Validate required metadata before upload or registration.
+- [ ] Implement production Dagster assets or jobs for upload detection, metadata extraction,
+      spatial classification, S3 organization, derivative generation, STAC registration, and
+      publishing.
+- [ ] Add an ingest-watcher path for detecting new unsorted S3 uploads.
+- [ ] Add a metadata-extractor path that records ExifTool, ffmpeg, GDAL, and Rasterio outputs.
+- [ ] Add a spatial-classifier path that assigns blocks, routes, and assignment confidence from
+      GIS boundaries and capture geometry.
+- [ ] Add an asset-organizer path that writes the canonical `IHV/SORTED/...` S3 layout.
+- [ ] Add a derivative-generator path for COGs, thumbnails, frame samples, proxy videos,
+      panoramas, and ODM outputs.
+- [ ] Add a stac-registrar path that creates or updates pgSTAC records.
+- [ ] Add a publish-service path that makes datasets visible or keeps them catalog-only while
+      frontend features catch up.
+- [ ] Locate or upload raw and processed files in the agreed S3 prefix layout.
 - [ ] Sort and categorize files by source, capture date, block or route, and modality.
+- [ ] Extract image/video metadata with ExifTool and ffmpeg.
+- [ ] Extract or transform raster metadata with GDAL and Rasterio.
 - [ ] Categorize Insta360 `.insv` and exported video files as I360 row-video captures.
 - [ ] Categorize drone still-image folders as RGB or multispectral capture sets.
 - [ ] Categorize drone video files as drone video capture sets.
 - [ ] Link M3M-style multispectral sets to derived vegetation-index products when present.
 - [ ] Link I360 captures to `metadata/I360_EMBEDDED.csv` records when possible.
 - [ ] Link sensor references to `metadata/influxdb device query.csv` and InfluxDB tags.
-- [ ] Generate COGs, tiles, thumbnails, frame samples, or proxy assets when source media
-      requires conversion.
-- [ ] Create STAC items for registered datasets.
+- [ ] Generate COGs, thumbnails, frame samples, processed panoramas, proxy videos, or ODM
+      products when source media requires conversion.
+- [x] Create STAC items for registered datasets.
 - [ ] Write dataset footprints, routes, and capture geometry to PostGIS.
 - [ ] Link sensor IDs, capture paths, and related datasets when available.
 - [ ] Add a dry-run mode for previewing how files will be categorized.
-- [ ] Add logging that records source path, destination path, dataset ID, and publish status.
+- [x] Add logging that records source path, destination path, dataset ID, and publish status.
 - [ ] Add duplicate detection for repeated uploads or reprocessed captures.
-- [ ] Add a review queue for files with missing timestamps, missing GPS, ambiguous block
+- [x] Add a review queue for files with missing timestamps, missing GPS, ambiguous block
       assignment, or unknown source type.
-- [ ] Create small fixture datasets for I360, drone RGB, drone video, drone multispectral, and
+- [x] Create small fixture datasets for I360, drone RGB, drone video, drone multispectral, and
       sensor references.
 - [ ] Verify newly captured data can be discovered before the frontend is complete.
 
@@ -100,6 +150,8 @@ two people working part time, with existing sensor data and storage infrastructu
 - [ ] Ingest drone RGB imagery as Cloud Optimized GeoTIFFs.
 - [ ] Ingest drone multispectral imagery as Cloud Optimized GeoTIFFs or source rasters.
 - [ ] Create derived NDVI or other vegetation-index rasters from multispectral captures.
+- [ ] Use OpenDroneMap for orthomosaic, DEM, point-cloud, or vegetation-index products when
+      source captures need photogrammetry processing.
 - [ ] Create STAC items for each RGB, multispectral, and derived vegetation-index dataset.
 - [ ] Expose imagery through TiTiler tile endpoints.
 - [ ] Add MapLibre raster layers for RGB imagery.
@@ -108,6 +160,7 @@ two people working part time, with existing sensor data and storage infrastructu
 - [ ] Add dataset selection by time.
 - [ ] Show dataset footprints on the map.
 - [ ] Add a metadata inspection panel or popup.
+- [ ] Support map filtering by block, date/time, source device, and modality.
 - [ ] Verify map rendering against at least one representative vineyard block.
 
 ## Phase 4: Sensor Overlay
@@ -122,6 +175,8 @@ two people working part time, with existing sensor data and storage infrastructu
 - [ ] Add sensor markers to the map.
 - [ ] Add sensor popups with current or latest readings.
 - [ ] Add time-series charts for selected sensors.
+- [ ] Add comparison between current readings and historical windows for the same sensor or
+      block.
 - [ ] Add selected time-window support for sensor queries.
 - [ ] Add a heatmap or interpolation layer for spatial sensor context.
 - [ ] Connect sensor overlays to the global time range control.
@@ -134,17 +189,32 @@ two people working part time, with existing sensor data and storage infrastructu
 **Rough estimate:** ~2-4 weeks.
 
 - [ ] Store 360 capture locations and paths in PostGIS.
-- [ ] Store 360 assets in object storage.
+- [ ] Store raw 360 files, processed panoramas, thumbnails, and proxy video in S3.
 - [ ] Register 360 metadata in STAC.
 - [ ] Connect 360 records to `metadata/I360_EMBEDDED.csv` and any available GPS/camera
       calibration fields.
-- [ ] Add a Pannellum or Marzipano viewer.
+- [ ] Add a Pannellum viewer.
 - [ ] Add map interaction for selecting a 360 capture location.
 - [ ] Find the nearest 360 capture for the selected map location and time.
 - [ ] Open the selected capture in the POV viewer.
 - [ ] Add navigation along a capture path.
 - [ ] Keep the POV viewer linked to map position and selected time.
 - [ ] Verify the flow with at least one real 360 capture.
+
+## Cross-Cutting Track: Notes and Observations
+
+**Rough estimate:** ~2-4 weeks after the core map and identity model are stable.
+
+- [ ] Add point-based notes attached to a specific map location.
+- [ ] Add area-based notes for selected blocks, multiple blocks, or custom polygons.
+- [ ] Add global notes for operational context not tied to one location.
+- [ ] Support text, photo, and video attachments for notes.
+- [ ] Store note timestamps and make notes visible through time-aware map filtering.
+- [ ] Make notes searchable by block, date, author/source, and text.
+- [ ] Show note markers or area overlays without obscuring imagery, sensors, or 360 paths.
+- [ ] Link notes to nearby sensors, capture sessions, imagery, and vineyard blocks when useful.
+- [ ] Verify a field user can create a note on mobile or tablet and rediscover it later from
+      the map.
 
 ## Phase 6: Unified Time Controller
 
@@ -158,7 +228,8 @@ two people working part time, with existing sensor data and storage infrastructu
 - [ ] Connect MapLibre imagery layers to the global time model.
 - [ ] Connect deck.gl sensor layers to the global time model.
 - [ ] Connect the 360 POV viewer to the global time model.
-- [ ] Connect 3D scene metadata to the global time model.
+- [ ] Connect Cesium 3D scene metadata to the global time model.
+- [ ] Connect note visibility and note search to the global time model.
 - [ ] Connect metadata panels to the global time model.
 - [ ] Verify that changing time updates imagery, sensors, 360 assets, and available datasets
       together.
@@ -167,10 +238,11 @@ two people working part time, with existing sensor data and storage infrastructu
 
 **Rough estimate:** ~3-6 weeks.
 
-- [ ] Store meshes, point clouds, and splats in object storage.
+- [ ] Store meshes, point clouds, splats, 3D Tiles, and viewer-ready exports in S3.
 - [ ] Add metadata and footprints for 3D assets in STAC.
 - [ ] Add anchor geometry for 3D assets in PostGIS.
-- [ ] Add a Three.js viewer layer.
+- [ ] Add a Cesium 3D/digital-twin view.
+- [ ] Add a Three.js local 3D panel only if a lightweight non-geospatial viewer is needed.
 - [ ] Add the ability to open a 3D asset in a side panel.
 - [ ] Add an option to overlay a local 3D scene on the map.
 - [ ] Add a transition from map view to local 3D scene view.
@@ -189,13 +261,14 @@ two people working part time, with existing sensor data and storage infrastructu
 - [ ] Show sensor locations.
 - [ ] Query InfluxDB readings.
 - [ ] Click into a 360 POV capture.
+- [ ] Find captured assets by block, date, source device, and modality.
 - [ ] Confirm ingestion can sort, categorize, register, and expose newly captured data while
       app development continues.
 
 ## Suggested Milestone Order
 
-- [ ] PostGIS + object storage + STAC catalog.
-- [ ] Dataset ingestion pipeline.
+- [ ] S3 + PostGIS/pgSTAC + stac-fastapi catalog foundation.
+- [ ] Dagster-aligned dataset ingestion pipeline.
 - [ ] Drone RGB, multispectral, and vegetation-index map tiles through TiTiler.
 - [ ] Sensor overlays from InfluxDB.
 - [ ] 360 POV mode.

@@ -1,0 +1,185 @@
+"""CLI-equivalent ingestion commands for the map dataset pipeline."""
+
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+from typing import Any
+
+from map.ingestion.pipeline import (
+    attach_asset,
+    load_metadata,
+    process_dataset,
+    publish_dataset,
+    register_dataset,
+    register_sorted_media_scan,
+    search_datasets,
+)
+from map.ingestion.metadata_report import (
+    MetadataReportOptions,
+    build_sorted_media_metadata_report,
+)
+from map.ingestion.s3_scanner import DEFAULT_SORTED_MEDIA_URI, scan_sorted_media
+from map.ingestion.store import CatalogStore
+
+
+def build_parser() -> argparse.ArgumentParser:
+    """Build the map ingestion CLI parser."""
+
+    parser = argparse.ArgumentParser(
+        description="Register, process, and publish map datasets."
+    )
+    parser.add_argument(
+        "--store-root",
+        default="map/.local-ingestion",
+        help="Local catalog root used until S3/PostGIS/pgSTAC clients are wired in.",
+    )
+    subcommands = parser.add_subparsers(dest="command", required=True)
+
+    register = subcommands.add_parser("register", help="Register dataset metadata.")
+    register.add_argument("metadata_json", help="Path to a dataset metadata JSON file.")
+
+    assets = subcommands.add_parser("assets", help="Attach an asset URI to a dataset.")
+    assets.add_argument("dataset_id")
+    assets.add_argument("asset_uri")
+    assets.add_argument("--role", default="source")
+    assets.add_argument("--asset-id")
+
+    process = subcommands.add_parser("process", help="Record a processed product.")
+    process.add_argument("dataset_id")
+    process.add_argument("product_name")
+    process.add_argument("--asset-uri")
+
+    publish = subcommands.add_parser("publish", help="Publish a dataset.")
+    publish.add_argument("dataset_id")
+
+    search = subcommands.add_parser("search", help="Search the local STAC-like catalog.")
+    search.add_argument("--start-time")
+    search.add_argument("--end-time")
+    search.add_argument(
+        "--bbox",
+        nargs=4,
+        type=float,
+        metavar=("MINX", "MINY", "MAXX", "MAXY"),
+    )
+    search.add_argument("--block-id")
+    search.add_argument("--asset-class")
+    search.add_argument("--modality")
+    search.add_argument("--source")
+    search.add_argument("--scale")
+    search.add_argument("--processing-state")
+
+    scan_s3 = subcommands.add_parser("scan-s3", help="Scan sorted media objects in S3.")
+    scan_s3.add_argument("--s3-uri", default=DEFAULT_SORTED_MEDIA_URI)
+    scan_s3.add_argument("--endpoint-url")
+    scan_s3.add_argument("--sample-limit", type=int, default=5)
+    scan_s3.add_argument("--set-limit", type=int, default=25)
+
+    ingest_sorted = subcommands.add_parser(
+        "ingest-sorted-s3",
+        help="Scan, classify, parse, and register sorted S3 media sets.",
+    )
+    ingest_sorted.add_argument("--s3-uri", default=DEFAULT_SORTED_MEDIA_URI)
+    ingest_sorted.add_argument("--endpoint-url")
+    ingest_sorted.add_argument("--sample-limit", type=int, default=25)
+    ingest_sorted.add_argument("--max-sets", type=int)
+
+    metadata_report = subcommands.add_parser(
+        "metadata-report",
+        help="Create a fresh all-file metadata report from sorted S3 media.",
+    )
+    metadata_report.add_argument("--s3-uri", default=DEFAULT_SORTED_MEDIA_URI)
+    metadata_report.add_argument("--endpoint-url")
+    metadata_report.add_argument("--output")
+    metadata_report.add_argument("--max-sidecar-bytes", type=int, default=64_000)
+    metadata_report.add_argument("--no-sidecar-content", action="store_true")
+
+    return parser
+
+
+def run_with_args(args: argparse.Namespace) -> dict[str, Any]:
+    """Run the selected ingestion command and return a JSON-serializable result."""
+
+    store = CatalogStore.from_path(Path(args.store_root))
+    if args.command == "register":
+        record = register_dataset(load_metadata(args.metadata_json), store)
+        return record.to_dict()
+    if args.command == "assets":
+        return attach_asset(
+            store,
+            args.dataset_id,
+            asset_uri=args.asset_uri,
+            role=args.role,
+            asset_id=args.asset_id,
+        )
+    if args.command == "process":
+        return process_dataset(
+            store,
+            args.dataset_id,
+            product_name=args.product_name,
+            asset_uri=args.asset_uri,
+        )
+    if args.command == "publish":
+        return publish_dataset(store, args.dataset_id).to_dict()
+    if args.command == "search":
+        query = {
+            "start_time": args.start_time,
+            "end_time": args.end_time,
+            "bbox": args.bbox,
+            "block_id": args.block_id,
+            "asset_class": args.asset_class,
+            "modality": args.modality,
+            "source": args.source,
+            "scale": args.scale,
+            "processing_state": args.processing_state,
+        }
+        return search_datasets(
+            store,
+            {field: value for field, value in query.items() if value is not None},
+        )
+    if args.command == "scan-s3":
+        return scan_sorted_media(
+            args.s3_uri,
+            endpoint_url=args.endpoint_url,
+            sample_limit=args.sample_limit,
+        ).to_dict(set_limit=args.set_limit)
+    if args.command == "ingest-sorted-s3":
+        return register_sorted_media_scan(
+            store,
+            uri=args.s3_uri,
+            endpoint_url=args.endpoint_url,
+            max_sets=args.max_sets,
+            sample_limit=args.sample_limit,
+        )
+    if args.command == "metadata-report":
+        options = MetadataReportOptions(
+            uri=args.s3_uri,
+            endpoint_url=args.endpoint_url,
+            max_sidecar_bytes=args.max_sidecar_bytes,
+            parse_sidecar_content=not args.no_sidecar_content,
+        )
+        report = build_sorted_media_metadata_report(options)
+        if args.output:
+            path = Path(args.output)
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(
+                json.dumps(report, indent=2, sort_keys=True) + "\n",
+                encoding="utf-8",
+            )
+            return {"output": str(path), "summary": report["summary"]}
+        return {"summary": report["summary"], "source": report["source"]}
+    raise ValueError(f"unknown command: {args.command}")
+
+
+def main(argv: list[str] | None = None) -> int:
+    """Run the command-line interface."""
+
+    args = build_parser().parse_args(argv)
+    result = run_with_args(args)
+    print(json.dumps(result, indent=2, sort_keys=True))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

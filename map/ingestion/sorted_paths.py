@@ -1,0 +1,133 @@
+"""Parse sorted S3 media prefixes into map dataset metadata."""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+from typing import Any
+
+from map.ingestion.s3_scanner import SortedMediaSet
+
+DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+DATASET_ID_RE = re.compile(r"[^a-z0-9]+")
+
+
+@dataclass(frozen=True)
+class SortedPathParts:
+    """Structured fields parsed from a sorted-media parent prefix."""
+
+    relative_set_path: str
+    block_id: str | None
+    capture_date: str | None
+    source: str | None
+    set_name: str
+    review_notes: tuple[str, ...] = ()
+
+
+def parse_sorted_set_path(relative_set_path: str) -> SortedPathParts:
+    """Parse a sorted-media parent path into block, date, source, and set name fields."""
+
+    path = relative_set_path.strip("/")
+    parts = [item for item in path.split("/") if item]
+    review_notes: list[str] = []
+    if not parts:
+        return SortedPathParts(path, None, None, None, "unknown", ("empty sorted path",))
+
+    if parts[0] == "BLOCKS":
+        parts = parts[1:]
+    date_index = _date_index(parts)
+    if date_index is None:
+        review_notes.append("missing YYYY-MM-DD capture date in sorted path")
+        block_id = parts[0] if parts else None
+        set_name = parts[-1] if parts else "unknown"
+        return SortedPathParts(path, block_id, None, None, set_name, tuple(review_notes))
+
+    block_id = "/".join(parts[:date_index]) or None
+    capture_date = parts[date_index]
+    tail = parts[date_index + 1 :]
+    source = tail[0] if tail else None
+    set_name = "/".join(tail[1:]) if len(tail) > 1 else (block_id or "unknown")
+    if block_id is None:
+        review_notes.append("missing block before capture date in sorted path")
+    if source is None:
+        review_notes.append("missing source after capture date in sorted path")
+    return SortedPathParts(
+        path,
+        block_id,
+        capture_date,
+        source,
+        set_name,
+        tuple(review_notes),
+    )
+
+
+def dataset_metadata_from_sorted_set(
+    media_set: SortedMediaSet,
+    *,
+    asset_class: str,
+    modality: str,
+) -> dict[str, Any]:
+    """Build a dataset metadata record from a sorted S3 media-set group.
+
+    Classification is intentionally supplied by the caller. This parser owns the path-derived
+    block/date/source/set fields and the stable dataset ID.
+    """
+
+    parts = parse_sorted_set_path(media_set.relative_set_path)
+    capture_date = parts.capture_date or _date_from_modified(media_set.latest_modified)
+    review_notes = list(parts.review_notes)
+    if parts.capture_date is None and capture_date is not None:
+        review_notes.append("capture date inferred from latest S3 LastModified")
+    processing_state = "needs_review" if review_notes else "sorted"
+    capture_start = f"{capture_date}T00:00:00Z" if capture_date else "1970-01-01T00:00:00Z"
+    capture_end = f"{capture_date}T23:59:59Z" if capture_date else "1970-01-01T23:59:59Z"
+    source = parts.source or "unknown"
+    dataset_id = _dataset_id(asset_class, parts, media_set)
+    record = {
+        "dataset_id": dataset_id,
+        "asset_class": asset_class,
+        "modality": modality,
+        "source": source,
+        "capture_start": capture_start,
+        "capture_end": capture_end,
+        "bbox": None,
+        "storage_uri": f"s3://{media_set.bucket}/{media_set.set_prefix}/",
+        "processing_state": processing_state,
+        "block_id": parts.block_id,
+        "set_name": parts.set_name,
+        "source_object_count": media_set.object_count,
+        "source_total_size": media_set.total_size,
+        "source_sample_keys": list(media_set.sample_keys),
+    }
+    if review_notes or capture_date is None:
+        record["review_notes"] = "; ".join(review_notes or ["missing capture date"])
+    return record
+
+
+def _date_index(parts: list[str]) -> int | None:
+    for index, part in enumerate(parts):
+        if DATE_RE.match(part):
+            return index
+    return None
+
+
+def _date_from_modified(value: str | None) -> str | None:
+    if not value:
+        return None
+    return value[:10]
+
+
+def _dataset_id(
+    asset_class: str,
+    parts: SortedPathParts,
+    media_set: SortedMediaSet,
+) -> str:
+    fields = [
+        asset_class,
+        parts.capture_date or _date_from_modified(media_set.latest_modified) or "unknown-date",
+        parts.block_id or "unknown-block",
+        parts.source or "unknown-source",
+        parts.set_name,
+    ]
+    slug = DATASET_ID_RE.sub("-", "-".join(fields).lower()).strip("-")
+    return slug or "sorted-media-dataset"

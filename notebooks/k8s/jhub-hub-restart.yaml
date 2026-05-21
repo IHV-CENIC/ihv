@@ -1,0 +1,71 @@
+# Bi-daily restart for the JupyterHub hub Deployment.
+#
+# The `hub` Deployment is the JupyterHub server in the ihv-cenic namespace.
+# This CronJob keeps the hub pod fresh on the same operational pattern as the
+# existing MCP, Qdrant, and proxy restart jobs, rolling the Deployment every
+# two days at 03:00 UTC (one hour after proxy, mcp, and qdrant restarts).
+#
+# Apply in the JupyterHub namespace:
+#   kubectl -n ihv-cenic apply -f notebooks/k8s/jhub-hub-restart.yaml
+
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: jhub-hub-restart
+  namespace: ihv-cenic
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: jhub-hub-restart
+  namespace: ihv-cenic
+rules:
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    verbs: ["get", "patch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: jhub-hub-restart
+  namespace: ihv-cenic
+subjects:
+  - kind: ServiceAccount
+    name: jhub-hub-restart
+    namespace: ihv-cenic
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: jhub-hub-restart
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: jhub-hub-restart
+  namespace: ihv-cenic
+spec:
+  schedule: "0 3 */2 * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          serviceAccountName: jhub-hub-restart
+          restartPolicy: Never
+          containers:
+            - name: rollout-restart
+              image: registry.k8s.io/kubectl:v1.29.6
+              command:
+                - kubectl
+                - rollout
+                - restart
+                - deployment/hub
+              resources:
+                requests:
+                  cpu: "100m"
+                  memory: "128Mi"
+                limits:
+                  cpu: "200m"
+                  memory: "256Mi"

@@ -2,6 +2,66 @@
 
 ## Unreleased
 
+- **Map sorted-media ingestion scaffold**: Added an S3 scanner for
+  `s3://ihv-cenic/IHV_UPLOAD/_sorted_data/`, sorted-path parsing into dataset metadata,
+  media-set classification, batch sorted-media registration through CLI/Dagster, and a fresh
+  all-file metadata report that scans sorted objects directly instead of reusing
+  `_test/unsorted_media_report.json`. Documented the in-cluster Dagster asset materialization
+  path that writes the full sorted-media report to
+  `/var/lib/map-ingestion/reports/sorted-media-metadata-report.json`.
+
+- **Map sorted-media ingest priorities**: Promoted the next map ingestion tasks to top priority:
+  scan `IHV_UPLOAD/_sorted_data/`, parse sorted S3 paths into dataset records, classify media
+  sets, batch-register discoveries through Dagster, create fresh metadata reports, and write
+  live pgSTAC/PostGIS records.
+
+- **Map local STAC discovery**: Added local STAC collection/item generation to the map ingestion
+  scaffold plus a search command and query contract for block, bbox, time range, modality,
+  source, scale, asset class, and processing-state discovery before the live pgSTAC write path.
+
+- **Map TODO plan alignment**: Revised `map/TODO.md` against the current `map/MAP.md` product
+  plan, adding explicit map-first UX requirements, stac-fastapi catalog acceptance criteria,
+  production Dagster ingestion lanes, notes/observations work, and MVP asset-discovery checks.
+
+- **Cluster audit (2026-05-18)**: Audited all pods/jobs/deployments/CronJobs in `ihv-cenic`.
+  Deleted stale Failed pod `ihv-cephfs-webdav-8476674875-79wss` (orphaned since 2026-04-27).
+  Deleted `jhub-proxy-restart-29651160` job and its 7 OOMKilled pods. Fixed
+  `jhub-proxy-restart` memory limit: raised to 256 Mi limit / 128 Mi request (hard limit
+  equalled request, causing OOMKill) and re-applied. Added restart CronJobs for all
+  long-running services that lacked one — `jhub-hub-restart` (`0 3 */2 * *`,
+  `notebooks/k8s/jhub-hub-restart.yaml`), `cephfs-webdav-restart` (`0 4 */2 * *`,
+  `storage/k8s/cephfs-webdav-restart.yaml`), `map-stac-api-restart` (`0 5 */2 * *`,
+  `map/k8s/stac-api-restart.yaml`), `map-dagster-restart` (`0 5 */2 * *`,
+  `map/k8s/dagster-restart.yaml`), `map-postgis-restart` (`0 6 */2 * *`,
+  `map/k8s/postgis-restart.yaml`). Triggered an immediate hub restart (pod was 20 days old).
+  Every deployment and statefulset in the namespace now has a bi-daily restart CronJob.
+
+- **Map Dagster service scaffold**: Added `map/k8s/dagster.yaml` for an in-cluster Dagster
+  webserver backed by a small PVC and ConfigMap-mounted map ingestion code/fixtures. Documented
+  the ConfigMap refresh, apply, rollout, and port-forward commands in `map/README.md`.
+
+- **Map Dagster ingestion scaffold**: Added `map/ingestion/` with dataset-contract validation,
+  IHV S3 prefix helpers, local JSON catalog/event/review-queue writes, CLI-equivalent
+  `register`/`assets`/`process`/`publish` commands, and optional Dagster definitions. Added
+  fixture datasets for I360, drone RGB/video, drone multispectral, and sensor references plus
+  focused pytest coverage.
+
+- **Map stack documentation alignment**: Aligned `map/README.md`, `map/ASSET_SOURCES.md`,
+  `map/SCHEMA.md`, `map/MAP.md`, and `map/TODO.md` with the planned S3 -> Dagster ->
+  PostGIS/pgSTAC/InfluxDB -> stac-fastapi/TiTiler -> MapLibre/deck.gl/Pannellum/Cesium stack.
+  The map backlog now distinguishes the existing PostGIS/pgSTAC scaffold from the remaining
+  live-environment, ingestion, raster, 360, and 3D work.
+
+- **Map PostGIS/pgSTAC scaffold**: Added local Docker Compose and `ihv-cenic` Kubernetes
+  scaffolds for the map metadata stack. The scaffold pins PostGIS/PostgreSQL, pypgstac
+  migration, and stac-fastapi-pgstac API versions; uses `ihv-cenic` for the database and user;
+  and documents local compose plus cluster apply/smoke-test commands in `map/README.md`.
+
+- **README scope audit**: Slimmed the root `README.md` into a project orientation page and
+  moved workflow-specific guidance into focused `map/`, `scripts/`, `scripts/ihv_sorter/`, and
+  `tests/` READMEs. Updated MCP/storage cross-links and expanded the markdownlint target set so
+  the new maintained docs are checked.
+
 - **Map planning asset alignment**: Updated `map/MAP.md` and `map/TODO.md` to plan around
   already collected IHV assets: Insta360 row video, drone RGB/video captures, drone
   multispectral imagery, InfluxDB sensor data, GIS block boundaries, and existing metadata

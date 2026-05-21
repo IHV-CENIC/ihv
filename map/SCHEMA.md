@@ -1,9 +1,23 @@
 # Map Data Schema
 
-This is the initial planning schema for cataloging IHV map assets. It is intentionally
-implementation-neutral: app-specific schema examples live here under `map/`, while reusable
-parsing, sorting, GPS assignment, storage, and metadata extraction should stay in shared repo
-modules when they are useful outside the map app.
+This is the initial planning schema for cataloging IHV map assets. App-specific schema examples
+live here under `map/`, while reusable parsing, sorting, GPS assignment, storage, and metadata
+extraction should stay in shared repo modules when they are useful outside the map app.
+
+## Backend Mapping
+
+The schema is split across the planned stack instead of one monolithic database:
+
+- S3 stores raw uploads, sorted/cataloged media, processed products, COGs, thumbnails, 360
+  proxies, metadata sidecars, and 3D assets.
+- pgSTAC stores STAC collections and items for dataset discovery.
+- PostGIS stores spatial source-of-truth entities and relationship geometry, including blocks,
+  sensor locations, capture paths, footprints, routes, and anchors.
+- InfluxDB stores the live sensor readings; map records keep enough identity fields to query
+  InfluxDB for a selected sensor and time window.
+- Dagster ingestion jobs should write to S3, PostGIS, and pgSTAC as separate explicit steps so
+  failed processing, catalog registration, and review-queue states can be retried
+  independently.
 
 ## Core Dataset Record
 
@@ -30,6 +44,8 @@ Recommended fields:
 
 - `source_files`: Original files or prefixes that produced the dataset.
 - `derived_from`: Dataset IDs for source assets used to create a derived product.
+- `stac_collection_id`: STAC collection that owns the dataset item when registered in pgSTAC.
+- `stac_item_id`: STAC item ID for catalog lookups and stac-fastapi responses.
 - `block_id`: Normalized vineyard block label when assigned.
 - `route_id`: Route or capture path ID when the dataset spans a path.
 - `device_id`: Camera, drone, or sensor device identifier.
@@ -40,7 +56,7 @@ Recommended fields:
 
 ## Spatial Asset Record
 
-Spatial asset records describe geometry linked to a dataset.
+Spatial asset records describe PostGIS-backed geometry linked to a dataset.
 
 Required fields:
 
@@ -64,7 +80,7 @@ Recommended fields:
 
 ## Sensor Record
 
-Sensor records join physical deployment references with InfluxDB identity.
+Sensor records join PostGIS physical deployment references with InfluxDB identity.
 
 Required fields:
 
@@ -82,6 +98,7 @@ Recommended fields:
 - `influx_bucket`: InfluxDB bucket or database.
 - `influx_measurement`: InfluxDB measurement name.
 - `influx_tags`: Tags required to query the sensor.
+- `postgis_feature_id`: Optional PostGIS feature ID for the sensor location geometry.
 - `source_reference`: `GIS/IHV Sensors - Sheet1.csv`, `metadata/influxdb device query.csv`, or
   another import source.
 
@@ -103,6 +120,22 @@ Optional filters:
 - `source`: Capture source or system.
 - `scale`: `point`, `block`, `multi_block`, or `global`.
 - `processing_state`: Raw, sorted, registered, derived, published, or review state.
+
+The local ingestion scaffold now supports this search shape before the live pgSTAC path is
+wired in. The CLI accepts `start_time`, `end_time`, `bbox`, `block_id`, `asset_class`,
+`modality`, `source`, `scale`, and `processing_state`, and returns a STAC FeatureCollection.
+
+## Initial STAC Collections
+
+The first catalog structure maps each allowed map asset class to one STAC collection:
+
+- `ihv-i360-row-video`
+- `ihv-drone-rgb-imagery`
+- `ihv-drone-rgb-video`
+- `ihv-drone-multispectral`
+- `ihv-sensor-timeseries`
+- `ihv-derived-rasters`
+- `ihv-derived-3d-assets`
 
 ## Allowed Asset Classes
 

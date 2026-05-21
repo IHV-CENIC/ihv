@@ -1,0 +1,151 @@
+# Dagster webserver scaffold for the map ingestion assets.
+#
+# Refresh the ConfigMaps from the local repo before applying this manifest:
+#   kubectl -n ihv-cenic create configmap map-dagster-ingestion-code \
+#     --from-file=map/ingestion --dry-run=client -o yaml | kubectl apply -f -
+#   kubectl -n ihv-cenic create configmap map-dagster-fixtures \
+#     --from-file=map/fixtures/datasets --dry-run=client -o yaml | kubectl apply -f -
+#
+# Apply into the shared IHV namespace:
+#   kubectl -n ihv-cenic apply -f map/k8s/dagster.yaml
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: map-dagster-data
+  namespace: ihv-cenic
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: rook-ceph-block
+  resources:
+    requests:
+      storage: 5Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: map-dagster-webserver
+  namespace: ihv-cenic
+  labels:
+    app: map-dagster-webserver
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: map-dagster-webserver
+  template:
+    metadata:
+      labels:
+        app: map-dagster-webserver
+    spec:
+      containers:
+        - name: webserver
+          image: python:3.12-slim
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 3000
+          env:
+            - name: DAGSTER_HOME
+              value: /dagster-home
+            - name: MAP_INGESTION_STORE_ROOT
+              value: /var/lib/map-ingestion
+            - name: PYTHONUNBUFFERED
+              value: "1"
+            - name: AWS_DEFAULT_REGION
+              value: us-west-2
+            - name: AWS_ACCESS_KEY_ID
+              valueFrom:
+                secretKeyRef:
+                  name: s3-credentials
+                  key: AWS_ACCESS_KEY_ID
+            - name: AWS_SECRET_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: s3-credentials
+                  key: AWS_SECRET_ACCESS_KEY
+            - name: S3_ENDPOINT_URL
+              valueFrom:
+                secretKeyRef:
+                  name: s3-credentials
+                  key: S3_ENDPOINT_URL
+          command:
+            - sh
+            - -ceu
+            - |
+              python -m pip install --no-cache-dir \
+                "dagster==1.8.13" \
+                "dagster-webserver==1.8.13" \
+                "awscli>=1.32.0,<2"
+              mkdir -p /workspace/map /var/lib/map-ingestion "$DAGSTER_HOME"
+              touch /workspace/map/__init__.py
+              cd /workspace
+              exec dagster-webserver \
+                -h 0.0.0.0 \
+                -p 3000 \
+                -m map.ingestion.dagster_defs
+          startupProbe:
+            tcpSocket:
+              port: http
+            failureThreshold: 30
+            periodSeconds: 10
+            timeoutSeconds: 5
+          readinessProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 20
+            timeoutSeconds: 5
+          resources:
+            requests:
+              cpu: "500m"
+              memory: 1Gi
+            limits:
+              cpu: "1"
+              memory: 2Gi
+          volumeMounts:
+            - name: dagster-data
+              mountPath: /dagster-home
+              subPath: dagster-home
+            - name: dagster-data
+              mountPath: /var/lib/map-ingestion
+              subPath: map-ingestion
+            - name: ingestion-code
+              mountPath: /workspace/map/ingestion
+              readOnly: true
+            - name: fixtures
+              mountPath: /workspace/map/fixtures/datasets
+              readOnly: true
+      volumes:
+        - name: dagster-data
+          persistentVolumeClaim:
+            claimName: map-dagster-data
+        - name: ingestion-code
+          configMap:
+            name: map-dagster-ingestion-code
+        - name: fixtures
+          configMap:
+            name: map-dagster-fixtures
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: map-dagster-webserver
+  namespace: ihv-cenic
+  labels:
+    app: map-dagster-webserver
+spec:
+  type: ClusterIP
+  selector:
+    app: map-dagster-webserver
+  ports:
+    - name: http
+      port: 3000
+      targetPort: http

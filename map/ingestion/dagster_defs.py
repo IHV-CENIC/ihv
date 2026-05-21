@@ -1,0 +1,130 @@
+"""Optional Dagster definitions for map ingestion."""
+
+from __future__ import annotations
+
+import os
+import json
+from pathlib import Path
+from typing import Any
+
+from map.ingestion.metadata_report import (
+    MetadataReportOptions,
+    build_sorted_media_metadata_report,
+)
+from map.ingestion.pipeline import (
+    load_metadata,
+    process_dataset,
+    publish_dataset,
+    register_dataset,
+    register_sorted_media_scan,
+)
+from map.ingestion.store import CatalogStore
+
+try:
+    from dagster import Definitions, asset
+except ImportError:  # pragma: no cover - exercised by callers when Dagster is absent.
+    Definitions = None  # type: ignore[assignment]
+    asset = None  # type: ignore[assignment]
+
+
+def _store(config: dict[str, Any]) -> CatalogStore:
+    default_root = os.environ.get("MAP_INGESTION_STORE_ROOT", "map/.local-ingestion")
+    return CatalogStore.from_path(Path(config.get("store_root", default_root)))
+
+
+if asset is not None:
+
+    @asset(config_schema={"metadata_json": str, "store_root": str})
+    def map_register_dataset(context) -> dict[str, Any]:
+        """Dagster asset that validates and registers one dataset metadata JSON file."""
+
+        config = dict(context.op_config)
+        record = register_dataset(load_metadata(config["metadata_json"]), _store(config))
+        return record.to_dict()
+
+    @asset(config_schema={"dataset_id": str, "product_name": str, "store_root": str})
+    def map_process_dataset(context) -> dict[str, Any]:
+        """Dagster asset that records a processed product for one registered dataset."""
+
+        config = dict(context.op_config)
+        return process_dataset(
+            _store(config),
+            config["dataset_id"],
+            product_name=config["product_name"],
+        )
+
+    @asset(config_schema={"dataset_id": str, "store_root": str})
+    def map_publish_dataset(context) -> dict[str, Any]:
+        """Dagster asset that publishes one registered dataset."""
+
+        config = dict(context.op_config)
+        return publish_dataset(_store(config), config["dataset_id"]).to_dict()
+
+    @asset(
+        config_schema={
+            "s3_uri": str,
+            "endpoint_url": str,
+            "max_sets": int,
+            "sample_limit": int,
+            "store_root": str,
+        }
+    )
+    def map_register_sorted_media_scan(context) -> dict[str, Any]:
+        """Dagster asset that batch-registers discovered sorted S3 media sets."""
+
+        config = dict(context.op_config)
+        return register_sorted_media_scan(
+            _store(config),
+            uri=config["s3_uri"],
+            endpoint_url=config.get("endpoint_url") or os.environ.get("S3_ENDPOINT_URL"),
+            max_sets=config.get("max_sets"),
+            sample_limit=config.get("sample_limit", 25),
+        )
+
+    @asset(
+        config_schema={
+            "s3_uri": str,
+            "endpoint_url": str,
+            "output_path": str,
+            "max_sidecar_bytes": int,
+            "parse_sidecar_content": bool,
+        }
+    )
+    def map_sorted_media_metadata_report(context) -> dict[str, Any]:
+        """Dagster asset that writes a fresh all-file sorted-media metadata report."""
+
+        config = dict(context.op_config)
+        report = build_sorted_media_metadata_report(
+            MetadataReportOptions(
+                uri=config["s3_uri"],
+                endpoint_url=config.get("endpoint_url") or os.environ.get("S3_ENDPOINT_URL"),
+                max_sidecar_bytes=config.get("max_sidecar_bytes", 64_000),
+                parse_sidecar_content=config.get("parse_sidecar_content", True),
+            )
+        )
+        path = Path(config["output_path"])
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+        return {"output_path": str(path), "summary": report["summary"]}
+
+    defs = Definitions(
+        assets=[
+            map_register_dataset,
+            map_process_dataset,
+            map_publish_dataset,
+            map_register_sorted_media_scan,
+            map_sorted_media_metadata_report,
+        ]
+    )
+else:
+    defs = None
+
+
+def load_definitions() -> Any:
+    """Return Dagster definitions or raise a clear install error."""
+
+    if defs is None:
+        raise RuntimeError(
+            "Dagster is not installed. Install requirements.txt to load definitions."
+        )
+    return defs

@@ -39,7 +39,7 @@
         `~/mnt/ihv-cephfs` via rclone; add to `storage/macos/install.sh`; NC backup handled
         externally by existing local-folder sync utility (no K8s component needed)
   - [/] test cutover: run local backup from `/Volumes/ihv-studio-ext` to S3, verify the
-        S3→CephFS CronJob syncs to CephFS, then retire the Nextcloud mirror CronJob
+    S3→CephFS CronJob syncs to CephFS, then retire the Nextcloud mirror CronJob
     - Blocker: this needs the live backup Mac, the external `ihv-studio-ext` volume mounted as
       `disk5s2`, valid S3 credentials, and an actual CronJob sync cycle.
   - [ ] after local backup machine cutover, retire `ihv-nextcloud-mirror-nightly` CronJob

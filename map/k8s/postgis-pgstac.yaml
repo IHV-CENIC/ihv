@@ -1,0 +1,242 @@
+# PostGIS + pgSTAC scaffold for the map metadata stack.
+#
+# Apply into the shared IHV namespace:
+#   kubectl -n ihv-cenic apply -f map/k8s/postgis-pgstac.yaml
+#
+# The pgSTAC migration Job is intentionally separate from the database StatefulSet so upgrades
+# can be rerun deliberately after changing the pinned pypgstac package version.
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: map-postgis-credentials
+  namespace: ihv-cenic
+type: Opaque
+stringData:
+  POSTGRES_DB: ihv-cenic
+  POSTGRES_USER: ihv-cenic
+  POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD before starting map compose}"
+  PGDATABASE: ihv-cenic
+  PGUSER: ihv-cenic
+  PGPASSWORD: "@NRP123ihv"
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: map-postgis-data
+  namespace: ihv-cenic
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: rook-ceph-block
+  resources:
+    requests:
+      storage: 50Gi
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: map-postgis
+  namespace: ihv-cenic
+  labels:
+    app: map-postgis
+spec:
+  serviceName: map-postgis
+  replicas: 1
+  selector:
+    matchLabels:
+      app: map-postgis
+  template:
+    metadata:
+      labels:
+        app: map-postgis
+    spec:
+      containers:
+        - name: postgis
+          image: postgis/postgis:18-3.6-alpine
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: postgres
+              containerPort: 5432
+          envFrom:
+            - secretRef:
+                name: map-postgis-credentials
+          env:
+            - name: PGDATA
+              value: /var/lib/postgresql/data
+          readinessProbe:
+            exec:
+              command:
+                - sh
+                - -ceu
+                - pg_isready -U "$POSTGRES_USER" -d "$POSTGRES_DB"
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            exec:
+              command:
+                - sh
+                - -ceu
+                - pg_isready -U "$POSTGRES_USER" -d "$POSTGRES_DB"
+            initialDelaySeconds: 30
+            periodSeconds: 20
+            timeoutSeconds: 5
+          resources:
+            requests:
+              cpu: "500m"
+              memory: 1Gi
+            limits:
+              cpu: "2"
+              memory: 4Gi
+          volumeMounts:
+            - name: postgis-data
+              mountPath: /var/lib/postgresql
+      volumes:
+        - name: postgis-data
+          persistentVolumeClaim:
+            claimName: map-postgis-data
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: map-postgis
+  namespace: ihv-cenic
+  labels:
+    app: map-postgis
+spec:
+  type: ClusterIP
+  selector:
+    app: map-postgis
+  ports:
+    - name: postgres
+      port: 5432
+      targetPort: postgres
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: map-pgstac-migrate
+  namespace: ihv-cenic
+  labels:
+    app: map-pgstac-migrate
+spec:
+  backoffLimit: 3
+  template:
+    metadata:
+      labels:
+        app: map-pgstac-migrate
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: pgstac-migrate
+          image: python:3.13-slim
+          imagePullPolicy: IfNotPresent
+          envFrom:
+            - secretRef:
+                name: map-postgis-credentials
+          env:
+            - name: PGHOST
+              value: map-postgis
+            - name: PGPORT
+              value: "5432"
+          command:
+            - sh
+            - -ceu
+            - |
+              python -m pip install --no-cache-dir "pypgstac[psycopg]==0.9.11"
+              pypgstac pgready
+              pypgstac migrate
+              pypgstac version
+          resources:
+            requests:
+              cpu: "500m"
+              memory: 1Gi
+            limits:
+              cpu: "500m"
+              memory: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: map-stac-api
+  namespace: ihv-cenic
+  labels:
+    app: map-stac-api
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: map-stac-api
+  template:
+    metadata:
+      labels:
+        app: map-stac-api
+    spec:
+      containers:
+        - name: stac-api
+          image: ghcr.io/stac-utils/stac-fastapi-pgstac:6.2.2
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8080
+          envFrom:
+            - secretRef:
+                name: map-postgis-credentials
+          env:
+            - name: PGHOST
+              value: map-postgis
+            - name: PGPORT
+              value: "5432"
+            - name: SEARCH_PATH
+              value: pgstac,public
+            - name: STAC_FASTAPI_TITLE
+              value: IHV STAC API
+            - name: STAC_FASTAPI_DESCRIPTION
+              value: IHV vineyard dataset catalog backed by pgSTAC.
+            - name: STAC_FASTAPI_LANDING_ID
+              value: ihv-cenic
+          command:
+            - uvicorn
+            - stac_fastapi.pgstac.app:app
+            - --host
+            - 0.0.0.0
+            - --port
+            - "8080"
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /
+              port: http
+            initialDelaySeconds: 30
+            periodSeconds: 20
+            timeoutSeconds: 5
+          resources:
+            requests:
+              cpu: "250m"
+              memory: 512Mi
+            limits:
+              cpu: "1"
+              memory: 1Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: map-stac-api
+  namespace: ihv-cenic
+  labels:
+    app: map-stac-api
+spec:
+  type: ClusterIP
+  selector:
+    app: map-stac-api
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http

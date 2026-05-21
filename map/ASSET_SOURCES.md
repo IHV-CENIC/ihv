@@ -61,20 +61,38 @@ flight paths, and derived vegetation-index outputs.
 
 ## Raw and Derived Storage Rules
 
-Raw files should stay immutable. The map system should add catalog records and derived outputs
-without rewriting source captures.
+S3 is the map media/object storage layer. Raw files should stay immutable after upload. The map
+system should add catalog records and derived outputs without rewriting source captures.
 
-Use separate prefixes or directories for:
+Use separate S3 prefixes for:
 
 - Raw source media.
 - Sorted or categorized views.
 - Catalog metadata and registration outputs.
 - Derived raster products such as COGs and vegetation indices.
 - Proxy assets such as thumbnails, frame samples, stitched previews, or 360 viewer outputs.
+- 3D assets such as point clouds, meshes, splats, 3D Tiles, and viewer-ready exports.
 - Review-queue records for ambiguous captures.
 
 When code for prefix generation or storage layout is useful outside the map app, add it to the
 shared storage or sorter modules. Keep map-only examples and planning notes in `map/`.
+
+## Ingestion and Processing Responsibilities
+
+Dagster should become the map ingestion orchestrator once the first manual registration flow is
+proven. Each ingestion step should have a clear write target:
+
+- Source discovery and block assignment reuse sorter and GIS helpers.
+- ExifTool and ffmpeg extract image/video timestamps, GPS, camera, and media metadata.
+- GDAL and Rasterio create or inspect geospatial rasters and COGs.
+- OpenDroneMap handles heavy drone photogrammetry products, including orthomosaics, DEMs, point
+  clouds, and vegetation-index outputs where appropriate.
+- PostGIS receives geometry: block boundaries, sensor points, capture paths, footprints, routes,
+  and 3D anchors.
+- pgSTAC receives STAC collections/items that point back to S3 assets and PostGIS geometry.
+- InfluxDB remains the sensor reading store; ingestion only registers map-facing sensor identity
+  and query metadata.
+- TiTiler should serve COGs directly from S3 once raster assets are registered.
 
 ## Existing Shared Code to Reuse
 

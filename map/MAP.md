@@ -243,140 +243,265 @@ to sort, categorize, register, and rediscover these captures as they arrive:
 - Is it I360 row video, drone RGB, drone video, drone multispectral, or sensor data?
 - What derived products are available or still needed?
 
-## Proposed Stack Overview
+## Stack Overview
+
+### Core Architecture
 
 ```text
-                         +------------------------------+
-                         |           Frontend           |
-                         |------------------------------|
-                         |  MapLibre GL JS              |
-                         |  (2D map / basemap UI)       |
-                         |                              |
-                         |  deck.gl                     |
-                         |  (sensor overlays, time viz) |
-                         |                              |
-                         |  360 Viewer                  |
-                         |  (Pannellum / Marzipano)     |
-                         |                              |
-                         |  Three.js                    |
-                         |  (3DGS / NeRF / meshes)      |
-                         +--------------+---------------+
-                                        |
-                                        | API / tile requests
-                                        v
-        +----------------------------------------------------------+
-        |                         Backend                          |
-        |----------------------------------------------------------|
-        |                                                          |
-        |   +----------------------+       +--------------------+  |
-        |   |   stac-fastapi       |<----->|     STAC + pgSTAC   |  |
-        |   | (search API layer)   |       | (dataset catalog)   |  |
-        |   +----------+-----------+       +--------------------+  |
-        |              |                                           |
-        |              | dataset discovery                         |
-        |              v                                           |
-        |   +----------------------+                               |
-        |   |       TiTiler        |                               |
-        |   | (RGB / NDVI tiles)   |                               |
-        |   +----------+-----------+                               |
-        |              |                                           |
-        |              v                                           |
-        |   +----------------------+                               |
-        |   |    Object Storage    |                               |
-        |   | (COGs, video, 3D)    |                               |
-        |   +----------------------+                               |
-        |                                                          |
-        |   +----------------------+                               |
-        |   |       PostGIS        |                               |
-        |   | (geometry, metadata) |                               |
-        |   +----------+-----------+                               |
-        |              |                                           |
-        |              v                                           |
-        |   +----------------------+                               |
-        |   |      InfluxDB        |                               |
-        |   | (sensor time-series) |                               |
-        |   +----------------------+                               |
-        |                                                          |
-        +----------------------------------------------------------+
+S3 raw uploads, processed media, COGs, videos, 3D assets
+  -> Dagster ingestion pipelines with GDAL, Rasterio, ExifTool, ffmpeg, and OpenDroneMap
+  -> PostGIS + STAC/pgSTAC + InfluxDB for spatial metadata, catalog, and sensor time-series
+  -> stac-fastapi + TiTiler for search and raster tiles
+  -> MapLibre + deck.gl + Pannellum + Cesium frontend
 ```
 
-### Frontend
+### Storage Layer
 
-- **MapLibre GL JS:** 2D and tilted map UI.
-- **deck.gl:** Sensor overlays, heatmaps, tracks, and time layers.
-- **Pannellum or Marzipano:** 360 POV and street-view-style viewer.
-- **Three.js:** 3DGS, NeRF-derived assets, meshes, and local 3D scenes.
+#### S3
 
-### Backend
+S3 stores the actual files:
 
-- **STAC + pgSTAC:** Catalog for all spatial and temporal datasets.
-- **stac-fastapi:** API for searching datasets by time, bounding box, and modality.
-- **TiTiler:** RGB, NDVI, and raster tile server.
-- **PostGIS:** Geometries, footprints, sensor locations, and routes.
-- **InfluxDB:** Existing time-series sensor readings.
-- **Object storage:** Imagery, videos, COGs, 3D assets, and panoramas.
+- Raw drone images.
+- Raw drone video.
+- Multispectral captures.
+- COGs.
+- NDVI rasters.
+- 360 videos.
+- Processed panoramas.
+- Thumbnails.
+- Metadata files.
+- 3D assets.
 
-## What Each Part Does
+S3 is the media/object storage layer.
 
-- **MapLibre GL JS** is the main map interface. It handles panning, zooming, basemaps,
-  raster/vector layers, and switching between satellite, drone, RGB, and NDVI layers.
-- **deck.gl** sits on top of the map for dynamic data visualization: sensor points,
-  time-varying heatmaps, tracks, coverage areas, alerts, and aggregated spatial views.
-- **Pannellum or Marzipano** powers the street-view-like 360 POV mode. A user clicks a location
-  or path on the map, then enters a 360 video or panorama view for that place and time.
-- **Three.js** handles experimental or advanced 3D views: Gaussian splats, NeRF-derived meshes,
-  point clouds, or local reconstructed scenes.
-- **STAC + pgSTAC** is the catalog layer. It answers: "What datasets exist for this place,
-  time, scale, and modality?" This is where RGB imagery, NDVI products, 360 captures, 3D
-  assets, and sensor deployments are registered.
-- **stac-fastapi** exposes that catalog through a searchable API.
-- **TiTiler** serves imagery as map tiles, especially Cloud Optimized GeoTIFFs for RGB, NDVI,
-  orthomosaics, DEMs, and similar products.
-- **PostGIS** stores spatial metadata: field boundaries, sensor locations, camera paths, image
-  footprints, drone flight paths, and 360 capture positions.
-- **InfluxDB** remains the source of truth for live and time-series sensor readings.
-- **Object storage** holds the heavy files: COGs, MP4s, panoramas, point clouds, meshes,
-  splats, and derived products.
+It should be organized into areas like:
 
-## Core Workflow
+```text
+IHV/
+  SORTED/
+    BLOCK/
+      DATE/
+        SOURCE/
+          set/
+          <processed: ndvi, etc>/
+  UNSORTED/
+    set/
+```
 
-1. New dataset arrives.
-2. Store raw and processed files in object storage.
-3. Register metadata in STAC.
-4. Store spatial features in PostGIS.
-5. Serve imagery through TiTiler.
-6. Query sensors from InfluxDB.
-7. Display everything through shared map and time controls.
+### Ingestion and Processing Layer
 
-## Key Design Principle
+#### Dagster
 
-Use a shared space-time model across everything:
+Dagster is the orchestration layer. It coordinates the processing tools and tracks pipeline
+state.
 
-location + time range + modality + scale
+| Service              | Role                                                                      |
+| -------------------- | ------------------------------------------------------------------------- |
+| ingest-watcher       | Detects new uploads                                                       |
+| metadata-extractor   | Extracts metadata from images and videos using ExifTool, GDAL, and ffmpeg |
+| spatial-classifier   | Assigns block/route based on spatial data                                 |
+| asset-organizer      | Writes canonical S3 layout                                                |
+| derivative-generator | Generates COGs, thumbnails, and proxy videos                              |
+| stac-registrar       | Creates STAC items                                                        |
+| publish-service      | Makes datasets visible                                                    |
 
-The same UI time slider can control:
+#### GDAL
 
-- RGB imagery.
-- NDVI imagery.
-- 360 POV video.
-- 3D reconstruction.
-- Sensor readings.
+GDAL handles core geospatial processing:
 
-## Recommended MVP
+- Raster conversion.
+- Reprojection.
+- COG creation.
+- Georeferencing.
+- Spatial metadata extraction.
 
-Start with:
+#### Rasterio
 
-- MapLibre GL JS.
-- deck.gl.
-- Pannellum or Marzipano.
-- STAC + pgSTAC.
-- TiTiler.
-- PostGIS.
-- InfluxDB.
-- S3/MinIO object storage.
+Rasterio is the Python-friendly raster processing layer.
 
-Add Three.js, 3DGS, and NeRF support after the 2D imagery, 360 POV, and sensor-time model are
-working.
+Use it for custom processing around:
+
+- Reading GeoTIFFs.
+- Generating derived rasters.
+- Inspecting bands.
+- Preparing NDVI workflows.
+
+#### ExifTool
+
+ExifTool extracts metadata from images and videos:
+
+- Timestamps.
+- GPS.
+- Camera model.
+- Device serials.
+- Embedded capture metadata.
+
+This is important for automatic sorting.
+
+#### ffmpeg
+
+ffmpeg handles video processing:
+
+- Inspect video metadata.
+- Generate thumbnails.
+- Extract frames.
+- Transcode proxies.
+- Create preview clips.
+
+For I360, raw `.insv` files should be preserved, but the app should use processed/proxy assets.
+
+#### OpenDroneMap
+
+OpenDroneMap handles drone photogrammetry and derived products:
+
+- Orthomosaics.
+- DEMs.
+- Point clouds.
+- Multispectral outputs.
+- Vegetation-index products.
+
+It is the heavy drone-processing component.
+
+### Catalog and Data Layer
+
+#### STAC + pgSTAC
+
+STAC is the catalog model.
+
+pgSTAC stores and indexes that catalog in Postgres.
+
+It answers:
+
+- What data exists?
+- Where is it?
+- When was it captured?
+- What modality is it?
+- What files are associated with it?
+
+STAC does not store the files. It points to the files in S3.
+
+#### PostGIS
+
+PostGIS stores spatial entities and relationships:
+
+- Vineyard boundaries.
+- Block polygons.
+- Sensor locations.
+- Capture paths.
+- Image footprints.
+- 360 routes.
+- Spatial assignments.
+
+PostGIS is the spatial source of truth.
+
+#### InfluxDB
+
+InfluxDB stores sensor time-series:
+
+- Soil moisture.
+- Temperature.
+- Humidity.
+- Irrigation-related readings.
+- Other telemetry.
+
+STAC can reference sensor datasets, but InfluxDB remains the actual sensor data store.
+
+### API and Serving Layer
+
+#### stac-fastapi
+
+stac-fastapi exposes the STAC catalog as an API.
+
+The frontend can ask:
+
+```text
+show me datasets for this block, this date range, and this modality
+```
+
+#### TiTiler
+
+TiTiler serves raster imagery from COGs in S3 as map tiles.
+
+Use it for:
+
+- RGB orthomosaics.
+- NDVI.
+- Multispectral-derived rasters.
+- Elevation products.
+- Other GeoTIFF-based layers.
+
+This is what lets MapLibre display large rasters efficiently.
+
+### Frontend Layer
+
+#### MapLibre
+
+MapLibre is the main map interface.
+
+It handles:
+
+- Base maps.
+- Vineyard boundaries.
+- Raster layers.
+- Zoom/pan.
+- Layer toggles.
+
+This is the primary user workspace.
+
+#### deck.gl
+
+deck.gl adds advanced overlays:
+
+- Sensor markers.
+- Heatmaps.
+- Time-aware layers.
+- Capture paths.
+- Aggregation views.
+- Dynamic visualizations.
+
+Use it for data-rich overlays on top of MapLibre.
+
+#### Pannellum
+
+Pannellum is the 360 viewer.
+
+Use it for:
+
+- Row-drive inspection.
+- Panorama viewing.
+- Map-linked 360 context.
+
+Typical flow:
+
+```text
+click capture path on map -> open nearest 360 capture -> inspect row visually
+```
+
+#### Cesium
+
+Cesium is for future 3D and digital-twin features:
+
+- Point clouds.
+- Meshes.
+- 3D Tiles.
+- Terrain.
+- Reconstructed vineyard scenes.
+- Digital twin visualization.
+
+This should likely come after the 2D map, imagery, sensors, and 360 workflows are stable.
+
+### Main System Flow
+
+1. Data lands in S3 unsorted folder.
+2. Dagster detects or is triggered.
+3. Metadata is extracted with ExifTool / ffmpeg / GDAL.
+4. Drone datasets are processed with OpenDroneMap when needed.
+5. Files are moved or copied into canonical S3 structure.
+6. Spatial metadata is written to PostGIS.
+7. Dataset metadata is registered in STAC/pgSTAC.
+8. Raster outputs are served through TiTiler.
+9. Sensor readings stay in InfluxDB.
+10. Frontend discovers and displays everything through map and time controls.
 
 ## Implementation Plan
 
@@ -412,18 +537,19 @@ Initial asset classes:
 
 Build:
 
-- PostGIS sensor locations.
-- Field and site boundaries.
-- Capture paths.
-- Dataset footprints.
-- Object storage for COGs, 360 imagery/video, and 3D assets.
-- InfluxDB for existing sensor time-series.
-- STAC + pgSTAC searchable catalog of datasets.
+- S3 prefix conventions for raw uploads, sorted/cataloged media, processed outputs, COGs, 360
+  proxies, and 3D assets.
+- PostGIS tables for vineyard boundaries, sensor locations, capture paths, and dataset
+  footprints.
+- pgSTAC in the same PostgreSQL/PostGIS database for searchable dataset metadata.
+- stac-fastapi for catalog search by block, time, modality, and processing state.
+- InfluxDB access for existing sensor time-series, with sensor identity mapped back to PostGIS
+  locations.
 
 Deliverable:
 
-- A backend where users can register a dataset and query: "What data exists here, during this
-  time range?"
+- A backend where users can register a dataset in S3/PostGIS/pgSTAC and query through
+  stac-fastapi: "What data exists here, during this time range?"
 
 ### Phase 2: Ingestion Tooling
 
@@ -436,16 +562,23 @@ Build an ingestion CLI/API around the assets already being captured:
 - `POST /datasets/{id}/process`
 - `POST /datasets/{id}/publish`
 
+Dagster should orchestrate the production version of these flows. The first CLI/API can be
+thin, but its units should map cleanly to Dagster assets or jobs so source classification,
+metadata extraction, derivative generation, catalog registration, and review handling can be
+scheduled or retried independently.
+
 For each new dataset:
 
 1. Validate metadata.
-2. Upload files.
+2. Land or locate files in S3.
 3. Sort and categorize by source, capture date, block or route, and modality.
-4. Generate COGs, tiles, thumbnails, frame samples, or proxy assets when needed.
-5. Create a STAC item.
-6. Write footprints, routes, and capture positions to PostGIS.
-7. Link sensor IDs, capture paths, and related datasets.
-8. Publish the dataset to the frontend or mark it as catalog-only while app features catch up.
+4. Extract metadata with ExifTool, ffmpeg, GDAL, Rasterio, or existing sorter helpers.
+5. Generate COGs, thumbnails, frame samples, proxy videos, panorama assets, or ODM outputs when
+   needed.
+6. Create or update STAC items in pgSTAC.
+7. Write footprints, routes, and capture positions to PostGIS.
+8. Link sensor IDs, capture paths, source files, derived products, and related datasets.
+9. Publish the dataset to the frontend or mark it as catalog-only while app features catch up.
 
 Initial ingestion targets:
 
@@ -467,10 +600,12 @@ Deliverable:
 
 Implement:
 
-1. Drone RGB and multispectral ingestion.
-2. STAC item creation.
-3. TiTiler tile endpoint.
-4. MapLibre raster layer.
+1. Drone RGB and multispectral ingestion through the Dagster-aligned ingestion flow.
+2. GDAL/Rasterio COG generation for RGB, multispectral, NDVI, and other vegetation-index
+   rasters.
+3. STAC item creation with S3 COG assets.
+4. TiTiler tile endpoints that read COGs directly from S3.
+5. MapLibre raster layers backed by TiTiler.
 
 Frontend features:
 
@@ -513,9 +648,9 @@ Deliverable:
 Add:
 
 - 360 capture locations and paths in PostGIS.
-- 360 assets in object storage.
+- 360 source files, processed panorama assets, thumbnails, and proxy video in S3.
 - 360 metadata in STAC.
-- Pannellum or Marzipano viewer.
+- Pannellum viewer.
 
 Frontend flow:
 
@@ -544,7 +679,7 @@ Every layer listens to it:
 - MapLibre imagery.
 - deck.gl sensor layers.
 - 360 POV viewer.
-- 3D scene layer.
+- Cesium 3D scene layer.
 - Metadata panels.
 
 Deliverable:
@@ -557,10 +692,11 @@ Deliverable:
 
 Start simple:
 
-- Meshes, point clouds, and splats in object storage.
+- Meshes, point clouds, splats, 3D Tiles, and viewer-ready exports in S3.
 - Metadata and footprint in STAC.
 - Anchor geometry in PostGIS.
-- Three.js viewer layer.
+- Cesium for geospatial 3D/digital-twin views, with Three.js only for local 3D panels if a
+  lighter non-geospatial viewer is useful.
 
 Frontend options:
 
@@ -574,8 +710,8 @@ Deliverable:
 
 ## Suggested Milestone Order
 
-1. PostGIS + object storage + STAC catalog.
-2. Dataset ingestion pipeline.
+1. S3 + PostGIS/pgSTAC + stac-fastapi catalog foundation.
+2. Dagster-aligned dataset ingestion pipeline.
 3. Drone RGB, multispectral, and vegetation-index map tiles through TiTiler.
 4. Sensor overlays from InfluxDB.
 5. 360 POV mode.

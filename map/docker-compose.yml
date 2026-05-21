@@ -1,0 +1,56 @@
+services:
+  postgis:
+    image: postgis/postgis:18-3.6-alpine
+    restart: always
+    environment:
+      POSTGRES_DB: ihv-cenic
+      POSTGRES_USER: ihv-cenic
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD before starting map compose}"
+      PGDATA: /var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    volumes:
+      - ./data/postgis:/var/lib/postgresql
+
+  pgstac-migrate:
+    image: python:3.13-slim
+    depends_on:
+      - postgis
+    environment:
+      PGHOST: postgis
+      PGPORT: "5432"
+      PGDATABASE: ihv-cenic
+      PGUSER: ihv-cenic
+      PGPASSWORD: "@NRP123ihv"
+    command:
+      - sh
+      - -ceu
+      - |
+        python -m pip install --no-cache-dir "pypgstac[psycopg]==0.9.11"
+        pypgstac pgready
+        pypgstac migrate
+        pypgstac version
+
+  stac-api:
+    image: ghcr.io/stac-utils/stac-fastapi-pgstac:6.2.2
+    depends_on:
+      - postgis
+    environment:
+      PGHOST: postgis
+      PGPORT: "5432"
+      PGDATABASE: ihv-cenic
+      PGUSER: ihv-cenic
+      PGPASSWORD: "@NRP123ihv"
+      SEARCH_PATH: pgstac,public
+      STAC_FASTAPI_TITLE: IHV STAC API
+      STAC_FASTAPI_DESCRIPTION: IHV vineyard dataset catalog backed by pgSTAC.
+      STAC_FASTAPI_LANDING_ID: ihv-cenic
+    command:
+      - uvicorn
+      - stac_fastapi.pgstac.app:app
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8080"
+    ports:
+      - "8080:8080"

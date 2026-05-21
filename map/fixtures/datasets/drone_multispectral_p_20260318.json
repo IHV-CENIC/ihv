@@ -1,0 +1,19 @@
+{
+  "asset_class": "drone_multispectral",
+  "bbox": [
+    -122.91,
+    38.44,
+    -122.9,
+    38.45
+  ],
+  "block_id": "P",
+  "capture_end": "2026-03-18T17:45:00Z",
+  "capture_start": "2026-03-18T17:00:00Z",
+  "dataset_id": "drone-multispectral-20260318-p",
+  "modality": "multispectral",
+  "processing_state": "registered",
+  "set_name": "m3m-multispectral-20260318-p",
+  "source": "M3M",
+  "storage_uri": "s3://ihv-cenic/IHV/SORTED/P/2026-03-18/M3M/m3m-multispectral-20260318-p/"
+}
+

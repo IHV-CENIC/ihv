@@ -1,0 +1,14 @@
+{
+  "asset_class": "sensor_timeseries",
+  "bbox": null,
+  "block_id": "B North",
+  "capture_end": "2026-04-30T23:59:59Z",
+  "capture_start": "2026-04-01T00:00:00Z",
+  "dataset_id": "sensor-timeseries-b-north-202604",
+  "influx_bucket": "ihv-cenic",
+  "influx_device_id": "b-north-sensor",
+  "modality": "sensor",
+  "processing_state": "registered",
+  "source": "influxdb",
+  "storage_uri": "influxdb://ihv-cenic/sensors"
+}

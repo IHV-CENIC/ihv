@@ -1,0 +1,192 @@
+"""Register, process, and publish map datasets."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any, Mapping
+
+from map.ingestion.classifier import classify_sorted_media_set
+from map.ingestion.contracts import DatasetRecord, utc_timestamp, validate_dataset_record
+from map.ingestion.prefixes import dataset_storage_prefix
+from map.ingestion.s3_scanner import (
+    DEFAULT_SORTED_MEDIA_URI,
+    ObjectLister,
+    scan_sorted_media,
+)
+from map.ingestion.sorted_paths import dataset_metadata_from_sorted_set
+from map.ingestion.stac import (
+    CatalogSearchQuery,
+    dataset_to_stac_item,
+    initial_stac_collections,
+    search_feature_collection,
+)
+from map.ingestion.store import CatalogStore
+
+
+def load_metadata(path: str | Path) -> dict[str, Any]:
+    """Load a dataset metadata JSON file."""
+
+    with Path(path).open("r", encoding="utf-8") as handle:
+        return dict(json.load(handle))
+
+
+def register_dataset(metadata: Mapping[str, Any], store: CatalogStore) -> DatasetRecord:
+    """Validate and register a dataset in the local catalog store."""
+
+    record = validate_dataset_record(metadata)
+    enriched = dict(record.to_dict())
+    enriched.setdefault("ihv_storage_prefix", dataset_storage_prefix(record))
+    enriched.setdefault("stac_collection_id", _collection_id(record))
+    enriched.setdefault("stac_item_id", record.dataset_id)
+    saved_record = validate_dataset_record(enriched)
+    store.save_dataset(saved_record)
+    _write_stac_snapshot(store, saved_record)
+    return saved_record
+
+
+def attach_asset(
+    store: CatalogStore,
+    dataset_id: str,
+    *,
+    asset_uri: str,
+    role: str,
+    asset_id: str | None = None,
+) -> dict[str, Any]:
+    """Attach source or derived asset metadata to a registered dataset."""
+
+    record = store.load_dataset(dataset_id)
+    asset = {
+        "asset_id": asset_id or _asset_id(role, asset_uri),
+        "dataset_id": dataset_id,
+        "role": role,
+        "asset_uri": asset_uri,
+        "created_at": utc_timestamp(),
+    }
+    store.save_asset(record.dataset_id, asset)
+    _write_stac_snapshot(store, record)
+    return asset
+
+
+def process_dataset(
+    store: CatalogStore,
+    dataset_id: str,
+    *,
+    product_name: str,
+    asset_uri: str | None = None,
+) -> dict[str, Any]:
+    """Record a processed product and move the dataset to `derived` state."""
+
+    record = store.load_dataset(dataset_id)
+    product = {
+        "dataset_id": dataset_id,
+        "product_name": product_name,
+        "asset_uri": asset_uri or dataset_storage_prefix(record, product_name=product_name),
+        "created_at": utc_timestamp(),
+    }
+    store.save_product(dataset_id, product)
+    updated = dict(record.to_dict())
+    updated["processing_state"] = "derived"
+    updated["updated_at"] = utc_timestamp()
+    updated_record = validate_dataset_record(updated)
+    store.update_dataset(updated_record)
+    _write_stac_snapshot(store, updated_record)
+    return product
+
+
+def publish_dataset(store: CatalogStore, dataset_id: str) -> DatasetRecord:
+    """Mark a registered dataset as published for frontend discovery."""
+
+    record = store.load_dataset(dataset_id)
+    updated = dict(record.to_dict())
+    updated["processing_state"] = "published"
+    updated["updated_at"] = utc_timestamp()
+    published = validate_dataset_record(updated)
+    store.update_dataset(published)
+    _write_stac_snapshot(store, published)
+    store.write_event("dataset_published", dataset_id, published.to_dict())
+    return published
+
+
+def search_datasets(
+    store: CatalogStore,
+    query: CatalogSearchQuery | Mapping[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Search registered datasets and return a STAC FeatureCollection."""
+
+    return search_feature_collection(store.list_datasets(), query)
+
+
+def register_sorted_media_scan(
+    store: CatalogStore,
+    *,
+    uri: str = DEFAULT_SORTED_MEDIA_URI,
+    endpoint_url: str | None = None,
+    max_sets: int | None = None,
+    sample_limit: int = 25,
+    object_lister: ObjectLister | None = None,
+) -> dict[str, Any]:
+    """Scan sorted S3 media and batch-register discovered media-set groups."""
+
+    scan = scan_sorted_media(
+        uri,
+        endpoint_url=endpoint_url,
+        object_lister=object_lister,
+        sample_limit=sample_limit,
+    )
+    selected_sets = scan.sets[:max_sets] if max_sets is not None else scan.sets
+    registered: list[str] = []
+    review_needed: list[str] = []
+    for media_set in selected_sets:
+        classification = classify_sorted_media_set(media_set)
+        metadata = dataset_metadata_from_sorted_set(
+            media_set,
+            asset_class=classification.asset_class,
+            modality=classification.modality,
+        )
+        metadata["classification_confidence"] = classification.confidence
+        if classification.confidence == "needs_review":
+            _append_review_notes(metadata, classification.reasons)
+            metadata["processing_state"] = "needs_review"
+        record = register_dataset(metadata, store)
+        registered.append(record.dataset_id)
+        if record.processing_state == "needs_review":
+            review_needed.append(record.dataset_id)
+    return {
+        "source": scan.to_dict(set_limit=0),
+        "selected_set_count": len(selected_sets),
+        "registered_count": len(registered),
+        "review_needed_count": len(review_needed),
+        "registered_dataset_ids": registered,
+        "review_needed_dataset_ids": review_needed,
+    }
+
+
+def _write_stac_snapshot(store: CatalogStore, record: DatasetRecord) -> None:
+    store.save_stac_collections(initial_stac_collections())
+    store.save_stac_item(
+        dataset_to_stac_item(
+            record,
+            attached_assets=store.load_assets(record.dataset_id),
+            products=store.load_products(record.dataset_id),
+        )
+    )
+
+
+def _collection_id(record: DatasetRecord) -> str:
+    return dataset_to_stac_item(record)["collection"]
+
+
+def _append_review_notes(metadata: dict[str, Any], reasons: tuple[str, ...]) -> None:
+    existing = str(metadata.get("review_notes") or "").strip()
+    reason_text = "; ".join(reason for reason in reasons if reason)
+    if existing and reason_text:
+        metadata["review_notes"] = f"{existing}; {reason_text}"
+    elif reason_text:
+        metadata["review_notes"] = reason_text
+
+
+def _asset_id(role: str, asset_uri: str) -> str:
+    tail = asset_uri.rstrip("/").rsplit("/", maxsplit=1)[-1] or "asset"
+    clean_tail = tail.replace(".", "-").replace("_", "-")
+    return f"{role}-{clean_tail}"
