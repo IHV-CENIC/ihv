@@ -2,12 +2,27 @@
 
 ## Unreleased
 
+- **Storage upload hardening**: Updated `storage/scripts/upload_ihv_data.sh` to default to
+  `/Volumes/ihv-cenic-nvme/IHV-UPLOAD`, verify the mounted volume root when `LOCAL_DIR` points
+  inside that volume, and build the `aws s3 sync` command without empty-array `set -u` failures
+  on macOS bash. Updated `storage/macos/run-nightly-upload.sh` to export sourced env-file
+  variables before `exec` and to prefer a co-installed `upload_ihv_data.sh` helper when run
+  from `~/Library/Scripts/ihv`. Updated `storage/macos/install.sh` to install that helper
+  alongside the LaunchAgent wrappers, and aligned the macOS installer, storage README, cutover
+  runbook, and TODO notes with the `ihv-cenic-nvme` / `IHV-UPLOAD` backup source.
+
+- **Dashboard access and export inventory**: Added `dashboard/README.md` to document the
+  required Thingsboard and InfluxDB access details, safe credential handling, the exported
+  dashboard assets already tracked in git, and the static review notes for the current sensor
+  dashboards. Added `dashboard/influxdb-credentials.secret.yaml.example` as the local template
+  for URL, org, bucket, and token handoff.
+
 - **Storage cutover runbook**: Created `tmp/cutover-runbook.md` with the step-by-step operator
   guide to switch the active backup flow from `local → Nextcloud → S3` to
   `local → S3 → CephFS`: verify K8s components (CephFS PVC, WebDAV server,
   `ihv-s3-to-cephfs-nightly` CronJob), install and configure macOS LaunchAgents, run a dry-run
-  and real upload from `/Volumes/ihv-studio-ext`, trigger a manual S3 → CephFS sync, then
-  suspend `ihv-nextcloud-mirror-nightly` after verification.
+  and real upload from `/Volumes/ihv-cenic-nvme/IHV-UPLOAD`, trigger a manual S3 → CephFS sync,
+  then suspend `ihv-nextcloud-mirror-nightly` after verification.
 
 - **Map catalog audit history**: Added normalized `processed_date` dataset timestamps and
   first-class local catalog audit history that records source, action, previous state, and new

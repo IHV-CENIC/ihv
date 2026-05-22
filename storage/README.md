@@ -18,8 +18,9 @@ storage/
 
 ```text
 Field machine (macOS)
-  └── /Volumes/ihv-studio-ext   ← external volume, disk5s2
-        ↓  nightly aws s3 sync (com.ihv.nightly-upload)
+  └── /Volumes/ihv-cenic-nvme
+        └── IHV-UPLOAD
+              ↓  nightly aws s3 sync (com.ihv.nightly-upload)
   S3 bucket  s3://ihv-cenic/
         ↓  nightly rclone sync (02:00 UTC)
   CephFS PVC (ihv-data-cephfs, 5 TiB, RWX)
@@ -27,10 +28,12 @@ Field machine (macOS)
   /home/shared/ihv-data
 ```
 
-The current backup source is the external `ihv-studio-ext` volume mounted at
-`/Volumes/ihv-studio-ext`. `upload_ihv_data.sh` verifies that volume as `disk5s2` on macOS
-before syncing to S3 unless `SKIP_VOLUME_CHECK=1` is set. During cutover, keep the existing
-Nextcloud mirror flow active until the S3 upload path is verified.
+The current backup source is `/Volumes/ihv-cenic-nvme/IHV-UPLOAD` on the external
+`ihv-cenic-nvme` volume. `upload_ihv_data.sh` verifies the mounted volume root on macOS before
+syncing to S3 even when `LOCAL_DIR` points at a subdirectory within that volume. The device
+identifier check is opt-in via `EXPECTED_VOLUME_DEVICE`; the default guard is the mounted
+volume name unless `SKIP_VOLUME_CHECK=1` is set. During cutover, keep the existing Nextcloud
+mirror flow active until the S3 upload path is verified.
 
 ---
 
@@ -107,12 +110,13 @@ export AWS_SECRET_ACCESS_KEY='...'
 ### Field data backup (local volume to S3)
 
 ```bash
+set -a && source ~/.config/ihv/upload.env && set +a
 ./storage/scripts/upload_ihv_data.sh
 ```
 
-Backs up `/Volumes/ihv-studio-ext` to `s3://ihv-cenic/` by default. Set `S3_PREFIX` to write
-under a bucket prefix, or pass an explicit path if you are intentionally backing up a different
-source. The script does not delete S3 objects unless `DELETE_REMOVED=1` is set.
+Backs up `/Volumes/ihv-cenic-nvme/IHV-UPLOAD` to `s3://ihv-cenic/` by default. Set `S3_PREFIX`
+to write under a bucket prefix, or pass an explicit path if you are intentionally backing up a
+different source. The script does not delete S3 objects unless `DELETE_REMOVED=1` is set.
 
 ### Manual S3 → CephFS trigger
 
@@ -155,10 +159,10 @@ backup agent.
 | `install.sh`                       | One-time installer — renders plists, installs LaunchAgents, creates `~/.config/ihv/upload.env` |
 | `com.ihv.s3-mount.plist.tpl`       | Mounts `s3://ihv-cenic` at `~/mnt/ihv-s3` on login                                             |
 | `com.ihv.cephfs-mount.plist.tpl`   | Mounts CephFS WebDAV at `~/mnt/ihv-cephfs` on login                                            |
-| `com.ihv.nightly-upload.plist.tpl` | Backs up `/Volumes/ihv-studio-ext` to `s3://ihv-cenic/` nightly                                |
+| `com.ihv.nightly-upload.plist.tpl` | Backs up `/Volumes/ihv-cenic-nvme/IHV-UPLOAD` to `s3://ihv-cenic/` nightly                     |
 | `run-s3-mount.sh`                  | Called by the s3-mount LaunchAgent                                                             |
 | `run-cephfs-mount.sh`              | Called by the cephfs-mount LaunchAgent                                                         |
-| `run-nightly-upload.sh`            | Called by the nightly-upload LaunchAgent                                                       |
+| `run-nightly-upload.sh`            | Called by the nightly-upload LaunchAgent; invokes the co-installed `upload_ihv_data.sh` helper |
 
 ### Install
 

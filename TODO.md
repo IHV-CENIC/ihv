@@ -1,4 +1,4 @@
-<!-- working-on: test cutover — run local backup /Volumes/ihv-studio-ext→S3, verify S3→CephFS sync, then suspend ihv-nextcloud-mirror-nightly -->
+<!-- working-on: dashboard feature kickoff — document Thingsboard and InfluxDB access requirements and review exported dashboards -->
 
 # IHV - TODO Tasklist
 
@@ -16,16 +16,28 @@
 
 ## Pending Tasks
 
+- [/] dashboard feature kickoff - document Thingsboard and InfluxDB access requirements, review
+  the exported dashboard baselines, and identify the next live-access checks
+  - [x] add a dashboard README with credential requirements, safe usage guidance, and exported
+        asset inventory
+  - [x] record a static review of `sensors_map.json` and `soil_sensors.json`
+  - [x] add `dashboard/influxdb-credentials.secret.yaml.example` as the local handoff template
+        for live InfluxDB access details
+  - [ ] confirm live Thingsboard access and export/import permissions once credentials are
+        available
+  - [ ] confirm the live InfluxDB org, buckets, and measurements that back the dashboards
+
 - [x] sorting script - revise the job to mount the cephfs volume instead of copying from s3
       bucket so script can read files directly; run a manual sort and verify
 
 - [/] plan migration from current file backup flow (local>nextcloud>s3) to local>s3>cephfs,
-  backing up `/Volumes/ihv-studio-ext` (`disk5s2`) to the existing S3 bucket first
+  backing up `/Volumes/ihv-cenic-nvme/IHV-UPLOAD` on the `ihv-cenic-nvme` volume to the
+  existing S3 bucket first
   - Plan doc:
     [tmp/migration-plan-local-s3-nextcloud.md](tmp/migration-plan-local-s3-nextcloud.md)
   - [x] revise `storage/scripts/upload_ihv_data.sh` — default to backing up
-        `/Volumes/ihv-studio-ext` (`disk5s2`) to `s3://ihv-cenic/`, with optional `S3_PREFIX`
-        and no deletes unless `DELETE_REMOVED=1`
+        `/Volumes/ihv-cenic-nvme/IHV-UPLOAD` on the `ihv-cenic-nvme` volume to
+        `s3://ihv-cenic/`, with optional `S3_PREFIX` and no deletes unless `DELETE_REMOVED=1`
   - [x] macOS LaunchAgent: mount S3 bucket r/w via rclone at `~/mnt/ihv-s3`
   - [x] K8s: create 5Ti CephFS PVC `ihv-data-cephfs` (`storage/k8s/ihv-data-cephfs-pvc.yaml`,
         `rook-cephfs-pacific`, ReadWriteMany) — primary field-data store
@@ -38,10 +50,11 @@
   - [x] macOS: `com.ihv.cephfs-mount` LaunchAgent — mount the WebDAV endpoint at
         `~/mnt/ihv-cephfs` via rclone; add to `storage/macos/install.sh`; NC backup handled
         externally by existing local-folder sync utility (no K8s component needed)
-  - [/] test cutover: run local backup from `/Volumes/ihv-studio-ext` to S3, verify the
-    S3→CephFS CronJob syncs to CephFS, then retire the Nextcloud mirror CronJob
-    - Blocker: this needs the live backup Mac, the external `ihv-studio-ext` volume mounted as
-      `disk5s2`, valid S3 credentials, and an actual CronJob sync cycle.
+    - [/] test cutover: run local backup from `/Volumes/ihv-cenic-nvme/IHV-UPLOAD` to S3,
+      verify the S3→CephFS CronJob syncs to CephFS, then retire the Nextcloud mirror CronJob -
+      Blocker: this needs the live backup Mac, valid S3 credentials, and an actual CronJob sync
+      cycle. The FUSE mount agents remain paused until macFUSE is approved with physical
+      access, but they are not on the critical path for local → S3 → CephFS.
   - [ ] after local backup machine cutover, retire `ihv-nextcloud-mirror-nightly` CronJob
         (suspend, then delete after cutover confirmed). Until then, preserve the current
         Nextcloud-based backup flow as overlap.

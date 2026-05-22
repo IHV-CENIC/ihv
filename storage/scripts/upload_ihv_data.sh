@@ -4,8 +4,9 @@ set -euo pipefail
 # Back up a local filesystem tree to IHV's primary S3 bucket.
 #
 # This is the local-machine side of the local → S3 → CephFS flow. By default it backs up the
-# external "ihv-studio-ext" volume mounted at /Volumes/ihv-studio-ext to the root of the
-# existing S3 bucket. Set S3_PREFIX to back up under a bucket prefix instead.
+# IHV-UPLOAD folder on the external "ihv-cenic-nvme" volume mounted at
+# /Volumes/ihv-cenic-nvme to the root of the existing S3 bucket. Set S3_PREFIX to back up
+# under a bucket prefix instead.
 #
 # Required env vars:
 #   S3_BUCKET              — target bucket (e.g. ihv-cenic)
@@ -15,7 +16,7 @@ set -euo pipefail
 # Optional env vars:
 #   S3_ENDPOINT_URL        — override endpoint (recommended for laptop uploads;
 #                            e.g. https://s3-west.nrp-nautilus.io)
-#   LOCAL_DIR              — source directory (default: /Volumes/ihv-studio-ext)
+#   LOCAL_DIR              — source directory (default: /Volumes/ihv-cenic-nvme/IHV-UPLOAD)
 #   S3_PREFIX              — optional destination prefix inside the bucket (default: bucket root)
 #   DELETE_REMOVED         — set to 1 to delete S3 objects missing locally (default: 0)
 #   DRY_RUN                — set to 1 to print the aws command without executing it
@@ -45,7 +46,7 @@ fi
 : "${AWS_ACCESS_KEY_ID:?AWS_ACCESS_KEY_ID is required}"
 : "${AWS_SECRET_ACCESS_KEY:?AWS_SECRET_ACCESS_KEY is required}"
 
-local_dir="${1:-${LOCAL_DIR:-/Volumes/ihv-studio-ext}}"
+local_dir="${1:-${LOCAL_DIR:-/Volumes/ihv-cenic-nvme/IHV-UPLOAD}}"
 
 if [[ ! -d "${local_dir}" ]]; then
     echo "Local directory not found: ${local_dir}" >&2
@@ -53,7 +54,7 @@ if [[ ! -d "${local_dir}" ]]; then
 fi
 
 verify_expected_volume() {
-    local info expected_device expected_name
+    local info expected_device expected_name diskutil_target volume_subpath
 
     if [[ "${SKIP_VOLUME_CHECK:-0}" == "1" ]]; then
         return 0
@@ -64,9 +65,16 @@ verify_expected_volume() {
 
     expected_device="${EXPECTED_VOLUME_DEVICE:-}"
     expected_name="${EXPECTED_VOLUME_NAME:-ihv-cenic-nvme}"
-    info="$(diskutil info "${local_dir}" 2>/dev/null || true)"
+    diskutil_target="${local_dir%/}"
+    if [[ "${diskutil_target}" == /Volumes/*/* ]]; then
+        volume_subpath="${diskutil_target#/Volumes/}"
+        diskutil_target="/Volumes/${volume_subpath%%/*}"
+    fi
+
+    info="$(diskutil info "${diskutil_target}" 2>/dev/null || true)"
     if [[ -z "${info}" ]]; then
-        echo "Could not verify volume with diskutil: ${local_dir}" >&2
+        echo "Could not verify volume with diskutil: ${diskutil_target}" >&2
+        echo "LOCAL_DIR may point inside a mounted volume; verification runs against the volume root." >&2
         echo "Set SKIP_VOLUME_CHECK=1 to bypass this guard." >&2
         exit 2
     fi
@@ -126,22 +134,20 @@ fi
 
 export AWS_CONFIG_FILE="$aws_config_file"
 
-endpoint_args=()
+sync_cmd=(aws)
 if [[ -n "${S3_ENDPOINT_URL:-}" ]]; then
-    endpoint_args=(--endpoint-url "$S3_ENDPOINT_URL")
+    sync_cmd+=(--endpoint-url "$S3_ENDPOINT_URL")
 fi
-
-delete_args=()
-if [[ "${DELETE_REMOVED:-0}" == "1" ]]; then
-    delete_args=(--delete)
-fi
-
-sync_cmd=(
-    aws "${endpoint_args[@]}" s3 sync
+sync_cmd+=(
+    s3 sync
     --only-show-errors
     --exclude ".DS_Store"
     --exclude "*.DS_Store"
-    "${delete_args[@]}"
+)
+if [[ "${DELETE_REMOVED:-0}" == "1" ]]; then
+    sync_cmd+=(--delete)
+fi
+sync_cmd+=(
     "${local_dir%/}/"
     "${dst}"
 )

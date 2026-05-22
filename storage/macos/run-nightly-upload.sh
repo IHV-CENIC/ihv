@@ -5,7 +5,7 @@
 # Credentials and path configuration are sourced from ~/.config/ihv/upload.env.
 #
 # Env vars read from ~/.config/ihv/upload.env:
-#   LOCAL_DIR                — directory to upload (default: /Volumes/ihv-studio-ext)
+#   LOCAL_DIR                — directory to upload (default: /Volumes/ihv-cenic-nvme/IHV-UPLOAD)
 #   S3_BUCKET                — bucket name (default: ihv-cenic)
 #   S3_ENDPOINT_URL          — Ceph endpoint (default: https://s3-west.nrp-nautilus.io)
 #   AWS_ACCESS_KEY_ID        — S3 access key (required)
@@ -30,7 +30,10 @@ fi
 
 # Resolve upload_ihv_data.sh relative to this script's location.
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-upload_script="${here}/../scripts/upload_ihv_data.sh"
+upload_script="${here}/upload_ihv_data.sh"
+if [[ ! -x "${upload_script}" ]]; then
+    upload_script="${here}/../scripts/upload_ihv_data.sh"
+fi
 
 if [[ ! -x "${upload_script}" ]]; then
     echo "upload_ihv_data.sh not found or not executable: ${upload_script}" >&2

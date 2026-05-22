@@ -4,7 +4,7 @@
 # Sets up:
 #   com.ihv.s3-mount     — mounts s3://ihv-cenic at ~/mnt/ihv-s3 on login (r/w via rclone)
 #   com.ihv.cephfs-mount — mounts CephFS WebDAV at ~/mnt/ihv-cephfs on login (r/w via rclone)
-#   com.ihv.nightly-upload — backs up /Volumes/ihv-studio-ext to S3 at 02:00
+#   com.ihv.nightly-upload — backs up /Volumes/ihv-cenic-nvme/IHV-UPLOAD to S3 at 02:00
 #
 # Run once on the target Mac after cloning the repo.  Re-running is safe; it
 # will reload existing agents and update the plists if the repo path changed.
@@ -64,10 +64,10 @@ S3_BUCKET=ihv-cenic
 S3_ENDPOINT_URL=https://s3-west.nrp-nautilus.io
 
 # Local backup source and S3 destination:
-LOCAL_DIR=/Volumes/ihv-studio-ext
+LOCAL_DIR=/Volumes/ihv-cenic-nvme/IHV-UPLOAD
 S3_PREFIX=          # optional; blank backs up to s3://$S3_BUCKET/
 DELETE_REMOVED=0    # set to 1 only when S3 should exactly mirror LOCAL_DIR
-EXPECTED_VOLUME_NAME=ihv-studio-ext  # volume name guard (disk identifiers can change; device check is optional)
+EXPECTED_VOLUME_NAME=ihv-cenic-nvme  # volume name guard (disk identifiers can change; device check is optional)
 # EXPECTED_VOLUME_DEVICE=   # uncomment and set if you also want to pin the disk identifier
 
 # S3 mount options:
@@ -89,13 +89,17 @@ else
 fi
 
 # ---------------------------------------------------------------------------
-# 4. Copy run scripts to ~/Library/Scripts/ihv (outside ~/Downloads so launchd
-#    can execute them without com.apple.provenance restrictions).
+# 4. Copy LaunchAgent helper scripts to ~/Library/Scripts/ihv (outside
+#    ~/Downloads so launchd can execute them without com.apple.provenance
+#    restrictions).
 # ---------------------------------------------------------------------------
 for script in run-s3-mount.sh run-cephfs-mount.sh run-nightly-upload.sh; do
     cp "${here}/${script}" "${scripts_dir}/${script}"
     chmod +x "${scripts_dir}/${script}"
 done
+
+cp "${repo_root}/storage/scripts/upload_ihv_data.sh" "${scripts_dir}/upload_ihv_data.sh"
+chmod +x "${scripts_dir}/upload_ihv_data.sh"
 
 # ---------------------------------------------------------------------------
 # 5. Generate plists from templates (substitute @@REPO_ROOT@@ and @@LOGS_DIR@@)
@@ -139,7 +143,7 @@ Installation complete.
 Agents installed:
   com.ihv.s3-mount     — mounts s3://${S3_BUCKET:-ihv-cenic} → ~/mnt/ihv-s3 at login
   com.ihv.cephfs-mount — mounts CephFS WebDAV → ~/mnt/ihv-cephfs at login
-  com.ihv.nightly-upload — backs up ${LOCAL_DIR:-/Volumes/ihv-studio-ext} → s3://${S3_BUCKET:-ihv-cenic}/${S3_PREFIX:-} nightly
+    com.ihv.nightly-upload — backs up ${LOCAL_DIR:-/Volumes/ihv-cenic-nvme/IHV-UPLOAD} → s3://${S3_BUCKET:-ihv-cenic}/${S3_PREFIX:-} nightly
 
 Next steps:
   1. Edit credentials and paths:
