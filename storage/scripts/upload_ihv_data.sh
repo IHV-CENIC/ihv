@@ -19,10 +19,11 @@ set -euo pipefail
 #   S3_PREFIX              — optional destination prefix inside the bucket (default: bucket root)
 #   DELETE_REMOVED         — set to 1 to delete S3 objects missing locally (default: 0)
 #   DRY_RUN                — set to 1 to print the aws command without executing it
-#   EXPECTED_VOLUME_DEVICE — macOS disk identifier to verify when diskutil exists
-#                            (default: disk5s2)
+#   EXPECTED_VOLUME_DEVICE — macOS disk identifier to verify when diskutil exists;
+#                            optional — omit to skip the device check (disk identifiers
+#                            can change between reconnects; volume name is the primary guard)
 #   EXPECTED_VOLUME_NAME   — macOS volume name to verify when diskutil exists
-#                            (default: ihv-studio-ext)
+#                            (default: ihv-cenic-nvme)
 #   SKIP_VOLUME_CHECK      — set to 1 to skip diskutil device/name verification
 #
 # Example:
@@ -61,15 +62,19 @@ verify_expected_volume() {
         return 0
     fi
 
-    expected_device="${EXPECTED_VOLUME_DEVICE:-disk5s2}"
-    expected_name="${EXPECTED_VOLUME_NAME:-ihv-studio-ext}"
+    expected_device="${EXPECTED_VOLUME_DEVICE:-}"
+    expected_name="${EXPECTED_VOLUME_NAME:-ihv-cenic-nvme}"
     info="$(diskutil info "${local_dir}" 2>/dev/null || true)"
     if [[ -z "${info}" ]]; then
         echo "Could not verify volume with diskutil: ${local_dir}" >&2
         echo "Set SKIP_VOLUME_CHECK=1 to bypass this guard." >&2
         exit 2
     fi
-    if ! grep -q "Device Identifier:[[:space:]]*${expected_device}" <<<"${info}"; then
+    # Device identifier check is opt-in: only runs when EXPECTED_VOLUME_DEVICE is set.
+    # Disk identifiers (e.g. disk5s2) can change between reconnects, so the volume
+    # name check below is the primary guard.
+    if [[ -n "${expected_device}" ]] && \
+       ! grep -q "Device Identifier:[[:space:]]*${expected_device}" <<<"${info}"; then
         echo "Unexpected backup volume device for ${local_dir}; expected ${expected_device}." >&2
         echo "Set EXPECTED_VOLUME_DEVICE or SKIP_VOLUME_CHECK=1 if this is intentional." >&2
         exit 2

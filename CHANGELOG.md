@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **Storage cutover runbook**: Created `tmp/cutover-runbook.md` with the step-by-step operator
+  guide to switch the active backup flow from `local → Nextcloud → S3` to
+  `local → S3 → CephFS`: verify K8s components (CephFS PVC, WebDAV server,
+  `ihv-s3-to-cephfs-nightly` CronJob), install and configure macOS LaunchAgents, run a dry-run
+  and real upload from `/Volumes/ihv-studio-ext`, trigger a manual S3 → CephFS sync, then
+  suspend `ihv-nextcloud-mirror-nightly` after verification.
+
 - **Map catalog audit history**: Added normalized `processed_date` dataset timestamps and
   first-class local catalog audit history that records source, action, previous state, and new
   state for dataset, asset, product, STAC, and review records.
@@ -20,10 +27,9 @@
   extractor requirements for ExifTool, ffmpeg/ffprobe, GDAL, and Rasterio, plus optional
   bounded GPS sidecar parsing for `.SRT`, `.GPX`, `.CSV`, `.MRK`, `.NAV`, and `.OBS` files.
 
-- **Map local Quick Access LaunchAgent**: Added `map/macos/` with a
-  `com.ihv.map-port-forwards` macOS LaunchAgent installer that keeps local `kubectl
-  port-forward` access open for Dagster, stac-fastapi, and PostGIS. Added Quick Access links to
-  `map/README.md`.
+- **Map local Quick Access LaunchAgent**: Added `map/macos/` with a `com.ihv.map-port-forwards`
+  macOS LaunchAgent installer that keeps local `kubectl port-forward` access open for Dagster,
+  stac-fastapi, and PostGIS. Added Quick Access links to `map/README.md`.
 
 - **Map sorted-media ingestion scaffold**: Added an S3 scanner for
   `s3://ihv-cenic/IHV_UPLOAD/_sorted_data/`, sorted-path parsing into dataset metadata,
@@ -33,14 +39,15 @@
   path that writes the full sorted-media report to
   `/var/lib/map-ingestion/reports/sorted-media-metadata-report.json`.
 
-- **Map sorted-media ingest priorities**: Promoted the next map ingestion tasks to top priority:
-  scan `IHV_UPLOAD/_sorted_data/`, parse sorted S3 paths into dataset records, classify media
-  sets, batch-register discoveries through Dagster, create fresh metadata reports, and write
-  live pgSTAC/PostGIS records.
+- **Map sorted-media ingest priorities**: Promoted the next map ingestion tasks to top
+  priority: scan `IHV_UPLOAD/_sorted_data/`, parse sorted S3 paths into dataset records,
+  classify media sets, batch-register discoveries through Dagster, create fresh metadata
+  reports, and write live pgSTAC/PostGIS records.
 
-- **Map local STAC discovery**: Added local STAC collection/item generation to the map ingestion
-  scaffold plus a search command and query contract for block, bbox, time range, modality,
-  source, scale, asset class, and processing-state discovery before the live pgSTAC write path.
+- **Map local STAC discovery**: Added local STAC collection/item generation to the map
+  ingestion scaffold plus a search command and query contract for block, bbox, time range,
+  modality, source, scale, asset class, and processing-state discovery before the live pgSTAC
+  write path.
 
 - **Map TODO plan alignment**: Revised `map/TODO.md` against the current `map/MAP.md` product
   plan, adding explicit map-first UX requirements, stac-fastapi catalog acceptance criteria,

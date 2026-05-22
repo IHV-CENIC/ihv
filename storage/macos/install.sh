@@ -67,8 +67,8 @@ S3_ENDPOINT_URL=https://s3-west.nrp-nautilus.io
 LOCAL_DIR=/Volumes/ihv-studio-ext
 S3_PREFIX=          # optional; blank backs up to s3://$S3_BUCKET/
 DELETE_REMOVED=0    # set to 1 only when S3 should exactly mirror LOCAL_DIR
-EXPECTED_VOLUME_DEVICE=disk5s2
-EXPECTED_VOLUME_NAME=ihv-studio-ext
+EXPECTED_VOLUME_NAME=ihv-studio-ext  # volume name guard (disk identifiers can change; device check is optional)
+# EXPECTED_VOLUME_DEVICE=   # uncomment and set if you also want to pin the disk identifier
 
 # S3 mount options:
 # IHV_MOUNT_POINT=${HOME}/mnt/ihv-s3   # uncomment to override mount point

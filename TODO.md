@@ -1,4 +1,4 @@
-<!-- working-on: plan migration from current file backup flow (local>nextcloud>s3) to local>s3>cephfs, with the local backup source at /Volumes/ihv-studio-ext -->
+<!-- working-on: test cutover — run local backup /Volumes/ihv-studio-ext→S3, verify S3→CephFS sync, then suspend ihv-nextcloud-mirror-nightly -->
 
 # IHV - TODO Tasklist
 
