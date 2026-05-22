@@ -144,6 +144,8 @@ sync_cmd+=(
     --only-show-errors
     --exclude ".DS_Store"
     --exclude "*.DS_Store"
+    --exclude ".*.~*"
+    --exclude "*/.*.~*"
 )
 if [[ "${DELETE_REMOVED:-0}" == "1" ]]; then
     sync_cmd+=(--delete)

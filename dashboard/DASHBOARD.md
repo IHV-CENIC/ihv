@@ -32,13 +32,21 @@ database.
         (no retention expiry)
   - [x] Confirmed that the exported soil, CO2, humidity, temperature, and pressure widgets map
         to live `ihv` measurements
+  - [x] Captured a live measurement tag and variable inventory in
+        `dashboard/influxdb/VARIABLES`
   - [x] Confirmed live Thingsboard JWT login for a `TENANT_ADMIN` account and enumerated seven
         live dashboards, including `Sensors Map` and `Soil Sensors`
-  - [x] Confirmed that the checked-in `Sensors Map` export still targets the live `Soil Sensors`
-        dashboard ID `e25ef350-b06e-11f0-8a8d-81884817a768`
-  - [ ] Decide whether to surface live battery, uplink RSSI/SNR, and device-health metrics in a
-        new widget pass
-  - [/] Compare the exported JSON dashboards with the deployed Thingsboard dashboards once UI
-        access is available
-    - [x] matched the live dashboard titles for `Sensors Map` and `Soil Sensors`
-    - [ ] export fresh live JSON and diff the full dashboard payloads
+  - [x] Confirmed that the checked-in `Sensors Map` export still targets the live
+        `Soil Sensors` dashboard ID `e25ef350-b06e-11f0-8a8d-81884817a768`
+  - [x] Captured a live Thingsboard alias and widget-key inventory in
+        `dashboard/thingsboard/VARIABLES`
+    - [x] Create a new dashboard with live battery, uplink RSSI/SNR, and device-health metrics
+          in `dashboard/thingsboard/device_health.json`
+    - [x] Generate the new dashboard from the live `Soil Sensors` schema captured at
+          `tmp/soil_sensors_live.json` plus the live tenant telemetry inventory in
+          `tmp/thingsboard_telemetry_keys.json`
+      - [x] Generate `dashboard/device_block_map.json` from `GIS/IHV Sensors - Sheet1.csv` plus
+            live ThingsBoard `dev_eui` attributes so future dashboards can group devices by
+            vineyard block without rejoining the GIS sheet by hand
+    - [ ] Import `dashboard/thingsboard/device_health.json` into the live tenant and validate
+          widget readability once dashboard write access is confirmed

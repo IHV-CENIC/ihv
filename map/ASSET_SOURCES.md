@@ -21,13 +21,16 @@ the same KML/KMZ sources that the sorter and field-planning docs already use.
 Use the existing sensor references as the starting point for map sensor identity:
 
 - `GIS/IHV Sensors - Sheet1.csv` maps sensor serial numbers to physical deployment locations.
+- `dashboard/device_block_map.json` is the normalized bridge from those GIS block assignments
+  to telemetry-facing `device_name` and `dev_eui` values.
 - `metadata/influxdb device query.csv` is the current InfluxDB device inventory export.
 - InfluxDB remains the live/time-series source for sensor readings.
 
 The map app should not maintain a separate manual sensor registry unless it is backed by an
-import from those files and the InfluxDB tag model. Map-facing sensor records should preserve
-both the physical deployment fields and the InfluxDB identity fields so readings can be linked
-back to vineyard blocks and nearby capture sessions.
+import from those files and the InfluxDB tag model. Prefer `dashboard/device_block_map.json`
+when you need a ready-made join from block labels to telemetry identities, and preserve both
+the physical deployment fields and the InfluxDB identity fields so readings can be linked back
+to vineyard blocks and nearby capture sessions.
 
 ## Insta360 Source of Truth
 
@@ -93,11 +96,11 @@ proven. Each ingestion step should have a clear write target:
 - Block assignment reuses sorter and GIS helpers after metadata extraction.
 - OpenDroneMap handles heavy drone photogrammetry products, including orthomosaics, DEMs, point
   clouds, and vegetation-index outputs where appropriate.
-- PostGIS receives geometry: block boundaries, sensor points, capture paths, footprints, routes,
-  and 3D anchors.
+- PostGIS receives geometry: block boundaries, sensor points, capture paths, footprints,
+  routes, and 3D anchors.
 - pgSTAC receives STAC collections/items that point back to S3 assets and PostGIS geometry.
-- InfluxDB remains the sensor reading store; ingestion only registers map-facing sensor identity
-  and query metadata.
+- InfluxDB remains the sensor reading store; ingestion only registers map-facing sensor
+  identity and query metadata.
 - TiTiler should serve COGs directly from S3 once raster assets are registered.
 
 ## Existing Shared Code to Reuse

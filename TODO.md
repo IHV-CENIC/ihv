@@ -25,15 +25,26 @@
         for live InfluxDB access details
   - [x] add `dashboard/thingsboard-credentials.secret.yaml.example` as the local handoff
         template for Thingsboard access details
-  - [/] confirm live Thingsboard access and export/import permissions once credentials are
-    available
+  - [x] confirm live Thingsboard access and export/import permissions once credentials are
+        available
     - [x] confirmed Thingsboard username/password login through `/api/auth/login` and current
           user lookup through `/api/auth/user`
     - [x] confirmed live dashboard listing through `/api/tenant/dashboards`
-    - [ ] confirm live export/import permissions or capture a fresh live JSON export
+    - [x] captured a fresh live `Soil Sensors` JSON export at `tmp/soil_sensors_live.json`
   - [x] confirm the live InfluxDB org, buckets, and measurements that back the dashboards
-  - [ ] review whether the live battery, uplink, and device-health metrics should get their own
-        dashboard widgets or an operations dashboard
+  - [x] generate `dashboard/influxdb/VARIABLES` from the live `ihv` bucket to capture
+        measurement tag keys and dashboard variable values
+  - [x] generate `dashboard/thingsboard/VARIABLES` from live dashboard definitions to capture
+        aliases, data keys, widget titles, and cross-dashboard links
+  - [x] create a new dashboard with live battery, uplink RSSI/SNR, and device-health metrics in
+        `dashboard/thingsboard/device_health.json`
+  - [x] generate `dashboard/device_block_map.json` from `GIS/IHV Sensors - Sheet1.csv` plus
+        live ThingsBoard `dev_eui` attributes so block-aware dashboards can join vineyard
+        blocks to `device_name` and `dev_eui`
+  - [ ] import `dashboard/thingsboard/device_health.json` into the live ThingsBoard tenant and
+        validate chart readability once dashboard write access is confirmed
+    - Placeholder scan: repo-wide `TODO|FIXME|@todo` matches in this pass were task-tracker or
+      changelog references to `TODO.md`; no actionable dashboard or planning stubs were found.
 
 - [x] sorting script - revise the job to mount the cephfs volume instead of copying from s3
       bucket so script can read files directly; run a manual sort and verify
@@ -46,7 +57,7 @@
   - [x] revise `storage/scripts/upload_ihv_data.sh` — default to backing up
         `/Volumes/ihv-cenic-nvme/IHV-UPLOAD` on the `ihv-cenic-nvme` volume to
         `s3://ihv-cenic/IHV_UPLOAD/`, with optional `S3_PREFIX` and no deletes unless
-        `DELETE_REMOVED=1`
+        `DELETE_REMOVED=1`; skip transient hidden `.~*` temp files during upload
   - [x] macOS LaunchAgent: mount S3 bucket r/w via rclone at `~/mnt/ihv-s3`
   - [x] K8s: create 5Ti CephFS PVC `ihv-data-cephfs` (`storage/k8s/ihv-data-cephfs-pvc.yaml`,
         `rook-cephfs-pacific`, ReadWriteMany) — primary field-data store

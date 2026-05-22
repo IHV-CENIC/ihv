@@ -6,7 +6,8 @@ Vineyard project.
 The main workstreams are:
 
 - an MCP-backed retrieval stack for documents, code, images, and video, built around Qdrant
-- field telemetry dashboards managed in Thingsboard and fed by InfluxDB
+- field telemetry dashboards managed in Thingsboard and fed by InfluxDB, including tracked
+  fleet-health exports and live-backed inventory artifacts
 - field-data storage infrastructure that moves local capture data through S3 into CephFS
 - an in-cluster media sorter that routes unsorted field media by vineyard block
 - Kubernetes-based Gaussian splatting and nerfstudio workflows
@@ -14,7 +15,8 @@ The main workstreams are:
 
 ## Repository Layout
 
-- `dashboard/` - Thingsboard exports, InfluxDB API notes, and dashboard planning documents
+- `dashboard/` - Thingsboard exports, variable inventories, a generated device/block mapping
+  artifact for block-aware dashboards, plus InfluxDB API notes and dashboard planning documents
 - `mcp/` - MCP/Qdrant services, retrieval indexers, Kubernetes manifests, and runbooks
 - `storage/` - S3, CephFS, WebDAV, and macOS backup/mount resources
 - `scripts/` - shared operational helpers, including the unsorted-media sorter

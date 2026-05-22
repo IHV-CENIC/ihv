@@ -119,7 +119,7 @@ set -a && source ~/.config/ihv/upload.env && set +a
 Backs up `/Volumes/ihv-cenic-nvme/IHV-UPLOAD` to `s3://ihv-cenic/IHV_UPLOAD/` by default. Set
 `S3_PREFIX` to override that destination prefix, or pass an explicit path if you are
 intentionally backing up a different source. The script does not delete S3 objects unless
-`DELETE_REMOVED=1` is set.
+`DELETE_REMOVED=1` is set, and it skips transient hidden temp files that end in `.~*`.
 
 ### Manual S3 → CephFS trigger
 

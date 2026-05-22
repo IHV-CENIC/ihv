@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+- **Dashboard device/block mapping artifact**: Added `tmp/generate_device_block_map.py` to join
+  `GIS/IHV Sensors - Sheet1.csv` block assignments with live ThingsBoard `device_name` and
+  `dev_eui` attributes, and checked in `dashboard/device_block_map.json` with normalized
+  lookups by device name, by `dev_eui`, by block, and an explicit unresolved placeholder list.
+  Updated the dashboard runbook, project TODO, and map planning docs to treat that artifact as
+  the canonical bridge between block labels and telemetry-facing device identities.
+
+- **ThingsBoard device health dashboard export**: Added
+  `tmp/generate_device_health_dashboard.py` to build `dashboard/thingsboard/device_health.json`
+  from a fresh live `Soil Sensors` export and the live telemetry-key inventory. The generated
+  dashboard stages fleet-wide charts for battery level, raw battery telemetry, battery voltage,
+  RSSI, SNR, link margin, frame counter, and device status, and the dashboard runbook/TODO
+  notes now track the checked-in export plus the remaining live-import validation step.
+
 - **Storage upload hardening**: Updated `storage/scripts/upload_ihv_data.sh` to default to
   `/Volumes/ihv-cenic-nvme/IHV-UPLOAD`, verify the mounted volume root when `LOCAL_DIR` points
   inside that volume, and build the `aws s3 sync` command without empty-array `set -u` failures
@@ -10,8 +24,9 @@
   `storage/macos/run-nightly-upload.sh` to export sourced env-file variables before `exec` and
   to prefer a co-installed `upload_ihv_data.sh` helper when run from `~/Library/Scripts/ihv`.
   Updated `storage/macos/install.sh` to install that helper and to scaffold
-  `S3_PREFIX=IHV_UPLOAD`, and aligned the storage README, cutover runbook, and TODO notes with
-  the historical prefix-preserving upload path.
+  `S3_PREFIX=IHV_UPLOAD`, aligned the storage README, cutover runbook, and TODO notes with the
+  historical prefix-preserving upload path, and now excludes transient hidden `.~*` temp files
+  that `aws s3 sync` cannot reliably rewind during upload retries.
 
 - **Dashboard access and export inventory**: Added `dashboard/README.md` to document the
   required Thingsboard and InfluxDB access details, safe credential handling, the exported
@@ -19,12 +34,19 @@
   dashboards. Added `dashboard/influxdb-credentials.secret.yaml.example` as the local template
   for URL, org, bucket, and token handoff plus
   `dashboard/thingsboard-credentials.secret.yaml.example` for Thingsboard URL, auth, and
-  dashboard ID handoff. Added a live InfluxDB inventory probe under `tmp/influxdb_inventory.py`
-  and a live Thingsboard inventory probe under `tmp/thingsboard_inventory.py`, confirmed the
+  dashboard ID handoff. Added live InfluxDB inventory probes under `tmp/influxdb_inventory.py`
+  and `tmp/influxdb_variables.py`, plus the tracked `dashboard/influxdb/VARIABLES` artifact for
+  measurement tag keys and variable values. Added a live Thingsboard inventory probe under
+  `tmp/thingsboard_inventory.py` plus a live dashboard-variable probe under
+  `tmp/thingsboard_variables.py`, and added the tracked `dashboard/thingsboard/VARIABLES`
+  artifact for entity aliases, widget keys, and dashboard links. Confirmed the
   `Iron Horse Vineyards` org plus the `_monitoring`, `_tasks`, and `ihv` buckets, confirmed
-  Thingsboard JWT login for a `TENANT_ADMIN` account plus seven live dashboards, and documented
-  that the current exports cover soil plus ambient telemetry while battery/uplink health
-  metrics remain candidates for a follow-up dashboard pass.
+  InfluxDB dashboard variable coverage for `application_name`, `dev_eui`, `device_name`,
+  `f_port`, and uplink `dr`/`frequency`, confirmed Thingsboard JWT login for a `TENANT_ADMIN`
+  account plus seven live dashboards, confirmed live Thingsboard timeseries coverage for soil,
+  weather, CO2, and battery-oriented widget keys plus map attributes `latitude`/`longitude`,
+  and documented that the current exports cover soil plus ambient telemetry while
+  battery/uplink health metrics remain candidates for a follow-up dashboard pass.
 
 - **Storage cutover runbook**: Created `tmp/cutover-runbook.md` with the step-by-step operator
   guide to switch the active backup flow from `local → Nextcloud → S3` to

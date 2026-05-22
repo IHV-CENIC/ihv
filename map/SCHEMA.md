@@ -115,12 +115,14 @@ Recommended fields:
 
 - `deployment_end`: Timestamp or date when the deployment ends, if known.
 - `block_id`: Vineyard block associated with the deployment.
+- `dev_eui`: LoRaWAN device EUI used by ThingsBoard attributes and InfluxDB tags when
+  available.
 - `influx_bucket`: InfluxDB bucket or database.
 - `influx_measurement`: InfluxDB measurement name.
 - `influx_tags`: Tags required to query the sensor.
 - `postgis_feature_id`: Optional PostGIS feature ID for the sensor location geometry.
-- `source_reference`: `GIS/IHV Sensors - Sheet1.csv`, `metadata/influxdb device query.csv`, or
-  another import source.
+- `source_reference`: `GIS/IHV Sensors - Sheet1.csv`, `dashboard/device_block_map.json`,
+  `metadata/influxdb device query.csv`, or another import source.
 
 ## Time Query
 

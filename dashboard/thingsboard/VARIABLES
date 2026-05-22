@@ -1,0 +1,163 @@
+# ThingsBoard Variables
+
+- Base URL: `http://thingsboard.nrp-nautilus.io:8080`
+- Auth mode used for inspection: `jwt-login`
+- Dashboard count: `7`
+- Device count: `26`
+
+Global keys:
+
+- Precipitation
+- Solar
+- StrikeDistance
+- Strikes
+- airTemperature
+- data_BAT
+- data_BatV
+- data_EXTI_Trigger
+- data_FIRMWARE_VERSION
+- data_FREQUENCY_BAND
+- data_Mod
+- data_Node_type
+- data_Payver
+- data_SENSOR_MODEL
+- data_SUB_BAND
+- data_battery
+- data_co2
+- data_conduct_SOIL
+- data_conduct_SOIL1
+- data_conduct_SOIL2
+- data_conduct_SOIL3
+- data_conduct_SOIL4
+- data_data_sum
+- data_datas_sum
+- data_device_status
+- data_err
+- data_firmware_version
+- data_hardware_version
+- data_humidity
+- data_i_flag
+- data_ipso_version
+- data_messages_0_channel
+- data_messages_0_hardwareVersion
+- data_messages_0_measurementId
+- data_messages_0_measurementValue
+- data_messages_0_sensorId
+- data_messages_0_softwareVersion
+- data_messages_0_type
+- data_messages_1_battery
+- data_messages_1_measurementId
+- data_messages_1_measurementValue
+- data_messages_1_type
+- data_messages_2_interval
+- data_messages_2_measurementId
+- data_messages_2_measurementValue
+- data_messages_2_type
+- data_messages_3_battery
+- data_messages_3_type
+- data_messages_4_interval
+- data_messages_4_type
+- data_payload
+- data_pressure
+- data_pulse_conv
+- data_s_flag
+- data_sn
+- data_temp_DS18B20
+- data_temp_SOIL
+- data_temp_SOIL1
+- data_temp_SOIL2
+- data_temp_SOIL3
+- data_temp_SOIL4
+- data_temperature
+- data_valid
+- data_water
+- data_water_SOIL
+- data_water_SOIL1
+- data_water_SOIL2
+- data_water_SOIL3
+- data_water_SOIL4
+- data_water_conv
+- dr
+- f_cnt
+- f_port
+- matric_potential
+- rssi
+- snr
+- status_battery_level
+- status_battery_level_unavailable
+- status_external_power_source
+- status_margin
+- temp
+- temperature
+- windDirection
+- windSpeed
+
+## Global Variables
+
+- Entity aliases: `SE01-LS-1`, `SE01-LS-2`
+- Timeseries keys: `Precipitation`, `Solar`, `StrikeDistance`, `Strikes`, `airTemperature`, `data_BatV`, `data_battery`, `data_co2`, `data_conduct_SOIL`, `data_conduct_SOIL1`, `data_conduct_SOIL2`, `data_conduct_SOIL3`, `data_conduct_SOIL4`, `data_datas_sum`, `data_humidity`, `data_messages_0_measurementValue`, `data_messages_1_measurementValue`, `data_messages_2_measurementValue`, `data_pressure`, `data_pulse_conv`, `data_temp_SOIL`, `data_temp_SOIL1`, `data_temp_SOIL2`, `data_temp_SOIL3`, `data_temp_SOIL4`, `data_temperature`, `data_water`, `data_water_SOIL`, `data_water_SOIL1`, `data_water_SOIL2`, `data_water_SOIL3`, `data_water_SOIL4`, `data_water_conv`, `matric_potential`, `temp`, `windDirection`, `windSpeed`
+- Attribute keys: `latitude`, `longitude`, `longitute`
+
+## Dashboard Inventory
+
+### `Water Sensors`
+
+- Dashboard ID: `2c54c1a0-bae3-11f0-a1a3-e14cbc7e2987`
+- Toolbar/state: `stateControllerId`=`entity`, `showTitle`=`False`, `showDashboardsSelect`=`True`, `showEntitiesSelect`=`True`, `showDashboardTimewindow`=`True`, `showDashboardExport`=`True`, `toolbarAlwaysOpen`=`True`
+- Entity aliases: none
+- Widget titles: `Bottom right elbow pipe`, `Horizontal inline flow meter`, `Horizontal wheel valve`, `Left bottom elbow pipe`, `Left flow meter`, `Long horizontal pipe`, `Long vertical pipe`, `Pool`, `Right elbow drain pipe`, `Small right motor pump`, `Vertical pipe`
+
+### `SenseCAP CO2 Sensors`
+
+- Dashboard ID: `2daa3c50-badf-11f0-a1a3-e14cbc7e2987`
+- Toolbar/state: `stateControllerId`=`entity`, `showTitle`=`False`, `showDashboardsSelect`=`True`, `showEntitiesSelect`=`True`, `showDashboardTimewindow`=`True`, `showDashboardExport`=`True`, `toolbarAlwaysOpen`=`True`
+- Entity aliases: none
+- Timeseries keys: `data_messages_0_measurementValue`, `data_messages_1_measurementValue`, `data_messages_2_measurementValue`
+- Widget titles: `SenseCAP-S2103-CO2-1`, `SenseCAP-S2103-CO2-2`
+
+### `SE0X Soil Sensors`
+
+- Dashboard ID: `5c554630-d849-11f0-a1a3-e14cbc7e2987`
+- Toolbar/state: `stateControllerId`=`entity`, `showTitle`=`False`, `showDashboardsSelect`=`True`, `showEntitiesSelect`=`True`, `showDashboardTimewindow`=`True`, `showDashboardExport`=`True`, `toolbarAlwaysOpen`=`True`
+- Entity aliases: none
+- Timeseries keys: `data_conduct_SOIL1`, `data_conduct_SOIL2`, `data_conduct_SOIL3`, `data_conduct_SOIL4`, `data_temp_SOIL1`, `data_temp_SOIL2`, `data_temp_SOIL3`, `data_temp_SOIL4`, `data_water_SOIL1`, `data_water_SOIL2`, `data_water_SOIL3`, `data_water_SOIL4`
+- Widget titles: `SE0X-LS-1`, `SE0X-LS-2`, `SE0X-LS-3`, `SE0X-LS-4`
+
+### `Sensors Map`
+
+- Dashboard ID: `6f566900-b033-11f0-8a8d-81884817a768`
+- Toolbar/state: `stateControllerId`=`entity`, `showTitle`=`False`, `showDashboardsSelect`=`True`, `showEntitiesSelect`=`True`, `showDashboardTimewindow`=`True`, `showDashboardExport`=`True`, `toolbarAlwaysOpen`=`True`
+- Entity aliases (2): `SE01-LS-1`, `SE01-LS-2`
+- Timeseries keys: `Precipitation`, `Solar`, `StrikeDistance`, `Strikes`, `data_BatV`, `data_battery`, `data_co2`, `data_conduct_SOIL`, `data_conduct_SOIL1`, `data_conduct_SOIL2`, `data_conduct_SOIL3`, `data_conduct_SOIL4`, `data_datas_sum`, `data_humidity`, `data_messages_0_measurementValue`, `data_messages_1_measurementValue`, `data_messages_2_measurementValue`, `data_pressure`, `data_pulse_conv`, `data_temp_SOIL`, `data_temp_SOIL1`, `data_temp_SOIL2`, `data_temp_SOIL3`, `data_temp_SOIL4`, `data_temperature`, `data_water`, `data_water_SOIL`, `data_water_SOIL1`, `data_water_SOIL2`, `data_water_SOIL3`, `data_water_SOIL4`, `data_water_conv`, `matric_potential`, `temp`, `windDirection`, `windSpeed`
+- Attribute keys: `latitude`, `longitude`, `longitute`
+- Widget titles: `Iron Horse Vineyards - Sensor Map`
+- Target dashboard IDs: `Water Sensors` (`2c54c1a0-bae3-11f0-a1a3-e14cbc7e2987`), `SenseCAP CO2 Sensors` (`2daa3c50-badf-11f0-a1a3-e14cbc7e2987`), `SE0X Soil Sensors` (`5c554630-d849-11f0-a1a3-e14cbc7e2987`), `Weather Station` (`99da2ca0-bc60-11f0-a1a3-e14cbc7e2987`), `Milesight CO2 Sensors` (`bf06eef0-2993-11f1-8f07-39f8212df08f`), `Soil Sensors` (`e25ef350-b06e-11f0-8a8d-81884817a768`)
+
+#### Alias Details
+
+- `SE01-LS-1`: filter=`singleEntity`, entity_type=`DEVICE`, entity_id=`b3333ea0-afca-11f0-b774-495d95d2e440`
+- `SE01-LS-2`: filter=`singleEntity`, entity_type=`DEVICE`, entity_id=`c0ca8dc0-afca-11f0-b774-495d95d2e440`
+
+### `Weather Station`
+
+- Dashboard ID: `99da2ca0-bc60-11f0-a1a3-e14cbc7e2987`
+- Toolbar/state: `stateControllerId`=`entity`, `showTitle`=`False`, `showDashboardsSelect`=`True`, `showEntitiesSelect`=`True`, `showDashboardTimewindow`=`True`, `showDashboardExport`=`True`, `toolbarAlwaysOpen`=`True`
+- Entity aliases: none
+- Timeseries keys: `Precipitation`, `Solar`, `airTemperature`, `windDirection`, `windSpeed`
+- Widget titles: `ATMOS 41 Weather Station`, `Wind Speed`
+
+### `Milesight CO2 Sensors`
+
+- Dashboard ID: `bf06eef0-2993-11f1-8f07-39f8212df08f`
+- Toolbar/state: `stateControllerId`=`entity`, `showTitle`=`False`, `showDashboardsSelect`=`True`, `showEntitiesSelect`=`True`, `showDashboardTimewindow`=`True`, `showDashboardExport`=`True`, `toolbarAlwaysOpen`=`True`
+- Entity aliases: none
+- Timeseries keys: `data_co2`, `data_humidity`, `data_pressure`, `data_temperature`
+- Widget titles: `EM500-CO2-915M-1`, `EM500-CO2-915M-2`, `EM500-CO2-915M-3`, `EM500-CO2-915M-4`, `EM500-CO2-915M-5`, `EM500-CO2-915M-6`, `EM500-CO2-915M-7`, `EM500-CO2-915M-8`
+
+### `Soil Sensors`
+
+- Dashboard ID: `e25ef350-b06e-11f0-8a8d-81884817a768`
+- Toolbar/state: `stateControllerId`=`entity`, `showTitle`=`False`, `showDashboardsSelect`=`True`, `showEntitiesSelect`=`True`, `showDashboardTimewindow`=`True`, `showDashboardExport`=`True`, `toolbarAlwaysOpen`=`True`
+- Entity aliases: none
+- Timeseries keys: `data_conduct_SOIL`, `data_temp_SOIL`, `data_water_SOIL`, `matric_potential`, `temp`
+- Widget titles: `SE01-LS-1`, `SE01-LS-2`, `SE01-LS-3`, `SE01-LS-4`, `TEROS 22 - 1`, `TEROS 22 - 2`, `TEROS 22 - 4`, `TEROS 22 - 5`
