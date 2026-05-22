@@ -5,17 +5,26 @@
 - **Storage upload hardening**: Updated `storage/scripts/upload_ihv_data.sh` to default to
   `/Volumes/ihv-cenic-nvme/IHV-UPLOAD`, verify the mounted volume root when `LOCAL_DIR` points
   inside that volume, and build the `aws s3 sync` command without empty-array `set -u` failures
-  on macOS bash. Updated `storage/macos/run-nightly-upload.sh` to export sourced env-file
-  variables before `exec` and to prefer a co-installed `upload_ihv_data.sh` helper when run
-  from `~/Library/Scripts/ihv`. Updated `storage/macos/install.sh` to install that helper
-  alongside the LaunchAgent wrappers, and aligned the macOS installer, storage README, cutover
-  runbook, and TODO notes with the `ihv-cenic-nvme` / `IHV-UPLOAD` backup source.
+  on macOS bash. Restored the historical default bucket destination to
+  `s3://ihv-cenic/IHV_UPLOAD/` when `S3_PREFIX` is unset or blank. Updated
+  `storage/macos/run-nightly-upload.sh` to export sourced env-file variables before `exec` and
+  to prefer a co-installed `upload_ihv_data.sh` helper when run from `~/Library/Scripts/ihv`.
+  Updated `storage/macos/install.sh` to install that helper and to scaffold
+  `S3_PREFIX=IHV_UPLOAD`, and aligned the storage README, cutover runbook, and TODO notes with
+  the historical prefix-preserving upload path.
 
 - **Dashboard access and export inventory**: Added `dashboard/README.md` to document the
   required Thingsboard and InfluxDB access details, safe credential handling, the exported
   dashboard assets already tracked in git, and the static review notes for the current sensor
   dashboards. Added `dashboard/influxdb-credentials.secret.yaml.example` as the local template
-  for URL, org, bucket, and token handoff.
+  for URL, org, bucket, and token handoff plus
+  `dashboard/thingsboard-credentials.secret.yaml.example` for Thingsboard URL, auth, and
+  dashboard ID handoff. Added a live InfluxDB inventory probe under `tmp/influxdb_inventory.py`
+  and a live Thingsboard inventory probe under `tmp/thingsboard_inventory.py`, confirmed the
+  `Iron Horse Vineyards` org plus the `_monitoring`, `_tasks`, and `ihv` buckets, confirmed
+  Thingsboard JWT login for a `TENANT_ADMIN` account plus seven live dashboards, and documented
+  that the current exports cover soil plus ambient telemetry while battery/uplink health
+  metrics remain candidates for a follow-up dashboard pass.
 
 - **Storage cutover runbook**: Created `tmp/cutover-runbook.md` with the step-by-step operator
   guide to switch the active backup flow from `local → Nextcloud → S3` to

@@ -65,7 +65,7 @@ S3_ENDPOINT_URL=https://s3-west.nrp-nautilus.io
 
 # Local backup source and S3 destination:
 LOCAL_DIR=/Volumes/ihv-cenic-nvme/IHV-UPLOAD
-S3_PREFIX=          # optional; blank backs up to s3://$S3_BUCKET/
+S3_PREFIX=IHV_UPLOAD  # historical destination prefix inside the bucket
 DELETE_REMOVED=0    # set to 1 only when S3 should exactly mirror LOCAL_DIR
 EXPECTED_VOLUME_NAME=ihv-cenic-nvme  # volume name guard (disk identifiers can change; device check is optional)
 # EXPECTED_VOLUME_DEVICE=   # uncomment and set if you also want to pin the disk identifier
@@ -143,7 +143,7 @@ Installation complete.
 Agents installed:
   com.ihv.s3-mount     — mounts s3://${S3_BUCKET:-ihv-cenic} → ~/mnt/ihv-s3 at login
   com.ihv.cephfs-mount — mounts CephFS WebDAV → ~/mnt/ihv-cephfs at login
-    com.ihv.nightly-upload — backs up ${LOCAL_DIR:-/Volumes/ihv-cenic-nvme/IHV-UPLOAD} → s3://${S3_BUCKET:-ihv-cenic}/${S3_PREFIX:-} nightly
+    com.ihv.nightly-upload — backs up ${LOCAL_DIR:-/Volumes/ihv-cenic-nvme/IHV-UPLOAD} → s3://${S3_BUCKET:-ihv-cenic}/${S3_PREFIX:-IHV_UPLOAD}/ nightly
 
 Next steps:
   1. Edit credentials and paths:

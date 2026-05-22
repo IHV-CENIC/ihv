@@ -79,6 +79,7 @@ splat/k8s/secrets/gitlab-registry-from-gitlab-credentials.secret.yaml
 
 # --- Dashboard: keep local credential handoff files untracked ---
 dashboard/influxdb-credentials.secret.yaml
+dashboard/thingsboard-credentials.secret.yaml
 
 # Site-local splat config (bucket/namespace/etc)
 splat/scripts/site_env.sh

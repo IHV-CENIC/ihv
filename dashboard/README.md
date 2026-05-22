@@ -32,6 +32,29 @@ You need:
 - permission to export and import dashboards if you will modify JSON definitions
 - access to device, asset, and entity aliases used by the live dashboards
 
+If you want a local handoff file, copy `dashboard/thingsboard-credentials.secret.yaml.example`
+to `dashboard/thingsboard-credentials.secret.yaml`, fill in the live values, and keep the
+populated `.secret.yaml` file out of git.
+
+Thingsboard supports two practical auth paths for this repo:
+
+- API key, which the Thingsboard docs now recommend for REST usage via
+  `X-Authorization: ApiKey ...`
+- username/password login through `POST /api/auth/login`, which returns JWT access and refresh
+  tokens for `X-Authorization: Bearer ...`
+
+Swagger UI does not generate that API key for you. It either reuses your current logged-in UI
+session or lets you supply an existing auth value. For this repo, username/password is enough
+to bootstrap a JWT for read-only inspection, so an API key is optional unless you want a
+long-lived automation credential.
+
+For the current dashboard review pass, the minimum useful Thingsboard fields are:
+
+- `url`
+- either `auth.api_key` or `auth.username` plus `auth.password`
+- whether the account can export dashboards
+- the dashboard IDs or names you want compared against the checked-in JSON exports
+
 Recommended workflow:
 
 1. Export the live dashboard JSON before editing.
@@ -51,6 +74,11 @@ You need:
 If you want a local handoff file, copy `dashboard/influxdb-credentials.secret.yaml.example` to
 `dashboard/influxdb-credentials.secret.yaml`, fill in the live values, and keep the populated
 `.secret.yaml` file out of git.
+
+If you only have a username and password, use them to create a session via
+`POST /api/v2/signin` with HTTP Basic auth. This live instance accepted that flow for read-only
+inspection; the probe helper in `tmp/influxdb_inventory.py` uses it automatically when
+`token_read` is not present.
 
 Keep tokens out of git. Use environment variables, a password manager, or the team's secret
 store.
@@ -95,6 +123,40 @@ curl --request POST "$INFLUX_URL/api/v2/query?org=$INFLUX_ORG" \
 For Thingsboard, sign in through the live UI, confirm you can open the dashboard, and export a
 fresh JSON snapshot before changing widgets, datasources, or aliases.
 
+If you prefer not to rely on Swagger for the first hop, `tmp/thingsboard_inventory.py` reads
+`dashboard/thingsboard-credentials.secret.yaml`, logs in with either API key or
+username/password, confirms the current user through `/api/auth/user`, and lists dashboards via
+`/api/tenant/dashboards`.
+
+If you are using the REST API directly, prefer an API key header:
+
+```bash
+export TB_URL='https://thingsboard.example.invalid'
+export TB_API_KEY='replace-with-api-key'
+
+curl --request GET "$TB_URL/api/auth/user" \
+  --header "X-Authorization: ApiKey $TB_API_KEY"
+```
+
+If you only have username/password, exchange them for a JWT first:
+
+```bash
+export TB_URL='https://thingsboard.example.invalid'
+
+curl --request POST "$TB_URL/api/auth/login" \
+  --header 'Content-Type: application/json' \
+  --data '{"username":"replace-with-login", "password":"replace-with-password"}'
+```
+
+Then take the returned `token` value and use it as:
+
+```text
+X-Authorization: Bearer YOUR_JWT_TOKEN
+```
+
+If you open Swagger UI after logging into the normal Thingsboard web UI, it can also reuse that
+browser session automatically.
+
 ## Static Review Of Exported Dashboards
 
 The current exported dashboards show a narrow but useful telemetry slice:
@@ -117,3 +179,79 @@ live environment.
   dashboard work?
 
 Treat this README as the access and discovery runbook for the next dashboard pass.
+
+## Live InfluxDB Findings
+
+The live InfluxDB review on 2026-05-22 confirmed the following:
+
+- base URL: `https://nrp-thingsboard-influxdb.nrp-nautilus.io`
+- organization: `Iron Horse Vineyards`
+- org ID: `ca58d1c1f7b18b27`
+- auth bootstrap: username/password can create a short-lived session cookie through
+  `POST /api/v2/signin`
+
+### Buckets And Retention
+
+- `_monitoring`: 7-day retention, currently showing the `write_errors` measurement
+- `_tasks`: 3-day retention, no measurements returned in the current probe window
+- `ihv`: no retention expiry, primary dashboard data bucket
+
+### Confirmed Measurement Coverage
+
+The exported Thingsboard dashboards align with live `ihv` measurements for:
+
+- soil moisture: `device_frmpayload_data_water_SOIL` and `..._SOIL1` through `..._SOIL4`
+- soil temperature: `device_frmpayload_data_temp_SOIL` and `..._SOIL1` through `..._SOIL4`
+- soil conductivity: `device_frmpayload_data_conduct_SOIL` and `..._SOIL1` through `..._SOIL4`
+- air and ambient telemetry: `device_frmpayload_data_co2`, `device_frmpayload_data_humidity`,
+  `device_frmpayload_data_temperature`, and `device_frmpayload_data_pressure`
+
+### Metrics Not Obviously Surfaced In Current Exports
+
+The live `ihv` bucket also exposes metrics that do not appear to be primary widgets in the
+current exports:
+
+- battery and power: `device_frmpayload_data_BAT`, `device_frmpayload_data_BatV`,
+  `device_frmpayload_data_battery`, `device_status_battery_level`
+- uplink quality: `device_status_margin`, `device_uplink` with `rssi`, `snr`, and `f_cnt`
+- device and payload metadata: firmware, hardware, payload version, node type, sensor model,
+  error/status, and message-level decoded payload fields
+
+These metrics are strong candidates for an operations-focused dashboard or a health/status row
+on the existing sensor dashboards.
+
+### Probe Artifact
+
+The last redacted live inventory report is stored at `tmp/influxdb_inventory.json`.
+
+## Live Thingsboard Findings
+
+The live Thingsboard review on 2026-05-22 confirmed the following:
+
+- normalized base URL: `http://thingsboard.nrp-nautilus.io:8080`
+- auth bootstrap: username/password login through `POST /api/auth/login` returns a JWT that is
+  sufficient for REST inspection
+- current authority: `TENANT_ADMIN`
+- live dashboard count: 7
+
+### Live Dashboards
+
+- `Water Sensors`
+- `SenseCAP CO2 Sensors`
+- `SE0X Soil Sensors`
+- `Sensors Map`
+- `Weather Station`
+- `Milesight CO2 Sensors`
+- `Soil Sensors`
+
+### Export Alignment
+
+- the checked-in `dashboard/thingsboard/sensors_map.json` export title matches the live
+  `Sensors Map` dashboard
+- the checked-in `dashboard/thingsboard/soil_sensors.json` export title matches the live
+  `Soil Sensors` dashboard
+- the `Sensors Map` export still links to the live `Soil Sensors` dashboard ID
+  `e25ef350-b06e-11f0-8a8d-81884817a768`
+
+The remaining Thingsboard comparison work is to export fresh live JSON and diff the full
+payloads against the checked-in snapshots.

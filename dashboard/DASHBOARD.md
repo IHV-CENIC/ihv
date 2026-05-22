@@ -13,15 +13,32 @@ database.
   - [x] Added a credential checklist and safe usage notes without storing secrets in git
   - [x] Added `dashboard/influxdb-credentials.secret.yaml.example` as a local template for the
         live URL, org, bucket, and token values
-  - [ ] InfluxDB API credentials reference:
-        https://docs.influxdata.com/influxdb/v2/api/authentication/#basic-authentication-scheme
+  - [x] Added `dashboard/thingsboard-credentials.secret.yaml.example` as a local template for
+        Thingsboard URL, auth, and dashboard ID handoff
+  - [x] InfluxDB API credentials reference:
+        <https://docs.influxdata.com/influxdb/v2/api/authentication/#basic-authentication-scheme>
+  - [x] Thingsboard REST auth reference: <https://thingsboard.io/docs/reference/rest-api/>
+  - [x] Confirmed that username/password login through `/api/auth/login` is enough for REST
+        inspection; Swagger does not mint the API key for you
 
 - [/] Review InfluxDB data schema and existing Thingsboard dashboards to understand what
   metrics are currently being collected and visualized, and identify any gaps or areas for
   improvement
   - [x] Static review of `dashboard/thingsboard/sensors_map.json` and
         `dashboard/thingsboard/soil_sensors.json` captured in `dashboard/README.md`
-  - [ ] Confirm measurements, buckets, and retention settings against the live InfluxDB
+  - [x] Confirm measurements, buckets, and retention settings against the live InfluxDB
         instance once read access is available
-  - [ ] Compare the exported JSON dashboards with the deployed Thingsboard dashboards once UI
+  - [x] Confirmed live InfluxDB buckets: `_monitoring` (7d retention), `_tasks` (3d), and `ihv`
+        (no retention expiry)
+  - [x] Confirmed that the exported soil, CO2, humidity, temperature, and pressure widgets map
+        to live `ihv` measurements
+  - [x] Confirmed live Thingsboard JWT login for a `TENANT_ADMIN` account and enumerated seven
+        live dashboards, including `Sensors Map` and `Soil Sensors`
+  - [x] Confirmed that the checked-in `Sensors Map` export still targets the live `Soil Sensors`
+        dashboard ID `e25ef350-b06e-11f0-8a8d-81884817a768`
+  - [ ] Decide whether to surface live battery, uplink RSSI/SNR, and device-health metrics in a
+        new widget pass
+  - [/] Compare the exported JSON dashboards with the deployed Thingsboard dashboards once UI
         access is available
+    - [x] matched the live dashboard titles for `Sensors Map` and `Soil Sensors`
+    - [ ] export fresh live JSON and diff the full dashboard payloads

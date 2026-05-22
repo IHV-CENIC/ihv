@@ -11,6 +11,7 @@
 #   AWS_ACCESS_KEY_ID        — S3 access key (required)
 #   AWS_SECRET_ACCESS_KEY    — S3 secret key (required)
 #   S3_PREFIX                — optional destination prefix inside the bucket
+#                              (default: IHV_UPLOAD)
 #   DELETE_REMOVED           — set to 1 to delete S3 objects missing locally
 
 set -euo pipefail

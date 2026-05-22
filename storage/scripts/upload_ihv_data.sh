@@ -5,8 +5,8 @@ set -euo pipefail
 #
 # This is the local-machine side of the local → S3 → CephFS flow. By default it backs up the
 # IHV-UPLOAD folder on the external "ihv-cenic-nvme" volume mounted at
-# /Volumes/ihv-cenic-nvme to the root of the existing S3 bucket. Set S3_PREFIX to back up
-# under a bucket prefix instead.
+# /Volumes/ihv-cenic-nvme to the historical IHV_UPLOAD/ prefix in the existing S3 bucket.
+# Set S3_PREFIX to override that destination prefix.
 #
 # Required env vars:
 #   S3_BUCKET              — target bucket (e.g. ihv-cenic)
@@ -17,7 +17,8 @@ set -euo pipefail
 #   S3_ENDPOINT_URL        — override endpoint (recommended for laptop uploads;
 #                            e.g. https://s3-west.nrp-nautilus.io)
 #   LOCAL_DIR              — source directory (default: /Volumes/ihv-cenic-nvme/IHV-UPLOAD)
-#   S3_PREFIX              — optional destination prefix inside the bucket (default: bucket root)
+#   S3_PREFIX              — optional destination prefix inside the bucket
+#                            (default: IHV_UPLOAD)
 #   DELETE_REMOVED         — set to 1 to delete S3 objects missing locally (default: 0)
 #   DRY_RUN                — set to 1 to print the aws command without executing it
 #   EXPECTED_VOLUME_DEVICE — macOS disk identifier to verify when diskutil exists;
@@ -96,7 +97,7 @@ verify_expected_volume() {
 
 verify_expected_volume
 
-s3_prefix="${S3_PREFIX:-}"
+s3_prefix="${S3_PREFIX:-IHV_UPLOAD}"
 s3_prefix="${s3_prefix#/}"
 s3_prefix="${s3_prefix%/}"
 if [[ -n "${s3_prefix}" ]]; then

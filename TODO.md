@@ -23,9 +23,17 @@
   - [x] record a static review of `sensors_map.json` and `soil_sensors.json`
   - [x] add `dashboard/influxdb-credentials.secret.yaml.example` as the local handoff template
         for live InfluxDB access details
-  - [ ] confirm live Thingsboard access and export/import permissions once credentials are
-        available
-  - [ ] confirm the live InfluxDB org, buckets, and measurements that back the dashboards
+  - [x] add `dashboard/thingsboard-credentials.secret.yaml.example` as the local handoff
+        template for Thingsboard access details
+  - [/] confirm live Thingsboard access and export/import permissions once credentials are
+    available
+    - [x] confirmed Thingsboard username/password login through `/api/auth/login` and current
+          user lookup through `/api/auth/user`
+    - [x] confirmed live dashboard listing through `/api/tenant/dashboards`
+    - [ ] confirm live export/import permissions or capture a fresh live JSON export
+  - [x] confirm the live InfluxDB org, buckets, and measurements that back the dashboards
+  - [ ] review whether the live battery, uplink, and device-health metrics should get their own
+        dashboard widgets or an operations dashboard
 
 - [x] sorting script - revise the job to mount the cephfs volume instead of copying from s3
       bucket so script can read files directly; run a manual sort and verify
@@ -37,7 +45,8 @@
     [tmp/migration-plan-local-s3-nextcloud.md](tmp/migration-plan-local-s3-nextcloud.md)
   - [x] revise `storage/scripts/upload_ihv_data.sh` — default to backing up
         `/Volumes/ihv-cenic-nvme/IHV-UPLOAD` on the `ihv-cenic-nvme` volume to
-        `s3://ihv-cenic/`, with optional `S3_PREFIX` and no deletes unless `DELETE_REMOVED=1`
+        `s3://ihv-cenic/IHV_UPLOAD/`, with optional `S3_PREFIX` and no deletes unless
+        `DELETE_REMOVED=1`
   - [x] macOS LaunchAgent: mount S3 bucket r/w via rclone at `~/mnt/ihv-s3`
   - [x] K8s: create 5Ti CephFS PVC `ihv-data-cephfs` (`storage/k8s/ihv-data-cephfs-pvc.yaml`,
         `rook-cephfs-pacific`, ReadWriteMany) — primary field-data store

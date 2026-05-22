@@ -21,7 +21,7 @@ Field machine (macOS)
   └── /Volumes/ihv-cenic-nvme
         └── IHV-UPLOAD
               ↓  nightly aws s3 sync (com.ihv.nightly-upload)
-  S3 bucket  s3://ihv-cenic/
+  S3 bucket  s3://ihv-cenic/IHV_UPLOAD/
         ↓  nightly rclone sync (02:00 UTC)
   CephFS PVC (ihv-data-cephfs, 5 TiB, RWX)
         ↓  JupyterHub shared read-only mount
@@ -32,8 +32,10 @@ The current backup source is `/Volumes/ihv-cenic-nvme/IHV-UPLOAD` on the externa
 `ihv-cenic-nvme` volume. `upload_ihv_data.sh` verifies the mounted volume root on macOS before
 syncing to S3 even when `LOCAL_DIR` points at a subdirectory within that volume. The device
 identifier check is opt-in via `EXPECTED_VOLUME_DEVICE`; the default guard is the mounted
-volume name unless `SKIP_VOLUME_CHECK=1` is set. During cutover, keep the existing Nextcloud
-mirror flow active until the S3 upload path is verified.
+volume name unless `SKIP_VOLUME_CHECK=1` is set. When `S3_PREFIX` is unset or blank, the script
+preserves the historical destination prefix and writes into `s3://ihv-cenic/IHV_UPLOAD/`.
+During cutover, keep the existing Nextcloud mirror flow active until the S3 upload path is
+verified.
 
 ---
 
@@ -114,9 +116,10 @@ set -a && source ~/.config/ihv/upload.env && set +a
 ./storage/scripts/upload_ihv_data.sh
 ```
 
-Backs up `/Volumes/ihv-cenic-nvme/IHV-UPLOAD` to `s3://ihv-cenic/` by default. Set `S3_PREFIX`
-to write under a bucket prefix, or pass an explicit path if you are intentionally backing up a
-different source. The script does not delete S3 objects unless `DELETE_REMOVED=1` is set.
+Backs up `/Volumes/ihv-cenic-nvme/IHV-UPLOAD` to `s3://ihv-cenic/IHV_UPLOAD/` by default. Set
+`S3_PREFIX` to override that destination prefix, or pass an explicit path if you are
+intentionally backing up a different source. The script does not delete S3 objects unless
+`DELETE_REMOVED=1` is set.
 
 ### Manual S3 → CephFS trigger
 
@@ -159,7 +162,7 @@ backup agent.
 | `install.sh`                       | One-time installer — renders plists, installs LaunchAgents, creates `~/.config/ihv/upload.env` |
 | `com.ihv.s3-mount.plist.tpl`       | Mounts `s3://ihv-cenic` at `~/mnt/ihv-s3` on login                                             |
 | `com.ihv.cephfs-mount.plist.tpl`   | Mounts CephFS WebDAV at `~/mnt/ihv-cephfs` on login                                            |
-| `com.ihv.nightly-upload.plist.tpl` | Backs up `/Volumes/ihv-cenic-nvme/IHV-UPLOAD` to `s3://ihv-cenic/` nightly                     |
+| `com.ihv.nightly-upload.plist.tpl` | Backs up `/Volumes/ihv-cenic-nvme/IHV-UPLOAD` to `s3://ihv-cenic/IHV_UPLOAD/` nightly          |
 | `run-s3-mount.sh`                  | Called by the s3-mount LaunchAgent                                                             |
 | `run-cephfs-mount.sh`              | Called by the cephfs-mount LaunchAgent                                                         |
 | `run-nightly-upload.sh`            | Called by the nightly-upload LaunchAgent; invokes the co-installed `upload_ihv_data.sh` helper |
