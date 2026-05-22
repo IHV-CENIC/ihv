@@ -20,8 +20,12 @@ export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:${PATH:-}"
 
 ENV_FILE="${HOME}/.config/ihv/upload.env"
 if [[ -f "${ENV_FILE}" ]]; then
+    # set -a exports all variables defined in the env file so they are
+    # inherited by the upload_ihv_data.sh subprocess launched via exec.
+    set -a
     # shellcheck disable=SC1090
     source "${ENV_FILE}"
+    set +a
 fi
 
 # Resolve upload_ihv_data.sh relative to this script's location.
