@@ -146,6 +146,8 @@ sync_cmd+=(
     --exclude "*.DS_Store"
     --exclude ".*.~*"
     --exclude "*/.*.~*"
+    --exclude ".sync_*.db*"
+    --exclude "*/.sync_*.db*"
 )
 if [[ "${DELETE_REMOVED:-0}" == "1" ]]; then
     sync_cmd+=(--delete)

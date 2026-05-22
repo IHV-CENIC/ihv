@@ -48,5 +48,8 @@ database.
       - [x] Generate `dashboard/device_block_map.json` from `GIS/IHV Sensors - Sheet1.csv` plus
             live ThingsBoard `dev_eui` attributes so future dashboards can group devices by
             vineyard block without rejoining the GIS sheet by hand
+      - [x] Add `tmp/sync_thingsboard_device_blocks.py` so the normalized block map can be
+            written back into ThingsBoard as `SERVER_SCOPE` device attributes before
+            block-aware dashboard work
     - [ ] Import `dashboard/thingsboard/device_health.json` into the live tenant and validate
           widget readability once dashboard write access is confirmed

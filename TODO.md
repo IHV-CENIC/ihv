@@ -41,6 +41,9 @@
   - [x] generate `dashboard/device_block_map.json` from `GIS/IHV Sensors - Sheet1.csv` plus
         live ThingsBoard `dev_eui` attributes so block-aware dashboards can join vineyard
         blocks to `device_name` and `dev_eui`
+  - [x] add `tmp/sync_thingsboard_device_blocks.py` to preview and write `block`, `block_kind`,
+        `gis_device_name`, `block_resolution`, and `block_source` into ThingsBoard
+        `SERVER_SCOPE` device attributes
   - [ ] import `dashboard/thingsboard/device_health.json` into the live ThingsBoard tenant and
         validate chart readability once dashboard write access is confirmed
     - Placeholder scan: repo-wide `TODO|FIXME|@todo` matches in this pass were task-tracker or
@@ -57,7 +60,8 @@
   - [x] revise `storage/scripts/upload_ihv_data.sh` — default to backing up
         `/Volumes/ihv-cenic-nvme/IHV-UPLOAD` on the `ihv-cenic-nvme` volume to
         `s3://ihv-cenic/IHV_UPLOAD/`, with optional `S3_PREFIX` and no deletes unless
-        `DELETE_REMOVED=1`; skip transient hidden `.~*` temp files during upload
+        `DELETE_REMOVED=1`; skip transient hidden `.~*` temp files and `.sync_*.db*` metadata
+        files during upload
   - [x] macOS LaunchAgent: mount S3 bucket r/w via rclone at `~/mnt/ihv-s3`
   - [x] K8s: create 5Ti CephFS PVC `ihv-data-cephfs` (`storage/k8s/ihv-data-cephfs-pvc.yaml`,
         `rook-cephfs-pacific`, ReadWriteMany) — primary field-data store

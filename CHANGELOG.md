@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **ThingsBoard block attribute sync helper**: Added `tmp/sync_thingsboard_device_blocks.py` to
+  preview and optionally write normalized block metadata from `dashboard/device_block_map.json`
+  into live ThingsBoard `SERVER_SCOPE` device attributes via the Attributes API. The helper
+  writes `block`, `block_kind`, `gis_device_name`, `block_resolution`, and `block_source`, and
+  the dashboard runbook now documents the dry-run and `--apply` workflow.
+
 - **Dashboard device/block mapping artifact**: Added `tmp/generate_device_block_map.py` to join
   `GIS/IHV Sensors - Sheet1.csv` block assignments with live ThingsBoard `device_name` and
   `dev_eui` attributes, and checked in `dashboard/device_block_map.json` with normalized
@@ -26,7 +32,7 @@
   Updated `storage/macos/install.sh` to install that helper and to scaffold
   `S3_PREFIX=IHV_UPLOAD`, aligned the storage README, cutover runbook, and TODO notes with the
   historical prefix-preserving upload path, and now excludes transient hidden `.~*` temp files
-  that `aws s3 sync` cannot reliably rewind during upload retries.
+  plus `.sync_*.db*` local sync metadata files that should not be mirrored into S3.
 
 - **Dashboard access and export inventory**: Added `dashboard/README.md` to document the
   required Thingsboard and InfluxDB access details, safe credential handling, the exported

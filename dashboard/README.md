@@ -195,6 +195,44 @@ canonical `device_name` and `dev_eui` values. The artifact exposes:
 This avoids re-parsing the GIS sheet or manually reconciling short EUI suffixes every time a
 dashboard needs block-aware grouping.
 
+To add that block metadata into ThingsBoard itself, write it as `SERVER_SCOPE` device
+attributes.
+
+The repo now includes `tmp/sync_thingsboard_device_blocks.py`, which reads
+`dashboard/device_block_map.json`, matches live ThingsBoard devices by canonical `device_name`,
+and prepares these attributes for each matched device:
+
+- `block`
+- `block_kind`
+- `gis_device_name`
+- `block_resolution`
+- `block_source`
+
+Recommended workflow:
+
+1. Preview the write plan first:
+
+```bash
+python3 tmp/sync_thingsboard_device_blocks.py
+```
+
+2. Confirm the matched and unmatched devices look correct.
+
+3. Apply the updates to the live tenant:
+
+```bash
+python3 tmp/sync_thingsboard_device_blocks.py --apply
+```
+
+Under the hood, the script uses the ThingsBoard Attributes API endpoint:
+
+```text
+POST /api/plugins/telemetry/DEVICE/{deviceId}/attributes/SERVER_SCOPE
+```
+
+The current dry run matches 19 devices from the GIS-backed map and leaves 7 live devices
+untouched because they are not in `dashboard/device_block_map.json`.
+
 ## Gaps To Confirm With Live Access
 
 - Which InfluxDB buckets and measurements feed the current dashboards?
