@@ -1,9 +1,16 @@
-# Bi-daily restart for the JupyterHub hub Deployment.
+# Bi-daily safe restart CronJob for the JupyterHub hub Deployment.
 #
-# The `hub` Deployment is the JupyterHub server in the ihv-cenic namespace.
-# This CronJob keeps the hub pod fresh on the same operational pattern as the
-# existing MCP, Qdrant, and proxy restart jobs, rolling the Deployment every
-# two days at 03:00 UTC (one hour after proxy, mcp, and qdrant restarts).
+# The `hub` Deployment is a singleton control-plane pod backed by the
+# `hub-db-dir` ReadWriteOnce PVC. A plain `kubectl rollout restart` can race the
+# block-volume detach path and strand the replacement pod in
+# `FailedAttachVolume`. This job instead scales the Deployment to 0, waits for
+# the old Hub pod to disappear, gives the block-volume attachment time to clear,
+# then scales back to 1 and waits for rollout completion. That keeps the Hub on
+# the <72h restart cadence used across the namespace without re-triggering the
+# same cross-node multi-attach outage.
+#
+# If the optional Secret `jhub-hub-restart-email` is present, failed restart runs
+# send an SMTP alert to `ordingj@sonoma.edu`.
 #
 # Apply in the JupyterHub namespace:
 #   kubectl -n ihv-cenic apply -f notebooks/k8s/jhub-hub-restart.yaml
@@ -22,7 +29,10 @@ metadata:
 rules:
   - apiGroups: ["apps"]
     resources: ["deployments"]
-    verbs: ["get", "patch"]
+    verbs: ["get", "list", "watch", "patch"]
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "list", "watch"]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
@@ -45,6 +55,7 @@ metadata:
   namespace: ihv-cenic
 spec:
   schedule: "0 3 */2 * *"
+  startingDeadlineSeconds: 3600
   concurrencyPolicy: Forbid
   successfulJobsHistoryLimit: 1
   failedJobsHistoryLimit: 2
@@ -55,17 +66,326 @@ spec:
           serviceAccountName: jhub-hub-restart
           restartPolicy: Never
           containers:
-            - name: rollout-restart
-              image: registry.k8s.io/kubectl:v1.29.6
-              command:
-                - kubectl
-                - rollout
-                - restart
-                - deployment/hub
+            - name: safe-restart
+              image: python:3.12-alpine
+              command: ["python", "-u", "-c"]
+              args:
+                - |
+                  import json
+                  import os
+                  import smtplib
+                  import ssl
+                  import sys
+                  import time
+                  import traceback
+                  import urllib.error
+                  import urllib.parse
+                  import urllib.request
+                  from email.message import EmailMessage
+
+                  namespace = os.environ["POD_NAMESPACE"]
+                  resource_kind = os.environ["TARGET_RESOURCE_KIND"]
+                  resource_name = os.environ["TARGET_RESOURCE_NAME"]
+                  selector = os.environ["TARGET_LABEL_SELECTOR"]
+                  pod_name = os.environ.get("POD_NAME", "unknown")
+                  alert_email_to = os.environ.get("ALERT_EMAIL_TO", "ordingj@sonoma.edu")
+                  alert_subject_prefix = os.environ.get(
+                      "ALERT_EMAIL_SUBJECT_PREFIX",
+                      "[ihv-cenic]",
+                  )
+                  detach_grace_seconds = int(os.environ.get("DETACH_GRACE_SECONDS", "300"))
+                  rollout_timeout_seconds = int(os.environ.get("ROLLOUT_TIMEOUT_SECONDS", "900"))
+                  alert_state = {"sent": False}
+
+                  token = open(
+                      "/var/run/secrets/kubernetes.io/serviceaccount/token",
+                      "r",
+                      encoding="utf-8",
+                  ).read().strip()
+                  ctx = ssl.create_default_context(
+                      cafile="/var/run/secrets/kubernetes.io/serviceaccount/ca.crt"
+                  )
+                  service_host = os.environ.get(
+                      "KUBERNETES_SERVICE_HOST",
+                      "kubernetes.default.svc",
+                  )
+                  service_port = os.environ.get("KUBERNETES_SERVICE_PORT_HTTPS", "443")
+                  base_url = f"https://{service_host}:{service_port}"
+                  resource_url = (
+                      f"{base_url}/apis/apps/v1/namespaces/{namespace}/"
+                      f"{resource_kind}/{resource_name}"
+                  )
+
+                  def send_failure_alert(message: str, details: str = "") -> None:
+                      required_names = [
+                          "SMTP_HOST",
+                          "SMTP_PORT",
+                          "SMTP_SECURITY",
+                          "SMTP_FROM",
+                      ]
+                      missing = [name for name in required_names if not os.environ.get(name)]
+                      if missing:
+                          print(
+                              "SMTP alerting skipped; missing env: " + ", ".join(missing),
+                              file=sys.stderr,
+                          )
+                          return
+
+                      smtp_host = os.environ["SMTP_HOST"]
+                      smtp_port = int(os.environ["SMTP_PORT"])
+                      smtp_security = os.environ["SMTP_SECURITY"].lower()
+                      smtp_from = os.environ["SMTP_FROM"]
+                      smtp_username = os.environ.get("SMTP_USERNAME", "")
+                      smtp_password = os.environ.get("SMTP_PASSWORD", "")
+                      timeout_seconds = int(os.environ.get("SMTP_TIMEOUT_SECONDS", "30"))
+
+                      if bool(smtp_username) != bool(smtp_password):
+                          print(
+                              "SMTP alerting skipped; SMTP_USERNAME and SMTP_PASSWORD must both be set or both be empty.",
+                              file=sys.stderr,
+                          )
+                          return
+
+                      email_message = EmailMessage()
+                      email_message["Subject"] = (
+                          f"{alert_subject_prefix} jhub-hub-restart failed for "
+                          f"{resource_kind}/{resource_name}"
+                      )
+                      email_message["From"] = smtp_from
+                      email_message["To"] = alert_email_to
+                      email_message.set_content(
+                          "\n".join(
+                              [
+                                  f"Namespace: {namespace}",
+                                  f"Pod: {pod_name}",
+                                  f"Target: {resource_kind}/{resource_name}",
+                                  "",
+                                  message,
+                                  "",
+                                  details.strip() or "No additional details.",
+                              ]
+                          )
+                      )
+
+                      if smtp_security == "ssl":
+                          smtp_context = ssl.create_default_context()
+                          with smtplib.SMTP_SSL(
+                              smtp_host,
+                              smtp_port,
+                              timeout=timeout_seconds,
+                              context=smtp_context,
+                          ) as smtp:
+                              if smtp_username:
+                                  smtp.login(smtp_username, smtp_password)
+                              smtp.send_message(email_message)
+                      else:
+                          with smtplib.SMTP(
+                              smtp_host,
+                              smtp_port,
+                              timeout=timeout_seconds,
+                          ) as smtp:
+                              smtp.ehlo()
+                              if smtp_security == "starttls":
+                                  smtp.starttls(context=ssl.create_default_context())
+                                  smtp.ehlo()
+                              elif smtp_security != "none":
+                                  raise RuntimeError(
+                                      f"Unsupported SMTP_SECURITY value: {smtp_security}"
+                                  )
+                              if smtp_username:
+                                  smtp.login(smtp_username, smtp_password)
+                              smtp.send_message(email_message)
+
+                      print(
+                          f"Failure alert sent to {alert_email_to}.",
+                          file=sys.stderr,
+                      )
+
+                  def fail(message: str, details: str = "") -> None:
+                      if not alert_state["sent"]:
+                          try:
+                              send_failure_alert(message, details)
+                          except Exception as alert_exc:
+                              print(
+                                  f"Failed sending restart alert: {alert_exc}",
+                                  file=sys.stderr,
+                              )
+                              print(traceback.format_exc(), file=sys.stderr)
+                          finally:
+                              alert_state["sent"] = True
+
+                      if details:
+                          print(details, file=sys.stderr)
+                      print(message, file=sys.stderr)
+                      raise SystemExit(1)
+
+                  def request(method: str, url: str, payload: dict | None = None):
+                      data = None
+                      headers = {
+                          "Authorization": f"Bearer {token}",
+                          "Accept": "application/json",
+                      }
+                      if payload is not None:
+                          data = json.dumps(payload).encode("utf-8")
+                          headers["Content-Type"] = "application/merge-patch+json"
+                      req = urllib.request.Request(
+                          url=url,
+                          method=method,
+                          headers=headers,
+                          data=data,
+                      )
+                      try:
+                          with urllib.request.urlopen(req, context=ctx, timeout=20) as resp:
+                              body = resp.read().decode("utf-8")
+                              return resp.status, json.loads(body) if body else {}
+                      except urllib.error.HTTPError as err:
+                          body = err.read().decode("utf-8", errors="replace")
+                          try:
+                              parsed = json.loads(body) if body else {}
+                          except json.JSONDecodeError:
+                              parsed = {"raw": body}
+                          return err.code, parsed
+
+                  def patch_replicas(replicas: int) -> None:
+                      status, body = request(
+                          "PATCH",
+                          resource_url,
+                          {"spec": {"replicas": replicas}},
+                      )
+                      if not 200 <= status < 300:
+                          fail(
+                              f"Failed scaling {resource_kind}/{resource_name} to {replicas}: "
+                              f"HTTP {status} {body}"
+                          )
+
+                  def list_pods() -> list[dict]:
+                      pods_url = (
+                          f"{base_url}/api/v1/namespaces/{namespace}/pods"
+                          f"?labelSelector={urllib.parse.quote(selector, safe='')}"
+                      )
+                      status, body = request("GET", pods_url)
+                      if not 200 <= status < 300:
+                          fail(f"Failed listing pods for {selector}: HTTP {status} {body}")
+                      return body.get("items", [])
+
+                  def wait_for_no_pods() -> None:
+                      deadline = time.time() + rollout_timeout_seconds
+                      while True:
+                          if not list_pods():
+                              return
+                          if time.time() >= deadline:
+                              fail(
+                                  f"Timed out waiting for pods matching {selector} to terminate."
+                              )
+                          time.sleep(10)
+
+                  def ready_pod_count() -> int:
+                      ready = 0
+                      for pod in list_pods():
+                          conditions = pod.get("status", {}).get("conditions", [])
+                          if any(
+                              condition.get("type") == "Ready"
+                              and condition.get("status") == "True"
+                              for condition in conditions
+                          ):
+                              ready += 1
+                      return ready
+
+                  def wait_for_ready_pod() -> None:
+                      deadline = time.time() + rollout_timeout_seconds
+                      while True:
+                          if ready_pod_count() >= 1:
+                              return
+                          if time.time() >= deadline:
+                              fail(
+                                  f"Timed out waiting for {resource_kind}/{resource_name} to become ready."
+                              )
+                          time.sleep(10)
+
+                  try:
+                      print(f"Scaling {resource_kind}/{resource_name} to 0 replicas...")
+                      patch_replicas(0)
+                      print("Waiting for existing Hub pods to terminate...")
+                      wait_for_no_pods()
+                      print(
+                          f"Waiting {detach_grace_seconds}s for the ReadWriteOnce volume to detach cleanly..."
+                      )
+                      time.sleep(detach_grace_seconds)
+                      print(f"Scaling {resource_kind}/{resource_name} back to 1 replica...")
+                      patch_replicas(1)
+                      print(f"Waiting for {resource_kind}/{resource_name} to become ready...")
+                      wait_for_ready_pod()
+                      print("Safe restart completed.")
+                  except SystemExit:
+                      raise
+                  except Exception as exc:
+                      fail(
+                          f"Unhandled error during safe restart: {exc}",
+                          traceback.format_exc(),
+                      )
+              env:
+                - name: POD_NAMESPACE
+                  valueFrom:
+                    fieldRef:
+                      apiVersion: v1
+                      fieldPath: metadata.namespace
+                - name: POD_NAME
+                  valueFrom:
+                    fieldRef:
+                      apiVersion: v1
+                      fieldPath: metadata.name
+                - name: TARGET_RESOURCE_KIND
+                  value: "deployments"
+                - name: TARGET_RESOURCE_NAME
+                  value: "hub"
+                - name: TARGET_LABEL_SELECTOR
+                  value: "app=jupyterhub,component=hub,release=jhub"
+                - name: ALERT_EMAIL_TO
+                  value: "ordingj@sonoma.edu"
+                - name: ALERT_EMAIL_SUBJECT_PREFIX
+                  value: "[ihv-cenic]"
+                - name: SMTP_TIMEOUT_SECONDS
+                  value: "30"
+                - name: SMTP_HOST
+                  valueFrom:
+                    secretKeyRef:
+                      name: jhub-hub-restart-email
+                      key: SMTP_HOST
+                      optional: true
+                - name: SMTP_PORT
+                  valueFrom:
+                    secretKeyRef:
+                      name: jhub-hub-restart-email
+                      key: SMTP_PORT
+                      optional: true
+                - name: SMTP_SECURITY
+                  valueFrom:
+                    secretKeyRef:
+                      name: jhub-hub-restart-email
+                      key: SMTP_SECURITY
+                      optional: true
+                - name: SMTP_USERNAME
+                  valueFrom:
+                    secretKeyRef:
+                      name: jhub-hub-restart-email
+                      key: SMTP_USERNAME
+                      optional: true
+                - name: SMTP_PASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: jhub-hub-restart-email
+                      key: SMTP_PASSWORD
+                      optional: true
+                - name: SMTP_FROM
+                  valueFrom:
+                    secretKeyRef:
+                      name: jhub-hub-restart-email
+                      key: SMTP_FROM
+                      optional: true
               resources:
                 requests:
-                  cpu: "100m"
-                  memory: "128Mi"
+                  cpu: "200m"
+                  memory: "256Mi"
                 limits:
                   cpu: "200m"
                   memory: "256Mi"

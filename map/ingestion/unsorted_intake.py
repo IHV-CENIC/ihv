@@ -248,9 +248,7 @@ def _group_path(relative_path: str) -> str:
     if source == "i360" and Path(relative_path).suffix.lower() in {".insv", ".lrv"}:
         match = I360_CAPTURE_RE.match(Path(relative_path).name)
         if match:
-            capture_key = (
-                f"{match.group('date')}_{match.group('time')}_{match.group('seq')}"
-            )
+            capture_key = f"{match.group('date')}_{match.group('time')}_{match.group('seq')}"
             return "/".join([*parts[:-1], capture_key])
         return relative_path
     if source in {"m3m", "mini"}:
@@ -545,9 +543,7 @@ def _sidecar_gps_summary(files: list[Mapping[str, Any]]) -> dict[str, Any]:
     first_points = [
         item.get("first_point") for item in parsed_records if item.get("first_point")
     ]
-    last_points = [
-        item.get("last_point") for item in parsed_records if item.get("last_point")
-    ]
+    last_points = [item.get("last_point") for item in parsed_records if item.get("last_point")]
     return {
         "sidecar_file_count": len(gps_records),
         "parsed_sidecar_file_count": len(parsed_records),

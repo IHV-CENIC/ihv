@@ -43,8 +43,8 @@ the Nautilus cluster.
 1. Click the CILogon sign-in button.
 1. Choose your institution from the configured identity providers: Sonoma State University,
    University of California, San Diego, or University of California, Riverside.
-1. Complete your campus login flow with an identity that resolves to a `sonoma.edu`, `ucsd.edu`,
-   or `ucr.edu` email address.
+1. Complete your campus login flow with an identity that resolves to a `sonoma.edu`,
+   `ucsd.edu`, or `ucr.edu` email address.
 1. After authentication, JupyterHub sends you to JupyterLab by default.
 1. Select the notebook image/profile you want if the spawner presents profile choices.
 
@@ -118,6 +118,20 @@ After an upgrade, confirm the hub rollout with:
 kubectl -n ihv-cenic rollout status deployment/hub --timeout=120s
 ```
 
+Keep `notebooks/k8s/jhub-hub-restart.yaml` applied and unsuspended so the singleton Hub stays
+on the namespace-wide `<72h` freshness cadence. The CronJob no longer issues a bare
+`kubectl rollout restart`: it scales `deployment/hub` to 0, waits for the old Hub pod to
+disappear, gives the `hub-db-dir` ReadWriteOnce attachment a detach grace period, then scales
+back to 1 and waits for rollout completion. That avoids the cross-node `FailedAttachVolume`
+race that hit the earlier unattended restart while still keeping the Hub refreshed on schedule.
+
+To surface failed scheduled runs immediately, create
+`notebooks/k8s/jhub-hub-restart-email.secret.yaml` from
+`notebooks/k8s/jhub-hub-restart-email.secret.yaml.example` and apply it in `ihv-cenic`. When
+that Secret is present, failed `jhub-hub-restart` Jobs send an SMTP alert to
+`ordingj@sonoma.edu`. If the Secret is absent, the restart Job still runs normally but logs
+that SMTP alerting is not configured.
+
 ### Shared IHV data volume
 
 User notebook pods mount the shared field-data CephFS PVC `ihv-data-cephfs` read-only at
@@ -128,9 +142,9 @@ exported as `NOTEBOOK_DATA_ROOT`, so notebook workflows can use it as the defaul
 data root. Treat this mount as read-only input data; write derived outputs to a scratch PVC,
 home directory, or S3 export path.
 
-The PVC is populated by the storage backup flow:
-`/Volumes/ihv-studio-ext` on the backup Mac → `s3://ihv-cenic/` →
-`ihv-s3-to-cephfs-nightly` → `/home/shared/ihv-data` in JupyterHub.
+The PVC is populated by the storage backup flow: `/Volumes/ihv-cenic-nvme/IHV-UPLOAD` on the
+backup Mac → `s3://ihv-cenic/IHV_UPLOAD/` → `ihv-s3-to-cephfs-nightly` →
+`/home/shared/ihv-data/IHV_UPLOAD` in JupyterHub.
 
 The JupyterHub `proxy` Deployment is the configurable-http-proxy front door for the shared hub.
 If you want it refreshed automatically on the same operational cadence as the MCP/Qdrant

@@ -2,6 +2,87 @@
 
 ## Unreleased
 
+- **Removed `Nearest block suggestion` from GIS sensor CSV**: Updated
+  `tmp/enrich_sensor_sheet.py` and `tests/test_enrich_sensor_sheet.py` so enrichment no longer
+  emits the `Nearest block suggestion` column. The script now keeps the per-source
+  nearest-block columns (`Nearest block (thingsboard)` and `Nearest block (kmz)`) while
+  dropping legacy suggestion-column output from regenerated `GIS/IHV Sensors.csv`.
+
+- **KMZ device description normalization + CSV Fix expansion**: Extended
+  `tmp/normalize_ihv_kmz.py` to normalize all device-point placemark descriptions in
+  `GIS/IHV.kmz` to a consistent field template (`Device Name`, `Block`, `Label`, `Slope`,
+  `Fix Quality`, `EUID`) while still preserving polygon/photo placemarks. Added
+  `GIS/IHV Sensors.csv` lookup support (`--sensors-csv`) with KMZ description fallback for
+  missing slope/fix/euid values, plus a malformed-KML fallback normalization path for KMZs that
+  contain unbound namespace prefixes. Extended `tmp/enrich_sensor_sheet.py` to add a `Fix`
+  column sourced from KMZ `Fix Quality`, preserve SE0X parent `sensor 2/3` averaging for parent
+  `kmz coords`, and output separate `SE0X-LS-* Sensor 1-4` rows in addition to each parent row.
+
+- **Normalized device placemarks in `GIS/IHV.kmz`**: Added `tmp/normalize_ihv_kmz.py` to
+  rewrite SE0X placemark names into the `SE0X-LS-# Sensor n` pattern when needed, restyle all
+  device point placemarks to reuse the same cross-icon style as `SE0X-LS-2 SOIL 1`, and leave
+  polygon plus photo placemark styles untouched. Applied it to `GIS/IHV.kmz`; SE0X-LS-1, -2,
+  and -3 retain parent placemarks, while SE0X-LS-4 currently has only the four child sensor
+  points.
+
+- **SE0X KMZ coordinate averaging for quad sensors**: Updated `tmp/enrich_sensor_sheet.py` so
+  SE0X rows average KMZ `sensor 2` and `sensor 3` (including `SOIL 2` / `SOIL 3` naming
+  variants) into a single canonical `kmz coords` point when both markers are present. Added
+  focused coverage in `tests/test_enrich_sensor_sheet.py` and regenerated `GIS/IHV Sensors.csv`
+  plus `dashboard/device_block_map.json` with the updated KMZ handling.
+
+- **Regenerated live device block map artifact**: Re-ran `tmp/generate_device_block_map.py`
+  with live ThingsBoard credentials after the `Label`/`label` schema migration and refreshed
+  `dashboard/device_block_map.json`. The regenerated artifact contains `label` fields and no
+  legacy `alias` keys.
+
+- **Singleton restart safeguards, failure alerts, and CephFS sync scope fix**: Reworked
+  `notebooks/k8s/jhub-hub-restart.yaml` and `mcp/k8s/qdrant.yaml` so the singleton JupyterHub
+  Hub Deployment and Qdrant StatefulSet stay on the namespace `<72h` freshness cadence without
+  using a bare `kubectl rollout restart` against ReadWriteOnce-backed storage. Both CronJobs
+  now use an in-cluster Python API runner to scale the workload to 0, wait for pod termination,
+  pause for a detach grace period, scale back to 1, and set `startingDeadlineSeconds` so
+  re-enabling the schedules does not immediately backfill a missed run. The Hub restart job now
+  also sends an SMTP failure email to `ordingj@sonoma.edu` when the optional
+  `jhub-hub-restart-email` Secret is present, and the safe restart path was manually exercised
+  successfully in-cluster with `jhub-hub-restart-manual-20260526-113921`. Updated
+  `storage/k8s/s3-to-cephfs-cronjob.yaml` so the nightly CephFS mirror defaults to
+  `S3_PREFIX=IHV_UPLOAD`, preserves that prefix on CephFS (`/data/IHV_UPLOAD/`), skips
+  `.sync_*.db*` metadata files, and uses a lower-memory rclone profile (no `--fast-list`,
+  `--checkers 8`, `--transfers 4`) after the first prefix-scoped manual validation OOM-killed
+  at the old concurrency. Aligned the root README, storage runbook, notebooks docs, and TODO
+  notes with the corrected local → `IHV_UPLOAD/` → CephFS flow and the safe scheduled singleton
+  restart guidance.
+
+- **GIS label naming alignment for ThingsBoard metadata**: Updated the GIS-driven device
+  metadata pipeline to use `Label`/`label` instead of `Alias`/`alias` so the generated
+  `dashboard/device_block_map.json` and `tmp/sync_thingsboard_device_blocks.py` attributes
+  align with the current `GIS/IHV Sensors.csv` schema and dashboard label terminology. Adjusted
+  focused unit tests and dashboard planning/runbook documentation to match.
+
+- **GIS sensor CSV renamed and enriched**: `GIS/IHV Sensors.csv` (formerly
+  `GIS/IHV Sensors - Sheet1.csv`) now carries complete `Block`, `Label`, and `Slope` columns
+  for all instrumented sensors. Updated default CSV paths in `tmp/generate_device_block_map.py`
+  and `tmp/enrich_sensor_sheet.py` to reference the new filename. The `euid` column replaces
+  the old `Match with EUI` hint column in `generate_device_block_map.py`.
+
+- **Device block map and ThingsBoard sync extended with label and slope**: Updated
+  `tmp/generate_device_block_map.py` to read the `Label` and `Slope` columns from
+  `GIS/IHV Sensors.csv` and include them in all three lookup indexes of
+  `dashboard/device_block_map.json` (`by_device_name`, `by_dev_eui`, `by_block`). Updated
+  `tmp/sync_thingsboard_device_blocks.py` to write `label` and `slope` as additional
+  `SERVER_SCOPE` device attributes (present only when non-empty) and corrected `block_source`
+  to reference `GIS/IHV Sensors.csv`. Options for InfluxDB enrichment (static `device_meta`
+  bucket with Flux join vs. ingestion-side tags) documented in `dashboard/DASHBOARD.md`.
+
+- **GIS sensor sheet provenance enrichment**: Added `tmp/enrich_sensor_sheet.py` to rewrite
+  `GIS/IHV Sensors - Sheet1.csv` with authoritative `IDB Device Name` and `euid` values from
+  `GIS/IHV-LoRaWAN devices.xlsx`, append workbook-only LoRaWAN devices that were missing from
+  the CSV, refresh live `Thingsboard coords` from device attributes, and refresh `kmz coords`
+  from `GIS/IHV 2026-03-25.kmz` point placemarks. The helper now also backfills `Block` for
+  workbook-appended rows when the gathered coordinate evidence uniquely intersects one vineyard
+  polygon in `GIS/BLOCKS`.
+
 - **ThingsBoard block attribute sync helper**: Added `tmp/sync_thingsboard_device_blocks.py` to
   preview and optionally write normalized block metadata from `dashboard/device_block_map.json`
   into live ThingsBoard `SERVER_SCOPE` device attributes via the Attributes API. The helper
@@ -33,6 +114,11 @@
   `S3_PREFIX=IHV_UPLOAD`, aligned the storage README, cutover runbook, and TODO notes with the
   historical prefix-preserving upload path, and now excludes transient hidden `.~*` temp files
   plus `.sync_*.db*` local sync metadata files that should not be mirrored into S3.
+
+- **Old Nextcloud mirror suspended**: Suspended the in-cluster `ihv-nextcloud-mirror-nightly`
+  CronJob after verifying the direct local → S3 upload path. The legacy Nextcloud mirror
+  manifest and manual trigger remain in the repo during the overlap window, but new scheduled
+  Nextcloud → S3 runs are now disabled in the cluster.
 
 - **Dashboard access and export inventory**: Added `dashboard/README.md` to document the
   required Thingsboard and InfluxDB access details, safe credential handling, the exported

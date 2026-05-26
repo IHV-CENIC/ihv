@@ -91,11 +91,7 @@ def test_register_dataset_writes_catalog_log_and_review_queue(tmp_path: Path) ->
     assert review_path.exists()
     assert (tmp_path / "logs" / "catalog_audit.jsonl").exists()
     assert (
-        tmp_path
-        / "catalog"
-        / "history"
-        / "dataset"
-        / "drone-video-20260320-unknown.jsonl"
+        tmp_path / "catalog" / "history" / "dataset" / "drone-video-20260320-unknown.jsonl"
     ).exists()
     assert (
         tmp_path
@@ -206,20 +202,24 @@ def test_cli_register_process_publish_roundtrip(tmp_path: Path) -> None:
     fixture = str(FIXTURES / "drone_rgb_p_20260318.json")
 
     assert ingestion_main(["--store-root", store_root, "register", fixture]) == 0
-    assert ingestion_main(
-        [
-            "--store-root",
-            store_root,
-            "assets",
-            "drone-rgb-20260318-p",
-            "s3://ihv-cenic/IHV/SORTED/P/2026-03-18/M3M/raw/",
-            "--role",
-            "source",
-        ]
-    ) == 0
-    assert ingestion_main(
-        ["--store-root", store_root, "process", "drone-rgb-20260318-p", "ndvi"]
-    ) == 0
+    assert (
+        ingestion_main(
+            [
+                "--store-root",
+                store_root,
+                "assets",
+                "drone-rgb-20260318-p",
+                "s3://ihv-cenic/IHV/SORTED/P/2026-03-18/M3M/raw/",
+                "--role",
+                "source",
+            ]
+        )
+        == 0
+    )
+    assert (
+        ingestion_main(["--store-root", store_root, "process", "drone-rgb-20260318-p", "ndvi"])
+        == 0
+    )
     assert ingestion_main(["--store-root", store_root, "publish", "drone-rgb-20260318-p"]) == 0
 
     published = json.loads(
@@ -253,11 +253,7 @@ def test_cli_register_process_publish_roundtrip(tmp_path: Path) -> None:
     history_events = [
         json.loads(line)
         for line in (
-            tmp_path
-            / "catalog"
-            / "history"
-            / "dataset"
-            / "drone-rgb-20260318-p.jsonl"
+            tmp_path / "catalog" / "history" / "dataset" / "drone-rgb-20260318-p.jsonl"
         )
         .read_text(encoding="utf-8")
         .splitlines()
@@ -272,11 +268,7 @@ def test_cli_register_process_publish_roundtrip(tmp_path: Path) -> None:
     assert history_events[-1]["new_state"]["processing_state"] == "published"
 
     stac_history = (
-        tmp_path
-        / "catalog"
-        / "history"
-        / "stac_item"
-        / "drone-rgb-20260318-p.jsonl"
+        tmp_path / "catalog" / "history" / "stac_item" / "drone-rgb-20260318-p.jsonl"
     )
     assert stac_history.exists()
 
@@ -292,17 +284,20 @@ def test_cli_search_returns_feature_collection(
 
     assert ingestion_main(["--store-root", store_root, "register", fixture]) == 0
     capsys.readouterr()
-    assert ingestion_main(
-        [
-            "--store-root",
-            store_root,
-            "search",
-            "--block-id",
-            "B North",
-            "--modality",
-            "sensor",
-        ]
-    ) == 0
+    assert (
+        ingestion_main(
+            [
+                "--store-root",
+                store_root,
+                "search",
+                "--block-id",
+                "B North",
+                "--modality",
+                "sensor",
+            ]
+        )
+        == 0
+    )
 
     output = json.loads(capsys.readouterr().out)
     assert output["type"] == "FeatureCollection"
@@ -418,8 +413,7 @@ def test_dataset_metadata_from_sorted_set_builds_valid_record_shape() -> None:
         total_size=60,
         latest_modified="2026-02-27T20:09:52+00:00",
         sample_keys=(
-            "IHV_UPLOAD/_sorted_data/CREEK/2025-10-03/m3m/"
-            "DJI_202510031127_003/file1.JPG",
+            "IHV_UPLOAD/_sorted_data/CREEK/2025-10-03/m3m/DJI_202510031127_003/file1.JPG",
         ),
     )
 
@@ -437,8 +431,7 @@ def test_dataset_metadata_from_sorted_set_builds_valid_record_shape() -> None:
     assert metadata["capture_end"] == "2025-10-03T23:59:59Z"
     assert metadata["processing_state"] == "sorted"
     assert metadata["storage_uri"] == (
-        "s3://ihv-cenic/IHV_UPLOAD/_sorted_data/CREEK/2025-10-03/"
-        "m3m/DJI_202510031127_003/"
+        "s3://ihv-cenic/IHV_UPLOAD/_sorted_data/CREEK/2025-10-03/m3m/DJI_202510031127_003/"
     )
 
 
@@ -476,10 +469,7 @@ def test_dataset_metadata_from_sorted_set_flags_missing_date() -> None:
             "i360",
         ),
         (
-            (
-                "IHV_UPLOAD/_sorted_data/CREEK/2025-10-03/m3m/DJI_001/"
-                "DJI_001_MS_NIR.TIF",
-            ),
+            ("IHV_UPLOAD/_sorted_data/CREEK/2025-10-03/m3m/DJI_001/DJI_001_MS_NIR.TIF",),
             "CREEK/2025-10-03/m3m/DJI_001",
             "drone_multispectral",
             "multispectral",
@@ -589,9 +579,11 @@ def test_register_sorted_media_scan_batches_discovered_sets(tmp_path: Path) -> N
         / "datasets"
         / "drone-rgb-image-2025-10-03-creek-m3m-dji-202510031127-003.json"
     ).exists()
-    assert (tmp_path / "review_queue" / summary["review_needed_dataset_ids"][0]).with_suffix(
-        ".json"
-    ).exists()
+    assert (
+        (tmp_path / "review_queue" / summary["review_needed_dataset_ids"][0])
+        .with_suffix(".json")
+        .exists()
+    )
 
 
 def test_build_sorted_media_metadata_report_links_sidecars() -> None:
@@ -651,20 +643,19 @@ def test_build_sorted_media_metadata_report_links_sidecars() -> None:
     assert report["summary"]["file_count"] == 3
     assert report["summary"]["by_role"] == {"media": 2, "sidecar": 1}
     assert files["DJI_20251003120455_0383_D.JPG"]["sidecar_keys"] == [
-        "IHV_UPLOAD/_sorted_data/CREEK/2025-10-03/m3m/DJI_001/"
-        "DJI_20251003120455_0383_D.SRT"
+        "IHV_UPLOAD/_sorted_data/CREEK/2025-10-03/m3m/DJI_001/DJI_20251003120455_0383_D.SRT"
     ]
     assert files["DJI_20251003120455_0383_D.JPG"]["filename_metadata"] == {
         "camera_suffix": "D",
         "date_token": "20251003",
         "time_token": "120455",
     }
-    assert files["DJI_20251003120455_0383_MS_NIR.TIF"]["filename_metadata"][
-        "multispectral_band"
-    ] == "NIR"
+    assert (
+        files["DJI_20251003120455_0383_MS_NIR.TIF"]["filename_metadata"]["multispectral_band"]
+        == "NIR"
+    )
     assert files["DJI_20251003120455_0383_D.SRT"]["paired_media_keys"] == [
-        "IHV_UPLOAD/_sorted_data/CREEK/2025-10-03/m3m/DJI_001/"
-        "DJI_20251003120455_0383_D.JPG"
+        "IHV_UPLOAD/_sorted_data/CREEK/2025-10-03/m3m/DJI_001/DJI_20251003120455_0383_D.JPG"
     ]
     assert files["DJI_20251003120455_0383_D.SRT"]["sidecar_content_metadata"] == {
         "byte_count": 49,
@@ -696,16 +687,19 @@ def test_cli_metadata_report_writes_output(
         lambda _: report,
     )
 
-    assert ingestion_main(
-        [
-            "metadata-report",
-            "--s3-uri",
-            "s3://ihv-cenic/IHV_UPLOAD/_sorted_data/",
-            "--output",
-            str(output_path),
-            "--no-sidecar-content",
-        ]
-    ) == 0
+    assert (
+        ingestion_main(
+            [
+                "metadata-report",
+                "--s3-uri",
+                "s3://ihv-cenic/IHV_UPLOAD/_sorted_data/",
+                "--output",
+                str(output_path),
+                "--no-sidecar-content",
+            ]
+        )
+        == 0
+    )
 
     response = json.loads(capsys.readouterr().out)
     assert response["output"] == str(output_path)
@@ -752,8 +746,7 @@ def test_build_unsorted_media_intake_report_creates_sorting_candidates() -> None
             },
             {
                 "Key": (
-                    "IHV_UPLOAD/_unsorted/I360/DCIM/Camera01/"
-                    "VID_20260107_120100_00_022.insv"
+                    "IHV_UPLOAD/_unsorted/I360/DCIM/Camera01/VID_20260107_120100_00_022.insv"
                 ),
                 "Size": 40,
                 "LastModified": "2026-02-28T02:27:55+00:00",
@@ -771,11 +764,7 @@ def test_build_unsorted_media_intake_report_creates_sorting_candidates() -> None
         assert key.endswith(".SRT")
         assert endpoint_url == "https://s3-west.nrp-nautilus.io"
         assert max_bytes == 64_000
-        return (
-            "1\n"
-            "00:00:00,000 --> 00:00:00,033\n"
-            "[latitude: 38.5001] [longitude: -122.4001]\n"
-        )
+        return "1\n00:00:00,000 --> 00:00:00,033\n[latitude: 38.5001] [longitude: -122.4001]\n"
 
     report = build_unsorted_media_intake_report(
         UnsortedIntakeOptions(
@@ -825,17 +814,15 @@ def test_build_unsorted_media_intake_report_creates_sorting_candidates() -> None
         "gdalinfo",
         "rasterio",
     ]
-    assert [item["tool"] for item in jpg_file["extraction_requirements"]] == [
-        "exiftool"
-    ]
+    assert [item["tool"] for item in jpg_file["extraction_requirements"]] == ["exiftool"]
     assert srt_file["sidecar_gps_metadata"]["point_count"] == 1
     assert m3m_set["sorting_candidate"]["destination_prefix"] == (
-        "IHV_UPLOAD/_sorted_data/BLOCKS/_review/2026-03-25/m3m/"
-        "DJI_202603251450_001/"
+        "IHV_UPLOAD/_sorted_data/BLOCKS/_review/2026-03-25/m3m/DJI_202603251450_001/"
     )
-    assert "block assignment requires GPS/GIS classification" in m3m_set[
-        "sorting_candidate"
-    ]["reasons"]
+    assert (
+        "block assignment requires GPS/GIS classification"
+        in m3m_set["sorting_candidate"]["reasons"]
+    )
 
 
 def test_parse_sidecar_gps_points_text_supports_srt_csv_and_gpx() -> None:
@@ -875,15 +862,18 @@ def test_cli_unsorted_intake_writes_output(
         lambda _: report,
     )
 
-    assert ingestion_main(
-        [
-            "unsorted-intake",
-            "--s3-uri",
-            "s3://ihv-cenic/IHV_UPLOAD/_unsorted/",
-            "--output",
-            str(output_path),
-        ]
-    ) == 0
+    assert (
+        ingestion_main(
+            [
+                "unsorted-intake",
+                "--s3-uri",
+                "s3://ihv-cenic/IHV_UPLOAD/_unsorted/",
+                "--output",
+                str(output_path),
+            ]
+        )
+        == 0
+    )
 
     response = json.loads(capsys.readouterr().out)
     assert response["output"] == str(output_path)

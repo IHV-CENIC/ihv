@@ -1,4 +1,4 @@
-<!-- working-on: dashboard feature kickoff — document Thingsboard and InfluxDB access requirements and review exported dashboards -->
+<!-- working-on: dashboard feature kickoff - document Thingsboard and InfluxDB access requirements, review the exported dashboard baselines, and identify the next live-access checks -->
 
 # IHV - TODO Tasklist
 
@@ -44,10 +44,45 @@
   - [x] add `tmp/sync_thingsboard_device_blocks.py` to preview and write `block`, `block_kind`,
         `gis_device_name`, `block_resolution`, and `block_source` into ThingsBoard
         `SERVER_SCOPE` device attributes
+  - [x] enrich `GIS/IHV Sensors - Sheet1.csv` with `IDB Device Name`/`euid` values from
+        `GIS/IHV-LoRaWAN devices.xlsx`, append missing workbook inventory rows, and keep the
+        side-by-side `Thingsboard coords`, `idb coords (if they exist)`, and `kmz coords`
+        provenance columns refreshed from live ThingsBoard attributes and
+        `GIS/IHV 2026-03-25.kmz`
   - [ ] import `dashboard/thingsboard/device_health.json` into the live ThingsBoard tenant and
         validate chart readability once dashboard write access is confirmed
     - Placeholder scan: repo-wide `TODO|FIXME|@todo` matches in this pass were task-tracker or
       changelog references to `TODO.md`; no actionable dashboard or planning stubs were found.
+  - [x] propagate updated `GIS/IHV Sensors.csv` metadata (`label`, `slope`, confirmed `block`)
+        into the device block map and ThingsBoard sync pipeline
+    - [x] updated `generate_device_block_map.py` to read `Label`/`Slope` from renamed CSV
+          (`IHV Sensors.csv`), use `euid` column (was `Match with EUI`), and include `label`
+          and `slope` in all three lookup indexes (`by_device_name`, `by_dev_eui`, `by_block`)
+    - [x] updated `sync_thingsboard_device_blocks.py` to write `label` and `slope` as
+          `SERVER_SCOPE` attributes and fixed `block_source` reference to `GIS/IHV Sensors.csv`
+    - [x] updated `enrich_sensor_sheet.py` default CSV path to `GIS/IHV Sensors.csv`
+    - Options for InfluxDB/ThingsBoard enrichment documented in `dashboard/DASHBOARD.md`
+  - [x] regenerate `dashboard/device_block_map.json` (re-run `tmp/generate_device_block_map.py`
+        against live ThingsBoard once credentials are available)
+  - [ ] re-run `tmp/sync_thingsboard_device_blocks.py --apply` after regenerating the map to
+        push `label`, `slope`, and refreshed `block` into ThingsBoard `SERVER_SCOPE`
+  - [x] align GIS metadata naming from `alias` to `label` after CSV schema update
+    - [x] updated `tmp/generate_device_block_map.py` and
+          `tmp/sync_thingsboard_device_blocks.py` to read and sync `label`
+    - [x] updated focused tests and dashboard docs to reflect `Label`/`label`
+  - [x] update KMZ parsing for SE0X quad sensors so `sensor 2` and `sensor 3` points are
+        averaged into a single coordinate in `GIS/IHV Sensors.csv`
+  - [x] normalize `GIS/IHV.kmz` SE0X placemark names and styles so child points follow the
+        `SE0X-LS-# Sensor n` pattern and use the same cross icon style as `SE0X-LS-2 SOIL 1`
+  - [x] update `GIS/IHV.kmz` so all device point placemarks share the same cross icon / label
+        style as `SE0X-LS-2 SOIL 1`, without changing polygon or photo styles
+  - [x] normalize device-point descriptions in `GIS/IHV.kmz` to a consistent field template
+        (`Device Name`, `Block`, `Label`, `Slope`, `Fix Quality`, `EUID`) using
+        `GIS/IHV Sensors.csv` as primary metadata source with KMZ fallback
+  - [x] extend `GIS/IHV Sensors.csv` enrichment with `Fix` (from KMZ `Fix Quality`) and add
+        separate `SE0X-LS-* Sensor 1-4` rows alongside each SE0X parent row
+  - [ ] optionally: create `tmp/write_influxdb_device_meta.py` to write a static `device_meta`
+        bucket per device for Flux join-based enrichment without ingestion pipeline changes
 
 - [x] sorting script - revise the job to mount the cephfs volume instead of copying from s3
       bucket so script can read files directly; run a manual sort and verify
@@ -79,9 +114,41 @@
       Blocker: this needs the live backup Mac, valid S3 credentials, and an actual CronJob sync
       cycle. The FUSE mount agents remain paused until macFUSE is approved with physical
       access, but they are not on the critical path for local → S3 → CephFS.
-  - [ ] after local backup machine cutover, retire `ihv-nextcloud-mirror-nightly` CronJob
-        (suspend, then delete after cutover confirmed). Until then, preserve the current
-        Nextcloud-based backup flow as overlap.
+  - [/] after local backup machine cutover, retire `ihv-nextcloud-mirror-nightly` CronJob
+    (suspend, then delete after cutover confirmed). The CronJob is now suspended in the
+    cluster; keep the manifest and object for a short overlap before final deletion.
+  - [x] investigate `ihv-s3-to-cephfs-nightly` failure and scope the CephFS mirror to the
+        active `IHV_UPLOAD/` prefix
+    - [x] confirmed the 2026-05-26 nightly Job failed with `DeadlineExceeded` after syncing the
+          whole bucket for 4 hours
+    - [x] updated `storage/k8s/s3-to-cephfs-cronjob.yaml` so the sync defaults to
+          `S3_PREFIX=IHV_UPLOAD`, preserves that prefix on CephFS (`/data/IHV_UPLOAD/`), and
+          skips `.sync_*.db*` metadata files
+    - [x] removed `--fast-list` and lowered rclone concurrency (`--checkers 8`,
+          `--transfers 4`) after the first manual rerun OOM-killed the `sync` container under
+          the 2Gi limit
+    - [x] applied the updated CronJob and confirmed a clean ad-hoc job runs with
+          `s3src:ihv-cenic/IHV_UPLOAD/ -> /data/IHV_UPLOAD/` without the earlier OOM
+  - [x] investigate and recover the `hub` deployment after the scheduled restart outage
+    - [x] replaced the unsafe singleton `kubectl rollout restart` with a scheduled safe restart
+          flow in `notebooks/k8s/jhub-hub-restart.yaml` that scales Hub to 0, waits for pod
+          termination plus a detach grace period, then scales back to 1 without backfilling
+          missed runs on unsuspend
+    - [x] confirmed the live `hub` outage is a `FailedAttachVolume` multi-attach on the
+          `hub-db-dir` RWO PVC rather than a broken JupyterHub values file
+    - [x] repeated scale-down / scale-up attempts still hit the same stale `hub-db-dir`
+          multi-attach on newly scheduled pods
+    - [x] the stale `hub-db-dir` attachment eventually reconciled and the live `hub` Deployment
+          recovered without further manifest changes
+    - [x] manually exercised `jhub-hub-restart` with `jhub-hub-restart-manual-20260526-113921`
+          and confirmed the replacement Hub pod returned healthy
+  - [/] add explicit alerting on failed `jhub-hub-restart` Jobs
+    - [x] wire SMTP-backed failure emails into `notebooks/k8s/jhub-hub-restart.yaml` with
+          default recipient `ordingj@sonoma.edu`
+    - [x] add `notebooks/k8s/jhub-hub-restart-email.secret.yaml.example` as the SMTP secret
+          scaffold
+    - [ ] create the live `jhub-hub-restart-email` Secret in `ihv-cenic` so failure emails can
+          actually deliver
   - [ ] after cutover, move or remove old scripts instead of changing the active backup path
         prematurely
   - [x] update README.md, mcp/README.md, splat/README.md to reflect new primary upload flow

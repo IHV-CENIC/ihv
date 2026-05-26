@@ -53,3 +53,51 @@ database.
             block-aware dashboard work
     - [ ] Import `dashboard/thingsboard/device_health.json` into the live tenant and validate
           widget readability once dashboard write access is confirmed
+      - [/] Propagate updated `GIS/IHV Sensors.csv` metadata (`label`, `slope`, confirmed
+        `block`) into ThingsBoard and InfluxDB - Updated `GIS/IHV Sensors.csv` now carries
+        per-device `Block`, `Label`, and `Slope` columns with complete data for all
+        instrumented sensors.
+    - Options analysis:
+
+      **ThingsBoard (easiest, highest value now):**
+      1. **Extend the existing attribute-sync pipeline** _(implemented)_ —
+         `generate_device_block_map.py` now reads `Label` and `Slope` and includes them in
+         `dashboard/device_block_map.json`; `sync_thingsboard_device_blocks.py` now writes
+         `label` and `slope` as additional `SERVER_SCOPE` attributes alongside `block` and
+         `block_kind`. Regenerate the map (requires live ThingsBoard) then re-run sync with
+         `--apply`. Dashboard widgets can reference `${label}` in titles/legends.
+
+      2. **Set the ThingsBoard device `label` field** _(follow-up option)_ — ThingsBoard
+         devices have a first-class `label` property (distinct from `name`) that surfaces as
+         `${entityLabel}` in widget templates. Setting each device's `label` to its CSV `Label`
+         value via `PUT /api/device/{id}` provides native label support without relying on a
+         custom attribute. This is the cleanest route for human-readable widget legends.
+
+      **InfluxDB (choose one or combine):** 3. **Static `device_meta` bucket with Flux join**
+      _(recommended for immediate value)_ — Write a one-time `device_meta` measurement to
+      InfluxDB with one record per device, tagged by `dev_eui`, and field values for `block`,
+      `label`, and `slope`. Dashboard Flux queries do `join()` on `dev_eui` / `device_name` at
+      runtime to annotate any time-series with those labels. Script:
+      `tmp/write_influxdb_device_meta.py` (to be created). Works immediately on all historical
+      data; no ingestion pipeline changes. 4. **Add tags to the ingestion pipeline**
+      _(forward-only, higher value long-term)_ — Push `block`, `label`, and `slope` as InfluxDB
+      line-protocol tags at the ingest boundary (ChirpStack/TTN → Telegraf). Future writes
+      carry the labels natively and Flux `filter(fn: (r) => r.block == "P")` works without a
+      join. Historical data does not gain these tags without a read/delete/re-write cycle
+      (non-trivial with InfluxDB OSS v2). Requires locating the ingestion-side config and
+      re-deploying it. 5. **Hardcoded Flux map/CSV lookup** _(not recommended)_ — Embed the
+      mapping as a Flux `dict`/`csv.from()` inside each query. Works with no infrastructure
+      changes but duplicates the mapping in every query, creates ongoing maintenance burden,
+      and does not scale.
+
+    - [x] Update `generate_device_block_map.py` and `sync_thingsboard_device_blocks.py` to read
+          `label`/`slope` from the updated CSV and sync them as `SERVER_SCOPE` attributes
+    - [x] Regenerate `dashboard/device_block_map.json` against the live tenant once ThingsBoard
+          credentials are available (re-run `tmp/generate_device_block_map.py`)
+    - [ ] Re-run `tmp/sync_thingsboard_device_blocks.py --apply` after regenerating the map to
+          write `label`, `slope`, and refreshed `block` into ThingsBoard `SERVER_SCOPE`
+    - [ ] Optionally: set each device's ThingsBoard `label` field to its `label` value for
+          native `${entityLabel}` support in widget templates
+    - [ ] Optionally: create `tmp/write_influxdb_device_meta.py` to write a static
+          `device_meta` bucket entry per device, enabling Flux `join()` enrichment on
+          historical time-series without pipeline changes

@@ -63,8 +63,10 @@ notebook storage guidance.
 
 The primary field-data path is local -> S3 -> CephFS:
 
-1. The backup Mac reads `/Volumes/ihv-studio-ext` and syncs it to `s3://ihv-cenic/`.
-2. The `ihv-s3-to-cephfs-nightly` CronJob mirrors that bucket into the `ihv-data-cephfs` PVC.
+1. The backup Mac reads `/Volumes/ihv-cenic-nvme/IHV-UPLOAD` and syncs it to
+   `s3://ihv-cenic/IHV_UPLOAD/`.
+2. The `ihv-s3-to-cephfs-nightly` CronJob mirrors that `IHV_UPLOAD/` prefix into the
+   `ihv-data-cephfs` PVC at `/home/shared/ihv-data/IHV_UPLOAD`.
 3. Cluster workloads and JupyterHub users read field data from CephFS.
 
 During cutover, the existing local -> Nextcloud -> S3 mirror remains active until the direct S3

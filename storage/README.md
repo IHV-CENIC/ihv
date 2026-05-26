@@ -22,10 +22,10 @@ Field machine (macOS)
         └── IHV-UPLOAD
               ↓  nightly aws s3 sync (com.ihv.nightly-upload)
   S3 bucket  s3://ihv-cenic/IHV_UPLOAD/
-        ↓  nightly rclone sync (02:00 UTC)
+        ↓  nightly rclone sync of IHV_UPLOAD/ (02:00 UTC)
   CephFS PVC (ihv-data-cephfs, 5 TiB, RWX)
         ↓  JupyterHub shared read-only mount
-  /home/shared/ihv-data
+  /home/shared/ihv-data/IHV_UPLOAD
 ```
 
 The current backup source is `/Volumes/ihv-cenic-nvme/IHV-UPLOAD` on the external
@@ -33,23 +33,24 @@ The current backup source is `/Volumes/ihv-cenic-nvme/IHV-UPLOAD` on the externa
 syncing to S3 even when `LOCAL_DIR` points at a subdirectory within that volume. The device
 identifier check is opt-in via `EXPECTED_VOLUME_DEVICE`; the default guard is the mounted
 volume name unless `SKIP_VOLUME_CHECK=1` is set. When `S3_PREFIX` is unset or blank, the script
-preserves the historical destination prefix and writes into `s3://ihv-cenic/IHV_UPLOAD/`.
-During cutover, keep the existing Nextcloud mirror flow active until the S3 upload path is
-verified.
+preserves the historical destination prefix and writes into `s3://ihv-cenic/IHV_UPLOAD/`. The
+cluster-side `ihv-s3-to-cephfs-nightly` CronJob now mirrors that same `IHV_UPLOAD/` prefix into
+`/home/shared/ihv-data/IHV_UPLOAD/` on CephFS instead of walking the entire bucket. During
+cutover, keep the existing Nextcloud mirror flow active until the S3 upload path is verified.
 
 ---
 
 ## Kubernetes manifests (`storage/k8s/`)
 
-| File                                     | Purpose                                             |
-| ---------------------------------------- | --------------------------------------------------- |
-| `ihv-data-cephfs-pvc.yaml`               | 5 TiB RWX CephFS PVC (`ihv-data-cephfs`)            |
-| `cephfs-webdav.yaml`                     | rclone WebDAV server exposing the PVC over HTTPS    |
-| `cephfs-webdav-credentials.yaml.example` | Credential secret scaffold (copy → fill → apply)    |
-| `s3-to-cephfs-cronjob.yaml`              | Nightly S3 → CephFS CronJob and its Lease-lock RBAC |
-| `notebook-cephfs-pvc.yaml`               | 100 GiB CephFS PVC for JupyterHub notebooks         |
-| `notebook-cephfs-transfer-pod.yaml`      | Helper pod that mounts notebook PVC at `/pvc`       |
-| `storage-copy-pod.yaml`                  | Ephemeral pod for ad-hoc data copies between PVCs   |
+| File                                     | Purpose                                                       |
+| ---------------------------------------- | ------------------------------------------------------------- |
+| `ihv-data-cephfs-pvc.yaml`               | 5 TiB RWX CephFS PVC (`ihv-data-cephfs`)                      |
+| `cephfs-webdav.yaml`                     | rclone WebDAV server exposing the PVC over HTTPS              |
+| `cephfs-webdav-credentials.yaml.example` | Credential secret scaffold (copy → fill → apply)              |
+| `s3-to-cephfs-cronjob.yaml`              | Nightly `IHV_UPLOAD/` S3 → CephFS CronJob and Lease-lock RBAC |
+| `notebook-cephfs-pvc.yaml`               | 100 GiB CephFS PVC for JupyterHub notebooks                   |
+| `notebook-cephfs-transfer-pod.yaml`      | Helper pod that mounts notebook PVC at `/pvc`                 |
+| `storage-copy-pod.yaml`                  | Ephemeral pod for ad-hoc data copies between PVCs             |
 
 ### One-time cluster setup
 
@@ -143,9 +144,10 @@ Generates `BLOCKS/{block_id}/{yyyy-mm-dd}/images/` directory prefixes from the G
 
 ### Transitional Nextcloud mirror
 
-The current backup machine still writes through Nextcloud, so
-`mcp/k8s/nextcloud-mirror-cronjob.yaml` remains active until the local S3 backup path is
-verified. You can trigger the existing mirror path manually with:
+The legacy Nextcloud → S3 CronJob has now been suspended in-cluster after the local → S3 path
+was verified. Keep `mcp/k8s/nextcloud-mirror-cronjob.yaml` in the repo and the cluster object
+suspended for a short overlap window before final deletion. You can still trigger the existing
+mirror path manually with:
 
 ```bash
 storage/scripts/trigger_nextcloud_mirror_now.sh

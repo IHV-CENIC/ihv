@@ -3,8 +3,8 @@
 # Mounts the CephFS PVC at /data and uses rclone sync to pull S3 contents into CephFS.
 # This is the cluster-side mirror for the local → S3 → CephFS backup path.
 #
-# Source:      s3://<S3_BUCKET>/  (full sync)
-# Destination: /data/  (ihv-data-cephfs PVC; preserve paths from S3 root)
+# Source:      s3://<S3_BUCKET>/<S3_PREFIX>/  (default: IHV_UPLOAD)
+# Destination: /data/<S3_PREFIX>/  (ihv-data-cephfs PVC; preserve paths from S3 root)
 #
 # Secrets expected in namespace ihv-cenic:
 # - s3-credentials (all keys injected via envFrom):
@@ -12,6 +12,7 @@
 #     AWS_SECRET_ACCESS_KEY
 #     S3_ENDPOINT_URL
 #     S3_BUCKET  (optional; defaults to ihv-cenic if absent from secret)
+#     S3_PREFIX  (optional; defaults to IHV_UPLOAD if absent from secret)
 #
 # Manual trigger: storage/scripts/trigger_s3_to_cephfs_now.sh
 #
@@ -259,9 +260,20 @@ spec:
                   trap record_exit_status EXIT
 
                   : "${S3_BUCKET:=ihv-cenic}"
+                  : "${S3_PREFIX:=IHV_UPLOAD}"
                   : "${S3_ENDPOINT_URL:?Missing S3_ENDPOINT_URL}"
                   : "${AWS_ACCESS_KEY_ID:?Missing AWS_ACCESS_KEY_ID}"
                   : "${AWS_SECRET_ACCESS_KEY:?Missing AWS_SECRET_ACCESS_KEY}"
+
+                  s3_prefix="${S3_PREFIX#/}"
+                  s3_prefix="${s3_prefix%/}"
+                  if [ -n "${s3_prefix}" ]; then
+                    src="s3src:${S3_BUCKET}/${s3_prefix}/"
+                    dst="/data/${s3_prefix}/"
+                  else
+                    src="s3src:${S3_BUCKET}/"
+                    dst="/data/"
+                  fi
 
                   cat > /tmp/rclone.conf <<EOF
                   [s3src]
@@ -274,21 +286,21 @@ spec:
                   no_check_bucket = true
                   EOF
 
-                  echo "Starting S3 → CephFS sync: s3://${S3_BUCKET}/ → /data/ ..."
-                  rclone sync "s3src:${S3_BUCKET}/" /data/ \
+                  echo "Starting S3 → CephFS sync: ${src} → ${dst} ..."
+                  rclone sync "${src}" "${dst}" \
                     --config /tmp/rclone.conf \
                     --log-level INFO \
                     --stats-log-level NOTICE \
-                    --fast-list \
-                    --checkers 32 \
-                    --transfers 16 \
+                    --checkers 8 \
+                    --transfers 4 \
                     --retries 10 \
                     --low-level-retries 20 \
                     --contimeout 30s \
                     --timeout 10m \
                     --stats 30s \
                     --stats-one-line \
-                    --exclude ".DS_Store"
+                    --exclude ".DS_Store" \
+                    --exclude ".sync_*.db*"
 
                   echo "Sync complete."
               volumeMounts:

@@ -148,14 +148,10 @@ def _file_records(
     sidecar_loader: SidecarLoader,
 ) -> list[dict[str, Any]]:
     sidecar_keys = {
-        item.key
-        for item in objects
-        if _extension(item.relative_path) in SIDECAR_EXTENSIONS
+        item.key for item in objects if _extension(item.relative_path) in SIDECAR_EXTENSIONS
     }
     media_keys = {
-        item.key
-        for item in objects
-        if _extension(item.relative_path) in MEDIA_EXTENSIONS
+        item.key for item in objects if _extension(item.relative_path) in MEDIA_EXTENSIONS
     }
     return [
         _file_record(
