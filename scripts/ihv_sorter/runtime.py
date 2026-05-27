@@ -16,7 +16,8 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
-from ihv_sorter.subprocess_helpers import run_text_command
+from ihv.subprocess_helpers import run_text_command
+from map.ingestion.s3_scanner import parse_s3_uri
 from ihv_sorter.models import ExiftoolRuntime, S3Context, SorterInputContext
 from ihv_sorter.reporting_paths import current_report_date
 
@@ -61,33 +62,6 @@ def iso_utc_from_mtime(mtime_seconds: float) -> str:
         The timestamp formatted as an ISO-8601 UTC string.
     """
     return dt.datetime.fromtimestamp(mtime_seconds, tz=dt.timezone.utc).isoformat()
-
-
-def parse_s3_uri(uri: str) -> tuple[str, str]:
-    """Parse an ``s3://`` URI into bucket and prefix components.
-
-    Args:
-        uri: S3 URI to parse.
-
-    Returns:
-        A ``(bucket, prefix)`` tuple.
-
-    Raises:
-        ValueError: If the URI is not an S3 URI or is missing a bucket name.
-    """
-    value = uri.strip()
-    if not value.lower().startswith("s3://"):
-        raise ValueError(f"Not an s3:// URI: {uri}")
-    body = value[5:]
-    if "/" in body:
-        bucket, prefix = body.split("/", 1)
-    else:
-        bucket, prefix = body, ""
-    bucket = bucket.strip()
-    prefix = prefix.strip("/")
-    if not bucket:
-        raise ValueError(f"Missing bucket in S3 URI: {uri}")
-    return bucket, prefix
 
 
 def aws_cli_base_cmd(endpoint_url: str | None) -> list[str]:

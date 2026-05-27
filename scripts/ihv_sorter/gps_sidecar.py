@@ -20,7 +20,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import TypeVar
 
-from ihv_sorter.subprocess_helpers import run_text_command
+from ihv.subprocess_helpers import run_text_command
 from ihv_sorter.gps_parsing import parse_points_file
 
 VIDEO_EXTS = {".mp4", ".mov", ".m4v", ".insv", ".avi", ".mkv"}

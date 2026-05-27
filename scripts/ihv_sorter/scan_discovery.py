@@ -11,7 +11,7 @@ import subprocess
 from pathlib import Path
 from importlib import import_module
 
-from ihv_sorter.subprocess_helpers import run_text_command
+from ihv.subprocess_helpers import run_text_command
 from .models import MediaSet, S3Context
 
 # Load the sibling discovery helpers through the package loader so this module remains

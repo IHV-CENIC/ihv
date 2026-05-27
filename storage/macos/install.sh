@@ -2,7 +2,7 @@
 # Install IHV macOS LaunchAgents on the field upload machine.
 #
 # Sets up:
-#   com.ihv.s3-mount     — mounts s3://ihv-cenic at ~/mnt/ihv-s3 on login (r/w via rclone)
+#   com.ihv.s3-mount     — mounts s3://ihv-s3 at /Volumes/ihv-s3 on login (r/w via rclone)
 #   com.ihv.cephfs-mount — mounts CephFS WebDAV at ~/mnt/ihv-cephfs on login (r/w via rclone)
 #   com.ihv.nightly-upload — backs up /Volumes/ihv-cenic-nvme/IHV-UPLOAD to S3 at 02:00
 #
@@ -26,6 +26,27 @@ agent_dir="${HOME}/Library/LaunchAgents"
 logs_dir="${HOME}/Library/Logs/ihv"
 scripts_dir="${HOME}/Library/Scripts/ihv"
 env_file="${HOME}/.config/ihv/upload.env"
+user_name="$(id -un)"
+group_name="$(id -gn)"
+
+ensure_mount_point() {
+    local mount_point="$1"
+
+    if mkdir -p "${mount_point}" 2>/dev/null; then
+        return 0
+    fi
+
+    if [[ "${mount_point}" == /Volumes/* ]]; then
+        echo "Creating /Volumes mount point with sudo: ${mount_point}"
+        sudo mkdir -p "${mount_point}"
+        sudo chown "${user_name}:${group_name}" "${mount_point}"
+        sudo chmod 755 "${mount_point}"
+        return 0
+    fi
+
+    echo "ERROR: Failed to create mount point: ${mount_point}" >&2
+    return 1
+}
 
 # ---------------------------------------------------------------------------
 # 1. Prerequisites check
@@ -46,7 +67,6 @@ fi
 # 2. Create directories
 # ---------------------------------------------------------------------------
 mkdir -p "${agent_dir}" "${logs_dir}" "${scripts_dir}" \
-         "${HOME}/mnt/ihv-s3" "${HOME}/mnt/ihv-cephfs" \
          "$(dirname "${env_file}")"
 
 # ---------------------------------------------------------------------------
@@ -60,7 +80,7 @@ if [[ ! -f "${env_file}" ]]; then
 # Required for S3 upload and mount:
 AWS_ACCESS_KEY_ID=
 AWS_SECRET_ACCESS_KEY=
-S3_BUCKET=ihv-cenic
+S3_BUCKET=ihv-s3
 S3_ENDPOINT_URL=https://s3-west.nrp-nautilus.io
 
 # Local backup source and S3 destination:
@@ -71,7 +91,7 @@ EXPECTED_VOLUME_NAME=ihv-cenic-nvme  # volume name guard (disk identifiers can c
 # EXPECTED_VOLUME_DEVICE=   # uncomment and set if you also want to pin the disk identifier
 
 # S3 mount options:
-# IHV_MOUNT_POINT=${HOME}/mnt/ihv-s3   # uncomment to override mount point
+# IHV_MOUNT_POINT=/Volumes/ihv-s3   # uncomment to override mount point
 
 # CephFS WebDAV mount (com.ihv.cephfs-mount):
 # Set the values from storage/k8s/cephfs-webdav-credentials.yaml
@@ -87,6 +107,18 @@ EOF
 else
     echo "Existing env file found: ${env_file} (not modified)"
 fi
+
+# shellcheck disable=SC1090
+source "${env_file}"
+
+S3_BUCKET="${S3_BUCKET:-ihv-s3}"
+s3_mount_point="${IHV_MOUNT_POINT:-/Volumes/${S3_BUCKET}}"
+cephfs_mount_point="${CEPHFS_MOUNT_POINT:-${HOME}/mnt/ihv-cephfs}"
+local_dir="${LOCAL_DIR:-/Volumes/ihv-cenic-nvme/IHV-UPLOAD}"
+s3_prefix="${S3_PREFIX:-IHV_UPLOAD}"
+
+ensure_mount_point "${s3_mount_point}"
+ensure_mount_point "${cephfs_mount_point}"
 
 # ---------------------------------------------------------------------------
 # 4. Copy LaunchAgent helper scripts to ~/Library/Scripts/ihv (outside
@@ -141,9 +173,9 @@ cat <<EOF
 Installation complete.
 
 Agents installed:
-  com.ihv.s3-mount     — mounts s3://${S3_BUCKET:-ihv-cenic} → ~/mnt/ihv-s3 at login
-  com.ihv.cephfs-mount — mounts CephFS WebDAV → ~/mnt/ihv-cephfs at login
-    com.ihv.nightly-upload — backs up ${LOCAL_DIR:-/Volumes/ihv-cenic-nvme/IHV-UPLOAD} → s3://${S3_BUCKET:-ihv-cenic}/${S3_PREFIX:-IHV_UPLOAD}/ nightly
+    com.ihv.s3-mount     — mounts s3://${S3_BUCKET} → ${s3_mount_point} at login
+    com.ihv.cephfs-mount — mounts CephFS WebDAV → ${cephfs_mount_point} at login
+    com.ihv.nightly-upload — backs up ${local_dir} → s3://${S3_BUCKET}/${s3_prefix}/ nightly
 
 Next steps:
   1. Edit credentials and paths:

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Mount s3://ihv-cenic at ~/mnt/ihv-s3 (r/w) via rclone.
+# Mount s3://ihv-s3 at /Volumes/ihv-s3 (r/w) via rclone.
 #
 # Called by the com.ihv.s3-mount LaunchAgent.  Credentials and mount
 # configuration are sourced from ~/.config/ihv/upload.env.
@@ -7,9 +7,9 @@
 # Env vars read from ~/.config/ihv/upload.env (all optional with sensible defaults):
 #   AWS_ACCESS_KEY_ID        — S3 access key (required for auth)
 #   AWS_SECRET_ACCESS_KEY    — S3 secret key (required for auth)
-#   S3_BUCKET                — bucket name (default: ihv-cenic)
+#   S3_BUCKET                — bucket name (default: ihv-s3)
 #   S3_ENDPOINT_URL          — Ceph endpoint (default: https://s3-west.nrp-nautilus.io)
-#   IHV_MOUNT_POINT          — local mount directory (default: ~/mnt/ihv-s3)
+#   IHV_MOUNT_POINT          — local mount directory (default: /Volumes/<S3_BUCKET>)
 #
 # Prerequisites: macFUSE (https://osxfuse.github.io) and rclone (brew install rclone).
 
@@ -24,9 +24,11 @@ if [[ -f "${ENV_FILE}" ]]; then
     source "${ENV_FILE}"
 fi
 
-S3_BUCKET="${S3_BUCKET:-ihv-cenic}"
+S3_BUCKET="${S3_BUCKET:-ihv-s3}"
 S3_ENDPOINT_URL="${S3_ENDPOINT_URL:-https://s3-west.nrp-nautilus.io}"
-MOUNT_POINT="${IHV_MOUNT_POINT:-${HOME}/mnt/ihv-s3}"
+MOUNT_POINT="${IHV_MOUNT_POINT:-/Volumes/${S3_BUCKET}}"
+USER_NAME="$(id -un)"
+GROUP_NAME="$(id -gn)"
 
 if ! command -v rclone >/dev/null 2>&1; then
     echo "rclone not found. Install with: brew install rclone" >&2
@@ -34,7 +36,19 @@ if ! command -v rclone >/dev/null 2>&1; then
 fi
 
 # Create mount point directory if absent.
-mkdir -p "${MOUNT_POINT}"
+if [[ ! -d "${MOUNT_POINT}" ]]; then
+    if mkdir -p "${MOUNT_POINT}" 2>/dev/null; then
+        :
+    elif [[ "${MOUNT_POINT}" == /Volumes/* ]]; then
+        echo "Mount point ${MOUNT_POINT} is missing and launchd cannot create it under /Volumes without prior provisioning." >&2
+        echo "Run storage/macos/install.sh again or create it once with:" >&2
+        echo "  sudo mkdir -p \"${MOUNT_POINT}\" && sudo chown \"${USER_NAME}:${GROUP_NAME}\" \"${MOUNT_POINT}\"" >&2
+        exit 1
+    else
+        echo "Failed to create mount point: ${MOUNT_POINT}" >&2
+        exit 1
+    fi
+fi
 
 # If a previous mount is lingering (e.g. after a crash), force-unmount it so
 # the fresh rclone mount can take over.
@@ -60,7 +74,7 @@ export RCLONE_S3_ENDPOINT="${S3_ENDPOINT_URL}"
 exec rclone mount \
     ":s3:${S3_BUCKET}" \
     "${MOUNT_POINT}" \
-    --volname "ihv-s3" \
+    --volname "${S3_BUCKET}" \
     --vfs-cache-mode writes \
     --vfs-cache-max-size 2G \
     --vfs-write-back 5s \

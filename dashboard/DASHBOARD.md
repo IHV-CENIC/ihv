@@ -45,33 +45,59 @@ database.
     - [x] Generate the new dashboard from the live `Soil Sensors` schema captured at
           `tmp/soil_sensors_live.json` plus the live tenant telemetry inventory in
           `tmp/thingsboard_telemetry_keys.json`
+    - [x] Create `dashboard/thingsboard/soil_sensors_by_block.json` by reusing the live
+          `Soil Sensors` widget schema and regrouping those widgets by the canonical block
+          order in `dashboard/device_block_map.json`
+    - [x] Update `dashboard/thingsboard/soil_sensors_by_block.json` so it renders one graph per
+          block with all sensor datasources for that block merged into the same widget, and
+          update the live `Soil Sensors by Block` dashboard in place at
+          `0f2c97f0-5981-11f1-8f07-39f8212df08f`
+    - [x] Preserve the live `Soil Sensors by Block` widget layout on regeneration, remove the
+          matric series from that dashboard, and add quad soil sensors so the live/tracked
+          dashboard now covers `P`, `Cc`, `B North`, `F`, and `Ca` while dropping `I`
+    - [x] Combine the `Ca` and `Cc` soil graphs into one `Ca-Cc` widget so the live/tracked
+          `Soil Sensors by Block` dashboard now renders four widgets: `P`, `Ca-Cc`, `B North`,
+          and `F`
+    - [x] Create `dashboard/thingsboard/soil_matric_co2_by_block_slope.json` with fixed soil,
+          matric, and CO2 metric columns, grouped by canonical block/slope pairs from
+          `dashboard/device_block_map.json`
+    - [x] Reshape `dashboard/thingsboard/soil_matric_co2_by_block_slope.json` to mirror the
+          `Soil Sensors by Block` layout style: one grouped widget per block-group/slope pair,
+          with eight widgets total (`B North`, `F`, `Ca-Cc`, and `P`, each split into `upslope`
+          and `downslope`)
+    - [x] Remove CO2 series from `dashboard/thingsboard/soil_matric_co2_by_block_slope.json` so
+          the grouped block/slope widgets stay on the soil/matric scale; CO2 will move to a
+          separate dashboard later
+    - [x] Import `dashboard/thingsboard/soil_sensors_by_block.json` into the live tenant as
+          `Soil Sensors by Block` (`0f2c97f0-5981-11f1-8f07-39f8212df08f`) and verify the live
+          export still matches the tracked JSON on repo-controlled fields
+    - [x] Import `dashboard/thingsboard/soil_matric_co2_by_block_slope.json` into the live
+          tenant as `Soil, Matric, and CO2 by Block/Slope`
+          (`0f8cb950-5981-11f1-8f07-39f8212df08f`) and verify the live export still matches the
+          tracked JSON on repo-controlled fields
       - [x] Generate `dashboard/device_block_map.json` from `GIS/IHV Sensors - Sheet1.csv` plus
             live ThingsBoard `dev_eui` attributes so future dashboards can group devices by
             vineyard block without rejoining the GIS sheet by hand
       - [x] Add `tmp/sync_thingsboard_device_blocks.py` so the normalized block map can be
             written back into ThingsBoard as `SERVER_SCOPE` device attributes before
-            block-aware dashboard work
-    - [ ] Import `dashboard/thingsboard/device_health.json` into the live tenant and validate
-          widget readability once dashboard write access is confirmed
-      - [/] Propagate updated `GIS/IHV Sensors.csv` metadata (`label`, `slope`, confirmed
-        `block`) into ThingsBoard and InfluxDB - Updated `GIS/IHV Sensors.csv` now carries
-        per-device `Block`, `Label`, and `Slope` columns with complete data for all
-        instrumented sensors.
+            block-aware dashboard work - [x] Import `dashboard/thingsboard/device_health.json`
+            into the live tenant and validate widget readability once dashboard write access is
+            confirmed - [x] Propagate updated `GIS/IHV Sensors.csv` metadata (`label`, `slope`,
+            confirmed `block`) into ThingsBoard and InfluxDB - Updated `GIS/IHV Sensors.csv`
+            now carries per-device `Block`, `Label`, and `Slope` columns with complete data for
+            all instrumented sensors.
     - Options analysis:
 
       **ThingsBoard (easiest, highest value now):**
       1. **Extend the existing attribute-sync pipeline** _(implemented)_ —
          `generate_device_block_map.py` now reads `Label` and `Slope` and includes them in
          `dashboard/device_block_map.json`; `sync_thingsboard_device_blocks.py` now writes
-         `label` and `slope` as additional `SERVER_SCOPE` attributes alongside `block` and
-         `block_kind`. Regenerate the map (requires live ThingsBoard) then re-run sync with
-         `--apply`. Dashboard widgets can reference `${label}` in titles/legends.
-
-      2. **Set the ThingsBoard device `label` field** _(follow-up option)_ — ThingsBoard
-         devices have a first-class `label` property (distinct from `name`) that surfaces as
-         `${entityLabel}` in widget templates. Setting each device's `label` to its CSV `Label`
-         value via `PUT /api/device/{id}` provides native label support without relying on a
-         custom attribute. This is the cleanest route for human-readable widget legends.
+         `slope` as a `SERVER_SCOPE` attribute alongside `block` and the canonical location
+         fields, removes omitted managed keys when the mapping no longer supplies them, and
+         updates the device entity `label`. Regenerate the map (requires live ThingsBoard) then
+         re-run sync with `--apply`. Dashboard widgets can reference `${entityLabel}` in
+         titles/legends because the sync updates the real ThingsBoard device `label` field via
+         `POST /api/device` with the full device entity payload.
 
       **InfluxDB (choose one or combine):** 3. **Static `device_meta` bucket with Flux join**
       _(recommended for immediate value)_ — Write a one-time `device_meta` measurement to
@@ -91,13 +117,13 @@ database.
       and does not scale.
 
     - [x] Update `generate_device_block_map.py` and `sync_thingsboard_device_blocks.py` to read
-          `label`/`slope` from the updated CSV and sync them as `SERVER_SCOPE` attributes
+          `label`/`slope` from the updated CSV, sync `slope` as a `SERVER_SCOPE` attribute, and
+          set the device entity `label`
     - [x] Regenerate `dashboard/device_block_map.json` against the live tenant once ThingsBoard
           credentials are available (re-run `tmp/generate_device_block_map.py`)
-    - [ ] Re-run `tmp/sync_thingsboard_device_blocks.py --apply` after regenerating the map to
-          write `label`, `slope`, and refreshed `block` into ThingsBoard `SERVER_SCOPE`
-    - [ ] Optionally: set each device's ThingsBoard `label` field to its `label` value for
-          native `${entityLabel}` support in widget templates
+    - [x] Re-run `tmp/sync_thingsboard_device_blocks.py --apply` after regenerating the map to
+          write refreshed `block`, `slope`, coordinates, legacy-key cleanup, managed-key
+          cleanup, and device entity labels into ThingsBoard
     - [ ] Optionally: create `tmp/write_influxdb_device_meta.py` to write a static
           `device_meta` bucket entry per device, enabling Flux `join()` enrichment on
           historical time-series without pipeline changes

@@ -35,8 +35,7 @@ identifier check is opt-in via `EXPECTED_VOLUME_DEVICE`; the default guard is th
 volume name unless `SKIP_VOLUME_CHECK=1` is set. When `S3_PREFIX` is unset or blank, the script
 preserves the historical destination prefix and writes into `s3://ihv-cenic/IHV_UPLOAD/`. The
 cluster-side `ihv-s3-to-cephfs-nightly` CronJob now mirrors that same `IHV_UPLOAD/` prefix into
-`/home/shared/ihv-data/IHV_UPLOAD/` on CephFS instead of walking the entire bucket. During
-cutover, keep the existing Nextcloud mirror flow active until the S3 upload path is verified.
+`/home/shared/ihv-data/IHV_UPLOAD/` on CephFS instead of walking the entire bucket.
 
 ---
 
@@ -91,8 +90,13 @@ export AWS_SECRET_ACCESS_KEY='...'
 ./storage/scripts/mount_s3_local.sh --mode root --use-rclone
 
 # Unmount
-./storage/scripts/unmount_s3_local.sh ~/mnt/ihv-cenic
+./storage/scripts/unmount_s3_local.sh /Volumes/ihv-cenic
 ```
+
+On macOS these S3 mounts now default to `/Volumes/<bucket>` so Finder treats them like normal
+volumes. The first mount may prompt for `sudo` once so the script can provision the mountpoint
+directory under `/Volumes`; Linux keeps the existing `~/mnt/<bucket>` default. Use
+`open /Volumes/ihv-cenic` (or the path printed by the script) to jump to the mounted bucket.
 
 `mount_s3_local.sh` is the operator-facing entrypoint. Backend-specific logic lives in
 `mount_s3_rclone.sh` and `mount_s3_s3fs.sh`.
@@ -129,7 +133,7 @@ local sync metadata files matching `.sync_*.db*`.
 ./storage/scripts/trigger_s3_to_cephfs_now.sh
 ```
 
-Creates an ad-hoc K8s Job from the CronJob spec and tails its logs.
+Creates an ad-hoc K8s Job from the CronJob spec and prints the follow-logs command.
 
 ### Block prefix helpers
 
@@ -142,19 +146,6 @@ Generates `BLOCKS/{block_id}/{yyyy-mm-dd}/images/` directory prefixes from the G
 
 ---
 
-### Transitional Nextcloud mirror
-
-The legacy Nextcloud → S3 CronJob has now been suspended in-cluster after the local → S3 path
-was verified. Keep `mcp/k8s/nextcloud-mirror-cronjob.yaml` in the repo and the cluster object
-suspended for a short overlap window before final deletion. You can still trigger the existing
-mirror path manually with:
-
-```bash
-storage/scripts/trigger_nextcloud_mirror_now.sh
-```
-
----
-
 ## macOS LaunchAgents (`storage/macos/`)
 
 Automounts S3 and CephFS on login on the backup Mac and installs the nightly local-volume S3
@@ -163,7 +154,7 @@ backup agent.
 | File                               | Purpose                                                                                        |
 | ---------------------------------- | ---------------------------------------------------------------------------------------------- |
 | `install.sh`                       | One-time installer — renders plists, installs LaunchAgents, creates `~/.config/ihv/upload.env` |
-| `com.ihv.s3-mount.plist.tpl`       | Mounts `s3://ihv-cenic` at `~/mnt/ihv-s3` on login                                             |
+| `com.ihv.s3-mount.plist.tpl`       | Mounts `s3://ihv-cenic` at `/Volumes/ihv-cenic` on login                                       |
 | `com.ihv.cephfs-mount.plist.tpl`   | Mounts CephFS WebDAV at `~/mnt/ihv-cephfs` on login                                            |
 | `com.ihv.nightly-upload.plist.tpl` | Backs up `/Volumes/ihv-cenic-nvme/IHV-UPLOAD` to `s3://ihv-cenic/IHV_UPLOAD/` nightly          |
 | `run-s3-mount.sh`                  | Called by the s3-mount LaunchAgent                                                             |
@@ -180,6 +171,9 @@ launchctl kickstart -k gui/$(id -u)/com.ihv.s3-mount
 launchctl kickstart -k gui/$(id -u)/com.ihv.cephfs-mount
 launchctl kickstart -k gui/$(id -u)/com.ihv.nightly-upload
 ```
+
+`storage/macos/install.sh` provisions `/Volumes/ihv-cenic` for the S3 LaunchAgent and may ask
+for `sudo` once so launchd can reuse that standard mountpoint on later logins.
 
 Prerequisites:
 

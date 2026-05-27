@@ -69,9 +69,8 @@ The primary field-data path is local -> S3 -> CephFS:
    `ihv-data-cephfs` PVC at `/home/shared/ihv-data/IHV_UPLOAD`.
 3. Cluster workloads and JupyterHub users read field data from CephFS.
 
-During cutover, the existing local -> Nextcloud -> S3 mirror remains active until the direct S3
-upload path is verified. Use [storage/README.md](storage/README.md) for setup, LaunchAgents,
-manual sync commands, and recovery notes.
+Use [storage/README.md](storage/README.md) for setup, LaunchAgents, manual sync commands, and
+recovery notes.
 
 ## Common Commands
 

@@ -41,6 +41,50 @@ EOF
 	chmod 600 "${config_path}"
 }
 
+default_bucket_mount_root() {
+	if [[ "$OSTYPE" == "darwin"* ]]; then
+		printf '/Volumes/%s' "${S3_BUCKET}"
+	else
+		printf '%s/mnt/%s' "${HOME}" "${S3_BUCKET}"
+	fi
+}
+
+ensure_mount_point_exists() {
+	local mount_path="$1"
+	local group_name
+
+	if [[ -d "${mount_path}" ]]; then
+		return 0
+	fi
+
+	if mkdir -p "${mount_path}" 2>/dev/null; then
+		return 0
+	fi
+
+	if [[ "$OSTYPE" == "darwin"* && "${mount_path}" == /Volumes/* ]] && command -v sudo >/dev/null 2>&1; then
+		group_name="$(id -gn)"
+		echo "Creating mount point with sudo: ${mount_path}" >&2
+		sudo mkdir -p "${mount_path}"
+		sudo chown "${USER}:${group_name}" "${mount_path}"
+		return 0
+	fi
+
+	echo "ERROR: Failed to create mount point: ${mount_path}" >&2
+	if [[ "$OSTYPE" == "darwin"* && "${mount_path}" == /Volumes/* ]]; then
+		echo "Create it once with:" >&2
+		echo "  sudo mkdir -p \"${mount_path}\" && sudo chown \"${USER}:$(id -gn)\" \"${mount_path}\"" >&2
+	fi
+	return 1
+}
+
+resolve_rclone_config_path() {
+	local config_dir
+
+	config_dir="${HOME}/.config/ihv"
+	mkdir -p "${config_dir}"
+	printf '%s/rclone-s3-%s.conf' "${config_dir}" "${S3_BUCKET}"
+}
+
 # run_rclone_mount_command runs an rclone mount command and surfaces a human-readable error
 # for the common macOS Homebrew build limitation before printing raw rclone stderr.
 run_rclone_mount_command() {
@@ -61,6 +105,19 @@ run_rclone_mount_command() {
 	rm -f "${tmp_err}"
 }
 
+print_macos_mount_note() {
+	local mount_path="$1"
+
+	if [[ "$OSTYPE" == "darwin"* ]]; then
+		if [[ "${mount_path}" == /Volumes/* ]]; then
+			echo "macOS note: this macFUSE mount uses the standard /Volumes path and should appear in Finder." >&2
+		else
+			echo "macOS note: this macFUSE mount lives at ${mount_path}; Finder may not show it as a separate volume because it is not mounted under /Volumes." >&2
+		fi
+		echo "Open it with: open ${mount_path}" >&2
+	fi
+}
+
 # mount_import_export_with_rclone mounts S3_PREFIX_IN at MOUNT_IMPORT (read-only by default)
 # and S3_PREFIX_OUT at MOUNT_EXPORT using separate rclone FUSE mount processes.
 mount_import_export_with_rclone() {
@@ -69,12 +126,13 @@ mount_import_export_with_rclone() {
 	local -a import_cache_flags export_cache_flags import_ro_flags
 	local -a mount_import_cmd mount_export_cmd daemon_flags
 
-	: "${MOUNT_ROOT:=${HOME}/mnt/ihv-cenic}"
+	: "${MOUNT_ROOT:=$(default_bucket_mount_root)}"
 	: "${MOUNT_IMPORT:=${MOUNT_ROOT}/import}"
 	: "${MOUNT_EXPORT:=${MOUNT_ROOT}/export}"
 	: "${IMPORT_READONLY:=1}"
 
-	mkdir -p "${MOUNT_IMPORT}" "${MOUNT_EXPORT}"
+	ensure_mount_point_exists "${MOUNT_IMPORT}"
+	ensure_mount_point_exists "${MOUNT_EXPORT}"
 
 	prefix_in="${S3_PREFIX_IN:-}"
 	prefix_out="${S3_PREFIX_OUT:-}"
@@ -90,7 +148,7 @@ mount_import_export_with_rclone() {
 
 	require S3_PREFIX_OUT
 
-	rclone_config="${MOUNT_ROOT}/.rclone.conf"
+	rclone_config="$(resolve_rclone_config_path)"
 	write_rclone_config "${rclone_config}"
 
 	common_mount_flags=(
@@ -174,20 +232,20 @@ mount_import_export_with_rclone() {
 	echo "[OK] Mounted." >&2
 	echo "Import mounted at: ${MOUNT_IMPORT}" >&2
 	echo "Export mounted at: ${MOUNT_EXPORT}" >&2
+	print_macos_mount_note "${MOUNT_ROOT}"
 }
 
 # mount_root_with_rclone mounts the full S3_BUCKET at MOUNT_POINT using a single rclone
 # FUSE mount process with full VFS caching enabled.
 mount_root_with_rclone() {
-	local rclone_config_dir rclone_config src
+	local rclone_config src
 	local -a root_volname_flags root_mount_cmd
 
-	: "${MOUNT_POINT:=${HOME}/mnt/ihv-cenic}"
+	: "${MOUNT_POINT:=$(default_bucket_mount_root)}"
 
-	mkdir -p "${MOUNT_POINT}"
+	ensure_mount_point_exists "${MOUNT_POINT}"
 
-	rclone_config_dir="$(cd "$(dirname "${MOUNT_POINT}")" && pwd)"
-	rclone_config="${rclone_config_dir}/.rclone.conf"
+	rclone_config="$(resolve_rclone_config_path)"
 	write_rclone_config "${rclone_config}"
 
 	src="nautilus:${S3_BUCKET%/}"
@@ -220,6 +278,7 @@ mount_root_with_rclone() {
 	run_rclone_mount_command "${root_mount_cmd[@]}"
 
 	echo "[OK] Mounted bucket at: ${MOUNT_POINT}" >&2
+	print_macos_mount_note "${MOUNT_POINT}"
 }
 
 # mount_with_rclone dispatches to the appropriate rclone mount helper based on mode:

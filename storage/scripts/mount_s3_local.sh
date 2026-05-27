@@ -21,7 +21,7 @@ set -euo pipefail
 #   RCLONE_ATTR_TIMEOUT   (default: 1m)
 #
 # Root mode options:
-#   MOUNT_POINT       (default: ~/mnt/ihv-cenic)
+#   MOUNT_POINT       (default: /Volumes/<S3_BUCKET> on macOS; ~/mnt/<S3_BUCKET> on Linux)
 #   MOUNT_VOLNAME     (macOS only; default: S3_BUCKET for root mode)
 #   MOUNT_IMPORT_VOLNAME (macOS only; default: <S3_BUCKET>-import)
 #   MOUNT_EXPORT_VOLNAME (macOS only; default: <S3_BUCKET>-export)
@@ -30,7 +30,7 @@ set -euo pipefail
 # Import/export mode options:
 #   S3_PREFIX_IN
 #   S3_PREFIX_OUT
-#   MOUNT_ROOT        (default: ~/mnt/ihv-cenic)
+#   MOUNT_ROOT        (default: /Volumes/<S3_BUCKET> on macOS; ~/mnt/<S3_BUCKET> on Linux)
 #   MOUNT_IMPORT      (default: $MOUNT_ROOT/import)
 #   MOUNT_EXPORT      (default: $MOUNT_ROOT/export)
 #   IMPORT_READONLY   (default: 1)

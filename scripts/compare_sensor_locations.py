@@ -1,0 +1,67 @@
+#!/usr/bin/env python3
+"""
+Compare ThingsBoard device locations (from device_block_map.json) with canonical KMZ/CSV locations (from GIS/IHV Sensors.csv).
+Reports any mismatches or missing entries.
+"""
+import csv
+import json
+from pathlib import Path
+import re
+
+def parse_latlon(s):
+    if not s:
+        return None, None
+    m = re.match(r"lat=([\d.\-]+), lon=([\d.\-]+)", s)
+    if m:
+        return float(m.group(1)), float(m.group(2))
+    return None, None
+
+def main():
+    repo = Path(__file__).resolve().parents[1]
+    block_map_path = repo / "dashboard" / "device_block_map.json"
+    csv_path = repo / "GIS" / "IHV Sensors.csv"
+
+    with open(block_map_path, "r", encoding="utf-8") as f:
+        block_map = json.load(f)
+    by_device = block_map["by_device_name"]
+
+    csv_devices = {}
+    with open(csv_path, newline='', encoding="utf-8") as f:
+        reader = csv.DictReader(f)
+        for row in reader:
+            name = row["Device Name"].strip()
+            kmz_coords = row.get("kmz coords", "").strip()
+            lat, lon = parse_latlon(kmz_coords)
+            if name:
+                csv_devices[name] = (lat, lon)
+
+    mismatches = []
+    missing_in_csv = []
+    for dev_name, info in by_device.items():
+        lat = info.get("latitude")
+        lon = info.get("longitude")
+        if dev_name not in csv_devices:
+            missing_in_csv.append(dev_name)
+            continue
+        csv_lat, csv_lon = csv_devices[dev_name]
+        if csv_lat is None or csv_lon is None:
+            mismatches.append((dev_name, lat, lon, csv_lat, csv_lon, "CSV missing coords"))
+            continue
+        # Allow small tolerance for float comparison
+        if lat is not None and lon is not None:
+            if abs(lat - csv_lat) > 1e-6 or abs(lon - csv_lon) > 1e-6:
+                mismatches.append((dev_name, lat, lon, csv_lat, csv_lon, "Mismatch"))
+        else:
+            mismatches.append((dev_name, lat, lon, csv_lat, csv_lon, "Block map missing coords"))
+
+    print("=== Missing in CSV ===")
+    for dev in missing_in_csv:
+        print(dev)
+    print("\n=== Location mismatches ===")
+    for dev, lat, lon, csv_lat, csv_lon, reason in mismatches:
+        print(f"{dev}: block_map=({lat}, {lon}), csv=({csv_lat}, {csv_lon}) [{reason}]")
+    if not mismatches and not missing_in_csv:
+        print("All device locations match.")
+
+if __name__ == "__main__":
+    main()

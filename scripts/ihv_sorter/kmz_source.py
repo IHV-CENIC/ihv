@@ -13,7 +13,9 @@ _scripts = Path(__file__).resolve().parents[1]
 if str(_scripts) not in sys.path:
     sys.path.insert(0, str(_scripts))
 
-from ihv_sorter.subprocess_helpers import run_text_command  # noqa: E402
+import ihv_sorter  # noqa: F401, E402
+
+from ihv.subprocess_helpers import run_text_command  # noqa: E402
 
 
 def select_latest_kmz_key(bucket: str, prefix: str, endpoint_url: str | None) -> str:

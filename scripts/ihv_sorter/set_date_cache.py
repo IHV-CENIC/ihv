@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable
 
-from ihv_sorter.subprocess_helpers import run_text_command
+from ihv.subprocess_helpers import run_text_command
 from ihv_sorter.field_extraction import as_dict
 
 METADATA_DATE_TAGS = (

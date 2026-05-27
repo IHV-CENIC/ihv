@@ -2,6 +2,132 @@
 
 ## Unreleased
 
+- **Removed CO2 series from `Soil, Matric, and CO2 by Block/Slope`**: Updated
+  `tmp/generate_soil_matric_co2_by_block_slope_dashboard.py`,
+  `tests/test_generate_soil_matric_co2_by_block_slope_dashboard.py`, and
+  `dashboard/thingsboard/soil_matric_co2_by_block_slope.json` so the dashboard keeps the same
+  eight grouped block/slope widgets but now includes only soil and matric series. Re-imported
+  the dashboard in place as `Soil, Matric, and CO2 by Block/Slope`
+  (`0f8cb950-5981-11f1-8f07-39f8212df08f`) and verified the live export still matches the
+  tracked JSON on the repo-controlled fields.
+
+- **Grouped `Soil, Matric, and CO2 by Block/Slope` into eight block/slope widgets**: Updated
+  `tmp/generate_soil_matric_co2_by_block_slope_dashboard.py`,
+  `tests/test_generate_soil_matric_co2_by_block_slope_dashboard.py`, and
+  `dashboard/thingsboard/soil_matric_co2_by_block_slope.json` so the dashboard now renders one
+  mixed sensor widget per block-group/slope pair instead of separate metric tiles. The layout
+  now follows the tracked `Soil Sensors by Block` dashboard pattern, with grouped widgets for
+  `B North / upslope`, `B North / downslope`, `F / upslope`, `F / downslope`,
+  `Ca-Cc / upslope`, `Ca-Cc / downslope`, `P / upslope`, and `P / downslope`. Re-imported the
+  dashboard in place as `Soil, Matric, and CO2 by Block/Slope`
+  (`0f8cb950-5981-11f1-8f07-39f8212df08f`) and verified the live export still matches the
+  tracked JSON on the repo-controlled fields.
+
+- **Moved the macOS S3 mount workflow onto `/Volumes`**: Updated
+  `storage/scripts/mount_s3_rclone.sh`, `storage/scripts/mount_s3_local.sh`,
+  `storage/scripts/unmount_s3_local.sh`, `storage/macos/run-s3-mount.sh`, and
+  `storage/macos/install.sh` so macOS S3 mounts now default to `/Volumes/<bucket>` for both the
+  manual mount helper and the login LaunchAgent. The rclone helper now keeps its generated
+  config under `~/.config/ihv` instead of the mount parent so `/Volumes` mounts remain
+  writable, and the installer provisions the `/Volumes` mountpoint for launchd. Updated
+  `storage/README.md`, `storage/macos/com.ihv.s3-mount.plist.tpl`, and `TODO.md` to match the
+  new default workflow.
+
+- **Combined `Ca` and `Cc` into one `Ca-Cc` soil widget**: Updated
+  `tmp/generate_soil_sensors_by_block_dashboard.py`,
+  `tests/test_generate_soil_sensors_by_block_dashboard.py`, and
+  `dashboard/thingsboard/soil_sensors_by_block.json` so `Soil Sensors by Block` can merge
+  configured block groups into one rendered widget while still preserving the existing live
+  layout baseline. Re-imported the dashboard in place as `Soil Sensors by Block`
+  (`0f2c97f0-5981-11f1-8f07-39f8212df08f`) and verified the live export still matches the
+  tracked JSON with the four-widget set `P`, `Ca-Cc`, `B North`, and `F`.
+
+- **Preserved the live `Soil Sensors by Block` layout while adding quad soil sensors**: Updated
+  `tmp/generate_soil_sensors_by_block_dashboard.py`,
+  `tests/test_generate_soil_sensors_by_block_dashboard.py`, and
+  `dashboard/thingsboard/soil_sensors_by_block.json` so regeneration now preserves the current
+  dashboard layout, removes matric series from `Soil Sensors by Block`, and adds quad soil
+  devices from the numbered soil telemetry keys. Re-imported the dashboard in place as
+  `Soil Sensors by Block` (`0f2c97f0-5981-11f1-8f07-39f8212df08f`), verified the live export
+  still matches the tracked JSON on the repo-controlled fields, removed block `I`, and added
+  quad-backed block `Ca`.
+
+- **Updated `Soil Sensors by Block` to one graph per block**: Changed
+  `tmp/generate_soil_sensors_by_block_dashboard.py` and
+  `dashboard/thingsboard/soil_sensors_by_block.json` so each vineyard block now renders as one
+  full-width graph containing all sensor datasources for that block, with sensor-prefixed
+  legend labels. Re-imported the dashboard in place as `Soil Sensors by Block`
+  (`0f2c97f0-5981-11f1-8f07-39f8212df08f`) and confirmed the updated live export still matches
+  the tracked JSON on the repo-controlled fields.
+
+- **Imported the new block-aware dashboards into live ThingsBoard**: Added
+  `tmp/thingsboard_import_dashboard.py` plus `tests/test_thingsboard_import_dashboard.py`, then
+  imported `dashboard/thingsboard/soil_sensors_by_block.json` as `Soil Sensors by Block`
+  (`0f2c97f0-5981-11f1-8f07-39f8212df08f`) and
+  `dashboard/thingsboard/soil_matric_co2_by_block_slope.json` as
+  `Soil, Matric, and CO2 by Block/Slope` (`0f8cb950-5981-11f1-8f07-39f8212df08f`). Exported
+  both new live dashboards back out and confirmed they still match the tracked JSON on the
+  repo-controlled fields.
+
+- **Consolidated the duplicate S3 URI parser helper**: Removed the second copy of
+  `parse_s3_uri()` from `scripts/ihv_sorter/runtime.py` so the sorter now reuses the existing
+  implementation in `map/ingestion/s3_scanner.py`. Added `tests/test_sorter_runtime.py` to keep
+  the sorter-side re-export covered, and verified both the focused parse tests and the direct
+  sorter `--help` entrypoint.
+
+- **Created a mixed soil, matric, and CO2 dashboard artifact**: Added
+  `tmp/generate_soil_matric_co2_by_block_slope_dashboard.py` plus
+  `tests/test_generate_soil_matric_co2_by_block_slope_dashboard.py`, then generated
+  `dashboard/thingsboard/soil_matric_co2_by_block_slope.json` from the live soil-dashboard
+  template, live telemetry inventory, and `dashboard/device_block_map.json`. The new export
+  lays out fixed soil-moisture, matric-potential, and CO2 columns per canonical block/slope
+  pair.
+
+- **Created a block-grouped soil sensor dashboard artifact**: Added
+  `tmp/generate_soil_sensors_by_block_dashboard.py` plus
+  `tests/test_generate_soil_sensors_by_block_dashboard.py`, then generated
+  `dashboard/thingsboard/soil_sensors_by_block.json` from the live `Soil Sensors` export, live
+  telemetry inventory, and `dashboard/device_block_map.json`. The new dashboard keeps the
+  existing live widget schemas but reorders and retitles the widgets by canonical vineyard
+  block.
+
+- **Consolidated duplicate subprocess helper modules**: Removed the byte-for-byte duplicate
+  `scripts/ihv_sorter/subprocess_helpers.py` module and pointed the sorter modules plus
+  `splat/scripts/extract_video_frames.py` at the shared `mcp/src/ihv/subprocess_helpers.py`
+  helper instead. Added one sorter-package bootstrap in `scripts/ihv_sorter/__init__.py` so
+  direct sorter entrypoints still resolve the shared `ihv` package cleanly.
+
+- **Validated the live Device Health dashboard baseline**: Confirmed the live ThingsBoard
+  `Device Health` dashboard (`2fe6c2e0-562f-11f1-8f07-39f8212df08f`) already matches
+  `dashboard/thingsboard/device_health.json` functionally, so no additional import write was
+  needed. Updated the dashboard runbook notes to record the live dashboard ID and refreshed the
+  ThingsBoard block-sync docs to reflect the current 25 matched devices / 1 unmatched
+  verification result.
+
+- **Completed storage cutover and retired the legacy Nextcloud mirror**: Verified fresh direct
+  local uploads from `/Volumes/ihv-cenic-nvme/IHV-UPLOAD` into `s3://ihv-cenic/IHV_UPLOAD/`,
+  confirmed the earlier manual S3→CephFS Job `ihv-s3-to-cephfs-nightly-manual-lowmem2` retried
+  through stale `.partial` cleanup errors and ended with `Sync complete.`, deleted the retired
+  `ihv-nextcloud-mirror-nightly` CronJob plus its `ihv-nextcloud-mirror` ServiceAccount/lease
+  RBAC from the live cluster, removed the legacy manual trigger and K8s manifests from the
+  repo, and updated the storage docs/runbooks to the post-cutover state.
+
+- **Canonical KMZ coordinates now sync into ThingsBoard and the block-map artifact**: Updated
+  `tmp/generate_device_block_map.py` so `dashboard/device_block_map.json` carries canonical
+  `latitude` / `longitude` values sourced from `GIS/IHV.kmz` (via `GIS/IHV Sensors.csv`) and
+  prefers exact parent-row matches when multiple GIS rows share one live device, such as the
+  `SE0X-LS-*` parent/child rows. The serialized artifact now omits internal matching-only
+  fields (`gis_device_name`, `block_kind`, `resolution`) from the published lookup views and
+  device lists, and normalizes placeholder `-` block/slope values to `null` in the artifact.
+  Updated `tmp/sync_thingsboard_device_blocks.py` to write those canonical coordinates into
+  live ThingsBoard `SERVER_SCOPE` attributes (`latitude`, `longitude`, `lat`, `lon`,
+  `location_source`) alongside the existing block metadata, stop writing `block_source`, and
+  delete previously synced legacy keys (`block_kind`, `block_resolution`, `block_source`,
+  `gis_device_name`). The sync now also stops writing `label` as an attribute and instead sets
+  the real ThingsBoard device entity `label` field by saving the full device entity through
+  `POST /api/device`, and removes omitted managed keys such as `block` or `slope` when the
+  current mapping no longer provides them.
+
 - **Removed `Nearest block suggestion` from GIS sensor CSV**: Updated
   `tmp/enrich_sensor_sheet.py` and `tests/test_enrich_sensor_sheet.py` so enrichment no longer
   emits the `Nearest block suggestion` column. The script now keeps the per-source
@@ -86,8 +212,8 @@
 - **ThingsBoard block attribute sync helper**: Added `tmp/sync_thingsboard_device_blocks.py` to
   preview and optionally write normalized block metadata from `dashboard/device_block_map.json`
   into live ThingsBoard `SERVER_SCOPE` device attributes via the Attributes API. The helper
-  writes `block`, `block_kind`, `gis_device_name`, `block_resolution`, and `block_source`, and
-  the dashboard runbook now documents the dry-run and `--apply` workflow.
+  writes `block`, `block_source`, optional `label` / `slope`, and canonical coordinate fields,
+  and the dashboard runbook now documents the dry-run and `--apply` workflow.
 
 - **Dashboard device/block mapping artifact**: Added `tmp/generate_device_block_map.py` to join
   `GIS/IHV Sensors - Sheet1.csv` block assignments with live ThingsBoard `device_name` and

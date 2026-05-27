@@ -13,16 +13,23 @@ Typical usage:
 from __future__ import annotations
 
 import argparse
-import importlib
 import subprocess
 from collections.abc import Sequence
 from pathlib import Path
 from runpy import run_path
+from typing import Any
 
-_cli_bootstrap = run_path(str(Path(__file__).resolve().parents[1] / "cli_bootstrap.py"))
-run_text_command = importlib.import_module("ihv.subprocess_helpers").run_text_command
 
-_cli_utils = _cli_bootstrap["load_cli_utils"](__file__)
+def _load_cli_support() -> tuple[dict[str, Any], Any]:
+    """Load CLI bootstrap state and the shared subprocess helper."""
+    cli_bootstrap = run_path(str(Path(__file__).resolve().with_name("cli_bootstrap.py")))
+    cli_utils = cli_bootstrap["load_cli_utils"](__file__)
+    from ihv.subprocess_helpers import run_text_command as imported_run_text_command
+
+    return cli_utils, imported_run_text_command
+
+
+_cli_utils, run_text_command = _load_cli_support()
 run_cli = _cli_utils["run_cli"]
 log = _cli_utils["prefixed_stderr_logger"]("extract_frames")
 
