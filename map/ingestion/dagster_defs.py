@@ -25,13 +25,22 @@ from map.ingestion.unsorted_intake import (
 )
 
 try:
-    from dagster import Definitions, asset
+    from dagster import Definitions, asset  # type: ignore[import-not-found]
 except ImportError:  # pragma: no cover - exercised by callers when Dagster is absent.
-    Definitions = None  # type: ignore[assignment]
-    asset = None  # type: ignore[assignment]
+    Definitions = None
+    asset = None
 
 
 def _store(config: dict[str, Any]) -> CatalogStore:
+    """Build a catalog store from Dagster asset config.
+
+    Args:
+        config: Dagster asset config that may override the default store root.
+
+    Returns:
+        Catalog store rooted at the configured or environment-default path.
+    """
+
     default_root = os.environ.get("MAP_INGESTION_STORE_ROOT", "map/.local-ingestion")
     return CatalogStore.from_path(Path(config.get("store_root", default_root)))
 
@@ -40,7 +49,14 @@ if asset is not None:
 
     @asset(config_schema={"metadata_json": str, "store_root": str})
     def map_register_dataset(context) -> dict[str, Any]:
-        """Dagster asset that validates and registers one dataset metadata JSON file."""
+        """Validate and register one dataset metadata JSON file.
+
+        Args:
+            context: Dagster asset execution context containing the asset config.
+
+        Returns:
+            Serialized dataset record written to the local catalog store.
+        """
 
         config = dict(context.op_config)
         record = register_dataset(load_metadata(config["metadata_json"]), _store(config))
@@ -48,7 +64,14 @@ if asset is not None:
 
     @asset(config_schema={"dataset_id": str, "product_name": str, "store_root": str})
     def map_process_dataset(context) -> dict[str, Any]:
-        """Dagster asset that records a processed product for one registered dataset."""
+        """Record a processed product for one registered dataset.
+
+        Args:
+            context: Dagster asset execution context containing the asset config.
+
+        Returns:
+            Serialized processed-product record stored for the dataset.
+        """
 
         config = dict(context.op_config)
         return process_dataset(
@@ -59,7 +82,14 @@ if asset is not None:
 
     @asset(config_schema={"dataset_id": str, "store_root": str})
     def map_publish_dataset(context) -> dict[str, Any]:
-        """Dagster asset that publishes one registered dataset."""
+        """Publish one registered dataset.
+
+        Args:
+            context: Dagster asset execution context containing the asset config.
+
+        Returns:
+            Serialized published dataset record.
+        """
 
         config = dict(context.op_config)
         return publish_dataset(_store(config), config["dataset_id"]).to_dict()
@@ -74,7 +104,14 @@ if asset is not None:
         }
     )
     def map_register_sorted_media_scan(context) -> dict[str, Any]:
-        """Dagster asset that batch-registers discovered sorted S3 media sets."""
+        """Batch-register discovered sorted S3 media sets.
+
+        Args:
+            context: Dagster asset execution context containing the asset config.
+
+        Returns:
+            Summary payload describing the registered sorted-media sets.
+        """
 
         config = dict(context.op_config)
         return register_sorted_media_scan(
@@ -95,7 +132,14 @@ if asset is not None:
         }
     )
     def map_sorted_media_metadata_report(context) -> dict[str, Any]:
-        """Dagster asset that writes a fresh all-file sorted-media metadata report."""
+        """Write a fresh all-file sorted-media metadata report.
+
+        Args:
+            context: Dagster asset execution context containing the asset config.
+
+        Returns:
+            Output-path and summary payload for the generated report.
+        """
 
         config = dict(context.op_config)
         report = build_sorted_media_metadata_report(
@@ -123,7 +167,14 @@ if asset is not None:
         }
     )
     def map_unsorted_media_intake(context) -> dict[str, Any]:
-        """Dagster asset that scans unsorted uploads and writes sorting candidates."""
+        """Scan unsorted uploads and write sorting candidates.
+
+        Args:
+            context: Dagster asset execution context containing the asset config.
+
+        Returns:
+            Output-path and summary payload for the generated intake report.
+        """
 
         config = dict(context.op_config)
         report = build_unsorted_media_intake_report(
@@ -156,7 +207,14 @@ else:
 
 
 def load_definitions() -> Any:
-    """Return Dagster definitions or raise a clear install error."""
+    """Return Dagster definitions or raise a clear install error.
+
+    Returns:
+        Dagster definitions bundle for the map ingestion assets.
+
+    Raises:
+        RuntimeError: If Dagster is not installed in the current environment.
+    """
 
     if defs is None:
         raise RuntimeError(

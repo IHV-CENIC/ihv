@@ -1,4 +1,8 @@
-"""Range compression and seam helpers for sorter set reports."""
+"""Range compression and seam helpers for sorter set reports.
+
+The helpers in this module collapse repeated assignment values into compact spans and then use
+those spans to explain when one folder appears to jump across non-adjacent vineyard blocks.
+"""
 
 from __future__ import annotations
 
@@ -24,7 +28,7 @@ def compress_value_ranges(
         get_value: Callback that extracts the value used for grouping.
 
     Returns:
-        A list of ``(start_idx, end_idx, value, count)`` tuples.
+        A list of ``(start_idx, end_idx, value, count)`` tuples using 1-based inclusive indices.
     """
     ranges: list[tuple[int, int, ValueT, int]] = []
     if not items:
@@ -134,6 +138,10 @@ def build_folder_gps_seam_summary(
 
     Returns:
         A seam summary payload or ``None`` when no seam is detected.
+
+        The payload includes the deduplicated block sequence, per-span range metadata, the first
+        non-adjacent block transition that triggered the seam warning, and any timestamp/GPS
+        boundary evidence collected around that transition.
     """
 
     if block_order is None or not assignments:

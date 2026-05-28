@@ -25,7 +25,20 @@ from ihv_sorter.set_date_resolution import build_set_date_info, load_media_metad
 
 @dataclass
 class SorterProgressTracker:
-    """Progress tracker passed through sorter orchestration steps."""
+    """Progress tracker passed through sorter orchestration steps.
+
+    Attributes:
+        progress_path: Path to the progress heartbeat file.
+        unsorted_root: Root directory for the current sorter run.
+        run_date: Date label for the current run.
+        source: Structured source payload recorded in progress updates.
+        report_text_path: Plaintext report output path.
+        json_report_path: JSON report output path.
+        processed_sets: Number of sets processed so far.
+        total_sets: Optional total set count for the run.
+        current_set: Relative path of the set currently being processed.
+        current_file: File currently being processed within the active set, if any.
+    """
 
     progress_path: Path
     unsorted_root: Path
@@ -91,6 +104,9 @@ def write_final_sorter_outputs(
         set_reports: Structured set report payloads.
         s3ctx: Optional S3 context for remote runs.
         media_metadata: Cached media metadata for S3 runs.
+
+    Returns:
+        ``None``. The function writes the final on-disk sorter outputs as a side effect.
     """
     progress.write(
         status="running",

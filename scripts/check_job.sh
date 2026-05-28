@@ -26,11 +26,15 @@ if [[ -n "${job_name}" ]]; then
 	shift_count=$((shift_count + 1))
 fi
 if [[ -n "${2:-}" ]]; then
+	# Accept the namespace as the second positional argument so existing ad hoc operator invocations
+	# can add `--wait` flags afterward without rewriting muscle-memory command order.
 	shift_count=$((shift_count + 1))
 fi
 shift ${shift_count} || true
 
 wait_mode=0
+# Default to a long timeout because many cluster jobs here legitimately run for hours; the
+# helper should only time out when the operator asks for a bounded wait, not during normal work.
 poll_seconds="${WAIT_POLL_SECONDS:-15}"
 timeout_seconds="${WAIT_TIMEOUT_SECONDS:-172800}"
 
@@ -65,6 +69,8 @@ if [[ -z "${job_name}" ]]; then
 	exit 2
 fi
 
+	# Treat an absent Job as its own exit class so wrapper scripts and operators can distinguish
+	# "not submitted yet" from a still-running or failed Job.
 if ! kubectl -n "${namespace}" get "job/${job_name}" >/dev/null 2>&1; then
 	echo "Job not found: ${job_name} (ns=${namespace})" >&2
 	exit 3
@@ -73,6 +79,8 @@ fi
 if [[ "${wait_mode}" == "1" ]]; then
 	start_epoch="$(date +%s)"
 	while true; do
+		# Poll only the top-level Job counters here; detailed pod/log output is deferred until a
+		# terminal state so repeated waits stay readable during long-running jobs.
 		succeeded="$(kubectl -n "${namespace}" get "job/${job_name}" -o jsonpath='{.status.succeeded}' 2>/dev/null || true)"
 		failed="$(kubectl -n "${namespace}" get "job/${job_name}" -o jsonpath='{.status.failed}' 2>/dev/null || true)"
 		active="$(kubectl -n "${namespace}" get "job/${job_name}" -o jsonpath='{.status.active}' 2>/dev/null || true)"
@@ -121,6 +129,8 @@ kubectl -n "${namespace}" get pods -l "job-name=${job_name}" -o wide || true
 
 pod_name="$(kubectl -n "${namespace}" get pods -l "job-name=${job_name}" -o jsonpath='{.items[0].metadata.name}' 2>/dev/null || true)"
 if [[ -n "${pod_name}" ]]; then
+	# Show the first matching pod as a quick triage shortcut; this helper is optimized for the
+	# common single-pod Job case rather than exhaustive multi-pod debugging.
 	echo "--- pod describe (tail) ---"
 	kubectl -n "${namespace}" describe "pod/${pod_name}" | tail -n 60 || true
 	echo "--- logs (tail; all containers) ---"
@@ -132,6 +142,8 @@ if [[ "${failed}" -ge 1 ]]; then
 fi
 
 if [[ "${succeeded}" -ge 1 ]]; then
+	# Preserve a conventional success exit code when the Job already reached completion before the
+	# helper was called in non-wait mode.
 	exit 0
 fi
 

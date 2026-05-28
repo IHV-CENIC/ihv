@@ -1,10 +1,19 @@
 #!/usr/bin/env bash
-# Called by com.ihv.map-port-forwards. Keeps map ClusterIP services reachable locally.
+# Keep the map ClusterIP services reachable from a local macOS workstation.
+#
+# Usage:
+#   ./map/macos/run-map-port-forwards.sh
+#
+# The `com.ihv.map-port-forwards` LaunchAgent runs this as a long-lived process. Optional
+# overrides can be supplied in `~/.config/ihv/map-port-forwards.env` to change the namespace,
+# kubectl path, bind address, or local ports used for the Dagster, STAC API, and PostGIS
+# forwards.
 
 set -euo pipefail
 
 export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:${PATH:-}"
 
+# Allow per-user overrides without editing the installed LaunchAgent wrapper.
 env_file="${HOME}/.config/ihv/map-port-forwards.env"
 if [[ -f "${env_file}" ]]; then
     # shellcheck disable=SC1090
@@ -26,6 +35,8 @@ log() {
 
 cleanup() {
     local pid
+    # launchd may restart this wrapper after any failure, so always tear down the full set of
+    # child port-forward processes together.
     for pid in "${pids[@]}"; do
         kill "${pid}" >/dev/null 2>&1 || true
     done
@@ -45,6 +56,7 @@ start_port_forward() {
     local local_port="$3"
     local remote_port="$4"
 
+    # Skip missing services so one unavailable deployment does not block the remaining forwards.
     if ! "${KUBECTL}" -n "${MAP_NAMESPACE}" get "svc/${service}" >/dev/null 2>&1; then
         log "skipping ${label}: service ${MAP_NAMESPACE}/${service} is not available"
         return 0
@@ -69,6 +81,7 @@ fi
 
 log "map port-forwards are running; pids=${pids[*]}"
 
+# Exit non-zero if any child dies so launchd can restart the whole group with a clean slate.
 while true; do
     for pid in "${pids[@]}"; do
         if ! kill -0 "${pid}" >/dev/null 2>&1; then

@@ -381,9 +381,9 @@ if [[ "${WAIT_FOR_COMPLETION}" != "1" ]]; then
 	[[ -n "${colmap_image}" ]] && echo "Track colmap build: kubectl -n ${K8S_NAMESPACE} logs -l job-name=${colmap_job} --all-containers --tail=200" >&2
 	[[ -n "${train_base_image}" ]] && echo "Track train base build: kubectl -n ${K8S_NAMESPACE} logs -l job-name=${train_base_job} --all-containers --tail=200" >&2
 	[[ -n "${train_image}" ]] && echo "Track train build: kubectl -n ${K8S_NAMESPACE} logs -l job-name=${train_job} --all-containers --tail=200" >&2
-	[[ -n "${colmap_image}" ]] && echo "Check colmap status: ./splat/scripts/check_job.sh ${colmap_job} ${K8S_NAMESPACE}" >&2
-	[[ -n "${train_base_image}" ]] && echo "Check train base status: ./splat/scripts/check_job.sh ${train_base_job} ${K8S_NAMESPACE}" >&2
-	[[ -n "${train_image}" ]] && echo "Check train status: ./splat/scripts/check_job.sh ${train_job} ${K8S_NAMESPACE}" >&2
+	[[ -n "${colmap_image}" ]] && echo "Check colmap status: ./scripts/check_job.sh ${colmap_job} ${K8S_NAMESPACE}" >&2
+	[[ -n "${train_base_image}" ]] && echo "Check train base status: ./scripts/check_job.sh ${train_base_job} ${K8S_NAMESPACE}" >&2
+	[[ -n "${train_image}" ]] && echo "Check train status: ./scripts/check_job.sh ${train_job} ${K8S_NAMESPACE}" >&2
 fi
 
 # Print exports to make chaining easy.

@@ -11,16 +11,31 @@ inventory large shares before mirroring to S3.
 from __future__ import annotations
 
 import argparse
+import importlib
 import json
 import os
 import sys
 from pathlib import Path
+from typing import TYPE_CHECKING, cast
+
+if TYPE_CHECKING:
+    from scripts.nextcloud_share import (
+        NextcloudPublicShareWebDav as NextcloudPublicShareWebDavType,
+    )
+    from scripts.nextcloud_share import NextcloudShareError as NextcloudShareErrorType
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
 
 def _as_record(entry) -> dict:
-    """Convert a WebDAV entry object into the serialized output record shape."""
+    """Convert a WebDAV entry object into the serialized output record shape.
+
+    Args:
+        entry: ``WebDavEntry`` instance returned by the share client.
+
+    Returns:
+        JSON-serializable metadata for one file entry.
+    """
 
     lm = entry.last_modified
     return {
@@ -31,13 +46,31 @@ def _as_record(entry) -> dict:
     }
 
 
+def _load_nextcloud_share_api() -> tuple[
+    type["NextcloudPublicShareWebDavType"],
+    type["NextcloudShareErrorType"],
+]:
+    """Load the Nextcloud WebDAV helper classes for both package and direct-script execution.
+
+    Returns:
+        The ``(NextcloudPublicShareWebDav, NextcloudShareError)`` symbols from the helper
+        module.
+    """
+
+    try:
+        module = importlib.import_module("scripts.nextcloud_share")
+    except ModuleNotFoundError:
+        module = importlib.import_module("nextcloud_share")
+    return (
+        cast(type["NextcloudPublicShareWebDavType"], module.NextcloudPublicShareWebDav),
+        cast(type["NextcloudShareErrorType"], module.NextcloudShareError),
+    )
+
+
 def main() -> int:
     """Parse CLI arguments, list the share contents, and emit the requested format."""
 
-    from nextcloud_share import (
-        NextcloudPublicShareWebDav,
-        NextcloudShareError,
-    )
+    NextcloudPublicShareWebDav, NextcloudShareError = _load_nextcloud_share_api()
 
     parser = argparse.ArgumentParser(
         description="List files in a public Nextcloud share (WebDAV) without downloading",
@@ -134,7 +167,12 @@ def main() -> int:
         out_f = open(out_path, "a", encoding="utf-8")
 
     def emit_line(line: str) -> None:
-        """Write one output line to stdout or to the open output file."""
+        """Write one formatted output line to stdout or to the open file handle.
+
+        Args:
+            line: Serialized line to emit in text or JSONL mode.
+        """
+
         if out_is_stdout:
             print(line)
             return

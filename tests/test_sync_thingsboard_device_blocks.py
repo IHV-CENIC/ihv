@@ -1,3 +1,5 @@
+"""Regression tests for the ThingsBoard device-block sync helper."""
+
 from __future__ import annotations
 
 import runpy
@@ -18,6 +20,7 @@ MANAGED_SERVER_SCOPE_ATTRIBUTE_KEYS = SCRIPT_GLOBALS[
 
 
 def test_build_attribute_payload_uses_expected_keys() -> None:
+    """Build the managed attribute payload with the normalized GIS-backed fields."""
     payload = build_attribute_payload(
         {
             "block": "B North",
@@ -42,6 +45,7 @@ def test_build_attribute_payload_uses_expected_keys() -> None:
 
 
 def test_build_device_entity_payload_sets_label_field() -> None:
+    """Preserve the existing device entity fields while replacing the label."""
     payload = build_device_entity_payload(
         {
             "id": {"entityType": "DEVICE", "id": "device-1"},
@@ -63,6 +67,7 @@ def test_build_device_entity_payload_sets_label_field() -> None:
 
 
 def test_build_attribute_payload_omits_null_block() -> None:
+    """Return an empty payload when no managed GIS attributes are present."""
     payload = build_attribute_payload(
         {
             "block": None,
@@ -75,6 +80,7 @@ def test_build_attribute_payload_omits_null_block() -> None:
 
 
 def test_build_attribute_delete_keys_include_omitted_managed_keys() -> None:
+    """Delete both legacy and managed keys when a mapping row is absent."""
     delete_keys = build_attribute_delete_keys({})
 
     assert delete_keys == list(LEGACY_SERVER_SCOPE_ATTRIBUTE_KEYS) + list(
@@ -83,6 +89,7 @@ def test_build_attribute_delete_keys_include_omitted_managed_keys() -> None:
 
 
 def test_collect_updates_matches_mapped_devices_and_reports_unmatched() -> None:
+    """Produce sync updates for matched devices and report the unmapped remainder."""
     updates, unmatched = collect_updates(
         {
             "by_device_name": {

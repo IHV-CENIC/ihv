@@ -30,7 +30,11 @@ from map.ingestion.unsorted_intake import (
 
 
 def build_parser() -> argparse.ArgumentParser:
-    """Build the map ingestion CLI parser."""
+    """Build the map ingestion CLI parser.
+
+    Returns:
+        The fully configured argument parser for the local ingestion commands.
+    """
 
     parser = argparse.ArgumentParser(
         description="Register, process, and publish map datasets."
@@ -119,7 +123,17 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def run_with_args(args: argparse.Namespace) -> dict[str, Any]:
-    """Run the selected ingestion command and return a JSON-serializable result."""
+    """Run the selected ingestion command and return a JSON-serializable result.
+
+    Args:
+        args: Parsed command-line arguments from :func:`build_parser`.
+
+    Returns:
+        A JSON-serializable result payload for the selected ingestion subcommand.
+
+    Raises:
+        ValueError: If ``args.command`` names an unsupported subcommand.
+    """
 
     store = CatalogStore.from_path(Path(args.store_root))
     if args.command == "register":
@@ -213,7 +227,14 @@ def run_with_args(args: argparse.Namespace) -> dict[str, Any]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Run the command-line interface."""
+    """Run the command-line interface.
+
+    Args:
+        argv: Optional explicit argument list to parse instead of ``sys.argv``.
+
+    Returns:
+        Process exit code for the CLI invocation.
+    """
 
     args = build_parser().parse_args(argv)
     result = run_with_args(args)

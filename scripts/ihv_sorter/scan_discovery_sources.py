@@ -22,7 +22,15 @@ VID_KEY_RE = re.compile(r"^(VID_\d{8}_\d{6}_\d{2}_\d{3})", re.IGNORECASE)
 
 
 def canonical_i360_video_key(name: str) -> str:
-    """Return canonical capture key like VID_YYYYMMDD_HHMMSS_00_NNN if present."""
+    """Return the canonical capture key for an Insta360 video name.
+
+    Args:
+        name: File name or path segment to normalize.
+
+    Returns:
+        Canonical ``VID_YYYYMMDD_HHMMSS_00_NNN`` key when the name matches the expected
+        pattern, otherwise an empty string.
+    """
     base = Path(name).stem
     match = VID_KEY_RE.match(base)
     if not match:
@@ -31,7 +39,15 @@ def canonical_i360_video_key(name: str) -> str:
 
 
 def build_i360_video_sets(source_name: str, videos: list[Path]) -> list[MediaSet]:
-    """Build i360 one-video-per-set records while preferring `.insv` duplicates."""
+    """Build i360 one-video-per-set records while preferring ``.insv`` duplicates.
+
+    Args:
+        source_name: Logical source label for the discovered media.
+        videos: Candidate video files under the source.
+
+    Returns:
+        Media sets containing one preferred video per canonical i360 capture.
+    """
     ordered_videos = sorted(
         videos,
         key=lambda path: (
@@ -73,7 +89,17 @@ def build_drone_source_sets(
     child_media_files: dict[Path, list[Path]],
     loose_media: list[Path],
 ) -> list[MediaSet]:
-    """Build `m3m`/`mini` sets from immediate child folders plus loose source media."""
+    """Build ``m3m``/``mini`` sets from child folders plus loose source media.
+
+    Args:
+        source_name: Logical source label for the discovered media.
+        source_root: Source root directory used for loose-media folder sets.
+        child_media_files: Immediate child folders mapped to their discovered media files.
+        loose_media: Media files found directly under ``source_root``.
+
+    Returns:
+        Media sets split into per-video i360 sets and folder-based image sets.
+    """
     sets: list[MediaSet] = []
 
     for child_path in sorted(child_media_files, key=lambda path: path.as_posix()):
@@ -117,7 +143,15 @@ def build_generic_folder_sets(
     source_name: str,
     folder_media_files: dict[Path, list[Path]],
 ) -> list[MediaSet]:
-    """Build folder-based sets for generic source trees."""
+    """Build folder-based sets for generic source trees.
+
+    Args:
+        source_name: Logical source label for the discovered media.
+        folder_media_files: Folder paths mapped to discovered media files.
+
+    Returns:
+        Folder-based media sets sorted by folder path and file name.
+    """
     return [
         MediaSet(
             source=source_name,

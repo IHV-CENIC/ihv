@@ -1,8 +1,16 @@
 #!/usr/bin/env bash
-# Nightly backup: mirror the local backup volume → S3 via upload_ihv_data.sh.
+# Nightly backup: mirror the local backup volume -> S3 via upload_ihv_data.sh.
 #
 # Called by the com.ihv.nightly-upload LaunchAgent at 02:00 daily.
 # Credentials and path configuration are sourced from ~/.config/ihv/upload.env.
+# This wrapper exists so launchd can execute one stable script while the real upload logic stays
+# in the shared operator-facing CLI under storage/scripts/.
+#
+# Usage:
+#   launchctl kickstart -k gui/$(id -u)/com.ihv.nightly-upload
+#
+# Exit codes:
+#   1: The shared uploader cannot be found or the delegated upload exits non-zero.
 #
 # Env vars read from ~/.config/ihv/upload.env:
 #   LOCAL_DIR                — directory to upload (default: /Volumes/ihv-cenic-nvme/IHV-UPLOAD)
@@ -21,15 +29,16 @@ export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:${PATH:-}"
 
 ENV_FILE="${HOME}/.config/ihv/upload.env"
 if [[ -f "${ENV_FILE}" ]]; then
-    # set -a exports all variables defined in the env file so they are
-    # inherited by the upload_ihv_data.sh subprocess launched via exec.
+    # set -a exports every assignment from the sourced env file so the final exec'd uploader sees
+    # the same variables that an interactive shell run would normally export explicitly.
     set -a
     # shellcheck disable=SC1090
     source "${ENV_FILE}"
     set +a
 fi
 
-# Resolve upload_ihv_data.sh relative to this script's location.
+# Resolve upload_ihv_data.sh relative to this script's location so the LaunchAgent keeps working
+# whether it is running from the repo checkout or from the installed macOS wrapper directory.
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 upload_script="${here}/upload_ihv_data.sh"
 if [[ ! -x "${upload_script}" ]]; then
@@ -42,4 +51,5 @@ if [[ ! -x "${upload_script}" ]]; then
 fi
 
 echo "=== IHV nightly upload: $(date -u +%Y-%m-%dT%H:%M:%SZ) ===" >&2
+# Hand off to the shared uploader so launchd tracks the real process exit status directly.
 exec "${upload_script}"

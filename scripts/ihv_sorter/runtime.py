@@ -18,8 +18,8 @@ from typing import Any
 
 from ihv.subprocess_helpers import run_text_command
 from map.ingestion.s3_scanner import parse_s3_uri
-from ihv_sorter.models import ExiftoolRuntime, S3Context, SorterInputContext
-from ihv_sorter.reporting_paths import current_report_date
+from .models import ExiftoolRuntime, S3Context, SorterInputContext
+from .reporting_paths import current_report_date
 
 
 def repo_root_from_script() -> Path:
@@ -158,8 +158,12 @@ def list_s3_objects(
 def parse_args() -> argparse.Namespace:
     """Parse command-line arguments for the sorter entrypoint.
 
+    The parser wires repo-relative defaults for the unsorted-media root, block
+    KML directory, and report date so the CLI can run without extra flags on a
+    typical workstation setup.
+
     Returns:
-        The parsed argument namespace.
+        Parsed CLI arguments for one sorter invocation.
     """
     repo_root = repo_root_from_script()
     default_root = default_unsorted_root(repo_root)
@@ -294,7 +298,12 @@ def resolve_sorter_input_context(
         s3_endpoint_url: Optional S3 endpoint override.
 
     Returns:
-        The resolved sorter input context, including temporary S3 state when needed.
+        Resolved sorter input context, including temporary S3 download state
+        when the input is S3-backed.
+
+    Raises:
+        RuntimeError: If the S3 object listing fails while building the virtual
+            input context.
     """
     raw_value = unsorted_root_raw.strip()
     s3_mode = raw_value.lower().startswith("s3://")
@@ -341,7 +350,8 @@ def validate_sorter_paths(
     Args:
         unsorted_root: Resolved unsorted-media root.
         kml_dir: Directory containing block KML files.
-        s3_mode: Whether the run is operating on S3-backed input.
+        s3_mode: Whether the run is operating on S3-backed input and can skip
+            the local unsorted-root directory check.
 
     Raises:
         SystemExit: If any required path is missing.
@@ -364,7 +374,8 @@ def resolve_exiftool_runtime(
         disable_exiftool: Whether embedded metadata extraction is disabled.
 
     Returns:
-        The resolved exiftool runtime configuration.
+        Resolved exiftool runtime configuration, including whether metadata
+        extraction stays enabled for the run.
     """
     exiftool_path = exiftool_arg or shutil.which("exiftool")
     if exiftool_path is None:
@@ -397,7 +408,8 @@ def resolve_sorter_sources(source_args: list[str]) -> set[str]:
         source_args: Raw ``--source`` values from the CLI.
 
     Returns:
-        The set of lowercase source names to include.
+        Lowercase source names to include, defaulting to the standard drone and
+        camera sources when no filter was provided.
     """
     include_sources = {source.strip().lower() for source in source_args if source.strip()}
     return include_sources or {"i360", "m3m", "mini"}

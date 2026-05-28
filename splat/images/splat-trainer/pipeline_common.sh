@@ -5,7 +5,9 @@
 # This file intentionally lives under `splat/images/splat-trainer/` because that path is part
 # of the trainer image build context and is still reachable from the broader `splat/` build
 # context used by the COLMAP image. Keeping one checked-in copy avoids reintroducing duplicated
-# runtime scaffolding in both long entrypoint scripts.
+# runtime scaffolding in both long entrypoint scripts. The helpers here cover timestamped
+# logging, fail-fast env validation, AWS retry behavior, optional scratch staging, and COLMAP
+# sparse-model selection shared by both image entrypoints.
 
 log() {
 	# log prints a timestamped message to stderr.
@@ -56,6 +58,7 @@ aws_retry() {
 		if [[ "$attempt" -ge "$max_attempts" ]]; then
 			return 1
 		fi
+		# Cap the backoff so long uploads still retry promptly enough for bounded batch jobs.
 		log "aws failed (attempt ${attempt}/${max_attempts}); retrying in ${delay_seconds}s"
 		sleep "$delay_seconds"
 		attempt=$((attempt + 1))
@@ -82,6 +85,8 @@ prepare_image_inputs() {
 	PIPELINE_INPUT_IMAGES_DIR="${source_images_dir}"
 	PIPELINE_IMAGES_DIR="${source_images_dir}"
 	if [[ "${LOCAL_SCRATCH:-0}" == "1" && -d /scratch ]]; then
+		# Some clusters expose node-local scratch with better throughput than the shared PVC, so this
+		# optional staging path trades one upfront copy for faster downstream COLMAP/training reads.
 		scratch_root="/scratch/${RUN_ID:-train}"
 		PIPELINE_IMAGES_DIR="${scratch_root%/}/images"
 		mkdir -p "${PIPELINE_IMAGES_DIR}"
@@ -97,6 +102,9 @@ find_first_colmap_model_dir() {
 	local best_count=-1
 	local model_dir registered_count
 
+	# Prefer the sparse model with the highest registered-image count because COLMAP sometimes
+	# emits multiple candidate reconstructions and the densest successful model is the safest
+	# default for downstream training/export steps.
 	while IFS= read -r model_dir; do
 		registered_count="$({
 			colmap model_analyzer --path "$model_dir" 2>/dev/null |

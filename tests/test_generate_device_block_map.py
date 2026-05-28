@@ -1,3 +1,5 @@
+"""Regression tests for the generated device-to-block mapping helper."""
+
 from __future__ import annotations
 
 import csv
@@ -17,6 +19,7 @@ select_preferred_device_record = SCRIPT_GLOBALS["select_preferred_device_record"
 
 
 def test_normalize_helpers_trim_values() -> None:
+    """Normalize block and EUI hint values while collapsing placeholders."""
     assert normalize_block("  B   North ") == "B North"
     assert normalize_block("-") is None
     assert normalize_eui_hint(" dd933 ") == "dd933"
@@ -24,12 +27,14 @@ def test_normalize_helpers_trim_values() -> None:
 
 
 def test_parse_canonical_coordinates_reads_first_coordinate_pair() -> None:
+    """Extract the first latitude/longitude pair from a mixed sensor string."""
     assert parse_canonical_coordinates(
         "Sensor A: lat=38.46017148, lon=-122.890502608 | Sensor B: lat=38.1, lon=-122.2"
     ) == (38.46017148, -122.890502608)
 
 
 def test_resolve_entry_matches_exact_device_name() -> None:
+    """Prefer an exact live-device name match when resolving one GIS sensor row."""
     resolved, unresolved = resolve_entry(
         {
             "Device Name": "EM500-CO2-915M-1",
@@ -69,6 +74,7 @@ def test_resolve_entry_matches_exact_device_name() -> None:
 
 
 def test_resolve_entry_matches_dev_eui_suffix() -> None:
+    """Fall back to matching a GIS row by the live device's EUI suffix."""
     resolved, unresolved = resolve_entry(
         {
             "Device Name": "SE01-LS-dd933",
@@ -102,6 +108,7 @@ def test_resolve_entry_matches_dev_eui_suffix() -> None:
 
 
 def test_select_preferred_device_record_prefers_parent_exact_match() -> None:
+    """Prefer the parent exact-name record over a looser child-sensor match."""
     selected = select_preferred_device_record(
         [
             {
@@ -127,6 +134,7 @@ def test_select_preferred_device_record_prefers_parent_exact_match() -> None:
 
 
 def test_resolve_entry_reports_unresolved_placeholder() -> None:
+    """Return an unresolved placeholder record when no live device matches a GIS row."""
     resolved, unresolved = resolve_entry(
         {
             "Device Name": "SDI-12-LS-US915-###",
@@ -150,6 +158,7 @@ def test_resolve_entry_reports_unresolved_placeholder() -> None:
 
 
 def test_collect_mapping_omits_internal_matching_fields(monkeypatch, tmp_path: Path) -> None:
+    """Drop internal matching-only fields from the exported mapping payload."""
     csv_path = tmp_path / "GIS" / "IHV Sensors.csv"
     csv_path.parent.mkdir(parents=True)
     with csv_path.open("w", encoding="utf-8", newline="") as handle:

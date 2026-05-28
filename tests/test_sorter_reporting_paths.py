@@ -23,6 +23,7 @@ def _args(**kwargs: object) -> SimpleNamespace:
 
 
 def test_resolve_output_paths_disambiguates_local_report_name(tmp_path: Path) -> None:
+    """Disambiguate the plaintext report name when the default path already exists."""
     unsorted_root = tmp_path / "unsorted"
     unsorted_root.mkdir()
     (unsorted_root / "SORTED_2026-04-20.txt").write_text("existing", encoding="utf-8")
@@ -41,6 +42,7 @@ def test_resolve_output_paths_disambiguates_local_report_name(tmp_path: Path) ->
 
 
 def test_resolve_output_paths_uses_cwd_for_s3_mode(tmp_path: Path, monkeypatch) -> None:
+    """Anchor S3-mode outputs in the current working directory instead of the source root."""
     monkeypatch.chdir(tmp_path)
 
     output_paths = resolve_output_paths(
@@ -56,6 +58,7 @@ def test_resolve_output_paths_uses_cwd_for_s3_mode(tmp_path: Path, monkeypatch) 
 
 
 def test_build_source_payload_and_json_payload(tmp_path: Path) -> None:
+    """Emit filesystem and S3 JSON payload shapes with the expected metadata fields."""
     filesystem_source = build_source_payload(tmp_path, None)
     assert filesystem_source == {"mode": "filesystem", "path": str(tmp_path)}
 

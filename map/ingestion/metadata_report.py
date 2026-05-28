@@ -8,7 +8,7 @@ import subprocess
 from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Callable, Mapping
+from typing import Any, Callable, Mapping, Sequence
 
 from map.ingestion.s3_scanner import (
     DEFAULT_SORTED_MEDIA_URI,
@@ -68,7 +68,16 @@ def build_sorted_media_metadata_report(
     object_lister: ObjectLister | None = None,
     sidecar_loader: SidecarLoader | None = None,
 ) -> dict[str, Any]:
-    """Build a fresh report from sorted S3 files without reusing sorter reports."""
+    """Build a fresh report from sorted S3 files without reusing sorter reports.
+
+    Args:
+        options: Optional report configuration.
+        object_lister: Injectable S3 object lister for tests.
+        sidecar_loader: Injectable text-sidecar loader for tests.
+
+    Returns:
+        A report payload containing source metadata, summary counts, and per-file records.
+    """
 
     config = options or MetadataReportOptions()
     bucket, prefix = parse_s3_uri(config.uri)
@@ -108,7 +117,15 @@ def write_sorted_media_metadata_report(
     output_path: str | Path,
     options: MetadataReportOptions | None = None,
 ) -> Path:
-    """Generate and write the fresh sorted-media metadata report to JSON."""
+    """Generate and write the fresh sorted-media metadata report to JSON.
+
+    Args:
+        output_path: Destination JSON file path.
+        options: Optional report configuration.
+
+    Returns:
+        The resolved output path written to disk.
+    """
 
     path = Path(output_path)
     report = build_sorted_media_metadata_report(options)
@@ -125,7 +142,17 @@ def load_s3_text_object(
     endpoint_url: str | None,
     max_bytes: int,
 ) -> str | None:
-    """Load a bounded text sidecar object from S3."""
+    """Load a bounded text sidecar object from S3.
+
+    Args:
+        bucket: Bucket containing the sidecar object.
+        key: Object key to load.
+        endpoint_url: Optional S3 endpoint override.
+        max_bytes: Maximum byte count to accept before abandoning the load.
+
+    Returns:
+        The decoded text payload, or ``None`` when the object cannot be loaded or is too large.
+    """
 
     command = ["aws"]
     if endpoint_url:
@@ -147,6 +174,21 @@ def _file_records(
     parse_sidecar_content: bool,
     sidecar_loader: SidecarLoader,
 ) -> list[dict[str, Any]]:
+    """Build normalized report records for all discovered S3 objects.
+
+    Args:
+        bucket: Bucket that owns the scanned objects.
+        objects: Normalized scanned objects.
+        sorted_prefix: Root sorted-media prefix.
+        endpoint_url: Optional S3 endpoint override.
+        max_sidecar_bytes: Maximum sidecar payload size to parse.
+        parse_sidecar_content: Whether textual sidecar content should be inspected.
+        sidecar_loader: Loader used to fetch text-sidecar payloads.
+
+    Returns:
+        Sorted per-file report records.
+    """
+
     sidecar_keys = {
         item.key for item in objects if _extension(item.relative_path) in SIDECAR_EXTENSIONS
     }
@@ -181,6 +223,23 @@ def _file_record(
     parse_sidecar_content: bool,
     sidecar_loader: SidecarLoader,
 ) -> dict[str, Any]:
+    """Build one normalized metadata record for a scanned object.
+
+    Args:
+        bucket: Bucket that owns the scanned object.
+        item: Scanned object to describe.
+        sorted_prefix: Root sorted-media prefix.
+        media_keys: Known media-object keys used for sidecar pairing.
+        sidecar_keys: Known sidecar-object keys used for media pairing.
+        endpoint_url: Optional S3 endpoint override.
+        max_sidecar_bytes: Maximum sidecar payload size to parse.
+        parse_sidecar_content: Whether textual sidecar content should be inspected.
+        sidecar_loader: Loader used to fetch text-sidecar payloads.
+
+    Returns:
+        The normalized metadata record for the object.
+    """
+
     relative_parent = _relative_parent(item.relative_path)
     path_parts = parse_sorted_set_path(relative_parent)
     extension = _extension(item.relative_path)
@@ -229,6 +288,17 @@ def _sidecars_for_media(
     sorted_prefix: str,
     sidecar_keys: set[str],
 ) -> list[str]:
+    """Collect matching sidecar keys for one media object.
+
+    Args:
+        item: Media object to pair with sibling sidecars.
+        sorted_prefix: Root sorted-media prefix.
+        sidecar_keys: Known sidecar keys from the scan.
+
+    Returns:
+        Matching sidecar keys for the media object's stem.
+    """
+
     parent = _relative_parent(item.relative_path)
     stem = Path(item.relative_path).stem
     keys = []
@@ -245,6 +315,17 @@ def _media_for_sidecar(
     sorted_prefix: str,
     media_keys: set[str],
 ) -> list[str]:
+    """Collect matching media keys for one sidecar object.
+
+    Args:
+        item: Sidecar object to pair with sibling media files.
+        sorted_prefix: Root sorted-media prefix.
+        media_keys: Known media keys from the scan.
+
+    Returns:
+        Matching media keys for the sidecar object's stem.
+    """
+
     parent = _relative_parent(item.relative_path)
     stem = Path(item.relative_path).stem
     keys = []
@@ -264,6 +345,20 @@ def _sidecar_content_metadata(
     sidecar_loader: SidecarLoader,
     extension: str,
 ) -> dict[str, Any]:
+    """Load and summarize parseable text-sidecar content.
+
+    Args:
+        bucket: Bucket containing the sidecar object.
+        key: Object key to inspect.
+        endpoint_url: Optional S3 endpoint override.
+        max_sidecar_bytes: Maximum payload size to load.
+        sidecar_loader: Loader used to fetch text-sidecar payloads.
+        extension: File extension used to select extension-specific metadata.
+
+    Returns:
+        Parsed sidecar metadata or a failure reason when the payload could not be loaded.
+    """
+
     text = sidecar_loader(bucket, key, endpoint_url, max_sidecar_bytes)
     if text is None:
         return {"parsed": False, "reason": "not loaded or exceeded max_sidecar_bytes"}
@@ -279,6 +374,15 @@ def _sidecar_content_metadata(
 
 
 def _srt_metadata(lines: list[str]) -> dict[str, Any]:
+    """Summarize timestamp markers from SRT subtitle lines.
+
+    Args:
+        lines: Decoded SRT file lines.
+
+    Returns:
+        Timing metadata for the first and last cue plus the total cue count.
+    """
+
     timing_lines = [line for line in lines if "-->" in line]
     return {
         "srt_timing_count": len(timing_lines),
@@ -288,6 +392,16 @@ def _srt_metadata(lines: list[str]) -> dict[str, Any]:
 
 
 def _filename_metadata(file_name: str) -> dict[str, Any]:
+    """Extract structured hints encoded in a media or sidecar file name.
+
+    Args:
+        file_name: Base filename to inspect.
+
+    Returns:
+        Parsed filename metadata such as timestamp tokens, point index, band, and camera
+        suffix.
+    """
+
     match = FILENAME_DATETIME_RE.search(file_name)
     metadata: dict[str, Any] = {}
     if match:
@@ -305,7 +419,16 @@ def _filename_metadata(file_name: str) -> dict[str, Any]:
     return metadata
 
 
-def _summary(files: list[Mapping[str, Any]]) -> dict[str, Any]:
+def _summary(files: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
+    """Aggregate high-level counts across the per-file metadata records.
+
+    Args:
+        files: Normalized per-file metadata records.
+
+    Returns:
+        A summary block with counts by role, extension, media kind, and linked sidecars.
+    """
+
     by_role = Counter(str(item["role"]) for item in files)
     by_extension = Counter(str(item["extension"]) for item in files)
     by_media_kind = Counter(str(item["media_kind"]) for item in files)
@@ -321,15 +444,42 @@ def _summary(files: list[Mapping[str, Any]]) -> dict[str, Any]:
 
 
 def _relative_parent(relative_path: str) -> str:
+    """Return the normalized parent path for a relative object path.
+
+    Args:
+        relative_path: Relative object path under the sorted-media root.
+
+    Returns:
+        The parent path, or an empty string when the object is at the root.
+    """
+
     parent = str(Path(relative_path).parent)
     return "" if parent == "." else parent
 
 
 def _extension(path: str) -> str:
+    """Return the lowercased suffix for a path-like string.
+
+    Args:
+        path: Path string to inspect.
+
+    Returns:
+        The lowercased file suffix, including the leading dot when present.
+    """
+
     return Path(path).suffix.lower()
 
 
 def _file_role(extension: str) -> str:
+    """Classify a file extension as media, sidecar, or other.
+
+    Args:
+        extension: Lowercased file extension.
+
+    Returns:
+        The normalized file role used by the report.
+    """
+
     if extension in MEDIA_EXTENSIONS:
         return "media"
     if extension in SIDECAR_EXTENSIONS:
@@ -338,6 +488,15 @@ def _file_role(extension: str) -> str:
 
 
 def _media_kind(extension: str) -> str:
+    """Map a file extension to the higher-level media kind used in reports.
+
+    Args:
+        extension: Lowercased file extension.
+
+    Returns:
+        The normalized media kind label.
+    """
+
     if extension in {".insv", ".lrv", ".mov", ".mp4"}:
         return "video"
     if extension in {".dng", ".jpeg", ".jpg"}:

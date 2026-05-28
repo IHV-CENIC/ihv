@@ -108,7 +108,18 @@ entries. Detail lines are reserved for meaningful scan discrepancies such as dat
 - `gps_*`, `kml_blocks.py`, and `kmz_source.py` - geometry, GPS parsing, and block assignment
 - `set_*` modules - set-level date resolution and report records
 - `reporting*.py` - text/JSON report assembly, paths, and output writes
+- `build_i360_embedded_table.py` - one-off embedded-metadata field summarizer for sampled i360
+  dumps
 - `models.py` - shared dataclasses and report models
+
+Recent docstring passes expanded the `set_*` helpers so the date-candidate cache flow and
+non-adjacent block seam analysis can be understood from module/function docs without treating
+this README as the only reference. The same pass now documents the i360 metadata-summary script
+as a small helper pipeline instead of one long module-scope scan. It also expands the shared
+sorter dataclass contracts in `models.py`, so record fields are documented where discovery,
+reporting, and runtime layers exchange them. The same set-date slice now documents the
+`SetDateInfo` record in `set_date_resolution.py`, so the final date provenance payload is
+described at the type boundary instead of only where it is assembled.
 
 Keep detailed option semantics in module and function docstrings rather than expanding this
 README into an API reference.

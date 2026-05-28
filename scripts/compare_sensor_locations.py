@@ -1,22 +1,46 @@
 #!/usr/bin/env python3
 """
-Compare ThingsBoard device locations (from device_block_map.json) with canonical KMZ/CSV locations (from GIS/IHV Sensors.csv).
-Reports any mismatches or missing entries.
+Compare ThingsBoard device coordinates with the canonical GIS sensor sheet.
+
+The helper reads `dashboard/device_block_map.json` for the current dashboard-side device
+locations, compares them against `GIS/IHV Sensors.csv`, and reports any missing entries or
+coordinate mismatches.
 """
+
+from __future__ import annotations
+
 import csv
 import json
 from pathlib import Path
 import re
 
-def parse_latlon(s):
-    if not s:
+
+def parse_latlon(value: str) -> tuple[float | None, float | None]:
+    """Parse a ``lat=<value>, lon=<value>`` string from the sensor sheet.
+
+    Args:
+        value: CSV cell text from the ``kmz coords`` column.
+
+    Returns:
+        A ``(latitude, longitude)`` pair, or ``(None, None)`` when the value is blank or does
+        not match the expected format.
+    """
+
+    if not value:
         return None, None
-    m = re.match(r"lat=([\d.\-]+), lon=([\d.\-]+)", s)
-    if m:
-        return float(m.group(1)), float(m.group(2))
+    match = re.match(r"lat=([\d.\-]+), lon=([\d.\-]+)", value)
+    if match:
+        return float(match.group(1)), float(match.group(2))
     return None, None
 
-def main():
+
+def main() -> int:
+    """Compare dashboard and CSV locations, then print a human-readable report.
+
+    Returns:
+        ``0`` after printing the comparison summary.
+    """
+
     repo = Path(__file__).resolve().parents[1]
     block_map_path = repo / "dashboard" / "device_block_map.json"
     csv_path = repo / "GIS" / "IHV Sensors.csv"
@@ -52,7 +76,9 @@ def main():
             if abs(lat - csv_lat) > 1e-6 or abs(lon - csv_lon) > 1e-6:
                 mismatches.append((dev_name, lat, lon, csv_lat, csv_lon, "Mismatch"))
         else:
-            mismatches.append((dev_name, lat, lon, csv_lat, csv_lon, "Block map missing coords"))
+            mismatches.append(
+                (dev_name, lat, lon, csv_lat, csv_lon, "Block map missing coords")
+            )
 
     print("=== Missing in CSV ===")
     for dev in missing_in_csv:
@@ -62,6 +88,8 @@ def main():
         print(f"{dev}: block_map=({lat}, {lon}), csv=({csv_lat}, {csv_lon}) [{reason}]")
     if not mismatches and not missing_in_csv:
         print("All device locations match.")
+    return 0
+
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

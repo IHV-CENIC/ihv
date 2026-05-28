@@ -1,9 +1,18 @@
 #!/usr/bin/env bash
 
 # s3fs-backed root mount helpers sourced by mount_s3_local.sh.
+#
+# This file is the compatibility backend for operators who cannot use rclone. The public
+# entrypoint remains mount_s3_local.sh, which validates shared env vars and dispatches to this
+# helper only for root-mode mounts.
 
 # mount_root_with_s3fs mounts S3_BUCKET at MOUNT_POINT using s3fs-fuse.
 # Credentials are written to a temp file (chmod 600) and cleaned up on exit.
+#
+# Returns:
+#   0: Bucket root mounted successfully.
+#   1: The mount attempt failed after s3fs started.
+#   2: s3fs-fuse is not installed.
 mount_root_with_s3fs() {
 	local endpoint_url tmpdir creds_file entry_count
 
@@ -31,6 +40,8 @@ mount_root_with_s3fs() {
 	fi
 
 	if mount | grep -q "s3fs.*${MOUNT_POINT}"; then
+		# Refuse to stack a second fuse mount on the same path; the paired unmount helper owns the
+		# lifecycle cleanup when operators need to remount with different options.
 		echo "WARNING: ${MOUNT_POINT} appears to already be mounted." >&2
 		echo "To unmount first:" >&2
 		echo "  fusermount -u \"${MOUNT_POINT}\"" >&2
@@ -40,6 +51,8 @@ mount_root_with_s3fs() {
 	tmpdir="$(mktemp -d)"
 	trap "rm -rf '${tmpdir}'" EXIT
 
+	# s3fs wants credentials in a passwd file rather than env vars, so create the file in a private
+	# temp dir and let the EXIT trap scrub it once the shell returns.
 	creds_file="${tmpdir}/s3fs-passwd"
 	echo "${AWS_ACCESS_KEY_ID}:${AWS_SECRET_ACCESS_KEY}" >"${creds_file}"
 	chmod 600 "${creds_file}"
@@ -60,6 +73,8 @@ mount_root_with_s3fs() {
 		echo "  fusermount -u \"${MOUNT_POINT}\""
 		echo ""
 
+		# Give operators a quick top-level listing so they can tell immediately whether the expected
+		# bucket contents are visible without running another command.
 		echo "Current bucket contents:"
 		find "${MOUNT_POINT}" -maxdepth 1 -mindepth 1 -print | head -20
 

@@ -19,7 +19,12 @@ from pathlib import Path
 
 
 def _load_run_text_command():
-    """Bootstrap import of run_text_command from the ihv package."""
+    """Import ``run_text_command`` after bootstrapping the local package paths.
+
+    Returns:
+        The shared subprocess helper from ``ihv.subprocess_helpers``.
+    """
+
     repo_root = Path(__file__).resolve().parents[1]
     mcp_src = repo_root / "mcp" / "src"
     for path in (str(repo_root), str(mcp_src)):
@@ -35,7 +40,12 @@ run_text_command = _load_run_text_command()
 
 
 def parse_args() -> argparse.Namespace:
-    """Parse command-line arguments for the job retry CLI."""
+    """Parse command-line arguments for the job retry CLI.
+
+    Returns:
+        The populated argparse namespace for the retry command.
+    """
+
     parser = argparse.ArgumentParser(
         description="Clone a failed Kubernetes Job into a new Job name for retry."
     )
@@ -56,7 +66,16 @@ def parse_args() -> argparse.Namespace:
 
 
 def load_job(namespace: str, source_job: str) -> dict:
-    """Fetch the current JSON spec for a Kubernetes Job via kubectl."""
+    """Fetch the current JSON manifest for an existing Kubernetes Job.
+
+    Args:
+        namespace: Namespace containing the source Job.
+        source_job: Existing Job name to clone.
+
+    Returns:
+        The decoded Job manifest returned by ``kubectl``.
+    """
+
     result = run_text_command(
         ["kubectl", "-n", namespace, "get", "job", source_job, "-o", "json"],
         check=True,
@@ -65,7 +84,17 @@ def load_job(namespace: str, source_job: str) -> dict:
 
 
 def sanitize_job(job: dict, new_job: str, backoff_limit: int | None) -> dict:
-    """Strip cluster-managed fields and rename a Job manifest for re-submission."""
+    """Strip cluster-managed fields and retarget a Job manifest for re-submission.
+
+    Args:
+        job: Decoded source Job manifest.
+        new_job: Name to assign to the cloned Job.
+        backoff_limit: Optional ``spec.backoffLimit`` override.
+
+    Returns:
+        The sanitized manifest ready to send back to Kubernetes.
+    """
+
     job.pop("status", None)
 
     metadata = job.setdefault("metadata", {})
@@ -105,7 +134,13 @@ def sanitize_job(job: dict, new_job: str, backoff_limit: int | None) -> dict:
 
 
 def create_job(namespace: str, job: dict) -> None:
-    """Submit a sanitized Job manifest to Kubernetes via kubectl create."""
+    """Submit a sanitized Job manifest to Kubernetes.
+
+    Args:
+        namespace: Namespace where the cloned Job should be created.
+        job: Sanitized Job manifest to pipe into ``kubectl create``.
+    """
+
     run_text_command(
         ["kubectl", "-n", namespace, "create", "-f", "-"],
         check=True,
@@ -114,7 +149,13 @@ def create_job(namespace: str, job: dict) -> None:
 
 
 def main() -> int:
-    """Entry point: parse args, clone and submit the Job, return exit code."""
+    """Clone the requested Job and return a shell-friendly exit code.
+
+    Returns:
+        ``0`` when the cloned Job is created successfully, otherwise the underlying ``kubectl``
+        exit code.
+    """
+
     args = parse_args()
     try:
         job = load_job(args.namespace, args.source_job)

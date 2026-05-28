@@ -1,5 +1,12 @@
 #!/usr/bin/env bash
 # Install the local macOS LaunchAgent for IHV map service port-forwards.
+#
+# Usage:
+#   map/macos/install.sh
+#
+# The installer writes the LaunchAgent plist, seeds the per-user env file used by
+# run-map-port-forwards.sh, copies the wrapper into ~/Library/Scripts so launchd can keep a
+# stable absolute script path, and then bootstraps the agent immediately.
 
 set -euo pipefail
 
@@ -23,6 +30,8 @@ fi
 mkdir -p "${agent_dir}" "${logs_dir}" "${scripts_dir}" "$(dirname "${env_file}")"
 
 if [[ ! -f "${env_file}" ]]; then
+  # Seed a writable env file once so operators can change ports or namespaces without editing the
+  # installed LaunchAgent plist or the copied wrapper script.
     cat >"${env_file}" <<'EOF'
 # IHV map local access tunnels.
 # Re-run or restart com.ihv.map-port-forwards after editing.
@@ -40,6 +49,8 @@ else
     echo "Existing env file found: ${env_file} (not modified)"
 fi
 
+  # Copy the runtime wrapper into ~/Library/Scripts so the LaunchAgent points at a stable path even
+  # if the repo is moved or the template directory is not the launchd working directory.
 cp "${here}/run-map-port-forwards.sh" "${scripts_dir}/run-map-port-forwards.sh"
 chmod +x "${scripts_dir}/run-map-port-forwards.sh"
 
@@ -50,6 +61,8 @@ sed \
     "${here}/${label}.plist.tpl" >"${plist}"
 
 uid="$(id -u)"
+# Replace any prior loaded copy first so reruns update the agent in place instead of creating a
+# stale launchd definition that still points at older paths or log locations.
 launchctl bootout "gui/${uid}/${label}" >/dev/null 2>&1 || true
 launchctl bootstrap "gui/${uid}" "${plist}"
 launchctl enable "gui/${uid}/${label}" >/dev/null 2>&1 || true

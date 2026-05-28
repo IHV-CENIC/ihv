@@ -1,3 +1,5 @@
+"""Tests for the ad hoc ThingsBoard dashboard import helpers."""
+
 from __future__ import annotations
 
 import runpy
@@ -14,6 +16,7 @@ prepare_dashboard_payload = SCRIPT_GLOBALS["prepare_dashboard_payload"]
 
 
 def test_find_dashboard_id_in_page_matches_exact_title() -> None:
+    """Return only the dashboard ID whose title matches exactly."""
     items = [
         {"title": "Device Health", "id": {"entityType": "DASHBOARD", "id": "dash-1"}},
         {
@@ -27,6 +30,7 @@ def test_find_dashboard_id_in_page_matches_exact_title() -> None:
 
 
 def test_prepare_dashboard_payload_strips_server_fields_for_create() -> None:
+    """Drop server-managed fields when preparing a create payload."""
     payload = {
         "title": "Soil Sensors by Block",
         "name": "Soil Sensors by Block",
@@ -51,6 +55,7 @@ def test_prepare_dashboard_payload_strips_server_fields_for_create() -> None:
 
 
 def test_prepare_dashboard_payload_merges_repo_fields_onto_existing_dashboard() -> None:
+    """Preserve server-owned fields while overwriting repo-managed dashboard content."""
     payload = {
         "title": "Soil Sensors by Block",
         "name": "Soil Sensors by Block",

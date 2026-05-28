@@ -1,3 +1,5 @@
+"""Regression tests for the KMZ normalization helper script."""
+
 from __future__ import annotations
 
 import csv
@@ -15,6 +17,7 @@ sanitize_kml_payload = SCRIPT_GLOBALS["sanitize_kml_payload"]
 
 
 def element_text(placemark: ET.Element, tag: str) -> str:
+    """Read one normalized KML child element as collapsed text."""
     element = placemark.find(f"{{http://www.opengis.net/kml/2.2}}{tag}")
     return " ".join((element.text or "").split()) if element is not None else ""
 
@@ -70,6 +73,7 @@ SE0X-LS-2\nupslope\nFix Quality: RTK 12/17\neuid=a840418ea85dcd91
 
 
 def test_normalize_device_placemarks_renames_and_restyles_targets() -> None:
+    """Rename targeted sensor placemarks and restyle them to the reference marker style."""
     root = ET.fromstring(KML)
     sensor_rows = {
         "SE0X-LS-2": {
@@ -130,6 +134,7 @@ def test_normalize_device_placemarks_renames_and_restyles_targets() -> None:
 
 
 def test_load_sensor_rows_normalizes_soil_sensor_names(tmp_path: Path) -> None:
+    """Normalize soil-sensor CSV names into the canonical KMZ lookup form."""
     csv_path = tmp_path / "sensors.csv"
     with csv_path.open("w", encoding="utf-8", newline="") as handle:
         writer = csv.DictWriter(
@@ -154,6 +159,7 @@ def test_load_sensor_rows_normalizes_soil_sensor_names(tmp_path: Path) -> None:
 
 
 def test_sanitize_kml_payload_removes_bad_ns_link() -> None:
+    """Strip the broken namespace-prefixed link element while preserving valid XML."""
     payload = (
         b"<kml><Folder><atom:link rel=\"app\"></atom:link>"
         b"<ns2:link rel=\"app\"></ns2:link><ns3:link rel=\"app\" />"

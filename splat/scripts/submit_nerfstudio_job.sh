@@ -43,11 +43,19 @@ ensure_kubectl_binary
 : "${NERFSTUDIO_SHM_SIZE:=12Gi}"
 : "${WAIT_MODE:=required}"
 
+# Normalize both prefixes once up front so every later render path, echoed instruction, and S3
+# sync helper works against the same canonical bucket-relative layout.
 S3_PREFIX_IN="$(normalize_s3_prefix "${S3_PREFIX_IN}")"
 S3_PREFIX_OUT="$(normalize_s3_prefix "${S3_PREFIX_OUT}")"
 
+# This shared bootstrap ensures the destination namespace is ready, the S3 Secret is present,
+# and every subsequent manifest render gets the same concrete run ID.
 run_id="$(prepare_incluster_storage_job S3_BUCKET S3_PREFIX_IN S3_PREFIX_OUT)"
+# RBAC validation happens after the bootstrap chooses the effective source namespace so the
+# permission check matches the actual cross-namespace secret-sync path the script will use.
 ensure_nerfstudio_submit_permissions "${K8S_NAMESPACE}" "${SECRET_SOURCE_NAMESPACE}"
+# Allow callers to leave `${RUN_ID}` placeholders in the output prefix template while still giving
+# the Job a concrete per-run destination before any manifests are rendered.
 s3_prefix_out_rendered="${S3_PREFIX_OUT//\$\{RUN_ID\}/${run_id}}"
 run_token="$(compact_k8s_token "${run_id}" 28)"
 job_name="nerfstudio-standalone-${run_token}"
@@ -57,14 +65,20 @@ runner_script="${root}/scripts/run_nerfstudio_standalone.sh"
 pipeline_common_script="${root}/images/splat-trainer/pipeline_common.sh"
 nerfstudio_helper_script="${root}/images/splat-trainer/nerfstudio_helpers.sh"
 
+# Package the exact runner/helper scripts into a ConfigMap so the in-cluster Job executes the same
+# checked-in shell logic the operator reviewed locally, not whatever might already be baked into an image.
 kubectl -n "${K8S_NAMESPACE}" create configmap "${assets_configmap}" \
 	--from-file=run_nerfstudio_standalone.sh="${runner_script}" \
 	--from-file=pipeline_common.sh="${pipeline_common_script}" \
 	--from-file=nerfstudio_helpers.sh="${nerfstudio_helper_script}" \
 	--dry-run=client -o yaml | kubectl -n "${K8S_NAMESPACE}" apply -f - >/dev/null
 
+# Delete any prior Job with the same deterministic name before apply so a rerun refreshes the
+# pod spec and reuses the same correlated Job/ConfigMap naming without an immutable-field error.
 kubectl -n "${K8S_NAMESPACE}" delete job "${job_name}" --ignore-not-found >/dev/null
 
+# The rendered Job consumes the run token both for the object-storage prefixes and the Kubernetes
+# object names, keeping bucket outputs, ConfigMaps, and Job logs correlated.
 run_rendered_k8s_job \
 	"${template_path}" \
 	"nerfstudio-standalone.job.yaml" \

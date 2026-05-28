@@ -36,6 +36,8 @@ ensure_mount_point() {
         return 0
     fi
 
+    # /Volumes is root-owned on macOS, so first-time provisioning there needs a one-time sudo
+    # handoff before the LaunchAgent can mount as the logged-in user.
     if [[ "${mount_point}" == /Volumes/* ]]; then
         echo "Creating /Volumes mount point with sudo: ${mount_point}"
         sudo mkdir -p "${mount_point}"
@@ -73,6 +75,8 @@ mkdir -p "${agent_dir}" "${logs_dir}" "${scripts_dir}" \
 # 3. Create env file scaffold if absent
 # ---------------------------------------------------------------------------
 if [[ ! -f "${env_file}" ]]; then
+    # Seed one editable per-user config file so credentials and mount paths can change without
+    # rewriting the installed plists or wrapper scripts under ~/Library/Scripts.
     cat >"${env_file}" <<'EOF'
 # IHV upload machine credentials — edit before first use.
 # Keep this file private (chmod 600).
@@ -126,6 +130,8 @@ ensure_mount_point "${cephfs_mount_point}"
 #    restrictions).
 # ---------------------------------------------------------------------------
 for script in run-s3-mount.sh run-cephfs-mount.sh run-nightly-upload.sh; do
+	# Keep launchd pointed at a stable per-user script directory instead of the repo checkout path,
+	# which may live under Downloads or move after installation.
     cp "${here}/${script}" "${scripts_dir}/${script}"
     chmod +x "${scripts_dir}/${script}"
 done
@@ -159,7 +165,8 @@ uid="$(id -u)"
 for label in com.ihv.s3-mount com.ihv.cephfs-mount com.ihv.nightly-upload; do
     plist="${agent_dir}/${label}.plist"
 
-    # Bootout first (safe if not loaded — ignore error).
+    # Bootout first so reruns update existing agents in place even if the repo path or logs dir
+    # changed since the last install.
     launchctl bootout "gui/${uid}/${label}" 2>/dev/null || true
     launchctl bootstrap "gui/${uid}" "${plist}"
     echo "Loaded agent: ${label}"

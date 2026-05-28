@@ -48,9 +48,19 @@ def _chunk_nearest_block(
     start_idx: int,
     end_idx: int,
 ) -> tuple[str, float] | None:
-    """Return the nearest block and distance for a slice of assignments (1-based indices)."""
+    """Return the nearest block and distance for a slice of assignments.
+
+    Args:
+        assignments: Assignment records covering the full set.
+        start_idx: One-based start index for the slice.
+        end_idx: One-based inclusive end index for the slice.
+
+    Returns:
+        The nearest-block label and distance in meters for the slice, or ``None`` when the
+        slice contains no nearest-block metadata.
+    """
     best: tuple[str, float] | None = None
-    for assignment in assignments[start_idx - 1 : end_idx]:
+    for assignment in assignments[start_idx - 1:end_idx]:
         if assignment.nearest_block is None or assignment.nearest_block_dist_m is None:
             continue
         if best is None or assignment.nearest_block_dist_m < best[1]:
@@ -266,7 +276,11 @@ def build_set_position_records(
 
 
 def _empty_set_created_record() -> dict[str, Any]:
-    """Build the default nested set-created payload for set report records."""
+    """Build the default nested ``set_created`` payload for set report records.
+
+    Returns:
+        Default field mapping used before set-date resolution populates the nested payload.
+    """
     return {
         "date": "",
         "resolved_via": "",
@@ -284,7 +298,15 @@ def _empty_set_created_record() -> dict[str, Any]:
 
 
 def _build_base_set_report_record(unsorted_root: Path, media_set: MediaSet) -> dict[str, Any]:
-    """Build the shared default shape for success and failure set reports."""
+    """Build the shared default shape for success and failure set reports.
+
+    Args:
+        unsorted_root: Root directory used to compute the relative set path.
+        media_set: Media set being converted into a report record.
+
+    Returns:
+        Default report payload populated with stable set metadata and empty placeholder fields.
+    """
     set_rel = media_set.set_path.relative_to(unsorted_root).as_posix()
     return {
         "set": set_rel,

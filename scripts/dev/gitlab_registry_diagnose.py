@@ -23,7 +23,11 @@ _AUTH_PARAM_RE = re.compile(r'(\w+)="([^"]*)"')
 
 
 class RegistryAuthOutcome(str, Enum):
-    """Classify the response from a registry challenge probe."""
+    """Classify the response from a registry challenge probe.
+
+    The enum distinguishes the expected GitLab Bearer-token exchange from a plain unauthorized
+    response so the CLI can report the next diagnostic step more clearly.
+    """
 
     BEARER_CHALLENGE = "bearer_challenge"
     UNAUTHORIZED = "unauthorized"
@@ -31,7 +35,14 @@ class RegistryAuthOutcome(str, Enum):
 
 
 def parse_www_authenticate(header: str | None) -> dict[str, str]:
-    """Parse a WWW-Authenticate header into a lowercase-keyed mapping."""
+    """Parse a ``WWW-Authenticate`` header into a lowercase-keyed mapping.
+
+    Args:
+        header: Raw header value from an HTTP response, or ``None`` when absent.
+
+    Returns:
+        A dictionary containing the auth scheme plus any parsed challenge parameters.
+    """
 
     if not header:
         return {}
@@ -44,7 +55,14 @@ def parse_www_authenticate(header: str | None) -> dict[str, str]:
 
 
 def classify_registry_401(header: str | None) -> RegistryAuthOutcome:
-    """Classify a 401 registry response by its auth challenge."""
+    """Classify a 401 registry response by its auth challenge.
+
+    Args:
+        header: Raw ``WWW-Authenticate`` header from the registry response.
+
+    Returns:
+        The normalized auth outcome used by the CLI summary.
+    """
 
     params = parse_www_authenticate(header)
     if (
@@ -57,13 +75,29 @@ def classify_registry_401(header: str | None) -> RegistryAuthOutcome:
 
 
 def build_v4_project_url(api_base: str, project_path: str) -> str:
-    """Build the GitLab API v4 project URL for a path-based project lookup."""
+    """Build the GitLab API v4 project URL for a path-based project lookup.
+
+    Args:
+        api_base: Base GitLab API v4 URL.
+        project_path: GitLab path-with-namespace identifier.
+
+    Returns:
+        The fully qualified project lookup URL.
+    """
 
     return f"{api_base.rstrip('/')}/projects/{urllib.parse.quote(project_path, safe='')}"
 
 
 def build_v4_registry_repositories_url(api_base: str, project_id: int) -> str:
-    """Build the GitLab API v4 registry repository listing URL for a project."""
+    """Build the GitLab API v4 registry repository listing URL for a project.
+
+    Args:
+        api_base: Base GitLab API v4 URL.
+        project_id: Numeric GitLab project identifier.
+
+    Returns:
+        The fully qualified repository-listing URL.
+    """
 
     return f"{api_base.rstrip('/')}/projects/{project_id}/registry/repositories"
 
@@ -71,7 +105,17 @@ def build_v4_registry_repositories_url(api_base: str, project_id: int) -> str:
 def build_v4_registry_tag_url(
     api_base: str, project_id: int, repository_id: int, tag: str
 ) -> str:
-    """Build the GitLab API v4 URL for a specific registry tag."""
+    """Build the GitLab API v4 URL for a specific registry tag.
+
+    Args:
+        api_base: Base GitLab API v4 URL.
+        project_id: Numeric GitLab project identifier.
+        repository_id: Numeric GitLab registry repository identifier.
+        tag: Registry tag name to inspect.
+
+    Returns:
+        The fully qualified registry-tag metadata URL.
+    """
 
     tag_path = urllib.parse.quote(tag, safe="")
     return (
@@ -81,13 +125,30 @@ def build_v4_registry_tag_url(
 
 
 def build_registry_manifest_url(registry_host: str, repository_path: str, tag: str) -> str:
-    """Build the registry `/v2` manifest URL for a repo/tag pair."""
+    """Build the registry ``/v2`` manifest URL for a repo/tag pair.
+
+    Args:
+        registry_host: Registry hostname to probe.
+        repository_path: Repository path under the registry.
+        tag: Manifest tag to inspect.
+
+    Returns:
+        The manifest URL used for the unauthenticated challenge probe.
+    """
 
     return f"https://{registry_host.rstrip('/')}/v2/{repository_path}/manifests/{tag}"
 
 
 def http_get_json(url: str, headers: dict[str, str]) -> tuple[int, dict[str, str], Any]:
-    """Fetch JSON from a URL and return the response status, headers, and payload."""
+    """Fetch JSON from a URL and return the response status, headers, and payload.
+
+    Args:
+        url: Fully qualified HTTP endpoint.
+        headers: Request headers to send, typically including ``PRIVATE-TOKEN``.
+
+    Returns:
+        A tuple of ``(status, headers, payload)`` for the decoded JSON response.
+    """
 
     request = urllib.request.Request(url, headers=headers)
     with urllib.request.urlopen(request, timeout=30) as response:
@@ -96,7 +157,14 @@ def http_get_json(url: str, headers: dict[str, str]) -> tuple[int, dict[str, str
 
 
 def probe_registry_challenge(manifest_url: str) -> tuple[int, str | None]:
-    """Probe a registry manifest URL without auth and capture the challenge header."""
+    """Probe a registry manifest URL without auth and capture the challenge header.
+
+    Args:
+        manifest_url: Registry manifest endpoint to probe with ``HEAD``.
+
+    Returns:
+        A tuple of ``(status_code, www_authenticate_header)``.
+    """
 
     request = urllib.request.Request(manifest_url, method="HEAD")
     try:
@@ -113,7 +181,21 @@ def lookup_v4_registry_tag(
     tag: str,
     private_token: str,
 ) -> tuple[dict[str, object], dict[str, object], dict[str, object]]:
-    """Look up the project, repository, and tag metadata via GitLab API v4."""
+    """Look up the project, repository, and tag metadata via GitLab API v4.
+
+    Args:
+        api_base: Base GitLab API v4 URL.
+        project_path: Path-with-namespace for the GitLab project.
+        repository_path: Registry repository path to match inside the project.
+        tag: Registry tag name to resolve.
+        private_token: GitLab private token used for API access.
+
+    Returns:
+        A tuple of ``(project, repository, tag_data)`` dictionaries.
+
+    Raises:
+        RuntimeError: If any project, repository, or tag lookup fails.
+    """
 
     project_status, _, project_payload = http_get_json(
         build_v4_project_url(api_base, project_path),
@@ -155,7 +237,14 @@ def lookup_v4_registry_tag(
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Run the registry diagnosis helper from the command line."""
+    """Run the registry diagnosis helper from the command line.
+
+    Args:
+        argv: Optional argument vector for tests or programmatic use.
+
+    Returns:
+        ``0`` after printing the diagnosis summary.
+    """
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(

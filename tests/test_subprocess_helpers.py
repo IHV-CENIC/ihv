@@ -1,3 +1,5 @@
+"""Regression tests for the shared subprocess helper module and its consumers."""
+
 from __future__ import annotations
 
 import base64
@@ -12,9 +14,11 @@ from ihv.subprocess_helpers import run_text_command
 
 
 def test_run_text_command_uses_text_capture_defaults(monkeypatch):
+    """Forward the shared text-capture defaults into ``subprocess.run``."""
     recorded: dict[str, object] = {}
 
     def fake_run(args: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
+        """Record subprocess arguments while returning a fixed successful result."""
         recorded["args"] = args
         recorded["kwargs"] = kwargs
         return subprocess.CompletedProcess(args, 0, stdout="ok\n", stderr="warn\n")
@@ -37,9 +41,11 @@ def test_run_text_command_uses_text_capture_defaults(monkeypatch):
 
 
 def test_run_text_command_honors_check_flag(monkeypatch):
+    """Propagate the caller's ``check`` preference into ``subprocess.run``."""
     recorded: dict[str, object] = {}
 
     def fake_run(args: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
+        """Capture kwargs for the ``check=True`` path."""
         recorded["kwargs"] = kwargs
         return subprocess.CompletedProcess(args, 0, stdout="done", stderr="")
 
@@ -58,10 +64,12 @@ def test_run_text_command_honors_check_flag(monkeypatch):
 
 
 def test_retry_k8s_job_uses_shared_runner(monkeypatch):
+    """Route retry-job kubectl calls through the shared subprocess helper."""
     retry_k8s_job = importlib.import_module("retry_k8s_job")
     recorded: dict[str, object] = {}
 
     def fake_run(args: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
+        """Record kubectl calls while returning minimal fake Job payloads."""
         calls = recorded.setdefault("calls", [])
         if not isinstance(calls, list):
             raise AssertionError("calls record must be a list")
@@ -88,10 +96,12 @@ def test_retry_k8s_job_uses_shared_runner(monkeypatch):
 
 
 def test_kmz_source_uses_shared_runner_and_extracts_placemarks(tmp_path: Path, monkeypatch):
+    """Use the shared runner for KMZ discovery while preserving placemark extraction."""
     kmz_source = importlib.import_module("ihv_sorter.kmz_source")
     recorded: dict[str, object] = {}
 
     def fake_run(args: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
+        """Return a deterministic S3 listing for the KMZ discovery path."""
         recorded["args"] = args
         recorded["kwargs"] = kwargs
         payload = {
@@ -149,6 +159,7 @@ def test_kmz_source_uses_shared_runner_and_extracts_placemarks(tmp_path: Path, m
 
 
 def test_check_registry_access_uses_shared_runner(monkeypatch, capsys):
+    """Use the shared runner when the registry access helper reads Kubernetes secrets."""
     check_registry_access = importlib.import_module("dev.check_registry_access")
     secret_payload = {
         "data": {
@@ -162,6 +173,7 @@ def test_check_registry_access_uses_shared_runner(monkeypatch, capsys):
     recorded: dict[str, object] = {}
 
     def fake_run(args: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
+        """Return a deterministic secret payload for the registry access helper."""
         recorded["args"] = args
         recorded["kwargs"] = kwargs
         return subprocess.CompletedProcess(
@@ -214,6 +226,7 @@ def test_check_registry_access_uses_shared_runner(monkeypatch, capsys):
 
 
 def test_common_sh_bootstraps_incluster_kubectl_config(tmp_path: Path, monkeypatch):
+    """Bootstrap an in-cluster kubeconfig before copying a secret across namespaces."""
     common_sh = Path("/Users/josephording/Downloads/ihv/splat/scripts/common.sh")
     serviceaccount_dir = tmp_path / "serviceaccount"
     serviceaccount_dir.mkdir()
@@ -312,6 +325,7 @@ def test_common_sh_bootstraps_incluster_kubectl_config(tmp_path: Path, monkeypat
 
 
 def test_common_sh_rejects_missing_nerfstudio_permissions(tmp_path: Path, monkeypatch):
+    """Emit the permission hint when Nerfstudio submit RBAC is missing."""
     common_sh = Path("/Users/josephording/Downloads/ihv/splat/scripts/common.sh")
 
     fake_bin = tmp_path / "bin"
@@ -352,6 +366,7 @@ def test_common_sh_rejects_missing_nerfstudio_permissions(tmp_path: Path, monkey
 
 
 def test_common_sh_normalizes_s3_prefixes(tmp_path: Path):
+    """Normalize leading and trailing slashes in S3-style prefix values."""
     common_sh = Path("/Users/josephording/Downloads/ihv/splat/scripts/common.sh")
 
     script = f"""

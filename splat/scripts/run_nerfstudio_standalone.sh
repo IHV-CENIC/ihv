@@ -14,11 +14,15 @@ set -euo pipefail
 #   LOCAL_INPUT_DIR, NS_DATASET_DIR, NS_OUTPUT_DIR, NS_LOGS_DIR, STATUS_FILE
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# Prefer the ConfigMap-mounted helper assets when the Job injects them beside this runner, but
+# keep a repo-checkout fallback so the same script can still run directly during local debugging.
 asset_dir="${NERFSTUDIO_ASSET_DIR:-${script_dir}}"
 pipeline_common_path="${asset_dir}/pipeline_common.sh"
 nerfstudio_helper_path="${asset_dir}/nerfstudio_helpers.sh"
 
 if [[ ! -f "${pipeline_common_path}" ]]; then
+	# Support direct local execution from the repo checkout as well as ConfigMap-mounted execution
+	# inside the Job, where the helper assets live beside this runner script.
 	pipeline_common_path="${script_dir}/../images/splat-trainer/pipeline_common.sh"
 fi
 if [[ ! -f "${nerfstudio_helper_path}" ]]; then
@@ -35,6 +39,8 @@ STATUS_FILE="${STATUS_FILE:-/status/train.status}"
 write_status_on_exit() {
 	local status=$?
 	mkdir -p "$(dirname "${STATUS_FILE}")"
+	# Emit a tiny status file from the EXIT trap so the surrounding Job/sidecars can distinguish a
+	# clean train exit from a shell failure even when they only share the scratch volume.
 	if [[ "$status" -eq 0 ]]; then
 		printf 'success\n' >"${STATUS_FILE}"
 	else
@@ -81,10 +87,14 @@ run_nerfstudio_standalone() {
 	local -a ns_process_args=()
 	local -a ns_train_args=()
 
+	# Keep the helper scratch layout aligned with the mounted logs directory unless the caller
+	# overrides WORK_DIR explicitly for local repro or alternate Job layouts.
 	export WORK_DIR="${WORK_DIR:-$(dirname "${logs_dir}")}"
 	mkdir -p "$dataset_dir" "$output_dir" "$logs_dir"
 	require RUN_ID
 
+	# Write build/runtime provenance next to both the live logs and the final output tree so later
+	# debugging still has version metadata even if only one of those directories is uploaded.
 	write_versions_json "${logs_dir%/}/versions.json"
 	write_versions_json "${output_dir%/}/metadata/versions.json"
 
@@ -92,9 +102,13 @@ run_nerfstudio_standalone() {
 	images)
 		verify_image_inputs "$input_root"
 		input_path="$input_root"
+		# Keep the dataset input directory intact for image runs; Nerfstudio handles the frame layout
+		# directly once the JPEG staging step has been validated.
 		ns_process_args=(images --data "$input_path" --output-dir "$dataset_dir")
 		;;
 	video)
+		# Video runs require a single concrete file because `ns-process-data video` does its own frame
+		# extraction and does not accept a directory tree like the image workflow does.
 		input_path="$(find_single_video_file "$input_root")"
 		ns_process_args=(video --data "$input_path" --output-dir "$dataset_dir")
 		;;
@@ -104,12 +118,16 @@ run_nerfstudio_standalone() {
 	esac
 
 	if [[ -n "${NS_PROCESS_ARGS:-}" ]]; then
+		# These env vars intentionally use shell-split semantics so submit wrappers can pass through
+		# raw Nerfstudio flags without having to introduce another escaping format.
 		read -r -a ns_process_args_extra <<<"${NS_PROCESS_ARGS}"
 		ns_process_args+=("${ns_process_args_extra[@]}")
 	fi
 
 	log "Running ns-process-data ${input_kind} from ${input_path}"
 	t0=$SECONDS
+	# Preserve the real command exit status while still teeing logs to the shared scratch directory
+	# for later upload/debugging.
 	if ns_process_data "${ns_process_args[@]}" 2>&1 | tee "${logs_dir%/}/ns-process-data.log"; then
 		:
 	else
@@ -120,11 +138,15 @@ run_nerfstudio_standalone() {
 	timing_log "ns_process_data_standalone" "$((SECONDS - t0))"
 
 	if [[ -n "${NS_TRAIN_ARGS:-}" ]]; then
+		# Match the process-args behavior for training overrides so the Job wrapper can forward
+		# arbitrary `ns-train` flags straight from environment configuration.
 		read -r -a ns_train_args <<<"${NS_TRAIN_ARGS}"
 	fi
 
 	log "Running ns-train ${ns_method} dataset=${dataset_dir} output=${output_dir}"
 	t0=$SECONDS
+	# The train step uses the same tee/PIPESTATUS pattern so sidecars keep a full log even when
+	# the training command fails before writing its completion marker.
 	if ns_train "$ns_method" \
 		--data "$dataset_dir" \
 		--output-dir "$output_dir" \

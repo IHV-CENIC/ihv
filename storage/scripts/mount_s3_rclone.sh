@@ -5,9 +5,18 @@
 # This file is a helper library, not an operator-facing CLI. The public entrypoint remains
 # mount_s3_local.sh, which owns argument parsing, mode selection, default handling, and backend
 # dispatch before delegating the actual rclone mount calls here.
+#
+# The helpers here are responsible for three things: resolving the preferred rclone binary,
+# writing an ephemeral per-bucket config file from the current AWS/S3 environment variables, and
+# assembling the rclone mount commands for either import/export or full-bucket mode.
 
-# resolve_rclone_bin sets RCLONE_BIN to the best available rclone binary, preferring the
-# official binary at ~/bin/rclone-official over Homebrew or system-wide installations.
+# resolve_rclone_bin sets RCLONE_BIN to the best available rclone binary.
+#
+# The helper prefers the official standalone macOS binary before falling back to Homebrew or a
+# PATH-resolved executable because the Homebrew build has a known macOS mount limitation.
+#
+# Returns:
+#   0: Always succeeds after exporting a best-effort RCLONE_BIN value.
 resolve_rclone_bin() {
 	: "${RCLONE_BIN:=}"
 	if [[ -z "${RCLONE_BIN}" ]]; then
@@ -24,7 +33,12 @@ resolve_rclone_bin() {
 }
 
 # write_rclone_config writes a minimal rclone S3/Ceph backend config to the given path.
-# The resulting file is chmod 600; it is written to a temp directory and removed on exit.
+#
+# Args:
+#   $1: Absolute path for the generated config file.
+#
+# Returns:
+#   0: Config written and restricted to mode 600.
 write_rclone_config() {
 	local config_path="$1"
 	cat >"${config_path}" <<EOF
@@ -41,7 +55,16 @@ EOF
 	chmod 600 "${config_path}"
 }
 
+# default_bucket_mount_root returns the default root mount directory for the active bucket.
+#
+# macOS defaults to /Volumes/<bucket> so Finder treats the mount as a normal volume. Other
+# platforms keep the historical user-writable mount root under ~/mnt/<bucket>.
+#
+# Returns:
+#   stdout: The default root mount path for the current S3_BUCKET.
 default_bucket_mount_root() {
+	# macFUSE mounts appear most naturally under /Volumes on macOS; other platforms fall back to
+	# a user-writable directory under $HOME.
 	if [[ "$OSTYPE" == "darwin"* ]]; then
 		printf '/Volumes/%s' "${S3_BUCKET}"
 	else
@@ -49,6 +72,14 @@ default_bucket_mount_root() {
 	fi
 }
 
+# ensure_mount_point_exists creates a mount directory when it is missing.
+#
+# Args:
+#   $1: Mount path that should exist before invoking rclone.
+#
+# Returns:
+#   0: Mount path already existed or was created successfully.
+#   1: Mount path could not be created.
 ensure_mount_point_exists() {
 	local mount_path="$1"
 	local group_name
@@ -61,6 +92,8 @@ ensure_mount_point_exists() {
 		return 0
 	fi
 
+	# /Volumes is root-owned on macOS, so a one-time sudo path is required when callers want a
+	# Finder-visible mount point there.
 	if [[ "$OSTYPE" == "darwin"* && "${mount_path}" == /Volumes/* ]] && command -v sudo >/dev/null 2>&1; then
 		group_name="$(id -gn)"
 		echo "Creating mount point with sudo: ${mount_path}" >&2
@@ -77,9 +110,15 @@ ensure_mount_point_exists() {
 	return 1
 }
 
+# resolve_rclone_config_path returns the stable per-user config path for the current bucket.
+#
+# Returns:
+#   stdout: Path under ~/.config/ihv where the helper should write the rclone config.
 resolve_rclone_config_path() {
 	local config_dir
 
+	# Keep generated configs in a stable per-user IHV config directory instead of a temporary
+	# mount path so repeated invocations reuse a predictable location.
 	config_dir="${HOME}/.config/ihv"
 	mkdir -p "${config_dir}"
 	printf '%s/rclone-s3-%s.conf' "${config_dir}" "${S3_BUCKET}"
@@ -87,6 +126,13 @@ resolve_rclone_config_path() {
 
 # run_rclone_mount_command runs an rclone mount command and surfaces a human-readable error
 # for the common macOS Homebrew build limitation before printing raw rclone stderr.
+#
+# Args:
+#   $@: Fully assembled rclone command and arguments.
+#
+# Returns:
+#   0: rclone exited successfully.
+#   1: rclone failed; stderr was replayed after any helper-specific remediation text.
 run_rclone_mount_command() {
 	local tmp_err
 	tmp_err="$(mktemp)"
@@ -105,6 +151,13 @@ run_rclone_mount_command() {
 	rm -f "${tmp_err}"
 }
 
+# print_macos_mount_note explains how the chosen mount path appears on macOS.
+#
+# Args:
+#   $1: Root mount path or bucket mount path just activated.
+#
+# Returns:
+#   0: Always succeeds after optionally printing guidance for macOS operators.
 print_macos_mount_note() {
 	local mount_path="$1"
 
@@ -120,6 +173,15 @@ print_macos_mount_note() {
 
 # mount_import_export_with_rclone mounts S3_PREFIX_IN at MOUNT_IMPORT (read-only by default)
 # and S3_PREFIX_OUT at MOUNT_EXPORT using separate rclone FUSE mount processes.
+#
+# The caller is expected to validate core bucket credentials before reaching this helper. This
+# function owns only mount-path defaults, per-mode rclone flag assembly, and backend-specific
+# input/output prefix checks.
+#
+# Returns:
+#   0: Both import and export prefixes were mounted successfully.
+#   1: A mount path could not be created or an rclone mount command failed.
+#   2: Required prefix inputs were missing or invalid for import/export mode.
 mount_import_export_with_rclone() {
 	local prefix_in prefix_out rclone_config src_import src_export
 	local -a common_mount_flags import_volname_flags export_volname_flags
@@ -149,6 +211,8 @@ mount_import_export_with_rclone() {
 	require S3_PREFIX_OUT
 
 	rclone_config="$(resolve_rclone_config_path)"
+	# Each mount mode writes a minimal backend config for the current credential set immediately
+	# before invoking rclone so rotations are picked up on the next run.
 	write_rclone_config "${rclone_config}"
 
 	common_mount_flags=(
@@ -193,6 +257,8 @@ mount_import_export_with_rclone() {
 	)
 
 	if [[ -n "${RCLONE_IMPORT_OPTS:-}" ]]; then
+		# Preserve compatibility with caller-supplied raw rclone flags without forcing this helper to
+		# understand every future mount option.
 		# shellcheck disable=SC2206
 		mount_import_cmd+=(${RCLONE_IMPORT_OPTS})
 	fi
@@ -218,6 +284,8 @@ mount_import_export_with_rclone() {
 	)
 
 	if [[ -n "${RCLONE_EXPORT_OPTS:-}" ]]; then
+		# Preserve compatibility with caller-supplied raw rclone flags without forcing this helper to
+		# understand every future mount option.
 		# shellcheck disable=SC2206
 		mount_export_cmd+=(${RCLONE_EXPORT_OPTS})
 	fi
@@ -237,6 +305,10 @@ mount_import_export_with_rclone() {
 
 # mount_root_with_rclone mounts the full S3_BUCKET at MOUNT_POINT using a single rclone
 # FUSE mount process with full VFS caching enabled.
+#
+# Returns:
+#   0: Bucket root was mounted successfully.
+#   1: Mount path creation or the underlying rclone mount failed.
 mount_root_with_rclone() {
 	local rclone_config src
 	local -a root_volname_flags root_mount_cmd
@@ -284,10 +356,19 @@ mount_root_with_rclone() {
 # mount_with_rclone dispatches to the appropriate rclone mount helper based on mode:
 #   import-export — separate read-only import and read-write export mounts
 #   root          — full bucket mount at MOUNT_POINT
+# Args:
+#   $1: Supported mount mode string.
+#
+# Returns:
+#   0: Requested mode mounted successfully.
+#   1: The selected helper reported a mount failure.
+#   2: rclone was unavailable or the mode was unsupported.
 mount_with_rclone() {
 	local mode="$1"
 
 	resolve_rclone_bin
+	# `command -v` works for both absolute paths and PATH-based names, so this catches an invalid
+	# RCLONE_BIN override before the mount helper builds any backend-specific commands.
 	if ! command -v "${RCLONE_BIN}" >/dev/null 2>&1; then
 		echo "ERROR: rclone not found: ${RCLONE_BIN}" >&2
 		return 2

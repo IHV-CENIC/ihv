@@ -28,7 +28,15 @@ canonical_i360_video_key = SCAN_DISCOVERY_SOURCES.canonical_i360_video_key
 
 
 def collect_media_files_via_find(root: Path, recursive: bool) -> list[Path]:
-    """Collect media files using `find` with no subprocess timeout."""
+    """Collect media files under a root by delegating to ``find``.
+
+    Args:
+        root: Root directory to scan for media files.
+        recursive: Whether nested directories should be included.
+
+    Returns:
+        Media files discovered under the root, sorted by filename.
+    """
 
     cmd = ["find", str(root)]
     if not recursive:
@@ -57,7 +65,17 @@ def _extend_sets(
     *,
     max_sets: int,
 ) -> bool:
-    """Append discovered sets while respecting the requested maximum count."""
+    """Append discovered sets while respecting the requested maximum count.
+
+    Args:
+        sets: Accumulator holding sets already accepted for the run.
+        discovered_sets: Newly discovered sets to append.
+        max_sets: Maximum allowed set count, or ``0`` for no limit.
+
+    Returns:
+        ``True`` when the caller has reached the requested set limit.
+    """
+
     if max_sets <= 0:
         sets.extend(discovered_sets)
         return False
@@ -92,7 +110,7 @@ def discover_sets_from_s3(
     prefix_with_slash = f"{prefix}/" if prefix else ""
     for key in s3ctx.keys:
         if prefix_with_slash and key.startswith(prefix_with_slash):
-            rel = key[len(prefix_with_slash) :]
+            rel = key[len(prefix_with_slash):]
         else:
             rel = key
         rel = rel.strip("/")

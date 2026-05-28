@@ -27,6 +27,7 @@ def _asgn(
     *,
     gps: tuple[float, float] | None = None,
 ) -> FileAssignment:
+    """Build a minimal file assignment record for seam-detection tests."""
     return FileAssignment(
         file_name=name,
         dominant_block=block,
@@ -47,6 +48,8 @@ BLOCK_ORDER = {"A": 0, "B": 2, "C": 4, "D": 6}
 
 
 class TestHaversineDistM:
+    """Exercise the distance helper used by seam-boundary analysis."""
+
     def test_same_point_is_zero(self) -> None:
         assert haversine_dist_m(-122.4, 38.5, -122.4, 38.5) == pytest.approx(
             0.0,
@@ -76,6 +79,8 @@ class TestHaversineDistM:
 
 
 class TestLocateSeamBoundary:
+    """Cover the low-level seam-boundary locator across GPS and timestamp inputs."""
+
     def test_gps_jump_detected_at_single_pair(self) -> None:
         asgns = [
             _asgn("a.jpg", "A", gps=(-122.40, 38.50)),
@@ -163,6 +168,8 @@ class TestLocateSeamBoundary:
 
 
 class TestBuildFolderGpsSeamSummary:
+    """Cover the folder-level seam summary builder for hard block transitions."""
+
     def test_no_seam_when_block_order_is_none(self) -> None:
         asgns = [_asgn("a.jpg", "A"), _asgn("b.jpg", "B")]
         assert build_folder_gps_seam_summary(asgns, None) is None

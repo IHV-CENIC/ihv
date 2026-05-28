@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
 
-# COLMAP-specific runtime helpers sourced by run_colmap.sh.
+# COLMAP-specific runtime helpers sourced by `run_colmap.sh`.
+#
+# These helpers collect reproducibility metadata, manage periodic checkpoint uploads, and stage
+# images from S3 before the main runner executes the heavier COLMAP phases. Keeping them in a
+# sourced library lets `run_colmap.sh` stay focused on the pipeline order while the shared shell
+# behaviors live in one place.
 
 # write_versions_json captures the runtime versions and selected environment settings used by a
 # COLMAP run.
@@ -8,6 +13,8 @@ write_versions_json() {
 	local dst="$1"
 	mkdir -p "$(dirname "$dst")"
 
+	# Use inline Python so the recorded manifest reflects the live runtime image and environment
+	# without depending on jq or any extra shell-side JSON tooling.
 	python3 - <<'PY' >"$dst"
 import json
 import os
@@ -86,6 +93,8 @@ start_checkpoint_loop() {
 	log "Starting periodic COLMAP checkpoint uploads every ${interval}s"
 	(
 		while true; do
+			# Sleep in <=60s chunks so shutdowns can stop the uploader promptly instead of waiting for
+			# the entire checkpoint interval to elapse.
 			local remaining="$interval"
 			while [[ "$remaining" -gt 0 ]]; do
 				local step=60
@@ -196,6 +205,8 @@ s3_sync_down() {
 	fi
 
 	if [[ -n "${S3_PREFIX_IN_SOURCES:-}" ]]; then
+		# Multi-source mode lets one run combine images from several prefixes into one working tree
+		# before COLMAP starts, which is useful for stitched day/block inputs.
 		log "Multi-source mode detected: S3_PREFIX_IN_SOURCES=${S3_PREFIX_IN_SOURCES}"
 		IFS=',' read -ra SOURCES <<<"$S3_PREFIX_IN_SOURCES"
 
@@ -290,6 +301,8 @@ downscale_images() {
 
 	local originals_dir="/work/input/images_original"
 	if [[ "$keep_originals" == "1" ]]; then
+		# Preserve the pre-downscale dataset under a deterministic sibling path so later debugging or
+		# export steps can still inspect the original full-resolution inputs.
 		if [[ -e "$originals_dir" ]]; then
 			die "Refusing to overwrite existing originals dir: ${originals_dir}"
 		fi

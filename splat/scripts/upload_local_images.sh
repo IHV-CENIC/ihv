@@ -35,6 +35,8 @@ fi
 require S3_BUCKET
 require S3_PREFIX_IN
 
+# Allow the caller to provide the source directory either positionally or through the persisted
+# storage config environment so scripted and ad-hoc operator uploads share one code path.
 local_dir="${LOCAL_IMAGES_DIR:-${1:-}}"
 if [[ -z "${local_dir}" ]]; then
 	echo "Usage: $0 <local-images-dir>" >&2
@@ -61,6 +63,8 @@ aws_config_file="${tmpdir}/aws-config"
 aws_profile="${AWS_PROFILE:-}"
 cfg_section="[default]"
 if [[ -n "$aws_profile" ]]; then
+	# Match AWS CLI's profile header format when the operator wants to reuse a named credentials
+	# stanza instead of the default profile from their laptop or notebook environment.
 	cfg_section="[profile ${aws_profile}]"
 fi
 
@@ -77,19 +81,27 @@ fi
 	fi
 } >"$aws_config_file"
 
+	# Point this invocation at the temporary Ceph-tuned config so the caller's global AWS config is
+	# left untouched after the upload completes.
 export AWS_CONFIG_FILE="$aws_config_file"
 
 endpoint_args=()
 if [[ -n "${S3_ENDPOINT_URL:-}" ]]; then
+	# Pass the endpoint explicitly to `aws s3 sync` as well because some CLI builds honor the
+	# command-line endpoint override more reliably than the nested config stanza for S3 subcommands.
 	endpoint_args=(--endpoint-url "$S3_ENDPOINT_URL")
 fi
 
+# Normalize the destination once so repeated trailing-slash combinations from config files or
+# shell args still resolve to the expected single bucket prefix.
 dst="s3://${S3_BUCKET%/}/${S3_PREFIX_IN#/}"
 
 echo "Uploading local images: ${local_dir}" >&2
 echo "To: ${dst}" >&2
 
 # Avoid uploading macOS artifacts and non-JPEG inputs.
+# `aws s3 sync` applies include/exclude rules in order, so start from exclude-all and then admit
+# only the JPEG extensions this workflow expects from field-image staging.
 aws "${endpoint_args[@]}" s3 sync --no-progress \
 	--exclude '*' \
 	--include '*.JPG' \

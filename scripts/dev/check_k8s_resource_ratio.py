@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Check Kubernetes request-to-limit ratios across repo manifests.
 
-The helper scans YAML manifests under the configured manifest directories,
-locates resource request/limit blocks, and reports any CPU or memory ratio that
-exceeds a configurable threshold.
+The helper scans the configured manifest directories, skips generated and dependency-heavy
+folders, and reports any CPU or memory limit-to-request ratio that exceeds a configurable
+threshold.
 """
 
 from __future__ import annotations
@@ -87,7 +87,7 @@ def find_ratio_violations(
             if not RESOURCE_RE.search(line):
                 continue
 
-            block = "\n".join(lines[index : index + 30])
+            block = "\n".join(lines[index:index + 30])
             req_cpu = re.search(REQ_RE.format(metric=CPU_RE), block)
             lim_cpu = re.search(LIM_RE.format(metric=CPU_RE), block)
             req_mem = re.search(REQ_RE.format(metric=MEM_RE), block)

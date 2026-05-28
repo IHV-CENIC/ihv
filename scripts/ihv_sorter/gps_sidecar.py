@@ -34,6 +34,13 @@ def _is_network_path(path: Path) -> bool:
     Parses ``/proc/mounts`` to find the deepest matching mount point and
     checks whether its filesystem type is in ``_NETWORK_FSTYPES``.  Returns
     ``False`` on any I/O error (e.g. macOS or other non-Linux platforms).
+
+    Args:
+        path: Filesystem path to inspect.
+
+    Returns:
+        ``True`` when ``path`` resolves under a known network-backed filesystem;
+        otherwise ``False``.
     """
     try:
         mounts_text = Path("/proc/mounts").read_text(encoding="utf-8")
@@ -60,6 +67,12 @@ def _temp_video_copy(src: Path) -> Iterator[Path]:
 
     The temporary file preserves the original file suffix so that exiftool
     can infer the media type from the extension.
+
+    Args:
+        src: Source media file to copy locally.
+
+    Yields:
+        Path to the temporary local copy.
     """
     tmp_fd, tmp_name = tempfile.mkstemp(suffix=src.suffix)
     try:
@@ -82,6 +95,12 @@ def _insv_lrv_proxy(insv_path: Path) -> Path | None:
 
     Returns ``None`` if the stem does not follow the ``VID_`` naming pattern
     or if the sibling ``.lrv`` file does not exist.
+
+    Args:
+        insv_path: Insta360 ``.insv`` recording path.
+
+    Returns:
+        Matching ``.lrv`` proxy path when present, otherwise ``None``.
     """
     stem = insv_path.stem  # e.g. VID_20250826_120921_00_001
     if not stem.startswith("VID_"):

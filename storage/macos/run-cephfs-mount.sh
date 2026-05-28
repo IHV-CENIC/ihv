@@ -3,6 +3,14 @@
 #
 # Called by the com.ihv.cephfs-mount LaunchAgent.  Credentials and the WebDAV
 # URL are sourced from ~/.config/ihv/upload.env.
+# Like the S3 mount wrapper, this keeps the rclone remote ephemeral so the LaunchAgent always
+# reads the current per-user env file instead of depending on a long-lived rclone.conf entry.
+#
+# Usage:
+#   launchctl kickstart -k gui/$(id -u)/com.ihv.cephfs-mount
+#
+# Exit codes:
+#   1: rclone is missing, required WebDAV credentials are unset, or the mount command fails.
 #
 # Env vars read from ~/.config/ihv/upload.env:
 #   WEBDAV_URL    — full HTTPS base URL of the WebDAV server
@@ -21,6 +29,8 @@ export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:${PATH:-}"
 
 ENV_FILE="${HOME}/.config/ihv/upload.env"
 if [[ -f "${ENV_FILE}" ]]; then
+	# LaunchAgents source this wrapper directly, so the per-user env file is the single source of
+	# truth for WebDAV credentials and mount overrides.
     # shellcheck disable=SC1090
     source "${ENV_FILE}"
 fi
@@ -69,6 +79,7 @@ export RCLONE_WEBDAV_VENDOR="other"
 export RCLONE_WEBDAV_USER="${WEBDAV_USER}"
 export RCLONE_WEBDAV_PASS="$(rclone obscure "${WEBDAV_PASS}")"
 
+# Replace the shell with rclone so launchd tracks the real mount process exit status directly.
 exec rclone mount \
     ":webdav:" \
     "${MOUNT_POINT}" \

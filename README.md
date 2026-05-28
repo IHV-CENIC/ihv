@@ -96,8 +96,10 @@ out of normal validation unless you opt into them explicitly.
 
 ## Local Environment Files
 
-- Copy `.env.example` to `.env` when you need to use `scripts/gitlab_push_https.sh`.
-- Copy `mcp/.env.example` to `mcp/.env` when you want local MCP/Qdrant defaults.
+- Create `.env` with `GITLAB_URL`, `GITLAB_USER`, and `GITLAB_TOKEN` when you need to use
+  `scripts/gitlab_push_https.sh`.
+- Create `mcp/.env` with the MCP/Qdrant settings you need when you want local MCP/Qdrant
+  defaults.
 - Keep local `.env` files untracked. This repo ignores `.env`, `mcp/.env`, and
   `notebooks/.env.notebook`.
 

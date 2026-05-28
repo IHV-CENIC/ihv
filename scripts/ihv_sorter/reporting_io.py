@@ -1,4 +1,8 @@
-"""Plaintext and JSON report writing helpers for the unsorted-media sorter."""
+"""Plaintext and JSON report writing helpers for the unsorted-media sorter.
+
+This module owns the filesystem-facing pieces of sorter reporting, including heartbeat updates,
+plaintext report writes, and serialized JSON payload emission.
+"""
 
 from __future__ import annotations
 
@@ -43,6 +47,9 @@ def write_progress_update(
         current_set: Optional current set identifier.
         current_file: Optional current file name.
         message: Optional human-readable status message.
+
+    Returns:
+        ``None``. The function updates the heartbeat JSON file and prints a progress line.
     """
     payload: dict[str, Any] = {
         "status": status,
@@ -92,6 +99,9 @@ def write_report_header(
         report_path: Path to the plaintext report file.
         unsorted_root: Root directory for unsorted media.
         total_sets: Total number of sets, if known.
+
+    Returns:
+        ``None``. The function creates or truncates the plaintext report and writes its header.
     """
     report_path.parent.mkdir(parents=True, exist_ok=True)
 
@@ -116,6 +126,9 @@ def append_report_set(
     Args:
         report_path: Path to the plaintext report file.
         set_record: Structured set report payload.
+
+    Returns:
+        ``None``. The function appends one rendered set block to the plaintext report.
     """
     with report_path.open("a", encoding="utf-8") as handle:
         handle.write("\n".join(REPORTING_TEXT.build_set_report_lines(set_record)))
@@ -136,6 +149,9 @@ def append_change_summary(
         changes: Inventory diff payload.
         previous_generated_at: Timestamp of the previous JSON report, if any.
         discrepancies: Human-readable discrepancy notes.
+
+    Returns:
+        ``None``. The function appends a change-summary block to the plaintext report.
     """
     with report_path.open("a", encoding="utf-8") as handle:
         handle.write("Changes since last scan:\n")
@@ -255,6 +271,9 @@ def write_json_report(report_path: Path, payload: dict[str, Any]) -> None:
     Args:
         report_path: Path to the JSON report file.
         payload: JSON-serializable payload to write.
+
+    Returns:
+        ``None``. The function serializes ``payload`` to ``report_path``.
     """
     report_path.parent.mkdir(parents=True, exist_ok=True)
     with report_path.open("w", encoding="utf-8") as handle:

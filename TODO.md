@@ -1,3 +1,5 @@
+<!-- working-on: add sphinx/google-style docstrings to all modules, classes, and functions across the codebase; ensure that all functions and classes have clear and comprehensive docstrings that explain their purpose, parameters, return values, and any exceptions they may raise; for complex functions or classes, include examples in the docstrings to illustrate how they should be used; update existing docstrings to follow a consistent style and format; this will improve the readability and maintainability of the codebase, making it easier for new contributors to understand and work with the code. -->
+
 # IHV - TODO Tasklist
 
 \*\*\*\*AVOID TERMINAL COMMANDS >1024 BYTES OR PTY HOST MAY CRASH\*\*
@@ -14,28 +16,25 @@
 
 ## Pending Tasks
 
-- [ ] replace `Soil, Matric, and CO2 by Block/Slope` dashboard:
-  - [ ] keep same layout with block upslope/downslope widgets, with only soil sensors (remove
-        matric and co2); rename to `Soil Sensors by Block/Slope`
-  - [ ] new dashboard with only co2 sensors by block 'CO2 by Block'
-  - [ ] new dashboard with only matric sensors by block 'Matric Sensors by Block'
-
-- [x] plan migration from current file backup flow (local>nextcloud>s3) to local>s3>cephfs,
-      backing up `/Volumes/ihv-cenic-nvme/IHV-UPLOAD` on the `ihv-cenic-nvme` volume to the
-      existing S3 bucket first
-  - Plan doc:
-    [tmp/migration-plan-local-s3-nextcloud.md](tmp/migration-plan-local-s3-nextcloud.md)
-
-- [x] add explicit alerting on failed `jhub-hub-restart` Jobs
-  - [x] wire SMTP-backed failure emails into `notebooks/k8s/jhub-hub-restart.yaml` with default
-        recipient `ordingj@sonoma.edu`
-  - [x] add `notebooks/k8s/jhub-hub-restart-email.secret.yaml.example` as the SMTP secret
-        scaffold
-  - [/] create the live `jhub-hub-restart-email` Secret in `ihv-cenic` so failure emails can
-    actually deliver
-    - Blocked on real SMTP relay values. No populated local secret file exists, the live
-      `jhub-hub-restart-email` Secret is absent from `ihv-cenic`, and this repo/namespace do
-      not currently expose another reusable SMTP secret source.
+- [/] add sphinx/google-style docstrings to all modules, classes, and functions across the
+  codebase; ensure that all functions and classes have clear and comprehensive docstrings that
+  explain their purpose, parameters, return values, and any exceptions they may raise; for
+  complex functions or classes, include examples in the docstrings to illustrate how they
+  should be used; update existing docstrings to follow a consistent style and format; this will
+  improve the readability and maintainability of the codebase, making it easier for new
+  contributors to understand and work with the code.
+  - [/] include shell scripts in docstring coverage; for shell scripts, include comments at the
+    top of the script that explain its purpose, usage, and any important details; include
+    inline comments throughout the script to explain complex or non-obvious parts of the code;
+    ensure that all scripts have clear and comprehensive documentation to make them easier to
+    understand and use.
+  - [/] review all project documentation and update it to reflect the current state of the
+    codebase and any changes made; ensure that all documentation is accurate, up-to-date, and
+    consistent with the new docstrings; this includes README files, architecture/design
+    documents, developer guides, and any other relevant documentation; make sure that all
+    documentation is clear and helpful for both new and existing contributors.
+  - [/] continue the remaining docstring pass in uncovered shell scripts and any modules found
+    in later focused sweeps
 
 - [/] Identify opportunities across the codebase to simplify, refactor, or remove redundant and
   overlapping functions in ways that reduce complexity and improve maintainability. Include
@@ -77,29 +76,29 @@
     documentation current, and the overall effort deliberate. This is long-term work that may
     require multiple passes, and it should be done carefully rather than rushed so each
     refactor is successful and does not introduce new issues.
-    - [x] Consolidated the duplicate subprocess helper modules onto
-          `mcp/src/ihv/subprocess_helpers.py`, updated sorter callsites plus
-          `splat/scripts/extract_video_frames.py`, removed
-          `scripts/ihv_sorter/subprocess_helpers.py`, and validated the change with
-          `tests/test_subprocess_helpers.py` plus direct `--help` runs for the sorter and
-          frame-extraction entrypoints. - Placeholder scan for this pass: first-party matches
-          were task-tracker references in `map/TODO.md` and `splat/TODO.md`; the remaining code
-          TODO/FIXME hits were confined to the vendored `splat/_vendor/3dgrut` subtree, so no
-          new first-party cleanup item was added from this scan.
-    - [x] Consolidated the duplicate `parse_s3_uri()` helper so `scripts/ihv_sorter/runtime.py`
-          now reuses `map/ingestion/s3_scanner.py`, then covered the sorter-side re-export in
-          `tests/test_sorter_runtime.py` and validated both the focused parse tests plus the
-          direct sorter `--help` entrypoint.
 
-- [x] add sphinx/google-style docstrings to all modules, classes, and functions across the
-      codebase; ensure that all functions and classes have clear and comprehensive docstrings
-      that explain their purpose, parameters, return values, and any exceptions they may raise;
-      for complex functions or classes, include examples in the docstrings to illustrate how
-      they should be used; update existing docstrings to follow a consistent style and format;
-      this will improve the readability and maintainability of the codebase, making it easier
-      for new contributors to understand and work with the code.
-  - [x] include shell scripts in docstring coverage; for shell scripts, include comments at the
-        top of the script that explain its purpose, usage, and any important details; include
-        inline comments throughout the script to explain complex or non-obvious parts of the
-        code; ensure that all scripts have clear and comprehensive documentation to make them
-        easier to understand and use.
+- [x] add explicit alerting on failed `jhub-hub-restart` Jobs
+  - [x] wire SMTP-backed failure emails into `notebooks/k8s/jhub-hub-restart.yaml` with default
+        recipient `ordingj@sonoma.edu`
+  - [x] add `notebooks/k8s/jhub-hub-restart-email.secret.yaml.example` as the SMTP secret
+        scaffold
+  - [/] create the live `jhub-hub-restart-email` Secret in `ihv-cenic` so failure emails can
+    actually deliver
+    - Blocked on real SMTP relay values. No populated local secret file exists, the live
+      `jhub-hub-restart-email` Secret is absent from `ihv-cenic`, and this repo/namespace do
+      not currently expose another reusable SMTP secret source.
+    - Verified again on May 27, 2026: `kubectl -n ihv-cenic get secret jhub-hub-restart-email`
+      still returns NotFound.
+    - `kubectl -n ihv-cenic get secrets -o name` shows no SMTP/mail/relay-style Secret name in
+      the namespace, and cluster-scope secret listing is forbidden by RBAC for the current
+      user.
+    - The existing `hub` Secret exposes only proxy/cookie/values keys, and the decoded
+      JupyterHub values reveal only generic `email` / `contactEmail` settings, not reusable
+      SMTP relay credentials.
+    - `kubectl -n ihv-cenic get configmaps -o name`, the `hub` Deployment env/envFrom wiring,
+      and the `hub` ConfigMap's `jupyterhub_config.py` payload likewise expose no SMTP or mail
+      relay settings to reuse.
+    - Approaches considered: reuse a namespace-local Secret, reuse hub Deployment/ConfigMap
+      settings, or create the Secret from fresh relay credentials. Chosen path: keep this task
+      blocked until real SMTP values are available, because inventing credentials or
+      repurposing unrelated secrets would be unsafe and unmaintainable.

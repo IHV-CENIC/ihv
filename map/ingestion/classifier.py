@@ -18,7 +18,14 @@ MULTISPECTRAL_TOKENS = ("_ms_", "_nir", "_re", "multispectral")
 
 @dataclass(frozen=True)
 class MediaClassification:
-    """Classification result for a discovered sorted-media set."""
+    """Classification result for a discovered sorted-media set.
+
+    Attributes:
+        asset_class: Normalized asset-class label to emit for the set.
+        modality: Human-readable modality for downstream consumers.
+        confidence: Confidence level for the classification decision.
+        reasons: Optional review notes explaining low-confidence or fallback decisions.
+    """
 
     asset_class: str
     modality: str
@@ -27,7 +34,15 @@ class MediaClassification:
 
 
 def classify_sorted_media_set(media_set: SortedMediaSet) -> MediaClassification:
-    """Classify a sorted-media set from path fields and sampled object names."""
+    """Classify a sorted-media set from path fields and sampled object names.
+
+    Args:
+        media_set: Sorted-media set with relative path metadata and representative sample keys.
+
+    Returns:
+        A ``MediaClassification`` describing the inferred asset class, modality, and confidence
+        level for the set.
+    """
 
     parts = parse_sorted_set_path(media_set.relative_set_path)
     names = [Path(key).name.lower() for key in media_set.sample_keys]
@@ -52,6 +67,17 @@ def classify_sorted_media_set(media_set: SortedMediaSet) -> MediaClassification:
 
 
 def _looks_multispectral(source: str, joined_names: str, suffixes: set[str]) -> bool:
+    """Return whether a set looks like multispectral drone imagery.
+
+    Args:
+        source: Lowercased source token parsed from the sorted path.
+        joined_names: Lowercased sample object names joined into one string for token checks.
+        suffixes: File suffixes observed in the sampled object names.
+
+    Returns:
+        ``True`` when the source and sampled files match the expected multispectral pattern;
+        otherwise ``False``.
+    """
     if source != "m3m":
         return False
     if not suffixes & RASTER_EXTENSIONS:

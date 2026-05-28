@@ -1,3 +1,5 @@
+"""Regression tests for sorter report rendering and set-record helpers."""
+
 from __future__ import annotations
 
 from collections import Counter
@@ -9,6 +11,7 @@ from ihv_sorter.set_date_resolution import SetDateInfo
 
 
 def test_build_set_report_lines_includes_failed_set() -> None:
+    """Render the expected plaintext lines for a failed set record."""
     lines = reporting.build_set_report_lines(
         {
             "set": "I360/DCIM/Camera01/VID_20251003_142015_00_014.insv",
@@ -31,6 +34,7 @@ def test_build_set_report_lines_includes_failed_set() -> None:
 
 
 def test_build_failed_set_report_record_uses_complete_default_shape(tmp_path: Path) -> None:
+    """Populate the failed-set record with the full default payload shape."""
     unsorted_root = tmp_path / "unsorted"
     set_path = unsorted_root / "I360" / "set-1"
     set_path.mkdir(parents=True)
@@ -93,6 +97,7 @@ def test_process_discovered_sets_continues_after_one_failure(
     tmp_path: Path,
     monkeypatch,
 ) -> None:
+    """Continue processing later sets when one discovered set raises an error."""
     unsorted_root = tmp_path / "unsorted"
     unsorted_root.mkdir()
     report_path = tmp_path / "report.txt"
@@ -192,11 +197,13 @@ def test_process_discovered_sets_continues_after_one_failure(
 
 
 def test_is_in_m3m_waypoint1_zone_true_for_point_inside() -> None:
+    """Treat points inside the waypoint-1 polygon as in-zone."""
     # A point squarely between H2 and I blocks
     assert set_reports.is_in_m3m_waypoint1_zone(-122.899, 38.455) is True
 
 
 def test_is_in_m3m_waypoint1_zone_false_for_point_outside() -> None:
+    """Reject points that are far outside the waypoint-1 polygon."""
     # A point far from the H2/I area
     assert set_reports.is_in_m3m_waypoint1_zone(-122.7, 38.5) is False
 
@@ -207,6 +214,7 @@ def test_is_in_m3m_waypoint1_zone_false_for_point_outside() -> None:
 
 
 def _minimal_date_info() -> SetDateInfo:
+    """Build the smallest valid set-created record for report tests."""
     return SetDateInfo(
         created_date="2026-04-25",
         resolved_via="",
@@ -224,6 +232,7 @@ def _minimal_date_info() -> SetDateInfo:
 
 
 def _minimal_m3m_assignment() -> FileAssignment:
+    """Build a minimal M3M assignment record with no resolved GPS block."""
     return FileAssignment(
         file_name="DJI_0001.JPG",
         dominant_block="UNKNOWN",
@@ -236,6 +245,7 @@ def _minimal_m3m_assignment() -> FileAssignment:
 def test_build_set_report_record_waypoint1_true_for_m3m_point_in_zone(
     tmp_path: Path,
 ) -> None:
+    """Mark waypoint 1 as present and in-zone for M3M sets with a matching point."""
     (tmp_path / "M3M" / "set1").mkdir(parents=True)
     media_set = MediaSet(
         source="m3m",
@@ -258,6 +268,7 @@ def test_build_set_report_record_waypoint1_true_for_m3m_point_in_zone(
 def test_build_set_report_record_waypoint1_false_for_m3m_point_outside_zone(
     tmp_path: Path,
 ) -> None:
+    """Mark waypoint 1 as present but out of zone when the point misses the polygon."""
     (tmp_path / "M3M" / "set1").mkdir(parents=True)
     media_set = MediaSet(
         source="m3m",
@@ -280,6 +291,7 @@ def test_build_set_report_record_waypoint1_false_for_m3m_point_outside_zone(
 def test_build_set_report_record_waypoint1_no_gps_when_point_is_none(
     tmp_path: Path,
 ) -> None:
+    """Mark waypoint 1 as lacking GPS when no point is provided."""
     (tmp_path / "M3M" / "set1").mkdir(parents=True)
     media_set = MediaSet(
         source="m3m",
@@ -302,6 +314,7 @@ def test_build_set_report_record_waypoint1_no_gps_when_point_is_none(
 def test_build_set_report_record_no_waypoint1_for_non_m3m_set(
     tmp_path: Path,
 ) -> None:
+    """Omit the waypoint-1 block entirely for non-M3M sources."""
     (tmp_path / "mini" / "set1").mkdir(parents=True)
     media_set = MediaSet(
         source="mini",
@@ -324,6 +337,7 @@ def test_build_set_report_record_no_waypoint1_for_non_m3m_set(
 def test_build_set_report_record_waypoint1_present_when_source_is_uppercase_m3m(
     tmp_path: Path,
 ) -> None:
+    """Treat uppercase `M3M` sources the same as lowercase `m3m` for waypoint logic."""
     # Regression: scan_discovery used to pass source_dir.name (e.g. "M3M") directly,
     # so the == "m3m" check never matched and waypoint_1 was silently omitted.
     (tmp_path / "M3M" / "set1").mkdir(parents=True)
@@ -352,6 +366,7 @@ def test_build_set_report_record_waypoint1_present_when_source_is_uppercase_m3m(
 
 
 def _minimal_set_record(**overrides: object) -> dict[str, object]:
+    """Build the smallest report record payload needed for line-rendering tests."""
     base: dict[str, object] = {
         "set": "M3M/DJI_001",
         "set_date": "2026-04-25",
@@ -370,12 +385,14 @@ def _minimal_set_record(**overrides: object) -> dict[str, object]:
 
 
 def test_build_set_report_lines_waypoint1_true() -> None:
+    """Render a positive waypoint-1 status when the record is in-zone."""
     record = _minimal_set_record(waypoint_1={"has_gps": True, "in_zone": True})
     lines = reporting.build_set_report_lines(record)
     assert "Waypoint 1?: true" in lines
 
 
 def test_build_set_report_lines_waypoint1_false_out_of_zone() -> None:
+    """Render a negative waypoint-1 status without the no-GPS suffix when out of zone."""
     record = _minimal_set_record(waypoint_1={"has_gps": True, "in_zone": False})
     lines = reporting.build_set_report_lines(record)
     assert "Waypoint 1?: false" in lines
@@ -383,12 +400,14 @@ def test_build_set_report_lines_waypoint1_false_out_of_zone() -> None:
 
 
 def test_build_set_report_lines_waypoint1_false_no_gps() -> None:
+    """Render the no-GPS waypoint-1 text when the record has no waypoint coordinates."""
     record = _minimal_set_record(waypoint_1={"has_gps": False, "in_zone": None})
     lines = reporting.build_set_report_lines(record)
     assert "Waypoint 1?: false (no GPS)" in lines
 
 
 def test_build_set_report_lines_no_waypoint1_when_field_absent() -> None:
+    """Omit waypoint-1 text entirely when the field is absent from the record."""
     record = _minimal_set_record()
     lines = reporting.build_set_report_lines(record)
     assert not any(line.startswith("Waypoint 1?:") for line in lines)
@@ -402,6 +421,7 @@ def test_build_set_report_lines_no_waypoint1_when_field_absent() -> None:
 def _m3m_assignment_with_gps(
     file_name: str, lon: float, lat: float, block: str = "G"
 ) -> FileAssignment:
+    """Build a minimal M3M assignment record that includes one GPS point."""
     a = FileAssignment(
         file_name=file_name,
         dominant_block=block,
@@ -414,6 +434,7 @@ def _m3m_assignment_with_gps(
 
 
 def test_build_set_position_records_start_and_end_with_gps() -> None:
+    """Pick the first and last GPS-tagged assignments as start and end positions."""
     assignments = [
         _m3m_assignment_with_gps("DJI_0001.JPG", -122.900, 38.454, "F"),
         _m3m_assignment_with_gps("DJI_0002.JPG", -122.901, 38.455, "G"),
@@ -427,6 +448,7 @@ def test_build_set_position_records_start_and_end_with_gps() -> None:
 
 
 def test_build_set_position_records_skips_first_for_start_when_flag_set() -> None:
+    """Skip the first GPS point when waypoint-1 logic reserves it for a launch marker."""
     assignments = [
         _m3m_assignment_with_gps("DJI_0001.JPG", -122.899, 38.455, "WP"),
         _m3m_assignment_with_gps("DJI_0002.JPG", -122.900, 38.454, "F"),
@@ -443,6 +465,7 @@ def test_build_set_position_records_skips_first_for_start_when_flag_set() -> Non
 
 
 def test_build_set_position_records_returns_none_when_no_gps() -> None:
+    """Return no start or end positions when every assignment lacks GPS data."""
     assignments = [_minimal_m3m_assignment(), _minimal_m3m_assignment()]
 
     start, end = set_reports.build_set_position_records(assignments)
@@ -471,6 +494,7 @@ def test_build_set_position_records_uses_only_entry_when_skip_and_single() -> No
 def test_build_set_report_record_includes_start_and_end_position(
     tmp_path: Path,
 ) -> None:
+    """Store start and end position payloads on the set record when GPS is present."""
     (tmp_path / "M3M" / "set1").mkdir(parents=True)
     media_set = MediaSet(
         source="m3m",
@@ -507,6 +531,7 @@ def test_build_set_report_record_includes_start_and_end_position(
 def test_build_set_report_record_skips_first_for_start_when_waypoint1_in_zone(
     tmp_path: Path,
 ) -> None:
+    """Skip the launch waypoint when deriving the report's start position."""
     (tmp_path / "M3M" / "set1").mkdir(parents=True)
     media_set = MediaSet(
         source="m3m",
@@ -538,6 +563,7 @@ def test_build_set_report_record_skips_first_for_start_when_waypoint1_in_zone(
 def test_build_set_report_record_no_positions_when_no_gps(
     tmp_path: Path,
 ) -> None:
+    """Omit position payloads entirely when the assignments have no GPS points."""
     (tmp_path / "M3M" / "set1").mkdir(parents=True)
     media_set = MediaSet(
         source="m3m",
@@ -560,6 +586,7 @@ def test_build_set_report_record_no_positions_when_no_gps(
 
 
 def test_build_set_report_lines_includes_start_position() -> None:
+    """Render the start-position line when the record includes a start payload."""
     record = _minimal_set_record(
         start_position={"file": "DJI_0001.JPG", "lon": -122.9, "lat": 38.454, "block": "F"}
     )
@@ -574,6 +601,7 @@ def test_build_set_report_lines_includes_start_position() -> None:
 
 
 def test_build_set_report_lines_includes_end_position() -> None:
+    """Render the end-position line when the record includes an end payload."""
     record = _minimal_set_record(
         end_position={"file": "DJI_0050.JPG", "lon": -122.901, "lat": 38.456, "block": "H"}
     )
@@ -588,6 +616,7 @@ def test_build_set_report_lines_includes_end_position() -> None:
 
 
 def test_build_set_report_lines_omits_positions_when_absent() -> None:
+    """Omit start and end lines when the record has no position payloads."""
     record = _minimal_set_record()
     lines = reporting.build_set_report_lines(record)
 
@@ -596,6 +625,7 @@ def test_build_set_report_lines_omits_positions_when_absent() -> None:
 
 
 def test_build_set_report_lines_positions_appear_between_waypoint1_and_destination() -> None:
+    """Place the position lines after waypoint-1 output and before destination text."""
     record = _minimal_set_record(
         waypoint_1={"has_gps": True, "in_zone": True},
         start_position={"file": "DJI_0002.JPG", "lon": -122.900, "lat": 38.454, "block": "F"},

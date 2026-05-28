@@ -1,4 +1,11 @@
 #!/usr/bin/env python3
+"""Probe GitLab registry access with the live push-secret credentials.
+
+The helper loads the `gitlab-registry-push` Kubernetes Secret, extracts the GitLab token from
+the Docker config payload, and uses GitLab API v4 endpoints to confirm project and registry
+repository visibility.
+"""
+
 from __future__ import annotations
 
 import base64
@@ -10,6 +17,12 @@ from pathlib import Path
 
 
 def _load_run_text_command():
+    """Import ``run_text_command`` after adding the repo and MCP source roots to ``sys.path``.
+
+    Returns:
+        The shared subprocess helper used to invoke ``kubectl``.
+    """
+
     repo_root = Path(__file__).resolve().parents[2]
     mcp_src = repo_root / "mcp" / "src"
     for path in (str(repo_root), str(mcp_src)):
@@ -25,6 +38,12 @@ run_text_command = _load_run_text_command()
 
 
 def get_secret_config() -> dict:
+    """Load and decode the Docker config stored in the registry push Secret.
+
+    Returns:
+        The parsed ``.dockerconfigjson`` payload from the Kubernetes Secret.
+    """
+
     result = run_text_command(
         ["kubectl", "-n", "ihv-cenic", "get", "secret", "gitlab-registry-push", "-o", "json"],
         check=True,
@@ -35,6 +54,16 @@ def get_secret_config() -> dict:
 
 
 def fetch(url: str, token: str) -> tuple[int, str]:
+    """Fetch one GitLab API endpoint with the supplied private token.
+
+    Args:
+        url: Fully qualified GitLab API URL.
+        token: Private token used in the ``PRIVATE-TOKEN`` request header.
+
+    Returns:
+        A tuple of ``(status_code, response_body)`` for either success or HTTP error responses.
+    """
+
     req = urllib.request.Request(url, headers={"PRIVATE-TOKEN": token})
     try:
         with urllib.request.urlopen(req, timeout=30) as resp:
@@ -44,6 +73,12 @@ def fetch(url: str, token: str) -> tuple[int, str]:
 
 
 def main() -> int:
+    """Report project and registry repository access using the live registry Secret.
+
+    Returns:
+        ``0`` after printing the project/repository probe results.
+    """
+
     cfg = get_secret_config()
     entry = cfg["auths"]["gitlab-registry.nrp-nautilus.io"]
     token = entry["password"]

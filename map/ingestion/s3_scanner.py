@@ -34,7 +34,16 @@ class SortedMediaObject:
         sorted_prefix: str,
         payload: Mapping[str, Any],
     ) -> "SortedMediaObject":
-        """Build a normalized object record from AWS CLI object metadata."""
+        """Build a normalized object record from AWS CLI object metadata.
+
+        Args:
+            bucket: Bucket that owns the discovered object.
+            sorted_prefix: Root sorted-media prefix used to derive relative paths.
+            payload: Raw AWS CLI object metadata dictionary.
+
+        Returns:
+            A normalized ``SortedMediaObject`` instance.
+        """
 
         key = str(payload["Key"]).strip("/")
         return cls(
@@ -60,7 +69,11 @@ class SortedMediaSet:
     sample_keys: tuple[str, ...]
 
     def to_dict(self) -> dict[str, Any]:
-        """Return a JSON-serializable set summary."""
+        """Return a JSON-serializable set summary.
+
+        Returns:
+            A dictionary form suitable for JSON output or downstream reporting.
+        """
 
         return {
             "bucket": self.bucket,
@@ -85,7 +98,14 @@ class SortedMediaScan:
     sets: tuple[SortedMediaSet, ...]
 
     def to_dict(self, *, set_limit: int | None = None) -> dict[str, Any]:
-        """Return a JSON-serializable scan summary."""
+        """Return a JSON-serializable scan summary.
+
+        Args:
+            set_limit: Optional limit on how many grouped sets to include in the output.
+
+        Returns:
+            A dictionary form suitable for JSON output or downstream reporting.
+        """
 
         sets = self.sets[:set_limit] if set_limit is not None else self.sets
         return {
@@ -100,7 +120,18 @@ class SortedMediaScan:
 
 
 def parse_s3_uri(uri: str) -> tuple[str, str]:
-    """Parse an `s3://` URI into bucket and prefix parts."""
+    """Parse an ``s3://`` URI into bucket and prefix parts.
+
+    Args:
+        uri: S3 URI to split into bucket and prefix components.
+
+    Returns:
+        A tuple of ``(bucket, prefix)`` with the prefix stripped of leading and trailing
+        slashes.
+
+    Raises:
+        ValueError: If the URI does not use the ``s3://`` scheme or omits the bucket name.
+    """
 
     value = uri.strip()
     if not value.lower().startswith("s3://"):
@@ -123,8 +154,17 @@ def scan_sorted_media(
 ) -> SortedMediaScan:
     """Scan sorted media objects and group them by parent S3 prefix.
 
+    Args:
+        uri: Root sorted-media S3 URI to scan.
+        endpoint_url: Optional S3 endpoint override.
+        object_lister: Injectable object-listing callback for tests.
+        sample_limit: Number of sample keys to retain per grouped set.
+
     The first scanner pass deliberately stops at object inventory and parent-prefix grouping.
     The next ingestion step will parse those groups into map dataset records.
+
+    Returns:
+        A summarized scan result containing discovered objects and grouped parent prefixes.
     """
 
     bucket, prefix = parse_s3_uri(uri)
@@ -155,7 +195,16 @@ def list_s3_objects(
     prefix: str,
     endpoint_url: str | None = None,
 ) -> list[dict[str, Any]]:
-    """List all S3 objects under a prefix using the AWS CLI."""
+    """List all S3 objects under a prefix using the AWS CLI.
+
+    Args:
+        bucket: Bucket to scan.
+        prefix: Prefix to pass to ``list-objects-v2``.
+        endpoint_url: Optional S3 endpoint override.
+
+    Returns:
+        Raw object dictionaries returned by the AWS CLI pagination loop.
+    """
 
     objects: list[dict[str, Any]] = []
     continuation_token: str | None = None
@@ -185,6 +234,18 @@ def _group_objects(
     *,
     sample_limit: int,
 ) -> list[SortedMediaSet]:
+    """Group sorted-media objects by parent prefix and build aggregate summaries.
+
+    Args:
+        bucket: Bucket that owns the scanned objects.
+        sorted_prefix: Root sorted-media prefix used for set-prefix reconstruction.
+        objects: Normalized sorted-media objects to group.
+        sample_limit: Number of sample keys to retain per grouped set.
+
+    Returns:
+        Aggregated set summaries sorted by relative parent path.
+    """
+
     groups: dict[str, list[SortedMediaObject]] = {}
     for item in objects:
         relative_parent = str(Path(item.relative_path).parent)
@@ -217,13 +278,32 @@ def _group_objects(
 
 
 def _relative_key(key: str, prefix: str) -> str:
+    """Strip the sorted root prefix from an object key when present.
+
+    Args:
+        key: Full object key.
+        prefix: Sorted-media root prefix.
+
+    Returns:
+        The object key relative to the sorted root.
+    """
+
     prefix = prefix.strip("/")
     if prefix and key.startswith(f"{prefix}/"):
-        return key[len(prefix) + 1 :]
+        return key[len(prefix) + 1:]
     return key
 
 
 def _is_scannable_object(payload: Mapping[str, Any]) -> bool:
+    """Return whether an S3 object payload should be included in scan results.
+
+    Args:
+        payload: Raw AWS CLI object metadata dictionary.
+
+    Returns:
+        ``True`` when the payload has a usable key and is not an ignored placeholder object.
+    """
+
     key = str(payload.get("Key") or "").strip("/")
     if not key:
         return False
@@ -231,6 +311,15 @@ def _is_scannable_object(payload: Mapping[str, Any]) -> bool:
 
 
 def _aws_cli_base(endpoint_url: str | None) -> list[str]:
+    """Build the base AWS CLI command for the configured endpoint.
+
+    Args:
+        endpoint_url: Optional S3 endpoint override.
+
+    Returns:
+        The base command list ready for additional AWS CLI arguments.
+    """
+
     command = ["aws"]
     if endpoint_url:
         command.extend(["--endpoint-url", endpoint_url])
@@ -238,6 +327,18 @@ def _aws_cli_base(endpoint_url: str | None) -> list[str]:
 
 
 def _aws_cli_json(command: list[str]) -> dict[str, Any]:
+    """Run an AWS CLI command and decode the JSON payload.
+
+    Args:
+        command: Full AWS CLI command to execute.
+
+    Returns:
+        The decoded JSON object.
+
+    Raises:
+        RuntimeError: If the command fails or does not return a JSON object payload.
+    """
+
     proc = subprocess.run(command, check=False, capture_output=True, text=True)
     if proc.returncode != 0:
         message = proc.stderr.strip() or proc.stdout.strip() or "unknown aws cli failure"
@@ -249,9 +350,27 @@ def _aws_cli_json(command: list[str]) -> dict[str, Any]:
 
 
 def _clean_etag(value: Any) -> str | None:
+    """Normalize an AWS ETag value by stripping surrounding quotes.
+
+    Args:
+        value: Raw ETag value from AWS CLI output.
+
+    Returns:
+        The normalized ETag string, or ``None`` when no value is present.
+    """
+
     text = _optional_str(value)
     return text.strip('"') if text else None
 
 
 def _optional_str(value: Any) -> str | None:
+    """Convert an optional value to ``str`` while preserving ``None``.
+
+    Args:
+        value: Raw value to normalize.
+
+    Returns:
+        The string form of ``value``, or ``None`` when the input is ``None``.
+    """
+
     return str(value) if value is not None else None

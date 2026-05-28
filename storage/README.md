@@ -99,7 +99,9 @@ directory under `/Volumes`; Linux keeps the existing `~/mnt/<bucket>` default. U
 `open /Volumes/ihv-cenic` (or the path printed by the script) to jump to the mounted bucket.
 
 `mount_s3_local.sh` is the operator-facing entrypoint. Backend-specific logic lives in
-`mount_s3_rclone.sh` and `mount_s3_s3fs.sh`.
+`mount_s3_rclone.sh` and `mount_s3_s3fs.sh`. Those helper libraries now document the
+backend-specific mount defaults, config-file handling, and error-reporting flow inline so
+operators can inspect the sourced implementation without reverse-engineering the mount flags.
 
 ### S3 bucket management
 
@@ -160,6 +162,10 @@ backup agent.
 | `run-s3-mount.sh`                  | Called by the s3-mount LaunchAgent                                                             |
 | `run-cephfs-mount.sh`              | Called by the cephfs-mount LaunchAgent                                                         |
 | `run-nightly-upload.sh`            | Called by the nightly-upload LaunchAgent; invokes the co-installed `upload_ihv_data.sh` helper |
+
+The three `run-*.sh` wrappers now document their `launchctl` entrypoints, env-file contract,
+and failure modes inline so operators can debug LaunchAgent issues from the script headers
+without chasing the installed plist templates first.
 
 ### Install
 

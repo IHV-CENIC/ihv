@@ -4,6 +4,10 @@ set -euo pipefail
 # Submit a standalone Nerfstudio viewer Job that stages a saved Nerfstudio run tree from S3 and
 # starts `ns-viewer` against the staged config.
 #
+# This is the operator-facing path for inspecting a finished Nerfstudio config tree without
+# reusing the original training pod. The helper derives a stable run token from the staged S3
+# path, submits the viewer Job, and prints the follow-up command needed to expose it.
+#
 # Required env vars:
 #   K8S_NAMESPACE, S3_BUCKET, S3_PREFIX_IN
 # Optional:
@@ -36,11 +40,17 @@ ensure_kubectl_binary
 : "${NERFSTUDIO_SHM_SIZE:=8Gi}"
 : "${WAIT_MODE:=skip}"
 
+# Reuse the shared bootstrap so the viewer namespace, Secret sync, and in-cluster kubeconfig
+# setup all match the standalone trainer path before any viewer-specific naming is derived.
 prepare_incluster_storage_job S3_BUCKET S3_PREFIX_IN >/dev/null
 
+# Base the viewer run token on the staged input path so reruns against the same saved output tree
+# converge on the same Job name unless the caller explicitly overrides RUN_ID.
 run_id_source="${S3_PREFIX_IN%/}"
 case "${run_id_source}" in
   *.yml|*.yaml)
+	# If the caller points at a config file instead of a run directory, derive the viewer run ID
+	# from the containing path so the Job name still tracks the saved run tree.
     run_id_source="${run_id_source%/*}"
     ;;
 esac
@@ -51,6 +61,8 @@ else
 fi
 
 if [[ -z "${S3_PREFIX_DATASET_IN:-}" ]]; then
+	# Default the dataset prefix relative to the saved config tree so a viewer job can stage the
+	# original dataset automatically when the caller only provides the run output prefix.
 	viewer_dataset_root="$(dirname "$(dirname "$(dirname "${run_id_source}")")")"
 	S3_PREFIX_DATASET_IN="${viewer_dataset_root%/}/dataset/"
 fi
@@ -59,6 +71,8 @@ run_token="$(compact_k8s_token "${run_id}" 28)"
 job_name="nerfstudio-config-viewer-${run_token}"
 template_path="${root}/k8s/jobs/nerfstudio-config-viewer.job.yaml"
 
+# Replace any earlier viewer Job with the same derived name before apply so reruns refresh the
+# pod spec instead of failing on immutable Job fields.
 kubectl -n "${K8S_NAMESPACE}" delete job "${job_name}" --ignore-not-found >/dev/null
 
 run_rendered_k8s_job \

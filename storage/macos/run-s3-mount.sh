@@ -3,6 +3,14 @@
 #
 # Called by the com.ihv.s3-mount LaunchAgent.  Credentials and mount
 # configuration are sourced from ~/.config/ihv/upload.env.
+# This wrapper intentionally keeps the rclone remote ephemeral: the LaunchAgent reads current env
+# values on each start instead of depending on a persistent rclone.conf entry.
+#
+# Usage:
+#   launchctl kickstart -k gui/$(id -u)/com.ihv.s3-mount
+#
+# Exit codes:
+#   1: rclone is missing, the mountpoint cannot be prepared, or the mount command fails.
 #
 # Env vars read from ~/.config/ihv/upload.env (all optional with sensible defaults):
 #   AWS_ACCESS_KEY_ID        — S3 access key (required for auth)
@@ -20,6 +28,8 @@ export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:${PATH:-}"
 
 ENV_FILE="${HOME}/.config/ihv/upload.env"
 if [[ -f "${ENV_FILE}" ]]; then
+	# LaunchAgents source this wrapper directly, so the per-user env file is the single source of
+	# truth for credentials and mount overrides.
     # shellcheck disable=SC1090
     source "${ENV_FILE}"
 fi
@@ -40,6 +50,8 @@ if [[ ! -d "${MOUNT_POINT}" ]]; then
     if mkdir -p "${MOUNT_POINT}" 2>/dev/null; then
         :
     elif [[ "${MOUNT_POINT}" == /Volumes/* ]]; then
+		# launchd runs without elevated privileges, so a missing /Volumes mount point must be created
+		# ahead of time by the installer or one manual sudo provisioning step.
         echo "Mount point ${MOUNT_POINT} is missing and launchd cannot create it under /Volumes without prior provisioning." >&2
         echo "Run storage/macos/install.sh again or create it once with:" >&2
         echo "  sudo mkdir -p \"${MOUNT_POINT}\" && sudo chown \"${USER_NAME}:${GROUP_NAME}\" \"${MOUNT_POINT}\"" >&2
@@ -67,10 +79,12 @@ echo "Mounting s3://${S3_BUCKET} → ${MOUNT_POINT}" >&2
 
 # Pass S3 backend config via env vars to avoid the ':' in the endpoint URL
 # being misinterpreted as a path delimiter in the rclone connection string.
+# This also avoids writing long-lived S3 credentials into a persisted rclone config file.
 export RCLONE_S3_PROVIDER="Ceph"
 export RCLONE_S3_ENV_AUTH="true"
 export RCLONE_S3_ENDPOINT="${S3_ENDPOINT_URL}"
 
+# Replace the shell with rclone so launchd tracks the real mount process exit status directly.
 exec rclone mount \
     ":s3:${S3_BUCKET}" \
     "${MOUNT_POINT}" \

@@ -1,3 +1,5 @@
+"""Tests for the combined soil, matric, and CO2 dashboard generator."""
+
 from __future__ import annotations
 
 import runpy
@@ -10,10 +12,11 @@ SCRIPT_GLOBALS = runpy.run_path(
 )
 
 generate_dashboard = SCRIPT_GLOBALS["generate_dashboard"]
-widget_id_for_group_slope = SCRIPT_GLOBALS["widget_id_for_group_slope"]
+widget_id_for_group = SCRIPT_GLOBALS["widget_id_for_group"]
 
 
-def test_generate_dashboard_groups_sensors_by_block_group_and_slope() -> None:
+def test_generate_dashboard_groups_sensors_by_metric_and_layout() -> None:
+    """Group generated widgets by metric while preserving the template layout shell."""
     template = {
         "title": "Soil Sensors",
         "name": "Soil Sensors",
@@ -149,7 +152,55 @@ def test_generate_dashboard_groups_sensors_by_block_group_and_slope() -> None:
             "SDI-12-LS-US915-2": {"block": "I", "slope": None, "label": "Weather Station - I"},
         },
     }
-    layout_dashboard = {
+    soil_layout_dashboard = {
+        "configuration": {
+            "widgets": {
+                "widget-ca-cc-up": {"config": {"title": "Ca-Cc / upslope"}},
+                "widget-ca-cc-down": {"config": {"title": "Ca-Cc / downslope"}},
+                "widget-p-up": {"config": {"title": "P / upslope"}},
+                "widget-p-down": {"config": {"title": "P / downslope"}},
+            },
+            "states": {
+                "default": {
+                    "layouts": {
+                        "main": {
+                            "widgets": {
+                                "widget-ca-cc-up": {
+                                    "sizeX": 14,
+                                    "sizeY": 10,
+                                    "mobileHeight": None,
+                                    "row": 0,
+                                    "col": 0,
+                                },
+                                "widget-ca-cc-down": {
+                                    "sizeX": 14,
+                                    "sizeY": 10,
+                                    "mobileHeight": None,
+                                    "row": 10,
+                                    "col": 0,
+                                },
+                                "widget-p-up": {
+                                    "sizeX": 14,
+                                    "sizeY": 10,
+                                    "mobileHeight": None,
+                                    "row": 0,
+                                    "col": 14,
+                                },
+                                "widget-p-down": {
+                                    "sizeX": 14,
+                                    "sizeY": 10,
+                                    "mobileHeight": None,
+                                    "row": 10,
+                                    "col": 14,
+                                },
+                            }
+                        }
+                    }
+                }
+            },
+        }
+    }
+    block_layout_dashboard = {
         "configuration": {
             "widgets": {
                 "widget-ca-cc": {"config": {"title": "Ca-Cc"}},
@@ -182,10 +233,56 @@ def test_generate_dashboard_groups_sensors_by_block_group_and_slope() -> None:
         }
     }
 
-    for metric, expected_datasources, expected_keys in [
-        ("soil", ["Soil Sensor (Quad)", "Soil Sensor"], ["data_water_SOIL1", "data_water_SOIL2", "data_water_SOIL"]),
-        ("matric", ["Soil Matric Sensor"], ["matric_potential"]),
-        ("co2", ["CO2 Sensor"], ["data_co2"]),
+    for (
+        metric,
+        layout_dashboard,
+        expected_title,
+        expected_description,
+        expected_titles,
+        expected_positions,
+        expected_datasources,
+        expected_keys,
+    ) in [
+        (
+            "soil",
+            soil_layout_dashboard,
+            "Soil Sensors by Block/Slope",
+            "One soil sensor widget per vineyard block group and slope.",
+            {
+                "Ca-Cc / upslope",
+                "Ca-Cc / downslope",
+                "P / upslope",
+                "P / downslope",
+            },
+            {
+                "Ca-Cc / upslope": (0, 0),
+                "Ca-Cc / downslope": (10, 0),
+                "P / upslope": (0, 14),
+                "P / downslope": (10, 14),
+            },
+            ["Soil Sensor (Quad)", "Soil Sensor"],
+            ["data_water_SOIL1", "data_water_SOIL2", "data_water_SOIL"],
+        ),
+        (
+            "matric",
+            block_layout_dashboard,
+            "Matric Sensors by Block",
+            "One matric sensor widget per vineyard block group.",
+            {"P"},
+            {"P": (10, 14)},
+            ["Soil Matric Sensor"],
+            ["matric_potential"],
+        ),
+        (
+            "co2",
+            block_layout_dashboard,
+            "CO2 by Block",
+            "One CO2 widget per vineyard block group.",
+            {"Ca-Cc", "P"},
+            {"Ca-Cc": (0, 14), "P": (10, 14)},
+            ["CO2 Sensor"],
+            ["data_co2"],
+        ),
     ]:
         generated = generate_dashboard(
             template,
@@ -195,21 +292,16 @@ def test_generate_dashboard_groups_sensors_by_block_group_and_slope() -> None:
             metric_filter=metric,
         )
         widgets = list(generated["configuration"]["widgets"].values())
-        actual_titles = [widget["config"]["title"] for widget in widgets]
-        # Build expected titles for present blocks/slopes in this metric
-        present_blocks = set()
-        for widget in widgets:
-            title = widget["config"]["title"]
-            block = title.split(" / ")[0]
-            present_blocks.add(block)
-        expected_titles = []
-        for block in sorted(present_blocks):
-            for slope in ["upslope", "downslope"]:
-                t = f"{block} / {slope}"
-                if t in actual_titles:
-                    expected_titles.append(t)
+
+        assert generated["title"] == expected_title
+        assert generated["name"] == expected_title
+        assert generated["configuration"]["description"] == expected_description
+        assert generated["configuration"]["settings"]["showEntitiesSelect"] is False
+        assert generated["configuration"]["states"]["default"]["name"] == expected_title
+
+        actual_titles = {widget["config"]["title"] for widget in widgets}
         assert actual_titles == expected_titles
-        # All datasources in all widgets should match the expected for this metric
+
         for widget in widgets:
             ds_names = [ds["name"] for ds in widget["config"]["datasources"]]
             for name in ds_names:
@@ -217,14 +309,17 @@ def test_generate_dashboard_groups_sensors_by_block_group_and_slope() -> None:
             for ds in widget["config"]["datasources"]:
                 for key in ds["dataKeys"]:
                     assert key["name"] in expected_keys
-        # Layout is preserved for present widgets
+
         layout = generated["configuration"]["states"]["default"]["layouts"]["main"]["widgets"]
         for widget in widgets:
             title = widget["config"]["title"]
-            block, slope = title.split(" / ")
-            widget_id = widget_id_for_group_slope(block, slope)
+            if " / " in title:
+                block, slope = title.split(" / ")
+                widget_id = widget_id_for_group(block, slope)
+            else:
+                widget_id = widget_id_for_group(title)
             assert widget_id in layout
             cell = layout[widget_id]
             assert cell["sizeX"] == 14
             assert cell["sizeY"] == 10
-            assert cell["col"] == 14
+            assert (cell["row"], cell["col"]) == expected_positions[title]

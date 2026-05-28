@@ -26,7 +26,22 @@ from ihv_sorter.set_date_cache import (
 
 @dataclass
 class SetDateInfo:
-    """Resolved set-date details for one media set."""
+    """Resolved set-date details for one media set.
+
+    Attributes:
+        created_date: Final date recorded for the set.
+        resolved_via: Label describing which candidate source won.
+        metadata_date: Embedded-metadata date candidate, if one was found.
+        metadata_source: Metadata tag or cache source behind ``metadata_date``.
+        metadata_file: Media file that produced the metadata candidate.
+        filename_date: Earliest filename-derived date candidate, if any.
+        filename_source: Filename or path fragment that produced ``filename_date``.
+        filename_file: Media file associated with the filename-derived candidate.
+        last_modified_date: Earliest filesystem or S3 LastModified candidate, if any.
+        last_modified_source: Label describing where ``last_modified_date`` came from.
+        last_modified_file: Media file associated with the LastModified candidate.
+        discrepancy_note: Optional human-readable note when candidate sources disagree.
+    """
 
     created_date: str
     resolved_via: str

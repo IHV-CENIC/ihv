@@ -83,7 +83,7 @@ source ./splat/scripts/scene_env.sh
 
 ```bash
 ./splat/scripts/submit_scene.sh --server
-./splat/scripts/check_job.sh <job-name> ${K8S_NAMESPACE}
+./scripts/check_job.sh <job-name> ${K8S_NAMESPACE}
 ./splat/scripts/verify_run.sh ${SCENE_ID} ${RUN_ID} ${K8S_NAMESPACE}
 ```
 
@@ -349,10 +349,9 @@ If a build fails near the end of the push step, retry the job. The push now happ
 separate skopeo container, so the old Kaniko push-retry advice no longer applies.
 
 If Kaniko already finished and `/workspace/image.tar` exists but the final `skopeo-push`
-container stalls, use
-[splat/scripts/push_image_from_pod.sh](splat/scripts/push_image_from_pod.sh) to keep the
-recovery path in-cluster. It launches a separate relay Job that streams the tarball from the
-source pod over `kubectl exec` and then runs only the registry push step. If you set
+container stalls, use [scripts/push_image_from_pod.sh](scripts/push_image_from_pod.sh) to keep
+the recovery path in-cluster. It launches a separate relay Job that streams the tarball from
+the source pod over `kubectl exec` and then runs only the registry push step. If you set
 `IMAGE_TAR_PVC_NAME` on the original build, the same `/workspace/image.tar` path is still valid
 inside the source pod, so the relay flow does not need a different fetch path.
 
@@ -426,7 +425,7 @@ export SOURCE_POD=<build-pod-name>
 export SOURCE_CONTAINER=skopeo-push
 export DESTINATION_IMAGE=<registry>/<namespace>/<image>:<tag>
 
-./splat/scripts/push_image_from_pod.sh
+./scripts/push_image_from_pod.sh
 ```
 
 The relay helper retries the full push job on failure by default, which helps recover from
@@ -959,19 +958,19 @@ The pipeline supports automatic frame extraction from video files. Videos can be
 
 ```bash
 # Extract 1 frame per second from a video
-python3 ./splat/scripts/python/extract_video_frames.py \
+python3 ./splat/scripts/extract_video_frames.py \
   --input my-video.mp4 \
   --output frames/ \
   --fps 1
 
 # Extract every 30th frame
-python3 ./splat/scripts/python/extract_video_frames.py \
+python3 ./splat/scripts/extract_video_frames.py \
   --input my-video.mp4 \
   --output frames/ \
   --interval 30
 
 # Extract from multiple videos with custom quality
-python3 ./splat/scripts/python/extract_video_frames.py \
+python3 ./splat/scripts/extract_video_frames.py \
   --input vid1.mp4 vid2.mov vid3.avi \
   --output frames/ \
   --fps 2 \
@@ -1000,14 +999,14 @@ export VIDEO_FRAME_QUALITY=95  # JPEG quality (1-100)
 The scene runner job name is printed by `submit_scene.sh --server`. Check it like this:
 
 ```bash
-./splat/scripts/check_job.sh <runner-job-name> ${K8S_NAMESPACE}
+./scripts/check_job.sh <runner-job-name> ${K8S_NAMESPACE}
 ```
 
 If you want to check the sub-jobs directly:
 
 ```bash
-./splat/scripts/check_job.sh colmap-sfm-${SCENE_ID}-${RUN_ID} ${K8S_NAMESPACE}
-./splat/scripts/check_job.sh train-3dgs-${SCENE_ID}-${RUN_ID} ${K8S_NAMESPACE}
+./scripts/check_job.sh colmap-sfm-${SCENE_ID}-${RUN_ID} ${K8S_NAMESPACE}
+./scripts/check_job.sh train-3dgs-${SCENE_ID}-${RUN_ID} ${K8S_NAMESPACE}
 ```
 
 Or do a single end-to-end verification (Jobs succeeded + log markers):
@@ -1168,7 +1167,7 @@ export K8S_NAMESPACE=<namespace>
 export TRAIN_IMAGE=<registry>/<namespace>/splat-trainer:latest
 export TRAIN_GPU_COUNT=1
 
-./splat/scripts/submit_gpu_smoke.sh
+./splat/scripts/test/submit_gpu_smoke.sh
 ```
 
 Then:

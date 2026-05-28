@@ -1,3 +1,5 @@
+"""Regression tests for GPS sidecar parsing and exiftool integration helpers."""
+
 from __future__ import annotations
 
 import subprocess
@@ -8,6 +10,7 @@ from ihv_sorter.models import S3Context
 
 
 def test_extract_sidecar_points_parses_srt_sidecar(tmp_path: Path) -> None:
+    """Parse GPS points from a lowercase `.srt` sidecar next to a media file."""
     srt = tmp_path / "DJI_20260325121532_0001_D_point0.srt"
     srt.write_text(
         "1\n00:00:00,000 --> 00:00:00,033\n"
@@ -25,6 +28,7 @@ def test_extract_sidecar_points_parses_srt_sidecar(tmp_path: Path) -> None:
 
 
 def test_extract_sidecar_points_parses_uppercase_srt_sidecar(tmp_path: Path) -> None:
+    """Accept uppercase `.SRT` sidecars when extracting GPS points."""
     srt = tmp_path / "DJI_20260325121532_0001_D_point0.SRT"
     srt.write_text(
         "1\n00:00:00,000 --> 00:00:00,033\n[latitude: 38.5001] [longitude: -122.4001]\n\n"
@@ -41,6 +45,7 @@ def test_extract_sidecar_points_parses_uppercase_srt_sidecar(tmp_path: Path) -> 
 def test_ensure_s3_media_local_downloads_uppercase_srt_sidecar(
     tmp_path: Path, monkeypatch
 ) -> None:
+    """Download an uppercase S3 sidecar before localizing a virtual media file."""
     virtual_root = tmp_path / "virtual"
     temp_root = tmp_path / "tmp"
     virtual_root.mkdir()
@@ -86,6 +91,7 @@ def test_ensure_s3_media_local_downloads_uppercase_srt_sidecar(
 
 
 def test_exiftool_points_keeps_video_gps_points_when_exiftool_warns(monkeypatch) -> None:
+    """Keep parsed video GPS points even when exiftool returns a warning exit code."""
     recorded: dict[str, list[str]] = {}
     video_file = Path("DJI_202510021649_002.mp4")
 
@@ -119,6 +125,7 @@ def test_exiftool_points_keeps_video_gps_points_when_exiftool_warns(monkeypatch)
 
 
 def test_exiftool_points_omits_embedded_track_flag_for_stills(monkeypatch) -> None:
+    """Skip the embedded-track flag when extracting GPS points from still images."""
     recorded: dict[str, list[str]] = {}
     image_file = Path("frame_0001.jpg")
 
@@ -151,6 +158,7 @@ def test_exiftool_points_omits_embedded_track_flag_for_stills(monkeypatch) -> No
 
 
 def test_first_file_gps_point_returns_first_point_from_local_srt(tmp_path: Path) -> None:
+    """Return the first GPS coordinate from a local sidecar when present."""
     srt = tmp_path / "DJI_20260325121532_0001_D_point0.SRT"
     srt.write_text(
         "1\n00:00:00,000 --> 00:00:00,033\n"
@@ -167,6 +175,7 @@ def test_first_file_gps_point_returns_first_point_from_local_srt(tmp_path: Path)
 
 
 def test_first_file_gps_point_returns_none_when_no_sidecar(tmp_path: Path) -> None:
+    """Return `None` when a local media file has no discoverable sidecar."""
     image = tmp_path / "DJI_20260325121532_0001_D_point0.JPG"
     image.write_bytes(b"")
 
@@ -178,6 +187,7 @@ def test_first_file_gps_point_returns_none_when_no_sidecar(tmp_path: Path) -> No
 def test_first_file_gps_point_downloads_s3_srt_and_returns_first_point(
     tmp_path: Path, monkeypatch
 ) -> None:
+    """Download the S3 sidecar and return its first GPS point for a virtual media file."""
     virtual_root = tmp_path / "virtual"
     temp_root = tmp_path / "tmp"
     virtual_root.mkdir()
@@ -220,6 +230,7 @@ def test_first_file_gps_point_downloads_s3_srt_and_returns_first_point(
 def test_first_file_gps_point_returns_none_when_no_s3_sidecar(
     tmp_path: Path,
 ) -> None:
+    """Return `None` when an S3-backed media file has no matching sidecar key."""
     virtual_root = tmp_path / "virtual"
     temp_root = tmp_path / "tmp"
     virtual_root.mkdir()
@@ -250,6 +261,7 @@ def test_first_file_gps_point_returns_none_when_no_s3_sidecar(
 
 
 def test_insv_lrv_proxy_returns_lrv_when_present(tmp_path: Path) -> None:
+    """Resolve the `.lrv` proxy for an Insta360 `.insv` video when it exists."""
     insv = tmp_path / "VID_20250826_120921_00_001.insv"
     insv.write_bytes(b"")
     lrv = tmp_path / "LRV_20250826_120921_01_001.lrv"
@@ -259,6 +271,7 @@ def test_insv_lrv_proxy_returns_lrv_when_present(tmp_path: Path) -> None:
 
 
 def test_insv_lrv_proxy_returns_none_when_lrv_missing(tmp_path: Path) -> None:
+    """Return `None` when the expected `.lrv` proxy file is absent."""
     insv = tmp_path / "VID_20250826_120921_00_001.insv"
     insv.write_bytes(b"")
 
@@ -266,6 +279,7 @@ def test_insv_lrv_proxy_returns_none_when_lrv_missing(tmp_path: Path) -> None:
 
 
 def test_insv_lrv_proxy_returns_none_for_non_vid_prefix(tmp_path: Path) -> None:
+    """Ignore `.insv` files whose naming pattern does not imply an `.lrv` proxy."""
     insv = tmp_path / "CLIP_20250826_120921_00_001.insv"
     insv.write_bytes(b"")
 

@@ -31,7 +31,13 @@ METADATA_DATE_TAGS = (
 
 @dataclass(frozen=True)
 class SetDateCandidate:
-    """A date candidate paired with the media file and source that produced it."""
+    """A date candidate paired with the media file and source that produced it.
+
+    Attributes:
+        date: Candidate calendar date.
+        media_file: Media file that produced the candidate.
+        source: Filename, metadata tag, or timestamp source behind the candidate.
+    """
 
     date: dt.date
     media_file: Path
@@ -40,7 +46,13 @@ class SetDateCandidate:
 
 @dataclass
 class MediaCacheDetails:
-    """Cache details associated with one media file during set-date resolution."""
+    """Cache details associated with one media file during set-date resolution.
+
+    Attributes:
+        rel_posix: Media path relative to the unsorted root in POSIX form.
+        inventory_entry: Inventory metadata used to seed cache state.
+        cache_entry: Mutable metadata cache entry reused across candidate collection steps.
+    """
 
     rel_posix: str
     inventory_entry: dict[str, Any]
@@ -241,7 +253,11 @@ def seed_media_metadata_cache_entry(
 
 
 def touch_media_metadata_cache_entry(entry: dict[str, Any] | None) -> None:
-    """Refresh the cache entry timestamp when metadata is updated."""
+    """Refresh the cache entry timestamp when metadata is updated.
+
+    Args:
+        entry: Cache entry to touch in place.
+    """
     if entry is None:
         return
     entry["updated_at"] = dt.datetime.now(dt.timezone.utc).isoformat()
@@ -256,6 +272,9 @@ def update_media_metadata_cache_entry(
     Args:
         entry: Cache entry to update.
         **fields: Fields to merge into the cache entry.
+
+    Side Effects:
+        Mutates ``entry`` in place when present and stamps a fresh ``updated_at`` timestamp.
     """
     if entry is None:
         return
@@ -330,6 +349,10 @@ def collect_set_date_candidates(
 
     Returns:
         Filename candidates, LastModified candidates, and per-file cache details.
+
+    Side Effects:
+        Seeds and updates ``media_metadata`` entries as filename- and timestamp-derived evidence is
+        discovered for each media file.
     """
     filename_candidates: list[SetDateCandidate] = []
     last_modified_candidates: list[SetDateCandidate] = []

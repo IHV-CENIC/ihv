@@ -4,7 +4,9 @@
 #
 # These functions centralize the behaviors that need to stay consistent across submit, verify,
 # cleanup, and storage helpers, especially the bounded Kubernetes naming scheme introduced once
-# real scene/run identifiers grew too long for Job names.
+# real scene/run identifiers grew too long for Job names. They also own the fallback kubectl
+# bootstrap path used inside notebook or Job containers that do not start with a usable
+# kubeconfig on disk.
 
 SPLAT_SCRIPTS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SPLAT_ROOT="$(cd "${SPLAT_SCRIPTS_DIR}/.." && pwd)"
@@ -92,6 +94,8 @@ assign_k8s_scene_run_tokens() {
 		run_limit="$max_run_len"
 	fi
 
+	# Reserve a minimum scene budget first so extremely long run IDs do not consume the full name
+	# budget and make every scene collapse to the same short prefix.
 	K8S_RUN_TOKEN="$(compact_k8s_token "$run_id" "$run_limit")"
 	K8S_SCENE_TOKEN="$(compact_k8s_token "$scene_id" "$((pair_budget - ${#K8S_RUN_TOKEN}))")"
 	export K8S_SCENE_TOKEN K8S_RUN_TOKEN
@@ -243,6 +247,8 @@ ensure_kubectl_incluster_config() {
 		return 1
 	fi
 
+	# Reuse any existing usable context first; the in-cluster bootstrap is only for notebook or
+	# Job environments that start without a working kubeconfig.
 	if kubectl config current-context >/dev/null 2>&1; then
 		return 0
 	fi
@@ -254,10 +260,14 @@ ensure_kubectl_incluster_config() {
 	ns_path="${serviceaccount_dir}/namespace"
 	host="${KUBERNETES_SERVICE_HOST:-}"
 	port="${KUBERNETES_SERVICE_PORT:-443}"
+	# Without the service-account token bundle and service host, there is no safe fallback config
+	# to synthesize for kubectl.
 	if [[ ! -r "${token_path}" || ! -r "${ca_path}" || -z "${host}" ]]; then
 		return 1
 	fi
 
+	# Default to the cluster's `default` namespace when the service-account bundle omits a more
+	# specific namespace file.
 	namespace="default"
 	if [[ -r "${ns_path}" ]]; then
 		namespace="$(<"${ns_path}")"
@@ -270,6 +280,8 @@ ensure_kubectl_incluster_config() {
 	kubeconfig_path="${kubeconfig_dir}/kubectl-incluster.config"
 	mkdir -p "${kubeconfig_dir}"
 
+	# Materialize a small private kubeconfig in the cache dir so later kubectl calls in the same
+	# shell can reuse the in-cluster service account without re-deriving the context each time.
 	kubectl config set-cluster ihv-incluster \
 		--server="https://${host}:${port}" \
 		--certificate-authority="${ca_path}" \
@@ -309,9 +321,13 @@ ensure_secret_in_namespace() {
 	fi
 
 	if [[ -z "${source_namespace}" ]]; then
+		# Resolve the source namespace late so callers can omit it and still inherit either the live
+		# kubectl context or the synthesized in-cluster namespace from the shared helpers above.
 		source_namespace="$(current_kubectl_namespace)"
 	fi
 
+	# Nothing to copy when both namespaces are the same; callers can treat this helper as an
+	# idempotent "ensure present" operation regardless of namespace layout.
 	if [[ "${source_namespace}" == "${target_namespace}" ]]; then
 		return 0
 	fi
@@ -321,12 +337,16 @@ ensure_secret_in_namespace() {
 		return 2
 	fi
 
+	# Fail before streaming YAML when the source Secret is absent so callers get a direct message
+	# instead of a later `kubectl apply` error against an empty manifest.
 	if ! kubectl -n "${source_namespace}" get secret "${secret_name}" >/dev/null 2>&1; then
 		echo "Missing secret '${secret_name}' in source namespace '${source_namespace}'." >&2
 		return 2
 	fi
 
 	echo "Syncing secret '${secret_name}' from namespace '${source_namespace}' to '${target_namespace}'..." >&2
+	# Strip server-assigned metadata before apply so the copied Secret can be recreated cleanly in
+	# the target namespace even when it originated from a different cluster object version.
 	kubectl -n "${source_namespace}" get secret "${secret_name}" -o yaml |
 		sed -E \
 			-e "s/^  namespace: .*/  namespace: ${target_namespace}/" \
@@ -338,62 +358,64 @@ ensure_secret_in_namespace() {
 		kubectl -n "${target_namespace}" apply -f - >/dev/null
 }
 
-	# ensure_kubectl_auth_can_i checks whether kubectl auth allows one verb/resource pair.
-	# Args:
-	#   $1: verb
-	#   $2: resource
-	#   $3: namespace
-	#   $4: failure message to print when access is missing
-	ensure_kubectl_auth_can_i() {
-		local verb="$1"
-		local resource="$2"
-		local namespace="$3"
-		local failure_message="$4"
-		local can_i
+# ensure_kubectl_auth_can_i checks whether kubectl auth allows one verb/resource pair.
+# Args:
+#   $1: verb
+#   $2: resource
+#   $3: namespace
+#   $4: failure message to print when access is missing
+ensure_kubectl_auth_can_i() {
+	local verb="$1"
+	local resource="$2"
+	local namespace="$3"
+	local failure_message="$4"
+	local can_i
 
-		can_i="$(kubectl auth can-i "$verb" "$resource" -n "$namespace" 2>/dev/null || true)"
-		if [[ "$can_i" != "yes" ]]; then
-			echo "$failure_message" >&2
-			echo "  missing: kubectl auth can-i ${verb} ${resource} -n ${namespace}" >&2
-			return 1
-		fi
-	}
+	can_i="$(kubectl auth can-i "$verb" "$resource" -n "$namespace" 2>/dev/null || true)"
+	if [[ "$can_i" != "yes" ]]; then
+		echo "$failure_message" >&2
+		echo "  missing: kubectl auth can-i ${verb} ${resource} -n ${namespace}" >&2
+		return 1
+	fi
+}
 
-	# ensure_nerfstudio_submit_permissions verifies the RBAC needed by submit_nerfstudio_job.sh.
-	# It fails fast with a profile/restart hint when the notebook pod is still running under the
-	# default JupyterHub service account.
-	ensure_nerfstudio_submit_permissions() {
-		local namespace="$1"
-		local secret_source_namespace="${2:-$namespace}"
-		local failure_message="ERROR: Nerfstudio notebook permissions are missing. Stop the current JupyterHub server, respawn the Nerfstudio profile, and make sure notebooks/config.yaml and k8s/rbac/nerfstudio-notebook-access.yaml have been applied."
-		local check verb resource check_namespace
+# ensure_nerfstudio_submit_permissions verifies the RBAC needed by submit_nerfstudio_job.sh.
+# It fails fast with a profile/restart hint when the notebook pod is still running under the
+# default JupyterHub service account.
+ensure_nerfstudio_submit_permissions() {
+	local namespace="$1"
+	local secret_source_namespace="${2:-$namespace}"
+	local failure_message="ERROR: Nerfstudio notebook permissions are missing. Stop the current JupyterHub server, respawn the Nerfstudio profile, and make sure notebooks/config.yaml and k8s/rbac/nerfstudio-notebook-access.yaml have been applied."
+	local check verb resource check_namespace
 
+	for check in \
+		"get configmaps ${namespace}" \
+		"create configmaps ${namespace}" \
+		"patch configmaps ${namespace}" \
+		"update configmaps ${namespace}" \
+		"create jobs ${namespace}" \
+		"delete jobs ${namespace}" \
+		"get pods ${namespace}" \
+		"get pods/log ${namespace}"
+	do
+		read -r verb resource check_namespace <<<"${check}"
+		ensure_kubectl_auth_can_i "$verb" "$resource" "$check_namespace" "$failure_message" || return 1
+	done
+
+	# Secret-copy permissions are only needed when the submitter's source namespace differs from
+	# the runtime namespace that will receive synchronized registry or S3 credentials.
+	if [[ "$secret_source_namespace" != "$namespace" ]]; then
 		for check in \
-			"get configmaps ${namespace}" \
-			"create configmaps ${namespace}" \
-			"patch configmaps ${namespace}" \
-			"update configmaps ${namespace}" \
-			"create jobs ${namespace}" \
-			"delete jobs ${namespace}" \
-			"get pods ${namespace}" \
-			"get pods/log ${namespace}"
+			"get secrets ${secret_source_namespace}" \
+			"create secrets ${namespace}" \
+			"patch secrets ${namespace}" \
+			"update secrets ${namespace}"
 		do
 			read -r verb resource check_namespace <<<"${check}"
 			ensure_kubectl_auth_can_i "$verb" "$resource" "$check_namespace" "$failure_message" || return 1
 		done
-
-		if [[ "$secret_source_namespace" != "$namespace" ]]; then
-			for check in \
-				"get secrets ${secret_source_namespace}" \
-				"create secrets ${namespace}" \
-				"patch secrets ${namespace}" \
-				"update secrets ${namespace}"
-			do
-				read -r verb resource check_namespace <<<"${check}"
-				ensure_kubectl_auth_can_i "$verb" "$resource" "$check_namespace" "$failure_message" || return 1
-			done
-		fi
-	}
+	fi
+}
 
 # escape_sed_replacement escapes replacement text for sed ``s|||`` expressions.
 # Args:
@@ -434,6 +456,8 @@ render_placeholder_template() {
 prepare_incluster_storage_job() {
 	local required_name
 
+	# Keep the shared storage bootstrap opinionated about the default S3 Secret while still letting
+	# callers override the source namespace when credentials live outside the runtime namespace.
 	: "${S3_SECRET_NAME:=s3-credentials}"
 	: "${SECRET_SOURCE_NAMESPACE:=$(current_kubectl_namespace)}"
 
@@ -442,8 +466,12 @@ prepare_incluster_storage_job() {
 		require "$required_name"
 	done
 
+	# Best-effort kubeconfig bootstrap first so Secret sync can succeed from notebook or Job
+	# containers that start without an existing kubectl context.
 	ensure_kubectl_incluster_config >/dev/null 2>&1 || true
 	ensure_secret_in_namespace "${S3_SECRET_NAME}" "${K8S_NAMESPACE}" "${SECRET_SOURCE_NAMESPACE}"
+	# Return the concrete run ID to the caller so later manifest rendering and object-storage paths
+	# all derive from the same bootstrap-time identifier.
 	printf '%s\n' "${RUN_ID:-$(date +%Y%m%d-%H%M%S)}"
 }
 
@@ -457,6 +485,8 @@ wait_for_k8s_job_completion() {
 	local namespace="$2"
 	local wait_mode="${3:-required}"
 	local wait_helper="${SPLAT_SCRIPTS_DIR}/wait_job.sh"
+	# Prefer the splat-local wait helper, but fall back to the repo-level Job waiter so shared
+	# scripts can still run when only one copy is present in a given image or checkout.
 	if [[ ! -x "${wait_helper}" ]]; then
 		wait_helper="${SPLAT_ROOT}/../scripts/wait_job.sh"
 	fi
@@ -482,32 +512,36 @@ wait_for_k8s_job_completion() {
 	esac
 }
 
-	# apply_staged_k8s_manifest applies an already-rendered manifest file in one namespace.
-	# Args:
-	#   $1: rendered manifest path
-	#   $2: namespace
-	apply_staged_k8s_manifest() {
-		local manifest_path="$1"
-		local namespace="$2"
+# apply_staged_k8s_manifest applies an already-rendered manifest file in one namespace.
+# Args:
+#   $1: rendered manifest path
+#   $2: namespace
+apply_staged_k8s_manifest() {
+	local manifest_path="$1"
+	local namespace="$2"
 
-		kubectl -n "$namespace" apply -f "${manifest_path}"
-	}
+	# This helper assumes rendering already happened, so every caller applies the exact staged file
+	# it just inspected or wrote rather than re-deriving placeholders during apply.
+	kubectl -n "$namespace" apply -f "${manifest_path}"
+}
 
-	# run_staged_k8s_job applies an already-rendered Job manifest and optionally waits.
-	# Args:
-	#   $1: rendered manifest path
-	#   $2: namespace
-	#   $3: job name
-	#   $4: wait mode (required|fallback|skip)
-	run_staged_k8s_job() {
-		local manifest_path="$1"
-		local namespace="$2"
-		local job_name="$3"
-		local wait_mode="${4:-required}"
+# run_staged_k8s_job applies an already-rendered Job manifest and optionally waits.
+# Args:
+#   $1: rendered manifest path
+#   $2: namespace
+#   $3: job name
+#   $4: wait mode (required|fallback|skip)
+run_staged_k8s_job() {
+	local manifest_path="$1"
+	local namespace="$2"
+	local job_name="$3"
+	local wait_mode="${4:-required}"
 
-		apply_staged_k8s_manifest "${manifest_path}" "${namespace}" || return $?
-		wait_for_k8s_job_completion "$job_name" "$namespace" "$wait_mode" || return $?
-	}
+	# Keep apply and wait coupled here so wrapper scripts can share one path for direct submits,
+	# optional waits, and render-only fallbacks that bypass this helper entirely.
+	apply_staged_k8s_manifest "${manifest_path}" "${namespace}" || return $?
+	wait_for_k8s_job_completion "$job_name" "$namespace" "$wait_mode" || return $?
+}
 
 # run_rendered_k8s_job renders a template into a temporary manifest, applies it, and waits.
 # Args:
@@ -529,6 +563,8 @@ run_rendered_k8s_job() {
 	tmpdir="$(mktemp -d)"
 	manifest_path="${tmpdir}/${manifest_name}"
 
+	# Keep the render/apply path two-phase so callers can preserve the render failure separately
+	# from apply/wait failures while still cleaning up the temporary manifest directory.
 	if render_placeholder_template "$template_path" "$@" >"${manifest_path}"; then
 		run_staged_k8s_job "${manifest_path}" "$namespace" "$job_name" "$wait_mode" || exit_code=$?
 	else

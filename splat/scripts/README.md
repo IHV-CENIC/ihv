@@ -11,16 +11,17 @@ Core entrypoints:
   checked-in scene YAML values over stale exported shell defaults unless
   `SCENE_CONFIG_OVERRIDE=0` is set explicitly
 - `verify_run.sh`: verify job success and expected log markers for a run
-- `check_job.sh`: inspect or wait on one Job with useful pod/log output
-- `wait_job.sh`: blocking wait helper used by the submit/build scripts
-- `cleanup_scene.sh`: delete current and legacy-named jobs for a scene/run
-- `push_image_from_pod.sh`: recover a finished `/workspace/image.tar` from a source pod into a
-  dedicated in-cluster skopeo push job when the original push step stalls; the helper retries
-  failed push jobs with bounded backoff so transient registry disconnects can recover without
-  rerunning the build
+- `../scripts/check_job.sh`: shared Job inspection helper with useful pod/log output for splat
+  flows
+- `../scripts/wait_job.sh`: shared blocking wait helper reused by the submit/build scripts
+- `cleanup_scene.sh`: delete current and legacy-named COLMAP, train, upload, and scene-runner
+  jobs for a scene/run
+- `../scripts/push_image_from_pod.sh`: shared relay helper that recovers a finished
+  `/workspace/image.tar` from a source pod into a dedicated in-cluster skopeo push job when the
+  original push step stalls; the helper retries failed push jobs with bounded backoff so
+  transient registry disconnects can recover without rerunning the build
 - `upload_local_images.sh`: stage local input imagery to the configured S3 prefix
-- `python/submit_scene_manifest.py`: invoke `submit_scene.sh` from a legacy manifest or scene
-  YAML
+- `submit_scene_manifest.py`: invoke `submit_scene.sh` from a legacy manifest or scene YAML
 - `common.sh`: shared helpers for config loading, secret syncing, and bounded K8s naming
 
 Image build helpers live under `splat/images/`, not here:

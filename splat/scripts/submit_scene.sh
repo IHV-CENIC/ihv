@@ -7,6 +7,11 @@ set -euo pipefail
 # - default: render/apply the PVC + stage jobs directly from the operator shell
 # - `--server`: submit the in-cluster scene-runner job that performs the same work server-side
 #
+# This script is the main operator entrypoint for scene processing. It resolves scene/storage
+# defaults, renders the staged manifests for the requested mode, and optionally waits on the Jobs
+# so callers can use one command for local submission, render-only inspection, or delegated
+# server-side execution.
+#
 # Scene defaults are loaded from YAML via `splat/scripts/scene_env.sh`. The checked-in defaults
 # now point at the image tags validated around the `20260318-ptest5` COLMAP success and its
 # follow-up trainer replay. This script forces scene YAML values to override stale exported
@@ -50,6 +55,8 @@ if [[ -n "${IMAGE_PULL_SECRET_NAME:-}" ]]; then
 fi
 
 assign_k8s_scene_run_tokens "$SCENE_ID" "$RUN_ID"
+# Keep human-readable scene/run IDs for storage paths while deriving bounded Kubernetes-safe
+# tokens for resource names that must fit the cluster length and character restrictions.
 SCENE_ID_K8S="$K8S_SCENE_TOKEN"
 RUN_ID_K8S="$K8S_RUN_TOKEN"
 
@@ -138,6 +145,8 @@ if [[ -n "$train_node_affinity" ]]; then
 fi
 
 build_scene_render_sed_args_common() {
+	# Centralize placeholder expansion so both local and server modes render from the same base set
+	# of scene/storage values before mode-specific substitutions are layered in.
 	SCENE_RENDER_SED_ARGS=(
 		-e "s|__PVC_NAME__|${PVC_NAME}|g"
 		-e "s|__COLMAP_IMAGE__|${COLMAP_IMAGE}|g"
@@ -187,6 +196,7 @@ append_scene_render_sed_args_for_mode() {
 
 	case "$mode" in
 		local)
+			# Local mode renders the direct COLMAP/TRAIN/upload Jobs that the operator shell applies.
 			mode_args=(
 				-e "s|__TRAIN_UPLOAD_S3__|${TRAIN_UPLOAD_S3}|g"
 				-e "s|__NS_PROCESS_ARGS__|$(escape_sed_replacement "${NS_PROCESS_ARGS:-}")|g"
@@ -194,6 +204,8 @@ append_scene_render_sed_args_for_mode() {
 			)
 			;;
 		server)
+			# Server mode renders only the scene-runner wrapper so the in-cluster job performs the
+			# downstream submission steps on behalf of the operator workstation.
 			mode_args=(
 				-e "s|__K8S_NAMESPACE__|${K8S_NAMESPACE}|g"
 				-e "s|__KUBECTL_IMAGE__|${KUBECTL_IMAGE:-bitnami/kubectl:latest}|g"
@@ -313,9 +325,13 @@ submit_staged_buildctx_upload_job() {
 
 	case "$mode" in
 		local)
+			# Local mode submits and optionally waits on the upload Job directly from the operator
+			# shell because there is no delegated scene-runner wrapper to take over afterwards.
 			run_staged_k8s_job "$manifest_path" "$namespace" "$job_name" "$wait_mode"
 			;;
 		server)
+			# Server mode only applies the upload Job manifest here; the in-cluster scene-runner owns
+			# the downstream wait/logging behavior once it starts submitting child jobs.
 			apply_staged_k8s_manifest "$manifest_path" "$namespace"
 			;;
 		*)
@@ -335,6 +351,8 @@ submit_optional_buildctx_upload_job() {
 		return 0
 	fi
 
+	# Keep the build-context upload opt-in because most scene submissions reuse an existing context
+	# bundle and do not need the extra staging job on every run.
 	submit_staged_buildctx_upload_job \
 		"$mode" \
 		"${tmpdir}/upload-buildctx.job.yaml" \
@@ -364,7 +382,7 @@ print_scene_runner_tracking_instructions() {
 	echo "Track it with:" >&2
 	echo "  kubectl -n ${namespace} get job ${job_name}" >&2
 	echo "  kubectl -n ${namespace} logs -l job-name=${job_name} --all-containers --tail=200" >&2
-	echo "  ./splat/scripts/check_job.sh ${job_name} ${namespace}" >&2
+	echo "  ./scripts/check_job.sh ${job_name} ${namespace}" >&2
 }
 
 print_render_only_scene_output() {
@@ -376,11 +394,15 @@ print_render_only_scene_output() {
 }
 
 prepare_local_scene_job_state() {
+	# Translate the operator-facing WAIT_FOR_JOBS toggle into the wait mode expected by the shared
+	# staged-job helper so every local stage submission follows the same wait/skip contract.
 	SCENE_LOCAL_JOB_WAIT_MODE="skip"
 	if [[ "$WAIT_FOR_JOBS" == "1" ]]; then
 		SCENE_LOCAL_JOB_WAIT_MODE="required"
 	fi
 
+	# Precompute the deterministic Job names once so status output, stage submission, and later
+	# verification helpers all refer to the same bounded scene/run-derived identifiers.
 	SCENE_LOCAL_COLMAP_JOB="colmap-sfm-${SCENE_ID_K8S}-${RUN_ID_K8S}"
 	SCENE_LOCAL_TRAIN_JOB="train-3dgs-${SCENE_ID_K8S}-${RUN_ID_K8S}"
 	SCENE_LOCAL_UPLOAD_JOB="upload-${SCENE_ID_K8S}-${RUN_ID_K8S}"
@@ -390,6 +412,8 @@ prepare_local_scene_job_state() {
 submit_local_scene_pipeline_jobs() {
 	local namespace="$1"
 
+	# Apply storage prerequisites before any Job submission so COLMAP/TRAIN pods can bind the PVC
+	# immediately instead of racing the volume object creation.
 	apply_staged_k8s_manifest "${tmpdir}/pvc.yaml" "$namespace"
 
 	echo "Jobs: colmap=${SCENE_LOCAL_COLMAP_JOB} train=${SCENE_LOCAL_TRAIN_JOB} upload=${SCENE_LOCAL_UPLOAD_JOB} (WAIT_FOR_JOBS=${WAIT_FOR_JOBS})" >&2
@@ -418,6 +442,8 @@ submit_local_scene_pipeline_jobs() {
 apply_server_scene_manifests() {
 	local namespace="$1"
 
+	# Keep the delegated server-side path two-step so RBAC lands before the runner Job tries to
+	# create child Jobs and read synced Secrets in the target namespace.
 	apply_staged_k8s_manifest "${tmpdir}/rbac.yaml" "$namespace"
 	apply_staged_k8s_manifest "${tmpdir}/runner.yaml" "$namespace"
 }
@@ -426,6 +452,8 @@ submit_server_scene_runner() {
 	local namespace="$1"
 	local job_name="scene-runner-${SCENE_ID_K8S}-${RUN_ID_K8S}"
 
+	# Server mode renders only the runner-side manifests, then validates GPU scheduling inputs
+	# before handing off the downstream scene submission flow to the in-cluster runner Job.
 	stage_submit_scene_manifests_for_mode "server"
 	run_gpu_driver_preflight "colmap" "$COLMAP_IMAGE" "${COLMAP_GPU_COUNT:-1}" "${COLMAP_NODE_SELECTOR:-}" "$namespace"
 	if [[ "${RUN_TRAIN:-1}" == "1" ]]; then
@@ -442,6 +470,8 @@ submit_server_scene_runner() {
 submit_local_scene_runner() {
 	local namespace="$1"
 
+	# Local mode renders the concrete stage Jobs directly so operators can either inspect them,
+	# apply them immediately, or hand off follow-up log watching themselves.
 	stage_submit_scene_manifests_for_mode "local"
 
 	if [[ "$RENDER_ONLY" == "1" ]]; then

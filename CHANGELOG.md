@@ -2,6 +2,436 @@
 
 ## Unreleased
 
+- **Extended documentation-review cleanup for GIS KMZ references**: Updated `GIS/README.md` to
+  point at the current `IHV 2026-05-26.kmz` export and removed stale references to the older
+  nonexistent KMZ filename. Verified the slice with focused README path checks and markdown
+  diagnostics.
+
+- **Extended documentation-review cleanup for local env guidance**: Replaced nonexistent
+  `.env.example` and `mcp/.env.example` copy instructions in `README.md`, `scripts/README.md`,
+  and `mcp/README.md` with direct guidance to create the needed local `.env` files from the
+  documented variables. Verified the slice with focused README searches and markdown
+  diagnostics.
+
+- **Extended documentation-review cleanup for manifest helper paths**: Corrected the stale
+  `python/submit_scene_manifest.py` entry in `splat/scripts/README.md` so the documented helper
+  name now matches the current script location. Verified the slice with focused README path
+  checks and markdown diagnostics.
+
+- **Extended documentation-review cleanup for splat README command paths**: Corrected the
+  `extract_video_frames.py` and `submit_gpu_smoke.sh` command paths in `splat/README.md` so the
+  documented commands now match the current script locations. Verified the slice with focused
+  README path checks and markdown diagnostics.
+
+- **Extended documentation-review cleanup for push relay helpers**: Corrected
+  `push_image_from_pod.sh` path guidance in `splat/README.md` and `splat/scripts/README.md`,
+  and clarified the shared helper description in `scripts/README.md`, so the docs now point at
+  the real `./scripts/push_image_from_pod.sh` relay helper. Verified the slice with focused
+  README path checks and markdown diagnostics.
+
+- **Started documentation-review cleanup for shared wait helpers**: Corrected `wait_job.sh`
+  path guidance in `splat/scripts/README.md` and clarified the shared helper role in
+  `scripts/README.md` so the docs now point at the real `./scripts/wait_job.sh` helper.
+  Verified the slice with focused markdown diagnostics.
+
+- **Improved shared job-inspection shell readability**: Updated `scripts/check_job.sh` with
+  clearer comments around namespace parsing, timeout/default status semantics, and non-wait
+  success handling, and refreshed the matching `scripts/README.md` entry to describe the
+  helper's pod/log triage output. Verified the slice with focused `bash -n`.
+
+- **Improved local image upload shell readability**: Updated
+  `splat/scripts/upload_local_images.sh` with clearer comments around local source resolution,
+  temporary AWS config/profile setup, endpoint override handling, and ordered JPEG sync
+  filtering. Verified the slice with focused `bash -n`.
+
+- **Improved additional shared helper shell readability**: Updated `splat/scripts/common.sh`
+  with clearer comments around secret source-namespace resolution, bootstrap-before-sync
+  behavior, staged-manifest apply expectations, and the shared apply-plus-wait job flow.
+  Verified the slice with focused `bash -n`.
+
+- **Fixed splat check-job helper references**: Corrected stale `splat/scripts/check_job.sh`
+  guidance across `splat/scripts/submit_scene.sh`, `splat/images/build_images_in_k8s.sh`,
+  `splat/README.md`, `splat/scripts/README.md`, and `splat/TODO.md` so the live docs and shell
+  output now point at the real shared helper path, `./scripts/check_job.sh`. Verified the shell
+  slice with focused `bash -n`.
+
+- **Improved standalone Nerfstudio runner shell readability**: Updated
+  `splat/scripts/run_nerfstudio_standalone.sh` with clearer comments around mounted-helper
+  fallback behavior, EXIT-trap status reporting, provenance writes, and env-driven Nerfstudio
+  argument expansion. Verified the slice with focused `bash -n`.
+
+- **Improved scene cleanup shell behavior and readability**: Updated
+  `splat/scripts/cleanup_scene.sh` to remove upload and scene-runner Jobs alongside the
+  existing COLMAP/train cleanup paths, clarified the config/namespace fallback comments, and
+  refreshed the matching `splat/scripts/README.md` description. Verified the slice with focused
+  `bash -n`.
+
+- **Improved scene-submit shell readability**: Updated `splat/scripts/submit_scene.sh` with
+  clearer comments around local-versus-server manifest staging, delegated runner behavior,
+  optional build-context uploads, and local wait-mode/job-name setup. Verified the slice with
+  focused `bash -n`.
+
+- **Improved Nerfstudio submit-wrapper shell readability**: Updated
+  `splat/scripts/submit_nerfstudio_job.sh` with clearer comments around S3 prefix
+  normalization, shared namespace/secret bootstrap, RBAC validation, and rerun behavior.
+  Verified the slice with focused `bash -n`.
+
+- **Improved Nerfstudio viewer-wrapper shell readability**: Updated
+  `splat/scripts/submit_nerfstudio_viewer_job.sh` with clearer comments around the shared
+  bootstrap path, run-ID derivation, dataset-prefix fallback, and rerun behavior. Verified the
+  slice with focused `bash -n`.
+
+- **Improved viewer-exposure shell readability**: Updated
+  `splat/scripts/expose_nerfstudio_viewer.sh` with clearer comments around job resolution,
+  temp-manifest staging, and the render/apply flow. Verified the slice with focused `bash -n`.
+
+- **Improved shared splat shell-helper flow comments**: Extended `splat/scripts/common.sh` with
+  clearer commentary for in-cluster kubeconfig setup, secret-sync fast paths, wait-helper
+  fallback selection, and the render/apply lifecycle used by staged Job helpers. Verified the
+  slice with focused `bash -n`.
+
+- **Improved splat verification shell readability**: Updated `splat/scripts/verify_run.sh` with
+  clearer comments around the env-toggle snapshot, per-stage verification flow, and
+  compatibility log-marker checks. Verified the slice with focused `bash -n` and file-scoped
+  diagnostics.
+
+- **Improved shared splat shell-helper readability**: Cleaned up misleading indentation in
+  `splat/scripts/common.sh` and clarified the cross-namespace RBAC branch for secret-sync
+  permissions. Verified the slice with focused `bash -n`.
+
+- **Expanded typed indexer entrypoint docstrings**: Updated
+  `mcp/src/ihv/indexer_entrypoint_helpers.py` with fuller documentation for the shared
+  extension-resolution, config-building, discovery, and runtime-delegation flow. Verified the
+  slice with focused `python -m py_compile` and file-scoped diagnostics.
+
+- **Expanded sorter reporting test docstrings**: Added the missing module docstring plus helper
+  and top-level test docstrings to `tests/test_sorter_reporting.py`. Verified the slice with a
+  focused `pytest` run covering that file.
+
+- **Expanded GPS sidecar test docstrings**: Added the missing module docstring and documented
+  the regression tests in `tests/test_gps_sidecar.py`. Verified the slice with a focused
+  `pytest` run covering that file.
+
+- **Expanded sensor-sheet test docstrings**: Added module, helper, and test-function docstrings
+  to `tests/test_enrich_sensor_sheet.py`. Verified the slice with a focused `pytest` run
+  covering that file.
+
+- **Expanded sorter runtime test docstrings**: Added the missing module docstring to
+  `tests/test_sorter_runtime.py`. Verified the slice with a focused `pytest` run covering that
+  file.
+
+- **Expanded GPS seam test docstrings**: Added helper and class docstrings to
+  `tests/test_gps_seam_detection.py`. Verified the slice with a focused `pytest` run covering
+  that file.
+
+- **Expanded experimental Helm validator shell comments**: Added the missing purpose and usage
+  header to `splat/_wip/validate_helm_splat_argo.sh`, then reran the focused shell-header scan
+  to confirm no immediate top-of-file comment gaps remain in the scanned first-party shell
+  paths. Verified the slice with focused `bash -n`.
+
+- **Expanded splat env-helper shell comments**: Updated `splat/scripts/storage_env.sh`,
+  `splat/scripts/load_yaml_env.sh`, and `splat/scripts/scene_env.sh` with fuller shell-style
+  documentation for secret decoding, YAML env loading, and scene-template expansion behavior.
+  Verified the slice with focused `bash -n` and file-scoped diagnostics.
+
+- **Expanded sorter reporting-path test docstrings**: Added test-function docstrings to
+  `tests/test_sorter_reporting_paths.py`. Verified the slice with a focused `pytest` run
+  covering that file.
+
+- **Expanded ThingsBoard sync test docstrings**: Added module and function docstrings to
+  `tests/test_sync_thingsboard_device_blocks.py`. Verified the slice with a focused `pytest`
+  run covering that file.
+
+- **Expanded mapping and KMZ test docstrings**: Added module and function docstrings to
+  `tests/test_generate_device_block_map.py` and `tests/test_normalize_ihv_kmz.py`. Verified the
+  slice with a focused `pytest` run covering both files.
+
+- **Expanded subprocess helper docstrings**: Updated `mcp/src/ihv/subprocess_helpers.py` with
+  fuller shared command-runner documentation and added module/function docstrings to
+  `tests/test_subprocess_helpers.py`. Verified the slice with a focused `pytest` run covering
+  that file.
+
+- **Expanded dashboard test docstrings**: Added module and test-function docstrings to
+  `tests/test_thingsboard_import_dashboard.py`,
+  `tests/test_generate_soil_sensors_by_block_dashboard.py`, and
+  `tests/test_generate_soil_matric_co2_by_block_slope_dashboard.py`. Verified the slice with a
+  focused `pytest` run covering those three files.
+
+- **Expanded MCP video indexer docstrings**: Updated `mcp/src/ihv/video_indexer.py` with fuller
+  Google-style documentation for the shared video indexing entrypoint and its per-path
+  processing helper. Verified the slice with focused `python -m py_compile` and file-scoped
+  diagnostics.
+
+- **Expanded MCP server wrapper docstrings**: Updated `mcp/src/ihv/mcp_server.py` with fuller
+  Google-style documentation for the FastMCP server builder, MCP tool wrappers, tool allow-list
+  validation, and the CLI entrypoint. Verified the slice with focused `python -m py_compile`
+  and file-scoped diagnostics.
+
+- **Expanded MCP indexing runtime docstrings**: Updated `mcp/src/ihv/indexing_runtime.py` with
+  fuller Google-style documentation for indexer state loading/persistence, shared run/path
+  result dataclasses, config builders, and the shared indexing loop/entrypoint helpers.
+  Verified the slice with focused `python -m py_compile` and file-scoped diagnostics.
+
+- **Refreshed Hub restart email blocker evidence**: Re-checked the live `ihv-cenic` namespace
+  and confirmed that `jhub-hub-restart-email` is still absent, no reusable SMTP-related Secret
+  or ConfigMap settings exist in the namespace, and the JupyterHub hub resources expose no
+  reusable relay configuration. Documented the blocker path in `TODO.md` and kept the task
+  blocked pending real SMTP credentials.
+
+- **Expanded MCP server-config docstrings**: Updated `mcp/src/ihv/mcp_server_config.py` with
+  fuller Google-style documentation for access, transport, and server config dataclasses plus
+  the environment loaders that build the shared MCP runtime settings. Verified the slice with
+  focused `python -m py_compile` and file-scoped diagnostics.
+
+- **Expanded MCP retrieval runtime docstrings**: Updated `mcp/src/ihv/retrieval_runtime.py`
+  with fuller Google-style documentation for retrieval configuration, normalized
+  payload/candidate records, score-fusion helpers, and the shared search/fetch runtime methods
+  used by the MCP server. Verified the slice with focused `python -m py_compile` and
+  file-scoped diagnostics.
+
+- **Expanded MCP chunk-utility docstrings**: Updated `mcp/src/ihv/chunk_utils.py` with fuller
+  Google-style documentation for source-path normalization, chunk/document ID generation,
+  chunk-record assembly, and sliding-window grouping. Also relaxed the local `sort_key`
+  callback annotation so file-scoped diagnostics stay clean. Verified the slice with focused
+  `python -m py_compile` and file-scoped diagnostics.
+
+- **Expanded MCP Qdrant helper docstrings**: Updated `mcp/src/ihv/qdrant_helpers.py` with
+  fuller Google-style documentation for payload factories, collection lifecycle helpers, and
+  the batched embedding/upsert flow. Verified the slice with focused `python -m py_compile` and
+  file-scoped diagnostics.
+
+- **Expanded MCP chunk-model dataclass docstrings**: Updated `mcp/src/ihv/chunk_models.py` with
+  fuller Google-style attribute documentation for the shared page, code, image, video, and
+  normalized chunk records used across retrieval indexers. Verified the slice with focused
+  `python -m py_compile` validation.
+
+- **Expanded sorter set-date record docstrings**: Updated
+  `scripts/ihv_sorter/set_date_resolution.py` with fuller Google-style attribute documentation
+  for the exported `SetDateInfo` record that carries final date provenance through sorter
+  outputs. Verified the slice with focused `python -m py_compile`; file-scoped diagnostics only
+  reported the module's existing unresolved sibling-import warnings.
+
+- **Expanded sorter shared-model docstrings**: Updated `scripts/ihv_sorter/models.py` with
+  fuller Google-style attribute documentation for file assignments, media sets, S3 discovery
+  context, report output paths, input context, and the exiftool runtime record. Verified the
+  slice with focused `python -m py_compile` validation.
+
+- **Expanded i360 metadata summary helper docstrings**: Updated
+  `scripts/ihv_sorter/build_i360_embedded_table.py` by extracting the scan/write pipeline into
+  named helpers with fuller Google-style documentation for metadata scanning, row assembly, and
+  CSV output. Verified the slice with focused `python -m py_compile` validation.
+
+- **Expanded MCP page-chunking and embedding helper docstrings**: Updated
+  `mcp/src/ihv/page_chunking.py` and `mcp/src/ihv/embeddings.py` with fuller Google-style
+  documentation for page segmentation, chunk assembly inputs, embedding runtime configuration,
+  and `fastembed` constructor kwargs. Verified the slice with focused `python -m py_compile`
+  validation.
+
+- **Expanded MCP chunking and auth utility docstrings**: Updated
+  `mcp/src/ihv/artifact_chunking.py` and `mcp/src/ihv/mcp_server_auth.py` with fuller
+  Google-style documentation for artifact-specific chunk builders, request authorizer behavior,
+  and middleware request handling. Verified the slice with focused `python -m py_compile`
+  validation.
+
+- **Expanded sorter date-cache and seam helper docstrings**: Updated
+  `scripts/ihv_sorter/set_date_cache.py` and `scripts/ihv_sorter/set_report_ranges.py` with
+  fuller Google-style documentation for cache-entry bookkeeping, candidate collection side
+  effects, and the range/seam summary helpers used in set reports. Verified the slice with
+  focused `python -m py_compile` validation.
+
+- **Expanded MCP tunnel and restart-validation helper comments**: Updated
+  `mcp/scripts/ngrok_tunnel.sh` and `mcp/scripts/validate_mcp_restart_cronjob.sh` with fuller
+  shell-style documentation for ngrok port selection, SSE usage notes, restart-validation
+  arguments, and local command prerequisites. Verified the slice with focused `bash -n`
+  validation.
+
+- **Expanded MCP macOS LaunchAgent helper comments**: Updated
+  `mcp/scripts/install_launchagent.sh`, `mcp/scripts/uninstall_launchagent.sh`, and
+  `mcp/scripts/macos_bootstrap.sh` with fuller shell-style documentation for LaunchAgent
+  install/uninstall flows, bootstrap env overrides, and wrapper-level failure modes. Verified
+  the slice with focused `bash -n` validation.
+
+- **Expanded macOS storage wrapper comments**: Updated `storage/macos/run-s3-mount.sh`,
+  `storage/macos/run-cephfs-mount.sh`, and `storage/macos/run-nightly-upload.sh` with fuller
+  shell-style documentation for LaunchAgent entrypoints, env-file ownership, and wrapper-level
+  failure modes. Verified the slice with focused `bash -n` validation.
+
+- **Expanded sorter launch helper comments**: Updated `mcp/scripts/sort_unsorted_common.sh`
+  with fuller shell-style documentation for template/input validation and ConfigMap
+  `--from-file` assembly. Verified the slice with focused `bash -n` validation.
+
+- **Expanded storage mount and upload helper comments**: Updated
+  `storage/scripts/mount_s3_rclone.sh`, `storage/scripts/mount_s3_s3fs.sh`, and
+  `storage/scripts/upload_ihv_data.sh` with fuller shell-style documentation for backend mount
+  dispatch, config-path/config-file handling, macOS mount-path guidance, and the upload
+  volume-verification guard. Verified the slice with focused `bash -n` validation.
+
+- **Expanded MCP indexing script docstrings**: Updated `mcp/scripts/embed_chunks.py` and
+  `mcp/scripts/extract_papers.py` with fuller module and CLI entrypoint documentation for the
+  extract-and-embed indexing steps. Also fixed one adjacent slice-formatting issue in
+  `embed_chunks.py`. Verified the slice with focused `python -m py_compile` and file-scoped
+  diagnostics.
+
+- **Expanded sorter runtime docstrings**: Updated `scripts/ihv_sorter/runtime.py` with fuller
+  Google-style documentation for the CLI argument parser and runtime/input resolution helpers.
+  Also aligned the module's sibling imports to the package-relative pattern already used in the
+  sorter package so file-scoped diagnostics stay clean. Verified the slice with focused
+  `python -m py_compile` and file-scoped diagnostics.
+
+- **Expanded MCP utility docstrings**: Updated `mcp/src/ihv/result_formatting.py` and
+  `mcp/src/ihv/file_discovery.py` with fuller Google-style documentation for retrieval result
+  envelopes, missing-result helpers, and extension-based file discovery utilities. Verified the
+  slice with focused `python -m py_compile` and file-scoped diagnostics.
+
+- **Expanded sorter discovery and assignment helper docstrings**: Updated
+  `scripts/ihv_sorter/scan_discovery.py` and `scripts/ihv_sorter/gps_assignment_sets.py` with
+  fuller Google-style documentation for media discovery helpers and the progress-tracker
+  protocol used during GPS assignment. Also fixed one adjacent slice-formatting issue in the
+  discovery helper and aligned the assignment-set module to the sibling relative-import pattern
+  already used in the sorter package. Verified the slice with focused `python -m py_compile`
+  and file-scoped diagnostics.
+
+- **Expanded STAC helper docstrings**: Updated `map/ingestion/stac.py` with fuller Google-style
+  documentation for the catalog query model, STAC item/collection builders, and lower-level
+  bbox/time/query helpers. Also tightened `_normalize_bbox()` to return an explicit
+  fixed-length tuple so file-scoped typing stays aligned with the declared signature. Verified
+  the slice with focused `python -m py_compile` and file-scoped diagnostics.
+
+- **Expanded ingestion Dagster asset docstrings**: Updated `map/ingestion/dagster_defs.py` with
+  fuller Google-style documentation for the catalog-store helper, Dagster asset entrypoints,
+  and definitions loader. Also normalized the optional Dagster import to the repo's existing
+  `import-not-found` ignore pattern so file-scoped diagnostics stay clean when Dagster is not
+  installed. Verified the slice with focused `python -m py_compile` and file-scoped
+  diagnostics.
+
+- **Expanded ingestion CLI docstrings**: Updated `map/ingestion/cli.py` with fuller
+  Google-style documentation for the parser builder and CLI entrypoints that drive local
+  dataset registration, publishing, and report generation commands. Verified the slice with
+  focused `python -m py_compile` and file-scoped diagnostics.
+
+- **Expanded ingestion store and pipeline helper docstrings**: Updated `map/ingestion/store.py`
+  and `map/ingestion/pipeline.py` with fuller Google-style documentation for local catalog JSON
+  helpers, review-reason helpers, STAC snapshot helpers, and review-note/asset-id utilities.
+  Also tightened the local STAC collection typing boundary used by the pipeline path. Verified
+  the slice with focused `python -m py_compile` and file-scoped diagnostics.
+
+- **Expanded dataset contract helper docstrings**: Updated `map/ingestion/contracts.py` with
+  fuller Google-style documentation for the required-field, enum, timestamp, and bbox
+  validators that normalize map dataset records. Verified the slice with focused
+  `python -m py_compile` and file-scoped diagnostics.
+
+- **Expanded sorted-media metadata report docstrings**: Updated
+  `map/ingestion/metadata_report.py` with fuller Google-style documentation for the S3 report
+  builder, sidecar parsing helpers, filename metadata extraction, and summary helpers. Verified
+  the slice with focused `python -m py_compile` and file-scoped diagnostics.
+
+- **Expanded MCP and sorter entrypoint helper docstrings**: Updated
+  `mcp/scripts/run_mcp_server.py`, `mcp/scripts/smoke_mcp_sse.py`, and
+  `scripts/ihv_sorter/kmz_source.py` with clearer module and entrypoint documentation,
+  including a tiny documented wrapper around the repo-local MCP server launcher. Verified the
+  slice with focused `python -m py_compile` and file-scoped diagnostics.
+
+- **Expanded sorted-media scan docstrings**: Updated `map/ingestion/s3_scanner.py` with fuller
+  Google-style documentation for the S3 scan helpers, grouping logic, and serialization
+  routines. Verified the slice with focused `python -m py_compile` and file-scoped diagnostics.
+
+- **Expanded prefix and count utility docstrings**: Updated `map/ingestion/prefixes.py` and
+  `mcp/scripts/qdrant_counts.py` with fuller Google-style documentation for S3 prefix building
+  and Qdrant collection count reporting. Verified the slice with focused `python -m py_compile`
+  and file-scoped diagnostics.
+
+- **Expanded dev utility and test bootstrap docstrings**: Updated
+  `scripts/dev/gitlab_registry_diagnose.py`, `scripts/dev/check_k8s_resource_ratio.py`, and
+  `tests/conftest.py` with fuller Google-style documentation for the registry diagnostic
+  helpers and the pytest import bootstrap. Verified the slice with focused
+  `python -m py_compile`, CLI `--help` smoke checks, and file-scoped diagnostics.
+
+- **Expanded Nextcloud and job-retry utility docstrings**: Updated `scripts/retry_k8s_job.py`,
+  `scripts/list_nextcloud_share.py`, and `scripts/nextcloud_share.py` with fuller Google-style
+  helper docstrings and a direct-script safe import path for the Nextcloud listing CLI.
+  Verified the slice with focused `python -m py_compile`, a `--help` entrypoint smoke check,
+  and file-scoped diagnostics.
+
+- **Expanded Python utility docstrings for GIS and registry maintenance scripts**: Updated
+  `scripts/compare_sensor_locations.py`, `scripts/update_csv_locations.py`, and
+  `scripts/dev/check_registry_access.py` with clearer module/function docstrings and extracted
+  the CSV rewrite flow into named helpers for maintainability. Verified the slice with focused
+  `python -m py_compile` validation and file-scoped diagnostics.
+
+- **Expanded splat workflow wrapper comments across verification and preflight helpers**:
+  Updated `splat/scripts/verify_run.sh`, `splat/scripts/submit_nerfstudio_job.sh`,
+  `splat/scripts/run_nerfstudio_standalone.sh`, and `splat/scripts/scene_gpu_preflight.sh` to
+  clarify bounded-name compatibility lookups, ConfigMap asset packaging, standalone runner
+  fallbacks, and GPU preflight retry behavior. Verified the slice with focused `bash -n`
+  validation and file-scoped diagnostics.
+
+- **Expanded operational helper comments across image push, job inspection, and mounts**:
+  Updated `scripts/push_image_from_pod.sh`, `scripts/check_job.sh`,
+  `storage/scripts/mount_s3_s3fs.sh`, and `mcp/scripts/install_sort_unsorted_cronjob.sh` to
+  clarify the relay-job retry path, lightweight job inspection flow, s3fs credential handling,
+  and CronJob asset/template rendering. Verified the slice with focused `bash -n` validation
+  and file-scoped diagnostics.
+
+- **Expanded storage bucket utility comments for one-off in-cluster jobs**: Updated
+  `storage/scripts/create_s3_bucket.sh`, `storage/scripts/copy_s3_bucket.sh`, and
+  `storage/scripts/set_public_read_policy.sh` to clarify the bounded run-id naming, the thin
+  local-wrapper role around rendered Kubernetes Jobs, and the explicit confirmation step before
+  applying a public-read policy. Verified the slice with focused `bash -n` validation and
+  file-scoped diagnostics.
+
+- **Expanded shared splat/storage helper comments for naming and secret bootstrap flows**:
+  Updated `splat/scripts/common.sh` and `splat/scripts/storage_env.sh` to clarify bounded
+  Kubernetes naming, in-cluster kubeconfig bootstrap, cross-namespace secret syncing, and the
+  optional storage-secret loading behavior shared by the higher-level splat/storage scripts.
+  Verified the slice with focused `bash -n` validation and file-scoped diagnostics.
+
+- **Expanded shell helper comments across sorter, scene-env, and mount dispatch helpers**:
+  Updated `mcp/scripts/sort_unsorted_common.sh`, `splat/scripts/load_yaml_env.sh`,
+  `splat/scripts/scene_env.sh`, and `storage/scripts/mount_s3_local.sh` to explain the shared
+  validation, YAML override, scene-template expansion, and backend-selection behavior that the
+  higher-level wrappers depend on. Verified the slice with focused `bash -n` validation and
+  file-scoped diagnostics.
+
+- **Expanded Google-style docstrings and shell usage comments across shared helpers**: Updated
+  `mcp/src/ihv/env_helpers.py`, `map/ingestion/sorted_paths.py`, `map/ingestion/classifier.py`,
+  `mcp/src/ihv/subprocess_helpers.py`, `storage/scripts/blocks_prefixes.py`,
+  `scripts/ihv_sorter/gps_sidecar.py`, `scripts/ihv_sorter/set_reports.py`,
+  `scripts/ihv_sorter/orchestration.py`, `scripts/ihv_sorter/reporting_io.py`,
+  `mcp/src/ihv/mcp_server_http.py`, `scripts/ihv_sorter/scan_discovery_sources.py`,
+  `mcp/src/ihv/video_extract.py`, `map/macos/run-map-port-forwards.sh`,
+  `mcp/scripts/validate_mcp_restart_cronjob.sh`, `storage/scripts/mount_s3_rclone.sh`,
+  `splat/images/splat-trainer/nerfstudio_helpers.sh`,
+  `splat/images/splat-trainer/pipeline_common.sh`, and
+  `splat/images/colmap-runner/colmap_helpers.sh`, `mcp/scripts/macos_bootstrap.sh`,
+  `mcp/scripts/install_launchagent.sh`, `mcp/scripts/uninstall_launchagent.sh`, and
+  `mcp/scripts/ngrok_tunnel.sh`, `storage/scripts/trigger_s3_to_cephfs_now.sh`,
+  `scripts/wait_job.sh`, `scripts/trigger_sort_unsorted_job.sh`,
+  `splat/scripts/cleanup_scene.sh`, `storage/macos/run-nightly-upload.sh`, and
+  `map/macos/install.sh`, `storage/macos/run-s3-mount.sh`, and
+  `storage/macos/run-cephfs-mount.sh`, `storage/scripts/upload_ihv_data.sh`,
+  `storage/macos/mirror.sh`, `storage/scripts/unmount_s3_local.sh`,
+  `splat/scripts/submit_scene.sh`, `splat/scripts/expose_nerfstudio_viewer.sh`, and
+  `splat/scripts/submit_nerfstudio_viewer_job.sh` to replace minimal helper docstrings and
+  shell headers with the repo's fuller Google-style Args/Returns/Raises and purpose/usage
+  comment format. Verified the pass with `tests/test_map_ingestion.py`,
+  `tests/test_subprocess_helpers.py`, `tests/test_gps_sidecar.py`,
+  `tests/test_sorter_reporting.py`, a direct `storage/scripts/blocks_prefixes.py --help` check,
+  narrow `py_compile` validation for the HTTP/discovery/video slices, and focused
+  `bash -n`/`sh -n` validation for all shell-comment slices.
+
+- **Split the mixed block/slope dashboard into dedicated soil, matric, and CO2 views**: Updated
+  `tmp/generate_soil_matric_co2_by_block_slope_dashboard.py` and
+  `tests/test_generate_soil_matric_co2_by_block_slope_dashboard.py` so the generator now emits
+  `dashboard/thingsboard/soil_sensors_by_block_slope.json`,
+  `dashboard/thingsboard/matric_sensors_by_block.json`, and
+  `dashboard/thingsboard/co2_by_block.json`. Added `tmp/replace_thingsboard_dashboard.py` plus
+  `tmp/compare_thingsboard_dashboard_exports.py`, replaced the live
+  `Soil, Matric, and CO2 by Block/Slope` dashboard in place as `Soil Sensors by Block/Slope`
+  (`0f8cb950-5981-11f1-8f07-39f8212df08f`), created `Matric Sensors by Block`
+  (`809e06b0-59ec-11f1-8f07-39f8212df08f`) and `CO2 by Block`
+  (`810be3b0-59ec-11f1-8f07-39f8212df08f`), removed the legacy tracked mixed export, and
+  verified all three live exports still match the tracked JSON on the repo-controlled fields.
+
 - **Removed CO2 series from `Soil, Matric, and CO2 by Block/Slope`**: Updated
   `tmp/generate_soil_matric_co2_by_block_slope_dashboard.py`,
   `tests/test_generate_soil_matric_co2_by_block_slope_dashboard.py`, and

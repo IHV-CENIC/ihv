@@ -75,6 +75,16 @@ database.
           tenant as `Soil, Matric, and CO2 by Block/Slope`
           (`0f8cb950-5981-11f1-8f07-39f8212df08f`) and verify the live export still matches the
           tracked JSON on repo-controlled fields
+    - [x] Replace the mixed block/slope dashboard with split tracked/live dashboards:
+      - [x] Generate `dashboard/thingsboard/soil_sensors_by_block_slope.json` and replace the
+            live `Soil, Matric, and CO2 by Block/Slope` dashboard in place as
+            `Soil Sensors by Block/Slope` (`0f8cb950-5981-11f1-8f07-39f8212df08f`)
+      - [x] Generate `dashboard/thingsboard/matric_sensors_by_block.json` and import it as
+            `Matric Sensors by Block` (`809e06b0-59ec-11f1-8f07-39f8212df08f`)
+      - [x] Generate `dashboard/thingsboard/co2_by_block.json` and import it as `CO2 by Block`
+            (`810be3b0-59ec-11f1-8f07-39f8212df08f`)
+      - [x] Export all three live dashboards and verify they still match the tracked JSON on
+            the repo-controlled fields
       - [x] Generate `dashboard/device_block_map.json` from `GIS/IHV Sensors - Sheet1.csv` plus
             live ThingsBoard `dev_eui` attributes so future dashboards can group devices by
             vineyard block without rejoining the GIS sheet by hand

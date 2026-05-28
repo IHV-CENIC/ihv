@@ -1,11 +1,19 @@
 #!/usr/bin/env bash
-# Trigger an ad-hoc run of the ihv-s3-to-cephfs-nightly CronJob.
-# Usage: storage/scripts/trigger_s3_to_cephfs_now.sh [<suffix>]
+# Trigger an ad hoc run of the `ihv-s3-to-cephfs-nightly` CronJob.
+#
+# Usage:
+#   storage/scripts/trigger_s3_to_cephfs_now.sh [<suffix>]
+#
+# This is the operator-facing manual trigger for the normal S3 -> CephFS ingestion workflow. It
+# clones the CronJob into one uniquely named Job so operators can force a sync immediately
+# without waiting for the next schedule tick and without colliding with earlier manual runs.
 set -euo pipefail
 
 CRONJOB="ihv-s3-to-cephfs-nightly"
 NAMESPACE="ihv-cenic"
 SUFFIX="${1:-$(date +%Y%m%d-%H%M%S)}"
+# Keep the manual-run suffix configurable so operators can choose a memorable label when they
+# need to correlate one forced sync with logs or follow-up troubleshooting.
 JOB_NAME="${CRONJOB}-manual-${SUFFIX}"
 
 kubectl \

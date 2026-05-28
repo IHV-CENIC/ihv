@@ -16,9 +16,9 @@ Use this directory for reusable repo-level utilities. Put storage-only helpers i
 | `gitlab_push_https.sh`         | Pushes this repo to the NRP GitLab remote using credentials from `.env`     |
 | `nextcloud_share.py`           | Nextcloud share helper                                                      |
 | `list_nextcloud_share.py`      | Lists share contents for the configured Nextcloud path                      |
-| `check_job.sh`                 | Checks Kubernetes Job state                                                 |
-| `wait_job.sh`                  | Waits for Kubernetes Job completion                                         |
-| `push_image_from_pod.sh`       | Pushes an image from an in-cluster helper pod                               |
+| `check_job.sh`                 | Checks or waits on a Kubernetes Job and prints pod/log triage output        |
+| `wait_job.sh`                  | Shared Kubernetes Job wait helper reused by splat submit/build flows        |
+| `push_image_from_pod.sh`       | Relays a built `/workspace/image.tar` from a source pod into a push job     |
 | `retry_k8s_job.py`             | Recreates a Kubernetes Job from a previous manifest/spec                    |
 
 Developer-only diagnostics live under `scripts/dev/`.
@@ -48,8 +48,7 @@ Use `gitlab_push_https.sh` when this repo needs to be pushed to the NRP GitLab p
 HTTPS with a personal access token from `.env`.
 
 ```bash
-cp .env.example .env
-# Edit GITLAB_URL, GITLAB_USER, and GITLAB_TOKEN.
+# Create .env with GITLAB_URL, GITLAB_USER, and GITLAB_TOKEN.
 
 VERIFY_ONLY=1 bash scripts/gitlab_push_https.sh
 BRANCH=<branch> bash scripts/gitlab_push_https.sh

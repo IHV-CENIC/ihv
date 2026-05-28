@@ -1,8 +1,9 @@
 """Build a summarized embedded-metadata field table for sampled i360 dumps.
 
-The script reads a fixed pair of ExifTool metadata dumps, infers a coarse field
-category, storage format, and scope for each discovered key, and writes the
-resulting catalog to a pipe-delimited CSV file at the repo root.
+This one-off analysis script reads a fixed pair of ExifTool metadata dumps,
+infers a coarse field category, storage format, and scope for each discovered
+key, and writes the resulting catalog to a pipe-delimited CSV file at the repo
+root.
 """
 
 import csv
@@ -19,29 +20,6 @@ OUT_FILE = ROOT / "I360_EMBEDDED.csv"
 
 kv_re = re.compile(r"^(?P<k>[^:]{1,80}?)\s*:\s*(?P<v>.*)$")
 group_re = re.compile(r"^----\s*(.+?)\s*----$")
-
-field_counts: Counter[str] = Counter()
-field_sample: dict[str, str] = {}
-field_groups: dict[str, Counter[str]] = defaultdict(Counter)
-
-for path in INPUT_FILES:
-    current_group = "Unknown"
-    with path.open("r", encoding="utf-8", errors="replace") as handle:
-        for raw_line in handle:
-            line = raw_line.rstrip("\n")
-            group_match = group_re.match(line.strip())
-            if group_match:
-                current_group = group_match.group(1)
-                continue
-            value_match = kv_re.match(line)
-            if not value_match:
-                continue
-            key = value_match.group("k").strip()
-            value = value_match.group("v").strip()
-            field_counts[key] += 1
-            field_groups[key][current_group] += 1
-            if key not in field_sample and value:
-                field_sample[key] = value
 
 telemetry_keys = {
     "Time Code",
@@ -252,40 +230,116 @@ def infer_description(key: str) -> str:
     return "Metadata field extracted from container or embedded telemetry."
 
 
-rows = []
-for key in sorted(field_counts.keys(), key=lambda item: item.lower()):
-    top_group = field_groups[key].most_common(1)[0][0]
-    sample = field_sample.get(key, "")
-    rows.append(
-        {
-            "field_name": key,
-            "description": infer_description(key),
-            "category": infer_category(key, top_group),
-            "generic_format": infer_format(key, sample),
-            "sample_value": sample,
-            "scope": infer_scope(key, field_counts[key]),
-            "occurrences_across_2_files": field_counts[key],
-            "primary_group": top_group,
-        }
-    )
+def scan_metadata_fields(
+    input_files: list[Path],
+) -> tuple[Counter[str], dict[str, str], dict[str, Counter[str]]]:
+    """Scan sampled ExifTool dumps and aggregate per-field evidence.
 
-with OUT_FILE.open("w", newline="", encoding="utf-8") as out_handle:
-    writer = csv.DictWriter(
-        out_handle,
-        fieldnames=[
-            "field_name",
-            "description",
-            "category",
-            "generic_format",
-            "sample_value",
-            "scope",
-            "occurrences_across_2_files",
-            "primary_group",
-        ],
-        delimiter="|",
-    )
-    writer.writeheader()
-    writer.writerows(rows)
+    Args:
+        input_files: ExifTool dump files to summarize.
 
-print(f"WROTE {OUT_FILE}")
-print(f"ROWS {len(rows)}")
+    Returns:
+        Field occurrence counts, first non-empty sample values, and dominant
+        ExifTool group counts for each discovered field.
+    """
+
+    field_counts: Counter[str] = Counter()
+    field_sample: dict[str, str] = {}
+    field_groups: dict[str, Counter[str]] = defaultdict(Counter)
+
+    for path in input_files:
+        current_group = "Unknown"
+        with path.open("r", encoding="utf-8", errors="replace") as handle:
+            for raw_line in handle:
+                line = raw_line.rstrip("\n")
+                group_match = group_re.match(line.strip())
+                if group_match:
+                    current_group = group_match.group(1)
+                    continue
+                value_match = kv_re.match(line)
+                if not value_match:
+                    continue
+                key = value_match.group("k").strip()
+                value = value_match.group("v").strip()
+                field_counts[key] += 1
+                field_groups[key][current_group] += 1
+                if key not in field_sample and value:
+                    field_sample[key] = value
+
+    return field_counts, field_sample, field_groups
+
+
+def build_summary_rows(
+    field_counts: Counter[str],
+    field_sample: dict[str, str],
+    field_groups: dict[str, Counter[str]],
+) -> list[dict[str, object]]:
+    """Assemble the summarized table rows for the output CSV.
+
+    Args:
+        field_counts: Occurrence counts for each discovered metadata field.
+        field_sample: First non-empty sample value captured for each field.
+        field_groups: Group counts describing which ExifTool section owned each field.
+
+    Returns:
+        Output-table rows ready for `csv.DictWriter`.
+    """
+
+    rows: list[dict[str, object]] = []
+    for key in sorted(field_counts.keys(), key=lambda item: item.lower()):
+        top_group = field_groups[key].most_common(1)[0][0]
+        sample = field_sample.get(key, "")
+        rows.append(
+            {
+                "field_name": key,
+                "description": infer_description(key),
+                "category": infer_category(key, top_group),
+                "generic_format": infer_format(key, sample),
+                "sample_value": sample,
+                "scope": infer_scope(key, field_counts[key]),
+                "occurrences_across_2_files": field_counts[key],
+                "primary_group": top_group,
+            }
+        )
+    return rows
+
+
+def write_summary_rows(rows: list[dict[str, object]], output_path: Path) -> None:
+    """Write summarized metadata rows to the pipe-delimited output table.
+
+    Args:
+        rows: Prepared output rows.
+        output_path: Destination CSV path.
+    """
+
+    with output_path.open("w", newline="", encoding="utf-8") as out_handle:
+        writer = csv.DictWriter(
+            out_handle,
+            fieldnames=[
+                "field_name",
+                "description",
+                "category",
+                "generic_format",
+                "sample_value",
+                "scope",
+                "occurrences_across_2_files",
+                "primary_group",
+            ],
+            delimiter="|",
+        )
+        writer.writeheader()
+        writer.writerows(rows)
+
+
+def main() -> None:
+    """Scan the sampled i360 dumps and write the summarized field catalog."""
+
+    field_counts, field_sample, field_groups = scan_metadata_fields(INPUT_FILES)
+    rows = build_summary_rows(field_counts, field_sample, field_groups)
+    write_summary_rows(rows, OUT_FILE)
+    print(f"WROTE {OUT_FILE}")
+    print(f"ROWS {len(rows)}")
+
+
+if __name__ == "__main__":
+    main()

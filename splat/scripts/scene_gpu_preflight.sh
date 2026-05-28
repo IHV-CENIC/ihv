@@ -19,6 +19,8 @@ build_node_selector_block() {
 
 	IFS=',' read -r -a entries <<<"$selector"
 	for entry in "${entries[@]}"; do
+		# Accept either key=value or key:value because operators often copy selectors from kubectl
+		# output or notebook notes that use both forms interchangeably.
 		entry="$(printf '%s' "$entry" | xargs)"
 		if [[ -z "$entry" ]]; then
 			continue
@@ -214,6 +216,8 @@ run_gpu_driver_preflight() {
 			avoid_node_block="$(build_node_avoidance_affinity_block "$avoid_node")"
 		fi
 
+		# Expand tabs before apply so the heredoc-generated YAML keeps valid indentation even though
+		# the shell source itself mixes tab-indented code with space-indented manifest content.
 		build_gpu_preflight_manifest "$job_name" "$image" "$gpu_count" "$node_selector_block" "$avoid_node_block" "$stage_name" |
 			expand -t 2 >"$manifest_path"
 		apply_staged_k8s_manifest "$manifest_path" "$namespace"
@@ -226,6 +230,8 @@ run_gpu_driver_preflight() {
 		failed_node="$(kubectl -n "$namespace" get pods -l job-name="$job_name" -o jsonpath='{.items[0].spec.nodeName}' 2>/dev/null || true)"
 		kubectl -n "$namespace" delete job "$job_name" --ignore-not-found=true --wait=false >/dev/null 2>&1 || true
 		if [[ -n "$failed_node" ]]; then
+			# Avoid immediately rescheduling onto the same bad GPU node when the first preflight shows a
+			# driver/runtime mismatch on only one worker.
 			echo "Retrying ${stage_name} GPU preflight on a different node after failure on ${failed_node}" >&2
 			avoid_node="$failed_node"
 		else

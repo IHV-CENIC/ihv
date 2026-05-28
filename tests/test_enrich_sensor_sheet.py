@@ -1,3 +1,5 @@
+"""Regression tests for the sensor-sheet enrichment helper script."""
+
 from __future__ import annotations
 
 import runpy
@@ -58,6 +60,7 @@ SAMPLE_BLOCK_BOUNDS = {
 
 
 def inventory_records() -> list[dict[str, str]]:
+    """Return a small mixed-brand inventory sample for enrichment matching tests."""
     return [
         {
             "brand": "Dragino",
@@ -94,6 +97,7 @@ def inventory_records() -> list[dict[str, str]]:
 
 
 def test_match_inventory_record_uses_exact_eui_over_stale_name() -> None:
+    """Prefer an exact EUI match even when the stored device name is stale."""
     records = inventory_records()
     all_by_eui = inventory_record_by_eui(records)
     unique_names = unique_inventory_name_map(records)
@@ -116,6 +120,7 @@ def test_match_inventory_record_uses_exact_eui_over_stale_name() -> None:
 
 
 def test_apply_inventory_record_updates_placeholder_hint_and_description() -> None:
+    """Replace placeholder fields with the matched inventory record details."""
     updated = apply_inventory_record(
         {
             "Device Name": "SDI-12-LS-US915-###",
@@ -139,6 +144,7 @@ def test_apply_inventory_record_updates_placeholder_hint_and_description() -> No
 
 
 def test_merge_rows_with_inventory_appends_missing_records() -> None:
+    """Append unmatched inventory rows after enriching the existing sensor-sheet rows."""
     merged = merge_rows_with_inventory(
         rows=[
             {
@@ -166,6 +172,7 @@ def test_merge_rows_with_inventory_appends_missing_records() -> None:
 
 
 def test_format_kmz_points_labels_multiple_matches() -> None:
+    """Render multiple KMZ matches into one labeled coordinate summary string."""
     rendered = format_kmz_points(
         [
             {
@@ -196,6 +203,7 @@ def test_format_kmz_points_labels_multiple_matches() -> None:
 
 
 def test_enrich_row_uses_se0x_parent_placemark_for_parent_row() -> None:
+    """Use the parent SE0X placemark coordinates when enriching the parent sensor row."""
     enriched = enrich_row(
         {
             "Device Name": "SE0X-LS-2",
@@ -243,12 +251,14 @@ def test_enrich_row_uses_se0x_parent_placemark_for_parent_row() -> None:
 
 
 def test_extract_fix_quality_prefers_fix_quality_line() -> None:
+    """Prefer the explicit Fix Quality line over looser description text."""
     description = "SE0X-LS-2\nupslope\nFix Quality: RTK 12/17\neuid=a840418ea85dcd91"
 
     assert extract_fix_quality(description) == "RTK 12/17"
 
 
 def test_expand_se0x_sensor_rows_adds_child_rows() -> None:
+    """Expand one quad-sensor parent row into its child sensor rows."""
     parent_row = {
         "Device Name": "SE0X-LS-2",
         "Block": "Ca",
@@ -323,6 +333,7 @@ def test_expand_se0x_sensor_rows_adds_child_rows() -> None:
 
 
 def test_infer_block_from_coords_uses_direct_inventory_rows_only() -> None:
+    """Infer a block only from direct inventory row coordinates, not unrelated records."""
     inferred = infer_block_from_coords(
         {
             "Device Name": "EM500-CO2-915M-5",
@@ -339,6 +350,7 @@ def test_infer_block_from_coords_uses_direct_inventory_rows_only() -> None:
 
 
 def test_enrich_row_populates_requested_columns() -> None:
+    """Populate the requested ThingsBoard, KMZ, and nearest-block enrichment columns."""
     enriched = enrich_row(
         {
             "Device Name": "SE01-LS-dd933",

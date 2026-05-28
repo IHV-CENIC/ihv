@@ -35,10 +35,14 @@ require DESTINATION_IMAGE
 wait_job_helper="${WAIT_JOB_HELPER}"
 
 if [[ -z "${SOURCE_CONTAINER+x}" ]]; then
+	# The build pods in this workflow normally push from the skopeo sidecar, so keep that as the
+	# implicit source container unless the caller needs a different producer.
 	SOURCE_CONTAINER="skopeo-push"
 fi
 
 if [[ -z "${IMAGE_PUSH_JOB_NAME:-}" ]]; then
+	# Derive a bounded, destination-specific Job name so retries and later `kubectl get job` output
+	# still point operators back to the image they were trying to relay.
 	job_suffix="$(compact_k8s_token "${DESTINATION_IMAGE##*/}-$(date +%Y%m%d-%H%M%S)" 52)"
 	IMAGE_PUSH_JOB_NAME="push-image-${job_suffix}"
 fi
@@ -52,6 +56,8 @@ submit_push_job() {
 	local job_name="$1"
 	local job_yaml="$2"
 
+	# Replace any stale Job from a previous attempt before reapplying the rendered manifest so each
+	# retry starts from a clean pod/log set.
 	kubectl -n "${K8S_NAMESPACE}" delete job "${job_name}" --ignore-not-found >/dev/null
 	kubectl -n "${K8S_NAMESPACE}" wait --for=delete --timeout=60s "job/${job_name}" >/dev/null 2>&1 || true
 	apply_staged_k8s_manifest "${job_yaml}" "${K8S_NAMESPACE}"
@@ -62,6 +68,8 @@ wait_for_push_job_completion() {
 	local namespace="$2"
 	local timeout_seconds="$3"
 
+	# Prefer the shared wait helper when it is present so relay jobs report status the same way as
+	# other in-cluster maintenance jobs, but keep a local fallback for standalone use.
 	if [[ -x "${wait_job_helper}" ]]; then
 		"${wait_job_helper}" "${job_name}" "${namespace}"
 	else
@@ -86,6 +94,8 @@ run_push_job_attempt() {
 	fi
 
 	if [[ "${attempt}" -lt "${total_attempts}" ]]; then
+		# Keep the retry loop in the shell wrapper so transient registry or network failures do not
+		# force operators to rerun the whole command manually.
 		echo "Push job attempt ${attempt}/${total_attempts} failed; retrying in ${PUSH_JOB_RETRY_DELAY_SECONDS}s..." >&2
 		sleep "${PUSH_JOB_RETRY_DELAY_SECONDS}"
 		return 1
@@ -130,6 +140,8 @@ render_placeholder_template \
 	"K8S_NAMESPACE" "${K8S_NAMESPACE}" \
 	"SOURCE_NAMESPACE" "${SOURCE_NAMESPACE}" >"${tmpdir}/rbac.yaml"
 
+# Render the relay Job once up front so retries can keep reapplying the same staged manifest
+# instead of regenerating slightly different YAML mid-run.
 render_placeholder_template \
 	"${root}/k8s/jobs/push-image-from-pod.job.yaml" \
 	"JOB_NAME" "${IMAGE_PUSH_JOB_NAME}" \

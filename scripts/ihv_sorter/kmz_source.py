@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""KMZ helpers for the in-cluster sorter."""
+"""KMZ selection and extraction helpers for the in-cluster sorter.
+
+The sorter uses this module both to discover the newest KMZ export in object storage and to
+split polygon placemarks into standalone KML files that the block-loading pipeline can ingest.
+"""
 
 from __future__ import annotations
 
@@ -12,8 +16,6 @@ from pathlib import Path
 _scripts = Path(__file__).resolve().parents[1]
 if str(_scripts) not in sys.path:
     sys.path.insert(0, str(_scripts))
-
-import ihv_sorter  # noqa: F401, E402
 
 from ihv.subprocess_helpers import run_text_command  # noqa: E402
 

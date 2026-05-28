@@ -5,6 +5,9 @@ set -euo pipefail
 #
 # The operation runs inside Kubernetes so every operator can reuse the same namespace-scoped
 # credential flow instead of configuring local AWS CLI state first.
+# This wrapper is the thin local entrypoint: it resolves the shared storage defaults, allocates a
+# bounded run ID for the Job name, and delegates the actual bucket creation/validation to the
+# rendered in-cluster manifest.
 #
 # Requires:
 #   - kubectl context pointing at Nautilus
@@ -26,6 +29,8 @@ load_storage_config
 
 run_id="$(prepare_incluster_storage_job S3_BUCKET)"
 
+# Keep the local wrapper and rendered manifest on the same run token so logs and Job names remain
+# easy to correlate when operators inspect manual bucket operations later.
 job="s3-mkbucket-${run_id}"
 
 run_rendered_k8s_job \

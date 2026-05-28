@@ -7,6 +7,10 @@ set -euo pipefail
 # - macOS: uses rclone + macFUSE
 # - Linux: defaults to s3fs for root mounts (rclone for import/export)
 #
+# This script owns only the user-facing CLI and backend-selection policy. The heavy lifting stays
+# in the sourced rclone/s3fs helpers so platform-specific mount behavior can evolve without
+# duplicating the argument parsing and default logic.
+#
 # Required env vars (loaded from configs/storage.yaml by default):
 #   S3_BUCKET
 #   AWS_ACCESS_KEY_ID
@@ -81,6 +85,8 @@ EOF
 }
 
 parse_args() {
+	# Parse CLI flags into environment-style variables so the backend helpers can stay shell-library
+	# friendly and use the same variables regardless of whether values came from YAML, env, or CLI.
 	while [[ $# -gt 0 ]]; do
 		case "$1" in
 			--mode)
@@ -253,10 +259,13 @@ main() {
 	select_mount_backend
 
 	if [[ -n "${use_rclone}" ]]; then
+		# rclone handles both the whole-bucket and import/export workflows, and is the only supported
+		# backend on macOS in this repo.
 		mount_with_rclone "${mode}"
 		return 0
 	fi
 
+	# Reaching this branch means Linux root-mount mode chose the s3fs path explicitly or by default.
 	mount_root_with_s3fs
 }
 

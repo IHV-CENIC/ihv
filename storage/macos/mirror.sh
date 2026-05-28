@@ -20,6 +20,9 @@
 #
 # Optional exact mirror mode:
 #   DELETE=1 ./mirror.sh ~/Documents/project ~/Backup/project
+#
+# This helper is intentionally conservative by default: it preserves overwritten files under
+# ~/.rsync-backups and avoids deletions unless DELETE=1 is set explicitly.
 
 set -euo pipefail
 
@@ -49,7 +52,7 @@ RSYNC_FLAGS=(
   -a                    # archive mode
   -v                    # verbose
   -h                    # human-readable
-  -c                    # compare via checksum
+  -c                    # compare via checksum instead of trusting mtimes/sizes alone
   --backup              # preserve overwritten files
   --backup-dir="$BACKUP_DIR"
   --stats
@@ -58,6 +61,8 @@ RSYNC_FLAGS=(
 
 # Optional exact mirror mode
 if [[ "${DELETE:-0}" == "1" ]]; then
+	# delete-delay removes files only after the transfer succeeds, which is safer than deleting at
+	# the start of the run when this helper is used for manual storage maintenance.
   RSYNC_FLAGS+=(--delete-delay)
   echo "[DELETE MODE ENABLED]"
 fi

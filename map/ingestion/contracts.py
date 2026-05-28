@@ -137,18 +137,48 @@ def validate_dataset_record(record: Mapping[str, Any]) -> DatasetRecord:
 
 
 def _validate_required_fields(data: Mapping[str, Any]) -> None:
+    """Ensure every required dataset-contract field is present and truthy.
+
+    Args:
+        data: Candidate dataset mapping being normalized.
+
+    Raises:
+        ValidationError: If any required field is missing or empty.
+    """
+
     missing = [field for field in REQUIRED_FIELDS if not data.get(field)]
     if missing:
         raise ValidationError(f"missing required dataset fields: {', '.join(missing)}")
 
 
 def _validate_enum(field: str, value: str, allowed: set[str]) -> None:
+    """Validate that a field value belongs to the allowed enum set.
+
+    Args:
+        field: Field name being validated.
+        value: Candidate field value.
+        allowed: Allowed enum members for the field.
+
+    Raises:
+        ValidationError: If ``value`` is not in ``allowed``.
+    """
+
     if value not in allowed:
         allowed_values = ", ".join(sorted(allowed))
         raise ValidationError(f"{field} must be one of: {allowed_values}")
 
 
 def _validate_timestamp(field: str, value: str) -> None:
+    """Validate that a field contains an ISO-8601 timestamp.
+
+    Args:
+        field: Field name being validated.
+        value: Candidate timestamp string.
+
+    Raises:
+        ValidationError: If the timestamp cannot be parsed as ISO-8601.
+    """
+
     try:
         datetime.fromisoformat(value.replace("Z", "+00:00"))
     except ValueError as exc:
@@ -156,6 +186,15 @@ def _validate_timestamp(field: str, value: str) -> None:
 
 
 def _validate_optional_bbox(value: Any) -> None:
+    """Validate an optional bounding-box payload.
+
+    Args:
+        value: Optional bounding-box value from the dataset record.
+
+    Raises:
+        ValidationError: If the bounding box is present but is not a four-number sequence.
+    """
+
     if value is None:
         return
     if not isinstance(value, list | tuple) or len(value) != 4:

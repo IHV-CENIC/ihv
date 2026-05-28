@@ -6,6 +6,9 @@ set -euo pipefail
 # This keeps large transfers close to Nautilus storage rather than routing them through the
 # operator workstation.
 # NOTE: Credentials must have read access to the source bucket and write access to the dest.
+# The local shell wrapper is intentionally small: it normalizes source/destination defaults,
+# prints a human-readable transfer summary, and then hands the heavy copy to the rendered
+# Kubernetes Job.
 #
 # Requires:
 #   - kubectl context pointing at Nautilus
@@ -29,6 +32,8 @@ load_storage_config
 : "${S3_SRC_BUCKET:=${S3_BUCKET:-ihv-cenic}}"
 : "${S3_DST_BUCKET:=${S3_BUCKET:-}}"
 : "${S3_SYNC_ARGS:=--only-show-errors}"
+# prepare_incluster_storage_job validates the required env and gives this one-off copy a bounded
+# token that fits the Job naming constraints shared across the storage helpers.
 run_id="$(prepare_incluster_storage_job S3_SRC_BUCKET S3_DST_BUCKET)"
 
 job="s3-sync-${run_id}"

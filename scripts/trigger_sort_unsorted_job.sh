@@ -2,11 +2,14 @@
 
 # Launch an ad hoc in-cluster sort job for IHV_UPLOAD/_unsorted.
 #
-# This script packages the current local sorter script + KML block files into
-# a temporary ConfigMap, creates a Job from mcp/k8s/sort-unsorted-job.yaml,
-# streams logs, and leaves the Job for inspection. The Job publishes the dated
-# text report plus the persistent JSON state snapshot under the configured
-# S3 output prefix.
+# Usage:
+#   scripts/trigger_sort_unsorted_job.sh
+#
+# This script packages the current local sorter script + KML block files into a temporary
+# ConfigMap, creates a one-off Job from `mcp/k8s/sort-unsorted-job.yaml`, streams logs, and
+# leaves the Job for inspection. The Job publishes the dated text report plus the persistent
+# JSON state snapshot under the configured S3 output prefix, making it the manual counterpart to
+# the recurring sorter automation.
 
 NAMESPACE="${NAMESPACE:-ihv-cenic}"
 S3_BUCKET="${S3_BUCKET:-ihv-cenic}"
@@ -27,6 +30,8 @@ source "${REPO_ROOT}/mcp/scripts/sort_unsorted_common.sh"
 
 sort_unsorted_validate_inputs "Job" "${TEMPLATE}" "${SORTER}" "${SORTER_HELPER_DIR}" || exit 1
 
+# Use one UTC stamp for both the Job and ConfigMap names so the temporary assets are easy to pair
+# during manual cleanup or when inspecting historical one-off runs.
 stamp="$(date -u +%Y%m%d%H%M%S)"
 job_name="ihv-sort-unsorted-${stamp}"
 configmap_name="ihv-sort-unsorted-assets-${stamp}"
@@ -65,6 +70,8 @@ kubectl apply -f "${rendered_yaml}" >/dev/null
 echo "Job submitted: ${job_name}"
 echo "Waiting for pod to start..."
 for _ in $(seq 1 60); do
+	# The Job object appears before its Pod is scheduled, so poll for the first pod name before
+	# attempting to stream logs.
   pod_name="$(kubectl -n "${NAMESPACE}" get pods -l job-name="${job_name}" -o jsonpath='{.items[0].metadata.name}' 2>/dev/null || true)"
   if [[ -n "${pod_name}" ]]; then
     break
@@ -88,6 +95,8 @@ for _ in $(seq 1 60); do
   phase="$(kubectl -n "${NAMESPACE}" get pod "${pod_name}" -o jsonpath='{.status.phase}' 2>/dev/null || true)"
   wait_reason="$(kubectl -n "${NAMESPACE}" get pod "${pod_name}" -o jsonpath='{.status.containerStatuses[0].state.waiting.reason}' 2>/dev/null || true)"
 
+  # Retry only for the common startup states where the pod exists but the container is not yet
+  # ready to serve logs. Anything else is treated as a real streaming failure.
   if [[ "${phase}" == "Pending" || "${wait_reason}" == "ContainerCreating" || "${wait_reason}" == "PodInitializing" ]]; then
     echo "Pod not ready for log streaming yet (phase=${phase:-unknown}, reason=${wait_reason:-unknown}); retrying..."
     sleep 2

@@ -1,3 +1,5 @@
+"""Tests for the soil-sensor dashboard generator script."""
+
 from __future__ import annotations
 
 import runpy
@@ -14,6 +16,7 @@ widget_id_for_block = SCRIPT_GLOBALS["widget_id_for_block"]
 
 
 def test_generate_dashboard_preserves_layout_and_adds_quad_sensors() -> None:
+    """Keep the template layout while expanding the soil-sensor widgets per block."""
     template = {
         "title": "Soil Sensors",
         "name": "Soil Sensors",

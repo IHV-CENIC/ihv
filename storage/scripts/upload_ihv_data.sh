@@ -38,6 +38,10 @@ set -euo pipefail
 #   multipart threshold to avoid fragmented UploadPart requests for large video files.
 #   See: https://nrp.ai/documentation/userdocs/storage/ceph-s3/
 
+# This script deliberately keeps the AWS CLI configuration ephemeral: it builds one temporary
+# config per run so path-style addressing and multipart tuning apply only to this upload and do
+# not overwrite the operator's normal ~/.aws/config defaults.
+
 if ! command -v aws >/dev/null 2>&1; then
     echo "Missing 'aws' CLI. Install awscli v2 to proceed." >&2
     exit 2
@@ -54,9 +58,20 @@ if [[ ! -d "${local_dir}" ]]; then
     exit 2
 fi
 
+# verify_expected_volume confirms that LOCAL_DIR resolves to the expected backup volume.
+#
+# The guard is intentionally macOS-specific and quietly skips itself when diskutil is not
+# available because the primary deployment target is the backup Mac that mounts the external
+# field-data drive under /Volumes.
+#
+# Returns:
+#   0: Volume checks passed or were intentionally skipped.
+#   2: The target volume could not be verified or did not match the expected device/name.
 verify_expected_volume() {
     local info expected_device expected_name diskutil_target volume_subpath
 
+	# The volume-name/device guard is a last check against uploading the wrong mounted disk when the
+	# backup Mac has several removable volumes attached.
     if [[ "${SKIP_VOLUME_CHECK:-0}" == "1" ]]; then
         return 0
     fi
@@ -161,6 +176,8 @@ echo "Source:  ${local_dir}" >&2
 echo "Target:  ${dst}" >&2
 
 if [[ "${DRY_RUN:-0}" == "1" ]]; then
+	# Echo the fully assembled sync command so operators can verify the resolved source, prefix, and
+	# delete behavior before enabling the real upload on a backup workstation.
     echo "[DRY RUN] Would run: ${sync_cmd[*]}" >&2
     exit 0
 fi

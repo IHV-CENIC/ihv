@@ -1,9 +1,16 @@
 #!/usr/bin/env bash
 
-# Nerfstudio-specific runtime helpers sourced by run_train.sh.
+# Nerfstudio-specific runtime helpers sourced by `run_train.sh`.
+#
+# These helpers wrap Nerfstudio CLI entrypoints, collect runtime/build metadata for later audit,
+# and manage S3/log upload behavior around long-running training jobs. They are written as a
+# sourced library so the main entrypoint can share one place for fallback logic and failure
+# reporting without duplicating the same shell blocks around each training stage.
 
 # ns_process_data runs Nerfstudio's data-preparation command or its Python module fallback.
 ns_process_data() {
+	# Prefer the console-script wrapper when it exists; fall back to the module entrypoint for
+	# environments where Nerfstudio is installed without the shell shims on PATH.
 	if command -v ns-process-data >/dev/null 2>&1; then
 		ns-process-data "$@"
 		return
@@ -44,6 +51,8 @@ write_versions_json() {
 	local dst="$1"
 	mkdir -p "$(dirname "$dst")"
 
+	# Use inline Python so the emitted JSON can inspect the live Python environment, Torch, and the
+	# in-cluster Pod metadata without depending on jq or extra packaging in the runtime image.
 	python3 - <<'PY' >"$dst"
 import json
 import os
@@ -222,6 +231,8 @@ start_checkpoint_loop() {
 	log "Starting periodic training checkpoint uploads every ${interval}s"
 	(
 		while true; do
+			# Sleep in <=60s chunks so shutdowns do not wait the full checkpoint interval before the
+			# background uploader notices the exit signal.
 			local remaining="$interval"
 			while [[ "$remaining" -gt 0 ]]; do
 				local step=60
@@ -295,6 +306,8 @@ cleanup_inputs() {
 		return 0
 	fi
 
+	# Only delete paths rooted under the run-specific scratch tree; this prevents a bad env var
+	# from turning cleanup into a broad recursive delete outside the current run.
 	for path in "$images_dir" "$colmap_root"; do
 		if [[ -n "$path" && "$path" == /work/input/*"/${run_id}/"* ]]; then
 			log "Cleaning up ${path}"

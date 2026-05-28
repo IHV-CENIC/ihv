@@ -6,15 +6,19 @@ set -euo pipefail
 # This script is the canonical place where scene-level defaults become exported environment
 # variables. Checked-in configs should stay scene-specific and secret-free; cluster secrets are
 # loaded separately by `storage_env.sh` or by the job manifests themselves.
+# The surrounding submit/verify scripts rely on this file to reconcile site-local defaults,
+# checked-in scene YAML, and last-mile shell overrides into one exported scene environment.
 
 # Optional: load site-local defaults (untracked). See `scripts/site_env.sh.example`.
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="$(cd "${here}/.." && pwd)"
 
-# expand_env_value resolves ${VAR} references inside a string using the current environment.
+# expand_env_value resolves ${VAR} references inside one string using the current environment.
 # This lets scene YAML files use templates like `.../${RUN_ID}/` safely after defaults exist.
 # Args:
-#   $1: raw string value
+#   $1: raw string value.
+# Prints:
+#   The expanded string value.
 expand_env_value() {
 	local value="$1"
 	VALUE_TO_EXPAND="$value" python3 - <<'PY'
@@ -24,7 +28,8 @@ print(os.path.expandvars(os.environ["VALUE_TO_EXPAND"]))
 PY
 }
 
-# expand_scene_templates resolves env var references in selected scene values after defaults are set.
+# expand_scene_templates resolves env var references in the path-like scene exports after the
+# final SCENE_ID/RUN_ID defaults are known.
 expand_scene_templates() {
 	local name raw expanded
 	for name in S3_PREFIX_IN S3_PREFIX_IN_SOURCES S3_PREFIX_OUT; do
@@ -39,6 +44,8 @@ expand_scene_templates() {
 }
 
 if [[ -f "${here}/site_env.sh" ]]; then
+	# site_env.sh is intentionally untracked so one workstation or cluster can layer local defaults
+	# on top of the checked-in scene config without committing secrets or machine-specific paths.
 	# shellcheck disable=SC1091
 	source "${here}/site_env.sh"
 fi
@@ -60,6 +67,8 @@ fi
 # S3_PREFIX_IN_SOURCES instead. Clear any stale single-source export so the job
 # renderer does not fall back to an old local-shell value.
 if [[ -n "${S3_PREFIX_IN_SOURCES:-}" ]]; then
+	# This reset is deliberate: a previous shell export for S3_PREFIX_IN should never leak into a
+	# multi-source run just because the current YAML omitted the single-source field.
 	S3_PREFIX_IN=""
 	export S3_PREFIX_IN
 fi
@@ -97,6 +106,7 @@ else
 fi
 
 export S3_PREFIX_OUT="${S3_PREFIX_OUT:-splat-artifacts/${SCENE_ID}/${RUN_ID}/}"
+# Expand scene path templates only after the final SCENE_ID/RUN_ID defaults exist.
 expand_scene_templates
 
 # Optional: restrict which objects are downloaded from the source prefix before COLMAP.

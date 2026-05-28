@@ -24,7 +24,16 @@ for search_path in (_REPO_ROOT, _PACKAGE_ROOT, _SCRIPT_DIR):
 
 
 def _load_sorter_helpers() -> tuple[Any, Any, Any, Any, Any]:
-    """Import the split sorter modules while keeping this entrypoint lightweight."""
+    """Import the split sorter modules used by the CLI entrypoint.
+
+    Delaying these imports keeps the top-level script lightweight when callers only need the
+    module metadata or CLI help, while still returning the shared helpers in one stable tuple
+    assignment for the entrypoint body below.
+
+    Returns:
+        A tuple containing the orchestration, report-writing, output-path, runtime, and
+        inventory helper modules used by :func:`main`.
+    """
 
     from scripts.ihv_sorter import orchestration as imported_orchestration
     from scripts.ihv_sorter import reporting_io as imported_reporting_io
@@ -51,7 +60,11 @@ def _load_sorter_helpers() -> tuple[Any, Any, Any, Any, Any]:
 
 
 def main() -> int:
-    """Run one sorter pass from CLI arguments through final report emission."""
+    """Run one sorter pass from CLI arguments through final report emission.
+
+    Returns:
+        Process exit status code suitable for ``SystemExit``.
+    """
 
     args = RUNTIME.parse_args()
 

@@ -7,7 +7,7 @@ import os
 import re
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Mapping
+from typing import Any, Mapping, Sequence
 
 from map.ingestion.contracts import DatasetRecord, utc_timestamp, validate_dataset_record
 
@@ -181,7 +181,7 @@ class CatalogStore:
 
         return _load_json_records(self.products_dir / dataset_id)
 
-    def save_stac_collections(self, collections: list[Mapping[str, Any]]) -> list[Path]:
+    def save_stac_collections(self, collections: Sequence[Mapping[str, Any]]) -> list[Path]:
         """Write the local STAC collection JSON files."""
 
         paths = []
@@ -309,7 +309,14 @@ class CatalogStore:
 
 
 def review_reasons(record: DatasetRecord) -> list[str]:
-    """Return review reasons for incomplete or ambiguous dataset metadata."""
+    """Return review reasons for incomplete or ambiguous dataset metadata.
+
+    Args:
+        record: Validated dataset record to inspect for missing or review-worthy fields.
+
+    Returns:
+        Human-readable reasons explaining why the dataset should remain in the review queue.
+    """
 
     reasons: list[str] = []
     if record.processing_state == "needs_review":
@@ -326,6 +333,13 @@ def review_reasons(record: DatasetRecord) -> list[str]:
 
 
 def _write_json(path: Path, payload: Mapping[str, Any]) -> None:
+    """Serialize a mapping to JSON, creating parent directories as needed.
+
+    Args:
+        path: Destination JSON file path.
+        payload: Mapping to serialize.
+    """
+
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", encoding="utf-8") as handle:
         json.dump(dict(payload), handle, indent=2, sort_keys=True)
@@ -333,6 +347,15 @@ def _write_json(path: Path, payload: Mapping[str, Any]) -> None:
 
 
 def _read_json(path: Path) -> dict[str, Any] | None:
+    """Load a JSON object from disk when the file exists.
+
+    Args:
+        path: JSON file path to read.
+
+    Returns:
+        The decoded JSON object, or ``None`` when the file is absent.
+    """
+
     if not path.exists():
         return None
     with path.open("r", encoding="utf-8") as handle:
@@ -340,6 +363,15 @@ def _read_json(path: Path) -> dict[str, Any] | None:
 
 
 def _load_json_records(directory: Path) -> list[dict[str, Any]]:
+    """Load all JSON records from a directory in stable filename order.
+
+    Args:
+        directory: Directory containing ``*.json`` records.
+
+    Returns:
+        Decoded JSON objects from the directory, or an empty list when it does not exist.
+    """
+
     if not directory.exists():
         return []
     records = []
@@ -350,8 +382,23 @@ def _load_json_records(directory: Path) -> list[dict[str, Any]]:
 
 
 def _change_source() -> str:
+    """Return the audit ``change_source`` label for catalog mutations.
+
+    Returns:
+        The configured change-source label, defaulting to ``local_catalog_store``.
+    """
+
     return os.environ.get("MAP_INGESTION_CHANGE_SOURCE", "local_catalog_store")
 
 
 def _safe_history_name(record_id: str) -> str:
+    """Normalize a record identifier into a filesystem-safe history filename.
+
+    Args:
+        record_id: Catalog record identifier to sanitize.
+
+    Returns:
+        A filesystem-safe base filename for the record history log.
+    """
+
     return re.sub(r"[^A-Za-z0-9_.-]+", "_", record_id).strip("._") or "record"

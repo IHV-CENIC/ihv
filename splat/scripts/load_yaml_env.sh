@@ -1,12 +1,20 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# load_yaml_env <config_path> [override]
-# Read a YAML config file and export its values as environment variables.
+# load_yaml_env imports one YAML mapping into the current shell environment.
+# Usage:
+#   load_yaml_env <config_path> [override]
+# Args:
+#   $1: YAML config path.
+#   $2: Optional override flag; set to 1 to let YAML replace existing shell exports.
 #
 # Expected schemas:
 # - a top-level `env:` mapping (preferred for scene manifests), or
 # - a flat top-level mapping (used by smaller helper configs).
+#
+# The helper stays shell-first: the embedded Python only normalizes YAML into safe
+# `export KEY=value` lines, then the caller's shell decides whether to preserve or override any
+# existing environment values.
 #
 # Behavior:
 # - empty/null values are skipped so shell defaults can still apply
@@ -21,8 +29,8 @@ load_yaml_env() {
 	fi
 	if [[ ! -f "${config_path}" ]]; then
 		echo "Config file not found: ${config_path}" >&2
-		return 2
-	fi
+        # The Python helper emits fully shell-quoted export statements, so one eval cleanly imports
+        # the selected YAML values into the current shell context.
 
 	local python_bin="${PYTHON_BIN:-python3}"
 	if ! command -v "${python_bin}" >/dev/null 2>&1; then
@@ -69,6 +77,8 @@ for key, value in env.items():
         # Treat empty as unset to preserve script defaults.
         continue
     if not override and os.environ.get(key):
+        # Preserve an existing non-empty shell export unless the caller explicitly asked YAML to
+        # win. This lets operators override scene defaults from the command line for one run.
         continue
     lines.append(f"export {key}={shlex.quote(value)}")
 
@@ -77,6 +87,8 @@ PY
 )"
 
 	if [[ -n "${exports}" ]]; then
+        # The Python helper emits fully shell-quoted export statements, so one eval cleanly imports the
+        # selected YAML values into the current shell context.
 		eval "${exports}"
 	fi
 }

@@ -59,12 +59,19 @@ _DAV_NS = "{DAV:}"
 def parse_nextcloud_share_url(share_url: str) -> NextcloudShareInfo:
     """Parse a Nextcloud public share URL.
 
+    Args:
+        share_url: Public share URL such as ``https://host/s/<token>``.
+
     Accepts common formats like:
         - https://host/s/<token>
         - https://host/index.php/s/<token>
 
     Returns:
         `NextcloudShareInfo` including the derived WebDAV base URL.
+
+    Raises:
+        NextcloudShareError: If the URL is empty or does not match a supported public-share
+            form.
     """
     share_url = (share_url or "").strip()
     if not share_url:
@@ -92,14 +99,29 @@ def parse_nextcloud_share_url(share_url: str) -> NextcloudShareInfo:
 
 
 def _basic_auth_header(username: str, password: str) -> str:
-    """Build the HTTP Basic authorization header for a share token/password pair."""
+    """Build the HTTP Basic authorization header for a share token/password pair.
+
+    Args:
+        username: Public share token used as the Basic-auth username.
+        password: Optional share password.
+
+    Returns:
+        Fully formatted ``Authorization`` header value.
+    """
 
     raw = f"{username}:{password}".encode("utf-8")
     return "Basic " + base64.b64encode(raw).decode("ascii")
 
 
 def _parse_http_date(value: str) -> dt.datetime | None:
-    """Parse an RFC 2822-style HTTP date into a UTC datetime when possible."""
+    """Parse an RFC 2822-style HTTP date into a UTC datetime when possible.
+
+    Args:
+        value: Raw HTTP date string from a WebDAV response header or property.
+
+    Returns:
+        A timezone-aware UTC datetime, or ``None`` when parsing fails.
+    """
 
     value = (value or "").strip()
     if not value:
@@ -257,7 +279,7 @@ class NextcloudPublicShareWebDav:
             # Convert /public.php/webdav/<path> -> /<path>
             rel = href_path
             if rel.startswith(self._webdav_path_prefix):
-                rel = rel[len(self._webdav_path_prefix) :]
+                rel = rel[len(self._webdav_path_prefix):]
             if not rel.startswith("/"):
                 rel = "/" + rel
             rel = rel.rstrip("/") or "/"
@@ -300,7 +322,15 @@ class NextcloudPublicShareWebDav:
         return entries
 
     def listdir(self, remote_dir: str = "/") -> list[WebDavEntry]:
-        """List immediate children of `remote_dir` (depth=1)."""
+        """List the immediate children of a share-relative directory.
+
+        Args:
+            remote_dir: Directory to list relative to the public share root.
+
+        Returns:
+            Immediate child entries, excluding the directory node returned by Nextcloud itself.
+        """
+
         remote_dir = (remote_dir or "/").strip() or "/"
         if not remote_dir.startswith("/"):
             remote_dir = "/" + remote_dir
@@ -311,7 +341,15 @@ class NextcloudPublicShareWebDav:
         return [e for e in entries if (e.path.rstrip("/") or "/") != normalized_dir]
 
     def iter_files(self, remote_dir: str = "/") -> Iterable[WebDavEntry]:
-        """Recursively yield files under `remote_dir`."""
+        """Recursively yield files beneath a share-relative directory.
+
+        Args:
+            remote_dir: Root directory to walk within the share.
+
+        Yields:
+            ``WebDavEntry`` objects for file nodes under ``remote_dir``.
+        """
+
         for entry in self.listdir(remote_dir):
             if entry.is_dir:
                 yield from self.iter_files(entry.path)
@@ -319,7 +357,16 @@ class NextcloudPublicShareWebDav:
                 yield entry
 
     def download_file(self, remote_path: str, *, dest_path) -> None:
-        """Download a file from the share to a local path."""
+        """Download one file from the public share to a local path.
+
+        Args:
+            remote_path: Share-relative path to the file.
+            dest_path: Local destination path object.
+
+        Raises:
+            NextcloudShareError: If the HTTP download fails.
+        """
+
         url = self._build_url(remote_path)
         req_headers = {
             "Authorization": self._auth_header,

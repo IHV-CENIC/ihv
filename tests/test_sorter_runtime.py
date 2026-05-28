@@ -1,3 +1,5 @@
+"""Regression test for the sorter runtime re-export surface."""
+
 from __future__ import annotations
 
 from ihv_sorter.runtime import parse_s3_uri

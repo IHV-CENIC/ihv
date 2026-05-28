@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Any, Mapping
+from typing import Any, Mapping, cast
 
 from map.ingestion.classifier import classify_sorted_media_set
 from map.ingestion.contracts import DatasetRecord, utc_timestamp, validate_dataset_record
@@ -174,7 +174,15 @@ def register_sorted_media_scan(
 
 
 def _write_stac_snapshot(store: CatalogStore, record: DatasetRecord) -> None:
-    store.save_stac_collections(initial_stac_collections())
+    """Refresh the local STAC snapshot for a dataset record.
+
+    Args:
+        store: Catalog store used to persist the collections and item snapshot.
+        record: Dataset record whose STAC item should be rewritten.
+    """
+
+    collections = cast(list[Mapping[str, Any]], initial_stac_collections())
+    store.save_stac_collections(collections)
     store.save_stac_item(
         dataset_to_stac_item(
             record,
@@ -185,10 +193,26 @@ def _write_stac_snapshot(store: CatalogStore, record: DatasetRecord) -> None:
 
 
 def _collection_id(record: DatasetRecord) -> str:
+    """Return the STAC collection identifier implied by a dataset record.
+
+    Args:
+        record: Dataset record to convert into a STAC item.
+
+    Returns:
+        The collection identifier chosen by ``dataset_to_stac_item``.
+    """
+
     return dataset_to_stac_item(record)["collection"]
 
 
 def _append_review_notes(metadata: dict[str, Any], reasons: tuple[str, ...]) -> None:
+    """Append classification review reasons onto the metadata review-notes field.
+
+    Args:
+        metadata: Mutable dataset metadata payload being prepared for registration.
+        reasons: Review reasons that should be appended when present.
+    """
+
     existing = str(metadata.get("review_notes") or "").strip()
     reason_text = "; ".join(reason for reason in reasons if reason)
     if existing and reason_text:
@@ -198,6 +222,16 @@ def _append_review_notes(metadata: dict[str, Any], reasons: tuple[str, ...]) -> 
 
 
 def _asset_id(role: str, asset_uri: str) -> str:
+    """Build a stable asset identifier from the asset role and URI tail.
+
+    Args:
+        role: Asset role such as ``source`` or ``derived``.
+        asset_uri: Asset URI used to derive the trailing filename token.
+
+    Returns:
+        A normalized asset identifier suitable for local catalog storage.
+    """
+
     tail = asset_uri.rstrip("/").rsplit("/", maxsplit=1)[-1] or "asset"
     clean_tail = tail.replace(".", "-").replace("_", "-")
     return f"{role}-{clean_tail}"

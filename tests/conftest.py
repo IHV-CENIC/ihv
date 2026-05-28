@@ -1,4 +1,8 @@
-"""Root pytest configuration — ensure the repo packages are importable."""
+"""Root pytest configuration for repo-local import bootstrapping.
+
+Pytest loads this module before collecting tests so the repo root, ``scripts`` helpers, and the
+MCP source tree are importable without requiring an editable install.
+"""
 
 from __future__ import annotations
 

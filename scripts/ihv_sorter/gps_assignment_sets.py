@@ -10,19 +10,23 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Protocol
 
-from ihv_sorter import gps_localization as LOCALIZATION
-from ihv_sorter.gps_assignment import (
+from . import gps_localization as LOCALIZATION
+from .gps_assignment import (
     assign_folder_files_from_sidecar,
     assign_media_file_to_block,
     expand_sampled_assignments,
 )
-from ihv_sorter.gps_parsing import evenly_spaced_indices
-from ihv_sorter.gps_sidecar import parse_folder_sidecar_points
-from ihv_sorter.models import FileAssignment, MediaSet, S3Context
+from .gps_parsing import evenly_spaced_indices
+from .gps_sidecar import parse_folder_sidecar_points
+from .models import FileAssignment, MediaSet, S3Context
 
 
 class ProgressTracker(Protocol):
-    """Protocol for reporting sorter progress during assignment runs."""
+    """Protocol for reporting sorter progress during assignment runs.
+
+    Attributes:
+        current_file: Optional current media filename shown in progress updates.
+    """
 
     current_file: str | None
 
@@ -32,7 +36,16 @@ class ProgressTracker(Protocol):
         status: str,
         phase: str,
         message: str | None = None,
-    ) -> None: ...
+    ) -> None:
+        """Publish one sorter progress update.
+
+        Args:
+            status: High-level run status such as ``running`` or ``complete``.
+            phase: Assignment phase label for the current update.
+            message: Optional human-readable detail for the progress event.
+        """
+
+        ...
 
 
 def load_folder_sidecar_points(

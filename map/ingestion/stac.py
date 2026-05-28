@@ -45,7 +45,19 @@ CATALOG_SEARCH_FIELDS = (
 
 @dataclass(frozen=True)
 class CatalogSearchQuery:
-    """Normalized catalog search query shared by local search and stac-fastapi wiring."""
+    """Normalized catalog search query shared by local search and STAC-style APIs.
+
+    Attributes:
+        start_time: Inclusive lower bound for capture timestamps.
+        end_time: Inclusive upper bound for capture timestamps.
+        bbox: Optional spatial filter expressed as ``(minx, miny, maxx, maxy)``.
+        block_id: Optional exact block identifier filter.
+        asset_class: Optional exact asset-class filter.
+        modality: Optional exact modality filter.
+        source: Optional exact source filter.
+        scale: Optional exact scale filter.
+        processing_state: Optional exact processing-state filter.
+    """
 
     start_time: str | None = None
     end_time: str | None = None
@@ -59,7 +71,17 @@ class CatalogSearchQuery:
 
     @classmethod
     def from_mapping(cls, payload: Mapping[str, Any]) -> "CatalogSearchQuery":
-        """Build and validate a query from a JSON-like mapping."""
+        """Build and validate a query from a JSON-like mapping.
+
+        Args:
+            payload: JSON-like mapping containing supported catalog search fields.
+
+        Returns:
+            Normalized catalog search query.
+
+        Raises:
+            ValidationError: If the payload includes unknown fields or invalid values.
+        """
 
         unknown = set(payload) - set(CATALOG_SEARCH_FIELDS)
         if unknown:
@@ -89,7 +111,11 @@ class CatalogSearchQuery:
 
 
 def initial_stac_collections() -> list[dict[str, Any]]:
-    """Return the initial STAC collection structure for IHV map asset classes."""
+    """Return the initial STAC collection structure for IHV map asset classes.
+
+    Returns:
+        Collection payloads keyed by the supported map asset classes.
+    """
 
     return [
         _collection(asset_class, collection_id)
@@ -98,7 +124,14 @@ def initial_stac_collections() -> list[dict[str, Any]]:
 
 
 def stac_collection_id(record: DatasetRecord) -> str:
-    """Return the STAC collection ID for a dataset record."""
+    """Return the STAC collection ID for a dataset record.
+
+    Args:
+        record: Dataset record to map into a STAC collection.
+
+    Returns:
+        Collection identifier associated with the record's asset class.
+    """
 
     return ASSET_CLASS_COLLECTIONS[record.asset_class]
 
@@ -109,7 +142,16 @@ def dataset_to_stac_item(
     attached_assets: Iterable[Mapping[str, Any]] = (),
     products: Iterable[Mapping[str, Any]] = (),
 ) -> dict[str, Any]:
-    """Convert a validated dataset record to a STAC Item-like feature."""
+    """Convert a validated dataset record to a STAC Item-like feature.
+
+    Args:
+        record: Validated dataset record to serialize.
+        attached_assets: Optional attached source assets for the dataset.
+        products: Optional processed-product assets for the dataset.
+
+    Returns:
+        STAC Item-like feature payload for the dataset.
+    """
 
     data = record.to_dict()
     bbox = _normalize_bbox(data.get("bbox"))
@@ -153,7 +195,15 @@ def search_feature_collection(
     records: Iterable[DatasetRecord],
     query: CatalogSearchQuery | Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Return a STAC FeatureCollection containing records that match the query."""
+    """Return a STAC FeatureCollection containing records that match the query.
+
+    Args:
+        records: Dataset records to evaluate against the query.
+        query: Optional normalized or raw query payload.
+
+    Returns:
+        STAC FeatureCollection payload for the matching records.
+    """
 
     normalized_query = _query(query)
     features = [
@@ -172,7 +222,15 @@ def search_feature_collection(
 
 
 def matches_catalog_query(record: DatasetRecord, query: CatalogSearchQuery) -> bool:
-    """Return whether a dataset record satisfies a catalog search query."""
+    """Return whether a dataset record satisfies a catalog search query.
+
+    Args:
+        record: Dataset record to test.
+        query: Normalized search query to evaluate.
+
+    Returns:
+        ``True`` when the record satisfies all provided filters.
+    """
 
     data = record.to_dict()
     checks = {
@@ -198,7 +256,14 @@ def matches_catalog_query(record: DatasetRecord, query: CatalogSearchQuery) -> b
 
 
 def infer_scale(record: DatasetRecord) -> str:
-    """Infer the map scale for a dataset until records carry explicit scale."""
+    """Infer the map scale for a dataset until records carry explicit scale.
+
+    Args:
+        record: Dataset record whose spatial scope should be inferred.
+
+    Returns:
+        Best-effort scale label for the dataset.
+    """
 
     if record.asset_class == "sensor_timeseries":
         return "point"
@@ -210,12 +275,31 @@ def infer_scale(record: DatasetRecord) -> str:
 
 
 def _single_datetime(data: Mapping[str, Any]) -> str | None:
+    """Return a single STAC datetime when capture start and end match.
+
+    Args:
+        data: Dataset payload containing capture timestamps.
+
+    Returns:
+        Single capture timestamp, or ``None`` when the interval spans multiple times.
+    """
+
     if data["capture_start"] == data["capture_end"]:
         return str(data["capture_start"])
     return None
 
 
 def _collection(asset_class: str, collection_id: str) -> dict[str, Any]:
+    """Build one STAC collection payload for an asset class.
+
+    Args:
+        asset_class: Asset-class key used in the catalog.
+        collection_id: Stable STAC collection identifier.
+
+    Returns:
+        STAC collection payload for the asset class.
+    """
+
     return {
         "type": "Collection",
         "stac_version": STAC_VERSION,
@@ -233,6 +317,15 @@ def _collection(asset_class: str, collection_id: str) -> dict[str, Any]:
 
 
 def _item_links(record: DatasetRecord) -> list[dict[str, str]]:
+    """Build the minimal link set for a STAC item.
+
+    Args:
+        record: Dataset record being serialized.
+
+    Returns:
+        Link payloads relating the item back to its collection.
+    """
+
     collection_id = stac_collection_id(record)
     return [
         {
@@ -248,6 +341,17 @@ def _stac_assets(
     attached_assets: Iterable[Mapping[str, Any]],
     products: Iterable[Mapping[str, Any]],
 ) -> dict[str, dict[str, Any]]:
+    """Build the STAC asset map for a dataset item.
+
+    Args:
+        record: Dataset record providing the primary storage URI.
+        attached_assets: Attached source assets saved for the dataset.
+        products: Processed-product assets saved for the dataset.
+
+    Returns:
+        Asset mapping suitable for the STAC item payload.
+    """
+
     assets = {
         "data": {
             "href": str(record.data["storage_uri"]),
@@ -273,6 +377,15 @@ def _stac_assets(
 
 
 def _bbox_geometry(bbox: tuple[float, float, float, float] | None) -> dict[str, Any] | None:
+    """Convert a bounding box into polygon geometry.
+
+    Args:
+        bbox: Optional bounding box expressed as ``(minx, miny, maxx, maxy)``.
+
+    Returns:
+        Polygon geometry for the bounding box, or ``None`` when no bbox exists.
+    """
+
     if bbox is None:
         return None
     minx, miny, maxx, maxy = bbox
@@ -291,6 +404,16 @@ def _bbox_geometry(bbox: tuple[float, float, float, float] | None) -> dict[str, 
 
 
 def _time_ranges_overlap(record: DatasetRecord, query: CatalogSearchQuery) -> bool:
+    """Return whether a record capture range overlaps a query time window.
+
+    Args:
+        record: Dataset record to test.
+        query: Search query containing optional time filters.
+
+    Returns:
+        ``True`` when the record overlaps the requested time window.
+    """
+
     record_start = _parse_time(str(record.data["capture_start"]), "capture_start")
     record_end = _parse_time(str(record.data["capture_end"]), "capture_end")
     query_start = _parse_time(query.start_time, "start_time") if query.start_time else None
@@ -306,6 +429,16 @@ def _bboxes_intersect(
     left: tuple[float, float, float, float],
     right: tuple[float, float, float, float],
 ) -> bool:
+    """Return whether two bounding boxes intersect.
+
+    Args:
+        left: First bounding box.
+        right: Second bounding box.
+
+    Returns:
+        ``True`` when the bounding boxes overlap.
+    """
+
     left_minx, left_miny, left_maxx, left_maxy = left
     right_minx, right_miny, right_maxx, right_maxy = right
     return not (
@@ -317,11 +450,24 @@ def _bboxes_intersect(
 
 
 def _normalize_bbox(value: Any) -> tuple[float, float, float, float] | None:
+    """Validate and normalize a bounding-box payload.
+
+    Args:
+        value: Raw bbox payload from a record or query.
+
+    Returns:
+        Normalized bbox tuple, or ``None`` when no bbox was supplied.
+
+    Raises:
+        ValidationError: If the bbox is not a four-number sequence or has inverted bounds.
+    """
+
     if value is None:
         return None
     if not isinstance(value, list | tuple) or len(value) != 4:
         raise ValidationError("bbox must be null or a four-number list")
-    bbox = tuple(float(item) for item in value)
+    minx, miny, maxx, maxy = (float(item) for item in value)
+    bbox: tuple[float, float, float, float] = (minx, miny, maxx, maxy)
     minx, miny, maxx, maxy = bbox
     if minx > maxx or miny > maxy:
         raise ValidationError("bbox min values must be less than or equal to max values")
@@ -329,6 +475,19 @@ def _normalize_bbox(value: Any) -> tuple[float, float, float, float] | None:
 
 
 def _parse_time(value: str, field: str) -> datetime:
+    """Parse one ISO-8601 timestamp for catalog validation.
+
+    Args:
+        value: Timestamp string to parse.
+        field: Field name used in validation errors.
+
+    Returns:
+        Parsed timezone-aware or naive datetime value.
+
+    Raises:
+        ValidationError: If the timestamp is not valid ISO-8601.
+    """
+
     try:
         return datetime.fromisoformat(value.replace("Z", "+00:00"))
     except ValueError as exc:
@@ -336,6 +495,15 @@ def _parse_time(value: str, field: str) -> datetime:
 
 
 def _query(query: CatalogSearchQuery | Mapping[str, Any] | None) -> CatalogSearchQuery:
+    """Normalize raw or missing search input into a query object.
+
+    Args:
+        query: Existing query object, raw mapping, or ``None``.
+
+    Returns:
+        Normalized catalog search query.
+    """
+
     if query is None:
         return CatalogSearchQuery()
     if isinstance(query, CatalogSearchQuery):
@@ -344,6 +512,15 @@ def _query(query: CatalogSearchQuery | Mapping[str, Any] | None) -> CatalogSearc
 
 
 def _query_payload(query: CatalogSearchQuery) -> dict[str, Any]:
+    """Serialize a normalized query back into a JSON-friendly mapping.
+
+    Args:
+        query: Normalized catalog search query.
+
+    Returns:
+        JSON-friendly payload containing only populated query fields.
+    """
+
     payload: dict[str, Any] = {}
     for field in CATALOG_SEARCH_FIELDS:
         value = getattr(query, field)
@@ -353,4 +530,13 @@ def _query_payload(query: CatalogSearchQuery) -> dict[str, Any]:
 
 
 def _optional_str(value: Any) -> str | None:
+    """Return a stringified value when it is present.
+
+    Args:
+        value: Raw optional value.
+
+    Returns:
+        Stringified value, or ``None`` when the input is missing.
+    """
+
     return str(value) if value is not None else None

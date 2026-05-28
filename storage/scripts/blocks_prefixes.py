@@ -43,7 +43,11 @@ def _default_kml_dir(repo_root: Path) -> Path:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    """Build the CLI parser for block-prefix generation."""
+    """Build the CLI parser for block-prefix generation.
+
+    Returns:
+        Configured argument parser for the block-prefix CLI.
+    """
     parser = argparse.ArgumentParser()
     parser.add_argument(
         "--kml-dir",
@@ -87,8 +91,15 @@ def build_parser() -> argparse.ArgumentParser:
 def run_with_args(args: argparse.Namespace) -> int:
     """Print or create the preferred block-prefix layout.
 
+    Args:
+        args: Parsed CLI arguments controlling KML discovery and optional directory creation.
+
     Returns:
         Zero on success.
+
+    Raises:
+        SystemExit: Raised when the KML directory is missing, contains no KML files, or when
+            ``--date`` is omitted for prefix-printing workflows.
     """
 
     repo_root = Path(__file__).resolve().parents[2]
@@ -131,7 +142,14 @@ def run_with_args(args: argparse.Namespace) -> int:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    """Run the CLI entrypoint for block-prefix generation."""
+    """Run the CLI entrypoint for block-prefix generation.
+
+    Args:
+        argv: Optional argument vector used instead of ``sys.argv``.
+
+    Returns:
+        Exit status from ``run_cli``.
+    """
     return run_cli(build_parser, run_with_args, argv)
 
 

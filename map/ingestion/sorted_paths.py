@@ -14,7 +14,16 @@ DATASET_ID_RE = re.compile(r"[^a-z0-9]+")
 
 @dataclass(frozen=True)
 class SortedPathParts:
-    """Structured fields parsed from a sorted-media parent prefix."""
+    """Structured fields parsed from a sorted-media parent prefix.
+
+    Attributes:
+        relative_set_path: Normalized set path relative to the sorted-media root.
+        block_id: Vineyard block identifier parsed from the path, if present.
+        capture_date: Capture date parsed from the path in ``YYYY-MM-DD`` form, if present.
+        source: Source token following the capture date, such as ``m3m`` or ``i360``.
+        set_name: Stable set name derived from the path tail.
+        review_notes: Human-readable notes describing any missing or inferred path metadata.
+    """
 
     relative_set_path: str
     block_id: str | None
@@ -25,7 +34,15 @@ class SortedPathParts:
 
 
 def parse_sorted_set_path(relative_set_path: str) -> SortedPathParts:
-    """Parse a sorted-media parent path into block, date, source, and set name fields."""
+    """Parse a sorted-media parent path into structured metadata fields.
+
+    Args:
+        relative_set_path: Sorted-media path relative to the dataset root.
+
+    Returns:
+        A ``SortedPathParts`` record containing the parsed block, capture date, source, set
+        name, and any review notes for incomplete paths.
+    """
 
     path = relative_set_path.strip("/")
     parts = [item for item in path.split("/") if item]
@@ -44,7 +61,7 @@ def parse_sorted_set_path(relative_set_path: str) -> SortedPathParts:
 
     block_id = "/".join(parts[:date_index]) or None
     capture_date = parts[date_index]
-    tail = parts[date_index + 1 :]
+    tail = parts[date_index + 1:]
     source = tail[0] if tail else None
     set_name = "/".join(tail[1:]) if len(tail) > 1 else (block_id or "unknown")
     if block_id is None:
@@ -71,6 +88,15 @@ def dataset_metadata_from_sorted_set(
 
     Classification is intentionally supplied by the caller. This parser owns the path-derived
     block/date/source/set fields and the stable dataset ID.
+
+    Args:
+        media_set: Sorted S3 media-set group to convert into dataset metadata.
+        asset_class: Caller-supplied asset class assigned to the media set.
+        modality: Caller-supplied modality assigned to the media set.
+
+    Returns:
+        A dataset metadata record containing stable identifiers, capture windows, source
+        counts, and review notes when path metadata is incomplete.
     """
 
     parts = parse_sorted_set_path(media_set.relative_set_path)
@@ -105,6 +131,14 @@ def dataset_metadata_from_sorted_set(
 
 
 def _date_index(parts: list[str]) -> int | None:
+    """Return the index of the first ``YYYY-MM-DD`` token in a path split.
+
+    Args:
+        parts: Individual path segments from a sorted-media prefix.
+
+    Returns:
+        The index of the first date-like segment, or ``None`` when no such segment exists.
+    """
     for index, part in enumerate(parts):
         if DATE_RE.match(part):
             return index
@@ -112,6 +146,15 @@ def _date_index(parts: list[str]) -> int | None:
 
 
 def _date_from_modified(value: str | None) -> str | None:
+    """Extract a date string from an S3 ``LastModified`` timestamp.
+
+    Args:
+        value: Timestamp string, typically in ISO 8601 form.
+
+    Returns:
+        The leading ``YYYY-MM-DD`` portion of ``value``, or ``None`` when no timestamp is
+        available.
+    """
     if not value:
         return None
     return value[:10]
@@ -122,6 +165,16 @@ def _dataset_id(
     parts: SortedPathParts,
     media_set: SortedMediaSet,
 ) -> str:
+    """Build a stable dataset identifier from parsed path fields.
+
+    Args:
+        asset_class: Normalized asset class chosen for the media set.
+        parts: Parsed path fields for the media set.
+        media_set: Source media-set record used for fallback timestamps.
+
+    Returns:
+        A lowercase slug suitable for use as a stable dataset identifier.
+    """
     fields = [
         asset_class,
         parts.capture_date or _date_from_modified(media_set.latest_modified) or "unknown-date",
