@@ -254,6 +254,7 @@ def update_kmz(
 ) -> dict[str, int]:
     """Rewrite a KMZ with reorganized presentation folders and optional recoloring."""
     def update_doc(kml_payload: bytes) -> tuple[bytes, dict[str, int]]:
+        """Reorganize KMZ folders and optionally recolor styles, returning updated KML bytes."""
         root = ET.fromstring(kml_payload)
         document = find_document(root)
         moved_counts = move_block_subfolders(document)

@@ -34,6 +34,7 @@ def update_kmz(input_path: Path, output_path: Path, *, sensors_csv: Path) -> dic
     sensor_rows = load_sensor_rows(sensors_csv)
 
     def update_doc(kml_payload: bytes) -> tuple[bytes, dict[str, Any]]:
+        """Normalize device placemarks and descriptions inside a KMZ payload."""
         kml_payload = sanitize_kml_payload(kml_payload)
         try:
             root = ET.fromstring(kml_payload)

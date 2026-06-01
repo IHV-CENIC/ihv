@@ -112,6 +112,7 @@ def build_set_position_records(
     end_assignment = gps_assignments[-1]
 
     def _position_record(assignment: FileAssignment) -> dict[str, Any]:
+        """Build a position record dict from a single file assignment."""
         lon, lat = assignment.gps_point
         return {
             "file": assignment.file_name,

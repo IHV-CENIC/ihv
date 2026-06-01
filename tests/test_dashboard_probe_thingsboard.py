@@ -119,6 +119,7 @@ def test_thingsboard_variables_collect_inventory_uses_shared_dashboard_page_help
     calls: list[dict[str, object]] = []
 
     def fake_shared_fetch_dashboards(**kwargs: object) -> dict[str, object]:
+        """Stub ThingsBoard dashboard list fetch that records calls."""
         calls.append(dict(kwargs))
         return {
             "data": [
@@ -130,6 +131,7 @@ def test_thingsboard_variables_collect_inventory_uses_shared_dashboard_page_help
         }
 
     def fake_load_authenticated_session(_path: Path) -> SimpleNamespace:
+        """Stub authenticated session loader returning a test session."""
         return SimpleNamespace(
             base_url="https://thingsboard.example.invalid",
             headers={"X-Authorization": "Bearer test"},
@@ -139,6 +141,7 @@ def test_thingsboard_variables_collect_inventory_uses_shared_dashboard_page_help
         )
 
     def fake_dashboard_id_from_item(item: dict[str, object]) -> str | None:
+        """Stub dashboard ID extractor that reads nested or flat IDs."""
         identifier = item.get("id")
         if not isinstance(identifier, dict):
             return None
@@ -146,6 +149,7 @@ def test_thingsboard_variables_collect_inventory_uses_shared_dashboard_page_help
         return value if isinstance(value, str) else None
 
     def fake_fetch_dashboard(**kwargs: object) -> dict[str, object]:
+        """Stub single-dashboard fetch returning a minimal dashboard payload."""
         return {
             "id": {"id": kwargs["dashboard_id"]},
             "title": "Sensors Map",
@@ -192,6 +196,7 @@ def test_thingsboard_inventory_collect_inventory_normalizes_entity_ids() -> None
     globals_dict = collect_thingsboard_access_inventory.__globals__
 
     def fake_load_authenticated_session(_path: Path) -> SimpleNamespace:
+        """Stub authenticated session loader returning a test session."""
         return SimpleNamespace(
             base_url="https://thingsboard.example.invalid",
             headers={"X-Authorization": "Bearer test"},
@@ -201,6 +206,7 @@ def test_thingsboard_inventory_collect_inventory_normalizes_entity_ids() -> None
         )
 
     def fake_fetch_current_user(**_kwargs: object) -> dict[str, object]:
+        """Stub current-user fetch returning a tenant admin payload."""
         return {
             "email": "operator@example.invalid",
             "authority": "TENANT_ADMIN",
@@ -209,6 +215,7 @@ def test_thingsboard_inventory_collect_inventory_normalizes_entity_ids() -> None
         }
 
     def fake_fetch_dashboards(**_kwargs: object) -> dict[str, object]:
+        """Stub dashboard list fetch returning two sample dashboards."""
         return {
             "data": [
                 {"title": "Sensors Map", "id": {"id": "dash-1"}},

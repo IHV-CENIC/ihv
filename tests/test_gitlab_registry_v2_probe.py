@@ -1,3 +1,5 @@
+"""Tests for the GitLab registry v2 probe helpers."""
+
 from __future__ import annotations
 
 import base64

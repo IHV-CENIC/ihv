@@ -1,3 +1,5 @@
+"""Tests for the cluster audit summary helpers."""
+
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone

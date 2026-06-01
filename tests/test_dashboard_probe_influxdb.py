@@ -80,6 +80,7 @@ def test_influxdb_measurement_helpers_share_one_contract() -> None:
     calls: list[dict[str, object]] = []
 
     def fake_api_flux_query(**kwargs: object) -> str:
+        """Stub InfluxDB flux query that records calls and returns sample measurements."""
         calls.append(dict(kwargs))
         return ",result,table,_value\n,,0,device_uplink\n,,0,device_status\n"
 

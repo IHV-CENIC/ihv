@@ -1,3 +1,9 @@
+#!/usr/bin/env bash
+# Shared placeholder-pair builder for scene-rendering Job templates.
+#
+# This file is sourced by the local and server rendering entrypoints to
+# populate ``SCENE_RENDER_PLACEHOLDER_PAIRS`` with the common set of
+# scene/storage values before mode-specific substitutions are layered in.
 build_scene_render_placeholder_pairs_common() {
 	# Centralize placeholder expansion so both local and server modes render from the same base set
 	# of scene/storage values before mode-specific substitutions are layered in.

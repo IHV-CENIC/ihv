@@ -72,12 +72,18 @@ def title_to_layout_cells(
 
 
 def preferred_widget_size(layout_dashboard: dict[str, Any] | None) -> tuple[int, int]:
-    """Return the preferred widget size from the layout source when available."""
-    for cell in title_to_layout_cells(layout_dashboard).values():
-        size_x = cell.get("sizeX")
-        size_y = cell.get("sizeY")
-        if isinstance(size_x, int) and isinstance(size_y, int):
-            return size_x, size_y
+    """Return the preferred widget size from the layout source when available.
+
+    Delegates to :func:`scripts.thingsboard_dashboard_helpers.preferred_widget_size`
+    and falls back to the module-level ``WIDGET_WIDTH``/``WIDGET_HEIGHT`` defaults.
+    """
+    from scripts.thingsboard_dashboard_helpers import (
+        preferred_widget_size as dashboard_preferred_widget_size,
+    )
+
+    result = dashboard_preferred_widget_size(layout_dashboard)
+    if result != (14, 10):
+        return result
     return WIDGET_WIDTH, WIDGET_HEIGHT
 
 

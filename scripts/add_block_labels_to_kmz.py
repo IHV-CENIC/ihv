@@ -165,6 +165,7 @@ def update_kmz(input_path: Path, output_path: Path) -> int:
     """
 
     def update_doc(kml_payload: bytes) -> tuple[bytes, int]:
+        """Parse the KMZ payload, inject block labels, and return updated KML bytes."""
         root = ET.fromstring(kml_payload)
 
         container = root.find("kml:Document", KML_NS)

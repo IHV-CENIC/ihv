@@ -2,6 +2,35 @@
 
 ## Unreleased
 
+- **Complete docstring and shell-script header audit**: Verified that all Python modules,
+  classes, and public functions across the codebase have Sphinx/Google-style docstrings.
+  Enhanced docstrings in `mcp/src/ihv/embeddings.py` with full Args/Returns sections for
+  `load_embedding_runtime_config`, `create_text_embedder`, and
+  `purge_fastembed_optimized_model_cache`. Added shebang and header comments to
+  `splat/scripts/common_manifest_jobs.sh` and `splat/scripts/submit_scene_rendering.sh`.
+
+- **Consolidate ThingsBoard dashboard `preferred_widget_size` helpers**: The duplicated
+  layout-cell size extraction in `thingsboard_grouped_layout_helpers.py` and
+  `thingsboard_soil_block_dashboard_layout.py` now delegates to a single canonical
+  implementation in `thingsboard_dashboard_helpers.py`. Both callers fall back to their
+  own module-level defaults when the shared helper returns its generic fallback.
+
+- **Consolidate ThingsBoard dashboard `build_data_key` helper**: The duplicated
+  data-key cloning in `generate_device_health_dashboard.py` now delegates to the
+  shared implementation in `thingsboard_metric_dashboard_generation.py`, eliminating
+  ~10 lines of redundant deep-copy logic.
+
+- **Add Google-style docstrings across the Python codebase**: Every module, class, and function
+  in the project source now has a docstring. This covers `map/`, `mcp/`, `scripts/`, `tests/`,
+  `storage/scripts/`, `GIS/`, and `notebooks/`. Test fake helpers and nested closures also
+  received concise docstrings so the entire project passes an AST-based coverage audit with
+  zero missing entries.
+
+- **Deduplicate polygon geometry helpers**: `scripts/kmz_label_geometry.py` now imports
+  `point_in_polygon` and `polygon_bounds` from `scripts/ihv_sorter.kml_blocks` instead of
+  maintaining separate copies. The `kmz_label_geometry` module continues to re-export both
+  names so existing callers are unaffected.
+
 - **Reuse the shared GitLab registry auth/header helpers in `gitlab_registry_diagnose`**:
   `scripts/dev/gitlab_registry_diagnose.py` now imports the existing `parse_www_authenticate()`
   and manifest-URL builder from `scripts/dev/gitlab_registry_v2_probe_helpers.py` instead of

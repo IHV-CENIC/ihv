@@ -74,30 +74,19 @@ def existing_widget_id_for_group(
 
 
 def preferred_widget_size(existing_dashboard: dict[str, Any] | None) -> tuple[int, int]:
-    """Return the preferred widget size from an existing dashboard when available."""
-    main_layout = main_layout_from_dashboard(existing_dashboard)
-    if isinstance(main_layout, dict):
-        layout_widgets = main_layout.get("widgets")
-        if isinstance(layout_widgets, dict):
-            for cell in layout_widgets.values():
-                if not isinstance(cell, dict):
-                    continue
-                size_x = cell.get("sizeX")
-                size_y = cell.get("sizeY")
-                if isinstance(size_x, int) and isinstance(size_y, int):
-                    return size_x, size_y
-    if isinstance(existing_dashboard, dict):
-        configuration = existing_dashboard.get("configuration")
-        if isinstance(configuration, dict):
-            widgets = configuration.get("widgets")
-            if isinstance(widgets, dict):
-                for widget in widgets.values():
-                    if not isinstance(widget, dict):
-                        continue
-                    size_x = widget.get("sizeX")
-                    size_y = widget.get("sizeY")
-                    if isinstance(size_x, int) and isinstance(size_y, int):
-                        return size_x, size_y
+    """Return the preferred widget size from an existing dashboard when available.
+
+    Delegates to :func:`scripts.thingsboard_dashboard_helpers.preferred_widget_size`
+    and falls back to the module-level ``WIDGET_WIDTH``/``WIDGET_HEIGHT`` defaults.
+    """
+    from scripts.thingsboard_dashboard_helpers import (
+        preferred_widget_size as dashboard_preferred_widget_size,
+    )
+
+    result = dashboard_preferred_widget_size(existing_dashboard)
+    if result != (14, 10):
+        return result
+    return WIDGET_WIDTH, WIDGET_HEIGHT
     return WIDGET_WIDTH, WIDGET_HEIGHT
 
 

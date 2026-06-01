@@ -131,15 +131,22 @@ def build_data_key(
     units: str,
     decimals: int,
 ) -> dict[str, Any]:
-    """Clone the template data-key payload with metric-specific display settings."""
-    data_key = copy.deepcopy(template)
-    data_key["name"] = key_name
-    data_key["label"] = label
-    data_key["color"] = color
-    data_key["units"] = units
-    data_key["decimals"] = decimals
-    data_key.pop("_hash", None)
-    return data_key
+    """Clone the template data-key payload with metric-specific display settings.
+
+    Delegates to :func:`scripts.thingsboard_metric_dashboard_generation.build_data_key`.
+    """
+    from scripts.thingsboard_metric_dashboard_generation import (
+        build_data_key as shared_build_data_key,
+    )
+
+    return shared_build_data_key(
+        template,
+        key_name=key_name,
+        label=label,
+        color=color,
+        units=units,
+        decimals=decimals,
+    )
 
 
 def build_datasource(

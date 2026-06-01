@@ -24,6 +24,7 @@ class _S3Context:
     """Minimal S3 context for cache-key tests."""
 
     def __init__(self, prefix: str) -> None:
+        """Initialize with the given S3 prefix."""
         self.prefix = prefix
 
 

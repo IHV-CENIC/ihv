@@ -65,6 +65,7 @@ def test_list_s3_objects_paginates_until_listing_is_complete(
     )
 
     def fake_aws_cli_json(command: list[str]) -> dict[str, object]:
+        """Stub AWS CLI JSON caller that records commands and returns staged responses."""
         commands.append(command)
         return next(responses)
 

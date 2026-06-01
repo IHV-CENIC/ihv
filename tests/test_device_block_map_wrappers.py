@@ -58,6 +58,7 @@ def test_shared_attribute_fetch_wrappers_keep_key_contracts() -> None:
     calls: list[dict[str, object]] = []
 
     def fake_shared_fetch_device_attributes(**kwargs: object) -> dict[str, object]:
+        """Stub device attribute fetch that records calls and returns sample attributes."""
         calls.append(dict(kwargs))
         return {
             "device_name": "SE01-LS-2",
@@ -117,6 +118,7 @@ def test_shared_device_info_session_wrappers_keep_loaders_aligned() -> None:
         config_path: Path,
         page_size: int,
     ) -> dict[str, object]:
+        """Stub device info session loader that records calls and returns sample devices."""
         session_calls.append((config_path, page_size))
         return {
             "base_url": "https://example.test",
@@ -136,6 +138,7 @@ def test_shared_device_info_session_wrappers_keep_loaders_aligned() -> None:
         *,
         load_attributes: object,
     ) -> list[dict[str, object]]:
+        """Stub device attribute records loader that records calls and returns sample records."""
         del load_attributes
         attribute_calls.append((config_path, page_size))
         return [

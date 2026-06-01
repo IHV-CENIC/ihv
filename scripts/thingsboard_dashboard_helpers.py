@@ -31,6 +31,45 @@ def main_layout_from_dashboard(dashboard: dict[str, Any] | None) -> dict[str, An
     return main_layout
 
 
+def preferred_widget_size(dashboard: dict[str, Any] | None) -> tuple[int, int]:
+    """Return the preferred widget size from a dashboard's layout cells.
+
+    Inspects the main layout for the first widget cell with integer
+    ``sizeX``/``sizeY`` attributes.  Falls back to widget-level dimensions,
+    then to the provided defaults.
+
+    Args:
+        dashboard: A ThingsBoard dashboard export, or ``None``.
+
+    Returns:
+        A ``(width, height)`` pair in grid units.
+    """
+    main_layout = main_layout_from_dashboard(dashboard)
+    if isinstance(main_layout, dict):
+        layout_widgets = main_layout.get("widgets")
+        if isinstance(layout_widgets, dict):
+            for cell in layout_widgets.values():
+                if not isinstance(cell, dict):
+                    continue
+                size_x = cell.get("sizeX")
+                size_y = cell.get("sizeY")
+                if isinstance(size_x, int) and isinstance(size_y, int):
+                    return size_x, size_y
+    if isinstance(dashboard, dict):
+        configuration = dashboard.get("configuration")
+        if isinstance(configuration, dict):
+            widgets = configuration.get("widgets")
+            if isinstance(widgets, dict):
+                for widget in widgets.values():
+                    if not isinstance(widget, dict):
+                        continue
+                    size_x = widget.get("sizeX")
+                    size_y = widget.get("sizeY")
+                    if isinstance(size_x, int) and isinstance(size_y, int):
+                        return size_x, size_y
+    return 14, 10
+
+
 def first_widget_payload(configuration: dict[str, Any]) -> tuple[str, dict[str, Any]]:
     """Return the first widget entry from a template dashboard configuration."""
     widgets = configuration.get("widgets")

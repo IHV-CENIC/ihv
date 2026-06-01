@@ -39,6 +39,7 @@ def test_find_dashboard_id_by_title_uses_shared_paged_loader() -> None:
     calls: list[dict[str, object]] = []
 
     def fake_shared_fetch_dashboards(**kwargs: object) -> dict[str, object]:
+        """Stub paginated dashboard list fetch that records calls and returns staged pages."""
         calls.append(dict(kwargs))
         if kwargs["page"] == 0:
             return {
@@ -147,6 +148,7 @@ def test_import_one_dashboard_uses_shared_authenticated_session() -> None:
     save_calls: list[dict[str, object]] = []
 
     def fake_load_authenticated_session(_path: Path) -> SimpleNamespace:
+        """Stub authenticated session loader returning a test session."""
         return SimpleNamespace(
             base_url="https://thingsboard.example.invalid",
             headers={"X-Authorization": "Bearer test"},
@@ -156,13 +158,16 @@ def test_import_one_dashboard_uses_shared_authenticated_session() -> None:
         )
 
     def fake_load_json_object(_path: Path) -> dict[str, object]:
+        """Stub JSON loader returning a sample dashboard payload."""
         return {"title": "Sensors Map", "configuration": {"widgets": {}}}
 
     def fake_find_dashboard_id_by_title(**kwargs: object) -> None:
+        """Stub dashboard ID lookup that records calls and returns None (not found)."""
         title_lookups.append(dict(kwargs))
         return None
 
     def fake_save_dashboard(**kwargs: object) -> dict[str, object]:
+        """Stub dashboard save that records calls and returns a created dashboard ID."""
         save_calls.append(dict(kwargs))
         return {"id": {"id": "dash-1"}}
 
@@ -171,6 +176,7 @@ def test_import_one_dashboard_uses_shared_authenticated_session() -> None:
         *,
         existing_dashboard: dict[str, object] | None,
     ) -> dict[str, object]:
+        """Stub payload preparer that asserts no existing dashboard and returns the payload."""
         assert existing_dashboard is None
         return dict(payload)
 
@@ -238,6 +244,7 @@ def test_main_writes_output_via_shared_json_helper(tmp_path: Path) -> None:
     write_calls: list[tuple[Path, object]] = []
 
     def fake_parse_args(_self: object) -> SimpleNamespace:
+        """Stub argument parser returning a fixed CLI namespace."""
         return SimpleNamespace(
             config=Path("dashboard/credentials.yaml"),
             dashboard=[Path("dashboards/sensors-map.json")],
@@ -247,9 +254,11 @@ def test_main_writes_output_via_shared_json_helper(tmp_path: Path) -> None:
         )
 
     def fake_import_dashboard(**_kwargs: object) -> dict[str, object]:
+        """Stub dashboard import that returns the expected result."""
         return dict(expected_result)
 
     def fake_write_json(path: Path, payload: object) -> None:
+        """Stub JSON writer that records write calls."""
         write_calls.append((path, payload))
 
     original_parse_args = globals_dict["argparse"].ArgumentParser.parse_args

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import math
 
+from scripts.ihv_sorter.kml_blocks import point_in_polygon, polygon_bounds
 from scripts.text_normalization import normalize_text
 
 
@@ -87,25 +88,6 @@ def polygon_centroid(points: list[tuple[float, float]]) -> tuple[float, float] |
     return (cx * factor, cy * factor)
 
 
-def point_in_polygon(lon: float, lat: float, polygon: list[tuple[float, float]]) -> bool:
-    """Return whether a point lies inside a polygon ring using ray casting."""
-    inside = False
-    previous_index = len(polygon) - 1
-    for index, (xi, yi) in enumerate(polygon):
-        xj, yj = polygon[previous_index]
-        intersects = (yi > lat) != (yj > lat)
-        if intersects:
-            denom = yj - yi
-            if abs(denom) < 1e-12:
-                previous_index = index
-                continue
-            x_intersection = (xj - xi) * (lat - yi) / denom + xi
-            if lon < x_intersection:
-                inside = not inside
-        previous_index = index
-    return inside
-
-
 def bounds_center(points: list[tuple[float, float]]) -> tuple[float, float]:
     """Return the center point of a polygon ring's bounding box."""
     min_lon = min(lon for lon, _ in points)
@@ -113,15 +95,6 @@ def bounds_center(points: list[tuple[float, float]]) -> tuple[float, float]:
     min_lat = min(lat for _, lat in points)
     max_lat = max(lat for _, lat in points)
     return ((min_lon + max_lon) / 2.0, (min_lat + max_lat) / 2.0)
-
-
-def polygon_bounds(points: list[tuple[float, float]]) -> tuple[float, float, float, float]:
-    """Return ``(min_lon, max_lon, min_lat, max_lat)`` for a polygon ring."""
-    min_lon = min(lon for lon, _ in points)
-    max_lon = max(lon for lon, _ in points)
-    min_lat = min(lat for _, lat in points)
-    max_lat = max(lat for _, lat in points)
-    return min_lon, max_lon, min_lat, max_lat
 
 
 def line_endpoints_within_polygon(
@@ -155,6 +128,7 @@ def line_endpoints_within_polygon(
         return None
 
     def march(sign: int) -> tuple[float, float] | None:
+        """March along the major axis in the given direction to find the polygon edge."""
         best: tuple[float, float] | None = None
         steps = 240
         for index in range(steps + 1):

@@ -1,3 +1,4 @@
+#!/usr/bin/env bash
 # Shared manifest rendering and staged Job helpers sourced by common.sh.
 
 # escape_sed_replacement escapes replacement text for sed ``s|||`` expressions.

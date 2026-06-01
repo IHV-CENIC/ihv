@@ -107,6 +107,7 @@ def test_list_s3_objects_follows_pagination(monkeypatch) -> None:
     )
 
     def fake_aws_cli_json(cmd: list[str]) -> dict[str, object]:
+        """Stub AWS CLI JSON caller that records commands and returns staged responses."""
         calls.append(cmd)
         return next(responses)
 
@@ -140,6 +141,7 @@ def test_resolve_sorter_input_context_builds_s3_context(monkeypatch) -> None:
         prefix: str,
         endpoint_url: str | None,
     ) -> list[dict[str, object]]:
+        """Stub S3 object lister that asserts expected arguments and returns sample objects."""
         assert (bucket, prefix, endpoint_url) == (
             "ihv-cenic",
             "IHV_UPLOAD/_unsorted",
