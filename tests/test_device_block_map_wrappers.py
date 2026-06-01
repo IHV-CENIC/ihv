@@ -1,0 +1,252 @@
+"""Regression tests for shared device-block-map wrapper helpers."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from device_block_map_test_support import (
+    compare_parse_latlon,
+    enrich_attribute_keys,
+    enrich_fetch_device_attributes,
+    enrich_load_thingsboard_devices,
+    enrich_normalize_eui_hint,
+    enrich_normalize_text,
+    enrich_parse_coordinate_pairs,
+    fetch_device_attributes,
+    load_live_devices,
+    normalize_block,
+    normalize_eui_hint,
+    normalize_text,
+    parse_canonical_coordinates,
+    sync_load_live_devices,
+)
+
+
+def test_normalize_helpers_trim_values() -> None:
+    """Normalize block and EUI hint values while collapsing placeholders."""
+    assert normalize_block("  B   North ") == "B North"
+    assert normalize_block("-") is None
+    assert normalize_eui_hint(" dd933 ") == "dd933"
+    assert normalize_eui_hint("not seen") is None
+
+
+def test_shared_text_helpers_keep_device_map_and_enrichment_aligned() -> None:
+    """Keep the shared text-normalization contract aligned across GIS helper scripts."""
+    text_cases: dict[str | None, str] = {
+        None: "",
+        "  B   North ": "B North",
+        "\nSE0X-LS-2\tSOIL 3\n": "SE0X-LS-2 SOIL 3",
+    }
+
+    for raw_value, expected in text_cases.items():
+        assert normalize_text(raw_value) == expected
+        assert enrich_normalize_text(raw_value) == expected
+
+    eui_cases: dict[str | None, str | None] = {
+        None: None,
+        " dd933 ": "dd933",
+        "NOT SEEN": None,
+    }
+
+    for raw_hint, expected_hint in eui_cases.items():
+        assert normalize_eui_hint(raw_hint) == expected_hint
+        assert enrich_normalize_eui_hint(raw_hint) == expected_hint
+
+
+def test_shared_attribute_fetch_wrappers_keep_key_contracts() -> None:
+    """Keep both attribute-fetch wrappers aligned on the shared telemetry helper."""
+    calls: list[dict[str, object]] = []
+
+    def fake_shared_fetch_device_attributes(**kwargs: object) -> dict[str, object]:
+        calls.append(dict(kwargs))
+        return {
+            "device_name": "SE01-LS-2",
+            "dev_eui": "A8404166AB5C5EFB",
+            "application_name": "soil-sensors",
+            "latitude": 38.4601,
+        }
+
+    device_map_globals = fetch_device_attributes.__globals__
+    enrich_globals = enrich_fetch_device_attributes.__globals__
+    original_device_map = device_map_globals["shared_fetch_device_attributes"]
+    original_enrich = enrich_globals["shared_fetch_device_attributes"]
+
+    try:
+        device_map_globals["shared_fetch_device_attributes"] = (
+            fake_shared_fetch_device_attributes
+        )
+        enrich_globals["shared_fetch_device_attributes"] = (
+            fake_shared_fetch_device_attributes
+        )
+
+        device_map_result = fetch_device_attributes(
+            base_url="https://example.test",
+            headers={"X-Authorization": "Bearer test"},
+            ssl_context=None,
+            current_device_id="device-1",
+        )
+        enrich_result = enrich_fetch_device_attributes(
+            base_url="https://example.test",
+            headers={"X-Authorization": "Bearer test"},
+            ssl_context=None,
+            current_device_id="device-2",
+        )
+    finally:
+        device_map_globals["shared_fetch_device_attributes"] = original_device_map
+        enrich_globals["shared_fetch_device_attributes"] = original_enrich
+
+    assert calls[0]["current_device_id"] == "device-1"
+    assert calls[0]["keys"] == ("dev_eui", "application_name", "device_name")
+    assert device_map_result == {
+        "device_name": "SE01-LS-2",
+        "dev_eui": "A8404166AB5C5EFB",
+        "application_name": "soil-sensors",
+    }
+
+    assert calls[1]["current_device_id"] == "device-2"
+    assert calls[1]["keys"] == enrich_attribute_keys
+    assert enrich_result["latitude"] == 38.4601
+
+
+def test_shared_device_info_session_wrappers_keep_loaders_aligned() -> None:
+    """Keep the current ThingsBoard device loaders aligned on shared live-device helpers."""
+    attribute_calls: list[tuple[Path, int]] = []
+    session_calls: list[tuple[Path, int]] = []
+
+    def fake_shared_load_device_info_session(
+        config_path: Path,
+        page_size: int,
+    ) -> dict[str, object]:
+        session_calls.append((config_path, page_size))
+        return {
+            "base_url": "https://example.test",
+            "ssl_context": None,
+            "headers": {"X-Authorization": "Bearer test"},
+            "auth_mode": "access-token",
+            "has_refresh_token": False,
+            "device_infos": [
+                {"id": {"id": "device-1"}, "name": "SE01-LS-1"},
+                {"id": {"id": "device-2"}, "name": "EM300-DI"},
+            ],
+        }
+
+    def fake_shared_load_device_attribute_records(
+        config_path: Path,
+        page_size: int,
+        *,
+        load_attributes: object,
+    ) -> list[dict[str, object]]:
+        del load_attributes
+        attribute_calls.append((config_path, page_size))
+        return [
+            {
+                "device_id": "device-1",
+                "device_name": "SE01-LS-1",
+                "attributes": {
+                    "device_name": "SE01-LS-1",
+                    "dev_eui": "A8404166AB5C5EFB",
+                    "application_name": "soil-sensors",
+                    "latitude": 38.4601,
+                    "longitude": -122.8905,
+                },
+            },
+            {
+                "device_id": "device-2",
+                "device_name": "EM300-DI",
+                "attributes": {
+                    "device_name": "EM300-DI",
+                    "dev_eui": "24E1240000000001",
+                    "application_name": "pulse-counters",
+                    "latitude": 38.4602,
+                    "longitude": -122.8906,
+                },
+            },
+        ]
+
+    device_map_globals = load_live_devices.__globals__
+    enrich_globals = enrich_load_thingsboard_devices.__globals__
+    sync_globals = sync_load_live_devices.__globals__
+    original_device_map_records = device_map_globals["shared_load_device_attribute_records"]
+    original_enrich_records = enrich_globals["shared_load_device_attribute_records"]
+    original_sync_session = sync_globals["shared_load_device_info_session"]
+
+    try:
+        device_map_globals["shared_load_device_attribute_records"] = (
+            fake_shared_load_device_attribute_records
+        )
+        enrich_globals["shared_load_device_attribute_records"] = (
+            fake_shared_load_device_attribute_records
+        )
+        sync_globals["shared_load_device_info_session"] = (
+            fake_shared_load_device_info_session
+        )
+
+        config_path = Path("dashboard/thingsboard-credentials.secret.yaml")
+        device_map_devices = load_live_devices(config_path, 50)
+        enrich_by_name, enrich_by_dev_eui = enrich_load_thingsboard_devices(
+            config_path,
+            50,
+        )
+        sync_base_url, sync_ssl_context, sync_headers, sync_devices = (
+            sync_load_live_devices(config_path, 50)
+        )
+    finally:
+        device_map_globals["shared_load_device_attribute_records"] = (
+            original_device_map_records
+        )
+        enrich_globals["shared_load_device_attribute_records"] = (
+            original_enrich_records
+        )
+        sync_globals["shared_load_device_info_session"] = original_sync_session
+
+    assert attribute_calls == [(config_path, 50), (config_path, 50)]
+    assert session_calls == [(config_path, 50)]
+    assert device_map_devices == [
+        {
+            "device_name": "EM300-DI",
+            "dev_eui": "24e1240000000001",
+            "application_name": "pulse-counters",
+        },
+        {
+            "device_name": "SE01-LS-1",
+            "dev_eui": "a8404166ab5c5efb",
+            "application_name": "soil-sensors",
+        },
+    ]
+    assert enrich_by_name["SE01-LS-1"]["thingsboard_coords"] == (
+        "lat=38.4601, lon=-122.8905"
+    )
+    assert enrich_by_dev_eui["24e1240000000001"]["device_name"] == "EM300-DI"
+    assert sync_base_url == "https://example.test"
+    assert sync_ssl_context is None
+    assert sync_headers == {"X-Authorization": "Bearer test"}
+    assert sync_devices == [
+        {"id": "device-1", "name": "SE01-LS-1"},
+        {"id": "device-2", "name": "EM300-DI"},
+    ]
+
+
+def test_parse_canonical_coordinates_reads_first_coordinate_pair() -> None:
+    """Extract the first latitude/longitude pair from a mixed sensor string."""
+    assert parse_canonical_coordinates(
+        "Sensor A: lat=38.46017148, lon=-122.890502608 | Sensor B: lat=38.1, lon=-122.2"
+    ) == (38.46017148, -122.890502608)
+
+
+def test_shared_coordinate_parsers_keep_gis_helpers_aligned() -> None:
+    """Keep canonical coordinate parsing aligned across device-map and GIS helpers."""
+    raw_value = (
+        "Sensor A: lat=38.46017148, lon=-122.890502608 | "
+        "Sensor B: lat=38.1, lon=-122.2"
+    )
+
+    assert parse_canonical_coordinates(raw_value) == (38.46017148, -122.890502608)
+    assert enrich_parse_coordinate_pairs(raw_value) == [
+        (-122.890502608, 38.46017148),
+        (-122.2, 38.1),
+    ]
+    assert compare_parse_latlon("lat=38.46017148, lon=-122.890502608") == (
+        38.46017148,
+        -122.890502608,
+    )
+    assert compare_parse_latlon("") == (None, None)

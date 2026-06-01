@@ -1,0 +1,130 @@
+#!/usr/bin/env python3
+"""Replace a live ThingsBoard dashboard matched by title with a checked-in export."""
+
+from __future__ import annotations
+
+import argparse
+import sys
+from pathlib import Path
+from typing import Any
+from urllib.error import HTTPError, URLError
+
+if __package__ in {None, ""}:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from scripts.json_helpers import load_json_object, write_json
+from scripts.service_urls import normalize_thingsboard_base_url as normalize_base_url
+from scripts.thingsboard_import_dashboard import (
+    find_dashboard_id_by_title,
+    prepare_dashboard_payload,
+    save_dashboard,
+)
+from scripts.thingsboard_inventory import (
+    build_ssl_context,
+    dashboard_id_from_item,
+    fetch_dashboard,
+    load_authenticated_session,
+    load_config,
+    login_headers,
+)
+
+
+def replace_dashboard(
+    *,
+    config_path: Path,
+    current_title: str,
+    dashboard_path: Path,
+    page_size: int,
+) -> dict[str, Any]:
+    """Update one existing live dashboard in place, even when the new export renames it."""
+    session = load_authenticated_session(config_path)
+
+    existing_id = find_dashboard_id_by_title(
+        base_url=session.base_url,
+        headers=session.headers,
+        ssl_context=session.ssl_context,
+        title=current_title,
+        page_size=page_size,
+    )
+    if existing_id is None:
+        raise ValueError(f"Could not find an existing dashboard titled '{current_title}'")
+
+    existing_dashboard = fetch_dashboard(
+        base_url=session.base_url,
+        headers=session.headers,
+        ssl_context=session.ssl_context,
+        dashboard_id=existing_id,
+    )
+    dashboard = load_json_object(dashboard_path)
+    saved = save_dashboard(
+        base_url=session.base_url,
+        headers=session.headers,
+        ssl_context=session.ssl_context,
+        payload=prepare_dashboard_payload(
+            dashboard,
+            existing_dashboard=existing_dashboard,
+        ),
+    )
+    saved_id = dashboard_id_from_item(saved)
+    if saved_id != existing_id:
+        raise ValueError(
+            "ThingsBoard returned a different dashboard ID after an in-place replace"
+        )
+
+    title = dashboard.get("title")
+    if not isinstance(title, str) or not title.strip():
+        raise ValueError("Dashboard export is missing a non-empty title")
+
+    return {
+        "title": title.strip(),
+        "previous_title": current_title,
+        "dashboard_id": saved_id,
+        "action": "updated",
+        "source_file": str(dashboard_path),
+    }
+
+
+def main() -> int:
+    """Parse CLI arguments and replace one live dashboard in place."""
+    parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "--config",
+        default="dashboard/thingsboard-credentials.secret.yaml",
+        type=Path,
+    )
+    parser.add_argument("--current-title", required=True)
+    parser.add_argument("--dashboard", required=True, type=Path)
+    parser.add_argument("--page-size", default=100, type=int)
+    parser.add_argument("--output", type=Path)
+    args = parser.parse_args()
+
+    try:
+        result = replace_dashboard(
+            config_path=args.config,
+            current_title=args.current_title,
+            dashboard_path=args.dashboard,
+            page_size=args.page_size,
+        )
+    except HTTPError as exc:
+        body = exc.read().decode("utf-8", errors="replace").strip()
+        suffix = f" body={body}" if body else ""
+        print(
+            f"ThingsBoard dashboard replace failed: HTTP {exc.code}: {exc.reason}{suffix}",
+            file=sys.stderr,
+        )
+        return 1
+    except (URLError, OSError, ValueError) as exc:
+        print(f"ThingsBoard dashboard replace failed: {exc}", file=sys.stderr)
+        return 1
+
+    print(
+        f"{result['action']}: {result['previous_title']} -> {result['title']} "
+        f"[{result['dashboard_id']}]"
+    )
+    if args.output:
+        write_json(args.output, result)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

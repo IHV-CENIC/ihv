@@ -23,7 +23,7 @@ class FileAssignment:
         point_count: Number of GPS points considered for the assignment.
         block_counts: Per-block vote counts accumulated from the GPS track.
         point_blocks: Block label assigned to each sampled GPS point.
-        inferred_from: Optional note describing fallback inference used for the assignment.
+        derived_from_file: Optional sampled-file name used to derive the assignment.
         nearest_block: Closest known block when no dominant assignment is available.
         nearest_block_dist_m: Distance in meters to ``nearest_block`` when computed.
         gps_point: Representative longitude/latitude point for report output.
@@ -34,7 +34,7 @@ class FileAssignment:
     point_count: int
     block_counts: Counter[str]
     point_blocks: list[str]
-    inferred_from: str = ""
+    derived_from_file: str = ""
     nearest_block: str | None = None
     nearest_block_dist_m: float | None = None
     gps_point: tuple[float, float] | None = None

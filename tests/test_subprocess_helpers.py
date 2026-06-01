@@ -13,6 +13,10 @@ import zipfile
 from ihv.subprocess_helpers import run_text_command
 
 
+REPO_ROOT = Path(__file__).resolve().parents[1]
+COMMON_SH = REPO_ROOT / "splat" / "scripts" / "common.sh"
+
+
 def test_run_text_command_uses_text_capture_defaults(monkeypatch):
     """Forward the shared text-capture defaults into ``subprocess.run``."""
     recorded: dict[str, object] = {}
@@ -227,7 +231,7 @@ def test_check_registry_access_uses_shared_runner(monkeypatch, capsys):
 
 def test_common_sh_bootstraps_incluster_kubectl_config(tmp_path: Path, monkeypatch):
     """Bootstrap an in-cluster kubeconfig before copying a secret across namespaces."""
-    common_sh = Path("/Users/josephording/Downloads/ihv/splat/scripts/common.sh")
+    common_sh = COMMON_SH
     serviceaccount_dir = tmp_path / "serviceaccount"
     serviceaccount_dir.mkdir()
     (serviceaccount_dir / "token").write_text("token-value", encoding="utf-8")
@@ -326,7 +330,7 @@ def test_common_sh_bootstraps_incluster_kubectl_config(tmp_path: Path, monkeypat
 
 def test_common_sh_rejects_missing_nerfstudio_permissions(tmp_path: Path, monkeypatch):
     """Emit the permission hint when Nerfstudio submit RBAC is missing."""
-    common_sh = Path("/Users/josephording/Downloads/ihv/splat/scripts/common.sh")
+    common_sh = COMMON_SH
 
     fake_bin = tmp_path / "bin"
     fake_bin.mkdir()
@@ -367,7 +371,7 @@ def test_common_sh_rejects_missing_nerfstudio_permissions(tmp_path: Path, monkey
 
 def test_common_sh_normalizes_s3_prefixes(tmp_path: Path):
     """Normalize leading and trailing slashes in S3-style prefix values."""
-    common_sh = Path("/Users/josephording/Downloads/ihv/splat/scripts/common.sh")
+    common_sh = COMMON_SH
 
     script = f"""
         set -euo pipefail

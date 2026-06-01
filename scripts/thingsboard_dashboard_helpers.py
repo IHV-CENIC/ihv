@@ -1,0 +1,91 @@
+"""Shared helpers for extracting template widgets from ThingsBoard dashboards."""
+
+from __future__ import annotations
+
+from typing import Any
+
+
+def main_layout_from_dashboard(dashboard: dict[str, Any] | None) -> dict[str, Any] | None:
+    """Return the main layout object from a ThingsBoard dashboard export.
+
+    Navigates ``configuration → states → default → layouts → main`` and
+    returns ``None`` when any segment is absent or has an unexpected type.
+    """
+    if not isinstance(dashboard, dict):
+        return None
+    configuration = dashboard.get("configuration")
+    if not isinstance(configuration, dict):
+        return None
+    states = configuration.get("states")
+    if not isinstance(states, dict):
+        return None
+    default_state = states.get("default")
+    if not isinstance(default_state, dict):
+        return None
+    layouts = default_state.get("layouts")
+    if not isinstance(layouts, dict):
+        return None
+    main_layout = layouts.get("main")
+    if not isinstance(main_layout, dict):
+        return None
+    return main_layout
+
+
+def first_widget_payload(configuration: dict[str, Any]) -> tuple[str, dict[str, Any]]:
+    """Return the first widget entry from a template dashboard configuration."""
+    widgets = configuration.get("widgets")
+    if not isinstance(widgets, dict) or not widgets:
+        raise ValueError("Template dashboard has no widgets")
+    widget_id = next(iter(widgets))
+    widget = widgets[widget_id]
+    if not isinstance(widget, dict):
+        raise ValueError("Template widget is not an object")
+    return widget_id, widget
+
+
+def first_layout_payload(configuration: dict[str, Any], widget_id: str) -> dict[str, Any]:
+    """Return the layout metadata corresponding to the template's first widget."""
+    states = configuration.get("states")
+    if not isinstance(states, dict):
+        raise ValueError("Template dashboard has no states")
+    default_state = states.get("default")
+    if not isinstance(default_state, dict):
+        raise ValueError("Template dashboard has no default state")
+    layouts = default_state.get("layouts")
+    if not isinstance(layouts, dict):
+        raise ValueError("Template dashboard has no layouts")
+    main_layout = layouts.get("main")
+    if not isinstance(main_layout, dict):
+        raise ValueError("Template dashboard has no main layout")
+    widgets = main_layout.get("widgets")
+    if not isinstance(widgets, dict):
+        raise ValueError("Template main layout has no widgets")
+    layout = widgets.get(widget_id)
+    if not isinstance(layout, dict):
+        raise ValueError("Template layout for first widget is missing")
+    return layout
+
+
+def first_datasource(widget: dict[str, Any]) -> dict[str, Any]:
+    """Return the first datasource definition from a template widget payload."""
+    config = widget.get("config")
+    if not isinstance(config, dict):
+        raise ValueError("Template widget config is missing")
+    datasources = config.get("datasources")
+    if not isinstance(datasources, list) or not datasources:
+        raise ValueError("Template widget has no datasources")
+    datasource = datasources[0]
+    if not isinstance(datasource, dict):
+        raise ValueError("Template datasource is not an object")
+    return datasource
+
+
+def first_datakey(datasource: dict[str, Any]) -> dict[str, Any]:
+    """Return the first telemetry data-key template from a datasource payload."""
+    data_keys = datasource.get("dataKeys")
+    if not isinstance(data_keys, list) or not data_keys:
+        raise ValueError("Template datasource has no data keys")
+    data_key = data_keys[0]
+    if not isinstance(data_key, dict):
+        raise ValueError("Template data key is not an object")
+    return data_key

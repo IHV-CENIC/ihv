@@ -11,61 +11,36 @@
 # JSON state snapshot under the configured S3 output prefix, making it the manual counterpart to
 # the recurring sorter automation.
 
-NAMESPACE="${NAMESPACE:-ihv-cenic}"
-S3_BUCKET="${S3_BUCKET:-ihv-cenic}"
-CEPHFS_SOURCE_PATH="${CEPHFS_SOURCE_PATH:-IHV_UPLOAD/_unsorted}"
-S3_OUTPUT_PREFIX="${S3_OUTPUT_PREFIX:-_test}"
-SAMPLE_DENSITY="${SAMPLE_DENSITY:-10}"
-FOLDER_DENSITY="${FOLDER_DENSITY:-10}"
-NO_EXIFTOOL="${NO_EXIFTOOL:-0}"
-SORTER_IMAGE="${SORTER_IMAGE:-ihv-sort-unsorted:latest}"
-S3_KMZ_PREFIX="${S3_KMZ_PREFIX:-IHV_UPLOAD/GIS/IHV}"
-
-REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-TEMPLATE="${REPO_ROOT}/mcp/k8s/sort-unsorted-job.yaml"
-SORTER="${REPO_ROOT}/scripts/ihv_sorter/sort_unsorted_media_by_block.py"
-SORTER_HELPER_DIR="${REPO_ROOT}/scripts/ihv_sorter"
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=../mcp/scripts/sort_unsorted_common.sh
-source "${REPO_ROOT}/mcp/scripts/sort_unsorted_common.sh"
+source "${HERE}/../mcp/scripts/sort_unsorted_common.sh"
 
-sort_unsorted_validate_inputs "Job" "${TEMPLATE}" "${SORTER}" "${SORTER_HELPER_DIR}" || exit 1
+sort_unsorted_load_common_env_defaults
+sort_unsorted_require_cmd kubectl || exit 1
+sort_unsorted_resolve_repo_paths "mcp/k8s/sort-unsorted-job.yaml"
 
 # Use one UTC stamp for both the Job and ConfigMap names so the temporary assets are easy to pair
 # during manual cleanup or when inspecting historical one-off runs.
 stamp="$(date -u +%Y%m%d%H%M%S)"
 job_name="ihv-sort-unsorted-${stamp}"
 configmap_name="ihv-sort-unsorted-assets-${stamp}"
-rendered_yaml="$(mktemp)"
-
-cleanup_tmp() {
-  rm -f "${rendered_yaml}"
-}
-trap cleanup_tmp EXIT
 
 echo "Creating ConfigMap ${configmap_name} in namespace ${NAMESPACE}"
-sort_unsorted_build_configmap_args "${SORTER}" "${SORTER_HELPER_DIR}" || exit 1
-configmap_args=("${SORT_UNSORTED_CONFIGMAP_ARGS[@]}")
-
-kubectl -n "${NAMESPACE}" create configmap "${configmap_name}" \
-  "${configmap_args[@]}" \
-  >/dev/null
-
-sed \
-  -e "s/__JOB_NAME__/${job_name}/g" \
-  -e "s/__NAMESPACE__/${NAMESPACE}/g" \
-  -e "s/__ASSET_CONFIGMAP__/${configmap_name}/g" \
-  -e "s|__S3_BUCKET__|${S3_BUCKET}|g" \
-  -e "s|__CEPHFS_SOURCE_PATH__|${CEPHFS_SOURCE_PATH}|g" \
-  -e "s|__S3_OUTPUT_PREFIX__|${S3_OUTPUT_PREFIX}|g" \
-  -e "s|__S3_KMZ_PREFIX__|${S3_KMZ_PREFIX}|g" \
-  -e "s|__SORTER_IMAGE__|${SORTER_IMAGE}|g" \
-  -e "s|__SAMPLE_DENSITY__|${SAMPLE_DENSITY}|g" \
-  -e "s|__FOLDER_DENSITY__|${FOLDER_DENSITY}|g" \
-  -e "s|__NO_EXIFTOOL__|${NO_EXIFTOOL}|g" \
-  "${TEMPLATE}" > "${rendered_yaml}"
+sort_unsorted_prepare_manifest_assets \
+  "Job" \
+  "${SORT_UNSORTED_TEMPLATE_PATH}" \
+  "${SORT_UNSORTED_SORTER_PATH}" \
+  "${SORT_UNSORTED_HELPER_DIR}" \
+  "${NAMESPACE}" \
+  "${configmap_name}" \
+  "create" || exit 1
 
 echo "Creating Job ${job_name}"
-kubectl apply -f "${rendered_yaml}" >/dev/null
+sort_unsorted_apply_rendered_manifest \
+	"${NAMESPACE}" \
+  "${SORT_UNSORTED_TEMPLATE_PATH}" \
+	"JOB_NAME" "${job_name}" \
+  "${SORT_UNSORTED_TEMPLATE_ARGS[@]}"
 
 echo "Job submitted: ${job_name}"
 echo "Waiting for pod to start..."

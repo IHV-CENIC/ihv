@@ -3,53 +3,44 @@
 from __future__ import annotations
 
 import json
-import re
 import subprocess
-from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Callable, Mapping, Sequence
+from typing import Any, Mapping, Sequence
+
+from map.ingestion.metadata_report_files import (
+    CAMERA_SUFFIX_RE as _CAMERA_SUFFIX_RE,
+    FILENAME_DATETIME_RE as _FILENAME_DATETIME_RE,
+    MEDIA_EXTENSIONS,
+    MS_BAND_RE as _MS_BAND_RE,
+    POINT_RE as _POINT_RE,
+    SIDECAR_EXTENSIONS,
+    TEXT_SIDECAR_EXTENSIONS,
+    SidecarLoader,
+    extension as _extension,
+    file_role as _file_role,
+    filename_metadata as _filename_metadata,
+    media_for_sidecar as _media_for_sidecar,
+    media_kind as _media_kind,
+    relative_parent as _relative_parent,
+    sidecar_content_metadata as _sidecar_content_metadata,
+    sidecars_for_media as _sidecars_for_media,
+)
 
 from map.ingestion.s3_scanner import (
     DEFAULT_SORTED_MEDIA_URI,
     ObjectLister,
     SortedMediaObject,
-    list_s3_objects,
     parse_s3_uri,
 )
+from map.ingestion.s3_inventory import list_s3_objects
 from map.ingestion.sorted_paths import parse_sorted_set_path
+from map.ingestion.summary_helpers import sorted_string_counts
 
-MEDIA_EXTENSIONS = {
-    ".dng",
-    ".insv",
-    ".jpeg",
-    ".jpg",
-    ".lrv",
-    ".mov",
-    ".mp4",
-    ".ply",
-    ".tif",
-    ".tiff",
-}
-SIDECAR_EXTENSIONS = {
-    ".csv",
-    ".db",
-    ".gpx",
-    ".json",
-    ".mrk",
-    ".nav",
-    ".obs",
-    ".srt",
-    ".txt",
-    ".xml",
-}
-TEXT_SIDECAR_EXTENSIONS = {".csv", ".gpx", ".json", ".srt", ".txt", ".xml"}
-FILENAME_DATETIME_RE = re.compile(r"(?P<date>20\d{6})[_-]?(?P<time>\d{6})?")
-POINT_RE = re.compile(r"(?:^|_)point(?P<point>\d+)(?:\.|_|$)", re.IGNORECASE)
-MS_BAND_RE = re.compile(r"_MS_(?P<band>G|R|RE|NIR)(?:_|\.|$)", re.IGNORECASE)
-CAMERA_SUFFIX_RE = re.compile(r"_(?P<camera>[DF])(?:_|\.|$)", re.IGNORECASE)
-
-SidecarLoader = Callable[[str, str, str | None, int], str | None]
+CAMERA_SUFFIX_RE = _CAMERA_SUFFIX_RE
+FILENAME_DATETIME_RE = _FILENAME_DATETIME_RE
+MS_BAND_RE = _MS_BAND_RE
+POINT_RE = _POINT_RE
 
 
 @dataclass(frozen=True)
@@ -268,155 +259,27 @@ def _file_record(
         "filename_metadata": _filename_metadata(Path(item.relative_path).name),
     }
     if role == "media":
-        record["sidecar_keys"] = _sidecars_for_media(item, sorted_prefix, sidecar_keys)
+        record["sidecar_keys"] = _sidecars_for_media(
+            item.relative_path,
+            sorted_prefix=sorted_prefix,
+            sidecar_keys=sidecar_keys,
+        )
     elif role == "sidecar":
-        record["paired_media_keys"] = _media_for_sidecar(item, sorted_prefix, media_keys)
+        record["paired_media_keys"] = _media_for_sidecar(
+            item.relative_path,
+            sorted_prefix=sorted_prefix,
+            media_keys=media_keys,
+        )
         if parse_sidecar_content and extension in TEXT_SIDECAR_EXTENSIONS:
             record["sidecar_content_metadata"] = _sidecar_content_metadata(
-                bucket,
-                item.key,
-                endpoint_url,
-                max_sidecar_bytes,
-                sidecar_loader,
-                extension,
+                bucket=bucket,
+                key=item.key,
+                endpoint_url=endpoint_url,
+                max_sidecar_bytes=max_sidecar_bytes,
+                sidecar_loader=sidecar_loader,
+                extension=extension,
             )
     return record
-
-
-def _sidecars_for_media(
-    item: SortedMediaObject,
-    sorted_prefix: str,
-    sidecar_keys: set[str],
-) -> list[str]:
-    """Collect matching sidecar keys for one media object.
-
-    Args:
-        item: Media object to pair with sibling sidecars.
-        sorted_prefix: Root sorted-media prefix.
-        sidecar_keys: Known sidecar keys from the scan.
-
-    Returns:
-        Matching sidecar keys for the media object's stem.
-    """
-
-    parent = _relative_parent(item.relative_path)
-    stem = Path(item.relative_path).stem
-    keys = []
-    for extension in sorted(SIDECAR_EXTENSIONS):
-        for suffix in (extension, extension.upper()):
-            key = f"{sorted_prefix}/{parent}/{stem}{suffix}".strip("/")
-            if key in sidecar_keys:
-                keys.append(key)
-    return keys
-
-
-def _media_for_sidecar(
-    item: SortedMediaObject,
-    sorted_prefix: str,
-    media_keys: set[str],
-) -> list[str]:
-    """Collect matching media keys for one sidecar object.
-
-    Args:
-        item: Sidecar object to pair with sibling media files.
-        sorted_prefix: Root sorted-media prefix.
-        media_keys: Known media keys from the scan.
-
-    Returns:
-        Matching media keys for the sidecar object's stem.
-    """
-
-    parent = _relative_parent(item.relative_path)
-    stem = Path(item.relative_path).stem
-    keys = []
-    for extension in sorted(MEDIA_EXTENSIONS):
-        for suffix in (extension, extension.upper()):
-            key = f"{sorted_prefix}/{parent}/{stem}{suffix}".strip("/")
-            if key in media_keys:
-                keys.append(key)
-    return keys
-
-
-def _sidecar_content_metadata(
-    bucket: str,
-    key: str,
-    endpoint_url: str | None,
-    max_sidecar_bytes: int,
-    sidecar_loader: SidecarLoader,
-    extension: str,
-) -> dict[str, Any]:
-    """Load and summarize parseable text-sidecar content.
-
-    Args:
-        bucket: Bucket containing the sidecar object.
-        key: Object key to inspect.
-        endpoint_url: Optional S3 endpoint override.
-        max_sidecar_bytes: Maximum payload size to load.
-        sidecar_loader: Loader used to fetch text-sidecar payloads.
-        extension: File extension used to select extension-specific metadata.
-
-    Returns:
-        Parsed sidecar metadata or a failure reason when the payload could not be loaded.
-    """
-
-    text = sidecar_loader(bucket, key, endpoint_url, max_sidecar_bytes)
-    if text is None:
-        return {"parsed": False, "reason": "not loaded or exceeded max_sidecar_bytes"}
-    lines = text.splitlines()
-    metadata: dict[str, Any] = {
-        "parsed": True,
-        "line_count": len(lines),
-        "byte_count": len(text.encode("utf-8")),
-    }
-    if extension == ".srt":
-        metadata.update(_srt_metadata(lines))
-    return metadata
-
-
-def _srt_metadata(lines: list[str]) -> dict[str, Any]:
-    """Summarize timestamp markers from SRT subtitle lines.
-
-    Args:
-        lines: Decoded SRT file lines.
-
-    Returns:
-        Timing metadata for the first and last cue plus the total cue count.
-    """
-
-    timing_lines = [line for line in lines if "-->" in line]
-    return {
-        "srt_timing_count": len(timing_lines),
-        "first_timing": timing_lines[0] if timing_lines else None,
-        "last_timing": timing_lines[-1] if timing_lines else None,
-    }
-
-
-def _filename_metadata(file_name: str) -> dict[str, Any]:
-    """Extract structured hints encoded in a media or sidecar file name.
-
-    Args:
-        file_name: Base filename to inspect.
-
-    Returns:
-        Parsed filename metadata such as timestamp tokens, point index, band, and camera
-        suffix.
-    """
-
-    match = FILENAME_DATETIME_RE.search(file_name)
-    metadata: dict[str, Any] = {}
-    if match:
-        metadata["date_token"] = match.group("date")
-        metadata["time_token"] = match.group("time")
-    point = POINT_RE.search(file_name)
-    if point:
-        metadata["point_index"] = int(point.group("point"))
-    band = MS_BAND_RE.search(file_name)
-    if band:
-        metadata["multispectral_band"] = band.group("band").upper()
-    camera = CAMERA_SUFFIX_RE.search(file_name)
-    if camera:
-        metadata["camera_suffix"] = camera.group("camera").upper()
-    return metadata
 
 
 def _summary(files: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
@@ -429,80 +292,12 @@ def _summary(files: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
         A summary block with counts by role, extension, media kind, and linked sidecars.
     """
 
-    by_role = Counter(str(item["role"]) for item in files)
-    by_extension = Counter(str(item["extension"]) for item in files)
-    by_media_kind = Counter(str(item["media_kind"]) for item in files)
     sidecar_link_count = sum(len(item.get("sidecar_keys", [])) for item in files)
     return {
         "file_count": len(files),
         "total_size": sum(int(item["size"]) for item in files),
-        "by_role": dict(sorted(by_role.items())),
-        "by_extension": dict(sorted(by_extension.items())),
-        "by_media_kind": dict(sorted(by_media_kind.items())),
+        "by_role": sorted_string_counts(item["role"] for item in files),
+        "by_extension": sorted_string_counts(item["extension"] for item in files),
+        "by_media_kind": sorted_string_counts(item["media_kind"] for item in files),
         "media_sidecar_link_count": sidecar_link_count,
     }
-
-
-def _relative_parent(relative_path: str) -> str:
-    """Return the normalized parent path for a relative object path.
-
-    Args:
-        relative_path: Relative object path under the sorted-media root.
-
-    Returns:
-        The parent path, or an empty string when the object is at the root.
-    """
-
-    parent = str(Path(relative_path).parent)
-    return "" if parent == "." else parent
-
-
-def _extension(path: str) -> str:
-    """Return the lowercased suffix for a path-like string.
-
-    Args:
-        path: Path string to inspect.
-
-    Returns:
-        The lowercased file suffix, including the leading dot when present.
-    """
-
-    return Path(path).suffix.lower()
-
-
-def _file_role(extension: str) -> str:
-    """Classify a file extension as media, sidecar, or other.
-
-    Args:
-        extension: Lowercased file extension.
-
-    Returns:
-        The normalized file role used by the report.
-    """
-
-    if extension in MEDIA_EXTENSIONS:
-        return "media"
-    if extension in SIDECAR_EXTENSIONS:
-        return "sidecar"
-    return "other"
-
-
-def _media_kind(extension: str) -> str:
-    """Map a file extension to the higher-level media kind used in reports.
-
-    Args:
-        extension: Lowercased file extension.
-
-    Returns:
-        The normalized media kind label.
-    """
-
-    if extension in {".insv", ".lrv", ".mov", ".mp4"}:
-        return "video"
-    if extension in {".dng", ".jpeg", ".jpg"}:
-        return "image"
-    if extension in {".tif", ".tiff"}:
-        return "raster"
-    if extension == ".ply":
-        return "point_cloud"
-    return "metadata"

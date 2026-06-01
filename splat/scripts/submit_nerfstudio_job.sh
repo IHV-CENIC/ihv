@@ -67,15 +67,16 @@ nerfstudio_helper_script="${root}/images/splat-trainer/nerfstudio_helpers.sh"
 
 # Package the exact runner/helper scripts into a ConfigMap so the in-cluster Job executes the same
 # checked-in shell logic the operator reviewed locally, not whatever might already be baked into an image.
-kubectl -n "${K8S_NAMESPACE}" create configmap "${assets_configmap}" \
+apply_file_configmap \
+	"${K8S_NAMESPACE}" \
+	"${assets_configmap}" \
 	--from-file=run_nerfstudio_standalone.sh="${runner_script}" \
 	--from-file=pipeline_common.sh="${pipeline_common_script}" \
-	--from-file=nerfstudio_helpers.sh="${nerfstudio_helper_script}" \
-	--dry-run=client -o yaml | kubectl -n "${K8S_NAMESPACE}" apply -f - >/dev/null
+	--from-file=nerfstudio_helpers.sh="${nerfstudio_helper_script}"
 
 # Delete any prior Job with the same deterministic name before apply so a rerun refreshes the
 # pod spec and reuses the same correlated Job/ConfigMap naming without an immutable-field error.
-kubectl -n "${K8S_NAMESPACE}" delete job "${job_name}" --ignore-not-found >/dev/null
+delete_k8s_job_if_present "${K8S_NAMESPACE}" "${job_name}"
 
 # The rendered Job consumes the run token both for the object-storage prefixes and the Kubernetes
 # object names, keeping bucket outputs, ConfigMaps, and Job logs correlated.

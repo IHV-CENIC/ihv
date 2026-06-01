@@ -42,6 +42,45 @@ def test_extract_sidecar_points_parses_uppercase_srt_sidecar(tmp_path: Path) -> 
     assert points[0] == (-122.4001, 38.5001)
 
 
+def test_extract_sidecar_points_parses_short_label_srt_sidecar(tmp_path: Path) -> None:
+    """Keep the sorter-sidecar parser's short `lat` and `lon` labels supported."""
+    srt = tmp_path / "DJI_20260325121532_0001_D_point0.srt"
+    srt.write_text("1\n00:00:00,000 --> 00:00:00,033\n[lat: 38.5001] [lon: -122.4001]\n")
+    video = tmp_path / "DJI_20260325121532_0001_D_point0.MP4"
+    video.write_bytes(b"")
+
+    points = gps_sidecar.extract_sidecar_points(video)
+
+    assert points == [(-122.4001, 38.5001)]
+
+
+def test_extract_sidecar_points_parses_short_key_csv_sidecar(tmp_path: Path) -> None:
+    """Keep the sorter-sidecar parser's short `lat` and `lon` CSV headers supported."""
+    csv_sidecar = tmp_path / "DJI_20260325121532_0001_D_point0.csv"
+    csv_sidecar.write_text("time,lat,lon\n0,38.5001,-122.4001\n")
+    video = tmp_path / "DJI_20260325121532_0001_D_point0.MP4"
+    video.write_bytes(b"")
+
+    points = gps_sidecar.extract_sidecar_points(video)
+
+    assert points == [(-122.4001, 38.5001)]
+
+
+def test_extract_sidecar_points_parses_gpx_sidecar(tmp_path: Path) -> None:
+    """Parse GPS points from a GPX sidecar next to a media file."""
+    gpx = tmp_path / "DJI_20260325121532_0001_D_point0.gpx"
+    gpx.write_text(
+        "<gpx><trk><trkseg><trkpt lat=\"38.5001\" lon=\"-122.4001\" />"
+        "</trkseg></trk></gpx>"
+    )
+    video = tmp_path / "DJI_20260325121532_0001_D_point0.MP4"
+    video.write_bytes(b"")
+
+    points = gps_sidecar.extract_sidecar_points(video)
+
+    assert points == [(-122.4001, 38.5001)]
+
+
 def test_ensure_s3_media_local_downloads_uppercase_srt_sidecar(
     tmp_path: Path, monkeypatch
 ) -> None:
@@ -61,6 +100,7 @@ def test_ensure_s3_media_local_downloads_uppercase_srt_sidecar(
     downloaded: list[str] = []
 
     def fake_download(s3ctx: S3Context, rel_posix: str) -> Path:
+        """Materialize a downloaded sidecar file inside the temporary S3-localization root."""
         local = temp_root / rel_posix
         local.parent.mkdir(parents=True, exist_ok=True)
         local.write_text("[latitude: 38.5001] [longitude: -122.4001]\n")
@@ -98,6 +138,7 @@ def test_exiftool_points_keeps_video_gps_points_when_exiftool_warns(monkeypatch)
     def fake_run_text_command(
         args: list[str], **kwargs: object
     ) -> subprocess.CompletedProcess[str]:
+        """Simulate exiftool returning GPS points with a warning-only exit code."""
         recorded["args"] = args
         recorded["kwargs"] = list(kwargs.keys())
         return subprocess.CompletedProcess(
@@ -132,6 +173,7 @@ def test_exiftool_points_omits_embedded_track_flag_for_stills(monkeypatch) -> No
     def fake_run_text_command(
         args: list[str], **kwargs: object
     ) -> subprocess.CompletedProcess[str]:
+        """Simulate a clean still-image exiftool run with one GPS point."""
         recorded["args"] = args
         recorded["kwargs"] = list(kwargs.keys())
         return subprocess.CompletedProcess(
@@ -199,6 +241,7 @@ def test_first_file_gps_point_downloads_s3_srt_and_returns_first_point(
     key_set = {srt_key}
 
     def fake_download(s3ctx: S3Context, rel_posix: str) -> Path:
+        """Materialize a downloaded S3 sidecar containing one GPS-bearing subtitle frame."""
         local = temp_root / rel_posix
         local.parent.mkdir(parents=True, exist_ok=True)
         local.write_text(
@@ -290,7 +333,7 @@ def test_exiftool_points_uses_lrv_proxy_for_insv_on_network_path(
     tmp_path: Path, monkeypatch
 ) -> None:
     """For .insv on a network path, exiftool receives the .lrv proxy, not the .insv."""
-    recorded: dict[str, object] = {}
+    recorded: dict[str, list[str]] = {}
     insv = tmp_path / "VID_20250826_120921_00_001.insv"
     insv.write_bytes(b"\x00fake insv data")
     lrv = tmp_path / "LRV_20250826_120921_01_001.lrv"
@@ -299,6 +342,7 @@ def test_exiftool_points_uses_lrv_proxy_for_insv_on_network_path(
     def fake_run_text_command(
         args: list[str], **kwargs: object
     ) -> subprocess.CompletedProcess[str]:
+        """Simulate exiftool reading GPS data from a temporary local proxy file."""
         recorded["args"] = list(args)
         return subprocess.CompletedProcess(args, 0, stdout="38.5001,-122.4001\n", stderr="")
 
@@ -308,7 +352,7 @@ def test_exiftool_points_uses_lrv_proxy_for_insv_on_network_path(
     points = gps_sidecar.exiftool_points("exiftool", insv, sample_every=1, max_points=0)
 
     assert points == [(-122.4001, 38.5001)]
-    used_path = Path(recorded["args"][-1])  # type: ignore[index]
+    used_path = Path(recorded["args"][-1])
     assert used_path.suffix == ".lrv", "Should have used the .lrv proxy, not the .insv"
     assert used_path != lrv, "Should be a temp copy, not the original .lrv path"
     assert not used_path.exists(), "Temp file should be cleaned up"
@@ -318,13 +362,14 @@ def test_exiftool_points_uses_temp_copy_for_video_on_network_path(
     tmp_path: Path, monkeypatch
 ) -> None:
     """Video files on network mounts are copied locally before exiftool runs."""
-    recorded: dict[str, object] = {}
+    recorded: dict[str, list[str]] = {}
     video_file = tmp_path / "DJI_0001.mp4"
     video_file.write_bytes(b"\x00fake video data")
 
     def fake_run_text_command(
         args: list[str], **kwargs: object
     ) -> subprocess.CompletedProcess[str]:
+        """Simulate exiftool reading GPS data from a temp-copied network video file."""
         recorded["args"] = list(args)
         return subprocess.CompletedProcess(args, 0, stdout="38.5001,-122.4001\n", stderr="")
 
@@ -334,7 +379,7 @@ def test_exiftool_points_uses_temp_copy_for_video_on_network_path(
     points = gps_sidecar.exiftool_points("exiftool", video_file, sample_every=1, max_points=0)
 
     assert points == [(-122.4001, 38.5001)]
-    used_path = Path(recorded["args"][-1])  # type: ignore[index]
+    used_path = Path(recorded["args"][-1])
     assert used_path != video_file, "Expected a temp-copy path, not the original network path"
     assert used_path.suffix == ".mp4", "Temp copy should preserve the original extension"
     assert not used_path.exists(), "Temp file should be cleaned up after exiftool returns"
@@ -344,13 +389,14 @@ def test_exiftool_points_skips_temp_copy_for_video_on_local_path(
     tmp_path: Path, monkeypatch
 ) -> None:
     """Video files on local mounts are passed directly to exiftool."""
-    recorded: dict[str, object] = {}
+    recorded: dict[str, list[str]] = {}
     video_file = tmp_path / "DJI_0001.mp4"
     video_file.write_bytes(b"\x00fake video data")
 
     def fake_run_text_command(
         args: list[str], **kwargs: object
     ) -> subprocess.CompletedProcess[str]:
+        """Simulate exiftool reading GPS data directly from a local video path."""
         recorded["args"] = list(args)
         return subprocess.CompletedProcess(args, 0, stdout="38.5001,-122.4001\n", stderr="")
 

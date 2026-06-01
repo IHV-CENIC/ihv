@@ -14,24 +14,12 @@ set -euo pipefail
 #   LOCAL_INPUT_DIR, NS_DATASET_DIR, NS_OUTPUT_DIR, NS_LOGS_DIR, STATUS_FILE
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-# Prefer the ConfigMap-mounted helper assets when the Job injects them beside this runner, but
-# keep a repo-checkout fallback so the same script can still run directly during local debugging.
-asset_dir="${NERFSTUDIO_ASSET_DIR:-${script_dir}}"
-pipeline_common_path="${asset_dir}/pipeline_common.sh"
-nerfstudio_helper_path="${asset_dir}/nerfstudio_helpers.sh"
+pipeline_common_path="${script_dir}/pipeline_common.sh"
+nerfstudio_helper_path="${script_dir}/nerfstudio_helpers.sh"
 
-if [[ ! -f "${pipeline_common_path}" ]]; then
-	# Support direct local execution from the repo checkout as well as ConfigMap-mounted execution
-	# inside the Job, where the helper assets live beside this runner script.
-	pipeline_common_path="${script_dir}/../images/splat-trainer/pipeline_common.sh"
-fi
-if [[ ! -f "${nerfstudio_helper_path}" ]]; then
-	nerfstudio_helper_path="${script_dir}/../images/splat-trainer/nerfstudio_helpers.sh"
-fi
-
-# shellcheck source=../images/splat-trainer/pipeline_common.sh
+# shellcheck source=./pipeline_common.sh
 source "${pipeline_common_path}"
-# shellcheck source=../images/splat-trainer/nerfstudio_helpers.sh
+# shellcheck source=./nerfstudio_helpers.sh
 source "${nerfstudio_helper_path}"
 
 STATUS_FILE="${STATUS_FILE:-/status/train.status}"

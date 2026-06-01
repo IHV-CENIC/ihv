@@ -20,6 +20,7 @@ from map.ingestion.stac import (
     dataset_to_stac_item,
     initial_stac_collections,
     search_feature_collection,
+    stac_collection_id,
 )
 from map.ingestion.store import CatalogStore
 
@@ -37,7 +38,7 @@ def register_dataset(metadata: Mapping[str, Any], store: CatalogStore) -> Datase
     record = validate_dataset_record(metadata)
     enriched = dict(record.to_dict())
     enriched.setdefault("ihv_storage_prefix", dataset_storage_prefix(record))
-    enriched.setdefault("stac_collection_id", _collection_id(record))
+    enriched.setdefault("stac_collection_id", stac_collection_id(record))
     enriched.setdefault("stac_item_id", record.dataset_id)
     saved_record = validate_dataset_record(enriched)
     store.save_dataset(saved_record)
@@ -190,19 +191,6 @@ def _write_stac_snapshot(store: CatalogStore, record: DatasetRecord) -> None:
             products=store.load_products(record.dataset_id),
         )
     )
-
-
-def _collection_id(record: DatasetRecord) -> str:
-    """Return the STAC collection identifier implied by a dataset record.
-
-    Args:
-        record: Dataset record to convert into a STAC item.
-
-    Returns:
-        The collection identifier chosen by ``dataset_to_stac_item``.
-    """
-
-    return dataset_to_stac_item(record)["collection"]
 
 
 def _append_review_notes(metadata: dict[str, Any], reasons: tuple[str, ...]) -> None:

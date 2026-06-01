@@ -21,37 +21,33 @@ set -euo pipefail
 # - lists/dicts are serialized to JSON strings
 # - if override=1, YAML values replace already-exported environment variables
 load_yaml_env() {
-	local config_path="$1"
-	local override="${2:-0}"
+    local config_path="$1"
+    local override="${2:-0}"
 
-	if [[ -z "${config_path}" ]]; then
-		return 0
-	fi
-	if [[ ! -f "${config_path}" ]]; then
-		echo "Config file not found: ${config_path}" >&2
-        # The Python helper emits fully shell-quoted export statements, so one eval cleanly imports
-        # the selected YAML values into the current shell context.
+    if [[ -z "${config_path}" ]]; then
+        return 0
+    fi
+    if [[ ! -f "${config_path}" ]]; then
+        echo "Config file not found: ${config_path}" >&2
+        return 1
+    fi
 
-	local python_bin="${PYTHON_BIN:-python3}"
-	if ! command -v "${python_bin}" >/dev/null 2>&1; then
-		echo "Missing python3; cannot load YAML config." >&2
-		return 2
-	fi
+    local python_bin="${PYTHON_BIN:-python3}"
+    if ! command -v "${python_bin}" >/dev/null 2>&1; then
+        echo "Missing python3; cannot load YAML config." >&2
+        return 2
+    fi
 
-	local exports
-	exports="$("${python_bin}" - "${config_path}" "${override}" <<'PY'
+    local exports
+    exports="$(${python_bin} - "${config_path}" "${override}" <<'PY'
 import json
 import os
 import shlex
 import sys
+import yaml
 
 path = sys.argv[1]
 override = sys.argv[2] == "1"
-
-try:
-    import yaml
-except Exception as exc:
-    raise SystemExit("Missing PyYAML. Install with: pip install pyyaml") from exc
 
 with open(path, "r", encoding="utf-8") as f:
     data = yaml.safe_load(f) or {}
@@ -86,9 +82,29 @@ print("\n".join(lines))
 PY
 )"
 
-	if [[ -n "${exports}" ]]; then
-        # The Python helper emits fully shell-quoted export statements, so one eval cleanly imports the
-        # selected YAML values into the current shell context.
-		eval "${exports}"
-	fi
+    if [[ -n "${exports}" ]]; then
+        # The Python helper emits fully shell-quoted export statements, so one eval cleanly imports
+        # the selected YAML values into the current shell context.
+        eval "${exports}"
+    fi
+}
+
+# load_yaml_env_if_present loads one YAML config when it exists, otherwise emits a warning.
+# Args:
+#   $1: YAML config path
+#   $2: Optional override flag; set to 1 to let YAML replace existing shell exports.
+#   $3: Optional config label used in the warning message.
+load_yaml_env_if_present() {
+    local config_path="$1"
+    local override="${2:-0}"
+    local config_label="${3:-config}"
+
+    if [[ -z "${config_path}" ]]; then
+        return 0
+    fi
+    if [[ -f "${config_path}" ]]; then
+        load_yaml_env "${config_path}" "${override}"
+    else
+        echo "WARN: ${config_label} config not found at ${config_path}" >&2
+    fi
 }

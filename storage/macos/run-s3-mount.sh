@@ -1,13 +1,17 @@
 #!/usr/bin/env bash
 # Mount s3://ihv-s3 at /Volumes/ihv-s3 (r/w) via rclone.
 #
-# Called by the com.ihv.s3-mount LaunchAgent.  Credentials and mount
-# configuration are sourced from ~/.config/ihv/upload.env.
+# Called by the com.ihv.s3-mount LaunchAgent. Credentials and mount configuration are sourced
+# from ~/.config/ihv/upload.env.
 # This wrapper intentionally keeps the rclone remote ephemeral: the LaunchAgent reads current env
 # values on each start instead of depending on a persistent rclone.conf entry.
 #
 # Usage:
 #   launchctl kickstart -k gui/$(id -u)/com.ihv.s3-mount
+#
+# Installer entrypoints:
+#   storage/macos/install_s3_mount.sh
+#   storage/macos/install.sh --only-s3-mount --install-rclone
 #
 # Exit codes:
 #   1: rclone is missing, the mountpoint cannot be prepared, or the mount command fails.
@@ -53,7 +57,8 @@ if [[ ! -d "${MOUNT_POINT}" ]]; then
 		# launchd runs without elevated privileges, so a missing /Volumes mount point must be created
 		# ahead of time by the installer or one manual sudo provisioning step.
         echo "Mount point ${MOUNT_POINT} is missing and launchd cannot create it under /Volumes without prior provisioning." >&2
-        echo "Run storage/macos/install.sh again or create it once with:" >&2
+        echo "Run storage/macos/install_s3_mount.sh again, or create it once with:" >&2
+        echo "  storage/macos/install.sh --only-s3-mount --install-rclone" >&2
         echo "  sudo mkdir -p \"${MOUNT_POINT}\" && sudo chown \"${USER_NAME}:${GROUP_NAME}\" \"${MOUNT_POINT}\"" >&2
         exit 1
     else

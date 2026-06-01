@@ -167,24 +167,16 @@ run_nerfstudio() {
 
 	if [[ -n "$checkpoint_interval" && "$checkpoint_interval" != "0" ]]; then
 		log "Enabling periodic checkpoints: interval=${checkpoint_interval}, max_num=${max_checkpoints}"
-		# Nerfstudio CLI flag names have changed across versions. Detect supported options.
-		# We intentionally probe help output once to keep the runtime behavior compatible.
+		# NERFSTUDIO_GIT_REF is intentionally overrideable at build time, and different refs expose
+		# different checkpoint flag spellings. Probe help output once so the runtime selects the
+		# flags supported by the current ns-train build.
 		local help_out
 		help_out="$(ns_train "$ns_method" --help 2>&1 || true)"
 
-		if echo "$help_out" | grep -q -- "--steps-per-save"; then
-			checkpoint_args+=("--steps-per-save" "$checkpoint_interval")
-			if echo "$help_out" | grep -q -- "--max-num-checkpoints"; then
-				checkpoint_args+=("--max-num-checkpoints" "$max_checkpoints")
-			elif echo "$help_out" | grep -q -- "--logging.max-num-checkpoints"; then
-				checkpoint_args+=("--logging.max-num-checkpoints" "$max_checkpoints")
-			fi
-		elif echo "$help_out" | grep -q -- "--logging.steps-per-save"; then
-			checkpoint_args+=("--logging.steps-per-save" "$checkpoint_interval")
-			if echo "$help_out" | grep -q -- "--logging.max-num-checkpoints"; then
-				checkpoint_args+=("--logging.max-num-checkpoints" "$max_checkpoints")
-			fi
-		else
+		mapfile -t checkpoint_args < <(
+			resolve_nerfstudio_checkpoint_args "$help_out" "$checkpoint_interval" "$max_checkpoints"
+		)
+		if [[ ${#checkpoint_args[@]} -eq 0 ]]; then
 			log "WARNING: could not detect a checkpoint flag in ns-train help; proceeding without periodic saves"
 			checkpoint_args=()
 		fi

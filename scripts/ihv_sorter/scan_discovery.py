@@ -9,14 +9,10 @@ from __future__ import annotations
 import os
 import subprocess
 from pathlib import Path
-from importlib import import_module
 
 from ihv.subprocess_helpers import run_text_command
 from .models import MediaSet, S3Context
-
-# Load the sibling discovery helpers through the package loader so this module remains
-# importable under the path-based test harness used in this repository.
-SCAN_DISCOVERY_SOURCES = import_module("ihv_sorter.scan_discovery_sources")
+from . import scan_discovery_sources as SCAN_DISCOVERY_SOURCES
 
 IMAGE_EXTS = SCAN_DISCOVERY_SOURCES.IMAGE_EXTS
 MEDIA_EXTS = SCAN_DISCOVERY_SOURCES.MEDIA_EXTS

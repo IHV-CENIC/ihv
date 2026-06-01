@@ -6,29 +6,19 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Any, Iterable, Mapping
 
+from map.ingestion.bbox_helpers import normalize_bbox as _normalize_bbox_value
 from map.ingestion.contracts import ALLOWED_ASSET_CLASSES, DatasetRecord, ValidationError
+from map.ingestion.stac_serialization import (
+    STAC_VERSION,
+    dataset_to_stac_item,
+    infer_scale,
+    initial_stac_collections as _initial_stac_collections,
+    stac_collection_id as _stac_collection_id,
+)
+from map.ingestion.value_helpers import optional_str
 
-STAC_VERSION = "1.0.0"
-
-ASSET_CLASS_COLLECTIONS = {
-    "i360_row_video": "ihv-i360-row-video",
-    "drone_rgb_image": "ihv-drone-rgb-imagery",
-    "drone_rgb_video": "ihv-drone-rgb-video",
-    "drone_multispectral": "ihv-drone-multispectral",
-    "sensor_timeseries": "ihv-sensor-timeseries",
-    "derived_raster": "ihv-derived-rasters",
-    "derived_3d_asset": "ihv-derived-3d-assets",
-}
-
-COLLECTION_TITLES = {
-    "i360_row_video": "IHV Insta360 Row Video",
-    "drone_rgb_image": "IHV Drone RGB Imagery",
-    "drone_rgb_video": "IHV Drone RGB Video",
-    "drone_multispectral": "IHV Drone Multispectral",
-    "sensor_timeseries": "IHV Sensor Time-Series References",
-    "derived_raster": "IHV Derived Rasters",
-    "derived_3d_asset": "IHV Derived 3D Assets",
-}
+initial_stac_collections = _initial_stac_collections
+stac_collection_id = _stac_collection_id
 
 CATALOG_SEARCH_FIELDS = (
     "start_time",
@@ -98,97 +88,16 @@ class CatalogSearchQuery:
         ):
             raise ValidationError("asset_class is not allowed for map catalog search")
         return cls(
-            start_time=_optional_str(data["start_time"]),
-            end_time=_optional_str(data["end_time"]),
+            start_time=optional_str(data["start_time"]),
+            end_time=optional_str(data["end_time"]),
             bbox=bbox,
-            block_id=_optional_str(data["block_id"]),
-            asset_class=_optional_str(data["asset_class"]),
-            modality=_optional_str(data["modality"]),
-            source=_optional_str(data["source"]),
-            scale=_optional_str(data["scale"]),
-            processing_state=_optional_str(data["processing_state"]),
+            block_id=optional_str(data["block_id"]),
+            asset_class=optional_str(data["asset_class"]),
+            modality=optional_str(data["modality"]),
+            source=optional_str(data["source"]),
+            scale=optional_str(data["scale"]),
+            processing_state=optional_str(data["processing_state"]),
         )
-
-
-def initial_stac_collections() -> list[dict[str, Any]]:
-    """Return the initial STAC collection structure for IHV map asset classes.
-
-    Returns:
-        Collection payloads keyed by the supported map asset classes.
-    """
-
-    return [
-        _collection(asset_class, collection_id)
-        for asset_class, collection_id in ASSET_CLASS_COLLECTIONS.items()
-    ]
-
-
-def stac_collection_id(record: DatasetRecord) -> str:
-    """Return the STAC collection ID for a dataset record.
-
-    Args:
-        record: Dataset record to map into a STAC collection.
-
-    Returns:
-        Collection identifier associated with the record's asset class.
-    """
-
-    return ASSET_CLASS_COLLECTIONS[record.asset_class]
-
-
-def dataset_to_stac_item(
-    record: DatasetRecord,
-    *,
-    attached_assets: Iterable[Mapping[str, Any]] = (),
-    products: Iterable[Mapping[str, Any]] = (),
-) -> dict[str, Any]:
-    """Convert a validated dataset record to a STAC Item-like feature.
-
-    Args:
-        record: Validated dataset record to serialize.
-        attached_assets: Optional attached source assets for the dataset.
-        products: Optional processed-product assets for the dataset.
-
-    Returns:
-        STAC Item-like feature payload for the dataset.
-    """
-
-    data = record.to_dict()
-    bbox = _normalize_bbox(data.get("bbox"))
-    properties = {
-        "datetime": _single_datetime(data),
-        "start_datetime": data["capture_start"],
-        "end_datetime": data["capture_end"],
-        "ihv:asset_class": data["asset_class"],
-        "ihv:block_id": data.get("block_id"),
-        "ihv:dataset_id": data["dataset_id"],
-        "ihv:modality": data["modality"],
-        "ihv:processing_state": data["processing_state"],
-        "ihv:scale": data.get("scale") or infer_scale(record),
-        "ihv:source": data["source"],
-    }
-    optional_fields = (
-        "assignment_confidence",
-        "device_id",
-        "processed_date",
-        "route_id",
-        "storage_uri",
-    )
-    for field in optional_fields:
-        if data.get(field):
-            properties[f"ihv:{field}"] = data[field]
-
-    return {
-        "type": "Feature",
-        "stac_version": STAC_VERSION,
-        "id": record.dataset_id,
-        "collection": stac_collection_id(record),
-        "bbox": list(bbox) if bbox else None,
-        "geometry": _bbox_geometry(bbox),
-        "properties": properties,
-        "links": _item_links(record),
-        "assets": _stac_assets(record, attached_assets, products),
-    }
 
 
 def search_feature_collection(
@@ -255,154 +164,6 @@ def matches_catalog_query(record: DatasetRecord, query: CatalogSearchQuery) -> b
     return True
 
 
-def infer_scale(record: DatasetRecord) -> str:
-    """Infer the map scale for a dataset until records carry explicit scale.
-
-    Args:
-        record: Dataset record whose spatial scope should be inferred.
-
-    Returns:
-        Best-effort scale label for the dataset.
-    """
-
-    if record.asset_class == "sensor_timeseries":
-        return "point"
-    if record.block_id:
-        return "block"
-    if record.data.get("bbox"):
-        return "multi_block"
-    return "global"
-
-
-def _single_datetime(data: Mapping[str, Any]) -> str | None:
-    """Return a single STAC datetime when capture start and end match.
-
-    Args:
-        data: Dataset payload containing capture timestamps.
-
-    Returns:
-        Single capture timestamp, or ``None`` when the interval spans multiple times.
-    """
-
-    if data["capture_start"] == data["capture_end"]:
-        return str(data["capture_start"])
-    return None
-
-
-def _collection(asset_class: str, collection_id: str) -> dict[str, Any]:
-    """Build one STAC collection payload for an asset class.
-
-    Args:
-        asset_class: Asset-class key used in the catalog.
-        collection_id: Stable STAC collection identifier.
-
-    Returns:
-        STAC collection payload for the asset class.
-    """
-
-    return {
-        "type": "Collection",
-        "stac_version": STAC_VERSION,
-        "id": collection_id,
-        "title": COLLECTION_TITLES[asset_class],
-        "description": f"Catalog collection for {COLLECTION_TITLES[asset_class]}.",
-        "license": "proprietary",
-        "extent": {
-            "spatial": {"bbox": [[-180.0, -90.0, 180.0, 90.0]]},
-            "temporal": {"interval": [[None, None]]},
-        },
-        "links": [],
-        "summaries": {"ihv:asset_class": [asset_class]},
-    }
-
-
-def _item_links(record: DatasetRecord) -> list[dict[str, str]]:
-    """Build the minimal link set for a STAC item.
-
-    Args:
-        record: Dataset record being serialized.
-
-    Returns:
-        Link payloads relating the item back to its collection.
-    """
-
-    collection_id = stac_collection_id(record)
-    return [
-        {
-            "rel": "collection",
-            "type": "application/json",
-            "href": f"../collections/{collection_id}.json",
-        }
-    ]
-
-
-def _stac_assets(
-    record: DatasetRecord,
-    attached_assets: Iterable[Mapping[str, Any]],
-    products: Iterable[Mapping[str, Any]],
-) -> dict[str, dict[str, Any]]:
-    """Build the STAC asset map for a dataset item.
-
-    Args:
-        record: Dataset record providing the primary storage URI.
-        attached_assets: Attached source assets saved for the dataset.
-        products: Processed-product assets saved for the dataset.
-
-    Returns:
-        Asset mapping suitable for the STAC item payload.
-    """
-
-    assets = {
-        "data": {
-            "href": str(record.data["storage_uri"]),
-            "roles": ["data"],
-            "title": "Dataset storage URI",
-        }
-    }
-    for attached_asset in attached_assets:
-        asset_id = str(attached_asset["asset_id"])
-        assets[asset_id] = {
-            "href": str(attached_asset["asset_uri"]),
-            "roles": [str(attached_asset.get("role", "data"))],
-            "title": asset_id,
-        }
-    for product in products:
-        product_name = str(product["product_name"])
-        assets[product_name] = {
-            "href": str(product["asset_uri"]),
-            "roles": ["derived"],
-            "title": product_name,
-        }
-    return assets
-
-
-def _bbox_geometry(bbox: tuple[float, float, float, float] | None) -> dict[str, Any] | None:
-    """Convert a bounding box into polygon geometry.
-
-    Args:
-        bbox: Optional bounding box expressed as ``(minx, miny, maxx, maxy)``.
-
-    Returns:
-        Polygon geometry for the bounding box, or ``None`` when no bbox exists.
-    """
-
-    if bbox is None:
-        return None
-    minx, miny, maxx, maxy = bbox
-    return {
-        "type": "Polygon",
-        "coordinates": [
-            [
-                [minx, miny],
-                [maxx, miny],
-                [maxx, maxy],
-                [minx, maxy],
-                [minx, miny],
-            ]
-        ],
-    }
-
-
 def _time_ranges_overlap(record: DatasetRecord, query: CatalogSearchQuery) -> bool:
     """Return whether a record capture range overlaps a query time window.
 
@@ -462,16 +223,10 @@ def _normalize_bbox(value: Any) -> tuple[float, float, float, float] | None:
         ValidationError: If the bbox is not a four-number sequence or has inverted bounds.
     """
 
-    if value is None:
-        return None
-    if not isinstance(value, list | tuple) or len(value) != 4:
-        raise ValidationError("bbox must be null or a four-number list")
-    minx, miny, maxx, maxy = (float(item) for item in value)
-    bbox: tuple[float, float, float, float] = (minx, miny, maxx, maxy)
-    minx, miny, maxx, maxy = bbox
-    if minx > maxx or miny > maxy:
-        raise ValidationError("bbox min values must be less than or equal to max values")
-    return bbox
+    try:
+        return _normalize_bbox_value(value, validate_bounds=True)
+    except ValueError as exc:
+        raise ValidationError(str(exc)) from exc
 
 
 def _parse_time(value: str, field: str) -> datetime:
@@ -529,14 +284,3 @@ def _query_payload(query: CatalogSearchQuery) -> dict[str, Any]:
     return payload
 
 
-def _optional_str(value: Any) -> str | None:
-    """Return a stringified value when it is present.
-
-    Args:
-        value: Raw optional value.
-
-    Returns:
-        Stringified value, or ``None`` when the input is missing.
-    """
-
-    return str(value) if value is not None else None

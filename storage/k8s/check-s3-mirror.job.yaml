@@ -1,0 +1,27 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: check-s3-mirror
+  namespace: ihv-cenic
+spec:
+  template:
+    spec:
+      containers:
+      - name: tools
+        image: public.ecr.aws/aws-cli/aws-cli:2.15.57
+        command: ['aws', 's3', 'ls', 's3://ihv-cenic/IHV_UPLOAD/']
+        env:
+        - name: AWS_ACCESS_KEY_ID
+          valueFrom: { secretKeyRef: { name: s3-credentials, key: AWS_ACCESS_KEY_ID } }
+        - name: AWS_SECRET_ACCESS_KEY
+          valueFrom: { secretKeyRef: { name: s3-credentials, key: AWS_SECRET_ACCESS_KEY } }
+        - name: AWS_ENDPOINT_URL
+          valueFrom: { secretKeyRef: { name: s3-credentials, key: S3_ENDPOINT_URL } }
+        resources:
+          requests:
+            cpu: 100m
+            memory: 128Mi
+          limits:
+            cpu: 100m
+            memory: 128Mi
+      restartPolicy: Never

@@ -9,32 +9,12 @@ Sidecar file discovery and exiftool extraction live in ``gps_sidecar``.
 
 from __future__ import annotations
 
-import csv
-import re
-import xml.etree.ElementTree as ET
 from pathlib import Path
-from typing import SupportsFloat
-
-
-def append_point(
-    points: list[tuple[float, float]],
-    *,
-    lat_raw: str | SupportsFloat,
-    lon_raw: str | SupportsFloat,
-) -> None:
-    """Append one point when the raw coordinate values are parseable.
-
-    Args:
-        points: Mutable point list to extend.
-        lat_raw: Raw latitude value.
-        lon_raw: Raw longitude value.
-    """
-    try:
-        lat = float(lat_raw)
-        lon = float(lon_raw)
-    except (TypeError, ValueError):
-        return
-    points.append((lon, lat))
+from map.ingestion.unsorted_intake_sidecar_gps import (
+    parse_csv_points_text,
+    parse_gpx_points_text,
+    parse_labeled_or_pair_points,
+)
 
 
 def parse_gpx_points(path: Path) -> list[tuple[float, float]]:
@@ -47,33 +27,10 @@ def parse_gpx_points(path: Path) -> list[tuple[float, float]]:
         Parsed ``(lon, lat)`` points, or an empty list when parsing fails.
     """
     try:
-        tree = ET.parse(path)
-    except ET.ParseError:
+        text = path.read_text(encoding="utf-8", errors="replace")
+    except OSError:
         return []
-
-    points: list[tuple[float, float]] = []
-    for elem in tree.iter():
-        tag = elem.tag.lower()
-        if not (tag.endswith("trkpt") or tag.endswith("wpt") or tag.endswith("rtept")):
-            continue
-        lat_raw = elem.attrib.get("lat")
-        lon_raw = elem.attrib.get("lon")
-        if not lat_raw or not lon_raw:
-            continue
-        append_point(points, lat_raw=lat_raw, lon_raw=lon_raw)
-    return points
-
-
-def _norm_key(value: str) -> str:
-    """Normalize a CSV field name for coordinate lookup.
-
-    Args:
-        value: Raw CSV field name.
-
-    Returns:
-        The normalized lookup key.
-    """
-    return value.strip().lower().replace("_", "")
+    return parse_gpx_points_text(text)
 
 
 def parse_csv_points(path: Path) -> list[tuple[float, float]]:
@@ -85,28 +42,15 @@ def parse_csv_points(path: Path) -> list[tuple[float, float]]:
     Returns:
         Parsed ``(lon, lat)`` points, or an empty list when parsing fails.
     """
-    points: list[tuple[float, float]] = []
     try:
-        with path.open("r", encoding="utf-8", errors="replace", newline="") as handle:
-            reader = csv.DictReader(handle)
-            if not reader.fieldnames:
-                return []
-            key_map = {_norm_key(name): name for name in reader.fieldnames if name}
-            lat_field = key_map.get("latitude") or key_map.get("lat")
-            lon_field = key_map.get("longitude") or key_map.get("lon")
-            if not lat_field or not lon_field:
-                return []
-
-            for row in reader:
-                append_point(
-                    points,
-                    lat_raw=(row.get(lat_field) or "").strip(),
-                    lon_raw=(row.get(lon_field) or "").strip(),
-                )
+        text = path.read_text(encoding="utf-8", errors="replace")
     except OSError:
         return []
-
-    return points
+    return parse_csv_points_text(
+        text,
+        lat_keys=("latitude", "lat"),
+        lon_keys=("longitude", "lon"),
+    )
 
 
 def parse_srt_points(path: Path) -> list[tuple[float, float]]:
@@ -118,40 +62,16 @@ def parse_srt_points(path: Path) -> list[tuple[float, float]]:
     Returns:
         Parsed ``(lon, lat)`` points, or an empty list when parsing fails.
     """
-
-    points: list[tuple[float, float]] = []
-    lat_pat = re.compile(r"lat(?:itude)?\s*[:=]\s*(-?\d+(?:\.\d+)?)", re.IGNORECASE)
-    lon_pat = re.compile(r"lon(?:gitude)?\s*[:=]\s*(-?\d+(?:\.\d+)?)", re.IGNORECASE)
-    pair_pat = re.compile(r"(-?\d{1,3}\.\d+)\s*[,\s]\s*(-?\d{1,3}\.\d+)")
     try:
         text = path.read_text(encoding="utf-8", errors="replace")
     except OSError:
         return []
-
-    for line in text.splitlines():
-        lat_match = lat_pat.search(line)
-        lon_match = lon_pat.search(line)
-        if lat_match and lon_match:
-            append_point(
-                points,
-                lat_raw=lat_match.group(1),
-                lon_raw=lon_match.group(1),
-            )
-            continue
-
-        pair_match = pair_pat.search(line)
-        if not pair_match:
-            continue
-        try:
-            first = float(pair_match.group(1))
-            second = float(pair_match.group(2))
-        except ValueError:
-            continue
-
-        if abs(first) <= 90 and abs(second) <= 180:
-            append_point(points, lat_raw=first, lon_raw=second)
-
-    return points
+    return parse_labeled_or_pair_points(
+        text,
+        lat_labels=("latitude", "lat"),
+        lon_labels=("longitude", "lon"),
+        allow_reversed_pairs=False,
+    )
 
 
 GPS_POINT_PARSERS = {

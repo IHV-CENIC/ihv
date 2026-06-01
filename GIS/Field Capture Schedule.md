@@ -5,7 +5,7 @@ and acreage into repeatable drone-flight and i360-recording plans.
 
 ## Inputs
 
-- Sensor blocks come from [IHV Sensors - Sheet1.csv](IHV%20Sensors%20-%20Sheet1.csv).
+- Sensor blocks come from [IHV Sensors.csv](IHV Sensors.csv).
 - Block acreage and styling come from the current checked-in `IHV*.kmz` export in this folder.
 - Estimated flight time is anchored to recent photogrammetry routes over `P` and `Ca`:
   `52 minutes / 10.79 acres`, or about `4.82 minutes per acre`.
@@ -14,8 +14,9 @@ and acreage into repeatable drone-flight and i360-recording plans.
 - Estimated i360 recording time is currently scaled from a single trusted full-block H4 pass.
 - The active calibration is: `H4 = 1.52 acres`, `1.8 miles walked`, `25 minutes/mile`, for a
   total of `45 minutes`, or about `29.61 i360 minutes per acre`.
-- The checked-in `H5` videos in `tmp/metadata_dumps/` are still excluded from calibration
-  because they are GPS-tagged partial clips, not validated full-block passes.
+- The checked-in `H5` videos in [field_capture/metadata_dumps](field_capture/metadata_dumps)
+  are still excluded from calibration because they are GPS-tagged partial clips, not validated
+  full-block passes.
 - Until more GPS-backed full-block i360 passes are recorded, the H4 walk is the sole metric
   used for estate-wide i360 estimates.
 - A `50%` time buffer is included in the planning tables below to account for setup, battery
@@ -186,13 +187,17 @@ If flights need to start now, use this order:
 
 ## Rebuilding the Numbers
 
-The reusable analysis helper lives at
-[../tmp/analyze_drone_schedule_inputs.py](../tmp/analyze_drone_schedule_inputs.py). Run it from
-the repo root after updating the GIS CSV or KMZ to refresh the planning inputs in
-[../tmp/drone_schedule_inputs.json](../tmp/drone_schedule_inputs.json).
+The planning analysis helper now lives at
+[field_capture/analyze_drone_schedule_inputs.py](field_capture/analyze_drone_schedule_inputs.py).
+Run it from the repo root after updating the GIS CSV or KMZ to refresh the planning inputs in
+[field_capture/drone_schedule_inputs.json](field_capture/drone_schedule_inputs.json). The
+checked-in [field_capture/IHV_doc.kml](field_capture/IHV_doc.kml) source, any optional local
+i360 calibration reports placed beside the helper, and the saved metadata samples under
+[field_capture/metadata_dumps](field_capture/metadata_dumps) now live together under
+[field_capture/](field_capture/).
 
-The helper now refreshes both the drone and i360 planning inputs. For the i360 side, keep the
-checked-in sorter reports and any saved `*.ffprobe.json` dumps under `tmp/metadata_dumps/`
-current, but only promote clips into block estimates after confirming they represent full-block
-passes rather than partial traversals; until then, the H4 walk remains the sole calibration
-metric.
+The helper now refreshes both the drone and i360 planning inputs. For the i360 side, keep any
+local sorter reports beside the helper and any saved `*.ffprobe.json` dumps under
+[field_capture/metadata_dumps](field_capture/metadata_dumps) current, but only promote clips
+into block estimates after confirming they represent full-block passes rather than partial
+traversals; until then, the H4 walk remains the sole calibration metric.

@@ -1,0 +1,27 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: map-gis-import
+  namespace: ihv-cenic
+  labels:
+    app: map-gis-import
+spec:
+  restartPolicy: Never
+  containers:
+    - name: gdal
+      image: ghcr.io/osgeo/gdal:ubuntu-small-3.12.4
+      imagePullPolicy: IfNotPresent
+      command:
+        - bash
+        - -ceu
+        - sleep 3600
+      env:
+        - name: NVIDIA_VISIBLE_DEVICES
+          value: void
+      resources:
+        requests:
+          cpu: "500m"
+          memory: 1Gi
+        limits:
+          cpu: "500m"
+          memory: 1Gi

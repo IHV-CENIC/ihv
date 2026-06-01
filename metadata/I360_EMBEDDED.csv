@@ -15,7 +15,7 @@ Compressor ID|Codec/compressor identifier field.|Track/stream header|Integer|hvc
 Compressor Name|Codec/compressor identifier field.|Track/stream header|Free text|HVC encoder|header|4|Track1
 Create Date|Container-level creation/modification timestamp.|Container header|Datetime (YYYY:MM:DD HH:MM:SS±TZ)|2026:01:07 21:01:00|header|2|QuickTime
 Current Time|Metadata field extracted from container or embedded telemetry.|Container header|Free text|0 s|header|2|QuickTime
-Directory|Directory path containing the source media.|File system|Free text|/Users/josephording/Downloads/ihv/splat/s3-mount/ordingj-bucket/IHV_UPLOAD/_unsorted/I360/DCIM/Camera01|header|2|System
+Directory|Directory path containing the source media.|File system|Free text|splat/s3-mount/ihv-cenic/IHV_UPLOAD/_unsorted/I360/DCIM/Camera01|header|2|System
 Duration|Metadata field extracted from container or embedded telemetry.|Container header|Duration (H:MM:SS or seconds with unit)|0:17:41|header|2|QuickTime
 ExifTool Version Number|Version of ExifTool used for extraction.|Extraction metadata|Numeric (int/float)|13.50|header|2|ExifTool
 Exposure Time|Per-frame exposure duration.|Timed telemetry|Fraction (1/N)|1/3572|per-frame|86994|Insta360

@@ -17,19 +17,13 @@ import subprocess
 from collections.abc import Sequence
 from pathlib import Path
 from runpy import run_path
-from typing import Any
 
 
-def _load_cli_support() -> tuple[dict[str, Any], Any]:
-    """Load CLI bootstrap state and the shared subprocess helper."""
-    cli_bootstrap = run_path(str(Path(__file__).resolve().with_name("cli_bootstrap.py")))
-    cli_utils = cli_bootstrap["load_cli_utils"](__file__)
-    from ihv.subprocess_helpers import run_text_command as imported_run_text_command
-
-    return cli_utils, imported_run_text_command
+_cli_bootstrap = run_path(str(Path(__file__).resolve().with_name("cli_bootstrap.py")))
+_cli_utils = _cli_bootstrap["load_cli_utils"](__file__)
+from ihv.subprocess_helpers import run_text_command  # noqa: E402
 
 
-_cli_utils, run_text_command = _load_cli_support()
 run_cli = _cli_utils["run_cli"]
 log = _cli_utils["prefixed_stderr_logger"]("extract_frames")
 

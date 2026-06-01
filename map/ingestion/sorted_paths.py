@@ -17,7 +17,7 @@ class SortedPathParts:
     """Structured fields parsed from a sorted-media parent prefix.
 
     Attributes:
-        relative_set_path: Normalized set path relative to the sorted-media root.
+        relative_set_path: Normalized set path relative to the BLOCKS scan root.
         block_id: Vineyard block identifier parsed from the path, if present.
         capture_date: Capture date parsed from the path in ``YYYY-MM-DD`` form, if present.
         source: Source token following the capture date, such as ``m3m`` or ``i360``.
@@ -37,7 +37,7 @@ def parse_sorted_set_path(relative_set_path: str) -> SortedPathParts:
     """Parse a sorted-media parent path into structured metadata fields.
 
     Args:
-        relative_set_path: Sorted-media path relative to the dataset root.
+        relative_set_path: Sorted-media path relative to the BLOCKS scan root.
 
     Returns:
         A ``SortedPathParts`` record containing the parsed block, capture date, source, set
@@ -50,8 +50,6 @@ def parse_sorted_set_path(relative_set_path: str) -> SortedPathParts:
     if not parts:
         return SortedPathParts(path, None, None, None, "unknown", ("empty sorted path",))
 
-    if parts[0] == "BLOCKS":
-        parts = parts[1:]
     date_index = _date_index(parts)
     if date_index is None:
         review_notes.append("missing YYYY-MM-DD capture date in sorted path")
@@ -170,7 +168,7 @@ def _dataset_id(
     Args:
         asset_class: Normalized asset class chosen for the media set.
         parts: Parsed path fields for the media set.
-        media_set: Source media-set record used for fallback timestamps.
+        media_set: Source media-set record used when path metadata lacks a timestamp.
 
     Returns:
         A lowercase slug suitable for use as a stable dataset identifier.

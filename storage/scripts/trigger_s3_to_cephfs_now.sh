@@ -9,18 +9,18 @@
 # without waiting for the next schedule tick and without colliding with earlier manual runs.
 set -euo pipefail
 
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=../../scripts/cronjob_manual_trigger_common.sh
+source "${HERE}/../../scripts/cronjob_manual_trigger_common.sh"
+
 CRONJOB="ihv-s3-to-cephfs-nightly"
 NAMESPACE="ihv-cenic"
 SUFFIX="${1:-$(date +%Y%m%d-%H%M%S)}"
 # Keep the manual-run suffix configurable so operators can choose a memorable label when they
 # need to correlate one forced sync with logs or follow-up troubleshooting.
-JOB_NAME="${CRONJOB}-manual-${SUFFIX}"
+JOB_NAME="$(manual_cronjob_job_name "${CRONJOB}" "${SUFFIX}")"
 
-kubectl \
-  --namespace "${NAMESPACE}" \
-  create job \
-  --from="cronjob/${CRONJOB}" \
-  "${JOB_NAME}"
+create_manual_cronjob_job "${NAMESPACE}" "${CRONJOB}" "${JOB_NAME}"
 
 echo "Job '${JOB_NAME}' created in namespace '${NAMESPACE}'."
 echo "Follow logs: kubectl -n ${NAMESPACE} logs -f job/${JOB_NAME} -c sync"

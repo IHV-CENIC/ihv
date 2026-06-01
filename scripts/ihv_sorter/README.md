@@ -73,6 +73,14 @@ The image installs a current `Image::ExifTool` from CPAN. The in-cluster launche
   `IHV_UPLOAD/GIS/IHV`
 - Previous report state: `unsorted_media_report.json` under `S3_OUTPUT_PREFIX`
 
+Without an explicit unsorted-root override, local runs first probe
+`~/mnt/ihv-cenic/IHV_UPLOAD/_unsorted`, then the repo-local
+`splat/s3-mount/ihv-cenic/IHV_UPLOAD/_unsorted` mount.
+
+Local CLI runs resolve `exiftool` from `--exiftool` or the ambient `PATH`. If neither is
+available, the sorter keeps running in sidecar-only mode instead of probing machine-specific
+install paths.
+
 When reading from S3 paths, the sorter stages one media file and sidecars at a time in local
 scratch space and removes those staged copies after analysis.
 
@@ -89,8 +97,9 @@ Each set entry includes:
 - GPS seam hints when a folder set spans non-adjacent block regions
 
 Set-created dates prefer filename-derived dates, then S3 `LastModified` in S3 mode or local
-mtime in filesystem mode, then cached or freshly extracted embedded capture metadata. Date
-conflicts larger than one day are included in the text and JSON reports.
+mtime in filesystem mode, then cached or freshly extracted embedded capture metadata. When no
+stronger date evidence exists, the sorter uses the requested report date. Date conflicts larger
+than one day are included in the text and JSON reports.
 
 When a folder set has a sidecar GPS track, the sorter aligns that track across every media file
 in the folder. If `--force-sidecar-and-metadata` is enabled, sampled embedded metadata still
@@ -109,7 +118,7 @@ entries. Detail lines are reserved for meaningful scan discrepancies such as dat
 - `set_*` modules - set-level date resolution and report records
 - `reporting*.py` - text/JSON report assembly, paths, and output writes
 - `build_i360_embedded_table.py` - one-off embedded-metadata field summarizer for sampled i360
-  dumps
+  dumps that regenerates `metadata/I360_EMBEDDED.csv`
 - `models.py` - shared dataclasses and report models
 
 Recent docstring passes expanded the `set_*` helpers so the date-candidate cache flow and
@@ -132,6 +141,7 @@ Focused coverage lives in:
 - `tests/test_gps_sidecar.py`
 - `tests/test_sorter_reporting.py`
 - `tests/test_sorter_reporting_paths.py`
+- `tests/test_sorter_runtime.py`
 
 Run the focused suite with:
 
@@ -139,5 +149,6 @@ Run the focused suite with:
 ./.venv/bin/python -m pytest tests/test_gps_seam_detection.py \
   tests/test_gps_sidecar.py \
   tests/test_sorter_reporting.py \
-  tests/test_sorter_reporting_paths.py
+  tests/test_sorter_reporting_paths.py \
+  tests/test_sorter_runtime.py
 ```

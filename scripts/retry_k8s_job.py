@@ -18,25 +18,13 @@ import sys
 from pathlib import Path
 
 
-def _load_run_text_command():
-    """Import ``run_text_command`` after bootstrapping the local package paths.
+REPO_ROOT = Path(__file__).resolve().parents[1]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
 
-    Returns:
-        The shared subprocess helper from ``ihv.subprocess_helpers``.
-    """
+from scripts.subprocess_bootstrap import load_run_text_command  # noqa: E402
 
-    repo_root = Path(__file__).resolve().parents[1]
-    mcp_src = repo_root / "mcp" / "src"
-    for path in (str(repo_root), str(mcp_src)):
-        if path not in sys.path:
-            sys.path.insert(0, path)
-
-    from ihv.subprocess_helpers import run_text_command
-
-    return run_text_command
-
-
-run_text_command = _load_run_text_command()
+run_text_command = load_run_text_command()
 
 
 def parse_args() -> argparse.Namespace:

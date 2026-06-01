@@ -17,11 +17,11 @@ map/macos/install.sh
 The agent keeps local loopback port-forwards open to the current map services in the
 `ihv-cenic` namespace.
 
-| Service | Local access | Backing cluster service | Notes |
-| --- | --- | --- | --- |
-| Dagster | [http://127.0.0.1:13000](http://127.0.0.1:13000) | `svc/map-dagster-webserver:3000` | Ingestion assets and materializations |
-| STAC API | [http://127.0.0.1:8080](http://127.0.0.1:8080) | `svc/map-stac-api:8080` | stac-fastapi backed by pgSTAC |
-| PostGIS/pgSTAC | [postgresql://127.0.0.1:15432/ihv-cenic](postgresql://127.0.0.1:15432/ihv-cenic) | `svc/map-postgis:5432` | Use database/user `ihv-cenic` |
+| Service        | Local access                                                                     | Backing cluster service          | Notes                                 |
+| -------------- | -------------------------------------------------------------------------------- | -------------------------------- | ------------------------------------- |
+| Dagster        | [http://127.0.0.1:13000](http://127.0.0.1:13000)                                 | `svc/map-dagster-webserver:3000` | Ingestion assets and materializations |
+| STAC API       | [http://127.0.0.1:8080](http://127.0.0.1:8080)                                   | `svc/map-stac-api:8080`          | stac-fastapi backed by pgSTAC         |
+| PostGIS/pgSTAC | [postgresql://127.0.0.1:15432/ihv-cenic](postgresql://127.0.0.1:15432/ihv-cenic) | `svc/map-postgis:5432`           | Use database/user `ihv-cenic`         |
 
 Local access is managed by `com.ihv.map-port-forwards`; edit
 `~/.config/ihv/map-port-forwards.env` to change local ports. Restart the agent after changes:
@@ -40,6 +40,19 @@ tail -f ~/Library/Logs/ihv/ihv-map-port-forwards.log
 - [SCHEMA.md](SCHEMA.md) - initial map dataset, spatial asset, sensor, time-query, and
   asset-state schema
 - [TODO.md](TODO.md) - map-specific implementation backlog
+
+## Manual GIS Import Pod
+
+For ad-hoc GDAL and raster inspection inside the cluster, apply
+[k8s/map-gis-import-pod.yaml](k8s/map-gis-import-pod.yaml). It starts a bounded
+single-container pod in `ihv-cenic` using the same GDAL image family the map ingestion work
+relies on for manual imports and inspection.
+
+```bash
+kubectl -n ihv-cenic apply -f map/k8s/map-gis-import-pod.yaml
+kubectl -n ihv-cenic exec -it pod/map-gis-import -- bash
+kubectl -n ihv-cenic delete pod map-gis-import --ignore-not-found
+```
 
 ## Planned Stack
 
@@ -60,8 +73,8 @@ classified, registered into the local/Dagster catalog store, and represented as 
 JSON. It is not yet fully ingested in the production sense: the intake report records which
 ExifTool/ffmpeg/GDAL/Rasterio extractors are required and can parse bounded GPS sidecar text,
 but it does not yet execute those external extractors across full media files, compute real
-footprint/capture-path geometry, solve multi-block intersection, generate derivatives, or
-write live pgSTAC/PostGIS records.
+footprint/capture-path geometry, solve multi-block intersection, generate derivatives, or write
+live pgSTAC/PostGIS records.
 
 For an M3M drone capture with RGB, multispectral, video, and sidecars across multiple blocks,
 the intended end-to-end flow is:
@@ -102,8 +115,8 @@ What happens today:
 
 Current limitations:
 
-- Complex M3M folders are still coarse parent-prefix groups; they are not yet split into
-  linked RGB still, RGB/video, multispectral source, NDVI/derived raster, and spatial-footprint
+- Complex M3M folders are still coarse parent-prefix groups; they are not yet split into linked
+  RGB still, RGB/video, multispectral source, NDVI/derived raster, and spatial-footprint
   records.
 - Multi-block assignment is not solved yet. Sorted path parsing can read an existing block
   segment, but GPS/GIS intersection and confidence scoring still need to be added before
@@ -154,20 +167,20 @@ stac-fastapi: block, bounding box, time range, modality, source, scale, asset cl
 processing state.
 
 The sorted-media S3 scanner runs after the sorter/organizer has placed files into
-`_sorted_data`. It inventories the current sorted output prefix and groups objects by their
-parent media-set prefix:
+`_sorted_data/BLOCKS`. It inventories the canonical sorted output prefix and groups objects by
+their parent media-set prefix:
 
 ```bash
 python -m map.ingestion.cli scan-s3 \
-  --s3-uri s3://ihv-cenic/IHV_UPLOAD/_sorted_data/ \
+  --s3-uri s3://ihv-cenic/IHV_UPLOAD/_sorted_data/BLOCKS/ \
   --endpoint-url https://s3-west.nrp-nautilus.io \
   --set-limit 25
 ```
 
 This first scanner pass reports object totals, total bytes, and discovered parent prefixes. The
 sorted-path parser then extracts block, capture date, source, and set name fields from prefixes
-such as `IHV_UPLOAD/_sorted_data/CREEK/2025-10-03/m3m/DJI_.../`. Classification remains a
-separate step: the classifier maps sampled object names and parsed source fields to I360 row
+such as `IHV_UPLOAD/_sorted_data/BLOCKS/CREEK/2025-10-03/m3m/DJI_.../`. Classification remains
+a separate step: the classifier maps sampled object names and parsed source fields to I360 row
 video, drone RGB image, drone RGB video, drone multispectral, derived 3D, or review-needed
 records. The parser accepts the classifier-selected `asset_class` and `modality` when building
 a validated dataset record.
@@ -176,7 +189,7 @@ To run a bounded batch registration pass against the sorted prefix:
 
 ```bash
 python -m map.ingestion.cli --store-root tmp/map-ingestion ingest-sorted-s3 \
-  --s3-uri s3://ihv-cenic/IHV_UPLOAD/_sorted_data/ \
+  --s3-uri s3://ihv-cenic/IHV_UPLOAD/_sorted_data/BLOCKS/ \
   --endpoint-url https://s3-west.nrp-nautilus.io \
   --max-sets 10
 ```
@@ -197,13 +210,13 @@ python -m map.ingestion.cli unsorted-intake \
 
 The matching Dagster asset is `map_unsorted_media_intake`. Its cluster output path should live
 under `/var/lib/map-ingestion/reports/`, for example
-`/var/lib/map-ingestion/reports/unsorted-media-intake-report.json`.
-Leave `parse_sidecar_content` disabled for fast full-bucket inventory runs, then enable it for
+`/var/lib/map-ingestion/reports/unsorted-media-intake-report.json`. Leave
+`parse_sidecar_content` disabled for fast full-bucket inventory runs, then enable it for
 bounded dry runs or targeted review prefixes when GPS sidecar evidence is needed.
 
 ```bash
 python -m map.ingestion.cli metadata-report \
-  --s3-uri s3://ihv-cenic/IHV_UPLOAD/_sorted_data/ \
+  --s3-uri s3://ihv-cenic/IHV_UPLOAD/_sorted_data/BLOCKS/ \
   --endpoint-url https://s3-west.nrp-nautilus.io \
   --output tmp/sorted-media-metadata-report.json
 ```
@@ -228,7 +241,7 @@ materialize(
         "ops": {
             "map_sorted_media_metadata_report": {
                 "config": {
-                    "s3_uri": "s3://ihv-cenic/IHV_UPLOAD/_sorted_data/",
+                    "s3_uri": "s3://ihv-cenic/IHV_UPLOAD/_sorted_data/BLOCKS/",
                     "endpoint_url": os.environ.get("S3_ENDPOINT_URL", ""),
                     "output_path": "/var/lib/map-ingestion/reports/sorted-media-metadata-report.json",
                     "max_sidecar_bytes": 64000,

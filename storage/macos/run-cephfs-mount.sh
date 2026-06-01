@@ -58,7 +58,7 @@ mkdir -p "${MOUNT_POINT}"
 #
 # NOTE: On macOS, 'diskutil unmount force' resolves paths through FUSE mounts
 # to the underlying APFS volume, which prevents it from unmounting zombie FUSE
-# mounts.  Use 'umount -f' directly on the path, with sudo as fallback for
+# mounts.  Use 'umount -f' directly on the path, with sudo as the escalated retry for
 # zombie mounts where the FUSE daemon has already died.  Never use
 # 'launchctl kickstart -k' to restart this agent — use 'launchctl stop' first
 # to let rclone exit cleanly, then 'launchctl start'.

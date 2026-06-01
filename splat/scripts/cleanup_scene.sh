@@ -6,9 +6,8 @@ set -euo pipefail
 # Usage:
 #   splat/scripts/cleanup_scene.sh <scene-id> <run-id>
 #
-# Both the current bounded job names and the older unsanitized legacy names are attempted so
-# cleanup still works against runs created before the job-name compaction change. This makes the
-# script safe for mixed historical clusters where older and newer naming schemes may coexist.
+# The current submit flow always uses the shared bounded job-name helpers, so cleanup only
+# targets those canonical names.
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=./common.sh
@@ -29,22 +28,12 @@ if [[ -z "$scene_id" || -z "$run_id" ]]; then
 	exit 2
 fi
 
-# Delete both bounded and legacy job names so operators do not need to remember which naming
-# scheme was active when a particular run was submitted, or whether the run used the local
-# upload stage versus the delegated server-side scene-runner wrapper.
-current_job_names=(
-	"$(make_k8s_job_name "colmap-sfm" "$scene_id" "$run_id")"
-	"$(make_k8s_job_name "train-3dgs" "$scene_id" "$run_id")"
-	"$(make_k8s_job_name "upload" "$scene_id" "$run_id")"
-	"$(make_k8s_job_name "scene-runner" "$scene_id" "$run_id")"
-)
-legacy_job_names=(
-	"colmap-sfm-${scene_id}-${run_id}"
-	"train-3dgs-${scene_id}-${run_id}"
-	"upload-${scene_id}-${run_id}"
-	"scene-runner-${scene_id}-${run_id}"
-)
+job_prefixes=(colmap-sfm train-3dgs upload scene-runner)
+job_names=()
+for job_prefix in "${job_prefixes[@]}"; do
+	job_names+=("$(make_k8s_job_name "$job_prefix" "$scene_id" "$run_id")")
+done
 
-for job_name in "${current_job_names[@]}" "${legacy_job_names[@]}"; do
+for job_name in "${job_names[@]}"; do
 	kubectl -n "$namespace" delete job "$job_name" --ignore-not-found
 done

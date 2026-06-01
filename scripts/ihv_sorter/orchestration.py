@@ -6,140 +6,28 @@ writing into the end-to-end sorter workflow.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 from ihv_sorter import gps_assignment_sets as GPS_ASSIGNMENT
 from ihv_sorter import gps_localization as GPS_LOCALIZATION
-from ihv_sorter import kml_blocks as KML_BLOCKS
 from ihv_sorter import reporting_io as REPORTING_IO
-from ihv_sorter import reporting_paths as REPORTING_PATHS
 from ihv_sorter import runtime as RUNTIME
 from ihv_sorter import scan_discovery as SCAN_DISCOVERY
-from ihv_sorter import scan_inventory as SCAN_INVENTORY
 from ihv_sorter import set_reports as SET_REPORTS
-from ihv_sorter.models import MediaSet, S3Context, SorterOutputPaths
-from ihv_sorter.set_date_resolution import build_set_date_info, load_media_metadata_cache
+from ihv_sorter.models import MediaSet, S3Context
+from ihv_sorter.orchestration_support import (
+    SorterProgressTracker,
+    load_block_context,
+    prepare_sorter_inventory,
+    write_final_sorter_outputs,
+)
+from ihv_sorter.set_date_resolution import (
+    build_set_date_info,
+    load_media_metadata_cache as _load_media_metadata_cache,
+)
 
-
-@dataclass
-class SorterProgressTracker:
-    """Progress tracker passed through sorter orchestration steps.
-
-    Attributes:
-        progress_path: Path to the progress heartbeat file.
-        unsorted_root: Root directory for the current sorter run.
-        run_date: Date label for the current run.
-        source: Structured source payload recorded in progress updates.
-        report_text_path: Plaintext report output path.
-        json_report_path: JSON report output path.
-        processed_sets: Number of sets processed so far.
-        total_sets: Optional total set count for the run.
-        current_set: Relative path of the set currently being processed.
-        current_file: File currently being processed within the active set, if any.
-    """
-
-    progress_path: Path
-    unsorted_root: Path
-    run_date: str
-    source: dict[str, Any]
-    report_text_path: Path
-    json_report_path: Path
-    processed_sets: int = 0
-    total_sets: int | None = None
-    current_set: str | None = None
-    current_file: str | None = None
-
-    def write(self, *, status: str, phase: str, message: str | None = None) -> None:
-        """Write the current progress heartbeat to disk.
-
-        Args:
-            status: Current progress status.
-            phase: Current progress phase.
-            message: Optional human-readable status message.
-        """
-        REPORTING_IO.write_progress_update(
-            self.progress_path,
-            status=status,
-            phase=phase,
-            unsorted_root=self.unsorted_root,
-            run_date=self.run_date,
-            processed_sets=self.processed_sets,
-            total_sets=self.total_sets,
-            source=self.source,
-            report_text_path=self.report_text_path,
-            json_report_path=self.json_report_path,
-            current_set=self.current_set,
-            current_file=self.current_file,
-            message=message,
-        )
-
-
-def write_final_sorter_outputs(
-    output_paths: SorterOutputPaths,
-    *,
-    progress: SorterProgressTracker,
-    previous_report: dict[str, Any] | None,
-    changes: dict[str, list[dict[str, Any]]],
-    unsorted_root: Path,
-    run_date: str,
-    inventory: dict[str, dict[str, Any]],
-    tree: dict[str, Any],
-    set_reports: list[dict[str, Any]],
-    s3ctx: S3Context | None,
-    media_metadata: dict[str, dict[str, Any]],
-) -> None:
-    """Write the final plaintext, JSON, and progress outputs for a run.
-
-    Args:
-        output_paths: Resolved sorter output paths.
-        progress: Progress tracker for the current run.
-        previous_report: Prior JSON report payload, if available.
-        changes: Inventory diff payload.
-        unsorted_root: Root directory for unsorted media.
-        run_date: Current run date.
-        inventory: Inventory data keyed by relative path.
-        tree: Inventory tree payload.
-        set_reports: Structured set report payloads.
-        s3ctx: Optional S3 context for remote runs.
-        media_metadata: Cached media metadata for S3 runs.
-
-    Returns:
-        ``None``. The function writes the final on-disk sorter outputs as a side effect.
-    """
-    progress.write(
-        status="running",
-        phase="writing_summary",
-        message="writing final report outputs",
-    )
-    REPORTING_IO.append_change_summary(
-        output_paths.report_text_path,
-        changes,
-        REPORTING_IO.previous_generated_at_from_report(previous_report),
-        REPORTING_IO.collect_discrepancy_notes(set_reports),
-    )
-    REPORTING_IO.write_json_report(
-        output_paths.json_report_path,
-        REPORTING_IO.build_json_report_payload(
-            unsorted_root,
-            run_date=run_date,
-            report_text_path=output_paths.report_text_path,
-            inventory_summary=SCAN_INVENTORY.inventory_counts(inventory),
-            inventory=inventory,
-            tree=tree,
-            changes=changes,
-            set_reports=set_reports,
-            processed_sets=progress.processed_sets,
-            source=REPORTING_PATHS.build_source_payload(unsorted_root, s3ctx),
-            media_metadata=media_metadata,
-        ),
-    )
-    progress.write(
-        status="completed",
-        phase="completed",
-        message="final report written",
-    )
+load_media_metadata_cache = _load_media_metadata_cache
 
 
 def discover_media_sets_for_source(
@@ -197,7 +85,7 @@ def process_media_set_for_report(
     *,
     unsorted_root: Path,
     report_text_path: Path,
-    fallback_date: str,
+    default_date: str,
     max_files_per_set: int,
     s3ctx: S3Context | None,
     block_polygons: dict[str, list[list[tuple[float, float]]]],
@@ -219,7 +107,7 @@ def process_media_set_for_report(
         media_set: Media set to process.
         unsorted_root: Root directory for unsorted media.
         report_text_path: Path to the plaintext report file.
-        fallback_date: Date string used when no other candidate is available.
+        default_date: Date string used when no other candidate is available.
         max_files_per_set: Maximum files to analyze from the set.
         s3ctx: Optional S3 context for remote runs.
         block_polygons: Parsed block polygons keyed by block name.
@@ -270,7 +158,7 @@ def process_media_set_for_report(
         assignments,
         build_set_date_info(
             media_set,
-            fallback_date,
+            default_date,
             unsorted_root,
             inventory,
             media_metadata,
@@ -308,7 +196,7 @@ def process_discovered_sets(
     *,
     unsorted_root: Path,
     report_text_path: Path,
-    fallback_date: str,
+    default_date: str,
     max_files_per_set: int,
     s3ctx: S3Context | None,
     block_polygons: dict[str, list[list[tuple[float, float]]]],
@@ -330,7 +218,7 @@ def process_discovered_sets(
         discovered_sets: Media sets discovered for the current run.
         unsorted_root: Root directory for unsorted media.
         report_text_path: Path to the plaintext report file.
-        fallback_date: Date string used when no other candidate is available.
+        default_date: Date string used when no other candidate is available.
         max_files_per_set: Maximum files to analyze from each set.
         s3ctx: Optional S3 context for remote runs.
         block_polygons: Parsed block polygons keyed by block name.
@@ -363,7 +251,7 @@ def process_discovered_sets(
                     media_set,
                     unsorted_root=unsorted_root,
                     report_text_path=report_text_path,
-                    fallback_date=fallback_date,
+                    default_date=default_date,
                     max_files_per_set=max_files_per_set,
                     s3ctx=s3ctx,
                     block_polygons=block_polygons,
@@ -397,77 +285,6 @@ def process_discovered_sets(
             )
 
     return set_reports
-
-
-def load_block_context(
-    kml_dir: Path,
-) -> tuple[
-    dict[str, list[list[tuple[float, float]]]],
-    dict[str, list[tuple[float, float, float, float]]],
-    dict[str, int],
-]:
-    """Load block polygons, bounds, and block ordering from the KML directory.
-
-    Args:
-        kml_dir: Directory containing per-block KML files.
-
-    Returns:
-        A tuple of polygons, bounds, and block-order mapping.
-
-    Raises:
-        SystemExit: If the KML directory does not contain usable polygons.
-    """
-    block_polygons = KML_BLOCKS.parse_kml_polygons(kml_dir)
-    if not block_polygons:
-        raise SystemExit(f"No usable KML polygons found in: {kml_dir}")
-    return (
-        block_polygons,
-        KML_BLOCKS.build_block_bounds(block_polygons),
-        {block_name: idx for idx, block_name in enumerate(block_polygons)},
-    )
-
-
-def prepare_sorter_inventory(
-    unsorted_root: Path,
-    *,
-    previous_report: dict[str, Any] | None,
-    s3ctx: S3Context | None,
-) -> tuple[
-    dict[str, dict[str, Any]],
-    dict[str, dict[str, Any]],
-    dict[str, Any],
-    dict[str, list[dict[str, Any]]],
-]:
-    """Build the inventory, cache, tree, and diff payloads for a run.
-
-    Args:
-        unsorted_root: Root directory for unsorted media.
-        previous_report: Prior JSON report payload, if available.
-        s3ctx: Optional S3 context for remote runs.
-
-    Returns:
-        Inventory, media metadata, inventory tree, and inventory diff payloads.
-    """
-    if s3ctx is not None:
-        inventory = SCAN_INVENTORY.build_s3_inventory(s3ctx)
-    else:
-        inventory = SCAN_INVENTORY.build_local_inventory(
-            unsorted_root,
-            iso_utc_from_mtime=RUNTIME.iso_utc_from_mtime,
-        )
-
-    media_metadata = load_media_metadata_cache(
-        previous_report,
-        inventory,
-        s3ctx,
-        s3_key_from_rel=GPS_LOCALIZATION.s3_key_from_rel,
-    )
-    tree = SCAN_INVENTORY.build_inventory_tree(inventory)
-    changes = SCAN_INVENTORY.diff_inventory(
-        previous_report.get("inventory") if previous_report else None,
-        inventory,
-    )
-    return inventory, media_metadata, tree, changes
 
 
 def discover_sorter_media_sets(

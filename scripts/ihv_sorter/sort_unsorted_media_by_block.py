@@ -153,7 +153,7 @@ def main() -> int:
             discovered_sets,
             unsorted_root=unsorted_root,
             report_text_path=output_paths.report_text_path,
-            fallback_date=args.date,
+            default_date=args.date,
             max_files_per_set=args.max_files_per_set,
             s3ctx=s3ctx,
             block_polygons=block_polygons,

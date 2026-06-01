@@ -2,15 +2,21 @@
 
 from __future__ import annotations
 
-import json
-import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable, Iterable, Mapping
 
-DEFAULT_SORTED_MEDIA_URI = "s3://ihv-cenic/IHV_UPLOAD/_sorted_data/"
+from map.ingestion.grouping_helpers import group_items_by_key, latest_timestamp
+from map.ingestion.s3_inventory import (
+    _clean_etag,
+    _is_scannable_object,
+    _relative_key,
+    list_s3_objects,
+)
+from map.ingestion.value_helpers import optional_str
+
+DEFAULT_SORTED_MEDIA_URI = "s3://ihv-cenic/IHV_UPLOAD/_sorted_data/BLOCKS/"
 DEFAULT_SAMPLE_LIMIT = 5
-IGNORED_OBJECT_NAMES = {".DS_Store", ".gitkeep"}
 
 ObjectLister = Callable[[str, str, str | None], list[dict[str, Any]]]
 
@@ -51,7 +57,7 @@ class SortedMediaObject:
             key=key,
             relative_path=_relative_key(key, sorted_prefix),
             size=int(payload.get("Size") or 0),
-            last_modified=_optional_str(payload.get("LastModified")),
+            last_modified=optional_str(payload.get("LastModified")),
             etag=_clean_etag(payload.get("ETag")),
         )
 
@@ -190,43 +196,6 @@ def scan_sorted_media(
     )
 
 
-def list_s3_objects(
-    bucket: str,
-    prefix: str,
-    endpoint_url: str | None = None,
-) -> list[dict[str, Any]]:
-    """List all S3 objects under a prefix using the AWS CLI.
-
-    Args:
-        bucket: Bucket to scan.
-        prefix: Prefix to pass to ``list-objects-v2``.
-        endpoint_url: Optional S3 endpoint override.
-
-    Returns:
-        Raw object dictionaries returned by the AWS CLI pagination loop.
-    """
-
-    objects: list[dict[str, Any]] = []
-    continuation_token: str | None = None
-    while True:
-        command = _aws_cli_base(endpoint_url)
-        command.extend(["s3api", "list-objects-v2", "--bucket", bucket])
-        if prefix:
-            command.extend(["--prefix", prefix])
-        if continuation_token:
-            command.extend(["--continuation-token", continuation_token])
-
-        payload = _aws_cli_json(command)
-        contents = payload.get("Contents")
-        if isinstance(contents, list):
-            objects.extend(item for item in contents if isinstance(item, dict))
-        if not payload.get("IsTruncated"):
-            return objects
-        continuation_token = _optional_str(payload.get("NextContinuationToken"))
-        if not continuation_token:
-            return objects
-
-
 def _group_objects(
     bucket: str,
     sorted_prefix: str,
@@ -246,20 +215,10 @@ def _group_objects(
         Aggregated set summaries sorted by relative parent path.
     """
 
-    groups: dict[str, list[SortedMediaObject]] = {}
-    for item in objects:
-        relative_parent = str(Path(item.relative_path).parent)
-        if relative_parent == ".":
-            relative_parent = ""
-        groups.setdefault(relative_parent, []).append(item)
-
     sets = []
-    for relative_parent, members in sorted(groups.items()):
+    for relative_parent, members in group_items_by_key(objects, _relative_parent_group_key):
         members.sort(key=lambda item: item.key)
-        latest_modified = max(
-            (item.last_modified for item in members if item.last_modified),
-            default=None,
-        )
+        latest_modified = latest_timestamp(members, lambda item: item.last_modified)
         set_prefix = "/".join(
             part for part in (sorted_prefix, relative_parent.strip("/")) if part
         )
@@ -277,100 +236,8 @@ def _group_objects(
     return sets
 
 
-def _relative_key(key: str, prefix: str) -> str:
-    """Strip the sorted root prefix from an object key when present.
+def _relative_parent_group_key(item: SortedMediaObject) -> str:
+    """Return the normalized parent-path grouping key for one sorted media object."""
 
-    Args:
-        key: Full object key.
-        prefix: Sorted-media root prefix.
-
-    Returns:
-        The object key relative to the sorted root.
-    """
-
-    prefix = prefix.strip("/")
-    if prefix and key.startswith(f"{prefix}/"):
-        return key[len(prefix) + 1:]
-    return key
-
-
-def _is_scannable_object(payload: Mapping[str, Any]) -> bool:
-    """Return whether an S3 object payload should be included in scan results.
-
-    Args:
-        payload: Raw AWS CLI object metadata dictionary.
-
-    Returns:
-        ``True`` when the payload has a usable key and is not an ignored placeholder object.
-    """
-
-    key = str(payload.get("Key") or "").strip("/")
-    if not key:
-        return False
-    return Path(key).name not in IGNORED_OBJECT_NAMES
-
-
-def _aws_cli_base(endpoint_url: str | None) -> list[str]:
-    """Build the base AWS CLI command for the configured endpoint.
-
-    Args:
-        endpoint_url: Optional S3 endpoint override.
-
-    Returns:
-        The base command list ready for additional AWS CLI arguments.
-    """
-
-    command = ["aws"]
-    if endpoint_url:
-        command.extend(["--endpoint-url", endpoint_url])
-    return command
-
-
-def _aws_cli_json(command: list[str]) -> dict[str, Any]:
-    """Run an AWS CLI command and decode the JSON payload.
-
-    Args:
-        command: Full AWS CLI command to execute.
-
-    Returns:
-        The decoded JSON object.
-
-    Raises:
-        RuntimeError: If the command fails or does not return a JSON object payload.
-    """
-
-    proc = subprocess.run(command, check=False, capture_output=True, text=True)
-    if proc.returncode != 0:
-        message = proc.stderr.strip() or proc.stdout.strip() or "unknown aws cli failure"
-        raise RuntimeError(message)
-    payload = json.loads(proc.stdout or "{}")
-    if not isinstance(payload, dict):
-        raise RuntimeError("AWS CLI JSON output was not an object")
-    return payload
-
-
-def _clean_etag(value: Any) -> str | None:
-    """Normalize an AWS ETag value by stripping surrounding quotes.
-
-    Args:
-        value: Raw ETag value from AWS CLI output.
-
-    Returns:
-        The normalized ETag string, or ``None`` when no value is present.
-    """
-
-    text = _optional_str(value)
-    return text.strip('"') if text else None
-
-
-def _optional_str(value: Any) -> str | None:
-    """Convert an optional value to ``str`` while preserving ``None``.
-
-    Args:
-        value: Raw value to normalize.
-
-    Returns:
-        The string form of ``value``, or ``None`` when the input is ``None``.
-    """
-
-    return str(value) if value is not None else None
+    relative_parent = str(Path(item.relative_path).parent)
+    return "" if relative_parent == "." else relative_parent

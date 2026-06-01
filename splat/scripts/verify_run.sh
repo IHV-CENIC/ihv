@@ -63,35 +63,12 @@ verify_colmap_s3_upload="${VERIFY_COLMAP_S3_UPLOAD:-0}"
 verify_train_local_scratch="${VERIFY_TRAIN_LOCAL_SCRATCH:-0}"
 verify_train_s3_upload="${VERIFY_TRAIN_S3_UPLOAD:-0}"
 
-assign_k8s_scene_run_tokens "$scene_id" "$run_id"
-scene_k8s="$K8S_SCENE_TOKEN"
-run_k8s="$K8S_RUN_TOKEN"
-
-# Resolve the bounded scene/run tokens once up front so every later fallback name lookup checks
-# the same truncated identifiers the submit helpers used when rendering the Jobs.
-
 # job_exists checks whether a Job exists in the target namespace.
 # Args:
 #   $1: job name
 job_exists() {
 	local job="$1"
 	kubectl -n "$namespace" get "job/${job}" >/dev/null 2>&1
-}
-
-# pick_job_name tries candidate job names and prints the first that exists.
-# Args:
-#   $@: candidate job names
-pick_job_name() {
-	# Try candidate names in order; print the first that exists.
-	local candidates=("$@")
-	local job
-	for job in "${candidates[@]}"; do
-		if job_exists "$job"; then
-			echo "$job"
-			return 0
-		fi
-	done
-	return 1
 }
 
 # stage_enabled reports whether a given stage should be required by this verification run.
@@ -170,7 +147,8 @@ failures=0
 # The scene-runner wrapper job exists only for one submit path; direct stage submissions should
 # still verify cleanly without it, so absence is informational rather than a failure.
 runner_job=""
-if runner_job="$(pick_job_name "scene-runner-${scene_k8s}-${run_k8s}" "scene-runner-${scene_k8s}-${run_id}")"; then
+runner_job="$(make_k8s_job_name "scene-runner" "$scene_id" "$run_id")"
+if job_exists "$runner_job"; then
 	if ! require_job_succeeded "$runner_job"; then
 		echo "FAIL: scene runner job did not succeed: ${runner_job}" >&2
 		failures=$((failures + 1))
@@ -183,10 +161,8 @@ fi
 # require terminal success, then optionally assert the stage-specific log markers requested by
 # the VERIFY_* flags above.
 if stage_enabled "colmap"; then
-	colmap_job=""
-	# Accept both the current make_k8s_job_name output and older explicit prefixes so verification
-	# still works against runs created before the bounded-name helpers were consolidated.
-	if colmap_job="$(pick_job_name "$(make_k8s_job_name "colmap-sfm" "$scene_id" "$run_id")" "colmap-sfm-${scene_k8s}-${run_k8s}" "colmap-sfm-${scene_k8s}-${run_id}")"; then
+	colmap_job="$(make_k8s_job_name "colmap-sfm" "$scene_id" "$run_id")"
+	if job_exists "$colmap_job"; then
 		if ! require_job_succeeded "$colmap_job"; then
 			echo "FAIL: COLMAP job did not succeed: ${colmap_job}" >&2
 			failures=$((failures + 1))
@@ -214,8 +190,8 @@ if stage_enabled "colmap"; then
 				fi
 			fi
 			if [[ "$verify_colmap_s3_download" == "1" ]]; then
-				# Older runs logged the source download with a different phrase, so accept both markers
-				# when verifying historical jobs against the current helper.
+				# The current helper emits either an image-download marker or the shared source-download
+				# marker depending on which staging path executed.
 				if ! logs_contain_any "$colmap_job" "Downloading images:" "Downloading from source:"; then
 					echo "FAIL: COLMAP logs missing S3 download marker" >&2
 					failures=$((failures + 1))
@@ -243,10 +219,8 @@ else
 fi
 
 if stage_enabled "train"; then
-	train_job=""
-	# Mirror the same compatibility lookup for training jobs because older manual submissions did
-	# not always use the same compacted run token as the current submit flow.
-	if train_job="$(pick_job_name "$(make_k8s_job_name "train-3dgs" "$scene_id" "$run_id")" "train-3dgs-${scene_k8s}-${run_k8s}" "train-3dgs-${scene_k8s}-${run_id}")"; then
+	train_job="$(make_k8s_job_name "train-3dgs" "$scene_id" "$run_id")"
+	if job_exists "$train_job"; then
 		if ! require_job_succeeded "$train_job"; then
 			echo "FAIL: training job did not succeed: ${train_job}" >&2
 			failures=$((failures + 1))
@@ -277,10 +251,10 @@ else
 fi
 
 if stage_enabled "upload"; then
-	upload_job=""
 	# The upload stage is currently status-only: a successful Job is the whole contract until the
 	# upload helper grows stable log markers worth asserting here.
-	if upload_job="$(pick_job_name "$(make_k8s_job_name "upload" "$scene_id" "$run_id")" "upload-${scene_k8s}-${run_k8s}" "upload-${scene_k8s}-${run_id}")"; then
+	upload_job="$(make_k8s_job_name "upload" "$scene_id" "$run_id")"
+	if job_exists "$upload_job"; then
 		if ! require_job_succeeded "$upload_job"; then
 			echo "FAIL: upload job did not succeed: ${upload_job}" >&2
 			failures=$((failures + 1))

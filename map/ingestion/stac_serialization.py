@@ -1,0 +1,185 @@
+"""STAC collection and item serialization helpers for map ingestion."""
+
+from __future__ import annotations
+
+from typing import Any, Iterable, Mapping
+
+from map.ingestion.bbox_helpers import normalize_bbox as _normalize_bbox
+from map.ingestion.contracts import DatasetRecord
+
+STAC_VERSION = "1.0.0"
+
+ASSET_CLASS_COLLECTIONS = {
+    "i360_row_video": "ihv-i360-row-video",
+    "drone_rgb_image": "ihv-drone-rgb-imagery",
+    "drone_rgb_video": "ihv-drone-rgb-video",
+    "drone_multispectral": "ihv-drone-multispectral",
+    "sensor_timeseries": "ihv-sensor-timeseries",
+    "derived_raster": "ihv-derived-rasters",
+    "derived_3d_asset": "ihv-derived-3d-assets",
+}
+
+COLLECTION_TITLES = {
+    "i360_row_video": "IHV Insta360 Row Video",
+    "drone_rgb_image": "IHV Drone RGB Imagery",
+    "drone_rgb_video": "IHV Drone RGB Video",
+    "drone_multispectral": "IHV Drone Multispectral",
+    "sensor_timeseries": "IHV Sensor Time-Series References",
+    "derived_raster": "IHV Derived Rasters",
+    "derived_3d_asset": "IHV Derived 3D Assets",
+}
+
+
+def initial_stac_collections() -> list[dict[str, Any]]:
+    """Return the initial STAC collection structure for IHV map asset classes."""
+    return [
+        _collection(asset_class, collection_id)
+        for asset_class, collection_id in ASSET_CLASS_COLLECTIONS.items()
+    ]
+
+
+def stac_collection_id(record: DatasetRecord) -> str:
+    """Return the STAC collection ID for a dataset record."""
+    return ASSET_CLASS_COLLECTIONS[record.asset_class]
+
+
+def dataset_to_stac_item(
+    record: DatasetRecord,
+    *,
+    attached_assets: Iterable[Mapping[str, Any]] = (),
+    products: Iterable[Mapping[str, Any]] = (),
+) -> dict[str, Any]:
+    """Convert a validated dataset record to a STAC Item-like feature."""
+    data = record.to_dict()
+    bbox = _normalize_bbox(data.get("bbox"))
+    properties = {
+        "datetime": _single_datetime(data),
+        "start_datetime": data["capture_start"],
+        "end_datetime": data["capture_end"],
+        "ihv:asset_class": data["asset_class"],
+        "ihv:block_id": data.get("block_id"),
+        "ihv:dataset_id": data["dataset_id"],
+        "ihv:modality": data["modality"],
+        "ihv:processing_state": data["processing_state"],
+        "ihv:scale": data.get("scale") or infer_scale(record),
+        "ihv:source": data["source"],
+    }
+    optional_fields = (
+        "assignment_confidence",
+        "device_id",
+        "processed_date",
+        "route_id",
+        "storage_uri",
+    )
+    for field in optional_fields:
+        if data.get(field):
+            properties[f"ihv:{field}"] = data[field]
+
+    return {
+        "type": "Feature",
+        "stac_version": STAC_VERSION,
+        "id": record.dataset_id,
+        "collection": stac_collection_id(record),
+        "bbox": list(bbox) if bbox else None,
+        "geometry": _bbox_geometry(bbox),
+        "properties": properties,
+        "links": _item_links(record),
+        "assets": _stac_assets(record, attached_assets, products),
+    }
+
+
+def infer_scale(record: DatasetRecord) -> str:
+    """Infer the map scale for a dataset until records carry explicit scale."""
+    if record.asset_class == "sensor_timeseries":
+        return "point"
+    if record.block_id:
+        return "block"
+    if record.data.get("bbox"):
+        return "multi_block"
+    return "global"
+
+
+def _single_datetime(data: Mapping[str, Any]) -> str | None:
+    """Return a single STAC datetime when capture start and end match."""
+    if data["capture_start"] == data["capture_end"]:
+        return str(data["capture_start"])
+    return None
+
+
+def _collection(asset_class: str, collection_id: str) -> dict[str, Any]:
+    """Build one STAC collection payload for an asset class."""
+    return {
+        "type": "Collection",
+        "stac_version": STAC_VERSION,
+        "id": collection_id,
+        "title": COLLECTION_TITLES[asset_class],
+        "description": f"Catalog collection for {COLLECTION_TITLES[asset_class]}.",
+        "license": "proprietary",
+        "extent": {
+            "spatial": {"bbox": [[-180.0, -90.0, 180.0, 90.0]]},
+            "temporal": {"interval": [[None, None]]},
+        },
+        "links": [],
+        "summaries": {"ihv:asset_class": [asset_class]},
+    }
+
+
+def _item_links(record: DatasetRecord) -> list[dict[str, str]]:
+    """Build the minimal link set for a STAC item."""
+    collection_id = stac_collection_id(record)
+    return [
+        {
+            "rel": "collection",
+            "type": "application/json",
+            "href": f"../collections/{collection_id}.json",
+        }
+    ]
+
+
+def _stac_assets(
+    record: DatasetRecord,
+    attached_assets: Iterable[Mapping[str, Any]],
+    products: Iterable[Mapping[str, Any]],
+) -> dict[str, dict[str, Any]]:
+    """Build the STAC asset map for a dataset item."""
+    assets = {
+        "data": {
+            "href": str(record.data["storage_uri"]),
+            "roles": ["data"],
+            "title": "Dataset storage URI",
+        }
+    }
+    for attached_asset in attached_assets:
+        asset_id = str(attached_asset["asset_id"])
+        assets[asset_id] = {
+            "href": str(attached_asset["asset_uri"]),
+            "roles": [str(attached_asset.get("role", "data"))],
+            "title": asset_id,
+        }
+    for product in products:
+        product_name = str(product["product_name"])
+        assets[product_name] = {
+            "href": str(product["asset_uri"]),
+            "roles": ["derived"],
+            "title": product_name,
+        }
+    return assets
+
+
+def _bbox_geometry(bbox: tuple[float, float, float, float] | None) -> dict[str, Any] | None:
+    """Convert a bounding box into polygon geometry."""
+    if bbox is None:
+        return None
+    minx, miny, maxx, maxy = bbox
+    return {
+        "type": "Polygon",
+        "coordinates": [
+            [
+                [minx, miny],
+                [maxx, miny],
+                [maxx, maxy],
+                [minx, maxy],
+                [minx, miny],
+            ]
+        ],
+    }

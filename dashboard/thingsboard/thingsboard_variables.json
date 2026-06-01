@@ -1,0 +1,360 @@
+{
+  "base_url": "http://thingsboard.nrp-nautilus.io:8080",
+  "auth_mode": "jwt-login",
+  "has_refresh_token": true,
+  "dashboard_count": 7,
+  "global_values": {
+    "aliases": [
+      "SE01-LS-1",
+      "SE01-LS-2"
+    ],
+    "timeseries": [
+      "Precipitation",
+      "Solar",
+      "StrikeDistance",
+      "Strikes",
+      "airTemperature",
+      "data_BatV",
+      "data_battery",
+      "data_co2",
+      "data_conduct_SOIL",
+      "data_conduct_SOIL1",
+      "data_conduct_SOIL2",
+      "data_conduct_SOIL3",
+      "data_conduct_SOIL4",
+      "data_datas_sum",
+      "data_humidity",
+      "data_messages_0_measurementValue",
+      "data_messages_1_measurementValue",
+      "data_messages_2_measurementValue",
+      "data_pressure",
+      "data_pulse_conv",
+      "data_temp_SOIL",
+      "data_temp_SOIL1",
+      "data_temp_SOIL2",
+      "data_temp_SOIL3",
+      "data_temp_SOIL4",
+      "data_temperature",
+      "data_water",
+      "data_water_SOIL",
+      "data_water_SOIL1",
+      "data_water_SOIL2",
+      "data_water_SOIL3",
+      "data_water_SOIL4",
+      "data_water_conv",
+      "matric_potential",
+      "temp",
+      "windDirection",
+      "windSpeed"
+    ],
+    "attributes": [
+      "latitude",
+      "longitude",
+      "longitute"
+    ],
+    "functions": []
+  },
+  "dashboards": [
+    {
+      "title": "Water Sensors",
+      "id": "2c54c1a0-bae3-11f0-a1a3-e14cbc7e2987",
+      "toolbar": {
+        "stateControllerId": "entity",
+        "showTitle": false,
+        "showDashboardsSelect": true,
+        "showEntitiesSelect": true,
+        "showDashboardTimewindow": true,
+        "showDashboardExport": true,
+        "toolbarAlwaysOpen": true
+      },
+      "aliases": [],
+      "filters": [],
+      "referenced_aliases": [],
+      "data_keys": {
+        "timeseries": [],
+        "attributes": [],
+        "functions": []
+      },
+      "widget_titles": [
+        "Bottom right elbow pipe",
+        "Horizontal inline flow meter",
+        "Horizontal wheel valve",
+        "Left bottom elbow pipe",
+        "Left flow meter",
+        "Long horizontal pipe",
+        "Long vertical pipe",
+        "Pool",
+        "Right elbow drain pipe",
+        "Small right motor pump",
+        "Vertical pipe"
+      ],
+      "target_dashboard_ids": []
+    },
+    {
+      "title": "SenseCAP CO2 Sensors",
+      "id": "2daa3c50-badf-11f0-a1a3-e14cbc7e2987",
+      "toolbar": {
+        "stateControllerId": "entity",
+        "showTitle": false,
+        "showDashboardsSelect": true,
+        "showEntitiesSelect": true,
+        "showDashboardTimewindow": true,
+        "showDashboardExport": true,
+        "toolbarAlwaysOpen": true
+      },
+      "aliases": [],
+      "filters": [],
+      "referenced_aliases": [],
+      "data_keys": {
+        "timeseries": [
+          "data_messages_0_measurementValue",
+          "data_messages_1_measurementValue",
+          "data_messages_2_measurementValue"
+        ],
+        "attributes": [],
+        "functions": []
+      },
+      "widget_titles": [
+        "SenseCAP-S2103-CO2-1",
+        "SenseCAP-S2103-CO2-2"
+      ],
+      "target_dashboard_ids": []
+    },
+    {
+      "title": "SE0X Soil Sensors",
+      "id": "5c554630-d849-11f0-a1a3-e14cbc7e2987",
+      "toolbar": {
+        "stateControllerId": "entity",
+        "showTitle": false,
+        "showDashboardsSelect": true,
+        "showEntitiesSelect": true,
+        "showDashboardTimewindow": true,
+        "showDashboardExport": true,
+        "toolbarAlwaysOpen": true
+      },
+      "aliases": [],
+      "filters": [],
+      "referenced_aliases": [],
+      "data_keys": {
+        "timeseries": [
+          "data_conduct_SOIL1",
+          "data_conduct_SOIL2",
+          "data_conduct_SOIL3",
+          "data_conduct_SOIL4",
+          "data_temp_SOIL1",
+          "data_temp_SOIL2",
+          "data_temp_SOIL3",
+          "data_temp_SOIL4",
+          "data_water_SOIL1",
+          "data_water_SOIL2",
+          "data_water_SOIL3",
+          "data_water_SOIL4"
+        ],
+        "attributes": [],
+        "functions": []
+      },
+      "widget_titles": [
+        "SE0X-LS-1",
+        "SE0X-LS-2",
+        "SE0X-LS-3",
+        "SE0X-LS-4"
+      ],
+      "target_dashboard_ids": []
+    },
+    {
+      "title": "Sensors Map",
+      "id": "6f566900-b033-11f0-8a8d-81884817a768",
+      "toolbar": {
+        "stateControllerId": "entity",
+        "showTitle": false,
+        "showDashboardsSelect": true,
+        "showEntitiesSelect": true,
+        "showDashboardTimewindow": true,
+        "showDashboardExport": true,
+        "toolbarAlwaysOpen": true
+      },
+      "aliases": [
+        {
+          "id": "033bce8b-77ec-9213-b8bb-e001cd3126fe",
+          "alias": "SE01-LS-1",
+          "filter_type": "singleEntity",
+          "entity_type": "DEVICE",
+          "entity_id": "b3333ea0-afca-11f0-b774-495d95d2e440"
+        },
+        {
+          "id": "19352ae5-b2b3-13d2-550c-5a6db3a1409a",
+          "alias": "SE01-LS-2",
+          "filter_type": "singleEntity",
+          "entity_type": "DEVICE",
+          "entity_id": "c0ca8dc0-afca-11f0-b774-495d95d2e440"
+        }
+      ],
+      "filters": [],
+      "referenced_aliases": [],
+      "data_keys": {
+        "timeseries": [
+          "Precipitation",
+          "Solar",
+          "StrikeDistance",
+          "Strikes",
+          "data_BatV",
+          "data_battery",
+          "data_co2",
+          "data_conduct_SOIL",
+          "data_conduct_SOIL1",
+          "data_conduct_SOIL2",
+          "data_conduct_SOIL3",
+          "data_conduct_SOIL4",
+          "data_datas_sum",
+          "data_humidity",
+          "data_messages_0_measurementValue",
+          "data_messages_1_measurementValue",
+          "data_messages_2_measurementValue",
+          "data_pressure",
+          "data_pulse_conv",
+          "data_temp_SOIL",
+          "data_temp_SOIL1",
+          "data_temp_SOIL2",
+          "data_temp_SOIL3",
+          "data_temp_SOIL4",
+          "data_temperature",
+          "data_water",
+          "data_water_SOIL",
+          "data_water_SOIL1",
+          "data_water_SOIL2",
+          "data_water_SOIL3",
+          "data_water_SOIL4",
+          "data_water_conv",
+          "matric_potential",
+          "temp",
+          "windDirection",
+          "windSpeed"
+        ],
+        "attributes": [
+          "latitude",
+          "longitude",
+          "longitute"
+        ],
+        "functions": []
+      },
+      "widget_titles": [
+        "Iron Horse Vineyards - Sensor Map"
+      ],
+      "target_dashboard_ids": [
+        "2c54c1a0-bae3-11f0-a1a3-e14cbc7e2987",
+        "2daa3c50-badf-11f0-a1a3-e14cbc7e2987",
+        "5c554630-d849-11f0-a1a3-e14cbc7e2987",
+        "99da2ca0-bc60-11f0-a1a3-e14cbc7e2987",
+        "bf06eef0-2993-11f1-8f07-39f8212df08f",
+        "e25ef350-b06e-11f0-8a8d-81884817a768"
+      ]
+    },
+    {
+      "title": "Weather Station",
+      "id": "99da2ca0-bc60-11f0-a1a3-e14cbc7e2987",
+      "toolbar": {
+        "stateControllerId": "entity",
+        "showTitle": false,
+        "showDashboardsSelect": true,
+        "showEntitiesSelect": true,
+        "showDashboardTimewindow": true,
+        "showDashboardExport": true,
+        "toolbarAlwaysOpen": true
+      },
+      "aliases": [],
+      "filters": [],
+      "referenced_aliases": [],
+      "data_keys": {
+        "timeseries": [
+          "Precipitation",
+          "Solar",
+          "airTemperature",
+          "windDirection",
+          "windSpeed"
+        ],
+        "attributes": [],
+        "functions": []
+      },
+      "widget_titles": [
+        "ATMOS 41 Weather Station",
+        "Wind Speed"
+      ],
+      "target_dashboard_ids": []
+    },
+    {
+      "title": "Milesight CO2 Sensors",
+      "id": "bf06eef0-2993-11f1-8f07-39f8212df08f",
+      "toolbar": {
+        "stateControllerId": "entity",
+        "showTitle": false,
+        "showDashboardsSelect": true,
+        "showEntitiesSelect": true,
+        "showDashboardTimewindow": true,
+        "showDashboardExport": true,
+        "toolbarAlwaysOpen": true
+      },
+      "aliases": [],
+      "filters": [],
+      "referenced_aliases": [],
+      "data_keys": {
+        "timeseries": [
+          "data_co2",
+          "data_humidity",
+          "data_pressure",
+          "data_temperature"
+        ],
+        "attributes": [],
+        "functions": []
+      },
+      "widget_titles": [
+        "EM500-CO2-915M-1",
+        "EM500-CO2-915M-2",
+        "EM500-CO2-915M-3",
+        "EM500-CO2-915M-4",
+        "EM500-CO2-915M-5",
+        "EM500-CO2-915M-6",
+        "EM500-CO2-915M-7",
+        "EM500-CO2-915M-8"
+      ],
+      "target_dashboard_ids": []
+    },
+    {
+      "title": "Soil Sensors",
+      "id": "e25ef350-b06e-11f0-8a8d-81884817a768",
+      "toolbar": {
+        "stateControllerId": "entity",
+        "showTitle": false,
+        "showDashboardsSelect": true,
+        "showEntitiesSelect": true,
+        "showDashboardTimewindow": true,
+        "showDashboardExport": true,
+        "toolbarAlwaysOpen": true
+      },
+      "aliases": [],
+      "filters": [],
+      "referenced_aliases": [],
+      "data_keys": {
+        "timeseries": [
+          "data_conduct_SOIL",
+          "data_temp_SOIL",
+          "data_water_SOIL",
+          "matric_potential",
+          "temp"
+        ],
+        "attributes": [],
+        "functions": []
+      },
+      "widget_titles": [
+        "SE01-LS-1",
+        "SE01-LS-2",
+        "SE01-LS-3",
+        "SE01-LS-4",
+        "TEROS 22 - 1",
+        "TEROS 22 - 2",
+        "TEROS 22 - 4",
+        "TEROS 22 - 5"
+      ],
+      "target_dashboard_ids": []
+    }
+  ]
+}

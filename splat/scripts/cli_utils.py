@@ -38,6 +38,7 @@ def prefixed_stderr_logger(prefix: str) -> Callable[[str], None]:
     """
 
     def log(message: str) -> None:
+        """Write one prefixed log message to stderr."""
         print(f"[{prefix}] {message}", file=sys.stderr)
 
     return log

@@ -12,14 +12,11 @@ set -euo pipefail
 # Optional:
 #   TAG (default: ns-<nerfstudio_ref_short> if detectable, else latest)
 #   PUSH (default: 0)
+#   REGISTRY_HOST (default: first path segment of REGISTRY_REPO)
 #   REGISTRY_USERNAME / REGISTRY_PASSWORD (if set, perform docker login before push)
-#   SPLAT_REGISTRY_HOST / SPLAT_REGISTRY_REPO / SPLAT_REGISTRY_USERNAME /
-#   SPLAT_REGISTRY_PASSWORD (fallbacks used by GitHub Actions)
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="$(cd "${here}/.." && pwd)"
-
-REGISTRY_REPO="${REGISTRY_REPO:-${SPLAT_REGISTRY_REPO:-}}"
 
 if [[ -z "${REGISTRY_REPO:-}" ]]; then
 	echo "Missing REGISTRY_REPO (e.g. registry.example.com/myteam)" >&2
@@ -58,9 +55,9 @@ fi
 colmap_image="${REGISTRY_REPO}/colmap-runner:${tag}"
 train_base_image="${REGISTRY_REPO}/splat-trainer-base:${tag}"
 train_image="${REGISTRY_REPO}/splat-trainer:${tag}"
-registry_host="${SPLAT_REGISTRY_HOST:-${REGISTRY_REPO%%/*}}"
-registry_username="${REGISTRY_USERNAME:-${SPLAT_REGISTRY_USERNAME:-}}"
-registry_password="${REGISTRY_PASSWORD:-${SPLAT_REGISTRY_PASSWORD:-}}"
+registry_host="${REGISTRY_HOST:-${REGISTRY_REPO%%/*}}"
+registry_username="${REGISTRY_USERNAME:-}"
+registry_password="${REGISTRY_PASSWORD:-}"
 
 # Build context is `splat/` so Dockerfiles can COPY `configs/`.
 docker build -t "$colmap_image" -f "${root}/images/colmap-runner/Dockerfile" "${root}"
@@ -89,7 +86,7 @@ echo "  ${train_image}" >&2
 if [[ "$push" == "1" ]]; then
 	if [[ -n "${registry_username}" || -n "${registry_password}" ]]; then
 		if [[ -z "${registry_username}" || -z "${registry_password}" ]]; then
-			echo "Set both REGISTRY_USERNAME and REGISTRY_PASSWORD (or SPLAT_REGISTRY_USERNAME and SPLAT_REGISTRY_PASSWORD) to enable registry login" >&2
+			echo "Set both REGISTRY_USERNAME and REGISTRY_PASSWORD to enable registry login" >&2
 			exit 2
 		fi
 		printf '%s' "${registry_password}" | docker login "${registry_host}" -u "${registry_username}" --password-stdin

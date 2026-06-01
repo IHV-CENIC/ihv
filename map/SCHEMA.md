@@ -121,7 +121,7 @@ Recommended fields:
 - `influx_measurement`: InfluxDB measurement name.
 - `influx_tags`: Tags required to query the sensor.
 - `postgis_feature_id`: Optional PostGIS feature ID for the sensor location geometry.
-- `source_reference`: `GIS/IHV Sensors - Sheet1.csv`, `dashboard/device_block_map.json`,
+- `source_reference`: `GIS/IHV Sensors.csv`, `dashboard/device_block_map.json`,
   `metadata/influxdb device query.csv`, or another import source.
 
 ## Time Query

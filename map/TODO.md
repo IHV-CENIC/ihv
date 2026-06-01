@@ -61,10 +61,10 @@ infrastructure available.
       datasets for testing and development.
 - [x] Deploy a running Dagster webserver service in the `ihv-cenic` namespace for the map
       ingestion assets.
-- [x] Add an S3 scanner for `s3://ihv-cenic/IHV_UPLOAD/_sorted_data/`; refer to
+- [x] Add an S3 scanner for `s3://ihv-cenic/IHV_UPLOAD/_sorted_data/BLOCKS/`; refer to
       scripts/ihv-sorter/
-- [x] Parse sorted S3 paths such as `IHV_UPLOAD/_sorted_data/CREEK/2025-10-03/m3m/DJI_.../`
-      into dataset records.
+- [x] Parse sorted S3 paths such as
+      `IHV_UPLOAD/_sorted_data/BLOCKS/CREEK/2025-10-03/m3m/DJI_.../` into dataset records.
 - [x] Add classification logic for I360 row video, drone RGB imagery, drone RGB/video captures,
       drone multispectral sets, and review-needed cases.
 - [x] Add batch Dagster jobs or assets that register discovered sorted-media sets

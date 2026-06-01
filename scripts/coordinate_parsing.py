@@ -1,0 +1,41 @@
+"""Shared helpers for canonical latitude/longitude hint parsing."""
+
+from __future__ import annotations
+
+import re
+from typing import Any
+
+from scripts.text_normalization import normalize_text
+
+
+COORDINATE_PAIR_RE = re.compile(
+    r"lat=([-+]?\d+(?:\.\d+)?),\s*lon=([-+]?\d+(?:\.\d+)?)",
+    re.IGNORECASE,
+)
+
+
+def parse_canonical_coordinate_pairs(value: Any) -> list[tuple[float, float]]:
+    """Parse canonical ``lat=..., lon=...`` strings into ``(lat, lon)`` pairs."""
+    pairs: list[tuple[float, float]] = []
+    for lat_text, lon_text in COORDINATE_PAIR_RE.findall(normalize_text(value)):
+        pairs.append((float(lat_text), float(lon_text)))
+    return pairs
+
+
+def parse_first_canonical_coordinate_pair(
+    value: Any,
+) -> tuple[float, float] | None:
+    """Return the first canonical ``lat=..., lon=...`` pair when present."""
+    pairs = parse_canonical_coordinate_pairs(value)
+    return pairs[0] if pairs else None
+
+
+def format_decimal(value: float) -> str:
+    """Render a float without trailing zero padding."""
+    rendered = f"{value:.9f}".rstrip("0").rstrip(".")
+    return rendered or "0"
+
+
+def format_coordinate_pair(*, lat: float, lon: float) -> str:
+    """Format latitude and longitude in canonical ``lat=..., lon=...`` form."""
+    return f"lat={format_decimal(lat)}, lon={format_decimal(lon)}"

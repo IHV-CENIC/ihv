@@ -21,15 +21,9 @@ set -euo pipefail
 #   ./storage/scripts/set_public_read_policy.sh
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-root="$(cd "${here}/../.." && pwd)"
 
-# shellcheck source=../../splat/scripts/common.sh
-source "${root}/splat/scripts/common.sh"
-load_storage_config
-
-run_id="$(prepare_incluster_storage_job S3_BUCKET)"
-
-job="s3-public-policy-${run_id}"
+# shellcheck source=./common.sh
+source "${here}/common.sh"
 
 echo "========================================" >&2
 echo "WARNING: This will make ALL objects in bucket '${S3_BUCKET}' publicly readable!" >&2
@@ -49,15 +43,7 @@ if [[ ! $REPLY =~ ^[Yy]$ ]]; then
 fi
 
 echo "Waiting for job to complete..." >&2
-run_rendered_k8s_job \
-	"${root}/splat/k8s/jobs/s3-public-read-policy.job.yaml" \
-	"s3-public-read-policy.job.yaml" \
-	"${K8S_NAMESPACE}" \
-	"${job}" \
-	"fallback" \
-	"RUN_ID" "${run_id}" \
-	"S3_SECRET_NAME" "${S3_SECRET_NAME}" \
-	"S3_BUCKET" "${S3_BUCKET}"
+run_single_bucket_storage_job "s3-public-policy" "s3-public-read-policy.job.yaml"
 
 echo "" >&2
 echo "Policy applied! Objects are now publicly readable at:" >&2

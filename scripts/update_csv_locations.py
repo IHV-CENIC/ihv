@@ -11,10 +11,15 @@ from __future__ import annotations
 import csv
 import json
 from pathlib import Path
-
+import sys
 from typing import Any
 
 REPO = Path(__file__).resolve().parents[1]
+if __package__ in {None, ""}:
+    sys.path.insert(0, str(REPO))
+
+from scripts.coordinate_parsing import format_coordinate_pair
+
 MAP_PATH = REPO / "dashboard" / "device_block_map.json"
 CSV_PATH = REPO / "GIS" / "IHV Sensors.csv"
 TMP_PATH = REPO / "GIS" / "IHV Sensors.csv.tmp"
@@ -73,7 +78,10 @@ def apply_canonical_locations(
         longitude = info.get("longitude")
         block = info.get("block")
         if latitude is not None and longitude is not None:
-            row["kmz coords"] = f"lat={latitude}, lon={longitude}"
+            row["kmz coords"] = format_coordinate_pair(
+                lat=float(latitude),
+                lon=float(longitude),
+            )
         if block:
             row["Nearest block (kmz)"] = str(block)
 

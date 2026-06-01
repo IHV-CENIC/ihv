@@ -8,7 +8,6 @@ repository visibility.
 
 from __future__ import annotations
 
-import base64
 import json
 import sys
 import urllib.error
@@ -16,25 +15,17 @@ import urllib.request
 from pathlib import Path
 
 
-def _load_run_text_command():
-    """Import ``run_text_command`` after adding the repo and MCP source roots to ``sys.path``.
+REPO_ROOT = Path(__file__).resolve().parents[2]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
 
-    Returns:
-        The shared subprocess helper used to invoke ``kubectl``.
-    """
+from scripts.subprocess_bootstrap import load_run_text_command  # noqa: E402
+from scripts.dev.registry_secret_helpers import (  # noqa: E402
+    dockerconfig_from_secret,
+    load_secret,
+)
 
-    repo_root = Path(__file__).resolve().parents[2]
-    mcp_src = repo_root / "mcp" / "src"
-    for path in (str(repo_root), str(mcp_src)):
-        if path not in sys.path:
-            sys.path.insert(0, path)
-
-    from ihv.subprocess_helpers import run_text_command
-
-    return run_text_command
-
-
-run_text_command = _load_run_text_command()
+run_text_command = load_run_text_command()
 
 
 def get_secret_config() -> dict:
@@ -44,13 +35,8 @@ def get_secret_config() -> dict:
         The parsed ``.dockerconfigjson`` payload from the Kubernetes Secret.
     """
 
-    result = run_text_command(
-        ["kubectl", "-n", "ihv-cenic", "get", "secret", "gitlab-registry-push", "-o", "json"],
-        check=True,
-    )
-    secret = json.loads(result.stdout)
-    dockerconfig = base64.b64decode(secret["data"][".dockerconfigjson"]).decode()
-    return json.loads(dockerconfig)
+    secret = load_secret(run_text_command, "ihv-cenic", "gitlab-registry-push")
+    return dockerconfig_from_secret(secret)
 
 
 def fetch(url: str, token: str) -> tuple[int, str]:

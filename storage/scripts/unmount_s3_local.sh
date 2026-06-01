@@ -2,14 +2,13 @@
 set -euo pipefail
 
 # Unmount a local S3 mount created by `mount_s3_local.sh`.
-# This handles both rclone and s3fs mounts.
 #
 # Usage:
 #   ./storage/scripts/unmount_s3_local.sh [mount-point]
 #
 # If mount-point is not specified, uses `/Volumes/<S3_BUCKET>` on macOS and
 # `~/mnt/<S3_BUCKET>` on Linux.
-# On macOS, `umount` is preferred and `diskutil` is a fallback.
+# On macOS, `umount` is preferred and `diskutil` is the secondary recovery path.
 # On Linux, `fusermount3`/`fusermount` are preferred for FUSE mounts.
 # The helper treats a missing mount directory as already cleaned up so repeated teardown steps can
 # stay idempotent in installers and recovery scripts.
@@ -31,7 +30,7 @@ fi
 echo "Unmounting: ${mount_point}"
 
 if [[ "$OSTYPE" == "darwin"* ]]; then
-	# Prefer plain umount first; diskutil is only a fallback for stubborn macOS mount state.
+	# Prefer plain umount first; diskutil is only the secondary recovery path for stubborn macOS mount state.
 	if umount "${mount_point}" 2>/dev/null; then
 		echo "[OK] Successfully unmounted ${mount_point}"
 		exit 0
@@ -44,8 +43,8 @@ if [[ "$OSTYPE" == "darwin"* ]]; then
 	echo "ERROR: Failed to unmount ${mount_point}" >&2
 	exit 1
 else
-	# FUSE-aware helpers give cleaner Linux unmount behavior than a raw umount when the mount was
-	# created by rclone or s3fs.
+	# FUSE-aware helpers give cleaner Linux unmount behavior than a raw umount for mounts created by
+	# the local S3 helper.
 	if command -v fusermount3 >/dev/null 2>&1; then
 		if fusermount3 -u "${mount_point}"; then
 			echo "[OK] Successfully unmounted ${mount_point}"

@@ -21,26 +21,10 @@ set -euo pipefail
 #   ./storage/scripts/create_s3_bucket.sh
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-root="$(cd "${here}/../.." && pwd)"
 
-# shellcheck source=../../splat/scripts/common.sh
-source "${root}/splat/scripts/common.sh"
-load_storage_config
+# shellcheck source=./common.sh
+source "${here}/common.sh"
 
-run_id="$(prepare_incluster_storage_job S3_BUCKET)"
-
-# Keep the local wrapper and rendered manifest on the same run token so logs and Job names remain
-# easy to correlate when operators inspect manual bucket operations later.
-job="s3-mkbucket-${run_id}"
-
-run_rendered_k8s_job \
-	"${root}/splat/k8s/jobs/s3-mkbucket.job.yaml" \
-	"s3-mkbucket.job.yaml" \
-	"${K8S_NAMESPACE}" \
-	"${job}" \
-	"required" \
-	"RUN_ID" "${run_id}" \
-	"S3_SECRET_NAME" "${S3_SECRET_NAME}" \
-	"S3_BUCKET" "${S3_BUCKET}"
+run_single_bucket_storage_job "s3-mkbucket" "s3-mkbucket.job.yaml"
 
 echo "OK: bucket ready: ${S3_BUCKET}" >&2

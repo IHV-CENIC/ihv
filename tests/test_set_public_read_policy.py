@@ -1,0 +1,153 @@
+"""Regression tests for the storage bucket-job wrappers."""
+
+from __future__ import annotations
+
+import os
+import subprocess
+from pathlib import Path
+
+from shell_script_test_support import copy_executable
+
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+STORAGE_SCRIPTS_DIR = REPO_ROOT / "storage" / "scripts"
+
+
+def setup_storage_wrapper_repo(tmp_path: Path, *script_names: str) -> tuple[Path, Path]:
+    """Stage the real storage wrappers with a fake shared splat helper behind them."""
+    temp_repo = tmp_path / "repo"
+    storage_scripts_dir = temp_repo / "storage" / "scripts"
+    splat_scripts_dir = temp_repo / "splat" / "scripts"
+    storage_scripts_dir.mkdir(parents=True)
+    splat_scripts_dir.mkdir(parents=True)
+
+    copy_executable(STORAGE_SCRIPTS_DIR / "common.sh", storage_scripts_dir / "common.sh")
+    for script_name in script_names:
+        copy_executable(STORAGE_SCRIPTS_DIR / script_name, storage_scripts_dir / script_name)
+
+    run_log = tmp_path / "run.log"
+    (splat_scripts_dir / "common.sh").write_text(
+        "#!/bin/bash\n"
+        "set -euo pipefail\n"
+        "load_storage_config() { :; }\n"
+        "prepare_incluster_storage_job() { printf 'run-123\\n'; }\n"
+        "run_rendered_k8s_job() { printf '%s\\n' \"$@\" >\"$RUN_LOG\"; }\n",
+        encoding="utf-8",
+    )
+    return temp_repo, run_log
+
+
+def default_env(run_log: Path) -> dict[str, str]:
+    """Build the shared env used by the storage wrapper regressions."""
+    env = os.environ.copy()
+    env.update(
+        {
+            "RUN_LOG": str(run_log),
+            "K8S_NAMESPACE": "demo-ns",
+            "S3_SECRET_NAME": "demo-secret",
+            "S3_BUCKET": "demo-bucket",
+            "S3_ENDPOINT_URL": "https://s3.example.invalid",
+        }
+    )
+    return env
+
+
+def test_create_s3_bucket_uses_shared_storage_job_helper(tmp_path: Path) -> None:
+    """Keep the create wrapper on the shared bounded-job submission path."""
+    temp_repo, run_log = setup_storage_wrapper_repo(tmp_path, "create_s3_bucket.sh")
+    proc = subprocess.run(
+        ["/bin/bash", str(temp_repo / "storage" / "scripts" / "create_s3_bucket.sh")],
+        check=False,
+        capture_output=True,
+        text=True,
+        cwd=temp_repo,
+        env=default_env(run_log),
+    )
+
+    assert proc.returncode == 0, proc.stderr
+    assert run_log.read_text(encoding="utf-8").splitlines() == [
+        str(temp_repo / "splat" / "k8s" / "jobs" / "s3-mkbucket.job.yaml"),
+        "s3-mkbucket.job.yaml",
+        "demo-ns",
+        "s3-mkbucket-run-123",
+        "required",
+        "RUN_ID",
+        "run-123",
+        "S3_SECRET_NAME",
+        "demo-secret",
+        "S3_BUCKET",
+        "demo-bucket",
+    ]
+
+
+def test_copy_s3_bucket_uses_shared_storage_job_helper(tmp_path: Path) -> None:
+    """Keep the bucket-copy wrapper on the shared bounded-job submission path."""
+    temp_repo, run_log = setup_storage_wrapper_repo(tmp_path, "copy_s3_bucket.sh")
+    env = default_env(run_log)
+    env.update(
+        {
+            "S3_SRC_BUCKET": "source-bucket",
+            "S3_DST_BUCKET": "dest-bucket",
+            "S3_SYNC_ARGS": "--delete",
+        }
+    )
+
+    proc = subprocess.run(
+        ["/bin/bash", str(temp_repo / "storage" / "scripts" / "copy_s3_bucket.sh")],
+        check=False,
+        capture_output=True,
+        text=True,
+        cwd=temp_repo,
+        env=env,
+    )
+
+    assert proc.returncode == 0, proc.stderr
+    assert run_log.read_text(encoding="utf-8").splitlines() == [
+        str(temp_repo / "splat" / "k8s" / "jobs" / "s3-sync.job.yaml"),
+        "s3-sync.job.yaml",
+        "demo-ns",
+        "s3-sync-run-123",
+        "required",
+        "RUN_ID",
+        "run-123",
+        "S3_SECRET_NAME",
+        "demo-secret",
+        "S3_SRC_BUCKET",
+        "source-bucket",
+        "S3_DST_BUCKET",
+        "dest-bucket",
+        "S3_SYNC_ARGS",
+        "--delete",
+    ]
+
+
+def test_set_public_read_policy_waits_with_required_mode(tmp_path: Path) -> None:
+    """Use the blocking wait mode that the shared splat helper still supports."""
+    temp_repo, run_log = setup_storage_wrapper_repo(tmp_path, "set_public_read_policy.sh")
+
+    env = default_env(run_log)
+
+    proc = subprocess.run(
+        ["/bin/bash", str(temp_repo / "storage" / "scripts" / "set_public_read_policy.sh")],
+        input="y\n",
+        check=False,
+        capture_output=True,
+        text=True,
+        cwd=temp_repo,
+        env=env,
+    )
+
+    assert proc.returncode == 0, proc.stderr
+    assert run_log.read_text(encoding="utf-8").splitlines() == [
+        str(temp_repo / "splat" / "k8s" / "jobs" / "s3-public-read-policy.job.yaml"),
+        "s3-public-read-policy.job.yaml",
+        "demo-ns",
+        "s3-public-policy-run-123",
+        "required",
+        "RUN_ID",
+        "run-123",
+        "S3_SECRET_NAME",
+        "demo-secret",
+        "S3_BUCKET",
+        "demo-bucket",
+    ]

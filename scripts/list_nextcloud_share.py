@@ -11,20 +11,17 @@ inventory large shares before mirroring to S3.
 from __future__ import annotations
 
 import argparse
-import importlib
 import json
 import os
 import sys
 from pathlib import Path
-from typing import TYPE_CHECKING, cast
-
-if TYPE_CHECKING:
-    from scripts.nextcloud_share import (
-        NextcloudPublicShareWebDav as NextcloudPublicShareWebDavType,
-    )
-    from scripts.nextcloud_share import NextcloudShareError as NextcloudShareErrorType
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
+if __package__ in {None, ""}:
+    if str(REPO_ROOT) not in sys.path:
+        sys.path.insert(0, str(REPO_ROOT))
+
+from scripts.nextcloud_share import NextcloudPublicShareWebDav, NextcloudShareError  # noqa: E402
 
 
 def _as_record(entry) -> dict:
@@ -46,31 +43,8 @@ def _as_record(entry) -> dict:
     }
 
 
-def _load_nextcloud_share_api() -> tuple[
-    type["NextcloudPublicShareWebDavType"],
-    type["NextcloudShareErrorType"],
-]:
-    """Load the Nextcloud WebDAV helper classes for both package and direct-script execution.
-
-    Returns:
-        The ``(NextcloudPublicShareWebDav, NextcloudShareError)`` symbols from the helper
-        module.
-    """
-
-    try:
-        module = importlib.import_module("scripts.nextcloud_share")
-    except ModuleNotFoundError:
-        module = importlib.import_module("nextcloud_share")
-    return (
-        cast(type["NextcloudPublicShareWebDavType"], module.NextcloudPublicShareWebDav),
-        cast(type["NextcloudShareErrorType"], module.NextcloudShareError),
-    )
-
-
 def main() -> int:
     """Parse CLI arguments, list the share contents, and emit the requested format."""
-
-    NextcloudPublicShareWebDav, NextcloudShareError = _load_nextcloud_share_api()
 
     parser = argparse.ArgumentParser(
         description="List files in a public Nextcloud share (WebDAV) without downloading",

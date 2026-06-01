@@ -1,0 +1,14 @@
+[
+  {
+    "title": "Matric Sensors by Block",
+    "dashboard_id": "809e06b0-59ec-11f1-8f07-39f8212df08f",
+    "action": "created",
+    "source_file": "dashboard/thingsboard/matric_sensors_by_block.json"
+  },
+  {
+    "title": "CO2 by Block",
+    "dashboard_id": "810be3b0-59ec-11f1-8f07-39f8212df08f",
+    "action": "created",
+    "source_file": "dashboard/thingsboard/co2_by_block.json"
+  }
+]

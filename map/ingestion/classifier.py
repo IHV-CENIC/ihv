@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Collection, Iterable
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -24,7 +25,7 @@ class MediaClassification:
         asset_class: Normalized asset-class label to emit for the set.
         modality: Human-readable modality for downstream consumers.
         confidence: Confidence level for the classification decision.
-        reasons: Optional review notes explaining low-confidence or fallback decisions.
+        reasons: Optional review notes explaining low-confidence or defaulted decisions.
     """
 
     asset_class: str
@@ -48,21 +49,76 @@ def classify_sorted_media_set(media_set: SortedMediaSet) -> MediaClassification:
     names = [Path(key).name.lower() for key in media_set.sample_keys]
     suffixes = {Path(name).suffix.lower() for name in names}
     source = (parts.source or "").lower()
-    joined_names = " ".join(names)
+    return classify_media_signals(
+        source=source,
+        joined_names=" ".join(names),
+        suffixes=suffixes,
+        i360_sources={"i360"},
+        review_reasons=parts.review_notes,
+        unknown_reason="could not classify media set from source or sampled object names",
+    )
 
-    if source == "i360" or suffixes & I360_EXTENSIONS:
+
+def classify_media_signals(
+    *,
+    source: str,
+    joined_names: str,
+    suffixes: Collection[str],
+    i360_sources: Collection[str] = (),
+    known_rgb_sources: Collection[str] | None = None,
+    review_reasons: Iterable[str] = (),
+    unknown_video_reason: str = "video source could not be confidently assigned",
+    unknown_image_reason: str = "image source could not be confidently assigned",
+    unknown_reason: str = "could not classify media set from source or sampled object names",
+) -> MediaClassification:
+    """Classify media from source hints, filenames, and observed suffixes.
+
+    Args:
+        source: Lowercased source token for the set being classified.
+        joined_names: Lowercased file names joined into one string for token checks.
+        suffixes: Observed lowercased file suffixes for the set.
+        i360_sources: Source tokens that should force i360 classification.
+        known_rgb_sources: Source tokens that should keep RGB image/video results at medium
+            confidence. When ``None``, any matching RGB/video suffix is accepted at medium
+            confidence.
+        review_reasons: Existing review notes to carry into the unknown fallback case.
+        unknown_video_reason: Reason to append when video suffixes are present but the source
+            is not trusted for medium-confidence RGB video classification.
+        unknown_image_reason: Reason to append when image/raster suffixes are present but the
+            source is not trusted for medium-confidence RGB image classification.
+        unknown_reason: Final fallback reason when the set cannot be classified at all.
+
+    Returns:
+        The normalized media classification result.
+    """
+
+    normalized_suffixes = set(suffixes)
+
+    if source in i360_sources or normalized_suffixes & I360_EXTENSIONS:
         return MediaClassification("i360_row_video", "i360", "high")
-    if suffixes & THREE_D_EXTENSIONS:
+    if normalized_suffixes & THREE_D_EXTENSIONS:
         return MediaClassification("derived_3d_asset", "3d", "high")
-    if _looks_multispectral(source, joined_names, suffixes):
+    if _looks_multispectral(source, joined_names, normalized_suffixes):
         return MediaClassification("drone_multispectral", "multispectral", "high")
-    if suffixes & VIDEO_EXTENSIONS:
-        return MediaClassification("drone_rgb_video", "video", "medium")
-    if suffixes & (IMAGE_EXTENSIONS | RASTER_EXTENSIONS):
-        return MediaClassification("drone_rgb_image", "rgb", "medium")
+    if normalized_suffixes & VIDEO_EXTENSIONS:
+        return _classify_rgb_media(
+            asset_class="drone_rgb_video",
+            modality="video",
+            source=source,
+            known_rgb_sources=known_rgb_sources,
+            unknown_reason=unknown_video_reason,
+        )
+    if normalized_suffixes & (IMAGE_EXTENSIONS | RASTER_EXTENSIONS):
+        return _classify_rgb_media(
+            asset_class="drone_rgb_image",
+            modality="rgb",
+            source=source,
+            known_rgb_sources=known_rgb_sources,
+            unknown_reason=unknown_image_reason,
+        )
 
-    reasons = list(parts.review_notes)
-    reasons.append("could not classify media set from source or sampled object names")
+    reasons = list(review_reasons)
+    reasons.append(unknown_reason)
     return MediaClassification("drone_rgb_image", "rgb", "needs_review", tuple(reasons))
 
 
@@ -83,3 +139,18 @@ def _looks_multispectral(source: str, joined_names: str, suffixes: set[str]) -> 
     if not suffixes & RASTER_EXTENSIONS:
         return False
     return any(token in joined_names for token in MULTISPECTRAL_TOKENS)
+
+
+def _classify_rgb_media(
+    *,
+    asset_class: str,
+    modality: str,
+    source: str,
+    known_rgb_sources: Collection[str] | None,
+    unknown_reason: str,
+) -> MediaClassification:
+    """Classify RGB image/video media with optional source-based confidence gating."""
+
+    if known_rgb_sources is None or source in known_rgb_sources:
+        return MediaClassification(asset_class, modality, "medium")
+    return MediaClassification(asset_class, modality, "needs_review", (unknown_reason,))

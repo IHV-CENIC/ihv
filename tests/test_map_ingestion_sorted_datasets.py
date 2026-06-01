@@ -1,0 +1,203 @@
+"""Tests for sorted-media dataset metadata, classification, and registration."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+
+from map.ingestion.classifier import classify_sorted_media_set
+from map.ingestion.contracts import validate_dataset_record
+from map.ingestion.pipeline import register_sorted_media_scan
+from map.ingestion.s3_scanner import SortedMediaSet
+from map.ingestion.sorted_paths import dataset_metadata_from_sorted_set
+from map.ingestion.store import CatalogStore
+
+
+def test_dataset_metadata_from_sorted_set_builds_valid_record_shape() -> None:
+    """Convert parsed sorted-prefix fields into a dataset metadata record."""
+    media_set = SortedMediaSet(
+        bucket="ihv-cenic",
+        set_prefix="IHV_UPLOAD/_sorted_data/BLOCKS/CREEK/2025-10-03/m3m/DJI_202510031127_003",
+        relative_set_path="CREEK/2025-10-03/m3m/DJI_202510031127_003",
+        object_count=3,
+        total_size=60,
+        latest_modified="2026-02-27T20:09:52+00:00",
+        sample_keys=(
+            "IHV_UPLOAD/_sorted_data/BLOCKS/CREEK/2025-10-03/m3m/"
+            "DJI_202510031127_003/file1.JPG",
+        ),
+    )
+
+    metadata = dataset_metadata_from_sorted_set(
+        media_set,
+        asset_class="drone_rgb_image",
+        modality="rgb",
+    )
+
+    assert validate_dataset_record(metadata).dataset_id == (
+        "drone-rgb-image-2025-10-03-creek-m3m-dji-202510031127-003"
+    )
+    assert metadata["block_id"] == "CREEK"
+    assert metadata["capture_start"] == "2025-10-03T00:00:00Z"
+    assert metadata["capture_end"] == "2025-10-03T23:59:59Z"
+    assert metadata["processing_state"] == "sorted"
+    assert metadata["storage_uri"] == (
+        "s3://ihv-cenic/IHV_UPLOAD/_sorted_data/BLOCKS/CREEK/2025-10-03/m3m/"
+        "DJI_202510031127_003/"
+    )
+
+
+def test_dataset_metadata_from_sorted_set_flags_missing_date() -> None:
+    """Review-queue metadata is emitted when a sorted path lacks a capture date."""
+    media_set = SortedMediaSet(
+        bucket="ihv-cenic",
+        set_prefix=(
+            "IHV_UPLOAD/_sorted_data/BLOCKS/OFFICE/"
+            "DJI_202512171652_016 office circling"
+        ),
+        relative_set_path="OFFICE/DJI_202512171652_016 office circling",
+        object_count=1,
+        total_size=30,
+        latest_modified="2026-03-23T19:14:33+00:00",
+        sample_keys=("IHV_UPLOAD/_sorted_data/BLOCKS/OFFICE/file.MP4",),
+    )
+
+    metadata = dataset_metadata_from_sorted_set(
+        media_set,
+        asset_class="drone_rgb_video",
+        modality="video",
+    )
+
+    assert validate_dataset_record(metadata).processing_state == "needs_review"
+    assert metadata["capture_start"] == "2026-03-23T00:00:00Z"
+    assert "missing YYYY-MM-DD capture date" in metadata["review_notes"]
+
+
+@pytest.mark.parametrize(
+    ("sample_keys", "source_path", "asset_class", "modality"),
+    [
+        (
+            ("IHV_UPLOAD/_sorted_data/BLOCKS/H4/2025-08-26/i360/VID_001.insv",),
+            "H4/2025-08-26/i360/VID_001",
+            "i360_row_video",
+            "i360",
+        ),
+        (
+            (
+                "IHV_UPLOAD/_sorted_data/BLOCKS/CREEK/2025-10-03/m3m/"
+                "DJI_001/DJI_001_MS_NIR.TIF",
+            ),
+            "CREEK/2025-10-03/m3m/DJI_001",
+            "drone_multispectral",
+            "multispectral",
+        ),
+        (
+            ("IHV_UPLOAD/_sorted_data/BLOCKS/CREEK/2025-10-03/m3m/DJI_001/file.MP4",),
+            "CREEK/2025-10-03/m3m/DJI_001",
+            "drone_rgb_video",
+            "video",
+        ),
+        (
+            ("IHV_UPLOAD/_sorted_data/BLOCKS/CREEK/2025-10-03/m3m/DJI_001/file.JPG",),
+            "CREEK/2025-10-03/m3m/DJI_001",
+            "drone_rgb_image",
+            "rgb",
+        ),
+        (
+            ("IHV_UPLOAD/_sorted_data/BLOCKS/Cd/2025-12-13/Cd.ply",),
+            "Cd/2025-12-13",
+            "derived_3d_asset",
+            "3d",
+        ),
+    ],
+)
+def test_classify_sorted_media_set(
+    sample_keys: tuple[str, ...],
+    source_path: str,
+    asset_class: str,
+    modality: str,
+) -> None:
+    """Classify sorted-media sets from path fields and sampled object names."""
+    media_set = SortedMediaSet(
+        bucket="ihv-cenic",
+        set_prefix=f"IHV_UPLOAD/_sorted_data/BLOCKS/{source_path}",
+        relative_set_path=source_path,
+        object_count=len(sample_keys),
+        total_size=1,
+        latest_modified="2026-02-27T20:09:52+00:00",
+        sample_keys=sample_keys,
+    )
+
+    classification = classify_sorted_media_set(media_set)
+
+    assert classification.asset_class == asset_class
+    assert classification.modality == modality
+
+
+def test_classify_sorted_media_set_flags_unknown_cases() -> None:
+    """Unknown sampled files stay valid but are marked for review."""
+    media_set = SortedMediaSet(
+        bucket="ihv-cenic",
+        set_prefix="IHV_UPLOAD/_sorted_data/BLOCKS/OFFICE/unknown",
+        relative_set_path="OFFICE/unknown",
+        object_count=1,
+        total_size=1,
+        latest_modified="2026-02-27T20:09:52+00:00",
+        sample_keys=("IHV_UPLOAD/_sorted_data/BLOCKS/OFFICE/unknown/README.txt",),
+    )
+
+    classification = classify_sorted_media_set(media_set)
+
+    assert classification.confidence == "needs_review"
+    assert classification.asset_class == "drone_rgb_image"
+    assert "could not classify" in classification.reasons[-1]
+
+
+def test_register_sorted_media_scan_batches_discovered_sets(tmp_path: Path) -> None:
+    """Batch ingestion scans, classifies, parses, and registers sorted S3 groups."""
+
+    def fake_lister(
+        bucket: str,
+        prefix: str,
+        endpoint_url: str | None,
+    ) -> list[dict[str, object]]:
+        """Return one normal sorted set plus one review-needed object group."""
+        return [
+            {
+                "Key": (
+                    "IHV_UPLOAD/_sorted_data/BLOCKS/CREEK/2025-10-03/m3m/"
+                    "DJI_202510031127_003/DJI_20251003120455_0383_D.JPG"
+                ),
+                "Size": 20,
+                "LastModified": "2026-02-27T20:09:52+00:00",
+                "ETag": '"etag-1"',
+            },
+            {
+                "Key": "IHV_UPLOAD/_sorted_data/BLOCKS/OFFICE/unknown/README.txt",
+                "Size": 10,
+                "LastModified": "2026-03-23T19:14:33+00:00",
+                "ETag": '"etag-2"',
+            },
+        ]
+
+    summary = register_sorted_media_scan(
+        CatalogStore.from_path(tmp_path),
+        endpoint_url="https://s3-west.nrp-nautilus.io",
+        object_lister=fake_lister,
+    )
+
+    assert summary["source"]["object_count"] == 2
+    assert summary["registered_count"] == 2
+    assert summary["review_needed_count"] == 1
+    assert (
+        tmp_path
+        / "catalog"
+        / "datasets"
+        / "drone-rgb-image-2025-10-03-creek-m3m-dji-202510031127-003.json"
+    ).exists()
+    assert (
+        (tmp_path / "review_queue" / summary["review_needed_dataset_ids"][0])
+        .with_suffix(".json")
+        .exists()
+    )

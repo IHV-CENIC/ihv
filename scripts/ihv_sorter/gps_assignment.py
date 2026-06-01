@@ -47,7 +47,7 @@ def expand_sampled_assignments(
     for idx, media_file in enumerate(media_files):
         nearest = min(sorted_idxs, key=lambda sampled_idx: abs(sampled_idx - idx))
         base = sampled[nearest]
-        inferred_from = media_files[nearest].name if idx != nearest else ""
+        derived_from_file = media_files[nearest].name if idx != nearest else ""
         out.append(
             FileAssignment(
                 file_name=media_file.name,
@@ -55,7 +55,7 @@ def expand_sampled_assignments(
                 point_count=base.point_count if idx == nearest else 0,
                 block_counts=Counter(base.block_counts),
                 point_blocks=list(base.point_blocks),
-                inferred_from=inferred_from,
+                derived_from_file=derived_from_file,
                 nearest_block=base.nearest_block,
                 nearest_block_dist_m=base.nearest_block_dist_m,
             )

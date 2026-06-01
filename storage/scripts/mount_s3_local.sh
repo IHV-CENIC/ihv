@@ -2,14 +2,8 @@
 set -euo pipefail
 
 # Mount Nautilus Ceph S3 locally with one operator-facing entrypoint.
-# Backend-specific mount execution lives in sourced helpers so the CLI, defaults, and backend
-# selection stay centralized here.
-# - macOS: uses rclone + macFUSE
-# - Linux: defaults to s3fs for root mounts (rclone for import/export)
-#
-# This script owns only the user-facing CLI and backend-selection policy. The heavy lifting stays
-# in the sourced rclone/s3fs helpers so platform-specific mount behavior can evolve without
-# duplicating the argument parsing and default logic.
+# Shared rclone mount execution lives in a sourced helper so the CLI, defaults, and mode
+# selection stay centralized here on both macOS and Linux.
 #
 # Required env vars (loaded from configs/storage.yaml by default):
 #   S3_BUCKET
@@ -29,8 +23,6 @@ set -euo pipefail
 #   MOUNT_VOLNAME     (macOS only; default: S3_BUCKET for root mode)
 #   MOUNT_IMPORT_VOLNAME (macOS only; default: <S3_BUCKET>-import)
 #   MOUNT_EXPORT_VOLNAME (macOS only; default: <S3_BUCKET>-export)
-#   S3FS_OPTS         (s3fs only; default includes aggressive stat/object caching)
-#
 # Import/export mode options:
 #   S3_PREFIX_IN
 #   S3_PREFIX_OUT
@@ -46,8 +38,6 @@ root="$(cd "${here}/../.." && pwd)"
 source "${root}/splat/scripts/common.sh"
 # shellcheck source=./mount_s3_rclone.sh
 source "${here}/mount_s3_rclone.sh"
-# shellcheck source=./mount_s3_s3fs.sh
-source "${here}/mount_s3_s3fs.sh"
 load_storage_config
 
 usage() {
@@ -64,8 +54,6 @@ Common options (or env vars):
 	--rclone-bin <path>         (RCLONE_BIN)
 	--daemon <0|1>              (RCLONE_DAEMON)
 	--log-level <level>         (RCLONE_LOG_LEVEL)
-	--use-rclone                Force rclone even for root mounts
-	--use-s3fs                  Force s3fs (root mode, Linux only)
 
 Root mode options:
 	--mount-point <path>        (MOUNT_POINT)
@@ -165,14 +153,6 @@ parse_args() {
 				IMPORT_READONLY=0
 				shift
 				;;
-			--use-rclone)
-				use_rclone=1
-				shift
-				;;
-			--use-s3fs)
-				use_s3fs=1
-				shift
-				;;
 			-h|--help)
 				usage
 				exit 0
@@ -206,46 +186,6 @@ validate_mount_mode() {
 	esac
 }
 
-validate_backend_request() {
-	if [[ -n "${use_s3fs}" && "${mode}" != "root" ]]; then
-		echo "ERROR: --use-s3fs is supported only for --mode root." >&2
-		exit 2
-	fi
-
-	if [[ -n "${use_s3fs}" && "$OSTYPE" == "darwin"* ]]; then
-		echo "ERROR: --use-s3fs is supported only on Linux." >&2
-		exit 2
-	fi
-
-	if [[ -n "${use_s3fs}" && -n "${use_rclone}" ]]; then
-		echo "ERROR: --use-s3fs and --use-rclone are mutually exclusive." >&2
-		exit 2
-	fi
-}
-
-select_mount_backend() {
-	# macOS mounts are standardized on the maintained rclone + macFUSE path in this repo.
-	if [[ "$OSTYPE" == "darwin"* ]]; then
-		use_rclone=1
-	fi
-
-	# Prefix-scoped import/export mounts are only implemented via rclone; s3fs is reserved for
-	# whole-bucket Linux root mounts.
-	if [[ "${mode}" == "import-export" ]]; then
-		use_rclone=1
-	fi
-
-	if [[ -z "${use_rclone}" && -z "${use_s3fs}" ]]; then
-		# On Linux root mounts, prefer s3fs when available for the whole-bucket workflow and fall
-		# back to rclone otherwise so both platforms still share one entrypoint.
-		if [[ "${mode}" == "root" && "$OSTYPE" != "darwin"* ]] && command -v s3fs >/dev/null 2>&1; then
-			use_s3fs=1
-		else
-			use_rclone=1
-		fi
-	fi
-}
-
 main() {
 	parse_args "$@"
 	apply_mount_defaults
@@ -255,22 +195,11 @@ main() {
 	require AWS_ACCESS_KEY_ID
 	require AWS_SECRET_ACCESS_KEY
 
-	validate_backend_request
-	select_mount_backend
-
-	if [[ -n "${use_rclone}" ]]; then
-		# rclone handles both the whole-bucket and import/export workflows, and is the only supported
-		# backend on macOS in this repo.
-		mount_with_rclone "${mode}"
-		return 0
-	fi
-
-	# Reaching this branch means Linux root-mount mode chose the s3fs path explicitly or by default.
-	mount_root_with_s3fs
+	# The local S3 mount flow is standardized on the maintained rclone path for both whole-bucket
+	# and import/export modes across supported platforms.
+	mount_with_rclone "${mode}"
 }
 
 mode="root"
-use_rclone=""
-use_s3fs=""
 
 main "$@"

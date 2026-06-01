@@ -1,24 +1,22 @@
 #!/usr/bin/env bash
 # Install IHV macOS LaunchAgents on the field upload machine.
 #
-# Sets up:
+# Default mode installs all three agents:
 #   com.ihv.s3-mount     — mounts s3://ihv-s3 at /Volumes/ihv-s3 on login (r/w via rclone)
 #   com.ihv.cephfs-mount — mounts CephFS WebDAV at ~/mnt/ihv-cephfs on login (r/w via rclone)
 #   com.ihv.nightly-upload — backs up /Volumes/ihv-cenic-nvme/IHV-UPLOAD to S3 at 02:00
 #
-# Run once on the target Mac after cloning the repo.  Re-running is safe; it
-# will reload existing agents and update the plists if the repo path changed.
+# S3-only mode is available via:
+#   storage/macos/install.sh --only-s3-mount --install-rclone
+#   storage/macos/install_s3_mount.sh
 #
-# Usage:
-#   cd /path/to/ihv-repo
-#   storage/macos/install.sh
-#
-# After install, edit ~/.config/ihv/upload.env to set your credentials, then:
-#   launchctl kickstart gui/$(id -u)/com.ihv.s3-mount
-#   launchctl kickstart gui/$(id -u)/com.ihv.cephfs-mount
-#   launchctl kickstart -k gui/$(id -u)/com.ihv.nightly-upload
+# Re-running is safe; the installer reloads the selected agents and refreshes their plists when
+# the repo path or logs directory changes.
 
 set -euo pipefail
+
+# Include common Homebrew paths that a fresh interactive shell or sudo-installed rclone may use.
+export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:${PATH:-}"
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 repo_root="$(cd "${here}/../.." && pwd)"
@@ -28,6 +26,46 @@ scripts_dir="${HOME}/Library/Scripts/ihv"
 env_file="${HOME}/.config/ihv/upload.env"
 user_name="$(id -un)"
 group_name="$(id -gn)"
+only_s3_mount=0
+install_rclone=0
+
+usage() {
+    cat <<'EOF'
+Install IHV macOS LaunchAgents.
+
+Usage:
+  storage/macos/install.sh [--only-s3-mount] [--install-rclone]
+  storage/macos/install_s3_mount.sh
+
+Options:
+  --only-s3-mount  Install only com.ihv.s3-mount and its S3 env scaffold.
+  --install-rclone Install rclone with the official installer when it is missing.
+  -h, --help       Show this help text and exit.
+EOF
+}
+
+parse_args() {
+    while [[ $# -gt 0 ]]; do
+        case "$1" in
+            --only-s3-mount)
+                only_s3_mount=1
+                ;;
+            --install-rclone)
+                install_rclone=1
+                ;;
+            -h|--help)
+                usage
+                exit 0
+                ;;
+            *)
+                echo "Unknown argument: $1" >&2
+                usage >&2
+                exit 1
+                ;;
+        esac
+        shift
+    done
+}
 
 ensure_mount_point() {
     local mount_point="$1"
@@ -50,33 +88,79 @@ ensure_mount_point() {
     return 1
 }
 
-# ---------------------------------------------------------------------------
-# 1. Prerequisites check
-# ---------------------------------------------------------------------------
-missing=()
-command -v rclone >/dev/null 2>&1 || missing+=("rclone  (brew install rclone)")
-command -v aws >/dev/null 2>&1 || missing+=("awscli  (brew install awscli)")
+has_macfuse() {
+    [[ -e /Library/Filesystems/macfuse.fs ]] || command -v mount_macfuse >/dev/null 2>&1
+}
 
-if [[ ${#missing[@]} -gt 0 ]]; then
-    echo "WARNING: the following tools are not in PATH (install before using the agents):" >&2
-    for m in "${missing[@]}"; do
-        echo "  • $m" >&2
+ensure_rclone_installed() {
+    if command -v rclone >/dev/null 2>&1; then
+        return 0
+    fi
+
+    if [[ "${install_rclone}" -ne 1 ]]; then
+        return 0
+    fi
+
+    if ! command -v curl >/dev/null 2>&1; then
+        echo "ERROR: curl is required to install rclone automatically." >&2
+        exit 1
+    fi
+
+    echo "Installing rclone with the official installer..."
+    sudo -v
+    curl https://rclone.org/install.sh | sudo bash
+    hash -r
+
+    if ! command -v rclone >/dev/null 2>&1; then
+        echo "ERROR: rclone is still not on PATH after running the installer." >&2
+        exit 1
+    fi
+}
+
+warn_missing_prerequisites() {
+    local missing=()
+
+    if [[ "${install_s3_agent}" -eq 1 || "${install_cephfs_agent}" -eq 1 ]]; then
+        if ! command -v rclone >/dev/null 2>&1; then
+            missing+=("rclone  (rerun with --install-rclone or use storage/macos/install_s3_mount.sh)")
+        fi
+        if ! has_macfuse; then
+            missing+=("macFUSE  (brew install --cask macfuse; reboot may be required)")
+        fi
+    fi
+
+    if [[ "${install_nightly_agent}" -eq 1 ]] && ! command -v aws >/dev/null 2>&1; then
+        missing+=("awscli  (brew install awscli)")
+    fi
+
+    if [[ ${#missing[@]} -eq 0 ]]; then
+        return 0
+    fi
+
+    echo "WARNING: the following tools are not in PATH (install before using the selected agents):" >&2
+    for item in "${missing[@]}"; do
+        echo "  • ${item}" >&2
     done
-    echo "" >&2
-fi
+    echo >&2
+}
 
-# ---------------------------------------------------------------------------
-# 2. Create directories
-# ---------------------------------------------------------------------------
-mkdir -p "${agent_dir}" "${logs_dir}" "${scripts_dir}" \
-         "$(dirname "${env_file}")"
+write_s3_only_env_scaffold() {
+    cat >"${env_file}" <<'EOF'
+# IHV S3 mount credentials — edit before first use.
+# Keep this file private (chmod 600).
+#
+# Required for the local S3 LaunchAgent mount:
+AWS_ACCESS_KEY_ID=
+AWS_SECRET_ACCESS_KEY=
+S3_BUCKET=ihv-s3
+S3_ENDPOINT_URL=https://s3-west.nrp-nautilus.io
 
-# ---------------------------------------------------------------------------
-# 3. Create env file scaffold if absent
-# ---------------------------------------------------------------------------
-if [[ ! -f "${env_file}" ]]; then
-    # Seed one editable per-user config file so credentials and mount paths can change without
-    # rewriting the installed plists or wrapper scripts under ~/Library/Scripts.
+# S3 mount options:
+# IHV_MOUNT_POINT=/Volumes/ihv-s3   # uncomment to override mount point
+EOF
+}
+
+write_full_env_scaffold() {
     cat >"${env_file}" <<'EOF'
 # IHV upload machine credentials — edit before first use.
 # Keep this file private (chmod 600).
@@ -104,78 +188,91 @@ WEBDAV_USER=
 WEBDAV_PASS=
 # CEPHFS_MOUNT_POINT=${HOME}/mnt/ihv-cephfs  # uncomment to override mount point
 EOF
+}
+
+create_env_scaffold_if_absent() {
+    if [[ -f "${env_file}" ]]; then
+        echo "Existing env file found: ${env_file} (not modified)"
+        return 0
+    fi
+
+    # Seed one editable per-user config file so credentials and mount paths can change without
+    # rewriting the installed plists or wrapper scripts under ~/Library/Scripts.
+    if [[ "${only_s3_mount}" -eq 1 ]]; then
+        write_s3_only_env_scaffold
+        chmod 600 "${env_file}"
+        echo "Created S3 mount credential scaffold: ${env_file}"
+        echo "  → Fill in AWS credentials before starting com.ihv.s3-mount."
+        return 0
+    fi
+
+    write_full_env_scaffold
     chmod 600 "${env_file}"
     echo "Created credential scaffold: ${env_file}"
     echo "  → Fill in AWS credentials before the S3 mount or nightly backup runs."
     echo "  → Fill in WEBDAV_URL, WEBDAV_USER, and WEBDAV_PASS before mounting CephFS."
-else
-    echo "Existing env file found: ${env_file} (not modified)"
-fi
+}
 
-# shellcheck disable=SC1090
-source "${env_file}"
+copy_wrapper_script() {
+    local script_name="$1"
 
-S3_BUCKET="${S3_BUCKET:-ihv-s3}"
-s3_mount_point="${IHV_MOUNT_POINT:-/Volumes/${S3_BUCKET}}"
-cephfs_mount_point="${CEPHFS_MOUNT_POINT:-${HOME}/mnt/ihv-cephfs}"
-local_dir="${LOCAL_DIR:-/Volumes/ihv-cenic-nvme/IHV-UPLOAD}"
-s3_prefix="${S3_PREFIX:-IHV_UPLOAD}"
+    # Keep launchd pointed at a stable per-user script directory instead of the repo checkout
+    # path, which may live under Downloads or move after installation.
+    cp "${here}/${script_name}" "${scripts_dir}/${script_name}"
+    chmod +x "${scripts_dir}/${script_name}"
+}
 
-ensure_mount_point "${s3_mount_point}"
-ensure_mount_point "${cephfs_mount_point}"
-
-# ---------------------------------------------------------------------------
-# 4. Copy LaunchAgent helper scripts to ~/Library/Scripts/ihv (outside
-#    ~/Downloads so launchd can execute them without com.apple.provenance
-#    restrictions).
-# ---------------------------------------------------------------------------
-for script in run-s3-mount.sh run-cephfs-mount.sh run-nightly-upload.sh; do
-	# Keep launchd pointed at a stable per-user script directory instead of the repo checkout path,
-	# which may live under Downloads or move after installation.
-    cp "${here}/${script}" "${scripts_dir}/${script}"
-    chmod +x "${scripts_dir}/${script}"
-done
-
-cp "${repo_root}/storage/scripts/upload_ihv_data.sh" "${scripts_dir}/upload_ihv_data.sh"
-chmod +x "${scripts_dir}/upload_ihv_data.sh"
-
-# ---------------------------------------------------------------------------
-# 5. Generate plists from templates (substitute @@REPO_ROOT@@ and @@LOGS_DIR@@)
-# ---------------------------------------------------------------------------
-for tpl in com.ihv.s3-mount.plist.tpl \
-           com.ihv.cephfs-mount.plist.tpl \
-           com.ihv.nightly-upload.plist.tpl; do
-    label="${tpl%.plist.tpl}"
-    dest_plist="${agent_dir}/${label}.plist"
+install_plist() {
+    local template_name="$1"
+    local label="${template_name%.plist.tpl}"
+    local destination_plist="${agent_dir}/${label}.plist"
 
     sed \
         -e "s|@@REPO_ROOT@@|${repo_root}|g" \
         -e "s|@@LOGS_DIR@@|${logs_dir}|g" \
         -e "s|@@SCRIPTS_DIR@@|${scripts_dir}|g" \
-        "${here}/${tpl}" >"${dest_plist}"
+        "${here}/${template_name}" >"${destination_plist}"
 
-    echo "Installed plist: ${dest_plist}"
-done
+    echo "Installed plist: ${destination_plist}"
+}
 
-# ---------------------------------------------------------------------------
-# 6. Load (or reload) agents
-# ---------------------------------------------------------------------------
-uid="$(id -u)"
-
-for label in com.ihv.s3-mount com.ihv.cephfs-mount com.ihv.nightly-upload; do
-    plist="${agent_dir}/${label}.plist"
+load_agent() {
+    local label="$1"
+    local uid="$2"
+    local plist="${agent_dir}/${label}.plist"
 
     # Bootout first so reruns update existing agents in place even if the repo path or logs dir
     # changed since the last install.
     launchctl bootout "gui/${uid}/${label}" 2>/dev/null || true
     launchctl bootstrap "gui/${uid}" "${plist}"
     echo "Loaded agent: ${label}"
-done
+}
 
-# ---------------------------------------------------------------------------
-# 7. Summary
-# ---------------------------------------------------------------------------
-cat <<EOF
+print_summary() {
+    local uid="$1"
+
+    if [[ "${only_s3_mount}" -eq 1 ]]; then
+        cat <<EOF
+
+Installation complete.
+
+Agent installed:
+    com.ihv.s3-mount — mounts s3://${S3_BUCKET} → ${s3_mount_point} at login
+
+Next steps:
+  1. Edit S3 credentials or mount overrides:
+       ${env_file}
+  2. Start or reload the agent:
+       launchctl kickstart -k gui/${uid}/com.ihv.s3-mount
+  3. Watch logs:
+       tail -f ${logs_dir}/ihv-s3-mount.log
+  4. Check agent status:
+       launchctl print gui/${uid}/com.ihv.s3-mount
+EOF
+        return 0
+    fi
+
+    cat <<EOF
 
 Installation complete.
 
@@ -205,3 +302,62 @@ Next steps:
        launchctl print gui/${uid}/com.ihv.cephfs-mount
        launchctl print gui/${uid}/com.ihv.nightly-upload
 EOF
+}
+
+parse_args "$@"
+
+install_s3_agent=1
+install_cephfs_agent=1
+install_nightly_agent=1
+if [[ "${only_s3_mount}" -eq 1 ]]; then
+    install_cephfs_agent=0
+    install_nightly_agent=0
+fi
+
+ensure_rclone_installed
+warn_missing_prerequisites
+
+mkdir -p "${agent_dir}" "${logs_dir}" "${scripts_dir}" "$(dirname "${env_file}")"
+
+create_env_scaffold_if_absent
+
+# shellcheck disable=SC1090
+source "${env_file}"
+
+S3_BUCKET="${S3_BUCKET:-ihv-s3}"
+s3_mount_point="${IHV_MOUNT_POINT:-/Volumes/${S3_BUCKET}}"
+cephfs_mount_point="${CEPHFS_MOUNT_POINT:-${HOME}/mnt/ihv-cephfs}"
+local_dir="${LOCAL_DIR:-/Volumes/ihv-cenic-nvme/IHV-UPLOAD}"
+s3_prefix="${S3_PREFIX:-IHV_UPLOAD}"
+
+if [[ "${install_s3_agent}" -eq 1 ]]; then
+    ensure_mount_point "${s3_mount_point}"
+    copy_wrapper_script "run-s3-mount.sh"
+    install_plist "com.ihv.s3-mount.plist.tpl"
+fi
+
+if [[ "${install_cephfs_agent}" -eq 1 ]]; then
+    ensure_mount_point "${cephfs_mount_point}"
+    copy_wrapper_script "run-cephfs-mount.sh"
+    install_plist "com.ihv.cephfs-mount.plist.tpl"
+fi
+
+if [[ "${install_nightly_agent}" -eq 1 ]]; then
+    copy_wrapper_script "run-nightly-upload.sh"
+    cp "${repo_root}/storage/scripts/upload_ihv_data.sh" "${scripts_dir}/upload_ihv_data.sh"
+    chmod +x "${scripts_dir}/upload_ihv_data.sh"
+    install_plist "com.ihv.nightly-upload.plist.tpl"
+fi
+
+uid="$(id -u)"
+if [[ "${install_s3_agent}" -eq 1 ]]; then
+    load_agent "com.ihv.s3-mount" "${uid}"
+fi
+if [[ "${install_cephfs_agent}" -eq 1 ]]; then
+    load_agent "com.ihv.cephfs-mount" "${uid}"
+fi
+if [[ "${install_nightly_agent}" -eq 1 ]]; then
+    load_agent "com.ihv.nightly-upload" "${uid}"
+fi
+
+print_summary "${uid}"

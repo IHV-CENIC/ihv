@@ -6,15 +6,22 @@ the structured per-set payloads used by the sorter reports.
 
 from __future__ import annotations
 
-import datetime as dt
 from collections import Counter
 from pathlib import Path
 from typing import Any
 
 from ihv_sorter.models import FileAssignment, MediaSet
+from ihv_sorter.set_report_records import (
+    build_base_set_report_record,
+    build_destination_path,
+    build_filename_chunk_records,
+    build_set_created_record,
+    build_set_position_records,
+    build_video_point_chunk_records,
+    nearest_unknown_block_record,
+)
 from ihv_sorter.set_report_ranges import (
     build_folder_gps_seam_summary,
-    compress_value_ranges,
 )
 from ihv_sorter.set_date_resolution import SetDateInfo
 
@@ -41,31 +48,6 @@ def is_in_m3m_waypoint1_zone(lon: float, lat: float) -> bool:
     """
     min_lon, max_lon, min_lat, max_lat = M3M_WAYPOINT1_ZONE
     return min_lon <= lon <= max_lon and min_lat <= lat <= max_lat
-
-
-def _chunk_nearest_block(
-    assignments: list[FileAssignment],
-    start_idx: int,
-    end_idx: int,
-) -> tuple[str, float] | None:
-    """Return the nearest block and distance for a slice of assignments.
-
-    Args:
-        assignments: Assignment records covering the full set.
-        start_idx: One-based start index for the slice.
-        end_idx: One-based inclusive end index for the slice.
-
-    Returns:
-        The nearest-block label and distance in meters for the slice, or ``None`` when the
-        slice contains no nearest-block metadata.
-    """
-    best: tuple[str, float] | None = None
-    for assignment in assignments[start_idx - 1:end_idx]:
-        if assignment.nearest_block is None or assignment.nearest_block_dist_m is None:
-            continue
-        if best is None or assignment.nearest_block_dist_m < best[1]:
-            best = (assignment.nearest_block, assignment.nearest_block_dist_m)
-    return best
 
 
 def choose_primary_block(counts: Counter[str]) -> tuple[str, str | None]:
@@ -138,200 +120,6 @@ def summarize_block_mix(
     return primary_block, ", ".join(parts), routing_note
 
 
-def build_destination_path(
-    media_set: MediaSet,
-    block_label: str,
-    set_date: str,
-    *,
-    file_name: str | None = None,
-) -> str:
-    """Build the destination path for a set or chunk.
-
-    Args:
-        media_set: Media set being reported.
-        block_label: Block label to place in the destination path.
-        set_date: Resolved set date.
-        file_name: Optional leaf file name for chunk destinations.
-
-    Returns:
-        The destination path under ``IHV_BLOCKS``.
-    """
-    source = media_set.source.upper()
-    block = block_label if block_label else "UNKNOWN"
-    if media_set.mode == "folder-set":
-        leaf = media_set.set_path.name
-    else:
-        leaf = file_name or media_set.media_files[0].name
-    return f"IHV_BLOCKS/{block}/{set_date}/{source}/{leaf}"
-
-
-def build_filename_chunk_records(
-    media_set: MediaSet,
-    assignments: list[FileAssignment],
-    *,
-    set_date: str,
-) -> list[dict[str, Any]]:
-    """Build filename-chunk records for a set report.
-
-    Args:
-        media_set: Media set being reported.
-        assignments: File assignments for the set.
-        set_date: Resolved set date.
-
-    Returns:
-        A list of filename-chunk record mappings.
-    """
-    records: list[dict[str, Any]] = []
-    for start_idx, end_idx, block, count in compress_value_ranges(
-        assignments,
-        get_value=lambda assignment: assignment.dominant_block,
-    ):
-        chunk: dict[str, Any] = {
-            "start": assignments[start_idx - 1].file_name,
-            "end": assignments[end_idx - 1].file_name,
-            "block": block,
-            "count": count,
-            "destination": build_destination_path(
-                media_set,
-                block,
-                set_date,
-                file_name=assignments[start_idx - 1].file_name,
-            ),
-        }
-        if block == "UNKNOWN":
-            nb = _chunk_nearest_block(assignments, start_idx, end_idx)
-            if nb is not None:
-                chunk["nearest_block"] = nb[0]
-                chunk["nearest_block_dist_m"] = round(nb[1])
-        records.append(chunk)
-    return records
-
-
-def build_video_point_chunk_records(assignments: list[FileAssignment]) -> list[dict[str, Any]]:
-    """Build video-point chunk records for a set report.
-
-    Args:
-        assignments: File assignments for the set.
-
-    Returns:
-        A list of video-point chunk record mappings.
-    """
-    if not assignments:
-        return []
-
-    return [
-        {
-            "start": start_idx,
-            "end": end_idx,
-            "block": block,
-            "count": count,
-        }
-        for start_idx, end_idx, block, count in compress_value_ranges(
-            assignments[0].point_blocks,
-            get_value=lambda label: label,
-        )
-    ]
-
-
-def build_set_position_records(
-    assignments: list[FileAssignment],
-    *,
-    skip_first_for_start: bool = False,
-) -> tuple[dict[str, Any] | None, dict[str, Any] | None]:
-    """Return start and end position records from the GPS-bearing assignments.
-
-    Scans ``assignments`` for entries with a ``gps_point`` and returns the
-    first (start) and last (end) as structured dicts.  When
-    ``skip_first_for_start`` is ``True`` and more than one GPS-bearing
-    assignment exists the first GPS entry is skipped for the start position
-    (used to step past the M3M waypoint-1 shot).
-
-    Args:
-        assignments: File assignments for the set.
-        skip_first_for_start: Skip the first GPS-bearing assignment when
-            determining the start position.
-
-    Returns:
-        A ``(start_position, end_position)`` tuple.  Either element is
-        ``None`` when no suitable GPS-bearing assignment was found.
-    """
-    gps_assignments = [a for a in assignments if a.gps_point is not None]
-    if not gps_assignments:
-        return None, None
-
-    start_idx = 1 if skip_first_for_start and len(gps_assignments) > 1 else 0
-    start_a = gps_assignments[start_idx]
-    end_a = gps_assignments[-1]
-
-    def _pos(assignment: FileAssignment) -> dict[str, Any]:
-        lon, lat = assignment.gps_point
-        return {
-            "file": assignment.file_name,
-            "lon": lon,
-            "lat": lat,
-            "block": assignment.dominant_block,
-        }
-
-    return _pos(start_a), _pos(end_a)
-
-
-def _empty_set_created_record() -> dict[str, Any]:
-    """Build the default nested ``set_created`` payload for set report records.
-
-    Returns:
-        Default field mapping used before set-date resolution populates the nested payload.
-    """
-    return {
-        "date": "",
-        "resolved_via": "",
-        "metadata_date": "",
-        "metadata_source": "",
-        "metadata_file": "",
-        "filename_date": "",
-        "filename_source": "",
-        "filename_file": "",
-        "last_modified_date": "",
-        "last_modified_source": "",
-        "last_modified_file": "",
-        "discrepancy_note": "",
-    }
-
-
-def _build_base_set_report_record(unsorted_root: Path, media_set: MediaSet) -> dict[str, Any]:
-    """Build the shared default shape for success and failure set reports.
-
-    Args:
-        unsorted_root: Root directory used to compute the relative set path.
-        media_set: Media set being converted into a report record.
-
-    Returns:
-        Default report payload populated with stable set metadata and empty placeholder fields.
-    """
-    set_rel = media_set.set_path.relative_to(unsorted_root).as_posix()
-    return {
-        "set": set_rel,
-        "source": media_set.source,
-        "mode": media_set.mode,
-        "timestamp": dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-        "assigned_blocks": "UNKNOWN",
-        "primary_block": "UNKNOWN",
-        "files_analyzed": 0,
-        "set_date": "",
-        "set_created": _empty_set_created_record(),
-        "destination": "",
-        "routing_note": "",
-        "gps_seam": None,
-        "filename_chunks": [],
-        "assignment_stats": {
-            "direct_assignments": 0,
-            "inferred_assignments": 0,
-            "unknown_assignments": 0,
-        },
-        "inferred_assignments": 0,
-        "nearest_unknown_block": None,
-    }
-
-
 def build_set_report_record(
     unsorted_root: Path,
     media_set: MediaSet,
@@ -363,7 +151,9 @@ def build_set_report_record(
             media_set.media_files,
         )
 
-    direct_assignments = sum(1 for assignment in assignments if not assignment.inferred_from)
+    direct_assignments = sum(
+        1 for assignment in assignments if not assignment.derived_from_file
+    )
     inferred_assignments = len(assignments) - direct_assignments
     unknown_assignments = sum(
         1 for assignment in assignments if assignment.dominant_block == "UNKNOWN"
@@ -373,27 +163,14 @@ def build_set_report_record(
         "inferred_assignments": inferred_assignments,
         "unknown_assignments": unknown_assignments,
     }
-    record = _build_base_set_report_record(unsorted_root, media_set)
+    record = build_base_set_report_record(unsorted_root, media_set)
     record.update(
         {
             "assigned_blocks": block_mix,
             "primary_block": primary_block,
             "files_analyzed": len(assignments),
             "set_date": set_date_info.created_date,
-            "set_created": {
-                "date": set_date_info.created_date,
-                "resolved_via": set_date_info.resolved_via,
-                "metadata_date": set_date_info.metadata_date,
-                "metadata_source": set_date_info.metadata_source,
-                "metadata_file": set_date_info.metadata_file,
-                "filename_date": set_date_info.filename_date,
-                "filename_source": set_date_info.filename_source,
-                "filename_file": set_date_info.filename_file,
-                "last_modified_date": set_date_info.last_modified_date,
-                "last_modified_source": set_date_info.last_modified_source,
-                "last_modified_file": set_date_info.last_modified_file,
-                "discrepancy_note": set_date_info.discrepancy_note,
-            },
+            "set_created": build_set_created_record(set_date_info),
             "destination": build_destination_path(
                 media_set,
                 primary_block,
@@ -410,21 +187,7 @@ def build_set_report_record(
             "inferred_assignments": inferred_assignments,
         }
     )
-
-    unknown_nearest: tuple[str, float] | None = None
-    for assignment in assignments:
-        if (
-            assignment.dominant_block == "UNKNOWN"
-            and assignment.nearest_block is not None
-            and assignment.nearest_block_dist_m is not None
-        ):
-            if unknown_nearest is None or assignment.nearest_block_dist_m < unknown_nearest[1]:
-                unknown_nearest = (assignment.nearest_block, assignment.nearest_block_dist_m)
-    record["nearest_unknown_block"] = (
-        {"block": unknown_nearest[0], "dist_m": round(unknown_nearest[1])}
-        if unknown_nearest is not None
-        else None
-    )
+    record["nearest_unknown_block"] = nearest_unknown_block_record(assignments)
 
     if media_set.mode == "i360-video-set" and assignments:
         record["video_point_chunks"] = build_video_point_chunk_records(assignments)
@@ -472,6 +235,6 @@ def build_failed_set_report_record(
     Returns:
         A structured set report record with status "failed".
     """
-    record = _build_base_set_report_record(unsorted_root, media_set)
+    record = build_base_set_report_record(unsorted_root, media_set)
     record.update({"status": "failed", "error": str(error)})
     return record

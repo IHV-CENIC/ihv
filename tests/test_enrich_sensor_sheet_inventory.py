@@ -1,0 +1,142 @@
+"""Regression tests for the sensor-sheet inventory enrichment helpers."""
+
+from __future__ import annotations
+
+import runpy
+from pathlib import Path
+
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+INVENTORY_GLOBALS = runpy.run_path(
+    str(REPO_ROOT / "scripts" / "enrich_sensor_sheet_inventory.py")
+)
+
+apply_inventory_record = INVENTORY_GLOBALS["apply_inventory_record"]
+inventory_record_by_eui = INVENTORY_GLOBALS["inventory_record_by_eui"]
+match_inventory_record = INVENTORY_GLOBALS["match_inventory_record"]
+merge_rows_with_inventory = INVENTORY_GLOBALS["merge_rows_with_inventory"]
+unique_inventory_name_map = INVENTORY_GLOBALS["unique_inventory_name_map"]
+
+
+FIELDNAMES = [
+    "Device Name",
+    "Block",
+    "Description",
+    "Match with EUI",
+    "IDB Device Name",
+    "euid",
+    "Thingsboard coords",
+    "kmz coords",
+]
+
+
+def inventory_records() -> list[dict[str, str]]:
+    """Return a small mixed-brand inventory sample for enrichment matching tests."""
+    return [
+        {
+            "brand": "Dragino",
+            "inventory_name": "SDI-12-LS-US915-2 ( TEROS 22 )",
+            "base_name": "SDI-12-LS-US915-2",
+            "serial_number": "LA666053627",
+            "dev_eui": "a8404166ab5c5efb",
+            "description": (
+                "LoRaWAN SDI-12 interface node for soil matric sensor (US915 band)."
+            ),
+            "family_key": "SDI-12-LS-US915",
+        },
+        {
+            "brand": "Dragino",
+            "inventory_name": "SDI-12-LS-US915-3 ( ATMOS 41 )",
+            "base_name": "SDI-12-LS-US915-3",
+            "serial_number": "LA666050814",
+            "dev_eui": "a8404185fc5c53fe",
+            "description": (
+                "LoRaWAN SDI-12 interface node for ATMOS 41 weather station (US915 band)."
+            ),
+            "family_key": "SDI-12-LS-US915",
+        },
+        {
+            "brand": "Milesight",
+            "inventory_name": "EM300-DI-US915 Pulse Counter",
+            "base_name": "EM300-DI-US915 Pulse Counter",
+            "serial_number": "6136F2067622430",
+            "dev_eui": "24e124136f206762",
+            "description": "Milesight EM300-DI dry-contact / pulse-counter sensor (LoRaWAN).",
+            "family_key": "EM300-DI-US915 Pulse Counter",
+        },
+    ]
+
+
+def test_match_inventory_record_uses_exact_eui_over_stale_name() -> None:
+    """Prefer an exact EUI match even when the stored device name is stale."""
+    records = inventory_records()
+    all_by_eui = inventory_record_by_eui(records)
+    unique_names = unique_inventory_name_map(records)
+    remaining_by_eui = dict(all_by_eui)
+
+    record = match_inventory_record(
+        {
+            "Device Name": "SDI-12-LS-US915-c5efb",
+            "Match with EUI": "c5efb",
+            "IDB Device Name": "SDI-12-LS-US915-3",
+            "euid": "a8404166ab5c5efb",
+        },
+        all_by_eui=all_by_eui,
+        unique_name_records=unique_names,
+        remaining_by_eui=remaining_by_eui,
+    )
+
+    assert record is not None
+    assert record["inventory_name"] == "SDI-12-LS-US915-2 ( TEROS 22 )"
+
+
+def test_apply_inventory_record_updates_placeholder_hint_and_description() -> None:
+    """Replace placeholder fields with the matched inventory record details."""
+    updated = apply_inventory_record(
+        {
+            "Device Name": "SDI-12-LS-US915-###",
+            "Block": "",
+            "Description": (
+                "LoRaWAN SDI-12 interface node for soil matric sensor (US915 band)."
+            ),
+            "Match with EUI": "not seen",
+            "IDB Device Name": "",
+            "euid": "",
+        },
+        inventory_records()[1],
+    )
+
+    assert updated["IDB Device Name"] == "SDI-12-LS-US915-3 ( ATMOS 41 )"
+    assert updated["euid"] == "a8404185fc5c53fe"
+    assert updated["Match with EUI"] == "c53fe"
+    assert updated["Description"] == (
+        "LoRaWAN SDI-12 interface node for ATMOS 41 weather station (US915 band)."
+    )
+
+
+def test_merge_rows_with_inventory_appends_missing_records() -> None:
+    """Append unmatched inventory rows after enriching the existing sensor-sheet rows."""
+    merged = merge_rows_with_inventory(
+        rows=[
+            {
+                "Device Name": "SDI-12-LS-US915-c5efb",
+                "Block": "I",
+                "Description": (
+                    "LoRaWAN SDI-12 interface node for soil matric sensor (US915 band)."
+                ),
+                "Match with EUI": "c5efb",
+                "IDB Device Name": "",
+                "euid": "",
+                "Thingsboard coords": "",
+                "kmz coords": "",
+            }
+        ],
+        fieldnames=FIELDNAMES,
+        inventory_records=inventory_records(),
+    )
+
+    assert len(merged) == 3
+    assert merged[0]["IDB Device Name"] == "SDI-12-LS-US915-2 ( TEROS 22 )"
+    assert merged[1]["Device Name"] == "SDI-12-LS-US915-3 ( ATMOS 41 )"
+    assert merged[2]["Device Name"] == "EM300-DI-US915 Pulse Counter"
+    assert merged[2]["euid"] == "24e124136f206762"

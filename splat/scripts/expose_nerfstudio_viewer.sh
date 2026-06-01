@@ -56,30 +56,18 @@ resource_name="$(sanitize_k8s_name "${VIEWER_HOST_PREFIX}-${job_token}")"
 VIEWER_HOST="${VIEWER_HOST:-${resource_name}.${VIEWER_HOST_SUFFIX}}"
 template_path="${root}/k8s/networking/nerfstudio-viewer.yaml"
 
-# Stage the rendered manifest in a temp dir so the checked-in template stays untouched while the
-# caller still has something concrete to inspect if `kubectl apply` fails mid-run.
-tmpdir="$(mktemp -d)"
-manifest_path="${tmpdir}/nerfstudio-viewer.yaml"
-cleanup() {
-	rm -rf "${tmpdir}"
-}
-trap cleanup EXIT
-
 # Render every runtime-specific value into the shared networking template before apply so the
 # service, route, and ingress objects stay derived from one checked-in manifest shape.
-render_placeholder_template \
+apply_rendered_k8s_manifest \
 	"${template_path}" \
+	"${K8S_NAMESPACE}" \
 	RESOURCE_NAME "${resource_name}" \
 	K8S_NAMESPACE "${K8S_NAMESPACE}" \
 	JOB_NAME "${JOB_NAME}" \
 	VIEWER_PORT "${VIEWER_PORT}" \
 	VIEWER_HOST "${VIEWER_HOST}" \
 	VIEWER_GATEWAY_NAME "${VIEWER_GATEWAY_NAME}" \
-	VIEWER_GATEWAY_NAMESPACE "${VIEWER_GATEWAY_NAMESPACE}" >"${manifest_path}"
-
-# Apply the fully rendered manifest as one unit so the service and ingress resources stay in
-# sync with the same job/host values.
-kubectl apply -f "${manifest_path}"
+	VIEWER_GATEWAY_NAMESPACE "${VIEWER_GATEWAY_NAMESPACE}"
 
 echo "Viewer resource name: ${resource_name}" >&2
 echo "Viewer URL: https://${VIEWER_HOST}/" >&2

@@ -7,17 +7,44 @@ elsewhere in the repo do not run during normal validation.
 
 ## Current Coverage
 
-| File                             | Coverage area                                 |
-| -------------------------------- | --------------------------------------------- |
-| `test_gps_seam_detection.py`     | GPS seam detection and split-range behavior   |
-| `test_gps_sidecar.py`            | GPS sidecar parsing and alignment helpers     |
-| `test_map_ingestion.py`          | map ingestion contracts, prefixes, CLI flow   |
-| `test_sorter_reporting.py`       | sorter report output and set-record behavior  |
-| `test_sorter_reporting_paths.py` | report path/date resolution and cache helpers |
-| `test_subprocess_helpers.py`     | shared subprocess helper behavior             |
+| File                                           | Coverage area                                 |
+| ---------------------------------------------- | --------------------------------------------- |
+| `test_gps_seam_detection.py`                   | GPS seam detection and split-range behavior   |
+| `test_gen_nerfstudio_notebook.py`              | split Nerfstudio notebook generator assembly  |
+| `test_gps_sidecar.py`                          | GPS sidecar parsing and alignment helpers     |
+| `test_dashboard_probe_influxdb.py`             | InfluxDB dashboard probe helper coverage      |
+| `test_dashboard_probe_services.py`             | shared dashboard service helper contracts     |
+| `test_dashboard_probe_thingsboard.py`          | ThingsBoard dashboard probe helper coverage   |
+| `test_device_block_map_collection.py`          | device-block-map payload collection output    |
+| `test_device_block_map_resolution.py`          | device-block-map record resolution helpers    |
+| `test_device_block_map_wrappers.py`            | device-block-map shared wrapper alignment     |
+| `test_map_ingestion_catalog.py`                | map-ingestion contracts, catalog, and CLI     |
+| `test_map_ingestion_sorted_datasets.py`        | sorted-media metadata and registration flows  |
+| `test_map_ingestion_sorted_metadata_report.py` | sorted-media metadata-report CLI output       |
+| `test_map_ingestion_sorted_scan.py`            | sorted-media S3 scanning and path parsing     |
+| `test_map_ingestion_unsorted_intake.py`        | unsorted-intake grouping and routing          |
+| `test_map_ingestion_dagster.py`                | optional Dagster definitions entrypoint       |
+| `test_sorter_reporting_failures.py`            | sorter failure records and retry continuation |
+| `test_sorter_reporting_paths.py`               | report path/date resolution and cache helpers |
+| `test_sorter_reporting_records.py`             | sorter waypoint and position record helpers   |
+| `test_sorter_reporting_rendering.py`           | sorter report line rendering helpers          |
+| `test_subprocess_helpers.py`                   | shared subprocess helper behavior             |
 
 `conftest.py` adds `mcp/src` to `sys.path` so repository tests can import the moved `ihv`
 package without requiring an editable install.
+
+The split sorter reporting modules share local builders in `sorter_reporting_support.py` so the
+focused files can reuse the same `MediaSet` and `FileAssignment` fixture shapes without
+rebuilding them inline.
+
+The split dashboard probe modules share bootstrap bindings in `dashboard_probe_test_support.py`
+so the focused files can reuse the same `runpy` and imported helper surfaces without repeating
+repo-root setup inline.
+
+The shell-script regression modules share `write_executable()`, `copy_executable()`, and
+`run_shell()` in `shell_script_test_support.py` so each test can stage executable command
+doubles, copy checked-in shell wrappers, or invoke clean bash subprocesses with an explicit or
+inherited environment without repeating the same file and process setup helpers inline.
 
 ## Running Tests
 

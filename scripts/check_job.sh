@@ -15,9 +15,18 @@ usage() {
 }
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-# shellcheck source=./common.sh
-source "${here}/common.sh"
+common_sh="${here}/common.sh"
+if [[ ! -f "${common_sh}" ]]; then
+	common_sh="${here}/../splat/scripts/common.sh"
+fi
+# shellcheck source=./job_failure_logging_common.sh
+source "${here}/job_failure_logging_common.sh"
+# shellcheck source=../splat/scripts/common.sh
+source "${common_sh}"
 load_scene_config
+require_cmd kubectl || exit 2
+
+persist_logs_helper="${PERSIST_K8S_LOGS_HELPER:-${here}/persist_k8s_failure_logs.sh}"
 
 job_name="${1:-}"
 namespace="${2:-${K8S_NAMESPACE:-ihv-cenic}}"
@@ -92,9 +101,13 @@ if [[ "${wait_mode}" == "1" ]]; then
 		echo "job/${job_name} ns=${namespace} succeeded=${succeeded} failed=${failed} active=${active}"
 
 		if [[ "${failed}" -ge 1 ]]; then
-			kubectl -n "${namespace}" describe "job/${job_name}" >&2 || true
-			kubectl -n "${namespace}" get pods -l "job-name=${job_name}" -o wide >&2 || true
-			kubectl -n "${namespace}" logs -l "job-name=${job_name}" --all-containers --tail=2000 >&2 || true
+			print_k8s_job_failure_diagnostics "${job_name}" "${namespace}" 1 1
+			persist_k8s_failure_logs_if_enabled \
+				"${persist_logs_helper}" \
+				"job" \
+				"${job_name}" \
+				"${namespace}" \
+				"job reported failed while waiting"
 			exit 2
 		fi
 		if [[ "${succeeded}" -ge 1 ]]; then
@@ -105,8 +118,13 @@ if [[ "${wait_mode}" == "1" ]]; then
 		now_epoch="$(date +%s)"
 		if ((now_epoch - start_epoch > timeout_seconds)); then
 			echo "Timed out waiting for job: ${job_name} (ns=${namespace})" >&2
-			kubectl -n "${namespace}" describe "job/${job_name}" >&2 || true
-			kubectl -n "${namespace}" get pods -l "job-name=${job_name}" -o wide >&2 || true
+			print_k8s_job_failure_diagnostics "${job_name}" "${namespace}" 1 0
+			persist_k8s_failure_logs_if_enabled \
+				"${persist_logs_helper}" \
+				"job" \
+				"${job_name}" \
+				"${namespace}" \
+				"job wait timed out"
 			exit 2
 		fi
 
@@ -138,6 +156,12 @@ if [[ -n "${pod_name}" ]]; then
 fi
 
 if [[ "${failed}" -ge 1 ]]; then
+	persist_k8s_failure_logs_if_enabled \
+		"${persist_logs_helper}" \
+		"job" \
+		"${job_name}" \
+		"${namespace}" \
+		"job already reported failed during inspection"
 	exit 2
 fi
 

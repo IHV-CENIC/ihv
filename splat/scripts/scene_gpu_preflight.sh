@@ -133,6 +133,22 @@ ${image_pull_secrets_block}${node_selector_block}${avoid_node_block}
 EOF
 }
 
+# print_gpu_preflight_job_diagnostics emits the describe/log tail used by failure handling.
+# Args:
+#   $1: job name
+#   $2: namespace
+#   $3: include logs flag (1|0, default: 1)
+print_gpu_preflight_job_diagnostics() {
+	local job_name="$1"
+	local namespace="$2"
+	local include_logs="${3:-1}"
+
+	kubectl -n "$namespace" describe job "$job_name" >&2 || true
+	if [[ "$include_logs" == "1" ]]; then
+		kubectl -n "$namespace" logs -l job-name="$job_name" --all-containers --tail=80 --timestamps >&2 || true
+	fi
+}
+
 # wait_for_gpu_preflight_job_completion waits for the validation Job to finish.
 # Args:
 #   $1: job name
@@ -154,15 +170,14 @@ wait_for_gpu_preflight_job_completion() {
 		fi
 		if [[ "$failed" -ge 1 ]]; then
 			echo "GPU preflight failed: ${job_name}" >&2
-			kubectl -n "$namespace" describe job "$job_name" >&2 || true
-			kubectl -n "$namespace" logs -l job-name="$job_name" --all-containers --tail=80 --timestamps >&2 || true
+			print_gpu_preflight_job_diagnostics "$job_name" "$namespace" 1
 			return 1
 		fi
 
 		i=$((i + 1))
 		if [[ "$i" -ge 120 ]]; then
 			echo "Timed out waiting for GPU preflight job: ${job_name}" >&2
-			kubectl -n "$namespace" describe job "$job_name" >&2 || true
+			print_gpu_preflight_job_diagnostics "$job_name" "$namespace" 0
 			return 1
 		fi
 		sleep 2

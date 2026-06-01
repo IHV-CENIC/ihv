@@ -50,10 +50,7 @@ set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="$(cd "${here}/.." && pwd)"
-wait_job_helper="${root}/scripts/wait_job.sh"
-if [[ ! -x "${wait_job_helper}" ]]; then
-	wait_job_helper="${root}/../scripts/wait_job.sh"
-fi
+wait_job_helper="${root}/../scripts/wait_job.sh"
 
 # require validates that an environment variable is set and non-empty.
 # Args:
@@ -147,7 +144,7 @@ case "${build_context_source}" in
 		echo "Using git clone build context: ${GIT_CLONE_URL}" >&2
 		;;
 	s3)
-		# Disable repo clone when the S3 fallback path is selected.
+		# Disable repo clone when the S3 build-context mode is selected.
 		GIT_CLONE_URL=""
 		GIT_CLONE_REF=""
 		# S3 trainer tarballs are scoped to the trainer files themselves, so the archive root
@@ -156,7 +153,7 @@ case "${build_context_source}" in
 		active_s3_context_bucket="${S3_CONTEXT_BUCKET}"
 		active_train_s3_context_key="${S3_CONTEXT_KEY}"
 		active_colmap_s3_context_key="${COLMAP_S3_CONTEXT_KEY:-${S3_CONTEXT_KEY}}"
-		echo "Using S3 build context fallback: s3://${S3_CONTEXT_BUCKET}/${S3_CONTEXT_KEY}" >&2
+		echo "Using S3 build-context mode: s3://${S3_CONTEXT_BUCKET}/${S3_CONTEXT_KEY}" >&2
 		;;
 esac
 

@@ -8,7 +8,7 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 SCRIPT_GLOBALS = runpy.run_path(
-    str(REPO_ROOT / "tmp" / "generate_soil_sensors_by_block_dashboard.py")
+    str(REPO_ROOT / "scripts" / "generate_soil_sensors_by_block_dashboard.py")
 )
 
 generate_dashboard = SCRIPT_GLOBALS["generate_dashboard"]

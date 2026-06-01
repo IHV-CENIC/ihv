@@ -1,0 +1,2969 @@
+{
+  "base_url": "https://nrp-thingsboard-influxdb.nrp-nautilus.io",
+  "bucket": "ihv",
+  "range_start": "-365d",
+  "auth_mode": "session",
+  "global_tags": [
+    {
+      "name": "application_name",
+      "measurements": [
+        "device_frmpayload_data_BAT",
+        "device_frmpayload_data_BatV",
+        "device_frmpayload_data_EXTI_Trigger",
+        "device_frmpayload_data_FIRMWARE_VERSION",
+        "device_frmpayload_data_FREQUENCY_BAND",
+        "device_frmpayload_data_Mod",
+        "device_frmpayload_data_Node_type",
+        "device_frmpayload_data_Payver",
+        "device_frmpayload_data_SENSOR_MODEL",
+        "device_frmpayload_data_SUB_BAND",
+        "device_frmpayload_data_battery",
+        "device_frmpayload_data_co2",
+        "device_frmpayload_data_conduct_SOIL",
+        "device_frmpayload_data_conduct_SOIL1",
+        "device_frmpayload_data_conduct_SOIL2",
+        "device_frmpayload_data_conduct_SOIL3",
+        "device_frmpayload_data_conduct_SOIL4",
+        "device_frmpayload_data_data_sum",
+        "device_frmpayload_data_datas_sum",
+        "device_frmpayload_data_device_status",
+        "device_frmpayload_data_err",
+        "device_frmpayload_data_firmware_version",
+        "device_frmpayload_data_hardware_version",
+        "device_frmpayload_data_humidity",
+        "device_frmpayload_data_i_flag",
+        "device_frmpayload_data_ipso_version",
+        "device_frmpayload_data_messages_0_channel",
+        "device_frmpayload_data_messages_0_hardwareVersion",
+        "device_frmpayload_data_messages_0_measurementId",
+        "device_frmpayload_data_messages_0_measurementValue",
+        "device_frmpayload_data_messages_0_sensorId",
+        "device_frmpayload_data_messages_0_softwareVersion",
+        "device_frmpayload_data_messages_0_type",
+        "device_frmpayload_data_messages_1_battery",
+        "device_frmpayload_data_messages_1_measurementId",
+        "device_frmpayload_data_messages_1_measurementValue",
+        "device_frmpayload_data_messages_1_type",
+        "device_frmpayload_data_messages_2_interval",
+        "device_frmpayload_data_messages_2_measurementId",
+        "device_frmpayload_data_messages_2_measurementValue",
+        "device_frmpayload_data_messages_2_type",
+        "device_frmpayload_data_messages_3_battery",
+        "device_frmpayload_data_messages_3_type",
+        "device_frmpayload_data_messages_4_interval",
+        "device_frmpayload_data_messages_4_type",
+        "device_frmpayload_data_payload",
+        "device_frmpayload_data_pressure",
+        "device_frmpayload_data_s_flag",
+        "device_frmpayload_data_sn",
+        "device_frmpayload_data_temp_DS18B20",
+        "device_frmpayload_data_temp_SOIL",
+        "device_frmpayload_data_temp_SOIL1",
+        "device_frmpayload_data_temp_SOIL2",
+        "device_frmpayload_data_temp_SOIL3",
+        "device_frmpayload_data_temp_SOIL4",
+        "device_frmpayload_data_temperature",
+        "device_frmpayload_data_valid",
+        "device_frmpayload_data_water_SOIL",
+        "device_frmpayload_data_water_SOIL1",
+        "device_frmpayload_data_water_SOIL2",
+        "device_frmpayload_data_water_SOIL3",
+        "device_frmpayload_data_water_SOIL4",
+        "device_status_battery_level",
+        "device_status_margin",
+        "device_uplink"
+      ],
+      "values": [
+        "EM500-CO2-915M",
+        "EM500-PP-4842",
+        "SDI-12-LB",
+        "SDI-12-LS",
+        "SE01-LS-1",
+        "SE01-LS-2",
+        "SE01-LS-3",
+        "SE01-LS-4",
+        "SE0X-LS",
+        "SenseCAP S2103 CO2"
+      ]
+    },
+    {
+      "name": "dev_eui",
+      "measurements": [
+        "device_frmpayload_data_BAT",
+        "device_frmpayload_data_BatV",
+        "device_frmpayload_data_EXTI_Trigger",
+        "device_frmpayload_data_FIRMWARE_VERSION",
+        "device_frmpayload_data_FREQUENCY_BAND",
+        "device_frmpayload_data_Mod",
+        "device_frmpayload_data_Node_type",
+        "device_frmpayload_data_Payver",
+        "device_frmpayload_data_SENSOR_MODEL",
+        "device_frmpayload_data_SUB_BAND",
+        "device_frmpayload_data_battery",
+        "device_frmpayload_data_co2",
+        "device_frmpayload_data_conduct_SOIL",
+        "device_frmpayload_data_conduct_SOIL1",
+        "device_frmpayload_data_conduct_SOIL2",
+        "device_frmpayload_data_conduct_SOIL3",
+        "device_frmpayload_data_conduct_SOIL4",
+        "device_frmpayload_data_data_sum",
+        "device_frmpayload_data_datas_sum",
+        "device_frmpayload_data_device_status",
+        "device_frmpayload_data_err",
+        "device_frmpayload_data_firmware_version",
+        "device_frmpayload_data_hardware_version",
+        "device_frmpayload_data_humidity",
+        "device_frmpayload_data_i_flag",
+        "device_frmpayload_data_ipso_version",
+        "device_frmpayload_data_messages_0_channel",
+        "device_frmpayload_data_messages_0_hardwareVersion",
+        "device_frmpayload_data_messages_0_measurementId",
+        "device_frmpayload_data_messages_0_measurementValue",
+        "device_frmpayload_data_messages_0_sensorId",
+        "device_frmpayload_data_messages_0_softwareVersion",
+        "device_frmpayload_data_messages_0_type",
+        "device_frmpayload_data_messages_1_battery",
+        "device_frmpayload_data_messages_1_measurementId",
+        "device_frmpayload_data_messages_1_measurementValue",
+        "device_frmpayload_data_messages_1_type",
+        "device_frmpayload_data_messages_2_interval",
+        "device_frmpayload_data_messages_2_measurementId",
+        "device_frmpayload_data_messages_2_measurementValue",
+        "device_frmpayload_data_messages_2_type",
+        "device_frmpayload_data_messages_3_battery",
+        "device_frmpayload_data_messages_3_type",
+        "device_frmpayload_data_messages_4_interval",
+        "device_frmpayload_data_messages_4_type",
+        "device_frmpayload_data_payload",
+        "device_frmpayload_data_pressure",
+        "device_frmpayload_data_s_flag",
+        "device_frmpayload_data_sn",
+        "device_frmpayload_data_temp_DS18B20",
+        "device_frmpayload_data_temp_SOIL",
+        "device_frmpayload_data_temp_SOIL1",
+        "device_frmpayload_data_temp_SOIL2",
+        "device_frmpayload_data_temp_SOIL3",
+        "device_frmpayload_data_temp_SOIL4",
+        "device_frmpayload_data_temperature",
+        "device_frmpayload_data_valid",
+        "device_frmpayload_data_water_SOIL",
+        "device_frmpayload_data_water_SOIL1",
+        "device_frmpayload_data_water_SOIL2",
+        "device_frmpayload_data_water_SOIL3",
+        "device_frmpayload_data_water_SOIL4",
+        "device_status_battery_level",
+        "device_status_margin",
+        "device_uplink"
+      ],
+      "values": [
+        "24e124126e471477",
+        "24e124126f015410",
+        "24e124126f015418",
+        "24e124126f211868",
+        "24e124126f218775",
+        "24e124126f426180",
+        "24e124126f427032",
+        "24e124126f427423",
+        "24e124126f427446",
+        "2cf7f1c06220001b",
+        "2cf7f1c06220006f",
+        "a8404101e35dd92b",
+        "a8404111f05c5ef9",
+        "a8404117585fd05d",
+        "a840412d525f1056",
+        "a840412f365dd933",
+        "a840415a365f1055",
+        "a8404166ab5c5efb",
+        "a8404169155dcab2",
+        "a840417c755dd3cf",
+        "a8404185fc5c53fe",
+        "a840418ea85dcd91",
+        "a84041d4915dcaab",
+        "a84041d7245dcd90",
+        "a84041d8ec5dcd94"
+      ]
+    },
+    {
+      "name": "device_name",
+      "measurements": [
+        "device_frmpayload_data_BAT",
+        "device_frmpayload_data_BatV",
+        "device_frmpayload_data_EXTI_Trigger",
+        "device_frmpayload_data_FIRMWARE_VERSION",
+        "device_frmpayload_data_FREQUENCY_BAND",
+        "device_frmpayload_data_Mod",
+        "device_frmpayload_data_Node_type",
+        "device_frmpayload_data_Payver",
+        "device_frmpayload_data_SENSOR_MODEL",
+        "device_frmpayload_data_SUB_BAND",
+        "device_frmpayload_data_battery",
+        "device_frmpayload_data_co2",
+        "device_frmpayload_data_conduct_SOIL",
+        "device_frmpayload_data_conduct_SOIL1",
+        "device_frmpayload_data_conduct_SOIL2",
+        "device_frmpayload_data_conduct_SOIL3",
+        "device_frmpayload_data_conduct_SOIL4",
+        "device_frmpayload_data_data_sum",
+        "device_frmpayload_data_datas_sum",
+        "device_frmpayload_data_device_status",
+        "device_frmpayload_data_err",
+        "device_frmpayload_data_firmware_version",
+        "device_frmpayload_data_hardware_version",
+        "device_frmpayload_data_humidity",
+        "device_frmpayload_data_i_flag",
+        "device_frmpayload_data_ipso_version",
+        "device_frmpayload_data_messages_0_channel",
+        "device_frmpayload_data_messages_0_hardwareVersion",
+        "device_frmpayload_data_messages_0_measurementId",
+        "device_frmpayload_data_messages_0_measurementValue",
+        "device_frmpayload_data_messages_0_sensorId",
+        "device_frmpayload_data_messages_0_softwareVersion",
+        "device_frmpayload_data_messages_0_type",
+        "device_frmpayload_data_messages_1_battery",
+        "device_frmpayload_data_messages_1_measurementId",
+        "device_frmpayload_data_messages_1_measurementValue",
+        "device_frmpayload_data_messages_1_type",
+        "device_frmpayload_data_messages_2_interval",
+        "device_frmpayload_data_messages_2_measurementId",
+        "device_frmpayload_data_messages_2_measurementValue",
+        "device_frmpayload_data_messages_2_type",
+        "device_frmpayload_data_messages_3_battery",
+        "device_frmpayload_data_messages_3_type",
+        "device_frmpayload_data_messages_4_interval",
+        "device_frmpayload_data_messages_4_type",
+        "device_frmpayload_data_payload",
+        "device_frmpayload_data_pressure",
+        "device_frmpayload_data_s_flag",
+        "device_frmpayload_data_sn",
+        "device_frmpayload_data_temp_DS18B20",
+        "device_frmpayload_data_temp_SOIL",
+        "device_frmpayload_data_temp_SOIL1",
+        "device_frmpayload_data_temp_SOIL2",
+        "device_frmpayload_data_temp_SOIL3",
+        "device_frmpayload_data_temp_SOIL4",
+        "device_frmpayload_data_temperature",
+        "device_frmpayload_data_valid",
+        "device_frmpayload_data_water_SOIL",
+        "device_frmpayload_data_water_SOIL1",
+        "device_frmpayload_data_water_SOIL2",
+        "device_frmpayload_data_water_SOIL3",
+        "device_frmpayload_data_water_SOIL4",
+        "device_status_battery_level",
+        "device_status_margin",
+        "device_uplink"
+      ],
+      "values": [
+        "EM500-CO2-915M-1",
+        "EM500-CO2-915M-2",
+        "EM500-CO2-915M-3",
+        "EM500-CO2-915M-4",
+        "EM500-CO2-915M-5",
+        "EM500-CO2-915M-6",
+        "EM500-CO2-915M-7",
+        "EM500-CO2-915M-8",
+        "EM500-PP-4842",
+        "SDI-12-LS-US915-1",
+        "SDI-12-LS-US915-2",
+        "SDI-12-LS-US915-3",
+        "SDI-12-LS-US915-4",
+        "SDI-12-LS-US915-5",
+        "SDI-12-LS-US915-6",
+        "SE01-LS-1",
+        "SE01-LS-2",
+        "SE01-LS-3",
+        "SE01-LS-4",
+        "SE0X-LS-1",
+        "SE0X-LS-2",
+        "SE0X-LS-3",
+        "SE0X-LS-4",
+        "SenseCAP-S2103-CO2-1",
+        "SenseCAP-S2103-CO2-2"
+      ]
+    },
+    {
+      "name": "dr",
+      "measurements": [
+        "device_uplink"
+      ],
+      "values": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ]
+    },
+    {
+      "name": "f_port",
+      "measurements": [
+        "device_frmpayload_data_BAT",
+        "device_frmpayload_data_BatV",
+        "device_frmpayload_data_EXTI_Trigger",
+        "device_frmpayload_data_FIRMWARE_VERSION",
+        "device_frmpayload_data_FREQUENCY_BAND",
+        "device_frmpayload_data_Mod",
+        "device_frmpayload_data_Node_type",
+        "device_frmpayload_data_Payver",
+        "device_frmpayload_data_SENSOR_MODEL",
+        "device_frmpayload_data_SUB_BAND",
+        "device_frmpayload_data_battery",
+        "device_frmpayload_data_co2",
+        "device_frmpayload_data_conduct_SOIL",
+        "device_frmpayload_data_conduct_SOIL1",
+        "device_frmpayload_data_conduct_SOIL2",
+        "device_frmpayload_data_conduct_SOIL3",
+        "device_frmpayload_data_conduct_SOIL4",
+        "device_frmpayload_data_data_sum",
+        "device_frmpayload_data_datas_sum",
+        "device_frmpayload_data_device_status",
+        "device_frmpayload_data_err",
+        "device_frmpayload_data_firmware_version",
+        "device_frmpayload_data_hardware_version",
+        "device_frmpayload_data_humidity",
+        "device_frmpayload_data_i_flag",
+        "device_frmpayload_data_ipso_version",
+        "device_frmpayload_data_messages_0_channel",
+        "device_frmpayload_data_messages_0_hardwareVersion",
+        "device_frmpayload_data_messages_0_measurementId",
+        "device_frmpayload_data_messages_0_measurementValue",
+        "device_frmpayload_data_messages_0_sensorId",
+        "device_frmpayload_data_messages_0_softwareVersion",
+        "device_frmpayload_data_messages_0_type",
+        "device_frmpayload_data_messages_1_battery",
+        "device_frmpayload_data_messages_1_measurementId",
+        "device_frmpayload_data_messages_1_measurementValue",
+        "device_frmpayload_data_messages_1_type",
+        "device_frmpayload_data_messages_2_interval",
+        "device_frmpayload_data_messages_2_measurementId",
+        "device_frmpayload_data_messages_2_measurementValue",
+        "device_frmpayload_data_messages_2_type",
+        "device_frmpayload_data_messages_3_battery",
+        "device_frmpayload_data_messages_3_type",
+        "device_frmpayload_data_messages_4_interval",
+        "device_frmpayload_data_messages_4_type",
+        "device_frmpayload_data_payload",
+        "device_frmpayload_data_pressure",
+        "device_frmpayload_data_s_flag",
+        "device_frmpayload_data_sn",
+        "device_frmpayload_data_temp_DS18B20",
+        "device_frmpayload_data_temp_SOIL",
+        "device_frmpayload_data_temp_SOIL1",
+        "device_frmpayload_data_temp_SOIL2",
+        "device_frmpayload_data_temp_SOIL3",
+        "device_frmpayload_data_temp_SOIL4",
+        "device_frmpayload_data_temperature",
+        "device_frmpayload_data_valid",
+        "device_frmpayload_data_water_SOIL",
+        "device_frmpayload_data_water_SOIL1",
+        "device_frmpayload_data_water_SOIL2",
+        "device_frmpayload_data_water_SOIL3",
+        "device_frmpayload_data_water_SOIL4"
+      ],
+      "values": [
+        "0",
+        "100",
+        "2",
+        "4",
+        "5",
+        "85"
+      ]
+    },
+    {
+      "name": "frequency",
+      "measurements": [
+        "device_uplink"
+      ],
+      "values": [
+        "902300000",
+        "902500000",
+        "902700000",
+        "902900000",
+        "903100000",
+        "903300000",
+        "903500000",
+        "903700000"
+      ]
+    }
+  ],
+  "measurements": [
+    {
+      "name": "device_frmpayload_data_BAT",
+      "tags": [
+        {
+          "name": "application_name",
+          "values": [
+            "SDI-12-LS"
+          ]
+        },
+        {
+          "name": "dev_eui",
+          "values": [
+            "a8404111f05c5ef9",
+            "a8404117585fd05d",
+            "a840412d525f1056",
+            "a840415a365f1055",
+            "a8404166ab5c5efb",
+            "a8404185fc5c53fe"
+          ]
+        },
+        {
+          "name": "device_name",
+          "values": [
+            "SDI-12-LS-US915-1",
+            "SDI-12-LS-US915-2",
+            "SDI-12-LS-US915-3",
+            "SDI-12-LS-US915-4",
+            "SDI-12-LS-US915-5",
+            "SDI-12-LS-US915-6"
+          ]
+        },
+        {
+          "name": "f_port",
+          "values": [
+            "5"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "device_frmpayload_data_BatV",
+      "tags": [
+        {
+          "name": "application_name",
+          "values": [
+            "SDI-12-LB",
+            "SDI-12-LS",
+            "SE01-LS-1",
+            "SE01-LS-2",
+            "SE01-LS-3",
+            "SE01-LS-4",
+            "SE0X-LS"
+          ]
+        },
+        {
+          "name": "dev_eui",
+          "values": [
+            "a8404101e35dd92b",
+            "a8404111f05c5ef9",
+            "a8404117585fd05d",
+            "a840412d525f1056",
+            "a840412f365dd933",
+            "a840415a365f1055",
+            "a8404166ab5c5efb",
+            "a8404169155dcab2",
+            "a840417c755dd3cf",
+            "a8404185fc5c53fe",
+            "a840418ea85dcd91",
+            "a84041d4915dcaab",
+            "a84041d7245dcd90",
+            "a84041d8ec5dcd94"
+          ]
+        },
+        {
+          "name": "device_name",
+          "values": [
+            "SDI-12-LS-US915-1",
+            "SDI-12-LS-US915-2",
+            "SDI-12-LS-US915-3",
+            "SDI-12-LS-US915-4",
+            "SDI-12-LS-US915-5",
+            "SDI-12-LS-US915-6",
+            "SE01-LS-1",
+            "SE01-LS-2",
+            "SE01-LS-3",
+            "SE01-LS-4",
+            "SE0X-LS-1",
+            "SE0X-LS-2",
+            "SE0X-LS-3",
+            "SE0X-LS-4"
+          ]
+        },
+        {
+          "name": "f_port",
+          "values": [
+            "0",
+            "2",
+            "4"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "device_frmpayload_data_EXTI_Trigger",
+      "tags": [
+        {
+          "name": "application_name",
+          "values": [
+            "SDI-12-LB",
+            "SDI-12-LS"
+          ]
+        },
+        {
+          "name": "dev_eui",
+          "values": [
+            "a8404111f05c5ef9",
+            "a8404117585fd05d",
+            "a840412d525f1056",
+            "a840415a365f1055",
+            "a8404166ab5c5efb",
+            "a8404185fc5c53fe"
+          ]
+        },
+        {
+          "name": "device_name",
+          "values": [
+            "SDI-12-LS-US915-1",
+            "SDI-12-LS-US915-2",
+            "SDI-12-LS-US915-3",
+            "SDI-12-LS-US915-4",
+            "SDI-12-LS-US915-5",
+            "SDI-12-LS-US915-6"
+          ]
+        },
+        {
+          "name": "f_port",
+          "values": [
+            "0",
+            "2",
+            "4"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "device_frmpayload_data_FIRMWARE_VERSION",
+      "tags": [
+        {
+          "name": "application_name",
+          "values": [
+            "SDI-12-LS"
+          ]
+        },
+        {
+          "name": "dev_eui",
+          "values": [
+            "a8404111f05c5ef9",
+            "a8404117585fd05d",
+            "a840412d525f1056",
+            "a840415a365f1055",
+            "a8404166ab5c5efb",
+            "a8404185fc5c53fe"
+          ]
+        },
+        {
+          "name": "device_name",
+          "values": [
+            "SDI-12-LS-US915-1",
+            "SDI-12-LS-US915-2",
+            "SDI-12-LS-US915-3",
+            "SDI-12-LS-US915-4",
+            "SDI-12-LS-US915-5",
+            "SDI-12-LS-US915-6"
+          ]
+        },
+        {
+          "name": "f_port",
+          "values": [
+            "5"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "device_frmpayload_data_FREQUENCY_BAND",
+      "tags": [
+        {
+          "name": "application_name",
+          "values": [
+            "SDI-12-LS"
+          ]
+        },
+        {
+          "name": "dev_eui",
+          "values": [
+            "a8404111f05c5ef9",
+            "a8404117585fd05d",
+            "a840412d525f1056",
+            "a840415a365f1055",
+            "a8404166ab5c5efb",
+            "a8404185fc5c53fe"
+          ]
+        },
+        {
+          "name": "device_name",
+          "values": [
+            "SDI-12-LS-US915-1",
+            "SDI-12-LS-US915-2",
+            "SDI-12-LS-US915-3",
+            "SDI-12-LS-US915-4",
+            "SDI-12-LS-US915-5",
+            "SDI-12-LS-US915-6"
+          ]
+        },
+        {
+          "name": "f_port",
+          "values": [
+            "5"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "device_frmpayload_data_Mod",
+      "tags": [
+        {
+          "name": "application_name",
+          "values": [
+            "SE01-LS-1",
+            "SE01-LS-2",
+            "SE01-LS-3",
+            "SE01-LS-4",
+            "SE0X-LS"
+          ]
+        },
+        {
+          "name": "dev_eui",
+          "values": [
+            "a8404101e35dd92b",
+            "a840412f365dd933",
+            "a8404169155dcab2",
+            "a840417c755dd3cf",
+            "a840418ea85dcd91",
+            "a84041d4915dcaab",
+            "a84041d7245dcd90",
+            "a84041d8ec5dcd94"
+          ]
+        },
+        {
+          "name": "device_name",
+          "values": [
+            "SE01-LS-1",
+            "SE01-LS-2",
+            "SE01-LS-3",
+            "SE01-LS-4",
+            "SE0X-LS-1",
+            "SE0X-LS-2",
+            "SE0X-LS-3",
+            "SE0X-LS-4"
+          ]
+        },
+        {
+          "name": "f_port",
+          "values": [
+            "2"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "device_frmpayload_data_Node_type",
+      "tags": [
+        {
+          "name": "application_name",
+          "values": [
+            "SDI-12-LB",
+            "SDI-12-LS",
+            "SE01-LS-1",
+            "SE01-LS-2",
+            "SE01-LS-3",
+            "SE01-LS-4",
+            "SE0X-LS"
+          ]
+        },
+        {
+          "name": "dev_eui",
+          "values": [
+            "a8404101e35dd92b",
+            "a8404111f05c5ef9",
+            "a8404117585fd05d",
+            "a840412d525f1056",
+            "a840412f365dd933",
+            "a840415a365f1055",
+            "a8404166ab5c5efb",
+            "a8404169155dcab2",
+            "a840417c755dd3cf",
+            "a8404185fc5c53fe",
+            "a840418ea85dcd91",
+            "a84041d4915dcaab",
+            "a84041d7245dcd90",
+            "a84041d8ec5dcd94"
+          ]
+        },
+        {
+          "name": "device_name",
+          "values": [
+            "SDI-12-LS-US915-1",
+            "SDI-12-LS-US915-2",
+            "SDI-12-LS-US915-3",
+            "SDI-12-LS-US915-4",
+            "SDI-12-LS-US915-5",
+            "SDI-12-LS-US915-6",
+            "SE01-LS-1",
+            "SE01-LS-2",
+            "SE01-LS-3",
+            "SE01-LS-4",
+            "SE0X-LS-1",
+            "SE0X-LS-2",
+            "SE0X-LS-3",
+            "SE0X-LS-4"
+          ]
+        },
+        {
+          "name": "f_port",
+          "values": [
+            "0",
+            "2",
+            "4"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "device_frmpayload_data_Payver",
+      "tags": [
+        {
+          "name": "application_name",
+          "values": [
+            "SDI-12-LB",
+            "SDI-12-LS"
+          ]
+        },
+        {
+          "name": "dev_eui",
+          "values": [
+            "a8404111f05c5ef9",
+            "a8404117585fd05d",
+            "a840412d525f1056",
+            "a840415a365f1055",
+            "a8404166ab5c5efb",
+            "a8404185fc5c53fe"
+          ]
+        },
+        {
+          "name": "device_name",
+          "values": [
+            "SDI-12-LS-US915-1",
+            "SDI-12-LS-US915-2",
+            "SDI-12-LS-US915-3",
+            "SDI-12-LS-US915-4",
+            "SDI-12-LS-US915-5",
+            "SDI-12-LS-US915-6"
+          ]
+        },
+        {
+          "name": "f_port",
+          "values": [
+            "2"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "device_frmpayload_data_SENSOR_MODEL",
+      "tags": [
+        {
+          "name": "application_name",
+          "values": [
+            "SDI-12-LS"
+          ]
+        },
+        {
+          "name": "dev_eui",
+          "values": [
+            "a8404111f05c5ef9",
+            "a8404117585fd05d",
+            "a840412d525f1056",
+            "a840415a365f1055",
+            "a8404166ab5c5efb",
+            "a8404185fc5c53fe"
+          ]
+        },
+        {
+          "name": "device_name",
+          "values": [
+            "SDI-12-LS-US915-1",
+            "SDI-12-LS-US915-2",
+            "SDI-12-LS-US915-3",
+            "SDI-12-LS-US915-4",
+            "SDI-12-LS-US915-5",
+            "SDI-12-LS-US915-6"
+          ]
+        },
+        {
+          "name": "f_port",
+          "values": [
+            "5"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "device_frmpayload_data_SUB_BAND",
+      "tags": [
+        {
+          "name": "application_name",
+          "values": [
+            "SDI-12-LS"
+          ]
+        },
+        {
+          "name": "dev_eui",
+          "values": [
+            "a8404111f05c5ef9",
+            "a8404117585fd05d",
+            "a840412d525f1056",
+            "a840415a365f1055",
+            "a8404166ab5c5efb",
+            "a8404185fc5c53fe"
+          ]
+        },
+        {
+          "name": "device_name",
+          "values": [
+            "SDI-12-LS-US915-1",
+            "SDI-12-LS-US915-2",
+            "SDI-12-LS-US915-3",
+            "SDI-12-LS-US915-4",
+            "SDI-12-LS-US915-5",
+            "SDI-12-LS-US915-6"
+          ]
+        },
+        {
+          "name": "f_port",
+          "values": [
+            "5"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "device_frmpayload_data_battery",
+      "tags": [
+        {
+          "name": "application_name",
+          "values": [
+            "EM500-CO2-915M",
+            "EM500-PP-4842"
+          ]
+        },
+        {
+          "name": "dev_eui",
+          "values": [
+            "24e124126e471477",
+            "24e124126f015410",
+            "24e124126f015418",
+            "24e124126f211868",
+            "24e124126f218775",
+            "24e124126f426180",
+            "24e124126f427032",
+            "24e124126f427423",
+            "24e124126f427446"
+          ]
+        },
+        {
+          "name": "device_name",
+          "values": [
+            "EM500-CO2-915M-1",
+            "EM500-CO2-915M-2",
+            "EM500-CO2-915M-3",
+            "EM500-CO2-915M-4",
+            "EM500-CO2-915M-5",
+            "EM500-CO2-915M-6",
+            "EM500-CO2-915M-7",
+            "EM500-CO2-915M-8",
+            "EM500-PP-4842"
+          ]
+        },
+        {
+          "name": "f_port",
+          "values": [
+            "85"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "device_frmpayload_data_co2",
+      "tags": [
+        {
+          "name": "application_name",
+          "values": [
+            "EM500-CO2-915M"
+          ]
+        },
+        {
+          "name": "dev_eui",
+          "values": [
+            "24e124126f015410",
+            "24e124126f015418",
+            "24e124126f211868",
+            "24e124126f218775",
+            "24e124126f426180",
+            "24e124126f427032",
+            "24e124126f427423",
+            "24e124126f427446"
+          ]
+        },
+        {
+          "name": "device_name",
+          "values": [
+            "EM500-CO2-915M-1",
+            "EM500-CO2-915M-2",
+            "EM500-CO2-915M-3",
+            "EM500-CO2-915M-4",
+            "EM500-CO2-915M-5",
+            "EM500-CO2-915M-6",
+            "EM500-CO2-915M-7",
+            "EM500-CO2-915M-8"
+          ]
+        },
+        {
+          "name": "f_port",
+          "values": [
+            "85"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "device_frmpayload_data_conduct_SOIL",
+      "tags": [
+        {
+          "name": "application_name",
+          "values": [
+            "SE01-LS-1",
+            "SE01-LS-2",
+            "SE01-LS-3",
+            "SE01-LS-4"
+          ]
+        },
+        {
+          "name": "dev_eui",
+          "values": [
+            "a8404101e35dd92b",
+            "a840412f365dd933",
+            "a8404169155dcab2",
+            "a84041d4915dcaab"
+          ]
+        },
+        {
+          "name": "device_name",
+          "values": [
+            "SE01-LS-1",
+            "SE01-LS-2",
+            "SE01-LS-3",
+            "SE01-LS-4"
+          ]
+        },
+        {
+          "name": "f_port",
+          "values": [
+            "2"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "device_frmpayload_data_conduct_SOIL1",
+      "tags": [
+        {
+          "name": "application_name",
+          "values": [
+            "SE0X-LS"
+          ]
+        },
+        {
+          "name": "dev_eui",
+          "values": [
+            "a840417c755dd3cf",
+            "a840418ea85dcd91",
+            "a84041d7245dcd90",
+            "a84041d8ec5dcd94"
+          ]
+        },
+        {
+          "name": "device_name",
+          "values": [
+            "SE0X-LS-1",
+            "SE0X-LS-2",
+            "SE0X-LS-3",
+            "SE0X-LS-4"
+          ]
+        },
+        {
+          "name": "f_port",
+          "values": [
+            "2"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "device_frmpayload_data_conduct_SOIL2",
+      "tags": [
+        {
+          "name": "application_name",
+          "values": [
+            "SE0X-LS"
+          ]
+        },
+        {
+          "name": "dev_eui",
+          "values": [
+            "a840417c755dd3cf",
+            "a840418ea85dcd91",
+            "a84041d7245dcd90",
+            "a84041d8ec5dcd94"
+          ]
+        },
+        {
+          "name": "device_name",
+          "values": [
+            "SE0X-LS-1",
+            "SE0X-LS-2",
+            "SE0X-LS-3",
+            "SE0X-LS-4"
+          ]
+        },
+        {
+          "name": "f_port",
+          "values": [
+            "2"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "device_frmpayload_data_conduct_SOIL3",
+      "tags": [
+        {
+          "name": "application_name",
+          "values": [
+            "SE0X-LS"
+          ]
+        },
+        {
+          "name": "dev_eui",
+          "values": [
+            "a840417c755dd3cf",
+            "a840418ea85dcd91",
+            "a84041d7245dcd90",
+            "a84041d8ec5dcd94"
+          ]
+        },
+        {
+          "name": "device_name",
+          "values": [
+            "SE0X-LS-1",
+            "SE0X-LS-2",
+            "SE0X-LS-3",
+            "SE0X-LS-4"
+          ]
+        },
+        {
+          "name": "f_port",
+          "values": [
+            "2"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "device_frmpayload_data_conduct_SOIL4",
+      "tags": [
+        {
+          "name": "application_name",
+          "values": [
+            "SE0X-LS"
+          ]
+        },
+        {
+          "name": "dev_eui",
+          "values": [
+            "a840417c755dd3cf",
+            "a840418ea85dcd91",
+            "a84041d7245dcd90",
+            "a84041d8ec5dcd94"
+          ]
+        },
+        {
+          "name": "device_name",
+          "values": [
+            "SE0X-LS-1",
+            "SE0X-LS-2",
+            "SE0X-LS-3",
+            "SE0X-LS-4"
+          ]
+        },
+        {
+          "name": "f_port",
+          "values": [
+            "2"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "device_frmpayload_data_data_sum",
+      "tags": [
+        {
+          "name": "application_name",
+          "values": [
+            "SDI-12-LB",
+            "SDI-12-LS"
+          ]
+        },
+        {
+          "name": "dev_eui",
+          "values": [
+            "a8404111f05c5ef9",
+            "a8404117585fd05d",
+            "a840412d525f1056",
+            "a840415a365f1055",
+            "a8404166ab5c5efb",
+            "a8404185fc5c53fe"
+          ]
+        },
+        {
+          "name": "device_name",
+          "values": [
+            "SDI-12-LS-US915-1",
+            "SDI-12-LS-US915-2",
+            "SDI-12-LS-US915-3",
+            "SDI-12-LS-US915-4",
+            "SDI-12-LS-US915-5",
+            "SDI-12-LS-US915-6"
+          ]
+        },
+        {
+          "name": "f_port",
+          "values": [
+            "2"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "device_frmpayload_data_datas_sum",
+      "tags": [
+        {
+          "name": "application_name",
+          "values": [
+            "SDI-12-LS"
+          ]
+        },
+        {
+          "name": "dev_eui",
+          "values": [
+            "a8404117585fd05d",
+            "a840412d525f1056",
+            "a840415a365f1055",
+            "a8404185fc5c53fe"
+          ]
+        },
+        {
+          "name": "device_name",
+          "values": [
+            "SDI-12-LS-US915-2",
+            "SDI-12-LS-US915-4",
+            "SDI-12-LS-US915-5",
+            "SDI-12-LS-US915-6"
+          ]
+        },
+        {
+          "name": "f_port",
+          "values": [
+            "100"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "device_frmpayload_data_device_status",
+      "tags": [
+        {
+          "name": "application_name",
+          "values": [
+            "EM500-CO2-915M"
+          ]
+        },
+        {
+          "name": "dev_eui",
+          "values": [
+            "24e124126f015410",
+            "24e124126f015418",
+            "24e124126f211868",
+            "24e124126f218775",
+            "24e124126f426180",
+            "24e124126f427032",
+            "24e124126f427423",
+            "24e124126f427446"
+          ]
+        },
+        {
+          "name": "device_name",
+          "values": [
+            "EM500-CO2-915M-1",
+            "EM500-CO2-915M-2",
+            "EM500-CO2-915M-3",
+            "EM500-CO2-915M-4",
+            "EM500-CO2-915M-5",
+            "EM500-CO2-915M-6",
+            "EM500-CO2-915M-7",
+            "EM500-CO2-915M-8"
+          ]
+        },
+        {
+          "name": "f_port",
+          "values": [
+            "85"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "device_frmpayload_data_err",
+      "tags": [
+        {
+          "name": "application_name",
+          "values": [
+            "SenseCAP S2103 CO2"
+          ]
+        },
+        {
+          "name": "dev_eui",
+          "values": [
+            "2cf7f1c06220001b",
+            "2cf7f1c06220006f"
+          ]
+        },
+        {
+          "name": "device_name",
+          "values": [
+            "SenseCAP-S2103-CO2-1",
+            "SenseCAP-S2103-CO2-2"
+          ]
+        },
+        {
+          "name": "f_port",
+          "values": [
+            "2"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "device_frmpayload_data_firmware_version",
+      "tags": [
+        {
+          "name": "application_name",
+          "values": [
+            "EM500-CO2-915M"
+          ]
+        },
+        {
+          "name": "dev_eui",
+          "values": [
+            "24e124126f015410",
+            "24e124126f015418",
+            "24e124126f211868",
+            "24e124126f218775",
+            "24e124126f426180",
+            "24e124126f427032",
+            "24e124126f427423",
+            "24e124126f427446"
+          ]
+        },
+        {
+          "name": "device_name",
+          "values": [
+            "EM500-CO2-915M-1",
+            "EM500-CO2-915M-2",
+            "EM500-CO2-915M-3",
+            "EM500-CO2-915M-4",
+            "EM500-CO2-915M-5",
+            "EM500-CO2-915M-6",
+            "EM500-CO2-915M-7",
+            "EM500-CO2-915M-8"
+          ]
+        },
+        {
+          "name": "f_port",
+          "values": [
+            "85"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "device_frmpayload_data_hardware_version",
+      "tags": [
+        {
+          "name": "application_name",
+          "values": [
+            "EM500-CO2-915M"
+          ]
+        },
+        {
+          "name": "dev_eui",
+          "values": [
+            "24e124126f015410",
+            "24e124126f015418",
+            "24e124126f211868",
+            "24e124126f218775",
+            "24e124126f426180",
+            "24e124126f427032",
+            "24e124126f427423",
+            "24e124126f427446"
+          ]
+        },
+        {
+          "name": "device_name",
+          "values": [
+            "EM500-CO2-915M-1",
+            "EM500-CO2-915M-2",
+            "EM500-CO2-915M-3",
+            "EM500-CO2-915M-4",
+            "EM500-CO2-915M-5",
+            "EM500-CO2-915M-6",
+            "EM500-CO2-915M-7",
+            "EM500-CO2-915M-8"
+          ]
+        },
+        {
+          "name": "f_port",
+          "values": [
+            "85"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "device_frmpayload_data_humidity",
+      "tags": [
+        {
+          "name": "application_name",
+          "values": [
+            "EM500-CO2-915M"
+          ]
+        },
+        {
+          "name": "dev_eui",
+          "values": [
+            "24e124126f015410",
+            "24e124126f015418",
+            "24e124126f211868",
+            "24e124126f218775",
+            "24e124126f426180",
+            "24e124126f427032",
+            "24e124126f427423",
+            "24e124126f427446"
+          ]
+        },
+        {
+          "name": "device_name",
+          "values": [
+            "EM500-CO2-915M-1",
+            "EM500-CO2-915M-2",
+            "EM500-CO2-915M-3",
+            "EM500-CO2-915M-4",
+            "EM500-CO2-915M-5",
+            "EM500-CO2-915M-6",
+            "EM500-CO2-915M-7",
+            "EM500-CO2-915M-8"
+          ]
+        },
+        {
+          "name": "f_port",
+          "values": [
+            "85"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "device_frmpayload_data_i_flag",
+      "tags": [
+        {
+          "name": "application_name",
+          "values": [
+            "SE01-LS-1",
+            "SE01-LS-2",
+            "SE01-LS-3",
+            "SE01-LS-4",
+            "SE0X-LS"
+          ]
+        },
+        {
+          "name": "dev_eui",
+          "values": [
+            "a8404101e35dd92b",
+            "a840412f365dd933",
+            "a8404169155dcab2",
+            "a840417c755dd3cf",
+            "a840418ea85dcd91",
+            "a84041d4915dcaab",
+            "a84041d7245dcd90",
+            "a84041d8ec5dcd94"
+          ]
+        },
+        {
+          "name": "device_name",
+          "values": [
+            "SE01-LS-1",
+            "SE01-LS-2",
+            "SE01-LS-3",
+            "SE01-LS-4",
+            "SE0X-LS-1",
+            "SE0X-LS-2",
+            "SE0X-LS-3",
+            "SE0X-LS-4"
+          ]
+        },
+        {
+          "name": "f_port",
+          "values": [
+            "2"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "device_frmpayload_data_ipso_version",
+      "tags": [
+        {
+          "name": "application_name",
+          "values": [
+            "EM500-CO2-915M"
+          ]
+        },
+        {
+          "name": "dev_eui",
+          "values": [
+            "24e124126f015410",
+            "24e124126f015418",
+            "24e124126f211868",
+            "24e124126f218775",
+            "24e124126f426180",
+            "24e124126f427032",
+            "24e124126f427423",
+            "24e124126f427446"
+          ]
+        },
+        {
+          "name": "device_name",
+          "values": [
+            "EM500-CO2-915M-1",
+            "EM500-CO2-915M-2",
+            "EM500-CO2-915M-3",
+            "EM500-CO2-915M-4",
+            "EM500-CO2-915M-5",
+            "EM500-CO2-915M-6",
+            "EM500-CO2-915M-7",
+            "EM500-CO2-915M-8"
+          ]
+        },
+        {
+          "name": "f_port",
+          "values": [
+            "85"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "device_frmpayload_data_messages_0_channel",
+      "tags": [
+        {
+          "name": "application_name",
+          "values": [
+            "SenseCAP S2103 CO2"
+          ]
+        },
+        {
+          "name": "dev_eui",
+          "values": [
+            "2cf7f1c06220001b",
+            "2cf7f1c06220006f"
+          ]
+        },
+        {
+          "name": "device_name",
+          "values": [
+            "SenseCAP-S2103-CO2-1",
+            "SenseCAP-S2103-CO2-2"
+          ]
+        },
+        {
+          "name": "f_port",
+          "values": [
+            "2"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "device_frmpayload_data_messages_0_hardwareVersion",
+      "tags": [
+        {
+          "name": "application_name",
+          "values": [
+            "SenseCAP S2103 CO2"
+          ]
+        },
+        {
+          "name": "dev_eui",
+          "values": [
+            "2cf7f1c06220001b",
+            "2cf7f1c06220006f"
+          ]
+        },
+        {
+          "name": "device_name",
+          "values": [
+            "SenseCAP-S2103-CO2-1",
+            "SenseCAP-S2103-CO2-2"
+          ]
+        },
+        {
+          "name": "f_port",
+          "values": [
+            "2"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "device_frmpayload_data_messages_0_measurementId",
+      "tags": [
+        {
+          "name": "application_name",
+          "values": [
+            "SenseCAP S2103 CO2"
+          ]
+        },
+        {
+          "name": "dev_eui",
+          "values": [
+            "2cf7f1c06220001b",
+            "2cf7f1c06220006f"
+          ]
+        },
+        {
+          "name": "device_name",
+          "values": [
+            "SenseCAP-S2103-CO2-1",
+            "SenseCAP-S2103-CO2-2"
+          ]
+        },
+        {
+          "name": "f_port",
+          "values": [
+            "2"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "device_frmpayload_data_messages_0_measurementValue",
+      "tags": [
+        {
+          "name": "application_name",
+          "values": [
+            "SenseCAP S2103 CO2"
+          ]
+        },
+        {
+          "name": "dev_eui",
+          "values": [
+            "2cf7f1c06220001b",
+            "2cf7f1c06220006f"
+          ]
+        },
+        {
+          "name": "device_name",
+          "values": [
+            "SenseCAP-S2103-CO2-1",
+            "SenseCAP-S2103-CO2-2"
+          ]
+        },
+        {
+          "name": "f_port",
+          "values": [
+            "2"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "device_frmpayload_data_messages_0_sensorId",
+      "tags": [
+        {
+          "name": "application_name",
+          "values": [
+            "SenseCAP S2103 CO2"
+          ]
+        },
+        {
+          "name": "dev_eui",
+          "values": [
+            "2cf7f1c06220001b",
+            "2cf7f1c06220006f"
+          ]
+        },
+        {
+          "name": "device_name",
+          "values": [
+            "SenseCAP-S2103-CO2-1",
+            "SenseCAP-S2103-CO2-2"
+          ]
+        },
+        {
+          "name": "f_port",
+          "values": [
+            "2"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "device_frmpayload_data_messages_0_softwareVersion",
+      "tags": [
+        {
+          "name": "application_name",
+          "values": [
+            "SenseCAP S2103 CO2"
+          ]
+        },
+        {
+          "name": "dev_eui",
+          "values": [
+            "2cf7f1c06220001b",
+            "2cf7f1c06220006f"
+          ]
+        },
+        {
+          "name": "device_name",
+          "values": [
+            "SenseCAP-S2103-CO2-1",
+            "SenseCAP-S2103-CO2-2"
+          ]
+        },
+        {
+          "name": "f_port",
+          "values": [
+            "2"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "device_frmpayload_data_messages_0_type",
+      "tags": [
+        {
+          "name": "application_name",
+          "values": [
+            "SenseCAP S2103 CO2"
+          ]
+        },
+        {
+          "name": "dev_eui",
+          "values": [
+            "2cf7f1c06220001b",
+            "2cf7f1c06220006f"
+          ]
+        },
+        {
+          "name": "device_name",
+          "values": [
+            "SenseCAP-S2103-CO2-1",
+            "SenseCAP-S2103-CO2-2"
+          ]
+        },
+        {
+          "name": "f_port",
+          "values": [
+            "2"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "device_frmpayload_data_messages_1_battery",
+      "tags": [
+        {
+          "name": "application_name",
+          "values": [
+            "SenseCAP S2103 CO2"
+          ]
+        },
+        {
+          "name": "dev_eui",
+          "values": [
+            "2cf7f1c06220001b",
+            "2cf7f1c06220006f"
+          ]
+        },
+        {
+          "name": "device_name",
+          "values": [
+            "SenseCAP-S2103-CO2-1",
+            "SenseCAP-S2103-CO2-2"
+          ]
+        },
+        {
+          "name": "f_port",
+          "values": [
+            "2"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "device_frmpayload_data_messages_1_measurementId",
+      "tags": [
+        {
+          "name": "application_name",
+          "values": [
+            "SenseCAP S2103 CO2"
+          ]
+        },
+        {
+          "name": "dev_eui",
+          "values": [
+            "2cf7f1c06220001b",
+            "2cf7f1c06220006f"
+          ]
+        },
+        {
+          "name": "device_name",
+          "values": [
+            "SenseCAP-S2103-CO2-1",
+            "SenseCAP-S2103-CO2-2"
+          ]
+        },
+        {
+          "name": "f_port",
+          "values": [
+            "2"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "device_frmpayload_data_messages_1_measurementValue",
+      "tags": [
+        {
+          "name": "application_name",
+          "values": [
+            "SenseCAP S2103 CO2"
+          ]
+        },
+        {
+          "name": "dev_eui",
+          "values": [
+            "2cf7f1c06220001b",
+            "2cf7f1c06220006f"
+          ]
+        },
+        {
+          "name": "device_name",
+          "values": [
+            "SenseCAP-S2103-CO2-1",
+            "SenseCAP-S2103-CO2-2"
+          ]
+        },
+        {
+          "name": "f_port",
+          "values": [
+            "2"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "device_frmpayload_data_messages_1_type",
+      "tags": [
+        {
+          "name": "application_name",
+          "values": [
+            "SenseCAP S2103 CO2"
+          ]
+        },
+        {
+          "name": "dev_eui",
+          "values": [
+            "2cf7f1c06220001b",
+            "2cf7f1c06220006f"
+          ]
+        },
+        {
+          "name": "device_name",
+          "values": [
+            "SenseCAP-S2103-CO2-1",
+            "SenseCAP-S2103-CO2-2"
+          ]
+        },
+        {
+          "name": "f_port",
+          "values": [
+            "2"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "device_frmpayload_data_messages_2_interval",
+      "tags": [
+        {
+          "name": "application_name",
+          "values": [
+            "SenseCAP S2103 CO2"
+          ]
+        },
+        {
+          "name": "dev_eui",
+          "values": [
+            "2cf7f1c06220001b",
+            "2cf7f1c06220006f"
+          ]
+        },
+        {
+          "name": "device_name",
+          "values": [
+            "SenseCAP-S2103-CO2-1",
+            "SenseCAP-S2103-CO2-2"
+          ]
+        },
+        {
+          "name": "f_port",
+          "values": [
+            "2"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "device_frmpayload_data_messages_2_measurementId",
+      "tags": [
+        {
+          "name": "application_name",
+          "values": [
+            "SenseCAP S2103 CO2"
+          ]
+        },
+        {
+          "name": "dev_eui",
+          "values": [
+            "2cf7f1c06220001b",
+            "2cf7f1c06220006f"
+          ]
+        },
+        {
+          "name": "device_name",
+          "values": [
+            "SenseCAP-S2103-CO2-1",
+            "SenseCAP-S2103-CO2-2"
+          ]
+        },
+        {
+          "name": "f_port",
+          "values": [
+            "2"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "device_frmpayload_data_messages_2_measurementValue",
+      "tags": [
+        {
+          "name": "application_name",
+          "values": [
+            "SenseCAP S2103 CO2"
+          ]
+        },
+        {
+          "name": "dev_eui",
+          "values": [
+            "2cf7f1c06220001b",
+            "2cf7f1c06220006f"
+          ]
+        },
+        {
+          "name": "device_name",
+          "values": [
+            "SenseCAP-S2103-CO2-1",
+            "SenseCAP-S2103-CO2-2"
+          ]
+        },
+        {
+          "name": "f_port",
+          "values": [
+            "2"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "device_frmpayload_data_messages_2_type",
+      "tags": [
+        {
+          "name": "application_name",
+          "values": [
+            "SenseCAP S2103 CO2"
+          ]
+        },
+        {
+          "name": "dev_eui",
+          "values": [
+            "2cf7f1c06220001b",
+            "2cf7f1c06220006f"
+          ]
+        },
+        {
+          "name": "device_name",
+          "values": [
+            "SenseCAP-S2103-CO2-1",
+            "SenseCAP-S2103-CO2-2"
+          ]
+        },
+        {
+          "name": "f_port",
+          "values": [
+            "2"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "device_frmpayload_data_messages_3_battery",
+      "tags": [
+        {
+          "name": "application_name",
+          "values": [
+            "SenseCAP S2103 CO2"
+          ]
+        },
+        {
+          "name": "dev_eui",
+          "values": [
+            "2cf7f1c06220001b",
+            "2cf7f1c06220006f"
+          ]
+        },
+        {
+          "name": "device_name",
+          "values": [
+            "SenseCAP-S2103-CO2-1",
+            "SenseCAP-S2103-CO2-2"
+          ]
+        },
+        {
+          "name": "f_port",
+          "values": [
+            "2"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "device_frmpayload_data_messages_3_type",
+      "tags": [
+        {
+          "name": "application_name",
+          "values": [
+            "SenseCAP S2103 CO2"
+          ]
+        },
+        {
+          "name": "dev_eui",
+          "values": [
+            "2cf7f1c06220001b",
+            "2cf7f1c06220006f"
+          ]
+        },
+        {
+          "name": "device_name",
+          "values": [
+            "SenseCAP-S2103-CO2-1",
+            "SenseCAP-S2103-CO2-2"
+          ]
+        },
+        {
+          "name": "f_port",
+          "values": [
+            "2"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "device_frmpayload_data_messages_4_interval",
+      "tags": [
+        {
+          "name": "application_name",
+          "values": [
+            "SenseCAP S2103 CO2"
+          ]
+        },
+        {
+          "name": "dev_eui",
+          "values": [
+            "2cf7f1c06220001b",
+            "2cf7f1c06220006f"
+          ]
+        },
+        {
+          "name": "device_name",
+          "values": [
+            "SenseCAP-S2103-CO2-1",
+            "SenseCAP-S2103-CO2-2"
+          ]
+        },
+        {
+          "name": "f_port",
+          "values": [
+            "2"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "device_frmpayload_data_messages_4_type",
+      "tags": [
+        {
+          "name": "application_name",
+          "values": [
+            "SenseCAP S2103 CO2"
+          ]
+        },
+        {
+          "name": "dev_eui",
+          "values": [
+            "2cf7f1c06220001b",
+            "2cf7f1c06220006f"
+          ]
+        },
+        {
+          "name": "device_name",
+          "values": [
+            "SenseCAP-S2103-CO2-1",
+            "SenseCAP-S2103-CO2-2"
+          ]
+        },
+        {
+          "name": "f_port",
+          "values": [
+            "2"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "device_frmpayload_data_payload",
+      "tags": [
+        {
+          "name": "application_name",
+          "values": [
+            "SenseCAP S2103 CO2"
+          ]
+        },
+        {
+          "name": "dev_eui",
+          "values": [
+            "2cf7f1c06220001b",
+            "2cf7f1c06220006f"
+          ]
+        },
+        {
+          "name": "device_name",
+          "values": [
+            "SenseCAP-S2103-CO2-1",
+            "SenseCAP-S2103-CO2-2"
+          ]
+        },
+        {
+          "name": "f_port",
+          "values": [
+            "2"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "device_frmpayload_data_pressure",
+      "tags": [
+        {
+          "name": "application_name",
+          "values": [
+            "EM500-CO2-915M",
+            "EM500-PP-4842"
+          ]
+        },
+        {
+          "name": "dev_eui",
+          "values": [
+            "24e124126e471477",
+            "24e124126f015410",
+            "24e124126f015418",
+            "24e124126f211868",
+            "24e124126f218775",
+            "24e124126f426180",
+            "24e124126f427032",
+            "24e124126f427423",
+            "24e124126f427446"
+          ]
+        },
+        {
+          "name": "device_name",
+          "values": [
+            "EM500-CO2-915M-1",
+            "EM500-CO2-915M-2",
+            "EM500-CO2-915M-3",
+            "EM500-CO2-915M-4",
+            "EM500-CO2-915M-5",
+            "EM500-CO2-915M-6",
+            "EM500-CO2-915M-7",
+            "EM500-CO2-915M-8",
+            "EM500-PP-4842"
+          ]
+        },
+        {
+          "name": "f_port",
+          "values": [
+            "85"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "device_frmpayload_data_s_flag",
+      "tags": [
+        {
+          "name": "application_name",
+          "values": [
+            "SE01-LS-1",
+            "SE01-LS-2",
+            "SE01-LS-3",
+            "SE01-LS-4",
+            "SE0X-LS"
+          ]
+        },
+        {
+          "name": "dev_eui",
+          "values": [
+            "a8404101e35dd92b",
+            "a840412f365dd933",
+            "a8404169155dcab2",
+            "a840417c755dd3cf",
+            "a840418ea85dcd91",
+            "a84041d4915dcaab",
+            "a84041d7245dcd90",
+            "a84041d8ec5dcd94"
+          ]
+        },
+        {
+          "name": "device_name",
+          "values": [
+            "SE01-LS-1",
+            "SE01-LS-2",
+            "SE01-LS-3",
+            "SE01-LS-4",
+            "SE0X-LS-1",
+            "SE0X-LS-2",
+            "SE0X-LS-3",
+            "SE0X-LS-4"
+          ]
+        },
+        {
+          "name": "f_port",
+          "values": [
+            "2"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "device_frmpayload_data_sn",
+      "tags": [
+        {
+          "name": "application_name",
+          "values": [
+            "EM500-CO2-915M"
+          ]
+        },
+        {
+          "name": "dev_eui",
+          "values": [
+            "24e124126f015410",
+            "24e124126f015418",
+            "24e124126f211868",
+            "24e124126f218775",
+            "24e124126f426180",
+            "24e124126f427032",
+            "24e124126f427423",
+            "24e124126f427446"
+          ]
+        },
+        {
+          "name": "device_name",
+          "values": [
+            "EM500-CO2-915M-1",
+            "EM500-CO2-915M-2",
+            "EM500-CO2-915M-3",
+            "EM500-CO2-915M-4",
+            "EM500-CO2-915M-5",
+            "EM500-CO2-915M-6",
+            "EM500-CO2-915M-7",
+            "EM500-CO2-915M-8"
+          ]
+        },
+        {
+          "name": "f_port",
+          "values": [
+            "85"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "device_frmpayload_data_temp_DS18B20",
+      "tags": [
+        {
+          "name": "application_name",
+          "values": [
+            "SE01-LS-1",
+            "SE01-LS-2",
+            "SE01-LS-3",
+            "SE01-LS-4",
+            "SE0X-LS"
+          ]
+        },
+        {
+          "name": "dev_eui",
+          "values": [
+            "a8404101e35dd92b",
+            "a840412f365dd933",
+            "a8404169155dcab2",
+            "a840417c755dd3cf",
+            "a840418ea85dcd91",
+            "a84041d4915dcaab",
+            "a84041d7245dcd90",
+            "a84041d8ec5dcd94"
+          ]
+        },
+        {
+          "name": "device_name",
+          "values": [
+            "SE01-LS-1",
+            "SE01-LS-2",
+            "SE01-LS-3",
+            "SE01-LS-4",
+            "SE0X-LS-1",
+            "SE0X-LS-2",
+            "SE0X-LS-3",
+            "SE0X-LS-4"
+          ]
+        },
+        {
+          "name": "f_port",
+          "values": [
+            "2"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "device_frmpayload_data_temp_SOIL",
+      "tags": [
+        {
+          "name": "application_name",
+          "values": [
+            "SE01-LS-1",
+            "SE01-LS-2",
+            "SE01-LS-3",
+            "SE01-LS-4"
+          ]
+        },
+        {
+          "name": "dev_eui",
+          "values": [
+            "a8404101e35dd92b",
+            "a840412f365dd933",
+            "a8404169155dcab2",
+            "a84041d4915dcaab"
+          ]
+        },
+        {
+          "name": "device_name",
+          "values": [
+            "SE01-LS-1",
+            "SE01-LS-2",
+            "SE01-LS-3",
+            "SE01-LS-4"
+          ]
+        },
+        {
+          "name": "f_port",
+          "values": [
+            "2"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "device_frmpayload_data_temp_SOIL1",
+      "tags": [
+        {
+          "name": "application_name",
+          "values": [
+            "SE0X-LS"
+          ]
+        },
+        {
+          "name": "dev_eui",
+          "values": [
+            "a840417c755dd3cf",
+            "a840418ea85dcd91",
+            "a84041d7245dcd90",
+            "a84041d8ec5dcd94"
+          ]
+        },
+        {
+          "name": "device_name",
+          "values": [
+            "SE0X-LS-1",
+            "SE0X-LS-2",
+            "SE0X-LS-3",
+            "SE0X-LS-4"
+          ]
+        },
+        {
+          "name": "f_port",
+          "values": [
+            "2"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "device_frmpayload_data_temp_SOIL2",
+      "tags": [
+        {
+          "name": "application_name",
+          "values": [
+            "SE0X-LS"
+          ]
+        },
+        {
+          "name": "dev_eui",
+          "values": [
+            "a840417c755dd3cf",
+            "a840418ea85dcd91",
+            "a84041d7245dcd90",
+            "a84041d8ec5dcd94"
+          ]
+        },
+        {
+          "name": "device_name",
+          "values": [
+            "SE0X-LS-1",
+            "SE0X-LS-2",
+            "SE0X-LS-3",
+            "SE0X-LS-4"
+          ]
+        },
+        {
+          "name": "f_port",
+          "values": [
+            "2"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "device_frmpayload_data_temp_SOIL3",
+      "tags": [
+        {
+          "name": "application_name",
+          "values": [
+            "SE0X-LS"
+          ]
+        },
+        {
+          "name": "dev_eui",
+          "values": [
+            "a840417c755dd3cf",
+            "a840418ea85dcd91",
+            "a84041d7245dcd90",
+            "a84041d8ec5dcd94"
+          ]
+        },
+        {
+          "name": "device_name",
+          "values": [
+            "SE0X-LS-1",
+            "SE0X-LS-2",
+            "SE0X-LS-3",
+            "SE0X-LS-4"
+          ]
+        },
+        {
+          "name": "f_port",
+          "values": [
+            "2"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "device_frmpayload_data_temp_SOIL4",
+      "tags": [
+        {
+          "name": "application_name",
+          "values": [
+            "SE0X-LS"
+          ]
+        },
+        {
+          "name": "dev_eui",
+          "values": [
+            "a840417c755dd3cf",
+            "a840418ea85dcd91",
+            "a84041d7245dcd90",
+            "a84041d8ec5dcd94"
+          ]
+        },
+        {
+          "name": "device_name",
+          "values": [
+            "SE0X-LS-1",
+            "SE0X-LS-2",
+            "SE0X-LS-3",
+            "SE0X-LS-4"
+          ]
+        },
+        {
+          "name": "f_port",
+          "values": [
+            "2"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "device_frmpayload_data_temperature",
+      "tags": [
+        {
+          "name": "application_name",
+          "values": [
+            "EM500-CO2-915M"
+          ]
+        },
+        {
+          "name": "dev_eui",
+          "values": [
+            "24e124126f015410",
+            "24e124126f015418",
+            "24e124126f211868",
+            "24e124126f218775",
+            "24e124126f426180",
+            "24e124126f427032",
+            "24e124126f427423",
+            "24e124126f427446"
+          ]
+        },
+        {
+          "name": "device_name",
+          "values": [
+            "EM500-CO2-915M-1",
+            "EM500-CO2-915M-2",
+            "EM500-CO2-915M-3",
+            "EM500-CO2-915M-4",
+            "EM500-CO2-915M-5",
+            "EM500-CO2-915M-6",
+            "EM500-CO2-915M-7",
+            "EM500-CO2-915M-8"
+          ]
+        },
+        {
+          "name": "f_port",
+          "values": [
+            "85"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "device_frmpayload_data_valid",
+      "tags": [
+        {
+          "name": "application_name",
+          "values": [
+            "SenseCAP S2103 CO2"
+          ]
+        },
+        {
+          "name": "dev_eui",
+          "values": [
+            "2cf7f1c06220001b",
+            "2cf7f1c06220006f"
+          ]
+        },
+        {
+          "name": "device_name",
+          "values": [
+            "SenseCAP-S2103-CO2-1",
+            "SenseCAP-S2103-CO2-2"
+          ]
+        },
+        {
+          "name": "f_port",
+          "values": [
+            "2"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "device_frmpayload_data_water_SOIL",
+      "tags": [
+        {
+          "name": "application_name",
+          "values": [
+            "SE01-LS-1",
+            "SE01-LS-2",
+            "SE01-LS-3",
+            "SE01-LS-4"
+          ]
+        },
+        {
+          "name": "dev_eui",
+          "values": [
+            "a8404101e35dd92b",
+            "a840412f365dd933",
+            "a8404169155dcab2",
+            "a84041d4915dcaab"
+          ]
+        },
+        {
+          "name": "device_name",
+          "values": [
+            "SE01-LS-1",
+            "SE01-LS-2",
+            "SE01-LS-3",
+            "SE01-LS-4"
+          ]
+        },
+        {
+          "name": "f_port",
+          "values": [
+            "2"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "device_frmpayload_data_water_SOIL1",
+      "tags": [
+        {
+          "name": "application_name",
+          "values": [
+            "SE0X-LS"
+          ]
+        },
+        {
+          "name": "dev_eui",
+          "values": [
+            "a840417c755dd3cf",
+            "a840418ea85dcd91",
+            "a84041d7245dcd90",
+            "a84041d8ec5dcd94"
+          ]
+        },
+        {
+          "name": "device_name",
+          "values": [
+            "SE0X-LS-1",
+            "SE0X-LS-2",
+            "SE0X-LS-3",
+            "SE0X-LS-4"
+          ]
+        },
+        {
+          "name": "f_port",
+          "values": [
+            "2"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "device_frmpayload_data_water_SOIL2",
+      "tags": [
+        {
+          "name": "application_name",
+          "values": [
+            "SE0X-LS"
+          ]
+        },
+        {
+          "name": "dev_eui",
+          "values": [
+            "a840417c755dd3cf",
+            "a840418ea85dcd91",
+            "a84041d7245dcd90",
+            "a84041d8ec5dcd94"
+          ]
+        },
+        {
+          "name": "device_name",
+          "values": [
+            "SE0X-LS-1",
+            "SE0X-LS-2",
+            "SE0X-LS-3",
+            "SE0X-LS-4"
+          ]
+        },
+        {
+          "name": "f_port",
+          "values": [
+            "2"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "device_frmpayload_data_water_SOIL3",
+      "tags": [
+        {
+          "name": "application_name",
+          "values": [
+            "SE0X-LS"
+          ]
+        },
+        {
+          "name": "dev_eui",
+          "values": [
+            "a840417c755dd3cf",
+            "a840418ea85dcd91",
+            "a84041d7245dcd90",
+            "a84041d8ec5dcd94"
+          ]
+        },
+        {
+          "name": "device_name",
+          "values": [
+            "SE0X-LS-1",
+            "SE0X-LS-2",
+            "SE0X-LS-3",
+            "SE0X-LS-4"
+          ]
+        },
+        {
+          "name": "f_port",
+          "values": [
+            "2"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "device_frmpayload_data_water_SOIL4",
+      "tags": [
+        {
+          "name": "application_name",
+          "values": [
+            "SE0X-LS"
+          ]
+        },
+        {
+          "name": "dev_eui",
+          "values": [
+            "a840417c755dd3cf",
+            "a840418ea85dcd91",
+            "a84041d7245dcd90",
+            "a84041d8ec5dcd94"
+          ]
+        },
+        {
+          "name": "device_name",
+          "values": [
+            "SE0X-LS-1",
+            "SE0X-LS-2",
+            "SE0X-LS-3",
+            "SE0X-LS-4"
+          ]
+        },
+        {
+          "name": "f_port",
+          "values": [
+            "2"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "device_status_battery_level",
+      "tags": [
+        {
+          "name": "application_name",
+          "values": [
+            "EM500-CO2-915M",
+            "EM500-PP-4842",
+            "SDI-12-LB",
+            "SDI-12-LS",
+            "SE01-LS-1",
+            "SE01-LS-2",
+            "SE01-LS-3",
+            "SE01-LS-4",
+            "SE0X-LS",
+            "SenseCAP S2103 CO2"
+          ]
+        },
+        {
+          "name": "dev_eui",
+          "values": [
+            "24e124126e471477",
+            "24e124126f015410",
+            "24e124126f015418",
+            "24e124126f211868",
+            "24e124126f218775",
+            "24e124126f426180",
+            "24e124126f427032",
+            "24e124126f427423",
+            "24e124126f427446",
+            "2cf7f1c06220001b",
+            "2cf7f1c06220006f",
+            "a8404101e35dd92b",
+            "a8404111f05c5ef9",
+            "a8404117585fd05d",
+            "a840412d525f1056",
+            "a840412f365dd933",
+            "a840415a365f1055",
+            "a8404166ab5c5efb",
+            "a8404169155dcab2",
+            "a840417c755dd3cf",
+            "a8404185fc5c53fe",
+            "a840418ea85dcd91",
+            "a84041d4915dcaab",
+            "a84041d7245dcd90",
+            "a84041d8ec5dcd94"
+          ]
+        },
+        {
+          "name": "device_name",
+          "values": [
+            "EM500-CO2-915M-1",
+            "EM500-CO2-915M-2",
+            "EM500-CO2-915M-3",
+            "EM500-CO2-915M-4",
+            "EM500-CO2-915M-5",
+            "EM500-CO2-915M-6",
+            "EM500-CO2-915M-7",
+            "EM500-CO2-915M-8",
+            "EM500-PP-4842",
+            "SDI-12-LS-US915-1",
+            "SDI-12-LS-US915-2",
+            "SDI-12-LS-US915-3",
+            "SDI-12-LS-US915-4",
+            "SDI-12-LS-US915-5",
+            "SDI-12-LS-US915-6",
+            "SE01-LS-1",
+            "SE01-LS-2",
+            "SE01-LS-3",
+            "SE01-LS-4",
+            "SE0X-LS-1",
+            "SE0X-LS-2",
+            "SE0X-LS-3",
+            "SE0X-LS-4",
+            "SenseCAP-S2103-CO2-1",
+            "SenseCAP-S2103-CO2-2"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "device_status_margin",
+      "tags": [
+        {
+          "name": "application_name",
+          "values": [
+            "EM500-CO2-915M",
+            "EM500-PP-4842",
+            "SDI-12-LB",
+            "SDI-12-LS",
+            "SE01-LS-1",
+            "SE01-LS-2",
+            "SE01-LS-3",
+            "SE01-LS-4",
+            "SE0X-LS",
+            "SenseCAP S2103 CO2"
+          ]
+        },
+        {
+          "name": "dev_eui",
+          "values": [
+            "24e124126e471477",
+            "24e124126f015410",
+            "24e124126f015418",
+            "24e124126f211868",
+            "24e124126f218775",
+            "24e124126f426180",
+            "24e124126f427032",
+            "24e124126f427423",
+            "24e124126f427446",
+            "2cf7f1c06220001b",
+            "2cf7f1c06220006f",
+            "a8404101e35dd92b",
+            "a8404111f05c5ef9",
+            "a8404117585fd05d",
+            "a840412d525f1056",
+            "a840412f365dd933",
+            "a840415a365f1055",
+            "a8404166ab5c5efb",
+            "a8404169155dcab2",
+            "a840417c755dd3cf",
+            "a8404185fc5c53fe",
+            "a840418ea85dcd91",
+            "a84041d4915dcaab",
+            "a84041d7245dcd90",
+            "a84041d8ec5dcd94"
+          ]
+        },
+        {
+          "name": "device_name",
+          "values": [
+            "EM500-CO2-915M-1",
+            "EM500-CO2-915M-2",
+            "EM500-CO2-915M-3",
+            "EM500-CO2-915M-4",
+            "EM500-CO2-915M-5",
+            "EM500-CO2-915M-6",
+            "EM500-CO2-915M-7",
+            "EM500-CO2-915M-8",
+            "EM500-PP-4842",
+            "SDI-12-LS-US915-1",
+            "SDI-12-LS-US915-2",
+            "SDI-12-LS-US915-3",
+            "SDI-12-LS-US915-4",
+            "SDI-12-LS-US915-5",
+            "SDI-12-LS-US915-6",
+            "SE01-LS-1",
+            "SE01-LS-2",
+            "SE01-LS-3",
+            "SE01-LS-4",
+            "SE0X-LS-1",
+            "SE0X-LS-2",
+            "SE0X-LS-3",
+            "SE0X-LS-4",
+            "SenseCAP-S2103-CO2-1",
+            "SenseCAP-S2103-CO2-2"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "device_uplink",
+      "tags": [
+        {
+          "name": "application_name",
+          "values": [
+            "EM500-CO2-915M",
+            "EM500-PP-4842",
+            "SDI-12-LB",
+            "SDI-12-LS",
+            "SE01-LS-1",
+            "SE01-LS-2",
+            "SE01-LS-3",
+            "SE01-LS-4",
+            "SE0X-LS",
+            "SenseCAP S2103 CO2"
+          ]
+        },
+        {
+          "name": "dev_eui",
+          "values": [
+            "24e124126e471477",
+            "24e124126f015410",
+            "24e124126f015418",
+            "24e124126f211868",
+            "24e124126f218775",
+            "24e124126f426180",
+            "24e124126f427032",
+            "24e124126f427423",
+            "24e124126f427446",
+            "2cf7f1c06220001b",
+            "2cf7f1c06220006f",
+            "a8404101e35dd92b",
+            "a8404111f05c5ef9",
+            "a8404117585fd05d",
+            "a840412d525f1056",
+            "a840412f365dd933",
+            "a840415a365f1055",
+            "a8404166ab5c5efb",
+            "a8404169155dcab2",
+            "a840417c755dd3cf",
+            "a8404185fc5c53fe",
+            "a840418ea85dcd91",
+            "a84041d4915dcaab",
+            "a84041d7245dcd90",
+            "a84041d8ec5dcd94"
+          ]
+        },
+        {
+          "name": "device_name",
+          "values": [
+            "EM500-CO2-915M-1",
+            "EM500-CO2-915M-2",
+            "EM500-CO2-915M-3",
+            "EM500-CO2-915M-4",
+            "EM500-CO2-915M-5",
+            "EM500-CO2-915M-6",
+            "EM500-CO2-915M-7",
+            "EM500-CO2-915M-8",
+            "EM500-PP-4842",
+            "SDI-12-LS-US915-1",
+            "SDI-12-LS-US915-2",
+            "SDI-12-LS-US915-3",
+            "SDI-12-LS-US915-4",
+            "SDI-12-LS-US915-5",
+            "SDI-12-LS-US915-6",
+            "SE01-LS-1",
+            "SE01-LS-2",
+            "SE01-LS-3",
+            "SE01-LS-4",
+            "SE0X-LS-1",
+            "SE0X-LS-2",
+            "SE0X-LS-3",
+            "SE0X-LS-4",
+            "SenseCAP-S2103-CO2-1",
+            "SenseCAP-S2103-CO2-2"
+          ]
+        },
+        {
+          "name": "dr",
+          "values": [
+            "0",
+            "1",
+            "2",
+            "3"
+          ]
+        },
+        {
+          "name": "frequency",
+          "values": [
+            "902300000",
+            "902500000",
+            "902700000",
+            "902900000",
+            "903100000",
+            "903300000",
+            "903500000",
+            "903700000"
+          ]
+        }
+      ]
+    }
+  ]
+}

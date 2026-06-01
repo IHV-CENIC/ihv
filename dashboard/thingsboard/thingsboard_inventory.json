@@ -1,0 +1,44 @@
+{
+  "base_url": "http://thingsboard.nrp-nautilus.io:8080",
+  "auth_mode": "jwt-login",
+  "has_refresh_token": true,
+  "current_user": {
+    "email": "ordingj@sonoma.edu",
+    "authority": "TENANT_ADMIN",
+    "tenant_id": "dda91ad0-af5a-11f0-9290-07ec1ba25b56",
+    "customer_id": "13814000-1dd2-11b2-8080-808080808080"
+  },
+  "dashboards": {
+    "count": 7,
+    "items": [
+      {
+        "title": "Water Sensors",
+        "id": "2c54c1a0-bae3-11f0-a1a3-e14cbc7e2987"
+      },
+      {
+        "title": "SenseCAP CO2 Sensors",
+        "id": "2daa3c50-badf-11f0-a1a3-e14cbc7e2987"
+      },
+      {
+        "title": "SE0X Soil Sensors",
+        "id": "5c554630-d849-11f0-a1a3-e14cbc7e2987"
+      },
+      {
+        "title": "Sensors Map",
+        "id": "6f566900-b033-11f0-8a8d-81884817a768"
+      },
+      {
+        "title": "Weather Station",
+        "id": "99da2ca0-bc60-11f0-a1a3-e14cbc7e2987"
+      },
+      {
+        "title": "Milesight CO2 Sensors",
+        "id": "bf06eef0-2993-11f1-8f07-39f8212df08f"
+      },
+      {
+        "title": "Soil Sensors",
+        "id": "e25ef350-b06e-11f0-8a8d-81884817a768"
+      }
+    ]
+  }
+}

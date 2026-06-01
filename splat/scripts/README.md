@@ -10,26 +10,37 @@ Core entrypoints:
 - `submit_scene.sh`: render and submit the COLMAP/train/upload jobs for a scene and prefer the
   checked-in scene YAML values over stale exported shell defaults unless
   `SCENE_CONFIG_OVERRIDE=0` is set explicitly
-- `verify_run.sh`: verify job success and expected log markers for a run
+- `verify_run.sh`: verify job success and expected log markers for a run using the shared
+  bounded job names from the current submit flow
 - `../scripts/check_job.sh`: shared Job inspection helper with useful pod/log output for splat
-  flows
-- `../scripts/wait_job.sh`: shared blocking wait helper reused by the submit/build scripts
-- `cleanup_scene.sh`: delete current and legacy-named COLMAP, train, upload, and scene-runner
-  jobs for a scene/run
+  flows; failed waits and failed inspections now also upload triage bundles under
+  `s3://ihv-cenic/_logs/job/...`
+- `../scripts/wait_job.sh`: shared blocking wait helper reused by the submit/build scripts;
+  failed waits now persist the same S3-backed job triage bundles for later debugging
+- `cleanup_scene.sh`: delete the current bounded COLMAP, train, upload, and scene-runner jobs
+  for a scene/run
 - `../scripts/push_image_from_pod.sh`: shared relay helper that recovers a finished
   `/workspace/image.tar` from a source pod into a dedicated in-cluster skopeo push job when the
   original push step stalls; the helper retries failed push jobs with bounded backoff so
   transient registry disconnects can recover without rerunning the build
 - `upload_local_images.sh`: stage local input imagery to the configured S3 prefix
-- `submit_scene_manifest.py`: invoke `submit_scene.sh` from a legacy manifest or scene YAML
-- `common.sh`: shared helpers for config loading, secret syncing, and bounded K8s naming
+- `submit_scene_config.py`: invoke `submit_scene.sh` from a checked-in scene YAML config
+- `common.sh`: shared helpers for config loading, secret syncing, bounded K8s naming, and
+  reusable ConfigMap/job-submit scaffolding
+
+S3 build-context helpers:
+
+- `prepare_colmap_buildctx.sh`: stage a minimal COLMAP runner build context under `tmp/` and
+  archive it for S3 build-context mode
+- `upload_splat_buildctx.sh`: archive the current `splat/` tree, load it into the
+  `buildctx-latest` ConfigMap, and run `k8s/jobs/upload-buildctx.job.yaml`
 
 Image build helpers live under `splat/images/`, not here:
 
 - `../images/build_images_in_k8s.sh`: canonical in-cluster Kaniko build flow; defaults to the
-  repo-clone build context when clone auth is configured, falls back to S3 tarballs only when
-  clone auth is unavailable or `BUILD_CONTEXT_SOURCE=s3` is set, and builds the trainer base
-  image first, then the thin trainer image. Set `IMAGE_TAR_PVC_NAME=<pvc>` when you need the
+  repo-clone build context when clone auth is configured, switches to S3 tarballs when clone
+  auth is unavailable or `BUILD_CONTEXT_SOURCE=s3` is set, and builds the trainer base image
+  first, then the thin trainer image. Set `IMAGE_TAR_PVC_NAME=<pvc>` when you need the
   generated `/workspace/image.tar` staged on a PVC instead of the pod-local `emptyDir`.
 - `../images/build_push.sh`: optional local Docker build/push helper
 
@@ -56,5 +67,5 @@ Manual job templates:
 - k8s/jobs/push-image-from-pod.job.yaml: relay an existing `/workspace/image.tar` from a source
   pod into a separate in-cluster skopeo push job (paired with
   `k8s/rbac/push-image-from-pod.rbac.yaml`)
-- k8s/jobs/upload-buildctx.job.yaml: upload build context tarball to S3 for the fallback
-  in-cluster build path when repo-clone auth is unavailable
+- k8s/jobs/upload-buildctx.job.yaml: upload build context tarball to S3 for the S3 in-cluster
+  build mode when repo-clone auth is unavailable or `BUILD_CONTEXT_SOURCE=s3` is selected

@@ -64,13 +64,20 @@ export GIT_CLONE_SSH_SECRET_NAME=gitlab-ssh-key
 ```
 
 `build_images_in_k8s.sh` defaults to `BUILD_CONTEXT_SOURCE=auto`: it prefers the repo-clone
-path whenever `GIT_CLONE_SSH_SECRET_NAME` or `GIT_CLONE_SECRET_NAME` is configured, and only
-falls back to S3 build-context tarballs when clone auth is unavailable. To force the fallback
-path, set `BUILD_CONTEXT_SOURCE=s3` together with `S3_CONTEXT_BUCKET` and `S3_CONTEXT_KEY`. If
+path whenever `GIT_CLONE_SSH_SECRET_NAME` or `GIT_CLONE_SECRET_NAME` is configured, and
+switches to S3 build-context mode when clone auth is unavailable. To force S3 build-context
+mode, set `BUILD_CONTEXT_SOURCE=s3` together with `S3_CONTEXT_BUCKET` and `S3_CONTEXT_KEY`. If
 large image tarballs are hitting `unexpected EOF` on the build pod's local `emptyDir`, set
 `IMAGE_TAR_PVC_NAME=<pvc>` (for example `splat-work`). The jobs still use
 `/workspace/image.tar`, but that path is backed by the PVC so Kaniko, skopeo, and the relay
 helper keep the same interface while the tarball lives off the build-context volume.
+
+When you need to refresh the S3 build-context tarballs manually, use
+`./splat/scripts/prepare_colmap_buildctx.sh` for the minimal COLMAP context or
+`./splat/scripts/upload_splat_buildctx.sh` to archive and upload the current `splat/` tree
+through the checked-in `upload-buildctx` Job. If you already have a prepared build-context
+tarball, upload it directly with
+`ARCHIVE_PATH=/path/to/buildctx.tgz ./splat/scripts/upload_buildctx_from_archive.sh`.
 
 2. Point the scene at your data and load the scene defaults.
 
@@ -113,8 +120,9 @@ PVC access mode choice:
   `/work/input/<run_id>/colmap`, `/work/out`). Prefer uploading results to S3, then delete or
   re-create the per-scene PVC to reclaim space.
 - Debugging: you can mount the PVC using the debug pod
-  ([splat/k8s/jobs/debug/debug-pvc.pod.yaml](splat/k8s/jobs/debug/debug-pvc.pod.yaml)) and
-  inspect what’s consuming space.
+  ([k8s/jobs/debug/debug-pvc.pod.yaml](k8s/jobs/debug/debug-pvc.pod.yaml)) and inspect what’s
+  consuming space. Reuse that checked-in pod for ad-hoc cleanup as well; do not keep dated
+  run-specific PVC inspection manifests under `tmp/` once the incident is over.
 
 ### Recommended PVC sizes per scene
 
@@ -349,9 +357,9 @@ If a build fails near the end of the push step, retry the job. The push now happ
 separate skopeo container, so the old Kaniko push-retry advice no longer applies.
 
 If Kaniko already finished and `/workspace/image.tar` exists but the final `skopeo-push`
-container stalls, use [scripts/push_image_from_pod.sh](scripts/push_image_from_pod.sh) to keep
-the recovery path in-cluster. It launches a separate relay Job that streams the tarball from
-the source pod over `kubectl exec` and then runs only the registry push step. If you set
+container stalls, use [../scripts/push_image_from_pod.sh](../scripts/push_image_from_pod.sh) to
+keep the recovery path in-cluster. It launches a separate relay Job that streams the tarball
+from the source pod over `kubectl exec` and then runs only the registry push step. If you set
 `IMAGE_TAR_PVC_NAME` on the original build, the same `/workspace/image.tar` path is still valid
 inside the source pod, so the relay flow does not need a different fetch path.
 
@@ -379,8 +387,8 @@ push itself.
 
 Current checked-in scene defaults use `gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/...` with
 `gitlab-registry-push` for registry pulls/pushes and `gitlab-ssh-key` for Git clone access. If
-that SSH key is not authorized for the repo, use `gitlab-git-credentials` as the HTTPS clone
-fallback instead (REST v4).
+that SSH key is not authorized for the repo, use `gitlab-git-credentials` for the HTTPS clone
+path instead (GitLab REST v4).
 
 1. Submit in-cluster builds (Kaniko + skopeo)
 
@@ -403,8 +411,8 @@ export REGISTRY_SECRET_NAME=gitlab-registry-push
 ```
 
 The script now defaults to `BUILD_CONTEXT_SOURCE=auto`, which keeps repo clone as the primary
-path and only uses S3 build contexts as a fallback when no clone secret is configured. If you
-need to force the fallback path, set `BUILD_CONTEXT_SOURCE=s3`, `S3_CONTEXT_BUCKET`, and
+path and switches to S3 build-context mode when no clone secret is configured. If you need to
+force S3 build-context mode, set `BUILD_CONTEXT_SOURCE=s3`, `S3_CONTEXT_BUCKET`, and
 `S3_CONTEXT_KEY` before invoking the script. For large trainer rebuilds, you can also set
 `IMAGE_TAR_PVC_NAME=<pvc>` to store the rendered `/workspace/image.tar` on a PVC instead of the
 build pod's `emptyDir` while keeping the same path for the subsequent skopeo push and any
@@ -443,8 +451,8 @@ into `/opt/splat/bin`, with shared shell runtime scaffolding in
 `splat/images/splat-trainer/nerfstudio_helpers.sh`.
 
 For repo-clone builds, the trainer Kaniko context defaults to `splat/images/splat-trainer/` so
-the Dockerfile path resolves from the repo root. If auto mode falls back to S3 or you
-explicitly set `BUILD_CONTEXT_SOURCE=s3`, make the tarball root the contents of
+the Dockerfile path resolves from the repo root. If auto mode selects S3 build-context mode or
+you explicitly set `BUILD_CONTEXT_SOURCE=s3`, make the tarball root the contents of
 `images/splat-trainer/` so the trainer Kaniko job only snapshots the trainer Dockerfiles,
 `run_train.sh`, `pipeline_common.sh`, and `nerfstudio_helpers.sh`.
 
@@ -469,14 +477,16 @@ Notes:
   - Default is pinned in the Dockerfile: `50e0e3c70c775e89333256213363badbf074f29d`
   - Override via `--build-arg NERFSTUDIO_GIT_REF=<commit-or-tag>`
   - `--build-arg TORCH_CUDA_INDEX_URL=https://download.pytorch.org/whl/cu118`
-- Or use the helper script [splat/images/build_push.sh](splat/images/build_push.sh):
+  - Because `NERFSTUDIO_GIT_REF` is overrideable, the training runtime probes `ns-train --help`
+    once and picks whichever checkpoint flag spelling that ref exposes (`--steps-per-save` or
+    `--logging.steps-per-save`).
+- Or use the helper script [images/build_push.sh](images/build_push.sh):
   - Forwards `NERFSTUDIO_GIT_REF` and `TORCH_CUDA_INDEX_URL` env vars to the base build.
   - Pushes `splat-trainer-base:<tag>` first, then the thin `splat-trainer:<tag>` image.
-  - If you set `REGISTRY_USERNAME`/`REGISTRY_PASSWORD` or the matching
-    `SPLAT_REGISTRY_USERNAME`/`SPLAT_REGISTRY_PASSWORD` pair, it performs a non-interactive
-    `docker login` to the registry host before pushing.
-  - `SPLAT_REGISTRY_REPO` and `SPLAT_REGISTRY_HOST` are accepted as fallbacks for the repo and
-    registry host.
+  - If you set `REGISTRY_USERNAME`/`REGISTRY_PASSWORD`, it performs a non-interactive
+    `docker login` to the derived registry host before pushing.
+  - Set `REGISTRY_HOST` when the login host should differ from the first path segment of
+    `REGISTRY_REPO`.
   - If `TAG` is not set, it auto-tags images as `ns-<nerfstudio_ref_short>` for traceability.
 
 Push:
@@ -620,9 +630,9 @@ export TRAIN_S3_CHECKPOINT_EVERY_SECONDS="0"
 Copy and modify the example scene config:
 
 - Single-source template:
-  [splat/configs/scenes/example-scene.yaml](splat/configs/scenes/example-scene.yaml)
+  [configs/scenes/example-scene.yaml](configs/scenes/example-scene.yaml)
 - Multi-source template:
-  [splat/configs/scenes/example-scene-multisource.yaml](splat/configs/scenes/example-scene-multisource.yaml)
+  [configs/scenes/example-scene-multisource.yaml](configs/scenes/example-scene-multisource.yaml)
 
 New scenes **should be copied/modified based on** `example-scene.yaml`.
 
@@ -704,16 +714,10 @@ them as future work and keep the current pipeline centered on Kubernetes Jobs.
 
 ## Kustomize (optional)
 
-Kustomize option (per-scene overlays):
-
-- Base: [splat/k8s/kustomization.yaml](splat/k8s/kustomization.yaml)
-- Example overlay: [splat/k8s/overlays/example-scene](splat/k8s/overlays/example-scene)
-
-Apply the example (edit values first):
-
-```bash
-kubectl apply -k splat/k8s/overlays/example-scene
-```
+The older per-scene Kustomize base and overlay examples are no longer checked in under
+`splat/k8s/`. For current runs, use `./splat/scripts/submit_scene.sh` to render the Job
+templates under `k8s/jobs/` and apply the rendered manifests instead of relying on a Kustomize
+overlay.
 
 ---
 
@@ -871,8 +875,8 @@ Use those instructions when mounting import/export prefixes or the full bucket l
 inspection, manual transfers, or ad hoc artifact review.
 
 Internally, `storage/scripts/mount_s3_local.sh` now keeps the operator-facing CLI, default
-handling, and backend selection while the backend-specific mount execution lives in
-`storage/scripts/mount_s3_rclone.sh` and `storage/scripts/mount_s3_s3fs.sh`.
+handling, and mode selection while the shared mount execution lives in
+`storage/scripts/mount_s3_rclone.sh`.
 
 Why this works:
 
@@ -907,13 +911,11 @@ export MOUNT_POINT=/mnt/my-s3-bucket
 #   export MOUNT_VOLNAME=ihv-cenic
 #   export MOUNT_IMPORT_VOLNAME=ihv-cenic-import
 #   export MOUNT_EXPORT_VOLNAME=ihv-cenic-export
-#   ./storage/scripts/mount_s3_local.sh --mode root --use-rclone --volname ihv-cenic
+#   ./storage/scripts/mount_s3_local.sh --mode root --volname ihv-cenic
 
 # Optional caching controls (aggressive defaults are already enabled):
 #   export RCLONE_DIR_CACHE_TIME=15m
 #   export RCLONE_ATTR_TIMEOUT=1m
-#   # s3fs root mode only:
-#   export S3FS_OPTS='allow_other,use_path_request_style,default_acl=private,enable_noobj_cache,stat_cache_expire=900'
 ```
 
 **Notes:**
@@ -1025,7 +1027,7 @@ export VERIFY_COLMAP_IMAGE=<colmap-runner-image-tag>
 ```
 
 COLMAP-only verification for the P-block stack test in
-[splat/configs/scenes/p-2025-10-02-m3m-dji-202510021649-002.yaml](splat/configs/scenes/p-2025-10-02-m3m-dji-202510021649-002.yaml):
+[configs/scenes/p-2025-10-02-m3m-dji-202510021649-002.yaml](configs/scenes/p-2025-10-02-m3m-dji-202510021649-002.yaml):
 
 ```bash
 export SCENE_CONFIG_PATH=splat/configs/scenes/p-2025-10-02-m3m-dji-202510021649-002.yaml
@@ -1099,7 +1101,7 @@ P-block capture, and the trainer follow-up work from the same run produced the c
 single-source drone captures.
 
 **Scene config:**
-[splat/configs/scenes/p-2025-10-02-m3m-dji-202510021649-002.yaml](splat/configs/scenes/p-2025-10-02-m3m-dji-202510021649-002.yaml)
+[configs/scenes/p-2025-10-02-m3m-dji-202510021649-002.yaml](configs/scenes/p-2025-10-02-m3m-dji-202510021649-002.yaml)
 
 **COLMAP settings:**
 
@@ -1275,7 +1277,7 @@ Required GitHub Actions secrets:
 - `SPLAT_REGISTRY_PASSWORD`
 - `SPLAT_REGISTRY_REPO` (e.g. `registry.example.com/myteam`)
 
-Workflow file: [.github/workflows/splat-images.yml](.github/workflows/splat-images.yml)
+Workflow file: [../.github/workflows/splat-images.yml](../.github/workflows/splat-images.yml)
 
 ---
 
@@ -1294,8 +1296,7 @@ useful for:
 - COLMAP jobs: targeting high-memory nodes or nodes with fast local storage
 - Trainer jobs: targeting specific GPU types or avoiding shared GPU pools
 
-Configure via environment variables in
-[splat/scripts/scene_env.sh](splat/scripts/scene_env.sh):
+Configure via environment variables in [scripts/scene_env.sh](scripts/scene_env.sh):
 
 ```bash
 # COLMAP job node selector (example: high-memory nodes)

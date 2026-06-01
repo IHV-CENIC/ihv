@@ -205,7 +205,7 @@ Map-specific source and schema notes:
 ### Field and GIS Reference Data
 
 - Vineyard block boundaries in `GIS/BLOCKS/` and current vineyard KMZ exports.
-- Sensor serial number and deployment references in `GIS/IHV Sensors - Sheet1.csv`.
+- Sensor serial number and deployment references in `GIS/IHV Sensors.csv`.
 - QGIS project files for inspecting block polygons, vineyard boundaries, and sensor locations.
 
 ### Insta360 Row Video
@@ -499,8 +499,8 @@ This should likely come after the 2D map, imagery, sensors, and 360 workflows ar
 1. Data lands in S3 unsorted folder.
 2. Dagster detects or is triggered for the new prefix.
 3. Scanner inventories all objects.
-4. Metadata is extracted from S3 object metadata, ExifTool, ffmpeg, GDAL/Rasterio, and
-   sidecars such as `.SRT`, `.MRK`, `.NAV`, and `.OBS`.
+4. Metadata is extracted from S3 object metadata, ExifTool, ffmpeg, GDAL/Rasterio, and sidecars
+   such as `.SRT`, `.MRK`, `.NAV`, and `.OBS`.
 5. Sorter/organizer uses the extracted metadata to copy or tag files into the canonical sorted
    prefix and remove the unsorted tag.
 6. Set assembler groups sorted files into logical map datasets.

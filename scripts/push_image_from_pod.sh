@@ -69,7 +69,7 @@ wait_for_push_job_completion() {
 	local timeout_seconds="$3"
 
 	# Prefer the shared wait helper when it is present so relay jobs report status the same way as
-	# other in-cluster maintenance jobs, but keep a local fallback for standalone use.
+	# other in-cluster maintenance jobs, but keep a local standalone path when that helper is absent.
 	if [[ -x "${wait_job_helper}" ]]; then
 		"${wait_job_helper}" "${job_name}" "${namespace}"
 	else

@@ -6,11 +6,11 @@ Reference data and vendor SDK archives for the Iron Horse Vineyard capture hardw
 
 ### Embedded metadata tables
 
-- `I360_EMBEDDED.csv` — embedded metadata extracted from Insta360 I360 camera files; consumed
-  by
+- `I360_EMBEDDED.csv` — embedded metadata extracted from Insta360 I360 camera files and
+  regenerated from the checked-in `GIS/field_capture/metadata_dumps/` samples by
   [`scripts/ihv_sorter/build_i360_embedded_table.py`](../scripts/ihv_sorter/build_i360_embedded_table.py)
-  and the field-planning notes in
-  [`GIS/Field Capture Schedule.md`](../GIS/Field%20Capture%20Schedule.md).
+  and the field-planning notes in [`GIS/Field Capture Schedule.md`](../GIS/Field Capture
+  Schedule.md).
 - `influxdb device query.csv` — InfluxDB device inventory query export; used for cross-
   referencing sensor serial numbers against capture sessions.
 

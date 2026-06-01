@@ -57,11 +57,7 @@ fi
 source "${here}/load_yaml_env.sh"
 SCENE_CONFIG_PATH="${SCENE_CONFIG_PATH:-${root}/configs/scene.yaml}"
 SCENE_CONFIG_OVERRIDE="${SCENE_CONFIG_OVERRIDE:-0}"
-if [[ -f "${SCENE_CONFIG_PATH}" ]]; then
-	load_yaml_env "${SCENE_CONFIG_PATH}" "${SCENE_CONFIG_OVERRIDE}"
-else
-	echo "WARN: scene config not found at ${SCENE_CONFIG_PATH}" >&2
-fi
+load_yaml_env_if_present "${SCENE_CONFIG_PATH}" "${SCENE_CONFIG_OVERRIDE}" "scene"
 
 # Multi-source scene configs intentionally leave S3_PREFIX_IN empty and populate
 # S3_PREFIX_IN_SOURCES instead. Clear any stale single-source export so the job

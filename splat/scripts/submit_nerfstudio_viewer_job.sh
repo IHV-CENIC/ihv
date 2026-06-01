@@ -73,7 +73,7 @@ template_path="${root}/k8s/jobs/nerfstudio-config-viewer.job.yaml"
 
 # Replace any earlier viewer Job with the same derived name before apply so reruns refresh the
 # pod spec instead of failing on immutable Job fields.
-kubectl -n "${K8S_NAMESPACE}" delete job "${job_name}" --ignore-not-found >/dev/null
+delete_k8s_job_if_present "${K8S_NAMESPACE}" "${job_name}"
 
 run_rendered_k8s_job \
 	"${template_path}" \

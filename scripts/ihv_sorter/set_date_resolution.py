@@ -11,16 +11,12 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable
 
-from ihv_sorter.field_extraction import as_dict, text_field
-from ihv_sorter.media_analysis import analyze_localized_media_file
-from ihv_sorter.set_date_cache import (
-    MediaCacheDetails,
-    SetDateCandidate,
-    build_media_metadata_cache_key,
-    collect_set_date_candidates,
-    extract_metadata_capture_date,
-    parse_date_text,
-    update_media_metadata_cache_entry,
+from ihv_sorter.set_date_cache import collect_set_date_candidates
+from ihv_sorter.set_date_candidates import SetDateCandidate, parse_date_text
+from ihv_sorter.set_date_metadata_resolution import (
+    load_media_metadata_cache,
+    record_created_date_resolution,
+    resolve_metadata_date_candidate,
 )
 
 
@@ -57,153 +53,8 @@ class SetDateInfo:
     discrepancy_note: str | None
 
 
-def load_media_metadata_cache(
-    previous_report: dict[str, Any] | None,
-    current_inventory: dict[str, dict[str, Any]],
-    s3ctx: Any,
-    *,
-    s3_key_from_rel: Callable[[str, str], str] | None = None,
-) -> dict[str, dict[str, Any]]:
-    """Load a filtered media-metadata cache from a previous report.
-
-    Args:
-        previous_report: Prior JSON report payload, if available.
-        current_inventory: Current inventory keyed by relative path.
-        s3ctx: Optional S3 context; when absent no cache is loaded.
-        s3_key_from_rel: Optional callback for translating paths into S3 keys.
-
-    Returns:
-        The subset of cached metadata that still matches the current inventory.
-    """
-    if previous_report is None or s3ctx is None:
-        return {}
-
-    raw_cache = as_dict(previous_report.get("media_metadata"))
-    if not raw_cache:
-        return {}
-
-    valid_keys: set[str] = set()
-    for rel_path, entry in current_inventory.items():
-        if entry.get("type") != "file":
-            continue
-        cache_key = build_media_metadata_cache_key(
-            rel_path,
-            entry,
-            s3ctx,
-            s3_key_from_rel=s3_key_from_rel,
-        )
-        if cache_key is not None:
-            valid_keys.add(cache_key)
-
-    media_metadata: dict[str, dict[str, Any]] = {}
-    for cache_key, entry in raw_cache.items():
-        entry = as_dict(entry)
-        if cache_key not in valid_keys or not entry:
-            continue
-        media_metadata[cache_key] = dict(entry)
-    return media_metadata
-
-
-def resolve_metadata_date_candidate(
-    media_files: list[Path],
-    *,
-    unsorted_root: Path,
-    inventory: dict[str, dict[str, Any]],
-    media_metadata: dict[str, dict[str, Any]],
-    media_details: dict[Path, MediaCacheDetails],
-    filename_candidate: SetDateCandidate | None,
-    last_modified_candidate: SetDateCandidate | None,
-    s3ctx: Any,
-    use_exiftool: bool,
-    exiftool_cmd: str,
-    s3_key_from_rel: Callable[[str, str], str] | None = None,
-    ensure_s3_media_local: Callable[[Any, Path], Any] | None = None,
-) -> tuple[SetDateCandidate | None, bool]:
-    """Resolve an embedded-metadata date candidate for the current media set.
-
-    Args:
-        media_files: Ordered media files in the current set.
-        unsorted_root: Root directory for unsorted media.
-        inventory: Optional inventory data keyed by relative path.
-        media_metadata: Cached S3 metadata keyed by S3 object key.
-        media_details: Per-file cache details that can be updated in place.
-        filename_candidate: Earliest filename-derived date candidate, if any.
-        last_modified_candidate: Earliest S3 LastModified-derived candidate, if any.
-        s3ctx: Optional S3 context for remote media localization.
-        use_exiftool: Whether embedded metadata should be sampled with exiftool.
-        exiftool_cmd: Exiftool command to invoke when sampling metadata.
-        s3_key_from_rel: Optional helper for converting relative paths to S3 keys.
-        ensure_s3_media_local: Optional helper for localizing S3 media files.
-
-    Returns:
-        A tuple of the resolved candidate and a flag indicating whether it came from cache.
-    """
-    metadata_target = None
-    if filename_candidate is not None:
-        metadata_target = filename_candidate.media_file
-    elif last_modified_candidate is not None:
-        metadata_target = last_modified_candidate.media_file
-    elif media_files:
-        metadata_target = media_files[0]
-    if metadata_target is None:
-        return None, False
-
-    details = media_details.get(metadata_target)
-    if details is None:
-        return None, False
-
-    cache_entry = details.cache_entry
-    cached_metadata_date = parse_date_text(text_field(cache_entry, "metadata_date"))
-    if cached_metadata_date is not None:
-        metadata_source = text_field(cache_entry, "metadata_source")
-        return (
-            SetDateCandidate(
-                date=cached_metadata_date,
-                media_file=metadata_target,
-                source=metadata_source,
-            ),
-            True,
-        )
-
-    if filename_candidate is not None or last_modified_candidate is not None:
-        return None, False
-
-    parsed, tag = analyze_localized_media_file(
-        metadata_target,
-        s3ctx=s3ctx,
-        analyze_local_file=lambda local_media: extract_metadata_capture_date(
-            local_media,
-            use_exiftool=use_exiftool,
-            exiftool_cmd=exiftool_cmd,
-        ),
-        ensure_s3_media_local=ensure_s3_media_local,
-        missing_s3_helper_message=(
-            "ensure_s3_media_local is required for S3 set-date extraction"
-        ),
-    )
-
-    if parsed is None:
-        return None, False
-
-    update_media_metadata_cache_entry(
-        cache_entry,
-        metadata_date=parsed.isoformat(),
-        metadata_source=tag,
-        metadata_file=metadata_target.name,
-    )
-
-    return (
-        SetDateCandidate(
-            date=parsed,
-            media_file=metadata_target,
-            source=tag or "",
-        ),
-        False,
-    )
-
-
 def resolve_created_date_candidate(
-    fallback_date: str,
+    default_date: str,
     *,
     filename_candidate: SetDateCandidate | None,
     last_modified_candidate: SetDateCandidate | None,
@@ -213,7 +64,7 @@ def resolve_created_date_candidate(
     """Pick the final created-date value and explain how it was resolved.
 
     Args:
-        fallback_date: Date string used when no other candidate is available.
+        default_date: Date string used when no other candidate is available.
         filename_candidate: Earliest filename-derived date candidate, if any.
         last_modified_candidate: Earliest S3 LastModified-derived candidate, if any.
         metadata_candidate: Embedded-metadata candidate, if any.
@@ -236,7 +87,7 @@ def resolve_created_date_candidate(
             "embedded metadata cache" if metadata_from_cache else "embedded metadata",
             metadata_candidate.media_file,
         )
-    return parse_date_text(fallback_date) or dt.date.today(), "report date fallback", None
+    return parse_date_text(default_date) or dt.date.today(), "report date default", None
 
 
 def build_set_date_discrepancy_note(
@@ -272,36 +123,9 @@ def build_set_date_discrepancy_note(
     )
 
 
-def record_created_date_resolution(
-    media_details: dict[Path, MediaCacheDetails],
-    *,
-    created_file: Path | None,
-    created_date: dt.date,
-    resolved_via: str,
-) -> None:
-    """Persist the chosen created-date resolution back into the cache entry.
-
-    Args:
-        media_details: Cache details keyed by media file path.
-        created_file: Media file whose cache entry should be updated.
-        created_date: Final created date that was resolved.
-        resolved_via: Label describing which candidate won.
-    """
-    if created_file is None:
-        return
-    details = media_details.get(created_file)
-    if details is None or details.cache_entry is None:
-        return
-    update_media_metadata_cache_entry(
-        details.cache_entry,
-        created_date=created_date.isoformat(),
-        resolved_via=resolved_via,
-    )
-
-
 def build_set_date_info(
     media_set: Any,
-    fallback_date: str,
+    default_date: str,
     unsorted_root: Path,
     inventory: dict[str, dict[str, Any]],
     media_metadata: dict[str, dict[str, Any]],
@@ -316,7 +140,7 @@ def build_set_date_info(
 
     Args:
         media_set: Media-set object describing the current group.
-        fallback_date: Date string used when no other candidate is available.
+        default_date: Date string used when no other candidate is available.
         unsorted_root: Root directory for unsorted media.
         inventory: Optional inventory data keyed by relative path.
         media_metadata: Cached S3 metadata keyed by S3 object key.
@@ -362,7 +186,7 @@ def build_set_date_info(
         ensure_s3_media_local=ensure_s3_media_local,
     )
     created_date, resolved_via, created_file = resolve_created_date_candidate(
-        fallback_date,
+        default_date,
         filename_candidate=filename_candidate,
         last_modified_candidate=last_modified_candidate,
         metadata_candidate=metadata_candidate,

@@ -15,10 +15,11 @@ Geospatial reference assets for the Iron Horse Vineyard (IHV) capture area.
   runs.
 
 Normalize device placemark naming and icon styling inside `IHV 2026-05-26.kmz` with
-`python3 tmp/normalize_ihv_kmz.py`. The helper renames any SE0X child placemarks that are not
-already in the `SE0X-LS-# Sensor n` form, reuses the cross-icon style from `SE0X-LS-2 SOIL 1`
-for all device point placemarks, leaves polygon and photo placemark styles untouched, and
-normalizes each device-point description to this field order:
+`python3 scripts/normalize_ihv_kmz.py`. The helper renames any SE0X child placemarks that are
+not already in the `SE0X-LS-# Sensor n` form, reuses the cross-icon style from
+`SE0X-LS-2 SOIL 1` for all non-photo point placemarks except block-label anchors, leaves
+polygon and photo placemark styles untouched, strips trailing `.kml` suffixes from imported
+block document names, and normalizes each device-point description to this field order:
 
 - `Device Name:`
 - `Block:`
@@ -30,8 +31,24 @@ normalizes each device-point description to this field order:
 Description fields are filled from `IHV Sensors.csv` when available, with KMZ description
 fallbacks for `Slope`, `Fix Quality`, and `EUID`.
 
-Refresh the sensor sheet enrichment with `python3 tmp/enrich_sensor_sheet.py`. The helper uses
-`IHV-LoRaWAN devices.xlsx` as the authoritative source for `IDB Device Name` and `euid`,
+Rebuild the canonical `Block Labels` folder inside `IHV 2026-05-26.kmz` with
+`python3 scripts/add_block_labels_to_kmz.py`. The helper recomputes label placemarks from the
+block polygons, preserves the dedicated block-label styles, and consumes any temporary
+`<Block> Label Here` point placemarks that operators used as one-off manual anchors.
+
+Group direct photo placemarks into per-block `<block> Photos` folders with
+`python3 scripts/organize_ihv_kmz_photos.py 'GIS/IHV 2026-05-26.kmz'`. The helper moves photo
+placemarks that still sit directly under each block `Document` into a dedicated photo folder so
+the KMZ stays easier to browse after new field-photo imports.
+
+Promote per-block presentation folders into shared top-level `Photos` and `Markers` folders
+with `python3 scripts/reorganize_kmz_presentation.py`. The helper defaults to the canonical
+`IHV 2026-05-26.kmz` asset, preserves moved placemark style references by cloning any required
+styles to the top level, and can recolor icon/label styles bright green with `--bright-green`
+for review-oriented exports.
+
+Refresh the sensor sheet enrichment with `python3 scripts/enrich_sensor_sheet.py`. The helper
+uses `IHV-LoRaWAN devices.xlsx` as the authoritative source for `IDB Device Name` and `euid`,
 appends any workbook devices that are missing from `IHV Sensors.csv`, then refreshes live
 `Thingsboard coords` from device attributes and `kmz coords` from point placemarks in
 `IHV 2026-05-26.kmz`. When a workbook-appended row still has a blank `Block` but its gathered
@@ -47,6 +64,20 @@ vineyard block. This is the **active** block-boundary dataset.
 
 Default `--kml-dir` in [`scripts/ihv_sorter/runtime.py`](../scripts/ihv_sorter/runtime.py)
 points here (`GIS/BLOCKS`).
+
+### field_capture/
+
+Checked-in planning and validation assets used by
+[`Field Capture Schedule.md`](Field%20Capture%20Schedule.md):
+
+- `analyze_drone_schedule_inputs.py` — refreshes the cached field-capture planning inputs.
+- `IHV_doc.kml` — checked-in KML source for the planning helper.
+- `drone_schedule_inputs.json` — cached planning payload consumed by the field-capture notes.
+- `metadata_dumps/` — checked-in ExifTool and ffprobe samples used by the planning helper and
+  the i360 metadata table builder.
+- `roundtrip/` — KML/CSV roundtrip validation artifacts promoted out of `tmp/`.
+
+See [`field_capture/README.md`](field_capture/README.md) for the asset index.
 
 ### qgis/
 
@@ -72,5 +103,5 @@ Superseded GIS assets kept for historical reference:
 - `scripts/ihv_sorter/` — pipeline that consumes `BLOCKS/` KML files for GPS-based media
   assignment; see `--kml-dir` flag in `runtime.py`.
 - `metadata/I360_EMBEDDED.csv` — embedded camera metadata cross-referenced with GIS data.
-- `tmp/analyze_drone_schedule_inputs.py` — candidate script for refreshing
-  `drone_schedule_inputs.json` from GIS planning data (not yet promoted).
+- `field_capture/README.md` — index of the field-capture planning helper, cached inputs,
+  checked-in metadata dumps, and roundtrip validation artifacts.

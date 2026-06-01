@@ -10,7 +10,7 @@ field-capture workflows.
 Use the repo's GIS assets as the authoritative boundary source:
 
 - `GIS/BLOCKS/` is the active per-block KML dataset.
-- `GIS/IHV 2026-03-25.kmz` is the current checked-in vineyard KMZ export.
+- `GIS/IHV 2026-05-26.kmz` is the current checked-in vineyard KMZ export.
 - `GIS/_archive/` contains superseded boundary assets for historical reference only.
 
 Do not create a separate map-only copy of the block polygons. The map backend should load from
@@ -20,7 +20,7 @@ the same KML/KMZ sources that the sorter and field-planning docs already use.
 
 Use the existing sensor references as the starting point for map sensor identity:
 
-- `GIS/IHV Sensors - Sheet1.csv` maps sensor serial numbers to physical deployment locations.
+- `GIS/IHV Sensors.csv` maps sensor serial numbers to physical deployment locations.
 - `dashboard/device_block_map.json` is the normalized bridge from those GIS block assignments
   to telemetry-facing `device_name` and `dev_eui` values.
 - `metadata/influxdb device query.csv` is the current InfluxDB device inventory export.

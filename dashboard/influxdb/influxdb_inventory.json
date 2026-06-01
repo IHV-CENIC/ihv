@@ -1,0 +1,427 @@
+{
+  "base_url": "https://nrp-thingsboard-influxdb.nrp-nautilus.io",
+  "org": "Iron Horse Vineyards",
+  "org_id": "ca58d1c1f7b18b27",
+  "auth_mode": "session",
+  "buckets": [
+    {
+      "name": "_monitoring",
+      "id": "1d16afa55d3fed93",
+      "retention_seconds": 604800,
+      "measurements": [
+        {
+          "name": "write_errors",
+          "fields": [
+            "error"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "_tasks",
+      "id": "6358f45d714cc4fa",
+      "retention_seconds": 259200,
+      "measurements": []
+    },
+    {
+      "name": "ihv",
+      "id": "efad33946ea5a3ec",
+      "retention_seconds": 0,
+      "measurements": [
+        {
+          "name": "device_frmpayload_data_BAT",
+          "fields": [
+            "value"
+          ]
+        },
+        {
+          "name": "device_frmpayload_data_BatV",
+          "fields": [
+            "value"
+          ]
+        },
+        {
+          "name": "device_frmpayload_data_EXTI_Trigger",
+          "fields": [
+            "value"
+          ]
+        },
+        {
+          "name": "device_frmpayload_data_FIRMWARE_VERSION",
+          "fields": [
+            "value"
+          ]
+        },
+        {
+          "name": "device_frmpayload_data_FREQUENCY_BAND",
+          "fields": [
+            "value"
+          ]
+        },
+        {
+          "name": "device_frmpayload_data_Mod",
+          "fields": [
+            "value"
+          ]
+        },
+        {
+          "name": "device_frmpayload_data_Node_type",
+          "fields": [
+            "value"
+          ]
+        },
+        {
+          "name": "device_frmpayload_data_Payver",
+          "fields": [
+            "value"
+          ]
+        },
+        {
+          "name": "device_frmpayload_data_SENSOR_MODEL",
+          "fields": [
+            "value"
+          ]
+        },
+        {
+          "name": "device_frmpayload_data_SUB_BAND",
+          "fields": [
+            "value"
+          ]
+        },
+        {
+          "name": "device_frmpayload_data_battery",
+          "fields": [
+            "value"
+          ]
+        },
+        {
+          "name": "device_frmpayload_data_co2",
+          "fields": [
+            "value"
+          ]
+        },
+        {
+          "name": "device_frmpayload_data_conduct_SOIL",
+          "fields": [
+            "value"
+          ]
+        },
+        {
+          "name": "device_frmpayload_data_conduct_SOIL1",
+          "fields": [
+            "value"
+          ]
+        },
+        {
+          "name": "device_frmpayload_data_conduct_SOIL2",
+          "fields": [
+            "value"
+          ]
+        },
+        {
+          "name": "device_frmpayload_data_conduct_SOIL3",
+          "fields": [
+            "value"
+          ]
+        },
+        {
+          "name": "device_frmpayload_data_conduct_SOIL4",
+          "fields": [
+            "value"
+          ]
+        },
+        {
+          "name": "device_frmpayload_data_data_sum",
+          "fields": [
+            "value"
+          ]
+        },
+        {
+          "name": "device_frmpayload_data_datas_sum",
+          "fields": [
+            "value"
+          ]
+        },
+        {
+          "name": "device_frmpayload_data_device_status",
+          "fields": [
+            "value"
+          ]
+        },
+        {
+          "name": "device_frmpayload_data_err",
+          "fields": [
+            "value"
+          ]
+        },
+        {
+          "name": "device_frmpayload_data_firmware_version",
+          "fields": [
+            "value"
+          ]
+        },
+        {
+          "name": "device_frmpayload_data_hardware_version",
+          "fields": [
+            "value"
+          ]
+        },
+        {
+          "name": "device_frmpayload_data_humidity",
+          "fields": [
+            "value"
+          ]
+        },
+        {
+          "name": "device_frmpayload_data_i_flag",
+          "fields": [
+            "value"
+          ]
+        },
+        {
+          "name": "device_frmpayload_data_ipso_version",
+          "fields": [
+            "value"
+          ]
+        },
+        {
+          "name": "device_frmpayload_data_messages_0_channel",
+          "fields": [
+            "value"
+          ]
+        },
+        {
+          "name": "device_frmpayload_data_messages_0_hardwareVersion",
+          "fields": [
+            "value"
+          ]
+        },
+        {
+          "name": "device_frmpayload_data_messages_0_measurementId",
+          "fields": [
+            "value"
+          ]
+        },
+        {
+          "name": "device_frmpayload_data_messages_0_measurementValue",
+          "fields": [
+            "value"
+          ]
+        },
+        {
+          "name": "device_frmpayload_data_messages_0_sensorId",
+          "fields": [
+            "value"
+          ]
+        },
+        {
+          "name": "device_frmpayload_data_messages_0_softwareVersion",
+          "fields": [
+            "value"
+          ]
+        },
+        {
+          "name": "device_frmpayload_data_messages_0_type",
+          "fields": [
+            "value"
+          ]
+        },
+        {
+          "name": "device_frmpayload_data_messages_1_battery",
+          "fields": [
+            "value"
+          ]
+        },
+        {
+          "name": "device_frmpayload_data_messages_1_measurementId",
+          "fields": [
+            "value"
+          ]
+        },
+        {
+          "name": "device_frmpayload_data_messages_1_measurementValue",
+          "fields": [
+            "value"
+          ]
+        },
+        {
+          "name": "device_frmpayload_data_messages_1_type",
+          "fields": [
+            "value"
+          ]
+        },
+        {
+          "name": "device_frmpayload_data_messages_2_interval",
+          "fields": [
+            "value"
+          ]
+        },
+        {
+          "name": "device_frmpayload_data_messages_2_measurementId",
+          "fields": [
+            "value"
+          ]
+        },
+        {
+          "name": "device_frmpayload_data_messages_2_measurementValue",
+          "fields": [
+            "value"
+          ]
+        },
+        {
+          "name": "device_frmpayload_data_messages_2_type",
+          "fields": [
+            "value"
+          ]
+        },
+        {
+          "name": "device_frmpayload_data_messages_3_battery",
+          "fields": [
+            "value"
+          ]
+        },
+        {
+          "name": "device_frmpayload_data_messages_3_type",
+          "fields": [
+            "value"
+          ]
+        },
+        {
+          "name": "device_frmpayload_data_messages_4_interval",
+          "fields": [
+            "value"
+          ]
+        },
+        {
+          "name": "device_frmpayload_data_messages_4_type",
+          "fields": [
+            "value"
+          ]
+        },
+        {
+          "name": "device_frmpayload_data_payload",
+          "fields": [
+            "value"
+          ]
+        },
+        {
+          "name": "device_frmpayload_data_pressure",
+          "fields": [
+            "value"
+          ]
+        },
+        {
+          "name": "device_frmpayload_data_s_flag",
+          "fields": [
+            "value"
+          ]
+        },
+        {
+          "name": "device_frmpayload_data_sn",
+          "fields": [
+            "value"
+          ]
+        },
+        {
+          "name": "device_frmpayload_data_temp_DS18B20",
+          "fields": [
+            "value"
+          ]
+        },
+        {
+          "name": "device_frmpayload_data_temp_SOIL",
+          "fields": [
+            "value"
+          ]
+        },
+        {
+          "name": "device_frmpayload_data_temp_SOIL1",
+          "fields": [
+            "value"
+          ]
+        },
+        {
+          "name": "device_frmpayload_data_temp_SOIL2",
+          "fields": [
+            "value"
+          ]
+        },
+        {
+          "name": "device_frmpayload_data_temp_SOIL3",
+          "fields": [
+            "value"
+          ]
+        },
+        {
+          "name": "device_frmpayload_data_temp_SOIL4",
+          "fields": [
+            "value"
+          ]
+        },
+        {
+          "name": "device_frmpayload_data_temperature",
+          "fields": [
+            "value"
+          ]
+        },
+        {
+          "name": "device_frmpayload_data_valid",
+          "fields": [
+            "value"
+          ]
+        },
+        {
+          "name": "device_frmpayload_data_water_SOIL",
+          "fields": [
+            "value"
+          ]
+        },
+        {
+          "name": "device_frmpayload_data_water_SOIL1",
+          "fields": [
+            "value"
+          ]
+        },
+        {
+          "name": "device_frmpayload_data_water_SOIL2",
+          "fields": [
+            "value"
+          ]
+        },
+        {
+          "name": "device_frmpayload_data_water_SOIL3",
+          "fields": [
+            "value"
+          ]
+        },
+        {
+          "name": "device_frmpayload_data_water_SOIL4",
+          "fields": [
+            "value"
+          ]
+        },
+        {
+          "name": "device_status_battery_level",
+          "fields": [
+            "value"
+          ]
+        },
+        {
+          "name": "device_status_margin",
+          "fields": [
+            "value"
+          ]
+        },
+        {
+          "name": "device_uplink",
+          "fields": [
+            "f_cnt",
+            "rssi",
+            "snr",
+            "value"
+          ]
+        }
+      ]
+    }
+  ]
+}

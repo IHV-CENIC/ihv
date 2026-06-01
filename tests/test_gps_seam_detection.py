@@ -51,22 +51,26 @@ class TestHaversineDistM:
     """Exercise the distance helper used by seam-boundary analysis."""
 
     def test_same_point_is_zero(self) -> None:
+        """Verify zero distance when both coordinates are identical."""
         assert haversine_dist_m(-122.4, 38.5, -122.4, 38.5) == pytest.approx(
             0.0,
             abs=1e-6,
         )
 
     def test_known_distance(self) -> None:
+        """Verify one degree of latitude stays within the expected haversine range."""
         # Roughly 1 degree of latitude ≈ 111 km at the equator.
         d = haversine_dist_m(0.0, 0.0, 0.0, 1.0)
         assert 110_000 < d < 112_000
 
     def test_symmetric(self) -> None:
+        """Verify the distance calculation is symmetric across argument order."""
         d1 = haversine_dist_m(-122.4, 38.5, -122.3, 38.6)
         d2 = haversine_dist_m(-122.3, 38.6, -122.4, 38.5)
         assert d1 == pytest.approx(d2, rel=1e-9)
 
     def test_lon_displacement(self) -> None:
+        """Verify a small east-west offset near 38°N lands in the expected meter range."""
         # Small east displacement near 38° N latitude.
         d = haversine_dist_m(-122.4, 38.0, -122.3, 38.0)
         # 0.1° lon at 38° N ≈ 8 700 m
@@ -82,6 +86,7 @@ class TestLocateSeamBoundary:
     """Cover the low-level seam-boundary locator across GPS and timestamp inputs."""
 
     def test_gps_jump_detected_at_single_pair(self) -> None:
+        """Verify a single large GPS jump is reported as the seam boundary."""
         asgns = [
             _asgn("a.jpg", "A", gps=(-122.40, 38.50)),
             _asgn("b.jpg", "B", gps=(-121.90, 38.50)),  # large jump
@@ -94,6 +99,7 @@ class TestLocateSeamBoundary:
         )
 
     def test_largest_gps_jump_chosen_across_multiple_pairs(self) -> None:
+        """Verify GPS seam detection picks the largest jump within the candidate span."""
         asgns = [
             _asgn("a.jpg", "A", gps=(-122.40, 38.50)),
             _asgn("b.jpg", "UNKNOWN", gps=(-122.39, 38.50)),  # small jump
@@ -104,6 +110,7 @@ class TestLocateSeamBoundary:
         assert result["gps_seam_after"] == "c.jpg"
 
     def test_no_gps_points_returns_empty(self) -> None:
+        """Verify GPS seam fields are omitted when no assignments carry GPS points."""
         asgns = [
             _asgn("a.jpg", "A"),
             _asgn("b.jpg", "B"),
@@ -132,6 +139,7 @@ class TestLocateSeamBoundary:
         assert result["timestamp_gap_s"] == pytest.approx(300.0, abs=1.0)
 
     def test_largest_timestamp_gap_chosen(self, tmp_path: Path) -> None:
+        """Verify timestamp seam detection chooses the largest gap in the scanned range."""
         files = []
         mtimes = [1_000_000.0, 1_000_001.0, 1_001_000.0]  # big gap at index 1->2
         for idx, mtime in enumerate(mtimes):
@@ -146,6 +154,7 @@ class TestLocateSeamBoundary:
         assert result["timestamp_seam_after"] == "f2.jpg"
 
     def test_missing_media_file_skipped_gracefully(self, tmp_path: Path) -> None:
+        """Verify missing local media files do not crash timestamp seam analysis."""
         existing = tmp_path / "a.jpg"
         existing.write_bytes(b"img")
         asgns = [
@@ -157,6 +166,7 @@ class TestLocateSeamBoundary:
         assert "timestamp_seam_before" not in result
 
     def test_from_equals_to_returns_empty(self) -> None:
+        """Verify seam lookup returns an empty payload for a zero-width span."""
         asgns = [_asgn("a.jpg", "A", gps=(-122.4, 38.5))]
         result = _locate_seam_boundary(asgns, 0, 0, media_files=None)
         assert result == {}
@@ -171,16 +181,19 @@ class TestBuildFolderGpsSeamSummary:
     """Cover the folder-level seam summary builder for hard block transitions."""
 
     def test_no_seam_when_block_order_is_none(self) -> None:
+        """Verify folder seam summaries are disabled when no block ordering is supplied."""
         asgns = [_asgn("a.jpg", "A"), _asgn("b.jpg", "B")]
         assert build_folder_gps_seam_summary(asgns, None) is None
 
     def test_no_seam_when_adjacent_blocks(self) -> None:
+        """Verify adjacent block transitions are not reported as hard seams."""
         # A=0, B=2 but order map makes them adjacent
         order = {"A": 0, "B": 1}
         asgns = [_asgn("a.jpg", "A"), _asgn("b.jpg", "B")]
         assert build_folder_gps_seam_summary(asgns, order) is None
 
     def test_hard_seam_detected(self) -> None:
+        """Verify non-adjacent block transitions produce a detected seam summary."""
         asgns = [
             _asgn("a.jpg", "A", gps=(-122.40, 38.50)),
             _asgn("b.jpg", "C", gps=(-122.00, 38.50)),
@@ -193,6 +206,7 @@ class TestBuildFolderGpsSeamSummary:
         assert result["seam_transition"]["block_gap"] == 4
 
     def test_seam_analysis_included(self) -> None:
+        """Verify detected hard seams include the low-level GPS seam analysis payload."""
         asgns = [
             _asgn("a.jpg", "A", gps=(-122.40, 38.50)),
             _asgn("b.jpg", "C", gps=(-122.00, 38.50)),
@@ -205,6 +219,7 @@ class TestBuildFolderGpsSeamSummary:
         assert analysis["gps_distance_m"] > 0
 
     def test_seam_analysis_empty_without_gps_points(self) -> None:
+        """Verify seam summaries keep an empty analysis payload when no GPS points exist."""
         asgns = [
             _asgn("a.jpg", "A"),
             _asgn("b.jpg", "C"),
@@ -228,6 +243,8 @@ class TestBuildFolderGpsSeamSummary:
         assert "gps_distance_m" in analysis
 
     def test_media_files_enable_timestamp_analysis(self, tmp_path: Path) -> None:
+        """Verify seam summaries include timestamp-gap analysis when media files are
+        supplied."""
         file_a = tmp_path / "a.jpg"
         file_b = tmp_path / "b.jpg"
         file_a.write_bytes(b"img")

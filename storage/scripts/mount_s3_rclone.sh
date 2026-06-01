@@ -256,13 +256,6 @@ mount_import_export_with_rclone() {
 		"${import_volname_flags[@]}"
 	)
 
-	if [[ -n "${RCLONE_IMPORT_OPTS:-}" ]]; then
-		# Preserve compatibility with caller-supplied raw rclone flags without forcing this helper to
-		# understand every future mount option.
-		# shellcheck disable=SC2206
-		mount_import_cmd+=(${RCLONE_IMPORT_OPTS})
-	fi
-
 	daemon_flags=()
 	if [[ "${RCLONE_DAEMON}" == "1" ]]; then
 		daemon_flags=(--daemon)
@@ -282,13 +275,6 @@ mount_import_export_with_rclone() {
 		"${export_cache_flags[@]}"
 		"${export_volname_flags[@]}"
 	)
-
-	if [[ -n "${RCLONE_EXPORT_OPTS:-}" ]]; then
-		# Preserve compatibility with caller-supplied raw rclone flags without forcing this helper to
-		# understand every future mount option.
-		# shellcheck disable=SC2206
-		mount_export_cmd+=(${RCLONE_EXPORT_OPTS})
-	fi
 
 	if [[ "${RCLONE_DAEMON}" == "1" ]]; then
 		mount_export_cmd+=(--daemon)

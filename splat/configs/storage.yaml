@@ -31,8 +31,6 @@ env:
   RCLONE_BIN: ""
   RCLONE_DAEMON: 1
   RCLONE_LOG_LEVEL: INFO
-  RCLONE_IMPORT_OPTS: ""
-  RCLONE_EXPORT_OPTS: ""
 
   # Mounts
   MOUNT_POINT: ""
@@ -40,6 +38,3 @@ env:
   MOUNT_IMPORT: ""
   MOUNT_EXPORT: ""
   IMPORT_READONLY: 1
-
-  # s3fs
-  S3FS_OPTS: allow_other,use_path_request_style,default_acl=private,enable_noobj_cache

@@ -11,8 +11,13 @@ from __future__ import annotations
 
 import csv
 import json
+import sys
 from pathlib import Path
-import re
+
+if __package__ in {None, ""}:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from scripts.coordinate_parsing import parse_first_canonical_coordinate_pair
 
 
 def parse_latlon(value: str) -> tuple[float | None, float | None]:
@@ -25,13 +30,10 @@ def parse_latlon(value: str) -> tuple[float | None, float | None]:
         A ``(latitude, longitude)`` pair, or ``(None, None)`` when the value is blank or does
         not match the expected format.
     """
-
-    if not value:
+    pair = parse_first_canonical_coordinate_pair(value)
+    if pair is None:
         return None, None
-    match = re.match(r"lat=([\d.\-]+), lon=([\d.\-]+)", value)
-    if match:
-        return float(match.group(1)), float(match.group(2))
-    return None, None
+    return pair
 
 
 def main() -> int:

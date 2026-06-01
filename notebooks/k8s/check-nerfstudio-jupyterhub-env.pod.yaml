@@ -1,0 +1,42 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: nerfstudio-jh-env-check
+  namespace: ihv-cenic
+spec:
+  restartPolicy: Never
+  imagePullSecrets:
+    - name: gitlab-registry-push
+  containers:
+    - name: check
+      image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/nerfstudio-jupyterhub:latest
+      imagePullPolicy: Always
+      command:
+        - python
+        - -c
+        - |
+          import sys, subprocess
+          print("Python:", sys.version)
+          pkgs = ["jupyterhub", "jupyter_server", "jupyter_client", "notebook", "jupyterlab"]
+          for p in pkgs:
+              try:
+                  mod = __import__(p.replace("-","_"))
+                  print(f"{p}: {getattr(mod, '__version__', 'installed')}")
+              except ImportError as e:
+                  print(f"{p}: MISSING ({e})")
+          # Check jupyterhub-singleuser exists
+          import shutil
+          print("jupyterhub-singleuser:", shutil.which("jupyterhub-singleuser"))
+          # Try importing the singleuser app
+          try:
+              from jupyterhub import singleuser
+              print("singleuser module: OK")
+          except Exception as e:
+              print(f"singleuser module: ERROR {e}")
+      resources:
+        limits:
+          cpu: "500m"
+          memory: 2Gi
+        requests:
+          cpu: "100m"
+          memory: 512Mi

@@ -2,6 +2,1214 @@
 
 ## Unreleased
 
+- **Reuse the shared GitLab registry auth/header helpers in `gitlab_registry_diagnose`**:
+  `scripts/dev/gitlab_registry_diagnose.py` now imports the existing `parse_www_authenticate()`
+  and manifest-URL builder from `scripts/dev/gitlab_registry_v2_probe_helpers.py` instead of
+  maintaining a second local copy. The script now bootstraps the repo root before those imports
+  so direct execution still works, and the existing registry-helper test suite continues to
+  validate the shared behavior.
+
+- **Share registry Secret loading and Docker credential parsing**: Added
+  `scripts/dev/registry_secret_helpers.py` so `scripts/dev/check_registry_access.py` and
+  `scripts/dev/gitlab_registry_v2_probe.py` now reuse the same Kubernetes Secret loader and
+  `.dockerconfigjson` decoder instead of maintaining overlapping copies. The higher-level
+  access probe keeps its password-only token lookup, while the v2 probe still supports
+  `https://host` auth entries when resolving registry credentials. Focused regression coverage
+  now checks the `https://host` fallback directly.
+
+- **Share script `run_text_command` bootstrapping**: Added `scripts/subprocess_bootstrap.py` so
+  `scripts/retry_k8s_job.py`, `scripts/dev/check_registry_access.py`,
+  `scripts/dev/audit_cluster.py`, and `scripts/dev/gitlab_registry_v2_probe.py` no longer keep
+  separate copies of the same repo- and `mcp/src`-bootstrap logic before importing
+  `ihv.subprocess_helpers.run_text_command`. The scripts still expose module-level
+  `run_text_command` bindings for monkeypatching in tests, and direct script execution
+  continues to work.
+
+- **Share map-ingestion media classification rules**: Consolidated the overlapping sorted and
+  unsorted media classification decision trees so `map/ingestion/classifier.py` now owns the
+  shared suffix/token logic and `map/ingestion/unsorted_intake_metadata.py` delegates to it.
+  The unsorted path keeps its stricter confidence policy for RGB image/video files from unknown
+  sources, and focused regression coverage now checks that policy directly.
+
+- **Share map-ingestion latest-modified aggregation**: Added
+  `grouping_helpers.latest_timestamp()` so the unsorted-intake grouping path and the
+  sorted-media scan path no longer maintain separate copies of the same newest-timestamp
+  calculation. The grouped-set behavior is unchanged; both paths now reuse the same helper.
+
+- **Share map-ingestion summary count rendering**: Added
+  `summary_helpers.sorted_string_counts()` so the sorted metadata report and unsorted intake
+  report no longer duplicate the same `Counter -> sorted dict` summary pattern. The helper now
+  also backs the nested unsorted-intake `media_kind_counts` block.
+
+- **Use the direct STAC collection-id helper in pipeline registration**:
+  `map/ingestion/pipeline.py` now calls `stac_collection_id()` directly when populating
+  `stac_collection_id`, instead of building a full STAC item and reading back its `collection`
+  field.
+
+- **Consolidate unsorted-intake metadata classification helpers**: Removed the duplicated
+  filename-token parsing and base extension-classification logic from
+  `map/ingestion/unsorted_intake_metadata.py` and reused the shared helpers in
+  `map/ingestion/metadata_report_files.py` instead. The shared helper APIs now accept explicit
+  extension overrides so unsorted intake can keep its extra `.lrf` video and `.scr`/`.thm`
+  sidecar handling without carrying a full private copy of the common logic.
+
+- **Share STAC bbox normalization across search and serialization**: Added the shared
+  `map/ingestion/bbox_helpers.py` owner for bbox parsing so the search helpers in
+  `map/ingestion/stac.py` and the item serializer in `map/ingestion/stac_serialization.py` no
+  longer maintain parallel bbox-normalization code. Search queries still enforce bbox min/max
+  ordering, and catalog tests now cover inverted-bbox rejection explicitly.
+
+- **Extract shared map-ingestion optional string normalization**: Added
+  `map/ingestion/value_helpers.py` so `map/ingestion/stac.py`, `map/ingestion/s3_inventory.py`,
+  and `map/ingestion/s3_scanner.py` now share one `optional_str()` owner instead of duplicating
+  the conversion or importing a private helper across modules.
+
+- **Share map-ingestion object grouping accumulation**: Added
+  `map/ingestion/grouping_helpers.py` so the unsorted-intake grouping path in
+  `map/ingestion/unsorted_intake_sets.py` and the sorted-scan grouping path in
+  `map/ingestion/s3_scanner.py` now reuse the same keyed accumulation/sorted-group helper while
+  keeping their different grouping keys and output record shaping local.
+
+- **Complete `import_module` elimination (batch E/F)**: Converted the remaining 13 files that
+  still used `importlib.import_module` + attribute-extraction patterns to standard direct
+  imports. Batch E covered test support and test files (`dashboard_probe_test_support.py`,
+  `device_block_map_test_support.py`, `test_sync_thingsboard_device_blocks.py`,
+  `test_add_block_labels_to_kmz.py`, `test_build_i360_embedded_table.py`,
+  `test_sorter_set_date_resolution.py`, `test_sorter_runtime.py`); batch F covered scripts
+  (`scripts/dev/gitlab_registry_v2_probe.py`, `scripts/dev/audit_cluster.py`,
+  `scripts/list_nextcloud_share.py`, `scripts/ihv_sorter/build_i360_embedded_table.py`,
+  `scripts/ihv_sorter/scan_discovery.py`, `splat/scripts/extract_video_frames.py`). The
+  `ihv_sorter` package modules now use relative imports. Scripts that need path bootstrap
+  before importing siblings use `# noqa: E402` post-bootstrap imports, matching the existing
+  pattern in `audit_cluster.py`. The only remaining `importlib.import_module` calls in the
+  codebase are intentional importability-probing tests in `tests/test_subprocess_helpers.py`.
+
+- **Convert all scripts from `import_module` to direct imports**: Replaced the
+  `importlib.import_module` + `sys.path.insert` + module-alias pattern with standard direct
+  `from scripts.xxx import yyy` imports across all ~22 affected scripts, including
+  `normalize_ihv_kmz.py`, `reorganize_kmz_presentation.py`, `generate_device_block_map.py`,
+  `enrich_sensor_sheet.py`, `sync_thingsboard_device_blocks.py`, `thingsboard_variables.py`,
+  `thingsboard_import_dashboard.py`, and the full ThingsBoard/InfluxDB dashboard-probe suite.
+  Monkey-patchable shared helpers are now imported with `as shared_*` aliases so tests can
+  continue patching them in-module. Fixed two stale-alias bugs introduced by the conversion:
+  `normalize_ihv_kmz.py` now re-exports `has_photo_description` (aliased from
+  `kml_text_helpers.is_photo_description`), and `reorganize_kmz_presentation.py` had a leftover
+  `normalize_text = text_normalization.normalize_text` assignment removed.
+
+- **Split `tests/test_enrich_sensor_sheet.py`**: Extracted the inventory and KMZ sub-suites
+  into two new focused modules — `tests/test_enrich_sensor_sheet_inventory.py` (3 tests, 142
+  lines) and `tests/test_enrich_sensor_sheet_kmz.py` (5 tests, 195 lines) — reducing the
+  original file from 536 lines to 240 lines. Removed stale duplicate test copies that were left
+  behind in the trimmed original.
+
+- **Fix S3 failure-log upload (credentials not loaded)**: `scripts/persist_k8s_failure_logs.sh`
+  now auto-loads `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, and `S3_ENDPOINT_URL` from the
+  `s3-credentials` k8s Secret when those variables are absent from the environment. This was
+  the root cause of no files appearing in `s3://ihv-cenic/_logs/`: every upload attempt
+  silently failed because the AWS CLI had no credentials. The auto-load behaviour is on by
+  default and can be disabled via `PERSIST_LOAD_K8S_SECRET=0`; the Secret name is configurable
+  via `PERSIST_K8S_SECRET_NAME` (default: `s3-credentials`). A new pre-upload warning is now
+  printed when credentials remain absent after the load attempt.
+
+- **Add `scripts/check_failure_logs_s3.sh`**: New diagnostic script that loads S3 credentials
+  (same auto-load path as `persist_k8s_failure_logs.sh`), lists `s3://ihv-cenic/_logs/`
+  recursively, and prints actionable guidance when the prefix is empty or unreachable.
+
+- **Consolidate `main_layout_from_dashboard` into shared helpers**: Moved the duplicated
+  `main_layout_from_dashboard` function from
+  `scripts/thingsboard_soil_block_dashboard_layout.py` into the shared
+  `scripts/thingsboard_dashboard_helpers.py` module, and refactored
+  `scripts/thingsboard_grouped_layout_helpers.py` to use it instead of inlining the same
+  traversal in `title_to_layout_cells`. Updated all call sites across
+  `scripts/thingsboard_soil_block_dashboard_layout.py` and
+  `scripts/generate_soil_sensors_by_block_dashboard.py` to import from the canonical location.
+
+- **Rename `ordered_blocks` to `ordered_group_names` in grouped layout helpers**: Renamed the
+  internal `ordered_blocks` function in `scripts/thingsboard_grouped_layout_helpers.py` to
+  `ordered_group_names` to accurately reflect that it returns widget group names (not raw block
+  names), and updated its docstring accordingly. Updated both internal call sites within the
+  same module.
+
+- **Consolidate JSON output writing**: Added the shared `write_json()` owner in
+  `scripts/json_helpers.py` and updated the maintained ThingsBoard, InfluxDB, dashboard-
+  generation, and device-map scripts to reuse it instead of repeating inline
+  `json.dumps(..., indent=2) + "\n"` file writes.
+
+- **Remove stale sensor-sheet suggestion-header compatibility**: Simplified
+  `scripts/enrich_sensor_sheet.py` so header normalization no longer names the removed
+  `Nearest block suggestion` column as a live compatibility case, and added focused regression
+  coverage for the resulting generic extra-header behavior in
+  `tests/test_enrich_sensor_sheet.py`.
+
+- **Remove dead sensor-sheet `Coords` header compatibility**: Updated
+  `scripts/enrich_sensor_sheet.py` to stop naming the removed `Coords` column as a live
+  compatibility case and added focused regression coverage for the maintained GIS sensor CSV
+  header contract in `tests/test_enrich_sensor_sheet.py`.
+
+- **Remove stale KMZ block-suggestion fallback**: Updated `scripts/kmz_sensor_description.py`
+  to resolve KMZ block descriptions from the maintained `Block` column only, dropping the
+  removed `Nearest block suggestion` compatibility path and adding focused regression coverage
+  in `tests/test_normalize_ihv_kmz.py`.
+
+- **Align ThingsBoard block-sync cleanup wording**: Updated
+  [dashboard/README.md](dashboard/README.md) to describe the live delete-key cleanup as stale
+  pre-canonical block/coordinate keys instead of stale legacy aliases, matching the current
+  sync-plan owner terminology.
+
+- **Consolidate ThingsBoard sync JSON loading**: Removed the duplicate object-shaped JSON
+  loader from `scripts/sync_thingsboard_device_blocks.py` and reused the shared owner in
+  `scripts/json_helpers.py` instead.
+
+- **Consolidate splat shell test bash wrappers**: Expanded the shared
+  `tests/shell_script_test_support.py` shell runner so it can inherit the default environment
+  when needed, and updated the splat shell regression modules to reuse it instead of keeping
+  duplicate local bash subprocess wrappers.
+
+- **Consolidate Nerfstudio standalone test executable helper**: Updated
+  `tests/test_run_nerfstudio_standalone_assets.py` to reuse the shared
+  `tests/shell_script_test_support.py` executable-stub helper instead of keeping a local
+  duplicate under a different helper name.
+
+- **Consolidate shell-script test shell runners**: Expanded
+  `tests/shell_script_test_support.py` to own the shared `run_shell(script, env)` wrapper and
+  updated the shell-helper regression modules to import it instead of repeating identical local
+  bash subprocess wrappers.
+
+- **Consolidate shell-script test copy helpers**: Expanded `tests/shell_script_test_support.py`
+  to own the shared `copy_executable()` helper and updated the shell-wrapper regression modules
+  to import it instead of repeating identical local script-copy helpers.
+
+- **Consolidate shell-script test executable helpers**: Added the shared
+  `tests/shell_script_test_support.py` owner for executable shell test doubles and updated the
+  shell-entrypoint regression modules to import it instead of repeating identical local
+  `write_executable()` helpers.
+
+- **Consolidate KMZ normalization internals**: Extracted the shared description rendering,
+  device-presence tracking, and summary assembly helpers from
+  `scripts/kmz_placemark_normalization.py` so the XML and text fallback normalization paths use
+  the same internal flow while the existing KMZ normalization regressions stay green.
+
+- **Consolidate config loading and TLS helpers**: Added the neutral `scripts/config_loading.py`
+  owner for required top-level YAML section loading plus TLS verification overrides, and
+  updated the ThingsBoard and Influx auth helpers to reuse it instead of keeping duplicate
+  service-local implementations.
+
+- **Consolidate config placeholder detection**: Moved the shared `is_placeholder()` helper into
+  `scripts/config_placeholders.py` and updated both the ThingsBoard and Influx auth helpers to
+  import the neutral owner instead of keeping duplicate local copies.
+
+- **Consolidate KML text normalization helper**: Removed the private whitespace normalizer from
+  `scripts/kml_text_helpers.py` and reused the shared `normalize_text()` owner from
+  `scripts/text_normalization.py` while keeping the KML fix-quality parsing regression green.
+
+- **Consolidate ThingsBoard session setup**: Reused the existing authenticated session owner in
+  `scripts/thingsboard_inventory.py` from `scripts/thingsboard_telemetry_keys.py`, removing the
+  duplicated config/login assembly while keeping the telemetry helper's public return shape and
+  wrapper-facing regressions green.
+
+- **Consolidate GPS sidecar text parsers**: Reused the unsorted-intake text parsing helpers
+  from `map/ingestion/unsorted_intake_sidecar_gps.py` inside
+  `scripts/ihv_sorter/gps_parsing.py`, parameterized the shared CSV and labeled-coordinate
+  parsing paths to preserve caller-specific behavior, and added focused sorter-side regressions
+  for GPX plus short `lat`/`lon` aliases.
+
+- **Consolidate KMZ placemark record builders**: Extracted the shared normalized placemark
+  record-construction helper from the XML and regex parsing paths in
+  `scripts/enrich_sensor_sheet_kmz.py` and added focused regressions for both `load_kmz_points`
+  parser routes.
+
+- **Split dashboard probe regression suite**: Replaced the 461-line
+  `tests/test_dashboard_variable_probes.py` monolith with focused shared-service, ThingsBoard,
+  and InfluxDB test modules plus a shared bootstrap helper, and kept the replacement pytest
+  slice green.
+
+- **Split device-block-map regression suite**: Replaced the 510-line
+  `tests/test_generate_device_block_map.py` monolith with focused wrapper-alignment,
+  resolution, and mapping-collection test modules plus a shared bootstrap helper, and kept the
+  replacement pytest slice green.
+
+- **Split sorted-media regression suite**: Replaced the 531-line
+  `tests/test_map_ingestion_sorted_media.py` monolith with focused scan/path,
+  dataset-registration, and metadata-report test modules, and kept the replacement pytest slice
+  green.
+
+- **Split sorter reporting regression suite**: Replaced the 726-line
+  `tests/test_sorter_reporting.py` monolith with focused failure, record, and rendering test
+  modules plus a shared local support helper, and kept the replacement pytest slice green.
+
+- **Split Nerfstudio notebook generator**: Extracted the tracked standalone notebook's cell
+  builders plus setup/run section assembly from `notebooks/gen_nerfstudio_notebook.py` into
+  focused helper modules, kept the writer entrypoint thin, and added a focused notebook-spec
+  regression after regenerating the tracked notebook successfully.
+
+- **Split map-ingestion regression suite**: Replaced the 1000-line
+  `tests/test_map_ingestion.py` monolith with focused catalog, sorted-media, unsorted-intake,
+  and Dagster test modules, and kept the split pytest slice green.
+
+- **Split MCP retrieval payload/scoring helpers**: Extracted the normalized payload, candidate,
+  and score helpers from `mcp/src/ihv/retrieval_runtime.py` into
+  `mcp/src/ihv/retrieval_support.py`, reduced the runtime owner to 419 lines, and added a
+  focused retrieval-helper pytest regression.
+
+- **Split mixed MCP paper/code indexer module**: Moved the paper and code indexing entrypoints
+  out of `mcp/src/ihv/indexer.py` into `mcp/src/ihv/paper_indexer.py` and
+  `mcp/src/ihv/code_indexer.py`, updated the CLI wrappers to import the typed modules directly,
+  and kept the focused MCP compile checks green.
+
+- **Split MCP indexing state/config helpers**: Extracted the persisted state-file and
+  config-signature helpers from `mcp/src/ihv/indexing_runtime.py` into
+  `mcp/src/ihv/indexing_state.py`, keeping the runtime loop focused on execution flow while the
+  narrow MCP compile checks stayed green.
+
+- **Split ThingsBoard block-sync planning helpers**: Extracted the pure managed-attribute
+  constants plus attribute/entity/update planning helpers from
+  `scripts/sync_thingsboard_device_blocks.py` into
+  `scripts/thingsboard_device_block_sync_plan.py`, reducing the owner script to 261 lines while
+  keeping the focused device-block sync regression green.
+
+- **Split i360 embedded-table summary helpers**: Extracted the pure field scope, category,
+  format, description, and row-assembly helpers from
+  `scripts/ihv_sorter/build_i360_embedded_table.py` into
+  `scripts/ihv_sorter/embedded_table_summary.py`, reducing the owner module to 112 lines while
+  keeping the focused embedded-table regression green.
+
+- **Split device-block-map payload helpers**: Extracted the pure preferred-record selection
+  plus export/index payload builders from `scripts/generate_device_block_map.py` into
+  `scripts/device_block_map_payload.py`, reducing the owner script to 225 lines while keeping
+  the focused device-block-map regression green.
+
+- **Split audit-cluster summary helpers**: Extracted the pure timestamp formatting, status
+  detail, row summarization, and section rendering helpers from `scripts/dev/audit_cluster.py`
+  into `scripts/dev/audit_cluster_summary.py`, reducing the owner script to 180 lines while
+  keeping the focused cluster-audit regression green.
+
+- **Split block-label KML rendering helpers**: Extracted the KML tree mutation, style,
+  manual-anchor, and placemark rendering helpers from `scripts/add_block_labels_to_kmz.py` into
+  `scripts/kmz_label_rendering.py`, reducing the owner script to 212 lines while keeping the
+  focused block-label regression green.
+
+- **Split ThingsBoard variable summary helpers**: Extracted the dashboard summary extraction
+  and Markdown rendering helpers from `scripts/thingsboard_variables.py` into
+  `scripts/thingsboard_variable_summary.py`, reducing the owner script to 99 lines while
+  keeping the focused dashboard variable regression green.
+
+- **Split map-ingestion S3 inventory helpers**: Extracted the AWS CLI pagination and S3 object
+  normalization helpers from `map/ingestion/s3_scanner.py` into
+  `map/ingestion/s3_inventory.py`, reducing the scanner owner to 245 lines while keeping the
+  focused map-ingestion scanner regression green.
+
+- **Split sorter set-date candidate helpers**: Extracted the pure candidate, filename-date,
+  metadata-date parsing, and exiftool extraction helpers from
+  `scripts/ihv_sorter/set_date_cache.py` into `scripts/ihv_sorter/set_date_candidates.py`,
+  reducing the cache owner to 279 lines while keeping the focused sorter set-date regression
+  green.
+
+- **Split unsorted intake set planners**: Extracted the set grouping, capture-date inference,
+  sorting-candidate routing, and summary builders from `map/ingestion/unsorted_intake.py` into
+  `map/ingestion/unsorted_intake_sets.py`, reducing the owner module to 103 lines while keeping
+  the focused unsorted-intake regressions green.
+
+- **Split GitLab registry probe parser/helpers**: Extracted the pure parser, auth-header, URL,
+  digest, and trace-filtering helpers from `scripts/dev/gitlab_registry_v2_probe.py` into
+  `scripts/dev/gitlab_registry_v2_probe_helpers.py`, reducing the owner script to 269 lines
+  while keeping the focused registry-probe regression green.
+
+- **Split map ingestion store support helpers**: Extracted review-reason evaluation plus
+  low-level JSON, audit, and history persistence helpers from `map/ingestion/store.py` into
+  `map/ingestion/store_support.py`, reducing the owner module to 293 lines while keeping the
+  focused map-ingestion registration regressions green.
+
+- **Split sorter reporting section helpers**: Extracted the set-created, range,
+  assignment-evidence, filename-chunk, and GPS-seam section builders from
+  `scripts/ihv_sorter/reporting.py` into `scripts/ihv_sorter/report_sections.py`, reducing the
+  owner module to 128 lines while keeping the focused sorter-reporting regression green.
+
+- **Split KMZ placemark normalization helpers**: Extracted the XML and regex fallback placemark
+  rewrite cluster from `scripts/normalize_ihv_kmz.py` into
+  `scripts/kmz_placemark_normalization.py`, reducing the owner script to 91 lines while keeping
+  the focused KMZ normalizer regression green.
+
+- **Split sorter runtime S3 helpers**: Extracted the AWS CLI pagination and S3 input-context
+  construction path from `scripts/ihv_sorter/runtime.py` into
+  `scripts/ihv_sorter/runtime_s3.py`, reducing the owner module to 282 lines while keeping the
+  focused sorter runtime regression green.
+
+- **Split sorter set-date metadata-resolution helpers**: Extracted the media-metadata cache
+  loading plus cached/live metadata candidate update helpers from
+  `scripts/ihv_sorter/set_date_resolution.py` into
+  `scripts/ihv_sorter/set_date_metadata_resolution.py`, reducing the owner module to 254 lines
+  while keeping a focused sorter set-date regression green.
+
+- **Split unsorted-intake sidecar GPS helpers**: Extracted the standalone CSV/GPX/SRT GPS
+  parser cluster from `map/ingestion/unsorted_intake_metadata.py` into
+  `map/ingestion/unsorted_intake_sidecar_gps.py`, reducing the owner module to 302 lines while
+  keeping the focused map-ingestion regression green.
+
+- **Move remaining block-label geometry helpers**: Moved the line-span and major-axis polygon
+  helpers from `scripts/add_block_labels_to_kmz.py` into `scripts/kmz_label_geometry.py`,
+  reducing the owner script to 379 lines while keeping the focused block-label regression
+  green.
+
+- **Split sensor-sheet block lookup helpers**: Extracted the coordinate parsing and
+  block-lookup inference logic from `scripts/enrich_sensor_sheet.py` into
+  `scripts/enrich_sensor_sheet_blocks.py`, reducing the owner script to 338 lines while
+  preserving the `runpy`-visible helper surface and keeping the focused enrichment regressions
+  green.
+
+- **Split sorter set-report record helpers**: Extracted the destination-path, chunk, position,
+  and default payload builders from `scripts/ihv_sorter/set_reports.py` into
+  `scripts/ihv_sorter/set_report_records.py`, reducing the owner module to 240 lines while
+  keeping the focused sorter-reporting regression green.
+
+- **Split common shell manifest/job helpers**: Extracted the placeholder rendering and staged
+  Kubernetes apply/wait helpers from `splat/scripts/common.sh` into
+  `splat/scripts/common_manifest_jobs.sh`, reducing the owner script to 445 lines while keeping
+  direct load and shell syntax checks green.
+
+- **Split submit-scene manifest rendering helpers**: Extracted the placeholder expansion and
+  staged-manifest rendering logic from `splat/scripts/submit_scene.sh` into
+  `splat/scripts/submit_scene_rendering.sh`, reducing the owner script to 339 lines while
+  keeping shell syntax checks green.
+
+- **Split sorter orchestration support helpers**: Extracted the run progress tracking plus
+  inventory, block-context, and final-output helpers from `scripts/ihv_sorter/orchestration.py`
+  into `scripts/ihv_sorter/orchestration_support.py`, reducing the owner module to 322 lines
+  while keeping the focused sorter-reporting regression green.
+
+- **Split metadata-report file helpers**: Extracted the sidecar/media pairing, sidecar-content
+  parsing, and filename metadata helpers from `map/ingestion/metadata_report.py` into
+  `map/ingestion/metadata_report_files.py`, reducing the owner module to 300 lines while
+  keeping the full map-ingestion regression green.
+
+- **Split KMZ normalizer sensor-description helpers**: Extracted the sensor-row lookup and
+  placemark description formatting logic from `scripts/normalize_ihv_kmz.py` into
+  `scripts/kmz_sensor_description.py`, reducing the owner script to 430 lines and restoring the
+  shared SE0X-name aliases on `scripts/enrich_sensor_sheet.py` so the KMZ normalization
+  regressions stayed green.
+
+- **Split STAC serialization helpers**: Extracted the collection and item payload builders from
+  `map/ingestion/stac.py` into `map/ingestion/stac_serialization.py`, reducing the owner module
+  to 298 lines while keeping the full map-ingestion regression green.
+
+- **Split block-label KMZ geometry helpers**: Extracted the coordinate parsing and
+  interior-anchor geometry logic from `scripts/add_block_labels_to_kmz.py` into
+  `scripts/kmz_label_geometry.py`, reducing the owner script to 455 lines while keeping the
+  focused block-label regression green.
+
+- **Split unsorted-intake metadata and classification helpers**: Extracted the file-record,
+  sidecar GPS parsing, and set-classification logic from `map/ingestion/unsorted_intake.py`
+  into `map/ingestion/unsorted_intake_metadata.py`, reducing the owner module to 403 lines
+  while keeping the focused unsorted-intake tests green.
+
+- **Split soil-by-block dashboard helper modules**: Extracted the widget/datasource and
+  existing-dashboard layout logic from `scripts/generate_soil_sensors_by_block_dashboard.py`
+  into `scripts/thingsboard_soil_block_dashboard_generation.py` and
+  `scripts/thingsboard_soil_block_dashboard_layout.py`, reducing the owner script to 195 lines
+  while keeping the focused soil dashboard regression green.
+
+- **Split enrichment workbook and KMZ helper modules**: Extracted the inventory/XLSX and
+  placemark/SE0X helper blocks from `scripts/enrich_sensor_sheet.py` into
+  `scripts/enrich_sensor_sheet_inventory.py` and `scripts/enrich_sensor_sheet_kmz.py`, reducing
+  the owner script to 479 lines while keeping the enrichment behavior unchanged and
+  revalidating the focused enrichment regression.
+
+- **Split grouped metric dashboard generation helpers**: Extracted the block/slope widget
+  generation and grouped-layout logic from
+  `scripts/generate_soil_matric_co2_by_block_slope_dashboard.py` into
+  `scripts/thingsboard_metric_dashboard_generation.py` and
+  `scripts/thingsboard_grouped_layout_helpers.py`, reducing the owner script to 287 lines while
+  keeping the generated dashboard behavior unchanged and revalidating the focused dashboard
+  regression.
+
+- **Completed live code-quality audit sweep**: Closed the repo-root
+  fallback/legacy/compatibility audit after reducing remaining broad-scan matches to
+  intentionally historical docs/changelog entries, removed-behavior guard tests, and benign
+  domain terminology.
+
+- **Renamed final Nerfstudio console-script wording**: Replaced the last live `shell shims`
+  comment in `splat/images/splat-trainer/nerfstudio_helpers.sh` with current console-script
+  terminology, kept behavior unchanged, and revalidated the helper with a focused shell syntax
+  check.
+
+- **Clarified Nerfstudio checkpoint flag resolver contract**: Documented in
+  `splat/images/splat-trainer/run_train.sh`,
+  `splat/images/splat-trainer/nerfstudio_helpers.sh`, and `splat/README.md` that the checkpoint
+  flag probe remains intentional support for overrideable `NERFSTUDIO_GIT_REF` builds, kept the
+  runtime behavior unchanged, and revalidated the focused checkpoint helper regression plus
+  shell syntax checks.
+
+- **Renamed dashboard layout-template field**: Replaced the remaining `fallback_layout_path`
+  naming in `scripts/generate_soil_matric_co2_by_block_slope_dashboard.py` with the current
+  `layout_template_path` contract, kept the generated layout selection behavior unchanged, and
+  revalidated the focused dashboard regression.
+
+- **Renamed shared shell standalone/bootstrap wording**: Replaced the remaining generic
+  `fallback` comment wording in `scripts/push_image_from_pod.sh` and `splat/scripts/common.sh`
+  with current standalone/bootstrap terminology, kept behavior unchanged, and revalidated the
+  touched shell surfaces with focused syntax checks.
+
+- **Clarified storage macOS unmount recovery wording**: Updated the remaining macOS unmount
+  comments in `storage/scripts/unmount_s3_local.sh` and `storage/macos/run-cephfs-mount.sh` to
+  describe the current secondary recovery paths without `fallback` wording, kept behavior
+  unchanged, and revalidated the touched shell surfaces with focused syntax checks.
+
+- **Renamed Nerfstudio alternate-entrypoint wording**: Replaced the remaining Python-module
+  `fallback` wording in `splat/images/splat-trainer/nerfstudio_helpers.sh` and the focused
+  helper regression with the current alternate-entrypoint contract, kept the dispatch behavior
+  unchanged, and revalidated the helper entrypoint regression plus a shell syntax check.
+
+- **Renamed splat S3 build-context mode wording**: Replaced the remaining generic `fallback`
+  wording around the supported `BUILD_CONTEXT_SOURCE=s3` path in
+  `splat/images/build_images_in_k8s.sh`, `splat/README.md`, and `splat/scripts/README.md`, kept
+  the behavior unchanged, and revalidated the touched shell surface with a focused syntax
+  check.
+
+- **Renamed InfluxDB Basic-auth bootstrap mode**: Replaced the shared InfluxDB helper's vague
+  `basic` auth-mode label with the current `basic-bootstrap` contract, updated the inventory
+  and variables probes plus `scripts/README.md` to describe the username/password path as a
+  Basic-auth session bootstrap, and revalidated the focused dashboard probe regression.
+
+- **Clarified remaining map-ingestion defaulting docstrings**: Updated the last map-ingestion
+  docstrings that still described current defaulting behavior as `fallback`, kept ingestion
+  behavior unchanged, and revalidated the focused map-ingestion regression.
+
+- **Renamed sorter derived-assignment source field**: Replaced the vague `inferred_from` naming
+  in the sorter `FileAssignment` model and owner helpers with the current `derived_from_file`
+  contract, kept the direct-versus-derived assignment accounting unchanged, and revalidated the
+  focused sorter reporting and seam-detection regressions.
+
+- **Renamed dashboard default-layout helper**: Replaced the remaining
+  `fallback_layout_positions` naming in
+  `scripts/generate_soil_matric_co2_by_block_slope_dashboard.py` with the current
+  `default_layout_positions` contract, kept the layout behavior unchanged when exact template
+  titles are unavailable, and revalidated the focused dashboard regression.
+
+- **Renamed shared malformed-KML helper module**: Replaced `scripts/kml_fallback.py` with the
+  current `scripts/kml_text_helpers.py` surface, updated the KMZ scripts and leftover
+  regex-parsing docstrings to the new naming, and revalidated the focused KMZ regression files.
+
+- **Renamed sorter default-date flow**: Replaced the remaining `fallback_date` naming across
+  the sorter orchestration and set-date resolution helpers with the current `default_date`
+  contract, clarified in `scripts/ihv_sorter/README.md` that the requested report date is used
+  only when no stronger date evidence exists, and revalidated the focused sorter reporting
+  regression.
+
+- **Renamed enrichment regex placemark parser**: Replaced the internal
+  `parse_point_placemarks_fallback` helper in `scripts/enrich_sensor_sheet.py` with the more
+  specific `parse_point_placemarks_regex` name, kept the XML-then-regex KMZ loading behavior
+  unchanged, and revalidated the focused enrichment regression.
+
+- **Renamed KMZ normalizer field-selection helpers**: Replaced the remaining internal
+  `fallback_block` and `fallback_label` names in `scripts/normalize_ihv_kmz.py` with current
+  `resolve_*` field-selection helpers, aligned `scripts/README.md` with the best-available
+  block/label contract, and revalidated the focused KMZ normalizer regression.
+
+- **Removed absolute workspace prefixes from i360 sample dumps**: Normalized the maintained
+  `GIS/field_capture/metadata_dumps/` samples and derived `metadata/I360_EMBEDDED.csv` table to
+  the repo-relative canonical `splat/s3-mount/ihv-cenic/...` naming, updated the owning
+  field-capture README, and added focused regression coverage for the field-capture helper's
+  filename-based duration parsing.
+
+- **Removed hardcoded workspace roots from subprocess-helper tests**: Replaced the fixed
+  `/Users/josephording/Downloads/ihv/.../common.sh` references in
+  `tests/test_subprocess_helpers.py` with one repo-relative shared path constant and
+  revalidated the focused subprocess-helper regression file.
+
+- **Standardized i360 embedded-table owner paths**: Removed the hardcoded repo-root and stale
+  repo-root output path from `scripts/ihv_sorter/build_i360_embedded_table.py`, kept the
+  checked-in `metadata/I360_EMBEDDED.csv` table and `GIS/field_capture/metadata_dumps/` samples
+  on the canonical local `ihv-cenic` mount naming, updated the owning READMEs, and added
+  focused regression coverage for the builder path contract.
+
+- **Clarified ThingsBoard stale-key cleanup contract**: Renamed the remaining
+  `sync_thingsboard_device_blocks.py` delete-key surface away from generic `legacy` wording,
+  documented that it persists only to clear stale pre-canonical device metadata until a live
+  fleet sweep proves those keys are gone, updated `scripts/README.md`, and revalidated the
+  focused sync regression.
+
+- **Removed sorter unsorted-root bucket aliases**: Dropped the stale
+  `splat/s3-mount/ordingj-bucket` and `splat/s3-mount/bucket` default probes from
+  `scripts/ihv_sorter/runtime.py`, kept local default discovery on the canonical home mount
+  then repo-local `ihv-cenic` mount order, updated `scripts/ihv_sorter/README.md`, and added
+  focused runtime regression coverage for the remaining path selection behavior.
+
+- **Removed sorter Homebrew exiftool fallback**: Dropped the hardcoded
+  `/opt/homebrew/bin/exiftool` probe from `scripts/ihv_sorter/runtime.py`, kept local sorter
+  runs on the explicit `--exiftool` or `PATH` contract with sidecar-only fallback when the tool
+  is unavailable, updated `scripts/ihv_sorter/README.md`, and added focused runtime regression
+  coverage for the resolver behavior.
+
+- **Removed stale map planning references to the old sorted root**: Updated `map/TODO.md` to
+  describe the canonical `s3://ihv-cenic/IHV_UPLOAD/_sorted_data/BLOCKS/` scan root and
+  `BLOCKS/...` sorted-path examples, and left the remaining parent-root wording confined to
+  historical changelog entries.
+
+- **Standardized sorted-media scan root and relative-path parsing**: Narrowed the maintained
+  sorted-media scan default to `s3://ihv-cenic/IHV_UPLOAD/_sorted_data/BLOCKS/`, updated the
+  map-ingestion runbook/examples plus focused fixtures to the current root-relative
+  `relative_set_path` contract, removed the legacy `BLOCKS/...` parser shim from
+  `map/ingestion/sorted_paths.py`, and revalidated the focused map-ingestion regression suite.
+
+- **Centralized ThingsBoard entity ID normalization**: Moved the remaining nested-or-flat
+  ThingsBoard entity-ID handling in the inventory and telemetry paths onto one shared helper in
+  `scripts/thingsboard_inventory.py`, removed the stale inline dashboard, user, and device ID
+  extraction sites, and revalidated the focused dashboard variable plus device-map regression
+  suites.
+
+- **Removed dead PyYAML loader fallbacks**: Switched the maintained splat YAML loaders to
+  direct PyYAML imports that match the repo's required dependencies, removed the old
+  missing-install fallback path and obfuscated import, and revalidated the focused scene-config
+  and YAML-env regression files.
+
+- **Removed legacy ThingsBoard dashboard field fallbacks**: Tightened
+  `scripts/thingsboard_variables.py` to honor only the canonical `title` and `entityAliasId`
+  fields when summarizing dashboards, added focused regression coverage for the canonical-only
+  contract, and revalidated the dashboard variable probe suite.
+
+- **Removed legacy raw rclone mount option passthrough**: Dropped the unused
+  `RCLONE_IMPORT_OPTS` and `RCLONE_EXPORT_OPTS` escape hatches from the local S3 mount helper,
+  deleted their config surface, and revalidated the operator-facing mount entrypoint with
+  focused shell syntax and `--help` checks.
+
+- **Removed legacy local S3 s3fs backend**: Standardized `storage/scripts/mount_s3_local.sh` on
+  the maintained rclone path, deleted the obsolete `mount_s3_s3fs.sh` helper plus its config
+  surface, updated the storage runbooks, and revalidated the operator-facing entrypoint with
+  focused shell syntax and `--help` checks.
+
+- **Removed legacy GPS sidecar field aliases**: Tightened `map/ingestion/unsorted_intake.py` to
+  accept canonical `latitude` / `longitude` labels in CSV and text sidecars, kept GPX parsing
+  on its standard attribute names, and extended the focused map-ingestion regression to lock
+  that contract in place.
+
+- **Removed legacy ThingsBoard lat/lon compatibility aliases**: Stopped writing and reading the
+  old `lat` / `lon` SERVER_SCOPE aliases in the device block sync and enrichment flow, updated
+  the dashboard README to the canonical `latitude` / `longitude` contract, and revalidated the
+  focused sync and enrichment regressions plus the affected CLI entrypoints.
+
+- **Consolidated duplicated canonical coordinate formatting**: Extended the shared
+  `scripts/coordinate_parsing.py` helper to own canonical `lat=..., lon=...` formatting,
+  rewired the sensor enrichment and CSV location updater to use that contract, and added
+  focused regression coverage for the shared formatting path.
+
+- **Consolidated duplicated InfluxDB measurement-name loading**: Added a shared measurement
+  query helper to `scripts/influxdb_common.py`, rewired the InfluxDB inventory and variables
+  probes to use that contract, and added focused regression coverage to keep the two probes
+  aligned.
+
+- **Consolidated duplicated soil dashboard block-grouping helpers**: Added a shared helper
+  module for soil dashboard block-group mapping and label trimming, rewired the current soil
+  dashboard generators to that contract, and added focused regression coverage to keep the two
+  generators aligned.
+
+- **Consolidated duplicated ThingsBoard live-device loading**: Added a shared live-device
+  attribute record loader to `scripts/thingsboard_telemetry_keys.py`, rewired the device-map
+  and sensor enrichment loaders to project from that shared contract, and revalidated the
+  focused device-map regression plus the affected CLI entrypoints.
+
+- **Consolidated duplicated canonical coordinate parsing**: Added a shared canonical
+  `lat=..., lon=...` parser in `scripts/coordinate_parsing.py`, rewired the device-map, sensor
+  enrichment, and sensor comparison scripts to use that helper, and added focused regression
+  coverage to keep the coordinate consumers aligned.
+
+- **Consolidated duplicated ThingsBoard dashboard session loading**: Added a shared
+  authenticated dashboard session loader to `scripts/thingsboard_inventory.py`, rewired the
+  dashboard import, export, inventory, replace, and variables scripts to use that session
+  contract, and added focused regression coverage for the shared import and variables flows.
+
+- **Consolidated duplicated ThingsBoard dashboard ID and fetch helpers**: Moved the shared
+  dashboard ID extraction and fetch-by-ID helpers into `scripts/thingsboard_inventory.py`,
+  rewired the dashboard import, variables, export, and replace scripts to that owner, and
+  revalidated the focused dashboard regressions plus the affected CLI entrypoints.
+
+- **Consolidated duplicated paged ThingsBoard dashboard loading**: Extended the shared
+  dashboard page loader in `scripts/thingsboard_inventory.py` to accept an explicit page,
+  rewired `scripts/thingsboard_import_dashboard.py` to use that shared helper, and added
+  focused regression coverage for the pagination contract.
+
+- **Consolidated duplicated ThingsBoard dashboard page loading**: Reused the shared
+  `fetch_dashboards` helper from `scripts/thingsboard_inventory.py` inside
+  `scripts/thingsboard_variables.py`, removed the duplicate page-fetch logic, and added focused
+  regression coverage for the shared wrapper contract.
+
+- **Consolidated duplicated dashboard JSON loading**: Reused `scripts/json_helpers.py` for the
+  ThingsBoard dashboard import, compare, and replace scripts, removed the duplicated local
+  `load_dashboard` helpers, and revalidated the focused dashboard import/compare tests plus the
+  CLI entrypoints.
+
+- **Consolidated duplicated ThingsBoard device-info session loading**: Added a shared
+  authenticated device-info session helper to `scripts/thingsboard_telemetry_keys.py`, updated
+  the device-map, enrichment, sync, and telemetry inventory flows to use the shared session
+  contract, and added focused regression coverage for the loader wrappers.
+
+- **Consolidated duplicated KMZ archive rewrite flow**: Added `scripts/kmz_io.py` as the shared
+  owner for rewriting `doc.kml` inside ElementTree-based KMZ helpers, updated the KMZ
+  normalizer, block-label generator, and presentation organizer to use the shared archive
+  rewrite contract, and revalidated their focused regression suites.
+
+- **Consolidated duplicated KMZ photo-description detection**: Moved the shared inline-image
+  description predicate into `scripts/kml_fallback.py`, updated the XML-tree and minidom KMZ
+  helpers to use the shared contract, and added focused regression coverage to keep both KMZ
+  scripts aligned.
+
+- **Consolidated duplicated ThingsBoard device-attribute fetching**: Moved the shared
+  server-scope attribute fetch loop into `scripts/thingsboard_telemetry_keys.py`, updated the
+  device-map and enrichment scripts to use thin wrappers around the shared attribute contract,
+  and added focused regression coverage for the wrapper key-selection behavior.
+
+- **Consolidated duplicated ThingsBoard dashboard template helpers**: Added
+  `scripts/thingsboard_dashboard_helpers.py` as the shared owner for extracting the first
+  widget, layout, datasource, and datakey from template dashboard payloads, updated both
+  dashboard generators to use the shared template contract, and added focused regression
+  coverage to keep both generators aligned.
+
+- **Consolidated duplicated GIS/KMZ text normalizers**: Added `scripts/text_normalization.py`
+  as the shared owner for whitespace collapsing and EUI-hint normalization, updated the current
+  device-map and KMZ helper scripts to use the shared text contract, and added focused
+  regression coverage to keep the device-map and enrichment flows aligned.
+
+- **Consolidated duplicated SE0X KMZ naming helpers**: Added `scripts/se0x_names.py` as the
+  shared owner for SE0X KMZ name normalization plus parent/sensor extraction, updated
+  `scripts/normalize_ihv_kmz.py` and `scripts/enrich_sensor_sheet.py` to use the shared naming
+  contract, and added focused regression coverage to keep both KMZ scripts aligned.
+
+- **Consolidated duplicated InfluxDB helper logic**: Added `scripts/influxdb_common.py` as the
+  shared owner for the InfluxDB config loading, placeholder detection, auth-header, session,
+  TLS, Flux-query, and annotated-CSV parsing helpers, updated `scripts/influxdb_inventory.py`
+  and `scripts/influxdb_variables.py` to use the shared module, and extended
+  `tests/test_dashboard_variable_probes.py` to lock the shared auth/config contract.
+
+- **Consolidated duplicated service URL normalizers**: Added `scripts/service_urls.py` as the
+  shared owner for ThingsBoard and InfluxDB base-URL normalization, updated the current
+  inventory, dashboard, and device-map callsites to use the shared service-specific helpers
+  directly, and added focused regression coverage in `tests/test_dashboard_variable_probes.py`.
+
+- **Consolidated duplicated KMZ helper logic**: Extracted the shared placemark fallback, KML
+  text-cleaning, fix-quality, and description-EUI helpers into `scripts/kml_fallback.py`,
+  updated `scripts/normalize_ihv_kmz.py` and `scripts/enrich_sensor_sheet.py` to use the shared
+  module without breaking direct CLI execution, and revalidated both scripts with their focused
+  regression suites.
+
+- **Removed the splat raw-run job-name compatibility fallback**: Simplified
+  `splat/scripts/verify_run.sh` and `splat/scripts/cleanup_scene.sh` to use only the shared
+  bounded job names from the current submit flow, updated
+  `tests/test_splat_job_name_refactors.py` to assert the bounded-name-only contract, refreshed
+  `splat/scripts/README.md`, and recorded the code-quality audit slice in `TODO.md`.
+
+- **Removed the last stale tmp helper and closed the tmp audit**: Deleted
+  `tmp/update_thingsboard_kmz.py` after confirming the current GIS tree no longer contains
+  `GIS/Thingsboard.kmz`, marked the tmp cleanup task complete in `TODO.md`, and updated the tmp
+  inventory so no intentionally retained checked-in top-level tmp helpers remain.
+
+- **Removed redundant tmp PVC inspection manifests in favor of the checked-in splat debug
+  pod**: Pointed the tmp/splat docs at `splat/k8s/jobs/debug/debug-pvc.pod.yaml` for manual PVC
+  inspection and cleanup, then dropped the dated tmp-only PVC inspection pod copies.
+
+- **Dropped the stale tmp sort-unsorted patch payload**: Removed the one-off
+  `sort_unsorted_configmap_patch.json` artifact after confirming the maintained sorter source
+  is already owned by `scripts/ihv_sorter/sort_unsorted_media_by_block.py` and no tracked code
+  or docs still depended on the copied patch body.
+
+- **Purged stale tmp trainer rerun wrappers from the April 2026 replay**: Removed the
+  run-specific `20260403-230752` trainer shell wrappers and pod manifests after confirming the
+  supported owner paths remain `splat/images/build_images_in_k8s.sh` and
+  `splat/scripts/submit_scene.sh`, and updated `tmp/README.md` plus the root TODO tracker to
+  reflect that those dated rerun helpers should not be kept once the incident is over.
+
+- **Removed the dated tmp coverage helper**: Deleted `tmp/run_changed_coverage_apr13.sh` after
+  confirming it was only a scratch reference and not the owner path for any supported coverage
+  workflow, then updated `tmp/README.md` and the root TODO tracker to match.
+
+- **Removed the hardcoded tmp registry-auth repro pair**: Deleted
+  `tmp/decode_registry_token.py` and `tmp/test_registry_push_scope.py` after confirming the
+  maintained diagnostics already live under `scripts/dev/check_registry_access.py` and
+  `scripts/dev/gitlab_registry_diagnose.py`, then updated the tmp inventory and root TODO
+  tracker to point only at those owner-owned scripts.
+
+- **Dropped the remaining H4 and splat debug tmp incident files**: Removed the hardcoded H4
+  probe scripts and the dated splat debug manifests after confirming they had no tracked
+  references and only captured prior investigations, leaving `tmp/` down to the intentionally
+  retained `update_thingsboard_kmz.py` scratch helper.
+
+- **Pruned rebuildable tmp build-context leftovers and refreshed the scratch inventory**:
+  Removed the local `colmap-*` / `splat-colmap-buildctx` extracted build-context directories
+  plus the superseded `tmp/kaniko-build-nerfstudio-jupyterhub.yaml` placeholder, and updated
+  `tmp/README.md` so the remaining ignored JSON/text snapshot artifacts are explicitly
+  documented as scratch-only investigation outputs.
+
+- **Promoted the reusable map GIS import pod out of tmp/**: Added
+  `map/k8s/map-gis-import-pod.yaml`, documented the manual GDAL import/inspection flow in
+  `map/README.md`, and updated `tmp/README.md` plus the root TODO tracker so that reusable map
+  cluster manifests no longer live only in scratch space.
+
+- **Purged generated tmp snapshot outputs after documenting the retention rule**: Replaced the
+  file-by-file tmp inventory note with a generic delete-vs-regenerate rule for scratch text and
+  JSON outputs, then removed the stale local coverage, build/deploy, storage, and inventory
+  snapshot artifacts that were only preserved as investigation outputs.
+
+- **Promoted the notebook PVC staging payload out of tmp/**: Moved the checked-in sample PVC
+  staging database into `notebooks/pvc_stage/`, added a folder README, and updated the notebook
+  CephFS copy workflow docs to stage that sample under `notebooks/` instead of `tmp/`.
+
+- **Promoted the GIS field-capture planning assets out of tmp/**: Moved the planning helper,
+  checked-in KML/cache inputs, metadata dumps, and roundtrip validation artifacts into
+  `GIS/field_capture/`, repointed the shared i360 metadata table builder at the new metadata
+  location, refreshed the GIS/tmp docs to point at the new ownership, and re-ran the planning
+  helper against its new canonical path.
+
+- **Promoted reusable storage and notebook manifests out of tmp/**: Moved the one-time CephFS
+  seed job and S3 mirror probe into `storage/k8s/`, moved the nerfstudio JupyterHub image env
+  check Pod into `notebooks/k8s/`, and updated the storage/notebook/tmp docs so those
+  maintained manifests are no longer hidden under `tmp/`.
+
+- **Promoted the nerfstudio notebook generator out of tmp/**: Moved the standalone notebook
+  authoring helper into `notebooks/gen_nerfstudio_notebook.py` so the notebook subtree now owns
+  both the tracked `nerfstudio_standalone_workflow.ipynb` asset and the generator that rewrites
+  it, and updated the notebook/tmp docs to point at the new canonical location.
+
+- **Promoted durable dashboard JSON artifacts out of tmp/**: Moved the redacted live
+  ThingsBoard and InfluxDB inventory JSONs plus the grouped-dashboard template inputs into the
+  `dashboard/thingsboard/` and `dashboard/influxdb/` subtrees, grouped the tracked ThingsBoard
+  live-vs-import comparison snapshots under `dashboard/thingsboard/reconciliation/`, repointed
+  the grouped dashboard generators at the new canonical inputs, and updated the dashboard/tmp
+  docs so the remaining `tmp/` JSONs are limited to non-dashboard scratch workflows.
+
+- **Promoted completed storage migration docs out of tmp/**: Moved the finished
+  `local → S3 → CephFS` migration plan and cutover runbook into `storage/`, updated the
+  storage/tmp documentation to point at those canonical locations, removed the stale
+  `Iron-Horse.qgs` and `terminal-test.txt` leftovers from `tmp/`, and documented the remaining
+  scratch-only dashboard/KML artifact families that intentionally still live under `tmp/`.
+
+- **Shared the dashboard JSON-object loader across generator scripts**: Added
+  `scripts/json_helpers.py`, switched `scripts/generate_device_health_dashboard.py`,
+  `scripts/generate_soil_sensors_by_block_dashboard.py`, and
+  `scripts/generate_soil_matric_co2_by_block_slope_dashboard.py` onto the shared
+  `load_json_object` helper with a direct-script import fallback, added focused unit coverage
+  in `tests/test_json_helpers.py`, kept the two dashboard generator regression files green, and
+  verified direct `--help` execution for the device-health entrypoint.
+
+- **Maintained the tmp-script audit tracker while verifying the remaining scratch inventory**:
+  Confirmed that `tmp/README.md` documents every remaining top-level `tmp/*.py` and `tmp/*.sh`
+  helper, before the later GIS field-capture promotion narrowed the checked-in `tmp/` contents
+  to staging directories, scratch exports, and incident-specific helpers.
+
+- **Generalized the shared failure-log persistence helper**: Updated
+  `scripts/job_failure_logging_common.sh` so `persist_k8s_failure_logs_if_enabled` now handles
+  arbitrary resource types, then switched `scripts/check_job.sh`, `scripts/wait_job.sh`, and
+  `mcp/scripts/validate_mcp_restart_cronjob.sh` onto that single env-gated helper path.
+  Existing failure-log regressions for the job helpers and the MCP validator stayed green.
+
+- **Shared the job-helper CLI preflight**: Moved `require_cmd` into
+  `scripts/job_failure_logging_common.sh`, switched `scripts/wait_job.sh` and
+  `mcp/scripts/validate_mcp_restart_cronjob.sh` onto the shared command check, and added the
+  same deterministic `kubectl` preflight to `scripts/check_job.sh`. Added direct regression
+  coverage in `tests/test_job_failure_logging_common.py`.
+
+- **Shared the sort-unsorted defaults and repo path setup**: Added
+  `sort_unsorted_load_common_env_defaults` and `sort_unsorted_resolve_repo_paths` to
+  `mcp/scripts/sort_unsorted_common.sh` so `mcp/scripts/install_sort_unsorted_cronjob.sh` and
+  `scripts/trigger_sort_unsorted_job.sh` stop duplicating the same runtime defaults and
+  checked-in path resolution before staging and rendering their manifests. The focused
+  subprocess coverage in `tests/test_sort_unsorted_launch_scripts.py` stayed green.
+
+- **Shared the sort-unsorted CLI preflight**: Added `sort_unsorted_require_cmd` to
+  `mcp/scripts/sort_unsorted_common.sh` so `mcp/scripts/install_sort_unsorted_cronjob.sh` and
+  `scripts/trigger_sort_unsorted_job.sh` both fail fast on a missing local `kubectl`
+  dependency. Added focused missing-`kubectl` coverage to
+  `tests/test_sort_unsorted_launch_scripts.py`.
+
+- **Shared the sort-unsorted wrapper setup path**: Added
+  `sort_unsorted_prepare_manifest_assets` to `mcp/scripts/sort_unsorted_common.sh` so
+  `mcp/scripts/install_sort_unsorted_cronjob.sh` and `scripts/trigger_sort_unsorted_job.sh`
+  both reuse the same asset validation, ConfigMap staging, and common template-argument setup
+  before rendering their manifests. Added focused failure coverage in
+  `tests/test_sort_unsorted_launch_scripts.py` so the manual trigger now stops immediately when
+  ConfigMap staging fails.
+
+- **Shared the single-bucket storage Job wrapper path**: Added `run_single_bucket_storage_job`
+  to `storage/scripts/common.sh` so `storage/scripts/create_s3_bucket.sh` and
+  `storage/scripts/set_public_read_policy.sh` both reuse the same blocking single-bucket job
+  flow. The focused wrapper regression in `tests/test_set_public_read_policy.py` stayed green
+  across both callers.
+
+- **Shared the sorter manifest placeholder/value bundle**: Added
+  `sort_unsorted_build_common_template_args` to `mcp/scripts/sort_unsorted_common.sh` so
+  `mcp/scripts/install_sort_unsorted_cronjob.sh` and `scripts/trigger_sort_unsorted_job.sh`
+  both reuse the same shared template argument array before rendering their manifests. The
+  focused subprocess coverage in `tests/test_sort_unsorted_launch_scripts.py` stayed green
+  across both callers.
+
+- **Shared the sorter asset ConfigMap staging path**: Added `sort_unsorted_stage_configmap` to
+  `mcp/scripts/sort_unsorted_common.sh` so `mcp/scripts/install_sort_unsorted_cronjob.sh` and
+  `scripts/trigger_sort_unsorted_job.sh` both reuse the same create-vs-idempotent-apply
+  ConfigMap staging flow while the focused subprocess coverage in
+  `tests/test_sort_unsorted_launch_scripts.py` stays green.
+
+- **Shared the sorter manifest render/apply path**: Added
+  `sort_unsorted_apply_rendered_manifest` to `mcp/scripts/sort_unsorted_common.sh` so
+  `mcp/scripts/install_sort_unsorted_cronjob.sh` and `scripts/trigger_sort_unsorted_job.sh`
+  both reuse the same placeholder rendering and `kubectl apply` flow. Added focused subprocess
+  coverage in `tests/test_sort_unsorted_launch_scripts.py` for the CronJob installer and the
+  manual Job trigger.
+
+- **Shared the manual CronJob trigger path across storage and MCP scripts**: Added
+  `scripts/cronjob_manual_trigger_common.sh` so `storage/scripts/trigger_s3_to_cephfs_now.sh`
+  and `mcp/scripts/validate_mcp_restart_cronjob.sh` both reuse the same bounded manual-Job
+  naming and `kubectl create job --from=cronjob/...` flow. Added focused regression coverage in
+  `tests/test_manual_cronjob_trigger.py` and kept the existing MCP validator logging regression
+  green through the refactor.
+
+- **Shared the bounded storage Job submission spine**: Added `storage/scripts/common.sh` so
+  `storage/scripts/create_s3_bucket.sh`, `storage/scripts/copy_s3_bucket.sh`, and
+  `storage/scripts/set_public_read_policy.sh` all reuse the same storage-config load,
+  bounded-run-token allocation, and rendered-Job submission path. Expanded
+  `tests/test_set_public_read_policy.py` to lock the create, copy, and public-read wrapper call
+  shapes against the shared helper.
+
+- **Fixed the storage public-read policy wrapper after wait-mode cleanup**: Updated
+  `storage/scripts/set_public_read_policy.sh` to use the supported blocking wait mode instead
+  of the removed `fallback` mode from `splat/scripts/common.sh`, and added focused wrapper
+  coverage in `tests/test_set_public_read_policy.py` for the confirmation path and submit call.
+
+- **Shared the repeated job failure-triage command bundles**: Added
+  `print_k8s_job_failure_diagnostics` to `scripts/job_failure_logging_common.sh`, switched the
+  failure and timeout paths in `scripts/check_job.sh` and `scripts/wait_job.sh` to the shared
+  helper, and added focused coverage in `tests/test_job_failure_logging_common.py` while
+  keeping the existing failure-log persistence regressions green.
+
+- **Shared the duplicated job failure-log persistence glue**: Added
+  `scripts/job_failure_logging_common.sh`, switched `scripts/check_job.sh` and
+  `scripts/wait_job.sh` to the shared helper, and kept the existing failure-log regressions in
+  `tests/test_check_job_failure_logging.py` and `tests/test_wait_job_failure_logging.py` green
+  through the refactor.
+
+- **Shared the scene/storage optional YAML config load path and repaired the loader**:
+  Simplified `splat/scripts/load_yaml_env.sh` by repairing its embedded Python loader and
+  adding `load_yaml_env_if_present`, switched `splat/scripts/scene_env.sh` and
+  `splat/scripts/storage_env.sh` to the shared optional-load helper, and added focused
+  regressions in `tests/test_load_yaml_env.py` for both structured-value imports and missing
+  optional config warnings.
+
+- **Collapsed repeated GPU preflight diagnostics handling**: Simplified
+  `splat/scripts/scene_gpu_preflight.sh` by extracting one
+  `print_gpu_preflight_job_diagnostics` helper for the repeated failure and timeout reporting
+  paths, and added focused shell regressions in `tests/test_scene_gpu_preflight.py` for both
+  the helper and the failure path that uses it.
+
+- **Extracted a shared rendered-manifest apply helper for splat scripts**: Added
+  `apply_rendered_k8s_manifest` to `splat/scripts/common.sh`, switched
+  `splat/scripts/upload_buildctx_from_archive.sh` and
+  `splat/scripts/expose_nerfstudio_viewer.sh` to the shared render/apply/cleanup flow, and
+  extended `tests/test_splat_common_k8s_helpers.py` with focused regression coverage for the
+  new helper.
+
+- **Shared the submit-scene placeholder renderer and repaired YAML config loading**: Simplified
+  `splat/scripts/submit_scene.sh` by replacing its manual placeholder `sed` arrays with the
+  shared `render_placeholder_template` helper from `splat/scripts/common.sh` while preserving
+  the existing Perl multiline block rendering, fixed the missing-file branch syntax bug in
+  `splat/scripts/load_yaml_env.sh`, and added focused render regressions in
+  `tests/test_submit_scene_rendering.py` for both local and server manifest paths.
+
+- **Collapsed the overlapping splat build-context upload entrypoints**: Simplified
+  `splat/scripts/upload_splat_buildctx.sh` to only create the local `splat/` archive and then
+  delegate the shared upload flow to `splat/scripts/upload_buildctx_from_archive.sh`, keeping
+  the ConfigMap render/apply/wait logic in one place and adding focused subprocess coverage in
+  `tests/test_splat_buildctx_upload_scripts.py`.
+
+- **Extracted shared ConfigMap and rerun Job helpers for splat submit scripts**: Simplified
+  `splat/scripts/common.sh` by adding shared ConfigMap-apply and idempotent Job-deletion
+  helpers, switched `splat/scripts/submit_nerfstudio_job.sh`,
+  `splat/scripts/submit_nerfstudio_viewer_job.sh`, `splat/scripts/upload_splat_buildctx.sh`,
+  and `splat/scripts/upload_buildctx_from_archive.sh` to the shared path, and added focused
+  shell regression coverage in `tests/test_splat_common_k8s_helpers.py`.
+
+- **Fixed and simplified Nerfstudio checkpoint-flag detection**: Moved the `ns-train --help`
+  parsing in `splat/images/splat-trainer/run_train.sh` onto a shared helper in
+  `splat/images/splat-trainer/nerfstudio_helpers.sh`, fixed the substring-matching bug that
+  could misread `--logging.steps-per-save` as `--steps-per-save`, and added focused regression
+  coverage in `tests/test_nerfstudio_checkpoint_args.py` for the supported help-output shapes.
+
+- **Removed the local splat registry-alias compatibility layer**: Simplified
+  `splat/images/build_push.sh` to use only `REGISTRY_*` variables plus optional
+  `REGISTRY_HOST`, updated the local build helper docs in `splat/README.md`, and added focused
+  subprocess coverage in `tests/test_splat_build_push.py` for both the supported env contract
+  and explicit rejection of the removed `SPLAT_REGISTRY_REPO` alias.
+
+- **Collapsed duplicated Nerfstudio entrypoint dispatch logic**: Simplified
+  `splat/images/splat-trainer/nerfstudio_helpers.sh` so `ns_process_data`, `ns_train`,
+  `ns_export`, and `ns_render` all share one console-script-or-module dispatch helper, and
+  added focused shell regression coverage in `tests/test_nerfstudio_helpers_entrypoints.py`
+  across both the preferred CLI path and the retained Python-module fallback.
+
+- **Removed the dead Nerfstudio runner helper fallback**: Simplified
+  `splat/scripts/run_nerfstudio_standalone.sh` to require the sibling helper assets already
+  packaged beside the runner by `splat/scripts/submit_nerfstudio_job.sh`, aligned the
+  `shellcheck` hints with that layout, and added focused subprocess coverage in
+  `tests/test_run_nerfstudio_standalone_assets.py` for both the retained sibling-asset path and
+  explicit rejection of the removed `../images/splat-trainer` fallback.
+
+- **Removed the dead splat wait-helper relocation shim**: Simplified `splat/scripts/common.sh`
+  and `splat/images/build_images_in_k8s.sh` to resolve the shared Job waiter directly from the
+  live repo-level `scripts/wait_job.sh` path and extended
+  `tests/test_splat_common_wait_modes.py` to lock that resolution behavior in place.
+
+- **Simplified the COLMAP frame-extraction bootstrap path**: Removed the one-use CLI bootstrap
+  wrapper from `splat/scripts/extract_video_frames.py`, kept the subprocess-helper import
+  bootstrap-aware after `cli_bootstrap.py` mutates `sys.path`, and extended
+  `tests/test_splat_cli_bootstrap.py` so the shared bootstrap regression covers both checked-in
+  Python entrypoints.
+
+- **Removed the dead splat wait-mode fallback branch**: Simplified `splat/scripts/common.sh` to
+  support only `required|skip` wait modes in the shared job-wait helpers and added focused
+  regression coverage in `tests/test_splat_common_wait_modes.py` for the retained `skip` path
+  and explicit rejection of the removed `fallback` mode.
+
+- **Renamed the scene-config submit helper to match current behavior**: Replaced the stale
+  `splat/scripts/submit_scene_manifest.py` path with `splat/scripts/submit_scene_config.py`,
+  updated the focused tests and CLI-bootstrap coverage to load the new file, refreshed the
+  splat helper docs, and fixed the scratch coverage helper `tmp/run_changed_coverage_apr13.sh`
+  to use the current `splat/scripts/*.py` paths.
+
+- **Collapsed dead splat CLI bootstrap fallback**: Simplified `splat/scripts/cli_bootstrap.py`
+  to resolve `cli_utils.py` directly next to each calling script, removed the stale
+  repo-relocation shim, and added focused regressions in `tests/test_splat_cli_bootstrap.py` to
+  cover both repo-local and standalone sibling-helper loading.
+
+- **Removed dead submit-scene manifest compatibility code**: Simplified
+  `splat/scripts/submit_scene_config.py` to accept only checked-in scene YAML configs, fixed
+  its sibling `cli_bootstrap.py` and `submit_scene.sh` resolution, updated the helper docs, and
+  added focused regressions in `tests/test_submit_scene_config.py` for `SCENE_CONFIG_PATH`
+  submission and explicit legacy-payload rejection.
+
+- **Simplified splat job-name compatibility handling**: Removed duplicate bounded-name probes
+  from `splat/scripts/verify_run.sh`, collapsed the current cleanup targets in
+  `splat/scripts/cleanup_scene.sh` onto one shared prefix list, and added focused subprocess
+  regressions in `tests/test_splat_job_name_refactors.py` to cover the remaining historical
+  raw-run fallback path.
+
+- **Added S3-backed Kubernetes failure logging**: Added `scripts/persist_k8s_failure_logs.sh`
+  to capture pod/job/deployment triage bundles under
+  `s3://ihv-cenic/_logs/<resource-type>/<namespace>/<name>/<timestamp>/`, wired
+  `scripts/wait_job.sh` and `scripts/check_job.sh` to persist shared job failures
+  automatically, wired `mcp/scripts/validate_mcp_restart_cronjob.sh` to persist restart-job and
+  deployment rollout failures, and added focused regression coverage for each integration path.
+
+- **Completed the repo-wide tracked Python docstring sweep**: Swept `scripts/ihv_sorter/*.py`,
+  `scripts/enrich_sensor_sheet.py`, `scripts/generate_device_block_map.py`,
+  `scripts/add_block_labels_to_kmz.py`, `scripts/sync_thingsboard_device_blocks.py`,
+  `scripts/thingsboard_telemetry_keys.py`, `scripts/generate_device_health_dashboard.py`,
+  `splat/scripts/cli_utils.py`, and the focused regression files `tests/test_audit_cluster.py`,
+  `tests/test_gitlab_registry_v2_probe.py`, `tests/test_gps_seam_detection.py`,
+  `tests/test_sorter_reporting.py`, `tests/test_gps_sidecar.py`, and
+  `tests/test_map_ingestion.py`; the final AST sweep over tracked first-party Python files now
+  reports zero missing class/function docstrings outside excluded scratch/vendor trees.
+
+- **Added a dedicated macOS S3 mount installer**: Added `storage/macos/install_s3_mount.sh`,
+  taught `storage/macos/install.sh` to support `--only-s3-mount` and `--install-rclone`,
+  updated the S3 LaunchAgent guidance, and documented the narrow S3-only install flow in
+  `storage/README.md`.
+
+- **Promoted reusable registry v2 probe out of tmp**: Moved `tmp/probe_registry_v2.py` into
+  `scripts/dev/gitlab_registry_v2_probe.py`, replaced the hardcoded repo/tag with a real CLI,
+  kept the live push-secret Bearer-token exchange plus manifest/blob header trace, updated the
+  script/tmp docs, and added focused regression coverage for the v2 parsing and trace helpers.
+
+- **Deleted orphaned dated KMZ import helper from tmp**: Removed
+  `tmp/import_ihv_20260325_kmz.sh` because it only targeted the missing historical
+  `GIS/IHV 2026-03-25.kmz` asset, wrote into a dated hardcoded PostGIS table, and had no
+  remaining live docs or callsites.
+
+- **Promoted reusable cluster audit helper out of tmp**: Moved `tmp/audit_cluster.sh` into
+  `scripts/dev/audit_cluster.py`, replaced the raw `kubectl get` dump with computed UTC age and
+  `OLD` threshold reporting, added a real namespace/threshold CLI, updated the script/tmp docs,
+  and added focused regression coverage for row summarization and table rendering.
+
+- **Deleted stale tmp duplicate of promoted job-retry helper**: Removed `tmp/retry_k8s_job.py`
+  so the maintained `scripts/retry_k8s_job.py` entrypoint is the only remaining Kubernetes Job
+  retry helper on the live repo path.
+
+- **Deleted stale tmp duplicate of promoted registry probe**: Removed
+  `tmp/check_registry_access.py` so the maintained `scripts/dev/check_registry_access.py`
+  entrypoint is the only remaining registry-access helper on the live repo path.
+
+- **Deleted obsolete storage migration shell from tmp**: Removed `tmp/storage_migration.sh`
+  because it was a one-shot repo migration helper whose `git mv` source paths no longer exist,
+  so it now fails immediately and has no remaining live docs or callsites.
+
+- **Deleted orphaned H4 bucket inspection helper from tmp**: Removed `tmp/check_s3_bucket.sh`
+  because it was a hardcoded H4 bucket inspection script with no remaining live docs or
+  callsites, overlapped with the other incident-specific `check_h4_*` scratch helpers, and now
+  fails through a shared env loader before it reaches any reusable storage-diagnostic logic.
+
+- **Kept single-notebook Nerfstudio generator in tmp**: Audited
+  `tmp/gen_nerfstudio_notebook.py` and left it in `tmp/` because it is a notebook-authoring
+  helper for the single tracked `notebooks/nerfstudio_standalone_workflow.ipynb` asset rather
+  than a reusable operator utility. Updated the notebook and tmp runbooks to document that
+  current regeneration path.
+
+- **Promoted reusable prebuilt build-context uploader out of tmp**: Moved
+  `tmp/upload_buildctx_from_archive.sh` into `splat/scripts/upload_buildctx_from_archive.sh`,
+  added top-of-file usage comments, updated the splat/tmp scratch docs, and deleted the tmp
+  copy.
+
+- **Kept hardcoded registry push-scope repros in tmp**: Audited `tmp/decode_registry_token.py`
+  and `tmp/test_registry_push_scope.py` and left them in `tmp/` because they are live-secret,
+  single-repository incident repros. Reusable ongoing registry diagnostics remain
+  `scripts/dev/check_registry_access.py` and `scripts/dev/gitlab_registry_diagnose.py`.
+
+- **Promoted reusable dashboard variable and inventory probes out of tmp**: Moved
+  `tmp/thingsboard_variables.py`, `tmp/influxdb_variables.py`, and `tmp/influxdb_inventory.py`
+  into `scripts/`, updated the dashboard/scripts scratch docs, deleted the tmp copies, and
+  added focused regression coverage for the Markdown rendering and inventory-summary helpers.
+
+- **Promoted reusable ThingsBoard dashboard maintenance helpers out of tmp**: Moved
+  `tmp/thingsboard_import_dashboard.py`, `tmp/thingsboard_export_dashboard.py`,
+  `tmp/replace_thingsboard_dashboard.py`, and `tmp/compare_thingsboard_dashboard_exports.py`
+  into `scripts/`, updated the dashboard/scripts scratch docs, deleted the tmp copies,
+  re-pointed the existing import helper regression test, and added focused compare-helper
+  coverage for repo-controlled field diffs.
+
+- **Promoted reusable emoji checker into permanent dev tooling**: Moved `tmp/check_emojis.py`
+  into `scripts/dev/check_emojis.py`, added a reusable CLI with default ignore patterns for
+  intentional historical changelog references, updated the scripts/tmp scratch docs, deleted
+  the tmp copy, and added focused regression tests for the default and custom ignore-pattern
+  behavior.
+
+- **Deleted stale Sheet2 KMZ reconciler from tmp**: Removed `tmp/reconcile_sheet2_with_kmz.py`
+  because it only targeted the missing historical `GIS/IHV Sensors - Sheet2.csv` export and its
+  current-sheet reconciliation behavior is already covered by `scripts/enrich_sensor_sheet.py`
+  against `GIS/IHV Sensors.csv`.
+
+- **Promoted reusable KMZ presentation reorganizer out of tmp**: Moved
+  `tmp/reorganize_kmz_presentation.py` into `scripts/reorganize_kmz_presentation.py`, switched
+  its default input to the current canonical `GIS/IHV 2026-05-26.kmz` asset, updated the
+  GIS/scripts scratch docs, deleted the tmp copy, and added a focused regression test for
+  shared photo/marker folder promotion plus bright-green style recoloring.
+
+- **Promoted reusable KMZ block-label helper out of tmp**: Moved
+  `tmp/add_block_labels_to_kmz.py` into `scripts/add_block_labels_to_kmz.py`, switched its
+  defaults to the current canonical `GIS/IHV 2026-05-26.kmz` asset, updated the GIS/scripts
+  scratch docs, deleted the tmp copy, and added a focused regression test for manual anchor
+  placemark consumption and the canonical default path.
+
+- **Promoted reusable KMZ photo-organization helper out of tmp**: Moved
+  `tmp/organize_ihv_kmz_photos.py` into `scripts/organize_ihv_kmz_photos.py`, updated the
+  GIS/scripts scratch docs, deleted the tmp copy, and added a focused regression test for
+  grouping direct block photo placemarks into per-block photo folders.
+
+- **Promoted reusable ThingsBoard/GIS helpers out of tmp**: Moved
+  `tmp/thingsboard_inventory.py`, `tmp/thingsboard_telemetry_keys.py`,
+  `tmp/generate_device_block_map.py`, `tmp/sync_thingsboard_device_blocks.py`, and
+  `tmp/enrich_sensor_sheet.py` into `scripts/`, updated the dashboard/GIS/scripts scratch docs
+  and focused regression tests to the permanent paths, and kept the remaining tmp dashboard
+  utilities compatible by loading the promoted helpers through canonical package imports.
+
+- **Kept drone-schedule analysis helper in tmp pending decoupling**: Audited
+  `tmp/analyze_drone_schedule_inputs.py` and left it in `tmp/` because it still depends on
+  `tmp/IHV_doc.kml`, optional local i360 calibration reports under `tmp/`, and the scratch
+  `tmp/drone_schedule_inputs.json` cache consumed by the field-capture planning notes.
+
+- **Repaired scratch ThingsBoard KMZ updater after GIS helper promotion**: Updated
+  `tmp/update_thingsboard_kmz.py` to load the promoted GIS helpers from `scripts/` and verified
+  the repair with a direct `--help` run plus file-scoped diagnostics. The helper remains in
+  `tmp/` because it still rewrites the scratch `GIS/Thingsboard.kmz` export.
+
+- **Deleted superseded tmp COLMAP watcher**: Removed `tmp/watch_colmap.sh` now that
+  `scripts/check_job.sh --wait` fully covers the same job-polling workflow and no live docs or
+  callsites still referenced the scratch helper.
+
+- **Promoted reusable device-health dashboard generator out of tmp**: Moved
+  `tmp/generate_device_health_dashboard.py` into `scripts/generate_device_health_dashboard.py`
+  and updated the dashboard/scripts scratch docs to point at the permanent path.
+
+- **Promoted reusable dashboard generator scripts out of tmp**: Moved
+  `tmp/generate_soil_sensors_by_block_dashboard.py` and
+  `tmp/generate_soil_matric_co2_by_block_slope_dashboard.py` into `scripts/`, updated the
+  dashboard/scripts scratch docs, and re-pointed both focused regression tests.
+
+- **Promoted reusable GIS KMZ normalizer out of tmp**: Moved `tmp/normalize_ihv_kmz.py` into
+  `scripts/normalize_ihv_kmz.py`, updated the GIS/scripts scratch docs, and re-pointed the
+  focused regression test to the permanent path.
+
+- **Promoted reusable splat build-context helpers out of tmp**: Moved
+  `tmp/prepare_colmap_buildctx.sh` and `tmp/upload_splat_buildctx.sh` into `splat/scripts/`,
+  added top-of-file usage comments, and updated the scratch and splat docs to point at the new
+  permanent paths.
+
+- **Extended docstring coverage for KMZ normalization helper**: Added the missing top-level
+  function docstrings to `tmp/normalize_ihv_kmz.py`. Verified the slice with
+  `tests/test_normalize_ihv_kmz.py` and file-scoped diagnostics.
+
+- **Extended docstring coverage for sensor-sheet enrichment helper**: Added the missing
+  top-level function docstrings to `tmp/enrich_sensor_sheet.py`. Verified the slice with
+  `tests/test_enrich_sensor_sheet.py` and file-scoped diagnostics.
+
+- **Extended docstring coverage for device/block map generator helper**: Added the missing
+  top-level function docstrings to `tmp/generate_device_block_map.py`. Verified the slice with
+  `tests/test_generate_device_block_map.py` and file-scoped diagnostics.
+
+- **Extended docstring coverage for scratch variable probe helpers**: Added the missing
+  top-level function docstrings to `tmp/influxdb_variables.py` and
+  `tmp/thingsboard_variables.py`. Verified the slice with a narrow compile check and
+  file-scoped diagnostics.
+
+- **Extended docstring coverage for scratch inventory probe helpers**: Added the missing
+  top-level function docstrings to `tmp/influxdb_inventory.py` and
+  `tmp/thingsboard_inventory.py`, plus the local typing/EOF cleanup needed for a clean static
+  pass in the InfluxDB helper. Verified the slice with a narrow compile check and file-scoped
+  diagnostics.
+
+- **Extended docstring coverage for scratch retry and dashboard export helpers**: Added the
+  missing module/function docstrings to `tmp/retry_k8s_job.py` and
+  `tmp/thingsboard_export_dashboard.py`. Verified the slice with a narrow compile check and
+  file-scoped diagnostics, and deferred `tmp/gen_nerfstudio_notebook.py` because its existing
+  long-line diagnostics make it a larger cleanup task.
+
+- **Extended docstring coverage for scratch registry probe scripts**: Added the remaining
+  module/function docstrings to `tmp/decode_registry_token.py`, `tmp/probe_registry_v2.py`, and
+  `tmp/test_registry_push_scope.py`, and cleaned up local parsing/formatting issues in the same
+  slice. Verified the edits with a narrow compile check and file-scoped diagnostics so no live
+  registry or cluster endpoints were exercised.
+
+- **Extended docstring coverage for scratch registry access helper**: Added a module docstring
+  plus Google-style function docstrings to `tmp/check_registry_access.py`. Verified the slice
+  with a narrow compile check and file-scoped diagnostics so the live cluster and GitLab API
+  calls were not exercised during validation.
+
+- **Extended docstring coverage for unsorted intake planning helpers**: Added helper docstrings
+  throughout `map/ingestion/unsorted_intake.py` and tightened the local collection type
+  annotations in the same module. Verified the slice with focused unsorted-intake pytest cases
+  and file-scoped diagnostics.
+
+- **Extended docstring coverage for drone schedule planning helper**: Added a module docstring
+  plus Google-style function docstrings to `tmp/analyze_drone_schedule_inputs.py`. Verified the
+  slice by re-running the helper to refresh `tmp/drone_schedule_inputs.json` and checking the
+  edited file for diagnostics.
+
+- **Extended documentation-review cleanup for GIS sensor CSV references**: Updated
+  `tmp/analyze_drone_schedule_inputs.py`, `GIS/Field Capture Schedule.md`, `map/MAP.md`,
+  `map/ASSET_SOURCES.md`, and `map/SCHEMA.md` to use the live `GIS/IHV Sensors.csv` filename
+  instead of the stale `GIS/IHV Sensors - Sheet1.csv` reference. Verified the slice by running
+  the planning helper against the live GIS assets, checking diagnostics on the touched files,
+  and sweeping the live docs for remaining stale references.
+
+- **Extended documentation-review cleanup for GIS field-capture links**: Fixed the remaining
+  broken first-party README links to `GIS/Field Capture Schedule.md` in `metadata/README.md`
+  and `tmp/README.md` by switching those markdown targets to the live local path. Verified the
+  slice with a focused first-party README link-resolution scan and markdown diagnostics.
+
+- **Extended documentation-review cleanup for splat README link targets**: Corrected broken
+  relative markdown links in `splat/README.md` for scene configs, the debug pod manifest, the
+  shared push relay helper, the build-push helper, the scene-env helper, and the workflow file,
+  and replaced the stale Kustomize overlay subsection with current guidance to use the rendered
+  Job templates under `splat/k8s/jobs/`. Verified the slice with focused link-resolution checks
+  and markdown diagnostics.
+
+- **Extended documentation-review cleanup for tmp scratch inventory**: Clarified
+  `tmp/README.md` so local-only i360 calibration reports and notebook export directories are
+  documented as conventional scratch paths instead of checked-in inputs, while the checked-in
+  scratch assets remain explicitly listed. Verified the slice with focused markdown
+  diagnostics.
+
 - **Extended documentation-review cleanup for GIS KMZ references**: Updated `GIS/README.md` to
   point at the current `IHV 2026-05-26.kmz` export and removed stale references to the older
   nonexistent KMZ filename. Verified the slice with focused README path checks and markdown
@@ -696,8 +1904,8 @@
   and documented that the current exports cover soil plus ambient telemetry while
   battery/uplink health metrics remain candidates for a follow-up dashboard pass.
 
-- **Storage cutover runbook**: Created `tmp/cutover-runbook.md` with the step-by-step operator
-  guide to switch the active backup flow from `local → Nextcloud → S3` to
+- **Storage cutover runbook**: Created `storage/local-s3-cephfs-cutover-runbook.md` with the
+  step-by-step operator guide to switch the active backup flow from `local → Nextcloud → S3` to
   `local → S3 → CephFS`: verify K8s components (CephFS PVC, WebDAV server,
   `ihv-s3-to-cephfs-nightly` CronJob), install and configure macOS LaunchAgents, run a dry-run
   and real upload from `/Volumes/ihv-cenic-nvme/IHV-UPLOAD`, trigger a manual S3 → CephFS sync,
@@ -1188,13 +2396,12 @@ sub-dict with `timestamp_seam_before`, `timestamp_seam_after`, `timestamp_gap_s`
 extended to surface seam analysis details. Added `conftest.py` for pytest PYTHONPATH setup and
 new test suite `tests/test_gps_seam_detection.py` (18 tests, all passing).
 
-- **Backup flow migration plan**: Planned migration from `local → Nextcloud → S3` to
-  `local → S3 → Nextcloud`. Plan doc at
-  [tmp/migration-plan-local-s3-nextcloud.md](tmp/migration-plan-local-s3-nextcloud.md).
-  Breakdown: (1) new `scripts/upload_ihv_data.sh` for general local→S3 upload, (2) new
-  `mcp/k8s/s3-to-nextcloud-sync-cronjob.yaml` reversing the rclone direction, (3) prerequisite
-  NC write credentials secret, (4) parallel-run cutover steps, (5) retirement of
-  `ihv-nextcloud-mirror-nightly` CronJob. Sub-tasks recorded in TODO.md.
+- **Backup flow migration plan**: Planned the eventual `local → S3 → CephFS` cutover in
+  [storage/local-s3-cephfs-migration-plan.md](storage/local-s3-cephfs-migration-plan.md).
+  Breakdown: (1) general `scripts/upload_ihv_data.sh` local→S3 upload, (2) the new
+  `storage/k8s/s3-to-cephfs-cronjob.yaml` mirror path, (3) prerequisite WebDAV credentials, (4)
+  parallel-run cutover steps, and (5) retirement of the legacy `ihv-nextcloud-mirror-nightly`
+  CronJob. Sub-tasks recorded in TODO.md.
 - **Nerfstudio standalone workflow notebook**: Added
   [notebooks/nerfstudio_standalone_workflow.ipynb](notebooks/nerfstudio_standalone_workflow.ipynb),
   the interactive JupyterHub companion to the production standalone Nerfstudio Kubernetes Job.
@@ -1262,7 +2469,7 @@ new test suite `tests/test_gps_seam_detection.py` (18 tests, all passing).
     them.
 - **Repo cleanup and reorganisation**: Organised `tmp/` scratch workspace, added missing
   READMEs, and promoted reusable helpers to canonical locations.
-  - Moved `tmp/Iron-Horse.qgs` → `GIS/qgis/Iron-Horse.qgs`.
+  - Moved `Iron-Horse.qgs` → `GIS/qgis/Iron-Horse.qgs`.
   - Promoted `tmp/retry_k8s_job.py` → `scripts/retry_k8s_job.py` (generic k8s job retry
     utility).
   - Promoted `tmp/check_registry_access.py` → `scripts/dev/check_registry_access.py` (GitLab

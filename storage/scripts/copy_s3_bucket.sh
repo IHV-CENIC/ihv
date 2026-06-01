@@ -23,20 +23,13 @@ set -euo pipefail
 #   ./storage/scripts/copy_s3_bucket.sh
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-root="$(cd "${here}/../.." && pwd)"
 
-# shellcheck source=../../splat/scripts/common.sh
-source "${root}/splat/scripts/common.sh"
-load_storage_config
+# shellcheck source=./common.sh
+source "${here}/common.sh"
 
 : "${S3_SRC_BUCKET:=${S3_BUCKET:-ihv-cenic}}"
 : "${S3_DST_BUCKET:=${S3_BUCKET:-}}"
 : "${S3_SYNC_ARGS:=--only-show-errors}"
-# prepare_incluster_storage_job validates the required env and gives this one-off copy a bounded
-# token that fits the Job naming constraints shared across the storage helpers.
-run_id="$(prepare_incluster_storage_job S3_SRC_BUCKET S3_DST_BUCKET)"
-
-job="s3-sync-${run_id}"
 
 echo "========================================" >&2
 echo "Copying S3 bucket contents" >&2
@@ -44,14 +37,11 @@ echo "  Source: s3://${S3_SRC_BUCKET}" >&2
 echo "  Dest:   s3://${S3_DST_BUCKET}" >&2
 echo "========================================" >&2
 
-run_rendered_k8s_job \
-	"${root}/splat/k8s/jobs/s3-sync.job.yaml" \
+run_incluster_storage_job \
+	"s3-sync" \
 	"s3-sync.job.yaml" \
-	"${K8S_NAMESPACE}" \
-	"${job}" \
 	"required" \
-	"RUN_ID" "${run_id}" \
-	"S3_SECRET_NAME" "${S3_SECRET_NAME}" \
+	"S3_SRC_BUCKET,S3_DST_BUCKET" \
 	"S3_SRC_BUCKET" "${S3_SRC_BUCKET}" \
 	"S3_DST_BUCKET" "${S3_DST_BUCKET}" \
 	"S3_SYNC_ARGS" "${S3_SYNC_ARGS}"

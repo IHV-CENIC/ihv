@@ -11,15 +11,23 @@ from __future__ import annotations
 import argparse
 import json
 import os
-import re
+import sys
 import urllib.error
 import urllib.parse
 import urllib.request
 from enum import Enum
+from pathlib import Path
 from typing import Any, cast
 
 
-_AUTH_PARAM_RE = re.compile(r'(\w+)="([^"]*)"')
+REPO_ROOT = Path(__file__).resolve().parents[2]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+
+from scripts.dev.gitlab_registry_v2_probe_helpers import (  # noqa: E402
+    build_manifest_url,
+    parse_www_authenticate,
+)
 
 
 class RegistryAuthOutcome(str, Enum):
@@ -32,26 +40,6 @@ class RegistryAuthOutcome(str, Enum):
     BEARER_CHALLENGE = "bearer_challenge"
     UNAUTHORIZED = "unauthorized"
     OTHER = "other"
-
-
-def parse_www_authenticate(header: str | None) -> dict[str, str]:
-    """Parse a ``WWW-Authenticate`` header into a lowercase-keyed mapping.
-
-    Args:
-        header: Raw header value from an HTTP response, or ``None`` when absent.
-
-    Returns:
-        A dictionary containing the auth scheme plus any parsed challenge parameters.
-    """
-
-    if not header:
-        return {}
-
-    scheme, _, params_text = header.partition(" ")
-    parsed = {"scheme": scheme.strip()}
-    for match in _AUTH_PARAM_RE.finditer(params_text):
-        parsed[match.group(1).lower()] = match.group(2)
-    return parsed
 
 
 def classify_registry_401(header: str | None) -> RegistryAuthOutcome:
@@ -122,21 +110,6 @@ def build_v4_registry_tag_url(
         f"{api_base.rstrip('/')}/projects/{project_id}/registry/repositories/"
         f"{repository_id}/tags/{tag_path}"
     )
-
-
-def build_registry_manifest_url(registry_host: str, repository_path: str, tag: str) -> str:
-    """Build the registry ``/v2`` manifest URL for a repo/tag pair.
-
-    Args:
-        registry_host: Registry hostname to probe.
-        repository_path: Repository path under the registry.
-        tag: Manifest tag to inspect.
-
-    Returns:
-        The manifest URL used for the unauthenticated challenge probe.
-    """
-
-    return f"https://{registry_host.rstrip('/')}/v2/{repository_path}/manifests/{tag}"
 
 
 def http_get_json(url: str, headers: dict[str, str]) -> tuple[int, dict[str, str], Any]:
@@ -280,7 +253,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
 
-    manifest_url = build_registry_manifest_url(
+    manifest_url = build_manifest_url(
         args.registry_host, args.registry_repo, args.tag
     )
     status, www_authenticate = probe_registry_challenge(manifest_url)
