@@ -32,4 +32,5 @@ def test_write_json_uses_repo_canonical_formatting(tmp_path: Path) -> None:
 
     write_json(path, [{"ok": True, "count": 3}])
 
-    assert path.read_text(encoding="utf-8") == '[\n  {\n    "ok": true,\n    "count": 3\n  }\n]\n'
+    expected = '[\n  {\n    "ok": true,\n    "count": 3\n  }\n]\n'
+    assert path.read_text(encoding="utf-8") == expected

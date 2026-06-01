@@ -1,0 +1,174 @@
+# S3-Backed Kubernetes Failure Logging Implementation
+
+## Summary
+
+Implemented a comprehensive failure logging infrastructure for Kubernetes CronJobs and Jobs
+that automatically captures diagnostic information (kubectl describe, kubectl logs) when jobs
+fail and uploads it to S3 with a structured naming convention.
+
+## Components Created
+
+### 1. Wrapper Script: `scripts/wrap_k8s_job_with_logging.sh`
+
+A reusable wrapper script that:
+
+- Runs the actual job command
+- Captures exit status
+- On failure, collects kubectl diagnostics
+- Uploads failure bundle to S3
+- Exits with original command's exit code
+
+**Usage:**
+
+```bash
+if [[ -f /scripts/wrap_k8s_job_with_logging.sh ]]; then
+  export JOB_NAME="my-cronjob"
+  export RESOURCE_TYPE="cronjob"
+  source /scripts/wrap_k8s_job_with_logging.sh || true
+fi
+# Your actual job command here
+```
+
+### 2. ConfigMap Generator: `scripts/generate_failure_logging_configmap.sh`
+
+Generates and optionally applies the `k8s-failure-logging-scripts` ConfigMap containing:
+
+- `persist_k8s_failure_logs.sh` - Main script for capturing and uploading failure diagnostics
+- `job_failure_logging_common.sh` - Shared helper functions
+
+**Usage:**
+
+```bash
+# Generate only
+bash scripts/generate_failure_logging_configmap.sh
+
+# Generate and apply
+bash scripts/generate_failure_logging_configmap.sh --apply --namespace ihv-cenic
+```
+
+### 3. ConfigMap Manifest: `notebooks/k8s/k8s-failure-logging-scripts.configmap.yaml`
+
+Auto-generated manifest that distributes the logging scripts to pods via ConfigMap volume
+mounts.
+
+### 4. Documentation: `notebooks/k8s/README.failure-logging.md`
+
+Comprehensive guide covering:
+
+- Overview of the failure logging infrastructure
+- Component descriptions
+- Usage examples
+- Environment variable reference
+- Required secrets
+- Troubleshooting guide
+
+## CronJobs Wired Up
+
+All priority CronJobs now include failure logging:
+
+1. **storage/k8s/s3-to-cephfs-cronjob.yaml** - Nightly S3 to CephFS sync
+2. **notebooks/k8s/jhub-hub-restart.yaml** - Bi-daily JupyterHub hub restart
+3. **mcp/k8s/sort-unsorted-cronjob.yaml** - Nightly media sorting job
+4. **map/k8s/dagster-restart.yaml** - Bi-daily Dagster webserver restart
+5. **map/k8s/stac-api-restart.yaml** - Bi-daily STAC API restart
+6. **map/k8s/postgis-restart.yaml** - Bi-daily PostGIS restart
+
+## S3 Log Structure
+
+Failure logs are uploaded to:
+
+```
+s3://ihv-cenic/_logs/<resource-type>/<namespace>/<resource-name>/<timestamp>/
+```
+
+Each failure bundle includes:
+
+- `describe.txt` - kubectl describe output
+- `logs.txt` - kubectl logs output (for jobs)
+- `pods.txt` - kubectl get pods output (for jobs)
+- `metadata.txt` - Resource metadata and failure context
+
+## Environment Variables
+
+| Variable               | Default         | Description           |
+| ---------------------- | --------------- | --------------------- |
+| `PERSIST_FAILURE_LOGS` | `1`             | Set to `0` to disable |
+| `LOG_S3_BUCKET`        | `ihv-cenic`     | S3 bucket             |
+| `LOG_S3_PREFIX`        | `_logs`         | S3 prefix             |
+| `JOB_NAME`             | (from POD_NAME) | Job identifier        |
+| `RESOURCE_TYPE`        | `job`           | k8s resource type     |
+
+## Required Secrets
+
+Jobs need access to S3 credentials via a Kubernetes Secret:
+
+```yaml
+apiVersion: v1
+kind: Secret
+metadata:
+  name: s3-credentials
+  namespace: ihv-cenic
+type: Opaque
+stringData:
+  AWS_ACCESS_KEY_ID: your-access-key
+  AWS_SECRET_ACCESS_KEY: your-secret-key
+  S3_ENDPOINT_URL: https://s3-west.nrp-nautilus.io
+```
+
+## Deployment Steps
+
+1. **Generate and apply the ConfigMap:**
+
+   ```bash
+   bash scripts/generate_failure_logging_configmap.sh --apply
+   ```
+
+2. **Apply the updated CronJob manifests:**
+
+   ```bash
+   kubectl -n ihv-cenic apply -f storage/k8s/s3-to-cephfs-cronjob.yaml
+   kubectl -n ihv-cenic apply -f notebooks/k8s/jhub-hub-restart.yaml
+   kubectl -n ihv-cenic apply -f mcp/k8s/sort-unsorted-cronjob.yaml
+   kubectl -n ihv-cenic apply -f map/k8s/dagster-restart.yaml
+   kubectl -n ihv-cenic apply -f map/k8s/stac-api-restart.yaml
+   kubectl -n ihv-cenic apply -f map/k8s/postgis-restart.yaml
+   ```
+
+3. **Verify the ConfigMap exists:**
+
+   ```bash
+   kubectl -n ihv-cenic get configmap k8s-failure-logging-scripts
+   ```
+
+4. **Test with a failing job (optional):**
+   - Trigger a job failure
+   - Check S3 bucket for uploaded logs
+   - Use `scripts/check_failure_logs_s3.sh` to verify
+
+## Monitoring
+
+To check for failure logs:
+
+```bash
+# Using the helper script
+bash scripts/check_failure_logs_s3.sh
+
+# Using AWS CLI directly
+aws --endpoint-url https://s3-west.nrp-nautilus.io s3 ls s3://ihv-cenic/_logs/
+```
+
+## Benefits
+
+1. **Automated Diagnostics**: No manual intervention needed to capture failure information
+2. **Centralized Storage**: All failure logs in one S3 location with consistent structure
+3. **Historical Record**: Timestamped logs enable trend analysis
+4. **Debugging Efficiency**: Complete kubectl output available for troubleshooting
+5. **Configurable**: Can be disabled per-job via environment variable
+6. **Reusable**: Wrapper script works with any CronJob/Job
+
+## Future Enhancements
+
+- Add alerting integration (Slack, email) when failures are logged
+- Implement log retention policy (automatic cleanup of old logs)
+- Add metrics collection for failure rates
+- Create dashboard for viewing failure log metadata

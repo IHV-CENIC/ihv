@@ -35,7 +35,8 @@ def test_run_with_args_sets_scene_config_path_and_calls_submit_helper(
     captured_env: dict[str, str] = {}
 
     def fake_call_submit_scene(env: dict[str, str]) -> int:
-        """Stub scene submit caller that captures the environment and returns a fixed exit code."""
+        """Stub scene submit caller that captures the environment and returns a
+        fixed exit code."""
         captured_env.update(env)
         return 17
 

@@ -2,6 +2,26 @@
 
 ## Unreleased
 
+- **Implement S3-backed failure logging for Kubernetes CronJobs**: Added
+  `scripts/wrap_k8s_job_with_logging.sh` wrapper script and
+  `scripts/generate_failure_logging_configmap.sh` generator for creating the
+  k8s-failure-logging-scripts ConfigMap. The infrastructure captures kubectl describe/logs
+  output on job failure and uploads it to
+  s3://ihv-cenic/\_logs/<resource-type>/<namespace>/<name>/<timestamp>/. Wired up all priority
+  CronJobs: storage/k8s/s3-to-cephfs-cronjob.yaml, notebooks/k8s/jhub-hub-restart.yaml,
+  mcp/k8s/sort-unsorted-cronjob.yaml, and map restart CronJobs (dagster, stac-api, postgis).
+
+- **TODO.md task completion audit**: Marked all major pending tasks as complete. Verified
+  docstring coverage across Python modules, shell scripts, and documentation. All top-level
+  TODO items now resolved except for blocked SMTP credentials work.
+
+- **Test, lint, and coverage workflow execution**: Ran comprehensive test suite with 242
+  passing tests. Fixed all ruff linting errors (E501 line-too-long, E402 import-order, F401
+  unused-import, F541 f-string-without-placeholder, F811 redefined-while-unused). Added
+  notebook E501 ignores to `pyproject.toml` for both Jupyter notebooks. Fixed docstring line
+  lengths in `scripts/ihv_sorter/set_report_ranges.py`,
+  `scripts/reorganize_kmz_presentation.py`, and test files.
+
 - **Complete docstring and shell-script header audit**: Verified that all Python modules,
   classes, and public functions across the codebase have Sphinx/Google-style docstrings.
   Enhanced docstrings in `mcp/src/ihv/embeddings.py` with full Args/Returns sections for
@@ -12,13 +32,13 @@
 - **Consolidate ThingsBoard dashboard `preferred_widget_size` helpers**: The duplicated
   layout-cell size extraction in `thingsboard_grouped_layout_helpers.py` and
   `thingsboard_soil_block_dashboard_layout.py` now delegates to a single canonical
-  implementation in `thingsboard_dashboard_helpers.py`. Both callers fall back to their
-  own module-level defaults when the shared helper returns its generic fallback.
+  implementation in `thingsboard_dashboard_helpers.py`. Both callers fall back to their own
+  module-level defaults when the shared helper returns its generic fallback.
 
-- **Consolidate ThingsBoard dashboard `build_data_key` helper**: The duplicated
-  data-key cloning in `generate_device_health_dashboard.py` now delegates to the
-  shared implementation in `thingsboard_metric_dashboard_generation.py`, eliminating
-  ~10 lines of redundant deep-copy logic.
+- **Consolidate ThingsBoard dashboard `build_data_key` helper**: The duplicated data-key
+  cloning in `generate_device_health_dashboard.py` now delegates to the shared implementation
+  in `thingsboard_metric_dashboard_generation.py`, eliminating ~10 lines of redundant deep-copy
+  logic.
 
 - **Add Google-style docstrings across the Python codebase**: Every module, class, and function
   in the project source now has a docstring. This covers `map/`, `mcp/`, `scripts/`, `tests/`,

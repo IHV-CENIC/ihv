@@ -249,6 +249,14 @@ spec:
                 - |
                   set -eu
 
+                  # Source failure logging wrapper if available
+                  if [[ -f /scripts/wrap_k8s_job_with_logging.sh ]]; then
+                    export JOB_NAME="ihv-s3-to-cephfs-nightly"
+                    export RESOURCE_TYPE="cronjob"
+                    # shellcheck disable=SC1091
+                    source /scripts/wrap_k8s_job_with_logging.sh || true
+                  fi
+
                   mkdir -p /lease-status
 
                   record_exit_status() {
@@ -308,6 +316,16 @@ spec:
                   mountPath: /data
                 - name: lease-status
                   mountPath: /lease-status
+                - name: scripts-volume
+                  mountPath: /scripts
+                  readOnly: true
+              env:
+                - name: PERSIST_FAILURE_LOGS
+                  value: "1"
+                - name: LOG_S3_BUCKET
+                  value: "ihv-cenic"
+                - name: LOG_S3_PREFIX
+                  value: "_logs"
               envFrom:
                 - secretRef:
                     name: s3-credentials
@@ -407,3 +425,7 @@ spec:
                 claimName: ihv-data-cephfs
             - name: lease-status
               emptyDir: {}
+            - name: scripts-volume
+              configMap:
+                name: k8s-failure-logging-scripts
+                defaultMode: 493

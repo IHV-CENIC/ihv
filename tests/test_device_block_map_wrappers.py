@@ -138,7 +138,8 @@ def test_shared_device_info_session_wrappers_keep_loaders_aligned() -> None:
         *,
         load_attributes: object,
     ) -> list[dict[str, object]]:
-        """Stub device attribute records loader that records calls and returns sample records."""
+        """Stub device attribute records loader that records calls and returns
+        sample records."""
         del load_attributes
         attribute_calls.append((config_path, page_size))
         return [

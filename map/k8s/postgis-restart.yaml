@@ -56,11 +56,31 @@ spec:
           containers:
             - name: rollout-restart
               image: registry.k8s.io/kubectl:v1.29.6
-              command:
-                - kubectl
-                - rollout
-                - restart
-                - statefulset/map-postgis
+              command: ["sh", "-lc"]
+              args:
+                - |
+                  set -eu
+
+                  # Source failure logging wrapper if available
+                  if [[ -f /scripts/wrap_k8s_job_with_logging.sh ]]; then
+                    export JOB_NAME="map-postgis-restart"
+                    export RESOURCE_TYPE="cronjob"
+                    # shellcheck disable=SC1091
+                    source /scripts/wrap_k8s_job_with_logging.sh || true
+                  fi
+
+                  kubectl rollout restart statefulset/map-postgis
+              env:
+                - name: PERSIST_FAILURE_LOGS
+                  value: "1"
+                - name: LOG_S3_BUCKET
+                  value: "ihv-cenic"
+                - name: LOG_S3_PREFIX
+                  value: "_logs"
+              volumeMounts:
+                - name: scripts-volume
+                  mountPath: /scripts
+                  readOnly: true
               resources:
                 requests:
                   cpu: "100m"
@@ -68,3 +88,8 @@ spec:
                 limits:
                   cpu: "200m"
                   memory: "256Mi"
+          volumes:
+            - name: scripts-volume
+              configMap:
+                name: k8s-failure-logging-scripts
+                defaultMode: 493
