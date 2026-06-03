@@ -61,18 +61,20 @@ class KubernetesClient:
         port = os.environ.get("KUBERNETES_SERVICE_PORT_HTTPS", "443")
         return cls(base_url=f"https://{host}:{port}", token=token, context=context)
 
-    def request(self, path: str, *, query: dict[str, str] | None = None, response_json: bool = True) -> Any:
+    def request(self, path: str, *, query: dict[str, str] | None = None, response_json: bool = True, accept_header: str | None = None) -> Any:
         """Perform one authenticated GET request against the Kubernetes API."""
 
         query_string = ""
         if query:
             query_string = "?" + urllib.parse.urlencode(query)
+        headers: dict[str, str] = {"Authorization": f"Bearer {self.token}"}
+        if accept_header is not None:
+            headers["Accept"] = accept_header
+        elif response_json:
+            headers["Accept"] = "application/json"
         request = urllib.request.Request(
             url=f"{self.base_url}{path}{query_string}",
-            headers={
-                "Authorization": f"Bearer {self.token}",
-                "Accept": "application/json" if response_json else "text/plain",
-            },
+            headers=headers,
             method="GET",
         )
         try:
@@ -208,6 +210,7 @@ def capture_pod_logs(client: KubernetesClient, bundle_dir: Path, namespace: str,
                     f"/api/v1/namespaces/{namespace}/pods/{pod_name}/log",
                     query=params,
                     response_json=False,
+                    accept_header="*/*",
                 )
             except RuntimeError as exc:
                 content = f"ERROR: {exc}\n"

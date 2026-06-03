@@ -1,0 +1,63 @@
+'CR1000
+'Program author:  METER
+'Program to read one METER ATMOS 41 on a CR1000 using the C command
+
+'The following program reads 1 ATMOS 41 addressed 0 on C1 of a CR1000 (when SDI-12 sensor address = 0)
+'Wiring ATMOS 41 
+  'Red or orange (data) -> C1
+  'White or brown (power) -> 12V
+  'Bare (ground) -> G
+  
+'Public Variables
+' Internal
+Public PTemp, batt_volt
+
+' Create array to hold subsensor measurements and assign each value an alias and unit
+Public ATMOS41(18)
+
+'C! + D0! command variables
+Alias ATMOS41(1) = Solar :          Units Solar=W/m^2
+Alias ATMOS41(2) = Precipitation :  Units Precipitation=mm
+Alias ATMOS41(3) = Strikes :        Units Strikes=counts
+Alias ATMOS41(4) = StrikeDistance : Units StrikeDistance=km
+'C! + D1! command variables
+Alias ATMOS41(5) = WindSpeed :      Units WindSpeed=m/s
+Alias ATMOS41(6) = WindDirection :  Units WindDirection=degrees
+Alias ATMOS41(7) = GustWindSpeed1 : Units GustWindSpeed1=m/s
+'C! + D2! command variables
+Alias ATMOS41(8) = AirTemp :        Units AirTemp=DegC
+Alias ATMOS41(9) = Vapor_Pressure : Units Vapor_Pressure=kPa
+Alias ATMOS41(10) = AtmPressure :    Units AtmPressure=kPa
+Alias ATMOS41(11) = RelHumidity :    Units RelHumidity=RH
+Alias ATMOS41(12) = RelHumidityTemp :Units RelHumidityTemp=DegC
+'C! + D3! command variables
+Alias ATMOS41(13) = XOrientation :   Units XOrientation=degrees
+Alias ATMOS41(14) = YOrientation :   Units YOrientation=degrees
+Alias ATMOS41(15) = nullValue
+'C! + D4! command variables
+Alias ATMOS41(16) = N_Wind :         Units N_Wind=m/s
+Alias ATMOS41(17) = E_Wind :         Units E_Wind=m/s
+Alias ATMOS41(18) = GustWindSpeed2 : Units GustWindSpeed2=m/s
+
+' Designed to use either D1! or D4! command for wind speed depending on prefered 
+' coordinate system. Redundant Gust Wind Speed data is collected when both D1! and 
+' D4! are used. 
+
+' Define Data Table to Collect All Data
+DataTable (ATMOS41_Table, 1, -1) ' Set table size to # of records, or -1 to autoallocate.
+	DataInterval (0,1,Min,10)
+  Sample (18,ATMOS41(),FP2)
+EndTable
+
+' Main Program
+BeginProg
+	Scan (1,Min,0,0) 
+	  'ATMOS 41 should not be read more frequently than every 2 min when using firmware/OS <5.01
+	  'ATMOS 41 with firmware/OS 5.01 and newer can be sampled every 10 seconds
+	  PanelTemp (PTemp,250)
+		Battery (batt_volt)
+    SDI12Recorder (ATMOS41(),1,0, "C!", 1, 0) 'C command reads data from the ATMOS 41
+		CallTable ATMOS41_Table
+	NextScan
+EndProg
+

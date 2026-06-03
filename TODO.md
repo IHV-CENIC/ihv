@@ -19,6 +19,25 @@
 - thingsboard/chirpstack - matric sensor parsing; earthquake sensor; co2 6 transmit rate;
   EM300-DI pulse counter; add uv sensor to thingsboard from chirpstack;
 
+- [ ] Split out “terminal-log ingestion” from coding turns. Evidence: your largest user
+      messages are huge terminal notification payloads (~60k chars repeatedly), which dominate
+      context and drown task intent. Action: when a terminal notification appears, summarize it
+      in 1-2 lines before the next request (error class + command + next intent), instead of
+      pasting full notification text. Keep full logs only when explicitly debugging
+      parser/tooling behavior.
+
+- [ ] Add repo-level Copilot guardrails where you currently have a gap. Evidence: this
+      workspace has rules.instructions.md and prompt files (task.prompt.md, test.prompt.md),
+      but no .github/copilot-instructions.md, no .github/skills, and no .github/agents. Action:
+      add a short copilot-instructions file with your top 6-10 recurring constraints (terminal
+      pacing, no-pipe test rule, validation order). This cuts repeated reminder tokens and
+      correction turns.
+
+- [ ] Reindex to unlock better “what happened” analytics. Evidence: your cloud store has
+      sessions and turns (27/175) but 0 session_files, 0 session_refs, 0 checkpoints. Action:
+      run /chronicle:reindex so file/ref signals are populated. That enables sharper next-round
+      tips (hot files, repeated edit loops, PR/issue linkage) instead of turn-only inference.
+
 - [/] Identify opportunities across the codebase to simplify, refactor, or remove redundant and
   overlapping functions in ways that reduce complexity and improve maintainability. Include
   tests, CSS, and dev tools/scripts. Update callsites to use the simplified flow, then remove

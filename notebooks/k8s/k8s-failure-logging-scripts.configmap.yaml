@@ -16,11 +16,10 @@ metadata:
   name: k8s-failure-logging-scripts
   namespace: ihv-cenic
 data:
-
   persist_k8s_failure_logs.sh: |
     #!/usr/bin/env bash
     set -euo pipefail
-    
+
     # Capture Kubernetes failure triage output for one resource and upload it to Ceph S3.
     #
     # Usage:
@@ -42,12 +41,12 @@ data:
     #
     # This preserves the requested structured naming convention and keeps the raw `kubectl describe`
     # and `kubectl logs` outputs together with one metadata file for later debugging.
-    
+
     usage() {
     	echo "Usage: $0 <job|pod|deployment|statefulset> <resource-name> [namespace] [--reason <text>] [--tail <lines>]" >&2
     	echo "Defaults: namespace=\${K8S_NAMESPACE:-ihv-cenic}, tail=2000, bucket=\${LOG_S3_BUCKET:-ihv-cenic}" >&2
     }
-    
+
     require_cmd() {
     	local name="$1"
     	if ! command -v "$name" >/dev/null 2>&1; then
@@ -55,7 +54,7 @@ data:
     		return 1
     	fi
     }
-    
+
     slugify_path_component() {
     	local raw="${1:-}"
     	raw="${raw//[^A-Za-z0-9._-]/-}"
@@ -67,7 +66,7 @@ data:
     	fi
     	printf '%s' "${raw}"
     }
-    
+
     capture_command() {
     	local output_path="$1"
     	shift
@@ -80,7 +79,7 @@ data:
     		"$@"
     	} >"${output_path}" 2>&1 || true
     }
-    
+
     write_metadata() {
     	local output_path="$1"
     	cat >"${output_path}" <<EOF
@@ -93,7 +92,7 @@ data:
     prefix=${prefix}
     EOF
     }
-    
+
     capture_pod_artifacts() {
     	local pod_name="$1"
     	local base_name
@@ -105,20 +104,20 @@ data:
     	capture_command "${bundle_dir}/${base_name}-previous-logs.txt" \
     		kubectl -n "${namespace}" logs "pod/${pod_name}" --all-containers --previous --timestamps --tail="${tail_lines}"
     }
-    
+
     capture_pod_list() {
     	local selector="$1"
     	kubectl -n "${namespace}" get pods -l "${selector}" \
     		-o jsonpath='{range .items[*]}{.metadata.name}{"\n"}{end}' 2>/dev/null || true
     }
-    
+
     selector_for_resource() {
     	local resource_kind="$1"
     	kubectl -n "${namespace}" get "${resource_kind}/${resource_name}" \
     		-o go-template='{{range $k,$v := .spec.selector.matchLabels}}{{printf "%s=%s," $k $v}}{{end}}' \
     		2>/dev/null || true
     }
-    
+
     capture_selector_bundle() {
     	local selector="$1"
     	local related_resource="$2"
@@ -141,7 +140,7 @@ data:
     		fi
     	done <<<"${pod_names}"
     }
-    
+
     capture_job_bundle() {
     	local pod_names pod_name
     	capture_command "${bundle_dir}/job-describe.txt" \
@@ -157,11 +156,11 @@ data:
     		fi
     	done <<<"${pod_names}"
     }
-    
+
     capture_pod_bundle() {
     	capture_pod_artifacts "${resource_name}"
     }
-    
+
     capture_deployment_bundle() {
     	local selector
     	capture_command "${bundle_dir}/deployment-describe.txt" \
@@ -171,7 +170,7 @@ data:
     	selector="$(selector_for_resource deployment)"
     	capture_selector_bundle "${selector}" "rs" "replicasets.txt"
     }
-    
+
     capture_statefulset_bundle() {
     	local selector
     	capture_command "${bundle_dir}/statefulset-describe.txt" \
@@ -181,7 +180,7 @@ data:
     	selector="$(selector_for_resource statefulset)"
     	capture_selector_bundle "${selector}" "controllerrevisions" "controllerrevisions.txt"
     }
-    
+
     # _persist_log_b64_decode decodes a base64 value using whichever flag this platform supports.
     # Args:
     #   $1: base64-encoded string, or empty.
@@ -196,7 +195,7 @@ data:
     		base64 -D <<<"${v}"
     	fi
     }
-    
+
     # _load_k8s_s3_creds_if_absent fills missing AWS credential env vars from the cluster Secret.
     # Only runs when at least one of AWS_ACCESS_KEY_ID/AWS_SECRET_ACCESS_KEY is unset and
     # PERSIST_LOAD_K8S_SECRET is not 0.
@@ -229,7 +228,7 @@ data:
     		export S3_ENDPOINT_URL
     	fi
     }
-    
+
     upload_bundle() {
     	local upload_tmp aws_config_file aws_profile cfg_section
     	local -a aws_cmd
@@ -269,7 +268,7 @@ data:
     	rm -rf "${upload_tmp}"
     	return 1
     }
-    
+
     resource_type="${1:-}"
     resource_name="${2:-}"
     namespace="${3:-${K8S_NAMESPACE:-ihv-cenic}}"
@@ -284,7 +283,7 @@ data:
     	shift_count=$((shift_count + 1))
     fi
     shift "${shift_count}" || true
-    
+
     reason='resource triage capture'
     tail_lines='2000'
     while [[ $# -gt 0 ]]; do
@@ -308,12 +307,12 @@ data:
     			;;
     	esac
     done
-    
+
     if [[ -z "${resource_type}" || -z "${resource_name}" ]]; then
     	usage
     	exit 2
     fi
-    
+
     case "${resource_type}" in
     	job|pod|deployment|statefulset)
     		;;
@@ -323,10 +322,10 @@ data:
     		exit 2
     		;;
     esac
-    
+
     require_cmd kubectl
     _load_k8s_s3_creds_if_absent
-    
+
     bucket="${LOG_S3_BUCKET:-${S3_BUCKET:-ihv-cenic}}"
     prefix="${LOG_S3_PREFIX:-_logs}"
     prefix="${prefix#/}"
@@ -341,7 +340,7 @@ data:
     safe_namespace="$(slugify_path_component "${namespace}")"
     safe_name="$(slugify_path_component "${resource_name}")"
     s3_uri="s3://${bucket}/${prefix}/${safe_type}/${safe_namespace}/${safe_name}/${timestamp}/"
-    
+
     bundle_root="${LOG_CAPTURE_DIR:-}"
     cleanup_bundle='1'
     if [[ -n "${bundle_root}" ]]; then
@@ -353,7 +352,7 @@ data:
     	bundle_dir="$(mktemp -d "${TMPDIR:-/tmp}/ihv-k8s-logs.XXXXXX")"
     fi
     trap 'if [[ "${cleanup_bundle}" == "1" ]]; then rm -rf "${bundle_dir}"; fi' EXIT
-    
+
     write_metadata "${bundle_dir}/metadata.txt"
     case "${resource_type}" in
     	job)
@@ -369,21 +368,21 @@ data:
     		capture_statefulset_bundle
     		;;
     esac
-    
+
     if upload_bundle; then
     	echo "Persisted failure logs to ${s3_uri}" >&2
     	exit 0
     fi
-    
+
     cleanup_bundle='0'
     echo "WARNING: failed to upload failure logs; local bundle kept at ${bundle_dir}" >&2
     exit 1
 
   persist_k8s_failure_logs.py: |
     """Capture Kubernetes failure triage via the API and upload the bundle to S3."""
-    
+
     from __future__ import annotations
-    
+
     import argparse
     import hashlib
     import hmac
@@ -398,63 +397,65 @@ data:
     from datetime import datetime, timezone
     from pathlib import Path
     from typing import Any
-    
-    
+
+
     DEFAULT_ENDPOINT = "https://s3-west.nrp-nautilus.io"
-    
-    
+
+
     def slugify_path_component(raw: str) -> str:
         """Return a filesystem-safe path component."""
-    
+
         cleaned = [character if character.isalnum() or character in "._-" else "-" for character in raw]
         value = "".join(cleaned).strip("-")
         return value or "unknown"
-    
-    
+
+
     def write_json(path: Path, payload: Any) -> None:
         """Write JSON output with stable formatting."""
-    
+
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-    
-    
+
+
     def write_text(path: Path, content: str) -> None:
         """Write UTF-8 text to the requested path."""
-    
+
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(content, encoding="utf-8")
-    
-    
+
+
     @dataclass(frozen=True)
     class KubernetesClient:
         """Minimal Kubernetes API client bound to the in-cluster service account."""
-    
+
         base_url: str
         token: str
         context: ssl.SSLContext
-    
+
         @classmethod
         def from_environment(cls) -> "KubernetesClient":
             """Build a client from the pod service account environment."""
-    
+
             token = Path("/var/run/secrets/kubernetes.io/serviceaccount/token").read_text(encoding="utf-8").strip()
             context = ssl.create_default_context(cafile="/var/run/secrets/kubernetes.io/serviceaccount/ca.crt")
             host = os.environ.get("KUBERNETES_SERVICE_HOST", "kubernetes.default.svc")
             port = os.environ.get("KUBERNETES_SERVICE_PORT_HTTPS", "443")
             return cls(base_url=f"https://{host}:{port}", token=token, context=context)
-    
-        def request(self, path: str, *, query: dict[str, str] | None = None, response_json: bool = True) -> Any:
+
+        def request(self, path: str, *, query: dict[str, str] | None = None, response_json: bool = True, accept_header: str | None = None) -> Any:
             """Perform one authenticated GET request against the Kubernetes API."""
-    
+
             query_string = ""
             if query:
                 query_string = "?" + urllib.parse.urlencode(query)
+            headers: dict[str, str] = {"Authorization": f"Bearer {self.token}"}
+            if accept_header is not None:
+                headers["Accept"] = accept_header
+            elif response_json:
+                headers["Accept"] = "application/json"
             request = urllib.request.Request(
                 url=f"{self.base_url}{path}{query_string}",
-                headers={
-                    "Authorization": f"Bearer {self.token}",
-                    "Accept": "application/json" if response_json else "text/plain",
-                },
+                headers=headers,
                 method="GET",
             )
             try:
@@ -466,29 +467,29 @@ data:
             if response_json:
                 return json.loads(body.decode("utf-8")) if body else {}
             return body.decode("utf-8", errors="replace")
-    
-    
+
+
     @dataclass(frozen=True)
     class S3Uploader:
         """Upload local files to one S3-compatible bucket using SigV4."""
-    
+
         endpoint_url: str
         bucket: str
         access_key_id: str
         secret_access_key: str
         region: str = "us-east-1"
-    
+
         def upload_directory(self, directory: Path, prefix: str) -> None:
             """Upload every file beneath one local directory."""
-    
+
             for path in sorted(directory.rglob("*")):
                 if path.is_file():
                     relative_path = "/".join(path.relative_to(directory).parts)
                     self.upload_file(path, f"{prefix.rstrip('/')}/{relative_path}")
-    
+
         def upload_file(self, path: Path, object_key: str) -> None:
             """Upload one file with SigV4 authentication."""
-    
+
             payload = path.read_bytes()
             parsed = urllib.parse.urlparse(self.endpoint_url)
             host = parsed.netloc
@@ -546,32 +547,32 @@ data:
             )
             with urllib.request.urlopen(request, timeout=60):
                 return
-    
+
         def _signing_key(self, date_stamp: str) -> bytes:
             """Return the derived SigV4 signing key."""
-    
+
             key_date = hmac.new(("AWS4" + self.secret_access_key).encode("utf-8"), date_stamp.encode("utf-8"), hashlib.sha256).digest()
             key_region = hmac.new(key_date, self.region.encode("utf-8"), hashlib.sha256).digest()
             key_service = hmac.new(key_region, b"s3", hashlib.sha256).digest()
             return hmac.new(key_service, b"aws4_request", hashlib.sha256).digest()
-    
-    
+
+
     def selector_from_match_labels(payload: dict[str, Any]) -> str:
         """Build a label selector from a workload's matchLabels block."""
-    
+
         labels = payload.get("spec", {}).get("selector", {}).get("matchLabels", {})
         return ",".join(f"{key}={value}" for key, value in labels.items())
-    
-    
+
+
     def pod_names_from_list(payload: dict[str, Any]) -> list[str]:
         """Return the pod names from a Kubernetes list payload."""
-    
+
         return [item.get("metadata", {}).get("name", "") for item in payload.get("items", []) if item.get("metadata", {}).get("name")]
-    
-    
+
+
     def capture_pod_logs(client: KubernetesClient, bundle_dir: Path, namespace: str, pod_payload: dict[str, Any], tail_lines: int) -> None:
         """Capture current and previous logs for every container in one pod."""
-    
+
         pod_name = pod_payload.get("metadata", {}).get("name", "unknown-pod")
         write_json(bundle_dir / f"{slugify_path_component(pod_name)}-pod.json", pod_payload)
         for container in pod_payload.get("spec", {}).get("containers", []):
@@ -590,15 +591,16 @@ data:
                         f"/api/v1/namespaces/{namespace}/pods/{pod_name}/log",
                         query=params,
                         response_json=False,
+                        accept_header="*/*",
                     )
                 except RuntimeError as exc:
                     content = f"ERROR: {exc}\n"
                 write_text(bundle_dir / f"{base_name}-{suffix}.txt", content)
-    
-    
+
+
     def capture_job_bundle(client: KubernetesClient, bundle_dir: Path, namespace: str, resource_name: str, tail_lines: int) -> None:
         """Capture API JSON and pod logs for one Job."""
-    
+
         job_payload = client.request(f"/apis/batch/v1/namespaces/{namespace}/jobs/{resource_name}")
         write_json(bundle_dir / "job.json", job_payload)
         pods_payload = client.request(
@@ -609,15 +611,15 @@ data:
         for pod_name in pod_names_from_list(pods_payload):
             pod_payload = client.request(f"/api/v1/namespaces/{namespace}/pods/{pod_name}")
             capture_pod_logs(client, bundle_dir, namespace, pod_payload, tail_lines)
-    
-    
+
+
     def capture_pod_bundle(client: KubernetesClient, bundle_dir: Path, namespace: str, resource_name: str, tail_lines: int) -> None:
         """Capture API JSON and logs for one pod."""
-    
+
         pod_payload = client.request(f"/api/v1/namespaces/{namespace}/pods/{resource_name}")
         capture_pod_logs(client, bundle_dir, namespace, pod_payload, tail_lines)
-    
-    
+
+
     def capture_controller_bundle(
         client: KubernetesClient,
         bundle_dir: Path,
@@ -629,7 +631,7 @@ data:
         tail_lines: int,
     ) -> None:
         """Capture a deployment or statefulset JSON plus matching pods and dependents."""
-    
+
         payload = client.request(f"/apis/apps/v1/namespaces/{namespace}/{resource_type}s/{resource_name}")
         write_json(bundle_dir / f"{resource_type}.json", payload)
         selector = selector_from_match_labels(payload)
@@ -641,11 +643,11 @@ data:
             for pod_name in pod_names_from_list(pods_payload):
                 pod_payload = client.request(f"/api/v1/namespaces/{namespace}/pods/{pod_name}")
                 capture_pod_logs(client, bundle_dir, namespace, pod_payload, tail_lines)
-    
-    
+
+
     def parse_args() -> argparse.Namespace:
         """Parse the CLI arguments for the Python persistence helper."""
-    
+
         parser = argparse.ArgumentParser()
         parser.add_argument("resource_type", choices=["job", "pod", "deployment", "statefulset"])
         parser.add_argument("resource_name")
@@ -654,11 +656,11 @@ data:
         parser.add_argument("--tail", type=int, default=2000)
         parser.add_argument("--include-dir")
         return parser.parse_args()
-    
-    
+
+
     def main() -> int:
         """Capture Kubernetes diagnostics and upload the resulting bundle to S3."""
-    
+
         args = parse_args()
         bundle_dir = Path(args.include_dir) if args.include_dir else Path(tempfile.mkdtemp(prefix="ihv-k8s-failure-logs."))
         timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
@@ -682,7 +684,7 @@ data:
             )
             + "\n",
         )
-    
+
         client = KubernetesClient.from_environment()
         if args.resource_type == "job":
             capture_job_bundle(client, bundle_dir, args.namespace, args.resource_name, args.tail)
@@ -710,10 +712,10 @@ data:
                 "controllerrevisions.json",
                 args.tail,
             )
-    
+
         if not access_key_id or not secret_access_key:
             raise SystemExit("Missing AWS_ACCESS_KEY_ID or AWS_SECRET_ACCESS_KEY for S3 upload")
-    
+
         uploader = S3Uploader(
             endpoint_url=endpoint_url,
             bucket=bucket,
@@ -732,15 +734,15 @@ data:
         )
         uploader.upload_directory(bundle_dir, object_prefix)
         return 0
-    
-    
+
+
     if __name__ == "__main__":
         raise SystemExit(main())
 
   job_failure_logging_common.sh: |
     #!/usr/bin/env bash
     set -euo pipefail
-    
+
     # require_cmd fails fast when a required local CLI dependency is unavailable.
     # Args:
     #   $1: Command name to look up on PATH.
@@ -751,7 +753,7 @@ data:
     		return 1
     	fi
     }
-    
+
     # persist_k8s_failure_logs_if_enabled captures one triage bundle when configured.
     # Args:
     #   $1: helper script path
@@ -765,7 +767,7 @@ data:
     	local resource_name="$3"
     	local namespace="$4"
     	local reason="$5"
-    
+
     	if [[ "${PERSIST_FAILURE_LOGS:-1}" == "0" ]]; then
     		return 0
     	fi
@@ -775,7 +777,7 @@ data:
     	fi
     	bash "${persist_logs_helper}" "${resource_type}" "${resource_name}" "${namespace}" --reason "${reason}" --tail 2000 || true
     }
-    
+
     # resolve_failure_log_target chooses the workload resource whose logs should be persisted.
     # Args:
     #   $1: namespace
@@ -790,7 +792,7 @@ data:
     	local resource_type resource_name
     	resource_type="${LOG_CAPTURE_RESOURCE_TYPE:-${RESOURCE_TYPE:-}}"
     	resource_name="${LOG_CAPTURE_RESOURCE_NAME:-${JOB_NAME:-}}"
-    
+
     	if [[ -z "${resource_type}" || -z "${resource_name}" ]]; then
     		if [[ -n "${POD_NAME:-}" ]] && command -v kubectl >/dev/null 2>&1; then
     			resource_name="$(kubectl -n "${namespace}" get "pod/${POD_NAME}" -o 'jsonpath={.metadata.labels.job-name}' 2>/dev/null || true)"
@@ -799,12 +801,12 @@ data:
     			fi
     		fi
     	fi
-    
+
     	resource_type="${resource_type:-${default_type}}"
     	resource_name="${resource_name:-${default_name}}"
     	printf '%s\t%s\n' "${resource_type}" "${resource_name}"
     }
-    
+
     # persist_current_k8s_failure_logs_if_enabled resolves the active workload target first.
     # Args:
     #   $1: helper script path
@@ -819,7 +821,7 @@ data:
     	local default_type="${4:-pod}"
     	local default_name="${5:-${POD_NAME:-$(hostname)}}"
     	local target resource_type resource_name
-    
+
     	target="$(resolve_failure_log_target "${namespace}" "${default_type}" "${default_name}")"
     	resource_type="${target%%$'\t'*}"
     	resource_name="${target#*$'\t'}"
@@ -830,7 +832,7 @@ data:
     		"${namespace}" \
     		"${reason}"
     }
-    
+
     # print_k8s_job_failure_diagnostics prints the selected triage commands for one Job.
     # Args:
     #   $1: job name
@@ -842,7 +844,7 @@ data:
     	local namespace="$2"
     	local include_pods="${3:-0}"
     	local include_logs="${4:-1}"
-    
+
     	kubectl -n "${namespace}" describe "job/${job_name}" >&2 || true
     	if [[ "${include_pods}" == "1" ]]; then
     		kubectl -n "${namespace}" get pods -l "job-name=${job_name}" -o wide >&2 || true
@@ -855,7 +857,7 @@ data:
   wrap_k8s_job_with_logging.sh: |
     #!/usr/bin/env bash
     set -euo pipefail
-    
+
     # Wrapper script for CronJobs to capture and upload failure logs to S3.
     #
     # This script is designed to be executed as the main entrypoint for a CronJob.
@@ -881,70 +883,70 @@ data:
     # 2. If it succeeds (exit 0), exit normally
     # 3. If it fails, capture kubectl diagnostics for the resolved target resource
     # 4. Exit with the original command's exit code
-    
+
     usage() {
         echo "Usage: $0 <actual-command> [args...]" >&2
     }
-    
+
     HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-    
+
     if [[ -f "${HERE}/job_failure_logging_common.sh" ]]; then
         # shellcheck source=/dev/null
         source "${HERE}/job_failure_logging_common.sh"
     fi
-    
+
     if [[ $# -eq 0 ]]; then
         usage
         exit 2
     fi
-    
+
     namespace="${POD_NAMESPACE:-${NAMESPACE:-${K8S_NAMESPACE:-ihv-cenic}}}"
     persist_logs="${PERSIST_FAILURE_LOGS:-1}"
     persist_logs_helper="${PERSIST_K8S_LOGS_HELPER:-${HERE}/persist_k8s_failure_logs.sh}"
     persist_log_tail="${PERSIST_LOG_TAIL:-2000}"
     resource_type="${RESOURCE_TYPE:-}"
     resource_name="${RESOURCE_NAME:-${JOB_NAME:-}}"
-    
+
     if [[ -z "${resource_type}" || -z "${resource_name}" ]]; then
         IFS=$'\t' read -r default_type default_name <<<"$(resolve_failure_log_target "${namespace}" pod "${POD_NAME:-$(hostname)}")"
         resource_type="${resource_type:-${default_type}}"
         resource_name="${resource_name:-${default_name}}"
     fi
-    
+
     exit_code=0
     "$@" || exit_code=$?
-    
+
     if [[ "${exit_code}" -eq 0 ]]; then
         exit 0
     fi
-    
+
     echo "Wrapped command failed with exit code ${exit_code}" >&2
-    
+
     if [[ "${persist_logs}" == "0" ]]; then
         echo "Failure log capture disabled (PERSIST_FAILURE_LOGS=0)"
         exit "${exit_code}"
     fi
-    
+
     if [[ ! -f "${persist_logs_helper}" ]]; then
         echo "WARNING: failure-log helper not found: ${persist_logs_helper}" >&2
         exit "${exit_code}"
     fi
-    
+
     bash "${persist_logs_helper}" \
         "${resource_type}" \
         "${resource_name}" \
         "${namespace}" \
         --reason "wrapped command failed with exit code ${exit_code}" \
         --tail "${persist_log_tail}" || true
-    
+
     exit "${exit_code}"
 
   run_with_python_failure_logging.py: |
     #!/usr/bin/env python3
     """Run a child command and persist failure logs with the Python helper."""
-    
+
     from __future__ import annotations
-    
+
     import os
     import shutil
     import subprocess
@@ -953,18 +955,18 @@ data:
     import threading
     from pathlib import Path
     from typing import TextIO
-    
-    
+
+
     DEFAULT_HELPER_PATH = "/scripts/persist_k8s_failure_logs.py"
-    
-    
+
+
     def _usage() -> None:
         print(
             "Usage: run_with_python_failure_logging.py -- <command> [args...]",
             file=sys.stderr,
         )
-    
-    
+
+
     def _relay_stream(source: TextIO, mirror: TextIO, output_path: Path) -> None:
         with output_path.open("w", encoding="utf-8") as handle:
             for chunk in iter(source.readline, ""):
@@ -972,8 +974,8 @@ data:
                 mirror.flush()
                 handle.write(chunk)
                 handle.flush()
-    
-    
+
+
     def _resolve_target() -> tuple[str, str, str]:
         namespace = (
             os.environ.get("POD_NAMESPACE")
@@ -989,8 +991,8 @@ data:
             or "unknown"
         )
         return resource_type, resource_name, namespace
-    
-    
+
+
     def _write_bundle_metadata(bundle_dir: Path, argv: list[str], exit_code: int) -> None:
         resource_type, resource_name, namespace = _resolve_target()
         metadata_path = bundle_dir / "wrapped-command.env"
@@ -1007,17 +1009,17 @@ data:
             + "\n",
             encoding="utf-8",
         )
-    
-    
+
+
     def _persist_failure_logs(bundle_dir: Path, exit_code: int) -> None:
         if os.environ.get("PERSIST_FAILURE_LOGS", "1") == "0":
             return
-    
+
         helper_path = Path(os.environ.get("PERSIST_PYTHON_K8S_LOGS_HELPER", DEFAULT_HELPER_PATH))
         if not helper_path.exists():
             print(f"WARNING: failure-log helper not found: {helper_path}", file=sys.stderr)
             return
-    
+
         resource_type, resource_name, namespace = _resolve_target()
         persist_log_tail = os.environ.get("PERSIST_LOG_TAIL", "2000")
         subprocess.run(
@@ -1036,24 +1038,24 @@ data:
             ],
             check=False,
         )
-    
-    
+
+
     def main(argv: list[str] | None = None) -> int:
         args = list(sys.argv[1:] if argv is None else argv)
         if not args or "--" not in args:
             _usage()
             return 2
-    
+
         separator = args.index("--")
         command = args[separator + 1 :]
         if not command:
             _usage()
             return 2
-    
+
         bundle_dir = Path(tempfile.mkdtemp(prefix="ihv-python-failure-logs-"))
         stdout_log = bundle_dir / "stdout.log"
         stderr_log = bundle_dir / "stderr.log"
-    
+
         process = subprocess.Popen(
             command,
             stdout=subprocess.PIPE,
@@ -1063,7 +1065,7 @@ data:
         )
         assert process.stdout is not None
         assert process.stderr is not None
-    
+
         stdout_thread = threading.Thread(
             target=_relay_stream,
             args=(process.stdout, sys.stdout, stdout_log),
@@ -1076,35 +1078,35 @@ data:
         )
         stdout_thread.start()
         stderr_thread.start()
-    
+
         exit_code = process.wait()
         stdout_thread.join()
         stderr_thread.join()
-    
+
         try:
             _write_bundle_metadata(bundle_dir, command, exit_code)
             if exit_code != 0:
                 _persist_failure_logs(bundle_dir, exit_code)
         finally:
             shutil.rmtree(bundle_dir, ignore_errors=True)
-    
+
         return exit_code
-    
-    
+
+
     if __name__ == "__main__":
         raise SystemExit(main())
 
   run_with_rclone_failure_logging.sh: |
     #!/bin/sh
     set -eu
-    
+
     # Run one POSIX-shell-friendly command, mirror stdout/stderr to files, and on failure upload
     # the bundle to S3 with rclone.
-    
+
     usage() {
     	echo "Usage: $0 <command> [args...]" >&2
     }
-    
+
     slugify_path_component() {
     	value="$(printf '%s' "${1:-}" | tr -c 'A-Za-z0-9._-' '-' | sed 's/^-*//; s/-*$//')"
     	if [ -z "${value}" ]; then
@@ -1113,7 +1115,7 @@ data:
     	fi
     	printf '%s' "${value}"
     }
-    
+
     write_metadata() {
     	metadata_path="$1"
     	{
@@ -1126,7 +1128,7 @@ data:
     		printf 'prefix=%s\n' "${prefix}"
     	} >"${metadata_path}"
     }
-    
+
     write_command() {
     	command_path="$1"
     	shift
@@ -1135,7 +1137,7 @@ data:
     		printf '%s\n' "${arg}" >>"${command_path}"
     	done
     }
-    
+
     upload_bundle() {
     	if ! command -v rclone >/dev/null 2>&1; then
     		echo "WARNING: rclone not found; skipping failure bundle upload" >&2
@@ -1145,7 +1147,7 @@ data:
     		echo "WARNING: missing S3 credentials; skipping failure bundle upload" >&2
     		return 0
     	fi
-    
+
     	endpoint_url="${LOG_S3_ENDPOINT_URL:-${S3_ENDPOINT_URL:-https://s3-west.nrp-nautilus.io}}"
     	config_path="${bundle_dir}/rclone.conf"
     	cat >"${config_path}" <<EOF
@@ -1158,17 +1160,17 @@ data:
     acl = private
     no_check_bucket = true
     EOF
-    
+
     	remote_path="failurelogs:${bucket}/${prefix}/${resource_type_slug}/${namespace_slug}/${resource_name_slug}/${timestamp}"
     	rclone copy "${bundle_dir}" "${remote_path}" --config "${config_path}" >/dev/null
     }
-    
+
     run_with_capture() {
     	stdout_pipe="${bundle_dir}/stdout.pipe"
     	stderr_pipe="${bundle_dir}/stderr.pipe"
     	stdout_log="${bundle_dir}/stdout.log"
     	stderr_log="${bundle_dir}/stderr.log"
-    
+
     	if command -v mkfifo >/dev/null 2>&1 && command -v tee >/dev/null 2>&1; then
     		mkfifo "${stdout_pipe}" "${stderr_pipe}"
     		tee "${stdout_log}" <"${stdout_pipe}" &
@@ -1184,7 +1186,7 @@ data:
     		rm -f "${stdout_pipe}" "${stderr_pipe}"
     		return 0
     	fi
-    
+
     	set +e
     	"$@" >"${stdout_log}" 2>"${stderr_log}"
     	exit_code=$?
@@ -1192,12 +1194,12 @@ data:
     	cat "${stdout_log}"
     	cat "${stderr_log}" >&2
     }
-    
+
     if [ "$#" -eq 0 ]; then
     	usage
     	exit 2
     fi
-    
+
     namespace="${POD_NAMESPACE:-${NAMESPACE:-${K8S_NAMESPACE:-ihv-cenic}}}"
     resource_type="${RESOURCE_TYPE:-job}"
     resource_name="${RESOURCE_NAME:-${JOB_NAME:-${POD_NAME:-unknown}}}"
@@ -1210,13 +1212,13 @@ data:
     bundle_parent="${LOG_CAPTURE_DIR:-${TMPDIR:-/tmp}}"
     bundle_dir="$(mktemp -d "${bundle_parent%/}/ihv-rclone-failure.XXXXXX")"
     exit_code=0
-    
+
     write_command "${bundle_dir}/command.txt" "$@"
     run_with_capture "$@"
     write_metadata "${bundle_dir}/metadata.env"
-    
+
     if [ "${exit_code}" -ne 0 ] && [ "${PERSIST_FAILURE_LOGS:-1}" != "0" ]; then
     	upload_bundle || true
     fi
-    
+
     exit "${exit_code}"
