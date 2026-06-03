@@ -12,11 +12,6 @@ splat/3dgrut
 splat/skysplat_blender_mac_0.4.1.zip
 tmp/*
 .envrc
-.markdownlint.json
-.prettier*
-mypy.ini
-pyrightconfig*
-setup.cfg
 splat/_vendor/
 
 # Windows
@@ -44,23 +39,11 @@ __pycache__/
 .ruff_cache/
 .dockerignore
 .envrc
-.prettier*
-mypy.ini
-setup.cfg
-.prettier*
-mypy.ini
-pyrightconfig*
-setup.cfg
 
 # Scratch/temporary artifacts created by scripts/debugging
 .tmp/
 temp/
 tmp/
-
-# Keep the tmp inventory tracked while leaving the rest of the scratch workspace ignored.
-!tmp/
-tmp/*
-!tmp/README.md
 
 # Local datasets
 data/
