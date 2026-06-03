@@ -1,0 +1,13 @@
+v1.3.2
+1.Fix the bug of battery voltage error
+
+v1.3.1
+1. Added counting function
+
+
+v1.3
+1. Compatible with UART and RS485 sensors
+
+
+v1.1
+1. Change the sensor type and payload format of the status packet.
