@@ -34,6 +34,75 @@ render_placeholder_template() {
 	sed "${sed_args[@]}" "$src"
 }
 
+# render_kaniko_job_template renders one Kaniko+skopeo Job template using environment-provided
+# block replacements for the optional Git/S3/image-tar sections.
+# Args:
+#   $1: template file path
+#   $2: job name
+#   $3: destination image
+#   $4: dockerfile path relative to the selected Kaniko context
+render_kaniko_job_template() {
+	local template_path="$1"
+	local job_name="$2"
+	local destination_image="$3"
+	local dockerfile="$4"
+
+	python3 - "${template_path}" "${job_name}" "${destination_image}" "${dockerfile}" <<'PY'
+import os
+import sys
+
+path, job_name, destination_image, dockerfile = sys.argv[1:]
+text = open(path, "r", encoding="utf-8").read()
+
+repls = {
+	"__JOB_NAME__": job_name,
+	"__DESTINATION_IMAGE__": destination_image,
+	"__CONTEXT__": os.environ.get("KANIKO_CONTEXT", ""),
+	"__REGISTRY_SECRET_NAME__": os.environ.get("REGISTRY_SECRET_NAME", ""),
+	"__GIT_CLONE_URL__": os.environ.get("GIT_CLONE_URL", ""),
+	"__GIT_CLONE_REF__": os.environ.get("GIT_CLONE_REF", ""),
+	"__S3_SECRET_NAME__": os.environ.get("S3_SECRET_NAME", ""),
+	"__S3_CONTEXT_BUCKET__": os.environ.get("S3_CONTEXT_BUCKET", ""),
+	"__S3_CONTEXT_KEY__": os.environ.get("S3_CONTEXT_KEY", ""),
+	"__KANIKO_REGISTRY_MIRROR__": os.environ.get("KANIKO_REGISTRY_MIRROR", ""),
+	"__KANIKO_IMAGE_DOWNLOAD_RETRY__": os.environ.get("KANIKO_IMAGE_DOWNLOAD_RETRY", ""),
+	"__SKOPEO_IMAGE__": os.environ.get("SKOPEO_IMAGE", ""),
+	"__DOCKERFILE__": dockerfile,
+	"__IMAGE_TAR_PATH__": os.environ.get("IMAGE_TAR_PATH", ""),
+}
+
+for key, value in repls.items():
+	text = text.replace(key, value)
+
+text = text.replace(
+	"            # __GIT_SSH_ENV_BLOCK__",
+	os.environ.get("GIT_SSH_ENV_BLOCK", "").rstrip("\n"),
+)
+text = text.replace(
+	"            # __GIT_AUTH_ENV_BLOCK__",
+	os.environ.get("GIT_AUTH_ENV_BLOCK", "").rstrip("\n"),
+)
+text = text.replace(
+	"            # __KANIKO_BUILD_ARGS_BLOCK__",
+	os.environ.get("KANIKO_BUILD_ARGS_BLOCK", "").rstrip("\n"),
+)
+text = text.replace(
+	"        # __IMAGE_TAR_VOLUME_BLOCK__",
+	os.environ.get("IMAGE_TAR_VOLUME_BLOCK", "").rstrip("\n"),
+)
+text = text.replace(
+	"        # __GIT_SSH_VOLUME_BLOCK__",
+	os.environ.get("GIT_SSH_VOLUME_BLOCK", "").rstrip("\n"),
+)
+text = text.replace(
+	"            # __GIT_SSH_VOLUME_MOUNT_BLOCK__",
+	os.environ.get("GIT_SSH_VOLUME_MOUNT_BLOCK", "").rstrip("\n"),
+)
+
+sys.stdout.write(text)
+PY
+}
+
 # wait_for_k8s_job_completion waits for a Job via the shared helper.
 # Args:
 #   $1: job name

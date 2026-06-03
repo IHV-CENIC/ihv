@@ -24,7 +24,7 @@ set -euo pipefail
 # and `kubectl logs` outputs together with one metadata file for later debugging.
 
 usage() {
-	echo "Usage: $0 <job|pod|deployment> <resource-name> [namespace] [--reason <text>] [--tail <lines>]" >&2
+	echo "Usage: $0 <job|pod|deployment|statefulset> <resource-name> [namespace] [--reason <text>] [--tail <lines>]" >&2
 	echo "Defaults: namespace=\${K8S_NAMESPACE:-ihv-cenic}, tail=2000, bucket=\${LOG_S3_BUCKET:-ihv-cenic}" >&2
 }
 
@@ -92,6 +92,36 @@ capture_pod_list() {
 		-o jsonpath='{range .items[*]}{.metadata.name}{"\n"}{end}' 2>/dev/null || true
 }
 
+selector_for_resource() {
+	local resource_kind="$1"
+	kubectl -n "${namespace}" get "${resource_kind}/${resource_name}" \
+		-o go-template='{{range $k,$v := .spec.selector.matchLabels}}{{printf "%s=%s," $k $v}}{{end}}' \
+		2>/dev/null || true
+}
+
+capture_selector_bundle() {
+	local selector="$1"
+	local related_resource="$2"
+	local related_output="$3"
+	local pod_names pod_name
+	selector="${selector%,}"
+	if [[ -z "${selector}" ]]; then
+		return 0
+	fi
+	if [[ -n "${related_resource}" && -n "${related_output}" ]]; then
+		capture_command "${bundle_dir}/${related_output}" \
+			kubectl -n "${namespace}" get "${related_resource}" -l "${selector}" -o wide
+	fi
+	capture_command "${bundle_dir}/pods.txt" \
+		kubectl -n "${namespace}" get pods -l "${selector}" -o wide
+	pod_names="$(capture_pod_list "${selector}")"
+	while IFS= read -r pod_name; do
+		if [[ -n "${pod_name}" ]]; then
+			capture_pod_artifacts "${pod_name}"
+		fi
+	done <<<"${pod_names}"
+}
+
 capture_job_bundle() {
 	local pod_names pod_name
 	capture_command "${bundle_dir}/job-describe.txt" \
@@ -113,28 +143,23 @@ capture_pod_bundle() {
 }
 
 capture_deployment_bundle() {
-	local selector pod_names pod_name
+	local selector
 	capture_command "${bundle_dir}/deployment-describe.txt" \
 		kubectl -n "${namespace}" describe "deployment/${resource_name}"
 	capture_command "${bundle_dir}/rollout-status.txt" \
 		kubectl -n "${namespace}" rollout status "deployment/${resource_name}" --timeout=1s
-	selector="$(kubectl -n "${namespace}" get "deployment/${resource_name}" \
-		-o go-template='{{range $k,$v := .spec.selector.matchLabels}}{{printf "%s=%s," $k $v}}{{end}}' \
-		2>/dev/null || true)"
-	selector="${selector%,}"
-	if [[ -z "${selector}" ]]; then
-		return 0
-	fi
-	capture_command "${bundle_dir}/replicasets.txt" \
-		kubectl -n "${namespace}" get rs -l "${selector}" -o wide
-	capture_command "${bundle_dir}/pods.txt" \
-		kubectl -n "${namespace}" get pods -l "${selector}" -o wide
-	pod_names="$(capture_pod_list "${selector}")"
-	while IFS= read -r pod_name; do
-		if [[ -n "${pod_name}" ]]; then
-			capture_pod_artifacts "${pod_name}"
-		fi
-	done <<<"${pod_names}"
+	selector="$(selector_for_resource deployment)"
+	capture_selector_bundle "${selector}" "rs" "replicasets.txt"
+}
+
+capture_statefulset_bundle() {
+	local selector
+	capture_command "${bundle_dir}/statefulset-describe.txt" \
+		kubectl -n "${namespace}" describe "statefulset/${resource_name}"
+	capture_command "${bundle_dir}/rollout-status.txt" \
+		kubectl -n "${namespace}" rollout status "statefulset/${resource_name}" --timeout=1s
+	selector="$(selector_for_resource statefulset)"
+	capture_selector_bundle "${selector}" "controllerrevisions" "controllerrevisions.txt"
 }
 
 # _persist_log_b64_decode decodes a base64 value using whichever flag this platform supports.
@@ -270,7 +295,7 @@ if [[ -z "${resource_type}" || -z "${resource_name}" ]]; then
 fi
 
 case "${resource_type}" in
-	job|pod|deployment)
+	job|pod|deployment|statefulset)
 		;;
 	*)
 		echo "Unsupported resource type: ${resource_type}" >&2
@@ -319,6 +344,9 @@ case "${resource_type}" in
 		;;
 	deployment)
 		capture_deployment_bundle
+		;;
+	statefulset)
+		capture_statefulset_bundle
 		;;
 esac
 

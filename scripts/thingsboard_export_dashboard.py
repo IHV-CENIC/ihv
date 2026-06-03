@@ -13,13 +13,9 @@ if __package__ in {None, ""}:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from scripts.json_helpers import write_json
-from scripts.service_urls import normalize_thingsboard_base_url as normalize_base_url
 from scripts.thingsboard_inventory import (
-    build_ssl_context,
     fetch_dashboard,
     load_authenticated_session,
-    load_config,
-    login_headers,
 )
 
 

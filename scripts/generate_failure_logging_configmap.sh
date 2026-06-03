@@ -39,19 +39,21 @@ while [[ $# -gt 0 ]]; do
     esac
 done
 
-# Read and base64 encode the scripts
-persist_logs_script="${REPO_ROOT}/scripts/persist_k8s_failure_logs.sh"
-common_helpers="${REPO_ROOT}/scripts/job_failure_logging_common.sh"
+scripts=(
+    "${REPO_ROOT}/scripts/persist_k8s_failure_logs.sh"
+    "${REPO_ROOT}/scripts/persist_k8s_failure_logs.py"
+    "${REPO_ROOT}/scripts/job_failure_logging_common.sh"
+    "${REPO_ROOT}/scripts/wrap_k8s_job_with_logging.sh"
+    "${REPO_ROOT}/scripts/run_with_python_failure_logging.py"
+    "${REPO_ROOT}/scripts/run_with_rclone_failure_logging.sh"
+)
 
-if [[ ! -f "${persist_logs_script}" ]]; then
-    echo "ERROR: Script not found: ${persist_logs_script}" >&2
-    exit 1
-fi
-
-if [[ ! -f "${common_helpers}" ]]; then
-    echo "ERROR: Script not found: ${common_helpers}" >&2
-    exit 1
-fi
+for script_path in "${scripts[@]}"; do
+    if [[ ! -f "${script_path}" ]]; then
+        echo "ERROR: Script not found: ${script_path}" >&2
+        exit 1
+    fi
+done
 
 # Generate the ConfigMap YAML
 configmap_yaml="${REPO_ROOT}/notebooks/k8s/k8s-failure-logging-scripts.configmap.yaml"
@@ -75,23 +77,15 @@ metadata:
   name: k8s-failure-logging-scripts
   namespace: ${NAMESPACE}
 data:
-  persist_k8s_failure_logs.sh: |
 EOF
 
-# Append the persist_k8s_failure_logs.sh script with proper indentation
-while IFS= read -r line || [[ -n "${line}" ]]; do
-    echo "    ${line}" >>"${configmap_yaml}"
-done <"${persist_logs_script}"
-
-cat >>"${configmap_yaml}" <<EOF
-
-  job_failure_logging_common.sh: |
-EOF
-
-# Append the job_failure_logging_common.sh script with proper indentation
-while IFS= read -r line || [[ -n "${line}" ]]; do
-    echo "    ${line}" >>"${configmap_yaml}"
-done <"${common_helpers}"
+for script_path in "${scripts[@]}"; do
+    key="$(basename "${script_path}")"
+    printf '\n  %s: |\n' "${key}" >>"${configmap_yaml}"
+    while IFS= read -r line || [[ -n "${line}" ]]; do
+        printf '    %s\n' "${line}" >>"${configmap_yaml}"
+    done <"${script_path}"
+done
 
 echo "Generated ConfigMap manifest: ${configmap_yaml}"
 

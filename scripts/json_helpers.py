@@ -25,6 +25,31 @@ def load_json_object(path: Path) -> dict[str, Any]:
     return payload
 
 
-def write_json(path: Path, payload: Any) -> None:
+def load_json_object_if_exists(path: Path) -> dict[str, Any] | None:
+    """Load one object-shaped JSON file when it exists on disk."""
+    if not path.exists():
+        return None
+    return load_json_object(path)
+
+
+def load_json_records(directory: Path) -> list[dict[str, Any]]:
+    """Load object-shaped JSON files from one directory in stable filename order."""
+    if not directory.exists():
+        return []
+    return [load_json_object(path) for path in sorted(directory.glob("*.json"))]
+
+
+def write_json(
+    path: Path,
+    payload: Any,
+    *,
+    create_parents: bool = False,
+    sort_keys: bool = False,
+) -> None:
     """Write one JSON payload to disk with the repo's canonical formatting."""
-    path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+    if create_parents:
+        path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(
+        json.dumps(payload, indent=2, sort_keys=sort_keys) + "\n",
+        encoding="utf-8",
+    )

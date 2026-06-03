@@ -14,16 +14,12 @@ if __package__ in {None, ""}:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from scripts.json_helpers import load_json_object, write_json
-from scripts.service_urls import normalize_thingsboard_base_url as normalize_base_url
 from scripts.thingsboard_inventory import (
     api_request,
-    build_ssl_context,
     dashboard_id_from_item,
     fetch_dashboard,
     fetch_dashboards as shared_fetch_dashboards,
     load_authenticated_session,
-    load_config,
-    login_headers,
 )
 
 

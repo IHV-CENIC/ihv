@@ -51,6 +51,15 @@ set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="$(cd "${here}/.." && pwd)"
 wait_job_helper="${root}/../scripts/wait_job.sh"
+common_manifest_jobs_sh="${root}/scripts/common_manifest_jobs.sh"
+
+if [[ ! -f "${common_manifest_jobs_sh}" ]]; then
+	echo "Missing manifest helper: ${common_manifest_jobs_sh}" >&2
+	exit 2
+fi
+
+# shellcheck source=../scripts/common_manifest_jobs.sh
+source "${common_manifest_jobs_sh}"
 
 # require validates that an environment variable is set and non-empty.
 # Args:
@@ -261,7 +270,6 @@ render() {
 	KANIKO_CONTEXT="${context_path}" \
 	IMAGE_TAR_PATH="${image_tar_path}" \
 	IMAGE_TAR_VOLUME_BLOCK="${image_tar_volume_block}" \
-	CONTEXT_SUBPATH="${context_subpath}" \
 		REGISTRY_SECRET_NAME="${REGISTRY_SECRET_NAME}" \
 		GIT_CLONE_URL="${GIT_CLONE_URL}" \
 		GIT_CLONE_REF="${GIT_CLONE_REF}" \
@@ -276,51 +284,7 @@ render() {
 		GIT_SSH_VOLUME_BLOCK="${git_ssh_volume_block}" \
 		GIT_SSH_VOLUME_MOUNT_BLOCK="${git_ssh_volume_mount_block}" \
 		KANIKO_BUILD_ARGS_BLOCK="${build_args_block}" \
-		python3 - "${src}" "${job_name}" "${destination_image}" "${dockerfile}" <<'PY'
-import os
-import sys
-
-path, job_name, destination_image, dockerfile = sys.argv[1:]
-text = open(path, "r", encoding="utf-8").read()
-
-repls = {
-    "__JOB_NAME__": job_name,
-    "__DESTINATION_IMAGE__": destination_image,
-	"__CONTEXT__": os.environ.get("KANIKO_CONTEXT", ""),
-    "__REGISTRY_SECRET_NAME__": os.environ.get("REGISTRY_SECRET_NAME", ""),
-    "__GIT_CLONE_URL__": os.environ.get("GIT_CLONE_URL", ""),
-    "__GIT_CLONE_REF__": os.environ.get("GIT_CLONE_REF", ""),
-    "__S3_SECRET_NAME__": os.environ.get("S3_SECRET_NAME", ""),
-    "__S3_CONTEXT_BUCKET__": os.environ.get("S3_CONTEXT_BUCKET", ""),
-    "__S3_CONTEXT_KEY__": os.environ.get("S3_CONTEXT_KEY", ""),
-	"__KANIKO_REGISTRY_MIRROR__": os.environ.get("KANIKO_REGISTRY_MIRROR", ""),
-	"__KANIKO_IMAGE_DOWNLOAD_RETRY__": os.environ.get("KANIKO_IMAGE_DOWNLOAD_RETRY", ""),
-	"__SKOPEO_IMAGE__": os.environ.get("SKOPEO_IMAGE", ""),
-    "__DOCKERFILE__": dockerfile,
-	"__IMAGE_TAR_PATH__": os.environ.get("IMAGE_TAR_PATH", ""),
-}
-
-for key, value in repls.items():
-	text = text.replace(key, value)
-git_ssh_block = os.environ.get("GIT_SSH_ENV_BLOCK", "")
-git_ssh_volume_block = os.environ.get("GIT_SSH_VOLUME_BLOCK", "")
-git_ssh_volume_mount_block = os.environ.get("GIT_SSH_VOLUME_MOUNT_BLOCK", "")
-git_auth_block = os.environ.get("GIT_AUTH_ENV_BLOCK", "")
-kaniko_block = os.environ.get("KANIKO_BUILD_ARGS_BLOCK", "")
-image_tar_volume_block = os.environ.get("IMAGE_TAR_VOLUME_BLOCK", "")
-
-# Replace full lines (including indentation) so inserted YAML doesn't accidentally become
-# a continuation of the previous scalar (a common failure mode when injecting multi-line
-# blocks into list contexts).
-text = text.replace("            # __GIT_SSH_ENV_BLOCK__", git_ssh_block.rstrip("\n"))
-text = text.replace("            # __GIT_AUTH_ENV_BLOCK__", git_auth_block.rstrip("\n"))
-text = text.replace("            # __KANIKO_BUILD_ARGS_BLOCK__", kaniko_block.rstrip("\n"))
-text = text.replace("        # __IMAGE_TAR_VOLUME_BLOCK__", image_tar_volume_block.rstrip("\n"))
-text = text.replace("        # __GIT_SSH_VOLUME_BLOCK__", git_ssh_volume_block.rstrip("\n"))
-text = text.replace("            # __GIT_SSH_VOLUME_MOUNT_BLOCK__", git_ssh_volume_mount_block.rstrip("\n"))
-
-sys.stdout.write(text)
-PY
+		render_kaniko_job_template "${src}" "${job_name}" "${destination_image}" "${dockerfile}"
 }
 
 tmpdir="$(mktemp -d)"

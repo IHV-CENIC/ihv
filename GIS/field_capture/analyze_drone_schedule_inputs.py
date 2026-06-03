@@ -13,15 +13,23 @@ from __future__ import annotations
 import csv
 import json
 import re
+import sys
 import xml.etree.ElementTree as ET
 from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Any, cast
 
+# Import shared normalize_block from text_normalization module first
+from scripts.text_normalization import normalize_block
 
 FIELD_CAPTURE_DIR = Path(__file__).resolve().parent
 GIS_DIR = FIELD_CAPTURE_DIR.parent
 REPO_ROOT = GIS_DIR.parent
+SCRIPTS_DIR = REPO_ROOT / "scripts"
+
+if __package__ in {None, ""}:
+    sys.path.insert(0, str(SCRIPTS_DIR))
+
 SENSOR_CSV = GIS_DIR / "IHV Sensors.csv"
 KMZ_DOC = FIELD_CAPTURE_DIR / "IHV_doc.kml"
 OUTPUT_JSON = FIELD_CAPTURE_DIR / "drone_schedule_inputs.json"
@@ -52,19 +60,6 @@ POINT_CHUNK_RE = re.compile(
     r"^\s*-\s+sample(?:s)?\s+(?P<start>\d+)(?:\.\.(?P<end>\d+))?\s+->\s+"
     r"(?P<block>.+?)\s+\((?P<count>\d+)\s+sample[s]?\)$"
 )
-
-
-def normalize_block(value: str) -> str:
-    """Collapse repeated whitespace inside a block label.
-
-    Args:
-        value: Raw block label text from CSV, KML, or report inputs.
-
-    Returns:
-        The normalized block label with leading/trailing whitespace removed
-        and internal runs of whitespace collapsed to single spaces.
-    """
-    return " ".join(value.strip().split())
 
 
 def parse_sensor_blocks() -> dict[str, list[str]]:

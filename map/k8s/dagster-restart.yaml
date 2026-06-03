@@ -50,32 +50,42 @@ spec:
     spec:
       template:
         spec:
+          imagePullSecrets:
+            - name: gitlab-registry-push
           serviceAccountName: map-dagster-restart
           restartPolicy: Never
           containers:
             - name: rollout-restart
-              image: registry.k8s.io/kubectl:v1.29.6
-              command: ["sh", "-lc"]
-              args:
-                - |
-                  set -eu
-
-                  # Source failure logging wrapper if available
-                  if [[ -f /scripts/wrap_k8s_job_with_logging.sh ]]; then
-                    export JOB_NAME="map-dagster-restart"
-                    export RESOURCE_TYPE="cronjob"
-                    # shellcheck disable=SC1091
-                    source /scripts/wrap_k8s_job_with_logging.sh || true
-                  fi
-
-                  kubectl rollout restart deployment/map-dagster-webserver
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-k8s-restart-tools:20260603-k8s1
+              imagePullPolicy: Always
+              command:
+                - /scripts/wrap_k8s_job_with_logging.sh
+                - kubectl
+                - rollout
+                - restart
+                - deployment/map-dagster-webserver
               env:
                 - name: PERSIST_FAILURE_LOGS
                   value: "1"
+                - name: POD_NAME
+                  valueFrom:
+                    fieldRef:
+                      fieldPath: metadata.name
+                - name: POD_NAMESPACE
+                  valueFrom:
+                    fieldRef:
+                      fieldPath: metadata.namespace
                 - name: LOG_S3_BUCKET
                   value: "ihv-cenic"
                 - name: LOG_S3_PREFIX
                   value: "_logs"
+                - name: RESOURCE_TYPE
+                  value: "deployment"
+                - name: RESOURCE_NAME
+                  value: "map-dagster-webserver"
+              envFrom:
+                - secretRef:
+                    name: s3-credentials
               volumeMounts:
                 - name: scripts-volume
                   mountPath: /scripts

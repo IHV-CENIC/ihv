@@ -27,33 +27,6 @@ def review_reasons(record: DatasetRecord) -> list[str]:
     return reasons
 
 
-def save_json(path: Path, payload: Mapping[str, Any]) -> None:
-    """Serialize a mapping to JSON, creating parent directories as needed."""
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("w", encoding="utf-8") as handle:
-        json.dump(dict(payload), handle, indent=2, sort_keys=True)
-        handle.write("\n")
-
-
-def read_json(path: Path) -> dict[str, Any] | None:
-    """Load a JSON object from disk when the file exists."""
-    if not path.exists():
-        return None
-    with path.open("r", encoding="utf-8") as handle:
-        return dict(json.load(handle))
-
-
-def load_json_records(directory: Path) -> list[dict[str, Any]]:
-    """Load all JSON records from a directory in stable filename order."""
-    if not directory.exists():
-        return []
-    records = []
-    for path in sorted(directory.glob("*.json")):
-        with path.open("r", encoding="utf-8") as handle:
-            records.append(dict(json.load(handle)))
-    return records
-
-
 def write_event_record(
     *,
     event_log_path: Path,

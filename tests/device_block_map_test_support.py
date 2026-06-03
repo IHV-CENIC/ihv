@@ -5,7 +5,6 @@ from __future__ import annotations
 from pathlib import Path
 import runpy
 
-from scripts.device_block_map_payload import select_preferred_device_record
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]

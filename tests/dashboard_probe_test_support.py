@@ -5,10 +5,6 @@ from __future__ import annotations
 from pathlib import Path
 import runpy
 
-from scripts.thingsboard_variable_summary import (
-    render_markdown as render_thingsboard_markdown,
-    summarize_dashboard as summarize_thingsboard_dashboard,
-)
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]

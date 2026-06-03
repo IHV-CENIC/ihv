@@ -28,7 +28,6 @@ from scripts.thingsboard_grouped_layout_helpers import (
     title_to_layout_cells,
 )
 from scripts.thingsboard_metric_dashboard_generation import (
-    DeviceEntry,
     configure_widget,
     device_entries,
     grouped_entries,

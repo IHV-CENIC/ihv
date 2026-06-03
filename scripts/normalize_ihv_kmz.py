@@ -14,7 +14,6 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 if __package__ in {None, ""}:
     sys.path.insert(0, str(REPO_ROOT))
 
-from scripts.kml_text_helpers import is_photo_description as has_photo_description
 from scripts.kmz_placemark_normalization import (
     normalize_container_names,
     normalize_device_placemarks,
@@ -23,7 +22,6 @@ from scripts.kmz_placemark_normalization import (
 )
 from scripts.kmz_sensor_description import load_sensor_rows
 from scripts.kmz_io import rewrite_kmz_doc
-from scripts.se0x_names import normalize_kmz_name
 
 DEFAULT_INPUT = REPO_ROOT / "GIS" / "IHV.kmz"
 DEFAULT_SENSORS_CSV = REPO_ROOT / "GIS" / "IHV Sensors.csv"

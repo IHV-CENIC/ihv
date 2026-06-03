@@ -12,6 +12,26 @@ def normalize_text(value: Any) -> str:
     return " ".join(str(value).strip().split())
 
 
+def normalize_optional_text(value: str | None) -> str | None:
+    """Normalize text and treat empty or dash placeholders as missing."""
+    normalized = normalize_text(value)
+    if not normalized or normalized == "-":
+        return None
+    return normalized
+
+
+def normalize_block(value: str | None) -> str | None:
+    """Normalize a GIS block label while preserving missing values.
+
+    Args:
+        value: Raw block label text from CSV, KML, or report inputs.
+
+    Returns:
+        The normalized block label with whitespace collapsed, or None if missing.
+    """
+    return normalize_optional_text(value)
+
+
 def normalize_eui_hint(value: Any) -> str | None:
     """Normalize a partial dev-eui hint and treat placeholder text as missing."""
     normalized = normalize_text(value).lower()

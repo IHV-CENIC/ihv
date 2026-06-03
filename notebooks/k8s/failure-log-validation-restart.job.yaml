@@ -1,0 +1,64 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: failure-log-validation-restart
+  namespace: ihv-cenic
+spec:
+  backoffLimit: 0
+  ttlSecondsAfterFinished: 3600
+  template:
+    spec:
+      imagePullSecrets:
+        - name: gitlab-registry-push
+      serviceAccountName: failure-log-validation
+      restartPolicy: Never
+      containers:
+        - name: validation
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-k8s-restart-tools:20260603-k8s1
+          command:
+            - /scripts/wrap_k8s_job_with_logging.sh
+            - sh
+            - -lc
+          args:
+            - |
+              echo "restart validation stdout"
+              echo "restart validation stderr" >&2
+              exit 29
+          env:
+            - name: PERSIST_FAILURE_LOGS
+              value: "1"
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            - name: POD_NAMESPACE
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.namespace
+            - name: LOG_S3_BUCKET
+              value: "ihv-cenic"
+            - name: LOG_S3_PREFIX
+              value: "_logs"
+            - name: RESOURCE_TYPE
+              value: "job"
+            - name: RESOURCE_NAME
+              value: "failure-log-validation-restart"
+          envFrom:
+            - secretRef:
+                name: s3-credentials
+          volumeMounts:
+            - name: scripts-volume
+              mountPath: /scripts
+              readOnly: true
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "120m"
+              memory: "153Mi"
+      volumes:
+        - name: scripts-volume
+          configMap:
+            name: k8s-failure-logging-scripts
+            defaultMode: 493

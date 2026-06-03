@@ -36,6 +36,61 @@ persist_k8s_failure_logs_if_enabled() {
 	bash "${persist_logs_helper}" "${resource_type}" "${resource_name}" "${namespace}" --reason "${reason}" --tail 2000 || true
 }
 
+# resolve_failure_log_target chooses the workload resource whose logs should be persisted.
+# Args:
+#   $1: namespace
+#   $2: default resource type
+#   $3: default resource name
+# Prints:
+#   One tab-delimited line: <resource-type> <resource-name>
+resolve_failure_log_target() {
+	local namespace="$1"
+	local default_type="$2"
+	local default_name="$3"
+	local resource_type resource_name
+	resource_type="${LOG_CAPTURE_RESOURCE_TYPE:-${RESOURCE_TYPE:-}}"
+	resource_name="${LOG_CAPTURE_RESOURCE_NAME:-${JOB_NAME:-}}"
+
+	if [[ -z "${resource_type}" || -z "${resource_name}" ]]; then
+		if [[ -n "${POD_NAME:-}" ]] && command -v kubectl >/dev/null 2>&1; then
+			resource_name="$(kubectl -n "${namespace}" get "pod/${POD_NAME}" -o 'jsonpath={.metadata.labels.job-name}' 2>/dev/null || true)"
+			if [[ -n "${resource_name}" ]]; then
+				resource_type='job'
+			fi
+		fi
+	fi
+
+	resource_type="${resource_type:-${default_type}}"
+	resource_name="${resource_name:-${default_name}}"
+	printf '%s\t%s\n' "${resource_type}" "${resource_name}"
+}
+
+# persist_current_k8s_failure_logs_if_enabled resolves the active workload target first.
+# Args:
+#   $1: helper script path
+#   $2: namespace
+#   $3: reason string
+#   $4: default resource type (optional, default: pod)
+#   $5: default resource name (optional, default: POD_NAME or hostname)
+persist_current_k8s_failure_logs_if_enabled() {
+	local persist_logs_helper="$1"
+	local namespace="$2"
+	local reason="$3"
+	local default_type="${4:-pod}"
+	local default_name="${5:-${POD_NAME:-$(hostname)}}"
+	local target resource_type resource_name
+
+	target="$(resolve_failure_log_target "${namespace}" "${default_type}" "${default_name}")"
+	resource_type="${target%%$'\t'*}"
+	resource_name="${target#*$'\t'}"
+	persist_k8s_failure_logs_if_enabled \
+		"${persist_logs_helper}" \
+		"${resource_type}" \
+		"${resource_name}" \
+		"${namespace}" \
+		"${reason}"
+}
+
 # print_k8s_job_failure_diagnostics prints the selected triage commands for one Job.
 # Args:
 #   $1: job name

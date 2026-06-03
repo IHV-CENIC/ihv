@@ -18,15 +18,9 @@ if __package__ in {None, ""}:
 
 from scripts.coordinate_parsing import format_coordinate_pair
 from scripts.enrich_sensor_sheet_blocks import (
-    coordinate_points_from_row,
-    containing_block_hits,
     infer_block_from_coords,
-    is_direct_inventory_row,
     load_block_geometry,
     nearest_block_for_field,
-    nearest_block_for_points,
-    nearest_block_suggestion,
-    parse_coordinate_pairs,
 )
 from scripts.enrich_sensor_sheet_inventory import (
     inventory_base_name,
@@ -41,10 +35,8 @@ from scripts.enrich_sensor_sheet_kmz import (
     select_fix_quality,
     se0x_parent_primary_point,
 )
-from scripts.kml_text_helpers import clean_fix_value, extract_fix_quality
-from scripts.se0x_names import normalize_kmz_name, se0x_parent_name, se0x_sensor_number
-from scripts.text_normalization import normalize_eui_hint, normalize_text
-from scripts.thingsboard_inventory import api_request
+from scripts.kml_text_helpers import clean_fix_value
+from scripts.text_normalization import normalize_text
 from scripts.thingsboard_telemetry_keys import (
     fetch_device_attributes as shared_fetch_device_attributes,
     load_device_attribute_records as shared_load_device_attribute_records,

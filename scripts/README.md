@@ -60,8 +60,14 @@ Use this directory for reusable repo-level utilities. Put storage-only helpers i
   pre-canonical block/coordinate keys before each write.
 - `enrich_sensor_sheet.py`: refreshes `GIS/IHV Sensors.csv` with workbook IDs, live ThingsBoard
   coordinates, KMZ coordinate provenance, and inferred block fixes.
-- `persist_k8s_failure_logs.sh`: captures one pod/job/deployment triage bundle and uploads it
-  to `s3://ihv-cenic/_logs/<resource-type>/<namespace>/<name>/<timestamp>/`.
+- `persist_k8s_failure_logs.sh`: captures one pod/job/deployment/statefulset triage bundle and
+  uploads it to `s3://ihv-cenic/_logs/<resource-type>/<namespace>/<name>/<timestamp>/`.
+- `build_restart_tools_image_in_k8s.sh`: builds and pushes the restart-tools image inside the
+  cluster from `k8s/Dockerfile.restart-tools`, using the shared Kaniko+skopeo Job template and
+  the in-cluster S3 build-context upload path.
+- `apply_restart_failure_logging_manifests.sh`: reapplies the restart-family failure-logging
+  manifests and recreates the controlled restart validation Job, optionally rendering an
+  override restart-tools image into the manifests when `RESTART_TOOLS_IMAGE` or `TAG` is set.
 - `check_job.sh`: checks or waits on a Kubernetes Job, prints pod/log triage output, and now
   persists failed-wait and failed-inspection bundles through `persist_k8s_failure_logs.sh`.
 - `wait_job.sh`: shared Kubernetes Job wait helper reused by splat submit/build flows; failed
@@ -82,9 +88,23 @@ pods, jobs, deployments, cronjobs, and statefulsets with computed UTC age plus a
 for resources older than the configured threshold.
 
 Use
-`bash scripts/persist_k8s_failure_logs.sh deployment ihv-mcp ihv-cenic --reason "rollout failed"`
-to capture an on-demand pod/job/deployment triage bundle and upload it to the shared
-`s3://ihv-cenic/_logs/` prefix when AWS/S3 credentials are available in the local shell.
+`bash scripts/persist_k8s_failure_logs.sh statefulset map-postgis ihv-cenic --reason "rollout failed"`
+to capture an on-demand pod/job/deployment/statefulset triage bundle and upload it to the
+shared `s3://ihv-cenic/_logs/` prefix when AWS/S3 credentials are available in the local shell.
+
+For restart-family rollouts, the common operator flow is:
+
+```bash
+TAG=20260603-k8s1 bash scripts/build_restart_tools_image_in_k8s.sh
+RESTART_TOOLS_IMAGE=gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-k8s-restart-tools:20260603-k8s1 \
+  bash scripts/apply_restart_failure_logging_manifests.sh
+```
+
+The build helper prints `export RESTART_TOOLS_IMAGE=...` on success so the apply step can reuse
+the exact published image. The shared validation RBAC and reusable validation manifests live at
+`notebooks/k8s/failure-log-validation.rbac.yaml`,
+`notebooks/k8s/failure-log-validation-python-rclone.jobs.yaml`, and
+`notebooks/k8s/failure-log-validation-restart.job.yaml`.
 
 ## Unsorted Media Sorter
 

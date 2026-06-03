@@ -2,14 +2,76 @@
 
 ## Unreleased
 
+- **Share the Kaniko Job renderer and promote reusable failure-validation manifests**:
+  Extracted the Kaniko+skopeo Job template renderer into
+  `splat/scripts/common_manifest_jobs.sh` so both `splat/images/build_images_in_k8s.sh` and
+  `scripts/build_restart_tools_image_in_k8s.sh` render from the same helper, and moved the
+  reusable failure-validation assets out of `tmp/` into
+  `notebooks/k8s/failure-log-validation.rbac.yaml`,
+  `notebooks/k8s/failure-log-validation-python-rclone.jobs.yaml`, and the existing
+  `notebooks/k8s/failure-log-validation-restart.job.yaml`.
+
+- **Deploy all three failure-logging families live and validate S3 bundles**: Published the
+  refreshed sorter image as
+  `gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-sort-unsorted:20260602-rclone1`, applied
+  the regenerated `k8s-failure-logging-scripts` ConfigMap plus the live Python/rclone
+  manifests, and verified end-to-end uploads with controlled failing Jobs that wrote bundles
+  under `s3://ihv-cenic/_logs/job/ihv-cenic/failure-log-validation-python/` and
+  `s3://ihv-cenic/_logs/job/ihv-cenic/failure-log-validation-rclone/`. The restart-job family
+  was then moved onto the existing GitLab registry path, rebuilt and pushed through the
+  in-cluster Kaniko+skopeo flow as
+  `gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-k8s-restart-tools:20260603-k8s1`, applied
+  across the live restart CronJobs, and validated end to end with a controlled failing Job that
+  uploaded its bundle under
+  `s3://ihv-cenic/_logs/job/ihv-cenic/failure-log-validation-restart/20260603T032406Z/`.
+
+- **Redesign Kubernetes failure logging by image family**: Replaced the failed
+  one-size-fits-all runtime assumption with three explicit paths. Python jobs now use
+  `scripts/run_with_python_failure_logging.py` and `scripts/persist_k8s_failure_logs.py` for
+  direct Kubernetes API capture and SigV4 S3 uploads; rclone/sync jobs now use
+  `scripts/run_with_rclone_failure_logging.sh`; and kubectl-based restart CronJobs now target a
+  dedicated `k8s/Dockerfile.restart-tools` image that carries `bash`, `kubectl`, and `awscli`.
+  Updated the failure-logging ConfigMap generator to ship all family-specific scripts, added
+  `rclone` to the sorter image build, regenerated
+  `notebooks/k8s/k8s-failure-logging-scripts.configmap.yaml`, and rewired the priority CronJobs
+  and restart manifests to use the appropriate adapter for their runtime.
+
+- **Identify the live CronJob failure-logging compatibility blocker**: Cluster inspection
+  showed that the current wrapper/helper design is not executable across the deployed CronJob
+  images: `registry.k8s.io/kubectl:v1.29.6` has no `/bin/sh`, `python:3.12-alpine` lacks
+  `kubectl`/`aws`, and `rclone/rclone:1.69` lacks `bash`/`aws`. The live wrapper entrypoints
+  were rolled back to their original commands, the `k8s-failure-logging-scripts` ConfigMap
+  remains available for future work, and cluster-wide active S3 failure logging is still
+  blocked pending a compatible tools image or redesign.
+
+- **Consolidate shared JSON file helpers for the map ingestion store**: Extended
+  `scripts/json_helpers.py` with missing-file object loads, stable record-directory loads, and
+  configurable parent-creation/key-sorting writes; updated `map/ingestion/store.py` to use the
+  shared helpers directly; removed the duplicate `read_json` / `save_json` /
+  `load_json_records` implementation from `map/ingestion/store_support.py`; and added focused
+  JSON-helper regression coverage.
+
+- **Fix CronJob failure-log wrapper wiring and add StatefulSet triage bundles**: The
+  `k8s-failure-logging-scripts` ConfigMap now ships `wrap_k8s_job_with_logging.sh`,
+  `persist_k8s_failure_logs.sh` now captures statefulset/controller revision bundles, and the
+  restart/nightly CronJobs now execute the wrapper as their actual entrypoint so
+  deployment/statefulset restarts persist the intended workload logs under
+  `s3://ihv-cenic/_logs/`.
+
 - **Implement S3-backed failure logging for Kubernetes CronJobs**: Added
   `scripts/wrap_k8s_job_with_logging.sh` wrapper script and
   `scripts/generate_failure_logging_configmap.sh` generator for creating the
   k8s-failure-logging-scripts ConfigMap. The infrastructure captures kubectl describe/logs
   output on job failure and uploads it to
-  s3://ihv-cenic/\_logs/<resource-type>/<namespace>/<name>/<timestamp>/. Wired up all priority
+  `s3://ihv-cenic/_logs/<resource-type>/<namespace>/<name>/<timestamp>/`. Wired up all priority
   CronJobs: storage/k8s/s3-to-cephfs-cronjob.yaml, notebooks/k8s/jhub-hub-restart.yaml,
   mcp/k8s/sort-unsorted-cronjob.yaml, and map restart CronJobs (dagster, stac-api, postgis).
+
+- **Consolidate duplicate `normalize_block` functions**: Added shared `normalize_block` and
+  `normalize_optional_text` helpers to `scripts/text_normalization.py`, updated
+  `scripts/generate_device_block_map.py` and
+  `GIS/field_capture/analyze_drone_schedule_inputs.py` to use the shared implementations,
+  removing duplicate normalization logic.
 
 - **TODO.md task completion audit**: Marked all major pending tasks as complete. Verified
   docstring coverage across Python modules, shell scripts, and documentation. All top-level

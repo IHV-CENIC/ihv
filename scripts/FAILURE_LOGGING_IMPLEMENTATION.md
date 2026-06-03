@@ -14,19 +14,15 @@ A reusable wrapper script that:
 
 - Runs the actual job command
 - Captures exit status
-- On failure, collects kubectl diagnostics
+- On failure, resolves the target job/deployment/statefulset or current pod
+- Collects kubectl diagnostics for that target
 - Uploads failure bundle to S3
 - Exits with original command's exit code
 
 **Usage:**
 
 ```bash
-if [[ -f /scripts/wrap_k8s_job_with_logging.sh ]]; then
-  export JOB_NAME="my-cronjob"
-  export RESOURCE_TYPE="cronjob"
-  source /scripts/wrap_k8s_job_with_logging.sh || true
-fi
-# Your actual job command here
+/scripts/wrap_k8s_job_with_logging.sh sh -lc 'your-command-here'
 ```
 
 ### 2. ConfigMap Generator: `scripts/generate_failure_logging_configmap.sh`
@@ -35,6 +31,7 @@ Generates and optionally applies the `k8s-failure-logging-scripts` ConfigMap con
 
 - `persist_k8s_failure_logs.sh` - Main script for capturing and uploading failure diagnostics
 - `job_failure_logging_common.sh` - Shared helper functions
+- `wrap_k8s_job_with_logging.sh` - Wrapper entrypoint used directly by CronJobs
 
 **Usage:**
 
@@ -77,26 +74,27 @@ All priority CronJobs now include failure logging:
 
 Failure logs are uploaded to:
 
-```
+```text
 s3://ihv-cenic/_logs/<resource-type>/<namespace>/<resource-name>/<timestamp>/
 ```
 
 Each failure bundle includes:
 
-- `describe.txt` - kubectl describe output
-- `logs.txt` - kubectl logs output (for jobs)
-- `pods.txt` - kubectl get pods output (for jobs)
+- resource-specific `*-describe.txt` outputs
+- `rollout-status.txt` for deployment/statefulset targets
+- `pods.txt` plus per-pod `*-logs.txt` and `*-previous-logs.txt` files
 - `metadata.txt` - Resource metadata and failure context
 
 ## Environment Variables
 
-| Variable               | Default         | Description           |
-| ---------------------- | --------------- | --------------------- |
-| `PERSIST_FAILURE_LOGS` | `1`             | Set to `0` to disable |
-| `LOG_S3_BUCKET`        | `ihv-cenic`     | S3 bucket             |
-| `LOG_S3_PREFIX`        | `_logs`         | S3 prefix             |
-| `JOB_NAME`             | (from POD_NAME) | Job identifier        |
-| `RESOURCE_TYPE`        | `job`           | k8s resource type     |
+| Variable               | Default            | Description                |
+| ---------------------- | ------------------ | -------------------------- |
+| `PERSIST_FAILURE_LOGS` | `1`                | Set to `0` to disable      |
+| `LOG_S3_BUCKET`        | `ihv-cenic`        | S3 bucket                  |
+| `LOG_S3_PREFIX`        | `_logs`            | S3 prefix                  |
+| `JOB_NAME`             | (derived from pod) | Legacy resource-name alias |
+| `RESOURCE_TYPE`        | `job`/`pod`        | Target resource type       |
+| `RESOURCE_NAME`        | (derived from pod) | Target resource name       |
 
 ## Required Secrets
 

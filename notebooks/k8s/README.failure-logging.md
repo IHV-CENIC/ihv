@@ -1,7 +1,7 @@
 # Kubernetes Failure Logging Infrastructure
 
 This directory contains the ConfigMap and related manifests for capturing and uploading
-Kubernetes job/pod/deployment failure logs to S3.
+Kubernetes job/pod/deployment/statefulset failure logs to S3.
 
 ## Overview
 
@@ -10,9 +10,39 @@ When a Kubernetes CronJob or Job fails, it's important to capture diagnostic inf
 captures that information and uploads it to `s3://ihv-cenic/_logs/` with a structured naming
 convention:
 
-```
+```text
 s3://ihv-cenic/_logs/<resource-type>/<namespace>/<resource-name>/<timestamp>/
 ```
+
+This is now split by image family instead of assuming one universal wrapper surface:
+
+- Bash-capable restart jobs use `wrap_k8s_job_with_logging.sh` with a dedicated restart-tools
+  image
+- Python jobs use `run_with_python_failure_logging.py` plus `persist_k8s_failure_logs.py`
+- Rclone/shell sync jobs use `run_with_rclone_failure_logging.sh`
+
+That avoids the earlier runtime mismatch where the stock `kubectl`, `python:3.12-alpine`, and
+`rclone/rclone:1.69` images could not all execute the same helper stack.
+
+## Live Rollout Status
+
+All three families have been validated live in-cluster with controlled failing Jobs, and each
+uploaded bundles into `_logs/` successfully.
+
+The checked-in restart manifests now point at
+`gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-k8s-restart-tools:20260603-k8s1` and add
+the `gitlab-registry-push` pull secret so the private image can be fetched in-cluster. That
+restart-tools image was built and pushed through the in-cluster Kaniko+skopeo path, and the
+controlled failing restart validation Job wrote its bundle under
+`s3://ihv-cenic/_logs/job/ihv-cenic/failure-log-validation-restart/20260603T032406Z/`.
+
+The permanent operator helpers for that rollout now live at
+`scripts/build_restart_tools_image_in_k8s.sh` and
+`scripts/apply_restart_failure_logging_manifests.sh`, with the restart validation manifest
+checked in at `notebooks/k8s/failure-log-validation-restart.job.yaml`. The reusable validation
+RBAC and the Python/rclone validation Jobs now live at
+`notebooks/k8s/failure-log-validation.rbac.yaml` and
+`notebooks/k8s/failure-log-validation-python-rclone.jobs.yaml` instead of under `tmp/`.
 
 ## Components
 
@@ -21,20 +51,25 @@ s3://ihv-cenic/_logs/<resource-type>/<namespace>/<resource-name>/<timestamp>/
 Contains the scripts needed for failure log capture:
 
 - `persist_k8s_failure_logs.sh` - Main script to capture and upload failure diagnostics
+- `persist_k8s_failure_logs.py` - Python-native Kubernetes API and S3 uploader for Python jobs
 - `job_failure_logging_common.sh` - Shared helper functions
+- `wrap_k8s_job_with_logging.sh` - Bash wrapper entrypoint for restart-tools jobs
+- `run_with_python_failure_logging.py` - Python wrapper entrypoint for Python jobs
+- `run_with_rclone_failure_logging.sh` - Shell wrapper entrypoint for rclone/sync jobs
 
-### Wrapper Script: `scripts/wrap_k8s_job_with_logging.sh`
+### Restart-Tools Wrapper: `scripts/wrap_k8s_job_with_logging.sh`
 
-A wrapper that can be sourced in CronJob containers to automatically capture failures. It:
+A wrapper that can be used as the container entrypoint for restart jobs. It:
 
 1. Runs the actual job command
-2. On failure, captures kubectl describe/logs output
-3. Uploads the bundle to S3
-4. Exits with the original command's exit code
+2. On failure, resolves the target job/deployment/statefulset or current pod
+3. Captures kubectl describe/logs output for that target
+4. Uploads the bundle to S3
+5. Exits with the original command's exit code
 
 ## Usage
 
-### Option 1: Source the Wrapper in Your CronJob
+### Option 1: Restart Jobs via the Restart-Tools Image
 
 Add this to your CronJob container's command:
 
@@ -42,15 +77,9 @@ Add this to your CronJob container's command:
 containers:
   - name: my-job
     image: my-image
-    command: ["sh", "-lc"]
+    command: ["/scripts/wrap_k8s_job_with_logging.sh", "sh", "-lc"]
     args:
       - |
-        if [[ -f /scripts/wrap_k8s_job_with_logging.sh ]]; then
-          export JOB_NAME="my-cronjob-name"
-          export RESOURCE_TYPE="cronjob"
-          source /scripts/wrap_k8s_job_with_logging.sh || true
-        fi
-
         # Your actual job command here
         python /app/my_script.py
     volumeMounts:
@@ -64,6 +93,18 @@ containers:
         value: "ihv-cenic"
       - name: LOG_S3_PREFIX
         value: "_logs"
+      - name: POD_NAME
+        valueFrom:
+          fieldRef:
+            fieldPath: metadata.name
+      - name: POD_NAMESPACE
+        valueFrom:
+          fieldRef:
+            fieldPath: metadata.namespace
+      - name: RESOURCE_TYPE
+        value: "deployment" # Optional override for deployment/statefulset restart jobs
+      - name: RESOURCE_NAME
+        value: "my-deployment"
     envFrom:
       - secretRef:
           name: s3-credentials # Must contain AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, S3_ENDPOINT_URL
@@ -74,26 +115,68 @@ volumes:
       defaultMode: 493 # 0755 in decimal
 ```
 
-### Option 2: Call the Persist Script Directly
+### Option 2: Python Jobs via the Python Wrapper
+
+Use the Python wrapper in images like `python:3.12-alpine` that can talk to the Kubernetes API
+directly but do not carry `kubectl` or the AWS CLI:
+
+```yaml
+containers:
+  - name: safe-restart
+    image: python:3.12-alpine
+    command:
+      ["python", "/scripts/run_with_python_failure_logging.py", "--", "python", "-u", "-c"]
+    env:
+      - name: PERSIST_FAILURE_LOGS
+        value: "1"
+      - name: LOG_S3_BUCKET
+        value: "ihv-cenic"
+      - name: LOG_S3_PREFIX
+        value: "_logs"
+      - name: RESOURCE_TYPE
+        value: "statefulset"
+      - name: RESOURCE_NAME
+        value: "qdrant"
+    envFrom:
+      - secretRef:
+          name: s3-credentials
+```
+
+### Option 3: Rclone/Sync Jobs via the Shell Wrapper
+
+Use the rclone wrapper in shell-driven sync/sorter jobs that already carry `sh` and `rclone`:
+
+```yaml
+containers:
+  - name: sync
+    image: rclone/rclone:1.69
+    command: ["/scripts/run_with_rclone_failure_logging.sh", "sh", "-lc"]
+```
+
+### Option 4: Call the Persist Script Directly
 
 In your job's error handler:
 
 ```bash
-/scripts/persist_k8s_failure_logs.sh job my-job-name ihv-cenic --reason "Processing failed" --tail 2000
+/scripts/persist_k8s_failure_logs.sh statefulset my-statefulset ihv-cenic --reason "Processing failed" --tail 2000
 ```
 
 ## Environment Variables
 
-| Variable               | Default                           | Description                                   |
-| ---------------------- | --------------------------------- | --------------------------------------------- |
-| `PERSIST_FAILURE_LOGS` | `1`                               | Set to `0` to disable failure log capture     |
-| `LOG_S3_BUCKET`        | `ihv-cenic`                       | S3 bucket for log storage                     |
-| `LOG_S3_PREFIX`        | `_logs`                           | Prefix path within the bucket                 |
-| `LOG_S3_ENDPOINT_URL`  | (from secret)                     | S3 endpoint URL override                      |
-| `S3_ENDPOINT_URL`      | `https://s3-west.nrp-nautilus.io` | Fallback S3 endpoint                          |
-| `JOB_NAME`             | (from POD_NAME)                   | Name of the job for log path                  |
-| `RESOURCE_TYPE`        | `job`                             | Kubernetes resource type (job/pod/deployment) |
-| `NAMESPACE`            | `ihv-cenic`                       | Kubernetes namespace                          |
+| Variable                         | Default                                | Description                               |
+| -------------------------------- | -------------------------------------- | ----------------------------------------- |
+| `PERSIST_FAILURE_LOGS`           | `1`                                    | Set to `0` to disable failure log capture |
+| `LOG_S3_BUCKET`                  | `ihv-cenic`                            | S3 bucket for log storage                 |
+| `LOG_S3_PREFIX`                  | `_logs`                                | Prefix path within the bucket             |
+| `LOG_S3_ENDPOINT_URL`            | (from secret)                          | S3 endpoint URL override                  |
+| `S3_ENDPOINT_URL`                | `https://s3-west.nrp-nautilus.io`      | Fallback S3 endpoint                      |
+| `PERSIST_PYTHON_K8S_LOGS_HELPER` | `/scripts/persist_k8s_failure_logs.py` | Python helper override                    |
+| `JOB_NAME`                       | (derived from `POD_NAME`)              | Legacy alias for the target resource name |
+| `RESOURCE_TYPE`                  | `job` or `pod`                         | Target resource type override             |
+| `RESOURCE_NAME`                  | (derived from `JOB_NAME`/pod)          | Target resource name override             |
+| `POD_NAME`                       | (from `metadata.name`)                 | Lets the wrapper resolve the current Job  |
+| `POD_NAMESPACE`                  | (from `metadata.namespace`)            | Namespace override for the capture target |
+| `NAMESPACE`                      | `ihv-cenic`                            | Fallback namespace override               |
 
 ## Required Secrets
 
@@ -120,12 +203,43 @@ The secret is mounted via `envFrom` in the CronJob spec.
 kubectl -n ihv-cenic apply -f notebooks/k8s/k8s-failure-logging-scripts.configmap.yaml
 ```
 
+## Restart-Family Rollout Helpers
+
+Build and publish a fresh restart-tools tag inside the cluster:
+
+```bash
+TAG=20260603-k8s1 bash scripts/build_restart_tools_image_in_k8s.sh
+```
+
+The build helper prints `export RESTART_TOOLS_IMAGE=...` on success. Reuse that image in the
+rollout/apply helper:
+
+```bash
+RESTART_TOOLS_IMAGE=gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-k8s-restart-tools:20260603-k8s1 \
+  bash scripts/apply_restart_failure_logging_manifests.sh
+```
+
+That reapplies the restart-family manifests and recreates the controlled restart validation Job
+from `notebooks/k8s/failure-log-validation-restart.job.yaml`, after first applying the shared
+validation RBAC from `notebooks/k8s/failure-log-validation.rbac.yaml`. Set
+`RUN_VALIDATION_JOB=0` when you only want to reapply the manifests without recreating the
+validation Job.
+
+The reusable Python/rclone validation Jobs are checked in at
+`notebooks/k8s/failure-log-validation-python-rclone.jobs.yaml` and can be applied manually
+with:
+
+```bash
+kubectl -n ihv-cenic apply -f notebooks/k8s/failure-log-validation.rbac.yaml
+kubectl -n ihv-cenic apply -f notebooks/k8s/failure-log-validation-python-rclone.jobs.yaml
+```
+
 ## Viewing Failure Logs
 
 Use the provided check script:
 
 ```bash
-bash scripts/check_failure_logs_s3.sh
+LOG_S3_ENDPOINT_URL=https://s3-west.nrp-nautilus.io bash scripts/check_failure_logs_s3.sh
 ```
 
 Or directly with AWS CLI:
@@ -136,8 +250,12 @@ aws --endpoint-url https://s3-west.nrp-nautilus.io s3 ls s3://ihv-cenic/_logs/
 
 ## Examples
 
-- `storage/k8s/s3-to-cephfs-cronjob.yaml` - Nightly S3 to CephFS sync job
-- `notebooks/k8s/jhub-hub-restart.yaml` - Bi-daily JupyterHub hub restart job
+- `storage/k8s/s3-to-cephfs-cronjob.yaml` - Nightly S3 to CephFS sync job via the rclone
+  wrapper
+- `mcp/k8s/qdrant.yaml` - Qdrant safe restart via the Python wrapper
+- `notebooks/k8s/jhub-hub-restart.yaml` - Bi-daily JupyterHub hub restart via the Python
+  wrapper
+- `storage/k8s/cephfs-webdav-restart.yaml` - Restart-tools image using the bash wrapper
 
 ## Troubleshooting
 

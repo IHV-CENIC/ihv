@@ -68,7 +68,15 @@ spec:
           containers:
             - name: safe-restart
               image: python:3.12-alpine
-              command: ["python", "-u", "-c"]
+              command:
+                [
+                  "python",
+                  "/scripts/run_with_python_failure_logging.py",
+                  "--",
+                  "python",
+                  "-u",
+                  "-c",
+                ]
               args:
                 - |
                   import json
@@ -201,49 +209,6 @@ spec:
                           file=sys.stderr,
                       )
 
-                  def persist_failure_logs(reason: str) -> None:
-                      """Capture and upload failure logs to S3 if enabled."""
-                      import os
-                      import subprocess
-                      from pathlib import Path
-
-                      if os.environ.get("PERSIST_FAILURE_LOGS", "1") == "0":
-                          return
-
-                      persist_logs_helper = os.environ.get(
-                          "PERSIST_K8S_LOGS_HELPER",
-                          "/scripts/persist_k8s_failure_logs.sh",
-                      )
-                      if not Path(persist_logs_helper).exists():
-                          print(
-                              f"WARNING: failure-log helper not found: {persist_logs_helper}",
-                              file=sys.stderr,
-                          )
-                          return
-
-                      try:
-                          subprocess.run(
-                              [
-                                  "bash",
-                                  persist_logs_helper,
-                                  resource_kind,
-                                  resource_name,
-                                  namespace,
-                                  "--reason",
-                                  reason,
-                                  "--tail",
-                                  "2000",
-                              ],
-                              check=False,
-                              capture_output=True,
-                              text=True,
-                          )
-                      except Exception as exc:
-                          print(
-                              f"Failed persisting failure logs: {exc}",
-                              file=sys.stderr,
-                          )
-
                   def fail(message: str, details: str = "") -> None:
                       if not alert_state["sent"]:
                           try:
@@ -256,9 +221,6 @@ spec:
                               print(traceback.format_exc(), file=sys.stderr)
                           finally:
                               alert_state["sent"] = True
-
-                      # Persist failure logs to S3
-                      persist_failure_logs(message.split("\n")[0])
 
                       if details:
                           print(details, file=sys.stderr)
@@ -430,12 +392,17 @@ spec:
                       optional: true
                 - name: PERSIST_FAILURE_LOGS
                   value: "1"
-                - name: PERSIST_K8S_LOGS_HELPER
-                  value: "/scripts/persist_k8s_failure_logs.sh"
                 - name: LOG_S3_BUCKET
                   value: "ihv-cenic"
                 - name: LOG_S3_PREFIX
                   value: "_logs"
+                - name: RESOURCE_TYPE
+                  value: "deployment"
+                - name: RESOURCE_NAME
+                  value: "hub"
+              envFrom:
+                - secretRef:
+                    name: s3-credentials
               volumeMounts:
                 - name: scripts-volume
                   mountPath: /scripts

@@ -1,0 +1,127 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: failure-log-validation-python
+  namespace: ihv-cenic
+spec:
+  backoffLimit: 0
+  ttlSecondsAfterFinished: 3600
+  template:
+    spec:
+      serviceAccountName: failure-log-validation
+      restartPolicy: Never
+      containers:
+        - name: validation
+          image: python:3.12-alpine
+          command:
+            - python
+            - /scripts/run_with_python_failure_logging.py
+            - --
+            - python
+            - -c
+            - |
+              import sys
+              print("python validation stdout")
+              print("python validation stderr", file=sys.stderr)
+              raise SystemExit(17)
+          env:
+            - name: PERSIST_FAILURE_LOGS
+              value: "1"
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            - name: POD_NAMESPACE
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.namespace
+            - name: LOG_S3_BUCKET
+              value: "ihv-cenic"
+            - name: LOG_S3_PREFIX
+              value: "_logs"
+            - name: RESOURCE_TYPE
+              value: "job"
+            - name: RESOURCE_NAME
+              value: "failure-log-validation-python"
+          envFrom:
+            - secretRef:
+                name: s3-credentials
+          volumeMounts:
+            - name: scripts-volume
+              mountPath: /scripts
+              readOnly: true
+          resources:
+            requests:
+              cpu: "50m"
+              memory: "128Mi"
+            limits:
+              cpu: "100m"
+              memory: "256Mi"
+      volumes:
+        - name: scripts-volume
+          configMap:
+            name: k8s-failure-logging-scripts
+            defaultMode: 493
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: failure-log-validation-rclone
+  namespace: ihv-cenic
+spec:
+  backoffLimit: 0
+  ttlSecondsAfterFinished: 3600
+  template:
+    spec:
+      serviceAccountName: failure-log-validation
+      restartPolicy: Never
+      containers:
+        - name: validation
+          image: rclone/rclone:1.69
+          command:
+            - /scripts/run_with_rclone_failure_logging.sh
+            - sh
+            - -lc
+          args:
+            - |
+              echo "rclone validation stdout"
+              echo "rclone validation stderr" >&2
+              exit 23
+          env:
+            - name: PERSIST_FAILURE_LOGS
+              value: "1"
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            - name: POD_NAMESPACE
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.namespace
+            - name: LOG_S3_BUCKET
+              value: "ihv-cenic"
+            - name: LOG_S3_PREFIX
+              value: "_logs"
+            - name: RESOURCE_TYPE
+              value: "job"
+            - name: RESOURCE_NAME
+              value: "failure-log-validation-rclone"
+          envFrom:
+            - secretRef:
+                name: s3-credentials
+          volumeMounts:
+            - name: scripts-volume
+              mountPath: /scripts
+              readOnly: true
+          resources:
+            requests:
+              cpu: "50m"
+              memory: "128Mi"
+            limits:
+              cpu: "100m"
+              memory: "256Mi"
+      volumes:
+        - name: scripts-volume
+          configMap:
+            name: k8s-failure-logging-scripts
+            defaultMode: 493

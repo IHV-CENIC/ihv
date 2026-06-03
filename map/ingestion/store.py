@@ -7,11 +7,9 @@ from pathlib import Path
 from typing import Any, Mapping, Sequence
 
 from map.ingestion.contracts import DatasetRecord, utc_timestamp, validate_dataset_record
+from scripts.json_helpers import load_json_object_if_exists, load_json_records, write_json
 from map.ingestion.store_support import (
-    load_json_records,
-    read_json,
     review_reasons,
-    save_json,
     write_audit_record as append_audit_record,
     write_event_record as append_event_record,
 )
@@ -91,8 +89,8 @@ class CatalogStore:
         """Write a validated dataset record and append a registration event."""
 
         path = self.datasets_dir / f"{record.dataset_id}.json"
-        previous = read_json(path)
-        save_json(path, record.to_dict())
+        previous = load_json_object_if_exists(path)
+        write_json(path, record.to_dict(), create_parents=True, sort_keys=True)
         self.write_event(
             "dataset_registered",
             record.dataset_id,
@@ -110,7 +108,7 @@ class CatalogStore:
         """Load and validate a previously registered dataset."""
 
         path = self.datasets_dir / f"{dataset_id}.json"
-        payload = read_json(path)
+        payload = load_json_object_if_exists(path)
         if payload is None:
             raise FileNotFoundError(path)
         return validate_dataset_record(payload)
@@ -129,8 +127,8 @@ class CatalogStore:
         """Write an updated dataset record without changing its event kind."""
 
         path = self.datasets_dir / f"{record.dataset_id}.json"
-        previous = read_json(path)
-        save_json(path, record.to_dict())
+        previous = load_json_object_if_exists(path)
+        write_json(path, record.to_dict(), create_parents=True, sort_keys=True)
         self.write_event(
             "dataset_updated",
             record.dataset_id,
@@ -147,8 +145,8 @@ class CatalogStore:
         asset_id = str(asset["asset_id"])
         path = self.assets_dir / dataset_id / f"{asset_id}.json"
         payload = dict(asset)
-        previous = read_json(path)
-        save_json(path, payload)
+        previous = load_json_object_if_exists(path)
+        write_json(path, payload, create_parents=True, sort_keys=True)
         self.write_event(
             "asset_attached",
             dataset_id,
@@ -170,8 +168,8 @@ class CatalogStore:
         product_name = str(product["product_name"])
         path = self.products_dir / dataset_id / f"{product_name}.json"
         payload = dict(product)
-        previous = read_json(path)
-        save_json(path, payload)
+        previous = load_json_object_if_exists(path)
+        write_json(path, payload, create_parents=True, sort_keys=True)
         self.write_event(
             "asset_processed",
             dataset_id,
@@ -194,8 +192,8 @@ class CatalogStore:
         for collection in collections:
             path = self.stac_collections_dir / f"{collection['id']}.json"
             payload = dict(collection)
-            previous = read_json(path)
-            save_json(path, collection)
+            previous = load_json_object_if_exists(path)
+            write_json(path, collection, create_parents=True, sort_keys=True)
             self.write_audit_record(
                 "stac_collection",
                 str(collection["id"]),
@@ -212,8 +210,8 @@ class CatalogStore:
         collection_id = str(item["collection"])
         path = self.stac_items_dir / collection_id / f"{item['id']}.json"
         payload = dict(item)
-        previous = read_json(path)
-        save_json(path, payload)
+        previous = load_json_object_if_exists(path)
+        write_json(path, payload, create_parents=True, sort_keys=True)
         self.write_audit_record(
             "stac_item",
             str(item["id"]),
@@ -233,8 +231,8 @@ class CatalogStore:
             "created_at": utc_timestamp(),
         }
         path = self.review_dir / f"{record.dataset_id}.json"
-        previous = read_json(path)
-        save_json(path, payload)
+        previous = load_json_object_if_exists(path)
+        write_json(path, payload, create_parents=True, sort_keys=True)
         self.write_event(
             "review_queued",
             record.dataset_id,

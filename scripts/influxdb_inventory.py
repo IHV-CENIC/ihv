@@ -21,7 +21,6 @@ from scripts.config_loading import build_ssl_context
 from scripts.config_placeholders import is_placeholder
 from scripts.influxdb_common import (
     api_flux_query,
-    basic_auth_header,
     build_auth_headers,
     load_config,
     measurement_names,
