@@ -6,6 +6,7 @@ splat/notebooks/.env.notebook# --- System files ---
 .LSOverride
 .Spotlight-V100
 .Trashes
+.qwen
 __MACOSX/
 _private/
 splat/3dgrut

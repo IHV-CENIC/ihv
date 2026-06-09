@@ -1,3 +1,5 @@
+<!-- working-on: extraction and classification: map/EXTRACTION.md and map/CLASSIFICATION.md should document this pipeline -->
+
 # Map Application TODO
 
 This checklist expands the product and implementation plan from [MAP.md](MAP.md). Estimates
@@ -20,9 +22,9 @@ infrastructure available.
       canonical sorted structure.
 - [x] Extend unsorted intake extraction with ExifTool, ffmpeg, GDAL, Rasterio, and sidecar GPS
       parsers before automated copy/tagging.
-- [ ] extraction and classification: map/EXTRACTION.md and map/CLASSIFICATION.md should
-      document this pipeline; anything useful from the existing `scripts/ihv-sorter/` can be
-      migrated and expanded here;
+- [/] extraction and classification: map/EXTRACTION.md and map/CLASSIFICATION.md should
+  document this pipeline; anything useful from the existing `scripts/ihv-sorter/` can be
+  migrated and expanded here;
   - [ ] implement a review queue for edge cases such as missing timestamps, missing GPS,
         ambiguous block assignment, or unknown source type; this will allow us to handle
         exceptions without blocking the entire ingestion pipeline and will provide a way to
@@ -46,7 +48,7 @@ infrastructure available.
         this will minimize the risk of misclassifying or misplacing files in S3, which could
         cause issues for downstream processing and cataloging; we should also have a rollback
         plan in case we discover any issues after the fact.
-- [ ] Add a Dagster schedule or sensor that continuously monitors `IHV_UPLOAD/_unsorted/` for
+- [x] Add a Dagster schedule or sensor that continuously monitors `IHV_UPLOAD/_unsorted/` for
       new or changed upload sets.
 - [ ] Implement the S3 copy/tagging step that applies approved sorting candidates into
       `IHV_UPLOAD/_sorted_data/BLOCKS/<block>/<date>/<source>/<set>/`.
@@ -72,6 +74,8 @@ infrastructure available.
 - [x] Create a fresh sorted-media metadata report by scanning all files directly, without
       relying on `_test/unsorted_media_report.json`; parse all objects, extract path/S3/file
       metadata, and link sidecar files where available.
+- [x] Make the sorted-media metadata Dagster job zero-config in the UI and surface a readable
+      materialization preview so the run page can be inspected without pasting YAML.
 - [x] Set up a local macOS LaunchAgent that keeps map service access tunnels running and add
       Quick Access links for Dagster, stac-fastapi, and PostGIS to `map/README.md`.
 - [ ] Write live catalog and spatial records to pgSTAC and PostGIS instead of only local JSON

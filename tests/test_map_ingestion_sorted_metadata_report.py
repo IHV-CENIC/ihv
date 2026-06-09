@@ -6,8 +6,8 @@ import json
 from pathlib import Path
 
 import pytest
-
 from map.ingestion.cli import main as ingestion_main
+from map.ingestion.dagster_defs import _sorted_media_metadata_preview
 from map.ingestion.metadata_report import (
     MetadataReportOptions,
     build_sorted_media_metadata_report,
@@ -82,8 +82,7 @@ def test_build_sorted_media_metadata_report_links_sidecars() -> None:
         "time_token": "120455",
     }
     assert (
-        files["DJI_20251003120455_0383_MS_NIR.TIF"]["filename_metadata"]
-        ["multispectral_band"]
+        files["DJI_20251003120455_0383_MS_NIR.TIF"]["filename_metadata"]["multispectral_band"]
         == "NIR"
     )
     assert files["DJI_20251003120455_0383_D.SRT"]["paired_media_keys"] == [
@@ -120,19 +119,56 @@ def test_cli_metadata_report_writes_output(
     )
 
     assert (
-        ingestion_main(
-            [
-                "metadata-report",
-                "--s3-uri",
-                "s3://ihv-cenic/IHV_UPLOAD/_sorted_data/BLOCKS/",
-                "--output",
-                str(output_path),
-                "--no-sidecar-content",
-            ]
-        )
+        ingestion_main([
+            "metadata-report",
+            "--s3-uri",
+            "s3://ihv-cenic/IHV_UPLOAD/_sorted_data/BLOCKS/",
+            "--output",
+            str(output_path),
+            "--no-sidecar-content",
+        ])
         == 0
     )
 
     response = json.loads(capsys.readouterr().out)
     assert response["output"] == str(output_path)
     assert output_path.exists()
+
+
+def test_sorted_media_metadata_preview_is_readable() -> None:
+    """Dagster metadata should expose a human-readable sorted-media preview."""
+
+    preview = _sorted_media_metadata_preview({
+        "source": {"uri": "s3://ihv-cenic/IHV_UPLOAD/_sorted_data/BLOCKS/"},
+        "summary": {
+            "by_media_kind": {"image": 2, "video": 1},
+            "by_role": {"media": 2, "sidecar": 1},
+            "file_count": 3,
+            "media_sidecar_link_count": 1,
+            "total_size": 1536,
+        },
+        "files": [
+            {
+                "relative_path": "CREEK/2025-10-03/m3m/DJI_001/DJI_20251003120455_0383_D.JPG",
+                "role": "media",
+                "media_kind": "image",
+                "sidecar_keys": [
+                    "IHV_UPLOAD/_sorted_data/BLOCKS/CREEK/2025-10-03/m3m/DJI_001/DJI_20251003120455_0383_D.SRT"
+                ],
+            },
+            {
+                "relative_path": "CREEK/2025-10-03/m3m/DJI_001/DJI_20251003120455_0383_D.SRT",
+                "role": "sidecar",
+                "media_kind": "sidecar",
+                "paired_media_keys": [
+                    "IHV_UPLOAD/_sorted_data/BLOCKS/CREEK/2025-10-03/m3m/DJI_001/DJI_20251003120455_0383_D.JPG"
+                ],
+            },
+        ],
+    })
+
+    assert "Sorted media metadata report" in preview
+    assert "Files: 3" in preview
+    assert "1.5 KiB" in preview
+    assert "media: 2" in preview
+    assert "Sample files" in preview

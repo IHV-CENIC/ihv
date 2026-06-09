@@ -2,6 +2,33 @@
 
 ## Unreleased
 
+- **Make the sorted metadata Dagster job zero-config in the UI**: Added Dagster config defaults
+  and a markdown preview for `map_sorted_media_metadata_report`, so the UI launch form can run
+  it without pasting YAML and the run page shows a readable summary.
+
+- **Surface readable unsorted-intake output in Dagster**: The `map_unsorted_media_intake` asset
+  now emits a human-readable preview in materialization metadata, so the Dagster run page shows
+  the summary and sample sets directly.
+
+- **Make the unsorted intake Dagster job zero-config in the UI**: Added Dagster config defaults
+  for `map_unsorted_media_intake`, so the UI launch form can run the job without pasting a YAML
+  run config while still using the same cluster defaults.
+
+- **Confirm the in-cluster Dagster flow end to end**: Mounted the minimal `scripts` helper
+  package into the Dagster webserver and daemon pods, refreshed the live ConfigMaps, and
+  verified from inside the cluster that `map.ingestion.dagster_defs` exposes the named
+  unsorted-intake and sorted-metadata jobs plus both schedules.
+
+- **Run the map ingestion reports in-cluster with Dagster**: Added a shared workspace config, a
+  `dagster-daemon` Deployment, and scheduled materializations for the unsorted intake report
+  and nightly sorted-media metadata report so the cluster now executes the Dagster pipeline
+  instead of only serving the UI.
+
+- **Document the current map extraction and classification pipeline**: Added
+  `map/EXTRACTION.md` and `map/CLASSIFICATION.md` to describe the current local intake,
+  classification, sorting-candidate, and catalog-scaffold flow, and linked those docs from
+  `map/README.md`.
+
 - **Share the Kaniko Job renderer and promote reusable failure-validation manifests**:
   Extracted the Kaniko+skopeo Job template renderer into
   `splat/scripts/common_manifest_jobs.sh` so both `splat/images/build_images_in_k8s.sh` and

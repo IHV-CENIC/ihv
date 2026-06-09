@@ -5,11 +5,11 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-import pytest
-
-from map.ingestion import unsorted_intake as unsorted_intake_module
 import map.ingestion.unsorted_intake_metadata as unsorted_intake_metadata_module
+import pytest
+from map.ingestion import unsorted_intake as unsorted_intake_module
 from map.ingestion.cli import main as ingestion_main
+from map.ingestion.dagster_defs import _unsorted_media_intake_preview
 from map.ingestion.unsorted_intake import (
     UnsortedIntakeOptions,
     build_unsorted_media_intake_report,
@@ -58,8 +58,7 @@ def test_build_unsorted_media_intake_report_creates_sorting_candidates() -> None
             },
             {
                 "Key": (
-                    "IHV_UPLOAD/_unsorted/I360/DCIM/Camera01/"
-                    "VID_20260107_120100_00_022.insv"
+                    "IHV_UPLOAD/_unsorted/I360/DCIM/Camera01/VID_20260107_120100_00_022.insv"
                 ),
                 "Size": 40,
                 "LastModified": "2026-02-28T02:27:55+00:00",
@@ -206,8 +205,7 @@ def test_sorting_candidate_uses_review_segments_when_block_or_date_missing() -> 
     assert candidate == {
         "status": "needs_review",
         "destination_prefix": (
-            "IHV_UPLOAD/_sorted_data/BLOCKS/_review/_unknown_date/m3m/"
-            "DJI_202603251450_001/"
+            "IHV_UPLOAD/_sorted_data/BLOCKS/_review/_unknown_date/m3m/DJI_202603251450_001/"
         ),
         "destination_uri": (
             "s3://ihv-cenic/IHV_UPLOAD/_sorted_data/BLOCKS/_review/_unknown_date/"
@@ -240,14 +238,20 @@ def test_parse_sidecar_gps_points_text_supports_srt_csv_and_gpx() -> None:
         '<gpx><trk><trkseg><trkpt lat="38.51" lon="-122.41" /></trkseg></trk></gpx>',
         ".gpx",
     ) == [(-122.41, 38.51)]
-    assert parse_sidecar_gps_points_text(
-        "time,lat,lon\n0,38.5,-122.4\n",
-        ".csv",
-    ) == []
-    assert parse_sidecar_gps_points_text(
-        "[lat: 38.5001] [lon: -122.4001]",
-        ".srt",
-    ) == []
+    assert (
+        parse_sidecar_gps_points_text(
+            "time,lat,lon\n0,38.5,-122.4\n",
+            ".csv",
+        )
+        == []
+    )
+    assert (
+        parse_sidecar_gps_points_text(
+            "[lat: 38.5001] [lon: -122.4001]",
+            ".srt",
+        )
+        == []
+    )
 
 
 def test_cli_unsorted_intake_writes_output(
@@ -271,18 +275,48 @@ def test_cli_unsorted_intake_writes_output(
     )
 
     assert (
-        ingestion_main(
-            [
-                "unsorted-intake",
-                "--s3-uri",
-                "s3://ihv-cenic/IHV_UPLOAD/_unsorted/",
-                "--output",
-                str(output_path),
-            ]
-        )
+        ingestion_main([
+            "unsorted-intake",
+            "--s3-uri",
+            "s3://ihv-cenic/IHV_UPLOAD/_unsorted/",
+            "--output",
+            str(output_path),
+        ])
         == 0
     )
 
     response = json.loads(capsys.readouterr().out)
     assert response["output"] == str(output_path)
     assert output_path.exists()
+
+
+def test_unsorted_media_intake_preview_is_readable() -> None:
+    """Dagster metadata should expose a human-readable unsorted-intake preview."""
+
+    preview = _unsorted_media_intake_preview({
+        "source": {"uri": "s3://ihv-cenic/IHV_UPLOAD/_unsorted/"},
+        "summary": {
+            "by_asset_class": {"drone_multispectral": 1},
+            "by_sorting_status": {"needs_review": 1},
+            "object_count": 2,
+            "set_count": 1,
+            "total_size": 1536,
+        },
+        "sets": [
+            {
+                "relative_set_path": "M3M/DJI_202603251450_001",
+                "classification": {"asset_class": "drone_multispectral"},
+                "sorting_candidate": {
+                    "destination_prefix": "IHV_UPLOAD/_sorted_data/BLOCKS/_review/2026-03-25/m3m/DJI_202603251450_001/",
+                    "reasons": ["block assignment requires GPS/GIS classification"],
+                    "status": "needs_review",
+                },
+            }
+        ],
+    })
+
+    assert "Unsorted media intake report" in preview
+    assert "Objects: 2" in preview
+    assert "1.5 KiB" in preview
+    assert "drone_multispectral" in preview
+    assert "M3M/DJI_202603251450_001" in preview

@@ -1,4 +1,4 @@
-# Bi-daily restart for the map-dagster-webserver Deployment.
+# Bi-daily restart for the map-dagster-webserver and map-dagster-daemon Deployments.
 #
 # Rolls the Dagster webserver on the same schedule as the other long-running
 # service restart CronJobs (every two days, offset to 05:00 UTC).
@@ -64,6 +64,7 @@ spec:
                 - rollout
                 - restart
                 - deployment/map-dagster-webserver
+                - deployment/map-dagster-daemon
               env:
                 - name: PERSIST_FAILURE_LOGS
                   value: "1"
@@ -82,7 +83,7 @@ spec:
                 - name: RESOURCE_TYPE
                   value: "deployment"
                 - name: RESOURCE_NAME
-                  value: "map-dagster-webserver"
+                  value: "map-dagster-services"
               envFrom:
                 - secretRef:
                     name: s3-credentials

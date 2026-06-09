@@ -147,6 +147,9 @@ before sorting, extracts the metadata needed for organization, and proposes cano
 destinations under `IHV_UPLOAD/_sorted_data/BLOCKS/...`. These sorting candidates are the
 handoff into the copy/tagging step that will place files into the existing sorted structure.
 
+Pipeline details live in [EXTRACTION.md](EXTRACTION.md) and
+[CLASSIFICATION.md](CLASSIFICATION.md).
+
 Example local smoke flow:
 
 ```bash
@@ -214,6 +217,11 @@ under `/var/lib/map-ingestion/reports/`, for example
 `parse_sidecar_content` disabled for fast full-bucket inventory runs, then enable it for
 bounded dry runs or targeted review prefixes when GPS sidecar evidence is needed.
 
+The Dagster UI can launch `map_unsorted_media_intake` without pasting a run-config YAML block;
+the asset now ships with defaults for every config field. The run page also shows a readable
+preview in materialization metadata, so you can inspect the summary and a few sample sets
+without opening the JSON file.
+
 ```bash
 python -m map.ingestion.cli metadata-report \
   --s3-uri s3://ihv-cenic/IHV_UPLOAD/_sorted_data/BLOCKS/ \
@@ -259,17 +267,32 @@ The current cluster report is
 as first-class records and links media to available sidecars. Keep `parse_sidecar_content`
 false for a complete inventory-only run; set it true only when sidecar body parsing is needed.
 
-The in-cluster Dagster webserver scaffold is [k8s/dagster.yaml](k8s/dagster.yaml). Refresh the
-mounted ingestion code and fixtures, then apply the service:
+The Dagster UI can launch `map_sorted_media_metadata_report` without pasting a run-config YAML
+block; the asset now ships with defaults for every config field, and the run page shows a
+readable preview in materialization metadata.
+
+The in-cluster Dagster webserver and daemon scaffold is [k8s/dagster.yaml](k8s/dagster.yaml).
+Refresh the mounted ingestion code and fixtures, then apply the service:
 
 ```bash
 kubectl -n ihv-cenic create configmap map-dagster-ingestion-code \
   --from-file=map/ingestion --dry-run=client -o yaml | kubectl apply -f -
+kubectl -n ihv-cenic create configmap map-dagster-scripts \
+  --from-file=scripts/__init__.py --from-file=scripts/json_helpers.py \
+  --dry-run=client -o yaml | kubectl apply -f -
 kubectl -n ihv-cenic create configmap map-dagster-fixtures \
   --from-file=map/fixtures/datasets --dry-run=client -o yaml | kubectl apply -f -
 kubectl -n ihv-cenic apply -f map/k8s/dagster.yaml
 kubectl -n ihv-cenic rollout status deploy/map-dagster-webserver
+kubectl -n ihv-cenic rollout status deploy/map-dagster-daemon
 ```
+
+The daemon runs the scheduled Dagster materializations defined in `map.ingestion.dagster_defs`:
+unsorted intake refreshes every 15 minutes and the full sorted metadata report refreshes
+nightly.
+
+The Dagster pods also mount the minimal `scripts` package because the ingestion store reuses
+`scripts/json_helpers.py` for local JSON persistence.
 
 Use the [Quick Access](#quick-access) LaunchAgent for local Dagster access instead of a manual
 long-running `kubectl port-forward`.
