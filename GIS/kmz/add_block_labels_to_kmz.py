@@ -20,10 +20,12 @@ if __package__ in {None, ""}:
     sys.path.insert(0, str(REPO_ROOT))
 
 if TYPE_CHECKING:
-    from scripts.kmz_label_rendering import LabelEntry
+    from kmz.kmz_label_rendering import LabelEntry
 
-from scripts.kmz_io import rewrite_kmz_doc
-from scripts.kmz_label_geometry import (
+from scripts.text_normalization import normalize_text
+
+from kmz.kmz_io import rewrite_kmz_doc
+from kmz.kmz_label_geometry import (
     best_interior_point,
     line_endpoints_within_polygon,
     major_axis_unit,
@@ -32,19 +34,18 @@ from scripts.kmz_label_geometry import (
     polygon_centroid,
     polygon_signed_area,
 )
-from scripts.kmz_label_rendering import (
-    KML_NS,
+from kmz.kmz_label_rendering import (
     DEFAULT_LABEL_SCALE,
+    KML_NS,
     SMALL_LABEL_SCALE,
-    PointLabelEntry,
     LineLabelEntry,
+    PointLabelEntry,
     add_block_label_folder,
     ensure_label_style,
     extract_manual_point_overrides,
     polygon_outer_rings,
     remove_existing_label_folder,
 )
-from scripts.text_normalization import normalize_text
 
 DEFAULT_INPUT = REPO_ROOT / "GIS" / "IHV 2026-05-26.kmz"
 DEFAULT_OUTPUT = REPO_ROOT / "GIS" / "IHV 2026-05-26.kmz"
@@ -123,9 +124,7 @@ def collect_block_labels(
             parts = BLOCK_STACKED_LABELS[block_name]
             for index, part in enumerate(parts):
                 offset_factor = (
-                    BLOCK_STACKED_OFFSETS[index]
-                    if index < len(BLOCK_STACKED_OFFSETS)
-                    else 0.0
+                    BLOCK_STACKED_OFFSETS[index] if index < len(BLOCK_STACKED_OFFSETS) else 0.0
                 )
                 point_lon, point_lat = nearest_inside_to_target(
                     ring,
@@ -174,9 +173,7 @@ def update_kmz(input_path: Path, output_path: Path) -> int:
         if container is None:
             raise ValueError("doc.kml has no Document or Folder container")
 
-        manual_point_overrides = extract_manual_point_overrides(
-            container
-        )
+        manual_point_overrides = extract_manual_point_overrides(container)
         labels = collect_block_labels(
             container,
             manual_point_overrides=manual_point_overrides,

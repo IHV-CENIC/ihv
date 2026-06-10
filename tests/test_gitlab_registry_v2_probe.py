@@ -7,6 +7,7 @@ import json
 
 from scripts.dev.registry_secret_helpers import extract_registry_credentials
 from scripts.dev.gitlab_registry_v2_probe import (
+    build_basic_auth_header,
     build_manifest_url,
     build_token_url,
     collect_blob_digests,
@@ -43,6 +44,14 @@ def test_build_token_url_quotes_service_and_scope() -> None:
     assert token_url == (
         "https://gitlab.nrp-nautilus.io/jwt/auth?service=container_registry"
         "&scope=repository%3Aihv-cenic1/ihv/colmap-runner%3Apull"
+    )
+
+
+def test_build_basic_auth_header_encodes_credentials() -> None:
+    """Verify JWT token exchange requests can authenticate preemptively."""
+
+    assert build_basic_auth_header("gitlab-user", "gitlab-token") == (
+        "Basic Z2l0bGFiLXVzZXI6Z2l0bGFiLXRva2Vu"
     )
 
 

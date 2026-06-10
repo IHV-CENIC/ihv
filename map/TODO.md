@@ -8,6 +8,13 @@ infrastructure available.
 
 ## Priority Task
 
+- [ ] SCHEMA.md - currently says "App-specific schema examples live here under `map/`, while
+      reusable parsing, sorting, GPS assignment, storage, and metadata extraction should stay
+      in shared repo modules when they are useful outside the map app" - instead of this, i
+      want to consolidate all parsing, sorting, classification, etc. under map/ and make it
+      modular/reusable from shared modules when appropriate; eventually the independent sorting
+      logic will be replaced by the enhanced workflow we are developing here.
+
 - [x] track all edits for all records in the catalog for auditability and debugging; a full
       history of changes for each record in PostGIS, pgSTAC, dagster, and anything else that
       modifies the catalog; use a timestamped changelog with created_at and updated_at fields;
@@ -30,8 +37,8 @@ infrastructure available.
         exceptions without blocking the entire ingestion pipeline and will provide a way to
         iteratively improve our classification rules based on real-world data quality and edge
         cases.
-  - [ ] test the with logic dry-run against a subset of existing unsorted uploads to validate
-        the expected metadata outputs and candidate classifications;
+  - [ ] test logic dry-run against a subset of existing unsorted uploads to validate the
+        expected metadata outputs and candidate classifications;
   - [ ] when we're confident in the extraction and classification logic, run on the entire
         sorted dataset to generate a full metadata report for the current unsorted uploads; use
         this report to identify edge cases, validate classification rules, and prioritize

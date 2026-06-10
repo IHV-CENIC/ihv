@@ -206,8 +206,6 @@ spec:
             - copy
             - --debug
             - --dest-authfile=/kaniko/.docker/config.json
-            - --dest-compress
-            - --dest-compress-format=gzip
             - --retry-times=20
             - docker-archive:/workspace/image.tar:__DESTINATION_IMAGE__
             - docker://__DESTINATION_IMAGE__
@@ -220,10 +218,10 @@ spec:
               mountPath: /image-tar
           resources:
             requests:
-              cpu: "200m"
+              cpu: "2"
               memory: "4Gi"
             limits:
-              cpu: "200m"
+              cpu: "2"
               memory: "4Gi"
       volumes:
         - name: docker-config

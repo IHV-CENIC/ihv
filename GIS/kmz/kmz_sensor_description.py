@@ -7,14 +7,15 @@ import re
 from pathlib import Path
 from typing import Any
 
-from scripts.kml_text_helpers import (
+from scripts.se0x_names import normalize_kmz_name
+from scripts.text_normalization import normalize_text
+
+from kmz.kml_text_helpers import (
     clean_fix_value,
     description_lines,
     extract_description_euid,
     extract_fix_quality,
 )
-from scripts.se0x_names import normalize_kmz_name
-from scripts.text_normalization import normalize_text
 
 SLOPE_RE = re.compile(r"^(upslope|downslope|flat)$", re.IGNORECASE)
 
@@ -76,8 +77,7 @@ def description_fields(
         "Label": resolve_label_field(normalized_name, row),
         "Slope": normalize_text(row.get("Slope"))
         or extract_description_slope(raw_description),
-        "Fix Quality": clean_fix_value(row.get("Fix"))
-        or extract_fix_quality(raw_description),
+        "Fix Quality": clean_fix_value(row.get("Fix")) or extract_fix_quality(raw_description),
         "EUID": normalize_text(row.get("euid")).lower()
         or extract_description_euid(raw_description),
     }

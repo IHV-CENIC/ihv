@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import base64
 import re
 import urllib.parse
 from typing import Any
@@ -67,6 +68,12 @@ def build_token_url(realm: str, service: str, scope: str) -> str:
         f"{realm}?service={urllib.parse.quote(service)}"
         f"&scope={urllib.parse.quote(scope)}"
     )
+
+
+def build_basic_auth_header(username: str, password: str) -> str:
+    """Build a preemptive HTTP Basic auth header for GitLab's JWT endpoint."""
+    token = base64.b64encode(f"{username}:{password}".encode()).decode()
+    return f"Basic {token}"
 
 
 def collect_blob_digests(manifest: dict[str, Any], layer_limit: int) -> list[str]:

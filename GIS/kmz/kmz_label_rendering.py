@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
+import xml.etree.ElementTree as ET
 from dataclasses import dataclass
 from typing import TypeAlias
-import xml.etree.ElementTree as ET
 
-from scripts.kmz_label_geometry import parse_coordinates_text
 from scripts.text_normalization import normalize_text
+
+from kmz.kmz_label_geometry import parse_coordinates_text
 
 KML_NS_URI = "http://www.opengis.net/kml/2.2"
 GX_NS_URI = "http://www.google.com/kml/ext/2.2"
@@ -172,9 +173,9 @@ def add_block_label_folder(container: ET.Element, labels: list[LabelEntry]) -> N
             line = ET.SubElement(placemark, f"{KML}LineString")
             ET.SubElement(line, f"{KML}tessellate").text = "1"
             (lon1, lat1), (lon2, lat2) = entry.line_coords
-            ET.SubElement(line, f"{KML}coordinates").text = (
-                f"{lon1:.9f},{lat1:.9f},0 {lon2:.9f},{lat2:.9f},0"
-            )
+            ET.SubElement(
+                line, f"{KML}coordinates"
+            ).text = f"{lon1:.9f},{lat1:.9f},0 {lon2:.9f},{lat2:.9f},0"
         else:
             lon, lat = entry.point
             point = ET.SubElement(placemark, f"{KML}Point")

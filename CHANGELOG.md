@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+- **Fix GitLab registry JWT probing**: Updated `scripts/dev/gitlab_registry_v2_probe.py` to
+  send preemptive Basic auth to GitLab's `/jwt/auth` endpoint so diagnostics report the
+  authenticated registry token scope instead of accidentally accepting anonymous pull-only
+  tokens.
+
+- **Raise restart-tools CronJob resources**: Increased the restart-tools CronJob resource
+  budget to matching `500m` CPU / `512Mi` memory requests and limits across the service restart
+  manifests and validation Job so the Debian/awscli/kubectl failure-log wrapper has enough
+  headroom to finish without OOMKills while satisfying cluster request/limit ratio policy.
+
+- **Add a pinned in-cluster MCP GPU image build path**: Added
+  `mcp/scripts/build_mcp_image_in_k8s.sh` to build a minimal MCP context through the existing
+  Kaniko+skopeo workflow, and pointed the GPU deployment manifest at the pinned GitLab image
+  tag that contains the checked-in `mcp/scripts/run_mcp_server.py` layout.
+
 - **Make the sorted metadata Dagster job zero-config in the UI**: Added Dagster config defaults
   and a markdown preview for `map_sorted_media_metadata_report`, so the UI launch form can run
   it without pasting YAML and the run page shows a readable summary.

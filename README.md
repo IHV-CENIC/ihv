@@ -25,7 +25,7 @@ The main workstreams are:
 - `GIS/` - KML, QGIS, and block geometry assets used by map and sorter workflows
 - `map/` - planning docs, ingestion scaffolds, and PostGIS/pgSTAC resources for the map app
 - `tests/` - first-party pytest coverage for shared helpers and sorter behavior
-- `tmp/` - scratch workspace for reusable one-off helpers and dated debug artifacts
+- `tmp/` - scratch workspace for one-off helpers and data artifacts
 
 ## Start Here
 

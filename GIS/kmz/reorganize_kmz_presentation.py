@@ -24,7 +24,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 if __package__ in {None, ""}:
     sys.path.insert(0, str(REPO_ROOT))
 
-from scripts.kmz_io import rewrite_kmz_doc
+from kmz.kmz_io import rewrite_kmz_doc
 from scripts.text_normalization import normalize_text
 
 DEFAULT_INPUT = REPO_ROOT / "GIS" / "IHV 2026-05-26.kmz"
@@ -253,6 +253,7 @@ def update_kmz(
     recolor_bright_green: bool,
 ) -> dict[str, int]:
     """Rewrite a KMZ with reorganized presentation folders and optional recoloring."""
+
     def update_doc(kml_payload: bytes) -> tuple[bytes, dict[str, int]]:
         """Reorganize KMZ folders and recolor styles, returning updated KML bytes."""
         root = ET.fromstring(kml_payload)

@@ -3,17 +3,15 @@
 from __future__ import annotations
 
 import sys
-import zipfile
 import xml.etree.ElementTree as ET
+import zipfile
 from pathlib import Path
 from typing import Any
 
 if __package__ in {None, ""}:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from scripts.coordinate_parsing import format_coordinate_pair
-from scripts.enrich_sensor_sheet_inventory import inventory_base_name
-from scripts.kml_text_helpers import (
+from kmz.kml_text_helpers import (
     PLACEMARK_RE,
     clean_fix_value,
     clean_kml_text,
@@ -21,6 +19,8 @@ from scripts.kml_text_helpers import (
     extract_fix_quality,
     parse_tag_content,
 )
+from scripts.coordinate_parsing import format_coordinate_pair
+from scripts.enrich_sensor_sheet_inventory import inventory_base_name
 from scripts.se0x_names import normalize_kmz_name, se0x_parent_name, se0x_sensor_number
 from scripts.text_normalization import normalize_eui_hint, normalize_text
 
@@ -267,9 +267,7 @@ def se0x_parent_primary_point(
 
     parent_upper = parent_name.upper()
     exact_parent_points = [
-        point
-        for point in points
-        if normalize_text(point.get("name_upper")) == parent_upper
+        point for point in points if normalize_text(point.get("name_upper")) == parent_upper
     ]
     if not exact_parent_points:
         return points

@@ -19,7 +19,7 @@ from xml.dom import Node, minidom
 if __package__ in {None, ""}:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from scripts.kml_text_helpers import is_photo_description
+from kmz.kml_text_helpers import is_photo_description
 
 
 def get_child_text(parent: Any, tag_name: str) -> str | None:

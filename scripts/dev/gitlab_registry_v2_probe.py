@@ -39,6 +39,7 @@ from scripts.dev.registry_secret_helpers import (  # noqa: E402
 )
 from scripts.dev.gitlab_registry_v2_probe_helpers import (  # noqa: E402
     build_manifest_url,
+    build_basic_auth_header,
     build_parser,
     build_token_url,
     collect_blob_digests,
@@ -83,11 +84,12 @@ def fetch_registry_token(manifest_url: str, username: str, password: str) -> tup
         if not challenge_header or not realm or not scope:
             raise RuntimeError(f"Unparseable registry auth challenge: {challenge_header}")
 
-        passmgr = urllib.request.HTTPPasswordMgrWithDefaultRealm()
-        passmgr.add_password(None, realm, username, password)
-        opener = urllib.request.build_opener(urllib.request.HTTPBasicAuthHandler(passmgr))
         token_url = build_token_url(realm, params.get("service", ""), scope)
-        with opener.open(token_url, timeout=30) as response:
+        token_request = urllib.request.Request(
+            token_url,
+            headers={"Authorization": build_basic_auth_header(username, password)},
+        )
+        with urllib.request.urlopen(token_request, timeout=30) as response:
             payload = cast(dict[str, Any], json.loads(response.read().decode()))
         token = str(payload["token"])
         return token, challenge_header
