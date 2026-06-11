@@ -201,12 +201,17 @@ def _append_review_notes(metadata: dict[str, Any], reasons: tuple[str, ...]) -> 
         reasons: Review reasons that should be appended when present.
     """
 
-    existing = str(metadata.get("review_notes") or "").strip()
-    reason_text = "; ".join(reason for reason in reasons if reason)
-    if existing and reason_text:
-        metadata["review_notes"] = f"{existing}; {reason_text}"
-    elif reason_text:
-        metadata["review_notes"] = reason_text
+    note_parts = [
+        part.strip()
+        for part in str(metadata.get("review_notes") or "").split(";")
+        if part.strip()
+    ]
+    for reason in reasons:
+        reason_text = str(reason).strip()
+        if reason_text and reason_text not in note_parts:
+            note_parts.append(reason_text)
+    if note_parts:
+        metadata["review_notes"] = "; ".join(note_parts)
 
 
 def _asset_id(role: str, asset_uri: str) -> str:

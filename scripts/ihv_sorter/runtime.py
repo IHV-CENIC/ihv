@@ -12,13 +12,13 @@ import shutil
 import sys
 from pathlib import Path
 
-from map.ingestion.s3_scanner import parse_s3_uri
 from .models import ExiftoolRuntime
 from .reporting_paths import current_report_date
 from .runtime_s3 import (
     aws_cli_base_cmd,
     aws_cli_json,
     list_s3_objects,
+    parse_s3_uri,
     resolve_sorter_input_context,
 )
 

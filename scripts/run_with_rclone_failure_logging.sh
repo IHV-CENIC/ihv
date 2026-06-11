@@ -66,6 +66,16 @@ EOF
 	rclone copy "${bundle_dir}" "${remote_path}" --config "${config_path}" >/dev/null
 }
 
+# shellcheck disable=SC2329 # Called indirectly by the TERM/INT traps below.
+persist_signal_bundle() {
+    exit_code="$1"
+    write_metadata "${bundle_dir}/metadata.env"
+    if [ "${PERSIST_FAILURE_LOGS:-1}" != "0" ]; then
+        upload_bundle || true
+    fi
+    exit "${exit_code}"
+}
+
 run_with_capture() {
 	stdout_pipe="${bundle_dir}/stdout.pipe"
 	stderr_pipe="${bundle_dir}/stderr.pipe"
@@ -113,6 +123,9 @@ resource_name_slug="$(slugify_path_component "${resource_name}")"
 bundle_parent="${LOG_CAPTURE_DIR:-${TMPDIR:-/tmp}}"
 bundle_dir="$(mktemp -d "${bundle_parent%/}/ihv-rclone-failure.XXXXXX")"
 exit_code=0
+
+trap 'persist_signal_bundle 143' TERM
+trap 'persist_signal_bundle 130' INT
 
 write_command "${bundle_dir}/command.txt" "$@"
 run_with_capture "$@"

@@ -1,4 +1,4 @@
-<!-- working-on: For ihv-mcp: rebuild/pin an image that actually contains /app/mcp/scripts/run_mcp_server.py. -->
+<!-- working-on: delete failed pods; rerun failed jobs; confirm everything is running and healthy; investigate any remaining issues; ensure the cluster is in a stable state before proceeding with further work. -->
 
 # IHV - TODO Tasklist
 
@@ -15,20 +15,6 @@
 \*\*\*\*DON'T BE LAZY!\*\*
 
 ## Pending Tasks
-
-- [x] For the restart CronJobs: raise the restart-tools memory limit. The current restart-tools
-  image includes Debian + awscli + kubectl + failure logging, and the configured limits are too
-  tight.
-
-- [/] For ihv-mcp: rebuild/pin an image that actually contains
-      /app/mcp/scripts/run_mcp_server.py.
-
-- [ ] For ihv-sort-unsorted-nightly: increase activeDeadlineSeconds; inspect the progress
-      artifact in S3 to see where it spent the six hours.
-
-- [ ] delete failed pods; rerun failed jobs; confirm everything is running and healthy;
-      investigate any remaining issues; ensure the cluster is in a stable state before
-      proceeding with further work.
 
 - thingsboard/chirpstack - matric sensor parsing; earthquake sensor; co2 6 transmit rate;
   EM300-DI pulse counter; add uv sensor to thingsboard from chirpstack;

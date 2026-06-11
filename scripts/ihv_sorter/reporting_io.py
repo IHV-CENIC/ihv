@@ -141,6 +141,7 @@ def append_change_summary(
     changes: dict[str, list[dict[str, Any]]],
     previous_generated_at: str | None,
     discrepancies: list[str],
+    reused_sets: int = 0,
 ) -> None:
     """Append a change summary section to the plaintext report.
 
@@ -149,6 +150,7 @@ def append_change_summary(
         changes: Inventory diff payload.
         previous_generated_at: Timestamp of the previous JSON report, if any.
         discrepancies: Human-readable discrepancy notes.
+        reused_sets: Number of unchanged set reports copied from the previous JSON.
 
     Returns:
         ``None``. The function appends a change-summary block to the plaintext report.
@@ -166,6 +168,7 @@ def append_change_summary(
         handle.write(f"Added entries: {len(changes['added'])}\n")
         handle.write(f"Changed entries: {len(changes['changed'])}\n")
         handle.write(f"Deleted entries: {len(changes['deleted'])}\n")
+        handle.write(f"Reused unchanged sets: {reused_sets}\n")
 
         if discrepancies:
             handle.write("Discrepancies from this scan:\n")
@@ -259,6 +262,12 @@ def build_json_report_payload(
         "sets": set_reports,
         "processed_sets": processed_sets,
         "source": source,
+        "processing_summary": {
+            "total_sets": len(set_reports),
+            "handled_sets": processed_sets,
+            "fresh_sets": max(0, processed_sets - count_reused_set_reports(set_reports)),
+            "reused_sets": count_reused_set_reports(set_reports),
+        },
     }
     if source.get("mode") == "s3":
         payload["media_metadata"] = media_metadata
@@ -281,11 +290,17 @@ def write_json_report(report_path: Path, payload: dict[str, Any]) -> None:
         handle.write("\n")
 
 
+def count_reused_set_reports(set_reports: list[dict[str, Any]]) -> int:
+    """Count set reports copied from a previous sorter JSON payload."""
+    return sum(1 for report in set_reports if report.get("reused_from_previous_report"))
+
+
 __all__ = [
     "append_change_summary",
     "append_report_set",
     "build_json_report_payload",
     "collect_discrepancy_notes",
+    "count_reused_set_reports",
     "previous_generated_at_from_report",
     "write_json_report",
     "write_progress_update",

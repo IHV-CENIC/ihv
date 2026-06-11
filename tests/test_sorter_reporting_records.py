@@ -5,6 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from ihv_sorter import set_reports
+from ihv_sorter.set_report_records import GPS_ASSIGNMENT_REPORT_VERSION
 
 from sorter_reporting_support import (
     build_media_set,
@@ -278,3 +279,93 @@ def test_build_set_report_record_no_positions_when_no_gps(
 
     assert "start_position" not in record
     assert "end_position" not in record
+
+
+def test_build_set_report_record_tags_outside_polygon_gps_with_nearest_block(
+    tmp_path: Path,
+) -> None:
+    """Outside-polygon GPS should be tagged with nearest block and distance."""
+    media_set = build_media_set(
+        tmp_path,
+        source="M3M",
+        file_names=["DJI_0001.MP4"],
+        mode="i360-video-set",
+    )
+    assignment = minimal_m3m_assignment()
+    assignment.point_count = 11
+    assignment.point_blocks = ["UNKNOWN"] * 11
+    assignment.nearest_block = "I"
+    assignment.nearest_block_dist_m = 4.2
+
+    record = set_reports.build_set_report_record(
+        tmp_path,
+        media_set,
+        [assignment],
+        minimal_date_info(),
+    )
+
+    assert record["assigned_blocks"] == "I (4m) (11/11, 100%)"
+    assert record["primary_block"] == "UNKNOWN"
+    assert record["routing_note"] == "GPS points found outside block polygons"
+    assert record["destination"] == "IHV_BLOCKS/UNKNOWN/2026-04-25/M3M/DJI_0001.MP4"
+    assert record["nearest_unknown_block"] == {"block": "I", "dist_m": 4}
+    assert record["filename_chunks"][0]["block"] == "UNKNOWN"
+    assert record["filename_chunks"][0]["block_display"] == "I (4m)"
+    assert record["video_point_chunks"] == [
+        {
+            "start": 1,
+            "end": 11,
+            "block": "UNKNOWN",
+            "count": 11,
+            "nearest_block": "I",
+            "nearest_block_dist_m": 4,
+            "block_display": "I (4m)",
+        }
+    ]
+
+
+def test_build_set_report_record_keeps_true_no_gps_separate(
+    tmp_path: Path,
+) -> None:
+    """UNKNOWN assignments without point evidence still render as no GPS."""
+    media_set = build_media_set(
+        tmp_path,
+        source="M3M",
+        file_names=["DJI_0001.MP4"],
+        mode="i360-video-set",
+    )
+
+    record = set_reports.build_set_report_record(
+        tmp_path,
+        media_set,
+        [minimal_m3m_assignment()],
+        minimal_date_info(),
+    )
+
+    assert record["assigned_blocks"] == "UNKNOWN"
+    assert record["routing_note"] == "No GPS hits found"
+    assert record["nearest_unknown_block"] is None
+
+
+def test_build_set_report_record_includes_gps_warnings_and_version(
+    tmp_path: Path,
+) -> None:
+    """Structured set records carry GPS quality warnings and assignment version."""
+    media_set = build_media_set(
+        tmp_path,
+        source="M3M",
+        file_names=["DJI_0001.MP4"],
+        mode="i360-video-set",
+    )
+    assignment = minimal_m3m_assignment()
+    assignment.gps_warnings.append("GPS sidecar has repeated stationary coordinates")
+
+    record = set_reports.build_set_report_record(
+        tmp_path,
+        media_set,
+        [assignment],
+        minimal_date_info(),
+    )
+
+    assert record["gps_assignment_version"] == GPS_ASSIGNMENT_REPORT_VERSION
+    assert record["gps_warnings"] == ["GPS sidecar has repeated stationary coordinates"]

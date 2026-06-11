@@ -30,6 +30,9 @@ def test_validate_dataset_record_and_prefixes() -> None:
     assert sorted_set_prefix("P", "2026-03-18", "M3M", "flight-001") == (
         "IHV/SORTED/P/2026-03-18/M3M/flight-001/"
     )
+    assert sorted_set_prefix("Cd", "2025-12-17", "m3m", "sparse/0") == (
+        "IHV/SORTED/Cd/2025-12-17/m3m/sparse/0/"
+    )
     assert processed_prefix("P", "2026-03-18", "M3M", "ndvi") == (
         "IHV/SORTED/P/2026-03-18/M3M/ndvi/"
     )

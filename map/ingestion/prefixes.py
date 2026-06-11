@@ -21,14 +21,14 @@ def sorted_set_prefix(
         block_id: Canonical block identifier for the dataset.
         capture_date: Capture date segment used in the sorted hierarchy.
         source: Source-system segment such as ``drone`` or ``camera``.
-        set_name: Sorted-set name to place under the source segment.
+        set_name: Sorted-set name or nested set tail to place under the source segment.
         root: Top-level S3 prefix root, defaulting to ``IHV``.
 
     Returns:
         The normalized ``IHV/SORTED/BLOCK/DATE/SOURCE/set/`` prefix.
     """
 
-    return _join_prefix(root, "SORTED", block_id, capture_date, source, set_name)
+    return _join_prefix(root, "SORTED", block_id, capture_date, source, *_path_tail(set_name))
 
 
 def processed_prefix(
@@ -59,14 +59,15 @@ def unsorted_set_prefix(set_name: str, *, root: str = DEFAULT_ROOT) -> str:
     """Return the canonical unsorted source-set prefix.
 
     Args:
-        set_name: Original set identifier used before a block assignment exists.
+        set_name: Original set identifier or nested set tail used before a block assignment
+            exists.
         root: Top-level S3 prefix root, defaulting to ``IHV``.
 
     Returns:
         The normalized unsorted dataset prefix.
     """
 
-    return _join_prefix(root, "UNSORTED", set_name)
+    return _join_prefix(root, "UNSORTED", *_path_tail(set_name))
 
 
 def dataset_storage_prefix(record: DatasetRecord, *, product_name: str | None = None) -> str:
@@ -108,6 +109,12 @@ def _join_prefix(*parts: str) -> str:
 
     clean_parts = [_clean_segment(part) for part in parts]
     return "/".join(clean_parts) + "/"
+
+
+def _path_tail(value: str) -> list[str]:
+    """Split a nested set tail into slash-free prefix segments."""
+
+    return [part for part in str(value).split("/") if part.strip()]
 
 
 def _clean_segment(value: str) -> str:

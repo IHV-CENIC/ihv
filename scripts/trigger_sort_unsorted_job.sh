@@ -31,6 +31,7 @@ sort_unsorted_prepare_manifest_assets \
   "${SORT_UNSORTED_TEMPLATE_PATH}" \
   "${SORT_UNSORTED_SORTER_PATH}" \
   "${SORT_UNSORTED_HELPER_DIR}" \
+  "${SORT_UNSORTED_IHV_HELPER_DIR}" \
   "${NAMESPACE}" \
   "${configmap_name}" \
   "create" || exit 1

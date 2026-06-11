@@ -115,8 +115,13 @@ def build_parser() -> argparse.ArgumentParser:
         default="IHV_UPLOAD/_sorted_data/BLOCKS",
     )
     unsorted_intake.add_argument("--sample-limit", type=int, default=25)
+    unsorted_intake.add_argument("--max-sets", type=int)
     unsorted_intake.add_argument("--max-sidecar-bytes", type=int, default=64_000)
     unsorted_intake.add_argument("--parse-sidecar-content", action="store_true")
+    unsorted_intake.add_argument("--block-kml-dir")
+    unsorted_intake.add_argument("--parse-embedded-gps", action="store_true")
+    unsorted_intake.add_argument("--max-embedded-gps-files-per-set", type=int, default=0)
+    unsorted_intake.add_argument("--embedded-gps-max-points", type=int, default=500)
     unsorted_intake.add_argument("--output")
 
     return parser
@@ -210,8 +215,13 @@ def run_with_args(args: argparse.Namespace) -> dict[str, Any]:
                 endpoint_url=args.endpoint_url,
                 sorted_prefix=args.sorted_prefix,
                 sample_limit=args.sample_limit,
+                max_sets=args.max_sets,
                 max_sidecar_bytes=args.max_sidecar_bytes,
                 parse_sidecar_content=args.parse_sidecar_content,
+                block_kml_dir=args.block_kml_dir,
+                parse_embedded_gps_content=args.parse_embedded_gps,
+                max_embedded_gps_files_per_set=args.max_embedded_gps_files_per_set,
+                embedded_gps_max_points=args.embedded_gps_max_points,
             )
         )
         if args.output:

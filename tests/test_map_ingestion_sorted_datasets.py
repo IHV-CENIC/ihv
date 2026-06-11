@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import pytest
@@ -110,6 +111,12 @@ def test_dataset_metadata_from_sorted_set_flags_missing_date() -> None:
             "derived_3d_asset",
             "3d",
         ),
+        (
+            ("IHV_UPLOAD/_sorted_data/BLOCKS/Cd/2025-12-17/m3m/sparse/0/cameras.bin",),
+            "Cd/2025-12-17/m3m/sparse/0",
+            "derived_3d_asset",
+            "3d",
+        ),
     ],
 )
 def test_classify_sorted_media_set(
@@ -190,6 +197,15 @@ def test_register_sorted_media_scan_batches_discovered_sets(tmp_path: Path) -> N
     assert summary["source"]["object_count"] == 2
     assert summary["registered_count"] == 2
     assert summary["review_needed_count"] == 1
+    review_record = json.loads(
+        (
+            tmp_path
+            / "catalog"
+            / "datasets"
+            / f"{summary['review_needed_dataset_ids'][0]}.json"
+        ).read_text(encoding="utf-8")
+    )
+    assert review_record["review_notes"].count("missing YYYY-MM-DD capture date") == 1
     assert (
         tmp_path
         / "catalog"

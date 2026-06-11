@@ -1,9 +1,9 @@
 # Map Asset Sources
 
 This file records the source-of-truth inputs the map application should use while it is being
-built. Map-specific planning stays in `map/`; reusable parsing, sorting, and storage behavior
-should continue to live in the shared repo modules that already serve the sorter, storage, and
-field-capture workflows.
+built. Map-domain parsing, sorting, classification, GPS/GIS assignment, metadata extraction,
+and catalog registration should consolidate under `map/` as modular `map.ingestion`
+components. Other repo workflows can reuse those modules when they need the same map rules.
 
 ## Boundary Source of Truth
 
@@ -41,8 +41,8 @@ Use existing I360 metadata and sorter behavior for row-video captures:
   canonical `VID_YYYYMMDD_HHMMSS_00_NNN` capture.
 - `metadata/I360_EMBEDDED.csv` is the starting table for embedded GPS, timestamps, and camera
   metadata.
-- `scripts/ihv_sorter/scan_discovery_sources.py` already contains the canonical I360 video-set
-  grouping logic.
+- `scripts/ihv_sorter/scan_discovery_sources.py` contains the current standalone I360
+  video-set grouping logic and is a migration source for the map ingestion implementation.
 
 The map catalog should represent I360 captures as route-like assets with capture time, route
 geometry when available, block assignment evidence, and links to any generated proxy video,
@@ -57,10 +57,10 @@ Treat existing drone data as distinct map asset classes:
 - Drone multispectral captures.
 - Derived rasters such as NDVI or other vegetation-index products.
 
-The sorter already has shared discovery behavior for drone folder sets and video sets in
-`scripts/ihv_sorter/scan_discovery_sources.py`. The map ingestion plan should reuse that source
-grouping where possible, then add map-specific catalog fields for raster products, footprints,
-flight paths, and derived vegetation-index outputs.
+The standalone sorter already has discovery behavior for drone folder sets and video sets in
+`scripts/ihv_sorter/scan_discovery_sources.py`. The map ingestion plan should migrate or adapt
+that source grouping under `map.ingestion`, then add catalog fields for raster products,
+footprints, flight paths, and derived vegetation-index outputs.
 
 ## Raw and Derived Storage Rules
 
@@ -79,8 +79,9 @@ Use separate S3 prefixes for:
 - 3D assets such as point clouds, meshes, splats, 3D Tiles, and viewer-ready exports.
 - Review-queue records for ambiguous captures.
 
-When code for prefix generation or storage layout is useful outside the map app, add it to the
-shared storage or sorter modules. Keep map-only examples and planning notes in `map/`.
+Prefix generation and storage-layout decisions for map assets are part of the map ingestion
+contract and should live under `map.ingestion`. Keep only low-level storage plumbing outside
+`map/`, and have shared workflows call the map helpers when they need canonical map prefixes.
 
 ## Ingestion and Processing Responsibilities
 
@@ -93,7 +94,9 @@ proven. Each ingestion step should have a clear write target:
 - The sorter/organizer uses extracted metadata to copy or tag files into
   `IHV_UPLOAD/_sorted_data/BLOCKS/<block>/<date>/<source>/<set>/`.
 - Set assembly groups sorted files into logical map datasets.
-- Block assignment reuses sorter and GIS helpers after metadata extraction.
+- Block assignment uses map-owned spatial assignment helpers after metadata extraction,
+  borrowing tested GIS primitives from the legacy sorter only until equivalent
+  `map.ingestion` modules exist.
 - OpenDroneMap handles heavy drone photogrammetry products, including orthomosaics, DEMs, point
   clouds, and vegetation-index outputs where appropriate.
 - PostGIS receives geometry: block boundaries, sensor points, capture paths, footprints,
@@ -103,10 +106,10 @@ proven. Each ingestion step should have a clear write target:
   identity and query metadata.
 - TiTiler should serve COGs directly from S3 once raster assets are registered.
 
-## Existing Shared Code to Reuse
+## Legacy Code to Migrate or Reuse
 
-The map ingestion work should reuse or augment these shared modules when boundary behavior must
-be implemented in code:
+The map ingestion work should migrate or wrap these existing modules while the standalone
+sorter is still running:
 
 - `scripts/ihv_sorter/kml_blocks.py` parses per-block KML polygons, builds block bounds, maps
   GPS points to blocks, and finds nearest blocks.
@@ -121,9 +124,9 @@ be implemented in code:
 - `storage/scripts/blocks_prefixes.py` derives block/date storage prefixes from the GIS block
   KMLs.
 
-If map ingestion needs a reusable boundary helper, add it to the shared sorter or storage layer
-only when it is useful outside the map app. Keep map-only orchestration, docs, schema examples,
-and frontend-specific notes under `map/`.
+If a migrated helper is useful outside the map app, expose it as a stable `map.ingestion` API
+so the standalone sorter, storage helpers, or field-capture workflows can import the same rule.
+Only keep genuinely generic infrastructure outside `map/`.
 
 ## Boundary Semantics for Map Planning
 

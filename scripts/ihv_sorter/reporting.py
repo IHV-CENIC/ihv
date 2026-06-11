@@ -63,6 +63,13 @@ def build_set_report_lines(set_record: dict[str, Any]) -> list[str]:
     if routing_note:
         lines.append(f"Routing note: {routing_note}")
 
+    gps_warnings = set_record.get("gps_warnings")
+    if isinstance(gps_warnings, list):
+        for warning in gps_warnings:
+            warning_text = " ".join(str(warning).split())
+            if warning_text:
+                lines.append(f"GPS warning: {warning_text}")
+
     assignment_evidence = build_assignment_evidence_line(set_record)
     if assignment_evidence is not None:
         lines.append(assignment_evidence)

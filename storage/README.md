@@ -146,6 +146,9 @@ local sync metadata files matching `.sync_*.db*`.
 ```
 
 Creates an ad-hoc K8s Job from the CronJob spec and prints the follow-logs command.
+Nightly and manual sync Jobs inherit a 10-hour active deadline and an 11-hour cross-run Lease.
+After a deadline-killed run, confirm there is no active `app=ihv-s3-to-cephfs-mirror` pod before
+deleting a stale `ihv-s3-to-cephfs-lock` Lease and triggering a manual rerun.
 
 ### Block prefix helpers
 

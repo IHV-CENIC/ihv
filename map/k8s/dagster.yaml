@@ -28,17 +28,37 @@ data:
           location_name: map_ingestion
 ---
 apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: map-dagster-instance
+  namespace: ihv-cenic
+data:
+  dagster.yaml: |
+    storage:
+      postgres:
+        postgres_db:
+          username:
+            env: POSTGRES_USER
+          password:
+            env: POSTGRES_PASSWORD
+          hostname:
+            env: POSTGRES_HOST
+          db_name:
+            env: POSTGRES_DB
+          port: 5432
+---
+apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: map-dagster-data
+  name: map-dagster-data-v5
   namespace: ihv-cenic
 spec:
   accessModes:
-    - ReadWriteOnce
-  storageClassName: rook-ceph-block
+    - ReadWriteMany
+  storageClassName: rook-cephfs-pacific
   resources:
     requests:
-      storage: 5Gi
+      storage: 20Gi
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -71,6 +91,8 @@ spec:
               value: /dagster-home
             - name: MAP_INGESTION_STORE_ROOT
               value: /var/lib/map-ingestion
+            - name: MAP_BLOCK_KML_DIR
+              value: /workspace/GIS/BLOCKS
             - name: PYTHONPATH
               value: /workspace
             - name: PYTHONUNBUFFERED
@@ -92,24 +114,76 @@ spec:
                 secretKeyRef:
                   name: s3-credentials
                   key: S3_ENDPOINT_URL
+            - name: POSTGRES_HOST
+              value: map-postgis
+          envFrom:
+            - secretRef:
+                name: map-postgis-credentials
           command:
             - sh
             - -ceu
             - |
-              python -m pip install --no-cache-dir \
-                "dagster==1.8.13" \
-                "dagster-webserver==1.8.13" \
-                "awscli>=1.32.0,<2"
               mkdir -p /workspace/map /var/lib/map-ingestion "$DAGSTER_HOME"
+              VENV="/dagster-venv/venv"
+              python - <<'PY'
+              import fcntl
+              import os
+              import subprocess
+              import sys
+
+              home = os.environ["DAGSTER_HOME"]
+              venv = "/dagster-venv/venv"
+              os.makedirs(home, exist_ok=True)
+              with open(os.path.join(home, "venv-install.lock"), "w") as lock:
+                  fcntl.flock(lock, fcntl.LOCK_EX)
+                  venv_python = os.path.join(venv, "bin", "python")
+                  if not os.path.exists(venv_python):
+                      subprocess.check_call([sys.executable, "-m", "venv", venv])
+                  required_bins = ("dagster-webserver", "dagster-daemon", "aws")
+                  bins_ok = all(
+                      os.access(os.path.join(venv, "bin", name), os.X_OK)
+                      for name in required_bins
+                  )
+                  imports_ok = (
+                      subprocess.call(
+                          [
+                              venv_python,
+                              "-c",
+                              "import botocore; import dagster; "
+                              "import dagster_graphql; import dagster_postgres; "
+                              "import dagster_webserver",
+                          ],
+                          stdout=subprocess.DEVNULL,
+                          stderr=subprocess.DEVNULL,
+                      )
+                      == 0
+                  )
+                  if not bins_ok or not imports_ok:
+                      subprocess.check_call(
+                          [
+                              venv_python,
+                              "-m",
+                              "pip",
+                              "install",
+                              "--disable-pip-version-check",
+                              "dagster==1.8.13",
+                              "dagster-postgres==0.24.13",
+                              "dagster-webserver==1.8.13",
+                              "awscli>=1.32.0,<2",
+                          ]
+                      )
+              PY
+              export PATH="$VENV/bin:$PATH"
+              export MAP_AWS_CLI="$VENV/bin/aws"
               touch /workspace/map/__init__.py
               cd /workspace
-              exec dagster-webserver \
+              exec "$VENV/bin/dagster-webserver" \
                 -h 0.0.0.0 \
                 -p 3000
           startupProbe:
             tcpSocket:
               port: http
-            failureThreshold: 30
+            failureThreshold: 90
             periodSeconds: 10
             timeoutSeconds: 5
           readinessProbe:
@@ -127,15 +201,17 @@ spec:
               cpu: "500m"
               memory: 1Gi
             limits:
-              cpu: "1"
-              memory: 2Gi
+              cpu: "2"
+              memory: 4Gi
           volumeMounts:
-            - name: dagster-data
+            - name: dagster-venv
+              mountPath: /dagster-venv
+            - name: dagster-home
               mountPath: /dagster-home
-              subPath: dagster-home
-            - name: dagster-data
-              mountPath: /var/lib/map-ingestion
-              subPath: map-ingestion
+            - name: dagster-instance
+              mountPath: /dagster-home/dagster.yaml
+              subPath: dagster.yaml
+              readOnly: true
             - name: ingestion-code
               mountPath: /workspace/map/ingestion
               readOnly: true
@@ -145,14 +221,21 @@ spec:
             - name: fixtures
               mountPath: /workspace/map/fixtures/datasets
               readOnly: true
+            - name: gis-blocks
+              mountPath: /workspace/GIS/BLOCKS
+              readOnly: true
             - name: workspace
               mountPath: /workspace/workspace.yaml
               subPath: workspace.yaml
               readOnly: true
       volumes:
-        - name: dagster-data
-          persistentVolumeClaim:
-            claimName: map-dagster-data
+        - name: dagster-venv
+          emptyDir: {}
+        - name: dagster-home
+          emptyDir: {}
+        - name: dagster-instance
+          configMap:
+            name: map-dagster-instance
         - name: ingestion-code
           configMap:
             name: map-dagster-ingestion-code
@@ -162,6 +245,10 @@ spec:
         - name: fixtures
           configMap:
             name: map-dagster-fixtures
+        - name: gis-blocks
+          configMap:
+            name: map-dagster-gis-blocks
+            optional: true
         - name: workspace
           configMap:
             name: map-dagster-workspace
@@ -194,6 +281,8 @@ spec:
               value: /dagster-home
             - name: MAP_INGESTION_STORE_ROOT
               value: /var/lib/map-ingestion
+            - name: MAP_BLOCK_KML_DIR
+              value: /workspace/GIS/BLOCKS
             - name: PYTHONPATH
               value: /workspace
             - name: PYTHONUNBUFFERED
@@ -215,29 +304,89 @@ spec:
                 secretKeyRef:
                   name: s3-credentials
                   key: S3_ENDPOINT_URL
+            - name: POSTGRES_HOST
+              value: map-postgis
+          envFrom:
+            - secretRef:
+                name: map-postgis-credentials
           command:
             - sh
             - -ceu
             - |
-              python -m pip install --no-cache-dir \
-                "dagster==1.8.13" \
-                "dagster-webserver==1.8.13" \
-                "awscli>=1.32.0,<2"
               mkdir -p /workspace/map /var/lib/map-ingestion "$DAGSTER_HOME"
+              VENV="/dagster-venv/venv"
+              python - <<'PY'
+              import fcntl
+              import os
+              import subprocess
+              import sys
+
+              home = os.environ["DAGSTER_HOME"]
+              venv = "/dagster-venv/venv"
+              os.makedirs(home, exist_ok=True)
+              with open(os.path.join(home, "venv-install.lock"), "w") as lock:
+                  fcntl.flock(lock, fcntl.LOCK_EX)
+                  venv_python = os.path.join(venv, "bin", "python")
+                  if not os.path.exists(venv_python):
+                      subprocess.check_call([sys.executable, "-m", "venv", venv])
+                  required_bins = ("dagster-webserver", "dagster-daemon", "aws")
+                  bins_ok = all(
+                      os.access(os.path.join(venv, "bin", name), os.X_OK)
+                      for name in required_bins
+                  )
+                  imports_ok = (
+                      subprocess.call(
+                          [
+                              venv_python,
+                              "-c",
+                              "import botocore; import dagster; "
+                              "import dagster_graphql; import dagster_postgres; "
+                              "import dagster_webserver",
+                          ],
+                          stdout=subprocess.DEVNULL,
+                          stderr=subprocess.DEVNULL,
+                      )
+                      == 0
+                  )
+                  if not bins_ok or not imports_ok:
+                      subprocess.check_call(
+                          [
+                              venv_python,
+                              "-m",
+                              "pip",
+                              "install",
+                              "--disable-pip-version-check",
+                              "dagster==1.8.13",
+                              "dagster-postgres==0.24.13",
+                              "dagster-webserver==1.8.13",
+                              "awscli>=1.32.0,<2",
+                          ]
+                      )
+              PY
+              export PATH="$VENV/bin:$PATH"
+              export MAP_AWS_CLI="$VENV/bin/aws"
               touch /workspace/map/__init__.py
               cd /workspace
-              exec dagster-daemon run
+              exec "$VENV/bin/dagster-daemon" run
+          # Scheduled asset runs currently execute in this singleton daemon process.
+          # Keep generous vertical headroom here; horizontal scale-out belongs in a
+          # Kubernetes run launcher instead of adding daemon replicas.
           resources:
             requests:
-              cpu: "250m"
-              memory: 512Mi
-            limits:
               cpu: "1"
-              memory: 1Gi
+              memory: 4Gi
+            limits:
+              cpu: "4"
+              memory: 16Gi
           volumeMounts:
-            - name: dagster-data
+            - name: dagster-venv
+              mountPath: /dagster-venv
+            - name: dagster-home
               mountPath: /dagster-home
-              subPath: dagster-home
+            - name: dagster-instance
+              mountPath: /dagster-home/dagster.yaml
+              subPath: dagster.yaml
+              readOnly: true
             - name: dagster-data
               mountPath: /var/lib/map-ingestion
               subPath: map-ingestion
@@ -250,14 +399,24 @@ spec:
             - name: fixtures
               mountPath: /workspace/map/fixtures/datasets
               readOnly: true
+            - name: gis-blocks
+              mountPath: /workspace/GIS/BLOCKS
+              readOnly: true
             - name: workspace
               mountPath: /workspace/workspace.yaml
               subPath: workspace.yaml
               readOnly: true
       volumes:
+        - name: dagster-venv
+          emptyDir: {}
+        - name: dagster-home
+          emptyDir: {}
+        - name: dagster-instance
+          configMap:
+            name: map-dagster-instance
         - name: dagster-data
           persistentVolumeClaim:
-            claimName: map-dagster-data
+            claimName: map-dagster-data-v5
         - name: ingestion-code
           configMap:
             name: map-dagster-ingestion-code
@@ -267,6 +426,10 @@ spec:
         - name: fixtures
           configMap:
             name: map-dagster-fixtures
+        - name: gis-blocks
+          configMap:
+            name: map-dagster-gis-blocks
+            optional: true
         - name: workspace
           configMap:
             name: map-dagster-workspace

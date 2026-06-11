@@ -9,9 +9,22 @@ from pathlib import Path
 from typing import Any
 
 from ihv.subprocess_helpers import run_text_command
-from map.ingestion.s3_scanner import parse_s3_uri
 
 from .models import S3Context, SorterInputContext
+
+
+def parse_s3_uri(uri: str) -> tuple[str, str]:
+    """Parse an ``s3://`` URI into bucket and prefix parts."""
+    value = uri.strip()
+    if not value.lower().startswith("s3://"):
+        raise ValueError(f"Not an s3:// URI: {uri}")
+    body = value[5:]
+    bucket, _, prefix = body.partition("/")
+    bucket = bucket.strip()
+    prefix = prefix.strip("/")
+    if not bucket:
+        raise ValueError(f"Missing bucket in S3 URI: {uri}")
+    return bucket, prefix
 
 
 def aws_cli_base_cmd(endpoint_url: str | None) -> list[str]:

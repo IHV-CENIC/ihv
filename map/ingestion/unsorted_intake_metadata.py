@@ -2,10 +2,16 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping, Sequence
 from pathlib import Path
-from typing import Any, Mapping, Sequence
+from typing import Any
 
 from map.ingestion.classifier import classify_media_signals
+from map.ingestion.embedded_gps import (
+    EmbeddedGpsLoader,
+    embedded_gps_summary as build_embedded_gps_summary,
+    media_supports_embedded_gps,
+)
 from map.ingestion.metadata_report_files import (
     TEXT_SIDECAR_EXTENSIONS,
     SidecarLoader,
@@ -23,6 +29,7 @@ from map.ingestion.s3_scanner import SortedMediaObject
 
 UNSORTED_MEDIA_EXTENSIONS = frozenset({".lrf"})
 UNSORTED_SIDECAR_EXTENSIONS = frozenset({".scr", ".thm"})
+MAX_SERIALIZED_GPS_POINTS = 500
 
 
 def file_record(
@@ -109,12 +116,103 @@ def sidecar_gps_summary(files: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
     }
 
 
+def sidecar_gps_points(files: Sequence[Mapping[str, Any]]) -> list[tuple[float, float]]:
+    """Collect bounded parsed GPS points from file-level sidecar metadata."""
+
+    return _gps_points_from_metadata(files, "sidecar_gps_metadata")
+
+
+def embedded_gps_summary(files: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
+    """Aggregate embedded media GPS extraction results across one grouped media set."""
+
+    gps_records = [
+        item["embedded_gps_metadata"]
+        for item in files
+        if isinstance(item.get("embedded_gps_metadata"), Mapping)
+    ]
+    point_count = sum(int(item.get("point_count") or 0) for item in gps_records)
+    parsed_records = [item for item in gps_records if item.get("parsed")]
+    first_points = [
+        item.get("first_point") for item in parsed_records if item.get("first_point")
+    ]
+    last_points = [item.get("last_point") for item in parsed_records if item.get("last_point")]
+    return {
+        "media_file_count": len(gps_records),
+        "parsed_media_file_count": len(parsed_records),
+        "point_count": point_count,
+        "first_point": first_points[0] if first_points else None,
+        "last_point": last_points[-1] if last_points else None,
+    }
+
+
+def embedded_gps_points(files: Sequence[Mapping[str, Any]]) -> list[tuple[float, float]]:
+    """Collect bounded parsed GPS points from embedded media metadata."""
+
+    return _gps_points_from_metadata(files, "embedded_gps_metadata")
+
+
+def add_embedded_gps_metadata(
+    bucket: str,
+    files: Sequence[dict[str, Any]],
+    *,
+    endpoint_url: str | None,
+    max_points: int,
+    max_files: int,
+    embedded_gps_loader: EmbeddedGpsLoader,
+) -> None:
+    """Attach embedded GPS metadata to up to ``max_files`` eligible media records."""
+
+    remaining = max(0, max_files)
+    for item in files:
+        if remaining <= 0:
+            return
+        if item.get("role") != "media":
+            continue
+        extension = str(item.get("extension") or "")
+        if not media_supports_embedded_gps(extension):
+            continue
+        points = embedded_gps_loader(
+            bucket,
+            str(item["key"]),
+            endpoint_url,
+            max_points,
+        )
+        item["embedded_gps_metadata"] = build_embedded_gps_summary(
+            points,
+            parsed=True,
+            reason=None if points else "no embedded GPS points extracted",
+        )
+        remaining -= 1
+
+
+def _gps_points_from_metadata(
+    files: Sequence[Mapping[str, Any]],
+    metadata_key: str,
+) -> list[tuple[float, float]]:
+    """Collect parsed GPS point samples from one metadata key across file records."""
+
+    points: list[tuple[float, float]] = []
+    for item in files:
+        metadata = item.get(metadata_key)
+        if not isinstance(metadata, Mapping):
+            continue
+        for point in metadata.get("points", []):
+            if not isinstance(point, Sequence) or len(point) != 2:
+                continue
+            try:
+                points.append((float(point[0]), float(point[1])))
+            except (TypeError, ValueError):
+                continue
+    return points
+
+
 def classification(source: str, files: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
     """Classify an unsorted media set from source hints and file extensions."""
     result = classify_media_signals(
         source=source,
         joined_names=" ".join(str(item["file_name"]).lower() for item in files),
         suffixes={str(item["extension"]) for item in files},
+        i360_sources={"i360"},
         known_rgb_sources={"m3m", "mini"},
         unknown_reason="could not classify unsorted media set from source or file extensions",
     )
@@ -232,7 +330,29 @@ def _sidecar_gps_metadata(
             "point_count": 0,
         }
     points = parse_sidecar_gps_points_text(text, extension)
-    return build_sidecar_gps_summary(points, parsed=True, reason=None)
+    metadata = build_sidecar_gps_summary(points, parsed=True, reason=None)
+    if points:
+        metadata["points"] = [
+            list(point) for point in _sample_gps_points(points, MAX_SERIALIZED_GPS_POINTS)
+        ]
+    return metadata
+
+
+def _sample_gps_points(
+    points: Sequence[tuple[float, float]],
+    max_points: int,
+) -> list[tuple[float, float]]:
+    """Return a bounded, evenly spaced sample of parsed GPS points."""
+
+    if len(points) <= max_points:
+        return list(points)
+    if max_points <= 1:
+        return [points[0]]
+    last_index = len(points) - 1
+    return [
+        points[round(index * last_index / (max_points - 1))]
+        for index in range(max_points)
+    ]
 
 
 def _file_role(extension: str) -> str:

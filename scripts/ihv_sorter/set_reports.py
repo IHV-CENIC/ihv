@@ -18,6 +18,7 @@ from ihv_sorter.set_report_records import (
     build_set_created_record,
     build_set_position_records,
     build_video_point_chunk_records,
+    format_nearest_block_tag,
     nearest_unknown_block_record,
 )
 from ihv_sorter.set_report_ranges import (
@@ -67,7 +68,7 @@ def choose_primary_block(counts: Counter[str]) -> tuple[str, str | None]:
         key=lambda kv: (-kv[1], kv[0]),
     )
     if not known_ranked:
-        return "UNKNOWN", "No known block hits found"
+        return "UNKNOWN", "GPS points found outside block polygons"
 
     top_block, top_count = known_ranked[0]
     unknown_count = counts.get("UNKNOWN", 0)
@@ -77,6 +78,31 @@ def choose_primary_block(counts: Counter[str]) -> tuple[str, str | None]:
     if len(tied_blocks) > 1:
         return "UNKNOWN", f"Tied top block counts: {', '.join(tied_blocks)}"
     return top_block, None
+
+
+def _has_gps_evidence(assignments: list[FileAssignment]) -> bool:
+    """Return True when assignments contain parsed or embedded GPS points."""
+    return any(
+        assignment.point_count > 0
+        or assignment.gps_point is not None
+        or bool(assignment.point_blocks)
+        for assignment in assignments
+    )
+
+
+def _nearest_unknown_tag(assignments: list[FileAssignment]) -> str | None:
+    """Return the closest-block tag for outside-polygon GPS assignments."""
+    nearest = nearest_unknown_block_record(assignments)
+    if nearest is None:
+        return None
+    block = nearest.get("block")
+    dist_m = nearest.get("dist_m")
+    if block is None or dist_m is None:
+        return None
+    try:
+        return format_nearest_block_tag(str(block), float(dist_m))
+    except (TypeError, ValueError):
+        return None
 
 
 def summarize_block_mix(
@@ -96,6 +122,9 @@ def summarize_block_mix(
     if not assignments:
         return "UNKNOWN", "UNKNOWN", "No assignments were produced"
 
+    if not _has_gps_evidence(assignments):
+        return "UNKNOWN", "UNKNOWN", "No GPS hits found"
+
     counts: Counter[str] = Counter()
     total = 0
 
@@ -112,9 +141,13 @@ def summarize_block_mix(
         return "UNKNOWN", "UNKNOWN", "No GPS hits found"
 
     primary_block, routing_note = choose_primary_block(counts)
+    nearest_unknown_tag = _nearest_unknown_tag(assignments)
     display_items = sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))
     parts = [
-        f"{block} ({value}/{total}, {int(round((value / total) * 100))}%)"
+        (
+            f"{nearest_unknown_tag if block == 'UNKNOWN' and nearest_unknown_tag else block} "
+            f"({value}/{total}, {int(round((value / total) * 100))}%)"
+        )
         for block, value in display_items
     ]
     return primary_block, ", ".join(parts), routing_note
@@ -163,6 +196,14 @@ def build_set_report_record(
         "inferred_assignments": inferred_assignments,
         "unknown_assignments": unknown_assignments,
     }
+    gps_warnings = sorted(
+        {
+            warning
+            for assignment in assignments
+            for warning in assignment.gps_warnings
+            if warning
+        }
+    )
     record = build_base_set_report_record(unsorted_root, media_set)
     record.update(
         {
@@ -185,6 +226,7 @@ def build_set_report_record(
             ),
             "assignment_stats": assignment_stats,
             "inferred_assignments": inferred_assignments,
+            "gps_warnings": gps_warnings,
         }
     )
     record["nearest_unknown_block"] = nearest_unknown_block_record(assignments)

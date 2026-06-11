@@ -20,7 +20,7 @@ from ihv_sorter.gps_parsing import aligned_point_indices, sample_points_at_perce
 from ihv_sorter.gps_sidecar import (
     VIDEO_EXTS,
     exiftool_points,
-    extract_sidecar_points,
+    extract_sidecar_points_with_diagnostics,
 )
 from ihv_sorter.models import FileAssignment, S3Context
 
@@ -58,6 +58,7 @@ def expand_sampled_assignments(
                 derived_from_file=derived_from_file,
                 nearest_block=base.nearest_block,
                 nearest_block_dist_m=base.nearest_block_dist_m,
+                gps_warnings=list(base.gps_warnings),
             )
         )
 
@@ -87,8 +88,10 @@ def assign_file_to_block(
     Returns:
         The inferred file assignment.
     """
-    points = extract_sidecar_points(media_file)
-    if use_exiftool:
+    sidecar_extraction = extract_sidecar_points_with_diagnostics(media_file)
+    warnings = list(sidecar_extraction.warnings)
+    points = list(sidecar_extraction.points)
+    if use_exiftool and not points:
         points.extend(
             exiftool_points(
                 exiftool_cmd,
@@ -123,6 +126,7 @@ def assign_file_to_block(
             point_blocks=point_blocks,
             nearest_block=nearest[0] if nearest else None,
             nearest_block_dist_m=nearest[1] if nearest else None,
+            gps_warnings=warnings,
         )
 
     dominant = sorted(block_counts.items(), key=lambda item: (-item[1], item[0]))[0][0]
@@ -132,6 +136,7 @@ def assign_file_to_block(
         point_count=len(points),
         block_counts=block_counts,
         point_blocks=point_blocks,
+        gps_warnings=warnings,
     )
 
 

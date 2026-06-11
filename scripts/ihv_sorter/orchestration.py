@@ -14,6 +14,7 @@ from ihv_sorter import gps_localization as GPS_LOCALIZATION
 from ihv_sorter import reporting_io as REPORTING_IO
 from ihv_sorter import runtime as RUNTIME
 from ihv_sorter import scan_discovery as SCAN_DISCOVERY
+from ihv_sorter import set_reuse as SET_REUSE
 from ihv_sorter import set_reports as SET_REPORTS
 from ihv_sorter.models import MediaSet, S3Context
 from ihv_sorter.orchestration_support import (
@@ -28,6 +29,7 @@ from ihv_sorter.set_date_resolution import (
 )
 
 load_media_metadata_cache = _load_media_metadata_cache
+count_reused_set_reports = SET_REUSE.count_reused_set_reports
 
 
 def discover_media_sets_for_source(
@@ -211,6 +213,7 @@ def process_discovered_sets(
     media_metadata: dict[str, dict[str, Any]],
     block_order: dict[str, int] | None,
     progress: SorterProgressTracker,
+    previous_report: dict[str, Any] | None = None,
 ) -> list[dict[str, Any]]:
     """Process every discovered set and collect structured report records.
 
@@ -233,11 +236,14 @@ def process_discovered_sets(
         media_metadata: Cached media metadata for S3 runs.
         block_order: Optional block ordering map.
         progress: Progress tracker for the current run.
+        previous_report: Optional previous JSON report used for unchanged-set reuse.
 
     Returns:
         A list of structured set report records.
     """
     set_reports: list[dict[str, Any]] = []
+    current_inventory = SET_REUSE.build_inventory_path_index(inventory)
+    previous_reuse = SET_REUSE.build_set_reuse_index(previous_report)
     progress.write(
         status="running",
         phase="processing_sets",
@@ -245,6 +251,28 @@ def process_discovered_sets(
     )
 
     for media_set in discovered_sets:
+        reused_record = SET_REUSE.reusable_set_record(
+            media_set,
+            unsorted_root=unsorted_root,
+            current_inventory=current_inventory,
+            previous=previous_reuse,
+        )
+        if reused_record is not None:
+            REPORTING_IO.append_report_set(report_text_path, reused_record)
+            set_reports.append(reused_record)
+            progress.processed_sets += 1
+            progress.current_set = SET_REUSE.media_set_relative_path(
+                media_set,
+                unsorted_root,
+            )
+            progress.current_file = None
+            progress.write(
+                status="running",
+                phase="processing_sets",
+                message="reused unchanged set from previous report",
+            )
+            continue
+
         try:
             set_reports.append(
                 process_media_set_for_report(
@@ -315,6 +343,7 @@ def discover_sorter_media_sets(
 
 __all__ = [
     "SorterProgressTracker",
+    "count_reused_set_reports",
     "discover_media_sets_for_source",
     "discover_sorter_media_sets",
     "load_block_context",

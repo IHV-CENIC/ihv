@@ -22,6 +22,7 @@ def setup_sort_unsorted_repo(tmp_path: Path) -> Path:
     temp_repo = tmp_path / "repo"
     for relative_dir in (
         "mcp/scripts",
+        "mcp/src/ihv",
         "mcp/k8s",
         "scripts",
         "scripts/ihv_sorter",
@@ -43,11 +44,27 @@ def setup_sort_unsorted_repo(tmp_path: Path) -> Path:
     )
 
     (temp_repo / "mcp" / "k8s" / "sort-unsorted-cronjob.yaml").write_text(
-        "kind: CronJob\nmetadata:\n  name: __CRONJOB_NAME__\n",
+        "kind: CronJob\n"
+        "metadata:\n"
+        "  name: __CRONJOB_NAME__\n"
+        "spec:\n"
+        "  jobTemplate:\n"
+        "    spec:\n"
+        "      template:\n"
+        "        spec:\n"
+        "          nodeSelector:\n"
+        "            kubernetes.io/arch: amd64\n",
         encoding="utf-8",
     )
     (temp_repo / "mcp" / "k8s" / "sort-unsorted-job.yaml").write_text(
-        "kind: Job\nmetadata:\n  name: __JOB_NAME__\n",
+        "kind: Job\n"
+        "metadata:\n"
+        "  name: __JOB_NAME__\n"
+        "spec:\n"
+        "  template:\n"
+        "    spec:\n"
+        "      nodeSelector:\n"
+        "        kubernetes.io/arch: amd64\n",
         encoding="utf-8",
     )
     (temp_repo / "scripts" / "ihv_sorter" / "sort_unsorted_media_by_block.py").write_text(
@@ -56,6 +73,14 @@ def setup_sort_unsorted_repo(tmp_path: Path) -> Path:
     )
     (temp_repo / "scripts" / "ihv_sorter" / "kmz_source.py").write_text(
         "#!/usr/bin/env python3\nprint('kmz helper')\n",
+        encoding="utf-8",
+    )
+    (temp_repo / "mcp" / "src" / "ihv" / "__init__.py").write_text(
+        "",
+        encoding="utf-8",
+    )
+    (temp_repo / "mcp" / "src" / "ihv" / "subprocess_helpers.py").write_text(
+        "def run_text_command(*args, **kwargs):\n    raise NotImplementedError\n",
         encoding="utf-8",
     )
     write_executable(
@@ -119,6 +144,7 @@ def test_install_sort_unsorted_cronjob_uses_shared_render_apply_helper(
         "    print('kind: ConfigMap')\n"
         "    raise SystemExit(0)\n"
         "if args[:3] == ['apply', '-f', '-']:\n"
+        "    sys.stdin.read()\n"
         "    raise SystemExit(0)\n"
         "if args[:4] == ['-n', 'demo-ns', 'apply', '-f']:\n"
         "    raise SystemExit(0)\n"
@@ -179,6 +205,7 @@ def test_install_sort_unsorted_cronjob_uses_shared_render_apply_helper(
     assert "--dry-run=client -o yaml" in create_line
     assert "--from-file=sort_unsorted_media_by_block.py=" in create_line
     assert "--from-file=ihv_sorter__kmz_source.py=" in create_line
+    assert "--from-file=ihv__subprocess_helpers.py=" in create_line
     assert "apply -f -" in kubectl_lines
     assert any(line.startswith("-n demo-ns apply -f ") for line in kubectl_lines)
 
@@ -266,6 +293,75 @@ def test_trigger_sort_unsorted_job_uses_shared_render_apply_helper(
     )
 
 
+def test_trigger_sort_unsorted_job_can_patch_node_avoidance(
+    tmp_path: Path,
+) -> None:
+    """Allow manual sorter retries to avoid nodes with known runtime problems."""
+    temp_repo = setup_sort_unsorted_repo(tmp_path)
+    logs_dir = tmp_path / "trigger-avoid-logs"
+    fake_bin = tmp_path / "trigger-avoid-bin"
+    manifest_log = logs_dir / "manifest.yaml"
+    logs_dir.mkdir()
+    fake_bin.mkdir()
+
+    write_executable(
+        fake_bin / "date",
+        "#!/usr/bin/env bash\n"
+        "printf '20260529112233\\n'\n",
+    )
+    write_executable(
+        fake_bin / "kubectl",
+        "#!/usr/bin/env python3\n"
+        "import os\n"
+        "import pathlib\n"
+        "import sys\n"
+        "args = sys.argv[1:]\n"
+        "with open(os.environ['KUBECTL_LOG'], 'a', encoding='utf-8') as log:\n"
+        "    log.write(' '.join(args) + '\\n')\n"
+        "if args[:4] == ['-n', 'demo-ns', 'create', 'configmap']:\n"
+        "    raise SystemExit(0)\n"
+        "if args[:4] == ['-n', 'demo-ns', 'apply', '-f']:\n"
+        "    pathlib.Path(os.environ['MANIFEST_LOG']).write_text(\n"
+        "        pathlib.Path(args[4]).read_text(encoding='utf-8'),\n"
+        "        encoding='utf-8',\n"
+        "    )\n"
+        "    raise SystemExit(0)\n"
+        "if args[:3] == ['-n', 'demo-ns', 'get'] and args[3] == 'pods':\n"
+        "    print('demo-pod')\n"
+        "    raise SystemExit(0)\n"
+        "if args[:5] == ['-n', 'demo-ns', 'logs', '-f', 'demo-pod']:\n"
+        "    raise SystemExit(0)\n"
+        "if args[:5] == ['-n', 'demo-ns', 'get', 'job', 'ihv-sort-unsorted-20260529112233']:\n"
+        "    print('NAME COMPLETIONS')\n"
+        "    raise SystemExit(0)\n"
+        "print(f'unhandled kubectl args: {args}', file=sys.stderr)\n"
+        "raise SystemExit(1)\n",
+    )
+
+    env = build_env(os.environ.copy(), logs_dir)
+    env.update({
+        "MANIFEST_LOG": str(manifest_log),
+        "PATH": f"{fake_bin}:/usr/bin:/bin",
+        "SORT_UNSORTED_AVOID_NODES": "nrp-c17.nysernet.org, k8s-haosu-23.sdsc.optiputer.net",
+    })
+
+    proc = subprocess.run(
+        ["/bin/bash", str(temp_repo / "scripts" / "trigger_sort_unsorted_job.sh")],
+        check=False,
+        capture_output=True,
+        text=True,
+        cwd=temp_repo,
+        env=env,
+    )
+
+    assert proc.returncode == 0, proc.stderr
+    rendered = manifest_log.read_text(encoding="utf-8")
+    assert "kubernetes.io/hostname" in rendered
+    assert "operator: NotIn" in rendered
+    assert "nrp-c17.nysernet.org" in rendered
+    assert "k8s-haosu-23.sdsc.optiputer.net" in rendered
+
+
 def test_trigger_sort_unsorted_job_stops_when_configmap_stage_fails(
     tmp_path: Path,
 ) -> None:
@@ -320,6 +416,10 @@ def test_trigger_sort_unsorted_job_stops_when_configmap_stage_fails(
     assert (
         "--from-file=ihv_sorter__kmz_source.py="
         f"{temp_repo / 'scripts' / 'ihv_sorter' / 'kmz_source.py'}"
+    ) in kubectl_lines[0]
+    assert (
+        "--from-file=ihv__subprocess_helpers.py="
+        f"{temp_repo / 'mcp' / 'src' / 'ihv' / 'subprocess_helpers.py'}"
     ) in kubectl_lines[0]
     assert not (logs_dir / "render.log").exists()
 

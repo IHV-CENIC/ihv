@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from map.ingestion.embedded_gps import EmbeddedGpsLoader, load_s3_embedded_gps_points
 from map.ingestion.metadata_report import (
     SidecarLoader,
     load_s3_text_object,
@@ -17,6 +18,8 @@ from map.ingestion.s3_scanner import (
     parse_s3_uri,
 )
 from map.ingestion.s3_inventory import list_s3_objects
+from map.ingestion.spatial_assignment import BlockPolygons, parse_kml_polygons
+from map.ingestion.review_queue import build_unsorted_review_queue, review_queue_summary
 from map.ingestion.unsorted_intake_metadata import (
     parse_sidecar_gps_points_text as _parse_sidecar_gps_points_text,
 )
@@ -42,8 +45,13 @@ class UnsortedIntakeOptions:
     endpoint_url: str | None = None
     sorted_prefix: str = DEFAULT_SORTED_PREFIX
     sample_limit: int = 25
+    max_sets: int | None = None
     max_sidecar_bytes: int = 64_000
     parse_sidecar_content: bool = False
+    block_kml_dir: str | None = None
+    parse_embedded_gps_content: bool = False
+    max_embedded_gps_files_per_set: int = 0
+    embedded_gps_max_points: int = 500
 
 
 def build_unsorted_media_intake_report(
@@ -51,6 +59,8 @@ def build_unsorted_media_intake_report(
     *,
     object_lister: ObjectLister | None = None,
     sidecar_loader: SidecarLoader | None = None,
+    block_polygons: BlockPolygons | None = None,
+    embedded_gps_loader: EmbeddedGpsLoader | None = None,
 ) -> dict[str, Any]:
     """Build an unsorted-media intake manifest from S3 object inventory."""
 
@@ -58,6 +68,12 @@ def build_unsorted_media_intake_report(
     bucket, prefix = parse_s3_uri(config.uri)
     unsorted_prefix = prefix.strip("/")
     lister = object_lister or list_s3_objects
+    loaded_block_polygons = block_polygons
+    boundary_source = config.block_kml_dir
+    if loaded_block_polygons is None and config.block_kml_dir:
+        loaded_block_polygons = parse_kml_polygons(config.block_kml_dir)
+        if not loaded_block_polygons:
+            loaded_block_polygons = None
     objects = [
         SortedMediaObject.from_s3_object(
             bucket=bucket,
@@ -73,11 +89,21 @@ def build_unsorted_media_intake_report(
         objects,
         sorted_prefix=config.sorted_prefix,
         sample_limit=config.sample_limit,
+        max_sets=config.max_sets,
         endpoint_url=config.endpoint_url,
         max_sidecar_bytes=config.max_sidecar_bytes,
         parse_sidecar_content=config.parse_sidecar_content,
         sidecar_loader=sidecar_loader or load_s3_text_object,
+        parse_embedded_gps_content=config.parse_embedded_gps_content,
+        max_embedded_gps_files_per_set=config.max_embedded_gps_files_per_set,
+        embedded_gps_max_points=config.embedded_gps_max_points,
+        embedded_gps_loader=embedded_gps_loader or load_s3_embedded_gps_points,
+        block_polygons=loaded_block_polygons,
+        boundary_source=boundary_source,
     )
+    review_queue = build_unsorted_review_queue(sets)
+    summary = _summary(objects, sets)
+    summary["review_queue"] = review_queue_summary(review_queue)
     return {
         "schema_version": 1,
         "source": {
@@ -85,7 +111,8 @@ def build_unsorted_media_intake_report(
             "prefix": unsorted_prefix,
             "uri": config.uri,
         },
-        "summary": _summary(objects, sets),
+        "summary": summary,
+        "review_queue": review_queue,
         "sets": sets,
     }
 

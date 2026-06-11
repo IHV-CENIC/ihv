@@ -7,15 +7,21 @@ from pathlib import Path
 from typing import Any, Iterable, Mapping, Sequence
 
 from map.ingestion.grouping_helpers import group_items_by_key, latest_timestamp
+from map.ingestion.embedded_gps import EmbeddedGpsLoader
 from map.ingestion.metadata_report import SidecarLoader
 from map.ingestion.s3_scanner import SortedMediaObject
+from map.ingestion.spatial_assignment import BlockPolygons, assign_points_to_block
 from map.ingestion.summary_helpers import sorted_string_counts
 from map.ingestion.unsorted_intake_metadata import (
+    add_embedded_gps_metadata as _add_embedded_gps_metadata,
     classification as _classification,
     date_from_filename_metadata as _date_from_filename_metadata,
+    embedded_gps_points as _embedded_gps_points,
+    embedded_gps_summary as _embedded_gps_summary,
     file_record as _file_record,
     required_extractor_packages as _required_extractor_packages,
     required_tools as _required_tools,
+    sidecar_gps_points as _sidecar_gps_points,
     sidecar_gps_summary as _sidecar_gps_summary,
 )
 
@@ -36,12 +42,22 @@ def _set_records(
     *,
     sorted_prefix: str,
     sample_limit: int,
+    max_sets: int | None,
     endpoint_url: str | None,
     max_sidecar_bytes: int,
     parse_sidecar_content: bool,
     sidecar_loader: SidecarLoader,
+    parse_embedded_gps_content: bool,
+    max_embedded_gps_files_per_set: int,
+    embedded_gps_max_points: int,
+    embedded_gps_loader: EmbeddedGpsLoader | None,
+    block_polygons: BlockPolygons | None = None,
+    boundary_source: str | None = None,
 ) -> list[dict[str, Any]]:
     """Build serialized report records for each grouped unsorted media set."""
+    groups = _group_objects(objects)
+    if max_sets is not None:
+        groups = groups[:max_sets]
     return [
         _set_record(
             bucket,
@@ -54,8 +70,14 @@ def _set_records(
             max_sidecar_bytes=max_sidecar_bytes,
             parse_sidecar_content=parse_sidecar_content,
             sidecar_loader=sidecar_loader,
+            parse_embedded_gps_content=parse_embedded_gps_content,
+            max_embedded_gps_files_per_set=max_embedded_gps_files_per_set,
+            embedded_gps_max_points=embedded_gps_max_points,
+            embedded_gps_loader=embedded_gps_loader,
+            block_polygons=block_polygons,
+            boundary_source=boundary_source,
         )
-        for relative_set_path, members in _group_objects(objects)
+        for relative_set_path, members in groups
     ]
 
 
@@ -71,6 +93,12 @@ def _set_record(
     max_sidecar_bytes: int,
     parse_sidecar_content: bool,
     sidecar_loader: SidecarLoader,
+    parse_embedded_gps_content: bool,
+    max_embedded_gps_files_per_set: int,
+    embedded_gps_max_points: int,
+    embedded_gps_loader: EmbeddedGpsLoader | None,
+    block_polygons: BlockPolygons | None,
+    boundary_source: str | None,
 ) -> dict[str, Any]:
     """Build one unsorted media set record with metadata and sorting hints."""
     members = sorted(members, key=lambda item: item.key)
@@ -85,22 +113,63 @@ def _set_record(
         )
         for member in members
     ]
+    if parse_embedded_gps_content and embedded_gps_loader is not None:
+        _add_embedded_gps_metadata(
+            bucket,
+            files,
+            endpoint_url=endpoint_url,
+            max_points=embedded_gps_max_points,
+            max_files=max_embedded_gps_files_per_set,
+            embedded_gps_loader=embedded_gps_loader,
+        )
     source = _source_from_path(relative_set_path)
     set_name = _set_name(relative_set_path)
     capture = _capture_date(files, relative_set_path, members)
     classification = _classification(source, files)
+    spatial_assignment = _spatial_assignment(files, block_polygons, boundary_source)
+    candidate_block_id = _candidate_block_id(spatial_assignment)
     sorting_candidate = _sorting_candidate(
         bucket,
         sorted_prefix,
-        block_id=None,
+        block_id=candidate_block_id,
         capture_date=capture["capture_date"],
         source=source,
         set_name=set_name,
         classification=classification,
+        spatial_assignment=spatial_assignment,
     )
     set_prefix = "/".join(
         part for part in (unsorted_prefix, relative_set_path.strip("/")) if part
     )
+    extracted_metadata = {
+        "capture_date": capture["capture_date"],
+        "capture_date_source": capture["source"],
+        "source": source,
+        "set_name": set_name,
+        "extensions": sorted({str(item["extension"]) for item in files}),
+        "media_kind_counts": sorted_string_counts(item["media_kind"] for item in files),
+        "sidecar_count": sum(1 for item in files if item["role"] == "sidecar"),
+        "required_tools": _required_tools(files),
+        "required_extractor_packages": _required_extractor_packages(files),
+        "sidecar_gps_summary": _sidecar_gps_summary(files),
+        "embedded_gps_summary": _embedded_gps_summary(files),
+        "filename_datetime_tokens": sorted(
+            {
+                str(item["filename_metadata"]["date_token"])
+                for item in files
+                if item["filename_metadata"].get("date_token")
+            }
+        ),
+        "multispectral_bands": sorted(
+            {
+                str(item["filename_metadata"]["multispectral_band"])
+                for item in files
+                if item["filename_metadata"].get("multispectral_band")
+            }
+        ),
+    }
+    if spatial_assignment is not None:
+        extracted_metadata["spatial_assignment"] = spatial_assignment
     return {
         "set_id": _set_id(source, capture["capture_date"], set_name, relative_set_path),
         "bucket": bucket,
@@ -111,32 +180,7 @@ def _set_record(
         "latest_modified": latest_timestamp(members, lambda item: item.last_modified),
         "sample_keys": [member.key for member in members[:sample_limit]],
         "classification": classification,
-        "extracted_metadata": {
-            "capture_date": capture["capture_date"],
-            "capture_date_source": capture["source"],
-            "source": source,
-            "set_name": set_name,
-            "extensions": sorted({str(item["extension"]) for item in files}),
-            "media_kind_counts": sorted_string_counts(item["media_kind"] for item in files),
-            "sidecar_count": sum(1 for item in files if item["role"] == "sidecar"),
-            "required_tools": _required_tools(files),
-            "required_extractor_packages": _required_extractor_packages(files),
-            "sidecar_gps_summary": _sidecar_gps_summary(files),
-            "filename_datetime_tokens": sorted(
-                {
-                    str(item["filename_metadata"]["date_token"])
-                    for item in files
-                    if item["filename_metadata"].get("date_token")
-                }
-            ),
-            "multispectral_bands": sorted(
-                {
-                    str(item["filename_metadata"]["multispectral_band"])
-                    for item in files
-                    if item["filename_metadata"].get("multispectral_band")
-                }
-            ),
-        },
+        "extracted_metadata": extracted_metadata,
         "sorting_candidate": sorting_candidate,
         "files": files,
     }
@@ -169,7 +213,7 @@ def _group_path(relative_path: str) -> str:
                 return "/".join(parts[: index + 1])
         if "DCIM" in parts:
             dcim_index = parts.index("DCIM")
-            return "/".join(parts[: min(len(parts), dcim_index + 3)])
+            return "/".join(parts[: min(len(parts), dcim_index + 2)])
     parent = str(Path(relative_path).parent)
     return "" if parent == "." else parent
 
@@ -183,11 +227,15 @@ def _sorting_candidate(
     source: str,
     set_name: str,
     classification: Mapping[str, Any],
+    spatial_assignment: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Build the proposed sorted destination and review reasons for a set."""
     reasons = list(classification.get("reasons") or [])
     if block_id is None:
-        reasons.append("block assignment requires GPS/GIS classification")
+        if spatial_assignment:
+            reasons.extend(str(reason) for reason in spatial_assignment.get("reasons") or [])
+        if not spatial_assignment or not spatial_assignment.get("reasons"):
+            reasons.append("block assignment requires GPS/GIS classification")
     if capture_date is None:
         reasons.append("capture date requires metadata extraction or review")
     status = (
@@ -213,6 +261,33 @@ def _sorting_candidate(
         "set_name": set_name,
         "reasons": reasons,
     }
+
+
+def _spatial_assignment(
+    files: Sequence[Mapping[str, Any]],
+    block_polygons: BlockPolygons | None,
+    boundary_source: str | None,
+) -> dict[str, object] | None:
+    """Assign parsed GPS sidecar points to blocks when boundaries are available."""
+
+    if block_polygons is None:
+        return None
+    return assign_points_to_block(
+        [*_sidecar_gps_points(files), *_embedded_gps_points(files)],
+        block_polygons,
+        boundary_source=boundary_source,
+    )
+
+
+def _candidate_block_id(spatial_assignment: Mapping[str, object] | None) -> str | None:
+    """Return the block ID that is safe to use for an automated sorting candidate."""
+
+    if not spatial_assignment:
+        return None
+    if spatial_assignment.get("assignment_confidence") not in {"high", "medium"}:
+        return None
+    block_id = spatial_assignment.get("block_id")
+    return str(block_id) if block_id else None
 
 
 def _capture_date(

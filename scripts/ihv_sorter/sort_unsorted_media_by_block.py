@@ -168,6 +168,7 @@ def main() -> int:
             media_metadata=media_metadata,
             block_order=block_order,
             progress=progress,
+            previous_report=previous_report,
         )
 
         ORCHESTRATION.write_final_sorter_outputs(
@@ -187,6 +188,7 @@ def main() -> int:
         print(f"WROTE {output_paths.report_text_path}")
         print(f"JSON {output_paths.json_report_path}")
         print(f"SETS {progress.processed_sets}")
+        print(f"REUSED {ORCHESTRATION.count_reused_set_reports(set_reports)}")
         return 0
     except Exception as exc:
         try:

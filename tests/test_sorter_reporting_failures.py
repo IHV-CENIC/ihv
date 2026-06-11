@@ -170,3 +170,114 @@ def test_process_discovered_sets_continues_after_one_failure(
     assert set_reports_result[1]["error"] == "download failed"
     assert len(appended_records) == 1
     assert appended_records[0]["status"] == "failed"
+
+
+def test_process_discovered_sets_reuses_unchanged_previous_record(
+    tmp_path: Path,
+    monkeypatch,
+) -> None:
+    """Skip expensive processing when a previous successful set record is unchanged."""
+    unsorted_root = tmp_path / "unsorted"
+    unsorted_root.mkdir()
+    report_path = tmp_path / "report.txt"
+    progress_path = tmp_path / "progress.json"
+    json_report_path = tmp_path / "report.json"
+
+    reused_set = MediaSet(
+        source="M3M",
+        mode="folder-set",
+        set_path=unsorted_root / "M3M" / "set-1",
+        media_files=[unsorted_root / "M3M" / "set-1" / "file-1.jpg"],
+    )
+    fresh_set = MediaSet(
+        source="M3M",
+        mode="folder-set",
+        set_path=unsorted_root / "M3M" / "set-2",
+        media_files=[unsorted_root / "M3M" / "set-2" / "file-2.jpg"],
+    )
+    inventory = {
+        "M3M/set-1/file-1.jpg": {
+            "path": "M3M/set-1/file-1.jpg",
+            "type": "file",
+            "size": 10,
+            "modified": "2026-06-02T00:00:00Z",
+            "etag": None,
+        },
+        "M3M/set-2/file-2.jpg": {
+            "path": "M3M/set-2/file-2.jpg",
+            "type": "file",
+            "size": 11,
+            "modified": "2026-06-03T00:00:00Z",
+            "etag": None,
+        },
+    }
+    previous_report = {
+        "generated_at": "2026-06-02T01:00:00Z",
+        "inventory": {"M3M/set-1/file-1.jpg": inventory["M3M/set-1/file-1.jpg"]},
+        "sets": [{"set": "M3M/set-1", "assigned_blocks": "A"}],
+    }
+
+    processed_sets: list[str] = []
+    appended_records: list[dict[str, object]] = []
+
+    def fake_process_media_set_for_report(
+        media_set: MediaSet, **kwargs: object
+    ) -> dict[str, object]:
+        """Record only sets that are actually processed."""
+        processed_sets.append(media_set.set_path.name)
+        progress.processed_sets += 1
+        return {"set": media_set.set_path.relative_to(unsorted_root).as_posix()}
+
+    monkeypatch.setattr(
+        orchestration,
+        "process_media_set_for_report",
+        fake_process_media_set_for_report,
+    )
+    monkeypatch.setattr(
+        orchestration.REPORTING_IO,
+        "append_report_set",
+        lambda report_path, set_record: appended_records.append(set_record),
+    )
+    monkeypatch.setattr(
+        orchestration.REPORTING_IO,
+        "write_progress_update",
+        lambda *args, **kwargs: None,
+    )
+
+    progress = orchestration.SorterProgressTracker(
+        progress_path=progress_path,
+        unsorted_root=unsorted_root,
+        run_date="2026-06-10",
+        source={"mode": "filesystem"},
+        report_text_path=report_path,
+        json_report_path=json_report_path,
+        total_sets=2,
+    )
+
+    set_reports_result = orchestration.process_discovered_sets(
+        [reused_set, fresh_set],
+        unsorted_root=unsorted_root,
+        report_text_path=report_path,
+        default_date="2026-06-10",
+        max_files_per_set=0,
+        s3ctx=None,
+        block_polygons={},
+        use_exiftool=False,
+        exiftool_cmd="exiftool",
+        sample_every=1,
+        max_points=0,
+        block_bounds=None,
+        folder_density=0,
+        force_sidecar_and_metadata=False,
+        inventory=inventory,
+        media_metadata={},
+        block_order=None,
+        progress=progress,
+        previous_report=previous_report,
+    )
+
+    assert processed_sets == ["set-2"]
+    assert progress.processed_sets == 2
+    assert set_reports_result[0]["reused_from_previous_report"] is True
+    assert set_reports_result[1]["set"] == "M3M/set-2"
+    assert [record["set"] for record in appended_records] == ["M3M/set-1"]

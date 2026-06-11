@@ -124,11 +124,16 @@ def build_report_range_section_lines(
         destination = ""
         if destination_value is not None:
             destination = destination_value(range_record)
+        block_label = text_field(range_record, "block_display") or text_field(
+            range_record,
+            "block",
+            default="UNKNOWN",
+        )
         lines.append(
             format_report_range_line(
                 start=start_value(range_record),
                 end=end_value(range_record),
-                block=text_field(range_record, "block", default="UNKNOWN"),
+                block=block_label,
                 count=int_field(range_record, "count"),
                 single_range_prefix=single_range_prefix,
                 multi_range_prefix=multi_range_prefix,

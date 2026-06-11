@@ -83,6 +83,54 @@ def test_build_filename_chunk_report_lines_formats_destination_ranges() -> None:
     ]
 
 
+def test_build_filename_chunk_report_lines_uses_nearest_block_display() -> None:
+    """Render nearest-block tags for outside-polygon GPS chunks."""
+    lines = reporting.build_filename_chunk_report_lines(
+        {
+            "filename_chunks": [
+                {
+                    "start": "DJI_0001.MP4",
+                    "end": "DJI_0001.MP4",
+                    "block": "UNKNOWN",
+                    "block_display": "I (4m)",
+                    "count": 1,
+                    "destination": "IHV_BLOCKS/UNKNOWN/2026-04-25/M3M/DJI_0001.MP4",
+                }
+            ]
+        }
+    )
+
+    assert lines == [
+        "Filename chunks:",
+        (
+            "  - DJI_0001.MP4 -> I (4m) (1 file) | "
+            "IHV_BLOCKS/UNKNOWN/2026-04-25/M3M/DJI_0001.MP4"
+        ),
+    ]
+
+
+def test_build_video_point_chunk_report_lines_uses_nearest_block_display() -> None:
+    """Render nearest-block tags for outside-polygon video GPS samples."""
+    lines = reporting.build_video_point_chunk_report_lines(
+        {
+            "video_point_chunks": [
+                {
+                    "start": 1,
+                    "end": 11,
+                    "block": "UNKNOWN",
+                    "block_display": "I (4m)",
+                    "count": 11,
+                }
+            ]
+        }
+    )
+
+    assert lines == [
+        "Video point chunks:",
+        "  - samples 1..11 -> I (4m) (11 samples)",
+    ]
+
+
 def test_build_gps_seam_report_line_includes_timestamp_and_distance() -> None:
     """Render the seam summary with both timestamp and GPS distance details."""
     line = reporting.build_gps_seam_report_line(
@@ -141,6 +189,25 @@ def test_build_set_report_lines_no_waypoint1_when_field_absent() -> None:
     record = minimal_set_record()
     lines = reporting.build_set_report_lines(record)
     assert not any(line.startswith("Waypoint 1?:") for line in lines)
+
+
+def test_build_set_report_lines_includes_gps_warnings() -> None:
+    """Render suspect GPS evidence warnings near routing details."""
+    record = minimal_set_record(
+        routing_note="No trusted GPS hits found",
+        gps_warnings=[
+            "GPS sidecar DJI_20260325120628_0291_D_point40.SRT has 11397 rows "
+            "but only 1 unique coordinate; recording may be stationary or GPS may be stuck"
+        ],
+    )
+
+    lines = reporting.build_set_report_lines(record)
+
+    assert (
+        "GPS warning: GPS sidecar DJI_20260325120628_0291_D_point40.SRT has "
+        "11397 rows but only 1 unique coordinate; recording may be stationary "
+        "or GPS may be stuck"
+    ) in lines
 
 
 def test_build_set_report_lines_includes_start_position() -> None:

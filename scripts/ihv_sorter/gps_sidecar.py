@@ -17,6 +17,7 @@ import subprocess
 import tempfile
 from collections.abc import Callable, Iterable, Iterator
 from contextlib import contextmanager
+from dataclasses import dataclass
 from pathlib import Path
 from typing import TypeVar
 
@@ -112,8 +113,19 @@ def _insv_lrv_proxy(insv_path: Path) -> Path | None:
 
 SIDECAR_RANKING_KEYWORDS = ("geo", "gps", "flight", "track")
 SIDECAR_POINT_EXTS = (".csv", ".gpx", ".srt")
+STATIC_SIDECAR_MIN_POINTS = 30
+TRUNCATION_BOUNDARY_BYTES = 4 * 1024 * 1024
 
 T = TypeVar("T", Path, str)
+
+
+@dataclass(frozen=True)
+class SidecarExtraction:
+    """GPS sidecar extraction result plus quality diagnostics."""
+
+    points: list[tuple[float, float]]
+    files: list[Path]
+    warnings: list[str]
 
 
 def sidecar_candidate_sort_key(path: Path | str) -> tuple[int, str]:
@@ -199,6 +211,58 @@ def parse_folder_sidecar_points(
     )
 
 
+def _sidecar_quality_warnings(
+    sidecar_path: Path,
+    points: list[tuple[float, float]],
+) -> list[str]:
+    """Return quality warnings for parsed sidecar GPS evidence."""
+    warnings: list[str] = []
+    try:
+        size = sidecar_path.stat().st_size
+    except OSError:
+        size = 0
+
+    if (
+        sidecar_path.suffix.lower() == ".srt"
+        and size > 0
+        and size % TRUNCATION_BOUNDARY_BYTES == 0
+    ):
+        warnings.append(
+            f"GPS sidecar {sidecar_path.name} is exactly {size} bytes; "
+            "it may be truncated"
+        )
+
+    unique_points = set(points)
+    if len(points) >= STATIC_SIDECAR_MIN_POINTS and len(unique_points) <= 1:
+        warnings.append(
+            f"GPS sidecar {sidecar_path.name} has {len(points)} rows but only "
+            f"{len(unique_points)} unique coordinate; recording may be stationary "
+            "or GPS may be stuck"
+        )
+
+    return warnings
+
+
+def extract_sidecar_points_with_diagnostics(media_file: Path) -> SidecarExtraction:
+    """Collect sidecar points beside a media file with quality warnings."""
+    stem = media_file.stem
+    parent = media_file.parent
+    points: list[tuple[float, float]] = []
+    files: list[Path] = []
+    warnings: list[str] = []
+
+    for ext in (".gpx", ".csv", ".srt"):
+        for candidate in (parent / f"{stem}{ext}", parent / f"{stem}{ext.upper()}"):
+            if candidate.is_file():
+                candidate_points = parse_points_file(candidate)
+                points.extend(candidate_points)
+                files.append(candidate)
+                warnings.extend(_sidecar_quality_warnings(candidate, candidate_points))
+                break
+
+    return SidecarExtraction(points=points, files=files, warnings=warnings)
+
+
 def extract_sidecar_points(media_file: Path) -> list[tuple[float, float]]:
     """Collect sidecar points that sit beside a media file.
 
@@ -208,17 +272,12 @@ def extract_sidecar_points(media_file: Path) -> list[tuple[float, float]]:
     Returns:
         All points found in sibling GPX, CSV, and SRT sidecars.
     """
-    stem = media_file.stem
-    parent = media_file.parent
-    points: list[tuple[float, float]] = []
+    return extract_sidecar_points_with_diagnostics(media_file).points
 
-    for ext in (".gpx", ".csv", ".srt"):
-        for candidate in (parent / f"{stem}{ext}", parent / f"{stem}{ext.upper()}"):
-            if candidate.is_file():
-                points.extend(parse_points_file(candidate))
-                break
 
-    return points
+def has_sidecar_truncation_warning(extraction: SidecarExtraction) -> bool:
+    """Return True when any parsed sidecar may be truncated."""
+    return any("may be truncated" in warning for warning in extraction.warnings)
 
 
 def exiftool_points(
@@ -302,11 +361,14 @@ def exiftool_points(
 __all__ = [
     "SIDECAR_POINT_EXTS",
     "SIDECAR_RANKING_KEYWORDS",
+    "SidecarExtraction",
     "VIDEO_EXTS",
     "exiftool_points",
     "extract_sidecar_points",
+    "extract_sidecar_points_with_diagnostics",
     "first_parsed_sidecar_points",
     "folder_sidecar_candidates",
+    "has_sidecar_truncation_warning",
     "parse_folder_sidecar_points",
     "sidecar_candidate_sort_key",
 ]

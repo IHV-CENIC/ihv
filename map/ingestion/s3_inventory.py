@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 from pathlib import Path
 from typing import Any, Mapping
@@ -67,10 +68,28 @@ def _is_scannable_object(payload: Mapping[str, Any]) -> bool:
 
 def _aws_cli_base(endpoint_url: str | None) -> list[str]:
     """Build the base AWS CLI command for the configured endpoint."""
-    command = ["aws"]
+    command = [_aws_cli_executable()]
     if endpoint_url:
         command.extend(["--endpoint-url", endpoint_url])
     return command
+
+
+def _aws_cli_executable() -> str:
+    """Return the AWS CLI executable path for local and in-cluster runs."""
+    configured = os.environ.get("MAP_AWS_CLI")
+    if configured:
+        return configured
+    dagster_home = os.environ.get("DAGSTER_HOME")
+    if dagster_home:
+        candidate = Path(dagster_home) / "venv" / "bin" / "aws"
+        if candidate.exists():
+            return str(candidate)
+    virtual_env = os.environ.get("VIRTUAL_ENV")
+    if virtual_env:
+        candidate = Path(virtual_env) / "bin" / "aws"
+        if candidate.exists():
+            return str(candidate)
+    return "aws"
 
 
 def _aws_cli_json(command: list[str]) -> dict[str, Any]:

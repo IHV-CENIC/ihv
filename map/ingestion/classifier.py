@@ -10,10 +10,11 @@ from map.ingestion.s3_scanner import SortedMediaSet
 from map.ingestion.sorted_paths import parse_sorted_set_path
 
 I360_EXTENSIONS = {".insv", ".lrv"}
-VIDEO_EXTENSIONS = {".mp4", ".mov"}
+VIDEO_EXTENSIONS = {".lrf", ".mp4", ".mov"}
 IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".dng"}
 RASTER_EXTENSIONS = {".tif", ".tiff"}
 THREE_D_EXTENSIONS = {".ply", ".las", ".laz", ".splat", ".ksplat"}
+COLMAP_MODEL_EXTENSIONS = {".bin", ".db", ".ini"}
 MULTISPECTRAL_TOKENS = ("_ms_", "_nir", "_re", "multispectral")
 
 
@@ -51,7 +52,7 @@ def classify_sorted_media_set(media_set: SortedMediaSet) -> MediaClassification:
     source = (parts.source or "").lower()
     return classify_media_signals(
         source=source,
-        joined_names=" ".join(names),
+        joined_names=" ".join([media_set.relative_set_path.lower(), *names]),
         suffixes=suffixes,
         i360_sources={"i360"},
         review_reasons=parts.review_notes,
@@ -96,7 +97,11 @@ def classify_media_signals(
 
     if source in i360_sources or normalized_suffixes & I360_EXTENSIONS:
         return MediaClassification("i360_row_video", "i360", "high")
-    if normalized_suffixes & THREE_D_EXTENSIONS:
+    if normalized_suffixes & THREE_D_EXTENSIONS or _looks_colmap_model(
+        source,
+        joined_names,
+        normalized_suffixes,
+    ):
         return MediaClassification("derived_3d_asset", "3d", "high")
     if _looks_multispectral(source, joined_names, normalized_suffixes):
         return MediaClassification("drone_multispectral", "multispectral", "high")
@@ -139,6 +144,14 @@ def _looks_multispectral(source: str, joined_names: str, suffixes: set[str]) -> 
     if not suffixes & RASTER_EXTENSIONS:
         return False
     return any(token in joined_names for token in MULTISPECTRAL_TOKENS)
+
+
+def _looks_colmap_model(source: str, joined_names: str, suffixes: set[str]) -> bool:
+    """Return whether a set looks like a COLMAP sparse 3D model folder."""
+
+    if not suffixes & COLMAP_MODEL_EXTENSIONS:
+        return False
+    return source == "sparse" or "sparse" in joined_names
 
 
 def _classify_rgb_media(

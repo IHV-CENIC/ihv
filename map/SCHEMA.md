@@ -1,8 +1,11 @@
 # Map Data Schema
 
-This is the initial planning schema for cataloging IHV map assets. App-specific schema examples
-live here under `map/`, while reusable parsing, sorting, GPS assignment, storage, and metadata
-extraction should stay in shared repo modules when they are useful outside the map app.
+This is the planning schema for cataloging IHV map assets. The map application is the canonical
+home for asset parsing, metadata extraction, sorting/copy decisions, classification, GPS and GIS
+assignment, review routing, and catalog registration. Those pieces should live as modular
+`map.ingestion` components that can be reused by other repo workflows when appropriate. The
+older standalone sorter remains an operational bridge until the enhanced map workflow replaces
+it.
 
 ## Backend Mapping
 
@@ -18,6 +21,23 @@ The schema is split across the planned stack instead of one monolithic database:
 - Dagster ingestion jobs should write to S3, PostGIS, and pgSTAC as separate explicit steps so
   failed processing, catalog registration, and review-queue states can be retried
   independently.
+
+## Pipeline Ownership
+
+New ingestion behavior should be added under `map/`, not split between map-specific docs and
+shared sorter scripts. The intended ownership model is:
+
+- `map.ingestion` owns source discovery, path parsing, set assembly, metadata extraction,
+  media classification, spatial assignment, sorting candidate generation, review records,
+  catalog writes, and STAC/PostGIS registration.
+- Shared repo workflows may import stable `map.ingestion` APIs when they need the same
+  parsing, sorting, or classification rules.
+- Generic infrastructure helpers that are not map-domain logic, such as JSON persistence,
+  Kubernetes launch wrappers, S3 credential handling, or low-level storage utilities, may stay
+  outside `map/`.
+- `scripts/ihv_sorter` is the legacy standalone sorter path. During migration, useful behavior
+  can be copied or adapted into `map.ingestion`, but new map-domain decisions should not be
+  added there as the primary implementation.
 
 ## Core Dataset Record
 

@@ -8,12 +8,30 @@ infrastructure available.
 
 ## Priority Task
 
-- [ ] SCHEMA.md - currently says "App-specific schema examples live here under `map/`, while
+- [ ] it seems we still have pgstac and postgis running on the local machine - let's kill any
+      local instances and configure these to only run manually on the local machine (no auto
+      launch)
+
+- [x] SCHEMA.md - currently says "App-specific schema examples live here under `map/`, while
       reusable parsing, sorting, GPS assignment, storage, and metadata extraction should stay
       in shared repo modules when they are useful outside the map app" - instead of this, i
       want to consolidate all parsing, sorting, classification, etc. under map/ and make it
       modular/reusable from shared modules when appropriate; eventually the independent sorting
       logic will be replaced by the enhanced workflow we are developing here.
+  - June 10, 2026: updated `SCHEMA.md`, `ASSET_SOURCES.md`, `README.md`, and the standalone
+    sorter README so `map.ingestion` is the canonical home for map-domain parsing, sorting,
+    classification, metadata extraction, GPS/GIS assignment, review routing, and catalog
+    registration. The independent sorter is now documented as a legacy bridge.
+
+- [x] finish implementing the ingestion pipeline in dagster in cluster
+  - June 10, 2026: added zero-config cluster defaults for sorted-media registration, exposed
+    `map_register_sorted_media_scan_job`, added `map_ingestion_pipeline_job`, and added
+    `map_ingestion_pipeline_summary` so the implemented intake, extraction report,
+    classification/registration, and summary path can be launched from the in-cluster Dagster
+    UI without pasted YAML. Refreshed the live `map-dagster-ingestion-code` ConfigMap,
+    restarted the webserver before the daemon, and verified the live module exposes the new
+    jobs/assets. Full live execution is still deferred until
+    `ihv-s3-to-cephfs-nightly-manual-20260610-deadline-rerun` completes.
 
 - [x] track all edits for all records in the catalog for auditability and debugging; a full
       history of changes for each record in PostGIS, pgSTAC, dagster, and anything else that
@@ -30,33 +48,97 @@ infrastructure available.
 - [x] Extend unsorted intake extraction with ExifTool, ffmpeg, GDAL, Rasterio, and sidecar GPS
       parsers before automated copy/tagging.
 - [/] extraction and classification: map/EXTRACTION.md and map/CLASSIFICATION.md should
-  document this pipeline; anything useful from the existing `scripts/ihv-sorter/` can be
+  document this pipeline; anything useful from the existing `scripts/ihv_sorter/` can be
   migrated and expanded here;
-  - [ ] implement a review queue for edge cases such as missing timestamps, missing GPS,
+  - [x] implement a review queue for edge cases such as missing timestamps, missing GPS,
         ambiguous block assignment, or unknown source type; this will allow us to handle
         exceptions without blocking the entire ingestion pipeline and will provide a way to
         iteratively improve our classification rules based on real-world data quality and edge
         cases.
-  - [ ] test logic dry-run against a subset of existing unsorted uploads to validate the
+    - June 10, 2026: unsorted intake reports now include a top-level `review_queue` with stable
+      review IDs, categories, priorities, reasons, suggested actions, sorting context, and
+      evidence for missing timestamps, missing GPS, pending or ambiguous block assignment, and
+      unknown source types. Dagster previews summarize review counts by category.
+  - [x] test logic dry-run against a subset of existing unsorted uploads to validate the
         expected metadata outputs and candidate classifications;
-  - [ ] when we're confident in the extraction and classification logic, run on the entire
+    - June 10, 2026: ran a bounded live S3 dry run with `--max-sets 2` from the Dagster
+      webserver pod and wrote
+      `/var/lib/map-ingestion/reports/unsorted-media-intake-dry-run-20260610.json`. The scan
+      saw 115,676 unsorted objects overall, emitted two sampled sets (`I360` and
+      `I360/20250826_120921_001`), classified both as `i360_row_video`, and routed both to
+      review with `block_assignment_pending` and `missing_gps` categories.
+  - [x] when we're confident in the extraction and classification logic, run on the entire
         sorted dataset to generate a full metadata report for the current unsorted uploads; use
         this report to identify edge cases, validate classification rules, and prioritize
         review queue items; it's possible that the existing sorted dataset isn't 'perfect' and
         may contain misclassified items, so this full run will help us understand the
         real-world data quality and edge cases we need to handle (i.e. some sets may have mixed
         blocks but are only sorted under one currently).
-  - [ ] once we have verified the sorting logic, we can dry-run against the unsorted dataset
+    - June 10, 2026: ran the full sorted S3 metadata report from the Dagster webserver pod with
+      sidecar content parsing disabled and wrote
+      `/var/lib/map-ingestion/reports/sorted-media-metadata-report-full-20260610.json`. The
+      report inventoried 45,990 sorted objects totaling 510,855,554,407 bytes. A full sorted
+      classification/registration validation pass against
+      `/var/lib/map-ingestion/reports/sorted-validation-catalog-20260610/` registered all 53
+      grouped sorted sets into the report-local catalog: 26 `drone_multispectral`, 17
+      `derived_3d_asset`, and 10 `drone_rgb_image`; 50 are `sorted`, and three remain
+      `needs_review` for missing source or unknown sampled-file classification.
+  - [x] once we have verified the sorting logic, we can dry-run against the unsorted dataset
         and generate a report of what would be sorted, what metadata was extracted, and what
         would be sent to the review queue; this will help us identify any remaining edge cases
         or misclassifications before we run the actual copy/tagging step.
+    - June 10, 2026: ran the full unsorted S3 dry run from the Dagster webserver pod and wrote
+      `/var/lib/map-ingestion/reports/unsorted-media-intake-full-20260610.json`. The report
+      scanned 115,676 unsorted objects totaling 2,995,359,204,950 bytes and grouped them into
+      185 review-needed sets: 96 `i360_row_video`, 51 `drone_multispectral`, 35
+      `drone_rgb_video`, and three `drone_rgb_image`. All 185 remain blocked on GPS/GIS-backed
+      block assignment and parsed GPS evidence; only two unknown-source review items remain,
+      both under `M3M/MISC`.
+  - [x] make the validation reports directly usable from the Dagster UI instead of requiring
+        `kubectl exec` materialization commands.
+    - June 10, 2026: added `map_validation_reports_job`, which launches from Dagster with
+      zero-config defaults and writes the full sorted metadata report, full unsorted dry-run
+      report, sorted report-local validation catalog, and a combined summary materialization.
+      `map/README.md` now documents the Dagster UI path: Jobs → `map_validation_reports_job` →
+      Launchpad → Launch Run.
+    - June 10, 2026: fixed the first live launch failure: all three parallel validation assets
+      failed because Dagster step workers could not find `aws` on `PATH`. The S3 inventory
+      helper now resolves the PVC-backed Dagster venv AWS CLI, and the live Dagster pods were
+      restarted with the updated manifest and ConfigMap.
+    - June 10, 2026: reran `map_validation_reports_job` successfully as Dagster run
+      `e511022b-d896-4fa5-94d9-90977a1f3b4f`. It refreshed
+      `/var/lib/map-ingestion/reports/sorted-media-metadata-report-full.json`,
+      `/var/lib/map-ingestion/reports/unsorted-media-intake-full.json`, and
+      `/var/lib/map-ingestion/reports/sorted-validation-catalog/`.
+  - [x] assign blocks from parsed sidecar GPS points and checked-in GIS block boundaries before
+        automated copy/tagging.
+    - June 10, 2026: added `map.ingestion.spatial_assignment` for KML block parsing,
+      point-in-polygon checks, nearest-block evidence, and confidence scoring. Unsorted intake
+      can now load a block KML directory, turn single-block sidecar GPS evidence into a `ready`
+      sorting candidate, and keep multi-block/no-hit evidence in the review queue. Dagster can
+      mount `map-dagster-gis-blocks` at `/workspace/GIS/BLOCKS`; keep `parse_sidecar_content`
+      enabled for runs that should perform sidecar-based spatial assignment.
+  - [x] extract embedded media GPS samples with ExifTool and feed that evidence into the same
+        spatial assignment path used for sidecars.
+    - June 10, 2026: added `map.ingestion.embedded_gps` for ExifTool latitude/longitude
+      parsing, local media extraction, and opt-in S3 media localization. Unsorted intake now
+      accepts bounded embedded GPS sampling options and combines embedded and sidecar points
+      for block assignment and missing-GPS review decisions.
+  - [ ] add ExifTool/ffmpeg/GDAL runtime packaging to the Dagster ingestion image so opt-in
+        embedded GPS and future full extractor runs produce live cluster metadata instead of
+        only recording planned extractor requirements.
+  - [ ] derive capture paths and footprints from sidecar or embedded GPS point sequences, then
+        store those geometries with the dataset/spatial records.
   - [ ] only when we have exhaustively tested the extraction, classification, and review logic
         should we run the actual copy/tagging step that moves files into the sorted structure;
         this will minimize the risk of misclassifying or misplacing files in S3, which could
         cause issues for downstream processing and cataloging; we should also have a rollback
         plan in case we discover any issues after the fact.
-- [x] Add a Dagster schedule or sensor that continuously monitors `IHV_UPLOAD/_unsorted/` for
-      new or changed upload sets.
+    - June 10, 2026: not started. The full unsorted dry run still routes all 185 sets to review
+      because GPS/GIS-backed block assignment and parsed GPS evidence are not wired in yet, so
+      automated copy/tagging would be premature.
+- [x] Add a Dagster schedule or sensor that refreshes the `IHV_UPLOAD/_unsorted/` intake report
+      for new or changed upload sets.
 - [ ] Implement the S3 copy/tagging step that applies approved sorting candidates into
       `IHV_UPLOAD/_sorted_data/BLOCKS/<block>/<date>/<source>/<set>/`.
 - [ ] Apply the catalog audit contract to the live PostGIS and pgSTAC writers when those
@@ -132,7 +214,7 @@ infrastructure available.
 
 **Rough estimate:** ~1-3 weeks.
 
-- [x] Scaffold local and Kubernetes PostGIS/pgSTAC services for map metadata.
+- [x] Scaffold Kubernetes PostGIS/pgSTAC services for map metadata.
 - [ ] Promote the PostGIS/pgSTAC scaffold into the selected live map environment.
 - [ ] Load vineyard field and site boundaries into PostGIS.
 - [ ] Load sensor locations into PostGIS.

@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import tempfile
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -27,6 +27,7 @@ class FileAssignment:
         nearest_block: Closest known block when no dominant assignment is available.
         nearest_block_dist_m: Distance in meters to ``nearest_block`` when computed.
         gps_point: Representative longitude/latitude point for report output.
+        gps_warnings: Human-readable warnings about suspect GPS evidence.
     """
 
     file_name: str
@@ -38,6 +39,7 @@ class FileAssignment:
     nearest_block: str | None = None
     nearest_block_dist_m: float | None = None
     gps_point: tuple[float, float] | None = None
+    gps_warnings: list[str] = field(default_factory=list)
 
 
 @dataclass

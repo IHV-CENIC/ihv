@@ -75,6 +75,7 @@ def write_final_sorter_outputs(
         changes,
         REPORTING_IO.previous_generated_at_from_report(previous_report),
         REPORTING_IO.collect_discrepancy_notes(set_reports),
+        reused_sets=REPORTING_IO.count_reused_set_reports(set_reports),
     )
     REPORTING_IO.write_json_report(
         output_paths.json_report_path,

@@ -88,6 +88,12 @@ def test_build_source_payload_and_json_payload(tmp_path: Path) -> None:
     )
     assert filesystem_payload["schema_version"] == 3
     assert "media_metadata" not in filesystem_payload
+    assert filesystem_payload["processing_summary"] == {
+        "total_sets": 0,
+        "handled_sets": 0,
+        "fresh_sets": 0,
+        "reused_sets": 0,
+    }
 
     s3_payload = build_json_report_payload(
         tmp_path,
@@ -97,9 +103,11 @@ def test_build_source_payload_and_json_payload(tmp_path: Path) -> None:
         inventory={},
         tree={},
         changes={"added": [], "changed": [], "deleted": []},
-        set_reports=[],
-        processed_sets=0,
+        set_reports=[{"set": "cached", "reused_from_previous_report": True}],
+        processed_sets=1,
         source=s3_source,
         media_metadata={"cached": {"value": 2}},
     )
     assert s3_payload["media_metadata"] == {"cached": {"value": 2}}
+    assert s3_payload["processing_summary"]["fresh_sets"] == 0
+    assert s3_payload["processing_summary"]["reused_sets"] == 1

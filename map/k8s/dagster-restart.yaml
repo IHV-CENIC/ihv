@@ -20,7 +20,13 @@ metadata:
 rules:
   - apiGroups: ["apps"]
     resources: ["deployments"]
-    verbs: ["get", "patch"]
+    verbs: ["get", "list", "watch", "patch"]
+  - apiGroups: ["apps"]
+    resources: ["deployments/scale"]
+    verbs: ["get", "patch", "update"]
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "list", "watch"]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
@@ -55,19 +61,73 @@ spec:
           serviceAccountName: map-dagster-restart
           restartPolicy: Never
           containers:
-            - name: rollout-restart
+            - name: safe-restart
               image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-k8s-restart-tools:20260603-k8s1
               imagePullPolicy: Always
               command:
                 - /scripts/wrap_k8s_job_with_logging.sh
-                - kubectl
-                - rollout
-                - restart
-                - deployment/map-dagster-webserver
-                - deployment/map-dagster-daemon
+                - bash
+                - -ceu
+                - |
+                  namespace="${POD_NAMESPACE:-ihv-cenic}"
+                  detach_grace_seconds="${DETACH_GRACE_SECONDS:-300}"
+                  rollout_timeout="${ROLLOUT_TIMEOUT:-900s}"
+
+                  wait_for_deleted() {
+                    selector="$1"
+                    if kubectl -n "${namespace}" get pods -l "${selector}" -o name | grep -q .; then
+                      kubectl -n "${namespace}" wait \
+                        --for=delete pod \
+                        -l "${selector}" \
+                        --timeout="${rollout_timeout}"
+                    fi
+                  }
+
+                  wait_for_detach_grace() {
+                    remaining="${detach_grace_seconds}"
+                    while [ "${remaining}" -gt 0 ]; do
+                      step=30
+                      if [ "${remaining}" -lt "${step}" ]; then
+                        step="${remaining}"
+                      fi
+                      echo "Waiting ${step}s for the ReadWriteOnce volume to detach..."
+                      sleep "${step}"
+                      remaining=$((remaining - step))
+                    done
+                  }
+
+                  echo "Scaling Dagster daemon down before webserver..."
+                  kubectl -n "${namespace}" scale deployment/map-dagster-daemon --replicas=0
+                  echo "Scaling Dagster webserver down..."
+                  kubectl -n "${namespace}" scale deployment/map-dagster-webserver --replicas=0
+
+                  echo "Waiting for Dagster daemon pods to terminate..."
+                  wait_for_deleted "app=map-dagster-daemon"
+                  echo "Waiting for Dagster webserver pods to terminate..."
+                  wait_for_deleted "app=map-dagster-webserver"
+
+                  wait_for_detach_grace
+
+                  echo "Starting Dagster webserver..."
+                  kubectl -n "${namespace}" scale deployment/map-dagster-webserver --replicas=1
+                  kubectl -n "${namespace}" rollout status \
+                    deployment/map-dagster-webserver \
+                    --timeout="${rollout_timeout}"
+
+                  echo "Starting Dagster daemon on the webserver node..."
+                  kubectl -n "${namespace}" scale deployment/map-dagster-daemon --replicas=1
+                  kubectl -n "${namespace}" rollout status \
+                    deployment/map-dagster-daemon \
+                    --timeout="${rollout_timeout}"
+
+                  echo "Safe Dagster restart completed."
               env:
                 - name: PERSIST_FAILURE_LOGS
                   value: "1"
+                - name: DETACH_GRACE_SECONDS
+                  value: "300"
+                - name: ROLLOUT_TIMEOUT
+                  value: "900s"
                 - name: POD_NAME
                   valueFrom:
                     fieldRef:

@@ -2,6 +2,144 @@
 
 ## Unreleased
 
+- **Pin MCP/Qdrant resources to `ihv-cenic`**: Added explicit namespaces to the checked-in
+  Qdrant, MCP ingress, and Qdrant restart logging manifests and updated the deployment docs to
+  apply them with `kubectl -n ihv-cenic`. The stale duplicate Qdrant stack and orphan MCP
+  ingress in `ordingj` were removed after confirming the live MCP service uses the healthy
+  `ihv-cenic` Qdrant endpoint.
+
+- **Stop Dagster daemon OOM loops from the unsorted report schedule**: Changed the full unsorted
+  intake report schedule from every 15 minutes to nightly at `04:00 UTC`, raised the Dagster
+  daemon request/limit to `1 CPU, 4Gi`/`4 CPU, 16Gi`, and restarted the live schedule after
+  refreshing the cluster ConfigMap and rolling the Dagster pods. The webserver now has a `4Gi`
+  memory ceiling and no longer mounts the report PVC, while the daemon remains the persistent
+  report writer and a singleton until scheduled runs are moved to Kubernetes-launched run pods.
+  The active report PVC is now `map-dagster-data-v5`, a 20Gi RWX `rook-cephfs-pacific` claim,
+  after `v3` hit a stale CephFS mount operation and `v4` did not bind promptly during the
+  resource rollout.
+
+- **Refresh stale GPS-unknown sorter records with sidecars**: The legacy sorter now stamps fresh
+  set records with a GPS assignment version and refuses to reuse older `UNKNOWN`/no-GPS records
+  when the current inventory has a matching GPS sidecar. This let M3M video sets such as
+  `DJI_20260325120628_0291_D_point40.MP4` be reprocessed from their SRT tracks instead of
+  carrying forward stale June 2 `UNKNOWN` output. The GPS assignment version is now bumped
+  again so repeated-coordinate sidecars are retained as valid stationary GPS evidence instead
+  of being treated as missing GPS. Outside-polygon GPS now stays routed to `UNKNOWN` but is
+  tagged in the text and JSON report with the nearest block and distance, while exact 4 MiB SRT
+  truncation symptoms still emit GPS warnings for review.
+
+- **Reuse unchanged legacy sorter set reports**: The legacy unsorted-media sorter now
+  fingerprints each logical set from the current and previous inventory and copies successful
+  unchanged set records from `unsorted_media_report.json` instead of re-running GPS/date
+  extraction for the entire `_unsorted` backlog. New, changed, and previously failed sets are
+  still processed normally, and the text/JSON outputs now report fresh versus reused set counts.
+
+- **Keep Dagster report schedules running after instance rebuilds**: The unsorted-intake and
+  sorted-metadata Dagster schedules now default to `RUNNING`, and the live cluster schedule
+  state was restarted after the Postgres-backed Dagster instance migration had left both
+  schedules stopped.
+
+- **Move Dagster runtime state off shared SQLite and RWO block storage**: Switched persistent
+  map report storage to `map-dagster-data-v3` on `rook-cephfs` with `ReadWriteMany` access,
+  moved Dagster run/event/schedule metadata to `dagster-postgres` on `map-postgis`, and moved
+  the Python runtime venv to pod-local `emptyDir` at `/dagster-venv/venv`. This avoids the RBD
+  multi-attach/stale-node failure mode and the shared-filesystem SQLite/package-install disk
+  sleep that could leave the webserver pending or unbound. The earlier `map-dagster-data` and
+  `map-dagster-data-v2` RBD claims remain retained for storage-admin recovery or one-time
+  data copy-back.
+
+- **Extend S3-to-CephFS sync recovery window**: The manual S3-to-CephFS rerun also exhausted
+  the 10-hour deadline, so the CronJob now allows 24 hours, keeps the cross-run lease for 25
+  hours, and gives pods a three-minute termination grace period. The rclone failure wrapper now
+  persists its captured bundle on SIGTERM/SIGINT so future deadline kills have usable output.
+
+- **Add GPS-backed block assignment for map intake**: Added map-owned spatial assignment
+  helpers that parse KML block polygons, intersect parsed sidecar or embedded GPS points with
+  vineyard blocks, assign high/medium/needs-review confidence, and keep multi-block or no-hit
+  evidence in the review queue. Unsorted intake now accepts `block_kml_dir`, the CLI exposes
+  `--block-kml-dir`, bounded embedded GPS sampling is available through `--parse-embedded-gps`,
+  and Dagster can mount `map-dagster-gis-blocks` at `/workspace/GIS/BLOCKS` for
+  non-destructive validation runs.
+
+- **Fix Dagster validation S3 listing workers**: Resolved the `FileNotFoundError: 'aws'`
+  failures in `map_validation_reports_job` by teaching the shared S3 inventory helper to use
+  `MAP_AWS_CLI` or the PVC-backed `$DAGSTER_HOME/venv/bin/aws` before falling back to `aws`.
+  The Dagster webserver and daemon now export the venv bin path and AWS CLI path before
+  launching, so multiprocess Dagster step workers inherit a working S3 listing command. The
+  follow-up live Dagster run `e511022b-d896-4fa5-94d9-90977a1f3b4f` completed successfully and
+  refreshed the full validation reports.
+
+- **Expose validation reports as a Dagster UI job**: Added `map_validation_reports_job` with
+  zero-config defaults for the full sorted metadata report, full unsorted dry-run report,
+  sorted report-local validation catalog, and combined `map_validation_reports_summary`
+  materialization. The map README now documents the Dagster UI flow from Jobs to Launchpad to
+  the run materialization metadata, replacing the previous `kubectl exec` materialization
+  instructions. Dagster pods now install runtime dependencies into pod-local
+  `/dagster-venv/venv` storage while persistent run/event/schedule metadata lives in Postgres.
+
+- **Validate the full sorted map metadata/classification pass**: Ran the full sorted S3
+  metadata report from the Dagster webserver pod with sidecar content parsing disabled, writing
+  `/var/lib/map-ingestion/reports/sorted-media-metadata-report-full-20260610.json` for 45,990
+  sorted objects. A full report-local classification registration pass wrote
+  `/var/lib/map-ingestion/reports/sorted-validation-catalog-20260610/`, registering 53 grouped
+  sorted sets with three review-needed records. The sorted classifier now treats COLMAP-style
+  `sparse/*` folders with `.bin`, `.db`, or `.ini` model files as `derived_3d_asset`, nested
+  sorted set tails such as `sparse/0` are accepted in canonical prefix generation, and repeated
+  review-note reasons are de-duplicated.
+
+- **Run the full unsorted map dry run**: Regenerated
+  `/var/lib/map-ingestion/reports/unsorted-media-intake-full-20260610.json` from the Dagster
+  webserver pod. The report scanned 115,676 unsorted objects, grouped them into 185
+  review-needed sets, and reduced unknown-source cases to two `M3M/MISC` review items after
+  grouping Mini `DCIM/DJI_001` files at the camera-folder level and classifying DJI `.lrf`
+  low-resolution files as drone RGB video.
+
+- **Add structured review queue records to map unsorted intake**: The unsorted intake report now
+  emits a top-level `review_queue` with stable review IDs, categories, priorities, reasons,
+  suggested actions, sorting-candidate context, and evidence for missing timestamps, missing
+  GPS, pending or ambiguous block assignment, and unknown source-type cases. Dagster previews
+  now surface review counts by category. The unsorted intake CLI and Dagster asset also accept
+  `max_sets` for bounded dry runs against existing uploads, and source `i360` exported `.mp4`
+  files now classify as `i360_row_video` instead of generic drone video. A live `--max-sets 2`
+  S3 dry run from the Dagster webserver wrote
+  `/var/lib/map-ingestion/reports/unsorted-media-intake-dry-run-20260610.json`, scanning
+  115,676 unsorted objects overall while emitting two sampled `i360_row_video` review-needed
+  sets.
+
+- **Finish the zero-config map Dagster pipeline path**: Added cluster defaults and materialized
+  metadata previews for sorted-media registration, exposed `map_register_sorted_media_scan_job`
+  for direct catalog registration, and added `map_ingestion_pipeline_job` plus
+  `map_ingestion_pipeline_summary` so the in-cluster Dagster UI can run the implemented intake,
+  extraction report, classification/registration, and summary flow without pasted YAML.
+
+- **Consolidate map ingestion ownership under `map/`**: Updated the map schema, asset-source
+  guidance, README, and sorter README so parsing, sorting, classification, GPS/GIS assignment,
+  metadata extraction, review routing, and catalog registration are owned by modular
+  `map.ingestion` components. The standalone `scripts/ihv_sorter` path is now documented as a
+  legacy operational bridge that should eventually call map-owned APIs or be retired.
+
+- **Raise the S3-to-CephFS sync deadline**: Increased
+  `storage/k8s/s3-to-cephfs-cronjob.yaml` from a four-hour to a 10-hour active deadline and
+  extended the cross-run Lease to 11 hours. The June 9, 2026 nightly sync was
+  deadline-killed before the rclone failure wrapper could persist output, leaving a stale Lease
+  until expiry; the live CronJob was patched, the stale Lease and failed Job were cleaned up,
+  and manual rerun `ihv-s3-to-cephfs-nightly-manual-20260610-deadline-rerun` was started.
+
+- **Make Dagster restarts safe for the shared RWO volume**: Added required pod affinity so the
+  Dagster daemon is scheduled on the webserver node, and replaced the `map-dagster-restart`
+  CronJob's blind multi-deployment rollout with a scale-down, pod-delete wait, detach-grace,
+  webserver-first, daemon-second restart sequence. Live recovery showed the previous restart
+  could strand `map-dagster-data` on `cph-blade05`, leaving new pods blocked by RBD
+  multi-attach/stale-use errors until the stale attachment is cleared. Dagster now uses the
+  replacement `map-dagster-data-v2` PVC while the original claim is retained for later
+  storage-admin recovery or data copy-back.
+
+- **Raise the nightly unsorted-sorter deadline**: Increased
+  `mcp/k8s/sort-unsorted-cronjob.yaml` from a six-hour to a 10-hour active deadline, matching
+  the one-shot sorter Job. Inspection of `_test/unsorted_media_progress.json` showed it was
+  still the June 2, 2026 successful heartbeat, so the June 9, 2026 CronJob failed by deadline
+  before publishing a fresh progress artifact or partial `SORTED_2026-06-09.txt` report.
+
 - **Fix GitLab registry JWT probing**: Updated `scripts/dev/gitlab_registry_v2_probe.py` to
   send preemptive Basic auth to GitLab's `/jwt/auth` endpoint so diagnostics report the
   authenticated registry token scope instead of accidentally accepting anonymous pull-only
@@ -13,9 +151,11 @@
   headroom to finish without OOMKills while satisfying cluster request/limit ratio policy.
 
 - **Add a pinned in-cluster MCP GPU image build path**: Added
-  `mcp/scripts/build_mcp_image_in_k8s.sh` to build a minimal MCP context through the existing
-  Kaniko+skopeo workflow, and pointed the GPU deployment manifest at the pinned GitLab image
-  tag that contains the checked-in `mcp/scripts/run_mcp_server.py` layout.
+  `mcp/scripts/build_mcp_image_in_k8s.sh` and
+  `mcp/k8s/build-mcp-image.buildkit.job.yaml` to build a minimal MCP context with rootless
+  BuildKit, push the resulting Docker archive to GitLab with retrying skopeo copy, and point
+  the GPU deployment manifest at the pinned GitLab image tag that contains the checked-in
+  `mcp/scripts/run_mcp_server.py` layout.
 
 - **Make the sorted metadata Dagster job zero-config in the UI**: Added Dagster config defaults
   and a markdown preview for `map_sorted_media_metadata_report`, so the UI launch form can run

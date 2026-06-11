@@ -107,6 +107,28 @@ def test_list_s3_objects_paginates_until_listing_is_complete(
     ]
 
 
+def test_list_s3_objects_uses_configured_aws_cli(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Allow Dagster pods to use the PVC-backed virtualenv AWS CLI."""
+    commands: list[list[str]] = []
+    monkeypatch.setenv("MAP_AWS_CLI", "/dagster-home/venv/bin/aws")
+
+    def fake_aws_cli_json(command: list[str]) -> dict[str, object]:
+        commands.append(command)
+        return {"Contents": [], "IsTruncated": False}
+
+    monkeypatch.setattr(s3_inventory_module, "_aws_cli_json", fake_aws_cli_json)
+
+    assert list_s3_objects("ihv-cenic", "IHV_UPLOAD/_unsorted") == []
+    assert commands[0][:4] == [
+        "/dagster-home/venv/bin/aws",
+        "s3api",
+        "list-objects-v2",
+        "--bucket",
+    ]
+
+
 def test_scan_sorted_media_groups_objects_by_parent_prefix() -> None:
     """Scan sorted S3 objects into parent-prefix groups for later dataset parsing."""
 
