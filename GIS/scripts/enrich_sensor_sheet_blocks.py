@@ -9,15 +9,15 @@ from typing import Any
 if __package__ in {None, ""}:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from scripts.coordinate_parsing import parse_canonical_coordinate_pairs
-from scripts.enrich_sensor_sheet_inventory import inventory_base_name
+from GIS.scripts.coordinate_parsing import parse_canonical_coordinate_pairs
+from GIS.scripts.enrich_sensor_sheet_inventory import inventory_base_name
 from scripts.ihv_sorter.kml_blocks import (
     blocks_for_point,
     build_block_bounds,
     nearest_block_across_points,
     parse_kml_polygons,
 )
-from scripts.text_normalization import normalize_text
+from GIS.scripts.text_normalization import normalize_text
 
 
 def parse_coordinate_pairs(value: Any) -> list[tuple[float, float]]:

@@ -11,6 +11,8 @@ from typing import Any
 LAT_RE = re.compile(r"\blatitude\s*[:=]\s*(-?\d+(?:\.\d+)?)", re.IGNORECASE)
 LON_RE = re.compile(r"\blongitude\s*[:=]\s*(-?\d+(?:\.\d+)?)", re.IGNORECASE)
 DECIMAL_PAIR_RE = re.compile(r"(-?\d{1,3}\.\d+)[,\s]+(-?\d{1,3}\.\d+)")
+MRK_LAT_RE = re.compile(r"(-?\d+(?:\.\d+)?)\s*,\s*Lat\b", re.IGNORECASE)
+MRK_LON_RE = re.compile(r"(-?\d+(?:\.\d+)?)\s*,\s*Lon\b", re.IGNORECASE)
 GPS_SIDECAR_EXTENSIONS = {".csv", ".gpx", ".mrk", ".nav", ".obs", ".srt"}
 
 
@@ -26,9 +28,24 @@ def parse_sidecar_gps_points_text(
         return parse_gpx_points_text(text)
     if extension == ".srt":
         return parse_labeled_or_pair_points(text)
-    if extension in {".mrk", ".nav", ".obs"}:
-        return parse_labeled_or_pair_points(text)
+    if extension == ".mrk":
+        return parse_mrk_points_text(text)
     return []
+
+
+def parse_mrk_points_text(text: str) -> list[tuple[float, float]]:
+    """Parse DJI MRK timestamp lines into ``(lon, lat)`` coordinate pairs."""
+
+    points: list[tuple[float, float]] = []
+    for line in text.splitlines():
+        lat_match = MRK_LAT_RE.search(line)
+        lon_match = MRK_LON_RE.search(line)
+        if not lat_match or not lon_match:
+            continue
+        point = _coerce_point(lon_match.group(1), lat_match.group(1))
+        if point is not None:
+            points.append(point)
+    return points
 
 
 def build_sidecar_gps_summary(

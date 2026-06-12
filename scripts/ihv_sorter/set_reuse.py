@@ -272,8 +272,8 @@ def _fingerprint_has_gps_sidecar(fingerprint: dict[str, Any] | None) -> bool:
     return False
 
 
-def _record_has_legacy_outside_polygon_note(record: dict[str, Any]) -> bool:
-    """Return True for records using the old outside-polygon routing note."""
+def _record_has_stale_outside_polygon_note(record: dict[str, Any]) -> bool:
+    """Return True for pre-refresh records using the outside-polygon routing note."""
     routing_note = str(record.get("routing_note") or "").strip().lower()
     return routing_note == "no known block hits found"
 
@@ -291,7 +291,7 @@ def _needs_sidecar_aware_refresh(
     """
     if _record_gps_assignment_version(previous_record) >= GPS_ASSIGNMENT_REPORT_VERSION:
         return False
-    if _record_has_legacy_outside_polygon_note(previous_record):
+    if _record_has_stale_outside_polygon_note(previous_record):
         return True
     return _record_has_unresolved_gps(previous_record) and _fingerprint_has_gps_sidecar(
         current_fingerprint

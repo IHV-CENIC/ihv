@@ -6,9 +6,9 @@ import xml.etree.ElementTree as ET
 from dataclasses import dataclass
 from typing import TypeAlias
 
-from scripts.text_normalization import normalize_text
+from GIS.scripts.text_normalization import normalize_text
 
-from kmz.kmz_label_geometry import parse_coordinates_text
+from GIS.kmz.kmz_label_geometry import parse_coordinates_text
 
 KML_NS_URI = "http://www.opengis.net/kml/2.2"
 GX_NS_URI = "http://www.google.com/kml/ext/2.2"

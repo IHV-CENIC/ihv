@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 
-from scripts.text_normalization import normalize_text
+from GIS.scripts.text_normalization import normalize_text
 
 SE0X_NAME_RE = re.compile(r"^(SE0X-LS-\d+)(?:\s+(?:SENSOR|SOIL)\s*([1-4]))?$", re.IGNORECASE)
 

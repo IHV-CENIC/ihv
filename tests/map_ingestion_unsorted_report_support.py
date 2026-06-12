@@ -1,0 +1,60 @@
+"""Shared fixtures for unsorted map intake report tests."""
+
+from __future__ import annotations
+
+UNSORTED_PREFIX = "IHV_UPLOAD/_unsorted"
+M3M_SET = "M3M/DJI_202603251450_001"
+M3M_NIR_KEY = f"{UNSORTED_PREFIX}/{M3M_SET}/DJI_20260325150238_0001_MS_NIR.TIF"
+M3M_JPG_KEY = f"{UNSORTED_PREFIX}/{M3M_SET}/DJI_20260325150238_0001_D.JPG"
+M3M_SRT_KEY = f"{UNSORTED_PREFIX}/{M3M_SET}/DJI_20260325150238_0001_F_point0.SRT"
+I360_KEY = f"{UNSORTED_PREFIX}/I360/DCIM/Camera01/VID_20260107_120100_00_022.insv"
+I360_LRV_KEY = f"{UNSORTED_PREFIX}/I360/DCIM/Camera01/LRV_20260107_120100_01_022.lrv"
+MINI_JPG_KEY = f"{UNSORTED_PREFIX}/Mini/DCIM/DJI_001/DJI_20260325150238_0001_D.JPG"
+
+
+def s3_object(
+    key: str,
+    *,
+    size: int,
+    modified: str | None = "2026-03-26T02:04:45+00:00",
+    etag: str = "etag-1",
+) -> dict[str, object]:
+    """Build a minimal AWS CLI object payload for intake tests."""
+
+    return {
+        "Key": key,
+        "Size": size,
+        "LastModified": modified,
+        "ETag": f'"{etag}"',
+    }
+
+
+def object_lister(objects: list[dict[str, object]]):
+    """Return an S3 lister test double that validates the default intake source."""
+
+    def fake_lister(
+        bucket: str,
+        prefix: str,
+        endpoint_url: str | None,
+    ) -> list[dict[str, object]]:
+        """Return the configured object payloads for one intake report."""
+        assert bucket == "ihv-cenic"
+        assert prefix == UNSORTED_PREFIX
+        return objects
+
+    return fake_lister
+
+
+def h4_block_polygons() -> dict[str, list[list[tuple[float, float]]]]:
+    """Return a fixture block polygon containing the shared test GPS point."""
+
+    return {
+        "H4": [
+            [
+                (-122.41, 38.49),
+                (-122.39, 38.49),
+                (-122.39, 38.51),
+                (-122.41, 38.51),
+            ]
+        ]
+    }

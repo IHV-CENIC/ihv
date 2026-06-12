@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from scripts.thingsboard_device_block_sync_plan import (
+from dashboard.thingsboard.thingsboard_device_block_sync_plan import (
     build_attribute_payload,
     build_attribute_delete_keys,
     build_device_entity_payload,

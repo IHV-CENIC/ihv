@@ -5,9 +5,11 @@ from __future__ import annotations
 from collections import Counter
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from io import BytesIO
 import math
 from pathlib import Path
 import xml.etree.ElementTree as ET
+from zipfile import ZipFile
 
 Coordinate = tuple[float, float]
 Polygon = Sequence[Coordinate]
@@ -56,16 +58,57 @@ class BlockAssignment:
 
 
 def parse_kml_polygons(kml_dir: str | Path) -> dict[str, list[list[Coordinate]]]:
-    """Parse block polygons from every KML file in a directory."""
+    """Parse block polygons from a KML directory, a single KML file, or a KMZ archive."""
 
     root = Path(kml_dir)
     if not root.exists():
         return {}
+    if root.is_file() and root.suffix.lower() == ".kmz":
+        return _blocks_from_kmz(root)
+    if root.is_file() and root.suffix.lower() == ".kml":
+        block_id, polygons = _block_from_kml(root)
+        return {block_id: polygons} if polygons else {}
     blocks: dict[str, list[list[Coordinate]]] = {}
     for kml_file in sorted(root.glob("*.kml")):
         block_id, polygons = _block_from_kml(kml_file)
         if polygons:
             blocks[block_id] = polygons
+    return blocks
+
+
+def _blocks_from_kmz(kmz_file: Path) -> dict[str, list[list[Coordinate]]]:
+    """Extract block polygons from the first KML document in a KMZ archive."""
+
+    try:
+        with ZipFile(kmz_file) as archive:
+            kml_names = sorted(
+                name for name in archive.namelist() if name.lower().endswith(".kml")
+            )
+            if not kml_names:
+                return {}
+            return _blocks_from_kml_document(archive.read(kml_names[0]), kmz_file)
+    except (OSError, KeyError):
+        return {}
+
+
+def _blocks_from_kml_document(
+    payload: bytes,
+    source_path: Path,
+) -> dict[str, list[list[Coordinate]]]:
+    """Extract polygon placemarks from one KML document payload."""
+
+    try:
+        tree = ET.parse(BytesIO(payload))
+    except ET.ParseError:
+        return {}
+    blocks: dict[str, list[list[Coordinate]]] = {}
+    for placemark in tree.iter():
+        if not placemark.tag.lower().endswith("placemark"):
+            continue
+        block_id = _placemark_name(placemark) or source_path.stem
+        polygons = _polygons_from_element(placemark)
+        if polygons:
+            blocks.setdefault(block_id, []).extend(polygons)
     return blocks
 
 
@@ -282,13 +325,7 @@ def _block_from_kml(kml_file: Path) -> tuple[str, list[list[Coordinate]]]:
     except ET.ParseError:
         return kml_file.stem, []
     block_id = _block_id_from_kml(tree, kml_file)
-    polygons: list[list[Coordinate]] = []
-    for element in tree.iter():
-        if not element.tag.lower().endswith("coordinates"):
-            continue
-        points = _coordinates_text_to_points(element.text or "")
-        if len(points) >= 3:
-            polygons.append(points)
+    polygons = _polygons_from_element(tree.getroot())
     return block_id, polygons
 
 
@@ -305,6 +342,30 @@ def _block_id_from_kml(tree: ET.ElementTree, kml_file: Path) -> str:
             name = name[:-4]
         return name
     return kml_file.stem
+
+
+def _placemark_name(placemark: ET.Element) -> str | None:
+    """Return the first name directly under a KML placemark."""
+
+    for child in placemark:
+        if not child.tag.lower().endswith("name"):
+            continue
+        name = (child.text or "").strip()
+        return name or None
+    return None
+
+
+def _polygons_from_element(element: ET.Element) -> list[list[Coordinate]]:
+    """Extract coordinate rings that are large enough to be polygon boundaries."""
+
+    polygons: list[list[Coordinate]] = []
+    for child in element.iter():
+        if not child.tag.lower().endswith("coordinates"):
+            continue
+        points = _coordinates_text_to_points(child.text or "")
+        if len(points) >= 3:
+            polygons.append(points)
+    return polygons
 
 
 def _coordinates_text_to_points(text: str) -> list[Coordinate]:

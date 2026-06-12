@@ -5,15 +5,11 @@ from __future__ import annotations
 
 import argparse
 import copy
-import sys
 import uuid
 from pathlib import Path
 from typing import Any, TypedDict
 
-if __package__ in {None, ""}:
-    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-
-from scripts.thingsboard_dashboard_helpers import (
+from dashboard.thingsboard.thingsboard_dashboard_helpers import (
     first_datakey,
     first_datasource,
     first_layout_payload,
@@ -133,9 +129,9 @@ def build_data_key(
 ) -> dict[str, Any]:
     """Clone the template data-key payload with metric-specific display settings.
 
-    Delegates to :func:`scripts.thingsboard_metric_dashboard_generation.build_data_key`.
+    Delegates to the metric-dashboard generation helper.
     """
-    from scripts.thingsboard_metric_dashboard_generation import (
+    from dashboard.thingsboard.thingsboard_metric_dashboard_generation import (
         build_data_key as shared_build_data_key,
     )
 

@@ -8,7 +8,7 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 INVENTORY_GLOBALS = runpy.run_path(
-    str(REPO_ROOT / "scripts" / "enrich_sensor_sheet_inventory.py")
+    str(REPO_ROOT / "GIS" / "scripts" / "enrich_sensor_sheet_inventory.py")
 )
 
 apply_inventory_record = INVENTORY_GLOBALS["apply_inventory_record"]

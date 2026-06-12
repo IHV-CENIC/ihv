@@ -119,3 +119,51 @@ def test_python_wrapper_skips_helper_on_success(tmp_path: Path) -> None:
     assert proc.returncode == 0
     assert proc.stdout.strip() == "ok"
     assert not helper_log.exists()
+
+
+def test_python_wrapper_ignores_removed_job_name_alias(tmp_path: Path) -> None:
+    """Persist metadata using POD_NAME when only the removed JOB_NAME alias exists."""
+
+    wrapper = REPO_ROOT / "scripts" / "run_with_python_failure_logging.py"
+    helper = tmp_path / "persist-helper.py"
+    helper_log = tmp_path / "helper.log"
+    helper_script = """#!/usr/bin/env python3
+import os
+import sys
+from pathlib import Path
+
+Path(os.environ["HELPER_LOG"]).write_text("\\n".join(sys.argv[1:]) + "\\n", encoding="utf-8")
+"""
+    write_executable(helper, helper_script)
+
+    env = os.environ.copy()
+    env.update(
+        {
+            "HELPER_LOG": str(helper_log),
+            "JOB_NAME": "removed-alias",
+            "PERSIST_PYTHON_K8S_LOGS_HELPER": str(helper),
+            "POD_NAME": "demo-pod",
+        }
+    )
+
+    proc = subprocess.run(
+        [
+            sys.executable,
+            str(wrapper),
+            "--",
+            sys.executable,
+            "-c",
+            "raise SystemExit(4)",
+        ],
+        check=False,
+        capture_output=True,
+        text=True,
+        env=env,
+    )
+
+    assert proc.returncode == 4
+    assert helper_log.read_text(encoding="utf-8").splitlines()[:3] == [
+        "pod",
+        "demo-pod",
+        "ihv-cenic",
+    ]

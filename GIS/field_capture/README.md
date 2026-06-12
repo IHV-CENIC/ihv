@@ -6,6 +6,8 @@
 - `analyze_drone_schedule_inputs.py` refreshes `drone_schedule_inputs.json` from the GIS sensor
   sheet, checked-in KMZ/KML data, and any optional local i360 calibration reports placed beside
   the script.
+- `i360_calibration.py` owns the i360 report parsing, ffprobe duration loading, manual
+  observation overrides, and minutes-per-acre calibration used by the schedule helper.
 - `IHV_doc.kml` is the checked-in KML source used by the planning helper.
 - `drone_schedule_inputs.json` is the cached planning payload consumed by the field-capture
   notes.

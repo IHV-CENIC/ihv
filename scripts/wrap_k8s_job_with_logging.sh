@@ -16,7 +16,6 @@ set -euo pipefail
 #   PERSIST_LOG_TAIL       Tail size to pass to the capture helper (default: 2000).
 #   RESOURCE_TYPE          Optional explicit target resource type.
 #   RESOURCE_NAME          Optional explicit target resource name.
-#   JOB_NAME               Legacy alias for RESOURCE_NAME.
 #   POD_NAMESPACE          Namespace override.
 #   NAMESPACE              Fallback namespace override.
 #   K8S_NAMESPACE          Fallback namespace override.
@@ -48,7 +47,7 @@ persist_logs="${PERSIST_FAILURE_LOGS:-1}"
 persist_logs_helper="${PERSIST_K8S_LOGS_HELPER:-${HERE}/persist_k8s_failure_logs.sh}"
 persist_log_tail="${PERSIST_LOG_TAIL:-2000}"
 resource_type="${RESOURCE_TYPE:-}"
-resource_name="${RESOURCE_NAME:-${JOB_NAME:-}}"
+resource_name="${RESOURCE_NAME:-}"
 
 if [[ -z "${resource_type}" || -z "${resource_name}" ]]; then
     IFS=$'\t' read -r default_type default_name <<<"$(resolve_failure_log_target "${namespace}" pod "${POD_NAME:-$(hostname)}")"

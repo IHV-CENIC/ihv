@@ -11,7 +11,7 @@ from typing import Any
 if __package__ in {None, ""}:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from kmz.kml_text_helpers import (
+from GIS.kmz.kml_text_helpers import (
     PLACEMARK_RE,
     clean_fix_value,
     clean_kml_text,
@@ -19,10 +19,10 @@ from kmz.kml_text_helpers import (
     extract_fix_quality,
     parse_tag_content,
 )
-from scripts.coordinate_parsing import format_coordinate_pair
-from scripts.enrich_sensor_sheet_inventory import inventory_base_name
-from scripts.se0x_names import normalize_kmz_name, se0x_parent_name, se0x_sensor_number
-from scripts.text_normalization import normalize_eui_hint, normalize_text
+from GIS.scripts.coordinate_parsing import format_coordinate_pair
+from GIS.scripts.enrich_sensor_sheet_inventory import inventory_base_name
+from GIS.scripts.se0x_names import normalize_kmz_name, se0x_parent_name, se0x_sensor_number
+from GIS.scripts.text_normalization import normalize_eui_hint, normalize_text
 
 KML_NS = {"kml": "http://www.opengis.net/kml/2.2"}
 REFRESHED_HEADERS = {

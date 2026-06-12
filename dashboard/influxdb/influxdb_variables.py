@@ -11,12 +11,9 @@ from pathlib import Path
 from typing import Any
 from urllib.error import HTTPError, URLError
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
-if __package__ in {None, ""}:
-    sys.path.insert(0, str(REPO_ROOT))
 
 from scripts.config_loading import build_ssl_context
-from scripts.influxdb_common import (
+from dashboard.influxdb.influxdb_common import (
     api_flux_query,
     build_auth_headers,
     load_config,

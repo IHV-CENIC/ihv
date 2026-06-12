@@ -181,9 +181,8 @@ In your job's error handler:
 | `LOG_S3_ENDPOINT_URL`            | (from secret)                          | S3 endpoint URL override                  |
 | `S3_ENDPOINT_URL`                | `https://s3-west.nrp-nautilus.io`      | Fallback S3 endpoint                      |
 | `PERSIST_PYTHON_K8S_LOGS_HELPER` | `/scripts/persist_k8s_failure_logs.py` | Python helper override                    |
-| `JOB_NAME`                       | (derived from `POD_NAME`)              | Legacy alias for the target resource name |
 | `RESOURCE_TYPE`                  | `job` or `pod`                         | Target resource type override             |
-| `RESOURCE_NAME`                  | (derived from `JOB_NAME`/pod)          | Target resource name override             |
+| `RESOURCE_NAME`                  | (derived from the pod when possible)   | Target resource name override             |
 | `POD_NAME`                       | (from `metadata.name`)                 | Lets the wrapper resolve the current Job  |
 | `POD_NAMESPACE`                  | (from `metadata.namespace`)            | Namespace override for the capture target |
 | `NAMESPACE`                      | `ihv-cenic`                            | Fallback namespace override               |

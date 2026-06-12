@@ -11,24 +11,21 @@ from typing import Any
 from urllib.error import HTTPError, URLError
 
 # Import shared helpers first (before local imports that use them)
-from scripts.coordinate_parsing import parse_first_canonical_coordinate_pair
-from scripts.device_block_map_payload import build_mapping_payload
+from GIS.scripts.coordinate_parsing import parse_first_canonical_coordinate_pair
+from GIS.scripts.device_block_map_payload import build_mapping_payload
 from scripts.json_helpers import write_json
-from scripts.text_normalization import (
+from GIS.scripts.text_normalization import (
     normalize_block,
     normalize_eui_hint,
     normalize_optional_text,
     normalize_text,
 )
-from scripts.thingsboard_telemetry_keys import (
+from dashboard.thingsboard.thingsboard_telemetry_keys import (
     fetch_device_attributes as shared_fetch_device_attributes,
     load_device_attribute_records as shared_load_device_attribute_records,
 )
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
-if __package__ in {None, ""}:
-    sys.path.insert(0, str(REPO_ROOT))
-
+REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_CSV = REPO_ROOT / "GIS" / "IHV Sensors.csv"
 DEFAULT_OUTPUT = REPO_ROOT / "dashboard" / "device_block_map.json"
 

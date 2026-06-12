@@ -21,6 +21,7 @@ from map.ingestion.metadata_report import (
     build_sorted_media_metadata_report,
 )
 from map.ingestion.s3_scanner import DEFAULT_SORTED_MEDIA_URI, scan_sorted_media
+from map.ingestion.sorting_approval import write_sorting_approval_workflow
 from map.ingestion.store import CatalogStore
 from map.ingestion.unsorted_intake import (
     DEFAULT_UNSORTED_MEDIA_URI,
@@ -43,6 +44,12 @@ def build_parser() -> argparse.ArgumentParser:
         "--store-root",
         default="map/.local-ingestion",
         help="Local catalog root used until S3/PostGIS/pgSTAC clients are wired in.",
+    )
+    parser.add_argument(
+        "--store-kind",
+        choices=("local", "live"),
+        default="local",
+        help="Catalog backend: local JSON files or live PostGIS/pgSTAC from env.",
     )
     subcommands = parser.add_subparsers(dest="command", required=True)
 
@@ -121,8 +128,20 @@ def build_parser() -> argparse.ArgumentParser:
     unsorted_intake.add_argument("--block-kml-dir")
     unsorted_intake.add_argument("--parse-embedded-gps", action="store_true")
     unsorted_intake.add_argument("--max-embedded-gps-files-per-set", type=int, default=0)
+    unsorted_intake.add_argument("--max-embedded-gps-sets", type=int, default=0)
+    unsorted_intake.add_argument("--max-embedded-gps-media-bytes", type=int, default=0)
     unsorted_intake.add_argument("--embedded-gps-max-points", type=int, default=500)
     unsorted_intake.add_argument("--output")
+
+    sorting_approval = subcommands.add_parser(
+        "sorting-approval-plan",
+        help="Create approval and rollback manifests from an unsorted intake report.",
+    )
+    sorting_approval.add_argument("--report", required=True)
+    sorting_approval.add_argument("--output", required=True)
+    sorting_approval.add_argument("--rollback-output", required=True)
+    sorting_approval.add_argument("--approve-set-id", action="append", default=[])
+    sorting_approval.add_argument("--approved-by")
 
     return parser
 
@@ -140,7 +159,7 @@ def run_with_args(args: argparse.Namespace) -> dict[str, Any]:
         ValueError: If ``args.command`` names an unsupported subcommand.
     """
 
-    store = CatalogStore.from_path(Path(args.store_root))
+    store = _catalog_store(args)
     if args.command == "register":
         record = register_dataset(load_metadata(args.metadata_json), store)
         return record.to_dict()
@@ -221,6 +240,8 @@ def run_with_args(args: argparse.Namespace) -> dict[str, Any]:
                 block_kml_dir=args.block_kml_dir,
                 parse_embedded_gps_content=args.parse_embedded_gps,
                 max_embedded_gps_files_per_set=args.max_embedded_gps_files_per_set,
+                max_embedded_gps_sets=args.max_embedded_gps_sets,
+                max_embedded_gps_media_bytes=args.max_embedded_gps_media_bytes,
                 embedded_gps_max_points=args.embedded_gps_max_points,
             )
         )
@@ -233,7 +254,25 @@ def run_with_args(args: argparse.Namespace) -> dict[str, Any]:
             )
             return {"output": str(path), "summary": report["summary"]}
         return {"summary": report["summary"], "source": report["source"]}
+    if args.command == "sorting-approval-plan":
+        return write_sorting_approval_workflow(
+            args.report,
+            args.output,
+            args.rollback_output,
+            approved_set_ids=args.approve_set_id,
+            approved_by=args.approved_by,
+        )
     raise ValueError(f"unknown command: {args.command}")
+
+
+def _catalog_store(args: argparse.Namespace) -> Any:
+    if args.store_kind == "live":
+        from map.ingestion.live_catalog import LiveCatalogStore
+
+        store = LiveCatalogStore.from_env()
+        store.initialize()
+        return store
+    return CatalogStore.from_path(Path(args.store_root))
 
 
 def main(argv: list[str] | None = None) -> int:

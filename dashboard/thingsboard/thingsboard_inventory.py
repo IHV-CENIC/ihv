@@ -18,7 +18,7 @@ from scripts.config_loading import build_ssl_context, load_config_section
 from scripts.config_placeholders import is_placeholder
 
 if __package__ in {None, ""}:
-    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from scripts.json_helpers import write_json
 from scripts.service_urls import normalize_thingsboard_base_url as normalize_base_url

@@ -4,7 +4,8 @@ This module handles raw GPS data extraction from common sidecar file formats (GP
 plus mathematical helpers for sampling and aligning point sequences.
 
 Spatial and block-polygon concerns live in ``kml_blocks``.
-Sidecar file discovery and exiftool extraction live in ``gps_sidecar``.
+Sidecar file discovery lives in ``gps_sidecar`` and ExifTool extraction lives in
+``gps_exiftool``.
 """
 
 from __future__ import annotations

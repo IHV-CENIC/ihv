@@ -89,6 +89,9 @@ def _aws_cli_executable() -> str:
         candidate = Path(virtual_env) / "bin" / "aws"
         if candidate.exists():
             return str(candidate)
+    packaged_candidate = Path("/opt/map-dagster-venv/bin/aws")
+    if packaged_candidate.exists():
+        return str(packaged_candidate)
     return "aws"
 
 

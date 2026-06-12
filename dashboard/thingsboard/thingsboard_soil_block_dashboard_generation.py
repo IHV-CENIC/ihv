@@ -7,7 +7,7 @@ import uuid
 from dataclasses import dataclass
 from typing import Any
 
-from scripts.thingsboard_soil_dashboard_helpers import (
+from dashboard.thingsboard.thingsboard_soil_dashboard_helpers import (
     label_without_block,
     widget_group_for_block,
 )

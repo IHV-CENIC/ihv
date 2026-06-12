@@ -12,23 +12,20 @@ from pathlib import Path
 from typing import Any
 from urllib.error import HTTPError, URLError
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
-if __package__ in {None, ""}:
-    sys.path.insert(0, str(REPO_ROOT))
 
-from kmz.kml_text_helpers import clean_fix_value
-from scripts.coordinate_parsing import format_coordinate_pair
-from scripts.enrich_sensor_sheet_blocks import (
+from GIS.kmz.kml_text_helpers import clean_fix_value
+from GIS.scripts.coordinate_parsing import format_coordinate_pair
+from GIS.scripts.enrich_sensor_sheet_blocks import (
     infer_block_from_coords,
     load_block_geometry,
     nearest_block_for_field,
 )
-from scripts.enrich_sensor_sheet_inventory import (
+from GIS.scripts.enrich_sensor_sheet_inventory import (
     inventory_base_name,
     load_inventory_records,
     merge_rows_with_inventory,
 )
-from scripts.enrich_sensor_sheet_kmz import (
+from GIS.scripts.enrich_sensor_sheet_kmz import (
     expand_se0x_sensor_rows,
     format_kmz_points,
     load_kmz_points,
@@ -36,14 +33,15 @@ from scripts.enrich_sensor_sheet_kmz import (
     se0x_parent_primary_point,
     select_fix_quality,
 )
-from scripts.text_normalization import normalize_text
-from scripts.thingsboard_telemetry_keys import (
+from GIS.scripts.text_normalization import normalize_text
+from dashboard.thingsboard.thingsboard_telemetry_keys import (
     fetch_device_attributes as shared_fetch_device_attributes,
 )
-from scripts.thingsboard_telemetry_keys import (
+from dashboard.thingsboard.thingsboard_telemetry_keys import (
     load_device_attribute_records as shared_load_device_attribute_records,
 )
 
+REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_CSV = REPO_ROOT / "GIS" / "IHV Sensors.csv"
 DEFAULT_INVENTORY = REPO_ROOT / "GIS" / "IHV-LoRaWAN devices.xlsx"
 DEFAULT_KMZ = REPO_ROOT / "GIS" / "IHV 2026-05-26.kmz"

@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from scripts.thingsboard_dashboard_helpers import main_layout_from_dashboard
-from scripts.thingsboard_soil_dashboard_helpers import widget_group_for_block
+from dashboard.thingsboard.thingsboard_dashboard_helpers import main_layout_from_dashboard
+from dashboard.thingsboard.thingsboard_soil_dashboard_helpers import widget_group_for_block
 
 WIDGET_WIDTH = 14
 WIDGET_HEIGHT = 10
@@ -74,10 +74,10 @@ def title_to_layout_cells(
 def preferred_widget_size(layout_dashboard: dict[str, Any] | None) -> tuple[int, int]:
     """Return the preferred widget size from the layout source when available.
 
-    Delegates to :func:`scripts.thingsboard_dashboard_helpers.preferred_widget_size`
+    Delegates to the dashboard helper preferred-size function
     and falls back to the module-level ``WIDGET_WIDTH``/``WIDGET_HEIGHT`` defaults.
     """
-    from scripts.thingsboard_dashboard_helpers import (
+    from dashboard.thingsboard.thingsboard_dashboard_helpers import (
         preferred_widget_size as dashboard_preferred_widget_size,
     )
 

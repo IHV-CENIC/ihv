@@ -1,0 +1,168 @@
+"""Regression tests for shared shell helpers in ``splat/scripts/common.sh``."""
+
+from __future__ import annotations
+
+import os
+from pathlib import Path
+import subprocess
+
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+COMMON_SH = REPO_ROOT / "splat" / "scripts" / "common.sh"
+
+
+def test_common_sh_bootstraps_incluster_kubectl_config(tmp_path: Path):
+    """Bootstrap an in-cluster kubeconfig before copying a secret across namespaces."""
+    serviceaccount_dir = tmp_path / "serviceaccount"
+    serviceaccount_dir.mkdir()
+    (serviceaccount_dir / "token").write_text("token-value", encoding="utf-8")
+    (serviceaccount_dir / "ca.crt").write_text("ca-value", encoding="utf-8")
+    (serviceaccount_dir / "namespace").write_text("source-ns", encoding="utf-8")
+
+    fake_bin = tmp_path / "bin"
+    fake_bin.mkdir()
+    kubectl_log = tmp_path / "kubectl.log"
+    kubeconfig_state = tmp_path / "kubeconfig.state"
+    fake_kubectl = fake_bin / "kubectl"
+    fake_kubectl.write_text(
+        "#!/usr/bin/env python3\n"
+        "from pathlib import Path\n"
+        "import os\n"
+        "import sys\n"
+        "log_path = Path(os.environ['KUBECTL_LOG'])\n"
+        "log_path.parent.mkdir(parents=True, exist_ok=True)\n"
+        "with log_path.open('a', encoding='utf-8') as handle:\n"
+        "    handle.write(' '.join(sys.argv[1:]) + '\\n')\n"
+        "args = sys.argv[1:]\n"
+        "if args[:2] == ['config', 'current-context']:\n"
+        "    state = Path(os.environ['KUBECONFIG_STATE'])\n"
+        "    if state.exists() and state.read_text(encoding='utf-8').strip():\n"
+        "        print('incluster')\n"
+        "        raise SystemExit(0)\n"
+        "    raise SystemExit(1)\n"
+        "if args[:2] == ['config', 'view']:\n"
+        "    state = Path(os.environ['KUBECONFIG_STATE'])\n"
+        "    if state.exists():\n"
+        "        print(state.read_text(encoding='utf-8'), end='')\n"
+        "    raise SystemExit(0)\n"
+        "if args[:2] == ['config', 'set-cluster']:\n"
+        "    state = Path(os.environ['KUBECONFIG_STATE'])\n"
+        "    state.write_text('cluster: set\\n', encoding='utf-8')\n"
+        "    raise SystemExit(0)\n"
+        "if args[:2] == ['config', 'set-credentials']:\n"
+        "    raise SystemExit(0)\n"
+        "if args[:2] == ['config', 'set-context']:\n"
+        "    state = Path(os.environ['KUBECONFIG_STATE'])\n"
+        "    state.write_text(\n"
+        "        'current-context: incluster\\n  namespace: source-ns\\n',\n"
+        "        encoding='utf-8',\n"
+        "    )\n"
+        "    raise SystemExit(0)\n"
+        "if args[:2] == ['config', 'use-context']:\n"
+        "    raise SystemExit(0)\n"
+        "if len(args) >= 4 and args[0] == '-n' and args[2] == 'get' and args[3] == 'secret':\n"
+        "    if args[1] != 'source-ns' or args[4] != 's3-credentials':\n"
+        "        raise SystemExit(2)\n"
+        "    raise SystemExit(0)\n"
+        "if len(args) >= 4 and args[0] == '-n' and args[2] == 'apply' and args[3] == '-f':\n"
+        "    if args[1] != 'target-ns':\n"
+        "        raise SystemExit(2)\n"
+        "    raise SystemExit(0)\n"
+        "raise SystemExit(2)\n",
+        encoding="utf-8",
+    )
+    fake_kubectl.chmod(0o755)
+
+    env = os.environ.copy()
+    env.update(
+        {
+            "PATH": f"{fake_bin}:{env.get('PATH', '')}",
+            "KUBECTL_LOG": str(kubectl_log),
+            "KUBECONFIG_STATE": str(kubeconfig_state),
+            "KUBERNETES_SERVICEACCOUNT_DIR": str(serviceaccount_dir),
+            "KUBERNETES_SERVICE_HOST": "kubernetes.default.svc",
+            "KUBERNETES_SERVICE_PORT": "443",
+        }
+    )
+
+    script = f"""
+        set -euo pipefail
+        source '{COMMON_SH}'
+        namespace="$(current_kubectl_namespace)"
+        ensure_secret_in_namespace s3-credentials target-ns "$namespace"
+        printf '%s\n' "$namespace"
+    """
+
+    proc = subprocess.run(
+        ["bash", "--noprofile", "--norc", "-lc", script],
+        check=False,
+        capture_output=True,
+        text=True,
+        env=env,
+    )
+
+    assert proc.returncode == 0, proc.stderr
+    assert proc.stdout.splitlines()[-1] == "source-ns"
+    log = kubectl_log.read_text(encoding="utf-8")
+    assert "config set-cluster" in log
+    assert "-n source-ns get secret s3-credentials" in log
+    assert "-n target-ns apply -f -" in log
+
+
+def test_common_sh_rejects_missing_nerfstudio_permissions(tmp_path: Path):
+    """Emit the permission hint when Nerfstudio submit RBAC is missing."""
+    fake_bin = tmp_path / "bin"
+    fake_bin.mkdir()
+    fake_kubectl = fake_bin / "kubectl"
+    fake_kubectl.write_text(
+        "#!/usr/bin/env python3\n"
+        "import sys\n"
+        "args = sys.argv[1:]\n"
+        "if args[:2] == ['auth', 'can-i']:\n"
+        "    print('no')\n"
+        "    raise SystemExit(0)\n"
+        "raise SystemExit(0)\n",
+        encoding="utf-8",
+    )
+    fake_kubectl.chmod(0o755)
+
+    env = os.environ.copy()
+    env.update({"PATH": f"{fake_bin}:{env.get('PATH', '')}"})
+
+    script = f"""
+        set -euo pipefail
+        source '{COMMON_SH}'
+        ensure_nerfstudio_submit_permissions ihv-cenic
+    """
+
+    proc = subprocess.run(
+        ["bash", "--noprofile", "--norc", "-lc", script],
+        check=False,
+        capture_output=True,
+        text=True,
+        env=env,
+    )
+
+    assert proc.returncode == 1
+    assert "Nerfstudio notebook permissions are missing" in proc.stderr
+    assert "kubectl auth can-i get configmaps -n ihv-cenic" in proc.stderr
+
+
+def test_common_sh_normalizes_s3_prefixes():
+    """Normalize leading and trailing slashes in S3-style prefix values."""
+    script = f"""
+        set -euo pipefail
+        source '{COMMON_SH}'
+        printf '%s\n' "$(normalize_s3_prefix '/IHV_UPLOAD/input///')"
+        printf '%s\n' "$(normalize_s3_prefix 'IHV_UPLOAD/output')"
+    """
+
+    proc = subprocess.run(
+        ["bash", "--noprofile", "--norc", "-lc", script],
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+
+    assert proc.returncode == 0, proc.stderr
+    assert proc.stdout.splitlines() == ["IHV_UPLOAD/input/", "IHV_UPLOAD/output/"]

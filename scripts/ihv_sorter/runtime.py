@@ -1,7 +1,7 @@
 """Runtime and bootstrap helpers for the unsorted-media sorter.
 
-The helpers in this module resolve repository paths, parse command-line arguments, prepare the
-local or S3 input context, and locate the exiftool runtime used during media analysis.
+The helpers in this module resolve repository paths, parse command-line arguments, validate
+local paths, and locate the exiftool runtime used during media analysis.
 """
 
 from __future__ import annotations
@@ -14,13 +14,6 @@ from pathlib import Path
 
 from .models import ExiftoolRuntime
 from .reporting_paths import current_report_date
-from .runtime_s3 import (
-    aws_cli_base_cmd,
-    aws_cli_json,
-    list_s3_objects,
-    parse_s3_uri,
-    resolve_sorter_input_context,
-)
 
 
 def repo_root_from_script() -> Path:
@@ -267,16 +260,11 @@ def resolve_sorter_sources(source_args: list[str]) -> set[str]:
 
 
 __all__ = [
-    "aws_cli_base_cmd",
-    "aws_cli_json",
     "default_unsorted_root",
     "iso_utc_from_mtime",
-    "list_s3_objects",
     "parse_args",
-    "parse_s3_uri",
     "repo_root_from_script",
     "resolve_exiftool_runtime",
-    "resolve_sorter_input_context",
     "resolve_sorter_sources",
     "validate_sorter_paths",
 ]

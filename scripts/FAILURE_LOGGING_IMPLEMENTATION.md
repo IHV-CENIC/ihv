@@ -92,7 +92,6 @@ Each failure bundle includes:
 | `PERSIST_FAILURE_LOGS` | `1`                | Set to `0` to disable      |
 | `LOG_S3_BUCKET`        | `ihv-cenic`        | S3 bucket                  |
 | `LOG_S3_PREFIX`        | `_logs`            | S3 prefix                  |
-| `JOB_NAME`             | (derived from pod) | Legacy resource-name alias |
 | `RESOURCE_TYPE`        | `job`/`pod`        | Target resource type       |
 | `RESOURCE_NAME`        | (derived from pod) | Target resource name       |
 

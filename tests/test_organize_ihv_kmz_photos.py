@@ -10,12 +10,14 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 SCRIPT_GLOBALS = runpy.run_path(
-    str(REPO_ROOT / "scripts" / "organize_ihv_kmz_photos.py")
+    str(REPO_ROOT / "GIS" / "kmz" / "organize_ihv_kmz_photos.py")
 )
-NORMALIZE_GLOBALS = runpy.run_path(str(REPO_ROOT / "scripts" / "normalize_ihv_kmz.py"))
+KML_TEXT_GLOBALS = runpy.run_path(
+    str(REPO_ROOT / "GIS" / "kmz" / "kml_text_helpers.py")
+)
 
 is_photo_placemark = SCRIPT_GLOBALS["is_photo_placemark"]
-normalize_has_photo_description = NORMALIZE_GLOBALS["has_photo_description"]
+is_photo_description = KML_TEXT_GLOBALS["is_photo_description"]
 update_kmz = SCRIPT_GLOBALS["update_kmz"]
 
 SAMPLE_KML = """<?xml version="1.0" encoding="UTF-8"?>
@@ -110,7 +112,7 @@ def test_shared_photo_description_helper_keeps_kmz_scripts_aligned() -> None:
         """
     ).documentElement
 
-    assert normalize_has_photo_description("<img src='files/photo.jpg'/>") is True
-    assert normalize_has_photo_description("Soil sensor near block Ca") is False
+    assert is_photo_description("<img src='files/photo.jpg'/>") is True
+    assert is_photo_description("Soil sensor near block Ca") is False
     assert is_photo_placemark(photo_dom) is True
     assert is_photo_placemark(sensor_dom) is False

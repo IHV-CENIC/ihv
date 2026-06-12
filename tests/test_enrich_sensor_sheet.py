@@ -7,8 +7,8 @@ from pathlib import Path
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-SCRIPT_GLOBALS = runpy.run_path(str(REPO_ROOT / "scripts" / "enrich_sensor_sheet.py"))
-UPDATE_CSV_GLOBALS = runpy.run_path(str(REPO_ROOT / "scripts" / "update_csv_locations.py"))
+SCRIPT_GLOBALS = runpy.run_path(str(REPO_ROOT / "GIS" / "scripts" / "enrich_sensor_sheet.py"))
+UPDATE_CSV_GLOBALS = runpy.run_path(str(REPO_ROOT / "dashboard" / "update_csv_locations.py"))
 
 apply_canonical_locations = UPDATE_CSV_GLOBALS["apply_canonical_locations"]
 ensure_fieldnames = SCRIPT_GLOBALS["ensure_fieldnames"]

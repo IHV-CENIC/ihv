@@ -11,6 +11,7 @@ elsewhere in the repo do not run during normal validation.
 | ---------------------------------------------- | --------------------------------------------- |
 | `test_gps_seam_detection.py`                   | GPS seam detection and split-range behavior   |
 | `test_gen_nerfstudio_notebook.py`              | split Nerfstudio notebook generator assembly  |
+| `test_gps_exiftool.py`                         | ExifTool embedded GPS extraction helpers      |
 | `test_gps_sidecar.py`                          | GPS sidecar parsing and alignment helpers     |
 | `test_dashboard_probe_influxdb.py`             | InfluxDB dashboard probe helper coverage      |
 | `test_dashboard_probe_services.py`             | shared dashboard service helper contracts     |
@@ -22,12 +23,16 @@ elsewhere in the repo do not run during normal validation.
 | `test_map_ingestion_sorted_datasets.py`        | sorted-media metadata and registration flows  |
 | `test_map_ingestion_sorted_metadata_report.py` | sorted-media metadata-report CLI output       |
 | `test_map_ingestion_sorted_scan.py`            | sorted-media S3 scanning and path parsing     |
-| `test_map_ingestion_unsorted_intake.py`        | unsorted-intake grouping and routing          |
+| `test_map_ingestion_unsorted_intake.py`        | unsorted-intake helpers, CLI, and previews    |
+| `test_map_ingestion_unsorted_intake_report.py` | unsorted-intake reports and review routing    |
 | `test_map_ingestion_dagster.py`                | optional Dagster definitions entrypoint       |
 | `test_sorter_reporting_failures.py`            | sorter failure records and retry continuation |
 | `test_sorter_reporting_paths.py`               | report path/date resolution and cache helpers |
 | `test_sorter_reporting_records.py`             | sorter waypoint and position record helpers   |
 | `test_sorter_reporting_rendering.py`           | sorter report line rendering helpers          |
+| `test_sort_unsorted_launch_scripts.py`         | sort-unsorted CronJob launcher regressions    |
+| `test_sort_unsorted_trigger_launch.py`         | sort-unsorted manual Job trigger regressions  |
+| `test_common_sh_helpers.py`                    | shared `common.sh` shell helper behavior      |
 | `test_subprocess_helpers.py`                   | shared subprocess helper behavior             |
 
 `conftest.py` adds `mcp/src` to `sys.path` so repository tests can import the moved `ihv`
@@ -45,6 +50,10 @@ The shell-script regression modules share `write_executable()`, `copy_executable
 `run_shell()` in `shell_script_test_support.py` so each test can stage executable command
 doubles, copy checked-in shell wrappers, or invoke clean bash subprocesses with an explicit or
 inherited environment without repeating the same file and process setup helpers inline.
+
+The split sort-unsorted launcher modules share staged repo assets through
+`sort_unsorted_launch_support.py` so CronJob installer and manual Job trigger coverage can stay
+focused without duplicating fake manifests and helper scripts.
 
 ## Running Tests
 

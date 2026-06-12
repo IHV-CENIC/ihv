@@ -6,7 +6,7 @@ import html
 import re
 from typing import Any
 
-from scripts.text_normalization import normalize_text
+from GIS.scripts.text_normalization import normalize_text
 
 PLACEMARK_RE = re.compile(r"<Placemark\b.*?</Placemark>", re.DOTALL)
 TAG_CONTENT_TEMPLATE = "<{tag}>(.*?)</{tag}>"

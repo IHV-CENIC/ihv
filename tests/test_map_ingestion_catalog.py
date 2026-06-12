@@ -8,7 +8,11 @@ from pathlib import Path
 import pytest
 
 from map.ingestion.cli import main as ingestion_main
-from map.ingestion.contracts import ValidationError, validate_dataset_record
+from map.ingestion.contracts import (
+    ValidationError,
+    validate_dataset_record,
+    validate_note_record,
+)
 from map.ingestion.pipeline import load_metadata, register_dataset, search_datasets
 from map.ingestion.prefixes import dataset_storage_prefix, processed_prefix, sorted_set_prefix
 from map.ingestion.store import CatalogStore
@@ -56,6 +60,59 @@ def test_validate_dataset_record_rejects_unknown_asset_class() -> None:
 
     with pytest.raises(ValidationError, match="asset_class must be one of"):
         validate_dataset_record(payload)
+
+
+def test_validate_note_record_supports_point_area_and_global_scopes() -> None:
+    """Notes have first-class point, area, and global schema validation."""
+
+    point = validate_note_record({
+        "note_id": "note-point-001",
+        "scope": "point",
+        "text": "Standing water near row edge.",
+        "observed_at": "2026-03-18T10:00:00Z",
+        "author": "field-team",
+        "geometry": {"type": "Point", "coordinates": [-122.9, 38.45]},
+        "category": "irrigation",
+        "severity": "medium",
+        "media_uris": ["s3://ihv-cenic/notes/photo.jpg"],
+    })
+    area = validate_note_record({
+        "note_id": "note-area-001",
+        "scope": "area",
+        "text": "Sparse canopy section.",
+        "observed_at": "2026-03-18T11:00:00Z",
+        "author": "field-team",
+        "geometry": {
+            "type": "Polygon",
+            "coordinates": [[[-122.9, 38.45], [-122.89, 38.45], [-122.9, 38.46]]],
+        },
+    })
+    global_note = validate_note_record({
+        "note_id": "note-global-001",
+        "scope": "global",
+        "text": "Wind advisory affected drone captures.",
+        "observed_at": "2026-03-18T12:00:00Z",
+        "author": "operator",
+    })
+
+    assert point.scope == "point"
+    assert point.data["search_text"] == "Standing water near row edge. irrigation field-team"
+    assert area.data["severity"] == "info"
+    assert global_note.data["media_uris"] == []
+
+
+def test_validate_note_record_requires_scope_appropriate_geometry() -> None:
+    """Point and area notes require matching GeoJSON geometry types."""
+
+    with pytest.raises(ValidationError, match="point notes require Point geometry"):
+        validate_note_record({
+            "note_id": "note-bad-001",
+            "scope": "point",
+            "text": "Bad point.",
+            "observed_at": "2026-03-18T10:00:00Z",
+            "author": "field-team",
+            "geometry": {"type": "Polygon", "coordinates": []},
+        })
 
 
 def test_register_dataset_writes_catalog_log_and_review_queue(tmp_path: Path) -> None:

@@ -25,6 +25,9 @@ ALLOWED_PROCESSING_STATES = {
     "needs_review",
 }
 
+ALLOWED_NOTE_SCOPES = {"point", "area", "global"}
+ALLOWED_NOTE_SEVERITIES = {"info", "low", "medium", "high", "critical"}
+
 REQUIRED_FIELDS = (
     "dataset_id",
     "asset_class",
@@ -95,6 +98,30 @@ class DatasetRecord:
         return dict(self.data)
 
 
+@dataclass(frozen=True)
+class NoteRecord:
+    """Validated field note or observation record."""
+
+    data: dict[str, Any]
+
+    @property
+    def note_id(self) -> str:
+        """Return the stable note identifier."""
+
+        return str(self.data["note_id"])
+
+    @property
+    def scope(self) -> str:
+        """Return the note spatial scope."""
+
+        return str(self.data["scope"])
+
+    def to_dict(self) -> dict[str, Any]:
+        """Return a copy of the normalized note dictionary."""
+
+        return dict(self.data)
+
+
 def utc_timestamp() -> str:
     """Return an ISO-8601 UTC timestamp suitable for catalog metadata."""
 
@@ -136,6 +163,29 @@ def validate_dataset_record(record: Mapping[str, Any]) -> DatasetRecord:
     return DatasetRecord(data)
 
 
+def validate_note_record(record: Mapping[str, Any]) -> NoteRecord:
+    """Validate and normalize a map note or observation record."""
+
+    data = dict(record)
+    _validate_note_required_fields(data)
+    scope = str(data["scope"])
+    _validate_enum("scope", scope, ALLOWED_NOTE_SCOPES)
+    severity = str(data.get("severity") or "info")
+    _validate_enum("severity", severity, ALLOWED_NOTE_SEVERITIES)
+    data["severity"] = severity
+    _validate_timestamp("observed_at", str(data["observed_at"]))
+    _validate_note_geometry(scope, data.get("geometry"))
+    _validate_media_uris(data.get("media_uris", []))
+    data["media_uris"] = [str(uri) for uri in data.get("media_uris", [])]
+    now = utc_timestamp()
+    data.setdefault("created_at", now)
+    data.setdefault("updated_at", data["created_at"])
+    data.setdefault("search_text", _note_search_text(data))
+    _validate_timestamp("created_at", str(data["created_at"]))
+    _validate_timestamp("updated_at", str(data["updated_at"]))
+    return NoteRecord(data)
+
+
 def _validate_required_fields(data: Mapping[str, Any]) -> None:
     """Ensure every required dataset-contract field is present and truthy.
 
@@ -149,6 +199,15 @@ def _validate_required_fields(data: Mapping[str, Any]) -> None:
     missing = [field for field in REQUIRED_FIELDS if not data.get(field)]
     if missing:
         raise ValidationError(f"missing required dataset fields: {', '.join(missing)}")
+
+
+def _validate_note_required_fields(data: Mapping[str, Any]) -> None:
+    """Ensure every required note-contract field is present and truthy."""
+
+    required = ("note_id", "scope", "text", "observed_at", "author")
+    missing = [field for field in required if not data.get(field)]
+    if missing:
+        raise ValidationError(f"missing required note fields: {', '.join(missing)}")
 
 
 def _validate_enum(field: str, value: str, allowed: set[str]) -> None:
@@ -201,3 +260,39 @@ def _validate_optional_bbox(value: Any) -> None:
         raise ValidationError("bbox must be null or a four-number list")
     if not all(isinstance(item, int | float) for item in value):
         raise ValidationError("bbox must contain only numbers")
+
+
+def _validate_note_geometry(scope: str, geometry: Any) -> None:
+    """Validate note geometry according to the note spatial scope."""
+
+    if scope == "global":
+        return
+    if not isinstance(geometry, Mapping):
+        raise ValidationError("point and area notes require GeoJSON geometry")
+    geometry_type = str(geometry.get("type") or "").lower()
+    if scope == "point" and geometry_type != "point":
+        raise ValidationError("point notes require Point geometry")
+    if scope == "area" and geometry_type not in {"polygon", "multipolygon"}:
+        raise ValidationError("area notes require Polygon or MultiPolygon geometry")
+    if "coordinates" not in geometry:
+        raise ValidationError("note geometry requires coordinates")
+
+
+def _validate_media_uris(value: Any) -> None:
+    """Validate optional note media attachment URIs."""
+
+    if value is None:
+        return
+    if not isinstance(value, list) or not all(str(item).strip() for item in value):
+        raise ValidationError("media_uris must be a list of non-empty URI strings")
+
+
+def _note_search_text(data: Mapping[str, Any]) -> str:
+    """Build default note search text from the searchable note fields."""
+
+    fields = [
+        str(data.get("text") or ""),
+        str(data.get("category") or ""),
+        str(data.get("author") or ""),
+    ]
+    return " ".join(field.strip() for field in fields if field.strip())

@@ -7,9 +7,9 @@ pipeline.
 
 The pipeline is partially implemented locally. It can classify sorted media sets, generate
 sorting candidates for unsorted uploads, assign blocks from parsed sidecar or embedded GPS
-points and KML block polygons, register datasets into the local catalog store, and emit local
-STAC snapshots. Route/footprint derivation, live pgSTAC/PostGIS writers, and a human review
-workflow are still pending.
+points and KML block polygons, derive report-local capture path and footprint geometry,
+register datasets into the local catalog store, and emit local STAC snapshots. Live
+pgSTAC/PostGIS writers and a human review workflow are still pending.
 
 ## Current classification rules
 
@@ -32,18 +32,43 @@ carry review reasons forward so they can be routed into the review queue.
 
 ## How unsorted intake uses the classifier
 
-- `map.ingestion.unsorted_intake_sets._group_path` groups objects into logical upload sets.
-- `map.ingestion.unsorted_intake_sets._capture_date` infers a capture date from folder names,
-  filename metadata, or S3 last-modified time.
+- `map.ingestion.unsorted_intake_sets.group_path` groups objects into logical upload sets.
+- `map.ingestion.unsorted_intake_sets.build_set_records` infers capture dates from folder
+  names, filename metadata, or S3 last-modified time while constructing reviewable set records.
 - `map.ingestion.spatial_assignment` can load KML block polygons and intersect parsed sidecar
   or embedded GPS points with those polygons when `block_kml_dir` is configured.
-- `map.ingestion.unsorted_intake_sets._sorting_candidate` constructs the proposed sorted
+- `map.ingestion.spatial_geometry` turns bounded GPS samples into GeoJSON point or
+  `LineString` capture geometry, bbox footprints, and future spatial-record candidates.
+- `map.ingestion.unsorted_intake_sets.build_sorting_candidate` constructs the proposed sorted
   destination prefix and marks sets as `ready` or `needs_review`.
 - `map.ingestion.unsorted_intake.build_unsorted_media_intake_report` writes those candidates
   into the unsorted intake report.
 
 The current intake report is designed to help operators decide what would be copied into the
 canonical sorted layout before any destructive action happens.
+
+## Approval gate before copy/tagging
+
+`ready` means the extraction and classification evidence is sufficient to propose a sorted
+destination. It does not mean the set is approved for S3 writes. The operator approval step is
+handled by `map.ingestion.sorting_approval` and the `sorting-approval-plan` CLI command, which
+builds two inert JSON artifacts from the unsorted-intake report:
+
+- an approval manifest listing ready candidates, exact source objects, proposed destination
+  objects, preflight checks, and an `approval.status` that defaults to `pending`;
+- a rollback manifest for explicitly approved candidates that deletes destination copies only
+  and keeps the original unsorted source objects intact.
+
+The production copy/tagging command consumes the approval manifest, rejects non-approved
+candidates, verifies source keys and ETags against the report, and refuses existing
+destinations. The review-actions Dagster job can also execute the rollback manifest as an
+explicit rollback request; rollback verifies the original source object and ETag, verifies the
+destination copy exists, and deletes destination copies only.
+
+For mixed-block captures, operators can keep the set together by assigning one reviewed block,
+or use a split review action with multiple block IDs. Split actions generate one ready
+candidate per reviewed block and duplicate the same source objects, including sidecars, into
+each block-specific destination.
 
 ## Review queue records
 
@@ -55,7 +80,7 @@ GPS sidecar summary, extensions, required tools, and sample keys.
 The current queue categories are:
 
 - `missing_timestamp`: no reliable capture date has been extracted.
-- `missing_gps`: no GPS sidecar points were parsed for the set.
+- `missing_gps`: no GPS sidecar or embedded media points were parsed for the set.
 - `block_assignment_pending`: block assignment still requires GPS/GIS classification or manual
   input.
 - `ambiguous_block_assignment`: block evidence is tied, multi-block, or otherwise ambiguous.
@@ -66,23 +91,27 @@ The current queue categories are:
 - `map.ingestion.classifier.classify_sorted_media_set` classifies a sorted media set from the
   parsed sorted path and sampled object names.
 - `map.ingestion.pipeline.register_sorted_media_scan` applies that classification, builds
-  dataset metadata, validates the record, and writes the local catalog and STAC snapshot.
+  dataset metadata, validates the record, and writes to the configured catalog backend.
 - `map.ingestion.store.CatalogStore` persists the local JSON dataset catalog, assets, products,
   review queue, event log, and audit trail.
+- `map.ingestion.live_catalog.LiveCatalogStore` is the opt-in live backend for PostGIS/pgSTAC.
+  It writes dataset/spatial rows to `gis.map_catalog_datasets`, pgSTAC collections/items, review
+  rows, and matching append-only audit rows.
 
 ## What is still pending
 
 - Unbounded embedded-media GPS extraction across every source file by default.
-- Route and footprint derivation beyond sidecar point-to-block assignment.
-- Multi-block splits and confidence scoring from real spatial intersection.
-- A user-facing review queue workflow that consumes the structured JSON queue records.
-- Writes to live pgSTAC and PostGIS services.
+- Unbounded route and footprint geometry extraction for every media set by default.
+- Confidence scoring refinements from real spatial intersection.
+- A richer user-facing review workflow beyond editable review-table decisions.
 - Copy/tagging into the production sorted S3 layout.
 
 ## Related implementation files
 
 - [map/ingestion/classifier.py](ingestion/classifier.py)
 - [map/ingestion/unsorted_intake_sets.py](ingestion/unsorted_intake_sets.py)
+- [map/ingestion/spatial_geometry.py](ingestion/spatial_geometry.py)
+- [map/ingestion/sorting_approval.py](ingestion/sorting_approval.py)
 - [map/ingestion/pipeline.py](ingestion/pipeline.py)
 - [map/ingestion/store.py](ingestion/store.py)
 - [map/ingestion/dagster_defs.py](ingestion/dagster_defs.py)

@@ -107,7 +107,7 @@ def _review_reasons(
     if extracted.get("source") == "unknown":
         reasons.append("source type is unknown")
     if _gps_point_count(extracted) == 0:
-        reasons.append("no GPS sidecar points were parsed")
+        reasons.append("no GPS sidecar or embedded media points were parsed")
     return _dedupe(reasons)
 
 

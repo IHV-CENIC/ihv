@@ -6,17 +6,17 @@ import re
 import xml.etree.ElementTree as ET
 from typing import Any
 
-from scripts.se0x_names import normalize_kmz_name, se0x_parent_name
-from scripts.text_normalization import normalize_text
+from GIS.scripts.se0x_names import normalize_kmz_name, se0x_parent_name
+from GIS.scripts.text_normalization import normalize_text
 
-from kmz.kml_text_helpers import (
+from GIS.kmz.kml_text_helpers import (
     PLACEMARK_RE,
     clean_kml_text,
     is_photo_description,
     parse_tag_content,
     set_tag_content,
 )
-from kmz.kmz_sensor_description import description_fields, render_description
+from GIS.kmz.kmz_sensor_description import description_fields, render_description
 
 KML_NS = {"kml": "http://www.opengis.net/kml/2.2"}
 

@@ -12,6 +12,7 @@ from ihv_sorter import reporting_io as REPORTING_IO
 from ihv_sorter import reporting_paths as REPORTING_PATHS
 from ihv_sorter import runtime as RUNTIME
 from ihv_sorter import scan_inventory as SCAN_INVENTORY
+from ihv_sorter import set_reuse as SET_REUSE
 from ihv_sorter.models import S3Context, SorterOutputPaths
 from ihv_sorter.set_date_resolution import load_media_metadata_cache
 
@@ -75,7 +76,7 @@ def write_final_sorter_outputs(
         changes,
         REPORTING_IO.previous_generated_at_from_report(previous_report),
         REPORTING_IO.collect_discrepancy_notes(set_reports),
-        reused_sets=REPORTING_IO.count_reused_set_reports(set_reports),
+        reused_sets=SET_REUSE.count_reused_set_reports(set_reports),
     )
     REPORTING_IO.write_json_report(
         output_paths.json_report_path,

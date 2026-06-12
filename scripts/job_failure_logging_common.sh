@@ -49,7 +49,7 @@ resolve_failure_log_target() {
 	local default_name="$3"
 	local resource_type resource_name
 	resource_type="${LOG_CAPTURE_RESOURCE_TYPE:-${RESOURCE_TYPE:-}}"
-	resource_name="${LOG_CAPTURE_RESOURCE_NAME:-${JOB_NAME:-}}"
+	resource_name="${LOG_CAPTURE_RESOURCE_NAME:-${RESOURCE_NAME:-}}"
 
 	if [[ -z "${resource_type}" || -z "${resource_name}" ]]; then
 		if [[ -n "${POD_NAME:-}" ]] && command -v kubectl >/dev/null 2>&1; then

@@ -21,14 +21,7 @@ def normalize_optional_text(value: str | None) -> str | None:
 
 
 def normalize_block(value: str | None) -> str | None:
-    """Normalize a GIS block label while preserving missing values.
-
-    Args:
-        value: Raw block label text from CSV, KML, or report inputs.
-
-    Returns:
-        The normalized block label with whitespace collapsed, or None if missing.
-    """
+    """Normalize a GIS block label while preserving missing values."""
     return normalize_optional_text(value)
 
 

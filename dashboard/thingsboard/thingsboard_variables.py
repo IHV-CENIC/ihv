@@ -10,11 +10,11 @@ from typing import Any
 from urllib.error import HTTPError, URLError
 
 if __package__ in {None, ""}:
-    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from scripts import thingsboard_variable_summary as summary_helpers
+from dashboard.thingsboard import thingsboard_variable_summary as summary_helpers
 from scripts.json_helpers import write_json
-from scripts.thingsboard_inventory import (
+from dashboard.thingsboard.thingsboard_inventory import (
     dashboard_id_from_item,
     fetch_dashboard,
     fetch_dashboards as shared_fetch_dashboards,

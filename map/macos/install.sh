@@ -5,8 +5,9 @@
 #   map/macos/install.sh
 #
 # The installer writes the LaunchAgent plist, seeds the per-user env file used by
-# run-map-port-forwards.sh, copies the wrapper into ~/Library/Scripts so launchd can keep a
-# stable absolute script path, and then bootstraps the agent immediately.
+# run-map-port-forwards.sh, and copies the wrapper into ~/Library/Scripts so launchd can keep a
+# stable absolute script path. It deliberately leaves the agent unloaded so local map service
+# tunnels only run when started manually.
 
 set -euo pipefail
 
@@ -21,6 +22,7 @@ plist="${agent_dir}/${label}.plist"
 
 missing=()
 command -v kubectl >/dev/null 2>&1 || missing+=("kubectl")
+command -v rclone >/dev/null 2>&1 || missing+=("rclone")
 
 if [[ ${#missing[@]} -gt 0 ]]; then
     echo "WARNING: missing tools: ${missing[*]}" >&2
@@ -34,7 +36,7 @@ if [[ ! -f "${env_file}" ]]; then
   # installed LaunchAgent plist or the copied wrapper script.
     cat >"${env_file}" <<'EOF'
 # IHV map local access tunnels.
-# Re-run or restart com.ihv.map-port-forwards after editing.
+# Re-run install.sh, or unload and manually start com.ihv.map-port-forwards after editing.
 
 MAP_NAMESPACE=ihv-cenic
 MAP_PORT_FORWARD_ADDRESS=127.0.0.1
@@ -42,11 +44,56 @@ MAP_PORT_FORWARD_ADDRESS=127.0.0.1
 MAP_DAGSTER_LOCAL_PORT=13000
 MAP_STAC_API_LOCAL_PORT=8080
 MAP_POSTGIS_LOCAL_PORT=15432
+
+# Dagster report PVC access. The map-dagster-pvc rclone remote should point at:
+#   https://ihv-dagster-webdav.nrp-nautilus.io
+MAP_DAGSTER_PVC_WEBDAV_FORWARD_ENABLED=0
+MAP_DAGSTER_PVC_WEBDAV_LOCAL_PORT=18080
+MAP_DAGSTER_PVC_WEBDAV_SERVICE=ihv-dagster-webdav
+MAP_DAGSTER_REPORTS_MOUNT_ENABLED=1
+MAP_DAGSTER_REPORTS_REMOTE=map-dagster-pvc:map-ingestion/reports
+MAP_DAGSTER_REPORTS_MOUNT_POINT=${HOME}/mnt/map-dagster-reports
+MAP_DAGSTER_REPORTS_VOLNAME=map-dagster-reports
+
+# Delay before restarting an individual kubectl port-forward after it exits.
+MAP_PORT_FORWARD_RESTART_SECONDS=5
 EOF
     chmod 600 "${env_file}"
     echo "Created env file: ${env_file}"
 else
     echo "Existing env file found: ${env_file} (not modified)"
+fi
+
+if ! grep -q '^MAP_DAGSTER_PVC_WEBDAV_FORWARD_ENABLED=' "${env_file}"; then
+    {
+        printf '\n'
+        printf '# Set to 1 only when using the legacy local WebDAV port-forward fallback.\n'
+        printf 'MAP_DAGSTER_PVC_WEBDAV_FORWARD_ENABLED=0\n'
+    } >>"${env_file}"
+    echo "Added MAP_DAGSTER_PVC_WEBDAV_FORWARD_ENABLED to ${env_file}"
+fi
+
+if ! grep -q '^MAP_DAGSTER_PVC_WEBDAV_LOCAL_PORT=' "${env_file}"; then
+    {
+        printf '\n'
+        printf '# Legacy local WebDAV fallback; normal reports access uses ihv-dagster-webdav.\n'
+        printf 'MAP_DAGSTER_PVC_WEBDAV_LOCAL_PORT=18080\n'
+        printf 'MAP_DAGSTER_PVC_WEBDAV_SERVICE=ihv-dagster-webdav\n'
+        printf 'MAP_DAGSTER_REPORTS_MOUNT_ENABLED=1\n'
+        printf 'MAP_DAGSTER_REPORTS_REMOTE=map-dagster-pvc:map-ingestion/reports\n'
+        printf 'MAP_DAGSTER_REPORTS_MOUNT_POINT=${HOME}/mnt/map-dagster-reports\n'
+        printf 'MAP_DAGSTER_REPORTS_VOLNAME=map-dagster-reports\n'
+    } >>"${env_file}"
+    echo "Added Dagster report PVC mount settings to ${env_file}"
+fi
+
+if ! grep -q '^MAP_PORT_FORWARD_RESTART_SECONDS=' "${env_file}"; then
+    {
+        printf '\n'
+        printf '# Delay before restarting an individual kubectl port-forward after it exits.\n'
+        printf 'MAP_PORT_FORWARD_RESTART_SECONDS=5\n'
+    } >>"${env_file}"
+    echo "Added MAP_PORT_FORWARD_RESTART_SECONDS to ${env_file}"
 fi
 
   # Copy the runtime wrapper into ~/Library/Scripts so the LaunchAgent points at a stable path even
@@ -64,21 +111,26 @@ uid="$(id -u)"
 # Replace any prior loaded copy first so reruns update the agent in place instead of creating a
 # stale launchd definition that still points at older paths or log locations.
 launchctl bootout "gui/${uid}/${label}" >/dev/null 2>&1 || true
-launchctl bootstrap "gui/${uid}" "${plist}"
-launchctl enable "gui/${uid}/${label}" >/dev/null 2>&1 || true
-launchctl kickstart -k "gui/${uid}/${label}" >/dev/null 2>&1 || true
 
 cat <<EOF
-Installed LaunchAgent: ${plist}
+Installed manual LaunchAgent plist: ${plist}
 
-Local map access:
+Start local map access only when needed:
+  launchctl bootstrap gui/${uid} ${plist}
+  launchctl kickstart -k gui/${uid}/${label}
+
+Stop local map access:
+  launchctl bootout gui/${uid}/${label}
+
+When running:
   Dagster:      http://127.0.0.1:${MAP_DAGSTER_LOCAL_PORT:-13000}
   STAC API:     http://127.0.0.1:${MAP_STAC_API_LOCAL_PORT:-8080}
   PostGIS:      postgresql://127.0.0.1:${MAP_POSTGIS_LOCAL_PORT:-15432}/ihv-cenic
+  Reports PVC:  ${MAP_DAGSTER_REPORTS_MOUNT_POINT:-${HOME}/mnt/map-dagster-reports}
 
 Logs:
   tail -f ${logs_dir}/ihv-map-port-forwards.log
 
-Status:
+Status when loaded:
   launchctl print gui/${uid}/${label}
 EOF

@@ -11,11 +11,11 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 
 if __package__ in {None, ""}:
-    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from scripts.json_helpers import write_json
-from scripts.text_normalization import normalize_text
-from scripts.thingsboard_inventory import (
+from GIS.scripts.text_normalization import normalize_text
+from dashboard.thingsboard.thingsboard_inventory import (
     api_request,
     entity_id_from_value,
     load_authenticated_session,

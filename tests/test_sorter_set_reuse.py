@@ -1,4 +1,4 @@
-"""Tests for unchanged-set reuse in the legacy sorter."""
+"""Tests for unchanged-set reuse in the standalone sorter."""
 
 from __future__ import annotations
 
@@ -217,10 +217,10 @@ def test_reusable_set_record_reprocesses_unversioned_unknown_with_sidecar(
     )
 
 
-def test_reusable_set_record_reprocesses_legacy_outside_polygon_note(
+def test_reusable_set_record_reprocesses_stale_outside_polygon_note(
     tmp_path: Path,
 ) -> None:
-    """Old outside-polygon records need the nearest-block display refresh."""
+    """Pre-refresh outside-polygon records need the nearest-block display refresh."""
     unsorted_root = tmp_path / "unsorted"
     rel_path = "M3M/DJI_202606031532_007"
     media_path = unsorted_root / rel_path

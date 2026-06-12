@@ -11,15 +11,12 @@ from __future__ import annotations
 import csv
 import json
 from pathlib import Path
-import sys
 from typing import Any
 
+
+from GIS.scripts.coordinate_parsing import format_coordinate_pair
+
 REPO = Path(__file__).resolve().parents[1]
-if __package__ in {None, ""}:
-    sys.path.insert(0, str(REPO))
-
-from scripts.coordinate_parsing import format_coordinate_pair
-
 MAP_PATH = REPO / "dashboard" / "device_block_map.json"
 CSV_PATH = REPO / "GIS" / "IHV Sensors.csv"
 TMP_PATH = REPO / "GIS" / "IHV Sensors.csv.tmp"

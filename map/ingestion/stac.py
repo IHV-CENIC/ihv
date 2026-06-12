@@ -6,19 +6,10 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Any, Iterable, Mapping
 
-from map.ingestion.bbox_helpers import normalize_bbox as _normalize_bbox_value
+from map.ingestion import bbox_helpers
+from map.ingestion import stac_serialization
 from map.ingestion.contracts import ALLOWED_ASSET_CLASSES, DatasetRecord, ValidationError
-from map.ingestion.stac_serialization import (
-    STAC_VERSION,
-    dataset_to_stac_item,
-    infer_scale,
-    initial_stac_collections as _initial_stac_collections,
-    stac_collection_id as _stac_collection_id,
-)
 from map.ingestion.value_helpers import optional_str
-
-initial_stac_collections = _initial_stac_collections
-stac_collection_id = _stac_collection_id
 
 CATALOG_SEARCH_FIELDS = (
     "start_time",
@@ -116,13 +107,13 @@ def search_feature_collection(
 
     normalized_query = _query(query)
     features = [
-        dataset_to_stac_item(record)
+        stac_serialization.dataset_to_stac_item(record)
         for record in sorted(records, key=lambda item: item.dataset_id)
         if matches_catalog_query(record, normalized_query)
     ]
     return {
         "type": "FeatureCollection",
-        "stac_version": STAC_VERSION,
+        "stac_version": stac_serialization.STAC_VERSION,
         "numberMatched": len(features),
         "numberReturned": len(features),
         "features": features,
@@ -147,7 +138,7 @@ def matches_catalog_query(record: DatasetRecord, query: CatalogSearchQuery) -> b
         "asset_class": record.asset_class,
         "modality": data.get("modality"),
         "source": record.source,
-        "scale": data.get("scale") or infer_scale(record),
+        "scale": data.get("scale") or stac_serialization.infer_scale(record),
         "processing_state": record.processing_state,
     }
     for field, record_value in checks.items():
@@ -224,7 +215,7 @@ def _normalize_bbox(value: Any) -> tuple[float, float, float, float] | None:
     """
 
     try:
-        return _normalize_bbox_value(value, validate_bounds=True)
+        return bbox_helpers.normalize_bbox(value, validate_bounds=True)
     except ValueError as exc:
         raise ValidationError(str(exc)) from exc
 
@@ -282,5 +273,3 @@ def _query_payload(query: CatalogSearchQuery) -> dict[str, Any]:
         if value is not None:
             payload[field] = list(value) if field == "bbox" else value
     return payload
-
-

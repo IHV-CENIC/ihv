@@ -9,8 +9,10 @@ components. Other repo workflows can reuse those modules when they need the same
 
 Use the repo's GIS assets as the authoritative boundary source:
 
-- `GIS/BLOCKS/` is the active per-block KML dataset.
-- `GIS/IHV 2026-05-26.kmz` is the current checked-in vineyard KMZ export.
+- `GIS/IHV 2026-05-26.kmz` is the current checked-in vineyard KMZ export and active boundary
+  source of truth.
+- `GIS/BLOCKS/` is the legacy per-block KML extract retained for compatibility and local
+  comparison.
 - `GIS/_archive/` contains superseded boundary assets for historical reference only.
 
 Do not create a separate map-only copy of the block polygons. The map backend should load from
@@ -34,15 +36,15 @@ to vineyard blocks and nearby capture sessions.
 
 ## Insta360 Source of Truth
 
-Use existing I360 metadata and sorter behavior for row-video captures:
+Use existing I360 metadata and map-owned grouping rules for row-video captures:
 
 - Raw Insta360 captures remain in their original storage location and format.
 - `.insv` files should be preferred over duplicate exported video when both represent the same
   canonical `VID_YYYYMMDD_HHMMSS_00_NNN` capture.
 - `metadata/I360_EMBEDDED.csv` is the starting table for embedded GPS, timestamps, and camera
   metadata.
-- `scripts/ihv_sorter/scan_discovery_sources.py` contains the current standalone I360
-  video-set grouping logic and is a migration source for the map ingestion implementation.
+- `map.ingestion.unsorted_intake_sets` contains the map-owned I360 video-set grouping rules;
+  the standalone sorter remains useful for operational comparisons while both paths run.
 
 The map catalog should represent I360 captures as route-like assets with capture time, route
 geometry when available, block assignment evidence, and links to any generated proxy video,
@@ -57,10 +59,10 @@ Treat existing drone data as distinct map asset classes:
 - Drone multispectral captures.
 - Derived rasters such as NDVI or other vegetation-index products.
 
-The standalone sorter already has discovery behavior for drone folder sets and video sets in
-`scripts/ihv_sorter/scan_discovery_sources.py`. The map ingestion plan should migrate or adapt
-that source grouping under `map.ingestion`, then add catalog fields for raster products,
-footprints, flight paths, and derived vegetation-index outputs.
+`map.ingestion.unsorted_intake_sets` owns the map intake grouping for drone folder sets and
+video sets. Use the standalone sorter output as an operational comparison source, then add
+catalog fields for raster products, footprints, flight paths, and derived vegetation-index
+outputs in the map pipeline.
 
 ## Raw and Derived Storage Rules
 
@@ -94,9 +96,9 @@ proven. Each ingestion step should have a clear write target:
 - The sorter/organizer uses extracted metadata to copy or tag files into
   `IHV_UPLOAD/_sorted_data/BLOCKS/<block>/<date>/<source>/<set>/`.
 - Set assembly groups sorted files into logical map datasets.
-- Block assignment uses map-owned spatial assignment helpers after metadata extraction,
-  borrowing tested GIS primitives from the legacy sorter only until equivalent
-  `map.ingestion` modules exist.
+- Block assignment uses `map.ingestion.spatial_assignment` after metadata extraction to parse
+  checked-in KML block polygons, intersect sidecar or embedded GPS points, and emit assignment
+  confidence and review evidence.
 - OpenDroneMap handles heavy drone photogrammetry products, including orthomosaics, DEMs, point
   clouds, and vegetation-index outputs where appropriate.
 - PostGIS receives geometry: block boundaries, sensor points, capture paths, footprints,
@@ -106,26 +108,24 @@ proven. Each ingestion step should have a clear write target:
   identity and query metadata.
 - TiTiler should serve COGs directly from S3 once raster assets are registered.
 
-## Legacy Code to Migrate or Reuse
+## Existing Operational Inputs
 
-The map ingestion work should migrate or wrap these existing modules while the standalone
-sorter is still running:
+The standalone sorter still runs operationally, but map-domain ownership now lives under
+`map.ingestion`. Treat the sorter as a source of current behavior to compare against when
+validating map outputs, not as the place for new map ingestion decisions.
 
-- `scripts/ihv_sorter/kml_blocks.py` parses per-block KML polygons, builds block bounds, maps
-  GPS points to blocks, and finds nearest blocks.
-- `scripts/ihv_sorter/kmz_source.py` selects the newest KMZ object and extracts polygon
-  placemarks into standalone KML files for in-cluster sorting.
-- `scripts/ihv_sorter/orchestration.py` exposes `load_block_context()` for loading block
-  polygons, bounds, and block order from a KML directory.
-- `scripts/ihv_sorter/gps_assignment.py` and `scripts/ihv_sorter/gps_assignment_sets.py` apply
-  the loaded block context to media files and media sets.
-- `scripts/ihv_sorter/scan_discovery_sources.py` groups I360 videos, drone videos, and drone
-  folder-based image sets.
-- `storage/scripts/blocks_prefixes.py` derives block/date storage prefixes from the GIS block
-  KMLs.
+- `map.ingestion.spatial_assignment` parses per-block KML polygons, builds bounds, maps GPS
+  points to blocks, and records nearest-block evidence for no-hit samples.
+- `map.ingestion.unsorted_intake_sets` groups I360 videos, drone videos, and drone folder-based
+  image sets before sorting-candidate generation.
+- `map.ingestion.prefixes` derives canonical map storage prefixes.
+- `scripts/ihv_sorter` can still be used as an operational comparison source while it remains
+  deployed, but new reusable behavior should be promoted to `map.ingestion`.
+- `storage/` and GIS/KMZ helper scripts can prepare source files or low-level storage context,
+  but they should call map-owned helpers for map-specific block/date/source/set layout rules.
 
-If a migrated helper is useful outside the map app, expose it as a stable `map.ingestion` API
-so the standalone sorter, storage helpers, or field-capture workflows can import the same rule.
+If a map helper is useful outside the map app, expose it as a stable `map.ingestion` API so the
+standalone sorter, storage helpers, or field-capture workflows can import the same rule.
 Only keep genuinely generic infrastructure outside `map/`.
 
 ## Boundary Semantics for Map Planning
@@ -147,11 +147,12 @@ file, route, image, or derived product was assigned there.
 
 ## Initial Boundary Workflow
 
-1. Load `GIS/BLOCKS/` for local development and tests.
-2. In cluster or S3-backed workflows, prefer the newest `IHV*.kmz` under the configured KMZ
-   prefix, then extract KML placemarks using the shared KMZ helper.
-3. Build block bounds once and reuse them for point-in-polygon checks.
-4. Assign capture assets to blocks using existing GPS assignment helpers where possible.
+1. Use `GIS/IHV 2026-05-26.kmz` as the current boundary source of truth.
+2. In cluster workflows, mount that KMZ as `/var/lib/map-ingestion/gis/IHV-current.kmz` and point
+   `MAP_BLOCK_KML_DIR` at it. The variable name is retained for compatibility, but the parser
+   accepts KMZ, single KML, or a directory of KML files.
+3. Parse block polygons with `map.ingestion.spatial_assignment.parse_kml_polygons`.
+4. Assign capture assets to blocks from parsed sidecar or embedded GPS point sequences.
 5. Mark assets as `needs_review` when GPS is missing, points land outside known polygons, known
    blocks are tied, or `UNKNOWN` samples are at least as common as the strongest known block.
 6. Store the boundary source and assignment evidence with the registered dataset.
@@ -159,6 +160,5 @@ file, route, image, or derived product was assigned there.
 ## Open Follow-Ups
 
 - Define the exact normalized block ID field name in the map dataset schema.
-- Decide whether the map backend should ingest sorter JSON output directly or recompute
-  assignments from source media and boundary data.
-- Add a small boundary fixture for map ingestion tests after the schema files exist.
+- Add a checked-in minimal boundary fixture for map ingestion tests after the schema files
+  settle.

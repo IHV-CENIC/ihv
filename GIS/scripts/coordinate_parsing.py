@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from scripts.text_normalization import normalize_text
+from GIS.scripts.text_normalization import normalize_text
 
 
 COORDINATE_PAIR_RE = re.compile(

@@ -23,13 +23,7 @@ from ihv_sorter.orchestration_support import (
     prepare_sorter_inventory,
     write_final_sorter_outputs,
 )
-from ihv_sorter.set_date_resolution import (
-    build_set_date_info,
-    load_media_metadata_cache as _load_media_metadata_cache,
-)
-
-load_media_metadata_cache = _load_media_metadata_cache
-count_reused_set_reports = SET_REUSE.count_reused_set_reports
+from ihv_sorter.set_date_resolution import build_set_date_info
 
 
 def discover_media_sets_for_source(
@@ -343,11 +337,9 @@ def discover_sorter_media_sets(
 
 __all__ = [
     "SorterProgressTracker",
-    "count_reused_set_reports",
     "discover_media_sets_for_source",
     "discover_sorter_media_sets",
     "load_block_context",
-    "load_media_metadata_cache",
     "media_files_for_analysis",
     "prepare_sorter_inventory",
     "process_discovered_sets",

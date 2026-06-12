@@ -5,43 +5,39 @@ from __future__ import annotations
 
 import argparse
 import copy
-import sys
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-if __package__ in {None, ""}:
-    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-
 from scripts.json_helpers import load_json_object, write_json
-from scripts.thingsboard_dashboard_helpers import (
+from dashboard.thingsboard.thingsboard_dashboard_helpers import (
     first_datakey,
     first_datasource,
     first_layout_payload,
     first_widget_payload,
 )
-from scripts.thingsboard_grouped_layout_helpers import (
+from dashboard.thingsboard.thingsboard_grouped_layout_helpers import (
     default_layout_positions,
     exact_layout_positions,
     ordered_group_keys,
     preferred_widget_size,
     title_to_layout_cells,
 )
-from scripts.thingsboard_metric_dashboard_generation import (
+from dashboard.thingsboard.thingsboard_metric_dashboard_generation import (
     configure_widget,
     device_entries,
     grouped_entries,
     layout_payload,
     widget_id_for_group,
 )
-from scripts import thingsboard_soil_dashboard_helpers as soil_dashboard_helpers
+from dashboard.thingsboard import thingsboard_soil_dashboard_helpers as soil_dashboard_helpers
 
 
 label_without_block = soil_dashboard_helpers.label_without_block
 widget_group_for_block = soil_dashboard_helpers.widget_group_for_block
 
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
+REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_TEMPLATE = REPO_ROOT / "dashboard" / "thingsboard" / "soil_sensors_live.json"
 DEFAULT_TELEMETRY = (
     REPO_ROOT / "dashboard" / "thingsboard" / "thingsboard_telemetry_keys.json"

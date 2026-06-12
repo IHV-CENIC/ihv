@@ -9,21 +9,24 @@ from pathlib import Path
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-SCRIPT_GLOBALS = runpy.run_path(str(REPO_ROOT / "scripts" / "normalize_ihv_kmz.py"))
-ENRICH_GLOBALS = runpy.run_path(str(REPO_ROOT / "scripts" / "enrich_sensor_sheet.py"))
+SCRIPT_GLOBALS = runpy.run_path(str(REPO_ROOT / "GIS" / "kmz" / "normalize_ihv_kmz.py"))
+PLACEMARK_GLOBALS = runpy.run_path(
+  str(REPO_ROOT / "GIS" / "kmz" / "kmz_placemark_normalization.py")
+)
+SE0X_GLOBALS = runpy.run_path(str(REPO_ROOT / "GIS" / "scripts" / "se0x_names.py"))
 KMZ_DESCRIPTION_GLOBALS = runpy.run_path(
-  str(REPO_ROOT / "scripts" / "kmz_sensor_description.py")
+  str(REPO_ROOT / "GIS" / "kmz" / "kmz_sensor_description.py")
 )
 
-normalize_device_placemarks = SCRIPT_GLOBALS["normalize_device_placemarks"]
-normalize_device_placemarks_text = SCRIPT_GLOBALS["normalize_device_placemarks_text"]
-normalize_kmz_name = SCRIPT_GLOBALS["normalize_kmz_name"]
-normalize_container_names = SCRIPT_GLOBALS["normalize_container_names"]
-enrich_normalize_kmz_name = ENRICH_GLOBALS["normalize_kmz_name"]
-load_sensor_rows = SCRIPT_GLOBALS["load_sensor_rows"]
-se0x_parent_name = ENRICH_GLOBALS["se0x_parent_name"]
-se0x_sensor_number = ENRICH_GLOBALS["se0x_sensor_number"]
-sanitize_kml_payload = SCRIPT_GLOBALS["sanitize_kml_payload"]
+normalize_device_placemarks = PLACEMARK_GLOBALS["normalize_device_placemarks"]
+normalize_device_placemarks_text = PLACEMARK_GLOBALS["normalize_device_placemarks_text"]
+normalize_kmz_name = SE0X_GLOBALS["normalize_kmz_name"]
+normalize_container_names = PLACEMARK_GLOBALS["normalize_container_names"]
+enrich_normalize_kmz_name = SE0X_GLOBALS["normalize_kmz_name"]
+load_sensor_rows = KMZ_DESCRIPTION_GLOBALS["load_sensor_rows"]
+se0x_parent_name = SE0X_GLOBALS["se0x_parent_name"]
+se0x_sensor_number = SE0X_GLOBALS["se0x_sensor_number"]
+sanitize_kml_payload = PLACEMARK_GLOBALS["sanitize_kml_payload"]
 resolve_block_field = KMZ_DESCRIPTION_GLOBALS["resolve_block_field"]
 
 

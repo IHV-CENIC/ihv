@@ -28,7 +28,7 @@ from map.ingestion.s3_scanner import SortedMediaObject
 
 
 UNSORTED_MEDIA_EXTENSIONS = frozenset({".lrf"})
-UNSORTED_SIDECAR_EXTENSIONS = frozenset({".scr", ".thm"})
+UNSORTED_SIDECAR_EXTENSIONS = frozenset({".lrv", ".scr", ".thm"})
 MAX_SERIALIZED_GPS_POINTS = 500
 
 
@@ -43,7 +43,7 @@ def file_record(
 ) -> dict[str, Any]:
     """Build the serialized report entry for one unsorted S3 object."""
     extension = Path(item.relative_path).suffix.lower()
-    role = _file_role(extension)
+    role = file_role(extension)
     record = {
         "key": item.key,
         "uri": f"s3://{bucket}/{item.key}",
@@ -51,7 +51,7 @@ def file_record(
         "file_name": Path(item.relative_path).name,
         "extension": extension,
         "role": role,
-        "media_kind": _media_kind(extension),
+        "media_kind": media_kind(extension),
         "size": item.size,
         "last_modified": item.last_modified,
         "etag": item.etag,
@@ -158,6 +158,7 @@ def add_embedded_gps_metadata(
     endpoint_url: str | None,
     max_points: int,
     max_files: int,
+    max_media_bytes: int,
     embedded_gps_loader: EmbeddedGpsLoader,
 ) -> None:
     """Attach embedded GPS metadata to up to ``max_files`` eligible media records."""
@@ -170,6 +171,18 @@ def add_embedded_gps_metadata(
             continue
         extension = str(item.get("extension") or "")
         if not media_supports_embedded_gps(extension):
+            continue
+        size = int(item.get("size") or 0)
+        if max_media_bytes > 0 and size > max_media_bytes:
+            item["embedded_gps_metadata"] = build_embedded_gps_summary(
+                [],
+                parsed=False,
+                reason=(
+                    "skipped embedded GPS extraction because media size exceeds "
+                    "max_embedded_gps_media_bytes"
+                ),
+            )
+            remaining -= 1
             continue
         points = embedded_gps_loader(
             bucket,
@@ -244,7 +257,7 @@ def _extraction_requirements(extension: str, role: str) -> list[dict[str, str]]:
                 "image EXIF/XMP metadata, capture time, GPS, camera model",
             )
         )
-    if extension in {".insv", ".lrv", ".lrf", ".mov", ".mp4"}:
+    if role == "media" and extension in {".insv", ".lrf", ".mov", ".mp4"}:
         requirements.extend(
             [
                 _extraction_requirement(
@@ -355,8 +368,10 @@ def _sample_gps_points(
     ]
 
 
-def _file_role(extension: str) -> str:
+def file_role(extension: str) -> str:
     """Classify an extension as media, sidecar, or other."""
+    if extension.lower() == ".lrv":
+        return "sidecar"
     return shared_file_role(
         extension,
         extra_media_extensions=UNSORTED_MEDIA_EXTENSIONS,
@@ -364,8 +379,10 @@ def _file_role(extension: str) -> str:
     )
 
 
-def _media_kind(extension: str) -> str:
+def media_kind(extension: str) -> str:
     """Map an extension to the broad media kind used in the intake report."""
+    if extension.lower() == ".lrv":
+        return "sidecar"
     return shared_media_kind(
         extension,
         extra_video_extensions=UNSORTED_MEDIA_EXTENSIONS,

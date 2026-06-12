@@ -3,15 +3,11 @@
 from __future__ import annotations
 
 import json
-import runpy
 from pathlib import Path
 
+import GIS.field_capture.i360_calibration as i360_calibration
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
-SCRIPT_GLOBALS = runpy.run_path(
-    str(REPO_ROOT / "GIS" / "field_capture" / "analyze_drone_schedule_inputs.py")
-)
-parse_i360_duration_dumps = SCRIPT_GLOBALS["parse_i360_duration_dumps"]
+parse_i360_duration_dumps = i360_calibration.parse_i360_duration_dumps
 
 
 def test_parse_i360_duration_dumps_uses_filename_only(tmp_path: Path) -> None:
@@ -34,6 +30,6 @@ def test_parse_i360_duration_dumps_uses_filename_only(tmp_path: Path) -> None:
         encoding="utf-8",
     )
 
-    parse_i360_duration_dumps.__globals__["I360_METADATA_DUMPS"] = dump_dir
+    i360_calibration.I360_METADATA_DUMPS = dump_dir
 
     assert parse_i360_duration_dumps() == {"VID_20260107_120100_00_022.insv": 1060.25}

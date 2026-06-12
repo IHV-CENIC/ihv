@@ -17,9 +17,11 @@ from map.ingestion.s3_scanner import (
 from map.ingestion.sorted_paths import dataset_metadata_from_sorted_set
 from map.ingestion.stac import (
     CatalogSearchQuery,
+    search_feature_collection,
+)
+from map.ingestion.stac_serialization import (
     dataset_to_stac_item,
     initial_stac_collections,
-    search_feature_collection,
     stac_collection_id,
 )
 from map.ingestion.store import CatalogStore
@@ -149,6 +151,8 @@ def register_sorted_media_scan(
     selected_sets = scan.sets[:max_sets] if max_sets is not None else scan.sets
     registered: list[str] = []
     review_needed: list[str] = []
+    duplicate_skipped: list[str] = []
+    existing_by_source_path = _existing_datasets_by_source_path(store)
     for media_set in selected_sets:
         classification = classify_sorted_media_set(media_set)
         metadata = dataset_metadata_from_sorted_set(
@@ -156,12 +160,31 @@ def register_sorted_media_scan(
             asset_class=classification.asset_class,
             modality=classification.modality,
         )
+        source_identity = _source_identity(metadata)
+        existing = existing_by_source_path.get(source_identity)
+        if existing is not None:
+            duplicate_skipped.append(existing.dataset_id)
+            store.write_event(
+                "dataset_duplicate_skipped",
+                existing.dataset_id,
+                {
+                    "dataset_id": existing.dataset_id,
+                    "source_identity": source_identity,
+                    "incoming_set_prefix": media_set.set_prefix,
+                    "reason": "source identity already registered",
+                },
+                record_type="dataset",
+                record_id=existing.dataset_id,
+            )
+            continue
         metadata["classification_confidence"] = classification.confidence
         if classification.confidence == "needs_review":
             _append_review_notes(metadata, classification.reasons)
             metadata["processing_state"] = "needs_review"
         record = register_dataset(metadata, store)
         registered.append(record.dataset_id)
+        if source_identity:
+            existing_by_source_path[source_identity] = record
         if record.processing_state == "needs_review":
             review_needed.append(record.dataset_id)
     return {
@@ -169,9 +192,28 @@ def register_sorted_media_scan(
         "selected_set_count": len(selected_sets),
         "registered_count": len(registered),
         "review_needed_count": len(review_needed),
+        "duplicate_skipped_count": len(duplicate_skipped),
         "registered_dataset_ids": registered,
         "review_needed_dataset_ids": review_needed,
+        "duplicate_skipped_dataset_ids": duplicate_skipped,
     }
+
+
+def _existing_datasets_by_source_path(store: CatalogStore) -> dict[str, DatasetRecord]:
+    """Index already registered datasets by source path for duplicate detection."""
+
+    return {
+        source_identity: record
+        for record in store.list_datasets()
+        for source_identity in [_source_identity(record.data)]
+        if source_identity
+    }
+
+
+def _source_identity(metadata: Mapping[str, Any]) -> str:
+    """Return the stable source identity used to detect repeated registrations."""
+
+    return str(metadata.get("source_path") or metadata.get("storage_uri") or "").strip()
 
 
 def _write_stac_snapshot(store: CatalogStore, record: DatasetRecord) -> None:

@@ -98,3 +98,43 @@ def test_rclone_wrapper_skips_upload_on_success(tmp_path: Path) -> None:
     assert proc.returncode == 0
     assert proc.stdout == "ok\n"
     assert not rclone_log.exists()
+
+
+def test_rclone_wrapper_ignores_removed_job_name_alias(tmp_path: Path) -> None:
+    """Use POD_NAME instead of the removed JOB_NAME compatibility alias."""
+
+    wrapper = REPO_ROOT / "scripts" / "run_with_rclone_failure_logging.sh"
+    fake_bin = tmp_path / "bin"
+    fake_bin.mkdir()
+    rclone_log = tmp_path / "rclone.log"
+
+    write_executable(
+        fake_bin / "rclone",
+        "#!/bin/sh\n"
+        "printf '%s\\n' \"$*\" >>\"$RCLONE_LOG\"\n",
+    )
+
+    env = os.environ.copy()
+    env.update(
+        {
+            "AWS_ACCESS_KEY_ID": "demo-access",
+            "AWS_SECRET_ACCESS_KEY": "demo-secret",
+            "JOB_NAME": "removed-alias",
+            "POD_NAME": "demo-pod",
+            "RCLONE_LOG": str(rclone_log),
+            "PATH": f"{fake_bin}:{env.get('PATH', '')}",
+        }
+    )
+
+    proc = subprocess.run(
+        ["sh", str(wrapper), "sh", "-lc", "exit 3"],
+        check=False,
+        capture_output=True,
+        text=True,
+        env=env,
+    )
+
+    assert proc.returncode == 3
+    assert "failurelogs:ihv-cenic/_logs/job/ihv-cenic/demo-pod/" in rclone_log.read_text(
+        encoding="utf-8"
+    )

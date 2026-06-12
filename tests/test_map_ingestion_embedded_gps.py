@@ -5,6 +5,7 @@ from __future__ import annotations
 import subprocess
 from pathlib import Path
 
+import ihv_sorter.gps_exiftool as sorter_gps_exiftool
 from map.ingestion.embedded_gps import (
     extract_local_embedded_gps_points,
     parse_exiftool_gps_output,
@@ -67,6 +68,46 @@ def test_extract_local_embedded_gps_points_uses_video_track_flag(tmp_path: Path)
         "-GPSLongitude",
         "-p",
     ]
+
+
+def test_extract_local_embedded_gps_points_delegates_to_sorter_exiftool(
+    tmp_path: Path,
+    monkeypatch,
+) -> None:
+    """Map ingestion should reuse the sorter ExifTool GPS parser when available."""
+
+    media_path = tmp_path / "LRV_20260107_120100_01_022.lrv"
+    media_path.write_text("placeholder", encoding="utf-8")
+    seen: dict[str, object] = {}
+
+    def fake_exiftool_points(
+        exiftool_cmd: str,
+        media_file: Path,
+        sample_every: int,
+        max_points: int,
+    ) -> list[tuple[float, float]]:
+        seen["exiftool_cmd"] = exiftool_cmd
+        seen["media_file"] = media_file
+        seen["sample_every"] = sample_every
+        seen["max_points"] = max_points
+        return [(-122.4001, 38.5001)]
+
+    monkeypatch.setattr(sorter_gps_exiftool, "exiftool_points", fake_exiftool_points)
+
+    points = extract_local_embedded_gps_points(
+        media_path,
+        exiftool_cmd="sorter-exiftool",
+        sample_every=7,
+        max_points=12,
+    )
+
+    assert points == [(-122.4001, 38.5001)]
+    assert seen == {
+        "exiftool_cmd": "sorter-exiftool",
+        "media_file": media_path,
+        "sample_every": 7,
+        "max_points": 12,
+    }
 
 
 def test_extract_local_embedded_gps_points_handles_missing_exiftool(

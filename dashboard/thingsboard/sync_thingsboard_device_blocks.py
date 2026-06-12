@@ -10,22 +10,20 @@ from typing import Any
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
-if __package__ in {None, ""}:
-    sys.path.insert(0, str(REPO_ROOT))
 
 from scripts.json_helpers import load_json_object
-from scripts.thingsboard_device_block_sync_plan import (
+from dashboard.thingsboard.thingsboard_device_block_sync_plan import (
     build_device_entity_payload,
     collect_updates,
 )
-from scripts.thingsboard_inventory import api_request
-from scripts.thingsboard_telemetry_keys import (
+from dashboard.thingsboard.thingsboard_inventory import api_request
+from dashboard.thingsboard.thingsboard_telemetry_keys import (
     device_id,
     device_name,
     load_device_info_session as shared_load_device_info_session,
 )
 
+REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_MAPPING_PATH = REPO_ROOT / "dashboard" / "device_block_map.json"
 DEFAULT_CONFIG_PATH = REPO_ROOT / "dashboard" / "thingsboard-credentials.secret.yaml"
 

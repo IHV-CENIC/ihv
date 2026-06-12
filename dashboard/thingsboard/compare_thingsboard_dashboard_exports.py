@@ -9,10 +9,10 @@ from pathlib import Path
 from typing import Any
 
 if __package__ in {None, ""}:
-    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from scripts.json_helpers import load_json_object, write_json
-from scripts.thingsboard_import_dashboard import REPO_CONTROLLED_FIELDS
+from dashboard.thingsboard.thingsboard_import_dashboard import REPO_CONTROLLED_FIELDS
 
 
 def repo_controlled_view(payload: dict[str, Any]) -> dict[str, Any]:

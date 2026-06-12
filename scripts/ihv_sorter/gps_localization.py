@@ -18,7 +18,7 @@ from ihv_sorter.gps_sidecar import (
 )
 from ihv_sorter.gps_parsing import parse_points_file
 from ihv_sorter.models import S3Context
-from ihv_sorter.runtime import aws_cli_base_cmd
+from ihv_sorter.runtime_s3 import aws_cli_base_cmd
 from ihv.subprocess_helpers import run_text_command
 
 S3_DOWNLOAD_ATTEMPTS = 5

@@ -5,13 +5,15 @@ from __future__ import annotations
 import copy
 from typing import Any
 
-from scripts.thingsboard_dashboard_helpers import main_layout_from_dashboard
-from scripts.thingsboard_soil_block_dashboard_generation import (
+from dashboard.thingsboard.thingsboard_dashboard_helpers import main_layout_from_dashboard
+from dashboard.thingsboard.thingsboard_soil_block_dashboard_generation import (
     WidgetEntry,
     merged_datasources,
     widget_id_for_block,
 )
-from scripts.thingsboard_soil_dashboard_helpers import member_blocks_for_widget_group
+from dashboard.thingsboard.thingsboard_soil_dashboard_helpers import (
+    member_blocks_for_widget_group,
+)
 
 WIDGET_WIDTH = 24
 WIDGET_HEIGHT = 5
@@ -76,10 +78,10 @@ def existing_widget_id_for_group(
 def preferred_widget_size(existing_dashboard: dict[str, Any] | None) -> tuple[int, int]:
     """Return the preferred widget size from an existing dashboard when available.
 
-    Delegates to :func:`scripts.thingsboard_dashboard_helpers.preferred_widget_size`
+    Delegates to the dashboard helper preferred-size function
     and falls back to the module-level ``WIDGET_WIDTH``/``WIDGET_HEIGHT`` defaults.
     """
-    from scripts.thingsboard_dashboard_helpers import (
+    from dashboard.thingsboard.thingsboard_dashboard_helpers import (
         preferred_widget_size as dashboard_preferred_widget_size,
     )
 

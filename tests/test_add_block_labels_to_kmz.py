@@ -7,14 +7,14 @@ import xml.etree.ElementTree as ET
 import zipfile
 from pathlib import Path
 
-from scripts.kmz_label_rendering import (
+from GIS.kmz.kmz_label_rendering import (
     LABEL_FOLDER_NAME,
     extract_manual_point_overrides,
 )
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-SCRIPT_GLOBALS = runpy.run_path(str(REPO_ROOT / "scripts" / "add_block_labels_to_kmz.py"))
+SCRIPT_GLOBALS = runpy.run_path(str(REPO_ROOT / "GIS" / "kmz" / "add_block_labels_to_kmz.py"))
 
 DEFAULT_INPUT = SCRIPT_GLOBALS["DEFAULT_INPUT"]
 update_kmz = SCRIPT_GLOBALS["update_kmz"]

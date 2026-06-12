@@ -5,37 +5,33 @@ from __future__ import annotations
 
 import argparse
 import copy
-import sys
 from pathlib import Path
 from typing import Any
 
-if __package__ in {None, ""}:
-    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-
 from scripts.json_helpers import load_json_object, write_json
-from scripts.thingsboard_dashboard_helpers import main_layout_from_dashboard
-from scripts.thingsboard_soil_block_dashboard_generation import (
+from dashboard.thingsboard.thingsboard_dashboard_helpers import main_layout_from_dashboard
+from dashboard.thingsboard.thingsboard_soil_block_dashboard_generation import (
     is_supported_soil_entry,
     ordered_widget_groups,
     quad_entries,
     widget_entries,
     widget_id_for_block,
 )
-from scripts.thingsboard_soil_block_dashboard_layout import (
+from dashboard.thingsboard.thingsboard_soil_block_dashboard_layout import (
     configured_widget,
     existing_widget_id_for_group,
     existing_widget_maps,
     layout_payload,
     preferred_widget_size,
 )
-from scripts.thingsboard_soil_dashboard_helpers import (
+from dashboard.thingsboard.thingsboard_soil_dashboard_helpers import (
     label_without_block,  # noqa: F401 — re-exported for test introspection via runpy
     member_blocks_for_widget_group,  # noqa: F401 — re-exported for test introspection via runpy
     widget_group_for_block,
 )
 
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
+REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_TEMPLATE = REPO_ROOT / "dashboard" / "thingsboard" / "soil_sensors_live.json"
 DEFAULT_TELEMETRY = (
     REPO_ROOT / "dashboard" / "thingsboard" / "thingsboard_telemetry_keys.json"

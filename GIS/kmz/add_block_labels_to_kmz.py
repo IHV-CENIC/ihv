@@ -9,23 +9,18 @@ recomputing interior label positions from the polygon geometry and honoring any 
 from __future__ import annotations
 
 import argparse
-import sys
 import xml.etree.ElementTree as ET
 import zipfile
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
-if __package__ in {None, ""}:
-    sys.path.insert(0, str(REPO_ROOT))
-
 if TYPE_CHECKING:
-    from kmz.kmz_label_rendering import LabelEntry
+    from GIS.kmz.kmz_label_rendering import LabelEntry
 
-from scripts.text_normalization import normalize_text
+from GIS.scripts.text_normalization import normalize_text
 
-from kmz.kmz_io import rewrite_kmz_doc
-from kmz.kmz_label_geometry import (
+from GIS.kmz.kmz_io import rewrite_kmz_doc
+from GIS.kmz.kmz_label_geometry import (
     best_interior_point,
     line_endpoints_within_polygon,
     major_axis_unit,
@@ -34,7 +29,7 @@ from kmz.kmz_label_geometry import (
     polygon_centroid,
     polygon_signed_area,
 )
-from kmz.kmz_label_rendering import (
+from GIS.kmz.kmz_label_rendering import (
     DEFAULT_LABEL_SCALE,
     KML_NS,
     SMALL_LABEL_SCALE,
@@ -47,8 +42,10 @@ from kmz.kmz_label_rendering import (
     remove_existing_label_folder,
 )
 
-DEFAULT_INPUT = REPO_ROOT / "GIS" / "IHV 2026-05-26.kmz"
-DEFAULT_OUTPUT = REPO_ROOT / "GIS" / "IHV 2026-05-26.kmz"
+GIS_ROOT = Path(__file__).resolve().parents[1]
+REPO_ROOT = GIS_ROOT.parent
+DEFAULT_INPUT = GIS_ROOT / "IHV 2026-05-26.kmz"
+DEFAULT_OUTPUT = GIS_ROOT / "IHV 2026-05-26.kmz"
 
 BLOCK_TEXT_OVERRIDES: dict[str, str] = {}
 BLOCK_SCALE_OVERRIDES = {

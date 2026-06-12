@@ -3,10 +3,11 @@
 Python package for routing unsorted field media into vineyard-block destinations and producing
 human-readable plus machine-readable scan reports.
 
-This is the legacy standalone sorter path. Keep it operational while the enhanced map ingestion
-workflow is being built, but put new map-domain parsing, sorting, classification, GPS/GIS
-assignment, and review rules under `map.ingestion`. As those modules mature, this sorter should
-call the map-owned APIs or be retired in favor of the Dagster-backed map workflow.
+This is the standalone sorter path for operational unsorted-media runs. Keep it operational while
+the enhanced map ingestion workflow is being built, but put new map-domain parsing, sorting,
+classification, GPS/GIS assignment, and review rules under `map.ingestion`. As those modules
+mature, this sorter should call the map-owned APIs or be retired in favor of the Dagster-backed
+map workflow.
 
 The cluster entrypoint remains
 [../trigger_sort_unsorted_job.sh](../trigger_sort_unsorted_job.sh). The Python CLI entrypoint
@@ -155,6 +156,7 @@ README into an API reference.
 Focused coverage lives in:
 
 - `tests/test_gps_seam_detection.py`
+- `tests/test_gps_exiftool.py`
 - `tests/test_gps_sidecar.py`
 - `tests/test_sorter_reporting.py`
 - `tests/test_sorter_reporting_paths.py`
@@ -164,6 +166,7 @@ Run the focused suite with:
 
 ```bash
 ./.venv/bin/python -m pytest tests/test_gps_seam_detection.py \
+  tests/test_gps_exiftool.py \
   tests/test_gps_sidecar.py \
   tests/test_sorter_reporting.py \
   tests/test_sorter_reporting_paths.py \

@@ -13,6 +13,7 @@ from typing import Any
 
 from ihv_sorter import reporting as REPORTING_TEXT
 from ihv_sorter.field_extraction import as_dict, text_field
+from ihv_sorter.set_reuse import count_reused_set_reports
 
 
 def write_progress_update(
@@ -249,6 +250,7 @@ def build_json_report_payload(
     Returns:
         A serializable JSON payload.
     """
+    reused_sets = count_reused_set_reports(set_reports)
     payload: dict[str, Any] = {
         "schema_version": 3,
         "generated_at": dt.datetime.now(dt.timezone.utc).isoformat(),
@@ -265,8 +267,8 @@ def build_json_report_payload(
         "processing_summary": {
             "total_sets": len(set_reports),
             "handled_sets": processed_sets,
-            "fresh_sets": max(0, processed_sets - count_reused_set_reports(set_reports)),
-            "reused_sets": count_reused_set_reports(set_reports),
+            "fresh_sets": max(0, processed_sets - reused_sets),
+            "reused_sets": reused_sets,
         },
     }
     if source.get("mode") == "s3":
@@ -290,17 +292,11 @@ def write_json_report(report_path: Path, payload: dict[str, Any]) -> None:
         handle.write("\n")
 
 
-def count_reused_set_reports(set_reports: list[dict[str, Any]]) -> int:
-    """Count set reports copied from a previous sorter JSON payload."""
-    return sum(1 for report in set_reports if report.get("reused_from_previous_report"))
-
-
 __all__ = [
     "append_change_summary",
     "append_report_set",
     "build_json_report_payload",
     "collect_discrepancy_notes",
-    "count_reused_set_reports",
     "previous_generated_at_from_report",
     "write_json_report",
     "write_progress_update",

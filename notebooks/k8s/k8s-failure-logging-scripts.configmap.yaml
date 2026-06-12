@@ -792,7 +792,7 @@ data:
     	local default_name="$3"
     	local resource_type resource_name
     	resource_type="${LOG_CAPTURE_RESOURCE_TYPE:-${RESOURCE_TYPE:-}}"
-    	resource_name="${LOG_CAPTURE_RESOURCE_NAME:-${JOB_NAME:-}}"
+    	resource_name="${LOG_CAPTURE_RESOURCE_NAME:-${RESOURCE_NAME:-}}"
 
     	if [[ -z "${resource_type}" || -z "${resource_name}" ]]; then
     		if [[ -n "${POD_NAME:-}" ]] && command -v kubectl >/dev/null 2>&1; then
@@ -874,7 +874,6 @@ data:
     #   PERSIST_LOG_TAIL       Tail size to pass to the capture helper (default: 2000).
     #   RESOURCE_TYPE          Optional explicit target resource type.
     #   RESOURCE_NAME          Optional explicit target resource name.
-    #   JOB_NAME               Legacy alias for RESOURCE_NAME.
     #   POD_NAMESPACE          Namespace override.
     #   NAMESPACE              Fallback namespace override.
     #   K8S_NAMESPACE          Fallback namespace override.
@@ -906,7 +905,7 @@ data:
     persist_logs_helper="${PERSIST_K8S_LOGS_HELPER:-${HERE}/persist_k8s_failure_logs.sh}"
     persist_log_tail="${PERSIST_LOG_TAIL:-2000}"
     resource_type="${RESOURCE_TYPE:-}"
-    resource_name="${RESOURCE_NAME:-${JOB_NAME:-}}"
+    resource_name="${RESOURCE_NAME:-}"
 
     if [[ -z "${resource_type}" || -z "${resource_name}" ]]; then
         IFS=$'\t' read -r default_type default_name <<<"$(resolve_failure_log_target "${namespace}" pod "${POD_NAME:-$(hostname)}")"
@@ -987,7 +986,6 @@ data:
         resource_type = os.environ.get("RESOURCE_TYPE") or "pod"
         resource_name = (
             os.environ.get("RESOURCE_NAME")
-            or os.environ.get("JOB_NAME")
             or os.environ.get("POD_NAME")
             or "unknown"
         )
@@ -1213,7 +1211,7 @@ data:
 
     namespace="${POD_NAMESPACE:-${NAMESPACE:-${K8S_NAMESPACE:-ihv-cenic}}}"
     resource_type="${RESOURCE_TYPE:-job}"
-    resource_name="${RESOURCE_NAME:-${JOB_NAME:-${POD_NAME:-unknown}}}"
+    resource_name="${RESOURCE_NAME:-${POD_NAME:-unknown}}"
     bucket="${LOG_S3_BUCKET:-ihv-cenic}"
     prefix="$(printf '%s' "${LOG_S3_PREFIX:-_logs}" | sed 's#^/*##; s#/*$##')"
     timestamp="$(date -u +%Y%m%dT%H%M%SZ)"

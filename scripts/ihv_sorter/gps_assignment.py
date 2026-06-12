@@ -16,10 +16,12 @@ from ihv_sorter.kml_blocks import (
     nearest_block_across_points,
     nearest_block_for_point,
 )
-from ihv_sorter.gps_parsing import aligned_point_indices, sample_points_at_percent_intervals
-from ihv_sorter.gps_sidecar import (
+from ihv_sorter.gps_exiftool import (
     VIDEO_EXTS,
     exiftool_points,
+)
+from ihv_sorter.gps_parsing import aligned_point_indices, sample_points_at_percent_intervals
+from ihv_sorter.gps_sidecar import (
     extract_sidecar_points_with_diagnostics,
 )
 from ihv_sorter.models import FileAssignment, S3Context

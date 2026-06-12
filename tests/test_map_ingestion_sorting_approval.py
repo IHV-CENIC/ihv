@@ -1,0 +1,177 @@
+"""Tests for sorting approval and rollback manifest generation."""
+
+from __future__ import annotations
+
+import json
+
+from map.ingestion.sorting_approval import (
+    build_sorting_approval_plan,
+    build_sorting_rollback_plan,
+    write_sorting_approval_workflow,
+)
+
+
+def intake_report() -> dict[str, object]:
+    """Return a compact unsorted-intake report with one ready and one review set."""
+
+    return {
+        "schema_version": 1,
+        "source": {
+            "bucket": "ihv-cenic",
+            "prefix": "IHV_UPLOAD/_unsorted",
+            "uri": "s3://ihv-cenic/IHV_UPLOAD/_unsorted/",
+        },
+        "sets": [
+            {
+                "set_id": "m3m-2026-03-25-dji-001",
+                "bucket": "ihv-cenic",
+                "relative_set_path": "M3M/DJI_202603251450_001",
+                "object_count": 2,
+                "total_size": 30,
+                "sorting_candidate": {
+                    "status": "ready",
+                    "destination_prefix": (
+                        "IHV_UPLOAD/_sorted_data/BLOCKS/H4/2026-03-25/"
+                        "m3m/DJI_202603251450_001/"
+                    ),
+                    "destination_uri": (
+                        "s3://ihv-cenic/IHV_UPLOAD/_sorted_data/BLOCKS/H4/"
+                        "2026-03-25/m3m/DJI_202603251450_001/"
+                    ),
+                    "block_id": "H4",
+                    "capture_date": "2026-03-25",
+                    "source": "m3m",
+                    "set_name": "DJI_202603251450_001",
+                    "reasons": [],
+                },
+                "files": [
+                    {
+                        "key": (
+                            "IHV_UPLOAD/_unsorted/M3M/DJI_202603251450_001/"
+                            "DJI_20260325150238_0001_D.JPG"
+                        ),
+                        "uri": (
+                            "s3://ihv-cenic/IHV_UPLOAD/_unsorted/M3M/"
+                            "DJI_202603251450_001/DJI_20260325150238_0001_D.JPG"
+                        ),
+                        "relative_path": (
+                            "M3M/DJI_202603251450_001/"
+                            "DJI_20260325150238_0001_D.JPG"
+                        ),
+                        "file_name": "DJI_20260325150238_0001_D.JPG",
+                        "size": 20,
+                        "etag": "etag-jpg",
+                    },
+                    {
+                        "key": (
+                            "IHV_UPLOAD/_unsorted/M3M/DJI_202603251450_001/"
+                            "DJI_20260325150238_0001_F_point0.SRT"
+                        ),
+                        "uri": (
+                            "s3://ihv-cenic/IHV_UPLOAD/_unsorted/M3M/"
+                            "DJI_202603251450_001/DJI_20260325150238_0001_F_point0.SRT"
+                        ),
+                        "relative_path": (
+                            "M3M/DJI_202603251450_001/"
+                            "DJI_20260325150238_0001_F_point0.SRT"
+                        ),
+                        "file_name": "DJI_20260325150238_0001_F_point0.SRT",
+                        "size": 10,
+                        "etag": "etag-srt",
+                    },
+                ],
+            },
+            {
+                "set_id": "i360-2026-01-07-vid-022",
+                "relative_set_path": "I360/DCIM/Camera01/20260107_120100_022",
+                "sorting_candidate": {
+                    "status": "needs_review",
+                    "reasons": ["no GPS sidecar or embedded media points were parsed"],
+                },
+                "files": [],
+            },
+        ],
+    }
+
+
+def test_sorting_approval_plan_defaults_ready_sets_to_pending() -> None:
+    """Ready sorting candidates still require explicit operator approval."""
+
+    plan = build_sorting_approval_plan(
+        intake_report(),
+        report_uri="/reports/unsorted-media-intake-full.json",
+        generated_at="2026-06-11T12:00:00+00:00",
+    )
+
+    assert plan["summary"] == {
+        "approved_candidate_count": 0,
+        "approved_object_count": 0,
+        "pending_candidate_count": 1,
+        "ready_candidate_count": 1,
+        "skipped_set_count": 1,
+    }
+    candidate = plan["approval_candidates"][0]
+    assert candidate["approval"] == {
+        "approved_at": None,
+        "approved_by": None,
+        "status": "pending",
+    }
+    assert candidate["copy_operations"][0]["destination_key"] == (
+        "IHV_UPLOAD/_sorted_data/BLOCKS/H4/2026-03-25/m3m/"
+        "DJI_202603251450_001/DJI_20260325150238_0001_D.JPG"
+    )
+    assert plan["skipped_sets"] == [
+        {
+            "set_id": "i360-2026-01-07-vid-022",
+            "relative_set_path": "I360/DCIM/Camera01/20260107_120100_022",
+            "sorting_status": "needs_review",
+            "reasons": ["no GPS sidecar or embedded media points were parsed"],
+        }
+    ]
+
+
+def test_sorting_rollback_plan_includes_only_approved_copy_operations() -> None:
+    """Rollback manifests delete approved destination copies without touching sources."""
+
+    approval = build_sorting_approval_plan(
+        intake_report(),
+        approved_set_ids=["m3m-2026-03-25-dji-001"],
+        approved_by="operator@example.com",
+        generated_at="2026-06-11T12:00:00+00:00",
+    )
+    rollback = build_sorting_rollback_plan(
+        approval,
+        generated_at="2026-06-11T12:05:00+00:00",
+    )
+
+    assert approval["summary"]["approved_object_count"] == 2
+    assert rollback["summary"] == {
+        "approved_candidate_count": 1,
+        "rollback_operation_count": 2,
+    }
+    assert rollback["safety"]["delete_source_objects"] is False
+    assert rollback["rollback_operations"][0]["action"] == "delete_destination_copy"
+    assert rollback["rollback_operations"][0]["source_etag"] == "etag-jpg"
+
+
+def test_write_sorting_approval_workflow(tmp_path) -> None:
+    """The CLI helper writes both approval and rollback JSON files."""
+
+    report_path = tmp_path / "report.json"
+    approval_path = tmp_path / "approval.json"
+    rollback_path = tmp_path / "rollback.json"
+    report_path.write_text(json.dumps(intake_report()), encoding="utf-8")
+
+    result = write_sorting_approval_workflow(
+        report_path,
+        approval_path,
+        rollback_path,
+        approved_set_ids=["m3m-2026-03-25-dji-001"],
+        approved_by="operator@example.com",
+    )
+
+    approval = json.loads(approval_path.read_text(encoding="utf-8"))
+    rollback = json.loads(rollback_path.read_text(encoding="utf-8"))
+    assert result["approval_output"] == str(approval_path)
+    assert approval["approval_candidates"][0]["approval"]["status"] == "approved"
+    assert rollback["summary"]["rollback_operation_count"] == 2

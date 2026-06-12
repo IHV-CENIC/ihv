@@ -7,10 +7,10 @@ import re
 from pathlib import Path
 from typing import Any
 
-from scripts.se0x_names import normalize_kmz_name
-from scripts.text_normalization import normalize_text
+from GIS.scripts.se0x_names import normalize_kmz_name
+from GIS.scripts.text_normalization import normalize_text
 
-from kmz.kml_text_helpers import (
+from GIS.kmz.kml_text_helpers import (
     clean_fix_value,
     description_lines,
     extract_description_euid,

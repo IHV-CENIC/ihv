@@ -10,7 +10,7 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 SCRIPT_GLOBALS = runpy.run_path(
-    str(REPO_ROOT / "scripts" / "reorganize_kmz_presentation.py")
+    str(REPO_ROOT / "GIS" / "kmz" / "reorganize_kmz_presentation.py")
 )
 
 BRIGHT_GREEN = SCRIPT_GLOBALS["BRIGHT_GREEN"]

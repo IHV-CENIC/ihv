@@ -13,13 +13,10 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
-if __package__ in {None, ""}:
-    sys.path.insert(0, str(REPO_ROOT))
 
 from scripts.config_loading import build_ssl_context
 from scripts.config_placeholders import is_placeholder
-from scripts.influxdb_common import (
+from dashboard.influxdb.influxdb_common import (
     api_flux_query,
     build_auth_headers,
     load_config,

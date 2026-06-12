@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any, Iterable, Mapping
 
-from map.ingestion.bbox_helpers import normalize_bbox as _normalize_bbox
+from map.ingestion import bbox_helpers
 from map.ingestion.contracts import DatasetRecord
 
 STAC_VERSION = "1.0.0"
@@ -51,7 +51,7 @@ def dataset_to_stac_item(
 ) -> dict[str, Any]:
     """Convert a validated dataset record to a STAC Item-like feature."""
     data = record.to_dict()
-    bbox = _normalize_bbox(data.get("bbox"))
+    bbox = bbox_helpers.normalize_bbox(data.get("bbox"))
     properties = {
         "datetime": _single_datetime(data),
         "start_datetime": data["capture_start"],

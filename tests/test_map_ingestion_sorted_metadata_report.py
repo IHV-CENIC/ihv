@@ -11,7 +11,51 @@ from map.ingestion.dagster_defs import _sorted_media_metadata_preview
 from map.ingestion.metadata_report import (
     MetadataReportOptions,
     build_sorted_media_metadata_report,
+    load_s3_text_object,
 )
+from map.ingestion import metadata_report as metadata_report_module
+
+
+def test_load_s3_text_object_uses_configured_aws_cli(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Allow sidecar text loading to use the same AWS CLI path as inventory scans."""
+
+    commands: list[list[str]] = []
+    monkeypatch.setenv("MAP_AWS_CLI", "/dagster-home/venv/bin/aws")
+
+    class FakeProc:
+        returncode = 0
+        stdout = b"sidecar text"
+
+    def fake_run(command: list[str], **kwargs: object) -> FakeProc:
+        commands.append(command)
+        assert kwargs["check"] is False
+        assert kwargs["capture_output"] is True
+        return FakeProc()
+
+    monkeypatch.setattr(metadata_report_module.subprocess, "run", fake_run)
+
+    assert (
+        load_s3_text_object(
+            "ihv-cenic",
+            "IHV_UPLOAD/_unsorted/set/file.MRK",
+            "https://s3-west.nrp-nautilus.io",
+            64_000,
+        )
+        == "sidecar text"
+    )
+    assert commands == [
+        [
+            "/dagster-home/venv/bin/aws",
+            "--endpoint-url",
+            "https://s3-west.nrp-nautilus.io",
+            "s3",
+            "cp",
+            "s3://ihv-cenic/IHV_UPLOAD/_unsorted/set/file.MRK",
+            "-",
+        ]
+    ]
 
 
 def test_build_sorted_media_metadata_report_links_sidecars() -> None:
@@ -72,6 +116,15 @@ def test_build_sorted_media_metadata_report_links_sidecars() -> None:
     files = {item["file_name"]: item for item in report["files"]}
     assert report["summary"]["file_count"] == 3
     assert report["summary"]["by_role"] == {"media": 2, "sidecar": 1}
+    assert report["summary"]["set_validation"] == {
+        "by_finding_category": {},
+        "by_priority": {},
+        "ready_set_count": 1,
+        "review_needed_set_count": 0,
+        "set_count": 1,
+    }
+    assert report["set_validation"]["sets"][0]["status"] == "ready"
+    assert report["set_validation"]["sets"][0]["asset_class"] == "drone_multispectral"
     assert files["DJI_20251003120455_0383_D.JPG"]["sidecar_keys"] == [
         "IHV_UPLOAD/_sorted_data/BLOCKS/CREEK/2025-10-03/m3m/"
         "DJI_001/DJI_20251003120455_0383_D.SRT"
@@ -97,6 +150,46 @@ def test_build_sorted_media_metadata_report_links_sidecars() -> None:
         "parsed": True,
         "srt_timing_count": 1,
     }
+
+
+def test_build_sorted_media_metadata_report_flags_review_needed_sets() -> None:
+    """Set-level validation identifies sorted groups with path or classification issues."""
+
+    def fake_lister(
+        bucket: str,
+        prefix: str,
+        endpoint_url: str | None,
+    ) -> list[dict[str, object]]:
+        return [
+            {
+                "Key": "IHV_UPLOAD/_sorted_data/BLOCKS/OFFICE/unknown/README.txt",
+                "Size": 10,
+                "LastModified": "2026-03-23T19:14:33+00:00",
+                "ETag": '"etag-1"',
+            },
+        ]
+
+    report = build_sorted_media_metadata_report(object_lister=fake_lister)
+
+    validation = report["set_validation"]
+    assert report["summary"]["set_validation"]["review_needed_set_count"] == 1
+    assert validation["by_finding_category"] == {
+        "classification": 1,
+        "path_metadata": 1,
+    }
+    assert validation["sets"][0]["status"] == "needs_review"
+    assert validation["sets"][0]["findings"] == [
+        {
+            "category": "path_metadata",
+            "message": "missing YYYY-MM-DD capture date in sorted path",
+            "priority": "high",
+        },
+        {
+            "category": "classification",
+            "message": "could not classify media set from source or sampled object names",
+            "priority": "high",
+        },
+    ]
 
 
 def test_cli_metadata_report_writes_output(
@@ -145,6 +238,12 @@ def test_sorted_media_metadata_preview_is_readable() -> None:
             "by_role": {"media": 2, "sidecar": 1},
             "file_count": 3,
             "media_sidecar_link_count": 1,
+            "set_validation": {
+                "by_finding_category": {"classification": 1},
+                "ready_set_count": 1,
+                "review_needed_set_count": 1,
+                "set_count": 2,
+            },
             "total_size": 1536,
         },
         "files": [
@@ -171,4 +270,7 @@ def test_sorted_media_metadata_preview_is_readable() -> None:
     assert "Files: 3" in preview
     assert "1.5 KiB" in preview
     assert "media: 2" in preview
+    assert "Set validation" in preview
+    assert "Needs review: 1" in preview
+    assert "classification: 1" in preview
     assert "Sample files" in preview

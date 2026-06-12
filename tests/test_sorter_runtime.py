@@ -6,16 +6,18 @@ from pathlib import Path
 
 import ihv_sorter.runtime as runtime
 from ihv_sorter.runtime import (
-    list_s3_objects,
     default_unsorted_root,
-    parse_s3_uri,
     resolve_exiftool_runtime,
+)
+from ihv_sorter.runtime_s3 import (
+    list_s3_objects,
+    parse_s3_uri,
     resolve_sorter_input_context,
 )
 
 
-def test_sorter_runtime_reexports_parse_s3_uri() -> None:
-    """Sorter runtime should keep exposing the shared S3 URI parser."""
+def test_runtime_s3_parse_s3_uri() -> None:
+    """Parse sorter S3 URIs through the dedicated S3 runtime module."""
 
     assert parse_s3_uri("s3://ihv-cenic/IHV_UPLOAD/_unsorted/") == (
         "ihv-cenic",

@@ -3,13 +3,15 @@
     "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!--
   LaunchAgent: com.ihv.map-port-forwards
-  Keeps local loopback access open to the map services in the ihv-cenic namespace.
+  Starts local loopback access to the map services in the ihv-cenic namespace when manually
+  requested.
 
   Install:
     map/macos/install.sh
 
   Manual load/unload:
     launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.ihv.map-port-forwards.plist
+    launchctl kickstart -k gui/$(id -u)/com.ihv.map-port-forwards
     launchctl bootout gui/$(id -u)/com.ihv.map-port-forwards
 -->
 <plist version="1.0">
@@ -23,7 +25,7 @@
     </array>
 
     <key>RunAtLoad</key>
-    <true/>
+    <false/>
 
     <key>KeepAlive</key>
     <dict>

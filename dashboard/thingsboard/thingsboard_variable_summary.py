@@ -7,9 +7,9 @@ from pathlib import Path
 from typing import Any
 
 if __package__ in {None, ""}:
-    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from scripts.thingsboard_inventory import dashboard_id_from_item
+from dashboard.thingsboard.thingsboard_inventory import dashboard_id_from_item
 
 
 def walk_json(value: Any) -> list[Any]:

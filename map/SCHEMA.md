@@ -35,9 +35,10 @@ shared sorter scripts. The intended ownership model is:
 - Generic infrastructure helpers that are not map-domain logic, such as JSON persistence,
   Kubernetes launch wrappers, S3 credential handling, or low-level storage utilities, may stay
   outside `map/`.
-- `scripts/ihv_sorter` is the legacy standalone sorter path. During migration, useful behavior
-  can be copied or adapted into `map.ingestion`, but new map-domain decisions should not be
-  added there as the primary implementation.
+- `scripts/ihv_sorter` remains the standalone operational sorter while the map pipeline is
+  validated. Use it as a comparison source for current behavior, but put new map-domain
+  decisions and reusable parsing, grouping, classification, prefix, and spatial-assignment
+  rules in `map.ingestion`.
 
 ## Core Dataset Record
 
@@ -81,8 +82,7 @@ Recommended fields:
 Every catalog mutation must preserve enough history to explain what changed, when it changed,
 and what previous state was overwritten.
 
-Local JSON catalog writes use two audit surfaces that mirror the intended live PostGIS/pgSTAC
-behavior:
+Local JSON catalog writes use two audit surfaces that mirror the live PostGIS/pgSTAC behavior:
 
 - `logs/ingestion_events.jsonl`: operational ingestion events for registration, processing,
   publishing, asset attachment, and review queue writes.
@@ -90,8 +90,9 @@ behavior:
   timestamped record history with `created_at`, `updated_at`, `source`, `record_type`,
   `record_id`, `action`, `previous_state`, and `new_state`.
 
-The live catalog writer should keep the same semantics when PostGIS and pgSTAC writes are
-enabled. If SQLAlchemy becomes the PostGIS write layer, use SQLAlchemy-Continuum or an
+The live catalog writer stores the same audit payload shape in `gis.map_catalog_audit` while
+upserting dataset/spatial rows in `gis.map_catalog_datasets` and STAC collections/items through
+pgSTAC. If SQLAlchemy becomes the PostGIS write layer, use SQLAlchemy-Continuum or an
 equivalent append-only version table instead of replacing this history with update-only rows.
 
 ## Spatial Asset Record
@@ -117,6 +118,41 @@ Recommended fields:
 - `assignment_confidence`: `high`, `medium`, `low`, or `needs_review`.
 - `assignment_evidence`: GPS sample counts, nearest-block distance, route segment, source
   report, or manual note.
+
+## Note / Observation Record
+
+Notes are first-class map records for field observations, operator corrections, and contextual
+events that need to be rediscovered by space, time, and text search.
+
+Required fields:
+
+- `note_id`: Stable note identifier.
+- `scope`: `point`, `area`, or `global`.
+- `text`: Human note text.
+- `observed_at`: ISO-8601 timestamp for when the observation applies.
+- `author`: Person, system, or import source that created the note.
+
+Spatial fields:
+
+- `geometry`: GeoJSON `Point` for `point` notes, `Polygon` or `MultiPolygon` for `area` notes,
+  and omitted or null for `global` notes.
+- `block_id`: Optional normalized vineyard block label.
+- `related_dataset_ids`: Dataset IDs for imagery, I360 captures, rasters, 3D assets, or
+  time-series records the note describes.
+- `related_sensor_ids`: Sensor IDs or serial numbers relevant to the observation.
+- `time_range`: Optional `{start_time, end_time}` object when the note applies to a window
+  rather than one instant.
+
+Search and attachment fields:
+
+- `media_uris`: Optional list of photo, video, audio, or document attachment URIs.
+- `category`: Optional operational category such as `irrigation`, `disease`, `canopy`,
+  `equipment`, `weather`, or `operator_review`.
+- `severity`: `info`, `low`, `medium`, `high`, or `critical`; defaults to `info`.
+- `tags`: Optional labels for filtering.
+- `search_text`: Normalized searchable text derived from note text, category, author, and
+  optional tags.
+- `created_at` / `updated_at`: Catalog timestamps for audit and synchronization.
 
 ## Sensor Record
 

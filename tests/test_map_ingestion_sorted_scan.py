@@ -129,6 +129,31 @@ def test_list_s3_objects_uses_configured_aws_cli(
     ]
 
 
+def test_list_s3_objects_uses_packaged_dagster_venv_aws(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Use the packaged Dagster image AWS CLI when no explicit path is configured."""
+
+    commands: list[list[str]] = []
+    monkeypatch.delenv("MAP_AWS_CLI", raising=False)
+    monkeypatch.delenv("DAGSTER_HOME", raising=False)
+    monkeypatch.delenv("VIRTUAL_ENV", raising=False)
+    monkeypatch.setattr(
+        s3_inventory_module.Path,
+        "exists",
+        lambda path: str(path) == "/opt/map-dagster-venv/bin/aws",
+    )
+
+    def fake_aws_cli_json(command: list[str]) -> dict[str, object]:
+        commands.append(command)
+        return {"Contents": [], "IsTruncated": False}
+
+    monkeypatch.setattr(s3_inventory_module, "_aws_cli_json", fake_aws_cli_json)
+
+    assert list_s3_objects("ihv-cenic", "IHV_UPLOAD/_unsorted") == []
+    assert commands[0][0] == "/opt/map-dagster-venv/bin/aws"
+
+
 def test_scan_sorted_media_groups_objects_by_parent_prefix() -> None:
     """Scan sorted S3 objects into parent-prefix groups for later dataset parsing."""
 

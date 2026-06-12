@@ -23,7 +23,7 @@ for search_path in (_REPO_ROOT, _PACKAGE_ROOT, _SCRIPT_DIR):
         sys.path.insert(0, search_path)
 
 
-def _load_sorter_helpers() -> tuple[Any, Any, Any, Any, Any]:
+def _load_sorter_helpers() -> tuple[Any, Any, Any, Any, Any, Any, Any]:
     """Import the split sorter modules used by the CLI entrypoint.
 
     Delaying these imports keeps the top-level script lightweight when callers only need the
@@ -31,22 +31,26 @@ def _load_sorter_helpers() -> tuple[Any, Any, Any, Any, Any]:
     assignment for the entrypoint body below.
 
     Returns:
-        A tuple containing the orchestration, report-writing, output-path, runtime, and
-        inventory helper modules used by :func:`main`.
+        A tuple containing the orchestration, report-writing, output-path, runtime, S3 runtime,
+        inventory, and set-reuse helper modules used by :func:`main`.
     """
 
     from scripts.ihv_sorter import orchestration as imported_orchestration
     from scripts.ihv_sorter import reporting_io as imported_reporting_io
     from scripts.ihv_sorter import reporting_paths as imported_reporting_paths
     from scripts.ihv_sorter import runtime as imported_runtime
+    from scripts.ihv_sorter import runtime_s3 as imported_runtime_s3
     from scripts.ihv_sorter import scan_inventory as imported_scan_inventory
+    from scripts.ihv_sorter import set_reuse as imported_set_reuse
 
     return (
         imported_orchestration,
         imported_reporting_io,
         imported_reporting_paths,
         imported_runtime,
+        imported_runtime_s3,
         imported_scan_inventory,
+        imported_set_reuse,
     )
 
 
@@ -55,7 +59,9 @@ def _load_sorter_helpers() -> tuple[Any, Any, Any, Any, Any]:
     REPORTING_IO,
     REPORTING_PATHS,
     RUNTIME,
+    RUNTIME_S3,
     SCAN_INVENTORY,
+    SET_REUSE,
 ) = _load_sorter_helpers()
 
 
@@ -68,7 +74,7 @@ def main() -> int:
 
     args = RUNTIME.parse_args()
 
-    input_context = RUNTIME.resolve_sorter_input_context(
+    input_context = RUNTIME_S3.resolve_sorter_input_context(
         args.unsorted_root,
         s3_endpoint_url=args.s3_endpoint_url,
     )
@@ -188,7 +194,7 @@ def main() -> int:
         print(f"WROTE {output_paths.report_text_path}")
         print(f"JSON {output_paths.json_report_path}")
         print(f"SETS {progress.processed_sets}")
-        print(f"REUSED {ORCHESTRATION.count_reused_set_reports(set_reports)}")
+        print(f"REUSED {SET_REUSE.count_reused_set_reports(set_reports)}")
         return 0
     except Exception as exc:
         try:

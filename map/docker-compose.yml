@@ -1,7 +1,7 @@
 services:
   postgis:
     image: postgis/postgis:18-3.6-alpine
-    restart: always
+    restart: "no"
     environment:
       POSTGRES_DB: ihv-cenic
       POSTGRES_USER: ihv-cenic
@@ -33,6 +33,7 @@ services:
 
   stac-api:
     image: ghcr.io/stac-utils/stac-fastapi-pgstac:6.2.2
+    restart: "no"
     depends_on:
       - postgis
     environment:

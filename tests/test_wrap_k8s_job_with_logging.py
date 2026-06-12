@@ -49,7 +49,8 @@ def test_wrap_k8s_job_with_logging_targets_explicit_workload(tmp_path: Path) -> 
 
     assert proc.returncode == 7
     assert helper_log.read_text(encoding="utf-8").splitlines() == [
-        "statefulset demo-sts demo-ns --reason wrapped command failed with exit code 7 --tail 2000"
+        "statefulset demo-sts demo-ns "
+        "--reason wrapped command failed with exit code 7 --tail 2000"
     ]
 
 
@@ -104,5 +105,48 @@ def test_wrap_k8s_job_with_logging_uses_current_job_when_available(
 
     assert proc.returncode == 9
     assert helper_log.read_text(encoding="utf-8").splitlines() == [
-        "job demo-job demo-ns --reason wrapped command failed with exit code 9 --tail 2000"
+        "job demo-job demo-ns "
+        "--reason wrapped command failed with exit code 9 --tail 2000"
+    ]
+
+
+def test_wrap_k8s_job_with_logging_ignores_removed_job_name_alias(
+    tmp_path: Path,
+) -> None:
+    """Do not treat JOB_NAME as a compatibility alias for RESOURCE_NAME."""
+    wrapper = REPO_ROOT / "scripts" / "wrap_k8s_job_with_logging.sh"
+    helper_log = tmp_path / "helper.log"
+    helper = tmp_path / "persist-helper.sh"
+
+    write_executable(
+        helper,
+        "#!/usr/bin/env bash\n"
+        "set -euo pipefail\n"
+        "printf '%s\\n' \"$*\" >>\"$HELPER_LOG\"\n",
+    )
+
+    env = os.environ.copy()
+    env.update(
+        {
+            "HELPER_LOG": str(helper_log),
+            "K8S_NAMESPACE": "demo-ns",
+            "JOB_NAME": "removed-alias",
+            "PERSIST_K8S_LOGS_HELPER": str(helper),
+            "POD_NAME": "demo-pod",
+            "PATH": env.get("PATH", ""),
+        }
+    )
+
+    proc = subprocess.run(
+        ["bash", str(wrapper), "bash", "-lc", "exit 5"],
+        check=False,
+        capture_output=True,
+        text=True,
+        env=env,
+    )
+
+    assert proc.returncode == 5
+    assert helper_log.read_text(encoding="utf-8").splitlines() == [
+        "pod demo-pod demo-ns "
+        "--reason wrapped command failed with exit code 5 --tail 2000"
     ]

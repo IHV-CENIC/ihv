@@ -8,7 +8,9 @@ from pathlib import Path
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-SCRIPT_GLOBALS = runpy.run_path(str(REPO_ROOT / "scripts" / "enrich_sensor_sheet.py"))
+SCRIPT_GLOBALS = runpy.run_path(
+    str(REPO_ROOT / "GIS" / "scripts" / "enrich_sensor_sheet_kmz.py")
+)
 
 expand_se0x_sensor_rows = SCRIPT_GLOBALS["expand_se0x_sensor_rows"]
 extract_fix_quality = SCRIPT_GLOBALS["extract_fix_quality"]

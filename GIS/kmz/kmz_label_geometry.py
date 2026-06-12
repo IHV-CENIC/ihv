@@ -5,7 +5,7 @@ from __future__ import annotations
 import math
 
 from scripts.ihv_sorter.kml_blocks import point_in_polygon, polygon_bounds
-from scripts.text_normalization import normalize_text
+from GIS.scripts.text_normalization import normalize_text
 
 
 def parse_coordinates_text(text: str | None) -> list[tuple[float, float]]:

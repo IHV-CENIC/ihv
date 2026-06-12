@@ -16,18 +16,15 @@ import xml.etree.ElementTree as ET
 import zipfile
 from pathlib import Path
 
+from GIS.kmz.kmz_io import rewrite_kmz_doc
+from GIS.scripts.text_normalization import normalize_text
+
 KML_NS_URI = "http://www.opengis.net/kml/2.2"
 KML_NS = {"kml": KML_NS_URI}
 KML = f"{{{KML_NS_URI}}}"
-
-REPO_ROOT = Path(__file__).resolve().parents[1]
-if __package__ in {None, ""}:
-    sys.path.insert(0, str(REPO_ROOT))
-
-from kmz.kmz_io import rewrite_kmz_doc
-from scripts.text_normalization import normalize_text
-
-DEFAULT_INPUT = REPO_ROOT / "GIS" / "IHV 2026-05-26.kmz"
+GIS_ROOT = Path(__file__).resolve().parents[1]
+REPO_ROOT = GIS_ROOT.parent
+DEFAULT_INPUT = GIS_ROOT / "IHV 2026-05-26.kmz"
 PHOTO_FOLDER_NAME = "Photos"
 MARKER_FOLDER_NAME = "Markers"
 FOLDER_SUFFIX_TO_TOP_LEVEL = {

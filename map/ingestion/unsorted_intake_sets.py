@@ -8,22 +8,15 @@ from typing import Any, Iterable, Mapping, Sequence
 
 from map.ingestion.grouping_helpers import group_items_by_key, latest_timestamp
 from map.ingestion.embedded_gps import EmbeddedGpsLoader
-from map.ingestion.metadata_report import SidecarLoader
+from map.ingestion.metadata_report_files import SidecarLoader
 from map.ingestion.s3_scanner import SortedMediaObject
 from map.ingestion.spatial_assignment import BlockPolygons, assign_points_to_block
-from map.ingestion.summary_helpers import sorted_string_counts
-from map.ingestion.unsorted_intake_metadata import (
-    add_embedded_gps_metadata as _add_embedded_gps_metadata,
-    classification as _classification,
-    date_from_filename_metadata as _date_from_filename_metadata,
-    embedded_gps_points as _embedded_gps_points,
-    embedded_gps_summary as _embedded_gps_summary,
-    file_record as _file_record,
-    required_extractor_packages as _required_extractor_packages,
-    required_tools as _required_tools,
-    sidecar_gps_points as _sidecar_gps_points,
-    sidecar_gps_summary as _sidecar_gps_summary,
+from map.ingestion.spatial_geometry import (
+    build_capture_geometry,
+    build_spatial_record_candidates,
 )
+from map.ingestion.summary_helpers import sorted_string_counts
+from map.ingestion import unsorted_intake_metadata
 
 REVIEW_BLOCK = "_review"
 UNKNOWN_DATE = "_unknown_date"
@@ -34,8 +27,16 @@ I360_CAPTURE_RE = re.compile(
     r"^(?:VID|LRV)_(?P<date>20\d{6})_(?P<time>\d{6})_\d{2}_(?P<seq>\d{3})"
 )
 
+__all__ = [
+    "build_set_records",
+    "build_sorting_candidate",
+    "group_path",
+    "is_intake_object",
+    "summarize_intake_sets",
+]
 
-def _set_records(
+
+def build_set_records(
     bucket: str,
     unsorted_prefix: str,
     objects: list[SortedMediaObject],
@@ -49,6 +50,8 @@ def _set_records(
     sidecar_loader: SidecarLoader,
     parse_embedded_gps_content: bool,
     max_embedded_gps_files_per_set: int,
+    max_embedded_gps_sets: int,
+    max_embedded_gps_media_bytes: int,
     embedded_gps_max_points: int,
     embedded_gps_loader: EmbeddedGpsLoader | None,
     block_polygons: BlockPolygons | None = None,
@@ -58,8 +61,13 @@ def _set_records(
     groups = _group_objects(objects)
     if max_sets is not None:
         groups = groups[:max_sets]
-    return [
-        _set_record(
+    records: list[dict[str, Any]] = []
+    embedded_sets_used = 0
+    for relative_set_path, members in groups:
+        embedded_allowed = parse_embedded_gps_content and (
+            max_embedded_gps_sets <= 0 or embedded_sets_used < max_embedded_gps_sets
+        )
+        record = _set_record(
             bucket,
             unsorted_prefix,
             relative_set_path,
@@ -70,15 +78,22 @@ def _set_records(
             max_sidecar_bytes=max_sidecar_bytes,
             parse_sidecar_content=parse_sidecar_content,
             sidecar_loader=sidecar_loader,
-            parse_embedded_gps_content=parse_embedded_gps_content,
+            parse_embedded_gps_content=embedded_allowed,
             max_embedded_gps_files_per_set=max_embedded_gps_files_per_set,
+            max_embedded_gps_media_bytes=max_embedded_gps_media_bytes,
             embedded_gps_max_points=embedded_gps_max_points,
             embedded_gps_loader=embedded_gps_loader,
             block_polygons=block_polygons,
             boundary_source=boundary_source,
         )
-        for relative_set_path, members in groups
-    ]
+        embedded_summary = record["extracted_metadata"].get("embedded_gps_summary")
+        if (
+            isinstance(embedded_summary, dict)
+            and int(embedded_summary.get("media_file_count") or 0) > 0
+        ):
+            embedded_sets_used += 1
+        records.append(record)
+    return records
 
 
 def _set_record(
@@ -95,6 +110,7 @@ def _set_record(
     sidecar_loader: SidecarLoader,
     parse_embedded_gps_content: bool,
     max_embedded_gps_files_per_set: int,
+    max_embedded_gps_media_bytes: int,
     embedded_gps_max_points: int,
     embedded_gps_loader: EmbeddedGpsLoader | None,
     block_polygons: BlockPolygons | None,
@@ -103,7 +119,7 @@ def _set_record(
     """Build one unsorted media set record with metadata and sorting hints."""
     members = sorted(members, key=lambda item: item.key)
     files = [
-        _file_record(
+        unsorted_intake_metadata.file_record(
             bucket,
             member,
             endpoint_url=endpoint_url,
@@ -113,22 +129,37 @@ def _set_record(
         )
         for member in members
     ]
-    if parse_embedded_gps_content and embedded_gps_loader is not None:
-        _add_embedded_gps_metadata(
+    _annotate_i360_lrv_sidecars(files)
+    sidecar_points = unsorted_intake_metadata.sidecar_gps_points(files)
+    if (
+        parse_embedded_gps_content
+        and embedded_gps_loader is not None
+        and not sidecar_points
+    ):
+        unsorted_intake_metadata.add_embedded_gps_metadata(
             bucket,
             files,
             endpoint_url=endpoint_url,
             max_points=embedded_gps_max_points,
             max_files=max_embedded_gps_files_per_set,
+            max_media_bytes=max_embedded_gps_media_bytes,
             embedded_gps_loader=embedded_gps_loader,
         )
     source = _source_from_path(relative_set_path)
     set_name = _set_name(relative_set_path)
     capture = _capture_date(files, relative_set_path, members)
-    classification = _classification(source, files)
-    spatial_assignment = _spatial_assignment(files, block_polygons, boundary_source)
+    classification = unsorted_intake_metadata.classification(source, files)
+    embedded_points = unsorted_intake_metadata.embedded_gps_points(files)
+    spatial_assignment = _spatial_assignment(
+        sidecar_points,
+        embedded_points,
+        block_polygons,
+        boundary_source,
+    )
+    capture_geometry = build_capture_geometry(sidecar_points, embedded_points)
     candidate_block_id = _candidate_block_id(spatial_assignment)
-    sorting_candidate = _sorting_candidate(
+    set_id = _set_id(source, capture["capture_date"], set_name, relative_set_path)
+    sorting_candidate = build_sorting_candidate(
         bucket,
         sorted_prefix,
         block_id=candidate_block_id,
@@ -149,10 +180,12 @@ def _set_record(
         "extensions": sorted({str(item["extension"]) for item in files}),
         "media_kind_counts": sorted_string_counts(item["media_kind"] for item in files),
         "sidecar_count": sum(1 for item in files if item["role"] == "sidecar"),
-        "required_tools": _required_tools(files),
-        "required_extractor_packages": _required_extractor_packages(files),
-        "sidecar_gps_summary": _sidecar_gps_summary(files),
-        "embedded_gps_summary": _embedded_gps_summary(files),
+        "required_tools": unsorted_intake_metadata.required_tools(files),
+        "required_extractor_packages": (
+            unsorted_intake_metadata.required_extractor_packages(files)
+        ),
+        "sidecar_gps_summary": unsorted_intake_metadata.sidecar_gps_summary(files),
+        "embedded_gps_summary": unsorted_intake_metadata.embedded_gps_summary(files),
         "filename_datetime_tokens": sorted(
             {
                 str(item["filename_metadata"]["date_token"])
@@ -170,8 +203,15 @@ def _set_record(
     }
     if spatial_assignment is not None:
         extracted_metadata["spatial_assignment"] = spatial_assignment
+    if capture_geometry is not None:
+        extracted_metadata["capture_geometry"] = capture_geometry
+        extracted_metadata["spatial_record_candidates"] = build_spatial_record_candidates(
+            set_id,
+            capture_geometry,
+            spatial_assignment,
+        )
     return {
-        "set_id": _set_id(source, capture["capture_date"], set_name, relative_set_path),
+        "set_id": set_id,
         "bucket": bucket,
         "set_prefix": set_prefix,
         "relative_set_path": relative_set_path,
@@ -190,10 +230,44 @@ def _group_objects(
     objects: Iterable[SortedMediaObject],
 ) -> list[tuple[str, list[SortedMediaObject]]]:
     """Group unsorted objects into logical capture sets keyed by relative path."""
-    return group_items_by_key(objects, lambda item: _group_path(item.relative_path))
+    return group_items_by_key(objects, lambda item: group_path(item.relative_path))
 
 
-def _group_path(relative_path: str) -> str:
+def _annotate_i360_lrv_sidecars(files: Sequence[dict[str, Any]]) -> None:
+    """Mark Insta360 LRV proxy files as sidecars for their matching INSV media."""
+
+    by_relative_path = {str(item.get("relative_path")): item for item in files}
+    for item in files:
+        if str(item.get("extension") or "").lower() != ".lrv":
+            continue
+        media_relative_path = _i360_lrv_media_relative_path(
+            str(item.get("relative_path") or "")
+        )
+        if media_relative_path is None:
+            continue
+        media = by_relative_path.get(media_relative_path)
+        if media is None:
+            continue
+        item["sidecar_role"] = "insta360_lrv_proxy"
+        item["sidecar_for_key"] = media.get("key")
+        item["sidecar_for_file_name"] = media.get("file_name")
+        media.setdefault("sidecar_keys", [])
+        if item.get("key") not in media["sidecar_keys"]:
+            media["sidecar_keys"].append(item.get("key"))
+
+
+def _i360_lrv_media_relative_path(relative_path: str) -> str | None:
+    """Return the matching INSV relative path for a conventional LRV proxy name."""
+
+    path = Path(relative_path)
+    stem = path.stem
+    if path.suffix.lower() != ".lrv" or not stem.startswith("LRV_"):
+        return None
+    media_stem = "VID_" + stem[4:].replace("_01_", "_00_", 1)
+    return (path.parent / f"{media_stem}.insv").as_posix()
+
+
+def group_path(relative_path: str) -> str:
     """Collapse a relative object path into the grouping key for one capture set."""
     parts = [part for part in Path(relative_path).parts if part not in {"", "."}]
     if not parts:
@@ -218,7 +292,7 @@ def _group_path(relative_path: str) -> str:
     return "" if parent == "." else parent
 
 
-def _sorting_candidate(
+def build_sorting_candidate(
     bucket: str,
     sorted_prefix: str,
     *,
@@ -264,7 +338,8 @@ def _sorting_candidate(
 
 
 def _spatial_assignment(
-    files: Sequence[Mapping[str, Any]],
+    sidecar_points: Sequence[tuple[float, float]],
+    embedded_points: Sequence[tuple[float, float]],
     block_polygons: BlockPolygons | None,
     boundary_source: str | None,
 ) -> dict[str, object] | None:
@@ -273,7 +348,7 @@ def _spatial_assignment(
     if block_polygons is None:
         return None
     return assign_points_to_block(
-        [*_sidecar_gps_points(files), *_embedded_gps_points(files)],
+        [*sidecar_points, *embedded_points],
         block_polygons,
         boundary_source=boundary_source,
     )
@@ -302,7 +377,9 @@ def _capture_date(
     filename_dates = [
         date_value
         for item in files
-        for date_value in [_date_from_filename_metadata(item["filename_metadata"])]
+        for date_value in [
+            unsorted_intake_metadata.date_from_filename_metadata(item["filename_metadata"])
+        ]
         if item["filename_metadata"].get("date_token") and date_value is not None
     ]
     if filename_dates:
@@ -353,7 +430,7 @@ def _set_id(
     return re.sub(r"[^a-z0-9]+", "-", relative_set_path.lower()).strip("-") or "unsorted-set"
 
 
-def _summary(
+def summarize_intake_sets(
     objects: list[SortedMediaObject],
     sets: Sequence[Mapping[str, Any]],
 ) -> dict[str, Any]:
@@ -371,7 +448,7 @@ def _summary(
     }
 
 
-def _is_intake_object(payload: Mapping[str, Any]) -> bool:
+def is_intake_object(payload: Mapping[str, Any]) -> bool:
     """Ignore empty keys and placeholder objects in the unsorted prefix."""
     key = str(payload.get("Key") or "").strip("/")
     if not key:

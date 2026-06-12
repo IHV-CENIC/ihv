@@ -88,7 +88,7 @@ database.
       - [x] Generate `dashboard/device_block_map.json` from `GIS/IHV Sensors.csv` plus live
             ThingsBoard `dev_eui` attributes so future dashboards can group devices by vineyard
             block without rejoining the GIS sheet by hand
-      - [x] Add `scripts/sync_thingsboard_device_blocks.py` so the normalized block map can be
+      - [x] Add `dashboard/thingsboard/sync_thingsboard_device_blocks.py` so the normalized block map can be
             written back into ThingsBoard as `SERVER_SCOPE` device attributes before
             block-aware dashboard work - [x] Import `dashboard/thingsboard/device_health.json`
             into the live tenant and validate widget readability once dashboard write access is
@@ -130,8 +130,8 @@ database.
           `label`/`slope` from the updated CSV, sync `slope` as a `SERVER_SCOPE` attribute, and
           set the device entity `label`
     - [x] Regenerate `dashboard/device_block_map.json` against the live tenant once ThingsBoard
-          credentials are available (re-run `scripts/generate_device_block_map.py`)
-    - [x] Re-run `scripts/sync_thingsboard_device_blocks.py --apply` after regenerating the map
+          credentials are available (re-run `GIS/scripts/generate_device_block_map.py`)
+    - [x] Re-run `dashboard/thingsboard/sync_thingsboard_device_blocks.py --apply` after regenerating the map
           to write refreshed `block`, `slope`, coordinates, legacy-key cleanup, managed-key
           cleanup, and device entity labels into ThingsBoard
     - [ ] Optionally: create `tmp/write_influxdb_device_meta.py` to write a static

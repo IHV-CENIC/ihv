@@ -217,3 +217,37 @@ def test_register_sorted_media_scan_batches_discovered_sets(tmp_path: Path) -> N
         .with_suffix(".json")
         .exists()
     )
+
+
+def test_register_sorted_media_scan_skips_duplicate_source_paths(tmp_path: Path) -> None:
+    """Repeated sorted scans should skip already registered source paths."""
+
+    def fake_lister(
+        bucket: str,
+        prefix: str,
+        endpoint_url: str | None,
+    ) -> list[dict[str, object]]:
+        return [
+            {
+                "Key": (
+                    "IHV_UPLOAD/_sorted_data/BLOCKS/CREEK/2025-10-03/m3m/"
+                    "DJI_202510031127_003/DJI_20251003120455_0383_D.JPG"
+                ),
+                "Size": 20,
+                "LastModified": "2026-02-27T20:09:52+00:00",
+                "ETag": '"etag-1"',
+            }
+        ]
+
+    store = CatalogStore.from_path(tmp_path)
+    first = register_sorted_media_scan(store, object_lister=fake_lister)
+    second = register_sorted_media_scan(store, object_lister=fake_lister)
+
+    assert first["registered_count"] == 1
+    assert second["registered_count"] == 0
+    assert second["duplicate_skipped_count"] == 1
+    assert second["duplicate_skipped_dataset_ids"] == first["registered_dataset_ids"]
+    event_log = (tmp_path / "logs" / "ingestion_events.jsonl").read_text(
+        encoding="utf-8"
+    )
+    assert "dataset_duplicate_skipped" in event_log

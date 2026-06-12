@@ -15,7 +15,7 @@ Geospatial reference assets for the Iron Horse Vineyard (IHV) capture area.
   runs.
 
 Normalize device placemark naming and icon styling inside `IHV 2026-05-26.kmz` with
-`python3 scripts/normalize_ihv_kmz.py`. The helper renames any SE0X child placemarks that are
+`python3 GIS/kmz/normalize_ihv_kmz.py`. The helper renames any SE0X child placemarks that are
 not already in the `SE0X-LS-# Sensor n` form, reuses the cross-icon style from
 `SE0X-LS-2 SOIL 1` for all non-photo point placemarks except block-label anchors, leaves
 polygon and photo placemark styles untouched, strips trailing `.kml` suffixes from imported
@@ -32,22 +32,22 @@ Description fields are filled from `IHV Sensors.csv` when available, with KMZ de
 fallbacks for `Slope`, `Fix Quality`, and `EUID`.
 
 Rebuild the canonical `Block Labels` folder inside `IHV 2026-05-26.kmz` with
-`python3 scripts/add_block_labels_to_kmz.py`. The helper recomputes label placemarks from the
+`python3 GIS/kmz/add_block_labels_to_kmz.py`. The helper recomputes label placemarks from the
 block polygons, preserves the dedicated block-label styles, and consumes any temporary
 `<Block> Label Here` point placemarks that operators used as one-off manual anchors.
 
 Group direct photo placemarks into per-block `<block> Photos` folders with
-`python3 scripts/organize_ihv_kmz_photos.py 'GIS/IHV 2026-05-26.kmz'`. The helper moves photo
+`python3 GIS/kmz/organize_ihv_kmz_photos.py 'GIS/IHV 2026-05-26.kmz'`. The helper moves photo
 placemarks that still sit directly under each block `Document` into a dedicated photo folder so
 the KMZ stays easier to browse after new field-photo imports.
 
 Promote per-block presentation folders into shared top-level `Photos` and `Markers` folders
-with `python3 scripts/reorganize_kmz_presentation.py`. The helper defaults to the canonical
+with `python3 GIS/kmz/reorganize_kmz_presentation.py`. The helper defaults to the canonical
 `IHV 2026-05-26.kmz` asset, preserves moved placemark style references by cloning any required
 styles to the top level, and can recolor icon/label styles bright green with `--bright-green`
 for review-oriented exports.
 
-Refresh the sensor sheet enrichment with `python3 scripts/enrich_sensor_sheet.py`. The helper
+Refresh the sensor sheet enrichment with `python3 GIS/scripts/enrich_sensor_sheet.py`. The helper
 uses `IHV-LoRaWAN devices.xlsx` as the authoritative source for `IDB Device Name` and `euid`,
 appends any workbook devices that are missing from `IHV Sensors.csv`, then refreshes live
 `Thingsboard coords` from device attributes and `kmz coords` from point placemarks in

@@ -14,6 +14,12 @@
 #   S3_CONTEXT_KEY    Object key for the uploaded tarball.
 #   CONFIGMAP_NAME    ConfigMap name used to pass the tarball to the Job.
 #   JOB_NAME          Upload Job name.
+#   BUILD_CONTEXT_UPLOAD_MODE
+#                     auto, local, or k8s (default: auto). The local path uses aws CLI and the
+#                     repo storage config; k8s preserves the historical upload Job path.
+#   LOCAL_S3_ENDPOINT_URL
+#                     Endpoint for local aws CLI uploads when the Secret points at an in-cluster
+#                     RGW service (default: https://s3-west.nrp-nautilus.io).
 
 set -euo pipefail
 
@@ -30,17 +36,121 @@ s3_context_key="${S3_CONTEXT_KEY:-buildctx/splat-buildctx-latest.tgz}"
 archive_path="${ARCHIVE_PATH:?set ARCHIVE_PATH}"
 configmap_name="${CONFIGMAP_NAME:-buildctx-latest}"
 job_name="${JOB_NAME:-upload-buildctx}"
+upload_mode="${BUILD_CONTEXT_UPLOAD_MODE:-auto}"
 
-apply_file_configmap "$namespace" "$configmap_name" --from-file=context.tgz="$archive_path"
+decode_b64() {
+	local value="$1"
+	if [[ -z "${value}" ]]; then
+		return 0
+	fi
+	if base64 --decode >/dev/null 2>&1 <<<"${value}"; then
+		base64 --decode <<<"${value}"
+	else
+		base64 -D <<<"${value}"
+	fi
+}
 
-delete_k8s_job_if_present "$namespace" "$job_name"
-apply_rendered_k8s_manifest \
-  "$repo_root/splat/k8s/jobs/upload-buildctx.job.yaml" \
-  "$namespace" \
-  S3_SECRET_NAME "$s3_secret_name" \
-  S3_CONTEXT_BUCKET "$s3_context_bucket" \
-  S3_CONTEXT_KEY "$s3_context_key" >/dev/null
-kubectl -n "$namespace" wait --for=condition=complete --timeout=300s "job/$job_name" >/dev/null
-kubectl -n "$namespace" logs "job/$job_name" --tail=50
+get_s3_secret_field() {
+	local key="$1"
+	kubectl -n "$namespace" get secret "$s3_secret_name" -o "jsonpath={.data.${key}}" 2>/dev/null || true
+}
+
+load_s3_secret_for_local_upload() {
+	if [[ -z "${AWS_ACCESS_KEY_ID:-}" ]]; then
+		AWS_ACCESS_KEY_ID="$(decode_b64 "$(get_s3_secret_field AWS_ACCESS_KEY_ID)")"
+		export AWS_ACCESS_KEY_ID
+	fi
+	if [[ -z "${AWS_SECRET_ACCESS_KEY:-}" ]]; then
+		AWS_SECRET_ACCESS_KEY="$(decode_b64 "$(get_s3_secret_field AWS_SECRET_ACCESS_KEY)")"
+		export AWS_SECRET_ACCESS_KEY
+	fi
+	if [[ -z "${S3_ENDPOINT_URL:-}" ]]; then
+		S3_ENDPOINT_URL="$(decode_b64 "$(get_s3_secret_field S3_ENDPOINT_URL)")"
+		export S3_ENDPOINT_URL
+	fi
+}
+
+upload_buildctx_with_local_aws() {
+	if ! command -v aws >/dev/null 2>&1; then
+		echo "Local build-context upload skipped: aws CLI is not available." >&2
+		return 127
+	fi
+
+	load_s3_secret_for_local_upload
+	case "${S3_ENDPOINT_URL:-}" in
+		""|http://rook-*|https://rook-*|*.rook|*.rook/*)
+			S3_ENDPOINT_URL="${LOCAL_S3_ENDPOINT_URL:-https://s3-west.nrp-nautilus.io}"
+			;;
+	esac
+	export S3_ENDPOINT_URL
+
+	if [[ -z "${AWS_ACCESS_KEY_ID:-}" || -z "${AWS_SECRET_ACCESS_KEY:-}" ]]; then
+		echo "Local build-context upload skipped: AWS_ACCESS_KEY_ID/AWS_SECRET_ACCESS_KEY are not set." >&2
+		return 2
+	fi
+
+	local tmpdir aws_config_file endpoint_args=()
+	tmpdir="$(mktemp -d)"
+	aws_config_file="${tmpdir}/aws-config"
+	trap 'rm -rf "$tmpdir"' RETURN
+
+	{
+		echo "[default]"
+		echo "output = json"
+		echo "s3 ="
+		echo "    signature_version = s3v4"
+		echo "    addressing_style = path"
+		echo "    multipart_threshold = 1GB"
+		echo "    multipart_chunksize = 256MB"
+		if [[ -n "${S3_ENDPOINT_URL:-}" ]]; then
+			echo "    endpoint_url = ${S3_ENDPOINT_URL}"
+		fi
+	} >"$aws_config_file"
+
+	export AWS_CONFIG_FILE="$aws_config_file"
+	export AWS_EC2_METADATA_DISABLED="${AWS_EC2_METADATA_DISABLED:-true}"
+	export AWS_DEFAULT_REGION="${AWS_DEFAULT_REGION:-us-east-1}"
+
+	if [[ -n "${S3_ENDPOINT_URL:-}" ]]; then
+		endpoint_args=(--endpoint-url "$S3_ENDPOINT_URL")
+	fi
+
+	aws "${endpoint_args[@]}" s3 cp --no-progress \
+		"$archive_path" \
+		"s3://${s3_context_bucket}/${s3_context_key}"
+}
+
+upload_buildctx_with_k8s_job() {
+	apply_file_configmap "$namespace" "$configmap_name" --from-file=context.tgz="$archive_path"
+
+	delete_k8s_job_if_present "$namespace" "$job_name"
+	apply_rendered_k8s_manifest \
+		"$repo_root/splat/k8s/jobs/upload-buildctx.job.yaml" \
+		"$namespace" \
+		S3_SECRET_NAME "$s3_secret_name" \
+		S3_CONTEXT_BUCKET "$s3_context_bucket" \
+		S3_CONTEXT_KEY "$s3_context_key" >/dev/null
+	kubectl -n "$namespace" wait --for=condition=complete --timeout=300s "job/$job_name" >/dev/null
+	kubectl -n "$namespace" logs "job/$job_name" --tail=50
+}
+
+case "$upload_mode" in
+	auto)
+		if ! upload_buildctx_with_local_aws; then
+			echo "Falling back to Kubernetes build-context upload Job." >&2
+			upload_buildctx_with_k8s_job
+		fi
+		;;
+	local)
+		upload_buildctx_with_local_aws
+		;;
+	k8s)
+		upload_buildctx_with_k8s_job
+		;;
+	*)
+		echo "Unsupported BUILD_CONTEXT_UPLOAD_MODE: $upload_mode" >&2
+		exit 2
+		;;
+esac
 
 echo "Uploaded $archive_path to s3://$s3_context_bucket/$s3_context_key"

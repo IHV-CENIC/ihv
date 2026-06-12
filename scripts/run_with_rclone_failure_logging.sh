@@ -113,7 +113,7 @@ fi
 
 namespace="${POD_NAMESPACE:-${NAMESPACE:-${K8S_NAMESPACE:-ihv-cenic}}}"
 resource_type="${RESOURCE_TYPE:-job}"
-resource_name="${RESOURCE_NAME:-${JOB_NAME:-${POD_NAME:-unknown}}}"
+resource_name="${RESOURCE_NAME:-${POD_NAME:-unknown}}"
 bucket="${LOG_S3_BUCKET:-ihv-cenic}"
 prefix="$(printf '%s' "${LOG_S3_PREFIX:-_logs}" | sed 's#^/*##; s#/*$##')"
 timestamp="$(date -u +%Y%m%dT%H%M%SZ)"

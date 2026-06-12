@@ -14,7 +14,7 @@ from typing import Any
 if __package__ in {None, ""}:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from scripts.text_normalization import normalize_eui_hint, normalize_text
+from GIS.scripts.text_normalization import normalize_eui_hint, normalize_text
 
 XLSX_NS = {"m": "http://schemas.openxmlformats.org/spreadsheetml/2006/main"}
 XLSX_REL_NS = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
