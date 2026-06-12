@@ -32,9 +32,19 @@ load_yaml_env() {
         return 1
     fi
 
-    local python_bin="${PYTHON_BIN:-python3}"
+    local helper_dir repo_root python_bin
+    helper_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+    repo_root="$(cd "${helper_dir}/../.." && pwd)"
+    python_bin="${PYTHON_BIN:-${PYTHON:-}}"
+    if [[ -z "${python_bin}" ]]; then
+        if [[ -x "${repo_root}/.venv/bin/python" ]]; then
+            python_bin="${repo_root}/.venv/bin/python"
+        else
+            python_bin="python3"
+        fi
+    fi
     if ! command -v "${python_bin}" >/dev/null 2>&1; then
-        echo "Missing python3; cannot load YAML config." >&2
+        echo "Missing Python interpreter (${python_bin}); cannot load YAML config." >&2
         return 2
     fi
 

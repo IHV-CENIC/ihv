@@ -2,34 +2,30 @@
 
 from __future__ import annotations
 
-from pathlib import Path
-import runpy
-
-
-
-REPO_ROOT = Path(__file__).resolve().parents[1]
-SCRIPT_GLOBALS = runpy.run_path(str(REPO_ROOT / "scripts" / "generate_device_block_map.py"))
-COMPARE_GLOBALS = runpy.run_path(
-    str(REPO_ROOT / "scripts" / "compare_sensor_locations.py")
-)
-ENRICH_GLOBALS = runpy.run_path(str(REPO_ROOT / "scripts" / "enrich_sensor_sheet.py"))
-SYNC_GLOBALS = runpy.run_path(
-    str(REPO_ROOT / "scripts" / "sync_thingsboard_device_blocks.py")
+from dashboard import compare_sensor_locations
+from dashboard.thingsboard import sync_thingsboard_device_blocks
+from GIS.scripts import (
+    device_block_map_payload,
+    enrich_sensor_sheet,
+    enrich_sensor_sheet_blocks,
+    generate_device_block_map,
+    text_normalization,
 )
 
-compare_parse_latlon = COMPARE_GLOBALS["parse_latlon"]
-enrich_load_thingsboard_devices = ENRICH_GLOBALS["load_thingsboard_devices"]
-enrich_parse_coordinate_pairs = ENRICH_GLOBALS["parse_coordinate_pairs"]
-normalize_text = SCRIPT_GLOBALS["normalize_text"]
-normalize_block = SCRIPT_GLOBALS["normalize_block"]
-normalize_eui_hint = SCRIPT_GLOBALS["normalize_eui_hint"]
-enrich_normalize_eui_hint = ENRICH_GLOBALS["normalize_eui_hint"]
-enrich_normalize_text = ENRICH_GLOBALS["normalize_text"]
-enrich_fetch_device_attributes = ENRICH_GLOBALS["fetch_device_attributes"]
-enrich_attribute_keys = ENRICH_GLOBALS["THINGSBOARD_ATTRIBUTE_KEYS"]
-fetch_device_attributes = SCRIPT_GLOBALS["fetch_device_attributes"]
-load_live_devices = SCRIPT_GLOBALS["load_live_devices"]
-parse_canonical_coordinates = SCRIPT_GLOBALS["parse_canonical_coordinates"]
-collect_mapping = SCRIPT_GLOBALS["collect_mapping"]
-resolve_entry = SCRIPT_GLOBALS["resolve_entry"]
-sync_load_live_devices = SYNC_GLOBALS["load_live_devices"]
+compare_parse_latlon = compare_sensor_locations.parse_latlon
+enrich_load_thingsboard_devices = enrich_sensor_sheet.load_thingsboard_devices
+enrich_parse_coordinate_pairs = enrich_sensor_sheet_blocks.parse_coordinate_pairs
+normalize_text = generate_device_block_map.normalize_text
+normalize_block = generate_device_block_map.normalize_block
+normalize_eui_hint = generate_device_block_map.normalize_eui_hint
+enrich_normalize_eui_hint = text_normalization.normalize_eui_hint
+enrich_normalize_text = text_normalization.normalize_text
+enrich_fetch_device_attributes = enrich_sensor_sheet.fetch_device_attributes
+enrich_attribute_keys = enrich_sensor_sheet.THINGSBOARD_ATTRIBUTE_KEYS
+fetch_device_attributes = generate_device_block_map.fetch_device_attributes
+load_live_devices = generate_device_block_map.load_live_devices
+parse_canonical_coordinates = generate_device_block_map.parse_canonical_coordinates
+collect_mapping = generate_device_block_map.collect_mapping
+resolve_entry = generate_device_block_map.resolve_entry
+select_preferred_device_record = device_block_map_payload.select_preferred_device_record
+sync_load_live_devices = sync_thingsboard_device_blocks.load_live_devices

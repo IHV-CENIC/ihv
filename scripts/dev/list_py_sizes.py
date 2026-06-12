@@ -1,5 +1,4 @@
 """List Python files by line count, skipping pycache."""
-import os
 from pathlib import Path
 
 root = Path("/Users/josephording/Downloads/ihv")

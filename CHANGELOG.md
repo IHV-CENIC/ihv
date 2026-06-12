@@ -2,10 +2,37 @@
 
 ## Unreleased
 
+- **Add sensor/block-only KMZ export**: Added
+  `GIS/kmz/create_sensor_block_kmz.py` and generated
+  `GIS/IHV 2026-05-26 sensors-blocks.kmz`, a pruned KMZ containing 40 sensor point placemarks
+  and 39 block polygon placemarks without photos, block labels, marker folders, or embedded
+  photo resources.
+
 - **Remove failure-log JOB_NAME compatibility alias**: Dropped the legacy `JOB_NAME` fallback
   from the Bash, Python, and rclone failure-log wrappers so target resolution uses
   `RESOURCE_NAME`, explicit log-capture overrides, or pod-derived ownership directly. Refreshed
   the generated failure-logging ConfigMap, docs, and focused wrapper regressions.
+
+- **Align promoted helper tests with current module owners**: Repointed stale dashboard,
+  device-block-map, and ThingsBoard tests from removed `scripts/` paths to the promoted
+  `GIS/scripts`, `dashboard`, and `dashboard/thingsboard` modules. The YAML shell config loader
+  now prefers the repo `.venv` Python when available, keeping the full pytest gate on the
+  documented runtime.
+
+- **Remove dashboard generator test-only re-exports**: Stopped the soil dashboard CLI scripts
+  from exposing shared helper aliases only for `runpy` tests. The focused generator tests now
+  import the CLI modules and shared helper owner modules directly.
+
+- **Remove device-block-map test runpy bootstrap**: Replaced the shared device-block-map
+  regression support module's `runpy` globals bridge with direct imports from the current
+  `GIS/scripts`, `dashboard`, and `dashboard/thingsboard` owner modules.
+
+- **Remove ThingsBoard dashboard test runpy bootstraps**: Replaced the dashboard compare/import
+  regression tests' `runpy` globals setup with direct imports from the promoted
+  `dashboard/thingsboard` helper modules.
+
+- **Remove dev emoji-checker test runpy bootstrap**: Replaced the emoji-checker regression
+  test's `runpy` globals setup with direct imports from `scripts.dev.check_emojis`.
 
 - **Remove sorted metadata helper aliases**: Replaced private helper imports in
   `map.ingestion.metadata_report` with qualified calls into

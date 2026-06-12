@@ -7,6 +7,9 @@ Geospatial reference assets for the Iron Horse Vineyard (IHV) capture area.
 ### Top-level files
 
 - `IHV 2026-05-26.kmz` — current vineyard boundary KMZ export (May 2026 survey).
+- `IHV 2026-05-26 sensors-blocks.kmz` — pruned review export containing only sensor point
+  placemarks and block polygon placemarks, with photos, block labels, marker folders, and
+  embedded photo resources removed.
 - `IHV Sensors.csv` — sensor deploy locations plus canonical telemetry identifiers and
   side-by-side coordinate provenance columns (`IDB Device Name`, `euid`, `Thingsboard coords`,
   `kmz coords`, `Nearest block (thingsboard)`, `Nearest block (kmz)`) and a `Fix` column
@@ -46,6 +49,12 @@ with `python3 GIS/kmz/reorganize_kmz_presentation.py`. The helper defaults to th
 `IHV 2026-05-26.kmz` asset, preserves moved placemark style references by cloning any required
 styles to the top level, and can recolor icon/label styles bright green with `--bright-green`
 for review-oriented exports.
+
+Create the sensor/block-only review export with
+`python3 GIS/kmz/create_sensor_block_kmz.py`. The helper reads `IHV 2026-05-26.kmz` and writes
+`IHV 2026-05-26 sensors-blocks.kmz`, retaining only device sensor point placemarks and vineyard
+block polygon placemarks while pruning photo placemarks, block-label placemarks, marker folders,
+unused styles, and embedded photo resources.
 
 Refresh the sensor sheet enrichment with `python3 GIS/scripts/enrich_sensor_sheet.py`. The helper
 uses `IHV-LoRaWAN devices.xlsx` as the authoritative source for `IDB Device Name` and `euid`,

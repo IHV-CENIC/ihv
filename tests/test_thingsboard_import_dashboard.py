@@ -2,21 +2,16 @@
 
 from __future__ import annotations
 
-import runpy
 from pathlib import Path
 from types import SimpleNamespace
 
-
-REPO_ROOT = Path(__file__).resolve().parents[1]
-SCRIPT_GLOBALS = runpy.run_path(
-    str(REPO_ROOT / "scripts" / "thingsboard_import_dashboard.py")
+from dashboard.thingsboard.thingsboard_import_dashboard import (
+    find_dashboard_id_by_title,
+    find_dashboard_id_in_page,
+    import_dashboard,
+    main,
+    prepare_dashboard_payload,
 )
-
-find_dashboard_id_in_page = SCRIPT_GLOBALS["find_dashboard_id_in_page"]
-find_dashboard_id_by_title = SCRIPT_GLOBALS["find_dashboard_id_by_title"]
-import_dashboard = SCRIPT_GLOBALS["import_dashboard"]
-main = SCRIPT_GLOBALS["main"]
-prepare_dashboard_payload = SCRIPT_GLOBALS["prepare_dashboard_payload"]
 
 
 def test_find_dashboard_id_in_page_matches_exact_title() -> None:

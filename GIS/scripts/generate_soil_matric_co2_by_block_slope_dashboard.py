@@ -30,11 +30,6 @@ from dashboard.thingsboard.thingsboard_metric_dashboard_generation import (
     layout_payload,
     widget_id_for_group,
 )
-from dashboard.thingsboard import thingsboard_soil_dashboard_helpers as soil_dashboard_helpers
-
-
-label_without_block = soil_dashboard_helpers.label_without_block
-widget_group_for_block = soil_dashboard_helpers.widget_group_for_block
 
 
 REPO_ROOT = Path(__file__).resolve().parents[2]

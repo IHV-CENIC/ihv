@@ -24,11 +24,7 @@ from dashboard.thingsboard.thingsboard_soil_block_dashboard_layout import (
     layout_payload,
     preferred_widget_size,
 )
-from dashboard.thingsboard.thingsboard_soil_dashboard_helpers import (
-    label_without_block,  # noqa: F401 — re-exported for test introspection via runpy
-    member_blocks_for_widget_group,  # noqa: F401 — re-exported for test introspection via runpy
-    widget_group_for_block,
-)
+from dashboard.thingsboard.thingsboard_soil_dashboard_helpers import widget_group_for_block
 
 
 REPO_ROOT = Path(__file__).resolve().parents[2]

@@ -3,16 +3,11 @@
 from __future__ import annotations
 
 import json
-import runpy
 from pathlib import Path
 
-
-REPO_ROOT = Path(__file__).resolve().parents[1]
-SCRIPT_GLOBALS = runpy.run_path(
-    str(REPO_ROOT / "scripts" / "compare_thingsboard_dashboard_exports.py")
+from dashboard.thingsboard.compare_thingsboard_dashboard_exports import (
+    compare_dashboards,
 )
-
-compare_dashboards = SCRIPT_GLOBALS["compare_dashboards"]
 
 
 def write_dashboard(path: Path, payload: dict[str, object]) -> None:

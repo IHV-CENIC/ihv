@@ -2,17 +2,10 @@
 
 from __future__ import annotations
 
-import runpy
-from pathlib import Path
-
-
-REPO_ROOT = Path(__file__).resolve().parents[1]
-SCRIPT_GLOBALS = runpy.run_path(
-    str(REPO_ROOT / "scripts" / "generate_soil_sensors_by_block_dashboard.py")
+from GIS.scripts.generate_soil_sensors_by_block_dashboard import generate_dashboard
+from dashboard.thingsboard.thingsboard_soil_block_dashboard_generation import (
+    widget_id_for_block,
 )
-
-generate_dashboard = SCRIPT_GLOBALS["generate_dashboard"]
-widget_id_for_block = SCRIPT_GLOBALS["widget_id_for_block"]
 
 
 def test_generate_dashboard_preserves_layout_and_adds_quad_sensors() -> None:

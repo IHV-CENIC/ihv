@@ -2,42 +2,25 @@
 
 from __future__ import annotations
 
-import runpy
-from pathlib import Path
-
-
-REPO_ROOT = Path(__file__).resolve().parents[1]
-SCRIPT_GLOBALS = runpy.run_path(
-    str(REPO_ROOT / "scripts" / "generate_soil_matric_co2_by_block_slope_dashboard.py")
+from GIS.scripts.generate_soil_matric_co2_by_block_slope_dashboard import generate_dashboard
+from dashboard.thingsboard.thingsboard_soil_dashboard_helpers import (
+    label_without_block,
+    member_blocks_for_widget_group,
+    widget_group_for_block,
 )
-DEVICE_HEALTH_GLOBALS = runpy.run_path(
-    str(REPO_ROOT / "scripts" / "generate_device_health_dashboard.py")
+from dashboard.thingsboard.thingsboard_dashboard_helpers import (
+    first_datakey,
+    first_datasource,
+    first_layout_payload,
+    first_widget_payload,
 )
-SOIL_SENSORS_GLOBALS = runpy.run_path(
-    str(REPO_ROOT / "scripts" / "generate_soil_sensors_by_block_dashboard.py")
+from dashboard.thingsboard.thingsboard_metric_dashboard_generation import (
+    widget_id_for_group,
 )
-
-first_datakey = SCRIPT_GLOBALS["first_datakey"]
-first_datasource = SCRIPT_GLOBALS["first_datasource"]
-first_layout_payload = SCRIPT_GLOBALS["first_layout_payload"]
-first_widget_payload = SCRIPT_GLOBALS["first_widget_payload"]
-generate_dashboard = SCRIPT_GLOBALS["generate_dashboard"]
-health_first_datakey = DEVICE_HEALTH_GLOBALS["first_datakey"]
-health_first_datasource = DEVICE_HEALTH_GLOBALS["first_datasource"]
-health_first_layout_payload = DEVICE_HEALTH_GLOBALS["first_layout_payload"]
-health_first_widget_payload = DEVICE_HEALTH_GLOBALS["first_widget_payload"]
-soil_label_without_block = SOIL_SENSORS_GLOBALS["label_without_block"]
-soil_member_blocks_for_widget_group = SOIL_SENSORS_GLOBALS[
-    "member_blocks_for_widget_group"
-]
-soil_widget_group_for_block = SOIL_SENSORS_GLOBALS["widget_group_for_block"]
-widget_group_for_block = SCRIPT_GLOBALS["widget_group_for_block"]
-label_without_group_block = SCRIPT_GLOBALS["label_without_block"]
-widget_id_for_group = SCRIPT_GLOBALS["widget_id_for_group"]
 
 
 def test_shared_dashboard_template_helpers_keep_generators_aligned() -> None:
-    """Keep both dashboard generators on one template-extraction contract."""
+    """Keep dashboard generators on one template-extraction helper contract."""
     configuration = {
         "widgets": {
             "widget-a": {
@@ -59,38 +42,28 @@ def test_shared_dashboard_template_helpers_keep_generators_aligned() -> None:
     }
 
     widget_id, widget = first_widget_payload(configuration)
-    health_widget_id, health_widget = health_first_widget_payload(configuration)
-    assert (widget_id, widget) == (health_widget_id, health_widget)
 
     layout = first_layout_payload(configuration, widget_id)
-    health_layout = health_first_layout_payload(configuration, health_widget_id)
-    assert layout == health_layout
-
     datasource = first_datasource(widget)
-    health_datasource = health_first_datasource(health_widget)
-    assert datasource == health_datasource
-
-    assert first_datakey(datasource) == health_first_datakey(health_datasource)
+    assert first_datakey(datasource) == {"name": "data_water_SOIL", "label": "Soil"}
+    assert layout == {"row": 0, "col": 0}
 
 
 def test_shared_soil_widget_group_helpers_keep_generators_aligned() -> None:
     """Keep the soil dashboard generators on one block-grouping helper contract."""
     assert widget_group_for_block("Ca") == "Ca-Cc"
     assert widget_group_for_block("P") == "P"
-    assert widget_group_for_block("Ca") == soil_widget_group_for_block("Ca")
-    assert widget_group_for_block("Cc") == soil_widget_group_for_block("Cc")
-    assert label_without_group_block("Soil Sensor - Ca", "Ca") == (
-        soil_label_without_block("Soil Sensor - Ca", "Ca")
-    )
+    assert widget_group_for_block("Cc") == "Ca-Cc"
+    assert label_without_block("Soil Sensor - Ca", "Ca") == "Soil Sensor"
     assert (
-        soil_label_without_block(
+        label_without_block(
             "Loose Sensor",
             "UNASSIGNED",
             preserve_unassigned=True,
         )
         == "Loose Sensor"
     )
-    assert soil_member_blocks_for_widget_group("Ca-Cc") == ("Cc", "Ca")
+    assert member_blocks_for_widget_group("Ca-Cc") == ("Cc", "Ca")
 
 
 def test_generate_dashboard_groups_sensors_by_metric_and_layout() -> None:

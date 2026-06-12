@@ -2,18 +2,16 @@
 
 from __future__ import annotations
 
-import runpy
 from pathlib import Path
 
+from scripts.dev.check_emojis import (
+    DEFAULT_EXTENSIONS,
+    DEFAULT_IGNORE_PATH_PATTERNS,
+    DEFAULT_SKIP_DIRS,
+    find_emoji_matches,
+    normalize_scan_paths,
+)
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
-SCRIPT_GLOBALS = runpy.run_path(str(REPO_ROOT / "scripts" / "dev" / "check_emojis.py"))
-
-DEFAULT_EXTENSIONS = SCRIPT_GLOBALS["DEFAULT_EXTENSIONS"]
-DEFAULT_IGNORE_PATH_PATTERNS = SCRIPT_GLOBALS["DEFAULT_IGNORE_PATH_PATTERNS"]
-DEFAULT_SKIP_DIRS = SCRIPT_GLOBALS["DEFAULT_SKIP_DIRS"]
-find_emoji_matches = SCRIPT_GLOBALS["find_emoji_matches"]
-normalize_scan_paths = SCRIPT_GLOBALS["normalize_scan_paths"]
 SMILE = "\N{SLIGHTLY SMILING FACE}"
 
 
