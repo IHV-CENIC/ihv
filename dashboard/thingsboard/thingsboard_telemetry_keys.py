@@ -11,7 +11,9 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 
 if __package__ in {None, ""}:
-    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+    from direct_script_bootstrap import bootstrap_repo_root
+
+    bootstrap_repo_root()
 
 from scripts.json_helpers import write_json
 from GIS.scripts.text_normalization import normalize_text

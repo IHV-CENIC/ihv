@@ -3,19 +3,16 @@
 from __future__ import annotations
 
 import argparse
-import runpy
 from pathlib import Path
 
 import pytest
 
-
-REPO_ROOT = Path(__file__).resolve().parents[1]
-SCRIPT_GLOBALS = runpy.run_path(
-    str(REPO_ROOT / "splat" / "scripts" / "submit_scene_config.py")
+from splat.scripts.submit_scene_config import (
+    _submit_scene_script as submit_scene_script,
+    run_with_args,
 )
 
-submit_scene_script = SCRIPT_GLOBALS["_submit_scene_script"]
-run_with_args = SCRIPT_GLOBALS["run_with_args"]
+REPO_ROOT = Path(__file__).resolve().parents[1]
 
 
 def test_submit_scene_script_resolves_sibling_shell_helper() -> None:

@@ -2,22 +2,25 @@
 
 from __future__ import annotations
 
-import sys
 from pathlib import Path
 from typing import Any
 
-if __package__ in {None, ""}:
-    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+try:
+    from GIS.scripts.direct_script_bootstrap import bootstrap_repo_root
+except ModuleNotFoundError:  # Direct execution from GIS/scripts.
+    from direct_script_bootstrap import bootstrap_repo_root
 
-from GIS.scripts.coordinate_parsing import parse_canonical_coordinate_pairs
-from GIS.scripts.enrich_sensor_sheet_inventory import inventory_base_name
-from scripts.ihv_sorter.kml_blocks import (
+bootstrap_repo_root()
+
+from GIS.scripts.coordinate_parsing import parse_canonical_coordinate_pairs  # noqa: E402
+from GIS.scripts.enrich_sensor_sheet_inventory import inventory_base_name  # noqa: E402
+from scripts.ihv_sorter.kml_blocks import (  # noqa: E402
     blocks_for_point,
     build_block_bounds,
     nearest_block_across_points,
     parse_kml_polygons,
 )
-from GIS.scripts.text_normalization import normalize_text
+from GIS.scripts.text_normalization import normalize_text  # noqa: E402
 
 
 def parse_coordinate_pairs(value: Any) -> list[tuple[float, float]]:

@@ -9,19 +9,21 @@ bright green for quick visual review.
 from __future__ import annotations
 
 import argparse
-import copy
-import re
 import sys
 import xml.etree.ElementTree as ET
 import zipfile
 from pathlib import Path
 
+from GIS.kmz.kml_tree_helpers import (
+    KML,
+    KML_NS,
+    clone_style_selector_node,
+    find_style_selector,
+    sanitize_identifier,
+)
 from GIS.kmz.kmz_io import rewrite_kmz_doc
 from GIS.scripts.text_normalization import normalize_text
 
-KML_NS_URI = "http://www.opengis.net/kml/2.2"
-KML_NS = {"kml": KML_NS_URI}
-KML = f"{{{KML_NS_URI}}}"
 GIS_ROOT = Path(__file__).resolve().parents[1]
 REPO_ROOT = GIS_ROOT.parent
 DEFAULT_INPUT = GIS_ROOT / "IHV 2026-05-26.kmz"
@@ -32,7 +34,6 @@ FOLDER_SUFFIX_TO_TOP_LEVEL = {
     " Markers": MARKER_FOLDER_NAME,
 }
 BRIGHT_GREEN = "ff00ff00"
-ID_SANITIZE_RE = re.compile(r"[^A-Za-z0-9_]+")
 
 
 def find_document(root: ET.Element) -> ET.Element:
@@ -86,23 +87,6 @@ def remove_direct_child_folders_by_name(parent: ET.Element, name: str) -> None:
             parent.remove(child)
 
 
-def sanitize_identifier(value: str) -> str:
-    """Normalize a style identifier fragment for reuse in a cloned style ID."""
-    sanitized = ID_SANITIZE_RE.sub("_", value.strip("#"))
-    sanitized = sanitized.strip("_")
-    return sanitized or "style"
-
-
-def find_style_selector(source_document: ET.Element, style_id: str) -> ET.Element | None:
-    """Return a `Style` or `StyleMap` node by ID from one document tree."""
-    for node in source_document.iter():
-        if node.tag not in {f"{KML}Style", f"{KML}StyleMap"}:
-            continue
-        if node.attrib.get("id") == style_id:
-            return node
-    return None
-
-
 def clone_style_selector(
     *,
     source_document: ET.Element,
@@ -116,34 +100,32 @@ def clone_style_selector(
     if cache_key in cache:
         return cache[cache_key]
 
-    selector = find_style_selector(source_document, style_id)
-    if selector is None:
-        cache[cache_key] = style_id
-        return style_id
-
-    cloned = copy.deepcopy(selector)
     new_id = f"moved_{sanitize_identifier(source_block_name)}_{sanitize_identifier(style_id)}"
     while find_style_selector(target_document, new_id) is not None:
         new_id += "_dup"
-    cloned.attrib["id"] = new_id
-
-    if cloned.tag == f"{KML}StyleMap":
-        for style_url in cloned.findall(".//kml:Pair/kml:styleUrl", KML_NS):
-            text = normalize_text(style_url.text)
-            if not text.startswith("#"):
-                continue
-            dependency_id = text[1:]
-            remapped = clone_style_selector(
-                source_document=source_document,
-                target_document=target_document,
-                source_block_name=source_block_name,
-                style_id=dependency_id,
-                cache=cache,
-            )
-            style_url.text = f"#{remapped}"
-
-    target_document.append(cloned)
     cache[cache_key] = new_id
+
+    def remap_dependency(dependency_id: str) -> str:
+        """Clone a dependency referenced by the style selector being moved."""
+        return clone_style_selector(
+            source_document=source_document,
+            target_document=target_document,
+            source_block_name=source_block_name,
+            style_id=dependency_id,
+            cache=cache,
+        )
+
+    cloned = clone_style_selector_node(
+        source_root=source_document,
+        target_parent=target_document,
+        source_id=style_id,
+        clone_id=new_id,
+        map_dependency=remap_dependency,
+    )
+    if cloned is None:
+        cache[cache_key] = style_id
+        return style_id
+
     return new_id
 
 

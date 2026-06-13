@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import re
-import sys
 import zipfile
 import xml.etree.ElementTree as ET
 from collections import Counter
@@ -11,10 +10,14 @@ from pathlib import Path
 
 from typing import Any
 
-if __package__ in {None, ""}:
-    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+try:
+    from GIS.scripts.direct_script_bootstrap import bootstrap_repo_root
+except ModuleNotFoundError:  # Direct execution from GIS/scripts.
+    from direct_script_bootstrap import bootstrap_repo_root
 
-from GIS.scripts.text_normalization import normalize_eui_hint, normalize_text
+bootstrap_repo_root()
+
+from GIS.scripts.text_normalization import normalize_eui_hint, normalize_text  # noqa: E402
 
 XLSX_NS = {"m": "http://schemas.openxmlformats.org/spreadsheetml/2006/main"}
 XLSX_REL_NS = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"

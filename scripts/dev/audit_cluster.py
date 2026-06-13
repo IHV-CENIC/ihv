@@ -17,12 +17,14 @@ import json
 import subprocess
 import sys
 from datetime import datetime, timedelta, timezone
-from pathlib import Path
 from typing import TYPE_CHECKING, Any, cast
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
-if str(REPO_ROOT) not in sys.path:
-    sys.path.insert(0, str(REPO_ROOT))
+try:
+    from scripts.dev.direct_script_bootstrap import bootstrap_repo_root
+except ModuleNotFoundError:  # Direct execution from scripts/dev.
+    from direct_script_bootstrap import bootstrap_repo_root
+
+bootstrap_repo_root()
 
 from scripts.subprocess_bootstrap import (  # noqa: E402
     bootstrap_repo_paths,

@@ -10,6 +10,8 @@ Geospatial reference assets for the Iron Horse Vineyard (IHV) capture area.
 - `IHV 2026-05-26 sensors-blocks.kmz` — pruned review export containing only sensor point
   placemarks and block polygon placemarks, with photos, block labels, marker folders, and
   embedded photo resources removed.
+- `IHV 2026-05-26 sensor-labels.kmz` — full KMZ export with sensor labels enlarged and renamed
+  from `IHV Sensors.csv`; SE0X quad child placemarks keep their points but hide visible labels.
 - `IHV Sensors.csv` — sensor deploy locations plus canonical telemetry identifiers and
   side-by-side coordinate provenance columns (`IDB Device Name`, `euid`, `Thingsboard coords`,
   `kmz coords`, `Nearest block (thingsboard)`, `Nearest block (kmz)`) and a `Fix` column
@@ -55,6 +57,12 @@ Create the sensor/block-only review export with
 `IHV 2026-05-26 sensors-blocks.kmz`, retaining only device sensor point placemarks and vineyard
 block polygon placemarks while pruning photo placemarks, block-label placemarks, marker folders,
 unused styles, and embedded photo resources.
+
+Create the large sensor-label review export with
+`python3 GIS/kmz/create_sensor_label_kmz.py`. The helper reads `IHV 2026-05-26.kmz`,
+loads `Label` and `Slope` values from `IHV Sensors.csv`, writes
+`IHV 2026-05-26 sensor-labels.kmz`, scales sensor label styles by 1.5x, and assigns no-label
+styles to SE0X child sensor placemarks so only each quad parent shows the visible label.
 
 Refresh the sensor sheet enrichment with `python3 GIS/scripts/enrich_sensor_sheet.py`. The helper
 uses `IHV-LoRaWAN devices.xlsx` as the authoritative source for `IDB Device Name` and `euid`,

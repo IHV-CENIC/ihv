@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import xml.etree.ElementTree as ET
-import zipfile
 from pathlib import Path
 
 from GIS.kmz.create_sensor_block_kmz import (
@@ -11,9 +9,13 @@ from GIS.kmz.create_sensor_block_kmz import (
     DEFAULT_OUTPUT,
     update_kmz,
 )
-
-REPO_ROOT = Path(__file__).resolve().parents[1]
-KML_NS = {"kml": "http://www.opengis.net/kml/2.2"}
+from tests.kmz_test_support import (
+    KML_NS,
+    REPO_ROOT,
+    kmz_namelist,
+    read_kmz_root,
+    write_kmz_doc,
+)
 
 SAMPLE_KML = """<?xml version="1.0" encoding="UTF-8"?>
 <kml xmlns="http://www.opengis.net/kml/2.2">
@@ -106,10 +108,14 @@ def test_update_kmz_keeps_only_sensors_polygons_and_referenced_resources(
     """Prune photos, markers, block labels, unused styles, and unreferenced resources."""
     input_path = tmp_path / "input.kmz"
     output_path = tmp_path / "output.kmz"
-    with zipfile.ZipFile(input_path, "w") as archive:
-        archive.writestr("doc.kml", SAMPLE_KML)
-        archive.writestr("files/sensor.png", b"sensor icon")
-        archive.writestr("files/photo.jpg", b"photo")
+    write_kmz_doc(
+        input_path,
+        SAMPLE_KML,
+        {
+            "files/sensor.png": b"sensor icon",
+            "files/photo.jpg": b"photo",
+        },
+    )
 
     summary = update_kmz(input_path, output_path)
 
@@ -120,9 +126,8 @@ def test_update_kmz_keeps_only_sensors_polygons_and_referenced_resources(
     assert summary["copied_resources"] == 1
     assert summary["omitted_resources"] == 1
 
-    with zipfile.ZipFile(output_path) as archive:
-        assert archive.namelist() == ["doc.kml", "files/sensor.png"]
-        root = ET.fromstring(archive.read("doc.kml"))
+    assert kmz_namelist(output_path) == ["doc.kml", "files/sensor.png"]
+    root = read_kmz_root(output_path)
 
     placemark_names = [
         placemark.findtext("kml:name", default="", namespaces=KML_NS)

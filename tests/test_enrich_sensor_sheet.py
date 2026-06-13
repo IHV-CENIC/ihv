@@ -2,20 +2,14 @@
 
 from __future__ import annotations
 
-import runpy
-from pathlib import Path
-
-
-REPO_ROOT = Path(__file__).resolve().parents[1]
-SCRIPT_GLOBALS = runpy.run_path(str(REPO_ROOT / "GIS" / "scripts" / "enrich_sensor_sheet.py"))
-UPDATE_CSV_GLOBALS = runpy.run_path(str(REPO_ROOT / "dashboard" / "update_csv_locations.py"))
-
-apply_canonical_locations = UPDATE_CSV_GLOBALS["apply_canonical_locations"]
-ensure_fieldnames = SCRIPT_GLOBALS["ensure_fieldnames"]
-enrich_row = SCRIPT_GLOBALS["enrich_row"]
-extract_thingsboard_coordinates = SCRIPT_GLOBALS["extract_thingsboard_coordinates"]
-format_coordinate_pair = SCRIPT_GLOBALS["format_coordinate_pair"]
-infer_block_from_coords = SCRIPT_GLOBALS["infer_block_from_coords"]
+from dashboard.update_csv_locations import apply_canonical_locations
+from GIS.scripts.coordinate_parsing import format_coordinate_pair
+from GIS.scripts.enrich_sensor_sheet import (
+    enrich_row,
+    ensure_fieldnames,
+    extract_thingsboard_coordinates,
+)
+from GIS.scripts.enrich_sensor_sheet_blocks import infer_block_from_coords
 
 
 CURRENT_SENSOR_CSV_HEADERS = [

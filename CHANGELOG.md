@@ -2,6 +2,82 @@
 
 ## Unreleased
 
+- **Consolidate KMZ label-scale helpers**: Moved KML `LabelStyle/scale` parsing and mutation
+  into the shared KML tree helper and repointed the sensor-label exporter to that owner.
+
+- **Consolidate field-capture KML style parsing**: Reused the shared KML namespace and style
+  selector helpers in the drone schedule input analyzer and added focused coverage for StyleMap
+  normal-style resolution.
+
+- **Remove sensor-sheet KMZ regex fallback**: Simplified KMZ point loading to the canonical XML
+  parser, reused the shared KML namespace constant, and now reports malformed `doc.kml` parse
+  errors directly instead of partially parsing placemarks with regex.
+
+- **Consolidate KMZ style-selector cloning**: Moved shared style-selector copy and StyleMap
+  dependency remapping into the KML tree helper while keeping each KMZ script's naming and label
+  scale policy local.
+
+- **Consolidate KMZ test archive helpers**: Added shared KMZ test support for writing minimal
+  archives, reading `doc.kml`, and reusing KML namespace constants across KMZ regression tests.
+
+- **Consolidate KMZ KML tree helpers**: Centralized shared KML namespace constants, style-ID
+  helpers, placemark setters, and style dependency pruning for the KMZ export and presentation
+  scripts.
+
+- **Add Makefile help target**: Added `make help` so the root Makefile lists available S3
+  helper targets and their configurable variables.
+
+- **Consolidate KMZ archive rewriting**: Reused the shared `kmz_io.rewrite_kmz_doc` helper for
+  sensor/block export resource filtering and in-place photo-folder organization, removing
+  duplicate temporary archive copy loops.
+
+- **Consolidate sorter CLI bootstraps**: Replaced the remaining hand-rolled sorter
+  direct-execution path setup with one local bootstrap helper shared by the media sorter CLI,
+  KMZ source helper, and sorter package initializer.
+
+- **Consolidate operator-script bootstraps**: Routed `retry_k8s_job.py` and
+  `list_nextcloud_share.py` through the existing `scripts.subprocess_bootstrap` helper, removing
+  their hand-rolled repo-root `sys.path` setup while preserving direct CLI execution and package
+  imports.
+
+- **Consolidate GIS/KMZ CLI bootstraps**: Replaced repeated direct-script path setup in
+  sensor-sheet and KMZ helper modules with local repo-root bootstrap helpers, preserving direct
+  execution from outside the checkout as well as package imports.
+
+- **Consolidate dev CLI bootstraps**: Replaced repeated direct-script repo-root `sys.path`
+  setup across the Kubernetes audit and GitLab registry dev helpers with one local bootstrap
+  helper while preserving direct help/import smoke paths.
+
+- **Consolidate ThingsBoard CLI bootstraps**: Replaced repeated direct-script repo-root
+  `sys.path` setup across the ThingsBoard dashboard CLI helpers with one local bootstrap helper
+  while preserving direct `python3 dashboard/thingsboard/*.py --help` execution.
+
+- **Consolidate sorter reporting-record fixtures**: Replaced repeated M3M media-set and
+  report-record setup in `tests/test_sorter_reporting_records.py` with one local builder while
+  preserving waypoint, position, nearest-block, and GPS-warning coverage.
+
+- **Consolidate review-action test fixtures**: Replaced repeated review workflow path,
+  intake-report, and editable decision-sheet setup in `tests/test_map_ingestion_review_actions.py`
+  with local builders while preserving the operator approval, split, copy-report, and rollback
+  coverage.
+
+- **Remove splat test runpy bootstraps**: Replaced the splat CLI bootstrap and scene-submit
+  regression tests' `runpy` globals setup with direct imports from the current `splat.scripts`
+  modules while leaving the runtime standalone script bootstrap unchanged.
+
+- **Remove sensor/dashboard test runpy bootstraps**: Replaced the remaining sensor-sheet and
+  dashboard-probe test `runpy` globals setup with direct imports from the current
+  `GIS/scripts`, `dashboard`, `dashboard/thingsboard`, and `dashboard/influxdb` owner modules.
+
+- **Remove KMZ test runpy bootstraps**: Replaced the focused KMZ helper regression tests'
+  `runpy` globals setup with direct imports from the current `GIS/kmz` and `GIS/scripts`
+  owner modules.
+
+- **Add large sensor-label KMZ export**: Added `GIS/kmz/create_sensor_label_kmz.py` and
+  generated `GIS/IHV 2026-05-26 sensor-labels.kmz`, a full KMZ variant that uses
+  `IHV Sensors.csv` label/slope values for visible sensor labels, scales sensor label styles by
+  1.5x, and hides SE0X quad child labels so only the parent point is labeled.
+
 - **Add sensor/block-only KMZ export**: Added
   `GIS/kmz/create_sensor_block_kmz.py` and generated
   `GIS/IHV 2026-05-26 sensors-blocks.kmz`, a pruned KMZ containing 40 sensor point placemarks

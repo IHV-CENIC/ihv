@@ -9,11 +9,9 @@ from typing import TypeAlias
 from GIS.scripts.text_normalization import normalize_text
 
 from GIS.kmz.kmz_label_geometry import parse_coordinates_text
+from GIS.kmz.kml_tree_helpers import KML, KML_NS, KML_NS_URI
 
-KML_NS_URI = "http://www.opengis.net/kml/2.2"
 GX_NS_URI = "http://www.google.com/kml/ext/2.2"
-KML_NS = {"kml": KML_NS_URI}
-KML = f"{{{KML_NS_URI}}}"
 GX = f"{{{GX_NS_URI}}}"
 
 LABEL_FOLDER_NAME = "Block Labels"

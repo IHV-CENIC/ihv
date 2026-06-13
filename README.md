@@ -79,6 +79,9 @@ recovery notes.
 python3 -m venv .venv
 ./.venv/bin/python -m pip install -r requirements.txt -r requirements-dev.txt
 
+# Make target discovery
+make help
+
 # Markdown dependencies
 npm install
 

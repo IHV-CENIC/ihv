@@ -2,16 +2,11 @@
 
 from __future__ import annotations
 
-import runpy
 from pathlib import Path
 
+from splat.scripts.cli_bootstrap import load_cli_utils
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-BOOTSTRAP_GLOBALS = runpy.run_path(
-    str(REPO_ROOT / "splat" / "scripts" / "cli_bootstrap.py")
-)
-
-load_cli_utils = BOOTSTRAP_GLOBALS["load_cli_utils"]
 
 
 def test_load_cli_utils_uses_script_sibling_cli_utils(tmp_path: Path) -> None:

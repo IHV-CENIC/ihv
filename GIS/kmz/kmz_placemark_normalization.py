@@ -16,9 +16,8 @@ from GIS.kmz.kml_text_helpers import (
     parse_tag_content,
     set_tag_content,
 )
+from GIS.kmz.kml_tree_helpers import KML_NS
 from GIS.kmz.kmz_sensor_description import description_fields, render_description
-
-KML_NS = {"kml": "http://www.opengis.net/kml/2.2"}
 
 DEVICE_NAME_RE = re.compile(
     r"^(?:APOGEE|EM\d+|RAK\d+|RS485|SDI-12|SE0[1X]|SENSECAP|WT\d+)",

@@ -9,7 +9,9 @@ from pathlib import Path
 from typing import Any
 
 if __package__ in {None, ""}:
-    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+    from direct_script_bootstrap import bootstrap_repo_root
+
+    bootstrap_repo_root()
 
 from scripts.json_helpers import load_json_object, write_json
 from dashboard.thingsboard.thingsboard_import_dashboard import REPO_CONTROLLED_FIELDS

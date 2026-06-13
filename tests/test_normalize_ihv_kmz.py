@@ -3,31 +3,22 @@
 from __future__ import annotations
 
 import csv
-import runpy
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-
-REPO_ROOT = Path(__file__).resolve().parents[1]
-SCRIPT_GLOBALS = runpy.run_path(str(REPO_ROOT / "GIS" / "kmz" / "normalize_ihv_kmz.py"))
-PLACEMARK_GLOBALS = runpy.run_path(
-  str(REPO_ROOT / "GIS" / "kmz" / "kmz_placemark_normalization.py")
+from GIS.kmz.kmz_placemark_normalization import (
+    normalize_container_names,
+    normalize_device_placemarks,
+    normalize_device_placemarks_text,
+    sanitize_kml_payload,
 )
-SE0X_GLOBALS = runpy.run_path(str(REPO_ROOT / "GIS" / "scripts" / "se0x_names.py"))
-KMZ_DESCRIPTION_GLOBALS = runpy.run_path(
-  str(REPO_ROOT / "GIS" / "kmz" / "kmz_sensor_description.py")
+from GIS.kmz.kmz_sensor_description import load_sensor_rows, resolve_block_field
+from GIS.scripts.se0x_names import (
+    normalize_kmz_name,
+    normalize_kmz_name as enrich_normalize_kmz_name,
+    se0x_parent_name,
+    se0x_sensor_number,
 )
-
-normalize_device_placemarks = PLACEMARK_GLOBALS["normalize_device_placemarks"]
-normalize_device_placemarks_text = PLACEMARK_GLOBALS["normalize_device_placemarks_text"]
-normalize_kmz_name = SE0X_GLOBALS["normalize_kmz_name"]
-normalize_container_names = PLACEMARK_GLOBALS["normalize_container_names"]
-enrich_normalize_kmz_name = SE0X_GLOBALS["normalize_kmz_name"]
-load_sensor_rows = KMZ_DESCRIPTION_GLOBALS["load_sensor_rows"]
-se0x_parent_name = SE0X_GLOBALS["se0x_parent_name"]
-se0x_sensor_number = SE0X_GLOBALS["se0x_sensor_number"]
-sanitize_kml_payload = PLACEMARK_GLOBALS["sanitize_kml_payload"]
-resolve_block_field = KMZ_DESCRIPTION_GLOBALS["resolve_block_field"]
 
 
 def element_text(placemark: ET.Element, tag: str) -> str:

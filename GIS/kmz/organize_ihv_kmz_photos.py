@@ -9,17 +9,20 @@ organized for field review.
 from __future__ import annotations
 
 import argparse
-import sys
-import tempfile
 import zipfile
 from pathlib import Path
 from typing import Any
 from xml.dom import Node, minidom
 
-if __package__ in {None, ""}:
-    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+try:
+    from GIS.kmz.direct_script_bootstrap import bootstrap_repo_root
+except ModuleNotFoundError:  # Direct execution from GIS/kmz.
+    from direct_script_bootstrap import bootstrap_repo_root
 
-from GIS.kmz.kml_text_helpers import is_photo_description
+bootstrap_repo_root()
+
+from GIS.kmz.kml_text_helpers import is_photo_description  # noqa: E402
+from GIS.kmz.kmz_io import rewrite_kmz_doc  # noqa: E402
 
 
 def get_child_text(parent: Any, tag_name: str) -> str | None:
@@ -114,6 +117,30 @@ def organize_document_photos(document_node: Any) -> tuple[int, bool]:
     return moved, created
 
 
+def read_doc_kml(kmz_path: Path) -> bytes:
+    """Read the main KML document from a KMZ archive."""
+    with zipfile.ZipFile(kmz_path, "r") as archive:
+        try:
+            return archive.read("doc.kml")
+        except KeyError as exc:
+            raise SystemExit(f"doc.kml not found in {kmz_path}") from exc
+
+
+def organize_doc_kml(doc_kml: bytes) -> tuple[bytes, list[tuple[str, int, bool]]]:
+    """Move direct photo placemarks in raw KML bytes into per-block folders."""
+    dom = minidom.parseString(doc_kml)
+    changes: list[tuple[str, int, bool]] = []
+    for document_node in dom.getElementsByTagName("Document"):
+        moved, created = organize_document_photos(document_node)
+        if moved:
+            name = get_child_text(document_node, "name")
+            if name is None:
+                continue
+            changes.append((name[:-4], moved, created))
+
+    return dom.toxml(encoding="UTF-8"), changes
+
+
 def update_kmz(kmz_path: Path, dry_run: bool) -> int:
     """Rewrite a KMZ so each block document groups direct photo placemarks.
 
@@ -124,65 +151,27 @@ def update_kmz(kmz_path: Path, dry_run: bool) -> int:
     Returns:
         A process-style exit code.
     """
-    with zipfile.ZipFile(kmz_path, "r") as archive:
-        try:
-            doc_kml = archive.read("doc.kml")
-        except KeyError as exc:
-            raise SystemExit(f"doc.kml not found in {kmz_path}") from exc
+    updated_doc_kml, changes = organize_doc_kml(read_doc_kml(kmz_path))
 
-        dom = minidom.parseString(doc_kml)
-        changes: list[tuple[str, int, bool]] = []
-        for document_node in dom.getElementsByTagName("Document"):
-            moved, created = organize_document_photos(document_node)
-            if moved:
-                name = get_child_text(document_node, "name")
-                if name is None:
-                    continue
-                changes.append((name[:-4], moved, created))
-
-        if not changes:
-            print("No block photo folders needed changes.")
-            return 0
-
-        for block_name, moved, created in changes:
-            action = "created" if created else "reused"
-            print(f"{block_name}: moved {moved} photo placemark(s), {action} folder")
-
-        if dry_run:
-            print(f"Dry run only: {len(changes)} block(s) would be updated.")
-            return 0
-
-        updated_doc_kml = dom.toxml(encoding="UTF-8")
-        with tempfile.NamedTemporaryFile(
-            prefix=f"{kmz_path.stem}.",
-            suffix=kmz_path.suffix,
-            dir=kmz_path.parent,
-            delete=False,
-        ) as temp_file:
-            temp_path = Path(temp_file.name)
-
-        with zipfile.ZipFile(kmz_path, "r") as source, zipfile.ZipFile(temp_path, "w") as dest:
-            dest.comment = source.comment
-            for info in source.infolist():
-                if info.filename == "doc.kml":
-                    payload = updated_doc_kml
-                else:
-                    payload = source.read(info.filename)
-                copied = zipfile.ZipInfo(info.filename, date_time=info.date_time)
-                copied.comment = info.comment
-                copied.compress_type = info.compress_type
-                copied.create_system = info.create_system
-                copied.create_version = info.create_version
-                copied.extract_version = info.extract_version
-                copied.flag_bits = info.flag_bits
-                copied.internal_attr = info.internal_attr
-                copied.external_attr = info.external_attr
-                copied.extra = info.extra
-                dest.writestr(copied, payload)
-
-        temp_path.replace(kmz_path)
-        print(f"Updated {kmz_path}")
+    if not changes:
+        print("No block photo folders needed changes.")
         return 0
+
+    for block_name, moved, created in changes:
+        action = "created" if created else "reused"
+        print(f"{block_name}: moved {moved} photo placemark(s), {action} folder")
+
+    if dry_run:
+        print(f"Dry run only: {len(changes)} block(s) would be updated.")
+        return 0
+
+    def update_doc(_doc_kml: bytes) -> tuple[bytes, None]:
+        """Return the already organized KML payload for the shared KMZ writer."""
+        return updated_doc_kml, None
+
+    rewrite_kmz_doc(input_path=kmz_path, output_path=kmz_path, updater=update_doc)
+    print(f"Updated {kmz_path}")
+    return 0
 
 
 def parse_args() -> argparse.Namespace:

@@ -2,23 +2,12 @@
 
 from __future__ import annotations
 
-import runpy
 import xml.dom.minidom as minidom
-import zipfile
 from pathlib import Path
 
-
-REPO_ROOT = Path(__file__).resolve().parents[1]
-SCRIPT_GLOBALS = runpy.run_path(
-    str(REPO_ROOT / "GIS" / "kmz" / "organize_ihv_kmz_photos.py")
-)
-KML_TEXT_GLOBALS = runpy.run_path(
-    str(REPO_ROOT / "GIS" / "kmz" / "kml_text_helpers.py")
-)
-
-is_photo_placemark = SCRIPT_GLOBALS["is_photo_placemark"]
-is_photo_description = KML_TEXT_GLOBALS["is_photo_description"]
-update_kmz = SCRIPT_GLOBALS["update_kmz"]
+from GIS.kmz.kml_text_helpers import is_photo_description
+from GIS.kmz.organize_ihv_kmz_photos import is_photo_placemark, update_kmz
+from tests.kmz_test_support import read_kmz_dom, write_kmz_doc
 
 SAMPLE_KML = """<?xml version="1.0" encoding="UTF-8"?>
 <kml xmlns="http://www.opengis.net/kml/2.2">
@@ -53,17 +42,13 @@ def test_update_kmz_groups_direct_photo_placemarks_into_block_folder(
 ) -> None:
     """Move direct photo placemarks under a generated `<block> Photos` folder."""
     kmz_path = tmp_path / "sample.kmz"
-
-    with zipfile.ZipFile(kmz_path, "w") as archive:
-        archive.writestr("doc.kml", SAMPLE_KML)
-        archive.writestr("files/photo.jpg", b"jpg")
+    write_kmz_doc(kmz_path, SAMPLE_KML, {"files/photo.jpg": b"jpg"})
 
     exit_code = update_kmz(kmz_path, dry_run=False)
 
     assert exit_code == 0
 
-    with zipfile.ZipFile(kmz_path) as archive:
-        dom = minidom.parseString(archive.read("doc.kml"))
+    dom = read_kmz_dom(kmz_path)
 
     ca_document = next(
         document

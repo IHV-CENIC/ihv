@@ -2,32 +2,22 @@
 
 from __future__ import annotations
 
-import runpy
-import zipfile
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
+import pytest
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
-SCRIPT_GLOBALS = runpy.run_path(
-    str(REPO_ROOT / "GIS" / "scripts" / "enrich_sensor_sheet_kmz.py")
+from GIS.scripts.enrich_sensor_sheet_kmz import (
+    expand_se0x_sensor_rows,
+    extract_fix_quality,
+    format_kmz_points,
+    load_kmz_points,
 )
-
-expand_se0x_sensor_rows = SCRIPT_GLOBALS["expand_se0x_sensor_rows"]
-extract_fix_quality = SCRIPT_GLOBALS["extract_fix_quality"]
-format_kmz_points = SCRIPT_GLOBALS["format_kmz_points"]
-load_kmz_points = SCRIPT_GLOBALS["load_kmz_points"]
-
-
-def write_kmz_doc(tmp_path: Path, name: str, doc_kml: str) -> Path:
-    """Write a minimal KMZ archive with one ``doc.kml`` payload for parser tests."""
-    kmz_path = tmp_path / name
-    with zipfile.ZipFile(kmz_path, "w") as archive:
-        archive.writestr("doc.kml", doc_kml)
-    return kmz_path
+from tests.kmz_test_support import write_kmz_doc
 
 
 def expected_kmz_point() -> dict[str, object]:
-    """Return the normalized placemark shape shared by XML and regex loaders."""
+    """Return the normalized placemark shape loaded from a KMZ point."""
     return {
         "name": "SE0X-LS-2 Sensor 1",
         "name_upper": "SE0X-LS-2 SENSOR 1",
@@ -47,8 +37,7 @@ def expected_kmz_point() -> dict[str, object]:
 def test_load_kmz_points_parses_xml_point_placemarks(tmp_path: Path) -> None:
     """Parse KMZ point placemarks through the primary XML loader path."""
     kmz_path = write_kmz_doc(
-        tmp_path,
-        "valid.kmz",
+        tmp_path / "valid.kmz",
         "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
         "<kml xmlns=\"http://www.opengis.net/kml/2.2\">\n"
         "  <Document>\n"
@@ -66,11 +55,10 @@ def test_load_kmz_points_parses_xml_point_placemarks(tmp_path: Path) -> None:
     assert load_kmz_points(kmz_path) == [expected_kmz_point()]
 
 
-def test_load_kmz_points_falls_back_to_regex_parse(tmp_path: Path) -> None:
-    """Fall back to the regex parser when the KMZ KML payload is not well-formed XML."""
+def test_load_kmz_points_rejects_malformed_doc_kml(tmp_path: Path) -> None:
+    """Reject malformed KML instead of partially parsing it through a regex fallback."""
     kmz_path = write_kmz_doc(
-        tmp_path,
-        "fallback.kmz",
+        tmp_path / "malformed.kmz",
         "not-xml\n"
         "<Placemark>\n"
         "  <name>SE0X-LS-2 Sensor 1</name>\n"
@@ -81,7 +69,8 @@ def test_load_kmz_points_falls_back_to_regex_parse(tmp_path: Path) -> None:
         "</Placemark>\n",
     )
 
-    assert load_kmz_points(kmz_path) == [expected_kmz_point()]
+    with pytest.raises(ET.ParseError):
+        load_kmz_points(kmz_path)
 
 
 def test_format_kmz_points_labels_multiple_matches() -> None:

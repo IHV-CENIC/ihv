@@ -2,29 +2,34 @@
 
 from __future__ import annotations
 
-import sys
 import xml.etree.ElementTree as ET
 import zipfile
 from pathlib import Path
 from typing import Any
 
-if __package__ in {None, ""}:
-    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+try:
+    from GIS.scripts.direct_script_bootstrap import bootstrap_repo_root
+except ModuleNotFoundError:  # Direct execution from GIS/scripts.
+    from direct_script_bootstrap import bootstrap_repo_root
 
-from GIS.kmz.kml_text_helpers import (
-    PLACEMARK_RE,
+bootstrap_repo_root()
+
+from GIS.kmz.kml_tree_helpers import KML_NS  # noqa: E402
+from GIS.kmz.kml_text_helpers import (  # noqa: E402
     clean_fix_value,
     clean_kml_text,
     extract_description_euid,
     extract_fix_quality,
-    parse_tag_content,
 )
-from GIS.scripts.coordinate_parsing import format_coordinate_pair
-from GIS.scripts.enrich_sensor_sheet_inventory import inventory_base_name
-from GIS.scripts.se0x_names import normalize_kmz_name, se0x_parent_name, se0x_sensor_number
-from GIS.scripts.text_normalization import normalize_eui_hint, normalize_text
+from GIS.scripts.coordinate_parsing import format_coordinate_pair  # noqa: E402
+from GIS.scripts.enrich_sensor_sheet_inventory import inventory_base_name  # noqa: E402
+from GIS.scripts.se0x_names import (  # noqa: E402
+    normalize_kmz_name,
+    se0x_parent_name,
+    se0x_sensor_number,
+)
+from GIS.scripts.text_normalization import normalize_eui_hint, normalize_text  # noqa: E402
 
-KML_NS = {"kml": "http://www.opengis.net/kml/2.2"}
 REFRESHED_HEADERS = {
     "Fix",
     "Thingsboard coords",
@@ -57,7 +62,7 @@ def build_point_placemark(
     lat: float,
     lon: float,
 ) -> dict[str, Any]:
-    """Build the normalized placemark record shared by both KML parsing paths."""
+    """Build a normalized point-placemark record from parsed KML fields."""
     name = normalize_kmz_name(clean_kml_text(raw_name))
     description = clean_kml_text(raw_description)
     search_text = " ".join(part for part in (name, description) if part).upper()
@@ -105,38 +110,11 @@ def parse_point_placemarks(kml_payload: bytes) -> list[dict[str, Any]]:
     return placemarks
 
 
-def parse_point_placemarks_regex(kml_payload: bytes) -> list[dict[str, Any]]:
-    """Parse point placemarks from KML text with the shared regex helpers."""
-    text = kml_payload.decode("utf-8", errors="ignore")
-    placemarks: list[dict[str, Any]] = []
-    for fragment in PLACEMARK_RE.findall(text):
-        if "<Point" not in fragment or "<coordinates>" not in fragment:
-            continue
-        coordinates_text = clean_kml_text(parse_tag_content(fragment, "coordinates"))
-        coordinates = parse_point_coordinates(coordinates_text)
-        if coordinates is None:
-            continue
-        lon, lat = coordinates
-        raw_description = parse_tag_content(fragment, "description")
-        placemarks.append(
-            build_point_placemark(
-                raw_name=parse_tag_content(fragment, "name"),
-                raw_description=raw_description,
-                lat=lat,
-                lon=lon,
-            )
-        )
-    return placemarks
-
-
 def load_kmz_points(kmz_path: Path) -> list[dict[str, Any]]:
-    """Load point placemarks from the KMZ, falling back to regex parsing if needed."""
+    """Load point placemarks from a KMZ `doc.kml` payload."""
     with zipfile.ZipFile(kmz_path) as archive:
         payload = archive.read("doc.kml")
-        try:
-            return parse_point_placemarks(payload)
-        except ET.ParseError:
-            return parse_point_placemarks_regex(payload)
+        return parse_point_placemarks(payload)
 
 
 def dedupe_points(points: list[dict[str, Any]]) -> list[dict[str, Any]]:

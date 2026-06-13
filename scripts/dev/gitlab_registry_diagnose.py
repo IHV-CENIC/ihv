@@ -11,18 +11,18 @@ from __future__ import annotations
 import argparse
 import json
 import os
-import sys
 import urllib.error
 import urllib.parse
 import urllib.request
 from enum import Enum
-from pathlib import Path
 from typing import Any, cast
 
+try:
+    from scripts.dev.direct_script_bootstrap import bootstrap_repo_root
+except ModuleNotFoundError:  # Direct execution from scripts/dev.
+    from direct_script_bootstrap import bootstrap_repo_root
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
-if str(REPO_ROOT) not in sys.path:
-    sys.path.insert(0, str(REPO_ROOT))
+bootstrap_repo_root()
 
 from scripts.dev.gitlab_registry_v2_probe_helpers import (  # noqa: E402
     build_manifest_url,

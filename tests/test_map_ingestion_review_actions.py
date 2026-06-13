@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import subprocess
+from dataclasses import dataclass
 from pathlib import Path
 
 from map.ingestion.review_actions import (
@@ -17,6 +18,42 @@ from map.ingestion.review_actions import (
 )
 from test_map_ingestion_sorting_approval import intake_report
 
+REVIEW_SHEET_HEADER = "review_action,reviewed_block_id,reviewed_by,review_notes,set_id"
+
+
+@dataclass(frozen=True)
+class ReviewWorkflowPaths:
+    """Common file paths used by review-action workflow tests."""
+
+    report: Path
+    approval: Path
+    rollback: Path
+    copy_report: Path
+    sheet: Path
+
+
+def review_workflow_paths(tmp_path: Path) -> ReviewWorkflowPaths:
+    """Return the standard review workflow paths under one temp directory."""
+    return ReviewWorkflowPaths(
+        report=tmp_path / "report.json",
+        approval=tmp_path / "approval.json",
+        rollback=tmp_path / "rollback.json",
+        copy_report=tmp_path / "copy-report.json",
+        sheet=tmp_path / "review-table-decisions.csv",
+    )
+
+
+def write_intake_report(path: Path) -> Path:
+    """Write the shared compact unsorted-intake report fixture to ``path``."""
+    path.write_text(json.dumps(intake_report()), encoding="utf-8")
+    return path
+
+
+def write_review_sheet(path: Path, rows: list[str]) -> Path:
+    """Write editable review-sheet rows with the maintained CSV header."""
+    path.write_text("\n".join([REVIEW_SHEET_HEADER, *rows, ""]), encoding="utf-8")
+    return path
+
 
 def test_parse_form_inputs() -> None:
     """Dagster form text fields should accept common set-id formats."""
@@ -28,15 +65,12 @@ def test_parse_form_inputs() -> None:
 def test_parse_review_sheet_extracts_operator_decisions(tmp_path: Path) -> None:
     """Editable review-sheet rows should become approval/rejection inputs."""
 
-    sheet = tmp_path / "review-table-decisions.csv"
-    sheet.write_text(
-        "\n".join([
-            "review_action,reviewed_block_id,reviewed_by,review_notes,set_id",
+    sheet = write_review_sheet(
+        tmp_path / "review-table-decisions.csv",
+        [
             "approve,H5,operator@example.com,checked GIS,m3m-2026-03-25-dji-001",
             "reject,,operator@example.com,bad upload,i360-2026-01-07-vid-022",
-            "",
-        ]),
-        encoding="utf-8",
+        ],
     )
 
     decisions = parse_review_sheet(sheet)
@@ -50,14 +84,11 @@ def test_parse_review_sheet_extracts_operator_decisions(tmp_path: Path) -> None:
 def test_parse_review_sheet_extracts_split_block_decisions(tmp_path: Path) -> None:
     """Editable review rows can request one destination copy per reviewed block."""
 
-    sheet = tmp_path / "review-table-decisions.csv"
-    sheet.write_text(
-        "\n".join([
-            "review_action,reviewed_block_id,reviewed_by,review_notes,set_id",
+    sheet = write_review_sheet(
+        tmp_path / "review-table-decisions.csv",
+        [
             "split,\"H4,H5\",operator@example.com,mixed capture,m3m-2026-03-25-dji-001",
-            "",
-        ]),
-        encoding="utf-8",
+        ],
     )
 
     decisions = parse_review_sheet(sheet)
@@ -117,24 +148,21 @@ def test_write_review_action_workflow_writes_manifests_and_copy_report(
 ) -> None:
     """The review workflow should produce approval, rollback, and copy reports."""
 
-    report_path = tmp_path / "report.json"
-    approval_path = tmp_path / "approval.json"
-    rollback_path = tmp_path / "rollback.json"
-    copy_report_path = tmp_path / "copy-report.json"
-    report_path.write_text(json.dumps(intake_report()), encoding="utf-8")
+    paths = review_workflow_paths(tmp_path)
+    write_intake_report(paths.report)
 
     result = write_review_action_workflow(
-        report_path,
-        approval_path,
-        rollback_path,
-        copy_report_path,
+        paths.report,
+        paths.approval,
+        paths.rollback,
+        paths.copy_report,
         approve_set_ids="m3m-2026-03-25-dji-001",
         reviewed_by="operator@example.com",
         trigger_copy_tagging=True,
     )
 
-    approval = json.loads(approval_path.read_text(encoding="utf-8"))
-    copy_report = json.loads(copy_report_path.read_text(encoding="utf-8"))
+    approval = json.loads(paths.approval.read_text(encoding="utf-8"))
+    copy_report = json.loads(paths.copy_report.read_text(encoding="utf-8"))
     assert result["summary"]["approved_candidate_count"] == 1
     assert approval["approval_candidates"][0]["approval"]["status"] == "approved"
     assert copy_report["summary"]["dry_run_operation_count"] == 2
@@ -146,31 +174,25 @@ def test_write_review_action_workflow_can_import_editable_review_sheet(
 ) -> None:
     """The action workflow should consume edited decision-sheet rows."""
 
-    report_path = tmp_path / "report.json"
-    sheet_path = tmp_path / "review-table-decisions.csv"
-    approval_path = tmp_path / "approval.json"
-    rollback_path = tmp_path / "rollback.json"
-    copy_report_path = tmp_path / "copy-report.json"
-    report_path.write_text(json.dumps(intake_report()), encoding="utf-8")
-    sheet_path.write_text(
-        "\n".join([
-            "review_action,reviewed_block_id,reviewed_by,review_notes,set_id",
+    paths = review_workflow_paths(tmp_path)
+    write_intake_report(paths.report)
+    write_review_sheet(
+        paths.sheet,
+        [
             "approve,H5,operator@example.com,checked GIS,m3m-2026-03-25-dji-001",
-            "",
-        ]),
-        encoding="utf-8",
+        ],
     )
 
     result = write_review_action_workflow(
-        report_path,
-        approval_path,
-        rollback_path,
-        copy_report_path,
-        review_sheet_path=sheet_path,
+        paths.report,
+        paths.approval,
+        paths.rollback,
+        paths.copy_report,
+        review_sheet_path=paths.sheet,
         trigger_copy_tagging=True,
     )
 
-    approval = json.loads(approval_path.read_text(encoding="utf-8"))
+    approval = json.loads(paths.approval.read_text(encoding="utf-8"))
     candidate = approval["approval_candidates"][0]
     assert result["summary"]["approved_candidate_count"] == 1
     assert candidate["destination"]["prefix"].startswith(
@@ -184,31 +206,25 @@ def test_write_review_action_workflow_can_approve_split_block_rows(
 ) -> None:
     """Split decisions should approve generated split candidates for copy/tagging."""
 
-    report_path = tmp_path / "report.json"
-    sheet_path = tmp_path / "review-table-decisions.csv"
-    approval_path = tmp_path / "approval.json"
-    rollback_path = tmp_path / "rollback.json"
-    copy_report_path = tmp_path / "copy-report.json"
-    report_path.write_text(json.dumps(intake_report()), encoding="utf-8")
-    sheet_path.write_text(
-        "\n".join([
-            "review_action,reviewed_block_id,reviewed_by,review_notes,set_id",
+    paths = review_workflow_paths(tmp_path)
+    write_intake_report(paths.report)
+    write_review_sheet(
+        paths.sheet,
+        [
             "split,\"H4,H5\",operator@example.com,mixed capture,m3m-2026-03-25-dji-001",
-            "",
-        ]),
-        encoding="utf-8",
+        ],
     )
 
     result = write_review_action_workflow(
-        report_path,
-        approval_path,
-        rollback_path,
-        copy_report_path,
-        review_sheet_path=sheet_path,
+        paths.report,
+        paths.approval,
+        paths.rollback,
+        paths.copy_report,
+        review_sheet_path=paths.sheet,
         trigger_copy_tagging=True,
     )
 
-    approval = json.loads(approval_path.read_text(encoding="utf-8"))
+    approval = json.loads(paths.approval.read_text(encoding="utf-8"))
     approved = [
         item
         for item in approval["approval_candidates"]

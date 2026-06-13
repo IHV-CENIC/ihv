@@ -16,10 +16,12 @@ import os
 import sys
 from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
-if __package__ in {None, ""}:
-    if str(REPO_ROOT) not in sys.path:
-        sys.path.insert(0, str(REPO_ROOT))
+try:
+    from scripts.subprocess_bootstrap import REPO_ROOT, bootstrap_repo_paths
+except ModuleNotFoundError:  # Direct execution from scripts/.
+    from subprocess_bootstrap import REPO_ROOT, bootstrap_repo_paths
+
+bootstrap_repo_paths()
 
 from scripts.nextcloud_share import NextcloudPublicShareWebDav, NextcloudShareError  # noqa: E402
 

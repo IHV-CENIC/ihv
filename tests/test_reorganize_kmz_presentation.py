@@ -2,22 +2,14 @@
 
 from __future__ import annotations
 
-import runpy
-import xml.etree.ElementTree as ET
-import zipfile
 from pathlib import Path
 
-
-REPO_ROOT = Path(__file__).resolve().parents[1]
-SCRIPT_GLOBALS = runpy.run_path(
-    str(REPO_ROOT / "GIS" / "kmz" / "reorganize_kmz_presentation.py")
+from GIS.kmz.reorganize_kmz_presentation import (
+    BRIGHT_GREEN,
+    DEFAULT_INPUT,
+    update_kmz,
 )
-
-BRIGHT_GREEN = SCRIPT_GLOBALS["BRIGHT_GREEN"]
-DEFAULT_INPUT = SCRIPT_GLOBALS["DEFAULT_INPUT"]
-update_kmz = SCRIPT_GLOBALS["update_kmz"]
-
-KML_NS = {"kml": "http://www.opengis.net/kml/2.2"}
+from tests.kmz_test_support import KML_NS, REPO_ROOT, read_kmz_root, write_kmz_doc
 
 SAMPLE_KML = """<?xml version="1.0" encoding="UTF-8"?>
 <kml xmlns="http://www.opengis.net/kml/2.2">
@@ -61,8 +53,7 @@ def test_update_kmz_moves_block_folders_and_recolors_styles(tmp_path: Path) -> N
     input_path = tmp_path / "input.kmz"
     output_path = tmp_path / "output.kmz"
 
-    with zipfile.ZipFile(input_path, "w") as archive:
-        archive.writestr("doc.kml", SAMPLE_KML)
+    write_kmz_doc(input_path, SAMPLE_KML)
 
     summary = update_kmz(
         input_path=input_path,
@@ -76,8 +67,7 @@ def test_update_kmz_moves_block_folders_and_recolors_styles(tmp_path: Path) -> N
         "recolored_styles": 2,
     }
 
-    with zipfile.ZipFile(output_path) as archive:
-        root = ET.fromstring(archive.read("doc.kml"))
+    root = read_kmz_root(output_path)
 
     top_document = root.find("kml:Document", KML_NS)
     assert top_document is not None

@@ -2,20 +2,13 @@
 
 from __future__ import annotations
 
-import runpy
-from pathlib import Path
-
-
-REPO_ROOT = Path(__file__).resolve().parents[1]
-INVENTORY_GLOBALS = runpy.run_path(
-    str(REPO_ROOT / "GIS" / "scripts" / "enrich_sensor_sheet_inventory.py")
+from GIS.scripts.enrich_sensor_sheet_inventory import (
+    apply_inventory_record,
+    inventory_record_by_eui,
+    match_inventory_record,
+    merge_rows_with_inventory,
+    unique_inventory_name_map,
 )
-
-apply_inventory_record = INVENTORY_GLOBALS["apply_inventory_record"]
-inventory_record_by_eui = INVENTORY_GLOBALS["inventory_record_by_eui"]
-match_inventory_record = INVENTORY_GLOBALS["match_inventory_record"]
-merge_rows_with_inventory = INVENTORY_GLOBALS["merge_rows_with_inventory"]
-unique_inventory_name_map = INVENTORY_GLOBALS["unique_inventory_name_map"]
 
 
 FIELDNAMES = [

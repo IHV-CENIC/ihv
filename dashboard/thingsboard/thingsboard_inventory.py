@@ -14,12 +14,13 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
+if __package__ in {None, ""}:
+    from direct_script_bootstrap import bootstrap_repo_root
+
+    bootstrap_repo_root()
+
 from scripts.config_loading import build_ssl_context, load_config_section
 from scripts.config_placeholders import is_placeholder
-
-if __package__ in {None, ""}:
-    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-
 from scripts.json_helpers import write_json
 from scripts.service_urls import normalize_thingsboard_base_url as normalize_base_url
 

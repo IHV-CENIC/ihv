@@ -13,13 +13,12 @@ import zipfile
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-_scripts = Path(__file__).resolve().parents[1]
-if str(_scripts) not in sys.path:
-    sys.path.insert(0, str(_scripts))
+try:
+    from scripts.ihv_sorter.direct_script_bootstrap import bootstrap_sorter_paths
+except ModuleNotFoundError:
+    from direct_script_bootstrap import bootstrap_sorter_paths
 
-from ihv_sorter import ensure_repo_import_paths  # noqa: E402
-
-ensure_repo_import_paths()
+bootstrap_sorter_paths()
 
 from ihv.subprocess_helpers import run_text_command  # noqa: E402
 

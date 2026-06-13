@@ -178,7 +178,7 @@ def test_thingsboard_variables_collect_inventory_uses_shared_dashboard_page_help
         globals_dict["load_authenticated_session"] = original_load_authenticated_session
         globals_dict["fetch_dashboard"] = original_fetch_dashboard
 
-    assert inventory_fetch_dashboards.__module__ == "<run_path>"
+    assert inventory_fetch_dashboards is globals_dict["shared_fetch_dashboards"]
     assert calls == [
         {
             "base_url": "https://thingsboard.example.invalid",

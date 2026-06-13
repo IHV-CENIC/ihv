@@ -15,14 +15,12 @@ import argparse
 import json
 import subprocess
 import sys
-from pathlib import Path
 
+try:
+    from scripts.subprocess_bootstrap import load_run_text_command
+except ModuleNotFoundError:  # Direct execution from scripts/.
+    from subprocess_bootstrap import load_run_text_command
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
-if str(REPO_ROOT) not in sys.path:
-    sys.path.insert(0, str(REPO_ROOT))
-
-from scripts.subprocess_bootstrap import load_run_text_command  # noqa: E402
 
 run_text_command = load_run_text_command()
 

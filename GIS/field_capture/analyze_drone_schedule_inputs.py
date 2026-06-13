@@ -18,6 +18,7 @@ from pathlib import Path
 from typing import Any
 
 from GIS.field_capture.i360_calibration import build_i360_calibration
+from GIS.kmz.kml_tree_helpers import KML, KML_NS, find_style_selector, style_url_id
 from GIS.scripts.text_normalization import normalize_block
 
 FIELD_CAPTURE_DIR = Path(__file__).resolve().parent
@@ -30,8 +31,6 @@ OUTPUT_JSON = FIELD_CAPTURE_DIR / "drone_schedule_inputs.json"
 NON_GRAPE_SENSOR_BLOCKS = {"I"}
 REFERENCE_FLIGHT_MINUTES = {"P": 21.0, "Ca": 31.0}
 TIME_BUFFER_MULTIPLIER = 1.5
-
-KML_NS = {"kml": "http://www.opengis.net/kml/2.2"}
 
 
 def parse_sensor_blocks() -> dict[str, list[str]]:
@@ -65,17 +64,25 @@ def parse_style_color(document: ET.Element, style_url: str) -> dict[str, Any]:
         and fill flag. Returns an empty mapping when the referenced style
         cannot be resolved.
     """
-    style_ref = style_url.strip().lstrip("#")
-    style_map = document.find(f"kml:StyleMap[@id='{style_ref}']", KML_NS)
-    if style_map is not None:
-        normal_pair = style_map.find("kml:Pair[kml:key='normal']/kml:styleUrl", KML_NS)
-        if normal_pair is not None and normal_pair.text:
-            return parse_style_color(document, normal_pair.text)
-
-    style = document.find(f"kml:Style[@id='{style_ref}']", KML_NS)
-    if style is None:
+    style_ref = style_url_id(style_url) or style_url.strip().lstrip("#")
+    selector_with_parent = find_style_selector(document, style_ref)
+    if selector_with_parent is None:
         return {}
 
+    selector, _parent = selector_with_parent
+    if selector.tag == f"{KML}StyleMap":
+        for pair in selector.findall("kml:Pair", KML_NS):
+            if pair.findtext("kml:key", default="", namespaces=KML_NS) != "normal":
+                continue
+            normal_style_url = pair.findtext("kml:styleUrl", default="", namespaces=KML_NS)
+            if normal_style_url:
+                return parse_style_color(document, normal_style_url)
+        return {}
+
+    if selector.tag != f"{KML}Style":
+        return {}
+
+    style = selector
     line_color = style.findtext("kml:LineStyle/kml:color", default="", namespaces=KML_NS)
     poly_color = style.findtext("kml:PolyStyle/kml:color", default="", namespaces=KML_NS)
     fill_text = style.findtext("kml:PolyStyle/kml:fill", default="", namespaces=KML_NS)

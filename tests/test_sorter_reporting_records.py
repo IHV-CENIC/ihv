@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from pathlib import Path
+from typing import Any
 
 from ihv_sorter import set_reports
+from ihv_sorter.models import FileAssignment
 from ihv_sorter.set_report_records import GPS_ASSIGNMENT_REPORT_VERSION
 
 from sorter_reporting_support import (
@@ -13,6 +16,36 @@ from sorter_reporting_support import (
     minimal_date_info,
     minimal_m3m_assignment,
 )
+
+_WAYPOINT_UNSET = object()
+
+
+def build_m3m_set_report_record(
+    tmp_path: Path,
+    *,
+    source: str = "M3M",
+    file_names: Sequence[str] = ("DJI_0001.JPG",),
+    mode: str = "folder-set",
+    assignments: Sequence[FileAssignment] | None = None,
+    waypoint_1_point: tuple[float, float] | None | object = _WAYPOINT_UNSET,
+) -> dict[str, Any]:
+    """Build a sorter set report record with the common M3M fixture defaults."""
+    media_set = build_media_set(
+        tmp_path,
+        source=source,
+        file_names=file_names,
+        mode=mode,
+    )
+    kwargs: dict[str, object] = {}
+    if waypoint_1_point is not _WAYPOINT_UNSET:
+        kwargs["waypoint_1_point"] = waypoint_1_point
+    return set_reports.build_set_report_record(
+        tmp_path,
+        media_set,
+        list(assignments or [minimal_m3m_assignment()]),
+        minimal_date_info(),
+        **kwargs,
+    )
 
 
 def test_is_in_m3m_waypoint1_zone_true_for_point_inside() -> None:
@@ -29,17 +62,8 @@ def test_build_set_report_record_waypoint1_true_for_m3m_point_in_zone(
     tmp_path: Path,
 ) -> None:
     """Mark waypoint 1 as present and in-zone for M3M sets with a matching point."""
-    media_set = build_media_set(
+    record = build_m3m_set_report_record(
         tmp_path,
-        source="M3M",
-        file_names=["DJI_0001.JPG"],
-    )
-
-    record = set_reports.build_set_report_record(
-        tmp_path,
-        media_set,
-        [minimal_m3m_assignment()],
-        minimal_date_info(),
         waypoint_1_point=(-122.899, 38.455),
     )
 
@@ -50,17 +74,8 @@ def test_build_set_report_record_waypoint1_false_for_m3m_point_outside_zone(
     tmp_path: Path,
 ) -> None:
     """Mark waypoint 1 as present but out of zone when the point misses the polygon."""
-    media_set = build_media_set(
+    record = build_m3m_set_report_record(
         tmp_path,
-        source="M3M",
-        file_names=["DJI_0001.JPG"],
-    )
-
-    record = set_reports.build_set_report_record(
-        tmp_path,
-        media_set,
-        [minimal_m3m_assignment()],
-        minimal_date_info(),
         waypoint_1_point=(-122.7, 38.5),
     )
 
@@ -71,17 +86,8 @@ def test_build_set_report_record_waypoint1_no_gps_when_point_is_none(
     tmp_path: Path,
 ) -> None:
     """Mark waypoint 1 as lacking GPS when no point is provided."""
-    media_set = build_media_set(
+    record = build_m3m_set_report_record(
         tmp_path,
-        source="M3M",
-        file_names=["DJI_0001.JPG"],
-    )
-
-    record = set_reports.build_set_report_record(
-        tmp_path,
-        media_set,
-        [minimal_m3m_assignment()],
-        minimal_date_info(),
         waypoint_1_point=None,
     )
 
@@ -92,17 +98,9 @@ def test_build_set_report_record_no_waypoint1_for_non_m3m_set(
     tmp_path: Path,
 ) -> None:
     """Omit the waypoint-1 block entirely for non-M3M sources."""
-    media_set = build_media_set(
+    record = build_m3m_set_report_record(
         tmp_path,
         source="mini",
-        file_names=["DJI_0001.JPG"],
-    )
-
-    record = set_reports.build_set_report_record(
-        tmp_path,
-        media_set,
-        [minimal_m3m_assignment()],
-        minimal_date_info(),
         waypoint_1_point=(-122.899, 38.455),
     )
 
@@ -113,17 +111,8 @@ def test_build_set_report_record_waypoint1_present_when_source_is_uppercase_m3m(
     tmp_path: Path,
 ) -> None:
     """Treat uppercase `M3M` sources the same as lowercase `m3m` for waypoint logic."""
-    media_set = build_media_set(
+    record = build_m3m_set_report_record(
         tmp_path,
-        source="M3M",
-        file_names=["DJI_0001.JPG"],
-    )
-
-    record = set_reports.build_set_report_record(
-        tmp_path,
-        media_set,
-        [minimal_m3m_assignment()],
-        minimal_date_info(),
         waypoint_1_point=(-122.899, 38.455),
     )
 
@@ -203,21 +192,15 @@ def test_build_set_report_record_includes_start_and_end_position(
     tmp_path: Path,
 ) -> None:
     """Store start and end position payloads on the set record when GPS is present."""
-    media_set = build_media_set(
-        tmp_path,
-        source="M3M",
-        file_names=["DJI_0001.JPG", "DJI_0050.JPG"],
-    )
     assignments = [
         m3m_assignment_with_gps("DJI_0001.JPG", -122.900, 38.454, "F"),
         m3m_assignment_with_gps("DJI_0050.JPG", -122.902, 38.456, "H"),
     ]
 
-    record = set_reports.build_set_report_record(
+    record = build_m3m_set_report_record(
         tmp_path,
-        media_set,
-        assignments,
-        minimal_date_info(),
+        file_names=["DJI_0001.JPG", "DJI_0050.JPG"],
+        assignments=assignments,
     )
 
     assert record["start_position"] == {
@@ -238,21 +221,15 @@ def test_build_set_report_record_skips_first_for_start_when_waypoint1_in_zone(
     tmp_path: Path,
 ) -> None:
     """Skip the launch waypoint when deriving the report's start position."""
-    media_set = build_media_set(
-        tmp_path,
-        source="M3M",
-        file_names=["DJI_0001.JPG", "DJI_0002.JPG"],
-    )
     assignments = [
         m3m_assignment_with_gps("DJI_0001.JPG", -122.899, 38.455, "WP"),
         m3m_assignment_with_gps("DJI_0002.JPG", -122.900, 38.454, "F"),
     ]
 
-    record = set_reports.build_set_report_record(
+    record = build_m3m_set_report_record(
         tmp_path,
-        media_set,
-        assignments,
-        minimal_date_info(),
+        file_names=["DJI_0001.JPG", "DJI_0002.JPG"],
+        assignments=assignments,
         waypoint_1_point=(-122.899, 38.455),
     )
 
@@ -264,18 +241,7 @@ def test_build_set_report_record_no_positions_when_no_gps(
     tmp_path: Path,
 ) -> None:
     """Omit position payloads entirely when the assignments have no GPS points."""
-    media_set = build_media_set(
-        tmp_path,
-        source="M3M",
-        file_names=["DJI_0001.JPG"],
-    )
-
-    record = set_reports.build_set_report_record(
-        tmp_path,
-        media_set,
-        [minimal_m3m_assignment()],
-        minimal_date_info(),
-    )
+    record = build_m3m_set_report_record(tmp_path)
 
     assert "start_position" not in record
     assert "end_position" not in record
@@ -285,23 +251,17 @@ def test_build_set_report_record_tags_outside_polygon_gps_with_nearest_block(
     tmp_path: Path,
 ) -> None:
     """Outside-polygon GPS should be tagged with nearest block and distance."""
-    media_set = build_media_set(
-        tmp_path,
-        source="M3M",
-        file_names=["DJI_0001.MP4"],
-        mode="i360-video-set",
-    )
     assignment = minimal_m3m_assignment()
     assignment.point_count = 11
     assignment.point_blocks = ["UNKNOWN"] * 11
     assignment.nearest_block = "I"
     assignment.nearest_block_dist_m = 4.2
 
-    record = set_reports.build_set_report_record(
+    record = build_m3m_set_report_record(
         tmp_path,
-        media_set,
-        [assignment],
-        minimal_date_info(),
+        file_names=["DJI_0001.MP4"],
+        mode="i360-video-set",
+        assignments=[assignment],
     )
 
     assert record["assigned_blocks"] == "I (4m) (11/11, 100%)"
@@ -328,18 +288,10 @@ def test_build_set_report_record_keeps_true_no_gps_separate(
     tmp_path: Path,
 ) -> None:
     """UNKNOWN assignments without point evidence still render as no GPS."""
-    media_set = build_media_set(
+    record = build_m3m_set_report_record(
         tmp_path,
-        source="M3M",
         file_names=["DJI_0001.MP4"],
         mode="i360-video-set",
-    )
-
-    record = set_reports.build_set_report_record(
-        tmp_path,
-        media_set,
-        [minimal_m3m_assignment()],
-        minimal_date_info(),
     )
 
     assert record["assigned_blocks"] == "UNKNOWN"
@@ -351,20 +303,14 @@ def test_build_set_report_record_includes_gps_warnings_and_version(
     tmp_path: Path,
 ) -> None:
     """Structured set records carry GPS quality warnings and assignment version."""
-    media_set = build_media_set(
-        tmp_path,
-        source="M3M",
-        file_names=["DJI_0001.MP4"],
-        mode="i360-video-set",
-    )
     assignment = minimal_m3m_assignment()
     assignment.gps_warnings.append("GPS sidecar has repeated stationary coordinates")
 
-    record = set_reports.build_set_report_record(
+    record = build_m3m_set_report_record(
         tmp_path,
-        media_set,
-        [assignment],
-        minimal_date_info(),
+        file_names=["DJI_0001.MP4"],
+        mode="i360-video-set",
+        assignments=[assignment],
     )
 
     assert record["gps_assignment_version"] == GPS_ASSIGNMENT_REPORT_VERSION

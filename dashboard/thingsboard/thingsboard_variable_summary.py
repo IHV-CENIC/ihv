@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
-import sys
-from pathlib import Path
 from typing import Any
 
 if __package__ in {None, ""}:
-    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+    from direct_script_bootstrap import bootstrap_repo_root
+
+    bootstrap_repo_root()
 
 from dashboard.thingsboard.thingsboard_inventory import dashboard_id_from_item
 

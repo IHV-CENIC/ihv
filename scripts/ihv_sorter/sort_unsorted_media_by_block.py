@@ -11,16 +11,15 @@ Outputs a report named `SORTED <date>.txt` by default.
 
 from __future__ import annotations
 
-import os
-import sys
 from typing import Any
 
-_SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
-_PACKAGE_ROOT = os.path.dirname(_SCRIPT_DIR)
-_REPO_ROOT = os.path.dirname(_PACKAGE_ROOT)
-for search_path in (_REPO_ROOT, _PACKAGE_ROOT, _SCRIPT_DIR):
-    if search_path not in sys.path:
-        sys.path.insert(0, search_path)
+try:
+    from scripts.ihv_sorter.direct_script_bootstrap import bootstrap_sorter_paths
+except ModuleNotFoundError:
+    from direct_script_bootstrap import bootstrap_sorter_paths
+
+
+bootstrap_sorter_paths()
 
 
 def _load_sorter_helpers() -> tuple[Any, Any, Any, Any, Any, Any, Any]:

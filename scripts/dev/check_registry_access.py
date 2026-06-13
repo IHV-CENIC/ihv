@@ -9,15 +9,15 @@ repository visibility.
 from __future__ import annotations
 
 import json
-import sys
 import urllib.error
 import urllib.request
-from pathlib import Path
 
+try:
+    from scripts.dev.direct_script_bootstrap import bootstrap_repo_root
+except ModuleNotFoundError:  # Direct execution from scripts/dev.
+    from direct_script_bootstrap import bootstrap_repo_root
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
-if str(REPO_ROOT) not in sys.path:
-    sys.path.insert(0, str(REPO_ROOT))
+bootstrap_repo_root()
 
 from scripts.subprocess_bootstrap import load_run_text_command  # noqa: E402
 from scripts.dev.registry_secret_helpers import (  # noqa: E402

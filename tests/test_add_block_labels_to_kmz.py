@@ -2,24 +2,15 @@
 
 from __future__ import annotations
 
-import runpy
 import xml.etree.ElementTree as ET
-import zipfile
 from pathlib import Path
 
+from GIS.kmz.add_block_labels_to_kmz import DEFAULT_INPUT, update_kmz
 from GIS.kmz.kmz_label_rendering import (
     LABEL_FOLDER_NAME,
     extract_manual_point_overrides,
 )
-
-
-REPO_ROOT = Path(__file__).resolve().parents[1]
-SCRIPT_GLOBALS = runpy.run_path(str(REPO_ROOT / "GIS" / "kmz" / "add_block_labels_to_kmz.py"))
-
-DEFAULT_INPUT = SCRIPT_GLOBALS["DEFAULT_INPUT"]
-update_kmz = SCRIPT_GLOBALS["update_kmz"]
-
-KML_NS = {"kml": "http://www.opengis.net/kml/2.2"}
+from tests.kmz_test_support import KML_NS, REPO_ROOT, read_kmz_root, write_kmz_doc
 
 SAMPLE_KML = """<?xml version="1.0" encoding="UTF-8"?>
 <kml xmlns="http://www.opengis.net/kml/2.2">
@@ -80,17 +71,13 @@ def test_update_kmz_rebuilds_block_labels_and_consumes_manual_anchor(
     """Rebuild the label folder and consume temporary manual anchor placemarks."""
     input_path = tmp_path / "input.kmz"
     output_path = tmp_path / "output.kmz"
-
-    with zipfile.ZipFile(input_path, "w") as archive:
-        archive.writestr("doc.kml", SAMPLE_KML)
-        archive.writestr("files/placeholder.txt", "ok")
+    write_kmz_doc(input_path, SAMPLE_KML, {"files/placeholder.txt": "ok"})
 
     label_count = update_kmz(input_path, output_path)
 
     assert label_count == 1
 
-    with zipfile.ZipFile(output_path) as archive:
-        root = ET.fromstring(archive.read("doc.kml"))
+    root = read_kmz_root(output_path)
 
     assert not root.findall(
         ".//kml:Placemark[kml:name='F Label Here']",
