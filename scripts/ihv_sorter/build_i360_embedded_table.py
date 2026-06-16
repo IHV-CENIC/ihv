@@ -10,7 +10,7 @@ import re
 from collections import Counter, defaultdict
 from pathlib import Path
 
-from . import embedded_table_summary
+from .embedded_table_summary import build_summary_rows
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 FIELD_CAPTURE_DIR = REPO_ROOT / "GIS" / "field_capture"
@@ -94,7 +94,7 @@ def main() -> None:
     """Scan the sampled i360 dumps and write the summarized field catalog."""
 
     field_counts, field_sample, field_groups = scan_metadata_fields(INPUT_FILES)
-    rows = embedded_table_summary.build_summary_rows(
+    rows = build_summary_rows(
         field_counts,
         field_sample,
         field_groups,

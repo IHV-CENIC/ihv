@@ -27,12 +27,24 @@ Use the existing sensor references as the starting point for map sensor identity
   to telemetry-facing `device_name` and `dev_eui` values.
 - `metadata/influxdb device query.csv` is the current InfluxDB device inventory export.
 - InfluxDB remains the live/time-series source for sensor readings.
+- Live access was reconfirmed on June 13, 2026 through the existing InfluxDB credential
+  handoff. The `ihv` bucket is available with no retention expiry and exposes recent soil
+  water, soil temperature, soil conductivity, ambient, battery, and uplink-quality
+  measurements for map-facing sensor layers.
 
 The map app should not maintain a separate manual sensor registry unless it is backed by an
 import from those files and the InfluxDB tag model. Prefer `dashboard/device_block_map.json`
 when you need a ready-made join from block labels to telemetry identities, and preserve both
 the physical deployment fields and the InfluxDB identity fields so readings can be linked back
 to vineyard blocks and nearby capture sessions.
+
+Use the live InfluxDB `dev_eui` tag as the primary telemetry join key and `device_name` as the
+human-facing Influx device label. The June 13, 2026 live variable probe found 25 distinct
+Influx `dev_eui` values and every one exists in `GIS/IHV Sensors.csv`. The coordinate-bearing
+sensor loader currently publishes 24 of those EUIs into PostGIS; the remaining EUI
+`a8404117585fd05d` appears in Influx as `SDI-12-LS-US915-6` and in the GIS sheet as the
+unlocated `Apogee` row, so it should stay out of block-scoped map layers until its physical
+deployment is confirmed.
 
 ## Insta360 Source of Truth
 

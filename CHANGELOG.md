@@ -2,6 +2,441 @@
 
 ## Unreleased
 
+- **Decouple the Dagster UI from report storage**: Removed the report PVC mount from the
+  `map-dagster-webserver` deployment while keeping `map-dagster-data-v5` mounted by the daemon
+  and K8s-launched run pods, and documented the important-only archive of the retired Dagster
+  PVCs.
+
+- **Restore Dagster report WebDAV freshness**: Recovered `ihv-dagster-webdav` after the local
+  report mount was serving stale content, switched the singleton deployment to `Recreate`, and
+  moved it from the stale Tuskegee node pin to the healthy rclone WebDAV node so the
+  `map-dagster-data-v5` reports are visible locally again.
+
+- **Clarify the Dagster ingestion sequence**: Split the production Dagster report path into
+  numbered stage assets plus a `map_ingestion_00_start_here` operator guide, with
+  materialization metadata, a job-choice table, stage 8 summary metadata, and active
+  asset/job/group keys that separate the ordered production pipeline from `operator_*` review
+  assets and `standalone_*` validation, smoke, and sorted-media jobs. The production job now
+  selects the guide as stage 0 and draws an explicit `Nothing` asset-graph edge into stage 1, so
+  partial materializations do not try to load a persisted guide payload.
+
+- **Split Dagster production assets**: Moved the start-here guide and numbered production
+  pipeline assets into `map.ingestion.dagster_production_assets`, leaving `dagster_defs.py`
+  focused on the public definitions entrypoint, standalone assets, jobs, and schedules. Split the
+  production Dagster regression coverage into its own focused test module.
+
+- **Split Dagster guidance helpers**: Moved production stage constants, standalone job guidance,
+  start-here guide rendering, and production preview markdown into
+  `map.ingestion.dagster_guidance`, leaving `dagster_asset_payloads.py` focused on
+  execution/report payload helpers.
+
+- **Split Dagster run-config builders**: Moved zero-config Dagster job launch builders into
+  `map.ingestion.dagster_run_config`, leaving `map.ingestion.dagster_config` focused on
+  environment-backed defaults.
+
+- **Split Dagster result builders**: Moved cluster-smoke preview/result assembly and production
+  pipeline result aggregation into `map.ingestion.dagster_pipeline_results`, leaving
+  `dagster_asset_payloads.py` focused on report execution and artifact payloads.
+
+- **Simplify map ingestion CLI report output**: Replaced repeated JSON write blocks across
+  report-style CLI commands with shared output helpers while preserving command payload shapes.
+
+- **Share Dagster config-schema helpers**: Replaced duplicate `_field` / `_config_schema`
+  helpers in Dagster definition modules with `map.ingestion.dagster_schema`.
+
+- **Centralize catalog store selection**: Moved local/live catalog backend construction into
+  `map.ingestion.store` and reused it from both the map ingestion CLI and Dagster payload
+  helpers.
+
+- **Share map ingestion JSON report writing**: Replaced repeated hand-written sorted JSON file
+  writes in the CLI, Dagster payload helpers, production report stages, review artifacts, and
+  approval manifests with the repo's shared `scripts.json_helpers.write_json` helper.
+
+- **Add storage-location reports**: Added a `storage-locations` CLI path and production
+  Dagster artifact that locates raw source files, sorted-copy destinations, and planned
+  processed-output prefixes without executing S3 writes.
+
+- **Add Dagster production report pipeline**: Added
+  `map_ingestion_production_pipeline_job` to chain unsorted intake through spatial
+  classification, asset organization, derivative planning, STAC registration, and publish
+  decisions with conservative local/catalog-only defaults.
+
+- **Add report-based publish decisions**: Added a `publish-report` CLI path that promotes
+  registered report datasets to `published` or records catalog-only audit decisions while
+  frontend map layers catch up.
+
+- **Add report-based STAC registration**: Added a `stac-register` CLI path that converts ready
+  prepared report sets into validated dataset records and reuses the catalog writer to create
+  or update local STAC JSON or live PostGIS/pgSTAC records.
+
+- **Add derivative generation planning reports**: Added a `derivative-plan` CLI path that
+  emits planned COG, NDVI COG, thumbnail, frame-sample, proxy-video, panorama, and OpenDroneMap
+  product jobs for ready organized intake candidates without executing processors.
+
+- **Add canonical asset organization reports**: Added an `asset-organize` CLI path that
+  rewrites ready unsorted intake candidates to the canonical `IHV/SORTED/...` layout, records
+  organization summaries, and feeds the existing approval-manifest workflow.
+
+- **Add report-based spatial classification**: Added a `spatial-classify` CLI path that
+  reclassifies unsorted intake reports from capture geometry and GIS boundaries, assigning
+  block confidence, route IDs, spatial-record candidates, and refreshed review queues.
+
+- **Centralize Dagster report option mapping**: Moved sorted metadata and unsorted intake
+  Dagster config-to-options construction into private payload helpers so report assets no
+  longer inline long dataclass constructor blocks.
+
+- **Bundle sorted file-record options**: Replaced the repeated sorted metadata
+  file-record argument bundle with a private typed options object so sidecar parsing and
+  extractor settings pass through the report builder as one value.
+
+- **Bundle unsorted set-record options**: Replaced the repeated unsorted intake
+  set-record argument bundle with a typed options object so grouped upload records pass one
+  shared settings value through the set builder.
+
+- **Share ingestion scanned-file records**: Moved the common sorted/unsorted scanned-object
+  file-record skeleton into `metadata_report_files.py`, leaving sorted metadata and unsorted
+  intake to add only their path-specific report details.
+
+- **Centralize extractor-output config**: Moved sorted and unsorted ingestion extractor-output
+  option normalization behind the shared extractor-output owner and repointed sorted metadata
+  tests to the Dagster preview owner.
+
+- **Centralize Dagster run-config assembly**: Reused shared helpers for review-oriented
+  unsorted-intake config, local sorted-registration config, and Dagster op config wrappers so
+  validation and cluster-smoke jobs no longer duplicate the same settings blocks.
+
+- **Simplify Dagster definition schemas**: Replaced repeated map Dagster config-schema field
+  construction with one local helper, cached the unsorted-review defaults once, and removed
+  remaining Dagster test module aliases while keeping the public job names stable.
+
+- **Split live catalog SQL helpers**: Moved live PostGIS/pgSTAC SQL parameter, lookup, audit,
+  boundary, sensor, and STAC upsert helpers out of `live_catalog.py` so the store adapter stays
+  focused on the public catalog API.
+
+- **Split Dagster asset payload helpers**: Moved map Dagster asset execution payloads out of
+  `dagster_defs.py` so the definitions module stays focused on Dagster declarations, jobs, and
+  schedules.
+
+- **Record optional map extractor outputs**: Added an opt-in map ingestion path that records
+  bounded ExifTool, ffprobe, GDAL, and Rasterio outputs for sorted metadata and unsorted intake
+  reports when local media files are mounted under a configured extractor root.
+
+- **Fix S3-to-CephFS nightly Lease release**: Changed the
+  `ihv-s3-to-cephfs-nightly` release sidecar to delete the cross-run Lease after every
+  completed sync, preventing a successful 02:00 run from blocking the next daily run until
+  the 25-hour fallback Lease expires.
+
+- **Add bounded map ingestion cluster smoke job**: Added
+  `map_ingestion_cluster_smoke_job` to exercise unsorted intake, review-table generation,
+  local sorted registration, and review-actions copy/tagging dry-run reporting with small
+  cluster-safe defaults.
+
+- **Deploy map ingestion smoke job in cluster**: Mounted shared `GIS/scripts` helpers into
+  Dagster webserver, daemon, and K8s run-launcher pods so current map-ingestion imports load in
+  cluster, then verified `map_ingestion_cluster_smoke_job` through a live K8s-launched run.
+
+- **Load vineyard boundaries into PostGIS**: Added an audited live `map_catalog_boundaries`
+  table plus a `load-boundaries` CLI command that parses the checked-in IHV KMZ boundary source
+  and upserts block geometries into PostGIS.
+
+- **Load sensor locations into PostGIS**: Added an audited live `map_catalog_sensors` table
+  plus a `load-sensors` CLI command that reads the enriched GIS sensor sheet and upserts sensor
+  point geometries into PostGIS.
+
+- **Define capture-path and footprint tables**: Added audited live PostGIS tables for dataset
+  capture paths and dataset footprints, with the live catalog writer mirroring dataset GeoJSON
+  into those spatial tables when present.
+
+- **Confirm live InfluxDB sensor access**: Re-ran the repo InfluxDB inventory probe against the
+  live `ihv` bucket, confirming session-auth access, bucket visibility, and recent sensor
+  measurement families for map time-series layers.
+
+- **Confirm InfluxDB sensor identity mapping**: Compared live InfluxDB `device_name` and
+  `dev_eui` tag values with the GIS sensor sheet, dashboard bridge, and live PostGIS sensor
+  rows, confirming `dev_eui` as the map join key and documenting the one unlocated Apogee
+  EUI.
+
+- **Promote live stac-fastapi map API**: Reconfirmed the `map-stac-api` deployment, service,
+  and endpoint in `ihv-cenic`, including HTTP 200 responses for the landing page, collections,
+  and the registered I360 fixture item.
+
+- **Register representative I360 capture live**: Verified the
+  `i360-20260107-h4-vid-022` fixture in both `gis.map_catalog_datasets` and pgSTAC as the
+  first representative live I360 catalog record.
+
+- **Register representative drone RGB capture live**: Registered the
+  `drone-rgb-20260318-p` fixture through the live catalog backend and verified it in PostGIS,
+  pgSTAC, and the live STAC API.
+
+- **Register representative multispectral capture live**: Registered the
+  `drone-multispectral-20260318-p` fixture through the live catalog backend and verified it in
+  PostGIS, pgSTAC, and the live STAC API.
+
+- **Register representative sensor time-series live**: Updated the B North sensor fixture to
+  use the live `ihv` InfluxDB bucket, `SE01-LS-3` device name, and DevEUI join key; registered
+  it through the live catalog backend and verified the STAC API returns point geometry.
+
+- **Keep explicit STAC item geometry**: Changed STAC serialization to preserve dataset
+  `geometry` when present instead of always deriving a bbox polygon, with regression coverage
+  for sensor time-series references.
+
+- **Verify live STAC search filters**: Queried the live stac-fastapi `/search` endpoint with
+  collection, bbox, datetime, block, modality, and processing-state filters and confirmed it
+  returns the registered I360 fixture.
+
+- **Pin Dagster validation registration to local output**: Forced
+  `map_validation_reports_job` to write sorted registration records to the report-local
+  validation catalog even when live sorted-registration defaults are enabled in the cluster
+  environment.
+
+- **Clean up map spatial KML coordinate parsing**: Reused the shared GIS KML
+  coordinate parser for map-ingestion block polygon loading instead of a local
+  duplicate parser.
+
+- **Clean up map spatial geometry ownership**: Reused the sorter block-geometry helpers for
+  map-ingestion bounds, point containment, and nearest-block distance calculations instead of
+  carrying duplicate geometry math.
+
+- **Clean up sorter KML coordinate parsing**: Reused the shared GIS KML coordinate parser in
+  the sorter block loader instead of carrying a second coordinate token parser.
+
+- **Clean up sorter KMZ source coordinate parsing**: Reused the shared KML coordinate parser
+  when extracting polygon placemarks from KMZ exports instead of counting raw coordinate
+  tokens.
+
+- **Clean up sidecar GPS parser ownership**: Reused the sorter GPS text
+  parsers from map-ingestion sidecar metadata handling instead of carrying
+  duplicated CSV/GPX/SRT parser internals.
+
+- **Clean up KMZ presentation recolor access**: Reused shared KML tree
+  helpers when recoloring IconStyle and LabelStyle elements instead of direct
+  namespace lookups.
+
+- **Clean up KMZ label-style child access**: Reused shared KML tree helpers
+  when replacing canonical block-label styles instead of direct namespace
+  child lookup.
+
+- **Clean up KMZ style-helper child access**: Reused shared KML tree
+  helpers for LabelStyle and StyleMap child reads instead of direct
+  namespace lookups.
+
+- **Clean up KMZ placemark-normalization name access**: Reused shared KML
+  tree helpers for parsed container and placemark name checks instead of
+  direct namespace lookups.
+
+- **Clean up KMZ polygon-ring access**: Reused shared KML tree helpers for
+  block-label polygon coordinate extraction instead of direct namespace XPath.
+
+- **Clean up KMZ manual-label point access**: Reused shared KML tree helpers
+  when consuming temporary manual label anchors instead of direct
+  Point/coordinates namespace lookups.
+
+- **Clean up field-capture KML accessors**: Reused shared KML tree helpers
+  in schedule input parsing instead of direct namespace lookups for style
+  colors, nested documents, and metadata fields.
+
+- **Clean up sensor-sheet KMZ placemark access**: Reused shared KML tree
+  helpers in the production sensor-sheet KMZ parser instead of direct
+  namespace lookups.
+
+- **Clean up sensor-label KMZ test accessors**: Reused shared KML tree
+  helpers for placemark lookup and style child assertions instead of local
+  XPath helpers.
+
+- **Clean up block-label KMZ test accessors**: Reused shared KML tree
+  helpers in block-label regression coverage instead of direct namespace
+  lookups and child-text reads.
+
+- **Clean up KMZ normalization test accessors**: Reused shared KML tree
+  helpers in normalization regression coverage instead of hardcoded namespace
+  lookups and local child-text helpers.
+
+- **Clean up presentation KMZ test lookups**: Reused shared KML tree and
+  style helpers in presentation reorganization regression coverage instead of
+  direct ElementTree folder/style queries.
+
+- **Clean up sensor-label KMZ test style lookups**: Reused the shared KML
+  style resolver in sensor-label regression coverage instead of local StyleMap
+  lookup helpers.
+
+- **Clean up regression test owner aliases**: Removed redundant local aliases
+  around field-capture i360 calibration and shared SE0X KMZ naming helpers.
+
+- **Clean up map-ingestion test module aliases**: Repointed focused
+  ingestion regression tests to direct owner imports and string-target
+  monkeypatching instead of local module aliases.
+
+- **Remove device-map test-support reexports**: Repointed device-block-map
+  regression tests to the canonical owner modules and deleted the test-only
+  helper reexport layer.
+
+- **Clean up i360 embedded table summary imports**: Repointed the i360 embedded
+  table builder and focused regression test to direct summary/helper imports
+  instead of module alias call-throughs.
+
+- **Clean up map-ingestion unsorted-intake owner imports**: Repointed unsorted
+  intake report and set-planning paths to direct set/metadata helper imports
+  instead of sibling-module call-throughs.
+
+- **Clean up map-ingestion metadata-report helper imports**: Repointed sorted
+  and unsorted metadata report paths to direct metadata file helper imports
+  instead of helper-module calls.
+
+- **Clean up map-ingestion STAC helper imports**: Repointed STAC search and
+  serialization helpers to direct bbox/STAC owner imports instead of helper-module
+  imports.
+
+- **Clean up sorter orchestration aliases**: Repointed sorter set discovery,
+  assignment, reuse, and report-record orchestration to direct owner imports
+  instead of uppercase module aliases.
+
+- **Clean up sorter orchestration-support aliases**: Repointed sorter progress,
+  block-context, inventory, and final-output helpers to direct owner imports
+  instead of uppercase module aliases.
+
+- **Clean up sorter CLI helper loading**: Removed the tuple-returning
+  `_load_sorter_helpers()` import shim from the sorter CLI and imported the
+  helper owners directly.
+
+- **Clean up embedded GPS ExifTool aliasing**: Kept map-ingestion embedded GPS
+  extraction on the sorter ExifTool parser while removing the local
+  `sorter_exiftool_points` alias.
+
+- **Clean up sorter scan-discovery source aliasing**: Repointed media discovery
+  to import source routing constants and builders directly instead of carrying a
+  `SCAN_DISCOVERY_SOURCES` module alias.
+
+- **Clean up sorter GPS localization aliasing**: Repointed GPS assignment helpers
+  to import S3 localization helpers directly instead of carrying small
+  `LOCALIZATION` module aliases.
+
+- **Clean up sorter reporting text aliasing**: Repointed sorter report writing
+  to import the set-report line renderer directly instead of carrying a
+  `REPORTING_TEXT` module alias.
+
+- **Clean up ThingsBoard variable-summary aliasing**: Repointed the dashboard
+  variable probe to import summary-owner helpers directly instead of using a
+  local `summary_helpers` module alias.
+
+- **Remove dashboard probe test-support reexports**: Repointed the split
+  dashboard probe regression tests to their owning dashboard modules and deleted
+  the test-only helper reexport layer.
+
+- **Clean up dashboard service URL normalizer aliases**: Repointed InfluxDB and
+  ThingsBoard dashboard probes plus service helper tests to the canonical
+  service-specific URL normalizer names instead of generic `normalize_base_url` aliases.
+
+- **Hide generic service URL normalization**: Kept `scripts.service_urls` exports limited to
+  the InfluxDB and ThingsBoard URL normalizers and made the shared generic implementation
+  private.
+
+- **Clean up map-ingestion media-classification aliases**: Repointed unsorted
+  intake metadata wrappers to the owning metadata-report module instead of private
+  `shared_*` import aliases while preserving unsorted-only extension handling.
+
+- **Clean up ThingsBoard dashboard-page loader aliases**: Repointed dashboard variable
+  inventory and dashboard import helpers to the canonical `fetch_dashboards` name instead of
+  private `shared_fetch_dashboards` aliases.
+
+- **Clean up ThingsBoard device-loader import aliases**: Repointed GIS device mapping,
+  sensor-sheet enrichment, and ThingsBoard block sync callers to the canonical telemetry
+  loader names instead of private `shared_*` import aliases.
+
+- **Clean up device-health dashboard data-key ownership**: Removed the local data-key wrapper
+  from the health dashboard generator and covered direct use of the shared ThingsBoard metric
+  data-key builder.
+
+- **Clean up ThingsBoard attribute-loader ownership**: Moved selected attribute-key fetching
+  into the shared telemetry loader and removed local fetch wrappers from sensor-sheet
+  enrichment and device-block map generation.
+
+- **Clean up InfluxDB SSL-context ownership**: Repointed dashboard InfluxDB probes and
+  regression support to the shared config-loading TLS helper instead of exposing it through
+  probe modules.
+
+- **Clean up device-map text-normalization ownership**: Repointed the device-block map
+  generator and wrapper tests to the shared text-normalization owner instead of exposing
+  those helpers through the generator module.
+
+- **Remove dashboard coordinate wrapper**: Repointed the sensor-location compare script to the
+  shared coordinate parser and removed its local `parse_latlon()` wrapper/test alias.
+
+- **Remove canonical coordinate wrappers**: Added a shared canonical `(lon, lat)` parser and
+  removed script-local coordinate wrapper functions from sensor-sheet block lookup and device
+  block map generation.
+
+- **Consolidate KML coordinate parsing**: Moved KML lon/lat coordinate text parsing into the
+  shared coordinate helper and repointed KMZ label placement plus sensor-sheet enrichment to it.
+
+- **Move KMZ manual-label overrides to placement**: Moved temporary block-label anchor
+  extraction into the placement helper so rendering only owns generated label KML output.
+
+- **Consolidate KMZ label ring extraction**: Moved polygon outer-ring KML extraction into the
+  label geometry helper so placement no longer depends on label rendering internals.
+
+- **Split KMZ block-label styles**: Moved block-label entry models, style constants, style
+  selection, and canonical style XML generation into a dedicated label-style helper.
+
+- **Split KMZ block-label placement**: Moved block-label placement constants and
+  `collect_block_labels()` into a dedicated helper module so the KMZ rewrite script now owns
+  orchestration only.
+
+- **Split KMZ placemark text fallback**: Moved regex/text fallback device-placemark
+  normalization into a dedicated module and kept the parsed KML normalizer focused on the
+  primary XML path.
+
+- **Split KMZ style helpers**: Moved Style/StyleMap ID, scaling, clone, resolution, and pruning
+  logic into a dedicated `kml_style_helpers` module and repointed KMZ export, presentation,
+  field-capture, and focused test callers to the new owner.
+
+- **Consolidate KMZ named-child helpers**: Added shared visible-name KML child lookup and
+  removal helpers and reused them in presentation-folder promotion and block-label folder
+  cleanup.
+
+- **Consolidate KMZ style-selector scans**: Added shared Style/StyleMap iterator helpers and
+  reused them for style ID generation, style lookup, dependency expansion, and unused-style
+  pruning.
+
+- **Consolidate KMZ geometry predicates**: Added shared KML point, multi-geometry, and polygon
+  geometry predicates and reused them in KMZ normalization, sensor/block export, and
+  field-capture parsing.
+
+- **Consolidate KMZ KML traversal helpers**: Added shared direct-child and descendant KML
+  traversal helpers and reused them across KMZ export, presentation, normalization,
+  field-capture, and focused regression-test paths.
+
+- **Consolidate KMZ placemark text access**: Replaced the remaining production direct
+  ElementTree reads of placemark names and style URLs with shared KML helpers and aligned
+  focused KMZ tests with those accessors.
+
+- **Consolidate KMZ style child creation**: Added a shared direct KML child creation helper and
+  reused it for block-label style generation, presentation recoloring, child text mutation, and
+  label-scale setup.
+
+- **Consolidate KMZ recursive style cloning**: Moved StyleMap dependency recursion and clone
+  cache handling into the shared KML tree helper while keeping sensor-label and presentation
+  clone ID policies local.
+
+- **Consolidate KMZ placemark accessors**: Added shared KML child-text and placemark style-url
+  accessors and repointed parsed KMZ placemark normalization away from local `find(...).text`
+  and hardcoded namespace mutation.
+
+- **Consolidate KMZ root-container lookup**: Added shared KML `Document` and
+  Document-or-Folder container resolution helpers and reused them across presentation,
+  sensor/block export, and block-label update paths.
+
+- **Consolidate KMZ child-text helpers**: Added shared KML direct-child text mutation and
+  reused it for placemark names/styles, label-style scales, presentation recoloring, and
+  generated block-label KML.
+
+- **Consolidate KMZ visible-name helpers**: Reused the shared `visible_name()` and
+  `style_url_id()` helpers in KMZ presentation-folder and block-label rendering code instead
+  of repeating local ElementTree name/style URL parsing.
+
+- **Consolidate KML StyleMap resolution**: Moved normal-style StyleMap traversal into the
+  shared KML tree helper and simplified field-capture style color parsing to use the resolved
+  selector.
+
 - **Consolidate KMZ label-scale helpers**: Moved KML `LabelStyle/scale` parsing and mutation
   into the shared KML tree helper and repointed the sensor-label exporter to that owner.
 

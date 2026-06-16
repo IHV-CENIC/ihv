@@ -14,20 +14,24 @@ if __package__ in {None, ""}:
 
     bootstrap_repo_root()
 
-from dashboard.thingsboard import thingsboard_variable_summary as summary_helpers
 from scripts.json_helpers import write_json
 from dashboard.thingsboard.thingsboard_inventory import (
     dashboard_id_from_item,
     fetch_dashboard,
-    fetch_dashboards as shared_fetch_dashboards,
+    fetch_dashboards,
     load_authenticated_session,
+)
+from dashboard.thingsboard.thingsboard_variable_summary import (
+    collect_global_values,
+    render_markdown,
+    summarize_dashboard,
 )
 
 
 def collect_inventory(config_path: Path, page_size: int) -> dict[str, Any]:
     """Collect the redacted ThingsBoard variables inventory payload."""
     session = load_authenticated_session(config_path)
-    dashboard_page = shared_fetch_dashboards(
+    dashboard_page = fetch_dashboards(
         base_url=session.base_url,
         headers=session.headers,
         ssl_context=session.ssl_context,
@@ -48,14 +52,14 @@ def collect_inventory(config_path: Path, page_size: int) -> dict[str, Any]:
             ssl_context=session.ssl_context,
             dashboard_id=current_dashboard_id,
         )
-        summaries.append(summary_helpers.summarize_dashboard(definition))
+        summaries.append(summarize_dashboard(definition))
 
     return {
         "base_url": session.base_url,
         "auth_mode": session.auth_mode,
         "has_refresh_token": session.has_refresh_token,
         "dashboard_count": len(summaries),
-        "global_values": summary_helpers.collect_global_values(summaries),
+        "global_values": collect_global_values(summaries),
         "dashboards": summaries,
     }
 
@@ -81,7 +85,7 @@ def main() -> int:
 
     if args.json_output:
         write_json(args.json_output, inventory)
-    rendered = summary_helpers.render_markdown(inventory)
+    rendered = render_markdown(inventory)
     if args.variables_output:
         args.variables_output.write_text(rendered, encoding="utf-8")
     else:

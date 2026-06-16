@@ -5,7 +5,7 @@ from __future__ import annotations
 import subprocess
 from pathlib import Path
 
-import ihv_sorter.gps_exiftool as sorter_gps_exiftool
+from ihv_sorter import gps_exiftool
 from map.ingestion.embedded_gps import (
     extract_local_embedded_gps_points,
     parse_exiftool_gps_output,
@@ -92,7 +92,7 @@ def test_extract_local_embedded_gps_points_delegates_to_sorter_exiftool(
         seen["max_points"] = max_points
         return [(-122.4001, 38.5001)]
 
-    monkeypatch.setattr(sorter_gps_exiftool, "exiftool_points", fake_exiftool_points)
+    monkeypatch.setattr(gps_exiftool, "exiftool_points", fake_exiftool_points)
 
     points = extract_local_embedded_gps_points(
         media_path,

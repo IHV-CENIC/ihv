@@ -6,9 +6,13 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Any, Iterable, Mapping
 
-from map.ingestion import bbox_helpers
-from map.ingestion import stac_serialization
+from map.ingestion.bbox_helpers import normalize_bbox
 from map.ingestion.contracts import ALLOWED_ASSET_CLASSES, DatasetRecord, ValidationError
+from map.ingestion.stac_serialization import (
+    STAC_VERSION,
+    dataset_to_stac_item,
+    infer_scale,
+)
 from map.ingestion.value_helpers import optional_str
 
 CATALOG_SEARCH_FIELDS = (
@@ -107,13 +111,13 @@ def search_feature_collection(
 
     normalized_query = _query(query)
     features = [
-        stac_serialization.dataset_to_stac_item(record)
+        dataset_to_stac_item(record)
         for record in sorted(records, key=lambda item: item.dataset_id)
         if matches_catalog_query(record, normalized_query)
     ]
     return {
         "type": "FeatureCollection",
-        "stac_version": stac_serialization.STAC_VERSION,
+        "stac_version": STAC_VERSION,
         "numberMatched": len(features),
         "numberReturned": len(features),
         "features": features,
@@ -138,7 +142,7 @@ def matches_catalog_query(record: DatasetRecord, query: CatalogSearchQuery) -> b
         "asset_class": record.asset_class,
         "modality": data.get("modality"),
         "source": record.source,
-        "scale": data.get("scale") or stac_serialization.infer_scale(record),
+        "scale": data.get("scale") or infer_scale(record),
         "processing_state": record.processing_state,
     }
     for field, record_value in checks.items():
@@ -215,7 +219,7 @@ def _normalize_bbox(value: Any) -> tuple[float, float, float, float] | None:
     """
 
     try:
-        return bbox_helpers.normalize_bbox(value, validate_bounds=True)
+        return normalize_bbox(value, validate_bounds=True)
     except ValueError as exc:
         raise ValidationError(str(exc)) from exc
 

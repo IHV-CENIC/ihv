@@ -2,16 +2,35 @@
 
 from __future__ import annotations
 
-import json
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
-from map.ingestion import metadata_report_files
 from map.ingestion.classifier import classify_sorted_media_set
+from map.ingestion.extractor_outputs import (
+    ExtractorOutputConfig,
+    ExtractorRunner,
+    RasterioReader,
+    build_extractor_output_config,
+    extraction_requirements,
+    extractor_output_summary,
+)
 from map.ingestion.grouping_helpers import group_items_by_key, latest_timestamp
-
+from map.ingestion.metadata_report_files import (
+    MEDIA_EXTENSIONS,
+    SIDECAR_EXTENSIONS,
+    TEXT_SIDECAR_EXTENSIONS,
+    SidecarLoader,
+    extension as metadata_extension,
+    file_role,
+    media_for_sidecar,
+    media_kind,
+    relative_parent as metadata_relative_parent,
+    scanned_file_record,
+    sidecar_content_metadata,
+    sidecars_for_media,
+)
 from map.ingestion.s3_scanner import (
     DEFAULT_SORTED_MEDIA_URI,
     ObjectLister,
@@ -22,6 +41,7 @@ from map.ingestion.s3_scanner import (
 from map.ingestion.s3_inventory import _aws_cli_base, list_s3_objects
 from map.ingestion.sorted_paths import parse_sorted_set_path
 from map.ingestion.summary_helpers import sorted_string_counts
+from scripts.json_helpers import write_json
 
 
 @dataclass(frozen=True)
@@ -32,13 +52,30 @@ class MetadataReportOptions:
     endpoint_url: str | None = None
     max_sidecar_bytes: int = 64_000
     parse_sidecar_content: bool = True
+    record_extractor_outputs: bool = False
+    extractor_local_root: str | None = None
+    max_extractor_output_bytes: int = 64_000
+
+
+@dataclass(frozen=True)
+class _FileRecordOptions:
+    """Settings shared while building sorted metadata file records."""
+
+    sorted_prefix: str
+    endpoint_url: str | None
+    max_sidecar_bytes: int
+    parse_sidecar_content: bool
+    sidecar_loader: SidecarLoader
+    extractor_output_config: ExtractorOutputConfig | None
 
 
 def build_sorted_media_metadata_report(
     options: MetadataReportOptions | None = None,
     *,
     object_lister: ObjectLister | None = None,
-    sidecar_loader: metadata_report_files.SidecarLoader | None = None,
+    sidecar_loader: SidecarLoader | None = None,
+    extractor_runner: ExtractorRunner | None = None,
+    rasterio_reader: RasterioReader | None = None,
 ) -> dict[str, Any]:
     """Build a fresh report from sorted S3 files without reusing sorter reports.
 
@@ -67,11 +104,20 @@ def build_sorted_media_metadata_report(
     files = _file_records(
         bucket,
         objects,
-        sorted_prefix=sorted_prefix,
-        endpoint_url=config.endpoint_url,
-        max_sidecar_bytes=config.max_sidecar_bytes,
-        parse_sidecar_content=config.parse_sidecar_content,
-        sidecar_loader=sidecar_loader or load_s3_text_object,
+        options=_FileRecordOptions(
+            sorted_prefix=sorted_prefix,
+            endpoint_url=config.endpoint_url,
+            max_sidecar_bytes=config.max_sidecar_bytes,
+            parse_sidecar_content=config.parse_sidecar_content,
+            sidecar_loader=sidecar_loader or load_s3_text_object,
+            extractor_output_config=build_extractor_output_config(
+                enabled=config.record_extractor_outputs,
+                local_root=config.extractor_local_root,
+                max_output_bytes=config.max_extractor_output_bytes,
+                runner=extractor_runner,
+                rasterio_reader=rasterio_reader,
+            ),
+        ),
     )
     set_validation = _set_validation(
         bucket,
@@ -107,10 +153,7 @@ def write_sorted_media_metadata_report(
 
     path = Path(output_path)
     report = build_sorted_media_metadata_report(options)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("w", encoding="utf-8") as handle:
-        json.dump(report, handle, indent=2, sort_keys=True)
-        handle.write("\n")
+    write_json(path, report, create_parents=True, sort_keys=True)
     return path
 
 
@@ -144,22 +187,14 @@ def _file_records(
     bucket: str,
     objects: list[SortedMediaObject],
     *,
-    sorted_prefix: str,
-    endpoint_url: str | None,
-    max_sidecar_bytes: int,
-    parse_sidecar_content: bool,
-    sidecar_loader: metadata_report_files.SidecarLoader,
+    options: _FileRecordOptions,
 ) -> list[dict[str, Any]]:
     """Build normalized report records for all discovered S3 objects.
 
     Args:
         bucket: Bucket that owns the scanned objects.
         objects: Normalized scanned objects.
-        sorted_prefix: Root sorted-media prefix.
-        endpoint_url: Optional S3 endpoint override.
-        max_sidecar_bytes: Maximum sidecar payload size to parse.
-        parse_sidecar_content: Whether textual sidecar content should be inspected.
-        sidecar_loader: Loader used to fetch text-sidecar payloads.
+        options: Settings shared by each file record.
 
     Returns:
         Sorted per-file report records.
@@ -168,26 +203,20 @@ def _file_records(
     sidecar_keys = {
         item.key
         for item in objects
-        if metadata_report_files.extension(item.relative_path)
-        in metadata_report_files.SIDECAR_EXTENSIONS
+        if metadata_extension(item.relative_path) in SIDECAR_EXTENSIONS
     }
     media_keys = {
         item.key
         for item in objects
-        if metadata_report_files.extension(item.relative_path)
-        in metadata_report_files.MEDIA_EXTENSIONS
+        if metadata_extension(item.relative_path) in MEDIA_EXTENSIONS
     }
     return [
         _file_record(
             bucket,
             item,
-            sorted_prefix=sorted_prefix,
             media_keys=media_keys,
             sidecar_keys=sidecar_keys,
-            endpoint_url=endpoint_url,
-            max_sidecar_bytes=max_sidecar_bytes,
-            parse_sidecar_content=parse_sidecar_content,
-            sidecar_loader=sidecar_loader,
+            options=options,
         )
         for item in sorted(objects, key=lambda candidate: candidate.key)
     ]
@@ -197,49 +226,41 @@ def _file_record(
     bucket: str,
     item: SortedMediaObject,
     *,
-    sorted_prefix: str,
     media_keys: set[str],
     sidecar_keys: set[str],
-    endpoint_url: str | None,
-    max_sidecar_bytes: int,
-    parse_sidecar_content: bool,
-    sidecar_loader: metadata_report_files.SidecarLoader,
+    options: _FileRecordOptions,
 ) -> dict[str, Any]:
     """Build one normalized metadata record for a scanned object.
 
     Args:
         bucket: Bucket that owns the scanned object.
         item: Scanned object to describe.
-        sorted_prefix: Root sorted-media prefix.
         media_keys: Known media-object keys used for sidecar pairing.
         sidecar_keys: Known sidecar-object keys used for media pairing.
-        endpoint_url: Optional S3 endpoint override.
-        max_sidecar_bytes: Maximum sidecar payload size to parse.
-        parse_sidecar_content: Whether textual sidecar content should be inspected.
-        sidecar_loader: Loader used to fetch text-sidecar payloads.
+        options: Settings shared by each file record.
 
     Returns:
         The normalized metadata record for the object.
     """
 
-    relative_parent = metadata_report_files.relative_parent(item.relative_path)
+    relative_parent = metadata_relative_parent(item.relative_path)
     path_parts = parse_sorted_set_path(relative_parent)
-    extension = metadata_report_files.extension(item.relative_path)
-    role = metadata_report_files.file_role(extension)
-    record = {
+    extension = metadata_extension(item.relative_path)
+    role = file_role(extension)
+    requirements = extraction_requirements(extension, role)
+    record = scanned_file_record(
+        bucket,
+        item,
+        extension=extension,
+        role=role,
+        media_kind_name=media_kind(extension),
+        requirements=requirements,
+        extractor_output_config=options.extractor_output_config,
+    )
+    record.update({
         "bucket": item.bucket,
-        "key": item.key,
-        "uri": f"s3://{bucket}/{item.key}",
-        "relative_path": item.relative_path,
         "relative_parent": relative_parent,
-        "file_name": Path(item.relative_path).name,
         "stem": Path(item.relative_path).stem,
-        "extension": extension,
-        "role": role,
-        "media_kind": metadata_report_files.media_kind(extension),
-        "size": item.size,
-        "last_modified": item.last_modified,
-        "etag": item.etag,
         "path_metadata": {
             "block_id": path_parts.block_id,
             "capture_date": path_parts.capture_date,
@@ -247,33 +268,27 @@ def _file_record(
             "set_name": path_parts.set_name,
             "review_notes": list(path_parts.review_notes),
         },
-        "filename_metadata": metadata_report_files.filename_metadata(
-            Path(item.relative_path).name
-        ),
-    }
+    })
     if role == "media":
-        record["sidecar_keys"] = metadata_report_files.sidecars_for_media(
+        record["sidecar_keys"] = sidecars_for_media(
             item.relative_path,
-            sorted_prefix=sorted_prefix,
+            sorted_prefix=options.sorted_prefix,
             sidecar_keys=sidecar_keys,
         )
     elif role == "sidecar":
-        record["paired_media_keys"] = metadata_report_files.media_for_sidecar(
+        record["paired_media_keys"] = media_for_sidecar(
             item.relative_path,
-            sorted_prefix=sorted_prefix,
+            sorted_prefix=options.sorted_prefix,
             media_keys=media_keys,
         )
-        if (
-            parse_sidecar_content
-            and extension in metadata_report_files.TEXT_SIDECAR_EXTENSIONS
-        ):
+        if options.parse_sidecar_content and extension in TEXT_SIDECAR_EXTENSIONS:
             record["sidecar_content_metadata"] = (
-                metadata_report_files.sidecar_content_metadata(
+                sidecar_content_metadata(
                     bucket=bucket,
                     key=item.key,
-                    endpoint_url=endpoint_url,
-                    max_sidecar_bytes=max_sidecar_bytes,
-                    sidecar_loader=sidecar_loader,
+                    endpoint_url=options.endpoint_url,
+                    max_sidecar_bytes=options.max_sidecar_bytes,
+                    sidecar_loader=options.sidecar_loader,
                     extension=extension,
                 )
             )
@@ -424,6 +439,7 @@ def _summary(
         "by_extension": sorted_string_counts(item["extension"] for item in files),
         "by_media_kind": sorted_string_counts(item["media_kind"] for item in files),
         "media_sidecar_link_count": sidecar_link_count,
+        "extractor_outputs": extractor_output_summary(files),
         "set_validation": {
             "set_count": int(set_validation.get("set_count", 0)),
             "ready_set_count": int(set_validation.get("ready_set_count", 0)),

@@ -5,11 +5,8 @@ from __future__ import annotations
 from pathlib import Path
 from zipfile import ZipFile
 
-from map.ingestion.spatial_assignment import (
-    assign_points_to_block,
-    blocks_for_point,
-    parse_kml_polygons,
-)
+from map.ingestion.spatial_assignment import assign_points_to_block, parse_kml_polygons
+from scripts.ihv_sorter.kml_blocks import blocks_for_point
 
 
 def test_assign_points_to_block_from_single_polygon() -> None:
@@ -56,6 +53,21 @@ def test_assign_points_to_block_keeps_multi_block_hits_in_review() -> None:
     assert assignment["block_id"] is None
     assert assignment["suggested_block_id"] == "A"
     assert assignment["reasons"] == ["GPS points intersect multiple blocks"]
+
+
+def test_assign_points_to_block_uses_shared_nearest_block_geometry() -> None:
+    """GPS points outside polygons still receive a nearest-block review suggestion."""
+
+    polygons = {
+        "H4": [[(-122.41, 38.49), (-122.39, 38.49), (-122.39, 38.51), (-122.41, 38.51)]]
+    }
+
+    assignment = assign_points_to_block([(-122.38, 38.52)], polygons)
+
+    assert assignment["assignment_method"] == "nearest_block_review"
+    assert assignment["suggested_block_id"] == "H4"
+    assert assignment["nearest_block"] == "H4"
+    assert assignment["nearest_block_distance_m"] > 0
 
 
 def test_parse_kml_polygons_loads_block_files(tmp_path: Path) -> None:

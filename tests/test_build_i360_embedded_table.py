@@ -5,11 +5,11 @@ from __future__ import annotations
 from collections import Counter
 from pathlib import Path
 
-import ihv_sorter.build_i360_embedded_table as builder
-import ihv_sorter.embedded_table_summary as summary_helpers
+from ihv_sorter.build_i360_embedded_table import INPUT_FILES, OUT_FILE, REPO_ROOT
+from ihv_sorter.embedded_table_summary import build_summary_rows
 
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
+TEST_REPO_ROOT = Path(__file__).resolve().parents[1]
 
 
 def test_builder_uses_repo_relative_input_and_output_paths() -> None:
@@ -17,14 +17,14 @@ def test_builder_uses_repo_relative_input_and_output_paths() -> None:
 
     expected_inputs = [
         (
-            REPO_ROOT
+            TEST_REPO_ROOT
             / "GIS"
             / "field_capture"
             / "metadata_dumps"
             / "VID_20260107_120100_00_023.exiftool.embedded.txt"
         ),
         (
-            REPO_ROOT
+            TEST_REPO_ROOT
             / "GIS"
             / "field_capture"
             / "metadata_dumps"
@@ -32,15 +32,15 @@ def test_builder_uses_repo_relative_input_and_output_paths() -> None:
         ),
     ]
 
-    assert builder.REPO_ROOT == REPO_ROOT
-    assert builder.INPUT_FILES == expected_inputs
-    assert all(path.is_file() for path in builder.INPUT_FILES)
-    assert builder.OUT_FILE == REPO_ROOT / "metadata" / "I360_EMBEDDED.csv"
+    assert REPO_ROOT == TEST_REPO_ROOT
+    assert INPUT_FILES == expected_inputs
+    assert all(path.is_file() for path in INPUT_FILES)
+    assert OUT_FILE == TEST_REPO_ROOT / "metadata" / "I360_EMBEDDED.csv"
 
 
 def test_build_summary_rows_preserves_embedded_field_classification() -> None:
     """Keep the extracted summary-row helper aligned on field scope and formatting."""
-    rows = summary_helpers.build_summary_rows(
+    rows = build_summary_rows(
         Counter(
             {
                 "GPS Latitude": 250,

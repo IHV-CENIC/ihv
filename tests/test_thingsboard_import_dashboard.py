@@ -28,12 +28,12 @@ def test_find_dashboard_id_in_page_matches_exact_title() -> None:
     assert find_dashboard_id_in_page(items, "Missing") is None
 
 
-def test_find_dashboard_id_by_title_uses_shared_paged_loader() -> None:
-    """Page through dashboard summaries via the shared ThingsBoard dashboard loader."""
+def test_find_dashboard_id_by_title_uses_paged_loader() -> None:
+    """Page through dashboard summaries via the canonical ThingsBoard dashboard loader."""
     globals_dict = find_dashboard_id_by_title.__globals__
     calls: list[dict[str, object]] = []
 
-    def fake_shared_fetch_dashboards(**kwargs: object) -> dict[str, object]:
+    def fake_fetch_dashboards(**kwargs: object) -> dict[str, object]:
         """Stub paginated dashboard list fetch that records calls and returns staged pages."""
         calls.append(dict(kwargs))
         if kwargs["page"] == 0:
@@ -50,10 +50,10 @@ def test_find_dashboard_id_by_title_uses_shared_paged_loader() -> None:
             "hasNext": False,
         }
 
-    original_shared_fetch_dashboards = globals_dict["shared_fetch_dashboards"]
+    original_fetch_dashboards = globals_dict["fetch_dashboards"]
 
     try:
-        globals_dict["shared_fetch_dashboards"] = fake_shared_fetch_dashboards
+        globals_dict["fetch_dashboards"] = fake_fetch_dashboards
         dashboard_id = find_dashboard_id_by_title(
             base_url="https://thingsboard.example.invalid",
             headers={"X-Authorization": "Bearer test"},
@@ -62,7 +62,7 @@ def test_find_dashboard_id_by_title_uses_shared_paged_loader() -> None:
             page_size=1,
         )
     finally:
-        globals_dict["shared_fetch_dashboards"] = original_shared_fetch_dashboards
+        globals_dict["fetch_dashboards"] = original_fetch_dashboards
 
     assert dashboard_id == "dash-2"
     assert calls == [

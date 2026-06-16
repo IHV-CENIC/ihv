@@ -20,22 +20,6 @@ if __package__ in {None, ""}:
 from GIS.scripts.coordinate_parsing import parse_first_canonical_coordinate_pair
 
 
-def parse_latlon(value: str) -> tuple[float | None, float | None]:
-    """Parse a ``lat=<value>, lon=<value>`` string from the sensor sheet.
-
-    Args:
-        value: CSV cell text from the ``kmz coords`` column.
-
-    Returns:
-        A ``(latitude, longitude)`` pair, or ``(None, None)`` when the value is blank or does
-        not match the expected format.
-    """
-    pair = parse_first_canonical_coordinate_pair(value)
-    if pair is None:
-        return None, None
-    return pair
-
-
 def main() -> int:
     """Compare dashboard and CSV locations, then print a human-readable report.
 
@@ -57,7 +41,8 @@ def main() -> int:
         for row in reader:
             name = row["Device Name"].strip()
             kmz_coords = row.get("kmz coords", "").strip()
-            lat, lon = parse_latlon(kmz_coords)
+            coordinates = parse_first_canonical_coordinate_pair(kmz_coords)
+            lat, lon = coordinates if coordinates is not None else (None, None)
             if name:
                 csv_devices[name] = (lat, lon)
 

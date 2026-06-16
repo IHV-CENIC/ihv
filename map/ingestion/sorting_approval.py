@@ -7,6 +7,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Iterable, Mapping, Sequence
 
+from scripts.json_helpers import write_json
+
 
 def build_sorting_approval_plan(
     report: Mapping[str, Any],
@@ -136,16 +138,8 @@ def write_sorting_approval_workflow(
     rollback = build_sorting_rollback_plan(approval)
     approval_file = Path(approval_output_path)
     rollback_file = Path(rollback_output_path)
-    approval_file.parent.mkdir(parents=True, exist_ok=True)
-    rollback_file.parent.mkdir(parents=True, exist_ok=True)
-    approval_file.write_text(
-        json.dumps(approval, indent=2, sort_keys=True) + "\n",
-        encoding="utf-8",
-    )
-    rollback_file.write_text(
-        json.dumps(rollback, indent=2, sort_keys=True) + "\n",
-        encoding="utf-8",
-    )
+    write_json(approval_file, approval, create_parents=True, sort_keys=True)
+    write_json(rollback_file, rollback, create_parents=True, sort_keys=True)
     return {
         "approval_output": str(approval_file),
         "rollback_output": str(rollback_file),

@@ -4,8 +4,10 @@ from __future__ import annotations
 
 from urllib.parse import urlsplit, urlunsplit
 
+__all__ = ["normalize_influxdb_base_url", "normalize_thingsboard_base_url"]
 
-def normalize_base_url(raw_url: str, *, service_name: str) -> str:
+
+def _normalize_service_base_url(raw_url: str, *, service_name: str) -> str:
     """Normalize one service base URL down to scheme and host components."""
     parts = urlsplit(raw_url)
     if not parts.scheme or not parts.netloc:
@@ -15,9 +17,9 @@ def normalize_base_url(raw_url: str, *, service_name: str) -> str:
 
 def normalize_influxdb_base_url(raw_url: str) -> str:
     """Normalize an InfluxDB base URL down to scheme and host components."""
-    return normalize_base_url(raw_url, service_name="InfluxDB")
+    return _normalize_service_base_url(raw_url, service_name="InfluxDB")
 
 
 def normalize_thingsboard_base_url(raw_url: str) -> str:
     """Normalize a ThingsBoard base URL down to scheme and host components."""
-    return normalize_base_url(raw_url, service_name="ThingsBoard")
+    return _normalize_service_base_url(raw_url, service_name="ThingsBoard")

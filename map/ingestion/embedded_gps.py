@@ -88,11 +88,11 @@ def extract_local_embedded_gps_points(
     path = Path(media_path)
     if runner is None:
         try:
-            from ihv_sorter.gps_exiftool import exiftool_points as sorter_exiftool_points
+            from ihv_sorter.gps_exiftool import exiftool_points
         except ModuleNotFoundError:
             pass
         else:
-            return sorter_exiftool_points(
+            return exiftool_points(
                 exiftool_cmd or os.environ.get("MAP_EXIFTOOL_CMD", "exiftool"),
                 path,
                 sample_every=sample_every,

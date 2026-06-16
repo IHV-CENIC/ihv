@@ -1,4 +1,4 @@
-"""Dagster configuration defaults and run-config builders for map ingestion."""
+"""Dagster configuration defaults for map ingestion."""
 
 from __future__ import annotations
 
@@ -67,6 +67,15 @@ def unsorted_media_intake_defaults() -> dict[str, Any]:
             0,
         ),
         "embedded_gps_max_points": int_env("MAP_UNSORTED_EMBEDDED_GPS_MAX_POINTS", 500),
+        "record_extractor_outputs": bool_env(
+            "MAP_UNSORTED_RECORD_EXTRACTOR_OUTPUTS",
+            False,
+        ),
+        "extractor_local_root": os.environ.get("MAP_UNSORTED_EXTRACTOR_LOCAL_ROOT", ""),
+        "max_extractor_output_bytes": int_env(
+            "MAP_UNSORTED_MAX_EXTRACTOR_OUTPUT_BYTES",
+            64_000,
+        ),
     }
 
 
@@ -84,6 +93,18 @@ def sorted_media_metadata_defaults() -> dict[str, Any]:
             os.environ.get("MAP_SORTED_MEDIA_MAX_SIDECAR_BYTES", "64000")
         ),
         "parse_sidecar_content": bool_env("MAP_SORTED_MEDIA_PARSE_SIDECAR_CONTENT", False),
+        "record_extractor_outputs": bool_env(
+            "MAP_SORTED_MEDIA_RECORD_EXTRACTOR_OUTPUTS",
+            False,
+        ),
+        "extractor_local_root": os.environ.get(
+            "MAP_SORTED_MEDIA_EXTRACTOR_LOCAL_ROOT",
+            "",
+        ),
+        "max_extractor_output_bytes": int_env(
+            "MAP_SORTED_MEDIA_MAX_EXTRACTOR_OUTPUT_BYTES",
+            64_000,
+        ),
     }
 
 
@@ -137,130 +158,99 @@ def unsorted_media_review_table_defaults() -> dict[str, Any]:
     }
 
 
+def map_cluster_smoke_defaults() -> dict[str, Any]:
+    """Return defaults for the bounded in-cluster ingestion smoke job."""
+
+    return {
+        "unsorted_intake_output_path": os.environ.get(
+            "MAP_CLUSTER_SMOKE_UNSORTED_INTAKE_OUTPUT_PATH",
+            "/var/lib/map-ingestion/reports/cluster-smoke-unsorted-intake.json",
+        ),
+        "unsorted_review_table_output_base": os.environ.get(
+            "MAP_CLUSTER_SMOKE_UNSORTED_REVIEW_TABLE_OUTPUT_BASE",
+            "/var/lib/map-ingestion/reports/cluster-smoke-unsorted-review-table",
+        ),
+        "sorted_validation_store_root": os.environ.get(
+            "MAP_CLUSTER_SMOKE_SORTED_STORE_ROOT",
+            "/var/lib/map-ingestion/reports/cluster-smoke-sorted-catalog",
+        ),
+        "approval_output_path": os.environ.get(
+            "MAP_CLUSTER_SMOKE_APPROVAL_OUTPUT_PATH",
+            "/var/lib/map-ingestion/reports/cluster-smoke-sorting-approval.json",
+        ),
+        "rollback_output_path": os.environ.get(
+            "MAP_CLUSTER_SMOKE_ROLLBACK_OUTPUT_PATH",
+            "/var/lib/map-ingestion/reports/cluster-smoke-sorting-rollback.json",
+        ),
+        "copy_report_output_path": os.environ.get(
+            "MAP_CLUSTER_SMOKE_COPY_REPORT_OUTPUT_PATH",
+            "/var/lib/map-ingestion/reports/cluster-smoke-sorting-copy-report.json",
+        ),
+        "rollback_report_output_path": os.environ.get(
+            "MAP_CLUSTER_SMOKE_ROLLBACK_REPORT_OUTPUT_PATH",
+            "/var/lib/map-ingestion/reports/cluster-smoke-sorting-rollback-report.json",
+        ),
+        "max_unsorted_sets": int_env("MAP_CLUSTER_SMOKE_UNSORTED_MAX_SETS", 25),
+        "max_sorted_registration_sets": int_env(
+            "MAP_CLUSTER_SMOKE_SORTED_REGISTRATION_MAX_SETS",
+            1,
+        ),
+        "approval_ready_set_limit": int_env(
+            "MAP_CLUSTER_SMOKE_APPROVAL_READY_SET_LIMIT",
+            3,
+        ),
+        "max_copy_operations": int_env("MAP_CLUSTER_SMOKE_MAX_COPY_OPERATIONS", 10),
+    }
+
+
+def map_production_ingestion_defaults() -> dict[str, Any]:
+    """Return defaults for the report-driven production ingestion job."""
+
+    return {
+        "spatial_report_output_path": os.environ.get(
+            "MAP_PRODUCTION_SPATIAL_REPORT_OUTPUT_PATH",
+            "/var/lib/map-ingestion/reports/production-unsorted-spatial.json",
+        ),
+        "asset_organization_output_path": os.environ.get(
+            "MAP_PRODUCTION_ASSET_ORGANIZATION_OUTPUT_PATH",
+            "/var/lib/map-ingestion/reports/production-unsorted-organized.json",
+        ),
+        "derivative_report_output_path": os.environ.get(
+            "MAP_PRODUCTION_DERIVATIVE_REPORT_OUTPUT_PATH",
+            "/var/lib/map-ingestion/reports/production-unsorted-derivatives.json",
+        ),
+        "storage_location_report_output_path": os.environ.get(
+            "MAP_PRODUCTION_STORAGE_LOCATION_REPORT_OUTPUT_PATH",
+            "/var/lib/map-ingestion/reports/production-storage-locations.json",
+        ),
+        "stac_registration_report_output_path": os.environ.get(
+            "MAP_PRODUCTION_STAC_REGISTRATION_REPORT_OUTPUT_PATH",
+            "/var/lib/map-ingestion/reports/production-stac-registration.json",
+        ),
+        "publish_report_output_path": os.environ.get(
+            "MAP_PRODUCTION_PUBLISH_REPORT_OUTPUT_PATH",
+            "/var/lib/map-ingestion/reports/production-publish-report.json",
+        ),
+        "block_kml_dir": os.environ.get(
+            "MAP_BLOCK_KML_DIR",
+            DEFAULT_CLUSTER_BOUNDARY_SOURCE,
+        ),
+        "sorted_prefix": os.environ.get("MAP_SORTED_PREFIX", DEFAULT_SORTED_PREFIX),
+        "asset_root": os.environ.get("MAP_PRODUCTION_ASSET_ROOT", "IHV"),
+        "store_root": os.environ.get(
+            "MAP_PRODUCTION_STORE_ROOT",
+            "/var/lib/map-ingestion/reports/production-catalog",
+        ),
+        "store_kind": os.environ.get("MAP_PRODUCTION_STORE_KIND", "local"),
+        "max_register_sets": int_env("MAP_PRODUCTION_MAX_REGISTER_SETS", 0),
+        "catalog_only": bool_env("MAP_PRODUCTION_CATALOG_ONLY", True),
+    }
+
+
 UNSORTED_MEDIA_INTAKE_DEFAULTS = unsorted_media_intake_defaults()
 SORTED_MEDIA_METADATA_REPORT_DEFAULTS = sorted_media_metadata_defaults()
 SORTED_MEDIA_REGISTRATION_DEFAULTS = sorted_media_registration_defaults()
 MAP_VALIDATION_REPORTS_DEFAULTS = map_validation_reports_defaults()
 UNSORTED_MEDIA_REVIEW_TABLE_DEFAULTS = unsorted_media_review_table_defaults()
-
-
-def unsorted_media_review_table_run_config() -> dict[str, Any]:
-    """Build run config for the unsorted intake plus review-table job."""
-
-    unsorted_config = {
-        **UNSORTED_MEDIA_INTAKE_DEFAULTS,
-        "output_path": MAP_VALIDATION_REPORTS_DEFAULTS["unsorted_intake_output_path"],
-        "max_sets": 0,
-        "max_sidecar_bytes": int_env(
-            "MAP_VALIDATION_UNSORTED_MAX_SIDECAR_BYTES",
-            DEFAULT_UNSORTED_REVIEW_MAX_SIDECAR_BYTES,
-        ),
-        "parse_sidecar_content": True,
-        "block_kml_dir": os.environ.get(
-            "MAP_BLOCK_KML_DIR", DEFAULT_CLUSTER_BOUNDARY_SOURCE
-        ),
-        "parse_embedded_gps_content": bool_env(
-            "MAP_VALIDATION_UNSORTED_PARSE_EMBEDDED_GPS_CONTENT",
-            True,
-        ),
-        "max_embedded_gps_files_per_set": int_env(
-            "MAP_VALIDATION_UNSORTED_MAX_EMBEDDED_GPS_FILES_PER_SET",
-            1,
-        ),
-        "max_embedded_gps_sets": int_env(
-            "MAP_VALIDATION_UNSORTED_MAX_EMBEDDED_GPS_SETS",
-            12,
-        ),
-        "max_embedded_gps_media_bytes": int_env(
-            "MAP_VALIDATION_UNSORTED_MAX_EMBEDDED_GPS_MEDIA_BYTES",
-            DEFAULT_UNSORTED_REVIEW_MAX_EMBEDDED_GPS_MEDIA_BYTES,
-        ),
-    }
-    return {
-        "ops": {
-            "map_unsorted_media_intake": {"config": unsorted_config},
-            "map_unsorted_media_review_table": {
-                "config": dict(UNSORTED_MEDIA_REVIEW_TABLE_DEFAULTS),
-            },
-        }
-    }
-
-
-def unsorted_review_intake_defaults() -> dict[str, Any]:
-    """Return zero-config defaults for the operator-facing unsorted review asset."""
-
-    return dict(
-        unsorted_media_review_table_run_config()["ops"]["map_unsorted_media_intake"][
-            "config"
-        ]
-    )
-
-
-def sorted_media_metadata_run_config() -> dict[str, Any]:
-    """Build the Dagster run config for the sorted metadata report asset."""
-
-    return {
-        "ops": {
-            "map_sorted_media_metadata_report": {
-                "config": dict(SORTED_MEDIA_METADATA_REPORT_DEFAULTS),
-            }
-        }
-    }
-
-
-def map_validation_reports_run_config() -> dict[str, Any]:
-    """Build run config for the operator-facing full validation reports job."""
-
-    sorted_metadata_config = {
-        **SORTED_MEDIA_METADATA_REPORT_DEFAULTS,
-        "output_path": MAP_VALIDATION_REPORTS_DEFAULTS["sorted_metadata_output_path"],
-        "parse_sidecar_content": False,
-    }
-    unsorted_config = {
-        **UNSORTED_MEDIA_INTAKE_DEFAULTS,
-        "output_path": MAP_VALIDATION_REPORTS_DEFAULTS["unsorted_intake_output_path"],
-        "max_sets": 0,
-        "max_sidecar_bytes": int_env(
-            "MAP_VALIDATION_UNSORTED_MAX_SIDECAR_BYTES",
-            DEFAULT_UNSORTED_REVIEW_MAX_SIDECAR_BYTES,
-        ),
-        "parse_sidecar_content": True,
-        "block_kml_dir": os.environ.get(
-            "MAP_BLOCK_KML_DIR", DEFAULT_CLUSTER_BOUNDARY_SOURCE
-        ),
-        "parse_embedded_gps_content": bool_env(
-            "MAP_VALIDATION_UNSORTED_PARSE_EMBEDDED_GPS_CONTENT",
-            True,
-        ),
-        "max_embedded_gps_files_per_set": int_env(
-            "MAP_VALIDATION_UNSORTED_MAX_EMBEDDED_GPS_FILES_PER_SET",
-            1,
-        ),
-        "max_embedded_gps_sets": int_env(
-            "MAP_VALIDATION_UNSORTED_MAX_EMBEDDED_GPS_SETS",
-            12,
-        ),
-        "max_embedded_gps_media_bytes": int_env(
-            "MAP_VALIDATION_UNSORTED_MAX_EMBEDDED_GPS_MEDIA_BYTES",
-            DEFAULT_UNSORTED_REVIEW_MAX_EMBEDDED_GPS_MEDIA_BYTES,
-        ),
-    }
-    sorted_registration_config = {
-        **SORTED_MEDIA_REGISTRATION_DEFAULTS,
-        "store_root": MAP_VALIDATION_REPORTS_DEFAULTS["sorted_validation_store_root"],
-        "max_sets": 0,
-    }
-    return {
-        "ops": {
-            "map_sorted_media_metadata_report": {"config": sorted_metadata_config},
-            "map_unsorted_media_intake": {"config": unsorted_config},
-            "map_unsorted_media_review_table": {
-                "config": {
-                    "output_base_path": MAP_VALIDATION_REPORTS_DEFAULTS[
-                        "unsorted_review_table_output_base"
-                    ],
-                }
-            },
-            "map_register_sorted_media_scan": {"config": sorted_registration_config},
-        }
-    }
+MAP_CLUSTER_SMOKE_DEFAULTS = map_cluster_smoke_defaults()
+MAP_PRODUCTION_INGESTION_DEFAULTS = map_production_ingestion_defaults()

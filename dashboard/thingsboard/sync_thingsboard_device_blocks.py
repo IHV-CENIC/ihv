@@ -26,7 +26,7 @@ from dashboard.thingsboard.thingsboard_inventory import api_request
 from dashboard.thingsboard.thingsboard_telemetry_keys import (
     device_id,
     device_name,
-    load_device_info_session as shared_load_device_info_session,
+    load_device_info_session,
 )
 
 DEFAULT_MAPPING_PATH = REPO_ROOT / "dashboard" / "device_block_map.json"
@@ -38,7 +38,7 @@ def load_live_devices(
     page_size: int,
 ) -> tuple[str, Any, dict[str, str], list[dict[str, str]]]:
     """Authenticate to ThingsBoard and return the live devices keyed for syncing."""
-    session = shared_load_device_info_session(config_path, page_size)
+    session = load_device_info_session(config_path, page_size)
     base_url = session["base_url"]
     ssl_context = session["ssl_context"]
     headers = session["headers"]

@@ -26,6 +26,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_map_ingestion_unsorted_intake.py`        | unsorted-intake helpers, CLI, and previews    |
 | `test_map_ingestion_unsorted_intake_report.py` | unsorted-intake reports and review routing    |
 | `test_map_ingestion_dagster.py`                | optional Dagster definitions entrypoint       |
+| `test_map_ingestion_dagster_production.py`     | production Dagster pipeline assets/payloads   |
 | `test_sorter_reporting_failures.py`            | sorter failure records and retry continuation |
 | `test_sorter_reporting_paths.py`               | report path/date resolution and cache helpers |
 | `test_sorter_reporting_records.py`             | sorter waypoint and position record helpers   |
@@ -42,9 +43,8 @@ The split sorter reporting modules share local builders in `sorter_reporting_sup
 focused files can reuse the same `MediaSet` and `FileAssignment` fixture shapes without
 rebuilding them inline.
 
-The split dashboard probe modules share direct imports in `dashboard_probe_test_support.py` so
-the focused files can reuse the same imported helper surfaces without repeating package import
-setup inline.
+The split dashboard probe modules import their dashboard owner modules directly so focused
+coverage does not hide helper ownership behind a test-only reexport layer.
 
 The shell-script regression modules share `write_executable()`, `copy_executable()`, and
 `run_shell()` in `shell_script_test_support.py` so each test can stage executable command

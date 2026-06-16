@@ -119,14 +119,9 @@ def test_process_discovered_sets_continues_after_one_failure(
         fake_process_media_set_for_report,
     )
     monkeypatch.setattr(
-        orchestration.REPORTING_IO,
+        orchestration,
         "append_report_set",
         lambda report_path, set_record: appended_records.append(set_record),
-    )
-    monkeypatch.setattr(
-        orchestration.REPORTING_IO,
-        "write_progress_update",
-        lambda *args, **kwargs: None,
     )
 
     progress = orchestration.SorterProgressTracker(
@@ -234,14 +229,9 @@ def test_process_discovered_sets_reuses_unchanged_previous_record(
         fake_process_media_set_for_report,
     )
     monkeypatch.setattr(
-        orchestration.REPORTING_IO,
+        orchestration,
         "append_report_set",
         lambda report_path, set_record: appended_records.append(set_record),
-    )
-    monkeypatch.setattr(
-        orchestration.REPORTING_IO,
-        "write_progress_update",
-        lambda *args, **kwargs: None,
     )
 
     progress = orchestration.SorterProgressTracker(

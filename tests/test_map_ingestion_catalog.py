@@ -189,6 +189,34 @@ def test_register_dataset_writes_stac_collections_and_item(tmp_path: Path) -> No
     assert item["properties"]["ihv:block_id"] == "H4"
 
 
+def test_register_sensor_dataset_writes_stac_point_geometry(tmp_path: Path) -> None:
+    """Sensor time-series references keep their point geometry in STAC."""
+
+    store = CatalogStore.from_path(tmp_path)
+    register_dataset(load_metadata(FIXTURES / "sensor_b_north_202604.json"), store)
+
+    item_path = (
+        tmp_path
+        / "catalog"
+        / "stac"
+        / "items"
+        / "ihv-sensor-timeseries"
+        / "sensor-timeseries-b-north-202604.json"
+    )
+    item = json.loads(item_path.read_text(encoding="utf-8"))
+
+    assert item["bbox"] == [
+        -122.894511299,
+        38.461896796,
+        -122.894511299,
+        38.461896796,
+    ]
+    assert item["geometry"] == {
+        "type": "Point",
+        "coordinates": [-122.894511299, 38.461896796],
+    }
+
+
 def test_search_datasets_filters_by_space_time_and_modality(tmp_path: Path) -> None:
     """Local catalog search supports the same core filters planned for stac-fastapi."""
 

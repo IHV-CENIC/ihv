@@ -3,13 +3,18 @@
 from __future__ import annotations
 
 from dashboard.update_csv_locations import apply_canonical_locations
-from GIS.scripts.coordinate_parsing import format_coordinate_pair
+from GIS.scripts.coordinate_parsing import (
+    format_coordinate_pair,
+    parse_first_kml_coordinate_point,
+    parse_kml_coordinate_points,
+)
 from GIS.scripts.enrich_sensor_sheet import (
     enrich_row,
     ensure_fieldnames,
     extract_thingsboard_coordinates,
 )
 from GIS.scripts.enrich_sensor_sheet_blocks import infer_block_from_coords
+from scripts.ihv_sorter.kml_blocks import parse_kml_polygons
 
 
 CURRENT_SENSOR_CSV_HEADERS = [
@@ -93,6 +98,55 @@ def test_shared_coordinate_formatter_keeps_sheet_helpers_aligned() -> None:
     ) == "lat=38.462125325, lon=-122.898494148"
     assert rows[0]["kmz coords"] == "lat=38.462125325, lon=-122.898494148"
     assert rows[0]["Nearest block (kmz)"] == "Ca"
+
+
+def test_shared_kml_coordinate_parser_reads_lon_lat_points() -> None:
+    """Parse KML lon/lat coordinate text while ignoring invalid tokens."""
+    points = parse_kml_coordinate_points(
+        "-122.890492766,38.460195178,0 bad -122.1,38.1"
+    )
+
+    assert points == [(-122.890492766, 38.460195178), (-122.1, 38.1)]
+    assert parse_first_kml_coordinate_point("\n -122.5,38.5,12 -122.6,38.6,0") == (
+        -122.5,
+        38.5,
+    )
+    assert parse_first_kml_coordinate_point("bad") is None
+
+
+def test_sorter_kml_loader_uses_shared_coordinate_parser(tmp_path) -> None:
+    """Parse sorter block polygons with the shared KML coordinate parser."""
+    (tmp_path / "B_North.kml").write_text(
+        """
+        <kml>
+          <Document>
+            <Placemark>
+              <Polygon>
+                <outerBoundaryIs>
+                  <LinearRing>
+                    <coordinates>
+                      -122.8950,38.4638,0 invalid
+                      -122.8938,38.4638,0 -122.8938,38.4617,0
+                    </coordinates>
+                  </LinearRing>
+                </outerBoundaryIs>
+              </Polygon>
+            </Placemark>
+          </Document>
+        </kml>
+        """,
+        encoding="utf-8",
+    )
+
+    assert parse_kml_polygons(tmp_path) == {
+        "B_North": [
+            [
+                (-122.8950, 38.4638),
+                (-122.8938, 38.4638),
+                (-122.8938, 38.4617),
+            ]
+        ]
+    }
 
 
 def test_extract_thingsboard_coordinates_requires_canonical_keys() -> None:

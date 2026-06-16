@@ -5,7 +5,7 @@ from __future__ import annotations
 import csv
 from pathlib import Path
 
-from device_block_map_test_support import collect_mapping
+from GIS.scripts.generate_device_block_map import collect_mapping
 
 
 def test_collect_mapping_omits_internal_matching_fields(

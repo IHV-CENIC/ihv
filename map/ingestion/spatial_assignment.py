@@ -6,17 +6,20 @@ from collections import Counter
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from io import BytesIO
-import math
 from pathlib import Path
 import xml.etree.ElementTree as ET
 from zipfile import ZipFile
 
+from GIS.scripts.coordinate_parsing import parse_kml_coordinate_points
+from scripts.ihv_sorter.kml_blocks import (
+    blocks_for_point as _blocks_for_point,
+    build_block_bounds as _build_block_bounds,
+    nearest_block_across_points as _nearest_block_across_points,
+)
+
 Coordinate = tuple[float, float]
 Polygon = Sequence[Coordinate]
 BlockPolygons = Mapping[str, Sequence[Polygon]]
-BlockBounds = Mapping[str, Sequence[tuple[float, float, float, float]]]
-
-EARTH_RADIUS_M = 6_371_000.0
 
 
 @dataclass(frozen=True)
@@ -112,63 +115,6 @@ def _blocks_from_kml_document(
     return blocks
 
 
-def build_block_bounds(
-    block_polygons: BlockPolygons,
-) -> dict[str, list[tuple[float, float, float, float]]]:
-    """Precompute ``(min_lon, max_lon, min_lat, max_lat)`` bounds for block polygons."""
-
-    return {
-        block_id: [polygon_bounds(polygon) for polygon in polygons]
-        for block_id, polygons in block_polygons.items()
-    }
-
-
-def polygon_bounds(polygon: Polygon) -> tuple[float, float, float, float]:
-    """Return the bounding box for one polygon."""
-
-    lons = [point[0] for point in polygon]
-    lats = [point[1] for point in polygon]
-    return min(lons), max(lons), min(lats), max(lats)
-
-
-def blocks_for_point(
-    lon: float,
-    lat: float,
-    block_polygons: BlockPolygons,
-    block_bounds: BlockBounds | None = None,
-) -> list[str]:
-    """Return block IDs containing a GPS point."""
-
-    hits: list[str] = []
-    for block_id, polygons in block_polygons.items():
-        bounds = block_bounds.get(block_id, ()) if block_bounds is not None else ()
-        for index, polygon in enumerate(polygons):
-            if block_bounds is not None and index < len(bounds):
-                min_lon, max_lon, min_lat, max_lat = bounds[index]
-                if lon < min_lon or lon > max_lon or lat < min_lat or lat > max_lat:
-                    continue
-            if point_in_polygon(lon, lat, polygon):
-                hits.append(block_id)
-                break
-    return hits
-
-
-def point_in_polygon(lon: float, lat: float, polygon: Polygon) -> bool:
-    """Return whether a WGS-84 point is inside a polygon."""
-
-    inside = False
-    j = len(polygon) - 1
-    for i, (xi, yi) in enumerate(polygon):
-        xj, yj = polygon[j]
-        intersects = ((yi > lat) != (yj > lat)) and (
-            lon < (xj - xi) * (lat - yi) / ((yj - yi) if (yj - yi) else 1e-12) + xi
-        )
-        if intersects:
-            inside = not inside
-        j = i
-    return inside
-
-
 def assign_points_to_block(
     points: Sequence[Coordinate],
     block_polygons: BlockPolygons,
@@ -205,11 +151,11 @@ def assign_points_to_block(
             reasons=("block boundaries were not loaded",),
         ).to_dict()
 
-    block_bounds = build_block_bounds(block_polygons)
+    block_bounds = _build_block_bounds(block_polygons)
     block_counts: Counter[str] = Counter()
     unmatched_count = 0
     for lon, lat in valid_points:
-        hits = sorted(blocks_for_point(lon, lat, block_polygons, block_bounds))
+        hits = sorted(_blocks_for_point(lon, lat, block_polygons, block_bounds))
         if not hits:
             unmatched_count += 1
             continue
@@ -217,7 +163,7 @@ def assign_points_to_block(
             block_counts[block_id] += 1
 
     if not block_counts:
-        nearest = nearest_block_across_points(valid_points, block_polygons)
+        nearest = _nearest_block_across_points(valid_points, block_polygons)
         return BlockAssignment(
             block_id=None,
             assignment_confidence="needs_review",
@@ -271,52 +217,6 @@ def assign_points_to_block(
     ).to_dict()
 
 
-def nearest_block_for_point(
-    lon: float,
-    lat: float,
-    block_polygons: BlockPolygons,
-) -> tuple[str, float] | None:
-    """Return the closest block polygon vertex to a GPS point."""
-
-    best_block: str | None = None
-    best_distance = math.inf
-    for block_id, polygons in block_polygons.items():
-        for polygon in polygons:
-            for point_lon, point_lat in polygon:
-                distance = haversine_dist_m(lon, lat, point_lon, point_lat)
-                if distance < best_distance:
-                    best_block = block_id
-                    best_distance = distance
-    if best_block is None:
-        return None
-    return best_block, best_distance
-
-
-def nearest_block_across_points(
-    points: Sequence[Coordinate],
-    block_polygons: BlockPolygons,
-) -> tuple[str, float] | None:
-    """Return the nearest block across a collection of GPS points."""
-
-    best: tuple[str, float] | None = None
-    for lon, lat in points:
-        result = nearest_block_for_point(lon, lat, block_polygons)
-        if result is not None and (best is None or result[1] < best[1]):
-            best = result
-    return best
-
-
-def haversine_dist_m(lon1: float, lat1: float, lon2: float, lat2: float) -> float:
-    """Compute great-circle distance in metres between two WGS-84 points."""
-
-    dlat = math.radians(lat2 - lat1)
-    dlon = math.radians(lon2 - lon1)
-    lat1_r = math.radians(lat1)
-    lat2_r = math.radians(lat2)
-    a = math.sin(dlat / 2) ** 2 + math.cos(lat1_r) * math.cos(lat2_r) * math.sin(dlon / 2) ** 2
-    return EARTH_RADIUS_M * 2 * math.asin(math.sqrt(a))
-
-
 def _block_from_kml(kml_file: Path) -> tuple[str, list[list[Coordinate]]]:
     """Extract block ID and polygons from one KML file."""
 
@@ -362,22 +262,7 @@ def _polygons_from_element(element: ET.Element) -> list[list[Coordinate]]:
     for child in element.iter():
         if not child.tag.lower().endswith("coordinates"):
             continue
-        points = _coordinates_text_to_points(child.text or "")
+        points = parse_kml_coordinate_points(child.text or "")
         if len(points) >= 3:
             polygons.append(points)
     return polygons
-
-
-def _coordinates_text_to_points(text: str) -> list[Coordinate]:
-    """Parse a KML coordinate string into longitude/latitude points."""
-
-    points: list[Coordinate] = []
-    for chunk in text.replace("\n", " ").split():
-        fields = chunk.split(",")
-        if len(fields) < 2:
-            continue
-        try:
-            points.append((float(fields[0]), float(fields[1])))
-        except ValueError:
-            continue
-    return points

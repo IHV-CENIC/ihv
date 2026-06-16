@@ -20,6 +20,7 @@ except ModuleNotFoundError:
 
 bootstrap_sorter_paths()
 
+from GIS.scripts.coordinate_parsing import parse_kml_coordinate_points  # noqa: E402
 from ihv.subprocess_helpers import run_text_command  # noqa: E402
 
 
@@ -106,12 +107,10 @@ def extract_kmz_placemarks(kmz_path: Path, output_dir: Path) -> int:
                 if text:
                     raw_name = text
             elif tag.endswith("coordinates"):
-                text = (child.text or "").strip()
-                if text:
-                    polygon_points = max(
-                        polygon_points,
-                        len([chunk for chunk in text.replace("\n", " ").split() if chunk]),
-                    )
+                polygon_points = max(
+                    polygon_points,
+                    len(parse_kml_coordinate_points(child.text or "")),
+                )
 
         if polygon_points < 3:
             continue

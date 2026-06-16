@@ -109,6 +109,7 @@ def _assignment_fields(spatial_assignment: Mapping[str, Any] | None) -> dict[str
         "nearest_block",
         "nearest_block_distance_m",
         "point_count",
+        "route_id",
         "suggested_block_id",
     ):
         value = spatial_assignment.get(key)

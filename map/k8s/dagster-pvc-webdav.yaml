@@ -20,6 +20,8 @@ metadata:
     app: ihv-dagster-webdav
 spec:
   replicas: 1
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app: ihv-dagster-webdav
@@ -30,7 +32,9 @@ spec:
     spec:
       nodeSelector:
         kubernetes.io/arch: amd64
-        kubernetes.io/hostname: tuskegee-ps.sox.net
+        # Keep this singleton on the same healthy rclone node as the shared CephFS WebDAV
+        # endpoint; avoid stale Tuskegee placement and slow pull paths observed during recovery.
+        kubernetes.io/hostname: sidco-ps.sox.net
       containers:
         - name: webdav
           image: rclone/rclone:1.69

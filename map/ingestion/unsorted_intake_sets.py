@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import re
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Iterable, Mapping, Sequence
 
 from map.ingestion.grouping_helpers import group_items_by_key, latest_timestamp
 from map.ingestion.embedded_gps import EmbeddedGpsLoader
+from map.ingestion.extractor_outputs import ExtractorOutputConfig
 from map.ingestion.metadata_report_files import SidecarLoader
 from map.ingestion.s3_scanner import SortedMediaObject
 from map.ingestion.spatial_assignment import BlockPolygons, assign_points_to_block
@@ -16,7 +18,19 @@ from map.ingestion.spatial_geometry import (
     build_spatial_record_candidates,
 )
 from map.ingestion.summary_helpers import sorted_string_counts
-from map.ingestion import unsorted_intake_metadata
+from map.ingestion.unsorted_intake_metadata import (
+    add_embedded_gps_metadata,
+    classification as classify_unsorted_files,
+    date_from_filename_metadata,
+    embedded_gps_points,
+    embedded_gps_summary,
+    extractor_outputs_summary,
+    file_record,
+    required_extractor_packages,
+    required_tools,
+    sidecar_gps_points,
+    sidecar_gps_summary,
+)
 
 REVIEW_BLOCK = "_review"
 UNKNOWN_DATE = "_unknown_date"
@@ -28,6 +42,7 @@ I360_CAPTURE_RE = re.compile(
 )
 
 __all__ = [
+    "SetRecordOptions",
     "build_set_records",
     "build_sorting_candidate",
     "group_path",
@@ -36,55 +51,53 @@ __all__ = [
 ]
 
 
+@dataclass(frozen=True)
+class SetRecordOptions:
+    """Settings shared while building unsorted intake set records."""
+
+    sorted_prefix: str
+    sample_limit: int
+    max_sets: int | None
+    endpoint_url: str | None
+    max_sidecar_bytes: int
+    parse_sidecar_content: bool
+    sidecar_loader: SidecarLoader
+    parse_embedded_gps_content: bool
+    max_embedded_gps_files_per_set: int
+    max_embedded_gps_sets: int
+    max_embedded_gps_media_bytes: int
+    embedded_gps_max_points: int
+    embedded_gps_loader: EmbeddedGpsLoader | None
+    extractor_output_config: ExtractorOutputConfig | None = None
+    block_polygons: BlockPolygons | None = None
+    boundary_source: str | None = None
+
+
 def build_set_records(
     bucket: str,
     unsorted_prefix: str,
     objects: list[SortedMediaObject],
     *,
-    sorted_prefix: str,
-    sample_limit: int,
-    max_sets: int | None,
-    endpoint_url: str | None,
-    max_sidecar_bytes: int,
-    parse_sidecar_content: bool,
-    sidecar_loader: SidecarLoader,
-    parse_embedded_gps_content: bool,
-    max_embedded_gps_files_per_set: int,
-    max_embedded_gps_sets: int,
-    max_embedded_gps_media_bytes: int,
-    embedded_gps_max_points: int,
-    embedded_gps_loader: EmbeddedGpsLoader | None,
-    block_polygons: BlockPolygons | None = None,
-    boundary_source: str | None = None,
+    options: SetRecordOptions,
 ) -> list[dict[str, Any]]:
     """Build serialized report records for each grouped unsorted media set."""
     groups = _group_objects(objects)
-    if max_sets is not None:
-        groups = groups[:max_sets]
+    if options.max_sets is not None:
+        groups = groups[: options.max_sets]
     records: list[dict[str, Any]] = []
     embedded_sets_used = 0
     for relative_set_path, members in groups:
-        embedded_allowed = parse_embedded_gps_content and (
-            max_embedded_gps_sets <= 0 or embedded_sets_used < max_embedded_gps_sets
+        embedded_allowed = options.parse_embedded_gps_content and (
+            options.max_embedded_gps_sets <= 0
+            or embedded_sets_used < options.max_embedded_gps_sets
         )
         record = _set_record(
             bucket,
             unsorted_prefix,
             relative_set_path,
             members,
-            sorted_prefix=sorted_prefix,
-            sample_limit=sample_limit,
-            endpoint_url=endpoint_url,
-            max_sidecar_bytes=max_sidecar_bytes,
-            parse_sidecar_content=parse_sidecar_content,
-            sidecar_loader=sidecar_loader,
+            options=options,
             parse_embedded_gps_content=embedded_allowed,
-            max_embedded_gps_files_per_set=max_embedded_gps_files_per_set,
-            max_embedded_gps_media_bytes=max_embedded_gps_media_bytes,
-            embedded_gps_max_points=embedded_gps_max_points,
-            embedded_gps_loader=embedded_gps_loader,
-            block_polygons=block_polygons,
-            boundary_source=boundary_source,
         )
         embedded_summary = record["extracted_metadata"].get("embedded_gps_summary")
         if (
@@ -102,66 +115,56 @@ def _set_record(
     relative_set_path: str,
     members: list[SortedMediaObject],
     *,
-    sorted_prefix: str,
-    sample_limit: int,
-    endpoint_url: str | None,
-    max_sidecar_bytes: int,
-    parse_sidecar_content: bool,
-    sidecar_loader: SidecarLoader,
+    options: SetRecordOptions,
     parse_embedded_gps_content: bool,
-    max_embedded_gps_files_per_set: int,
-    max_embedded_gps_media_bytes: int,
-    embedded_gps_max_points: int,
-    embedded_gps_loader: EmbeddedGpsLoader | None,
-    block_polygons: BlockPolygons | None,
-    boundary_source: str | None,
 ) -> dict[str, Any]:
     """Build one unsorted media set record with metadata and sorting hints."""
     members = sorted(members, key=lambda item: item.key)
     files = [
-        unsorted_intake_metadata.file_record(
+        file_record(
             bucket,
             member,
-            endpoint_url=endpoint_url,
-            max_sidecar_bytes=max_sidecar_bytes,
-            parse_sidecar_content=parse_sidecar_content,
-            sidecar_loader=sidecar_loader,
+            endpoint_url=options.endpoint_url,
+            max_sidecar_bytes=options.max_sidecar_bytes,
+            parse_sidecar_content=options.parse_sidecar_content,
+            sidecar_loader=options.sidecar_loader,
+            extractor_output_config=options.extractor_output_config,
         )
         for member in members
     ]
     _annotate_i360_lrv_sidecars(files)
-    sidecar_points = unsorted_intake_metadata.sidecar_gps_points(files)
+    sidecar_points = sidecar_gps_points(files)
     if (
         parse_embedded_gps_content
-        and embedded_gps_loader is not None
+        and options.embedded_gps_loader is not None
         and not sidecar_points
     ):
-        unsorted_intake_metadata.add_embedded_gps_metadata(
+        add_embedded_gps_metadata(
             bucket,
             files,
-            endpoint_url=endpoint_url,
-            max_points=embedded_gps_max_points,
-            max_files=max_embedded_gps_files_per_set,
-            max_media_bytes=max_embedded_gps_media_bytes,
-            embedded_gps_loader=embedded_gps_loader,
+            endpoint_url=options.endpoint_url,
+            max_points=options.embedded_gps_max_points,
+            max_files=options.max_embedded_gps_files_per_set,
+            max_media_bytes=options.max_embedded_gps_media_bytes,
+            embedded_gps_loader=options.embedded_gps_loader,
         )
     source = _source_from_path(relative_set_path)
     set_name = _set_name(relative_set_path)
     capture = _capture_date(files, relative_set_path, members)
-    classification = unsorted_intake_metadata.classification(source, files)
-    embedded_points = unsorted_intake_metadata.embedded_gps_points(files)
+    classification = classify_unsorted_files(source, files)
+    embedded_points = embedded_gps_points(files)
     spatial_assignment = _spatial_assignment(
         sidecar_points,
         embedded_points,
-        block_polygons,
-        boundary_source,
+        options.block_polygons,
+        options.boundary_source,
     )
     capture_geometry = build_capture_geometry(sidecar_points, embedded_points)
     candidate_block_id = _candidate_block_id(spatial_assignment)
     set_id = _set_id(source, capture["capture_date"], set_name, relative_set_path)
     sorting_candidate = build_sorting_candidate(
         bucket,
-        sorted_prefix,
+        options.sorted_prefix,
         block_id=candidate_block_id,
         capture_date=capture["capture_date"],
         source=source,
@@ -180,12 +183,11 @@ def _set_record(
         "extensions": sorted({str(item["extension"]) for item in files}),
         "media_kind_counts": sorted_string_counts(item["media_kind"] for item in files),
         "sidecar_count": sum(1 for item in files if item["role"] == "sidecar"),
-        "required_tools": unsorted_intake_metadata.required_tools(files),
-        "required_extractor_packages": (
-            unsorted_intake_metadata.required_extractor_packages(files)
-        ),
-        "sidecar_gps_summary": unsorted_intake_metadata.sidecar_gps_summary(files),
-        "embedded_gps_summary": unsorted_intake_metadata.embedded_gps_summary(files),
+        "required_tools": required_tools(files),
+        "required_extractor_packages": required_extractor_packages(files),
+        "extractor_outputs_summary": extractor_outputs_summary(files),
+        "sidecar_gps_summary": sidecar_gps_summary(files),
+        "embedded_gps_summary": embedded_gps_summary(files),
         "filename_datetime_tokens": sorted(
             {
                 str(item["filename_metadata"]["date_token"])
@@ -218,7 +220,7 @@ def _set_record(
         "object_count": len(members),
         "total_size": sum(member.size for member in members),
         "latest_modified": latest_timestamp(members, lambda item: item.last_modified),
-        "sample_keys": [member.key for member in members[:sample_limit]],
+        "sample_keys": [member.key for member in members[: options.sample_limit]],
         "classification": classification,
         "extracted_metadata": extracted_metadata,
         "sorting_candidate": sorting_candidate,
@@ -378,7 +380,7 @@ def _capture_date(
         date_value
         for item in files
         for date_value in [
-            unsorted_intake_metadata.date_from_filename_metadata(item["filename_metadata"])
+            date_from_filename_metadata(item["filename_metadata"])
         ]
         if item["filename_metadata"].get("date_token") and date_value is not None
     ]

@@ -289,3 +289,31 @@ class CatalogStore:
             previous_state=previous_state,
             created_at=created_at,
         )
+
+
+def catalog_store_from_settings(
+    *,
+    store_kind: str | None,
+    store_root: str | Path,
+) -> Any:
+    """Build the selected catalog backend from simple settings."""
+
+    if str(store_kind or "local").strip().lower() == "live":
+        from map.ingestion.live_catalog import LiveCatalogStore
+
+        store = LiveCatalogStore.from_env()
+        store.initialize()
+        return store
+    return CatalogStore.from_path(store_root)
+
+
+def catalog_store_from_config(
+    config: Mapping[str, Any],
+    default_root: str | Path,
+) -> Any:
+    """Build the selected catalog backend from a Dagster-style config mapping."""
+
+    return catalog_store_from_settings(
+        store_kind=str(config.get("store_kind") or "local"),
+        store_root=config.get("store_root") or default_root,
+    )

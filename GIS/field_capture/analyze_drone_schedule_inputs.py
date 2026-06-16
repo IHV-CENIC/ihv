@@ -18,7 +18,15 @@ from pathlib import Path
 from typing import Any
 
 from GIS.field_capture.i360_calibration import build_i360_calibration
-from GIS.kmz.kml_tree_helpers import KML, KML_NS, find_style_selector, style_url_id
+from GIS.kmz.kml_style_helpers import resolve_style_selector
+from GIS.kmz.kml_tree_helpers import (
+    child_text,
+    has_multi_geometry,
+    iter_kml_children,
+    iter_kml_descendants,
+    placemark_style_url,
+    visible_name,
+)
 from GIS.scripts.text_normalization import normalize_block
 
 FIELD_CAPTURE_DIR = Path(__file__).resolve().parent
@@ -64,32 +72,19 @@ def parse_style_color(document: ET.Element, style_url: str) -> dict[str, Any]:
         and fill flag. Returns an empty mapping when the referenced style
         cannot be resolved.
     """
-    style_ref = style_url_id(style_url) or style_url.strip().lstrip("#")
-    selector_with_parent = find_style_selector(document, style_ref)
-    if selector_with_parent is None:
+    style = resolve_style_selector(document, style_url)
+    if style is None:
         return {}
-
-    selector, _parent = selector_with_parent
-    if selector.tag == f"{KML}StyleMap":
-        for pair in selector.findall("kml:Pair", KML_NS):
-            if pair.findtext("kml:key", default="", namespaces=KML_NS) != "normal":
-                continue
-            normal_style_url = pair.findtext("kml:styleUrl", default="", namespaces=KML_NS)
-            if normal_style_url:
-                return parse_style_color(document, normal_style_url)
-        return {}
-
-    if selector.tag != f"{KML}Style":
-        return {}
-
-    style = selector
-    line_color = style.findtext("kml:LineStyle/kml:color", default="", namespaces=KML_NS)
-    poly_color = style.findtext("kml:PolyStyle/kml:color", default="", namespaces=KML_NS)
-    fill_text = style.findtext("kml:PolyStyle/kml:fill", default="", namespaces=KML_NS)
+    line_style = next(iter_kml_children(style, "LineStyle"), None)
+    poly_style = next(iter_kml_children(style, "PolyStyle"), None)
     return {
-        "line_color": line_color.strip(),
-        "poly_color": poly_color.strip(),
-        "fill": fill_text.strip(),
+        "line_color": child_text(line_style, "color").strip()
+        if line_style is not None
+        else "",
+        "poly_color": child_text(poly_style, "color").strip()
+        if poly_style is not None
+        else "",
+        "fill": child_text(poly_style, "fill").strip() if poly_style is not None else "",
     }
 
 
@@ -126,16 +121,19 @@ def parse_blocks() -> dict[str, dict[str, Any]]:
     tree = ET.parse(KMZ_DOC)
     root = tree.getroot()
     blocks: dict[str, dict[str, Any]] = {}
-    for document in root.findall("./kml:Folder/kml:Document", KML_NS):
-        placemarks = document.findall("kml:Placemark", KML_NS)
+    documents = (
+        document
+        for folder in iter_kml_children(root, "Folder")
+        for document in iter_kml_children(folder, "Document")
+    )
+    for document in documents:
+        placemarks = list(iter_kml_children(document, "Placemark"))
         if not placemarks:
             continue
 
         block_placemark = None
         for placemark in placemarks:
-            name = normalize_block(
-                placemark.findtext("kml:name", default="", namespaces=KML_NS)
-            )
+            name = normalize_block(visible_name(placemark))
             if not name:
                 continue
             if "/" in name or name.lower().startswith("photo "):
@@ -144,22 +142,19 @@ def parse_blocks() -> dict[str, dict[str, Any]]:
                 pass
             if name.endswith(".kml"):
                 continue
-            if placemark.find("kml:MultiGeometry", KML_NS) is not None:
+            if has_multi_geometry(placemark):
                 block_placemark = placemark
                 break
         if block_placemark is None:
             continue
 
-        block_name = normalize_block(
-            block_placemark.findtext("kml:name", default="", namespaces=KML_NS)
-        )
+        block_name = normalize_block(visible_name(block_placemark))
         if not block_name:
             continue
 
-        style_url = block_placemark.findtext("kml:styleUrl", default="", namespaces=KML_NS)
-        style = parse_style_color(document, style_url)
+        style = parse_style_color(document, placemark_style_url(block_placemark))
         simple_data_values: dict[str, str] = {}
-        for simple_data in block_placemark.findall(".//kml:SimpleData", KML_NS):
+        for simple_data in iter_kml_descendants(block_placemark, "SimpleData"):
             key = str(simple_data.get("name") or "")
             if not key:
                 continue

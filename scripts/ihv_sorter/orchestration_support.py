@@ -6,14 +6,27 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from ihv_sorter import gps_localization as GPS_LOCALIZATION
-from ihv_sorter import kml_blocks as KML_BLOCKS
-from ihv_sorter import reporting_io as REPORTING_IO
-from ihv_sorter import reporting_paths as REPORTING_PATHS
-from ihv_sorter import runtime as RUNTIME
-from ihv_sorter import scan_inventory as SCAN_INVENTORY
-from ihv_sorter import set_reuse as SET_REUSE
+from ihv_sorter.gps_localization import s3_key_from_rel
+from ihv_sorter.kml_blocks import build_block_bounds, parse_kml_polygons
 from ihv_sorter.models import S3Context, SorterOutputPaths
+from ihv_sorter.reporting_io import (
+    append_change_summary,
+    build_json_report_payload,
+    collect_discrepancy_notes,
+    previous_generated_at_from_report,
+    write_json_report,
+    write_progress_update,
+)
+from ihv_sorter.reporting_paths import build_source_payload
+from ihv_sorter.runtime import iso_utc_from_mtime
+from ihv_sorter.scan_inventory import (
+    build_inventory_tree,
+    build_local_inventory,
+    build_s3_inventory,
+    diff_inventory,
+    inventory_counts,
+)
+from ihv_sorter.set_reuse import count_reused_set_reports
 from ihv_sorter.set_date_resolution import load_media_metadata_cache
 
 
@@ -34,7 +47,7 @@ class SorterProgressTracker:
 
     def write(self, *, status: str, phase: str, message: str | None = None) -> None:
         """Write the current progress heartbeat to disk."""
-        REPORTING_IO.write_progress_update(
+        write_progress_update(
             self.progress_path,
             status=status,
             phase=phase,
@@ -71,26 +84,26 @@ def write_final_sorter_outputs(
         phase="writing_summary",
         message="writing final report outputs",
     )
-    REPORTING_IO.append_change_summary(
+    append_change_summary(
         output_paths.report_text_path,
         changes,
-        REPORTING_IO.previous_generated_at_from_report(previous_report),
-        REPORTING_IO.collect_discrepancy_notes(set_reports),
-        reused_sets=SET_REUSE.count_reused_set_reports(set_reports),
+        previous_generated_at_from_report(previous_report),
+        collect_discrepancy_notes(set_reports),
+        reused_sets=count_reused_set_reports(set_reports),
     )
-    REPORTING_IO.write_json_report(
+    write_json_report(
         output_paths.json_report_path,
-        REPORTING_IO.build_json_report_payload(
+        build_json_report_payload(
             unsorted_root,
             run_date=run_date,
             report_text_path=output_paths.report_text_path,
-            inventory_summary=SCAN_INVENTORY.inventory_counts(inventory),
+            inventory_summary=inventory_counts(inventory),
             inventory=inventory,
             tree=tree,
             changes=changes,
             set_reports=set_reports,
             processed_sets=progress.processed_sets,
-            source=REPORTING_PATHS.build_source_payload(unsorted_root, s3ctx),
+            source=build_source_payload(unsorted_root, s3ctx),
             media_metadata=media_metadata,
         ),
     )
@@ -109,12 +122,12 @@ def load_block_context(
     dict[str, int],
 ]:
     """Load block polygons, bounds, and block ordering from the KML directory."""
-    block_polygons = KML_BLOCKS.parse_kml_polygons(kml_dir)
+    block_polygons = parse_kml_polygons(kml_dir)
     if not block_polygons:
         raise SystemExit(f"No usable KML polygons found in: {kml_dir}")
     return (
         block_polygons,
-        KML_BLOCKS.build_block_bounds(block_polygons),
+        build_block_bounds(block_polygons),
         {block_name: idx for idx, block_name in enumerate(block_polygons)},
     )
 
@@ -132,21 +145,21 @@ def prepare_sorter_inventory(
 ]:
     """Build the inventory, cache, tree, and diff payloads for a run."""
     if s3ctx is not None:
-        inventory = SCAN_INVENTORY.build_s3_inventory(s3ctx)
+        inventory = build_s3_inventory(s3ctx)
     else:
-        inventory = SCAN_INVENTORY.build_local_inventory(
+        inventory = build_local_inventory(
             unsorted_root,
-            iso_utc_from_mtime=RUNTIME.iso_utc_from_mtime,
+            iso_utc_from_mtime=iso_utc_from_mtime,
         )
 
     media_metadata = load_media_metadata_cache(
         previous_report,
         inventory,
         s3ctx,
-        s3_key_from_rel=GPS_LOCALIZATION.s3_key_from_rel,
+        s3_key_from_rel=s3_key_from_rel,
     )
-    tree = SCAN_INVENTORY.build_inventory_tree(inventory)
-    changes = SCAN_INVENTORY.diff_inventory(
+    tree = build_inventory_tree(inventory)
+    changes = diff_inventory(
         previous_report.get("inventory") if previous_report else None,
         inventory,
     )

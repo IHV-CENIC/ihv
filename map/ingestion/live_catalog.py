@@ -8,18 +8,21 @@ from typing import Any, Mapping, Sequence
 
 from map.ingestion.contracts import DatasetRecord, validate_dataset_record
 from map.ingestion.live_catalog_schema import initialize_live_catalog_schema
-from map.ingestion.store_support import change_source, review_reasons
-
-
-def _json(value: Any) -> Any:
-    """Return a psycopg JSON adapter without importing psycopg at module import time."""
-
-    try:
-        from psycopg2.extras import Json
-    except ImportError:
-        return value
-
-    return Json(value)
+from map.ingestion.live_catalog_sql import (
+    dataset_geometry_params,
+    dataset_params,
+    geojson_text,
+    json_adapter,
+    load_related,
+    previous_dataset_geometry,
+    previous_record,
+    upsert_boundary,
+    upsert_sensor,
+    upsert_stac_collections,
+    upsert_stac_item,
+    write_audit,
+)
+from map.ingestion.store_support import review_reasons
 
 
 def _connect(**kwargs: Any) -> Any:
@@ -72,7 +75,12 @@ class LiveCatalogStore:
 
         payload = record.to_dict()
         with self.connection, self.connection.cursor() as cursor:
-            previous = self._previous_record(cursor, "map_catalog_datasets", record.dataset_id)
+            previous = previous_record(
+                cursor,
+                self.schema,
+                "map_catalog_datasets",
+                record.dataset_id,
+            )
             cursor.execute(
                 f"""
                 insert into {self.schema}.map_catalog_datasets (
@@ -105,15 +113,34 @@ class LiveCatalogStore:
                     updated_at = excluded.updated_at,
                     processed_date = excluded.processed_date
                 """,
-                _dataset_params(record),
+                dataset_params(record),
             )
-            self._write_audit(
+            write_audit(
                 cursor,
+                self.schema,
                 "dataset",
                 record.dataset_id,
                 "dataset_registered" if previous is None else "dataset_updated",
                 payload,
                 previous,
+            )
+            self._upsert_dataset_geometry(
+                cursor,
+                record,
+                payload,
+                table="map_catalog_capture_paths",
+                field="capture_path",
+                record_type="capture_path",
+                action="capture_path_saved",
+            )
+            self._upsert_dataset_geometry(
+                cursor,
+                record,
+                payload,
+                table="map_catalog_dataset_footprints",
+                field="footprint",
+                record_type="dataset_footprint",
+                action="dataset_footprint_saved",
             )
             reasons = review_reasons(record)
             if reasons:
@@ -154,8 +181,12 @@ class LiveCatalogStore:
         payload = dict(asset)
         asset_id = str(payload["asset_id"])
         with self.connection, self.connection.cursor() as cursor:
-            previous = self._previous_record(
-                cursor, "map_catalog_assets", dataset_id, asset_id
+            previous = previous_record(
+                cursor,
+                self.schema,
+                "map_catalog_assets",
+                dataset_id,
+                asset_id,
             )
             cursor.execute(
                 f"""
@@ -169,10 +200,17 @@ class LiveCatalogStore:
                     record = excluded.record,
                     updated_at = now()
                 """,
-                (dataset_id, asset_id, payload["role"], payload["asset_uri"], _json(payload)),
+                (
+                    dataset_id,
+                    asset_id,
+                    payload["role"],
+                    payload["asset_uri"],
+                    json_adapter(payload),
+                ),
             )
-            self._write_audit(
+            write_audit(
                 cursor,
+                self.schema,
                 "asset",
                 f"{dataset_id}/{asset_id}",
                 "asset_attached",
@@ -184,7 +222,12 @@ class LiveCatalogStore:
     def load_assets(self, dataset_id: str) -> list[dict[str, Any]]:
         """Load asset metadata for one dataset."""
 
-        return self._load_related("map_catalog_assets", dataset_id)
+        return load_related(
+            self.connection,
+            self.schema,
+            "map_catalog_assets",
+            dataset_id,
+        )
 
     def save_product(self, dataset_id: str, product: Mapping[str, Any]) -> str:
         """Upsert processed-product metadata and append an audit entry."""
@@ -192,8 +235,12 @@ class LiveCatalogStore:
         payload = dict(product)
         product_name = str(payload["product_name"])
         with self.connection, self.connection.cursor() as cursor:
-            previous = self._previous_record(
-                cursor, "map_catalog_products", dataset_id, product_name
+            previous = previous_record(
+                cursor,
+                self.schema,
+                "map_catalog_products",
+                dataset_id,
+                product_name,
             )
             cursor.execute(
                 f"""
@@ -206,10 +253,11 @@ class LiveCatalogStore:
                     record = excluded.record,
                     updated_at = now()
                 """,
-                (dataset_id, product_name, payload.get("asset_uri"), _json(payload)),
+                (dataset_id, product_name, payload.get("asset_uri"), json_adapter(payload)),
             )
-            self._write_audit(
+            write_audit(
                 cursor,
+                self.schema,
                 "product",
                 f"{dataset_id}/{product_name}",
                 "asset_processed",
@@ -221,48 +269,32 @@ class LiveCatalogStore:
     def load_products(self, dataset_id: str) -> list[dict[str, Any]]:
         """Load processed products for one dataset."""
 
-        return self._load_related("map_catalog_products", dataset_id)
+        return load_related(
+            self.connection,
+            self.schema,
+            "map_catalog_products",
+            dataset_id,
+        )
+
+    def save_boundary(self, boundary: Mapping[str, Any]) -> str:
+        """Upsert a vineyard boundary geometry and append an audit entry."""
+
+        return upsert_boundary(self.connection, self.schema, boundary)
+
+    def save_sensor(self, sensor: Mapping[str, Any]) -> str:
+        """Upsert a sensor point location and append an audit entry."""
+
+        return upsert_sensor(self.connection, self.schema, sensor)
 
     def save_stac_collections(self, collections: Sequence[Mapping[str, Any]]) -> list[str]:
         """Upsert STAC collections through pgSTAC and audit each collection write."""
 
-        paths = []
-        with self.connection, self.connection.cursor() as cursor:
-            for collection in collections:
-                payload = dict(collection)
-                collection_id = str(payload["id"])
-                previous = self._pgstac_collection(cursor, collection_id)
-                function = "update_collection" if previous is not None else "create_collection"
-                cursor.execute(f"select pgstac.{function}(%s::jsonb)", (_json(payload),))
-                self._write_audit(
-                    cursor,
-                    "stac_collection",
-                    collection_id,
-                    "stac_collection_saved",
-                    payload,
-                    previous,
-                )
-                paths.append(f"pgstac.collections/{collection_id}")
-        return paths
+        return upsert_stac_collections(self.connection, self.schema, list(collections))
 
     def save_stac_item(self, item: Mapping[str, Any]) -> str:
         """Upsert a STAC item through pgSTAC and append a matching audit entry."""
 
-        payload = dict(item)
-        item_id = str(payload["id"])
-        collection_id = str(payload["collection"])
-        with self.connection, self.connection.cursor() as cursor:
-            previous = self._pgstac_item(cursor, item_id, collection_id)
-            cursor.execute("select pgstac.upsert_item(%s::jsonb)", (_json(payload),))
-            self._write_audit(
-                cursor,
-                "stac_item",
-                item_id,
-                "stac_item_saved",
-                payload,
-                previous,
-            )
-        return f"pgstac.items/{collection_id}/{item_id}"
+        return upsert_stac_item(self.connection, self.schema, item)
 
     def write_event(
         self,
@@ -277,8 +309,9 @@ class LiveCatalogStore:
         """Append the event as a live catalog audit row."""
 
         with self.connection, self.connection.cursor() as cursor:
-            self._write_audit(
+            write_audit(
                 cursor,
+                self.schema,
                 record_type,
                 record_id or dataset_id,
                 event_type,
@@ -299,8 +332,9 @@ class LiveCatalogStore:
         """Append one live catalog audit row."""
 
         with self.connection, self.connection.cursor() as cursor:
-            self._write_audit(
+            write_audit(
                 cursor,
+                self.schema,
                 record_type,
                 record_id,
                 action,
@@ -309,51 +343,64 @@ class LiveCatalogStore:
                 created_at=created_at,
             )
 
-    def _load_related(self, table: str, dataset_id: str) -> list[dict[str, Any]]:
-        with self.connection.cursor() as cursor:
-            cursor.execute(
-                f"select record from {self.schema}.{table} where dataset_id = %s order by 1",
-                (dataset_id,),
+    def _upsert_dataset_geometry(
+        self,
+        cursor: Any,
+        record: DatasetRecord,
+        payload: Mapping[str, Any],
+        *,
+        table: str,
+        field: str,
+        record_type: str,
+        action: str,
+    ) -> None:
+        geometry = geojson_text(payload.get(field))
+        if geometry is None:
+            return
+        previous = previous_dataset_geometry(
+            cursor,
+            self.schema,
+            table,
+            record.dataset_id,
+        )
+        geometry_record = {
+            "dataset_id": record.dataset_id,
+            "geometry_role": field,
+            "block_id": record.block_id,
+            "source_uri": str(payload["storage_uri"]),
+            "bbox": payload.get("bbox"),
+            "geometry": payload[field],
+        }
+        cursor.execute(
+            f"""
+            insert into {self.schema}.{table} (
+                dataset_id, block_id, source_uri, bbox, record, geom,
+                created_at, updated_at
             )
-            rows = cursor.fetchall()
-        return [dict(row[0]) for row in rows]
-
-    def _previous_record(self, cursor: Any, table: str, *keys: str) -> dict[str, Any] | None:
-        if table == "map_catalog_datasets":
-            cursor.execute(
-                f"select record from {self.schema}.{table} where dataset_id = %s",
-                (keys[0],),
+            values (
+                %(dataset_id)s, %(block_id)s, %(source_uri)s, %(bbox)s,
+                %(record)s, ST_SetSRID(ST_GeomFromGeoJSON(%(geometry)s), 4326),
+                now(), now()
             )
-        elif table == "map_catalog_assets":
-            cursor.execute(
-                f"""
-                select record from {self.schema}.{table}
-                where dataset_id = %s and asset_id = %s
-                """,
-                (keys[0], keys[1]),
-            )
-        else:
-            cursor.execute(
-                f"""
-                select record from {self.schema}.{table}
-                where dataset_id = %s and product_name = %s
-                """,
-                (keys[0], keys[1]),
-            )
-        row = cursor.fetchone()
-        return dict(row[0]) if row else None
-
-    def _pgstac_collection(self, cursor: Any, collection_id: str) -> dict[str, Any] | None:
-        cursor.execute("select pgstac.get_collection(%s)", (collection_id,))
-        row = cursor.fetchone()
-        return dict(row[0]) if row and row[0] is not None else None
-
-    def _pgstac_item(
-        self, cursor: Any, item_id: str, collection_id: str
-    ) -> dict[str, Any] | None:
-        cursor.execute("select pgstac.get_item(%s, %s)", (item_id, collection_id))
-        row = cursor.fetchone()
-        return dict(row[0]) if row and row[0] is not None else None
+            on conflict (dataset_id) do update set
+                block_id = excluded.block_id,
+                source_uri = excluded.source_uri,
+                bbox = excluded.bbox,
+                record = excluded.record,
+                geom = excluded.geom,
+                updated_at = now()
+            """,
+            dataset_geometry_params(geometry_record, geometry),
+        )
+        write_audit(
+            cursor,
+            self.schema,
+            record_type,
+            record.dataset_id,
+            action,
+            geometry_record,
+            previous,
+        )
 
     def _upsert_review(self, cursor: Any, record: DatasetRecord, reasons: list[str]) -> None:
         payload = {
@@ -372,73 +419,18 @@ class LiveCatalogStore:
                 record = excluded.record,
                 updated_at = now()
             """,
-            (record.dataset_id, _json(reasons), _json(record.to_dict())),
+            (
+                record.dataset_id,
+                json_adapter(reasons),
+                json_adapter(record.to_dict()),
+            ),
         )
-        self._write_audit(
+        write_audit(
             cursor,
+            self.schema,
             "review",
             record.dataset_id,
             "review_queued",
             payload,
             None,
         )
-
-    def _write_audit(
-        self,
-        cursor: Any,
-        record_type: str,
-        record_id: str,
-        action: str,
-        new_state: Mapping[str, Any],
-        previous_state: Mapping[str, Any] | None,
-        *,
-        created_at: str | None = None,
-    ) -> None:
-        cursor.execute(
-            f"""
-            insert into {self.schema}.map_catalog_audit (
-                record_type, record_id, action, source, previous_state, new_state,
-                created_at, updated_at
-            )
-            values (%s, %s, %s, %s, %s, %s, coalesce(%s::timestamptz, now()), now())
-            """,
-            (
-                record_type,
-                record_id,
-                action,
-                change_source(),
-                _json(dict(previous_state)) if previous_state is not None else None,
-                _json(new_state),
-                created_at,
-            ),
-        )
-
-
-def _dataset_params(record: DatasetRecord) -> dict[str, Any]:
-    payload = record.to_dict()
-    return {
-        "dataset_id": record.dataset_id,
-        "asset_class": record.asset_class,
-        "modality": str(payload["modality"]),
-        "block_id": record.block_id,
-        "capture_start": str(payload["capture_start"]),
-        "capture_end": str(payload["capture_end"]),
-        "processing_state": record.processing_state,
-        "storage_uri": str(payload["storage_uri"]),
-        "bbox": _json(payload.get("bbox")) if payload.get("bbox") else None,
-        "record": _json(payload),
-        "geometry": _geojson_text(payload.get("geometry")),
-        "capture_path": _geojson_text(payload.get("capture_path")),
-        "footprint": _geojson_text(payload.get("footprint")),
-        "created_at": payload["created_at"],
-        "updated_at": payload["updated_at"],
-        "processed_date": payload["processed_date"],
-    }
-
-
-def _geojson_text(value: Any) -> str | None:
-    if isinstance(value, Mapping):
-        import json
-
-        return json.dumps(dict(value), sort_keys=True)
-    return None

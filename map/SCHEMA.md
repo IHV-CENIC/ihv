@@ -91,13 +91,29 @@ Local JSON catalog writes use two audit surfaces that mirror the live PostGIS/pg
   `record_id`, `action`, `previous_state`, and `new_state`.
 
 The live catalog writer stores the same audit payload shape in `gis.map_catalog_audit` while
-upserting dataset/spatial rows in `gis.map_catalog_datasets` and STAC collections/items through
-pgSTAC. If SQLAlchemy becomes the PostGIS write layer, use SQLAlchemy-Continuum or an
-equivalent append-only version table instead of replacing this history with update-only rows.
+upserting dataset rows in `gis.map_catalog_datasets`, dataset capture paths in
+`gis.map_catalog_capture_paths`, dataset footprints in `gis.map_catalog_dataset_footprints`,
+and STAC collections/items through pgSTAC. If SQLAlchemy becomes the PostGIS write layer, use
+SQLAlchemy-Continuum or an equivalent append-only version table instead of replacing this
+history with update-only rows.
+
+## Boundary Record
+
+Live vineyard block and site boundaries are stored in `gis.map_catalog_boundaries`. The first
+loader source is `GIS/IHV 2026-05-26.kmz`, parsed through the same KML/KMZ polygon logic used by
+map-ingestion spatial assignment. Each boundary row stores a stable `boundary_id`, human
+`boundary_name`, `boundary_type`, source URI, bbox, original JSON record, and PostGIS geometry.
+Boundary upserts append `boundary_loaded` or `boundary_updated` rows to
+`gis.map_catalog_audit`.
 
 ## Spatial Asset Record
 
 Spatial asset records describe PostGIS-backed geometry linked to a dataset.
+Live dataset capture paths are stored in `gis.map_catalog_capture_paths` as `LineString`
+geometries keyed by `dataset_id`; live dataset footprints are stored in
+`gis.map_catalog_dataset_footprints` as footprint geometries keyed by `dataset_id`. Each
+upsert stores the source URI, block ID, bbox, original JSON geometry record, and a matching
+audit row in `gis.map_catalog_audit`.
 
 Required fields:
 
@@ -157,12 +173,16 @@ Search and attachment fields:
 ## Sensor Record
 
 Sensor records join PostGIS physical deployment references with InfluxDB identity.
+Live sensor locations are stored in `gis.map_catalog_sensors`; the loader reads the enriched
+`GIS/IHV Sensors.csv` sheet, prefers `Thingsboard coords` over `kmz coords`, stores a PostGIS
+point geometry, and appends `sensor_loaded` or `sensor_updated` audit rows to
+`gis.map_catalog_audit`.
 
 Required fields:
 
 - `sensor_id`: Stable map-facing sensor ID.
 - `serial_number`: Field sensor serial number when available.
-- `influx_device_id`: InfluxDB device ID or tag value.
+- `influx_device_id`: InfluxDB `device_name` tag value for display and dashboard parity.
 - `location`: Point geometry for the sensor.
 - `measurement_types`: Soil moisture, temperature, EC, microclimate, or other readings.
 - `deployment_start`: Timestamp or date when the deployment begins.
@@ -171,8 +191,8 @@ Recommended fields:
 
 - `deployment_end`: Timestamp or date when the deployment ends, if known.
 - `block_id`: Vineyard block associated with the deployment.
-- `dev_eui`: LoRaWAN device EUI used by ThingsBoard attributes and InfluxDB tags when
-  available.
+- `dev_eui`: LoRaWAN device EUI used as the primary join key across GIS rows, ThingsBoard
+  attributes, PostGIS sensor points, and InfluxDB tags when available.
 - `influx_bucket`: InfluxDB bucket or database.
 - `influx_measurement`: InfluxDB measurement name.
 - `influx_tags`: Tags required to query the sensor.
@@ -300,10 +320,22 @@ The first catalog structure maps each allowed map asset class to one STAC collec
   "source": "influxdb",
   "capture_start": "2026-04-01T00:00:00Z",
   "capture_end": "2026-04-30T23:59:59Z",
-  "bbox": null,
-  "storage_uri": "influxdb://ihv-cenic/sensors",
+  "bbox": [
+    -122.894511299,
+    38.461896796,
+    -122.894511299,
+    38.461896796
+  ],
+  "storage_uri": "influxdb://ihv/sensors/SE01-LS-3",
   "processing_state": "registered",
-  "block_id": "B North"
+  "block_id": "B North",
+  "influx_bucket": "ihv",
+  "influx_device_id": "SE01-LS-3",
+  "dev_eui": "a8404101e35dd92b",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [-122.894511299, 38.461896796]
+  }
 }
 ```
 

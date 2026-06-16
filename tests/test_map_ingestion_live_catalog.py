@@ -6,9 +6,11 @@ import json
 from pathlib import Path
 from typing import Any
 
+from map.ingestion.boundaries import boundary_records_from_source
 from map.ingestion.contracts import validate_dataset_record
 from map.ingestion.live_catalog import LiveCatalogStore
 from map.ingestion.pipeline import load_metadata
+from map.ingestion.sensors import sensor_records_from_csv
 from map.ingestion.stac_serialization import dataset_to_stac_item
 
 
@@ -81,7 +83,108 @@ def test_live_catalog_initialize_creates_spatial_audit_and_review_tables() -> No
     assert "create table if not exists gis.map_catalog_datasets" in queries
     assert "create table if not exists gis.map_catalog_audit" in queries
     assert "create table if not exists gis.map_catalog_review_queue" in queries
+    assert "create table if not exists gis.map_catalog_boundaries" in queries
+    assert "create table if not exists gis.map_catalog_sensors" in queries
+    assert "create table if not exists gis.map_catalog_capture_paths" in queries
+    assert "geom geometry(LineString, 4326) not null" in queries
+    assert "create table if not exists gis.map_catalog_dataset_footprints" in queries
     assert "using gist (geom)" in queries
+
+
+def test_boundary_records_from_kml_source_close_rings(tmp_path: Path) -> None:
+    kml = tmp_path / "blocks.kml"
+    kml.write_text(
+        """
+        <kml><Document><Placemark><name>Block A</name><Polygon><outerBoundaryIs>
+        <LinearRing><coordinates>-122,38,0 -121,38,0 -121,39,0</coordinates></LinearRing>
+        </outerBoundaryIs></Polygon></Placemark></Document></kml>
+        """,
+        encoding="utf-8",
+    )
+
+    records = boundary_records_from_source(kml)
+
+    assert len(records) == 1
+    record = records[0]
+    assert record["boundary_id"] == "vineyard_block:block-a"
+    assert record["bbox"] == [-122.0, 38.0, -121.0, 39.0]
+    ring = record["geometry"]["coordinates"][0][0]
+    assert ring[0] == ring[-1]
+
+
+def test_live_catalog_save_boundary_upserts_geometry_and_audit_row() -> None:
+    connection = FakeConnection()
+    boundary = {
+        "boundary_id": "vineyard_block:h4",
+        "boundary_name": "H4",
+        "boundary_type": "vineyard_block",
+        "source_uri": "GIS/IHV 2026-05-26.kmz",
+        "bbox": [-122.0, 38.0, -121.0, 39.0],
+        "geometry": {
+            "type": "MultiPolygon",
+            "coordinates": [[[[-122.0, 38.0], [-121.0, 38.0], [-122.0, 38.0]]]],
+        },
+    }
+
+    path = LiveCatalogStore(connection).save_boundary(boundary)
+
+    queries = _queries(connection)
+    assert path.endswith("/vineyard_block:h4")
+    assert "insert into gis.map_catalog_boundaries" in queries
+    assert "on conflict (boundary_id) do update set" in queries
+    assert "ST_SetSRID(ST_GeomFromGeoJSON" in queries
+    assert _has_audit_action(connection, "boundary_loaded")
+
+
+def test_sensor_records_from_csv_prefer_thingsboard_coordinates(tmp_path: Path) -> None:
+    csv_path = tmp_path / "sensors.csv"
+    csv_path.write_text(
+        "\n".join(
+            [
+                (
+                    "Device Name,Block,Label,Description,Slope,Fix,euid,"
+                    "Thingsboard coords,kmz coords"
+                ),
+                (
+                    "SE01-LS,Ca,Soil,Probe,Upper,RTK,a84041,"
+                    "\"lat=38.1, lon=-122.1\",\"lat=38.2, lon=-122.2\""
+                ),
+            ]
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+
+    records = sensor_records_from_csv(csv_path)
+
+    assert len(records) == 1
+    record = records[0]
+    assert record["sensor_id"] == "sensor:se01-ls"
+    assert record["block_id"] == "Ca"
+    assert record["coordinate_source"] == "thingsboard"
+    assert record["geometry"] == {"type": "Point", "coordinates": [-122.1, 38.1]}
+
+
+def test_live_catalog_save_sensor_upserts_point_and_audit_row() -> None:
+    connection = FakeConnection()
+    sensor = {
+        "sensor_id": "sensor:a84041",
+        "sensor_name": "SE01-LS",
+        "block_id": "Ca",
+        "dev_eui": "a84041",
+        "source_uri": "GIS/IHV Sensors.csv",
+        "coordinate_source": "thingsboard",
+        "geometry": {"type": "Point", "coordinates": [-122.1, 38.1]},
+    }
+
+    path = LiveCatalogStore(connection).save_sensor(sensor)
+
+    queries = _queries(connection)
+    assert path.endswith("/sensor:a84041")
+    assert "insert into gis.map_catalog_sensors" in queries
+    assert "on conflict (sensor_id) do update set" in queries
+    assert "ST_SetSRID(ST_GeomFromGeoJSON" in queries
+    assert _has_audit_action(connection, "sensor_loaded")
 
 
 def test_live_catalog_save_dataset_upserts_record_and_audit_row() -> None:
@@ -146,14 +249,37 @@ def test_live_catalog_geojson_params_keep_spatial_geometries() -> None:
         "type": "Point",
         "coordinates": [-122.9, 38.45],
     }
+    payload["capture_path"] = {
+        "type": "LineString",
+        "coordinates": [[-122.906, 38.45], [-122.899, 38.456]],
+    }
+    payload["footprint"] = {
+        "type": "Polygon",
+        "coordinates": [
+            [
+                [-122.906, 38.45],
+                [-122.899, 38.45],
+                [-122.899, 38.456],
+                [-122.906, 38.456],
+                [-122.906, 38.45],
+            ]
+        ],
+    }
     record = validate_dataset_record(payload)
     connection = FakeConnection()
 
     LiveCatalogStore(connection).save_dataset(record)
 
+    queries = _queries(connection)
     dataset_params = next(
         params
         for query, params in connection.executed
         if "insert into gis.map_catalog_datasets" in query
     )
     assert json.loads(dataset_params["geometry"]) == payload["geometry"]
+    assert json.loads(dataset_params["capture_path"]) == payload["capture_path"]
+    assert json.loads(dataset_params["footprint"]) == payload["footprint"]
+    assert "insert into gis.map_catalog_capture_paths" in queries
+    assert "insert into gis.map_catalog_dataset_footprints" in queries
+    assert _has_audit_action(connection, "capture_path_saved")
+    assert _has_audit_action(connection, "dataset_footprint_saved")

@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import pytest
 
-from map.ingestion import s3_inventory as s3_inventory_module
 from map.ingestion.s3_inventory import list_s3_objects
 from map.ingestion.s3_scanner import (
     SortedMediaObject,
@@ -69,7 +68,7 @@ def test_list_s3_objects_paginates_until_listing_is_complete(
         commands.append(command)
         return next(responses)
 
-    monkeypatch.setattr(s3_inventory_module, "_aws_cli_json", fake_aws_cli_json)
+    monkeypatch.setattr("map.ingestion.s3_inventory._aws_cli_json", fake_aws_cli_json)
 
     objects = list_s3_objects(
         "ihv-cenic",
@@ -118,7 +117,7 @@ def test_list_s3_objects_uses_configured_aws_cli(
         commands.append(command)
         return {"Contents": [], "IsTruncated": False}
 
-    monkeypatch.setattr(s3_inventory_module, "_aws_cli_json", fake_aws_cli_json)
+    monkeypatch.setattr("map.ingestion.s3_inventory._aws_cli_json", fake_aws_cli_json)
 
     assert list_s3_objects("ihv-cenic", "IHV_UPLOAD/_unsorted") == []
     assert commands[0][:4] == [
@@ -139,8 +138,7 @@ def test_list_s3_objects_uses_packaged_dagster_venv_aws(
     monkeypatch.delenv("DAGSTER_HOME", raising=False)
     monkeypatch.delenv("VIRTUAL_ENV", raising=False)
     monkeypatch.setattr(
-        s3_inventory_module.Path,
-        "exists",
+        "map.ingestion.s3_inventory.Path.exists",
         lambda path: str(path) == "/opt/map-dagster-venv/bin/aws",
     )
 
@@ -148,7 +146,7 @@ def test_list_s3_objects_uses_packaged_dagster_venv_aws(
         commands.append(command)
         return {"Contents": [], "IsTruncated": False}
 
-    monkeypatch.setattr(s3_inventory_module, "_aws_cli_json", fake_aws_cli_json)
+    monkeypatch.setattr("map.ingestion.s3_inventory._aws_cli_json", fake_aws_cli_json)
 
     assert list_s3_objects("ihv-cenic", "IHV_UPLOAD/_unsorted") == []
     assert commands[0][0] == "/opt/map-dagster-venv/bin/aws"

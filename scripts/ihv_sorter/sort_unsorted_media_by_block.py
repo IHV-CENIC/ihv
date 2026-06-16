@@ -11,8 +11,6 @@ Outputs a report named `SORTED <date>.txt` by default.
 
 from __future__ import annotations
 
-from typing import Any
-
 try:
     from scripts.ihv_sorter.direct_script_bootstrap import bootstrap_sorter_paths
 except ModuleNotFoundError:
@@ -21,47 +19,24 @@ except ModuleNotFoundError:
 
 bootstrap_sorter_paths()
 
-
-def _load_sorter_helpers() -> tuple[Any, Any, Any, Any, Any, Any, Any]:
-    """Import the split sorter modules used by the CLI entrypoint.
-
-    Delaying these imports keeps the top-level script lightweight when callers only need the
-    module metadata or CLI help, while still returning the shared helpers in one stable tuple
-    assignment for the entrypoint body below.
-
-    Returns:
-        A tuple containing the orchestration, report-writing, output-path, runtime, S3 runtime,
-        inventory, and set-reuse helper modules used by :func:`main`.
-    """
-
-    from scripts.ihv_sorter import orchestration as imported_orchestration
-    from scripts.ihv_sorter import reporting_io as imported_reporting_io
-    from scripts.ihv_sorter import reporting_paths as imported_reporting_paths
-    from scripts.ihv_sorter import runtime as imported_runtime
-    from scripts.ihv_sorter import runtime_s3 as imported_runtime_s3
-    from scripts.ihv_sorter import scan_inventory as imported_scan_inventory
-    from scripts.ihv_sorter import set_reuse as imported_set_reuse
-
-    return (
-        imported_orchestration,
-        imported_reporting_io,
-        imported_reporting_paths,
-        imported_runtime,
-        imported_runtime_s3,
-        imported_scan_inventory,
-        imported_set_reuse,
-    )
-
-
-(
-    ORCHESTRATION,
-    REPORTING_IO,
-    REPORTING_PATHS,
-    RUNTIME,
-    RUNTIME_S3,
-    SCAN_INVENTORY,
-    SET_REUSE,
-) = _load_sorter_helpers()
+from scripts.ihv_sorter.orchestration import (
+    SorterProgressTracker,
+    discover_sorter_media_sets,
+    load_block_context,
+    prepare_sorter_inventory,
+    process_discovered_sets,
+    write_final_sorter_outputs,
+)
+from scripts.ihv_sorter.reporting_io import write_report_header
+from scripts.ihv_sorter.reporting_paths import build_source_payload, resolve_output_paths
+from scripts.ihv_sorter.runtime import (
+    parse_args,
+    resolve_exiftool_runtime,
+    validate_sorter_paths,
+)
+from scripts.ihv_sorter.runtime_s3 import resolve_sorter_input_context
+from scripts.ihv_sorter.scan_inventory import load_json_report
+from scripts.ihv_sorter.set_reuse import count_reused_set_reports
 
 
 def main() -> int:
@@ -71,9 +46,9 @@ def main() -> int:
         Process exit status code suitable for ``SystemExit``.
     """
 
-    args = RUNTIME.parse_args()
+    args = parse_args()
 
-    input_context = RUNTIME_S3.resolve_sorter_input_context(
+    input_context = resolve_sorter_input_context(
         args.unsorted_root,
         s3_endpoint_url=args.s3_endpoint_url,
     )
@@ -83,22 +58,22 @@ def main() -> int:
     temp_dir_ctx = input_context.temp_dir_ctx
 
     kml_dir = args.kml_dir.resolve()
-    RUNTIME.validate_sorter_paths(
+    validate_sorter_paths(
         unsorted_root=unsorted_root,
         kml_dir=kml_dir,
         s3_mode=s3_mode,
     )
 
-    output_paths = REPORTING_PATHS.resolve_output_paths(
+    output_paths = resolve_output_paths(
         args,
         unsorted_root=unsorted_root,
         s3_mode=s3_mode,
     )
-    progress = ORCHESTRATION.SorterProgressTracker(
+    progress = SorterProgressTracker(
         progress_path=output_paths.progress_report_path,
         unsorted_root=unsorted_root,
         run_date=args.date,
-        source=REPORTING_PATHS.build_source_payload(unsorted_root, s3ctx),
+        source=build_source_payload(unsorted_root, s3ctx),
         report_text_path=output_paths.report_text_path,
         json_report_path=output_paths.json_report_path,
     )
@@ -106,10 +81,10 @@ def main() -> int:
     max_points = max(0, args.max_points_per_file)
 
     try:
-        previous_report = SCAN_INVENTORY.load_json_report(output_paths.previous_json_path)
+        previous_report = load_json_report(output_paths.previous_json_path)
 
         # Clear and seed the report immediately so progress is visible from the start.
-        REPORTING_IO.write_report_header(
+        write_report_header(
             output_paths.report_text_path,
             unsorted_root,
             None,
@@ -120,9 +95,9 @@ def main() -> int:
             message="initializing sorter run",
         )
 
-        block_polygons, block_bounds, block_order = ORCHESTRATION.load_block_context(kml_dir)
+        block_polygons, block_bounds, block_order = load_block_context(kml_dir)
 
-        exiftool_runtime = RUNTIME.resolve_exiftool_runtime(
+        exiftool_runtime = resolve_exiftool_runtime(
             args.exiftool,
             disable_exiftool=args.no_exiftool,
         )
@@ -130,13 +105,13 @@ def main() -> int:
         use_exiftool = exiftool_runtime.enabled
 
         max_sets = args.max_sets
-        inventory, media_metadata, tree, changes = ORCHESTRATION.prepare_sorter_inventory(
+        inventory, media_metadata, tree, changes = prepare_sorter_inventory(
             unsorted_root,
             previous_report=previous_report,
             s3ctx=s3ctx,
         )
 
-        discovered_sets = ORCHESTRATION.discover_sorter_media_sets(
+        discovered_sets = discover_sorter_media_sets(
             unsorted_root,
             max_sets=max_sets,
             source_args=args.source,
@@ -144,7 +119,7 @@ def main() -> int:
         )
 
         progress.total_sets = len(discovered_sets)
-        REPORTING_IO.write_report_header(
+        write_report_header(
             output_paths.report_text_path,
             unsorted_root,
             progress.total_sets,
@@ -154,7 +129,7 @@ def main() -> int:
             handle.write(f"Discovered sets: {len(discovered_sets)}\n\n")
             handle.flush()
 
-        set_reports = ORCHESTRATION.process_discovered_sets(
+        set_reports = process_discovered_sets(
             discovered_sets,
             unsorted_root=unsorted_root,
             report_text_path=output_paths.report_text_path,
@@ -176,7 +151,7 @@ def main() -> int:
             previous_report=previous_report,
         )
 
-        ORCHESTRATION.write_final_sorter_outputs(
+        write_final_sorter_outputs(
             output_paths,
             progress=progress,
             previous_report=previous_report,
@@ -193,7 +168,7 @@ def main() -> int:
         print(f"WROTE {output_paths.report_text_path}")
         print(f"JSON {output_paths.json_report_path}")
         print(f"SETS {progress.processed_sets}")
-        print(f"REUSED {SET_REUSE.count_reused_set_reports(set_reports)}")
+        print(f"REUSED {count_reused_set_reports(set_reports)}")
         return 0
     except Exception as exc:
         try:

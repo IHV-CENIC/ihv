@@ -10,12 +10,12 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Protocol
 
-from . import gps_localization as LOCALIZATION
 from .gps_assignment import (
     assign_folder_files_from_sidecar,
     assign_media_file_to_block,
     expand_sampled_assignments,
 )
+from .gps_localization import parse_folder_sidecar_points_s3
 from .gps_parsing import evenly_spaced_indices
 from .gps_sidecar import parse_folder_sidecar_points
 from .models import FileAssignment, MediaSet, S3Context
@@ -64,7 +64,7 @@ def load_folder_sidecar_points(
     """
     if s3ctx is None:
         return parse_folder_sidecar_points(media_set.set_path)
-    return LOCALIZATION.parse_folder_sidecar_points_s3(
+    return parse_folder_sidecar_points_s3(
         s3ctx,
         media_set.set_path,
     )

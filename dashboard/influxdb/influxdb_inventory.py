@@ -14,8 +14,9 @@ from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
 
-from scripts.config_loading import build_ssl_context
+from scripts import config_loading
 from scripts.config_placeholders import is_placeholder
+from scripts.service_urls import normalize_influxdb_base_url
 from dashboard.influxdb.influxdb_common import (
     api_flux_query,
     build_auth_headers,
@@ -25,7 +26,6 @@ from dashboard.influxdb.influxdb_common import (
     signin_session_headers,
 )
 from scripts.json_helpers import write_json
-from scripts.service_urls import normalize_influxdb_base_url as normalize_base_url
 
 
 def api_get_json(
@@ -128,9 +128,9 @@ def summarize_bucket(
 def collect_inventory(config_path: Path, range_start: str) -> dict[str, Any]:
     """Collect the redacted InfluxDB bucket and measurement inventory payload."""
     config = load_config(config_path)
-    base_url = normalize_base_url(str(config.get("url", "")))
+    base_url = normalize_influxdb_base_url(str(config.get("url", "")))
     headers, auth_mode = build_auth_headers(config)
-    ssl_context = build_ssl_context(config)
+    ssl_context = config_loading.build_ssl_context(config)
 
     if auth_mode == "basic-bootstrap":
         headers, auth_mode = signin_session_headers(

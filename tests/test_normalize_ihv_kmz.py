@@ -9,22 +9,25 @@ from pathlib import Path
 from GIS.kmz.kmz_placemark_normalization import (
     normalize_container_names,
     normalize_device_placemarks,
-    normalize_device_placemarks_text,
     sanitize_kml_payload,
 )
+from GIS.kmz.kmz_placemark_text_normalization import normalize_device_placemarks_text
 from GIS.kmz.kmz_sensor_description import load_sensor_rows, resolve_block_field
+from GIS.kmz.kml_tree_helpers import (
+    child_text,
+    find_kml_child_by_name,
+    iter_kml_descendants,
+    iter_placemarks,
+    placemark_style_url,
+    require_document,
+    visible_name,
+)
 from GIS.scripts.se0x_names import (
     normalize_kmz_name,
-    normalize_kmz_name as enrich_normalize_kmz_name,
     se0x_parent_name,
     se0x_sensor_number,
 )
-
-
-def element_text(placemark: ET.Element, tag: str) -> str:
-    """Read one normalized KML child element as collapsed text."""
-    element = placemark.find(f"{{http://www.opengis.net/kml/2.2}}{tag}")
-    return " ".join((element.text or "").split()) if element is not None else ""
+from GIS.scripts.text_normalization import normalize_text
 
 
 KML = """<?xml version="1.0" encoding="UTF-8"?>
@@ -121,14 +124,9 @@ def test_normalize_device_placemarks_renames_and_restyles_targets() -> None:
 
     summary = normalize_device_placemarks(root, sensor_rows=sensor_rows)
 
-    names = [
-        element_text(placemark, "name")
-        for placemark in root.findall(".//{http://www.opengis.net/kml/2.2}Placemark")
-    ]
-    styles = [
-        element_text(placemark, "styleUrl")
-        for placemark in root.findall(".//{http://www.opengis.net/kml/2.2}Placemark")
-    ]
+    placemarks = list(iter_placemarks(root))
+    names = [visible_name(placemark) for placemark in placemarks]
+    styles = [placemark_style_url(placemark) for placemark in placemarks]
 
     assert "SE0X-LS-2 Sensor 2" in names
     assert "SE0X-LS-2" in names
@@ -150,9 +148,8 @@ def test_normalize_device_placemarks_renames_and_restyles_targets() -> None:
     assert styles[8] == "#BlockLabelStyle50Opaque"
     assert styles[9] == "#poly-style"
 
-    placemarks = root.findall(".//{http://www.opengis.net/kml/2.2}Placemark")
-    parent_desc = element_text(placemarks[2], "description")
-    sensor_desc = element_text(placemarks[1], "description")
+    parent_desc = normalize_text(child_text(placemarks[2], "description"))
+    sensor_desc = normalize_text(child_text(placemarks[1], "description"))
     assert "Device Name: SE0X-LS-2" in parent_desc
     assert "Block: Ca" in parent_desc
     assert "Label: Soil Sensor (Quad) - Ca" in parent_desc
@@ -223,19 +220,17 @@ def test_normalize_container_names_strips_kml_suffixes() -> None:
 
     renamed_count = normalize_container_names(root)
 
-    folder = root.find(".//{http://www.opengis.net/kml/2.2}Folder")
-    document = root.find(
-      ".//{http://www.opengis.net/kml/2.2}Folder/"
-      "{http://www.opengis.net/kml/2.2}Document"
-    )
-    placemark = root.find(".//{http://www.opengis.net/kml/2.2}Placemark")
+    document_root = require_document(root)
+    folder = find_kml_child_by_name(document_root, "Folder", "Blocks")
     assert folder is not None
+    document = find_kml_child_by_name(folder, "Document", "Ca")
     assert document is not None
+    placemark = next(iter_kml_descendants(folder, "Placemark"), None)
     assert placemark is not None
     assert renamed_count == 2
-    assert element_text(folder, "name") == "Blocks"
-    assert element_text(document, "name") == "Ca"
-    assert element_text(placemark, "name") == "Point 1.kml"
+    assert visible_name(folder) == "Blocks"
+    assert visible_name(document) == "Ca"
+    assert visible_name(placemark) == "Point 1.kml"
 
 
 def test_load_sensor_rows_normalizes_soil_sensor_names(tmp_path: Path) -> None:
@@ -279,8 +274,8 @@ def test_resolve_block_field_ignores_removed_suggestion_column() -> None:
     ) == "Ca"
 
 
-def test_shared_se0x_name_helpers_keep_both_kmz_scripts_aligned() -> None:
-    """Keep the KMZ normalizer and enrichment script on one SE0X naming contract."""
+def test_shared_se0x_name_helpers_normalize_sensor_names() -> None:
+    """Keep SE0X naming normalization on the shared owner helper."""
     cases = {
         "SE0X-LS-2": ("SE0X-LS-2", "SE0X-LS-2", None),
         "SE0X-LS-2 SOIL 3": ("SE0X-LS-2 Sensor 3", "SE0X-LS-2", 3),
@@ -290,7 +285,6 @@ def test_shared_se0x_name_helpers_keep_both_kmz_scripts_aligned() -> None:
 
     for raw_name, (expected_name, expected_parent, expected_sensor) in cases.items():
         assert normalize_kmz_name(raw_name) == expected_name
-        assert enrich_normalize_kmz_name(raw_name) == expected_name
         assert se0x_parent_name(raw_name) == expected_parent
         assert se0x_sensor_number(raw_name) == expected_sensor
 

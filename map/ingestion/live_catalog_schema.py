@@ -72,6 +72,65 @@ def initialize_live_catalog_schema(cursor: Any, schema: str) -> None:
     )
     cursor.execute(
         f"""
+        create table if not exists {schema}.map_catalog_boundaries (
+            boundary_id text primary key,
+            boundary_type text not null,
+            boundary_name text not null,
+            source_uri text not null,
+            bbox jsonb,
+            record jsonb not null,
+            geom geometry(Geometry, 4326) not null,
+            created_at timestamptz not null default now(),
+            updated_at timestamptz not null default now()
+        )
+        """
+    )
+    cursor.execute(
+        f"""
+        create table if not exists {schema}.map_catalog_sensors (
+            sensor_id text primary key,
+            sensor_name text not null,
+            block_id text,
+            dev_eui text,
+            source_uri text not null,
+            coordinate_source text not null,
+            record jsonb not null,
+            geom geometry(Point, 4326) not null,
+            created_at timestamptz not null default now(),
+            updated_at timestamptz not null default now()
+        )
+        """
+    )
+    cursor.execute(
+        f"""
+        create table if not exists {schema}.map_catalog_capture_paths (
+            dataset_id text primary key,
+            block_id text,
+            source_uri text not null,
+            bbox jsonb,
+            record jsonb not null,
+            geom geometry(LineString, 4326) not null,
+            created_at timestamptz not null default now(),
+            updated_at timestamptz not null default now()
+        )
+        """
+    )
+    cursor.execute(
+        f"""
+        create table if not exists {schema}.map_catalog_dataset_footprints (
+            dataset_id text primary key,
+            block_id text,
+            source_uri text not null,
+            bbox jsonb,
+            record jsonb not null,
+            geom geometry(Geometry, 4326) not null,
+            created_at timestamptz not null default now(),
+            updated_at timestamptz not null default now()
+        )
+        """
+    )
+    cursor.execute(
+        f"""
         create table if not exists {schema}.map_catalog_audit (
             audit_id bigserial primary key,
             record_type text not null,
@@ -89,6 +148,36 @@ def initialize_live_catalog_schema(cursor: Any, schema: str) -> None:
         f"""
         create index if not exists map_catalog_datasets_geom_idx
         on {schema}.map_catalog_datasets using gist (geom)
+        """
+    )
+    cursor.execute(
+        f"""
+        create index if not exists map_catalog_boundaries_geom_idx
+        on {schema}.map_catalog_boundaries using gist (geom)
+        """
+    )
+    cursor.execute(
+        f"""
+        create index if not exists map_catalog_sensors_geom_idx
+        on {schema}.map_catalog_sensors using gist (geom)
+        """
+    )
+    cursor.execute(
+        f"""
+        create index if not exists map_catalog_sensors_dev_eui_idx
+        on {schema}.map_catalog_sensors (dev_eui)
+        """
+    )
+    cursor.execute(
+        f"""
+        create index if not exists map_catalog_capture_paths_geom_idx
+        on {schema}.map_catalog_capture_paths using gist (geom)
+        """
+    )
+    cursor.execute(
+        f"""
+        create index if not exists map_catalog_dataset_footprints_geom_idx
+        on {schema}.map_catalog_dataset_footprints using gist (geom)
         """
     )
     cursor.execute(

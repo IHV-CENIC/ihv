@@ -16,6 +16,7 @@ from map.ingestion.sorting_approval import (
     build_sorting_rollback_plan,
     write_sorting_approval_workflow,
 )
+from scripts.json_helpers import write_json
 
 
 def parse_set_id_list(value: str | Sequence[str] | None) -> list[str]:
@@ -101,10 +102,7 @@ def write_review_action_workflow(
     approval = json.loads(Path(approval_output_path).read_text(encoding="utf-8"))
     rollback = build_sorting_rollback_plan(approval)
     rollback_file = Path(rollback_output_path)
-    rollback_file.write_text(
-        json.dumps(rollback, indent=2, sort_keys=True) + "\n",
-        encoding="utf-8",
-    )
+    write_json(rollback_file, rollback, create_parents=True, sort_keys=True)
     copy_report = run_copy_tagging_request(
         approval,
         trigger_copy_tagging=trigger_copy_tagging,
@@ -115,11 +113,7 @@ def write_review_action_workflow(
         runner=runner,
     )
     copy_report_file = Path(copy_report_output_path)
-    copy_report_file.parent.mkdir(parents=True, exist_ok=True)
-    copy_report_file.write_text(
-        json.dumps(copy_report, indent=2, sort_keys=True) + "\n",
-        encoding="utf-8",
-    )
+    write_json(copy_report_file, copy_report, create_parents=True, sort_keys=True)
     rollback_report = run_rollback_request(
         rollback,
         trigger_rollback=trigger_rollback,
@@ -133,10 +127,11 @@ def write_review_action_workflow(
         rollback_report_output_path
         or copy_report_file.with_name("sorting-rollback-report.json")
     )
-    rollback_report_file.parent.mkdir(parents=True, exist_ok=True)
-    rollback_report_file.write_text(
-        json.dumps(rollback_report, indent=2, sort_keys=True) + "\n",
-        encoding="utf-8",
+    write_json(
+        rollback_report_file,
+        rollback_report,
+        create_parents=True,
+        sort_keys=True,
     )
     return {
         **result,
@@ -265,7 +260,7 @@ def _write_temp_report(report_file: Path, report: Mapping[str, Any]) -> Path:
     path = report_file.with_name(
         f"{_review_action_report_stem(report_file)}.review-actions.json"
     )
-    path.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    write_json(path, report, sort_keys=True)
     return path
 
 

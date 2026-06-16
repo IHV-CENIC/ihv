@@ -14,9 +14,9 @@ from GIS.kmz.kmz_io import rewrite_kmz_doc
 from GIS.kmz.kmz_placemark_normalization import (
     normalize_container_names,
     normalize_device_placemarks,
-    normalize_device_placemarks_text,
     sanitize_kml_payload,
 )
+from GIS.kmz.kmz_placemark_text_normalization import normalize_device_placemarks_text
 from GIS.kmz.kmz_sensor_description import load_sensor_rows
 
 GIS_ROOT = Path(__file__).resolve().parents[1]

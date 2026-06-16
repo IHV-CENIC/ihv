@@ -23,16 +23,19 @@ from GIS.kmz.kmz_placemark_normalization import (  # noqa: E402
     sanitize_kml_payload,
 )
 from GIS.kmz.kmz_sensor_description import load_sensor_rows  # noqa: E402
+from GIS.kmz.kml_style_helpers import (  # noqa: E402
+    clone_style_selector_tree,
+    label_style_scale,
+    set_label_style_scale,
+    unique_style_id,
+)
 from GIS.kmz.kml_tree_helpers import (  # noqa: E402
     KML,
-    KML_NS,
-    clone_style_selector_node,
-    label_style_scale,
+    iter_placemarks,
     placemark_style_id,
-    set_label_style_scale,
     set_placemark_name,
     set_placemark_style_id,
-    unique_style_id,
+    visible_name,
 )
 from GIS.scripts.se0x_names import normalize_kmz_name, se0x_sensor_number  # noqa: E402
 from GIS.scripts.text_normalization import (  # noqa: E402
@@ -62,42 +65,27 @@ def clone_style_selector(
     root: ET.Element,
     source_id: str,
     mode: StyleMode,
-    cache: dict[tuple[str, StyleMode], str],
+    cache: dict[StyleMode, dict[str, str]],
 ) -> str:
     """Clone one style selector for a sensor label mode and return the clone ID."""
-    cache_key = (source_id, mode)
-    if cache_key in cache:
-        return cache[cache_key]
-
-    new_id = unique_style_id(root, f"sensor_label_{mode}", source_id)
-    cache[cache_key] = new_id
+    mode_cache = cache.setdefault(mode, {})
 
     def apply_label_scale(selector: ET.Element) -> None:
         """Apply the requested label scale to cloned Style selectors."""
         if selector.tag == f"{KML}Style":
             apply_sensor_label_scale(selector, mode=mode)
 
-    def remap_dependency(dependency_id: str) -> str:
-        """Clone a dependency referenced by the style selector being labeled."""
-        return clone_style_selector(
-            root=root,
-            source_id=dependency_id,
-            mode=mode,
-            cache=cache,
-        )
-
-    cloned = clone_style_selector_node(
+    return clone_style_selector_tree(
         source_root=root,
         source_id=source_id,
-        clone_id=new_id,
-        map_dependency=remap_dependency,
+        clone_id_for=lambda style_id: unique_style_id(
+            root,
+            f"sensor_label_{mode}",
+            style_id,
+        ),
+        cache=mode_cache,
         transform=apply_label_scale,
     )
-    if cloned is None:
-        cache[cache_key] = source_id
-        return source_id
-
-    return new_id
 
 
 def sensor_display_label(
@@ -126,16 +114,14 @@ def update_sensor_labels(
         "large_label_style_refs": 0,
         "hidden_label_style_refs": 0,
     }
-    style_cache: dict[tuple[str, StyleMode], str] = {}
+    style_cache: dict[StyleMode, dict[str, str]] = {}
 
-    for placemark in root.findall(".//kml:Placemark", KML_NS):
+    for placemark in iter_placemarks(root):
         if not is_device_point_placemark(placemark):
             continue
         summary["sensor_placemarks"] += 1
 
-        original_name = normalize_text(
-            placemark.findtext("kml:name", default="", namespaces=KML_NS)
-        )
+        original_name = visible_name(placemark)
         normalized_name = normalize_kmz_name(original_name)
         row = sensor_rows.get(normalized_name.upper())
         source_style_id = placemark_style_id(placemark)

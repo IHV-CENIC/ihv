@@ -2,10 +2,8 @@
 
 from __future__ import annotations
 
-import re
 import xml.etree.ElementTree as ET
-from collections.abc import Callable
-from copy import deepcopy
+from collections.abc import Iterator
 
 from GIS.scripts.text_normalization import normalize_text
 
@@ -13,9 +11,7 @@ from GIS.scripts.text_normalization import normalize_text
 KML_NS_URI = "http://www.opengis.net/kml/2.2"
 KML_NS = {"kml": KML_NS_URI}
 KML = f"{{{KML_NS_URI}}}"
-STYLE_SELECTOR_TAGS = {f"{KML}Style", f"{KML}StyleMap"}
 CONTAINER_TAGS = {f"{KML}Document", f"{KML}Folder"}
-ID_SANITIZE_RE = re.compile(r"[^A-Za-z0-9_]+")
 
 
 def visible_name(node: ET.Element) -> str:
@@ -24,11 +20,22 @@ def visible_name(node: ET.Element) -> str:
     return normalize_text(name_el.text if name_el is not None else "")
 
 
-def sanitize_identifier(value: str) -> str:
-    """Return a safe style ID fragment."""
-    sanitized = ID_SANITIZE_RE.sub("_", value.strip("#"))
-    sanitized = sanitized.strip("_")
-    return sanitized or "style"
+def require_document(root: ET.Element) -> ET.Element:
+    """Return the top-level KML Document element or raise a consistent parse error."""
+    document = root.find("kml:Document", KML_NS)
+    if document is None:
+        raise ValueError("doc.kml has no Document element")
+    return document
+
+
+def document_or_folder_container(root: ET.Element) -> ET.Element:
+    """Return the root KML Document, falling back to a root Folder container."""
+    container = root.find("kml:Document", KML_NS)
+    if container is None:
+        container = root.find("kml:Folder", KML_NS)
+    if container is None:
+        raise ValueError("doc.kml has no Document or Folder container")
+    return container
 
 
 def style_url_id(value: str | None) -> str | None:
@@ -39,156 +46,128 @@ def style_url_id(value: str | None) -> str | None:
     return text[1:]
 
 
+def iter_kml_children(parent: ET.Element, tag_name: str) -> Iterator[ET.Element]:
+    """Yield direct KML children with the requested local tag name."""
+    yield from parent.findall(f"kml:{tag_name}", KML_NS)
+
+
+def iter_kml_descendants(root: ET.Element, tag_name: str) -> Iterator[ET.Element]:
+    """Yield descendant KML elements with the requested local tag name."""
+    yield from root.findall(f".//kml:{tag_name}", KML_NS)
+
+
+def iter_placemarks(root: ET.Element) -> Iterator[ET.Element]:
+    """Yield descendant placemarks below one KML element."""
+    yield from iter_kml_descendants(root, "Placemark")
+
+
+def find_kml_child_by_name(
+    parent: ET.Element,
+    tag_name: str,
+    name: str,
+) -> ET.Element | None:
+    """Return the first direct KML child with the requested visible name."""
+    for child in iter_kml_children(parent, tag_name):
+        if visible_name(child) == name:
+            return child
+    return None
+
+
+def remove_kml_children_by_name(
+    parent: ET.Element,
+    tag_name: str,
+    name: str,
+) -> int:
+    """Remove direct KML children with the requested visible name."""
+    removed = 0
+    for child in list(parent):
+        if child.tag != f"{KML}{tag_name}":
+            continue
+        if visible_name(child) == name:
+            parent.remove(child)
+            removed += 1
+    return removed
+
+
+def remove_kml_descendants_by_name(
+    parent: ET.Element,
+    tag_name: str,
+    name: str,
+) -> int:
+    """Remove descendant KML elements with the requested visible name."""
+    removed = 0
+    for child in list(parent):
+        if child.tag == f"{KML}{tag_name}" and visible_name(child) == name:
+            parent.remove(child)
+            removed += 1
+            continue
+        removed += remove_kml_descendants_by_name(child, tag_name, name)
+    return removed
+
+
+def has_kml_child(parent: ET.Element, tag_name: str) -> bool:
+    """Return whether one direct KML child with the requested local tag exists."""
+    return next(iter_kml_children(parent, tag_name), None) is not None
+
+
+def has_kml_descendant(root: ET.Element, tag_name: str) -> bool:
+    """Return whether one descendant KML element with the requested local tag exists."""
+    return next(iter_kml_descendants(root, tag_name), None) is not None
+
+
+def has_point_geometry(placemark: ET.Element) -> bool:
+    """Return whether one placemark has direct KML Point geometry."""
+    return has_kml_child(placemark, "Point")
+
+
+def has_multi_geometry(placemark: ET.Element) -> bool:
+    """Return whether one placemark has direct KML MultiGeometry content."""
+    return has_kml_child(placemark, "MultiGeometry")
+
+
+def has_polygon_geometry(placemark: ET.Element) -> bool:
+    """Return whether one placemark has descendant KML Polygon geometry."""
+    return has_kml_descendant(placemark, "Polygon")
+
+
+def child_text(parent: ET.Element, tag_name: str, default: str = "") -> str:
+    """Return one direct KML child element's text."""
+    return parent.findtext(f"kml:{tag_name}", default=default, namespaces=KML_NS)
+
+
+def placemark_style_url(placemark: ET.Element) -> str:
+    """Return the normalized style URL referenced by one placemark."""
+    return normalize_text(child_text(placemark, "styleUrl"))
+
+
 def placemark_style_id(placemark: ET.Element) -> str | None:
     """Return the style ID referenced by one placemark."""
-    return style_url_id(
-        placemark.findtext("kml:styleUrl", default="", namespaces=KML_NS)
-    )
+    return style_url_id(placemark_style_url(placemark))
 
 
 def set_placemark_style_id(placemark: ET.Element, style_id: str) -> None:
     """Point one placemark at a style selector by ID."""
-    style_url = placemark.find("kml:styleUrl", KML_NS)
-    if style_url is None:
-        style_url = ET.SubElement(placemark, f"{KML}styleUrl")
-    style_url.text = f"#{style_id}"
+    set_child_text(placemark, "styleUrl", f"#{style_id}")
 
 
 def set_placemark_name(placemark: ET.Element, name: str) -> None:
     """Set or create one placemark name."""
-    name_el = placemark.find("kml:name", KML_NS)
-    if name_el is None:
-        name_el = ET.SubElement(placemark, f"{KML}name")
-    name_el.text = name
+    set_child_text(placemark, "name", name)
 
 
-def label_style_scale(style: ET.Element) -> float:
-    """Return a Style selector's LabelStyle scale, defaulting to KML's scale of 1."""
-    scale_text = style.findtext("kml:LabelStyle/kml:scale", namespaces=KML_NS)
-    if not scale_text:
-        return 1.0
-    try:
-        return float(scale_text)
-    except ValueError:
-        return 1.0
+def ensure_kml_child(parent: ET.Element, tag_name: str) -> ET.Element:
+    """Return one direct KML child element, creating it when missing."""
+    element = parent.find(f"kml:{tag_name}", KML_NS)
+    if element is None:
+        element = ET.SubElement(parent, f"{KML}{tag_name}")
+    return element
 
 
-def set_label_style_scale(style: ET.Element, scale: float) -> None:
-    """Set or create a Style selector's LabelStyle scale."""
-    label_style = style.find("kml:LabelStyle", KML_NS)
-    if label_style is None:
-        label_style = ET.SubElement(style, f"{KML}LabelStyle")
-    scale_el = label_style.find("kml:scale", KML_NS)
-    if scale_el is None:
-        scale_el = ET.SubElement(label_style, f"{KML}scale")
-    scale_el.text = f"{scale:g}"
-
-
-def unique_style_id(root: ET.Element, prefix: str, source_id: str) -> str:
-    """Build a style ID that does not collide with an existing selector."""
-    existing_ids = {
-        node.attrib["id"]
-        for node in root.iter()
-        if node.tag in STYLE_SELECTOR_TAGS and "id" in node.attrib
-    }
-    base_id = f"{prefix}_{sanitize_identifier(source_id)}"
-    candidate = base_id
-    index = 2
-    while candidate in existing_ids:
-        candidate = f"{base_id}_{index}"
-        index += 1
-    return candidate
-
-
-def find_style_selector(
-    root: ET.Element,
-    style_id: str,
-) -> tuple[ET.Element, ET.Element] | None:
-    """Return one style selector and its parent by ID."""
-    for parent in root.iter():
-        for child in list(parent):
-            if child.tag not in STYLE_SELECTOR_TAGS:
-                continue
-            if child.attrib.get("id") == style_id:
-                return child, parent
-    return None
-
-
-def clone_style_selector_node(
-    *,
-    source_root: ET.Element,
-    source_id: str,
-    clone_id: str,
-    target_parent: ET.Element | None = None,
-    map_dependency: Callable[[str], str] | None = None,
-    transform: Callable[[ET.Element], None] | None = None,
-) -> ET.Element | None:
-    """Clone one style selector and optionally remap StyleMap dependencies."""
-    selector_with_parent = find_style_selector(source_root, source_id)
-    if selector_with_parent is None:
-        return None
-
-    selector, source_parent = selector_with_parent
-    cloned = deepcopy(selector)
-    cloned.attrib["id"] = clone_id
-
-    if map_dependency is not None and cloned.tag == f"{KML}StyleMap":
-        for style_url in cloned.findall(".//kml:styleUrl", KML_NS):
-            dependency_id = style_url_id(style_url.text)
-            if dependency_id is None:
-                continue
-            style_url.text = f"#{map_dependency(dependency_id)}"
-
-    if transform is not None:
-        transform(cloned)
-
-    append_parent = target_parent if target_parent is not None else source_parent
-    append_parent.append(cloned)
-    return cloned
-
-
-def collect_placemark_style_ids(root: ET.Element) -> set[str]:
-    """Collect style IDs referenced directly by retained placemarks."""
-    style_ids: set[str] = set()
-    for placemark in root.findall(".//kml:Placemark", KML_NS):
-        style_id = placemark_style_id(placemark)
-        if style_id is not None:
-            style_ids.add(style_id)
-    return style_ids
-
-
-def collect_style_dependencies(root: ET.Element, style_ids: set[str]) -> set[str]:
-    """Expand style IDs through retained StyleMap dependencies."""
-    required = set(style_ids)
-    changed = True
-    while changed:
-        changed = False
-        for selector in root.iter():
-            if selector.tag not in STYLE_SELECTOR_TAGS:
-                continue
-            if selector.attrib.get("id") not in required:
-                continue
-            for style_url in selector.findall(".//kml:styleUrl", KML_NS):
-                style_id = style_url_id(style_url.text)
-                if style_id is not None and style_id not in required:
-                    required.add(style_id)
-                    changed = True
-    return required
-
-
-def prune_unused_styles(node: ET.Element, required_style_ids: set[str]) -> int:
-    """Remove unused style selectors from a pruned KML tree."""
-    removed = 0
-    for child in list(node):
-        if child.tag in STYLE_SELECTOR_TAGS:
-            style_id = child.attrib.get("id")
-            if style_id and style_id not in required_style_ids:
-                node.remove(child)
-                removed += 1
-            continue
-        if child.tag in CONTAINER_TAGS:
-            removed += prune_unused_styles(child, required_style_ids)
-    return removed
+def set_child_text(parent: ET.Element, tag_name: str, text: str) -> ET.Element:
+    """Set or create one direct KML child element's text."""
+    element = ensure_kml_child(parent, tag_name)
+    element.text = text
+    return element
 
 
 def referenced_archive_paths(root: ET.Element) -> set[str]:
@@ -207,20 +186,27 @@ __all__ = [
     "KML",
     "KML_NS",
     "KML_NS_URI",
-    "STYLE_SELECTOR_TAGS",
-    "clone_style_selector_node",
-    "collect_placemark_style_ids",
-    "collect_style_dependencies",
-    "find_style_selector",
-    "label_style_scale",
+    "child_text",
+    "document_or_folder_container",
+    "ensure_kml_child",
+    "find_kml_child_by_name",
+    "has_kml_child",
+    "has_kml_descendant",
+    "has_multi_geometry",
+    "has_point_geometry",
+    "has_polygon_geometry",
+    "iter_kml_children",
+    "iter_kml_descendants",
+    "iter_placemarks",
+    "placemark_style_url",
     "placemark_style_id",
-    "prune_unused_styles",
     "referenced_archive_paths",
-    "sanitize_identifier",
-    "set_label_style_scale",
+    "remove_kml_children_by_name",
+    "remove_kml_descendants_by_name",
+    "require_document",
+    "set_child_text",
     "set_placemark_name",
     "set_placemark_style_id",
     "style_url_id",
-    "unique_style_id",
     "visible_name",
 ]

@@ -13,68 +13,38 @@ from urllib.error import HTTPError, URLError
 # Import shared helpers first (before local imports that use them)
 from GIS.scripts.coordinate_parsing import parse_first_canonical_coordinate_pair
 from GIS.scripts.device_block_map_payload import build_mapping_payload
+from GIS.scripts import text_normalization
 from scripts.json_helpers import write_json
-from GIS.scripts.text_normalization import (
-    normalize_block,
-    normalize_eui_hint,
-    normalize_optional_text,
-    normalize_text,
-)
 from dashboard.thingsboard.thingsboard_telemetry_keys import (
-    fetch_device_attributes as shared_fetch_device_attributes,
-    load_device_attribute_records as shared_load_device_attribute_records,
+    load_device_attribute_records,
 )
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_CSV = REPO_ROOT / "GIS" / "IHV Sensors.csv"
 DEFAULT_OUTPUT = REPO_ROOT / "dashboard" / "device_block_map.json"
-
-
-def parse_canonical_coordinates(value: str | None) -> tuple[float, float] | None:
-    """Parse the canonical ``lat=..., lon=...`` coordinate hint when present."""
-    return parse_first_canonical_coordinate_pair(value)
-
-
-def fetch_device_attributes(
-    *,
-    base_url: str,
-    headers: dict[str, str],
-    ssl_context: Any,
-    current_device_id: str,
-) -> dict[str, str]:
-    """Fetch selected ThingsBoard attributes for one device entity."""
-    attributes = shared_fetch_device_attributes(
-        base_url=base_url,
-        headers=headers,
-        ssl_context=ssl_context,
-        current_device_id=current_device_id,
-        keys=("dev_eui", "application_name", "device_name"),
-    )
-    return {
-        key: value
-        for key, value in attributes.items()
-        if isinstance(key, str) and isinstance(value, str)
-    }
+DEVICE_BLOCK_ATTRIBUTE_KEYS = ("dev_eui", "application_name", "device_name")
 
 
 def load_live_devices(config_path: Path, page_size: int) -> list[dict[str, str]]:
     """Load the live ThingsBoard devices plus the attributes used for GIS matching."""
     devices: list[dict[str, str]] = []
-    for record in shared_load_device_attribute_records(
+    for record in load_device_attribute_records(
         config_path,
         page_size,
-        load_attributes=fetch_device_attributes,
+        attribute_keys=DEVICE_BLOCK_ATTRIBUTE_KEYS,
     ):
         current_name = record["device_name"]
         attributes = record["attributes"]
-        dev_eui = normalize_text(attributes.get("dev_eui")).lower()
+        dev_eui = text_normalization.normalize_text(attributes.get("dev_eui")).lower()
         if not current_name or not dev_eui:
             continue
         devices.append(
             {
                 "device_name": current_name,
                 "dev_eui": dev_eui,
-                "application_name": normalize_text(attributes.get("application_name")),
+                "application_name": text_normalization.normalize_text(
+                    attributes.get("application_name")
+                ),
             }
         )
     return sorted(devices, key=lambda item: item["device_name"])
@@ -87,13 +57,13 @@ def resolve_entry(
     devices_by_dev_eui: dict[str, dict[str, str]],
 ) -> tuple[dict[str, Any] | None, dict[str, Any] | None]:
     """Resolve one GIS CSV row against the live ThingsBoard device inventory."""
-    gis_device_name = normalize_text(row.get("Device Name"))
-    description = normalize_text(row.get("Description"))
-    block = normalize_block(row.get("Block"))
-    label = normalize_text(row.get("Label")) or None
-    slope = normalize_optional_text(row.get("Slope"))
-    eui_hint = normalize_eui_hint(row.get("euid"))
-    canonical_coordinates = parse_canonical_coordinates(row.get("kmz coords"))
+    gis_device_name = text_normalization.normalize_text(row.get("Device Name"))
+    description = text_normalization.normalize_text(row.get("Description"))
+    block = text_normalization.normalize_block(row.get("Block"))
+    label = text_normalization.normalize_text(row.get("Label")) or None
+    slope = text_normalization.normalize_optional_text(row.get("Slope"))
+    eui_hint = text_normalization.normalize_eui_hint(row.get("euid"))
+    canonical_coordinates = parse_first_canonical_coordinate_pair(row.get("kmz coords"))
     if not gis_device_name:
         return None, None
 

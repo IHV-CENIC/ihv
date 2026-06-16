@@ -16,18 +16,33 @@ from map.ingestion.pipeline import (
     register_sorted_media_scan,
     search_datasets,
 )
+from map.ingestion.asset_organizer import build_asset_organization_report
+from map.ingestion.boundaries import (
+    DEFAULT_BOUNDARY_SOURCE,
+    DEFAULT_BOUNDARY_TYPE,
+    boundary_records_from_source,
+)
+from map.ingestion.derivative_generator import build_derivative_generation_report
 from map.ingestion.metadata_report import (
     MetadataReportOptions,
     build_sorted_media_metadata_report,
 )
+from map.ingestion.prefixes import DEFAULT_ROOT
+from map.ingestion.publish_service import apply_publish_report_from_path
 from map.ingestion.s3_scanner import DEFAULT_SORTED_MEDIA_URI, scan_sorted_media
+from map.ingestion.sensors import DEFAULT_SENSOR_SOURCE, sensor_records_from_csv
+from map.ingestion.spatial_classifier import build_spatial_classification_report
+from map.ingestion.storage_locations import build_storage_location_report
+from map.ingestion.stac_registrar import register_report_stac_items_from_path
 from map.ingestion.sorting_approval import write_sorting_approval_workflow
-from map.ingestion.store import CatalogStore
+from map.ingestion.store import catalog_store_from_settings
 from map.ingestion.unsorted_intake import (
+    DEFAULT_SORTED_PREFIX,
     DEFAULT_UNSORTED_MEDIA_URI,
     UnsortedIntakeOptions,
     build_unsorted_media_intake_report,
 )
+from scripts.json_helpers import write_json
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -110,6 +125,9 @@ def build_parser() -> argparse.ArgumentParser:
     metadata_report.add_argument("--output")
     metadata_report.add_argument("--max-sidecar-bytes", type=int, default=64_000)
     metadata_report.add_argument("--no-sidecar-content", action="store_true")
+    metadata_report.add_argument("--record-extractor-outputs", action="store_true")
+    metadata_report.add_argument("--extractor-local-root")
+    metadata_report.add_argument("--max-extractor-output-bytes", type=int, default=64_000)
 
     unsorted_intake = subcommands.add_parser(
         "unsorted-intake",
@@ -131,7 +149,58 @@ def build_parser() -> argparse.ArgumentParser:
     unsorted_intake.add_argument("--max-embedded-gps-sets", type=int, default=0)
     unsorted_intake.add_argument("--max-embedded-gps-media-bytes", type=int, default=0)
     unsorted_intake.add_argument("--embedded-gps-max-points", type=int, default=500)
+    unsorted_intake.add_argument("--record-extractor-outputs", action="store_true")
+    unsorted_intake.add_argument("--extractor-local-root")
+    unsorted_intake.add_argument("--max-extractor-output-bytes", type=int, default=64_000)
     unsorted_intake.add_argument("--output")
+
+    spatial_classify = subcommands.add_parser(
+        "spatial-classify",
+        help="Assign blocks and route IDs in an unsorted intake report from capture geometry.",
+    )
+    spatial_classify.add_argument("--report", required=True)
+    spatial_classify.add_argument("--block-kml-dir", default=DEFAULT_BOUNDARY_SOURCE)
+    spatial_classify.add_argument("--sorted-prefix", default=DEFAULT_SORTED_PREFIX)
+    spatial_classify.add_argument("--output")
+
+    asset_organize = subcommands.add_parser(
+        "asset-organize",
+        help="Rewrite ready intake candidates to the canonical IHV/SORTED layout.",
+    )
+    asset_organize.add_argument("--report", required=True)
+    asset_organize.add_argument("--root", default=DEFAULT_ROOT)
+    asset_organize.add_argument("--output")
+
+    derivative_plan = subcommands.add_parser(
+        "derivative-plan",
+        help="Plan derivative products for ready organized intake candidates.",
+    )
+    derivative_plan.add_argument("--report", required=True)
+    derivative_plan.add_argument("--output")
+
+    storage_locations = subcommands.add_parser(
+        "storage-locations",
+        help="Locate raw, sorted, and processed storage paths in a prepared report.",
+    )
+    storage_locations.add_argument("--report", required=True)
+    storage_locations.add_argument("--output")
+
+    stac_register = subcommands.add_parser(
+        "stac-register",
+        help="Register ready report sets into the selected STAC catalog store.",
+    )
+    stac_register.add_argument("--report", required=True)
+    stac_register.add_argument("--max-sets", type=int)
+    stac_register.add_argument("--output")
+
+    publish_report = subcommands.add_parser(
+        "publish-report",
+        help="Publish or keep catalog-only datasets from a registration report.",
+    )
+    publish_report.add_argument("--report", required=True)
+    publish_report.add_argument("--dataset-id", action="append", default=[])
+    publish_report.add_argument("--catalog-only", action="store_true")
+    publish_report.add_argument("--output")
 
     sorting_approval = subcommands.add_parser(
         "sorting-approval-plan",
@@ -142,6 +211,19 @@ def build_parser() -> argparse.ArgumentParser:
     sorting_approval.add_argument("--rollback-output", required=True)
     sorting_approval.add_argument("--approve-set-id", action="append", default=[])
     sorting_approval.add_argument("--approved-by")
+
+    load_boundaries = subcommands.add_parser(
+        "load-boundaries",
+        help="Load vineyard boundary polygons into the live PostGIS catalog.",
+    )
+    load_boundaries.add_argument("--source", default=DEFAULT_BOUNDARY_SOURCE)
+    load_boundaries.add_argument("--boundary-type", default=DEFAULT_BOUNDARY_TYPE)
+
+    load_sensors = subcommands.add_parser(
+        "load-sensors",
+        help="Load sensor point locations into the live PostGIS catalog.",
+    )
+    load_sensors.add_argument("--source", default=DEFAULT_SENSOR_SOURCE)
 
     return parser
 
@@ -159,7 +241,10 @@ def run_with_args(args: argparse.Namespace) -> dict[str, Any]:
         ValueError: If ``args.command`` names an unsupported subcommand.
     """
 
-    store = _catalog_store(args)
+    store = catalog_store_from_settings(
+        store_kind=args.store_kind,
+        store_root=args.store_root,
+    )
     if args.command == "register":
         record = register_dataset(load_metadata(args.metadata_json), store)
         return record.to_dict()
@@ -216,17 +301,12 @@ def run_with_args(args: argparse.Namespace) -> dict[str, Any]:
             endpoint_url=args.endpoint_url,
             max_sidecar_bytes=args.max_sidecar_bytes,
             parse_sidecar_content=not args.no_sidecar_content,
+            record_extractor_outputs=args.record_extractor_outputs,
+            extractor_local_root=args.extractor_local_root,
+            max_extractor_output_bytes=args.max_extractor_output_bytes,
         )
         report = build_sorted_media_metadata_report(options)
-        if args.output:
-            path = Path(args.output)
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(
-                json.dumps(report, indent=2, sort_keys=True) + "\n",
-                encoding="utf-8",
-            )
-            return {"output": str(path), "summary": report["summary"]}
-        return {"summary": report["summary"], "source": report["source"]}
+        return _report_cli_result(report, args.output)
     if args.command == "unsorted-intake":
         report = build_unsorted_media_intake_report(
             UnsortedIntakeOptions(
@@ -243,17 +323,43 @@ def run_with_args(args: argparse.Namespace) -> dict[str, Any]:
                 max_embedded_gps_sets=args.max_embedded_gps_sets,
                 max_embedded_gps_media_bytes=args.max_embedded_gps_media_bytes,
                 embedded_gps_max_points=args.embedded_gps_max_points,
+                record_extractor_outputs=args.record_extractor_outputs,
+                extractor_local_root=args.extractor_local_root,
+                max_extractor_output_bytes=args.max_extractor_output_bytes,
             )
         )
-        if args.output:
-            path = Path(args.output)
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(
-                json.dumps(report, indent=2, sort_keys=True) + "\n",
-                encoding="utf-8",
-            )
-            return {"output": str(path), "summary": report["summary"]}
-        return {"summary": report["summary"], "source": report["source"]}
+        return _report_cli_result(report, args.output)
+    if args.command == "spatial-classify":
+        report = build_spatial_classification_report(
+            args.report,
+            boundary_source=args.block_kml_dir,
+            sorted_prefix=args.sorted_prefix,
+        )
+        return _report_cli_result(report, args.output)
+    if args.command == "asset-organize":
+        report = build_asset_organization_report(args.report, root=args.root)
+        return _report_cli_result(report, args.output)
+    if args.command == "derivative-plan":
+        report = build_derivative_generation_report(args.report)
+        return _report_cli_result(report, args.output)
+    if args.command == "storage-locations":
+        report = build_storage_location_report(args.report)
+        return _json_output_result(report, args.output)
+    if args.command == "stac-register":
+        result = register_report_stac_items_from_path(
+            args.report,
+            store,
+            max_sets=args.max_sets,
+        )
+        return _json_output_result(result, args.output)
+    if args.command == "publish-report":
+        result = apply_publish_report_from_path(
+            args.report,
+            store,
+            dataset_ids=args.dataset_id,
+            catalog_only=args.catalog_only,
+        )
+        return _json_output_result(result, args.output)
     if args.command == "sorting-approval-plan":
         return write_sorting_approval_workflow(
             args.report,
@@ -262,17 +368,45 @@ def run_with_args(args: argparse.Namespace) -> dict[str, Any]:
             approved_set_ids=args.approve_set_id,
             approved_by=args.approved_by,
         )
+    if args.command == "load-boundaries":
+        records = boundary_records_from_source(
+            args.source,
+            boundary_type=args.boundary_type,
+        )
+        if not hasattr(store, "save_boundary"):
+            raise ValueError("load-boundaries requires --store-kind live")
+        paths = [store.save_boundary(record) for record in records]
+        return {
+            "boundary_count": len(records),
+            "boundary_type": args.boundary_type,
+            "source": args.source,
+            "paths": paths,
+        }
+    if args.command == "load-sensors":
+        records = sensor_records_from_csv(args.source)
+        if not hasattr(store, "save_sensor"):
+            raise ValueError("load-sensors requires --store-kind live")
+        paths = [store.save_sensor(record) for record in records]
+        return {
+            "sensor_count": len(records),
+            "source": args.source,
+            "paths": paths,
+        }
     raise ValueError(f"unknown command: {args.command}")
 
 
-def _catalog_store(args: argparse.Namespace) -> Any:
-    if args.store_kind == "live":
-        from map.ingestion.live_catalog import LiveCatalogStore
+def _report_cli_result(report: dict[str, Any], output: str | None) -> dict[str, Any]:
+    if output:
+        return _json_output_result(report, output)
+    return {"summary": report["summary"], "source": report["source"]}
 
-        store = LiveCatalogStore.from_env()
-        store.initialize()
-        return store
-    return CatalogStore.from_path(Path(args.store_root))
+
+def _json_output_result(payload: dict[str, Any], output: str | None) -> dict[str, Any]:
+    if not output:
+        return payload
+    path = Path(output)
+    write_json(path, payload, create_parents=True, sort_keys=True)
+    return {"output": str(path), "summary": payload["summary"]}
 
 
 def main(argv: list[str] | None = None) -> int:

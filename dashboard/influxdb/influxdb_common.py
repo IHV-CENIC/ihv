@@ -11,16 +11,13 @@ from typing import Any
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
-from scripts import config_loading
+from scripts.config_loading import load_config_section
 from scripts.config_placeholders import is_placeholder
-
-
-build_ssl_context = config_loading.build_ssl_context
 
 
 def load_config(path: Path) -> dict[str, Any]:
     """Load and return the InfluxDB credentials/configuration section from YAML."""
-    return config_loading.load_config_section(path, "influxdb")
+    return load_config_section(path, "influxdb")
 
 
 def basic_auth_header(config: dict[str, Any]) -> str:

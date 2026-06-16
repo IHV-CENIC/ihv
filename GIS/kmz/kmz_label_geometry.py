@@ -3,25 +3,21 @@
 from __future__ import annotations
 
 import math
+import xml.etree.ElementTree as ET
 
+from GIS.kmz.kml_tree_helpers import child_text, iter_kml_descendants
+from GIS.scripts.coordinate_parsing import parse_kml_coordinate_points
 from scripts.ihv_sorter.kml_blocks import point_in_polygon, polygon_bounds
-from GIS.scripts.text_normalization import normalize_text
 
 
-def parse_coordinates_text(text: str | None) -> list[tuple[float, float]]:
-    """Parse KML coordinate text into ``(lon, lat)`` tuples."""
-    points: list[tuple[float, float]] = []
-    for token in normalize_text(text).split():
-        parts = token.split(",")
-        if len(parts) < 2:
-            continue
-        try:
-            lon = float(parts[0])
-            lat = float(parts[1])
-        except ValueError:
-            continue
-        points.append((lon, lat))
-    return points
+def polygon_outer_rings(placemark: ET.Element) -> list[list[tuple[float, float]]]:
+    """Return the outer polygon rings for one placemark."""
+    rings: list[list[tuple[float, float]]] = []
+    for linear_ring in iter_kml_descendants(placemark, "LinearRing"):
+        points = parse_kml_coordinate_points(child_text(linear_ring, "coordinates"))
+        if len(points) >= 3:
+            rings.append(points)
+    return rings
 
 
 def polygon_signed_area(points: list[tuple[float, float]]) -> float:

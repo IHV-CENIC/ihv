@@ -80,8 +80,8 @@ PostGIS/pgSTAC for spatial and catalog metadata, InfluxDB for sensor time-series
 for catalog search, TiTiler for raster tiles from S3-hosted COGs, and a MapLibre/deck.gl
 frontend with Pannellum for 360 inspection and Cesium for later 3D/digital-twin work.
 
-The current scaffold covers the PostGIS, pgSTAC migration, stac-fastapi foundation, and the
-first Dagster-aligned ingestion code. Map-domain parsing, metadata extraction, sorting
+The current stack covers the live PostGIS service, pgSTAC migration, stac-fastapi service, and
+the first Dagster-aligned ingestion code. Map-domain parsing, metadata extraction, sorting
 candidates, classification, spatial assignment, and catalog registration live in modular
 `map.ingestion` components as they are implemented. Shared workflows may import those modules
 when they need the same map rules; the standalone sorter is an operational comparison path, not
@@ -95,8 +95,16 @@ A new dataset can now be discovered, inventoried, extraction-planned, path-parse
 classified, registered into the local/Dagster catalog store, and represented as local STAC
 JSON. It is not yet fully ingested in the production sense: the intake report records which
 ExifTool/ffmpeg/GDAL/Rasterio extractors are required and can parse bounded GPS sidecar text,
-but it does not yet execute those external extractors across full media files by default, solve
-multi-block intersection, generate derivatives, or write live pgSTAC/PostGIS records.
+and it can optionally record bounded extractor outputs from local files, but it does not
+execute those external extractors across full media files by default or execute derivative
+processors. It can now write a derivative-generation plan for ready organized sets, and
+`map_ingestion_production_pipeline_job` materializes the production path as numbered Dagster
+assets in sequence: unsorted intake, spatial classification, asset organization, derivative
+planning, storage locations, STAC registration, publish decision, and final summary. The
+`map_ingestion_00_start_here` asset exists only as an operator guide so the asset list has a
+clear entry point. The production job defaults to a report-local catalog and catalog-only
+publish decisions; set `store_kind=live` and `catalog_only=false` only for an intentional
+production catalog publish.
 
 For an M3M drone capture with RGB, multispectral, video, and sidecars across multiple blocks,
 the intended end-to-end flow is:
@@ -107,8 +115,7 @@ the intended end-to-end flow is:
 4. Metadata extractor reads S3 object metadata plus ExifTool, ffmpeg, GDAL/Rasterio, and
    sidecars such as `.SRT`, `.MRK`, `.NAV`, and `.OBS`.
 5. Sorter/organizer uses the extracted metadata to place files under the canonical sorted
-   prefix, currently
-   `s3://ihv-cenic/IHV_UPLOAD/_sorted_data/BLOCKS/<block>/<date>/m3m/<DJI_set>/`, and removes
+   prefix, currently `s3://ihv-cenic/IHV/SORTED/<block>/<date>/<source>/<set>/`, and removes
    the unsorted tag.
 6. Set assembler groups sorted files into logical datasets such as `drone_rgb_image`,
    `drone_rgb_video`, `drone_multispectral`, derived rasters, thumbnails, and proxies.
@@ -124,17 +131,19 @@ the intended end-to-end flow is:
 
 What happens today:
 
-- `map_unsorted_media_intake` scans `_unsorted`, groups upload sets, extracts S3 and filename
-  metadata, records per-file extractor requirements for ExifTool, ffmpeg/ffprobe, GDAL, and
-  Rasterio, optionally parses GPS-bearing sidecar text, coarsely classifies media, writes
-  sorting/tagging candidates, and emits structured review-queue records for unresolved edge
-  cases.
-- `map_sorted_media_metadata_report` scans every sorted object and records bucket/key/URI,
-  size, modified time, ETag, parsed path fields, filename hints, media/sidecar role, and
-  sidecar links.
-- `map_register_sorted_media_scan` scans `_sorted_data`, groups parent prefixes, classifies
-  each group, creates dataset metadata, validates it, writes local catalog records, and writes
-  local STAC JSON.
+- `map_ingestion_01_unsorted_intake` scans `_unsorted` as the first production pipeline stage,
+  groups upload sets, extracts S3 and filename metadata, records per-file extractor
+  requirements for ExifTool, ffmpeg/ffprobe, GDAL, and Rasterio, can optionally persist bounded
+  extractor outputs when local files are mounted, optionally parses GPS-bearing sidecar text,
+  coarsely classifies media, writes sorting/tagging candidates, and emits structured
+  review-queue records for unresolved edge cases. `operator_review_unsorted_intake` does the
+  same scan for standalone review, validation, and smoke jobs.
+- `standalone_sorted_media_metadata_report` scans every sorted object and records bucket/key
+  /URI, size, modified time, ETag, parsed path fields, filename hints, media/sidecar role,
+  sidecar links, and optional bounded extractor outputs.
+- `standalone_sorted_media_registration` scans `_sorted_data`, groups parent prefixes,
+  classifies each group, creates dataset metadata, validates it, writes local catalog records,
+  and writes local STAC JSON.
 
 Current limitations:
 
@@ -142,10 +151,11 @@ Current limitations:
   RGB still, RGB/video, multispectral source, NDVI/derived raster, and spatial-footprint
   records. New splitting rules should live under `map.ingestion`.
 - Sidecar GPS points and bounded embedded-media GPS samples can now be intersected with KML
-  block polygons for single-block assignments. Those samples also derive report-local GeoJSON
-  `capture_path`, `footprint`, and `spatial_record_candidates` payloads for the future PostGIS
-  writer. Full default media extraction and multi-block split/approval logic still need to be
-  added before broad automated sorting/tagging.
+  block polygons for single-block assignments. Those samples also derive GeoJSON
+  `capture_path`, `footprint`, and `spatial_record_candidates` payloads; the live catalog
+  writer stores dataset capture paths and footprints in dedicated PostGIS tables when those
+  fields are present. Full default media extraction and multi-block split/approval logic still
+  need to be added before broad automated sorting/tagging.
 - Review is currently represented as structured JSON queue records and candidate statuses;
   there is not yet a full human review workflow.
 
@@ -163,19 +173,21 @@ The first ingestion slice lives in [ingestion/](ingestion/). It provides:
 - Local STAC collection/item JSON and a search command that mirrors the planned stac-fastapi
   query contract.
 - An opt-in live catalog backend, `map.ingestion.live_catalog.LiveCatalogStore`, that writes
-  dataset rows and spatial geometry columns into PostGIS, upserts STAC collections/items through
-  pgSTAC, and writes the same append-only audit payloads into `gis.map_catalog_audit`.
+  dataset rows into PostGIS, mirrors dataset `capture_path` and `footprint` GeoJSON into
+  dedicated spatial tables, upserts STAC collections/items through pgSTAC, and writes the same
+  append-only audit payloads into `gis.map_catalog_audit`.
 - CLI-equivalent commands for `register`, `assets`, `process`, and `publish`.
 - Optional Dagster assets, jobs, and schedules in `map.ingestion.dagster_defs`, with
-  zero-config defaults in `map.ingestion.dagster_config` and materialization preview renderers
-  in `map.ingestion.dagster_previews`.
+  zero-config defaults in `map.ingestion.dagster_config`, job launch config in
+  `map.ingestion.dagster_run_config`, and materialization preview renderers in
+  `map.ingestion.dagster_previews`.
 - Fixture datasets in [fixtures/datasets/](fixtures/datasets/) for tests and local smoke runs.
 
 The map ingestion pipeline owns the raw-upload intake step as well as sorted registration. New
 field uploads land under `s3://ihv-cenic/IHV_UPLOAD/_unsorted/`; the unsorted intake pass runs
 before sorting, extracts the metadata needed for organization, and proposes canonical sorted
-destinations under `IHV_UPLOAD/_sorted_data/BLOCKS/...`. These sorting candidates are the
-handoff into the copy/tagging step that will place files into the existing sorted structure.
+destinations. The report-based `asset-organize` step rewrites ready candidates to
+`IHV/SORTED/...`; those sorting candidates are the handoff into the guarded copy/tagging step.
 
 Pipeline details live in [EXTRACTION.md](EXTRACTION.md) and
 [CLASSIFICATION.md](CLASSIFICATION.md).
@@ -209,6 +221,35 @@ python -m map.ingestion.cli --store-kind live register \
   map/fixtures/datasets/i360_h4_20260107.json
 ```
 
+The representative I360 fixture `i360-20260107-h4-vid-022`, drone RGB fixture
+`drone-rgb-20260318-p`, and drone multispectral fixture
+`drone-multispectral-20260318-p` were registered in the live catalog on June 13, 2026 and
+verified in both `gis.map_catalog_datasets` and pgSTAC. The representative sensor time-series
+fixture `sensor-timeseries-b-north-202604` was also registered against the live `ihv` InfluxDB
+bucket and verified through the STAC API with point geometry.
+
+Load the checked-in vineyard block boundaries into PostGIS after the live catalog is reachable:
+
+```bash
+python -m map.ingestion.cli --store-kind live load-boundaries \
+  --source "GIS/IHV 2026-05-26.kmz"
+```
+
+This upserts one `gis.map_catalog_boundaries` row per parsed polygon placemark, stores the
+source KMZ path and GeoJSON geometry, and appends boundary audit rows to
+`gis.map_catalog_audit`.
+
+Load the enriched sensor sheet into PostGIS after copying it into the shared report PVC or when
+running locally from the repo root:
+
+```bash
+python -m map.ingestion.cli --store-kind live load-sensors \
+  --source "GIS/IHV Sensors.csv"
+```
+
+This skips rows without usable coordinates, prefers `Thingsboard coords` over `kmz coords`, and
+upserts sensor point records into `gis.map_catalog_sensors` with matching audit rows.
+
 The sorted-media S3 scanner runs after the sorter/organizer has placed files into
 `_sorted_data/BLOCKS`. It inventories the canonical sorted output prefix and groups objects by
 their parent media-set prefix:
@@ -237,8 +278,8 @@ python -m map.ingestion.cli --store-root tmp/map-ingestion ingest-sorted-s3 \
   --max-sets 10
 ```
 
-The matching Dagster asset is `map_register_sorted_media_scan`, which is materialized by
-`map_validation_reports_job` as part of the report-local validation catalog. Do not use
+The matching Dagster asset is `standalone_sorted_media_registration`, which is materialized by
+`standalone_validation_reports_job` as part of the report-local validation catalog. Do not use
 `_test/unsorted_media_report.json` as the map ingestion source of truth; generate fresh reports
 from the sorted and unsorted S3 prefixes instead.
 
@@ -256,7 +297,8 @@ python -m map.ingestion.cli unsorted-intake \
   --output tmp/unsorted-media-intake-report.json
 ```
 
-The matching Dagster asset is `map_unsorted_media_intake`. Its cluster output path should live
+The matching standalone Dagster asset is `operator_review_unsorted_intake`; the matching
+production stage is `map_ingestion_01_unsorted_intake`. Their cluster output paths should live
 under `/var/lib/map-ingestion/reports/`, for example
 `/var/lib/map-ingestion/reports/unsorted-media-intake-report.json`. Leave
 `parse_sidecar_content` disabled for fast full-bucket inventory runs, then enable it for
@@ -268,54 +310,239 @@ in `_review`.
 Use `--parse-embedded-gps` only for bounded validation runs at first. It localizes sampled media
 objects, runs ExifTool for embedded GPS, and feeds those points into the same block-assignment
 path. Keep `--max-embedded-gps-files-per-set` small until runtime and network costs are clear.
+Use `--record-extractor-outputs` only when the report process can see a local or mounted copy
+of the scanned objects. The path in `--extractor-local-root` must mirror S3 object keys under
+that root, for example `${ROOT}/IHV_UPLOAD/_unsorted/...`; otherwise extractor records are
+marked skipped. The same opt-in flags are available on `metadata-report`, and Dagster exposes
+matching fields named `record_extractor_outputs`, `extractor_local_root`, and
+`max_extractor_output_bytes`. Environment defaults are `MAP_UNSORTED_RECORD_EXTRACTOR_OUTPUTS`,
+`MAP_UNSORTED_EXTRACTOR_LOCAL_ROOT`, `MAP_SORTED_MEDIA_RECORD_EXTRACTOR_OUTPUTS`, and
+`MAP_SORTED_MEDIA_EXTRACTOR_LOCAL_ROOT`.
 The report includes a top-level `review_queue` array with `missing_timestamp`, `missing_gps`,
 `block_assignment_pending`, `ambiguous_block_assignment`, and `unknown_source_type` categories.
 Use `--max-sets` locally, or `MAP_UNSORTED_MAX_SETS` / the Dagster run config in cluster, to
 limit a dry run before scanning every grouped upload set. A value of `0` in Dagster means all
 sets.
 
-The Dagster UI can launch `map_unsorted_media_intake` without pasting a run-config YAML block;
-the asset now ships with defaults for every config field. The run page also shows a readable
-preview in materialization metadata, so you can inspect the summary and a few sample sets
-without opening the JSON file.
+If an existing intake report already has `extracted_metadata.capture_geometry` but still needs
+block and route assignment, run the standalone spatial classifier against the report and the
+GIS boundary source:
+
+```bash
+python -m map.ingestion.cli spatial-classify \
+  --report tmp/unsorted-media-intake-report.json \
+  --block-kml-dir "GIS/IHV 2026-05-26.kmz" \
+  --output tmp/unsorted-media-intake-spatial.json
+```
+
+The command writes an augmented intake report with refreshed `spatial_assignment`,
+`spatial_record_candidates`, sorting candidates, review queue, and a
+`summary.spatial_classification` block. Line-based capture paths also receive a stable
+`route_id` such as `<set_id>-capture-path`.
+
+After spatial classification has produced ready candidates, rewrite the report to the
+canonical `IHV/SORTED/...` organization layout:
+
+```bash
+python -m map.ingestion.cli asset-organize \
+  --report tmp/unsorted-media-intake-spatial.json \
+  --output tmp/unsorted-media-intake-organized.json
+```
+
+This command updates ready candidates with `destination_prefix`, `destination_uri`, and
+`extracted_metadata.asset_organization` values under `IHV/SORTED/<block>/<date>/<source>/<set>/`.
+It refreshes `summary.asset_organization` and the review queue, but it does not copy, tag,
+move, or delete S3 objects.
+
+Once an organized report has ready sorted destinations, plan derivative products for the
+supported source classes:
+
+```bash
+python -m map.ingestion.cli derivative-plan \
+  --report tmp/unsorted-media-intake-organized.json \
+  --output tmp/unsorted-media-intake-derivatives.json
+```
+
+This command writes `derivative_jobs` for COGs, NDVI COGs, thumbnails, frame samples, proxy
+videos, I360 panoramas, and OpenDroneMap outputs where the source asset class supports them.
+Each job records its source prefix, destination prefix, product type, and required processor.
+The command is still non-destructive: it plans derivative work but does not run GDAL, ffmpeg,
+I360 stitching, or OpenDroneMap.
+
+Before registration or processor execution, locate the raw source files, sorted-copy
+destinations, and processed-output targets in one storage report:
+
+```bash
+python -m map.ingestion.cli storage-locations \
+  --report tmp/unsorted-media-intake-derivatives.json \
+  --output tmp/storage-location-report.json
+```
+
+The storage-location report contains `raw_files`, `sorted_locations`, and
+`processed_locations` sections. It is non-destructive and does not upload or copy objects; the
+approved copy/tagging workflow still gates raw source copies, and derivative processors still
+own writing their planned output prefixes.
+
+Register ready report sets into the selected catalog store after review, organization, and
+optional derivative planning:
+
+```bash
+python -m map.ingestion.cli --store-root tmp/map-ingestion stac-register \
+  --report tmp/unsorted-media-intake-derivatives.json \
+  --output tmp/stac-registration-report.json
+```
+
+For live PostGIS/pgSTAC registration, use the same report with the live store backend:
+
+```bash
+python -m map.ingestion.cli --store-kind live stac-register \
+  --report /var/lib/map-ingestion/reports/unsorted-media-intake-derivatives.json \
+  --output /var/lib/map-ingestion/reports/stac-registration-report.json
+```
+
+The registrar skips non-ready sets, converts ready sets into validated dataset records, carries
+capture geometry, route IDs, and planned derivative job metadata forward, then reuses the
+existing catalog writer. With `--store-kind live`, that writer upserts the dataset, spatial
+tables, STAC collections, and STAC items through PostGIS/pgSTAC.
+
+After registration, apply the publish decision for the report. The default mode marks the
+registered dataset IDs as `published`, refreshes their STAC items, and makes them visible to
+frontend searches that include published data:
+
+```bash
+python -m map.ingestion.cli --store-root tmp/map-ingestion publish-report \
+  --report tmp/stac-registration-report.json \
+  --output tmp/publish-report.json
+```
+
+When frontend features are not ready for a dataset class yet, keep the same registered records
+catalog-only and record the decision in catalog audit history:
+
+```bash
+python -m map.ingestion.cli --store-kind live publish-report \
+  --report /var/lib/map-ingestion/reports/stac-registration-report.json \
+  --catalog-only \
+  --output /var/lib/map-ingestion/reports/publish-report.json
+```
+
+The publish report defaults to `registered_dataset_ids` from the registration report. Use
+`--dataset-id` one or more times to publish or retain a smaller subset.
+
+The Dagster UI can launch `operator_review_unsorted_intake` or
+`map_ingestion_01_unsorted_intake` without pasting a run-config YAML block; both assets ship
+with defaults for every config field. The run page also shows a readable preview in
+materialization metadata, so you can inspect the summary and a few sample sets without opening
+the JSON file.
 
 ### Running The Validation Reports In Dagster
 
-Use `map_validation_reports_job` for the current operator-facing validation path. It is safe to
-launch from the Dagster UI because it only scans S3, writes JSON reports to the Dagster PVC, and
-writes sorted validation records to a report-local catalog. It does not copy, tag, move, or
-delete S3 media.
+Use `standalone_validation_reports_job` for the current operator-facing validation path. It is
+safe to launch from the Dagster UI because it only scans S3, writes JSON reports to the Dagster
+PVC, and writes sorted validation records to a report-local catalog. It does not copy, tag,
+move, or delete S3 media.
 
 1. Open Dagster from [Quick Access](#quick-access):
    [http://127.0.0.1:13000](http://127.0.0.1:13000).
 2. In the left navigation, open **Jobs**.
-3. Select `map_validation_reports_job`.
+3. Select `standalone_validation_reports_job`.
 4. Click **Launchpad**.
 5. Leave the generated config unchanged for the full validation run, or edit only these fields
    for a bounded run:
-   - `ops.map_unsorted_media_intake.config.max_sets`
-   - `ops.map_register_sorted_media_scan.config.max_sets`
-   - `ops.map_unsorted_media_intake.config.parse_sidecar_content`
+   - `ops.operator_review_unsorted_intake.config.max_sets`
+   - `ops.standalone_sorted_media_registration.config.max_sets`
+   - `ops.operator_review_unsorted_intake.config.parse_sidecar_content`
+   - `ops.operator_review_unsorted_intake.config.record_extractor_outputs`
+   - `ops.operator_review_unsorted_intake.config.extractor_local_root`
+   - `ops.standalone_sorted_media_metadata_report.config.record_extractor_outputs`
+   - `ops.standalone_sorted_media_metadata_report.config.extractor_local_root`
 6. Click **Launch Run**.
 7. Open the run, then inspect the materialization metadata:
-   - `map_validation_reports_summary` has the combined report summary.
-   - `map_unsorted_media_intake` has the unsorted dry-run `output_path`, JSON summary, and
-     readable preview.
-   - `map_sorted_media_metadata_report` has the sorted metadata `output_path`, JSON summary,
+   - `standalone_validation_reports_summary` has the combined report summary.
+   - `operator_review_unsorted_intake` has the unsorted dry-run `output_path`, JSON summary,
      and readable preview.
-   - `map_register_sorted_media_scan` has the report-local catalog root and sorted registration
-     counts.
+   - `standalone_sorted_media_metadata_report` has the sorted metadata `output_path`, JSON
+     summary, and readable preview.
+   - `standalone_sorted_media_registration` has the report-local catalog root and sorted
+     registration counts.
 
-Default output locations for `map_validation_reports_job` are:
+Default output locations for `standalone_validation_reports_job` are:
 
 - `/var/lib/map-ingestion/reports/sorted-media-metadata-report-full.json`
 - `/var/lib/map-ingestion/reports/unsorted-media-intake-full.json`
 - `/var/lib/map-ingestion/reports/sorted-validation-catalog/`
 
-The full unsorted validation report enables sidecar parsing and GIS block assignment by
-default. Embedded media GPS extraction remains disabled by default because it downloads and
-parses sampled media objects; enable it only for bounded validation runs until runtime costs
-are known.
+The full unsorted validation report enables sidecar parsing, GIS block assignment, and one
+sampled embedded GPS media file for sets that still have no sidecar GPS points. Embedded media
+GPS extraction is capped by `MAP_VALIDATION_UNSORTED_MAX_EMBEDDED_GPS_SETS=12` for
+interactive review refreshes; set that cap to `0` only for a deliberate full embedded-GPS
+pass.
+
+### Running The Cluster Smoke Job In Dagster
+
+Use `standalone_cluster_smoke_job` for a bounded, non-destructive in-cluster validation run
+before broader operator runs. The job samples unsorted uploads, writes a smoke review table,
+registers one sorted-media set into a report-local smoke catalog, and runs the production
+review-actions workflow with copy/tagging enabled in dry-run mode only. It does not execute S3
+copies, tags, moves, deletes, or live PostGIS/pgSTAC writes.
+
+Default smoke limits are intentionally small:
+
+- `MAP_CLUSTER_SMOKE_UNSORTED_MAX_SETS=25`
+- `MAP_CLUSTER_SMOKE_SORTED_REGISTRATION_MAX_SETS=1`
+- `MAP_CLUSTER_SMOKE_APPROVAL_READY_SET_LIMIT=3`
+- `MAP_CLUSTER_SMOKE_MAX_COPY_OPERATIONS=10`
+
+Default smoke outputs are:
+
+- `/var/lib/map-ingestion/reports/cluster-smoke-unsorted-intake.json`
+- `/var/lib/map-ingestion/reports/cluster-smoke-unsorted-review-table.{md,csv,json}`
+- `/var/lib/map-ingestion/reports/cluster-smoke-sorted-catalog/`
+- `/var/lib/map-ingestion/reports/cluster-smoke-sorting-approval.json`
+- `/var/lib/map-ingestion/reports/cluster-smoke-sorting-copy-report.json`
+
+### Running The Production Reports Job In Dagster
+
+Use `map_ingestion_production_pipeline_job` after review inputs are ready and you want the
+report chain to proceed through catalog registration and publish decisions. The job materializes
+the ordered production pipeline assets listed below. It does not execute S3 copy/tagging or
+derivative processors.
+
+Production pipeline sequence in the Dagster asset graph:
+
+0. `map_ingestion_00_start_here`: operator guide for production vs standalone jobs; the
+   production job selects this guide and makes stage 1 depend on it so the asset graph has an
+   explicit start node.
+1. `map_ingestion_01_unsorted_intake`: use the unsorted intake report as production input.
+2. `map_ingestion_02_spatial_classification`: assign blocks, routes, and spatial records.
+3. `map_ingestion_03_asset_organization`: write canonical sorted-layout destinations.
+4. `map_ingestion_04_derivative_planning`: plan derivative products.
+5. `map_ingestion_05_storage_locations`: locate raw, sorted-copy, and processed paths.
+6. `map_ingestion_06_stac_registration`: register ready sets in the selected catalog.
+7. `map_ingestion_07_publish_decision`: publish registered datasets or record catalog-only
+   decisions.
+8. `map_ingestion_08_pipeline_summary`: summarize the stage outputs and report paths.
+
+The default config is intentionally conservative:
+
+- `store_kind=local`
+- `catalog_only=true`
+- `max_register_sets=0`
+
+For live catalog writes, launch the same job with
+`ops.map_ingestion_06_stac_registration.config.store_kind=live`. To make successfully
+registered datasets visible as `published`, set
+`ops.map_ingestion_07_publish_decision.config.catalog_only=false`; otherwise the job records
+catalog-only audit events and leaves dataset states unchanged.
+
+Default production report outputs are:
+
+- `/var/lib/map-ingestion/reports/production-unsorted-intake.json`
+- `/var/lib/map-ingestion/reports/production-unsorted-spatial.json`
+- `/var/lib/map-ingestion/reports/production-unsorted-organized.json`
+- `/var/lib/map-ingestion/reports/production-unsorted-derivatives.json`
+- `/var/lib/map-ingestion/reports/production-storage-locations.json`
+- `/var/lib/map-ingestion/reports/production-stac-registration.json`
+- `/var/lib/map-ingestion/reports/production-publish-report.json`
 
 ### Sorting Approval And Rollback Manifests
 
@@ -323,14 +550,15 @@ Use the unsorted validation report as the source of truth for any future copy/ta
 approval workflow is intentionally separate from the scanner:
 
 1. Regenerate `/var/lib/map-ingestion/reports/unsorted-media-intake-full.json` with
-   `map_validation_reports_job`.
+   `standalone_validation_reports_job`, then use `spatial-classify` and `asset-organize` when the
+   report needs post-processing before approval.
 2. Review `summary`, `review_queue`, `extracted_metadata.spatial_assignment`, and
    `extracted_metadata.capture_geometry` for every proposed ready set.
 3. Generate an approval manifest and rollback manifest:
 
    ```bash
    python -m map.ingestion.cli sorting-approval-plan \
-     --report /var/lib/map-ingestion/reports/unsorted-media-intake-full.json \
+     --report /var/lib/map-ingestion/reports/unsorted-media-intake-organized.json \
      --output /var/lib/map-ingestion/reports/sorting-approval-manifest.json \
      --rollback-output /var/lib/map-ingestion/reports/sorting-rollback-manifest.json
    ```
@@ -345,7 +573,7 @@ approval workflow is intentionally separate from the scanner:
 
 ### Review Table Artifacts
 
-`map_unsorted_media_review_table` turns the full unsorted intake report into compact
+`operator_review_table` turns the full unsorted intake report into compact
 operator-facing artifacts plus an editable decision sheet:
 
 - Markdown: `/var/lib/map-ingestion/reports/unsorted-media-review-table.md`
@@ -359,8 +587,8 @@ the editable sheet. The table includes priority, set path, asset class, sorting 
 review categories, block evidence, GPS point count, geometry source, proposed destination, and
 review reasons.
 
-Use `map_unsorted_media_review_table_job` when you want to refresh only the unsorted intake
-report and its review table from the Dagster UI. `map_validation_reports_job` also writes the
+Use `operator_review_table_job` when you want to refresh only the unsorted intake
+report and its review table from the Dagster UI. `standalone_validation_reports_job` also writes the
 same review-table artifacts as part of the broader validation flow.
 
 Review-table and validation runs parse GPS sidecars with a 4 MB default cap
@@ -385,7 +613,7 @@ review rows plus editable columns:
 Refreshing the review-table job preserves existing decision values by `set_id`, so edits are
 not discarded when the read-only report columns are regenerated.
 
-`map_unsorted_media_review_actions_job` imports the editable sheet by default, then writes
+`operator_review_actions_job` imports the editable sheet by default, then writes
 approval, rollback, and copy reports to the report PVC. The Dagster Launchpad still provides
 override fields for small manual adjustments:
 
@@ -412,22 +640,29 @@ source files, including shared sidecars, into each block-specific destination.
 
 The Dagster UI intentionally exposes a small operator surface:
 
-- `map_unsorted_media_review_table_job`: refresh the unsorted dry-run report and Markdown/CSV
+- `operator_review_table_job`: refresh the unsorted dry-run report and Markdown/CSV
   /JSON review-table artifacts.
-- `map_unsorted_media_review_actions_job`: approve, reject, override block assignments, and
+- `operator_review_actions_job`: approve, reject, override block assignments, and
   optionally trigger guarded copy/tagging from the review artifacts.
-- `map_validation_reports_job`: refresh the full sorted and unsorted validation reports,
+- `standalone_validation_reports_job`: refresh the full sorted and unsorted validation reports,
   report-local sorted catalog, review-table artifacts, and combined summary.
-- `map_sorted_media_metadata_report_job`: refresh only the sorted file-level metadata report.
+- `standalone_cluster_smoke_job`: run a bounded non-destructive cluster smoke pass across
+  unsorted intake, review-table generation, local sorted registration, and copy/tagging
+  dry-run reporting.
+- `map_ingestion_production_pipeline_job`: run the ordered production asset sequence from
+  unsorted intake through publish decision and final summary.
+- `standalone_sorted_media_metadata_report_job`: refresh only the sorted file-level metadata
+  report.
 
 In the asset catalog, the same surfaces are split into explicit groups so `default` does not
 look like a safe all-purpose launch point:
 
-- `unsorted_review`: unsorted intake plus the review-table artifact.
-- `review_actions`: approval/rejection/block-override forms and guarded copy/tagging trigger.
-- `sorted_metadata`: sorted file-level metadata report.
-- `sorted_registration`: sorted-media catalog registration.
-- `validation_reports`: combined validation summary.
+- `operator_guide`: start-here guide with the job-choice table.
+- `operator_review`: standalone unsorted intake, review table, and guarded review actions.
+- `standalone_sorted_media`: sorted file-level metadata and sorted-media registration.
+- `standalone_validation`: combined validation summary.
+- `standalone_smoke`: bounded cluster smoke summary.
+- `production_pipeline`: numbered production pipeline stages.
 
 ```bash
 python -m map.ingestion.cli metadata-report \
@@ -466,9 +701,9 @@ The current cluster report is
 as first-class records and links media to available sidecars. Keep `parse_sidecar_content`
 false for a complete inventory-only run; set it true only when sidecar body parsing is needed.
 
-The Dagster UI can launch `map_sorted_media_metadata_report` without pasting a run-config YAML
-block; the asset now ships with defaults for every config field, and the run page shows a
-readable preview in materialization metadata.
+The Dagster UI can launch `standalone_sorted_media_metadata_report` without pasting a
+run-config YAML block; the asset now ships with defaults for every config field, and the run
+page shows a readable preview in materialization metadata.
 
 The in-cluster Dagster webserver and daemon scaffold is [k8s/dagster.yaml](k8s/dagster.yaml).
 Build the packaged Dagster runtime image whenever extractor dependencies change:
@@ -486,14 +721,18 @@ apply the service:
 
 ```bash
 kubectl -n ihv-cenic create configmap map-dagster-ingestion-code \
-  --from-file=map/ingestion --dry-run=client -o yaml | kubectl apply -f -
+  --from-file=map/ingestion --dry-run=client -o yaml | kubectl apply --server-side --force-conflicts -f -
 kubectl -n ihv-cenic create configmap map-dagster-scripts \
   --from-file=scripts/__init__.py --from-file=scripts/json_helpers.py \
-  --dry-run=client -o yaml | kubectl apply -f -
+  --dry-run=client -o yaml | kubectl apply --server-side --force-conflicts -f -
+kubectl -n ihv-cenic create configmap map-dagster-ihv-shared \
+  --from-file=mcp/src/ihv --dry-run=client -o yaml | kubectl apply --server-side --force-conflicts -f -
+kubectl -n ihv-cenic create configmap map-dagster-gis-scripts \
+  --from-file=GIS/scripts --dry-run=client -o yaml | kubectl apply --server-side --force-conflicts -f -
 kubectl -n ihv-cenic create configmap map-dagster-ihv-sorter \
-  --from-file=scripts/ihv_sorter --dry-run=client -o yaml | kubectl apply -f -
+  --from-file=scripts/ihv_sorter --dry-run=client -o yaml | kubectl apply --server-side --force-conflicts -f -
 kubectl -n ihv-cenic create configmap map-dagster-fixtures \
-  --from-file=map/fixtures/datasets --dry-run=client -o yaml | kubectl apply -f -
+  --from-file=map/fixtures/datasets --dry-run=client -o yaml | kubectl apply --server-side --force-conflicts -f -
 kubectl -n ihv-cenic apply -f map/k8s/dagster.yaml
 kubectl -n ihv-cenic rollout status deploy/map-dagster-webserver
 kubectl -n ihv-cenic rollout status deploy/map-dagster-daemon
@@ -528,7 +767,7 @@ Earlier RWO block-backed claims could leave the daemon or webserver stranded beh
 attachments after node or restart failures, and SQLite on shared storage could leave Dagster in
 disk sleep before binding port 3000. [k8s/dagster-restart.yaml](k8s/dagster-restart.yaml) still
 uses a safe restart sequence: scale both deployments down, wait for their pods to disappear,
-wait through a detach grace period for older retained claims, then start the webserver before
+wait through a detach grace period for report-storage volumes, then start the webserver before
 the daemon. Do not use a blind `kubectl rollout restart` across both deployments for routine
 maintenance.
 
@@ -536,9 +775,9 @@ If you need to inspect Dagster definitions from inside a pod, use
 `/opt/map-dagster-venv/bin/python` rather than system `python`.
 
 The original `map-dagster-data`, intermediate `map-dagster-data-v2`, and stale
-`map-dagster-data-v3` claims are intentionally retained in the live namespace after June 10,
-2026 stale-use incidents. Keep bound older claims available for storage-admin recovery or
-one-time data copy-back once the Ceph attachment state is cleared; new Dagster pods should use
+`map-dagster-data-v3` claims were removed from the live namespace on June 15, 2026 after
+important report and Dagster metadata paths were archived under
+`/var/lib/map-ingestion/_legacy-pvc-backup/20260615T221243Z/` on
 `map-dagster-data-v5`.
 
 Use the [Quick Access](#quick-access) LaunchAgent for local Dagster access instead of a manual
@@ -565,9 +804,10 @@ Stop local containers when finished:
 docker compose down
 ```
 
-The Kubernetes scaffold is [k8s/postgis-pgstac.yaml](k8s/postgis-pgstac.yaml). It creates the
+The live Kubernetes stack is [k8s/postgis-pgstac.yaml](k8s/postgis-pgstac.yaml). It creates the
 same database/user in the `ihv-cenic` namespace, stores PostGIS data on a `rook-ceph-block`
-PVC, runs the pgSTAC migration as a Job, and exposes the STAC API through a ClusterIP Service.
+PVC, runs the pgSTAC migration as a Job, and exposes the stac-fastapi/pgSTAC API through the
+`map-stac-api` ClusterIP Service.
 
 ```bash
 kubectl -n ihv-cenic apply -f map/k8s/postgis-pgstac.yaml
@@ -576,6 +816,12 @@ kubectl -n ihv-cenic logs job/map-pgstac-migrate
 
 Use the [Quick Access](#quick-access) LaunchAgent for local STAC API and PostGIS access instead
 of manual long-running `kubectl port-forward` processes.
+
+The live `map-stac-api` service was reconfirmed on June 13, 2026: the service root,
+`/collections`, and the registered
+`/collections/ihv-i360-row-video/items/i360-20260107-h4-vid-022` item all returned HTTP 200
+from inside the cluster. A live `/search` POST with collection, bbox, datetime,
+`ihv:block_id`, `ihv:modality`, and `ihv:processing_state` filters returned the same I360 item.
 
 Dagster sorted-media registration remains report-local by default. To deliberately write live
 catalog records, set the asset config `store_kind: live` or

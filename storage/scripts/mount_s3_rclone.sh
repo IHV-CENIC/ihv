@@ -185,7 +185,7 @@ print_macos_mount_note() {
 mount_import_export_with_rclone() {
 	local prefix_in prefix_out rclone_config src_import src_export
 	local -a common_mount_flags import_volname_flags export_volname_flags
-	local -a import_cache_flags export_cache_flags import_ro_flags
+	local -a import_cache_flags export_cache_flags import_ro_flags macos_metadata_flags
 	local -a mount_import_cmd mount_export_cmd daemon_flags
 
 	: "${MOUNT_ROOT:=$(default_bucket_mount_root)}"
@@ -222,6 +222,12 @@ mount_import_export_with_rclone() {
 		--log-level "${RCLONE_LOG_LEVEL}"
 	)
 
+	macos_metadata_flags=()
+	if [[ "$OSTYPE" == "darwin"* ]]; then
+		# Ignore Finder/macOS metadata writes that S3 cannot persist through a FUSE mount.
+		macos_metadata_flags=(--noapplexattr --noappledouble)
+	fi
+
 	import_volname_flags=()
 	export_volname_flags=()
 	if [[ "$OSTYPE" == "darwin"* ]]; then
@@ -253,6 +259,7 @@ mount_import_export_with_rclone() {
 		"${common_mount_flags[@]}"
 		"${import_cache_flags[@]}"
 		"${import_ro_flags[@]}"
+		"${macos_metadata_flags[@]}"
 		"${import_volname_flags[@]}"
 	)
 
@@ -273,6 +280,7 @@ mount_import_export_with_rclone() {
 		--config "${rclone_config}"
 		"${common_mount_flags[@]}"
 		"${export_cache_flags[@]}"
+		"${macos_metadata_flags[@]}"
 		"${export_volname_flags[@]}"
 	)
 
@@ -297,7 +305,7 @@ mount_import_export_with_rclone() {
 #   1: Mount path creation or the underlying rclone mount failed.
 mount_root_with_rclone() {
 	local rclone_config src
-	local -a root_volname_flags root_mount_cmd
+	local -a root_volname_flags root_mount_cmd macos_metadata_flags
 
 	: "${MOUNT_POINT:=$(default_bucket_mount_root)}"
 
@@ -309,9 +317,12 @@ mount_root_with_rclone() {
 	src="nautilus:${S3_BUCKET%/}"
 
 	root_volname_flags=()
+	macos_metadata_flags=()
 	if [[ "$OSTYPE" == "darwin"* ]]; then
 		: "${MOUNT_VOLNAME:=${S3_BUCKET}}"
 		root_volname_flags=(--volname "${MOUNT_VOLNAME}")
+		# Ignore Finder/macOS metadata writes that S3 cannot persist through a FUSE mount.
+		macos_metadata_flags=(--noapplexattr --noappledouble)
 	fi
 
 	echo "Mounting bucket:" >&2
@@ -326,6 +337,7 @@ mount_root_with_rclone() {
 		--attr-timeout "${RCLONE_ATTR_TIMEOUT}"
 		--poll-interval 0
 		--log-level "${RCLONE_LOG_LEVEL}"
+		"${macos_metadata_flags[@]}"
 		"${root_volname_flags[@]}"
 	)
 

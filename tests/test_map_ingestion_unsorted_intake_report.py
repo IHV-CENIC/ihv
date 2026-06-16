@@ -2,6 +2,10 @@
 
 from __future__ import annotations
 
+import json
+import subprocess
+from pathlib import Path
+
 from map.ingestion.unsorted_intake import (
     UnsortedIntakeOptions,
     build_unsorted_media_intake_report,
@@ -10,6 +14,7 @@ from tests.map_ingestion_unsorted_report_support import (
     I360_KEY,
     M3M_JPG_KEY,
     M3M_NIR_KEY,
+    M3M_SET,
     M3M_SRT_KEY,
     UNSORTED_PREFIX,
     h4_block_polygons,
@@ -166,6 +171,79 @@ def test_build_unsorted_media_intake_report_creates_sorting_candidates() -> None
         "block assignment requires GPS/GIS classification"
         in m3m_set["sorting_candidate"]["reasons"]
     )
+
+
+def test_unsorted_intake_records_extractor_outputs(tmp_path: Path) -> None:
+    """Opt-in unsorted intake records extractor outputs for review evidence."""
+
+    for key in (M3M_NIR_KEY, I360_KEY):
+        local_path = tmp_path / key
+        local_path.parent.mkdir(parents=True, exist_ok=True)
+        local_path.write_text("fixture", encoding="utf-8")
+
+    def fake_runner(command: list[str]) -> subprocess.CompletedProcess[str]:
+        payloads = {
+            "exiftool": [{"SourceFile": command[-1], "Make": "fixture"}],
+            "ffprobe": {"streams": [{"codec_type": "video"}]},
+            "gdalinfo": {"driverShortName": "GTiff"},
+        }
+        return subprocess.CompletedProcess(
+            command,
+            0,
+            stdout=json.dumps(payloads[command[0]]),
+            stderr="",
+        )
+
+    report = build_unsorted_media_intake_report(
+        UnsortedIntakeOptions(
+            record_extractor_outputs=True,
+            extractor_local_root=str(tmp_path),
+        ),
+        object_lister=object_lister([
+            s3_object(M3M_NIR_KEY, size=30, etag="etag-tif"),
+            s3_object(I360_KEY, size=40, etag="etag-video"),
+        ]),
+        extractor_runner=fake_runner,
+        rasterio_reader=lambda path: {"crs": "EPSG:4326", "name": path.name},
+    )
+
+    files = {
+        item["key"]: item
+        for media_set in report["sets"]
+        for item in media_set["files"]
+    }
+    assert [item["tool"] for item in files[M3M_NIR_KEY]["extractor_outputs"]] == [
+        "exiftool",
+        "gdalinfo",
+        "rasterio",
+    ]
+    assert [item["tool"] for item in files[I360_KEY]["extractor_outputs"]] == [
+        "exiftool",
+        "ffprobe",
+    ]
+    summaries = {
+        item["relative_set_path"]: item["extracted_metadata"][
+            "extractor_outputs_summary"
+        ]
+        for item in report["sets"]
+    }
+    assert summaries[M3M_SET] == {
+        "by_status": {"succeeded": 3},
+        "by_tool": {
+            "exiftool": {"succeeded": 1},
+            "gdalinfo": {"succeeded": 1},
+            "rasterio": {"succeeded": 1},
+        },
+        "output_count": 3,
+    }
+    assert summaries["I360/DCIM/Camera01/20260107_120100_022"] == {
+        "by_status": {"succeeded": 2},
+        "by_tool": {
+            "exiftool": {"succeeded": 1},
+            "ffprobe": {"succeeded": 1},
+        },
+        "output_count": 2,
+    }
 
 
 def test_unsorted_intake_assigns_block_from_sidecar_gps() -> None:

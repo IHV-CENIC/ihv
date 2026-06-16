@@ -14,6 +14,8 @@ import math
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
+from GIS.scripts.coordinate_parsing import parse_kml_coordinate_points
+
 
 def polygon_bounds(
     polygon: list[tuple[float, float]],
@@ -68,22 +70,7 @@ def parse_kml_polygons(kml_dir: Path) -> dict[str, list[list[tuple[float, float]
         for elem in tree.iter():
             if not elem.tag.lower().endswith("coordinates"):
                 continue
-            text = (elem.text or "").strip()
-            if not text:
-                continue
-
-            points: list[tuple[float, float]] = []
-            for chunk in text.replace("\n", " ").split():
-                parts = chunk.split(",")
-                if len(parts) < 2:
-                    continue
-                try:
-                    lon = float(parts[0])
-                    lat = float(parts[1])
-                except ValueError:
-                    continue
-                points.append((lon, lat))
-
+            points = parse_kml_coordinate_points(elem.text or "")
             if len(points) >= 3:
                 polygons.append(points)
 

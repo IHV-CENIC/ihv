@@ -43,6 +43,13 @@ S3_ENDPOINT_URL="${S3_ENDPOINT_URL:-https://s3-west.nrp-nautilus.io}"
 MOUNT_POINT="${IHV_MOUNT_POINT:-/Volumes/${S3_BUCKET}}"
 USER_NAME="$(id -un)"
 GROUP_NAME="$(id -gn)"
+MACOS_MOUNT_FLAGS=()
+if [[ "${OSTYPE}" == darwin* ]]; then
+    # Finder and macOS cp may try to preserve com.apple.* extended attributes on copied files.
+    # S3 cannot store those attributes through this mount, so ignore them instead of surfacing
+    # misleading "Operation not permitted" copy errors after the object upload succeeds.
+    MACOS_MOUNT_FLAGS=(--noapplexattr --noappledouble)
+fi
 
 if ! command -v rclone >/dev/null 2>&1; then
     echo "rclone not found. Install with: brew install rclone" >&2
@@ -99,4 +106,5 @@ exec rclone mount \
     --vfs-write-back 5s \
     --dir-cache-time 5m \
     --no-checksum \
+    "${MACOS_MOUNT_FLAGS[@]}" \
     --log-level INFO

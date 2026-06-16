@@ -5,12 +5,10 @@ from __future__ import annotations
 from pathlib import Path
 from types import SimpleNamespace
 
-from dashboard_probe_test_support import (
-    collect_thingsboard_access_inventory,
-    collect_thingsboard_inventory,
-    inventory_fetch_dashboards,
-    render_thingsboard_markdown,
-    summarize_thingsboard_dashboard,
+from dashboard.thingsboard import (
+    thingsboard_inventory,
+    thingsboard_variable_summary,
+    thingsboard_variables,
 )
 
 
@@ -64,7 +62,7 @@ def test_render_thingsboard_markdown_includes_aliases_and_target_titles() -> Non
         ],
     }
 
-    rendered = render_thingsboard_markdown(inventory)
+    rendered = thingsboard_variable_summary.render_markdown(inventory)
 
     assert "# ThingsBoard Variables" in rendered
     assert "- Entity aliases: `Soil Alias`" in rendered
@@ -88,7 +86,7 @@ def test_thingsboard_summary_requires_canonical_title_and_alias_fields() -> None
         }
     }
 
-    canonical_summary = summarize_thingsboard_dashboard(
+    canonical_summary = thingsboard_variable_summary.summarize_dashboard(
         {
             "title": "Sensors Map",
             "configuration": {
@@ -97,7 +95,7 @@ def test_thingsboard_summary_requires_canonical_title_and_alias_fields() -> None
             },
         }
     )
-    name_only_summary = summarize_thingsboard_dashboard(
+    name_only_summary = thingsboard_variable_summary.summarize_dashboard(
         {
             "name": "Name Only Sensors Map",
             "configuration": {
@@ -113,12 +111,12 @@ def test_thingsboard_summary_requires_canonical_title_and_alias_fields() -> None
     assert name_only_summary["referenced_aliases"] == []
 
 
-def test_thingsboard_variables_collect_inventory_uses_shared_dashboard_page_helper() -> None:
-    """Keep the variables probe on the shared ThingsBoard dashboard-page fetch contract."""
-    globals_dict = collect_thingsboard_inventory.__globals__
+def test_thingsboard_variables_collect_inventory_uses_dashboard_page_helper() -> None:
+    """Keep the variables probe on the canonical dashboard-page fetch contract."""
+    globals_dict = thingsboard_variables.collect_inventory.__globals__
     calls: list[dict[str, object]] = []
 
-    def fake_shared_fetch_dashboards(**kwargs: object) -> dict[str, object]:
+    def fake_fetch_dashboards(**kwargs: object) -> dict[str, object]:
         """Stub ThingsBoard dashboard list fetch that records calls."""
         calls.append(dict(kwargs))
         return {
@@ -160,25 +158,28 @@ def test_thingsboard_variables_collect_inventory_uses_shared_dashboard_page_help
             },
         }
 
-    original_shared_fetch_dashboards = globals_dict["shared_fetch_dashboards"]
+    original_fetch_dashboards = globals_dict["fetch_dashboards"]
     original_dashboard_id_from_item = globals_dict["dashboard_id_from_item"]
     original_load_authenticated_session = globals_dict["load_authenticated_session"]
     original_fetch_dashboard = globals_dict["fetch_dashboard"]
 
     try:
-        globals_dict["shared_fetch_dashboards"] = fake_shared_fetch_dashboards
+        globals_dict["fetch_dashboards"] = fake_fetch_dashboards
         globals_dict["dashboard_id_from_item"] = fake_dashboard_id_from_item
         globals_dict["load_authenticated_session"] = fake_load_authenticated_session
         globals_dict["fetch_dashboard"] = fake_fetch_dashboard
 
-        inventory = collect_thingsboard_inventory(Path("dashboard/credentials.yaml"), 25)
+        inventory = thingsboard_variables.collect_inventory(
+            Path("dashboard/credentials.yaml"),
+            25,
+        )
     finally:
-        globals_dict["shared_fetch_dashboards"] = original_shared_fetch_dashboards
+        globals_dict["fetch_dashboards"] = original_fetch_dashboards
         globals_dict["dashboard_id_from_item"] = original_dashboard_id_from_item
         globals_dict["load_authenticated_session"] = original_load_authenticated_session
         globals_dict["fetch_dashboard"] = original_fetch_dashboard
 
-    assert inventory_fetch_dashboards is globals_dict["shared_fetch_dashboards"]
+    assert thingsboard_inventory.fetch_dashboards is globals_dict["fetch_dashboards"]
     assert calls == [
         {
             "base_url": "https://thingsboard.example.invalid",
@@ -193,7 +194,7 @@ def test_thingsboard_variables_collect_inventory_uses_shared_dashboard_page_help
 
 def test_thingsboard_inventory_collect_inventory_normalizes_entity_ids() -> None:
     """Keep the inventory probe on one shared nested-or-flat ThingsBoard ID contract."""
-    globals_dict = collect_thingsboard_access_inventory.__globals__
+    globals_dict = thingsboard_inventory.collect_inventory.__globals__
 
     def fake_load_authenticated_session(_path: Path) -> SimpleNamespace:
         """Stub authenticated session loader returning a test session."""
@@ -232,7 +233,7 @@ def test_thingsboard_inventory_collect_inventory_normalizes_entity_ids() -> None
         globals_dict["fetch_current_user"] = fake_fetch_current_user
         globals_dict["fetch_dashboards"] = fake_fetch_dashboards
 
-        inventory = collect_thingsboard_access_inventory(
+        inventory = thingsboard_inventory.collect_inventory(
             Path("dashboard/credentials.yaml"),
             25,
         )

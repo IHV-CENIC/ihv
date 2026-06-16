@@ -6,11 +6,18 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 from GIS.kmz.add_block_labels_to_kmz import DEFAULT_INPUT, update_kmz
-from GIS.kmz.kmz_label_rendering import (
-    LABEL_FOLDER_NAME,
-    extract_manual_point_overrides,
+from GIS.kmz.kmz_label_placement import extract_manual_point_overrides
+from GIS.kmz.kmz_label_styles import LABEL_STYLE_ID
+from GIS.kmz.kml_tree_helpers import (
+    child_text,
+    find_kml_child_by_name,
+    iter_kml_children,
+    iter_placemarks,
+    placemark_style_url,
+    require_document,
+    visible_name,
 )
-from tests.kmz_test_support import KML_NS, REPO_ROOT, read_kmz_root, write_kmz_doc
+from tests.kmz_test_support import REPO_ROOT, read_kmz_root, write_kmz_doc
 
 SAMPLE_KML = """<?xml version="1.0" encoding="UTF-8"?>
 <kml xmlns="http://www.opengis.net/kml/2.2">
@@ -53,15 +60,14 @@ def test_default_input_tracks_current_canonical_kmz() -> None:
 def test_extract_manual_point_overrides_removes_anchor_placemark() -> None:
     """Manual label anchors should be consumed before regenerated labels are written."""
     root = ET.fromstring(SAMPLE_KML)
-    container = root.find("kml:Document", KML_NS)
-    assert container is not None
+    container = require_document(root)
 
     overrides = extract_manual_point_overrides(container)
 
     assert overrides == {"F": (-121.997, 38.006)}
-    assert not root.findall(
-        ".//kml:Placemark[kml:name='F Label Here']",
-        KML_NS,
+    assert all(
+        visible_name(placemark) != "F Label Here"
+        for placemark in iter_placemarks(root)
     )
 
 
@@ -79,34 +85,23 @@ def test_update_kmz_rebuilds_block_labels_and_consumes_manual_anchor(
 
     root = read_kmz_root(output_path)
 
-    assert not root.findall(
-        ".//kml:Placemark[kml:name='F Label Here']",
-        KML_NS,
+    assert all(
+        visible_name(placemark) != "F Label Here"
+        for placemark in iter_placemarks(root)
     )
 
-    label_folders = root.findall(
-        ".//kml:Folder[kml:name='Block Labels']",
-        KML_NS,
-    )
-    assert len(label_folders) == 1
+    container = require_document(root)
+    folder = find_kml_child_by_name(container, "Folder", "Block Labels")
+    assert folder is not None
+    assert visible_name(folder) == "Block Labels"
 
-    folder = label_folders[0]
-    folder_name = folder.findtext("kml:name", default="", namespaces=KML_NS)
-    assert folder_name == LABEL_FOLDER_NAME
-
-    label_placemarks = folder.findall("kml:Placemark", KML_NS)
+    label_placemarks = list(iter_kml_children(folder, "Placemark"))
     assert len(label_placemarks) == 1
 
     label = label_placemarks[0]
-    assert label.findtext("kml:name", default="", namespaces=KML_NS) == "F"
-    assert label.findtext("kml:styleUrl", default="", namespaces=KML_NS) == (
-        "#BlockLabelStyle50Opaque"
-    )
-    assert label.findtext("kml:description", default="", namespaces=KML_NS) == (
-        "Block label for F"
-    )
-    assert label.findtext(
-        "kml:Point/kml:coordinates",
-        default="",
-        namespaces=KML_NS,
-    ) == "-121.997000000,38.006000000,0"
+    assert visible_name(label) == "F"
+    assert placemark_style_url(label) == f"#{LABEL_STYLE_ID}"
+    assert child_text(label, "description") == "Block label for F"
+    point = next(iter_kml_children(label, "Point"), None)
+    assert point is not None
+    assert child_text(point, "coordinates") == "-121.997000000,38.006000000,0"

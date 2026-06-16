@@ -186,6 +186,9 @@ def _gps_point_count(extracted: Mapping[str, Any]) -> int:
         summary = extracted.get(key)
         if isinstance(summary, Mapping):
             total += int(summary.get("point_count") or 0)
+    capture_geometry = extracted.get("capture_geometry")
+    if isinstance(capture_geometry, Mapping):
+        total += int(capture_geometry.get("point_count") or 0)
     return total
 
 

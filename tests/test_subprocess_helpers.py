@@ -149,6 +149,18 @@ def test_kmz_source_uses_shared_runner_and_extracts_placemarks(tmp_path: Path, m
         </outerBoundaryIs>
       </Polygon>
     </Placemark>
+    <Placemark>
+      <name>Invalid Token Polygon</name>
+      <Polygon>
+        <outerBoundaryIs>
+          <LinearRing>
+            <coordinates>
+              invalid -122.0,38.0,0 still-invalid -122.0,38.1,0
+            </coordinates>
+          </LinearRing>
+        </outerBoundaryIs>
+      </Polygon>
+    </Placemark>
   </Document>
 </kml>
 """,
@@ -158,6 +170,7 @@ def test_kmz_source_uses_shared_runner_and_extracts_placemarks(tmp_path: Path, m
     output_dir.mkdir()
     assert kmz_source.extract_kmz_placemarks(kmz_path, output_dir) == 1
     assert (output_dir / "Block_A.kml").exists()
+    assert not (output_dir / "Invalid_Token_Polygon.kml").exists()
 
 
 def test_check_registry_access_uses_shared_runner(monkeypatch, capsys):

@@ -10,9 +10,8 @@ from GIS.field_capture.analyze_drone_schedule_inputs import (
     classify_style,
     parse_style_color,
 )
-import GIS.field_capture.i360_calibration as i360_calibration
-
-parse_i360_duration_dumps = i360_calibration.parse_i360_duration_dumps
+from GIS.field_capture import i360_calibration
+from GIS.field_capture.i360_calibration import parse_i360_duration_dumps
 
 
 def test_parse_style_color_resolves_style_map_normal_pair() -> None:

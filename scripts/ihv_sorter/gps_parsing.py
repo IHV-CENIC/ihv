@@ -49,7 +49,7 @@ def parse_csv_points_text(
         if not lat_field or not lon_field:
             return []
         for row in reader:
-            point = _coerce_point(row.get(lon_field), row.get(lat_field))
+            point = coerce_gps_point(row.get(lon_field), row.get(lat_field))
             if point is not None:
                 points.append(point)
     except csv.Error:
@@ -67,7 +67,7 @@ def parse_gpx_points_text(text: str) -> list[tuple[float, float]]:
     for element in root.iter():
         if _strip_namespace(element.tag) not in {"trkpt", "wpt", "rtept"}:
             continue
-        point = _coerce_point(element.attrib.get("lon"), element.attrib.get("lat"))
+        point = coerce_gps_point(element.attrib.get("lon"), element.attrib.get("lat"))
         if point is not None:
             points.append(point)
     return points
@@ -132,7 +132,7 @@ def _points_from_decimal_pairs(
     return points
 
 
-def _coerce_point(lon: Any, lat: Any) -> tuple[float, float] | None:
+def coerce_gps_point(lon: Any, lat: Any) -> tuple[float, float] | None:
     """Return a validated ``(lon, lat)`` tuple when both values are numeric."""
     lon_value = _coerce_float(lon)
     lat_value = _coerce_float(lat)
@@ -312,9 +312,13 @@ def aligned_point_indices(point_count: int, file_count: int) -> list[int]:
 
 __all__ = [
     "aligned_point_indices",
+    "coerce_gps_point",
     "evenly_spaced_indices",
     "parse_csv_points",
+    "parse_csv_points_text",
     "parse_gpx_points",
+    "parse_gpx_points_text",
+    "parse_labeled_or_pair_points",
     "parse_points_file",
     "parse_srt_points",
     "sample_points_at_percent_intervals",

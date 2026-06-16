@@ -1,0 +1,177 @@
+"""Tests for optional metadata extractor output recording."""
+
+from __future__ import annotations
+
+import json
+import subprocess
+from pathlib import Path
+from typing import Any
+
+from map.ingestion.extractor_outputs import (
+    ExtractorOutputConfig,
+    build_extractor_output_config,
+    extraction_requirements,
+    extractor_output_summary,
+    extractor_outputs_for_key,
+)
+
+
+def test_build_extractor_output_config_normalizes_local_root(tmp_path: Path) -> None:
+    """Ingestion options should share one extractor-output config builder."""
+
+    def fake_runner(command: list[str]) -> subprocess.CompletedProcess[str]:
+        return subprocess.CompletedProcess(command, 0, stdout="", stderr="")
+
+    def fake_rasterio_reader(path: Path) -> dict[str, Any]:
+        return {"path": path.name}
+
+    config = build_extractor_output_config(
+        enabled=True,
+        local_root=str(tmp_path),
+        max_output_bytes=12,
+        runner=fake_runner,
+        rasterio_reader=fake_rasterio_reader,
+    )
+
+    assert config.enabled is True
+    assert config.local_root == tmp_path
+    assert config.max_output_bytes == 12
+    assert config.runner is fake_runner
+    assert config.rasterio_reader is fake_rasterio_reader
+
+
+def test_extractor_outputs_record_external_and_rasterio_metadata(tmp_path: Path) -> None:
+    """Enabled extractor recording captures ExifTool, ffprobe, GDAL, and Rasterio outputs."""
+
+    tif_key = "IHV_UPLOAD/_sorted_data/BLOCKS/CREEK/2026-01-01/m3m/DJI_001/image.TIF"
+    video_key = "IHV_UPLOAD/_sorted_data/BLOCKS/CREEK/2026-01-01/i360/VID_001/video.insv"
+    for key in (tif_key, video_key):
+        local_path = tmp_path / key
+        local_path.parent.mkdir(parents=True, exist_ok=True)
+        local_path.write_text("fixture", encoding="utf-8")
+
+    commands: list[list[str]] = []
+
+    def fake_runner(command: list[str]) -> subprocess.CompletedProcess[str]:
+        commands.append(command)
+        payloads = {
+            "exiftool": [{"SourceFile": command[-1], "CameraModel": "fixture"}],
+            "ffprobe": {"format": {"duration": "12.3"}, "streams": []},
+            "gdalinfo": {"driverShortName": "GTiff", "size": [10, 20]},
+        }
+        return subprocess.CompletedProcess(
+            command,
+            0,
+            stdout=json.dumps(payloads[command[0]]),
+            stderr="",
+        )
+
+    def fake_rasterio_reader(path: Path) -> dict[str, Any]:
+        return {"crs": "EPSG:4326", "width": 10, "path": path.name}
+
+    config = ExtractorOutputConfig(
+        enabled=True,
+        local_root=tmp_path,
+        runner=fake_runner,
+        rasterio_reader=fake_rasterio_reader,
+    )
+
+    tif_outputs = extractor_outputs_for_key(
+        tif_key,
+        extraction_requirements(".tif", "media"),
+        config,
+    )
+    video_outputs = extractor_outputs_for_key(
+        video_key,
+        extraction_requirements(".insv", "media"),
+        config,
+    )
+
+    outputs = tif_outputs + video_outputs
+    assert [item["tool"] for item in outputs] == [
+        "exiftool",
+        "gdalinfo",
+        "rasterio",
+        "exiftool",
+        "ffprobe",
+    ]
+    assert {item["status"] for item in outputs} == {"succeeded"}
+    assert tif_outputs[0]["stdout"][0]["CameraModel"] == "fixture"
+    assert tif_outputs[1]["stdout"]["driverShortName"] == "GTiff"
+    assert tif_outputs[2]["metadata"]["crs"] == "EPSG:4326"
+    assert video_outputs[1]["stdout"]["format"]["duration"] == "12.3"
+    assert [command[0] for command in commands] == [
+        "exiftool",
+        "gdalinfo",
+        "exiftool",
+        "ffprobe",
+    ]
+    assert extractor_output_summary([{"extractor_outputs": outputs}]) == {
+        "by_status": {"succeeded": 5},
+        "by_tool": {
+            "exiftool": {"succeeded": 2},
+            "ffprobe": {"succeeded": 1},
+            "gdalinfo": {"succeeded": 1},
+            "rasterio": {"succeeded": 1},
+        },
+        "output_count": 5,
+    }
+
+
+def test_extractor_outputs_skip_when_disabled_or_unmounted() -> None:
+    """Recording stays inert by default and reports skipped records without a local root."""
+
+    requirements = extraction_requirements(".jpg", "media")
+    assert extractor_outputs_for_key(
+        "IHV_UPLOAD/_sorted_data/BLOCKS/CREEK/image.JPG",
+        requirements,
+        ExtractorOutputConfig(enabled=False),
+    ) == []
+
+    outputs = extractor_outputs_for_key(
+        "IHV_UPLOAD/_sorted_data/BLOCKS/CREEK/image.JPG",
+        requirements,
+        ExtractorOutputConfig(enabled=True),
+    )
+
+    assert outputs == [
+        {
+            "package": "exiftool",
+            "reason": "extractor_local_root is not configured",
+            "status": "skipped",
+            "tool": "exiftool",
+        }
+    ]
+
+
+def test_extractor_outputs_record_missing_tool_failure(tmp_path: Path) -> None:
+    """Missing extractor binaries should be report data, not report-build crashes."""
+
+    key = "IHV_UPLOAD/_sorted_data/BLOCKS/CREEK/image.JPG"
+    local_path = tmp_path / key
+    local_path.parent.mkdir(parents=True, exist_ok=True)
+    local_path.write_text("fixture", encoding="utf-8")
+
+    def missing_runner(command: list[str]) -> subprocess.CompletedProcess[str]:
+        raise FileNotFoundError(f"missing {command[0]}")
+
+    outputs = extractor_outputs_for_key(
+        key,
+        extraction_requirements(".jpg", "media"),
+        ExtractorOutputConfig(
+            enabled=True,
+            local_root=tmp_path,
+            runner=missing_runner,
+        ),
+    )
+
+    assert outputs == [
+        {
+            "command": ["exiftool", "-json", str(local_path)],
+            "local_path": str(local_path),
+            "package": "exiftool",
+            "reason": "missing exiftool",
+            "status": "failed",
+            "tool": "exiftool",
+        }
+    ]

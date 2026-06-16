@@ -4,22 +4,23 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from device_block_map_test_support import (
-    compare_parse_latlon,
-    enrich_attribute_keys,
-    enrich_fetch_device_attributes,
-    enrich_load_thingsboard_devices,
-    enrich_normalize_eui_hint,
-    enrich_normalize_text,
-    enrich_parse_coordinate_pairs,
-    fetch_device_attributes,
-    load_live_devices,
-    normalize_block,
-    normalize_eui_hint,
-    normalize_text,
-    parse_canonical_coordinates,
-    sync_load_live_devices,
+from dashboard.thingsboard.sync_thingsboard_device_blocks import (
+    load_live_devices as sync_load_live_devices,
 )
+from dashboard.thingsboard.thingsboard_telemetry_keys import load_device_attribute_records
+from GIS.scripts.coordinate_parsing import (
+    parse_canonical_lon_lat_pairs,
+    parse_first_canonical_coordinate_pair,
+)
+from GIS.scripts.enrich_sensor_sheet import (
+    THINGSBOARD_ATTRIBUTE_KEYS as enrich_attribute_keys,
+    load_thingsboard_devices as enrich_load_thingsboard_devices,
+)
+from GIS.scripts.generate_device_block_map import (
+    DEVICE_BLOCK_ATTRIBUTE_KEYS as device_map_attribute_keys,
+    load_live_devices,
+)
+from GIS.scripts.text_normalization import normalize_block, normalize_eui_hint, normalize_text
 
 
 def test_normalize_helpers_trim_values() -> None:
@@ -31,7 +32,7 @@ def test_normalize_helpers_trim_values() -> None:
 
 
 def test_shared_text_helpers_keep_device_map_and_enrichment_aligned() -> None:
-    """Keep the shared text-normalization contract aligned across GIS helper scripts."""
+    """Keep the shared text-normalization contract stable for GIS helper scripts."""
     text_cases: dict[str | None, str] = {
         None: "",
         "  B   North ": "B North",
@@ -40,7 +41,6 @@ def test_shared_text_helpers_keep_device_map_and_enrichment_aligned() -> None:
 
     for raw_value, expected in text_cases.items():
         assert normalize_text(raw_value) == expected
-        assert enrich_normalize_text(raw_value) == expected
 
     eui_cases: dict[str | None, str | None] = {
         None: None,
@@ -50,14 +50,13 @@ def test_shared_text_helpers_keep_device_map_and_enrichment_aligned() -> None:
 
     for raw_hint, expected_hint in eui_cases.items():
         assert normalize_eui_hint(raw_hint) == expected_hint
-        assert enrich_normalize_eui_hint(raw_hint) == expected_hint
 
 
-def test_shared_attribute_fetch_wrappers_keep_key_contracts() -> None:
-    """Keep both attribute-fetch wrappers aligned on the shared telemetry helper."""
+def test_shared_attribute_record_loader_accepts_key_contracts() -> None:
+    """Keep caller-selected attribute keys on the shared telemetry loader."""
     calls: list[dict[str, object]] = []
 
-    def fake_shared_fetch_device_attributes(**kwargs: object) -> dict[str, object]:
+    def fake_fetch_device_attributes(**kwargs: object) -> dict[str, object]:
         """Stub device attribute fetch that records calls and returns sample attributes."""
         calls.append(dict(kwargs))
         return {
@@ -67,54 +66,59 @@ def test_shared_attribute_fetch_wrappers_keep_key_contracts() -> None:
             "latitude": 38.4601,
         }
 
-    device_map_globals = fetch_device_attributes.__globals__
-    enrich_globals = enrich_fetch_device_attributes.__globals__
-    original_device_map = device_map_globals["shared_fetch_device_attributes"]
-    original_enrich = enrich_globals["shared_fetch_device_attributes"]
+    def fake_load_device_info_session(
+        config_path: Path,
+        page_size: int,
+    ) -> dict[str, object]:
+        """Stub device info session loader with one sample ThingsBoard device."""
+        assert config_path == Path("dashboard/thingsboard-credentials.secret.yaml")
+        assert page_size == 50
+        return {
+            "base_url": "https://example.test",
+            "ssl_context": None,
+            "headers": {"X-Authorization": "Bearer test"},
+            "auth_mode": "access-token",
+            "has_refresh_token": False,
+            "device_infos": [{"id": {"id": "device-1"}, "name": "SE01-LS-2"}],
+        }
+
+    loader_globals = load_device_attribute_records.__globals__
+    original_fetch = loader_globals["fetch_device_attributes"]
+    original_session = loader_globals["load_device_info_session"]
 
     try:
-        device_map_globals["shared_fetch_device_attributes"] = (
-            fake_shared_fetch_device_attributes
-        )
-        enrich_globals["shared_fetch_device_attributes"] = (
-            fake_shared_fetch_device_attributes
-        )
+        loader_globals["fetch_device_attributes"] = fake_fetch_device_attributes
+        loader_globals["load_device_info_session"] = fake_load_device_info_session
 
-        device_map_result = fetch_device_attributes(
-            base_url="https://example.test",
-            headers={"X-Authorization": "Bearer test"},
-            ssl_context=None,
-            current_device_id="device-1",
+        device_map_records = load_device_attribute_records(
+            Path("dashboard/thingsboard-credentials.secret.yaml"),
+            50,
+            attribute_keys=device_map_attribute_keys,
         )
-        enrich_result = enrich_fetch_device_attributes(
-            base_url="https://example.test",
-            headers={"X-Authorization": "Bearer test"},
-            ssl_context=None,
-            current_device_id="device-2",
+        enrich_records = load_device_attribute_records(
+            Path("dashboard/thingsboard-credentials.secret.yaml"),
+            50,
+            attribute_keys=enrich_attribute_keys,
         )
     finally:
-        device_map_globals["shared_fetch_device_attributes"] = original_device_map
-        enrich_globals["shared_fetch_device_attributes"] = original_enrich
+        loader_globals["fetch_device_attributes"] = original_fetch
+        loader_globals["load_device_info_session"] = original_session
 
     assert calls[0]["current_device_id"] == "device-1"
-    assert calls[0]["keys"] == ("dev_eui", "application_name", "device_name")
-    assert device_map_result == {
-        "device_name": "SE01-LS-2",
-        "dev_eui": "A8404166AB5C5EFB",
-        "application_name": "soil-sensors",
-    }
+    assert calls[0]["keys"] == device_map_attribute_keys
+    assert device_map_records[0]["attributes"]["application_name"] == "soil-sensors"
 
-    assert calls[1]["current_device_id"] == "device-2"
+    assert calls[1]["current_device_id"] == "device-1"
     assert calls[1]["keys"] == enrich_attribute_keys
-    assert enrich_result["latitude"] == 38.4601
+    assert enrich_records[0]["attributes"]["latitude"] == 38.4601
 
 
-def test_shared_device_info_session_wrappers_keep_loaders_aligned() -> None:
-    """Keep the current ThingsBoard device loaders aligned on shared live-device helpers."""
-    attribute_calls: list[tuple[Path, int]] = []
+def test_device_loader_callers_use_canonical_shared_helpers() -> None:
+    """Keep current ThingsBoard device loaders on the canonical live-device helpers."""
+    attribute_calls: list[tuple[Path, int, tuple[str, ...]]] = []
     session_calls: list[tuple[Path, int]] = []
 
-    def fake_shared_load_device_info_session(
+    def fake_load_device_info_session(
         config_path: Path,
         page_size: int,
     ) -> dict[str, object]:
@@ -132,16 +136,15 @@ def test_shared_device_info_session_wrappers_keep_loaders_aligned() -> None:
             ],
         }
 
-    def fake_shared_load_device_attribute_records(
+    def fake_load_device_attribute_records(
         config_path: Path,
         page_size: int,
         *,
-        load_attributes: object,
+        attribute_keys: tuple[str, ...],
     ) -> list[dict[str, object]]:
         """Stub device attribute records loader that records calls and returns
         sample records."""
-        del load_attributes
-        attribute_calls.append((config_path, page_size))
+        attribute_calls.append((config_path, page_size, attribute_keys))
         return [
             {
                 "device_id": "device-1",
@@ -170,20 +173,16 @@ def test_shared_device_info_session_wrappers_keep_loaders_aligned() -> None:
     device_map_globals = load_live_devices.__globals__
     enrich_globals = enrich_load_thingsboard_devices.__globals__
     sync_globals = sync_load_live_devices.__globals__
-    original_device_map_records = device_map_globals["shared_load_device_attribute_records"]
-    original_enrich_records = enrich_globals["shared_load_device_attribute_records"]
-    original_sync_session = sync_globals["shared_load_device_info_session"]
+    original_device_map_records = device_map_globals["load_device_attribute_records"]
+    original_enrich_records = enrich_globals["load_device_attribute_records"]
+    original_sync_session = sync_globals["load_device_info_session"]
 
     try:
-        device_map_globals["shared_load_device_attribute_records"] = (
-            fake_shared_load_device_attribute_records
+        device_map_globals["load_device_attribute_records"] = (
+            fake_load_device_attribute_records
         )
-        enrich_globals["shared_load_device_attribute_records"] = (
-            fake_shared_load_device_attribute_records
-        )
-        sync_globals["shared_load_device_info_session"] = (
-            fake_shared_load_device_info_session
-        )
+        enrich_globals["load_device_attribute_records"] = fake_load_device_attribute_records
+        sync_globals["load_device_info_session"] = fake_load_device_info_session
 
         config_path = Path("dashboard/thingsboard-credentials.secret.yaml")
         device_map_devices = load_live_devices(config_path, 50)
@@ -195,15 +194,14 @@ def test_shared_device_info_session_wrappers_keep_loaders_aligned() -> None:
             sync_load_live_devices(config_path, 50)
         )
     finally:
-        device_map_globals["shared_load_device_attribute_records"] = (
-            original_device_map_records
-        )
-        enrich_globals["shared_load_device_attribute_records"] = (
-            original_enrich_records
-        )
-        sync_globals["shared_load_device_info_session"] = original_sync_session
+        device_map_globals["load_device_attribute_records"] = original_device_map_records
+        enrich_globals["load_device_attribute_records"] = original_enrich_records
+        sync_globals["load_device_info_session"] = original_sync_session
 
-    assert attribute_calls == [(config_path, 50), (config_path, 50)]
+    assert attribute_calls == [
+        (config_path, 50, device_map_attribute_keys),
+        (config_path, 50, enrich_attribute_keys),
+    ]
     assert session_calls == [(config_path, 50)]
     assert device_map_devices == [
         {
@@ -230,9 +228,9 @@ def test_shared_device_info_session_wrappers_keep_loaders_aligned() -> None:
     ]
 
 
-def test_parse_canonical_coordinates_reads_first_coordinate_pair() -> None:
+def test_parse_first_canonical_coordinate_pair_reads_first_pair() -> None:
     """Extract the first latitude/longitude pair from a mixed sensor string."""
-    assert parse_canonical_coordinates(
+    assert parse_first_canonical_coordinate_pair(
         "Sensor A: lat=38.46017148, lon=-122.890502608 | Sensor B: lat=38.1, lon=-122.2"
     ) == (38.46017148, -122.890502608)
 
@@ -244,13 +242,11 @@ def test_shared_coordinate_parsers_keep_gis_helpers_aligned() -> None:
         "Sensor B: lat=38.1, lon=-122.2"
     )
 
-    assert parse_canonical_coordinates(raw_value) == (38.46017148, -122.890502608)
-    assert enrich_parse_coordinate_pairs(raw_value) == [
-        (-122.890502608, 38.46017148),
-        (-122.2, 38.1),
-    ]
-    assert compare_parse_latlon("lat=38.46017148, lon=-122.890502608") == (
+    assert parse_first_canonical_coordinate_pair(raw_value) == (
         38.46017148,
         -122.890502608,
     )
-    assert compare_parse_latlon("") == (None, None)
+    assert parse_canonical_lon_lat_pairs(raw_value) == [
+        (-122.890502608, 38.46017148),
+        (-122.2, 38.1),
+    ]

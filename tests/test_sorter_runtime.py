@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-import ihv_sorter.runtime as runtime
+from ihv_sorter import runtime
 from ihv_sorter.runtime import (
     default_unsorted_root,
     resolve_exiftool_runtime,

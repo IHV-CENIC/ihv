@@ -12,12 +12,17 @@ from map.ingestion.embedded_gps import (
     embedded_gps_summary as build_embedded_gps_summary,
     media_supports_embedded_gps,
 )
+from map.ingestion.extractor_outputs import (
+    ExtractorOutputConfig,
+    extraction_requirements,
+    extractor_output_summary,
+)
 from map.ingestion.metadata_report_files import (
     TEXT_SIDECAR_EXTENSIONS,
     SidecarLoader,
-    file_role as shared_file_role,
-    filename_metadata,
-    media_kind as shared_media_kind,
+    file_role as base_file_role,
+    media_kind as base_media_kind,
+    scanned_file_record,
 )
 from map.ingestion.unsorted_intake_sidecar_gps import (
     GPS_SIDECAR_EXTENSIONS,
@@ -40,24 +45,21 @@ def file_record(
     max_sidecar_bytes: int,
     parse_sidecar_content: bool,
     sidecar_loader: SidecarLoader,
+    extractor_output_config: ExtractorOutputConfig | None = None,
 ) -> dict[str, Any]:
     """Build the serialized report entry for one unsorted S3 object."""
     extension = Path(item.relative_path).suffix.lower()
     role = file_role(extension)
-    record = {
-        "key": item.key,
-        "uri": f"s3://{bucket}/{item.key}",
-        "relative_path": item.relative_path,
-        "file_name": Path(item.relative_path).name,
-        "extension": extension,
-        "role": role,
-        "media_kind": media_kind(extension),
-        "size": item.size,
-        "last_modified": item.last_modified,
-        "etag": item.etag,
-        "filename_metadata": filename_metadata(Path(item.relative_path).name),
-        "extraction_requirements": _extraction_requirements(extension, role),
-    }
+    requirements = _extraction_requirements(extension, role)
+    record = scanned_file_record(
+        bucket,
+        item,
+        extension=extension,
+        role=role,
+        media_kind_name=media_kind(extension),
+        requirements=requirements,
+        extractor_output_config=extractor_output_config,
+    )
     if role == "sidecar" and extension in GPS_SIDECAR_EXTENSIONS:
         record["sidecar_gps_metadata"] = _sidecar_gps_metadata(
             bucket,
@@ -92,6 +94,12 @@ def required_extractor_packages(files: Sequence[Mapping[str, Any]]) -> list[str]
             if requirement.get("package") != "python"
         }
     )
+
+
+def extractor_outputs_summary(files: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
+    """Aggregate recorded extractor outputs across one grouped media set."""
+
+    return extractor_output_summary(files)
 
 
 def sidecar_gps_summary(files: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
@@ -248,69 +256,7 @@ def date_from_filename_metadata(metadata: Mapping[str, Any]) -> str | None:
 
 def _extraction_requirements(extension: str, role: str) -> list[dict[str, str]]:
     """List the planned metadata extraction steps needed for a file type."""
-    requirements: list[dict[str, str]] = []
-    if extension in {".dng", ".jpeg", ".jpg"}:
-        requirements.append(
-            _extraction_requirement(
-                "exiftool",
-                "exiftool",
-                "image EXIF/XMP metadata, capture time, GPS, camera model",
-            )
-        )
-    if role == "media" and extension in {".insv", ".lrf", ".mov", ".mp4"}:
-        requirements.extend(
-            [
-                _extraction_requirement(
-                    "exiftool",
-                    "exiftool",
-                    "video container tags, capture time, GPS, camera model",
-                ),
-                _extraction_requirement(
-                    "ffprobe",
-                    "ffmpeg",
-                    "video streams, duration, frame rate, codec, dimensions",
-                ),
-            ]
-        )
-    if extension in {".tif", ".tiff"}:
-        requirements.extend(
-            [
-                _extraction_requirement(
-                    "exiftool",
-                    "exiftool",
-                    "TIFF tags, camera metadata, capture time",
-                ),
-                _extraction_requirement(
-                    "gdalinfo",
-                    "gdal",
-                    "raster CRS, transform, bounds, band count, nodata",
-                ),
-                _extraction_requirement(
-                    "rasterio",
-                    "rasterio",
-                    "raster profile, bounds, band metadata, masks",
-                ),
-            ]
-        )
-    if role == "sidecar" and extension in GPS_SIDECAR_EXTENSIONS:
-        requirements.append(
-            _extraction_requirement(
-                "sidecar_parser",
-                "python",
-                "GPS/timing hints from SRT, GPX, CSV, MRK, NAV, or OBS text",
-            )
-        )
-    return requirements
-
-
-def _extraction_requirement(tool: str, package: str, reason: str) -> dict[str, str]:
-    """Build one planned extraction-requirement record."""
-    return {
-        "tool": tool,
-        "package": package,
-        "status": "planned",
-        "reason": reason,
-    }
+    return extraction_requirements(extension, role)
 
 
 def _sidecar_gps_metadata(
@@ -372,7 +318,7 @@ def file_role(extension: str) -> str:
     """Classify an extension as media, sidecar, or other."""
     if extension.lower() == ".lrv":
         return "sidecar"
-    return shared_file_role(
+    return base_file_role(
         extension,
         extra_media_extensions=UNSORTED_MEDIA_EXTENSIONS,
         extra_sidecar_extensions=UNSORTED_SIDECAR_EXTENSIONS,
@@ -383,7 +329,7 @@ def media_kind(extension: str) -> str:
     """Map an extension to the broad media kind used in the intake report."""
     if extension.lower() == ".lrv":
         return "sidecar"
-    return shared_media_kind(
+    return base_media_kind(
         extension,
         extra_video_extensions=UNSORTED_MEDIA_EXTENSIONS,
     )

@@ -2,10 +2,15 @@
 
 from __future__ import annotations
 
-from collections.abc import Collection
+from collections.abc import Collection, Mapping, Sequence
 import re
 from pathlib import Path
 from typing import Any, Callable
+
+from map.ingestion.extractor_outputs import (
+    ExtractorOutputConfig,
+    extractor_outputs_for_key,
+)
 
 MEDIA_EXTENSIONS = {
     ".dng",
@@ -38,6 +43,43 @@ MS_BAND_RE = re.compile(r"_MS_(?P<band>G|R|RE|NIR)(?:_|\.|$)", re.IGNORECASE)
 CAMERA_SUFFIX_RE = re.compile(r"_(?P<camera>[DF])(?:_|\.|$)", re.IGNORECASE)
 
 SidecarLoader = Callable[[str, str, str | None, int], str | None]
+
+
+def scanned_file_record(
+    bucket: str,
+    item: Any,
+    *,
+    extension: str,
+    role: str,
+    media_kind_name: str,
+    requirements: Sequence[Mapping[str, Any]],
+    extractor_output_config: ExtractorOutputConfig | None = None,
+) -> dict[str, Any]:
+    """Build the common metadata report fields for one scanned object."""
+
+    relative_path = str(item.relative_path)
+    record = {
+        "key": item.key,
+        "uri": f"s3://{bucket}/{item.key}",
+        "relative_path": relative_path,
+        "file_name": Path(relative_path).name,
+        "extension": extension,
+        "role": role,
+        "media_kind": media_kind_name,
+        "size": item.size,
+        "last_modified": item.last_modified,
+        "etag": item.etag,
+        "filename_metadata": filename_metadata(Path(relative_path).name),
+        "extraction_requirements": [dict(requirement) for requirement in requirements],
+    }
+    outputs = extractor_outputs_for_key(
+        item.key,
+        requirements,
+        extractor_output_config,
+    )
+    if outputs:
+        record["extractor_outputs"] = outputs
+    return record
 
 
 def sidecars_for_media(

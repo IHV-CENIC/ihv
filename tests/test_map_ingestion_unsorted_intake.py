@@ -5,20 +5,20 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-import map.ingestion.unsorted_intake_metadata as unsorted_intake_metadata_module
-import map.ingestion.unsorted_intake_sets as unsorted_intake_sets_module
 import pytest
 from map.ingestion.cli import main as ingestion_main
 from map.ingestion.dagster_previews import (
     unsorted_media_intake_preview as _unsorted_media_intake_preview,
 )
+from map.ingestion.unsorted_intake_metadata import classification, file_role, media_kind
+from map.ingestion.unsorted_intake_sets import build_sorting_candidate, group_path
 from map.ingestion.unsorted_intake import UnsortedIntakeOptions
 
 
 def test_group_path_collapses_i360_video_into_capture_key() -> None:
     """Group raw I360 video objects by their capture token rather than filename."""
 
-    group = unsorted_intake_sets_module.group_path(
+    group = group_path(
         "I360/DCIM/Camera01/VID_20260107_120100_00_022.insv"
     )
 
@@ -28,7 +28,7 @@ def test_group_path_collapses_i360_video_into_capture_key() -> None:
 def test_group_path_collapses_drone_dcim_files_to_camera_folder() -> None:
     """Group DJI DCIM files by camera folder instead of one set per file."""
 
-    group = unsorted_intake_sets_module.group_path(
+    group = group_path(
         "Mini/2025-12-15/DCIM/DJI_001/DJI_20251214155315_0002_D.LRF"
     )
 
@@ -38,12 +38,12 @@ def test_group_path_collapses_drone_dcim_files_to_camera_folder() -> None:
 def test_unsorted_metadata_classification_keeps_unsorted_only_extensions() -> None:
     """Unsorted intake keeps its extra video and sidecar extensions after helper reuse."""
 
-    assert unsorted_intake_metadata_module.file_role(".lrf") == "media"
-    assert unsorted_intake_metadata_module.media_kind(".lrf") == "video"
-    assert unsorted_intake_metadata_module.file_role(".lrv") == "sidecar"
-    assert unsorted_intake_metadata_module.media_kind(".lrv") == "sidecar"
-    assert unsorted_intake_metadata_module.file_role(".scr") == "sidecar"
-    assert unsorted_intake_metadata_module.file_role(".thm") == "sidecar"
+    assert file_role(".lrf") == "media"
+    assert media_kind(".lrf") == "video"
+    assert file_role(".lrv") == "sidecar"
+    assert media_kind(".lrv") == "sidecar"
+    assert file_role(".scr") == "sidecar"
+    assert file_role(".thm") == "sidecar"
 
 
 @pytest.mark.parametrize(
@@ -70,7 +70,7 @@ def test_unsorted_metadata_classification_preserves_rgb_source_confidence_policy
 ) -> None:
     """Unsorted classification keeps its source-based RGB confidence rules."""
 
-    result = unsorted_intake_metadata_module.classification(
+    result = classification(
         source,
         [{"extension": extension, "file_name": f"sample{extension.upper()}"}],
     )
@@ -83,7 +83,7 @@ def test_unsorted_metadata_classification_preserves_rgb_source_confidence_policy
 def test_build_sorting_candidate_uses_review_segments_when_block_or_date_missing() -> None:
     """Use review path segments and explicit reasons when routing metadata is incomplete."""
 
-    candidate = unsorted_intake_sets_module.build_sorting_candidate(
+    candidate = build_sorting_candidate(
         "ihv-cenic",
         "IHV_UPLOAD/_sorted_data/BLOCKS",
         block_id=None,

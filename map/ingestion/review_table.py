@@ -7,6 +7,8 @@ import json
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
+from scripts.json_helpers import write_json
+
 
 REVIEW_TABLE_COLUMNS = [
     "priority",
@@ -91,10 +93,7 @@ def write_unsorted_review_table_artifacts(
         _review_sheet_rows(table["rows"], _existing_decisions(review_csv_path)),
         REVIEW_SHEET_COLUMNS,
     )
-    json_path.write_text(
-        json.dumps(table, indent=2, sort_keys=True) + "\n",
-        encoding="utf-8",
-    )
+    write_json(json_path, table, create_parents=True, sort_keys=True)
     return {
         "markdown_path": str(markdown_path),
         "csv_path": str(csv_path),

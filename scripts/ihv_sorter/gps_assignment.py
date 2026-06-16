@@ -9,13 +9,13 @@ from __future__ import annotations
 from collections import Counter
 from pathlib import Path
 
-from ihv_sorter import gps_localization as LOCALIZATION
 from ihv_sorter.media_analysis import analyze_localized_media_file
 from ihv_sorter.kml_blocks import (
     blocks_for_point,
     nearest_block_across_points,
     nearest_block_for_point,
 )
+from ihv_sorter.gps_localization import ensure_s3_media_local
 from ihv_sorter.gps_exiftool import (
     VIDEO_EXTS,
     exiftool_points,
@@ -265,5 +265,5 @@ def assign_media_file_to_block(
         media_file,
         s3ctx=s3ctx,
         analyze_local_file=analyze_local_file,
-        ensure_s3_media_local=LOCALIZATION.ensure_s3_media_local,
+        ensure_s3_media_local=ensure_s3_media_local,
     )

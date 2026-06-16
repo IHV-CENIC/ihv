@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any
 
 try:
     from GIS.scripts.direct_script_bootstrap import bootstrap_repo_root
@@ -12,7 +11,7 @@ except ModuleNotFoundError:  # Direct execution from GIS/scripts.
 
 bootstrap_repo_root()
 
-from GIS.scripts.coordinate_parsing import parse_canonical_coordinate_pairs  # noqa: E402
+from GIS.scripts.coordinate_parsing import parse_canonical_lon_lat_pairs  # noqa: E402
 from GIS.scripts.enrich_sensor_sheet_inventory import inventory_base_name  # noqa: E402
 from scripts.ihv_sorter.kml_blocks import (  # noqa: E402
     blocks_for_point,
@@ -23,14 +22,6 @@ from scripts.ihv_sorter.kml_blocks import (  # noqa: E402
 from GIS.scripts.text_normalization import normalize_text  # noqa: E402
 
 
-def parse_coordinate_pairs(value: Any) -> list[tuple[float, float]]:
-    """Parse canonical ``lat=..., lon=...`` strings into ``(lon, lat)`` pairs."""
-    pairs: list[tuple[float, float]] = []
-    for lat_value, lon_value in parse_canonical_coordinate_pairs(value):
-        pairs.append((lon_value, lat_value))
-    return pairs
-
-
 def coordinate_points_from_row(row: dict[str, str]) -> list[tuple[float, float]]:
     """Collect all parsed coordinate pairs present in one sheet row."""
     coordinate_points: list[tuple[float, float]] = []
@@ -38,7 +29,7 @@ def coordinate_points_from_row(row: dict[str, str]) -> list[tuple[float, float]]
         "Thingsboard coords",
         "kmz coords",
     ):
-        coordinate_points.extend(parse_coordinate_pairs(row.get(field)))
+        coordinate_points.extend(parse_canonical_lon_lat_pairs(row.get(field)))
     return coordinate_points
 
 
@@ -128,7 +119,7 @@ def nearest_block_for_field(
     block_bounds: dict[str, list[tuple[float, float, float, float]]],
 ) -> str:
     """Return a nearest-block suggestion using coordinates from one specific field."""
-    coordinate_points = parse_coordinate_pairs(row.get(field))
+    coordinate_points = parse_canonical_lon_lat_pairs(row.get(field))
     return nearest_block_for_points(
         coordinate_points,
         block_polygons=block_polygons,

@@ -1,0 +1,168 @@
+"""Tests for derivative-generation planning reports."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import pytest
+
+from map.ingestion.cli import main as ingestion_main
+from map.ingestion.derivative_generator import plan_derivatives_for_report
+
+
+def test_derivative_plan_covers_supported_media_products() -> None:
+    """Ready organized sets produce deterministic derivative job plans."""
+
+    report = plan_derivatives_for_report(_organized_report())
+    jobs_by_product = {
+        (job["set_id"], job["product_name"]): job for job in report["derivative_jobs"]
+    }
+
+    assert report["summary"]["derivative_generation"] == {
+        "by_product_type": {
+            "cog": 1,
+            "frame_samples": 1,
+            "ndvi_cog": 1,
+            "odm_outputs": 1,
+            "panorama": 1,
+            "proxy_video": 1,
+            "thumbnail": 2,
+        },
+        "by_required_tool": {
+            "ffmpeg": 4,
+            "gdal": 2,
+            "i360_stitcher": 1,
+            "opendronemap": 1,
+        },
+        "by_skip_reason": {"sorting_candidate_not_ready": 1},
+        "planned_product_count": 8,
+        "planned_set_count": 2,
+        "set_count": 3,
+        "skipped_set_count": 1,
+    }
+    assert jobs_by_product[("m3m-2026-03-25-dji-001", "cog")][
+        "destination_prefix"
+    ] == (
+        "IHV/SORTED/H4/2026-03-25/m3m/DJI_202603251450_001/derivatives/cog/"
+    )
+    assert jobs_by_product[("i360-2026-01-07-vid-022", "panorama")][
+        "required_tool"
+    ] == "i360_stitcher"
+    assert report["sets"][0]["extracted_metadata"]["derivative_generation"][
+        "planned_product_count"
+    ] == 4
+
+
+def test_cli_derivative_plan_writes_report(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture,
+) -> None:
+    """The CLI writes a derivative-generation report without executing jobs."""
+
+    report_path = tmp_path / "organized.json"
+    output_path = tmp_path / "derivatives.json"
+    report_path.write_text(json.dumps(_organized_report()), encoding="utf-8")
+
+    assert (
+        ingestion_main([
+            "derivative-plan",
+            "--report",
+            str(report_path),
+            "--output",
+            str(output_path),
+        ])
+        == 0
+    )
+
+    response = json.loads(capsys.readouterr().out)
+    report = json.loads(output_path.read_text(encoding="utf-8"))
+    assert response["output"] == str(output_path)
+    assert response["summary"]["derivative_generation"]["planned_product_count"] == 8
+    assert report["derivative_jobs"][0]["status"] == "planned"
+
+
+def _organized_report() -> dict[str, object]:
+    return {
+        "schema_version": 1,
+        "source": {
+            "bucket": "ihv-cenic",
+            "prefix": "IHV_UPLOAD/_unsorted",
+            "uri": "s3://ihv-cenic/IHV_UPLOAD/_unsorted/",
+        },
+        "summary": {"set_count": 3},
+        "sets": [
+            {
+                "set_id": "m3m-2026-03-25-dji-001",
+                "relative_set_path": "M3M/DJI_202603251450_001",
+                "classification": {
+                    "asset_class": "drone_multispectral",
+                    "confidence": "high",
+                    "modality": "multispectral",
+                    "reasons": [],
+                },
+                "sorting_candidate": {
+                    "block_id": "H4",
+                    "capture_date": "2026-03-25",
+                    "destination_prefix": (
+                        "IHV/SORTED/H4/2026-03-25/m3m/DJI_202603251450_001/"
+                    ),
+                    "destination_uri": (
+                        "s3://ihv-cenic/IHV/SORTED/H4/2026-03-25/m3m/"
+                        "DJI_202603251450_001/"
+                    ),
+                    "set_name": "DJI_202603251450_001",
+                    "source": "m3m",
+                    "status": "ready",
+                },
+                "extracted_metadata": {
+                    "asset_organization": {
+                        "destination_prefix": (
+                            "IHV/SORTED/H4/2026-03-25/m3m/DJI_202603251450_001/"
+                        ),
+                        "layout": "IHV/SORTED",
+                    },
+                },
+            },
+            {
+                "set_id": "i360-2026-01-07-vid-022",
+                "relative_set_path": "I360/DCIM/Camera01/20260107_120100_022",
+                "classification": {
+                    "asset_class": "i360_row_video",
+                    "confidence": "high",
+                    "modality": "i360",
+                    "reasons": [],
+                },
+                "sorting_candidate": {
+                    "block_id": "H4",
+                    "capture_date": "2026-01-07",
+                    "destination_prefix": (
+                        "IHV/SORTED/H4/2026-01-07/i360/20260107_120100_022/"
+                    ),
+                    "destination_uri": (
+                        "s3://ihv-cenic/IHV/SORTED/H4/2026-01-07/i360/"
+                        "20260107_120100_022/"
+                    ),
+                    "set_name": "20260107_120100_022",
+                    "source": "i360",
+                    "status": "ready",
+                },
+                "extracted_metadata": {},
+            },
+            {
+                "set_id": "unknown-2026-01-08",
+                "relative_set_path": "UNKNOWN/20260108",
+                "classification": {
+                    "asset_class": "drone_rgb_image",
+                    "confidence": "needs_review",
+                    "modality": "rgb",
+                    "reasons": [],
+                },
+                "sorting_candidate": {
+                    "reasons": ["block assignment requires GPS/GIS classification"],
+                    "status": "needs_review",
+                },
+                "extracted_metadata": {},
+            },
+        ],
+    }

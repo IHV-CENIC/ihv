@@ -14,14 +14,22 @@ except ModuleNotFoundError:  # Direct execution from GIS/scripts.
 
 bootstrap_repo_root()
 
-from GIS.kmz.kml_tree_helpers import KML_NS  # noqa: E402
+from GIS.kmz.kml_tree_helpers import (  # noqa: E402
+    child_text,
+    iter_kml_descendants,
+    iter_placemarks,
+    visible_name,
+)
 from GIS.kmz.kml_text_helpers import (  # noqa: E402
     clean_fix_value,
     clean_kml_text,
     extract_description_euid,
     extract_fix_quality,
 )
-from GIS.scripts.coordinate_parsing import format_coordinate_pair  # noqa: E402
+from GIS.scripts.coordinate_parsing import (  # noqa: E402
+    format_coordinate_pair,
+    parse_first_kml_coordinate_point,
+)
 from GIS.scripts.enrich_sensor_sheet_inventory import inventory_base_name  # noqa: E402
 from GIS.scripts.se0x_names import (  # noqa: E402
     normalize_kmz_name,
@@ -37,22 +45,6 @@ REFRESHED_HEADERS = {
     "Nearest block (thingsboard)",
     "Nearest block (kmz)",
 }
-
-
-def parse_point_coordinates(value: str) -> tuple[float, float] | None:
-    """Parse a KML point coordinate string into ``(lon, lat)`` form."""
-    chunks = [chunk for chunk in value.replace("\n", " ").split() if chunk]
-    if not chunks:
-        return None
-    parts = chunks[0].split(",")
-    if len(parts) < 2:
-        return None
-    try:
-        lon = float(parts[0])
-        lat = float(parts[1])
-    except ValueError:
-        return None
-    return lon, lat
 
 
 def build_point_placemark(
@@ -88,20 +80,17 @@ def parse_point_placemarks(kml_payload: bytes) -> list[dict[str, Any]]:
     """Parse point placemarks from a KML payload using XML parsing."""
     root = ET.fromstring(kml_payload)
     placemarks: list[dict[str, Any]] = []
-    for placemark in root.findall(".//kml:Placemark", KML_NS):
-        coordinates_text = placemark.findtext(
-            ".//kml:Point/kml:coordinates",
-            default="",
-            namespaces=KML_NS,
-        )
-        coordinates = parse_point_coordinates(coordinates_text)
+    for placemark in iter_placemarks(root):
+        point = next(iter_kml_descendants(placemark, "Point"), None)
+        coordinates_text = child_text(point, "coordinates") if point is not None else ""
+        coordinates = parse_first_kml_coordinate_point(coordinates_text)
         if coordinates is None:
             continue
         lon, lat = coordinates
-        raw_description = placemark.findtext("kml:description", default="", namespaces=KML_NS)
+        raw_description = child_text(placemark, "description")
         placemarks.append(
             build_point_placemark(
-                raw_name=placemark.findtext("kml:name", default="", namespaces=KML_NS),
+                raw_name=visible_name(placemark),
                 raw_description=raw_description,
                 lat=lat,
                 lon=lon,

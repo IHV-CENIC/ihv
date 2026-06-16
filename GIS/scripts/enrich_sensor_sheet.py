@@ -35,10 +35,7 @@ from GIS.scripts.enrich_sensor_sheet_kmz import (
 )
 from GIS.scripts.text_normalization import normalize_text
 from dashboard.thingsboard.thingsboard_telemetry_keys import (
-    fetch_device_attributes as shared_fetch_device_attributes,
-)
-from dashboard.thingsboard.thingsboard_telemetry_keys import (
-    load_device_attribute_records as shared_load_device_attribute_records,
+    load_device_attribute_records,
 )
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -74,23 +71,6 @@ def parse_float(value: Any) -> float | None:
     return None
 
 
-def fetch_device_attributes(
-    *,
-    base_url: str,
-    headers: dict[str, str],
-    ssl_context: Any,
-    current_device_id: str,
-) -> dict[str, Any]:
-    """Fetch the configured ThingsBoard server-scope attributes for one device."""
-    return shared_fetch_device_attributes(
-        base_url=base_url,
-        headers=headers,
-        ssl_context=ssl_context,
-        current_device_id=current_device_id,
-        keys=THINGSBOARD_ATTRIBUTE_KEYS,
-    )
-
-
 def extract_thingsboard_coordinates(attributes: dict[str, Any]) -> str:
     """Format the best available ThingsBoard latitude/longitude attributes."""
     lat = parse_float(attributes.get("latitude"))
@@ -107,10 +87,10 @@ def load_thingsboard_devices(
     """Load live ThingsBoard devices indexed by name and dev-eui."""
     devices_by_name: dict[str, dict[str, str]] = {}
     devices_by_dev_eui: dict[str, dict[str, str]] = {}
-    for record in shared_load_device_attribute_records(
+    for record in load_device_attribute_records(
         config_path,
         page_size,
-        load_attributes=fetch_device_attributes,
+        attribute_keys=THINGSBOARD_ATTRIBUTE_KEYS,
     ):
         current_name = record["device_name"]
         attributes = record["attributes"]

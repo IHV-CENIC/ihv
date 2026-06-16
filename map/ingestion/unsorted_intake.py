@@ -2,12 +2,16 @@
 
 from __future__ import annotations
 
-import json
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 from map.ingestion.embedded_gps import EmbeddedGpsLoader, load_s3_embedded_gps_points
+from map.ingestion.extractor_outputs import (
+    ExtractorRunner,
+    RasterioReader,
+    build_extractor_output_config,
+)
 from map.ingestion.metadata_report import load_s3_text_object
 from map.ingestion.metadata_report_files import SidecarLoader
 from map.ingestion.s3_scanner import (
@@ -15,10 +19,16 @@ from map.ingestion.s3_scanner import (
     SortedMediaObject,
     parse_s3_uri,
 )
-from map.ingestion import unsorted_intake_sets
 from map.ingestion.s3_inventory import list_s3_objects
 from map.ingestion.spatial_assignment import BlockPolygons, parse_kml_polygons
 from map.ingestion.review_queue import build_unsorted_review_queue, review_queue_summary
+from map.ingestion.unsorted_intake_sets import (
+    SetRecordOptions,
+    build_set_records,
+    is_intake_object,
+    summarize_intake_sets,
+)
+from scripts.json_helpers import write_json
 
 DEFAULT_UNSORTED_MEDIA_URI = "s3://ihv-cenic/IHV_UPLOAD/_unsorted/"
 DEFAULT_SORTED_PREFIX = "IHV_UPLOAD/_sorted_data/BLOCKS"
@@ -41,6 +51,9 @@ class UnsortedIntakeOptions:
     max_embedded_gps_sets: int = 0
     max_embedded_gps_media_bytes: int = 0
     embedded_gps_max_points: int = 500
+    record_extractor_outputs: bool = False
+    extractor_local_root: str | None = None
+    max_extractor_output_bytes: int = 64_000
 
 
 def build_unsorted_media_intake_report(
@@ -50,6 +63,8 @@ def build_unsorted_media_intake_report(
     sidecar_loader: SidecarLoader | None = None,
     block_polygons: BlockPolygons | None = None,
     embedded_gps_loader: EmbeddedGpsLoader | None = None,
+    extractor_runner: ExtractorRunner | None = None,
+    rasterio_reader: RasterioReader | None = None,
 ) -> dict[str, Any]:
     """Build an unsorted-media intake manifest from S3 object inventory."""
 
@@ -70,30 +85,39 @@ def build_unsorted_media_intake_report(
             payload=payload,
         )
         for payload in lister(bucket, unsorted_prefix, config.endpoint_url)
-        if unsorted_intake_sets.is_intake_object(payload)
+        if is_intake_object(payload)
     ]
-    sets = unsorted_intake_sets.build_set_records(
+    sets = build_set_records(
         bucket,
         unsorted_prefix,
         objects,
-        sorted_prefix=config.sorted_prefix,
-        sample_limit=config.sample_limit,
-        max_sets=config.max_sets,
-        endpoint_url=config.endpoint_url,
-        max_sidecar_bytes=config.max_sidecar_bytes,
-        parse_sidecar_content=config.parse_sidecar_content,
-        sidecar_loader=sidecar_loader or load_s3_text_object,
-        parse_embedded_gps_content=config.parse_embedded_gps_content,
-        max_embedded_gps_files_per_set=config.max_embedded_gps_files_per_set,
-        max_embedded_gps_sets=config.max_embedded_gps_sets,
-        max_embedded_gps_media_bytes=config.max_embedded_gps_media_bytes,
-        embedded_gps_max_points=config.embedded_gps_max_points,
-        embedded_gps_loader=embedded_gps_loader or load_s3_embedded_gps_points,
-        block_polygons=loaded_block_polygons,
-        boundary_source=boundary_source,
+        options=SetRecordOptions(
+            sorted_prefix=config.sorted_prefix,
+            sample_limit=config.sample_limit,
+            max_sets=config.max_sets,
+            endpoint_url=config.endpoint_url,
+            max_sidecar_bytes=config.max_sidecar_bytes,
+            parse_sidecar_content=config.parse_sidecar_content,
+            sidecar_loader=sidecar_loader or load_s3_text_object,
+            parse_embedded_gps_content=config.parse_embedded_gps_content,
+            max_embedded_gps_files_per_set=config.max_embedded_gps_files_per_set,
+            max_embedded_gps_sets=config.max_embedded_gps_sets,
+            max_embedded_gps_media_bytes=config.max_embedded_gps_media_bytes,
+            embedded_gps_max_points=config.embedded_gps_max_points,
+            embedded_gps_loader=embedded_gps_loader or load_s3_embedded_gps_points,
+            extractor_output_config=build_extractor_output_config(
+                enabled=config.record_extractor_outputs,
+                local_root=config.extractor_local_root,
+                max_output_bytes=config.max_extractor_output_bytes,
+                runner=extractor_runner,
+                rasterio_reader=rasterio_reader,
+            ),
+            block_polygons=loaded_block_polygons,
+            boundary_source=boundary_source,
+        ),
     )
     review_queue = build_unsorted_review_queue(sets)
-    summary = unsorted_intake_sets.summarize_intake_sets(objects, sets)
+    summary = summarize_intake_sets(objects, sets)
     summary["review_queue"] = review_queue_summary(review_queue)
     return {
         "schema_version": 1,
@@ -116,6 +140,5 @@ def write_unsorted_media_intake_report(
 
     path = Path(output_path)
     report = build_unsorted_media_intake_report(options)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    write_json(path, report, create_parents=True, sort_keys=True)
     return path

@@ -98,8 +98,8 @@ spec:
                   token = open(token_path, "r", encoding="utf-8").read().strip()
                   holder = os.environ.get("POD_NAME", "") or "unknown"
                   lease_name = "ihv-s3-to-cephfs-lock"
-                  # Keep the cross-run lease longer than activeDeadlineSeconds so
-                  # manual triggers cannot overlap a long but healthy sync.
+                  # Keep the lease longer than activeDeadlineSeconds for hard pod/node
+                  # failures. Completed sync pods delete the lease in the release sidecar.
                   lease_duration = 90000
 
                   api = (
@@ -402,13 +402,12 @@ spec:
                       print(f"Failed reading sync exit code: {exc}", file=sys.stderr)
                       raise SystemExit(16) from exc
 
-                  if exit_code == 0:
-                      print("Sync exited successfully; leaving lease to expire.")
-                      raise SystemExit(0)
-
                   delete_status, _ = req("DELETE", api)
                   if 200 <= delete_status < 300 or delete_status == 404:
-                      print(f"Deleted lease after sync exit code {exit_code}.")
+                      if exit_code == 0:
+                          print("Deleted lease after successful sync.")
+                      else:
+                          print(f"Deleted lease after sync exit code {exit_code}.")
                       raise SystemExit(0)
 
                   print(

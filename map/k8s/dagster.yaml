@@ -2,16 +2,18 @@
 #
 # Refresh the ConfigMaps from the local repo before applying this manifest:
 #   kubectl -n ihv-cenic create configmap map-dagster-ingestion-code \
-#     --from-file=map/ingestion --dry-run=client -o yaml | kubectl apply -f -
+#     --from-file=map/ingestion --dry-run=client -o yaml | kubectl apply --server-side --force-conflicts -f -
 #   kubectl -n ihv-cenic create configmap map-dagster-scripts \
 #     --from-file=scripts/__init__.py --from-file=scripts/json_helpers.py \
-#     --dry-run=client -o yaml | kubectl apply -f -
+#     --dry-run=client -o yaml | kubectl apply --server-side --force-conflicts -f -
 #   kubectl -n ihv-cenic create configmap map-dagster-ihv-shared \
-#     --from-file=mcp/src/ihv --dry-run=client -o yaml | kubectl apply -f -
+#     --from-file=mcp/src/ihv --dry-run=client -o yaml | kubectl apply --server-side --force-conflicts -f -
+#   kubectl -n ihv-cenic create configmap map-dagster-gis-scripts \
+#     --from-file=GIS/scripts --dry-run=client -o yaml | kubectl apply --server-side --force-conflicts -f -
 #   kubectl -n ihv-cenic create configmap map-dagster-ihv-sorter \
-#     --from-file=scripts/ihv_sorter --dry-run=client -o yaml | kubectl replace -f -
+#     --from-file=scripts/ihv_sorter --dry-run=client -o yaml | kubectl apply --server-side --force-conflicts -f -
 #   kubectl -n ihv-cenic create configmap map-dagster-fixtures \
-#     --from-file=map/fixtures/datasets --dry-run=client -o yaml | kubectl apply -f -
+#     --from-file=map/fixtures/datasets --dry-run=client -o yaml | kubectl apply --server-side --force-conflicts -f -
 # The workspace config is embedded below so the webserver and daemon share the same
 # code-location definition.
 #
@@ -90,6 +92,9 @@ data:
           - name: ihv-shared
             mount_path: /workspace/ihv
             read_only: true
+          - name: gis-scripts
+            mount_path: /workspace/GIS/scripts
+            read_only: true
           - name: ihv-sorter
             mount_path: /workspace/scripts/ihv_sorter
             read_only: true
@@ -113,6 +118,9 @@ data:
           - name: ihv-shared
             config_map:
               name: map-dagster-ihv-shared
+          - name: gis-scripts
+            config_map:
+              name: map-dagster-gis-scripts
           - name: ihv-sorter
             config_map:
               name: map-dagster-ihv-sorter
@@ -299,9 +307,6 @@ spec:
               mountPath: /dagster-home/dagster.yaml
               subPath: dagster.yaml
               readOnly: true
-            - name: dagster-data
-              mountPath: /var/lib/map-ingestion
-              subPath: map-ingestion
             - name: ingestion-code
               mountPath: /workspace/map/ingestion
               readOnly: true
@@ -310,6 +315,9 @@ spec:
               readOnly: true
             - name: ihv-shared
               mountPath: /workspace/ihv
+              readOnly: true
+            - name: gis-scripts
+              mountPath: /workspace/GIS/scripts
               readOnly: true
             - name: ihv-sorter
               mountPath: /workspace/scripts/ihv_sorter
@@ -327,9 +335,6 @@ spec:
         - name: dagster-instance
           configMap:
             name: map-dagster-instance
-        - name: dagster-data
-          persistentVolumeClaim:
-            claimName: map-dagster-data-v5
         - name: ingestion-code
           configMap:
             name: map-dagster-ingestion-code
@@ -339,6 +344,9 @@ spec:
         - name: ihv-shared
           configMap:
             name: map-dagster-ihv-shared
+        - name: gis-scripts
+          configMap:
+            name: map-dagster-gis-scripts
         - name: ihv-sorter
           configMap:
             name: map-dagster-ihv-sorter
@@ -460,6 +468,9 @@ spec:
             - name: ihv-shared
               mountPath: /workspace/ihv
               readOnly: true
+            - name: gis-scripts
+              mountPath: /workspace/GIS/scripts
+              readOnly: true
             - name: ihv-sorter
               mountPath: /workspace/scripts/ihv_sorter
               readOnly: true
@@ -488,6 +499,9 @@ spec:
         - name: ihv-shared
           configMap:
             name: map-dagster-ihv-shared
+        - name: gis-scripts
+          configMap:
+            name: map-dagster-gis-scripts
         - name: ihv-sorter
           configMap:
             name: map-dagster-ihv-sorter

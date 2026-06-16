@@ -11,8 +11,8 @@ import json
 from pathlib import Path
 from typing import Any
 
-from ihv_sorter import reporting as REPORTING_TEXT
 from ihv_sorter.field_extraction import as_dict, text_field
+from ihv_sorter.reporting import build_set_report_lines
 from ihv_sorter.set_reuse import count_reused_set_reports
 
 
@@ -132,7 +132,7 @@ def append_report_set(
         ``None``. The function appends one rendered set block to the plaintext report.
     """
     with report_path.open("a", encoding="utf-8") as handle:
-        handle.write("\n".join(REPORTING_TEXT.build_set_report_lines(set_record)))
+        handle.write("\n".join(build_set_report_lines(set_record)))
         handle.write("\n\n")
         handle.flush()
 

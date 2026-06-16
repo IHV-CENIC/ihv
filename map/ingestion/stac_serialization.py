@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any, Iterable, Mapping
 
-from map.ingestion import bbox_helpers
+from map.ingestion.bbox_helpers import normalize_bbox
 from map.ingestion.contracts import DatasetRecord
 
 STAC_VERSION = "1.0.0"
@@ -51,7 +51,7 @@ def dataset_to_stac_item(
 ) -> dict[str, Any]:
     """Convert a validated dataset record to a STAC Item-like feature."""
     data = record.to_dict()
-    bbox = bbox_helpers.normalize_bbox(data.get("bbox"))
+    bbox = normalize_bbox(data.get("bbox"))
     properties = {
         "datetime": _single_datetime(data),
         "start_datetime": data["capture_start"],
@@ -81,7 +81,7 @@ def dataset_to_stac_item(
         "id": record.dataset_id,
         "collection": stac_collection_id(record),
         "bbox": list(bbox) if bbox else None,
-        "geometry": _bbox_geometry(bbox),
+        "geometry": _stac_geometry(data, bbox),
         "properties": properties,
         "links": _item_links(record),
         "assets": _stac_assets(record, attached_assets, products),
@@ -183,3 +183,13 @@ def _bbox_geometry(bbox: tuple[float, float, float, float] | None) -> dict[str, 
             ]
         ],
     }
+
+
+def _stac_geometry(
+    data: Mapping[str, Any], bbox: tuple[float, float, float, float] | None
+) -> dict[str, Any] | None:
+    """Return explicit dataset geometry when available, otherwise derive from bbox."""
+    geometry = data.get("geometry")
+    if isinstance(geometry, Mapping):
+        return dict(geometry)
+    return _bbox_geometry(bbox)

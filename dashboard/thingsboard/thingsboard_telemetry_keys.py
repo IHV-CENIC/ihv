@@ -6,7 +6,7 @@ from __future__ import annotations
 import argparse
 import sys
 from pathlib import Path
-from typing import Any, Callable, Sequence, TypedDict
+from typing import Any, Sequence, TypedDict
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 
@@ -168,9 +168,9 @@ def load_device_attribute_records(
     config_path: Path,
     page_size: int,
     *,
-    load_attributes: Callable[..., dict[str, Any]],
+    attribute_keys: Sequence[str],
 ) -> list[DeviceAttributeRecord]:
-    """Load live devices plus selected attributes through a caller-provided loader."""
+    """Load live devices plus selected server-scope attribute keys."""
     session = load_device_info_session(config_path, page_size)
     base_url = session["base_url"]
     ssl_context = session["ssl_context"]
@@ -182,11 +182,12 @@ def load_device_attribute_records(
         current_device_id = device_id(info)
         if not current_device_id:
             continue
-        attributes = load_attributes(
+        attributes = fetch_device_attributes(
             base_url=base_url,
             headers=headers,
             ssl_context=ssl_context,
             current_device_id=current_device_id,
+            keys=attribute_keys,
         )
         current_name = normalize_text(attributes.get("device_name")) or normalize_text(
             device_name(info)

@@ -1,14 +1,27 @@
 {
   "asset_class": "sensor_timeseries",
-  "bbox": null,
+  "bbox": [
+    -122.894511299,
+    38.461896796,
+    -122.894511299,
+    38.461896796
+  ],
   "block_id": "B North",
   "capture_end": "2026-04-30T23:59:59Z",
   "capture_start": "2026-04-01T00:00:00Z",
+  "dev_eui": "a8404101e35dd92b",
   "dataset_id": "sensor-timeseries-b-north-202604",
-  "influx_bucket": "ihv-cenic",
-  "influx_device_id": "b-north-sensor",
+  "influx_bucket": "ihv",
+  "influx_device_id": "SE01-LS-3",
   "modality": "sensor",
   "processing_state": "registered",
   "source": "influxdb",
-  "storage_uri": "influxdb://ihv-cenic/sensors"
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      -122.894511299,
+      38.461896796
+    ]
+  },
+  "storage_uri": "influxdb://ihv/sensors/SE01-LS-3"
 }

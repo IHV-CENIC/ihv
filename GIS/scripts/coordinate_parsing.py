@@ -22,12 +22,42 @@ def parse_canonical_coordinate_pairs(value: Any) -> list[tuple[float, float]]:
     return pairs
 
 
+def parse_canonical_lon_lat_pairs(value: Any) -> list[tuple[float, float]]:
+    """Parse canonical ``lat=..., lon=...`` strings into ``(lon, lat)`` pairs."""
+    return [
+        (lon_value, lat_value)
+        for lat_value, lon_value in parse_canonical_coordinate_pairs(value)
+    ]
+
+
 def parse_first_canonical_coordinate_pair(
     value: Any,
 ) -> tuple[float, float] | None:
     """Return the first canonical ``lat=..., lon=...`` pair when present."""
     pairs = parse_canonical_coordinate_pairs(value)
     return pairs[0] if pairs else None
+
+
+def parse_kml_coordinate_points(value: Any) -> list[tuple[float, float]]:
+    """Parse KML coordinate text into ``(lon, lat)`` points."""
+    points: list[tuple[float, float]] = []
+    for token in normalize_text(value).split():
+        parts = token.split(",")
+        if len(parts) < 2:
+            continue
+        try:
+            lon = float(parts[0])
+            lat = float(parts[1])
+        except ValueError:
+            continue
+        points.append((lon, lat))
+    return points
+
+
+def parse_first_kml_coordinate_point(value: Any) -> tuple[float, float] | None:
+    """Return the first KML ``lon,lat`` point when present."""
+    points = parse_kml_coordinate_points(value)
+    return points[0] if points else None
 
 
 def format_decimal(value: float) -> str:

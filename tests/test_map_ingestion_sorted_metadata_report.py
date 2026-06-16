@@ -3,17 +3,17 @@
 from __future__ import annotations
 
 import json
+import subprocess
 from pathlib import Path
 
 import pytest
 from map.ingestion.cli import main as ingestion_main
-from map.ingestion.dagster_defs import _sorted_media_metadata_preview
+from map.ingestion.dagster_previews import sorted_media_metadata_preview
 from map.ingestion.metadata_report import (
     MetadataReportOptions,
     build_sorted_media_metadata_report,
     load_s3_text_object,
 )
-from map.ingestion import metadata_report as metadata_report_module
 
 
 def test_load_s3_text_object_uses_configured_aws_cli(
@@ -34,7 +34,7 @@ def test_load_s3_text_object_uses_configured_aws_cli(
         assert kwargs["capture_output"] is True
         return FakeProc()
 
-    monkeypatch.setattr(metadata_report_module.subprocess, "run", fake_run)
+    monkeypatch.setattr("map.ingestion.metadata_report.subprocess.run", fake_run)
 
     assert (
         load_s3_text_object(
@@ -152,6 +152,79 @@ def test_build_sorted_media_metadata_report_links_sidecars() -> None:
     }
 
 
+def test_build_sorted_media_metadata_report_records_extractor_outputs(
+    tmp_path: Path,
+) -> None:
+    """Opt-in sorted reports persist bounded extractor outputs for local files."""
+
+    tif_key = (
+        "IHV_UPLOAD/_sorted_data/BLOCKS/CREEK/2026-01-01/m3m/DJI_001/"
+        "DJI_20260101120000_0001_MS_NIR.TIF"
+    )
+    video_key = (
+        "IHV_UPLOAD/_sorted_data/BLOCKS/CREEK/2026-01-01/i360/VID_001/"
+        "VID_20260101_120000_00_001.mp4"
+    )
+    for key in (tif_key, video_key):
+        local_path = tmp_path / key
+        local_path.parent.mkdir(parents=True, exist_ok=True)
+        local_path.write_text("fixture", encoding="utf-8")
+
+    def fake_lister(
+        bucket: str,
+        prefix: str,
+        endpoint_url: str | None,
+    ) -> list[dict[str, object]]:
+        return [
+            {"Key": tif_key, "Size": 30, "ETag": '"etag-tif"'},
+            {"Key": video_key, "Size": 40, "ETag": '"etag-video"'},
+        ]
+
+    def fake_runner(command: list[str]) -> subprocess.CompletedProcess[str]:
+        payloads = {
+            "exiftool": [{"SourceFile": command[-1], "Make": "fixture"}],
+            "ffprobe": {"streams": [{"codec_type": "video"}]},
+            "gdalinfo": {"driverShortName": "GTiff"},
+        }
+        return subprocess.CompletedProcess(
+            command,
+            0,
+            stdout=json.dumps(payloads[command[0]]),
+            stderr="",
+        )
+
+    report = build_sorted_media_metadata_report(
+        MetadataReportOptions(
+            record_extractor_outputs=True,
+            extractor_local_root=str(tmp_path),
+            parse_sidecar_content=False,
+        ),
+        object_lister=fake_lister,
+        extractor_runner=fake_runner,
+        rasterio_reader=lambda path: {"crs": "EPSG:4326", "name": path.name},
+    )
+
+    files = {item["file_name"]: item for item in report["files"]}
+    assert [
+        item["tool"]
+        for item in files["DJI_20260101120000_0001_MS_NIR.TIF"]["extractor_outputs"]
+    ] == ["exiftool", "gdalinfo", "rasterio"]
+    assert [
+        item["tool"]
+        for item in files["VID_20260101_120000_00_001.mp4"]["extractor_outputs"]
+    ] == ["exiftool", "ffprobe"]
+    assert report["summary"]["extractor_outputs"] == {
+        "by_status": {"succeeded": 5},
+        "by_tool": {
+            "exiftool": {"succeeded": 2},
+            "ffprobe": {"succeeded": 1},
+            "gdalinfo": {"succeeded": 1},
+            "rasterio": {"succeeded": 1},
+        },
+        "output_count": 5,
+    }
+
+
 def test_build_sorted_media_metadata_report_flags_review_needed_sets() -> None:
     """Set-level validation identifies sorted groups with path or classification issues."""
 
@@ -231,7 +304,7 @@ def test_cli_metadata_report_writes_output(
 def test_sorted_media_metadata_preview_is_readable() -> None:
     """Dagster metadata should expose a human-readable sorted-media preview."""
 
-    preview = _sorted_media_metadata_preview({
+    preview = sorted_media_metadata_preview({
         "source": {"uri": "s3://ihv-cenic/IHV_UPLOAD/_sorted_data/BLOCKS/"},
         "summary": {
             "by_media_kind": {"image": 2, "video": 1},

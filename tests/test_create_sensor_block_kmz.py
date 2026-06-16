@@ -9,6 +9,11 @@ from GIS.kmz.create_sensor_block_kmz import (
     DEFAULT_OUTPUT,
     update_kmz,
 )
+from GIS.kmz.kml_tree_helpers import (
+    iter_kml_descendants,
+    iter_placemarks,
+    visible_name,
+)
 from tests.kmz_test_support import (
     KML_NS,
     REPO_ROOT,
@@ -130,18 +135,18 @@ def test_update_kmz_keeps_only_sensors_polygons_and_referenced_resources(
     root = read_kmz_root(output_path)
 
     placemark_names = [
-        placemark.findtext("kml:name", default="", namespaces=KML_NS)
-        for placemark in root.findall(".//kml:Placemark", KML_NS)
+        visible_name(placemark)
+        for placemark in iter_placemarks(root)
     ]
     assert placemark_names == ["F", "SE01-LS-1"]
     folder_names = [
-        folder.findtext("kml:name", default="", namespaces=KML_NS)
-        for folder in root.findall(".//kml:Folder", KML_NS)
+        visible_name(folder)
+        for folder in iter_kml_descendants(root, "Folder")
     ]
     assert folder_names == ["IHV"]
     style_ids = {
         style.attrib["id"]
-        for style in root.findall(".//kml:Style", KML_NS)
+        for style in iter_kml_descendants(root, "Style")
         if "id" in style.attrib
     }
     assert style_ids == {"polygon-style", "sensor-style"}

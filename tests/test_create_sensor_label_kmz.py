@@ -12,9 +12,19 @@ from GIS.kmz.create_sensor_label_kmz import (
     DEFAULT_SENSORS_CSV,
     update_kmz,
 )
-from GIS.kmz.kml_tree_helpers import label_style_scale, set_label_style_scale
+from GIS.kmz.kml_style_helpers import (
+    label_style_scale,
+    resolve_style_selector,
+    set_label_style_scale,
+)
+from GIS.kmz.kml_tree_helpers import (
+    child_text,
+    iter_kml_children,
+    iter_placemarks,
+    placemark_style_url,
+    visible_name,
+)
 from tests.kmz_test_support import (
-    KML_NS,
     REPO_ROOT,
     kmz_namelist,
     read_kmz_root,
@@ -106,31 +116,12 @@ def write_sensor_csv(path: Path) -> None:
         )
 
 
-def style_scale(root: ET.Element, style_id: str) -> str:
-    """Return one style selector's LabelStyle scale text."""
-    scale = root.findtext(
-        f".//kml:Style[@id='{style_id}']/kml:LabelStyle/kml:scale",
-        namespaces=KML_NS,
-    )
-    assert scale is not None
-    return scale
-
-
-def first_pair_style_id(root: ET.Element, style_map_id: str) -> str:
-    """Return the normal style ID referenced by a StyleMap."""
-    style_url = root.findtext(
-        f".//kml:StyleMap[@id='{style_map_id}']/kml:Pair/kml:styleUrl",
-        namespaces=KML_NS,
-    )
-    assert style_url is not None
-    return style_url.lstrip("#")
-
-
 def placemark_by_name(root: ET.Element, name: str) -> ET.Element:
     """Return one placemark by visible name."""
-    placemark = root.find(f".//kml:Placemark[kml:name='{name}']", KML_NS)
-    assert placemark is not None
-    return placemark
+    for placemark in iter_placemarks(root):
+        if visible_name(placemark) == name:
+            return placemark
+    raise AssertionError(f"missing placemark {name!r}")
 
 
 def test_default_paths_track_current_kmz_and_sensor_sheet() -> None:
@@ -150,7 +141,9 @@ def test_label_style_scale_helper_defaults_and_creates_scale() -> None:
 
     set_label_style_scale(style, 1.5)
 
-    assert style.findtext("kml:LabelStyle/kml:scale", namespaces=KML_NS) == "1.5"
+    label_style = next(iter_kml_children(style, "LabelStyle"), None)
+    assert label_style is not None
+    assert child_text(label_style, "scale") == "1.5"
     assert label_style_scale(style) == 1.5
 
 
@@ -182,11 +175,11 @@ def test_update_kmz_uses_csv_labels_and_hides_quad_child_labels(
     child = placemark_by_name(root, "SE0X-LS-4 Sensor 1")
 
     for placemark in (parent, co2):
-        style_map_id = placemark.findtext("kml:styleUrl", namespaces=KML_NS).lstrip("#")
-        normal_style_id = first_pair_style_id(root, style_map_id)
-        assert style_scale(root, normal_style_id) == "0.9"
+        style = resolve_style_selector(root, placemark_style_url(placemark))
+        assert style is not None
+        assert label_style_scale(style) == 0.9
 
-    child_style_map_id = child.findtext("kml:styleUrl", namespaces=KML_NS).lstrip("#")
-    child_normal_style_id = first_pair_style_id(root, child_style_map_id)
-    assert style_scale(root, child_normal_style_id) == "0"
-    assert root.find(".//kml:Placemark[kml:name='PHOTO block F']", KML_NS) is not None
+    child_style = resolve_style_selector(root, placemark_style_url(child))
+    assert child_style is not None
+    assert label_style_scale(child_style) == 0
+    assert placemark_by_name(root, "PHOTO block F") is not None

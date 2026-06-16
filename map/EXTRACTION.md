@@ -9,10 +9,18 @@ planned for the production S3/PostGIS/pgSTAC path.
 The extraction pipeline is partially implemented. It can inventory unsorted and sorted S3
 objects, capture file-level metadata, record which external extractors are required for each
 file type, parse bounded GPS sidecar text, optionally sample embedded media GPS with ExifTool,
-and pass parsed GPS points into block assignment when KML boundaries are configured. The
-Dagster runtime image now packages ExifTool, ffmpeg/ffprobe, GDAL, and Rasterio for live
-cluster runs. It does not yet execute the full media extractor stack across every raw media
-asset by default or write live spatial catalog records.
+optionally record bounded ExifTool, ffprobe, GDAL, and Rasterio output for locally mounted
+objects, and pass parsed GPS points into block assignment when KML boundaries are configured.
+The Dagster runtime image now packages ExifTool, ffmpeg/ffprobe, GDAL, and Rasterio for live
+cluster runs. Ready intake candidates can be rewritten into the canonical `IHV/SORTED/...`
+layout for approval planning, and ready organized reports can produce non-destructive
+derivative-generation plans. Ready report sets can also be explicitly registered through the
+local catalog or live PostGIS/pgSTAC store, then report-driven publish decisions can either
+make registered datasets visible or keep them catalog-only with an audit event. Dagster now
+exposes that report chain through `map_ingestion_production_pipeline_job`. The pipeline does
+not execute the full media extractor stack across every raw media asset by default or upload
+processed outputs by itself. In Dagster, the production job exposes each report step as a
+numbered stage asset so operators can see the sequence before and after a run.
 
 ## What runs today
 
@@ -27,6 +35,9 @@ asset by default or write live spatial catalog records.
   - `gdalinfo` for raster spatial metadata.
   - `rasterio` for Python-side raster inspection.
   - `sidecar_parser` for GPS-bearing text sidecars.
+- `map.ingestion.extractor_outputs` optionally runs the supported external extractors against
+  local paths that mirror object keys under a configured root, stores bounded stdout/stderr or
+  Rasterio metadata, and summarizes statuses by tool.
 - `map.ingestion.unsorted_intake_metadata._sidecar_gps_metadata` loads bounded sidecar text and
   summarizes GPS points when parsing is enabled.
 - `map.ingestion.embedded_gps` can localize bounded media samples and parse ExifTool
@@ -36,6 +47,23 @@ asset by default or write live spatial catalog records.
 - `map.ingestion.spatial_geometry` derives dataset-facing GeoJSON capture paths, point
   geometry, bbox footprints, and local spatial-record candidates from the same bounded GPS
   samples.
+- `map.ingestion.spatial_classifier` can re-run block and route assignment against an existing
+  unsorted intake report when `capture_geometry` already exists.
+- `map.ingestion.asset_organizer` rewrites ready sorting candidates from an intake report into
+  `IHV/SORTED/<block>/<date>/<source>/<set>/` destinations for approval planning.
+- `map.ingestion.derivative_generator` writes planned COG, NDVI COG, thumbnail, frame-sample,
+  proxy-video, panorama, and OpenDroneMap product jobs for ready organized sets.
+- `map.ingestion.storage_locations` writes a non-destructive manifest of raw source objects,
+  sorted-copy destinations, and planned processed-output locations.
+- `map.ingestion.stac_registrar` converts ready report sets into validated dataset records and
+  reuses the catalog writer to create or update local STAC JSON or live pgSTAC items.
+- `map.ingestion.publish_service` applies registration-report publish decisions, either
+  promoting selected datasets to `published` or recording catalog-only audit events while
+  preserving current dataset state.
+- `map.ingestion.dagster_defs.map_ingestion_production_pipeline_job` materializes the ordered
+  report chain as numbered Dagster assets: unsorted intake, spatial classification, asset
+  organization, derivative planning, storage locations, STAC registration, publish decision,
+  and final summary.
 - `map.ingestion.metadata_report.build_sorted_media_metadata_report` scans sorted S3 media and
   records object-level metadata, parsed path fields, and sidecar pairings.
 - `map/k8s/Dockerfile.dagster` packages the cluster runtime tools used by extractor-capable
@@ -47,16 +75,32 @@ asset by default or write live spatial catalog records.
 - Filename hints: date tokens, multispectral band tokens, and camera-style suffixes.
 - Sorted or unsorted path structure when present.
 - Optional sidecar text for GPS and timing hints.
+- Optional local/mounted object files under `extractor_local_root` when extractor output
+  recording is explicitly enabled.
 
 ## Outputs the extractor already emits
 
 - File-level metadata records in the unsorted intake report.
 - Per-set extraction requirement summaries.
+- Optional per-file `extractor_outputs` records and per-report/set extractor-output summaries
+  when `record_extractor_outputs` is enabled.
 - GPS sidecar summaries for review planning.
 - Sidecar and embedded-GPS block assignment evidence when those extractors and block KMLs are
   configured.
 - Capture geometry derived from bounded GPS samples, including `capture_path`, `footprint`, and
   `spatial_record_candidates` payloads in the unsorted intake report.
+- Standalone spatial-classification reports with refreshed sorting candidates, review queues,
+  assignment confidence summaries, and `route_id` values for capture paths.
+- Asset-organization reports with canonical `IHV/SORTED/...` destination prefixes and
+  per-report organization summaries for ready candidates.
+- Derivative-generation reports with `derivative_jobs`, per-set derivative metadata, product
+  type counts, and required processor counts.
+- Storage-location reports with raw source URIs, sorted-copy destination keys, and processed
+  output prefixes for planned derivative jobs.
+- STAC-registration reports with registered dataset IDs, skipped-set reasons, and catalog
+  writes through the selected local or live store.
+- Publish-service reports with selected dataset counts, published IDs, catalog-only IDs, and
+  skipped dataset reasons.
 - First-class `review_queue` records for unresolved timestamp, GPS, source-type, and block
   assignment decisions.
 - Approval and rollback manifests generated from the report by
@@ -71,12 +115,20 @@ asset by default or write live spatial catalog records.
 - Running the full extractor stack over every full media file by default in normal scheduled
   runs.
 - Live execution of approved copy/tagging decisions after operator review.
+- Live execution of planned derivative jobs with GDAL, ffmpeg, I360 stitching, or OpenDroneMap.
 
 ## Related implementation files
 
 - [map/ingestion/unsorted_intake.py](ingestion/unsorted_intake.py)
+- [map/ingestion/extractor_outputs.py](ingestion/extractor_outputs.py)
 - [map/ingestion/unsorted_intake_metadata.py](ingestion/unsorted_intake_metadata.py)
 - [map/ingestion/metadata_report.py](ingestion/metadata_report.py)
+- [map/ingestion/asset_organizer.py](ingestion/asset_organizer.py)
+- [map/ingestion/derivative_generator.py](ingestion/derivative_generator.py)
+- [map/ingestion/storage_locations.py](ingestion/storage_locations.py)
+- [map/ingestion/stac_registrar.py](ingestion/stac_registrar.py)
+- [map/ingestion/publish_service.py](ingestion/publish_service.py)
+- [map/ingestion/spatial_classifier.py](ingestion/spatial_classifier.py)
 - [map/ingestion/spatial_geometry.py](ingestion/spatial_geometry.py)
 - [map/ingestion/sorting_approval.py](ingestion/sorting_approval.py)
 - [map/ingestion/dagster_defs.py](ingestion/dagster_defs.py)

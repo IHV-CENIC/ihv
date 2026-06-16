@@ -330,7 +330,6 @@ device untouched (`RAK12027 WisBlock Seismic Sensor`) because it is not in
 
 ## Gaps To Confirm With Live Access
 
-- Which InfluxDB buckets and measurements feed the current dashboards?
 - Are battery, signal-strength, or device-health metrics collected but not visualized?
 - Do the live Thingsboard dashboards match the exported JSON snapshots in this repo?
 - Are there thresholds, alarms, or notification flows that should be surfaced in future
@@ -340,7 +339,7 @@ Treat this README as the access and discovery runbook for the next dashboard pas
 
 ## Live InfluxDB Findings
 
-The live InfluxDB review on 2026-05-22 confirmed the following:
+The live InfluxDB reviews on 2026-05-22 and 2026-06-13 confirmed the following:
 
 - base URL: `https://nrp-thingsboard-influxdb.nrp-nautilus.io`
 - organization: `Iron Horse Vineyards`
@@ -355,6 +354,9 @@ The live InfluxDB review on 2026-05-22 confirmed the following:
 - `ihv`: no retention expiry, primary dashboard data bucket
 
 ### Confirmed Measurement Coverage
+
+The June 13, 2026 probe used the repo InfluxDB credentials file, authenticated through the
+session-cookie bootstrap path, and queried the previous seven days of the `ihv` bucket.
 
 The exported Thingsboard dashboards align with live `ihv` measurements for:
 
@@ -392,6 +394,12 @@ dashboard filters and aliasing:
 
 The full live-backed measurement-by-measurement value inventory is tracked in
 `dashboard/influxdb/VARIABLES`.
+
+The June 13, 2026 variable probe returned 25 live `dev_eui` tag values, all present in
+`GIS/IHV Sensors.csv`. The dashboard bridge maps 24 of those live telemetry identities to
+coordinate-bearing block references. The remaining EUI, `a8404117585fd05d`, appears in
+InfluxDB as `SDI-12-LS-US915-6` and in the GIS sheet as the unlocated `Apogee` row; keep it out
+of block-scoped map views until the physical deployment is confirmed.
 
 ### Thingsboard Probe Artifacts
 

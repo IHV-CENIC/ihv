@@ -21,14 +21,18 @@ from GIS.kmz.kmz_placemark_normalization import (  # noqa: E402
     is_device_point_placemark,
     sanitize_kml_payload,
 )
-from GIS.kmz.kml_tree_helpers import (  # noqa: E402
-    CONTAINER_TAGS,
-    KML,
-    KML_NS,
+from GIS.kmz.kml_style_helpers import (  # noqa: E402
     collect_placemark_style_ids,
     collect_style_dependencies,
     prune_unused_styles,
+)
+from GIS.kmz.kml_tree_helpers import (  # noqa: E402
+    CONTAINER_TAGS,
+    KML,
+    has_polygon_geometry,
+    iter_placemarks,
     referenced_archive_paths,
+    require_document,
     visible_name,
 )
 
@@ -53,12 +57,12 @@ def is_excluded_folder(node: ET.Element) -> bool:
 
 def is_block_polygon_placemark(placemark: ET.Element) -> bool:
     """Return whether a placemark carries vineyard block polygon geometry."""
-    return placemark.find(".//kml:Polygon", KML_NS) is not None
+    return has_polygon_geometry(placemark)
 
 
 def count_placemarks(node: ET.Element) -> int:
     """Count descendant placemarks below one node."""
-    return len(node.findall(".//kml:Placemark", KML_NS))
+    return sum(1 for _ in iter_placemarks(node))
 
 
 def has_map_content(node: ET.Element) -> bool:
@@ -106,9 +110,7 @@ def should_copy_resource(filename: str, referenced_paths: set[str]) -> bool:
 def prune_kml(kml_payload: bytes) -> tuple[bytes, dict[str, int], set[str]]:
     """Prune raw KML bytes to sensor placemarks, block polygons, and used styles."""
     root = ET.fromstring(sanitize_kml_payload(kml_payload))
-    document = root.find("kml:Document", KML_NS)
-    if document is None:
-        raise ValueError("doc.kml has no Document element")
+    document = require_document(root)
 
     summary = {
         "sensor_placemarks": 0,

@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from device_block_map_test_support import resolve_entry, select_preferred_device_record
+from GIS.scripts.device_block_map_payload import select_preferred_device_record
+from GIS.scripts.generate_device_block_map import resolve_entry
 
 
 def test_resolve_entry_matches_exact_device_name() -> None:

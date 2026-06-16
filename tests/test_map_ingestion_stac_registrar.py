@@ -1,0 +1,205 @@
+"""Tests for report-based STAC registration."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import pytest
+
+from map.ingestion.cli import main as ingestion_main
+from map.ingestion.stac_registrar import register_report_stac_items
+from map.ingestion.store import CatalogStore
+
+
+def test_register_report_stac_items_writes_dataset_and_stac_item(tmp_path: Path) -> None:
+    """Ready report sets register through the existing catalog/STAC writer."""
+
+    store = CatalogStore.from_path(tmp_path)
+    result = register_report_stac_items(
+        _prepared_report(),
+        store,
+        report_uri="/reports/unsorted-media-intake-derivatives.json",
+    )
+
+    assert result["summary"] == {
+        "by_skip_reason": {"sorting_candidate_not_ready": 1},
+        "registered_dataset_count": 1,
+        "selected_set_count": 2,
+        "skipped_set_count": 1,
+    }
+    dataset_path = tmp_path / "catalog" / "datasets" / "m3m-2026-03-25-dji-001.json"
+    stac_path = (
+        tmp_path
+        / "catalog"
+        / "stac"
+        / "items"
+        / "ihv-drone-multispectral"
+        / "m3m-2026-03-25-dji-001.json"
+    )
+    dataset = json.loads(dataset_path.read_text(encoding="utf-8"))
+    stac_item = json.loads(stac_path.read_text(encoding="utf-8"))
+
+    assert dataset["processing_state"] == "registered"
+    assert dataset["storage_uri"] == (
+        "s3://ihv-cenic/IHV/SORTED/H4/2026-03-25/m3m/DJI_202603251450_001/"
+    )
+    assert dataset["planned_derivative_jobs"][0]["product_name"] == "cog"
+    assert stac_item["collection"] == "ihv-drone-multispectral"
+    assert stac_item["geometry"] == {
+        "type": "Polygon",
+        "coordinates": [
+            [
+                [-122.4002, 38.5001],
+                [-122.4001, 38.5001],
+                [-122.4001, 38.5002],
+                [-122.4002, 38.5002],
+                [-122.4002, 38.5001],
+            ]
+        ],
+    }
+    assert stac_item["properties"]["ihv:route_id"] == (
+        "m3m-2026-03-25-dji-001-capture-path"
+    )
+
+
+def test_cli_stac_register_writes_result_report(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture,
+) -> None:
+    """The CLI can register ready report sets into a local STAC catalog."""
+
+    report_path = tmp_path / "prepared-report.json"
+    output_path = tmp_path / "stac-registration.json"
+    store_root = tmp_path / "catalog-store"
+    report_path.write_text(json.dumps(_prepared_report()), encoding="utf-8")
+
+    assert (
+        ingestion_main([
+            "--store-root",
+            str(store_root),
+            "stac-register",
+            "--report",
+            str(report_path),
+            "--output",
+            str(output_path),
+        ])
+        == 0
+    )
+
+    response = json.loads(capsys.readouterr().out)
+    result = json.loads(output_path.read_text(encoding="utf-8"))
+    assert response["output"] == str(output_path)
+    assert response["summary"]["registered_dataset_count"] == 1
+    assert result["registered_dataset_ids"] == ["m3m-2026-03-25-dji-001"]
+    assert (
+        store_root
+        / "catalog"
+        / "stac"
+        / "items"
+        / "ihv-drone-multispectral"
+        / "m3m-2026-03-25-dji-001.json"
+    ).exists()
+
+
+def _prepared_report() -> dict[str, object]:
+    return {
+        "schema_version": 1,
+        "source": {
+            "bucket": "ihv-cenic",
+            "prefix": "IHV_UPLOAD/_unsorted",
+            "uri": "s3://ihv-cenic/IHV_UPLOAD/_unsorted/",
+        },
+        "derivative_jobs": [
+            {
+                "destination_prefix": (
+                    "IHV/SORTED/H4/2026-03-25/m3m/"
+                    "DJI_202603251450_001/derivatives/cog/"
+                ),
+                "destination_uri": (
+                    "s3://ihv-cenic/IHV/SORTED/H4/2026-03-25/m3m/"
+                    "DJI_202603251450_001/derivatives/cog/"
+                ),
+                "product_name": "cog",
+                "product_type": "cog",
+                "required_tool": "gdal",
+                "set_id": "m3m-2026-03-25-dji-001",
+                "status": "planned",
+            }
+        ],
+        "sets": [
+            {
+                "set_id": "m3m-2026-03-25-dji-001",
+                "relative_set_path": "M3M/DJI_202603251450_001",
+                "object_count": 2,
+                "total_size": 30,
+                "classification": {
+                    "asset_class": "drone_multispectral",
+                    "confidence": "high",
+                    "modality": "multispectral",
+                    "reasons": [],
+                },
+                "sorting_candidate": {
+                    "block_id": "H4",
+                    "capture_date": "2026-03-25",
+                    "destination_prefix": (
+                        "IHV/SORTED/H4/2026-03-25/m3m/DJI_202603251450_001/"
+                    ),
+                    "destination_uri": (
+                        "s3://ihv-cenic/IHV/SORTED/H4/2026-03-25/m3m/"
+                        "DJI_202603251450_001/"
+                    ),
+                    "set_name": "DJI_202603251450_001",
+                    "source": "m3m",
+                    "status": "ready",
+                },
+                "extracted_metadata": {
+                    "capture_geometry": {
+                        "bbox": [-122.4002, 38.5001, -122.4001, 38.5002],
+                        "capture_path": {
+                            "coordinates": [
+                                [-122.4001, 38.5001],
+                                [-122.4002, 38.5002],
+                            ],
+                            "type": "LineString",
+                        },
+                        "footprint": {
+                            "coordinates": [
+                                [
+                                    [-122.4002, 38.5001],
+                                    [-122.4001, 38.5001],
+                                    [-122.4001, 38.5002],
+                                    [-122.4002, 38.5002],
+                                    [-122.4002, 38.5001],
+                                ]
+                            ],
+                            "type": "Polygon",
+                        },
+                        "geometry_source": "sidecar_gps",
+                        "point_count": 2,
+                    },
+                    "spatial_assignment": {
+                        "assignment_confidence": "high",
+                        "block_id": "H4",
+                        "route_id": "m3m-2026-03-25-dji-001-capture-path",
+                    },
+                },
+            },
+            {
+                "set_id": "i360-2026-01-07-vid-022",
+                "relative_set_path": "I360/DCIM/Camera01/20260107_120100_022",
+                "classification": {
+                    "asset_class": "i360_row_video",
+                    "confidence": "needs_review",
+                    "modality": "i360",
+                    "reasons": [],
+                },
+                "sorting_candidate": {
+                    "capture_date": "2026-01-07",
+                    "reasons": ["block assignment requires GPS/GIS classification"],
+                    "status": "needs_review",
+                },
+                "extracted_metadata": {},
+            },
+        ],
+    }

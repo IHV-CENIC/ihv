@@ -22,7 +22,7 @@ if __package__ in {None, ""}:
 from scripts.config_loading import build_ssl_context, load_config_section
 from scripts.config_placeholders import is_placeholder
 from scripts.json_helpers import write_json
-from scripts.service_urls import normalize_thingsboard_base_url as normalize_base_url
+from scripts.service_urls import normalize_thingsboard_base_url
 
 
 @dataclass(frozen=True)
@@ -136,7 +136,7 @@ def fetch_current_user(
 def load_authenticated_session(config_path: Path) -> ThingsBoardSession:
     """Load config and authenticate one ThingsBoard session."""
     config = load_config(config_path)
-    base_url = normalize_base_url(str(config.get("url", "")))
+    base_url = normalize_thingsboard_base_url(str(config.get("url", "")))
     ssl_context = build_ssl_context(config)
     headers, auth_mode, has_refresh_token = login_headers(
         base_url=base_url,

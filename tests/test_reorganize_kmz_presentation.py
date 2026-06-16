@@ -9,7 +9,15 @@ from GIS.kmz.reorganize_kmz_presentation import (
     DEFAULT_INPUT,
     update_kmz,
 )
-from tests.kmz_test_support import KML_NS, REPO_ROOT, read_kmz_root, write_kmz_doc
+from GIS.kmz.kml_style_helpers import resolve_style_selector
+from GIS.kmz.kml_tree_helpers import (
+    KML_NS,
+    child_text,
+    find_kml_child_by_name,
+    placemark_style_url,
+    require_document,
+)
+from tests.kmz_test_support import REPO_ROOT, read_kmz_root, write_kmz_doc
 
 SAMPLE_KML = """<?xml version="1.0" encoding="UTF-8"?>
 <kml xmlns="http://www.opengis.net/kml/2.2">
@@ -69,44 +77,35 @@ def test_update_kmz_moves_block_folders_and_recolors_styles(tmp_path: Path) -> N
 
     root = read_kmz_root(output_path)
 
-    top_document = root.find("kml:Document", KML_NS)
-    assert top_document is not None
+    top_document = require_document(root)
 
-    photos_folder = top_document.find("kml:Folder[kml:name='Photos']", KML_NS)
-    markers_folder = top_document.find("kml:Folder[kml:name='Markers']", KML_NS)
+    photos_folder = find_kml_child_by_name(top_document, "Folder", "Photos")
+    markers_folder = find_kml_child_by_name(top_document, "Folder", "Markers")
     assert photos_folder is not None
     assert markers_folder is not None
 
-    moved_photo_folder = photos_folder.find("kml:Folder[kml:name='Ca Photos']", KML_NS)
-    moved_marker_folder = markers_folder.find("kml:Folder[kml:name='Ca Markers']", KML_NS)
+    moved_photo_folder = find_kml_child_by_name(photos_folder, "Folder", "Ca Photos")
+    moved_marker_folder = find_kml_child_by_name(markers_folder, "Folder", "Ca Markers")
     assert moved_photo_folder is not None
     assert moved_marker_folder is not None
 
-    ca_document = root.find(
-        "kml:Document/kml:Folder[kml:name='IHV']/kml:Document[kml:name='Ca.kml']",
-        KML_NS,
-    )
+    ihv_folder = find_kml_child_by_name(top_document, "Folder", "IHV")
+    assert ihv_folder is not None
+    ca_document = find_kml_child_by_name(ihv_folder, "Document", "Ca.kml")
     assert ca_document is not None
-    assert ca_document.find("kml:Folder[kml:name='Ca Photos']", KML_NS) is None
-    assert ca_document.find("kml:Folder[kml:name='Ca Markers']", KML_NS) is None
+    assert find_kml_child_by_name(ca_document, "Folder", "Ca Photos") is None
+    assert find_kml_child_by_name(ca_document, "Folder", "Ca Markers") is None
 
-    moved_style_url = moved_photo_folder.findtext(
-        "kml:Placemark/kml:styleUrl",
-        default="",
-        namespaces=KML_NS,
-    )
+    moved_photo_placemark = find_kml_child_by_name(moved_photo_folder, "Placemark", "Photo 1")
+    assert moved_photo_placemark is not None
+    moved_style_url = placemark_style_url(moved_photo_placemark)
     assert moved_style_url.startswith("#moved_Ca_kml_photo_style")
 
-    moved_style_id = moved_style_url.lstrip("#")
-    moved_style = top_document.find(f"kml:Style[@id='{moved_style_id}']", KML_NS)
+    moved_style = resolve_style_selector(top_document, moved_style_url)
     assert moved_style is not None
-    assert moved_style.findtext(
-        "kml:IconStyle/kml:color",
-        default="",
-        namespaces=KML_NS,
-    ) == BRIGHT_GREEN
-    assert moved_style.findtext(
-        "kml:LabelStyle/kml:color",
-        default="",
-        namespaces=KML_NS,
-    ) == BRIGHT_GREEN
+    icon_style = moved_style.find("kml:IconStyle", KML_NS)
+    label_style = moved_style.find("kml:LabelStyle", KML_NS)
+    assert icon_style is not None
+    assert label_style is not None
+    assert child_text(icon_style, "color") == BRIGHT_GREEN
+    assert child_text(label_style, "color") == BRIGHT_GREEN

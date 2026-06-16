@@ -12,7 +12,13 @@ from pathlib import Path
 
 from ihv.subprocess_helpers import run_text_command
 from .models import MediaSet, S3Context
-from . import scan_discovery_sources as SCAN_DISCOVERY_SOURCES
+from .scan_discovery_sources import (
+    MEDIA_EXTS,
+    VIDEO_EXTS,
+    build_drone_source_sets,
+    build_generic_folder_sets,
+    build_i360_video_sets,
+)
 
 
 def collect_media_files_via_find(root: Path, recursive: bool) -> list[Path]:
@@ -41,7 +47,7 @@ def collect_media_files_via_find(root: Path, recursive: bool) -> list[Path]:
     files = [
         path
         for raw in proc.stdout.splitlines()
-        if (path := Path(raw.strip())).suffix.lower() in SCAN_DISCOVERY_SOURCES.MEDIA_EXTS
+        if (path := Path(raw.strip())).suffix.lower() in MEDIA_EXTS
     ]
     files.sort(key=lambda path: path.name)
     return files
@@ -123,12 +129,12 @@ def discover_sets_from_s3(
         if src_lower == "i360":
             if _extend_sets(
                 sets,
-                SCAN_DISCOVERY_SOURCES.build_i360_video_sets(
+                build_i360_video_sets(
                     source_name,
                     [
                         s3ctx.virtual_root / rel
                         for rel in src_keys
-                        if Path(rel).suffix.lower() in SCAN_DISCOVERY_SOURCES.VIDEO_EXTS
+                        if Path(rel).suffix.lower() in VIDEO_EXTS
                     ],
                 ),
                 max_sets=max_sets,
@@ -153,7 +159,7 @@ def discover_sets_from_s3(
                     for rel in rel_keys
                     if rel.startswith(child_prefix)
                     and rel.count("/") == 2
-                    and Path(rel).suffix.lower() in SCAN_DISCOVERY_SOURCES.MEDIA_EXTS
+                    and Path(rel).suffix.lower() in MEDIA_EXTS
                 ]
                 if child_root_media:
                     child_media_files[s3ctx.virtual_root / source_name / child] = (
@@ -165,11 +171,11 @@ def discover_sets_from_s3(
                 for rel in src_keys
                 if rel.startswith(src_prefix)
                 and rel.count("/") == 1
-                and Path(rel).suffix.lower() in SCAN_DISCOVERY_SOURCES.MEDIA_EXTS
+                and Path(rel).suffix.lower() in MEDIA_EXTS
             ]
             if _extend_sets(
                 sets,
-                SCAN_DISCOVERY_SOURCES.build_drone_source_sets(
+                build_drone_source_sets(
                     src_lower,
                     source_root=s3ctx.virtual_root / source_name,
                     child_media_files=child_media_files,
@@ -182,13 +188,13 @@ def discover_sets_from_s3(
 
         folders: dict[Path, list[Path]] = {}
         for rel in src_keys:
-            if Path(rel).suffix.lower() not in SCAN_DISCOVERY_SOURCES.MEDIA_EXTS:
+            if Path(rel).suffix.lower() not in MEDIA_EXTS:
                 continue
             folder_path = s3ctx.virtual_root / Path(rel).parent
             folders.setdefault(folder_path, []).append(s3ctx.virtual_root / rel)
         if _extend_sets(
             sets,
-            SCAN_DISCOVERY_SOURCES.build_generic_folder_sets(source_name, folders),
+            build_generic_folder_sets(source_name, folders),
             max_sets=max_sets,
         ):
             return sets
@@ -226,12 +232,12 @@ def discover_sets(
         if src_lower == "i360":
             if _extend_sets(
                 sets,
-                SCAN_DISCOVERY_SOURCES.build_i360_video_sets(
+                build_i360_video_sets(
                     source_dir.name,
                     [
                         path
                         for path in collect_media_files_via_find(source_dir, recursive=True)
-                        if path.suffix.lower() in SCAN_DISCOVERY_SOURCES.VIDEO_EXTS
+                        if path.suffix.lower() in VIDEO_EXTS
                     ],
                 ),
                 max_sets=max_sets,
@@ -250,7 +256,7 @@ def discover_sets(
             loose_media = collect_media_files_via_find(source_dir, recursive=False)
             if _extend_sets(
                 sets,
-                SCAN_DISCOVERY_SOURCES.build_drone_source_sets(
+                build_drone_source_sets(
                     src_lower,
                     source_root=source_dir,
                     child_media_files=child_media_files,
@@ -266,14 +272,13 @@ def discover_sets(
             media_files = [
                 Path(dirpath) / name
                 for name in filenames
-                if (Path(dirpath) / name).suffix.lower()
-                in SCAN_DISCOVERY_SOURCES.MEDIA_EXTS
+                if (Path(dirpath) / name).suffix.lower() in MEDIA_EXTS
             ]
             if media_files:
                 folders[Path(dirpath)] = media_files
         if _extend_sets(
             sets,
-            SCAN_DISCOVERY_SOURCES.build_generic_folder_sets(source_dir.name, folders),
+            build_generic_folder_sets(source_dir.name, folders),
             max_sets=max_sets,
         ):
             return sets

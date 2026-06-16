@@ -20,7 +20,7 @@ from dashboard.thingsboard.thingsboard_inventory import (
     api_request,
     dashboard_id_from_item,
     fetch_dashboard,
-    fetch_dashboards as shared_fetch_dashboards,
+    fetch_dashboards,
     load_authenticated_session,
 )
 
@@ -72,7 +72,7 @@ def find_dashboard_id_by_title(
     """Find an existing dashboard UUID by exact title across dashboard pages."""
     page = 0
     while True:
-        payload = shared_fetch_dashboards(
+        payload = fetch_dashboards(
             base_url=base_url,
             headers=headers,
             ssl_context=ssl_context,

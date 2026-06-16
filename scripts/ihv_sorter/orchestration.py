@@ -9,13 +9,12 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from ihv_sorter import gps_assignment_sets as GPS_ASSIGNMENT
-from ihv_sorter import gps_localization as GPS_LOCALIZATION
-from ihv_sorter import reporting_io as REPORTING_IO
-from ihv_sorter import runtime as RUNTIME
-from ihv_sorter import scan_discovery as SCAN_DISCOVERY
-from ihv_sorter import set_reuse as SET_REUSE
-from ihv_sorter import set_reports as SET_REPORTS
+from ihv_sorter.gps_assignment_sets import assign_media_set
+from ihv_sorter.gps_localization import (
+    ensure_s3_media_local,
+    first_file_gps_point,
+    s3_key_from_rel,
+)
 from ihv_sorter.models import MediaSet, S3Context
 from ihv_sorter.orchestration_support import (
     SorterProgressTracker,
@@ -23,7 +22,17 @@ from ihv_sorter.orchestration_support import (
     prepare_sorter_inventory,
     write_final_sorter_outputs,
 )
+from ihv_sorter.reporting_io import append_report_set
+from ihv_sorter.runtime import resolve_sorter_sources
+from ihv_sorter.scan_discovery import discover_sets, discover_sets_from_s3
 from ihv_sorter.set_date_resolution import build_set_date_info
+from ihv_sorter.set_reports import build_failed_set_report_record, build_set_report_record
+from ihv_sorter.set_reuse import (
+    build_inventory_path_index,
+    build_set_reuse_index,
+    media_set_relative_path,
+    reusable_set_record,
+)
 
 
 def discover_media_sets_for_source(
@@ -45,12 +54,12 @@ def discover_media_sets_for_source(
         The discovered media sets.
     """
     if s3ctx is not None:
-        return SCAN_DISCOVERY.discover_sets_from_s3(
+        return discover_sets_from_s3(
             s3ctx,
             max_sets=max(0, max_sets),
             include_sources=include_sources,
         )
-    return SCAN_DISCOVERY.discover_sets(
+    return discover_sets(
         unsorted_root,
         max_sets=max(0, max_sets),
         include_sources=include_sources,
@@ -130,7 +139,7 @@ def process_media_set_for_report(
         message=f"starting set {progress.processed_sets + 1} of {progress.total_sets}",
     )
 
-    assignments = GPS_ASSIGNMENT.assign_media_set(
+    assignments = assign_media_set(
         media_set,
         media_files=media_files_for_analysis(
             media_set,
@@ -148,7 +157,7 @@ def process_media_set_for_report(
         progress=progress,
     )
 
-    set_record = SET_REPORTS.build_set_report_record(
+    set_record = build_set_report_record(
         unsorted_root,
         media_set,
         assignments,
@@ -161,12 +170,12 @@ def process_media_set_for_report(
             s3ctx,
             use_exiftool=use_exiftool,
             exiftool_cmd=exiftool_cmd,
-            s3_key_from_rel=GPS_LOCALIZATION.s3_key_from_rel,
-            ensure_s3_media_local=GPS_LOCALIZATION.ensure_s3_media_local,
+            s3_key_from_rel=s3_key_from_rel,
+            ensure_s3_media_local=ensure_s3_media_local,
         ),
         block_order=block_order,
         waypoint_1_point=(
-            GPS_LOCALIZATION.first_file_gps_point(
+            first_file_gps_point(
                 media_set.media_files[0],
                 s3ctx=s3ctx,
             )
@@ -176,7 +185,7 @@ def process_media_set_for_report(
             else None
         ),
     )
-    REPORTING_IO.append_report_set(report_text_path, set_record)
+    append_report_set(report_text_path, set_record)
     progress.processed_sets += 1
     progress.current_file = None
     progress.write(
@@ -236,8 +245,8 @@ def process_discovered_sets(
         A list of structured set report records.
     """
     set_reports: list[dict[str, Any]] = []
-    current_inventory = SET_REUSE.build_inventory_path_index(inventory)
-    previous_reuse = SET_REUSE.build_set_reuse_index(previous_report)
+    current_inventory = build_inventory_path_index(inventory)
+    previous_reuse = build_set_reuse_index(previous_report)
     progress.write(
         status="running",
         phase="processing_sets",
@@ -245,17 +254,17 @@ def process_discovered_sets(
     )
 
     for media_set in discovered_sets:
-        reused_record = SET_REUSE.reusable_set_record(
+        reused_record = reusable_set_record(
             media_set,
             unsorted_root=unsorted_root,
             current_inventory=current_inventory,
             previous=previous_reuse,
         )
         if reused_record is not None:
-            REPORTING_IO.append_report_set(report_text_path, reused_record)
+            append_report_set(report_text_path, reused_record)
             set_reports.append(reused_record)
             progress.processed_sets += 1
-            progress.current_set = SET_REUSE.media_set_relative_path(
+            progress.current_set = media_set_relative_path(
                 media_set,
                 unsorted_root,
             )
@@ -291,12 +300,12 @@ def process_discovered_sets(
                 )
             )
         except Exception as exc:
-            failure_record = SET_REPORTS.build_failed_set_report_record(
+            failure_record = build_failed_set_report_record(
                 media_set,
                 unsorted_root=unsorted_root,
                 error=exc,
             )
-            REPORTING_IO.append_report_set(report_text_path, failure_record)
+            append_report_set(report_text_path, failure_record)
             set_reports.append(failure_record)
             progress.processed_sets += 1
             progress.current_file = None
@@ -331,7 +340,7 @@ def discover_sorter_media_sets(
         unsorted_root,
         s3ctx=s3ctx,
         max_sets=max_sets,
-        include_sources=RUNTIME.resolve_sorter_sources(source_args),
+        include_sources=resolve_sorter_sources(source_args),
     )
 
 

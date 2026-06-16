@@ -15,6 +15,7 @@ from dashboard.thingsboard.thingsboard_dashboard_helpers import (
     first_layout_payload,
     first_widget_payload,
 )
+from dashboard.thingsboard.thingsboard_metric_dashboard_generation import build_data_key
 from scripts.json_helpers import load_json_object, write_json
 
 
@@ -116,33 +117,6 @@ def select_devices(
                 selected.append((device, key_name))
                 break
     return selected
-
-
-def build_data_key(
-    template: dict[str, Any],
-    *,
-    key_name: str,
-    label: str,
-    color: str,
-    units: str,
-    decimals: int,
-) -> dict[str, Any]:
-    """Clone the template data-key payload with metric-specific display settings.
-
-    Delegates to the metric-dashboard generation helper.
-    """
-    from dashboard.thingsboard.thingsboard_metric_dashboard_generation import (
-        build_data_key as shared_build_data_key,
-    )
-
-    return shared_build_data_key(
-        template,
-        key_name=key_name,
-        label=label,
-        color=color,
-        units=units,
-        decimals=decimals,
-    )
 
 
 def build_datasource(
