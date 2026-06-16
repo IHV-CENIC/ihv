@@ -84,33 +84,49 @@ kubectl -n ihv-cenic apply -f storage/k8s/s3-to-cephfs-cronjob.yaml
 
 ---
 
-## Phase 2 — Verify macOS LaunchAgents on the backup Mac
+## Phase 2 — Verify macOS LaunchAgents on macOS
 
-Run these **on the backup Mac** (the machine with `/Volumes/ihv-cenic-nvme/IHV-UPLOAD`).
+Run the full install **on the backup Mac** (the machine with
+`/Volumes/ihv-cenic-nvme/IHV-UPLOAD`). Run the mount-only installers on any operator Mac that
+needs local S3 and/or CephFS access without automated uploads.
 
 ### 2a. Install or re-install LaunchAgents
+
+Choose the installer that matches what this Mac should run.
+
+For local mounts only, without automated uploads:
+
+```bash
+cd /path/to/ihv-repo
+storage/macos/install_s3_mount.sh
+storage/macos/install_cephfs_mount.sh
+```
+
+For the backup Mac that should also run the nightly local-volume S3 upload:
 
 ```bash
 cd /path/to/ihv-repo
 storage/macos/install.sh
 ```
 
-This is idempotent — safe to re-run. After it completes, confirm:
+These installers are idempotent and safe to re-run. After they complete, confirm:
 
 ```bash
 launchctl list | grep com.ihv
-# Expected lines:
-#   com.ihv.nightly-upload
+# Expected lines after mount-only install:
 #   com.ihv.s3-mount
 #   com.ihv.cephfs-mount
+#
+# Expected extra line after full backup-machine install:
+#   com.ihv.nightly-upload
 ```
 
 ### 2b. Fill in credentials
 
-Edit `~/.config/ihv/upload.env` (created by `install.sh` if absent):
+Edit `~/.config/ihv/upload.env` (created by the installer if absent):
 
 ```bash
-# Required — S3 upload
+# Required for S3 mount and S3 upload
 LOCAL_DIR=/Volumes/ihv-cenic-nvme/IHV-UPLOAD
 S3_BUCKET=ihv-cenic
 S3_ENDPOINT_URL=https://s3-west.nrp-nautilus.io
@@ -123,6 +139,10 @@ WEBDAV_USER=<user>
 WEBDAV_PASS=<pass>
 ```
 
+The installers preserve an existing env file. If you install the S3 mount first and add the
+CephFS mount later, manually add the `WEBDAV_*` keys above; if you install CephFS first and add
+S3 later, manually add the S3 keys above.
+
 Lock down permissions:
 
 ```bash
@@ -130,6 +150,8 @@ chmod 600 ~/.config/ihv/upload.env
 ```
 
 ### 2c. Verify volume is recognised
+
+Only required on the backup Mac when `com.ihv.nightly-upload` is installed.
 
 ```bash
 diskutil info /Volumes/ihv-cenic-nvme
@@ -140,7 +162,7 @@ diskutil info /Volumes/ihv-cenic-nvme
 
 ## Phase 3 — Test local → S3 upload (dry run first)
 
-Run **on the backup Mac**:
+Run **on the backup Mac** only when `com.ihv.nightly-upload` is installed:
 
 ```bash
 # Export the upload env file so the manual shell run matches the LaunchAgent.
@@ -216,26 +238,31 @@ The repo-side cleanup that matches the live cluster state is now complete as wel
 - `com.ihv.nightly-upload` (02:00 daily): `run-nightly-upload.sh` → `upload_ihv_data.sh` →
   `aws s3 sync /Volumes/ihv-cenic-nvme/IHV-UPLOAD s3://ihv-cenic/IHV_UPLOAD/`
 - `com.ihv.s3-mount` (login): `run-s3-mount.sh` → rclone mounts `s3://ihv-cenic` at
-  `~/mnt/ihv-s3`
+  `/Volumes/ihv-cenic`
 - `com.ihv.cephfs-mount` (login): `run-cephfs-mount.sh` → rclone mounts WebDAV at
   `~/mnt/ihv-cephfs`
 
 Manual kickstart:
 
 ```bash
-launchctl kickstart -k gui/$(id -u)/com.ihv.nightly-upload
 launchctl kickstart -k gui/$(id -u)/com.ihv.s3-mount
 launchctl kickstart -k gui/$(id -u)/com.ihv.cephfs-mount
+# Only when the full backup-machine installer was used:
+launchctl kickstart -k gui/$(id -u)/com.ihv.nightly-upload
 ```
 
 Check last exit code:
 
 ```bash
+launchctl print gui/$(id -u)/com.ihv.s3-mount | grep -E "state|last exit"
+launchctl print gui/$(id -u)/com.ihv.cephfs-mount | grep -E "state|last exit"
 launchctl print gui/$(id -u)/com.ihv.nightly-upload | grep -E "state|last exit"
 ```
 
 Tail the log:
 
 ```bash
-tail -f ~/Library/Logs/ihv/ihv-nightly-upload.log
+tail -f ~/Library/Logs/ihv/ihv-s3-mount.log
+tail -f ~/Library/Logs/ihv/ihv-cephfs-mount.log
+tail -f ~/Library/Logs/ihv/ihv-nightly-upload.log  # full backup-machine install only
 ```

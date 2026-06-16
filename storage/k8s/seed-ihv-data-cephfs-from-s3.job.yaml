@@ -50,7 +50,9 @@ spec:
                 --timeout 10m \
                 --stats 30s \
                 --stats-one-line \
-                --exclude ".DS_Store"
+                --exclude ".DS_Store" \
+                --exclude "._*" \
+                --exclude "**/._*"
 
               echo "Sync complete."
           envFrom:

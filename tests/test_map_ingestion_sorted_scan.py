@@ -199,6 +199,15 @@ def test_scan_sorted_media_groups_objects_by_parent_prefix() -> None:
                 "LastModified": "2026-02-26T21:23:36+00:00",
                 "ETag": '"etag-4"',
             },
+            {
+                "Key": (
+                    "IHV_UPLOAD/_sorted_data/BLOCKS/CREEK/2025-10-03/m3m/"
+                    "DJI_202510031127_003/._DJI_20251003120455_0383_D.JPG"
+                ),
+                "Size": 82,
+                "LastModified": "2026-02-27T20:09:53+00:00",
+                "ETag": '"etag-appledouble"',
+            },
         ]
 
     scan = scan_sorted_media(

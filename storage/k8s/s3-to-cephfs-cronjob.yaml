@@ -303,6 +303,8 @@ spec:
                     --stats 30s \
                     --stats-one-line \
                     --exclude ".DS_Store" \
+                    --exclude "._*" \
+                    --exclude "**/._*" \
                     --exclude ".sync_*.db*"
 
                   echo "Sync complete."

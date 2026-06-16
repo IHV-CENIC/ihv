@@ -6,9 +6,11 @@
 #   com.ihv.cephfs-mount — mounts CephFS WebDAV at ~/mnt/ihv-cephfs on login (r/w via rclone)
 #   com.ihv.nightly-upload — backs up /Volumes/ihv-cenic-nvme/IHV-UPLOAD to S3 at 02:00
 #
-# S3-only mode is available via:
+# Mount-only modes are available via:
 #   storage/macos/install.sh --only-s3-mount --install-rclone
 #   storage/macos/install_s3_mount.sh
+#   storage/macos/install.sh --only-cephfs-mount --install-rclone
+#   storage/macos/install_cephfs_mount.sh
 #
 # Re-running is safe; the installer reloads the selected agents and refreshes their plists when
 # the repo path or logs directory changes.
@@ -27,6 +29,7 @@ env_file="${HOME}/.config/ihv/upload.env"
 user_name="$(id -un)"
 group_name="$(id -gn)"
 only_s3_mount=0
+only_cephfs_mount=0
 install_rclone=0
 
 usage() {
@@ -34,11 +37,14 @@ usage() {
 Install IHV macOS LaunchAgents.
 
 Usage:
-  storage/macos/install.sh [--only-s3-mount] [--install-rclone]
+  storage/macos/install.sh [--only-s3-mount|--only-cephfs-mount] [--install-rclone]
   storage/macos/install_s3_mount.sh
+  storage/macos/install_cephfs_mount.sh
 
 Options:
   --only-s3-mount  Install only com.ihv.s3-mount and its S3 env scaffold.
+  --only-cephfs-mount
+                   Install only com.ihv.cephfs-mount and its CephFS env scaffold.
   --install-rclone Install rclone with the official installer when it is missing.
   -h, --help       Show this help text and exit.
 EOF
@@ -49,6 +55,9 @@ parse_args() {
         case "$1" in
             --only-s3-mount)
                 only_s3_mount=1
+                ;;
+            --only-cephfs-mount)
+                only_cephfs_mount=1
                 ;;
             --install-rclone)
                 install_rclone=1
@@ -65,6 +74,12 @@ parse_args() {
         esac
         shift
     done
+
+    if [[ "${only_s3_mount}" -eq 1 && "${only_cephfs_mount}" -eq 1 ]]; then
+        echo "Choose only one of --only-s3-mount or --only-cephfs-mount." >&2
+        usage >&2
+        exit 1
+    fi
 }
 
 ensure_mount_point() {
@@ -122,7 +137,7 @@ warn_missing_prerequisites() {
 
     if [[ "${install_s3_agent}" -eq 1 || "${install_cephfs_agent}" -eq 1 ]]; then
         if ! command -v rclone >/dev/null 2>&1; then
-            missing+=("rclone  (rerun with --install-rclone or use storage/macos/install_s3_mount.sh)")
+            missing+=("rclone  (rerun with --install-rclone or use a mount-only installer)")
         fi
         if ! has_macfuse; then
             missing+=("macFUSE  (brew install --cask macfuse; reboot may be required)")
@@ -157,6 +172,22 @@ S3_ENDPOINT_URL=https://s3-west.nrp-nautilus.io
 
 # S3 mount options:
 # IHV_MOUNT_POINT=/Volumes/ihv-s3   # uncomment to override mount point
+EOF
+}
+
+write_cephfs_only_env_scaffold() {
+    cat >"${env_file}" <<'EOF'
+# IHV CephFS WebDAV mount credentials - edit before first use.
+# Keep this file private (chmod 600).
+#
+# Required for the local CephFS LaunchAgent mount:
+# Set the values from storage/k8s/cephfs-webdav-credentials.yaml
+WEBDAV_URL=https://cephfs-ihv-cenic.nrp-nautilus.io
+WEBDAV_USER=
+WEBDAV_PASS=
+
+# CephFS mount options:
+# CEPHFS_MOUNT_POINT=${HOME}/mnt/ihv-cephfs  # uncomment to override mount point
 EOF
 }
 
@@ -203,6 +234,14 @@ create_env_scaffold_if_absent() {
         chmod 600 "${env_file}"
         echo "Created S3 mount credential scaffold: ${env_file}"
         echo "  → Fill in AWS credentials before starting com.ihv.s3-mount."
+        return 0
+    fi
+
+    if [[ "${only_cephfs_mount}" -eq 1 ]]; then
+        write_cephfs_only_env_scaffold
+        chmod 600 "${env_file}"
+        echo "Created CephFS mount credential scaffold: ${env_file}"
+        echo "  → Fill in WEBDAV_URL, WEBDAV_USER, and WEBDAV_PASS before starting com.ihv.cephfs-mount."
         return 0
     fi
 
@@ -272,6 +311,27 @@ EOF
         return 0
     fi
 
+    if [[ "${only_cephfs_mount}" -eq 1 ]]; then
+        cat <<EOF
+
+Installation complete.
+
+Agent installed:
+    com.ihv.cephfs-mount — mounts CephFS WebDAV → ${cephfs_mount_point} at login
+
+Next steps:
+  1. Edit CephFS WebDAV credentials or mount overrides:
+       ${env_file}
+  2. Start or reload the agent:
+       launchctl kickstart -k gui/${uid}/com.ihv.cephfs-mount
+  3. Watch logs:
+       tail -f ${logs_dir}/ihv-cephfs-mount.log
+  4. Check agent status:
+       launchctl print gui/${uid}/com.ihv.cephfs-mount
+EOF
+        return 0
+    fi
+
     cat <<EOF
 
 Installation complete.
@@ -311,6 +371,9 @@ install_cephfs_agent=1
 install_nightly_agent=1
 if [[ "${only_s3_mount}" -eq 1 ]]; then
     install_cephfs_agent=0
+    install_nightly_agent=0
+elif [[ "${only_cephfs_mount}" -eq 1 ]]; then
+    install_s3_agent=0
     install_nightly_agent=0
 fi
 

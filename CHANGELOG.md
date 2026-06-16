@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- **Add a dedicated macOS CephFS mount installer**: Added
+  `storage/macos/install_cephfs_mount.sh` and `storage/macos/install.sh --only-cephfs-mount`
+  so operators can install only the CephFS WebDAV LaunchAgent without installing the S3 mount
+  or nightly upload agents.
+
+- **Harden macOS S3 copy workflow**: Reproduced macOS `fcopyfile failed: Operation not
+  permitted` errors when copying xattr-marked files through the local rclone/macFUSE S3 mount,
+  changed the S3 mount wrappers to accept Finder/`cp` Apple metadata writes, and filtered
+  resulting AppleDouble `._*` sidecars from local upload, S3-to-CephFS sync, and map/sorter
+  S3 inventory paths.
+
 - **Decouple the Dagster UI from report storage**: Removed the report PVC mount from the
   `map-dagster-webserver` deployment while keeping `map-dagster-data-v5` mounted by the daemon
   and K8s-launched run pods, and documented the important-only archive of the retired Dagster

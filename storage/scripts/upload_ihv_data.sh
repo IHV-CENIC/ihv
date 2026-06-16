@@ -159,6 +159,8 @@ sync_cmd+=(
     --only-show-errors
     --exclude ".DS_Store"
     --exclude "*.DS_Store"
+    --exclude "._*"
+    --exclude "*/._*"
     --exclude ".*.~*"
     --exclude "*/.*.~*"
     --exclude ".sync_*.db*"

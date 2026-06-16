@@ -38,7 +38,7 @@ from map.ingestion.s3_scanner import (
     SortedMediaSet,
     parse_s3_uri,
 )
-from map.ingestion.s3_inventory import _aws_cli_base, list_s3_objects
+from map.ingestion.s3_inventory import _aws_cli_base, _is_scannable_object, list_s3_objects
 from map.ingestion.sorted_paths import parse_sorted_set_path
 from map.ingestion.summary_helpers import sorted_string_counts
 from scripts.json_helpers import write_json
@@ -99,7 +99,7 @@ def build_sorted_media_metadata_report(
             payload=payload,
         )
         for payload in lister(bucket, sorted_prefix, config.endpoint_url)
-        if str(payload.get("Key") or "").strip("/")
+        if _is_scannable_object(payload)
     ]
     files = _file_records(
         bucket,

@@ -224,8 +224,9 @@ mount_import_export_with_rclone() {
 
 	macos_metadata_flags=()
 	if [[ "$OSTYPE" == "darwin"* ]]; then
-		# Ignore Finder/macOS metadata writes that S3 cannot persist through a FUSE mount.
-		macos_metadata_flags=(--noapplexattr --noappledouble)
+		# Let Finder/cp preserve macOS metadata through AppleDouble sidecars so copy operations
+		# report success. S3 sync and ingestion paths filter those `._*` sidecars out later.
+		macos_metadata_flags=(--noapplexattr=false --noappledouble=false)
 	fi
 
 	import_volname_flags=()
@@ -321,8 +322,9 @@ mount_root_with_rclone() {
 	if [[ "$OSTYPE" == "darwin"* ]]; then
 		: "${MOUNT_VOLNAME:=${S3_BUCKET}}"
 		root_volname_flags=(--volname "${MOUNT_VOLNAME}")
-		# Ignore Finder/macOS metadata writes that S3 cannot persist through a FUSE mount.
-		macos_metadata_flags=(--noapplexattr --noappledouble)
+		# Let Finder/cp preserve macOS metadata through AppleDouble sidecars so copy operations
+		# report success. S3 sync and ingestion paths filter those `._*` sidecars out later.
+		macos_metadata_flags=(--noapplexattr=false --noappledouble=false)
 	fi
 
 	echo "Mounting bucket:" >&2

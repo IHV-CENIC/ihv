@@ -10,9 +10,12 @@ from map.ingestion.cli import main as ingestion_main
 from map.ingestion.dagster_previews import (
     unsorted_media_intake_preview as _unsorted_media_intake_preview,
 )
+from map.ingestion.unsorted_intake import (
+    build_unsorted_media_intake_report,
+    UnsortedIntakeOptions,
+)
 from map.ingestion.unsorted_intake_metadata import classification, file_role, media_kind
 from map.ingestion.unsorted_intake_sets import build_sorting_candidate, group_path
-from map.ingestion.unsorted_intake import UnsortedIntakeOptions
 
 
 def test_group_path_collapses_i360_video_into_capture_key() -> None:
@@ -44,6 +47,41 @@ def test_unsorted_metadata_classification_keeps_unsorted_only_extensions() -> No
     assert media_kind(".lrv") == "sidecar"
     assert file_role(".scr") == "sidecar"
     assert file_role(".thm") == "sidecar"
+
+
+def test_unsorted_intake_ignores_macos_appledouble_objects() -> None:
+    """Finder metadata sidecars should not appear as review records."""
+
+    def fake_lister(
+        bucket: str,
+        prefix: str,
+        endpoint_url: str | None,
+    ) -> list[dict[str, object]]:
+        assert bucket == "ihv-cenic"
+        assert prefix == "IHV_UPLOAD/_unsorted"
+        assert endpoint_url is None
+        return [
+            {
+                "Key": "IHV_UPLOAD/_unsorted/M3M/set/file.JPG",
+                "Size": 10,
+                "LastModified": "2026-03-25T12:00:00+00:00",
+                "ETag": '"file-etag"',
+            },
+            {
+                "Key": "IHV_UPLOAD/_unsorted/M3M/set/._file.JPG",
+                "Size": 82,
+                "LastModified": "2026-03-25T12:00:01+00:00",
+                "ETag": '"appledouble-etag"',
+            },
+        ]
+
+    report = build_unsorted_media_intake_report(
+        UnsortedIntakeOptions(uri="s3://ihv-cenic/IHV_UPLOAD/_unsorted/"),
+        object_lister=fake_lister,
+    )
+
+    assert report["summary"]["object_count"] == 1
+    assert report["sets"][0]["files"][0]["file_name"] == "file.JPG"
 
 
 @pytest.mark.parametrize(

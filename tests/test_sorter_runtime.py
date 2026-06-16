@@ -97,7 +97,10 @@ def test_list_s3_objects_follows_pagination(monkeypatch) -> None:
     responses = iter(
         [
             {
-                "Contents": [{"Key": "IHV_UPLOAD/_unsorted/set/a.jpg"}],
+                "Contents": [
+                    {"Key": "IHV_UPLOAD/_unsorted/set/a.jpg"},
+                    {"Key": "IHV_UPLOAD/_unsorted/set/._a.jpg"},
+                ],
                 "IsTruncated": True,
                 "NextContinuationToken": "next-page",
             },

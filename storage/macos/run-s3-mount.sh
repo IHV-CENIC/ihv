@@ -46,9 +46,9 @@ GROUP_NAME="$(id -gn)"
 MACOS_MOUNT_FLAGS=()
 if [[ "${OSTYPE}" == darwin* ]]; then
     # Finder and macOS cp may try to preserve com.apple.* extended attributes on copied files.
-    # S3 cannot store those attributes through this mount, so ignore them instead of surfacing
-    # misleading "Operation not permitted" copy errors after the object upload succeeds.
-    MACOS_MOUNT_FLAGS=(--noapplexattr --noappledouble)
+    # Let macFUSE/rclone accept those writes so Finder/cp report success. Downstream sync and
+    # ingestion paths explicitly ignore the resulting AppleDouble `._*` metadata sidecars.
+    MACOS_MOUNT_FLAGS=(--noapplexattr=false --noappledouble=false)
 fi
 
 if ! command -v rclone >/dev/null 2>&1; then

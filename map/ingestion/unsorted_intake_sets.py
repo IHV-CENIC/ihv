@@ -17,6 +17,7 @@ from map.ingestion.spatial_geometry import (
     build_capture_geometry,
     build_spatial_record_candidates,
 )
+from map.ingestion.s3_inventory import is_ignored_object_name
 from map.ingestion.summary_helpers import sorted_string_counts
 from map.ingestion.unsorted_intake_metadata import (
     add_embedded_gps_metadata,
@@ -34,7 +35,6 @@ from map.ingestion.unsorted_intake_metadata import (
 
 REVIEW_BLOCK = "_review"
 UNKNOWN_DATE = "_unknown_date"
-IGNORED_OBJECT_NAMES = {".DS_Store", ".gitkeep"}
 DATE_FOLDER_RE = re.compile(r"^20\d{2}[-_]\d{1,2}[-_]\d{1,2}$")
 DJI_SET_RE = re.compile(r"^DJI_20\d{10}_\d{3}")
 I360_CAPTURE_RE = re.compile(
@@ -455,7 +455,7 @@ def is_intake_object(payload: Mapping[str, Any]) -> bool:
     key = str(payload.get("Key") or "").strip("/")
     if not key:
         return False
-    return Path(key).name not in IGNORED_OBJECT_NAMES
+    return not is_ignored_object_name(Path(key).name)
 
 
 def _segment(value: str) -> str:
