@@ -35,9 +35,7 @@ def test_shared_dashboard_template_helpers_keep_generators_aligned() -> None:
             }
         },
         "states": {
-            "default": {
-                "layouts": {"main": {"widgets": {"widget-a": {"row": 0, "col": 0}}}}
-            }
+            "default": {"layouts": {"main": {"widgets": {"widget-a": {"row": 0, "col": 0}}}}}
         },
     }
 

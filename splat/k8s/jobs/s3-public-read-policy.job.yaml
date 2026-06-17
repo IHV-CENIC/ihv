@@ -18,8 +18,6 @@ spec:
           env:
             - name: S3_BUCKET
               value: "__S3_BUCKET__"
-            - name: AWS_DEFAULT_REGION
-              value: "us-east-1"
             - name: AWS_EC2_METADATA_DISABLED
               value: "true"
           command: ["sh", "-c"]

@@ -74,9 +74,7 @@ def apply_publish_report(
             "published_dataset_count": len(published),
             "catalog_only_dataset_count": len(catalog_only_ids),
             "skipped_dataset_count": len(skipped),
-            "by_skip_reason": sorted_string_counts(
-                item["reason"] for item in skipped
-            ),
+            "by_skip_reason": sorted_string_counts(item["reason"] for item in skipped),
         },
         "published_dataset_ids": published,
         "catalog_only_dataset_ids": catalog_only_ids,

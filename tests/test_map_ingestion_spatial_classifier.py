@@ -66,15 +66,17 @@ def test_cli_spatial_classify_writes_augmented_report(
     boundary_path.write_text(_h4_kml(), encoding="utf-8")
 
     assert (
-        ingestion_main([
-            "spatial-classify",
-            "--report",
-            str(report_path),
-            "--block-kml-dir",
-            str(boundary_path),
-            "--output",
-            str(output_path),
-        ])
+        ingestion_main(
+            [
+                "spatial-classify",
+                "--report",
+                str(report_path),
+                "--block-kml-dir",
+                str(boundary_path),
+                "--output",
+                str(output_path),
+            ]
+        )
         == 0
     )
 

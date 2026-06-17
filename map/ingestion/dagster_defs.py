@@ -107,13 +107,15 @@ if asset is not None:
         yield Output(
             summary,
             metadata={
-                "summary": MetadataValue.json({
-                    "selected_set_count": summary["selected_set_count"],
-                    "registered_count": summary["registered_count"],
-                    "review_needed_count": summary["review_needed_count"],
-                    "store_root": summary["store_root"],
-                    "store_kind": summary["store_kind"],
-                }),
+                "summary": MetadataValue.json(
+                    {
+                        "selected_set_count": summary["selected_set_count"],
+                        "registered_count": summary["registered_count"],
+                        "review_needed_count": summary["review_needed_count"],
+                        "store_root": summary["store_root"],
+                        "store_kind": summary["store_kind"],
+                    }
+                ),
                 "preview": MetadataValue.md(sorted_media_registration_preview(summary)),
             },
         )
@@ -239,9 +241,7 @@ if asset is not None:
         yield Output(
             summary,
             metadata={
-                "summary": MetadataValue.json(
-                    validation_reports_metadata_summary(summary)
-                ),
+                "summary": MetadataValue.json(validation_reports_metadata_summary(summary)),
                 "preview": MetadataValue.md(map_validation_reports_preview(summary)),
                 "review_table_preview": MetadataValue.md(
                     str(review_table.get("preview") or "")
@@ -272,9 +272,7 @@ if asset is not None:
             metadata={
                 "summary": MetadataValue.json(summary),
                 "preview": MetadataValue.md(cluster_smoke_preview(summary)),
-                "unsorted_report_path": MetadataValue.path(
-                    paths["unsorted_report_path"]
-                ),
+                "unsorted_report_path": MetadataValue.path(paths["unsorted_report_path"]),
                 "review_table_path": MetadataValue.path(paths["review_table_path"]),
                 "copy_report_path": MetadataValue.path(paths["copy_report_path"]),
                 "sorted_catalog_root": MetadataValue.path(paths["sorted_catalog_root"]),

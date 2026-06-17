@@ -147,7 +147,7 @@ def test_sensor_records_from_csv_prefer_thingsboard_coordinates(tmp_path: Path) 
                 ),
                 (
                     "SE01-LS,Ca,Soil,Probe,Upper,RTK,a84041,"
-                    "\"lat=38.1, lon=-122.1\",\"lat=38.2, lon=-122.2\""
+                    '"lat=38.1, lon=-122.1","lat=38.2, lon=-122.2"'
                 ),
             ]
         )

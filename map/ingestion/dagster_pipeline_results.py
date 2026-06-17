@@ -159,9 +159,7 @@ def production_ingestion_result_from_stage_outputs(
             ),
             "derivative_report_path": str(derivative_output.get("output_path") or ""),
             "storage_location_report_path": str(storage_output.get("output_path") or ""),
-            "stac_registration_report_path": str(
-                registration_output.get("output_path") or ""
-            ),
+            "stac_registration_report_path": str(registration_output.get("output_path") or ""),
             "publish_report_path": str(publish_output.get("output_path") or ""),
         },
     }
@@ -188,13 +186,15 @@ def cluster_smoke_preview(summary: Mapping[str, Any]) -> str:
     registration = dict(summary.get("sorted_registration") or {})
     review_actions = dict(summary.get("review_actions") or {})
     copy_report = dict(summary.get("copy_report") or {})
-    return "\n".join([
-        "# Map ingestion cluster smoke",
-        "",
-        f"Approved smoke sets: {len(summary.get('approved_set_ids') or [])}",
-        f"Registered sorted sets: {registration.get('registered_count', 0)}",
-        f"Review-needed sorted sets: {registration.get('review_needed_count', 0)}",
-        f"Ready candidates: {review_actions.get('ready_candidate_count', 0)}",
-        f"Dry-run copy operations: {copy_report.get('dry_run_operation_count', 0)}",
-        f"Failed copy operations: {copy_report.get('failed_operation_count', 0)}",
-    ])
+    return "\n".join(
+        [
+            "# Map ingestion cluster smoke",
+            "",
+            f"Approved smoke sets: {len(summary.get('approved_set_ids') or [])}",
+            f"Registered sorted sets: {registration.get('registered_count', 0)}",
+            f"Review-needed sorted sets: {registration.get('review_needed_count', 0)}",
+            f"Ready candidates: {review_actions.get('ready_candidate_count', 0)}",
+            f"Dry-run copy operations: {copy_report.get('dry_run_operation_count', 0)}",
+            f"Failed copy operations: {copy_report.get('failed_operation_count', 0)}",
+        ]
+    )

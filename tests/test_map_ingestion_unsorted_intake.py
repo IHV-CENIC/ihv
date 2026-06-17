@@ -21,9 +21,7 @@ from map.ingestion.unsorted_intake_sets import build_sorting_candidate, group_pa
 def test_group_path_collapses_i360_video_into_capture_key() -> None:
     """Group raw I360 video objects by their capture token rather than filename."""
 
-    group = group_path(
-        "I360/DCIM/Camera01/VID_20260107_120100_00_022.insv"
-    )
+    group = group_path("I360/DCIM/Camera01/VID_20260107_120100_00_022.insv")
 
     assert group == "I360/DCIM/Camera01/20260107_120100_022"
 
@@ -31,9 +29,7 @@ def test_group_path_collapses_i360_video_into_capture_key() -> None:
 def test_group_path_collapses_drone_dcim_files_to_camera_folder() -> None:
     """Group DJI DCIM files by camera folder instead of one set per file."""
 
-    group = group_path(
-        "Mini/2025-12-15/DCIM/DJI_001/DJI_20251214155315_0002_D.LRF"
-    )
+    group = group_path("Mini/2025-12-15/DCIM/DJI_001/DJI_20251214155315_0002_D.LRF")
 
     assert group == "Mini/2025-12-15/DCIM/DJI_001"
 
@@ -177,15 +173,17 @@ def test_cli_unsorted_intake_writes_output(
     monkeypatch.setattr("map.ingestion.cli.build_unsorted_media_intake_report", fake_report)
 
     assert (
-        ingestion_main([
-            "unsorted-intake",
-            "--s3-uri",
-            "s3://ihv-cenic/IHV_UPLOAD/_unsorted/",
-            "--output",
-            str(output_path),
-            "--max-sets",
-            "3",
-        ])
+        ingestion_main(
+            [
+                "unsorted-intake",
+                "--s3-uri",
+                "s3://ihv-cenic/IHV_UPLOAD/_unsorted/",
+                "--output",
+                str(output_path),
+                "--max-sets",
+                "3",
+            ]
+        )
         == 0
     )
 
@@ -198,30 +196,32 @@ def test_cli_unsorted_intake_writes_output(
 def test_unsorted_media_intake_preview_is_readable() -> None:
     """Dagster metadata should expose a human-readable unsorted-intake preview."""
 
-    preview = _unsorted_media_intake_preview({
-        "source": {"uri": "s3://ihv-cenic/IHV_UPLOAD/_unsorted/"},
-        "summary": {
-            "by_asset_class": {"drone_multispectral": 1},
-            "by_sorting_status": {"needs_review": 1},
-            "object_count": 2,
-            "set_count": 1,
-            "total_size": 1536,
-        },
-        "sets": [
-            {
-                "relative_set_path": "M3M/DJI_202603251450_001",
-                "classification": {"asset_class": "drone_multispectral"},
-                "sorting_candidate": {
-                    "destination_prefix": (
-                        "IHV_UPLOAD/_sorted_data/BLOCKS/_review/2026-03-25/"
-                        "m3m/DJI_202603251450_001/"
-                    ),
-                    "reasons": ["block assignment requires GPS/GIS classification"],
-                    "status": "needs_review",
-                },
-            }
-        ],
-    })
+    preview = _unsorted_media_intake_preview(
+        {
+            "source": {"uri": "s3://ihv-cenic/IHV_UPLOAD/_unsorted/"},
+            "summary": {
+                "by_asset_class": {"drone_multispectral": 1},
+                "by_sorting_status": {"needs_review": 1},
+                "object_count": 2,
+                "set_count": 1,
+                "total_size": 1536,
+            },
+            "sets": [
+                {
+                    "relative_set_path": "M3M/DJI_202603251450_001",
+                    "classification": {"asset_class": "drone_multispectral"},
+                    "sorting_candidate": {
+                        "destination_prefix": (
+                            "IHV_UPLOAD/_sorted_data/BLOCKS/_review/2026-03-25/"
+                            "m3m/DJI_202603251450_001/"
+                        ),
+                        "reasons": ["block assignment requires GPS/GIS classification"],
+                        "status": "needs_review",
+                    },
+                }
+            ],
+        }
+    )
 
     assert "Unsorted media intake report" in preview
     assert "Objects: 2" in preview

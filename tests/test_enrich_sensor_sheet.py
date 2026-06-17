@@ -92,19 +92,20 @@ def test_shared_coordinate_formatter_keeps_sheet_helpers_aligned() -> None:
         },
     )
 
-    assert format_coordinate_pair(
-        lat=38.462125325,
-        lon=-122.898494148,
-    ) == "lat=38.462125325, lon=-122.898494148"
+    assert (
+        format_coordinate_pair(
+            lat=38.462125325,
+            lon=-122.898494148,
+        )
+        == "lat=38.462125325, lon=-122.898494148"
+    )
     assert rows[0]["kmz coords"] == "lat=38.462125325, lon=-122.898494148"
     assert rows[0]["Nearest block (kmz)"] == "Ca"
 
 
 def test_shared_kml_coordinate_parser_reads_lon_lat_points() -> None:
     """Parse KML lon/lat coordinate text while ignoring invalid tokens."""
-    points = parse_kml_coordinate_points(
-        "-122.890492766,38.460195178,0 bad -122.1,38.1"
-    )
+    points = parse_kml_coordinate_points("-122.890492766,38.460195178,0 bad -122.1,38.1")
 
     assert points == [(-122.890492766, 38.460195178), (-122.1, 38.1)]
     assert parse_first_kml_coordinate_point("\n -122.5,38.5,12 -122.6,38.6,0") == (
@@ -151,12 +152,13 @@ def test_sorter_kml_loader_uses_shared_coordinate_parser(tmp_path) -> None:
 
 def test_extract_thingsboard_coordinates_requires_canonical_keys() -> None:
     """Require canonical latitude/longitude keys when extracting ThingsBoard coordinates."""
-    assert extract_thingsboard_coordinates(
-        {"latitude": 38.462125325, "longitude": -122.898494148}
-    ) == "lat=38.462125325, lon=-122.898494148"
-    assert extract_thingsboard_coordinates(
-        {"lat": 38.462125325, "lon": -122.898494148}
-    ) == ""
+    assert (
+        extract_thingsboard_coordinates(
+            {"latitude": 38.462125325, "longitude": -122.898494148}
+        )
+        == "lat=38.462125325, lon=-122.898494148"
+    )
+    assert extract_thingsboard_coordinates({"lat": 38.462125325, "lon": -122.898494148}) == ""
 
 
 def test_enrich_row_uses_se0x_parent_placemark_for_parent_row() -> None:

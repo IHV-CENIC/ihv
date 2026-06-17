@@ -101,8 +101,7 @@ def test_influxdb_measurement_helpers_share_one_contract(
     assert variable_measurements == ["device_status", "device_uplink"]
     assert len(calls) == 2
     assert all(
-        call["query"]
-        == 'import "influxdata/influxdb/schema"\n\n'
+        call["query"] == 'import "influxdata/influxdb/schema"\n\n'
         'schema.measurements(bucket: "ihv", start: -30d)'
         for call in calls
     )

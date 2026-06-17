@@ -58,9 +58,7 @@ def test_register_report_stac_items_writes_dataset_and_stac_item(tmp_path: Path)
             ]
         ],
     }
-    assert stac_item["properties"]["ihv:route_id"] == (
-        "m3m-2026-03-25-dji-001-capture-path"
-    )
+    assert stac_item["properties"]["ihv:route_id"] == ("m3m-2026-03-25-dji-001-capture-path")
 
 
 def test_cli_stac_register_writes_result_report(
@@ -75,15 +73,17 @@ def test_cli_stac_register_writes_result_report(
     report_path.write_text(json.dumps(_prepared_report()), encoding="utf-8")
 
     assert (
-        ingestion_main([
-            "--store-root",
-            str(store_root),
-            "stac-register",
-            "--report",
-            str(report_path),
-            "--output",
-            str(output_path),
-        ])
+        ingestion_main(
+            [
+                "--store-root",
+                str(store_root),
+                "stac-register",
+                "--report",
+                str(report_path),
+                "--output",
+                str(output_path),
+            ]
+        )
         == 0
     )
 
@@ -113,8 +113,7 @@ def _prepared_report() -> dict[str, object]:
         "derivative_jobs": [
             {
                 "destination_prefix": (
-                    "IHV/SORTED/H4/2026-03-25/m3m/"
-                    "DJI_202603251450_001/derivatives/cog/"
+                    "IHV/SORTED/H4/2026-03-25/m3m/DJI_202603251450_001/derivatives/cog/"
                 ),
                 "destination_uri": (
                     "s3://ihv-cenic/IHV/SORTED/H4/2026-03-25/m3m/"
@@ -146,8 +145,7 @@ def _prepared_report() -> dict[str, object]:
                         "IHV/SORTED/H4/2026-03-25/m3m/DJI_202603251450_001/"
                     ),
                     "destination_uri": (
-                        "s3://ihv-cenic/IHV/SORTED/H4/2026-03-25/m3m/"
-                        "DJI_202603251450_001/"
+                        "s3://ihv-cenic/IHV/SORTED/H4/2026-03-25/m3m/DJI_202603251450_001/"
                     ),
                     "set_name": "DJI_202603251450_001",
                     "source": "m3m",

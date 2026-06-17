@@ -238,7 +238,7 @@ The repo-side cleanup that matches the live cluster state is now complete as wel
 - `com.ihv.nightly-upload` (02:00 daily): `run-nightly-upload.sh` → `upload_ihv_data.sh` →
   `aws s3 sync /Volumes/ihv-cenic-nvme/IHV-UPLOAD s3://ihv-cenic/IHV_UPLOAD/`
 - `com.ihv.s3-mount` (login): `run-s3-mount.sh` → rclone mounts `s3://ihv-cenic` at
-  `/Volumes/ihv-cenic`
+  `/Volumes/ihv-s3`
 - `com.ihv.cephfs-mount` (login): `run-cephfs-mount.sh` → rclone mounts WebDAV at
   `~/mnt/ihv-cephfs`
 

@@ -134,9 +134,9 @@ def test_restart_validator_persists_deployment_failure_logs(tmp_path: Path) -> N
     assert "deployment rollout failed after restart validation" in (
         bundle_dir / "metadata.txt"
     ).read_text(encoding="utf-8")
-    assert "deployment describe output" in (
-        bundle_dir / "deployment-describe.txt"
-    ).read_text(encoding="utf-8")
+    assert "deployment describe output" in (bundle_dir / "deployment-describe.txt").read_text(
+        encoding="utf-8"
+    )
     assert "demo-deploy-pod 1/1 CrashLoopBackOff" in (bundle_dir / "pods.txt").read_text(
         encoding="utf-8"
     )

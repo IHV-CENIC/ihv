@@ -174,15 +174,8 @@ def print_plan(updates: list[dict[str, Any]], unmatched_devices: list[str]) -> N
         if attrs.get("slope"):
             extra += f", slope={attrs['slope']!r}"
         if attrs.get("latitude") is not None and attrs.get("longitude") is not None:
-            extra += (
-                f", latitude={attrs['latitude']!r}, "
-                f"longitude={attrs['longitude']!r}"
-            )
-        print(
-            f"- {update['device_name']}: "
-            f"block={attrs.get('block')!r}"
-            + extra
-        )
+            extra += f", latitude={attrs['latitude']!r}, longitude={attrs['longitude']!r}"
+        print(f"- {update['device_name']}: block={attrs.get('block')!r}" + extra)
     if unmatched_devices:
         print("Unmatched live devices:")
         for name in unmatched_devices:

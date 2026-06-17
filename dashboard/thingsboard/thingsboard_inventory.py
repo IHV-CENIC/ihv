@@ -85,9 +85,11 @@ def login_headers(
     jwt_access_token = auth.get("jwt_access_token")
     if isinstance(jwt_access_token, str) and not is_placeholder(jwt_access_token):
         refresh = auth.get("jwt_refresh_token")
-        return {
-            "X-Authorization": f"Bearer {jwt_access_token}"
-        }, "jwt-static", bool(isinstance(refresh, str) and not is_placeholder(refresh))
+        return (
+            {"X-Authorization": f"Bearer {jwt_access_token}"},
+            "jwt-static",
+            bool(isinstance(refresh, str) and not is_placeholder(refresh)),
+        )
 
     username = auth.get("username")
     password = auth.get("password")
@@ -109,9 +111,11 @@ def login_headers(
     if not isinstance(login, dict) or "token" not in login:
         raise ValueError("ThingsBoard login did not return a JWT token")
     refresh = login.get("refreshToken")
-    return {
-        "X-Authorization": f"Bearer {login['token']}"
-    }, "jwt-login", bool(isinstance(refresh, str) and refresh)
+    return (
+        {"X-Authorization": f"Bearer {login['token']}"},
+        "jwt-login",
+        bool(isinstance(refresh, str) and refresh),
+    )
 
 
 def fetch_current_user(

@@ -23,11 +23,11 @@ def test_apply_file_configmap_creates_and_applies_yaml(tmp_path: Path) -> None:
         fake_bin / "kubectl",
         "#!/bin/bash\n"
         "set -euo pipefail\n"
-        "printf '%s\\n' \"$*\" >>\"$KUBECTL_LOG\"\n"
-        "if [[ \"$3\" == \"create\" ]]; then\n"
+        'printf \'%s\\n\' "$*" >>"$KUBECTL_LOG"\n'
+        'if [[ "$3" == "create" ]]; then\n'
         "  printf 'kind: ConfigMap\\nmetadata:\\n  name: test\\n'\n"
         "else\n"
-        "  cat >\"$PAYLOAD_LOG\"\n"
+        '  cat >"$PAYLOAD_LOG"\n'
         "fi\n",
     )
 
@@ -47,11 +47,13 @@ def test_apply_file_configmap_creates_and_applies_yaml(tmp_path: Path) -> None:
     )
 
     assert proc.returncode == 0, proc.stderr
-    assert sorted(kubectl_log.read_text(encoding="utf-8").splitlines()) == sorted([
-        "-n demo-ns create configmap demo-cm "
-        "--from-file=context.tgz=/tmp/archive.tgz --dry-run=client -o yaml",
-        "-n demo-ns apply -f -",
-    ])
+    assert sorted(kubectl_log.read_text(encoding="utf-8").splitlines()) == sorted(
+        [
+            "-n demo-ns create configmap demo-cm "
+            "--from-file=context.tgz=/tmp/archive.tgz --dry-run=client -o yaml",
+            "-n demo-ns apply -f -",
+        ]
+    )
     assert "kind: ConfigMap" in payload_log.read_text(encoding="utf-8")
 
 
@@ -63,9 +65,7 @@ def test_delete_k8s_job_if_present_uses_ignore_not_found(tmp_path: Path) -> None
 
     write_executable(
         fake_bin / "kubectl",
-        "#!/bin/bash\n"
-        "set -euo pipefail\n"
-        "printf '%s\\n' \"$*\" >>\"$KUBECTL_LOG\"\n",
+        '#!/bin/bash\nset -euo pipefail\nprintf \'%s\\n\' "$*" >>"$KUBECTL_LOG"\n',
     )
 
     env = os.environ.copy()
@@ -104,8 +104,8 @@ def test_apply_rendered_k8s_manifest_renders_template_before_apply(tmp_path: Pat
         fake_bin / "kubectl",
         "#!/bin/bash\n"
         "set -euo pipefail\n"
-        "printf '%s\\n' \"$*\" >>\"$KUBECTL_LOG\"\n"
-        "cat \"$5\" >\"$PAYLOAD_LOG\"\n",
+        'printf \'%s\\n\' "$*" >>"$KUBECTL_LOG"\n'
+        'cat "$5" >"$PAYLOAD_LOG"\n',
     )
 
     env = os.environ.copy()

@@ -22,8 +22,7 @@ def test_rclone_wrapper_uploads_bundle_on_failure(tmp_path: Path) -> None:
 
     write_executable(
         fake_bin / "rclone",
-        "#!/bin/sh\n"
-        "printf '%s\\n' \"$*\" >>\"$RCLONE_LOG\"\n",
+        '#!/bin/sh\nprintf \'%s\\n\' "$*" >>"$RCLONE_LOG"\n',
     )
 
     env = os.environ.copy()
@@ -75,8 +74,7 @@ def test_rclone_wrapper_skips_upload_on_success(tmp_path: Path) -> None:
 
     write_executable(
         fake_bin / "rclone",
-        "#!/bin/sh\n"
-        "printf '%s\\n' \"$*\" >>\"$RCLONE_LOG\"\n",
+        '#!/bin/sh\nprintf \'%s\\n\' "$*" >>"$RCLONE_LOG"\n',
     )
 
     env = os.environ.copy()
@@ -110,8 +108,7 @@ def test_rclone_wrapper_ignores_removed_job_name_alias(tmp_path: Path) -> None:
 
     write_executable(
         fake_bin / "rclone",
-        "#!/bin/sh\n"
-        "printf '%s\\n' \"$*\" >>\"$RCLONE_LOG\"\n",
+        '#!/bin/sh\nprintf \'%s\\n\' "$*" >>"$RCLONE_LOG"\n',
     )
 
     env = os.environ.copy()

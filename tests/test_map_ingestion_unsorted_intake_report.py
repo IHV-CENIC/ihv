@@ -44,27 +44,29 @@ def test_build_unsorted_media_intake_report_creates_sorting_candidates() -> None
             endpoint_url="https://s3-west.nrp-nautilus.io",
             parse_sidecar_content=True,
         ),
-        object_lister=object_lister([
-            s3_object(
-                M3M_NIR_KEY,
-                size=30,
-                modified="2026-03-26T02:04:46+00:00",
-                etag="etag-1",
-            ),
-            s3_object(M3M_JPG_KEY, size=20, etag="etag-2"),
-            s3_object(
-                M3M_SRT_KEY,
-                size=10,
-                modified="2026-03-26T02:01:12+00:00",
-                etag="etag-3",
-            ),
-            s3_object(
-                I360_KEY,
-                size=40,
-                modified="2026-02-28T02:27:55+00:00",
-                etag="etag-4",
-            ),
-        ]),
+        object_lister=object_lister(
+            [
+                s3_object(
+                    M3M_NIR_KEY,
+                    size=30,
+                    modified="2026-03-26T02:04:46+00:00",
+                    etag="etag-1",
+                ),
+                s3_object(M3M_JPG_KEY, size=20, etag="etag-2"),
+                s3_object(
+                    M3M_SRT_KEY,
+                    size=10,
+                    modified="2026-03-26T02:01:12+00:00",
+                    etag="etag-3",
+                ),
+                s3_object(
+                    I360_KEY,
+                    size=40,
+                    modified="2026-02-28T02:27:55+00:00",
+                    etag="etag-4",
+                ),
+            ]
+        ),
         sidecar_loader=fake_sidecar_loader,
     )
 
@@ -114,8 +116,7 @@ def test_build_unsorted_media_intake_report_creates_sorting_candidates() -> None
             "block_id": None,
             "capture_date": "2026-01-07",
             "destination_prefix": (
-                "IHV_UPLOAD/_sorted_data/BLOCKS/_review/2026-01-07/"
-                "i360/20260107_120100_022/"
+                "IHV_UPLOAD/_sorted_data/BLOCKS/_review/2026-01-07/i360/20260107_120100_022/"
             ),
             "destination_uri": (
                 "s3://ihv-cenic/IHV_UPLOAD/_sorted_data/BLOCKS/_review/"
@@ -199,19 +200,17 @@ def test_unsorted_intake_records_extractor_outputs(tmp_path: Path) -> None:
             record_extractor_outputs=True,
             extractor_local_root=str(tmp_path),
         ),
-        object_lister=object_lister([
-            s3_object(M3M_NIR_KEY, size=30, etag="etag-tif"),
-            s3_object(I360_KEY, size=40, etag="etag-video"),
-        ]),
+        object_lister=object_lister(
+            [
+                s3_object(M3M_NIR_KEY, size=30, etag="etag-tif"),
+                s3_object(I360_KEY, size=40, etag="etag-video"),
+            ]
+        ),
         extractor_runner=fake_runner,
         rasterio_reader=lambda path: {"crs": "EPSG:4326", "name": path.name},
     )
 
-    files = {
-        item["key"]: item
-        for media_set in report["sets"]
-        for item in media_set["files"]
-    }
+    files = {item["key"]: item for media_set in report["sets"] for item in media_set["files"]}
     assert [item["tool"] for item in files[M3M_NIR_KEY]["extractor_outputs"]] == [
         "exiftool",
         "gdalinfo",
@@ -222,9 +221,7 @@ def test_unsorted_intake_records_extractor_outputs(tmp_path: Path) -> None:
         "ffprobe",
     ]
     summaries = {
-        item["relative_set_path"]: item["extracted_metadata"][
-            "extractor_outputs_summary"
-        ]
+        item["relative_set_path"]: item["extracted_metadata"]["extractor_outputs_summary"]
         for item in report["sets"]
     }
     assert summaries[M3M_SET] == {
@@ -267,19 +264,21 @@ def test_unsorted_intake_assigns_block_from_sidecar_gps() -> None:
 
     report = build_unsorted_media_intake_report(
         UnsortedIntakeOptions(parse_sidecar_content=True),
-        object_lister=object_lister([
-            s3_object(
-                M3M_NIR_KEY,
-                size=30,
-                modified="2026-03-26T02:04:46+00:00",
-            ),
-            s3_object(
-                M3M_SRT_KEY,
-                size=10,
-                modified="2026-03-26T02:01:12+00:00",
-                etag="etag-2",
-            ),
-        ]),
+        object_lister=object_lister(
+            [
+                s3_object(
+                    M3M_NIR_KEY,
+                    size=30,
+                    modified="2026-03-26T02:04:46+00:00",
+                ),
+                s3_object(
+                    M3M_SRT_KEY,
+                    size=10,
+                    modified="2026-03-26T02:01:12+00:00",
+                    etag="etag-2",
+                ),
+            ]
+        ),
         sidecar_loader=fake_sidecar_loader,
         block_polygons=h4_block_polygons(),
     )
@@ -380,9 +379,9 @@ def test_unsorted_review_queue_classifies_unknown_source_and_missing_timestamp()
 
     report = build_unsorted_media_intake_report(
         UnsortedIntakeOptions(),
-        object_lister=object_lister([
-            s3_object(f"{UNSORTED_PREFIX}/mystery/README.txt", size=10, modified=None)
-        ]),
+        object_lister=object_lister(
+            [s3_object(f"{UNSORTED_PREFIX}/mystery/README.txt", size=10, modified=None)]
+        ),
     )
 
     assert report["summary"]["review_queue"] == {
@@ -411,14 +410,16 @@ def test_unsorted_intake_max_sets_limits_returned_sets() -> None:
 
     report = build_unsorted_media_intake_report(
         UnsortedIntakeOptions(max_sets=1),
-        object_lister=object_lister([
-            s3_object(
-                I360_KEY,
-                size=40,
-                modified="2026-02-28T02:27:55+00:00",
-            ),
-            s3_object(M3M_JPG_KEY, size=20, etag="etag-2"),
-        ]),
+        object_lister=object_lister(
+            [
+                s3_object(
+                    I360_KEY,
+                    size=40,
+                    modified="2026-02-28T02:27:55+00:00",
+                ),
+                s3_object(M3M_JPG_KEY, size=20, etag="etag-2"),
+            ]
+        ),
     )
 
     assert report["summary"]["object_count"] == 2

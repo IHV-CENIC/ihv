@@ -57,9 +57,9 @@ def test_default_unsorted_root_ignores_removed_bucket_alias_mounts(
         / "IHV_UPLOAD"
         / "_unsorted"
     ).mkdir(parents=True)
-    (
-        tmp_path / "repo" / "splat" / "s3-mount" / "bucket" / "IHV_UPLOAD" / "_unsorted"
-    ).mkdir(parents=True)
+    (tmp_path / "repo" / "splat" / "s3-mount" / "bucket" / "IHV_UPLOAD" / "_unsorted").mkdir(
+        parents=True
+    )
 
     assert default_unsorted_root(tmp_path / "repo") == preferred_home_root
 

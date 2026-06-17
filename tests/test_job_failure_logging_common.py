@@ -22,9 +22,7 @@ def test_print_k8s_job_failure_diagnostics_honors_pods_and_logs_flags(
 
     write_executable(
         fake_bin / "kubectl",
-        "#!/bin/bash\n"
-        "set -euo pipefail\n"
-        "printf '%s\\n' \"$*\" >>\"$KUBECTL_LOG\"\n",
+        '#!/bin/bash\nset -euo pipefail\nprintf \'%s\\n\' "$*" >>"$KUBECTL_LOG"\n',
     )
 
     env = os.environ.copy()

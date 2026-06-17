@@ -10,6 +10,11 @@
 # writing an ephemeral per-bucket config file from the current AWS/S3 environment variables, and
 # assembling the rclone mount commands for either import/export or full-bucket mode.
 
+mount_s3_rclone_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+# shellcheck source=./s3_mount_paths.sh
+source "${mount_s3_rclone_dir}/s3_mount_paths.sh"
+
 # resolve_rclone_bin sets RCLONE_BIN to the best available rclone binary.
 #
 # The helper prefers the official standalone macOS binary before falling back to Homebrew or a
@@ -53,23 +58,6 @@ force_path_style = true
 acl = private
 EOF
 	chmod 600 "${config_path}"
-}
-
-# default_bucket_mount_root returns the default root mount directory for the active bucket.
-#
-# macOS defaults to /Volumes/<bucket> so Finder treats the mount as a normal volume. Other
-# platforms keep the historical user-writable mount root under ~/mnt/<bucket>.
-#
-# Returns:
-#   stdout: The default root mount path for the current S3_BUCKET.
-default_bucket_mount_root() {
-	# macFUSE mounts appear most naturally under /Volumes on macOS; other platforms fall back to
-	# a user-writable directory under $HOME.
-	if [[ "$OSTYPE" == "darwin"* ]]; then
-		printf '/Volumes/%s' "${S3_BUCKET}"
-	else
-		printf '%s/mnt/%s' "${HOME}" "${S3_BUCKET}"
-	fi
 }
 
 # ensure_mount_point_exists creates a mount directory when it is missing.
@@ -188,7 +176,7 @@ mount_import_export_with_rclone() {
 	local -a import_cache_flags export_cache_flags import_ro_flags macos_metadata_flags
 	local -a mount_import_cmd mount_export_cmd daemon_flags
 
-	: "${MOUNT_ROOT:=$(default_bucket_mount_root)}"
+	: "${MOUNT_ROOT:=$(default_s3_mount_point "${S3_BUCKET:-ihv-s3}")}"
 	: "${MOUNT_IMPORT:=${MOUNT_ROOT}/import}"
 	: "${MOUNT_EXPORT:=${MOUNT_ROOT}/export}"
 	: "${IMPORT_READONLY:=1}"
@@ -308,7 +296,7 @@ mount_root_with_rclone() {
 	local rclone_config src
 	local -a root_volname_flags root_mount_cmd macos_metadata_flags
 
-	: "${MOUNT_POINT:=$(default_bucket_mount_root)}"
+	: "${MOUNT_POINT:=$(default_s3_mount_point "${S3_BUCKET:-ihv-s3}")}"
 
 	ensure_mount_point_exists "${MOUNT_POINT}"
 

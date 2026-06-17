@@ -37,7 +37,7 @@ def test_generate_dashboard_preserves_layout_and_adds_quad_sensors() -> None:
                                     {
                                         "name": "data_conduct_SOIL",
                                         "label": "Soil Conductivity",
-                                    }
+                                    },
                                 ],
                             }
                         ],
@@ -83,7 +83,7 @@ def test_generate_dashboard_preserves_layout_and_adds_quad_sensors() -> None:
                                     {
                                         "name": "data_conduct_SOIL",
                                         "label": "Soil Conductivity",
-                                    }
+                                    },
                                 ],
                             }
                         ],
@@ -234,16 +234,14 @@ def test_generate_dashboard_preserves_layout_and_adds_quad_sensors() -> None:
         "Soil Sensor (Quad)",
     ]
     assert [
-        data_key["name"]
-        for data_key in p_widget["config"]["datasources"][0]["dataKeys"]
+        data_key["name"] for data_key in p_widget["config"]["datasources"][0]["dataKeys"]
     ] == [
         "data_water_SOIL",
         "data_temp_SOIL",
         "data_conduct_SOIL",
     ]
     assert [
-        data_key["name"]
-        for data_key in p_widget["config"]["datasources"][1]["dataKeys"]
+        data_key["name"] for data_key in p_widget["config"]["datasources"][1]["dataKeys"]
     ] == [
         "data_water_SOIL1",
         "data_temp_SOIL1",

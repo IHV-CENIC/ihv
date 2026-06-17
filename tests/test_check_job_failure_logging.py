@@ -139,6 +139,5 @@ def test_check_job_persists_failure_logs_to_s3(tmp_path: Path) -> None:
     )
     assert "demo-pod Failed" in (bundle_dir / "pods.txt").read_text(encoding="utf-8")
     assert (
-        "Persisted failure logs to s3://ihv-cenic/_logs/job/demo-ns/demo-job/"
-        in proc.stderr
+        "Persisted failure logs to s3://ihv-cenic/_logs/job/demo-ns/demo-job/" in proc.stderr
     )

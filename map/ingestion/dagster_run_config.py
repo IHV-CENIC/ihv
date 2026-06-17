@@ -66,9 +66,7 @@ def _review_unsorted_intake_config(
             DEFAULT_UNSORTED_REVIEW_MAX_SIDECAR_BYTES,
         ),
         "parse_sidecar_content": True,
-        "block_kml_dir": os.environ.get(
-            "MAP_BLOCK_KML_DIR", DEFAULT_CLUSTER_BOUNDARY_SOURCE
-        ),
+        "block_kml_dir": os.environ.get("MAP_BLOCK_KML_DIR", DEFAULT_CLUSTER_BOUNDARY_SOURCE),
         "parse_embedded_gps_content": parse_embedded_gps_content,
         **embedded_gps_limits,
     }
@@ -106,9 +104,7 @@ def unsorted_media_review_table_run_config() -> dict[str, Any]:
             "operator_review_unsorted_intake": _op_config(
                 _validation_unsorted_intake_config()
             ),
-            "operator_review_table": _op_config(
-                dict(UNSORTED_MEDIA_REVIEW_TABLE_DEFAULTS)
-            ),
+            "operator_review_table": _op_config(dict(UNSORTED_MEDIA_REVIEW_TABLE_DEFAULTS)),
         }
     }
 
@@ -158,9 +154,7 @@ def map_validation_reports_run_config() -> dict[str, Any]:
             ),
             "standalone_sorted_media_registration": _op_config(
                 _local_sorted_registration_config(
-                    store_root=MAP_VALIDATION_REPORTS_DEFAULTS[
-                        "sorted_validation_store_root"
-                    ],
+                    store_root=MAP_VALIDATION_REPORTS_DEFAULTS["sorted_validation_store_root"],
                     max_sets=0,
                 )
             ),
@@ -175,9 +169,7 @@ def map_cluster_smoke_run_config() -> dict[str, Any]:
         "ops": {
             "operator_review_unsorted_intake": _op_config(
                 _review_unsorted_intake_config(
-                    output_path=MAP_CLUSTER_SMOKE_DEFAULTS[
-                        "unsorted_intake_output_path"
-                    ],
+                    output_path=MAP_CLUSTER_SMOKE_DEFAULTS["unsorted_intake_output_path"],
                     max_sets=MAP_CLUSTER_SMOKE_DEFAULTS["max_unsorted_sets"],
                     parse_embedded_gps_content=False,
                 )
@@ -191,12 +183,8 @@ def map_cluster_smoke_run_config() -> dict[str, Any]:
             ),
             "standalone_sorted_media_registration": _op_config(
                 _local_sorted_registration_config(
-                    store_root=MAP_CLUSTER_SMOKE_DEFAULTS[
-                        "sorted_validation_store_root"
-                    ],
-                    max_sets=MAP_CLUSTER_SMOKE_DEFAULTS[
-                        "max_sorted_registration_sets"
-                    ],
+                    store_root=MAP_CLUSTER_SMOKE_DEFAULTS["sorted_validation_store_root"],
+                    max_sets=MAP_CLUSTER_SMOKE_DEFAULTS["max_sorted_registration_sets"],
                 )
             ),
         }
@@ -225,12 +213,8 @@ def map_production_ingestion_run_config() -> dict[str, Any]:
                     "spatial_report_output_path": MAP_PRODUCTION_INGESTION_DEFAULTS[
                         "spatial_report_output_path"
                     ],
-                    "block_kml_dir": MAP_PRODUCTION_INGESTION_DEFAULTS[
-                        "block_kml_dir"
-                    ],
-                    "sorted_prefix": MAP_PRODUCTION_INGESTION_DEFAULTS[
-                        "sorted_prefix"
-                    ],
+                    "block_kml_dir": MAP_PRODUCTION_INGESTION_DEFAULTS["block_kml_dir"],
+                    "sorted_prefix": MAP_PRODUCTION_INGESTION_DEFAULTS["sorted_prefix"],
                 }
             ),
             "map_ingestion_03_asset_organization": _op_config(

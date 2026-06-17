@@ -1,11 +1,6 @@
 {
   "asset_class": "drone_rgb_image",
-  "bbox": [
-    -122.91,
-    38.44,
-    -122.9,
-    38.45
-  ],
+  "bbox": [-122.91, 38.44, -122.9, 38.45],
   "block_id": "P",
   "capture_end": "2026-03-18T17:45:00Z",
   "capture_start": "2026-03-18T17:00:00Z",
@@ -16,4 +11,3 @@
   "source": "M3M",
   "storage_uri": "s3://ihv-cenic/IHV/SORTED/P/2026-03-18/M3M/m3m-flight-20260318-p/"
 }
-

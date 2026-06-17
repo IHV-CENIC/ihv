@@ -35,12 +35,7 @@ def render_submit_scene_templates(tmp_path: Path) -> tuple[str, str, str]:
     train_output = tmp_path / "train.yaml"
     colmap_output = tmp_path / "colmap.yaml"
     runner_output = tmp_path / "runner.yaml"
-    prefix_file = (
-        REPO_ROOT
-        / "splat"
-        / "scripts"
-        / f".submit_scene_prefix_{tmp_path.name}.sh"
-    )
+    prefix_file = REPO_ROOT / "splat" / "scripts" / f".submit_scene_prefix_{tmp_path.name}.sh"
 
     command = textwrap.dedent(
         f"""
@@ -109,21 +104,21 @@ def test_submit_scene_rendering_keeps_local_and_server_placeholders_in_sync(
     """Render both mode-specific template paths and preserve escaped placeholder values."""
     train_output, colmap_output, runner_output = render_submit_scene_templates(tmp_path)
 
-    assert 'image: ghcr.io/example/train:latest' in train_output
-    assert 'name: registry-creds' in train_output
+    assert "image: ghcr.io/example/train:latest" in train_output
+    assert "name: registry-creds" in train_output
     assert 'value: "0"' in train_output
     assert 'value: "--downscale alpha&beta|gamma"' in train_output
     assert 'value: "--pipeline foo&bar|baz"' in train_output
-    assert '__TRAIN_UPLOAD_S3__' not in train_output
-    assert '__NS_PROCESS_ARGS__' not in train_output
-    assert '__NS_TRAIN_ARGS__' not in train_output
+    assert "__TRAIN_UPLOAD_S3__" not in train_output
+    assert "__NS_PROCESS_ARGS__" not in train_output
+    assert "__NS_TRAIN_ARGS__" not in train_output
 
     assert 'value: "*.JPG&keep|*.png"' in colmap_output
     assert 'value: "*.SRT|*.log&"' in colmap_output
-    assert '__S3_SYNC_INCLUDE__' not in colmap_output
-    assert '__S3_SYNC_EXCLUDE__' not in colmap_output
+    assert "__S3_SYNC_INCLUDE__" not in colmap_output
+    assert "__S3_SYNC_EXCLUDE__" not in colmap_output
 
-    assert 'image: bitnami/kubectl:1.31.0' in runner_output
+    assert "image: bitnami/kubectl:1.31.0" in runner_output
     assert 'value: "demo-ns"' in runner_output
-    assert '__KUBECTL_IMAGE__' not in runner_output
-    assert '__K8S_NAMESPACE__' not in runner_output
+    assert "__KUBECTL_IMAGE__" not in runner_output
+    assert "__K8S_NAMESPACE__" not in runner_output

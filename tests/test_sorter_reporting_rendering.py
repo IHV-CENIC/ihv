@@ -279,9 +279,7 @@ def test_build_set_report_lines_positions_appear_between_waypoint1_and_destinati
     lines = reporting.build_set_report_lines(record)
 
     waypoint_idx = next(i for i, line in enumerate(lines) if line.startswith("Waypoint 1?:"))
-    start_idx = next(
-        i for i, line in enumerate(lines) if line.startswith("Start position:")
-    )
+    start_idx = next(i for i, line in enumerate(lines) if line.startswith("Start position:"))
     end_idx = next(i for i, line in enumerate(lines) if line.startswith("End position:"))
     dest_idx = next(i for i, line in enumerate(lines) if line.startswith("Destination:"))
 

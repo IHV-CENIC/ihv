@@ -29,9 +29,7 @@ from dashboard.thingsboard.thingsboard_soil_dashboard_helpers import widget_grou
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_TEMPLATE = REPO_ROOT / "dashboard" / "thingsboard" / "soil_sensors_live.json"
-DEFAULT_TELEMETRY = (
-    REPO_ROOT / "dashboard" / "thingsboard" / "thingsboard_telemetry_keys.json"
-)
+DEFAULT_TELEMETRY = REPO_ROOT / "dashboard" / "thingsboard" / "thingsboard_telemetry_keys.json"
 DEFAULT_MAPPING = REPO_ROOT / "dashboard" / "device_block_map.json"
 DEFAULT_OUTPUT = REPO_ROOT / "dashboard" / "thingsboard" / "soil_sensors_by_block.json"
 

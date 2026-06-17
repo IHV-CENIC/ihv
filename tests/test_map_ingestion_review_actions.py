@@ -87,7 +87,7 @@ def test_parse_review_sheet_extracts_split_block_decisions(tmp_path: Path) -> No
     sheet = write_review_sheet(
         tmp_path / "review-table-decisions.csv",
         [
-            "split,\"H4,H5\",operator@example.com,mixed capture,m3m-2026-03-25-dji-001",
+            'split,"H4,H5",operator@example.com,mixed capture,m3m-2026-03-25-dji-001',
         ],
     )
 
@@ -97,9 +97,7 @@ def test_parse_review_sheet_extracts_split_block_decisions(tmp_path: Path) -> No
         "m3m-2026-03-25-dji-001-split-h4",
         "m3m-2026-03-25-dji-001-split-h5",
     ]
-    assert decisions["split_block_overrides"] == {
-        "m3m-2026-03-25-dji-001": ["H4", "H5"]
-    }
+    assert decisions["split_block_overrides"] == {"m3m-2026-03-25-dji-001": ["H4", "H5"]}
     assert decisions["block_overrides"] == {}
 
 
@@ -195,9 +193,7 @@ def test_write_review_action_workflow_can_import_editable_review_sheet(
     approval = json.loads(paths.approval.read_text(encoding="utf-8"))
     candidate = approval["approval_candidates"][0]
     assert result["summary"]["approved_candidate_count"] == 1
-    assert candidate["destination"]["prefix"].startswith(
-        "IHV_UPLOAD/_sorted_data/BLOCKS/H5/"
-    )
+    assert candidate["destination"]["prefix"].startswith("IHV_UPLOAD/_sorted_data/BLOCKS/H5/")
     assert candidate["approval"]["approved_by"] == "operator@example.com"
 
 
@@ -211,7 +207,7 @@ def test_write_review_action_workflow_can_approve_split_block_rows(
     write_review_sheet(
         paths.sheet,
         [
-            "split,\"H4,H5\",operator@example.com,mixed capture,m3m-2026-03-25-dji-001",
+            'split,"H4,H5",operator@example.com,mixed capture,m3m-2026-03-25-dji-001',
         ],
     )
 

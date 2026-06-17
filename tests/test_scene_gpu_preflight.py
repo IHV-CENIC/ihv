@@ -20,9 +20,7 @@ def test_print_gpu_preflight_job_diagnostics_respects_log_flag(tmp_path: Path) -
 
     write_executable(
         fake_bin / "kubectl",
-        "#!/bin/bash\n"
-        "set -euo pipefail\n"
-        "printf '%s\\n' \"$*\" >>\"$KUBECTL_LOG\"\n",
+        '#!/bin/bash\nset -euo pipefail\nprintf \'%s\\n\' "$*" >>"$KUBECTL_LOG"\n',
     )
 
     env = os.environ.copy()
@@ -60,10 +58,10 @@ def test_wait_for_gpu_preflight_job_completion_reports_failure_diagnostics(
         fake_bin / "kubectl",
         "#!/bin/bash\n"
         "set -euo pipefail\n"
-        "printf '%s\\n' \"$*\" >>\"$KUBECTL_LOG\"\n"
-        "if [[ \"$*\" == *\"jsonpath={.status.succeeded}\"* ]]; then\n"
+        'printf \'%s\\n\' "$*" >>"$KUBECTL_LOG"\n'
+        'if [[ "$*" == *"jsonpath={.status.succeeded}"* ]]; then\n'
         "  printf '0'\n"
-        "elif [[ \"$*\" == *\"jsonpath={.status.failed}\"* ]]; then\n"
+        'elif [[ "$*" == *"jsonpath={.status.failed}"* ]]; then\n'
         "  printf '1'\n"
         "fi\n",
     )

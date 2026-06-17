@@ -35,9 +35,7 @@ def test_wait_for_k8s_job_completion_uses_repo_level_wait_helper(
 
     wait_job_helper = repo_scripts_dir / "wait_job.sh"
     wait_job_helper.write_text(
-        "#!/usr/bin/env bash\n"
-        "set -euo pipefail\n"
-        "printf '%s %s\\n' \"$1\" \"$2\"\n",
+        '#!/usr/bin/env bash\nset -euo pipefail\nprintf \'%s %s\\n\' "$1" "$2"\n',
         encoding="utf-8",
     )
     wait_job_helper.chmod(0o755)

@@ -197,9 +197,8 @@ def widget_key_names(widget: dict[str, Any]) -> set[str]:
 def is_quad_entry(entry: WidgetEntry) -> bool:
     """Return whether an entry already represents a quad soil device."""
     label = entry.label or entry.current_title
-    return (
-        entry.device_name.startswith(QUAD_DEVICE_PREFIX)
-        or (isinstance(label, str) and "Soil Sensor (Quad)" in label)
+    return entry.device_name.startswith(QUAD_DEVICE_PREFIX) or (
+        isinstance(label, str) and "Soil Sensor (Quad)" in label
     )
 
 
@@ -322,9 +321,7 @@ def quad_entries(
         raw_timeseries_keys = telemetry_device.get("timeseries_keys")
         if not isinstance(raw_timeseries_keys, list):
             continue
-        timeseries_keys = {
-            key for key in raw_timeseries_keys if isinstance(key, str) and key
-        }
+        timeseries_keys = {key for key in raw_timeseries_keys if isinstance(key, str) and key}
 
         widget = copy.deepcopy(base_entry.widget)
         config = widget.get("config")

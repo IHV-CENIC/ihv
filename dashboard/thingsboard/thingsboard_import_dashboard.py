@@ -160,9 +160,7 @@ def import_dashboard(
     )
     existing_dashboard: dict[str, Any] | None = None
     if existing_id and not replace_existing:
-        raise ValueError(
-            f"Dashboard '{title}' already exists in ThingsBoard ({existing_id})"
-        )
+        raise ValueError(f"Dashboard '{title}' already exists in ThingsBoard ({existing_id})")
     if existing_id and replace_existing:
         existing_dashboard = fetch_dashboard(
             base_url=session.base_url,

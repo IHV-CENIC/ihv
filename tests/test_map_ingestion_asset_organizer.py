@@ -49,9 +49,10 @@ def test_asset_organizer_writes_canonical_sorted_destinations() -> None:
     )
 
     assert approval["approval_candidates"][0]["destination"]["prefix"] == expected_prefix
-    assert approval["approval_candidates"][0]["copy_operations"][0][
-        "destination_key"
-    ] == f"{expected_prefix}DJI_20260325150238_0001_D.JPG"
+    assert (
+        approval["approval_candidates"][0]["copy_operations"][0]["destination_key"]
+        == f"{expected_prefix}DJI_20260325150238_0001_D.JPG"
+    )
 
 
 def test_cli_asset_organize_writes_report(
@@ -65,13 +66,15 @@ def test_cli_asset_organize_writes_report(
     report_path.write_text(json.dumps(_intake_report()), encoding="utf-8")
 
     assert (
-        ingestion_main([
-            "asset-organize",
-            "--report",
-            str(report_path),
-            "--output",
-            str(output_path),
-        ])
+        ingestion_main(
+            [
+                "asset-organize",
+                "--report",
+                str(report_path),
+                "--output",
+                str(output_path),
+            ]
+        )
         == 0
     )
 
@@ -140,8 +143,7 @@ def _intake_report() -> dict[str, object]:
                             "DJI_20260325150238_0001_D.JPG"
                         ),
                         "relative_path": (
-                            "M3M/DJI_202603251450_001/"
-                            "DJI_20260325150238_0001_D.JPG"
+                            "M3M/DJI_202603251450_001/DJI_20260325150238_0001_D.JPG"
                         ),
                         "size": 20,
                         "uri": (
@@ -157,8 +159,7 @@ def _intake_report() -> dict[str, object]:
                             "DJI_20260325150238_0001_F_point0.SRT"
                         ),
                         "relative_path": (
-                            "M3M/DJI_202603251450_001/"
-                            "DJI_20260325150238_0001_F_point0.SRT"
+                            "M3M/DJI_202603251450_001/DJI_20260325150238_0001_F_point0.SRT"
                         ),
                         "size": 10,
                         "uri": (

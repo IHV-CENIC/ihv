@@ -253,9 +253,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
 
-    manifest_url = build_manifest_url(
-        args.registry_host, args.registry_repo, args.tag
-    )
+    manifest_url = build_manifest_url(args.registry_host, args.registry_repo, args.tag)
     status, www_authenticate = probe_registry_challenge(manifest_url)
     print(f"V2_STATUS {status}")
 

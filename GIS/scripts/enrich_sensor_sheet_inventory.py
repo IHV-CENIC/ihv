@@ -46,8 +46,7 @@ def default_description(inventory_name: str) -> str:
     base_name = inventory_base_name(name)
     if base_name.startswith("EM500-CO2-915M"):
         return (
-            "LoRaWAN CO₂, temperature, and humidity sensor "
-            "(Milesight EM500 series, 915 MHz)."
+            "LoRaWAN CO₂, temperature, and humidity sensor (Milesight EM500 series, 915 MHz)."
         )
     if base_name.startswith("EM500-PP"):
         return "Milesight EM500 pulse-count interface for external sensors/meters (LoRaWAN)."
@@ -63,10 +62,7 @@ def default_description(inventory_name: str) -> str:
     if base_name.startswith("SE0X-LS"):
         return "LoRaWAN SenseEdge environmental sensor node - Quad Version"
     if name.startswith("SenseCAP S2103 CO2"):
-        return (
-            "SenseCAP S2103 LoRaWAN CO₂, temperature, and humidity "
-            "environmental sensor."
-        )
+        return "SenseCAP S2103 LoRaWAN CO₂, temperature, and humidity environmental sensor."
     if name.startswith("EM300-DI"):
         return "Milesight EM300-DI dry-contact / pulse-counter sensor (LoRaWAN)."
     if name.startswith("RAK12027"):
@@ -243,9 +239,7 @@ def match_inventory_record(
     if "###" in device_name:
         family = family_key(device_name)
         family_matches = [
-            record
-            for record in remaining_by_eui.values()
-            if record["family_key"] == family
+            record for record in remaining_by_eui.values() if record["family_key"] == family
         ]
         if len(family_matches) == 1:
             return family_matches[0]

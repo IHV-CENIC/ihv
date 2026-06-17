@@ -25,8 +25,7 @@ def slugify_path_component(raw: str) -> str:
     """Return a filesystem-safe path component."""
 
     cleaned = [
-        character if character.isalnum() or character in "._-" else "-"
-        for character in raw
+        character if character.isalnum() or character in "._-" else "-" for character in raw
     ]
     value = "".join(cleaned).strip("-")
     return value or "unknown"
@@ -134,9 +133,7 @@ class S3Uploader:
         date_stamp = timestamp.strftime("%Y%m%d")
         payload_hash = hashlib.sha256(payload).hexdigest()
         canonical_headers = (
-            f"host:{host}\n"
-            f"x-amz-content-sha256:{payload_hash}\n"
-            f"x-amz-date:{amz_date}\n"
+            f"host:{host}\nx-amz-content-sha256:{payload_hash}\nx-amz-date:{amz_date}\n"
         )
         signed_headers = "host;x-amz-content-sha256;x-amz-date"
         canonical_request = "\n".join(
@@ -227,8 +224,7 @@ def capture_pod_logs(
     for container in pod_payload.get("spec", {}).get("containers", []):
         container_name = container.get("name", "container")
         base_name = (
-            f"{slugify_path_component(pod_name)}-"
-            f"{slugify_path_component(container_name)}"
+            f"{slugify_path_component(pod_name)}-{slugify_path_component(container_name)}"
         )
         for previous, suffix in ((False, "logs"), (True, "previous-logs")):
             params = {

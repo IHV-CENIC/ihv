@@ -83,8 +83,7 @@ def clone_style_selector(
     def clone_id_for(source_id: str) -> str:
         """Build a target style ID for one moved block style selector."""
         new_id = (
-            f"moved_{sanitize_identifier(source_block_name)}_"
-            f"{sanitize_identifier(source_id)}"
+            f"moved_{sanitize_identifier(source_block_name)}_{sanitize_identifier(source_id)}"
         )
         while find_style_selector(target_document, new_id) is not None:
             new_id += "_dup"

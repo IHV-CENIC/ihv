@@ -85,9 +85,7 @@ def build_by_device_name(
     for item in resolved_entries:
         by_device_name_candidates.setdefault(item["device_name"], []).append(item)
     return {
-        device_name_value: serialize_resolved_entry(
-            select_preferred_device_record(entries)
-        )
+        device_name_value: serialize_resolved_entry(select_preferred_device_record(entries))
         for device_name_value, entries in by_device_name_candidates.items()
     }
 
@@ -168,9 +166,7 @@ def build_mapping_payload(
         "by_dev_eui": by_dev_eui,
         "by_block": by_block,
         "devices": [serialize_device(item) for item in sorted_resolved_entries],
-        "unresolved": [
-            serialize_unresolved_entry(item) for item in sorted_unresolved_entries
-        ],
+        "unresolved": [serialize_unresolved_entry(item) for item in sorted_unresolved_entries],
     }
 
 

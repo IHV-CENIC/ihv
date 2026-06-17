@@ -46,13 +46,11 @@ def test_nerfstudio_helpers_prefer_console_scripts(
     """Prefer the Nerfstudio console script when it is available on PATH."""
     write_executable(
         tmp_path / cli_name,
-        "#!/bin/bash\n"
-        "printf 'cli:%s\\n' \"$*\"\n",
+        "#!/bin/bash\nprintf 'cli:%s\\n' \"$*\"\n",
     )
     write_executable(
         tmp_path / "python3",
-        "#!/bin/bash\n"
-        "printf 'python:%s\\n' \"$*\"\n",
+        "#!/bin/bash\nprintf 'python:%s\\n' \"$*\"\n",
     )
 
     proc = run_helper_shell(
@@ -82,8 +80,7 @@ def test_nerfstudio_helpers_use_python_modules_without_console_scripts(
     """Use the module entrypoint when the console script is absent."""
     write_executable(
         tmp_path / "python3",
-        "#!/bin/bash\n"
-        "printf 'python:%s\\n' \"$*\"\n",
+        "#!/bin/bash\nprintf 'python:%s\\n' \"$*\"\n",
     )
 
     proc = run_helper_shell(

@@ -45,8 +45,7 @@ def test_dagster_definitions_are_available_when_dagster_is_installed() -> None:
         assert definitions.get_job_def("operator_review_table_job") is not None
         assert definitions.get_job_def("operator_review_actions_job") is not None
         assert (
-            definitions.get_job_def("standalone_sorted_media_metadata_report_job")
-            is not None
+            definitions.get_job_def("standalone_sorted_media_metadata_report_job") is not None
         )
         assert definitions.get_job_def("standalone_cluster_smoke_job") is not None
         assert definitions.get_job_def("map_ingestion_production_pipeline_job") is not None
@@ -76,8 +75,7 @@ def test_dagster_schedules_default_to_running_when_available() -> None:
             for schedule in repo.schedule_defs
         }
         cron_schedules = {
-            schedule.name: schedule.cron_schedule
-            for schedule in repo.schedule_defs
+            schedule.name: schedule.cron_schedule for schedule in repo.schedule_defs
         }
         assert statuses["operator_review_table_schedule"] == "RUNNING"
         assert statuses["standalone_sorted_media_metadata_schedule"] == "RUNNING"
@@ -95,10 +93,7 @@ def test_dagster_assets_are_split_into_operator_groups() -> None:
     else:
         asset_graph = definitions.get_repository_def().asset_graph
         groups = {
-            group: {
-                key.to_user_string()
-                for key in asset_graph.asset_keys_for_group(group)
-            }
+            group: {key.to_user_string() for key in asset_graph.asset_keys_for_group(group)}
             for group in asset_graph.all_group_names
         }
         assert "default" not in groups
@@ -114,9 +109,7 @@ def test_dagster_assets_are_split_into_operator_groups() -> None:
             "standalone_sorted_media_metadata_report",
             "standalone_sorted_media_registration",
         }
-        assert groups["standalone_validation"] == {
-            "standalone_validation_reports_summary"
-        }
+        assert groups["standalone_validation"] == {"standalone_validation_reports_summary"}
         assert groups["standalone_smoke"] == {"standalone_cluster_smoke_summary"}
         assert groups["production_pipeline"] == {
             "map_ingestion_01_unsorted_intake",
@@ -196,9 +189,7 @@ def test_validation_reports_job_is_zero_config_ready() -> None:
         "standalone_sorted_media_metadata_report",
         "standalone_sorted_media_registration",
     }
-    sorted_metadata = run_config["ops"]["standalone_sorted_media_metadata_report"][
-        "config"
-    ]
+    sorted_metadata = run_config["ops"]["standalone_sorted_media_metadata_report"]["config"]
     unsorted = run_config["ops"]["operator_review_unsorted_intake"]["config"]
     registration = run_config["ops"]["standalone_sorted_media_registration"]["config"]
     review_table = run_config["ops"]["operator_review_table"]["config"]
@@ -243,9 +234,7 @@ def test_cluster_smoke_job_is_bounded_and_non_destructive() -> None:
     assert registration["store_root"].endswith("cluster-smoke-sorted-catalog")
     assert registration["max_sets"] == 1
     assert registration["store_kind"] == "local"
-    assert review_table["output_base_path"].endswith(
-        "cluster-smoke-unsorted-review-table"
-    )
+    assert review_table["output_base_path"].endswith("cluster-smoke-unsorted-review-table")
 
 
 def test_asset_payload_report_helpers_write_json(
@@ -275,17 +264,21 @@ def test_asset_payload_report_helpers_write_json(
         fake_unsorted_report,
     )
 
-    sorted_path, sorted_report = sorted_metadata_report_output({
-        "s3_uri": "s3://ihv-cenic/IHV_UPLOAD/_sorted_data/BLOCKS/",
-        "output_path": str(tmp_path / "sorted.json"),
-        "record_extractor_outputs": True,
-    })
-    unsorted_path, unsorted_report = unsorted_intake_report_output({
-        "s3_uri": "s3://ihv-cenic/IHV_UPLOAD/_unsorted/",
-        "output_path": str(tmp_path / "unsorted.json"),
-        "max_sets": 0,
-        "extractor_local_root": "/mnt/ihv",
-    })
+    sorted_path, sorted_report = sorted_metadata_report_output(
+        {
+            "s3_uri": "s3://ihv-cenic/IHV_UPLOAD/_sorted_data/BLOCKS/",
+            "output_path": str(tmp_path / "sorted.json"),
+            "record_extractor_outputs": True,
+        }
+    )
+    unsorted_path, unsorted_report = unsorted_intake_report_output(
+        {
+            "s3_uri": "s3://ihv-cenic/IHV_UPLOAD/_unsorted/",
+            "output_path": str(tmp_path / "unsorted.json"),
+            "max_sets": 0,
+            "extractor_local_root": "/mnt/ihv",
+        }
+    )
 
     assert seen == {
         "sorted_record_extractors": True,
@@ -340,18 +333,13 @@ def test_dagster_webserver_does_not_mount_report_pvc() -> None:
         mount["name"]: mount["mountPath"]
         for mount in webserver_spec["containers"][0]["volumeMounts"]
     }
-    webserver_volumes = {
-        volume["name"]: volume for volume in webserver_spec["volumes"]
-    }
+    webserver_volumes = {volume["name"]: volume for volume in webserver_spec["volumes"]}
     daemon_mounts = {
         mount["name"]: mount["mountPath"]
-        for mount in daemon["spec"]["template"]["spec"]["containers"][0][
-            "volumeMounts"
-        ]
+        for mount in daemon["spec"]["template"]["spec"]["containers"][0]["volumeMounts"]
     }
     daemon_volumes = {
-        volume["name"]: volume
-        for volume in daemon["spec"]["template"]["spec"]["volumes"]
+        volume["name"]: volume for volume in daemon["spec"]["template"]["spec"]["volumes"]
     }
     instance_config = yaml.safe_load(instance["data"]["dagster.yaml"])
     launcher_config = instance_config["run_launcher"]["config"]
@@ -426,19 +414,21 @@ def test_validation_summary_helpers_read_file_backed_artifacts(tmp_path: Path) -
 def test_sorted_registration_preview_is_readable() -> None:
     """Registration materialization metadata should summarize the catalog writes."""
 
-    preview = sorted_media_registration_preview({
-        "source": {
-            "bucket": "ihv-cenic",
-            "prefix": "IHV_UPLOAD/_sorted_data/BLOCKS",
-            "object_count": 3,
-            "set_count": 2,
-        },
-        "selected_set_count": 2,
-        "registered_count": 2,
-        "review_needed_count": 1,
-        "registered_dataset_ids": ["drone-rgb-image-2025-10-03-creek"],
-        "review_needed_dataset_ids": ["drone-rgb-image-office-unknown"],
-    })
+    preview = sorted_media_registration_preview(
+        {
+            "source": {
+                "bucket": "ihv-cenic",
+                "prefix": "IHV_UPLOAD/_sorted_data/BLOCKS",
+                "object_count": 3,
+                "set_count": 2,
+            },
+            "selected_set_count": 2,
+            "registered_count": 2,
+            "review_needed_count": 1,
+            "registered_dataset_ids": ["drone-rgb-image-2025-10-03-creek"],
+            "review_needed_dataset_ids": ["drone-rgb-image-office-unknown"],
+        }
+    )
 
     assert "Sorted media registration" in preview
     assert "s3://ihv-cenic/IHV_UPLOAD/_sorted_data/BLOCKS/" in preview
@@ -450,29 +440,31 @@ def test_sorted_registration_preview_is_readable() -> None:
 def test_validation_reports_preview_is_readable() -> None:
     """The Dagster validation job summary should point at the generated reports."""
 
-    preview = map_validation_reports_preview({
-        "unsorted_intake": {
-            "output_path": "/var/lib/map-ingestion/reports/unsorted.json",
-            "summary": {
-                "object_count": 10,
-                "set_count": 4,
-                "review_queue": {"review_item_count": 4},
+    preview = map_validation_reports_preview(
+        {
+            "unsorted_intake": {
+                "output_path": "/var/lib/map-ingestion/reports/unsorted.json",
+                "summary": {
+                    "object_count": 10,
+                    "set_count": 4,
+                    "review_queue": {"review_item_count": 4},
+                },
             },
-        },
-        "unsorted_review_table": {
-            "markdown_path": "/var/lib/map-ingestion/reports/review.md",
-            "summary": {"row_count": 4},
-        },
-        "sorted_metadata": {
-            "output_path": "/var/lib/map-ingestion/reports/sorted.json",
-            "summary": {"file_count": 12},
-        },
-        "sorted_registration": {
-            "store_root": "/var/lib/map-ingestion/reports/catalog",
-            "registered_count": 3,
-            "review_needed_count": 1,
-        },
-    })
+            "unsorted_review_table": {
+                "markdown_path": "/var/lib/map-ingestion/reports/review.md",
+                "summary": {"row_count": 4},
+            },
+            "sorted_metadata": {
+                "output_path": "/var/lib/map-ingestion/reports/sorted.json",
+                "summary": {"file_count": 12},
+            },
+            "sorted_registration": {
+                "store_root": "/var/lib/map-ingestion/reports/catalog",
+                "registered_count": 3,
+                "review_needed_count": 1,
+            },
+        }
+    )
 
     assert "Map validation reports" in preview
     assert "No S3 copy/tagging is performed" in preview

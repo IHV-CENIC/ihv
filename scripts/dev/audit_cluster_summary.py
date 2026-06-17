@@ -27,9 +27,7 @@ class AuditRow:
 def parse_timestamp(value: str) -> datetime:
     """Parse an RFC 3339 Kubernetes timestamp into an aware UTC datetime."""
 
-    return datetime.fromisoformat(value.replace("Z", "+00:00")).astimezone(
-        timezone.utc
-    )
+    return datetime.fromisoformat(value.replace("Z", "+00:00")).astimezone(timezone.utc)
 
 
 def format_age(age: timedelta) -> str:

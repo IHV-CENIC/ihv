@@ -3,7 +3,7 @@
     "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!--
   LaunchAgent: com.ihv.s3-mount
-  Mounts s3://ihv-s3 at /Volumes/ihv-s3 (r/w) via rclone on user login.
+  Mounts the configured S3 bucket at /Volumes/ihv-s3 (r/w) via rclone on user login.
 
   Prerequisites:
     - macFUSE installed: https://osxfuse.github.io

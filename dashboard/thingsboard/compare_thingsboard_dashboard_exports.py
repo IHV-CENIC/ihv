@@ -41,9 +41,7 @@ def compare_dashboards(
     }
     if not matches:
         differing_fields = sorted(
-            field
-            for field in REPO_CONTROLLED_FIELDS
-            if tracked.get(field) != live.get(field)
+            field for field in REPO_CONTROLLED_FIELDS if tracked.get(field) != live.get(field)
         )
         result["differing_fields"] = differing_fields
     return matches, result

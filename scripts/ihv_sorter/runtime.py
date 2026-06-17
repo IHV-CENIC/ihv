@@ -174,10 +174,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--exiftool",
         default=None,
-        help=(
-            "Path to exiftool binary "
-            "(default: resolve from PATH)"
-        ),
+        help=("Path to exiftool binary (default: resolve from PATH)"),
     )
     parser.add_argument(
         "--s3-endpoint-url",

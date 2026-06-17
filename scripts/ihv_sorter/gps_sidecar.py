@@ -133,8 +133,7 @@ def _sidecar_quality_warnings(
         and size % TRUNCATION_BOUNDARY_BYTES == 0
     ):
         warnings.append(
-            f"GPS sidecar {sidecar_path.name} is exactly {size} bytes; "
-            "it may be truncated"
+            f"GPS sidecar {sidecar_path.name} is exactly {size} bytes; it may be truncated"
         )
 
     unique_points = set(points)

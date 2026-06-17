@@ -51,9 +51,7 @@ def locate_report_storage(
             "skipped_set_count": len(skipped_sets),
             "sorted_location_count": len(sorted_locations),
             "processed_location_count": len(processed_locations),
-            "by_skip_reason": sorted_string_counts(
-                item["reason"] for item in skipped_sets
-            ),
+            "by_skip_reason": sorted_string_counts(item["reason"] for item in skipped_sets),
             "by_processed_product_type": sorted_string_counts(
                 item["product_type"] for item in processed_locations
             ),
@@ -134,27 +132,25 @@ def _processed_locations(value: Any) -> list[dict[str, Any]]:
     for item in value or []:
         if not isinstance(item, Mapping):
             continue
-        locations.append({
-            "destination_prefix": _text(item.get("destination_prefix")),
-            "destination_uri": _text(item.get("destination_uri")),
-            "job_id": _text(item.get("job_id")),
-            "location_type": "processed_output",
-            "product_name": _text(item.get("product_name")),
-            "product_type": _text(item.get("product_type")),
-            "required_tool": _text(item.get("required_tool")),
-            "set_id": _text(item.get("set_id")),
-            "source_uri": _text(item.get("source_uri")),
-            "status": _text(item.get("status") or "planned"),
-        })
+        locations.append(
+            {
+                "destination_prefix": _text(item.get("destination_prefix")),
+                "destination_uri": _text(item.get("destination_uri")),
+                "job_id": _text(item.get("job_id")),
+                "location_type": "processed_output",
+                "product_name": _text(item.get("product_name")),
+                "product_type": _text(item.get("product_type")),
+                "required_tool": _text(item.get("required_tool")),
+                "set_id": _text(item.get("set_id")),
+                "source_uri": _text(item.get("source_uri")),
+                "status": _text(item.get("status") or "planned"),
+            }
+        )
     return locations
 
 
 def _files(item: Mapping[str, Any]) -> Sequence[Mapping[str, Any]]:
-    return [
-        file_item
-        for file_item in item.get("files", [])
-        if isinstance(file_item, Mapping)
-    ]
+    return [file_item for file_item in item.get("files", []) if isinstance(file_item, Mapping)]
 
 
 def _destination_suffix(relative_set_path: str, item: Mapping[str, Any]) -> str:

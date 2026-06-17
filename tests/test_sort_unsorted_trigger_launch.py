@@ -22,8 +22,7 @@ def test_trigger_sort_unsorted_job_uses_shared_render_apply_helper(
 
     write_executable(
         fake_bin / "date",
-        "#!/usr/bin/env bash\n"
-        "printf '20260529112233\\n'\n",
+        "#!/usr/bin/env bash\nprintf '20260529112233\\n'\n",
     )
     write_executable(
         fake_bin / "kubectl",
@@ -88,9 +87,7 @@ def test_trigger_sort_unsorted_job_uses_shared_render_apply_helper(
         "-o jsonpath={.items[0].metadata.name}"
     )
     assert kubectl_lines[3] == "-n demo-ns logs -f demo-pod --pod-running-timeout=10m"
-    assert kubectl_lines[4] == (
-        "-n demo-ns get job ihv-sort-unsorted-20260529112233 -o wide"
-    )
+    assert kubectl_lines[4] == ("-n demo-ns get job ihv-sort-unsorted-20260529112233 -o wide")
 
 
 def test_trigger_sort_unsorted_job_can_patch_node_avoidance(
@@ -106,8 +103,7 @@ def test_trigger_sort_unsorted_job_can_patch_node_avoidance(
 
     write_executable(
         fake_bin / "date",
-        "#!/usr/bin/env bash\n"
-        "printf '20260529112233\\n'\n",
+        "#!/usr/bin/env bash\nprintf '20260529112233\\n'\n",
     )
     write_executable(
         fake_bin / "kubectl",
@@ -139,11 +135,15 @@ def test_trigger_sort_unsorted_job_can_patch_node_avoidance(
     )
 
     env = build_env(os.environ.copy(), logs_dir)
-    env.update({
-        "MANIFEST_LOG": str(manifest_log),
-        "PATH": f"{fake_bin}:/usr/bin:/bin",
-        "SORT_UNSORTED_AVOID_NODES": "nrp-c17.nysernet.org, k8s-haosu-23.sdsc.optiputer.net",
-    })
+    env.update(
+        {
+            "MANIFEST_LOG": str(manifest_log),
+            "PATH": f"{fake_bin}:/usr/bin:/bin",
+            "SORT_UNSORTED_AVOID_NODES": (
+                "nrp-c17.nysernet.org, k8s-haosu-23.sdsc.optiputer.net"
+            ),
+        }
+    )
 
     proc = subprocess.run(
         ["/bin/bash", str(temp_repo / "scripts" / "trigger_sort_unsorted_job.sh")],
@@ -174,8 +174,7 @@ def test_trigger_sort_unsorted_job_stops_when_configmap_stage_fails(
 
     write_executable(
         fake_bin / "date",
-        "#!/usr/bin/env bash\n"
-        "printf '20260529112233\\n'\n",
+        "#!/usr/bin/env bash\nprintf '20260529112233\\n'\n",
     )
     write_executable(
         fake_bin / "kubectl",
@@ -221,6 +220,14 @@ def test_trigger_sort_unsorted_job_stops_when_configmap_stage_fails(
         "--from-file=ihv__subprocess_helpers.py="
         f"{temp_repo / 'mcp' / 'src' / 'ihv' / 'subprocess_helpers.py'}"
     ) in kubectl_lines[0]
+    assert (
+        "--from-file=GIS_scripts__coordinate_parsing.py="
+        f"{temp_repo / 'GIS' / 'scripts' / 'coordinate_parsing.py'}"
+    ) in kubectl_lines[0]
+    assert (
+        "--from-file=GIS_scripts__text_normalization.py="
+        f"{temp_repo / 'GIS' / 'scripts' / 'text_normalization.py'}"
+    ) in kubectl_lines[0]
     assert not (logs_dir / "render.log").exists()
 
 
@@ -234,8 +241,7 @@ def test_trigger_sort_unsorted_job_requires_kubectl(tmp_path: Path) -> None:
 
     write_executable(
         fake_bin / "date",
-        "#!/usr/bin/env bash\n"
-        "printf '20260529112233\\n'\n",
+        "#!/usr/bin/env bash\nprintf '20260529112233\\n'\n",
     )
 
     env = build_env(os.environ.copy(), logs_dir)

@@ -31,8 +31,7 @@ def test_storage_locations_include_raw_sorted_and_processed_paths() -> None:
     )
     assert report["sorted_locations"][0] == {
         "destination_key": (
-            "IHV/SORTED/H4/2026-03-25/m3m/DJI_202603251450_001/"
-            "DJI_20260325150238_0001_D.JPG"
+            "IHV/SORTED/H4/2026-03-25/m3m/DJI_202603251450_001/DJI_20260325150238_0001_D.JPG"
         ),
         "destination_uri": (
             "s3://ihv-cenic/IHV/SORTED/H4/2026-03-25/m3m/"
@@ -42,8 +41,7 @@ def test_storage_locations_include_raw_sorted_and_processed_paths() -> None:
         "location_type": "sorted_copy",
         "set_id": "m3m-2026-03-25-dji-001",
         "source_key": (
-            "IHV_UPLOAD/_unsorted/M3M/DJI_202603251450_001/"
-            "DJI_20260325150238_0001_D.JPG"
+            "IHV_UPLOAD/_unsorted/M3M/DJI_202603251450_001/DJI_20260325150238_0001_D.JPG"
         ),
         "source_uri": (
             "s3://ihv-cenic/IHV_UPLOAD/_unsorted/M3M/DJI_202603251450_001/"
@@ -54,8 +52,7 @@ def test_storage_locations_include_raw_sorted_and_processed_paths() -> None:
     assert report["processed_locations"] == [
         {
             "destination_prefix": (
-                "IHV/SORTED/H4/2026-03-25/m3m/DJI_202603251450_001/"
-                "derivatives/cog/"
+                "IHV/SORTED/H4/2026-03-25/m3m/DJI_202603251450_001/derivatives/cog/"
             ),
             "destination_uri": (
                 "s3://ihv-cenic/IHV/SORTED/H4/2026-03-25/m3m/"
@@ -68,8 +65,7 @@ def test_storage_locations_include_raw_sorted_and_processed_paths() -> None:
             "required_tool": "gdal",
             "set_id": "m3m-2026-03-25-dji-001",
             "source_uri": (
-                "s3://ihv-cenic/IHV/SORTED/H4/2026-03-25/m3m/"
-                "DJI_202603251450_001/"
+                "s3://ihv-cenic/IHV/SORTED/H4/2026-03-25/m3m/DJI_202603251450_001/"
             ),
             "status": "planned",
         }
@@ -87,13 +83,15 @@ def test_cli_storage_locations_writes_report(
     report_path.write_text(json.dumps(_prepared_report()), encoding="utf-8")
 
     assert (
-        ingestion_main([
-            "storage-locations",
-            "--report",
-            str(report_path),
-            "--output",
-            str(output_path),
-        ])
+        ingestion_main(
+            [
+                "storage-locations",
+                "--report",
+                str(report_path),
+                "--output",
+                str(output_path),
+            ]
+        )
         == 0
     )
 
@@ -122,8 +120,7 @@ def _prepared_report() -> dict[str, object]:
                         "IHV/SORTED/H4/2026-03-25/m3m/DJI_202603251450_001/"
                     ),
                     "destination_uri": (
-                        "s3://ihv-cenic/IHV/SORTED/H4/2026-03-25/m3m/"
-                        "DJI_202603251450_001/"
+                        "s3://ihv-cenic/IHV/SORTED/H4/2026-03-25/m3m/DJI_202603251450_001/"
                     ),
                     "status": "ready",
                 },
@@ -136,8 +133,7 @@ def _prepared_report() -> dict[str, object]:
                             "DJI_20260325150238_0001_D.JPG"
                         ),
                         "relative_path": (
-                            "M3M/DJI_202603251450_001/"
-                            "DJI_20260325150238_0001_D.JPG"
+                            "M3M/DJI_202603251450_001/DJI_20260325150238_0001_D.JPG"
                         ),
                         "size": 20,
                         "uri": (
@@ -153,8 +149,7 @@ def _prepared_report() -> dict[str, object]:
                             "DJI_20260325150238_0001_F_point0.SRT"
                         ),
                         "relative_path": (
-                            "M3M/DJI_202603251450_001/"
-                            "DJI_20260325150238_0001_F_point0.SRT"
+                            "M3M/DJI_202603251450_001/DJI_20260325150238_0001_F_point0.SRT"
                         ),
                         "size": 10,
                         "uri": (
@@ -175,8 +170,7 @@ def _prepared_report() -> dict[str, object]:
         "derivative_jobs": [
             {
                 "destination_prefix": (
-                    "IHV/SORTED/H4/2026-03-25/m3m/DJI_202603251450_001/"
-                    "derivatives/cog/"
+                    "IHV/SORTED/H4/2026-03-25/m3m/DJI_202603251450_001/derivatives/cog/"
                 ),
                 "destination_uri": (
                     "s3://ihv-cenic/IHV/SORTED/H4/2026-03-25/m3m/"
@@ -188,8 +182,7 @@ def _prepared_report() -> dict[str, object]:
                 "required_tool": "gdal",
                 "set_id": "m3m-2026-03-25-dji-001",
                 "source_uri": (
-                    "s3://ihv-cenic/IHV/SORTED/H4/2026-03-25/m3m/"
-                    "DJI_202603251450_001/"
+                    "s3://ihv-cenic/IHV/SORTED/H4/2026-03-25/m3m/DJI_202603251450_001/"
                 ),
                 "status": "planned",
             }

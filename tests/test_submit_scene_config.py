@@ -47,10 +47,7 @@ def test_run_with_args_sets_scene_config_path_and_calls_submit_helper(
 
     assert exit_code == 17
     assert captured_env["SCENE_CONFIG_PATH"] == str(scene_config_path)
-    assert (
-        f"Submitting via SCENE_CONFIG_PATH={scene_config_path}"
-        in capsys.readouterr().err
-    )
+    assert f"Submitting via SCENE_CONFIG_PATH={scene_config_path}" in capsys.readouterr().err
 
 
 def test_run_with_args_rejects_lower_case_manifest_payload(tmp_path: Path) -> None:

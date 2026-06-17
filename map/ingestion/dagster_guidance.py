@@ -153,16 +153,16 @@ def production_pipeline_sequence_markdown() -> str:
         "| --- | --- | --- | --- |",
     ]
     for stage in PRODUCTION_PIPELINE_STAGES:
-        lines.append(
-            "| {stage} | `{asset}` | {purpose} | `{output}` |".format(**stage)
-        )
-    lines.extend([
-        "",
-        "Standalone operator jobs are separate from the production pipeline:",
-        "",
-        "| Job | Asset group | When to use | Writes |",
-        "| --- | --- | --- | --- |",
-    ])
+        lines.append("| {stage} | `{asset}` | {purpose} | `{output}` |".format(**stage))
+    lines.extend(
+        [
+            "",
+            "Standalone operator jobs are separate from the production pipeline:",
+            "",
+            "| Job | Asset group | When to use | Writes |",
+            "| --- | --- | --- | --- |",
+        ]
+    )
     for item in STANDALONE_DAGSTER_SURFACES:
         lines.append("| `{job}` | `{group}` | {when} | {writes} |".format(**item))
     return "\n".join(lines)
@@ -209,15 +209,17 @@ def production_stage_preview(
     """Render a compact preview for one production pipeline stage."""
 
     stage = production_pipeline_stage(asset_name)
-    return "\n".join([
-        f"# Stage {stage['stage']}: {stage['label']}",
-        "",
-        stage["purpose"],
-        "",
-        f"Output: {output.get('output_path', 'unknown')}",
-        "",
-        production_pipeline_sequence_markdown(),
-    ])
+    return "\n".join(
+        [
+            f"# Stage {stage['stage']}: {stage['label']}",
+            "",
+            stage["purpose"],
+            "",
+            f"Output: {output.get('output_path', 'unknown')}",
+            "",
+            production_pipeline_sequence_markdown(),
+        ]
+    )
 
 
 def production_ingestion_preview(result: Mapping[str, Any]) -> str:
@@ -229,23 +231,25 @@ def production_ingestion_preview(result: Mapping[str, Any]) -> str:
     publish = dict(summary.get("publish") or {})
     derivatives = dict(summary.get("derivative_generation") or {})
     storage = dict(summary.get("storage_locations") or {})
-    return "\n".join([
-        "# Map production ingestion reports",
-        "",
-        "This materialization summarizes the ordered production pipeline.",
-        "",
-        production_pipeline_sequence_markdown(),
-        "",
-        f"Store kind: {summary.get('store_kind', 'local')}",
-        f"Catalog-only mode: {summary.get('catalog_only', True)}",
-        f"Registered datasets: {registration.get('registered_dataset_count', 0)}",
-        f"Skipped registration sets: {registration.get('skipped_set_count', 0)}",
-        f"Derivative jobs: {derivatives.get('planned_job_count', 0)}",
-        f"Located raw files: {storage.get('raw_file_count', 0)}",
-        f"Located processed outputs: {storage.get('processed_location_count', 0)}",
-        f"Published datasets: {publish.get('published_dataset_count', 0)}",
-        f"Catalog-only datasets: {publish.get('catalog_only_dataset_count', 0)}",
-        "",
-        f"Intake report: {paths.get('intake_report_path', 'unknown')}",
-        f"Publish report: {paths.get('publish_report_path', 'unknown')}",
-    ])
+    return "\n".join(
+        [
+            "# Map production ingestion reports",
+            "",
+            "This materialization summarizes the ordered production pipeline.",
+            "",
+            production_pipeline_sequence_markdown(),
+            "",
+            f"Store kind: {summary.get('store_kind', 'local')}",
+            f"Catalog-only mode: {summary.get('catalog_only', True)}",
+            f"Registered datasets: {registration.get('registered_dataset_count', 0)}",
+            f"Skipped registration sets: {registration.get('skipped_set_count', 0)}",
+            f"Derivative jobs: {derivatives.get('planned_job_count', 0)}",
+            f"Located raw files: {storage.get('raw_file_count', 0)}",
+            f"Located processed outputs: {storage.get('processed_location_count', 0)}",
+            f"Published datasets: {publish.get('published_dataset_count', 0)}",
+            f"Catalog-only datasets: {publish.get('catalog_only_dataset_count', 0)}",
+            "",
+            f"Intake report: {paths.get('intake_report_path', 'unknown')}",
+            f"Publish report: {paths.get('publish_report_path', 'unknown')}",
+        ]
+    )

@@ -22,8 +22,6 @@ spec:
               value: "__S3_DST_BUCKET__"
             - name: S3_SYNC_ARGS
               value: "__S3_SYNC_ARGS__"
-            - name: AWS_DEFAULT_REGION
-              value: "us-east-1"
             - name: AWS_EC2_METADATA_DISABLED
               value: "true"
           command: ["sh", "-c"]

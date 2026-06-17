@@ -22,9 +22,7 @@ def test_manual_cronjob_helper_builds_name_and_create_call(tmp_path: Path) -> No
 
     write_executable(
         fake_bin / "kubectl",
-        "#!/bin/bash\n"
-        "set -euo pipefail\n"
-        "printf '%s\\n' \"$*\" >>\"$KUBECTL_LOG\"\n",
+        '#!/bin/bash\nset -euo pipefail\nprintf \'%s\\n\' "$*" >>"$KUBECTL_LOG"\n',
     )
 
     env = os.environ.copy()
@@ -43,9 +41,9 @@ def test_manual_cronjob_helper_builds_name_and_create_call(tmp_path: Path) -> No
             "-lc",
             (
                 f"source '{HELPER}'\n"
-                "job_name=\"$(manual_cronjob_job_name demo-cron run-123)\"\n"
+                'job_name="$(manual_cronjob_job_name demo-cron run-123)"\n'
                 "printf 'job=%s\\n' \"$job_name\"\n"
-                "create_manual_cronjob_job demo-ns demo-cron \"$job_name\"\n"
+                'create_manual_cronjob_job demo-ns demo-cron "$job_name"\n'
             ),
         ],
         check=False,
@@ -85,9 +83,7 @@ def test_storage_trigger_uses_shared_manual_cronjob_helper(tmp_path: Path) -> No
     kubectl_log = tmp_path / "kubectl.log"
     write_executable(
         fake_bin / "kubectl",
-        "#!/bin/bash\n"
-        "set -euo pipefail\n"
-        "printf '%s\\n' \"$*\" >>\"$KUBECTL_LOG\"\n",
+        '#!/bin/bash\nset -euo pipefail\nprintf \'%s\\n\' "$*" >>"$KUBECTL_LOG"\n',
     )
 
     env = os.environ.copy()

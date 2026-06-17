@@ -21,6 +21,7 @@ def setup_sort_unsorted_repo(tmp_path: Path) -> Path:
         "mcp/scripts",
         "mcp/src/ihv",
         "mcp/k8s",
+        "GIS/scripts",
         "scripts",
         "scripts/ihv_sorter",
         "splat/scripts",
@@ -80,19 +81,27 @@ def setup_sort_unsorted_repo(tmp_path: Path) -> Path:
         "def run_text_command(*args, **kwargs):\n    raise NotImplementedError\n",
         encoding="utf-8",
     )
+    (temp_repo / "GIS" / "scripts" / "coordinate_parsing.py").write_text(
+        "def parse_kml_coordinate_points(*args, **kwargs):\n    return []\n",
+        encoding="utf-8",
+    )
+    (temp_repo / "GIS" / "scripts" / "text_normalization.py").write_text(
+        "def normalize_text(value):\n    return str(value or '')\n",
+        encoding="utf-8",
+    )
     write_executable(
         temp_repo / "splat" / "scripts" / "common.sh",
         "#!/usr/bin/env bash\n"
         "set -euo pipefail\n"
         "render_placeholder_template() {\n"
-        "  local template_path=\"$1\"\n"
+        '  local template_path="$1"\n'
         "  shift\n"
-        "  printf 'template=%s\\n' \"$template_path\" >>\"$RENDER_LOG\"\n"
+        '  printf \'template=%s\\n\' "$template_path" >>"$RENDER_LOG"\n'
         "  while [[ $# -gt 0 ]]; do\n"
-        "    printf '%s=%s\\n' \"$1\" \"$2\" >>\"$RENDER_LOG\"\n"
+        '    printf \'%s=%s\\n\' "$1" "$2" >>"$RENDER_LOG"\n'
         "    shift 2\n"
         "  done\n"
-        "  cat \"$template_path\"\n"
+        '  cat "$template_path"\n'
         "}\n",
     )
     return temp_repo

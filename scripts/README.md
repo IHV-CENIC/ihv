@@ -63,10 +63,10 @@ The build helper prints `export RESTART_TOOLS_IMAGE=...` on success so the apply
 the exact published image. The shared validation RBAC and reusable validation manifests live at
 `notebooks/k8s/failure-log-validation.rbac.yaml`,
 `notebooks/k8s/failure-log-validation-python-rclone.jobs.yaml`, and
-`notebooks/k8s/failure-log-validation-restart.job.yaml`.
-Restart-tools CronJobs should request and limit at least `500m` CPU / `512Mi` memory; the
-image carries Debian, `awscli`, `kubectl`, and the failure-log wrapper, and lower limits have
-OOMKilled the wrapper before diagnostics could upload.
+`notebooks/k8s/failure-log-validation-restart.job.yaml`. Restart-tools CronJobs should request
+and limit at least `500m` CPU / `512Mi` memory; the image carries Debian, `awscli`, `kubectl`,
+and the failure-log wrapper, and lower limits have OOMKilled the wrapper before diagnostics
+could upload.
 
 ## Unsorted Media Sorter
 

@@ -258,9 +258,7 @@ def build_schedule_inputs() -> dict[str, Any]:
             est_minutes = acres * minutes_per_acre if minutes_per_acre else 0.0
         est_i360_minutes = observed_i360_minutes_by_block.get(block_name)
         if est_i360_minutes is None:
-            est_i360_minutes = (
-                acres * i360_minutes_per_acre if i360_minutes_per_acre else None
-            )
+            est_i360_minutes = acres * i360_minutes_per_acre if i360_minutes_per_acre else None
         ranked_blocks.append(
             {
                 "block": block_name,
@@ -299,9 +297,7 @@ def build_schedule_inputs() -> dict[str, Any]:
         tier_blocks = [item for item in ranked_blocks if item["priority_tier"] == tier]
         tier_minutes = sum(item["estimated_flight_minutes"] for item in tier_blocks)
         buffered_tier_minutes = sum(item["buffered_flight_minutes"] for item in tier_blocks)
-        i360_tier_minutes = sum(
-            item["estimated_i360_minutes"] or 0.0 for item in tier_blocks
-        )
+        i360_tier_minutes = sum(item["estimated_i360_minutes"] or 0.0 for item in tier_blocks)
         i360_estimated_block_count = sum(
             1 for item in tier_blocks if item["has_i360_estimate"]
         )

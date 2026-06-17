@@ -106,16 +106,16 @@ storage/scripts/trigger_s3_to_cephfs_now.sh
 
 ### 5. macOS CephFS mount LaunchAgent
 
-**Files:** `storage/macos/com.ihv.cephfs-mount.plist.tpl`,
-`storage/macos/run-cephfs-mount.sh`, `storage/macos/install_cephfs_mount.sh`
+**Files:** `storage/macos/com.ihv.cephfs-mount.plist.tpl`, `storage/macos/run-cephfs-mount.sh`,
+`storage/macos/install_cephfs_mount.sh`
 
 - Mounts the WebDAV endpoint at `~/mnt/ihv-cephfs` on login via `rclone mount :webdav:`.
 - Credentials sourced from `~/.config/ihv/upload.env` (`WEBDAV_URL`, `WEBDAV_USER`,
   `WEBDAV_PASS`).
 - Password obscured at runtime for rclone on-the-fly remote syntax.
 - Installed by `storage/macos/install_cephfs_mount.sh` when only the CephFS WebDAV mount is
-  needed, or by `storage/macos/install.sh` when the Mac should also run the S3 mount and nightly
-  local-volume upload agent.
+  needed, or by `storage/macos/install.sh` when the Mac should also run the S3 mount and
+  nightly local-volume upload agent.
 
 Install:
 

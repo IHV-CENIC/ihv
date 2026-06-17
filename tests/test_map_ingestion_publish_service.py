@@ -102,18 +102,14 @@ def test_cli_publish_report_records_catalog_only_decision(
     cli_output = json.loads(capsys.readouterr().out)
     result = json.loads(output_path.read_text(encoding="utf-8"))
     dataset = json.loads(
-        (
-            store_root / "catalog" / "datasets" / "i360-20260107-h4-vid-022.json"
-        ).read_text(encoding="utf-8")
+        (store_root / "catalog" / "datasets" / "i360-20260107-h4-vid-022.json").read_text(
+            encoding="utf-8"
+        )
     )
     history_events = [
         json.loads(line)
         for line in (
-            store_root
-            / "catalog"
-            / "history"
-            / "dataset"
-            / "i360-20260107-h4-vid-022.jsonl"
+            store_root / "catalog" / "history" / "dataset" / "i360-20260107-h4-vid-022.jsonl"
         )
         .read_text(encoding="utf-8")
         .splitlines()

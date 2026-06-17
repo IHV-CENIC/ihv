@@ -4,10 +4,7 @@
   "has_refresh_token": true,
   "dashboard_count": 7,
   "global_values": {
-    "aliases": [
-      "SE01-LS-1",
-      "SE01-LS-2"
-    ],
+    "aliases": ["SE01-LS-1", "SE01-LS-2"],
     "timeseries": [
       "Precipitation",
       "Solar",
@@ -47,11 +44,7 @@
       "windDirection",
       "windSpeed"
     ],
-    "attributes": [
-      "latitude",
-      "longitude",
-      "longitute"
-    ],
+    "attributes": ["latitude", "longitude", "longitute"],
     "functions": []
   },
   "dashboards": [
@@ -114,10 +107,7 @@
         "attributes": [],
         "functions": []
       },
-      "widget_titles": [
-        "SenseCAP-S2103-CO2-1",
-        "SenseCAP-S2103-CO2-2"
-      ],
+      "widget_titles": ["SenseCAP-S2103-CO2-1", "SenseCAP-S2103-CO2-2"],
       "target_dashboard_ids": []
     },
     {
@@ -153,12 +143,7 @@
         "attributes": [],
         "functions": []
       },
-      "widget_titles": [
-        "SE0X-LS-1",
-        "SE0X-LS-2",
-        "SE0X-LS-3",
-        "SE0X-LS-4"
-      ],
+      "widget_titles": ["SE0X-LS-1", "SE0X-LS-2", "SE0X-LS-3", "SE0X-LS-4"],
       "target_dashboard_ids": []
     },
     {
@@ -230,16 +215,10 @@
           "windDirection",
           "windSpeed"
         ],
-        "attributes": [
-          "latitude",
-          "longitude",
-          "longitute"
-        ],
+        "attributes": ["latitude", "longitude", "longitute"],
         "functions": []
       },
-      "widget_titles": [
-        "Iron Horse Vineyards - Sensor Map"
-      ],
+      "widget_titles": ["Iron Horse Vineyards - Sensor Map"],
       "target_dashboard_ids": [
         "2c54c1a0-bae3-11f0-a1a3-e14cbc7e2987",
         "2daa3c50-badf-11f0-a1a3-e14cbc7e2987",
@@ -275,10 +254,7 @@
         "attributes": [],
         "functions": []
       },
-      "widget_titles": [
-        "ATMOS 41 Weather Station",
-        "Wind Speed"
-      ],
+      "widget_titles": ["ATMOS 41 Weather Station", "Wind Speed"],
       "target_dashboard_ids": []
     },
     {
@@ -297,12 +273,7 @@
       "filters": [],
       "referenced_aliases": [],
       "data_keys": {
-        "timeseries": [
-          "data_co2",
-          "data_humidity",
-          "data_pressure",
-          "data_temperature"
-        ],
+        "timeseries": ["data_co2", "data_humidity", "data_pressure", "data_temperature"],
         "attributes": [],
         "functions": []
       },

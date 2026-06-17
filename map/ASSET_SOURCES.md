@@ -2,8 +2,8 @@
 
 This file records the source-of-truth inputs the map application should use while it is being
 built. Map-domain parsing, sorting, classification, GPS/GIS assignment, metadata extraction,
-and catalog registration should consolidate under `map/` as modular `map.ingestion`
-components. Other repo workflows can reuse those modules when they need the same map rules.
+and catalog registration should consolidate under `map/` as modular `map.ingestion` components.
+Other repo workflows can reuse those modules when they need the same map rules.
 
 ## Boundary Source of Truth
 
@@ -29,8 +29,8 @@ Use the existing sensor references as the starting point for map sensor identity
 - InfluxDB remains the live/time-series source for sensor readings.
 - Live access was reconfirmed on June 13, 2026 through the existing InfluxDB credential
   handoff. The `ihv` bucket is available with no retention expiry and exposes recent soil
-  water, soil temperature, soil conductivity, ambient, battery, and uplink-quality
-  measurements for map-facing sensor layers.
+  water, soil temperature, soil conductivity, ambient, battery, and uplink-quality measurements
+  for map-facing sensor layers.
 
 The map app should not maintain a separate manual sensor registry unless it is backed by an
 import from those files and the InfluxDB tag model. Prefer `dashboard/device_block_map.json`
@@ -137,8 +137,8 @@ validating map outputs, not as the place for new map ingestion decisions.
   but they should call map-owned helpers for map-specific block/date/source/set layout rules.
 
 If a map helper is useful outside the map app, expose it as a stable `map.ingestion` API so the
-standalone sorter, storage helpers, or field-capture workflows can import the same rule.
-Only keep genuinely generic infrastructure outside `map/`.
+standalone sorter, storage helpers, or field-capture workflows can import the same rule. Only
+keep genuinely generic infrastructure outside `map/`.
 
 ## Boundary Semantics for Map Planning
 
@@ -160,9 +160,9 @@ file, route, image, or derived product was assigned there.
 ## Initial Boundary Workflow
 
 1. Use `GIS/IHV 2026-05-26.kmz` as the current boundary source of truth.
-2. In cluster workflows, mount that KMZ as `/var/lib/map-ingestion/gis/IHV-current.kmz` and point
-   `MAP_BLOCK_KML_DIR` at it. The variable name is retained for compatibility, but the parser
-   accepts KMZ, single KML, or a directory of KML files.
+2. In cluster workflows, mount that KMZ as `/var/lib/map-ingestion/gis/IHV-current.kmz` and
+   point `MAP_BLOCK_KML_DIR` at it. The variable name is retained for compatibility, but the
+   parser accepts KMZ, single KML, or a directory of KML files.
 3. Parse block polygons with `map.ingestion.spatial_assignment.parse_kml_polygons`.
 4. Assign capture assets to blocks from parsed sidecar or embedded GPS point sequences.
 5. Mark assets as `needs_review` when GPS is missing, points land outside known polygons, known

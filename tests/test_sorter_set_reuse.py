@@ -42,11 +42,13 @@ def test_reusable_set_record_copies_unchanged_previous_record(tmp_path: Path) ->
         "M3M/DJI_001/DJI_0001.JPG": _entry("M3M/DJI_001/DJI_0001.JPG"),
         "M3M/DJI_001/flight.srt": _entry("M3M/DJI_001/flight.srt", size=5),
     }
-    previous = set_reuse.build_set_reuse_index({
-        "generated_at": "2026-06-02T01:00:00Z",
-        "inventory": inventory,
-        "sets": [{"set": "M3M/DJI_001", "assigned_blocks": "A"}],
-    })
+    previous = set_reuse.build_set_reuse_index(
+        {
+            "generated_at": "2026-06-02T01:00:00Z",
+            "inventory": inventory,
+            "sets": [{"set": "M3M/DJI_001", "assigned_blocks": "A"}],
+        }
+    )
 
     reused = set_reuse.reusable_set_record(
         media_set,
@@ -91,19 +93,23 @@ def test_reusable_set_record_rejects_changed_or_failed_previous_record(
             size=6,
         ),
     }
-    previous = set_reuse.build_set_reuse_index({
-        "inventory": inventory,
-        "sets": [{"set": "I360/Camera01/VID_20260602_120000_00_001.insv"}],
-    })
-    failed_previous = set_reuse.build_set_reuse_index({
-        "inventory": inventory,
-        "sets": [
-            {
-                "set": "I360/Camera01/VID_20260602_120000_00_001.insv",
-                "status": "failed",
-            }
-        ],
-    })
+    previous = set_reuse.build_set_reuse_index(
+        {
+            "inventory": inventory,
+            "sets": [{"set": "I360/Camera01/VID_20260602_120000_00_001.insv"}],
+        }
+    )
+    failed_previous = set_reuse.build_set_reuse_index(
+        {
+            "inventory": inventory,
+            "sets": [
+                {
+                    "set": "I360/Camera01/VID_20260602_120000_00_001.insv",
+                    "status": "failed",
+                }
+            ],
+        }
+    )
 
     assert (
         set_reuse.reusable_set_record(
@@ -155,10 +161,12 @@ def test_reusable_set_record_tolerates_s3_previous_and_local_current_metadata(
             "etag": "68bc6c7767d2339073b9769c4cf5c1e8-3",
         },
     }
-    previous = set_reuse.build_set_reuse_index({
-        "inventory": previous_inventory,
-        "sets": [{"set": rel_path, "assigned_blocks": "A"}],
-    })
+    previous = set_reuse.build_set_reuse_index(
+        {
+            "inventory": previous_inventory,
+            "sets": [{"set": rel_path, "assigned_blocks": "A"}],
+        }
+    )
 
     reused = set_reuse.reusable_set_record(
         media_set,
@@ -189,22 +197,24 @@ def test_reusable_set_record_reprocesses_unversioned_unknown_with_sidecar(
         rel_path: _entry(rel_path, size=3_735_442_479),
         sidecar_rel: _entry(sidecar_rel, size=4_194_304),
     }
-    previous = set_reuse.build_set_reuse_index({
-        "inventory": inventory,
-        "sets": [
-            {
-                "set": rel_path,
-                "assigned_blocks": "UNKNOWN",
-                "primary_block": "UNKNOWN",
-                "routing_note": "No GPS hits found",
-                "assignment_stats": {
-                    "direct_assignments": 1,
-                    "inferred_assignments": 0,
-                    "unknown_assignments": 1,
-                },
-            }
-        ],
-    })
+    previous = set_reuse.build_set_reuse_index(
+        {
+            "inventory": inventory,
+            "sets": [
+                {
+                    "set": rel_path,
+                    "assigned_blocks": "UNKNOWN",
+                    "primary_block": "UNKNOWN",
+                    "routing_note": "No GPS hits found",
+                    "assignment_stats": {
+                        "direct_assignments": 1,
+                        "inferred_assignments": 0,
+                        "unknown_assignments": 1,
+                    },
+                }
+            ],
+        }
+    )
 
     assert (
         set_reuse.reusable_set_record(
@@ -232,18 +242,20 @@ def test_reusable_set_record_reprocesses_stale_outside_polygon_note(
         media_files=[unsorted_root / media_file_rel],
     )
     inventory = {media_file_rel: _entry(media_file_rel, size=123)}
-    previous = set_reuse.build_set_reuse_index({
-        "inventory": inventory,
-        "sets": [
-            {
-                "set": rel_path,
-                "assigned_blocks": "UNKNOWN (12/12, 100%)",
-                "primary_block": "UNKNOWN",
-                "routing_note": "No known block hits found",
-                "gps_assignment_version": GPS_ASSIGNMENT_REPORT_VERSION - 1,
-            }
-        ],
-    })
+    previous = set_reuse.build_set_reuse_index(
+        {
+            "inventory": inventory,
+            "sets": [
+                {
+                    "set": rel_path,
+                    "assigned_blocks": "UNKNOWN (12/12, 100%)",
+                    "primary_block": "UNKNOWN",
+                    "routing_note": "No known block hits found",
+                    "gps_assignment_version": GPS_ASSIGNMENT_REPORT_VERSION - 1,
+                }
+            ],
+        }
+    )
 
     assert (
         set_reuse.reusable_set_record(
@@ -274,18 +286,20 @@ def test_reusable_set_record_reuses_versioned_unknown_with_sidecar(
         rel_path: _entry(rel_path, size=3_735_442_479),
         sidecar_rel: _entry(sidecar_rel, size=4_194_304),
     }
-    previous = set_reuse.build_set_reuse_index({
-        "inventory": inventory,
-        "sets": [
-            {
-                "set": rel_path,
-                "assigned_blocks": "UNKNOWN",
-                "primary_block": "UNKNOWN",
-                "routing_note": "No GPS hits found",
-                "gps_assignment_version": GPS_ASSIGNMENT_REPORT_VERSION,
-            }
-        ],
-    })
+    previous = set_reuse.build_set_reuse_index(
+        {
+            "inventory": inventory,
+            "sets": [
+                {
+                    "set": rel_path,
+                    "assigned_blocks": "UNKNOWN",
+                    "primary_block": "UNKNOWN",
+                    "routing_note": "No GPS hits found",
+                    "gps_assignment_version": GPS_ASSIGNMENT_REPORT_VERSION,
+                }
+            ],
+        }
+    )
 
     reused = set_reuse.reusable_set_record(
         media_set,

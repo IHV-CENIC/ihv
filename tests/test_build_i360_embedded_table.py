@@ -49,7 +49,7 @@ def test_build_summary_rows_preserves_embedded_field_classification() -> None:
             }
         ),
         {
-            "GPS Latitude": '38 deg 27\' 36.1" N',
+            "GPS Latitude": "38 deg 27' 36.1\" N",
             "Parameters": "1 2 3",
             "Unknown 05": "Binary data 32 bytes",
         },
@@ -64,7 +64,7 @@ def test_build_summary_rows_preserves_embedded_field_classification() -> None:
 
     assert by_name["GPS Latitude"]["category"] == "GPS telemetry"
     assert by_name["GPS Latitude"]["generic_format"] == (
-        'DMS with hemisphere (DD deg MM\' SS.SS" N/W)'
+        "DMS with hemisphere (DD deg MM' SS.SS\" N/W)"
     )
     assert by_name["GPS Latitude"]["scope"] == "per-frame"
     assert by_name["GPS Latitude"]["description"] == "GPS latitude coordinate."

@@ -119,8 +119,7 @@ class CatalogStore:
         if not self.datasets_dir.exists():
             return []
         return [
-            validate_dataset_record(record)
-            for record in load_json_records(self.datasets_dir)
+            validate_dataset_record(record) for record in load_json_records(self.datasets_dir)
         ]
 
     def update_dataset(self, record: DatasetRecord) -> Path:

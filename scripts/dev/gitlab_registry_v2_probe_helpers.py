@@ -64,10 +64,7 @@ def build_manifest_url(registry_host: str, repository_path: str, tag: str) -> st
 
 def build_token_url(realm: str, service: str, scope: str) -> str:
     """Build the GitLab JWT auth URL for one challenge response."""
-    return (
-        f"{realm}?service={urllib.parse.quote(service)}"
-        f"&scope={urllib.parse.quote(scope)}"
-    )
+    return f"{realm}?service={urllib.parse.quote(service)}&scope={urllib.parse.quote(scope)}"
 
 
 def build_basic_auth_header(username: str, password: str) -> str:

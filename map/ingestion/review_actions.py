@@ -230,10 +230,7 @@ def parse_review_sheet(path: str | Path | None) -> dict[str, Any]:
                     overrides[set_id] = block_id
             elif action in {"reject", "rejected"}:
                 reject.append(set_id)
-            elif (
-                action in {"", "set_block", "block_override", "override_block"}
-                and block_id
-            ):
+            elif action in {"", "set_block", "block_override", "override_block"} and block_id:
                 overrides[set_id] = block_id
             elif action in {"split", "split_blocks", "split_block"} and block_id:
                 split_blocks = parse_set_id_list(block_id)
@@ -355,13 +352,18 @@ def _destination_prefix_with_block(candidate: Mapping[str, Any], block_id: str) 
         root_parts = parts[: max(0, date_index - 1)]
     else:
         root_parts = ["IHV_UPLOAD", "_sorted_data", "BLOCKS"]
-    return "/".join([
-        *root_parts,
-        _segment(block_id),
-        _segment(capture_date or "unknown-date"),
-        _segment(source or "unknown-source"),
-        _segment(set_name or "unknown-set"),
-    ]) + "/"
+    return (
+        "/".join(
+            [
+                *root_parts,
+                _segment(block_id),
+                _segment(capture_date or "unknown-date"),
+                _segment(source or "unknown-source"),
+                _segment(set_name or "unknown-set"),
+            ]
+        )
+        + "/"
+    )
 
 
 def _empty_review_sheet_actions() -> dict[str, Any]:

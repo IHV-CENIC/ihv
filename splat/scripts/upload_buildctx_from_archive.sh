@@ -1,25 +1,50 @@
 #!/usr/bin/env bash
-# Upload a prebuilt splat build-context archive with the checked-in upload Job.
+# Upload a prebuilt Kubernetes image build-context archive to the shared S3 staging bucket.
+#
+# This helper is used by in-cluster image build wrappers, including
+# map/scripts/build_dagster_image_in_k8s.sh, before they launch a Kaniko build Job. The build
+# Job reads the archive from S3, expands it into its workspace, builds the requested Dockerfile,
+# and pushes the resulting image to the registry.
+#
+# Upload modes:
+#   - auto:  Try local upload first, then fall back to the Kubernetes upload Job. This is the
+#            default and is the preferred path for normal operator use.
+#   - local: Upload directly with the local aws CLI. Credentials are read from the Kubernetes
+#            S3 Secret when AWS_ACCESS_KEY_ID/AWS_SECRET_ACCESS_KEY are not already set.
+#   - k8s:   Preserve the historical path by putting the archive into a ConfigMap and running
+#            splat/k8s/jobs/upload-buildctx.job.yaml inside the target namespace.
+#
+# The local path rewrites in-cluster RGW endpoints such as rook service names to the public NRP
+# endpoint because laptop shells cannot reach cluster-internal service DNS. The Kubernetes path
+# keeps the Secret endpoint unchanged because the upload pod runs inside the cluster.
 #
 # Usage:
 #   ARCHIVE_PATH=/path/to/buildctx.tgz bash splat/scripts/upload_buildctx_from_archive.sh
 #
 # Required environment:
-#   ARCHIVE_PATH      Local tarball path to upload through the Job.
+#   ARCHIVE_PATH      Local tarball path to upload.
 #
 # Optional environment:
-#   K8S_NAMESPACE     Target namespace for the ConfigMap and upload Job.
-#   S3_SECRET_NAME    Secret providing the S3 credentials for the Job.
-#   S3_CONTEXT_BUCKET Bucket that will receive the uploaded tarball.
-#   S3_CONTEXT_KEY    Object key for the uploaded tarball.
-#   CONFIGMAP_NAME    ConfigMap name used to pass the tarball to the Job.
-#   JOB_NAME          Upload Job name.
+#   K8S_NAMESPACE     Target namespace for the Secret lookup, ConfigMap, and upload Job
+#                     (default: ihv-cenic).
+#   S3_SECRET_NAME    Secret providing S3 credentials (default: s3-credentials).
+#   S3_CONTEXT_BUCKET Bucket that will receive the uploaded tarball (default: ihv-cenic).
+#   S3_CONTEXT_KEY    Object key for the uploaded tarball
+#                     (default: buildctx/splat-buildctx-latest.tgz).
+#   CONFIGMAP_NAME    ConfigMap name used by BUILD_CONTEXT_UPLOAD_MODE=k8s
+#                     (default: buildctx-latest).
+#   JOB_NAME          Upload Job name used by BUILD_CONTEXT_UPLOAD_MODE=k8s
+#                     (default: upload-buildctx).
 #   BUILD_CONTEXT_UPLOAD_MODE
 #                     auto, local, or k8s (default: auto). The local path uses aws CLI and the
 #                     repo storage config; k8s preserves the historical upload Job path.
 #   LOCAL_S3_ENDPOINT_URL
 #                     Endpoint for local aws CLI uploads when the Secret points at an in-cluster
 #                     RGW service (default: https://s3-west.nrp-nautilus.io).
+#
+# Outputs:
+#   - Uploads ARCHIVE_PATH to s3://${S3_CONTEXT_BUCKET}/${S3_CONTEXT_KEY}.
+#   - Prints the uploaded S3 URL on success.
 
 set -euo pipefail
 

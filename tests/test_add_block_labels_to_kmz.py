@@ -66,8 +66,7 @@ def test_extract_manual_point_overrides_removes_anchor_placemark() -> None:
 
     assert overrides == {"F": (-121.997, 38.006)}
     assert all(
-        visible_name(placemark) != "F Label Here"
-        for placemark in iter_placemarks(root)
+        visible_name(placemark) != "F Label Here" for placemark in iter_placemarks(root)
     )
 
 
@@ -86,8 +85,7 @@ def test_update_kmz_rebuilds_block_labels_and_consumes_manual_anchor(
     root = read_kmz_root(output_path)
 
     assert all(
-        visible_name(placemark) != "F Label Here"
-        for placemark in iter_placemarks(root)
+        visible_name(placemark) != "F Label Here" for placemark in iter_placemarks(root)
     )
 
     container = require_document(root)

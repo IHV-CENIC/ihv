@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Mount s3://ihv-s3 at /Volumes/ihv-s3 (r/w) via rclone.
+# Mount the configured S3 bucket at /Volumes/ihv-s3 (r/w) via rclone.
 #
 # Called by the com.ihv.s3-mount LaunchAgent. Credentials and mount configuration are sourced
 # from ~/.config/ihv/upload.env.
@@ -21,7 +21,7 @@
 #   AWS_SECRET_ACCESS_KEY    — S3 secret key (required for auth)
 #   S3_BUCKET                — bucket name (default: ihv-s3)
 #   S3_ENDPOINT_URL          — Ceph endpoint (default: https://s3-west.nrp-nautilus.io)
-#   IHV_MOUNT_POINT          — local mount directory (default: /Volumes/<S3_BUCKET>)
+#   IHV_MOUNT_POINT          — local mount directory (default: /Volumes/ihv-s3)
 #
 # Prerequisites: macFUSE (https://osxfuse.github.io) and rclone (brew install rclone).
 
@@ -29,6 +29,15 @@ set -euo pipefail
 
 # Include common Homebrew paths that launchd does not inherit.
 export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:${PATH:-}"
+
+script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+if [[ -f "${script_dir}/s3_mount_paths.sh" ]]; then
+    # shellcheck source=../scripts/s3_mount_paths.sh
+    source "${script_dir}/s3_mount_paths.sh"
+else
+    # shellcheck source=../scripts/s3_mount_paths.sh
+    source "${script_dir}/../scripts/s3_mount_paths.sh"
+fi
 
 ENV_FILE="${HOME}/.config/ihv/upload.env"
 if [[ -f "${ENV_FILE}" ]]; then
@@ -40,7 +49,7 @@ fi
 
 S3_BUCKET="${S3_BUCKET:-ihv-s3}"
 S3_ENDPOINT_URL="${S3_ENDPOINT_URL:-https://s3-west.nrp-nautilus.io}"
-MOUNT_POINT="${IHV_MOUNT_POINT:-/Volumes/${S3_BUCKET}}"
+MOUNT_POINT="${IHV_MOUNT_POINT:-$(default_s3_mount_point "${S3_BUCKET}")}"
 USER_NAME="$(id -un)"
 GROUP_NAME="$(id -gn)"
 MACOS_MOUNT_FLAGS=()

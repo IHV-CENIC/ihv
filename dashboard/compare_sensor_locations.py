@@ -36,7 +36,7 @@ def main() -> int:
     by_device = block_map["by_device_name"]
 
     csv_devices = {}
-    with open(csv_path, newline='', encoding="utf-8") as f:
+    with open(csv_path, newline="", encoding="utf-8") as f:
         reader = csv.DictReader(f)
         for row in reader:
             name = row["Device Name"].strip()

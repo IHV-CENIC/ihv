@@ -16,14 +16,16 @@ def test_parse_exiftool_gps_output_skips_invalid_and_samples_points() -> None:
     """Parse ExifTool latitude/longitude lines into bounded GPS points."""
 
     points = parse_exiftool_gps_output(
-        "\n".join([
-            "not-a-point",
-            "0,0",
-            "38.5001,-122.4001",
-            "38.5002,-122.4002",
-            "95,-122.4",
-            "38.5003,-122.4003",
-        ]),
+        "\n".join(
+            [
+                "not-a-point",
+                "0,0",
+                "38.5001,-122.4001",
+                "38.5002,-122.4002",
+                "95,-122.4",
+                "38.5003,-122.4003",
+            ]
+        ),
         sample_every=1,
         max_points=2,
     )

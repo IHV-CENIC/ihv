@@ -123,13 +123,10 @@ def test_wait_job_persists_failure_logs_to_s3(tmp_path: Path) -> None:
     assert "pod describe output" in (bundle_dir / "demo-pod-describe.txt").read_text(
         encoding="utf-8"
     )
-    assert "pod logs output" in (bundle_dir / "demo-pod-logs.txt").read_text(
+    assert "pod logs output" in (bundle_dir / "demo-pod-logs.txt").read_text(encoding="utf-8")
+    assert "previous pod logs output" in (bundle_dir / "demo-pod-previous-logs.txt").read_text(
         encoding="utf-8"
     )
-    assert "previous pod logs output" in (
-        bundle_dir / "demo-pod-previous-logs.txt"
-    ).read_text(encoding="utf-8")
     assert (
-        "Persisted failure logs to s3://ihv-cenic/_logs/job/demo-ns/demo-job/"
-        in proc.stderr
+        "Persisted failure logs to s3://ihv-cenic/_logs/job/demo-ns/demo-job/" in proc.stderr
     )

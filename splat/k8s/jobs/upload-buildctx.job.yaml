@@ -28,8 +28,6 @@ spec:
               value: __S3_CONTEXT_KEY__
             - name: AWS_EC2_METADATA_DISABLED
               value: "true"
-            - name: AWS_DEFAULT_REGION
-              value: us-east-1
           command: ["sh", "-c"]
           args:
             - >-

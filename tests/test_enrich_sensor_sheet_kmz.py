@@ -38,8 +38,8 @@ def test_load_kmz_points_parses_xml_point_placemarks(tmp_path: Path) -> None:
     """Parse KMZ point placemarks through the primary XML loader path."""
     kmz_path = write_kmz_doc(
         tmp_path / "valid.kmz",
-        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
-        "<kml xmlns=\"http://www.opengis.net/kml/2.2\">\n"
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<kml xmlns="http://www.opengis.net/kml/2.2">\n'
         "  <Document>\n"
         "    <Placemark>\n"
         "      <name>SE0X-LS-2 Sensor 1</name>\n"

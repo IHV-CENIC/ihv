@@ -41,17 +41,19 @@ def test_derivative_plan_covers_supported_media_products() -> None:
         "set_count": 3,
         "skipped_set_count": 1,
     }
-    assert jobs_by_product[("m3m-2026-03-25-dji-001", "cog")][
-        "destination_prefix"
-    ] == (
+    assert jobs_by_product[("m3m-2026-03-25-dji-001", "cog")]["destination_prefix"] == (
         "IHV/SORTED/H4/2026-03-25/m3m/DJI_202603251450_001/derivatives/cog/"
     )
-    assert jobs_by_product[("i360-2026-01-07-vid-022", "panorama")][
-        "required_tool"
-    ] == "i360_stitcher"
-    assert report["sets"][0]["extracted_metadata"]["derivative_generation"][
-        "planned_product_count"
-    ] == 4
+    assert (
+        jobs_by_product[("i360-2026-01-07-vid-022", "panorama")]["required_tool"]
+        == "i360_stitcher"
+    )
+    assert (
+        report["sets"][0]["extracted_metadata"]["derivative_generation"][
+            "planned_product_count"
+        ]
+        == 4
+    )
 
 
 def test_cli_derivative_plan_writes_report(
@@ -65,13 +67,15 @@ def test_cli_derivative_plan_writes_report(
     report_path.write_text(json.dumps(_organized_report()), encoding="utf-8")
 
     assert (
-        ingestion_main([
-            "derivative-plan",
-            "--report",
-            str(report_path),
-            "--output",
-            str(output_path),
-        ])
+        ingestion_main(
+            [
+                "derivative-plan",
+                "--report",
+                str(report_path),
+                "--output",
+                str(output_path),
+            ]
+        )
         == 0
     )
 
@@ -108,8 +112,7 @@ def _organized_report() -> dict[str, object]:
                         "IHV/SORTED/H4/2026-03-25/m3m/DJI_202603251450_001/"
                     ),
                     "destination_uri": (
-                        "s3://ihv-cenic/IHV/SORTED/H4/2026-03-25/m3m/"
-                        "DJI_202603251450_001/"
+                        "s3://ihv-cenic/IHV/SORTED/H4/2026-03-25/m3m/DJI_202603251450_001/"
                     ),
                     "set_name": "DJI_202603251450_001",
                     "source": "m3m",
@@ -140,8 +143,7 @@ def _organized_report() -> dict[str, object]:
                         "IHV/SORTED/H4/2026-01-07/i360/20260107_120100_022/"
                     ),
                     "destination_uri": (
-                        "s3://ihv-cenic/IHV/SORTED/H4/2026-01-07/i360/"
-                        "20260107_120100_022/"
+                        "s3://ihv-cenic/IHV/SORTED/H4/2026-01-07/i360/20260107_120100_022/"
                     ),
                     "set_name": "20260107_120100_022",
                     "source": "i360",

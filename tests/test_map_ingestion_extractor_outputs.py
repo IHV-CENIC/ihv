@@ -122,11 +122,14 @@ def test_extractor_outputs_skip_when_disabled_or_unmounted() -> None:
     """Recording stays inert by default and reports skipped records without a local root."""
 
     requirements = extraction_requirements(".jpg", "media")
-    assert extractor_outputs_for_key(
-        "IHV_UPLOAD/_sorted_data/BLOCKS/CREEK/image.JPG",
-        requirements,
-        ExtractorOutputConfig(enabled=False),
-    ) == []
+    assert (
+        extractor_outputs_for_key(
+            "IHV_UPLOAD/_sorted_data/BLOCKS/CREEK/image.JPG",
+            requirements,
+            ExtractorOutputConfig(enabled=False),
+        )
+        == []
+    )
 
     outputs = extractor_outputs_for_key(
         "IHV_UPLOAD/_sorted_data/BLOCKS/CREEK/image.JPG",

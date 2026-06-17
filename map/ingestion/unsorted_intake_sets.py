@@ -379,9 +379,7 @@ def _capture_date(
     filename_dates = [
         date_value
         for item in files
-        for date_value in [
-            date_from_filename_metadata(item["filename_metadata"])
-        ]
+        for date_value in [date_from_filename_metadata(item["filename_metadata"])]
         if item["filename_metadata"].get("date_token") and date_value is not None
     ]
     if filename_dates:

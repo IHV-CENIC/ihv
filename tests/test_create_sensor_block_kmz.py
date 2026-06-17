@@ -134,15 +134,9 @@ def test_update_kmz_keeps_only_sensors_polygons_and_referenced_resources(
     assert kmz_namelist(output_path) == ["doc.kml", "files/sensor.png"]
     root = read_kmz_root(output_path)
 
-    placemark_names = [
-        visible_name(placemark)
-        for placemark in iter_placemarks(root)
-    ]
+    placemark_names = [visible_name(placemark) for placemark in iter_placemarks(root)]
     assert placemark_names == ["F", "SE01-LS-1"]
-    folder_names = [
-        visible_name(folder)
-        for folder in iter_kml_descendants(root, "Folder")
-    ]
+    folder_names = [visible_name(folder) for folder in iter_kml_descendants(root, "Folder")]
     assert folder_names == ["IHV"]
     style_ids = {
         style.attrib["id"]

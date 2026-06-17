@@ -1,7 +1,7 @@
 apiVersion: batch/v1
 kind: Job
 metadata:
-  name: train-3dgs-h4-20260113-1611-from-20260111-122958-a4000sm86
+  name: splat_train
 spec:
   backoffLimit: 0
   template:
@@ -39,9 +39,9 @@ spec:
                 fieldRef:
                   fieldPath: metadata.namespace
             - name: S3_BUCKET
-              value: "ihv-splat-ordingj-e9076de2"
+              value: "ihv-cenic"
             - name: S3_PREFIX_OUT
-              value: "BLOCKS/H4/2026-1-7/splat/20260113-1611-from-20260111-122958-a4000sm86/"
+              value: "_splat/BLOCKS/H4/2026-1-7/splat/20260113-1611-from-20260111-122958-a4000sm86/"
             - name: METHOD
               value: "nerfstudio"
             - name: SCENE_ID

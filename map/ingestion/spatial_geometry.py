@@ -14,9 +14,9 @@ def build_capture_geometry(
 ) -> dict[str, Any] | None:
     """Build dataset-facing geometry from bounded sidecar and embedded GPS samples."""
 
-    source_points = [
-        ("sidecar_gps", point) for point in sidecar_points
-    ] + [("embedded_gps", point) for point in embedded_points]
+    source_points = [("sidecar_gps", point) for point in sidecar_points] + [
+        ("embedded_gps", point) for point in embedded_points
+    ]
     valid = [
         (source, (float(lon), float(lat)))
         for source, (lon, lat) in source_points

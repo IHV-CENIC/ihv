@@ -47,16 +47,18 @@ def test_exiftool_points_keeps_video_gps_points_when_exiftool_warns(monkeypatch)
 def test_parse_insta360_embedded_gps_text_reads_expanded_blocks() -> None:
     """Parse repeated Insta360 GPS telemetry blocks from expanded ExifTool output."""
     points = gps_exiftool.parse_insta360_embedded_gps_text(
-        "\n".join([
-            "GPS Date/Time                   : 2026:01:07 21:01:01.4Z",
-            'GPS Latitude                    : 38 deg 27\' 21.23" N',
-            'GPS Longitude                   : 122 deg 53\' 47.77" W',
-            "GPS Speed                       : 3.9775",
-            "GPS Date/Time                   : 2026:01:07 21:01:01.5Z",
-            'GPS Latitude                    : 38 deg 27\' 21.25" N',
-            'GPS Longitude                   : 122 deg 53\' 47.75" W',
-            "GPS Speed                       : 3.996",
-        ]),
+        "\n".join(
+            [
+                "GPS Date/Time                   : 2026:01:07 21:01:01.4Z",
+                "GPS Latitude                    : 38 deg 27' 21.23\" N",
+                "GPS Longitude                   : 122 deg 53' 47.77\" W",
+                "GPS Speed                       : 3.9775",
+                "GPS Date/Time                   : 2026:01:07 21:01:01.5Z",
+                "GPS Latitude                    : 38 deg 27' 21.25\" N",
+                "GPS Longitude                   : 122 deg 53' 47.75\" W",
+                "GPS Speed                       : 3.996",
+            ]
+        ),
         sample_every=1,
         max_points=0,
     )

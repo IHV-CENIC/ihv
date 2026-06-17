@@ -53,9 +53,9 @@ def test_build_push_uses_registry_env_and_optional_host_override(tmp_path: Path)
         tmp_path / "docker",
         "#!/bin/bash\n"
         "set -euo pipefail\n"
-        "printf '%s\\n' \"$*\" >>\"$DOCKER_LOG\"\n"
-        "if [[ \"$1\" == \"login\" ]]; then\n"
-        "  cat >\"$DOCKER_STDIN\"\n"
+        'printf \'%s\\n\' "$*" >>"$DOCKER_LOG"\n'
+        'if [[ "$1" == "login" ]]; then\n'
+        '  cat >"$DOCKER_STDIN"\n'
         "fi\n",
     )
 

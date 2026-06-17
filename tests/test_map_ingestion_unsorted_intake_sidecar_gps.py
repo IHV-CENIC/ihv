@@ -28,14 +28,20 @@ def test_parse_sidecar_gps_points_text_supports_srt_csv_and_gpx() -> None:
         ),
         ".mrk",
     ) == [(-122.89327743, 38.45976033)]
-    assert parse_sidecar_gps_points_text(
-        "0.019225, 0.016488, 0.041682\n",
-        ".mrk",
-    ) == []
-    assert parse_sidecar_gps_points_text(
-        "0.019225, 0.016488, 0.041682\n",
-        ".nav",
-    ) == []
+    assert (
+        parse_sidecar_gps_points_text(
+            "0.019225, 0.016488, 0.041682\n",
+            ".mrk",
+        )
+        == []
+    )
+    assert (
+        parse_sidecar_gps_points_text(
+            "0.019225, 0.016488, 0.041682\n",
+            ".nav",
+        )
+        == []
+    )
     assert (
         parse_sidecar_gps_points_text(
             "time,lat,lon\n0,38.5,-122.4\n",

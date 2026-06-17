@@ -38,9 +38,7 @@ def test_production_start_here_dependency_is_lineage_only() -> None:
 
         asset_graph = definitions.get_repository_def().asset_graph
         stage_1 = AssetKey(["map_ingestion_01_unsorted_intake"])
-        parent_keys = {
-            key.to_user_string() for key in asset_graph.get(stage_1).parent_keys
-        }
+        parent_keys = {key.to_user_string() for key in asset_graph.get(stage_1).parent_keys}
         guide_inputs = {
             input_def.name: input_def
             for input_def in map_ingestion_01_unsorted_intake.op.input_defs
@@ -74,9 +72,7 @@ def test_production_ingestion_job_chains_report_outputs() -> None:
     assert unsorted["output_path"].endswith("production-unsorted-intake.json")
     assert unsorted["parse_sidecar_content"] is True
     assert unsorted["parse_embedded_gps_content"] is True
-    assert spatial["spatial_report_output_path"].endswith(
-        "production-unsorted-spatial.json"
-    )
+    assert spatial["spatial_report_output_path"].endswith("production-unsorted-spatial.json")
     assert organization["asset_organization_output_path"].endswith(
         "production-unsorted-organized.json"
     )
@@ -89,9 +85,7 @@ def test_production_ingestion_job_chains_report_outputs() -> None:
     assert registration["stac_registration_report_output_path"].endswith(
         "production-stac-registration.json"
     )
-    assert publish["publish_report_output_path"].endswith(
-        "production-publish-report.json"
-    )
+    assert publish["publish_report_output_path"].endswith("production-publish-report.json")
     assert publish["catalog_only"] is True
     assert registration["store_kind"] == "local"
 
@@ -118,8 +112,7 @@ def test_production_pipeline_sequence_is_readable() -> None:
     assert sequence[0]["stage"] == "0"
     assert sequence[0]["kind"] == "guide"
     assert (
-        "`map_ingestion_production_pipeline_job` materializes the start-here guide"
-        in markdown
+        "`map_ingestion_production_pipeline_job` materializes the start-here guide" in markdown
     )
     assert "`standalone_validation_reports_job`" in markdown
     assert "`standalone_cluster_smoke_job`" in markdown
@@ -136,22 +129,24 @@ def test_cluster_smoke_payload_helpers_are_readable(tmp_path: Path) -> None:
 
     report_path = tmp_path / "unsorted.json"
     report_path.write_text(
-        json.dumps({
-            "sets": [
-                {
-                    "set_id": "ready-one",
-                    "sorting_candidate": {"status": "ready"},
-                },
-                {
-                    "set_id": "needs-review",
-                    "sorting_candidate": {"status": "needs_review"},
-                },
-                {
-                    "set_id": "ready-two",
-                    "sorting_candidate": {"status": "ready"},
-                },
-            ]
-        }),
+        json.dumps(
+            {
+                "sets": [
+                    {
+                        "set_id": "ready-one",
+                        "sorting_candidate": {"status": "ready"},
+                    },
+                    {
+                        "set_id": "needs-review",
+                        "sorting_candidate": {"status": "needs_review"},
+                    },
+                    {
+                        "set_id": "ready-two",
+                        "sorting_candidate": {"status": "ready"},
+                    },
+                ]
+            }
+        ),
         encoding="utf-8",
     )
 
@@ -160,15 +155,17 @@ def test_cluster_smoke_payload_helpers_are_readable(tmp_path: Path) -> None:
         "ready-one",
         "ready-two",
     ]
-    preview = cluster_smoke_preview({
-        "approved_set_ids": ["ready-one", "ready-two"],
-        "copy_report": {"dry_run_operation_count": 2, "failed_operation_count": 0},
-        "review_actions": {"ready_candidate_count": 2},
-        "sorted_registration": {
-            "registered_count": 1,
-            "review_needed_count": 0,
-        },
-    })
+    preview = cluster_smoke_preview(
+        {
+            "approved_set_ids": ["ready-one", "ready-two"],
+            "copy_report": {"dry_run_operation_count": 2, "failed_operation_count": 0},
+            "review_actions": {"ready_candidate_count": 2},
+            "sorted_registration": {
+                "registered_count": 1,
+                "review_needed_count": 0,
+            },
+        }
+    )
 
     assert "Map ingestion cluster smoke" in preview
     assert "Approved smoke sets: 2" in preview
@@ -313,9 +310,10 @@ def test_production_ingestion_payload_writes_intermediate_reports(
     assert json.loads((tmp_path / "registered.json").read_text(encoding="utf-8"))[
         "registered_dataset_ids"
     ] == ["dataset-one"]
-    assert json.loads((tmp_path / "storage.json").read_text(encoding="utf-8"))[
-        "summary"
-    ] == {"processed_location_count": 3, "raw_file_count": 2}
+    assert json.loads((tmp_path / "storage.json").read_text(encoding="utf-8"))["summary"] == {
+        "processed_location_count": 3,
+        "raw_file_count": 2,
+    }
     assert json.loads((tmp_path / "publish.json").read_text(encoding="utf-8"))[
         "catalog_only_dataset_ids"
     ] == ["dataset-one"]

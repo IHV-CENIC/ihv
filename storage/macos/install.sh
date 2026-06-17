@@ -2,7 +2,8 @@
 # Install IHV macOS LaunchAgents on the field upload machine.
 #
 # Default mode installs all three agents:
-#   com.ihv.s3-mount     — mounts s3://ihv-s3 at /Volumes/ihv-s3 on login (r/w via rclone)
+#   com.ihv.s3-mount     — mounts the configured S3 bucket at /Volumes/ihv-s3 on login
+#                           (r/w via rclone)
 #   com.ihv.cephfs-mount — mounts CephFS WebDAV at ~/mnt/ihv-cephfs on login (r/w via rclone)
 #   com.ihv.nightly-upload — backs up /Volumes/ihv-cenic-nvme/IHV-UPLOAD to S3 at 02:00
 #
@@ -22,6 +23,10 @@ export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:${PATH:-}"
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 repo_root="$(cd "${here}/../.." && pwd)"
+
+# shellcheck source=../scripts/s3_mount_paths.sh
+source "${repo_root}/storage/scripts/s3_mount_paths.sh"
+
 agent_dir="${HOME}/Library/LaunchAgents"
 logs_dir="${HOME}/Library/Logs/ihv"
 scripts_dir="${HOME}/Library/Scripts/ihv"
@@ -171,7 +176,7 @@ S3_BUCKET=ihv-s3
 S3_ENDPOINT_URL=https://s3-west.nrp-nautilus.io
 
 # S3 mount options:
-# IHV_MOUNT_POINT=/Volumes/ihv-s3   # uncomment to override mount point
+# IHV_MOUNT_POINT=/Volumes/ihv-s3   # default mount point; change only to override
 EOF
 }
 
@@ -210,7 +215,7 @@ EXPECTED_VOLUME_NAME=ihv-cenic-nvme  # volume name guard (disk identifiers can c
 # EXPECTED_VOLUME_DEVICE=   # uncomment and set if you also want to pin the disk identifier
 
 # S3 mount options:
-# IHV_MOUNT_POINT=/Volumes/ihv-s3   # uncomment to override mount point
+# IHV_MOUNT_POINT=/Volumes/ihv-s3   # default mount point; change only to override
 
 # CephFS WebDAV mount (com.ihv.cephfs-mount):
 # Set the values from storage/k8s/cephfs-webdav-credentials.yaml
@@ -259,6 +264,11 @@ copy_wrapper_script() {
     # path, which may live under Downloads or move after installation.
     cp "${here}/${script_name}" "${scripts_dir}/${script_name}"
     chmod +x "${scripts_dir}/${script_name}"
+}
+
+copy_s3_mount_helper() {
+    cp "${repo_root}/storage/scripts/s3_mount_paths.sh" "${scripts_dir}/s3_mount_paths.sh"
+    chmod +x "${scripts_dir}/s3_mount_paths.sh"
 }
 
 install_plist() {
@@ -388,13 +398,14 @@ create_env_scaffold_if_absent
 source "${env_file}"
 
 S3_BUCKET="${S3_BUCKET:-ihv-s3}"
-s3_mount_point="${IHV_MOUNT_POINT:-/Volumes/${S3_BUCKET}}"
+s3_mount_point="${IHV_MOUNT_POINT:-$(default_s3_mount_point "${S3_BUCKET}")}"
 cephfs_mount_point="${CEPHFS_MOUNT_POINT:-${HOME}/mnt/ihv-cephfs}"
 local_dir="${LOCAL_DIR:-/Volumes/ihv-cenic-nvme/IHV-UPLOAD}"
 s3_prefix="${S3_PREFIX:-IHV_UPLOAD}"
 
 if [[ "${install_s3_agent}" -eq 1 ]]; then
     ensure_mount_point "${s3_mount_point}"
+    copy_s3_mount_helper
     copy_wrapper_script "run-s3-mount.sh"
     install_plist "com.ihv.s3-mount.plist.tpl"
 fi

@@ -16,7 +16,6 @@ metadata:
   name: k8s-failure-logging-scripts
   namespace: ihv-cenic
 data:
-
   persist_k8s_failure_logs.sh: |
     #!/usr/bin/env bash
     set -euo pipefail

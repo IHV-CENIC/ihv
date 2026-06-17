@@ -109,8 +109,7 @@ def _plan_set_derivatives(
         return media_set, [], _event(media_set, "skipped", "unsupported_asset_class")
 
     set_jobs = [
-        _job(media_set, rule, source_prefix=source_prefix, bucket=bucket)
-        for rule in rules
+        _job(media_set, rule, source_prefix=source_prefix, bucket=bucket) for rule in rules
     ]
     metadata = dict(media_set.get("extracted_metadata") or {})
     metadata["derivative_generation"] = {
@@ -128,11 +127,15 @@ def _plan_set_derivatives(
         "status": "planned",
     }
     media_set["extracted_metadata"] = metadata
-    return media_set, set_jobs, _event(
+    return (
         media_set,
-        "planned",
-        None,
-        product_count=len(set_jobs),
+        set_jobs,
+        _event(
+            media_set,
+            "planned",
+            None,
+            product_count=len(set_jobs),
+        ),
     )
 
 

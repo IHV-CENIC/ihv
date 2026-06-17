@@ -30,13 +30,13 @@ def test_run_nerfstudio_standalone_uses_sibling_helper_assets(tmp_path: Path) ->
     write_executable(
         runner_dir / "pipeline_common.sh",
         "#!/usr/bin/env bash\n"
-        "die() { echo \"$1\" >&2; exit 1; }\n"
-        "log() { echo \"$*\" >&2; }\n"
+        'die() { echo "$1" >&2; exit 1; }\n'
+        'log() { echo "$*" >&2; }\n'
         "require() {\n"
-        "  local name=\"$1\"\n"
-        "  [[ -n \"${!name:-}\" ]] || die \"Missing required env var: ${name}\"\n"
+        '  local name="$1"\n'
+        '  [[ -n "${!name:-}" ]] || die "Missing required env var: ${name}"\n'
         "}\n"
-        "write_versions_json() { mkdir -p \"$(dirname \"$1\")\"; printf '{}\\n' >\"$1\"; }\n"
+        'write_versions_json() { mkdir -p "$(dirname "$1")"; printf \'{}\\n\' >"$1"; }\n'
         "timing_log() { :; }\n"
         "report_failure_context() { :; }\n",
     )

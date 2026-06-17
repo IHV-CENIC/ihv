@@ -12,13 +12,15 @@ from typing import Any
 from map.ingestion.s3_inventory import _aws_cli_base
 
 VIDEO_EXTENSIONS = frozenset({".avi", ".insv", ".lrf", ".lrv", ".m4v", ".mkv", ".mov", ".mp4"})
-EMBEDDED_GPS_MEDIA_EXTENSIONS = VIDEO_EXTENSIONS | frozenset({
-    ".dng",
-    ".jpeg",
-    ".jpg",
-    ".tif",
-    ".tiff",
-})
+EMBEDDED_GPS_MEDIA_EXTENSIONS = VIDEO_EXTENSIONS | frozenset(
+    {
+        ".dng",
+        ".jpeg",
+        ".jpg",
+        ".tif",
+        ".tiff",
+    }
+)
 
 EmbeddedGpsLoader = Callable[[str, str, str | None, int], list[tuple[float, float]]]
 

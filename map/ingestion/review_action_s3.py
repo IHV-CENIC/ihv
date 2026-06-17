@@ -56,9 +56,7 @@ def run_copy_tagging_request(
             "dry_run_operation_count": sum(
                 1 for item in results if item["status"] == "dry_run"
             ),
-            "failed_operation_count": sum(
-                1 for item in results if item["status"] == "failed"
-            ),
+            "failed_operation_count": sum(1 for item in results if item["status"] == "failed"),
             "skipped_operation_count": len(operations) - len(selected),
         },
         "operations": results,
@@ -104,9 +102,7 @@ def run_rollback_request(
             "dry_run_operation_count": sum(
                 1 for item in results if item["status"] == "dry_run"
             ),
-            "failed_operation_count": sum(
-                1 for item in results if item["status"] == "failed"
-            ),
+            "failed_operation_count": sum(1 for item in results if item["status"] == "failed"),
             "skipped_operation_count": len(operations) - len(selected),
         },
         "operations": results,
@@ -174,54 +170,59 @@ def _execute_copy(
     run = runner or _run_command
     aws = aws_cli or os.environ.get("MAP_AWS_CLI") or "aws"
     endpoint_args = ["--endpoint-url", endpoint_url] if endpoint_url else []
-    head = run([
-        aws,
-        *endpoint_args,
-        "s3api",
-        "head-object",
-        "--bucket",
-        bucket,
-        "--key",
-        source_key,
-    ])
+    head = run(
+        [
+            aws,
+            *endpoint_args,
+            "s3api",
+            "head-object",
+            "--bucket",
+            bucket,
+            "--key",
+            source_key,
+        ]
+    )
     if head.returncode != 0:
         raise RuntimeError(f"source object check failed for {source_key}: {head.stderr}")
     source = json.loads(head.stdout or "{}")
     actual_etag = str(source.get("ETag") or "").strip('"')
     if expected_etag and actual_etag != expected_etag:
         raise ValueError(f"source ETag mismatch for {source_key}")
-    destination = run([
-        aws,
-        *endpoint_args,
-        "s3api",
-        "head-object",
-        "--bucket",
-        bucket,
-        "--key",
-        destination_key,
-    ])
+    destination = run(
+        [
+            aws,
+            *endpoint_args,
+            "s3api",
+            "head-object",
+            "--bucket",
+            bucket,
+            "--key",
+            destination_key,
+        ]
+    )
     if destination.returncode == 0:
         raise FileExistsError(destination_key)
-    tags = urlencode({
-        str(key): str(value)
-        for key, value in dict(operation.get("copy_tags") or {}).items()
-    })
-    copied = run([
-        aws,
-        *endpoint_args,
-        "s3api",
-        "copy-object",
-        "--bucket",
-        bucket,
-        "--key",
-        destination_key,
-        "--copy-source",
-        quote(f"{bucket}/{source_key}", safe="/"),
-        "--tagging-directive",
-        "REPLACE",
-        "--tagging",
-        tags,
-    ])
+    tags = urlencode(
+        {str(key): str(value) for key, value in dict(operation.get("copy_tags") or {}).items()}
+    )
+    copied = run(
+        [
+            aws,
+            *endpoint_args,
+            "s3api",
+            "copy-object",
+            "--bucket",
+            bucket,
+            "--key",
+            destination_key,
+            "--copy-source",
+            quote(f"{bucket}/{source_key}", safe="/"),
+            "--tagging-directive",
+            "REPLACE",
+            "--tagging",
+            tags,
+        ]
+    )
     if copied.returncode != 0:
         raise RuntimeError(f"copy failed for {destination_key}: {copied.stderr}")
 
@@ -241,44 +242,50 @@ def _execute_rollback(
     endpoint_args = ["--endpoint-url", endpoint_url] if endpoint_url else []
     if not bucket or not destination_key:
         raise ValueError("rollback operation is missing destination bucket or key")
-    source = run([
-        aws,
-        *endpoint_args,
-        "s3api",
-        "head-object",
-        "--bucket",
-        bucket,
-        "--key",
-        source_key,
-    ])
+    source = run(
+        [
+            aws,
+            *endpoint_args,
+            "s3api",
+            "head-object",
+            "--bucket",
+            bucket,
+            "--key",
+            source_key,
+        ]
+    )
     if source.returncode != 0:
         raise RuntimeError(f"source object check failed for {source_key}: {source.stderr}")
     source_payload = json.loads(source.stdout or "{}")
     actual_etag = str(source_payload.get("ETag") or "").strip('"')
     if expected_etag and actual_etag != expected_etag:
         raise ValueError(f"source ETag mismatch for {source_key}")
-    destination = run([
-        aws,
-        *endpoint_args,
-        "s3api",
-        "head-object",
-        "--bucket",
-        bucket,
-        "--key",
-        destination_key,
-    ])
+    destination = run(
+        [
+            aws,
+            *endpoint_args,
+            "s3api",
+            "head-object",
+            "--bucket",
+            bucket,
+            "--key",
+            destination_key,
+        ]
+    )
     if destination.returncode != 0:
         raise FileNotFoundError(destination_key)
-    deleted = run([
-        aws,
-        *endpoint_args,
-        "s3api",
-        "delete-object",
-        "--bucket",
-        bucket,
-        "--key",
-        destination_key,
-    ])
+    deleted = run(
+        [
+            aws,
+            *endpoint_args,
+            "s3api",
+            "delete-object",
+            "--bucket",
+            bucket,
+            "--key",
+            destination_key,
+        ]
+    )
     if deleted.returncode != 0:
         raise RuntimeError(f"rollback delete failed for {destination_key}: {deleted.stderr}")
 

@@ -19,7 +19,7 @@ def resolve_checkpoint_args(help_out: str) -> list[str]:
         f"{help_out}\n"
         "EOF\n"
         ")\n"
-        "resolve_nerfstudio_checkpoint_args \"$help_out\" 5000 3\n"
+        'resolve_nerfstudio_checkpoint_args "$help_out" 5000 3\n'
     )
     proc = subprocess.run(
         ["/bin/bash", "--noprofile", "--norc", "-lc", script],
@@ -65,6 +65,6 @@ usage: ns-train
 
 def test_resolve_checkpoint_args_returns_empty_when_help_has_no_checkpoint_flags() -> None:
     """Return no args when the current ns-train build exposes no checkpoint controls."""
-    assert resolve_checkpoint_args(
-        "usage: ns-train\n  --viewer.quit-on-train-completion\n"
-    ) == []
+    assert (
+        resolve_checkpoint_args("usage: ns-train\n  --viewer.quit-on-train-completion\n") == []
+    )

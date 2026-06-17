@@ -55,7 +55,7 @@ def _relative_key(key: str, prefix: str) -> str:
     """Strip the sorted root prefix from an object key when present."""
     prefix = prefix.strip("/")
     if prefix and key.startswith(f"{prefix}/"):
-        return key[len(prefix) + 1:]
+        return key[len(prefix) + 1 :]
     return key
 
 

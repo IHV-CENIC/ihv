@@ -251,9 +251,7 @@ def validation_reports_summary(defaults: Mapping[str, Any]) -> dict[str, Any]:
         "unsorted_review_table": review_table_output(
             str(defaults["unsorted_review_table_output_base"])
         ),
-        "sorted_metadata": json_report_output(
-            str(defaults["sorted_metadata_output_path"])
-        ),
+        "sorted_metadata": json_report_output(str(defaults["sorted_metadata_output_path"])),
         "sorted_registration": sorted_registration_output(
             str(defaults["sorted_validation_store_root"])
         ),

@@ -33,9 +33,7 @@ def review_queue_summary(review_queue: Sequence[Mapping[str, Any]]) -> dict[str,
     return {
         "review_item_count": len(review_queue),
         "by_category": sorted_string_counts(
-            category
-            for item in review_queue
-            for category in item.get("categories", [])
+            category for item in review_queue for category in item.get("categories", [])
         ),
         "by_priority": sorted_string_counts(
             str(item.get("priority", "normal")) for item in review_queue

@@ -90,7 +90,7 @@ def test_python_wrapper_skips_helper_on_success(tmp_path: Path) -> None:
         "#!/usr/bin/env python3\n"
         "import os\n"
         "from pathlib import Path\n"
-        "Path(os.environ[\"HELPER_LOG\"]).write_text(\"unexpected\\n\", encoding=\"utf-8\")\n",
+        'Path(os.environ["HELPER_LOG"]).write_text("unexpected\\n", encoding="utf-8")\n',
     )
 
     env = os.environ.copy()

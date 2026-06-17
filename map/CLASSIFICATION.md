@@ -37,8 +37,8 @@ carry review reasons forward so they can be routed into the review queue.
   names, filename metadata, or S3 last-modified time while constructing reviewable set records.
 - `map.ingestion.spatial_assignment` can load KML block polygons and intersect parsed sidecar
   or embedded GPS points with those polygons when `block_kml_dir` is configured.
-- `map.ingestion.spatial_geometry` turns bounded GPS samples into GeoJSON point or
-  `LineString` capture geometry, bbox footprints, and future spatial-record candidates.
+- `map.ingestion.spatial_geometry` turns bounded GPS samples into GeoJSON point or `LineString`
+  capture geometry, bbox footprints, and future spatial-record candidates.
 - `map.ingestion.unsorted_intake_sets.build_sorting_candidate` constructs the proposed sorted
   destination prefix and marks sets as `ready` or `needs_review`.
 - `map.ingestion.unsorted_intake.build_unsorted_media_intake_report` writes those candidates
@@ -74,8 +74,8 @@ each block-specific destination.
 
 Unsorted intake now emits a top-level `review_queue` array alongside the per-set records. Each
 review item has a stable `review_id`, `status`, `priority`, `categories`, `reasons`,
-`suggested_actions`, the proposed sorting destination, and evidence such as capture-date source,
-GPS sidecar summary, extensions, required tools, and sample keys.
+`suggested_actions`, the proposed sorting destination, and evidence such as capture-date
+source, GPS sidecar summary, extensions, required tools, and sample keys.
 
 The current queue categories are:
 
@@ -95,8 +95,8 @@ The current queue categories are:
 - `map.ingestion.store.CatalogStore` persists the local JSON dataset catalog, assets, products,
   review queue, event log, and audit trail.
 - `map.ingestion.live_catalog.LiveCatalogStore` is the opt-in live backend for PostGIS/pgSTAC.
-  It writes dataset/spatial rows to `gis.map_catalog_datasets`, pgSTAC collections/items, review
-  rows, and matching append-only audit rows.
+  It writes dataset/spatial rows to `gis.map_catalog_datasets`, pgSTAC collections/items,
+  review rows, and matching append-only audit rows.
 
 ## What is still pending
 

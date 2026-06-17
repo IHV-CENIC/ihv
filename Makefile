@@ -3,15 +3,8 @@
 S3_MOUNT_SCRIPT = ./storage/scripts/mount_s3_local.sh
 S3_UNMOUNT_SCRIPT = ./storage/scripts/unmount_s3_local.sh
 S3_BUCKET ?= ihv-s3
+S3_MOUNT_POINT ?= $(shell S3_BUCKET='$(S3_BUCKET)' ./storage/scripts/s3_mount_paths.sh)
 .DEFAULT_GOAL := help
-
-# Use the same default as the scripts: /Volumes/<bucket> on macOS, ~/mnt/<bucket> on Linux
-ifeq ($(shell uname),Darwin)
-S3_MOUNT_POINT = /Volumes/$(S3_BUCKET)
-else
-S3_MOUNT_POINT = $(HOME)/mnt/$(S3_BUCKET)
-endif
-
 
 .PHONY: help s3 s3-mount s3-unmount s3\ mount s3\ unmount
 

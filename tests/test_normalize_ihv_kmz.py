@@ -260,18 +260,24 @@ def test_load_sensor_rows_normalizes_soil_sensor_names(tmp_path: Path) -> None:
 
 def test_resolve_block_field_ignores_removed_suggestion_column() -> None:
     """Use only the maintained Block column for KMZ sensor-row descriptions."""
-    assert resolve_block_field(
-        {
-            "Block": "",
-            "Nearest block suggestion": "Ca (contains coords)",
-        }
-    ) == ""
-    assert resolve_block_field(
-        {
-            "Block": "Ca",
-            "Nearest block suggestion": "P (contains coords)",
-        }
-    ) == "Ca"
+    assert (
+        resolve_block_field(
+            {
+                "Block": "",
+                "Nearest block suggestion": "Ca (contains coords)",
+            }
+        )
+        == ""
+    )
+    assert (
+        resolve_block_field(
+            {
+                "Block": "Ca",
+                "Nearest block suggestion": "P (contains coords)",
+            }
+        )
+        == "Ca"
+    )
 
 
 def test_shared_se0x_name_helpers_normalize_sensor_names() -> None:
@@ -292,8 +298,8 @@ def test_shared_se0x_name_helpers_normalize_sensor_names() -> None:
 def test_sanitize_kml_payload_removes_bad_ns_link() -> None:
     """Strip the broken namespace-prefixed link element while preserving valid XML."""
     payload = (
-        b"<kml><Folder><atom:link rel=\"app\"></atom:link>"
-        b"<ns2:link rel=\"app\"></ns2:link><ns3:link rel=\"app\" />"
+        b'<kml><Folder><atom:link rel="app"></atom:link>'
+        b'<ns2:link rel="app"></ns2:link><ns3:link rel="app" />'
         b"</Folder></kml>"
     )
 

@@ -47,6 +47,7 @@ RESOURCE_TITLES = {
 
 bootstrap_repo_paths()
 from scripts.dev.audit_cluster_summary import summarize_item, render_section  # noqa: E402
+
 run_text_command = load_run_text_command()
 
 

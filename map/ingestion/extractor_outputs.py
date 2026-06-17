@@ -156,8 +156,7 @@ def extractor_output_summary(files: Sequence[Mapping[str, Any]]) -> dict[str, An
         "output_count": output_count,
         "by_status": dict(sorted(by_status.items())),
         "by_tool": {
-            tool: dict(sorted(counts.items()))
-            for tool, counts in sorted(by_tool.items())
+            tool: dict(sorted(counts.items())) for tool, counts in sorted(by_tool.items())
         },
     }
 

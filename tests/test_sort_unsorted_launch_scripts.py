@@ -94,6 +94,7 @@ def test_install_sort_unsorted_cronjob_uses_shared_render_apply_helper(
     assert "--from-file=sort_unsorted_media_by_block.py=" in create_line
     assert "--from-file=ihv_sorter__kmz_source.py=" in create_line
     assert "--from-file=ihv__subprocess_helpers.py=" in create_line
-    assert "apply -f -" in kubectl_lines
+    assert "--from-file=GIS_scripts__coordinate_parsing.py=" in create_line
+    assert "--from-file=GIS_scripts__text_normalization.py=" in create_line
+    assert any(line.startswith("-n demo-ns replace -f ") for line in kubectl_lines)
     assert any(line.startswith("-n demo-ns apply -f ") for line in kubectl_lines)
-

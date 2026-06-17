@@ -1,8 +1,8 @@
 # Map Data Schema
 
 This is the planning schema for cataloging IHV map assets. The map application is the canonical
-home for asset parsing, metadata extraction, sorting/copy decisions, classification, GPS and GIS
-assignment, review routing, and catalog registration. Those pieces should live as modular
+home for asset parsing, metadata extraction, sorting/copy decisions, classification, GPS and
+GIS assignment, review routing, and catalog registration. Those pieces should live as modular
 `map.ingestion` components that can be reused by other repo workflows when appropriate. The
 older standalone sorter remains an operational bridge until the enhanced map workflow replaces
 it.
@@ -27,11 +27,11 @@ The schema is split across the planned stack instead of one monolithic database:
 New ingestion behavior should be added under `map/`, not split between map-specific docs and
 shared sorter scripts. The intended ownership model is:
 
-- `map.ingestion` owns source discovery, path parsing, set assembly, metadata extraction,
-  media classification, spatial assignment, sorting candidate generation, review records,
-  catalog writes, and STAC/PostGIS registration.
-- Shared repo workflows may import stable `map.ingestion` APIs when they need the same
-  parsing, sorting, or classification rules.
+- `map.ingestion` owns source discovery, path parsing, set assembly, metadata extraction, media
+  classification, spatial assignment, sorting candidate generation, review records, catalog
+  writes, and STAC/PostGIS registration.
+- Shared repo workflows may import stable `map.ingestion` APIs when they need the same parsing,
+  sorting, or classification rules.
 - Generic infrastructure helpers that are not map-domain logic, such as JSON persistence,
   Kubernetes launch wrappers, S3 credential handling, or low-level storage utilities, may stay
   outside `map/`.
@@ -100,20 +100,19 @@ history with update-only rows.
 ## Boundary Record
 
 Live vineyard block and site boundaries are stored in `gis.map_catalog_boundaries`. The first
-loader source is `GIS/IHV 2026-05-26.kmz`, parsed through the same KML/KMZ polygon logic used by
-map-ingestion spatial assignment. Each boundary row stores a stable `boundary_id`, human
+loader source is `GIS/IHV 2026-05-26.kmz`, parsed through the same KML/KMZ polygon logic used
+by map-ingestion spatial assignment. Each boundary row stores a stable `boundary_id`, human
 `boundary_name`, `boundary_type`, source URI, bbox, original JSON record, and PostGIS geometry.
 Boundary upserts append `boundary_loaded` or `boundary_updated` rows to
 `gis.map_catalog_audit`.
 
 ## Spatial Asset Record
 
-Spatial asset records describe PostGIS-backed geometry linked to a dataset.
-Live dataset capture paths are stored in `gis.map_catalog_capture_paths` as `LineString`
-geometries keyed by `dataset_id`; live dataset footprints are stored in
-`gis.map_catalog_dataset_footprints` as footprint geometries keyed by `dataset_id`. Each
-upsert stores the source URI, block ID, bbox, original JSON geometry record, and a matching
-audit row in `gis.map_catalog_audit`.
+Spatial asset records describe PostGIS-backed geometry linked to a dataset. Live dataset
+capture paths are stored in `gis.map_catalog_capture_paths` as `LineString` geometries keyed by
+`dataset_id`; live dataset footprints are stored in `gis.map_catalog_dataset_footprints` as
+footprint geometries keyed by `dataset_id`. Each upsert stores the source URI, block ID, bbox,
+original JSON geometry record, and a matching audit row in `gis.map_catalog_audit`.
 
 Required fields:
 
@@ -172,8 +171,8 @@ Search and attachment fields:
 
 ## Sensor Record
 
-Sensor records join PostGIS physical deployment references with InfluxDB identity.
-Live sensor locations are stored in `gis.map_catalog_sensors`; the loader reads the enriched
+Sensor records join PostGIS physical deployment references with InfluxDB identity. Live sensor
+locations are stored in `gis.map_catalog_sensors`; the loader reads the enriched
 `GIS/IHV Sensors.csv` sheet, prefers `Thingsboard coords` over `kmz coords`, stores a PostGIS
 point geometry, and appends `sensor_loaded` or `sensor_updated` audit rows to
 `gis.map_catalog_audit`.
@@ -320,12 +319,7 @@ The first catalog structure maps each allowed map asset class to one STAC collec
   "source": "influxdb",
   "capture_start": "2026-04-01T00:00:00Z",
   "capture_end": "2026-04-30T23:59:59Z",
-  "bbox": [
-    -122.894511299,
-    38.461896796,
-    -122.894511299,
-    38.461896796
-  ],
+  "bbox": [-122.894511299, 38.461896796, -122.894511299, 38.461896796],
   "storage_uri": "influxdb://ihv/sensors/SE01-LS-3",
   "processing_state": "registered",
   "block_id": "B North",

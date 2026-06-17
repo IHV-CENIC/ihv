@@ -40,11 +40,7 @@ def _resolve_target() -> tuple[str, str, str]:
         or "ihv-cenic"
     )
     resource_type = os.environ.get("RESOURCE_TYPE") or "pod"
-    resource_name = (
-        os.environ.get("RESOURCE_NAME")
-        or os.environ.get("POD_NAME")
-        or "unknown"
-    )
+    resource_name = os.environ.get("RESOURCE_NAME") or os.environ.get("POD_NAME") or "unknown"
     return resource_type, resource_name, namespace
 
 

@@ -31,7 +31,7 @@ def setup_storage_wrapper_repo(tmp_path: Path, *script_names: str) -> tuple[Path
         "set -euo pipefail\n"
         "load_storage_config() { :; }\n"
         "prepare_incluster_storage_job() { printf 'run-123\\n'; }\n"
-        "run_rendered_k8s_job() { printf '%s\\n' \"$@\" >\"$RUN_LOG\"; }\n",
+        'run_rendered_k8s_job() { printf \'%s\\n\' "$@" >"$RUN_LOG"; }\n',
         encoding="utf-8",
     )
     return temp_repo, run_log

@@ -34,10 +34,10 @@ The checked-in restart manifests now point at
 the `gitlab-registry-push` pull secret so the private image can be fetched in-cluster. That
 restart-tools image was built and pushed through the in-cluster Kaniko+skopeo path, and the
 controlled failing restart validation Job wrote its bundle under
-`s3://ihv-cenic/_logs/job/ihv-cenic/failure-log-validation-restart/20260603T032406Z/`.
-The restart-tools CronJobs request and limit `500m` CPU / `512Mi` memory so the Debian +
-awscli + kubectl image and failure-log wrapper have enough room to complete diagnostic capture
-while satisfying the cluster's request/limit ratio policy.
+`s3://ihv-cenic/_logs/job/ihv-cenic/failure-log-validation-restart/20260603T032406Z/`. The
+restart-tools CronJobs request and limit `500m` CPU / `512Mi` memory so the Debian + awscli +
+kubectl image and failure-log wrapper have enough room to complete diagnostic capture while
+satisfying the cluster's request/limit ratio policy.
 
 The permanent operator helpers for that rollout now live at
 `scripts/build_restart_tools_image_in_k8s.sh` and

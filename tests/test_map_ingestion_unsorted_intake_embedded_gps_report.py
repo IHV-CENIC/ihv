@@ -113,12 +113,14 @@ def test_unsorted_intake_embedded_gps_only_runs_when_sidecars_have_no_points() -
             parse_embedded_gps_content=True,
             max_embedded_gps_files_per_set=1,
         ),
-        object_lister=object_lister([
-            s3_object(M3M_JPG_KEY, size=20),
-            s3_object(M3M_SRT_KEY, size=10),
-            s3_object(I360_KEY, size=40),
-            s3_object(I360_LRV_KEY, size=15),
-        ]),
+        object_lister=object_lister(
+            [
+                s3_object(M3M_JPG_KEY, size=20),
+                s3_object(M3M_SRT_KEY, size=10),
+                s3_object(I360_KEY, size=40),
+                s3_object(I360_LRV_KEY, size=15),
+            ]
+        ),
         sidecar_loader=fake_sidecar_loader,
         embedded_gps_loader=fake_embedded_gps_loader,
         block_polygons=h4_block_polygons(),
@@ -158,9 +160,7 @@ def test_unsorted_intake_limits_embedded_gps_sets() -> None:
         seen_embedded_keys.append(key)
         return [(-122.4001, 38.5001)]
 
-    second_i360_key = (
-        f"{UNSORTED_PREFIX}/I360/DCIM/Camera01/VID_20260107_120200_00_023.insv"
-    )
+    second_i360_key = f"{UNSORTED_PREFIX}/I360/DCIM/Camera01/VID_20260107_120200_00_023.insv"
     second_i360_lrv_key = (
         f"{UNSORTED_PREFIX}/I360/DCIM/Camera01/LRV_20260107_120200_01_023.lrv"
     )
@@ -170,12 +170,14 @@ def test_unsorted_intake_limits_embedded_gps_sets() -> None:
             max_embedded_gps_files_per_set=1,
             max_embedded_gps_sets=1,
         ),
-        object_lister=object_lister([
-            s3_object(I360_KEY, size=40),
-            s3_object(I360_LRV_KEY, size=15),
-            s3_object(second_i360_key, size=40),
-            s3_object(second_i360_lrv_key, size=15),
-        ]),
+        object_lister=object_lister(
+            [
+                s3_object(I360_KEY, size=40),
+                s3_object(I360_LRV_KEY, size=15),
+                s3_object(second_i360_key, size=40),
+                s3_object(second_i360_lrv_key, size=15),
+            ]
+        ),
         embedded_gps_loader=fake_embedded_gps_loader,
         block_polygons=h4_block_polygons(),
     )
@@ -208,10 +210,12 @@ def test_unsorted_intake_skips_embedded_gps_when_media_exceeds_size_cap() -> Non
             max_embedded_gps_files_per_set=1,
             max_embedded_gps_media_bytes=20,
         ),
-        object_lister=object_lister([
-            s3_object(I360_KEY, size=40),
-            s3_object(I360_LRV_KEY, size=15),
-        ]),
+        object_lister=object_lister(
+            [
+                s3_object(I360_KEY, size=40),
+                s3_object(I360_LRV_KEY, size=15),
+            ]
+        ),
         embedded_gps_loader=fake_embedded_gps_loader,
     )
 

@@ -6,20 +6,20 @@ set -euo pipefail
 # Usage:
 #   ./storage/scripts/unmount_s3_local.sh [mount-point]
 #
-# If mount-point is not specified, uses `/Volumes/<S3_BUCKET>` on macOS and
-# `~/mnt/<S3_BUCKET>` on Linux.
+# If mount-point is not specified, uses `/Volumes/ihv-s3` on macOS and `~/mnt/<S3_BUCKET>` on
+# Linux.
 # On macOS, `umount` is preferred and `diskutil` is the secondary recovery path.
 # On Linux, `fusermount3`/`fusermount` are preferred for FUSE mounts.
 # The helper treats a missing mount directory as already cleaned up so repeated teardown steps can
 # stay idempotent in installers and recovery scripts.
 
-default_mount_point="${HOME}/mnt/${S3_BUCKET:-ihv-s3}"
-if [[ "$OSTYPE" == "darwin"* ]]; then
-	default_mount_point="/Volumes/${S3_BUCKET:-ihv-s3}"
-fi
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
+# shellcheck source=./s3_mount_paths.sh
+source "${here}/s3_mount_paths.sh"
+
+default_mount_point="$(default_s3_mount_point "${S3_BUCKET:-ihv-s3}")"
 mount_point="${1:-${MOUNT_POINT:-${default_mount_point}}}"
-
 
 # If the mount point does not exist, treat as already unmounted and exit 0
 if [[ ! -d "${mount_point}" ]]; then

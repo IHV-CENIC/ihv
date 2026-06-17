@@ -80,9 +80,7 @@ def map_ingestion_00_start_here() -> Any:
             "pipeline_stage": MetadataValue.json(
                 production_pipeline_stage("map_ingestion_00_start_here")
             ),
-            "pipeline_sequence": MetadataValue.md(
-                production_pipeline_sequence_markdown()
-            ),
+            "pipeline_sequence": MetadataValue.md(production_pipeline_sequence_markdown()),
             "production_pipeline": MetadataValue.json(guide["production_pipeline"]),
             "standalone_jobs": MetadataValue.json(guide["standalone_jobs"]),
         },
@@ -128,10 +126,12 @@ def map_ingestion_01_unsorted_intake(context) -> Any:
         metadata={
             "output_path": MetadataValue.path(str(output["output_path"])),
             "summary": MetadataValue.json(dict(report.get("summary") or {})),
-            "operator_guide": MetadataValue.json({
-                "asset": "map_ingestion_00_start_here",
-                "standalone_job_count": len(operator_guide["standalone_jobs"]),
-            }),
+            "operator_guide": MetadataValue.json(
+                {
+                    "asset": "map_ingestion_00_start_here",
+                    "standalone_job_count": len(operator_guide["standalone_jobs"]),
+                }
+            ),
             "preview": MetadataValue.md(
                 production_stage_preview(
                     "map_ingestion_01_unsorted_intake",
@@ -402,16 +402,12 @@ def map_ingestion_08_pipeline_summary(
         metadata={
             "summary": MetadataValue.json(result["summary"]),
             "preview": MetadataValue.md(production_ingestion_preview(result)),
-            "pipeline_sequence": MetadataValue.md(
-                production_pipeline_sequence_markdown()
-            ),
+            "pipeline_sequence": MetadataValue.md(production_pipeline_sequence_markdown()),
             "spatial_report_path": MetadataValue.path(paths["spatial_report_path"]),
             "asset_organization_report_path": MetadataValue.path(
                 paths["asset_organization_report_path"]
             ),
-            "derivative_report_path": MetadataValue.path(
-                paths["derivative_report_path"]
-            ),
+            "derivative_report_path": MetadataValue.path(paths["derivative_report_path"]),
             "storage_location_report_path": MetadataValue.path(
                 paths["storage_location_report_path"]
             ),

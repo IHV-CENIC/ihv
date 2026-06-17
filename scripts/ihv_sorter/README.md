@@ -3,11 +3,11 @@
 Python package for routing unsorted field media into vineyard-block destinations and producing
 human-readable plus machine-readable scan reports.
 
-This is the standalone sorter path for operational unsorted-media runs. Keep it operational while
-the enhanced map ingestion workflow is being built, but put new map-domain parsing, sorting,
-classification, GPS/GIS assignment, and review rules under `map.ingestion`. As those modules
-mature, this sorter should call the map-owned APIs or be retired in favor of the Dagster-backed
-map workflow.
+This is the standalone sorter path for operational unsorted-media runs. Keep it operational
+while the enhanced map ingestion workflow is being built, but put new map-domain parsing,
+sorting, classification, GPS/GIS assignment, and review rules under `map.ingestion`. As those
+modules mature, this sorter should call the map-owned APIs or be retired in favor of the
+Dagster-backed map workflow.
 
 The cluster entrypoint remains
 [../trigger_sort_unsorted_job.sh](../trigger_sort_unsorted_job.sh). The Python CLI entrypoint
@@ -23,10 +23,10 @@ assignments from GPS/KML data, and writes:
 - `unsorted_media_progress.json` - in-flight heartbeat payload for long cluster runs
 
 In cluster runs, the Job reads media directly from the `ihv-data-cephfs` PVC and uploads report
-artifacts to the configured S3 output prefix.
-When a previous `unsorted_media_report.json` is available, unchanged successful set records are
-reused in the new report instead of re-running GPS/date extraction. New sets, changed sets, and
-sets that previously failed are processed normally.
+artifacts to the configured S3 output prefix. When a previous `unsorted_media_report.json` is
+available, unchanged successful set records are reused in the new report instead of re-running
+GPS/date extraction. New sets, changed sets, and sets that previously failed are processed
+normally.
 
 ## Cluster Run
 
@@ -114,14 +114,14 @@ than one day are included in the text and JSON reports.
 
 When a folder set has a sidecar GPS track, the sorter aligns that track across every media file
 in the folder. If `--force-sidecar-and-metadata` is enabled, sampled embedded metadata still
-runs as an overlay and can replace the sidecar-derived block for sampled files.
-For individual media files, a per-file `.srt`, `.csv`, or `.gpx` sidecar is treated as the
-authoritative GPS source; embedded metadata extraction is used only when no per-file sidecar
-points are available. Video sidecars with many rows but only one unique coordinate are still
-used as GPS evidence because stationary recordings are valid, but the report records a warning
-for review. When GPS points fall outside every block polygon, the set remains routed to
-`UNKNOWN` and the text report tags the outside evidence with the nearest block and distance,
-for example `I (4m)`.
+runs as an overlay and can replace the sidecar-derived block for sampled files. For individual
+media files, a per-file `.srt`, `.csv`, or `.gpx` sidecar is treated as the authoritative GPS
+source; embedded metadata extraction is used only when no per-file sidecar points are
+available. Video sidecars with many rows but only one unique coordinate are still used as GPS
+evidence because stationary recordings are valid, but the report records a warning for review.
+When GPS points fall outside every block polygon, the set remains routed to `UNKNOWN` and the
+text report tags the outside evidence with the nearest block and distance, for example
+`I (4m)`.
 
 The `Changes since last scan` section stays count-focused for added, changed, and deleted
 entries. Detail lines are reserved for meaningful scan discrepancies such as date conflicts.

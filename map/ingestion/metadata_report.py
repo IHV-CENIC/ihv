@@ -257,18 +257,20 @@ def _file_record(
         requirements=requirements,
         extractor_output_config=options.extractor_output_config,
     )
-    record.update({
-        "bucket": item.bucket,
-        "relative_parent": relative_parent,
-        "stem": Path(item.relative_path).stem,
-        "path_metadata": {
-            "block_id": path_parts.block_id,
-            "capture_date": path_parts.capture_date,
-            "source": path_parts.source,
-            "set_name": path_parts.set_name,
-            "review_notes": list(path_parts.review_notes),
-        },
-    })
+    record.update(
+        {
+            "bucket": item.bucket,
+            "relative_parent": relative_parent,
+            "stem": Path(item.relative_path).stem,
+            "path_metadata": {
+                "block_id": path_parts.block_id,
+                "capture_date": path_parts.capture_date,
+                "source": path_parts.source,
+                "set_name": path_parts.set_name,
+                "review_notes": list(path_parts.review_notes),
+            },
+        }
+    )
     if role == "media":
         record["sidecar_keys"] = sidecars_for_media(
             item.relative_path,
@@ -282,15 +284,13 @@ def _file_record(
             media_keys=media_keys,
         )
         if options.parse_sidecar_content and extension in TEXT_SIDECAR_EXTENSIONS:
-            record["sidecar_content_metadata"] = (
-                sidecar_content_metadata(
-                    bucket=bucket,
-                    key=item.key,
-                    endpoint_url=options.endpoint_url,
-                    max_sidecar_bytes=options.max_sidecar_bytes,
-                    sidecar_loader=options.sidecar_loader,
-                    extension=extension,
-                )
+            record["sidecar_content_metadata"] = sidecar_content_metadata(
+                bucket=bucket,
+                key=item.key,
+                endpoint_url=options.endpoint_url,
+                max_sidecar_bytes=options.max_sidecar_bytes,
+                sidecar_loader=options.sidecar_loader,
+                extension=extension,
             )
     return record
 
@@ -443,12 +443,8 @@ def _summary(
         "set_validation": {
             "set_count": int(set_validation.get("set_count", 0)),
             "ready_set_count": int(set_validation.get("ready_set_count", 0)),
-            "review_needed_set_count": int(
-                set_validation.get("review_needed_set_count", 0)
-            ),
-            "by_finding_category": dict(
-                set_validation.get("by_finding_category") or {}
-            ),
+            "review_needed_set_count": int(set_validation.get("review_needed_set_count", 0)),
+            "by_finding_category": dict(set_validation.get("by_finding_category") or {}),
             "by_priority": dict(set_validation.get("by_priority") or {}),
         },
     }

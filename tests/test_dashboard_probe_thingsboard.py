@@ -69,8 +69,7 @@ def test_render_thingsboard_markdown_includes_aliases_and_target_titles() -> Non
     assert "- Widget titles: `Overview`" in rendered
     assert "- Target dashboard IDs: `Water Sensors` (`dash-2`)" in rendered
     assert (
-        "- `Soil Alias`: filter=`singleEntity`, entity_type=`DEVICE`, "
-        "entity_id=`device-1`"
+        "- `Soil Alias`: filter=`singleEntity`, entity_type=`DEVICE`, entity_id=`device-1`"
     ) in rendered
 
 

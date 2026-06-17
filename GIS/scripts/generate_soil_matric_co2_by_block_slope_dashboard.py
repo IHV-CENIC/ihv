@@ -34,9 +34,7 @@ from dashboard.thingsboard.thingsboard_metric_dashboard_generation import (
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_TEMPLATE = REPO_ROOT / "dashboard" / "thingsboard" / "soil_sensors_live.json"
-DEFAULT_TELEMETRY = (
-    REPO_ROOT / "dashboard" / "thingsboard" / "thingsboard_telemetry_keys.json"
-)
+DEFAULT_TELEMETRY = REPO_ROOT / "dashboard" / "thingsboard" / "thingsboard_telemetry_keys.json"
 DEFAULT_MAPPING = REPO_ROOT / "dashboard" / "device_block_map.json"
 DEFAULT_BLOCK_LAYOUT_DASHBOARD = (
     REPO_ROOT / "dashboard" / "thingsboard" / "soil_sensors_by_block.json"
@@ -71,9 +69,7 @@ METRIC_SPECS = {
         title="Matric Sensors by Block",
         description="One matric sensor widget per vineyard block group.",
         group_by_slope=False,
-        output_path=(
-            REPO_ROOT / "dashboard" / "thingsboard" / "matric_sensors_by_block.json"
-        ),
+        output_path=(REPO_ROOT / "dashboard" / "thingsboard" / "matric_sensors_by_block.json"),
         layout_template_path=DEFAULT_BLOCK_LAYOUT_DASHBOARD,
     ),
     "co2": MetricSpec(

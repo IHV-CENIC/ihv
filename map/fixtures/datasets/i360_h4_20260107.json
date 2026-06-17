@@ -1,11 +1,6 @@
 {
   "asset_class": "i360_row_video",
-  "bbox": [
-    -122.906,
-    38.45,
-    -122.899,
-    38.456
-  ],
+  "bbox": [-122.906, 38.45, -122.899, 38.456],
   "block_id": "H4",
   "capture_end": "2026-01-07T12:31:00Z",
   "capture_start": "2026-01-07T12:01:00Z",
@@ -14,9 +9,6 @@
   "processing_state": "registered",
   "set_name": "VID_20260107_120100_00_022",
   "source": "I360",
-  "source_files": [
-    "VID_20260107_120100_00_022.insv"
-  ],
+  "source_files": ["VID_20260107_120100_00_022.insv"],
   "storage_uri": "s3://ihv-cenic/IHV/SORTED/H4/2026-01-07/I360/VID_20260107_120100_00_022/"
 }
-

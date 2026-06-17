@@ -309,8 +309,7 @@ def _sample_gps_points(
         return [points[0]]
     last_index = len(points) - 1
     return [
-        points[round(index * last_index / (max_points - 1))]
-        for index in range(max_points)
+        points[round(index * last_index / (max_points - 1))] for index in range(max_points)
     ]
 
 

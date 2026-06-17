@@ -190,8 +190,8 @@ def test_device_loader_callers_use_canonical_shared_helpers() -> None:
             config_path,
             50,
         )
-        sync_base_url, sync_ssl_context, sync_headers, sync_devices = (
-            sync_load_live_devices(config_path, 50)
+        sync_base_url, sync_ssl_context, sync_headers, sync_devices = sync_load_live_devices(
+            config_path, 50
         )
     finally:
         device_map_globals["load_device_attribute_records"] = original_device_map_records
@@ -215,9 +215,7 @@ def test_device_loader_callers_use_canonical_shared_helpers() -> None:
             "application_name": "soil-sensors",
         },
     ]
-    assert enrich_by_name["SE01-LS-1"]["thingsboard_coords"] == (
-        "lat=38.4601, lon=-122.8905"
-    )
+    assert enrich_by_name["SE01-LS-1"]["thingsboard_coords"] == ("lat=38.4601, lon=-122.8905")
     assert enrich_by_dev_eui["24e1240000000001"]["device_name"] == "EM300-DI"
     assert sync_base_url == "https://example.test"
     assert sync_ssl_context is None
@@ -238,8 +236,7 @@ def test_parse_first_canonical_coordinate_pair_reads_first_pair() -> None:
 def test_shared_coordinate_parsers_keep_gis_helpers_aligned() -> None:
     """Keep canonical coordinate parsing aligned across device-map and GIS helpers."""
     raw_value = (
-        "Sensor A: lat=38.46017148, lon=-122.890502608 | "
-        "Sensor B: lat=38.1, lon=-122.2"
+        "Sensor A: lat=38.46017148, lon=-122.890502608 | Sensor B: lat=38.1, lon=-122.2"
     )
 
     assert parse_first_canonical_coordinate_pair(raw_value) == (

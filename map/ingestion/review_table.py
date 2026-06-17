@@ -59,12 +59,8 @@ def build_unsorted_review_table(report: Mapping[str, Any]) -> dict[str, Any]:
         "source": dict(report.get("source") or {}),
         "summary": {
             "row_count": len(rows),
-            "review_row_count": sum(
-                1 for item in rows if item["sorting_status"] != "ready"
-            ),
-            "ready_row_count": sum(
-                1 for item in rows if item["sorting_status"] == "ready"
-            ),
+            "review_row_count": sum(1 for item in rows if item["sorting_status"] != "ready"),
+            "ready_row_count": sum(1 for item in rows if item["sorting_status"] == "ready"),
         },
         "columns": REVIEW_TABLE_COLUMNS,
         "rows": rows,
@@ -130,19 +126,21 @@ def render_review_table_markdown(
     for item in visible_rows:
         lines.append(
             "| "
-            + " | ".join([
-                _cell(item["priority"]),
-                _cell(item["relative_set_path"]),
-                _cell(item["asset_class"]),
-                _cell(item["sorting_status"]),
-                _cell(item["review_categories"]),
-                _cell(item["block_id"]),
-                _cell(item["suggested_block_id"]),
-                _cell(item["gps_point_count"]),
-                _cell(item["capture_geometry"]),
-                _cell(item["destination_uri"]),
-                _cell(item["reasons"]),
-            ])
+            + " | ".join(
+                [
+                    _cell(item["priority"]),
+                    _cell(item["relative_set_path"]),
+                    _cell(item["asset_class"]),
+                    _cell(item["sorting_status"]),
+                    _cell(item["review_categories"]),
+                    _cell(item["block_id"]),
+                    _cell(item["suggested_block_id"]),
+                    _cell(item["gps_point_count"]),
+                    _cell(item["capture_geometry"]),
+                    _cell(item["destination_uri"]),
+                    _cell(item["reasons"]),
+                ]
+            )
             + " |"
         )
     if row_limit is not None and len(rows) > row_limit:
@@ -210,10 +208,7 @@ def _write_csv(
     with path.open("w", encoding="utf-8", newline="") as handle:
         writer = csv.DictWriter(handle, fieldnames=columns)
         writer.writeheader()
-        writer.writerows(
-            {column: item.get(column, "") for column in columns}
-            for item in rows
-        )
+        writer.writerows({column: item.get(column, "") for column in columns} for item in rows)
 
 
 def _existing_decisions(path: Path) -> dict[str, dict[str, str]]:
@@ -222,8 +217,7 @@ def _existing_decisions(path: Path) -> dict[str, dict[str, str]]:
     with path.open(encoding="utf-8", newline="") as handle:
         return {
             str(row.get("set_id") or ""): {
-                column: str(row.get(column) or "")
-                for column in REVIEW_DECISION_COLUMNS
+                column: str(row.get(column) or "") for column in REVIEW_DECISION_COLUMNS
             }
             for row in csv.DictReader(handle)
             if str(row.get("set_id") or "")
@@ -238,10 +232,12 @@ def _review_sheet_rows(
     for item in rows:
         set_id = str(item.get("set_id") or "")
         decisions = existing.get(set_id) or {}
-        review_rows.append({
-            **{column: decisions.get(column, "") for column in REVIEW_DECISION_COLUMNS},
-            **dict(item),
-        })
+        review_rows.append(
+            {
+                **{column: decisions.get(column, "") for column in REVIEW_DECISION_COLUMNS},
+                **dict(item),
+            }
+        )
     return review_rows
 
 

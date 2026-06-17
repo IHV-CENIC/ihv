@@ -2,16 +2,44 @@
 
 ## Unreleased
 
-- **Add a dedicated macOS CephFS mount installer**: Added
-  `storage/macos/install_cephfs_mount.sh` and `storage/macos/install.sh --only-cephfs-mount`
-  so operators can install only the CephFS WebDAV LaunchAgent without installing the S3 mount
-  or nightly upload agents.
+- **Simplify MCP retrieval querying**: Removed the private unfiltered Qdrant retry path from
+  MCP vector search so hierarchical retrieval now performs one scoped query and returns empty
+  results on query failure instead of broadening the search.
 
-- **Harden macOS S3 copy workflow**: Reproduced macOS `fcopyfile failed: Operation not
-  permitted` errors when copying xattr-marked files through the local rclone/macFUSE S3 mount,
-  changed the S3 mount wrappers to accept Finder/`cp` Apple metadata writes, and filtered
-  resulting AppleDouble `._*` sidecars from local upload, S3-to-CephFS sync, and map/sorter
-  S3 inventory paths.
+- **Complete the rebuilt sorter full run**: Staged the GIS coordinate/text helper modules into
+  the sorter asset ConfigMap, changed large ConfigMap refreshes from client-side apply to
+  create/replace to avoid the `last-applied-configuration` annotation limit, reinstalled the
+  nightly CronJob, and completed `ihv-sort-unsorted-manual-20260616-rclone2-gis1` from the live
+  CronJob template.
+
+- **Rebuild the live sorter runtime image**: Fixed the MCP in-cluster image build helper so
+  `DOCKERFILE=mcp/Dockerfile.sort-unsorted` stages the requested Dockerfile, rebuilt and pushed
+  `ihv-sort-unsorted:20260616-rclone2`, verified its registry manifest, smoke-tested the
+  rclone/ExifTool runtime through the mounted failure-logging wrapper, and updated the live
+  `ihv-sort-unsorted-nightly` CronJob to use the fresh tag.
+
+- **Document the verified image build paths**: Expanded the map Dagster image build/push
+  procedure with prerequisites, Kaniko/skopeo flow, output variables, registry verification,
+  and known-good tag evidence, and recorded that the `ihv-sort-unsorted:20260602-rclone1`
+  registry tag is listed by GitLab but has no pullable manifest.
+
+- **Centralize the S3 mount path default**: Changed the macOS S3 mount default to the stable
+  `/Volumes/ihv-s3` path even when `S3_BUCKET` is set to `ihv-cenic`, and moved Make, mount,
+  unmount, installer, and LaunchAgent wrapper defaults onto the same shared resolver.
+
+- **Fix test lint formatting**: Wrapped long modified test literals so the repo Ruff gate
+  passes with the current dirty tree.
+
+- **Add a dedicated macOS CephFS mount installer**: Added
+  `storage/macos/install_cephfs_mount.sh` and `storage/macos/install.sh --only-cephfs-mount` so
+  operators can install only the CephFS WebDAV LaunchAgent without installing the S3 mount or
+  nightly upload agents.
+
+- **Harden macOS S3 copy workflow**: Reproduced macOS
+  `fcopyfile failed: Operation not permitted` errors when copying xattr-marked files through
+  the local rclone/macFUSE S3 mount, changed the S3 mount wrappers to accept Finder/`cp` Apple
+  metadata writes, and filtered resulting AppleDouble `._*` sidecars from local upload,
+  S3-to-CephFS sync, and map/sorter S3 inventory paths.
 
 - **Decouple the Dagster UI from report storage**: Removed the report PVC mount from the
   `map-dagster-webserver` deployment while keeping `map-dagster-data-v5` mounted by the daemon
@@ -28,16 +56,16 @@
   materialization metadata, a job-choice table, stage 8 summary metadata, and active
   asset/job/group keys that separate the ordered production pipeline from `operator_*` review
   assets and `standalone_*` validation, smoke, and sorted-media jobs. The production job now
-  selects the guide as stage 0 and draws an explicit `Nothing` asset-graph edge into stage 1, so
-  partial materializations do not try to load a persisted guide payload.
+  selects the guide as stage 0 and draws an explicit `Nothing` asset-graph edge into stage 1,
+  so partial materializations do not try to load a persisted guide payload.
 
 - **Split Dagster production assets**: Moved the start-here guide and numbered production
   pipeline assets into `map.ingestion.dagster_production_assets`, leaving `dagster_defs.py`
-  focused on the public definitions entrypoint, standalone assets, jobs, and schedules. Split the
-  production Dagster regression coverage into its own focused test module.
+  focused on the public definitions entrypoint, standalone assets, jobs, and schedules. Split
+  the production Dagster regression coverage into its own focused test module.
 
-- **Split Dagster guidance helpers**: Moved production stage constants, standalone job guidance,
-  start-here guide rendering, and production preview markdown into
+- **Split Dagster guidance helpers**: Moved production stage constants, standalone job
+  guidance, start-here guide rendering, and production preview markdown into
   `map.ingestion.dagster_guidance`, leaving `dagster_asset_payloads.py` focused on
   execution/report payload helpers.
 
@@ -63,14 +91,14 @@
   writes in the CLI, Dagster payload helpers, production report stages, review artifacts, and
   approval manifests with the repo's shared `scripts.json_helpers.write_json` helper.
 
-- **Add storage-location reports**: Added a `storage-locations` CLI path and production
-  Dagster artifact that locates raw source files, sorted-copy destinations, and planned
+- **Add storage-location reports**: Added a `storage-locations` CLI path and production Dagster
+  artifact that locates raw source files, sorted-copy destinations, and planned
   processed-output prefixes without executing S3 writes.
 
-- **Add Dagster production report pipeline**: Added
-  `map_ingestion_production_pipeline_job` to chain unsorted intake through spatial
-  classification, asset organization, derivative planning, STAC registration, and publish
-  decisions with conservative local/catalog-only defaults.
+- **Add Dagster production report pipeline**: Added `map_ingestion_production_pipeline_job` to
+  chain unsorted intake through spatial classification, asset organization, derivative
+  planning, STAC registration, and publish decisions with conservative local/catalog-only
+  defaults.
 
 - **Add report-based publish decisions**: Added a `publish-report` CLI path that promotes
   registered report datasets to `published` or records catalog-only audit decisions while
@@ -80,8 +108,8 @@
   prepared report sets into validated dataset records and reuses the catalog writer to create
   or update local STAC JSON or live PostGIS/pgSTAC records.
 
-- **Add derivative generation planning reports**: Added a `derivative-plan` CLI path that
-  emits planned COG, NDVI COG, thumbnail, frame-sample, proxy-video, panorama, and OpenDroneMap
+- **Add derivative generation planning reports**: Added a `derivative-plan` CLI path that emits
+  planned COG, NDVI COG, thumbnail, frame-sample, proxy-video, panorama, and OpenDroneMap
   product jobs for ready organized intake candidates without executing processors.
 
 - **Add canonical asset organization reports**: Added an `asset-organize` CLI path that
@@ -96,13 +124,13 @@
   Dagster config-to-options construction into private payload helpers so report assets no
   longer inline long dataclass constructor blocks.
 
-- **Bundle sorted file-record options**: Replaced the repeated sorted metadata
-  file-record argument bundle with a private typed options object so sidecar parsing and
-  extractor settings pass through the report builder as one value.
+- **Bundle sorted file-record options**: Replaced the repeated sorted metadata file-record
+  argument bundle with a private typed options object so sidecar parsing and extractor settings
+  pass through the report builder as one value.
 
-- **Bundle unsorted set-record options**: Replaced the repeated unsorted intake
-  set-record argument bundle with a typed options object so grouped upload records pass one
-  shared settings value through the set builder.
+- **Bundle unsorted set-record options**: Replaced the repeated unsorted intake set-record
+  argument bundle with a typed options object so grouped upload records pass one shared
+  settings value through the set builder.
 
 - **Share ingestion scanned-file records**: Moved the common sorted/unsorted scanned-object
   file-record skeleton into `metadata_report_files.py`, leaving sorted metadata and unsorted
@@ -132,15 +160,13 @@
   bounded ExifTool, ffprobe, GDAL, and Rasterio outputs for sorted metadata and unsorted intake
   reports when local media files are mounted under a configured extractor root.
 
-- **Fix S3-to-CephFS nightly Lease release**: Changed the
-  `ihv-s3-to-cephfs-nightly` release sidecar to delete the cross-run Lease after every
-  completed sync, preventing a successful 02:00 run from blocking the next daily run until
-  the 25-hour fallback Lease expires.
+- **Fix S3-to-CephFS nightly Lease release**: Changed the `ihv-s3-to-cephfs-nightly` release
+  sidecar to delete the cross-run Lease after every completed sync, preventing a successful
+  02:00 run from blocking the next daily run until the 25-hour fallback Lease expires.
 
-- **Add bounded map ingestion cluster smoke job**: Added
-  `map_ingestion_cluster_smoke_job` to exercise unsorted intake, review-table generation,
-  local sorted registration, and review-actions copy/tagging dry-run reporting with small
-  cluster-safe defaults.
+- **Add bounded map ingestion cluster smoke job**: Added `map_ingestion_cluster_smoke_job` to
+  exercise unsorted intake, review-table generation, local sorted registration, and
+  review-actions copy/tagging dry-run reporting with small cluster-safe defaults.
 
 - **Deploy map ingestion smoke job in cluster**: Mounted shared `GIS/scripts` helpers into
   Dagster webserver, daemon, and K8s run-launcher pods so current map-ingestion imports load in
@@ -164,20 +190,19 @@
 
 - **Confirm InfluxDB sensor identity mapping**: Compared live InfluxDB `device_name` and
   `dev_eui` tag values with the GIS sensor sheet, dashboard bridge, and live PostGIS sensor
-  rows, confirming `dev_eui` as the map join key and documenting the one unlocated Apogee
-  EUI.
+  rows, confirming `dev_eui` as the map join key and documenting the one unlocated Apogee EUI.
 
 - **Promote live stac-fastapi map API**: Reconfirmed the `map-stac-api` deployment, service,
   and endpoint in `ihv-cenic`, including HTTP 200 responses for the landing page, collections,
   and the registered I360 fixture item.
 
-- **Register representative I360 capture live**: Verified the
-  `i360-20260107-h4-vid-022` fixture in both `gis.map_catalog_datasets` and pgSTAC as the
-  first representative live I360 catalog record.
+- **Register representative I360 capture live**: Verified the `i360-20260107-h4-vid-022`
+  fixture in both `gis.map_catalog_datasets` and pgSTAC as the first representative live I360
+  catalog record.
 
-- **Register representative drone RGB capture live**: Registered the
-  `drone-rgb-20260318-p` fixture through the live catalog backend and verified it in PostGIS,
-  pgSTAC, and the live STAC API.
+- **Register representative drone RGB capture live**: Registered the `drone-rgb-20260318-p`
+  fixture through the live catalog backend and verified it in PostGIS, pgSTAC, and the live
+  STAC API.
 
 - **Register representative multispectral capture live**: Registered the
   `drone-multispectral-20260318-p` fixture through the live catalog backend and verified it in
@@ -195,14 +220,12 @@
   collection, bbox, datetime, block, modality, and processing-state filters and confirmed it
   returns the registered I360 fixture.
 
-- **Pin Dagster validation registration to local output**: Forced
-  `map_validation_reports_job` to write sorted registration records to the report-local
-  validation catalog even when live sorted-registration defaults are enabled in the cluster
-  environment.
+- **Pin Dagster validation registration to local output**: Forced `map_validation_reports_job`
+  to write sorted registration records to the report-local validation catalog even when live
+  sorted-registration defaults are enabled in the cluster environment.
 
-- **Clean up map spatial KML coordinate parsing**: Reused the shared GIS KML
-  coordinate parser for map-ingestion block polygon loading instead of a local
-  duplicate parser.
+- **Clean up map spatial KML coordinate parsing**: Reused the shared GIS KML coordinate parser
+  for map-ingestion block polygon loading instead of a local duplicate parser.
 
 - **Clean up map spatial geometry ownership**: Reused the sorter block-geometry helpers for
   map-ingestion bounds, point containment, and nearest-block distance calculations instead of
@@ -215,143 +238,125 @@
   when extracting polygon placemarks from KMZ exports instead of counting raw coordinate
   tokens.
 
-- **Clean up sidecar GPS parser ownership**: Reused the sorter GPS text
-  parsers from map-ingestion sidecar metadata handling instead of carrying
-  duplicated CSV/GPX/SRT parser internals.
+- **Clean up sidecar GPS parser ownership**: Reused the sorter GPS text parsers from
+  map-ingestion sidecar metadata handling instead of carrying duplicated CSV/GPX/SRT parser
+  internals.
 
-- **Clean up KMZ presentation recolor access**: Reused shared KML tree
-  helpers when recoloring IconStyle and LabelStyle elements instead of direct
-  namespace lookups.
+- **Clean up KMZ presentation recolor access**: Reused shared KML tree helpers when recoloring
+  IconStyle and LabelStyle elements instead of direct namespace lookups.
 
-- **Clean up KMZ label-style child access**: Reused shared KML tree helpers
-  when replacing canonical block-label styles instead of direct namespace
-  child lookup.
+- **Clean up KMZ label-style child access**: Reused shared KML tree helpers when replacing
+  canonical block-label styles instead of direct namespace child lookup.
 
-- **Clean up KMZ style-helper child access**: Reused shared KML tree
-  helpers for LabelStyle and StyleMap child reads instead of direct
-  namespace lookups.
+- **Clean up KMZ style-helper child access**: Reused shared KML tree helpers for LabelStyle and
+  StyleMap child reads instead of direct namespace lookups.
 
-- **Clean up KMZ placemark-normalization name access**: Reused shared KML
-  tree helpers for parsed container and placemark name checks instead of
-  direct namespace lookups.
+- **Clean up KMZ placemark-normalization name access**: Reused shared KML tree helpers for
+  parsed container and placemark name checks instead of direct namespace lookups.
 
-- **Clean up KMZ polygon-ring access**: Reused shared KML tree helpers for
-  block-label polygon coordinate extraction instead of direct namespace XPath.
+- **Clean up KMZ polygon-ring access**: Reused shared KML tree helpers for block-label polygon
+  coordinate extraction instead of direct namespace XPath.
 
-- **Clean up KMZ manual-label point access**: Reused shared KML tree helpers
-  when consuming temporary manual label anchors instead of direct
-  Point/coordinates namespace lookups.
+- **Clean up KMZ manual-label point access**: Reused shared KML tree helpers when consuming
+  temporary manual label anchors instead of direct Point/coordinates namespace lookups.
 
-- **Clean up field-capture KML accessors**: Reused shared KML tree helpers
-  in schedule input parsing instead of direct namespace lookups for style
-  colors, nested documents, and metadata fields.
+- **Clean up field-capture KML accessors**: Reused shared KML tree helpers in schedule input
+  parsing instead of direct namespace lookups for style colors, nested documents, and metadata
+  fields.
 
-- **Clean up sensor-sheet KMZ placemark access**: Reused shared KML tree
-  helpers in the production sensor-sheet KMZ parser instead of direct
-  namespace lookups.
+- **Clean up sensor-sheet KMZ placemark access**: Reused shared KML tree helpers in the
+  production sensor-sheet KMZ parser instead of direct namespace lookups.
 
-- **Clean up sensor-label KMZ test accessors**: Reused shared KML tree
-  helpers for placemark lookup and style child assertions instead of local
-  XPath helpers.
+- **Clean up sensor-label KMZ test accessors**: Reused shared KML tree helpers for placemark
+  lookup and style child assertions instead of local XPath helpers.
 
-- **Clean up block-label KMZ test accessors**: Reused shared KML tree
-  helpers in block-label regression coverage instead of direct namespace
-  lookups and child-text reads.
+- **Clean up block-label KMZ test accessors**: Reused shared KML tree helpers in block-label
+  regression coverage instead of direct namespace lookups and child-text reads.
 
-- **Clean up KMZ normalization test accessors**: Reused shared KML tree
-  helpers in normalization regression coverage instead of hardcoded namespace
-  lookups and local child-text helpers.
+- **Clean up KMZ normalization test accessors**: Reused shared KML tree helpers in
+  normalization regression coverage instead of hardcoded namespace lookups and local child-text
+  helpers.
 
-- **Clean up presentation KMZ test lookups**: Reused shared KML tree and
-  style helpers in presentation reorganization regression coverage instead of
-  direct ElementTree folder/style queries.
+- **Clean up presentation KMZ test lookups**: Reused shared KML tree and style helpers in
+  presentation reorganization regression coverage instead of direct ElementTree folder/style
+  queries.
 
-- **Clean up sensor-label KMZ test style lookups**: Reused the shared KML
-  style resolver in sensor-label regression coverage instead of local StyleMap
-  lookup helpers.
+- **Clean up sensor-label KMZ test style lookups**: Reused the shared KML style resolver in
+  sensor-label regression coverage instead of local StyleMap lookup helpers.
 
-- **Clean up regression test owner aliases**: Removed redundant local aliases
-  around field-capture i360 calibration and shared SE0X KMZ naming helpers.
+- **Clean up regression test owner aliases**: Removed redundant local aliases around
+  field-capture i360 calibration and shared SE0X KMZ naming helpers.
 
-- **Clean up map-ingestion test module aliases**: Repointed focused
-  ingestion regression tests to direct owner imports and string-target
-  monkeypatching instead of local module aliases.
+- **Clean up map-ingestion test module aliases**: Repointed focused ingestion regression tests
+  to direct owner imports and string-target monkeypatching instead of local module aliases.
 
-- **Remove device-map test-support reexports**: Repointed device-block-map
-  regression tests to the canonical owner modules and deleted the test-only
-  helper reexport layer.
+- **Remove device-map test-support reexports**: Repointed device-block-map regression tests to
+  the canonical owner modules and deleted the test-only helper reexport layer.
 
-- **Clean up i360 embedded table summary imports**: Repointed the i360 embedded
-  table builder and focused regression test to direct summary/helper imports
-  instead of module alias call-throughs.
+- **Clean up i360 embedded table summary imports**: Repointed the i360 embedded table builder
+  and focused regression test to direct summary/helper imports instead of module alias
+  call-throughs.
 
-- **Clean up map-ingestion unsorted-intake owner imports**: Repointed unsorted
-  intake report and set-planning paths to direct set/metadata helper imports
-  instead of sibling-module call-throughs.
+- **Clean up map-ingestion unsorted-intake owner imports**: Repointed unsorted intake report
+  and set-planning paths to direct set/metadata helper imports instead of sibling-module
+  call-throughs.
 
-- **Clean up map-ingestion metadata-report helper imports**: Repointed sorted
-  and unsorted metadata report paths to direct metadata file helper imports
-  instead of helper-module calls.
+- **Clean up map-ingestion metadata-report helper imports**: Repointed sorted and unsorted
+  metadata report paths to direct metadata file helper imports instead of helper-module calls.
 
-- **Clean up map-ingestion STAC helper imports**: Repointed STAC search and
-  serialization helpers to direct bbox/STAC owner imports instead of helper-module
-  imports.
+- **Clean up map-ingestion STAC helper imports**: Repointed STAC search and serialization
+  helpers to direct bbox/STAC owner imports instead of helper-module imports.
 
-- **Clean up sorter orchestration aliases**: Repointed sorter set discovery,
-  assignment, reuse, and report-record orchestration to direct owner imports
-  instead of uppercase module aliases.
+- **Clean up sorter orchestration aliases**: Repointed sorter set discovery, assignment, reuse,
+  and report-record orchestration to direct owner imports instead of uppercase module aliases.
 
-- **Clean up sorter orchestration-support aliases**: Repointed sorter progress,
-  block-context, inventory, and final-output helpers to direct owner imports
-  instead of uppercase module aliases.
+- **Clean up sorter orchestration-support aliases**: Repointed sorter progress, block-context,
+  inventory, and final-output helpers to direct owner imports instead of uppercase module
+  aliases.
 
-- **Clean up sorter CLI helper loading**: Removed the tuple-returning
-  `_load_sorter_helpers()` import shim from the sorter CLI and imported the
-  helper owners directly.
+- **Clean up sorter CLI helper loading**: Removed the tuple-returning `_load_sorter_helpers()`
+  import shim from the sorter CLI and imported the helper owners directly.
 
-- **Clean up embedded GPS ExifTool aliasing**: Kept map-ingestion embedded GPS
-  extraction on the sorter ExifTool parser while removing the local
-  `sorter_exiftool_points` alias.
+- **Clean up embedded GPS ExifTool aliasing**: Kept map-ingestion embedded GPS extraction on
+  the sorter ExifTool parser while removing the local `sorter_exiftool_points` alias.
 
-- **Clean up sorter scan-discovery source aliasing**: Repointed media discovery
-  to import source routing constants and builders directly instead of carrying a
-  `SCAN_DISCOVERY_SOURCES` module alias.
+- **Clean up sorter scan-discovery source aliasing**: Repointed media discovery to import
+  source routing constants and builders directly instead of carrying a `SCAN_DISCOVERY_SOURCES`
+  module alias.
 
-- **Clean up sorter GPS localization aliasing**: Repointed GPS assignment helpers
-  to import S3 localization helpers directly instead of carrying small
-  `LOCALIZATION` module aliases.
+- **Clean up sorter GPS localization aliasing**: Repointed GPS assignment helpers to import S3
+  localization helpers directly instead of carrying small `LOCALIZATION` module aliases.
 
-- **Clean up sorter reporting text aliasing**: Repointed sorter report writing
-  to import the set-report line renderer directly instead of carrying a
-  `REPORTING_TEXT` module alias.
+- **Clean up sorter reporting text aliasing**: Repointed sorter report writing to import the
+  set-report line renderer directly instead of carrying a `REPORTING_TEXT` module alias.
 
-- **Clean up ThingsBoard variable-summary aliasing**: Repointed the dashboard
-  variable probe to import summary-owner helpers directly instead of using a
-  local `summary_helpers` module alias.
+- **Clean up ThingsBoard variable-summary aliasing**: Repointed the dashboard variable probe to
+  import summary-owner helpers directly instead of using a local `summary_helpers` module
+  alias.
 
-- **Remove dashboard probe test-support reexports**: Repointed the split
-  dashboard probe regression tests to their owning dashboard modules and deleted
-  the test-only helper reexport layer.
+- **Remove dashboard probe test-support reexports**: Repointed the split dashboard probe
+  regression tests to their owning dashboard modules and deleted the test-only helper reexport
+  layer.
 
-- **Clean up dashboard service URL normalizer aliases**: Repointed InfluxDB and
-  ThingsBoard dashboard probes plus service helper tests to the canonical
-  service-specific URL normalizer names instead of generic `normalize_base_url` aliases.
+- **Clean up dashboard service URL normalizer aliases**: Repointed InfluxDB and ThingsBoard
+  dashboard probes plus service helper tests to the canonical service-specific URL normalizer
+  names instead of generic `normalize_base_url` aliases.
 
 - **Hide generic service URL normalization**: Kept `scripts.service_urls` exports limited to
   the InfluxDB and ThingsBoard URL normalizers and made the shared generic implementation
   private.
 
-- **Clean up map-ingestion media-classification aliases**: Repointed unsorted
-  intake metadata wrappers to the owning metadata-report module instead of private
-  `shared_*` import aliases while preserving unsorted-only extension handling.
+- **Clean up map-ingestion media-classification aliases**: Repointed unsorted intake metadata
+  wrappers to the owning metadata-report module instead of private `shared_*` import aliases
+  while preserving unsorted-only extension handling.
 
 - **Clean up ThingsBoard dashboard-page loader aliases**: Repointed dashboard variable
   inventory and dashboard import helpers to the canonical `fetch_dashboards` name instead of
   private `shared_fetch_dashboards` aliases.
 
 - **Clean up ThingsBoard device-loader import aliases**: Repointed GIS device mapping,
-  sensor-sheet enrichment, and ThingsBoard block sync callers to the canonical telemetry
-  loader names instead of private `shared_*` import aliases.
+  sensor-sheet enrichment, and ThingsBoard block sync callers to the canonical telemetry loader
+  names instead of private `shared_*` import aliases.
 
 - **Clean up device-health dashboard data-key ownership**: Removed the local data-key wrapper
   from the health dashboard generator and covered direct use of the shared ThingsBoard metric
@@ -366,8 +371,8 @@
   probe modules.
 
 - **Clean up device-map text-normalization ownership**: Repointed the device-block map
-  generator and wrapper tests to the shared text-normalization owner instead of exposing
-  those helpers through the generator module.
+  generator and wrapper tests to the shared text-normalization owner instead of exposing those
+  helpers through the generator module.
 
 - **Remove dashboard coordinate wrapper**: Repointed the sensor-location compare script to the
   shared coordinate parser and removed its local `parse_latlon()` wrapper/test alias.
@@ -377,7 +382,8 @@
   block map generation.
 
 - **Consolidate KML coordinate parsing**: Moved KML lon/lat coordinate text parsing into the
-  shared coordinate helper and repointed KMZ label placement plus sensor-sheet enrichment to it.
+  shared coordinate helper and repointed KMZ label placement plus sensor-sheet enrichment to
+  it.
 
 - **Move KMZ manual-label overrides to placement**: Moved temporary block-label anchor
   extraction into the placement helper so rendering only owns generated label KML output.
@@ -432,17 +438,17 @@
   accessors and repointed parsed KMZ placemark normalization away from local `find(...).text`
   and hardcoded namespace mutation.
 
-- **Consolidate KMZ root-container lookup**: Added shared KML `Document` and
-  Document-or-Folder container resolution helpers and reused them across presentation,
-  sensor/block export, and block-label update paths.
+- **Consolidate KMZ root-container lookup**: Added shared KML `Document` and Document-or-Folder
+  container resolution helpers and reused them across presentation, sensor/block export, and
+  block-label update paths.
 
 - **Consolidate KMZ child-text helpers**: Added shared KML direct-child text mutation and
   reused it for placemark names/styles, label-style scales, presentation recoloring, and
   generated block-label KML.
 
 - **Consolidate KMZ visible-name helpers**: Reused the shared `visible_name()` and
-  `style_url_id()` helpers in KMZ presentation-folder and block-label rendering code instead
-  of repeating local ElementTree name/style URL parsing.
+  `style_url_id()` helpers in KMZ presentation-folder and block-label rendering code instead of
+  repeating local ElementTree name/style URL parsing.
 
 - **Consolidate KML StyleMap resolution**: Moved normal-style StyleMap traversal into the
   shared KML tree helper and simplified field-capture style color parsing to use the resolved
@@ -460,8 +466,8 @@
   errors directly instead of partially parsing placemarks with regex.
 
 - **Consolidate KMZ style-selector cloning**: Moved shared style-selector copy and StyleMap
-  dependency remapping into the KML tree helper while keeping each KMZ script's naming and label
-  scale policy local.
+  dependency remapping into the KML tree helper while keeping each KMZ script's naming and
+  label scale policy local.
 
 - **Consolidate KMZ test archive helpers**: Added shared KMZ test support for writing minimal
   archives, reading `doc.kml`, and reusing KML namespace constants across KMZ regression tests.
@@ -482,9 +488,9 @@
   KMZ source helper, and sorter package initializer.
 
 - **Consolidate operator-script bootstraps**: Routed `retry_k8s_job.py` and
-  `list_nextcloud_share.py` through the existing `scripts.subprocess_bootstrap` helper, removing
-  their hand-rolled repo-root `sys.path` setup while preserving direct CLI execution and package
-  imports.
+  `list_nextcloud_share.py` through the existing `scripts.subprocess_bootstrap` helper,
+  removing their hand-rolled repo-root `sys.path` setup while preserving direct CLI execution
+  and package imports.
 
 - **Consolidate GIS/KMZ CLI bootstraps**: Replaced repeated direct-script path setup in
   sensor-sheet and KMZ helper modules with local repo-root bootstrap helpers, preserving direct
@@ -503,9 +509,9 @@
   preserving waypoint, position, nearest-block, and GPS-warning coverage.
 
 - **Consolidate review-action test fixtures**: Replaced repeated review workflow path,
-  intake-report, and editable decision-sheet setup in `tests/test_map_ingestion_review_actions.py`
-  with local builders while preserving the operator approval, split, copy-report, and rollback
-  coverage.
+  intake-report, and editable decision-sheet setup in
+  `tests/test_map_ingestion_review_actions.py` with local builders while preserving the
+  operator approval, split, copy-report, and rollback coverage.
 
 - **Remove splat test runpy bootstraps**: Replaced the splat CLI bootstrap and scene-submit
   regression tests' `runpy` globals setup with direct imports from the current `splat.scripts`
@@ -516,19 +522,18 @@
   `GIS/scripts`, `dashboard`, `dashboard/thingsboard`, and `dashboard/influxdb` owner modules.
 
 - **Remove KMZ test runpy bootstraps**: Replaced the focused KMZ helper regression tests'
-  `runpy` globals setup with direct imports from the current `GIS/kmz` and `GIS/scripts`
-  owner modules.
+  `runpy` globals setup with direct imports from the current `GIS/kmz` and `GIS/scripts` owner
+  modules.
 
 - **Add large sensor-label KMZ export**: Added `GIS/kmz/create_sensor_label_kmz.py` and
   generated `GIS/IHV 2026-05-26 sensor-labels.kmz`, a full KMZ variant that uses
   `IHV Sensors.csv` label/slope values for visible sensor labels, scales sensor label styles by
   1.5x, and hides SE0X quad child labels so only the parent point is labeled.
 
-- **Add sensor/block-only KMZ export**: Added
-  `GIS/kmz/create_sensor_block_kmz.py` and generated
-  `GIS/IHV 2026-05-26 sensors-blocks.kmz`, a pruned KMZ containing 40 sensor point placemarks
-  and 39 block polygon placemarks without photos, block labels, marker folders, or embedded
-  photo resources.
+- **Add sensor/block-only KMZ export**: Added `GIS/kmz/create_sensor_block_kmz.py` and
+  generated `GIS/IHV 2026-05-26 sensors-blocks.kmz`, a pruned KMZ containing 40 sensor point
+  placemarks and 39 block polygon placemarks without photos, block labels, marker folders, or
+  embedded photo resources.
 
 - **Remove failure-log JOB_NAME compatibility alias**: Dropped the legacy `JOB_NAME` fallback
   from the Bash, Python, and rclone failure-log wrappers so target resolution uses
@@ -576,16 +581,16 @@
   `map.ingestion.unsorted_intake_sets` helpers used by intake/tests/docs from private
   underscored names to explicit public functions.
 
-- **Remove map STAC helper aliases**: Replaced underscored bbox and serialization helper imports
-  in `map.ingestion.stac` and `map.ingestion.stac_serialization` with qualified owner-module
-  calls.
+- **Remove map STAC helper aliases**: Replaced underscored bbox and serialization helper
+  imports in `map.ingestion.stac` and `map.ingestion.stac_serialization` with qualified
+  owner-module calls.
 
 - **Remove unsorted set-planning metadata aliases**: Replaced the many underscored metadata
   helper imports in `map.ingestion.unsorted_intake_sets` with one qualified
   `map.ingestion.unsorted_intake_metadata` dependency.
 
-- **Remove unsorted-intake set-helper aliases**: Dropped private grouping/routing helper aliases
-  from `map.ingestion.unsorted_intake` and repointed the focused tests to
+- **Remove unsorted-intake set-helper aliases**: Dropped private grouping/routing helper
+  aliases from `map.ingestion.unsorted_intake` and repointed the focused tests to
   `map.ingestion.unsorted_intake_sets`.
 
 - **Remove unsorted-intake sidecar parser pass-through**: Dropped the
@@ -604,8 +609,8 @@
   `orchestration.load_media_metadata_cache` re-export so metadata-cache loading stays owned by
   `ihv_sorter.set_date_resolution`.
 
-- **Remove map metadata-report regex aliases**: Dropped unused filename-parser regex
-  re-exports from `map.ingestion.metadata_report`; parser constants remain owned by
+- **Remove map metadata-report regex aliases**: Dropped unused filename-parser regex re-exports
+  from `map.ingestion.metadata_report`; parser constants remain owned by
   `map.ingestion.metadata_report_files`.
 
 - **Remove sorter discovery pass-through exports**: Simplified
@@ -622,12 +627,12 @@
   `count_reused_set_reports`; JSON payloads, final plaintext summaries, and orchestration now
   use the canonical helper from `ihv_sorter.set_reuse`.
 
-- **Split shared shell helper regressions**: Moved `splat/scripts/common.sh` regression coverage
-  into `tests/test_common_sh_helpers.py`, leaving `tests/test_subprocess_helpers.py` focused on
-  the Python subprocess helper and its Python script consumers.
+- **Split shared shell helper regressions**: Moved `splat/scripts/common.sh` regression
+  coverage into `tests/test_common_sh_helpers.py`, leaving `tests/test_subprocess_helpers.py`
+  focused on the Python subprocess helper and its Python script consumers.
 
-- **Split sort-unsorted launcher regression tests**: Moved shared fake repo/manifests setup into
-  `tests/sort_unsorted_launch_support.py` and split manual Job trigger coverage into
+- **Split sort-unsorted launcher regression tests**: Moved shared fake repo/manifests setup
+  into `tests/sort_unsorted_launch_support.py` and split manual Job trigger coverage into
   `tests/test_sort_unsorted_trigger_launch.py`, leaving
   `tests/test_sort_unsorted_launch_scripts.py` focused on CronJob installer behavior.
 
@@ -642,10 +647,10 @@
   keeping the generated planning payload unchanged.
 
 - **Promote GIS and dashboard helper imports**: Repointed KMZ, sensor-sheet, ThingsBoard, and
-  InfluxDB tests/docs/imports from removed `scripts/*.py` helper paths to canonical
-  `GIS/kmz`, `GIS/scripts`, `dashboard/thingsboard`, and `dashboard/influxdb` modules. SE0X
-  and text normalization helpers now live under `GIS/scripts`, with the orphaned dashboard
-  copies removed instead of preserved as wrappers.
+  InfluxDB tests/docs/imports from removed `scripts/*.py` helper paths to canonical `GIS/kmz`,
+  `GIS/scripts`, `dashboard/thingsboard`, and `dashboard/influxdb` modules. SE0X and text
+  normalization helpers now live under `GIS/scripts`, with the orphaned dashboard copies
+  removed instead of preserved as wrappers.
 
 - **Consolidate sorter subprocess execution**: Removed the standalone
   `scripts/ihv_sorter/subprocess_support.py` fallback and routed sorter GPS, S3, and KMZ
@@ -660,18 +665,18 @@
 
 - **Split unsorted-intake embedded GPS report tests**: Moved embedded-GPS-specific unsorted
   intake report coverage into `tests/test_map_ingestion_unsorted_intake_embedded_gps_report.py`
-  and shared S3/GIS fixtures through `tests/map_ingestion_unsorted_report_support.py`,
-  reducing the original report test file below the 500-line split threshold.
+  and shared S3/GIS fixtures through `tests/map_ingestion_unsorted_report_support.py`, reducing
+  the original report test file below the 500-line split threshold.
 
 - **Split live map catalog schema initialization**: Moved PostGIS/pgSTAC table and index
   initialization SQL from `map.ingestion.live_catalog.LiveCatalogStore` into
   `map.ingestion.live_catalog_schema`, keeping the live catalog API unchanged while bringing
   `live_catalog.py` below the 500-line split threshold.
 
-- **Split map review-action S3 execution helpers**: Moved guarded S3 copy/tagging and
-  rollback execution from `map.ingestion.review_actions` into
-  `map.ingestion.review_action_s3`, leaving review action parsing and workflow orchestration
-  below the 500-line split threshold while preserving existing public imports and tests.
+- **Split map review-action S3 execution helpers**: Moved guarded S3 copy/tagging and rollback
+  execution from `map.ingestion.review_actions` into `map.ingestion.review_action_s3`, leaving
+  review action parsing and workflow orchestration below the 500-line split threshold while
+  preserving existing public imports and tests.
 
 - **Define map note and observation records**: Added `NoteRecord` and `validate_note_record`
   for first-class field notes with `point`, `area`, and `global` scopes. Notes now validate
@@ -682,8 +687,8 @@
 - **Use the current IHV KMZ as the boundary source**: `parse_kml_polygons` now accepts KMZ
   archives as well as KML files/directories and extracts polygon placemarks while ignoring
   point placemarks. Dagster defaults and the Kubernetes manifest now read the current KMZ from
-  `/var/lib/map-ingestion/gis/IHV-current.kmz` on the Dagster report PVC, leaving
-  `GIS/BLOCKS/` as a compatibility extract.
+  `/var/lib/map-ingestion/gis/IHV-current.kmz` on the Dagster report PVC, leaving `GIS/BLOCKS/`
+  as a compatibility extract.
 
 - **Add sorted-folder set validation**: Sorted-media metadata reports now include a
   `set_validation` section that groups sorted objects by set prefix, classifies each group, and
@@ -694,8 +699,8 @@
 - **Add opt-in live PostGIS/pgSTAC catalog writes**: Added
   `map.ingestion.live_catalog.LiveCatalogStore`, a live catalog backend with the same method
   surface as the local JSON store. It initializes `gis.map_catalog_*` tables, writes dataset
-  rows and spatial geometry columns into PostGIS, upserts STAC collections/items through pgSTAC,
-  preserves review rows, and records append-only audit rows with `previous_state` and
+  rows and spatial geometry columns into PostGIS, upserts STAC collections/items through
+  pgSTAC, preserves review rows, and records append-only audit rows with `previous_state` and
   `new_state` payloads. Sorted-media Dagster registration and the CLI now expose opt-in
   `store_kind=live` / `--store-kind live` controls while keeping validation runs local by
   default.
@@ -716,36 +721,34 @@
 - **Add Dagster review action controls for map sorting**: Added
   `map_unsorted_media_review_actions_job`, which exposes Launchpad form fields for approving
   set IDs, rejecting set IDs, applying block-assignment overrides, and triggering guarded
-  copy/tagging reports from the unsorted review artifacts. The review-table job now also
-  writes `unsorted-media-review-table-decisions.csv`, an editable decision sheet with
-  per-row `review_action`, `reviewed_block_id`, `reviewed_by`, and `review_notes` fields that
-  the action job imports by default. Copy/tagging remains dry-run unless
-  `execute_copy_tagging` is explicitly enabled; execution verifies source ETags, refuses
-  existing destinations, and keeps source objects. The same review-actions job now writes a
-  rollback execution report and can explicitly dry-run or execute rollback deletion of
-  destination copies after verifying the original source object and destination copy. Fixed the
-  review-action working report path
-  so repeated runs write one stable `.review-actions.json` file instead of recursively appending
-  `.review-actions.tmp` suffixes.
-  Fixed DJI `.MRK` sidecar parsing so block assignment uses explicit `Lat`/`Lon` fields instead
-  of the later calibration/error decimal triples, and added `suggested_block_id` plus
-  `block_counts` columns to the review table for ambiguous multi-block GPS evidence. Review
-  table and validation Dagster runs now raise the sidecar parse cap to 4 MB by default so Mini
-  `.SRT` telemetry is not dropped by the base 64 KB intake default, and they enable one-file
-  embedded GPS extraction for up to 12 sets with no parsed sidecar points. The embedded path
-  now reuses `scripts/ihv_sorter` ExifTool GPS extraction so I360 `.lrv`/media telemetry feeds
-  the same block-assignment path as sidecars; set
+  copy/tagging reports from the unsorted review artifacts. The review-table job now also writes
+  `unsorted-media-review-table-decisions.csv`, an editable decision sheet with per-row
+  `review_action`, `reviewed_block_id`, `reviewed_by`, and `review_notes` fields that the
+  action job imports by default. Copy/tagging remains dry-run unless `execute_copy_tagging` is
+  explicitly enabled; execution verifies source ETags, refuses existing destinations, and keeps
+  source objects. The same review-actions job now writes a rollback execution report and can
+  explicitly dry-run or execute rollback deletion of destination copies after verifying the
+  original source object and destination copy. Fixed the review-action working report path so
+  repeated runs write one stable `.review-actions.json` file instead of recursively appending
+  `.review-actions.tmp` suffixes. Fixed DJI `.MRK` sidecar parsing so block assignment uses
+  explicit `Lat`/`Lon` fields instead of the later calibration/error decimal triples, and added
+  `suggested_block_id` plus `block_counts` columns to the review table for ambiguous
+  multi-block GPS evidence. Review table and validation Dagster runs now raise the sidecar
+  parse cap to 4 MB by default so Mini `.SRT` telemetry is not dropped by the base 64 KB intake
+  default, and they enable one-file embedded GPS extraction for up to 12 sets with no parsed
+  sidecar points. The embedded path now reuses `scripts/ihv_sorter` ExifTool GPS extraction so
+  I360 `.lrv`/media telemetry feeds the same block-assignment path as sidecars; set
   `MAP_VALIDATION_UNSORTED_MAX_EMBEDDED_GPS_SETS=0` for a deliberate full embedded-GPS pass.
   The sorter ExifTool path now falls back to parsing expanded Insta360 `GPS Latitude` /
   `GPS Longitude` telemetry blocks when compact `GPSLatitude,GPSLongitude` output is empty.
 
-- **Make local map port-forwards self-healing**: Changed
-  `map/macos/run-map-port-forwards.sh` so Dagster, STAC API, and PostGIS tunnels are supervised
-  independently and automatically restarted after an individual `kubectl port-forward` exits.
-  The same LaunchAgent now supervises an rclone mount at `~/mnt/map-dagster-reports` for review
-  artifacts. The Dagster report PVC is exposed through persistent `ihv-dagster-webdav` WebDAV,
-  with a local port-forward fallback behind `MAP_DAGSTER_PVC_WEBDAV_FORWARD_ENABLED`. The
-  LaunchAgent remains manual-start, but now relaunches on unexpected wrapper failure and exposes
+- **Make local map port-forwards self-healing**: Changed `map/macos/run-map-port-forwards.sh`
+  so Dagster, STAC API, and PostGIS tunnels are supervised independently and automatically
+  restarted after an individual `kubectl port-forward` exits. The same LaunchAgent now
+  supervises an rclone mount at `~/mnt/map-dagster-reports` for review artifacts. The Dagster
+  report PVC is exposed through persistent `ihv-dagster-webdav` WebDAV, with a local
+  port-forward fallback behind `MAP_DAGSTER_PVC_WEBDAV_FORWARD_ENABLED`. The LaunchAgent
+  remains manual-start, but now relaunches on unexpected wrapper failure and exposes
   `MAP_PORT_FORWARD_RESTART_SECONDS` plus report-mount settings in the per-user env file.
 
 - **Clarify map Dagster asset groups**: Split the map Dagster assets out of the catch-all
@@ -753,14 +756,14 @@
   `validation_reports` so materializing the review-table path from Assets does not look like
   the same action as materializing every operational asset.
 
-- **Add a map sorting approval and rollback workflow**: Added
-  `map.ingestion.sorting_approval` and the `sorting-approval-plan` CLI command to turn a full
-  unsorted-intake report into an explicit approval manifest plus destination-copy rollback
-  manifest. Ready sorting candidates now remain `pending` unless a set ID is explicitly
-  approved, and the validation reports job enables sidecar/GIS parsing plus one-file embedded
-  GPS sampling by default for the full unsorted report. The June 11 live full
-  unsorted report scanned 115,676 objects into 185 review-held sets and produced inert
-  approval/rollback manifests with zero approved candidates.
+- **Add a map sorting approval and rollback workflow**: Added `map.ingestion.sorting_approval`
+  and the `sorting-approval-plan` CLI command to turn a full unsorted-intake report into an
+  explicit approval manifest plus destination-copy rollback manifest. Ready sorting candidates
+  now remain `pending` unless a set ID is explicitly approved, and the validation reports job
+  enables sidecar/GIS parsing plus one-file embedded GPS sampling by default for the full
+  unsorted report. The June 11 live full unsorted report scanned 115,676 objects into 185
+  review-held sets and produced inert approval/rollback manifests with zero approved
+  candidates.
 
 - **Move map Dagster runs into Kubernetes Jobs**: Added `dagster-k8s` to the packaged map
   Dagster runtime, configured `K8sRunLauncher`, and added the `map-dagster` service account
@@ -770,11 +773,11 @@
   `dagster-run-10ac2092-ddad-4b04-89e8-13d0151107de` and wrote
   `/var/lib/map-ingestion/reports/k8s-run-launcher-smoke.json`.
 
-- **Surface unsorted map review tables in Dagster**: Added
-  `map.ingestion.review_table` and the `map_unsorted_media_review_table` Dagster asset, which
-  writes Markdown, CSV, and JSON operator-review artifacts from the unsorted intake report.
-  Added `map_unsorted_media_review_table_job` for UI-launched review-table refreshes and
-  included the review-table asset in `map_validation_reports_job`.
+- **Surface unsorted map review tables in Dagster**: Added `map.ingestion.review_table` and the
+  `map_unsorted_media_review_table` Dagster asset, which writes Markdown, CSV, and JSON
+  operator-review artifacts from the unsorted intake report. Added
+  `map_unsorted_media_review_table_job` for UI-launched review-table refreshes and included the
+  review-table asset in `map_validation_reports_job`.
 
 - **Simplify the map Dagster UI surface**: Removed disconnected single-dataset local-catalog
   assets from the Dagster definitions, retired the overlapping `map_ingestion_pipeline_job`,
@@ -787,14 +790,13 @@
   footprint polygons, and future spatial-record candidates from parsed sidecar or embedded GPS
   samples alongside the existing block-assignment evidence.
 
-- **Package extractor tools in the map Dagster runtime**: Added
-  `map/k8s/Dockerfile.dagster` with ExifTool, ffmpeg/ffprobe, GDAL, Rasterio, Dagster,
-  dagster-postgres, dagster-webserver, and awscli, added
-  `map/scripts/build_dagster_image_in_k8s.sh`, and updated `map/k8s/dagster.yaml` to use the
-  packaged `ihv-map-dagster:20260611-extractors` image instead of installing runtime
-  dependencies into a pod-local venv during startup. The image was built and pushed in-cluster
-  as `build-ihv-map-dagster-20260611-extractors-231706`, then rolled out to the live
-  `map-dagster-webserver` and `map-dagster-daemon` deployments.
+- **Package extractor tools in the map Dagster runtime**: Added `map/k8s/Dockerfile.dagster`
+  with ExifTool, ffmpeg/ffprobe, GDAL, Rasterio, Dagster, dagster-postgres, dagster-webserver,
+  and awscli, added `map/scripts/build_dagster_image_in_k8s.sh`, and updated
+  `map/k8s/dagster.yaml` to use the packaged `ihv-map-dagster:20260611-extractors` image
+  instead of installing runtime dependencies into a pod-local venv during startup. The image
+  was built and pushed in-cluster as `build-ihv-map-dagster-20260611-extractors-231706`, then
+  rolled out to the live `map-dagster-webserver` and `map-dagster-daemon` deployments.
 
 - **Bypass stuck build-context upload pods for local builds**: Changed
   `splat/scripts/upload_buildctx_from_archive.sh` so `BUILD_CONTEXT_UPLOAD_MODE=auto` first
@@ -811,8 +813,8 @@
 
 - **Consolidate unsorted-intake report test fixtures**: Added shared object-list and block
   polygon builders in `tests/test_map_ingestion_unsorted_intake_report.py`, removing repeated
-  fake S3 lister payloads while preserving report, review-queue, sidecar GPS, embedded GPS,
-  and max-set coverage.
+  fake S3 lister payloads while preserving report, review-queue, sidecar GPS, embedded GPS, and
+  max-set coverage.
 
 - **Refresh map sorter-boundary documentation**: Updated map ownership docs so KML parsing,
   source grouping, prefix generation, spatial assignment, and sorting-candidate rules point at
@@ -836,20 +838,20 @@
   ingress in `ordingj` were removed after confirming the live MCP service uses the healthy
   `ihv-cenic` Qdrant endpoint.
 
-- **Stop Dagster daemon OOM loops from the unsorted report schedule**: Changed the full unsorted
-  intake report schedule from every 15 minutes to nightly at `04:00 UTC`, raised the Dagster
-  daemon request/limit to `1 CPU, 4Gi`/`4 CPU, 16Gi`, and restarted the live schedule after
-  refreshing the cluster ConfigMap and rolling the Dagster pods. The webserver now has a `4Gi`
-  memory ceiling and no longer mounts the report PVC, while the daemon remains the persistent
-  report writer and a singleton until scheduled runs are moved to Kubernetes-launched run pods.
-  The active report PVC is now `map-dagster-data-v5`, a 20Gi RWX `rook-cephfs-pacific` claim,
-  after `v3` hit a stale CephFS mount operation and `v4` did not bind promptly during the
-  resource rollout.
+- **Stop Dagster daemon OOM loops from the unsorted report schedule**: Changed the full
+  unsorted intake report schedule from every 15 minutes to nightly at `04:00 UTC`, raised the
+  Dagster daemon request/limit to `1 CPU, 4Gi`/`4 CPU, 16Gi`, and restarted the live schedule
+  after refreshing the cluster ConfigMap and rolling the Dagster pods. The webserver now has a
+  `4Gi` memory ceiling and no longer mounts the report PVC, while the daemon remains the
+  persistent report writer and a singleton until scheduled runs are moved to
+  Kubernetes-launched run pods. The active report PVC is now `map-dagster-data-v5`, a 20Gi RWX
+  `rook-cephfs-pacific` claim, after `v3` hit a stale CephFS mount operation and `v4` did not
+  bind promptly during the resource rollout.
 
-- **Refresh stale GPS-unknown sorter records with sidecars**: The standalone sorter now stamps fresh
-  set records with a GPS assignment version and refuses to reuse older `UNKNOWN`/no-GPS records
-  when the current inventory has a matching GPS sidecar. This let M3M video sets such as
-  `DJI_20260325120628_0291_D_point40.MP4` be reprocessed from their SRT tracks instead of
+- **Refresh stale GPS-unknown sorter records with sidecars**: The standalone sorter now stamps
+  fresh set records with a GPS assignment version and refuses to reuse older `UNKNOWN`/no-GPS
+  records when the current inventory has a matching GPS sidecar. This let M3M video sets such
+  as `DJI_20260325120628_0291_D_point40.MP4` be reprocessed from their SRT tracks instead of
   carrying forward stale June 2 `UNKNOWN` output. The GPS assignment version is now bumped
   again so repeated-coordinate sidecars are retained as valid stationary GPS evidence instead
   of being treated as missing GPS. Outside-polygon GPS now stays routed to `UNKNOWN` but is
@@ -860,7 +862,8 @@
   fingerprints each logical set from the current and previous inventory and copies successful
   unchanged set records from `unsorted_media_report.json` instead of re-running GPS/date
   extraction for the entire `_unsorted` backlog. New, changed, and previously failed sets are
-  still processed normally, and the text/JSON outputs now report fresh versus reused set counts.
+  still processed normally, and the text/JSON outputs now report fresh versus reused set
+  counts.
 
 - **Keep Dagster report schedules running after instance rebuilds**: The unsorted-intake and
   sorted-metadata Dagster schedules now default to `RUNNING`, and the live cluster schedule
@@ -873,8 +876,8 @@
   the Python runtime venv to pod-local `emptyDir` at `/dagster-venv/venv`. This avoids the RBD
   multi-attach/stale-node failure mode and the shared-filesystem SQLite/package-install disk
   sleep that could leave the webserver pending or unbound. The earlier `map-dagster-data` and
-  `map-dagster-data-v2` RBD claims remain retained for storage-admin recovery or one-time
-  data copy-back.
+  `map-dagster-data-v2` RBD claims remain retained for storage-admin recovery or one-time data
+  copy-back.
 
 - **Extend S3-to-CephFS sync recovery window**: The manual S3-to-CephFS rerun also exhausted
   the 10-hour deadline, so the CronJob now allows 24 hours, keeps the cross-run lease for 25
@@ -886,8 +889,8 @@
   vineyard blocks, assign high/medium/needs-review confidence, and keep multi-block or no-hit
   evidence in the review queue. Unsorted intake now accepts `block_kml_dir`, the CLI exposes
   `--block-kml-dir`, bounded embedded GPS sampling is available through `--parse-embedded-gps`,
-  and Dagster can mount `map-dagster-gis-blocks` at `/workspace/GIS/BLOCKS` for
-  non-destructive validation runs.
+  and Dagster can mount `map-dagster-gis-blocks` at `/workspace/GIS/BLOCKS` for non-destructive
+  validation runs.
 
 - **Fix Dagster validation S3 listing workers**: Resolved the `FileNotFoundError: 'aws'`
   failures in `map_validation_reports_job` by teaching the shared S3 inventory helper to use
@@ -922,8 +925,8 @@
   grouping Mini `DCIM/DJI_001` files at the camera-folder level and classifying DJI `.lrf`
   low-resolution files as drone RGB video.
 
-- **Add structured review queue records to map unsorted intake**: The unsorted intake report now
-  emits a top-level `review_queue` with stable review IDs, categories, priorities, reasons,
+- **Add structured review queue records to map unsorted intake**: The unsorted intake report
+  now emits a top-level `review_queue` with stable review IDs, categories, priorities, reasons,
   suggested actions, sorting-candidate context, and evidence for missing timestamps, missing
   GPS, pending or ambiguous block assignment, and unknown source-type cases. Dagster previews
   now surface review counts by category. The unsorted intake CLI and Dagster asset also accept
@@ -946,12 +949,12 @@
   `map.ingestion` components. The standalone `scripts/ihv_sorter` path is now documented as a
   legacy operational bridge that should eventually call map-owned APIs or be retired.
 
-- **Raise the S3-to-CephFS sync deadline**: Increased
-  `storage/k8s/s3-to-cephfs-cronjob.yaml` from a four-hour to a 10-hour active deadline and
-  extended the cross-run Lease to 11 hours. The June 9, 2026 nightly sync was
-  deadline-killed before the rclone failure wrapper could persist output, leaving a stale Lease
-  until expiry; the live CronJob was patched, the stale Lease and failed Job were cleaned up,
-  and manual rerun `ihv-s3-to-cephfs-nightly-manual-20260610-deadline-rerun` was started.
+- **Raise the S3-to-CephFS sync deadline**: Increased `storage/k8s/s3-to-cephfs-cronjob.yaml`
+  from a four-hour to a 10-hour active deadline and extended the cross-run Lease to 11 hours.
+  The June 9, 2026 nightly sync was deadline-killed before the rclone failure wrapper could
+  persist output, leaving a stale Lease until expiry; the live CronJob was patched, the stale
+  Lease and failed Job were cleaned up, and manual rerun
+  `ihv-s3-to-cephfs-nightly-manual-20260610-deadline-rerun` was started.
 
 - **Make Dagster restarts safe for the shared RWO volume**: Added required pod affinity so the
   Dagster daemon is scheduled on the webserver node, and replaced the `map-dagster-restart`
@@ -979,11 +982,10 @@
   headroom to finish without OOMKills while satisfying cluster request/limit ratio policy.
 
 - **Add a pinned in-cluster MCP GPU image build path**: Added
-  `mcp/scripts/build_mcp_image_in_k8s.sh` and
-  `mcp/k8s/build-mcp-image.buildkit.job.yaml` to build a minimal MCP context with rootless
-  BuildKit, push the resulting Docker archive to GitLab with retrying skopeo copy, and point
-  the GPU deployment manifest at the pinned GitLab image tag that contains the checked-in
-  `mcp/scripts/run_mcp_server.py` layout.
+  `mcp/scripts/build_mcp_image_in_k8s.sh` and `mcp/k8s/build-mcp-image.buildkit.job.yaml` to
+  build a minimal MCP context with rootless BuildKit, push the resulting Docker archive to
+  GitLab with retrying skopeo copy, and point the GPU deployment manifest at the pinned GitLab
+  image tag that contains the checked-in `mcp/scripts/run_mcp_server.py` layout.
 
 - **Make the sorted metadata Dagster job zero-config in the UI**: Added Dagster config defaults
   and a markdown preview for `map_sorted_media_metadata_report`, so the UI launch form can run

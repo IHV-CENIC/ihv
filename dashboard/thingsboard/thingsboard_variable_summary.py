@@ -244,9 +244,7 @@ def render_markdown(inventory: dict[str, Any]) -> str:
         lines.append(f"- Dashboard ID: `{dashboard_id_value}`")
         toolbar = dashboard.get("toolbar") or {}
         if toolbar:
-            toolbar_summary = ", ".join(
-                f"`{key}`=`{value}`" for key, value in toolbar.items()
-            )
+            toolbar_summary = ", ".join(f"`{key}`=`{value}`" for key, value in toolbar.items())
             lines.append(f"- Toolbar/state: {toolbar_summary}")
         aliases = dashboard.get("aliases") or []
         if aliases:

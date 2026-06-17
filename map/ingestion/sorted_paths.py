@@ -59,7 +59,7 @@ def parse_sorted_set_path(relative_set_path: str) -> SortedPathParts:
 
     block_id = "/".join(parts[:date_index]) or None
     capture_date = parts[date_index]
-    tail = parts[date_index + 1:]
+    tail = parts[date_index + 1 :]
     source = tail[0] if tail else None
     set_name = "/".join(tail[1:]) if len(tail) > 1 else (block_id or "unknown")
     if block_id is None:

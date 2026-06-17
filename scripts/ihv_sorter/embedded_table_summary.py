@@ -72,7 +72,7 @@ def infer_format(key: str, sample: str) -> str:
     """Infer a generic representation format from a field name and sample."""
     sample = (sample or "").strip()
     if key in {"GPS Latitude", "GPS Longitude"}:
-        return 'DMS with hemisphere (DD deg MM\' SS.SS" N/W)'
+        return "DMS with hemisphere (DD deg MM' SS.SS\" N/W)"
     if key == "GPS Date/Time":
         return "UTC datetime with fractional seconds (YYYY:MM:DD HH:MM:SS.sZ)"
     if key in {

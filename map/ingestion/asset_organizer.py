@@ -125,9 +125,7 @@ def _destination_fields(item: Mapping[str, Any]) -> dict[str, str]:
     metadata = dict(item.get("extracted_metadata") or {})
     return {
         "block_id": _text(candidate.get("block_id") or metadata.get("block_id")),
-        "capture_date": _text(
-            candidate.get("capture_date") or metadata.get("capture_date")
-        ),
+        "capture_date": _text(candidate.get("capture_date") or metadata.get("capture_date")),
         "source": _text(candidate.get("source") or metadata.get("source")),
         "set_name": _text(
             candidate.get("set_name")
@@ -145,9 +143,7 @@ def _organization_summary(
     skipped = [event for event in events if event.get("status") == "skipped"]
     return {
         "layout": f"{root}/SORTED",
-        "operation_count": sum(
-            int(event.get("operation_count") or 0) for event in organized
-        ),
+        "operation_count": sum(int(event.get("operation_count") or 0) for event in organized),
         "organized_set_count": len(organized),
         "root": root,
         "set_count": len(events),

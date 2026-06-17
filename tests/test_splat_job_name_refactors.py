@@ -151,7 +151,6 @@ def test_cleanup_scene_deletes_only_bounded_job_names(tmp_path: Path) -> None:
     assert proc.returncode == 0, proc.stderr
     log_lines = kubectl_log.read_text(encoding="utf-8").splitlines()
     expected_deletes = [
-        f"-n {namespace} delete job {job_name} --ignore-not-found"
-        for job_name in current_jobs
+        f"-n {namespace} delete job {job_name} --ignore-not-found" for job_name in current_jobs
     ]
     assert sorted(log_lines) == sorted(expected_deletes)

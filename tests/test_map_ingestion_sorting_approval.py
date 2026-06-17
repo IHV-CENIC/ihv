@@ -55,8 +55,7 @@ def intake_report() -> dict[str, object]:
                             "DJI_202603251450_001/DJI_20260325150238_0001_D.JPG"
                         ),
                         "relative_path": (
-                            "M3M/DJI_202603251450_001/"
-                            "DJI_20260325150238_0001_D.JPG"
+                            "M3M/DJI_202603251450_001/DJI_20260325150238_0001_D.JPG"
                         ),
                         "file_name": "DJI_20260325150238_0001_D.JPG",
                         "size": 20,
@@ -72,8 +71,7 @@ def intake_report() -> dict[str, object]:
                             "DJI_202603251450_001/DJI_20260325150238_0001_F_point0.SRT"
                         ),
                         "relative_path": (
-                            "M3M/DJI_202603251450_001/"
-                            "DJI_20260325150238_0001_F_point0.SRT"
+                            "M3M/DJI_202603251450_001/DJI_20260325150238_0001_F_point0.SRT"
                         ),
                         "file_name": "DJI_20260325150238_0001_F_point0.SRT",
                         "size": 10,

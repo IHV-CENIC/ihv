@@ -1,7 +1,7 @@
 apiVersion: batch/v1
 kind: Job
 metadata:
-  name: stage-h4-20260111-122958-130104
+  name: splat_stage_set
 spec:
   backoffLimit: 0
   template:
@@ -17,12 +17,10 @@ spec:
           env:
             - name: AWS_EC2_METADATA_DISABLED
               value: "true"
-            - name: AWS_DEFAULT_REGION
-              value: us-east-1
             - name: S3_BUCKET
-              value: ihv-splat-ordingj-e9076de2
+              value: ihv-cenic
             - name: S3_IMAGES_PREFIX
-              value: BLOCKS/H4/2026-1-7/images/
+              value: _splat/BLOCKS/H4/2026-1-7/images/
             - name: S3_COLMAP_PREFIX
               value: BLOCKS/H4/2026-1-7/splat/20260111-122958/colmap/
           command: ["sh", "-c"]

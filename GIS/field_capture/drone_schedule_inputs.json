@@ -33,15 +33,9 @@
         "min_duration_minutes": 45.0,
         "max_duration_minutes": 45.0,
         "minutes_per_acre": 29.605263157894736,
-        "file_names": [
-          "manual:H4:1"
-        ],
-        "observation_sources": [
-          "manual"
-        ],
-        "source_notes": [
-          "manual full-block walk covering H4"
-        ]
+        "file_names": ["manual:H4:1"],
+        "observation_sources": ["manual"],
+        "source_notes": ["manual full-block walk covering H4"]
       }
     ],
     "observed_minutes_by_block": {
@@ -99,11 +93,7 @@
       "SE0X-LS-2 Sensor 3",
       "SE0X-LS-2 Sensor 4"
     ],
-    "Cc": [
-      "EM500-CO2-915M-2",
-      "SDI-12-LS-US915-3",
-      "SE01-LS-1"
-    ],
+    "Cc": ["EM500-CO2-915M-2", "SDI-12-LS-US915-3", "SE01-LS-1"],
     "F": [
       "EM500-CO2-915M-4",
       "EM500-CO2-915M-7",
@@ -115,9 +105,7 @@
       "SE0X-LS-3 Sensor 3",
       "SE0X-LS-3 Sensor 4"
     ],
-    "I": [
-      "SDI-12-LS-US915-2"
-    ],
+    "I": ["SDI-12-LS-US915-2"],
     "P": [
       "EM500-CO2-915M-1",
       "EM500-CO2-915M-8",
@@ -138,13 +126,7 @@
     {
       "priority_tier": 1,
       "block_count": 5,
-      "blocks": [
-        "B North",
-        "F",
-        "P",
-        "Ca",
-        "Cc"
-      ],
+      "blocks": ["B North", "F", "P", "Ca", "Cc"],
       "total_minutes": 125.25301204819277,
       "total_hours": 2.087550200803213,
       "buffered_total_minutes": 187.87951807228916,
@@ -163,16 +145,7 @@
     {
       "priority_tier": 2,
       "block_count": 8,
-      "blocks": [
-        "G",
-        "H5",
-        "N",
-        "E",
-        "Cb",
-        "Ce",
-        "Cd",
-        "H4"
-      ],
+      "blocks": ["G", "H5", "N", "E", "Cb", "Ce", "Cd", "H4"],
       "total_minutes": 195.27710843373495,
       "total_hours": 3.2546184738955826,
       "buffered_total_minutes": 292.9156626506024,
@@ -439,11 +412,7 @@
       "block": "Cc",
       "acres": 3.18,
       "sensor_count": 3,
-      "sensor_devices": [
-        "EM500-CO2-915M-2",
-        "SDI-12-LS-US915-3",
-        "SE01-LS-1"
-      ],
+      "sensor_devices": ["EM500-CO2-915M-2", "SDI-12-LS-US915-3", "SE01-LS-1"],
       "style_class": "green-shaded",
       "priority_tier": 1,
       "priority_reason": "sensor block",
@@ -587,9 +556,7 @@
       "block": "I",
       "acres": 7.26,
       "sensor_count": 1,
-      "sensor_devices": [
-        "SDI-12-LS-US915-2"
-      ],
+      "sensor_devices": ["SDI-12-LS-US915-2"],
       "style_class": "red-outline",
       "priority_tier": 3,
       "priority_reason": "non-bearing block despite installed sensors",

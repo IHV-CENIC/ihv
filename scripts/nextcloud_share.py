@@ -279,7 +279,7 @@ class NextcloudPublicShareWebDav:
             # Convert /public.php/webdav/<path> -> /<path>
             rel = href_path
             if rel.startswith(self._webdav_path_prefix):
-                rel = rel[len(self._webdav_path_prefix):]
+                rel = rel[len(self._webdav_path_prefix) :]
             if not rel.startswith("/"):
                 rel = "/" + rel
             rel = rel.rstrip("/") or "/"

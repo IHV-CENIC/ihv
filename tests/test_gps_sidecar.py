@@ -69,8 +69,7 @@ def test_extract_sidecar_points_parses_gpx_sidecar(tmp_path: Path) -> None:
     """Parse GPS points from a GPX sidecar next to a media file."""
     gpx = tmp_path / "DJI_20260325121532_0001_D_point0.gpx"
     gpx.write_text(
-        "<gpx><trk><trkseg><trkpt lat=\"38.5001\" lon=\"-122.4001\" />"
-        "</trkseg></trk></gpx>"
+        '<gpx><trk><trkseg><trkpt lat="38.5001" lon="-122.4001" /></trkseg></trk></gpx>'
     )
     video = tmp_path / "DJI_20260325121532_0001_D_point0.MP4"
     video.write_bytes(b"")
@@ -231,4 +230,3 @@ def test_first_file_gps_point_returns_none_when_no_s3_sidecar(
     point = gps_localization.first_file_gps_point(virtual_image, s3ctx=s3ctx)
 
     assert point is None
-

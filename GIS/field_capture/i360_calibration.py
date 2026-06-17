@@ -209,9 +209,7 @@ def build_i360_calibration(
                 "observation_source": "manual",
                 "source_note": str(manual_observation.get("source") or "manual observation"),
                 "distance_miles": (
-                    float(distance_value)
-                    if isinstance(distance_value, int | float)
-                    else None
+                    float(distance_value) if isinstance(distance_value, int | float) else None
                 ),
                 "pace_minutes_per_mile": (
                     float(pace_value) if isinstance(pace_value, int | float) else None
@@ -270,13 +268,10 @@ def build_i360_calibration(
         )
 
     observed_minutes_by_block = {
-        item["block"]: float(item["average_duration_minutes"])
-        for item in block_summaries
+        item["block"]: float(item["average_duration_minutes"]) for item in block_summaries
     }
     manual_observation_count = sum(
-        1
-        for item in all_observations
-        if str(item.get("observation_source") or "") == "manual"
+        1 for item in all_observations if str(item.get("observation_source") or "") == "manual"
     )
 
     return {
@@ -301,10 +296,7 @@ def build_i360_calibration(
                 "Acreage scaling only uses videos whose GPS checkpoint chunks stay within a "
                 "single block."
             ),
-            (
-                "Known full-block timings are used as exact per-block overrides when"
-                " available."
-            ),
+            ("Known full-block timings are used as exact per-block overrides when available."),
             (
                 "The checked-in H5 clips are excluded from acreage scaling because they are"
                 " not "

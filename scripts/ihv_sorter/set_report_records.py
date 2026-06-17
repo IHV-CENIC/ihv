@@ -25,7 +25,7 @@ def _chunk_nearest_block(
 ) -> tuple[str, float] | None:
     """Return the nearest block and distance for a slice of assignments."""
     best: tuple[str, float] | None = None
-    for assignment in assignments[start_idx - 1:end_idx]:
+    for assignment in assignments[start_idx - 1 : end_idx]:
         if assignment.nearest_block is None or assignment.nearest_block_dist_m is None:
             continue
         if best is None or assignment.nearest_block_dist_m < best[1]:
@@ -79,7 +79,7 @@ def build_filename_chunk_records(
             if nearest_block is not None:
                 chunk["nearest_block"] = nearest_block[0]
                 chunk["nearest_block_dist_m"] = round(nearest_block[1])
-                chunk_assignments = assignments[start_idx - 1:end_idx]
+                chunk_assignments = assignments[start_idx - 1 : end_idx]
                 if any(assignment.point_count > 0 for assignment in chunk_assignments):
                     chunk["block_display"] = format_nearest_block_tag(
                         nearest_block[0],

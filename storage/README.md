@@ -100,22 +100,22 @@ export AWS_SECRET_ACCESS_KEY='...'
 ./storage/scripts/mount_s3_local.sh --mode root
 
 # Unmount
-./storage/scripts/unmount_s3_local.sh /Volumes/ihv-cenic
+./storage/scripts/unmount_s3_local.sh /Volumes/ihv-s3
 ```
 
-On macOS these S3 mounts now default to `/Volumes/<bucket>` so Finder treats them like normal
+On macOS these S3 mounts now default to `/Volumes/ihv-s3` so Finder treats them like normal
 volumes. The first mount may prompt for `sudo` once so the script can provision the mountpoint
 directory under `/Volumes`; Linux keeps the existing `~/mnt/<bucket>` default. Use
-`open /Volumes/ihv-cenic` (or the path printed by the script) to jump to the mounted bucket.
-The macOS mount accepts Finder/`cp` metadata writes so normal drag-and-drop copies report
-success. Those copies may create AppleDouble `._*` metadata sidecars in S3; the backup,
-CephFS-sync, and map-ingestion paths filter those sidecars out. For clean script-driven uploads,
-use one of these paths:
+`open /Volumes/ihv-s3` (or the path printed by the script) to jump to the mounted bucket. The
+macOS mount accepts Finder/`cp` metadata writes so normal drag-and-drop copies report success.
+Those copies may create AppleDouble `._*` metadata sidecars in S3; the backup, CephFS-sync, and
+map-ingestion paths filter those sidecars out. For clean script-driven uploads, use one of
+these paths:
 
 ```bash
 # Copy through the mounted bucket without preserving macOS resource metadata.
-rsync -a /path/to/source-file /Volumes/ihv-cenic/IHV_UPLOAD/
-ditto --norsrc /path/to/source-file /Volumes/ihv-cenic/IHV_UPLOAD/source-file
+rsync -a /path/to/source-file /Volumes/ihv-s3/IHV_UPLOAD/
+ditto --norsrc /path/to/source-file /Volumes/ihv-s3/IHV_UPLOAD/source-file
 
 # Or bypass the FUSE mount and write directly to S3 with the same env file as the LaunchAgent.
 set -a && source ~/.config/ihv/upload.env && set +a
@@ -123,10 +123,11 @@ export RCLONE_S3_PROVIDER=Ceph RCLONE_S3_ENV_AUTH=true RCLONE_S3_ENDPOINT="$S3_E
 rclone copy /path/to/source-dir ":s3:${S3_BUCKET}/IHV_UPLOAD/source-dir"
 ```
 
-`mount_s3_local.sh` is the operator-facing entrypoint. Shared rclone mount execution lives in
-`mount_s3_rclone.sh`, which now documents the current mount defaults, config-file handling, and
-error-reporting flow inline so operators can inspect the sourced implementation without
-reverse-engineering the mount flags.
+`mount_s3_local.sh` is the operator-facing entrypoint. `s3_mount_paths.sh` owns the shared
+default mount path used by Make, mount, unmount, installer, and LaunchAgent wrapper paths.
+Shared rclone mount execution lives in `mount_s3_rclone.sh`, which now documents config-file
+handling and error-reporting flow inline so operators can inspect the sourced implementation
+without reverse-engineering the mount flags.
 
 ### S3 bucket management
 
@@ -160,12 +161,12 @@ local sync metadata files matching `.sync_*.db*` and macOS AppleDouble sidecars 
 ./storage/scripts/trigger_s3_to_cephfs_now.sh
 ```
 
-Creates an ad-hoc K8s Job from the CronJob spec and prints the follow-logs command.
-Nightly and manual sync Jobs inherit a 24-hour active deadline. Completed sync pods delete the
-cross-run Lease when they exit; the 25-hour Lease duration is only the fallback for hard
-pod/node failures where the release sidecar cannot run. After a hard-killed or
-deadline-killed run, confirm there is no active `app=ihv-s3-to-cephfs-mirror` pod before
-deleting a stale `ihv-s3-to-cephfs-lock` Lease and triggering a manual rerun.
+Creates an ad-hoc K8s Job from the CronJob spec and prints the follow-logs command. Nightly and
+manual sync Jobs inherit a 24-hour active deadline. Completed sync pods delete the cross-run
+Lease when they exit; the 25-hour Lease duration is only the fallback for hard pod/node
+failures where the release sidecar cannot run. After a hard-killed or deadline-killed run,
+confirm there is no active `app=ihv-s3-to-cephfs-mirror` pod before deleting a stale
+`ihv-s3-to-cephfs-lock` Lease and triggering a manual rerun.
 
 ### Block prefix helpers
 
@@ -188,7 +189,7 @@ local-volume S3 backup agent.
 | `install_s3_mount.sh`              | One-time installer for only `com.ihv.s3-mount`; auto-installs `rclone` if needed                      |
 | `install_cephfs_mount.sh`          | One-time installer for only `com.ihv.cephfs-mount`; auto-installs `rclone` if needed                  |
 | `install.sh`                       | One-time installer that renders plists, installs LaunchAgents, and creates `~/.config/ihv/upload.env` |
-| `com.ihv.s3-mount.plist.tpl`       | Mounts `s3://ihv-cenic` at `/Volumes/ihv-cenic` on login                                              |
+| `com.ihv.s3-mount.plist.tpl`       | Mounts `s3://ihv-cenic` at `/Volumes/ihv-s3` on login                                                 |
 | `com.ihv.cephfs-mount.plist.tpl`   | Mounts CephFS WebDAV at `~/mnt/ihv-cephfs` on login                                                   |
 | `com.ihv.nightly-upload.plist.tpl` | Backs up `/Volumes/ihv-cenic-nvme/IHV-UPLOAD` to `s3://ihv-cenic/IHV_UPLOAD/` nightly                 |
 | `run-s3-mount.sh`                  | Called by the s3-mount LaunchAgent                                                                    |
@@ -210,7 +211,7 @@ launchctl kickstart -k gui/$(id -u)/com.ihv.s3-mount
 
 `storage/macos/install_s3_mount.sh` is the narrow field-machine entrypoint when the Mac only
 needs the Finder-visible S3 mount. It wraps
-`storage/macos/install.sh --only-s3-mount --install-rclone`, provisions `/Volumes/<bucket>` for
+`storage/macos/install.sh --only-s3-mount --install-rclone`, provisions `/Volumes/ihv-s3` for
 the LaunchAgent, may ask for `sudo` once to create that mountpoint under `/Volumes`, and
 installs `rclone` with the official upstream installer when it is missing.
 
@@ -229,9 +230,9 @@ launchctl kickstart -k gui/$(id -u)/com.ihv.cephfs-mount
 
 `storage/macos/install_cephfs_mount.sh` is the narrow field-machine entrypoint when the Mac
 only needs the CephFS WebDAV mount. It wraps
-`storage/macos/install.sh --only-cephfs-mount --install-rclone`, provisions
-`~/mnt/ihv-cephfs` by default, installs only `com.ihv.cephfs-mount`, and does not install the
-S3 mount or nightly upload agents.
+`storage/macos/install.sh --only-cephfs-mount --install-rclone`, provisions `~/mnt/ihv-cephfs`
+by default, installs only `com.ihv.cephfs-mount`, and does not install the S3 mount or nightly
+upload agents.
 
 The installer preserves an existing `~/.config/ihv/upload.env`. If you later add the S3 mount
 with `install_s3_mount.sh`, add the S3 keys to the existing env file yourself.
@@ -252,8 +253,8 @@ local-volume backup agent.
 
 Prerequisites:
 
-- `rclone` (auto-installed by `install_s3_mount.sh` and `install_cephfs_mount.sh`; otherwise see
-  <https://rclone.org/downloads/>)
+- `rclone` (auto-installed by `install_s3_mount.sh` and `install_cephfs_mount.sh`; otherwise
+  see <https://rclone.org/downloads/>)
 - `awscli` (`brew install awscli`)
 - `macFUSE` (`brew install --cask macfuse`; may require reboot)
 - CephFS WebDAV server deployed (`storage/k8s/cephfs-webdav.yaml`)

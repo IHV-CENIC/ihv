@@ -52,22 +52,22 @@ with `python3 GIS/kmz/reorganize_kmz_presentation.py`. The helper defaults to th
 styles to the top level, and can recolor icon/label styles bright green with `--bright-green`
 for review-oriented exports.
 
-Create the sensor/block-only review export with
-`python3 GIS/kmz/create_sensor_block_kmz.py`. The helper reads `IHV 2026-05-26.kmz` and writes
-`IHV 2026-05-26 sensors-blocks.kmz`, retaining only device sensor point placemarks and vineyard
-block polygon placemarks while pruning photo placemarks, block-label placemarks, marker folders,
-unused styles, and embedded photo resources.
+Create the sensor/block-only review export with `python3 GIS/kmz/create_sensor_block_kmz.py`.
+The helper reads `IHV 2026-05-26.kmz` and writes `IHV 2026-05-26 sensors-blocks.kmz`, retaining
+only device sensor point placemarks and vineyard block polygon placemarks while pruning photo
+placemarks, block-label placemarks, marker folders, unused styles, and embedded photo
+resources.
 
-Create the large sensor-label review export with
-`python3 GIS/kmz/create_sensor_label_kmz.py`. The helper reads `IHV 2026-05-26.kmz`,
-loads `Label` and `Slope` values from `IHV Sensors.csv`, writes
-`IHV 2026-05-26 sensor-labels.kmz`, scales sensor label styles by 1.5x, and assigns no-label
-styles to SE0X child sensor placemarks so only each quad parent shows the visible label.
+Create the large sensor-label review export with `python3 GIS/kmz/create_sensor_label_kmz.py`.
+The helper reads `IHV 2026-05-26.kmz`, loads `Label` and `Slope` values from `IHV Sensors.csv`,
+writes `IHV 2026-05-26 sensor-labels.kmz`, scales sensor label styles by 1.5x, and assigns
+no-label styles to SE0X child sensor placemarks so only each quad parent shows the visible
+label.
 
-Refresh the sensor sheet enrichment with `python3 GIS/scripts/enrich_sensor_sheet.py`. The helper
-uses `IHV-LoRaWAN devices.xlsx` as the authoritative source for `IDB Device Name` and `euid`,
-appends any workbook devices that are missing from `IHV Sensors.csv`, then refreshes live
-`Thingsboard coords` from device attributes and `kmz coords` from point placemarks in
+Refresh the sensor sheet enrichment with `python3 GIS/scripts/enrich_sensor_sheet.py`. The
+helper uses `IHV-LoRaWAN devices.xlsx` as the authoritative source for `IDB Device Name` and
+`euid`, appends any workbook devices that are missing from `IHV Sensors.csv`, then refreshes
+live `Thingsboard coords` from device attributes and `kmz coords` from point placemarks in
 `IHV 2026-05-26.kmz`. When a workbook-appended row still has a blank `Block` but its gathered
 coordinate evidence falls cleanly inside one vineyard polygon, the helper now backfills that
 `Block` from `GIS/BLOCKS`. For `SE0X-LS-*` quad sensors, parent rows now use the dedicated SE0X

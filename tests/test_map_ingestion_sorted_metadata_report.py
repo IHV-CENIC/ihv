@@ -210,8 +210,7 @@ def test_build_sorted_media_metadata_report_records_extractor_outputs(
         for item in files["DJI_20260101120000_0001_MS_NIR.TIF"]["extractor_outputs"]
     ] == ["exiftool", "gdalinfo", "rasterio"]
     assert [
-        item["tool"]
-        for item in files["VID_20260101_120000_00_001.mp4"]["extractor_outputs"]
+        item["tool"] for item in files["VID_20260101_120000_00_001.mp4"]["extractor_outputs"]
     ] == ["exiftool", "ffprobe"]
     assert report["summary"]["extractor_outputs"] == {
         "by_status": {"succeeded": 5},
@@ -285,14 +284,16 @@ def test_cli_metadata_report_writes_output(
     )
 
     assert (
-        ingestion_main([
-            "metadata-report",
-            "--s3-uri",
-            "s3://ihv-cenic/IHV_UPLOAD/_sorted_data/BLOCKS/",
-            "--output",
-            str(output_path),
-            "--no-sidecar-content",
-        ])
+        ingestion_main(
+            [
+                "metadata-report",
+                "--s3-uri",
+                "s3://ihv-cenic/IHV_UPLOAD/_sorted_data/BLOCKS/",
+                "--output",
+                str(output_path),
+                "--no-sidecar-content",
+            ]
+        )
         == 0
     )
 
@@ -304,40 +305,46 @@ def test_cli_metadata_report_writes_output(
 def test_sorted_media_metadata_preview_is_readable() -> None:
     """Dagster metadata should expose a human-readable sorted-media preview."""
 
-    preview = sorted_media_metadata_preview({
-        "source": {"uri": "s3://ihv-cenic/IHV_UPLOAD/_sorted_data/BLOCKS/"},
-        "summary": {
-            "by_media_kind": {"image": 2, "video": 1},
-            "by_role": {"media": 2, "sidecar": 1},
-            "file_count": 3,
-            "media_sidecar_link_count": 1,
-            "set_validation": {
-                "by_finding_category": {"classification": 1},
-                "ready_set_count": 1,
-                "review_needed_set_count": 1,
-                "set_count": 2,
+    preview = sorted_media_metadata_preview(
+        {
+            "source": {"uri": "s3://ihv-cenic/IHV_UPLOAD/_sorted_data/BLOCKS/"},
+            "summary": {
+                "by_media_kind": {"image": 2, "video": 1},
+                "by_role": {"media": 2, "sidecar": 1},
+                "file_count": 3,
+                "media_sidecar_link_count": 1,
+                "set_validation": {
+                    "by_finding_category": {"classification": 1},
+                    "ready_set_count": 1,
+                    "review_needed_set_count": 1,
+                    "set_count": 2,
+                },
+                "total_size": 1536,
             },
-            "total_size": 1536,
-        },
-        "files": [
-            {
-                "relative_path": "CREEK/2025-10-03/m3m/DJI_001/DJI_20251003120455_0383_D.JPG",
-                "role": "media",
-                "media_kind": "image",
-                "sidecar_keys": [
-                    "IHV_UPLOAD/_sorted_data/BLOCKS/CREEK/2025-10-03/m3m/DJI_001/DJI_20251003120455_0383_D.SRT"
-                ],
-            },
-            {
-                "relative_path": "CREEK/2025-10-03/m3m/DJI_001/DJI_20251003120455_0383_D.SRT",
-                "role": "sidecar",
-                "media_kind": "sidecar",
-                "paired_media_keys": [
-                    "IHV_UPLOAD/_sorted_data/BLOCKS/CREEK/2025-10-03/m3m/DJI_001/DJI_20251003120455_0383_D.JPG"
-                ],
-            },
-        ],
-    })
+            "files": [
+                {
+                    "relative_path": (
+                        "CREEK/2025-10-03/m3m/DJI_001/DJI_20251003120455_0383_D.JPG"
+                    ),
+                    "role": "media",
+                    "media_kind": "image",
+                    "sidecar_keys": [
+                        "IHV_UPLOAD/_sorted_data/BLOCKS/CREEK/2025-10-03/m3m/DJI_001/DJI_20251003120455_0383_D.SRT"
+                    ],
+                },
+                {
+                    "relative_path": (
+                        "CREEK/2025-10-03/m3m/DJI_001/DJI_20251003120455_0383_D.SRT"
+                    ),
+                    "role": "sidecar",
+                    "media_kind": "sidecar",
+                    "paired_media_keys": [
+                        "IHV_UPLOAD/_sorted_data/BLOCKS/CREEK/2025-10-03/m3m/DJI_001/DJI_20251003120455_0383_D.JPG"
+                    ],
+                },
+            ],
+        }
+    )
 
     assert "Sorted media metadata report" in preview
     assert "Files: 3" in preview

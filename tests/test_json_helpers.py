@@ -25,7 +25,7 @@ def test_load_json_object_returns_object_payload(tmp_path: Path) -> None:
 def test_load_json_object_rejects_non_object_payload(tmp_path: Path) -> None:
     """Reject non-object JSON payloads instead of silently accepting them."""
     path = tmp_path / "payload.json"
-    path.write_text('[1, 2, 3]\n', encoding="utf-8")
+    path.write_text("[1, 2, 3]\n", encoding="utf-8")
 
     with pytest.raises(ValueError, match="Expected object JSON"):
         load_json_object(path)
@@ -40,7 +40,7 @@ def test_load_json_records_reads_json_files_in_stable_order(tmp_path: Path) -> N
     """Load only JSON records and keep the result ordered by filename."""
     (tmp_path / "b.json").write_text('{"name": "b"}\n', encoding="utf-8")
     (tmp_path / "a.json").write_text('{"name": "a"}\n', encoding="utf-8")
-    (tmp_path / "ignored.txt").write_text('skip me\n', encoding="utf-8")
+    (tmp_path / "ignored.txt").write_text("skip me\n", encoding="utf-8")
 
     assert load_json_records(tmp_path) == [{"name": "a"}, {"name": "b"}]
 

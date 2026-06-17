@@ -49,9 +49,7 @@ def is_excluded_folder(node: ET.Element) -> bool:
         return False
     name = visible_name(node)
     return (
-        name in EXCLUDED_FOLDER_NAMES
-        or name.endswith(" Photos")
-        or name.endswith(" Markers")
+        name in EXCLUDED_FOLDER_NAMES or name.endswith(" Photos") or name.endswith(" Markers")
     )
 
 

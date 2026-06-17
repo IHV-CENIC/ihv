@@ -88,9 +88,7 @@ def test_build_unsorted_review_table_sorts_and_summarizes_rows() -> None:
         "row_count": 2,
     }
     assert table["rows"][0]["set_id"] == "i360-review"
-    assert table["rows"][0]["review_categories"] == (
-        "missing_gps, block_assignment_pending"
-    )
+    assert table["rows"][0]["review_categories"] == ("missing_gps, block_assignment_pending")
     assert table["rows"][1]["set_id"] == "m3m-ready"
     assert table["rows"][1]["suggested_block_id"] == "H4"
     assert table["rows"][1]["block_counts"] == '{"H4":3}'
@@ -135,9 +133,7 @@ def test_write_unsorted_review_table_artifacts(tmp_path) -> None:
     assert (tmp_path / "review-table.md").exists()
     assert (tmp_path / "review-table.csv").exists()
     assert (tmp_path / "review-table-decisions.csv").exists()
-    decisions_text = (tmp_path / "review-table-decisions.csv").read_text(
-        encoding="utf-8"
-    )
+    decisions_text = (tmp_path / "review-table-decisions.csv").read_text(encoding="utf-8")
     assert "gps_source,first_gps_lon,first_gps_lat" in decisions_text
     assert '"[[-122.4001,38.5001],[-122.4002,38.5002],[-122.4003,38.5003]]"' in (
         decisions_text
@@ -153,11 +149,13 @@ def test_write_unsorted_review_table_preserves_existing_decisions(tmp_path) -> N
     decisions_path = tmp_path / "review-table-decisions.csv"
     report_path.write_text(json.dumps(review_report()), encoding="utf-8")
     decisions_path.write_text(
-        "\n".join([
-            "review_action,reviewed_block_id,reviewed_by,review_notes,set_id",
-            "approve,H5,operator@example.com,confirmed from GIS,i360-review",
-            "",
-        ]),
+        "\n".join(
+            [
+                "review_action,reviewed_block_id,reviewed_by,review_notes,set_id",
+                "approve,H5,operator@example.com,confirmed from GIS,i360-review",
+                "",
+            ]
+        ),
         encoding="utf-8",
     )
 

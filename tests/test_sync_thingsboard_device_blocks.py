@@ -12,8 +12,6 @@ from dashboard.thingsboard.thingsboard_device_block_sync_plan import (
 )
 
 
-
-
 def test_build_attribute_payload_uses_expected_keys() -> None:
     """Build the managed attribute payload with the normalized GIS-backed fields."""
     payload = build_attribute_payload(

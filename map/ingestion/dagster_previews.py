@@ -149,13 +149,15 @@ def sorted_media_metadata_preview(report: dict[str, Any], sample_limit: int = 5)
     _append_counts(lines, dict(summary.get("by_media_kind") or {}))
     validation = dict(summary.get("set_validation") or {})
     if validation:
-        lines.extend([
-            "",
-            "Set validation:",
-            f"Sets: {int(validation.get('set_count', 0)):,}",
-            f"Ready: {int(validation.get('ready_set_count', 0)):,}",
-            f"Needs review: {int(validation.get('review_needed_set_count', 0)):,}",
-        ])
+        lines.extend(
+            [
+                "",
+                "Set validation:",
+                f"Sets: {int(validation.get('set_count', 0)):,}",
+                f"Ready: {int(validation.get('ready_set_count', 0)):,}",
+                f"Needs review: {int(validation.get('review_needed_set_count', 0)):,}",
+            ]
+        )
         finding_counts = dict(validation.get("by_finding_category") or {})
         if finding_counts:
             lines.append("Findings:")

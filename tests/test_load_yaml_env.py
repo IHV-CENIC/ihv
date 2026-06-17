@@ -34,7 +34,7 @@ def test_load_yaml_env_serializes_structured_values_and_preserves_exports(
         "export KEEP=shell-value\n"
         f"load_yaml_env '{config_path}' 0\n"
         "printf 'KEEP=%s\\nFLAG=%s\\nDATA=%s\\nITEMS=%s\\n' "
-        "\"$KEEP\" \"$FLAG\" \"$DATA\" \"$ITEMS\"\n",
+        '"$KEEP" "$FLAG" "$DATA" "$ITEMS"\n',
         os.environ.copy(),
     )
 

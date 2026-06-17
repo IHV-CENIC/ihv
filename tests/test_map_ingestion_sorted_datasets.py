@@ -54,8 +54,7 @@ def test_dataset_metadata_from_sorted_set_flags_missing_date() -> None:
     media_set = SortedMediaSet(
         bucket="ihv-cenic",
         set_prefix=(
-            "IHV_UPLOAD/_sorted_data/BLOCKS/OFFICE/"
-            "DJI_202512171652_016 office circling"
+            "IHV_UPLOAD/_sorted_data/BLOCKS/OFFICE/DJI_202512171652_016 office circling"
         ),
         relative_set_path="OFFICE/DJI_202512171652_016 office circling",
         object_count=1,
@@ -247,7 +246,5 @@ def test_register_sorted_media_scan_skips_duplicate_source_paths(tmp_path: Path)
     assert second["registered_count"] == 0
     assert second["duplicate_skipped_count"] == 1
     assert second["duplicate_skipped_dataset_ids"] == first["registered_dataset_ids"]
-    event_log = (tmp_path / "logs" / "ingestion_events.jsonl").read_text(
-        encoding="utf-8"
-    )
+    event_log = (tmp_path / "logs" / "ingestion_events.jsonl").read_text(encoding="utf-8")
     assert "dataset_duplicate_skipped" in event_log

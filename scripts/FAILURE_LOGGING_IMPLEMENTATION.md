@@ -87,13 +87,13 @@ Each failure bundle includes:
 
 ## Environment Variables
 
-| Variable               | Default            | Description                |
-| ---------------------- | ------------------ | -------------------------- |
-| `PERSIST_FAILURE_LOGS` | `1`                | Set to `0` to disable      |
-| `LOG_S3_BUCKET`        | `ihv-cenic`        | S3 bucket                  |
-| `LOG_S3_PREFIX`        | `_logs`            | S3 prefix                  |
-| `RESOURCE_TYPE`        | `job`/`pod`        | Target resource type       |
-| `RESOURCE_NAME`        | (derived from pod) | Target resource name       |
+| Variable               | Default            | Description           |
+| ---------------------- | ------------------ | --------------------- |
+| `PERSIST_FAILURE_LOGS` | `1`                | Set to `0` to disable |
+| `LOG_S3_BUCKET`        | `ihv-cenic`        | S3 bucket             |
+| `LOG_S3_PREFIX`        | `_logs`            | S3 prefix             |
+| `RESOURCE_TYPE`        | `job`/`pod`        | Target resource type  |
+| `RESOURCE_NAME`        | (derived from pod) | Target resource name  |
 
 ## Required Secrets
 

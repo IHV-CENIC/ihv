@@ -1,11 +1,6 @@
 {
   "asset_class": "sensor_timeseries",
-  "bbox": [
-    -122.894511299,
-    38.461896796,
-    -122.894511299,
-    38.461896796
-  ],
+  "bbox": [-122.894511299, 38.461896796, -122.894511299, 38.461896796],
   "block_id": "B North",
   "capture_end": "2026-04-30T23:59:59Z",
   "capture_start": "2026-04-01T00:00:00Z",
@@ -18,10 +13,7 @@
   "source": "influxdb",
   "geometry": {
     "type": "Point",
-    "coordinates": [
-      -122.894511299,
-      38.461896796
-    ]
+    "coordinates": [-122.894511299, 38.461896796]
   },
   "storage_uri": "influxdb://ihv/sensors/SE01-LS-3"
 }

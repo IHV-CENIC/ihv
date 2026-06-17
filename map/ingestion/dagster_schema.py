@@ -14,6 +14,5 @@ def config_schema_from_defaults(
     from dagster import Field  # type: ignore[import-not-found]
 
     return {
-        name: Field(kind, default_value=defaults[name])
-        for name, kind in field_types.items()
+        name: Field(kind, default_value=defaults[name]) for name, kind in field_types.items()
     }
