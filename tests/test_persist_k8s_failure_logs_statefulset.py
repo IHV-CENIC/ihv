@@ -2,11 +2,10 @@
 
 from __future__ import annotations
 
-import os
 import subprocess
 from pathlib import Path
 
-from shell_script_test_support import write_executable
+from shell_script_test_support import setup_fake_s3_failure_log_harness, write_executable
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -17,13 +16,10 @@ def test_persist_k8s_failure_logs_captures_statefulset_pod_logs(
 ) -> None:
     """Persist one statefulset bundle with controller revisions and pod logs."""
     persist_logs = REPO_ROOT / "scripts" / "persist_k8s_failure_logs.sh"
-    fake_bin = tmp_path / "bin"
-    fake_bin.mkdir()
-    fake_s3_root = tmp_path / "fake-s3"
-    fake_s3_root.mkdir()
+    harness = setup_fake_s3_failure_log_harness(tmp_path)
 
     write_executable(
-        fake_bin / "kubectl",
+        harness.fake_bin / "kubectl",
         "#!/usr/bin/env python3\n"
         "import sys\n"
         "args = sys.argv[1:]\n"
@@ -61,46 +57,6 @@ def test_persist_k8s_failure_logs_captures_statefulset_pod_logs(
         "print(f'unhandled kubectl args: {args}', file=sys.stderr)\n"
         "raise SystemExit(1)\n",
     )
-    write_executable(
-        fake_bin / "aws",
-        "#!/usr/bin/env python3\n"
-        "import os\n"
-        "import shutil\n"
-        "import sys\n"
-        "from pathlib import Path\n"
-        "args = sys.argv[1:]\n"
-        "if args[:1] == ['--endpoint-url']:\n"
-        "    args = args[2:]\n"
-        "if args[:3] != ['s3', 'cp', '--recursive']:\n"
-        "    print(f'unhandled aws args: {args}', file=sys.stderr)\n"
-        "    raise SystemExit(1)\n"
-        "src = Path(args[3])\n"
-        "dest = args[4]\n"
-        "bucket_and_key = dest[5:].rstrip('/')\n"
-        "bucket, key = bucket_and_key.split('/', 1)\n"
-        "target = Path(os.environ['FAKE_S3_ROOT']) / bucket / key\n"
-        "target.mkdir(parents=True, exist_ok=True)\n"
-        "for entry in src.rglob('*'):\n"
-        "    rel = entry.relative_to(src)\n"
-        "    out = target / rel\n"
-        "    if entry.is_dir():\n"
-        "        out.mkdir(parents=True, exist_ok=True)\n"
-        "    else:\n"
-        "        out.parent.mkdir(parents=True, exist_ok=True)\n"
-        "        shutil.copy2(entry, out)\n"
-        "raise SystemExit(0)\n",
-    )
-
-    env = os.environ.copy()
-    env.update(
-        {
-            "FAKE_S3_ROOT": str(fake_s3_root),
-            "LOG_S3_BUCKET": "ihv-cenic",
-            "LOG_S3_PREFIX": "_logs",
-            "LOG_S3_ENDPOINT_URL": "https://s3.example.invalid",
-            "PATH": f"{fake_bin}:{env.get('PATH', '')}",
-        }
-    )
 
     proc = subprocess.run(
         [
@@ -115,13 +71,11 @@ def test_persist_k8s_failure_logs_captures_statefulset_pod_logs(
         check=False,
         capture_output=True,
         text=True,
-        env=env,
+        env=harness.env,
     )
 
     assert proc.returncode == 0, proc.stderr
-    persisted_root = (
-        fake_s3_root / "ihv-cenic" / "_logs" / "statefulset" / "demo-ns" / "demo-sts"
-    )
+    persisted_root = harness.persisted_log_root("statefulset", "demo-ns", "demo-sts")
     bundles = list(persisted_root.iterdir())
     assert len(bundles) == 1
     bundle_dir = bundles[0]

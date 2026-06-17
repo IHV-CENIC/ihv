@@ -39,56 +39,37 @@ root="$(cd "${here}/.." && pwd)"
 dockerfile_path="${root}/k8s/Dockerfile.restart-tools"
 template_path="${root}/splat/k8s/jobs/build-train-image.job.yaml"
 common_manifest_jobs_sh="${root}/splat/scripts/common_manifest_jobs.sh"
+image_build_common_sh="${root}/scripts/k8s_image_build_common.sh"
 
 if [[ ! -f "${common_manifest_jobs_sh}" ]]; then
 	echo "Missing manifest helper: ${common_manifest_jobs_sh}" >&2
 	exit 2
 fi
+if [[ ! -f "${image_build_common_sh}" ]]; then
+	echo "Missing image-build helper: ${image_build_common_sh}" >&2
+	exit 2
+fi
 
 # shellcheck source=../splat/scripts/common_manifest_jobs.sh
 source "${common_manifest_jobs_sh}"
+# shellcheck source=./k8s_image_build_common.sh
+source "${image_build_common_sh}"
 
-require_cmd() {
-	local name="$1"
-	if ! command -v "${name}" >/dev/null 2>&1; then
-		echo "Missing required command: ${name}" >&2
-		exit 2
-	fi
-}
-
-sanitize_k8s_name() {
-	local raw="$1"
-	raw="${raw,,}"
-	raw="${raw//[^a-z0-9-]/-}"
-	raw="${raw#-}"
-	raw="${raw%-}"
-	printf '%s\n' "${raw}"
-}
-
-sanitize_tag() {
-	local raw="$1"
-	raw="${raw//\//-}"
-	raw="${raw//:/-}"
-	raw="${raw//@/-}"
-	raw="${raw// /-}"
-	printf '%s\n' "${raw}" | tr -cd 'A-Za-z0-9_.-'
-}
-
-require_cmd kubectl
-require_cmd python3
+k8s_image_require_cmd kubectl
+k8s_image_require_cmd python3
 [[ -f "${dockerfile_path}" ]] || { echo "Missing Dockerfile: ${dockerfile_path}" >&2; exit 2; }
 [[ -f "${template_path}" ]] || { echo "Missing job template: ${template_path}" >&2; exit 2; }
 [[ -f "${UPLOAD_BUILDCTX_HELPER}" ]] || { echo "Missing upload helper: ${UPLOAD_BUILDCTX_HELPER}" >&2; exit 2; }
 [[ -x "${WAIT_JOB_HELPER}" ]] || { echo "Missing wait helper: ${WAIT_JOB_HELPER}" >&2; exit 2; }
 
-TAG="$(sanitize_tag "${TAG}")"
+TAG="$(k8s_image_sanitize_tag "${TAG}")"
 if [[ -z "${TAG}" ]]; then
 	echo "Resolved empty tag after sanitization." >&2
 	exit 2
 fi
 
 destination_image="${REGISTRY_REPO}/${IMAGE_NAME}:${TAG}"
-job_name="$(sanitize_k8s_name "build-${IMAGE_NAME}-${TAG}-$(date +%H%M%S)")"
+job_name="$(k8s_image_sanitize_k8s_name "build-${IMAGE_NAME}-${TAG}-$(date +%H%M%S)")"
 s3_context_key="${S3_CONTEXT_KEY_PREFIX%/}/${IMAGE_NAME}-${TAG}.tgz"
 
 tmpdir="$(mktemp -d)"

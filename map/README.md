@@ -46,9 +46,8 @@ launchctl bootout gui/$(id -u)/com.ihv.map-port-forwards
 
 The reports mount expects [k8s/dagster-pvc-webdav.yaml](k8s/dagster-pvc-webdav.yaml) to expose
 the Dagster PVC at `https://ihv-dagster-webdav.nrp-nautilus.io`, and a local rclone remote
-named `map-dagster-pvc` to point at that endpoint. If the public WebDAV path is unavailable,
-set `MAP_DAGSTER_PVC_WEBDAV_FORWARD_ENABLED=1` to use the local port-forward fallback. The
-editable review sheet is `~/mnt/map-dagster-reports/unsorted-media-review-table-decisions.csv`.
+named `map-dagster-pvc` to point at that endpoint. The editable review sheet is
+`~/mnt/map-dagster-reports/unsorted-media-review-table-decisions.csv`.
 
 ## Documents
 

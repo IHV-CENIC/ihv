@@ -6,7 +6,7 @@ import os
 import subprocess
 from pathlib import Path
 
-from shell_script_test_support import write_executable
+from shell_script_test_support import copy_executable, write_executable
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -17,8 +17,7 @@ def copy_runner_script(target_dir: Path) -> Path:
     """Copy the checked-in runner script into one temporary test directory."""
     target_dir.mkdir(parents=True, exist_ok=True)
     copied = target_dir / "run_nerfstudio_standalone.sh"
-    copied.write_text(RUNNER_SH.read_text(encoding="utf-8"), encoding="utf-8")
-    copied.chmod(0o755)
+    copy_executable(RUNNER_SH, copied)
     return copied
 
 

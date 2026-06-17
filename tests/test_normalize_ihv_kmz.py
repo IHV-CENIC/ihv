@@ -6,12 +6,14 @@ import csv
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
+import pytest
+
+from GIS.kmz.normalize_ihv_kmz import update_kmz
 from GIS.kmz.kmz_placemark_normalization import (
     normalize_container_names,
     normalize_device_placemarks,
     sanitize_kml_payload,
 )
-from GIS.kmz.kmz_placemark_text_normalization import normalize_device_placemarks_text
 from GIS.kmz.kmz_sensor_description import load_sensor_rows, resolve_block_field
 from GIS.kmz.kml_tree_helpers import (
     child_text,
@@ -28,6 +30,7 @@ from GIS.scripts.se0x_names import (
     se0x_sensor_number,
 )
 from GIS.scripts.text_normalization import normalize_text
+from tests.kmz_test_support import write_kmz_doc
 
 
 KML = """<?xml version="1.0" encoding="UTF-8"?>
@@ -160,41 +163,27 @@ def test_normalize_device_placemarks_renames_and_restyles_targets() -> None:
     assert "Label: Soil Sensor (Quad) - Ca Sensor 2" in sensor_desc
 
 
-def test_normalize_device_placemarks_text_reuses_reference_style() -> None:
-    """Normalize device placemarks through the regex/text fallback path."""
-    sensor_rows = {
-        "SE0X-LS-2": {
-            "Device Name": "SE0X-LS-2",
-            "Block": "Ca",
-            "Label": "Soil Sensor (Quad) - Ca",
-            "Slope": "upslope",
-            "Fix": "RTK 12/17",
-            "euid": "a840418ea85dcd91",
-        },
-        "SE0X-LS-2 SENSOR 2": {
-            "Device Name": "SE0X-LS-2 Sensor 2",
-            "Block": "Ca",
-            "Label": "Soil Sensor (Quad) - Ca Sensor 2",
-            "Slope": "upslope",
-            "Fix": "RTK 12/17",
-            "euid": "a840418ea85dcd91",
-        },
-    }
-
-    updated_payload, summary = normalize_device_placemarks_text(
-        KML.encode("utf-8"),
-        sensor_rows=sensor_rows,
+def test_update_kmz_rejects_malformed_doc_kml(tmp_path: Path) -> None:
+    """Reject malformed KML instead of normalizing it through a regex fallback."""
+    kmz_path = write_kmz_doc(
+        tmp_path / "malformed.kmz",
+        "not-xml\n"
+        "<Placemark>\n"
+        "  <name>SE0X-LS-2 Sensor 1</name>\n"
+        "  <styleUrl>#Layer1-PointStyle1411</styleUrl>\n"
+        "  <Point><coordinates>-122.1,38.1,0</coordinates></Point>\n"
+        "</Placemark>\n",
     )
-    updated_text = updated_payload.decode("utf-8")
+    sensors_csv = tmp_path / "sensors.csv"
+    with sensors_csv.open("w", encoding="utf-8", newline="") as handle:
+        writer = csv.DictWriter(
+            handle,
+            fieldnames=["Device Name", "Block", "Label", "Slope", "Fix", "euid"],
+        )
+        writer.writeheader()
 
-    assert summary["reference_style"] == "#Layer1-PointStyle1411"
-    assert summary["parent_present"] == ["SE0X-LS-2"]
-    assert summary["parent_missing"] == ["SE0X-LS-4"]
-    assert summary["description_count"] >= 2
-    assert "<name>SE0X-LS-2 Sensor 2</name>" in updated_text
-    assert updated_text.count("#Layer1-PointStyle1411") >= 6
-    assert "#moved_B_North_kml_PhotoIcon116" in updated_text
-    assert "#BlockLabelStyle50Opaque" in updated_text
+    with pytest.raises(ET.ParseError):
+        update_kmz(kmz_path, tmp_path / "out.kmz", sensors_csv=sensors_csv)
 
 
 def test_normalize_container_names_strips_kml_suffixes() -> None:

@@ -6,7 +6,7 @@ import os
 import subprocess
 from pathlib import Path
 
-from shell_script_test_support import copy_executable
+from shell_script_test_support import copy_executable, write_executable
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -31,12 +31,10 @@ def test_upload_splat_buildctx_delegates_to_archive_helper(tmp_path: Path) -> No
     )
 
     delegate_log = tmp_path / "delegate.log"
-    helper_stub = scripts_dir / "upload_buildctx_from_archive.sh"
-    helper_stub.write_text(
+    write_executable(
+        scripts_dir / "upload_buildctx_from_archive.sh",
         '#!/bin/bash\nset -euo pipefail\nprintf \'%s\\n\' "$ARCHIVE_PATH" >"$DELEGATE_LOG"\n',
-        encoding="utf-8",
     )
-    helper_stub.chmod(0o755)
 
     env = os.environ.copy()
     env["DELEGATE_LOG"] = str(delegate_log)
@@ -89,7 +87,8 @@ def test_upload_buildctx_local_mode_uses_public_endpoint_for_internal_secret(
     aws_log = tmp_path / "aws.log"
     kubectl_log = tmp_path / "kubectl.log"
 
-    (bin_dir / "kubectl").write_text(
+    write_executable(
+        bin_dir / "kubectl",
         "#!/bin/bash\n"
         "set -euo pipefail\n"
         'printf \'%s\\n\' "$*" >>"$KUBECTL_LOG"\n'
@@ -98,19 +97,16 @@ def test_upload_buildctx_local_mode_uses_public_endpoint_for_internal_secret(
         "  *AWS_SECRET_ACCESS_KEY*) printf 'U0VDUkVU' ;;\n"
         "  *S3_ENDPOINT_URL*) printf 'aHR0cDovL3Jvb2stY2VwaC1yZ3ctbmF1dGlsdXNzMy5yb29r' ;;\n"
         "esac\n",
-        encoding="utf-8",
     )
-    (bin_dir / "kubectl").chmod(0o755)
 
-    (bin_dir / "aws").write_text(
+    write_executable(
+        bin_dir / "aws",
         "#!/bin/bash\n"
         "set -euo pipefail\n"
         'printf \'AWS_ACCESS_KEY_ID=%s\\n\' "${AWS_ACCESS_KEY_ID:-}" >"$AWS_LOG"\n'
         'printf \'AWS_SECRET_ACCESS_KEY=%s\\n\' "${AWS_SECRET_ACCESS_KEY:-}" >>"$AWS_LOG"\n'
         'printf \'%s\\n\' "$*" >>"$AWS_LOG"\n',
-        encoding="utf-8",
     )
-    (bin_dir / "aws").chmod(0o755)
 
     env = os.environ.copy()
     env.update(

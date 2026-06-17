@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from shell_script_test_support import run_shell
+from shell_script_test_support import run_shell, write_executable
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -33,12 +33,10 @@ def test_wait_for_k8s_job_completion_uses_repo_level_wait_helper(
     splat_scripts_dir.mkdir(parents=True)
     repo_scripts_dir.mkdir()
 
-    wait_job_helper = repo_scripts_dir / "wait_job.sh"
-    wait_job_helper.write_text(
+    write_executable(
+        repo_scripts_dir / "wait_job.sh",
         '#!/usr/bin/env bash\nset -euo pipefail\nprintf \'%s %s\\n\' "$1" "$2"\n',
-        encoding="utf-8",
     )
-    wait_job_helper.chmod(0o755)
 
     proc = run_shell(
         f"set -euo pipefail\nsource '{COMMON_SH}'\n"

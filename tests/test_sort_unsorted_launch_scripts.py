@@ -6,8 +6,8 @@ import os
 import subprocess
 from pathlib import Path
 
-from shell_script_test_support import write_executable
-from sort_unsorted_launch_support import build_env, read_lines, setup_sort_unsorted_repo
+from shell_script_test_support import read_lines, write_executable
+from sort_unsorted_launch_support import build_env, setup_sort_unsorted_repo
 
 
 def test_install_sort_unsorted_cronjob_uses_shared_render_apply_helper(

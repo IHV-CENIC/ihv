@@ -23,6 +23,11 @@ set -euo pipefail
 # This preserves the requested structured naming convention and keeps the raw `kubectl describe`
 # and `kubectl logs` outputs together with one metadata file for later debugging.
 
+script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+# shellcheck source=./failure_logging_path_common.sh
+source "${script_dir}/failure_logging_path_common.sh"
+
 usage() {
 	echo "Usage: $0 <job|pod|deployment|statefulset> <resource-name> [namespace] [--reason <text>] [--tail <lines>]" >&2
 	echo "Defaults: namespace=\${K8S_NAMESPACE:-ihv-cenic}, tail=2000, bucket=\${LOG_S3_BUCKET:-ihv-cenic}" >&2
@@ -34,18 +39,6 @@ require_cmd() {
 		echo "Missing required command: ${name}" >&2
 		return 1
 	fi
-}
-
-slugify_path_component() {
-	local raw="${1:-}"
-	raw="${raw//[^A-Za-z0-9._-]/-}"
-	raw="${raw#-}"
-	raw="${raw%-}"
-	if [[ -z "${raw}" ]]; then
-		printf 'unknown'
-		return 0
-	fi
-	printf '%s' "${raw}"
 }
 
 capture_command() {
@@ -77,7 +70,7 @@ EOF
 capture_pod_artifacts() {
 	local pod_name="$1"
 	local base_name
-	base_name="$(slugify_path_component "${pod_name}")"
+    base_name="$(failure_log_slugify_path_component "${pod_name}")"
 	capture_command "${bundle_dir}/${base_name}-describe.txt" \
 		kubectl -n "${namespace}" describe "pod/${pod_name}"
 	capture_command "${bundle_dir}/${base_name}-logs.txt" \
@@ -317,9 +310,9 @@ if [[ -z "${AWS_ACCESS_KEY_ID:-}" || -z "${AWS_SECRET_ACCESS_KEY:-}" ]]; then
 	echo "  Ensure kubectl is configured for namespace '${namespace}' or set AWS_ACCESS_KEY_ID/AWS_SECRET_ACCESS_KEY." >&2
 fi
 timestamp="$(date -u +%Y%m%dT%H%M%SZ)"
-safe_type="$(slugify_path_component "${resource_type}")"
-safe_namespace="$(slugify_path_component "${namespace}")"
-safe_name="$(slugify_path_component "${resource_name}")"
+safe_type="$(failure_log_slugify_path_component "${resource_type}")"
+safe_namespace="$(failure_log_slugify_path_component "${namespace}")"
+safe_name="$(failure_log_slugify_path_component "${resource_name}")"
 s3_uri="s3://${bucket}/${prefix}/${safe_type}/${safe_namespace}/${safe_name}/${timestamp}/"
 
 bundle_root="${LOG_CAPTURE_DIR:-}"

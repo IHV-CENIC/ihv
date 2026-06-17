@@ -6,7 +6,11 @@ import os
 import subprocess
 from pathlib import Path
 
-from shell_script_test_support import write_executable
+from shell_script_test_support import (
+    read_lines,
+    write_arg_logger_executable,
+    write_executable,
+)
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -20,10 +24,7 @@ def test_wrap_k8s_job_with_logging_targets_explicit_workload(tmp_path: Path) -> 
     helper_log = tmp_path / "helper.log"
     helper = tmp_path / "persist-helper.sh"
 
-    write_executable(
-        helper,
-        '#!/usr/bin/env bash\nset -euo pipefail\nprintf \'%s\\n\' "$*" >>"$HELPER_LOG"\n',
-    )
+    write_arg_logger_executable(helper, "HELPER_LOG")
 
     env = os.environ.copy()
     env.update(
@@ -46,7 +47,7 @@ def test_wrap_k8s_job_with_logging_targets_explicit_workload(tmp_path: Path) -> 
     )
 
     assert proc.returncode == 7
-    assert helper_log.read_text(encoding="utf-8").splitlines() == [
+    assert read_lines(helper_log) == [
         "statefulset demo-sts demo-ns "
         "--reason wrapped command failed with exit code 7 --tail 2000"
     ]
@@ -75,10 +76,7 @@ def test_wrap_k8s_job_with_logging_uses_current_job_when_available(
         "print(f'unhandled kubectl args: {args}', file=sys.stderr)\n"
         "raise SystemExit(1)\n",
     )
-    write_executable(
-        helper,
-        '#!/usr/bin/env bash\nset -euo pipefail\nprintf \'%s\\n\' "$*" >>"$HELPER_LOG"\n',
-    )
+    write_arg_logger_executable(helper, "HELPER_LOG")
 
     env = os.environ.copy()
     env.update(
@@ -100,7 +98,7 @@ def test_wrap_k8s_job_with_logging_uses_current_job_when_available(
     )
 
     assert proc.returncode == 9
-    assert helper_log.read_text(encoding="utf-8").splitlines() == [
+    assert read_lines(helper_log) == [
         "job demo-job demo-ns --reason wrapped command failed with exit code 9 --tail 2000"
     ]
 
@@ -113,10 +111,7 @@ def test_wrap_k8s_job_with_logging_ignores_removed_job_name_alias(
     helper_log = tmp_path / "helper.log"
     helper = tmp_path / "persist-helper.sh"
 
-    write_executable(
-        helper,
-        '#!/usr/bin/env bash\nset -euo pipefail\nprintf \'%s\\n\' "$*" >>"$HELPER_LOG"\n',
-    )
+    write_arg_logger_executable(helper, "HELPER_LOG")
 
     env = os.environ.copy()
     env.update(
@@ -139,6 +134,6 @@ def test_wrap_k8s_job_with_logging_ignores_removed_job_name_alias(
     )
 
     assert proc.returncode == 5
-    assert helper_log.read_text(encoding="utf-8").splitlines() == [
+    assert read_lines(helper_log) == [
         "pod demo-pod demo-ns --reason wrapped command failed with exit code 5 --tail 2000"
     ]

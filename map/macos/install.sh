@@ -47,9 +47,6 @@ MAP_POSTGIS_LOCAL_PORT=15432
 
 # Dagster report PVC access. The map-dagster-pvc rclone remote should point at:
 #   https://ihv-dagster-webdav.nrp-nautilus.io
-MAP_DAGSTER_PVC_WEBDAV_FORWARD_ENABLED=0
-MAP_DAGSTER_PVC_WEBDAV_LOCAL_PORT=18080
-MAP_DAGSTER_PVC_WEBDAV_SERVICE=ihv-dagster-webdav
 MAP_DAGSTER_REPORTS_MOUNT_ENABLED=1
 MAP_DAGSTER_REPORTS_REMOTE=map-dagster-pvc:map-ingestion/reports
 MAP_DAGSTER_REPORTS_MOUNT_POINT=${HOME}/mnt/map-dagster-reports
@@ -64,21 +61,10 @@ else
     echo "Existing env file found: ${env_file} (not modified)"
 fi
 
-if ! grep -q '^MAP_DAGSTER_PVC_WEBDAV_FORWARD_ENABLED=' "${env_file}"; then
+if ! grep -q '^MAP_DAGSTER_REPORTS_MOUNT_ENABLED=' "${env_file}"; then
     {
         printf '\n'
-        printf '# Set to 1 only when using the legacy local WebDAV port-forward fallback.\n'
-        printf 'MAP_DAGSTER_PVC_WEBDAV_FORWARD_ENABLED=0\n'
-    } >>"${env_file}"
-    echo "Added MAP_DAGSTER_PVC_WEBDAV_FORWARD_ENABLED to ${env_file}"
-fi
-
-if ! grep -q '^MAP_DAGSTER_PVC_WEBDAV_LOCAL_PORT=' "${env_file}"; then
-    {
-        printf '\n'
-        printf '# Legacy local WebDAV fallback; normal reports access uses ihv-dagster-webdav.\n'
-        printf 'MAP_DAGSTER_PVC_WEBDAV_LOCAL_PORT=18080\n'
-        printf 'MAP_DAGSTER_PVC_WEBDAV_SERVICE=ihv-dagster-webdav\n'
+        printf '# Dagster reports access through the persistent ihv-dagster-webdav endpoint.\n'
         printf 'MAP_DAGSTER_REPORTS_MOUNT_ENABLED=1\n'
         printf 'MAP_DAGSTER_REPORTS_REMOTE=map-dagster-pvc:map-ingestion/reports\n'
         printf 'MAP_DAGSTER_REPORTS_MOUNT_POINT=${HOME}/mnt/map-dagster-reports\n'

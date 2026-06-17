@@ -29,6 +29,7 @@ A reusable wrapper script that:
 
 Generates and optionally applies the `k8s-failure-logging-scripts` ConfigMap containing:
 
+- `failure_logging_path_common.sh` - Shared failure-log path helper functions
 - `persist_k8s_failure_logs.sh` - Main script for capturing and uploading failure diagnostics
 - `job_failure_logging_common.sh` - Shared helper functions
 - `wrap_k8s_job_with_logging.sh` - Wrapper entrypoint used directly by CronJobs

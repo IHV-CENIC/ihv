@@ -40,6 +40,7 @@ while [[ $# -gt 0 ]]; do
 done
 
 scripts=(
+    "${REPO_ROOT}/scripts/failure_logging_path_common.sh"
     "${REPO_ROOT}/scripts/persist_k8s_failure_logs.sh"
     "${REPO_ROOT}/scripts/persist_k8s_failure_logs.py"
     "${REPO_ROOT}/scripts/job_failure_logging_common.sh"
@@ -83,7 +84,11 @@ for script_path in "${scripts[@]}"; do
     key="$(basename "${script_path}")"
     printf '\n  %s: |\n' "${key}" >>"${configmap_yaml}"
     while IFS= read -r line || [[ -n "${line}" ]]; do
-        printf '    %s\n' "${line}" >>"${configmap_yaml}"
+        if [[ -n "${line}" ]]; then
+            printf '    %s\n' "${line}" >>"${configmap_yaml}"
+        else
+            printf '\n' >>"${configmap_yaml}"
+        fi
     done <"${script_path}"
 done
 

@@ -24,10 +24,7 @@ except ModuleNotFoundError:  # Direct execution from scripts/dev.
 
 bootstrap_repo_root()
 
-from scripts.dev.gitlab_registry_v2_probe_helpers import (  # noqa: E402
-    build_manifest_url,
-    parse_www_authenticate,
-)
+import scripts.dev.gitlab_registry_v2_probe_helpers as registry_probe_helpers  # noqa: E402
 
 
 class RegistryAuthOutcome(str, Enum):
@@ -52,7 +49,7 @@ def classify_registry_401(header: str | None) -> RegistryAuthOutcome:
         The normalized auth outcome used by the CLI summary.
     """
 
-    params = parse_www_authenticate(header)
+    params = registry_probe_helpers.parse_www_authenticate(header)
     if (
         params.get("scheme", "").lower() == "bearer"
         and "jwt/auth" in params.get("realm", "")
@@ -253,14 +250,18 @@ def main(argv: list[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
 
-    manifest_url = build_manifest_url(args.registry_host, args.registry_repo, args.tag)
+    manifest_url = registry_probe_helpers.build_manifest_url(
+        args.registry_host,
+        args.registry_repo,
+        args.tag,
+    )
     status, www_authenticate = probe_registry_challenge(manifest_url)
     print(f"V2_STATUS {status}")
 
     challenge = classify_registry_401(www_authenticate)
     print(f"V2_CLASSIFICATION {challenge.value}")
     if www_authenticate:
-        params = parse_www_authenticate(www_authenticate)
+        params = registry_probe_helpers.parse_www_authenticate(www_authenticate)
         print(f"V2_WWW_AUTHENTICATE {www_authenticate}")
         if challenge == RegistryAuthOutcome.BEARER_CHALLENGE:
             print(

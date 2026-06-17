@@ -2,6 +2,141 @@
 
 ## Unreleased
 
+- **Split MCP retrieval filter ownership**: Moved child-chunk Qdrant filter construction out of
+  `RetrievalRuntime` and into a direct `retrieval_filters` helper.
+
+- **Clean up MCP retrieval reranking helpers**: Moved embedding-based rerank scoring out of
+  `RetrievalRuntime` and into a typed `retrieval_support` helper.
+
+- **Clean up MCP retrieval ranking helpers**: Moved vector/keyword score fusion and parent
+  deduplication out of `RetrievalRuntime` and into direct `retrieval_support` helpers.
+
+- **Split MCP indexer CLI runner ownership**: Moved indexer CLI dispatch into
+  `ihv.indexer_cli_runner` and removed the script-local framework shim.
+
+- **Split MCP script bootstrap ownership**: Moved repo-root and `mcp/src` path setup into
+  `mcp_script_bootstrap.py` so non-indexer MCP scripts no longer import generic bootstrap
+  helpers through the indexer CLI framework.
+
+- **Split MCP indexer CLI parser ownership**: Moved shared indexer parser specs, common flag
+  builders, and max-file normalization into `ihv.indexer_cli_parser`, leaving the script CLI
+  framework focused on path setup and run dispatch.
+
+- **Split MCP indexer CLI summary ownership**: Moved shared indexer summary rendering into
+  `ihv.indexer_cli_summary`, leaving the script CLI framework focused on parser setup and run
+  dispatch.
+
+- **Clean up MCP tool response builders**: Moved MCP search and fetch text-envelope assembly
+  into shared result-formatting helpers so server tool closures only call retrieval and return
+  named response builders.
+
+- **Clean up MCP test owner imports**: Repointed MCP runtime and video-indexer tests to import
+  Qdrant helper and payload request objects from their direct owner modules.
+
+- **Split MCP Qdrant payload ownership**: Moved payload request objects and builders into
+  `qdrant_payloads.py` so `qdrant_helpers.py` only owns client and embedded-upsert behavior.
+
+- **Clean up MCP indexing runtime helper setup**: Replaced the shared indexing context builder
+  and per-file loop keyword bundles with `IndexingContextRequest` and `IndexingLoopRequest`.
+
+- **Clean up MCP video payload setup**: Replaced the video payload factory's source URL
+  keyword bundle with a `VideoPayloadFactoryRequest` used by the video indexer.
+
+- **Clean up MCP image payload setup**: Replaced the image payload factory's URL, dimensions,
+  and format keyword bundle with an `ImagePayloadFactoryRequest` used by the image indexer.
+
+- **Clean up MCP base chunk payloads**: Replaced the shared chunk payload helper's chunk,
+  document type, path override, and extra-field keyword bundle with a `ChunkPayloadRequest`
+  used by Qdrant payload factories.
+
+- **Clean up MCP paper payload setup**: Replaced the paper payload factory's hierarchy, token
+  target, and parent-resolution keyword bundle with a `PaperPayloadFactoryRequest` used by the
+  paper indexer.
+
+- **Clean up MCP Qdrant embedded upserts**: Replaced the shared Qdrant embedded-upsert helper's
+  client, collection, chunks, embedder, batch size, payload builder, document ID, and state
+  keyword bundle with a `QdrantEmbeddedUpsertRequest`.
+
+- **Clean up MCP processed chunk upserts**: Replaced the shared processed-chunk upsert helper's
+  context, collection, chunks, payload builder, document ID, state-field, and Qdrant-state
+  keyword bundle with a `ProcessedChunkUpsertRequest` used by typed indexers.
+
+- **Clean up MCP indexing runtime setup**: Replaced the shared indexing runtime helper's state,
+  Qdrant, discovery, skip-limit, and processor keyword bundle with an `IndexingRunRequest`
+  used by typed indexer entrypoints.
+
+- **Clean up MCP indexer CLI run setup**: Replaced the shared indexer CLI run helper's parser,
+  callback, and summary keyword bundle with an `IndexerCliRunSpec` used by the code, image,
+  paper, and video indexer CLIs.
+
+- **Clean up MCP indexer CLI parser setup**: Replaced the shared indexer parser helper's long
+  keyword bundle with an `IndexerCommandParserSpec` used by the code, image, paper, and video
+  indexer CLIs.
+
+- **Clean up MCP typed indexer entrypoints**: Replaced the shared discovery-driven indexer
+  helper's long keyword bundle with a typed request object used by the code, image, paper, and
+  video indexers.
+
+- **Clean up MCP HTTP route helpers**: Inlined the one-use auth/parse wrapper into the HTTP
+  request handler and moved search/fetch JSON response assembly into direct helpers with
+  focused coverage.
+
+- **Clean up GitLab registry probe helper surfaces**: Repointed registry probe and diagnosis
+  CLIs to the registry helper module instead of importing pure helpers through CLI namespaces,
+  and moved helper tests to the direct owner.
+
+- **Consolidate Kubernetes image-build shell helpers**: Moved repeated command checks plus
+  image tag and Kubernetes Job name sanitizers into a shared image-build shell helper used by
+  the map Dagster, MCP, restart-tools build, and restart manifest apply scripts.
+
+- **Consolidate failure-log path slugging**: Moved duplicated shell S3 path-component
+  slugification into a shared failure-log helper, packaged it with the generated Kubernetes
+  ConfigMap, and covered unsafe rclone path components.
+
+- **Consolidate shell-test log line reads**: Moved log-file `splitlines` reads into shared
+  shell-script test support and reused the helper across shell, Kubernetes, splat,
+  storage-wrapper, and failure-logging regressions.
+
+- **Consolidate failure-log S3 test harnesses**: Added a shared fake S3 failure-log harness for
+  shell regression tests and reused it across job, deployment, and statefulset persistence
+  coverage while leaving scenario-specific kubectl responses local.
+
+- **Consolidate shell-test executable stubs**: Reused the shared shell-script test helpers for
+  remaining hand-written executable setup in common shell, splat wait-mode, Nerfstudio
+  standalone asset, and build-context upload regressions.
+
+- **Clean up MCP video indexer helper aliasing**: Repointed video indexing to
+  direct video-extraction helper imports instead of the uppercase module alias
+  and added focused coverage for the helper handoff.
+
+- **Consolidate sort-unsorted trigger kubectl fakes**: Moved the repeated manual trigger
+  kubectl command double into shared sort-unsorted launcher test support with explicit success,
+  manifest-capture, and configmap-failure modes.
+
+- **Consolidate sort-unsorted trigger test setup**: Added a shared manual trigger harness for
+  the sort-unsorted shell launcher regressions, centralizing temp repo setup, log/bin paths,
+  fixed trigger timestamp, and trigger PATH environment wiring.
+
+- **Consolidate shell-test argv loggers**: Added a shared shell-script test helper for fake
+  commands that only append their argv to a log file, replacing repeated kubectl, rclone, and
+  wrapper helper command doubles.
+
+- **Consolidate failure-log test S3 fakes**: Moved the repeated fake `aws s3 cp --recursive`
+  executable into the shared shell-script test support and reused it across Kubernetes
+  failure-log persistence regressions.
+
+- **Remove retired map WebDAV port-forward fallback**: Simplified the macOS map LaunchAgent so
+  report access uses only the rclone mount pointed at the persistent `ihv-dagster-webdav`
+  endpoint, removing the `MAP_DAGSTER_PVC_WEBDAV_*` local tunnel option from scripts and docs.
+
+- **Simplify MCP HTTP request parsing**: Removed the generic field-alias parser from
+  `mcp_server_http.py` so `/search` and `/fetch` read only canonical `query`, `top_k`, and `id`
+  request fields.
+
+- **Remove KMZ malformed-text normalization fallback**: Deleted the regex-based placemark
+  normalizer and require `normalize_ihv_kmz.py` to parse sanitized XML, matching the
+  sensor-sheet KMZ parser's explicit malformed-KML failure behavior.
+
 - **Simplify MCP retrieval querying**: Removed the private unfiltered Qdrant retry path from
   MCP vector search so hierarchical retrieval now performs one scoped query and returns empty
   results on query failure instead of broadening the search.

@@ -38,15 +38,7 @@ from scripts.dev.registry_secret_helpers import (  # noqa: E402
     extract_registry_credentials,
     load_secret,
 )
-from scripts.dev.gitlab_registry_v2_probe_helpers import (  # noqa: E402
-    build_manifest_url,
-    build_basic_auth_header,
-    build_parser,
-    build_token_url,
-    collect_blob_digests,
-    filter_trace_lines,
-    parse_www_authenticate,
-)
+import scripts.dev.gitlab_registry_v2_probe_helpers as registry_probe_helpers  # noqa: E402
 
 run_text_command = load_run_text_command()
 
@@ -57,7 +49,7 @@ def parse_args() -> argparse.Namespace:
     Returns:
         The populated argparse namespace for the probe command.
     """
-    return build_parser().parse_args()
+    return registry_probe_helpers.build_parser().parse_args()
 
 
 def fetch_registry_token(manifest_url: str, username: str, password: str) -> tuple[str, str]:
@@ -79,16 +71,25 @@ def fetch_registry_token(manifest_url: str, username: str, password: str) -> tup
         if exc.code != 401:
             raise RuntimeError(f"Expected 401 challenge, got {exc.code}") from exc
         challenge_header = exc.headers.get("WWW-Authenticate")
-        params = parse_www_authenticate(challenge_header)
+        params = registry_probe_helpers.parse_www_authenticate(challenge_header)
         realm = params.get("realm")
         scope = params.get("scope")
         if not challenge_header or not realm or not scope:
             raise RuntimeError(f"Unparseable registry auth challenge: {challenge_header}")
 
-        token_url = build_token_url(realm, params.get("service", ""), scope)
+        token_url = registry_probe_helpers.build_token_url(
+            realm,
+            params.get("service", ""),
+            scope,
+        )
         token_request = urllib.request.Request(
             token_url,
-            headers={"Authorization": build_basic_auth_header(username, password)},
+            headers={
+                "Authorization": registry_probe_helpers.build_basic_auth_header(
+                    username,
+                    password,
+                )
+            },
         )
         with urllib.request.urlopen(token_request, timeout=30) as response:
             payload = cast(dict[str, Any], json.loads(response.read().decode()))
@@ -146,7 +147,7 @@ def fetch_blob_trace(blob_url: str, token: str) -> list[str]:
         ],
         check=True,
     )
-    return filter_trace_lines(result.stdout)
+    return registry_probe_helpers.filter_trace_lines(result.stdout)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -160,7 +161,11 @@ def main(argv: list[str] | None = None) -> int:
     """
 
     args = parse_args() if argv is None else parse_args_from(argv)
-    manifest_url = build_manifest_url(args.registry_host, args.registry_repo, args.tag)
+    manifest_url = registry_probe_helpers.build_manifest_url(
+        args.registry_host,
+        args.registry_repo,
+        args.tag,
+    )
 
     try:
         secret = load_secret(run_text_command, args.secret_namespace, args.secret_name)
@@ -181,7 +186,7 @@ def main(argv: list[str] | None = None) -> int:
         return exc.returncode
 
     print(f"CHALLENGE {challenge_header}")
-    challenge = parse_www_authenticate(challenge_header)
+    challenge = registry_probe_helpers.parse_www_authenticate(challenge_header)
     if challenge.get("realm"):
         print(f"REALM {challenge['realm']}")
     if challenge.get("service"):
@@ -197,7 +202,10 @@ def main(argv: list[str] | None = None) -> int:
         headers.get("Content-Type"),
     )
 
-    for digest in collect_blob_digests(manifest, args.layer_limit):
+    for digest in registry_probe_helpers.collect_blob_digests(
+        manifest,
+        args.layer_limit,
+    ):
         blob_url = f"https://{args.registry_host}/v2/{args.registry_repo}/blobs/{digest}"
         print(f"BLOB_HEAD {digest}")
         for line in fetch_blob_trace(blob_url, token)[:8]:
@@ -215,7 +223,7 @@ def parse_args_from(argv: list[str]) -> argparse.Namespace:
     Returns:
         Parsed namespace for tests or programmatic invocation.
     """
-    return build_parser().parse_args(argv)
+    return registry_probe_helpers.build_parser().parse_args(argv)
 
 
 if __name__ == "__main__":

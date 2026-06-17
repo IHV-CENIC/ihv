@@ -6,7 +6,12 @@ import os
 import subprocess
 from pathlib import Path
 
-from shell_script_test_support import run_shell, write_executable
+from shell_script_test_support import (
+    read_lines,
+    run_shell,
+    write_arg_logger_executable,
+    write_executable,
+)
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -98,7 +103,7 @@ def test_verify_run_checks_only_current_bounded_name(tmp_path: Path) -> None:
     )
 
     assert proc.returncode == 0, proc.stderr
-    log_lines = kubectl_log.read_text(encoding="utf-8").splitlines()
+    log_lines = read_lines(kubectl_log)
     current_probe = f"-n {namespace} get job/{current_job}"
     historical_probe = f"-n {namespace} get job/{historical_job}"
     assert log_lines.count(current_probe) == 1
@@ -117,18 +122,7 @@ def test_cleanup_scene_deletes_only_bounded_job_names(tmp_path: Path) -> None:
     fake_bin.mkdir()
     kubectl_log = tmp_path / "kubectl.log"
 
-    write_executable(
-        fake_bin / "kubectl",
-        "#!/usr/bin/env python3\n"
-        "import os\n"
-        "import sys\n"
-        "from pathlib import Path\n"
-        "args = sys.argv[1:]\n"
-        "Path(os.environ['KUBECTL_LOG']).open('a', encoding='utf-8').write(\n"
-        "    ' '.join(args) + '\\n'\n"
-        ")\n"
-        "raise SystemExit(0)\n",
-    )
+    write_arg_logger_executable(fake_bin / "kubectl", "KUBECTL_LOG")
 
     env = os.environ.copy()
     env.update(
@@ -149,7 +143,7 @@ def test_cleanup_scene_deletes_only_bounded_job_names(tmp_path: Path) -> None:
     )
 
     assert proc.returncode == 0, proc.stderr
-    log_lines = kubectl_log.read_text(encoding="utf-8").splitlines()
+    log_lines = read_lines(kubectl_log)
     expected_deletes = [
         f"-n {namespace} delete job {job_name} --ignore-not-found" for job_name in current_jobs
     ]

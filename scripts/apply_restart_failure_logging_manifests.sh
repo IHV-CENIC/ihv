@@ -20,6 +20,9 @@ set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="$(cd "${here}/.." && pwd)"
 
+# shellcheck source=./k8s_image_build_common.sh
+source "${root}/scripts/k8s_image_build_common.sh"
+
 : "${K8S_NAMESPACE:=ihv-cenic}"
 : "${REGISTRY_REPO:=gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv}"
 : "${IMAGE_NAME:=ihv-k8s-restart-tools}"
@@ -37,30 +40,13 @@ manifest_paths=(
 	"mcp/k8s/mcp-gpu.yaml"
 )
 
-require_cmd() {
-	local name="$1"
-	if ! command -v "${name}" >/dev/null 2>&1; then
-		echo "Missing required command: ${name}" >&2
-		exit 2
-	fi
-}
-
-sanitize_tag() {
-	local raw="$1"
-	raw="${raw//\//-}"
-	raw="${raw//:/-}"
-	raw="${raw//@/-}"
-	raw="${raw// /-}"
-	printf '%s\n' "${raw}" | tr -cd 'A-Za-z0-9_.-'
-}
-
 resolve_restart_tools_image() {
 	if [[ -n "${RESTART_TOOLS_IMAGE:-}" ]]; then
 		printf '%s\n' "${RESTART_TOOLS_IMAGE}"
 		return 0
 	fi
 	if [[ -n "${TAG:-}" ]]; then
-		printf '%s\n' "${REGISTRY_REPO}/${IMAGE_NAME}:$(sanitize_tag "${TAG}")"
+		printf '%s\n' "${REGISTRY_REPO}/${IMAGE_NAME}:$(k8s_image_sanitize_tag "${TAG}")"
 		return 0
 	fi
 	printf '\n'
@@ -94,8 +80,8 @@ restart_tools_image="$(resolve_restart_tools_image)"
 tmpdir="$(mktemp -d)"
 trap 'rm -rf "${tmpdir}"' EXIT
 
-require_cmd kubectl
-require_cmd python3
+k8s_image_require_cmd kubectl
+k8s_image_require_cmd python3
 [[ -f "${VALIDATION_RBAC_MANIFEST_PATH}" ]] || {
 	echo "Missing validation RBAC manifest: ${VALIDATION_RBAC_MANIFEST_PATH}" >&2
 	exit 2

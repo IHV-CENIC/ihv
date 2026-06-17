@@ -16,6 +16,21 @@ metadata:
   name: k8s-failure-logging-scripts
   namespace: ihv-cenic
 data:
+
+  failure_logging_path_common.sh: |
+    #!/bin/sh
+
+    # Shared path helpers for failure-log bundle writers.
+
+    failure_log_slugify_path_component() {
+        value="$(printf '%s' "${1:-}" | tr -c 'A-Za-z0-9._-' '-' | sed 's/^-*//; s/-*$//')"
+        if [ -z "${value}" ]; then
+            printf 'unknown'
+            return 0
+        fi
+        printf '%s' "${value}"
+    }
+
   persist_k8s_failure_logs.sh: |
     #!/usr/bin/env bash
     set -euo pipefail
@@ -42,6 +57,11 @@ data:
     # This preserves the requested structured naming convention and keeps the raw `kubectl describe`
     # and `kubectl logs` outputs together with one metadata file for later debugging.
 
+    script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+    # shellcheck source=./failure_logging_path_common.sh
+    source "${script_dir}/failure_logging_path_common.sh"
+
     usage() {
     	echo "Usage: $0 <job|pod|deployment|statefulset> <resource-name> [namespace] [--reason <text>] [--tail <lines>]" >&2
     	echo "Defaults: namespace=\${K8S_NAMESPACE:-ihv-cenic}, tail=2000, bucket=\${LOG_S3_BUCKET:-ihv-cenic}" >&2
@@ -53,18 +73,6 @@ data:
     		echo "Missing required command: ${name}" >&2
     		return 1
     	fi
-    }
-
-    slugify_path_component() {
-    	local raw="${1:-}"
-    	raw="${raw//[^A-Za-z0-9._-]/-}"
-    	raw="${raw#-}"
-    	raw="${raw%-}"
-    	if [[ -z "${raw}" ]]; then
-    		printf 'unknown'
-    		return 0
-    	fi
-    	printf '%s' "${raw}"
     }
 
     capture_command() {
@@ -96,7 +104,7 @@ data:
     capture_pod_artifacts() {
     	local pod_name="$1"
     	local base_name
-    	base_name="$(slugify_path_component "${pod_name}")"
+        base_name="$(failure_log_slugify_path_component "${pod_name}")"
     	capture_command "${bundle_dir}/${base_name}-describe.txt" \
     		kubectl -n "${namespace}" describe "pod/${pod_name}"
     	capture_command "${bundle_dir}/${base_name}-logs.txt" \
@@ -336,9 +344,9 @@ data:
     	echo "  Ensure kubectl is configured for namespace '${namespace}' or set AWS_ACCESS_KEY_ID/AWS_SECRET_ACCESS_KEY." >&2
     fi
     timestamp="$(date -u +%Y%m%dT%H%M%SZ)"
-    safe_type="$(slugify_path_component "${resource_type}")"
-    safe_namespace="$(slugify_path_component "${namespace}")"
-    safe_name="$(slugify_path_component "${resource_name}")"
+    safe_type="$(failure_log_slugify_path_component "${resource_type}")"
+    safe_namespace="$(failure_log_slugify_path_component "${namespace}")"
+    safe_name="$(failure_log_slugify_path_component "${resource_name}")"
     s3_uri="s3://${bucket}/${prefix}/${safe_type}/${safe_namespace}/${safe_name}/${timestamp}/"
 
     bundle_root="${LOG_CAPTURE_DIR:-}"
@@ -405,7 +413,9 @@ data:
     def slugify_path_component(raw: str) -> str:
         """Return a filesystem-safe path component."""
 
-        cleaned = [character if character.isalnum() or character in "._-" else "-" for character in raw]
+        cleaned = [
+            character if character.isalnum() or character in "._-" else "-" for character in raw
+        ]
         value = "".join(cleaned).strip("-")
         return value or "unknown"
 
@@ -436,13 +446,26 @@ data:
         def from_environment(cls) -> "KubernetesClient":
             """Build a client from the pod service account environment."""
 
-            token = Path("/var/run/secrets/kubernetes.io/serviceaccount/token").read_text(encoding="utf-8").strip()
-            context = ssl.create_default_context(cafile="/var/run/secrets/kubernetes.io/serviceaccount/ca.crt")
+            token = (
+                Path("/var/run/secrets/kubernetes.io/serviceaccount/token")
+                .read_text(encoding="utf-8")
+                .strip()
+            )
+            context = ssl.create_default_context(
+                cafile="/var/run/secrets/kubernetes.io/serviceaccount/ca.crt"
+            )
             host = os.environ.get("KUBERNETES_SERVICE_HOST", "kubernetes.default.svc")
             port = os.environ.get("KUBERNETES_SERVICE_PORT_HTTPS", "443")
             return cls(base_url=f"https://{host}:{port}", token=token, context=context)
 
-        def request(self, path: str, *, query: dict[str, str] | None = None, response_json: bool = True, accept_header: str | None = None) -> Any:
+        def request(
+            self,
+            path: str,
+            *,
+            query: dict[str, str] | None = None,
+            response_json: bool = True,
+            accept_header: str | None = None,
+        ) -> Any:
             """Perform one authenticated GET request against the Kubernetes API."""
 
             query_string = ""
@@ -499,9 +522,7 @@ data:
             date_stamp = timestamp.strftime("%Y%m%d")
             payload_hash = hashlib.sha256(payload).hexdigest()
             canonical_headers = (
-                f"host:{host}\n"
-                f"x-amz-content-sha256:{payload_hash}\n"
-                f"x-amz-date:{amz_date}\n"
+                f"host:{host}\nx-amz-content-sha256:{payload_hash}\nx-amz-date:{amz_date}\n"
             )
             signed_headers = "host;x-amz-content-sha256;x-amz-date"
             canonical_request = "\n".join(
@@ -551,7 +572,11 @@ data:
         def _signing_key(self, date_stamp: str) -> bytes:
             """Return the derived SigV4 signing key."""
 
-            key_date = hmac.new(("AWS4" + self.secret_access_key).encode("utf-8"), date_stamp.encode("utf-8"), hashlib.sha256).digest()
+            key_date = hmac.new(
+                ("AWS4" + self.secret_access_key).encode("utf-8"),
+                date_stamp.encode("utf-8"),
+                hashlib.sha256,
+            ).digest()
             key_region = hmac.new(key_date, self.region.encode("utf-8"), hashlib.sha256).digest()
             key_service = hmac.new(key_region, b"s3", hashlib.sha256).digest()
             return hmac.new(key_service, b"aws4_request", hashlib.sha256).digest()
@@ -567,17 +592,29 @@ data:
     def pod_names_from_list(payload: dict[str, Any]) -> list[str]:
         """Return the pod names from a Kubernetes list payload."""
 
-        return [item.get("metadata", {}).get("name", "") for item in payload.get("items", []) if item.get("metadata", {}).get("name")]
+        return [
+            item.get("metadata", {}).get("name", "")
+            for item in payload.get("items", [])
+            if item.get("metadata", {}).get("name")
+        ]
 
 
-    def capture_pod_logs(client: KubernetesClient, bundle_dir: Path, namespace: str, pod_payload: dict[str, Any], tail_lines: int) -> None:
+    def capture_pod_logs(
+        client: KubernetesClient,
+        bundle_dir: Path,
+        namespace: str,
+        pod_payload: dict[str, Any],
+        tail_lines: int,
+    ) -> None:
         """Capture current and previous logs for every container in one pod."""
 
         pod_name = pod_payload.get("metadata", {}).get("name", "unknown-pod")
         write_json(bundle_dir / f"{slugify_path_component(pod_name)}-pod.json", pod_payload)
         for container in pod_payload.get("spec", {}).get("containers", []):
             container_name = container.get("name", "container")
-            base_name = f"{slugify_path_component(pod_name)}-{slugify_path_component(container_name)}"
+            base_name = (
+                f"{slugify_path_component(pod_name)}-{slugify_path_component(container_name)}"
+            )
             for previous, suffix in ((False, "logs"), (True, "previous-logs")):
                 params = {
                     "container": container_name,
@@ -598,7 +635,13 @@ data:
                 write_text(bundle_dir / f"{base_name}-{suffix}.txt", content)
 
 
-    def capture_job_bundle(client: KubernetesClient, bundle_dir: Path, namespace: str, resource_name: str, tail_lines: int) -> None:
+    def capture_job_bundle(
+        client: KubernetesClient,
+        bundle_dir: Path,
+        namespace: str,
+        resource_name: str,
+        tail_lines: int,
+    ) -> None:
         """Capture API JSON and pod logs for one Job."""
 
         job_payload = client.request(f"/apis/batch/v1/namespaces/{namespace}/jobs/{resource_name}")
@@ -613,7 +656,13 @@ data:
             capture_pod_logs(client, bundle_dir, namespace, pod_payload, tail_lines)
 
 
-    def capture_pod_bundle(client: KubernetesClient, bundle_dir: Path, namespace: str, resource_name: str, tail_lines: int) -> None:
+    def capture_pod_bundle(
+        client: KubernetesClient,
+        bundle_dir: Path,
+        namespace: str,
+        resource_name: str,
+        tail_lines: int,
+    ) -> None:
         """Capture API JSON and logs for one pod."""
 
         pod_payload = client.request(f"/api/v1/namespaces/{namespace}/pods/{resource_name}")
@@ -632,13 +681,21 @@ data:
     ) -> None:
         """Capture a deployment or statefulset JSON plus matching pods and dependents."""
 
-        payload = client.request(f"/apis/apps/v1/namespaces/{namespace}/{resource_type}s/{resource_name}")
+        payload = client.request(
+            f"/apis/apps/v1/namespaces/{namespace}/{resource_type}s/{resource_name}"
+        )
         write_json(bundle_dir / f"{resource_type}.json", payload)
         selector = selector_from_match_labels(payload)
         if selector:
-            related_payload = client.request(f"/apis/apps/v1/namespaces/{namespace}/{related_path}", query={"labelSelector": selector})
+            related_payload = client.request(
+                f"/apis/apps/v1/namespaces/{namespace}/{related_path}",
+                query={"labelSelector": selector},
+            )
             write_json(bundle_dir / related_output, related_payload)
-            pods_payload = client.request(f"/api/v1/namespaces/{namespace}/pods", query={"labelSelector": selector})
+            pods_payload = client.request(
+                f"/api/v1/namespaces/{namespace}/pods",
+                query={"labelSelector": selector},
+            )
             write_json(bundle_dir / "pods.json", pods_payload)
             for pod_name in pod_names_from_list(pods_payload):
                 pod_payload = client.request(f"/api/v1/namespaces/{namespace}/pods/{pod_name}")
@@ -651,7 +708,11 @@ data:
         parser = argparse.ArgumentParser()
         parser.add_argument("resource_type", choices=["job", "pod", "deployment", "statefulset"])
         parser.add_argument("resource_name")
-        parser.add_argument("namespace", nargs="?", default=os.environ.get("K8S_NAMESPACE", "ihv-cenic"))
+        parser.add_argument(
+            "namespace",
+            nargs="?",
+            default=os.environ.get("K8S_NAMESPACE", "ihv-cenic"),
+        )
         parser.add_argument("--reason", default="unknown")
         parser.add_argument("--tail", type=int, default=2000)
         parser.add_argument("--include-dir")
@@ -662,11 +723,19 @@ data:
         """Capture Kubernetes diagnostics and upload the resulting bundle to S3."""
 
         args = parse_args()
-        bundle_dir = Path(args.include_dir) if args.include_dir else Path(tempfile.mkdtemp(prefix="ihv-k8s-failure-logs."))
+        bundle_dir = (
+            Path(args.include_dir)
+            if args.include_dir
+            else Path(tempfile.mkdtemp(prefix="ihv-k8s-failure-logs."))
+        )
         timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
         bucket = os.environ.get("LOG_S3_BUCKET", "ihv-cenic")
         prefix = os.environ.get("LOG_S3_PREFIX", "_logs")
-        endpoint_url = os.environ.get("LOG_S3_ENDPOINT_URL") or os.environ.get("S3_ENDPOINT_URL") or DEFAULT_ENDPOINT
+        endpoint_url = (
+            os.environ.get("LOG_S3_ENDPOINT_URL")
+            or os.environ.get("S3_ENDPOINT_URL")
+            or DEFAULT_ENDPOINT
+        )
         access_key_id = os.environ.get("AWS_ACCESS_KEY_ID", "")
         secret_access_key = os.environ.get("AWS_SECRET_ACCESS_KEY", "")
         write_text(
@@ -983,11 +1052,7 @@ data:
             or "ihv-cenic"
         )
         resource_type = os.environ.get("RESOURCE_TYPE") or "pod"
-        resource_name = (
-            os.environ.get("RESOURCE_NAME")
-            or os.environ.get("POD_NAME")
-            or "unknown"
-        )
+        resource_name = os.environ.get("RESOURCE_NAME") or os.environ.get("POD_NAME") or "unknown"
         return resource_type, resource_name, namespace
 
 
@@ -1105,14 +1170,10 @@ data:
     	echo "Usage: $0 <command> [args...]" >&2
     }
 
-    slugify_path_component() {
-    	value="$(printf '%s' "${1:-}" | tr -c 'A-Za-z0-9._-' '-' | sed 's/^-*//; s/-*$//')"
-    	if [ -z "${value}" ]; then
-    		printf 'unknown'
-    		return 0
-    	fi
-    	printf '%s' "${value}"
-    }
+    script_dir="$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)"
+
+    # shellcheck source=./failure_logging_path_common.sh
+    . "${script_dir}/failure_logging_path_common.sh"
 
     write_metadata() {
     	metadata_path="$1"
@@ -1214,9 +1275,9 @@ data:
     bucket="${LOG_S3_BUCKET:-ihv-cenic}"
     prefix="$(printf '%s' "${LOG_S3_PREFIX:-_logs}" | sed 's#^/*##; s#/*$##')"
     timestamp="$(date -u +%Y%m%dT%H%M%SZ)"
-    resource_type_slug="$(slugify_path_component "${resource_type}")"
-    namespace_slug="$(slugify_path_component "${namespace}")"
-    resource_name_slug="$(slugify_path_component "${resource_name}")"
+    resource_type_slug="$(failure_log_slugify_path_component "${resource_type}")"
+    namespace_slug="$(failure_log_slugify_path_component "${namespace}")"
+    resource_name_slug="$(failure_log_slugify_path_component "${resource_name}")"
     bundle_parent="${LOG_CAPTURE_DIR:-${TMPDIR:-/tmp}}"
     bundle_dir="$(mktemp -d "${bundle_parent%/}/ihv-rclone-failure.XXXXXX")"
     exit_code=0

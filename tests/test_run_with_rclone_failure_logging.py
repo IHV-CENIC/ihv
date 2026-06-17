@@ -6,7 +6,7 @@ import os
 import subprocess
 from pathlib import Path
 
-from shell_script_test_support import write_executable
+from shell_script_test_support import read_lines, write_arg_logger_executable
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -20,10 +20,7 @@ def test_rclone_wrapper_uploads_bundle_on_failure(tmp_path: Path) -> None:
     fake_bin.mkdir()
     rclone_log = tmp_path / "rclone.log"
 
-    write_executable(
-        fake_bin / "rclone",
-        '#!/bin/sh\nprintf \'%s\\n\' "$*" >>"$RCLONE_LOG"\n',
-    )
+    write_arg_logger_executable(fake_bin / "rclone", "RCLONE_LOG")
 
     env = os.environ.copy()
     env.update(
@@ -32,9 +29,9 @@ def test_rclone_wrapper_uploads_bundle_on_failure(tmp_path: Path) -> None:
             "AWS_SECRET_ACCESS_KEY": "demo-secret",
             "LOG_S3_BUCKET": "demo-bucket",
             "LOG_S3_PREFIX": "_logs",
-            "POD_NAMESPACE": "demo-ns",
-            "RESOURCE_NAME": "demo-job",
-            "RESOURCE_TYPE": "job",
+            "POD_NAMESPACE": "demo ns",
+            "RESOURCE_NAME": "demo job/name",
+            "RESOURCE_TYPE": "job/run",
             "RCLONE_LOG": str(rclone_log),
             "S3_ENDPOINT_URL": "https://s3.example.test",
             "PATH": f"{fake_bin}:{env.get('PATH', '')}",
@@ -58,10 +55,10 @@ def test_rclone_wrapper_uploads_bundle_on_failure(tmp_path: Path) -> None:
     assert proc.returncode == 6
     assert "demo stdout" in proc.stdout
     assert "demo stderr" in proc.stderr
-    rclone_args = rclone_log.read_text(encoding="utf-8").splitlines()
+    rclone_args = read_lines(rclone_log)
     assert len(rclone_args) == 1
     assert rclone_args[0].startswith("copy ")
-    assert "failurelogs:demo-bucket/_logs/job/demo-ns/demo-job/" in rclone_args[0]
+    assert "failurelogs:demo-bucket/_logs/job-run/demo-ns/demo-job-name/" in rclone_args[0]
 
 
 def test_rclone_wrapper_skips_upload_on_success(tmp_path: Path) -> None:
@@ -72,10 +69,7 @@ def test_rclone_wrapper_skips_upload_on_success(tmp_path: Path) -> None:
     fake_bin.mkdir()
     rclone_log = tmp_path / "rclone.log"
 
-    write_executable(
-        fake_bin / "rclone",
-        '#!/bin/sh\nprintf \'%s\\n\' "$*" >>"$RCLONE_LOG"\n',
-    )
+    write_arg_logger_executable(fake_bin / "rclone", "RCLONE_LOG")
 
     env = os.environ.copy()
     env.update(
@@ -106,10 +100,7 @@ def test_rclone_wrapper_ignores_removed_job_name_alias(tmp_path: Path) -> None:
     fake_bin.mkdir()
     rclone_log = tmp_path / "rclone.log"
 
-    write_executable(
-        fake_bin / "rclone",
-        '#!/bin/sh\nprintf \'%s\\n\' "$*" >>"$RCLONE_LOG"\n',
-    )
+    write_arg_logger_executable(fake_bin / "rclone", "RCLONE_LOG")
 
     env = os.environ.copy()
     env.update(

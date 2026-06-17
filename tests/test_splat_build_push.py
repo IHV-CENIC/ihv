@@ -6,7 +6,7 @@ import os
 import subprocess
 from pathlib import Path
 
-from shell_script_test_support import write_executable
+from shell_script_test_support import read_lines, write_executable
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -75,7 +75,7 @@ def test_build_push_uses_registry_env_and_optional_host_override(tmp_path: Path)
 
     assert proc.returncode == 0, proc.stderr
     assert docker_stdin.read_text(encoding="utf-8") == "secret-token"
-    assert docker_log.read_text(encoding="utf-8").splitlines() == [
+    assert read_lines(docker_log) == [
         "build -t registry.example.com/myteam/colmap-runner:demo -f "
         f"{REPO_ROOT / 'splat' / 'images' / 'colmap-runner' / 'Dockerfile'} "
         f"{REPO_ROOT / 'splat'}",

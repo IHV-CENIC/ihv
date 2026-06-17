@@ -17,6 +17,283 @@
 - thingsboard/chirpstack - matric sensor parsing; earthquake sensor; co2 6 transmit rate;
   EM300-DI pulse counter; add uv sensor to thingsboard from chirpstack;
 
+- [x] MCP retrieval child-filter owner cleanup — move hierarchical Qdrant filter construction
+      out of the runtime module.
+  - June 17, 2026: started moving the child-chunk Qdrant filter builder into a direct
+    retrieval filter owner so `RetrievalRuntime` no longer imports Qdrant filter model classes.
+  - June 17, 2026: added `ihv.retrieval_filters`, repointed the runtime's search and BM25
+    scroll paths, and covered enabled/disabled child-filter behavior directly.
+
+- [x] MCP retrieval rerank helper owner cleanup — move rerank scoring out of the runtime class.
+  - June 17, 2026: started moving embedding-based rerank scoring into
+    `ihv.retrieval_support` so `RetrievalRuntime` keeps the search pipeline orchestration and
+    the support module owns candidate ranking mechanics.
+  - June 17, 2026: added `RetrievalRerankRequest` and `rerank_candidates`, repointed
+    `RetrievalRuntime.search_results()`, and covered rerank ordering plus embedder-failure
+    fallback behavior directly.
+
+- [x] MCP retrieval ranking helper owner cleanup — move score fusion and parent dedupe out of
+      the runtime class.
+  - June 17, 2026: started moving pure retrieval candidate ranking helpers into
+    `ihv.retrieval_support` so `RetrievalRuntime` owns orchestration rather than helper
+    ranking mechanics.
+  - June 17, 2026: added shared score-fusion and parent-dedupe helpers in
+    `retrieval_support`, repointed `RetrievalRuntime.search_results()`, and covered the
+    ranking order plus hierarchical dedupe behavior directly.
+
+- [x] MCP indexer CLI runner owner split — move indexer dispatch out of the script-local
+      framework and remove the framework shim.
+  - June 17, 2026: started moving `IndexerCliRunSpec` and `run_indexer_cli` into the
+    package-level MCP CLI runner owner so indexer scripts no longer import
+    `indexer_cli_framework.py`.
+  - June 17, 2026: added `ihv.indexer_cli_runner`, repointed indexer scripts to bootstrap
+    before importing direct parser/runner owners, and removed `indexer_cli_framework.py`.
+
+- [x] MCP script bootstrap owner split — stop importing generic path setup through the
+      indexer CLI framework.
+  - June 17, 2026: started moving repo-root and `mcp/src` path bootstrapping out of the
+    indexer dispatch framework so non-indexer scripts can import the direct bootstrap owner.
+  - June 17, 2026: added `mcp_script_bootstrap.py`, repointed MCP wrappers and indexer
+    entrypoints to import bootstrap constants/helpers directly, and left
+    `indexer_cli_framework.py` focused on dispatch only.
+
+- [x] MCP indexer CLI parser owner split — move shared indexer parser construction out of the
+      run framework module.
+  - June 17, 2026: started separating indexer parser specs, common parser flags, and
+    max-file normalization from the CLI run-dispatch framework.
+  - June 17, 2026: added `ihv.indexer_cli_parser`, repointed the code, image, paper, and
+    video indexer scripts to import parser helpers directly, and left
+    `indexer_cli_framework.py` as the path/bootstrap plus dispatch owner.
+
+- [x] MCP indexer CLI summary owner split — move shared indexer summary rendering out of the
+      parser/run framework module.
+  - June 17, 2026: started separating indexer summary rendering from the shared parser and
+    CLI dispatch framework so each helper module has one clearer owner.
+  - June 17, 2026: added `ihv.indexer_cli_summary`, moved single-line and multiline summary
+    rendering there, and kept `indexer_cli_framework.py` focused on parser construction and
+    CLI dispatch.
+
+- [x] MCP tool response builder cleanup — move MCP search/fetch text-envelope assembly out
+      of route closures and test the helpers directly.
+  - June 17, 2026: started extracting pure MCP search/fetch response builders so the MCP
+    tool closures call named helpers instead of assembling text envelopes inline.
+  - June 17, 2026: added shared MCP search/fetch response builders in
+    `result_formatting.py`, repointed the server tool closures, and covered existing,
+    missing, and non-ASCII fetch payloads directly.
+
+- [x] MCP test owner import cleanup — stop testing Qdrant request objects through indexer and
+      runtime module pass-through imports.
+  - June 17, 2026: started repointing MCP tests to import Qdrant payload and helper request
+    objects from their direct owner modules.
+  - June 17, 2026: updated the indexing-runtime and video-indexer tests to import Qdrant
+    request objects from `qdrant_helpers` and `qdrant_payloads` directly.
+
+- [x] MCP Qdrant payload owner split — move Qdrant payload request objects and builders out
+      of the client/upsert helper module.
+  - June 17, 2026: started separating payload factory ownership from Qdrant client and
+    embedded-upsert helpers so indexers import the direct payload owner.
+  - June 17, 2026: added `qdrant_payloads.py`, moved payload request objects and builders
+    there, repointed indexers, and split payload tests from client/upsert helper coverage.
+
+- [x] MCP indexing context and loop request cleanup — replace the shared indexing context
+      builder and per-file loop keyword bundles with request objects.
+  - June 17, 2026: started bundling indexing context setup and indexing loop inputs into
+    runtime-owned request objects used by `run_indexer`.
+  - June 17, 2026: added `IndexingContextRequest` and `IndexingLoopRequest`, repointed
+    `run_indexer`, and covered the context/loop request handoff.
+
+- [x] MCP video payload factory request cleanup — replace the video payload factory's URL
+      keyword bundle with one request object.
+  - June 17, 2026: started bundling the video source URL payload setting into one Qdrant
+    helper request used by the video indexer.
+  - June 17, 2026: added `VideoPayloadFactoryRequest`, repointed the video indexer, and
+    covered video payload generation.
+
+- [x] MCP image payload factory request cleanup — replace the image payload factory's
+      URL/dimension/format keyword bundle with one request object.
+  - June 17, 2026: started bundling image URL, dimensions, and format payload settings into
+    one Qdrant helper request used by the image indexer.
+  - June 17, 2026: added `ImagePayloadFactoryRequest`, repointed the image indexer, and
+    covered image payload generation.
+
+- [x] MCP chunk payload request cleanup — replace the shared base chunk payload helper's
+      chunk/doc-type/path/extra-field keyword bundle with one request object.
+  - June 17, 2026: started bundling base chunk payload assembly inputs into one Qdrant helper
+    request used by paper, code, image, and video payload factories.
+  - June 17, 2026: added `ChunkPayloadRequest`, repointed all Qdrant payload factories, and
+    covered doc-type, path override, and extra-field payload assembly.
+
+- [x] MCP paper payload factory request cleanup — replace the paper payload factory's
+      hierarchy/token/resolver keyword bundle with one request object.
+  - June 17, 2026: started bundling paper chunk hierarchy level, token targets, and parent
+    chunk ID resolution into one Qdrant helper request used by the paper indexer.
+  - June 17, 2026: added `PaperPayloadFactoryRequest`, repointed the paper indexer's parent
+    and child payload builders, and covered parent/child payload generation.
+
+- [x] MCP Qdrant embedded upsert request cleanup — replace the shared Qdrant embedded-upsert
+      helper's keyword bundle with one request object.
+  - June 17, 2026: started bundling Qdrant client, collection, chunks, embedder, batch size,
+    payload builder, document ID, and batched upsert state into one Qdrant helper request.
+  - June 17, 2026: added `QdrantEmbeddedUpsertRequest`, repointed the indexing runtime helper
+    to pass one Qdrant object, and covered batch embedding plus document-point cleanup.
+
+- [x] MCP processed chunk upsert request cleanup — replace the shared processed-chunk upsert
+      helper's keyword bundle with one request object.
+  - June 17, 2026: started bundling upsert context, collection, chunks, payload builder,
+    document ID, state fields, and batched Qdrant state into one runtime-owned request.
+  - June 17, 2026: added `ProcessedChunkUpsertRequest`, repointed the code, image, paper, and
+    video indexers to pass one upsert object, and covered the request-to-Qdrant handoff.
+
+- [x] MCP indexing runtime request cleanup — replace the shared indexing runtime helper's long
+      argument list with one run request object.
+  - June 17, 2026: started bundling `indexing_runtime.run_indexer` state, Qdrant, discovery,
+    skip-limit, and path processor inputs into one request object owned by the runtime helper.
+  - June 17, 2026: added `IndexingRunRequest`, repointed the typed indexer entrypoint helper
+    to pass one runtime object, and covered runtime setup plus loop dispatch.
+
+- [x] MCP indexer CLI run spec cleanup — replace the shared indexer CLI run helper's callback
+      bundle with one run spec object.
+  - June 17, 2026: started bundling `run_indexer_cli` parser, execution callback, summary
+    style, label, and failed-count behavior into a run spec owned by the CLI framework.
+  - June 17, 2026: added `IndexerCliRunSpec`, repointed the code, image, paper, and video
+    indexer CLIs to pass one run object, and covered dispatch plus summary output.
+
+- [x] MCP indexer CLI parser spec cleanup — replace the shared indexer CLI parser helper's
+      long argument list with one parser spec object.
+  - June 17, 2026: started bundling common indexer CLI parser settings into an
+    `IndexerCommandParserSpec` owned by `mcp/scripts/indexer_cli_framework.py`.
+  - June 17, 2026: repointed the code, image, paper, and video indexer CLIs to build their
+    shared parser from `IndexerCommandParserSpec` and covered common parser flags plus the
+    paper indexer's custom `--force` destination.
+
+- [x] MCP typed indexer request cleanup — replace the shared discovery-driven indexer helper's
+      long argument list with one typed request object.
+  - June 17, 2026: started bundling the common code/image/paper/video indexer entrypoint
+    settings into a request object owned by `ihv.indexer_entrypoint_helpers`.
+  - June 17, 2026: added `TypedIndexerEntrypointRequest`, repointed code, image, paper, and
+    video indexers to pass one request object into the shared entrypoint helper, and covered
+    the request-driven discovery/config handoff.
+
+- [x] MCP HTTP route helper cleanup — inline the one-use auth/parse wrapper and make the
+      search/fetch response builders directly testable.
+  - June 17, 2026: started removing the leftover one-use
+    `parse_http_request_fields_or_auth_error` wrapper from the MCP HTTP route path and moving
+    the search/fetch JSON response assembly out of nested route closures.
+  - June 17, 2026: inlined auth and field parsing into `handle_http_request`, extracted
+    direct `build_http_search_response` and `build_http_fetch_response` helpers, and covered
+    their search, fetch, and missing-fetch payload behavior.
+
+- [x] GitLab registry probe helper surface cleanup — stop importing pure helper functions
+      through the CLI module and test the helper owner directly.
+  - June 17, 2026: started removing the accidental pass-through helper surface from
+    `scripts/dev/gitlab_registry_v2_probe.py` now that
+    `scripts/dev/gitlab_registry_v2_probe_helpers.py` owns the pure registry URL, auth, and
+    trace helpers.
+  - June 17, 2026: repointed both GitLab registry CLI scripts to import the helper module
+    explicitly and moved the helper tests to import pure functions from the helper owner.
+
+- [x] Kubernetes image-build shell helper consolidation — move repeated image-build command
+      checks and name/tag sanitizers into one shared shell helper.
+  - June 17, 2026: started consolidating the duplicated `require_cmd`,
+    `sanitize_k8s_name`, and `sanitize_tag` helpers used by the map Dagster, MCP,
+    restart-tools image builders, and restart manifest applier.
+  - June 17, 2026: added `scripts/k8s_image_build_common.sh`, repointed the image build and
+    restart apply scripts to its prefixed helpers, and covered the shared tag/name sanitizers
+    plus missing-command error behavior.
+
+- [x] Failure-log slug helper consolidation — move duplicated failure-log path slugification
+      into one shared shell helper.
+  - June 17, 2026: started consolidating the duplicated S3 path component slugification used by
+    the bash Kubernetes failure-log capture helper and the POSIX rclone failure-log wrapper.
+  - June 17, 2026: added a shared `failure_logging_path_common.sh` slug helper, reused it from
+    both shell failure-log writers, packaged it into the generated ConfigMap, and covered unsafe
+    rclone path components with the shared behavior.
+
+- [x] Shell-test log line reader consolidation — move repeated log-file line reads to shared
+      shell-script test support.
+  - June 17, 2026: started consolidating repeated `read_text(...).splitlines()` assertions and
+    the sort-unsorted-local `read_lines` helper onto one shared shell-test owner.
+  - June 17, 2026: added `read_lines` to `tests/shell_script_test_support.py`, removed the
+    sort-unsorted-specific copy, and reused the shared helper across shell, Kubernetes, splat,
+    storage-wrapper, and failure-logging regressions.
+
+- [x] Failure-log test S3 harness consolidation — move repeated fake S3 failure-log
+      environment setup into shared shell-script test support.
+  - June 17, 2026: started consolidating the repeated fake S3 root, AWS recursive-copy
+    command double, log bucket/prefix variables, and PATH setup used by S3-backed failure-log
+    regression tests.
+  - June 17, 2026: added `FakeS3FailureLogHarness` and
+    `setup_fake_s3_failure_log_harness` to shared shell-script test support, then reused them
+    across job, deployment, and statefulset failure-log persistence regressions while keeping
+    scenario-specific kubectl behavior local to each test.
+
+- [x] Shell-test executable stub helper cleanup — replace remaining hand-written executable
+      stubs in shell-helper regression tests with the shared shell-script test helper.
+  - June 17, 2026: started consolidating remaining direct `write_text`/`chmod` fake
+    executable setup in shell-helper regression coverage.
+  - June 17, 2026: reused `write_executable`, `copy_executable`, and `run_shell` across the
+    common shell, splat wait-mode, Nerfstudio standalone asset, and build-context upload
+    regressions so executable setup goes through the shared shell-test support.
+
+- [x] MCP video indexer helper alias cleanup — removed the uppercase video-extract
+      module alias and covered the direct helper handoff.
+
+- [x] Kubernetes failure-log test AWS fake consolidation — replace repeated fake AWS
+      recursive-copy scripts in failure-log tests with one shared shell-test helper.
+  - June 17, 2026: started consolidating the duplicated fake `aws s3 cp --recursive` executable
+    used by S3-backed Kubernetes failure-log regression tests.
+  - June 17, 2026: moved the recursive S3 upload fake into `tests/shell_script_test_support.py`
+    and reused it from the job wait, job check, MCP restart, and statefulset failure-log
+    persistence tests.
+
+- [x] Shell-test argv logger helper consolidation — replace repeated fake command argv-log
+      executables with one shared shell-script test helper.
+  - June 17, 2026: started consolidating pure argv-recording command doubles used by
+    Kubernetes, rclone, and wrapper regression tests.
+  - June 17, 2026: added `write_arg_logger_executable` to the shared shell-script test support
+    and reused it across rclone, manual CronJob, splat helper, GPU preflight, and failure-log
+    wrapper regressions while leaving status-producing fakes local to their tests.
+
+- [x] Sort-unsorted trigger test harness consolidation — move repeated trigger temp-repo,
+      log/bin, and fixed-date setup into the shared sort-unsorted launch test support.
+  - June 17, 2026: started consolidating the repeated manual sorter trigger test setup that
+    stages the temp repo, creates log/bin directories, and installs the fixed `date` command
+    double.
+  - June 17, 2026: added a shared sort-unsorted trigger harness with the fixed trigger run ID
+    and trigger PATH environment setup, then reused it across the manual sorter trigger
+    regression tests while leaving each test's kubectl behavior local.
+
+- [x] Sort-unsorted trigger kubectl fake consolidation — move repeated manual-trigger kubectl
+      command-double behavior into the shared sort-unsorted launch test support.
+  - June 17, 2026: started consolidating the duplicated manual sorter trigger kubectl fakes
+    that log invocations and simulate configmap staging, manifest apply, pod lookup, log
+    streaming, and final Job lookup.
+  - June 17, 2026: moved the shared manual trigger kubectl fake into
+    `tests/sort_unsorted_launch_support.py` with explicit success, manifest-capture, and
+    configmap-failure modes, leaving the trigger tests to declare only the scenario-specific
+    behavior.
+
+- [x] Map macOS WebDAV port-forward fallback removal — remove the retired local WebDAV tunnel
+      option now that report access uses the persistent `ihv-dagster-webdav` endpoint.
+  - June 17, 2026: removed the `MAP_DAGSTER_PVC_WEBDAV_*` local tunnel option from the macOS
+    map LaunchAgent installer and runtime wrapper. Local report access now uses only the rclone
+    mount pointed at the persistent `ihv-dagster-webdav` endpoint, and the map README no longer
+    documents a local WebDAV port-forward fallback.
+
+- [x] MCP HTTP request alias cleanup — remove undocumented `/search` query-field aliases and
+      keep the HTTP wrapper on canonical request fields.
+  - June 16, 2026: simplified `mcp/src/ihv/mcp_server_http.py` so HTTP requests read only
+    canonical field names (`query`, `top_k`, and `id`) from query params or JSON bodies.
+    Removed the generic alias parser and added focused coverage that `q` and POST `text` no
+    longer map to `/search` input.
+
+- [x] KMZ malformed placemark text fallback removal — remove the regex/text fallback from KMZ
+      normalization and require the sanitized XML path.
+  - June 16, 2026: removed `GIS/kmz/kmz_placemark_text_normalization.py`, dropped the
+    parse-error fallback from `GIS/kmz/normalize_ihv_kmz.py`, and trimmed the now-unused raw
+    placemark regex helpers from `GIS/kmz/kml_text_helpers.py`. The normalizer now rejects
+    malformed `doc.kml` after sanitizer cleanup, matching the sensor-sheet KMZ parser behavior.
+
 - [x] MCP retrieval query fallback cleanup — remove the broad unfiltered retry path from vector
       search and keep filtered retrieval failure handling explicit.
   - June 16, 2026: removed the private Qdrant query fallback helper from

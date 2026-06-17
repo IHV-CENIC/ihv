@@ -1,4 +1,4 @@
-"""Shared KML text-cleaning and regex helpers for malformed placemark payloads."""
+"""Shared KML text-cleaning and description parsing helpers."""
 
 from __future__ import annotations
 
@@ -8,32 +8,10 @@ from typing import Any
 
 from GIS.scripts.text_normalization import normalize_text
 
-PLACEMARK_RE = re.compile(r"<Placemark\b.*?</Placemark>", re.DOTALL)
-TAG_CONTENT_TEMPLATE = "<{tag}>(.*?)</{tag}>"
 HTML_TAG_RE = re.compile(r"<[^>]+>")
 FIX_QUALITY_RE = re.compile(r"(?:^|\b)FIX QUALITY:\s*(.+)$", re.IGNORECASE)
 FIX_METADATA_SPLIT_RE = r"\b(?:EUID|Device Name|Block|Label|Slope|Fix Quality):"
 EUID_RE = re.compile(r"\beuid\s*=\s*([0-9a-f]+)\b", re.IGNORECASE)
-
-
-def parse_tag_content(fragment: str, tag: str) -> str:
-    """Return the first raw inner-text match for a simple XML-like tag."""
-    match = re.search(TAG_CONTENT_TEMPLATE.format(tag=tag), fragment, flags=re.DOTALL)
-    if match is None:
-        return ""
-    return match.group(1)
-
-
-def set_tag_content(fragment: str, tag: str, value: str) -> str:
-    """Replace or insert one tag value inside a placemark fragment."""
-    pattern = re.compile(TAG_CONTENT_TEMPLATE.format(tag=tag), re.DOTALL)
-    replacement = f"<{tag}>{value}</{tag}>"
-    if pattern.search(fragment):
-        return pattern.sub(replacement, fragment, count=1)
-    if "</Placemark>" not in fragment:
-        return fragment
-    insert_at = fragment.index("</Placemark>")
-    return fragment[:insert_at] + f"\n\t\t\t{replacement}" + fragment[insert_at:]
 
 
 def clean_kml_text(value: Any) -> str:

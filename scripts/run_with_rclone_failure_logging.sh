@@ -8,14 +8,10 @@ usage() {
 	echo "Usage: $0 <command> [args...]" >&2
 }
 
-slugify_path_component() {
-	value="$(printf '%s' "${1:-}" | tr -c 'A-Za-z0-9._-' '-' | sed 's/^-*//; s/-*$//')"
-	if [ -z "${value}" ]; then
-		printf 'unknown'
-		return 0
-	fi
-	printf '%s' "${value}"
-}
+script_dir="$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)"
+
+# shellcheck source=./failure_logging_path_common.sh
+. "${script_dir}/failure_logging_path_common.sh"
 
 write_metadata() {
 	metadata_path="$1"
@@ -117,9 +113,9 @@ resource_name="${RESOURCE_NAME:-${POD_NAME:-unknown}}"
 bucket="${LOG_S3_BUCKET:-ihv-cenic}"
 prefix="$(printf '%s' "${LOG_S3_PREFIX:-_logs}" | sed 's#^/*##; s#/*$##')"
 timestamp="$(date -u +%Y%m%dT%H%M%SZ)"
-resource_type_slug="$(slugify_path_component "${resource_type}")"
-namespace_slug="$(slugify_path_component "${namespace}")"
-resource_name_slug="$(slugify_path_component "${resource_name}")"
+resource_type_slug="$(failure_log_slugify_path_component "${resource_type}")"
+namespace_slug="$(failure_log_slugify_path_component "${namespace}")"
+resource_name_slug="$(failure_log_slugify_path_component "${resource_name}")"
 bundle_parent="${LOG_CAPTURE_DIR:-${TMPDIR:-/tmp}}"
 bundle_dir="$(mktemp -d "${bundle_parent%/}/ihv-rclone-failure.XXXXXX")"
 exit_code=0

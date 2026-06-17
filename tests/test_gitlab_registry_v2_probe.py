@@ -6,13 +6,13 @@ import base64
 import json
 
 from scripts.dev.registry_secret_helpers import extract_registry_credentials
-from scripts.dev.gitlab_registry_v2_probe import (
+from scripts.dev.gitlab_registry_v2_probe import parse_args_from
+from scripts.dev.gitlab_registry_v2_probe_helpers import (
     build_basic_auth_header,
     build_manifest_url,
     build_token_url,
     collect_blob_digests,
     filter_trace_lines,
-    parse_args_from,
     parse_www_authenticate,
 )
 

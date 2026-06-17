@@ -6,7 +6,7 @@ import os
 import subprocess
 from pathlib import Path
 
-from shell_script_test_support import write_executable
+from shell_script_test_support import read_lines, write_arg_logger_executable
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -20,10 +20,7 @@ def test_manual_cronjob_helper_builds_name_and_create_call(tmp_path: Path) -> No
     fake_bin.mkdir()
     kubectl_log = tmp_path / "kubectl.log"
 
-    write_executable(
-        fake_bin / "kubectl",
-        '#!/bin/bash\nset -euo pipefail\nprintf \'%s\\n\' "$*" >>"$KUBECTL_LOG"\n',
-    )
+    write_arg_logger_executable(fake_bin / "kubectl", "KUBECTL_LOG")
 
     env = os.environ.copy()
     env.update(
@@ -54,7 +51,7 @@ def test_manual_cronjob_helper_builds_name_and_create_call(tmp_path: Path) -> No
 
     assert proc.returncode == 0, proc.stderr
     assert proc.stdout.splitlines() == ["job=demo-cron-manual-run-123"]
-    assert kubectl_log.read_text(encoding="utf-8").splitlines() == [
+    assert read_lines(kubectl_log) == [
         "-n demo-ns create job --from=cronjob/demo-cron demo-cron-manual-run-123"
     ]
 
@@ -81,10 +78,7 @@ def test_storage_trigger_uses_shared_manual_cronjob_helper(tmp_path: Path) -> No
     fake_bin = tmp_path / "bin"
     fake_bin.mkdir()
     kubectl_log = tmp_path / "kubectl.log"
-    write_executable(
-        fake_bin / "kubectl",
-        '#!/bin/bash\nset -euo pipefail\nprintf \'%s\\n\' "$*" >>"$KUBECTL_LOG"\n',
-    )
+    write_arg_logger_executable(fake_bin / "kubectl", "KUBECTL_LOG")
 
     env = os.environ.copy()
     env.update(
@@ -104,7 +98,7 @@ def test_storage_trigger_uses_shared_manual_cronjob_helper(tmp_path: Path) -> No
     )
 
     assert proc.returncode == 0, proc.stderr
-    assert kubectl_log.read_text(encoding="utf-8").splitlines() == [
+    assert read_lines(kubectl_log) == [
         "-n ihv-cenic create job --from=cronjob/ihv-s3-to-cephfs-nightly "
         "ihv-s3-to-cephfs-nightly-manual-run-456"
     ]

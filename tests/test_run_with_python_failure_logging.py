@@ -7,7 +7,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from shell_script_test_support import write_executable
+from shell_script_test_support import read_lines, write_executable
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -65,7 +65,7 @@ Path(os.environ["HELPER_LOG"]).write_text("\\n".join(sys.argv[1:]) + "\\n", enco
     assert proc.returncode == 7
     assert "demo stdout" in proc.stdout
     assert "demo stderr" in proc.stderr
-    helper_lines = helper_log.read_text(encoding="utf-8").splitlines()
+    helper_lines = read_lines(helper_log)
     assert helper_lines[:7] == [
         "statefulset",
         "demo-sts",
@@ -162,7 +162,7 @@ Path(os.environ["HELPER_LOG"]).write_text("\\n".join(sys.argv[1:]) + "\\n", enco
     )
 
     assert proc.returncode == 4
-    assert helper_log.read_text(encoding="utf-8").splitlines()[:3] == [
+    assert read_lines(helper_log)[:3] == [
         "pod",
         "demo-pod",
         "ihv-cenic",

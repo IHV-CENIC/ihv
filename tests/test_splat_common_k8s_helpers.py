@@ -5,7 +5,12 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-from shell_script_test_support import run_shell, write_executable
+from shell_script_test_support import (
+    read_lines,
+    run_shell,
+    write_arg_logger_executable,
+    write_executable,
+)
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -47,7 +52,7 @@ def test_apply_file_configmap_creates_and_applies_yaml(tmp_path: Path) -> None:
     )
 
     assert proc.returncode == 0, proc.stderr
-    assert sorted(kubectl_log.read_text(encoding="utf-8").splitlines()) == sorted(
+    assert sorted(read_lines(kubectl_log)) == sorted(
         [
             "-n demo-ns create configmap demo-cm "
             "--from-file=context.tgz=/tmp/archive.tgz --dry-run=client -o yaml",
@@ -63,10 +68,7 @@ def test_delete_k8s_job_if_present_uses_ignore_not_found(tmp_path: Path) -> None
     fake_bin.mkdir()
     kubectl_log = tmp_path / "kubectl.log"
 
-    write_executable(
-        fake_bin / "kubectl",
-        '#!/bin/bash\nset -euo pipefail\nprintf \'%s\\n\' "$*" >>"$KUBECTL_LOG"\n',
-    )
+    write_arg_logger_executable(fake_bin / "kubectl", "KUBECTL_LOG")
 
     env = os.environ.copy()
     env.update(
@@ -83,7 +85,7 @@ def test_delete_k8s_job_if_present_uses_ignore_not_found(tmp_path: Path) -> None
     )
 
     assert proc.returncode == 0, proc.stderr
-    assert kubectl_log.read_text(encoding="utf-8").splitlines() == [
+    assert read_lines(kubectl_log) == [
         "-n demo-ns delete job rerun-job --ignore-not-found",
     ]
 
@@ -124,7 +126,7 @@ def test_apply_rendered_k8s_manifest_renders_template_before_apply(tmp_path: Pat
     )
 
     assert proc.returncode == 0, proc.stderr
-    lines = kubectl_log.read_text(encoding="utf-8").splitlines()
+    lines = read_lines(kubectl_log)
     assert len(lines) == 1
     assert lines[0].startswith("-n demo-ns apply -f ")
     assert lines[0].endswith("/example.yaml")

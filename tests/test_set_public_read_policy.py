@@ -6,7 +6,7 @@ import os
 import subprocess
 from pathlib import Path
 
-from shell_script_test_support import copy_executable
+from shell_script_test_support import copy_executable, read_lines
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -65,7 +65,7 @@ def test_create_s3_bucket_uses_shared_storage_job_helper(tmp_path: Path) -> None
     )
 
     assert proc.returncode == 0, proc.stderr
-    assert run_log.read_text(encoding="utf-8").splitlines() == [
+    assert read_lines(run_log) == [
         str(temp_repo / "splat" / "k8s" / "jobs" / "s3-mkbucket.job.yaml"),
         "s3-mkbucket.job.yaml",
         "demo-ns",
@@ -102,7 +102,7 @@ def test_copy_s3_bucket_uses_shared_storage_job_helper(tmp_path: Path) -> None:
     )
 
     assert proc.returncode == 0, proc.stderr
-    assert run_log.read_text(encoding="utf-8").splitlines() == [
+    assert read_lines(run_log) == [
         str(temp_repo / "splat" / "k8s" / "jobs" / "s3-sync.job.yaml"),
         "s3-sync.job.yaml",
         "demo-ns",
@@ -138,7 +138,7 @@ def test_set_public_read_policy_waits_with_required_mode(tmp_path: Path) -> None
     )
 
     assert proc.returncode == 0, proc.stderr
-    assert run_log.read_text(encoding="utf-8").splitlines() == [
+    assert read_lines(run_log) == [
         str(temp_repo / "splat" / "k8s" / "jobs" / "s3-public-read-policy.job.yaml"),
         "s3-public-read-policy.job.yaml",
         "demo-ns",

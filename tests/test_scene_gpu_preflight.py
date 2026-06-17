@@ -5,7 +5,12 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-from shell_script_test_support import run_shell, write_executable
+from shell_script_test_support import (
+    read_lines,
+    run_shell,
+    write_arg_logger_executable,
+    write_executable,
+)
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -18,10 +23,7 @@ def test_print_gpu_preflight_job_diagnostics_respects_log_flag(tmp_path: Path) -
     fake_bin.mkdir()
     kubectl_log = tmp_path / "kubectl.log"
 
-    write_executable(
-        fake_bin / "kubectl",
-        '#!/bin/bash\nset -euo pipefail\nprintf \'%s\\n\' "$*" >>"$KUBECTL_LOG"\n',
-    )
+    write_arg_logger_executable(fake_bin / "kubectl", "KUBECTL_LOG")
 
     env = os.environ.copy()
     env.update(
@@ -39,7 +41,7 @@ def test_print_gpu_preflight_job_diagnostics_respects_log_flag(tmp_path: Path) -
     )
 
     assert proc.returncode == 0, proc.stderr
-    assert kubectl_log.read_text(encoding="utf-8").splitlines() == [
+    assert read_lines(kubectl_log) == [
         "-n demo-ns describe job demo-job",
         "-n demo-ns logs -l job-name=demo-job --all-containers --tail=80 --timestamps",
         "-n demo-ns describe job demo-job",
@@ -82,7 +84,7 @@ def test_wait_for_gpu_preflight_job_completion_reports_failure_diagnostics(
 
     assert proc.returncode == 1
     assert "GPU preflight failed: demo-job" in proc.stderr
-    assert kubectl_log.read_text(encoding="utf-8").splitlines() == [
+    assert read_lines(kubectl_log) == [
         "-n demo-ns get job demo-job -o jsonpath={.status.succeeded}",
         "-n demo-ns get job demo-job -o jsonpath={.status.failed}",
         "-n demo-ns describe job demo-job",

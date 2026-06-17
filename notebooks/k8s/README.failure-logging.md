@@ -53,6 +53,7 @@ RBAC and the Python/rclone validation Jobs now live at
 
 Contains the scripts needed for failure log capture:
 
+- `failure_logging_path_common.sh` - Shared failure-log path helper functions
 - `persist_k8s_failure_logs.sh` - Main script to capture and upload failure diagnostics
 - `persist_k8s_failure_logs.py` - Python-native Kubernetes API and S3 uploader for Python jobs
 - `job_failure_logging_common.sh` - Shared helper functions

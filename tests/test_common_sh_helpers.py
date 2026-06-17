@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
-import subprocess
+
+from shell_script_test_support import run_shell, write_executable
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -23,8 +24,8 @@ def test_common_sh_bootstraps_incluster_kubectl_config(tmp_path: Path):
     fake_bin.mkdir()
     kubectl_log = tmp_path / "kubectl.log"
     kubeconfig_state = tmp_path / "kubeconfig.state"
-    fake_kubectl = fake_bin / "kubectl"
-    fake_kubectl.write_text(
+    write_executable(
+        fake_bin / "kubectl",
         "#!/usr/bin/env python3\n"
         "from pathlib import Path\n"
         "import os\n"
@@ -69,9 +70,7 @@ def test_common_sh_bootstraps_incluster_kubectl_config(tmp_path: Path):
         "        raise SystemExit(2)\n"
         "    raise SystemExit(0)\n"
         "raise SystemExit(2)\n",
-        encoding="utf-8",
     )
-    fake_kubectl.chmod(0o755)
 
     env = os.environ.copy()
     env.update(
@@ -93,13 +92,7 @@ def test_common_sh_bootstraps_incluster_kubectl_config(tmp_path: Path):
         printf '%s\n' "$namespace"
     """
 
-    proc = subprocess.run(
-        ["bash", "--noprofile", "--norc", "-lc", script],
-        check=False,
-        capture_output=True,
-        text=True,
-        env=env,
-    )
+    proc = run_shell(script, env)
 
     assert proc.returncode == 0, proc.stderr
     assert proc.stdout.splitlines()[-1] == "source-ns"
@@ -113,8 +106,8 @@ def test_common_sh_rejects_missing_nerfstudio_permissions(tmp_path: Path):
     """Emit the permission hint when Nerfstudio submit RBAC is missing."""
     fake_bin = tmp_path / "bin"
     fake_bin.mkdir()
-    fake_kubectl = fake_bin / "kubectl"
-    fake_kubectl.write_text(
+    write_executable(
+        fake_bin / "kubectl",
         "#!/usr/bin/env python3\n"
         "import sys\n"
         "args = sys.argv[1:]\n"
@@ -122,9 +115,7 @@ def test_common_sh_rejects_missing_nerfstudio_permissions(tmp_path: Path):
         "    print('no')\n"
         "    raise SystemExit(0)\n"
         "raise SystemExit(0)\n",
-        encoding="utf-8",
     )
-    fake_kubectl.chmod(0o755)
 
     env = os.environ.copy()
     env.update({"PATH": f"{fake_bin}:{env.get('PATH', '')}"})
@@ -135,13 +126,7 @@ def test_common_sh_rejects_missing_nerfstudio_permissions(tmp_path: Path):
         ensure_nerfstudio_submit_permissions ihv-cenic
     """
 
-    proc = subprocess.run(
-        ["bash", "--noprofile", "--norc", "-lc", script],
-        check=False,
-        capture_output=True,
-        text=True,
-        env=env,
-    )
+    proc = run_shell(script, env)
 
     assert proc.returncode == 1
     assert "Nerfstudio notebook permissions are missing" in proc.stderr
@@ -157,12 +142,7 @@ def test_common_sh_normalizes_s3_prefixes():
         printf '%s\n' "$(normalize_s3_prefix 'IHV_UPLOAD/output')"
     """
 
-    proc = subprocess.run(
-        ["bash", "--noprofile", "--norc", "-lc", script],
-        check=False,
-        capture_output=True,
-        text=True,
-    )
+    proc = run_shell(script)
 
     assert proc.returncode == 0, proc.stderr
     assert proc.stdout.splitlines() == ["IHV_UPLOAD/input/", "IHV_UPLOAD/output/"]

@@ -2,16 +2,22 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from pathlib import Path
 
 from shell_script_test_support import copy_executable, write_executable
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
+SORT_UNSORTED_TRIGGER_RUN_ID = "20260529112233"
 
 
-def read_lines(path: Path) -> list[str]:
-    """Return the file content split into lines."""
-    return path.read_text(encoding="utf-8").splitlines()
+@dataclass(frozen=True)
+class SortUnsortedHarness:
+    """Paths staged for one sort-unsorted shell launcher test."""
+
+    temp_repo: Path
+    logs_dir: Path
+    fake_bin: Path
 
 
 def setup_sort_unsorted_repo(tmp_path: Path) -> Path:
@@ -107,6 +113,26 @@ def setup_sort_unsorted_repo(tmp_path: Path) -> Path:
     return temp_repo
 
 
+def setup_sort_unsorted_trigger_harness(
+    tmp_path: Path,
+    logs_dir_name: str,
+    fake_bin_name: str,
+) -> SortUnsortedHarness:
+    """Stage the shared manual trigger repo, log paths, fake bin, and fixed run ID."""
+    harness = SortUnsortedHarness(
+        temp_repo=setup_sort_unsorted_repo(tmp_path),
+        logs_dir=tmp_path / logs_dir_name,
+        fake_bin=tmp_path / fake_bin_name,
+    )
+    harness.logs_dir.mkdir()
+    harness.fake_bin.mkdir()
+    write_executable(
+        harness.fake_bin / "date",
+        f"#!/usr/bin/env bash\nprintf '{SORT_UNSORTED_TRIGGER_RUN_ID}\\n'\n",
+    )
+    return harness
+
+
 def build_env(base_env: dict[str, str], logs_dir: Path) -> dict[str, str]:
     """Build the shared environment for the sort-unsorted wrapper regressions."""
     env = base_env.copy()
@@ -126,3 +152,74 @@ def build_env(base_env: dict[str, str], logs_dir: Path) -> dict[str, str]:
         }
     )
     return env
+
+
+def build_trigger_env(
+    base_env: dict[str, str],
+    harness: SortUnsortedHarness,
+) -> dict[str, str]:
+    """Build the shared environment for manual sort-unsorted trigger tests."""
+    env = build_env(base_env, harness.logs_dir)
+    env.update({"PATH": f"{harness.fake_bin}:/usr/bin:/bin"})
+    return env
+
+
+def write_sort_unsorted_trigger_kubectl(
+    harness: SortUnsortedHarness,
+    *,
+    manifest_log_env: str | None = None,
+    configmap_exit_code: int = 0,
+) -> None:
+    """Write the kubectl fake used by manual sort-unsorted trigger regressions."""
+    if configmap_exit_code:
+        after_configmap = (
+            "print(\n"
+            "    f'unexpected kubectl args after configmap failure: {args}',\n"
+            "    file=sys.stderr,\n"
+            ")\n"
+            "raise SystemExit(1)\n"
+        )
+    else:
+        apply_block = "    raise SystemExit(0)\n"
+        if manifest_log_env:
+            apply_block = (
+                f"    pathlib.Path(os.environ[{manifest_log_env!r}]).write_text(\n"
+                "        pathlib.Path(args[4]).read_text(encoding='utf-8'),\n"
+                "        encoding='utf-8',\n"
+                "    )\n"
+                "    raise SystemExit(0)\n"
+            )
+        after_configmap = (
+            "if args[:4] == ['-n', 'demo-ns', 'apply', '-f']:\n"
+            f"{apply_block}"
+            "if args[:3] == ['-n', 'demo-ns', 'get'] and args[3] == 'pods':\n"
+            "    print('demo-pod')\n"
+            "    raise SystemExit(0)\n"
+            "if args[:5] == ['-n', 'demo-ns', 'logs', '-f', 'demo-pod']:\n"
+            "    raise SystemExit(0)\n"
+            "if args[:5] == [\n"
+            "    '-n',\n"
+            "    'demo-ns',\n"
+            "    'get',\n"
+            "    'job',\n"
+            f"    'ihv-sort-unsorted-{SORT_UNSORTED_TRIGGER_RUN_ID}',\n"
+            "]:\n"
+            "    print('NAME COMPLETIONS')\n"
+            "    raise SystemExit(0)\n"
+            "print(f'unhandled kubectl args: {args}', file=sys.stderr)\n"
+            "raise SystemExit(1)\n"
+        )
+
+    write_executable(
+        harness.fake_bin / "kubectl",
+        "#!/usr/bin/env python3\n"
+        "import os\n"
+        "import pathlib\n"
+        "import sys\n"
+        "args = sys.argv[1:]\n"
+        "with open(os.environ['KUBECTL_LOG'], 'a', encoding='utf-8') as log:\n"
+        "    log.write(' '.join(args) + '\\n')\n"
+        "if args[:4] == ['-n', 'demo-ns', 'create', 'configmap']:\n"
+        f"    raise SystemExit({configmap_exit_code})\n"
+        f"{after_configmap}",
+    )

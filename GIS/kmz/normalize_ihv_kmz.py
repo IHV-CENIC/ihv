@@ -16,7 +16,6 @@ from GIS.kmz.kmz_placemark_normalization import (
     normalize_device_placemarks,
     sanitize_kml_payload,
 )
-from GIS.kmz.kmz_placemark_text_normalization import normalize_device_placemarks_text
 from GIS.kmz.kmz_sensor_description import load_sensor_rows
 
 GIS_ROOT = Path(__file__).resolve().parents[1]
@@ -32,18 +31,11 @@ def update_kmz(input_path: Path, output_path: Path, *, sensors_csv: Path) -> dic
     def update_doc(kml_payload: bytes) -> tuple[bytes, dict[str, Any]]:
         """Normalize device placemarks and descriptions inside a KMZ payload."""
         kml_payload = sanitize_kml_payload(kml_payload)
-        try:
-            root = ET.fromstring(kml_payload)
-            container_name_count = normalize_container_names(root)
-            summary = normalize_device_placemarks(root, sensor_rows=sensor_rows)
-            summary["container_name_count"] = container_name_count
-            updated_kml = ET.tostring(root, encoding="UTF-8", xml_declaration=True)
-        except ET.ParseError:
-            updated_kml, summary = normalize_device_placemarks_text(
-                kml_payload,
-                sensor_rows=sensor_rows,
-            )
-            summary["container_name_count"] = 0
+        root = ET.fromstring(kml_payload)
+        container_name_count = normalize_container_names(root)
+        summary = normalize_device_placemarks(root, sensor_rows=sensor_rows)
+        summary["container_name_count"] = container_name_count
+        updated_kml = ET.tostring(root, encoding="UTF-8", xml_declaration=True)
         updated_kml = sanitize_kml_payload(updated_kml)
         return updated_kml, summary
 
