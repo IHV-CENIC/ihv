@@ -35,7 +35,6 @@ if TYPE_CHECKING:
     from scripts.dev.audit_cluster_summary import AuditRow
 
 
-RESOURCE_ORDER = ("pods", "jobs", "deployments", "cronjobs", "statefulsets")
 RESOURCE_TITLES = {
     "pods": "PODS",
     "jobs": "JOBS",
@@ -43,6 +42,7 @@ RESOURCE_TITLES = {
     "cronjobs": "CRONJOBS",
     "statefulsets": "STATEFULSETS",
 }
+RESOURCE_ORDER = tuple(RESOURCE_TITLES)
 
 
 bootstrap_repo_paths()

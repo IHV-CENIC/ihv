@@ -1,4 +1,10 @@
-"""Capture Kubernetes failure triage via the API and upload the bundle to S3."""
+"""Capture Kubernetes failure triage through the API and upload the bundle to S3.
+
+This helper is the Python-native companion to the shell failure-log collector used by wrapped
+cluster jobs. It runs inside a Kubernetes pod, reads the mounted service-account token and CA,
+captures JSON resources plus container logs, writes a local bundle, and uploads that bundle to
+an S3-compatible endpoint with path-style SigV4 requests.
+"""
 
 from __future__ import annotations
 
@@ -22,7 +28,11 @@ DEFAULT_ENDPOINT = "https://s3-west.nrp-nautilus.io"
 
 
 def slugify_path_component(raw: str) -> str:
-    """Return a filesystem-safe path component."""
+    """Return a stable filesystem and S3-prefix component.
+
+    Unsupported characters become ``-`` and empty results become ``"unknown"`` so bundle
+    writers never create blank path segments.
+    """
 
     cleaned = [
         character if character.isalnum() or character in "._-" else "-" for character in raw
@@ -32,14 +42,14 @@ def slugify_path_component(raw: str) -> str:
 
 
 def write_json(path: Path, payload: Any) -> None:
-    """Write JSON output with stable formatting."""
+    """Write a JSON bundle artifact with stable formatting."""
 
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 
 
 def write_text(path: Path, content: str) -> None:
-    """Write UTF-8 text to the requested path."""
+    """Write a text bundle artifact as UTF-8."""
 
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(content, encoding="utf-8")
@@ -47,7 +57,13 @@ def write_text(path: Path, content: str) -> None:
 
 @dataclass(frozen=True)
 class KubernetesClient:
-    """Minimal Kubernetes API client bound to the in-cluster service account."""
+    """Minimal Kubernetes API client bound to an in-cluster service account.
+
+    Attributes:
+        base_url: Kubernetes API origin, usually derived from service environment variables.
+        token: Bearer token read from the mounted service-account secret.
+        context: TLS context configured with the mounted cluster CA.
+    """
 
     base_url: str
     token: str
@@ -55,7 +71,11 @@ class KubernetesClient:
 
     @classmethod
     def from_environment(cls) -> "KubernetesClient":
-        """Build a client from the pod service account environment."""
+        """Build a client from the current pod's service-account mount.
+
+        Missing token or CA files propagate as ``OSError`` so wrapper jobs fail clearly when
+        they are not running with the expected Kubernetes service account.
+        """
 
         token = (
             Path("/var/run/secrets/kubernetes.io/serviceaccount/token")
@@ -77,7 +97,12 @@ class KubernetesClient:
         response_json: bool = True,
         accept_header: str | None = None,
     ) -> Any:
-        """Perform one authenticated GET request against the Kubernetes API."""
+        """Perform one authenticated GET request against the Kubernetes API.
+
+        JSON responses are decoded to Python objects, non-JSON responses are decoded text, and
+        Kubernetes HTTP errors become ``RuntimeError`` values that preserve status, path, and
+        response body.
+        """
 
         query_string = ""
         if query:
@@ -105,7 +130,19 @@ class KubernetesClient:
 
 @dataclass(frozen=True)
 class S3Uploader:
-    """Upload local files to one S3-compatible bucket using SigV4."""
+    """Upload bundle artifacts to one S3-compatible bucket using SigV4.
+
+    The uploader intentionally performs path-style ``PUT`` requests directly with
+    ``urllib`` so Python-wrapped failure handlers do not need the AWS CLI installed in the job
+    image.
+
+    Attributes:
+        endpoint_url: S3-compatible API origin.
+        bucket: Destination bucket name.
+        access_key_id: Access key used in the SigV4 credential scope.
+        secret_access_key: Secret key used to derive the request signature.
+        region: Region string included in the SigV4 credential scope.
+    """
 
     endpoint_url: str
     bucket: str
@@ -114,7 +151,7 @@ class S3Uploader:
     region: str = "us-east-1"
 
     def upload_directory(self, directory: Path, prefix: str) -> None:
-        """Upload every file beneath one local directory."""
+        """Upload every regular file beneath one local bundle directory."""
 
         for path in sorted(directory.rglob("*")):
             if path.is_file():
@@ -122,7 +159,11 @@ class S3Uploader:
                 self.upload_file(path, f"{prefix.rstrip('/')}/{relative_path}")
 
     def upload_file(self, path: Path, object_key: str) -> None:
-        """Upload one file with SigV4 authentication."""
+        """Upload one file with a path-style SigV4 ``PUT`` request.
+
+        Local read errors and ``urllib`` network or HTTP errors propagate to the wrapper so
+        failed persistence is visible to the job controller.
+        """
 
         payload = path.read_bytes()
         parsed = urllib.parse.urlparse(self.endpoint_url)
@@ -181,7 +222,7 @@ class S3Uploader:
             return
 
     def _signing_key(self, date_stamp: str) -> bytes:
-        """Return the derived SigV4 signing key."""
+        """Return the derived AWS SigV4 signing key for one ``YYYYMMDD`` request date."""
 
         key_date = hmac.new(
             ("AWS4" + self.secret_access_key).encode("utf-8"),
@@ -194,14 +235,14 @@ class S3Uploader:
 
 
 def selector_from_match_labels(payload: dict[str, Any]) -> str:
-    """Build a label selector from a workload's matchLabels block."""
+    """Build a Kubernetes label selector from a workload ``matchLabels`` block."""
 
     labels = payload.get("spec", {}).get("selector", {}).get("matchLabels", {})
     return ",".join(f"{key}={value}" for key, value in labels.items())
 
 
 def pod_names_from_list(payload: dict[str, Any]) -> list[str]:
-    """Return the pod names from a Kubernetes list payload."""
+    """Return named pods from a Kubernetes list response in API order."""
 
     return [
         item.get("metadata", {}).get("name", "")
@@ -217,7 +258,12 @@ def capture_pod_logs(
     pod_payload: dict[str, Any],
     tail_lines: int,
 ) -> None:
-    """Capture current and previous logs for every container in one pod."""
+    """Capture pod JSON plus current and previous logs for each container.
+
+    Log retrieval failures are written into the corresponding log artifact instead of aborting
+    the rest of the bundle, which keeps partial diagnostics available after container restarts
+    or missing previous-log streams.
+    """
 
     pod_name = pod_payload.get("metadata", {}).get("name", "unknown-pod")
     write_json(bundle_dir / f"{slugify_path_component(pod_name)}-pod.json", pod_payload)
@@ -253,7 +299,7 @@ def capture_job_bundle(
     resource_name: str,
     tail_lines: int,
 ) -> None:
-    """Capture API JSON and pod logs for one Job."""
+    """Capture Job JSON, the matching pod list, and logs for every Job pod."""
 
     job_payload = client.request(f"/apis/batch/v1/namespaces/{namespace}/jobs/{resource_name}")
     write_json(bundle_dir / "job.json", job_payload)
@@ -274,7 +320,7 @@ def capture_pod_bundle(
     resource_name: str,
     tail_lines: int,
 ) -> None:
-    """Capture API JSON and logs for one pod."""
+    """Capture API JSON and current/previous container logs for one pod."""
 
     pod_payload = client.request(f"/api/v1/namespaces/{namespace}/pods/{resource_name}")
     capture_pod_logs(client, bundle_dir, namespace, pod_payload, tail_lines)
@@ -290,7 +336,11 @@ def capture_controller_bundle(
     related_output: str,
     tail_lines: int,
 ) -> None:
-    """Capture a deployment or statefulset JSON plus matching pods and dependents."""
+    """Capture a Deployment or StatefulSet bundle with matching pods and dependents.
+
+    ``related_path`` and ``related_output`` let the caller use the same code for ReplicaSets
+    behind Deployments and ControllerRevisions behind StatefulSets.
+    """
 
     payload = client.request(
         f"/apis/apps/v1/namespaces/{namespace}/{resource_type}s/{resource_name}"
@@ -314,7 +364,7 @@ def capture_controller_bundle(
 
 
 def parse_args() -> argparse.Namespace:
-    """Parse the CLI arguments for the Python persistence helper."""
+    """Parse CLI arguments for the target resource and bundle options."""
 
     parser = argparse.ArgumentParser()
     parser.add_argument("resource_type", choices=["job", "pod", "deployment", "statefulset"])
@@ -331,7 +381,13 @@ def parse_args() -> argparse.Namespace:
 
 
 def main() -> int:
-    """Capture Kubernetes diagnostics and upload the resulting bundle to S3."""
+    """Capture Kubernetes diagnostics and upload the resulting bundle to S3.
+
+    The command writes ``metadata.env`` before resource capture starts, then uploads the bundle
+    beneath ``<prefix>/<resource-type>/<namespace>/<resource-name>/<timestamp>/``.
+    Missing S3 credentials raise ``SystemExit``. Kubernetes and upload failures propagate so
+    the wrapping job can surface a failed persistence attempt.
+    """
 
     args = parse_args()
     bundle_dir = (

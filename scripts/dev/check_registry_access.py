@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Probe GitLab registry access with the live push-secret credentials.
+"""Probe GitLab API v4 registry access with the live push-secret credentials.
 
-The helper loads the `gitlab-registry-push` Kubernetes Secret, extracts the GitLab token from
-the Docker config payload, and uses GitLab API v4 endpoints to confirm project and registry
-repository visibility.
+The helper loads the ``gitlab-registry-push`` Kubernetes Secret, reuses the shared Docker
+config credential extraction helper, and uses GitLab API v4 endpoints to confirm project and
+registry repository visibility. Use ``gitlab_registry_v2_probe.py`` for Docker Registry HTTP
+API v2 Bearer-token, manifest, and blob transfer diagnostics.
 """
 
 from __future__ import annotations
@@ -21,26 +22,18 @@ bootstrap_repo_root()
 
 from scripts.subprocess_bootstrap import load_run_text_command  # noqa: E402
 from scripts.dev.registry_secret_helpers import (  # noqa: E402
-    dockerconfig_from_secret,
+    extract_registry_credentials,
     load_secret,
 )
 
 run_text_command = load_run_text_command()
 
 
-def get_secret_config() -> dict:
-    """Load and decode the Docker config stored in the registry push Secret.
-
-    Returns:
-        The parsed ``.dockerconfigjson`` payload from the Kubernetes Secret.
-    """
-
-    secret = load_secret(run_text_command, "ihv-cenic", "gitlab-registry-push")
-    return dockerconfig_from_secret(secret)
-
-
 def fetch(url: str, token: str) -> tuple[int, str]:
-    """Fetch one GitLab API endpoint with the supplied private token.
+    """Fetch one GitLab API endpoint for the access probe.
+
+    HTTP error responses are intentionally returned as status/body pairs so the CLI can print
+    GitLab's diagnostic payload instead of hiding it behind an exception.
 
     Args:
         url: Fully qualified GitLab API URL.
@@ -48,6 +41,9 @@ def fetch(url: str, token: str) -> tuple[int, str]:
 
     Returns:
         A tuple of ``(status_code, response_body)`` for either success or HTTP error responses.
+
+    Raises:
+        urllib.error.URLError: If the request cannot reach GitLab at all.
     """
 
     req = urllib.request.Request(url, headers={"PRIVATE-TOKEN": token})
@@ -61,13 +57,23 @@ def fetch(url: str, token: str) -> tuple[int, str]:
 def main() -> int:
     """Report project and registry repository access using the live registry Secret.
 
+    The token comes from the password field of the Docker config entry for
+    ``gitlab-registry.nrp-nautilus.io``. The printed summary is meant for quick operator
+    triage: project metadata first, then the visible registry repositories for the same
+    project.
+
     Returns:
         ``0`` after printing the project/repository probe results.
+
+    Raises:
+        KeyError: If the Secret does not contain credentials for the expected registry host.
+        json.JSONDecodeError: If the Secret, project response, or repository response is not
+            valid JSON on a successful HTTP status.
+        subprocess.CalledProcessError: If ``kubectl get secret`` fails.
     """
 
-    cfg = get_secret_config()
-    entry = cfg["auths"]["gitlab-registry.nrp-nautilus.io"]
-    token = entry["password"]
+    secret = load_secret(run_text_command, "ihv-cenic", "gitlab-registry-push")
+    _, token = extract_registry_credentials(secret, "gitlab-registry.nrp-nautilus.io")
 
     base = "https://gitlab.nrp-nautilus.io/api/v4"
     project_status, project_body = fetch(f"{base}/projects/ihv-cenic%2Fihv", token)

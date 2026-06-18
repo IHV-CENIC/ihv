@@ -3,13 +3,11 @@
 from __future__ import annotations
 
 import argparse
-import sys
 
 from ihv.indexer_cli_runner import IndexerCliRunSpec, run_indexer_cli
 
 
 def test_indexer_cli_run_spec_dispatches_and_prints_summary(
-    monkeypatch,
     capsys,
 ) -> None:
     """Run the shared CLI flow from one typed run spec object."""
@@ -27,15 +25,14 @@ def test_indexer_cli_run_spec_dispatches_and_prints_summary(
             "state_path": "state.json",
         }
 
-    monkeypatch.setattr(sys, "argv", ["index-docs", "--value", "custom"])
-
     exit_code = run_indexer_cli(
         IndexerCliRunSpec(
             parser=parser,
             run_indexer=run_indexer,
             summary_style="multiline",
             summary_label="Done",
-        )
+        ),
+        argv=["--value", "custom"],
     )
 
     assert exit_code == 0

@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+# Ensure the Finder-visible S3 mountpoint exists for the user LaunchAgent.
+#
+# Purpose: Create and re-own /Volumes/ihv-s3 before com.ihv.s3-mount starts.
+# Usage: ensure-s3-mountpoint.sh <mount-point> <owner> <group>
+# Inputs: The mount point must be a single direct child of /Volumes; owner and group should
+# match the logged-in user that runs the rclone LaunchAgent.
+# Side effects: Creates the mountpoint directory when absent and resets ownership/mode only when
+# the path is not an active mount.
+# Exit behavior: Exits 0 when the directory is ready or already mounted, 1 for unsafe existing
+# paths, and 2 for invalid arguments or unsupported mountpoint paths.
+# Notes: Installed as a root LaunchDaemon because user LaunchAgents cannot create paths under
+# /Volumes after macOS removes stale mount directories during reboot, sleep, or volume cleanup.
+
+set -euo pipefail
+
+mount_point="${1:-}"
+owner="${2:-}"
+group="${3:-}"
+
+if [[ -z "${mount_point}" || -z "${owner}" || -z "${group}" ]]; then
+    echo "Usage: $0 <mount-point> <owner> <group>" >&2
+    exit 2
+fi
+
+case "${mount_point}" in
+    # Manage exactly /Volumes/<name>; refusing /Volumes itself or nested paths avoids broad
+    # ownership changes from a root LaunchDaemon.
+    /Volumes/*/*|/Volumes|/Volumes/)
+        echo "Refusing to manage non-standard S3 mountpoint: ${mount_point}" >&2
+        exit 2
+        ;;
+    /Volumes/*)
+        ;;
+    *)
+        echo "Refusing to manage non-standard S3 mountpoint: ${mount_point}" >&2
+        exit 2
+        ;;
+esac
+
+if mount | grep -qF " ${mount_point} "; then
+    # Do not chmod/chown an active FUSE mount; the mounted filesystem owns its root view.
+    exit 0
+fi
+
+if [[ -e "${mount_point}" && ! -d "${mount_point}" ]]; then
+    echo "Refusing to replace non-directory mountpoint path: ${mount_point}" >&2
+    exit 1
+fi
+
+mkdir -p "${mount_point}"
+# The user LaunchAgent owns the FUSE mount process, so hand the empty directory back to that
+# account before rclone attempts to mount into it.
+chown "${owner}:${group}" "${mount_point}"
+chmod 755 "${mount_point}"

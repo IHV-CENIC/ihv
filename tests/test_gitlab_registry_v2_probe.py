@@ -6,10 +6,14 @@ import base64
 import json
 
 from scripts.dev.registry_secret_helpers import extract_registry_credentials
-from scripts.dev.gitlab_registry_v2_probe import parse_args_from
+from scripts.dev.gitlab_registry_diagnose import (
+    RegistryAuthOutcome,
+    classify_registry_401,
+)
 from scripts.dev.gitlab_registry_v2_probe_helpers import (
     build_basic_auth_header,
     build_manifest_url,
+    build_parser,
     build_token_url,
     collect_blob_digests,
     filter_trace_lines,
@@ -31,6 +35,18 @@ def test_parse_www_authenticate_extracts_realm_service_and_scope() -> None:
     assert parsed["realm"] == "https://gitlab.nrp-nautilus.io/jwt/auth"
     assert parsed["service"] == "container_registry"
     assert parsed["scope"] == "repository:ihv-cenic1/ihv/colmap-runner:pull"
+
+
+def test_registry_diagnose_classifies_gitlab_bearer_challenge() -> None:
+    """Verify the diagnostic CLI consumes the shared challenge parser directly."""
+    header = (
+        'Bearer realm="https://gitlab.nrp-nautilus.io/jwt/auth",'
+        'service="container_registry",'
+        'scope="repository:ihv-cenic1/ihv/colmap-runner:pull"'
+    )
+
+    assert classify_registry_401(header) == RegistryAuthOutcome.BEARER_CHALLENGE
+    assert classify_registry_401('Basic realm="registry"') == RegistryAuthOutcome.UNAUTHORIZED
 
 
 def test_build_token_url_quotes_service_and_scope() -> None:
@@ -69,9 +85,9 @@ def test_build_manifest_url_joins_registry_repo_and_tag() -> None:
     )
 
 
-def test_parse_args_from_uses_registry_probe_defaults() -> None:
-    """Verify explicit argv parsing keeps the documented default options."""
-    args = parse_args_from(
+def test_build_parser_uses_registry_probe_defaults() -> None:
+    """Verify the shared parser owner keeps the documented default options."""
+    args = build_parser().parse_args(
         [
             "--registry-repo",
             "ihv-cenic1/ihv/colmap-runner",

@@ -189,9 +189,11 @@ local-volume S3 backup agent.
 | `install_s3_mount.sh`              | One-time installer for only `com.ihv.s3-mount`; auto-installs `rclone` if needed                      |
 | `install_cephfs_mount.sh`          | One-time installer for only `com.ihv.cephfs-mount`; auto-installs `rclone` if needed                  |
 | `install.sh`                       | One-time installer that renders plists, installs LaunchAgents, and creates `~/.config/ihv/upload.env` |
+| `com.ihv.s3-mountpoint.plist.tpl`  | Root LaunchDaemon that recreates `/Volumes/ihv-s3` after reboot, sleep, or `/Volumes` cleanup         |
 | `com.ihv.s3-mount.plist.tpl`       | Mounts `s3://ihv-cenic` at `/Volumes/ihv-s3` on login                                                 |
 | `com.ihv.cephfs-mount.plist.tpl`   | Mounts CephFS WebDAV at `~/mnt/ihv-cephfs` on login                                                   |
 | `com.ihv.nightly-upload.plist.tpl` | Backs up `/Volumes/ihv-cenic-nvme/IHV-UPLOAD` to `s3://ihv-cenic/IHV_UPLOAD/` nightly                 |
+| `ensure-s3-mountpoint.sh`          | Called by the root mountpoint LaunchDaemon before the user rclone mount agent retries                 |
 | `run-s3-mount.sh`                  | Called by the s3-mount LaunchAgent                                                                    |
 | `run-cephfs-mount.sh`              | Called by the cephfs-mount LaunchAgent                                                                |
 | `run-nightly-upload.sh`            | Called by the nightly-upload LaunchAgent; invokes the co-installed `upload_ihv_data.sh` helper        |
@@ -212,8 +214,23 @@ launchctl kickstart -k gui/$(id -u)/com.ihv.s3-mount
 `storage/macos/install_s3_mount.sh` is the narrow field-machine entrypoint when the Mac only
 needs the Finder-visible S3 mount. It wraps
 `storage/macos/install.sh --only-s3-mount --install-rclone`, provisions `/Volumes/ihv-s3` for
-the LaunchAgent, may ask for `sudo` once to create that mountpoint under `/Volumes`, and
-installs `rclone` with the official upstream installer when it is missing.
+the LaunchAgent, installs the root `com.ihv.s3-mountpoint` LaunchDaemon to recreate that
+mountpoint after restarts or sleep, may ask for `sudo` once to install that daemon under
+`/Library`, and installs `rclone` with the official upstream installer when it is missing.
+
+The S3 mount uses two launchd jobs:
+
+- `com.ihv.s3-mountpoint` runs as root at boot and every minute to keep `/Volumes/ihv-s3`
+  present and owned by the logged-in user. It is a no-op while the FUSE mount is active.
+- `com.ihv.s3-mount` runs as the user and owns the `rclone mount` process. It starts at login,
+  restarts after non-zero exits, and retries when the network returns after sleep or roaming.
+
+If the volume disappears, rerun the S3 installer once and then restart the user agent:
+
+```bash
+storage/macos/install_s3_mount.sh
+launchctl kickstart -k gui/$(id -u)/com.ihv.s3-mount
+```
 
 The installer preserves an existing `~/.config/ihv/upload.env`. If you later add the CephFS
 mount with `install_cephfs_mount.sh`, add the `WEBDAV_URL`, `WEBDAV_USER`, and `WEBDAV_PASS`

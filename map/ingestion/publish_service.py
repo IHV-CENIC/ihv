@@ -1,4 +1,10 @@
-"""Apply report-driven dataset publish decisions to a catalog store."""
+"""Apply report-driven dataset publish decisions to a catalog store.
+
+The helpers in this module bridge STAC registration reports and catalog-store
+state transitions. They select registered dataset IDs, publish matching
+datasets, or record catalog-only audit events for dry-run/live-catalog review
+flows.
+"""
 
 from __future__ import annotations
 
@@ -21,15 +27,36 @@ def apply_publish_report(
 ) -> dict[str, Any]:
     """Publish or retain catalog-only datasets selected from a registration report.
 
+    Missing dataset records are represented as skipped rows in the returned
+    report. Other catalog-store or publish-transition failures are allowed to
+    propagate so orchestration layers can stop the ingestion run.
+
     Args:
         report: Registration report payload, usually from ``stac-register``.
         store: Catalog store implementing the ingestion store interface.
-        dataset_ids: Optional explicit dataset IDs. Defaults to the report's registered IDs.
-        catalog_only: Leave matching datasets in their current state and write an audit event.
-        report_uri: Optional source report URI included in audit payloads and output.
+        dataset_ids: Optional explicit dataset IDs. Defaults to the
+            ``registered_dataset_ids`` field in ``report``.
+        catalog_only: Leave matching datasets in their current state and write
+            an audit event instead of transitioning them to ``published``.
+        report_uri: Optional source report URI included in audit payloads and
+            output.
 
     Returns:
-        A JSON-serializable publish-service report.
+        A JSON-serializable publish-service report with selected, published,
+        catalog-only, and skipped dataset IDs plus summary counts.
+
+    Raises:
+        Exception: Propagates catalog-store or publish-transition failures other
+            than missing dataset records.
+
+    Examples:
+        >>> result = apply_publish_report(
+        ...     {"registered_dataset_ids": ["drone-rgb-20260318-p"]},
+        ...     store,
+        ...     report_uri="tmp/stac-registration-report.json",
+        ... )
+        >>> result["mode"]
+        'publish'
     """
 
     selected = _selected_dataset_ids(report, dataset_ids)
@@ -89,7 +116,26 @@ def apply_publish_report_from_path(
     dataset_ids: Sequence[str] = (),
     catalog_only: bool = False,
 ) -> dict[str, Any]:
-    """Load a registration report and apply publish-service decisions."""
+    """Load a registration report file and apply publish-service decisions.
+
+    Args:
+        report_path: JSON registration-report path containing
+            ``registered_dataset_ids``.
+        store: Catalog store implementing the ingestion store interface.
+        dataset_ids: Optional explicit dataset IDs that override report
+            selection.
+        catalog_only: Leave selected datasets registered and write catalog-only
+            audit events.
+
+    Returns:
+        A JSON-serializable publish-service report.
+
+    Raises:
+        OSError: If the report file cannot be read.
+        json.JSONDecodeError: If the report file is not valid JSON.
+        Exception: Propagates catalog-store or publish-transition failures other
+            than missing dataset records.
+    """
 
     report_file = Path(report_path)
     report = json.loads(report_file.read_text(encoding="utf-8"))
@@ -106,6 +152,8 @@ def _selected_dataset_ids(
     report: Mapping[str, Any],
     dataset_ids: Sequence[str],
 ) -> list[str]:
+    """Return explicit dataset IDs or report-registered IDs in stable order."""
+
     explicit = [_text(value) for value in dataset_ids if _text(value)]
     if explicit:
         return _stable_unique(explicit)
@@ -113,6 +161,8 @@ def _selected_dataset_ids(
 
 
 def _stable_unique(values: Iterable[str]) -> list[str]:
+    """Return non-empty values with duplicates removed in first-seen order."""
+
     seen: set[str] = set()
     selected: list[str] = []
     for value in values:
@@ -124,8 +174,12 @@ def _stable_unique(values: Iterable[str]) -> list[str]:
 
 
 def _skipped_dataset(dataset_id: str, reason: str) -> dict[str, str]:
+    """Build a skipped-dataset row for the publish-service report."""
+
     return {"dataset_id": dataset_id, "reason": reason}
 
 
 def _text(value: object) -> str:
+    """Normalize an optional report or CLI value to stripped text."""
+
     return str(value).strip() if value is not None else ""

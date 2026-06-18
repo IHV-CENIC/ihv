@@ -20,7 +20,6 @@ from map.ingestion.dagster_run_config import (
     unsorted_media_review_table_run_config,
     unsorted_review_intake_defaults,
 )
-from map.ingestion.dagster_defs import load_definitions
 from map.ingestion.dagster_outputs import (
     json_report_output,
     review_table_output,
@@ -30,97 +29,90 @@ from map.ingestion.dagster_previews import (
     map_validation_reports_preview,
     sorted_media_registration_preview,
 )
+from tests.map_ingestion_dagster_test_support import load_optional_dagster_definitions
 
 
 def test_dagster_definitions_are_available_when_dagster_is_installed() -> None:
     """Keep Dagster optional for tests while validating the definitions entrypoint."""
 
-    try:
-        definitions = load_definitions()
-    except RuntimeError as exc:
-        assert "Dagster is not installed" in str(exc)
-    else:
-        assert definitions is not None
-        assert definitions.get_job_def("standalone_validation_reports_job") is not None
-        assert definitions.get_job_def("operator_review_table_job") is not None
-        assert definitions.get_job_def("operator_review_actions_job") is not None
-        assert (
-            definitions.get_job_def("standalone_sorted_media_metadata_report_job") is not None
-        )
-        assert definitions.get_job_def("standalone_cluster_smoke_job") is not None
-        assert definitions.get_job_def("map_ingestion_production_pipeline_job") is not None
-        job_names = {job.name for job in definitions.get_repository_def().get_all_jobs()}
-        assert "map_unsorted_media_intake_job" not in job_names
-        assert "map_register_sorted_media_scan_job" not in job_names
-        assert "map_ingestion_pipeline_job" not in job_names
-        assert "map_ingestion_production_reports_job" not in job_names
-        assert "map_validation_reports_job" not in job_names
-        assert "map_unsorted_media_review_table_job" not in job_names
-        assert "map_unsorted_media_review_actions_job" not in job_names
-        assert "map_sorted_media_metadata_report_job" not in job_names
-        assert "map_ingestion_cluster_smoke_job" not in job_names
+    definitions = load_optional_dagster_definitions()
+    if definitions is None:
+        return
+
+    assert definitions.get_job_def("standalone_validation_reports_job") is not None
+    assert definitions.get_job_def("operator_review_table_job") is not None
+    assert definitions.get_job_def("operator_review_actions_job") is not None
+    assert definitions.get_job_def("standalone_sorted_media_metadata_report_job") is not None
+    assert definitions.get_job_def("standalone_cluster_smoke_job") is not None
+    assert definitions.get_job_def("map_ingestion_production_pipeline_job") is not None
+    job_names = {job.name for job in definitions.get_repository_def().get_all_jobs()}
+    assert "map_unsorted_media_intake_job" not in job_names
+    assert "map_register_sorted_media_scan_job" not in job_names
+    assert "map_ingestion_pipeline_job" not in job_names
+    assert "map_ingestion_production_reports_job" not in job_names
+    assert "map_validation_reports_job" not in job_names
+    assert "map_unsorted_media_review_table_job" not in job_names
+    assert "map_unsorted_media_review_actions_job" not in job_names
+    assert "map_sorted_media_metadata_report_job" not in job_names
+    assert "map_ingestion_cluster_smoke_job" not in job_names
 
 
 def test_dagster_schedules_default_to_running_when_available() -> None:
     """Scheduled cluster reports should survive fresh Dagster instance state."""
 
-    try:
-        definitions = load_definitions()
-    except RuntimeError as exc:
-        assert "Dagster is not installed" in str(exc)
-    else:
-        repo = definitions.get_repository_def()
-        statuses = {
-            schedule.name: getattr(schedule.default_status, "name", None)
-            for schedule in repo.schedule_defs
-        }
-        cron_schedules = {
-            schedule.name: schedule.cron_schedule for schedule in repo.schedule_defs
-        }
-        assert statuses["operator_review_table_schedule"] == "RUNNING"
-        assert statuses["standalone_sorted_media_metadata_schedule"] == "RUNNING"
-        assert cron_schedules["operator_review_table_schedule"] == "0 4 * * *"
-        assert cron_schedules["standalone_sorted_media_metadata_schedule"] == "0 3 * * *"
+    definitions = load_optional_dagster_definitions()
+    if definitions is None:
+        return
+
+    repo = definitions.get_repository_def()
+    statuses = {
+        schedule.name: getattr(schedule.default_status, "name", None)
+        for schedule in repo.schedule_defs
+    }
+    cron_schedules = {schedule.name: schedule.cron_schedule for schedule in repo.schedule_defs}
+    assert statuses["operator_review_table_schedule"] == "RUNNING"
+    assert statuses["standalone_sorted_media_metadata_schedule"] == "RUNNING"
+    assert cron_schedules["operator_review_table_schedule"] == "0 4 * * *"
+    assert cron_schedules["standalone_sorted_media_metadata_schedule"] == "0 3 * * *"
 
 
 def test_dagster_assets_are_split_into_operator_groups() -> None:
     """The asset UI should not put every operator action in the default group."""
 
-    try:
-        definitions = load_definitions()
-    except RuntimeError as exc:
-        assert "Dagster is not installed" in str(exc)
-    else:
-        asset_graph = definitions.get_repository_def().asset_graph
-        groups = {
-            group: {key.to_user_string() for key in asset_graph.asset_keys_for_group(group)}
-            for group in asset_graph.all_group_names
-        }
-        assert "default" not in groups
-        assert "validation_reports" not in groups
-        assert "cluster_smoke" not in groups
-        assert groups["operator_guide"] == {"map_ingestion_00_start_here"}
-        assert groups["operator_review"] == {
-            "operator_review_actions",
-            "operator_review_table",
-            "operator_review_unsorted_intake",
-        }
-        assert groups["standalone_sorted_media"] == {
-            "standalone_sorted_media_metadata_report",
-            "standalone_sorted_media_registration",
-        }
-        assert groups["standalone_validation"] == {"standalone_validation_reports_summary"}
-        assert groups["standalone_smoke"] == {"standalone_cluster_smoke_summary"}
-        assert groups["production_pipeline"] == {
-            "map_ingestion_01_unsorted_intake",
-            "map_ingestion_02_spatial_classification",
-            "map_ingestion_03_asset_organization",
-            "map_ingestion_04_derivative_planning",
-            "map_ingestion_05_storage_locations",
-            "map_ingestion_06_stac_registration",
-            "map_ingestion_07_publish_decision",
-            "map_ingestion_08_pipeline_summary",
-        }
+    definitions = load_optional_dagster_definitions()
+    if definitions is None:
+        return
+
+    asset_graph = definitions.get_repository_def().asset_graph
+    groups = {
+        group: {key.to_user_string() for key in asset_graph.asset_keys_for_group(group)}
+        for group in asset_graph.all_group_names
+    }
+    assert "default" not in groups
+    assert "validation_reports" not in groups
+    assert "cluster_smoke" not in groups
+    assert groups["operator_guide"] == {"map_ingestion_00_start_here"}
+    assert groups["operator_review"] == {
+        "operator_review_actions",
+        "operator_review_table",
+        "operator_review_unsorted_intake",
+    }
+    assert groups["standalone_sorted_media"] == {
+        "standalone_sorted_media_metadata_report",
+        "standalone_sorted_media_registration",
+    }
+    assert groups["standalone_validation"] == {"standalone_validation_reports_summary"}
+    assert groups["standalone_smoke"] == {"standalone_cluster_smoke_summary"}
+    assert groups["production_pipeline"] == {
+        "map_ingestion_01_unsorted_intake",
+        "map_ingestion_02_spatial_classification",
+        "map_ingestion_03_asset_organization",
+        "map_ingestion_04_derivative_planning",
+        "map_ingestion_05_storage_locations",
+        "map_ingestion_06_stac_registration",
+        "map_ingestion_07_publish_decision",
+        "map_ingestion_08_pipeline_summary",
+    }
 
 
 def test_unsorted_review_table_run_config_is_zero_config_ready() -> None:

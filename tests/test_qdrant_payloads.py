@@ -49,6 +49,28 @@ def test_chunk_payload_request_applies_doc_type_path_and_extra_fields() -> None:
     }
 
 
+def test_chunk_payload_request_accepts_jsonl_mapping_records() -> None:
+    """Build the shared base payload from a JSONL-style mapping record."""
+    record = {
+        "chunk_id": "chunk-1",
+        "doc_id": "doc-1",
+        "source_path": "papers/demo.pdf",
+        "text": "payload text",
+    }
+
+    payload = qdrant_payloads.build_chunk_payload(
+        qdrant_payloads.ChunkPayloadRequest(chunk=record, doc_type="paper")
+    )
+
+    assert payload == {
+        "doc_id": "doc-1",
+        "source_path": "papers/demo.pdf",
+        "text": "payload text",
+        "doc_type": "paper",
+        "path": "papers/demo.pdf",
+    }
+
+
 def test_paper_payload_factory_request_builds_parent_and_child_payloads() -> None:
     """Build paper payloads from one typed factory request object."""
     parent_chunk = FakePayloadChunk(

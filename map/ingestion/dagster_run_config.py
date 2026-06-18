@@ -1,4 +1,10 @@
-"""Dagster run-config builders for map ingestion jobs."""
+"""Build zero-config Dagster run configs for map ingestion jobs.
+
+These helpers assemble the dictionaries passed to Dagster jobs, combining
+static defaults with environment overrides for validation, review, smoke, and
+production ingestion workflows. They keep run-config generation testable
+without importing Dagster runtime types.
+"""
 
 from __future__ import annotations
 
@@ -22,7 +28,14 @@ from map.ingestion.dagster_config import (
 
 
 def _op_config(config: dict[str, Any]) -> dict[str, dict[str, Any]]:
-    """Wrap an op config for Dagster run-config mappings."""
+    """Wrap one op config for Dagster run-config mappings.
+
+    Args:
+        config: Raw op configuration dictionary.
+
+    Returns:
+        Dagster-compatible mapping with ``config`` as the nested op payload.
+    """
 
     return {"config": config}
 
@@ -33,7 +46,18 @@ def _review_unsorted_intake_config(
     max_sets: int,
     parse_embedded_gps_content: bool,
 ) -> dict[str, Any]:
-    """Return the review-oriented unsorted intake config shared by cluster jobs."""
+    """Return the review-oriented unsorted intake config shared by cluster jobs.
+
+    Args:
+        output_path: Destination path for the generated unsorted-intake report.
+        max_sets: Maximum number of media sets to include. Zero means unbounded.
+        parse_embedded_gps_content: Whether to enable bounded embedded GPS
+            extraction settings.
+
+    Returns:
+        Unsorted-intake op config with review defaults, boundary source, sidecar
+        parsing, and optional embedded GPS limits.
+    """
 
     embedded_gps_limits = (
         {
@@ -73,7 +97,12 @@ def _review_unsorted_intake_config(
 
 
 def _validation_unsorted_intake_config() -> dict[str, Any]:
-    """Return unsorted intake config for full validation/reporting jobs."""
+    """Return unsorted intake config for full validation/reporting jobs.
+
+    Returns:
+        Review-oriented unsorted-intake config targeting the validation report
+        output path and environment-controlled embedded GPS parsing.
+    """
 
     return _review_unsorted_intake_config(
         output_path=MAP_VALIDATION_REPORTS_DEFAULTS["unsorted_intake_output_path"],
@@ -86,7 +115,15 @@ def _validation_unsorted_intake_config() -> dict[str, Any]:
 
 
 def _local_sorted_registration_config(*, store_root: str, max_sets: int) -> dict[str, Any]:
-    """Return a local-only sorted registration config for validation jobs."""
+    """Return a local-only sorted registration config for validation jobs.
+
+    Args:
+        store_root: Local catalog root for sorted registration output.
+        max_sets: Maximum sorted sets to register. Zero means unbounded.
+
+    Returns:
+        Sorted-registration op config forced to the local catalog backend.
+    """
 
     return {
         **SORTED_MEDIA_REGISTRATION_DEFAULTS,
@@ -97,7 +134,12 @@ def _local_sorted_registration_config(*, store_root: str, max_sets: int) -> dict
 
 
 def unsorted_media_review_table_run_config() -> dict[str, Any]:
-    """Build run config for the unsorted intake plus review-table job."""
+    """Build run config for the unsorted intake plus review-table job.
+
+    Returns:
+        Dagster run config for materializing the operator review intake report
+        and review-table artifacts together.
+    """
 
     return {
         "ops": {
@@ -110,7 +152,11 @@ def unsorted_media_review_table_run_config() -> dict[str, Any]:
 
 
 def unsorted_review_intake_defaults() -> dict[str, Any]:
-    """Return zero-config defaults for the operator-facing unsorted review asset."""
+    """Return zero-config defaults for the operator-facing unsorted review asset.
+
+    Returns:
+        The nested op config used by the unsorted review intake asset.
+    """
 
     return dict(
         unsorted_media_review_table_run_config()["ops"]["operator_review_unsorted_intake"][
@@ -120,7 +166,11 @@ def unsorted_review_intake_defaults() -> dict[str, Any]:
 
 
 def sorted_media_metadata_run_config() -> dict[str, Any]:
-    """Build the Dagster run config for the sorted metadata report asset."""
+    """Build the Dagster run config for the sorted metadata report asset.
+
+    Returns:
+        Dagster run config for the standalone sorted-media metadata report job.
+    """
 
     return {
         "ops": {
@@ -132,7 +182,13 @@ def sorted_media_metadata_run_config() -> dict[str, Any]:
 
 
 def map_validation_reports_run_config() -> dict[str, Any]:
-    """Build run config for the operator-facing full validation reports job."""
+    """Build run config for the operator-facing full validation reports job.
+
+    Returns:
+        Dagster run config that refreshes sorted metadata, unsorted intake,
+        review-table artifacts, and a report-local sorted-registration catalog
+        without copy/tagging or live publish side effects.
+    """
 
     sorted_metadata_config = {
         **SORTED_MEDIA_METADATA_REPORT_DEFAULTS,
@@ -163,7 +219,12 @@ def map_validation_reports_run_config() -> dict[str, Any]:
 
 
 def map_cluster_smoke_run_config() -> dict[str, Any]:
-    """Build run config for the bounded in-cluster ingestion smoke job."""
+    """Build run config for the bounded in-cluster ingestion smoke job.
+
+    Returns:
+        Dagster run config for the cluster-smoke workflow with bounded unsorted
+        intake, local sorted registration, and review-table output.
+    """
 
     return {
         "ops": {
@@ -192,7 +253,16 @@ def map_cluster_smoke_run_config() -> dict[str, Any]:
 
 
 def map_production_ingestion_run_config() -> dict[str, Any]:
-    """Build run config for the report-driven production ingestion job."""
+    """Build run config for the report-driven production ingestion job.
+
+    The production config wires each report-chain stage to its configured
+    output path and defaults to catalog-only publish decisions unless the
+    production defaults or environment overrides say otherwise.
+
+    Returns:
+        Dagster run config for the production unsorted-intake through
+        publish-decision assets.
+    """
 
     intake_config = _review_unsorted_intake_config(
         output_path=os.environ.get(

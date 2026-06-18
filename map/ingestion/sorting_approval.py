@@ -1,4 +1,10 @@
-"""Approval and rollback manifests for unsorted-media sorting candidates."""
+"""Build inert approval and rollback manifests for unsorted-media sorting candidates.
+
+The approval manifest is the explicit operator handoff between map-ingestion reports and the
+guarded S3 copy/tagging step. Ready candidates remain pending until their set IDs are approved,
+and rollback manifests describe destination-copy deletion only so source media is never
+removed by this planning layer.
+"""
 
 from __future__ import annotations
 
@@ -22,6 +28,25 @@ def build_sorting_approval_plan(
 
     The manifest is intentionally inert. It records exact source and destination objects,
     but does not imply approval unless a set ID is explicitly listed in ``approved_set_ids``.
+
+    Args:
+        report: Unsorted intake or asset-organization report containing ``sets`` entries.
+        report_uri: Optional path or URI recorded as the source report for auditability.
+        approved_set_ids: Set IDs that should be marked approved in the manifest.
+        approved_by: Operator identity recorded on approved candidates.
+        generated_at: Optional ISO timestamp. The current UTC time is used when omitted.
+
+    Returns:
+        Approval manifest with safety flags, summary counts, ready-set candidates, skipped
+        non-ready sets, and per-file copy operations for each ready candidate.
+
+    Examples:
+        >>> plan = build_sorting_approval_plan(
+        ...     {"source": {"bucket": "ihv-cenic"}, "sets": []},
+        ...     generated_at="2026-06-11T12:00:00+00:00",
+        ... )
+        >>> plan["summary"]["ready_candidate_count"]
+        0
     """
 
     approved_ids = set(approved_set_ids)
@@ -87,7 +112,20 @@ def build_sorting_rollback_plan(
     *,
     generated_at: str | None = None,
 ) -> dict[str, Any]:
-    """Build a rollback manifest for approved copy/tagging operations."""
+    """Build a rollback manifest for approved copy/tagging operations.
+
+    Only approved candidates contribute rollback operations. Each rollback operation points at
+    the approved destination copy and carries the original source key and ETag so execution can
+    verify the source object before deleting the destination copy.
+
+    Args:
+        approval_plan: Approval manifest produced by :func:`build_sorting_approval_plan`.
+        generated_at: Optional ISO timestamp. The current UTC time is used when omitted.
+
+    Returns:
+        Rollback manifest with safety flags, summary counts, and destination-copy delete
+        operations for approved candidates.
+    """
 
     timestamp = generated_at or datetime.now(UTC).replace(microsecond=0).isoformat()
     approved = [
@@ -125,7 +163,22 @@ def write_sorting_approval_workflow(
     approved_set_ids: Iterable[str] = (),
     approved_by: str | None = None,
 ) -> dict[str, Any]:
-    """Read an intake report and write approval plus rollback JSON manifests."""
+    """Read an intake report and write approval plus rollback JSON manifests.
+
+    Args:
+        report_path: JSON report path containing unsorted or organized intake sets.
+        approval_output_path: Destination path for the approval manifest.
+        rollback_output_path: Destination path for the rollback manifest.
+        approved_set_ids: Set IDs that should be marked approved in the approval manifest.
+        approved_by: Operator identity recorded on approved candidates.
+
+    Returns:
+        Paths and summary dictionaries for the written approval and rollback manifests.
+
+    Raises:
+        json.JSONDecodeError: If ``report_path`` does not contain valid JSON.
+        OSError: If report reading or manifest writing fails.
+    """
 
     report_file = Path(report_path)
     report = json.loads(report_file.read_text(encoding="utf-8"))
@@ -157,6 +210,21 @@ def _candidate_entry(
     approved_by: str | None,
     generated_at: str,
 ) -> dict[str, Any]:
+    """Return one approval candidate entry for a ready sorting candidate.
+
+    Args:
+        item: Intake-report set entry with a ready ``sorting_candidate`` payload.
+        source_bucket: Bucket recorded at the report source level.
+        report_uri: Source report path or URI recorded on the candidate.
+        approved_set_ids: Set IDs that should receive approved status.
+        approved_by: Operator identity recorded on approved candidates.
+        generated_at: Timestamp recorded on approved candidates.
+
+    Returns:
+        Approval-candidate payload with metadata, safety preflight notes, destination
+        information, and per-file copy operations.
+    """
+
     set_id = str(item.get("set_id") or "")
     candidate = item.get("sorting_candidate") or {}
     destination_prefix = str(candidate.get("destination_prefix") or "")
@@ -207,6 +275,19 @@ def _copy_operations(
     destination_prefix: str,
     files: Sequence[Mapping[str, Any]],
 ) -> list[dict[str, Any]]:
+    """Build copy operations for every file in a ready set.
+
+    Args:
+        bucket: Destination S3 bucket.
+        relative_set_path: Original set-relative path used to preserve file suffixes.
+        destination_prefix: Approved sorted destination prefix.
+        files: File records from the intake report.
+
+    Returns:
+        Copy-operation payloads that preserve source URI/key/ETag and attach sorting tags for
+        the later guarded copy/tagging workflow.
+    """
+
     return [
         {
             "source_uri": str(item.get("uri") or ""),
@@ -228,6 +309,17 @@ def _copy_operations(
 
 
 def _destination_suffix(relative_set_path: str, item: Mapping[str, Any]) -> str:
+    """Return the path suffix appended under a sorted destination prefix.
+
+    Args:
+        relative_set_path: Original relative path for the upload set.
+        item: File record containing ``relative_path`` and fallback ``file_name`` values.
+
+    Returns:
+        File path relative to the set root, or the file name when the set relationship cannot
+        be derived from the report data.
+    """
+
     relative_path = str(item.get("relative_path") or item.get("file_name") or "")
     set_path = relative_set_path.strip("/")
     if set_path and relative_path == set_path:
@@ -242,6 +334,17 @@ def _rollback_operation(
     candidate: Mapping[str, Any],
     operation: Mapping[str, Any],
 ) -> dict[str, Any]:
+    """Return one destination-copy rollback operation.
+
+    Args:
+        candidate: Approved candidate that owns the set ID.
+        operation: Copy operation from the approval manifest.
+
+    Returns:
+        Rollback operation that deletes only the approved destination copy after source-object
+        preflight checks.
+    """
+
     return {
         "set_id": candidate.get("set_id"),
         "action": "delete_destination_copy",

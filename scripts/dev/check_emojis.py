@@ -3,7 +3,9 @@
 
 The helper walks selected files or directories under a repository root, skips dependency and
 cache directories, and ignores explicitly allowed paths such as the historical `CHANGELOG.md`
-entry that documents removed emoji characters.
+entry that documents removed emoji characters. It is intended for repository hygiene checks,
+so it reports all matches with stable repository-relative paths and returns a non-zero process
+status when any match is found.
 """
 
 from __future__ import annotations
@@ -48,7 +50,13 @@ DEFAULT_IGNORE_PATH_PATTERNS = ("CHANGELOG.md",)
 
 @dataclass(frozen=True)
 class EmojiMatch:
-    """Describe one emoji match found while scanning a text file."""
+    """Describe one emoji match found while scanning a text file.
+
+    Attributes:
+        path: Absolute or caller-provided path to the scanned file.
+        line_number: One-based line number containing the emoji.
+        line_text: The matched line with trailing whitespace removed.
+    """
 
     path: Path
     line_number: int
@@ -56,7 +64,17 @@ class EmojiMatch:
 
 
 def display_path(path: Path, *, root: Path) -> str:
-    """Render one path relative to the configured repository root when possible."""
+    """Render a path relative to the configured repository root when possible.
+
+    Args:
+        path: File path to display.
+        root: Repository root used as the relative display anchor.
+
+    Returns:
+        A POSIX-style path relative to ``root`` when ``path`` is inside the repository,
+        otherwise the original path rendered in POSIX form.
+    """
+
     try:
         return path.relative_to(root).as_posix()
     except ValueError:
@@ -64,7 +82,21 @@ def display_path(path: Path, *, root: Path) -> str:
 
 
 def path_is_ignored(path: Path, *, root: Path, ignore_patterns: Sequence[str]) -> bool:
-    """Return whether one file path matches any configured ignore glob."""
+    """Return whether one file path matches any configured ignore glob.
+
+    Ignore patterns are checked against both the root-relative path and the basename so callers
+    can ignore either a specific repository path such as ``docs/*.md`` or a file name such as
+    ``CHANGELOG.md``.
+
+    Args:
+        path: File path to test.
+        root: Repository root used to derive the relative path.
+        ignore_patterns: Glob patterns supplied by defaults or CLI flags.
+
+    Returns:
+        ``True`` when any ignore pattern matches the relative path or file name.
+    """
+
     relative = display_path(path, root=root)
     return any(
         fnmatch.fnmatch(relative, pattern) or fnmatch.fnmatch(path.name, pattern)
@@ -73,7 +105,18 @@ def path_is_ignored(path: Path, *, root: Path, ignore_patterns: Sequence[str]) -
 
 
 def normalize_scan_paths(root: Path, paths: Sequence[Path]) -> list[Path]:
-    """Resolve CLI scan paths relative to the configured repository root."""
+    """Resolve CLI scan paths relative to the configured repository root.
+
+    Args:
+        root: Repository root used when no explicit paths are provided and as the base for
+            relative scan paths.
+        paths: Positional CLI paths to scan.
+
+    Returns:
+        A list containing ``root`` for the default full-repository scan, or absolute/expanded
+        scan paths preserving caller order.
+    """
+
     if not paths:
         return [root]
     return [path if path.is_absolute() else root / path for path in paths]
@@ -87,7 +130,23 @@ def iter_candidate_files(
     skip_dirs: set[str],
     ignore_patterns: Sequence[str],
 ) -> Iterable[Path]:
-    """Yield text files under the selected paths that should be scanned for emoji."""
+    """Yield text files under the selected paths that should be scanned for emoji.
+
+    Directory scans are recursive, sorted for stable output, and prune dependency/cache
+    directories before descending. Missing paths are reported as warnings and skipped so a
+    typo does not prevent the rest of a multi-path scan from running.
+
+    Args:
+        paths: Files or directories selected for scanning.
+        root: Repository root used for ignore-pattern matching and warning display.
+        extensions: File suffixes eligible for scanning.
+        skip_dirs: Directory basenames that should not be walked.
+        ignore_patterns: Root-relative or basename globs excluded from scanning.
+
+    Yields:
+        Candidate text files that match ``extensions`` and do not match ignore patterns.
+    """
+
     allowed_extensions = set(extensions)
 
     for scan_path in paths:
@@ -123,7 +182,23 @@ def find_emoji_matches(
     skip_dirs: set[str],
     ignore_patterns: Sequence[str],
 ) -> list[EmojiMatch]:
-    """Return every emoji match found across the selected text files."""
+    """Return every emoji match found across the selected text files.
+
+    Files that cannot be read are reported to standard error and skipped. Matching lines are
+    collected rather than streamed so callers and tests can inspect the full result set before
+    deciding how to report it.
+
+    Args:
+        paths: Files or directories selected for scanning.
+        root: Repository root used for display and ignore matching.
+        extensions: File suffixes eligible for scanning.
+        skip_dirs: Directory basenames that should not be walked.
+        ignore_patterns: Root-relative or basename globs excluded from scanning.
+
+    Returns:
+        Emoji matches in deterministic file and line order.
+    """
+
     matches: list[EmojiMatch] = []
     for file_path in iter_candidate_files(
         paths,
@@ -146,8 +221,17 @@ def find_emoji_matches(
     return matches
 
 
-def parse_args() -> argparse.Namespace:
-    """Parse CLI flags for the emoji scanner."""
+def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
+    """Parse CLI flags for the emoji scanner.
+
+    Args:
+        argv: Optional argument vector for tests or embedded callers. ``None`` reads from the
+            current process arguments.
+
+    Returns:
+        Parsed arguments containing scan paths, root, extension filters, and ignore settings.
+    """
+
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "paths",
@@ -178,12 +262,21 @@ def parse_args() -> argparse.Namespace:
         action="store_true",
         help="Scan without the built-in ignore patterns such as CHANGELOG.md.",
     )
-    return parser.parse_args()
+    return parser.parse_args(argv)
 
 
-def main() -> int:
-    """Run the emoji scan and return a process-style exit code."""
-    args = parse_args()
+def main(argv: Sequence[str] | None = None) -> int:
+    """Run the emoji scan and return a process-style exit code.
+
+    Args:
+        argv: Optional argument vector for tests or embedded callers. ``None`` reads from the
+            current process arguments.
+
+    Returns:
+        ``0`` when no emojis are found, otherwise ``1`` after printing every match.
+    """
+
+    args = parse_args(argv)
     root = args.root.resolve()
     scan_paths = normalize_scan_paths(root, args.paths)
     extensions = tuple(args.extension or DEFAULT_EXTENSIONS)

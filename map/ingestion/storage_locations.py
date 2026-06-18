@@ -1,4 +1,9 @@
-"""Storage-location reports for map ingestion source and product files."""
+"""Build storage-location manifests from prepared map-ingestion reports.
+
+The manifest is intentionally non-destructive: it describes where source objects currently
+live, where sorted copies are planned, and where derivative products should be written without
+moving or uploading files itself.
+"""
 
 from __future__ import annotations
 
@@ -16,7 +21,22 @@ def locate_report_storage(
     *,
     report_uri: str | None = None,
 ) -> dict[str, Any]:
-    """Locate raw, sorted, and processed S3 paths described by an ingestion report."""
+    """Locate raw, sorted, and processed paths described by one ingestion report.
+
+    Args:
+        report: Prepared ingestion report containing source bucket, set, sorting candidate, and
+            derivative job sections.
+        report_uri: Optional report path or URI to include in the output for traceability.
+
+    Returns:
+        Storage-location manifest with summary counts, raw source files, planned sorted-copy
+        destinations, derivative output locations, and skipped set reasons.
+
+    Examples:
+        >>> manifest = locate_report_storage({"source": {"bucket": "ihv-cenic"}, "sets": []})
+        >>> manifest["summary"]["raw_file_count"]
+        0
+    """
 
     bucket = str(dict(report.get("source") or {}).get("bucket") or "")
     raw_files: list[dict[str, Any]] = []
@@ -64,7 +84,18 @@ def locate_report_storage(
 
 
 def build_storage_location_report(report_path: str | Path) -> dict[str, Any]:
-    """Load a prepared ingestion report and locate its storage paths."""
+    """Load a prepared ingestion report and return its storage-location manifest.
+
+    Args:
+        report_path: JSON report produced by the map-ingestion derivative planning stage.
+
+    Returns:
+        Storage-location manifest generated from the loaded report.
+
+    Raises:
+        OSError: If the report cannot be read.
+        json.JSONDecodeError: If the report is not valid JSON.
+    """
 
     report_file = Path(report_path)
     report = json.loads(report_file.read_text(encoding="utf-8"))
@@ -75,7 +106,19 @@ def write_storage_location_report(
     report_path: str | Path,
     output_path: str | Path,
 ) -> Path:
-    """Write a storage-location report for a prepared ingestion report."""
+    """Write a storage-location manifest for a prepared ingestion report.
+
+    Args:
+        report_path: JSON report produced by the map-ingestion derivative planning stage.
+        output_path: Destination file for the generated manifest.
+
+    Returns:
+        Path to the written manifest.
+
+    Raises:
+        OSError: If the input report cannot be read or the output cannot be written.
+        json.JSONDecodeError: If the input report is not valid JSON.
+    """
 
     output = Path(output_path)
     located = build_storage_location_report(report_path)
@@ -84,6 +127,8 @@ def write_storage_location_report(
 
 
 def _raw_file_locations(item: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """Return raw source-file location rows for one prepared set."""
+
     set_id = _text(item.get("set_id"))
     return [
         {
@@ -107,6 +152,8 @@ def _sorted_file_locations(
     bucket: str,
     destination_prefix: str,
 ) -> list[dict[str, Any]]:
+    """Return planned sorted-copy rows for one ready sorting candidate."""
+
     set_id = _text(item.get("set_id"))
     relative_set_path = _text(item.get("relative_set_path"))
     return [
@@ -128,6 +175,8 @@ def _sorted_file_locations(
 
 
 def _processed_locations(value: Any) -> list[dict[str, Any]]:
+    """Return derivative product output rows from the report's job section."""
+
     locations: list[dict[str, Any]] = []
     for item in value or []:
         if not isinstance(item, Mapping):
@@ -150,10 +199,14 @@ def _processed_locations(value: Any) -> list[dict[str, Any]]:
 
 
 def _files(item: Mapping[str, Any]) -> Sequence[Mapping[str, Any]]:
+    """Return only mapping-like file entries from one report set."""
+
     return [file_item for file_item in item.get("files", []) if isinstance(file_item, Mapping)]
 
 
 def _destination_suffix(relative_set_path: str, item: Mapping[str, Any]) -> str:
+    """Return the file suffix to append beneath a sorted destination prefix."""
+
     relative_path = _text(item.get("relative_path") or item.get("file_name"))
     set_path = relative_set_path.strip("/")
     if set_path and relative_path == set_path:
@@ -165,6 +218,8 @@ def _destination_suffix(relative_set_path: str, item: Mapping[str, Any]) -> str:
 
 
 def _skipped_set(item: Mapping[str, Any], reason: str) -> dict[str, str]:
+    """Build a skipped-set row with the stable fields used by summaries."""
+
     return {
         "reason": reason,
         "relative_set_path": _text(item.get("relative_set_path")),
@@ -173,8 +228,12 @@ def _skipped_set(item: Mapping[str, Any], reason: str) -> dict[str, str]:
 
 
 def _s3_uri(bucket: str, key: str) -> str:
+    """Return an S3 URI for a bucket/key pair, or the key when no bucket is known."""
+
     return f"s3://{bucket}/{key}" if bucket else key
 
 
 def _text(value: Any) -> str:
+    """Normalize optional report values to stripped strings."""
+
     return str(value).strip() if value is not None else ""

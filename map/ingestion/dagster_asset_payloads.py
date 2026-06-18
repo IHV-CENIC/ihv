@@ -1,4 +1,9 @@
-"""Pure execution helpers behind the map Dagster asset declarations."""
+"""Pure execution helpers behind the map Dagster asset declarations.
+
+The functions in this module keep Dagster asset definitions thin by handling
+the concrete report-builder calls, output-file writes, and compact payload
+shaping for map-ingestion validation and production jobs.
+"""
 
 from __future__ import annotations
 
@@ -37,7 +42,18 @@ def sorted_registration_summary(
     *,
     default_store_root: str,
 ) -> dict[str, Any]:
-    """Batch-register discovered sorted S3 media sets and return the asset payload."""
+    """Batch-register discovered sorted S3 media sets for a Dagster asset.
+
+    Args:
+        config: Dagster op config with the source ``s3_uri``, store settings,
+            optional endpoint override, and optional scan limits.
+        default_store_root: Local catalog root used when ``config`` selects the
+            default local store.
+
+    Returns:
+        Registration summary fields from the pipeline plus the selected store
+        root and store kind for Dagster metadata.
+    """
 
     max_sets = int(config.get("max_sets") or 0)
     summary = register_sorted_media_scan(
@@ -57,7 +73,15 @@ def sorted_registration_summary(
 def sorted_metadata_report_output(
     config: Mapping[str, Any],
 ) -> tuple[Path, dict[str, Any]]:
-    """Build and write the sorted-media metadata report."""
+    """Build and write the sorted-media metadata report.
+
+    Args:
+        config: Dagster op config containing sorted-media source settings,
+            output path, sidecar parsing options, and extractor-output options.
+
+    Returns:
+        The written report path and the JSON-serializable report payload.
+    """
 
     report = build_sorted_media_metadata_report(_sorted_metadata_options(config))
     path = Path(str(config["output_path"]))
@@ -68,7 +92,16 @@ def sorted_metadata_report_output(
 def unsorted_intake_report_output(
     config: Mapping[str, Any],
 ) -> tuple[Path, dict[str, Any]]:
-    """Build and write the unsorted-media intake report."""
+    """Build and write the unsorted-media intake report.
+
+    Args:
+        config: Dagster op config containing unsorted source settings, output
+            path, sampling limits, sidecar parsing, embedded GPS parsing, and
+            extractor-output options.
+
+    Returns:
+        The written report path and the JSON-serializable report payload.
+    """
 
     report = build_unsorted_media_intake_report(_unsorted_intake_options(config))
     path = Path(str(config["output_path"]))
@@ -81,7 +114,16 @@ def spatial_classification_report_output(
     *,
     intake_report_path: str,
 ) -> tuple[Path, dict[str, Any]]:
-    """Build and write the production spatial-classification stage report."""
+    """Build and write the production spatial-classification stage report.
+
+    Args:
+        config: Production Dagster op config with boundary source, sorted
+            prefix, and spatial report output path.
+        intake_report_path: Path to the upstream unsorted-intake report.
+
+    Returns:
+        The written spatial report path and report payload.
+    """
 
     path = Path(str(config["spatial_report_output_path"]))
     report = build_spatial_classification_report(
@@ -98,7 +140,16 @@ def asset_organization_report_output(
     *,
     spatial_report_path: str,
 ) -> tuple[Path, dict[str, Any]]:
-    """Build and write the production asset-organization stage report."""
+    """Build and write the production asset-organization stage report.
+
+    Args:
+        config: Production Dagster op config with asset root and report output
+            path.
+        spatial_report_path: Path to the upstream spatial-classification report.
+
+    Returns:
+        The written asset-organization report path and report payload.
+    """
 
     path = Path(str(config["asset_organization_output_path"]))
     report = build_asset_organization_report(
@@ -114,7 +165,15 @@ def derivative_generation_report_output(
     *,
     organized_report_path: str,
 ) -> tuple[Path, dict[str, Any]]:
-    """Build and write the production derivative-planning stage report."""
+    """Build and write the production derivative-planning stage report.
+
+    Args:
+        config: Production Dagster op config with derivative report output path.
+        organized_report_path: Path to the upstream asset-organization report.
+
+    Returns:
+        The written derivative-planning report path and report payload.
+    """
 
     path = Path(str(config["derivative_report_output_path"]))
     report = build_derivative_generation_report(organized_report_path)
@@ -127,7 +186,16 @@ def storage_location_report_output(
     *,
     derivative_report_path: str,
 ) -> tuple[Path, dict[str, Any]]:
-    """Build and write the production storage-location stage report."""
+    """Build and write the production storage-location stage report.
+
+    Args:
+        config: Production Dagster op config with storage-location report output
+            path.
+        derivative_report_path: Path to the upstream derivative-planning report.
+
+    Returns:
+        The written storage-location report path and report payload.
+    """
 
     path = Path(str(config["storage_location_report_output_path"]))
     report = build_storage_location_report(derivative_report_path)
@@ -140,7 +208,16 @@ def stac_registration_report_output(
     *,
     derivative_report_path: str,
 ) -> tuple[Path, dict[str, Any]]:
-    """Register production report sets and write the STAC registration report."""
+    """Register production report sets and write the STAC registration report.
+
+    Args:
+        config: Production Dagster op config with catalog-store settings,
+            registration report output path, and optional registration limit.
+        derivative_report_path: Path to the upstream derivative-planning report.
+
+    Returns:
+        The written STAC registration report path and report payload.
+    """
 
     path = Path(str(config["stac_registration_report_output_path"]))
     store = catalog_store_from_config(config, str(config["store_root"]))
@@ -158,7 +235,18 @@ def publish_report_output(
     *,
     registration_report: Mapping[str, Any],
 ) -> tuple[Path, dict[str, Any]]:
-    """Apply the production publish decision and write the publish report."""
+    """Apply the production publish decision and write the publish report.
+
+    Args:
+        config: Production Dagster op config with catalog-store settings,
+            publish report output path, source registration report path, and
+            catalog-only mode.
+        registration_report: In-memory STAC registration report from the
+            upstream stage.
+
+    Returns:
+        The written publish report path and report payload.
+    """
 
     path = Path(str(config["publish_report_output_path"]))
     store = catalog_store_from_config(config, str(config["store_root"]))
@@ -173,7 +261,16 @@ def publish_report_output(
 
 
 def report_stage_output(path: Path, report: Mapping[str, Any]) -> dict[str, Any]:
-    """Return the stable Dagster output payload for one report stage."""
+    """Return the stable Dagster output payload for one report stage.
+
+    Args:
+        path: Filesystem path where the stage report was written.
+        report: JSON-serializable stage report containing an optional
+            ``summary`` object.
+
+    Returns:
+        Compact Dagster payload with the output path and summary dictionary.
+    """
 
     return {
         "output_path": str(path),
@@ -238,13 +335,31 @@ def unsorted_review_table_artifacts(
     intake_output_path: str,
     output_base_path: str,
 ) -> dict[str, Any]:
-    """Write compact operator-review artifacts for one intake report."""
+    """Write compact operator-review artifacts for one intake report.
+
+    Args:
+        intake_output_path: Path to the unsorted-media intake report.
+        output_base_path: Base path for the generated Markdown, CSV, and JSON
+            review-table artifacts.
+
+    Returns:
+        JSON-serializable review-table artifact summary.
+    """
 
     return write_unsorted_review_table_artifacts(intake_output_path, output_base_path)
 
 
 def validation_reports_summary(defaults: Mapping[str, Any]) -> dict[str, Any]:
-    """Summarize the file-backed full validation reports."""
+    """Summarize the file-backed full validation reports.
+
+    Args:
+        defaults: Validation report defaults with output paths and sorted
+            catalog root.
+
+    Returns:
+        File-backed output payloads for unsorted intake, review table, sorted
+        metadata, and sorted registration stages.
+    """
 
     return {
         "unsorted_intake": json_report_output(str(defaults["unsorted_intake_output_path"])),
@@ -259,7 +374,15 @@ def validation_reports_summary(defaults: Mapping[str, Any]) -> dict[str, Any]:
 
 
 def validation_reports_metadata_summary(summary: Mapping[str, Any]) -> dict[str, Any]:
-    """Return the compact JSON metadata summary for the validation asset."""
+    """Return the compact JSON metadata summary for the validation asset.
+
+    Args:
+        summary: Full validation summary payload from
+            :func:`validation_reports_summary`.
+
+    Returns:
+        Compact metadata payload suitable for a Dagster materialization.
+    """
 
     review_table = dict(summary.get("unsorted_review_table") or {})
     sorted_metadata = dict(summary.get("sorted_metadata") or {})
@@ -277,4 +400,11 @@ def validation_reports_metadata_summary(summary: Mapping[str, Any]) -> dict[str,
 
 
 def _write_json_report(path: Path, report: Mapping[str, Any]) -> None:
+    """Write one report payload as stable JSON, creating parent directories.
+
+    Args:
+        path: Destination JSON report path.
+        report: JSON-serializable report payload to write.
+    """
+
     write_json(path, report, create_parents=True, sort_keys=True)

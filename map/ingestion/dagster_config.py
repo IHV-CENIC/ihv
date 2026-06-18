@@ -1,4 +1,10 @@
-"""Dagster configuration defaults for map ingestion."""
+"""Define environment-backed Dagster configuration defaults for map ingestion.
+
+The functions in this module collect process environment overrides into plain
+configuration dictionaries used by Dagster assets, schedules, and run-config
+builders. Defaults are evaluated once at import time for the module-level
+constants consumed by the Dagster definitions.
+"""
 
 from __future__ import annotations
 
@@ -14,13 +20,27 @@ DEFAULT_CLUSTER_BOUNDARY_SOURCE = "/var/lib/map-ingestion/gis/IHV-current.kmz"
 
 
 def store_root_default() -> str:
-    """Return the default map-ingestion catalog root."""
+    """Return the default map-ingestion catalog root.
+
+    Returns:
+        ``MAP_INGESTION_STORE_ROOT`` when set, otherwise the repo-local
+        ingestion catalog path.
+    """
 
     return os.environ.get("MAP_INGESTION_STORE_ROOT", "map/.local-ingestion")
 
 
 def bool_env(name: str, default: bool = False) -> bool:
-    """Return an environment flag as a boolean."""
+    """Return an environment flag as a boolean.
+
+    Args:
+        name: Environment variable name to read.
+        default: Fallback value when the variable is unset.
+
+    Returns:
+        ``True`` for ``1``, ``true``, ``yes``, or ``on`` after trimming and
+        lowercasing; ``False`` for any other set value.
+    """
 
     value = os.environ.get(name)
     if value is None:
@@ -29,7 +49,19 @@ def bool_env(name: str, default: bool = False) -> bool:
 
 
 def int_env(name: str, default: int) -> int:
-    """Return an integer environment setting."""
+    """Return an integer environment setting.
+
+    Args:
+        name: Environment variable name to read.
+        default: Fallback value when the variable is unset or blank.
+
+    Returns:
+        Parsed integer value or ``default``.
+
+    Raises:
+        ValueError: If the environment value is set but cannot be parsed as an
+            integer.
+    """
 
     value = os.environ.get(name)
     if value is None or not value.strip():
@@ -38,7 +70,16 @@ def int_env(name: str, default: int) -> int:
 
 
 def unsorted_media_intake_defaults() -> dict[str, Any]:
-    """Return the default config used by the unsorted intake asset and schedule."""
+    """Return defaults used by the unsorted intake asset and schedule.
+
+    Returns:
+        Dagster op config for scanning unsorted media, including source URI,
+        report path, sorted prefix, sampling limits, sidecar parsing, embedded
+        GPS parsing, and extractor-output controls.
+
+    Raises:
+        ValueError: If an integer environment override cannot be parsed.
+    """
 
     return {
         "s3_uri": os.environ.get("MAP_UNSORTED_MEDIA_URI", DEFAULT_UNSORTED_MEDIA_URI),
@@ -80,7 +121,15 @@ def unsorted_media_intake_defaults() -> dict[str, Any]:
 
 
 def sorted_media_metadata_defaults() -> dict[str, Any]:
-    """Return the default config used by the sorted metadata asset and schedule."""
+    """Return defaults used by the sorted metadata asset and schedule.
+
+    Returns:
+        Dagster op config for sorted-media metadata reports, including source
+        URI, output path, sidecar parsing, and extractor-output controls.
+
+    Raises:
+        ValueError: If an integer environment override cannot be parsed.
+    """
 
     return {
         "s3_uri": os.environ.get("MAP_SORTED_MEDIA_URI", DEFAULT_SORTED_MEDIA_URI),
@@ -109,7 +158,15 @@ def sorted_media_metadata_defaults() -> dict[str, Any]:
 
 
 def sorted_media_registration_defaults() -> dict[str, Any]:
-    """Return default config for sorted-media registration in Dagster."""
+    """Return default config for sorted-media registration in Dagster.
+
+    Returns:
+        Dagster op config for registering sorted media into the configured
+        catalog store.
+
+    Raises:
+        ValueError: If an integer environment override cannot be parsed.
+    """
 
     return {
         "s3_uri": os.environ.get(
@@ -125,7 +182,12 @@ def sorted_media_registration_defaults() -> dict[str, Any]:
 
 
 def map_validation_reports_defaults() -> dict[str, Any]:
-    """Return defaults for the operator-facing validation reports job."""
+    """Return defaults for the operator-facing validation reports job.
+
+    Returns:
+        Output paths and report-local catalog root used by the full validation
+        reports job.
+    """
 
     return {
         "sorted_metadata_output_path": os.environ.get(
@@ -148,7 +210,11 @@ def map_validation_reports_defaults() -> dict[str, Any]:
 
 
 def unsorted_media_review_table_defaults() -> dict[str, Any]:
-    """Return defaults for the operator-facing unsorted review table."""
+    """Return defaults for the operator-facing unsorted review table.
+
+    Returns:
+        Review-table output base path for Markdown, CSV, and JSON artifacts.
+    """
 
     return {
         "output_base_path": os.environ.get(
@@ -159,7 +225,15 @@ def unsorted_media_review_table_defaults() -> dict[str, Any]:
 
 
 def map_cluster_smoke_defaults() -> dict[str, Any]:
-    """Return defaults for the bounded in-cluster ingestion smoke job."""
+    """Return defaults for the bounded in-cluster ingestion smoke job.
+
+    Returns:
+        Report paths, smoke catalog root, approval/rollback paths, and bounded
+        operation limits for the non-destructive cluster-smoke workflow.
+
+    Raises:
+        ValueError: If an integer environment override cannot be parsed.
+    """
 
     return {
         "unsorted_intake_output_path": os.environ.get(
@@ -204,7 +278,16 @@ def map_cluster_smoke_defaults() -> dict[str, Any]:
 
 
 def map_production_ingestion_defaults() -> dict[str, Any]:
-    """Return defaults for the report-driven production ingestion job."""
+    """Return defaults for the report-driven production ingestion job.
+
+    Returns:
+        Production report-chain output paths, boundary source, sorted prefix,
+        asset root, catalog-store settings, registration limit, and publish
+        mode.
+
+    Raises:
+        ValueError: If an integer environment override cannot be parsed.
+    """
 
     return {
         "spatial_report_output_path": os.environ.get(

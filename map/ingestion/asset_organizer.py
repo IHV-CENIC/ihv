@@ -1,4 +1,9 @@
-"""Canonical asset organization for map ingestion reports."""
+"""Rewrite ready map-ingestion sets to the canonical sorted asset layout.
+
+The organizer keeps the incoming report structure intact while replacing ready sorting
+candidates with the stable ``IHV/SORTED`` destination prefix used by downstream approval,
+storage-location, derivative, STAC, and publish stages.
+"""
 
 from __future__ import annotations
 
@@ -19,7 +24,22 @@ def organize_unsorted_report_assets(
     *,
     root: str = DEFAULT_ROOT,
 ) -> dict[str, Any]:
-    """Rewrite ready intake candidates to the canonical ``IHV/SORTED`` layout."""
+    """Rewrite ready intake candidates to the canonical sorted layout.
+
+    Args:
+        report: Unsorted intake report with source metadata, set entries, and sorting
+            candidates.
+        root: Top-level asset namespace used when building sorted destination prefixes.
+
+    Returns:
+        Deep-copied report with ready candidates rewritten to canonical destination fields,
+        refreshed review queue details, and an asset-organization summary.
+
+    Examples:
+        >>> updated = organize_unsorted_report_assets({"source": {}, "sets": []})
+        >>> updated["summary"]["asset_organization"]["organized_set_count"]
+        0
+    """
 
     bucket = str(dict(report.get("source") or {}).get("bucket") or "")
     sets: list[dict[str, Any]] = []
@@ -48,7 +68,19 @@ def build_asset_organization_report(
     *,
     root: str = DEFAULT_ROOT,
 ) -> dict[str, Any]:
-    """Load an intake report and rewrite ready candidates to canonical destinations."""
+    """Load an intake report and rewrite ready candidates to canonical destinations.
+
+    Args:
+        report_path: JSON unsorted intake report to organize.
+        root: Top-level asset namespace used when building sorted destination prefixes.
+
+    Returns:
+        Organized report with canonical ready-set destinations.
+
+    Raises:
+        OSError: If the report cannot be read.
+        json.JSONDecodeError: If the report is not valid JSON.
+    """
 
     report = json.loads(Path(report_path).read_text(encoding="utf-8"))
     return organize_unsorted_report_assets(report, root=root)
@@ -60,7 +92,20 @@ def write_asset_organization_report(
     *,
     root: str = DEFAULT_ROOT,
 ) -> Path:
-    """Write an intake report with canonical ready-set destinations."""
+    """Write an organized intake report with canonical ready-set destinations.
+
+    Args:
+        report_path: JSON unsorted intake report to organize.
+        output_path: Destination for the organized report JSON.
+        root: Top-level asset namespace used when building sorted destination prefixes.
+
+    Returns:
+        Path to the written organized report.
+
+    Raises:
+        OSError: If the input cannot be read or the output cannot be written.
+        json.JSONDecodeError: If the input report is not valid JSON.
+    """
 
     output = Path(output_path)
     organized = build_asset_organization_report(report_path, root=root)
@@ -74,6 +119,8 @@ def _organize_set(
     bucket: str,
     root: str,
 ) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Return one set rewritten for canonical storage plus its organization event."""
+
     media_set = copy.deepcopy(dict(item))
     candidate = dict(media_set.get("sorting_candidate") or {})
     if candidate.get("status") != "ready":
@@ -121,6 +168,8 @@ def _organize_set(
 
 
 def _destination_fields(item: Mapping[str, Any]) -> dict[str, str]:
+    """Collect the canonical destination fields from candidate and metadata sections."""
+
     candidate = dict(item.get("sorting_candidate") or {})
     metadata = dict(item.get("extracted_metadata") or {})
     return {
@@ -139,6 +188,8 @@ def _organization_summary(
     events: Sequence[Mapping[str, Any]],
     root: str,
 ) -> dict[str, Any]:
+    """Summarize organized and skipped set events for the report summary."""
+
     organized = [event for event in events if event.get("status") == "organized"]
     skipped = [event for event in events if event.get("status") == "skipped"]
     return {
@@ -161,6 +212,8 @@ def _event(
     *,
     operation_count: int = 0,
 ) -> dict[str, Any]:
+    """Build an internal organization event row for one set."""
+
     return {
         "operation_count": operation_count,
         "reason": reason,
@@ -170,8 +223,12 @@ def _event(
 
 
 def _destination_uri(bucket: str, prefix: str) -> str:
+    """Return the destination prefix as an S3 URI when the source bucket is known."""
+
     return f"s3://{bucket}/{prefix}" if bucket else prefix
 
 
 def _text(value: Any) -> str:
+    """Normalize optional report values to stripped strings."""
+
     return str(value).strip() if value is not None else ""

@@ -1,4 +1,9 @@
-"""Human-readable Dagster materialization previews for map ingestion."""
+"""Render human-readable Dagster materialization previews for map ingestion.
+
+The functions in this module turn JSON report payloads into short Markdown or
+plain-text summaries for Dagster run pages. They intentionally tolerate missing
+summary fields so partially materialized reports still produce useful metadata.
+"""
 
 from __future__ import annotations
 
@@ -8,7 +13,14 @@ from map.ingestion.dagster_config import store_root_default
 
 
 def human_readable_bytes(value: int) -> str:
-    """Format a byte count into a compact human-readable string."""
+    """Format a byte count into a compact human-readable string.
+
+    Args:
+        value: Byte count to format.
+
+    Returns:
+        Count rendered with binary units from bytes through pebibytes.
+    """
 
     size = float(value)
     for unit in ("B", "KiB", "MiB", "GiB", "TiB", "PiB"):
@@ -20,7 +32,17 @@ def human_readable_bytes(value: int) -> str:
 
 
 def unsorted_media_intake_preview(report: dict[str, Any], sample_limit: int = 5) -> str:
-    """Render a compact preview for Dagster metadata and logs."""
+    """Render a compact preview for unsorted-media intake metadata.
+
+    Args:
+        report: Unsorted-media intake report containing ``source``, ``summary``,
+            and optional ``sets`` payloads.
+        sample_limit: Maximum number of set rows to include in the preview.
+
+    Returns:
+        Human-readable preview text with source counts, sorting status counts,
+        review queue counts, and sample destination details.
+    """
 
     summary = dict(report.get("summary") or {})
     source = dict(report.get("source") or {})
@@ -61,7 +83,15 @@ def unsorted_media_intake_preview(report: dict[str, Any], sample_limit: int = 5)
 
 
 def source_uri(source: dict[str, Any]) -> str:
-    """Render an S3 source summary as a URI."""
+    """Render an S3 source summary as a URI.
+
+    Args:
+        source: Source dictionary with optional ``bucket`` and ``prefix`` fields.
+
+    Returns:
+        Normalized S3 URI, bucket-only URI, or ``"unknown"`` when the bucket is
+        missing.
+    """
 
     bucket = str(source.get("bucket") or "").strip("/")
     prefix = str(source.get("prefix") or "").strip("/")
@@ -73,7 +103,16 @@ def source_uri(source: dict[str, Any]) -> str:
 
 
 def sorted_media_registration_preview(summary: dict[str, Any]) -> str:
-    """Render a compact Dagster preview for sorted-media registration."""
+    """Render a compact Dagster preview for sorted-media registration.
+
+    Args:
+        summary: Sorted-registration summary payload with source counts,
+            catalog root, registered dataset IDs, and review-needed dataset IDs.
+
+    Returns:
+        Human-readable preview text for sorted-registration materialization
+        metadata.
+    """
 
     source = dict(summary.get("source") or {})
     registered = [str(item) for item in summary.get("registered_dataset_ids") or []]
@@ -98,7 +137,16 @@ def sorted_media_registration_preview(summary: dict[str, Any]) -> str:
 
 
 def map_validation_reports_preview(summary: dict[str, Any]) -> str:
-    """Render a Dagster run-page preview for the full validation reports job."""
+    """Render a Dagster run-page preview for the full validation reports job.
+
+    Args:
+        summary: Combined validation summary containing unsorted intake, review
+            table, sorted metadata, and sorted-registration payloads.
+
+    Returns:
+        Human-readable preview text linking the generated validation reports and
+        report-local sorted catalog.
+    """
 
     unsorted = dict(summary.get("unsorted_intake") or {})
     unsorted_summary = dict(unsorted.get("summary") or {})
@@ -132,7 +180,17 @@ def map_validation_reports_preview(summary: dict[str, Any]) -> str:
 
 
 def sorted_media_metadata_preview(report: dict[str, Any], sample_limit: int = 5) -> str:
-    """Render a compact preview for the sorted metadata Dagster run page."""
+    """Render a compact preview for the sorted metadata Dagster run page.
+
+    Args:
+        report: Sorted-media metadata report containing ``source``, ``summary``,
+            and optional ``files`` payloads.
+        sample_limit: Maximum number of file rows to include in the preview.
+
+    Returns:
+        Human-readable preview text with role counts, media-kind counts, set
+        validation counts, findings, and sample file pairings.
+    """
 
     summary = dict(report.get("summary") or {})
     source = dict(report.get("source") or {})
@@ -185,7 +243,13 @@ def _append_counts(
     *,
     empty_label: str | None = "- none",
 ) -> None:
-    """Append sorted count bullets to a preview line buffer."""
+    """Append sorted count bullets to a preview line buffer.
+
+    Args:
+        lines: Mutable preview line buffer to extend.
+        counts: Mapping of labels to numeric counts.
+        empty_label: Optional fallback line appended when ``counts`` is empty.
+    """
 
     if counts:
         for label, count in sorted(counts.items()):

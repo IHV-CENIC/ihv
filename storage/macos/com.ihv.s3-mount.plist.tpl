@@ -28,14 +28,16 @@
         <string>@@SCRIPTS_DIR@@/run-s3-mount.sh</string>
     </array>
 
-    <!-- Start on login and restart if the process crashes. -->
+    <!-- Start on login and restart after crashes or network-return events. -->
     <key>RunAtLoad</key>
     <true/>
     <key>KeepAlive</key>
     <dict>
-        <!-- Restart only on unexpected exit (non-zero). A clean unmount exits 0. -->
+        <!-- Restart on unexpected exit and when the network comes back after sleep or roaming. -->
         <key>SuccessfulExit</key>
         <false/>
+        <key>NetworkState</key>
+        <true/>
     </dict>
 
     <!-- Throttle rapid restart loops (e.g. macFUSE not yet available). -->

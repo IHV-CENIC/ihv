@@ -9,6 +9,7 @@ from scripts.dev.check_emojis import (
     DEFAULT_IGNORE_PATH_PATTERNS,
     DEFAULT_SKIP_DIRS,
     find_emoji_matches,
+    main,
     normalize_scan_paths,
 )
 
@@ -43,7 +44,7 @@ def test_find_emoji_matches_respects_custom_ignore_patterns(tmp_path: Path) -> N
     docs_dir = tmp_path / "docs"
     docs_dir.mkdir()
     (docs_dir / "status.md").write_text(f"Status {SMILE}\n", encoding="utf-8")
-    (tmp_path / "todo.md").write_text(f"TODO {SMILE}\n", encoding="utf-8")
+    (tmp_path / "notes.md").write_text(f"Note {SMILE}\n", encoding="utf-8")
 
     matches = find_emoji_matches(
         normalize_scan_paths(tmp_path, []),
@@ -53,4 +54,15 @@ def test_find_emoji_matches_respects_custom_ignore_patterns(tmp_path: Path) -> N
         ignore_patterns=DEFAULT_IGNORE_PATH_PATTERNS + ("docs/*.md",),
     )
 
-    assert [match.path.relative_to(tmp_path).as_posix() for match in matches] == ["todo.md"]
+    assert [match.path.relative_to(tmp_path).as_posix() for match in matches] == ["notes.md"]
+
+
+def test_main_accepts_explicit_argv(tmp_path: Path, capsys) -> None:
+    """Run the CLI path without mutating process-level argv."""
+
+    (tmp_path / "notes.md").write_text(f"Investigate {SMILE}\n", encoding="utf-8")
+
+    exit_code = main(["--root", str(tmp_path), "notes.md"])
+
+    assert exit_code == 1
+    assert capsys.readouterr().out == f"notes.md:1: Investigate {SMILE}\n"

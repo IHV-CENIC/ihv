@@ -1,4 +1,9 @@
-"""Register prepared ingestion-report sets into the map STAC catalog."""
+"""Register prepared map-ingestion report sets into the STAC catalog.
+
+This module bridges the report-chain JSON payloads into the existing catalog writer. It builds
+dataset metadata from ready sorted sets, attaches planned derivative jobs when present, and
+records skipped sets without mutating the source report.
+"""
 
 from __future__ import annotations
 
@@ -22,7 +27,18 @@ def register_report_stac_items(
     report_uri: str | None = None,
     max_sets: int | None = None,
 ) -> dict[str, Any]:
-    """Register ready report sets through the configured catalog store."""
+    """Register ready report sets through the configured catalog store.
+
+    Args:
+        report: Prepared map-ingestion report containing sorted sets and optional derivative
+            jobs.
+        store: Catalog store implementation accepted by `register_dataset`.
+        report_uri: Optional source report path or URI to preserve on registered datasets.
+        max_sets: Optional cap for smoke tests or bounded operator runs.
+
+    Returns:
+        Registration report with registered dataset IDs, skipped set rows, and summary counts.
+    """
 
     bucket = str(dict(report.get("source") or {}).get("bucket") or "")
     jobs_by_set = _derivative_jobs_by_set(report.get("derivative_jobs", []))
@@ -71,7 +87,20 @@ def register_report_stac_items_from_path(
     *,
     max_sets: int | None = None,
 ) -> dict[str, Any]:
-    """Load a prepared report and register ready sets into the catalog."""
+    """Load a prepared report and register ready sets into the catalog.
+
+    Args:
+        report_path: JSON report produced by the map-ingestion report chain.
+        store: Catalog store implementation accepted by `register_dataset`.
+        max_sets: Optional cap for smoke tests or bounded operator runs.
+
+    Returns:
+        Registration report produced from the loaded input report.
+
+    Raises:
+        OSError: If the report cannot be read.
+        json.JSONDecodeError: If the report is not valid JSON.
+    """
 
     report_file = Path(report_path)
     report = json.loads(report_file.read_text(encoding="utf-8"))
@@ -90,6 +119,14 @@ def _dataset_metadata(
     jobs_by_set: Mapping[str, Sequence[Mapping[str, Any]]],
     report_uri: str | None,
 ) -> tuple[dict[str, Any] | None, str]:
+    """Build catalog dataset metadata for one ready report set.
+
+    Returns:
+        A `(metadata, reason)` pair. `metadata` is `None` when the set is not ready or lacks
+        required dataset fields, and `reason` contains the skip explanation used in the result
+        report.
+    """
+
     candidate = dict(item.get("sorting_candidate") or {})
     if candidate.get("status") != "ready":
         return None, "sorting_candidate_not_ready"
@@ -161,6 +198,8 @@ def _dataset_metadata(
 
 
 def _derivative_jobs_by_set(value: Any) -> dict[str, list[Mapping[str, Any]]]:
+    """Group derivative job rows by source set ID."""
+
     jobs: dict[str, list[Mapping[str, Any]]] = {}
     for item in value or []:
         if not isinstance(item, Mapping):
@@ -172,6 +211,8 @@ def _derivative_jobs_by_set(value: Any) -> dict[str, list[Mapping[str, Any]]]:
 
 
 def _storage_uri(candidate: Mapping[str, Any], bucket: str) -> str:
+    """Return a dataset storage URI from candidate destination fields."""
+
     if candidate.get("destination_uri"):
         return str(candidate["destination_uri"])
     prefix = _text(candidate.get("destination_prefix"))
@@ -181,6 +222,8 @@ def _storage_uri(candidate: Mapping[str, Any], bucket: str) -> str:
 
 
 def _capture_window(extracted: Mapping[str, Any], capture_date: str) -> tuple[str, str]:
+    """Return capture start/end timestamps, falling back to the full capture date."""
+
     start = _text(extracted.get("capture_start"))
     end = _text(extracted.get("capture_end"))
     if start and end:
@@ -194,6 +237,8 @@ def _dataset_id(
     capture_date: str,
     source: str,
 ) -> str:
+    """Return the explicit, source, or synthesized dataset ID for one report set."""
+
     explicit = _text(item.get("dataset_id"))
     if explicit:
         return explicit
@@ -206,6 +251,8 @@ def _dataset_id(
 
 
 def _skipped_set(item: Mapping[str, Any], reason: str) -> dict[str, Any]:
+    """Build one skipped-set row for the registration report."""
+
     return {
         "reason": reason,
         "relative_set_path": str(item.get("relative_set_path") or ""),
@@ -214,4 +261,6 @@ def _skipped_set(item: Mapping[str, Any], reason: str) -> dict[str, Any]:
 
 
 def _text(value: Any) -> str:
+    """Normalize optional report values to stripped strings."""
+
     return str(value).strip() if value is not None else ""

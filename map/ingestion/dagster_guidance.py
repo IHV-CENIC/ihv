@@ -1,4 +1,10 @@
-"""Operator-facing Dagster guidance and preview renderers for map ingestion."""
+"""Render operator-facing Dagster guidance for map ingestion.
+
+The constants and helpers in this module define the canonical production
+pipeline stage list, standalone operator surfaces, and Markdown previews shown
+in Dagster materialization metadata. They return plain dictionaries and strings
+so tests and non-Dagster tooling can verify the operator guidance directly.
+"""
 
 from __future__ import annotations
 
@@ -124,13 +130,28 @@ STANDALONE_DAGSTER_SURFACES: tuple[dict[str, str], ...] = (
 
 
 def production_pipeline_sequence() -> list[dict[str, str]]:
-    """Return the ordered production Dagster pipeline stage descriptions."""
+    """Return the ordered production Dagster pipeline stage descriptions.
+
+    Returns:
+        Copies of the configured production stage dictionaries in execution
+        order, including the start-here guide stage and final summary stage.
+    """
 
     return [dict(stage) for stage in PRODUCTION_PIPELINE_STAGES]
 
 
 def production_pipeline_stage(asset_name: str) -> dict[str, str]:
-    """Return the configured production pipeline stage for a Dagster asset."""
+    """Return the configured production pipeline stage for a Dagster asset.
+
+    Args:
+        asset_name: Dagster asset name to locate in the production sequence.
+
+    Returns:
+        A copy of the matching production stage dictionary.
+
+    Raises:
+        KeyError: If ``asset_name`` is not a known production pipeline asset.
+    """
 
     for stage in PRODUCTION_PIPELINE_STAGES:
         if stage["asset"] == asset_name:
@@ -139,7 +160,13 @@ def production_pipeline_stage(asset_name: str) -> dict[str, str]:
 
 
 def production_pipeline_sequence_markdown() -> str:
-    """Render the production pipeline and standalone Dagster surfaces."""
+    """Render the production pipeline and standalone Dagster surfaces.
+
+    Returns:
+        Markdown table text describing the ordered production stages and the
+        standalone operator jobs that are intentionally separate from that
+        pipeline.
+    """
 
     lines = [
         "# Map ingestion production sequence",
@@ -169,7 +196,12 @@ def production_pipeline_sequence_markdown() -> str:
 
 
 def operator_guide_payload() -> dict[str, Any]:
-    """Return the lightweight operator guide payload for the Dagster start-here asset."""
+    """Return the lightweight operator guide payload for the start-here asset.
+
+    Returns:
+        JSON-serializable payload with production pipeline stages and standalone
+        Dagster job descriptions.
+    """
 
     return {
         "production_pipeline": production_pipeline_sequence(),
@@ -178,7 +210,13 @@ def operator_guide_payload() -> dict[str, Any]:
 
 
 def operator_guide_markdown() -> str:
-    """Render a start-here guide for the Dagster asset list."""
+    """Render a start-here guide for the Dagster asset list.
+
+    Returns:
+        Markdown text that helps operators choose between the production
+        pipeline job and standalone validation, review, smoke, or inventory
+        jobs.
+    """
 
     job_choices = [
         "| Production publish path | `map_ingestion_production_pipeline_job` | "
@@ -206,7 +244,19 @@ def production_stage_preview(
     asset_name: str,
     output: Mapping[str, Any],
 ) -> str:
-    """Render a compact preview for one production pipeline stage."""
+    """Render a compact preview for one production pipeline stage.
+
+    Args:
+        asset_name: Production Dagster asset name whose stage metadata should be
+            rendered.
+        output: Stage output payload containing an optional ``output_path``.
+
+    Returns:
+        Markdown preview text for Dagster materialization metadata.
+
+    Raises:
+        KeyError: If ``asset_name`` is not a known production pipeline asset.
+    """
 
     stage = production_pipeline_stage(asset_name)
     return "\n".join(
@@ -223,7 +273,16 @@ def production_stage_preview(
 
 
 def production_ingestion_preview(result: Mapping[str, Any]) -> str:
-    """Render a compact preview for the production ingestion report workflow."""
+    """Render a compact preview for the production ingestion report workflow.
+
+    Args:
+        result: Production ingestion result containing ``summary`` and ``paths``
+            payloads from the final pipeline summary asset.
+
+    Returns:
+        Markdown preview text with the production sequence, catalog mode,
+        high-level report counts, and key report paths.
+    """
 
     summary = dict(result.get("summary") or {})
     paths = dict(result.get("paths") or {})

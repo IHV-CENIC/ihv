@@ -1,4 +1,10 @@
-"""List Python files by line count, skipping pycache."""
+"""List the largest Python files in this checkout by line count.
+
+The helper scans the IHV repository recursively, skips virtualenvs, vendored dependencies, and
+``__pycache__`` trees, then prints the 50 largest ``.py`` files as ``line-count path`` rows.
+It is intentionally small and report-oriented: unreadable files are skipped so one local file
+permission problem does not block a size audit.
+"""
 
 from pathlib import Path
 

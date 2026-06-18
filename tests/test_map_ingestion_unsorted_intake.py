@@ -7,9 +7,7 @@ from pathlib import Path
 
 import pytest
 from map.ingestion.cli import main as ingestion_main
-from map.ingestion.dagster_previews import (
-    unsorted_media_intake_preview as _unsorted_media_intake_preview,
-)
+from map.ingestion.dagster_previews import unsorted_media_intake_preview
 from map.ingestion.unsorted_intake import (
     build_unsorted_media_intake_report,
     UnsortedIntakeOptions,
@@ -196,7 +194,7 @@ def test_cli_unsorted_intake_writes_output(
 def test_unsorted_media_intake_preview_is_readable() -> None:
     """Dagster metadata should expose a human-readable unsorted-intake preview."""
 
-    preview = _unsorted_media_intake_preview(
+    preview = unsorted_media_intake_preview(
         {
             "source": {"uri": "s3://ihv-cenic/IHV_UPLOAD/_unsorted/"},
             "summary": {

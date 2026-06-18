@@ -1,4 +1,11 @@
-"""Operator-facing review table artifacts for unsorted intake reports."""
+"""Build operator-facing review-table artifacts for unsorted intake reports.
+
+The helpers in this module convert the full unsorted intake report into
+compact Markdown, CSV, editable decision CSV, and JSON artifacts.  Dagster
+surfaces the Markdown preview in materialization metadata while operators use
+the CSV files to review unresolved block assignments and preserve decisions
+across regenerated reports.
+"""
 
 from __future__ import annotations
 
@@ -7,6 +14,7 @@ import json
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
+from map.ingestion.review_table_gps import build_review_gps_cells
 from scripts.json_helpers import write_json
 
 
@@ -47,7 +55,21 @@ REVIEW_SHEET_COLUMNS = [
 
 
 def build_unsorted_review_table(report: Mapping[str, Any]) -> dict[str, Any]:
-    """Build compact operator review rows from an unsorted intake report."""
+    """Build compact operator review rows from an unsorted intake report.
+
+    Args:
+        report: Parsed unsorted intake report containing ``sets`` and an
+            optional ``review_queue``.
+
+    Returns:
+        A serializable table payload with the source metadata, summary counts,
+        column names, and sorted review rows.
+
+    Example:
+        >>> table = build_unsorted_review_table({"sets": [], "review_queue": []})
+        >>> table["summary"]["row_count"]
+        0
+    """
 
     review_by_set = {
         str(item.get("set_id") or ""): item for item in report.get("review_queue", [])
@@ -71,7 +93,27 @@ def write_unsorted_review_table_artifacts(
     report_path: str | Path,
     output_base_path: str | Path,
 ) -> dict[str, Any]:
-    """Write Markdown, CSV, and JSON review-table artifacts for one report."""
+    """Write Markdown, CSV, editable-decision CSV, and JSON review artifacts.
+
+    Args:
+        report_path: Path to a JSON unsorted intake report.
+        output_base_path: Base output path used to derive ``.md``, ``.csv``,
+            ``-decisions.csv``, and ``.json`` artifact paths.
+
+    Returns:
+        A mapping containing the written artifact paths, table summary, and a
+        Markdown preview suitable for Dagster materialization metadata.
+
+    Raises:
+        FileNotFoundError: If ``report_path`` does not exist.
+        json.JSONDecodeError: If the report file is not valid JSON.
+        OSError: If any artifact path cannot be created or written.
+
+    Example:
+        >>> result = write_unsorted_review_table_artifacts("report.json", "review-table")
+        >>> sorted(result["summary"])
+        ['ready_row_count', 'review_row_count', 'row_count']
+    """
 
     report_file = Path(report_path)
     base_path = Path(output_base_path)
@@ -105,7 +147,17 @@ def render_review_table_markdown(
     *,
     row_limit: int | None = None,
 ) -> str:
-    """Render a Markdown review table."""
+    """Render a Markdown review table preview.
+
+    Args:
+        table: Table payload returned by :func:`build_unsorted_review_table`.
+        row_limit: Optional maximum number of rows to include in the rendered
+            table.  When provided and rows are omitted, a footer notes the
+            preview count.
+
+    Returns:
+        A Markdown document with summary counts and compact review rows.
+    """
 
     rows = list(table.get("rows") or [])
     visible_rows = rows[:row_limit] if row_limit is not None else rows
@@ -152,6 +204,17 @@ def _review_row(
     item: Mapping[str, Any],
     review_by_set: Mapping[str, Mapping[str, Any]],
 ) -> dict[str, Any]:
+    """Return one flattened review-table row for an intake set.
+
+    Args:
+        item: Set entry from the unsorted intake report.
+        review_by_set: Review-queue entries keyed by set id.
+
+    Returns:
+        A row containing the set identity, sorting status, spatial assignment,
+        GPS evidence, proposed destination, and operator review reasons.
+    """
+
     set_id = str(item.get("set_id") or "")
     review = dict(review_by_set.get(set_id) or {})
     classification = dict(item.get("classification") or {})
@@ -163,10 +226,6 @@ def _review_row(
     capture_geometry = dict(metadata.get("capture_geometry") or {})
     reasons = review.get("reasons") or candidate.get("reasons") or []
     categories = review.get("categories") or []
-    gps_count = int(sidecar.get("point_count", 0)) + int(embedded.get("point_count", 0))
-    gps_points = _gps_sample_points(sidecar, embedded)
-    first_point = gps_points[0] if gps_points else _first_summary_point(sidecar, embedded)
-    last_point = gps_points[-1] if gps_points else _last_summary_point(sidecar, embedded)
     return {
         "priority": str(review.get("priority") or "ready"),
         "set_id": set_id,
@@ -179,19 +238,24 @@ def _review_row(
         "suggested_block_id": str(spatial.get("suggested_block_id") or ""),
         "assignment_confidence": str(spatial.get("assignment_confidence") or ""),
         "block_counts": _json_cell(spatial.get("block_counts") or {}),
-        "gps_point_count": gps_count,
-        "gps_source": _gps_source(sidecar, embedded),
-        "first_gps_lon": _point_value(first_point, 0),
-        "first_gps_lat": _point_value(first_point, 1),
-        "last_gps_lon": _point_value(last_point, 0),
-        "last_gps_lat": _point_value(last_point, 1),
-        "gps_sample_points": _json_cell(gps_points),
+        **build_review_gps_cells(sidecar, embedded),
         "capture_geometry": str(capture_geometry.get("geometry_source") or ""),
         "destination_uri": str(candidate.get("destination_uri") or ""),
     }
 
 
 def _sort_key(item: Mapping[str, Any]) -> tuple[int, str, str]:
+    """Return the stable sort key for review-table rows.
+
+    Args:
+        item: Flattened review-table row.
+
+    Returns:
+        A tuple that orders high-priority rows first, normal review rows next,
+        ready rows after review work, and relative paths alphabetically within
+        each status bucket.
+    """
+
     priority_rank = {"high": 0, "normal": 1, "ready": 2}
     return (
         priority_rank.get(str(item.get("priority") or ""), 3),
@@ -205,6 +269,17 @@ def _write_csv(
     rows: Sequence[Mapping[str, Any]],
     columns: Sequence[str],
 ) -> None:
+    """Write selected row columns to a CSV file.
+
+    Args:
+        path: Destination CSV path.
+        rows: Row mappings to serialize.
+        columns: Ordered CSV field names to write.
+
+    Raises:
+        OSError: If ``path`` cannot be opened or written.
+    """
+
     with path.open("w", encoding="utf-8", newline="") as handle:
         writer = csv.DictWriter(handle, fieldnames=columns)
         writer.writeheader()
@@ -212,6 +287,19 @@ def _write_csv(
 
 
 def _existing_decisions(path: Path) -> dict[str, dict[str, str]]:
+    """Load previous operator decisions from an editable decision CSV.
+
+    Args:
+        path: Decision CSV path derived from the review-table base path.
+
+    Returns:
+        A mapping keyed by set id containing only the editable decision
+        columns.  Missing files return an empty mapping.
+
+    Raises:
+        OSError: If an existing decision CSV cannot be read.
+    """
+
     if not path.exists():
         return {}
     with path.open(encoding="utf-8", newline="") as handle:
@@ -228,6 +316,17 @@ def _review_sheet_rows(
     rows: Sequence[Mapping[str, Any]],
     existing: Mapping[str, Mapping[str, str]],
 ) -> list[dict[str, Any]]:
+    """Merge regenerated review rows with preserved operator decisions.
+
+    Args:
+        rows: Fresh review-table rows.
+        existing: Previously loaded decision values keyed by set id.
+
+    Returns:
+        Rows for the editable decision CSV with decision columns first and
+        generated review evidence after them.
+    """
+
     review_rows = []
     for item in rows:
         set_id = str(item.get("set_id") or "")
@@ -242,87 +341,31 @@ def _review_sheet_rows(
 
 
 def _cell(value: Any) -> str:
+    """Return a Markdown table-safe string for a cell value.
+
+    Args:
+        value: Value to render in a Markdown table cell.
+
+    Returns:
+        A stripped string with line breaks flattened, pipe characters escaped,
+        and an explicit blank placeholder when the value is empty.
+    """
+
     text = str(value).replace("\n", " ").replace("|", "\\|").strip()
     return text or " "
 
 
 def _json_cell(value: Any) -> str:
+    """Return deterministic compact JSON for a CSV cell value.
+
+    Args:
+        value: Value to encode when truthy.
+
+    Returns:
+        A compact JSON string with sorted object keys, or an empty string for
+        falsey values.
+    """
+
     if not value:
         return ""
     return json.dumps(value, sort_keys=True, separators=(",", ":"))
-
-
-def _gps_source(
-    sidecar: Mapping[str, Any],
-    embedded: Mapping[str, Any],
-) -> str:
-    """Return the source classes that contributed GPS evidence."""
-
-    sources = []
-    if int(sidecar.get("point_count") or 0) > 0:
-        sources.append("sidecar")
-    if int(embedded.get("point_count") or 0) > 0:
-        sources.append("embedded")
-    return ",".join(sources)
-
-
-def _gps_sample_points(
-    sidecar: Mapping[str, Any],
-    embedded: Mapping[str, Any],
-) -> list[list[float]]:
-    """Return serialized GPS point samples from sidecar and embedded summaries."""
-
-    points: list[list[float]] = []
-    for metadata in (sidecar, embedded):
-        for point in metadata.get("points") or []:
-            normalized = _normalized_point(point)
-            if normalized is not None:
-                points.append(normalized)
-    return points
-
-
-def _first_summary_point(
-    sidecar: Mapping[str, Any],
-    embedded: Mapping[str, Any],
-) -> list[float] | None:
-    """Return the first GPS summary point when full samples are absent."""
-
-    for metadata in (sidecar, embedded):
-        point = _normalized_point(metadata.get("first_point"))
-        if point is not None:
-            return point
-    return None
-
-
-def _last_summary_point(
-    sidecar: Mapping[str, Any],
-    embedded: Mapping[str, Any],
-) -> list[float] | None:
-    """Return the last GPS summary point when full samples are absent."""
-
-    for metadata in (embedded, sidecar):
-        point = _normalized_point(metadata.get("last_point"))
-        if point is not None:
-            return point
-    return None
-
-
-def _normalized_point(value: Any) -> list[float] | None:
-    """Normalize a serialized GPS point to ``[lon, lat]``."""
-
-    if not isinstance(value, Sequence) or isinstance(value, str) or len(value) != 2:
-        return None
-    try:
-        lon = float(value[0])
-        lat = float(value[1])
-    except (TypeError, ValueError):
-        return None
-    return [lon, lat]
-
-
-def _point_value(point: Sequence[float] | None, index: int) -> str:
-    """Return one coordinate value for CSV output."""
-
-    if point is None:
-        return ""
-    return f"{float(point[index]):.8f}"

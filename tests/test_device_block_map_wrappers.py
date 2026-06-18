@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+
 from dashboard.thingsboard.sync_thingsboard_device_blocks import (
     load_live_devices as sync_load_live_devices,
 )
@@ -21,6 +23,7 @@ from GIS.scripts.generate_device_block_map import (
     load_live_devices,
 )
 from GIS.scripts.text_normalization import normalize_block, normalize_eui_hint, normalize_text
+from tests.thingsboard_test_support import patch_function_globals
 
 
 def test_normalize_helpers_trim_values() -> None:
@@ -52,7 +55,9 @@ def test_shared_text_helpers_keep_device_map_and_enrichment_aligned() -> None:
         assert normalize_eui_hint(raw_hint) == expected_hint
 
 
-def test_shared_attribute_record_loader_accepts_key_contracts() -> None:
+def test_shared_attribute_record_loader_accepts_key_contracts(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     """Keep caller-selected attribute keys on the shared telemetry loader."""
     calls: list[dict[str, object]] = []
 
@@ -82,27 +87,25 @@ def test_shared_attribute_record_loader_accepts_key_contracts() -> None:
             "device_infos": [{"id": {"id": "device-1"}, "name": "SE01-LS-2"}],
         }
 
-    loader_globals = load_device_attribute_records.__globals__
-    original_fetch = loader_globals["fetch_device_attributes"]
-    original_session = loader_globals["load_device_info_session"]
+    patch_function_globals(
+        monkeypatch,
+        load_device_attribute_records,
+        {
+            "fetch_device_attributes": fake_fetch_device_attributes,
+            "load_device_info_session": fake_load_device_info_session,
+        },
+    )
 
-    try:
-        loader_globals["fetch_device_attributes"] = fake_fetch_device_attributes
-        loader_globals["load_device_info_session"] = fake_load_device_info_session
-
-        device_map_records = load_device_attribute_records(
-            Path("dashboard/thingsboard-credentials.secret.yaml"),
-            50,
-            attribute_keys=device_map_attribute_keys,
-        )
-        enrich_records = load_device_attribute_records(
-            Path("dashboard/thingsboard-credentials.secret.yaml"),
-            50,
-            attribute_keys=enrich_attribute_keys,
-        )
-    finally:
-        loader_globals["fetch_device_attributes"] = original_fetch
-        loader_globals["load_device_info_session"] = original_session
+    device_map_records = load_device_attribute_records(
+        Path("dashboard/thingsboard-credentials.secret.yaml"),
+        50,
+        attribute_keys=device_map_attribute_keys,
+    )
+    enrich_records = load_device_attribute_records(
+        Path("dashboard/thingsboard-credentials.secret.yaml"),
+        50,
+        attribute_keys=enrich_attribute_keys,
+    )
 
     assert calls[0]["current_device_id"] == "device-1"
     assert calls[0]["keys"] == device_map_attribute_keys
@@ -113,7 +116,9 @@ def test_shared_attribute_record_loader_accepts_key_contracts() -> None:
     assert enrich_records[0]["attributes"]["latitude"] == 38.4601
 
 
-def test_device_loader_callers_use_canonical_shared_helpers() -> None:
+def test_device_loader_callers_use_canonical_shared_helpers(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     """Keep current ThingsBoard device loaders on the canonical live-device helpers."""
     attribute_calls: list[tuple[Path, int, tuple[str, ...]]] = []
     session_calls: list[tuple[Path, int]] = []
@@ -170,33 +175,31 @@ def test_device_loader_callers_use_canonical_shared_helpers() -> None:
             },
         ]
 
-    device_map_globals = load_live_devices.__globals__
-    enrich_globals = enrich_load_thingsboard_devices.__globals__
-    sync_globals = sync_load_live_devices.__globals__
-    original_device_map_records = device_map_globals["load_device_attribute_records"]
-    original_enrich_records = enrich_globals["load_device_attribute_records"]
-    original_sync_session = sync_globals["load_device_info_session"]
+    patch_function_globals(
+        monkeypatch,
+        load_live_devices,
+        {"load_device_attribute_records": fake_load_device_attribute_records},
+    )
+    patch_function_globals(
+        monkeypatch,
+        enrich_load_thingsboard_devices,
+        {"load_device_attribute_records": fake_load_device_attribute_records},
+    )
+    patch_function_globals(
+        monkeypatch,
+        sync_load_live_devices,
+        {"load_device_info_session": fake_load_device_info_session},
+    )
 
-    try:
-        device_map_globals["load_device_attribute_records"] = (
-            fake_load_device_attribute_records
-        )
-        enrich_globals["load_device_attribute_records"] = fake_load_device_attribute_records
-        sync_globals["load_device_info_session"] = fake_load_device_info_session
-
-        config_path = Path("dashboard/thingsboard-credentials.secret.yaml")
-        device_map_devices = load_live_devices(config_path, 50)
-        enrich_by_name, enrich_by_dev_eui = enrich_load_thingsboard_devices(
-            config_path,
-            50,
-        )
-        sync_base_url, sync_ssl_context, sync_headers, sync_devices = sync_load_live_devices(
-            config_path, 50
-        )
-    finally:
-        device_map_globals["load_device_attribute_records"] = original_device_map_records
-        enrich_globals["load_device_attribute_records"] = original_enrich_records
-        sync_globals["load_device_info_session"] = original_sync_session
+    config_path = Path("dashboard/thingsboard-credentials.secret.yaml")
+    device_map_devices = load_live_devices(config_path, 50)
+    enrich_by_name, enrich_by_dev_eui = enrich_load_thingsboard_devices(
+        config_path,
+        50,
+    )
+    sync_base_url, sync_ssl_context, sync_headers, sync_devices = sync_load_live_devices(
+        config_path, 50
+    )
 
     assert attribute_calls == [
         (config_path, 50, device_map_attribute_keys),

@@ -4,7 +4,21 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
 
+from scripts.dev import audit_cluster
 from scripts.dev.audit_cluster_summary import AuditRow, render_section, summarize_item
+
+
+def test_resource_order_uses_title_registry_order() -> None:
+    """Keep supported cluster-audit kinds sourced from the title registry."""
+
+    assert audit_cluster.RESOURCE_ORDER == tuple(audit_cluster.RESOURCE_TITLES)
+    assert audit_cluster.RESOURCE_ORDER == (
+        "pods",
+        "jobs",
+        "deployments",
+        "cronjobs",
+        "statefulsets",
+    )
 
 
 def test_summarize_item_marks_old_pod_resources() -> None:

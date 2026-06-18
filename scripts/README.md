@@ -40,11 +40,16 @@ Developer-only diagnostics live under `scripts/dev/`.
 Use `python3 scripts/dev/check_emojis.py` to scan repo-owned text files for stray emoji
 characters. The helper ignores `CHANGELOG.md` by default so the historical entry documenting
 removed emoji characters does not produce a false positive, and it accepts repeatable
-`--ignore-path` globs for narrower sweeps.
+`--ignore-path` globs for narrower sweeps. It exits non-zero when matches are found and prints
+root-relative `path:line` locations for each match.
 
 Use `python3 scripts/dev/audit_cluster.py --namespace ihv-cenic --threshold-days 3` to list
 pods, jobs, deployments, cronjobs, and statefulsets with computed UTC age plus an `OLD` marker
 for resources older than the configured threshold.
+
+Use `python3 scripts/dev/check_k8s_resource_ratio.py --ratio-limit 1.2` to scan the default
+Kubernetes manifest directories for CPU and memory limit/request ratios above the cluster
+policy threshold. Repeat `--manifest-dir` to scan a narrower repository-relative manifest tree.
 
 Use
 `bash scripts/persist_k8s_failure_logs.sh statefulset map-postgis ihv-cenic --reason "rollout failed"`

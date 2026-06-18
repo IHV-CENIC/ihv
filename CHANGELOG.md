@@ -2,6 +2,236 @@
 
 ## Unreleased
 
+- **Clean up MCP JSONL record reading**: Added a shared `ihv.jsonl_records` helper for
+  blank-line tolerant JSONL object loading, routed the chunk, embed, and point-upsert scripts
+  through it, and repointed `chunk_pages.py` at the current chunking owner modules.
+
+- **Document MCP Qdrant payload mapping support**: Expanded the payload-builder and
+  `embed_chunks.py` docstrings to explain shared payload defaults for direct indexer dataclass
+  chunks and JSONL mapping records without changing behavior.
+
+- **Clean up MCP point JSONL payloads**: Routed `embed_chunks.py` through the shared
+  `qdrant_payloads` builder and taught the builder to accept JSONL-style mapping records so
+  direct indexers and point-file generation share payload defaults.
+
+- **Clean up Kubernetes retry-job CLI argv handling**: Let the retry helper parser and
+  entrypoint accept explicit argument vectors so embedded callers can exercise the CLI path
+  without mutating process-level `sys.argv`.
+
+- **Document Kubernetes failure-log persistence helper**: Expanded the Python-native
+  failure-log persistence helper docstrings for service-account API capture, bundle artifact
+  layout, direct SigV4 S3 uploads, and CLI failure propagation without changing runtime
+  behavior.
+
+- **Clean up MCP indexer CLI argv handling**: Let the shared indexer CLI dispatcher and the
+  code, image, paper, and video entrypoints accept explicit argument vectors so embedded
+  callers and tests no longer need process-level `sys.argv` mutation.
+
+- **Document dev Python-size lister**: Expanded the size-audit helper module docstring to
+  explain checkout scanning, skipped dependency/cache trees, top-50 output, and unreadable-file
+  handling.
+
+- **Document dev direct-script bootstrap**: Expanded the shared dev bootstrap module and helper
+  docstrings to explain direct script execution, repository-root import setup, and idempotent
+  `sys.path` mutation.
+
+- **Clean up dev emoji checker CLI parsing**: Let the emoji checker parser and entrypoint
+  accept an explicit argument vector so tests and embedded callers no longer depend on
+  process-level `sys.argv`.
+
+- **Document dev emoji checker helpers**: Expanded the emoji checker module, dataclass, scan
+  path, ignore matching, file iteration, match collection, parser, and CLI exit-code
+  docstrings, and clarified the local script README usage note.
+
+- **Clean up Kubernetes resource-ratio root defaults**: Made the resource-ratio checker default
+  to the repository root, replaced multiline request/limit regex extraction with a direct
+  section scan, removed the documented `--root .` requirement, and covered the default root in
+  focused tests.
+
+- **Document Kubernetes resource-ratio checker**: Expanded the checker's module, normalization,
+  ratio-formatting, manifest-scanning, and CLI docstrings, and added local script README usage
+  guidance without changing behavior.
+
+- **Clean up Kubernetes resource-ratio checks**: Centralized CPU and memory request/limit ratio
+  issue construction in the resource-ratio checker and added focused coverage for quantity
+  normalization plus manifest violation output.
+
+- **Document cluster audit summary helpers**: Expanded the pure audit summary helper docstrings
+  for timestamp normalization, age formatting, resource detail summaries, stale thresholds, and
+  rendered table output without changing audit behavior.
+
+- **Clean up cluster audit resource-kind registry**: Derived the cluster audit CLI's supported
+  kind order from the title mapping and covered the single-source registry in tests.
+
+- **Clean up GitLab registry access credential extraction**: Removed the registry access
+  probe's local Docker config decoding wrapper and routed token lookup through the shared
+  registry credential helper.
+
+- **Document GitLab registry credential helpers**: Expanded the registry access probe and
+  shared Secret helper docstrings for Docker config loading, host matching, API-v4 probe
+  output, HTTP-error reporting, and credential extraction errors without changing behavior.
+
+- **Document GitLab registry probe helpers**: Expanded the shared registry v2 helper docstrings
+  for parser defaults, auth challenge parsing, token URL quoting, Basic auth headers, blob
+  digest selection, and curl trace filtering without changing probe behavior.
+
+- **Clean up GitLab registry probe parser wrappers**: Removed script-local `parse_args()`
+  pass-throughs from the registry v2 probe so the CLI and tests use the shared parser owner
+  directly.
+
+- **Clean up map unsorted-intake preview aliasing**: Repointed the unsorted-intake preview test
+  to import and call the Dagster preview helper directly instead of carrying a private local
+  alias.
+
+- **Document map spatial-assignment helpers**: Expanded the GPS block-assignment docstrings for
+  KML/KMZ boundary loading, malformed-source fallbacks, point filtering, confidence outcomes,
+  review suggestions, and JSON report payload fields without changing assignment behavior.
+
+- **Document macOS S3 mountpoint helper**: Expanded the root mountpoint helper shell comments
+  to cover LaunchDaemon inputs, side effects, exit behavior, path-safety checks, and ownership
+  handoff behavior.
+
+- **Clean up map spatial-assignment helper imports**: Repointed spatial assignment to call the
+  shared KML block geometry helpers by their direct owner names instead of private local
+  aliases.
+
+- **Document ThingsBoard test-support helper**: Expanded the shared ThingsBoard monkeypatch
+  helper docs to explain target globals, pytest cleanup, replacement mappings, and return
+  behavior.
+
+- **Simplify map Dagster optional test setup**: Moved repeated optional `load_definitions()`
+  RuntimeError handling into a shared Dagster test helper and reused it across the standalone
+  and production Dagster test modules.
+
+- **Document map Dagster test-support helper**: Expanded the optional Dagster definitions test
+  helper docstrings to explain the missing-Dagster contract and return behavior.
+
+- **Simplify ThingsBoard test patching**: Added shared ThingsBoard test global patch support
+  and replaced manual try/finally restoration in the wrapper, dashboard-probe, and
+  dashboard-import tests with pytest `monkeypatch` cleanup.
+
+- **Simplify map review-action JSON cloning**: Centralized the review-action update owner's
+  JSON-style deep-copy calls behind one local helper while preserving the existing
+  serialization-based copy behavior.
+
+- **Clean up GitLab registry helper aliasing**: Repointed the registry probe and diagnostic
+  CLIs to direct registry-helper imports instead of a helper module alias, with focused
+  challenge-classification coverage.
+
+- **Clean up map review-action update aliasing**: Repointed the review-action workflow to call
+  `apply_review_actions` directly from the update owner instead of carrying a private import
+  alias.
+
+- **Harden local S3 mount recovery**: Added a root `com.ihv.s3-mountpoint` LaunchDaemon that
+  recreates `/Volumes/ihv-s3` after reboot, sleep, or `/Volumes` cleanup; taught the S3
+  LaunchAgent to retry when the network returns; and updated the macOS storage docs and runbook
+  with the two-job recovery model.
+
+- **Document map boundary loading helpers**: Expanded the boundary-record helper docstrings for
+  KML/KMZ source handling, stable boundary IDs, GeoJSON MultiPolygon serialization, closed
+  rings, bbox generation, and parser error contracts without changing boundary loading
+  behavior.
+
+- **Simplify review-action workflow requests**: Replaced the long review-action workflow
+  argument bundle with `ReviewActionWorkflowRequest`, repointed the Dagster review-action and
+  cluster-smoke callers, and updated review-action tests to build the direct request object
+  without keeping an old compatibility wrapper.
+
+- **Document map review-table GPS helpers**: Expanded the GPS evidence helper docstrings for
+  source labels, sample-point normalization, summary-point fallbacks, coordinate-cell
+  formatting, compact JSON serialization, and direct error contracts without changing
+  review-table output.
+
+- **Split map review-table GPS evidence cells**: Moved GPS source labels, point normalization,
+  summary-point fallback handling, coordinate formatting, and compact sample serialization into
+  `map.ingestion.review_table_gps`, leaving `review_table.py` focused on artifact generation
+  and row assembly without changing review-table output.
+
+- **Document map review-decision owner helpers**: Expanded the direct review-decision and
+  review-action update docstrings for editable-sheet parsing, form override normalization,
+  split review IDs, reviewed path segments, candidate amendments, split-block candidate
+  creation, and destination-prefix rebuilding without changing review behavior.
+
+- **Split map review-action candidate updates**: Moved in-memory review candidate amendments,
+  block overrides, split-block candidate creation, and reviewed destination-prefix handling
+  into `map.ingestion.review_action_updates`, leaving `review_actions.py` focused on workflow
+  orchestration and artifact writes without changing review behavior.
+
+- **Document map review-table helpers**: Expanded the operator review-table artifact docstrings
+  for Markdown previews, row sorting and rendering, editable decision-sheet preservation, CSV
+  writes, JSON cells, and file/JSON errors without changing review-table output.
+
+- **Split map review-decision parsing owner**: Moved review-sheet and Dagster form parsing into
+  `map.ingestion.review_decisions`, repointed the review workflow, package exports, and tests
+  to the direct owner, and brought `review_actions.py` back under the 500-line hotspot
+  threshold without changing review behavior.
+
+- **Document map review-action workflow helpers**: Expanded the operator review-action workflow
+  docstrings for review-sheet parsing, report fallback selection, candidate amendments, block
+  overrides, split-block approvals, generated review reports, and JSON/file errors without
+  changing review behavior.
+
+- **Document map sorting-approval helpers**: Expanded the approval and rollback manifest
+  docstrings for pending approvals, ready-set candidate payloads, copy-operation construction,
+  destination suffixes, rollback operations, and file-writing errors without changing manifest
+  behavior.
+
+- **Document map review-action S3 helpers**: Expanded the guarded copy/tagging and rollback
+  helper docstrings for trigger/execute flags, dry-run reports, AWS CLI preflights, captured
+  failures, and destination-only rollback behavior without changing S3 action behavior.
+
+- **Document map Dagster review-action asset**: Expanded the optional Dagster review-action
+  asset docstrings for guarded copy/tagging, rollback behavior, materialization metadata, and
+  Dagster-optional imports without changing review-action behavior.
+
+- **Document map Dagster schema helpers**: Expanded the config-schema helper docstrings for
+  default-to-field mapping, lazy Dagster imports, generated `Field` values, and missing-default
+  errors without changing schema generation.
+
+- **Document map Dagster config helpers**: Expanded the environment-backed Dagster default
+  helper docstrings for catalog roots, env parsing, validation outputs, cluster-smoke limits,
+  and production report-chain config without changing defaults.
+
+- **Document map Dagster run-config helpers**: Expanded the run-config builder docstrings for
+  validation, review, smoke, sorted metadata, local registration, and production launch config
+  without changing generated Dagster config.
+
+- **Document map Dagster preview helpers**: Expanded the materialization-preview helper
+  docstrings for byte formatting, source URI rendering, validation previews, and report sample
+  rendering without changing preview output.
+
+- **Document map Dagster guidance helpers**: Expanded the operator-guidance helper docstrings
+  for production stage metadata, standalone job descriptions, Markdown previews, and start-here
+  payloads without changing rendered guidance.
+
+- **Document map Dagster output helpers**: Expanded the file-backed Dagster output helper
+  docstrings for JSON reports, review-table artifacts, sorted-registration summaries, and
+  missing-artifact behavior without changing validation behavior.
+
+- **Document map Dagster result helpers**: Expanded the cluster-smoke and production
+  pipeline-result docstrings for stage summaries, report paths, candidate selection, and
+  preview rendering without changing Dagster behavior.
+
+- **Document map Dagster payload helpers**: Expanded the Dagster asset-payload helper
+  docstrings for report-stage outputs, validation summaries, and JSON report writes without
+  changing orchestration behavior.
+
+- **Document map publish-decision helpers**: Expanded the publish-service report module's
+  public API docstrings and private helper contracts without changing report behavior.
+
+- **Document map STAC-registration helpers**: Expanded the STAC registration report module's
+  public API docstrings and private helper contracts without changing report behavior.
+
+- **Document map derivative-planning helpers**: Expanded the derivative-generation report
+  module's public API docstrings, dataclass attribute docs, and private helper contracts
+  without changing report behavior.
+
+- **Document map asset-organization helpers**: Expanded the asset-organization report module's
+  public API docstrings and private helper contracts without changing report behavior.
+
+- **Document map storage-location helpers**: Expanded the storage-location report module's
+  public API docstrings and private helper contracts without changing report behavior.
+
 - **Split MCP retrieval filter ownership**: Moved child-chunk Qdrant filter construction out of
   `RetrievalRuntime` and into a direct `retrieval_filters` helper.
 
@@ -39,8 +269,8 @@
 - **Clean up MCP indexing runtime helper setup**: Replaced the shared indexing context builder
   and per-file loop keyword bundles with `IndexingContextRequest` and `IndexingLoopRequest`.
 
-- **Clean up MCP video payload setup**: Replaced the video payload factory's source URL
-  keyword bundle with a `VideoPayloadFactoryRequest` used by the video indexer.
+- **Clean up MCP video payload setup**: Replaced the video payload factory's source URL keyword
+  bundle with a `VideoPayloadFactoryRequest` used by the video indexer.
 
 - **Clean up MCP image payload setup**: Replaced the image payload factory's URL, dimensions,
   and format keyword bundle with an `ImagePayloadFactoryRequest` used by the image indexer.
@@ -62,8 +292,8 @@
   keyword bundle with a `ProcessedChunkUpsertRequest` used by typed indexers.
 
 - **Clean up MCP indexing runtime setup**: Replaced the shared indexing runtime helper's state,
-  Qdrant, discovery, skip-limit, and processor keyword bundle with an `IndexingRunRequest`
-  used by typed indexer entrypoints.
+  Qdrant, discovery, skip-limit, and processor keyword bundle with an `IndexingRunRequest` used
+  by typed indexer entrypoints.
 
 - **Clean up MCP indexer CLI run setup**: Replaced the shared indexer CLI run helper's parser,
   callback, and summary keyword bundle with an `IndexerCliRunSpec` used by the code, image,
@@ -105,9 +335,9 @@
   remaining hand-written executable setup in common shell, splat wait-mode, Nerfstudio
   standalone asset, and build-context upload regressions.
 
-- **Clean up MCP video indexer helper aliasing**: Repointed video indexing to
-  direct video-extraction helper imports instead of the uppercase module alias
-  and added focused coverage for the helper handoff.
+- **Clean up MCP video indexer helper aliasing**: Repointed video indexing to direct
+  video-extraction helper imports instead of the uppercase module alias and added focused
+  coverage for the helper handoff.
 
 - **Consolidate sort-unsorted trigger kubectl fakes**: Moved the repeated manual trigger
   kubectl command double into shared sort-unsorted launcher test support with explicit success,

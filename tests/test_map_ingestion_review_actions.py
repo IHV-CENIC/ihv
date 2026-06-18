@@ -6,15 +6,18 @@ import json
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
+from map.ingestion.review_action_s3 import run_copy_tagging_request, run_rollback_request
+from map.ingestion.review_action_updates import apply_review_actions
 from map.ingestion.review_actions import (
-    apply_review_actions,
+    ReviewActionWorkflowRequest,
+    write_review_action_workflow,
+)
+from map.ingestion.review_decisions import (
     parse_block_overrides,
     parse_review_sheet,
     parse_set_id_list,
-    run_copy_tagging_request,
-    run_rollback_request,
-    write_review_action_workflow,
 )
 from test_map_ingestion_sorting_approval import intake_report
 
@@ -41,6 +44,21 @@ def review_workflow_paths(tmp_path: Path) -> ReviewWorkflowPaths:
         copy_report=tmp_path / "copy-report.json",
         sheet=tmp_path / "review-table-decisions.csv",
     )
+
+
+def review_action_workflow_request(
+    paths: ReviewWorkflowPaths,
+    **overrides: Any,
+) -> ReviewActionWorkflowRequest:
+    """Return a workflow request using the standard review-action test paths."""
+    kwargs: dict[str, Any] = {
+        "report_path": paths.report,
+        "approval_output_path": paths.approval,
+        "rollback_output_path": paths.rollback,
+        "copy_report_output_path": paths.copy_report,
+    }
+    kwargs.update(overrides)
+    return ReviewActionWorkflowRequest(**kwargs)
 
 
 def write_intake_report(path: Path) -> Path:
@@ -150,13 +168,12 @@ def test_write_review_action_workflow_writes_manifests_and_copy_report(
     write_intake_report(paths.report)
 
     result = write_review_action_workflow(
-        paths.report,
-        paths.approval,
-        paths.rollback,
-        paths.copy_report,
-        approve_set_ids="m3m-2026-03-25-dji-001",
-        reviewed_by="operator@example.com",
-        trigger_copy_tagging=True,
+        review_action_workflow_request(
+            paths,
+            approve_set_ids="m3m-2026-03-25-dji-001",
+            reviewed_by="operator@example.com",
+            trigger_copy_tagging=True,
+        )
     )
 
     approval = json.loads(paths.approval.read_text(encoding="utf-8"))
@@ -182,12 +199,11 @@ def test_write_review_action_workflow_can_import_editable_review_sheet(
     )
 
     result = write_review_action_workflow(
-        paths.report,
-        paths.approval,
-        paths.rollback,
-        paths.copy_report,
-        review_sheet_path=paths.sheet,
-        trigger_copy_tagging=True,
+        review_action_workflow_request(
+            paths,
+            review_sheet_path=paths.sheet,
+            trigger_copy_tagging=True,
+        )
     )
 
     approval = json.loads(paths.approval.read_text(encoding="utf-8"))
@@ -212,12 +228,11 @@ def test_write_review_action_workflow_can_approve_split_block_rows(
     )
 
     result = write_review_action_workflow(
-        paths.report,
-        paths.approval,
-        paths.rollback,
-        paths.copy_report,
-        review_sheet_path=paths.sheet,
-        trigger_copy_tagging=True,
+        review_action_workflow_request(
+            paths,
+            review_sheet_path=paths.sheet,
+            trigger_copy_tagging=True,
+        )
     )
 
     approval = json.loads(paths.approval.read_text(encoding="utf-8"))
@@ -245,10 +260,12 @@ def test_review_action_workflow_falls_back_to_latest_dated_full_report(
     dated_report.write_text(json.dumps(intake_report()), encoding="utf-8")
 
     result = write_review_action_workflow(
-        reports_dir / "unsorted-media-intake-full.json",
-        reports_dir / "approval.json",
-        reports_dir / "rollback.json",
-        reports_dir / "copy-report.json",
+        ReviewActionWorkflowRequest(
+            reports_dir / "unsorted-media-intake-full.json",
+            reports_dir / "approval.json",
+            reports_dir / "rollback.json",
+            reports_dir / "copy-report.json",
+        )
     )
 
     assert result["summary"]["ready_candidate_count"] == 1
@@ -269,10 +286,12 @@ def test_review_action_workflow_ignores_prior_temp_reports(tmp_path: Path) -> No
 
     for _ in range(2):
         result = write_review_action_workflow(
-            reports_dir / "unsorted-media-intake-full.json",
-            reports_dir / "approval.json",
-            reports_dir / "rollback.json",
-            reports_dir / "copy-report.json",
+            ReviewActionWorkflowRequest(
+                reports_dir / "unsorted-media-intake-full.json",
+                reports_dir / "approval.json",
+                reports_dir / "rollback.json",
+                reports_dir / "copy-report.json",
+            )
         )
 
     stable_report = reports_dir / "unsorted-media-intake-full-20260611.review-actions.json"
@@ -288,6 +307,8 @@ def test_copy_tagging_execution_uses_s3_preflights() -> None:
     calls: list[list[str]] = []
 
     def runner(args):
+        """Record AWS CLI calls and fake copy/tagging preflight responses."""
+
         calls.append(list(args))
         if "head-object" in args and "_unsorted/" in args[-1]:
             return subprocess.CompletedProcess(args, 0, '{"ETag": "etag-jpg"}', "")
@@ -333,6 +354,8 @@ def test_rollback_execution_verifies_source_and_deletes_destination() -> None:
     calls: list[list[str]] = []
 
     def runner(args):
+        """Record AWS CLI calls and fake rollback preflight responses."""
+
         calls.append(list(args))
         if "head-object" in args and "_unsorted/" in args[-1]:
             return subprocess.CompletedProcess(args, 0, '{"ETag": "etag-jpg"}', "")

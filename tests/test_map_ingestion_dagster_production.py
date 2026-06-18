@@ -12,7 +12,6 @@ from map.ingestion.dagster_pipeline_results import (
     production_ingestion_result,
     ready_sorting_candidate_ids,
 )
-from map.ingestion.dagster_defs import load_definitions
 from map.ingestion.dagster_guidance import (
     operator_guide_markdown,
     operator_guide_payload,
@@ -20,32 +19,30 @@ from map.ingestion.dagster_guidance import (
     production_pipeline_sequence_markdown,
 )
 from map.ingestion.dagster_run_config import map_production_ingestion_run_config
+from tests.map_ingestion_dagster_test_support import load_optional_dagster_definitions
 
 
 def test_production_start_here_dependency_is_lineage_only() -> None:
     """Stage 1 should not require a persisted guide payload to materialize."""
 
-    try:
-        definitions = load_definitions()
-    except RuntimeError as exc:
-        assert "Dagster is not installed" in str(exc)
-    else:
-        from dagster import AssetKey
+    definitions = load_optional_dagster_definitions()
+    if definitions is None:
+        return
 
-        from map.ingestion.dagster_production_assets import (
-            map_ingestion_01_unsorted_intake,
-        )
+    from dagster import AssetKey
 
-        asset_graph = definitions.get_repository_def().asset_graph
-        stage_1 = AssetKey(["map_ingestion_01_unsorted_intake"])
-        parent_keys = {key.to_user_string() for key in asset_graph.get(stage_1).parent_keys}
-        guide_inputs = {
-            input_def.name: input_def
-            for input_def in map_ingestion_01_unsorted_intake.op.input_defs
-        }
+    from map.ingestion.dagster_production_assets import map_ingestion_01_unsorted_intake
 
-        assert parent_keys == {"map_ingestion_00_start_here"}
-        assert guide_inputs["map_ingestion_00_start_here"].dagster_type.is_nothing
+    asset_graph = definitions.get_repository_def().asset_graph
+    stage_1 = AssetKey(["map_ingestion_01_unsorted_intake"])
+    parent_keys = {key.to_user_string() for key in asset_graph.get(stage_1).parent_keys}
+    guide_inputs = {
+        input_def.name: input_def
+        for input_def in map_ingestion_01_unsorted_intake.op.input_defs
+    }
+
+    assert parent_keys == {"map_ingestion_00_start_here"}
+    assert guide_inputs["map_ingestion_00_start_here"].dagster_type.is_nothing
 
 
 def test_production_ingestion_job_chains_report_outputs() -> None:

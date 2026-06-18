@@ -12,6 +12,7 @@ the manifest by hand.
 from __future__ import annotations
 
 import argparse
+from collections.abc import Sequence
 import json
 import subprocess
 import sys
@@ -25,8 +26,11 @@ except ModuleNotFoundError:  # Direct execution from scripts/.
 run_text_command = load_run_text_command()
 
 
-def parse_args() -> argparse.Namespace:
+def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     """Parse command-line arguments for the job retry CLI.
+
+    Args:
+        argv: Optional explicit argument vector to parse instead of process-level ``sys.argv``.
 
     Returns:
         The populated argparse namespace for the retry command.
@@ -48,7 +52,7 @@ def parse_args() -> argparse.Namespace:
         default=None,
         help="Optional override for spec.backoffLimit on the cloned Job",
     )
-    return parser.parse_args()
+    return parser.parse_args(argv)
 
 
 def load_job(namespace: str, source_job: str) -> dict:
@@ -134,15 +138,18 @@ def create_job(namespace: str, job: dict) -> None:
     )
 
 
-def main() -> int:
+def main(argv: Sequence[str] | None = None) -> int:
     """Clone the requested Job and return a shell-friendly exit code.
+
+    Args:
+        argv: Optional explicit argument vector to parse instead of process-level ``sys.argv``.
 
     Returns:
         ``0`` when the cloned Job is created successfully, otherwise the underlying ``kubectl``
         exit code.
     """
 
-    args = parse_args()
+    args = parse_args(argv)
     try:
         job = load_job(args.namespace, args.source_job)
         job = sanitize_job(job, args.new_job, args.backoff_limit)

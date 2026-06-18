@@ -1,4 +1,9 @@
-"""Derivative-generation planning for map ingestion reports."""
+"""Plan derivative products for organized map-ingestion reports.
+
+The planner only creates deterministic job descriptions. It does not run GDAL, ffmpeg,
+OpenDroneMap, or I360 stitching tools; later stages can inspect the planned jobs and decide
+which products to execute.
+"""
 
 from __future__ import annotations
 
@@ -15,7 +20,13 @@ from scripts.json_helpers import write_json
 
 @dataclass(frozen=True)
 class DerivativeProductRule:
-    """One planned derivative product for a source media-set class."""
+    """Describe one derivative product generated for a source media-set class.
+
+    Attributes:
+        product_name: Stable product label used in job IDs and destination prefixes.
+        product_type: Normalized product category used in summaries and downstream routing.
+        required_tool: External tool or service expected to produce the derivative.
+    """
 
     product_name: str
     product_type: str
@@ -49,7 +60,20 @@ DERIVATIVE_RULES: dict[str, tuple[DerivativeProductRule, ...]] = {
 
 
 def plan_derivatives_for_report(report: Mapping[str, Any]) -> dict[str, Any]:
-    """Add deterministic derivative job plans to an organized intake report."""
+    """Add deterministic derivative job plans to an organized intake report.
+
+    Args:
+        report: Asset-organized intake report with ready sorting candidates and asset classes.
+
+    Returns:
+        Deep-copied report with per-set derivative metadata, a top-level `derivative_jobs`
+        collection, and summary counts by product type, required tool, and skip reason.
+
+    Examples:
+        >>> updated = plan_derivatives_for_report({"source": {}, "sets": []})
+        >>> updated["summary"]["derivative_generation"]["planned_product_count"]
+        0
+    """
 
     bucket = str(dict(report.get("source") or {}).get("bucket") or "")
     sets: list[dict[str, Any]] = []
@@ -71,7 +95,18 @@ def plan_derivatives_for_report(report: Mapping[str, Any]) -> dict[str, Any]:
 
 
 def build_derivative_generation_report(report_path: str | Path) -> dict[str, Any]:
-    """Load an organized intake report and append derivative job plans."""
+    """Load an organized intake report and append derivative job plans.
+
+    Args:
+        report_path: JSON asset-organization report to use as derivative-planning input.
+
+    Returns:
+        Report with deterministic derivative job plans.
+
+    Raises:
+        OSError: If the report cannot be read.
+        json.JSONDecodeError: If the report is not valid JSON.
+    """
 
     report = json.loads(Path(report_path).read_text(encoding="utf-8"))
     return plan_derivatives_for_report(report)
@@ -81,7 +116,19 @@ def write_derivative_generation_report(
     report_path: str | Path,
     output_path: str | Path,
 ) -> Path:
-    """Write a derivative-generation report for a prepared intake report."""
+    """Write a derivative-generation report for a prepared intake report.
+
+    Args:
+        report_path: JSON asset-organization report to use as derivative-planning input.
+        output_path: Destination for the derivative-generation report JSON.
+
+    Returns:
+        Path to the written derivative-generation report.
+
+    Raises:
+        OSError: If the input cannot be read or the output cannot be written.
+        json.JSONDecodeError: If the input report is not valid JSON.
+    """
 
     output = Path(output_path)
     report = build_derivative_generation_report(report_path)
@@ -94,6 +141,8 @@ def _plan_set_derivatives(
     *,
     bucket: str,
 ) -> tuple[dict[str, Any], list[dict[str, Any]], dict[str, Any]]:
+    """Return one set with derivative metadata, its planned jobs, and its event row."""
+
     media_set = copy.deepcopy(dict(item))
     candidate = dict(media_set.get("sorting_candidate") or {})
     if candidate.get("status") != "ready":
@@ -146,6 +195,8 @@ def _job(
     source_prefix: str,
     bucket: str,
 ) -> dict[str, Any]:
+    """Build one planned derivative job row for a media set and product rule."""
+
     destination_prefix = _join_prefix(source_prefix, "derivatives", rule.product_name)
     set_id = str(item.get("set_id") or "")
     return {
@@ -164,6 +215,8 @@ def _job(
 
 
 def _source_prefix(item: Mapping[str, Any]) -> str:
+    """Return the canonical source prefix for derivative outputs."""
+
     candidate = dict(item.get("sorting_candidate") or {})
     metadata = dict(item.get("extracted_metadata") or {})
     organization = dict(metadata.get("asset_organization") or {})
@@ -171,6 +224,8 @@ def _source_prefix(item: Mapping[str, Any]) -> str:
 
 
 def _source_uri(item: Mapping[str, Any], bucket: str, source_prefix: str) -> str:
+    """Return the source URI recorded on derivative job rows."""
+
     candidate = dict(item.get("sorting_candidate") or {})
     if candidate.get("destination_uri"):
         return str(candidate["destination_uri"])
@@ -178,6 +233,8 @@ def _source_uri(item: Mapping[str, Any], bucket: str, source_prefix: str) -> str
 
 
 def _asset_class(item: Mapping[str, Any]) -> str:
+    """Return the media-set asset class used to select derivative rules."""
+
     classification = dict(item.get("classification") or {})
     return _text(item.get("asset_class") or classification.get("asset_class"))
 
@@ -186,6 +243,8 @@ def _derivative_summary(
     events: Sequence[Mapping[str, Any]],
     jobs: Sequence[Mapping[str, Any]],
 ) -> dict[str, Any]:
+    """Summarize planned derivative jobs and skipped media sets."""
+
     planned = [event for event in events if event.get("status") == "planned"]
     skipped = [event for event in events if event.get("status") == "skipped"]
     return {
@@ -212,6 +271,8 @@ def _event(
     *,
     product_count: int = 0,
 ) -> dict[str, Any]:
+    """Build an internal derivative-planning event row for one media set."""
+
     return {
         "product_count": product_count,
         "reason": reason,
@@ -221,17 +282,25 @@ def _event(
 
 
 def _join_prefix(prefix: str, *tail: str) -> str:
+    """Join S3-style prefix segments while preserving a trailing slash."""
+
     parts = [prefix.strip().strip("/"), *[_clean_segment(part) for part in tail]]
     return "/".join(part for part in parts if part) + "/"
 
 
 def _clean_segment(value: str) -> str:
+    """Normalize one S3-style prefix segment."""
+
     return str(value).strip().strip("/")
 
 
 def _s3_uri(bucket: str, prefix: str) -> str:
+    """Return an S3 URI for a bucket/prefix pair, or the prefix when no bucket is known."""
+
     return f"s3://{bucket}/{prefix}" if bucket else prefix
 
 
 def _text(value: Any) -> str:
+    """Normalize optional report values to stripped strings."""
+
     return str(value).strip() if value is not None else ""

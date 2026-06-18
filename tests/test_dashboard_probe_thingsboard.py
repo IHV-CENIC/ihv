@@ -5,11 +5,14 @@ from __future__ import annotations
 from pathlib import Path
 from types import SimpleNamespace
 
+import pytest
+
 from dashboard.thingsboard import (
     thingsboard_inventory,
     thingsboard_variable_summary,
     thingsboard_variables,
 )
+from tests.thingsboard_test_support import patch_function_globals
 
 
 def test_render_thingsboard_markdown_includes_aliases_and_target_titles() -> None:
@@ -110,9 +113,13 @@ def test_thingsboard_summary_requires_canonical_title_and_alias_fields() -> None
     assert name_only_summary["referenced_aliases"] == []
 
 
-def test_thingsboard_variables_collect_inventory_uses_dashboard_page_helper() -> None:
+def test_thingsboard_variables_collect_inventory_uses_dashboard_page_helper(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     """Keep the variables probe on the canonical dashboard-page fetch contract."""
-    globals_dict = thingsboard_variables.collect_inventory.__globals__
+    original_fetch_dashboards = thingsboard_variables.collect_inventory.__globals__[
+        "fetch_dashboards"
+    ]
     calls: list[dict[str, object]] = []
 
     def fake_fetch_dashboards(**kwargs: object) -> dict[str, object]:
@@ -157,28 +164,23 @@ def test_thingsboard_variables_collect_inventory_uses_dashboard_page_helper() ->
             },
         }
 
-    original_fetch_dashboards = globals_dict["fetch_dashboards"]
-    original_dashboard_id_from_item = globals_dict["dashboard_id_from_item"]
-    original_load_authenticated_session = globals_dict["load_authenticated_session"]
-    original_fetch_dashboard = globals_dict["fetch_dashboard"]
+    patch_function_globals(
+        monkeypatch,
+        thingsboard_variables.collect_inventory,
+        {
+            "fetch_dashboards": fake_fetch_dashboards,
+            "dashboard_id_from_item": fake_dashboard_id_from_item,
+            "load_authenticated_session": fake_load_authenticated_session,
+            "fetch_dashboard": fake_fetch_dashboard,
+        },
+    )
 
-    try:
-        globals_dict["fetch_dashboards"] = fake_fetch_dashboards
-        globals_dict["dashboard_id_from_item"] = fake_dashboard_id_from_item
-        globals_dict["load_authenticated_session"] = fake_load_authenticated_session
-        globals_dict["fetch_dashboard"] = fake_fetch_dashboard
+    inventory = thingsboard_variables.collect_inventory(
+        Path("dashboard/credentials.yaml"),
+        25,
+    )
 
-        inventory = thingsboard_variables.collect_inventory(
-            Path("dashboard/credentials.yaml"),
-            25,
-        )
-    finally:
-        globals_dict["fetch_dashboards"] = original_fetch_dashboards
-        globals_dict["dashboard_id_from_item"] = original_dashboard_id_from_item
-        globals_dict["load_authenticated_session"] = original_load_authenticated_session
-        globals_dict["fetch_dashboard"] = original_fetch_dashboard
-
-    assert thingsboard_inventory.fetch_dashboards is globals_dict["fetch_dashboards"]
+    assert thingsboard_inventory.fetch_dashboards is original_fetch_dashboards
     assert calls == [
         {
             "base_url": "https://thingsboard.example.invalid",
@@ -191,9 +193,10 @@ def test_thingsboard_variables_collect_inventory_uses_dashboard_page_helper() ->
     assert inventory["auth_mode"] == "token"
 
 
-def test_thingsboard_inventory_collect_inventory_normalizes_entity_ids() -> None:
+def test_thingsboard_inventory_collect_inventory_normalizes_entity_ids(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     """Keep the inventory probe on one shared nested-or-flat ThingsBoard ID contract."""
-    globals_dict = thingsboard_inventory.collect_inventory.__globals__
 
     def fake_load_authenticated_session(_path: Path) -> SimpleNamespace:
         """Stub authenticated session loader returning a test session."""
@@ -223,23 +226,20 @@ def test_thingsboard_inventory_collect_inventory_normalizes_entity_ids() -> None
             ]
         }
 
-    original_load_authenticated_session = globals_dict["load_authenticated_session"]
-    original_fetch_current_user = globals_dict["fetch_current_user"]
-    original_fetch_dashboards = globals_dict["fetch_dashboards"]
+    patch_function_globals(
+        monkeypatch,
+        thingsboard_inventory.collect_inventory,
+        {
+            "load_authenticated_session": fake_load_authenticated_session,
+            "fetch_current_user": fake_fetch_current_user,
+            "fetch_dashboards": fake_fetch_dashboards,
+        },
+    )
 
-    try:
-        globals_dict["load_authenticated_session"] = fake_load_authenticated_session
-        globals_dict["fetch_current_user"] = fake_fetch_current_user
-        globals_dict["fetch_dashboards"] = fake_fetch_dashboards
-
-        inventory = thingsboard_inventory.collect_inventory(
-            Path("dashboard/credentials.yaml"),
-            25,
-        )
-    finally:
-        globals_dict["load_authenticated_session"] = original_load_authenticated_session
-        globals_dict["fetch_current_user"] = original_fetch_current_user
-        globals_dict["fetch_dashboards"] = original_fetch_dashboards
+    inventory = thingsboard_inventory.collect_inventory(
+        Path("dashboard/credentials.yaml"),
+        25,
+    )
 
     assert inventory["current_user"] == {
         "email": "operator@example.invalid",

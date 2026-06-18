@@ -47,11 +47,12 @@ from map.ingestion.review_table import (
     write_unsorted_review_table_artifacts,
 )
 from map.ingestion.review_actions import (
-    apply_review_actions,
-    parse_review_sheet,
-    run_rollback_request,
+    ReviewActionWorkflowRequest,
     write_review_action_workflow,
 )
+from map.ingestion.review_action_updates import apply_review_actions
+from map.ingestion.review_action_s3 import run_rollback_request
+from map.ingestion.review_decisions import parse_review_sheet
 from map.ingestion.prefixes import processed_prefix, sorted_set_prefix, unsorted_set_prefix
 from map.ingestion.publish_service import (
     apply_publish_report,
@@ -118,6 +119,7 @@ __all__ = [
     "MetadataReportOptions",
     "LiveCatalogStore",
     "NoteRecord",
+    "ReviewActionWorkflowRequest",
     "SortedMediaScan",
     "SortedMediaSet",
     "SortedPathParts",

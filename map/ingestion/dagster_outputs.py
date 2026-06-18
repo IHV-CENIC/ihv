@@ -1,4 +1,10 @@
-"""File-backed output helpers for map Dagster validation summaries."""
+"""Read file-backed outputs for map Dagster validation summaries.
+
+These helpers let Dagster summary assets reconstruct compact metadata from
+reports and catalog directories without depending on Dagster IO manager state.
+They are intentionally read-only and return missing markers when expected
+artifacts have not materialized yet.
+"""
 
 from __future__ import annotations
 
@@ -8,7 +14,19 @@ from typing import Any
 
 
 def json_report_output(path: str) -> dict[str, Any]:
-    """Return a file-backed report output payload without requiring Dagster IO state."""
+    """Return a file-backed JSON report payload.
+
+    Args:
+        path: JSON report path to inspect.
+
+    Returns:
+        Output payload containing the report path and summary. Missing files
+        return an empty summary with ``missing`` set to ``True``.
+
+    Raises:
+        OSError: If the report exists but cannot be read.
+        json.JSONDecodeError: If the report file is not valid JSON.
+    """
 
     report_path = Path(path)
     if not report_path.exists():
@@ -25,7 +43,22 @@ def json_report_output(path: str) -> dict[str, Any]:
 
 
 def review_table_output(base_path: str) -> dict[str, Any]:
-    """Return a file-backed review-table payload for summary materializations."""
+    """Return a file-backed review-table payload for summary materializations.
+
+    Args:
+        base_path: Review-table output base path without a suffix. The helper
+            reads ``.json`` for summary metadata and ``.md`` for preview text
+            when available.
+
+    Returns:
+        Output payload containing Markdown, CSV, and JSON paths plus summary
+        and preview fields. Missing JSON output returns an empty payload with
+        ``missing`` set to ``True``.
+
+    Raises:
+        OSError: If an existing JSON or Markdown artifact cannot be read.
+        json.JSONDecodeError: If the JSON review-table artifact is malformed.
+    """
 
     base = Path(base_path)
     markdown_path = base.with_suffix(".md")
@@ -49,7 +82,15 @@ def review_table_output(base_path: str) -> dict[str, Any]:
 
 
 def sorted_registration_output(store_root: str) -> dict[str, Any]:
-    """Summarize the file-backed sorted-registration catalog."""
+    """Summarize the file-backed sorted-registration catalog.
+
+    Args:
+        store_root: Catalog-store root produced by the sorted-registration job.
+
+    Returns:
+        Output payload containing the store root, registered dataset count,
+        review-needed count, and whether the root is missing.
+    """
 
     root = Path(store_root)
     datasets_dir = root / "catalog" / "datasets"

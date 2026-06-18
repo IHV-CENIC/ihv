@@ -119,6 +119,9 @@ launchctl list | grep com.ihv
 #
 # Expected extra line after full backup-machine install:
 #   com.ihv.nightly-upload
+
+sudo launchctl print system/com.ihv.s3-mountpoint
+# Expected after S3 mount install: service details for the root mountpoint keeper
 ```
 
 ### 2b. Fill in credentials
@@ -149,7 +152,23 @@ Lock down permissions:
 chmod 600 ~/.config/ihv/upload.env
 ```
 
-### 2c. Verify volume is recognised
+### 2c. Harden the local S3 volume across restart, sleep, and network changes
+
+`storage/macos/install_s3_mount.sh` installs two jobs for the local S3 volume:
+
+- `com.ihv.s3-mountpoint`, a root LaunchDaemon that recreates `/Volumes/ihv-s3` after macOS
+  removes stale `/Volumes` entries.
+- `com.ihv.s3-mount`, a user LaunchAgent that runs `rclone mount` and retries after failed
+  exits or network-return events.
+
+If `/Volumes/ihv-s3` is missing after reboot or sleep, rerun:
+
+```bash
+storage/macos/install_s3_mount.sh
+launchctl kickstart -k gui/$(id -u)/com.ihv.s3-mount
+```
+
+### 2d. Verify volume is recognised
 
 Only required on the backup Mac when `com.ihv.nightly-upload` is installed.
 

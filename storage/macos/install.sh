@@ -4,6 +4,7 @@
 # Default mode installs all three agents:
 #   com.ihv.s3-mount     — mounts the configured S3 bucket at /Volumes/ihv-s3 on login
 #                           (r/w via rclone)
+#   com.ihv.s3-mountpoint — root helper that recreates /Volumes/ihv-s3 after reboot/sleep
 #   com.ihv.cephfs-mount — mounts CephFS WebDAV at ~/mnt/ihv-cephfs on login (r/w via rclone)
 #   com.ihv.nightly-upload — backs up /Volumes/ihv-cenic-nvme/IHV-UPLOAD to S3 at 02:00
 #
@@ -30,6 +31,9 @@ source "${repo_root}/storage/scripts/s3_mount_paths.sh"
 agent_dir="${HOME}/Library/LaunchAgents"
 logs_dir="${HOME}/Library/Logs/ihv"
 scripts_dir="${HOME}/Library/Scripts/ihv"
+daemon_dir="/Library/LaunchDaemons"
+daemon_logs_dir="/Library/Logs/ihv"
+daemon_scripts_dir="/Library/Scripts/ihv"
 env_file="${HOME}/.config/ihv/upload.env"
 user_name="$(id -un)"
 group_name="$(id -gn)"
@@ -285,6 +289,41 @@ install_plist() {
     echo "Installed plist: ${destination_plist}"
 }
 
+install_s3_mountpoint_daemon() {
+    local label="com.ihv.s3-mountpoint"
+    local destination_plist="${daemon_dir}/${label}.plist"
+    local rendered_plist
+
+    if [[ "${s3_mount_point}" != /Volumes/* ]]; then
+        return 0
+    fi
+
+    echo "Installing root mountpoint keeper: ${label}"
+    sudo mkdir -p "${daemon_dir}" "${daemon_logs_dir}" "${daemon_scripts_dir}"
+    sudo cp "${here}/ensure-s3-mountpoint.sh" \
+        "${daemon_scripts_dir}/ensure-s3-mountpoint.sh"
+    sudo chmod 755 "${daemon_scripts_dir}/ensure-s3-mountpoint.sh"
+    sudo chown root:wheel "${daemon_scripts_dir}/ensure-s3-mountpoint.sh"
+
+    rendered_plist="$(mktemp)"
+    sed \
+        -e "s|@@DAEMON_SCRIPTS_DIR@@|${daemon_scripts_dir}|g" \
+        -e "s|@@DAEMON_LOGS_DIR@@|${daemon_logs_dir}|g" \
+        -e "s|@@S3_MOUNT_POINT@@|${s3_mount_point}|g" \
+        -e "s|@@USER_NAME@@|${user_name}|g" \
+        -e "s|@@GROUP_NAME@@|${group_name}|g" \
+        "${here}/${label}.plist.tpl" >"${rendered_plist}"
+    sudo cp "${rendered_plist}" "${destination_plist}"
+    rm -f "${rendered_plist}"
+    sudo chown root:wheel "${destination_plist}"
+    sudo chmod 644 "${destination_plist}"
+
+    sudo launchctl bootout "system/${label}" 2>/dev/null || true
+    sudo launchctl bootstrap system "${destination_plist}"
+    sudo launchctl kickstart -k "system/${label}" 2>/dev/null || true
+    echo "Loaded daemon: ${label}"
+}
+
 load_agent() {
     local label="$1"
     local uid="$2"
@@ -306,6 +345,7 @@ print_summary() {
 Installation complete.
 
 Agent installed:
+    com.ihv.s3-mountpoint — recreates ${s3_mount_point} after boot/sleep cleanup
     com.ihv.s3-mount — mounts s3://${S3_BUCKET} → ${s3_mount_point} at login
 
 Next steps:
@@ -315,7 +355,9 @@ Next steps:
        launchctl kickstart -k gui/${uid}/com.ihv.s3-mount
   3. Watch logs:
        tail -f ${logs_dir}/ihv-s3-mount.log
+       tail -f ${daemon_logs_dir}/ihv-s3-mountpoint.log
   4. Check agent status:
+       sudo launchctl print system/com.ihv.s3-mountpoint
        launchctl print gui/${uid}/com.ihv.s3-mount
 EOF
         return 0
@@ -347,6 +389,7 @@ EOF
 Installation complete.
 
 Agents installed:
+    com.ihv.s3-mountpoint — recreates ${s3_mount_point} after boot/sleep cleanup
     com.ihv.s3-mount     — mounts s3://${S3_BUCKET} → ${s3_mount_point} at login
     com.ihv.cephfs-mount — mounts CephFS WebDAV → ${cephfs_mount_point} at login
     com.ihv.nightly-upload — backs up ${local_dir} → s3://${S3_BUCKET}/${s3_prefix}/ nightly
@@ -364,10 +407,12 @@ Next steps:
        launchctl stop gui/${uid}/com.ihv.nightly-upload
        launchctl start gui/${uid}/com.ihv.nightly-upload
   3. Watch logs:
+       tail -f ${daemon_logs_dir}/ihv-s3-mountpoint.log
        tail -f ${logs_dir}/ihv-s3-mount.log
        tail -f ${logs_dir}/ihv-cephfs-mount.log
        tail -f ${logs_dir}/ihv-nightly-upload.log
   4. Check agent status:
+       sudo launchctl print system/com.ihv.s3-mountpoint
        launchctl print gui/${uid}/com.ihv.s3-mount
        launchctl print gui/${uid}/com.ihv.cephfs-mount
        launchctl print gui/${uid}/com.ihv.nightly-upload
@@ -405,6 +450,7 @@ s3_prefix="${S3_PREFIX:-IHV_UPLOAD}"
 
 if [[ "${install_s3_agent}" -eq 1 ]]; then
     ensure_mount_point "${s3_mount_point}"
+    install_s3_mountpoint_daemon
     copy_s3_mount_helper
     copy_wrapper_script "run-s3-mount.sh"
     install_plist "com.ihv.s3-mount.plist.tpl"

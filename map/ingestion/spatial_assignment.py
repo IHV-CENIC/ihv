@@ -1,4 +1,9 @@
-"""Spatial block-assignment helpers for map ingestion."""
+"""Assign map-ingestion GPS evidence to vineyard boundary polygons.
+
+The ingestion pipeline loads block boundaries from KML or KMZ files, then uses
+the sorter-owned geometry helpers to keep point-in-polygon and nearest-block
+behavior consistent between standalone sorting and map report enrichment.
+"""
 
 from __future__ import annotations
 
@@ -12,9 +17,9 @@ from zipfile import ZipFile
 
 from GIS.scripts.coordinate_parsing import parse_kml_coordinate_points
 from scripts.ihv_sorter.kml_blocks import (
-    blocks_for_point as _blocks_for_point,
-    build_block_bounds as _build_block_bounds,
-    nearest_block_across_points as _nearest_block_across_points,
+    blocks_for_point,
+    build_block_bounds,
+    nearest_block_across_points,
 )
 
 Coordinate = tuple[float, float]
@@ -24,7 +29,30 @@ BlockPolygons = Mapping[str, Sequence[Polygon]]
 
 @dataclass(frozen=True)
 class BlockAssignment:
-    """Block assignment result derived from GPS points and GIS polygons."""
+    """Result payload for one GPS-to-block assignment decision.
+
+    The dataclass keeps the JSON report shape explicit while the assignment
+    helper evaluates whether GPS evidence is strong enough to auto-route a media
+    set or should remain in operator review.
+
+    Attributes:
+        block_id: Auto-assigned block when the evidence is high or medium
+            confidence; otherwise ``None``.
+        assignment_confidence: Stable confidence label used by sorting and
+            review queues.
+        assignment_method: Stable method label explaining the branch that
+            produced the result.
+        point_count: Number of valid longitude/latitude points considered.
+        block_counts: Per-block polygon hit counts for valid GPS points.
+        unmatched_point_count: Number of valid points outside every loaded
+            boundary polygon.
+        suggested_block_id: Review suggestion when a block is plausible but not
+            safe to auto-route.
+        nearest_block: Nearest boundary name when no points intersect a block.
+        nearest_block_distance_m: Distance in meters for ``nearest_block``.
+        boundary_source: Optional KML/KMZ source path echoed into reports.
+        reasons: Operator-facing review reasons.
+    """
 
     block_id: str | None
     assignment_confidence: str
@@ -39,7 +67,12 @@ class BlockAssignment:
     reasons: tuple[str, ...] = ()
 
     def to_dict(self) -> dict[str, object]:
-        """Serialize the assignment for JSON reports."""
+        """Serialize the assignment in the stable report schema.
+
+        Returns:
+            JSON-compatible assignment fields with optional boundary and
+            nearest-block details included only when they were computed.
+        """
 
         payload: dict[str, object] = {
             "assignment_confidence": self.assignment_confidence,
@@ -61,7 +94,20 @@ class BlockAssignment:
 
 
 def parse_kml_polygons(kml_dir: str | Path) -> dict[str, list[list[Coordinate]]]:
-    """Parse block polygons from a KML directory, a single KML file, or a KMZ archive."""
+    """Load block boundary polygons from a KML directory, KML file, or KMZ archive.
+
+    Missing paths, malformed files, KMZ archives without KML members, and KML
+    elements without usable polygon rings produce an empty mapping so callers can
+    route assignments to review instead of failing the report build.
+
+    Args:
+        kml_dir: Boundary source path. Directories are scanned for ``*.kml``
+            files, while single ``.kml`` and ``.kmz`` files are parsed directly.
+
+    Returns:
+        Mapping of block label to one or more polygon rings as ``(lon, lat)``
+        coordinate pairs.
+    """
 
     root = Path(kml_dir)
     if not root.exists():
@@ -80,7 +126,15 @@ def parse_kml_polygons(kml_dir: str | Path) -> dict[str, list[list[Coordinate]]]
 
 
 def _blocks_from_kmz(kmz_file: Path) -> dict[str, list[list[Coordinate]]]:
-    """Extract block polygons from the first KML document in a KMZ archive."""
+    """Extract block polygons from the first KML document in a KMZ archive.
+
+    Args:
+        kmz_file: Archive containing the boundary KML payload.
+
+    Returns:
+        Parsed block polygons, or an empty mapping when the archive cannot be
+        opened or contains no KML document.
+    """
 
     try:
         with ZipFile(kmz_file) as archive:
@@ -98,7 +152,16 @@ def _blocks_from_kml_document(
     payload: bytes,
     source_path: Path,
 ) -> dict[str, list[list[Coordinate]]]:
-    """Extract polygon placemarks from one KML document payload."""
+    """Extract named polygon placemarks from one KML document payload.
+
+    Args:
+        payload: Raw KML bytes read from a file or KMZ member.
+        source_path: Source path used as the fallback block name.
+
+    Returns:
+        Mapping of placemark names to polygon rings. Point-only placemarks and
+        malformed XML are ignored.
+    """
 
     try:
         tree = ET.parse(BytesIO(payload))
@@ -121,7 +184,24 @@ def assign_points_to_block(
     *,
     boundary_source: str | None = None,
 ) -> dict[str, object]:
-    """Assign GPS points to a vineyard block and confidence level."""
+    """Assign GPS points to a vineyard block and confidence level.
+
+    Invalid longitude/latitude pairs are filtered out before matching. A single
+    winning block is returned as high confidence when all valid points intersect
+    it, medium confidence when some valid points miss, and ``needs_review`` when
+    boundaries are missing, points tie, points hit multiple blocks, or all
+    points fall outside the loaded boundaries.
+
+    Args:
+        points: Longitude/latitude pairs from embedded metadata, sidecars, or
+            capture geometry.
+        block_polygons: Boundary polygons keyed by block label.
+        boundary_source: Optional KML/KMZ source path included in the result.
+
+    Returns:
+        JSON-compatible assignment payload consumed by sorting candidates,
+        review queues, and spatial classification reports.
+    """
 
     valid_points = [
         (float(lon), float(lat))
@@ -151,11 +231,11 @@ def assign_points_to_block(
             reasons=("block boundaries were not loaded",),
         ).to_dict()
 
-    block_bounds = _build_block_bounds(block_polygons)
+    block_bounds = build_block_bounds(block_polygons)
     block_counts: Counter[str] = Counter()
     unmatched_count = 0
     for lon, lat in valid_points:
-        hits = sorted(_blocks_for_point(lon, lat, block_polygons, block_bounds))
+        hits = sorted(blocks_for_point(lon, lat, block_polygons, block_bounds))
         if not hits:
             unmatched_count += 1
             continue
@@ -163,7 +243,7 @@ def assign_points_to_block(
             block_counts[block_id] += 1
 
     if not block_counts:
-        nearest = _nearest_block_across_points(valid_points, block_polygons)
+        nearest = nearest_block_across_points(valid_points, block_polygons)
         return BlockAssignment(
             block_id=None,
             assignment_confidence="needs_review",
@@ -218,7 +298,15 @@ def assign_points_to_block(
 
 
 def _block_from_kml(kml_file: Path) -> tuple[str, list[list[Coordinate]]]:
-    """Extract block ID and polygons from one KML file."""
+    """Extract a block label and polygon rings from one KML file.
+
+    Args:
+        kml_file: Boundary KML file to parse.
+
+    Returns:
+        The visible block label with parsed polygon rings, or the file stem and
+        no polygons when the XML is malformed.
+    """
 
     try:
         tree = ET.parse(kml_file)
@@ -230,7 +318,16 @@ def _block_from_kml(kml_file: Path) -> tuple[str, list[list[Coordinate]]]:
 
 
 def _block_id_from_kml(tree: ET.ElementTree, kml_file: Path) -> str:
-    """Return the human block label embedded in a KML file."""
+    """Return the first human block label embedded in a KML tree.
+
+    Args:
+        tree: Parsed KML document.
+        kml_file: Source file used for fallback naming.
+
+    Returns:
+        First non-empty KML ``name`` value, with a trailing ``.kml`` suffix
+        removed, or the source file stem.
+    """
 
     for element in tree.iter():
         if not element.tag.lower().endswith("name"):
@@ -245,7 +342,15 @@ def _block_id_from_kml(tree: ET.ElementTree, kml_file: Path) -> str:
 
 
 def _placemark_name(placemark: ET.Element) -> str | None:
-    """Return the first name directly under a KML placemark."""
+    """Return the direct child name for a KML placemark.
+
+    Args:
+        placemark: KML placemark element from a parsed document.
+
+    Returns:
+        The stripped direct ``name`` child text, or ``None`` when the placemark
+        has no usable name.
+    """
 
     for child in placemark:
         if not child.tag.lower().endswith("name"):
@@ -256,7 +361,15 @@ def _placemark_name(placemark: ET.Element) -> str | None:
 
 
 def _polygons_from_element(element: ET.Element) -> list[list[Coordinate]]:
-    """Extract coordinate rings that are large enough to be polygon boundaries."""
+    """Extract KML coordinate rings large enough to represent polygon boundaries.
+
+    Args:
+        element: Parsed KML element to scan recursively.
+
+    Returns:
+        Rings with at least three parsed coordinate pairs. Short coordinate
+        lists, such as point placemarks, are ignored.
+    """
 
     polygons: list[list[Coordinate]] = []
     for child in element.iter():

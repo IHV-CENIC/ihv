@@ -13,7 +13,6 @@ Examples:
 
 from __future__ import annotations
 
-import argparse
 import json
 import subprocess
 import sys
@@ -38,18 +37,17 @@ from scripts.dev.registry_secret_helpers import (  # noqa: E402
     extract_registry_credentials,
     load_secret,
 )
-import scripts.dev.gitlab_registry_v2_probe_helpers as registry_probe_helpers  # noqa: E402
+from scripts.dev.gitlab_registry_v2_probe_helpers import (  # noqa: E402
+    build_basic_auth_header,
+    build_manifest_url,
+    build_parser,
+    build_token_url,
+    collect_blob_digests,
+    filter_trace_lines,
+    parse_www_authenticate,
+)
 
 run_text_command = load_run_text_command()
-
-
-def parse_args() -> argparse.Namespace:
-    """Parse command-line arguments for the registry v2 probe CLI.
-
-    Returns:
-        The populated argparse namespace for the probe command.
-    """
-    return registry_probe_helpers.build_parser().parse_args()
 
 
 def fetch_registry_token(manifest_url: str, username: str, password: str) -> tuple[str, str]:
@@ -71,13 +69,13 @@ def fetch_registry_token(manifest_url: str, username: str, password: str) -> tup
         if exc.code != 401:
             raise RuntimeError(f"Expected 401 challenge, got {exc.code}") from exc
         challenge_header = exc.headers.get("WWW-Authenticate")
-        params = registry_probe_helpers.parse_www_authenticate(challenge_header)
+        params = parse_www_authenticate(challenge_header)
         realm = params.get("realm")
         scope = params.get("scope")
         if not challenge_header or not realm or not scope:
             raise RuntimeError(f"Unparseable registry auth challenge: {challenge_header}")
 
-        token_url = registry_probe_helpers.build_token_url(
+        token_url = build_token_url(
             realm,
             params.get("service", ""),
             scope,
@@ -85,7 +83,7 @@ def fetch_registry_token(manifest_url: str, username: str, password: str) -> tup
         token_request = urllib.request.Request(
             token_url,
             headers={
-                "Authorization": registry_probe_helpers.build_basic_auth_header(
+                "Authorization": build_basic_auth_header(
                     username,
                     password,
                 )
@@ -147,7 +145,7 @@ def fetch_blob_trace(blob_url: str, token: str) -> list[str]:
         ],
         check=True,
     )
-    return registry_probe_helpers.filter_trace_lines(result.stdout)
+    return filter_trace_lines(result.stdout)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -160,8 +158,8 @@ def main(argv: list[str] | None = None) -> int:
         ``0`` after printing the probe trace, or a non-zero code on failure.
     """
 
-    args = parse_args() if argv is None else parse_args_from(argv)
-    manifest_url = registry_probe_helpers.build_manifest_url(
+    args = build_parser().parse_args(argv)
+    manifest_url = build_manifest_url(
         args.registry_host,
         args.registry_repo,
         args.tag,
@@ -186,7 +184,7 @@ def main(argv: list[str] | None = None) -> int:
         return exc.returncode
 
     print(f"CHALLENGE {challenge_header}")
-    challenge = registry_probe_helpers.parse_www_authenticate(challenge_header)
+    challenge = parse_www_authenticate(challenge_header)
     if challenge.get("realm"):
         print(f"REALM {challenge['realm']}")
     if challenge.get("service"):
@@ -202,7 +200,7 @@ def main(argv: list[str] | None = None) -> int:
         headers.get("Content-Type"),
     )
 
-    for digest in registry_probe_helpers.collect_blob_digests(
+    for digest in collect_blob_digests(
         manifest,
         args.layer_limit,
     ):
@@ -212,18 +210,6 @@ def main(argv: list[str] | None = None) -> int:
             print(line)
 
     return 0
-
-
-def parse_args_from(argv: list[str]) -> argparse.Namespace:
-    """Parse CLI arguments from an explicit argv list.
-
-    Args:
-        argv: Argument vector excluding the program name.
-
-    Returns:
-        Parsed namespace for tests or programmatic invocation.
-    """
-    return registry_probe_helpers.build_parser().parse_args(argv)
 
 
 if __name__ == "__main__":

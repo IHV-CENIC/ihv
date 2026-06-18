@@ -1,4 +1,9 @@
-"""Dagster cluster-smoke and production-result builders for map ingestion."""
+"""Build Dagster cluster-smoke and production-result payloads for map ingestion.
+
+This module contains the pure result-shaping layer used by Dagster assets and
+tests. It coordinates report-stage helpers, summarizes file-backed artifacts,
+and renders compact previews without importing Dagster runtime types.
+"""
 
 from __future__ import annotations
 
@@ -22,29 +27,53 @@ from map.ingestion.dagster_outputs import (
     review_table_output,
     sorted_registration_output,
 )
-from map.ingestion.review_actions import write_review_action_workflow
+from map.ingestion.review_actions import (
+    ReviewActionWorkflowRequest,
+    write_review_action_workflow,
+)
 
 
 def cluster_smoke_result(defaults: Mapping[str, Any]) -> dict[str, Any]:
-    """Run and summarize the bounded non-destructive cluster smoke workflow."""
+    """Run and summarize the bounded non-destructive cluster-smoke workflow.
+
+    The smoke workflow selects ready sorting candidates from an intake report,
+    writes review-action artifacts in dry-run mode, and summarizes existing
+    sorted-registration and review-table outputs. It does not execute copy or
+    tagging operations.
+
+    Args:
+        defaults: Cluster-smoke defaults containing report paths, output paths,
+            approval limits, copy-operation limits, and the validation catalog
+            root.
+
+    Returns:
+        JSON-serializable payload with ``summary`` counts and ``paths`` for
+        generated or inspected artifacts.
+
+    Raises:
+        OSError: If required report or artifact files cannot be read or written.
+        json.JSONDecodeError: If a referenced JSON report is malformed.
+    """
 
     ready_set_ids = ready_sorting_candidate_ids(
         str(defaults["unsorted_intake_output_path"]),
         int(defaults["approval_ready_set_limit"]),
     )
     review_actions = write_review_action_workflow(
-        str(defaults["unsorted_intake_output_path"]),
-        str(defaults["approval_output_path"]),
-        str(defaults["rollback_output_path"]),
-        str(defaults["copy_report_output_path"]),
-        rollback_report_output_path=str(defaults["rollback_report_output_path"]),
-        approve_set_ids=ready_set_ids,
-        reviewed_by="cluster-smoke",
-        trigger_copy_tagging=True,
-        execute_copy_tagging=False,
-        max_copy_operations=int(defaults["max_copy_operations"]),
-        endpoint_url=os.environ.get("S3_ENDPOINT_URL") or None,
-        aws_cli=os.environ.get("MAP_AWS_CLI") or None,
+        ReviewActionWorkflowRequest(
+            str(defaults["unsorted_intake_output_path"]),
+            str(defaults["approval_output_path"]),
+            str(defaults["rollback_output_path"]),
+            str(defaults["copy_report_output_path"]),
+            rollback_report_output_path=str(defaults["rollback_report_output_path"]),
+            approve_set_ids=ready_set_ids,
+            reviewed_by="cluster-smoke",
+            trigger_copy_tagging=True,
+            execute_copy_tagging=False,
+            max_copy_operations=int(defaults["max_copy_operations"]),
+            endpoint_url=os.environ.get("S3_ENDPOINT_URL") or None,
+            aws_cli=os.environ.get("MAP_AWS_CLI") or None,
+        )
     )
     sorted_registration = sorted_registration_output(
         str(defaults["sorted_validation_store_root"])
@@ -80,7 +109,29 @@ def production_ingestion_result(
     *,
     intake_report_path: str,
 ) -> dict[str, Any]:
-    """Run the report-driven production ingestion workflow from one intake report."""
+    """Run the report-driven production ingestion workflow from one intake report.
+
+    This helper executes the production report stages in order: spatial
+    classification, asset organization, derivative planning, storage-location
+    reporting, STAC registration, and publish-decision reporting. Each stage
+    writes its configured report before the final summary is assembled.
+
+    Args:
+        config: Production ingestion config containing stage output paths,
+            catalog-store settings, source boundaries, sorted prefixes, and
+            publish settings.
+        intake_report_path: Path to the upstream unsorted-intake report.
+
+    Returns:
+        JSON-serializable production summary with stage summaries, pipeline
+        sequence, catalog mode, and report paths.
+
+    Raises:
+        OSError: If any stage report cannot be read or written.
+        json.JSONDecodeError: If an upstream JSON report is malformed.
+        Exception: Propagates catalog-store and report-builder failures from
+            the individual stage helpers.
+    """
 
     spatial_path, spatial_report = spatial_classification_report_output(
         config,
@@ -130,7 +181,41 @@ def production_ingestion_result_from_stage_outputs(
     registration_output: Mapping[str, Any],
     publish_output: Mapping[str, Any],
 ) -> dict[str, Any]:
-    """Build the final production summary from explicit Dagster stage outputs."""
+    """Build the final production summary from explicit Dagster stage outputs.
+
+    Dagster assets call this variant when each stage has already materialized
+    independently. The function trusts the supplied stage payloads and only
+    extracts their summaries and output paths.
+
+    Args:
+        config: Minimal production config containing ``store_kind`` and
+            ``catalog_only`` values for the final summary.
+        intake_report_path: Path to the original unsorted-intake report.
+        spatial_output: Spatial-classification stage output payload.
+        organization_output: Asset-organization stage output payload.
+        derivative_output: Derivative-planning stage output payload.
+        storage_output: Storage-location stage output payload.
+        registration_output: STAC-registration stage output payload.
+        publish_output: Publish-decision stage output payload.
+
+    Returns:
+        JSON-serializable production summary with stage summaries and report
+        paths.
+
+    Examples:
+        >>> result = production_ingestion_result_from_stage_outputs(
+        ...     {"store_kind": "local", "catalog_only": True},
+        ...     intake_report_path="tmp/intake.json",
+        ...     spatial_output={"output_path": "tmp/spatial.json", "summary": {}},
+        ...     organization_output={"output_path": "tmp/organized.json", "summary": {}},
+        ...     derivative_output={"output_path": "tmp/derivatives.json", "summary": {}},
+        ...     storage_output={"output_path": "tmp/storage.json", "summary": {}},
+        ...     registration_output={"output_path": "tmp/registered.json", "summary": {}},
+        ...     publish_output={"output_path": "tmp/publish.json", "summary": {}},
+        ... )
+        >>> result["summary"]["catalog_only"]
+        True
+    """
 
     spatial_summary = dict(spatial_output.get("summary") or {})
     organization_summary = dict(organization_output.get("summary") or {})
@@ -166,7 +251,21 @@ def production_ingestion_result_from_stage_outputs(
 
 
 def ready_sorting_candidate_ids(report_path: str, limit: int) -> list[str]:
-    """Return ready sorting-candidate set IDs from a generated intake report."""
+    """Return ready sorting-candidate set IDs from a generated intake report.
+
+    Args:
+        report_path: Path to an unsorted-intake JSON report.
+        limit: Maximum number of ready set IDs to return. A non-positive value
+            disables selection.
+
+    Returns:
+        Ready sorting-candidate set IDs in report order, capped by ``limit``.
+        Missing reports or non-positive limits return an empty list.
+
+    Raises:
+        OSError: If the report exists but cannot be read.
+        json.JSONDecodeError: If the report file is not valid JSON.
+    """
 
     path = Path(report_path)
     if limit <= 0 or not path.exists():
@@ -181,7 +280,15 @@ def ready_sorting_candidate_ids(report_path: str, limit: int) -> list[str]:
 
 
 def cluster_smoke_preview(summary: Mapping[str, Any]) -> str:
-    """Render a compact preview for the cluster smoke validation job."""
+    """Render a compact Markdown preview for the cluster-smoke validation job.
+
+    Args:
+        summary: Cluster-smoke summary payload containing optional approved-set,
+            sorted-registration, review-action, and copy-report counts.
+
+    Returns:
+        Markdown text suitable for Dagster materialization preview metadata.
+    """
 
     registration = dict(summary.get("sorted_registration") or {})
     review_actions = dict(summary.get("review_actions") or {})
