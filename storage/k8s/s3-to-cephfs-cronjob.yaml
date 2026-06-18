@@ -338,6 +338,9 @@ spec:
               envFrom:
                 - secretRef:
                     name: s3-credentials
+                - secretRef:
+                    name: jhub-hub-restart-email
+                    optional: true
               resources:
                 requests:
                   cpu: "500m"

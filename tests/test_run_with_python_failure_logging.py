@@ -17,8 +17,17 @@ def test_python_wrapper_persists_bundle_on_failure(tmp_path: Path) -> None:
     """Invoke the configured helper with the captured bundle after a child failure."""
 
     wrapper = REPO_ROOT / "scripts" / "run_with_python_failure_logging.py"
+    alert_helper = tmp_path / "alert-helper.py"
+    alert_log = tmp_path / "alert.log"
     helper = tmp_path / "persist-helper.py"
     helper_log = tmp_path / "helper.log"
+    alert_script = """#!/usr/bin/env python3
+import os
+import sys
+from pathlib import Path
+
+Path(os.environ["ALERT_LOG"]).write_text("\\n".join(sys.argv[1:]) + "\\n", encoding="utf-8")
+"""
     helper_script = """#!/usr/bin/env python3
 import os
 import sys
@@ -26,6 +35,7 @@ from pathlib import Path
 
 Path(os.environ["HELPER_LOG"]).write_text("\\n".join(sys.argv[1:]) + "\\n", encoding="utf-8")
 """
+    write_executable(alert_helper, alert_script)
     write_executable(
         helper,
         helper_script,
@@ -34,6 +44,8 @@ Path(os.environ["HELPER_LOG"]).write_text("\\n".join(sys.argv[1:]) + "\\n", enco
     env = os.environ.copy()
     env.update(
         {
+            "ALERT_LOG": str(alert_log),
+            "FAILURE_ALERT_HELPER": str(alert_helper),
             "HELPER_LOG": str(helper_log),
             "K8S_NAMESPACE": "demo-ns",
             "PERSIST_PYTHON_K8S_LOGS_HELPER": str(helper),
@@ -77,6 +89,18 @@ Path(os.environ["HELPER_LOG"]).write_text("\\n".join(sys.argv[1:]) + "\\n", enco
     ]
     assert helper_lines[7] == "--include-dir"
     assert helper_lines[8]
+    alert_lines = read_lines(alert_log)
+    assert alert_lines[:7] == [
+        "statefulset",
+        "demo-sts",
+        "demo-ns",
+        "--reason",
+        "wrapped command failed with exit code 7",
+        "--exit-code",
+        "7",
+    ]
+    assert alert_lines[7] == "--details-file"
+    assert alert_lines[8]
 
 
 def test_python_wrapper_skips_helper_on_success(tmp_path: Path) -> None:

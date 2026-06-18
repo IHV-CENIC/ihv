@@ -16,7 +16,6 @@ metadata:
   name: k8s-failure-logging-scripts
   namespace: ihv-cenic
 data:
-
   failure_logging_path_common.sh: |
     #!/bin/sh
 
@@ -387,7 +386,13 @@ data:
     exit 1
 
   persist_k8s_failure_logs.py: |
-    """Capture Kubernetes failure triage via the API and upload the bundle to S3."""
+    """Capture Kubernetes failure triage through the API and upload the bundle to S3.
+
+    This helper is the Python-native companion to the shell failure-log collector used by wrapped
+    cluster jobs. It runs inside a Kubernetes pod, reads the mounted service-account token and CA,
+    captures JSON resources plus container logs, writes a local bundle, and uploads that bundle to
+    an S3-compatible endpoint with path-style SigV4 requests.
+    """
 
     from __future__ import annotations
 
@@ -411,7 +416,11 @@ data:
 
 
     def slugify_path_component(raw: str) -> str:
-        """Return a filesystem-safe path component."""
+        """Return a stable filesystem and S3-prefix component.
+
+        Unsupported characters become ``-`` and empty results become ``"unknown"`` so bundle
+        writers never create blank path segments.
+        """
 
         cleaned = [
             character if character.isalnum() or character in "._-" else "-" for character in raw
@@ -421,14 +430,14 @@ data:
 
 
     def write_json(path: Path, payload: Any) -> None:
-        """Write JSON output with stable formatting."""
+        """Write a JSON bundle artifact with stable formatting."""
 
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 
 
     def write_text(path: Path, content: str) -> None:
-        """Write UTF-8 text to the requested path."""
+        """Write a text bundle artifact as UTF-8."""
 
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(content, encoding="utf-8")
@@ -436,7 +445,13 @@ data:
 
     @dataclass(frozen=True)
     class KubernetesClient:
-        """Minimal Kubernetes API client bound to the in-cluster service account."""
+        """Minimal Kubernetes API client bound to an in-cluster service account.
+
+        Attributes:
+            base_url: Kubernetes API origin, usually derived from service environment variables.
+            token: Bearer token read from the mounted service-account secret.
+            context: TLS context configured with the mounted cluster CA.
+        """
 
         base_url: str
         token: str
@@ -444,7 +459,11 @@ data:
 
         @classmethod
         def from_environment(cls) -> "KubernetesClient":
-            """Build a client from the pod service account environment."""
+            """Build a client from the current pod's service-account mount.
+
+            Missing token or CA files propagate as ``OSError`` so wrapper jobs fail clearly when
+            they are not running with the expected Kubernetes service account.
+            """
 
             token = (
                 Path("/var/run/secrets/kubernetes.io/serviceaccount/token")
@@ -466,7 +485,12 @@ data:
             response_json: bool = True,
             accept_header: str | None = None,
         ) -> Any:
-            """Perform one authenticated GET request against the Kubernetes API."""
+            """Perform one authenticated GET request against the Kubernetes API.
+
+            JSON responses are decoded to Python objects, non-JSON responses are decoded text, and
+            Kubernetes HTTP errors become ``RuntimeError`` values that preserve status, path, and
+            response body.
+            """
 
             query_string = ""
             if query:
@@ -494,7 +518,19 @@ data:
 
     @dataclass(frozen=True)
     class S3Uploader:
-        """Upload local files to one S3-compatible bucket using SigV4."""
+        """Upload bundle artifacts to one S3-compatible bucket using SigV4.
+
+        The uploader intentionally performs path-style ``PUT`` requests directly with
+        ``urllib`` so Python-wrapped failure handlers do not need the AWS CLI installed in the job
+        image.
+
+        Attributes:
+            endpoint_url: S3-compatible API origin.
+            bucket: Destination bucket name.
+            access_key_id: Access key used in the SigV4 credential scope.
+            secret_access_key: Secret key used to derive the request signature.
+            region: Region string included in the SigV4 credential scope.
+        """
 
         endpoint_url: str
         bucket: str
@@ -503,7 +539,7 @@ data:
         region: str = "us-east-1"
 
         def upload_directory(self, directory: Path, prefix: str) -> None:
-            """Upload every file beneath one local directory."""
+            """Upload every regular file beneath one local bundle directory."""
 
             for path in sorted(directory.rglob("*")):
                 if path.is_file():
@@ -511,7 +547,11 @@ data:
                     self.upload_file(path, f"{prefix.rstrip('/')}/{relative_path}")
 
         def upload_file(self, path: Path, object_key: str) -> None:
-            """Upload one file with SigV4 authentication."""
+            """Upload one file with a path-style SigV4 ``PUT`` request.
+
+            Local read errors and ``urllib`` network or HTTP errors propagate to the wrapper so
+            failed persistence is visible to the job controller.
+            """
 
             payload = path.read_bytes()
             parsed = urllib.parse.urlparse(self.endpoint_url)
@@ -570,7 +610,7 @@ data:
                 return
 
         def _signing_key(self, date_stamp: str) -> bytes:
-            """Return the derived SigV4 signing key."""
+            """Return the derived AWS SigV4 signing key for one ``YYYYMMDD`` request date."""
 
             key_date = hmac.new(
                 ("AWS4" + self.secret_access_key).encode("utf-8"),
@@ -583,14 +623,14 @@ data:
 
 
     def selector_from_match_labels(payload: dict[str, Any]) -> str:
-        """Build a label selector from a workload's matchLabels block."""
+        """Build a Kubernetes label selector from a workload ``matchLabels`` block."""
 
         labels = payload.get("spec", {}).get("selector", {}).get("matchLabels", {})
         return ",".join(f"{key}={value}" for key, value in labels.items())
 
 
     def pod_names_from_list(payload: dict[str, Any]) -> list[str]:
-        """Return the pod names from a Kubernetes list payload."""
+        """Return named pods from a Kubernetes list response in API order."""
 
         return [
             item.get("metadata", {}).get("name", "")
@@ -606,7 +646,12 @@ data:
         pod_payload: dict[str, Any],
         tail_lines: int,
     ) -> None:
-        """Capture current and previous logs for every container in one pod."""
+        """Capture pod JSON plus current and previous logs for each container.
+
+        Log retrieval failures are written into the corresponding log artifact instead of aborting
+        the rest of the bundle, which keeps partial diagnostics available after container restarts
+        or missing previous-log streams.
+        """
 
         pod_name = pod_payload.get("metadata", {}).get("name", "unknown-pod")
         write_json(bundle_dir / f"{slugify_path_component(pod_name)}-pod.json", pod_payload)
@@ -642,7 +687,7 @@ data:
         resource_name: str,
         tail_lines: int,
     ) -> None:
-        """Capture API JSON and pod logs for one Job."""
+        """Capture Job JSON, the matching pod list, and logs for every Job pod."""
 
         job_payload = client.request(f"/apis/batch/v1/namespaces/{namespace}/jobs/{resource_name}")
         write_json(bundle_dir / "job.json", job_payload)
@@ -663,7 +708,7 @@ data:
         resource_name: str,
         tail_lines: int,
     ) -> None:
-        """Capture API JSON and logs for one pod."""
+        """Capture API JSON and current/previous container logs for one pod."""
 
         pod_payload = client.request(f"/api/v1/namespaces/{namespace}/pods/{resource_name}")
         capture_pod_logs(client, bundle_dir, namespace, pod_payload, tail_lines)
@@ -679,7 +724,11 @@ data:
         related_output: str,
         tail_lines: int,
     ) -> None:
-        """Capture a deployment or statefulset JSON plus matching pods and dependents."""
+        """Capture a Deployment or StatefulSet bundle with matching pods and dependents.
+
+        ``related_path`` and ``related_output`` let the caller use the same code for ReplicaSets
+        behind Deployments and ControllerRevisions behind StatefulSets.
+        """
 
         payload = client.request(
             f"/apis/apps/v1/namespaces/{namespace}/{resource_type}s/{resource_name}"
@@ -703,7 +752,7 @@ data:
 
 
     def parse_args() -> argparse.Namespace:
-        """Parse the CLI arguments for the Python persistence helper."""
+        """Parse CLI arguments for the target resource and bundle options."""
 
         parser = argparse.ArgumentParser()
         parser.add_argument("resource_type", choices=["job", "pod", "deployment", "statefulset"])
@@ -720,7 +769,13 @@ data:
 
 
     def main() -> int:
-        """Capture Kubernetes diagnostics and upload the resulting bundle to S3."""
+        """Capture Kubernetes diagnostics and upload the resulting bundle to S3.
+
+        The command writes ``metadata.env`` before resource capture starts, then uploads the bundle
+        beneath ``<prefix>/<resource-type>/<namespace>/<resource-name>/<timestamp>/``.
+        Missing S3 credentials raise ``SystemExit``. Kubernetes and upload failures propagate so
+        the wrapping job can surface a failed persistence attempt.
+        """
 
         args = parse_args()
         bundle_dir = (
@@ -802,6 +857,146 @@ data:
             ]
         )
         uploader.upload_directory(bundle_dir, object_prefix)
+        return 0
+
+
+    if __name__ == "__main__":
+        raise SystemExit(main())
+
+  send_k8s_failure_alert.py: |
+    #!/usr/bin/env python3
+    """Send SMTP alerts for wrapped Kubernetes job failures.
+
+    The failure-logging wrappers call this helper after a child command exits nonzero. SMTP
+    configuration comes from environment variables, usually populated by the
+    ``jhub-hub-restart-email`` Secret. Missing alert configuration is treated as a skip so jobs
+    without the Secret keep their original failure behavior.
+    """
+
+    from __future__ import annotations
+
+    import argparse
+    import os
+    import smtplib
+    import ssl
+    import sys
+    from email.message import EmailMessage
+    from pathlib import Path
+
+
+    def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+        """Parse the target workload and failure details for one alert."""
+
+        parser = argparse.ArgumentParser(description=__doc__)
+        parser.add_argument("resource_type")
+        parser.add_argument("resource_name")
+        parser.add_argument("namespace")
+        parser.add_argument("--reason", default="wrapped command failed")
+        parser.add_argument("--exit-code", default="")
+        parser.add_argument("--details-file", default="")
+        return parser.parse_args(argv)
+
+
+    def _missing_required_env() -> list[str]:
+        """Return missing SMTP variables required to send an alert."""
+
+        required = [
+            "SMTP_HOST",
+            "SMTP_PORT",
+            "SMTP_SECURITY",
+            "SMTP_FROM",
+            "ALERT_EMAIL_TO",
+        ]
+        return [name for name in required if not os.environ.get(name)]
+
+
+    def _details_text(path_value: str) -> str:
+        """Return a short details block from an optional captured stderr file."""
+
+        if not path_value:
+            return "No captured stderr details were provided."
+        path = Path(path_value)
+        if not path.exists():
+            return f"Details file was not found: {path}"
+        content = path.read_text(encoding="utf-8", errors="replace").strip()
+        if not content:
+            return f"Details file was empty: {path}"
+        return content[-4000:]
+
+
+    def _build_message(args: argparse.Namespace) -> EmailMessage:
+        """Build the SMTP message for one failed wrapped command."""
+
+        prefix = os.environ.get("ALERT_EMAIL_SUBJECT_PREFIX", f"[{args.namespace}]")
+        exit_code = f" exit {args.exit_code}" if args.exit_code else ""
+        message = EmailMessage()
+        message["Subject"] = (
+            f"{prefix} {args.resource_type}/{args.resource_name} failed{exit_code}"
+        )
+        message["From"] = os.environ["SMTP_FROM"]
+        message["To"] = os.environ["ALERT_EMAIL_TO"]
+        message.set_content(
+            "\n".join(
+                [
+                    f"Namespace: {args.namespace}",
+                    f"Target: {args.resource_type}/{args.resource_name}",
+                    f"Exit code: {args.exit_code or 'unknown'}",
+                    f"Pod: {os.environ.get('POD_NAME', 'unknown')}",
+                    "",
+                    args.reason,
+                    "",
+                    _details_text(args.details_file),
+                ]
+            )
+        )
+        return message
+
+
+    def _send_message(message: EmailMessage) -> None:
+        """Send one message using the configured SMTP security mode."""
+
+        host = os.environ["SMTP_HOST"]
+        port = int(os.environ["SMTP_PORT"])
+        security = os.environ["SMTP_SECURITY"].lower()
+        username = os.environ.get("SMTP_USERNAME", "")
+        password = os.environ.get("SMTP_PASSWORD", "")
+        timeout = int(os.environ.get("SMTP_TIMEOUT_SECONDS", "30"))
+        if bool(username) != bool(password):
+            raise ValueError("SMTP_USERNAME and SMTP_PASSWORD must both be set or both be empty")
+
+        if security == "ssl":
+            context = ssl.create_default_context()
+            with smtplib.SMTP_SSL(host, port, timeout=timeout, context=context) as smtp:
+                if username:
+                    smtp.login(username, password)
+                smtp.send_message(message)
+            return
+
+        with smtplib.SMTP(host, port, timeout=timeout) as smtp:
+            smtp.ehlo()
+            if security == "starttls":
+                smtp.starttls(context=ssl.create_default_context())
+                smtp.ehlo()
+            elif security != "none":
+                raise ValueError(f"Unsupported SMTP_SECURITY value: {security}")
+            if username:
+                smtp.login(username, password)
+            smtp.send_message(message)
+
+
+    def main(argv: list[str] | None = None) -> int:
+        """Send one failure alert when SMTP configuration is available."""
+
+        args = _parse_args(argv)
+        missing = _missing_required_env()
+        if missing:
+            print(
+                "SMTP alerting skipped; missing env: " + ", ".join(missing),
+                file=sys.stderr,
+            )
+            return 0
+        _send_message(_build_message(args))
+        print(f"Failure alert sent to {os.environ['ALERT_EMAIL_TO']}.", file=sys.stderr)
         return 0
 
 
@@ -939,6 +1134,8 @@ data:
     # Environment:
     #   PERSIST_FAILURE_LOGS   Set to 0 to disable failure log capture.
     #   PERSIST_K8S_LOGS_HELPER Override the capture helper path.
+    #   FAILURE_ALERT_HELPER    Override the SMTP alert helper path.
+    #   SEND_FAILURE_ALERTS     Set to 0 to disable SMTP failure alerts.
     #   PERSIST_LOG_TAIL       Tail size to pass to the capture helper (default: 2000).
     #   RESOURCE_TYPE          Optional explicit target resource type.
     #   RESOURCE_NAME          Optional explicit target resource name.
@@ -971,6 +1168,7 @@ data:
     namespace="${POD_NAMESPACE:-${NAMESPACE:-${K8S_NAMESPACE:-ihv-cenic}}}"
     persist_logs="${PERSIST_FAILURE_LOGS:-1}"
     persist_logs_helper="${PERSIST_K8S_LOGS_HELPER:-${HERE}/persist_k8s_failure_logs.sh}"
+    failure_alert_helper="${FAILURE_ALERT_HELPER:-${HERE}/send_k8s_failure_alert.py}"
     persist_log_tail="${PERSIST_LOG_TAIL:-2000}"
     resource_type="${RESOURCE_TYPE:-}"
     resource_name="${RESOURCE_NAME:-}"
@@ -990,13 +1188,40 @@ data:
 
     echo "Wrapped command failed with exit code ${exit_code}" >&2
 
+    send_failure_alert() {
+        if [[ "${SEND_FAILURE_ALERTS:-1}" == "0" ]]; then
+            return 0
+        fi
+        if [[ ! -f "${failure_alert_helper}" ]]; then
+            echo "WARNING: failure-alert helper not found: ${failure_alert_helper}" >&2
+            return 0
+        fi
+        local python_bin
+        if command -v python3 >/dev/null 2>&1; then
+            python_bin="python3"
+        elif command -v python >/dev/null 2>&1; then
+            python_bin="python"
+        else
+            echo "WARNING: Python runtime not found; skipping SMTP failure alert" >&2
+            return 0
+        fi
+        "${python_bin}" "${failure_alert_helper}" \
+            "${resource_type}" \
+            "${resource_name}" \
+            "${namespace}" \
+            --reason "wrapped command failed with exit code ${exit_code}" \
+            --exit-code "${exit_code}" || true
+    }
+
     if [[ "${persist_logs}" == "0" ]]; then
         echo "Failure log capture disabled (PERSIST_FAILURE_LOGS=0)"
+        send_failure_alert
         exit "${exit_code}"
     fi
 
     if [[ ! -f "${persist_logs_helper}" ]]; then
         echo "WARNING: failure-log helper not found: ${persist_logs_helper}" >&2
+        send_failure_alert
         exit "${exit_code}"
     fi
 
@@ -1007,11 +1232,13 @@ data:
         --reason "wrapped command failed with exit code ${exit_code}" \
         --tail "${persist_log_tail}" || true
 
+    send_failure_alert
+
     exit "${exit_code}"
 
   run_with_python_failure_logging.py: |
     #!/usr/bin/env python3
-    """Run a child command and persist failure logs with the Python helper."""
+    """Run a child command and persist failure logs plus optional SMTP alerts."""
 
     from __future__ import annotations
 
@@ -1026,6 +1253,7 @@ data:
 
 
     DEFAULT_HELPER_PATH = "/scripts/persist_k8s_failure_logs.py"
+    DEFAULT_ALERT_HELPER_PATH = "/scripts/send_k8s_failure_alert.py"
 
 
     def _usage() -> None:
@@ -1103,6 +1331,36 @@ data:
         )
 
 
+    def _send_failure_alert(bundle_dir: Path, exit_code: int) -> None:
+        """Invoke the shared SMTP alert helper for one failed wrapped command."""
+
+        if os.environ.get("SEND_FAILURE_ALERTS", "1") == "0":
+            return
+
+        helper_path = Path(os.environ.get("FAILURE_ALERT_HELPER", DEFAULT_ALERT_HELPER_PATH))
+        if not helper_path.exists():
+            print(f"WARNING: failure-alert helper not found: {helper_path}", file=sys.stderr)
+            return
+
+        resource_type, resource_name, namespace = _resolve_target()
+        subprocess.run(
+            [
+                sys.executable,
+                str(helper_path),
+                resource_type,
+                resource_name,
+                namespace,
+                "--reason",
+                f"wrapped command failed with exit code {exit_code}",
+                "--exit-code",
+                str(exit_code),
+                "--details-file",
+                str(bundle_dir / "stderr.log"),
+            ],
+            check=False,
+        )
+
+
     def main(argv: list[str] | None = None) -> int:
         args = list(sys.argv[1:] if argv is None else argv)
         if not args or "--" not in args:
@@ -1150,6 +1408,7 @@ data:
             _write_bundle_metadata(bundle_dir, command, exit_code)
             if exit_code != 0:
                 _persist_failure_logs(bundle_dir, exit_code)
+                _send_failure_alert(bundle_dir, exit_code)
         finally:
             shutil.rmtree(bundle_dir, ignore_errors=True)
 
@@ -1164,7 +1423,7 @@ data:
     set -eu
 
     # Run one POSIX-shell-friendly command, mirror stdout/stderr to files, and on failure upload
-    # the bundle to S3 with rclone.
+    # the bundle to S3 with rclone plus an optional SMTP alert.
 
     usage() {
     	echo "Usage: $0 <command> [args...]" >&2
@@ -1224,6 +1483,32 @@ data:
     	rclone copy "${bundle_dir}" "${remote_path}" --config "${config_path}" >/dev/null
     }
 
+    send_failure_alert() {
+        if [ "${SEND_FAILURE_ALERTS:-1}" = "0" ]; then
+            return 0
+        fi
+        alert_helper="${FAILURE_ALERT_HELPER:-${script_dir}/send_k8s_failure_alert.py}"
+        if [ ! -f "${alert_helper}" ]; then
+            echo "WARNING: failure-alert helper not found: ${alert_helper}" >&2
+            return 0
+        fi
+        if command -v python3 >/dev/null 2>&1; then
+            python_bin="python3"
+        elif command -v python >/dev/null 2>&1; then
+            python_bin="python"
+        else
+            echo "WARNING: Python runtime not found; skipping SMTP failure alert" >&2
+            return 0
+        fi
+        "${python_bin}" "${alert_helper}" \
+            "${resource_type}" \
+            "${resource_name}" \
+            "${namespace}" \
+            --reason "wrapped command failed with exit code ${exit_code}" \
+            --exit-code "${exit_code}" \
+            --details-file "${bundle_dir}/stderr.log" || true
+    }
+
     # shellcheck disable=SC2329 # Called indirectly by the TERM/INT traps below.
     persist_signal_bundle() {
         exit_code="$1"
@@ -1231,6 +1516,7 @@ data:
         if [ "${PERSIST_FAILURE_LOGS:-1}" != "0" ]; then
             upload_bundle || true
         fi
+        send_failure_alert
         exit "${exit_code}"
     }
 
@@ -1291,6 +1577,9 @@ data:
 
     if [ "${exit_code}" -ne 0 ] && [ "${PERSIST_FAILURE_LOGS:-1}" != "0" ]; then
     	upload_bundle || true
+    fi
+    if [ "${exit_code}" -ne 0 ]; then
+        send_failure_alert
     fi
 
     exit "${exit_code}"

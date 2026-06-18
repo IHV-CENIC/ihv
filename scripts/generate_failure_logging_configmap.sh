@@ -43,6 +43,7 @@ scripts=(
     "${REPO_ROOT}/scripts/failure_logging_path_common.sh"
     "${REPO_ROOT}/scripts/persist_k8s_failure_logs.sh"
     "${REPO_ROOT}/scripts/persist_k8s_failure_logs.py"
+    "${REPO_ROOT}/scripts/send_k8s_failure_alert.py"
     "${REPO_ROOT}/scripts/job_failure_logging_common.sh"
     "${REPO_ROOT}/scripts/wrap_k8s_job_with_logging.sh"
     "${REPO_ROOT}/scripts/run_with_python_failure_logging.py"
@@ -80,9 +81,15 @@ metadata:
 data:
 EOF
 
+first_script=true
 for script_path in "${scripts[@]}"; do
     key="$(basename "${script_path}")"
-    printf '\n  %s: |\n' "${key}" >>"${configmap_yaml}"
+    if [[ "${first_script}" == "true" ]]; then
+        printf '  %s: |\n' "${key}" >>"${configmap_yaml}"
+        first_script=false
+    else
+        printf '\n  %s: |\n' "${key}" >>"${configmap_yaml}"
+    fi
     while IFS= read -r line || [[ -n "${line}" ]]; do
         if [[ -n "${line}" ]]; then
             printf '    %s\n' "${line}" >>"${configmap_yaml}"

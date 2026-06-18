@@ -17,52 +17,6 @@
 - thingsboard/chirpstack - matric sensor parsing; earthquake sensor; co2 6 transmit rate;
   EM300-DI pulse counter; add uv sensor to thingsboard from chirpstack;
 
-- [x] MCP JSONL record reader cleanup — share blank-line skipping JSONL parsing across the
-      chunk, embed, and point-upsert scripts.
-  - June 18, 2026: started extracting the repeated JSONL file-reading loop from
-    `mcp/scripts/chunk_pages.py`, `mcp/scripts/embed_chunks.py`, and
-    `mcp/scripts/upsert_points.py` into one reusable MCP helper.
-  - June 18, 2026: added `ihv.jsonl_records`, routed the three MCP JSONL scripts through it,
-    fixed `chunk_pages.py` to import the current chunking owner modules, and covered the
-    helper's blank-line and non-object record behavior.
-
-- [x] Document MCP payload builder mapping support — clarify shared Qdrant payload defaults for
-      dataclass and JSONL chunk records.
-  - June 18, 2026: started documenting the shared Qdrant payload builder contract so direct
-    indexer dataclass chunks and JSONL mapping records have one explained payload path.
-  - June 18, 2026: expanded `mcp/src/ihv/qdrant_payloads.py` and `mcp/scripts/embed_chunks.py`
-    docstrings for payload defaults, record-shape support, and point JSONL output behavior.
-
-- [x] MCP point JSONL payload builder cleanup — route embed-chunks payload assembly through the
-      shared Qdrant payload owner.
-  - June 18, 2026: started replacing the manual paper payload dictionary assembly in
-    `mcp/scripts/embed_chunks.py` with the shared `qdrant_payloads` builder so JSONL and direct
-    indexer paths use the same payload defaults.
-  - June 18, 2026: taught the shared payload builder to accept JSONL-style mapping records,
-    repointed `embed_chunks.py` to it, and covered the mapping input shape directly.
-
-- [x] Document Kubernetes failure-log persistence helper — explain API capture, bundle layout,
-      SigV4 upload, and CLI environment contract.
-  - June 18, 2026: started documenting the Python-native Kubernetes failure-log persistence
-    helper so in-cluster capture and upload contracts are clear without changing runtime
-    behavior.
-  - June 18, 2026: expanded `scripts/persist_k8s_failure_logs.py` module, client, uploader,
-    bundle-capture, parser, and CLI docstrings while keeping the helper under 500 lines.
-
-- [x] MCP indexer CLI explicit argv cleanup — let the shared indexer CLI dispatcher and script
-      entrypoints accept explicit argument vectors instead of requiring embedded callers or
-      tests to mutate process-level `sys.argv`.
-  - June 18, 2026: added explicit `argv` support to the shared MCP indexer CLI runner and the
-    code, image, paper, and video indexer `main()` functions, then updated the runner
-    regression test to pass arguments directly.
-
-- [x] Kubernetes retry-job CLI explicit argv cleanup — let the retry helper parser and
-      entrypoint accept explicit argument vectors instead of forcing embedded callers through
-      process-level `sys.argv`.
-  - June 18, 2026: added optional `argv` parameters to `scripts/retry_k8s_job.py` parsing and
-    `main()`, then covered the direct entrypoint path with a focused subprocess-helper
-    regression.
-
 - [x] audit tmp/ for code/artifacts that should be promoted to to appropriate subfolders and
       documented in their relevant README; delete any orphaned or one-off code/artifacts that
       are no longer needed; ensure that all promoted files have clear docstrings and usage
@@ -74,23 +28,35 @@
       project structure.
 
 - [x] add explicit alerting on failed `jhub-hub-restart` Jobs
-  - [x] wire SMTP-backed failure emails into `notebooks/k8s/jhub-hub-restart.yaml` with default
-        recipient `ordingj@sonoma.edu`
+  - [x] move SMTP alerting into the shared failure-logging wrappers, then enable it via
+        env/Secret on each CronJob
+    - June 18, 2026: added `scripts/send_k8s_failure_alert.py`, wired the bash, Python, and
+      rclone failure wrappers to call it on nonzero exits, regenerated and applied the
+      `k8s-failure-logging-scripts` ConfigMap, and mounted the optional
+      `jhub-hub-restart-email` Secret into every live scheduled job.
+    - June 18, 2026: validated the shared wrapper path with a temporary
+      `shared-failure-alert-validation` Job. The wrapped command failed as expected and the
+      wrapper logged `Failure alert sent`, then the temporary Job and manifest were removed.
+  - [x] wire SMTP-backed failure emails into `notebooks/k8s/jhub-hub-restart.yaml`
   - [x] add `notebooks/k8s/jhub-hub-restart-email.secret.yaml.example` as the SMTP secret
         scaffold
-  - [/] create the live `jhub-hub-restart-email` Secret in `ihv-cenic` so failure emails can
-    actually deliver
-    - Blocked on real SMTP relay values. No populated local secret file exists, the live
-      `jhub-hub-restart-email` Secret is absent from `ihv-cenic`, and this repo/namespace do
-      not currently expose another reusable SMTP secret source.
-    - Verified again on June 1, 2026: `kubectl -n ihv-cenic get secret jhub-hub-restart-email`
-      still returns NotFound.
-    - `kubectl -n ihv-cenic get secrets -o name` shows no SMTP/mail/relay-style Secret name in
-      the namespace, and cluster-scope secret listing is forbidden by RBAC for the current
-      user.
-    - The existing `hub` Secret exposes only proxy/cookie/values keys, and the decoded
-      JupyterHub values reveal only generic `email` / `contactEmail` settings, not reusable
-      SMTP relay credentials.
-    - `kubectl -n ihv-cenic get configmaps -o name`, the `hub` Deployment env/envFrom wiring,
-      and the `hub` ConfigMap's `jupyterhub_config.py` payload likewise expose no SMTP or mail
-      relay settings to reuse.
+  - [x] create the live `jhub-hub-restart-email` Secret in `ihv-cenic` so failure emails can
+        actually deliver
+    - [x] use gmail smtp
+          (<https://support.google.com/mail/answer/7104828?authuser=1&hl=en&authuser=1&visit_id=639165365945577678-3283440627&rd=1>)
+          and the GMAIL_USER and GMAIL_PASS vars in `.env` for credentials; send alerts to
+          ALERT_RCPT in .env (comma-separated email list)
+      - June 18, 2026: created the live `jhub-hub-restart-email` Secret in `ihv-cenic` from
+        `.env` with Gmail SMTP host/port/security defaults, `GMAIL_USER`/`GMAIL_PASS` for
+        authentication, `GMAIL_USER` as the sender, and `ALERT_RCPT` as the comma-separated
+        recipient list.
+      - June 18, 2026: applied `notebooks/k8s/jhub-hub-restart.yaml` so the CronJob reads
+        `ALERT_EMAIL_TO` from the Secret instead of a hardcoded recipient. A temporary
+        validation Job reached Gmail SMTP but failed authentication with
+        `535 5.7.8 Username and Password not accepted`; replace `.env` `GMAIL_PASS` with a
+        valid Gmail app password, reapply the Secret, and rerun the validation before marking
+        delivery complete.
+      - June 18, 2026: refreshed the live Secret after replacing `GMAIL_PASS` with a Gmail app
+        password. The temporary `jhub-hub-restart-email-validation` Job completed and logged
+        `validation email sent`, confirming the Secret can deliver alerts to the configured
+        recipient list.

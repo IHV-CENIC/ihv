@@ -4,7 +4,8 @@
 
 Implemented a comprehensive failure logging infrastructure for Kubernetes CronJobs and Jobs
 that automatically captures diagnostic information (kubectl describe, kubectl logs) when jobs
-fail and uploads it to S3 with a structured naming convention.
+fail, uploads it to S3 with a structured naming convention, and can send SMTP alerts when the
+optional alert Secret is mounted.
 
 ## Components Created
 
@@ -17,6 +18,7 @@ A reusable wrapper script that:
 - On failure, resolves the target job/deployment/statefulset or current pod
 - Collects kubectl diagnostics for that target
 - Uploads failure bundle to S3
+- Invokes the shared SMTP alert helper when alert configuration is available
 - Exits with original command's exit code
 
 **Usage:**
@@ -31,6 +33,7 @@ Generates and optionally applies the `k8s-failure-logging-scripts` ConfigMap con
 
 - `failure_logging_path_common.sh` - Shared failure-log path helper functions
 - `persist_k8s_failure_logs.sh` - Main script for capturing and uploading failure diagnostics
+- `send_k8s_failure_alert.py` - Shared SMTP alert sender for wrapped failures
 - `job_failure_logging_common.sh` - Shared helper functions
 - `wrap_k8s_job_with_logging.sh` - Wrapper entrypoint used directly by CronJobs
 
@@ -88,13 +91,14 @@ Each failure bundle includes:
 
 ## Environment Variables
 
-| Variable               | Default            | Description           |
-| ---------------------- | ------------------ | --------------------- |
-| `PERSIST_FAILURE_LOGS` | `1`                | Set to `0` to disable |
-| `LOG_S3_BUCKET`        | `ihv-cenic`        | S3 bucket             |
-| `LOG_S3_PREFIX`        | `_logs`            | S3 prefix             |
-| `RESOURCE_TYPE`        | `job`/`pod`        | Target resource type  |
-| `RESOURCE_NAME`        | (derived from pod) | Target resource name  |
+| Variable               | Default            | Description                       |
+| ---------------------- | ------------------ | --------------------------------- |
+| `PERSIST_FAILURE_LOGS` | `1`                | Set to `0` to disable             |
+| `SEND_FAILURE_ALERTS`  | `1`                | Set to `0` to disable SMTP alerts |
+| `LOG_S3_BUCKET`        | `ihv-cenic`        | S3 bucket                         |
+| `LOG_S3_PREFIX`        | `_logs`            | S3 prefix                         |
+| `RESOURCE_TYPE`        | `job`/`pod`        | Target resource type              |
+| `RESOURCE_NAME`        | (derived from pod) | Target resource name              |
 
 ## Required Secrets
 
@@ -112,6 +116,10 @@ stringData:
   AWS_SECRET_ACCESS_KEY: your-secret-key
   S3_ENDPOINT_URL: https://s3-west.nrp-nautilus.io
 ```
+
+Jobs that should send SMTP alerts also mount `jhub-hub-restart-email` with `optional: true`.
+That Secret supplies `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURITY`, `SMTP_USERNAME`,
+`SMTP_PASSWORD`, `SMTP_FROM`, and `ALERT_EMAIL_TO`.
 
 ## Deployment Steps
 

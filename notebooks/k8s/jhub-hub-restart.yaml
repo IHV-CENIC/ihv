@@ -10,7 +10,7 @@
 # same cross-node multi-attach outage.
 #
 # If the optional Secret `jhub-hub-restart-email` is present, failed restart runs
-# send an SMTP alert to `ordingj@sonoma.edu`.
+# send an SMTP alert to the comma-separated recipient list in `ALERT_EMAIL_TO`.
 #
 # Apply in the JupyterHub namespace:
 #   kubectl -n ihv-cenic apply -f notebooks/k8s/jhub-hub-restart.yaml
@@ -81,7 +81,6 @@ spec:
                 - |
                   import json
                   import os
-                  import smtplib
                   import ssl
                   import sys
                   import time
@@ -89,21 +88,13 @@ spec:
                   import urllib.error
                   import urllib.parse
                   import urllib.request
-                  from email.message import EmailMessage
 
                   namespace = os.environ["POD_NAMESPACE"]
                   resource_kind = os.environ["TARGET_RESOURCE_KIND"]
                   resource_name = os.environ["TARGET_RESOURCE_NAME"]
                   selector = os.environ["TARGET_LABEL_SELECTOR"]
-                  pod_name = os.environ.get("POD_NAME", "unknown")
-                  alert_email_to = os.environ.get("ALERT_EMAIL_TO", "ordingj@sonoma.edu")
-                  alert_subject_prefix = os.environ.get(
-                      "ALERT_EMAIL_SUBJECT_PREFIX",
-                      "[ihv-cenic]",
-                  )
                   detach_grace_seconds = int(os.environ.get("DETACH_GRACE_SECONDS", "300"))
                   rollout_timeout_seconds = int(os.environ.get("ROLLOUT_TIMEOUT_SECONDS", "900"))
-                  alert_state = {"sent": False}
 
                   token = open(
                       "/var/run/secrets/kubernetes.io/serviceaccount/token",
@@ -124,104 +115,7 @@ spec:
                       f"{resource_kind}/{resource_name}"
                   )
 
-                  def send_failure_alert(message: str, details: str = "") -> None:
-                      required_names = [
-                          "SMTP_HOST",
-                          "SMTP_PORT",
-                          "SMTP_SECURITY",
-                          "SMTP_FROM",
-                      ]
-                      missing = [name for name in required_names if not os.environ.get(name)]
-                      if missing:
-                          print(
-                              "SMTP alerting skipped; missing env: " + ", ".join(missing),
-                              file=sys.stderr,
-                          )
-                          return
-
-                      smtp_host = os.environ["SMTP_HOST"]
-                      smtp_port = int(os.environ["SMTP_PORT"])
-                      smtp_security = os.environ["SMTP_SECURITY"].lower()
-                      smtp_from = os.environ["SMTP_FROM"]
-                      smtp_username = os.environ.get("SMTP_USERNAME", "")
-                      smtp_password = os.environ.get("SMTP_PASSWORD", "")
-                      timeout_seconds = int(os.environ.get("SMTP_TIMEOUT_SECONDS", "30"))
-
-                      if bool(smtp_username) != bool(smtp_password):
-                          print(
-                              "SMTP alerting skipped; SMTP_USERNAME and SMTP_PASSWORD must both be set or both be empty.",
-                              file=sys.stderr,
-                          )
-                          return
-
-                      email_message = EmailMessage()
-                      email_message["Subject"] = (
-                          f"{alert_subject_prefix} jhub-hub-restart failed for "
-                          f"{resource_kind}/{resource_name}"
-                      )
-                      email_message["From"] = smtp_from
-                      email_message["To"] = alert_email_to
-                      email_message.set_content(
-                          "\n".join(
-                              [
-                                  f"Namespace: {namespace}",
-                                  f"Pod: {pod_name}",
-                                  f"Target: {resource_kind}/{resource_name}",
-                                  "",
-                                  message,
-                                  "",
-                                  details.strip() or "No additional details.",
-                              ]
-                          )
-                      )
-
-                      if smtp_security == "ssl":
-                          smtp_context = ssl.create_default_context()
-                          with smtplib.SMTP_SSL(
-                              smtp_host,
-                              smtp_port,
-                              timeout=timeout_seconds,
-                              context=smtp_context,
-                          ) as smtp:
-                              if smtp_username:
-                                  smtp.login(smtp_username, smtp_password)
-                              smtp.send_message(email_message)
-                      else:
-                          with smtplib.SMTP(
-                              smtp_host,
-                              smtp_port,
-                              timeout=timeout_seconds,
-                          ) as smtp:
-                              smtp.ehlo()
-                              if smtp_security == "starttls":
-                                  smtp.starttls(context=ssl.create_default_context())
-                                  smtp.ehlo()
-                              elif smtp_security != "none":
-                                  raise RuntimeError(
-                                      f"Unsupported SMTP_SECURITY value: {smtp_security}"
-                                  )
-                              if smtp_username:
-                                  smtp.login(smtp_username, smtp_password)
-                              smtp.send_message(email_message)
-
-                      print(
-                          f"Failure alert sent to {alert_email_to}.",
-                          file=sys.stderr,
-                      )
-
                   def fail(message: str, details: str = "") -> None:
-                      if not alert_state["sent"]:
-                          try:
-                              send_failure_alert(message, details)
-                          except Exception as alert_exc:
-                              print(
-                                  f"Failed sending restart alert: {alert_exc}",
-                                  file=sys.stderr,
-                              )
-                              print(traceback.format_exc(), file=sys.stderr)
-                          finally:
-                              alert_state["sent"] = True
-
                       if details:
                           print(details, file=sys.stderr)
                       print(message, file=sys.stderr)
@@ -348,48 +242,10 @@ spec:
                   value: "hub"
                 - name: TARGET_LABEL_SELECTOR
                   value: "app=jupyterhub,component=hub,release=jhub"
-                - name: ALERT_EMAIL_TO
-                  value: "ordingj@sonoma.edu"
                 - name: ALERT_EMAIL_SUBJECT_PREFIX
                   value: "[ihv-cenic]"
                 - name: SMTP_TIMEOUT_SECONDS
                   value: "30"
-                - name: SMTP_HOST
-                  valueFrom:
-                    secretKeyRef:
-                      name: jhub-hub-restart-email
-                      key: SMTP_HOST
-                      optional: true
-                - name: SMTP_PORT
-                  valueFrom:
-                    secretKeyRef:
-                      name: jhub-hub-restart-email
-                      key: SMTP_PORT
-                      optional: true
-                - name: SMTP_SECURITY
-                  valueFrom:
-                    secretKeyRef:
-                      name: jhub-hub-restart-email
-                      key: SMTP_SECURITY
-                      optional: true
-                - name: SMTP_USERNAME
-                  valueFrom:
-                    secretKeyRef:
-                      name: jhub-hub-restart-email
-                      key: SMTP_USERNAME
-                      optional: true
-                - name: SMTP_PASSWORD
-                  valueFrom:
-                    secretKeyRef:
-                      name: jhub-hub-restart-email
-                      key: SMTP_PASSWORD
-                      optional: true
-                - name: SMTP_FROM
-                  valueFrom:
-                    secretKeyRef:
-                      name: jhub-hub-restart-email
-                      key: SMTP_FROM
-                      optional: true
                 - name: PERSIST_FAILURE_LOGS
                   value: "1"
                 - name: LOG_S3_BUCKET
@@ -403,6 +259,9 @@ spec:
               envFrom:
                 - secretRef:
                     name: s3-credentials
+                - secretRef:
+                    name: jhub-hub-restart-email
+                    optional: true
               volumeMounts:
                 - name: scripts-volume
                   mountPath: /scripts

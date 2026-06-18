@@ -139,9 +139,9 @@ race that hit the earlier unattended restart while still keeping the Hub refresh
 To surface failed scheduled runs immediately, create
 `notebooks/k8s/jhub-hub-restart-email.secret.yaml` from
 `notebooks/k8s/jhub-hub-restart-email.secret.yaml.example` and apply it in `ihv-cenic`. When
-that Secret is present, failed `jhub-hub-restart` Jobs send an SMTP alert to
-`ordingj@sonoma.edu`. If the Secret is absent, the restart Job still runs normally but logs
-that SMTP alerting is not configured.
+that Secret is present, wrapper-based scheduled Jobs send SMTP alerts to the configured
+recipient list. If the Secret is absent, the wrapped Jobs still run normally but log that SMTP
+alerting is not configured.
 
 ### Shared IHV data volume
 

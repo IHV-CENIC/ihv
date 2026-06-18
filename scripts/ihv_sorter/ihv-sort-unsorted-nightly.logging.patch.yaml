@@ -24,6 +24,10 @@ spec:
                   value: ihv-cenic
                 - name: LOG_S3_PREFIX
                   value: _logs
+              envFrom:
+                - secretRef:
+                    name: jhub-hub-restart-email
+                    optional: true
               volumeMounts:
                 - name: scripts-volume
                   mountPath: /scripts

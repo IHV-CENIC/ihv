@@ -56,6 +56,7 @@ Contains the scripts needed for failure log capture:
 - `failure_logging_path_common.sh` - Shared failure-log path helper functions
 - `persist_k8s_failure_logs.sh` - Main script to capture and upload failure diagnostics
 - `persist_k8s_failure_logs.py` - Python-native Kubernetes API and S3 uploader for Python jobs
+- `send_k8s_failure_alert.py` - Shared SMTP failure-alert sender used by wrapper entrypoints
 - `job_failure_logging_common.sh` - Shared helper functions
 - `wrap_k8s_job_with_logging.sh` - Bash wrapper entrypoint for restart-tools jobs
 - `run_with_python_failure_logging.py` - Python wrapper entrypoint for Python jobs
@@ -69,7 +70,8 @@ A wrapper that can be used as the container entrypoint for restart jobs. It:
 2. On failure, resolves the target job/deployment/statefulset or current pod
 3. Captures kubectl describe/logs output for that target
 4. Uploads the bundle to S3
-5. Exits with the original command's exit code
+5. Sends an SMTP alert when the optional alert Secret is mounted
+6. Exits with the original command's exit code
 
 ## Usage
 
@@ -112,6 +114,9 @@ containers:
     envFrom:
       - secretRef:
           name: s3-credentials # Must contain AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, S3_ENDPOINT_URL
+      - secretRef:
+          name: jhub-hub-restart-email
+          optional: true
     resources:
       requests:
         cpu: "500m"
@@ -151,6 +156,9 @@ containers:
     envFrom:
       - secretRef:
           name: s3-credentials
+      - secretRef:
+          name: jhub-hub-restart-email
+          optional: true
 ```
 
 ### Option 3: Rclone/Sync Jobs via the Shell Wrapper
@@ -177,11 +185,13 @@ In your job's error handler:
 | Variable                         | Default                                | Description                               |
 | -------------------------------- | -------------------------------------- | ----------------------------------------- |
 | `PERSIST_FAILURE_LOGS`           | `1`                                    | Set to `0` to disable failure log capture |
+| `SEND_FAILURE_ALERTS`            | `1`                                    | Set to `0` to disable SMTP alerts         |
 | `LOG_S3_BUCKET`                  | `ihv-cenic`                            | S3 bucket for log storage                 |
 | `LOG_S3_PREFIX`                  | `_logs`                                | Prefix path within the bucket             |
 | `LOG_S3_ENDPOINT_URL`            | (from secret)                          | S3 endpoint URL override                  |
 | `S3_ENDPOINT_URL`                | `https://s3-west.nrp-nautilus.io`      | Fallback S3 endpoint                      |
 | `PERSIST_PYTHON_K8S_LOGS_HELPER` | `/scripts/persist_k8s_failure_logs.py` | Python helper override                    |
+| `FAILURE_ALERT_HELPER`           | `/scripts/send_k8s_failure_alert.py`   | SMTP alert helper override                |
 | `RESOURCE_TYPE`                  | `job` or `pod`                         | Target resource type override             |
 | `RESOURCE_NAME`                  | (derived from the pod when possible)   | Target resource name override             |
 | `POD_NAME`                       | (from `metadata.name`)                 | Lets the wrapper resolve the current Job  |
@@ -206,6 +216,24 @@ stringData:
 ```
 
 The secret is mounted via `envFrom` in the CronJob spec.
+
+Wrapper-based CronJobs also read the optional `jhub-hub-restart-email` Secret for SMTP failure
+alerts. The live Gmail-backed secret is built from local `.env` values without committing
+credentials:
+
+| Secret key       | Value source or literal                  |
+| ---------------- | ---------------------------------------- |
+| `SMTP_HOST`      | `smtp.gmail.com`                         |
+| `SMTP_PORT`      | `587`                                    |
+| `SMTP_SECURITY`  | `starttls`                               |
+| `SMTP_USERNAME`  | `.env` `GMAIL_USER`                      |
+| `SMTP_PASSWORD`  | `.env` `GMAIL_PASS`                      |
+| `SMTP_FROM`      | `.env` `GMAIL_USER`                      |
+| `ALERT_EMAIL_TO` | `.env` `ALERT_RCPT` comma-separated list |
+
+The bash and rclone wrapper entrypoints invoke the alert helper with `python3` or `python` when
+one is available in the container image. Images without a Python runtime still upload failure
+bundles and log that SMTP alerting was skipped.
 
 ## Applying the ConfigMap
 

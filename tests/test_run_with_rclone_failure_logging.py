@@ -18,15 +18,29 @@ def test_rclone_wrapper_uploads_bundle_on_failure(tmp_path: Path) -> None:
     wrapper = REPO_ROOT / "scripts" / "run_with_rclone_failure_logging.sh"
     fake_bin = tmp_path / "bin"
     fake_bin.mkdir()
+    alert_helper = tmp_path / "alert-helper.py"
+    alert_log = tmp_path / "alert.log"
     rclone_log = tmp_path / "rclone.log"
 
+    alert_helper.write_text(
+        "#!/usr/bin/env python3\n"
+        "import os, sys\n"
+        "from pathlib import Path\n"
+        'Path(os.environ["ALERT_LOG"]).write_text(\n'
+        '    "\\n".join(sys.argv[1:]) + "\\n", encoding="utf-8"\n'
+        ")\n",
+        encoding="utf-8",
+    )
+    alert_helper.chmod(0o755)
     write_arg_logger_executable(fake_bin / "rclone", "RCLONE_LOG")
 
     env = os.environ.copy()
     env.update(
         {
+            "ALERT_LOG": str(alert_log),
             "AWS_ACCESS_KEY_ID": "demo-access",
             "AWS_SECRET_ACCESS_KEY": "demo-secret",
+            "FAILURE_ALERT_HELPER": str(alert_helper),
             "LOG_S3_BUCKET": "demo-bucket",
             "LOG_S3_PREFIX": "_logs",
             "POD_NAMESPACE": "demo ns",
@@ -59,6 +73,18 @@ def test_rclone_wrapper_uploads_bundle_on_failure(tmp_path: Path) -> None:
     assert len(rclone_args) == 1
     assert rclone_args[0].startswith("copy ")
     assert "failurelogs:demo-bucket/_logs/job-run/demo-ns/demo-job-name/" in rclone_args[0]
+    alert_lines = read_lines(alert_log)
+    assert alert_lines[:7] == [
+        "job/run",
+        "demo job/name",
+        "demo ns",
+        "--reason",
+        "wrapped command failed with exit code 6",
+        "--exit-code",
+        "6",
+    ]
+    assert alert_lines[7] == "--details-file"
+    assert alert_lines[8].endswith("/stderr.log")
 
 
 def test_rclone_wrapper_skips_upload_on_success(tmp_path: Path) -> None:

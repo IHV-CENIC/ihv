@@ -2,7 +2,7 @@
 set -eu
 
 # Run one POSIX-shell-friendly command, mirror stdout/stderr to files, and on failure upload
-# the bundle to S3 with rclone.
+# the bundle to S3 with rclone plus an optional SMTP alert.
 
 usage() {
 	echo "Usage: $0 <command> [args...]" >&2
@@ -62,6 +62,32 @@ EOF
 	rclone copy "${bundle_dir}" "${remote_path}" --config "${config_path}" >/dev/null
 }
 
+send_failure_alert() {
+    if [ "${SEND_FAILURE_ALERTS:-1}" = "0" ]; then
+        return 0
+    fi
+    alert_helper="${FAILURE_ALERT_HELPER:-${script_dir}/send_k8s_failure_alert.py}"
+    if [ ! -f "${alert_helper}" ]; then
+        echo "WARNING: failure-alert helper not found: ${alert_helper}" >&2
+        return 0
+    fi
+    if command -v python3 >/dev/null 2>&1; then
+        python_bin="python3"
+    elif command -v python >/dev/null 2>&1; then
+        python_bin="python"
+    else
+        echo "WARNING: Python runtime not found; skipping SMTP failure alert" >&2
+        return 0
+    fi
+    "${python_bin}" "${alert_helper}" \
+        "${resource_type}" \
+        "${resource_name}" \
+        "${namespace}" \
+        --reason "wrapped command failed with exit code ${exit_code}" \
+        --exit-code "${exit_code}" \
+        --details-file "${bundle_dir}/stderr.log" || true
+}
+
 # shellcheck disable=SC2329 # Called indirectly by the TERM/INT traps below.
 persist_signal_bundle() {
     exit_code="$1"
@@ -69,6 +95,7 @@ persist_signal_bundle() {
     if [ "${PERSIST_FAILURE_LOGS:-1}" != "0" ]; then
         upload_bundle || true
     fi
+    send_failure_alert
     exit "${exit_code}"
 }
 
@@ -129,6 +156,9 @@ write_metadata "${bundle_dir}/metadata.env"
 
 if [ "${exit_code}" -ne 0 ] && [ "${PERSIST_FAILURE_LOGS:-1}" != "0" ]; then
 	upload_bundle || true
+fi
+if [ "${exit_code}" -ne 0 ]; then
+    send_failure_alert
 fi
 
 exit "${exit_code}"

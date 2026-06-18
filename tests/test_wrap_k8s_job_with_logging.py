@@ -21,14 +21,27 @@ def test_wrap_k8s_job_with_logging_targets_explicit_workload(tmp_path: Path) -> 
     wrapper = REPO_ROOT / "scripts" / "wrap_k8s_job_with_logging.sh"
     fake_bin = tmp_path / "bin"
     fake_bin.mkdir()
+    alert_log = tmp_path / "alert.log"
+    alert_helper = tmp_path / "alert-helper.py"
     helper_log = tmp_path / "helper.log"
     helper = tmp_path / "persist-helper.sh"
 
+    write_executable(
+        alert_helper,
+        "#!/usr/bin/env python3\n"
+        "import os, sys\n"
+        "from pathlib import Path\n"
+        'Path(os.environ["ALERT_LOG"]).write_text(\n'
+        '    " ".join(sys.argv[1:]) + "\\n", encoding="utf-8"\n'
+        ")\n",
+    )
     write_arg_logger_executable(helper, "HELPER_LOG")
 
     env = os.environ.copy()
     env.update(
         {
+            "ALERT_LOG": str(alert_log),
+            "FAILURE_ALERT_HELPER": str(alert_helper),
             "HELPER_LOG": str(helper_log),
             "K8S_NAMESPACE": "demo-ns",
             "PERSIST_K8S_LOGS_HELPER": str(helper),
@@ -50,6 +63,10 @@ def test_wrap_k8s_job_with_logging_targets_explicit_workload(tmp_path: Path) -> 
     assert read_lines(helper_log) == [
         "statefulset demo-sts demo-ns "
         "--reason wrapped command failed with exit code 7 --tail 2000"
+    ]
+    assert read_lines(alert_log) == [
+        "statefulset demo-sts demo-ns --reason wrapped command failed with exit code 7 "
+        "--exit-code 7"
     ]
 
 
