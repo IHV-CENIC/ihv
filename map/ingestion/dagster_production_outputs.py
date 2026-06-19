@@ -12,6 +12,7 @@ from map.ingestion.dagster_guidance import (
     production_pipeline_sequence_markdown,
     production_stage_preview,
 )
+from map.ingestion.dagster_pipeline_results import PRODUCTION_STAGE_REPORT_PATH_KEYS
 from map.ingestion.dagster_production_sequence import production_pipeline_stage
 
 
@@ -57,8 +58,20 @@ def production_stage_output(
     return Output(output, metadata=metadata)
 
 
+def production_stage_report_path_metadata(
+    paths: Mapping[str, Any],
+) -> dict[str, Any]:
+    """Return Dagster path metadata for final production report outputs."""
+
+    return {
+        path_key: MetadataValue.path(str(paths[path_key]))
+        for path_key in PRODUCTION_STAGE_REPORT_PATH_KEYS
+    }
+
+
 __all__ = [
     "production_pipeline_metadata",
+    "production_stage_report_path_metadata",
     "production_stage_metadata",
     "production_stage_output",
 ]

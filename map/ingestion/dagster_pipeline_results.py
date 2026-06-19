@@ -22,6 +22,25 @@ from map.ingestion.dagster_production_payloads import (
 )
 from map.ingestion.dagster_production_sequence import production_pipeline_sequence
 
+PRODUCTION_STAGE_REPORT_PATHS: tuple[tuple[str, str], ...] = (
+    ("spatial_report_path", "spatial"),
+    ("asset_organization_report_path", "organization"),
+    ("derivative_report_path", "derivative"),
+    ("storage_location_report_path", "storage"),
+    ("stac_registration_report_path", "registration"),
+    ("publish_report_path", "publish"),
+)
+
+PRODUCTION_STAGE_REPORT_PATH_KEYS: tuple[str, ...] = tuple(
+    path_key for path_key, _stage_key in PRODUCTION_STAGE_REPORT_PATHS
+)
+
+
+def _stage_output_path(stage_output: Mapping[str, Any]) -> str:
+    """Return the string path emitted by a production stage output."""
+
+    return str(stage_output.get("output_path") or "")
+
 
 def production_ingestion_result(
     config: Mapping[str, Any],
@@ -139,6 +158,21 @@ def production_ingestion_result_from_stage_outputs(
     spatial_summary = dict(spatial_output.get("summary") or {})
     organization_summary = dict(organization_output.get("summary") or {})
     derivative_summary = dict(derivative_output.get("summary") or {})
+    stage_outputs = {
+        "spatial": spatial_output,
+        "organization": organization_output,
+        "derivative": derivative_output,
+        "storage": storage_output,
+        "registration": registration_output,
+        "publish": publish_output,
+    }
+    paths = {
+        "intake_report_path": intake_report_path,
+        **{
+            path_key: _stage_output_path(stage_outputs[stage_key])
+            for path_key, stage_key in PRODUCTION_STAGE_REPORT_PATHS
+        },
+    }
     return {
         "summary": {
             "asset_organization": dict(organization_summary.get("asset_organization") or {}),
@@ -155,15 +189,13 @@ def production_ingestion_result_from_stage_outputs(
             "stac_registration": dict(registration_output.get("summary") or {}),
             "storage_locations": dict(storage_output.get("summary") or {}),
         },
-        "paths": {
-            "intake_report_path": intake_report_path,
-            "spatial_report_path": str(spatial_output.get("output_path") or ""),
-            "asset_organization_report_path": str(
-                organization_output.get("output_path") or ""
-            ),
-            "derivative_report_path": str(derivative_output.get("output_path") or ""),
-            "storage_location_report_path": str(storage_output.get("output_path") or ""),
-            "stac_registration_report_path": str(registration_output.get("output_path") or ""),
-            "publish_report_path": str(publish_output.get("output_path") or ""),
-        },
+        "paths": paths,
     }
+
+
+__all__ = [
+    "PRODUCTION_STAGE_REPORT_PATH_KEYS",
+    "PRODUCTION_STAGE_REPORT_PATHS",
+    "production_ingestion_result",
+    "production_ingestion_result_from_stage_outputs",
+]

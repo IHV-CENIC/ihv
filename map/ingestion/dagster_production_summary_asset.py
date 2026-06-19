@@ -10,7 +10,10 @@ from map.ingestion.dagster_guidance import production_ingestion_preview
 from map.ingestion.dagster_pipeline_results import (
     production_ingestion_result_from_stage_outputs,
 )
-from map.ingestion.dagster_production_outputs import production_pipeline_metadata
+from map.ingestion.dagster_production_outputs import (
+    production_pipeline_metadata,
+    production_stage_report_path_metadata,
+)
 
 
 @asset(
@@ -54,18 +57,7 @@ def map_ingestion_08_pipeline_summary(
             "summary": MetadataValue.json(result["summary"]),
             "preview": MetadataValue.md(production_ingestion_preview(result)),
             **production_pipeline_metadata("map_ingestion_08_pipeline_summary"),
-            "spatial_report_path": MetadataValue.path(paths["spatial_report_path"]),
-            "asset_organization_report_path": MetadataValue.path(
-                paths["asset_organization_report_path"]
-            ),
-            "derivative_report_path": MetadataValue.path(paths["derivative_report_path"]),
-            "storage_location_report_path": MetadataValue.path(
-                paths["storage_location_report_path"]
-            ),
-            "stac_registration_report_path": MetadataValue.path(
-                paths["stac_registration_report_path"]
-            ),
-            "publish_report_path": MetadataValue.path(paths["publish_report_path"]),
+            **production_stage_report_path_metadata(paths),
         },
     )
 

@@ -2,6 +2,8 @@
 
 ## 2026-06-19
 
+- Centralized final production Dagster report-path metadata around the shared path-key table.
+
 - Centralized production Dagster asset config merging and prior-stage path reads.
 
 - Replaced per-stage production Dagster run-config blocks with the shared field-group table.
