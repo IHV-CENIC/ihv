@@ -2,6 +2,18 @@
 
 ## 2026-06-19
 
+- Centralized ThingsBoard widget-size payload extraction.
+
+- Centralized grouped ThingsBoard layout-cell coordinate and default-position helpers.
+
+- Simplified ThingsBoard existing widget-ID lookup for grouped soil dashboards.
+
+- Centralized ThingsBoard dashboard widget-map and title lookup helpers.
+
+- Centralized ThingsBoard dashboard generator widget-size default handling.
+
+- Simplified and documented ThingsBoard dashboard template extraction helpers.
+
 - Centralized generated ThingsBoard chart widget legend and y-axis settings.
 
 - Reused the shared ThingsBoard dashboard generator IO helper for the device-health generator

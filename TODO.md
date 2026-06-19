@@ -14,6 +14,37 @@
 
 ## Pending Tasks
 
+- [x] simplify and document ThingsBoard widget-size payload extraction.
+
+  - Completed 2026-06-19: moved ThingsBoard widget/layout ``sizeX``/``sizeY``
+    extraction into the shared dashboard helper and reused it from soil-by-block
+    widget configuration.
+
+- [x] simplify and document ThingsBoard grouped layout position helpers.
+
+  - Completed 2026-06-19: centralized grouped dashboard layout-cell coordinate
+    extraction and default-position placement helpers.
+
+- [x] simplify and document ThingsBoard existing widget-id lookup.
+
+  - Completed 2026-06-19: moved the repeated title/generated-ID lookup into a
+    documented helper for preserving grouped soil dashboard widget anchors.
+
+- [x] simplify and document ThingsBoard dashboard widget-map helpers.
+
+  - Completed 2026-06-19: centralized dashboard widget, main-layout widget, and
+    widget-title lookups for the ThingsBoard layout helpers.
+
+- [x] simplify and document ThingsBoard preferred widget-size defaults.
+
+  - Completed 2026-06-19: moved generator-specific widget-size default handling into
+    the shared ThingsBoard dashboard helper and documented the layout helper contract.
+
+- [x] simplify and document ThingsBoard dashboard template extraction helpers.
+
+  - Completed 2026-06-19: centralized required object/list extraction in the
+    ThingsBoard dashboard helper module and documented the template extraction contracts.
+
 - [x] simplify shared ThingsBoard chart widget settings.
 
   - Completed 2026-06-19: moved generated chart widget legend/y-axis settings into a

@@ -1,15 +1,77 @@
-"""Shared helpers for extracting template widgets from ThingsBoard dashboards."""
+"""Shared helpers for reading ThingsBoard dashboard export structures.
+
+The dashboard generator CLIs use this module to extract template widgets,
+datasources, data keys, and layout cells from ThingsBoard JSON exports while
+keeping validation errors consistent across generator families.
+"""
 
 from __future__ import annotations
 
 from typing import Any
 
+DEFAULT_WIDGET_SIZE = (14, 10)
+
+
+def _required_mapping(
+    payload: dict[str, Any],
+    key: str,
+    message: str,
+) -> dict[str, Any]:
+    """Return one object-shaped child field or raise the caller-facing error.
+
+    Args:
+        payload: Parent JSON object being inspected.
+        key: Field name expected to contain an object.
+        message: Error message used when the field is missing or has another shape.
+
+    Returns:
+        The child object stored under ``key``.
+
+    Raises:
+        ValueError: If the child field is not object-shaped.
+    """
+    value = payload.get(key)
+    if not isinstance(value, dict):
+        raise ValueError(message)
+    return value
+
+
+def _required_list(
+    payload: dict[str, Any],
+    key: str,
+    message: str,
+) -> list[Any]:
+    """Return one list-shaped child field or raise the caller-facing error.
+
+    Args:
+        payload: Parent JSON object being inspected.
+        key: Field name expected to contain a list.
+        message: Error message used when the field is missing or has another shape.
+
+    Returns:
+        The child list stored under ``key``.
+
+    Raises:
+        ValueError: If the child field is not list-shaped.
+    """
+    value = payload.get(key)
+    if not isinstance(value, list):
+        raise ValueError(message)
+    return value
+
 
 def main_layout_from_dashboard(dashboard: dict[str, Any] | None) -> dict[str, Any] | None:
-    """Return the main layout object from a ThingsBoard dashboard export.
+    """Return the main layout object from a ThingsBoard dashboard export when present.
 
     Navigates ``configuration → states → default → layouts → main`` and
     returns ``None`` when any segment is absent or has an unexpected type.
+
+    Args:
+        dashboard: Dashboard export to inspect.
+
+    Returns:
+        The ``main`` layout object, or ``None`` when the export does not contain a
+        valid main layout.
     """
     if not isinstance(dashboard, dict):
         return None
@@ -31,12 +93,94 @@ def main_layout_from_dashboard(dashboard: dict[str, Any] | None) -> dict[str, An
     return main_layout
 
 
+def dashboard_widgets(dashboard: dict[str, Any] | None) -> dict[str, Any]:
+    """Return the widget map from a dashboard export when it is object-shaped.
+
+    Args:
+        dashboard: Dashboard export to inspect.
+
+    Returns:
+        The ``configuration.widgets`` map, or an empty dictionary when the export does not
+        contain an object-shaped widget map.
+    """
+    if not isinstance(dashboard, dict):
+        return {}
+    configuration = dashboard.get("configuration")
+    if not isinstance(configuration, dict):
+        return {}
+    widgets = configuration.get("widgets")
+    if not isinstance(widgets, dict):
+        return {}
+    return widgets
+
+
+def main_layout_widgets(dashboard: dict[str, Any] | None) -> dict[str, Any]:
+    """Return the default main-layout widget map when it is object-shaped.
+
+    Args:
+        dashboard: Dashboard export to inspect.
+
+    Returns:
+        The ``configuration.states.default.layouts.main.widgets`` map, or an empty
+        dictionary when that path is absent or not object-shaped.
+    """
+    main_layout = main_layout_from_dashboard(dashboard)
+    if main_layout is None:
+        return {}
+    widgets = main_layout.get("widgets")
+    if not isinstance(widgets, dict):
+        return {}
+    return widgets
+
+
+def widget_titles_by_id(dashboard: dict[str, Any] | None) -> dict[str, str]:
+    """Return non-empty widget titles keyed by widget ID.
+
+    Args:
+        dashboard: Dashboard export to inspect.
+
+    Returns:
+        A mapping of widget IDs to their ``config.title`` values. Widgets with
+        malformed IDs, payloads, configs, or blank titles are omitted.
+    """
+    result: dict[str, str] = {}
+    for widget_id, widget in dashboard_widgets(dashboard).items():
+        if not isinstance(widget_id, str) or not isinstance(widget, dict):
+            continue
+        config = widget.get("config")
+        if not isinstance(config, dict):
+            continue
+        title = config.get("title")
+        if isinstance(title, str) and title:
+            result[widget_id] = title
+    return result
+
+
+def widget_size_from_payload(payload: Any) -> tuple[int, int] | None:
+    """Return a widget ``(sizeX, sizeY)`` pair from an object-shaped payload.
+
+    Args:
+        payload: ThingsBoard widget or layout-cell payload to inspect.
+
+    Returns:
+        The integer ``sizeX``/``sizeY`` pair, or ``None`` when the payload is not an
+        object or either dimension is missing or malformed.
+    """
+    if not isinstance(payload, dict):
+        return None
+    size_x = payload.get("sizeX")
+    size_y = payload.get("sizeY")
+    if isinstance(size_x, int) and isinstance(size_y, int):
+        return size_x, size_y
+    return None
+
+
 def preferred_widget_size(dashboard: dict[str, Any] | None) -> tuple[int, int]:
     """Return the preferred widget size from a dashboard's layout cells.
 
     Inspects the main layout for the first widget cell with integer
-    ``sizeX``/``sizeY`` attributes.  Falls back to widget-level dimensions,
-    then to the provided defaults.
+    ``sizeX``/``sizeY`` attributes. Falls back to widget-level dimensions,
+    then to the default ``(14, 10)`` grid size.
 
     Args:
         dashboard: A ThingsBoard dashboard export, or ``None``.
@@ -44,36 +188,57 @@ def preferred_widget_size(dashboard: dict[str, Any] | None) -> tuple[int, int]:
     Returns:
         A ``(width, height)`` pair in grid units.
     """
-    main_layout = main_layout_from_dashboard(dashboard)
-    if isinstance(main_layout, dict):
-        layout_widgets = main_layout.get("widgets")
-        if isinstance(layout_widgets, dict):
-            for cell in layout_widgets.values():
-                if not isinstance(cell, dict):
-                    continue
-                size_x = cell.get("sizeX")
-                size_y = cell.get("sizeY")
-                if isinstance(size_x, int) and isinstance(size_y, int):
-                    return size_x, size_y
-    if isinstance(dashboard, dict):
-        configuration = dashboard.get("configuration")
-        if isinstance(configuration, dict):
-            widgets = configuration.get("widgets")
-            if isinstance(widgets, dict):
-                for widget in widgets.values():
-                    if not isinstance(widget, dict):
-                        continue
-                    size_x = widget.get("sizeX")
-                    size_y = widget.get("sizeY")
-                    if isinstance(size_x, int) and isinstance(size_y, int):
-                        return size_x, size_y
-    return 14, 10
+    for cell in main_layout_widgets(dashboard).values():
+        size = widget_size_from_payload(cell)
+        if size is not None:
+            return size
+    for widget in dashboard_widgets(dashboard).values():
+        size = widget_size_from_payload(widget)
+        if size is not None:
+            return size
+    return DEFAULT_WIDGET_SIZE
+
+
+def preferred_widget_size_or_default(
+    dashboard: dict[str, Any] | None,
+    default_size: tuple[int, int],
+) -> tuple[int, int]:
+    """Return a dashboard widget size or a generator-specific default size.
+
+    Generated dashboard families can use different default grid sizes. This helper treats
+    the shared ``DEFAULT_WIDGET_SIZE`` returned by ``preferred_widget_size`` as "no
+    dashboard-specific size found" so callers can keep their own default dimensions.
+
+    Args:
+        dashboard: Dashboard export to inspect for existing widget dimensions.
+        default_size: Generator-specific ``(width, height)`` pair to use when no
+            dashboard-specific dimensions are available.
+
+    Returns:
+        The first dashboard-specific widget size, or ``default_size`` when the export
+        does not provide one.
+    """
+    size = preferred_widget_size(dashboard)
+    if size != DEFAULT_WIDGET_SIZE:
+        return size
+    return default_size
 
 
 def first_widget_payload(configuration: dict[str, Any]) -> tuple[str, dict[str, Any]]:
-    """Return the first widget entry from a template dashboard configuration."""
-    widgets = configuration.get("widgets")
-    if not isinstance(widgets, dict) or not widgets:
+    """Return the first widget entry from a template dashboard configuration.
+
+    Args:
+        configuration: The ``configuration`` object from a ThingsBoard dashboard export.
+
+    Returns:
+        A ``(widget_id, widget_payload)`` pair for the first template widget.
+
+    Raises:
+        ValueError: If the configuration has no object-shaped ``widgets`` map or the
+            first widget payload is not object-shaped.
+    """
+    widgets = _required_mapping(configuration, "widgets", "Template dashboard has no widgets")
+    if not widgets:
         raise ValueError("Template dashboard has no widgets")
     widget_id = next(iter(widgets))
     widget = widgets[widget_id]
@@ -83,22 +248,40 @@ def first_widget_payload(configuration: dict[str, Any]) -> tuple[str, dict[str, 
 
 
 def first_layout_payload(configuration: dict[str, Any], widget_id: str) -> dict[str, Any]:
-    """Return the layout metadata corresponding to the template's first widget."""
-    states = configuration.get("states")
-    if not isinstance(states, dict):
-        raise ValueError("Template dashboard has no states")
-    default_state = states.get("default")
-    if not isinstance(default_state, dict):
-        raise ValueError("Template dashboard has no default state")
-    layouts = default_state.get("layouts")
-    if not isinstance(layouts, dict):
-        raise ValueError("Template dashboard has no layouts")
-    main_layout = layouts.get("main")
-    if not isinstance(main_layout, dict):
-        raise ValueError("Template dashboard has no main layout")
-    widgets = main_layout.get("widgets")
-    if not isinstance(widgets, dict):
-        raise ValueError("Template main layout has no widgets")
+    """Return the layout metadata corresponding to a template widget.
+
+    Args:
+        configuration: The ``configuration`` object from a ThingsBoard dashboard export.
+        widget_id: Widget ID whose layout cell should be returned.
+
+    Returns:
+        The layout cell associated with ``widget_id`` in the default main layout.
+
+    Raises:
+        ValueError: If any required layout segment is missing or the widget layout cell
+            is not object-shaped.
+    """
+    states = _required_mapping(configuration, "states", "Template dashboard has no states")
+    default_state = _required_mapping(
+        states,
+        "default",
+        "Template dashboard has no default state",
+    )
+    layouts = _required_mapping(
+        default_state,
+        "layouts",
+        "Template dashboard has no layouts",
+    )
+    main_layout = _required_mapping(
+        layouts,
+        "main",
+        "Template dashboard has no main layout",
+    )
+    widgets = _required_mapping(
+        main_layout,
+        "widgets",
+        "Template main layout has no widgets",
+    )
     layout = widgets.get(widget_id)
     if not isinstance(layout, dict):
         raise ValueError("Template layout for first widget is missing")
@@ -106,12 +289,21 @@ def first_layout_payload(configuration: dict[str, Any], widget_id: str) -> dict[
 
 
 def first_datasource(widget: dict[str, Any]) -> dict[str, Any]:
-    """Return the first datasource definition from a template widget payload."""
-    config = widget.get("config")
-    if not isinstance(config, dict):
-        raise ValueError("Template widget config is missing")
-    datasources = config.get("datasources")
-    if not isinstance(datasources, list) or not datasources:
+    """Return the first datasource definition from a template widget payload.
+
+    Args:
+        widget: Template widget payload.
+
+    Returns:
+        The first datasource object in the widget config.
+
+    Raises:
+        ValueError: If the widget config or datasource list is missing, or if the first
+            datasource is not object-shaped.
+    """
+    config = _required_mapping(widget, "config", "Template widget config is missing")
+    datasources = _required_list(config, "datasources", "Template widget has no datasources")
+    if not datasources:
         raise ValueError("Template widget has no datasources")
     datasource = datasources[0]
     if not isinstance(datasource, dict):
@@ -120,9 +312,24 @@ def first_datasource(widget: dict[str, Any]) -> dict[str, Any]:
 
 
 def first_datakey(datasource: dict[str, Any]) -> dict[str, Any]:
-    """Return the first telemetry data-key template from a datasource payload."""
-    data_keys = datasource.get("dataKeys")
-    if not isinstance(data_keys, list) or not data_keys:
+    """Return the first telemetry data-key template from a datasource payload.
+
+    Args:
+        datasource: Template datasource payload.
+
+    Returns:
+        The first telemetry data-key object.
+
+    Raises:
+        ValueError: If the datasource has no list-shaped data keys or the first data key
+            is not object-shaped.
+    """
+    data_keys = _required_list(
+        datasource,
+        "dataKeys",
+        "Template datasource has no data keys",
+    )
+    if not data_keys:
         raise ValueError("Template datasource has no data keys")
     data_key = data_keys[0]
     if not isinstance(data_key, dict):
@@ -135,7 +342,15 @@ def configure_timeseries_widget_settings(
     *,
     y_axis_label: str,
 ) -> None:
-    """Apply the shared legend and y-axis settings used by generated chart widgets."""
+    """Apply the shared legend and y-axis settings used by generated chart widgets.
+
+    Args:
+        config: Widget ``config`` object to mutate in place.
+        y_axis_label: Label to write to the y-axis settings when that section exists.
+
+    Returns:
+        ``None``. The widget config is updated in place when matching settings exist.
+    """
     settings = config.get("settings")
     if not isinstance(settings, dict):
         return

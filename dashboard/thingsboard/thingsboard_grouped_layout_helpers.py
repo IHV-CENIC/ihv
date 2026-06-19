@@ -4,7 +4,11 @@ from __future__ import annotations
 
 from typing import Any
 
-from dashboard.thingsboard.thingsboard_dashboard_helpers import main_layout_from_dashboard
+from dashboard.thingsboard.thingsboard_dashboard_helpers import (
+    main_layout_widgets,
+    preferred_widget_size_or_default,
+    widget_titles_by_id,
+)
 from dashboard.thingsboard.thingsboard_soil_dashboard_helpers import widget_group_for_block
 
 WIDGET_WIDTH = 14
@@ -41,32 +45,21 @@ def ordered_group_names(
 def title_to_layout_cells(
     layout_dashboard: dict[str, Any] | None,
 ) -> dict[str, dict[str, Any]]:
-    """Build a title-to-layout-cell lookup from an existing dashboard export."""
-    main_layout = main_layout_from_dashboard(layout_dashboard)
-    if main_layout is None:
-        return {}
-    layout_widgets = main_layout.get("widgets")
-    if not isinstance(layout_widgets, dict):
-        return {}
-    if not isinstance(layout_dashboard, dict):
-        return {}
-    configuration = layout_dashboard.get("configuration")
-    if not isinstance(configuration, dict):
-        return {}
-    widgets = configuration.get("widgets")
-    if not isinstance(widgets, dict):
-        return {}
+    """Build a title-to-layout-cell lookup from an existing dashboard export.
 
+    Args:
+        layout_dashboard: Dashboard export used as the layout source.
+
+    Returns:
+        Layout cells keyed by widget title. Widgets without a title or matching layout cell
+        are omitted.
+    """
+    layout_widgets = main_layout_widgets(layout_dashboard)
+    titles_by_id = widget_titles_by_id(layout_dashboard)
     result: dict[str, dict[str, Any]] = {}
-    for widget_id, widget in widgets.items():
-        if not isinstance(widget_id, str) or not isinstance(widget, dict):
-            continue
-        config = widget.get("config")
-        if not isinstance(config, dict):
-            continue
-        title = config.get("title")
+    for widget_id, title in titles_by_id.items():
         cell = layout_widgets.get(widget_id)
-        if isinstance(title, str) and title and isinstance(cell, dict):
+        if isinstance(cell, dict):
             result[title] = cell
     return result
 
@@ -74,27 +67,79 @@ def title_to_layout_cells(
 def preferred_widget_size(layout_dashboard: dict[str, Any] | None) -> tuple[int, int]:
     """Return the preferred widget size from the layout source when available.
 
-    Delegates to the dashboard helper preferred-size function
-    and falls back to the module-level ``WIDGET_WIDTH``/``WIDGET_HEIGHT`` defaults.
-    """
-    from dashboard.thingsboard.thingsboard_dashboard_helpers import (
-        preferred_widget_size as dashboard_preferred_widget_size,
-    )
+    Args:
+        layout_dashboard: Existing dashboard export used as the layout source.
 
-    result = dashboard_preferred_widget_size(layout_dashboard)
-    if result != (14, 10):
-        return result
-    return WIDGET_WIDTH, WIDGET_HEIGHT
+    Returns:
+        The first dashboard-specific widget size, or this grouped dashboard module's
+        default ``(WIDGET_WIDTH, WIDGET_HEIGHT)`` size.
+    """
+    return preferred_widget_size_or_default(layout_dashboard, (WIDGET_WIDTH, WIDGET_HEIGHT))
 
 
 def sorted_source_cells(
     source_cells: dict[str, dict[str, Any]],
 ) -> list[tuple[str, dict[str, Any]]]:
-    """Return layout cells in display order."""
+    """Return layout cells in display order.
+
+    Args:
+        source_cells: Existing layout cells keyed by widget title.
+
+    Returns:
+        ``source_cells`` entries sorted by ThingsBoard column, then row.
+    """
     return sorted(
         source_cells.items(),
-        key=lambda item: (item[1].get("col", 0), item[1].get("row", 0)),
+        key=lambda item: _layout_cell_sort_key(item[1]),
     )
+
+
+def _layout_cell_col(cell: dict[str, Any]) -> int | None:
+    """Return a layout cell column when it is an integer.
+
+    Args:
+        cell: ThingsBoard layout cell payload.
+
+    Returns:
+        The integer ``col`` value, or ``None`` when it is missing or malformed.
+    """
+    col = cell.get("col")
+    if isinstance(col, int):
+        return col
+    return None
+
+
+def _layout_cell_position(cell: dict[str, Any]) -> tuple[int, int] | None:
+    """Return a layout cell ``(row, col)`` position when both fields are integers.
+
+    Args:
+        cell: ThingsBoard layout cell payload.
+
+    Returns:
+        The integer row and column pair, or ``None`` when either coordinate is
+        missing or malformed.
+    """
+    row = cell.get("row")
+    col = _layout_cell_col(cell)
+    if isinstance(row, int) and col is not None:
+        return row, col
+    return None
+
+
+def _layout_cell_sort_key(cell: dict[str, Any]) -> tuple[int, int]:
+    """Return a stable display-order sort key for one layout cell.
+
+    Args:
+        cell: ThingsBoard layout cell payload.
+
+    Returns:
+        A ``(col, row)`` tuple. Missing or malformed coordinates sort as zero.
+    """
+    position = _layout_cell_position(cell)
+    if position is None:
+        return _layout_cell_col(cell) or 0, 0
+    row, col = position
+    return col, row
 
 
 def widget_title(
@@ -158,18 +203,78 @@ def exact_layout_positions(
     *,
     group_by_slope: bool,
 ) -> dict[Any, tuple[int, int]]:
-    """Return exact row/column positions for keys present in the layout source."""
+    """Return exact row/column positions for keys present in the layout source.
+
+    Args:
+        ordered_keys: Group keys that will be rendered in the generated dashboard.
+        source_cells: Existing layout cells keyed by widget title.
+        group_by_slope: Whether group keys are ``(block, slope)`` tuples.
+
+    Returns:
+        Exact ``(row, col)`` positions keyed by render group. Keys without a matching
+        title or integer cell coordinates are omitted.
+    """
     positions: dict[Any, tuple[int, int]] = {}
     for group_key in ordered_keys:
         title = group_key_title(group_key, group_by_slope=group_by_slope)
         cell = source_cells.get(title)
         if not isinstance(cell, dict):
             continue
-        row = cell.get("row")
-        col = cell.get("col")
-        if isinstance(row, int) and isinstance(col, int):
-            positions[group_key] = (row, col)
+        position = _layout_cell_position(cell)
+        if position is not None:
+            positions[group_key] = position
     return positions
+
+
+def _next_row_for_column(
+    occupied_positions: dict[Any, tuple[int, int]],
+    col: int,
+    widget_height: int,
+) -> int:
+    """Return the first default row below existing widgets in one column.
+
+    Args:
+        occupied_positions: Already assigned group positions.
+        col: Column receiving default-positioned widgets.
+        widget_height: Height to reserve between stacked widgets.
+
+    Returns:
+        The next available row in ``col``.
+    """
+    existing_rows = [
+        row for row, position_col in occupied_positions.values() if position_col == col
+    ]
+    return max(existing_rows) + widget_height if existing_rows else 0
+
+
+def _add_default_position(
+    group_key: Any,
+    *,
+    grouped: dict[Any, list[Any]],
+    occupied_positions: dict[Any, tuple[int, int]],
+    positions: dict[Any, tuple[int, int]],
+    next_row: int,
+    col: int,
+    widget_height: int,
+) -> int:
+    """Place one group at the next default row when it still needs a position.
+
+    Args:
+        group_key: Group key to position.
+        grouped: Present groups from the generated dashboard payload.
+        occupied_positions: Groups already placed by exact source layout matches.
+        positions: Mutable default-position map to update.
+        next_row: Candidate row for the new placement.
+        col: Column receiving the group.
+        widget_height: Height to reserve after a placed widget.
+
+    Returns:
+        The next row to use after this group is considered.
+    """
+    if group_key not in grouped or group_key in occupied_positions:
+        return next_row
+    positions[group_key] = (next_row, col)
+    return next_row + widget_height
 
 
 def default_layout_positions(
@@ -182,17 +287,31 @@ def default_layout_positions(
     widget_size: tuple[int, int],
     occupied_positions: dict[Any, tuple[int, int]],
 ) -> dict[Any, tuple[int, int]]:
-    """Assign default row/column positions when exact titles are unavailable."""
+    """Assign default row/column positions when exact titles are unavailable.
+
+    Args:
+        mapping: Block mapping with the canonical ``by_block`` order.
+        grouped: Present groups from the generated dashboard payload.
+        source_cells: Existing layout cells keyed by widget title.
+        ordered_keys: Render order for the generated dashboard groups.
+        group_by_slope: Whether group keys are ``(block, slope)`` tuples.
+        widget_size: ``(width, height)`` pair used to space default positions.
+        occupied_positions: Groups already placed by exact source layout matches.
+
+    Returns:
+        Default ``(row, col)`` positions for groups not already present in
+        ``occupied_positions``, ordered to match ``ordered_keys``.
+    """
     default_groups = ordered_group_names(mapping, grouped)
     default_columns: list[int] = []
     column_group_order: dict[int, list[str]] = {}
 
     for title, cell in sorted_source_cells(source_cells):
-        col = cell.get("col")
-        if isinstance(col, int) and col not in default_columns:
+        col = _layout_cell_col(cell)
+        if col is not None and col not in default_columns:
             default_columns.append(col)
         block = title.split(" / ")[0]
-        if block not in default_groups or not isinstance(col, int):
+        if block not in default_groups or col is None:
             continue
         column_group_order.setdefault(col, [])
         if block not in column_group_order[col]:
@@ -215,23 +334,29 @@ def default_layout_positions(
 
     positions: dict[Any, tuple[int, int]] = {}
     for col in sorted(column_group_order):
-        existing_rows = [
-            row for row, position_col in occupied_positions.values() if position_col == col
-        ]
-        next_row = max(existing_rows) + widget_size[1] if existing_rows else 0
+        next_row = _next_row_for_column(occupied_positions, col, widget_size[1])
         for group_name in column_group_order[col]:
             if group_by_slope:
                 for slope in SLOPE_ORDER:
-                    group_key = (group_name, slope)
-                    if group_key not in grouped or group_key in occupied_positions:
-                        continue
-                    positions[group_key] = (next_row, col)
-                    next_row += widget_size[1]
+                    next_row = _add_default_position(
+                        (group_name, slope),
+                        grouped=grouped,
+                        occupied_positions=occupied_positions,
+                        positions=positions,
+                        next_row=next_row,
+                        col=col,
+                        widget_height=widget_size[1],
+                    )
             else:
-                if group_name not in grouped or group_name in occupied_positions:
-                    continue
-                positions[group_name] = (next_row, col)
-                next_row += widget_size[1]
+                next_row = _add_default_position(
+                    group_name,
+                    grouped=grouped,
+                    occupied_positions=occupied_positions,
+                    positions=positions,
+                    next_row=next_row,
+                    col=col,
+                    widget_height=widget_size[1],
+                )
 
     return {
         group_key: positions[group_key]
