@@ -7,6 +7,7 @@ file-backed artifacts without importing Dagster runtime types.
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import Any, Mapping
 
 from map.ingestion.dagster_asset_payloads import (
@@ -31,15 +32,84 @@ PRODUCTION_STAGE_REPORT_PATHS: tuple[tuple[str, str], ...] = (
     ("publish_report_path", "publish"),
 )
 
+PRODUCTION_STAGE_SUMMARIES: tuple[tuple[str, str, str | None], ...] = (
+    ("asset_organization", "organization", "asset_organization"),
+    ("derivative_generation", "derivative", "derivative_generation"),
+    ("publish", "publish", None),
+    ("spatial_classification", "spatial", "spatial_classification"),
+    ("stac_registration", "registration", None),
+    ("storage_locations", "storage", None),
+)
+
 PRODUCTION_STAGE_REPORT_PATH_KEYS: tuple[str, ...] = tuple(
     path_key for path_key, _stage_key in PRODUCTION_STAGE_REPORT_PATHS
 )
+
+
+@dataclass(frozen=True)
+class ProductionStageOutputs:
+    """Explicit stage outputs for the final production summary."""
+
+    intake_report_path: str
+    spatial: Mapping[str, Any]
+    organization: Mapping[str, Any]
+    derivative: Mapping[str, Any]
+    storage: Mapping[str, Any]
+    registration: Mapping[str, Any]
+    publish: Mapping[str, Any]
+
+    def by_stage(self) -> dict[str, Mapping[str, Any]]:
+        """Return stage outputs keyed by canonical production stage name."""
+
+        return {
+            "spatial": self.spatial,
+            "organization": self.organization,
+            "derivative": self.derivative,
+            "storage": self.storage,
+            "registration": self.registration,
+            "publish": self.publish,
+        }
 
 
 def _stage_output_path(stage_output: Mapping[str, Any]) -> str:
     """Return the string path emitted by a production stage output."""
 
     return str(stage_output.get("output_path") or "")
+
+
+def _stage_summary(stage_output: Mapping[str, Any]) -> dict[str, Any]:
+    """Return the summary payload emitted by a production stage output."""
+
+    return dict(stage_output.get("summary") or {})
+
+
+def _production_stage_paths(
+    intake_report_path: str,
+    stage_outputs: Mapping[str, Mapping[str, Any]],
+) -> dict[str, str]:
+    """Return final production report paths from named stage outputs."""
+
+    return {
+        "intake_report_path": intake_report_path,
+        **{
+            path_key: _stage_output_path(stage_outputs[stage_key])
+            for path_key, stage_key in PRODUCTION_STAGE_REPORT_PATHS
+        },
+    }
+
+
+def _production_stage_summaries(
+    stage_outputs: Mapping[str, Mapping[str, Any]],
+) -> dict[str, Any]:
+    """Return final production summary entries from named stage outputs."""
+
+    summaries: dict[str, Any] = {}
+    for summary_key, stage_key, nested_key in PRODUCTION_STAGE_SUMMARIES:
+        stage_summary = _stage_summary(stage_outputs[stage_key])
+        summaries[summary_key] = (
+            dict(stage_summary.get(nested_key) or {}) if nested_key else stage_summary
+        )
+    return summaries
 
 
 def production_ingestion_result(
@@ -98,26 +168,21 @@ def production_ingestion_result(
 
     return production_ingestion_result_from_stage_outputs(
         config,
-        intake_report_path=intake_report_path,
-        spatial_output=report_stage_output(spatial_path, spatial_report),
-        organization_output=report_stage_output(organized_path, organization_report),
-        derivative_output=report_stage_output(derivatives_path, derivative_report),
-        storage_output=report_stage_output(storage_path, storage_report),
-        registration_output=report_stage_output(registration_path, registration_report),
-        publish_output=report_stage_output(publish_path, publish_report),
+        ProductionStageOutputs(
+            intake_report_path=intake_report_path,
+            spatial=report_stage_output(spatial_path, spatial_report),
+            organization=report_stage_output(organized_path, organization_report),
+            derivative=report_stage_output(derivatives_path, derivative_report),
+            storage=report_stage_output(storage_path, storage_report),
+            registration=report_stage_output(registration_path, registration_report),
+            publish=report_stage_output(publish_path, publish_report),
+        ),
     )
 
 
 def production_ingestion_result_from_stage_outputs(
     config: Mapping[str, Any],
-    *,
-    intake_report_path: str,
-    spatial_output: Mapping[str, Any],
-    organization_output: Mapping[str, Any],
-    derivative_output: Mapping[str, Any],
-    storage_output: Mapping[str, Any],
-    registration_output: Mapping[str, Any],
-    publish_output: Mapping[str, Any],
+    stage_outputs: ProductionStageOutputs,
 ) -> dict[str, Any]:
     """Build the final production summary from explicit Dagster stage outputs.
 
@@ -128,13 +193,8 @@ def production_ingestion_result_from_stage_outputs(
     Args:
         config: Minimal production config containing ``store_kind`` and
             ``catalog_only`` values for the final summary.
-        intake_report_path: Path to the original unsorted-intake report.
-        spatial_output: Spatial-classification stage output payload.
-        organization_output: Asset-organization stage output payload.
-        derivative_output: Derivative-planning stage output payload.
-        storage_output: Storage-location stage output payload.
-        registration_output: STAC-registration stage output payload.
-        publish_output: Publish-decision stage output payload.
+        stage_outputs: Typed container for the original unsorted-intake report
+            path and each explicit production stage output payload.
 
     Returns:
         JSON-serializable production summary with stage summaries and report
@@ -143,59 +203,41 @@ def production_ingestion_result_from_stage_outputs(
     Examples:
         >>> result = production_ingestion_result_from_stage_outputs(
         ...     {"store_kind": "local", "catalog_only": True},
-        ...     intake_report_path="tmp/intake.json",
-        ...     spatial_output={"output_path": "tmp/spatial.json", "summary": {}},
-        ...     organization_output={"output_path": "tmp/organized.json", "summary": {}},
-        ...     derivative_output={"output_path": "tmp/derivatives.json", "summary": {}},
-        ...     storage_output={"output_path": "tmp/storage.json", "summary": {}},
-        ...     registration_output={"output_path": "tmp/registered.json", "summary": {}},
-        ...     publish_output={"output_path": "tmp/publish.json", "summary": {}},
+        ...     ProductionStageOutputs(
+        ...         intake_report_path="tmp/intake.json",
+        ...         spatial={"output_path": "tmp/spatial.json", "summary": {}},
+        ...         organization={"output_path": "tmp/organized.json", "summary": {}},
+        ...         derivative={"output_path": "tmp/derivatives.json", "summary": {}},
+        ...         storage={"output_path": "tmp/storage.json", "summary": {}},
+        ...         registration={"output_path": "tmp/registered.json", "summary": {}},
+        ...         publish={"output_path": "tmp/publish.json", "summary": {}},
+        ...     ),
         ... )
         >>> result["summary"]["catalog_only"]
         True
     """
 
-    spatial_summary = dict(spatial_output.get("summary") or {})
-    organization_summary = dict(organization_output.get("summary") or {})
-    derivative_summary = dict(derivative_output.get("summary") or {})
-    stage_outputs = {
-        "spatial": spatial_output,
-        "organization": organization_output,
-        "derivative": derivative_output,
-        "storage": storage_output,
-        "registration": registration_output,
-        "publish": publish_output,
-    }
-    paths = {
-        "intake_report_path": intake_report_path,
-        **{
-            path_key: _stage_output_path(stage_outputs[stage_key])
-            for path_key, stage_key in PRODUCTION_STAGE_REPORT_PATHS
-        },
-    }
+    stage_outputs_by_name = stage_outputs.by_stage()
+    stage_summaries = _production_stage_summaries(stage_outputs_by_name)
     return {
         "summary": {
-            "asset_organization": dict(organization_summary.get("asset_organization") or {}),
             "store_kind": str(config.get("store_kind") or "local"),
             "catalog_only": bool(config.get("catalog_only")),
-            "derivative_generation": dict(
-                derivative_summary.get("derivative_generation") or {}
-            ),
             "pipeline_sequence": production_pipeline_sequence(),
-            "publish": dict(publish_output.get("summary") or {}),
-            "spatial_classification": dict(
-                spatial_summary.get("spatial_classification") or {}
-            ),
-            "stac_registration": dict(registration_output.get("summary") or {}),
-            "storage_locations": dict(storage_output.get("summary") or {}),
+            **stage_summaries,
         },
-        "paths": paths,
+        "paths": _production_stage_paths(
+            stage_outputs.intake_report_path,
+            stage_outputs_by_name,
+        ),
     }
 
 
 __all__ = [
     "PRODUCTION_STAGE_REPORT_PATH_KEYS",
     "PRODUCTION_STAGE_REPORT_PATHS",
+    "PRODUCTION_STAGE_SUMMARIES",
+    "ProductionStageOutputs",
     "production_ingestion_result",
     "production_ingestion_result_from_stage_outputs",
 ]

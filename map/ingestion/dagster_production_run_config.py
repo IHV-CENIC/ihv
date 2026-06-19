@@ -6,7 +6,10 @@ import os
 from typing import Any
 
 from map.ingestion.dagster_env import bool_env, int_env
-from map.ingestion.dagster_production_config import MAP_PRODUCTION_INGESTION_DEFAULTS
+from map.ingestion.dagster_production_config import (
+    MAP_PRODUCTION_INGESTION_DEFAULTS,
+    production_report_path,
+)
 from map.ingestion.dagster_production_stage_fields import (
     PRODUCTION_STAGE_CONFIG_FIELD_GROUPS,
 )
@@ -37,7 +40,7 @@ def map_production_ingestion_run_config() -> dict[str, Any]:
     intake_config = review_unsorted_intake_config(
         output_path=os.environ.get(
             "MAP_PRODUCTION_UNSORTED_INTAKE_OUTPUT_PATH",
-            "/var/lib/map-ingestion/reports/production-unsorted-intake.json",
+            production_report_path("production-unsorted-intake.json"),
         ),
         max_sets=int_env("MAP_PRODUCTION_UNSORTED_MAX_SETS", 0),
         parse_embedded_gps_content=bool_env(

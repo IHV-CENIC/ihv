@@ -2,6 +2,14 @@
 
 ## 2026-06-19
 
+- Centralized production Dagster report-path default construction.
+
+- Replaced final production Dagster summary stage-output keyword bundles with a typed output
+  container.
+
+- Centralized final production Dagster stage summary extraction alongside report-path
+  extraction.
+
 - Centralized final production Dagster report-path metadata around the shared path-key table.
 
 - Centralized production Dagster asset config merging and prior-stage path reads.

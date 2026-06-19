@@ -8,6 +8,7 @@ from dagster import MetadataValue, Output, asset  # type: ignore[import-not-foun
 
 from map.ingestion.dagster_guidance import production_ingestion_preview
 from map.ingestion.dagster_pipeline_results import (
+    ProductionStageOutputs,
     production_ingestion_result_from_stage_outputs,
 )
 from map.ingestion.dagster_production_outputs import (
@@ -42,13 +43,15 @@ def map_ingestion_08_pipeline_summary(
                 True,
             ),
         },
-        intake_report_path=map_ingestion_01_unsorted_intake["output_path"],
-        spatial_output=map_ingestion_02_spatial_classification,
-        organization_output=map_ingestion_03_asset_organization,
-        derivative_output=map_ingestion_04_derivative_planning,
-        storage_output=map_ingestion_05_storage_locations,
-        registration_output=map_ingestion_06_stac_registration,
-        publish_output=map_ingestion_07_publish_decision,
+        ProductionStageOutputs(
+            intake_report_path=str(map_ingestion_01_unsorted_intake["output_path"]),
+            spatial=map_ingestion_02_spatial_classification,
+            organization=map_ingestion_03_asset_organization,
+            derivative=map_ingestion_04_derivative_planning,
+            storage=map_ingestion_05_storage_locations,
+            registration=map_ingestion_06_stac_registration,
+            publish=map_ingestion_07_publish_decision,
+        ),
     )
     paths = result["paths"]
     yield Output(
