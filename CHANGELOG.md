@@ -2,6 +2,9 @@
 
 ## 2026-06-19
 
+- Split Dagster production report payload builders and shared report writers out of shared
+  asset payload helpers.
+
 - Split Dagster production stage output metadata helpers out of the asset declarations.
 
 - Split live catalog dataset upserts, geometry side tables, and review-queue writes out of the

@@ -14,13 +14,15 @@ from dagster import (  # type: ignore[import-not-found]
 )
 
 from map.ingestion.dagster_asset_payloads import (
+    unsorted_intake_report_output,
+)
+from map.ingestion.dagster_production_payloads import (
     asset_organization_report_output,
     derivative_generation_report_output,
     publish_report_output,
     spatial_classification_report_output,
     stac_registration_report_output,
     storage_location_report_output,
-    unsorted_intake_report_output,
 )
 from map.ingestion.dagster_config import MAP_PRODUCTION_INGESTION_DEFAULTS
 from map.ingestion.dagster_guidance import (

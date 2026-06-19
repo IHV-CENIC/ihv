@@ -261,27 +261,27 @@ def test_production_ingestion_payload_writes_intermediate_reports(
         }
 
     monkeypatch.setattr(
-        "map.ingestion.dagster_asset_payloads.build_spatial_classification_report",
+        "map.ingestion.dagster_production_payloads.build_spatial_classification_report",
         fake_spatial,
     )
     monkeypatch.setattr(
-        "map.ingestion.dagster_asset_payloads.build_asset_organization_report",
+        "map.ingestion.dagster_production_payloads.build_asset_organization_report",
         fake_organize,
     )
     monkeypatch.setattr(
-        "map.ingestion.dagster_asset_payloads.build_derivative_generation_report",
+        "map.ingestion.dagster_production_payloads.build_derivative_generation_report",
         fake_derivatives,
     )
     monkeypatch.setattr(
-        "map.ingestion.dagster_asset_payloads.build_storage_location_report",
+        "map.ingestion.dagster_production_payloads.build_storage_location_report",
         fake_storage,
     )
     monkeypatch.setattr(
-        "map.ingestion.dagster_asset_payloads.register_report_stac_items_from_path",
+        "map.ingestion.dagster_production_payloads.register_report_stac_items_from_path",
         fake_register,
     )
     monkeypatch.setattr(
-        "map.ingestion.dagster_asset_payloads.apply_publish_report",
+        "map.ingestion.dagster_production_payloads.apply_publish_report",
         fake_publish,
     )
 

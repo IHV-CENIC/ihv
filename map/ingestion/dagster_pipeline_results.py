@@ -13,10 +13,12 @@ from pathlib import Path
 from typing import Any, Mapping
 
 from map.ingestion.dagster_asset_payloads import (
+    report_stage_output,
+)
+from map.ingestion.dagster_production_payloads import (
     asset_organization_report_output,
     derivative_generation_report_output,
     publish_report_output,
-    report_stage_output,
     spatial_classification_report_output,
     stac_registration_report_output,
     storage_location_report_output,
