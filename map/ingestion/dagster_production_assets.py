@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import Any
 
 from dagster import (  # type: ignore[import-not-found]
@@ -41,6 +42,22 @@ from map.ingestion.dagster_production_stage_schemas import (
     UNSORTED_INTAKE_CONFIG_SCHEMA,
     UNSORTED_REVIEW_INTAKE_DEFAULTS,
 )
+
+
+def _production_config(context, **overrides: Any) -> dict[str, Any]:
+    """Return production defaults merged with Dagster op config and overrides."""
+
+    return {
+        **MAP_PRODUCTION_INGESTION_DEFAULTS,
+        **dict(context.op_config),
+        **overrides,
+    }
+
+
+def _output_path(stage_output: Mapping[str, Any]) -> str:
+    """Return the report output path from a previous production stage."""
+
+    return str(stage_output["output_path"])
 
 
 @asset(
@@ -100,10 +117,10 @@ def map_ingestion_02_spatial_classification(
 ) -> Any:
     """Write the production spatial-classification report."""
 
-    config = {**MAP_PRODUCTION_INGESTION_DEFAULTS, **dict(context.op_config)}
+    config = _production_config(context)
     path, report = spatial_classification_report_output(
         config,
-        intake_report_path=map_ingestion_01_unsorted_intake["output_path"],
+        intake_report_path=_output_path(map_ingestion_01_unsorted_intake),
     )
     yield production_stage_output("map_ingestion_02_spatial_classification", path, report)
 
@@ -119,10 +136,10 @@ def map_ingestion_03_asset_organization(
 ) -> Any:
     """Write the production asset-organization report."""
 
-    config = {**MAP_PRODUCTION_INGESTION_DEFAULTS, **dict(context.op_config)}
+    config = _production_config(context)
     path, report = asset_organization_report_output(
         config,
-        spatial_report_path=map_ingestion_02_spatial_classification["output_path"],
+        spatial_report_path=_output_path(map_ingestion_02_spatial_classification),
     )
     yield production_stage_output("map_ingestion_03_asset_organization", path, report)
 
@@ -138,10 +155,10 @@ def map_ingestion_04_derivative_planning(
 ) -> Any:
     """Write the production derivative-generation report."""
 
-    config = {**MAP_PRODUCTION_INGESTION_DEFAULTS, **dict(context.op_config)}
+    config = _production_config(context)
     path, report = derivative_generation_report_output(
         config,
-        organized_report_path=map_ingestion_03_asset_organization["output_path"],
+        organized_report_path=_output_path(map_ingestion_03_asset_organization),
     )
     yield production_stage_output("map_ingestion_04_derivative_planning", path, report)
 
@@ -157,10 +174,10 @@ def map_ingestion_05_storage_locations(
 ) -> Any:
     """Write the production storage-location report."""
 
-    config = {**MAP_PRODUCTION_INGESTION_DEFAULTS, **dict(context.op_config)}
+    config = _production_config(context)
     path, report = storage_location_report_output(
         config,
-        derivative_report_path=map_ingestion_04_derivative_planning["output_path"],
+        derivative_report_path=_output_path(map_ingestion_04_derivative_planning),
     )
     yield production_stage_output("map_ingestion_05_storage_locations", path, report)
 
@@ -177,10 +194,10 @@ def map_ingestion_06_stac_registration(
 ) -> Any:
     """Write the production STAC registration report."""
 
-    config = {**MAP_PRODUCTION_INGESTION_DEFAULTS, **dict(context.op_config)}
+    config = _production_config(context)
     path, report = stac_registration_report_output(
         config,
-        derivative_report_path=map_ingestion_04_derivative_planning["output_path"],
+        derivative_report_path=_output_path(map_ingestion_04_derivative_planning),
     )
     yield production_stage_output(
         "map_ingestion_06_stac_registration",
@@ -193,7 +210,7 @@ def map_ingestion_06_stac_registration(
         },
         metadata_extra={
             "storage_location_report_path": MetadataValue.path(
-                str(map_ingestion_05_storage_locations["output_path"])
+                _output_path(map_ingestion_05_storage_locations)
             ),
         },
     )
@@ -210,12 +227,11 @@ def map_ingestion_07_publish_decision(
 ) -> Any:
     """Write the production publish report."""
 
-    config = {
-        **MAP_PRODUCTION_INGESTION_DEFAULTS,
-        **dict(context.op_config),
-        "store_root": map_ingestion_06_stac_registration["store_root"],
-        "store_kind": map_ingestion_06_stac_registration["store_kind"],
-    }
+    config = _production_config(
+        context,
+        store_root=map_ingestion_06_stac_registration["store_root"],
+        store_kind=map_ingestion_06_stac_registration["store_kind"],
+    )
     path, report = publish_report_output(
         config,
         registration_report={

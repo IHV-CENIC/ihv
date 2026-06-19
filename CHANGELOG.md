@@ -2,6 +2,12 @@
 
 ## 2026-06-19
 
+- Centralized production Dagster asset config merging and prior-stage path reads.
+
+- Replaced per-stage production Dagster run-config blocks with the shared field-group table.
+
+- Centralized production Dagster stage config field groups for schemas and run configs.
+
 - Split operator-facing Dagster config schemas out of standalone asset declarations.
 
 - Split production Dagster defaults out of the shared Dagster config module.

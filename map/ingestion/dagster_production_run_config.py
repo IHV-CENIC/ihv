@@ -8,12 +8,7 @@ from typing import Any
 from map.ingestion.dagster_env import bool_env, int_env
 from map.ingestion.dagster_production_config import MAP_PRODUCTION_INGESTION_DEFAULTS
 from map.ingestion.dagster_production_stage_fields import (
-    ASSET_ORGANIZATION_CONFIG_FIELDS,
-    DERIVATIVE_PLANNING_CONFIG_FIELDS,
-    PUBLISH_DECISION_CONFIG_FIELDS,
-    SPATIAL_CLASSIFICATION_CONFIG_FIELDS,
-    STAC_REGISTRATION_CONFIG_FIELDS,
-    STORAGE_LOCATIONS_CONFIG_FIELDS,
+    PRODUCTION_STAGE_CONFIG_FIELD_GROUPS,
 )
 from map.ingestion.dagster_run_config_helpers import (
     op_config,
@@ -53,24 +48,10 @@ def map_production_ingestion_run_config() -> dict[str, Any]:
     return {
         "ops": {
             "map_ingestion_01_unsorted_intake": op_config(intake_config),
-            "map_ingestion_02_spatial_classification": op_config(
-                _production_stage_config(*SPATIAL_CLASSIFICATION_CONFIG_FIELDS)
-            ),
-            "map_ingestion_03_asset_organization": op_config(
-                _production_stage_config(*ASSET_ORGANIZATION_CONFIG_FIELDS)
-            ),
-            "map_ingestion_04_derivative_planning": op_config(
-                _production_stage_config(*DERIVATIVE_PLANNING_CONFIG_FIELDS)
-            ),
-            "map_ingestion_05_storage_locations": op_config(
-                _production_stage_config(*STORAGE_LOCATIONS_CONFIG_FIELDS)
-            ),
-            "map_ingestion_06_stac_registration": op_config(
-                _production_stage_config(*STAC_REGISTRATION_CONFIG_FIELDS)
-            ),
-            "map_ingestion_07_publish_decision": op_config(
-                _production_stage_config(*PUBLISH_DECISION_CONFIG_FIELDS)
-            ),
+            **{
+                op_name: op_config(_production_stage_config(*fields))
+                for op_name, fields in PRODUCTION_STAGE_CONFIG_FIELD_GROUPS
+            },
         }
     }
 
