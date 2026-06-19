@@ -7,18 +7,18 @@ from pathlib import Path
 
 import pytest
 
-from map.ingestion.dagster_pipeline_results import (
+from map.ingestion.dagster_cluster_smoke import (
     cluster_smoke_preview,
-    production_ingestion_result,
     ready_sorting_candidate_ids,
 )
 from map.ingestion.dagster_guidance import (
     operator_guide_markdown,
     operator_guide_payload,
-    production_pipeline_sequence,
     production_pipeline_sequence_markdown,
 )
-from map.ingestion.dagster_run_config import map_production_ingestion_run_config
+from map.ingestion.dagster_pipeline_results import production_ingestion_result
+from map.ingestion.dagster_production_sequence import production_pipeline_sequence
+from map.ingestion.dagster_production_run_config import map_production_ingestion_run_config
 from tests.map_ingestion_dagster_test_support import (
     dagster_op_names,
     dagster_op_config,

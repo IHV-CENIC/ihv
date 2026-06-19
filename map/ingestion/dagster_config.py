@@ -11,62 +11,13 @@ from __future__ import annotations
 import os
 from typing import Any
 
+from map.ingestion.dagster_env import bool_env, int_env, store_root_default
 from map.ingestion.s3_scanner import DEFAULT_SORTED_MEDIA_URI
 from map.ingestion.unsorted_intake import DEFAULT_SORTED_PREFIX, DEFAULT_UNSORTED_MEDIA_URI
 
 DEFAULT_UNSORTED_REVIEW_MAX_SIDECAR_BYTES = 4_000_000
 DEFAULT_UNSORTED_REVIEW_MAX_EMBEDDED_GPS_MEDIA_BYTES = 5_000_000_000
 DEFAULT_CLUSTER_BOUNDARY_SOURCE = "/var/lib/map-ingestion/gis/IHV-current.kmz"
-
-
-def store_root_default() -> str:
-    """Return the default map-ingestion catalog root.
-
-    Returns:
-        ``MAP_INGESTION_STORE_ROOT`` when set, otherwise the repo-local
-        ingestion catalog path.
-    """
-
-    return os.environ.get("MAP_INGESTION_STORE_ROOT", "map/.local-ingestion")
-
-
-def bool_env(name: str, default: bool = False) -> bool:
-    """Return an environment flag as a boolean.
-
-    Args:
-        name: Environment variable name to read.
-        default: Fallback value when the variable is unset.
-
-    Returns:
-        ``True`` for ``1``, ``true``, ``yes``, or ``on`` after trimming and
-        lowercasing; ``False`` for any other set value.
-    """
-
-    value = os.environ.get(name)
-    if value is None:
-        return default
-    return value.strip().lower() in {"1", "true", "yes", "on"}
-
-
-def int_env(name: str, default: int) -> int:
-    """Return an integer environment setting.
-
-    Args:
-        name: Environment variable name to read.
-        default: Fallback value when the variable is unset or blank.
-
-    Returns:
-        Parsed integer value or ``default``.
-
-    Raises:
-        ValueError: If the environment value is set but cannot be parsed as an
-            integer.
-    """
-
-    value = os.environ.get(name)
-    if value is None or not value.strip():
-        return default
-    return int(value)
 
 
 def unsorted_media_intake_defaults() -> dict[str, Any]:
@@ -277,63 +228,9 @@ def map_cluster_smoke_defaults() -> dict[str, Any]:
     }
 
 
-def map_production_ingestion_defaults() -> dict[str, Any]:
-    """Return defaults for the report-driven production ingestion job.
-
-    Returns:
-        Production report-chain output paths, boundary source, sorted prefix,
-        asset root, catalog-store settings, registration limit, and publish
-        mode.
-
-    Raises:
-        ValueError: If an integer environment override cannot be parsed.
-    """
-
-    return {
-        "spatial_report_output_path": os.environ.get(
-            "MAP_PRODUCTION_SPATIAL_REPORT_OUTPUT_PATH",
-            "/var/lib/map-ingestion/reports/production-unsorted-spatial.json",
-        ),
-        "asset_organization_output_path": os.environ.get(
-            "MAP_PRODUCTION_ASSET_ORGANIZATION_OUTPUT_PATH",
-            "/var/lib/map-ingestion/reports/production-unsorted-organized.json",
-        ),
-        "derivative_report_output_path": os.environ.get(
-            "MAP_PRODUCTION_DERIVATIVE_REPORT_OUTPUT_PATH",
-            "/var/lib/map-ingestion/reports/production-unsorted-derivatives.json",
-        ),
-        "storage_location_report_output_path": os.environ.get(
-            "MAP_PRODUCTION_STORAGE_LOCATION_REPORT_OUTPUT_PATH",
-            "/var/lib/map-ingestion/reports/production-storage-locations.json",
-        ),
-        "stac_registration_report_output_path": os.environ.get(
-            "MAP_PRODUCTION_STAC_REGISTRATION_REPORT_OUTPUT_PATH",
-            "/var/lib/map-ingestion/reports/production-stac-registration.json",
-        ),
-        "publish_report_output_path": os.environ.get(
-            "MAP_PRODUCTION_PUBLISH_REPORT_OUTPUT_PATH",
-            "/var/lib/map-ingestion/reports/production-publish-report.json",
-        ),
-        "block_kml_dir": os.environ.get(
-            "MAP_BLOCK_KML_DIR",
-            DEFAULT_CLUSTER_BOUNDARY_SOURCE,
-        ),
-        "sorted_prefix": os.environ.get("MAP_SORTED_PREFIX", DEFAULT_SORTED_PREFIX),
-        "asset_root": os.environ.get("MAP_PRODUCTION_ASSET_ROOT", "IHV"),
-        "store_root": os.environ.get(
-            "MAP_PRODUCTION_STORE_ROOT",
-            "/var/lib/map-ingestion/reports/production-catalog",
-        ),
-        "store_kind": os.environ.get("MAP_PRODUCTION_STORE_KIND", "local"),
-        "max_register_sets": int_env("MAP_PRODUCTION_MAX_REGISTER_SETS", 0),
-        "catalog_only": bool_env("MAP_PRODUCTION_CATALOG_ONLY", True),
-    }
-
-
 UNSORTED_MEDIA_INTAKE_DEFAULTS = unsorted_media_intake_defaults()
 SORTED_MEDIA_METADATA_REPORT_DEFAULTS = sorted_media_metadata_defaults()
 SORTED_MEDIA_REGISTRATION_DEFAULTS = sorted_media_registration_defaults()
 MAP_VALIDATION_REPORTS_DEFAULTS = map_validation_reports_defaults()
 UNSORTED_MEDIA_REVIEW_TABLE_DEFAULTS = unsorted_media_review_table_defaults()
 MAP_CLUSTER_SMOKE_DEFAULTS = map_cluster_smoke_defaults()
-MAP_PRODUCTION_INGESTION_DEFAULTS = map_production_ingestion_defaults()

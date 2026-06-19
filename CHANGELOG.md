@@ -2,6 +2,22 @@
 
 ## 2026-06-19
 
+- Split operator-facing Dagster config schemas out of standalone asset declarations.
+
+- Split production Dagster defaults out of the shared Dagster config module.
+
+- Split standalone Dagster asset declarations out of the definitions entrypoint.
+
+- Split the final Dagster production summary asset out of stage asset declarations.
+
+- Split Dagster production pipeline sequence data out of operator guidance rendering.
+
+- Split Dagster cluster-smoke result helpers out of production pipeline aggregation.
+
+- Split production Dagster run-config construction out of shared review run configs.
+
+- Split Dagster environment readers out of config default construction.
+
 - Split map-ingestion CLI parser construction out of command dispatch.
 
 - Split Dagster production stage config schemas out of asset declarations.

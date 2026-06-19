@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from map.ingestion.dagster_config import store_root_default
+from map.ingestion.dagster_env import store_root_default
 
 
 def human_readable_bytes(value: int) -> str:

@@ -10,9 +10,9 @@ from dagster import MetadataValue, Output  # type: ignore[import-not-found]
 from map.ingestion.dagster_asset_payloads import report_stage_output
 from map.ingestion.dagster_guidance import (
     production_pipeline_sequence_markdown,
-    production_pipeline_stage,
     production_stage_preview,
 )
+from map.ingestion.dagster_production_sequence import production_pipeline_stage
 
 
 def production_pipeline_metadata(asset_name: str) -> dict[str, Any]:

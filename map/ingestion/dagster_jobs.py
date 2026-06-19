@@ -13,9 +13,9 @@ from dagster import (  # type: ignore[import-not-found]
     schedule,
 )
 
+from map.ingestion.dagster_production_run_config import map_production_ingestion_run_config
 from map.ingestion.dagster_run_config import (
     map_cluster_smoke_run_config,
-    map_production_ingestion_run_config,
     map_validation_reports_run_config,
     sorted_media_metadata_run_config,
     unsorted_media_review_table_run_config,
