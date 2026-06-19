@@ -721,31 +721,22 @@ data:
                 region=self.region,
             )
 
-  persist_k8s_failure_logs.py: |
-    """Capture Kubernetes failure triage through the API and upload the bundle to S3.
-
-    This helper is the Python-native companion to the shell failure-log collector used by wrapped
-    cluster jobs. It runs inside a Kubernetes pod, reads the mounted service-account token and CA,
-    captures JSON resources plus container logs, writes a local bundle, and uploads that bundle to
-    an S3-compatible endpoint with path-style SigV4 requests.
-    """
+  k8s_failure_capture.py: |
+    """Kubernetes API capture helpers for failure-log bundles."""
 
     from __future__ import annotations
 
-    import argparse
     import json
     import os
     import ssl
-    import tempfile
     import urllib.error
     import urllib.parse
     import urllib.request
     from dataclasses import dataclass
-    from datetime import datetime, timezone
     from pathlib import Path
     from typing import Any
 
-    from failure_log_upload import FailureLogUploadSettings, slugify_path_component
+    from failure_log_upload import slugify_path_component
 
 
     def write_json(path: Path, payload: Any) -> None:
@@ -764,13 +755,7 @@ data:
 
     @dataclass(frozen=True)
     class KubernetesClient:
-        """Minimal Kubernetes API client bound to an in-cluster service account.
-
-        Attributes:
-            base_url: Kubernetes API origin, usually derived from service environment variables.
-            token: Bearer token read from the mounted service-account secret.
-            context: TLS context configured with the mounted cluster CA.
-        """
+        """Minimal Kubernetes API client bound to an in-cluster service account."""
 
         base_url: str
         token: str
@@ -778,11 +763,7 @@ data:
 
         @classmethod
         def from_environment(cls) -> "KubernetesClient":
-            """Build a client from the current pod's service-account mount.
-
-            Missing token or CA files propagate as ``OSError`` so wrapper jobs fail clearly when
-            they are not running with the expected Kubernetes service account.
-            """
+            """Build a client from the current pod's service-account mount."""
 
             token = (
                 Path("/var/run/secrets/kubernetes.io/serviceaccount/token")
@@ -804,12 +785,7 @@ data:
             response_json: bool = True,
             accept_header: str | None = None,
         ) -> Any:
-            """Perform one authenticated GET request against the Kubernetes API.
-
-            JSON responses are decoded to Python objects, non-JSON responses are decoded text, and
-            Kubernetes HTTP errors become ``RuntimeError`` values that preserve status, path, and
-            response body.
-            """
+            """Perform one authenticated GET request against the Kubernetes API."""
 
             query_string = ""
             if query:
@@ -859,12 +835,7 @@ data:
         pod_payload: dict[str, Any],
         tail_lines: int,
     ) -> None:
-        """Capture pod JSON plus current and previous logs for each container.
-
-        Log retrieval failures are written into the corresponding log artifact instead of aborting
-        the rest of the bundle, which keeps partial diagnostics available after container restarts
-        or missing previous-log streams.
-        """
+        """Capture pod JSON plus current and previous logs for each container."""
 
         pod_name = pod_payload.get("metadata", {}).get("name", "unknown-pod")
         write_json(bundle_dir / f"{slugify_path_component(pod_name)}-pod.json", pod_payload)
@@ -937,11 +908,7 @@ data:
         related_output: str,
         tail_lines: int,
     ) -> None:
-        """Capture a Deployment or StatefulSet bundle with matching pods and dependents.
-
-        ``related_path`` and ``related_output`` let the caller use the same code for ReplicaSets
-        behind Deployments and ControllerRevisions behind StatefulSets.
-        """
+        """Capture a Deployment or StatefulSet bundle with matching pods and dependents."""
 
         payload = client.request(
             f"/apis/apps/v1/namespaces/{namespace}/{resource_type}s/{resource_name}"
@@ -964,8 +931,51 @@ data:
                 capture_pod_logs(client, bundle_dir, namespace, pod_payload, tail_lines)
 
 
+    __all__ = [
+        "KubernetesClient",
+        "capture_controller_bundle",
+        "capture_job_bundle",
+        "capture_pod_bundle",
+        "capture_pod_logs",
+        "pod_names_from_list",
+        "selector_from_match_labels",
+        "write_json",
+        "write_text",
+    ]
+
+  persist_k8s_failure_logs.py: |
+    """Capture Kubernetes failure triage through the API and upload the bundle to S3.
+
+    This helper is the Python-native companion to the shell failure-log collector used by wrapped
+    cluster jobs. It runs inside a Kubernetes pod, reads the mounted service-account token and CA,
+    captures JSON resources plus container logs, writes a local bundle, and uploads that bundle to
+    an S3-compatible endpoint with path-style SigV4 requests.
+    """
+
+    from __future__ import annotations
+
+    import argparse
+    import os
+    import tempfile
+    from datetime import datetime, timezone
+    from pathlib import Path
+
+    from failure_log_upload import FailureLogUploadSettings
+    from k8s_failure_capture import (
+        KubernetesClient,
+        capture_controller_bundle,
+        capture_job_bundle,
+        capture_pod_bundle,
+        write_text,
+    )
+
+
     def parse_args() -> argparse.Namespace:
-        """Parse CLI arguments for the target resource and bundle options."""
+        """Parse CLI arguments for the target resource and bundle options.
+
+        Returns:
+            Parsed namespace with resource target, reason, log tail, and optional include-dir.
+        """
 
         parser = argparse.ArgumentParser()
         parser.add_argument("resource_type", choices=["job", "pod", "deployment", "statefulset"])
@@ -988,6 +998,12 @@ data:
         beneath ``<prefix>/<resource-type>/<namespace>/<resource-name>/<timestamp>/``.
         Missing S3 credentials raise ``SystemExit``. Kubernetes and upload failures propagate so
         the wrapping job can surface a failed persistence attempt.
+
+        Returns:
+            Process exit code. ``0`` means capture and upload completed.
+
+        Raises:
+            SystemExit: If required S3 credentials are missing.
         """
 
         args = parse_args()

@@ -2,6 +2,10 @@
 
 ## 2026-06-19
 
+- Split guarded S3 review-action execution helpers out of report orchestration.
+
+- Split Kubernetes API capture helpers out of the Python failure-log upload entrypoint.
+
 - Split MCP indexing result objects and builders out of the shared indexing runtime.
 
 - Split Dagster production report payload builders and shared report writers out of shared
