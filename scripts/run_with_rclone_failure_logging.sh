@@ -58,34 +58,18 @@ acl = private
 no_check_bucket = true
 EOF
 
-	remote_path="failurelogs:${bucket}/${prefix}/${resource_type_slug}/${namespace_slug}/${resource_name_slug}/${timestamp}"
+    remote_path="failurelogs:${bucket}/${object_prefix}"
 	rclone copy "${bundle_dir}" "${remote_path}" --config "${config_path}" >/dev/null
 }
 
 send_failure_alert() {
-    if [ "${SEND_FAILURE_ALERTS:-1}" = "0" ]; then
-        return 0
-    fi
-    alert_helper="${FAILURE_ALERT_HELPER:-${script_dir}/send_k8s_failure_alert.py}"
-    if [ ! -f "${alert_helper}" ]; then
-        echo "WARNING: failure-alert helper not found: ${alert_helper}" >&2
-        return 0
-    fi
-    if command -v python3 >/dev/null 2>&1; then
-        python_bin="python3"
-    elif command -v python >/dev/null 2>&1; then
-        python_bin="python"
-    else
-        echo "WARNING: Python runtime not found; skipping SMTP failure alert" >&2
-        return 0
-    fi
-    "${python_bin}" "${alert_helper}" \
+    failure_log_send_wrapped_command_alert_if_enabled \
+        "${failure_alert_helper}" \
         "${resource_type}" \
         "${resource_name}" \
         "${namespace}" \
-        --reason "wrapped command failed with exit code ${exit_code}" \
-        --exit-code "${exit_code}" \
-        --details-file "${bundle_dir}/stderr.log" || true
+        "${exit_code}" \
+        "${bundle_dir}/stderr.log"
 }
 
 # shellcheck disable=SC2329 # Called indirectly by the TERM/INT traps below.
@@ -137,12 +121,11 @@ fi
 namespace="${POD_NAMESPACE:-${NAMESPACE:-${K8S_NAMESPACE:-ihv-cenic}}}"
 resource_type="${RESOURCE_TYPE:-job}"
 resource_name="${RESOURCE_NAME:-${POD_NAME:-unknown}}"
+failure_alert_helper="${FAILURE_ALERT_HELPER:-${script_dir}/send_k8s_failure_alert.py}"
 bucket="${LOG_S3_BUCKET:-ihv-cenic}"
-prefix="$(printf '%s' "${LOG_S3_PREFIX:-_logs}" | sed 's#^/*##; s#/*$##')"
+prefix="$(failure_log_normalize_prefix "${LOG_S3_PREFIX:-_logs}")"
 timestamp="$(date -u +%Y%m%dT%H%M%SZ)"
-resource_type_slug="$(failure_log_slugify_path_component "${resource_type}")"
-namespace_slug="$(failure_log_slugify_path_component "${namespace}")"
-resource_name_slug="$(failure_log_slugify_path_component "${resource_name}")"
+object_prefix="$(failure_log_object_prefix "${prefix}" "${resource_type}" "${namespace}" "${resource_name}" "${timestamp}")"
 bundle_parent="${LOG_CAPTURE_DIR:-${TMPDIR:-/tmp}}"
 bundle_dir="$(mktemp -d "${bundle_parent%/}/ihv-rclone-failure.XXXXXX")"
 exit_code=0

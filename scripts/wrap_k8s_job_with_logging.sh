@@ -34,6 +34,9 @@ usage() {
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
+# shellcheck source=./failure_logging_path_common.sh
+source "${HERE}/failure_logging_path_common.sh"
+
 if [[ -f "${HERE}/job_failure_logging_common.sh" ]]; then
     # shellcheck source=/dev/null
     source "${HERE}/job_failure_logging_common.sh"
@@ -66,30 +69,15 @@ if [[ "${exit_code}" -eq 0 ]]; then
 fi
 
 echo "Wrapped command failed with exit code ${exit_code}" >&2
+failure_reason="$(failure_log_wrapped_command_reason "${exit_code}")"
 
 send_failure_alert() {
-    if [[ "${SEND_FAILURE_ALERTS:-1}" == "0" ]]; then
-        return 0
-    fi
-    if [[ ! -f "${failure_alert_helper}" ]]; then
-        echo "WARNING: failure-alert helper not found: ${failure_alert_helper}" >&2
-        return 0
-    fi
-    local python_bin
-    if command -v python3 >/dev/null 2>&1; then
-        python_bin="python3"
-    elif command -v python >/dev/null 2>&1; then
-        python_bin="python"
-    else
-        echo "WARNING: Python runtime not found; skipping SMTP failure alert" >&2
-        return 0
-    fi
-    "${python_bin}" "${failure_alert_helper}" \
+    failure_log_send_wrapped_command_alert_if_enabled \
+        "${failure_alert_helper}" \
         "${resource_type}" \
         "${resource_name}" \
         "${namespace}" \
-        --reason "wrapped command failed with exit code ${exit_code}" \
-        --exit-code "${exit_code}" || true
+        "${exit_code}"
 }
 
 if [[ "${persist_logs}" == "0" ]]; then
@@ -108,7 +96,7 @@ bash "${persist_logs_helper}" \
     "${resource_type}" \
     "${resource_name}" \
     "${namespace}" \
-    --reason "wrapped command failed with exit code ${exit_code}" \
+    --reason "${failure_reason}" \
     --tail "${persist_log_tail}" || true
 
 send_failure_alert

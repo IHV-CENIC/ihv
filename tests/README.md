@@ -34,6 +34,16 @@ elsewhere in the repo do not run during normal validation.
 | `test_sort_unsorted_launch_scripts.py`         | sort-unsorted CronJob launcher regressions    |
 | `test_sort_unsorted_trigger_launch.py`         | sort-unsorted manual Job trigger regressions  |
 | `test_common_sh_helpers.py`                    | shared `common.sh` shell helper behavior      |
+| `test_failure_log_upload.py`                   | Python-native S3 failure-log upload helper    |
+| `test_job_failure_logging_common.py`           | shared job failure-logging shell helpers      |
+| `test_check_job_failure_logging.py`            | S3 failure bundles from job inspection        |
+| `test_wait_job_failure_logging.py`             | S3 failure bundles from shared job waiting    |
+| `test_persist_k8s_failure_logs_statefulset.py` | statefulset failure-log bundle persistence    |
+| `test_run_with_python_failure_logging.py`      | Python wrapper failure bundle and alerts      |
+| `test_run_with_rclone_failure_logging.py`      | rclone wrapper failure bundle and alerts      |
+| `test_wrap_k8s_job_with_logging.py`            | Kubernetes wrapper failure bundle and alerts  |
+| `test_validate_mcp_restart_cronjob_logging.py` | restart CronJob failure-logging manifest      |
+| `test_send_k8s_failure_alert.py`               | SMTP failure alert sender behavior            |
 | `test_subprocess_helpers.py`                   | shared subprocess helper behavior             |
 
 `conftest.py` adds `mcp/src` to `sys.path` so repository tests can import the moved `ihv`
@@ -46,10 +56,12 @@ rebuilding them inline.
 The split dashboard probe modules import their dashboard owner modules directly so focused
 coverage does not hide helper ownership behind a test-only reexport layer.
 
-The shell-script regression modules share `write_executable()`, `copy_executable()`, and
-`run_shell()` in `shell_script_test_support.py` so each test can stage executable command
-doubles, copy checked-in shell wrappers, or invoke clean bash subprocesses with an explicit or
-inherited environment without repeating the same file and process setup helpers inline.
+The shell-script regression modules share generic executable command doubles and shell
+subprocess helpers in `shell_script_test_support.py`. Failure-logging regressions keep their
+wrapped-command alert expectations, logged-command harnesses, fake command `PATH` setup, fake
+SMTP alert harness, fake S3 harness, and job failure-log `kubectl` fake in
+`failure_logging_test_support.py` so each test can stage wrappers, assert persisted bundles, or
+run clean bash subprocesses without repeating file, process, and Kubernetes fake setup inline.
 
 The split sort-unsorted launcher modules share staged repo assets through
 `sort_unsorted_launch_support.py` so CronJob installer and manual Job trigger coverage can stay

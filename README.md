@@ -38,7 +38,7 @@ The main workstreams are:
 - Notebook setup and JupyterHub access: [notebooks/README.md](notebooks/README.md)
 - Map application planning: [map/README.md](map/README.md)
 - Test suite notes: [tests/README.md](tests/README.md)
-- Scratch workspace inventory: [tmp/README.md](tmp/README.md)
+- Scratch workspace policy and cleanup inventory: [tmp/README.md](tmp/README.md)
 
 Project-level tracking lives in [TODO.md](TODO.md), and user-visible history lives in
 [CHANGELOG.md](CHANGELOG.md).

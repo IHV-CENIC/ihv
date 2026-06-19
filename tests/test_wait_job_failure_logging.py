@@ -5,7 +5,10 @@ from __future__ import annotations
 import subprocess
 from pathlib import Path
 
-from shell_script_test_support import setup_fake_s3_failure_log_harness, write_executable
+from failure_logging_test_support import (
+    setup_fake_s3_failure_log_harness,
+    write_job_failure_log_kubectl_fake,
+)
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -16,40 +19,9 @@ def test_wait_job_persists_failure_logs_to_s3(tmp_path: Path) -> None:
     wait_job = REPO_ROOT / "scripts" / "wait_job.sh"
     harness = setup_fake_s3_failure_log_harness(tmp_path)
 
-    write_executable(
+    write_job_failure_log_kubectl_fake(
         harness.fake_bin / "kubectl",
-        "#!/usr/bin/env python3\n"
-        "import sys\n"
-        "args = sys.argv[1:]\n"
-        "if args[:2] == ['-n', 'demo-ns']:\n"
-        "    args = args[2:]\n"
-        "if args and args[0] == 'wait':\n"
-        "    print('timed out waiting for job', file=sys.stderr)\n"
-        "    raise SystemExit(1)\n"
-        "if args[:2] == ['describe', 'job/demo-job']:\n"
-        "    print('job describe output')\n"
-        "    raise SystemExit(0)\n"
-        "if args[:4] == ['get', 'pods', '-l', 'job-name=demo-job']:\n"
-        "    if any(part.startswith('jsonpath=') for part in args):\n"
-        "        print('demo-pod')\n"
-        "    else:\n"
-        "        print('NAME STATUS')\n"
-        "        print('demo-pod Running')\n"
-        "    raise SystemExit(0)\n"
-        "if args[:3] == ['logs', '-l', 'job-name=demo-job']:\n"
-        "    print('job logs output')\n"
-        "    raise SystemExit(0)\n"
-        "if args[:2] == ['describe', 'pod/demo-pod']:\n"
-        "    print('pod describe output')\n"
-        "    raise SystemExit(0)\n"
-        "if args[:2] == ['logs', 'pod/demo-pod']:\n"
-        "    if '--previous' in args:\n"
-        "        print('previous pod logs output')\n"
-        "    else:\n"
-        "        print('pod logs output')\n"
-        "    raise SystemExit(0)\n"
-        "print(f'unhandled kubectl args: {args}', file=sys.stderr)\n"
-        "raise SystemExit(1)\n",
+        wait_fails=True,
     )
 
     proc = subprocess.run(
@@ -61,10 +33,7 @@ def test_wait_job_persists_failure_logs_to_s3(tmp_path: Path) -> None:
     )
 
     assert proc.returncode == 1
-    persisted_root = harness.persisted_log_root("job", "demo-ns", "demo-job")
-    bundles = list(persisted_root.iterdir())
-    assert len(bundles) == 1
-    bundle_dir = bundles[0]
+    bundle_dir = harness.single_persisted_bundle("job", "demo-ns", "demo-job")
     assert "job wait for completion failed" in (bundle_dir / "metadata.txt").read_text(
         encoding="utf-8"
     )

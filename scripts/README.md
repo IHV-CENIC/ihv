@@ -21,6 +21,9 @@ Use this directory for reusable repo-level utilities. Put storage-only helpers i
   `GIS/scripts/`; see `dashboard/README.md` for current commands.
 - `persist_k8s_failure_logs.sh`: captures one pod/job/deployment/statefulset triage bundle and
   uploads it to `s3://ihv-cenic/_logs/<resource-type>/<namespace>/<name>/<timestamp>/`.
+- `wrap_k8s_job_with_logging.sh`, `run_with_python_failure_logging.py`, and
+  `run_with_rclone_failure_logging.sh`: wrapper entrypoints for Bash/kubectl, Python-only, and
+  rclone/sync jobs that need S3-backed diagnostics plus optional SMTP alerts on nonzero exit.
 - `build_restart_tools_image_in_k8s.sh`: builds and pushes the restart-tools image inside the
   cluster from `k8s/Dockerfile.restart-tools`, using the shared Kaniko+skopeo Job template and
   the in-cluster S3 build-context upload path.

@@ -5,7 +5,8 @@ from __future__ import annotations
 import subprocess
 from pathlib import Path
 
-from shell_script_test_support import setup_fake_s3_failure_log_harness, write_executable
+from failure_logging_test_support import setup_fake_s3_failure_log_harness
+from shell_script_test_support import write_executable
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]

@@ -87,6 +87,7 @@ capture_pod_list() {
 
 selector_for_resource() {
 	local resource_kind="$1"
+    # shellcheck disable=SC2016 # Kubernetes go-template variables are expanded by kubectl.
 	kubectl -n "${namespace}" get "${resource_kind}/${resource_name}" \
 		-o go-template='{{range $k,$v := .spec.selector.matchLabels}}{{printf "%s=%s," $k $v}}{{end}}' \
 		2>/dev/null || true
@@ -224,9 +225,6 @@ upload_bundle() {
 			echo "    endpoint_url = ${endpoint_url}"
 		fi
 	} >"${aws_config_file}"
-	AWS_EC2_METADATA_DISABLED="${AWS_EC2_METADATA_DISABLED:-true}" \
-	AWS_DEFAULT_REGION="${AWS_DEFAULT_REGION:-us-east-1}" \
-	AWS_CONFIG_FILE="${aws_config_file}" \
 	aws_cmd=(aws)
 	if [[ -n "${endpoint_url}" ]]; then
 		aws_cmd+=(--endpoint-url "${endpoint_url}")
@@ -301,9 +299,7 @@ require_cmd kubectl
 _load_k8s_s3_creds_if_absent
 
 bucket="${LOG_S3_BUCKET:-${S3_BUCKET:-ihv-cenic}}"
-prefix="${LOG_S3_PREFIX:-_logs}"
-prefix="${prefix#/}"
-prefix="${prefix%/}"
+prefix="$(failure_log_normalize_prefix "${LOG_S3_PREFIX:-_logs}")"
 endpoint_url="${LOG_S3_ENDPOINT_URL:-${S3_ENDPOINT_URL:-https://s3-west.nrp-nautilus.io}}"
 if [[ -z "${AWS_ACCESS_KEY_ID:-}" || -z "${AWS_SECRET_ACCESS_KEY:-}" ]]; then
 	echo "WARNING: S3 credentials not set and could not be loaded from k8s secret; upload will fail." >&2
@@ -313,7 +309,8 @@ timestamp="$(date -u +%Y%m%dT%H%M%SZ)"
 safe_type="$(failure_log_slugify_path_component "${resource_type}")"
 safe_namespace="$(failure_log_slugify_path_component "${namespace}")"
 safe_name="$(failure_log_slugify_path_component "${resource_name}")"
-s3_uri="s3://${bucket}/${prefix}/${safe_type}/${safe_namespace}/${safe_name}/${timestamp}/"
+s3_key_prefix="$(failure_log_object_prefix "${prefix}" "${resource_type}" "${namespace}" "${resource_name}" "${timestamp}")"
+s3_uri="s3://${bucket}/${s3_key_prefix}/"
 
 bundle_root="${LOG_CAPTURE_DIR:-}"
 cleanup_bundle='1'

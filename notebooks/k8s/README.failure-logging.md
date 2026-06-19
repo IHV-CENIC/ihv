@@ -55,6 +55,7 @@ Contains the scripts needed for failure log capture:
 
 - `failure_logging_path_common.sh` - Shared failure-log path helper functions
 - `persist_k8s_failure_logs.sh` - Main script to capture and upload failure diagnostics
+- `failure_log_upload.py` - Python-native S3 settings, object-prefix, and SigV4 upload helper
 - `persist_k8s_failure_logs.py` - Python-native Kubernetes API and S3 uploader for Python jobs
 - `send_k8s_failure_alert.py` - Shared SMTP failure-alert sender used by wrapper entrypoints
 - `job_failure_logging_common.sh` - Shared helper functions
@@ -234,6 +235,11 @@ credentials:
 The bash and rclone wrapper entrypoints invoke the alert helper with `python3` or `python` when
 one is available in the container image. Images without a Python runtime still upload failure
 bundles and log that SMTP alerting was skipped.
+
+All wrapper families use the same object-prefix shape:
+`<prefix>/<resource-type>/<namespace>/<resource-name>/<timestamp>`. The shared shell helper and
+the Python upload helper both trim leading/trailing prefix slashes, replace unsupported
+resource path characters with `-`, and use `unknown` for empty segments.
 
 ## Applying the ConfigMap
 

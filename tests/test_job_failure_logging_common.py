@@ -10,6 +10,26 @@ from shell_script_test_support import read_lines, run_shell, write_arg_logger_ex
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 HELPER_SH = REPO_ROOT / "scripts" / "job_failure_logging_common.sh"
+PATH_HELPER_SH = REPO_ROOT / "scripts" / "failure_logging_path_common.sh"
+
+
+def test_failure_log_object_prefix_normalizes_path_segments() -> None:
+    """Build the shared shell S3 object prefix with the canonical slug rules."""
+
+    proc = run_shell(
+        f"set -euo pipefail\nsource '{PATH_HELPER_SH}'\n"
+        "failure_log_object_prefix '/demo-logs/' 'job/run' 'demo ns' "
+        "'demo/name' 20260618T010203Z\n"
+        "printf '\\n'\n"
+        "failure_log_object_prefix '' '' '' '' ''\n"
+        "printf '\\n'\n",
+    )
+
+    assert proc.returncode == 0, proc.stderr
+    assert proc.stdout.splitlines() == [
+        "demo-logs/job-run/demo-ns/demo-name/20260618T010203Z",
+        "/unknown/unknown/unknown/unknown",
+    ]
 
 
 def test_print_k8s_job_failure_diagnostics_honors_pods_and_logs_flags(

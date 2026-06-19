@@ -19,7 +19,10 @@ data:
   failure_logging_path_common.sh: |
     #!/bin/sh
 
-    # Shared path helpers for failure-log bundle writers.
+    # Purpose: Provide shared path, reason, and optional alert helpers for failure-log wrappers.
+    # Usage: source this file from POSIX shell or Bash wrapper scripts before writing bundles.
+    # Environment: SEND_FAILURE_ALERTS disables SMTP alerts when set to 0.
+    # Notes: Keep this file POSIX-compatible because both Bash and sh-only wrappers source it.
 
     failure_log_slugify_path_component() {
         value="$(printf '%s' "${1:-}" | tr -c 'A-Za-z0-9._-' '-' | sed 's/^-*//; s/-*$//')"
@@ -28,6 +31,80 @@ data:
             return 0
         fi
         printf '%s' "${value}"
+    }
+
+    failure_log_normalize_prefix() {
+        printf '%s' "${1:-}" | sed 's#^/*##; s#/*$##'
+    }
+
+    failure_log_object_prefix() {
+        failure_log_prefix="$(failure_log_normalize_prefix "${1:-}")"
+        failure_log_resource_type="$(failure_log_slugify_path_component "${2:-}")"
+        failure_log_namespace="$(failure_log_slugify_path_component "${3:-}")"
+        failure_log_resource_name="$(failure_log_slugify_path_component "${4:-}")"
+        failure_log_timestamp="$(failure_log_slugify_path_component "${5:-}")"
+        printf '%s/%s/%s/%s/%s' \
+            "${failure_log_prefix}" \
+            "${failure_log_resource_type}" \
+            "${failure_log_namespace}" \
+            "${failure_log_resource_name}" \
+            "${failure_log_timestamp}"
+    }
+
+    failure_log_python_bin() {
+        if command -v python3 >/dev/null 2>&1; then
+            printf 'python3'
+            return 0
+        fi
+        if command -v python >/dev/null 2>&1; then
+            printf 'python'
+            return 0
+        fi
+        return 1
+    }
+
+    failure_log_wrapped_command_reason() {
+        printf 'wrapped command failed with exit code %s' "$1"
+    }
+
+    failure_log_send_wrapped_command_alert_if_enabled() {
+        failure_log_alert_helper="$1"
+        failure_log_alert_resource_type="$2"
+        failure_log_alert_resource_name="$3"
+        failure_log_alert_namespace="$4"
+        failure_log_alert_exit_code="$5"
+        failure_log_alert_details_file="${6:-}"
+        failure_log_alert_reason="$(failure_log_wrapped_command_reason "${failure_log_alert_exit_code}")"
+
+        if [ "${SEND_FAILURE_ALERTS:-1}" = "0" ]; then
+            return 0
+        fi
+        if [ ! -f "${failure_log_alert_helper}" ]; then
+            echo "WARNING: failure-alert helper not found: ${failure_log_alert_helper}" >&2
+            return 0
+        fi
+        failure_log_alert_python_bin="$(failure_log_python_bin)" || {
+            echo "WARNING: Python runtime not found; skipping SMTP failure alert" >&2
+            return 0
+        }
+
+        if [ -n "${failure_log_alert_details_file}" ]; then
+            "${failure_log_alert_python_bin}" "${failure_log_alert_helper}" \
+                "${failure_log_alert_resource_type}" \
+                "${failure_log_alert_resource_name}" \
+                "${failure_log_alert_namespace}" \
+                --reason "${failure_log_alert_reason}" \
+                --exit-code "${failure_log_alert_exit_code}" \
+                --details-file "${failure_log_alert_details_file}" || true
+            return 0
+        fi
+
+        "${failure_log_alert_python_bin}" "${failure_log_alert_helper}" \
+            "${failure_log_alert_resource_type}" \
+            "${failure_log_alert_resource_name}" \
+            "${failure_log_alert_namespace}" \
+            --reason "${failure_log_alert_reason}" \
+            --exit-code "${failure_log_alert_exit_code}" || true
     }
 
   persist_k8s_failure_logs.sh: |
@@ -120,6 +197,7 @@ data:
 
     selector_for_resource() {
     	local resource_kind="$1"
+        # shellcheck disable=SC2016 # Kubernetes go-template variables are expanded by kubectl.
     	kubectl -n "${namespace}" get "${resource_kind}/${resource_name}" \
     		-o go-template='{{range $k,$v := .spec.selector.matchLabels}}{{printf "%s=%s," $k $v}}{{end}}' \
     		2>/dev/null || true
@@ -257,9 +335,6 @@ data:
     			echo "    endpoint_url = ${endpoint_url}"
     		fi
     	} >"${aws_config_file}"
-    	AWS_EC2_METADATA_DISABLED="${AWS_EC2_METADATA_DISABLED:-true}" \
-    	AWS_DEFAULT_REGION="${AWS_DEFAULT_REGION:-us-east-1}" \
-    	AWS_CONFIG_FILE="${aws_config_file}" \
     	aws_cmd=(aws)
     	if [[ -n "${endpoint_url}" ]]; then
     		aws_cmd+=(--endpoint-url "${endpoint_url}")
@@ -334,9 +409,7 @@ data:
     _load_k8s_s3_creds_if_absent
 
     bucket="${LOG_S3_BUCKET:-${S3_BUCKET:-ihv-cenic}}"
-    prefix="${LOG_S3_PREFIX:-_logs}"
-    prefix="${prefix#/}"
-    prefix="${prefix%/}"
+    prefix="$(failure_log_normalize_prefix "${LOG_S3_PREFIX:-_logs}")"
     endpoint_url="${LOG_S3_ENDPOINT_URL:-${S3_ENDPOINT_URL:-https://s3-west.nrp-nautilus.io}}"
     if [[ -z "${AWS_ACCESS_KEY_ID:-}" || -z "${AWS_SECRET_ACCESS_KEY:-}" ]]; then
     	echo "WARNING: S3 credentials not set and could not be loaded from k8s secret; upload will fail." >&2
@@ -346,7 +419,8 @@ data:
     safe_type="$(failure_log_slugify_path_component "${resource_type}")"
     safe_namespace="$(failure_log_slugify_path_component "${namespace}")"
     safe_name="$(failure_log_slugify_path_component "${resource_name}")"
-    s3_uri="s3://${bucket}/${prefix}/${safe_type}/${safe_namespace}/${safe_name}/${timestamp}/"
+    s3_key_prefix="$(failure_log_object_prefix "${prefix}" "${resource_type}" "${namespace}" "${resource_name}" "${timestamp}")"
+    s3_uri="s3://${bucket}/${s3_key_prefix}/"
 
     bundle_root="${LOG_CAPTURE_DIR:-}"
     cleanup_bundle='1'
@@ -385,6 +459,268 @@ data:
     echo "WARNING: failed to upload failure logs; local bundle kept at ${bundle_dir}" >&2
     exit 1
 
+  failure_log_upload.py: |
+    """Upload Kubernetes failure-log bundles to S3-compatible storage.
+
+    The Python-native failure-log capture path imports this module when the container image does
+    not include the AWS CLI. It keeps environment parsing, object-prefix construction, and SigV4
+    upload signing separate from Kubernetes API capture logic.
+    """
+
+    from __future__ import annotations
+
+    import hashlib
+    import hmac
+    import os
+    import urllib.parse
+    import urllib.request
+    from dataclasses import dataclass
+    from datetime import datetime, timezone
+    from pathlib import Path
+
+
+    DEFAULT_ENDPOINT = "https://s3-west.nrp-nautilus.io"
+
+
+    def slugify_path_component(raw: str) -> str:
+        """Return a stable filesystem and S3-prefix component.
+
+        Args:
+            raw: User, environment, or Kubernetes-provided path segment.
+
+        Returns:
+            A non-empty path component containing only alphanumerics, dots, underscores, and
+            hyphens. Unsupported characters become hyphens.
+        """
+
+        cleaned = [
+            character if character.isalnum() or character in "._-" else "-" for character in raw
+        ]
+        value = "".join(cleaned).strip("-")
+        return value or "unknown"
+
+
+    @dataclass(frozen=True)
+    class S3Uploader:
+        """Upload bundle artifacts to one S3-compatible bucket using SigV4.
+
+        The uploader performs path-style ``PUT`` requests directly with ``urllib`` so
+        Python-only jobs can persist diagnostics without carrying the AWS CLI or boto3.
+
+        Attributes:
+            endpoint_url: S3-compatible API origin.
+            bucket: Destination bucket name.
+            access_key_id: Access key included in the SigV4 credential scope.
+            secret_access_key: Secret key used to derive request signatures.
+            region: Region string included in the SigV4 credential scope.
+        """
+
+        endpoint_url: str
+        bucket: str
+        access_key_id: str
+        secret_access_key: str
+        region: str = "us-east-1"
+
+        def upload_directory(self, directory: Path, prefix: str) -> None:
+            """Upload every regular file beneath one local bundle directory.
+
+            Args:
+                directory: Local bundle root to walk recursively.
+                prefix: Destination S3 object prefix without the bucket name.
+            """
+
+            for path in sorted(directory.rglob("*")):
+                if path.is_file():
+                    relative_path = "/".join(path.relative_to(directory).parts)
+                    self.upload_file(path, f"{prefix.rstrip('/')}/{relative_path}")
+
+        def upload_file(self, path: Path, object_key: str) -> None:
+            """Upload one file with a path-style SigV4 ``PUT`` request.
+
+            Args:
+                path: Local file to read and upload.
+                object_key: Destination object key relative to ``bucket``.
+
+            Raises:
+                OSError: If the local file cannot be read.
+                urllib.error.URLError: If the S3-compatible endpoint cannot be reached.
+                urllib.error.HTTPError: If the endpoint rejects the upload request.
+            """
+
+            payload = path.read_bytes()
+            parsed = urllib.parse.urlparse(self.endpoint_url)
+            host = parsed.netloc
+            canonical_uri = f"/{self.bucket}/{urllib.parse.quote(object_key, safe='/')}"
+            timestamp = datetime.now(timezone.utc)
+            amz_date = timestamp.strftime("%Y%m%dT%H%M%SZ")
+            date_stamp = timestamp.strftime("%Y%m%d")
+            payload_hash = hashlib.sha256(payload).hexdigest()
+            canonical_headers = (
+                f"host:{host}\nx-amz-content-sha256:{payload_hash}\nx-amz-date:{amz_date}\n"
+            )
+            signed_headers = "host;x-amz-content-sha256;x-amz-date"
+            canonical_request = "\n".join(
+                [
+                    "PUT",
+                    canonical_uri,
+                    "",
+                    canonical_headers,
+                    signed_headers,
+                    payload_hash,
+                ]
+            )
+            credential_scope = f"{date_stamp}/{self.region}/s3/aws4_request"
+            string_to_sign = "\n".join(
+                [
+                    "AWS4-HMAC-SHA256",
+                    amz_date,
+                    credential_scope,
+                    hashlib.sha256(canonical_request.encode("utf-8")).hexdigest(),
+                ]
+            )
+            signature = hmac.new(
+                self._signing_key(date_stamp),
+                string_to_sign.encode("utf-8"),
+                hashlib.sha256,
+            ).hexdigest()
+            authorization = (
+                "AWS4-HMAC-SHA256 "
+                f"Credential={self.access_key_id}/{credential_scope}, "
+                f"SignedHeaders={signed_headers}, "
+                f"Signature={signature}"
+            )
+            request = urllib.request.Request(
+                url=f"{self.endpoint_url.rstrip('/')}{canonical_uri}",
+                data=payload,
+                method="PUT",
+                headers={
+                    "Authorization": authorization,
+                    "Host": host,
+                    "x-amz-content-sha256": payload_hash,
+                    "x-amz-date": amz_date,
+                },
+            )
+            with urllib.request.urlopen(request, timeout=60):
+                return
+
+        def _signing_key(self, date_stamp: str) -> bytes:
+            """Return the derived AWS SigV4 signing key for one request date.
+
+            Args:
+                date_stamp: Request date formatted as ``YYYYMMDD``.
+
+            Returns:
+                Binary signing key for the configured region and S3 service scope.
+            """
+
+            key_date = hmac.new(
+                ("AWS4" + self.secret_access_key).encode("utf-8"),
+                date_stamp.encode("utf-8"),
+                hashlib.sha256,
+            ).digest()
+            key_region = hmac.new(key_date, self.region.encode("utf-8"), hashlib.sha256).digest()
+            key_service = hmac.new(key_region, b"s3", hashlib.sha256).digest()
+            return hmac.new(key_service, b"aws4_request", hashlib.sha256).digest()
+
+
+    @dataclass(frozen=True)
+    class FailureLogUploadSettings:
+        """Environment-backed S3 upload settings for one failure-log bundle.
+
+        Attributes:
+            bucket: Destination bucket for uploaded diagnostic bundles.
+            prefix: Logical prefix within the bucket, usually ``_logs``.
+            endpoint_url: S3-compatible endpoint used by path-style requests.
+            access_key_id: Access key for SigV4 uploads.
+            secret_access_key: Secret key for SigV4 uploads.
+            region: Region string included in SigV4 signatures.
+        """
+
+        bucket: str
+        prefix: str
+        endpoint_url: str
+        access_key_id: str
+        secret_access_key: str
+        region: str
+
+        @classmethod
+        def from_environment(cls) -> "FailureLogUploadSettings":
+            """Build S3 upload settings from the failure-logging environment.
+
+            Returns:
+                Settings populated from ``LOG_S3_*`` and AWS environment variables.
+            """
+
+            endpoint_url = (
+                os.environ.get("LOG_S3_ENDPOINT_URL")
+                or os.environ.get("S3_ENDPOINT_URL")
+                or DEFAULT_ENDPOINT
+            )
+            return cls(
+                bucket=os.environ.get("LOG_S3_BUCKET", "ihv-cenic"),
+                prefix=os.environ.get("LOG_S3_PREFIX", "_logs"),
+                endpoint_url=endpoint_url,
+                access_key_id=os.environ.get("AWS_ACCESS_KEY_ID", ""),
+                secret_access_key=os.environ.get("AWS_SECRET_ACCESS_KEY", ""),
+                region=os.environ.get("AWS_DEFAULT_REGION", "us-east-1"),
+            )
+
+        def require_credentials(self) -> None:
+            """Fail clearly when S3 credentials are missing.
+
+            Raises:
+                SystemExit: If either AWS access key or secret key is absent.
+            """
+
+            if not self.access_key_id or not self.secret_access_key:
+                raise SystemExit(
+                    "Missing AWS_ACCESS_KEY_ID or AWS_SECRET_ACCESS_KEY for S3 upload"
+                )
+
+        def object_prefix(
+            self,
+            resource_type: str,
+            namespace: str,
+            resource_name: str,
+            timestamp: str,
+        ) -> str:
+            """Return the destination S3 object prefix for one persisted bundle.
+
+            Args:
+                resource_type: Kubernetes resource kind, such as ``job`` or ``statefulset``.
+                namespace: Kubernetes namespace that owns the resource.
+                resource_name: Resource name or pod name for pod-scoped captures.
+                timestamp: UTC timestamp segment for this bundle.
+
+            Returns:
+                Bucket-relative object prefix using the canonical failure-log slug rules.
+            """
+
+            return "/".join(
+                [
+                    self.prefix.strip("/"),
+                    slugify_path_component(resource_type),
+                    slugify_path_component(namespace),
+                    slugify_path_component(resource_name),
+                    timestamp,
+                ]
+            )
+
+        def uploader(self) -> S3Uploader:
+            """Create the configured S3 uploader.
+
+            Returns:
+                ``S3Uploader`` initialized with this settings object.
+            """
+
+            return S3Uploader(
+                endpoint_url=self.endpoint_url,
+                bucket=self.bucket,
+                access_key_id=self.access_key_id,
+                secret_access_key=self.secret_access_key,
+                region=self.region,
+            )
+
   persist_k8s_failure_logs.py: |
     """Capture Kubernetes failure triage through the API and upload the bundle to S3.
 
@@ -397,8 +733,6 @@ data:
     from __future__ import annotations
 
     import argparse
-    import hashlib
-    import hmac
     import json
     import os
     import ssl
@@ -411,22 +745,7 @@ data:
     from pathlib import Path
     from typing import Any
 
-
-    DEFAULT_ENDPOINT = "https://s3-west.nrp-nautilus.io"
-
-
-    def slugify_path_component(raw: str) -> str:
-        """Return a stable filesystem and S3-prefix component.
-
-        Unsupported characters become ``-`` and empty results become ``"unknown"`` so bundle
-        writers never create blank path segments.
-        """
-
-        cleaned = [
-            character if character.isalnum() or character in "._-" else "-" for character in raw
-        ]
-        value = "".join(cleaned).strip("-")
-        return value or "unknown"
+    from failure_log_upload import FailureLogUploadSettings, slugify_path_component
 
 
     def write_json(path: Path, payload: Any) -> None:
@@ -514,112 +833,6 @@ data:
             if response_json:
                 return json.loads(body.decode("utf-8")) if body else {}
             return body.decode("utf-8", errors="replace")
-
-
-    @dataclass(frozen=True)
-    class S3Uploader:
-        """Upload bundle artifacts to one S3-compatible bucket using SigV4.
-
-        The uploader intentionally performs path-style ``PUT`` requests directly with
-        ``urllib`` so Python-wrapped failure handlers do not need the AWS CLI installed in the job
-        image.
-
-        Attributes:
-            endpoint_url: S3-compatible API origin.
-            bucket: Destination bucket name.
-            access_key_id: Access key used in the SigV4 credential scope.
-            secret_access_key: Secret key used to derive the request signature.
-            region: Region string included in the SigV4 credential scope.
-        """
-
-        endpoint_url: str
-        bucket: str
-        access_key_id: str
-        secret_access_key: str
-        region: str = "us-east-1"
-
-        def upload_directory(self, directory: Path, prefix: str) -> None:
-            """Upload every regular file beneath one local bundle directory."""
-
-            for path in sorted(directory.rglob("*")):
-                if path.is_file():
-                    relative_path = "/".join(path.relative_to(directory).parts)
-                    self.upload_file(path, f"{prefix.rstrip('/')}/{relative_path}")
-
-        def upload_file(self, path: Path, object_key: str) -> None:
-            """Upload one file with a path-style SigV4 ``PUT`` request.
-
-            Local read errors and ``urllib`` network or HTTP errors propagate to the wrapper so
-            failed persistence is visible to the job controller.
-            """
-
-            payload = path.read_bytes()
-            parsed = urllib.parse.urlparse(self.endpoint_url)
-            host = parsed.netloc
-            canonical_uri = f"/{self.bucket}/{urllib.parse.quote(object_key, safe='/')}"
-            timestamp = datetime.now(timezone.utc)
-            amz_date = timestamp.strftime("%Y%m%dT%H%M%SZ")
-            date_stamp = timestamp.strftime("%Y%m%d")
-            payload_hash = hashlib.sha256(payload).hexdigest()
-            canonical_headers = (
-                f"host:{host}\nx-amz-content-sha256:{payload_hash}\nx-amz-date:{amz_date}\n"
-            )
-            signed_headers = "host;x-amz-content-sha256;x-amz-date"
-            canonical_request = "\n".join(
-                [
-                    "PUT",
-                    canonical_uri,
-                    "",
-                    canonical_headers,
-                    signed_headers,
-                    payload_hash,
-                ]
-            )
-            credential_scope = f"{date_stamp}/{self.region}/s3/aws4_request"
-            string_to_sign = "\n".join(
-                [
-                    "AWS4-HMAC-SHA256",
-                    amz_date,
-                    credential_scope,
-                    hashlib.sha256(canonical_request.encode("utf-8")).hexdigest(),
-                ]
-            )
-            signature = hmac.new(
-                self._signing_key(date_stamp),
-                string_to_sign.encode("utf-8"),
-                hashlib.sha256,
-            ).hexdigest()
-            authorization = (
-                "AWS4-HMAC-SHA256 "
-                f"Credential={self.access_key_id}/{credential_scope}, "
-                f"SignedHeaders={signed_headers}, "
-                f"Signature={signature}"
-            )
-            request = urllib.request.Request(
-                url=f"{self.endpoint_url.rstrip('/')}{canonical_uri}",
-                data=payload,
-                method="PUT",
-                headers={
-                    "Authorization": authorization,
-                    "Host": host,
-                    "x-amz-content-sha256": payload_hash,
-                    "x-amz-date": amz_date,
-                },
-            )
-            with urllib.request.urlopen(request, timeout=60):
-                return
-
-        def _signing_key(self, date_stamp: str) -> bytes:
-            """Return the derived AWS SigV4 signing key for one ``YYYYMMDD`` request date."""
-
-            key_date = hmac.new(
-                ("AWS4" + self.secret_access_key).encode("utf-8"),
-                date_stamp.encode("utf-8"),
-                hashlib.sha256,
-            ).digest()
-            key_region = hmac.new(key_date, self.region.encode("utf-8"), hashlib.sha256).digest()
-            key_service = hmac.new(key_region, b"s3", hashlib.sha256).digest()
-            return hmac.new(key_service, b"aws4_request", hashlib.sha256).digest()
 
 
     def selector_from_match_labels(payload: dict[str, Any]) -> str:
@@ -784,15 +997,7 @@ data:
             else Path(tempfile.mkdtemp(prefix="ihv-k8s-failure-logs."))
         )
         timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-        bucket = os.environ.get("LOG_S3_BUCKET", "ihv-cenic")
-        prefix = os.environ.get("LOG_S3_PREFIX", "_logs")
-        endpoint_url = (
-            os.environ.get("LOG_S3_ENDPOINT_URL")
-            or os.environ.get("S3_ENDPOINT_URL")
-            or DEFAULT_ENDPOINT
-        )
-        access_key_id = os.environ.get("AWS_ACCESS_KEY_ID", "")
-        secret_access_key = os.environ.get("AWS_SECRET_ACCESS_KEY", "")
+        upload_settings = FailureLogUploadSettings.from_environment()
         write_text(
             bundle_dir / "metadata.env",
             "\n".join(
@@ -802,8 +1007,8 @@ data:
                     f"namespace={args.namespace}",
                     f"reason={args.reason}",
                     f"timestamp={timestamp}",
-                    f"bucket={bucket}",
-                    f"prefix={prefix}",
+                    f"bucket={upload_settings.bucket}",
+                    f"prefix={upload_settings.prefix}",
                 ]
             )
             + "\n",
@@ -837,24 +1042,13 @@ data:
                 args.tail,
             )
 
-        if not access_key_id or not secret_access_key:
-            raise SystemExit("Missing AWS_ACCESS_KEY_ID or AWS_SECRET_ACCESS_KEY for S3 upload")
-
-        uploader = S3Uploader(
-            endpoint_url=endpoint_url,
-            bucket=bucket,
-            access_key_id=access_key_id,
-            secret_access_key=secret_access_key,
-            region=os.environ.get("AWS_DEFAULT_REGION", "us-east-1"),
-        )
-        object_prefix = "/".join(
-            [
-                prefix.strip("/"),
-                slugify_path_component(args.resource_type),
-                slugify_path_component(args.namespace),
-                slugify_path_component(args.resource_name),
-                timestamp,
-            ]
+        upload_settings.require_credentials()
+        uploader = upload_settings.uploader()
+        object_prefix = upload_settings.object_prefix(
+            args.resource_type,
+            args.namespace,
+            args.resource_name,
+            timestamp,
         )
         uploader.upload_directory(bundle_dir, object_prefix)
         return 0
@@ -1155,6 +1349,9 @@ data:
 
     HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
+    # shellcheck source=./failure_logging_path_common.sh
+    source "${HERE}/failure_logging_path_common.sh"
+
     if [[ -f "${HERE}/job_failure_logging_common.sh" ]]; then
         # shellcheck source=/dev/null
         source "${HERE}/job_failure_logging_common.sh"
@@ -1187,30 +1384,15 @@ data:
     fi
 
     echo "Wrapped command failed with exit code ${exit_code}" >&2
+    failure_reason="$(failure_log_wrapped_command_reason "${exit_code}")"
 
     send_failure_alert() {
-        if [[ "${SEND_FAILURE_ALERTS:-1}" == "0" ]]; then
-            return 0
-        fi
-        if [[ ! -f "${failure_alert_helper}" ]]; then
-            echo "WARNING: failure-alert helper not found: ${failure_alert_helper}" >&2
-            return 0
-        fi
-        local python_bin
-        if command -v python3 >/dev/null 2>&1; then
-            python_bin="python3"
-        elif command -v python >/dev/null 2>&1; then
-            python_bin="python"
-        else
-            echo "WARNING: Python runtime not found; skipping SMTP failure alert" >&2
-            return 0
-        fi
-        "${python_bin}" "${failure_alert_helper}" \
+        failure_log_send_wrapped_command_alert_if_enabled \
+            "${failure_alert_helper}" \
             "${resource_type}" \
             "${resource_name}" \
             "${namespace}" \
-            --reason "wrapped command failed with exit code ${exit_code}" \
-            --exit-code "${exit_code}" || true
+            "${exit_code}"
     }
 
     if [[ "${persist_logs}" == "0" ]]; then
@@ -1229,7 +1411,7 @@ data:
         "${resource_type}" \
         "${resource_name}" \
         "${namespace}" \
-        --reason "wrapped command failed with exit code ${exit_code}" \
+        --reason "${failure_reason}" \
         --tail "${persist_log_tail}" || true
 
     send_failure_alert
@@ -1238,7 +1420,13 @@ data:
 
   run_with_python_failure_logging.py: |
     #!/usr/bin/env python3
-    """Run a child command and persist failure logs plus optional SMTP alerts."""
+    """Run a child command with Python-native failure logging.
+
+    The wrapper is used by lightweight Python images that do not carry ``kubectl`` or the AWS CLI.
+    It mirrors child stdout/stderr into a temporary bundle, delegates Kubernetes API capture to
+    ``persist_k8s_failure_logs.py`` after nonzero exits, and invokes the shared SMTP alert helper
+    when alert configuration is available.
+    """
 
     from __future__ import annotations
 
@@ -1248,6 +1436,7 @@ data:
     import sys
     import tempfile
     import threading
+    from dataclasses import dataclass
     from pathlib import Path
     from typing import TextIO
 
@@ -1257,6 +1446,8 @@ data:
 
 
     def _usage() -> None:
+        """Print the command-line usage error to stderr."""
+
         print(
             "Usage: run_with_python_failure_logging.py -- <command> [args...]",
             file=sys.stderr,
@@ -1264,6 +1455,14 @@ data:
 
 
     def _relay_stream(source: TextIO, mirror: TextIO, output_path: Path) -> None:
+        """Mirror a child process stream to the console and bundle log file.
+
+        Args:
+            source: Text stream from the child process.
+            mirror: Parent stdout or stderr stream to preserve live logs.
+            output_path: Bundle log path that receives the same stream content.
+        """
+
         with output_path.open("w", encoding="utf-8") as handle:
             for chunk in iter(source.readline, ""):
                 mirror.write(chunk)
@@ -1272,27 +1471,72 @@ data:
                 handle.flush()
 
 
-    def _resolve_target() -> tuple[str, str, str]:
-        namespace = (
-            os.environ.get("POD_NAMESPACE")
-            or os.environ.get("NAMESPACE")
-            or os.environ.get("K8S_NAMESPACE")
-            or "ihv-cenic"
-        )
-        resource_type = os.environ.get("RESOURCE_TYPE") or "pod"
-        resource_name = os.environ.get("RESOURCE_NAME") or os.environ.get("POD_NAME") or "unknown"
-        return resource_type, resource_name, namespace
+    def _wrapped_command_reason(exit_code: int) -> str:
+        """Return the standard reason string shared by failure-log helpers."""
+
+        return f"wrapped command failed with exit code {exit_code}"
 
 
-    def _write_bundle_metadata(bundle_dir: Path, argv: list[str], exit_code: int) -> None:
-        resource_type, resource_name, namespace = _resolve_target()
+    @dataclass(frozen=True)
+    class FailureLogTarget:
+        """Resolved Kubernetes target for one wrapped command failure.
+
+        Attributes:
+            resource_type: Kubernetes resource kind to capture.
+            resource_name: Resource name or pod name to capture.
+            namespace: Kubernetes namespace that owns the resource.
+        """
+
+        resource_type: str
+        resource_name: str
+        namespace: str
+
+        @classmethod
+        def from_environment(cls) -> "FailureLogTarget":
+            """Resolve the capture target from wrapper environment variables.
+
+            Returns:
+                Target using explicit ``RESOURCE_*`` overrides first, then pod identity and the
+                repo namespace default.
+            """
+
+            namespace = (
+                os.environ.get("POD_NAMESPACE")
+                or os.environ.get("NAMESPACE")
+                or os.environ.get("K8S_NAMESPACE")
+                or "ihv-cenic"
+            )
+            return cls(
+                resource_type=os.environ.get("RESOURCE_TYPE") or "pod",
+                resource_name=os.environ.get("RESOURCE_NAME")
+                or os.environ.get("POD_NAME")
+                or "unknown",
+                namespace=namespace,
+            )
+
+
+    def _write_bundle_metadata(
+        bundle_dir: Path,
+        argv: list[str],
+        exit_code: int,
+        target: FailureLogTarget,
+    ) -> None:
+        """Write metadata describing the wrapped command into the temporary bundle.
+
+        Args:
+            bundle_dir: Temporary bundle directory.
+            argv: Child command arguments.
+            exit_code: Child command exit status.
+            target: Resolved Kubernetes capture target.
+        """
+
         metadata_path = bundle_dir / "wrapped-command.env"
         metadata_path.write_text(
             "\n".join(
                 [
-                    f"namespace={namespace}",
-                    f"resource_type={resource_type}",
-                    f"resource_name={resource_name}",
+                    f"namespace={target.namespace}",
+                    f"resource_type={target.resource_type}",
+                    f"resource_name={target.resource_name}",
                     f"exit_code={exit_code}",
                     f"command={' '.join(argv)}",
                 ]
@@ -1302,7 +1546,19 @@ data:
         )
 
 
-    def _persist_failure_logs(bundle_dir: Path, exit_code: int) -> None:
+    def _persist_failure_logs(
+        bundle_dir: Path,
+        exit_code: int,
+        target: FailureLogTarget,
+    ) -> None:
+        """Invoke the Python-native Kubernetes capture helper after a failure.
+
+        Args:
+            bundle_dir: Temporary bundle directory containing command stdout/stderr.
+            exit_code: Child command exit status.
+            target: Resolved Kubernetes capture target.
+        """
+
         if os.environ.get("PERSIST_FAILURE_LOGS", "1") == "0":
             return
 
@@ -1311,17 +1567,16 @@ data:
             print(f"WARNING: failure-log helper not found: {helper_path}", file=sys.stderr)
             return
 
-        resource_type, resource_name, namespace = _resolve_target()
         persist_log_tail = os.environ.get("PERSIST_LOG_TAIL", "2000")
         subprocess.run(
             [
                 sys.executable,
                 str(helper_path),
-                resource_type,
-                resource_name,
-                namespace,
+                target.resource_type,
+                target.resource_name,
+                target.namespace,
                 "--reason",
-                f"wrapped command failed with exit code {exit_code}",
+                _wrapped_command_reason(exit_code),
                 "--tail",
                 persist_log_tail,
                 "--include-dir",
@@ -1331,8 +1586,18 @@ data:
         )
 
 
-    def _send_failure_alert(bundle_dir: Path, exit_code: int) -> None:
-        """Invoke the shared SMTP alert helper for one failed wrapped command."""
+    def _send_failure_alert(
+        bundle_dir: Path,
+        exit_code: int,
+        target: FailureLogTarget,
+    ) -> None:
+        """Invoke the shared SMTP alert helper for one failed wrapped command.
+
+        Args:
+            bundle_dir: Temporary bundle directory containing ``stderr.log``.
+            exit_code: Child command exit status.
+            target: Resolved Kubernetes capture target.
+        """
 
         if os.environ.get("SEND_FAILURE_ALERTS", "1") == "0":
             return
@@ -1342,16 +1607,15 @@ data:
             print(f"WARNING: failure-alert helper not found: {helper_path}", file=sys.stderr)
             return
 
-        resource_type, resource_name, namespace = _resolve_target()
         subprocess.run(
             [
                 sys.executable,
                 str(helper_path),
-                resource_type,
-                resource_name,
-                namespace,
+                target.resource_type,
+                target.resource_name,
+                target.namespace,
                 "--reason",
-                f"wrapped command failed with exit code {exit_code}",
+                _wrapped_command_reason(exit_code),
                 "--exit-code",
                 str(exit_code),
                 "--details-file",
@@ -1362,6 +1626,15 @@ data:
 
 
     def main(argv: list[str] | None = None) -> int:
+        """Run the wrapped command and persist diagnostics on failure.
+
+        Args:
+            argv: Optional argument vector. Defaults to ``sys.argv[1:]``.
+
+        Returns:
+            The wrapped command's exit code, or ``2`` for wrapper usage errors.
+        """
+
         args = list(sys.argv[1:] if argv is None else argv)
         if not args or "--" not in args:
             _usage()
@@ -1405,10 +1678,11 @@ data:
         stderr_thread.join()
 
         try:
-            _write_bundle_metadata(bundle_dir, command, exit_code)
+            target = FailureLogTarget.from_environment()
+            _write_bundle_metadata(bundle_dir, command, exit_code, target)
             if exit_code != 0:
-                _persist_failure_logs(bundle_dir, exit_code)
-                _send_failure_alert(bundle_dir, exit_code)
+                _persist_failure_logs(bundle_dir, exit_code, target)
+                _send_failure_alert(bundle_dir, exit_code, target)
         finally:
             shutil.rmtree(bundle_dir, ignore_errors=True)
 
@@ -1479,34 +1753,18 @@ data:
     no_check_bucket = true
     EOF
 
-    	remote_path="failurelogs:${bucket}/${prefix}/${resource_type_slug}/${namespace_slug}/${resource_name_slug}/${timestamp}"
+        remote_path="failurelogs:${bucket}/${object_prefix}"
     	rclone copy "${bundle_dir}" "${remote_path}" --config "${config_path}" >/dev/null
     }
 
     send_failure_alert() {
-        if [ "${SEND_FAILURE_ALERTS:-1}" = "0" ]; then
-            return 0
-        fi
-        alert_helper="${FAILURE_ALERT_HELPER:-${script_dir}/send_k8s_failure_alert.py}"
-        if [ ! -f "${alert_helper}" ]; then
-            echo "WARNING: failure-alert helper not found: ${alert_helper}" >&2
-            return 0
-        fi
-        if command -v python3 >/dev/null 2>&1; then
-            python_bin="python3"
-        elif command -v python >/dev/null 2>&1; then
-            python_bin="python"
-        else
-            echo "WARNING: Python runtime not found; skipping SMTP failure alert" >&2
-            return 0
-        fi
-        "${python_bin}" "${alert_helper}" \
+        failure_log_send_wrapped_command_alert_if_enabled \
+            "${failure_alert_helper}" \
             "${resource_type}" \
             "${resource_name}" \
             "${namespace}" \
-            --reason "wrapped command failed with exit code ${exit_code}" \
-            --exit-code "${exit_code}" \
-            --details-file "${bundle_dir}/stderr.log" || true
+            "${exit_code}" \
+            "${bundle_dir}/stderr.log"
     }
 
     # shellcheck disable=SC2329 # Called indirectly by the TERM/INT traps below.
@@ -1558,12 +1816,11 @@ data:
     namespace="${POD_NAMESPACE:-${NAMESPACE:-${K8S_NAMESPACE:-ihv-cenic}}}"
     resource_type="${RESOURCE_TYPE:-job}"
     resource_name="${RESOURCE_NAME:-${POD_NAME:-unknown}}"
+    failure_alert_helper="${FAILURE_ALERT_HELPER:-${script_dir}/send_k8s_failure_alert.py}"
     bucket="${LOG_S3_BUCKET:-ihv-cenic}"
-    prefix="$(printf '%s' "${LOG_S3_PREFIX:-_logs}" | sed 's#^/*##; s#/*$##')"
+    prefix="$(failure_log_normalize_prefix "${LOG_S3_PREFIX:-_logs}")"
     timestamp="$(date -u +%Y%m%dT%H%M%SZ)"
-    resource_type_slug="$(failure_log_slugify_path_component "${resource_type}")"
-    namespace_slug="$(failure_log_slugify_path_component "${namespace}")"
-    resource_name_slug="$(failure_log_slugify_path_component "${resource_name}")"
+    object_prefix="$(failure_log_object_prefix "${prefix}" "${resource_type}" "${namespace}" "${resource_name}" "${timestamp}")"
     bundle_parent="${LOG_CAPTURE_DIR:-${TMPDIR:-/tmp}}"
     bundle_dir="$(mktemp -d "${bundle_parent%/}/ihv-rclone-failure.XXXXXX")"
     exit_code=0

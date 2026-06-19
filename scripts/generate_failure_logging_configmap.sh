@@ -42,6 +42,7 @@ done
 scripts=(
     "${REPO_ROOT}/scripts/failure_logging_path_common.sh"
     "${REPO_ROOT}/scripts/persist_k8s_failure_logs.sh"
+    "${REPO_ROOT}/scripts/failure_log_upload.py"
     "${REPO_ROOT}/scripts/persist_k8s_failure_logs.py"
     "${REPO_ROOT}/scripts/send_k8s_failure_alert.py"
     "${REPO_ROOT}/scripts/job_failure_logging_common.sh"

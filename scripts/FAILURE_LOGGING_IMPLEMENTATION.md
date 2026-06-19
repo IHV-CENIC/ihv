@@ -3,9 +3,11 @@
 ## Summary
 
 Implemented a comprehensive failure logging infrastructure for Kubernetes CronJobs and Jobs
-that automatically captures diagnostic information (kubectl describe, kubectl logs) when jobs
-fail, uploads it to S3 with a structured naming convention, and can send SMTP alerts when the
-optional alert Secret is mounted.
+that automatically captures diagnostic information when jobs fail, uploads it to S3 with a
+structured naming convention, and can send SMTP alerts when the optional alert Secret is
+mounted. The checked-in wrappers are split by image family so Bash/kubectl, Python-only, and
+rclone-based jobs each use the smallest runtime surface that can capture and upload
+diagnostics.
 
 ## Components Created
 
@@ -27,15 +29,26 @@ A reusable wrapper script that:
 /scripts/wrap_k8s_job_with_logging.sh sh -lc 'your-command-here'
 ```
 
+Python-only jobs use `scripts/run_with_python_failure_logging.py` with
+`scripts/persist_k8s_failure_logs.py` and `scripts/failure_log_upload.py`, which capture
+through the Kubernetes API and upload with direct path-style SigV4 requests. Rclone/sync jobs
+use `scripts/run_with_rclone_failure_logging.sh`, which mirrors command output and uploads with
+the container's existing `rclone` binary. All wrapper families share the same failure reason,
+object-prefix slug rules, and optional SMTP alert helper.
+
 ### 2. ConfigMap Generator: `scripts/generate_failure_logging_configmap.sh`
 
 Generates and optionally applies the `k8s-failure-logging-scripts` ConfigMap containing:
 
 - `failure_logging_path_common.sh` - Shared failure-log path helper functions
 - `persist_k8s_failure_logs.sh` - Main script for capturing and uploading failure diagnostics
+- `failure_log_upload.py` - Python-native S3 settings, object-prefix, and SigV4 upload helper
+- `persist_k8s_failure_logs.py` - Python-native Kubernetes API capture helper
 - `send_k8s_failure_alert.py` - Shared SMTP alert sender for wrapped failures
 - `job_failure_logging_common.sh` - Shared helper functions
 - `wrap_k8s_job_with_logging.sh` - Wrapper entrypoint used directly by CronJobs
+- `run_with_python_failure_logging.py` - Wrapper entrypoint for Python-only jobs
+- `run_with_rclone_failure_logging.sh` - Wrapper entrypoint for rclone/sync jobs
 
 **Usage:**
 
@@ -174,7 +187,8 @@ aws --endpoint-url https://s3-west.nrp-nautilus.io s3 ls s3://ihv-cenic/_logs/
 
 ## Future Enhancements
 
-- Add alerting integration (Slack, email) when failures are logged
+- Add a non-email alert channel, such as Slack or a dashboard webhook, alongside existing SMTP
+  alerts
 - Implement log retention policy (automatic cleanup of old logs)
 - Add metrics collection for failure rates
 - Create dashboard for viewing failure log metadata
