@@ -1,6 +1,26 @@
 # Changelog
 
+## 2026-06-19
+
+- Moved the current-pod owner lookup `kubectl` fake into the shared failure-log kubectl test
+  support module.
+
+- Centralized wrapped-command failure-log helper argv expectations across Python and shell
+  wrapper tests.
+
+- Split persisted failure-log `kubectl` fakes out of the fake S3 harness support module.
+
+- Centralized persisted failure-log bundle content and reported-S3-URI assertions in the fake
+  S3 test harness.
+
+- Replaced the wide controller failure-log fake helper signature with a typed scenario config.
+
+- Consolidated controller `kubectl` fakes for S3 failure-log persistence regression tests.
+
 ## 2026-06-18
+
+- Split fake S3 failure-log persistence helpers out of the generic failure-logging command test
+  support module.
 
 - Removed leftover manual `PATH` wiring from the Kubernetes wrapper failure-logging tests.
 

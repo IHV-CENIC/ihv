@@ -9,8 +9,9 @@ from failure_logging_test_support import (
     setup_shell_arg_logger_harness,
     setup_wrapped_command_alert_harness,
     wrapped_command_failure_alert_args,
+    wrapped_command_failure_log_shell_args,
 )
-from shell_script_test_support import write_executable
+from failure_log_kubectl_test_support import write_current_pod_job_lookup_kubectl_fake
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -45,8 +46,12 @@ def test_wrap_k8s_job_with_logging_targets_explicit_workload(tmp_path: Path) -> 
 
     assert proc.returncode == 7
     assert helper_harness.recorded_args() == [
-        "statefulset demo-sts demo-ns "
-        "--reason wrapped command failed with exit code 7 --tail 2000"
+        wrapped_command_failure_log_shell_args(
+            "statefulset",
+            "demo-sts",
+            "demo-ns",
+            7,
+        )
     ]
     assert alert_harness.recorded_args() == wrapped_command_failure_alert_args(
         "statefulset",
@@ -70,19 +75,7 @@ def test_wrap_k8s_job_with_logging_uses_current_job_when_available(
         prepend_executable_dir_to_path=True,
     )
 
-    write_executable(
-        fake_bin / "kubectl",
-        "#!/usr/bin/env python3\n"
-        "import sys\n"
-        "args = sys.argv[1:]\n"
-        "if args[:2] == ['-n', 'demo-ns']:\n"
-        "    args = args[2:]\n"
-        "if args[:3] == ['get', 'pod/demo-pod', '-o']:\n"
-        "    print('demo-job')\n"
-        "    raise SystemExit(0)\n"
-        "print(f'unhandled kubectl args: {args}', file=sys.stderr)\n"
-        "raise SystemExit(1)\n",
-    )
+    write_current_pod_job_lookup_kubectl_fake(fake_bin / "kubectl")
 
     env = helper_harness.env_with(
         K8S_NAMESPACE="demo-ns",
@@ -100,7 +93,7 @@ def test_wrap_k8s_job_with_logging_uses_current_job_when_available(
 
     assert proc.returncode == 9
     assert helper_harness.recorded_args() == [
-        "job demo-job demo-ns --reason wrapped command failed with exit code 9 --tail 2000"
+        wrapped_command_failure_log_shell_args("job", "demo-job", "demo-ns", 9)
     ]
 
 
@@ -133,5 +126,5 @@ def test_wrap_k8s_job_with_logging_ignores_removed_job_name_alias(
 
     assert proc.returncode == 5
     assert helper_harness.recorded_args() == [
-        "pod demo-pod demo-ns --reason wrapped command failed with exit code 5 --tail 2000"
+        wrapped_command_failure_log_shell_args("pod", "demo-pod", "demo-ns", 5)
     ]

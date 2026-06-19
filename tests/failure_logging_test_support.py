@@ -50,6 +50,61 @@ def wrapped_command_failure_alert_args(
     ]
 
 
+def wrapped_command_failure_log_args(
+    resource_type: str,
+    resource_name: str,
+    namespace: str,
+    exit_code: int,
+) -> list[str]:
+    """Return the standard persistence helper argv for a failed wrapped command.
+
+    Args:
+        resource_type: Kubernetes resource type passed to the log persistence helper.
+        resource_name: Kubernetes resource name passed to the log persistence helper.
+        namespace: Kubernetes namespace passed to the log persistence helper.
+        exit_code: Wrapped command exit status included in the failure reason.
+
+    Returns:
+        Persistence helper arguments through ``--tail`` in stable order.
+    """
+    return [
+        resource_type,
+        resource_name,
+        namespace,
+        "--reason",
+        f"wrapped command failed with exit code {exit_code}",
+        "--tail",
+        "2000",
+    ]
+
+
+def wrapped_command_failure_log_shell_args(
+    resource_type: str,
+    resource_name: str,
+    namespace: str,
+    exit_code: int,
+) -> str:
+    """Return shell-logger text for standard wrapped-command persistence helper argv.
+
+    Args:
+        resource_type: Kubernetes resource type passed to the log persistence helper.
+        resource_name: Kubernetes resource name passed to the log persistence helper.
+        namespace: Kubernetes namespace passed to the log persistence helper.
+        exit_code: Wrapped command exit status included in the failure reason.
+
+    Returns:
+        Single line recorded by the shell argv logger.
+    """
+    return " ".join(
+        wrapped_command_failure_log_args(
+            resource_type,
+            resource_name,
+            namespace,
+            exit_code,
+        )
+    )
+
+
 def write_python_arg_logger_executable(
     path: Path,
     log_env_var: str,
@@ -245,252 +300,4 @@ def setup_wrapped_command_alert_harness(
         executable=harness.executable,
         log=harness.log,
         env=harness.env_with(FAILURE_ALERT_HELPER=harness.executable),
-    )
-
-
-def write_fake_aws_recursive_s3_cp(path: Path) -> None:
-    """Write an AWS CLI fake that mirrors recursive S3 uploads under ``FAKE_S3_ROOT``.
-
-    Args:
-        path: Destination executable path for the fake ``aws`` command.
-    """
-    write_executable(
-        path,
-        textwrap.dedent(
-            """\
-            #!/usr/bin/env python3
-            import os
-            import shutil
-            import sys
-            from pathlib import Path
-
-            args = sys.argv[1:]
-            if args[:1] == ["--endpoint-url"]:
-                args = args[2:]
-            if args[:3] != ["s3", "cp", "--recursive"]:
-                print(f"unhandled aws args: {args}", file=sys.stderr)
-                raise SystemExit(1)
-
-            src = Path(args[3])
-            dest = args[4]
-            if not dest.startswith("s3://"):
-                print(f"unexpected destination: {dest}", file=sys.stderr)
-                raise SystemExit(1)
-
-            bucket_and_key = dest[5:].rstrip("/")
-            bucket, key = bucket_and_key.split("/", 1)
-            target = Path(os.environ["FAKE_S3_ROOT"]) / bucket / key
-            target.mkdir(parents=True, exist_ok=True)
-
-            for entry in src.rglob("*"):
-                rel = entry.relative_to(src)
-                out = target / rel
-                if entry.is_dir():
-                    out.mkdir(parents=True, exist_ok=True)
-                else:
-                    out.parent.mkdir(parents=True, exist_ok=True)
-                    shutil.copy2(entry, out)
-            raise SystemExit(0)
-            """
-        ),
-    )
-
-
-@dataclass(frozen=True)
-class FakeS3FailureLogHarness:
-    """Fake S3 upload harness for failure-log persistence tests.
-
-    Attributes:
-        fake_bin: Directory prepended to ``PATH`` for command doubles.
-        fake_s3_root: Local root where fake recursive S3 uploads are mirrored.
-        env: Environment with fake S3 credentials, endpoint, bucket, prefix, and ``PATH``.
-    """
-
-    fake_bin: Path
-    fake_s3_root: Path
-    env: dict[str, str]
-
-    def persisted_log_root(
-        self,
-        resource_kind: str,
-        namespace: str,
-        resource_name: str,
-    ) -> Path:
-        """Return the fake S3 prefix where one resource's failure logs are persisted.
-
-        Args:
-            resource_kind: Kubernetes resource type segment in the fake S3 prefix.
-            namespace: Kubernetes namespace segment in the fake S3 prefix.
-            resource_name: Resource name segment in the fake S3 prefix.
-
-        Returns:
-            Directory path that represents the resource's fake S3 prefix.
-        """
-        return (
-            self.fake_s3_root
-            / self.env["LOG_S3_BUCKET"]
-            / self.env["LOG_S3_PREFIX"]
-            / resource_kind
-            / namespace
-            / resource_name
-        )
-
-    def single_persisted_bundle(
-        self,
-        resource_kind: str,
-        namespace: str,
-        resource_name: str,
-    ) -> Path:
-        """Return the only persisted bundle for one resource.
-
-        Args:
-            resource_kind: Kubernetes resource type segment in the fake S3 prefix.
-            namespace: Kubernetes namespace segment in the fake S3 prefix.
-            resource_name: Resource name segment in the fake S3 prefix.
-
-        Returns:
-            The single timestamped bundle directory below the resource prefix.
-
-        Raises:
-            AssertionError: If the test wrote zero or multiple bundles.
-        """
-        persisted_root = self.persisted_log_root(resource_kind, namespace, resource_name)
-        bundles = list(persisted_root.iterdir())
-        assert len(bundles) == 1
-        return bundles[0]
-
-
-def setup_fake_s3_failure_log_harness(
-    tmp_path: Path,
-    *,
-    base_env: Mapping[str, str] | None = None,
-) -> FakeS3FailureLogHarness:
-    """Stage fake S3 upload commands and environment for failure-log shell tests.
-
-    Args:
-        tmp_path: Pytest temporary directory used for command doubles and fake S3 output.
-        base_env: Optional starting environment. Defaults to the current process environment.
-
-    Returns:
-        Harness with fake command path, fake S3 root, and environment variables.
-    """
-    fake_bin = tmp_path / "bin"
-    fake_bin.mkdir()
-    fake_s3_root = tmp_path / "fake-s3"
-    fake_s3_root.mkdir()
-    write_fake_aws_recursive_s3_cp(fake_bin / "aws")
-
-    env = dict(os.environ if base_env is None else base_env)
-    env.update(
-        {
-            "FAKE_S3_ROOT": str(fake_s3_root),
-            "LOG_S3_BUCKET": "ihv-cenic",
-            "LOG_S3_PREFIX": "_logs",
-            "LOG_S3_ENDPOINT_URL": "https://s3.example.invalid",
-            "PATH": f"{fake_bin}:{env.get('PATH', '')}",
-        }
-    )
-    return FakeS3FailureLogHarness(fake_bin=fake_bin, fake_s3_root=fake_s3_root, env=env)
-
-
-def write_job_failure_log_kubectl_fake(
-    path: Path,
-    *,
-    namespace: str = "demo-ns",
-    job_name: str = "demo-job",
-    pod_name: str = "demo-pod",
-    pod_status: str = "Running",
-    job_failed: bool = False,
-    wait_fails: bool = False,
-) -> None:
-    """Write a ``kubectl`` fake for job failure-log persistence tests.
-
-    The fake handles the command shapes used by ``check_job.sh``, ``wait_job.sh``, and
-    ``persist_k8s_failure_logs.sh``: job status lookup, waits, pod listing, job/pod
-    describe output, and current/previous logs.
-
-    Args:
-        path: Destination executable path.
-        namespace: Namespace accepted after ``kubectl -n``.
-        job_name: Job name returned and inspected by the fake.
-        pod_name: Pod name returned by selector queries.
-        pod_status: Status shown in ``kubectl get pods`` output.
-        job_failed: Whether job status JSONPath queries report a failed job.
-        wait_fails: Whether ``kubectl wait`` exits nonzero.
-    """
-    write_executable(
-        path,
-        textwrap.dedent(
-            f"""\
-            #!/usr/bin/env python3
-            import sys
-
-            NAMESPACE = {namespace!r}
-            JOB_NAME = {job_name!r}
-            POD_NAME = {pod_name!r}
-            POD_STATUS = {pod_status!r}
-            JOB_FAILED = {job_failed!r}
-            WAIT_FAILS = {wait_fails!r}
-
-            args = sys.argv[1:]
-            if args[:2] == ["-n", NAMESPACE]:
-                args = args[2:]
-
-            job_resource = "job/" + JOB_NAME
-            pod_resource = "pod/" + POD_NAME
-            job_selector = "job-name=" + JOB_NAME
-
-            if args and args[0] == "wait":
-                if WAIT_FAILS:
-                    print("timed out waiting for job", file=sys.stderr)
-                    raise SystemExit(1)
-                raise SystemExit(0)
-
-            if args[:1] == ["get"] and args[1:2] == [job_resource] and "-o" not in args:
-                raise SystemExit(0)
-
-            if args[:3] == ["get", job_resource, "-o"]:
-                expr = args[3]
-                if expr == "jsonpath={{.status.succeeded}}":
-                    print("0" if JOB_FAILED else "1")
-                elif expr == "jsonpath={{.status.failed}}":
-                    print("1" if JOB_FAILED else "0")
-                elif expr == "jsonpath={{.status.active}}":
-                    print("0")
-                else:
-                    print("unhandled jsonpath: " + expr, file=sys.stderr)
-                    raise SystemExit(1)
-                raise SystemExit(0)
-
-            if args[:2] == ["describe", job_resource]:
-                print("job describe output")
-                raise SystemExit(0)
-
-            if args[:4] == ["get", "pods", "-l", job_selector]:
-                if any(part.startswith("jsonpath=") for part in args):
-                    print(POD_NAME)
-                else:
-                    print("NAME STATUS")
-                    print(POD_NAME + " " + POD_STATUS)
-                raise SystemExit(0)
-
-            if args[:3] == ["logs", "-l", job_selector]:
-                print("job logs output")
-                raise SystemExit(0)
-
-            if args[:2] == ["describe", pod_resource]:
-                print("pod describe output")
-                raise SystemExit(0)
-
-            if args[:2] == ["logs", pod_resource]:
-                if "--previous" in args:
-                    print("previous pod logs output")
-                else:
-                    print("pod logs output")
-                raise SystemExit(0)
-
-            print("unhandled kubectl args: " + repr(args), file=sys.stderr)
-            raise SystemExit(1)
-            """
-        ),
     )

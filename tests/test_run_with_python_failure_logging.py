@@ -10,6 +10,7 @@ from failure_logging_test_support import (
     setup_python_arg_logger_harness,
     setup_wrapped_command_alert_harness,
     wrapped_command_failure_alert_args,
+    wrapped_command_failure_log_args,
 )
 
 
@@ -60,15 +61,12 @@ def test_python_wrapper_persists_bundle_on_failure(tmp_path: Path) -> None:
     assert "demo stdout" in proc.stdout
     assert "demo stderr" in proc.stderr
     helper_lines = helper_harness.recorded_args()
-    assert helper_lines[:7] == [
+    assert helper_lines[:7] == wrapped_command_failure_log_args(
         "statefulset",
         "demo-sts",
         "demo-ns",
-        "--reason",
-        "wrapped command failed with exit code 7",
-        "--tail",
-        "2000",
-    ]
+        7,
+    )
     assert helper_lines[7] == "--include-dir"
     assert helper_lines[8]
     alert_lines = alert_harness.recorded_args()

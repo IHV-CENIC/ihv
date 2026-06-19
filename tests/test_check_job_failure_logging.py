@@ -5,10 +5,8 @@ from __future__ import annotations
 import subprocess
 from pathlib import Path
 
-from failure_logging_test_support import (
-    setup_fake_s3_failure_log_harness,
-    write_job_failure_log_kubectl_fake,
-)
+from failure_log_kubectl_test_support import write_job_failure_log_kubectl_fake
+from failure_log_s3_test_support import setup_fake_s3_failure_log_harness
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -46,13 +44,12 @@ def test_check_job_persists_failure_logs_to_s3(tmp_path: Path) -> None:
 
     assert proc.returncode == 2
     bundle_dir = harness.single_persisted_bundle("job", "demo-ns", "demo-job")
-    assert "job reported failed while waiting" in (bundle_dir / "metadata.txt").read_text(
-        encoding="utf-8"
+    harness.assert_bundle_contains(
+        bundle_dir,
+        {
+            "metadata.txt": "job reported failed while waiting",
+            "job-describe.txt": "job describe output",
+            "pods.txt": "demo-pod Failed",
+        },
     )
-    assert "job describe output" in (bundle_dir / "job-describe.txt").read_text(
-        encoding="utf-8"
-    )
-    assert "demo-pod Failed" in (bundle_dir / "pods.txt").read_text(encoding="utf-8")
-    assert (
-        "Persisted failure logs to s3://ihv-cenic/_logs/job/demo-ns/demo-job/" in proc.stderr
-    )
+    harness.assert_persisted_uri_reported(proc.stderr, "job", "demo-ns", "demo-job")
