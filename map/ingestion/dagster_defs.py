@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from map.ingestion.dagster_asset_payloads import (
+    report_stage_output,
     sorted_metadata_report_output,
     sorted_registration_summary,
     unsorted_intake_report_output,
@@ -78,6 +79,23 @@ if asset is not None:
 
     UNSORTED_REVIEW_INTAKE_DEFAULTS = unsorted_review_intake_defaults()
 
+    def _standalone_report_output(
+        path: Any,
+        report: dict[str, Any],
+        preview_markdown: str,
+    ) -> Any:
+        """Return a Dagster output for a standalone file-backed report asset."""
+
+        output = report_stage_output(path, report)
+        return Output(
+            output,
+            metadata={
+                "output_path": MetadataValue.path(str(output["output_path"])),
+                "summary": MetadataValue.json(output["summary"]),
+                "preview": MetadataValue.md(preview_markdown),
+            },
+        )
+
     @asset(
         group_name="standalone_sorted_media",
         description=(
@@ -142,13 +160,10 @@ if asset is not None:
 
         config = {**SORTED_MEDIA_METADATA_REPORT_DEFAULTS, **dict(context.op_config)}
         path, report = sorted_metadata_report_output(config)
-        yield Output(
-            {"output_path": str(path), "summary": report["summary"]},
-            metadata={
-                "output_path": MetadataValue.path(str(path)),
-                "summary": MetadataValue.json(report["summary"]),
-                "preview": MetadataValue.md(sorted_media_metadata_preview(report)),
-            },
+        yield _standalone_report_output(
+            path,
+            report,
+            sorted_media_metadata_preview(report),
         )
 
     @asset(
@@ -182,13 +197,10 @@ if asset is not None:
 
         config = {**UNSORTED_REVIEW_INTAKE_DEFAULTS, **dict(context.op_config)}
         path, report = unsorted_intake_report_output(config)
-        yield Output(
-            {"output_path": str(path), "summary": report["summary"]},
-            metadata={
-                "output_path": MetadataValue.path(str(path)),
-                "summary": MetadataValue.json(report["summary"]),
-                "preview": MetadataValue.md(unsorted_media_intake_preview(report)),
-            },
+        yield _standalone_report_output(
+            path,
+            report,
+            unsorted_media_intake_preview(report),
         )
 
     @asset(

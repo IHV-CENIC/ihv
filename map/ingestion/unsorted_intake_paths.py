@@ -1,0 +1,147 @@
+"""Path grouping and identity helpers for unsorted intake sets."""
+
+from __future__ import annotations
+
+import re
+from pathlib import Path
+from typing import Any, Mapping, Sequence
+
+from map.ingestion.grouping_helpers import latest_timestamp
+from map.ingestion.s3_scanner import SortedMediaObject
+from map.ingestion.unsorted_intake_i360 import i360_group_path
+from map.ingestion.unsorted_intake_metadata import date_from_filename_metadata
+
+REVIEW_BLOCK = "_review"
+UNKNOWN_DATE = "_unknown_date"
+DATE_FOLDER_RE = re.compile(r"^20\d{2}[-_]\d{1,2}[-_]\d{1,2}$")
+DJI_SET_RE = re.compile(r"^DJI_20\d{10}_\d{3}")
+
+
+def group_path(relative_path: str) -> str:
+    """Collapse a relative object path into the grouping key for one capture set."""
+
+    parts = [part for part in Path(relative_path).parts if part not in {"", "."}]
+    if not parts:
+        return ""
+    if len(parts) == 1:
+        return parts[0]
+    source = parts[0].lower()
+    if source == "i360":
+        i360_group = i360_group_path(relative_path)
+        if i360_group is not None:
+            return i360_group
+    if source in {"m3m", "mini"}:
+        for index, part in enumerate(parts[1:], start=1):
+            if DJI_SET_RE.match(part):
+                return "/".join(parts[: index + 1])
+        if "DCIM" in parts:
+            dcim_index = parts.index("DCIM")
+            return "/".join(parts[: min(len(parts), dcim_index + 2)])
+    parent = str(Path(relative_path).parent)
+    return "" if parent == "." else parent
+
+
+def capture_date_for_set(
+    files: Sequence[Mapping[str, Any]],
+    relative_set_path: str,
+    members: list[SortedMediaObject],
+) -> dict[str, str | None]:
+    """Infer the best capture date from path, filename, or S3 timestamps."""
+
+    folder_date = _date_from_path(relative_set_path)
+    if folder_date:
+        return {"capture_date": folder_date, "source": "path"}
+    filename_dates = [
+        date_value
+        for item in files
+        for date_value in [date_from_filename_metadata(item["filename_metadata"])]
+        if item["filename_metadata"].get("date_token") and date_value is not None
+    ]
+    if filename_dates:
+        return {"capture_date": sorted(filename_dates)[0], "source": "filename"}
+    latest = latest_timestamp(members, lambda item: item.last_modified)
+    if latest:
+        return {"capture_date": latest[:10], "source": "s3_last_modified"}
+    return {"capture_date": None, "source": None}
+
+
+def source_from_path(relative_set_path: str) -> str:
+    """Infer the capture source from the leading relative path segment."""
+
+    parts = [part for part in Path(relative_set_path).parts if part not in {"", "."}]
+    if not parts:
+        return "unknown"
+    first = parts[0].lower()
+    if first in {"i360", "m3m", "mini"}:
+        return first
+    return "unknown"
+
+
+def set_name_from_path(relative_set_path: str) -> str:
+    """Return the human-facing set name for a relative set path."""
+
+    name = Path(relative_set_path).name
+    return name or "unknown"
+
+
+def set_id_for_path(
+    source: str,
+    capture_date: str | None,
+    set_name: str,
+    relative_set_path: str,
+) -> str:
+    """Build a stable slug identifier for one unsorted media set."""
+
+    base = "-".join([source or "unknown", capture_date or "unknown-date", set_name])
+    slug = re.sub(r"[^a-z0-9]+", "-", base.lower()).strip("-")
+    if slug:
+        return slug
+    return re.sub(r"[^a-z0-9]+", "-", relative_set_path.lower()).strip("-") or "unsorted-set"
+
+
+def sorting_destination_prefix(
+    sorted_prefix: str,
+    *,
+    block_id: str | None,
+    capture_date: str | None,
+    source: str,
+    set_name: str,
+) -> str:
+    """Build the sanitized destination prefix for one sorting candidate."""
+
+    block_segment = _segment(block_id or REVIEW_BLOCK)
+    date_segment = _segment(capture_date or UNKNOWN_DATE)
+    source_segment = _segment(source)
+    set_segment = _segment(set_name)
+    return (
+        f"{sorted_prefix.strip('/')}/{block_segment}/{date_segment}/"
+        f"{source_segment}/{set_segment}/"
+    )
+
+
+def _date_from_path(relative_set_path: str) -> str | None:
+    """Extract a normalized capture date from a dated path segment."""
+
+    for part in Path(relative_set_path).parts:
+        if DATE_FOLDER_RE.match(part):
+            fields = re.split(r"[-_]", part)
+            return f"{int(fields[0]):04d}-{int(fields[1]):02d}-{int(fields[2]):02d}"
+    return None
+
+
+def _segment(value: str) -> str:
+    """Sanitize one destination path segment for the proposed sorted prefix."""
+
+    clean = re.sub(r"[^\w.-]+", "_", value.strip())
+    clean = clean.strip(".")
+    return clean or "unknown"
+
+
+__all__ = [
+    "capture_date_for_set",
+    "group_path",
+    "set_id_for_path",
+    "set_name_from_path",
+    "sorting_destination_prefix",
+    "source_from_path",
+]

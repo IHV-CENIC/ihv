@@ -84,9 +84,7 @@ def sorted_metadata_report_output(
     """
 
     report = build_sorted_media_metadata_report(_sorted_metadata_options(config))
-    path = Path(str(config["output_path"]))
-    _write_json_report(path, report)
-    return path, report
+    return _write_configured_report(config, "output_path", report)
 
 
 def unsorted_intake_report_output(
@@ -104,9 +102,7 @@ def unsorted_intake_report_output(
     """
 
     report = build_unsorted_media_intake_report(_unsorted_intake_options(config))
-    path = Path(str(config["output_path"]))
-    _write_json_report(path, report)
-    return path, report
+    return _write_configured_report(config, "output_path", report)
 
 
 def spatial_classification_report_output(
@@ -125,14 +121,12 @@ def spatial_classification_report_output(
         The written spatial report path and report payload.
     """
 
-    path = Path(str(config["spatial_report_output_path"]))
     report = build_spatial_classification_report(
         intake_report_path,
         boundary_source=str(config["block_kml_dir"]),
         sorted_prefix=str(config["sorted_prefix"]),
     )
-    _write_json_report(path, report)
-    return path, report
+    return _write_configured_report(config, "spatial_report_output_path", report)
 
 
 def asset_organization_report_output(
@@ -151,13 +145,11 @@ def asset_organization_report_output(
         The written asset-organization report path and report payload.
     """
 
-    path = Path(str(config["asset_organization_output_path"]))
     report = build_asset_organization_report(
         spatial_report_path,
         root=str(config["asset_root"]),
     )
-    _write_json_report(path, report)
-    return path, report
+    return _write_configured_report(config, "asset_organization_output_path", report)
 
 
 def derivative_generation_report_output(
@@ -175,10 +167,8 @@ def derivative_generation_report_output(
         The written derivative-planning report path and report payload.
     """
 
-    path = Path(str(config["derivative_report_output_path"]))
     report = build_derivative_generation_report(organized_report_path)
-    _write_json_report(path, report)
-    return path, report
+    return _write_configured_report(config, "derivative_report_output_path", report)
 
 
 def storage_location_report_output(
@@ -197,10 +187,8 @@ def storage_location_report_output(
         The written storage-location report path and report payload.
     """
 
-    path = Path(str(config["storage_location_report_output_path"]))
     report = build_storage_location_report(derivative_report_path)
-    _write_json_report(path, report)
-    return path, report
+    return _write_configured_report(config, "storage_location_report_output_path", report)
 
 
 def stac_registration_report_output(
@@ -219,15 +207,13 @@ def stac_registration_report_output(
         The written STAC registration report path and report payload.
     """
 
-    path = Path(str(config["stac_registration_report_output_path"]))
     store = catalog_store_from_config(config, str(config["store_root"]))
     report = register_report_stac_items_from_path(
         derivative_report_path,
         store,
         max_sets=_positive_int_or_none(config.get("max_register_sets")),
     )
-    _write_json_report(path, report)
-    return path, report
+    return _write_configured_report(config, "stac_registration_report_output_path", report)
 
 
 def publish_report_output(
@@ -248,7 +234,6 @@ def publish_report_output(
         The written publish report path and report payload.
     """
 
-    path = Path(str(config["publish_report_output_path"]))
     store = catalog_store_from_config(config, str(config["store_root"]))
     report = apply_publish_report(
         registration_report,
@@ -256,8 +241,7 @@ def publish_report_output(
         catalog_only=bool(config.get("catalog_only")),
         report_uri=str(config["stac_registration_report_output_path"]),
     )
-    _write_json_report(path, report)
-    return path, report
+    return _write_configured_report(config, "publish_report_output_path", report)
 
 
 def report_stage_output(path: Path, report: Mapping[str, Any]) -> dict[str, Any]:
@@ -397,6 +381,18 @@ def validation_reports_metadata_summary(summary: Mapping[str, Any]) -> dict[str,
         },
         "review_table": review_table.get("summary", {}),
     }
+
+
+def _write_configured_report(
+    config: Mapping[str, Any],
+    output_path_key: str,
+    report: dict[str, Any],
+) -> tuple[Path, dict[str, Any]]:
+    """Write one report to its configured output path and return the stable pair."""
+
+    path = Path(str(config[output_path_key]))
+    _write_json_report(path, report)
+    return path, report
 
 
 def _write_json_report(path: Path, report: Mapping[str, Any]) -> None:

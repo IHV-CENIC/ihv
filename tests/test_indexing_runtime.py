@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 from types import SimpleNamespace
 
-from ihv import indexing_runtime, qdrant_helpers
+from ihv import indexing_runtime, indexing_upsert, qdrant_helpers
 
 
 def test_indexing_run_request_drives_context_and_loop(
@@ -146,8 +146,8 @@ def test_processed_chunk_upsert_request_builds_result_and_upserts(
         upsert_embedded_chunks,
     )
 
-    result, next_state = indexing_runtime.upsert_processed_chunks(
-        indexing_runtime.ProcessedChunkUpsertRequest(
+    result, next_state = indexing_upsert.upsert_processed_chunks(
+        indexing_upsert.ProcessedChunkUpsertRequest(
             context=context,
             collection="docs",
             chunks=[chunk],

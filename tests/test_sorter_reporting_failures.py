@@ -105,7 +105,8 @@ def test_process_discovered_sets_continues_after_one_failure(
     appended_records: list[dict[str, object]] = []
 
     def fake_process_media_set_for_report(
-        media_set: MediaSet, **kwargs: object
+        media_set: MediaSet,
+        _request: orchestration.SorterSetProcessingRequest,
     ) -> dict[str, object]:
         """Simulate one failing middle set while letting the surrounding sets succeed."""
         processed_sets.append(media_set.set_path.name)
@@ -136,23 +137,25 @@ def test_process_discovered_sets_continues_after_one_failure(
 
     set_reports_result = orchestration.process_discovered_sets(
         discovered_sets,
-        unsorted_root=unsorted_root,
-        report_text_path=report_path,
-        default_date="2026-04-22",
-        max_files_per_set=0,
-        s3ctx=None,
-        block_polygons={},
-        use_exiftool=False,
-        exiftool_cmd="exiftool",
-        sample_every=1,
-        max_points=0,
-        block_bounds=None,
-        folder_density=0,
-        force_sidecar_and_metadata=False,
-        inventory={},
-        media_metadata={},
-        block_order=None,
-        progress=progress,
+        request=orchestration.SorterSetProcessingRequest(
+            unsorted_root=unsorted_root,
+            report_text_path=report_path,
+            default_date="2026-04-22",
+            max_files_per_set=0,
+            s3ctx=None,
+            block_polygons={},
+            use_exiftool=False,
+            exiftool_cmd="exiftool",
+            sample_every=1,
+            max_points=0,
+            block_bounds=None,
+            folder_density=0,
+            force_sidecar_and_metadata=False,
+            inventory={},
+            media_metadata={},
+            block_order=None,
+            progress=progress,
+        ),
     )
 
     assert processed_sets == ["set-1", "set-2", "set-3"]
@@ -216,7 +219,8 @@ def test_process_discovered_sets_reuses_unchanged_previous_record(
     appended_records: list[dict[str, object]] = []
 
     def fake_process_media_set_for_report(
-        media_set: MediaSet, **kwargs: object
+        media_set: MediaSet,
+        _request: orchestration.SorterSetProcessingRequest,
     ) -> dict[str, object]:
         """Record only sets that are actually processed."""
         processed_sets.append(media_set.set_path.name)
@@ -246,23 +250,25 @@ def test_process_discovered_sets_reuses_unchanged_previous_record(
 
     set_reports_result = orchestration.process_discovered_sets(
         [reused_set, fresh_set],
-        unsorted_root=unsorted_root,
-        report_text_path=report_path,
-        default_date="2026-06-10",
-        max_files_per_set=0,
-        s3ctx=None,
-        block_polygons={},
-        use_exiftool=False,
-        exiftool_cmd="exiftool",
-        sample_every=1,
-        max_points=0,
-        block_bounds=None,
-        folder_density=0,
-        force_sidecar_and_metadata=False,
-        inventory=inventory,
-        media_metadata={},
-        block_order=None,
-        progress=progress,
+        request=orchestration.SorterSetProcessingRequest(
+            unsorted_root=unsorted_root,
+            report_text_path=report_path,
+            default_date="2026-06-10",
+            max_files_per_set=0,
+            s3ctx=None,
+            block_polygons={},
+            use_exiftool=False,
+            exiftool_cmd="exiftool",
+            sample_every=1,
+            max_points=0,
+            block_bounds=None,
+            folder_density=0,
+            force_sidecar_and_metadata=False,
+            inventory=inventory,
+            media_metadata={},
+            block_order=None,
+            progress=progress,
+        ),
         previous_report=previous_report,
     )
 

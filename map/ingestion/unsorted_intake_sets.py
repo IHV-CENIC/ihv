@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Iterable, Mapping, Sequence
@@ -19,10 +18,10 @@ from map.ingestion.spatial_geometry import (
 )
 from map.ingestion.s3_inventory import is_ignored_object_name
 from map.ingestion.summary_helpers import sorted_string_counts
+from map.ingestion.unsorted_intake_i360 import annotate_i360_lrv_sidecars
 from map.ingestion.unsorted_intake_metadata import (
     add_embedded_gps_metadata,
     classification as classify_unsorted_files,
-    date_from_filename_metadata,
     embedded_gps_points,
     embedded_gps_summary,
     extractor_outputs_summary,
@@ -32,20 +31,19 @@ from map.ingestion.unsorted_intake_metadata import (
     sidecar_gps_points,
     sidecar_gps_summary,
 )
-
-REVIEW_BLOCK = "_review"
-UNKNOWN_DATE = "_unknown_date"
-DATE_FOLDER_RE = re.compile(r"^20\d{2}[-_]\d{1,2}[-_]\d{1,2}$")
-DJI_SET_RE = re.compile(r"^DJI_20\d{10}_\d{3}")
-I360_CAPTURE_RE = re.compile(
-    r"^(?:VID|LRV)_(?P<date>20\d{6})_(?P<time>\d{6})_\d{2}_(?P<seq>\d{3})"
+from map.ingestion.unsorted_intake_paths import (
+    capture_date_for_set,
+    group_path as _group_path,
+    set_id_for_path,
+    set_name_from_path,
+    sorting_destination_prefix,
+    source_from_path,
 )
 
 __all__ = [
     "SetRecordOptions",
     "build_set_records",
     "build_sorting_candidate",
-    "group_path",
     "is_intake_object",
     "summarize_intake_sets",
 ]
@@ -132,7 +130,7 @@ def _set_record(
         )
         for member in members
     ]
-    _annotate_i360_lrv_sidecars(files)
+    annotate_i360_lrv_sidecars(files)
     sidecar_points = sidecar_gps_points(files)
     if (
         parse_embedded_gps_content
@@ -148,9 +146,9 @@ def _set_record(
             max_media_bytes=options.max_embedded_gps_media_bytes,
             embedded_gps_loader=options.embedded_gps_loader,
         )
-    source = _source_from_path(relative_set_path)
-    set_name = _set_name(relative_set_path)
-    capture = _capture_date(files, relative_set_path, members)
+    source = source_from_path(relative_set_path)
+    set_name = set_name_from_path(relative_set_path)
+    capture = capture_date_for_set(files, relative_set_path, members)
     classification = classify_unsorted_files(source, files)
     embedded_points = embedded_gps_points(files)
     spatial_assignment = _spatial_assignment(
@@ -161,7 +159,7 @@ def _set_record(
     )
     capture_geometry = build_capture_geometry(sidecar_points, embedded_points)
     candidate_block_id = _candidate_block_id(spatial_assignment)
-    set_id = _set_id(source, capture["capture_date"], set_name, relative_set_path)
+    set_id = set_id_for_path(source, capture["capture_date"], set_name, relative_set_path)
     sorting_candidate = build_sorting_candidate(
         bucket,
         options.sorted_prefix,
@@ -175,7 +173,44 @@ def _set_record(
     set_prefix = "/".join(
         part for part in (unsorted_prefix, relative_set_path.strip("/")) if part
     )
-    extracted_metadata = {
+    extracted_metadata = _extracted_metadata(
+        files,
+        capture=capture,
+        source=source,
+        set_name=set_name,
+        spatial_assignment=spatial_assignment,
+        capture_geometry=capture_geometry,
+        set_id=set_id,
+    )
+    return {
+        "set_id": set_id,
+        "bucket": bucket,
+        "set_prefix": set_prefix,
+        "relative_set_path": relative_set_path,
+        "object_count": len(members),
+        "total_size": sum(member.size for member in members),
+        "latest_modified": latest_timestamp(members, lambda item: item.last_modified),
+        "sample_keys": [member.key for member in members[: options.sample_limit]],
+        "classification": classification,
+        "extracted_metadata": extracted_metadata,
+        "sorting_candidate": sorting_candidate,
+        "files": files,
+    }
+
+
+def _extracted_metadata(
+    files: Sequence[Mapping[str, Any]],
+    *,
+    capture: Mapping[str, str | None],
+    source: str,
+    set_name: str,
+    spatial_assignment: Mapping[str, object] | None,
+    capture_geometry: Mapping[str, Any] | None,
+    set_id: str,
+) -> dict[str, Any]:
+    """Build the report metadata block for one unsorted intake set."""
+
+    metadata: dict[str, Any] = {
         "capture_date": capture["capture_date"],
         "capture_date_source": capture["source"],
         "source": source,
@@ -204,94 +239,22 @@ def _set_record(
         ),
     }
     if spatial_assignment is not None:
-        extracted_metadata["spatial_assignment"] = spatial_assignment
+        metadata["spatial_assignment"] = spatial_assignment
     if capture_geometry is not None:
-        extracted_metadata["capture_geometry"] = capture_geometry
-        extracted_metadata["spatial_record_candidates"] = build_spatial_record_candidates(
+        metadata["capture_geometry"] = capture_geometry
+        metadata["spatial_record_candidates"] = build_spatial_record_candidates(
             set_id,
             capture_geometry,
             spatial_assignment,
         )
-    return {
-        "set_id": set_id,
-        "bucket": bucket,
-        "set_prefix": set_prefix,
-        "relative_set_path": relative_set_path,
-        "object_count": len(members),
-        "total_size": sum(member.size for member in members),
-        "latest_modified": latest_timestamp(members, lambda item: item.last_modified),
-        "sample_keys": [member.key for member in members[: options.sample_limit]],
-        "classification": classification,
-        "extracted_metadata": extracted_metadata,
-        "sorting_candidate": sorting_candidate,
-        "files": files,
-    }
+    return metadata
 
 
 def _group_objects(
     objects: Iterable[SortedMediaObject],
 ) -> list[tuple[str, list[SortedMediaObject]]]:
     """Group unsorted objects into logical capture sets keyed by relative path."""
-    return group_items_by_key(objects, lambda item: group_path(item.relative_path))
-
-
-def _annotate_i360_lrv_sidecars(files: Sequence[dict[str, Any]]) -> None:
-    """Mark Insta360 LRV proxy files as sidecars for their matching INSV media."""
-
-    by_relative_path = {str(item.get("relative_path")): item for item in files}
-    for item in files:
-        if str(item.get("extension") or "").lower() != ".lrv":
-            continue
-        media_relative_path = _i360_lrv_media_relative_path(
-            str(item.get("relative_path") or "")
-        )
-        if media_relative_path is None:
-            continue
-        media = by_relative_path.get(media_relative_path)
-        if media is None:
-            continue
-        item["sidecar_role"] = "insta360_lrv_proxy"
-        item["sidecar_for_key"] = media.get("key")
-        item["sidecar_for_file_name"] = media.get("file_name")
-        media.setdefault("sidecar_keys", [])
-        if item.get("key") not in media["sidecar_keys"]:
-            media["sidecar_keys"].append(item.get("key"))
-
-
-def _i360_lrv_media_relative_path(relative_path: str) -> str | None:
-    """Return the matching INSV relative path for a conventional LRV proxy name."""
-
-    path = Path(relative_path)
-    stem = path.stem
-    if path.suffix.lower() != ".lrv" or not stem.startswith("LRV_"):
-        return None
-    media_stem = "VID_" + stem[4:].replace("_01_", "_00_", 1)
-    return (path.parent / f"{media_stem}.insv").as_posix()
-
-
-def group_path(relative_path: str) -> str:
-    """Collapse a relative object path into the grouping key for one capture set."""
-    parts = [part for part in Path(relative_path).parts if part not in {"", "."}]
-    if not parts:
-        return ""
-    if len(parts) == 1:
-        return parts[0]
-    source = parts[0].lower()
-    if source == "i360" and Path(relative_path).suffix.lower() in {".insv", ".lrv"}:
-        match = I360_CAPTURE_RE.match(Path(relative_path).name)
-        if match:
-            capture_key = f"{match.group('date')}_{match.group('time')}_{match.group('seq')}"
-            return "/".join([*parts[:-1], capture_key])
-        return relative_path
-    if source in {"m3m", "mini"}:
-        for index, part in enumerate(parts[1:], start=1):
-            if DJI_SET_RE.match(part):
-                return "/".join(parts[: index + 1])
-        if "DCIM" in parts:
-            dcim_index = parts.index("DCIM")
-            return "/".join(parts[: min(len(parts), dcim_index + 2)])
-    parent = str(Path(relative_path).parent)
-    return "" if parent == "." else parent
+    return group_items_by_key(objects, lambda item: _group_path(item.relative_path))
 
 
 def build_sorting_candidate(
@@ -319,13 +282,12 @@ def build_sorting_candidate(
         if reasons or classification.get("confidence") == "needs_review"
         else "ready"
     )
-    block_segment = _segment(block_id or REVIEW_BLOCK)
-    date_segment = _segment(capture_date or UNKNOWN_DATE)
-    source_segment = _segment(source)
-    set_segment = _segment(set_name)
-    destination_prefix = (
-        f"{sorted_prefix.strip('/')}/{block_segment}/{date_segment}/"
-        f"{source_segment}/{set_segment}/"
+    destination_prefix = sorting_destination_prefix(
+        sorted_prefix,
+        block_id=block_id,
+        capture_date=capture_date,
+        source=source,
+        set_name=set_name,
     )
     return {
         "status": status,
@@ -367,69 +329,6 @@ def _candidate_block_id(spatial_assignment: Mapping[str, object] | None) -> str 
     return str(block_id) if block_id else None
 
 
-def _capture_date(
-    files: Sequence[Mapping[str, Any]],
-    relative_set_path: str,
-    members: list[SortedMediaObject],
-) -> dict[str, str | None]:
-    """Infer the best capture date from path, filename, or S3 timestamps."""
-    folder_date = _date_from_path(relative_set_path)
-    if folder_date:
-        return {"capture_date": folder_date, "source": "path"}
-    filename_dates = [
-        date_value
-        for item in files
-        for date_value in [date_from_filename_metadata(item["filename_metadata"])]
-        if item["filename_metadata"].get("date_token") and date_value is not None
-    ]
-    if filename_dates:
-        return {"capture_date": sorted(filename_dates)[0], "source": "filename"}
-    latest = latest_timestamp(members, lambda item: item.last_modified)
-    if latest:
-        return {"capture_date": latest[:10], "source": "s3_last_modified"}
-    return {"capture_date": None, "source": None}
-
-
-def _date_from_path(relative_set_path: str) -> str | None:
-    """Extract a normalized capture date from a dated path segment."""
-    for part in Path(relative_set_path).parts:
-        if DATE_FOLDER_RE.match(part):
-            fields = re.split(r"[-_]", part)
-            return f"{int(fields[0]):04d}-{int(fields[1]):02d}-{int(fields[2]):02d}"
-    return None
-
-
-def _source_from_path(relative_set_path: str) -> str:
-    """Infer the capture source from the leading relative path segment."""
-    parts = [part for part in Path(relative_set_path).parts if part not in {"", "."}]
-    if not parts:
-        return "unknown"
-    first = parts[0].lower()
-    if first in {"i360", "m3m", "mini"}:
-        return first
-    return "unknown"
-
-
-def _set_name(relative_set_path: str) -> str:
-    """Return the human-facing set name for a relative set path."""
-    name = Path(relative_set_path).name
-    return name or "unknown"
-
-
-def _set_id(
-    source: str,
-    capture_date: str | None,
-    set_name: str,
-    relative_set_path: str,
-) -> str:
-    """Build a stable slug identifier for one unsorted media set."""
-    base = "-".join([source or "unknown", capture_date or "unknown-date", set_name])
-    slug = re.sub(r"[^a-z0-9]+", "-", base.lower()).strip("-")
-    if slug:
-        return slug
-    return re.sub(r"[^a-z0-9]+", "-", relative_set_path.lower()).strip("-") or "unsorted-set"
-
-
 def summarize_intake_sets(
     objects: list[SortedMediaObject],
     sets: Sequence[Mapping[str, Any]],
@@ -454,10 +353,3 @@ def is_intake_object(payload: Mapping[str, Any]) -> bool:
     if not key:
         return False
     return not is_ignored_object_name(Path(key).name)
-
-
-def _segment(value: str) -> str:
-    """Sanitize one destination path segment for the proposed sorted prefix."""
-    clean = re.sub(r"[^\w.-]+", "_", value.strip())
-    clean = clean.strip(".")
-    return clean or "unknown"

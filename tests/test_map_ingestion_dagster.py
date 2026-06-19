@@ -29,7 +29,11 @@ from map.ingestion.dagster_previews import (
     map_validation_reports_preview,
     sorted_media_registration_preview,
 )
-from tests.map_ingestion_dagster_test_support import load_optional_dagster_definitions
+from tests.map_ingestion_dagster_test_support import (
+    dagster_op_names,
+    dagster_op_config,
+    load_optional_dagster_definitions,
+)
 
 
 def test_dagster_definitions_are_available_when_dagster_is_installed() -> None:
@@ -120,11 +124,11 @@ def test_unsorted_review_table_run_config_is_zero_config_ready() -> None:
 
     run_config = unsorted_media_review_table_run_config()
 
-    assert set(run_config["ops"]) == {
+    assert dagster_op_names(run_config) == {
         "operator_review_table",
         "operator_review_unsorted_intake",
     }
-    intake = run_config["ops"]["operator_review_unsorted_intake"]["config"]
+    intake = dagster_op_config(run_config, "operator_review_unsorted_intake")
     assert intake["max_sets"] == 0
     assert intake["max_sidecar_bytes"] == 4_000_000
     assert intake["parse_sidecar_content"] is True
@@ -137,7 +141,7 @@ def test_unsorted_review_table_run_config_is_zero_config_ready() -> None:
     assert intake["extractor_local_root"] == ""
     assert intake["max_extractor_output_bytes"] == 64_000
     assert intake["output_path"].endswith("unsorted-media-intake-full.json")
-    review = run_config["ops"]["operator_review_table"]["config"]
+    review = dagster_op_config(run_config, "operator_review_table")
     assert review["output_base_path"].endswith("unsorted-media-review-table")
 
 
@@ -163,7 +167,7 @@ def test_sorted_metadata_run_config_keeps_extractor_outputs_opt_in() -> None:
     """The sorted metadata job should not execute full extractors by default."""
 
     run_config = sorted_media_metadata_run_config()
-    config = run_config["ops"]["standalone_sorted_media_metadata_report"]["config"]
+    config = dagster_op_config(run_config, "standalone_sorted_media_metadata_report")
 
     assert config["record_extractor_outputs"] is False
     assert config["extractor_local_root"] == ""
@@ -175,16 +179,16 @@ def test_validation_reports_job_is_zero_config_ready() -> None:
 
     run_config = map_validation_reports_run_config()
 
-    assert set(run_config["ops"]) == {
+    assert dagster_op_names(run_config) == {
         "operator_review_table",
         "operator_review_unsorted_intake",
         "standalone_sorted_media_metadata_report",
         "standalone_sorted_media_registration",
     }
-    sorted_metadata = run_config["ops"]["standalone_sorted_media_metadata_report"]["config"]
-    unsorted = run_config["ops"]["operator_review_unsorted_intake"]["config"]
-    registration = run_config["ops"]["standalone_sorted_media_registration"]["config"]
-    review_table = run_config["ops"]["operator_review_table"]["config"]
+    sorted_metadata = dagster_op_config(run_config, "standalone_sorted_media_metadata_report")
+    unsorted = dagster_op_config(run_config, "operator_review_unsorted_intake")
+    registration = dagster_op_config(run_config, "standalone_sorted_media_registration")
+    review_table = dagster_op_config(run_config, "operator_review_table")
     assert sorted_metadata["output_path"].endswith("sorted-media-metadata-report-full.json")
     assert sorted_metadata["parse_sidecar_content"] is False
     assert sorted_metadata["record_extractor_outputs"] is False
@@ -209,14 +213,14 @@ def test_cluster_smoke_job_is_bounded_and_non_destructive() -> None:
 
     run_config = map_cluster_smoke_run_config()
 
-    assert set(run_config["ops"]) == {
+    assert dagster_op_names(run_config) == {
         "operator_review_table",
         "operator_review_unsorted_intake",
         "standalone_sorted_media_registration",
     }
-    unsorted = run_config["ops"]["operator_review_unsorted_intake"]["config"]
-    registration = run_config["ops"]["standalone_sorted_media_registration"]["config"]
-    review_table = run_config["ops"]["operator_review_table"]["config"]
+    unsorted = dagster_op_config(run_config, "operator_review_unsorted_intake")
+    registration = dagster_op_config(run_config, "standalone_sorted_media_registration")
+    review_table = dagster_op_config(run_config, "operator_review_table")
     assert unsorted["output_path"].endswith("cluster-smoke-unsorted-intake.json")
     assert unsorted["max_sets"] == 25
     assert unsorted["parse_sidecar_content"] is True
@@ -363,7 +367,7 @@ def test_validation_reports_keep_local_catalog_when_live_registration_is_default
     )
 
     run_config = map_validation_reports_run_config()
-    registration = run_config["ops"]["standalone_sorted_media_registration"]["config"]
+    registration = dagster_op_config(run_config, "standalone_sorted_media_registration")
 
     assert registration["store_kind"] == "local"
     assert registration["store_root"].endswith("sorted-validation-catalog")

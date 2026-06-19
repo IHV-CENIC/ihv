@@ -13,7 +13,8 @@ from map.ingestion.unsorted_intake import (
     UnsortedIntakeOptions,
 )
 from map.ingestion.unsorted_intake_metadata import classification, file_role, media_kind
-from map.ingestion.unsorted_intake_sets import build_sorting_candidate, group_path
+from map.ingestion.unsorted_intake_paths import group_path
+from map.ingestion.unsorted_intake_sets import build_sorting_candidate
 
 
 def test_group_path_collapses_i360_video_into_capture_key() -> None:
@@ -168,7 +169,10 @@ def test_cli_unsorted_intake_writes_output(
         seen_options.append(options)
         return report
 
-    monkeypatch.setattr("map.ingestion.cli.build_unsorted_media_intake_report", fake_report)
+    monkeypatch.setattr(
+        "map.ingestion.cli_report_commands.build_unsorted_media_intake_report",
+        fake_report,
+    )
 
     assert (
         ingestion_main(

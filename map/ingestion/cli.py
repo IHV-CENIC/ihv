@@ -4,9 +4,24 @@ from __future__ import annotations
 
 import argparse
 import json
-from pathlib import Path
 from typing import Any
 
+from map.ingestion.boundaries import (
+    DEFAULT_BOUNDARY_SOURCE,
+    DEFAULT_BOUNDARY_TYPE,
+    boundary_records_from_source,
+)
+from map.ingestion.cli_report_commands import (
+    run_asset_organize_command,
+    run_derivative_plan_command,
+    run_metadata_report_command,
+    run_publish_report_command,
+    run_sorting_approval_command,
+    run_spatial_classify_command,
+    run_stac_register_command,
+    run_storage_locations_command,
+    run_unsorted_intake_command,
+)
 from map.ingestion.pipeline import (
     attach_asset,
     load_metadata,
@@ -16,33 +31,14 @@ from map.ingestion.pipeline import (
     register_sorted_media_scan,
     search_datasets,
 )
-from map.ingestion.asset_organizer import build_asset_organization_report
-from map.ingestion.boundaries import (
-    DEFAULT_BOUNDARY_SOURCE,
-    DEFAULT_BOUNDARY_TYPE,
-    boundary_records_from_source,
-)
-from map.ingestion.derivative_generator import build_derivative_generation_report
-from map.ingestion.metadata_report import (
-    MetadataReportOptions,
-    build_sorted_media_metadata_report,
-)
 from map.ingestion.prefixes import DEFAULT_ROOT
-from map.ingestion.publish_service import apply_publish_report_from_path
 from map.ingestion.s3_scanner import DEFAULT_SORTED_MEDIA_URI, scan_sorted_media
 from map.ingestion.sensors import DEFAULT_SENSOR_SOURCE, sensor_records_from_csv
-from map.ingestion.spatial_classifier import build_spatial_classification_report
-from map.ingestion.storage_locations import build_storage_location_report
-from map.ingestion.stac_registrar import register_report_stac_items_from_path
-from map.ingestion.sorting_approval import write_sorting_approval_workflow
 from map.ingestion.store import catalog_store_from_settings
 from map.ingestion.unsorted_intake import (
     DEFAULT_SORTED_PREFIX,
     DEFAULT_UNSORTED_MEDIA_URI,
-    UnsortedIntakeOptions,
-    build_unsorted_media_intake_report,
 )
-from scripts.json_helpers import write_json
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -296,78 +292,23 @@ def run_with_args(args: argparse.Namespace) -> dict[str, Any]:
             sample_limit=args.sample_limit,
         )
     if args.command == "metadata-report":
-        options = MetadataReportOptions(
-            uri=args.s3_uri,
-            endpoint_url=args.endpoint_url,
-            max_sidecar_bytes=args.max_sidecar_bytes,
-            parse_sidecar_content=not args.no_sidecar_content,
-            record_extractor_outputs=args.record_extractor_outputs,
-            extractor_local_root=args.extractor_local_root,
-            max_extractor_output_bytes=args.max_extractor_output_bytes,
-        )
-        report = build_sorted_media_metadata_report(options)
-        return _report_cli_result(report, args.output)
+        return run_metadata_report_command(args)
     if args.command == "unsorted-intake":
-        report = build_unsorted_media_intake_report(
-            UnsortedIntakeOptions(
-                uri=args.s3_uri,
-                endpoint_url=args.endpoint_url,
-                sorted_prefix=args.sorted_prefix,
-                sample_limit=args.sample_limit,
-                max_sets=args.max_sets,
-                max_sidecar_bytes=args.max_sidecar_bytes,
-                parse_sidecar_content=args.parse_sidecar_content,
-                block_kml_dir=args.block_kml_dir,
-                parse_embedded_gps_content=args.parse_embedded_gps,
-                max_embedded_gps_files_per_set=args.max_embedded_gps_files_per_set,
-                max_embedded_gps_sets=args.max_embedded_gps_sets,
-                max_embedded_gps_media_bytes=args.max_embedded_gps_media_bytes,
-                embedded_gps_max_points=args.embedded_gps_max_points,
-                record_extractor_outputs=args.record_extractor_outputs,
-                extractor_local_root=args.extractor_local_root,
-                max_extractor_output_bytes=args.max_extractor_output_bytes,
-            )
-        )
-        return _report_cli_result(report, args.output)
+        return run_unsorted_intake_command(args)
     if args.command == "spatial-classify":
-        report = build_spatial_classification_report(
-            args.report,
-            boundary_source=args.block_kml_dir,
-            sorted_prefix=args.sorted_prefix,
-        )
-        return _report_cli_result(report, args.output)
+        return run_spatial_classify_command(args)
     if args.command == "asset-organize":
-        report = build_asset_organization_report(args.report, root=args.root)
-        return _report_cli_result(report, args.output)
+        return run_asset_organize_command(args)
     if args.command == "derivative-plan":
-        report = build_derivative_generation_report(args.report)
-        return _report_cli_result(report, args.output)
+        return run_derivative_plan_command(args)
     if args.command == "storage-locations":
-        report = build_storage_location_report(args.report)
-        return _json_output_result(report, args.output)
+        return run_storage_locations_command(args)
     if args.command == "stac-register":
-        result = register_report_stac_items_from_path(
-            args.report,
-            store,
-            max_sets=args.max_sets,
-        )
-        return _json_output_result(result, args.output)
+        return run_stac_register_command(args, store)
     if args.command == "publish-report":
-        result = apply_publish_report_from_path(
-            args.report,
-            store,
-            dataset_ids=args.dataset_id,
-            catalog_only=args.catalog_only,
-        )
-        return _json_output_result(result, args.output)
+        return run_publish_report_command(args, store)
     if args.command == "sorting-approval-plan":
-        return write_sorting_approval_workflow(
-            args.report,
-            args.output,
-            args.rollback_output,
-            approved_set_ids=args.approve_set_id,
-            approved_by=args.approved_by,
-        )
+        return run_sorting_approval_command(args)
     if args.command == "load-boundaries":
         records = boundary_records_from_source(
             args.source,
@@ -393,20 +334,6 @@ def run_with_args(args: argparse.Namespace) -> dict[str, Any]:
             "paths": paths,
         }
     raise ValueError(f"unknown command: {args.command}")
-
-
-def _report_cli_result(report: dict[str, Any], output: str | None) -> dict[str, Any]:
-    if output:
-        return _json_output_result(report, output)
-    return {"summary": report["summary"], "source": report["source"]}
-
-
-def _json_output_result(payload: dict[str, Any], output: str | None) -> dict[str, Any]:
-    if not output:
-        return payload
-    path = Path(output)
-    write_json(path, payload, create_parents=True, sort_keys=True)
-    return {"output": str(path), "summary": payload["summary"]}
 
 
 def main(argv: list[str] | None = None) -> int:

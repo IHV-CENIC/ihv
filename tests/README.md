@@ -56,6 +56,10 @@ rebuilding them inline.
 The split dashboard probe modules import their dashboard owner modules directly so focused
 coverage does not hide helper ownership behind a test-only reexport layer.
 
+Map-ingestion Dagster tests share optional-definition loading plus run-config op-name and
+op-config access through `map_ingestion_dagster_test_support.py` so assertions focus on job
+behavior instead of nested Dagster config dictionary plumbing.
+
 The shell-script regression modules share generic executable command doubles and shell
 subprocess helpers in `shell_script_test_support.py`. Failure-logging regressions keep their
 wrapped-command alert and persistence-helper expectations, logged-command harnesses, fake

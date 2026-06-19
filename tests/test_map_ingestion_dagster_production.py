@@ -19,7 +19,11 @@ from map.ingestion.dagster_guidance import (
     production_pipeline_sequence_markdown,
 )
 from map.ingestion.dagster_run_config import map_production_ingestion_run_config
-from tests.map_ingestion_dagster_test_support import load_optional_dagster_definitions
+from tests.map_ingestion_dagster_test_support import (
+    dagster_op_names,
+    dagster_op_config,
+    load_optional_dagster_definitions,
+)
 
 
 def test_production_start_here_dependency_is_lineage_only() -> None:
@@ -50,7 +54,7 @@ def test_production_ingestion_job_chains_report_outputs() -> None:
 
     run_config = map_production_ingestion_run_config()
 
-    assert set(run_config["ops"]) == {
+    assert dagster_op_names(run_config) == {
         "map_ingestion_02_spatial_classification",
         "map_ingestion_03_asset_organization",
         "map_ingestion_04_derivative_planning",
@@ -59,13 +63,13 @@ def test_production_ingestion_job_chains_report_outputs() -> None:
         "map_ingestion_07_publish_decision",
         "map_ingestion_01_unsorted_intake",
     }
-    unsorted = run_config["ops"]["map_ingestion_01_unsorted_intake"]["config"]
-    spatial = run_config["ops"]["map_ingestion_02_spatial_classification"]["config"]
-    organization = run_config["ops"]["map_ingestion_03_asset_organization"]["config"]
-    derivatives = run_config["ops"]["map_ingestion_04_derivative_planning"]["config"]
-    storage = run_config["ops"]["map_ingestion_05_storage_locations"]["config"]
-    registration = run_config["ops"]["map_ingestion_06_stac_registration"]["config"]
-    publish = run_config["ops"]["map_ingestion_07_publish_decision"]["config"]
+    unsorted = dagster_op_config(run_config, "map_ingestion_01_unsorted_intake")
+    spatial = dagster_op_config(run_config, "map_ingestion_02_spatial_classification")
+    organization = dagster_op_config(run_config, "map_ingestion_03_asset_organization")
+    derivatives = dagster_op_config(run_config, "map_ingestion_04_derivative_planning")
+    storage = dagster_op_config(run_config, "map_ingestion_05_storage_locations")
+    registration = dagster_op_config(run_config, "map_ingestion_06_stac_registration")
+    publish = dagster_op_config(run_config, "map_ingestion_07_publish_decision")
     assert unsorted["output_path"].endswith("production-unsorted-intake.json")
     assert unsorted["parse_sidecar_content"] is True
     assert unsorted["parse_embedded_gps_content"] is True

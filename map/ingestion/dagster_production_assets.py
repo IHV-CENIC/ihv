@@ -17,7 +17,6 @@ from map.ingestion.dagster_asset_payloads import (
     asset_organization_report_output,
     derivative_generation_report_output,
     publish_report_output,
-    report_stage_output,
     spatial_classification_report_output,
     stac_registration_report_output,
     storage_location_report_output,
@@ -28,41 +27,18 @@ from map.ingestion.dagster_guidance import (
     operator_guide_markdown,
     operator_guide_payload,
     production_ingestion_preview,
-    production_pipeline_sequence_markdown,
-    production_pipeline_stage,
-    production_stage_preview,
 )
 from map.ingestion.dagster_pipeline_results import (
     production_ingestion_result_from_stage_outputs,
+)
+from map.ingestion.dagster_production_outputs import (
+    production_pipeline_metadata,
+    production_stage_output,
 )
 from map.ingestion.dagster_run_config import unsorted_review_intake_defaults
 from map.ingestion.dagster_schema import config_schema_from_defaults
 
 UNSORTED_REVIEW_INTAKE_DEFAULTS = unsorted_review_intake_defaults()
-
-
-def _pipeline_metadata(asset_name: str) -> dict[str, Any]:
-    """Return materialization metadata that identifies a production pipeline stage."""
-
-    return {
-        "pipeline_stage": MetadataValue.json(production_pipeline_stage(asset_name)),
-        "pipeline_sequence": MetadataValue.md(production_pipeline_sequence_markdown()),
-    }
-
-
-def _stage_metadata(
-    asset_name: str,
-    output: dict[str, Any],
-    report: dict[str, Any],
-) -> dict[str, Any]:
-    """Return common output metadata for production pipeline report stages."""
-
-    return {
-        "output_path": MetadataValue.path(str(output["output_path"])),
-        "summary": MetadataValue.json(dict(report.get("summary") or {})),
-        "preview": MetadataValue.md(production_stage_preview(asset_name, output)),
-        **_pipeline_metadata(asset_name),
-    }
 
 
 @asset(
@@ -77,10 +53,7 @@ def map_ingestion_00_start_here() -> Any:
         guide,
         metadata={
             "preview": MetadataValue.md(operator_guide_markdown()),
-            "pipeline_stage": MetadataValue.json(
-                production_pipeline_stage("map_ingestion_00_start_here")
-            ),
-            "pipeline_sequence": MetadataValue.md(production_pipeline_sequence_markdown()),
+            **production_pipeline_metadata("map_ingestion_00_start_here"),
             "production_pipeline": MetadataValue.json(guide["production_pipeline"]),
             "standalone_jobs": MetadataValue.json(guide["standalone_jobs"]),
         },
@@ -119,26 +92,18 @@ def map_ingestion_01_unsorted_intake(context) -> Any:
 
     config = {**UNSORTED_REVIEW_INTAKE_DEFAULTS, **dict(context.op_config)}
     path, report = unsorted_intake_report_output(config)
-    output = report_stage_output(path, report)
     operator_guide = operator_guide_payload()
-    yield Output(
-        output,
-        metadata={
-            "output_path": MetadataValue.path(str(output["output_path"])),
-            "summary": MetadataValue.json(dict(report.get("summary") or {})),
+    yield production_stage_output(
+        "map_ingestion_01_unsorted_intake",
+        path,
+        report,
+        metadata_extra={
             "operator_guide": MetadataValue.json(
                 {
                     "asset": "map_ingestion_00_start_here",
                     "standalone_job_count": len(operator_guide["standalone_jobs"]),
                 }
             ),
-            "preview": MetadataValue.md(
-                production_stage_preview(
-                    "map_ingestion_01_unsorted_intake",
-                    output,
-                )
-            ),
-            **_pipeline_metadata("map_ingestion_01_unsorted_intake"),
         },
     )
 
@@ -166,15 +131,7 @@ def map_ingestion_02_spatial_classification(
         config,
         intake_report_path=map_ingestion_01_unsorted_intake["output_path"],
     )
-    output = report_stage_output(path, report)
-    yield Output(
-        output,
-        metadata=_stage_metadata(
-            "map_ingestion_02_spatial_classification",
-            output,
-            report,
-        ),
-    )
+    yield production_stage_output("map_ingestion_02_spatial_classification", path, report)
 
 
 @asset(
@@ -199,15 +156,7 @@ def map_ingestion_03_asset_organization(
         config,
         spatial_report_path=map_ingestion_02_spatial_classification["output_path"],
     )
-    output = report_stage_output(path, report)
-    yield Output(
-        output,
-        metadata=_stage_metadata(
-            "map_ingestion_03_asset_organization",
-            output,
-            report,
-        ),
-    )
+    yield production_stage_output("map_ingestion_03_asset_organization", path, report)
 
 
 @asset(
@@ -229,15 +178,7 @@ def map_ingestion_04_derivative_planning(
         config,
         organized_report_path=map_ingestion_03_asset_organization["output_path"],
     )
-    output = report_stage_output(path, report)
-    yield Output(
-        output,
-        metadata=_stage_metadata(
-            "map_ingestion_04_derivative_planning",
-            output,
-            report,
-        ),
-    )
+    yield production_stage_output("map_ingestion_04_derivative_planning", path, report)
 
 
 @asset(
@@ -259,15 +200,7 @@ def map_ingestion_05_storage_locations(
         config,
         derivative_report_path=map_ingestion_04_derivative_planning["output_path"],
     )
-    output = report_stage_output(path, report)
-    yield Output(
-        output,
-        metadata=_stage_metadata(
-            "map_ingestion_05_storage_locations",
-            output,
-            report,
-        ),
-    )
+    yield production_stage_output("map_ingestion_05_storage_locations", path, report)
 
 
 @asset(
@@ -295,23 +228,21 @@ def map_ingestion_06_stac_registration(
         config,
         derivative_report_path=map_ingestion_04_derivative_planning["output_path"],
     )
-    output = {
-        **report_stage_output(path, report),
-        "registered_dataset_ids": list(report.get("registered_dataset_ids") or []),
-        "store_kind": str(config.get("store_kind") or "local"),
-        "store_root": str(config.get("store_root") or ""),
-    }
-    metadata = {
-        **_stage_metadata(
-            "map_ingestion_06_stac_registration",
-            output,
-            report,
-        ),
-        "storage_location_report_path": MetadataValue.path(
-            str(map_ingestion_05_storage_locations["output_path"])
-        ),
-    }
-    yield Output(output, metadata=metadata)
+    yield production_stage_output(
+        "map_ingestion_06_stac_registration",
+        path,
+        report,
+        output_extra={
+            "registered_dataset_ids": list(report.get("registered_dataset_ids") or []),
+            "store_kind": str(config.get("store_kind") or "local"),
+            "store_root": str(config.get("store_root") or ""),
+        },
+        metadata_extra={
+            "storage_location_report_path": MetadataValue.path(
+                str(map_ingestion_05_storage_locations["output_path"])
+            ),
+        },
+    )
 
 
 @asset(
@@ -347,18 +278,14 @@ def map_ingestion_07_publish_decision(
             ),
         },
     )
-    output = {
-        **report_stage_output(path, report),
-        "catalog_only": bool(config.get("catalog_only")),
-        "store_kind": str(config.get("store_kind") or "local"),
-    }
-    yield Output(
-        output,
-        metadata=_stage_metadata(
-            "map_ingestion_07_publish_decision",
-            output,
-            report,
-        ),
+    yield production_stage_output(
+        "map_ingestion_07_publish_decision",
+        path,
+        report,
+        output_extra={
+            "catalog_only": bool(config.get("catalog_only")),
+            "store_kind": str(config.get("store_kind") or "local"),
+        },
     )
 
 
@@ -402,7 +329,7 @@ def map_ingestion_08_pipeline_summary(
         metadata={
             "summary": MetadataValue.json(result["summary"]),
             "preview": MetadataValue.md(production_ingestion_preview(result)),
-            "pipeline_sequence": MetadataValue.md(production_pipeline_sequence_markdown()),
+            **production_pipeline_metadata("map_ingestion_08_pipeline_summary"),
             "spatial_report_path": MetadataValue.path(paths["spatial_report_path"]),
             "asset_organization_report_path": MetadataValue.path(
                 paths["asset_organization_report_path"]

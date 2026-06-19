@@ -7,14 +7,11 @@ from dataclasses import dataclass
 from typing import Any, Mapping, Sequence
 
 from map.ingestion.contracts import DatasetRecord, validate_dataset_record
+from map.ingestion.live_catalog_datasets import save_live_dataset
 from map.ingestion.live_catalog_schema import initialize_live_catalog_schema
 from map.ingestion.live_catalog_sql import (
-    dataset_geometry_params,
-    dataset_params,
-    geojson_text,
     json_adapter,
     load_related,
-    previous_dataset_geometry,
     previous_record,
     upsert_boundary,
     upsert_sensor,
@@ -22,7 +19,6 @@ from map.ingestion.live_catalog_sql import (
     upsert_stac_item,
     write_audit,
 )
-from map.ingestion.store_support import review_reasons
 
 
 def _connect(**kwargs: Any) -> Any:
@@ -73,79 +69,7 @@ class LiveCatalogStore:
     def save_dataset(self, record: DatasetRecord) -> str:
         """Upsert a dataset row, spatial geometries, review row, and audit entry."""
 
-        payload = record.to_dict()
-        with self.connection, self.connection.cursor() as cursor:
-            previous = previous_record(
-                cursor,
-                self.schema,
-                "map_catalog_datasets",
-                record.dataset_id,
-            )
-            cursor.execute(
-                f"""
-                insert into {self.schema}.map_catalog_datasets (
-                    dataset_id, asset_class, modality, block_id, capture_start, capture_end,
-                    processing_state, storage_uri, bbox, record, geom, capture_path, footprint,
-                    created_at, updated_at, processed_date
-                )
-                values (
-                    %(dataset_id)s, %(asset_class)s, %(modality)s, %(block_id)s,
-                    %(capture_start)s, %(capture_end)s, %(processing_state)s, %(storage_uri)s,
-                    %(bbox)s, %(record)s,
-                    ST_SetSRID(ST_GeomFromGeoJSON(%(geometry)s), 4326),
-                    ST_SetSRID(ST_GeomFromGeoJSON(%(capture_path)s), 4326),
-                    ST_SetSRID(ST_GeomFromGeoJSON(%(footprint)s), 4326),
-                    %(created_at)s, %(updated_at)s, %(processed_date)s
-                )
-                on conflict (dataset_id) do update set
-                    asset_class = excluded.asset_class,
-                    modality = excluded.modality,
-                    block_id = excluded.block_id,
-                    capture_start = excluded.capture_start,
-                    capture_end = excluded.capture_end,
-                    processing_state = excluded.processing_state,
-                    storage_uri = excluded.storage_uri,
-                    bbox = excluded.bbox,
-                    record = excluded.record,
-                    geom = excluded.geom,
-                    capture_path = excluded.capture_path,
-                    footprint = excluded.footprint,
-                    updated_at = excluded.updated_at,
-                    processed_date = excluded.processed_date
-                """,
-                dataset_params(record),
-            )
-            write_audit(
-                cursor,
-                self.schema,
-                "dataset",
-                record.dataset_id,
-                "dataset_registered" if previous is None else "dataset_updated",
-                payload,
-                previous,
-            )
-            self._upsert_dataset_geometry(
-                cursor,
-                record,
-                payload,
-                table="map_catalog_capture_paths",
-                field="capture_path",
-                record_type="capture_path",
-                action="capture_path_saved",
-            )
-            self._upsert_dataset_geometry(
-                cursor,
-                record,
-                payload,
-                table="map_catalog_dataset_footprints",
-                field="footprint",
-                record_type="dataset_footprint",
-                action="dataset_footprint_saved",
-            )
-            reasons = review_reasons(record)
-            if reasons:
-                self._upsert_review(cursor, record, reasons)
-        return f"postgresql://{self.schema}.map_catalog_datasets/{record.dataset_id}"
+        return save_live_dataset(self.connection, self.schema, record)
 
     def update_dataset(self, record: DatasetRecord) -> str:
         """Update a dataset row while preserving the same audit semantics."""
@@ -181,26 +105,26 @@ class LiveCatalogStore:
         payload = dict(asset)
         asset_id = str(payload["asset_id"])
         with self.connection, self.connection.cursor() as cursor:
-            previous = previous_record(
+            return self._save_related_record(
                 cursor,
-                self.schema,
-                "map_catalog_assets",
-                dataset_id,
-                asset_id,
-            )
-            cursor.execute(
-                f"""
-                insert into {self.schema}.map_catalog_assets (
-                    dataset_id, asset_id, role, asset_uri, record, created_at, updated_at
-                )
-                values (%s, %s, %s, %s, %s, now(), now())
-                on conflict (dataset_id, asset_id) do update set
-                    role = excluded.role,
-                    asset_uri = excluded.asset_uri,
-                    record = excluded.record,
-                    updated_at = now()
-                """,
-                (
+                dataset_id=dataset_id,
+                record_id=asset_id,
+                table="map_catalog_assets",
+                record_type="asset",
+                action="asset_attached",
+                payload=payload,
+                query=f"""
+                    insert into {self.schema}.map_catalog_assets (
+                        dataset_id, asset_id, role, asset_uri, record, created_at, updated_at
+                    )
+                    values (%s, %s, %s, %s, %s, now(), now())
+                    on conflict (dataset_id, asset_id) do update set
+                        role = excluded.role,
+                        asset_uri = excluded.asset_uri,
+                        record = excluded.record,
+                        updated_at = now()
+                    """,
+                params=(
                     dataset_id,
                     asset_id,
                     payload["role"],
@@ -208,16 +132,6 @@ class LiveCatalogStore:
                     json_adapter(payload),
                 ),
             )
-            write_audit(
-                cursor,
-                self.schema,
-                "asset",
-                f"{dataset_id}/{asset_id}",
-                "asset_attached",
-                payload,
-                previous,
-            )
-        return f"postgresql://{self.schema}.map_catalog_assets/{dataset_id}/{asset_id}"
 
     def load_assets(self, dataset_id: str) -> list[dict[str, Any]]:
         """Load asset metadata for one dataset."""
@@ -235,36 +149,31 @@ class LiveCatalogStore:
         payload = dict(product)
         product_name = str(payload["product_name"])
         with self.connection, self.connection.cursor() as cursor:
-            previous = previous_record(
+            return self._save_related_record(
                 cursor,
-                self.schema,
-                "map_catalog_products",
-                dataset_id,
-                product_name,
+                dataset_id=dataset_id,
+                record_id=product_name,
+                table="map_catalog_products",
+                record_type="product",
+                action="asset_processed",
+                payload=payload,
+                query=f"""
+                    insert into {self.schema}.map_catalog_products (
+                        dataset_id, product_name, asset_uri, record, created_at, updated_at
+                    )
+                    values (%s, %s, %s, %s, now(), now())
+                    on conflict (dataset_id, product_name) do update set
+                        asset_uri = excluded.asset_uri,
+                        record = excluded.record,
+                        updated_at = now()
+                    """,
+                params=(
+                    dataset_id,
+                    product_name,
+                    payload.get("asset_uri"),
+                    json_adapter(payload),
+                ),
             )
-            cursor.execute(
-                f"""
-                insert into {self.schema}.map_catalog_products (
-                    dataset_id, product_name, asset_uri, record, created_at, updated_at
-                )
-                values (%s, %s, %s, %s, now(), now())
-                on conflict (dataset_id, product_name) do update set
-                    asset_uri = excluded.asset_uri,
-                    record = excluded.record,
-                    updated_at = now()
-                """,
-                (dataset_id, product_name, payload.get("asset_uri"), json_adapter(payload)),
-            )
-            write_audit(
-                cursor,
-                self.schema,
-                "product",
-                f"{dataset_id}/{product_name}",
-                "asset_processed",
-                payload,
-                previous,
-            )
-        return f"postgresql://{self.schema}.map_catalog_products/{dataset_id}/{product_name}"
 
     def load_products(self, dataset_id: str) -> list[dict[str, Any]]:
         """Load processed products for one dataset."""
@@ -343,94 +252,30 @@ class LiveCatalogStore:
                 created_at=created_at,
             )
 
-    def _upsert_dataset_geometry(
+    def _save_related_record(
         self,
         cursor: Any,
-        record: DatasetRecord,
-        payload: Mapping[str, Any],
         *,
+        dataset_id: str,
+        record_id: str,
         table: str,
-        field: str,
         record_type: str,
         action: str,
-    ) -> None:
-        geometry = geojson_text(payload.get(field))
-        if geometry is None:
-            return
-        previous = previous_dataset_geometry(
-            cursor,
-            self.schema,
-            table,
-            record.dataset_id,
-        )
-        geometry_record = {
-            "dataset_id": record.dataset_id,
-            "geometry_role": field,
-            "block_id": record.block_id,
-            "source_uri": str(payload["storage_uri"]),
-            "bbox": payload.get("bbox"),
-            "geometry": payload[field],
-        }
-        cursor.execute(
-            f"""
-            insert into {self.schema}.{table} (
-                dataset_id, block_id, source_uri, bbox, record, geom,
-                created_at, updated_at
-            )
-            values (
-                %(dataset_id)s, %(block_id)s, %(source_uri)s, %(bbox)s,
-                %(record)s, ST_SetSRID(ST_GeomFromGeoJSON(%(geometry)s), 4326),
-                now(), now()
-            )
-            on conflict (dataset_id) do update set
-                block_id = excluded.block_id,
-                source_uri = excluded.source_uri,
-                bbox = excluded.bbox,
-                record = excluded.record,
-                geom = excluded.geom,
-                updated_at = now()
-            """,
-            dataset_geometry_params(geometry_record, geometry),
-        )
+        payload: Mapping[str, Any],
+        query: str,
+        params: tuple[Any, ...],
+    ) -> str:
+        """Upsert an asset/product row and append the matching audit record."""
+
+        previous = previous_record(cursor, self.schema, table, dataset_id, record_id)
+        cursor.execute(query, params)
         write_audit(
             cursor,
             self.schema,
             record_type,
-            record.dataset_id,
+            f"{dataset_id}/{record_id}",
             action,
-            geometry_record,
+            dict(payload),
             previous,
         )
-
-    def _upsert_review(self, cursor: Any, record: DatasetRecord, reasons: list[str]) -> None:
-        payload = {
-            "dataset_id": record.dataset_id,
-            "reasons": reasons,
-            "record": record.to_dict(),
-        }
-        cursor.execute(
-            f"""
-            insert into {self.schema}.map_catalog_review_queue (
-                dataset_id, reasons, record, created_at, updated_at
-            )
-            values (%s, %s, %s, now(), now())
-            on conflict (dataset_id) do update set
-                reasons = excluded.reasons,
-                record = excluded.record,
-                updated_at = now()
-            """,
-            (
-                record.dataset_id,
-                json_adapter(reasons),
-                json_adapter(record.to_dict()),
-            ),
-        )
-        write_audit(
-            cursor,
-            self.schema,
-            "review",
-            record.dataset_id,
-            "review_queued",
-            payload,
-            None,
-        )
+        return f"postgresql://{self.schema}.{table}/{dataset_id}/{record_id}"

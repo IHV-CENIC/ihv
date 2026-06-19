@@ -2,6 +2,58 @@
 
 ## 2026-06-19
 
+- Split Dagster production stage output metadata helpers out of the asset declarations.
+
+- Split live catalog dataset upserts, geometry side tables, and review-queue writes out of the
+  store adapter.
+
+- Split unsorted-intake path grouping and set identity helpers out of set-record assembly.
+
+- Split sorted-media set validation out of metadata report file-record construction.
+
+- Split guarded S3 operation report envelope construction out of review-action execution.
+
+- Split Insta360-specific unsorted-intake grouping and LRV sidecar annotation helpers out of
+  generic set assembly.
+
+- Centralized guarded S3 operation report selection and summary counting for review actions.
+
+- Split map-ingestion report command handlers out of the CLI dispatcher and centralized
+  repeated output handling.
+
+- Split processed chunk upsert ownership out of the MCP indexing runtime and centralized
+  result-only upserts across the typed indexers.
+
+- Centralized indexing loop result persistence and status counting.
+
+- Centralized live catalog boundary/sensor audited upsert handling.
+
+- Centralized live catalog previous-record lookup by key columns.
+
+- Centralized live catalog asset/product related-record audit handling.
+
+- Split map-ingestion CLI report option construction out of the command dispatcher.
+
+- Replaced the sorter set-processing keyword bundle with a typed orchestration request.
+
+- Centralized failed and skipped indexing result construction in the shared MCP indexing
+  runtime.
+
+- Split unsorted-intake set metadata assembly out of the set-record builder.
+
+- Centralized production Dagster run-config stage default selection.
+
+- Centralized standalone Dagster file-report output metadata wrapping.
+
+- Centralized production Dagster report-stage output and metadata wrapping.
+
+- Centralized configured report writing across the map Dagster asset payload helpers.
+
+- Centralized guarded review-action S3 command setup and source ETag preflight handling.
+
+- Centralized Dagster run-config op-name and op-config access in the map-ingestion test support
+  helper.
+
 - Moved the current-pod owner lookup `kubectl` fake into the shared failure-log kubectl test
   support module.
 

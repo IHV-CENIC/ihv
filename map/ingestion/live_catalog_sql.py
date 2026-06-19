@@ -8,6 +8,12 @@ from typing import Any, Mapping
 from map.ingestion.contracts import DatasetRecord
 from map.ingestion.store_support import change_source
 
+_PREVIOUS_RECORD_KEY_COLUMNS: dict[str, tuple[str, ...]] = {
+    "map_catalog_datasets": ("dataset_id",),
+    "map_catalog_assets": ("dataset_id", "asset_id"),
+    "map_catalog_products": ("dataset_id", "product_name"),
+}
+
 
 def json_adapter(value: Any) -> Any:
     """Return a psycopg JSON adapter without importing psycopg at module import time."""
@@ -116,10 +122,18 @@ def upsert_boundary(connection: Any, schema: str, boundary: Mapping[str, Any]) -
 
     payload = dict(boundary)
     boundary_id = str(payload["boundary_id"])
-    previous = previous_boundary(connection, schema, boundary_id)
-    with connection, connection.cursor() as cursor:
-        cursor.execute(
-            f"""
+    return _upsert_audited_record(
+        connection,
+        schema,
+        table="map_catalog_boundaries",
+        record_type="boundary",
+        record_id=boundary_id,
+        key_columns=("boundary_id",),
+        key_values=(boundary_id,),
+        insert_action="boundary_loaded",
+        update_action="boundary_updated",
+        payload=payload,
+        query=f"""
             insert into {schema}.map_catalog_boundaries (
                 boundary_id, boundary_type, boundary_name, source_uri, bbox,
                 record, geom, created_at, updated_at
@@ -139,18 +153,8 @@ def upsert_boundary(connection: Any, schema: str, boundary: Mapping[str, Any]) -
                 geom = excluded.geom,
                 updated_at = now()
             """,
-            boundary_params(payload),
-        )
-        write_audit(
-            cursor,
-            schema,
-            "boundary",
-            boundary_id,
-            "boundary_loaded" if previous is None else "boundary_updated",
-            payload,
-            previous,
-        )
-    return f"postgresql://{schema}.map_catalog_boundaries/{boundary_id}"
+        params=boundary_params(payload),
+    )
 
 
 def upsert_sensor(connection: Any, schema: str, sensor: Mapping[str, Any]) -> str:
@@ -158,10 +162,18 @@ def upsert_sensor(connection: Any, schema: str, sensor: Mapping[str, Any]) -> st
 
     payload = dict(sensor)
     sensor_id = str(payload["sensor_id"])
-    previous = previous_sensor(connection, schema, sensor_id)
-    with connection, connection.cursor() as cursor:
-        cursor.execute(
-            f"""
+    return _upsert_audited_record(
+        connection,
+        schema,
+        table="map_catalog_sensors",
+        record_type="sensor",
+        record_id=sensor_id,
+        key_columns=("sensor_id",),
+        key_values=(sensor_id,),
+        insert_action="sensor_loaded",
+        update_action="sensor_updated",
+        payload=payload,
+        query=f"""
             insert into {schema}.map_catalog_sensors (
                 sensor_id, sensor_name, block_id, dev_eui, source_uri,
                 coordinate_source, record, geom, created_at, updated_at
@@ -182,18 +194,8 @@ def upsert_sensor(connection: Any, schema: str, sensor: Mapping[str, Any]) -> st
                 geom = excluded.geom,
                 updated_at = now()
             """,
-            sensor_params(payload),
-        )
-        write_audit(
-            cursor,
-            schema,
-            "sensor",
-            sensor_id,
-            "sensor_loaded" if previous is None else "sensor_updated",
-            payload,
-            previous,
-        )
-    return f"postgresql://{schema}.map_catalog_sensors/{sensor_id}"
+        params=sensor_params(payload),
+    )
 
 
 def upsert_stac_collections(
@@ -259,67 +261,13 @@ def previous_record(
 ) -> dict[str, Any] | None:
     """Load the previous record payload for dataset, asset, or product rows."""
 
-    if table == "map_catalog_datasets":
-        cursor.execute(
-            f"select record from {schema}.{table} where dataset_id = %s",
-            (keys[0],),
-        )
-    elif table == "map_catalog_assets":
-        cursor.execute(
-            f"""
-            select record from {schema}.{table}
-            where dataset_id = %s and asset_id = %s
-            """,
-            (keys[0], keys[1]),
-        )
-    else:
-        cursor.execute(
-            f"""
-            select record from {schema}.{table}
-            where dataset_id = %s and product_name = %s
-            """,
-            (keys[0], keys[1]),
-        )
-    row = cursor.fetchone()
-    return dict(row[0]) if row else None
-
-
-def previous_boundary(
-    connection: Any,
-    schema: str,
-    boundary_id: str,
-) -> dict[str, Any] | None:
-    """Load the previous boundary payload for audit comparison."""
-
-    with connection.cursor() as cursor:
-        cursor.execute(
-            f"""
-            select record from {schema}.map_catalog_boundaries
-            where boundary_id = %s
-            """,
-            (boundary_id,),
-        )
-        row = cursor.fetchone()
-    return dict(row[0]) if row else None
-
-
-def previous_sensor(
-    connection: Any,
-    schema: str,
-    sensor_id: str,
-) -> dict[str, Any] | None:
-    """Load the previous sensor payload for audit comparison."""
-
-    with connection.cursor() as cursor:
-        cursor.execute(
-            f"""
-            select record from {schema}.map_catalog_sensors
-            where sensor_id = %s
-            """,
-            (sensor_id,),
-        )
-        row = cursor.fetchone()
-    return dict(row[0]) if row else None
+    return _previous_record_by_columns(
+        cursor,
+        schema,
+        table,
+        _PREVIOUS_RECORD_KEY_COLUMNS[table],
+        keys,
+    )
 
 
 def previous_dataset_geometry(
@@ -330,12 +278,68 @@ def previous_dataset_geometry(
 ) -> dict[str, Any] | None:
     """Load the previous dataset geometry payload for audit comparison."""
 
-    cursor.execute(
-        f"""
-        select record from {schema}.{table}
-        where dataset_id = %s
-        """,
+    return _previous_record_by_columns(
+        cursor,
+        schema,
+        table,
+        ("dataset_id",),
         (dataset_id,),
+    )
+
+
+def _upsert_audited_record(
+    connection: Any,
+    schema: str,
+    *,
+    table: str,
+    record_type: str,
+    record_id: str,
+    key_columns: tuple[str, ...],
+    key_values: tuple[str, ...],
+    insert_action: str,
+    update_action: str,
+    payload: Mapping[str, Any],
+    query: str,
+    params: Any,
+) -> str:
+    """Upsert one live catalog record and append its audit row."""
+
+    with connection, connection.cursor() as cursor:
+        previous = _previous_record_by_columns(
+            cursor,
+            schema,
+            table,
+            key_columns,
+            key_values,
+        )
+        cursor.execute(query, params)
+        write_audit(
+            cursor,
+            schema,
+            record_type,
+            record_id,
+            insert_action if previous is None else update_action,
+            payload,
+            previous,
+        )
+    return f"postgresql://{schema}.{table}/{record_id}"
+
+
+def _previous_record_by_columns(
+    cursor: Any,
+    schema: str,
+    table: str,
+    columns: tuple[str, ...],
+    keys: tuple[str, ...],
+) -> dict[str, Any] | None:
+    """Load one previous record payload by its key columns."""
+
+    if len(columns) != len(keys):
+        raise ValueError(f"{table} lookup expected {len(columns)} key(s), got {len(keys)}")
+    where_clause = " and ".join(f"{column} = %s" for column in columns)
+    cursor.execute(
+        f"select record from {schema}.{table} where {where_clause}",
+        keys,
     )
     row = cursor.fetchone()
     return dict(row[0]) if row else None

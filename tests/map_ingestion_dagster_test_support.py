@@ -7,6 +7,7 @@ and tests skip Dagster-only assertions when the optional dependency is absent.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import Any
 
 from map.ingestion.dagster_defs import load_definitions
@@ -33,3 +34,33 @@ def load_optional_dagster_definitions() -> Any | None:
     except RuntimeError as exc:
         assert "Dagster is not installed" in str(exc)
         return None
+
+
+def dagster_op_config(
+    run_config: Mapping[str, Any],
+    op_name: str,
+) -> dict[str, Any]:
+    """Return one op's nested config from a Dagster run-config mapping.
+
+    Args:
+        run_config: Dagster run config containing an ``ops`` mapping.
+        op_name: Op or asset key inside ``run_config["ops"]``.
+
+    Returns:
+        Copy of the selected op's ``config`` mapping.
+    """
+
+    return dict(run_config["ops"][op_name]["config"])
+
+
+def dagster_op_names(run_config: Mapping[str, Any]) -> set[str]:
+    """Return op names from a Dagster run-config mapping.
+
+    Args:
+        run_config: Dagster run config containing an ``ops`` mapping.
+
+    Returns:
+        Set of configured op names.
+    """
+
+    return set(run_config["ops"])

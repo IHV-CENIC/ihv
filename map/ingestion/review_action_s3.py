@@ -11,10 +11,25 @@ from __future__ import annotations
 import json
 import os
 import subprocess
+from dataclasses import dataclass
 from typing import Any, Callable, Mapping, Sequence
 from urllib.parse import quote, urlencode
 
+from map.ingestion.s3_operation_reports import (
+    S3OperationReportSpec,
+    s3_operation_report,
+)
+
 CommandRunner = Callable[[Sequence[str]], subprocess.CompletedProcess[str]]
+
+
+@dataclass(frozen=True)
+class _S3ActionRuntime:
+    """AWS CLI execution settings shared by guarded S3 actions."""
+
+    aws: str
+    endpoint_args: tuple[str, ...]
+    run: CommandRunner
 
 
 def run_copy_tagging_request(
@@ -56,38 +71,26 @@ def run_copy_tagging_request(
         if (candidate.get("approval") or {}).get("status") == "approved"
         for operation in candidate.get("copy_operations", [])
     ]
-    limit = max_copy_operations if max_copy_operations > 0 else len(operations)
-    selected = operations[:limit]
-    results = [
-        _copy_result(
-            candidate,
-            operation,
+    return s3_operation_report(
+        operations,
+        spec=S3OperationReportSpec(
+            total_count_key="approved_operation_count",
+            trigger_key="trigger_copy_tagging",
+            trigger=trigger_copy_tagging,
+            execute_key="execute_copy_tagging",
+            execute=execute_copy_tagging,
+            max_operations=max_copy_operations,
+            success_status="copied",
+        ),
+        build_result=lambda pair: _copy_result(
+            pair[0],
+            pair[1],
             execute=execute_copy_tagging,
             endpoint_url=endpoint_url,
             aws_cli=aws_cli,
             runner=runner,
-        )
-        for candidate, operation in selected
-        if trigger_copy_tagging
-    ]
-    return {
-        "schema_version": 1,
-        "trigger_copy_tagging": trigger_copy_tagging,
-        "execute_copy_tagging": execute_copy_tagging,
-        "summary": {
-            "approved_operation_count": len(operations),
-            "selected_operation_count": len(selected) if trigger_copy_tagging else 0,
-            "executed_operation_count": sum(
-                1 for item in results if item["status"] == "copied"
-            ),
-            "dry_run_operation_count": sum(
-                1 for item in results if item["status"] == "dry_run"
-            ),
-            "failed_operation_count": sum(1 for item in results if item["status"] == "failed"),
-            "skipped_operation_count": len(operations) - len(selected),
-        },
-        "operations": results,
-    }
+        ),
+    )
 
 
 def run_rollback_request(
@@ -123,37 +126,25 @@ def run_rollback_request(
     """
 
     operations = list(rollback_plan.get("rollback_operations", []))
-    limit = max_rollback_operations if max_rollback_operations > 0 else len(operations)
-    selected = operations[:limit]
-    results = [
-        _rollback_result(
+    return s3_operation_report(
+        operations,
+        spec=S3OperationReportSpec(
+            total_count_key="rollback_operation_count",
+            trigger_key="trigger_rollback",
+            trigger=trigger_rollback,
+            execute_key="execute_rollback",
+            execute=execute_rollback,
+            max_operations=max_rollback_operations,
+            success_status="deleted",
+        ),
+        build_result=lambda operation: _rollback_result(
             operation,
             execute=execute_rollback,
             endpoint_url=endpoint_url,
             aws_cli=aws_cli,
             runner=runner,
-        )
-        for operation in selected
-        if trigger_rollback
-    ]
-    return {
-        "schema_version": 1,
-        "trigger_rollback": trigger_rollback,
-        "execute_rollback": execute_rollback,
-        "summary": {
-            "rollback_operation_count": len(operations),
-            "selected_operation_count": len(selected) if trigger_rollback else 0,
-            "executed_operation_count": sum(
-                1 for item in results if item["status"] == "deleted"
-            ),
-            "dry_run_operation_count": sum(
-                1 for item in results if item["status"] == "dry_run"
-            ),
-            "failed_operation_count": sum(1 for item in results if item["status"] == "failed"),
-            "skipped_operation_count": len(operations) - len(selected),
-        },
-        "operations": results,
-    }
+        ),
+    )
 
 
 def _copy_result(
@@ -264,61 +255,25 @@ def _execute_copy(
     source_key = str(operation.get("source_key") or "")
     destination_key = str(operation.get("destination_key") or "")
     expected_etag = str(operation.get("source_etag") or "").strip('"')
-    run = runner or _run_command
-    aws = aws_cli or os.environ.get("MAP_AWS_CLI") or "aws"
-    endpoint_args = ["--endpoint-url", endpoint_url] if endpoint_url else []
-    head = run(
-        [
-            aws,
-            *endpoint_args,
-            "s3api",
-            "head-object",
-            "--bucket",
-            bucket,
-            "--key",
-            source_key,
-        ]
-    )
-    if head.returncode != 0:
-        raise RuntimeError(f"source object check failed for {source_key}: {head.stderr}")
-    source = json.loads(head.stdout or "{}")
-    actual_etag = str(source.get("ETag") or "").strip('"')
-    if expected_etag and actual_etag != expected_etag:
-        raise ValueError(f"source ETag mismatch for {source_key}")
-    destination = run(
-        [
-            aws,
-            *endpoint_args,
-            "s3api",
-            "head-object",
-            "--bucket",
-            bucket,
-            "--key",
-            destination_key,
-        ]
-    )
+    runtime = _s3_action_runtime(endpoint_url, aws_cli, runner)
+    _verify_source_etag(runtime, bucket, source_key, expected_etag)
+    destination = _run_s3api(runtime, "head-object", bucket, destination_key)
     if destination.returncode == 0:
         raise FileExistsError(destination_key)
     tags = urlencode(
         {str(key): str(value) for key, value in dict(operation.get("copy_tags") or {}).items()}
     )
-    copied = run(
-        [
-            aws,
-            *endpoint_args,
-            "s3api",
-            "copy-object",
-            "--bucket",
-            bucket,
-            "--key",
-            destination_key,
-            "--copy-source",
-            quote(f"{bucket}/{source_key}", safe="/"),
-            "--tagging-directive",
-            "REPLACE",
-            "--tagging",
-            tags,
-        ]
+    copied = _run_s3api(
+        runtime,
+        "copy-object",
+        bucket,
+        destination_key,
+        "--copy-source",
+        quote(f"{bucket}/{source_key}", safe="/"),
+        "--tagging-directive",
+        "REPLACE",
+        "--tagging",
+        tags,
     )
     if copied.returncode != 0:
         raise RuntimeError(f"copy failed for {destination_key}: {copied.stderr}")
@@ -355,57 +310,72 @@ def _execute_rollback(
     source_key = str(operation.get("source_key") or "")
     destination_key = str(operation.get("destination_key") or "")
     expected_etag = str(operation.get("source_etag") or "").strip('"')
-    run = runner or _run_command
-    aws = aws_cli or os.environ.get("MAP_AWS_CLI") or "aws"
-    endpoint_args = ["--endpoint-url", endpoint_url] if endpoint_url else []
     if not bucket or not destination_key:
         raise ValueError("rollback operation is missing destination bucket or key")
-    source = run(
-        [
-            aws,
-            *endpoint_args,
-            "s3api",
-            "head-object",
-            "--bucket",
-            bucket,
-            "--key",
-            source_key,
-        ]
-    )
+    runtime = _s3_action_runtime(endpoint_url, aws_cli, runner)
+    _verify_source_etag(runtime, bucket, source_key, expected_etag)
+    destination = _run_s3api(runtime, "head-object", bucket, destination_key)
+    if destination.returncode != 0:
+        raise FileNotFoundError(destination_key)
+    deleted = _run_s3api(runtime, "delete-object", bucket, destination_key)
+    if deleted.returncode != 0:
+        raise RuntimeError(f"rollback delete failed for {destination_key}: {deleted.stderr}")
+
+
+def _verify_source_etag(
+    runtime: _S3ActionRuntime,
+    bucket: str,
+    source_key: str,
+    expected_etag: str,
+) -> None:
+    """Verify that the source object exists and still matches the recorded ETag."""
+
+    source = _run_s3api(runtime, "head-object", bucket, source_key)
     if source.returncode != 0:
         raise RuntimeError(f"source object check failed for {source_key}: {source.stderr}")
     source_payload = json.loads(source.stdout or "{}")
     actual_etag = str(source_payload.get("ETag") or "").strip('"')
     if expected_etag and actual_etag != expected_etag:
         raise ValueError(f"source ETag mismatch for {source_key}")
-    destination = run(
+
+
+def _s3_action_runtime(
+    endpoint_url: str | None,
+    aws_cli: str | None,
+    runner: CommandRunner | None,
+) -> _S3ActionRuntime:
+    """Build the shared AWS CLI execution settings for one request."""
+
+    endpoint_args = ("--endpoint-url", endpoint_url) if endpoint_url else ()
+    return _S3ActionRuntime(
+        aws=aws_cli or os.environ.get("MAP_AWS_CLI") or "aws",
+        endpoint_args=endpoint_args,
+        run=runner or _run_command,
+    )
+
+
+def _run_s3api(
+    runtime: _S3ActionRuntime,
+    action: str,
+    bucket: str,
+    key: str,
+    *extra_args: str,
+) -> subprocess.CompletedProcess[str]:
+    """Run one ``aws s3api`` action using shared endpoint and runner settings."""
+
+    return runtime.run(
         [
-            aws,
-            *endpoint_args,
+            runtime.aws,
+            *runtime.endpoint_args,
             "s3api",
-            "head-object",
+            action,
             "--bucket",
             bucket,
             "--key",
-            destination_key,
+            key,
+            *extra_args,
         ]
     )
-    if destination.returncode != 0:
-        raise FileNotFoundError(destination_key)
-    deleted = run(
-        [
-            aws,
-            *endpoint_args,
-            "s3api",
-            "delete-object",
-            "--bucket",
-            bucket,
-            "--key",
-            destination_key,
-        ]
-    )
-    if deleted.returncode != 0:
-        raise RuntimeError(f"rollback delete failed for {destination_key}: {deleted.stderr}")
 
 
 def _bucket_from_s3_uri(uri: str) -> str:

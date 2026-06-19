@@ -133,6 +133,12 @@ def _local_sorted_registration_config(*, store_root: str, max_sets: int) -> dict
     }
 
 
+def _production_stage_config(*keys: str) -> dict[str, Any]:
+    """Return selected production-ingestion defaults for one stage op."""
+
+    return {key: MAP_PRODUCTION_INGESTION_DEFAULTS[key] for key in keys}
+
+
 def unsorted_media_review_table_run_config() -> dict[str, Any]:
     """Build run config for the unsorted intake plus review-table job.
 
@@ -279,57 +285,37 @@ def map_production_ingestion_run_config() -> dict[str, Any]:
         "ops": {
             "map_ingestion_01_unsorted_intake": _op_config(intake_config),
             "map_ingestion_02_spatial_classification": _op_config(
-                {
-                    "spatial_report_output_path": MAP_PRODUCTION_INGESTION_DEFAULTS[
-                        "spatial_report_output_path"
-                    ],
-                    "block_kml_dir": MAP_PRODUCTION_INGESTION_DEFAULTS["block_kml_dir"],
-                    "sorted_prefix": MAP_PRODUCTION_INGESTION_DEFAULTS["sorted_prefix"],
-                }
+                _production_stage_config(
+                    "spatial_report_output_path",
+                    "block_kml_dir",
+                    "sorted_prefix",
+                )
             ),
             "map_ingestion_03_asset_organization": _op_config(
-                {
-                    "asset_organization_output_path": MAP_PRODUCTION_INGESTION_DEFAULTS[
-                        "asset_organization_output_path"
-                    ],
-                    "asset_root": MAP_PRODUCTION_INGESTION_DEFAULTS["asset_root"],
-                }
+                _production_stage_config(
+                    "asset_organization_output_path",
+                    "asset_root",
+                )
             ),
             "map_ingestion_04_derivative_planning": _op_config(
-                {
-                    "derivative_report_output_path": MAP_PRODUCTION_INGESTION_DEFAULTS[
-                        "derivative_report_output_path"
-                    ],
-                }
+                _production_stage_config("derivative_report_output_path")
             ),
             "map_ingestion_05_storage_locations": _op_config(
-                {
-                    "storage_location_report_output_path": MAP_PRODUCTION_INGESTION_DEFAULTS[
-                        "storage_location_report_output_path"
-                    ],
-                }
+                _production_stage_config("storage_location_report_output_path")
             ),
             "map_ingestion_06_stac_registration": _op_config(
-                {
-                    "stac_registration_report_output_path": (
-                        MAP_PRODUCTION_INGESTION_DEFAULTS[
-                            "stac_registration_report_output_path"
-                        ]
-                    ),
-                    "store_root": MAP_PRODUCTION_INGESTION_DEFAULTS["store_root"],
-                    "store_kind": MAP_PRODUCTION_INGESTION_DEFAULTS["store_kind"],
-                    "max_register_sets": MAP_PRODUCTION_INGESTION_DEFAULTS[
-                        "max_register_sets"
-                    ],
-                }
+                _production_stage_config(
+                    "stac_registration_report_output_path",
+                    "store_root",
+                    "store_kind",
+                    "max_register_sets",
+                )
             ),
             "map_ingestion_07_publish_decision": _op_config(
-                {
-                    "publish_report_output_path": MAP_PRODUCTION_INGESTION_DEFAULTS[
-                        "publish_report_output_path"
-                    ],
-                    "catalog_only": MAP_PRODUCTION_INGESTION_DEFAULTS["catalog_only"],
-                }
+                _production_stage_config(
+                    "publish_report_output_path",
+                    "catalog_only",
+                )
             ),
         }
     }

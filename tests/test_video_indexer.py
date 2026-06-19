@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from ihv import indexing_runtime, video_indexer
+from ihv import indexing_runtime, indexing_upsert, video_indexer
 from ihv.chunk_models import ChunkRecord, VideoTextSegment
 from ihv.qdrant_payloads import VideoPayloadFactoryRequest
 
@@ -126,7 +126,7 @@ def test_index_videos_uses_direct_video_extract_helpers(
         return lambda chunk: {"video_url": request.video_url, "chunk_id": chunk.chunk_id}
 
     def fake_upsert_processed_chunks(
-        request: indexing_runtime.ProcessedChunkUpsertRequest,
+        request: indexing_upsert.ProcessedChunkUpsertRequest,
     ) -> tuple[indexing_runtime.IndexingPathResult, None]:
         calls.append(
             (
@@ -164,7 +164,7 @@ def test_index_videos_uses_direct_video_extract_helpers(
         fake_build_video_payload_factory,
     )
     monkeypatch.setattr(
-        indexing_runtime,
+        indexing_upsert,
         "upsert_processed_chunks",
         fake_upsert_processed_chunks,
     )

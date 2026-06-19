@@ -6,6 +6,7 @@ writing into the end-to-end sorter workflow.
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -33,6 +34,29 @@ from ihv_sorter.set_reuse import (
     media_set_relative_path,
     reusable_set_record,
 )
+
+
+@dataclass(frozen=True)
+class SorterSetProcessingRequest:
+    """Settings shared while processing discovered sorter sets."""
+
+    unsorted_root: Path
+    report_text_path: Path
+    default_date: str
+    max_files_per_set: int
+    s3ctx: S3Context | None
+    block_polygons: dict[str, list[list[tuple[float, float]]]]
+    use_exiftool: bool
+    exiftool_cmd: str
+    sample_every: int
+    max_points: int
+    block_bounds: dict[str, list[tuple[float, float, float, float]]] | None
+    folder_density: int
+    force_sidecar_and_metadata: bool
+    inventory: dict[str, dict[str, Any]]
+    media_metadata: dict[str, dict[str, Any]]
+    block_order: dict[str, int] | None
+    progress: SorterProgressTracker
 
 
 def discover_media_sets_for_source(
@@ -87,51 +111,21 @@ def media_files_for_analysis(
 
 def process_media_set_for_report(
     media_set: MediaSet,
-    *,
-    unsorted_root: Path,
-    report_text_path: Path,
-    default_date: str,
-    max_files_per_set: int,
-    s3ctx: S3Context | None,
-    block_polygons: dict[str, list[list[tuple[float, float]]]],
-    use_exiftool: bool,
-    exiftool_cmd: str,
-    sample_every: int,
-    max_points: int,
-    block_bounds: dict[str, list[tuple[float, float, float, float]]] | None,
-    folder_density: int,
-    force_sidecar_and_metadata: bool,
-    inventory: dict[str, dict[str, Any]],
-    media_metadata: dict[str, dict[str, Any]],
-    block_order: dict[str, int] | None,
-    progress: SorterProgressTracker,
+    request: SorterSetProcessingRequest,
 ) -> dict[str, Any]:
     """Process one media set and append its report record.
 
     Args:
         media_set: Media set to process.
-        unsorted_root: Root directory for unsorted media.
-        report_text_path: Path to the plaintext report file.
-        default_date: Date string used when no other candidate is available.
-        max_files_per_set: Maximum files to analyze from the set.
-        s3ctx: Optional S3 context for remote runs.
-        block_polygons: Parsed block polygons keyed by block name.
-        use_exiftool: Whether to sample additional points with exiftool.
-        exiftool_cmd: Exiftool command to invoke when sampling metadata.
-        sample_every: Exiftool sampling interval.
-        max_points: Maximum number of metadata points to collect.
-        block_bounds: Optional bounding boxes for coarse block filtering.
-        folder_density: Number of metadata samples to take when no sidecar is used.
-        force_sidecar_and_metadata: Whether to sample metadata even when a sidecar exists.
-        inventory: Inventory data keyed by relative path.
-        media_metadata: Cached media metadata for S3 runs.
-        block_order: Optional block ordering map.
-        progress: Progress tracker for the current run.
+        request: Shared settings for processing discovered sorter sets.
 
     Returns:
         The structured set report record.
     """
-    progress.current_set = media_set.set_path.relative_to(unsorted_root).as_posix()
+    progress = request.progress
+    progress.current_set = media_set.set_path.relative_to(
+        request.unsorted_root
+    ).as_posix()
     progress.current_file = None
     progress.write(
         status="running",
@@ -143,41 +137,41 @@ def process_media_set_for_report(
         media_set,
         media_files=media_files_for_analysis(
             media_set,
-            max_files_per_set=max_files_per_set,
+            max_files_per_set=request.max_files_per_set,
         ),
-        s3ctx=s3ctx,
-        block_polygons=block_polygons,
-        use_exiftool=use_exiftool,
-        exiftool_cmd=exiftool_cmd,
-        sample_every=sample_every,
-        max_points=max_points,
-        block_bounds=block_bounds,
-        folder_density=folder_density,
-        force_sidecar_and_metadata=force_sidecar_and_metadata,
+        s3ctx=request.s3ctx,
+        block_polygons=request.block_polygons,
+        use_exiftool=request.use_exiftool,
+        exiftool_cmd=request.exiftool_cmd,
+        sample_every=request.sample_every,
+        max_points=request.max_points,
+        block_bounds=request.block_bounds,
+        folder_density=request.folder_density,
+        force_sidecar_and_metadata=request.force_sidecar_and_metadata,
         progress=progress,
     )
 
     set_record = build_set_report_record(
-        unsorted_root,
+        request.unsorted_root,
         media_set,
         assignments,
         build_set_date_info(
             media_set,
-            default_date,
-            unsorted_root,
-            inventory,
-            media_metadata,
-            s3ctx,
-            use_exiftool=use_exiftool,
-            exiftool_cmd=exiftool_cmd,
+            request.default_date,
+            request.unsorted_root,
+            request.inventory,
+            request.media_metadata,
+            request.s3ctx,
+            use_exiftool=request.use_exiftool,
+            exiftool_cmd=request.exiftool_cmd,
             s3_key_from_rel=s3_key_from_rel,
             ensure_s3_media_local=ensure_s3_media_local,
         ),
-        block_order=block_order,
+        block_order=request.block_order,
         waypoint_1_point=(
             first_file_gps_point(
                 media_set.media_files[0],
-                s3ctx=s3ctx,
+                s3ctx=request.s3ctx,
             )
             if media_set.source.lower() == "m3m"
             and media_set.mode == "folder-set"
@@ -185,7 +179,7 @@ def process_media_set_for_report(
             else None
         ),
     )
-    append_report_set(report_text_path, set_record)
+    append_report_set(request.report_text_path, set_record)
     progress.processed_sets += 1
     progress.current_file = None
     progress.write(
@@ -199,54 +193,23 @@ def process_media_set_for_report(
 def process_discovered_sets(
     discovered_sets: list[MediaSet],
     *,
-    unsorted_root: Path,
-    report_text_path: Path,
-    default_date: str,
-    max_files_per_set: int,
-    s3ctx: S3Context | None,
-    block_polygons: dict[str, list[list[tuple[float, float]]]],
-    use_exiftool: bool,
-    exiftool_cmd: str,
-    sample_every: int,
-    max_points: int,
-    block_bounds: dict[str, list[tuple[float, float, float, float]]] | None,
-    folder_density: int,
-    force_sidecar_and_metadata: bool,
-    inventory: dict[str, dict[str, Any]],
-    media_metadata: dict[str, dict[str, Any]],
-    block_order: dict[str, int] | None,
-    progress: SorterProgressTracker,
+    request: SorterSetProcessingRequest,
     previous_report: dict[str, Any] | None = None,
 ) -> list[dict[str, Any]]:
     """Process every discovered set and collect structured report records.
 
     Args:
         discovered_sets: Media sets discovered for the current run.
-        unsorted_root: Root directory for unsorted media.
-        report_text_path: Path to the plaintext report file.
-        default_date: Date string used when no other candidate is available.
-        max_files_per_set: Maximum files to analyze from each set.
-        s3ctx: Optional S3 context for remote runs.
-        block_polygons: Parsed block polygons keyed by block name.
-        use_exiftool: Whether to sample additional points with exiftool.
-        exiftool_cmd: Exiftool command to invoke when sampling metadata.
-        sample_every: Exiftool sampling interval.
-        max_points: Maximum number of metadata points to collect.
-        block_bounds: Optional bounding boxes for coarse block filtering.
-        folder_density: Number of metadata samples to take when no sidecar is used.
-        force_sidecar_and_metadata: Whether to sample metadata even when a sidecar exists.
-        inventory: Inventory data keyed by relative path.
-        media_metadata: Cached media metadata for S3 runs.
-        block_order: Optional block ordering map.
-        progress: Progress tracker for the current run.
+        request: Shared settings for processing discovered sorter sets.
         previous_report: Optional previous JSON report used for unchanged-set reuse.
 
     Returns:
         A list of structured set report records.
     """
     set_reports: list[dict[str, Any]] = []
-    current_inventory = build_inventory_path_index(inventory)
+    current_inventory = build_inventory_path_index(request.inventory)
     previous_reuse = build_set_reuse_index(previous_report)
+    progress = request.progress
     progress.write(
         status="running",
         phase="processing_sets",
@@ -256,17 +219,17 @@ def process_discovered_sets(
     for media_set in discovered_sets:
         reused_record = reusable_set_record(
             media_set,
-            unsorted_root=unsorted_root,
+            unsorted_root=request.unsorted_root,
             current_inventory=current_inventory,
             previous=previous_reuse,
         )
         if reused_record is not None:
-            append_report_set(report_text_path, reused_record)
+            append_report_set(request.report_text_path, reused_record)
             set_reports.append(reused_record)
             progress.processed_sets += 1
             progress.current_set = media_set_relative_path(
                 media_set,
-                unsorted_root,
+                request.unsorted_root,
             )
             progress.current_file = None
             progress.write(
@@ -280,32 +243,16 @@ def process_discovered_sets(
             set_reports.append(
                 process_media_set_for_report(
                     media_set,
-                    unsorted_root=unsorted_root,
-                    report_text_path=report_text_path,
-                    default_date=default_date,
-                    max_files_per_set=max_files_per_set,
-                    s3ctx=s3ctx,
-                    block_polygons=block_polygons,
-                    use_exiftool=use_exiftool,
-                    exiftool_cmd=exiftool_cmd,
-                    sample_every=sample_every,
-                    max_points=max_points,
-                    block_bounds=block_bounds,
-                    folder_density=folder_density,
-                    force_sidecar_and_metadata=force_sidecar_and_metadata,
-                    inventory=inventory,
-                    media_metadata=media_metadata,
-                    block_order=block_order,
-                    progress=progress,
+                    request,
                 )
             )
         except Exception as exc:
             failure_record = build_failed_set_report_record(
                 media_set,
-                unsorted_root=unsorted_root,
+                unsorted_root=request.unsorted_root,
                 error=exc,
             )
-            append_report_set(report_text_path, failure_record)
+            append_report_set(request.report_text_path, failure_record)
             set_reports.append(failure_record)
             progress.processed_sets += 1
             progress.current_file = None
@@ -345,6 +292,7 @@ def discover_sorter_media_sets(
 
 
 __all__ = [
+    "SorterSetProcessingRequest",
     "SorterProgressTracker",
     "discover_media_sets_for_source",
     "discover_sorter_media_sets",

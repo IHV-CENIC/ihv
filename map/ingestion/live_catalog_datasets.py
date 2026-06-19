@@ -1,0 +1,203 @@
+"""Dataset write helpers for the live map catalog store."""
+
+from __future__ import annotations
+
+from typing import Any, Mapping
+
+from map.ingestion.contracts import DatasetRecord
+from map.ingestion.live_catalog_sql import (
+    dataset_geometry_params,
+    dataset_params,
+    geojson_text,
+    json_adapter,
+    previous_dataset_geometry,
+    previous_record,
+    write_audit,
+)
+from map.ingestion.store_support import review_reasons
+
+
+def save_live_dataset(connection: Any, schema: str, record: DatasetRecord) -> str:
+    """Upsert a dataset row, spatial geometries, review row, and audit entry."""
+
+    payload = record.to_dict()
+    with connection, connection.cursor() as cursor:
+        previous = previous_record(
+            cursor,
+            schema,
+            "map_catalog_datasets",
+            record.dataset_id,
+        )
+        cursor.execute(
+            f"""
+            insert into {schema}.map_catalog_datasets (
+                dataset_id, asset_class, modality, block_id, capture_start, capture_end,
+                processing_state, storage_uri, bbox, record, geom, capture_path, footprint,
+                created_at, updated_at, processed_date
+            )
+            values (
+                %(dataset_id)s, %(asset_class)s, %(modality)s, %(block_id)s,
+                %(capture_start)s, %(capture_end)s, %(processing_state)s, %(storage_uri)s,
+                %(bbox)s, %(record)s,
+                ST_SetSRID(ST_GeomFromGeoJSON(%(geometry)s), 4326),
+                ST_SetSRID(ST_GeomFromGeoJSON(%(capture_path)s), 4326),
+                ST_SetSRID(ST_GeomFromGeoJSON(%(footprint)s), 4326),
+                %(created_at)s, %(updated_at)s, %(processed_date)s
+            )
+            on conflict (dataset_id) do update set
+                asset_class = excluded.asset_class,
+                modality = excluded.modality,
+                block_id = excluded.block_id,
+                capture_start = excluded.capture_start,
+                capture_end = excluded.capture_end,
+                processing_state = excluded.processing_state,
+                storage_uri = excluded.storage_uri,
+                bbox = excluded.bbox,
+                record = excluded.record,
+                geom = excluded.geom,
+                capture_path = excluded.capture_path,
+                footprint = excluded.footprint,
+                updated_at = excluded.updated_at,
+                processed_date = excluded.processed_date
+            """,
+            dataset_params(record),
+        )
+        write_audit(
+            cursor,
+            schema,
+            "dataset",
+            record.dataset_id,
+            "dataset_registered" if previous is None else "dataset_updated",
+            payload,
+            previous,
+        )
+        _upsert_dataset_geometry(
+            cursor,
+            schema,
+            record,
+            payload,
+            table="map_catalog_capture_paths",
+            field="capture_path",
+            record_type="capture_path",
+            action="capture_path_saved",
+        )
+        _upsert_dataset_geometry(
+            cursor,
+            schema,
+            record,
+            payload,
+            table="map_catalog_dataset_footprints",
+            field="footprint",
+            record_type="dataset_footprint",
+            action="dataset_footprint_saved",
+        )
+        reasons = review_reasons(record)
+        if reasons:
+            _upsert_review(cursor, schema, record, reasons)
+    return f"postgresql://{schema}.map_catalog_datasets/{record.dataset_id}"
+
+
+def _upsert_dataset_geometry(
+    cursor: Any,
+    schema: str,
+    record: DatasetRecord,
+    payload: Mapping[str, Any],
+    *,
+    table: str,
+    field: str,
+    record_type: str,
+    action: str,
+) -> None:
+    """Upsert one dataset geometry side table and append its audit row."""
+
+    geometry = geojson_text(payload.get(field))
+    if geometry is None:
+        return
+    previous = previous_dataset_geometry(
+        cursor,
+        schema,
+        table,
+        record.dataset_id,
+    )
+    geometry_record = {
+        "dataset_id": record.dataset_id,
+        "geometry_role": field,
+        "block_id": record.block_id,
+        "source_uri": str(payload["storage_uri"]),
+        "bbox": payload.get("bbox"),
+        "geometry": payload[field],
+    }
+    cursor.execute(
+        f"""
+        insert into {schema}.{table} (
+            dataset_id, block_id, source_uri, bbox, record, geom,
+            created_at, updated_at
+        )
+        values (
+            %(dataset_id)s, %(block_id)s, %(source_uri)s, %(bbox)s,
+            %(record)s, ST_SetSRID(ST_GeomFromGeoJSON(%(geometry)s), 4326),
+            now(), now()
+        )
+        on conflict (dataset_id) do update set
+            block_id = excluded.block_id,
+            source_uri = excluded.source_uri,
+            bbox = excluded.bbox,
+            record = excluded.record,
+            geom = excluded.geom,
+            updated_at = now()
+        """,
+        dataset_geometry_params(geometry_record, geometry),
+    )
+    write_audit(
+        cursor,
+        schema,
+        record_type,
+        record.dataset_id,
+        action,
+        geometry_record,
+        previous,
+    )
+
+
+def _upsert_review(
+    cursor: Any,
+    schema: str,
+    record: DatasetRecord,
+    reasons: list[str],
+) -> None:
+    """Upsert one review-queue row and append its audit record."""
+
+    payload = {
+        "dataset_id": record.dataset_id,
+        "reasons": reasons,
+        "record": record.to_dict(),
+    }
+    cursor.execute(
+        f"""
+        insert into {schema}.map_catalog_review_queue (
+            dataset_id, reasons, record, created_at, updated_at
+        )
+        values (%s, %s, %s, now(), now())
+        on conflict (dataset_id) do update set
+            reasons = excluded.reasons,
+            record = excluded.record,
+            updated_at = now()
+        """,
+        (
+            record.dataset_id,
+            json_adapter(reasons),
+            json_adapter(record.to_dict()),
+        ),
+    )
+    write_audit(
+        cursor,
+        schema,
+        "review",
+        record.dataset_id,
+        "review_queued",
+        payload,
+        None,
+    )
+
+
+__all__ = ["save_live_dataset"]
