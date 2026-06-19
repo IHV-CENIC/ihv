@@ -9,21 +9,32 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from scripts.json_helpers import load_json_object, write_json
-from dashboard.thingsboard.thingsboard_dashboard_helpers import (
+try:
+    from GIS.scripts.direct_script_bootstrap import bootstrap_repo_root
+except ModuleNotFoundError:  # Direct execution from GIS/scripts.
+    from direct_script_bootstrap import bootstrap_repo_root
+
+bootstrap_repo_root()
+
+from dashboard.thingsboard.thingsboard_dashboard_generation_io import (  # noqa: E402
+    load_dashboard_generation_sources,
+    load_optional_dashboard,
+    write_dashboard_export,
+)
+from dashboard.thingsboard.thingsboard_dashboard_helpers import (  # noqa: E402
     first_datakey,
     first_datasource,
     first_layout_payload,
     first_widget_payload,
 )
-from dashboard.thingsboard.thingsboard_grouped_layout_helpers import (
+from dashboard.thingsboard.thingsboard_grouped_layout_helpers import (  # noqa: E402
     default_layout_positions,
     exact_layout_positions,
     ordered_group_keys,
     preferred_widget_size,
     title_to_layout_cells,
 )
-from dashboard.thingsboard.thingsboard_metric_dashboard_generation import (
+from dashboard.thingsboard.thingsboard_metric_dashboard_generation import (  # noqa: E402
     configure_widget,
     device_entries,
     grouped_entries,
@@ -236,23 +247,25 @@ def main() -> int:
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
 
-    template = load_json_object(args.template)
-    telemetry_inventory = load_json_object(args.telemetry_inventory)
-    mapping = load_json_object(args.mapping)
-    layout_dashboard: dict[str, Any] | None = None
+    sources = load_dashboard_generation_sources(
+        template_path=args.template,
+        telemetry_inventory_path=args.telemetry_inventory,
+        mapping_path=args.mapping,
+    )
     layout_dashboard_path = args.layout_dashboard or default_layout_dashboard(args.metric)
-    if layout_dashboard_path.exists():
-        layout_dashboard = load_json_object(layout_dashboard_path)
+    layout_dashboard = load_optional_dashboard(
+        layout_dashboard_path,
+        missing_explicit_ok=True,
+    )
     generated = generate_dashboard(
-        template,
-        telemetry_inventory,
-        mapping,
+        sources.template,
+        sources.telemetry_inventory,
+        sources.mapping,
         layout_dashboard=layout_dashboard,
         metric_filter=args.metric,
     )
     output_path = args.output or metric_spec(args.metric).output_path
-    output_path.parent.mkdir(parents=True, exist_ok=True)
-    write_json(output_path, generated)
+    write_dashboard_export(output_path, generated)
     return 0
 
 

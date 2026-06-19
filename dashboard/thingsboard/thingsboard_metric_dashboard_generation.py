@@ -7,6 +7,9 @@ import uuid
 from dataclasses import dataclass
 from typing import Any
 
+from dashboard.thingsboard.thingsboard_dashboard_helpers import (
+    configure_timeseries_widget_settings,
+)
 from dashboard.thingsboard.thingsboard_grouped_layout_helpers import widget_title
 from dashboard.thingsboard.thingsboard_soil_dashboard_helpers import (
     label_without_block,
@@ -272,17 +275,7 @@ def configure_widget(
         slope,
         group_by_slope=group_by_slope,
     )
-    settings = config.get("settings")
-    if isinstance(settings, dict):
-        legend = settings.get("legendConfig")
-        if isinstance(legend, dict):
-            legend["direction"] = "row"
-            legend["position"] = "bottom"
-            legend["showAvg"] = False
-            legend["showLatest"] = True
-        y_axis = settings.get("yAxis")
-        if isinstance(y_axis, dict):
-            y_axis["label"] = ""
+    configure_timeseries_widget_settings(config, y_axis_label="")
 
     config["datasources"] = [
         build_datasource(

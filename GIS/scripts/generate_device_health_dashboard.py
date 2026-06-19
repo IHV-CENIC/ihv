@@ -9,14 +9,27 @@ import uuid
 from pathlib import Path
 from typing import Any, TypedDict
 
-from dashboard.thingsboard.thingsboard_dashboard_helpers import (
+try:
+    from GIS.scripts.direct_script_bootstrap import bootstrap_repo_root
+except ModuleNotFoundError:  # Direct execution from GIS/scripts.
+    from direct_script_bootstrap import bootstrap_repo_root
+
+bootstrap_repo_root()
+
+from dashboard.thingsboard.thingsboard_dashboard_generation_io import (  # noqa: E402
+    load_dashboard_template_sources,
+    write_dashboard_export,
+)
+from dashboard.thingsboard.thingsboard_dashboard_helpers import (  # noqa: E402
+    configure_timeseries_widget_settings,
     first_datakey,
     first_datasource,
     first_layout_payload,
     first_widget_payload,
 )
-from dashboard.thingsboard.thingsboard_metric_dashboard_generation import build_data_key
-from scripts.json_helpers import load_json_object, write_json
+from dashboard.thingsboard.thingsboard_metric_dashboard_generation import (  # noqa: E402
+    build_data_key,
+)
 
 
 class MetricSpec(TypedDict):
@@ -156,17 +169,7 @@ def configure_widget(
     config["title"] = spec["title"]
     config["titleIcon"] = "monitor_heart"
     config["showTitle"] = True
-    settings = config.get("settings")
-    if isinstance(settings, dict):
-        legend = settings.get("legendConfig")
-        if isinstance(legend, dict):
-            legend["direction"] = "row"
-            legend["position"] = "bottom"
-            legend["showAvg"] = False
-            legend["showLatest"] = True
-        y_axis = settings.get("yAxis")
-        if isinstance(y_axis, dict):
-            y_axis["label"] = spec["units"]
+    configure_timeseries_widget_settings(config, y_axis_label=spec["units"])
 
     datasources: list[dict[str, Any]] = []
     for index, (device, key_name) in enumerate(selected_devices):
@@ -288,10 +291,12 @@ def main() -> int:
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
 
-    template = load_json_object(args.template)
-    telemetry_inventory = load_json_object(args.telemetry_inventory)
-    generated = generate_dashboard(template, telemetry_inventory)
-    write_json(args.output, generated)
+    sources = load_dashboard_template_sources(
+        template_path=args.template,
+        telemetry_inventory_path=args.telemetry_inventory,
+    )
+    generated = generate_dashboard(sources.template, sources.telemetry_inventory)
+    write_dashboard_export(args.output, generated)
     return 0
 
 

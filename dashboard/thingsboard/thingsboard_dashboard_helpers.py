@@ -128,3 +128,23 @@ def first_datakey(datasource: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(data_key, dict):
         raise ValueError("Template data key is not an object")
     return data_key
+
+
+def configure_timeseries_widget_settings(
+    config: dict[str, Any],
+    *,
+    y_axis_label: str,
+) -> None:
+    """Apply the shared legend and y-axis settings used by generated chart widgets."""
+    settings = config.get("settings")
+    if not isinstance(settings, dict):
+        return
+    legend = settings.get("legendConfig")
+    if isinstance(legend, dict):
+        legend["direction"] = "row"
+        legend["position"] = "bottom"
+        legend["showAvg"] = False
+        legend["showLatest"] = True
+    y_axis = settings.get("yAxis")
+    if isinstance(y_axis, dict):
+        y_axis["label"] = y_axis_label

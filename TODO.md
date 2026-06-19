@@ -14,6 +14,22 @@
 
 ## Pending Tasks
 
+- [x] simplify shared ThingsBoard chart widget settings.
+
+  - Completed 2026-06-19: moved generated chart widget legend/y-axis settings into a
+    shared ThingsBoard helper used by the metric and device-health dashboard builders.
+
+- [x] simplify device-health dashboard generator CLI JSON loading and bootstrap.
+
+  - Completed 2026-06-19: reused the shared ThingsBoard dashboard generator IO helper
+    for device-health template/telemetry loading and direct CLI export writing.
+
+- [x] simplify ThingsBoard dashboard generator CLI JSON loading and output writing.
+
+  - Completed 2026-06-19: shared ThingsBoard dashboard generator JSON loading and
+    export writing, and kept direct CLI execution bootstrapped for the soil and metric
+    generator entrypoints.
+
 - thingsboard/chirpstack - matric sensor parsing; earthquake sensor; co2 6 transmit rate;
   EM300-DI pulse counter; add uv sensor to thingsboard from chirpstack;
 

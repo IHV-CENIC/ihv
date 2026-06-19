@@ -8,23 +8,38 @@ import copy
 from pathlib import Path
 from typing import Any
 
-from scripts.json_helpers import load_json_object, write_json
-from dashboard.thingsboard.thingsboard_dashboard_helpers import main_layout_from_dashboard
-from dashboard.thingsboard.thingsboard_soil_block_dashboard_generation import (
+try:
+    from GIS.scripts.direct_script_bootstrap import bootstrap_repo_root
+except ModuleNotFoundError:  # Direct execution from GIS/scripts.
+    from direct_script_bootstrap import bootstrap_repo_root
+
+bootstrap_repo_root()
+
+from dashboard.thingsboard.thingsboard_dashboard_generation_io import (  # noqa: E402
+    load_dashboard_generation_sources,
+    load_optional_dashboard,
+    write_dashboard_export,
+)
+from dashboard.thingsboard.thingsboard_dashboard_helpers import (  # noqa: E402
+    main_layout_from_dashboard,
+)
+from dashboard.thingsboard.thingsboard_soil_block_dashboard_generation import (  # noqa: E402
     is_supported_soil_entry,
     ordered_widget_groups,
     quad_entries,
     widget_entries,
     widget_id_for_block,
 )
-from dashboard.thingsboard.thingsboard_soil_block_dashboard_layout import (
+from dashboard.thingsboard.thingsboard_soil_block_dashboard_layout import (  # noqa: E402
     configured_widget,
     existing_widget_id_for_group,
     existing_widget_maps,
     layout_payload,
     preferred_widget_size,
 )
-from dashboard.thingsboard.thingsboard_soil_dashboard_helpers import widget_group_for_block
+from dashboard.thingsboard.thingsboard_soil_dashboard_helpers import (  # noqa: E402
+    widget_group_for_block,
+)
 
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -166,21 +181,22 @@ def main() -> int:
     )
     args = parser.parse_args()
 
-    template = load_json_object(args.template)
-    telemetry_inventory = load_json_object(args.telemetry_inventory)
-    mapping = load_json_object(args.mapping)
-    existing_dashboard: dict[str, Any] | None = None
-    if args.existing_dashboard is not None:
-        existing_dashboard = load_json_object(args.existing_dashboard)
-    elif args.output.exists():
-        existing_dashboard = load_json_object(args.output)
+    sources = load_dashboard_generation_sources(
+        template_path=args.template,
+        telemetry_inventory_path=args.telemetry_inventory,
+        mapping_path=args.mapping,
+    )
+    existing_dashboard = load_optional_dashboard(
+        args.existing_dashboard,
+        fallback_path=args.output,
+    )
     generated = generate_dashboard(
-        template,
-        telemetry_inventory,
-        mapping,
+        sources.template,
+        sources.telemetry_inventory,
+        sources.mapping,
         existing_dashboard=existing_dashboard,
     )
-    write_json(args.output, generated)
+    write_dashboard_export(args.output, generated)
     return 0
 
 

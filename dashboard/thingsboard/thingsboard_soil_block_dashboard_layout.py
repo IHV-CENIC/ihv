@@ -89,7 +89,6 @@ def preferred_widget_size(existing_dashboard: dict[str, Any] | None) -> tuple[in
     if result != (14, 10):
         return result
     return WIDGET_WIDTH, WIDGET_HEIGHT
-    return WIDGET_WIDTH, WIDGET_HEIGHT
 
 
 def configured_widget(

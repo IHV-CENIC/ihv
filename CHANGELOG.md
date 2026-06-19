@@ -2,6 +2,14 @@
 
 ## 2026-06-19
 
+- Centralized generated ThingsBoard chart widget legend and y-axis settings.
+
+- Reused the shared ThingsBoard dashboard generator IO helper for the device-health generator
+  and restored its direct CLI bootstrap.
+
+- Centralized ThingsBoard dashboard generator JSON input/output handling and restored direct
+  CLI bootstrap for the soil and metric generator entrypoints.
+
 - Centralized production Dagster report-path default construction.
 
 - Replaced final production Dagster summary stage-output keyword bundles with a typed output
