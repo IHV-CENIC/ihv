@@ -2,6 +2,8 @@
 
 ## 2026-06-19
 
+- Centralized ThingsBoard telemetry inventory lookup and timeseries-key extraction helpers.
+
 - Centralized ThingsBoard widget-size payload extraction.
 
 - Centralized grouped ThingsBoard layout-cell coordinate and default-position helpers.

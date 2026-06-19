@@ -14,52 +14,46 @@
 
 ## Pending Tasks
 
-- [x] simplify and document ThingsBoard widget-size payload extraction.
+- [x] simplify and document shared ThingsBoard telemetry inventory helpers.
+  - Completed 2026-06-19: centralized telemetry device lookup and timeseries-key extraction for
+    the soil-by-block and grouped metric dashboard generators.
 
-  - Completed 2026-06-19: moved ThingsBoard widget/layout ``sizeX``/``sizeY``
-    extraction into the shared dashboard helper and reused it from soil-by-block
-    widget configuration.
+- [x] simplify and document ThingsBoard widget-size payload extraction.
+  - Completed 2026-06-19: moved ThingsBoard widget/layout `sizeX`/`sizeY` extraction into the
+    shared dashboard helper and reused it from soil-by-block widget configuration.
 
 - [x] simplify and document ThingsBoard grouped layout position helpers.
-
-  - Completed 2026-06-19: centralized grouped dashboard layout-cell coordinate
-    extraction and default-position placement helpers.
+  - Completed 2026-06-19: centralized grouped dashboard layout-cell coordinate extraction and
+    default-position placement helpers.
 
 - [x] simplify and document ThingsBoard existing widget-id lookup.
-
-  - Completed 2026-06-19: moved the repeated title/generated-ID lookup into a
-    documented helper for preserving grouped soil dashboard widget anchors.
+  - Completed 2026-06-19: moved the repeated title/generated-ID lookup into a documented helper
+    for preserving grouped soil dashboard widget anchors.
 
 - [x] simplify and document ThingsBoard dashboard widget-map helpers.
-
-  - Completed 2026-06-19: centralized dashboard widget, main-layout widget, and
-    widget-title lookups for the ThingsBoard layout helpers.
+  - Completed 2026-06-19: centralized dashboard widget, main-layout widget, and widget-title
+    lookups for the ThingsBoard layout helpers.
 
 - [x] simplify and document ThingsBoard preferred widget-size defaults.
-
-  - Completed 2026-06-19: moved generator-specific widget-size default handling into
-    the shared ThingsBoard dashboard helper and documented the layout helper contract.
+  - Completed 2026-06-19: moved generator-specific widget-size default handling into the shared
+    ThingsBoard dashboard helper and documented the layout helper contract.
 
 - [x] simplify and document ThingsBoard dashboard template extraction helpers.
-
-  - Completed 2026-06-19: centralized required object/list extraction in the
-    ThingsBoard dashboard helper module and documented the template extraction contracts.
+  - Completed 2026-06-19: centralized required object/list extraction in the ThingsBoard
+    dashboard helper module and documented the template extraction contracts.
 
 - [x] simplify shared ThingsBoard chart widget settings.
-
-  - Completed 2026-06-19: moved generated chart widget legend/y-axis settings into a
-    shared ThingsBoard helper used by the metric and device-health dashboard builders.
+  - Completed 2026-06-19: moved generated chart widget legend/y-axis settings into a shared
+    ThingsBoard helper used by the metric and device-health dashboard builders.
 
 - [x] simplify device-health dashboard generator CLI JSON loading and bootstrap.
-
-  - Completed 2026-06-19: reused the shared ThingsBoard dashboard generator IO helper
-    for device-health template/telemetry loading and direct CLI export writing.
+  - Completed 2026-06-19: reused the shared ThingsBoard dashboard generator IO helper for
+    device-health template/telemetry loading and direct CLI export writing.
 
 - [x] simplify ThingsBoard dashboard generator CLI JSON loading and output writing.
-
-  - Completed 2026-06-19: shared ThingsBoard dashboard generator JSON loading and
-    export writing, and kept direct CLI execution bootstrapped for the soil and metric
-    generator entrypoints.
+  - Completed 2026-06-19: shared ThingsBoard dashboard generator JSON loading and export
+    writing, and kept direct CLI execution bootstrapped for the soil and metric generator
+    entrypoints.
 
 - thingsboard/chirpstack - matric sensor parsing; earthquake sensor; co2 6 transmit rate;
   EM300-DI pulse counter; add uv sensor to thingsboard from chirpstack;

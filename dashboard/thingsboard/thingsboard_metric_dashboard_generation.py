@@ -9,6 +9,8 @@ from typing import Any
 
 from dashboard.thingsboard.thingsboard_dashboard_helpers import (
     configure_timeseries_widget_settings,
+    telemetry_devices,
+    telemetry_key_names,
 )
 from dashboard.thingsboard.thingsboard_grouped_layout_helpers import widget_title
 from dashboard.thingsboard.thingsboard_soil_dashboard_helpers import (
@@ -55,25 +57,19 @@ def device_entries(
     mapping: dict[str, Any],
 ) -> list[DeviceEntry]:
     """Resolve live telemetry devices to block/slope-aware dashboard entries."""
-    devices = telemetry_inventory.get("devices")
-    if not isinstance(devices, list):
-        raise ValueError("Telemetry inventory devices are missing")
     by_device_name = mapping.get("by_device_name")
     if not isinstance(by_device_name, dict):
         raise ValueError("Device block map is missing by_device_name")
 
     entries: list[DeviceEntry] = []
-    for device in devices:
-        if not isinstance(device, dict):
-            continue
+    for device in telemetry_devices(telemetry_inventory):
         device_name = device.get("name")
         device_id = device.get("id")
-        timeseries_keys = device.get("timeseries_keys")
         if not isinstance(device_name, str) or not isinstance(device_id, str):
             continue
-        if not isinstance(timeseries_keys, list):
+        key_names = telemetry_key_names(device)
+        if key_names is None:
             continue
-        key_names = {key for key in timeseries_keys if isinstance(key, str)}
         metric = metric_for_keys(key_names)
         if metric is None:
             continue

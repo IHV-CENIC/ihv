@@ -7,6 +7,11 @@ import uuid
 from dataclasses import dataclass
 from typing import Any
 
+from dashboard.thingsboard.thingsboard_dashboard_helpers import (
+    telemetry_device_names_by_id,
+    telemetry_devices_by_name,
+    telemetry_key_names,
+)
 from dashboard.thingsboard.thingsboard_soil_dashboard_helpers import (
     label_without_block,
     widget_group_for_block,
@@ -29,41 +34,6 @@ class WidgetEntry:
     current_title: str
 
 
-def device_names_by_id(telemetry_inventory: dict[str, Any]) -> dict[str, str]:
-    """Build a device-id to device-name lookup from the telemetry inventory."""
-    devices = telemetry_inventory.get("devices")
-    if not isinstance(devices, list):
-        raise ValueError("Telemetry inventory devices are missing")
-
-    result: dict[str, str] = {}
-    for device in devices:
-        if not isinstance(device, dict):
-            continue
-        device_id = device.get("id")
-        device_name = device.get("name")
-        if isinstance(device_id, str) and isinstance(device_name, str):
-            result[device_id] = device_name
-    return result
-
-
-def telemetry_devices_by_name(
-    telemetry_inventory: dict[str, Any],
-) -> dict[str, dict[str, Any]]:
-    """Build a device-name to telemetry-device lookup."""
-    devices = telemetry_inventory.get("devices")
-    if not isinstance(devices, list):
-        raise ValueError("Telemetry inventory devices are missing")
-
-    result: dict[str, dict[str, Any]] = {}
-    for device in devices:
-        if not isinstance(device, dict):
-            continue
-        device_name = device.get("name")
-        if isinstance(device_name, str) and device_name:
-            result[device_name] = device
-    return result
-
-
 def widget_entries(
     template: dict[str, Any],
     telemetry_inventory: dict[str, Any],
@@ -82,7 +52,7 @@ def widget_entries(
     if not isinstance(by_device_name, dict):
         raise ValueError("Device block map is missing by_device_name")
 
-    names_by_id = device_names_by_id(telemetry_inventory)
+    names_by_id = telemetry_device_names_by_id(telemetry_inventory)
     entries: list[WidgetEntry] = []
     for widget_id, widget in widgets.items():
         if not isinstance(widget_id, str) or not isinstance(widget, dict):
@@ -318,10 +288,9 @@ def quad_entries(
         if not isinstance(device_id, str) or not device_id:
             continue
 
-        raw_timeseries_keys = telemetry_device.get("timeseries_keys")
-        if not isinstance(raw_timeseries_keys, list):
+        timeseries_keys = telemetry_key_names(telemetry_device)
+        if timeseries_keys is None:
             continue
-        timeseries_keys = {key for key in raw_timeseries_keys if isinstance(key, str) and key}
 
         widget = copy.deepcopy(base_entry.widget)
         config = widget.get("config")
