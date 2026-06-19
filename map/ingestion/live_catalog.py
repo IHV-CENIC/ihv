@@ -15,10 +15,9 @@ from map.ingestion.live_catalog_sql import (
     previous_record,
     upsert_boundary,
     upsert_sensor,
-    upsert_stac_collections,
-    upsert_stac_item,
     write_audit,
 )
+from map.ingestion.live_catalog_stac import upsert_stac_collections, upsert_stac_item
 
 
 def _connect(**kwargs: Any) -> Any:

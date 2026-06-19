@@ -5,11 +5,8 @@ from __future__ import annotations
 from typing import Any
 
 from dagster import (  # type: ignore[import-not-found]
-    Bool,
-    Int,
     MetadataValue,
     Output,
-    String,
     asset,
 )
 
@@ -37,10 +34,16 @@ from map.ingestion.dagster_production_outputs import (
     production_pipeline_metadata,
     production_stage_output,
 )
-from map.ingestion.dagster_run_config import unsorted_review_intake_defaults
-from map.ingestion.dagster_schema import config_schema_from_defaults
-
-UNSORTED_REVIEW_INTAKE_DEFAULTS = unsorted_review_intake_defaults()
+from map.ingestion.dagster_production_stage_schemas import (
+    ASSET_ORGANIZATION_CONFIG_SCHEMA,
+    DERIVATIVE_PLANNING_CONFIG_SCHEMA,
+    PUBLISH_DECISION_CONFIG_SCHEMA,
+    SPATIAL_CLASSIFICATION_CONFIG_SCHEMA,
+    STAC_REGISTRATION_CONFIG_SCHEMA,
+    STORAGE_LOCATIONS_CONFIG_SCHEMA,
+    UNSORTED_INTAKE_CONFIG_SCHEMA,
+    UNSORTED_REVIEW_INTAKE_DEFAULTS,
+)
 
 
 @asset(
@@ -66,28 +69,7 @@ def map_ingestion_00_start_here() -> Any:
     group_name="production_pipeline",
     description="STAGE 1/8: use the unsorted intake report as production input.",
     deps=[map_ingestion_00_start_here],
-    config_schema=config_schema_from_defaults(
-        UNSORTED_REVIEW_INTAKE_DEFAULTS,
-        {
-            "s3_uri": String,
-            "endpoint_url": String,
-            "output_path": String,
-            "sorted_prefix": String,
-            "sample_limit": Int,
-            "max_sets": Int,
-            "max_sidecar_bytes": Int,
-            "parse_sidecar_content": Bool,
-            "block_kml_dir": String,
-            "parse_embedded_gps_content": Bool,
-            "max_embedded_gps_files_per_set": Int,
-            "max_embedded_gps_sets": Int,
-            "max_embedded_gps_media_bytes": Int,
-            "embedded_gps_max_points": Int,
-            "record_extractor_outputs": Bool,
-            "extractor_local_root": String,
-            "max_extractor_output_bytes": Int,
-        },
-    ),
+    config_schema=UNSORTED_INTAKE_CONFIG_SCHEMA,
 )
 def map_ingestion_01_unsorted_intake(context) -> Any:
     """Scan unsorted uploads as the first production pipeline stage."""
@@ -113,14 +95,7 @@ def map_ingestion_01_unsorted_intake(context) -> Any:
 @asset(
     group_name="production_pipeline",
     description="STAGE 2/8: classify intake sets spatially.",
-    config_schema=config_schema_from_defaults(
-        MAP_PRODUCTION_INGESTION_DEFAULTS,
-        {
-            "spatial_report_output_path": String,
-            "block_kml_dir": String,
-            "sorted_prefix": String,
-        },
-    ),
+    config_schema=SPATIAL_CLASSIFICATION_CONFIG_SCHEMA,
 )
 def map_ingestion_02_spatial_classification(
     context,
@@ -139,13 +114,7 @@ def map_ingestion_02_spatial_classification(
 @asset(
     group_name="production_pipeline",
     description="STAGE 3/8: write canonical asset destinations.",
-    config_schema=config_schema_from_defaults(
-        MAP_PRODUCTION_INGESTION_DEFAULTS,
-        {
-            "asset_organization_output_path": String,
-            "asset_root": String,
-        },
-    ),
+    config_schema=ASSET_ORGANIZATION_CONFIG_SCHEMA,
 )
 def map_ingestion_03_asset_organization(
     context,
@@ -164,10 +133,7 @@ def map_ingestion_03_asset_organization(
 @asset(
     group_name="production_pipeline",
     description="STAGE 4/8: plan derivative products.",
-    config_schema=config_schema_from_defaults(
-        MAP_PRODUCTION_INGESTION_DEFAULTS,
-        {"derivative_report_output_path": String},
-    ),
+    config_schema=DERIVATIVE_PLANNING_CONFIG_SCHEMA,
 )
 def map_ingestion_04_derivative_planning(
     context,
@@ -186,10 +152,7 @@ def map_ingestion_04_derivative_planning(
 @asset(
     group_name="production_pipeline",
     description="STAGE 5/8: locate raw and processed storage.",
-    config_schema=config_schema_from_defaults(
-        MAP_PRODUCTION_INGESTION_DEFAULTS,
-        {"storage_location_report_output_path": String},
-    ),
+    config_schema=STORAGE_LOCATIONS_CONFIG_SCHEMA,
 )
 def map_ingestion_05_storage_locations(
     context,
@@ -208,15 +171,7 @@ def map_ingestion_05_storage_locations(
 @asset(
     group_name="production_pipeline",
     description="STAGE 6/8: register ready sets in STAC.",
-    config_schema=config_schema_from_defaults(
-        MAP_PRODUCTION_INGESTION_DEFAULTS,
-        {
-            "stac_registration_report_output_path": String,
-            "store_root": String,
-            "store_kind": String,
-            "max_register_sets": Int,
-        },
-    ),
+    config_schema=STAC_REGISTRATION_CONFIG_SCHEMA,
 )
 def map_ingestion_06_stac_registration(
     context,
@@ -250,13 +205,7 @@ def map_ingestion_06_stac_registration(
 @asset(
     group_name="production_pipeline",
     description="STAGE 7/8: apply publish decisions.",
-    config_schema=config_schema_from_defaults(
-        MAP_PRODUCTION_INGESTION_DEFAULTS,
-        {
-            "publish_report_output_path": String,
-            "catalog_only": Bool,
-        },
-    ),
+    config_schema=PUBLISH_DECISION_CONFIG_SCHEMA,
 )
 def map_ingestion_07_publish_decision(
     context,

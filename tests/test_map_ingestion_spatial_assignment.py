@@ -5,7 +5,8 @@ from __future__ import annotations
 from pathlib import Path
 from zipfile import ZipFile
 
-from map.ingestion.spatial_assignment import assign_points_to_block, parse_kml_polygons
+from map.ingestion.spatial_assignment import assign_points_to_block
+from map.ingestion.spatial_kml import parse_kml_polygons
 from scripts.ihv_sorter.kml_blocks import blocks_for_point
 
 

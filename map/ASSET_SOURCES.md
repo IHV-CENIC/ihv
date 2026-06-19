@@ -163,7 +163,7 @@ file, route, image, or derived product was assigned there.
 2. In cluster workflows, mount that KMZ as `/var/lib/map-ingestion/gis/IHV-current.kmz` and
    point `MAP_BLOCK_KML_DIR` at it. The variable name is retained for compatibility, but the
    parser accepts KMZ, single KML, or a directory of KML files.
-3. Parse block polygons with `map.ingestion.spatial_assignment.parse_kml_polygons`.
+3. Parse block polygons with `map.ingestion.spatial_kml.parse_kml_polygons`.
 4. Assign capture assets to blocks from parsed sidecar or embedded GPS point sequences.
 5. Mark assets as `needs_review` when GPS is missing, points land outside known polygons, known
    blocks are tied, or `UNKNOWN` samples are at least as common as the strongest known block.

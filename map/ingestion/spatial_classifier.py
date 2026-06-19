@@ -11,12 +11,10 @@ from typing import Any
 from map.ingestion.boundaries import DEFAULT_BOUNDARY_SOURCE
 from map.ingestion.review_queue import build_unsorted_review_queue, review_queue_summary
 from map.ingestion.spatial_assignment import (
-    BlockPolygons,
-    Coordinate,
     assign_points_to_block,
-    parse_kml_polygons,
 )
 from map.ingestion.spatial_geometry import build_spatial_record_candidates
+from map.ingestion.spatial_kml import BlockPolygons, Coordinate, parse_kml_polygons
 from map.ingestion.summary_helpers import sorted_string_counts
 from map.ingestion.unsorted_intake import DEFAULT_SORTED_PREFIX
 from map.ingestion.unsorted_intake_sets import build_sorting_candidate

@@ -2,6 +2,20 @@
 
 ## 2026-06-19
 
+- Split map-ingestion CLI parser construction out of command dispatch.
+
+- Split Dagster production stage config schemas out of asset declarations.
+
+- Split sorting approval copy and rollback operation builders out of the manifest workflow.
+
+- Split unsorted review-table row assembly out of artifact rendering.
+
+- Split live catalog pgSTAC writes out of the generic SQL helper module.
+
+- Split Dagster job and schedule wiring out of the definitions entrypoint.
+
+- Split KML/KMZ boundary polygon loading out of spatial assignment logic.
+
 - Split guarded S3 review-action execution helpers out of report orchestration.
 
 - Split Kubernetes API capture helpers out of the Python failure-log upload entrypoint.

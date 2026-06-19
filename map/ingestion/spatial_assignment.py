@@ -8,23 +8,15 @@ behavior consistent between standalone sorting and map report enrichment.
 from __future__ import annotations
 
 from collections import Counter
-from collections.abc import Mapping, Sequence
+from collections.abc import Sequence
 from dataclasses import dataclass
-from io import BytesIO
-from pathlib import Path
-import xml.etree.ElementTree as ET
-from zipfile import ZipFile
 
-from GIS.scripts.coordinate_parsing import parse_kml_coordinate_points
+from map.ingestion.spatial_kml import BlockPolygons, Coordinate
 from scripts.ihv_sorter.kml_blocks import (
     blocks_for_point,
     build_block_bounds,
     nearest_block_across_points,
 )
-
-Coordinate = tuple[float, float]
-Polygon = Sequence[Coordinate]
-BlockPolygons = Mapping[str, Sequence[Polygon]]
 
 
 @dataclass(frozen=True)
@@ -91,91 +83,6 @@ class BlockAssignment:
         if self.nearest_block_distance_m is not None:
             payload["nearest_block_distance_m"] = round(self.nearest_block_distance_m, 3)
         return payload
-
-
-def parse_kml_polygons(kml_dir: str | Path) -> dict[str, list[list[Coordinate]]]:
-    """Load block boundary polygons from a KML directory, KML file, or KMZ archive.
-
-    Missing paths, malformed files, KMZ archives without KML members, and KML
-    elements without usable polygon rings produce an empty mapping so callers can
-    route assignments to review instead of failing the report build.
-
-    Args:
-        kml_dir: Boundary source path. Directories are scanned for ``*.kml``
-            files, while single ``.kml`` and ``.kmz`` files are parsed directly.
-
-    Returns:
-        Mapping of block label to one or more polygon rings as ``(lon, lat)``
-        coordinate pairs.
-    """
-
-    root = Path(kml_dir)
-    if not root.exists():
-        return {}
-    if root.is_file() and root.suffix.lower() == ".kmz":
-        return _blocks_from_kmz(root)
-    if root.is_file() and root.suffix.lower() == ".kml":
-        block_id, polygons = _block_from_kml(root)
-        return {block_id: polygons} if polygons else {}
-    blocks: dict[str, list[list[Coordinate]]] = {}
-    for kml_file in sorted(root.glob("*.kml")):
-        block_id, polygons = _block_from_kml(kml_file)
-        if polygons:
-            blocks[block_id] = polygons
-    return blocks
-
-
-def _blocks_from_kmz(kmz_file: Path) -> dict[str, list[list[Coordinate]]]:
-    """Extract block polygons from the first KML document in a KMZ archive.
-
-    Args:
-        kmz_file: Archive containing the boundary KML payload.
-
-    Returns:
-        Parsed block polygons, or an empty mapping when the archive cannot be
-        opened or contains no KML document.
-    """
-
-    try:
-        with ZipFile(kmz_file) as archive:
-            kml_names = sorted(
-                name for name in archive.namelist() if name.lower().endswith(".kml")
-            )
-            if not kml_names:
-                return {}
-            return _blocks_from_kml_document(archive.read(kml_names[0]), kmz_file)
-    except (OSError, KeyError):
-        return {}
-
-
-def _blocks_from_kml_document(
-    payload: bytes,
-    source_path: Path,
-) -> dict[str, list[list[Coordinate]]]:
-    """Extract named polygon placemarks from one KML document payload.
-
-    Args:
-        payload: Raw KML bytes read from a file or KMZ member.
-        source_path: Source path used as the fallback block name.
-
-    Returns:
-        Mapping of placemark names to polygon rings. Point-only placemarks and
-        malformed XML are ignored.
-    """
-
-    try:
-        tree = ET.parse(BytesIO(payload))
-    except ET.ParseError:
-        return {}
-    blocks: dict[str, list[list[Coordinate]]] = {}
-    for placemark in tree.iter():
-        if not placemark.tag.lower().endswith("placemark"):
-            continue
-        block_id = _placemark_name(placemark) or source_path.stem
-        polygons = _polygons_from_element(placemark)
-        if polygons:
-            blocks.setdefault(block_id, []).extend(polygons)
-    return blocks
 
 
 def assign_points_to_block(
@@ -295,87 +202,3 @@ def assign_points_to_block(
         unmatched_point_count=unmatched_count,
         boundary_source=boundary_source,
     ).to_dict()
-
-
-def _block_from_kml(kml_file: Path) -> tuple[str, list[list[Coordinate]]]:
-    """Extract a block label and polygon rings from one KML file.
-
-    Args:
-        kml_file: Boundary KML file to parse.
-
-    Returns:
-        The visible block label with parsed polygon rings, or the file stem and
-        no polygons when the XML is malformed.
-    """
-
-    try:
-        tree = ET.parse(kml_file)
-    except ET.ParseError:
-        return kml_file.stem, []
-    block_id = _block_id_from_kml(tree, kml_file)
-    polygons = _polygons_from_element(tree.getroot())
-    return block_id, polygons
-
-
-def _block_id_from_kml(tree: ET.ElementTree, kml_file: Path) -> str:
-    """Return the first human block label embedded in a KML tree.
-
-    Args:
-        tree: Parsed KML document.
-        kml_file: Source file used for fallback naming.
-
-    Returns:
-        First non-empty KML ``name`` value, with a trailing ``.kml`` suffix
-        removed, or the source file stem.
-    """
-
-    for element in tree.iter():
-        if not element.tag.lower().endswith("name"):
-            continue
-        name = (element.text or "").strip()
-        if not name:
-            continue
-        if name.lower().endswith(".kml"):
-            name = name[:-4]
-        return name
-    return kml_file.stem
-
-
-def _placemark_name(placemark: ET.Element) -> str | None:
-    """Return the direct child name for a KML placemark.
-
-    Args:
-        placemark: KML placemark element from a parsed document.
-
-    Returns:
-        The stripped direct ``name`` child text, or ``None`` when the placemark
-        has no usable name.
-    """
-
-    for child in placemark:
-        if not child.tag.lower().endswith("name"):
-            continue
-        name = (child.text or "").strip()
-        return name or None
-    return None
-
-
-def _polygons_from_element(element: ET.Element) -> list[list[Coordinate]]:
-    """Extract KML coordinate rings large enough to represent polygon boundaries.
-
-    Args:
-        element: Parsed KML element to scan recursively.
-
-    Returns:
-        Rings with at least three parsed coordinate pairs. Short coordinate
-        lists, such as point placemarks, are ignored.
-    """
-
-    polygons: list[list[Coordinate]] = []
-    for child in element.iter():
-        if not child.tag.lower().endswith("coordinates"):
-            continue
-        points = parse_kml_coordinate_points(child.text or "")
-        if len(points) >= 3:
-            polygons.append(points)
-    return polygons

@@ -20,7 +20,7 @@ from map.ingestion.s3_scanner import (
     parse_s3_uri,
 )
 from map.ingestion.s3_inventory import list_s3_objects
-from map.ingestion.spatial_assignment import BlockPolygons, parse_kml_polygons
+from map.ingestion.spatial_kml import BlockPolygons, parse_kml_polygons
 from map.ingestion.review_queue import build_unsorted_review_queue, review_queue_summary
 from map.ingestion.unsorted_intake_sets import (
     SetRecordOptions,

@@ -11,7 +11,8 @@ from map.ingestion.embedded_gps import EmbeddedGpsLoader
 from map.ingestion.extractor_outputs import ExtractorOutputConfig
 from map.ingestion.metadata_report_files import SidecarLoader
 from map.ingestion.s3_scanner import SortedMediaObject
-from map.ingestion.spatial_assignment import BlockPolygons, assign_points_to_block
+from map.ingestion.spatial_assignment import assign_points_to_block
+from map.ingestion.spatial_kml import BlockPolygons
 from map.ingestion.spatial_geometry import (
     build_capture_geometry,
     build_spatial_record_candidates,
