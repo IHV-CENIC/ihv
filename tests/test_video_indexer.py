@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from ihv import indexing_runtime, indexing_upsert, video_indexer
+from ihv import indexing_results, indexing_upsert, video_indexer
 from ihv.chunk_models import ChunkRecord, VideoTextSegment
 from ihv.qdrant_payloads import VideoPayloadFactoryRequest
 
@@ -127,7 +127,7 @@ def test_index_videos_uses_direct_video_extract_helpers(
 
     def fake_upsert_processed_chunks(
         request: indexing_upsert.ProcessedChunkUpsertRequest,
-    ) -> tuple[indexing_runtime.IndexingPathResult, None]:
+    ) -> tuple[indexing_results.IndexingPathResult, None]:
         calls.append(
             (
                 "upsert",
@@ -139,7 +139,7 @@ def test_index_videos_uses_direct_video_extract_helpers(
             )
         )
         return (
-            indexing_runtime.IndexingPathResult(
+            indexing_results.IndexingPathResult(
                 status="processed",
                 doc_id="doc-1",
                 chunks=len(request.chunks),
@@ -189,7 +189,7 @@ def test_index_videos_uses_direct_video_extract_helpers(
         recreate_collection=True,
     )
 
-    assert result["result"] == indexing_runtime.IndexingPathResult(
+    assert result["result"] == indexing_results.IndexingPathResult(
         status="processed",
         doc_id="doc-1",
         chunks=1,

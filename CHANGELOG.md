@@ -2,6 +2,8 @@
 
 ## 2026-06-19
 
+- Split MCP indexing result objects and builders out of the shared indexing runtime.
+
 - Split Dagster production report payload builders and shared report writers out of shared
   asset payload helpers.
 

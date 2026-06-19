@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from ihv import indexing_runtime
+from ihv import indexing_results, indexing_runtime
 from ihv.indexer_entrypoint_helpers import (
     TypedIndexerEntrypointRequest,
     run_typed_indexer_entrypoint,
@@ -28,9 +28,9 @@ def test_typed_indexer_entrypoint_request_drives_discovery_and_runtime(
         path: Path,
         source: str,
         mtime_iso: str,
-    ) -> indexing_runtime.IndexingPathResult:
+    ) -> indexing_results.IndexingPathResult:
         calls["process"] = (context, path, source, mtime_iso)
-        return indexing_runtime.IndexingPathResult(
+        return indexing_results.IndexingPathResult(
             status="processed",
             doc_id="doc-1",
             chunks=1,

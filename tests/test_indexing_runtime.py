@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 from types import SimpleNamespace
 
-from ihv import indexing_runtime, indexing_upsert, qdrant_helpers
+from ihv import indexing_results, indexing_runtime, indexing_upsert, qdrant_helpers
 
 
 def test_indexing_run_request_drives_context_and_loop(
@@ -37,9 +37,9 @@ def test_indexing_run_request_drives_context_and_loop(
         path: Path,
         source: str,
         mtime_iso: str,
-    ) -> indexing_runtime.IndexingPathResult:
+    ) -> indexing_results.IndexingPathResult:
         calls["process"] = (process_context, path, source, mtime_iso)
-        return indexing_runtime.IndexingPathResult(
+        return indexing_results.IndexingPathResult(
             status="processed",
             doc_id="doc-1",
             chunks=1,
@@ -92,7 +92,7 @@ def test_indexing_run_request_drives_context_and_loop(
         "docs/source.md",
         "2026-06-17T00:00:00Z",
     )
-    assert calls["result"] == indexing_runtime.IndexingPathResult(
+    assert calls["result"] == indexing_results.IndexingPathResult(
         status="processed",
         doc_id="doc-1",
         chunks=1,
@@ -157,7 +157,7 @@ def test_processed_chunk_upsert_request_builds_result_and_upserts(
         )
     )
 
-    assert result == indexing_runtime.IndexingPathResult(
+    assert result == indexing_results.IndexingPathResult(
         status="processed",
         doc_id="doc-1",
         chunks=1,
