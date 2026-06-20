@@ -21,8 +21,11 @@ from dashboard.thingsboard.thingsboard_dashboard_generation_io import (  # noqa:
     write_dashboard_export,
 )
 from dashboard.thingsboard.thingsboard_dashboard_helpers import (  # noqa: E402
-    dashboard_layout_sections,
     main_layout_from_dashboard,
+)
+from dashboard.thingsboard.thingsboard_generated_dashboard_helpers import (  # noqa: E402
+    prepare_generated_dashboard_export,
+    replace_generated_dashboard_widgets,
 )
 from dashboard.thingsboard.thingsboard_soil_block_dashboard_generation import (  # noqa: E402
     is_supported_soil_entry,
@@ -58,23 +61,18 @@ def generate_dashboard(
     existing_dashboard: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Generate a new dashboard export with widgets grouped by block."""
-    generated = copy.deepcopy(template)
-    generated["title"] = "Soil Sensors by Block"
-    generated["name"] = "Soil Sensors by Block"
-
-    configuration = generated.get("configuration")
-    if not isinstance(configuration, dict):
-        raise ValueError("Generated dashboard configuration is missing")
-    configuration["description"] = (
-        "One soil-sensor line chart per vineyard block using dashboard/device_block_map.json, "
-        "including standard and quad soil sensors only."
-    )
-
-    layout_sections = dashboard_layout_sections(
-        configuration,
+    prepared_dashboard = prepare_generated_dashboard_export(
+        template,
+        title="Soil Sensors by Block",
+        description=(
+            "One soil-sensor line chart per vineyard block using "
+            "dashboard/device_block_map.json, including standard and quad soil sensors only."
+        ),
         error_prefix="Generated dashboard",
     )
-    layout_sections.default_state["name"] = "Soil Sensors by Block"
+    generated = prepared_dashboard.dashboard
+    configuration = prepared_dashboard.configuration
+    layout_sections = prepared_dashboard.layout_sections
     main_layout = layout_sections.main_layout
 
     existing_main_layout = main_layout_from_dashboard(existing_dashboard)
@@ -155,8 +153,12 @@ def generate_dashboard(
         if not isinstance(existing_cell, dict):
             next_row += widget["sizeY"]
 
-    configuration["widgets"] = widget_map
-    main_layout["widgets"] = layout_map
+    replace_generated_dashboard_widgets(
+        configuration,
+        layout_sections,
+        widgets=widget_map,
+        layout_widgets=layout_map,
+    )
     return generated
 
 

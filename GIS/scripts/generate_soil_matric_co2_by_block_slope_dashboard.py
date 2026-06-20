@@ -4,7 +4,6 @@
 from __future__ import annotations
 
 import argparse
-import copy
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -21,12 +20,10 @@ from dashboard.thingsboard.thingsboard_dashboard_generation_io import (  # noqa:
     load_optional_dashboard,
     write_dashboard_export,
 )
-from dashboard.thingsboard.thingsboard_dashboard_helpers import (  # noqa: E402
-    dashboard_layout_sections,
-    first_datakey,
-    first_datasource,
-    first_layout_payload,
-    first_widget_payload,
+from dashboard.thingsboard.thingsboard_generated_dashboard_helpers import (  # noqa: E402
+    chart_widget_template_parts,
+    prepare_generated_dashboard_export,
+    replace_generated_dashboard_widgets,
 )
 from dashboard.thingsboard.thingsboard_grouped_layout_helpers import (  # noqa: E402
     default_layout_positions,
@@ -35,11 +32,13 @@ from dashboard.thingsboard.thingsboard_grouped_layout_helpers import (  # noqa: 
     preferred_widget_size,
     title_to_layout_cells,
 )
+from dashboard.thingsboard.thingsboard_datasource_helpers import clone_layout_cell  # noqa: E402
 from dashboard.thingsboard.thingsboard_metric_dashboard_generation import (  # noqa: E402
+    MetricWidgetRenderRequest,
     configure_widget,
     device_entries,
+    group_key_parts,
     grouped_entries,
-    layout_payload,
     widget_id_for_group,
 )
 
@@ -124,10 +123,7 @@ def generate_dashboard(
     configuration = template.get("configuration")
     if not isinstance(configuration, dict):
         raise ValueError("Template dashboard configuration is missing")
-    first_widget_id, template_widget = first_widget_payload(configuration)
-    template_layout = first_layout_payload(configuration, first_widget_id)
-    template_datasource = first_datasource(template_widget)
-    template_datakey = first_datakey(template_datasource)
+    template_parts = chart_widget_template_parts(configuration)
 
     all_entries = device_entries(telemetry_inventory, mapping)
     entries = [entry for entry in all_entries if entry.metric == spec.metric]
@@ -136,17 +132,16 @@ def generate_dashboard(
     widget_size = preferred_widget_size(layout_dashboard)
     source_cells = title_to_layout_cells(layout_dashboard)
 
-    generated = copy.deepcopy(template)
-    generated["title"] = spec.title
-    generated["name"] = spec.title
-
-    generated_configuration = generated.get("configuration")
-    if not isinstance(generated_configuration, dict):
-        raise ValueError("Generated dashboard configuration is missing")
-    generated_configuration["description"] = spec.description
-    settings = generated_configuration.get("settings")
-    if isinstance(settings, dict):
-        settings["showEntitiesSelect"] = False
+    prepared_dashboard = prepare_generated_dashboard_export(
+        template,
+        title=spec.title,
+        description=spec.description,
+        error_prefix="Generated dashboard",
+        show_entities_select=False,
+    )
+    generated = prepared_dashboard.dashboard
+    generated_configuration = prepared_dashboard.configuration
+    layout_sections = prepared_dashboard.layout_sections
 
     widget_map: dict[str, Any] = {}
     layout_map: dict[str, Any] = {}
@@ -174,58 +169,39 @@ def generate_dashboard(
             )
         )
 
-    if spec.group_by_slope:
-        for group_name, slope in ordered_keys:
-            widget_id = widget_id_for_group(group_name, slope)
-            widget_map[widget_id] = configure_widget(
-                template_widget,
-                template_datasource,
-                template_datakey,
+    for group_key in ordered_keys:
+        group_name, slope = group_key_parts(
+            group_key,
+            group_by_slope=spec.group_by_slope,
+        )
+        widget_id = widget_id_for_group(group_name, slope)
+        widget_map[widget_id] = configure_widget(
+            MetricWidgetRenderRequest(
+                template_widget=template_parts.widget,
+                template_datasource=template_parts.datasource,
+                template_datakey=template_parts.datakey,
                 block=group_name,
                 slope=slope,
-                entries=grouped[(group_name, slope)],
+                entries=grouped[group_key],
                 widget_id=widget_id,
                 widget_size=widget_size,
                 group_by_slope=spec.group_by_slope,
             )
-            row, col = positions.get((group_name, slope), (0, 0))
-            layout_map[widget_id] = layout_payload(
-                template_layout,
-                row=row,
-                col=col,
-                size_x=widget_size[0],
-                size_y=widget_size[1],
-            )
-    else:
-        for group_name in ordered_keys:
-            widget_id = widget_id_for_group(group_name)
-            widget_map[widget_id] = configure_widget(
-                template_widget,
-                template_datasource,
-                template_datakey,
-                block=group_name,
-                slope=None,
-                entries=grouped[group_name],
-                widget_id=widget_id,
-                widget_size=widget_size,
-                group_by_slope=spec.group_by_slope,
-            )
-            row, col = positions.get(group_name, (0, 0))
-            layout_map[widget_id] = layout_payload(
-                template_layout,
-                row=row,
-                col=col,
-                size_x=widget_size[0],
-                size_y=widget_size[1],
-            )
+        )
+        row, col = positions.get(group_key, (0, 0))
+        layout_map[widget_id] = clone_layout_cell(
+            template_parts.layout,
+            widget_size=widget_size,
+            row=row,
+            col=col,
+        )
 
-    generated_configuration["widgets"] = widget_map
-    layout_sections = dashboard_layout_sections(
+    replace_generated_dashboard_widgets(
         generated_configuration,
-        error_prefix="Generated dashboard",
+        layout_sections,
+        widgets=widget_map,
+        layout_widgets=layout_map,
     )
-    layout_sections.default_state["name"] = spec.title
-    layout_sections.main_layout["widgets"] = layout_map
     return generated
 
 

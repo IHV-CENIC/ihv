@@ -2,6 +2,34 @@
 
 ## 2026-06-19
 
+- Typed device-health metric definitions.
+
+- Collapsed device-health metric widget rendering around a typed request object.
+
+- Typed generated ThingsBoard device-health metric selections.
+
+- Collapsed grouped ThingsBoard metric widget rendering around a typed request object.
+
+- Centralized grouped ThingsBoard metric telemetry definitions.
+
+- Centralized generated ThingsBoard dashboard export preparation.
+
+- Centralized generated ThingsBoard timeseries widget config cloning.
+
+- Centralized generated ThingsBoard widget-map replacement across dashboard generators.
+
+- Centralized generated ThingsBoard chart-template extraction across dashboard generators.
+
+- Promoted the shared ThingsBoard object-field validation helper for generated dashboard modules.
+
+- Split generated ThingsBoard dashboard mutation helpers out of export reader helpers.
+
+- Centralized generated ThingsBoard dashboard metadata setup.
+
+- Collapsed grouped ThingsBoard metric dashboard render loops around one group-key helper.
+
+- Centralized generated ThingsBoard layout-cell cloning and grid placement metadata.
+
 - Centralized generated ThingsBoard default-state and main-layout extraction.
 
 - Centralized generated ThingsBoard widget shell cloning and optional inline placement metadata.

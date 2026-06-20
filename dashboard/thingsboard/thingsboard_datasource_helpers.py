@@ -4,7 +4,21 @@ from __future__ import annotations
 
 import copy
 import uuid
+from dataclasses import dataclass
 from typing import Any
+
+
+@dataclass(frozen=True)
+class TimeseriesWidgetParts:
+    """Mutable sections returned after cloning a generated timeseries widget.
+
+    Attributes:
+        widget: Cloned widget payload with generated ID and dimensions applied.
+        config: The widget's object-shaped ``config`` payload.
+    """
+
+    widget: dict[str, Any]
+    config: dict[str, Any]
 
 
 def build_data_key(
@@ -81,6 +95,38 @@ def clone_widget_shell(
     if col is not None:
         widget["col"] = col
     return widget
+
+
+def clone_layout_cell(
+    template: dict[str, Any],
+    *,
+    widget_size: tuple[int, int],
+    row: int,
+    col: int,
+) -> dict[str, Any]:
+    """Clone a ThingsBoard layout cell and apply generated grid placement.
+
+    Args:
+        template: Layout-cell payload to clone.
+        widget_size: ``(sizeX, sizeY)`` dimensions to write.
+        row: Grid row to write.
+        col: Grid column to write.
+
+    Returns:
+        A cloned layout-cell payload with generated size and position fields applied.
+    """
+    layout = copy.deepcopy(template)
+    size_x, size_y = widget_size
+    layout.update(
+        {
+            "sizeX": size_x,
+            "sizeY": size_y,
+            "mobileHeight": None,
+            "row": row,
+            "col": col,
+        }
+    )
+    return layout
 
 
 def data_key_label(data_key: dict[str, Any]) -> str:
@@ -167,3 +213,42 @@ def configure_timeseries_widget_settings(
     y_axis = settings.get("yAxis")
     if isinstance(y_axis, dict):
         y_axis["label"] = y_axis_label
+
+
+def clone_timeseries_widget_shell(
+    template: dict[str, Any],
+    *,
+    widget_id: str,
+    widget_size: tuple[int, int],
+    y_axis_label: str,
+    row: int | None = None,
+    col: int | None = None,
+) -> TimeseriesWidgetParts:
+    """Clone a generated timeseries widget and return its mutable config.
+
+    Args:
+        template: Widget payload to clone.
+        widget_id: Deterministic widget ID to write.
+        widget_size: ``(sizeX, sizeY)`` dimensions to write.
+        y_axis_label: Label to apply to the generated chart's y-axis settings.
+        row: Optional grid row to write when the generated widget is positioned inline.
+        col: Optional grid column to write when the generated widget is positioned inline.
+
+    Returns:
+        The cloned widget and its object-shaped config payload.
+
+    Raises:
+        ValueError: If the cloned template widget has no object-shaped ``config`` payload.
+    """
+    widget = clone_widget_shell(
+        template,
+        widget_id=widget_id,
+        widget_size=widget_size,
+        row=row,
+        col=col,
+    )
+    config = widget.get("config")
+    if not isinstance(config, dict):
+        raise ValueError("Template widget config is missing")
+    configure_timeseries_widget_settings(config, y_axis_label=y_axis_label)
+    return TimeseriesWidgetParts(widget=widget, config=config)

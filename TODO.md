@@ -14,70 +14,61 @@
 
 ## Pending Tasks
 
-- [x] centralize generated ThingsBoard layout-section extraction.
-  - Completed 2026-06-19: moved repeated default-state/main-layout validation into the shared
-    ThingsBoard dashboard helper for generated dashboard scripts.
+- [x] type device-health metric definitions.
+  - Completed 2026-06-19: replaced string-indexed metric dictionaries with a
+    documented frozen dataclass.
 
-- [x] centralize generated ThingsBoard widget shell cloning.
-  - Completed 2026-06-19: moved generated widget cloning, sizing, ID assignment, and optional
-    inline layout placement into the shared ThingsBoard chart-widget helper.
+- [x] collapse device-health metric widget render arguments.
+  - Completed 2026-06-19: replaced the device-health metric widget render argument list
+    with a typed render request object.
 
-- [x] centralize deterministic ThingsBoard widget ID generation.
-  - Completed 2026-06-19: replaced generator-local UUID5 formatting with a shared chart-widget
-    helper while preserving existing widget ID values.
+- [x] type generated ThingsBoard device-health metric selections.
+  - Completed 2026-06-19: replaced raw device/key tuple handoff with a documented
+    selection object.
 
-- [x] reuse shared ThingsBoard telemetry helpers in the device-health dashboard generator.
-  - Completed 2026-06-19: replaced local telemetry inventory and timeseries-key parsing with the
-    shared ThingsBoard dashboard helper APIs.
+- [x] collapse grouped ThingsBoard metric widget render arguments.
+  - Completed 2026-06-19: replaced the long grouped metric widget render argument list with
+    a typed render request object.
 
-- [x] split ThingsBoard datasource generator helpers out of dashboard export helpers.
-  - Completed 2026-06-19: moved datasource/data-key cloning and chart widget settings into a
-    dedicated production helper module.
+- [x] centralize grouped ThingsBoard metric telemetry definitions.
+  - Completed 2026-06-19: replaced duplicated matric/CO2 metric detection and data-key
+    rendering literals with a shared metric-key specification registry.
 
-- [x] simplify and document shared ThingsBoard datasource cloning helpers.
-  - Completed 2026-06-19: centralized datasource retargeting and optional data-key label
-    prefixing for the generated ThingsBoard dashboards.
+- [x] centralize generated ThingsBoard export preparation.
+  - Completed 2026-06-19: moved repeated template copy, title/name setup, configuration
+    validation, and metadata configuration into the shared generated-dashboard helper.
 
-- [x] simplify and document shared ThingsBoard telemetry inventory helpers.
-  - Completed 2026-06-19: centralized telemetry device lookup and timeseries-key extraction for
-    the soil-by-block and grouped metric dashboard generators.
+- [x] centralize generated ThingsBoard timeseries widget config cloning.
+  - Completed 2026-06-19: moved repeated widget shell cloning, config validation, and
+    timeseries settings setup into the shared chart-widget helper.
 
-- [x] simplify and document ThingsBoard widget-size payload extraction.
-  - Completed 2026-06-19: moved ThingsBoard widget/layout `sizeX`/`sizeY` extraction into the
-    shared dashboard helper and reused it from soil-by-block widget configuration.
+- [x] centralize generated ThingsBoard widget-map replacement.
+  - Completed 2026-06-19: moved final dashboard widget-map and main-layout replacement into
+    the shared generated-dashboard helper.
 
-- [x] simplify and document ThingsBoard grouped layout position helpers.
-  - Completed 2026-06-19: centralized grouped dashboard layout-cell coordinate extraction and
-    default-position placement helpers.
+- [x] centralize generated ThingsBoard chart template extraction.
+  - Completed 2026-06-19: moved repeated template widget, layout, datasource, and data-key
+    extraction into the shared generated-dashboard helper.
 
-- [x] simplify and document ThingsBoard existing widget-id lookup.
-  - Completed 2026-06-19: moved the repeated title/generated-ID lookup into a documented helper
-    for preserving grouped soil dashboard widget anchors.
+- [x] promote shared ThingsBoard object-field validation helper.
+  - Completed 2026-06-19: replaced the cross-module private `_required_mapping` dependency
+    with a documented shared helper for object-shaped dashboard fields.
 
-- [x] simplify and document ThingsBoard dashboard widget-map helpers.
-  - Completed 2026-06-19: centralized dashboard widget, main-layout widget, and widget-title
-    lookups for the ThingsBoard layout helpers.
+- [x] split generated ThingsBoard dashboard mutation helpers out of export readers.
+  - Completed 2026-06-19: moved generated dashboard metadata and layout-section mutation
+    helpers into a dedicated module so export reader helpers stay under the split threshold.
 
-- [x] simplify and document ThingsBoard preferred widget-size defaults.
-  - Completed 2026-06-19: moved generator-specific widget-size default handling into the shared
-    ThingsBoard dashboard helper and documented the layout helper contract.
+- [x] centralize generated ThingsBoard dashboard metadata setup.
+  - Completed 2026-06-19: moved generated dashboard descriptions, default-state names, and
+    optional entity-selector settings into the shared dashboard helper.
 
-- [x] simplify and document ThingsBoard dashboard template extraction helpers.
-  - Completed 2026-06-19: centralized required object/list extraction in the ThingsBoard
-    dashboard helper module and documented the template extraction contracts.
+- [x] centralize grouped ThingsBoard metric dashboard group-key rendering.
+  - Completed 2026-06-19: collapsed slope and block metric dashboard render loops around a
+    shared group-key normalization helper.
 
-- [x] simplify shared ThingsBoard chart widget settings.
-  - Completed 2026-06-19: moved generated chart widget legend/y-axis settings into a shared
-    ThingsBoard helper used by the metric and device-health dashboard builders.
-
-- [x] simplify device-health dashboard generator CLI JSON loading and bootstrap.
-  - Completed 2026-06-19: reused the shared ThingsBoard dashboard generator IO helper for
-    device-health template/telemetry loading and direct CLI export writing.
-
-- [x] simplify ThingsBoard dashboard generator CLI JSON loading and output writing.
-  - Completed 2026-06-19: shared ThingsBoard dashboard generator JSON loading and export
-    writing, and kept direct CLI execution bootstrapped for the soil and metric generator
-    entrypoints.
+- [x] centralize generated ThingsBoard layout-cell cloning.
+  - Completed 2026-06-19: moved template layout-cell cloning and generated grid placement into
+    the shared ThingsBoard chart-widget helper.
 
 - thingsboard/chirpstack - matric sensor parsing; earthquake sensor; co2 6 transmit rate;
   EM300-DI pulse counter; add uv sensor to thingsboard from chirpstack;

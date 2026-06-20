@@ -7,26 +7,12 @@ keeping validation errors consistent across generator families.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 from typing import Any
 
 DEFAULT_WIDGET_SIZE = (14, 10)
 
 
-@dataclass(frozen=True)
-class DashboardLayoutSections:
-    """Mutable layout sections required when rewriting a generated dashboard export.
-
-    Attributes:
-        default_state: The dashboard's ``configuration.states.default`` object.
-        main_layout: The default state's ``layouts.main`` object.
-    """
-
-    default_state: dict[str, Any]
-    main_layout: dict[str, Any]
-
-
-def _required_mapping(
+def required_mapping(
     payload: dict[str, Any],
     key: str,
     message: str,
@@ -105,49 +91,6 @@ def main_layout_from_dashboard(dashboard: dict[str, Any] | None) -> dict[str, An
     if not isinstance(main_layout, dict):
         return None
     return main_layout
-
-
-def dashboard_layout_sections(
-    configuration: dict[str, Any],
-    *,
-    error_prefix: str,
-) -> DashboardLayoutSections:
-    """Return required default-state and main-layout sections from a configuration.
-
-    Generated dashboard scripts use this when replacing the widget map and main layout
-    after cloning a ThingsBoard template export.
-
-    Args:
-        configuration: ThingsBoard dashboard ``configuration`` object to inspect.
-        error_prefix: Prefix used in caller-facing ``ValueError`` messages.
-
-    Returns:
-        The mutable default-state and main-layout objects from ``configuration``.
-
-    Raises:
-        ValueError: If any required state or layout section is missing or not object-shaped.
-    """
-    states = _required_mapping(
-        configuration,
-        "states",
-        f"{error_prefix} states are missing",
-    )
-    default_state = _required_mapping(
-        states,
-        "default",
-        f"{error_prefix} default state is missing",
-    )
-    layouts = _required_mapping(
-        default_state,
-        "layouts",
-        f"{error_prefix} layouts are missing",
-    )
-    main_layout = _required_mapping(
-        layouts,
-        "main",
-        f"{error_prefix} main layout is missing",
-    )
-    return DashboardLayoutSections(default_state=default_state, main_layout=main_layout)
 
 
 def dashboard_widgets(dashboard: dict[str, Any] | None) -> dict[str, Any]:
@@ -367,7 +310,7 @@ def first_widget_payload(configuration: dict[str, Any]) -> tuple[str, dict[str, 
         ValueError: If the configuration has no object-shaped ``widgets`` map or the
             first widget payload is not object-shaped.
     """
-    widgets = _required_mapping(configuration, "widgets", "Template dashboard has no widgets")
+    widgets = required_mapping(configuration, "widgets", "Template dashboard has no widgets")
     if not widgets:
         raise ValueError("Template dashboard has no widgets")
     widget_id = next(iter(widgets))
@@ -391,23 +334,23 @@ def first_layout_payload(configuration: dict[str, Any], widget_id: str) -> dict[
         ValueError: If any required layout segment is missing or the widget layout cell
             is not object-shaped.
     """
-    states = _required_mapping(configuration, "states", "Template dashboard has no states")
-    default_state = _required_mapping(
+    states = required_mapping(configuration, "states", "Template dashboard has no states")
+    default_state = required_mapping(
         states,
         "default",
         "Template dashboard has no default state",
     )
-    layouts = _required_mapping(
+    layouts = required_mapping(
         default_state,
         "layouts",
         "Template dashboard has no layouts",
     )
-    main_layout = _required_mapping(
+    main_layout = required_mapping(
         layouts,
         "main",
         "Template dashboard has no main layout",
     )
-    widgets = _required_mapping(
+    widgets = required_mapping(
         main_layout,
         "widgets",
         "Template main layout has no widgets",
@@ -431,7 +374,7 @@ def first_datasource(widget: dict[str, Any]) -> dict[str, Any]:
         ValueError: If the widget config or datasource list is missing, or if the first
             datasource is not object-shaped.
     """
-    config = _required_mapping(widget, "config", "Template widget config is missing")
+    config = required_mapping(widget, "config", "Template widget config is missing")
     datasources = _required_list(config, "datasources", "Template widget has no datasources")
     if not datasources:
         raise ValueError("Template widget has no datasources")
