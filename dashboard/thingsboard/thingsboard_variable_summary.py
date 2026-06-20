@@ -156,6 +156,23 @@ def collect_string_field_values(configuration: dict[str, Any], field_name: str) 
     return unique_strings(list(iter_string_field_values(configuration, field_name)))
 
 
+def empty_data_key_summary() -> dict[str, list[str]]:
+    """Return an empty ThingsBoard data-key summary keyed by canonical bucket names."""
+    return {bucket: [] for bucket in DATA_KEY_SUMMARY_BUCKETS}
+
+
+def unique_data_key_summary(values: dict[str, list[str]]) -> dict[str, list[str]]:
+    """Return sorted unique data-key values for each canonical summary bucket.
+
+    Args:
+        values: Mutable data-key values keyed by names from ``DATA_KEY_SUMMARY_BUCKETS``.
+
+    Returns:
+        Distinct non-empty data-key values for every canonical bucket.
+    """
+    return {bucket: unique_strings(values[bucket]) for bucket in DATA_KEY_SUMMARY_BUCKETS}
+
+
 def data_key_summary_bucket(item_type: Any) -> str:
     """Return the summary bucket name for one ThingsBoard data-key type.
 
@@ -182,13 +199,13 @@ def summarize_data_keys(configuration: dict[str, Any]) -> dict[str, list[str]]:
     Returns:
         Sorted unique key names grouped into ``timeseries``, ``attributes``, and ``functions``.
     """
-    collected = {bucket: [] for bucket in DATA_KEY_SUMMARY_BUCKETS}
+    collected = empty_data_key_summary()
     for item in iter_data_key_items(configuration):
         name = item.get("name")
         if not isinstance(name, str):
             continue
         collected[data_key_summary_bucket(item.get("type"))].append(name)
-    return {bucket: unique_strings(collected[bucket]) for bucket in DATA_KEY_SUMMARY_BUCKETS}
+    return unique_data_key_summary(collected)
 
 
 def summarize_widget_titles(configuration: dict[str, Any]) -> list[str]:
@@ -255,26 +272,46 @@ def summarize_dashboard(definition: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def collect_global_values(dashboards: list[dict[str, Any]]) -> dict[str, list[str]]:
-    """Aggregate alias and data-key values across all summarized dashboards."""
+def collect_global_alias_names(dashboards: list[dict[str, Any]]) -> list[str]:
+    """Collect sorted unique entity alias names from summarized dashboards.
+
+    Args:
+        dashboards: Dashboard summaries produced by :func:`summarize_dashboard`.
+
+    Returns:
+        Distinct non-empty alias display names used across all dashboards.
+    """
     alias_names: list[str] = []
-    timeseries: list[str] = []
-    attributes: list[str] = []
-    functions: list[str] = []
     for dashboard in dashboards:
         for alias in dashboard.get("aliases") or []:
             alias_name = alias.get("alias")
             if isinstance(alias_name, str):
                 alias_names.append(alias_name)
+    return unique_strings(alias_names)
+
+
+def collect_global_data_keys(dashboards: list[dict[str, Any]]) -> dict[str, list[str]]:
+    """Aggregate data-key summaries from summarized dashboards.
+
+    Args:
+        dashboards: Dashboard summaries produced by :func:`summarize_dashboard`.
+
+    Returns:
+        Sorted unique data-key names grouped by canonical summary bucket.
+    """
+    collected = empty_data_key_summary()
+    for dashboard in dashboards:
         data_keys = dashboard.get("data_keys") or {}
-        timeseries.extend(data_keys.get("timeseries") or [])
-        attributes.extend(data_keys.get("attributes") or [])
-        functions.extend(data_keys.get("functions") or [])
+        for bucket in DATA_KEY_SUMMARY_BUCKETS:
+            collected[bucket].extend(data_keys.get(bucket) or [])
+    return unique_data_key_summary(collected)
+
+
+def collect_global_values(dashboards: list[dict[str, Any]]) -> dict[str, list[str]]:
+    """Aggregate alias and data-key values across all summarized dashboards."""
     return {
-        "aliases": unique_strings(alias_names),
-        "timeseries": unique_strings(timeseries),
-        "attributes": unique_strings(attributes),
-        "functions": unique_strings(functions),
+        "aliases": collect_global_alias_names(dashboards),
+        **collect_global_data_keys(dashboards),
     }
 
 

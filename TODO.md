@@ -14,6 +14,10 @@
 
 ## Pending Tasks
 
+- [x] centralize ThingsBoard variable-summary global value aggregation.
+  - Completed 2026-06-20: moved global alias and data-key aggregation onto documented helpers
+    that reuse the canonical data-key bucket list.
+
 - [x] centralize ThingsBoard variable-summary string-field collection.
   - Completed 2026-06-20: moved repeated nested JSON string-field scans into documented helpers
     used by widget-title, target-dashboard, and alias-reference summaries.
