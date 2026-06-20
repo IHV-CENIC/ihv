@@ -12,6 +12,13 @@ from collections.abc import Mapping
 from typing import Any
 
 SORTING_CANDIDATE_NOT_READY_REASON = "sorting_candidate_not_ready"
+SORTING_CANDIDATE_REVIEW_FIELDS = (
+    "status",
+    "destination_prefix",
+    "destination_uri",
+    "block_id",
+    "capture_date",
+)
 SORTING_STATUS_READY = "ready"
 
 
@@ -29,6 +36,25 @@ def sorting_candidate(item: Mapping[str, Any]) -> dict[str, Any]:
     return dict(value) if isinstance(value, Mapping) else {}
 
 
+def mutable_sorting_candidate(item: dict[str, Any]) -> dict[str, Any]:
+    """Return the mutable sorting-candidate mapping stored on a report item.
+
+    Args:
+        item: Mutable report set that owns a ``sorting_candidate`` field.
+
+    Returns:
+        The existing mutable candidate dict, or a new dict attached to ``item`` when the
+        payload was missing or mapping-like but immutable.
+    """
+
+    value = item.get("sorting_candidate")
+    if isinstance(value, dict):
+        return value
+    candidate = dict(value) if isinstance(value, Mapping) else {}
+    item["sorting_candidate"] = candidate
+    return candidate
+
+
 def sorting_candidate_status(item: Mapping[str, Any]) -> str:
     """Return the normalized status string for one report item's sorting candidate."""
 
@@ -39,6 +65,21 @@ def sorting_candidate_reasons(item: Mapping[str, Any]) -> list[Any]:
     """Return the candidate review reasons as a list for report serialization."""
 
     return list(sorting_candidate(item).get("reasons") or [])
+
+
+def sorting_candidate_review_payload(item: Mapping[str, Any]) -> dict[str, Any]:
+    """Return the stable review-summary subset of a sorting candidate.
+
+    Args:
+        item: Report set or set-like mapping that may contain ``sorting_candidate``.
+
+    Returns:
+        Candidate fields shown in review queue and preview payloads. Missing values remain
+        ``None`` so serialized report schemas keep their existing field names.
+    """
+
+    candidate = sorting_candidate(item)
+    return {field: candidate.get(field) for field in SORTING_CANDIDATE_REVIEW_FIELDS}
 
 
 def is_ready_sorting_candidate(item: Mapping[str, Any]) -> bool:
@@ -63,10 +104,13 @@ def ready_sorting_candidate(item: Mapping[str, Any]) -> dict[str, Any] | None:
 
 __all__ = [
     "SORTING_CANDIDATE_NOT_READY_REASON",
+    "SORTING_CANDIDATE_REVIEW_FIELDS",
     "SORTING_STATUS_READY",
     "is_ready_sorting_candidate",
+    "mutable_sorting_candidate",
     "ready_sorting_candidate",
     "sorting_candidate",
     "sorting_candidate_reasons",
+    "sorting_candidate_review_payload",
     "sorting_candidate_status",
 ]

@@ -2,6 +2,26 @@
 
 ## 2026-06-20
 
+- Centralized map-ingestion review-table cell helpers.
+
+- Centralized map-ingestion optional stripped text helpers.
+
+- Centralized map-ingestion prefix-tail helpers.
+
+- Centralized map-ingestion stripped text helpers.
+
+- Centralized map-ingestion report S3 URI helpers.
+
+- Centralized map-ingestion report source metadata helpers.
+
+- Centralized map-ingestion report source bucket helpers.
+
+- Centralized map-ingestion sorted-copy file suffix helpers.
+
+- Centralized map-ingestion report-set identity helpers.
+
+- Centralized map-ingestion sorting-candidate review payload helpers.
+
 - Centralized map-ingestion sorting-candidate readiness helpers.
 
 - Deployed the sorter/map helper updates to the cluster and fixed the Dagster/CronJob GIS KMZ

@@ -8,6 +8,7 @@ from map.ingestion.classifier import classify_sorted_media_set
 from map.ingestion.grouping_helpers import group_items_by_key, latest_timestamp
 from map.ingestion.s3_scanner import SortedMediaSet
 from map.ingestion.summary_helpers import sorted_string_counts
+from map.ingestion.value_helpers import optional_stripped_text
 
 
 def build_sorted_set_validation(
@@ -66,7 +67,7 @@ def _validate_sorted_set(
         total_size=sum(int(item["size"]) for item in members),
         latest_modified=latest_timestamp(
             members,
-            lambda item: _optional_str(item.get("last_modified")),
+            lambda item: optional_stripped_text(item.get("last_modified")),
         ),
         sample_keys=tuple(str(item["key"]) for item in members[:25]),
     )
@@ -123,13 +124,6 @@ def _sorted_set_findings(
             }
         )
     return findings
-
-
-def _optional_str(value: Any) -> str | None:
-    """Return a non-empty string or None for set-validation timestamp aggregation."""
-
-    text = str(value).strip() if value is not None else ""
-    return text or None
 
 
 __all__ = ["build_sorted_set_validation"]

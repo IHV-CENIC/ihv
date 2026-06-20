@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 from typing import Any, Mapping
 
+from map.ingestion.report_sets import report_set_id
 from map.ingestion.dagster_outputs import (
     json_report_output,
     review_table_output,
@@ -114,7 +115,7 @@ def ready_sorting_candidate_ids(report_path: str, limit: int) -> list[str]:
     return [
         set_id
         for item in report.get("sets", [])
-        for set_id in [str(item.get("set_id") or "").strip()]
+        for set_id in [report_set_id(item)]
         if set_id and is_ready_sorting_candidate(item)
     ][:limit]
 

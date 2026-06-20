@@ -2,9 +2,14 @@
 
 from __future__ import annotations
 
-from pathlib import Path
 from typing import Any, Iterable, Mapping, Sequence
 
+from map.ingestion.report_sets import (
+    report_relative_set_path,
+    report_set_id,
+    report_set_identity,
+    report_sorted_copy_suffix,
+)
 from map.ingestion.sorting_candidates import (
     is_ready_sorting_candidate,
     sorting_candidate,
@@ -44,8 +49,7 @@ def build_skipped_sets(report: Mapping[str, Any]) -> list[dict[str, Any]]:
 
     return [
         {
-            "set_id": str(item.get("set_id") or ""),
-            "relative_set_path": str(item.get("relative_set_path") or ""),
+            **report_set_identity(item),
             "sorting_status": sorting_candidate_status(item),
             "reasons": sorting_candidate_reasons(item),
         }
@@ -87,14 +91,14 @@ def _candidate_entry(
 ) -> dict[str, Any]:
     """Return one approval candidate entry for a ready sorting candidate."""
 
-    set_id = str(item.get("set_id") or "")
+    set_id = report_set_id(item)
     candidate = sorting_candidate(item)
     destination_prefix = str(candidate.get("destination_prefix") or "")
     bucket = source_bucket or str(item.get("bucket") or "")
     status = "approved" if set_id in approved_set_ids else "pending"
     return {
         "set_id": set_id,
-        "relative_set_path": str(item.get("relative_set_path") or ""),
+        "relative_set_path": report_relative_set_path(item),
         "source_report": report_uri,
         "sorting_status": str(candidate.get("status") or ""),
         "approval": {
@@ -124,7 +128,7 @@ def _candidate_entry(
         ],
         "copy_operations": _copy_operations(
             bucket,
-            str(item.get("relative_set_path") or ""),
+            report_relative_set_path(item),
             destination_prefix,
             item.get("files", []),
         ),
@@ -154,22 +158,9 @@ def _copy_operations(
         }
         for item in files
         for destination_key in [
-            f"{destination_prefix}{_destination_suffix(relative_set_path, item)}"
+            f"{destination_prefix}{report_sorted_copy_suffix(relative_set_path, item)}"
         ]
     ]
-
-
-def _destination_suffix(relative_set_path: str, item: Mapping[str, Any]) -> str:
-    """Return the path suffix appended under a sorted destination prefix."""
-
-    relative_path = str(item.get("relative_path") or item.get("file_name") or "")
-    set_path = relative_set_path.strip("/")
-    if set_path and relative_path == set_path:
-        return Path(relative_path).name
-    prefix = f"{set_path}/" if set_path else ""
-    if prefix and relative_path.startswith(prefix):
-        return relative_path[len(prefix) :]
-    return Path(relative_path).name
 
 
 def _rollback_operation(

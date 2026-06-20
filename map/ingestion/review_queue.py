@@ -5,6 +5,15 @@ from __future__ import annotations
 from collections.abc import Iterable, Mapping, Sequence
 from typing import Any
 
+from map.ingestion.report_sets import (
+    report_relative_set_path,
+    report_review_id,
+    report_set_id,
+)
+from map.ingestion.sorting_candidates import (
+    sorting_candidate,
+    sorting_candidate_review_payload,
+)
 from map.ingestion.summary_helpers import sorted_string_counts
 
 
@@ -44,11 +53,11 @@ def review_queue_summary(review_queue: Sequence[Mapping[str, Any]]) -> dict[str,
 def _review_record(item: Mapping[str, Any]) -> dict[str, Any] | None:
     """Build one review record, or return ``None`` when no review is needed."""
 
-    sorting_candidate = dict(item.get("sorting_candidate") or {})
+    candidate = sorting_candidate(item)
     classification = dict(item.get("classification") or {})
     extracted = dict(item.get("extracted_metadata") or {})
-    reasons = _review_reasons(sorting_candidate, classification, extracted)
-    categories = _review_categories(reasons, sorting_candidate, classification, extracted)
+    reasons = _review_reasons(candidate, classification, extracted)
+    categories = _review_categories(reasons, candidate, classification, extracted)
     if not reasons and not categories:
         return None
 
@@ -70,25 +79,19 @@ def _review_record(item: Mapping[str, Any]) -> dict[str, Any] | None:
     ):
         evidence["embedded_gps_summary"] = embedded_summary
     return {
-        "review_id": str(item.get("set_id") or item.get("relative_set_path") or "unknown"),
+        "review_id": report_review_id(item),
         "scope": "unsorted_media_set",
         "status": "open",
         "priority": _priority(categories),
-        "set_id": item.get("set_id"),
-        "relative_set_path": item.get("relative_set_path"),
+        "set_id": report_set_id(item),
+        "relative_set_path": report_relative_set_path(item),
         "source": extracted.get("source") or classification.get("source"),
         "asset_class": classification.get("asset_class"),
         "modality": classification.get("modality"),
         "categories": categories,
         "reasons": reasons,
         "suggested_actions": _suggested_actions(categories),
-        "sorting_candidate": {
-            "status": sorting_candidate.get("status"),
-            "destination_prefix": sorting_candidate.get("destination_prefix"),
-            "destination_uri": sorting_candidate.get("destination_uri"),
-            "block_id": sorting_candidate.get("block_id"),
-            "capture_date": sorting_candidate.get("capture_date"),
-        },
+        "sorting_candidate": sorting_candidate_review_payload(item),
         "evidence": evidence,
     }
 

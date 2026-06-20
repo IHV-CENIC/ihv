@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from map.ingestion.boundaries import DEFAULT_BOUNDARY_SOURCE
+from map.ingestion.report_sets import report_source_bucket
 from map.ingestion.review_queue import build_unsorted_review_queue, review_queue_summary
 from map.ingestion.spatial_assignment import (
     assign_points_to_block,
@@ -23,6 +24,7 @@ from map.ingestion.spatial_kml import BlockPolygons, parse_kml_polygons
 from map.ingestion.summary_helpers import sorted_string_counts
 from map.ingestion.unsorted_intake import DEFAULT_SORTED_PREFIX
 from map.ingestion.unsorted_intake_sets import build_sorting_candidate
+from map.ingestion.value_helpers import optional_stripped_text
 from scripts.json_helpers import write_json
 
 
@@ -33,9 +35,20 @@ def classify_unsorted_report_spatially(
     boundary_source: str | None = None,
     sorted_prefix: str = DEFAULT_SORTED_PREFIX,
 ) -> dict[str, Any]:
-    """Assign blocks and route IDs to an unsorted intake report from capture geometry."""
+    """Assign blocks and route IDs to an unsorted intake report from capture geometry.
 
-    bucket = str(dict(report.get("source") or {}).get("bucket") or "")
+    Args:
+        report: Unsorted intake report containing source metadata and set entries.
+        block_polygons: Parsed vineyard block polygons used for point-in-polygon matching.
+        boundary_source: Optional source label recorded in spatial-classification events.
+        sorted_prefix: Destination prefix root used when rebuilding sorting candidates.
+
+    Returns:
+        Deep-copied report with classified sets, refreshed review queue data, and
+        spatial-classification summary counts.
+    """
+
+    bucket = report_source_bucket(report)
     sets: list[dict[str, Any]] = []
     events: list[dict[str, Any]] = []
     for item in report.get("sets", []):
@@ -135,7 +148,7 @@ def _classify_set(
         bucket,
         sorted_prefix,
         block_id=candidate_block_id_for_assignment(assignment),
-        capture_date=_optional_str(metadata.get("capture_date")),
+        capture_date=optional_stripped_text(metadata.get("capture_date")),
         source=str(metadata.get("source") or "unknown"),
         set_name=str(metadata.get("set_name") or "unknown"),
         classification=dict(media_set.get("classification") or {}),
@@ -170,8 +183,3 @@ def _classification_summary(
             str(event.get("assignment_method") or "") for event in classified
         ),
     }
-
-
-def _optional_str(value: Any) -> str | None:
-    text = str(value).strip() if value is not None else ""
-    return text or None

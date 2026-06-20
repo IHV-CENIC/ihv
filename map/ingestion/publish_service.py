@@ -15,6 +15,7 @@ from typing import Any
 
 from map.ingestion.pipeline import publish_dataset
 from map.ingestion.summary_helpers import sorted_string_counts
+from map.ingestion.value_helpers import stripped_text
 
 
 def apply_publish_report(
@@ -154,10 +155,12 @@ def _selected_dataset_ids(
 ) -> list[str]:
     """Return explicit dataset IDs or report-registered IDs in stable order."""
 
-    explicit = [_text(value) for value in dataset_ids if _text(value)]
+    explicit = _stable_unique(stripped_text(value) for value in dataset_ids)
     if explicit:
         return _stable_unique(explicit)
-    return _stable_unique(_text(value) for value in report.get("registered_dataset_ids", []))
+    return _stable_unique(
+        stripped_text(value) for value in report.get("registered_dataset_ids", [])
+    )
 
 
 def _stable_unique(values: Iterable[str]) -> list[str]:
@@ -177,9 +180,3 @@ def _skipped_dataset(dataset_id: str, reason: str) -> dict[str, str]:
     """Build a skipped-dataset row for the publish-service report."""
 
     return {"dataset_id": dataset_id, "reason": reason}
-
-
-def _text(value: object) -> str:
-    """Normalize an optional report or CLI value to stripped text."""
-
-    return str(value).strip() if value is not None else ""

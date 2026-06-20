@@ -13,6 +13,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Iterable, Mapping
 
+from map.ingestion.report_sets import report_source, report_source_bucket
 from map.ingestion.sorting_approval_operations import (
     approved_candidates,
     build_approval_candidates,
@@ -56,8 +57,8 @@ def build_sorting_approval_plan(
     """
 
     timestamp = generated_at or datetime.now(UTC).replace(microsecond=0).isoformat()
-    source = dict(report.get("source") or {})
-    source_bucket = str(source.get("bucket") or "")
+    source = report_source(report)
+    source_bucket = report_source_bucket(report)
     candidates = build_approval_candidates(
         report,
         source_bucket=source_bucket,

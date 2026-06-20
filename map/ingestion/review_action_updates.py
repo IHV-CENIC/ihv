@@ -11,7 +11,9 @@ from __future__ import annotations
 import json
 from typing import Any, Mapping, Sequence
 
+from map.ingestion.report_sets import report_set_id
 from map.ingestion.review_decisions import review_path_segment, split_review_set_id
+from map.ingestion.sorting_candidates import mutable_sorting_candidate
 
 
 def _json_clone(payload: Mapping[str, Any]) -> dict[str, Any]:
@@ -66,8 +68,8 @@ def apply_review_actions(
     amended = _json_clone(report)
     amended_sets = []
     for item in amended.get("sets", []):
-        set_id = str(item.get("set_id") or "")
-        candidate = item.get("sorting_candidate") or {}
+        set_id = report_set_id(item)
+        candidate = mutable_sorting_candidate(item)
         if set_id in splits:
             amended_sets.extend(
                 _split_set_candidates(
@@ -167,11 +169,11 @@ def _split_set_candidates(
         if not block:
             continue
         split_item = _json_clone(item)
-        original_set_id = str(item.get("set_id") or "")
+        original_set_id = report_set_id(item)
         split_item["set_id"] = split_review_set_id(original_set_id, block)
         split_item["split_from_set_id"] = original_set_id
         split_item["split_block_id"] = block
-        candidate = split_item.get("sorting_candidate") or {}
+        candidate = mutable_sorting_candidate(split_item)
         _apply_block_override(split_item, candidate, block, reviewed_by, notes)
         candidate["operator_review"] = {
             "action": "split_block",

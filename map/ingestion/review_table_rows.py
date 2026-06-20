@@ -2,10 +2,16 @@
 
 from __future__ import annotations
 
-import json
 from typing import Any, Mapping, Sequence
 
+from map.ingestion.report_sets import report_relative_set_path, report_set_id
+from map.ingestion.review_table_cells import compact_json_cell
 from map.ingestion.review_table_gps import build_review_gps_cells
+from map.ingestion.sorting_candidates import (
+    sorting_candidate,
+    sorting_candidate_reasons,
+    sorting_candidate_status,
+)
 
 
 REVIEW_TABLE_COLUMNS = [
@@ -35,9 +41,7 @@ REVIEW_TABLE_COLUMNS = [
 def build_review_rows(report: Mapping[str, Any]) -> list[dict[str, Any]]:
     """Return sorted compact review-table rows from an unsorted intake report."""
 
-    review_by_set = {
-        str(item.get("set_id") or ""): item for item in report.get("review_queue", [])
-    }
+    review_by_set = {report_set_id(item): item for item in report.get("review_queue", [])}
     rows = [_review_row(item, review_by_set) for item in report.get("sets", [])]
     rows.sort(key=_sort_key)
     return rows
@@ -59,29 +63,29 @@ def _review_row(
 ) -> dict[str, Any]:
     """Return one flattened review-table row for an intake set."""
 
-    set_id = str(item.get("set_id") or "")
+    set_id = report_set_id(item)
     review = dict(review_by_set.get(set_id) or {})
     classification = dict(item.get("classification") or {})
-    candidate = dict(item.get("sorting_candidate") or {})
+    candidate = sorting_candidate(item)
     metadata = dict(item.get("extracted_metadata") or {})
     spatial = dict(metadata.get("spatial_assignment") or {})
     sidecar = dict(metadata.get("sidecar_gps_summary") or {})
     embedded = dict(metadata.get("embedded_gps_summary") or {})
     capture_geometry = dict(metadata.get("capture_geometry") or {})
-    reasons = review.get("reasons") or candidate.get("reasons") or []
+    reasons = review.get("reasons") or sorting_candidate_reasons(item)
     categories = review.get("categories") or []
     return {
         "priority": str(review.get("priority") or "ready"),
         "set_id": set_id,
-        "relative_set_path": str(item.get("relative_set_path") or ""),
+        "relative_set_path": report_relative_set_path(item),
         "asset_class": str(classification.get("asset_class") or "unknown"),
-        "sorting_status": str(candidate.get("status") or "unknown"),
+        "sorting_status": sorting_candidate_status(item) or "unknown",
         "review_categories": ", ".join(str(value) for value in categories),
         "reasons": "; ".join(str(value) for value in reasons),
         "block_id": str(candidate.get("block_id") or spatial.get("block_id") or ""),
         "suggested_block_id": str(spatial.get("suggested_block_id") or ""),
         "assignment_confidence": str(spatial.get("assignment_confidence") or ""),
-        "block_counts": _json_cell(spatial.get("block_counts") or {}),
+        "block_counts": compact_json_cell(spatial.get("block_counts") or {}),
         **build_review_gps_cells(sidecar, embedded),
         "capture_geometry": str(capture_geometry.get("geometry_source") or ""),
         "destination_uri": str(candidate.get("destination_uri") or ""),
@@ -95,16 +99,8 @@ def _sort_key(item: Mapping[str, Any]) -> tuple[int, str, str]:
     return (
         priority_rank.get(str(item.get("priority") or ""), 3),
         str(item.get("sorting_status") or ""),
-        str(item.get("relative_set_path") or ""),
+        report_relative_set_path(item),
     )
-
-
-def _json_cell(value: Any) -> str:
-    """Return deterministic compact JSON for a CSV cell value."""
-
-    if not value:
-        return ""
-    return json.dumps(value, sort_keys=True, separators=(",", ":"))
 
 
 __all__ = [

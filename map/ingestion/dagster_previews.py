@@ -10,6 +10,12 @@ from __future__ import annotations
 from typing import Any
 
 from map.ingestion.dagster_env import store_root_default
+from map.ingestion.report_sets import report_source
+from map.ingestion.sorting_candidates import (
+    sorting_candidate,
+    sorting_candidate_reasons,
+    sorting_candidate_status,
+)
 
 
 def human_readable_bytes(value: int) -> str:
@@ -45,7 +51,7 @@ def unsorted_media_intake_preview(report: dict[str, Any], sample_limit: int = 5)
     """
 
     summary = dict(report.get("summary") or {})
-    source = dict(report.get("source") or {})
+    source = report_source(report)
     lines = [
         "Unsorted media intake report",
         f"Source: {source.get('uri', 'unknown')}",
@@ -67,16 +73,14 @@ def unsorted_media_intake_preview(report: dict[str, Any], sample_limit: int = 5)
         lines.extend(["", f"Sample sets (first {len(sample_sets)}):"])
         for item in sample_sets:
             classification = dict(item.get("classification") or {})
-            sorting_candidate = dict(item.get("sorting_candidate") or {})
-            reasons = [str(reason) for reason in sorting_candidate.get("reasons") or []]
+            candidate = sorting_candidate(item)
+            reasons = [str(reason) for reason in sorting_candidate_reasons(item)]
             lines.append(
                 f"- {item.get('relative_set_path', 'unknown')} | "
                 f"{classification.get('asset_class', 'unknown')} | "
-                f"{sorting_candidate.get('status', 'unknown')}"
+                f"{sorting_candidate_status(item) or 'unknown'}"
             )
-            lines.append(
-                f"  Destination: {sorting_candidate.get('destination_prefix', 'unknown')}"
-            )
+            lines.append(f"  Destination: {candidate.get('destination_prefix') or 'unknown'}")
             if reasons:
                 lines.append(f"  Reasons: {', '.join(reasons)}")
     return "\n".join(lines)
@@ -193,7 +197,7 @@ def sorted_media_metadata_preview(report: dict[str, Any], sample_limit: int = 5)
     """
 
     summary = dict(report.get("summary") or {})
-    source = dict(report.get("source") or {})
+    source = report_source(report)
     lines = [
         "Sorted media metadata report",
         f"Source: {source.get('uri', 'unknown')}",

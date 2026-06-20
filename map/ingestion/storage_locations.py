@@ -12,12 +12,21 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
+from map.ingestion.report_sets import (
+    report_relative_set_path,
+    report_set_id,
+    report_sorted_copy_suffix,
+    report_source_bucket,
+    skipped_report_set,
+)
+from map.ingestion.s3_paths import s3_uri
 from map.ingestion.sorting_candidates import (
     SORTING_CANDIDATE_NOT_READY_REASON,
     is_ready_sorting_candidate,
     sorting_candidate,
 )
 from map.ingestion.summary_helpers import sorted_string_counts
+from map.ingestion.value_helpers import stripped_text
 from scripts.json_helpers import write_json
 
 
@@ -43,7 +52,7 @@ def locate_report_storage(
         0
     """
 
-    bucket = str(dict(report.get("source") or {}).get("bucket") or "")
+    bucket = report_source_bucket(report)
     raw_files: list[dict[str, Any]] = []
     sorted_locations: list[dict[str, Any]] = []
     skipped_sets: list[dict[str, Any]] = []
@@ -51,12 +60,12 @@ def locate_report_storage(
         set_raw_files = _raw_file_locations(item)
         raw_files.extend(set_raw_files)
         candidate = sorting_candidate(item)
-        destination_prefix = _text(candidate.get("destination_prefix"))
+        destination_prefix = stripped_text(candidate.get("destination_prefix"))
         if not is_ready_sorting_candidate(item):
-            skipped_sets.append(_skipped_set(item, SORTING_CANDIDATE_NOT_READY_REASON))
+            skipped_sets.append(skipped_report_set(item, SORTING_CANDIDATE_NOT_READY_REASON))
             continue
         if not destination_prefix:
-            skipped_sets.append(_skipped_set(item, "missing_destination_prefix"))
+            skipped_sets.append(skipped_report_set(item, "missing_destination_prefix"))
             continue
         sorted_locations.extend(
             _sorted_file_locations(
@@ -134,20 +143,20 @@ def write_storage_location_report(
 def _raw_file_locations(item: Mapping[str, Any]) -> list[dict[str, Any]]:
     """Return raw source-file location rows for one prepared set."""
 
-    set_id = _text(item.get("set_id"))
+    set_id = report_set_id(item)
     return [
         {
             "etag": file_item.get("etag"),
-            "file_name": _text(file_item.get("file_name") or Path(relative_path).name),
-            "key": _text(file_item.get("key")),
+            "file_name": stripped_text(file_item.get("file_name") or Path(relative_path).name),
+            "key": stripped_text(file_item.get("key")),
             "location_type": "raw_source",
             "relative_path": relative_path,
             "set_id": set_id,
             "size": file_item.get("size"),
-            "uri": _text(file_item.get("uri")),
+            "uri": stripped_text(file_item.get("uri")),
         }
         for file_item in _files(item)
-        for relative_path in [_text(file_item.get("relative_path"))]
+        for relative_path in [stripped_text(file_item.get("relative_path"))]
     ]
 
 
@@ -159,22 +168,22 @@ def _sorted_file_locations(
 ) -> list[dict[str, Any]]:
     """Return planned sorted-copy rows for one ready sorting candidate."""
 
-    set_id = _text(item.get("set_id"))
-    relative_set_path = _text(item.get("relative_set_path"))
+    set_id = report_set_id(item)
+    relative_set_path = report_relative_set_path(item)
     return [
         {
             "destination_key": destination_key,
-            "destination_uri": _s3_uri(bucket, destination_key),
+            "destination_uri": s3_uri(bucket, destination_key),
             "etag": file_item.get("etag"),
             "location_type": "sorted_copy",
             "set_id": set_id,
-            "source_key": _text(file_item.get("key")),
-            "source_uri": _text(file_item.get("uri")),
+            "source_key": stripped_text(file_item.get("key")),
+            "source_uri": stripped_text(file_item.get("uri")),
             "status": "planned",
         }
         for file_item in _files(item)
         for destination_key in [
-            f"{destination_prefix}{_destination_suffix(relative_set_path, file_item)}"
+            f"{destination_prefix}{report_sorted_copy_suffix(relative_set_path, file_item)}"
         ]
     ]
 
@@ -188,16 +197,16 @@ def _processed_locations(value: Any) -> list[dict[str, Any]]:
             continue
         locations.append(
             {
-                "destination_prefix": _text(item.get("destination_prefix")),
-                "destination_uri": _text(item.get("destination_uri")),
-                "job_id": _text(item.get("job_id")),
+                "destination_prefix": stripped_text(item.get("destination_prefix")),
+                "destination_uri": stripped_text(item.get("destination_uri")),
+                "job_id": stripped_text(item.get("job_id")),
                 "location_type": "processed_output",
-                "product_name": _text(item.get("product_name")),
-                "product_type": _text(item.get("product_type")),
-                "required_tool": _text(item.get("required_tool")),
-                "set_id": _text(item.get("set_id")),
-                "source_uri": _text(item.get("source_uri")),
-                "status": _text(item.get("status") or "planned"),
+                "product_name": stripped_text(item.get("product_name")),
+                "product_type": stripped_text(item.get("product_type")),
+                "required_tool": stripped_text(item.get("required_tool")),
+                "set_id": report_set_id(item),
+                "source_uri": stripped_text(item.get("source_uri")),
+                "status": stripped_text(item.get("status") or "planned"),
             }
         )
     return locations
@@ -207,38 +216,3 @@ def _files(item: Mapping[str, Any]) -> Sequence[Mapping[str, Any]]:
     """Return only mapping-like file entries from one report set."""
 
     return [file_item for file_item in item.get("files", []) if isinstance(file_item, Mapping)]
-
-
-def _destination_suffix(relative_set_path: str, item: Mapping[str, Any]) -> str:
-    """Return the file suffix to append beneath a sorted destination prefix."""
-
-    relative_path = _text(item.get("relative_path") or item.get("file_name"))
-    set_path = relative_set_path.strip("/")
-    if set_path and relative_path == set_path:
-        return Path(relative_path).name
-    prefix = f"{set_path}/" if set_path else ""
-    if prefix and relative_path.startswith(prefix):
-        return relative_path[len(prefix) :]
-    return Path(relative_path).name
-
-
-def _skipped_set(item: Mapping[str, Any], reason: str) -> dict[str, str]:
-    """Build a skipped-set row with the stable fields used by summaries."""
-
-    return {
-        "reason": reason,
-        "relative_set_path": _text(item.get("relative_set_path")),
-        "set_id": _text(item.get("set_id")),
-    }
-
-
-def _s3_uri(bucket: str, key: str) -> str:
-    """Return an S3 URI for a bucket/key pair, or the key when no bucket is known."""
-
-    return f"s3://{bucket}/{key}" if bucket else key
-
-
-def _text(value: Any) -> str:
-    """Normalize optional report values to stripped strings."""
-
-    return str(value).strip() if value is not None else ""

@@ -14,6 +14,8 @@ from pathlib import Path
 from typing import Any
 
 from map.ingestion.prefixes import DEFAULT_ROOT, sorted_set_prefix
+from map.ingestion.report_sets import report_set_id, report_set_name, report_source_bucket
+from map.ingestion.s3_paths import s3_uri
 from map.ingestion.review_queue import build_unsorted_review_queue, review_queue_summary
 from map.ingestion.sorting_candidates import (
     SORTING_CANDIDATE_NOT_READY_REASON,
@@ -22,6 +24,7 @@ from map.ingestion.sorting_candidates import (
     sorting_candidate_status,
 )
 from map.ingestion.summary_helpers import sorted_string_counts
+from map.ingestion.value_helpers import stripped_text
 from scripts.json_helpers import write_json
 
 
@@ -47,7 +50,7 @@ def organize_unsorted_report_assets(
         0
     """
 
-    bucket = str(dict(report.get("source") or {}).get("bucket") or "")
+    bucket = report_source_bucket(report)
     sets: list[dict[str, Any]] = []
     events: list[dict[str, Any]] = []
     for item in report.get("sets", []):
@@ -151,7 +154,7 @@ def _organize_set(
         root=root,
     )
     candidate["destination_prefix"] = destination_prefix
-    candidate["destination_uri"] = _destination_uri(bucket, destination_prefix)
+    candidate["destination_uri"] = s3_uri(bucket, destination_prefix)
     candidate["canonical_layout"] = {
         "layout": f"{root}/SORTED",
         "root": root,
@@ -179,13 +182,13 @@ def _destination_fields(item: Mapping[str, Any]) -> dict[str, str]:
     candidate = sorting_candidate(item)
     metadata = dict(item.get("extracted_metadata") or {})
     return {
-        "block_id": _text(candidate.get("block_id") or metadata.get("block_id")),
-        "capture_date": _text(candidate.get("capture_date") or metadata.get("capture_date")),
-        "source": _text(candidate.get("source") or metadata.get("source")),
-        "set_name": _text(
-            candidate.get("set_name")
-            or metadata.get("set_name")
-            or Path(str(item.get("relative_set_path") or "")).name
+        "block_id": stripped_text(candidate.get("block_id") or metadata.get("block_id")),
+        "capture_date": stripped_text(
+            candidate.get("capture_date") or metadata.get("capture_date")
+        ),
+        "source": stripped_text(candidate.get("source") or metadata.get("source")),
+        "set_name": stripped_text(
+            candidate.get("set_name") or metadata.get("set_name") or report_set_name(item)
         ),
     }
 
@@ -223,18 +226,6 @@ def _event(
     return {
         "operation_count": operation_count,
         "reason": reason,
-        "set_id": str(item.get("set_id") or ""),
+        "set_id": report_set_id(item),
         "status": status,
     }
-
-
-def _destination_uri(bucket: str, prefix: str) -> str:
-    """Return the destination prefix as an S3 URI when the source bucket is known."""
-
-    return f"s3://{bucket}/{prefix}" if bucket else prefix
-
-
-def _text(value: Any) -> str:
-    """Normalize optional report values to stripped strings."""
-
-    return str(value).strip() if value is not None else ""

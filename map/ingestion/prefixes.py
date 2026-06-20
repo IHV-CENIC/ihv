@@ -97,6 +97,24 @@ def dataset_storage_prefix(record: DatasetRecord, *, product_name: str | None = 
     return sorted_set_prefix(record.block_id, record.capture_date, record.source, set_name)
 
 
+def append_prefix_tail(prefix: str, *tail: str) -> str:
+    """Append normalized tail segments to an existing S3-style prefix.
+
+    Args:
+        prefix: Existing prefix that may already contain slash-delimited path segments.
+        *tail: Additional single-segment path components to append.
+
+    Returns:
+        The normalized prefix with a trailing slash.
+
+    Raises:
+        ValueError: If any tail segment is empty or contains ``/`` after stripping.
+    """
+
+    parts = [str(prefix).strip().strip("/"), *[_clean_segment(part) for part in tail]]
+    return "/".join(part for part in parts if part) + "/"
+
+
 def _join_prefix(*parts: str) -> str:
     """Join normalized prefix segments and ensure a trailing slash.
 

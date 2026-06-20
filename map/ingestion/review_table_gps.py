@@ -7,8 +7,9 @@ selection, and compact sample serialization used by ``review_table`` row assembl
 
 from __future__ import annotations
 
-import json
 from typing import Any, Mapping, Sequence
+
+from map.ingestion.review_table_cells import compact_json_cell
 
 
 def build_review_gps_cells(
@@ -56,7 +57,7 @@ def build_review_gps_cells(
         "first_gps_lat": _point_value(first_point, 1),
         "last_gps_lon": _point_value(last_point, 0),
         "last_gps_lat": _point_value(last_point, 1),
-        "gps_sample_points": _json_cell(gps_points),
+        "gps_sample_points": compact_json_cell(gps_points),
     }
 
 
@@ -193,21 +194,3 @@ def _point_value(point: Sequence[float] | None, index: int) -> str:
     if point is None:
         return ""
     return f"{float(point[index]):.8f}"
-
-
-def _json_cell(value: Any) -> str:
-    """Return deterministic compact JSON for a falsey-safe cell value.
-
-    Args:
-        value: Value to encode when truthy.
-
-    Returns:
-        A compact JSON string with sorted object keys, or an empty string for falsey values.
-
-    Raises:
-        TypeError: If ``value`` contains a truthy object that ``json.dumps`` cannot serialize.
-    """
-
-    if not value:
-        return ""
-    return json.dumps(value, sort_keys=True, separators=(",", ":"))

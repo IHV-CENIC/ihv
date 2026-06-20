@@ -14,6 +14,47 @@
 
 ## Pending Tasks
 
+- [x] centralize map-ingestion review-table cell helpers.
+  - Completed 2026-06-20: moved repeated compact JSON and Markdown cell rendering out of
+    review-table row builders into one documented helper owner.
+
+- [x] centralize map-ingestion optional stripped text helpers.
+  - Completed 2026-06-20: moved repeated non-empty stripped text normalization onto the
+    existing documented map-ingestion value helper owner.
+
+- [x] centralize map-ingestion prefix-tail helpers.
+  - Completed 2026-06-20: moved derivative-output prefix tail assembly onto the existing
+    documented map-ingestion prefix helper owner.
+
+- [x] centralize map-ingestion stripped text helpers.
+  - Completed 2026-06-20: moved repeated optional-value string stripping out of report planning
+    modules and into the existing map-ingestion value helper.
+
+- [x] centralize map-ingestion report S3 URI helpers.
+  - Completed 2026-06-20: moved repeated bucket/path-to-S3 URI formatting out of report
+    planning modules that already fall back to the raw path when no bucket is known.
+
+- [x] centralize map-ingestion report source metadata helpers.
+  - Completed 2026-06-20: routed remaining report-source metadata copies through the documented
+    map-ingestion report helper used by Dagster previews and review-table output.
+
+- [x] centralize map-ingestion report source bucket helpers.
+  - Completed 2026-06-20: moved repeated `report["source"]["bucket"]` extraction into the
+    documented map-ingestion report helper shared by planning and registration stages.
+
+- [x] centralize map-ingestion sorted-copy file suffix helpers.
+  - Completed 2026-06-20: moved repeated sorted-copy destination suffix trimming into the
+    documented map-ingestion report-set helper shared by storage-location and approval
+    operation builders.
+
+- [x] centralize map-ingestion report-set identity helpers.
+  - Completed 2026-06-20: moved repeated `set_id`, `relative_set_path`, skipped-set identity,
+    review IDs, and relative-path set-name extraction into a documented map-ingestion helper.
+
+- [x] centralize map-ingestion sorting-candidate review payload helpers.
+  - Completed 2026-06-20: moved repeated sorting-candidate review fields and mutable
+    operator-review candidate access into the documented map-ingestion helper.
+
 - [x] centralize map-ingestion sorting-candidate readiness helpers.
   - Completed 2026-06-20: moved repeated ready-status checks, status serialization, and
     `sorting_candidate_not_ready` skip reasons into a documented map-ingestion helper shared by

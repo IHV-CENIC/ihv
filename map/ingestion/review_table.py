@@ -14,6 +14,8 @@ import json
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
+from map.ingestion.report_sets import report_source
+from map.ingestion.review_table_cells import markdown_table_cell
 from map.ingestion.review_table_rows import (
     REVIEW_TABLE_COLUMNS,
     build_review_rows,
@@ -55,7 +57,7 @@ def build_unsorted_review_table(report: Mapping[str, Any]) -> dict[str, Any]:
     rows = build_review_rows(report)
     return {
         "schema_version": 1,
-        "source": dict(report.get("source") or {}),
+        "source": report_source(report),
         "summary": summarize_review_rows(rows),
         "columns": REVIEW_TABLE_COLUMNS,
         "rows": rows,
@@ -153,17 +155,17 @@ def render_review_table_markdown(
             "| "
             + " | ".join(
                 [
-                    _cell(item["priority"]),
-                    _cell(item["relative_set_path"]),
-                    _cell(item["asset_class"]),
-                    _cell(item["sorting_status"]),
-                    _cell(item["review_categories"]),
-                    _cell(item["block_id"]),
-                    _cell(item["suggested_block_id"]),
-                    _cell(item["gps_point_count"]),
-                    _cell(item["capture_geometry"]),
-                    _cell(item["destination_uri"]),
-                    _cell(item["reasons"]),
+                    markdown_table_cell(item["priority"]),
+                    markdown_table_cell(item["relative_set_path"]),
+                    markdown_table_cell(item["asset_class"]),
+                    markdown_table_cell(item["sorting_status"]),
+                    markdown_table_cell(item["review_categories"]),
+                    markdown_table_cell(item["block_id"]),
+                    markdown_table_cell(item["suggested_block_id"]),
+                    markdown_table_cell(item["gps_point_count"]),
+                    markdown_table_cell(item["capture_geometry"]),
+                    markdown_table_cell(item["destination_uri"]),
+                    markdown_table_cell(item["reasons"]),
                 ]
             )
             + " |"
@@ -247,18 +249,3 @@ def _review_sheet_rows(
             }
         )
     return review_rows
-
-
-def _cell(value: Any) -> str:
-    """Return a Markdown table-safe string for a cell value.
-
-    Args:
-        value: Value to render in a Markdown table cell.
-
-    Returns:
-        A stripped string with line breaks flattened, pipe characters escaped,
-        and an explicit blank placeholder when the value is empty.
-    """
-
-    text = str(value).replace("\n", " ").replace("|", "\\|").strip()
-    return text or " "

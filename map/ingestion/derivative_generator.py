@@ -14,12 +14,16 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from map.ingestion.prefixes import append_prefix_tail
+from map.ingestion.report_sets import report_set_id, report_source_bucket
+from map.ingestion.s3_paths import s3_uri
 from map.ingestion.sorting_candidates import (
     SORTING_CANDIDATE_NOT_READY_REASON,
     is_ready_sorting_candidate,
     sorting_candidate,
 )
 from map.ingestion.summary_helpers import sorted_string_counts
+from map.ingestion.value_helpers import stripped_text
 from scripts.json_helpers import write_json
 
 
@@ -80,7 +84,7 @@ def plan_derivatives_for_report(report: Mapping[str, Any]) -> dict[str, Any]:
         0
     """
 
-    bucket = str(dict(report.get("source") or {}).get("bucket") or "")
+    bucket = report_source_bucket(report)
     sets: list[dict[str, Any]] = []
     events: list[dict[str, Any]] = []
     jobs: list[dict[str, Any]] = []
@@ -209,11 +213,15 @@ def _job(
 ) -> dict[str, Any]:
     """Build one planned derivative job row for a media set and product rule."""
 
-    destination_prefix = _join_prefix(source_prefix, "derivatives", rule.product_name)
-    set_id = str(item.get("set_id") or "")
+    destination_prefix = append_prefix_tail(
+        source_prefix,
+        "derivatives",
+        rule.product_name,
+    )
+    set_id = report_set_id(item)
     return {
         "destination_prefix": destination_prefix,
-        "destination_uri": _s3_uri(bucket, destination_prefix),
+        "destination_uri": s3_uri(bucket, destination_prefix),
         "job_id": f"{set_id}::{rule.product_name}",
         "product_name": rule.product_name,
         "product_type": rule.product_type,
@@ -232,7 +240,9 @@ def _source_prefix(item: Mapping[str, Any]) -> str:
     candidate = sorting_candidate(item)
     metadata = dict(item.get("extracted_metadata") or {})
     organization = dict(metadata.get("asset_organization") or {})
-    return _text(candidate.get("destination_prefix") or organization.get("destination_prefix"))
+    return stripped_text(
+        candidate.get("destination_prefix") or organization.get("destination_prefix")
+    )
 
 
 def _source_uri(item: Mapping[str, Any], bucket: str, source_prefix: str) -> str:
@@ -241,14 +251,14 @@ def _source_uri(item: Mapping[str, Any], bucket: str, source_prefix: str) -> str
     candidate = sorting_candidate(item)
     if candidate.get("destination_uri"):
         return str(candidate["destination_uri"])
-    return _s3_uri(bucket, source_prefix)
+    return s3_uri(bucket, source_prefix)
 
 
 def _asset_class(item: Mapping[str, Any]) -> str:
     """Return the media-set asset class used to select derivative rules."""
 
     classification = dict(item.get("classification") or {})
-    return _text(item.get("asset_class") or classification.get("asset_class"))
+    return stripped_text(item.get("asset_class") or classification.get("asset_class"))
 
 
 def _derivative_summary(
@@ -288,31 +298,6 @@ def _event(
     return {
         "product_count": product_count,
         "reason": reason,
-        "set_id": str(item.get("set_id") or ""),
+        "set_id": report_set_id(item),
         "status": status,
     }
-
-
-def _join_prefix(prefix: str, *tail: str) -> str:
-    """Join S3-style prefix segments while preserving a trailing slash."""
-
-    parts = [prefix.strip().strip("/"), *[_clean_segment(part) for part in tail]]
-    return "/".join(part for part in parts if part) + "/"
-
-
-def _clean_segment(value: str) -> str:
-    """Normalize one S3-style prefix segment."""
-
-    return str(value).strip().strip("/")
-
-
-def _s3_uri(bucket: str, prefix: str) -> str:
-    """Return an S3 URI for a bucket/prefix pair, or the prefix when no bucket is known."""
-
-    return f"s3://{bucket}/{prefix}" if bucket else prefix
-
-
-def _text(value: Any) -> str:
-    """Normalize optional report values to stripped strings."""
-
-    return str(value).strip() if value is not None else ""
