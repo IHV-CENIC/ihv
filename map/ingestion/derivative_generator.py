@@ -150,10 +150,14 @@ def _plan_set_derivatives(
 
     media_set = copy.deepcopy(dict(item))
     if not is_ready_sorting_candidate(media_set):
-        return media_set, [], _event(
+        return (
             media_set,
-            "skipped",
-            SORTING_CANDIDATE_NOT_READY_REASON,
+            [],
+            _event(
+                media_set,
+                "skipped",
+                SORTING_CANDIDATE_NOT_READY_REASON,
+            ),
         )
 
     source_prefix = _source_prefix(media_set)

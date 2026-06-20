@@ -2,6 +2,8 @@
 
 ## 2026-06-20
 
+- Centralized map-ingestion sorting-candidate readiness helpers.
+
 - Deployed the sorter/map helper updates to the cluster and fixed the Dagster/CronJob GIS KMZ
   package wiring used by the shared spatial KML parser.
 
