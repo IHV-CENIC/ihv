@@ -28,6 +28,8 @@ def setup_sort_unsorted_repo(tmp_path: Path) -> Path:
         "mcp/src/ihv",
         "mcp/k8s",
         "GIS/scripts",
+        "GIS/kmz",
+        "map/ingestion",
         "scripts",
         "scripts/ihv_sorter",
         "splat/scripts",
@@ -93,6 +95,18 @@ def setup_sort_unsorted_repo(tmp_path: Path) -> Path:
     )
     (temp_repo / "GIS" / "scripts" / "text_normalization.py").write_text(
         "def normalize_text(value):\n    return str(value or '')\n",
+        encoding="utf-8",
+    )
+    (temp_repo / "GIS" / "kmz" / "kml_tree_helpers.py").write_text(
+        "def coordinate_rings_from_element(*args, **kwargs):\n    return []\n",
+        encoding="utf-8",
+    )
+    (temp_repo / "map" / "ingestion" / "__init__.py").write_text(
+        "",
+        encoding="utf-8",
+    )
+    (temp_repo / "map" / "ingestion" / "spatial_kml.py").write_text(
+        "def parse_kml_polygons(*args, **kwargs):\n    return {}\n",
         encoding="utf-8",
     )
     write_executable(

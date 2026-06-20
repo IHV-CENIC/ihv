@@ -14,8 +14,10 @@
 
 ## Pending Tasks
 
-<!-- working-on: deploy updates to cluster and verify functionality. -->
-- [/] deploy updates to cluster and verify functionality.
+- [x] deploy updates to cluster and verify functionality.
+  - Completed 2026-06-20: refreshed Dagster and sorter ConfigMaps, added the missing GIS KMZ
+    package wiring, restarted Dagster, and verified the live import smoke plus sorter CronJob
+    assets.
 
 - [x] centralize sorter unknown GPS assignment payloads.
   - Completed 2026-06-20: moved repeated UNKNOWN block assignment construction and

@@ -2,6 +2,9 @@
 
 ## 2026-06-20
 
+- Deployed the sorter/map helper updates to the cluster and fixed the Dagster/CronJob GIS KMZ
+  package wiring used by the shared spatial KML parser.
+
 - Centralized sorter unknown GPS assignment payloads.
 
 - Centralized map spatial review assignment payloads.

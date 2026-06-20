@@ -292,9 +292,13 @@ def test_dagster_k8s_manifest_mounts_gis_helpers_for_cluster_imports() -> None:
     manifest = Path("map/k8s/dagster.yaml").read_text(encoding="utf-8")
 
     assert "--from-file=GIS/scripts" in manifest
+    assert "--from-file=GIS/kmz" in manifest
     assert "name: map-dagster-gis-scripts" in manifest
+    assert "name: map-dagster-gis-kmz" in manifest
     assert manifest.count("mount_path: /workspace/GIS/scripts") == 1
+    assert manifest.count("mount_path: /workspace/GIS/kmz") == 1
     assert manifest.count("mountPath: /workspace/GIS/scripts") == 2
+    assert manifest.count("mountPath: /workspace/GIS/kmz") == 2
 
 
 def test_dagster_webserver_does_not_mount_report_pvc() -> None:

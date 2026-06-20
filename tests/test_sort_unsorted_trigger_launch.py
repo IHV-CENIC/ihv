@@ -165,6 +165,14 @@ def test_trigger_sort_unsorted_job_stops_when_configmap_stage_fails(
         "--from-file=GIS_scripts__text_normalization.py="
         f"{harness.temp_repo / 'GIS' / 'scripts' / 'text_normalization.py'}"
     ) in kubectl_lines[0]
+    assert (
+        "--from-file=map_ingestion__spatial_kml.py="
+        f"{harness.temp_repo / 'map' / 'ingestion' / 'spatial_kml.py'}"
+    ) in kubectl_lines[0]
+    assert (
+        "--from-file=GIS_kmz__kml_tree_helpers.py="
+        f"{harness.temp_repo / 'GIS' / 'kmz' / 'kml_tree_helpers.py'}"
+    ) in kubectl_lines[0]
     assert not (harness.logs_dir / "render.log").exists()
 
 

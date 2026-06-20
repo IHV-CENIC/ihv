@@ -10,6 +10,8 @@
 #     --from-file=mcp/src/ihv --dry-run=client -o yaml | kubectl apply --server-side --force-conflicts -f -
 #   kubectl -n ihv-cenic create configmap map-dagster-gis-scripts \
 #     --from-file=GIS/scripts --dry-run=client -o yaml | kubectl apply --server-side --force-conflicts -f -
+#   kubectl -n ihv-cenic create configmap map-dagster-gis-kmz \
+#     --from-file=GIS/kmz --dry-run=client -o yaml | kubectl apply --server-side --force-conflicts -f -
 #   kubectl -n ihv-cenic create configmap map-dagster-ihv-sorter \
 #     --from-file=scripts/ihv_sorter --dry-run=client -o yaml | kubectl apply --server-side --force-conflicts -f -
 #   kubectl -n ihv-cenic create configmap map-dagster-fixtures \
@@ -95,6 +97,9 @@ data:
           - name: gis-scripts
             mount_path: /workspace/GIS/scripts
             read_only: true
+          - name: gis-kmz
+            mount_path: /workspace/GIS/kmz
+            read_only: true
           - name: ihv-sorter
             mount_path: /workspace/scripts/ihv_sorter
             read_only: true
@@ -121,6 +126,9 @@ data:
           - name: gis-scripts
             config_map:
               name: map-dagster-gis-scripts
+          - name: gis-kmz
+            config_map:
+              name: map-dagster-gis-kmz
           - name: ihv-sorter
             config_map:
               name: map-dagster-ihv-sorter
@@ -319,6 +327,9 @@ spec:
             - name: gis-scripts
               mountPath: /workspace/GIS/scripts
               readOnly: true
+            - name: gis-kmz
+              mountPath: /workspace/GIS/kmz
+              readOnly: true
             - name: ihv-sorter
               mountPath: /workspace/scripts/ihv_sorter
               readOnly: true
@@ -347,6 +358,9 @@ spec:
         - name: gis-scripts
           configMap:
             name: map-dagster-gis-scripts
+        - name: gis-kmz
+          configMap:
+            name: map-dagster-gis-kmz
         - name: ihv-sorter
           configMap:
             name: map-dagster-ihv-sorter
@@ -471,6 +485,9 @@ spec:
             - name: gis-scripts
               mountPath: /workspace/GIS/scripts
               readOnly: true
+            - name: gis-kmz
+              mountPath: /workspace/GIS/kmz
+              readOnly: true
             - name: ihv-sorter
               mountPath: /workspace/scripts/ihv_sorter
               readOnly: true
@@ -502,6 +519,9 @@ spec:
         - name: gis-scripts
           configMap:
             name: map-dagster-gis-scripts
+        - name: gis-kmz
+          configMap:
+            name: map-dagster-gis-kmz
         - name: ihv-sorter
           configMap:
             name: map-dagster-ihv-sorter
