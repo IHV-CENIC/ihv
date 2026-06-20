@@ -6,6 +6,7 @@ import re
 import zipfile
 import xml.etree.ElementTree as ET
 from collections import Counter
+from dataclasses import dataclass
 from pathlib import Path
 
 from typing import Any
@@ -25,6 +26,90 @@ INVENTORY_SUFFIX_RE = re.compile(r"\s+\([^)]*\)$")
 FAMILY_SUFFIX_RE = re.compile(r"^(.*?)-(?:[0-9]+|[A-Fa-f0-9]{5}|#+)$")
 
 
+@dataclass(frozen=True)
+class DeviceDescriptionRule:
+    """Prefix rule for a default sensor inventory description.
+
+    Attributes:
+        prefix: Device-name prefix that identifies the sensor family.
+        description: Description text written into enriched sensor rows.
+        match_base_name: Whether to match the stripped inventory base name instead of the
+            normalized full inventory name.
+    """
+
+    prefix: str
+    description: str
+    match_base_name: bool = True
+
+    def matches(self, *, name: str, base_name: str) -> bool:
+        """Return whether this rule applies to a normalized inventory name.
+
+        Args:
+            name: Normalized full inventory name.
+            base_name: Inventory name after dropping parenthetical suffixes.
+
+        Returns:
+            ``True`` when this rule's prefix matches the configured name field.
+        """
+        target_name = base_name if self.match_base_name else name
+        return target_name.startswith(self.prefix)
+
+
+SDI12_ATMOS_DESCRIPTION = (
+    "LoRaWAN SDI-12 interface node for ATMOS 41 weather station (US915 band)."
+)
+SDI12_MATRIC_DESCRIPTION = (
+    "LoRaWAN SDI-12 interface node for soil matric sensor (US915 band)."
+)
+DEVICE_DESCRIPTION_RULES = (
+    DeviceDescriptionRule(
+        prefix="EM500-CO2-915M",
+        description=(
+            "LoRaWAN CO₂, temperature, and humidity sensor (Milesight EM500 series, 915 MHz)."
+        ),
+    ),
+    DeviceDescriptionRule(
+        prefix="EM500-PP",
+        description=(
+            "Milesight EM500 pulse-count interface for external sensors/meters (LoRaWAN)."
+        ),
+    ),
+    DeviceDescriptionRule(
+        prefix="SE01-LS",
+        description=(
+            "LoRaWAN soil/environment sensor node (SenseEdge series) "
+            "for field environmental monitoring."
+        ),
+    ),
+    DeviceDescriptionRule(
+        prefix="SE0X-LS",
+        description="LoRaWAN SenseEdge environmental sensor node - Quad Version",
+    ),
+    DeviceDescriptionRule(
+        prefix="SenseCAP S2103 CO2",
+        description=(
+            "SenseCAP S2103 LoRaWAN CO₂, temperature, and humidity environmental sensor."
+        ),
+        match_base_name=False,
+    ),
+    DeviceDescriptionRule(
+        prefix="EM300-DI",
+        description="Milesight EM300-DI dry-contact / pulse-counter sensor (LoRaWAN).",
+        match_base_name=False,
+    ),
+    DeviceDescriptionRule(
+        prefix="RAK12027",
+        description="RAK12027 WisBlock seismic / earthquake sensor (LoRaWAN).",
+        match_base_name=False,
+    ),
+    DeviceDescriptionRule(
+        prefix="RS485-LS-US915",
+        description="LoRaWAN RS485 interface node (US915 band).",
+        match_base_name=False,
+    ),
+)
+
+
 def inventory_base_name(value: Any) -> str:
     """Strip trailing parenthetical suffixes from an inventory device name."""
     return INVENTORY_SUFFIX_RE.sub("", normalize_text(value))
@@ -40,36 +125,55 @@ def family_key(value: Any) -> str:
 
 
 def default_description(inventory_name: str) -> str:
-    """Return the default description text for a recognized inventory device name."""
+    """Return the default description text for a recognized inventory device name.
+
+    Args:
+        inventory_name: Raw device name from the inventory workbook.
+
+    Returns:
+        Description text for known LoRaWAN sensor families, or an empty string for
+        unrecognized devices.
+    """
     name = normalize_text(inventory_name)
     upper_name = name.upper()
     base_name = inventory_base_name(name)
-    if base_name.startswith("EM500-CO2-915M"):
-        return (
-            "LoRaWAN CO₂, temperature, and humidity sensor (Milesight EM500 series, 915 MHz)."
-        )
-    if base_name.startswith("EM500-PP"):
-        return "Milesight EM500 pulse-count interface for external sensors/meters (LoRaWAN)."
     if base_name.startswith("SDI-12-LS-US915"):
         if "ATMOS 41" in upper_name:
-            return "LoRaWAN SDI-12 interface node for ATMOS 41 weather station (US915 band)."
-        return "LoRaWAN SDI-12 interface node for soil matric sensor (US915 band)."
-    if base_name.startswith("SE01-LS"):
-        return (
-            "LoRaWAN soil/environment sensor node (SenseEdge series) "
-            "for field environmental monitoring."
-        )
-    if base_name.startswith("SE0X-LS"):
-        return "LoRaWAN SenseEdge environmental sensor node - Quad Version"
-    if name.startswith("SenseCAP S2103 CO2"):
-        return "SenseCAP S2103 LoRaWAN CO₂, temperature, and humidity environmental sensor."
-    if name.startswith("EM300-DI"):
-        return "Milesight EM300-DI dry-contact / pulse-counter sensor (LoRaWAN)."
-    if name.startswith("RAK12027"):
-        return "RAK12027 WisBlock seismic / earthquake sensor (LoRaWAN)."
-    if name.startswith("RS485-LS-US915"):
-        return "LoRaWAN RS485 interface node (US915 band)."
+            return SDI12_ATMOS_DESCRIPTION
+        return SDI12_MATRIC_DESCRIPTION
+    for rule in DEVICE_DESCRIPTION_RULES:
+        if rule.matches(name=name, base_name=base_name):
+            return rule.description
     return ""
+
+
+def build_inventory_record(
+    *,
+    brand: str,
+    inventory_name: str,
+    serial_number: str,
+    dev_eui: str,
+) -> dict[str, str]:
+    """Build the normalized inventory record used by sheet enrichment.
+
+    Args:
+        brand: Normalized device brand from the workbook.
+        inventory_name: Normalized workbook device name.
+        serial_number: Normalized device serial number.
+        dev_eui: Normalized lowercase device EUI.
+
+    Returns:
+        Inventory record with derived base-name, default description, and family key.
+    """
+    return {
+        "brand": brand,
+        "inventory_name": inventory_name,
+        "base_name": inventory_base_name(inventory_name),
+        "serial_number": serial_number,
+        "dev_eui": dev_eui,
+        "description": default_description(inventory_name),
+        "family_key": family_key(inventory_name),
+    }
 
 
 def xlsx_shared_strings(archive: zipfile.ZipFile) -> list[str]:
@@ -168,15 +272,12 @@ def load_inventory_records(path: Path) -> list[dict[str, str]]:
                 continue
             seen_euis.add(dev_eui)
             records.append(
-                {
-                    "brand": brand,
-                    "inventory_name": inventory_name,
-                    "base_name": inventory_base_name(inventory_name),
-                    "serial_number": serial_number,
-                    "dev_eui": dev_eui,
-                    "description": default_description(inventory_name),
-                    "family_key": family_key(inventory_name),
-                }
+                build_inventory_record(
+                    brand=brand,
+                    inventory_name=inventory_name,
+                    serial_number=serial_number,
+                    dev_eui=dev_eui,
+                )
             )
     return records
 
@@ -202,6 +303,90 @@ def inventory_record_by_eui(records: list[dict[str, str]]) -> dict[str, dict[str
     return {record["dev_eui"]: record for record in records}
 
 
+def inventory_name_candidates(row: dict[str, str]) -> tuple[str, ...]:
+    """Return normalized row names used for unique inventory-name matching.
+
+    Args:
+        row: Sensor-sheet row that may contain GIS and inventory device names.
+
+    Returns:
+        Non-empty name candidates in the matching order used by the inventory resolver.
+    """
+    candidates = (
+        normalize_text(row.get("IDB Device Name")),
+        inventory_base_name(row.get("IDB Device Name")),
+        normalize_text(row.get("Device Name")),
+        inventory_base_name(row.get("Device Name")),
+    )
+    return tuple(candidate for candidate in candidates if candidate)
+
+
+def unique_inventory_match(records: list[dict[str, str]]) -> dict[str, str] | None:
+    """Return the only matching inventory record when a fallback is unambiguous.
+
+    Args:
+        records: Candidate inventory records from one fallback matching rule.
+
+    Returns:
+        The single candidate record, or ``None`` when the rule matched none or many.
+    """
+    if len(records) == 1:
+        return records[0]
+    return None
+
+
+def match_inventory_record_by_eui_hint(
+    row: dict[str, str],
+    remaining_by_eui: dict[str, dict[str, str]],
+) -> dict[str, str] | None:
+    """Match one row by its normalized EUI suffix hint.
+
+    Args:
+        row: Sensor-sheet row that may contain a ``Match with EUI`` suffix hint.
+        remaining_by_eui: Unmatched inventory records keyed by normalized dev-eui.
+
+    Returns:
+        The unique remaining record whose dev-eui ends with the hint, if any.
+    """
+    eui_hint = normalize_eui_hint(row.get("Match with EUI"))
+    if not eui_hint:
+        return None
+    return unique_inventory_match(
+        [
+            record
+            for record in remaining_by_eui.values()
+            if record["dev_eui"].endswith(eui_hint)
+        ]
+    )
+
+
+def match_inventory_record_by_placeholder_family(
+    row: dict[str, str],
+    remaining_by_eui: dict[str, dict[str, str]],
+) -> dict[str, str] | None:
+    """Match placeholder GIS device names by a unique remaining inventory family.
+
+    Args:
+        row: Sensor-sheet row that may use ``###`` as an unresolved device suffix.
+        remaining_by_eui: Unmatched inventory records keyed by normalized dev-eui.
+
+    Returns:
+        The unique remaining record with the row's family key, if the row is a
+        placeholder device name.
+    """
+    device_name = normalize_text(row.get("Device Name"))
+    if "###" not in device_name:
+        return None
+    family = family_key(device_name)
+    return unique_inventory_match(
+        [
+            record
+            for record in remaining_by_eui.values()
+            if record["family_key"] == family
+        ]
+    )
+
+
 def match_inventory_record(
     row: dict[str, str],
     *,
@@ -209,40 +394,34 @@ def match_inventory_record(
     unique_name_records: dict[str, dict[str, str]],
     remaining_by_eui: dict[str, dict[str, str]],
 ) -> dict[str, str] | None:
-    """Match one sheet row to the best remaining inventory record."""
+    """Match one sheet row to the best remaining inventory record.
+
+    Args:
+        row: Sensor-sheet row to resolve against inventory records.
+        all_by_eui: All inventory records keyed by normalized dev-eui.
+        unique_name_records: Inventory records keyed by names that are unique across the
+            workbook.
+        remaining_by_eui: Unmatched inventory records keyed by normalized dev-eui.
+
+    Returns:
+        The selected inventory record, or ``None`` when the row cannot be matched.
+    """
     current_eui = normalize_text(row.get("euid")).lower()
     if current_eui and current_eui in remaining_by_eui:
         return remaining_by_eui[current_eui]
 
-    eui_hint = normalize_eui_hint(row.get("Match with EUI"))
-    if eui_hint:
-        suffix_matches = [
-            record
-            for record in remaining_by_eui.values()
-            if record["dev_eui"].endswith(eui_hint)
-        ]
-        if len(suffix_matches) == 1:
-            return suffix_matches[0]
+    record = match_inventory_record_by_eui_hint(row, remaining_by_eui)
+    if record is not None:
+        return record
 
-    name_candidates = [
-        normalize_text(row.get("IDB Device Name")),
-        inventory_base_name(row.get("IDB Device Name")),
-        normalize_text(row.get("Device Name")),
-        inventory_base_name(row.get("Device Name")),
-    ]
-    for candidate in name_candidates:
+    for candidate in inventory_name_candidates(row):
         record = unique_name_records.get(candidate)
         if record is not None and record["dev_eui"] in remaining_by_eui:
             return record
 
-    device_name = normalize_text(row.get("Device Name"))
-    if "###" in device_name:
-        family = family_key(device_name)
-        family_matches = [
-            record for record in remaining_by_eui.values() if record["family_key"] == family
-        ]
-        if len(family_matches) == 1:
-            return family_matches[0]
+    record = match_inventory_record_by_placeholder_family(row, remaining_by_eui)
+    if record is not None:
+        return record
 
     if current_eui:
         return all_by_eui.get(current_eui)

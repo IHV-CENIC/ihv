@@ -14,6 +14,21 @@
 
 ## Pending Tasks
 
+- [x] centralize sensor inventory unique fallback matches.
+  - Completed 2026-06-19: moved EUI-suffix and placeholder-family fallback
+    matching out of the main inventory matcher.
+
+- [x] centralize sensor inventory row-name match candidates.
+  - Completed 2026-06-19: moved normalized row-name candidate construction out of
+    the inventory matcher.
+
+- [x] centralize sensor inventory record construction.
+  - Completed 2026-06-19: moved inventory record shaping out of the workbook row loop.
+
+- [x] centralize sensor inventory device description rules.
+  - Completed 2026-06-19: replaced the hard-coded prefix cascade with documented
+    description rules for known LoRaWAN sensor families.
+
 - [x] type device-health metric definitions.
   - Completed 2026-06-19: replaced string-indexed metric dictionaries with a
     documented frozen dataclass.

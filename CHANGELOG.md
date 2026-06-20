@@ -2,6 +2,14 @@
 
 ## 2026-06-19
 
+- Centralized sensor inventory unique fallback matches.
+
+- Centralized sensor inventory row-name match candidates.
+
+- Centralized sensor inventory record construction.
+
+- Centralized sensor inventory device-description rules.
+
 - Typed device-health metric definitions.
 
 - Collapsed device-health metric widget rendering around a typed request object.
