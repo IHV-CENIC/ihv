@@ -2,6 +2,10 @@
 
 ## 2026-06-20
 
+- Centralized map-ingestion valid GPS point normalization.
+
+- Centralized sorter and map KML coordinate-ring extraction.
+
 - Centralized ThingsBoard variable-summary global value aggregation.
 
 - Centralized ThingsBoard variable-summary string-field collection.

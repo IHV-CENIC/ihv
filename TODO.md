@@ -14,6 +14,14 @@
 
 ## Pending Tasks
 
+- [x] centralize map-ingestion valid GPS point normalization.
+  - Completed 2026-06-20: moved repeated WGS-84 GPS point bounds filtering into a documented
+    map-ingestion spatial point helper shared by assignment and capture-geometry builders.
+
+- [x] centralize sorter/map KML coordinate-ring extraction.
+  - Completed 2026-06-20: moved duplicated sorter and map KML coordinate-ring scans onto a
+    shared documented KML tree helper without changing block-label behavior.
+
 - [x] centralize ThingsBoard variable-summary global value aggregation.
   - Completed 2026-06-20: moved global alias and data-key aggregation onto documented helpers
     that reuse the canonical data-key bucket list.

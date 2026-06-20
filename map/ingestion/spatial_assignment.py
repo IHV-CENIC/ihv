@@ -12,6 +12,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 from map.ingestion.spatial_kml import BlockPolygons, Coordinate
+from map.ingestion.spatial_points import valid_lon_lat_points
 from scripts.ihv_sorter.kml_blocks import (
     blocks_for_point,
     build_block_bounds,
@@ -110,11 +111,7 @@ def assign_points_to_block(
         review queues, and spatial classification reports.
     """
 
-    valid_points = [
-        (float(lon), float(lat))
-        for lon, lat in points
-        if abs(float(lon)) <= 180 and abs(float(lat)) <= 90
-    ]
+    valid_points = valid_lon_lat_points(points)
     if not valid_points:
         return BlockAssignment(
             block_id=None,

@@ -8,7 +8,7 @@ from pathlib import Path
 import xml.etree.ElementTree as ET
 from zipfile import ZipFile
 
-from GIS.scripts.coordinate_parsing import parse_kml_coordinate_points
+from GIS.kmz.kml_tree_helpers import coordinate_rings_from_element
 
 Coordinate = tuple[float, float]
 Polygon = Sequence[Coordinate]
@@ -110,15 +110,7 @@ def _placemark_name(placemark: ET.Element) -> str | None:
 
 def _polygons_from_element(element: ET.Element) -> list[list[Coordinate]]:
     """Extract KML coordinate rings large enough to represent polygon boundaries."""
-
-    polygons: list[list[Coordinate]] = []
-    for child in element.iter():
-        if not child.tag.lower().endswith("coordinates"):
-            continue
-        points = parse_kml_coordinate_points(child.text or "")
-        if len(points) >= 3:
-            polygons.append(points)
-    return polygons
+    return coordinate_rings_from_element(element)
 
 
 __all__ = [

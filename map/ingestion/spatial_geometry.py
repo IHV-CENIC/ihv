@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from typing import Any
 
-Coordinate = tuple[float, float]
+from map.ingestion.spatial_points import Coordinate, valid_tagged_lon_lat_points
 
 
 def build_capture_geometry(
@@ -17,11 +17,7 @@ def build_capture_geometry(
     source_points = [("sidecar_gps", point) for point in sidecar_points] + [
         ("embedded_gps", point) for point in embedded_points
     ]
-    valid = [
-        (source, (float(lon), float(lat)))
-        for source, (lon, lat) in source_points
-        if abs(float(lon)) <= 180 and abs(float(lat)) <= 90
-    ]
+    valid = valid_tagged_lon_lat_points(source_points)
     if not valid:
         return None
 
