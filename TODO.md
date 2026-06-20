@@ -14,6 +14,14 @@
 
 ## Pending Tasks
 
+- [x] centralize ThingsBoard variable-summary data-key collection.
+  - Completed 2026-06-20: moved data-key list discovery and ThingsBoard type bucketing into
+    documented helpers for the variable summary renderer.
+
+- [x] centralize ThingsBoard variable-summary dashboard section rendering.
+  - Completed 2026-06-20: moved per-dashboard Markdown section rendering out of the top-level
+    variables renderer.
+
 - [x] centralize ThingsBoard variable-summary Markdown list rendering.
   - Completed 2026-06-20: replaced repeated backtick-list rendering for global and
     per-dashboard values with documented Markdown helper functions.

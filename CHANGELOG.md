@@ -2,6 +2,10 @@
 
 ## 2026-06-20
 
+- Centralized ThingsBoard variable-summary data-key collection.
+
+- Centralized ThingsBoard variable-summary dashboard section rendering.
+
 - Centralized ThingsBoard variable-summary Markdown list rendering.
 
 - Centralized ThingsBoard variable-summary JSON object traversal.
