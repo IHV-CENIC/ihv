@@ -2,6 +2,8 @@
 
 ## 2026-06-20
 
+- Centralized ThingsBoard variable-summary string-field collection.
+
 - Centralized ThingsBoard variable-summary data-key collection.
 
 - Centralized ThingsBoard variable-summary dashboard section rendering.

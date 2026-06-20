@@ -124,6 +124,38 @@ def iter_data_key_items(configuration: dict[str, Any]) -> Iterator[dict[str, Any
                     yield item
 
 
+def iter_string_field_values(
+    configuration: dict[str, Any],
+    field_name: str,
+) -> Iterator[str]:
+    """Yield string values for a field across a nested dashboard configuration.
+
+    Args:
+        configuration: Dashboard configuration payload to inspect.
+        field_name: JSON object field name to collect.
+
+    Yields:
+        String values from every object-shaped descendant containing ``field_name``.
+    """
+    for node in iter_json_objects(configuration):
+        value = node.get(field_name)
+        if isinstance(value, str):
+            yield value
+
+
+def collect_string_field_values(configuration: dict[str, Any], field_name: str) -> list[str]:
+    """Collect sorted unique string values for one dashboard JSON field.
+
+    Args:
+        configuration: Dashboard configuration payload to inspect.
+        field_name: JSON object field name to collect.
+
+    Returns:
+        Distinct non-empty strings in stable sorted order.
+    """
+    return unique_strings(list(iter_string_field_values(configuration, field_name)))
+
+
 def data_key_summary_bucket(item_type: Any) -> str:
     """Return the summary bucket name for one ThingsBoard data-key type.
 
@@ -161,22 +193,12 @@ def summarize_data_keys(configuration: dict[str, Any]) -> dict[str, list[str]]:
 
 def summarize_widget_titles(configuration: dict[str, Any]) -> list[str]:
     """Collect the distinct widget titles present in a dashboard configuration."""
-    titles: list[str] = []
-    for node in iter_json_objects(configuration):
-        title = node.get("title")
-        if isinstance(title, str):
-            titles.append(title)
-    return unique_strings(titles)
+    return collect_string_field_values(configuration, "title")
 
 
 def summarize_target_dashboards(configuration: dict[str, Any]) -> list[str]:
     """Collect linked target dashboard IDs referenced by navigation actions."""
-    target_ids: list[str] = []
-    for node in iter_json_objects(configuration):
-        target_dashboard_id = node.get("targetDashboardId")
-        if isinstance(target_dashboard_id, str):
-            target_ids.append(target_dashboard_id)
-    return unique_strings(target_ids)
+    return collect_string_field_values(configuration, "targetDashboardId")
 
 
 def summarize_alias_references(
@@ -190,12 +212,10 @@ def summarize_alias_references(
         if isinstance(alias.get("id"), str) and isinstance(alias.get("alias"), str)
     }
     referenced: list[str] = []
-    for node in iter_json_objects(configuration):
-        alias_id = node.get("entityAliasId")
-        if isinstance(alias_id, str):
-            alias_name = alias_names_by_id.get(alias_id)
-            if alias_name:
-                referenced.append(alias_name)
+    for alias_id in iter_string_field_values(configuration, "entityAliasId"):
+        alias_name = alias_names_by_id.get(alias_id)
+        if alias_name:
+            referenced.append(alias_name)
     return unique_strings(referenced)
 
 

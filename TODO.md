@@ -14,6 +14,10 @@
 
 ## Pending Tasks
 
+- [x] centralize ThingsBoard variable-summary string-field collection.
+  - Completed 2026-06-20: moved repeated nested JSON string-field scans into documented helpers
+    used by widget-title, target-dashboard, and alias-reference summaries.
+
 - [x] centralize ThingsBoard variable-summary data-key collection.
   - Completed 2026-06-20: moved data-key list discovery and ThingsBoard type bucketing into
     documented helpers for the variable summary renderer.
