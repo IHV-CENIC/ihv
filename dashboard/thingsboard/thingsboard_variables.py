@@ -21,9 +21,9 @@ from dashboard.thingsboard.thingsboard_inventory import (
     fetch_dashboards,
     load_authenticated_session,
 )
+from dashboard.thingsboard.thingsboard_variable_markdown import render_markdown
 from dashboard.thingsboard.thingsboard_variable_summary import (
     collect_global_values,
-    render_markdown,
     summarize_dashboard,
 )
 

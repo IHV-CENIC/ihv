@@ -14,10 +14,10 @@ from dashboard.thingsboard.thingsboard_dashboard_helpers import (
 )
 from dashboard.thingsboard.thingsboard_datasource_helpers import clone_widget_shell
 from dashboard.thingsboard.thingsboard_soil_block_dashboard_generation import (
-    WidgetEntry,
     merged_datasources,
     widget_id_for_block,
 )
+from dashboard.thingsboard.thingsboard_soil_block_entries import WidgetEntry
 from dashboard.thingsboard.thingsboard_soil_dashboard_helpers import (
     member_blocks_for_widget_group,
 )

@@ -25,7 +25,7 @@ from dashboard.thingsboard.thingsboard_generated_dashboard_helpers import (  # n
     prepare_generated_dashboard_export,
     replace_generated_dashboard_widgets,
 )
-from dashboard.thingsboard.thingsboard_grouped_layout_helpers import (  # noqa: E402
+from dashboard.thingsboard.thingsboard_grouped_layout_positions import (  # noqa: E402
     default_layout_positions,
     exact_layout_positions,
     ordered_group_keys,
@@ -36,10 +36,12 @@ from dashboard.thingsboard.thingsboard_datasource_helpers import clone_layout_ce
 from dashboard.thingsboard.thingsboard_metric_dashboard_generation import (  # noqa: E402
     MetricWidgetRenderRequest,
     configure_widget,
+    widget_id_for_group,
+)
+from dashboard.thingsboard.thingsboard_metric_entries import (  # noqa: E402
     device_entries,
     group_key_parts,
     grouped_entries,
-    widget_id_for_group,
 )
 
 

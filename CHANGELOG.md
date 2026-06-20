@@ -2,6 +2,20 @@
 
 ## 2026-06-20
 
+- Split ThingsBoard device-health metric selection out of dashboard rendering.
+
+- Split soil-by-block ThingsBoard entry discovery out of widget datasource helpers.
+
+- Split grouped ThingsBoard layout-position helpers out of group naming helpers.
+
+- Split ThingsBoard device-health dashboard generation out of the GIS CLI wrapper.
+
+- Split ThingsBoard grouped metric entry selection out of widget rendering helpers.
+
+- Split ThingsBoard telemetry inventory helpers out of dashboard export helpers.
+
+- Split ThingsBoard variable Markdown rendering out of summary collection helpers.
+
 - Split shared GIS XLSX workbook readers out of the sensor inventory enrichment module.
 
 - Centralized map-ingestion review-table cell helpers.

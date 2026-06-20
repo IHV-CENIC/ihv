@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from GIS.scripts.generate_device_health_dashboard import generate_dashboard
+from dashboard.thingsboard.thingsboard_device_health_generation import generate_dashboard
 
 
 def test_generate_device_health_dashboard_uses_shared_data_key_builder() -> None:

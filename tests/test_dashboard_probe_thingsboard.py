@@ -9,6 +9,7 @@ import pytest
 
 from dashboard.thingsboard import (
     thingsboard_inventory,
+    thingsboard_variable_markdown,
     thingsboard_variable_summary,
     thingsboard_variables,
 )
@@ -65,7 +66,7 @@ def test_render_thingsboard_markdown_includes_aliases_and_target_titles() -> Non
         ],
     }
 
-    rendered = thingsboard_variable_summary.render_markdown(inventory)
+    rendered = thingsboard_variable_markdown.render_markdown(inventory)
 
     assert "# ThingsBoard Variables" in rendered
     assert "- Entity aliases: `Soil Alias`" in rendered

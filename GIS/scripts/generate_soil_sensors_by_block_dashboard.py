@@ -28,11 +28,13 @@ from dashboard.thingsboard.thingsboard_generated_dashboard_helpers import (  # n
     replace_generated_dashboard_widgets,
 )
 from dashboard.thingsboard.thingsboard_soil_block_dashboard_generation import (  # noqa: E402
+    widget_id_for_block,
+)
+from dashboard.thingsboard.thingsboard_soil_block_entries import (  # noqa: E402
     is_supported_soil_entry,
     ordered_widget_groups,
     quad_entries,
     widget_entries,
-    widget_id_for_block,
 )
 from dashboard.thingsboard.thingsboard_soil_block_dashboard_layout import (  # noqa: E402
     configured_widget,
