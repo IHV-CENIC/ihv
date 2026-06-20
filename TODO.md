@@ -14,36 +14,44 @@
 
 ## Pending Tasks
 
+- [x] centralize ThingsBoard variable-summary Markdown list rendering.
+  - Completed 2026-06-20: replaced repeated backtick-list rendering for global and
+    per-dashboard values with documented Markdown helper functions.
+
+- [x] centralize ThingsBoard variable-summary JSON object traversal.
+  - Completed 2026-06-20: replaced repeated JSON flatten/type-check loops with a documented
+    object iterator for dashboard alias, data-key, widget, and target summaries.
+
 - [x] centralize sensor inventory unique fallback matches.
-  - Completed 2026-06-19: moved EUI-suffix and placeholder-family fallback
-    matching out of the main inventory matcher.
+  - Completed 2026-06-19: moved EUI-suffix and placeholder-family fallback matching out of the
+    main inventory matcher.
 
 - [x] centralize sensor inventory row-name match candidates.
-  - Completed 2026-06-19: moved normalized row-name candidate construction out of
-    the inventory matcher.
+  - Completed 2026-06-19: moved normalized row-name candidate construction out of the inventory
+    matcher.
 
 - [x] centralize sensor inventory record construction.
   - Completed 2026-06-19: moved inventory record shaping out of the workbook row loop.
 
 - [x] centralize sensor inventory device description rules.
-  - Completed 2026-06-19: replaced the hard-coded prefix cascade with documented
-    description rules for known LoRaWAN sensor families.
+  - Completed 2026-06-19: replaced the hard-coded prefix cascade with documented description
+    rules for known LoRaWAN sensor families.
 
 - [x] type device-health metric definitions.
-  - Completed 2026-06-19: replaced string-indexed metric dictionaries with a
-    documented frozen dataclass.
+  - Completed 2026-06-19: replaced string-indexed metric dictionaries with a documented frozen
+    dataclass.
 
 - [x] collapse device-health metric widget render arguments.
-  - Completed 2026-06-19: replaced the device-health metric widget render argument list
-    with a typed render request object.
+  - Completed 2026-06-19: replaced the device-health metric widget render argument list with a
+    typed render request object.
 
 - [x] type generated ThingsBoard device-health metric selections.
-  - Completed 2026-06-19: replaced raw device/key tuple handoff with a documented
-    selection object.
+  - Completed 2026-06-19: replaced raw device/key tuple handoff with a documented selection
+    object.
 
 - [x] collapse grouped ThingsBoard metric widget render arguments.
-  - Completed 2026-06-19: replaced the long grouped metric widget render argument list with
-    a typed render request object.
+  - Completed 2026-06-19: replaced the long grouped metric widget render argument list with a
+    typed render request object.
 
 - [x] centralize grouped ThingsBoard metric telemetry definitions.
   - Completed 2026-06-19: replaced duplicated matric/CO2 metric detection and data-key
@@ -58,16 +66,16 @@
     timeseries settings setup into the shared chart-widget helper.
 
 - [x] centralize generated ThingsBoard widget-map replacement.
-  - Completed 2026-06-19: moved final dashboard widget-map and main-layout replacement into
-    the shared generated-dashboard helper.
+  - Completed 2026-06-19: moved final dashboard widget-map and main-layout replacement into the
+    shared generated-dashboard helper.
 
 - [x] centralize generated ThingsBoard chart template extraction.
   - Completed 2026-06-19: moved repeated template widget, layout, datasource, and data-key
     extraction into the shared generated-dashboard helper.
 
 - [x] promote shared ThingsBoard object-field validation helper.
-  - Completed 2026-06-19: replaced the cross-module private `_required_mapping` dependency
-    with a documented shared helper for object-shaped dashboard fields.
+  - Completed 2026-06-19: replaced the cross-module private `_required_mapping` dependency with
+    a documented shared helper for object-shaped dashboard fields.
 
 - [x] split generated ThingsBoard dashboard mutation helpers out of export readers.
   - Completed 2026-06-19: moved generated dashboard metadata and layout-section mutation

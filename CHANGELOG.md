@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-06-20
+
+- Centralized ThingsBoard variable-summary Markdown list rendering.
+
+- Centralized ThingsBoard variable-summary JSON object traversal.
+
 ## 2026-06-19
 
 - Centralized sensor inventory unique fallback matches.
@@ -28,7 +34,8 @@
 
 - Centralized generated ThingsBoard chart-template extraction across dashboard generators.
 
-- Promoted the shared ThingsBoard object-field validation helper for generated dashboard modules.
+- Promoted the shared ThingsBoard object-field validation helper for generated dashboard
+  modules.
 
 - Split generated ThingsBoard dashboard mutation helpers out of export reader helpers.
 
@@ -40,11 +47,13 @@
 
 - Centralized generated ThingsBoard default-state and main-layout extraction.
 
-- Centralized generated ThingsBoard widget shell cloning and optional inline placement metadata.
+- Centralized generated ThingsBoard widget shell cloning and optional inline placement
+  metadata.
 
 - Centralized deterministic ThingsBoard widget ID generation for generated dashboards.
 
-- Reused shared ThingsBoard telemetry inventory helpers in the device-health dashboard generator.
+- Reused shared ThingsBoard telemetry inventory helpers in the device-health dashboard
+  generator.
 
 - Split ThingsBoard datasource generation helpers out of dashboard export extraction helpers.
 

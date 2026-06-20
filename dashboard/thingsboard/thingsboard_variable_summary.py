@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from typing import Any
 
 if __package__ in {None, ""}:
@@ -12,22 +13,52 @@ if __package__ in {None, ""}:
 from dashboard.thingsboard.thingsboard_inventory import dashboard_id_from_item
 
 
-def walk_json(value: Any) -> list[Any]:
-    """Flatten nested JSON-like values into a list of descendant nodes."""
-    found: list[Any] = []
+def iter_json_objects(value: Any) -> Iterator[dict[str, Any]]:
+    """Yield object-shaped descendants from a nested JSON-like value.
+
+    Args:
+        value: Root JSON-like value to inspect.
+
+    Yields:
+        Dictionaries found in depth-first order, including ``value`` itself when it is
+        object-shaped.
+    """
     if isinstance(value, dict):
-        found.append(value)
+        yield value
         for child in value.values():
-            found.extend(walk_json(child))
+            yield from iter_json_objects(child)
     elif isinstance(value, list):
         for child in value:
-            found.extend(walk_json(child))
-    return found
+            yield from iter_json_objects(child)
 
 
 def unique_strings(values: list[str]) -> list[str]:
     """Return sorted unique non-empty strings."""
     return sorted({value for value in values if value})
+
+
+def backtick_list(values: list[Any]) -> str:
+    """Render Markdown inline-code values as a comma-delimited list.
+
+    Args:
+        values: Values to render inside Markdown backticks.
+
+    Returns:
+        A comma-delimited Markdown fragment preserving input order.
+    """
+    return ", ".join(f"`{value}`" for value in values)
+
+
+def append_backtick_list_line(lines: list[str], label: str, values: list[Any]) -> None:
+    """Append a Markdown bullet for a non-empty inline-code value list.
+
+    Args:
+        lines: Mutable Markdown output lines.
+        label: Human-readable field label shown before the value list.
+        values: Values to render. Empty lists are intentionally omitted.
+    """
+    if values:
+        lines.append(f"- {label}: {backtick_list(values)}")
 
 
 def summarize_aliases(configuration: dict[str, Any]) -> list[dict[str, Any]]:
@@ -70,9 +101,7 @@ def summarize_data_keys(configuration: dict[str, Any]) -> dict[str, list[str]]:
     timeseries: list[str] = []
     attributes: list[str] = []
     functions: list[str] = []
-    for node in walk_json(configuration):
-        if not isinstance(node, dict):
-            continue
+    for node in iter_json_objects(configuration):
         data_keys = node.get("dataKeys")
         additional_data_keys = node.get("additionalDataKeys")
         for collection in (data_keys, additional_data_keys):
@@ -103,9 +132,7 @@ def summarize_data_keys(configuration: dict[str, Any]) -> dict[str, list[str]]:
 def summarize_widget_titles(configuration: dict[str, Any]) -> list[str]:
     """Collect the distinct widget titles present in a dashboard configuration."""
     titles: list[str] = []
-    for node in walk_json(configuration):
-        if not isinstance(node, dict):
-            continue
+    for node in iter_json_objects(configuration):
         title = node.get("title")
         if isinstance(title, str):
             titles.append(title)
@@ -115,9 +142,7 @@ def summarize_widget_titles(configuration: dict[str, Any]) -> list[str]:
 def summarize_target_dashboards(configuration: dict[str, Any]) -> list[str]:
     """Collect linked target dashboard IDs referenced by navigation actions."""
     target_ids: list[str] = []
-    for node in walk_json(configuration):
-        if not isinstance(node, dict):
-            continue
+    for node in iter_json_objects(configuration):
         target_dashboard_id = node.get("targetDashboardId")
         if isinstance(target_dashboard_id, str):
             target_ids.append(target_dashboard_id)
@@ -135,9 +160,7 @@ def summarize_alias_references(
         if isinstance(alias.get("id"), str) and isinstance(alias.get("alias"), str)
     }
     referenced: list[str] = []
-    for node in walk_json(configuration):
-        if not isinstance(node, dict):
-            continue
+    for node in iter_json_objects(configuration):
         alias_id = node.get("entityAliasId")
         if isinstance(alias_id, str):
             alias_name = alias_names_by_id.get(alias_id)
@@ -222,18 +245,10 @@ def render_markdown(inventory: dict[str, Any]) -> str:
     lines.append("## Global Variables")
     lines.append("")
     global_values = inventory.get("global_values") or {}
-    aliases = global_values.get("aliases") or []
-    if aliases:
-        lines.append("- Entity aliases: " + ", ".join(f"`{alias}`" for alias in aliases))
-    timeseries = global_values.get("timeseries") or []
-    if timeseries:
-        lines.append("- Timeseries keys: " + ", ".join(f"`{name}`" for name in timeseries))
-    attributes = global_values.get("attributes") or []
-    if attributes:
-        lines.append("- Attribute keys: " + ", ".join(f"`{name}`" for name in attributes))
-    functions = global_values.get("functions") or []
-    if functions:
-        lines.append("- Function keys: " + ", ".join(f"`{name}`" for name in functions))
+    append_backtick_list_line(lines, "Entity aliases", global_values.get("aliases") or [])
+    append_backtick_list_line(lines, "Timeseries keys", global_values.get("timeseries") or [])
+    append_backtick_list_line(lines, "Attribute keys", global_values.get("attributes") or [])
+    append_backtick_list_line(lines, "Function keys", global_values.get("functions") or [])
     lines.append("")
     lines.append("## Dashboard Inventory")
     lines.append("")
@@ -248,36 +263,23 @@ def render_markdown(inventory: dict[str, Any]) -> str:
             lines.append(f"- Toolbar/state: {toolbar_summary}")
         aliases = dashboard.get("aliases") or []
         if aliases:
-            alias_names = ", ".join(
-                f"`{alias['alias']}`" for alias in aliases if alias.get("alias")
+            alias_names = backtick_list(
+                [alias["alias"] for alias in aliases if alias.get("alias")]
             )
             lines.append(f"- Entity aliases ({len(aliases)}): {alias_names}")
         else:
             lines.append("- Entity aliases: none")
-        referenced_aliases = dashboard.get("referenced_aliases") or []
-        if referenced_aliases:
-            lines.append(
-                "- Referenced aliases: "
-                + ", ".join(f"`{alias}`" for alias in referenced_aliases)
-            )
-        filters = dashboard.get("filters") or []
-        if filters:
-            lines.append("- Filters: " + ", ".join(f"`{name}`" for name in filters))
+        append_backtick_list_line(
+            lines,
+            "Referenced aliases",
+            dashboard.get("referenced_aliases") or [],
+        )
+        append_backtick_list_line(lines, "Filters", dashboard.get("filters") or [])
         data_keys = dashboard.get("data_keys") or {}
-        timeseries = data_keys.get("timeseries") or []
-        attributes = data_keys.get("attributes") or []
-        functions = data_keys.get("functions") or []
-        if timeseries:
-            lines.append("- Timeseries keys: " + ", ".join(f"`{name}`" for name in timeseries))
-        if attributes:
-            lines.append("- Attribute keys: " + ", ".join(f"`{name}`" for name in attributes))
-        if functions:
-            lines.append("- Function keys: " + ", ".join(f"`{name}`" for name in functions))
-        widget_titles = dashboard.get("widget_titles") or []
-        if widget_titles:
-            lines.append(
-                "- Widget titles: " + ", ".join(f"`{title}`" for title in widget_titles)
-            )
+        append_backtick_list_line(lines, "Timeseries keys", data_keys.get("timeseries") or [])
+        append_backtick_list_line(lines, "Attribute keys", data_keys.get("attributes") or [])
+        append_backtick_list_line(lines, "Function keys", data_keys.get("functions") or [])
+        append_backtick_list_line(lines, "Widget titles", dashboard.get("widget_titles") or [])
         target_dashboard_ids = dashboard.get("target_dashboard_ids") or []
         if target_dashboard_ids:
             rendered_targets: list[str] = []
@@ -287,7 +289,7 @@ def render_markdown(inventory: dict[str, Any]) -> str:
                     rendered_targets.append(f"`{title}` (`{target}`)")
                 else:
                     rendered_targets.append(f"`{target}`")
-            lines.append("- Target dashboard IDs: " + ", ".join(rendered_targets))
+            lines.append(f"- Target dashboard IDs: {', '.join(rendered_targets)}")
         lines.append("")
 
         if aliases:
