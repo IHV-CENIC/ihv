@@ -5,6 +5,13 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any, Iterable, Mapping, Sequence
 
+from map.ingestion.sorting_candidates import (
+    is_ready_sorting_candidate,
+    sorting_candidate,
+    sorting_candidate_reasons,
+    sorting_candidate_status,
+)
+
 
 def build_approval_candidates(
     report: Mapping[str, Any],
@@ -28,7 +35,7 @@ def build_approval_candidates(
             generated_at=generated_at,
         )
         for item in report.get("sets", [])
-        if (item.get("sorting_candidate") or {}).get("status") == "ready"
+        if is_ready_sorting_candidate(item)
     ]
 
 
@@ -39,11 +46,11 @@ def build_skipped_sets(report: Mapping[str, Any]) -> list[dict[str, Any]]:
         {
             "set_id": str(item.get("set_id") or ""),
             "relative_set_path": str(item.get("relative_set_path") or ""),
-            "sorting_status": str((item.get("sorting_candidate") or {}).get("status") or ""),
-            "reasons": list((item.get("sorting_candidate") or {}).get("reasons") or []),
+            "sorting_status": sorting_candidate_status(item),
+            "reasons": sorting_candidate_reasons(item),
         }
         for item in report.get("sets", [])
-        if (item.get("sorting_candidate") or {}).get("status") != "ready"
+        if not is_ready_sorting_candidate(item)
     ]
 
 
@@ -81,7 +88,7 @@ def _candidate_entry(
     """Return one approval candidate entry for a ready sorting candidate."""
 
     set_id = str(item.get("set_id") or "")
-    candidate = item.get("sorting_candidate") or {}
+    candidate = sorting_candidate(item)
     destination_prefix = str(candidate.get("destination_prefix") or "")
     bucket = source_bucket or str(item.get("bucket") or "")
     status = "approved" if set_id in approved_set_ids else "pending"

@@ -1,3 +1,5 @@
+<!-- working-on: centralize map-ingestion sorting-candidate readiness helpers. -->
+
 # IHV - TODO Tasklist
 
 \***\*AVOID TERMINAL COMMANDS >1024 BYTES OR PTY HOST MAY CRASH\*\***
@@ -13,6 +15,10 @@
 \*\*\*\*DON'T BE LAZY!\*\*
 
 ## Pending Tasks
+
+- [/] centralize map-ingestion sorting-candidate readiness helpers.
+  - In progress 2026-06-20: consolidating repeated ready-status checks and
+    `sorting_candidate_not_ready` skip reasons across production map ingestion stages.
 
 - [x] deploy updates to cluster and verify functionality.
   - Completed 2026-06-20: refreshed Dagster and sorter ConfigMaps, added the missing GIS KMZ

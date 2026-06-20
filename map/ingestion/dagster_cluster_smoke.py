@@ -16,6 +16,7 @@ from map.ingestion.review_actions import (
     ReviewActionWorkflowRequest,
     write_review_action_workflow,
 )
+from map.ingestion.sorting_candidates import is_ready_sorting_candidate
 
 
 def cluster_smoke_result(defaults: Mapping[str, Any]) -> dict[str, Any]:
@@ -114,7 +115,7 @@ def ready_sorting_candidate_ids(report_path: str, limit: int) -> list[str]:
         set_id
         for item in report.get("sets", [])
         for set_id in [str(item.get("set_id") or "").strip()]
-        if set_id and (item.get("sorting_candidate") or {}).get("status") == "ready"
+        if set_id and is_ready_sorting_candidate(item)
     ][:limit]
 
 

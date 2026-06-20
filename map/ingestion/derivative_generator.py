@@ -14,6 +14,11 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from map.ingestion.sorting_candidates import (
+    SORTING_CANDIDATE_NOT_READY_REASON,
+    is_ready_sorting_candidate,
+    sorting_candidate,
+)
 from map.ingestion.summary_helpers import sorted_string_counts
 from scripts.json_helpers import write_json
 
@@ -144,9 +149,12 @@ def _plan_set_derivatives(
     """Return one set with derivative metadata, its planned jobs, and its event row."""
 
     media_set = copy.deepcopy(dict(item))
-    candidate = dict(media_set.get("sorting_candidate") or {})
-    if candidate.get("status") != "ready":
-        return media_set, [], _event(media_set, "skipped", "sorting_candidate_not_ready")
+    if not is_ready_sorting_candidate(media_set):
+        return media_set, [], _event(
+            media_set,
+            "skipped",
+            SORTING_CANDIDATE_NOT_READY_REASON,
+        )
 
     source_prefix = _source_prefix(media_set)
     if not source_prefix:
@@ -217,7 +225,7 @@ def _job(
 def _source_prefix(item: Mapping[str, Any]) -> str:
     """Return the canonical source prefix for derivative outputs."""
 
-    candidate = dict(item.get("sorting_candidate") or {})
+    candidate = sorting_candidate(item)
     metadata = dict(item.get("extracted_metadata") or {})
     organization = dict(metadata.get("asset_organization") or {})
     return _text(candidate.get("destination_prefix") or organization.get("destination_prefix"))
@@ -226,7 +234,7 @@ def _source_prefix(item: Mapping[str, Any]) -> str:
 def _source_uri(item: Mapping[str, Any], bucket: str, source_prefix: str) -> str:
     """Return the source URI recorded on derivative job rows."""
 
-    candidate = dict(item.get("sorting_candidate") or {})
+    candidate = sorting_candidate(item)
     if candidate.get("destination_uri"):
         return str(candidate["destination_uri"])
     return _s3_uri(bucket, source_prefix)

@@ -15,6 +15,12 @@ from typing import Any
 
 from map.ingestion.prefixes import DEFAULT_ROOT, sorted_set_prefix
 from map.ingestion.review_queue import build_unsorted_review_queue, review_queue_summary
+from map.ingestion.sorting_candidates import (
+    SORTING_CANDIDATE_NOT_READY_REASON,
+    ready_sorting_candidate,
+    sorting_candidate,
+    sorting_candidate_status,
+)
 from map.ingestion.summary_helpers import sorted_string_counts
 from scripts.json_helpers import write_json
 
@@ -53,7 +59,7 @@ def organize_unsorted_report_assets(
     updated = copy.deepcopy(dict(report))
     summary = dict(updated.get("summary") or {})
     summary["by_sorting_status"] = sorted_string_counts(
-        str((item.get("sorting_candidate") or {}).get("status") or "") for item in sets
+        sorting_candidate_status(item) for item in sets
     )
     summary["review_queue"] = review_queue_summary(review_queue)
     summary["asset_organization"] = _organization_summary(events, root)
@@ -122,9 +128,9 @@ def _organize_set(
     """Return one set rewritten for canonical storage plus its organization event."""
 
     media_set = copy.deepcopy(dict(item))
-    candidate = dict(media_set.get("sorting_candidate") or {})
-    if candidate.get("status") != "ready":
-        return media_set, _event(media_set, "skipped", "sorting_candidate_not_ready")
+    candidate = ready_sorting_candidate(media_set)
+    if candidate is None:
+        return media_set, _event(media_set, "skipped", SORTING_CANDIDATE_NOT_READY_REASON)
 
     fields = _destination_fields(media_set)
     missing = [name for name, value in fields.items() if not value]
@@ -170,7 +176,7 @@ def _organize_set(
 def _destination_fields(item: Mapping[str, Any]) -> dict[str, str]:
     """Collect the canonical destination fields from candidate and metadata sections."""
 
-    candidate = dict(item.get("sorting_candidate") or {})
+    candidate = sorting_candidate(item)
     metadata = dict(item.get("extracted_metadata") or {})
     return {
         "block_id": _text(candidate.get("block_id") or metadata.get("block_id")),

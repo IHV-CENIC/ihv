@@ -15,6 +15,10 @@ from typing import Any
 
 from map.ingestion.contracts import ValidationError
 from map.ingestion.pipeline import register_dataset
+from map.ingestion.sorting_candidates import (
+    SORTING_CANDIDATE_NOT_READY_REASON,
+    ready_sorting_candidate,
+)
 from map.ingestion.summary_helpers import sorted_string_counts
 
 DATASET_ID_RE = re.compile(r"[^a-z0-9]+")
@@ -127,9 +131,9 @@ def _dataset_metadata(
         report.
     """
 
-    candidate = dict(item.get("sorting_candidate") or {})
-    if candidate.get("status") != "ready":
-        return None, "sorting_candidate_not_ready"
+    candidate = ready_sorting_candidate(item)
+    if candidate is None:
+        return None, SORTING_CANDIDATE_NOT_READY_REASON
 
     classification = dict(item.get("classification") or {})
     extracted = dict(item.get("extracted_metadata") or {})

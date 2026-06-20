@@ -12,6 +12,11 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
+from map.ingestion.sorting_candidates import (
+    SORTING_CANDIDATE_NOT_READY_REASON,
+    is_ready_sorting_candidate,
+    sorting_candidate,
+)
 from map.ingestion.summary_helpers import sorted_string_counts
 from scripts.json_helpers import write_json
 
@@ -45,10 +50,10 @@ def locate_report_storage(
     for item in report.get("sets", []):
         set_raw_files = _raw_file_locations(item)
         raw_files.extend(set_raw_files)
-        candidate = dict(item.get("sorting_candidate") or {})
+        candidate = sorting_candidate(item)
         destination_prefix = _text(candidate.get("destination_prefix"))
-        if candidate.get("status") != "ready":
-            skipped_sets.append(_skipped_set(item, "sorting_candidate_not_ready"))
+        if not is_ready_sorting_candidate(item):
+            skipped_sets.append(_skipped_set(item, SORTING_CANDIDATE_NOT_READY_REASON))
             continue
         if not destination_prefix:
             skipped_sets.append(_skipped_set(item, "missing_destination_prefix"))
