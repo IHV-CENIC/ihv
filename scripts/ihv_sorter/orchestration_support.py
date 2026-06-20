@@ -7,7 +7,8 @@ from pathlib import Path
 from typing import Any
 
 from ihv_sorter.gps_localization import s3_key_from_rel
-from ihv_sorter.kml_blocks import build_block_bounds, parse_kml_polygons
+from ihv_sorter.kml_blocks import build_block_bounds
+from map.ingestion.spatial_kml import parse_kml_polygons
 from ihv_sorter.models import S3Context, SorterOutputPaths
 from ihv_sorter.reporting_io import (
     append_change_summary,

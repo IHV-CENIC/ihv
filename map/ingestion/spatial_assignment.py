@@ -16,6 +16,8 @@ from scripts.ihv_sorter.kml_blocks import (
     build_block_bounds,
     count_point_block_hits,
     nearest_block_across_points,
+    ordered_block_count_payload,
+    ranked_block_counts,
 )
 
 AUTO_SORT_ASSIGNMENT_CONFIDENCES = frozenset({"high", "medium"})
@@ -109,6 +111,50 @@ def candidate_block_id_for_assignment(
     return str(block_id) if block_id else None
 
 
+def _review_assignment(
+    *,
+    assignment_method: str,
+    point_count: int,
+    unmatched_point_count: int,
+    boundary_source: str | None,
+    reason: str,
+    block_counts: Mapping[str, int] | None = None,
+    suggested_block_id: str | None = None,
+    nearest_block: tuple[str, float] | None = None,
+) -> dict[str, object]:
+    """Build a common needs-review payload for GPS assignment branches.
+
+    Args:
+        assignment_method: Stable method label for the review branch.
+        point_count: Number of valid GPS points considered.
+        unmatched_point_count: Number of valid points outside every boundary.
+        boundary_source: Optional boundary KML/KMZ source path.
+        reason: Operator-facing reason explaining why auto-routing is blocked.
+        block_counts: Optional per-block hit counts from polygon matching.
+        suggested_block_id: Optional block to show as an operator hint.
+        nearest_block: Optional nearest block and distance for outside-polygon GPS.
+
+    Returns:
+        JSON-compatible assignment payload for review queues and reports.
+    """
+    nearest_block_id = nearest_block[0] if nearest_block is not None else None
+    nearest_block_distance = nearest_block[1] if nearest_block is not None else None
+    review_suggestion = suggested_block_id or nearest_block_id
+    return BlockAssignment(
+        block_id=None,
+        assignment_confidence="needs_review",
+        assignment_method=assignment_method,
+        point_count=point_count,
+        block_counts=ordered_block_count_payload(block_counts or {}),
+        unmatched_point_count=unmatched_point_count,
+        suggested_block_id=review_suggestion,
+        nearest_block=nearest_block_id,
+        nearest_block_distance_m=nearest_block_distance,
+        boundary_source=boundary_source,
+        reasons=(reason,),
+    ).to_dict()
+
+
 def assign_points_to_block(
     points: Sequence[Coordinate],
     block_polygons: BlockPolygons,
@@ -136,27 +182,21 @@ def assign_points_to_block(
 
     valid_points = valid_lon_lat_points(points)
     if not valid_points:
-        return BlockAssignment(
-            block_id=None,
-            assignment_confidence="needs_review",
+        return _review_assignment(
             assignment_method="no_gps_points",
             point_count=0,
-            block_counts={},
             unmatched_point_count=0,
             boundary_source=boundary_source,
-            reasons=("no GPS points available for block assignment",),
-        ).to_dict()
+            reason="no GPS points available for block assignment",
+        )
     if not block_polygons:
-        return BlockAssignment(
-            block_id=None,
-            assignment_confidence="needs_review",
+        return _review_assignment(
             assignment_method="missing_block_boundaries",
             point_count=len(valid_points),
-            block_counts={},
             unmatched_point_count=len(valid_points),
             boundary_source=boundary_source,
-            reasons=("block boundaries were not loaded",),
-        ).to_dict()
+            reason="block boundaries were not loaded",
+        )
 
     block_bounds = build_block_bounds(block_polygons)
     point_hits = count_point_block_hits(
@@ -170,46 +210,37 @@ def assign_points_to_block(
 
     if not block_counts:
         nearest = nearest_block_across_points(valid_points, block_polygons)
-        return BlockAssignment(
-            block_id=None,
-            assignment_confidence="needs_review",
+        return _review_assignment(
             assignment_method="nearest_block_review",
             point_count=len(valid_points),
-            block_counts={},
             unmatched_point_count=unmatched_count,
-            suggested_block_id=nearest[0] if nearest else None,
-            nearest_block=nearest[0] if nearest else None,
-            nearest_block_distance_m=nearest[1] if nearest else None,
             boundary_source=boundary_source,
-            reasons=("GPS points do not intersect any block polygons",),
-        ).to_dict()
+            reason="GPS points do not intersect any block polygons",
+            nearest_block=nearest,
+        )
 
-    ranked = sorted(block_counts.items(), key=lambda item: (-item[1], item[0]))
+    ranked = ranked_block_counts(block_counts)
     top_block, top_count = ranked[0]
     if len(ranked) > 1 and ranked[1][1] == top_count:
-        return BlockAssignment(
-            block_id=None,
-            assignment_confidence="needs_review",
+        return _review_assignment(
             assignment_method="tied_gps_block_counts",
             point_count=len(valid_points),
-            block_counts=dict(sorted(block_counts.items())),
             unmatched_point_count=unmatched_count,
-            suggested_block_id=top_block,
             boundary_source=boundary_source,
-            reasons=("GPS points tie across multiple block assignments",),
-        ).to_dict()
+            reason="GPS points tie across multiple block assignments",
+            block_counts=block_counts,
+            suggested_block_id=top_block,
+        )
     if len(ranked) > 1:
-        return BlockAssignment(
-            block_id=None,
-            assignment_confidence="needs_review",
+        return _review_assignment(
             assignment_method="multi_block_gps_intersection",
             point_count=len(valid_points),
-            block_counts=dict(sorted(block_counts.items())),
             unmatched_point_count=unmatched_count,
-            suggested_block_id=top_block,
             boundary_source=boundary_source,
-            reasons=("GPS points intersect multiple blocks",),
-        ).to_dict()
+            reason="GPS points intersect multiple blocks",
+            block_counts=block_counts,
+            suggested_block_id=top_block,
+        )
 
     return BlockAssignment(
         block_id=top_block,

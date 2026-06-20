@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from ihv_sorter.kml_blocks import UNKNOWN_BLOCK
 from ihv_sorter.gps_sidecar import SIDECAR_POINT_EXTS
 from ihv_sorter.models import MediaSet
 from ihv_sorter.scan_inventory import normalize_inventory_entry
@@ -252,8 +253,8 @@ def _record_has_unresolved_gps(record: dict[str, Any]) -> bool:
         and unknown_assignments >= direct_assignments
     )
     return (
-        primary_block == "UNKNOWN"
-        or assigned_blocks == "UNKNOWN"
+        primary_block == UNKNOWN_BLOCK
+        or assigned_blocks == UNKNOWN_BLOCK
         or "no gps" in routing_note
         or all_assignments_unknown
     )

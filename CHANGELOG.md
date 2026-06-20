@@ -2,6 +2,24 @@
 
 ## 2026-06-20
 
+- Centralized sorter unknown GPS assignment payloads.
+
+- Centralized map spatial review assignment payloads.
+
+- Centralized map spatial multi-block review payloads.
+
+- Centralized sorter nearest-block display payloads.
+
+- Centralized sorter block-mix display ordering.
+
+- Centralized sorter/map block-hit ordering.
+
+- Centralized the sorter unknown-block label.
+
+- Centralized sorter/map block-count ranking.
+
+- Centralized sorter KML polygon loading through the map spatial parser.
+
 - Centralized spatial record candidate assembly.
 
 - Centralized spatial record asset ID suffixes.

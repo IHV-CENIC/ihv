@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import datetime as dt
+from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
 
+from ihv_sorter.kml_blocks import UNKNOWN_BLOCK
 from ihv_sorter.models import FileAssignment, MediaSet
 from ihv_sorter.set_date_resolution import SetDateInfo
 from ihv_sorter.set_report_ranges import compress_value_ranges
@@ -18,19 +20,33 @@ def format_nearest_block_tag(block: str, dist_m: float) -> str:
     return f"{block} ({round(dist_m)}m)"
 
 
-def _chunk_nearest_block(
-    assignments: list[FileAssignment],
-    start_idx: int,
-    end_idx: int,
+def _nearest_assignment_block(
+    assignments: Iterable[FileAssignment],
 ) -> tuple[str, float] | None:
-    """Return the nearest block and distance for a slice of assignments."""
+    """Return the nearest block and distance across assignment metadata."""
     best: tuple[str, float] | None = None
-    for assignment in assignments[start_idx - 1 : end_idx]:
+    for assignment in assignments:
         if assignment.nearest_block is None or assignment.nearest_block_dist_m is None:
             continue
         if best is None or assignment.nearest_block_dist_m < best[1]:
             best = (assignment.nearest_block, assignment.nearest_block_dist_m)
     return best
+
+
+def _nearest_block_display_payload(
+    nearest_block: tuple[str, float],
+    *,
+    include_display: bool = True,
+) -> dict[str, Any]:
+    """Build report fields for a nearest-block review tag."""
+    block, dist_m = nearest_block
+    payload: dict[str, Any] = {
+        "nearest_block": block,
+        "nearest_block_dist_m": round(dist_m),
+    }
+    if include_display:
+        payload["block_display"] = format_nearest_block_tag(block, dist_m)
+    return payload
 
 
 def build_destination_path(
@@ -42,7 +58,7 @@ def build_destination_path(
 ) -> str:
     """Build the destination path for a set or chunk."""
     source = media_set.source.upper()
-    block = block_label if block_label else "UNKNOWN"
+    block = block_label if block_label else UNKNOWN_BLOCK
     if media_set.mode == "folder-set":
         leaf = media_set.set_path.name
     else:
@@ -74,17 +90,18 @@ def build_filename_chunk_records(
                 file_name=assignments[start_idx - 1].file_name,
             ),
         }
-        if block == "UNKNOWN":
-            nearest_block = _chunk_nearest_block(assignments, start_idx, end_idx)
+        if block == UNKNOWN_BLOCK:
+            chunk_assignments = assignments[start_idx - 1 : end_idx]
+            nearest_block = _nearest_assignment_block(chunk_assignments)
             if nearest_block is not None:
-                chunk["nearest_block"] = nearest_block[0]
-                chunk["nearest_block_dist_m"] = round(nearest_block[1])
-                chunk_assignments = assignments[start_idx - 1 : end_idx]
-                if any(assignment.point_count > 0 for assignment in chunk_assignments):
-                    chunk["block_display"] = format_nearest_block_tag(
-                        nearest_block[0],
-                        nearest_block[1],
+                chunk.update(
+                    _nearest_block_display_payload(
+                        nearest_block,
+                        include_display=any(
+                            assignment.point_count > 0 for assignment in chunk_assignments
+                        ),
                     )
+                )
         records.append(chunk)
     return records
 
@@ -95,12 +112,8 @@ def build_video_point_chunk_records(assignments: list[FileAssignment]) -> list[d
         return []
 
     nearest_block = None
-    if (
-        assignments[0].point_count > 0
-        and assignments[0].nearest_block is not None
-        and assignments[0].nearest_block_dist_m is not None
-    ):
-        nearest_block = (assignments[0].nearest_block, assignments[0].nearest_block_dist_m)
+    if assignments[0].point_count > 0:
+        nearest_block = _nearest_assignment_block(assignments[:1])
 
     records: list[dict[str, Any]] = []
     for start_idx, end_idx, block, count in compress_value_ranges(
@@ -113,13 +126,8 @@ def build_video_point_chunk_records(assignments: list[FileAssignment]) -> list[d
             "block": block,
             "count": count,
         }
-        if block == "UNKNOWN" and nearest_block is not None:
-            record["nearest_block"] = nearest_block[0]
-            record["nearest_block_dist_m"] = round(nearest_block[1])
-            record["block_display"] = format_nearest_block_tag(
-                nearest_block[0],
-                nearest_block[1],
-            )
+        if block == UNKNOWN_BLOCK and nearest_block is not None:
+            record.update(_nearest_block_display_payload(nearest_block))
         records.append(record)
     return records
 
@@ -197,8 +205,8 @@ def build_base_set_report_record(unsorted_root: Path, media_set: MediaSet) -> di
         "source": media_set.source,
         "mode": media_set.mode,
         "timestamp": dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-        "assigned_blocks": "UNKNOWN",
-        "primary_block": "UNKNOWN",
+        "assigned_blocks": UNKNOWN_BLOCK,
+        "primary_block": UNKNOWN_BLOCK,
         "files_analyzed": 0,
         "set_date": "",
         "set_created": empty_set_created_record(),
@@ -221,16 +229,16 @@ def nearest_unknown_block_record(
     assignments: list[FileAssignment],
 ) -> dict[str, Any] | None:
     """Return the nearest-block payload for unknown assignments, if any."""
-    nearest_unknown: tuple[str, float] | None = None
-    for assignment in assignments:
+    nearest_unknown = _nearest_assignment_block(
+        assignment
+        for assignment in assignments
         if (
-            assignment.dominant_block == "UNKNOWN"
+            assignment.dominant_block == UNKNOWN_BLOCK
             and assignment.point_count > 0
             and assignment.nearest_block is not None
             and assignment.nearest_block_dist_m is not None
-        ):
-            if nearest_unknown is None or assignment.nearest_block_dist_m < nearest_unknown[1]:
-                nearest_unknown = (assignment.nearest_block, assignment.nearest_block_dist_m)
+        )
+    )
 
     if nearest_unknown is None:
         return None

@@ -10,6 +10,7 @@ from collections import Counter
 from pathlib import Path
 from typing import Any
 
+from ihv_sorter.kml_blocks import UNKNOWN_BLOCK, ranked_block_counts
 from ihv_sorter.models import FileAssignment, MediaSet
 from ihv_sorter.set_report_records import (
     build_base_set_report_record,
@@ -61,22 +62,22 @@ def choose_primary_block(counts: Counter[str]) -> tuple[str, str | None]:
         A tuple of primary block label and optional routing note.
     """
     if not counts:
-        return "UNKNOWN", "No GPS hits found"
+        return UNKNOWN_BLOCK, "No GPS hits found"
 
-    known_ranked = sorted(
-        ((block, value) for block, value in counts.items() if block != "UNKNOWN"),
-        key=lambda kv: (-kv[1], kv[0]),
-    )
+    known_ranked = ranked_block_counts(counts, excluded_blocks=frozenset({UNKNOWN_BLOCK}))
     if not known_ranked:
-        return "UNKNOWN", "GPS points found outside block polygons"
+        return UNKNOWN_BLOCK, "GPS points found outside block polygons"
 
     top_block, top_count = known_ranked[0]
-    unknown_count = counts.get("UNKNOWN", 0)
+    unknown_count = counts.get(UNKNOWN_BLOCK, 0)
     tied_blocks = [block for block, value in known_ranked if value == top_count]
     if unknown_count >= top_count and unknown_count > 0:
-        return "UNKNOWN", "UNKNOWN hits are at least as common as the strongest known block"
+        return (
+            UNKNOWN_BLOCK,
+            f"{UNKNOWN_BLOCK} hits are at least as common as the strongest known block",
+        )
     if len(tied_blocks) > 1:
-        return "UNKNOWN", f"Tied top block counts: {', '.join(tied_blocks)}"
+        return UNKNOWN_BLOCK, f"Tied top block counts: {', '.join(tied_blocks)}"
     return top_block, None
 
 
@@ -120,10 +121,10 @@ def summarize_block_mix(
     """
 
     if not assignments:
-        return "UNKNOWN", "UNKNOWN", "No assignments were produced"
+        return UNKNOWN_BLOCK, UNKNOWN_BLOCK, "No assignments were produced"
 
     if not _has_gps_evidence(assignments):
-        return "UNKNOWN", "UNKNOWN", "No GPS hits found"
+        return UNKNOWN_BLOCK, UNKNOWN_BLOCK, "No GPS hits found"
 
     counts: Counter[str] = Counter()
     total = 0
@@ -138,18 +139,19 @@ def summarize_block_mix(
             total += 1
 
     if total <= 0:
-        return "UNKNOWN", "UNKNOWN", "No GPS hits found"
+        return UNKNOWN_BLOCK, UNKNOWN_BLOCK, "No GPS hits found"
 
     primary_block, routing_note = choose_primary_block(counts)
     nearest_unknown_tag = _nearest_unknown_tag(assignments)
-    display_items = sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))
-    parts = [
-        (
-            f"{nearest_unknown_tag if block == 'UNKNOWN' and nearest_unknown_tag else block} "
-            f"({value}/{total}, {int(round((value / total) * 100))}%)"
+    parts: list[str] = []
+    for block, value in ranked_block_counts(counts):
+        display_block = (
+            nearest_unknown_tag
+            if block == UNKNOWN_BLOCK and nearest_unknown_tag
+            else block
         )
-        for block, value in display_items
-    ]
+        percentage = int(round((value / total) * 100))
+        parts.append(f"{display_block} ({value}/{total}, {percentage}%)")
     return primary_block, ", ".join(parts), routing_note
 
 
@@ -189,7 +191,7 @@ def build_set_report_record(
     )
     inferred_assignments = len(assignments) - direct_assignments
     unknown_assignments = sum(
-        1 for assignment in assignments if assignment.dominant_block == "UNKNOWN"
+        1 for assignment in assignments if assignment.dominant_block == UNKNOWN_BLOCK
     )
     assignment_stats = {
         "direct_assignments": direct_assignments,

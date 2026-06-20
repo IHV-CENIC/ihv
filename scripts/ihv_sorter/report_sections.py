@@ -6,6 +6,7 @@ from collections.abc import Callable
 from typing import Any
 
 from ihv_sorter.field_extraction import as_dict, int_field, text_field
+from ihv_sorter.kml_blocks import UNKNOWN_BLOCK
 
 
 def build_set_created_hint_line(
@@ -127,7 +128,7 @@ def build_report_range_section_lines(
         block_label = text_field(range_record, "block_display") or text_field(
             range_record,
             "block",
-            default="UNKNOWN",
+            default=UNKNOWN_BLOCK,
         )
         lines.append(
             format_report_range_line(
@@ -186,8 +187,8 @@ def build_gps_seam_report_line(set_record: dict[str, Any]) -> str | None:
         return None
 
     seam = as_dict(gps_seam_info.get("seam_transition"))
-    before_block = text_field(seam, "before_block", default="UNKNOWN")
-    after_block = text_field(seam, "after_block", default="UNKNOWN")
+    before_block = text_field(seam, "before_block", default=UNKNOWN_BLOCK)
+    after_block = text_field(seam, "after_block", default=UNKNOWN_BLOCK)
     before_end = text_field(seam, "before_end")
     after_start = text_field(seam, "after_start")
     line = f"GPS seam detected: {before_block} -> {after_block}"

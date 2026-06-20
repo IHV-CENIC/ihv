@@ -15,6 +15,7 @@ from .gps_assignment import (
     assign_media_file_to_block,
     expand_sampled_assignments,
 )
+from .kml_blocks import UNKNOWN_BLOCK
 from .gps_localization import parse_folder_sidecar_points_s3
 from .gps_parsing import evenly_spaced_indices
 from .gps_sidecar import parse_folder_sidecar_points
@@ -152,7 +153,7 @@ def assign_folder_media_set(
 
         if use_sidecar:
             if (
-                metadata_assignment.dominant_block != "UNKNOWN"
+                metadata_assignment.dominant_block != UNKNOWN_BLOCK
                 or metadata_assignment.point_count > 0
             ):
                 assignments[idx] = metadata_assignment

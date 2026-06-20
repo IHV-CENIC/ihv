@@ -11,10 +11,12 @@ from pathlib import Path
 
 from ihv_sorter.media_analysis import analyze_localized_media_file
 from ihv_sorter.kml_blocks import (
+    UNKNOWN_BLOCK,
     blocks_for_point,
     count_point_block_hits,
     nearest_block_across_points,
     nearest_block_for_point,
+    ranked_block_counts,
 )
 from ihv_sorter.gps_localization import ensure_s3_media_local
 from ihv_sorter.gps_exiftool import (
@@ -26,6 +28,43 @@ from ihv_sorter.gps_sidecar import (
     extract_sidecar_points_with_diagnostics,
 )
 from ihv_sorter.models import FileAssignment, S3Context
+
+
+def _unknown_block_assignment(
+    *,
+    file_name: str,
+    point_count: int,
+    block_counts: Counter[str] | None = None,
+    point_blocks: list[str] | None = None,
+    nearest_block: tuple[str, float] | None = None,
+    gps_point: tuple[float, float] | None = None,
+    gps_warnings: list[str] | None = None,
+) -> FileAssignment:
+    """Build an assignment for GPS evidence outside known block polygons.
+
+    Args:
+        file_name: Source media file name.
+        point_count: Number of GPS points considered.
+        block_counts: Existing per-block counts to preserve when available.
+        point_blocks: Per-point display labels; ``None`` means one unknown point.
+        nearest_block: Optional nearest block and distance.
+        gps_point: Optional representative longitude/latitude point.
+        gps_warnings: GPS quality warnings to carry into reports.
+
+    Returns:
+        A ``FileAssignment`` whose dominant block is ``UNKNOWN_BLOCK``.
+    """
+    return FileAssignment(
+        file_name=file_name,
+        dominant_block=UNKNOWN_BLOCK,
+        point_count=point_count,
+        block_counts=block_counts if block_counts is not None else Counter(),
+        point_blocks=point_blocks if point_blocks is not None else [UNKNOWN_BLOCK],
+        nearest_block=nearest_block[0] if nearest_block else None,
+        nearest_block_dist_m=nearest_block[1] if nearest_block else None,
+        gps_point=gps_point,
+        gps_warnings=list(gps_warnings or []),
+    )
 
 
 def expand_sampled_assignments(
@@ -118,18 +157,16 @@ def assign_file_to_block(
 
     if not block_counts:
         nearest = nearest_block_across_points(points, block_polygons)
-        return FileAssignment(
+        return _unknown_block_assignment(
             file_name=media_file.name,
-            dominant_block="UNKNOWN",
             point_count=len(points),
             block_counts=block_counts,
             point_blocks=point_blocks,
-            nearest_block=nearest[0] if nearest else None,
-            nearest_block_dist_m=nearest[1] if nearest else None,
+            nearest_block=nearest,
             gps_warnings=warnings,
         )
 
-    dominant = sorted(block_counts.items(), key=lambda item: (-item[1], item[0]))[0][0]
+    dominant = ranked_block_counts(block_counts)[0][0]
     return FileAssignment(
         file_name=media_file.name,
         dominant_block=dominant,
@@ -161,7 +198,7 @@ def assignment_for_point(
     """
     hits = blocks_for_point(lon, lat, block_polygons, block_bounds=block_bounds)
     if hits:
-        block = sorted(hits)[0]
+        block = hits[0]
         return FileAssignment(
             file_name=file_name,
             dominant_block=block,
@@ -172,14 +209,10 @@ def assignment_for_point(
         )
 
     nearest = nearest_block_for_point(lon, lat, block_polygons)
-    return FileAssignment(
+    return _unknown_block_assignment(
         file_name=file_name,
-        dominant_block="UNKNOWN",
         point_count=1,
-        block_counts=Counter(),
-        point_blocks=["UNKNOWN"],
-        nearest_block=nearest[0] if nearest else None,
-        nearest_block_dist_m=nearest[1] if nearest else None,
+        nearest_block=nearest,
         gps_point=(lon, lat),
     )
 

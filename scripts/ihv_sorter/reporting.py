@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from ihv_sorter.kml_blocks import UNKNOWN_BLOCK
 from ihv_sorter.report_sections import (
     build_assignment_evidence_line,
     build_filename_chunk_report_lines,
@@ -96,7 +97,7 @@ def build_set_report_lines(set_record: dict[str, Any]) -> list[str]:
     if isinstance(start_pos, dict):
         sp_lon = start_pos.get("lon")
         sp_lat = start_pos.get("lat")
-        sp_block = start_pos.get("block") or "UNKNOWN"
+        sp_block = start_pos.get("block") or UNKNOWN_BLOCK
         sp_file = start_pos.get("file") or ""
         sp_file_suffix = f" [{sp_file}]" if sp_file else ""
         lines.append(f"Start position: {sp_lon}, {sp_lat} ({sp_block}){sp_file_suffix}")
@@ -105,7 +106,7 @@ def build_set_report_lines(set_record: dict[str, Any]) -> list[str]:
     if isinstance(end_pos, dict):
         ep_lon = end_pos.get("lon")
         ep_lat = end_pos.get("lat")
-        ep_block = end_pos.get("block") or "UNKNOWN"
+        ep_block = end_pos.get("block") or UNKNOWN_BLOCK
         ep_file = end_pos.get("file") or ""
         ep_file_suffix = f" [{ep_file}]" if ep_file else ""
         lines.append(f"End position: {ep_lon}, {ep_lat} ({ep_block}){ep_file_suffix}")

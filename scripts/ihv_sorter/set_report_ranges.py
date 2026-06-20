@@ -9,7 +9,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any, Callable, Sequence, TypeVar
 
-from ihv_sorter.kml_blocks import haversine_dist_m
+from ihv_sorter.kml_blocks import UNKNOWN_BLOCK, haversine_dist_m
 from ihv_sorter.models import FileAssignment
 
 ItemT = TypeVar("ItemT")
@@ -155,7 +155,7 @@ def build_folder_gps_seam_summary(
             assignments,
             get_value=lambda assignment: assignment.dominant_block,
         )
-        if block != "UNKNOWN"
+        if block != UNKNOWN_BLOCK
     ]
     chunks = [
         (

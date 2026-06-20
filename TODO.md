@@ -14,6 +14,45 @@
 
 ## Pending Tasks
 
+<!-- working-on: deploy updates to cluster and verify functionality. -->
+- [/] deploy updates to cluster and verify functionality.
+
+- [x] centralize sorter unknown GPS assignment payloads.
+  - Completed 2026-06-20: moved repeated UNKNOWN block assignment construction and
+    nearest-block field expansion into one documented sorter GPS assignment helper.
+
+- [x] centralize map spatial review assignment payloads.
+  - Completed 2026-06-20: routed all map GPS needs-review assignment branches through one
+    documented payload helper while preserving existing methods, reasons, and report fields.
+
+- [x] centralize map spatial multi-block review payloads.
+  - Completed 2026-06-20: moved repeated spatial-assignment multi-block review payload
+    construction behind one documented map helper and shared block-count serialization helper.
+
+- [x] centralize sorter nearest-block display payloads.
+  - Completed 2026-06-20: moved repeated closest-block scan and nearest-block chunk payload
+    construction into shared sorter set-report record helpers.
+
+- [x] centralize sorter block-mix display ordering.
+  - Completed 2026-06-20: replaced the remaining direct block-count display sort with the
+    shared sorter KML block ranking helper.
+
+- [x] centralize sorter/map block-hit ordering.
+  - Completed 2026-06-20: moved deterministic per-point block-hit label ordering into the
+    shared KML block helper used by sorter assignment and map point-hit counting.
+
+- [x] centralize sorter unknown-block label.
+  - Completed 2026-06-20: moved repeated sorter `UNKNOWN` block-label literals onto the shared
+    KML block helper used by assignment and reports.
+
+- [x] centralize sorter/map block-count ranking.
+  - Completed 2026-06-20: moved repeated GPS block-count assignment ordering into the shared
+    sorter KML block helper used by map assignment and sorter reports.
+
+- [x] centralize sorter KML polygon loading through map spatial parser.
+  - Completed 2026-06-20: removed the sorter-local KML directory parser and pointed sorter/GIS
+    block-loading call sites at the map spatial KML parser already used by ingestion.
+
 - [x] centralize spatial record candidate assembly.
   - Completed 2026-06-20: moved repeated spatial-record candidate payload assembly onto the map
     spatial-geometry owner.
