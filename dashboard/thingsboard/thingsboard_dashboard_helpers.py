@@ -7,9 +7,23 @@ keeping validation errors consistent across generator families.
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import Any
 
 DEFAULT_WIDGET_SIZE = (14, 10)
+
+
+@dataclass(frozen=True)
+class DashboardLayoutSections:
+    """Mutable layout sections required when rewriting a generated dashboard export.
+
+    Attributes:
+        default_state: The dashboard's ``configuration.states.default`` object.
+        main_layout: The default state's ``layouts.main`` object.
+    """
+
+    default_state: dict[str, Any]
+    main_layout: dict[str, Any]
 
 
 def _required_mapping(
@@ -91,6 +105,49 @@ def main_layout_from_dashboard(dashboard: dict[str, Any] | None) -> dict[str, An
     if not isinstance(main_layout, dict):
         return None
     return main_layout
+
+
+def dashboard_layout_sections(
+    configuration: dict[str, Any],
+    *,
+    error_prefix: str,
+) -> DashboardLayoutSections:
+    """Return required default-state and main-layout sections from a configuration.
+
+    Generated dashboard scripts use this when replacing the widget map and main layout
+    after cloning a ThingsBoard template export.
+
+    Args:
+        configuration: ThingsBoard dashboard ``configuration`` object to inspect.
+        error_prefix: Prefix used in caller-facing ``ValueError`` messages.
+
+    Returns:
+        The mutable default-state and main-layout objects from ``configuration``.
+
+    Raises:
+        ValueError: If any required state or layout section is missing or not object-shaped.
+    """
+    states = _required_mapping(
+        configuration,
+        "states",
+        f"{error_prefix} states are missing",
+    )
+    default_state = _required_mapping(
+        states,
+        "default",
+        f"{error_prefix} default state is missing",
+    )
+    layouts = _required_mapping(
+        default_state,
+        "layouts",
+        f"{error_prefix} layouts are missing",
+    )
+    main_layout = _required_mapping(
+        layouts,
+        "main",
+        f"{error_prefix} main layout is missing",
+    )
+    return DashboardLayoutSections(default_state=default_state, main_layout=main_layout)
 
 
 def dashboard_widgets(dashboard: dict[str, Any] | None) -> dict[str, Any]:
@@ -408,31 +465,3 @@ def first_datakey(datasource: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(data_key, dict):
         raise ValueError("Template data key is not an object")
     return data_key
-
-
-def configure_timeseries_widget_settings(
-    config: dict[str, Any],
-    *,
-    y_axis_label: str,
-) -> None:
-    """Apply the shared legend and y-axis settings used by generated chart widgets.
-
-    Args:
-        config: Widget ``config`` object to mutate in place.
-        y_axis_label: Label to write to the y-axis settings when that section exists.
-
-    Returns:
-        ``None``. The widget config is updated in place when matching settings exist.
-    """
-    settings = config.get("settings")
-    if not isinstance(settings, dict):
-        return
-    legend = settings.get("legendConfig")
-    if isinstance(legend, dict):
-        legend["direction"] = "row"
-        legend["position"] = "bottom"
-        legend["showAvg"] = False
-        legend["showLatest"] = True
-    y_axis = settings.get("yAxis")
-    if isinstance(y_axis, dict):
-        y_axis["label"] = y_axis_label

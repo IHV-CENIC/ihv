@@ -3,14 +3,19 @@
 from __future__ import annotations
 
 import copy
-import uuid
 from dataclasses import dataclass
 from typing import Any
 
 from dashboard.thingsboard.thingsboard_dashboard_helpers import (
-    configure_timeseries_widget_settings,
     telemetry_devices,
     telemetry_key_names,
+)
+from dashboard.thingsboard.thingsboard_datasource_helpers import (
+    build_data_key,
+    clone_widget_shell,
+    configure_timeseries_widget_settings,
+    retarget_datasource,
+    stable_widget_id,
 )
 from dashboard.thingsboard.thingsboard_grouped_layout_helpers import widget_title
 from dashboard.thingsboard.thingsboard_soil_dashboard_helpers import (
@@ -119,28 +124,8 @@ def grouped_entries(
 def widget_id_for_group(block: str, slope: str | None = None) -> str:
     """Return a deterministic widget id for one widget."""
     if slope is not None:
-        return str(uuid.uuid5(uuid.NAMESPACE_DNS, f"ihv-{block}-{slope}"))
-    return str(uuid.uuid5(uuid.NAMESPACE_DNS, f"ihv-{block}"))
-
-
-def build_data_key(
-    template: dict[str, Any],
-    *,
-    key_name: str,
-    label: str,
-    color: str,
-    units: str,
-    decimals: int,
-) -> dict[str, Any]:
-    """Clone a template datakey and point it at a concrete telemetry key."""
-    data_key = copy.deepcopy(template)
-    data_key["name"] = key_name
-    data_key["label"] = label
-    data_key["color"] = color
-    data_key["units"] = units
-    data_key["decimals"] = decimals
-    data_key.pop("_hash", None)
-    return data_key
+        return stable_widget_id(block, slope)
+    return stable_widget_id(block)
 
 
 def soil_data_keys(
@@ -211,31 +196,6 @@ def metric_data_keys(
     raise ValueError(f"Unsupported metric {metric}")
 
 
-def build_datasource(
-    template: dict[str, Any],
-    *,
-    entry: DeviceEntry,
-    data_keys: list[dict[str, Any]],
-) -> dict[str, Any]:
-    """Clone a template datasource and point it at a concrete live device."""
-    datasource = copy.deepcopy(template)
-    prefix = legend_prefix(entry)
-    datasource["name"] = prefix
-    datasource["deviceId"] = entry.device_id
-
-    prefixed_keys: list[dict[str, Any]] = []
-    for data_key in data_keys:
-        prefixed_key = copy.deepcopy(data_key)
-        label = prefixed_key.get("label")
-        if not isinstance(label, str) or not label:
-            key_name = prefixed_key.get("name")
-            label = key_name if isinstance(key_name, str) else "value"
-        prefixed_key["label"] = f"{prefix}: {label}"
-        prefixed_keys.append(prefixed_key)
-    datasource["dataKeys"] = prefixed_keys
-    return datasource
-
-
 def entry_sort_key(entry: DeviceEntry) -> tuple[int, str, str]:
     """Return a stable display order for datasources inside one widget."""
     return (METRIC_ORDER.index(entry.metric), legend_prefix(entry), entry.device_name)
@@ -254,13 +214,13 @@ def configure_widget(
     group_by_slope: bool,
 ) -> dict[str, Any]:
     """Build one grouped widget."""
-    widget = copy.deepcopy(template_widget)
-    size_x, size_y = widget_size
-    widget["sizeX"] = size_x
-    widget["sizeY"] = size_y
-    widget["row"] = 0
-    widget["col"] = 0
-    widget["id"] = widget_id
+    widget = clone_widget_shell(
+        template_widget,
+        widget_id=widget_id,
+        widget_size=widget_size,
+        row=0,
+        col=0,
+    )
 
     config = widget.get("config")
     if not isinstance(config, dict):
@@ -274,10 +234,12 @@ def configure_widget(
     configure_timeseries_widget_settings(config, y_axis_label="")
 
     config["datasources"] = [
-        build_datasource(
+        retarget_datasource(
             template_datasource,
-            entry=entry,
+            name=legend_prefix(entry),
+            device_id=entry.device_id,
             data_keys=metric_data_keys(template_datakey, entry.metric, entry),
+            prefix_data_key_labels=True,
         )
         for entry in sorted(entries, key=entry_sort_key)
     ]

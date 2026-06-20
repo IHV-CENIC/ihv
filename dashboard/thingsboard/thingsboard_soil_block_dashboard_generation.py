@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import copy
-import uuid
 from dataclasses import dataclass
 from typing import Any
 
@@ -11,6 +10,10 @@ from dashboard.thingsboard.thingsboard_dashboard_helpers import (
     telemetry_device_names_by_id,
     telemetry_devices_by_name,
     telemetry_key_names,
+)
+from dashboard.thingsboard.thingsboard_datasource_helpers import (
+    retarget_datasource,
+    stable_widget_id,
 )
 from dashboard.thingsboard.thingsboard_soil_dashboard_helpers import (
     label_without_block,
@@ -136,7 +139,7 @@ def legend_prefix(entry: WidgetEntry) -> str:
 
 def widget_id_for_block(block: str) -> str:
     """Return a deterministic widget ID for one vineyard block."""
-    return str(uuid.uuid5(uuid.NAMESPACE_DNS, f"ihv-soil-sensors-by-block-{block}"))
+    return stable_widget_id("soil-sensors-by-block", block)
 
 
 def widget_key_names(widget: dict[str, Any]) -> set[str]:
@@ -333,17 +336,11 @@ def merged_datasources(entries: list[WidgetEntry]) -> list[dict[str, Any]]:
         for datasource in source_datasources:
             if not isinstance(datasource, dict):
                 continue
-            cloned = copy.deepcopy(datasource)
-            cloned["name"] = prefix
-            data_keys = cloned.get("dataKeys")
-            if isinstance(data_keys, list):
-                for data_key in data_keys:
-                    if not isinstance(data_key, dict):
-                        continue
-                    label = data_key.get("label")
-                    if not isinstance(label, str) or not label:
-                        name = data_key.get("name")
-                        label = name if isinstance(name, str) and name else "value"
-                    data_key["label"] = f"{prefix}: {label}"
-            datasources.append(cloned)
+            datasources.append(
+                retarget_datasource(
+                    datasource,
+                    name=prefix,
+                    prefix_data_key_labels=True,
+                )
+            )
     return datasources

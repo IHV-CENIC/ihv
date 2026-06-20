@@ -5,7 +5,6 @@ from __future__ import annotations
 
 import argparse
 import copy
-import uuid
 from pathlib import Path
 from typing import Any, TypedDict
 
@@ -21,14 +20,20 @@ from dashboard.thingsboard.thingsboard_dashboard_generation_io import (  # noqa:
     write_dashboard_export,
 )
 from dashboard.thingsboard.thingsboard_dashboard_helpers import (  # noqa: E402
-    configure_timeseries_widget_settings,
+    dashboard_layout_sections,
     first_datakey,
     first_datasource,
     first_layout_payload,
     first_widget_payload,
+    telemetry_devices,
+    telemetry_key_names,
 )
-from dashboard.thingsboard.thingsboard_metric_dashboard_generation import (  # noqa: E402
+from dashboard.thingsboard.thingsboard_datasource_helpers import (  # noqa: E402
     build_data_key,
+    clone_widget_shell,
+    configure_timeseries_widget_settings,
+    retarget_datasource,
+    stable_widget_id,
 )
 
 
@@ -111,7 +116,7 @@ METRIC_SPECS: list[MetricSpec] = [
 
 def widget_id_for_metric(title: str) -> str:
     """Derive a stable widget UUID for one metric title."""
-    return str(uuid.uuid5(uuid.NAMESPACE_DNS, f"ihv-device-health-{title}"))
+    return stable_widget_id("device-health", title)
 
 
 def select_devices(
@@ -121,30 +126,14 @@ def select_devices(
     """Select devices that expose at least one candidate telemetry key for a metric."""
     selected: list[tuple[dict[str, Any], str]] = []
     for device in sorted(devices, key=lambda item: str(item.get("name", ""))):
-        keys = device.get("timeseries_keys")
-        if not isinstance(keys, list):
+        key_set = telemetry_key_names(device)
+        if key_set is None:
             continue
-        key_set = {value for value in keys if isinstance(value, str)}
         for key_name in candidate_keys:
             if key_name in key_set:
                 selected.append((device, key_name))
                 break
     return selected
-
-
-def build_datasource(
-    template: dict[str, Any],
-    *,
-    device_id: str,
-    device_name: str,
-    data_key: dict[str, Any],
-) -> dict[str, Any]:
-    """Clone one template datasource for a specific device and metric data key."""
-    datasource = copy.deepcopy(template)
-    datasource["name"] = device_name
-    datasource["deviceId"] = device_id
-    datasource["dataKeys"] = [data_key]
-    return datasource
 
 
 def configure_widget(
@@ -156,12 +145,13 @@ def configure_widget(
     widget_id: str,
 ) -> dict[str, Any]:
     """Clone and populate one metric widget using the selected device telemetry keys."""
-    widget = copy.deepcopy(template_widget)
-    widget["sizeX"] = 12
-    widget["sizeY"] = 6
-    widget["row"] = 0
-    widget["col"] = 0
-    widget["id"] = widget_id
+    widget = clone_widget_shell(
+        template_widget,
+        widget_id=widget_id,
+        widget_size=(12, 6),
+        row=0,
+        col=0,
+    )
 
     config = widget.get("config")
     if not isinstance(config, dict):
@@ -177,18 +167,20 @@ def configure_widget(
         device_id = str(device.get("id", ""))
         color = COLOR_PALETTE[index % len(COLOR_PALETTE)]
         datasources.append(
-            build_datasource(
+            retarget_datasource(
                 template_datasource,
+                name=device_name,
                 device_id=device_id,
-                device_name=device_name,
-                data_key=build_data_key(
-                    template_datakey,
-                    key_name=key_name,
-                    label=device_name,
-                    color=color,
-                    units=str(spec["units"]),
-                    decimals=int(spec["decimals"]),
-                ),
+                data_keys=[
+                    build_data_key(
+                        template_datakey,
+                        key_name=key_name,
+                        label=device_name,
+                        color=color,
+                        units=str(spec["units"]),
+                        decimals=int(spec["decimals"]),
+                    )
+                ],
             )
         )
     config["datasources"] = datasources
@@ -216,9 +208,7 @@ def generate_dashboard(
     configuration = template.get("configuration")
     if not isinstance(configuration, dict):
         raise ValueError("Template dashboard configuration is missing")
-    devices = telemetry_inventory.get("devices")
-    if not isinstance(devices, list):
-        raise ValueError("Telemetry inventory devices are missing")
+    devices = telemetry_devices(telemetry_inventory)
 
     first_widget_id, template_widget = first_widget_payload(configuration)
     template_layout = first_layout_payload(configuration, first_widget_id)
@@ -266,20 +256,12 @@ def generate_dashboard(
         layout_map[current_widget_id] = layout
 
     generated_configuration["widgets"] = widget_map
-    states = generated_configuration.get("states")
-    if not isinstance(states, dict):
-        raise ValueError("Template dashboard states are missing")
-    default_state = states.get("default")
-    if not isinstance(default_state, dict):
-        raise ValueError("Template dashboard default state is missing")
-    default_state["name"] = "Device Health"
-    layouts = default_state.get("layouts")
-    if not isinstance(layouts, dict):
-        raise ValueError("Template dashboard layouts are missing")
-    main_layout = layouts.get("main")
-    if not isinstance(main_layout, dict):
-        raise ValueError("Template dashboard main layout is missing")
-    main_layout["widgets"] = layout_map
+    layout_sections = dashboard_layout_sections(
+        generated_configuration,
+        error_prefix="Template dashboard",
+    )
+    layout_sections.default_state["name"] = "Device Health"
+    layout_sections.main_layout["widgets"] = layout_map
     return generated
 
 

@@ -14,6 +14,30 @@
 
 ## Pending Tasks
 
+- [x] centralize generated ThingsBoard layout-section extraction.
+  - Completed 2026-06-19: moved repeated default-state/main-layout validation into the shared
+    ThingsBoard dashboard helper for generated dashboard scripts.
+
+- [x] centralize generated ThingsBoard widget shell cloning.
+  - Completed 2026-06-19: moved generated widget cloning, sizing, ID assignment, and optional
+    inline layout placement into the shared ThingsBoard chart-widget helper.
+
+- [x] centralize deterministic ThingsBoard widget ID generation.
+  - Completed 2026-06-19: replaced generator-local UUID5 formatting with a shared chart-widget
+    helper while preserving existing widget ID values.
+
+- [x] reuse shared ThingsBoard telemetry helpers in the device-health dashboard generator.
+  - Completed 2026-06-19: replaced local telemetry inventory and timeseries-key parsing with the
+    shared ThingsBoard dashboard helper APIs.
+
+- [x] split ThingsBoard datasource generator helpers out of dashboard export helpers.
+  - Completed 2026-06-19: moved datasource/data-key cloning and chart widget settings into a
+    dedicated production helper module.
+
+- [x] simplify and document shared ThingsBoard datasource cloning helpers.
+  - Completed 2026-06-19: centralized datasource retargeting and optional data-key label
+    prefixing for the generated ThingsBoard dashboards.
+
 - [x] simplify and document shared ThingsBoard telemetry inventory helpers.
   - Completed 2026-06-19: centralized telemetry device lookup and timeseries-key extraction for
     the soil-by-block and grouped metric dashboard generators.

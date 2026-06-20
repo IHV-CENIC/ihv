@@ -12,6 +12,7 @@ from dashboard.thingsboard.thingsboard_dashboard_helpers import (
     widget_size_from_payload,
     widget_titles_by_id,
 )
+from dashboard.thingsboard.thingsboard_datasource_helpers import clone_widget_shell
 from dashboard.thingsboard.thingsboard_soil_block_dashboard_generation import (
     WidgetEntry,
     merged_datasources,
@@ -149,11 +150,12 @@ def configured_widget(
     Raises:
         ValueError: If the template widget has no object-shaped ``config`` payload.
     """
-    widget = copy.deepcopy(entries[0].widget)
     size_x, size_y = widget_size_from_payload(existing_widget) or default_size
-    widget["sizeX"] = size_x
-    widget["sizeY"] = size_y
-    widget["id"] = widget_id
+    widget = clone_widget_shell(
+        entries[0].widget,
+        widget_id=widget_id,
+        widget_size=(size_x, size_y),
+    )
 
     config = widget.get("config")
     if not isinstance(config, dict):

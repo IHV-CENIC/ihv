@@ -2,6 +2,18 @@
 
 ## 2026-06-19
 
+- Centralized generated ThingsBoard default-state and main-layout extraction.
+
+- Centralized generated ThingsBoard widget shell cloning and optional inline placement metadata.
+
+- Centralized deterministic ThingsBoard widget ID generation for generated dashboards.
+
+- Reused shared ThingsBoard telemetry inventory helpers in the device-health dashboard generator.
+
+- Split ThingsBoard datasource generation helpers out of dashboard export extraction helpers.
+
+- Centralized ThingsBoard datasource retargeting and data-key label prefixing helpers.
+
 - Centralized ThingsBoard telemetry inventory lookup and timeseries-key extraction helpers.
 
 - Centralized ThingsBoard widget-size payload extraction.

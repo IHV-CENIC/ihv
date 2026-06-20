@@ -22,6 +22,7 @@ from dashboard.thingsboard.thingsboard_dashboard_generation_io import (  # noqa:
     write_dashboard_export,
 )
 from dashboard.thingsboard.thingsboard_dashboard_helpers import (  # noqa: E402
+    dashboard_layout_sections,
     first_datakey,
     first_datasource,
     first_layout_payload,
@@ -219,20 +220,12 @@ def generate_dashboard(
             )
 
     generated_configuration["widgets"] = widget_map
-    states = generated_configuration.get("states")
-    if not isinstance(states, dict):
-        raise ValueError("Generated dashboard states are missing")
-    default_state = states.get("default")
-    if not isinstance(default_state, dict):
-        raise ValueError("Generated dashboard default state is missing")
-    default_state["name"] = spec.title
-    layouts = default_state.get("layouts")
-    if not isinstance(layouts, dict):
-        raise ValueError("Generated dashboard layouts are missing")
-    main_layout = layouts.get("main")
-    if not isinstance(main_layout, dict):
-        raise ValueError("Generated dashboard main layout is missing")
-    main_layout["widgets"] = layout_map
+    layout_sections = dashboard_layout_sections(
+        generated_configuration,
+        error_prefix="Generated dashboard",
+    )
+    layout_sections.default_state["name"] = spec.title
+    layout_sections.main_layout["widgets"] = layout_map
     return generated
 
 

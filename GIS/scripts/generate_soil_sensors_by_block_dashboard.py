@@ -21,6 +21,7 @@ from dashboard.thingsboard.thingsboard_dashboard_generation_io import (  # noqa:
     write_dashboard_export,
 )
 from dashboard.thingsboard.thingsboard_dashboard_helpers import (  # noqa: E402
+    dashboard_layout_sections,
     main_layout_from_dashboard,
 )
 from dashboard.thingsboard.thingsboard_soil_block_dashboard_generation import (  # noqa: E402
@@ -69,20 +70,12 @@ def generate_dashboard(
         "including standard and quad soil sensors only."
     )
 
-    states = configuration.get("states")
-    if not isinstance(states, dict):
-        raise ValueError("Generated dashboard states are missing")
-    default_state = states.get("default")
-    if not isinstance(default_state, dict):
-        raise ValueError("Generated dashboard default state is missing")
-    default_state["name"] = "Soil Sensors by Block"
-
-    layouts = default_state.get("layouts")
-    if not isinstance(layouts, dict):
-        raise ValueError("Generated dashboard layouts are missing")
-    main_layout = layouts.get("main")
-    if not isinstance(main_layout, dict):
-        raise ValueError("Generated dashboard main layout is missing")
+    layout_sections = dashboard_layout_sections(
+        configuration,
+        error_prefix="Generated dashboard",
+    )
+    layout_sections.default_state["name"] = "Soil Sensors by Block"
+    main_layout = layout_sections.main_layout
 
     existing_main_layout = main_layout_from_dashboard(existing_dashboard)
     if isinstance(existing_main_layout, dict):
