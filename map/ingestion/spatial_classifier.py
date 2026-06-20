@@ -16,6 +16,7 @@ from map.ingestion.spatial_assignment import (
 )
 from map.ingestion.spatial_geometry import (
     build_spatial_record_candidates,
+    capture_path_route_id,
     points_from_capture_geometry,
 )
 from map.ingestion.spatial_kml import BlockPolygons, parse_kml_polygons
@@ -119,12 +120,13 @@ def _classify_set(
         block_polygons,
         boundary_source=boundary_source,
     )
-    route_id = _route_id(media_set, capture_geometry)
+    set_id = str(media_set.get("set_id") or "unknown-set")
+    route_id = capture_path_route_id(set_id, capture_geometry)
     if route_id is not None:
         assignment["route_id"] = route_id
     metadata["spatial_assignment"] = assignment
     metadata["spatial_record_candidates"] = build_spatial_record_candidates(
-        str(media_set.get("set_id") or "unknown-set"),
+        set_id,
         capture_geometry,
         assignment,
     )
@@ -168,16 +170,6 @@ def _classification_summary(
             str(event.get("assignment_method") or "") for event in classified
         ),
     }
-
-
-def _route_id(item: Mapping[str, Any], capture_geometry: Any) -> str | None:
-    if not isinstance(capture_geometry, Mapping) or not isinstance(
-        capture_geometry.get("capture_path"),
-        Mapping,
-    ):
-        return None
-    set_id = str(item.get("set_id") or "unknown-set")
-    return f"{set_id}-capture-path"
 
 
 def _optional_str(value: Any) -> str | None:

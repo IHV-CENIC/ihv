@@ -14,6 +14,18 @@
 
 ## Pending Tasks
 
+- [x] centralize spatial record candidate assembly.
+  - Completed 2026-06-20: moved repeated spatial-record candidate payload assembly onto the map
+    spatial-geometry owner.
+
+- [x] centralize spatial record asset ID suffixes.
+  - Completed 2026-06-20: moved capture-path, GPS-point, and footprint spatial asset ID
+    suffixes onto one documented map spatial-geometry helper.
+
+- [x] centralize capture-path route ID construction.
+  - Completed 2026-06-20: moved repeated capture-path route/spatial asset ID construction into
+    the map spatial-geometry owner shared by classifier and spatial-record output.
+
 - [x] centralize spatial-classifier capture geometry point extraction.
   - Completed 2026-06-20: moved private capture-geometry coordinate extraction into the map
     spatial-geometry owner used by spatial classification.

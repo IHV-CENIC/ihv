@@ -7,6 +7,12 @@ from typing import Any
 
 from map.ingestion.spatial_points import Coordinate, valid_tagged_lon_lat_points
 
+SPATIAL_ASSET_ID_SUFFIXES = {
+    "line": "capture-path",
+    "point": "gps-point",
+    "polygon": "footprint",
+}
+
 
 def build_capture_geometry(
     sidecar_points: Sequence[Coordinate],
@@ -57,40 +63,105 @@ def build_spatial_record_candidates(
     common = _assignment_fields(spatial_assignment)
     source = str(capture_geometry.get("geometry_source") or "gps_metadata")
     records: list[dict[str, Any]] = []
-    if isinstance(capture_geometry.get("capture_path"), Mapping):
+    route_id = capture_path_route_id(dataset_id, capture_geometry)
+    if route_id is not None:
         records.append(
-            {
-                **common,
-                "dataset_id": dataset_id,
-                "geometry": capture_geometry["capture_path"],
-                "geometry_source": source,
-                "geometry_type": "line",
-                "spatial_asset_id": f"{dataset_id}-capture-path",
-            }
+            _spatial_record_candidate(
+                dataset_id,
+                capture_geometry["capture_path"],
+                assignment_fields=common,
+                geometry_source=source,
+                geometry_type="line",
+                spatial_asset_id_value=route_id,
+            )
         )
     elif isinstance(capture_geometry.get("point"), Mapping):
         records.append(
-            {
-                **common,
-                "dataset_id": dataset_id,
-                "geometry": capture_geometry["point"],
-                "geometry_source": source,
-                "geometry_type": "point",
-                "spatial_asset_id": f"{dataset_id}-gps-point",
-            }
+            _spatial_record_candidate(
+                dataset_id,
+                capture_geometry["point"],
+                assignment_fields=common,
+                geometry_source=source,
+                geometry_type="point",
+            )
         )
     if isinstance(capture_geometry.get("footprint"), Mapping):
         records.append(
-            {
-                **common,
-                "dataset_id": dataset_id,
-                "geometry": capture_geometry["footprint"],
-                "geometry_source": "derived_footprint",
-                "geometry_type": "polygon",
-                "spatial_asset_id": f"{dataset_id}-footprint",
-            }
+            _spatial_record_candidate(
+                dataset_id,
+                capture_geometry["footprint"],
+                assignment_fields=common,
+                geometry_source="derived_footprint",
+                geometry_type="polygon",
             )
+        )
     return records
+
+
+def _spatial_record_candidate(
+    dataset_id: str,
+    geometry: Mapping[str, Any],
+    *,
+    assignment_fields: Mapping[str, Any],
+    geometry_source: str,
+    geometry_type: str,
+    spatial_asset_id_value: str | None = None,
+) -> dict[str, Any]:
+    asset_id = (
+        spatial_asset_id_value
+        if spatial_asset_id_value is not None
+        else spatial_asset_id(dataset_id, geometry_type)
+    )
+    return {
+        **assignment_fields,
+        "dataset_id": dataset_id,
+        "geometry": geometry,
+        "geometry_source": geometry_source,
+        "geometry_type": geometry_type,
+        "spatial_asset_id": asset_id,
+    }
+
+
+def spatial_asset_id(dataset_id: str, geometry_type: str) -> str:
+    """Return the stable spatial asset ID for a dataset geometry type.
+
+    Args:
+        dataset_id: Dataset or set ID used as the stable asset prefix.
+        geometry_type: Spatial-record geometry type such as ``line``, ``point``,
+            or ``polygon``.
+
+    Returns:
+        Stable spatial asset ID in the form ``<dataset_id>-<suffix>``.
+
+    Raises:
+        KeyError: If ``geometry_type`` is not a supported spatial record type.
+    """
+
+    return f"{dataset_id}-{SPATIAL_ASSET_ID_SUFFIXES[geometry_type]}"
+
+
+def capture_path_route_id(
+    dataset_id: str,
+    capture_geometry: Mapping[str, Any] | None,
+) -> str | None:
+    """Return the stable route ID for a capture-path geometry.
+
+    Args:
+        dataset_id: Dataset or set ID used as the stable route prefix.
+        capture_geometry: Capture geometry payload that may include a
+            ``capture_path`` LineString.
+
+    Returns:
+        ``<dataset_id>-capture-path`` when a capture path is present, otherwise
+        ``None``.
+    """
+
+    if capture_geometry is None or not isinstance(
+        capture_geometry.get("capture_path"),
+        Mapping,
+    ):
+        return None
+    return spatial_asset_id(dataset_id, "line")
 
 
 def points_from_capture_geometry(value: Any) -> list[Coordinate]:

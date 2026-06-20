@@ -2,6 +2,12 @@
 
 ## 2026-06-20
 
+- Centralized spatial record candidate assembly.
+
+- Centralized spatial record asset ID suffixes.
+
+- Centralized capture-path route ID construction.
+
 - Centralized spatial-classifier capture geometry point extraction.
 
 - Centralized spatial assignment candidate block eligibility.
