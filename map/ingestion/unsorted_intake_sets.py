@@ -11,7 +11,10 @@ from map.ingestion.embedded_gps import EmbeddedGpsLoader
 from map.ingestion.extractor_outputs import ExtractorOutputConfig
 from map.ingestion.metadata_report_files import SidecarLoader
 from map.ingestion.s3_scanner import SortedMediaObject
-from map.ingestion.spatial_assignment import assign_points_to_block
+from map.ingestion.spatial_assignment import (
+    assign_points_to_block,
+    candidate_block_id_for_assignment,
+)
 from map.ingestion.spatial_kml import BlockPolygons
 from map.ingestion.spatial_geometry import (
     build_capture_geometry,
@@ -159,7 +162,7 @@ def _set_record(
         options.boundary_source,
     )
     capture_geometry = build_capture_geometry(sidecar_points, embedded_points)
-    candidate_block_id = _candidate_block_id(spatial_assignment)
+    candidate_block_id = candidate_block_id_for_assignment(spatial_assignment)
     set_id = set_id_for_path(source, capture["capture_date"], set_name, relative_set_path)
     sorting_candidate = build_sorting_candidate(
         bucket,
@@ -317,17 +320,6 @@ def _spatial_assignment(
         block_polygons,
         boundary_source=boundary_source,
     )
-
-
-def _candidate_block_id(spatial_assignment: Mapping[str, object] | None) -> str | None:
-    """Return the block ID that is safe to use for an automated sorting candidate."""
-
-    if not spatial_assignment:
-        return None
-    if spatial_assignment.get("assignment_confidence") not in {"high", "medium"}:
-        return None
-    block_id = spatial_assignment.get("block_id")
-    return str(block_id) if block_id else None
 
 
 def summarize_intake_sets(

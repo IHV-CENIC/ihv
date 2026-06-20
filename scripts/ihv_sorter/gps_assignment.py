@@ -12,6 +12,7 @@ from pathlib import Path
 from ihv_sorter.media_analysis import analyze_localized_media_file
 from ihv_sorter.kml_blocks import (
     blocks_for_point,
+    count_point_block_hits,
     nearest_block_across_points,
     nearest_block_for_point,
 )
@@ -106,17 +107,14 @@ def assign_file_to_block(
     if media_file.suffix.lower() in VIDEO_EXTS and points:
         points = sample_points_at_percent_intervals(points, interval_percent=10)
 
-    block_counts: Counter[str] = Counter()
-    point_blocks: list[str] = []
-    for lon, lat in points:
-        hits = blocks_for_point(lon, lat, block_polygons, block_bounds=block_bounds)
-        if not hits:
-            point_blocks.append("UNKNOWN")
-            continue
-        hits_sorted = sorted(hits)
-        point_blocks.append(hits_sorted[0])
-        for block in hits_sorted:
-            block_counts[block] += 1
+    point_hits = count_point_block_hits(
+        points,
+        block_polygons,
+        block_bounds=block_bounds,
+        block_lookup=blocks_for_point,
+    )
+    block_counts = point_hits.block_counts
+    point_blocks = point_hits.point_blocks
 
     if not block_counts:
         nearest = nearest_block_across_points(points, block_polygons)

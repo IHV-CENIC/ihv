@@ -89,8 +89,31 @@ def build_spatial_record_candidates(
                 "geometry_type": "polygon",
                 "spatial_asset_id": f"{dataset_id}-footprint",
             }
-        )
+            )
     return records
+
+
+def points_from_capture_geometry(value: Any) -> list[Coordinate]:
+    """Extract assignment-ready GPS points from a capture geometry payload.
+
+    Args:
+        value: Capture geometry payload produced by ``build_capture_geometry``.
+
+    Returns:
+        Longitude/latitude points from the capture path or single point geometry,
+        preserving coordinate order. Unsupported or missing geometry returns an
+        empty list.
+    """
+
+    if not isinstance(value, Mapping):
+        return []
+    path = value.get("capture_path")
+    if isinstance(path, Mapping):
+        return _coordinates(path.get("coordinates"))
+    point = value.get("point")
+    if isinstance(point, Mapping):
+        return _coordinates([point.get("coordinates")])
+    return []
 
 
 def _assignment_fields(spatial_assignment: Mapping[str, Any] | None) -> dict[str, Any]:
@@ -142,6 +165,18 @@ def _dedupe_consecutive(points: Sequence[Coordinate]) -> list[Coordinate]:
         if not deduped or point != deduped[-1]:
             deduped.append(point)
     return deduped
+
+
+def _coordinates(value: Any) -> list[Coordinate]:
+    points: list[Coordinate] = []
+    if not isinstance(value, Sequence) or isinstance(value, str):
+        return points
+    for item in value:
+        if not isinstance(item, Sequence) or isinstance(item, str) or len(item) < 2:
+            continue
+        lon, lat = item[:2]
+        points.append((float(lon), float(lat)))
+    return points
 
 
 def _geometry_source(sources: Sequence[str]) -> str:

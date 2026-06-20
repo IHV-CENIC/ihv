@@ -12,9 +12,13 @@ from map.ingestion.boundaries import DEFAULT_BOUNDARY_SOURCE
 from map.ingestion.review_queue import build_unsorted_review_queue, review_queue_summary
 from map.ingestion.spatial_assignment import (
     assign_points_to_block,
+    candidate_block_id_for_assignment,
 )
-from map.ingestion.spatial_geometry import build_spatial_record_candidates
-from map.ingestion.spatial_kml import BlockPolygons, Coordinate, parse_kml_polygons
+from map.ingestion.spatial_geometry import (
+    build_spatial_record_candidates,
+    points_from_capture_geometry,
+)
+from map.ingestion.spatial_kml import BlockPolygons, parse_kml_polygons
 from map.ingestion.summary_helpers import sorted_string_counts
 from map.ingestion.unsorted_intake import DEFAULT_SORTED_PREFIX
 from map.ingestion.unsorted_intake_sets import build_sorting_candidate
@@ -106,7 +110,7 @@ def _classify_set(
     media_set = copy.deepcopy(dict(item))
     metadata = dict(media_set.get("extracted_metadata") or {})
     capture_geometry = metadata.get("capture_geometry")
-    points = _points_from_capture_geometry(capture_geometry)
+    points = points_from_capture_geometry(capture_geometry)
     if not points:
         return media_set, {"status": "skipped", "reason": "missing_capture_geometry"}
 
@@ -128,7 +132,7 @@ def _classify_set(
     media_set["sorting_candidate"] = build_sorting_candidate(
         bucket,
         sorted_prefix,
-        block_id=_candidate_block_id(assignment),
+        block_id=candidate_block_id_for_assignment(assignment),
         capture_date=_optional_str(metadata.get("capture_date")),
         source=str(metadata.get("source") or "unknown"),
         set_name=str(metadata.get("set_name") or "unknown"),
@@ -166,30 +170,6 @@ def _classification_summary(
     }
 
 
-def _points_from_capture_geometry(value: Any) -> list[Coordinate]:
-    if not isinstance(value, Mapping):
-        return []
-    path = value.get("capture_path")
-    if isinstance(path, Mapping):
-        return _coordinates(path.get("coordinates"))
-    point = value.get("point")
-    if isinstance(point, Mapping):
-        return _coordinates([point.get("coordinates")])
-    return []
-
-
-def _coordinates(value: Any) -> list[Coordinate]:
-    points: list[Coordinate] = []
-    if not isinstance(value, Sequence) or isinstance(value, str):
-        return points
-    for item in value:
-        if not isinstance(item, Sequence) or isinstance(item, str) or len(item) < 2:
-            continue
-        lon, lat = item[:2]
-        points.append((float(lon), float(lat)))
-    return points
-
-
 def _route_id(item: Mapping[str, Any], capture_geometry: Any) -> str | None:
     if not isinstance(capture_geometry, Mapping) or not isinstance(
         capture_geometry.get("capture_path"),
@@ -198,13 +178,6 @@ def _route_id(item: Mapping[str, Any], capture_geometry: Any) -> str | None:
         return None
     set_id = str(item.get("set_id") or "unknown-set")
     return f"{set_id}-capture-path"
-
-
-def _candidate_block_id(spatial_assignment: Mapping[str, Any]) -> str | None:
-    if spatial_assignment.get("assignment_confidence") not in {"high", "medium"}:
-        return None
-    block_id = spatial_assignment.get("block_id")
-    return str(block_id) if block_id else None
 
 
 def _optional_str(value: Any) -> str | None:

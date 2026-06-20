@@ -14,6 +14,18 @@
 
 ## Pending Tasks
 
+- [x] centralize spatial-classifier capture geometry point extraction.
+  - Completed 2026-06-20: moved private capture-geometry coordinate extraction into the map
+    spatial-geometry owner used by spatial classification.
+
+- [x] centralize spatial assignment candidate block eligibility.
+  - Completed 2026-06-20: moved duplicated high/medium confidence block-id eligibility checks
+    onto the map spatial-assignment owner used by intake and classifier flows.
+
+- [x] centralize sorter/map GPS block-hit counting.
+  - Completed 2026-06-20: moved repeated GPS point-to-block count loops into the sorter-owned
+    KML block helpers shared by standalone sorting and map spatial assignment.
+
 - [x] centralize map-ingestion valid GPS point normalization.
   - Completed 2026-06-20: moved repeated WGS-84 GPS point bounds filtering into a documented
     map-ingestion spatial point helper shared by assignment and capture-geometry builders.

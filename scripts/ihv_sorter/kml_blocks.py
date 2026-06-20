@@ -10,11 +10,31 @@ This module handles all geometry concerns for the sorter's block system:
 
 from __future__ import annotations
 
+from collections import Counter
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass
 import math
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
 from GIS.kmz.kml_tree_helpers import coordinate_rings_from_element
+
+
+@dataclass
+class PointBlockHits:
+    """Block-hit counts derived from evaluating GPS points against KML polygons.
+
+    Attributes:
+        block_counts: Per-block hit counts. Overlapping polygons can increment
+            more than one block for the same point.
+        point_blocks: One display label per matched point, plus the configured
+            unmatched label for points that miss every polygon.
+        unmatched_point_count: Number of points outside every loaded block polygon.
+    """
+
+    block_counts: Counter[str]
+    point_blocks: list[str]
+    unmatched_point_count: int
 
 
 def polygon_bounds(
@@ -128,6 +148,58 @@ def blocks_for_point(
     return hits
 
 
+def count_point_block_hits(
+    points: Sequence[tuple[float, float]],
+    block_polygons: dict[str, list[list[tuple[float, float]]]],
+    block_bounds: dict[str, list[tuple[float, float, float, float]]] | None = None,
+    *,
+    unmatched_label: str | None = "UNKNOWN",
+    block_lookup: Callable[..., list[str]] = blocks_for_point,
+) -> PointBlockHits:
+    """Count block polygon hits for an ordered collection of GPS points.
+
+    The helper keeps standalone sorter reports and map-ingestion assignment
+    reports on the same point-in-polygon counting path. When a point intersects
+    multiple blocks, every block count is incremented and the alphabetically
+    first block becomes that point's display label.
+
+    Args:
+        points: Longitude/latitude points to classify.
+        block_polygons: Block polygons keyed by block name.
+        block_bounds: Optional pre-computed polygon bounds.
+        unmatched_label: Optional display label to append for unmatched points.
+        block_lookup: Point lookup function used for each GPS sample.
+
+    Returns:
+        Count summary for matched blocks and unmatched points.
+    """
+    block_counts: Counter[str] = Counter()
+    point_blocks: list[str] = []
+    unmatched_point_count = 0
+    for lon, lat in points:
+        hits = sorted(
+            block_lookup(
+                lon,
+                lat,
+                block_polygons,
+                block_bounds=block_bounds,
+            )
+        )
+        if not hits:
+            unmatched_point_count += 1
+            if unmatched_label is not None:
+                point_blocks.append(unmatched_label)
+            continue
+        point_blocks.append(hits[0])
+        for block in hits:
+            block_counts[block] += 1
+    return PointBlockHits(
+        block_counts=block_counts,
+        point_blocks=point_blocks,
+        unmatched_point_count=unmatched_point_count,
+    )
+
+
 _EARTH_RADIUS_M = 6_371_000.0
 
 
@@ -215,8 +287,10 @@ def nearest_block_across_points(
 
 
 __all__ = [
+    "PointBlockHits",
     "blocks_for_point",
     "build_block_bounds",
+    "count_point_block_hits",
     "haversine_dist_m",
     "nearest_block_across_points",
     "nearest_block_for_point",

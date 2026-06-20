@@ -2,6 +2,12 @@
 
 ## 2026-06-20
 
+- Centralized spatial-classifier capture geometry point extraction.
+
+- Centralized spatial assignment candidate block eligibility.
+
+- Centralized sorter/map GPS block-hit counting.
+
 - Centralized map-ingestion valid GPS point normalization.
 
 - Centralized sorter and map KML coordinate-ring extraction.

@@ -7,17 +7,18 @@ behavior consistent between standalone sorting and map report enrichment.
 
 from __future__ import annotations
 
-from collections import Counter
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
 from map.ingestion.spatial_kml import BlockPolygons, Coordinate
 from map.ingestion.spatial_points import valid_lon_lat_points
 from scripts.ihv_sorter.kml_blocks import (
-    blocks_for_point,
     build_block_bounds,
+    count_point_block_hits,
     nearest_block_across_points,
 )
+
+AUTO_SORT_ASSIGNMENT_CONFIDENCES = frozenset({"high", "medium"})
 
 
 @dataclass(frozen=True)
@@ -86,6 +87,28 @@ class BlockAssignment:
         return payload
 
 
+def candidate_block_id_for_assignment(
+    spatial_assignment: Mapping[str, object] | None,
+) -> str | None:
+    """Return the block ID that is safe for an automated sorting candidate.
+
+    Args:
+        spatial_assignment: Assignment payload returned by
+            ``assign_points_to_block``.
+
+    Returns:
+        The assignment ``block_id`` when confidence allows automated routing, or
+        ``None`` when the set still needs review.
+    """
+
+    if not spatial_assignment:
+        return None
+    if spatial_assignment.get("assignment_confidence") not in AUTO_SORT_ASSIGNMENT_CONFIDENCES:
+        return None
+    block_id = spatial_assignment.get("block_id")
+    return str(block_id) if block_id else None
+
+
 def assign_points_to_block(
     points: Sequence[Coordinate],
     block_polygons: BlockPolygons,
@@ -136,15 +159,14 @@ def assign_points_to_block(
         ).to_dict()
 
     block_bounds = build_block_bounds(block_polygons)
-    block_counts: Counter[str] = Counter()
-    unmatched_count = 0
-    for lon, lat in valid_points:
-        hits = sorted(blocks_for_point(lon, lat, block_polygons, block_bounds))
-        if not hits:
-            unmatched_count += 1
-            continue
-        for block_id in hits:
-            block_counts[block_id] += 1
+    point_hits = count_point_block_hits(
+        valid_points,
+        block_polygons,
+        block_bounds,
+        unmatched_label=None,
+    )
+    block_counts = point_hits.block_counts
+    unmatched_count = point_hits.unmatched_point_count
 
     if not block_counts:
         nearest = nearest_block_across_points(valid_points, block_polygons)
