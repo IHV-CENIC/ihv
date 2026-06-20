@@ -2,6 +2,8 @@
 
 ## 2026-06-20
 
+- Split shared GIS XLSX workbook readers out of the sensor inventory enrichment module.
+
 - Centralized map-ingestion review-table cell helpers.
 
 - Centralized map-ingestion optional stripped text helpers.

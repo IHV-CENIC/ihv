@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import re
 import zipfile
-import xml.etree.ElementTree as ET
 from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
@@ -19,9 +18,12 @@ except ModuleNotFoundError:  # Direct execution from GIS/scripts.
 bootstrap_repo_root()
 
 from GIS.scripts.text_normalization import normalize_eui_hint, normalize_text  # noqa: E402
+from GIS.scripts.xlsx_workbook import (  # noqa: E402
+    iter_xlsx_rows,
+    xlsx_shared_strings,
+    xlsx_sheet_targets,
+)
 
-XLSX_NS = {"m": "http://schemas.openxmlformats.org/spreadsheetml/2006/main"}
-XLSX_REL_NS = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
 INVENTORY_SUFFIX_RE = re.compile(r"\s+\([^)]*\)$")
 FAMILY_SUFFIX_RE = re.compile(r"^(.*?)-(?:[0-9]+|[A-Fa-f0-9]{5}|#+)$")
 
@@ -174,78 +176,6 @@ def build_inventory_record(
         "description": default_description(inventory_name),
         "family_key": family_key(inventory_name),
     }
-
-
-def xlsx_shared_strings(archive: zipfile.ZipFile) -> list[str]:
-    """Return the shared-string table from an XLSX workbook archive."""
-    try:
-        payload = archive.read("xl/sharedStrings.xml")
-    except KeyError:
-        return []
-
-    root = ET.fromstring(payload)
-    strings: list[str] = []
-    for item in root.findall("m:si", XLSX_NS):
-        strings.append("".join(text.text or "" for text in item.iterfind(".//m:t", XLSX_NS)))
-    return strings
-
-
-def xlsx_sheet_targets(archive: zipfile.ZipFile) -> dict[str, str]:
-    """Map workbook sheet names to their XML member paths inside an XLSX archive."""
-    workbook = ET.fromstring(archive.read("xl/workbook.xml"))
-    relationships = ET.fromstring(archive.read("xl/_rels/workbook.xml.rels"))
-    rel_by_id = {
-        rel.attrib.get("Id", ""): rel.attrib.get("Target", "")
-        for rel in relationships
-        if rel.attrib.get("Id") and rel.attrib.get("Target")
-    }
-
-    targets: dict[str, str] = {}
-    sheets = workbook.find("m:sheets", XLSX_NS)
-    if sheets is None:
-        return targets
-    rel_attr = f"{{{XLSX_REL_NS}}}id"
-    for sheet in sheets:
-        name = sheet.attrib.get("name", "")
-        rel_id = sheet.attrib.get(rel_attr, "")
-        target = rel_by_id.get(rel_id, "")
-        if name and target:
-            targets[name] = f"xl/{target.lstrip('/')}"
-    return targets
-
-
-def xlsx_cell_text(cell: ET.Element, shared_strings: list[str]) -> str:
-    """Resolve the text value for one XLSX cell element."""
-    cell_type = cell.attrib.get("t")
-    if cell_type == "inlineStr":
-        return "".join(text.text or "" for text in cell.iterfind(".//m:t", XLSX_NS))
-    value = cell.find("m:v", XLSX_NS)
-    if value is None:
-        return ""
-    if cell_type == "s":
-        index = int(value.text or "0")
-        if 0 <= index < len(shared_strings):
-            return shared_strings[index]
-        return ""
-    return value.text or ""
-
-
-def iter_xlsx_rows(
-    archive: zipfile.ZipFile,
-    sheet_path: str,
-    shared_strings: list[str],
-) -> list[list[str]]:
-    """Return each worksheet row as a list of resolved cell-text values."""
-    worksheet = ET.fromstring(archive.read(sheet_path))
-    sheet_data = worksheet.find("m:sheetData", XLSX_NS)
-    if sheet_data is None:
-        return []
-
-    rows: list[list[str]] = []
-    for row in sheet_data.findall("m:row", XLSX_NS):
-        values = [xlsx_cell_text(cell, shared_strings) for cell in row.findall("m:c", XLSX_NS)]
-        rows.append(values)
-    return rows
 
 
 def load_inventory_records(path: Path) -> list[dict[str, str]]:
