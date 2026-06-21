@@ -2,6 +2,24 @@
 
 ## 2026-06-20
 
+- Split Dagster cluster-smoke preview rendering out of the workflow wrapper.
+
+- Split sorting approval-manifest writing from rollback report generation.
+
+- Split sorting review-action execution-report writing out of the workflow executor.
+
+- Split sorting review-action report-file helpers out of the workflow executor.
+
+- Split sorting review-action input normalization out of the workflow executor.
+
+- Split sorting review-action request contracts out of the workflow executor.
+
+- Split Dagster cluster-smoke review payloads out of the summary helper.
+
+- Split sorting review-action Dagster config out of the asset wrapper.
+
+- Split production Dagster stage context helpers out of asset declarations.
+
 - Split ThingsBoard device-health metric selection out of dashboard rendering.
 
 - Split soil-by-block ThingsBoard entry discovery out of widget datasource helpers.

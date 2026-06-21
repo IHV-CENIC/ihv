@@ -9,11 +9,9 @@ from pathlib import Path
 from typing import Any
 
 from map.ingestion.review_action_s3 import run_copy_tagging_request, run_rollback_request
+from map.ingestion.review_action_requests import ReviewActionWorkflowRequest
 from map.ingestion.review_action_updates import apply_review_actions
-from map.ingestion.review_actions import (
-    ReviewActionWorkflowRequest,
-    write_review_action_workflow,
-)
+from map.ingestion.review_actions import write_review_action_workflow
 from map.ingestion.review_decisions import (
     parse_block_overrides,
     parse_review_sheet,

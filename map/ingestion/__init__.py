@@ -27,7 +27,7 @@ _EXPORTS = {
     "MetadataReportOptions": ("map.ingestion.metadata_report", "MetadataReportOptions"),
     "NoteRecord": ("map.ingestion.contracts", "NoteRecord"),
     "ReviewActionWorkflowRequest": (
-        "map.ingestion.review_actions",
+        "map.ingestion.review_action_requests",
         "ReviewActionWorkflowRequest",
     ),
     "SortedMediaScan": ("map.ingestion.s3_scanner", "SortedMediaScan"),

@@ -1,0 +1,82 @@
+"""Write operation reports for sorting review-action workflows."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any
+
+from map.ingestion.review_action_requests import ReviewActionWorkflowRequest
+from map.ingestion.review_action_s3 import (
+    run_copy_tagging_request,
+    run_rollback_request,
+)
+from map.ingestion.sorting_approval import build_sorting_rollback_plan
+from scripts.json_helpers import write_json
+
+
+def write_review_action_execution_reports(
+    request: ReviewActionWorkflowRequest,
+) -> dict[str, Any]:
+    """Write rollback, copy/tagging, and rollback-execution reports.
+
+    Args:
+        request: Review-action workflow request containing manifest paths,
+            execution gates, S3 endpoint settings, and optional command runner.
+
+    Returns:
+        Output paths and summary payloads for copy/tagging and rollback
+        execution reports.
+
+    Raises:
+        OSError: If generated manifests or reports cannot be read or written.
+        json.JSONDecodeError: If the approval manifest is malformed.
+    """
+
+    approval = json.loads(
+        Path(request.approval_output_path).read_text(encoding="utf-8")
+    )
+    rollback = build_sorting_rollback_plan(approval)
+    rollback_file = Path(request.rollback_output_path)
+    write_json(rollback_file, rollback, create_parents=True, sort_keys=True)
+    copy_report = run_copy_tagging_request(
+        approval,
+        trigger_copy_tagging=request.trigger_copy_tagging,
+        execute_copy_tagging=request.execute_copy_tagging,
+        max_copy_operations=request.max_copy_operations,
+        endpoint_url=request.endpoint_url,
+        aws_cli=request.aws_cli,
+        runner=request.runner,
+    )
+    copy_report_file = Path(request.copy_report_output_path)
+    write_json(copy_report_file, copy_report, create_parents=True, sort_keys=True)
+    rollback_report = run_rollback_request(
+        rollback,
+        trigger_rollback=request.trigger_rollback,
+        execute_rollback=request.execute_rollback,
+        max_rollback_operations=request.max_rollback_operations,
+        endpoint_url=request.endpoint_url,
+        aws_cli=request.aws_cli,
+        runner=request.runner,
+    )
+    rollback_report_file = Path(
+        request.rollback_report_output_path
+        or copy_report_file.with_name("sorting-rollback-report.json")
+    )
+    write_json(
+        rollback_report_file,
+        rollback_report,
+        create_parents=True,
+        sort_keys=True,
+    )
+    return {
+        "copy_report_output": str(copy_report_file),
+        "copy_report_summary": copy_report["summary"],
+        "rollback_output": str(rollback_file),
+        "rollback_summary": rollback["summary"],
+        "rollback_report_output": str(rollback_report_file),
+        "rollback_report_summary": rollback_report["summary"],
+    }
+
+
+__all__ = ["write_review_action_execution_reports"]

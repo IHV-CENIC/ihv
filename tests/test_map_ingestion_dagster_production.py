@@ -7,10 +7,8 @@ from pathlib import Path
 
 import pytest
 
-from map.ingestion.dagster_cluster_smoke import (
-    cluster_smoke_preview,
-    ready_sorting_candidate_ids,
-)
+from map.ingestion.dagster_cluster_smoke import ready_sorting_candidate_ids
+from map.ingestion.dagster_cluster_smoke_payloads import cluster_smoke_preview
 from map.ingestion.dagster_guidance import (
     operator_guide_markdown,
     operator_guide_payload,

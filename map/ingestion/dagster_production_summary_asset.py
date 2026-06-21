@@ -11,6 +11,7 @@ from map.ingestion.dagster_pipeline_results import (
     ProductionStageOutputs,
     production_ingestion_result_from_stage_outputs,
 )
+from map.ingestion.dagster_production_context import stage_output_path
 from map.ingestion.dagster_production_outputs import (
     production_pipeline_metadata,
     production_stage_report_path_metadata,
@@ -44,7 +45,7 @@ def map_ingestion_08_pipeline_summary(
             ),
         },
         ProductionStageOutputs(
-            intake_report_path=str(map_ingestion_01_unsorted_intake["output_path"]),
+            intake_report_path=stage_output_path(map_ingestion_01_unsorted_intake),
             spatial=map_ingestion_02_spatial_classification,
             organization=map_ingestion_03_asset_organization,
             derivative=map_ingestion_04_derivative_planning,

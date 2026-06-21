@@ -18,3 +18,5 @@
   EM300-DI pulse counter; add uv sensor to thingsboard from chirpstack;
 
 ## Pending Tasks
+
+- [x] split remaining Dagster cluster-smoke payload rendering out of the workflow wrapper

@@ -161,11 +161,8 @@ def write_sorting_approval_workflow(
         OSError: If report reading or manifest writing fails.
     """
 
-    report_file = Path(report_path)
-    report = json.loads(report_file.read_text(encoding="utf-8"))
-    approval = build_sorting_approval_plan(
-        report,
-        report_uri=str(report_file),
+    _, approval = _approval_plan_from_report_path(
+        report_path,
         approved_set_ids=approved_set_ids,
         approved_by=approved_by,
     )
@@ -180,3 +177,61 @@ def write_sorting_approval_workflow(
         "summary": approval["summary"],
         "rollback_summary": rollback["summary"],
     }
+
+
+def write_sorting_approval_manifest(
+    report_path: str | Path,
+    approval_output_path: str | Path,
+    *,
+    approved_set_ids: Iterable[str] = (),
+    approved_by: str | None = None,
+) -> dict[str, Any]:
+    """Read an intake report and write only the approval JSON manifest.
+
+    Review-action workflows use this helper before building execution reports
+    because that path writes the rollback manifest together with rollback
+    execution output.
+
+    Args:
+        report_path: JSON report path containing unsorted or organized intake sets.
+        approval_output_path: Destination path for the approval manifest.
+        approved_set_ids: Set IDs that should be marked approved in the approval manifest.
+        approved_by: Operator identity recorded on approved candidates.
+
+    Returns:
+        Path and summary dictionary for the written approval manifest.
+
+    Raises:
+        json.JSONDecodeError: If ``report_path`` does not contain valid JSON.
+        OSError: If report reading or manifest writing fails.
+    """
+
+    _, approval = _approval_plan_from_report_path(
+        report_path,
+        approved_set_ids=approved_set_ids,
+        approved_by=approved_by,
+    )
+    approval_file = Path(approval_output_path)
+    write_json(approval_file, approval, create_parents=True, sort_keys=True)
+    return {
+        "approval_output": str(approval_file),
+        "summary": approval["summary"],
+    }
+
+
+def _approval_plan_from_report_path(
+    report_path: str | Path,
+    *,
+    approved_set_ids: Iterable[str],
+    approved_by: str | None,
+) -> tuple[Path, dict[str, Any]]:
+    """Return a sorting approval plan loaded from a report path."""
+
+    report_file = Path(report_path)
+    report = json.loads(report_file.read_text(encoding="utf-8"))
+    return report_file, build_sorting_approval_plan(
+        report,
+        report_uri=str(report_file),
+        approved_set_ids=approved_set_ids,
+        approved_by=approved_by,
+    )

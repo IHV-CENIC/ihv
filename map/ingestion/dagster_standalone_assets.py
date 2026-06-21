@@ -15,10 +15,8 @@ from map.ingestion.dagster_asset_payloads import (
     validation_reports_metadata_summary,
     validation_reports_summary,
 )
-from map.ingestion.dagster_cluster_smoke import (
-    cluster_smoke_preview,
-    cluster_smoke_result,
-)
+from map.ingestion.dagster_cluster_smoke import cluster_smoke_result
+from map.ingestion.dagster_cluster_smoke_payloads import cluster_smoke_preview
 from map.ingestion.dagster_config import (
     MAP_CLUSTER_SMOKE_DEFAULTS,
     MAP_VALIDATION_REPORTS_DEFAULTS,

@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
 from typing import Any
 
 from dagster import (  # type: ignore[import-not-found]
@@ -26,7 +25,12 @@ from map.ingestion.dagster_guidance import (
     operator_guide_markdown,
     operator_guide_payload,
 )
-from map.ingestion.dagster_production_config import MAP_PRODUCTION_INGESTION_DEFAULTS
+from map.ingestion.dagster_production_context import (
+    production_config_from_context,
+    registration_publish_report,
+    registration_store_overrides,
+    stage_output_path,
+)
 from map.ingestion.dagster_production_outputs import (
     production_pipeline_metadata,
     production_stage_output,
@@ -42,22 +46,6 @@ from map.ingestion.dagster_production_stage_schemas import (
     UNSORTED_INTAKE_CONFIG_SCHEMA,
     UNSORTED_REVIEW_INTAKE_DEFAULTS,
 )
-
-
-def _production_config(context, **overrides: Any) -> dict[str, Any]:
-    """Return production defaults merged with Dagster op config and overrides."""
-
-    return {
-        **MAP_PRODUCTION_INGESTION_DEFAULTS,
-        **dict(context.op_config),
-        **overrides,
-    }
-
-
-def _output_path(stage_output: Mapping[str, Any]) -> str:
-    """Return the report output path from a previous production stage."""
-
-    return str(stage_output["output_path"])
 
 
 @asset(
@@ -117,10 +105,10 @@ def map_ingestion_02_spatial_classification(
 ) -> Any:
     """Write the production spatial-classification report."""
 
-    config = _production_config(context)
+    config = production_config_from_context(context)
     path, report = spatial_classification_report_output(
         config,
-        intake_report_path=_output_path(map_ingestion_01_unsorted_intake),
+        intake_report_path=stage_output_path(map_ingestion_01_unsorted_intake),
     )
     yield production_stage_output("map_ingestion_02_spatial_classification", path, report)
 
@@ -136,10 +124,10 @@ def map_ingestion_03_asset_organization(
 ) -> Any:
     """Write the production asset-organization report."""
 
-    config = _production_config(context)
+    config = production_config_from_context(context)
     path, report = asset_organization_report_output(
         config,
-        spatial_report_path=_output_path(map_ingestion_02_spatial_classification),
+        spatial_report_path=stage_output_path(map_ingestion_02_spatial_classification),
     )
     yield production_stage_output("map_ingestion_03_asset_organization", path, report)
 
@@ -155,10 +143,10 @@ def map_ingestion_04_derivative_planning(
 ) -> Any:
     """Write the production derivative-generation report."""
 
-    config = _production_config(context)
+    config = production_config_from_context(context)
     path, report = derivative_generation_report_output(
         config,
-        organized_report_path=_output_path(map_ingestion_03_asset_organization),
+        organized_report_path=stage_output_path(map_ingestion_03_asset_organization),
     )
     yield production_stage_output("map_ingestion_04_derivative_planning", path, report)
 
@@ -174,10 +162,10 @@ def map_ingestion_05_storage_locations(
 ) -> Any:
     """Write the production storage-location report."""
 
-    config = _production_config(context)
+    config = production_config_from_context(context)
     path, report = storage_location_report_output(
         config,
-        derivative_report_path=_output_path(map_ingestion_04_derivative_planning),
+        derivative_report_path=stage_output_path(map_ingestion_04_derivative_planning),
     )
     yield production_stage_output("map_ingestion_05_storage_locations", path, report)
 
@@ -194,10 +182,10 @@ def map_ingestion_06_stac_registration(
 ) -> Any:
     """Write the production STAC registration report."""
 
-    config = _production_config(context)
+    config = production_config_from_context(context)
     path, report = stac_registration_report_output(
         config,
-        derivative_report_path=_output_path(map_ingestion_04_derivative_planning),
+        derivative_report_path=stage_output_path(map_ingestion_04_derivative_planning),
     )
     yield production_stage_output(
         "map_ingestion_06_stac_registration",
@@ -210,7 +198,7 @@ def map_ingestion_06_stac_registration(
         },
         metadata_extra={
             "storage_location_report_path": MetadataValue.path(
-                _output_path(map_ingestion_05_storage_locations)
+                stage_output_path(map_ingestion_05_storage_locations)
             ),
         },
     )
@@ -227,20 +215,13 @@ def map_ingestion_07_publish_decision(
 ) -> Any:
     """Write the production publish report."""
 
-    config = _production_config(
+    config = production_config_from_context(
         context,
-        store_root=map_ingestion_06_stac_registration["store_root"],
-        store_kind=map_ingestion_06_stac_registration["store_kind"],
+        **registration_store_overrides(map_ingestion_06_stac_registration),
     )
     path, report = publish_report_output(
         config,
-        registration_report={
-            "summary": map_ingestion_06_stac_registration["summary"],
-            "registered_dataset_ids": map_ingestion_06_stac_registration.get(
-                "registered_dataset_ids",
-                [],
-            ),
-        },
+        registration_report=registration_publish_report(map_ingestion_06_stac_registration),
     )
     yield production_stage_output(
         "map_ingestion_07_publish_decision",
