@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Any, Sequence
+from typing import TYPE_CHECKING, Any, Sequence
 
 from dagster import (  # type: ignore[import-not-found]
     AssetSelection,
@@ -21,6 +22,9 @@ from map.ingestion.dagster_run_config import (
     unsorted_media_review_table_run_config,
 )
 
+if TYPE_CHECKING:
+    from map.ingestion.dagster_standalone_assets import StandaloneDagsterAssetSet
+
 
 @dataclass(frozen=True)
 class DagsterJobDefinitions:
@@ -30,65 +34,93 @@ class DagsterJobDefinitions:
     schedules: list[Any]
 
 
+@dataclass(frozen=True)
+class _DagsterAssetJobSpec:
+    """Dagster asset-job wiring for one named job."""
+
+    name: str
+    assets: Sequence[Any]
+    config_factory: Callable[[], Any] | None = None
+
+
+def _define_selected_asset_job(
+    spec: _DagsterAssetJobSpec,
+) -> Any:
+    """Define a Dagster asset job from a named asset selection."""
+
+    kwargs: dict[str, Any] = {}
+    if spec.config_factory is not None:
+        kwargs["config"] = spec.config_factory()
+    return define_asset_job(
+        name=spec.name,
+        selection=AssetSelection.assets(*spec.assets),
+        **kwargs,
+    )
+
+
+def _define_selected_asset_jobs(
+    specs: Sequence[_DagsterAssetJobSpec],
+) -> dict[str, Any]:
+    """Define Dagster asset jobs keyed by their configured job name."""
+
+    return {spec.name: _define_selected_asset_job(spec) for spec in specs}
+
+
 def build_dagster_job_definitions(
     *,
-    operator_review_unsorted_intake: Any,
-    operator_review_table: Any,
     operator_review_actions: Any,
-    standalone_sorted_media_registration: Any,
-    standalone_sorted_media_metadata_report: Any,
-    standalone_validation_reports_summary: Any,
-    standalone_cluster_smoke_summary: Any,
+    standalone_assets: StandaloneDagsterAssetSet,
     production_pipeline_assets: Sequence[Any],
 ) -> DagsterJobDefinitions:
-    """Build map-ingestion Dagster jobs and schedules for the definitions bundle."""
+    """Build map-ingestion Dagster jobs and schedules for the definitions bundle.
 
-    operator_review_table_job = define_asset_job(
-        name="operator_review_table_job",
-        selection=AssetSelection.assets(
-            operator_review_unsorted_intake,
-            operator_review_table,
+    Args:
+        operator_review_actions: Review-action asset definition included in the
+            operator review action job.
+        standalone_assets: Grouped standalone asset definitions used by
+            standalone jobs and schedules.
+        production_pipeline_assets: Ordered production-pipeline asset
+            definitions included in the production job.
+
+    Returns:
+        Dagster job and schedule definitions for the map-ingestion repository.
+    """
+
+    job_specs = (
+        _DagsterAssetJobSpec(
+            "operator_review_table_job",
+            standalone_assets.review_table_job_assets(),
+            unsorted_media_review_table_run_config,
         ),
-        config=unsorted_media_review_table_run_config(),
-    )
-    standalone_sorted_media_metadata_report_job = define_asset_job(
-        name="standalone_sorted_media_metadata_report_job",
-        selection=AssetSelection.assets(standalone_sorted_media_metadata_report),
-    )
-    standalone_validation_reports_job = define_asset_job(
-        name="standalone_validation_reports_job",
-        selection=AssetSelection.assets(
-            operator_review_unsorted_intake,
-            standalone_sorted_media_metadata_report,
-            standalone_sorted_media_registration,
-            operator_review_table,
-            standalone_validation_reports_summary,
+        _DagsterAssetJobSpec(
+            "operator_review_actions_job",
+            (operator_review_actions,),
         ),
-        config=map_validation_reports_run_config(),
-    )
-    operator_review_actions_job = define_asset_job(
-        name="operator_review_actions_job",
-        selection=AssetSelection.assets(operator_review_actions),
-    )
-    standalone_cluster_smoke_job = define_asset_job(
-        name="standalone_cluster_smoke_job",
-        selection=AssetSelection.assets(
-            operator_review_unsorted_intake,
-            standalone_sorted_media_registration,
-            operator_review_table,
-            standalone_cluster_smoke_summary,
+        _DagsterAssetJobSpec(
+            "standalone_sorted_media_metadata_report_job",
+            standalone_assets.sorted_metadata_job_assets(),
         ),
-        config=map_cluster_smoke_run_config(),
+        _DagsterAssetJobSpec(
+            "standalone_validation_reports_job",
+            standalone_assets.validation_reports_job_assets(),
+            map_validation_reports_run_config,
+        ),
+        _DagsterAssetJobSpec(
+            "standalone_cluster_smoke_job",
+            standalone_assets.cluster_smoke_job_assets(),
+            map_cluster_smoke_run_config,
+        ),
+        _DagsterAssetJobSpec(
+            "map_ingestion_production_pipeline_job",
+            production_pipeline_assets,
+            map_production_ingestion_run_config,
+        ),
     )
-    map_ingestion_production_pipeline_job = define_asset_job(
-        name="map_ingestion_production_pipeline_job",
-        selection=AssetSelection.assets(*production_pipeline_assets),
-        config=map_production_ingestion_run_config(),
-    )
+    jobs_by_name = _define_selected_asset_jobs(job_specs)
 
     @schedule(
         cron_schedule="0 4 * * *",
-        job=operator_review_table_job,
+        job=jobs_by_name["operator_review_table_job"],
         execution_timezone="UTC",
         default_status=DefaultScheduleStatus.RUNNING,
     )
@@ -99,7 +131,7 @@ def build_dagster_job_definitions(
 
     @schedule(
         cron_schedule="0 3 * * *",
-        job=standalone_sorted_media_metadata_report_job,
+        job=jobs_by_name["standalone_sorted_media_metadata_report_job"],
         execution_timezone="UTC",
         default_status=DefaultScheduleStatus.RUNNING,
     )
@@ -109,14 +141,7 @@ def build_dagster_job_definitions(
         return RunRequest(run_config=sorted_media_metadata_run_config())
 
     return DagsterJobDefinitions(
-        jobs=[
-            operator_review_table_job,
-            operator_review_actions_job,
-            standalone_sorted_media_metadata_report_job,
-            standalone_validation_reports_job,
-            standalone_cluster_smoke_job,
-            map_ingestion_production_pipeline_job,
-        ],
+        jobs=[jobs_by_name[spec.name] for spec in job_specs],
         schedules=[
             operator_review_table_schedule,
             standalone_sorted_media_metadata_schedule,

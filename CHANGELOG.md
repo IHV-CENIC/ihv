@@ -1,5 +1,21 @@
 # Changelog
 
+## 2026-06-21
+
+- Removed the stale single-op Dagster run-config wrapper.
+
+- Centralized Dagster named-op run-config wrapping.
+
+- Centralized Dagster asset-job selection construction in the job builder.
+
+- Moved standalone Dagster job asset selections onto the typed standalone asset set.
+
+- Decoupled Dagster job construction from eager standalone asset imports.
+
+- Routed Dagster standalone job wiring through a typed standalone asset set.
+
+- Centralized Dagster asset-job wiring around an ordered job spec table.
+
 ## 2026-06-20
 
 - Split standalone Dagster asset groups into sorted-media, operator-review,

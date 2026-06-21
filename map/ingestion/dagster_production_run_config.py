@@ -14,7 +14,7 @@ from map.ingestion.dagster_production_stage_fields import (
     PRODUCTION_STAGE_CONFIG_FIELD_GROUPS,
 )
 from map.ingestion.dagster_run_config_helpers import (
-    op_config,
+    ops_run_config,
     review_unsorted_intake_config,
 )
 
@@ -48,15 +48,15 @@ def map_production_ingestion_run_config() -> dict[str, Any]:
             True,
         ),
     )
-    return {
-        "ops": {
-            "map_ingestion_01_unsorted_intake": op_config(intake_config),
+    return ops_run_config(
+        {
+            "map_ingestion_01_unsorted_intake": intake_config,
             **{
-                op_name: op_config(_production_stage_config(*fields))
+                op_name: _production_stage_config(*fields)
                 for op_name, fields in PRODUCTION_STAGE_CONFIG_FIELD_GROUPS
             },
         }
-    }
+    )
 
 
 __all__ = ["map_production_ingestion_run_config"]

@@ -19,7 +19,7 @@ from map.ingestion.dagster_config import (
 from map.ingestion.dagster_env import bool_env
 from map.ingestion.dagster_run_config_helpers import (
     local_sorted_registration_config,
-    op_config,
+    ops_run_config,
     review_unsorted_intake_config,
 )
 
@@ -50,14 +50,12 @@ def unsorted_media_review_table_run_config() -> dict[str, Any]:
         and review-table artifacts together.
     """
 
-    return {
-        "ops": {
-            "operator_review_unsorted_intake": op_config(
-                _validation_unsorted_intake_config()
-            ),
-            "operator_review_table": op_config(dict(UNSORTED_MEDIA_REVIEW_TABLE_DEFAULTS)),
+    return ops_run_config(
+        {
+            "operator_review_unsorted_intake": _validation_unsorted_intake_config(),
+            "operator_review_table": UNSORTED_MEDIA_REVIEW_TABLE_DEFAULTS,
         }
-    }
+    )
 
 
 def unsorted_review_intake_defaults() -> dict[str, Any]:
@@ -81,13 +79,11 @@ def sorted_media_metadata_run_config() -> dict[str, Any]:
         Dagster run config for the standalone sorted-media metadata report job.
     """
 
-    return {
-        "ops": {
-            "standalone_sorted_media_metadata_report": op_config(
-                dict(SORTED_MEDIA_METADATA_REPORT_DEFAULTS)
-            )
+    return ops_run_config(
+        {
+            "standalone_sorted_media_metadata_report": SORTED_MEDIA_METADATA_REPORT_DEFAULTS,
         }
-    }
+    )
 
 
 def map_validation_reports_run_config() -> dict[str, Any]:
@@ -104,27 +100,21 @@ def map_validation_reports_run_config() -> dict[str, Any]:
         "output_path": MAP_VALIDATION_REPORTS_DEFAULTS["sorted_metadata_output_path"],
         "parse_sidecar_content": False,
     }
-    return {
-        "ops": {
-            "standalone_sorted_media_metadata_report": op_config(sorted_metadata_config),
-            "operator_review_unsorted_intake": op_config(
-                _validation_unsorted_intake_config()
-            ),
-            "operator_review_table": op_config(
-                {
-                    "output_base_path": MAP_VALIDATION_REPORTS_DEFAULTS[
-                        "unsorted_review_table_output_base"
-                    ],
-                }
-            ),
-            "standalone_sorted_media_registration": op_config(
-                local_sorted_registration_config(
-                    store_root=MAP_VALIDATION_REPORTS_DEFAULTS["sorted_validation_store_root"],
-                    max_sets=0,
-                )
+    return ops_run_config(
+        {
+            "standalone_sorted_media_metadata_report": sorted_metadata_config,
+            "operator_review_unsorted_intake": _validation_unsorted_intake_config(),
+            "operator_review_table": {
+                "output_base_path": MAP_VALIDATION_REPORTS_DEFAULTS[
+                    "unsorted_review_table_output_base"
+                ],
+            },
+            "standalone_sorted_media_registration": local_sorted_registration_config(
+                store_root=MAP_VALIDATION_REPORTS_DEFAULTS["sorted_validation_store_root"],
+                max_sets=0,
             ),
         }
-    }
+    )
 
 
 def map_cluster_smoke_run_config() -> dict[str, Any]:
@@ -135,27 +125,21 @@ def map_cluster_smoke_run_config() -> dict[str, Any]:
         intake, local sorted registration, and review-table output.
     """
 
-    return {
-        "ops": {
-            "operator_review_unsorted_intake": op_config(
-                review_unsorted_intake_config(
-                    output_path=MAP_CLUSTER_SMOKE_DEFAULTS["unsorted_intake_output_path"],
-                    max_sets=MAP_CLUSTER_SMOKE_DEFAULTS["max_unsorted_sets"],
-                    parse_embedded_gps_content=False,
-                )
+    return ops_run_config(
+        {
+            "operator_review_unsorted_intake": review_unsorted_intake_config(
+                output_path=MAP_CLUSTER_SMOKE_DEFAULTS["unsorted_intake_output_path"],
+                max_sets=MAP_CLUSTER_SMOKE_DEFAULTS["max_unsorted_sets"],
+                parse_embedded_gps_content=False,
             ),
-            "operator_review_table": op_config(
-                {
-                    "output_base_path": MAP_CLUSTER_SMOKE_DEFAULTS[
-                        "unsorted_review_table_output_base"
-                    ],
-                }
-            ),
-            "standalone_sorted_media_registration": op_config(
-                local_sorted_registration_config(
-                    store_root=MAP_CLUSTER_SMOKE_DEFAULTS["sorted_validation_store_root"],
-                    max_sets=MAP_CLUSTER_SMOKE_DEFAULTS["max_sorted_registration_sets"],
-                )
+            "operator_review_table": {
+                "output_base_path": MAP_CLUSTER_SMOKE_DEFAULTS[
+                    "unsorted_review_table_output_base"
+                ],
+            },
+            "standalone_sorted_media_registration": local_sorted_registration_config(
+                store_root=MAP_CLUSTER_SMOKE_DEFAULTS["sorted_validation_store_root"],
+                max_sets=MAP_CLUSTER_SMOKE_DEFAULTS["max_sorted_registration_sets"],
             ),
         }
-    }
+    )

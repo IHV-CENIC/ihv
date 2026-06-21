@@ -19,23 +19,13 @@ if asset is not None:
         PRODUCTION_PIPELINE_ASSETS,
     )
     from map.ingestion.dagster_standalone_assets import (
+        STANDALONE_DAGSTER_ASSET_SET,
         STANDALONE_DAGSTER_ASSETS,
-        operator_review_table,
-        operator_review_unsorted_intake,
-        standalone_cluster_smoke_summary,
-        standalone_sorted_media_metadata_report,
-        standalone_sorted_media_registration,
-        standalone_validation_reports_summary,
     )
 
     dagster_jobs = build_dagster_job_definitions(
-        operator_review_unsorted_intake=operator_review_unsorted_intake,
-        operator_review_table=operator_review_table,
         operator_review_actions=operator_review_actions,
-        standalone_sorted_media_registration=standalone_sorted_media_registration,
-        standalone_sorted_media_metadata_report=standalone_sorted_media_metadata_report,
-        standalone_validation_reports_summary=standalone_validation_reports_summary,
-        standalone_cluster_smoke_summary=standalone_cluster_smoke_summary,
+        standalone_assets=STANDALONE_DAGSTER_ASSET_SET,
         production_pipeline_assets=PRODUCTION_PIPELINE_ASSETS,
     )
 

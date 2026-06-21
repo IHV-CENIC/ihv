@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+from collections.abc import Mapping
 from typing import Any
 
 from map.ingestion.dagster_config import (
@@ -15,10 +16,22 @@ from map.ingestion.dagster_config import (
 from map.ingestion.dagster_env import int_env
 
 
-def op_config(config: dict[str, Any]) -> dict[str, dict[str, Any]]:
-    """Wrap one op config for Dagster run-config mappings."""
+def ops_run_config(ops: Mapping[str, Mapping[str, Any]]) -> dict[str, Any]:
+    """Wrap named op configs into a Dagster run-config mapping.
 
-    return {"config": config}
+    Args:
+        ops: Mapping from Dagster op name to that op's config payload.
+
+    Returns:
+        Dagster run config with each named op wrapped under its ``config`` key.
+    """
+
+    return {
+        "ops": {
+            op_name: {"config": dict(config)}
+            for op_name, config in ops.items()
+        }
+    }
 
 
 def review_unsorted_intake_config(
@@ -79,6 +92,6 @@ def local_sorted_registration_config(*, store_root: str, max_sets: int) -> dict[
 
 __all__ = [
     "local_sorted_registration_config",
-    "op_config",
+    "ops_run_config",
     "review_unsorted_intake_config",
 ]
