@@ -7,13 +7,13 @@ from typing import Any, Mapping
 
 from dagster import MetadataValue, Output  # type: ignore[import-not-found]
 
-from map.ingestion.dagster_asset_payloads import report_stage_output
 from map.ingestion.dagster_guidance import (
     production_pipeline_sequence_markdown,
     production_stage_preview,
 )
 from map.ingestion.dagster_pipeline_results import PRODUCTION_STAGE_REPORT_PATH_KEYS
 from map.ingestion.dagster_production_sequence import production_pipeline_stage
+from map.ingestion.dagster_stage_outputs import report_stage_output
 
 
 def production_pipeline_metadata(asset_name: str) -> dict[str, Any]:

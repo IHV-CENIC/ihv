@@ -2,6 +2,17 @@
 
 ## 2026-06-20
 
+- Split standalone Dagster asset groups into sorted-media, operator-review,
+  validation-summary, and smoke modules.
+
+- Split shared Dagster stage-output payload shaping out of report execution helpers.
+
+- Split standalone review-table artifact payloads out of Dagster asset payload helpers.
+
+- Split standalone sorted-registration summaries out of Dagster asset payload helpers.
+
+- Split Dagster validation-report summaries out of standalone asset payload helpers.
+
 - Split Dagster cluster-smoke preview rendering out of the workflow wrapper.
 
 - Split sorting approval-manifest writing from rollback report generation.

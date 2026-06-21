@@ -10,9 +10,6 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, Mapping
 
-from map.ingestion.dagster_asset_payloads import (
-    report_stage_output,
-)
 from map.ingestion.dagster_production_payloads import (
     asset_organization_report_output,
     derivative_generation_report_output,
@@ -22,6 +19,7 @@ from map.ingestion.dagster_production_payloads import (
     storage_location_report_output,
 )
 from map.ingestion.dagster_production_sequence import production_pipeline_sequence
+from map.ingestion.dagster_stage_outputs import report_stage_output
 
 PRODUCTION_STAGE_REPORT_PATHS: tuple[tuple[str, str], ...] = (
     ("spatial_report_path", "spatial"),
