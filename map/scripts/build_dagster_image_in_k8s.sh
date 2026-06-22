@@ -43,10 +43,10 @@ set -euo pipefail
 #     BUILD_CONTEXT_UPLOAD_MODE=local.
 #
 # Usage:
-#   TAG=20260611-k8s-run-launcher bash map/scripts/build_dagster_image_in_k8s.sh
+#   TAG=20260622-sorted-set-pods-ps bash map/scripts/build_dagster_image_in_k8s.sh
 #
 # Useful verification after a successful run:
-#   eval "$(TAG=20260611-k8s-run-launcher bash map/scripts/build_dagster_image_in_k8s.sh)"
+#   eval "$(TAG=20260622-sorted-set-pods-ps bash map/scripts/build_dagster_image_in_k8s.sh)"
 #   kubectl -n ihv-cenic get job "$MAP_DAGSTER_BUILD_JOB"
 #   ./.venv/bin/python scripts/dev/gitlab_registry_v2_probe.py \
 #     --registry-repo ihv-cenic1/ihv/ihv-map-dagster \

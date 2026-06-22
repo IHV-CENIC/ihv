@@ -12,6 +12,7 @@ RUN apt-get update \
       gdal-bin \
       libgdal-dev \
       libimage-exiftool-perl \
+      procps \
     && rm -rf /var/lib/apt/lists/*
 
 RUN python -m venv "${VIRTUAL_ENV}" \
@@ -27,6 +28,7 @@ RUN exiftool -ver >/dev/null \
     && ffmpeg -version >/dev/null \
     && ffprobe -version >/dev/null \
     && gdalinfo --version >/dev/null \
+    && ps -o pid= -p 1 >/dev/null \
     && python - <<'PY'
 import rasterio
 

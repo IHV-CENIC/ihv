@@ -136,6 +136,18 @@ def _metadata_report_options(args: argparse.Namespace) -> MetadataReportOptions:
         endpoint_url=args.endpoint_url,
         max_sidecar_bytes=args.max_sidecar_bytes,
         parse_sidecar_content=not args.no_sidecar_content,
+        block_kml_dir=args.block_kml_dir,
+        parse_embedded_gps_content=args.parse_embedded_gps,
+        max_embedded_gps_files_per_set=args.max_embedded_gps_files_per_set,
+        max_embedded_gps_sets=args.max_embedded_gps_sets,
+        max_embedded_gps_media_bytes=args.max_embedded_gps_media_bytes,
+        embedded_gps_max_points=args.embedded_gps_max_points,
+        embedded_gps_sample_every=args.embedded_gps_sample_every,
+        skip_embedded_gps_when_sidecar_points=(
+            not args.extract_embedded_gps_with_sidecars
+        ),
+        embedded_gps_cache_root=args.embedded_gps_cache_root,
+        set_report_cache_root=args.set_report_cache_root,
         record_extractor_outputs=args.record_extractor_outputs,
         extractor_local_root=args.extractor_local_root,
         max_extractor_output_bytes=args.max_extractor_output_bytes,

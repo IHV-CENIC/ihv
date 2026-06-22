@@ -19,4 +19,4 @@
 
 ## Pending Tasks
 
-- [x] split remaining Dagster cluster-smoke payload rendering out of the workflow wrapper
+- [x] deploy and verify updated sorting and dagster scripts to cluster

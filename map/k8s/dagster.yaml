@@ -23,8 +23,8 @@
 #   kubectl -n ihv-cenic apply -f map/k8s/dagster.yaml
 #
 # The webserver and daemon use the packaged map Dagster runtime image built from
-# map/k8s/Dockerfile.dagster. That image carries ExifTool, ffmpeg/ffprobe, GDAL, Rasterio,
-# Dagster, dagster-k8s, dagster-postgres, dagster-webserver, and awscli so
+# map/k8s/Dockerfile.dagster. That image carries ExifTool, ffmpeg/ffprobe, GDAL, procps,
+# Rasterio, Dagster, dagster-k8s, dagster-postgres, dagster-webserver, and awscli so
 # extractor-capable jobs do not install runtime packages during pod startup.
 ---
 apiVersion: v1
@@ -59,13 +59,18 @@ data:
           db_name:
             env: POSTGRES_DB
           port: 5432
+    local_artifact_storage:
+      module: dagster._core.storage.root
+      class: LocalArtifactStorage
+      config:
+        base_dir: /var/lib/map-ingestion/dagster-storage
     run_launcher:
       module: dagster_k8s.launcher
       class: K8sRunLauncher
       config:
         job_namespace: ihv-cenic
         service_account_name: map-dagster
-        job_image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster:20260611-k8s-run-launcher
+        job_image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster:20260622-sorted-set-pods-ps
         image_pull_policy: IfNotPresent
         dagster_home: /dagster-home
         instance_config_map: map-dagster-instance
@@ -78,6 +83,7 @@ data:
           - MAP_AWS_CLI=/opt/map-dagster-venv/bin/aws
           - MAP_BLOCK_KML_DIR=/var/lib/map-ingestion/gis/IHV-current.kmz
           - MAP_INGESTION_STORE_ROOT=/var/lib/map-ingestion
+          - MAP_SORTED_MEDIA_SET_POD_CONCURRENCY=12
           - POSTGRES_HOST=map-postgis
           - PYTHONPATH=/workspace:/workspace/scripts
           - PYTHONUNBUFFERED=1
@@ -165,11 +171,17 @@ metadata:
   namespace: ihv-cenic
 rules:
   - apiGroups: [""]
-    resources: ["pods", "pods/log", "events"]
+    resources: ["pods"]
+    verbs: ["delete", "get", "list", "watch"]
+  - apiGroups: [""]
+    resources: ["pods/log", "events"]
     verbs: ["get", "list", "watch"]
   - apiGroups: ["batch"]
     resources: ["jobs"]
     verbs: ["create", "delete", "get", "list", "patch", "watch"]
+  - apiGroups: ["batch"]
+    resources: ["jobs/status"]
+    verbs: ["get", "list", "watch"]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
@@ -220,7 +232,7 @@ spec:
       serviceAccountName: map-dagster
       containers:
         - name: webserver
-          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster:20260611-k8s-run-launcher
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster:20260622-sorted-set-pods-ps
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
@@ -232,6 +244,8 @@ spec:
               value: /var/lib/map-ingestion
             - name: MAP_BLOCK_KML_DIR
               value: /var/lib/map-ingestion/gis/IHV-current.kmz
+            - name: MAP_SORTED_MEDIA_SET_POD_CONCURRENCY
+              value: "12"
             - name: PYTHONPATH
               value: /workspace:/workspace/scripts
             - name: PYTHONUNBUFFERED
@@ -271,6 +285,7 @@ spec:
               command -v ffmpeg >/dev/null
               command -v ffprobe >/dev/null
               command -v gdalinfo >/dev/null
+              command -v ps >/dev/null
               "$VENV/bin/python" - <<'PY'
               import dagster
               import dagster_k8s
@@ -315,6 +330,9 @@ spec:
               mountPath: /dagster-home/dagster.yaml
               subPath: dagster.yaml
               readOnly: true
+            - name: dagster-data
+              mountPath: /var/lib/map-ingestion
+              subPath: map-ingestion
             - name: ingestion-code
               mountPath: /workspace/map/ingestion
               readOnly: true
@@ -346,6 +364,9 @@ spec:
         - name: dagster-instance
           configMap:
             name: map-dagster-instance
+        - name: dagster-data
+          persistentVolumeClaim:
+            claimName: map-dagster-data-v5
         - name: ingestion-code
           configMap:
             name: map-dagster-ingestion-code
@@ -393,7 +414,7 @@ spec:
       serviceAccountName: map-dagster
       containers:
         - name: daemon
-          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster:20260611-k8s-run-launcher
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster:20260622-sorted-set-pods-ps
           imagePullPolicy: IfNotPresent
           env:
             - name: DAGSTER_HOME
@@ -402,6 +423,8 @@ spec:
               value: /var/lib/map-ingestion
             - name: MAP_BLOCK_KML_DIR
               value: /var/lib/map-ingestion/gis/IHV-current.kmz
+            - name: MAP_SORTED_MEDIA_SET_POD_CONCURRENCY
+              value: "12"
             - name: PYTHONPATH
               value: /workspace:/workspace/scripts
             - name: PYTHONUNBUFFERED
@@ -441,6 +464,7 @@ spec:
               command -v ffmpeg >/dev/null
               command -v ffprobe >/dev/null
               command -v gdalinfo >/dev/null
+              command -v ps >/dev/null
               "$VENV/bin/python" - <<'PY'
               import dagster
               import dagster_k8s

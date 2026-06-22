@@ -8,6 +8,7 @@ from pathlib import Path
 from ihv_sorter import gps_exiftool
 from map.ingestion.embedded_gps import (
     extract_local_embedded_gps_points,
+    load_s3_embedded_gps_points,
     parse_exiftool_gps_output,
 )
 
@@ -110,6 +111,126 @@ def test_extract_local_embedded_gps_points_delegates_to_sorter_exiftool(
         "sample_every": 7,
         "max_points": 12,
     }
+
+
+def test_load_s3_embedded_gps_points_passes_sample_density(
+    monkeypatch,
+) -> None:
+    """S3 embedded extraction should preserve the requested GPS sample density."""
+
+    seen: dict[str, object] = {}
+
+    def fake_run(command, *, check, capture_output, text):
+        seen["download_command"] = command
+        return subprocess.CompletedProcess(command, 0, stdout="", stderr="")
+
+    def fake_extract(local_path, *, sample_every, max_points):
+        seen["local_path_suffix"] = Path(local_path).suffix
+        seen["sample_every"] = sample_every
+        seen["max_points"] = max_points
+        return [(-122.4001, 38.5001)]
+
+    monkeypatch.setattr("map.ingestion.embedded_gps.subprocess.run", fake_run)
+    monkeypatch.setattr(
+        "map.ingestion.embedded_gps.extract_local_embedded_gps_points",
+        fake_extract,
+    )
+
+    points = load_s3_embedded_gps_points(
+        "ihv-cenic",
+        "IHV_UPLOAD/_sorted_data/BLOCKS/H4/video.mp4",
+        "https://s3-west.nrp-nautilus.io",
+        90,
+        sample_every=1,
+    )
+
+    assert points == [(-122.4001, 38.5001)]
+    assert seen["sample_every"] == 1
+    assert seen["max_points"] == 90
+    assert seen["local_path_suffix"] == ".mp4"
+
+
+def test_load_s3_embedded_gps_points_uses_image_header_range(
+    monkeypatch,
+) -> None:
+    """Still images should try bounded S3 range reads before full downloads."""
+
+    seen: dict[str, object] = {}
+
+    def fake_run(command, *, check, capture_output, text):
+        seen["download_command"] = command
+        return subprocess.CompletedProcess(command, 0, stdout="", stderr="")
+
+    def fake_extract(local_path, *, sample_every, max_points):
+        seen["local_path_name"] = Path(local_path).name
+        return [(-122.4001, 38.5001)]
+
+    monkeypatch.setattr("map.ingestion.embedded_gps.subprocess.run", fake_run)
+    monkeypatch.setattr(
+        "map.ingestion.embedded_gps.extract_local_embedded_gps_points",
+        fake_extract,
+    )
+
+    points = load_s3_embedded_gps_points(
+        "ihv-cenic",
+        "IHV_UPLOAD/_sorted_data/BLOCKS/H4/DJI_001/image.JPG",
+        "https://s3-west.nrp-nautilus.io",
+        90,
+    )
+
+    assert points == [(-122.4001, 38.5001)]
+    assert seen["local_path_name"] == "media-range.JPG"
+    assert seen["download_command"][1:] == [
+        "--endpoint-url",
+        "https://s3-west.nrp-nautilus.io",
+        "s3api",
+        "get-object",
+        "--bucket",
+        "ihv-cenic",
+        "--key",
+        "IHV_UPLOAD/_sorted_data/BLOCKS/H4/DJI_001/image.JPG",
+        "--range",
+        "bytes=0-4194303",
+        seen["download_command"][-1],
+    ]
+
+
+def test_load_s3_embedded_gps_points_falls_back_after_empty_image_range(
+    monkeypatch,
+) -> None:
+    """Still images should fall back to full download when range metadata is empty."""
+
+    commands: list[list[str]] = []
+    extracted_paths: list[str] = []
+
+    def fake_run(command, *, check, capture_output, text):
+        commands.append(command)
+        return subprocess.CompletedProcess(command, 0, stdout="", stderr="")
+
+    def fake_extract(local_path, *, sample_every, max_points):
+        extracted_paths.append(Path(local_path).name)
+        if len(extracted_paths) == 1:
+            return []
+        return [(-122.4001, 38.5001)]
+
+    monkeypatch.setattr("map.ingestion.embedded_gps.subprocess.run", fake_run)
+    monkeypatch.setattr(
+        "map.ingestion.embedded_gps.extract_local_embedded_gps_points",
+        fake_extract,
+    )
+
+    points = load_s3_embedded_gps_points(
+        "ihv-cenic",
+        "IHV_UPLOAD/_sorted_data/BLOCKS/H4/DJI_001/image.JPG",
+        None,
+        90,
+    )
+
+    assert points == [(-122.4001, 38.5001)]
+    assert [command[0] for command in commands] == ["aws", "aws"]
+    assert commands[0][1:4] == ["s3api", "get-object", "--bucket"]
+    assert commands[1][1:3] == ["s3", "cp"]
+    assert extracted_paths == ["media-range.JPG", "media.JPG"]
 
 
 def test_extract_local_embedded_gps_points_handles_missing_exiftool(

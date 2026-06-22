@@ -21,6 +21,7 @@ EMBEDDED_GPS_MEDIA_EXTENSIONS = VIDEO_EXTENSIONS | frozenset(
         ".tiff",
     }
 )
+DEFAULT_IMAGE_HEADER_RANGE_BYTES = 4 * 1024 * 1024
 
 EmbeddedGpsLoader = Callable[[str, str, str | None, int], list[tuple[float, float]]]
 
@@ -135,18 +136,75 @@ def load_s3_embedded_gps_points(
     key: str,
     endpoint_url: str | None,
     max_points: int,
+    *,
+    sample_every: int = 10,
 ) -> list[tuple[float, float]]:
     """Download one S3 media object to a temp file and extract embedded GPS points."""
 
     suffix = Path(key).suffix
     with tempfile.TemporaryDirectory(prefix="map-embedded-gps-") as tmp_dir:
         local_path = Path(tmp_dir) / f"media{suffix}"
+        if suffix.lower() not in VIDEO_EXTENSIONS:
+            range_points = _load_s3_image_header_gps_points(
+                bucket,
+                key,
+                endpoint_url,
+                Path(tmp_dir) / f"media-range{suffix}",
+                sample_every=sample_every,
+                max_points=max_points,
+            )
+            if range_points:
+                return range_points
         command = _aws_cli_base(endpoint_url)
         command.extend(["s3", "cp", f"s3://{bucket}/{key}", str(local_path)])
         completed = subprocess.run(command, check=False, capture_output=True, text=True)
         if completed.returncode != 0:
             return []
-        return extract_local_embedded_gps_points(local_path, max_points=max_points)
+        return extract_local_embedded_gps_points(
+            local_path,
+            sample_every=sample_every,
+            max_points=max_points,
+        )
+
+
+def _load_s3_image_header_gps_points(
+    bucket: str,
+    key: str,
+    endpoint_url: str | None,
+    local_path: Path,
+    *,
+    sample_every: int,
+    max_points: int,
+) -> list[tuple[float, float]]:
+    """Try extracting still-image GPS from a bounded S3 header range."""
+
+    range_bytes = int(
+        os.environ.get("MAP_EMBEDDED_GPS_IMAGE_RANGE_BYTES", DEFAULT_IMAGE_HEADER_RANGE_BYTES)
+    )
+    if range_bytes <= 0:
+        return []
+    command = _aws_cli_base(endpoint_url)
+    command.extend(
+        [
+            "s3api",
+            "get-object",
+            "--bucket",
+            bucket,
+            "--key",
+            key,
+            "--range",
+            f"bytes=0-{range_bytes - 1}",
+            str(local_path),
+        ]
+    )
+    completed = subprocess.run(command, check=False, capture_output=True, text=True)
+    if completed.returncode != 0:
+        return []
+    return extract_local_embedded_gps_points(
+        local_path,
+        sample_every=sample_every,
+        max_points=max_points,
+    )
 
 
 def media_supports_embedded_gps(extension: str) -> bool:

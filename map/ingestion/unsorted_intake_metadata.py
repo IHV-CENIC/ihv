@@ -61,7 +61,7 @@ def file_record(
         extractor_output_config=extractor_output_config,
     )
     if role == "sidecar" and extension in GPS_SIDECAR_EXTENSIONS:
-        record["sidecar_gps_metadata"] = _sidecar_gps_metadata(
+        record["sidecar_gps_metadata"] = sidecar_gps_metadata(
             bucket,
             item.key,
             extension,
@@ -259,7 +259,7 @@ def _extraction_requirements(extension: str, role: str) -> list[dict[str, str]]:
     return extraction_requirements(extension, role)
 
 
-def _sidecar_gps_metadata(
+def sidecar_gps_metadata(
     bucket: str,
     key: str,
     extension: str,

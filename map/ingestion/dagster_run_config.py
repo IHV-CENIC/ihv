@@ -15,6 +15,7 @@ from map.ingestion.dagster_config import (
     MAP_VALIDATION_REPORTS_DEFAULTS,
     SORTED_MEDIA_METADATA_REPORT_DEFAULTS,
     UNSORTED_MEDIA_REVIEW_TABLE_DEFAULTS,
+    sorted_media_metadata_set_pod_concurrency,
 )
 from map.ingestion.dagster_env import bool_env
 from map.ingestion.dagster_run_config_helpers import (
@@ -73,17 +74,27 @@ def unsorted_review_intake_defaults() -> dict[str, Any]:
 
 
 def sorted_media_metadata_run_config() -> dict[str, Any]:
-    """Build the Dagster run config for the sorted metadata report asset.
+    """Build the Dagster run config for the parallel sorted metadata report job.
 
     Returns:
-        Dagster run config for the standalone sorted-media metadata report job.
+        Dagster run config for discovering sorted sets, extracting one set per
+        Kubernetes step pod, and merging the partial reports.
     """
 
-    return ops_run_config(
+    op_config = dict(SORTED_MEDIA_METADATA_REPORT_DEFAULTS)
+    run_config = ops_run_config(
         {
-            "standalone_sorted_media_metadata_report": SORTED_MEDIA_METADATA_REPORT_DEFAULTS,
+            "sorted_metadata_set_paths": op_config,
+            "sorted_metadata_extract_set": op_config,
+            "sorted_metadata_merge_sets": op_config,
         }
     )
+    run_config["execution"] = {
+        "config": {
+            "max_concurrent": sorted_media_metadata_set_pod_concurrency(),
+        },
+    }
+    return run_config
 
 
 def map_validation_reports_run_config() -> dict[str, Any]:
@@ -98,7 +109,6 @@ def map_validation_reports_run_config() -> dict[str, Any]:
     sorted_metadata_config = {
         **SORTED_MEDIA_METADATA_REPORT_DEFAULTS,
         "output_path": MAP_VALIDATION_REPORTS_DEFAULTS["sorted_metadata_output_path"],
-        "parse_sidecar_content": False,
     }
     return ops_run_config(
         {

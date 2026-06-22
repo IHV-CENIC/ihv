@@ -39,7 +39,7 @@ def sorted_metadata_report_output(
         The written report path and the JSON-serializable report payload.
     """
 
-    report = build_sorted_media_metadata_report(_sorted_metadata_options(config))
+    report = build_sorted_media_metadata_report(sorted_metadata_options(config))
     return write_configured_report(config, "output_path", report)
 
 
@@ -61,7 +61,7 @@ def unsorted_intake_report_output(
     return write_configured_report(config, "output_path", report)
 
 
-def _sorted_metadata_options(config: Mapping[str, Any]) -> MetadataReportOptions:
+def sorted_metadata_options(config: Mapping[str, Any]) -> MetadataReportOptions:
     """Build sorted metadata report options from Dagster asset config."""
 
     return MetadataReportOptions(
@@ -69,10 +69,29 @@ def _sorted_metadata_options(config: Mapping[str, Any]) -> MetadataReportOptions
         endpoint_url=_endpoint_url(config),
         max_sidecar_bytes=config.get("max_sidecar_bytes", 64_000),
         parse_sidecar_content=config.get("parse_sidecar_content", True),
+        block_kml_dir=config.get("block_kml_dir") or None,
+        parse_embedded_gps_content=config.get("parse_embedded_gps_content", False),
+        max_embedded_gps_files_per_set=config.get(
+            "max_embedded_gps_files_per_set",
+            0,
+        ),
+        max_embedded_gps_sets=config.get("max_embedded_gps_sets", 0),
+        max_embedded_gps_media_bytes=config.get("max_embedded_gps_media_bytes", 0),
+        embedded_gps_max_points=config.get("embedded_gps_max_points", 500),
+        embedded_gps_sample_every=config.get("embedded_gps_sample_every", 1),
+        skip_embedded_gps_when_sidecar_points=config.get(
+            "skip_embedded_gps_when_sidecar_points",
+            True,
+        ),
+        embedded_gps_cache_root=config.get("embedded_gps_cache_root") or None,
+        set_report_cache_root=config.get("set_report_cache_root") or None,
         record_extractor_outputs=config.get("record_extractor_outputs", False),
         extractor_local_root=config.get("extractor_local_root") or None,
         max_extractor_output_bytes=config.get("max_extractor_output_bytes", 64_000),
     )
+
+
+_sorted_metadata_options = sorted_metadata_options
 
 
 def _unsorted_intake_options(config: Mapping[str, Any]) -> UnsortedIntakeOptions:

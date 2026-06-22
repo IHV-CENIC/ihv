@@ -90,9 +90,53 @@ def sorted_media_metadata_defaults() -> dict[str, Any]:
             "/var/lib/map-ingestion/reports/sorted-media-metadata-report.json",
         ),
         "max_sidecar_bytes": int(
-            os.environ.get("MAP_SORTED_MEDIA_MAX_SIDECAR_BYTES", "64000")
+            os.environ.get(
+                "MAP_SORTED_MEDIA_MAX_SIDECAR_BYTES",
+                str(DEFAULT_UNSORTED_REVIEW_MAX_SIDECAR_BYTES),
+            )
         ),
-        "parse_sidecar_content": bool_env("MAP_SORTED_MEDIA_PARSE_SIDECAR_CONTENT", False),
+        "parse_sidecar_content": bool_env("MAP_SORTED_MEDIA_PARSE_SIDECAR_CONTENT", True),
+        "block_kml_dir": os.environ.get(
+            "MAP_SORTED_MEDIA_BLOCK_KML_DIR",
+            os.environ.get("MAP_BLOCK_KML_DIR", DEFAULT_CLUSTER_BOUNDARY_SOURCE),
+        ),
+        "parse_embedded_gps_content": bool_env(
+            "MAP_SORTED_MEDIA_PARSE_EMBEDDED_GPS_CONTENT",
+            True,
+        ),
+        "max_embedded_gps_files_per_set": int_env(
+            "MAP_SORTED_MEDIA_MAX_EMBEDDED_GPS_FILES_PER_SET",
+            0,
+        ),
+        "max_embedded_gps_sets": int_env("MAP_SORTED_MEDIA_MAX_EMBEDDED_GPS_SETS", 0),
+        "max_embedded_gps_media_bytes": int_env(
+            "MAP_SORTED_MEDIA_MAX_EMBEDDED_GPS_MEDIA_BYTES",
+            DEFAULT_UNSORTED_REVIEW_MAX_EMBEDDED_GPS_MEDIA_BYTES,
+        ),
+        "embedded_gps_max_points": int_env(
+            "MAP_SORTED_MEDIA_EMBEDDED_GPS_MAX_POINTS",
+            500,
+        ),
+        "embedded_gps_sample_every": int_env(
+            "MAP_SORTED_MEDIA_EMBEDDED_GPS_SAMPLE_EVERY",
+            1,
+        ),
+        "skip_embedded_gps_when_sidecar_points": not bool_env(
+            "MAP_SORTED_MEDIA_EXTRACT_EMBEDDED_GPS_WITH_SIDECARS",
+            False,
+        ),
+        "embedded_gps_cache_root": os.environ.get(
+            "MAP_SORTED_MEDIA_EMBEDDED_GPS_CACHE_ROOT",
+            "/var/lib/map-ingestion/cache/embedded-gps",
+        ),
+        "set_report_cache_root": os.environ.get(
+            "MAP_SORTED_MEDIA_SET_REPORT_CACHE_ROOT",
+            "/var/lib/map-ingestion/cache/sorted-set-reports",
+        ),
+        "partial_output_root": os.environ.get(
+            "MAP_SORTED_MEDIA_METADATA_PARTIAL_OUTPUT_ROOT",
+            "/var/lib/map-ingestion/reports/sorted-media-metadata-set-parts",
+        ),
         "record_extractor_outputs": bool_env(
             "MAP_SORTED_MEDIA_RECORD_EXTRACTOR_OUTPUTS",
             False,
@@ -106,6 +150,12 @@ def sorted_media_metadata_defaults() -> dict[str, Any]:
             64_000,
         ),
     }
+
+
+def sorted_media_metadata_set_pod_concurrency() -> int:
+    """Return the per-run cap for sorted metadata extraction step pods."""
+
+    return int_env("MAP_SORTED_MEDIA_SET_POD_CONCURRENCY", 12)
 
 
 def sorted_media_registration_defaults() -> dict[str, Any]:
@@ -215,7 +265,7 @@ def map_cluster_smoke_defaults() -> dict[str, Any]:
             "MAP_CLUSTER_SMOKE_ROLLBACK_REPORT_OUTPUT_PATH",
             "/var/lib/map-ingestion/reports/cluster-smoke-sorting-rollback-report.json",
         ),
-        "max_unsorted_sets": int_env("MAP_CLUSTER_SMOKE_UNSORTED_MAX_SETS", 25),
+        "max_unsorted_sets": int_env("MAP_CLUSTER_SMOKE_UNSORTED_MAX_SETS", 125),
         "max_sorted_registration_sets": int_env(
             "MAP_CLUSTER_SMOKE_SORTED_REGISTRATION_MAX_SETS",
             1,

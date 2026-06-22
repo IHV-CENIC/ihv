@@ -21,6 +21,8 @@ from scripts.ihv_sorter.kml_blocks import (
 )
 
 AUTO_SORT_ASSIGNMENT_CONFIDENCES = frozenset({"high", "medium"})
+TAKEOFF_LANDING_OUTLIER_BLOCKS = frozenset({"H2", "H4", "I"})
+TAKEOFF_LANDING_OUTLIER_RATIO = 0.01
 
 
 @dataclass(frozen=True)
@@ -40,6 +42,10 @@ class BlockAssignment:
             produced the result.
         point_count: Number of valid longitude/latitude points considered.
         block_counts: Per-block polygon hit counts for valid GPS points.
+        ignored_block_counts: Per-block hit counts excluded from the assignment
+            calculation as takeoff/landing outliers.
+        ignored_block_outlier_threshold_ratio: Strict ratio threshold used when
+            excluding takeoff/landing outlier block hits.
         unmatched_point_count: Number of valid points outside every loaded
             boundary polygon.
         suggested_block_id: Review suggestion when a block is plausible but not
@@ -56,6 +62,8 @@ class BlockAssignment:
     point_count: int
     block_counts: dict[str, int]
     unmatched_point_count: int
+    ignored_block_counts: dict[str, int] | None = None
+    ignored_block_outlier_threshold_ratio: float | None = None
     suggested_block_id: str | None = None
     nearest_block: str | None = None
     nearest_block_distance_m: float | None = None
@@ -82,6 +90,15 @@ class BlockAssignment:
         }
         if self.boundary_source is not None:
             payload["boundary_source"] = self.boundary_source
+        if self.ignored_block_counts:
+            payload["ignored_block_counts"] = self.ignored_block_counts
+        if (
+            self.ignored_block_counts
+            and self.ignored_block_outlier_threshold_ratio is not None
+        ):
+            payload["ignored_block_outlier_threshold_ratio"] = (
+                self.ignored_block_outlier_threshold_ratio
+            )
         if self.nearest_block is not None:
             payload["nearest_block"] = self.nearest_block
         if self.nearest_block_distance_m is not None:
@@ -119,6 +136,7 @@ def _review_assignment(
     boundary_source: str | None,
     reason: str,
     block_counts: Mapping[str, int] | None = None,
+    ignored_block_counts: Mapping[str, int] | None = None,
     suggested_block_id: str | None = None,
     nearest_block: tuple[str, float] | None = None,
 ) -> dict[str, object]:
@@ -131,6 +149,8 @@ def _review_assignment(
         boundary_source: Optional boundary KML/KMZ source path.
         reason: Operator-facing reason explaining why auto-routing is blocked.
         block_counts: Optional per-block hit counts from polygon matching.
+        ignored_block_counts: Optional outlier block hit counts excluded from
+            the assignment calculation.
         suggested_block_id: Optional block to show as an operator hint.
         nearest_block: Optional nearest block and distance for outside-polygon GPS.
 
@@ -147,12 +167,52 @@ def _review_assignment(
         point_count=point_count,
         block_counts=ordered_block_count_payload(block_counts or {}),
         unmatched_point_count=unmatched_point_count,
+        ignored_block_counts=ordered_block_count_payload(ignored_block_counts or {}),
+        ignored_block_outlier_threshold_ratio=TAKEOFF_LANDING_OUTLIER_RATIO,
         suggested_block_id=review_suggestion,
         nearest_block=nearest_block_id,
         nearest_block_distance_m=nearest_block_distance,
         boundary_source=boundary_source,
         reasons=(reason,),
     ).to_dict()
+
+
+def _split_takeoff_landing_outlier_counts(
+    block_counts: Mapping[str, int],
+    point_count: int,
+) -> tuple[dict[str, int], dict[str, int]]:
+    """Return assignment counts with tiny takeoff/landing blocks separated.
+
+    M3M and Mini flights often include a few takeoff or landing images near
+    ``I``, ``H2``, or ``H4``. Those points should not convert an otherwise
+    clean set into a mixed-block review item when they collectively represent
+    less than 1% of the valid GPS evidence. The helper keeps the only available
+    block evidence intact so small single-block sets still assign normally.
+    """
+
+    ordered_counts = ordered_block_count_payload(block_counts)
+    if point_count <= 0 or len(ordered_counts) <= 1:
+        return ordered_counts, {}
+
+    eligible_outliers = {
+        block_id: count
+        for block_id, count in ordered_counts.items()
+        if block_id.strip().upper() in TAKEOFF_LANDING_OUTLIER_BLOCKS
+    }
+    if (
+        not eligible_outliers
+        or sum(eligible_outliers.values()) / point_count >= TAKEOFF_LANDING_OUTLIER_RATIO
+    ):
+        return ordered_counts, {}
+
+    retained = {
+        block_id: count
+        for block_id, count in ordered_counts.items()
+        if block_id not in eligible_outliers
+    }
+    if not retained:
+        return ordered_counts, {}
+    return retained, eligible_outliers
 
 
 def assign_points_to_block(
@@ -219,7 +279,11 @@ def assign_points_to_block(
             nearest_block=nearest,
         )
 
-    ranked = ranked_block_counts(block_counts)
+    assignment_counts, ignored_block_counts = _split_takeoff_landing_outlier_counts(
+        block_counts,
+        len(valid_points),
+    )
+    ranked = ranked_block_counts(assignment_counts)
     top_block, top_count = ranked[0]
     if len(ranked) > 1 and ranked[1][1] == top_count:
         return _review_assignment(
@@ -228,7 +292,8 @@ def assign_points_to_block(
             unmatched_point_count=unmatched_count,
             boundary_source=boundary_source,
             reason="GPS points tie across multiple block assignments",
-            block_counts=block_counts,
+            block_counts=assignment_counts,
+            ignored_block_counts=ignored_block_counts,
             suggested_block_id=top_block,
         )
     if len(ranked) > 1:
@@ -238,7 +303,8 @@ def assign_points_to_block(
             unmatched_point_count=unmatched_count,
             boundary_source=boundary_source,
             reason="GPS points intersect multiple blocks",
-            block_counts=block_counts,
+            block_counts=assignment_counts,
+            ignored_block_counts=ignored_block_counts,
             suggested_block_id=top_block,
         )
 
@@ -250,5 +316,7 @@ def assign_points_to_block(
         point_count=len(valid_points),
         block_counts={top_block: top_count},
         unmatched_point_count=unmatched_count,
+        ignored_block_counts=ignored_block_counts,
+        ignored_block_outlier_threshold_ratio=TAKEOFF_LANDING_OUTLIER_RATIO,
         boundary_source=boundary_source,
     ).to_dict()

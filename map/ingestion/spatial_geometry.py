@@ -196,6 +196,8 @@ def _assignment_fields(spatial_assignment: Mapping[str, Any] | None) -> dict[str
         "assignment_method",
         "block_id",
         "boundary_source",
+        "ignored_block_counts",
+        "ignored_block_outlier_threshold_ratio",
         "nearest_block",
         "nearest_block_distance_m",
         "point_count",

@@ -21,6 +21,9 @@ from map.ingestion.dagster_run_config import (
     sorted_media_metadata_run_config,
     unsorted_media_review_table_run_config,
 )
+from map.ingestion.dagster_sorted_metadata_parallel import (
+    standalone_sorted_media_metadata_report_job,
+)
 
 if TYPE_CHECKING:
     from map.ingestion.dagster_standalone_assets import StandaloneDagsterAssetSet
@@ -97,10 +100,6 @@ def build_dagster_job_definitions(
             (operator_review_actions,),
         ),
         _DagsterAssetJobSpec(
-            "standalone_sorted_media_metadata_report_job",
-            standalone_assets.sorted_metadata_job_assets(),
-        ),
-        _DagsterAssetJobSpec(
             "standalone_validation_reports_job",
             standalone_assets.validation_reports_job_assets(),
             map_validation_reports_run_config,
@@ -117,6 +116,17 @@ def build_dagster_job_definitions(
         ),
     )
     jobs_by_name = _define_selected_asset_jobs(job_specs)
+    jobs_by_name["standalone_sorted_media_metadata_report_job"] = (
+        standalone_sorted_media_metadata_report_job
+    )
+    job_order = [
+        "operator_review_table_job",
+        "operator_review_actions_job",
+        "standalone_sorted_media_metadata_report_job",
+        "standalone_validation_reports_job",
+        "standalone_cluster_smoke_job",
+        "map_ingestion_production_pipeline_job",
+    ]
 
     @schedule(
         cron_schedule="0 4 * * *",
@@ -141,7 +151,7 @@ def build_dagster_job_definitions(
         return RunRequest(run_config=sorted_media_metadata_run_config())
 
     return DagsterJobDefinitions(
-        jobs=[jobs_by_name[spec.name] for spec in job_specs],
+        jobs=[jobs_by_name[name] for name in job_order],
         schedules=[
             operator_review_table_schedule,
             standalone_sorted_media_metadata_schedule,

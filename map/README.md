@@ -481,9 +481,10 @@ registers one sorted-media set into a report-local smoke catalog, and runs the p
 review-actions workflow with copy/tagging enabled in dry-run mode only. It does not execute S3
 copies, tags, moves, deletes, or live PostGIS/pgSTAC writes.
 
-Default smoke limits are intentionally small:
+Default smoke limits are intentionally bounded but deep enough to reach current ready M3M
+sorting candidates, so the copy/tagging dry-run path is exercised by default:
 
-- `MAP_CLUSTER_SMOKE_UNSORTED_MAX_SETS=25`
+- `MAP_CLUSTER_SMOKE_UNSORTED_MAX_SETS=125`
 - `MAP_CLUSTER_SMOKE_SORTED_REGISTRATION_MAX_SETS=1`
 - `MAP_CLUSTER_SMOKE_APPROVAL_READY_SET_LIMIT=3`
 - `MAP_CLUSTER_SMOKE_MAX_COPY_OPERATIONS=10`
@@ -647,7 +648,10 @@ The Dagster UI intentionally exposes a small operator surface:
 - `map_ingestion_production_pipeline_job`: run the ordered production asset sequence from
   unsorted intake through publish decision and final summary.
 - `standalone_sorted_media_metadata_report_job`: refresh only the sorted file-level metadata
-  report.
+  report by discovering sorted sets, extracting each set in its own Kubernetes step pod, and
+  merging the partial reports into the standard report path. Set
+  `MAP_SORTED_MEDIA_SET_POD_CONCURRENCY` or override `execution.config.max_concurrent` to cap
+  simultaneous set pods for one run.
 
 In the asset catalog, the same surfaces are split into explicit groups so `default` does not
 look like a safe all-purpose launch point:
@@ -693,16 +697,33 @@ kept all 185 sets in `needs_review`. The matching inert approval and rollback ma
 
 The current cluster report is
 `/var/lib/map-ingestion/reports/sorted-media-metadata-report.json`. It includes sidecar files
-as first-class records and links media to available sidecars. Keep `parse_sidecar_content`
-false for a complete inventory-only run; set it true only when sidecar body parsing is needed.
+as first-class records, links media to available sidecars, processes or records skipped
+embedded GPS for eligible image/video files in each sorted set, and records set coordinate
+summaries. The
+coordinate summaries preserve `ignored_block_counts` when combined tiny `I`, `H2`, or `H4`
+takeoff/landing GPS tails are excluded from block assignment because they are under 1% of the
+set's valid coordinates. The
+`standalone_sorted_media_metadata_report_job` writes per-set partial reports under
+`/var/lib/map-ingestion/reports/sorted-media-metadata-set-parts/<run-id>/` before merging the
+final report.
 
-The Dagster UI can launch `standalone_sorted_media_metadata_report` without pasting a
-run-config YAML block; the asset now ships with defaults for every config field, and the run
-page shows a readable preview in materialization metadata.
+Repeated sorted metadata runs avoid redundant extraction work where the sorted inventory is
+unchanged. Embedded GPS results are cached by S3 bucket/key/ETag/size under
+`/var/lib/map-ingestion/cache/embedded-gps`, and per-set partial reports are cached by set
+inventory signature under `/var/lib/map-ingestion/cache/sorted-set-reports`. Sidecar-backed
+sets skip embedded GPS downloads by default; set
+`MAP_SORTED_MEDIA_EXTRACT_EMBEDDED_GPS_WITH_SIDECARS=true` or pass
+`--extract-embedded-gps-with-sidecars` for an exhaustive embedded pass. M3M multispectral
+sibling bands reuse one embedded GPS extraction per capture, and still-image extraction tries a
+bounded S3 header range before falling back to a full object download.
+
+The Dagster UI can launch `standalone_sorted_media_metadata_report_job` without pasting a
+run-config YAML block; the job ships with defaults for every config field, and the run page
+shows a readable preview in materialization metadata.
 
 The in-cluster Dagster webserver and daemon scaffold is [k8s/dagster.yaml](k8s/dagster.yaml).
 The live deployments currently use
-`gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster:20260611-k8s-run-launcher` for
+`gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster:20260622-sorted-set-pods-ps` for
 the webserver, daemon, and Kubernetes-launched run pods.
 
 Build the packaged Dagster runtime image whenever Python package, system package, or extractor
@@ -710,7 +731,7 @@ binary dependencies change. The canonical path is an in-cluster Kaniko + skopeo 
 [scripts/build_dagster_image_in_k8s.sh](scripts/build_dagster_image_in_k8s.sh):
 
 ```bash
-TAG=20260611-k8s-run-launcher bash map/scripts/build_dagster_image_in_k8s.sh
+TAG=20260622-sorted-set-pods-ps bash map/scripts/build_dagster_image_in_k8s.sh
 ```
 
 Prerequisites for that command:
@@ -727,11 +748,11 @@ Prerequisites for that command:
   `upload-buildctx` Job instead.
 
 The image is built from [k8s/Dockerfile.dagster](k8s/Dockerfile.dagster) and carries ExifTool,
-ffmpeg/ffprobe, GDAL, Rasterio, Dagster, dagster-k8s, dagster-postgres, dagster-webserver, and
-awscli. The build context is intentionally tiny: it contains only `map/k8s/Dockerfile.dagster`
-at the same relative path. Ingestion code, the shared `ihv` package, GIS scripts, sorter
-helpers, and fixtures are refreshed separately as Kubernetes ConfigMaps and mounts; they are
-not baked into this dependency image.
+ffmpeg/ffprobe, GDAL, procps/`ps`, Rasterio, Dagster, dagster-k8s, dagster-postgres,
+dagster-webserver, and awscli. The build context is intentionally tiny: it contains only
+`map/k8s/Dockerfile.dagster` at the same relative path. Ingestion code, the shared `ihv`
+package, GIS scripts, sorter helpers, and fixtures are refreshed separately as Kubernetes
+ConfigMaps and mounts; they are not baked into this dependency image.
 
 The build script performs these steps:
 
@@ -748,7 +769,7 @@ The build script performs these steps:
 For a build where you want to keep the emitted variables in the current shell, run:
 
 ```bash
-eval "$(TAG=20260611-k8s-run-launcher bash map/scripts/build_dagster_image_in_k8s.sh)"
+eval "$(TAG=20260622-sorted-set-pods-ps bash map/scripts/build_dagster_image_in_k8s.sh)"
 kubectl -n ihv-cenic get job "$MAP_DAGSTER_BUILD_JOB"
 ```
 
@@ -766,8 +787,13 @@ Known successful evidence:
 - `TAG=20260611-extractors` built and pushed as
   `build-ihv-map-dagster-20260611-extractors-231706`, then rolled out to the webserver and
   daemon.
-- `TAG=20260611-k8s-run-launcher` is present in the GitLab registry and is the live image in
-  [k8s/dagster.yaml](k8s/dagster.yaml) for the webserver, daemon, and Dagster run launcher.
+- `TAG=20260611-k8s-run-launcher` is present in the GitLab registry and was the first live image
+  in [k8s/dagster.yaml](k8s/dagster.yaml) for the webserver, daemon, and Dagster run launcher.
+- `TAG=20260622-sorted-set-pods-ps` built and pushed as
+  `build-ihv-map-dagster-20260622-sorted-set-pods-ps-201255`, then rolled out to the
+  webserver, daemon, and Dagster run launcher. The live webserver reports `/usr/bin/ps`, the
+  `k8s` executor for `standalone_sorted_media_metadata_report_job`, and
+  `MAP_SORTED_MEDIA_SET_POD_CONCURRENCY=12`.
 
 After the image exists, refresh the mounted ingestion code and fixtures, update
 [k8s/dagster.yaml](k8s/dagster.yaml) if the tag changed, then apply the service:
@@ -801,6 +827,27 @@ UI-launched runs execute as separate Kubernetes Jobs labeled `app=map-dagster-ru
 daemon at one replica; horizontal run isolation comes from the per-run Jobs, not daemon
 replicas.
 
+The sorted metadata report job also uses Dagster's Kubernetes step executor. The discover and
+merge steps run as normal step pods, while each dynamic `sorted_metadata_extract_set[...]` step
+handles exactly one sorted set path. The per-run cap defaults to `12` via
+`MAP_SORTED_MEDIA_SET_POD_CONCURRENCY`; lower it if the cluster is memory constrained or raise it
+when the namespace has enough spare CPU and memory.
+
+The `map-dagster-run-launcher` Role grants pod delete only for core `pods`, while keeping
+`pods/log` and `events` read-only. Dagster's Kubernetes step executor needs that pod delete
+permission to clean up failed step pods after parent run failures or admission errors.
+
+Dynamic step pods depend on shared Dagster local artifact storage because discovery outputs are
+loaded by later extraction pods. [k8s/dagster.yaml](k8s/dagster.yaml) sets
+`local_artifact_storage` to `/var/lib/map-ingestion/dagster-storage` on the
+`map-dagster-data-v5` PVC; do not move it back to the default `/dagster-home/storage` emptyDir
+path unless the job stops using dynamic cross-pod inputs.
+
+Live run `2f7ab523-8284-481c-a863-78c7ed7c42f1` verified the fan-out path: discovery found
+37 sorted media sets, the first extraction batch launched 12 simultaneous
+`sorted_metadata_extract_set[...]` jobs, and partial reports began writing under
+`/var/lib/map-ingestion/reports/sorted-media-metadata-set-parts/2f7ab523-8284-481c-a863-78c7ed7c42f1/`.
+
 The June 11, 2026 launcher smoke run `10ac2092-ddad-4b04-89e8-13d0151107de` completed as
 `job/dagster-run-10ac2092-ddad-4b04-89e8-13d0151107de` and wrote
 `/var/lib/map-ingestion/reports/k8s-run-launcher-smoke.json`.
@@ -811,9 +858,9 @@ The Dagster pods also mount the minimal `scripts` package because the ingestion 
 The webserver, daemon, and run pods store Dagster run/event/schedule metadata in `map-postgis`
 through `dagster-postgres`. Runtime dependencies now come from the packaged image and its
 `/opt/map-dagster-venv` virtual environment instead of being installed during pod startup. The
-webserver does not mount the report PVC, so the UI can come up independently of report-storage
-mount latency. Persistent map ingestion reports are written by run pods to the
-`map-dagster-data-v5` ReadWriteMany `rook-cephfs-pacific` PVC at `/var/lib/map-ingestion`.
+webserver, daemon, and run/step pods mount the `map-dagster-data-v5` ReadWriteMany
+`rook-cephfs-pacific` PVC at `/var/lib/map-ingestion` so reports and Dagster dynamic-step
+artifacts are available across pods.
 
 Earlier RWO block-backed claims could leave the daemon or webserver stranded behind stale RBD
 attachments after node or restart failures, and SQLite on shared storage could leave Dagster in

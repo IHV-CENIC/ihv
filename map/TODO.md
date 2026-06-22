@@ -1,3 +1,5 @@
+<!-- working-on: sorting: -->
+
 # Map Application TODO
 
 This checklist expands the product and implementation plan from [MAP.md](MAP.md). Estimates
@@ -6,75 +8,68 @@ infrastructure available.
 
 ## Priority Task
 
-- [x] SCHEMA.md - currently says "App-specific schema examples live here under `map/`, while
-      reusable parsing, sorting, GPS assignment, storage, and metadata extraction should stay
-      in shared repo modules when they are useful outside the map app" - instead of this, i
-      want to consolidate all parsing, sorting, classification, etc. under map/ and make it
-      modular/reusable from shared modules when appropriate; eventually the independent sorting
-      logic will be replaced by the enhanced workflow we are developing here.
-  - June 10, 2026: updated `SCHEMA.md`, `ASSET_SOURCES.md`, `README.md`, and the standalone
-    sorter README so `map.ingestion` is the canonical home for map-domain parsing, sorting,
-    classification, metadata extraction, GPS/GIS assignment, review routing, and catalog
-    registration. The independent sorter is now documented as a legacy bridge.
+- [x] sorting: most m3m/mini sets will have at least 1 image from takeoff and landing that
+      should be ignored for block assignment; these locations are often near H4/H2 or I; we
+      should ignore images with I, H2, or H4 coords in calculations if they account for <1% of
+      the set to avoid accidentally classifying sets as 'mixed'
+  - June 22, 2026: spatial assignment now excludes `I`, `H2`, and `H4` block hits from the
+    block decision when their combined count is strictly below 1% of valid GPS points, while
+    preserving those counts in `ignored_block_counts` for report review.
 
-- [x] finish implementing the ingestion pipeline in dagster in cluster
-  - [x] verify that the ingestion pipeline can run end-to-end in the cluster, including S3
-        scanning, metadata extraction, classification, review queue handling, S3 copy/tagging,
-        and catalog registration; this will involve deploying the Dagster assets for each step
-        of the pipeline, configuring them to run in the cluster environment with access to S3
-        and the PostGIS/pgSTAC services, and running test jobs that simulate the ingestion of
-        new datasets from unsorted uploads through to catalog registration; we should also
-        verify that the logging, review queue, and audit tracking are functioning correctly
-        during these test runs.
-    - June 13, 2026: verified the live `map-dagster-webserver` and `map-dagster-daemon` pods
-      are healthy and that today's scheduled sorted-metadata and unsorted review-table Dagster
-      run Jobs completed in the cluster.
-    - June 13, 2026: refreshed `map_unsorted_media_review_actions_job` in the live Dagster
-      webserver pod with `trigger_copy_tagging=true` and `execute_copy_tagging=false`; the
-      current report has 16 ready candidates, 174 skipped review rows, and zero approved copy
-      operations, so no S3 writes were attempted.
-    - June 13, 2026: added `map_ingestion_cluster_smoke_job`, a bounded non-destructive Dagster
-      job for cluster verification. It samples unsorted intake, writes a smoke review table,
-      registers one sorted set into a local smoke catalog, and runs review-actions in
-      copy/tagging dry-run mode.
-    - June 13, 2026: attempted to launch a live review-actions run through the K8s run
-      launcher; the run pod scheduled onto `prp-gpu-2.t2.ucsd.edu` but remained Pending before
-      container startup after volume attach, so the validation Job was deleted and the smoke
-      job still needs deployment plus a clean run-launcher execution.
-    - June 13, 2026: observed `map-stac-api` in `ImagePullBackOff` on a GHCR pull timeout. The
-      report-local Dagster smoke path does not require the STAC API pod, but full map-facing
-      STAC API validation remains blocked until the image pull recovers or the deployment uses
-      an image source that pulls reliably in the cluster.
-    - June 13, 2026: deployed the smoke job to the live Dagster code location by adding the
-      shared `GIS/scripts` ConfigMap mount required by current map-ingestion and sorter
-      imports. Launched `map_ingestion_cluster_smoke_job` through the K8s run launcher as
-      `dagster-run-f3495de7-f57a-46d1-9a8f-1add60c912cd`; the run completed successfully in
-      73s, sampled 25 unsorted I360 sets, wrote a 25-row review table, registered one sorted
-      dataset into the report-local smoke catalog, and executed zero copy/tagging operations
-      because no sampled rows were approved or ready.
-    - June 13, 2026: cleared the `map-stac-api` `ImagePullBackOff` by rescheduling the pod onto
-      `k8s-chase-ci-01.calit2.optiputer.net`; in-cluster `http://map-stac-api:8080/` returned
-      HTTP 200 with the IHV STAC catalog. Ran the documented live-catalog fixture registration
-      with `--store-kind live`; the fixture dataset `i360-20260107-h4-vid-022` is present in
-      `gis.map_catalog_datasets`, visible through pgSTAC/STAC API, and has audit rows in
-      `gis.map_catalog_audit`.
+- [/] sorting:
+  - [x] Cache by S3 ETag/size Store embedded GPS results under a stable cache path keyed by
+        bucket/key/etag/size. Sorted objects are mostly immutable, so the next run should reuse
+        prior extraction for unchanged files instead of downloading them again.
+  - [x] Cache whole per-set partial reports Keep a stable per-set cache keyed by a set
+        inventory signature: all keys + ETags + sizes. If a set is unchanged, reuse its
+        previous partial report and only rerun changed/new sets. Then the full report becomes
+        mostly a fast merge.
+  - [x] Use sidecar-first short-circuiting Many M3M sets have .MRK / .NAV / .OBS sidecars. If
+        sidecar GPS already gives dense per-image/capture coords, we should not download every
+        JPG/TIF just to rediscover similar GPS. We can mark embedded extraction as skipped
+        because sidecar evidence is authoritative.
+  - [x] Avoid duplicate extraction across M3M bands M3M captures often have many TIF bands for
+        the same capture point. We can group sibling files by capture timestamp/stem and
+        extract one representative, then attach the same coordinate evidence to the group where
+        valid.
+  - [x] Range-read image headers For JPG/TIF EXIF GPS, try downloading only the first few MB
+        via S3 range request and run ExifTool on that. Fall back to full download only if
+        needed. This would cut a lot of bandwidth for still images.
+  - [ ] Batch local ExifTool calls per set Download selected files, then run one ExifTool
+        process over many paths instead of one process per file. This helps CPU/process
+        overhead, though not network cost.
+  - June 22, 2026: sorted metadata runs now cache embedded GPS by S3 bucket/key/ETag/size,
+    cache unchanged per-set partial reports by inventory signature, skip redundant embedded
+    extraction when sidecar GPS is already available, reuse one M3M multispectral band
+    extraction across sibling bands, and range-read still-image headers before falling back to
+    full downloads. Batch ExifTool per set remains as the next optimization because it requires
+    widening the current per-object extraction contract.
+  - June 22, 2026: added pod delete RBAC to the map Dagster run-launcher Role so Kubernetes
+    step executor cleanup can remove failed or orphaned sorted metadata step pods.
+  - June 22, 2026: refreshed the live Dagster ConfigMaps, safe-restarted the webserver and
+    daemon, deleted the five orphaned step Jobs from failed run
+    `2f7ab523-8284-481c-a863-78c7ed7c42f1`, and launched cache-aware rerun
+    `9b5f06f9-5e6d-468c-9964-56f19eda60c5`.
 
-- [x] track all edits for all records in the catalog for auditability and debugging; a full
-      history of changes for each record in PostGIS, pgSTAC, dagster, and anything else that
-      modifies the catalog; use a timestamped changelog with created_at and updated_at fields;
-      consider using a library like SQLAlchemy-Continuum for automatic versioning in PostGIS if
-      this functionality isn't provided by an element currently in our stack; ensure that all
-      updates to dataset records, spatial assets, and STAC items are logged with the source of
-      the change and the previous state for traceability.
-  - [x] add a 'processed-date' field to the dataset schema if it doesn't already exist, and use
-        it to track when datasets are registered or updated in the catalog.
+- [x] update run images to include ps
+  - June 22, 2026: added `procps` to the packaged Dagster runtime image, wired `command -v ps`
+    startup checks into the webserver and daemon, and moved the live manifest to
+    `ihv-map-dagster:20260622-sorted-set-pods-ps`.
 
-- [x] Add the first unsorted S3 intake pass for `IHV_UPLOAD/_unsorted/` that extracts S3 and
-      filename metadata, classifies upload sets, and writes sorting/tagging candidates for the
-      canonical sorted structure.
-
-- [x] Extend unsorted intake extraction with ExifTool, ffmpeg, GDAL, Rasterio, and sidecar GPS
-      parsers before automated copy/tagging.
+- [x] verify that the ingestion pipeline can run end-to-end in the cluster, including S3
+      scanning, metadata extraction, classification, review queue handling, S3 copy/tagging,
+      and catalog registration; this will involve deploying the Dagster assets for each step of
+      the pipeline, configuring them to run in the cluster environment with access to S3 and
+      the PostGIS/pgSTAC services, and running test jobs that simulate the ingestion of new
+      datasets from unsorted uploads through to catalog registration; verify that the logging,
+      review queue, and audit tracking are functioning correctly during these test runs.
+  - June 21, 2026: refreshed the Dagster and sorter ConfigMaps from the checkout, reinstalled
+    `ihv-sort-unsorted-nightly`, restarted `map-dagster-webserver` and `map-dagster-daemon`,
+    and verified the live webserver imports the refreshed Dagster definitions. Post-rollout
+    `standalone_cluster_smoke_job` run `12b1bd5f-3ff0-4b22-bfd4-b0fbe704c95c` completed
+    successfully with 125 sampled unsorted sets, 6 ready review-table rows, 3 approved smoke
+    candidates, 9,242 approved copy operations capped to 10 dry-run operations, zero executed
+    operations, and zero failed operations.
 
 - [x] extraction and classification: map/EXTRACTION.md and map/CLASSIFICATION.md should
       document this pipeline; anything useful from the existing `scripts/ihv_sorter/` can be
@@ -90,6 +85,23 @@ infrastructure available.
       groups sorted files by set prefix, classifies each group, and reports ready vs
       review-needed sorted sets with path-metadata and classification finding categories. The
       Dagster preview surfaces those counts directly.
+    - June 22, 2026: sorted-media metadata reports now reuse the unsorted-intake GPS evidence
+      path for sidecar parsing, embedded GPS fallback, capture geometry, and GIS block
+      assignment, then flag `spatial_discrepancy` or `classification_discrepancy` findings when
+      extracted evidence disagrees with the current sorted folder classification.
+    - June 22, 2026: expanded the sorted-media run so embedded GPS extraction covers every
+      eligible image/video in every sorted set by default, keeps every emitted video GPS record
+      (`embedded_gps_sample_every=1`), and adds per-set `coordinate_summary` details for source
+      counts, GPS evidence files, geometry, and block-assignment evidence.
+    - June 22, 2026: split the standalone sorted-media metadata Dagster job into dynamic
+      Kubernetes step pods: one discover step, one `sorted_metadata_extract_set[...]` step per
+      sorted set, and one merge step. `MAP_SORTED_MEDIA_SET_POD_CONCURRENCY` defaults to 12 and
+      caps simultaneous set-extraction pods for a single run.
+    - June 22, 2026: moved Dagster local artifact storage onto the shared
+      `/var/lib/map-ingestion/dagster-storage` PVC path so the per-set Kubernetes step pods can
+      load dynamic discovery outputs. Live run `2f7ab523-8284-481c-a863-78c7ed7c42f1`
+      discovered 37 sorted media sets, launched 12 concurrent extraction pods, and began
+      writing per-set partial reports under the run-specific partial-report folder.
   - [x] when we're confident in the extraction and classification logic, run on the entire
         sorted dataset to generate a full metadata report for the current unsorted uploads; use
         this report to identify edge cases, validate classification rules, and prioritize

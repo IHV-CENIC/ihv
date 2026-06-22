@@ -1,6 +1,51 @@
 # Changelog
 
+## 2026-06-22
+
+- Added takeoff/landing GPS outlier suppression for combined `I`, `H2`, and `H4` block hits
+  below 1% of valid set coordinates so tiny launch/landing tails no longer force mixed-block
+  review.
+
+- Added sorted metadata speedups for repeated runs: ETag/size embedded-GPS cache files,
+  inventory-signature per-set report caching, sidecar-first embedded GPS skipping, M3M band
+  GPS reuse, and still-image S3 range reads before full downloads.
+
+- Added pod delete RBAC to the map Dagster run-launcher Role so Kubernetes step executor
+  cleanup can remove failed or orphaned step pods.
+
+- Refreshed the live Dagster ConfigMaps, safe-restarted the webserver and daemon, cleaned the
+  five orphaned step Jobs from sorted metadata run `2f7ab523-8284-481c-a863-78c7ed7c42f1`,
+  and launched cache-aware rerun `9b5f06f9-5e6d-468c-9964-56f19eda60c5`.
+
+- Split the standalone sorted-media metadata Dagster job into dynamic Kubernetes step pods so
+  each sorted set's metadata extraction runs in an individual pod before merging the standard
+  report output.
+
+- Added a configurable sorted metadata set-pod concurrency cap and set the cluster default to
+  12 simultaneous extraction pods per run.
+
+- Moved Dagster local artifact storage to the shared
+  `/var/lib/map-ingestion/dagster-storage` PVC path so dynamic step pods can read discovery
+  outputs across Kubernetes pods.
+
+- Added `procps` / `ps` to the packaged Dagster runtime image and moved the manifest to the
+  `20260622-sorted-set-pods-ps` tag.
+
+- Expanded sorted-media metadata runs to extract embedded GPS from every eligible image/video in
+  each sorted set, keep every emitted video GPS record, and include richer per-set coordinate
+  summaries.
+
+- Extended sorted-media metadata reports to reuse unsorted-intake GPS evidence parsing, spatial
+  assignment, and classification correlation so sorted folder assignments are flagged when they
+  disagree with extracted coordinates or metadata-derived classification.
+
 ## 2026-06-21
+
+- Deployed the refreshed sorter and Dagster code ConfigMaps to the cluster and restarted
+  Dagster webserver/daemon workloads.
+
+- Raised the bounded map cluster-smoke default so the live Dagster smoke job reaches ready
+  sorting candidates and verifies copy/tagging dry-run operations.
 
 - Removed the stale single-op Dagster run-config wrapper.
 

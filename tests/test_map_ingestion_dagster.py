@@ -163,15 +163,48 @@ def test_unsorted_review_asset_defaults_parse_gps_evidence() -> None:
     assert defaults["max_extractor_output_bytes"] == 64_000
 
 
-def test_sorted_metadata_run_config_keeps_extractor_outputs_opt_in() -> None:
-    """The sorted metadata job should not execute full extractors by default."""
+def test_sorted_metadata_run_config_parses_gps_evidence_without_extractors() -> None:
+    """The sorted metadata job should verify GPS evidence without full extractors."""
 
     run_config = sorted_media_metadata_run_config()
-    config = dagster_op_config(run_config, "standalone_sorted_media_metadata_report")
+    config = dagster_op_config(run_config, "sorted_metadata_extract_set")
 
+    assert config["max_sidecar_bytes"] == 4_000_000
+    assert config["parse_sidecar_content"] is True
+    assert config["block_kml_dir"] == "/var/lib/map-ingestion/gis/IHV-current.kmz"
+    assert config["parse_embedded_gps_content"] is True
+    assert config["max_embedded_gps_files_per_set"] == 0
+    assert config["max_embedded_gps_sets"] == 0
+    assert config["max_embedded_gps_media_bytes"] == 5_000_000_000
+    assert config["embedded_gps_sample_every"] == 1
+    assert config["skip_embedded_gps_when_sidecar_points"] is True
+    assert config["embedded_gps_cache_root"].endswith("/cache/embedded-gps")
+    assert config["set_report_cache_root"].endswith("/cache/sorted-set-reports")
+    assert config["partial_output_root"].endswith("sorted-media-metadata-set-parts")
     assert config["record_extractor_outputs"] is False
     assert config["extractor_local_root"] == ""
     assert config["max_extractor_output_bytes"] == 64_000
+
+
+def test_sorted_metadata_run_config_fans_out_set_extraction() -> None:
+    """The sorted metadata job should run one extraction step per discovered set."""
+
+    run_config = sorted_media_metadata_run_config()
+
+    assert run_config["execution"]["config"]["max_concurrent"] == 12
+    assert dagster_op_names(run_config) == {
+        "sorted_metadata_extract_set",
+        "sorted_metadata_merge_sets",
+        "sorted_metadata_set_paths",
+    }
+    for op_name in dagster_op_names(run_config):
+        config = dagster_op_config(run_config, op_name)
+        assert config["parse_sidecar_content"] is True
+        assert config["parse_embedded_gps_content"] is True
+        assert config["max_embedded_gps_files_per_set"] == 0
+        assert config["max_embedded_gps_sets"] == 0
+        assert config["embedded_gps_sample_every"] == 1
+        assert config["partial_output_root"].endswith("sorted-media-metadata-set-parts")
 
 
 def test_validation_reports_job_is_zero_config_ready() -> None:
@@ -190,7 +223,15 @@ def test_validation_reports_job_is_zero_config_ready() -> None:
     registration = dagster_op_config(run_config, "standalone_sorted_media_registration")
     review_table = dagster_op_config(run_config, "operator_review_table")
     assert sorted_metadata["output_path"].endswith("sorted-media-metadata-report-full.json")
-    assert sorted_metadata["parse_sidecar_content"] is False
+    assert sorted_metadata["parse_sidecar_content"] is True
+    assert sorted_metadata["parse_embedded_gps_content"] is True
+    assert sorted_metadata["block_kml_dir"] == "/var/lib/map-ingestion/gis/IHV-current.kmz"
+    assert sorted_metadata["max_embedded_gps_files_per_set"] == 0
+    assert sorted_metadata["max_embedded_gps_sets"] == 0
+    assert sorted_metadata["embedded_gps_sample_every"] == 1
+    assert sorted_metadata["skip_embedded_gps_when_sidecar_points"] is True
+    assert sorted_metadata["embedded_gps_cache_root"].endswith("/cache/embedded-gps")
+    assert sorted_metadata["set_report_cache_root"].endswith("/cache/sorted-set-reports")
     assert sorted_metadata["record_extractor_outputs"] is False
     assert sorted_metadata["extractor_local_root"] == ""
     assert unsorted["output_path"].endswith("unsorted-media-intake-full.json")
@@ -222,7 +263,7 @@ def test_cluster_smoke_job_is_bounded_and_non_destructive() -> None:
     registration = dagster_op_config(run_config, "standalone_sorted_media_registration")
     review_table = dagster_op_config(run_config, "operator_review_table")
     assert unsorted["output_path"].endswith("cluster-smoke-unsorted-intake.json")
-    assert unsorted["max_sets"] == 25
+    assert unsorted["max_sets"] == 125
     assert unsorted["parse_sidecar_content"] is True
     assert unsorted["parse_embedded_gps_content"] is False
     assert unsorted["record_extractor_outputs"] is False
@@ -244,6 +285,12 @@ def test_asset_payload_report_helpers_write_json(
     def fake_sorted_report(options):
         seen["sorted_uri"] = options.uri
         seen["sorted_record_extractors"] = options.record_extractor_outputs
+        seen["sorted_sample_every"] = options.embedded_gps_sample_every
+        seen["sorted_skip_sidecar_embedded"] = (
+            options.skip_embedded_gps_when_sidecar_points
+        )
+        seen["sorted_cache_root"] = options.embedded_gps_cache_root
+        seen["sorted_set_cache_root"] = options.set_report_cache_root
         return {"summary": {"file_count": 1}, "files": []}
 
     def fake_unsorted_report(options):
@@ -264,6 +311,10 @@ def test_asset_payload_report_helpers_write_json(
         {
             "s3_uri": "s3://ihv-cenic/IHV_UPLOAD/_sorted_data/BLOCKS/",
             "output_path": str(tmp_path / "sorted.json"),
+            "embedded_gps_sample_every": 1,
+            "skip_embedded_gps_when_sidecar_points": False,
+            "embedded_gps_cache_root": "/tmp/embedded-gps-cache",
+            "set_report_cache_root": "/tmp/sorted-set-report-cache",
             "record_extractor_outputs": True,
         }
     )
@@ -278,6 +329,10 @@ def test_asset_payload_report_helpers_write_json(
 
     assert seen == {
         "sorted_record_extractors": True,
+        "sorted_cache_root": "/tmp/embedded-gps-cache",
+        "sorted_sample_every": 1,
+        "sorted_set_cache_root": "/tmp/sorted-set-report-cache",
+        "sorted_skip_sidecar_embedded": False,
         "sorted_uri": "s3://ihv-cenic/IHV_UPLOAD/_sorted_data/BLOCKS/",
         "unsorted_local_root": "/mnt/ihv",
         "unsorted_max_sets": None,
@@ -301,8 +356,8 @@ def test_dagster_k8s_manifest_mounts_gis_helpers_for_cluster_imports() -> None:
     assert manifest.count("mountPath: /workspace/GIS/kmz") == 2
 
 
-def test_dagster_webserver_does_not_mount_report_pvc() -> None:
-    """The UI should not depend on report-storage PVC attach latency."""
+def test_dagster_runtime_pods_share_local_artifact_storage() -> None:
+    """Kubernetes step workers need shared Dagster artifacts for dynamic outputs."""
 
     documents = [
         document
@@ -344,18 +399,83 @@ def test_dagster_webserver_does_not_mount_report_pvc() -> None:
     instance_config = yaml.safe_load(instance["data"]["dagster.yaml"])
     launcher_config = instance_config["run_launcher"]["config"]
 
-    assert "dagster-data" not in webserver_mounts
-    assert "dagster-data" not in webserver_volumes
+    assert webserver_mounts["dagster-data"] == "/var/lib/map-ingestion"
+    assert (
+        webserver_volumes["dagster-data"]["persistentVolumeClaim"]["claimName"]
+        == "map-dagster-data-v5"
+    )
     assert daemon_mounts["dagster-data"] == "/var/lib/map-ingestion"
     assert (
         daemon_volumes["dagster-data"]["persistentVolumeClaim"]["claimName"]
         == "map-dagster-data-v5"
+    )
+    assert (
+        instance_config["local_artifact_storage"]["config"]["base_dir"]
+        == "/var/lib/map-ingestion/dagster-storage"
     )
     assert launcher_config["volume_mounts"][0]["name"] == "dagster-data"
     assert launcher_config["volume_mounts"][0]["mount_path"] == "/var/lib/map-ingestion"
     assert (
         launcher_config["volumes"][0]["persistent_volume_claim"]["claim_name"]
         == "map-dagster-data-v5"
+    )
+
+
+def test_dagster_runtime_image_includes_ps_and_sorted_set_pod_cap() -> None:
+    """The live Dagster image should support process inspection and capped set fan-out."""
+
+    manifest = Path("map/k8s/dagster.yaml").read_text(encoding="utf-8")
+    dockerfile = Path("map/k8s/Dockerfile.dagster").read_text(encoding="utf-8")
+    documents = [document for document in yaml.safe_load_all(manifest) if document]
+    instance = next(
+        item
+        for item in documents
+        if item.get("kind") == "ConfigMap"
+        and item["metadata"]["name"] == "map-dagster-instance"
+    )
+    instance_config = yaml.safe_load(instance["data"]["dagster.yaml"])
+    launcher_config = instance_config["run_launcher"]["config"]
+
+    assert "procps" in dockerfile
+    assert "ps -o pid= -p 1" in dockerfile
+    assert manifest.count("command -v ps >/dev/null") == 2
+    assert manifest.count("20260622-sorted-set-pods-ps") == 3
+    assert "MAP_SORTED_MEDIA_SET_POD_CONCURRENCY=12" in launcher_config["env_vars"]
+
+
+def test_dagster_step_executor_has_required_rbac() -> None:
+    """The Kubernetes step executor needs status reads and cleanup permissions."""
+
+    documents = [
+        document
+        for document in yaml.safe_load_all(Path("map/k8s/dagster.yaml").read_text())
+        if document
+    ]
+    role = next(
+        item
+        for item in documents
+        if item.get("kind") == "Role"
+        and item["metadata"]["name"] == "map-dagster-run-launcher"
+    )
+    rules = role["rules"]
+
+    assert any(
+        rule.get("apiGroups") == ["batch"]
+        and rule.get("resources") == ["jobs/status"]
+        and {"get", "list", "watch"}.issubset(set(rule.get("verbs") or []))
+        for rule in rules
+    )
+    assert any(
+        rule.get("apiGroups") == [""]
+        and rule.get("resources") == ["pods"]
+        and {"delete", "get", "list", "watch"}.issubset(set(rule.get("verbs") or []))
+        for rule in rules
+    )
+    assert any(
+        rule.get("apiGroups") == [""]
+        and rule.get("resources") == ["pods/log", "events"]
+        and {"get", "list", "watch"}.issubset(set(rule.get("verbs") or []))
+        for rule in rules
     )
 
 
