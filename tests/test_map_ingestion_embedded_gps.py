@@ -8,7 +8,9 @@ from pathlib import Path
 from ihv_sorter import gps_exiftool
 from map.ingestion.embedded_gps import (
     extract_local_embedded_gps_points,
+    extract_local_embedded_gps_points_batch,
     load_s3_embedded_gps_points,
+    load_s3_embedded_gps_points_batch,
     parse_exiftool_gps_output,
 )
 
@@ -113,6 +115,51 @@ def test_extract_local_embedded_gps_points_delegates_to_sorter_exiftool(
     }
 
 
+def test_extract_local_embedded_gps_points_batch_maps_points_by_source(
+    tmp_path: Path,
+) -> None:
+    """Batch ExifTool output should preserve per-file GPS points."""
+
+    image_path = tmp_path / "DJI_20260325150238_0001_D.JPG"
+    video_path = tmp_path / "DJI_20260325150240_0003_D.MP4"
+    image_path.write_text("placeholder", encoding="utf-8")
+    video_path.write_text("placeholder", encoding="utf-8")
+    seen_commands: list[list[str]] = []
+
+    def fake_runner(
+        command: list[str],
+        *,
+        check: bool,
+        capture_output: bool,
+        text: bool,
+    ) -> subprocess.CompletedProcess[str]:
+        seen_commands.append(command)
+        return subprocess.CompletedProcess(
+            command,
+            0,
+            stdout=(
+                "SourceFile,GPSLatitude,GPSLongitude\n"
+                f"{image_path},38.5001,-122.4001\n"
+                f"{video_path},38.5002,-122.4002\n"
+                f"{video_path},38.5003,-122.4003\n"
+            ),
+            stderr="",
+        )
+
+    points = extract_local_embedded_gps_points_batch(
+        [image_path, video_path],
+        exiftool_cmd="exiftool",
+        sample_every=2,
+        max_points=2,
+        runner=fake_runner,
+    )
+
+    assert len(seen_commands) == 1
+    assert "-ee" in seen_commands[0]
+    assert points[str(image_path)] == [(-122.4001, 38.5001)]
+    assert points[str(video_path)] == [(-122.4002, 38.5002)]
+
+
 def test_load_s3_embedded_gps_points_passes_sample_density(
     monkeypatch,
 ) -> None:
@@ -148,6 +195,52 @@ def test_load_s3_embedded_gps_points_passes_sample_density(
     assert seen["sample_every"] == 1
     assert seen["max_points"] == 90
     assert seen["local_path_suffix"] == ".mp4"
+
+
+def test_load_s3_embedded_gps_points_batch_batches_local_exiftool(
+    monkeypatch,
+) -> None:
+    """Batched S3 extraction should download many files but batch local parsing."""
+
+    keys = [
+        "IHV_UPLOAD/_sorted_data/BLOCKS/H4/DJI_001/image.JPG",
+        "IHV_UPLOAD/_sorted_data/BLOCKS/H4/DJI_001/video.MP4",
+    ]
+    commands: list[list[str]] = []
+    batch_sizes: list[int] = []
+
+    def fake_run(command, *, check, capture_output, text):
+        commands.append(command)
+        return subprocess.CompletedProcess(command, 0, stdout="", stderr="")
+
+    def fake_batch(local_paths, *, sample_every, max_points):
+        batch_sizes.append(len(local_paths))
+        return {
+            str(local_path): [(-122.4001 - index / 10000, 38.5001 + index / 10000)]
+            for index, local_path in enumerate(local_paths)
+        }
+
+    monkeypatch.setattr("map.ingestion.embedded_gps.subprocess.run", fake_run)
+    monkeypatch.setattr(
+        "map.ingestion.embedded_gps.extract_local_embedded_gps_points_batch",
+        fake_batch,
+    )
+
+    points = load_s3_embedded_gps_points_batch(
+        "ihv-cenic",
+        keys,
+        "https://s3-west.nrp-nautilus.io",
+        90,
+        sample_every=1,
+    )
+
+    assert sorted(points) == keys
+    assert all(points[key] for key in keys)
+    assert [command[1] for command in commands] == ["--endpoint-url", "--endpoint-url"]
+    assert commands[0][3:5] == ["s3api", "get-object"]
+    assert commands[1][3:5] == ["s3", "cp"]
+    assert commands[1][5] == f"s3://ihv-cenic/{keys[1]}"
+    assert batch_sizes == [1, 1]
 
 
 def test_load_s3_embedded_gps_points_uses_image_header_range(

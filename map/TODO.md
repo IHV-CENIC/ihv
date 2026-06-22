@@ -1,5 +1,3 @@
-<!-- working-on: sorting: -->
-
 # Map Application TODO
 
 This checklist expands the product and implementation plan from [MAP.md](MAP.md). Estimates
@@ -16,7 +14,7 @@ infrastructure available.
     block decision when their combined count is strictly below 1% of valid GPS points, while
     preserving those counts in `ignored_block_counts` for report review.
 
-- [/] sorting:
+- [x] sorting:
   - [x] Cache by S3 ETag/size Store embedded GPS results under a stable cache path keyed by
         bucket/key/etag/size. Sorted objects are mostly immutable, so the next run should reuse
         prior extraction for unchanged files instead of downloading them again.
@@ -35,21 +33,28 @@ infrastructure available.
   - [x] Range-read image headers For JPG/TIF EXIF GPS, try downloading only the first few MB
         via S3 range request and run ExifTool on that. Fall back to full download only if
         needed. This would cut a lot of bandwidth for still images.
-  - [ ] Batch local ExifTool calls per set Download selected files, then run one ExifTool
+  - [x] Batch local ExifTool calls per set Download selected files, then run one ExifTool
         process over many paths instead of one process per file. This helps CPU/process
         overhead, though not network cost.
   - June 22, 2026: sorted metadata runs now cache embedded GPS by S3 bucket/key/ETag/size,
     cache unchanged per-set partial reports by inventory signature, skip redundant embedded
     extraction when sidecar GPS is already available, reuse one M3M multispectral band
     extraction across sibling bands, and range-read still-image headers before falling back to
-    full downloads. Batch ExifTool per set remains as the next optimization because it requires
-    widening the current per-object extraction contract.
+    full downloads.
   - June 22, 2026: added pod delete RBAC to the map Dagster run-launcher Role so Kubernetes
     step executor cleanup can remove failed or orphaned sorted metadata step pods.
   - June 22, 2026: refreshed the live Dagster ConfigMaps, safe-restarted the webserver and
     daemon, deleted the five orphaned step Jobs from failed run
     `2f7ab523-8284-481c-a863-78c7ed7c42f1`, and launched cache-aware rerun
     `9b5f06f9-5e6d-468c-9964-56f19eda60c5`.
+  - June 22, 2026: rerun `9b5f06f9-5e6d-468c-9964-56f19eda60c5` exposed transient
+    `NodeNotReady` evictions on two extraction step pods, so sorted metadata step Jobs now
+    get a bounded Kubernetes backoff limit before Dagster fails the step.
+  - June 22, 2026: sorted embedded GPS extraction now batches local ExifTool parsing per set
+    after S3 range/full downloads, and retry-enabled rerun
+    `bc216507-bd36-4426-a10c-55f01d001059` completed successfully.
+  - Placeholder scan after closeout found documentation references and an unrelated
+    `dashboard/DASHBOARD.md` TODO heading, with no sorted metadata code placeholders to clear.
 
 - [x] update run images to include ps
   - June 22, 2026: added `procps` to the packaged Dagster runtime image, wired `command -v ps`

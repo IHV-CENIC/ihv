@@ -17,6 +17,13 @@
   five orphaned step Jobs from sorted metadata run `2f7ab523-8284-481c-a863-78c7ed7c42f1`,
   and launched cache-aware rerun `9b5f06f9-5e6d-468c-9964-56f19eda60c5`.
 
+- Added a bounded Kubernetes step Job backoff default for sorted metadata extraction pods so
+  transient `NodeNotReady` evictions can retry before failing the whole Dagster run.
+
+- Batched sorted embedded-GPS ExifTool parsing per set after S3 range/full downloads and
+  verified retry-enabled sorted metadata run `bc216507-bd36-4426-a10c-55f01d001059`
+  completed successfully.
+
 - Split the standalone sorted-media metadata Dagster job into dynamic Kubernetes step pods so
   each sorted set's metadata extraction runs in an individual pod before merging the standard
   report output.

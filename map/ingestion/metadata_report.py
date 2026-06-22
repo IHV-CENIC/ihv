@@ -12,9 +12,11 @@ from typing import Any, Iterable, Mapping, Sequence
 
 from map.ingestion.embedded_gps import (
     VIDEO_EXTENSIONS,
+    EmbeddedGpsBatchLoader,
     EmbeddedGpsLoader,
     embedded_gps_summary as build_embedded_gps_summary,
     load_s3_embedded_gps_points,
+    load_s3_embedded_gps_points_batch,
     media_supports_embedded_gps,
 )
 from map.ingestion.extractor_outputs import (
@@ -122,6 +124,7 @@ class _SetMetadataOptions:
     skip_embedded_gps_when_sidecar_points: bool
     embedded_gps_cache_root: str | None
     embedded_gps_loader: EmbeddedGpsLoader
+    embedded_gps_batch_loader: EmbeddedGpsBatchLoader | None
 
 
 def build_sorted_media_metadata_report(
@@ -130,6 +133,7 @@ def build_sorted_media_metadata_report(
     object_lister: ObjectLister | None = None,
     sidecar_loader: SidecarLoader | None = None,
     embedded_gps_loader: EmbeddedGpsLoader | None = None,
+    embedded_gps_batch_loader: EmbeddedGpsBatchLoader | None = None,
     block_polygons: BlockPolygons | None = None,
     extractor_runner: ExtractorRunner | None = None,
     rasterio_reader: RasterioReader | None = None,
@@ -161,6 +165,7 @@ def build_sorted_media_metadata_report(
         objects,
         sidecar_loader=sidecar_loader,
         embedded_gps_loader=embedded_gps_loader,
+        embedded_gps_batch_loader=embedded_gps_batch_loader,
         block_polygons=block_polygons,
         extractor_runner=extractor_runner,
         rasterio_reader=rasterio_reader,
@@ -200,6 +205,7 @@ def build_sorted_media_metadata_report_for_set(
     object_lister: ObjectLister | None = None,
     sidecar_loader: SidecarLoader | None = None,
     embedded_gps_loader: EmbeddedGpsLoader | None = None,
+    embedded_gps_batch_loader: EmbeddedGpsBatchLoader | None = None,
     block_polygons: BlockPolygons | None = None,
     extractor_runner: ExtractorRunner | None = None,
     rasterio_reader: RasterioReader | None = None,
@@ -235,6 +241,7 @@ def build_sorted_media_metadata_report_for_set(
         objects,
         sidecar_loader=sidecar_loader,
         embedded_gps_loader=embedded_gps_loader,
+        embedded_gps_batch_loader=embedded_gps_batch_loader,
         block_polygons=block_polygons,
         extractor_runner=extractor_runner,
         rasterio_reader=rasterio_reader,
@@ -388,23 +395,23 @@ def merge_sorted_media_metadata_reports(
 
     config = options or MetadataReportOptions()
     bucket, sorted_prefix = _sorted_media_source(config)
-    files = sorted(
-        [
+    files = _unique_records_by_string_key(
+        (
             dict(file_record)
             for report in reports
             for file_record in report.get("files", [])
             if isinstance(file_record, Mapping)
-        ],
-        key=lambda item: str(item.get("key") or ""),
+        ),
+        "key",
     )
-    set_records = sorted(
-        [
+    set_records = _unique_records_by_string_key(
+        (
             dict(set_record)
             for report in reports
             for set_record in dict(report.get("set_validation") or {}).get("sets", [])
             if isinstance(set_record, Mapping)
-        ],
-        key=lambda item: str(item.get("relative_set_path") or ""),
+        ),
+        "relative_set_path",
     )
     set_validation = _merged_set_validation(set_records)
     return _metadata_report_payload(
@@ -416,6 +423,27 @@ def merge_sorted_media_metadata_reports(
     )
 
 
+def _unique_records_by_string_key(
+    records: Iterable[Mapping[str, Any]],
+    key_name: str,
+) -> list[dict[str, Any]]:
+    """Return records de-duplicated by a stable string key."""
+
+    by_key: dict[str, dict[str, Any]] = {}
+    missing_key: list[dict[str, Any]] = []
+    for record in records:
+        item = dict(record)
+        key = str(item.get(key_name) or "")
+        if not key:
+            missing_key.append(item)
+            continue
+        by_key.setdefault(key, item)
+    return (
+        sorted(by_key.values(), key=lambda item: str(item.get(key_name) or ""))
+        + missing_key
+    )
+
+
 def _build_sorted_media_metadata_report_from_objects(
     config: MetadataReportOptions,
     bucket: str,
@@ -424,6 +452,7 @@ def _build_sorted_media_metadata_report_from_objects(
     *,
     sidecar_loader: SidecarLoader | None,
     embedded_gps_loader: EmbeddedGpsLoader | None,
+    embedded_gps_batch_loader: EmbeddedGpsBatchLoader | None,
     block_polygons: BlockPolygons | None,
     extractor_runner: ExtractorRunner | None,
     rasterio_reader: RasterioReader | None,
@@ -470,6 +499,12 @@ def _build_sorted_media_metadata_report_from_objects(
             embedded_gps_cache_root=config.embedded_gps_cache_root,
             embedded_gps_loader=embedded_gps_loader
             or _sorted_embedded_gps_loader(config.embedded_gps_sample_every),
+            embedded_gps_batch_loader=(
+                embedded_gps_batch_loader
+                or _sorted_embedded_gps_batch_loader(config.embedded_gps_sample_every)
+            )
+            if embedded_gps_loader is None
+            else None,
         ),
     )
     set_validation = build_sorted_set_validation(
@@ -773,6 +808,7 @@ def _set_metadata_by_parent(
                 sample_every=options.embedded_gps_sample_every,
                 cache_root=options.embedded_gps_cache_root,
                 embedded_gps_loader=options.embedded_gps_loader,
+                embedded_gps_batch_loader=options.embedded_gps_batch_loader,
             )
             if attempted > 0:
                 embedded_sets_used += 1
@@ -895,6 +931,7 @@ def _add_sorted_embedded_gps_metadata(
     sample_every: int,
     cache_root: str | None,
     embedded_gps_loader: EmbeddedGpsLoader,
+    embedded_gps_batch_loader: EmbeddedGpsBatchLoader | None,
 ) -> int:
     """Attach embedded GPS metadata to every eligible sorted media record."""
 
@@ -906,8 +943,24 @@ def _add_sorted_embedded_gps_metadata(
     ]
     if max_files > 0:
         eligible = eligible[:max_files]
+    pending_batch: list[tuple[dict[str, Any], list[dict[str, Any]]]] = []
     for _reuse_key, group in group_items_by_key(eligible, _embedded_gps_reuse_key):
         representative = group[0]
+        skip_metadata = _skipped_sorted_embedded_gps_metadata(
+            representative,
+            max_media_bytes=max_media_bytes,
+            sample_every=sample_every,
+        )
+        if skip_metadata is not None:
+            _attach_sorted_embedded_gps_metadata(group, skip_metadata)
+            continue
+        cached = _cached_sorted_embedded_gps_metadata(cache_root, bucket, representative)
+        if cached is not None:
+            _attach_sorted_embedded_gps_metadata(group, {**cached, "cache_status": "hit"})
+            continue
+        if embedded_gps_batch_loader is not None:
+            pending_batch.append((representative, group))
+            continue
         metadata = _extract_sorted_embedded_gps_metadata(
             bucket,
             representative,
@@ -918,14 +971,42 @@ def _add_sorted_embedded_gps_metadata(
             cache_root=cache_root,
             embedded_gps_loader=embedded_gps_loader,
         )
-        representative["embedded_gps_metadata"] = metadata
-        for item in group[1:]:
-            item["embedded_gps_metadata"] = {
-                **metadata,
-                "reuse_reason": "reused embedded GPS extraction from same M3M capture",
-                "reused_from_key": representative["key"],
-            }
+        _attach_sorted_embedded_gps_metadata(group, metadata)
+    if pending_batch and embedded_gps_batch_loader is not None:
+        points_by_key = embedded_gps_batch_loader(
+            bucket,
+            [str(representative["key"]) for representative, _group in pending_batch],
+            endpoint_url,
+            max_points,
+        )
+        for representative, group in pending_batch:
+            key = str(representative["key"])
+            metadata = _sorted_embedded_gps_metadata_from_points(
+                representative,
+                points_by_key.get(key, []),
+                sample_every=sample_every,
+            )
+            _write_sorted_embedded_gps_cache(cache_root, bucket, representative, metadata)
+            if cache_root:
+                metadata = {**metadata, "cache_status": "miss"}
+            _attach_sorted_embedded_gps_metadata(group, metadata)
     return len(eligible)
+
+
+def _attach_sorted_embedded_gps_metadata(
+    group: Sequence[dict[str, Any]],
+    metadata: Mapping[str, Any],
+) -> None:
+    """Attach representative embedded GPS metadata to a reuse group."""
+
+    representative = group[0]
+    representative["embedded_gps_metadata"] = dict(metadata)
+    for item in group[1:]:
+        item["embedded_gps_metadata"] = {
+            **metadata,
+            "reuse_reason": "reused embedded GPS extraction from same M3M capture",
+            "reused_from_key": representative["key"],
+        }
 
 
 def _extract_sorted_embedded_gps_metadata(
@@ -941,22 +1022,13 @@ def _extract_sorted_embedded_gps_metadata(
 ) -> dict[str, Any]:
     """Extract or skip embedded GPS metadata for one sorted media record."""
 
-    extension = str(item.get("extension") or "")
-    is_video = extension.lower() in VIDEO_EXTENSIONS
-    size = int(item.get("size") or 0)
-    if max_media_bytes > 0 and size > max_media_bytes:
-        return {
-            **build_embedded_gps_summary(
-                [],
-                parsed=False,
-                reason=(
-                    "skipped embedded GPS extraction because media size exceeds "
-                    "max_embedded_gps_media_bytes"
-                ),
-            ),
-            "media_type": "video" if is_video else "image",
-            "sample_every": sample_every if is_video else 1,
-        }
+    skipped = _skipped_sorted_embedded_gps_metadata(
+        item,
+        max_media_bytes=max_media_bytes,
+        sample_every=sample_every,
+    )
+    if skipped is not None:
+        return skipped
     cached = _cached_sorted_embedded_gps_metadata(cache_root, bucket, item)
     if cached is not None:
         return {**cached, "cache_status": "hit"}
@@ -966,17 +1038,71 @@ def _extract_sorted_embedded_gps_metadata(
         endpoint_url,
         max_points,
     )
+    metadata = _sorted_embedded_gps_metadata_from_points(
+        item,
+        points,
+        sample_every=sample_every,
+    )
+    _write_sorted_embedded_gps_cache(cache_root, bucket, item, metadata)
+    return {**metadata, "cache_status": "miss"} if cache_root else metadata
+
+
+def _skipped_sorted_embedded_gps_metadata(
+    item: Mapping[str, Any],
+    *,
+    max_media_bytes: int,
+    sample_every: int,
+) -> dict[str, Any] | None:
+    """Return skip metadata when a media record is too large for extraction."""
+
+    size = int(item.get("size") or 0)
+    if max_media_bytes <= 0 or size <= max_media_bytes:
+        return None
+    return {
+        **build_embedded_gps_summary(
+            [],
+            parsed=False,
+            reason=(
+                "skipped embedded GPS extraction because media size exceeds "
+                "max_embedded_gps_media_bytes"
+            ),
+        ),
+        **_sorted_embedded_gps_media_metadata(item, sample_every=sample_every),
+    }
+
+
+def _sorted_embedded_gps_metadata_from_points(
+    item: Mapping[str, Any],
+    points: Sequence[tuple[float, float]],
+    *,
+    sample_every: int,
+) -> dict[str, Any]:
+    """Build embedded GPS metadata for extracted points from one media item."""
+
     metadata = {
         **build_embedded_gps_summary(
             points,
             parsed=True,
             reason=None if points else "no embedded GPS points extracted",
         ),
+        **_sorted_embedded_gps_media_metadata(item, sample_every=sample_every),
+    }
+    return metadata
+
+
+def _sorted_embedded_gps_media_metadata(
+    item: Mapping[str, Any],
+    *,
+    sample_every: int,
+) -> dict[str, Any]:
+    """Return media-type fields for embedded GPS metadata."""
+
+    extension = str(item.get("extension") or "")
+    is_video = extension.lower() in VIDEO_EXTENSIONS
+    return {
         "media_type": "video" if is_video else "image",
         "sample_every": sample_every if is_video else 1,
     }
-    _write_sorted_embedded_gps_cache(cache_root, bucket, item, metadata)
-    return {**metadata, "cache_status": "miss"} if cache_root else metadata
 
 
 def _cached_sorted_embedded_gps_metadata(
@@ -1063,6 +1189,26 @@ def _sorted_embedded_gps_loader(sample_every: int) -> EmbeddedGpsLoader:
         return load_s3_embedded_gps_points(
             bucket,
             key,
+            endpoint_url,
+            max_points,
+            sample_every=sample_every,
+        )
+
+    return load_points
+
+
+def _sorted_embedded_gps_batch_loader(sample_every: int) -> EmbeddedGpsBatchLoader:
+    """Return a sorted-run batch loader for one set's selected media files."""
+
+    def load_points(
+        bucket: str,
+        keys: Sequence[str],
+        endpoint_url: str | None,
+        max_points: int,
+    ) -> dict[str, list[tuple[float, float]]]:
+        return load_s3_embedded_gps_points_batch(
+            bucket,
+            keys,
             endpoint_url,
             max_points,
             sample_every=sample_every,

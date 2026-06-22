@@ -158,6 +158,12 @@ def sorted_media_metadata_set_pod_concurrency() -> int:
     return int_env("MAP_SORTED_MEDIA_SET_POD_CONCURRENCY", 12)
 
 
+def sorted_media_metadata_step_backoff_limit() -> int:
+    """Return Kubernetes Job retry attempts for each sorted metadata step pod."""
+
+    return int_env("MAP_SORTED_MEDIA_STEP_BACKOFF_LIMIT", 2)
+
+
 def sorted_media_registration_defaults() -> dict[str, Any]:
     """Return default config for sorted-media registration in Dagster.
 

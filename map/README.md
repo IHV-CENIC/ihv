@@ -715,7 +715,9 @@ sets skip embedded GPS downloads by default; set
 `MAP_SORTED_MEDIA_EXTRACT_EMBEDDED_GPS_WITH_SIDECARS=true` or pass
 `--extract-embedded-gps-with-sidecars` for an exhaustive embedded pass. M3M multispectral
 sibling bands reuse one embedded GPS extraction per capture, and still-image extraction tries a
-bounded S3 header range before falling back to a full object download.
+bounded S3 header range before falling back to a full object download. Within each sorted set,
+the selected local range/full downloads are parsed through batched ExifTool calls instead of
+one ExifTool process per media file.
 
 The Dagster UI can launch `standalone_sorted_media_metadata_report_job` without pasting a
 run-config YAML block; the job ships with defaults for every config field, and the run page
@@ -832,6 +834,8 @@ merge steps run as normal step pods, while each dynamic `sorted_metadata_extract
 handles exactly one sorted set path. The per-run cap defaults to `12` via
 `MAP_SORTED_MEDIA_SET_POD_CONCURRENCY`; lower it if the cluster is memory constrained or raise it
 when the namespace has enough spare CPU and memory.
+Each step Job also gets `MAP_SORTED_MEDIA_STEP_BACKOFF_LIMIT=2` by default so transient node
+loss or eviction can recreate that set's pod before Dagster marks the step failed.
 
 The `map-dagster-run-launcher` Role grants pod delete only for core `pods`, while keeping
 `pods/log` and `events` read-only. Dagster's Kubernetes step executor needs that pod delete

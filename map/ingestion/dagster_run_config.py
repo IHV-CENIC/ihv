@@ -15,6 +15,7 @@ from map.ingestion.dagster_config import (
     MAP_VALIDATION_REPORTS_DEFAULTS,
     SORTED_MEDIA_METADATA_REPORT_DEFAULTS,
     UNSORTED_MEDIA_REVIEW_TABLE_DEFAULTS,
+    sorted_media_metadata_step_backoff_limit,
     sorted_media_metadata_set_pod_concurrency,
 )
 from map.ingestion.dagster_env import bool_env
@@ -92,6 +93,11 @@ def sorted_media_metadata_run_config() -> dict[str, Any]:
     run_config["execution"] = {
         "config": {
             "max_concurrent": sorted_media_metadata_set_pod_concurrency(),
+            "step_k8s_config": {
+                "job_spec_config": {
+                    "backoff_limit": sorted_media_metadata_step_backoff_limit(),
+                },
+            },
         },
     }
     return run_config

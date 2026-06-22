@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import subprocess
 from pathlib import Path
+from typing import Sequence
 
 import pytest
 from map.ingestion.cli import main as ingestion_main
@@ -414,6 +415,57 @@ def test_build_sorted_media_metadata_report_processes_all_embedded_media() -> No
     assert video_file["point_count"] == 1
 
 
+def test_build_sorted_media_metadata_report_batches_default_embedded_loader() -> None:
+    """Default sorted extraction should batch selected media for one set."""
+
+    sorted_prefix = "IHV_UPLOAD/_sorted_data/BLOCKS"
+    keys = [
+        f"{sorted_prefix}/H4/2026-03-25/mini/images/DJI_20260325150238_0001_D.JPG",
+        f"{sorted_prefix}/H4/2026-03-25/mini/images/DJI_20260325150239_0002_D.JPG",
+    ]
+    seen_batches: list[list[str]] = []
+
+    def fake_lister(
+        bucket: str,
+        prefix: str,
+        endpoint_url: str | None,
+    ) -> list[dict[str, object]]:
+        return [
+            {"Key": key, "Size": 30, "ETag": f'"etag-{index}"'}
+            for index, key in enumerate(keys)
+        ]
+
+    def fake_batch_loader(
+        bucket: str,
+        batch_keys: Sequence[str],
+        endpoint_url: str | None,
+        max_points: int,
+    ) -> dict[str, list[tuple[float, float]]]:
+        seen_batches.append(list(batch_keys))
+        return {
+            key: [(-122.4001 - index / 10000, 38.5001 + index / 10000)]
+            for index, key in enumerate(batch_keys)
+        }
+
+    report = build_sorted_media_metadata_report(
+        MetadataReportOptions(
+            parse_embedded_gps_content=True,
+            max_embedded_gps_files_per_set=0,
+            max_embedded_gps_sets=0,
+        ),
+        object_lister=fake_lister,
+        embedded_gps_batch_loader=fake_batch_loader,
+        block_polygons=h4_block_polygons(),
+    )
+
+    files = {item["key"]: item for item in report["files"]}
+    extracted = report["set_validation"]["sets"][0]["extracted_metadata"]
+    assert seen_batches == [keys]
+    assert files[keys[0]]["embedded_gps_metadata"]["point_count"] == 1
+    assert files[keys[1]]["embedded_gps_metadata"]["point_count"] == 1
+    assert extracted["embedded_gps_summary"]["parsed_media_file_count"] == 2
+
+
 def test_build_sorted_media_metadata_report_reuses_m3m_band_embedded_gps() -> None:
     """M3M multispectral sibling bands should share one embedded GPS extraction."""
 
@@ -636,6 +688,59 @@ def test_sorted_media_metadata_report_supports_per_set_split_and_merge() -> None
     assert [
         item["relative_set_path"] for item in merged["set_validation"]["sets"]
     ] == set_paths
+
+
+def test_merge_sorted_media_metadata_reports_deduplicates_overlapping_partials() -> None:
+    """Overlapping split reports should publish unique files and set rows."""
+
+    sorted_prefix = "IHV_UPLOAD/_sorted_data/BLOCKS"
+    file_key = f"{sorted_prefix}/H4/2026-01-07/m3m/images/DJI_0001.JPG"
+    set_path = "H4/2026-01-07/m3m/images"
+    partial_report = {
+        "files": [
+            {
+                "key": file_key,
+                "extension": ".jpg",
+                "role": "media",
+                "media_kind": "image",
+                "size": 10,
+            }
+        ],
+        "set_validation": {
+            "sets": [
+                {
+                    "relative_set_path": set_path,
+                    "status": "needs_review",
+                    "findings": [
+                        {
+                            "category": "spatial_discrepancy",
+                            "priority": "medium",
+                            "message": (
+                                "sorted path block H4 differs from "
+                                "GPS-suggested block H5"
+                            ),
+                        }
+                    ],
+                }
+            ]
+        },
+    }
+
+    merged = merge_sorted_media_metadata_reports(
+        [partial_report, partial_report],
+        MetadataReportOptions(),
+    )
+
+    assert merged["summary"]["file_count"] == 1
+    assert merged["summary"]["set_validation"]["set_count"] == 1
+    assert merged["summary"]["set_validation"]["review_needed_set_count"] == 1
+    assert merged["summary"]["set_validation"]["by_finding_category"] == {
+        "spatial_discrepancy": 1
+    }
+    assert [item["key"] for item in merged["files"]] == [file_key]
+    assert [
+        item["relative_set_path"] for item in merged["set_validation"]["sets"]
+    ] == [set_path]
 
 
 def test_build_sorted_media_metadata_report_records_extractor_outputs(

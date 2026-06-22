@@ -190,8 +190,13 @@ def test_sorted_metadata_run_config_fans_out_set_extraction() -> None:
     """The sorted metadata job should run one extraction step per discovered set."""
 
     run_config = sorted_media_metadata_run_config()
+    execution_config = run_config["execution"]["config"]
 
-    assert run_config["execution"]["config"]["max_concurrent"] == 12
+    assert execution_config["max_concurrent"] == 12
+    assert (
+        execution_config["step_k8s_config"]["job_spec_config"]["backoff_limit"]
+        == 2
+    )
     assert dagster_op_names(run_config) == {
         "sorted_metadata_extract_set",
         "sorted_metadata_merge_sets",
@@ -441,6 +446,7 @@ def test_dagster_runtime_image_includes_ps_and_sorted_set_pod_cap() -> None:
     assert manifest.count("command -v ps >/dev/null") == 2
     assert manifest.count("20260622-sorted-set-pods-ps") == 3
     assert "MAP_SORTED_MEDIA_SET_POD_CONCURRENCY=12" in launcher_config["env_vars"]
+    assert "MAP_SORTED_MEDIA_STEP_BACKOFF_LIMIT=2" in launcher_config["env_vars"]
 
 
 def test_dagster_step_executor_has_required_rbac() -> None:
