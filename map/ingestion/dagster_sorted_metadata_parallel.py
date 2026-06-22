@@ -31,6 +31,9 @@ from map.ingestion.metadata_report import (
     discover_sorted_media_metadata_sets,
     merge_sorted_media_metadata_reports,
 )
+from map.ingestion.sorted_media_tag_mismatches import (
+    write_sorted_media_tag_mismatch_reports,
+)
 
 try:
     from dagster_k8s import k8s_job_executor  # type: ignore[import-not-found]
@@ -94,11 +97,22 @@ def sorted_metadata_merge_sets(context, partial_report_paths: list[str]) -> Any:
         sorted_metadata_options(config),
     )
     output_path, report = write_configured_report(config, "output_path", report)
+    tag_mismatch_paths = write_sorted_media_tag_mismatch_reports(
+        report,
+        output_path.with_name("sorted-media-tag-mismatches"),
+    )
+    tag_mismatch_report = report.get("set_validation") or {}
     summary = dict(report.get("summary") or {})
     materialization_metadata = {
         "output_path": MetadataValue.path(str(output_path)),
         "partial_report_count": MetadataValue.int(len(partial_reports)),
         "summary": MetadataValue.json(summary),
+        "tag_mismatch_json_path": MetadataValue.path(str(tag_mismatch_paths["json"])),
+        "tag_mismatch_csv_path": MetadataValue.path(str(tag_mismatch_paths["csv"])),
+        "tag_mismatch_markdown_path": MetadataValue.path(str(tag_mismatch_paths["md"])),
+        "tag_mismatch_count": MetadataValue.int(
+            int(tag_mismatch_report.get("review_needed_set_count") or 0)
+        ),
         "preview": MetadataValue.md(sorted_media_metadata_preview(report)),
     }
     yield AssetMaterialization(

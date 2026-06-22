@@ -2,6 +2,11 @@
 
 ## 2026-06-22
 
+- Hardened the macOS S3 LaunchAgent so the Finder-visible `/Volumes/ihv-s3`
+  mount is kept alive after clean rclone exits, stale FUSE mounts are not
+  layered over, and Finder gets a nonzero virtual disk size for the object-store
+  mount.
+
 - Added takeoff/landing GPS outlier suppression for combined `I`, `H2`, and `H4` block hits
   below 1% of valid set coordinates so tiny launch/landing tails no longer force mixed-block
   review.
@@ -23,6 +28,13 @@
 - Batched sorted embedded-GPS ExifTool parsing per set after S3 range/full downloads and
   verified retry-enabled sorted metadata run `bc216507-bd36-4426-a10c-55f01d001059`
   completed successfully.
+
+- Added sorted-media tag-mismatch JSON/CSV/Markdown artifact generation to the sorted metadata
+  merge step so `sorted-media-tag-mismatches.*` refreshes with each successful report, including
+  per-block GPS coordinate counts and percentages for flagged sorted-folder mismatches.
+
+- Fixed sorted metadata set-pod extraction so per-set recursive S3 listings are filtered back
+  to each exact parent prefix, preventing ancestor folders from reprocessing child-folder files.
 
 - Split the standalone sorted-media metadata Dagster job into dynamic Kubernetes step pods so
   each sorted set's metadata extraction runs in an individual pod before merging the standard

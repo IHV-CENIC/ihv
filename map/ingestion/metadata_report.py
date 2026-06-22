@@ -225,6 +225,11 @@ def build_sorted_media_metadata_report_for_set(
         object_lister=object_lister,
         list_prefix=list_prefix,
     )
+    objects = [
+        item
+        for item in objects
+        if metadata_relative_parent(item.relative_path) == relative_parent
+    ]
     cached_report = _cached_sorted_set_metadata_report(
         config,
         bucket,

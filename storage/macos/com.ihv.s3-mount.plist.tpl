@@ -28,17 +28,11 @@
         <string>@@SCRIPTS_DIR@@/run-s3-mount.sh</string>
     </array>
 
-    <!-- Start on login and restart after crashes or network-return events. -->
+    <!-- Start on login and keep the Finder mount present after rclone exits. -->
     <key>RunAtLoad</key>
     <true/>
     <key>KeepAlive</key>
-    <dict>
-        <!-- Restart on unexpected exit and when the network comes back after sleep or roaming. -->
-        <key>SuccessfulExit</key>
-        <false/>
-        <key>NetworkState</key>
-        <true/>
-    </dict>
+    <true/>
 
     <!-- Throttle rapid restart loops (e.g. macFUSE not yet available). -->
     <key>ThrottleInterval</key>

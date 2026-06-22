@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import csv
 import json
 import subprocess
 from pathlib import Path
@@ -17,6 +18,10 @@ from map.ingestion.metadata_report import (
     discover_sorted_media_metadata_sets,
     load_s3_text_object,
     merge_sorted_media_metadata_reports,
+)
+from map.ingestion.sorted_media_tag_mismatches import (
+    build_sorted_media_tag_mismatch_report,
+    write_sorted_media_tag_mismatch_reports,
 )
 from tests.map_ingestion_unsorted_report_support import h4_block_polygons
 
@@ -218,6 +223,111 @@ def test_build_sorted_media_metadata_report_flags_spatial_block_discrepancy() ->
             "priority": "high",
         }
     ]
+
+
+def test_sorted_media_tag_mismatch_reports_flatten_findings(tmp_path: Path) -> None:
+    """Sorted mismatch artifacts should mirror needs-review set findings."""
+
+    metadata_report = {
+        "source": {
+            "uri": "s3://ihv-cenic/IHV_UPLOAD/_sorted_data/BLOCKS/",
+        },
+        "summary": {
+            "set_validation": {
+                "ready_set_count": 1,
+                "review_needed_set_count": 1,
+            }
+        },
+        "set_validation": {
+            "sets": [
+                {
+                    "relative_set_path": "H5/2026-03-25/m3m/DJI_001",
+                    "asset_class": "drone_multispectral",
+                    "modality": "multispectral",
+                    "classification_confidence": "high",
+                    "path_metadata": {
+                        "block_id": "H5",
+                        "capture_date": "2026-03-25",
+                        "source": "m3m",
+                        "set_name": "DJI_001",
+                    },
+                    "extracted_metadata": {
+                        "classification": {
+                            "asset_class": "drone_multispectral",
+                            "modality": "multispectral",
+                        },
+                        "spatial_assignment": {
+                            "block_id": "H4",
+                            "block_counts": {"H4": 7, "H5": 3},
+                            "point_count": 10,
+                            "suggested_block_id": "H4",
+                            "assignment_confidence": "high",
+                            "unmatched_point_count": 0,
+                        },
+                    },
+                    "findings": [
+                        {
+                            "category": "spatial_discrepancy",
+                            "priority": "high",
+                            "message": (
+                                "sorted path block H5 does not match "
+                                "GPS-assigned block H4"
+                            ),
+                        }
+                    ],
+                }
+            ]
+        },
+    }
+
+    report = build_sorted_media_tag_mismatch_report(metadata_report)
+    paths = write_sorted_media_tag_mismatch_reports(
+        metadata_report,
+        tmp_path / "sorted-media-tag-mismatches",
+    )
+
+    assert report["flagged_count"] == 1
+    assert report["ready_set_count"] == 1
+    assert report["review_needed_set_count"] == 1
+    assert report["rows"][0] == {
+        "relative_set_path": "H5/2026-03-25/m3m/DJI_001",
+        "path_block": "H5",
+        "capture_date": "2026-03-25",
+        "source": "m3m",
+        "set_name": "DJI_001",
+        "asset_class": "drone_multispectral",
+        "modality": "multispectral",
+        "classification_confidence": "high",
+        "metadata_asset_class": "drone_multispectral",
+        "metadata_modality": "multispectral",
+        "gps_block": "H4",
+        "gps_suggested_block": "H4",
+        "gps_assignment_confidence": "high",
+        "gps_point_count": 10,
+        "gps_unmatched_point_count": 0,
+        "gps_unmatched_percent": 0.0,
+        "path_block_point_count": 3,
+        "path_block_percent": 30.0,
+        "gps_block_point_count": 7,
+        "gps_block_percent": 70.0,
+        "gps_suggested_block_point_count": 7,
+        "gps_suggested_block_percent": 70.0,
+        "gps_block_percentages": "H4: 7/10 (70.0%); H5: 3/10 (30.0%)",
+        "finding_category": "spatial_discrepancy",
+        "priority": "high",
+        "message": "sorted path block H5 does not match GPS-assigned block H4",
+    }
+    assert json.loads(paths["json"].read_text(encoding="utf-8")) == report
+    with paths["csv"].open(encoding="utf-8", newline="") as handle:
+        csv_rows = list(csv.DictReader(handle))
+    assert csv_rows[0]["gps_point_count"] == "10"
+    assert csv_rows[0]["path_block_percent"] == "30.0"
+    assert csv_rows[0]["gps_suggested_block_percent"] == "70.0"
+    markdown = paths["md"].read_text(encoding="utf-8")
+    assert "Flagged sets: 1" in markdown
+    assert "H5/2026-03-25/m3m/DJI_001" in markdown
+    assert "30.0%" in markdown
+    assert "H4: 7/10 (70.0%)" in markdown
 
 
 def test_build_sorted_media_metadata_report_uses_embedded_gps_fallback() -> None:
@@ -688,6 +798,44 @@ def test_sorted_media_metadata_report_supports_per_set_split_and_merge() -> None
     assert [
         item["relative_set_path"] for item in merged["set_validation"]["sets"]
     ] == set_paths
+
+
+def test_sorted_media_metadata_report_for_set_filters_recursive_child_prefixes() -> None:
+    """A set pod should not reprocess files owned by child set prefixes."""
+
+    sorted_prefix = "IHV_UPLOAD/_sorted_data/BLOCKS"
+    direct_key = f"{sorted_prefix}/Cd/2025-12-17/m3m/DJI_0001.JPG"
+    child_key = f"{sorted_prefix}/Cd/2025-12-17/m3m/images/DJI_0002.JPG"
+
+    def fake_lister(
+        bucket: str,
+        prefix: str,
+        endpoint_url: str | None,
+    ) -> list[dict[str, object]]:
+        return [
+            {"Key": key, "Size": index + 10, "ETag": f'"etag-{index}"'}
+            for index, key in enumerate([direct_key, child_key])
+            if key.startswith(prefix)
+        ]
+
+    parent_report = build_sorted_media_metadata_report_for_set(
+        "Cd/2025-12-17/m3m",
+        MetadataReportOptions(),
+        object_lister=fake_lister,
+    )
+    child_report = build_sorted_media_metadata_report_for_set(
+        "Cd/2025-12-17/m3m/images",
+        MetadataReportOptions(),
+        object_lister=fake_lister,
+    )
+    merged = merge_sorted_media_metadata_reports(
+        [parent_report, child_report],
+        MetadataReportOptions(),
+    )
+
+    assert [item["key"] for item in parent_report["files"]] == [direct_key]
+    assert [item["key"] for item in child_report["files"]] == [child_key]
+    assert [item["key"] for item in merged["files"]] == [direct_key, child_key]
 
 
 def test_merge_sorted_media_metadata_reports_deduplicates_overlapping_partials() -> None:

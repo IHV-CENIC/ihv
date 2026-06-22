@@ -50,6 +50,7 @@ fi
 S3_BUCKET="${S3_BUCKET:-ihv-s3}"
 S3_ENDPOINT_URL="${S3_ENDPOINT_URL:-https://s3-west.nrp-nautilus.io}"
 MOUNT_POINT="${IHV_MOUNT_POINT:-$(default_s3_mount_point "${S3_BUCKET}")}"
+RCLONE_VFS_DISK_SPACE_TOTAL_SIZE="${RCLONE_VFS_DISK_SPACE_TOTAL_SIZE:-1P}"
 USER_NAME="$(id -un)"
 GROUP_NAME="$(id -gn)"
 MACOS_MOUNT_FLAGS=()
@@ -94,6 +95,10 @@ if mount | grep -qF " ${MOUNT_POINT} "; then
         sudo umount -f "${MOUNT_POINT}" 2>/dev/null || true
     fi
     sleep 2
+    if mount | grep -qF " ${MOUNT_POINT} "; then
+        echo "ERROR: Stale mount is still present at ${MOUNT_POINT}; refusing to layer another rclone mount over it." >&2
+        exit 1
+    fi
 fi
 
 echo "Mounting s3://${S3_BUCKET} → ${MOUNT_POINT}" >&2
@@ -105,15 +110,27 @@ export RCLONE_S3_PROVIDER="Ceph"
 export RCLONE_S3_ENV_AUTH="true"
 export RCLONE_S3_ENDPOINT="${S3_ENDPOINT_URL}"
 
-# Replace the shell with rclone so launchd tracks the real mount process exit status directly.
-exec rclone mount \
+set +e
+rclone mount \
     ":s3:${S3_BUCKET}" \
     "${MOUNT_POINT}" \
     --volname "${S3_BUCKET}" \
     --vfs-cache-mode writes \
     --vfs-cache-max-size 2G \
+    --vfs-disk-space-total-size "${RCLONE_VFS_DISK_SPACE_TOTAL_SIZE}" \
     --vfs-write-back 5s \
     --dir-cache-time 5m \
     --no-checksum \
     "${MACOS_MOUNT_FLAGS[@]}" \
     --log-level INFO
+status=$?
+set -e
+
+if mount | grep -qF " ${MOUNT_POINT} "; then
+    echo "Cleaning up mount entry after rclone exit at ${MOUNT_POINT}" >&2
+    if ! umount -f "${MOUNT_POINT}" 2>/dev/null; then
+        sudo umount -f "${MOUNT_POINT}" 2>/dev/null || true
+    fi
+fi
+
+exit "${status}"

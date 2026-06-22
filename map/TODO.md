@@ -98,6 +98,13 @@ infrastructure available.
       eligible image/video in every sorted set by default, keeps every emitted video GPS record
       (`embedded_gps_sample_every=1`), and adds per-set `coordinate_summary` details for source
       counts, GPS evidence files, geometry, and block-assignment evidence.
+    - June 22, 2026: sorted metadata merges now regenerate `sorted-media-tag-mismatches.json`,
+      `.csv`, and `.md` from the merged `set_validation` findings so those artifacts stay in
+      sync with the corrected full report and include actual per-block GPS coordinate counts
+      and percentages for each flagged sorted-folder mismatch.
+    - June 22, 2026: per-set pod extraction now filters recursive S3 listing results to each
+      exact set parent so ancestor folders no longer reprocess child-folder files in duplicate
+      pods.
     - June 22, 2026: split the standalone sorted-media metadata Dagster job into dynamic
       Kubernetes step pods: one discover step, one `sorted_metadata_extract_set[...]` step per
       sorted set, and one merge step. `MAP_SORTED_MEDIA_SET_POD_CONCURRENCY` defaults to 12 and
