@@ -18,6 +18,18 @@ from map.ingestion.unsorted_intake import DEFAULT_SORTED_PREFIX, DEFAULT_UNSORTE
 DEFAULT_UNSORTED_REVIEW_MAX_SIDECAR_BYTES = 4_000_000
 DEFAULT_UNSORTED_REVIEW_MAX_EMBEDDED_GPS_MEDIA_BYTES = 5_000_000_000
 DEFAULT_CLUSTER_BOUNDARY_SOURCE = "/var/lib/map-ingestion/gis/IHV-current.kmz"
+DEFAULT_DAGSTER_S3_ARTIFACT_ROOT = "s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion"
+
+
+def dagster_artifact_root_default(*parts: str) -> str:
+    """Return the default S3-backed root for intermediate Dagster artifacts."""
+
+    root = os.environ.get(
+        "MAP_DAGSTER_ARTIFACT_ROOT",
+        os.environ.get("MAP_DAGSTER_S3_ARTIFACT_ROOT", DEFAULT_DAGSTER_S3_ARTIFACT_ROOT),
+    )
+    clean_parts = [part.strip("/") for part in parts if part.strip("/")]
+    return "/".join([root.rstrip("/"), *clean_parts])
 
 
 def unsorted_media_intake_defaults() -> dict[str, Any]:
@@ -79,16 +91,16 @@ def unsorted_media_intake_defaults() -> dict[str, Any]:
             "MAP_UNSORTED_EMBEDDED_GPS_CACHE_ROOT",
             os.environ.get(
                 "MAP_SORTED_MEDIA_EMBEDDED_GPS_CACHE_ROOT",
-                "/var/lib/map-ingestion/cache/embedded-gps",
+                dagster_artifact_root_default("cache", "embedded-gps"),
             ),
         ),
         "set_report_cache_root": os.environ.get(
             "MAP_UNSORTED_SET_REPORT_CACHE_ROOT",
-            "/var/lib/map-ingestion/cache/unsorted-set-reports",
+            dagster_artifact_root_default("cache", "unsorted-set-reports"),
         ),
         "partial_output_root": os.environ.get(
             "MAP_UNSORTED_INTAKE_PARTIAL_OUTPUT_ROOT",
-            "/var/lib/map-ingestion/reports/unsorted-media-intake-set-parts",
+            dagster_artifact_root_default("reports", "unsorted-media-intake-set-parts"),
         ),
         "record_extractor_outputs": bool_env(
             "MAP_UNSORTED_RECORD_EXTRACTOR_OUTPUTS",
@@ -158,15 +170,15 @@ def sorted_media_metadata_defaults() -> dict[str, Any]:
         ),
         "embedded_gps_cache_root": os.environ.get(
             "MAP_SORTED_MEDIA_EMBEDDED_GPS_CACHE_ROOT",
-            "/var/lib/map-ingestion/cache/embedded-gps",
+            dagster_artifact_root_default("cache", "embedded-gps"),
         ),
         "set_report_cache_root": os.environ.get(
             "MAP_SORTED_MEDIA_SET_REPORT_CACHE_ROOT",
-            "/var/lib/map-ingestion/cache/sorted-set-reports",
+            dagster_artifact_root_default("cache", "sorted-set-reports"),
         ),
         "partial_output_root": os.environ.get(
             "MAP_SORTED_MEDIA_METADATA_PARTIAL_OUTPUT_ROOT",
-            "/var/lib/map-ingestion/reports/sorted-media-metadata-set-parts",
+            dagster_artifact_root_default("reports", "sorted-media-metadata-set-parts"),
         ),
         "record_extractor_outputs": bool_env(
             "MAP_SORTED_MEDIA_RECORD_EXTRACTOR_OUTPUTS",

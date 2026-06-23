@@ -2,6 +2,30 @@
 
 ## 2026-06-23
 
+- Added a dry-run-first local sorted-folder alignment planner plus a generated shell move
+  script that runs from a local `_sorted_data/BLOCKS` folder and maps paths from
+  `folder_structure.txt` to the S3 sorted-prefix correction report before nightly upload.
+
+- Added Windows storage mount helpers for drive-letter access to `s3://ihv-cenic` and the
+  CephFS WebDAV endpoint, plus operator setup docs for rclone and WinFsp.
+
+- Added a report-level sorted-media split-candidate detector that identifies contiguous
+  multi-block GPS sections, surfaces a `split_candidate` validation category, and includes
+  proposed split blocks/sections in `sorted-media-tag-mismatches.*`.
+
+- Wired approved sorted-media split-candidate rows into the mismatch correction executor with
+  machine-readable split plans, per-block media copies, duplicated sidecars, destination
+  verification, and source cleanup that preserves files assigned to the original block.
+
+- Added catalog-only I360 adjacent-segment grouping for unsorted intake reports so ready
+  captures from the same camera folder, date, and block keep their original sorting candidates
+  while registration receives shared catalog group IDs when timestamps and GPS handoff points
+  are close.
+
+- Moved Dagster unsorted/sorted per-set partial reports, embedded GPS caches, and per-set
+  report caches to an S3 artifact root by default after an in-cluster benchmark showed 1,000
+  small JSON writes were about 4x faster on S3 than the current reports PVC.
+
 - Added DJI altitude extraction to unsorted and sorted metadata runs, using sidecar altitude
   from SRT/MRK/GPX/CSV when available and embedded ExifTool altitude otherwise, and exposed
   `average_altitude_m` in the unsorted review table.

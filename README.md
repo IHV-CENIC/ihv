@@ -18,7 +18,7 @@ The main workstreams are:
 - `dashboard/` - Thingsboard exports, variable inventories, a generated device/block mapping
   artifact for block-aware dashboards, plus InfluxDB API notes and dashboard planning documents
 - `mcp/` - MCP/Qdrant services, retrieval indexers, Kubernetes manifests, and runbooks
-- `storage/` - S3, CephFS, WebDAV, and macOS backup/mount resources
+- `storage/` - S3, CephFS, WebDAV, and macOS/Windows backup and mount resources
 - `scripts/` - shared operational helpers, including the unsorted-media sorter
 - `splat/` - Gaussian splatting pipeline configs, jobs, scripts, and docs
 - `notebooks/` - shared JupyterHub configuration and notebook setup notes

@@ -10,6 +10,7 @@ storage/
   k8s/        — Kubernetes manifests (PVCs, WebDAV server, CronJobs, helper pods)
   scripts/    — Shell/Python helpers for S3 and CephFS operations
   macos/      — macOS LaunchAgent files and the one-time install script
+  windows/    — Windows PowerShell drive-letter mount helpers
 ```
 
 ## Historical migration docs
@@ -155,6 +156,43 @@ intentionally backing up a different source. The script does not delete S3 objec
 `DELETE_REMOVED=1` is set, and it skips transient hidden temp files that end in `.~*` plus
 local sync metadata files matching `.sync_*.db*` and macOS AppleDouble sidecars matching `._*`.
 
+### Align local sorted folders before upload
+
+If `_sorted_data/BLOCKS` was reorganized directly in S3, align the local machine's copy before
+the nightly upload so old local paths are not uploaded again as duplicates. Copy the generated
+move script to the machine that owns the local files, then run it from inside that machine's
+local `BLOCKS/` folder:
+
+```bash
+cd /path/to/IHV-UPLOAD/_sorted_data/BLOCKS
+bash /path/to/align_local_sorted_to_s3_moves.sh
+```
+
+The shell script is a dry run by default. Apply the moves with:
+
+```bash
+DRY_RUN=0 bash /path/to/align_local_sorted_to_s3_moves.sh
+```
+
+The generated script contains one concrete `move_path` call per file from
+`folder_structure.txt` that still lived under a sorted prefix moved by the successful S3
+correction report. It removes byte-identical duplicate sources, logs conflicts to
+`local-sorted-move-conflicts.txt`, and exits nonzero if any conflicts remain.
+
+To regenerate the shell script after a new `folder_structure.txt` snapshot or a new sorted
+correction report:
+
+```bash
+python3 storage/scripts/align_local_sorted_to_s3.py \
+  --folder-structure folder_structure.txt \
+  --sync-report /Users/josephording/mnt/map-dagster-reports/sorted-media-mismatch-apply-report-20260623T032046Z.json \
+  --emit-shell-script storage/scripts/align_local_sorted_to_s3_moves.sh \
+  --plan-csv storage/scripts/align_local_sorted_to_s3_moves.csv
+```
+
+The Python planner can also still be run directly from a `BLOCKS/` folder against the current
+S3 inventory when a fresh report is not available.
+
 ### Manual S3 → CephFS trigger
 
 ```bash
@@ -275,3 +313,30 @@ Prerequisites:
 - `awscli` (`brew install awscli`)
 - `macFUSE` (`brew install --cask macfuse`; may require reboot)
 - CephFS WebDAV server deployed (`storage/k8s/cephfs-webdav.yaml`)
+
+---
+
+## Windows drive-letter mounts (`storage/windows/`)
+
+Windows machines can mount the same storage targets as drive letters with PowerShell,
+`rclone`, and WinFsp. See [windows/README.md](windows/README.md) for the full setup.
+
+```powershell
+winget install Rclone.Rclone
+winget install WinFsp.WinFsp
+
+$env:AWS_ACCESS_KEY_ID = "..."
+$env:AWS_SECRET_ACCESS_KEY = "..."
+$env:S3_ENDPOINT_URL = "https://s3-west.nrp-nautilus.io"
+.\storage\windows\mount_s3_bucket.ps1 -DriveLetter S:
+
+$env:WEBDAV_URL = "https://cephfs-ihv-cenic.nrp-nautilus.io"
+$env:WEBDAV_USER = "..."
+$env:WEBDAV_PASS = "..."
+.\storage\windows\mount_cephfs_pvc.ps1 -DriveLetter Z:
+```
+
+`mount_s3_bucket.ps1` defaults to mounting `s3://ihv-cenic` at `S:`. The CephFS script mounts
+the WebDAV endpoint for the `ihv-data-cephfs` PVC at `Z:` and labels the drive `ihv-cephfs`.
+Both scripts run foreground `rclone mount` processes; leave the PowerShell window open while
+the drive is mounted.

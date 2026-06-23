@@ -3,8 +3,6 @@
 from __future__ import annotations
 
 import hashlib
-import json
-from pathlib import Path
 import re
 from typing import Any
 
@@ -26,7 +24,13 @@ from map.ingestion.dagster_operator_schemas import (
     UNSORTED_REVIEW_TABLE_PARALLEL_DEFAULTS,
 )
 from map.ingestion.dagster_previews import unsorted_media_intake_preview
-from map.ingestion.dagster_report_writers import write_configured_report, write_json_report
+from map.ingestion.dagster_report_writers import (
+    ArtifactLocation,
+    join_artifact_uri,
+    read_json_reports,
+    write_configured_report,
+    write_json_report,
+)
 from map.ingestion.dagster_review_table_payloads import unsorted_review_table_artifacts
 from map.ingestion.dagster_run_config import unsorted_media_review_table_run_config
 from map.ingestion.unsorted_intake import (
@@ -88,10 +92,7 @@ def unsorted_intake_merge_sets(context, partial_report_paths: list[str]) -> Any:
     """Merge per-set intake reports and write the review-table artifacts."""
 
     config = _unsorted_review_config(context.op_config)
-    partial_reports = [
-        json.loads(Path(path).read_text(encoding="utf-8"))
-        for path in sorted(partial_report_paths)
-    ]
+    partial_reports = read_json_reports(sorted(partial_report_paths))
     report = merge_unsorted_media_intake_reports(
         partial_reports,
         unsorted_intake_options(config),
@@ -161,11 +162,14 @@ def _partial_report_path(
     config: dict[str, Any],
     run_id: str,
     relative_set_path: str,
-) -> Path:
-    """Return the report-PVC path for one per-set partial report."""
+) -> ArtifactLocation:
+    """Return the artifact path for one per-set partial report."""
 
-    root = Path(str(config["partial_output_root"]))
-    return root / run_id / f"{_mapping_key(relative_set_path)}.json"
+    return join_artifact_uri(
+        str(config["partial_output_root"]),
+        run_id,
+        f"{_mapping_key(relative_set_path)}.json",
+    )
 
 
 def _mapping_key(relative_set_path: str) -> str:

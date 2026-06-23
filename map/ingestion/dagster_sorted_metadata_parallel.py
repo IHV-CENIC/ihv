@@ -3,8 +3,6 @@
 from __future__ import annotations
 
 import hashlib
-import json
-from pathlib import Path
 import re
 from typing import Any
 
@@ -24,7 +22,13 @@ from map.ingestion.dagster_asset_payloads import sorted_metadata_options
 from map.ingestion.dagster_config import SORTED_MEDIA_METADATA_REPORT_DEFAULTS
 from map.ingestion.dagster_operator_schemas import SORTED_MEDIA_METADATA_CONFIG_SCHEMA
 from map.ingestion.dagster_previews import sorted_media_metadata_preview
-from map.ingestion.dagster_report_writers import write_configured_report, write_json_report
+from map.ingestion.dagster_report_writers import (
+    ArtifactLocation,
+    join_artifact_uri,
+    read_json_reports,
+    write_configured_report,
+    write_json_report,
+)
 from map.ingestion.dagster_run_config import sorted_media_metadata_run_config
 from map.ingestion.metadata_report import (
     build_sorted_media_metadata_report_for_set,
@@ -88,10 +92,7 @@ def sorted_metadata_merge_sets(context, partial_report_paths: list[str]) -> Any:
     """Merge per-set partial reports and write the standard sorted metadata report."""
 
     config = _sorted_metadata_config(context.op_config)
-    partial_reports = [
-        json.loads(Path(path).read_text(encoding="utf-8"))
-        for path in sorted(partial_report_paths)
-    ]
+    partial_reports = read_json_reports(sorted(partial_report_paths))
     report = merge_sorted_media_metadata_reports(
         partial_reports,
         sorted_metadata_options(config),
@@ -146,11 +147,14 @@ def _partial_report_path(
     config: dict[str, Any],
     run_id: str,
     relative_set_path: str,
-) -> Path:
-    """Return the report-PVC path for one per-set partial report."""
+) -> ArtifactLocation:
+    """Return the artifact path for one per-set partial report."""
 
-    root = Path(str(config["partial_output_root"]))
-    return root / run_id / f"{_mapping_key(relative_set_path)}.json"
+    return join_artifact_uri(
+        str(config["partial_output_root"]),
+        run_id,
+        f"{_mapping_key(relative_set_path)}.json",
+    )
 
 
 def _mapping_key(relative_set_path: str) -> str:

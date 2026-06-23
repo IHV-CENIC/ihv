@@ -28,6 +28,13 @@ from map.ingestion.extractor_outputs import (
     extraction_requirements,
     extractor_output_summary,
 )
+from map.ingestion.dagster_report_writers import (
+    ArtifactLocation,
+    is_s3_uri,
+    join_artifact_uri,
+    read_json_report,
+    write_json_report,
+)
 from map.ingestion.metadata_report_files import (
     MEDIA_EXTENSIONS,
     SIDECAR_EXTENSIONS,
@@ -51,6 +58,7 @@ from map.ingestion.s3_scanner import (
     parse_s3_uri,
 )
 from map.ingestion.s3_inventory import _aws_cli_base, _is_scannable_object, list_s3_objects
+from map.ingestion.split_candidates import build_split_candidate
 from map.ingestion.spatial_assignment import assign_points_to_block
 from map.ingestion.spatial_geometry import (
     build_capture_geometry,
@@ -282,9 +290,11 @@ def _cached_sorted_set_metadata_report(
     )
     if cache_path is None:
         return None
+    if not is_s3_uri(cache_path) and not Path(cache_path).exists():
+        return None
     try:
-        payload = json.loads(cache_path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
+        payload = read_json_report(cache_path)
+    except (OSError, RuntimeError, json.JSONDecodeError):
         return None
     report = payload.get("report")
     return dict(report) if isinstance(report, Mapping) else None
@@ -309,21 +319,22 @@ def _write_sorted_set_metadata_report_cache(
     )
     if cache_path is None:
         return
-    write_json(
-        cache_path,
-        {
-            "report": dict(report),
-            "signature": _sorted_set_report_signature_payload(
-                config,
-                bucket,
-                sorted_prefix,
-                relative_parent,
-                objects,
-            ),
-        },
-        create_parents=True,
-        sort_keys=True,
-    )
+    try:
+        write_json_report(
+            cache_path,
+            {
+                "report": dict(report),
+                "signature": _sorted_set_report_signature_payload(
+                    config,
+                    bucket,
+                    sorted_prefix,
+                    relative_parent,
+                    objects,
+                ),
+            },
+        )
+    except (OSError, RuntimeError):
+        return
 
 
 def _sorted_set_report_cache_path(
@@ -332,7 +343,7 @@ def _sorted_set_report_cache_path(
     sorted_prefix: str,
     relative_parent: str,
     objects: Sequence[SortedMediaObject],
-) -> Path | None:
+) -> ArtifactLocation | None:
     """Return the per-set report cache path for the current inventory signature."""
 
     if not config.set_report_cache_root:
@@ -347,7 +358,7 @@ def _sorted_set_report_cache_path(
     digest = hashlib.sha256(
         json.dumps(signature, sort_keys=True).encode("utf-8")
     ).hexdigest()
-    return Path(config.set_report_cache_root) / f"{digest}.json"
+    return join_artifact_uri(config.set_report_cache_root, f"{digest}.json")
 
 
 def _sorted_set_report_signature_payload(
@@ -866,6 +877,11 @@ def _sorted_set_extracted_metadata(
         block_polygons,
         boundary_source,
     )
+    split_candidate = build_split_candidate(
+        files,
+        block_polygons=block_polygons,
+        spatial_assignment=spatial_assignment,
+    )
     capture_geometry = build_capture_geometry(sidecar_points, embedded_points)
     sidecar_summary = sidecar_gps_summary(files)
     embedded_summary = embedded_gps_summary(files)
@@ -907,6 +923,8 @@ def _sorted_set_extracted_metadata(
         metadata["altitude_summary"] = altitude
     if spatial_assignment is not None:
         metadata["spatial_assignment"] = spatial_assignment
+    if split_candidate is not None:
+        metadata["split_candidate"] = split_candidate
     if capture_geometry is not None:
         set_id = "-".join(
             part
@@ -1134,9 +1152,11 @@ def _cached_sorted_embedded_gps_metadata(
     if not cache_root:
         return None
     cache_path = _sorted_embedded_gps_cache_path(cache_root, bucket, item)
+    if not is_s3_uri(cache_path) and not Path(cache_path).exists():
+        return None
     try:
-        payload = json.loads(cache_path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
+        payload = read_json_report(cache_path)
+    except (OSError, RuntimeError, json.JSONDecodeError):
         return None
     metadata = payload.get("embedded_gps_metadata")
     return dict(metadata) if isinstance(metadata, Mapping) else None
@@ -1161,14 +1181,17 @@ def _write_sorted_embedded_gps_cache(
         "schema_version": 2,
         "size": item.get("size"),
     }
-    write_json(cache_path, payload, create_parents=True, sort_keys=True)
+    try:
+        write_json_report(cache_path, payload)
+    except (OSError, RuntimeError):
+        return
 
 
 def _sorted_embedded_gps_cache_path(
     cache_root: str,
     bucket: str,
     item: Mapping[str, Any],
-) -> Path:
+) -> ArtifactLocation:
     """Return the stable per-object embedded GPS cache file path."""
 
     key = "\0".join(
@@ -1181,7 +1204,7 @@ def _sorted_embedded_gps_cache_path(
         )
     )
     digest = hashlib.sha256(key.encode("utf-8")).hexdigest()
-    return Path(cache_root) / f"{digest}.json"
+    return join_artifact_uri(cache_root, f"{digest}.json")
 
 
 def _embedded_gps_reuse_key(item: Mapping[str, Any]) -> str:

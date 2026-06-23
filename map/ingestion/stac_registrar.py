@@ -204,6 +204,17 @@ def _dataset_metadata(
         metadata["assignment_confidence"] = spatial_assignment["assignment_confidence"]
     if spatial_assignment.get("route_id"):
         metadata["route_id"] = spatial_assignment["route_id"]
+    i360_group = extracted.get("i360_segment_group")
+    if isinstance(i360_group, Mapping) and i360_group.get("catalog_group_id"):
+        metadata["catalog_group_id"] = i360_group["catalog_group_id"]
+        metadata["catalog_group_kind"] = i360_group.get("catalog_group_kind")
+        metadata["catalog_group_member_count"] = i360_group.get("segment_count")
+        metadata["catalog_group_member_index"] = i360_group.get("member_index")
+        metadata["catalog_group_member_set_ids"] = i360_group.get("member_set_ids")
+        metadata["catalog_group_member_paths"] = i360_group.get(
+            "member_relative_set_paths"
+        )
+        metadata["catalog_group"] = dict(i360_group)
     planned_jobs = [dict(job) for job in jobs_by_set.get(report_set_id(item), [])]
     if planned_jobs:
         metadata["planned_derivative_jobs"] = planned_jobs

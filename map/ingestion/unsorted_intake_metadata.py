@@ -22,6 +22,13 @@ from map.ingestion.extractor_outputs import (
     extraction_requirements,
     extractor_output_summary,
 )
+from map.ingestion.dagster_report_writers import (
+    ArtifactLocation,
+    is_s3_uri,
+    join_artifact_uri,
+    read_json_report,
+    write_json_report,
+)
 from map.ingestion.metadata_report_files import (
     TEXT_SIDECAR_EXTENSIONS,
     SidecarLoader,
@@ -366,11 +373,13 @@ def _cached_embedded_gps_metadata(
         max_points=max_points,
         sample_every=sample_every,
     )
-    if cache_path is None or not cache_path.exists():
+    if cache_path is None:
+        return None
+    if not is_s3_uri(cache_path) and not Path(cache_path).exists():
         return None
     try:
-        payload = json.loads(cache_path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
+        payload = read_json_report(cache_path)
+    except (OSError, RuntimeError, json.JSONDecodeError):
         return None
     metadata = payload.get("metadata") if isinstance(payload, Mapping) else None
     return dict(metadata) if isinstance(metadata, Mapping) else None
@@ -397,12 +406,8 @@ def _write_embedded_gps_cache(
     if cache_path is None:
         return
     try:
-        cache_path.parent.mkdir(parents=True, exist_ok=True)
-        cache_path.write_text(
-            json.dumps({"metadata": dict(metadata)}, sort_keys=True),
-            encoding="utf-8",
-        )
-    except OSError:
+        write_json_report(cache_path, {"metadata": dict(metadata)})
+    except (OSError, RuntimeError):
         return
 
 
@@ -413,7 +418,7 @@ def _embedded_gps_cache_path(
     *,
     max_points: int,
     sample_every: int,
-) -> Path | None:
+) -> ArtifactLocation | None:
     """Build a stable cache path for one embedded GPS extraction result."""
 
     if not cache_root:
@@ -429,7 +434,7 @@ def _embedded_gps_cache_path(
         "schema_version": 2,
     }
     digest = hashlib.sha1(json.dumps(payload, sort_keys=True).encode("utf-8")).hexdigest()
-    return Path(cache_root) / "unsorted" / digest[:2] / f"{digest}.json"
+    return join_artifact_uri(cache_root, "unsorted", digest[:2], f"{digest}.json")
 
 
 def _gps_points_from_metadata(

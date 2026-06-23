@@ -14,6 +14,61 @@ infrastructure available.
     block decision when their combined count is strictly below 1% of valid GPS points, while
     preserving those counts in `ignored_block_counts` for report review.
 
+- [x] Move intermediate artifacts/partials to S3 Use S3/object storage for per-set partial
+      reports, set caches, and ideally Dagster step outputs. Keep only the final operator
+      reports on the PVC/WebDAV path. This preserves multi-node fan-out and should reduce
+      CephFS small-file latency.
+  - June 23, 2026: benchmarked `map-dagster-data-v5` PVC vs S3 from the same Dagster image and
+    node. Writing 1,000 small JSON files took 140.816s on PVC vs 34.423s on S3, while three 250
+    MiB JSON writes were comparable at 7.373s on PVC vs 6.855s on S3. Dagster unsorted and
+    sorted per-set partial reports, embedded GPS caches, and per-set report caches now default
+    to `s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/`; final reports still write
+    to `/var/lib/map-ingestion/reports`.
+  - June 23, 2026: deployed the refreshed Dagster ingestion ConfigMap, restarted webserver and
+    daemon sequentially, and verified one-set smoke run `ab13a6c1-69ee-45c0-a755-5751df0933b8`
+    wrote its partial report to the S3 artifact root.
+  - Follow-up: move Dagster step outputs/local artifact storage off the PVC once the dynamic
+    cross-pod handoff uses an object-storage-backed Dagster IO manager or equivalent shared
+    step-output backend.
+
+- [x] refine the sorting logic to distinguish between truly mixed sets and folders that have
+  sections of different sets; it's not uncommon for the drone to break a route into multiple
+  folders due to battery changes, and we want to group those together as one set if they are
+  from the same source, flight and block; we can use timestamps, capture geometry, and other
+  metadata to identify these cases and avoid misclassifying them as mixed sets; this will help
+  us keep the sorted structure clean and accurate; e.g. if there are two subfolders with
+  adjacent timestamps and there are captures from the same block in both (that don't overlap
+  more than ~25% of the same block and have otherwise similar capture geometry like alt, image
+  vs video, gimbal angle, etc.), we should consider them as one set and mark them as 'split'
+  candidates - sorting flow should duplicate the folder in each detected block with duplicated
+  sidecar files, and split the images/videos into the appropriate block folders (if there is an
+  interstitial image from the start/endpoint circa blocks I or H2/H4, also duplicate that and
+  include in both sets); don't limit this to 2 folders, one route may span multiple folders but
+  would be contiguous in time and space; in the review table, keep a line for the original
+  subfolder 'set'
+  - June 23, 2026: added a report-level split-candidate detector for sorted metadata reports.
+    It prefers ordered sidecar GPS samples, falls back to embedded GPS, maps points to block
+    sections, accepts candidates when revisited block evidence stays at or below the 25%
+    overlap threshold, and emits `split_candidate` findings plus flattened split fields in
+    `sorted-media-tag-mismatches.*`.
+  - June 23, 2026: `sorted-media-tag-mismatches.*` now includes machine-readable
+    `split_candidate_plan_json` and `review_action` fields, and accepted split-candidate rows
+    are executable through `operator_sorted_mismatch_corrections_job` with per-block media
+    copies, duplicated sidecars, destination verification, and source cleanup that preserves
+    files assigned to the original block.
+
+- [x] refine sorting logic - some i360 videos are split into multiple files due to battery
+      changes or other interruptions; let's try to detect these and group them together if they
+      are from the same block and the end of one video is close in time and space to the start
+      of the next; we can use timestamps, capture geometry, and other metadata to identify
+      these cases and avoid misclassifying them as separate sets
+  - June 23, 2026: unsorted intake now tags adjacent ready I360 video segment records with a
+    shared catalog group when they share camera folder, capture date, and assigned block, their
+    segment starts are within 15 minutes, and the previous segment's last embedded GPS point is
+    within 75 meters of the next segment's first point. Sorting behavior is unchanged: each
+    segment keeps its own set record and sorting candidate, while `i360_segment_group` carries
+    the catalog group ID, member order, and handoff evidence into registration.
+
 - [x] sorting:
   - [x] Cache by S3 ETag/size Store embedded GPS results under a stable cache path keyed by
         bucket/key/etag/size. Sorted objects are mostly immutable, so the next run should reuse
@@ -429,28 +484,43 @@ infrastructure available.
     files, planned sorted-copy destinations, and derivative processed-output prefixes in the
     agreed S3 layout; `map_ingestion_production_pipeline_job` now writes the same artifact
     before STAC registration and publish decisions.
-- [ ] Sort and categorize files by source, capture date, block or route, and modality.
-- [ ] Extract image/video metadata with ExifTool and ffmpeg.
-- [ ] Extract or transform raster metadata with GDAL and Rasterio.
-- [ ] Categorize Insta360 `.insv` and exported video files as I360 row-video captures.
-- [ ] Categorize drone still-image folders as RGB or multispectral capture sets.
-- [ ] Categorize drone video files as drone video capture sets.
+- [x] Sort and categorize files by source, capture date, block or route, and modality.
+  - June 23, 2026: synchronized this duplicate phase checklist item with the implemented
+    unsorted/sorted intake path: classification, spatial assignment, sorting candidates, asset
+    organization, sorted mismatch reporting, split-candidate review actions, and adjacent I360
+    catalog grouping now share the same report/catalog metadata path without changing
+    destinations.
+- [x] Extract image/video metadata with ExifTool and ffmpeg.
+  - June 23, 2026: synchronized this duplicate phase checklist item with the existing extractor
+    outputs, embedded GPS extraction, per-image/per-second media sampling configuration, and
+    DJI altitude-summary handling now shared by sorted and unsorted intake.
+- [x] Extract or transform raster metadata with GDAL and Rasterio.
+  - June 23, 2026: synchronized this duplicate phase checklist item with the opt-in
+    extractor-output path that records GDAL and Rasterio metadata. Product generation remains
+    tracked separately below.
+- [x] Categorize Insta360 `.insv` and exported video files as I360 row-video captures.
+- [x] Categorize drone still-image folders as RGB or multispectral capture sets.
+- [x] Categorize drone video files as drone video capture sets.
 - [ ] Link M3M-style multispectral sets to derived vegetation-index products when present.
 - [ ] Link I360 captures to `metadata/I360_EMBEDDED.csv` records when possible.
 - [ ] Link sensor references to `metadata/influxdb device query.csv` and InfluxDB tags.
 - [ ] Generate COGs, thumbnails, frame samples, processed panoramas, proxy videos, or ODM
       products when source media requires conversion.
-- [ ] Create STAC items for registered datasets.
-- [ ] Write dataset footprints, routes, and capture geometry to PostGIS.
+- [x] Create STAC items for registered datasets.
+  - June 23, 2026: synchronized this duplicate phase checklist item with
+    `map.ingestion.stac_registrar` and the live pgSTAC upsert path.
+- [x] Write dataset footprints, routes, and capture geometry to PostGIS.
+  - June 23, 2026: synchronized this duplicate phase checklist item with the live catalog
+    dataset geometry, capture-path, and audit upsert paths.
 - [ ] Link sensor IDs, capture paths, and related datasets when available.
-- [ ] Add a dry-run mode for previewing how files will be categorized.
-- [ ] Add logging that records source path, destination path, dataset ID, and publish status.
-- [ ] Add duplicate detection for repeated uploads or reprocessed captures.
-- [ ] Add a review queue for files with missing timestamps, missing GPS, ambiguous block
+- [x] Add a dry-run mode for previewing how files will be categorized.
+- [x] Add logging that records source path, destination path, dataset ID, and publish status.
+- [x] Add duplicate detection for repeated uploads or reprocessed captures.
+- [x] Add a review queue for files with missing timestamps, missing GPS, ambiguous block
       assignment, or unknown source type.
-- [ ] Create small fixture datasets for I360, drone RGB, drone video, drone multispectral, and
+- [x] Create small fixture datasets for I360, drone RGB, drone video, drone multispectral, and
       sensor references.
-- [ ] Verify newly captured data can be discovered before the frontend is complete.
+- [x] Verify newly captured data can be discovered before the frontend is complete.
 
 ## Phase 3: Raster Imagery Pipeline
 

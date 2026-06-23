@@ -209,6 +209,67 @@ def test_unsorted_intake_limits_embedded_gps_sets() -> None:
     assert embedded_counts == [1, 0]
 
 
+def test_unsorted_intake_tags_adjacent_i360_video_segments_for_cataloging() -> None:
+    """Adjacent ready I360 videos keep sorting records but share a catalog group."""
+
+    second_i360_key = f"{UNSORTED_PREFIX}/I360/DCIM/Camera01/VID_20260107_120200_00_023.insv"
+    second_i360_lrv_key = (
+        f"{UNSORTED_PREFIX}/I360/DCIM/Camera01/LRV_20260107_120200_01_023.lrv"
+    )
+
+    def fake_embedded_gps_loader(
+        bucket: str,
+        key: str,
+        endpoint_url: str | None,
+        max_points: int,
+    ) -> dict[str, object]:
+        if key == I360_KEY:
+            return {"points": [(-122.4001, 38.5001), (-122.4002, 38.5002)]}
+        return {"points": [(-122.40021, 38.50021), (-122.4003, 38.5003)]}
+
+    report = build_unsorted_media_intake_report(
+        UnsortedIntakeOptions(
+            parse_embedded_gps_content=True,
+            max_embedded_gps_files_per_set=1,
+        ),
+        object_lister=object_lister(
+            [
+                s3_object(I360_KEY, size=40),
+                s3_object(I360_LRV_KEY, size=15),
+                s3_object(second_i360_key, size=40),
+                s3_object(second_i360_lrv_key, size=15),
+            ]
+        ),
+        embedded_gps_loader=fake_embedded_gps_loader,
+        block_polygons=h4_block_polygons(),
+    )
+
+    assert report["summary"]["set_count"] == 2
+    media_sets = sorted(report["sets"], key=lambda item: item["relative_set_path"])
+    assert [item["relative_set_path"] for item in media_sets] == [
+        "I360/DCIM/Camera01/20260107_120100_022",
+        "I360/DCIM/Camera01/20260107_120200_023",
+    ]
+    assert [item["object_count"] for item in media_sets] == [2, 2]
+    assert all(item["sorting_candidate"]["status"] == "ready" for item in media_sets)
+    assert all(item["sorting_candidate"]["block_id"] == "H4" for item in media_sets)
+    assert all("merged_from_relative_set_paths" not in item for item in media_sets)
+    assert all("--" not in item["relative_set_path"] for item in media_sets)
+
+    first_group = media_sets[0]["extracted_metadata"]["i360_segment_group"]
+    second_group = media_sets[1]["extracted_metadata"]["i360_segment_group"]
+    assert first_group["action"] == "catalog_group_i360_segments"
+    assert first_group["catalog_group_id"] == second_group["catalog_group_id"]
+    assert first_group["grouped_for"] == "cataloging"
+    assert first_group["segment_count"] == 2
+    assert first_group["member_index"] == 1
+    assert second_group["member_index"] == 2
+    assert first_group["member_relative_set_paths"] == [
+        "I360/DCIM/Camera01/20260107_120100_022",
+        "I360/DCIM/Camera01/20260107_120200_023",
+    ]
+
+
 def test_unsorted_intake_skips_embedded_gps_when_media_exceeds_size_cap() -> None:
     """Large media files are recorded as skipped instead of being downloaded."""
 

@@ -148,7 +148,10 @@ def _sorted_set_findings(
             extracted_metadata,
         )
     )
-    findings.extend(_spatial_discrepancy_findings(path_metadata, extracted_metadata))
+    split_findings = _split_candidate_findings(extracted_metadata)
+    findings.extend(split_findings)
+    if not split_findings:
+        findings.extend(_spatial_discrepancy_findings(path_metadata, extracted_metadata))
     return findings
 
 
@@ -223,6 +226,32 @@ def _spatial_discrepancy_findings(
             }
         ]
     return []
+
+
+def _split_candidate_findings(
+    extracted_metadata: Mapping[str, Any],
+) -> list[dict[str, Any]]:
+    """Return findings when ordered GPS evidence looks like splitable block sections."""
+
+    split_candidate = extracted_metadata.get("split_candidate")
+    if not isinstance(split_candidate, Mapping) or not split_candidate.get("candidate"):
+        return []
+    message = str(split_candidate.get("message") or "").strip()
+    if not message:
+        blocks = split_candidate.get("blocks")
+        block_text = (
+            ", ".join(str(block) for block in blocks)
+            if isinstance(blocks, list)
+            else ""
+        )
+        message = f"ordered GPS evidence is a split-block candidate: {block_text}"
+    return [
+        {
+            "category": "split_candidate",
+            "priority": "medium",
+            "message": message,
+        }
+    ]
 
 
 def _normalized_block_id(value: Any) -> str | None:

@@ -13,17 +13,41 @@ from map.ingestion.cli import main as ingestion_main
 from map.ingestion.dagster_previews import sorted_media_metadata_preview
 from map.ingestion.metadata_report import (
     MetadataReportOptions,
+    _sorted_embedded_gps_cache_path,
+    _sorted_set_report_cache_path,
     build_sorted_media_metadata_report,
     build_sorted_media_metadata_report_for_set,
     discover_sorted_media_metadata_sets,
     load_s3_text_object,
     merge_sorted_media_metadata_reports,
 )
+from map.ingestion.s3_scanner import SortedMediaObject
 from map.ingestion.sorted_media_tag_mismatches import (
     build_sorted_media_tag_mismatch_report,
     write_sorted_media_tag_mismatch_reports,
 )
 from tests.map_ingestion_unsorted_report_support import h4_block_polygons
+
+
+def _split_block_polygons() -> dict[str, list[list[tuple[float, float]]]]:
+    return {
+        "H4": [
+            [
+                (-122.41, 38.49),
+                (-122.39, 38.49),
+                (-122.39, 38.51),
+                (-122.41, 38.51),
+            ]
+        ],
+        "H5": [
+            [
+                (-122.45, 38.49),
+                (-122.43, 38.49),
+                (-122.43, 38.51),
+                (-122.45, 38.51),
+            ]
+        ],
+    }
 
 
 def test_load_s3_text_object_uses_configured_aws_cli(
@@ -66,6 +90,48 @@ def test_load_s3_text_object_uses_configured_aws_cli(
             "-",
         ]
     ]
+
+
+def test_sorted_cache_paths_support_s3_roots() -> None:
+    """Sorted set and embedded GPS caches should support object-storage roots."""
+
+    object_record = SortedMediaObject(
+        bucket="ihv-cenic",
+        key=(
+            "IHV_UPLOAD/_sorted_data/BLOCKS/H4/2026-03-25/m3m/DJI_001/"
+            "DJI_20260325150238_0001_D.JPG"
+        ),
+        relative_path=(
+            "H4/2026-03-25/m3m/DJI_001/"
+            "DJI_20260325150238_0001_D.JPG"
+        ),
+        size=30,
+        last_modified="2026-06-23T00:00:00+00:00",
+        etag='"etag-image"',
+    )
+    options = MetadataReportOptions(
+        set_report_cache_root="s3://ihv-cenic/cache/sorted-set-reports",
+    )
+
+    set_path = _sorted_set_report_cache_path(
+        options,
+        "ihv-cenic",
+        "IHV_UPLOAD/_sorted_data/BLOCKS",
+        "H4/2026-03-25/m3m/DJI_001",
+        [object_record],
+    )
+    embedded_path = _sorted_embedded_gps_cache_path(
+        "s3://ihv-cenic/cache/embedded-gps",
+        "ihv-cenic",
+        object_record.__dict__,
+    )
+
+    assert isinstance(set_path, str)
+    assert set_path.startswith("s3://ihv-cenic/cache/sorted-set-reports/")
+    assert set_path.endswith(".json")
+    assert isinstance(embedded_path, str)
+    assert embedded_path.startswith("s3://ihv-cenic/cache/embedded-gps/")
+    assert embedded_path.endswith(".json")
 
 
 def test_build_sorted_media_metadata_report_links_sidecars() -> None:
@@ -225,6 +291,67 @@ def test_build_sorted_media_metadata_report_flags_spatial_block_discrepancy() ->
     ]
 
 
+def test_build_sorted_media_metadata_report_flags_split_candidate() -> None:
+    """Contiguous multi-block GPS sections should be a split finding, not a move."""
+
+    sorted_prefix = "IHV_UPLOAD/_sorted_data/BLOCKS"
+    media_key = (
+        f"{sorted_prefix}/H4/2026-03-25/m3m/DJI_001/"
+        "DJI_20260325150238_0001_D.JPG"
+    )
+    sidecar_key = (
+        f"{sorted_prefix}/H4/2026-03-25/m3m/DJI_001/"
+        "DJI_20260325150238_0001_D.SRT"
+    )
+
+    def fake_lister(
+        bucket: str,
+        prefix: str,
+        endpoint_url: str | None,
+    ) -> list[dict[str, object]]:
+        return [
+            {"Key": media_key, "Size": 30, "ETag": '"etag-media"'},
+            {"Key": sidecar_key, "Size": 10, "ETag": '"etag-sidecar"'},
+        ]
+
+    def fake_sidecar_loader(
+        bucket: str,
+        key: str,
+        endpoint_url: str | None,
+        max_bytes: int,
+    ) -> str:
+        assert key == sidecar_key
+        return (
+            "1\n00:00:00,000 --> 00:00:00,033\n"
+            "[latitude: 38.5001] [longitude: -122.4001]\n"
+            "2\n00:00:00,033 --> 00:00:00,066\n"
+            "[latitude: 38.5002] [longitude: -122.4002]\n"
+            "3\n00:00:00,066 --> 00:00:00,099\n"
+            "[latitude: 38.5001] [longitude: -122.4401]\n"
+            "4\n00:00:00,099 --> 00:00:00,132\n"
+            "[latitude: 38.5002] [longitude: -122.4402]\n"
+        )
+
+    report = build_sorted_media_metadata_report(
+        MetadataReportOptions(parse_sidecar_content=True),
+        object_lister=fake_lister,
+        sidecar_loader=fake_sidecar_loader,
+        block_polygons=_split_block_polygons(),
+    )
+
+    validation = report["set_validation"]
+    sorted_set = validation["sets"][0]
+    extracted = sorted_set["extracted_metadata"]
+    split_candidate = extracted["split_candidate"]
+    assert validation["by_finding_category"] == {"split_candidate": 1}
+    assert sorted_set["status"] == "needs_review"
+    assert extracted["spatial_assignment"]["assignment_method"] == "tied_gps_block_counts"
+    assert split_candidate["blocks"] == ["H4", "H5"]
+    assert split_candidate["section_count"] == 2
+    assert [section["block_id"] for section in split_candidate["sections"]] == ["H4", "H5"]
+    assert sorted_set["findings"][0]["category"] == "split_candidate"
+
+
 def test_sorted_media_tag_mismatch_reports_flatten_findings(tmp_path: Path) -> None:
     """Sorted mismatch artifacts should mirror needs-review set findings."""
 
@@ -313,6 +440,13 @@ def test_sorted_media_tag_mismatch_reports_flatten_findings(tmp_path: Path) -> N
         "gps_suggested_block_point_count": 7,
         "gps_suggested_block_percent": 70.0,
         "gps_block_percentages": "H4: 7/10 (70.0%); H5: 3/10 (30.0%)",
+        "split_candidate_blocks": "",
+        "split_candidate_section_count": "",
+        "split_candidate_overlap_percent": "",
+        "split_candidate_sections": "",
+        "split_candidate_plan_status": "",
+        "split_candidate_plan_json": "",
+        "review_action": "move_block",
         "finding_category": "spatial_discrepancy",
         "priority": "high",
         "message": "sorted path block H5 does not match GPS-assigned block H4",
@@ -328,6 +462,105 @@ def test_sorted_media_tag_mismatch_reports_flatten_findings(tmp_path: Path) -> N
     assert "H5/2026-03-25/m3m/DJI_001" in markdown
     assert "30.0%" in markdown
     assert "H4: 7/10 (70.0%)" in markdown
+
+
+def test_sorted_media_tag_mismatch_reports_include_split_candidate_details() -> None:
+    """Flattened mismatch rows should expose split-candidate report details."""
+
+    metadata_report = {
+        "summary": {"set_validation": {"review_needed_set_count": 1}},
+        "files": [
+            {
+                "relative_parent": "H4/2026-03-25/m3m/DJI_001",
+                "relative_path": (
+                    "H4/2026-03-25/m3m/DJI_001/"
+                    "DJI_20260325150238_0001_D.JPG"
+                ),
+                "role": "media",
+                "filename_metadata": {"point_index": 1},
+            },
+            {
+                "relative_parent": "H4/2026-03-25/m3m/DJI_001",
+                "relative_path": (
+                    "H4/2026-03-25/m3m/DJI_001/"
+                    "DJI_20260325150239_0002_D.JPG"
+                ),
+                "role": "media",
+                "filename_metadata": {"point_index": 2},
+            },
+            {
+                "relative_parent": "H4/2026-03-25/m3m/DJI_001",
+                "relative_path": "H4/2026-03-25/m3m/DJI_001/DJI_001.MRK",
+                "role": "sidecar",
+            },
+        ],
+        "set_validation": {
+            "sets": [
+                {
+                    "relative_set_path": "H4/2026-03-25/m3m/DJI_001",
+                    "path_metadata": {"block_id": "H4"},
+                    "extracted_metadata": {
+                        "spatial_assignment": {
+                            "block_counts": {"H4": 2, "H5": 2},
+                            "point_count": 4,
+                            "unmatched_point_count": 0,
+                        },
+                        "split_candidate": {
+                            "blocks": ["H4", "H5"],
+                            "candidate": True,
+                            "overlap_ratio": 0.0,
+                            "section_count": 2,
+                            "sections": [
+                                {
+                                    "block_id": "H4",
+                                    "end_index": 0,
+                                    "percent": 50.0,
+                                    "point_count": 2,
+                                    "start_index": 0,
+                                },
+                                {
+                                    "block_id": "H5",
+                                    "end_index": 1,
+                                    "percent": 50.0,
+                                    "point_count": 2,
+                                    "start_index": 1,
+                                },
+                            ],
+                        },
+                    },
+                    "findings": [
+                        {
+                            "category": "split_candidate",
+                            "priority": "medium",
+                            "message": (
+                                "ordered GPS evidence forms 2 contiguous block sections"
+                            ),
+                        }
+                    ],
+                }
+            ]
+        },
+    }
+
+    row = build_sorted_media_tag_mismatch_report(metadata_report)["rows"][0]
+
+    assert row["split_candidate_blocks"] == "H4, H5"
+    assert row["split_candidate_section_count"] == 2
+    assert row["split_candidate_overlap_percent"] == 0.0
+    assert row["split_candidate_sections"] == "H4: 2 pts (50.0%); H5: 2 pts (50.0%)"
+    assert row["split_candidate_plan_status"] == "ready"
+    assert row["review_action"] == "split_block"
+    plan = json.loads(row["split_candidate_plan_json"])
+    assert plan["relative_set_path"] == "H4/2026-03-25/m3m/DJI_001"
+    assert plan["blocks"][0]["block_id"] == "H4"
+    assert plan["blocks"][1]["block_id"] == "H5"
+    assert plan["blocks"][0]["sidecar_relative_paths"] == [
+        "H4/2026-03-25/m3m/DJI_001/DJI_001.MRK"
+    ]
+    assert plan["blocks"][1]["media_relative_paths"] == [
+        "H4/2026-03-25/m3m/DJI_001/DJI_20260325150239_0002_D.JPG"
+    ]
+    assert row["finding_category"] == "split_candidate"
 
 
 def test_build_sorted_media_metadata_report_uses_embedded_gps_fallback() -> None:

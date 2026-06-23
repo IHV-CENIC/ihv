@@ -72,6 +72,29 @@ def test_unsorted_set_report_cache_schema_tracks_altitude_summary_fix(
     assert cache_path.parent.parent == tmp_path
 
 
+def test_unsorted_set_report_cache_path_supports_s3_roots() -> None:
+    """Per-set cache paths should support object-storage roots."""
+
+    cache_path = _unsorted_set_report_cache_path(
+        UnsortedIntakeOptions(set_report_cache_root="s3://ihv-cenic/cache"),
+        "Mini/2025-12-15/DCIM/DJI_001",
+        [
+            SortedMediaObject(
+                bucket="ihv-cenic",
+                key="IHV_UPLOAD/_unsorted/Mini/2025-12-15/DCIM/DJI_001/file.SRT",
+                relative_path="Mini/2025-12-15/DCIM/DJI_001/file.SRT",
+                size=123,
+                last_modified="2026-06-23T00:00:00+00:00",
+                etag="etag",
+            )
+        ],
+    )
+
+    assert isinstance(cache_path, str)
+    assert cache_path.startswith("s3://ihv-cenic/cache/")
+    assert cache_path.endswith(".json")
+
+
 def test_unsorted_intake_ignores_macos_appledouble_objects() -> None:
     """Finder metadata sidecars should not appear as review records."""
 

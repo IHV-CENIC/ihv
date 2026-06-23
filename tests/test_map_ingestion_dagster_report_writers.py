@@ -1,0 +1,101 @@
+"""Tests for Dagster report artifact helpers."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+import subprocess
+from typing import Any
+
+from map.ingestion import dagster_report_writers as writers
+
+
+def test_join_artifact_uri_handles_local_and_s3_roots(tmp_path: Path) -> None:
+    """Artifact path joins should preserve local paths and S3 URI roots."""
+
+    assert writers.join_artifact_uri(tmp_path, "run", "part.json") == (
+        tmp_path / "run" / "part.json"
+    )
+    assert writers.join_artifact_uri(
+        "s3://ihv-cenic/root/",
+        "/run/",
+        "part.json",
+    ) == "s3://ihv-cenic/root/run/part.json"
+
+
+def test_write_and_read_json_report_handles_local_paths(tmp_path: Path) -> None:
+    """Local artifact writes should keep the existing stable JSON format."""
+
+    path = tmp_path / "nested" / "report.json"
+
+    writers.write_json_report(path, {"ok": True})
+
+    assert writers.read_json_report(path) == {"ok": True}
+
+
+def test_write_json_report_uses_aws_cli_for_s3(
+    monkeypatch,
+) -> None:
+    """S3 artifact writes should upload one stable JSON payload through AWS CLI."""
+
+    calls: list[list[str]] = []
+
+    def fake_run_aws(
+        command: list[str],
+        *,
+        capture_output: bool = False,
+    ) -> subprocess.CompletedProcess[str]:
+        calls.append(command)
+        payload_path = Path(command[-2])
+        assert json.loads(payload_path.read_text(encoding="utf-8")) == {"ok": True}
+        return subprocess.CompletedProcess(command, 0, "", "")
+
+    monkeypatch.setattr(writers, "_run_aws", fake_run_aws)
+
+    writers.write_json_report("s3://ihv-cenic/root/report.json", {"ok": True})
+
+    assert calls
+    assert calls[0][-1] == "s3://ihv-cenic/root/report.json"
+
+
+def test_read_json_reports_batches_same_s3_parent(
+    monkeypatch,
+    tmp_path: Path,
+) -> None:
+    """Same-prefix S3 partials should download once and preserve requested order."""
+
+    downloaded_payloads: dict[str, dict[str, Any]] = {
+        "a.json": {"id": "a"},
+        "b.json": {"id": "b"},
+    }
+    calls: list[list[str]] = []
+
+    def fake_run_aws(
+        command: list[str],
+        *,
+        capture_output: bool = False,
+    ) -> subprocess.CompletedProcess[str]:
+        calls.append(command)
+        cp_index = command.index("cp")
+        assert command[cp_index + 1] == "--recursive"
+        assert command[cp_index + 2] == "s3://ihv-cenic/root/run/"
+        destination = Path(command[cp_index + 3])
+        assert destination != tmp_path
+        for filename, payload in downloaded_payloads.items():
+            (destination / filename).write_text(
+                json.dumps(payload, sort_keys=True),
+                encoding="utf-8",
+            )
+        return subprocess.CompletedProcess(command, 0, "", "")
+
+    monkeypatch.setattr(writers, "_run_aws", fake_run_aws)
+
+    reports = writers.read_json_reports(
+        [
+            "s3://ihv-cenic/root/run/b.json",
+            "s3://ihv-cenic/root/run/a.json",
+        ]
+    )
+
+    assert reports == [{"id": "b"}, {"id": "a"}]
+    assert len(calls) == 1

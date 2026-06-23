@@ -12,7 +12,10 @@ from map.ingestion.dagster_asset_payloads import (
     sorted_metadata_report_output,
     unsorted_intake_report_output,
 )
-from map.ingestion.dagster_config import SORTED_MEDIA_REGISTRATION_DEFAULTS
+from map.ingestion.dagster_config import (
+    DEFAULT_DAGSTER_S3_ARTIFACT_ROOT,
+    SORTED_MEDIA_REGISTRATION_DEFAULTS,
+)
 from map.ingestion.dagster_run_config import (
     map_cluster_smoke_run_config,
     map_validation_reports_run_config,
@@ -79,6 +82,37 @@ def test_dagster_schedules_default_to_running_when_available() -> None:
     assert statuses["standalone_sorted_media_metadata_schedule"] == "RUNNING"
     assert cron_schedules["operator_review_table_schedule"] == "0 4 * * *"
     assert cron_schedules["standalone_sorted_media_metadata_schedule"] == "0 3 * * *"
+
+
+def test_dagster_defaults_put_intermediate_artifacts_on_s3() -> None:
+    """Write-heavy partial reports and caches should not default back to the PVC."""
+
+    unsorted_run_config = unsorted_media_review_table_run_config()
+    unsorted_extract = dagster_op_config(
+        unsorted_run_config,
+        "unsorted_intake_extract_set",
+    )
+    sorted_run_config = sorted_media_metadata_run_config()
+    sorted_extract = dagster_op_config(sorted_run_config, "sorted_metadata_extract_set")
+
+    assert unsorted_extract["embedded_gps_cache_root"].startswith(
+        f"{DEFAULT_DAGSTER_S3_ARTIFACT_ROOT}/cache/"
+    )
+    assert unsorted_extract["set_report_cache_root"].startswith(
+        f"{DEFAULT_DAGSTER_S3_ARTIFACT_ROOT}/cache/"
+    )
+    assert unsorted_extract["partial_output_root"].startswith(
+        f"{DEFAULT_DAGSTER_S3_ARTIFACT_ROOT}/reports/"
+    )
+    assert sorted_extract["embedded_gps_cache_root"].startswith(
+        f"{DEFAULT_DAGSTER_S3_ARTIFACT_ROOT}/cache/"
+    )
+    assert sorted_extract["set_report_cache_root"].startswith(
+        f"{DEFAULT_DAGSTER_S3_ARTIFACT_ROOT}/cache/"
+    )
+    assert sorted_extract["partial_output_root"].startswith(
+        f"{DEFAULT_DAGSTER_S3_ARTIFACT_ROOT}/reports/"
+    )
 
 
 def test_dagster_assets_are_split_into_operator_groups() -> None:

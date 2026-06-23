@@ -595,7 +595,13 @@ GPS extraction by default with `MAP_VALIDATION_UNSORTED_MAX_EMBEDDED_GPS_FILES_P
 extraction reuses `scripts/ihv_sorter` ExifTool behavior, only runs for sets that still have
 zero parsed sidecar GPS points, and is capped to 12 sets by
 `MAP_VALIDATION_UNSORTED_MAX_EMBEDDED_GPS_SETS` for interactive review refreshes. Set that cap
-to `0` for a deliberate full embedded-GPS pass.
+to `0` for a deliberate full embedded-GPS pass. Ready I360 video captures from the same camera
+folder, capture date, and assigned block are tagged as one catalog group when adjacent segment
+start times are within 15 minutes and the previous segment's last GPS point is within 75 meters
+of the next segment's first GPS point. This does not merge sorting records or rewrite sorting
+destinations; each segment keeps its own `relative_set_path`, `set_id`, files, and
+`sorting_candidate`, while `i360_segment_group` adds the shared catalog group ID and member
+order for registration.
 
 Review decisions should usually be entered by editing
 `/var/lib/map-ingestion/reports/unsorted-media-review-table-decisions.csv`, which contains all
@@ -659,6 +665,14 @@ The Dagster UI intentionally exposes a small operator surface:
   `MAP_SORTED_MEDIA_STEP_POD_ACTIVE_DEADLINE_SECONDS` to let Kubernetes recycle stuck step
   pods through the Job backoff policy.
 
+Unsorted and sorted per-set partial reports, embedded GPS caches, and per-set report caches
+default to S3 under
+`s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/`. Override
+`MAP_DAGSTER_ARTIFACT_ROOT` to move all intermediate roots together, or use the specific
+`MAP_UNSORTED_*` / `MAP_SORTED_MEDIA_*` cache and partial-root variables for one report type.
+Final operator-facing JSON/CSV/Markdown reports still write to
+`/var/lib/map-ingestion/reports` so they remain available through the reports PVC/WebDAV mount.
+
 In the asset catalog, the same surfaces are split into explicit groups so `default` does not
 look like a safe all-purpose launch point:
 
@@ -712,14 +726,27 @@ coordinate summaries preserve `ignored_block_counts` when combined tiny `I`, `H2
 takeoff/landing GPS tails are excluded from block assignment because they are under 1% of the
 set's valid coordinates. The
 `standalone_sorted_media_metadata_report_job` writes per-set partial reports under
-`/var/lib/map-ingestion/reports/sorted-media-metadata-set-parts/<run-id>/` before merging the
-final report.
+`s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/sorted-media-metadata-set-parts/<run-id>/`
+before merging the final report.
+
+When sorted-set GPS points intersect multiple blocks, the report also evaluates whether the
+ordered GPS samples look like contiguous block sections instead of a truly mixed set. Clean
+sections with repeated/revisited block evidence at or below the 25% overlap threshold get a
+`split_candidate` payload in `extracted_metadata` and a `split_candidate` finding in
+`set_validation`. `sorted-media-tag-mismatches.*` flattens the proposed split blocks, section
+counts, overlap percent, per-section point counts, and a `split_candidate_plan_json` payload
+for operator review. Approved split-candidate rows can be applied through
+`operator_sorted_mismatch_corrections_job`: the guarded executor copies media into the reviewed
+block folders, duplicates sidecar files across each split destination, verifies destination
+objects, and deletes only source objects that are not supposed to remain in the original block
+folder.
 
 Repeated sorted metadata runs avoid redundant extraction work where the sorted inventory is
 unchanged. Embedded GPS results are cached by S3 bucket/key/ETag/size under
-`/var/lib/map-ingestion/cache/embedded-gps`, and per-set partial reports are cached by set
-inventory signature under `/var/lib/map-ingestion/cache/sorted-set-reports`. Sidecar-backed
-sets skip embedded GPS downloads by default; set
+`s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/cache/embedded-gps`, and per-set
+partial reports are cached by set inventory signature under
+`s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/cache/sorted-set-reports`.
+Sidecar-backed sets skip embedded GPS downloads by default; set
 `MAP_SORTED_MEDIA_EXTRACT_EMBEDDED_GPS_WITH_SIDECARS=true` or pass
 `--extract-embedded-gps-with-sidecars` for an exhaustive embedded pass. M3M multispectral
 sibling bands reuse one embedded GPS extraction per capture, and still-image extraction tries a
@@ -853,16 +880,24 @@ The `map-dagster-run-launcher` Role grants pod delete only for core `pods`, whil
 `pods/log` and `events` read-only. Dagster's Kubernetes step executor needs that pod delete
 permission to clean up failed step pods after parent run failures or admission errors.
 
-Dynamic step pods depend on shared Dagster local artifact storage because discovery outputs are
-loaded by later extraction pods. [k8s/dagster.yaml](k8s/dagster.yaml) sets
+Dynamic step pods still depend on shared Dagster local artifact storage because discovery
+outputs are loaded by later extraction pods. [k8s/dagster.yaml](k8s/dagster.yaml) sets
 `local_artifact_storage` to `/var/lib/map-ingestion/dagster-storage` on the
 `map-dagster-data-v5` PVC; do not move it back to the default `/dagster-home/storage` emptyDir
-path unless the job stops using dynamic cross-pod inputs.
+path unless the job stops using dynamic cross-pod inputs. The write-heavy report partials and
+metadata caches use the S3 artifact root described above, leaving Dagster step outputs as the
+remaining PVC-backed intermediate artifact class.
 
 Live run `2f7ab523-8284-481c-a863-78c7ed7c42f1` verified the fan-out path: discovery found
 37 sorted media sets, the first extraction batch launched 12 simultaneous
 `sorted_metadata_extract_set[...]` jobs, and partial reports began writing under
 `/var/lib/map-ingestion/reports/sorted-media-metadata-set-parts/2f7ab523-8284-481c-a863-78c7ed7c42f1/`.
+
+A June 23, 2026 in-cluster A/B benchmark from the Dagster image compared the current
+`map-dagster-data-v5` PVC with S3 from the same pod. Writing 1,000 small JSON files took
+140.816 seconds on the PVC and 34.423 seconds through S3, while three 250 MiB JSON writes were
+similar at 7.373 seconds on PVC and 6.855 seconds on S3. That benchmark is why partial-output
+and cache roots moved to S3 first while final reports remain on the PVC.
 
 The June 11, 2026 launcher smoke run `10ac2092-ddad-4b04-89e8-13d0151107de` completed as
 `job/dagster-run-10ac2092-ddad-4b04-89e8-13d0151107de` and wrote

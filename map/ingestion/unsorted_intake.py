@@ -19,6 +19,13 @@ from map.ingestion.extractor_outputs import (
     RasterioReader,
     build_extractor_output_config,
 )
+from map.ingestion.dagster_report_writers import (
+    ArtifactLocation,
+    is_s3_uri,
+    join_artifact_uri,
+    read_json_report,
+    write_json_report,
+)
 from map.ingestion.metadata_report import load_s3_text_object
 from map.ingestion.metadata_report_files import SidecarLoader
 from map.ingestion.s3_scanner import (
@@ -34,6 +41,7 @@ from map.ingestion.unsorted_intake_sets import (
     build_set_records,
     is_intake_object,
     summarize_intake_sets,
+    tag_i360_video_segment_groups,
 )
 from map.ingestion.unsorted_intake_paths import group_path as unsorted_group_path
 from scripts.json_helpers import write_json
@@ -289,7 +297,9 @@ def merge_unsorted_media_intake_reports(
                 relative_set_path = str(item.get("relative_set_path") or "")
                 if relative_set_path:
                     sets_by_path[relative_set_path] = dict(item)
-    sets = [sets_by_path[key] for key in sorted(sets_by_path)]
+    sets = tag_i360_video_segment_groups(
+        [sets_by_path[key] for key in sorted(sets_by_path)]
+    )
     review_queue = build_unsorted_review_queue(sets)
     summary = _summarize_merged_intake_sets(sets)
     summary["review_queue"] = review_queue_summary(review_queue)
@@ -447,7 +457,7 @@ def _unsorted_set_report_cache_path(
     config: UnsortedIntakeOptions,
     relative_set_path: str,
     objects: Sequence[SortedMediaObject],
-) -> Path | None:
+) -> ArtifactLocation | None:
     """Build a cache path for one per-set unsorted intake report."""
 
     if not config.set_report_cache_root:
@@ -485,23 +495,27 @@ def _unsorted_set_report_cache_path(
         "schema_version": UNSORTED_SET_REPORT_CACHE_SCHEMA_VERSION,
     }
     digest = hashlib.sha1(json.dumps(payload, sort_keys=True).encode("utf-8")).hexdigest()
-    return Path(config.set_report_cache_root) / digest[:2] / f"{digest}.json"
+    return join_artifact_uri(config.set_report_cache_root, digest[:2], f"{digest}.json")
 
 
-def _read_unsorted_set_report_cache(cache_path: Path | None) -> dict[str, Any] | None:
+def _read_unsorted_set_report_cache(
+    cache_path: ArtifactLocation | None,
+) -> dict[str, Any] | None:
     """Read a cached per-set report if present and valid."""
 
-    if cache_path is None or not cache_path.exists():
+    if cache_path is None:
+        return None
+    if not is_s3_uri(cache_path) and not Path(cache_path).exists():
         return None
     try:
-        payload = json.loads(cache_path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
+        payload = read_json_report(cache_path)
+    except (OSError, RuntimeError, json.JSONDecodeError):
         return None
     return payload if isinstance(payload, dict) else None
 
 
 def _write_unsorted_set_report_cache(
-    cache_path: Path | None,
+    cache_path: ArtifactLocation | None,
     report: Mapping[str, Any],
 ) -> None:
     """Write one per-set report cache entry on a best-effort basis."""
@@ -509,6 +523,6 @@ def _write_unsorted_set_report_cache(
     if cache_path is None:
         return
     try:
-        write_json(cache_path, dict(report), create_parents=True, sort_keys=True)
-    except OSError:
+        write_json_report(cache_path, dict(report))
+    except (OSError, RuntimeError):
         return
