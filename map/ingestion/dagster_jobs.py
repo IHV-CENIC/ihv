@@ -24,6 +24,7 @@ from map.ingestion.dagster_run_config import (
 from map.ingestion.dagster_sorted_metadata_parallel import (
     standalone_sorted_media_metadata_report_job,
 )
+from map.ingestion.dagster_unsorted_intake_parallel import operator_review_table_job
 
 if TYPE_CHECKING:
     from map.ingestion.dagster_standalone_assets import StandaloneDagsterAssetSet
@@ -72,6 +73,7 @@ def _define_selected_asset_jobs(
 def build_dagster_job_definitions(
     *,
     operator_review_actions: Any,
+    operator_sorted_mismatch_corrections: Any,
     standalone_assets: StandaloneDagsterAssetSet,
     production_pipeline_assets: Sequence[Any],
 ) -> DagsterJobDefinitions:
@@ -80,6 +82,8 @@ def build_dagster_job_definitions(
     Args:
         operator_review_actions: Review-action asset definition included in the
             operator review action job.
+        operator_sorted_mismatch_corrections: Sorted correction asset definition
+            included in the operator sorted-mismatch correction job.
         standalone_assets: Grouped standalone asset definitions used by
             standalone jobs and schedules.
         production_pipeline_assets: Ordered production-pipeline asset
@@ -91,13 +95,12 @@ def build_dagster_job_definitions(
 
     job_specs = (
         _DagsterAssetJobSpec(
-            "operator_review_table_job",
-            standalone_assets.review_table_job_assets(),
-            unsorted_media_review_table_run_config,
-        ),
-        _DagsterAssetJobSpec(
             "operator_review_actions_job",
             (operator_review_actions,),
+        ),
+        _DagsterAssetJobSpec(
+            "operator_sorted_mismatch_corrections_job",
+            (operator_sorted_mismatch_corrections,),
         ),
         _DagsterAssetJobSpec(
             "standalone_validation_reports_job",
@@ -116,12 +119,14 @@ def build_dagster_job_definitions(
         ),
     )
     jobs_by_name = _define_selected_asset_jobs(job_specs)
+    jobs_by_name["operator_review_table_job"] = operator_review_table_job
     jobs_by_name["standalone_sorted_media_metadata_report_job"] = (
         standalone_sorted_media_metadata_report_job
     )
     job_order = [
         "operator_review_table_job",
         "operator_review_actions_job",
+        "operator_sorted_mismatch_corrections_job",
         "standalone_sorted_media_metadata_report_job",
         "standalone_validation_reports_job",
         "standalone_cluster_smoke_job",

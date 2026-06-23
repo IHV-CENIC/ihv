@@ -30,11 +30,11 @@ def test_unsorted_intake_assigns_block_from_embedded_media_gps() -> None:
         key: str,
         endpoint_url: str | None,
         max_points: int,
-    ) -> list[tuple[float, float]]:
+    ) -> dict[str, object]:
         """Return one embedded GPS point inside the fixture H4 polygon."""
         seen_embedded_keys.append(key)
         assert max_points == 12
-        return [(-122.4001, 38.5001)]
+        return {"points": [(-122.4001, 38.5001)], "altitudes": [34.25]}
 
     report = build_unsorted_media_intake_report(
         UnsortedIntakeOptions(
@@ -54,11 +54,26 @@ def test_unsorted_intake_assigns_block_from_embedded_media_gps() -> None:
     assert media_set["sorting_candidate"]["status"] == "ready"
     assert media_set["sorting_candidate"]["block_id"] == "H4"
     assert media_set["extracted_metadata"]["embedded_gps_summary"] == {
+        "altitude_count": 1,
+        "average_altitude_m": 34.25,
         "first_point": [-122.4001, 38.5001],
+        "first_altitude_m": 34.25,
         "last_point": [-122.4001, 38.5001],
+        "last_altitude_m": 34.25,
+        "max_altitude_m": 34.25,
         "media_file_count": 1,
+        "min_altitude_m": 34.25,
         "parsed_media_file_count": 1,
         "point_count": 1,
+    }
+    assert media_set["extracted_metadata"]["altitude_summary"] == {
+        "altitude_count": 1,
+        "altitude_source": "embedded_gps",
+        "average_altitude_m": 34.25,
+        "first_altitude_m": 34.25,
+        "last_altitude_m": 34.25,
+        "max_altitude_m": 34.25,
+        "min_altitude_m": 34.25,
     }
     assert media_set["extracted_metadata"]["capture_geometry"] == {
         "bbox": [-122.4001, 38.5001, -122.4001, 38.5001],
@@ -134,10 +149,14 @@ def test_unsorted_intake_embedded_gps_only_runs_when_sidecars_have_no_points() -
     assert m3m["extracted_metadata"]["embedded_gps_summary"] == {
         "first_point": None,
         "last_point": None,
-        "media_file_count": 0,
+        "media_file_count": 1,
         "parsed_media_file_count": 0,
         "point_count": 0,
     }
+    m3m_media = next(item for item in m3m["files"] if item["role"] == "media")
+    assert m3m_media["embedded_gps_metadata"]["reason"] == (
+        "skipped embedded GPS extraction because sidecar GPS points were parsed"
+    )
     assert i360["extracted_metadata"]["sidecar_gps_summary"]["point_count"] == 0
     assert i360["extracted_metadata"]["embedded_gps_summary"]["point_count"] == 1
     assert i360["sorting_candidate"]["block_id"] == "H4"

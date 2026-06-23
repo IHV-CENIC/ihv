@@ -57,7 +57,7 @@ def unsorted_intake_report_output(
         The written report path and the JSON-serializable report payload.
     """
 
-    report = build_unsorted_media_intake_report(_unsorted_intake_options(config))
+    report = build_unsorted_media_intake_report(unsorted_intake_options(config))
     return write_configured_report(config, "output_path", report)
 
 
@@ -97,6 +97,12 @@ _sorted_metadata_options = sorted_metadata_options
 def _unsorted_intake_options(config: Mapping[str, Any]) -> UnsortedIntakeOptions:
     """Build unsorted intake report options from Dagster asset config."""
 
+    return unsorted_intake_options(config)
+
+
+def unsorted_intake_options(config: Mapping[str, Any]) -> UnsortedIntakeOptions:
+    """Build unsorted intake report options from Dagster asset config."""
+
     return UnsortedIntakeOptions(
         uri=str(config["s3_uri"]),
         endpoint_url=_endpoint_url(config),
@@ -114,6 +120,14 @@ def _unsorted_intake_options(config: Mapping[str, Any]) -> UnsortedIntakeOptions
         max_embedded_gps_sets=config.get("max_embedded_gps_sets", 0),
         max_embedded_gps_media_bytes=config.get("max_embedded_gps_media_bytes", 0),
         embedded_gps_max_points=config.get("embedded_gps_max_points", 500),
+        embedded_gps_sample_every=config.get("embedded_gps_sample_every", 1),
+        skip_embedded_gps_when_sidecar_points=config.get(
+            "skip_embedded_gps_when_sidecar_points",
+            True,
+        ),
+        embedded_gps_cache_root=config.get("embedded_gps_cache_root") or None,
+        set_report_cache_root=config.get("set_report_cache_root") or None,
+        partial_output_root=config.get("partial_output_root") or None,
         record_extractor_outputs=config.get("record_extractor_outputs", False),
         extractor_local_root=config.get("extractor_local_root") or None,
         max_extractor_output_bytes=config.get("max_extractor_output_bytes", 64_000),

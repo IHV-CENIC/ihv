@@ -5,6 +5,9 @@ from __future__ import annotations
 from typing import Any
 
 from map.ingestion.dagster_review_actions import operator_review_actions
+from map.ingestion.dagster_sorted_mismatch_corrections import (
+    operator_sorted_mismatch_corrections,
+)
 
 try:
     from dagster import Definitions, asset  # type: ignore[import-not-found]
@@ -25,6 +28,7 @@ if asset is not None:
 
     dagster_jobs = build_dagster_job_definitions(
         operator_review_actions=operator_review_actions,
+        operator_sorted_mismatch_corrections=operator_sorted_mismatch_corrections,
         standalone_assets=STANDALONE_DAGSTER_ASSET_SET,
         production_pipeline_assets=PRODUCTION_PIPELINE_ASSETS,
     )
@@ -34,6 +38,7 @@ if asset is not None:
             *STANDALONE_DAGSTER_ASSETS,
             *PRODUCTION_PIPELINE_ASSETS,
             operator_review_actions,
+            operator_sorted_mismatch_corrections,
         ],
         jobs=dagster_jobs.jobs,
         schedules=dagster_jobs.schedules,

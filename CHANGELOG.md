@@ -1,11 +1,28 @@
 # Changelog
 
+## 2026-06-23
+
+- Added DJI altitude extraction to unsorted and sorted metadata runs, using sidecar altitude
+  from SRT/MRK/GPX/CSV when available and embedded ExifTool altitude otherwise, and exposed
+  `average_altitude_m` in the unsorted review table.
+
 ## 2026-06-22
 
 - Hardened the macOS S3 LaunchAgent so the Finder-visible `/Volumes/ihv-s3`
   mount is kept alive after clean rclone exits, stale FUSE mounts are not
   layered over, and Finder gets a nonzero virtual disk size for the object-store
   mount.
+
+- Hardened sorted metadata Kubernetes step fan-out with configurable bad-node exclusions and
+  finite step-pod active deadlines so stuck extraction pods can be retried through Job backoff.
+
+- Added a Dagster operator job for applying accepted sorted-media tag mismatch corrections with
+  verified S3 prefix moves and conflict backups outside `BLOCKS/`.
+
+- Applied the accepted sorted-media tag mismatch corrections through Dagster run
+  `3f2da513-1451-4e6c-90b6-8d3a91d98a4e`, then reran sorted metadata verification in run
+  `25144571-5fd6-45b2-a836-3766cde045b4`; the regenerated mismatch artifacts report
+  `flagged_count=0`, `ready_set_count=30`, and `review_needed_set_count=0`.
 
 - Added takeoff/landing GPS outlier suppression for combined `I`, `H2`, and `H4` block hits
   below 1% of valid set coordinates so tiny launch/landing tails no longer force mixed-block

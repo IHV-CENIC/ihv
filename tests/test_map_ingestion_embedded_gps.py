@@ -7,10 +7,12 @@ from pathlib import Path
 
 from ihv_sorter import gps_exiftool
 from map.ingestion.embedded_gps import (
+    extract_local_embedded_gps_metadata_batch,
     extract_local_embedded_gps_points,
     extract_local_embedded_gps_points_batch,
     load_s3_embedded_gps_points,
     load_s3_embedded_gps_points_batch,
+    parse_exiftool_gps_metadata_csv,
     parse_exiftool_gps_output,
 )
 
@@ -160,6 +162,74 @@ def test_extract_local_embedded_gps_points_batch_maps_points_by_source(
     assert points[str(video_path)] == [(-122.4002, 38.5002)]
 
 
+def test_extract_local_embedded_gps_metadata_batch_keeps_altitude_samples(
+    tmp_path: Path,
+) -> None:
+    """Embedded metadata extraction should preserve altitude samples for averages."""
+
+    image_path = tmp_path / "DJI_20260325150238_0001_D.JPG"
+    video_path = tmp_path / "DJI_20260325150240_0003_D.MP4"
+    image_path.write_text("placeholder", encoding="utf-8")
+    video_path.write_text("placeholder", encoding="utf-8")
+
+    def fake_runner(
+        command: list[str],
+        *,
+        check: bool,
+        capture_output: bool,
+        text: bool,
+    ) -> subprocess.CompletedProcess[str]:
+        return subprocess.CompletedProcess(
+            command,
+            0,
+            stdout=(
+                "SourceFile,GPSLatitude,GPSLongitude,GPSAltitude,AbsoluteAltitude,"
+                "RelativeAltitude\n"
+                f"{image_path},38.5001,-122.4001,91.2,101.2,31.2\n"
+                f"{video_path},38.5002,-122.4002,92.2,102.2,32.2\n"
+                f"{video_path},38.5003,-122.4003,93.2,103.2,33.2\n"
+            ),
+            stderr="",
+        )
+
+    metadata = extract_local_embedded_gps_metadata_batch(
+        [image_path, video_path],
+        exiftool_cmd="exiftool",
+        sample_every=1,
+        max_points=1,
+        runner=fake_runner,
+    )
+
+    assert metadata[str(image_path)] == {
+        "altitudes": [31.2],
+        "points": [(-122.4001, 38.5001)],
+    }
+    assert metadata[str(video_path)] == {
+        "altitudes": [32.2, 33.2],
+        "points": [(-122.4002, 38.5002)],
+    }
+
+
+def test_parse_exiftool_gps_metadata_csv_prefers_relative_altitude() -> None:
+    """Raw ExifTool CSV parsing should choose relative altitude when present."""
+
+    metadata = parse_exiftool_gps_metadata_csv(
+        (
+            "SourceFile,GPSLatitude,GPSLongitude,GPSAltitude,AbsoluteAltitude,"
+            "RelativeAltitude\n"
+            "image.jpg,38.5001,-122.4001,91.2,101.2,31.2\n"
+            "image.jpg,38.5002,-122.4002,92.2,102.2,\n"
+        ),
+        sample_every=1,
+        max_points=1,
+    )
+
+    assert metadata["image.jpg"] == {
+        "altitudes": [31.2, 92.2],
+        "points": [(-122.4001, 38.5001)],
+    }
+
+
 def test_load_s3_embedded_gps_points_passes_sample_density(
     monkeypatch,
 ) -> None:
@@ -175,11 +245,11 @@ def test_load_s3_embedded_gps_points_passes_sample_density(
         seen["local_path_suffix"] = Path(local_path).suffix
         seen["sample_every"] = sample_every
         seen["max_points"] = max_points
-        return [(-122.4001, 38.5001)]
+        return {"points": [(-122.4001, 38.5001)], "altitudes": [31.2]}
 
     monkeypatch.setattr("map.ingestion.embedded_gps.subprocess.run", fake_run)
     monkeypatch.setattr(
-        "map.ingestion.embedded_gps.extract_local_embedded_gps_points",
+        "map.ingestion.embedded_gps.extract_local_embedded_gps_metadata",
         fake_extract,
     )
 
@@ -216,13 +286,16 @@ def test_load_s3_embedded_gps_points_batch_batches_local_exiftool(
     def fake_batch(local_paths, *, sample_every, max_points):
         batch_sizes.append(len(local_paths))
         return {
-            str(local_path): [(-122.4001 - index / 10000, 38.5001 + index / 10000)]
+            str(local_path): {
+                "points": [(-122.4001 - index / 10000, 38.5001 + index / 10000)],
+                "altitudes": [30.0 + index],
+            }
             for index, local_path in enumerate(local_paths)
         }
 
     monkeypatch.setattr("map.ingestion.embedded_gps.subprocess.run", fake_run)
     monkeypatch.setattr(
-        "map.ingestion.embedded_gps.extract_local_embedded_gps_points_batch",
+        "map.ingestion.embedded_gps.extract_local_embedded_gps_metadata_batch",
         fake_batch,
     )
 
@@ -256,11 +329,11 @@ def test_load_s3_embedded_gps_points_uses_image_header_range(
 
     def fake_extract(local_path, *, sample_every, max_points):
         seen["local_path_name"] = Path(local_path).name
-        return [(-122.4001, 38.5001)]
+        return {"points": [(-122.4001, 38.5001)], "altitudes": [31.2]}
 
     monkeypatch.setattr("map.ingestion.embedded_gps.subprocess.run", fake_run)
     monkeypatch.setattr(
-        "map.ingestion.embedded_gps.extract_local_embedded_gps_points",
+        "map.ingestion.embedded_gps.extract_local_embedded_gps_metadata",
         fake_extract,
     )
 
@@ -303,12 +376,12 @@ def test_load_s3_embedded_gps_points_falls_back_after_empty_image_range(
     def fake_extract(local_path, *, sample_every, max_points):
         extracted_paths.append(Path(local_path).name)
         if len(extracted_paths) == 1:
-            return []
-        return [(-122.4001, 38.5001)]
+            return {"points": [], "altitudes": []}
+        return {"points": [(-122.4001, 38.5001)], "altitudes": [31.2]}
 
     monkeypatch.setattr("map.ingestion.embedded_gps.subprocess.run", fake_run)
     monkeypatch.setattr(
-        "map.ingestion.embedded_gps.extract_local_embedded_gps_points",
+        "map.ingestion.embedded_gps.extract_local_embedded_gps_metadata",
         fake_extract,
     )
 

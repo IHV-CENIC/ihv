@@ -68,9 +68,48 @@ UNSORTED_REVIEW_INTAKE_CONFIG_SCHEMA = config_schema_from_defaults(
         "max_embedded_gps_sets": Int,
         "max_embedded_gps_media_bytes": Int,
         "embedded_gps_max_points": Int,
+        "embedded_gps_sample_every": Int,
+        "skip_embedded_gps_when_sidecar_points": Bool,
+        "embedded_gps_cache_root": String,
+        "set_report_cache_root": String,
+        "partial_output_root": String,
         "record_extractor_outputs": Bool,
         "extractor_local_root": String,
         "max_extractor_output_bytes": Int,
+    },
+)
+
+UNSORTED_REVIEW_TABLE_PARALLEL_DEFAULTS = {
+    **UNSORTED_REVIEW_INTAKE_DEFAULTS,
+    **UNSORTED_MEDIA_REVIEW_TABLE_DEFAULTS,
+}
+
+UNSORTED_REVIEW_TABLE_PARALLEL_CONFIG_SCHEMA = config_schema_from_defaults(
+    UNSORTED_REVIEW_TABLE_PARALLEL_DEFAULTS,
+    {
+        "s3_uri": String,
+        "endpoint_url": String,
+        "output_path": String,
+        "sorted_prefix": String,
+        "sample_limit": Int,
+        "max_sets": Int,
+        "max_sidecar_bytes": Int,
+        "parse_sidecar_content": Bool,
+        "block_kml_dir": String,
+        "parse_embedded_gps_content": Bool,
+        "max_embedded_gps_files_per_set": Int,
+        "max_embedded_gps_sets": Int,
+        "max_embedded_gps_media_bytes": Int,
+        "embedded_gps_max_points": Int,
+        "embedded_gps_sample_every": Int,
+        "skip_embedded_gps_when_sidecar_points": Bool,
+        "embedded_gps_cache_root": String,
+        "set_report_cache_root": String,
+        "partial_output_root": String,
+        "record_extractor_outputs": Bool,
+        "extractor_local_root": String,
+        "max_extractor_output_bytes": Int,
+        "output_base_path": String,
     },
 )
 
@@ -84,5 +123,7 @@ __all__ = [
     "SORTED_MEDIA_REGISTRATION_CONFIG_SCHEMA",
     "UNSORTED_REVIEW_INTAKE_CONFIG_SCHEMA",
     "UNSORTED_REVIEW_INTAKE_DEFAULTS",
+    "UNSORTED_REVIEW_TABLE_PARALLEL_CONFIG_SCHEMA",
+    "UNSORTED_REVIEW_TABLE_PARALLEL_DEFAULTS",
     "UNSORTED_REVIEW_TABLE_CONFIG_SCHEMA",
 ]

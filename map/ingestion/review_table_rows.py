@@ -33,6 +33,7 @@ REVIEW_TABLE_COLUMNS = [
     "last_gps_lon",
     "last_gps_lat",
     "gps_sample_points",
+    "average_altitude_m",
     "capture_geometry",
     "destination_uri",
 ]
@@ -71,6 +72,7 @@ def _review_row(
     spatial = dict(metadata.get("spatial_assignment") or {})
     sidecar = dict(metadata.get("sidecar_gps_summary") or {})
     embedded = dict(metadata.get("embedded_gps_summary") or {})
+    altitude = dict(metadata.get("altitude_summary") or {})
     capture_geometry = dict(metadata.get("capture_geometry") or {})
     reasons = review.get("reasons") or sorting_candidate_reasons(item)
     categories = review.get("categories") or []
@@ -87,9 +89,20 @@ def _review_row(
         "assignment_confidence": str(spatial.get("assignment_confidence") or ""),
         "block_counts": compact_json_cell(spatial.get("block_counts") or {}),
         **build_review_gps_cells(sidecar, embedded),
+        "average_altitude_m": _average_altitude_cell(altitude),
         "capture_geometry": str(capture_geometry.get("geometry_source") or ""),
         "destination_uri": str(candidate.get("destination_uri") or ""),
     }
+
+
+def _average_altitude_cell(altitude: Mapping[str, Any]) -> str:
+    """Return a compact average altitude cell in meters."""
+
+    value = altitude.get("average_altitude_m")
+    try:
+        return f"{float(value):.2f}"
+    except (TypeError, ValueError):
+        return ""
 
 
 def _sort_key(item: Mapping[str, Any]) -> tuple[int, str, str]:

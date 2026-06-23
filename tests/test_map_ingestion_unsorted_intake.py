@@ -8,9 +8,12 @@ from pathlib import Path
 import pytest
 from map.ingestion.cli import main as ingestion_main
 from map.ingestion.dagster_previews import unsorted_media_intake_preview
+from map.ingestion.s3_scanner import SortedMediaObject
 from map.ingestion.unsorted_intake import (
-    build_unsorted_media_intake_report,
+    UNSORTED_SET_REPORT_CACHE_SCHEMA_VERSION,
     UnsortedIntakeOptions,
+    _unsorted_set_report_cache_path,
+    build_unsorted_media_intake_report,
 )
 from map.ingestion.unsorted_intake_metadata import classification, file_role, media_kind
 from map.ingestion.unsorted_intake_paths import group_path
@@ -42,6 +45,31 @@ def test_unsorted_metadata_classification_keeps_unsorted_only_extensions() -> No
     assert media_kind(".lrv") == "sidecar"
     assert file_role(".scr") == "sidecar"
     assert file_role(".thm") == "sidecar"
+
+
+def test_unsorted_set_report_cache_schema_tracks_altitude_summary_fix(
+    tmp_path: Path,
+) -> None:
+    """Altitude summary fixes should invalidate cached per-set report payloads."""
+
+    assert UNSORTED_SET_REPORT_CACHE_SCHEMA_VERSION == 3
+    cache_path = _unsorted_set_report_cache_path(
+        UnsortedIntakeOptions(set_report_cache_root=str(tmp_path)),
+        "Mini/2025-12-15/DCIM/DJI_001",
+        [
+            SortedMediaObject(
+                bucket="ihv-cenic",
+                key="IHV_UPLOAD/_unsorted/Mini/2025-12-15/DCIM/DJI_001/file.SRT",
+                relative_path="Mini/2025-12-15/DCIM/DJI_001/file.SRT",
+                size=123,
+                last_modified="2026-06-23T00:00:00+00:00",
+                etag="etag",
+            )
+        ],
+    )
+
+    assert cache_path is not None
+    assert cache_path.parent.parent == tmp_path
 
 
 def test_unsorted_intake_ignores_macos_appledouble_objects() -> None:

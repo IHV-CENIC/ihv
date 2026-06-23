@@ -15,9 +15,10 @@ from map.ingestion.embedded_gps import (
     EmbeddedGpsBatchLoader,
     EmbeddedGpsLoader,
     embedded_gps_summary as build_embedded_gps_summary,
-    load_s3_embedded_gps_points,
-    load_s3_embedded_gps_points_batch,
+    load_s3_embedded_gps_metadata,
+    load_s3_embedded_gps_metadata_batch,
     media_supports_embedded_gps,
+    normalize_embedded_gps_result,
 )
 from map.ingestion.extractor_outputs import (
     ExtractorOutputConfig,
@@ -68,6 +69,7 @@ from map.ingestion.unsorted_intake_metadata import (
     sidecar_gps_metadata,
     sidecar_gps_points,
     sidecar_gps_summary,
+    set_altitude_summary,
 )
 from map.ingestion.unsorted_intake_sidecar_gps import GPS_SIDECAR_EXTENSIONS
 from scripts.json_helpers import write_json
@@ -388,7 +390,7 @@ def _sorted_set_report_signature_payload(
         "relative_set_path": relative_parent,
         "sorted_prefix": sorted_prefix,
         "uri": config.uri,
-        "version": 1,
+        "version": 2,
     }
 
 
@@ -867,6 +869,11 @@ def _sorted_set_extracted_metadata(
     capture_geometry = build_capture_geometry(sidecar_points, embedded_points)
     sidecar_summary = sidecar_gps_summary(files)
     embedded_summary = embedded_gps_summary(files)
+    altitude = (
+        set_altitude_summary(files)
+        if str(path_parts.source or "").lower() not in {"i360", "insta360"}
+        else {}
+    )
     metadata: dict[str, Any] = {
         "capture_date": path_parts.capture_date,
         "capture_date_source": "sorted_path" if path_parts.capture_date else None,
@@ -896,6 +903,8 @@ def _sorted_set_extracted_metadata(
         ),
         "classification": classify_files(str(path_parts.source or ""), files),
     }
+    if altitude:
+        metadata["altitude_summary"] = altitude
     if spatial_assignment is not None:
         metadata["spatial_assignment"] = spatial_assignment
     if capture_geometry is not None:
@@ -921,6 +930,7 @@ def _sorted_set_extracted_metadata(
         spatial_assignment,
         sidecar_summary=sidecar_summary,
         embedded_summary=embedded_summary,
+        altitude_summary=altitude,
     )
     return metadata
 
@@ -978,7 +988,7 @@ def _add_sorted_embedded_gps_metadata(
         )
         _attach_sorted_embedded_gps_metadata(group, metadata)
     if pending_batch and embedded_gps_batch_loader is not None:
-        points_by_key = embedded_gps_batch_loader(
+        metadata_by_key = embedded_gps_batch_loader(
             bucket,
             [str(representative["key"]) for representative, _group in pending_batch],
             endpoint_url,
@@ -988,7 +998,7 @@ def _add_sorted_embedded_gps_metadata(
             key = str(representative["key"])
             metadata = _sorted_embedded_gps_metadata_from_points(
                 representative,
-                points_by_key.get(key, []),
+                metadata_by_key.get(key, []),
                 sample_every=sample_every,
             )
             _write_sorted_embedded_gps_cache(cache_root, bucket, representative, metadata)
@@ -1037,7 +1047,7 @@ def _extract_sorted_embedded_gps_metadata(
     cached = _cached_sorted_embedded_gps_metadata(cache_root, bucket, item)
     if cached is not None:
         return {**cached, "cache_status": "hit"}
-    points = embedded_gps_loader(
+    result = embedded_gps_loader(
         bucket,
         str(item["key"]),
         endpoint_url,
@@ -1045,7 +1055,7 @@ def _extract_sorted_embedded_gps_metadata(
     )
     metadata = _sorted_embedded_gps_metadata_from_points(
         item,
-        points,
+        result,
         sample_every=sample_every,
     )
     _write_sorted_embedded_gps_cache(cache_root, bucket, item, metadata)
@@ -1078,17 +1088,21 @@ def _skipped_sorted_embedded_gps_metadata(
 
 def _sorted_embedded_gps_metadata_from_points(
     item: Mapping[str, Any],
-    points: Sequence[tuple[float, float]],
+    result: Any,
     *,
     sample_every: int,
 ) -> dict[str, Any]:
     """Build embedded GPS metadata for extracted points from one media item."""
 
+    payload = normalize_embedded_gps_result(result)
+    points = payload["points"]
+    altitudes = payload["altitudes"]
     metadata = {
         **build_embedded_gps_summary(
             points,
             parsed=True,
-            reason=None if points else "no embedded GPS points extracted",
+            reason=None if points or altitudes else "no embedded GPS points extracted",
+            altitudes=altitudes,
         ),
         **_sorted_embedded_gps_media_metadata(item, sample_every=sample_every),
     }
@@ -1144,6 +1158,7 @@ def _write_sorted_embedded_gps_cache(
         "embedded_gps_metadata": dict(metadata),
         "etag": item.get("etag"),
         "key": item.get("key"),
+        "schema_version": 2,
         "size": item.get("size"),
     }
     write_json(cache_path, payload, create_parents=True, sort_keys=True)
@@ -1162,6 +1177,7 @@ def _sorted_embedded_gps_cache_path(
             str(item.get("key") or ""),
             str(item.get("etag") or ""),
             str(item.get("size") or ""),
+            "schema_version=2",
         )
     )
     digest = hashlib.sha256(key.encode("utf-8")).hexdigest()
@@ -1190,8 +1206,8 @@ def _sorted_embedded_gps_loader(sample_every: int) -> EmbeddedGpsLoader:
         key: str,
         endpoint_url: str | None,
         max_points: int,
-    ) -> list[tuple[float, float]]:
-        return load_s3_embedded_gps_points(
+    ) -> Mapping[str, Any]:
+        return load_s3_embedded_gps_metadata(
             bucket,
             key,
             endpoint_url,
@@ -1210,8 +1226,8 @@ def _sorted_embedded_gps_batch_loader(sample_every: int) -> EmbeddedGpsBatchLoad
         keys: Sequence[str],
         endpoint_url: str | None,
         max_points: int,
-    ) -> dict[str, list[tuple[float, float]]]:
-        return load_s3_embedded_gps_points_batch(
+    ) -> dict[str, Mapping[str, Any]]:
+        return load_s3_embedded_gps_metadata_batch(
             bucket,
             keys,
             endpoint_url,
@@ -1229,6 +1245,7 @@ def _coordinate_summary(
     *,
     sidecar_summary: Mapping[str, Any],
     embedded_summary: Mapping[str, Any],
+    altitude_summary: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Build set-level coordinate details from sidecar and embedded evidence."""
 
@@ -1248,6 +1265,8 @@ def _coordinate_summary(
         ),
         "evidence_files": evidence_files,
     }
+    if altitude_summary:
+        summary["altitude_summary"] = dict(altitude_summary)
     if capture_geometry:
         for key in ("bbox", "geometry_source", "sources"):
             if key in capture_geometry:

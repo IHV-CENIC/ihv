@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Any, Iterable, Mapping, Sequence
 
 from map.ingestion.grouping_helpers import group_items_by_key, latest_timestamp
-from map.ingestion.embedded_gps import EmbeddedGpsLoader
+from map.ingestion.embedded_gps import EmbeddedGpsBatchLoader, EmbeddedGpsLoader
 from map.ingestion.extractor_outputs import ExtractorOutputConfig
 from map.ingestion.metadata_report_files import SidecarLoader
 from map.ingestion.s3_scanner import SortedMediaObject
@@ -34,6 +34,8 @@ from map.ingestion.unsorted_intake_metadata import (
     required_tools,
     sidecar_gps_points,
     sidecar_gps_summary,
+    set_altitude_summary,
+    mark_embedded_gps_skipped_for_sidecars,
 )
 from map.ingestion.unsorted_intake_paths import (
     capture_date_for_set,
@@ -70,6 +72,10 @@ class SetRecordOptions:
     max_embedded_gps_media_bytes: int
     embedded_gps_max_points: int
     embedded_gps_loader: EmbeddedGpsLoader | None
+    embedded_gps_batch_loader: EmbeddedGpsBatchLoader | None = None
+    embedded_gps_sample_every: int = 1
+    skip_embedded_gps_when_sidecar_points: bool = True
+    embedded_gps_cache_root: str | None = None
     extractor_output_config: ExtractorOutputConfig | None = None
     block_polygons: BlockPolygons | None = None
     boundary_source: str | None = None
@@ -139,7 +145,7 @@ def _set_record(
     if (
         parse_embedded_gps_content
         and options.embedded_gps_loader is not None
-        and not sidecar_points
+        and (not sidecar_points or not options.skip_embedded_gps_when_sidecar_points)
     ):
         add_embedded_gps_metadata(
             bucket,
@@ -149,6 +155,18 @@ def _set_record(
             max_files=options.max_embedded_gps_files_per_set,
             max_media_bytes=options.max_embedded_gps_media_bytes,
             embedded_gps_loader=options.embedded_gps_loader,
+            embedded_gps_batch_loader=options.embedded_gps_batch_loader,
+            sample_every=options.embedded_gps_sample_every,
+            cache_root=options.embedded_gps_cache_root,
+        )
+    elif (
+        parse_embedded_gps_content
+        and sidecar_points
+        and options.skip_embedded_gps_when_sidecar_points
+    ):
+        mark_embedded_gps_skipped_for_sidecars(
+            files,
+            sample_every=options.embedded_gps_sample_every,
         )
     source = source_from_path(relative_set_path)
     set_name = set_name_from_path(relative_set_path)
@@ -242,6 +260,10 @@ def _extracted_metadata(
             }
         ),
     }
+    if source.lower() not in {"i360", "insta360"}:
+        altitude = set_altitude_summary(files)
+        if altitude:
+            metadata["altitude_summary"] = altitude
     if spatial_assignment is not None:
         metadata["spatial_assignment"] = spatial_assignment
     if capture_geometry is not None:

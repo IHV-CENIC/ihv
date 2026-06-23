@@ -39,9 +39,9 @@ numbered stage asset so operators can see the sequence before and after a run.
   local paths that mirror object keys under a configured root, stores bounded stdout/stderr or
   Rasterio metadata, and summarizes statuses by tool.
 - `map.ingestion.unsorted_intake_metadata._sidecar_gps_metadata` loads bounded sidecar text and
-  summarizes GPS points when parsing is enabled.
+  summarizes GPS points plus DJI altitude samples when parsing is enabled.
 - `map.ingestion.embedded_gps` can localize bounded media samples and parse ExifTool
-  latitude/longitude output when embedded GPS sampling is explicitly enabled.
+  latitude/longitude and altitude output when embedded GPS sampling is explicitly enabled.
 - `map.ingestion.spatial_assignment` consumes parsed sidecar or embedded GPS points and KML
   block polygons to produce assignment confidence and review evidence.
 - `map.ingestion.spatial_geometry` derives dataset-facing GeoJSON capture paths, point

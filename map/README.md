@@ -581,8 +581,8 @@ artifacts plus an editable decision sheet:
 The Markdown table is surfaced directly in the Dagster materialization metadata as the
 `preview` and `review_table` fields. The materialization also exposes `review_csv_path` for the
 editable sheet. The table includes priority, set path, asset class, sorting status, review
-categories, block evidence, GPS point count, geometry source, proposed destination, and review
-reasons.
+categories, block evidence, GPS point count, average altitude for drone sets, geometry source,
+proposed destination, and review reasons.
 
 Use `operator_review_table_job` when you want to refresh only the unsorted intake report and
 its review table from the Dagster UI. `standalone_validation_reports_job` also writes the same
@@ -640,6 +640,9 @@ The Dagster UI intentionally exposes a small operator surface:
   review-table artifacts.
 - `operator_review_actions_job`: approve, reject, override block assignments, and optionally
   trigger guarded copy/tagging from the review artifacts.
+- `operator_sorted_mismatch_corrections_job`: apply approved sorted-media tag mismatch rows by
+  relocating sorted set prefixes to the accepted GPS-suggested block, with conflict backups
+  written outside `BLOCKS/`.
 - `standalone_validation_reports_job`: refresh the full sorted and unsorted validation reports,
   report-local sorted catalog, review-table artifacts, and combined summary.
 - `standalone_cluster_smoke_job`: run a bounded non-destructive cluster smoke pass across
@@ -651,7 +654,10 @@ The Dagster UI intentionally exposes a small operator surface:
   report by discovering sorted sets, extracting each set in its own Kubernetes step pod, and
   merging the partial reports into the standard report path. Set
   `MAP_SORTED_MEDIA_SET_POD_CONCURRENCY` or override `execution.config.max_concurrent` to cap
-  simultaneous set pods for one run.
+  simultaneous set pods for one run. Use `MAP_SORTED_MEDIA_STEP_AVOID_NODES` to exclude
+  Kubernetes hostnames that repeatedly hang extraction pods, and
+  `MAP_SORTED_MEDIA_STEP_POD_ACTIVE_DEADLINE_SECONDS` to let Kubernetes recycle stuck step
+  pods through the Job backoff policy.
 
 In the asset catalog, the same surfaces are split into explicit groups so `default` does not
 look like a safe all-purpose launch point:
@@ -699,7 +705,9 @@ The current cluster report is
 `/var/lib/map-ingestion/reports/sorted-media-metadata-report.json`. It includes sidecar files
 as first-class records, links media to available sidecars, processes or records skipped
 embedded GPS for eligible image/video files in each sorted set, and records set coordinate
-summaries. The
+summaries. Drone set metadata includes an `altitude_summary` when DJI sidecars or embedded
+ExifTool tags expose altitude; I360 video sets intentionally omit altitude summaries because
+they are treated as ground-level captures. The
 coordinate summaries preserve `ignored_block_counts` when combined tiny `I`, `H2`, or `H4`
 takeoff/landing GPS tails are excluded from block assignment because they are under 1% of the
 set's valid coordinates. The
@@ -836,6 +844,10 @@ handles exactly one sorted set path. The per-run cap defaults to `12` via
 when the namespace has enough spare CPU and memory.
 Each step Job also gets `MAP_SORTED_MEDIA_STEP_BACKOFF_LIMIT=2` by default so transient node
 loss or eviction can recreate that set's pod before Dagster marks the step failed.
+`MAP_SORTED_MEDIA_STEP_AVOID_NODES` accepts a comma-separated list of Kubernetes node hostnames
+that should be added to a `NotIn` node-affinity rule for sorted extraction steps, and
+`MAP_SORTED_MEDIA_STEP_POD_ACTIVE_DEADLINE_SECONDS` sets a finite pod lifetime so a step stuck
+in startup or CephFS disk sleep can be failed by Kubernetes and retried by the Job controller.
 
 The `map-dagster-run-launcher` Role grants pod delete only for core `pods`, while keeping
 `pods/log` and `events` read-only. Dagster's Kubernetes step executor needs that pod delete

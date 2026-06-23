@@ -8,7 +8,6 @@ from typing import Any
 
 from map.ingestion.dagster_config import (
     DEFAULT_CLUSTER_BOUNDARY_SOURCE,
-    DEFAULT_UNSORTED_REVIEW_MAX_EMBEDDED_GPS_MEDIA_BYTES,
     DEFAULT_UNSORTED_REVIEW_MAX_SIDECAR_BYTES,
     SORTED_MEDIA_REGISTRATION_DEFAULTS,
     UNSORTED_MEDIA_INTAKE_DEFAULTS,
@@ -46,15 +45,15 @@ def review_unsorted_intake_config(
         {
             "max_embedded_gps_files_per_set": int_env(
                 "MAP_VALIDATION_UNSORTED_MAX_EMBEDDED_GPS_FILES_PER_SET",
-                1,
+                0,
             ),
             "max_embedded_gps_sets": int_env(
                 "MAP_VALIDATION_UNSORTED_MAX_EMBEDDED_GPS_SETS",
-                12,
+                0,
             ),
             "max_embedded_gps_media_bytes": int_env(
                 "MAP_VALIDATION_UNSORTED_MAX_EMBEDDED_GPS_MEDIA_BYTES",
-                DEFAULT_UNSORTED_REVIEW_MAX_EMBEDDED_GPS_MEDIA_BYTES,
+                0,
             ),
         }
         if parse_embedded_gps_content
@@ -75,6 +74,11 @@ def review_unsorted_intake_config(
         "parse_sidecar_content": True,
         "block_kml_dir": os.environ.get("MAP_BLOCK_KML_DIR", DEFAULT_CLUSTER_BOUNDARY_SOURCE),
         "parse_embedded_gps_content": parse_embedded_gps_content,
+        "embedded_gps_sample_every": int_env(
+            "MAP_VALIDATION_UNSORTED_EMBEDDED_GPS_SAMPLE_EVERY",
+            1,
+        ),
+        "skip_embedded_gps_when_sidecar_points": True,
         **embedded_gps_limits,
     }
 

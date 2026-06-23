@@ -42,12 +42,20 @@ def unsorted_media_intake_defaults() -> dict[str, Any]:
         "sorted_prefix": os.environ.get("MAP_SORTED_PREFIX", DEFAULT_SORTED_PREFIX),
         "sample_limit": int(os.environ.get("MAP_UNSORTED_SAMPLE_LIMIT", "25")),
         "max_sets": int_env("MAP_UNSORTED_MAX_SETS", 0),
-        "max_sidecar_bytes": int(os.environ.get("MAP_UNSORTED_MAX_SIDECAR_BYTES", "64000")),
-        "parse_sidecar_content": bool_env("MAP_UNSORTED_PARSE_SIDECAR_CONTENT", False),
-        "block_kml_dir": os.environ.get("MAP_BLOCK_KML_DIR", ""),
+        "max_sidecar_bytes": int(
+            os.environ.get(
+                "MAP_UNSORTED_MAX_SIDECAR_BYTES",
+                str(DEFAULT_UNSORTED_REVIEW_MAX_SIDECAR_BYTES),
+            )
+        ),
+        "parse_sidecar_content": bool_env("MAP_UNSORTED_PARSE_SIDECAR_CONTENT", True),
+        "block_kml_dir": os.environ.get(
+            "MAP_UNSORTED_BLOCK_KML_DIR",
+            os.environ.get("MAP_BLOCK_KML_DIR", DEFAULT_CLUSTER_BOUNDARY_SOURCE),
+        ),
         "parse_embedded_gps_content": bool_env(
             "MAP_UNSORTED_PARSE_EMBEDDED_GPS_CONTENT",
-            False,
+            True,
         ),
         "max_embedded_gps_files_per_set": int_env(
             "MAP_UNSORTED_MAX_EMBEDDED_GPS_FILES_PER_SET",
@@ -59,6 +67,29 @@ def unsorted_media_intake_defaults() -> dict[str, Any]:
             0,
         ),
         "embedded_gps_max_points": int_env("MAP_UNSORTED_EMBEDDED_GPS_MAX_POINTS", 500),
+        "embedded_gps_sample_every": int_env(
+            "MAP_UNSORTED_EMBEDDED_GPS_SAMPLE_EVERY",
+            1,
+        ),
+        "skip_embedded_gps_when_sidecar_points": not bool_env(
+            "MAP_UNSORTED_EXTRACT_EMBEDDED_GPS_WITH_SIDECARS",
+            False,
+        ),
+        "embedded_gps_cache_root": os.environ.get(
+            "MAP_UNSORTED_EMBEDDED_GPS_CACHE_ROOT",
+            os.environ.get(
+                "MAP_SORTED_MEDIA_EMBEDDED_GPS_CACHE_ROOT",
+                "/var/lib/map-ingestion/cache/embedded-gps",
+            ),
+        ),
+        "set_report_cache_root": os.environ.get(
+            "MAP_UNSORTED_SET_REPORT_CACHE_ROOT",
+            "/var/lib/map-ingestion/cache/unsorted-set-reports",
+        ),
+        "partial_output_root": os.environ.get(
+            "MAP_UNSORTED_INTAKE_PARTIAL_OUTPUT_ROOT",
+            "/var/lib/map-ingestion/reports/unsorted-media-intake-set-parts",
+        ),
         "record_extractor_outputs": bool_env(
             "MAP_UNSORTED_RECORD_EXTRACTOR_OUTPUTS",
             False,
@@ -162,6 +193,55 @@ def sorted_media_metadata_step_backoff_limit() -> int:
     """Return Kubernetes Job retry attempts for each sorted metadata step pod."""
 
     return int_env("MAP_SORTED_MEDIA_STEP_BACKOFF_LIMIT", 2)
+
+
+def sorted_media_metadata_step_active_deadline_seconds() -> int:
+    """Return the pod lifetime cap for sorted metadata extraction step pods."""
+
+    return int_env("MAP_SORTED_MEDIA_STEP_POD_ACTIVE_DEADLINE_SECONDS", 0)
+
+
+def sorted_media_metadata_step_avoid_nodes() -> list[str]:
+    """Return Kubernetes node hostnames excluded from sorted metadata step pods."""
+
+    value = os.environ.get("MAP_SORTED_MEDIA_STEP_AVOID_NODES", "")
+    return [node.strip() for node in value.split(",") if node.strip()]
+
+
+def unsorted_media_intake_set_pod_concurrency() -> int:
+    """Return the per-run cap for unsorted intake extraction step pods."""
+
+    return int_env(
+        "MAP_UNSORTED_MEDIA_SET_POD_CONCURRENCY",
+        sorted_media_metadata_set_pod_concurrency(),
+    )
+
+
+def unsorted_media_intake_step_backoff_limit() -> int:
+    """Return Kubernetes Job retry attempts for each unsorted intake step pod."""
+
+    return int_env(
+        "MAP_UNSORTED_MEDIA_STEP_BACKOFF_LIMIT",
+        sorted_media_metadata_step_backoff_limit(),
+    )
+
+
+def unsorted_media_intake_step_active_deadline_seconds() -> int:
+    """Return the pod lifetime cap for unsorted intake extraction step pods."""
+
+    return int_env(
+        "MAP_UNSORTED_MEDIA_STEP_POD_ACTIVE_DEADLINE_SECONDS",
+        sorted_media_metadata_step_active_deadline_seconds(),
+    )
+
+
+def unsorted_media_intake_step_avoid_nodes() -> list[str]:
+    """Return Kubernetes node hostnames excluded from unsorted intake step pods."""
+
+    value = os.environ.get("MAP_UNSORTED_MEDIA_STEP_AVOID_NODES")
+    if value is None:
+        return sorted_media_metadata_step_avoid_nodes()
+    return [node.strip() for node in value.split(",") if node.strip()]
 
 
 def sorted_media_registration_defaults() -> dict[str, Any]:

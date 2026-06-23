@@ -48,18 +48,30 @@ infrastructure available.
     `2f7ab523-8284-481c-a863-78c7ed7c42f1`, and launched cache-aware rerun
     `9b5f06f9-5e6d-468c-9964-56f19eda60c5`.
   - June 22, 2026: rerun `9b5f06f9-5e6d-468c-9964-56f19eda60c5` exposed transient
-    `NodeNotReady` evictions on two extraction step pods, so sorted metadata step Jobs now
-    get a bounded Kubernetes backoff limit before Dagster fails the step.
+    `NodeNotReady` evictions on two extraction step pods, so sorted metadata step Jobs now get
+    a bounded Kubernetes backoff limit before Dagster fails the step.
   - June 22, 2026: sorted embedded GPS extraction now batches local ExifTool parsing per set
     after S3 range/full downloads, and retry-enabled rerun
     `bc216507-bd36-4426-a10c-55f01d001059` completed successfully.
+  - June 22, 2026: hardened sorted metadata step fan-out with configurable node exclusions and
+    a finite step-pod active deadline so known bad nodes are skipped and stuck pods can be
+    recycled through Kubernetes Job backoff instead of requiring manual deletion/relaunch.
+  - June 22, 2026: added `operator_sorted_mismatch_corrections_job` so accepted
+    `sorted-media-tag-mismatches.csv` rows can be applied through Dagster with conflict backups
+    outside `BLOCKS/`, full destination verification, and source-prefix deletion only after
+    verified copies.
+  - June 22, 2026: applied the accepted sorted-media tag mismatch corrections through Dagster
+    run `3f2da513-1451-4e6c-90b6-8d3a91d98a4e`, which completed at `2026-06-23T03:42Z` with 7
+    approved rows, 5,669 remaining source objects deleted, and zero remaining source objects.
+    Verification run `25144571-5fd6-45b2-a836-3766cde045b4` regenerated
+    `sorted-media-tag-mismatches.*` at `2026-06-23T03:57Z` with `flagged_count=0`,
+    `ready_set_count=30`, and `review_needed_set_count=0`.
+  - June 23, 2026: unsorted and sorted metadata extraction now summarizes DJI altitude from
+    SRT/MRK/GPX/CSV sidecars or embedded ExifTool `RelativeAltitude`/GPS altitude, skips I360
+    altitude summaries, bumps metadata cache signatures, and adds `average_altitude_m` to the
+    unsorted review-table artifacts.
   - Placeholder scan after closeout found documentation references and an unrelated
     `dashboard/DASHBOARD.md` TODO heading, with no sorted metadata code placeholders to clear.
-
-- [x] update run images to include ps
-  - June 22, 2026: added `procps` to the packaged Dagster runtime image, wired `command -v ps`
-    startup checks into the webserver and daemon, and moved the live manifest to
-    `ihv-map-dagster:20260622-sorted-set-pods-ps`.
 
 - [x] verify that the ingestion pipeline can run end-to-end in the cluster, including S3
       scanning, metadata extraction, classification, review queue handling, S3 copy/tagging,
@@ -68,13 +80,6 @@ infrastructure available.
       the PostGIS/pgSTAC services, and running test jobs that simulate the ingestion of new
       datasets from unsorted uploads through to catalog registration; verify that the logging,
       review queue, and audit tracking are functioning correctly during these test runs.
-  - June 21, 2026: refreshed the Dagster and sorter ConfigMaps from the checkout, reinstalled
-    `ihv-sort-unsorted-nightly`, restarted `map-dagster-webserver` and `map-dagster-daemon`,
-    and verified the live webserver imports the refreshed Dagster definitions. Post-rollout
-    `standalone_cluster_smoke_job` run `12b1bd5f-3ff0-4b22-bfd4-b0fbe704c95c` completed
-    successfully with 125 sampled unsorted sets, 6 ready review-table rows, 3 approved smoke
-    candidates, 9,242 approved copy operations capped to 10 dry-run operations, zero executed
-    operations, and zero failed operations.
 
 - [x] extraction and classification: map/EXTRACTION.md and map/CLASSIFICATION.md should
       document this pipeline; anything useful from the existing `scripts/ihv_sorter/` can be
@@ -182,70 +187,6 @@ infrastructure available.
       `review_action=split` with comma/newline separated `reviewed_block_id` values creates one
       ready split candidate per reviewed block and duplicates the same source files, including
       sidecars, into each destination during approved copy/tagging.
-
-- [x] Add a Dagster schedule or sensor that refreshes the `IHV_UPLOAD/_unsorted/` intake report
-      for new or changed upload sets.
-
-- [x] Implement the S3 copy/tagging step that applies approved sorting candidates into
-      `IHV_UPLOAD/_sorted_data/BLOCKS/<block>/<date>/<source>/<set>/`.
-  - June 11, 2026: ready for implementation planning only after the approval manifest has
-    explicit approved set IDs. The live June 11 approval manifest currently has zero approved
-    candidates, so no broad S3 writes should run yet.
-  - June 11, 2026: added `map_unsorted_media_review_actions_job` so Dagster Launchpad forms can
-    approve set IDs, reject set IDs, apply operator block overrides, and trigger guarded
-    copy/tagging reports from the review artifacts. Copy/tagging remains dry-run unless
-    `execute_copy_tagging` is explicitly enabled.
-  - June 11, 2026: added an editable
-    `/var/lib/map-ingestion/reports/unsorted-media-review-table-decisions.csv` sheet so review
-    decisions can be made row-by-row in a table and imported by the review-actions job.
-  - June 11, 2026: fixed repeated review-action runs so the amended working report uses one
-    stable `.review-actions.json` filename, and removed the recursive `.review-actions.tmp`
-    artifacts from the live report PVC.
-  - June 11, 2026: fixed DJI `.MRK` GPS parsing so the parser uses explicit `Lat`/`Lon` values
-    instead of relative decimal triples. Regenerated the live unsorted review table: 14 rows
-    are now ready with assigned blocks, 20 rows have multi-block GPS evidence with
-    `suggested_block_id`/`block_counts`, 8 GPS-bearing rows remain outside current polygons,
-    and 143 rows still have no parsed GPS.
-  - June 11, 2026: completed the guarded copy/tagging surface with rollback execution reports.
-    The review-actions Dagster job can now dry-run or execute approved destination copies and
-    can separately dry-run or execute rollback deletion of destination copies after source ETag
-    and destination-existence preflights. Source objects are never deleted by either path.
-
-- [x] Apply the catalog audit contract to the live PostGIS and pgSTAC writers when those
-      writers replace the local JSON catalog store.
-  - June 11, 2026: added `map.ingestion.live_catalog.LiveCatalogStore`, which mirrors the local
-    catalog store API for live writes. It initializes `gis.map_catalog_*` tables, upserts
-    dataset/spatial rows into PostGIS, writes pgSTAC collections/items through pgSTAC
-    functions, preserves review rows, and appends the same `previous_state`/`new_state` audit
-    payloads to `gis.map_catalog_audit`.
-
-- [x] scaffold postgis and pgstac container(s) in ihv-cenic namespace; use latest stable
-      versions; use 'ihv-cenic' for db name/user, and use @NRP123ihv for password
-
-- [x] implement dagster and scaffold the ingestion assets for registering datasets, processing
-      assets, and publishing assets; align the CLI/API commands with the plan in MAP.md; use
-      the defined data contracts for metadata validation; use the defined S3 prefix layout for
-      file storage; implement logging and a review queue for edge cases; create fixture
-      datasets for testing and development.
-
-- [x] Deploy a running Dagster webserver service in the `ihv-cenic` namespace for the map
-      ingestion assets.
-
-- [x] Add an S3 scanner for `s3://ihv-cenic/IHV_UPLOAD/_sorted_data/BLOCKS/`; refer to
-      scripts/ihv-sorter/
-
-- [x] Parse sorted S3 paths such as
-      `IHV_UPLOAD/_sorted_data/BLOCKS/CREEK/2025-10-03/m3m/DJI_.../` into dataset records.
-
-- [x] Add classification logic for I360 row video, drone RGB imagery, drone RGB/video captures,
-      drone multispectral sets, and review-needed cases.
-
-- [x] Add batch Dagster jobs or assets that register discovered sorted-media sets
-      automatically.
-
-- [x] Create a fresh sorted-media metadata report by scanning all files directly, without
-      relying on `_test/unsorted_media_report.json`; parse all objects, extract path/S3/file
-      metadata, and link sidecar files where available.
 
 - [x] Make the sorted-media metadata Dagster job zero-config in the UI and surface a readable
       materialization preview so the run page can be inspected without pasting YAML.

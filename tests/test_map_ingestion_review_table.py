@@ -70,6 +70,11 @@ def review_report() -> dict[str, object]:
                         ],
                     },
                     "embedded_gps_summary": {"point_count": 0},
+                    "altitude_summary": {
+                        "altitude_count": 3,
+                        "altitude_source": "sidecar_gps",
+                        "average_altitude_m": 32.456,
+                    },
                     "capture_geometry": {"geometry_source": "sidecar_gps"},
                 },
             },
@@ -101,6 +106,7 @@ def test_build_unsorted_review_table_sorts_and_summarizes_rows() -> None:
     assert table["rows"][1]["gps_sample_points"] == (
         "[[-122.4001,38.5001],[-122.4002,38.5002],[-122.4003,38.5003]]"
     )
+    assert table["rows"][1]["average_altitude_m"] == "32.46"
     assert table["rows"][1]["capture_geometry"] == "sidecar_gps"
 
 
@@ -134,7 +140,7 @@ def test_write_unsorted_review_table_artifacts(tmp_path) -> None:
     assert (tmp_path / "review-table.csv").exists()
     assert (tmp_path / "review-table-decisions.csv").exists()
     decisions_text = (tmp_path / "review-table-decisions.csv").read_text(encoding="utf-8")
-    assert "gps_source,first_gps_lon,first_gps_lat" in decisions_text
+    assert "gps_sample_points,average_altitude_m,capture_geometry" in decisions_text
     assert '"[[-122.4001,38.5001],[-122.4002,38.5002],[-122.4003,38.5003]]"' in (
         decisions_text
     )

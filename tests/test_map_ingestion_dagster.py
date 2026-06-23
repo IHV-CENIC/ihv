@@ -46,6 +46,7 @@ def test_dagster_definitions_are_available_when_dagster_is_installed() -> None:
     assert definitions.get_job_def("standalone_validation_reports_job") is not None
     assert definitions.get_job_def("operator_review_table_job") is not None
     assert definitions.get_job_def("operator_review_actions_job") is not None
+    assert definitions.get_job_def("operator_sorted_mismatch_corrections_job") is not None
     assert definitions.get_job_def("standalone_sorted_media_metadata_report_job") is not None
     assert definitions.get_job_def("standalone_cluster_smoke_job") is not None
     assert definitions.get_job_def("map_ingestion_production_pipeline_job") is not None
@@ -125,23 +126,35 @@ def test_unsorted_review_table_run_config_is_zero_config_ready() -> None:
     run_config = unsorted_media_review_table_run_config()
 
     assert dagster_op_names(run_config) == {
-        "operator_review_table",
-        "operator_review_unsorted_intake",
+        "unsorted_intake_extract_set",
+        "unsorted_intake_merge_sets",
+        "unsorted_intake_set_paths",
     }
-    intake = dagster_op_config(run_config, "operator_review_unsorted_intake")
+    execution_config = run_config["execution"]["config"]
+    assert execution_config["max_concurrent"] == 12
+    assert (
+        execution_config["step_k8s_config"]["job_spec_config"]["backoff_limit"]
+        == 2
+    )
+    intake = dagster_op_config(run_config, "unsorted_intake_extract_set")
     assert intake["max_sets"] == 0
     assert intake["max_sidecar_bytes"] == 4_000_000
     assert intake["parse_sidecar_content"] is True
     assert intake["parse_embedded_gps_content"] is True
-    assert intake["max_embedded_gps_files_per_set"] == 1
-    assert intake["max_embedded_gps_sets"] == 12
-    assert intake["max_embedded_gps_media_bytes"] == 5_000_000_000
+    assert intake["max_embedded_gps_files_per_set"] == 0
+    assert intake["max_embedded_gps_sets"] == 0
+    assert intake["max_embedded_gps_media_bytes"] == 0
+    assert intake["embedded_gps_sample_every"] == 1
+    assert intake["skip_embedded_gps_when_sidecar_points"] is True
+    assert intake["embedded_gps_cache_root"].endswith("/cache/embedded-gps")
+    assert intake["set_report_cache_root"].endswith("/cache/unsorted-set-reports")
+    assert intake["partial_output_root"].endswith("unsorted-media-intake-set-parts")
     assert intake["block_kml_dir"] == "/var/lib/map-ingestion/gis/IHV-current.kmz"
     assert intake["record_extractor_outputs"] is False
     assert intake["extractor_local_root"] == ""
     assert intake["max_extractor_output_bytes"] == 64_000
     assert intake["output_path"].endswith("unsorted-media-intake-full.json")
-    review = dagster_op_config(run_config, "operator_review_table")
+    review = dagster_op_config(run_config, "unsorted_intake_merge_sets")
     assert review["output_base_path"].endswith("unsorted-media-review-table")
 
 
@@ -154,9 +167,14 @@ def test_unsorted_review_asset_defaults_parse_gps_evidence() -> None:
     assert defaults["max_sidecar_bytes"] == 4_000_000
     assert defaults["parse_sidecar_content"] is True
     assert defaults["parse_embedded_gps_content"] is True
-    assert defaults["max_embedded_gps_files_per_set"] == 1
-    assert defaults["max_embedded_gps_sets"] == 12
-    assert defaults["max_embedded_gps_media_bytes"] == 5_000_000_000
+    assert defaults["max_embedded_gps_files_per_set"] == 0
+    assert defaults["max_embedded_gps_sets"] == 0
+    assert defaults["max_embedded_gps_media_bytes"] == 0
+    assert defaults["embedded_gps_sample_every"] == 1
+    assert defaults["skip_embedded_gps_when_sidecar_points"] is True
+    assert defaults["embedded_gps_cache_root"].endswith("/cache/embedded-gps")
+    assert defaults["set_report_cache_root"].endswith("/cache/unsorted-set-reports")
+    assert defaults["partial_output_root"].endswith("unsorted-media-intake-set-parts")
     assert defaults["block_kml_dir"] == "/var/lib/map-ingestion/gis/IHV-current.kmz"
     assert defaults["record_extractor_outputs"] is False
     assert defaults["extractor_local_root"] == ""
@@ -212,6 +230,32 @@ def test_sorted_metadata_run_config_fans_out_set_extraction() -> None:
         assert config["partial_output_root"].endswith("sorted-media-metadata-set-parts")
 
 
+def test_sorted_metadata_step_pods_can_recover_from_bad_nodes(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Sorted extraction steps should support pod recycling and node exclusions."""
+
+    monkeypatch.setenv("MAP_SORTED_MEDIA_STEP_AVOID_NODES", "node-a.example,node-b.example,,")
+    monkeypatch.setenv("MAP_SORTED_MEDIA_STEP_POD_ACTIVE_DEADLINE_SECONDS", "2400")
+
+    run_config = sorted_media_metadata_run_config()
+    step_k8s_config = run_config["execution"]["config"]["step_k8s_config"]
+    pod_spec_config = step_k8s_config["pod_spec_config"]
+    node_affinity = pod_spec_config["affinity"]["node_affinity"]
+    selector_terms = node_affinity[
+        "required_during_scheduling_ignored_during_execution"
+    ]["node_selector_terms"]
+    match_expression = selector_terms[0]["match_expressions"][0]
+
+    assert step_k8s_config["job_spec_config"]["backoff_limit"] == 2
+    assert pod_spec_config["active_deadline_seconds"] == 2400
+    assert match_expression == {
+        "key": "kubernetes.io/hostname",
+        "operator": "NotIn",
+        "values": ["node-a.example", "node-b.example"],
+    }
+
+
 def test_validation_reports_job_is_zero_config_ready() -> None:
     """The Dagster validation job should be launchable directly from the UI."""
 
@@ -243,9 +287,13 @@ def test_validation_reports_job_is_zero_config_ready() -> None:
     assert unsorted["max_sets"] == 0
     assert unsorted["max_sidecar_bytes"] == 4_000_000
     assert unsorted["parse_embedded_gps_content"] is True
-    assert unsorted["max_embedded_gps_files_per_set"] == 1
-    assert unsorted["max_embedded_gps_sets"] == 12
-    assert unsorted["max_embedded_gps_media_bytes"] == 5_000_000_000
+    assert unsorted["max_embedded_gps_files_per_set"] == 0
+    assert unsorted["max_embedded_gps_sets"] == 0
+    assert unsorted["max_embedded_gps_media_bytes"] == 0
+    assert unsorted["embedded_gps_sample_every"] == 1
+    assert unsorted["skip_embedded_gps_when_sidecar_points"] is True
+    assert unsorted["embedded_gps_cache_root"].endswith("/cache/embedded-gps")
+    assert unsorted["set_report_cache_root"].endswith("/cache/unsorted-set-reports")
     assert unsorted["record_extractor_outputs"] is False
     assert unsorted["extractor_local_root"] == ""
     assert registration["store_root"].endswith("sorted-validation-catalog")
@@ -445,8 +493,19 @@ def test_dagster_runtime_image_includes_ps_and_sorted_set_pod_cap() -> None:
     assert "ps -o pid= -p 1" in dockerfile
     assert manifest.count("command -v ps >/dev/null") == 2
     assert manifest.count("20260622-sorted-set-pods-ps") == 3
+    assert manifest.count("MAP_SORTED_MEDIA_STEP_AVOID_NODES") == 3
+    assert manifest.count("MAP_SORTED_MEDIA_STEP_POD_ACTIVE_DEADLINE_SECONDS") == 3
     assert "MAP_SORTED_MEDIA_SET_POD_CONCURRENCY=12" in launcher_config["env_vars"]
     assert "MAP_SORTED_MEDIA_STEP_BACKOFF_LIMIT=2" in launcher_config["env_vars"]
+    assert (
+        "MAP_SORTED_MEDIA_STEP_AVOID_NODES="
+        "k8s-a100-01.suncorridor.org,pas.loui.net.internet2.edu,msu-nrp.aglt2.org"
+        in launcher_config["env_vars"]
+    )
+    assert (
+        "MAP_SORTED_MEDIA_STEP_POD_ACTIVE_DEADLINE_SECONDS=2400"
+        in launcher_config["env_vars"]
+    )
 
 
 def test_dagster_step_executor_has_required_rbac() -> None:

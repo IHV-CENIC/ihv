@@ -15,8 +15,14 @@ from map.ingestion.dagster_config import (
     MAP_VALIDATION_REPORTS_DEFAULTS,
     SORTED_MEDIA_METADATA_REPORT_DEFAULTS,
     UNSORTED_MEDIA_REVIEW_TABLE_DEFAULTS,
+    sorted_media_metadata_step_active_deadline_seconds,
+    sorted_media_metadata_step_avoid_nodes,
     sorted_media_metadata_step_backoff_limit,
     sorted_media_metadata_set_pod_concurrency,
+    unsorted_media_intake_step_active_deadline_seconds,
+    unsorted_media_intake_step_avoid_nodes,
+    unsorted_media_intake_step_backoff_limit,
+    unsorted_media_intake_set_pod_concurrency,
 )
 from map.ingestion.dagster_env import bool_env
 from map.ingestion.dagster_run_config_helpers import (
@@ -48,16 +54,28 @@ def unsorted_media_review_table_run_config() -> dict[str, Any]:
     """Build run config for the unsorted intake plus review-table job.
 
     Returns:
-        Dagster run config for materializing the operator review intake report
-        and review-table artifacts together.
+        Dagster run config for discovering unsorted sets, extracting each set
+        in its own Kubernetes step pod, and writing review-table artifacts.
     """
 
-    return ops_run_config(
+    op_config = {
+        **_validation_unsorted_intake_config(),
+        **UNSORTED_MEDIA_REVIEW_TABLE_DEFAULTS,
+    }
+    run_config = ops_run_config(
         {
-            "operator_review_unsorted_intake": _validation_unsorted_intake_config(),
-            "operator_review_table": UNSORTED_MEDIA_REVIEW_TABLE_DEFAULTS,
+            "unsorted_intake_set_paths": op_config,
+            "unsorted_intake_extract_set": op_config,
+            "unsorted_intake_merge_sets": op_config,
         }
     )
+    run_config["execution"] = _k8s_step_execution_config(
+        max_concurrent=unsorted_media_intake_set_pod_concurrency(),
+        backoff_limit=unsorted_media_intake_step_backoff_limit(),
+        active_deadline_seconds=unsorted_media_intake_step_active_deadline_seconds(),
+        avoid_nodes=unsorted_media_intake_step_avoid_nodes(),
+    )
+    return run_config
 
 
 def unsorted_review_intake_defaults() -> dict[str, Any]:
@@ -67,11 +85,7 @@ def unsorted_review_intake_defaults() -> dict[str, Any]:
         The nested op config used by the unsorted review intake asset.
     """
 
-    return dict(
-        unsorted_media_review_table_run_config()["ops"]["operator_review_unsorted_intake"][
-            "config"
-        ]
-    )
+    return _validation_unsorted_intake_config()
 
 
 def sorted_media_metadata_run_config() -> dict[str, Any]:
@@ -90,17 +104,59 @@ def sorted_media_metadata_run_config() -> dict[str, Any]:
             "sorted_metadata_merge_sets": op_config,
         }
     )
-    run_config["execution"] = {
-        "config": {
-            "max_concurrent": sorted_media_metadata_set_pod_concurrency(),
-            "step_k8s_config": {
-                "job_spec_config": {
-                    "backoff_limit": sorted_media_metadata_step_backoff_limit(),
-                },
-            },
+    run_config["execution"] = _k8s_step_execution_config(
+        max_concurrent=sorted_media_metadata_set_pod_concurrency(),
+        backoff_limit=sorted_media_metadata_step_backoff_limit(),
+        active_deadline_seconds=sorted_media_metadata_step_active_deadline_seconds(),
+        avoid_nodes=sorted_media_metadata_step_avoid_nodes(),
+    )
+    return run_config
+
+
+def _k8s_step_execution_config(
+    *,
+    max_concurrent: int,
+    backoff_limit: int,
+    active_deadline_seconds: int,
+    avoid_nodes: list[str],
+) -> dict[str, Any]:
+    """Build shared Kubernetes step-executor run config."""
+
+    step_k8s_config: dict[str, Any] = {
+        "job_spec_config": {
+            "backoff_limit": backoff_limit,
         },
     }
-    return run_config
+    pod_spec_config: dict[str, Any] = {}
+    if active_deadline_seconds > 0:
+        pod_spec_config["active_deadline_seconds"] = active_deadline_seconds
+    if avoid_nodes:
+        pod_spec_config["affinity"] = {
+            "node_affinity": {
+                "required_during_scheduling_ignored_during_execution": {
+                    "node_selector_terms": [
+                        {
+                            "match_expressions": [
+                                {
+                                    "key": "kubernetes.io/hostname",
+                                    "operator": "NotIn",
+                                    "values": avoid_nodes,
+                                },
+                            ],
+                        },
+                    ],
+                },
+            },
+        }
+    if pod_spec_config:
+        step_k8s_config["pod_spec_config"] = pod_spec_config
+
+    return {
+        "config": {
+            "max_concurrent": max_concurrent,
+            "step_k8s_config": step_k8s_config,
+        },
+    }
 
 
 def map_validation_reports_run_config() -> dict[str, Any]:

@@ -37,7 +37,10 @@ def test_build_unsorted_media_intake_report_creates_sorting_candidates() -> None
         assert key.endswith(".SRT")
         assert endpoint_url == "https://s3-west.nrp-nautilus.io"
         assert max_bytes == 64_000
-        return "1\n00:00:00,000 --> 00:00:00,033\n[latitude: 38.5001] [longitude: -122.4001]\n"
+        return (
+            "1\n00:00:00,000 --> 00:00:00,033\n"
+            "[latitude: 38.5001] [longitude: -122.4001] [rel_alt: 32.5]\n"
+        )
 
     report = build_unsorted_media_intake_report(
         UnsortedIntakeOptions(
@@ -149,11 +152,26 @@ def test_build_unsorted_media_intake_report_creates_sorting_candidates() -> None
         "sidecar_parser",
     ]
     assert m3m_set["extracted_metadata"]["sidecar_gps_summary"] == {
+        "altitude_count": 1,
+        "average_altitude_m": 32.5,
         "first_point": [-122.4001, 38.5001],
+        "first_altitude_m": 32.5,
         "last_point": [-122.4001, 38.5001],
+        "last_altitude_m": 32.5,
+        "max_altitude_m": 32.5,
+        "min_altitude_m": 32.5,
         "parsed_sidecar_file_count": 1,
         "point_count": 1,
         "sidecar_file_count": 1,
+    }
+    assert m3m_set["extracted_metadata"]["altitude_summary"] == {
+        "altitude_count": 1,
+        "altitude_source": "sidecar_gps",
+        "average_altitude_m": 32.5,
+        "first_altitude_m": 32.5,
+        "last_altitude_m": 32.5,
+        "max_altitude_m": 32.5,
+        "min_altitude_m": 32.5,
     }
     tif_file = next(item for item in m3m_set["files"] if item["extension"] == ".tif")
     jpg_file = next(item for item in m3m_set["files"] if item["extension"] == ".jpg")

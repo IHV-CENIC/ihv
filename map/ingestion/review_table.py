@@ -146,9 +146,9 @@ def render_review_table_markdown(
         "",
         (
             "| Priority | Set | Asset class | Status | Categories | Block | Suggested | GPS | "
-            "Geometry | Destination | Reasons |"
+            "Avg alt (m) | Geometry | Destination | Reasons |"
         ),
-        "| --- | --- | --- | --- | --- | --- | --- | ---: | --- | --- | --- |",
+        "| --- | --- | --- | --- | --- | --- | --- | ---: | ---: | --- | --- | --- |",
     ]
     for item in visible_rows:
         lines.append(
@@ -163,6 +163,7 @@ def render_review_table_markdown(
                     markdown_table_cell(item["block_id"]),
                     markdown_table_cell(item["suggested_block_id"]),
                     markdown_table_cell(item["gps_point_count"]),
+                    markdown_table_cell(item["average_altitude_m"]),
                     markdown_table_cell(item["capture_geometry"]),
                     markdown_table_cell(item["destination_uri"]),
                     markdown_table_cell(item["reasons"]),
