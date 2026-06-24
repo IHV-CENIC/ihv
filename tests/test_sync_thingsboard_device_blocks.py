@@ -31,7 +31,7 @@ def test_build_attribute_payload_uses_expected_keys() -> None:
         "slope": "upslope",
         "latitude": 38.46250203,
         "longitude": -122.894459648,
-        "location_source": "GIS/IHV.kmz",
+        "location_source": "GIS/IHV-2026-06-24.kmz",
     }
 
 
@@ -112,7 +112,7 @@ def test_collect_updates_matches_mapped_devices_and_reports_unmatched() -> None:
                 "slope": "downslope",
                 "latitude": 38.459496464,
                 "longitude": -122.892227802,
-                "location_source": "GIS/IHV.kmz",
+                "location_source": "GIS/IHV-2026-06-24.kmz",
             },
             "attribute_delete_keys": list(STALE_SERVER_SCOPE_ATTRIBUTE_KEYS),
         }

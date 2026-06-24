@@ -1,0 +1,52 @@
+<?xml version='1.0' encoding='utf-8'?>
+<kml xmlns="http://www.opengis.net/kml/2.2">
+  <Document>
+    <name>Big 1/Still boundaries</name>
+    <description>Boundary polygons extracted from UgCS route 'Big 1/Still' in mission 'Jake/Matt Simulflight' from s3://ihv-cenic/IHV_UPLOAD/GIS/ugcs-export-2026-06-24/Jake_Matt Simulflight.json.</description>
+    <Style id="ugcs-route-boundary">
+      <LineStyle>
+        <color>ff00a5ff</color>
+        <width>2</width>
+      </LineStyle>
+      <PolyStyle>
+        <color>3300a5ff</color>
+      </PolyStyle>
+    </Style>
+    <Placemark>
+      <name>Big 1/Still boundary</name>
+      <styleUrl>#ugcs-route-boundary</styleUrl>
+      <ExtendedData>
+        <Data name="source_file">
+          <value>Jake_Matt Simulflight.json</value>
+        </Data>
+        <Data name="source_uri">
+          <value>s3://ihv-cenic/IHV_UPLOAD/GIS/ugcs-export-2026-06-24/Jake_Matt Simulflight.json</value>
+        </Data>
+        <Data name="mission_name">
+          <value>Jake/Matt Simulflight</value>
+        </Data>
+        <Data name="route_name">
+          <value>Big 1/Still</value>
+        </Data>
+        <Data name="route_index">
+          <value>1</value>
+        </Data>
+        <Data name="segment_index">
+          <value>2</value>
+        </Data>
+        <Data name="segment_type">
+          <value>Photogrammetry</value>
+        </Data>
+      </ExtendedData>
+      <Polygon>
+        <tessellate>1</tessellate>
+        <altitudeMode>clampToGround</altitudeMode>
+        <outerBoundaryIs>
+          <LinearRing>
+            <coordinates>-122.893872363,38.464114135,50 -122.893115677,38.460587897,50 -122.890555709,38.461192524,50 -122.888972499,38.458836213,50 -122.890068581,38.458256953,50 -122.889392139,38.45716311,50 -122.892409486,38.455972653,50 -122.893937484,38.457636338,50 -122.894802483,38.458996164,50 -122.895799851,38.463155791,50 -122.893872363,38.464114135,50</coordinates>
+          </LinearRing>
+        </outerBoundaryIs>
+      </Polygon>
+    </Placemark>
+  </Document>
+</kml>

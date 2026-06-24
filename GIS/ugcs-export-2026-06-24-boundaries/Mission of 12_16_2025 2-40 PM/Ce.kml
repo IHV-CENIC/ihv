@@ -1,0 +1,52 @@
+<?xml version='1.0' encoding='utf-8'?>
+<kml xmlns="http://www.opengis.net/kml/2.2">
+  <Document>
+    <name>Ce boundaries</name>
+    <description>Boundary polygons extracted from UgCS route 'Ce' in mission 'Mission of 12/16/2025 2:40 PM' from s3://ihv-cenic/IHV_UPLOAD/GIS/ugcs-export-2026-06-24/Mission of 12_16_2025 2:40 PM.json.</description>
+    <Style id="ugcs-route-boundary">
+      <LineStyle>
+        <color>ff00a5ff</color>
+        <width>2</width>
+      </LineStyle>
+      <PolyStyle>
+        <color>3300a5ff</color>
+      </PolyStyle>
+    </Style>
+    <Placemark>
+      <name>Ce boundary</name>
+      <styleUrl>#ugcs-route-boundary</styleUrl>
+      <ExtendedData>
+        <Data name="source_file">
+          <value>Mission of 12_16_2025 2:40 PM.json</value>
+        </Data>
+        <Data name="source_uri">
+          <value>s3://ihv-cenic/IHV_UPLOAD/GIS/ugcs-export-2026-06-24/Mission of 12_16_2025 2:40 PM.json</value>
+        </Data>
+        <Data name="mission_name">
+          <value>Mission of 12/16/2025 2:40 PM</value>
+        </Data>
+        <Data name="route_name">
+          <value>Ce</value>
+        </Data>
+        <Data name="route_index">
+          <value>3</value>
+        </Data>
+        <Data name="segment_index">
+          <value>2</value>
+        </Data>
+        <Data name="segment_type">
+          <value>Circlegrammetry</value>
+        </Data>
+      </ExtendedData>
+      <Polygon>
+        <tessellate>1</tessellate>
+        <altitudeMode>clampToGround</altitudeMode>
+        <outerBoundaryIs>
+          <LinearRing>
+            <coordinates>-122.892562961,38.459367851,0 -122.89168057,38.460699051,0 -122.891746285,38.460670399,0 -122.891790261,38.460649211,0 -122.891824387,38.460601905,0 -122.891871579,38.460618834,0 -122.891905485,38.460600168,0 -122.891930171,38.460608488,0 -122.891970337,38.460571321,0 -122.892034784,38.460550549,0 -122.892122295,38.460488481,0 -122.892095403,38.460531508,0 -122.892166931,38.460486384,0 -122.892189028,38.460522344,0 -122.892243387,38.460499412,0 -122.892282115,38.460476874,0 -122.892350633,38.460462267,0 -122.892397683,38.46042263,0 -122.892467745,38.460401157,0 -122.892515007,38.460374324,0 -122.89261525,38.460333135,0 -122.892691162,38.460338533,0 -122.892745946,38.460287113,0 -122.892796836,38.460223095,0 -122.892912154,38.460201278,0 -122.89297002,38.460179129,0 -122.893029729,38.460176207,0 -122.893113223,38.460130732,0 -122.893237469,38.460107287,0 -122.893377251,38.460117004,0 -122.893454874,38.460114661,0 -122.893584084,38.460094736,0 -122.893694768,38.460107266,0 -122.893753106,38.460106044,0 -122.893749296,38.460114241,0 -122.893791215,38.460134112,0 -122.893814351,38.460129255,0 -122.893832308,38.460074007,0 -122.893874227,38.460140297,0 -122.893911022,38.460135374,0 -122.894011045,38.46017085,0 -122.894069115,38.460166316,0 -122.894063499,38.460072078,0 -122.89401038,38.460094021,0 -122.892562961,38.459367851,0</coordinates>
+          </LinearRing>
+        </outerBoundaryIs>
+      </Polygon>
+    </Placemark>
+  </Document>
+</kml>

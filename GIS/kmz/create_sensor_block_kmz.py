@@ -37,8 +37,8 @@ from GIS.kmz.kml_tree_helpers import (  # noqa: E402
 )
 
 GIS_ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_INPUT = GIS_ROOT / "IHV 2026-05-26.kmz"
-DEFAULT_OUTPUT = GIS_ROOT / "IHV 2026-05-26 sensors-blocks.kmz"
+DEFAULT_INPUT = GIS_ROOT / "IHV-2026-06-24.kmz"
+DEFAULT_OUTPUT = GIS_ROOT / "IHV-2026-06-24 sensors-blocks.kmz"
 EXCLUDED_FOLDER_NAMES = {"Block Labels", "Markers", "Photos"}
 PHOTO_RESOURCE_SUFFIXES = (".jpg", ".jpeg")
 

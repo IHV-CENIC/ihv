@@ -56,6 +56,58 @@ def test_assign_points_to_block_keeps_multi_block_hits_in_review() -> None:
     assert assignment["reasons"] == ["GPS points intersect multiple blocks"]
 
 
+def test_assign_points_to_block_best_fit_prefers_field_block_over_route_boundary() -> None:
+    """A single field block should not be hidden by an overlapping UgCS route boundary."""
+
+    polygons = {
+        "Big 1/Still boundary": [
+            [(-122.43, 38.48), (-122.38, 38.48), (-122.38, 38.52), (-122.43, 38.52)]
+        ],
+        "H5": [[(-122.41, 38.49), (-122.39, 38.49), (-122.39, 38.51), (-122.41, 38.51)]],
+    }
+
+    assignment = assign_points_to_block(
+        [(-122.4001, 38.5001), (-122.4002, 38.5002)],
+        polygons,
+    )
+
+    assert assignment["assignment_method"] == "tied_gps_block_counts"
+    assert assignment["block_id"] is None
+    assert assignment["suggested_block_id"] == "H5"
+    assert assignment["best_fit"]["block_id"] == "H5"
+    assert assignment["best_fit"]["boundary_kind"] == "field_block"
+    assert assignment["best_fit"]["confidence"] == "high"
+
+
+def test_assign_points_to_block_best_fit_selects_route_when_no_field_dominates() -> None:
+    """A multi-field set can fit a UgCS route boundary better than either field block."""
+
+    polygons = {
+        "Big 1/Still boundary": [
+            [(-122.46, 38.48), (-122.38, 38.48), (-122.38, 38.52), (-122.46, 38.52)]
+        ],
+        "H4": [[(-122.45, 38.49), (-122.43, 38.49), (-122.43, 38.51), (-122.45, 38.51)]],
+        "H5": [[(-122.41, 38.49), (-122.39, 38.49), (-122.39, 38.51), (-122.41, 38.51)]],
+    }
+
+    assignment = assign_points_to_block(
+        [
+            (-122.4401, 38.5001),
+            (-122.4402, 38.5002),
+            (-122.4001, 38.5001),
+            (-122.4002, 38.5002),
+        ],
+        polygons,
+    )
+
+    assert assignment["assignment_method"] == "multi_block_gps_intersection"
+    assert assignment["block_id"] is None
+    assert assignment["suggested_block_id"] == "Big 1/Still boundary"
+    assert assignment["best_fit"]["block_id"] == "Big 1/Still boundary"
+    assert assignment["best_fit"]["boundary_kind"] == "route_boundary"
+    assert assignment["best_fit"]["field_block_counts"] == {"H4": 2, "H5": 2}
+
+
 def test_assign_points_to_block_ignores_tiny_takeoff_landing_block_outliers() -> None:
     """Tiny H2/H4/I tails should not make an otherwise clean flight mixed."""
 
@@ -200,7 +252,7 @@ def test_parse_kml_polygons_loads_block_placemarks_from_kmz(tmp_path: Path) -> N
 def test_current_ihv_kmz_loads_block_boundaries() -> None:
     """Keep map ingestion pointed at the checked-in current vineyard KMZ."""
 
-    polygons = parse_kml_polygons(Path("GIS/IHV 2026-05-26.kmz"))
+    polygons = parse_kml_polygons(Path("GIS/IHV-2026-06-24.kmz"))
 
     assert len(polygons) >= 30
     assert "H4" in polygons

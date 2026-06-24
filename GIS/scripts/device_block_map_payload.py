@@ -154,7 +154,7 @@ def build_mapping_payload(
         "sources": {
             "gis_csv": str(csv_path.relative_to(repo_root)),
             "thingsboard_config": str(config_path.relative_to(repo_root)),
-            "canonical_kmz": "GIS/IHV.kmz",
+            "canonical_kmz": "GIS/IHV-2026-06-24.kmz",
         },
         "summary": {
             "live_device_count": len(live_devices),

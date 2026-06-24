@@ -10,7 +10,8 @@ The extraction pipeline is partially implemented. It can inventory unsorted and 
 objects, capture file-level metadata, record which external extractors are required for each
 file type, parse bounded GPS sidecar text, optionally sample embedded media GPS with ExifTool,
 optionally record bounded ExifTool, ffprobe, GDAL, and Rasterio output for locally mounted
-objects, and pass parsed GPS points into block assignment when KML boundaries are configured.
+objects, link parsed I360 embedded GPS summaries to the `metadata/I360_EMBEDDED.csv` field
+catalog, and pass parsed GPS points into block assignment when KML boundaries are configured.
 The Dagster runtime image now packages ExifTool, ffmpeg/ffprobe, GDAL, and Rasterio for live
 cluster runs. Ready intake candidates can be rewritten into the canonical `IHV/SORTED/...`
 layout for approval planning, and ready organized reports can produce non-destructive
@@ -42,6 +43,8 @@ numbered stage asset so operators can see the sequence before and after a run.
   summarizes GPS points plus DJI altitude samples when parsing is enabled.
 - `map.ingestion.embedded_gps` can localize bounded media samples and parse ExifTool
   latitude/longitude and altitude output when embedded GPS sampling is explicitly enabled.
+- `map.ingestion.i360_embedded_metadata` links I360 sets with parsed embedded GPS points to the
+  GPS telemetry rows in `metadata/I360_EMBEDDED.csv`.
 - `map.ingestion.spatial_assignment` consumes parsed sidecar or embedded GPS points and KML
   block polygons to produce assignment confidence and review evidence.
 - `map.ingestion.spatial_geometry` derives dataset-facing GeoJSON capture paths, point
@@ -89,12 +92,14 @@ numbered stage asset so operators can see the sequence before and after a run.
   configured.
 - Capture geometry derived from bounded GPS samples, including `capture_path`, `footprint`, and
   `spatial_record_candidates` payloads in the unsorted intake report.
+- I360 embedded metadata catalog links for captures whose embedded GPS points were parsed.
 - Standalone spatial-classification reports with refreshed sorting candidates, review queues,
   assignment confidence summaries, and `route_id` values for capture paths.
 - Asset-organization reports with canonical `IHV/SORTED/...` destination prefixes and
   per-report organization summaries for ready candidates.
-- Derivative-generation reports with `derivative_jobs`, per-set derivative metadata, product
-  type counts, and required processor counts.
+- Derivative-generation reports with `derivative_jobs`, per-set derivative metadata,
+  vegetation-index product links for multispectral source sets, product type counts, and
+  required processor counts.
 - Storage-location reports with raw source URIs, sorted-copy destination keys, and processed
   output prefixes for planned derivative jobs.
 - STAC-registration reports with registered dataset IDs, skipped-set reasons, and catalog

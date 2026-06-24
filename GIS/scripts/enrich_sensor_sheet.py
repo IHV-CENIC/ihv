@@ -41,7 +41,7 @@ from dashboard.thingsboard.thingsboard_telemetry_keys import (
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_CSV = REPO_ROOT / "GIS" / "IHV Sensors.csv"
 DEFAULT_INVENTORY = REPO_ROOT / "GIS" / "IHV-LoRaWAN devices.xlsx"
-DEFAULT_KMZ = REPO_ROOT / "GIS" / "IHV 2026-05-26.kmz"
+DEFAULT_KMZ = REPO_ROOT / "GIS" / "IHV-2026-06-24.kmz"
 DEFAULT_BLOCK_DIR = REPO_ROOT / "GIS" / "BLOCKS"
 COORDINATE_HEADERS = [
     "IDB Device Name",

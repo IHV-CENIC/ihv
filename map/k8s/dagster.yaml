@@ -6,6 +6,8 @@
 #   kubectl -n ihv-cenic create configmap map-dagster-scripts \
 #     --from-file=scripts/__init__.py --from-file=scripts/json_helpers.py \
 #     --dry-run=client -o yaml | kubectl apply --server-side --force-conflicts -f -
+#   kubectl -n ihv-cenic create configmap map-dagster-health-scripts \
+#     --from-file=map/scripts/check_dagster_run_pods.sh --dry-run=client -o yaml | kubectl apply --server-side --force-conflicts -f -
 #   kubectl -n ihv-cenic create configmap map-dagster-ihv-shared \
 #     --from-file=mcp/src/ihv --dry-run=client -o yaml | kubectl apply --server-side --force-conflicts -f -
 #   kubectl -n ihv-cenic create configmap map-dagster-gis-scripts \
@@ -153,6 +155,8 @@ data:
           app: map-dagster-run
         run_k8s_config:
           job_spec_config:
+            backoff_limit: 2
+            active_deadline_seconds: 21600
             ttl_seconds_after_finished: 86400
           container_config:
             resources:
@@ -201,6 +205,96 @@ roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: Role
   name: map-dagster-run-launcher
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: map-dagster-run-pod-health
+  namespace: ihv-cenic
+  labels:
+    app: map-dagster-run-pod-health
+spec:
+  schedule: "*/10 * * * *"
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 600
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 300
+      template:
+        metadata:
+          labels:
+            app: map-dagster-run-pod-health
+        spec:
+          imagePullSecrets:
+            - name: gitlab-registry-push
+          serviceAccountName: map-dagster
+          restartPolicy: Never
+          containers:
+            - name: run-pod-health
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-k8s-restart-tools:20260603-k8s1
+              imagePullPolicy: Always
+              command:
+                - python3
+                - /scripts/run_with_python_failure_logging.py
+                - --
+                - /map-health/check_dagster_run_pods.sh
+              env:
+                - name: PERSIST_FAILURE_LOGS
+                  value: "1"
+                - name: MAP_DAGSTER_RUN_POD_SELECTOR
+                  value: app=map-dagster-run
+                - name: MAP_DAGSTER_RUN_POD_MAX_PENDING_SECONDS
+                  value: "900"
+                - name: POD_NAME
+                  valueFrom:
+                    fieldRef:
+                      fieldPath: metadata.name
+                - name: POD_NAMESPACE
+                  valueFrom:
+                    fieldRef:
+                      fieldPath: metadata.namespace
+                - name: RESOURCE_TYPE
+                  value: pod
+                - name: RESOURCE_NAME
+                  valueFrom:
+                    fieldRef:
+                      fieldPath: metadata.name
+                - name: LOG_S3_BUCKET
+                  value: "ihv-cenic"
+                - name: LOG_S3_PREFIX
+                  value: "_logs"
+              envFrom:
+                - secretRef:
+                    name: s3-credentials
+                - secretRef:
+                    name: jhub-hub-restart-email
+                    optional: true
+              volumeMounts:
+                - name: failure-logging-scripts
+                  mountPath: /scripts
+                  readOnly: true
+                - name: health-scripts
+                  mountPath: /map-health
+                  readOnly: true
+              resources:
+                requests:
+                  cpu: "500m"
+                  memory: "768Mi"
+                limits:
+                  cpu: "500m"
+                  memory: "768Mi"
+          volumes:
+            - name: failure-logging-scripts
+              configMap:
+                name: k8s-failure-logging-scripts
+                defaultMode: 493
+            - name: health-scripts
+              configMap:
+                name: map-dagster-health-scripts
+                defaultMode: 493
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim

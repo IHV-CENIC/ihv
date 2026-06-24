@@ -2,6 +2,36 @@
 
 ## 2026-06-24
 
+- Added spatial best-fit evidence for overlapping field-block and UgCS route-boundary matches,
+  keeping multi-block sets in review while surfacing the preferred field or route boundary in
+  unsorted review-table artifacts.
+
+- Linked GIS sensor records to the checked-in InfluxDB device export by adding Influx
+  `device_name` tag matching to the live sensor loader and exposing the
+  `--influx-device-source` CLI option.
+
+- Promoted `GIS/IHV-2026-06-24.kmz` as the current boundary source of truth, updated KMZ helper
+  defaults and docs, copied it to the live Dagster `IHV-current.kmz` alias, and loaded 44
+  boundary records into the live catalog.
+
+- Added a UgCS route-summary CSV exporter and generated per-mission `route-summary.csv` files
+  plus `route-summary-manifest.json` beside the June 24 route-boundary KML output.
+
+- Linked M3M-style multispectral source sets to planned NDVI/vegetation-index derivative
+  products in derivative reports, registered dataset records, and STAC item properties.
+
+- Linked I360 captures with parsed embedded GPS points to the GPS telemetry records in
+  `metadata/I360_EMBEDDED.csv`, carrying the reference through intake reports, registered
+  dataset records, and STAC item properties.
+
+- Added bounded Dagster run-launcher Job retry/deadline settings plus a live
+  `map-dagster-run-pod-health` CronJob that checks `app=map-dagster-run` pods for stuck
+  scheduling and image-pull states through the shared failure-log and SMTP alert path.
+
+- Added a UgCS route-boundary KML exporter for local JSON files or S3 prefixes and generated
+  the June 24 route-boundary KML set under `GIS/ugcs-export-2026-06-24-boundaries/`, with
+  source-file subfolders, radian-to-degree coordinate conversion, and a manifest.
+
 - Added UTC timestamps to generated local sorted-folder alignment plan and move-script
   filenames while preserving numeric collision guards for repeated review-action runs.
 
@@ -61,17 +91,17 @@
   entrypoint suite below 500 lines.
 
 - Split sorted metadata merge/payload tests into
-  `tests/test_map_ingestion_sorted_metadata_report_payload.py`, keeping the main sorted metadata
-  report test module focused on report construction and extraction behavior.
+  `tests/test_map_ingestion_sorted_metadata_report_payload.py`, keeping the main sorted
+  metadata report test module focused on report construction and extraction behavior.
 
 - Split sorted metadata partial-report merge, report envelope construction, and summary
   aggregation into `map.ingestion.sorted_metadata_report_payload`, keeping
   `map.ingestion.metadata_report` focused on sorted S3 listing, per-set report construction,
   cache use, and JSON writing.
 
-- Split sorted mismatch AWS CLI/S3 execution helpers into
-  `map.ingestion.sorted_mismatch_s3`, keeping `map.ingestion.sorted_mismatch_corrections`
-  focused on correction workflow orchestration, report assembly, and conflict bookkeeping.
+- Split sorted mismatch AWS CLI/S3 execution helpers into `map.ingestion.sorted_mismatch_s3`,
+  keeping `map.ingestion.sorted_mismatch_corrections` focused on correction workflow
+  orchestration, report assembly, and conflict bookkeeping.
 
 - Split ExifTool GPS CSV and expanded Insta360 telemetry parsing into
   `map.ingestion.embedded_gps_exiftool`, narrowing `map.ingestion.embedded_gps` to local
@@ -79,17 +109,17 @@
   serialization.
 
 - Split unsorted set-level GPS/altitude aggregation into `map.ingestion.gps_metadata_summary`
-  and unsorted embedded GPS attachment/cache handling into `map.ingestion.unsorted_embedded_gps`,
-  narrowing `map.ingestion.unsorted_intake_metadata` to file records, sidecar parsing, and
-  classification helpers.
+  and unsorted embedded GPS attachment/cache handling into
+  `map.ingestion.unsorted_embedded_gps`, narrowing `map.ingestion.unsorted_intake_metadata` to
+  file records, sidecar parsing, and classification helpers.
 
 - Split sorted split-candidate action-plan construction into
   `map.ingestion.sorted_split_candidate_plan`, keeping media/sidecar assignment logic separate
   from sorted mismatch report artifact writing.
 
 - Moved catalog-only adjacent I360 video segment grouping into
-  `map.ingestion.unsorted_i360_segments`, keeping clustering and handoff evidence separate
-  from unsorted set assembly.
+  `map.ingestion.unsorted_i360_segments`, keeping clustering and handoff evidence separate from
+  unsorted set assembly.
 
 - Split sorted mismatch correction planning into `map.ingestion.sorted_mismatch_plan`, keeping
   approved-row object plans, split-candidate parsing, and object comparison helpers separate
@@ -110,9 +140,9 @@
   shared AWS CLI-backed sidecar text loader into `map.ingestion.s3_text_objects`, removing
   those responsibilities from the sorted metadata report assembly module.
 
-- Moved sorted per-set metadata report cache reads, writes, path hashing, and signature
-  payload construction into `map.ingestion.sorted_set_report_cache`, trimming cache ownership
-  out of the sorted report assembly module.
+- Moved sorted per-set metadata report cache reads, writes, path hashing, and signature payload
+  construction into `map.ingestion.sorted_set_report_cache`, trimming cache ownership out of
+  the sorted report assembly module.
 
 - Split sorted embedded-GPS extraction helpers into `map.ingestion.sorted_embedded_gps`,
   preserving cache keys, batch extraction, sidecar-skip annotations, and M3M band reuse while
@@ -122,15 +152,15 @@
   metadata fan-out jobs in the shared report-writer helper, removing duplicated hashing and
   path-building logic from both job modules.
 
-- Added `boto3` to the Dagster ingestion image, configured future map review-action runs to
-  use the in-process boto3 S3 runtime with 32 workers, rolled out
-  `20260624-boto3-review-actions`, and applied the accepted unsorted review decisions in
-  Dagster run `ec30e6f1-a029-479f-8915-82303396eb34` with 28,238 executed copy/tag operations
-  and zero failures.
+- Added `boto3` to the Dagster ingestion image, configured future map review-action runs to use
+  the in-process boto3 S3 runtime with 32 workers, rolled out `20260624-boto3-review-actions`,
+  and applied the accepted unsorted review decisions in Dagster run
+  `ec30e6f1-a029-479f-8915-82303396eb34` with 28,238 executed copy/tag operations and zero
+  failures.
 
-- Changed generated local sorted-folder alignment artifacts to use sequential filenames such
-  as `align_local_sorted_to_s3_moves-001.sh`, so later review-action runs do not overwrite
-  earlier storage-machine move scripts.
+- Changed generated local sorted-folder alignment artifacts to use sequential filenames such as
+  `align_local_sorted_to_s3_moves-001.sh`, so later review-action runs do not overwrite earlier
+  storage-machine move scripts.
 
 - Hardened local sorted-folder move scripts so missing sources are written to
   `local-sorted-move-conflicts.txt`, empty conflict logs are removed, and each run writes
@@ -168,22 +198,21 @@
 
 - Refreshed live Dagster ConfigMaps, restarted the `map-dagster-webserver` and
   `map-dagster-daemon` deployments, and reran the latest unsorted operator review report in
-  Dagster run `8c3d4770-42c0-46ea-8c23-9fa7cc9ec019`, producing 216 rows with the revised
-  GPS and altitude metadata columns.
+  Dagster run `8c3d4770-42c0-46ea-8c23-9fa7cc9ec019`, producing 216 rows with the revised GPS
+  and altitude metadata columns.
 
-- Added automatic S3 publishing for completed sorted and unsorted Dagster report artifacts after
-  merge, while keeping local report copies on the reports PVC; the latest unsorted report files
-  were copied to `s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/`.
+- Added automatic S3 publishing for completed sorted and unsorted Dagster report artifacts
+  after merge, while keeping local report copies on the reports PVC; the latest unsorted report
+  files were copied to `s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/`.
 
 - Added source, operator-facing media type, first timestamp, and last timestamp columns to the
   unsorted review-table CSV, JSON, decision CSV, and Markdown artifacts.
 
 ## 2026-06-22
 
-- Hardened the macOS S3 LaunchAgent so the Finder-visible `/Volumes/ihv-s3`
-  mount is kept alive after clean rclone exits, stale FUSE mounts are not
-  layered over, and Finder gets a nonzero virtual disk size for the object-store
-  mount.
+- Hardened the macOS S3 LaunchAgent so the Finder-visible `/Volumes/ihv-s3` mount is kept alive
+  after clean rclone exits, stale FUSE mounts are not layered over, and Finder gets a nonzero
+  virtual disk size for the object-store mount.
 
 - Hardened sorted metadata Kubernetes step fan-out with configurable bad-node exclusions and
   finite step-pod active deadlines so stuck extraction pods can be retried through Job backoff.
@@ -201,29 +230,31 @@
   review.
 
 - Added sorted metadata speedups for repeated runs: ETag/size embedded-GPS cache files,
-  inventory-signature per-set report caching, sidecar-first embedded GPS skipping, M3M band
-  GPS reuse, and still-image S3 range reads before full downloads.
+  inventory-signature per-set report caching, sidecar-first embedded GPS skipping, M3M band GPS
+  reuse, and still-image S3 range reads before full downloads.
 
 - Added pod delete RBAC to the map Dagster run-launcher Role so Kubernetes step executor
   cleanup can remove failed or orphaned step pods.
 
 - Refreshed the live Dagster ConfigMaps, safe-restarted the webserver and daemon, cleaned the
-  five orphaned step Jobs from sorted metadata run `2f7ab523-8284-481c-a863-78c7ed7c42f1`,
-  and launched cache-aware rerun `9b5f06f9-5e6d-468c-9964-56f19eda60c5`.
+  five orphaned step Jobs from sorted metadata run `2f7ab523-8284-481c-a863-78c7ed7c42f1`, and
+  launched cache-aware rerun `9b5f06f9-5e6d-468c-9964-56f19eda60c5`.
 
 - Added a bounded Kubernetes step Job backoff default for sorted metadata extraction pods so
   transient `NodeNotReady` evictions can retry before failing the whole Dagster run.
 
 - Batched sorted embedded-GPS ExifTool parsing per set after S3 range/full downloads and
-  verified retry-enabled sorted metadata run `bc216507-bd36-4426-a10c-55f01d001059`
-  completed successfully.
+  verified retry-enabled sorted metadata run `bc216507-bd36-4426-a10c-55f01d001059` completed
+  successfully.
 
 - Added sorted-media tag-mismatch JSON/CSV/Markdown artifact generation to the sorted metadata
-  merge step so `sorted-media-tag-mismatches.*` refreshes with each successful report, including
-  per-block GPS coordinate counts and percentages for flagged sorted-folder mismatches.
+  merge step so `sorted-media-tag-mismatches.*` refreshes with each successful report,
+  including per-block GPS coordinate counts and percentages for flagged sorted-folder
+  mismatches.
 
 - Fixed sorted metadata set-pod extraction so per-set recursive S3 listings are filtered back
-  to each exact parent prefix, preventing ancestor folders from reprocessing child-folder files.
+  to each exact parent prefix, preventing ancestor folders from reprocessing child-folder
+  files.
 
 - Split the standalone sorted-media metadata Dagster job into dynamic Kubernetes step pods so
   each sorted set's metadata extraction runs in an individual pod before merging the standard
@@ -232,16 +263,15 @@
 - Added a configurable sorted metadata set-pod concurrency cap and set the cluster default to
   12 simultaneous extraction pods per run.
 
-- Moved Dagster local artifact storage to the shared
-  `/var/lib/map-ingestion/dagster-storage` PVC path so dynamic step pods can read discovery
-  outputs across Kubernetes pods.
+- Moved Dagster local artifact storage to the shared `/var/lib/map-ingestion/dagster-storage`
+  PVC path so dynamic step pods can read discovery outputs across Kubernetes pods.
 
 - Added `procps` / `ps` to the packaged Dagster runtime image and moved the manifest to the
   `20260622-sorted-set-pods-ps` tag.
 
-- Expanded sorted-media metadata runs to extract embedded GPS from every eligible image/video in
-  each sorted set, keep every emitted video GPS record, and include richer per-set coordinate
-  summaries.
+- Expanded sorted-media metadata runs to extract embedded GPS from every eligible image/video
+  in each sorted set, keep every emitted video GPS record, and include richer per-set
+  coordinate summaries.
 
 - Extended sorted-media metadata reports to reuse unsorted-intake GPS evidence parsing, spatial
   assignment, and classification correlation so sorted folder assignments are flagged when they
@@ -271,8 +301,8 @@
 
 ## 2026-06-20
 
-- Split standalone Dagster asset groups into sorted-media, operator-review,
-  validation-summary, and smoke modules.
+- Split standalone Dagster asset groups into sorted-media, operator-review, validation-summary,
+  and smoke modules.
 
 - Split shared Dagster stage-output payload shaping out of report execution helpers.
 

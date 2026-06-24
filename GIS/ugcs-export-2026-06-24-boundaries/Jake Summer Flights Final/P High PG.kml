@@ -1,0 +1,52 @@
+<?xml version='1.0' encoding='utf-8'?>
+<kml xmlns="http://www.opengis.net/kml/2.2">
+  <Document>
+    <name>P High PG boundaries</name>
+    <description>Boundary polygons extracted from UgCS route 'P High PG' in mission 'Jake Summer Flights Final' from s3://ihv-cenic/IHV_UPLOAD/GIS/ugcs-export-2026-06-24/Jake Summer Flights Final.json.</description>
+    <Style id="ugcs-route-boundary">
+      <LineStyle>
+        <color>ff00a5ff</color>
+        <width>2</width>
+      </LineStyle>
+      <PolyStyle>
+        <color>3300a5ff</color>
+      </PolyStyle>
+    </Style>
+    <Placemark>
+      <name>P High PG boundary</name>
+      <styleUrl>#ugcs-route-boundary</styleUrl>
+      <ExtendedData>
+        <Data name="source_file">
+          <value>Jake Summer Flights Final.json</value>
+        </Data>
+        <Data name="source_uri">
+          <value>s3://ihv-cenic/IHV_UPLOAD/GIS/ugcs-export-2026-06-24/Jake Summer Flights Final.json</value>
+        </Data>
+        <Data name="mission_name">
+          <value>Jake Summer Flights Final</value>
+        </Data>
+        <Data name="route_name">
+          <value>P High PG</value>
+        </Data>
+        <Data name="route_index">
+          <value>15</value>
+        </Data>
+        <Data name="segment_index">
+          <value>1</value>
+        </Data>
+        <Data name="segment_type">
+          <value>Photogrammetry</value>
+        </Data>
+      </ExtendedData>
+      <Polygon>
+        <tessellate>1</tessellate>
+        <altitudeMode>clampToGround</altitudeMode>
+        <outerBoundaryIs>
+          <LinearRing>
+            <coordinates>-122.89839143,38.462967144,0 -122.898271484,38.462398187,0 -122.898234035,38.462300824,0 -122.89815192,38.462109419,0 -122.898074741,38.461954739,0 -122.898007282,38.461890001,0 -122.897969236,38.461860673,0 -122.897920775,38.461848137,0 -122.897887579,38.46182029,0 -122.897749148,38.461653102,0 -122.897728714,38.461395229,0 -122.897908491,38.461341107,0 -122.898358833,38.461274805,0 -122.898437703,38.461258792,0 -122.900696137,38.460895975,0 -122.900842154,38.460995506,0 -122.900939697,38.46124837,0 -122.900726475,38.461375867,0 -122.89941563,38.461606467,0 -122.899239436,38.461802894,0 -122.899236281,38.462016019,0 -122.899271693,38.462234441,0 -122.899315946,38.462409824,0 -122.899341614,38.462611697,0 -122.899416361,38.462680565,0 -122.899334925,38.462822652,0 -122.899143736,38.462892719,0 -122.899008072,38.462932885,0 -122.898900034,38.462911899,0 -122.898822791,38.462923444,0 -122.898756557,38.462920255,0 -122.898744409,38.462957122,0 -122.898749172,38.462950058,0 -122.898741606,38.462960363,0 -122.898735383,38.462966966,0 -122.8987088,38.462968997,0 -122.89839143,38.462967144,0</coordinates>
+          </LinearRing>
+        </outerBoundaryIs>
+      </Polygon>
+    </Placemark>
+  </Document>
+</kml>

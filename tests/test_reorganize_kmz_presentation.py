@@ -53,7 +53,7 @@ SAMPLE_KML = """<?xml version="1.0" encoding="UTF-8"?>
 
 def test_default_input_tracks_current_canonical_kmz() -> None:
     """Keep the promoted presentation helper pointed at the current checked-in KMZ."""
-    assert DEFAULT_INPUT == REPO_ROOT / "GIS" / "IHV 2026-05-26.kmz"
+    assert DEFAULT_INPUT == REPO_ROOT / "GIS" / "IHV-2026-06-24.kmz"
 
 
 def test_update_kmz_moves_block_folders_and_recolors_styles(tmp_path: Path) -> None:

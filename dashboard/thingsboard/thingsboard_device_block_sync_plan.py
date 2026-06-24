@@ -39,7 +39,7 @@ def build_attribute_payload(device_record: dict[str, Any]) -> dict[str, Any]:
     if latitude is not None and longitude is not None:
         payload["latitude"] = latitude
         payload["longitude"] = longitude
-        payload["location_source"] = "GIS/IHV.kmz"
+        payload["location_source"] = "GIS/IHV-2026-06-24.kmz"
     return payload
 
 

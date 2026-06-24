@@ -133,13 +133,17 @@ def run_with_args(args: argparse.Namespace) -> dict[str, Any]:
             "paths": paths,
         }
     if args.command == "load-sensors":
-        records = sensor_records_from_csv(args.source)
+        records = sensor_records_from_csv(
+            args.source,
+            influx_source=args.influx_device_source,
+        )
         if not hasattr(store, "save_sensor"):
             raise ValueError("load-sensors requires --store-kind live")
         paths = [store.save_sensor(record) for record in records]
         return {
             "sensor_count": len(records),
             "source": args.source,
+            "influx_device_source": args.influx_device_source,
             "paths": paths,
         }
     raise ValueError(f"unknown command: {args.command}")

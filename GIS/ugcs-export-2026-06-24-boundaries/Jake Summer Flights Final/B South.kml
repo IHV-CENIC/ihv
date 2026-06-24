@@ -1,0 +1,52 @@
+<?xml version='1.0' encoding='utf-8'?>
+<kml xmlns="http://www.opengis.net/kml/2.2">
+  <Document>
+    <name>B South boundaries</name>
+    <description>Boundary polygons extracted from UgCS route 'B South' in mission 'Jake Summer Flights Final' from s3://ihv-cenic/IHV_UPLOAD/GIS/ugcs-export-2026-06-24/Jake Summer Flights Final.json.</description>
+    <Style id="ugcs-route-boundary">
+      <LineStyle>
+        <color>ff00a5ff</color>
+        <width>2</width>
+      </LineStyle>
+      <PolyStyle>
+        <color>3300a5ff</color>
+      </PolyStyle>
+    </Style>
+    <Placemark>
+      <name>B South boundary</name>
+      <styleUrl>#ugcs-route-boundary</styleUrl>
+      <ExtendedData>
+        <Data name="source_file">
+          <value>Jake Summer Flights Final.json</value>
+        </Data>
+        <Data name="source_uri">
+          <value>s3://ihv-cenic/IHV_UPLOAD/GIS/ugcs-export-2026-06-24/Jake Summer Flights Final.json</value>
+        </Data>
+        <Data name="mission_name">
+          <value>Jake Summer Flights Final</value>
+        </Data>
+        <Data name="route_name">
+          <value>B South</value>
+        </Data>
+        <Data name="route_index">
+          <value>17</value>
+        </Data>
+        <Data name="segment_index">
+          <value>2</value>
+        </Data>
+        <Data name="segment_type">
+          <value>Photogrammetry</value>
+        </Data>
+      </ExtendedData>
+      <Polygon>
+        <tessellate>1</tessellate>
+        <altitudeMode>clampToGround</altitudeMode>
+        <outerBoundaryIs>
+          <LinearRing>
+            <coordinates>-122.895211578,38.461124154,50 -122.895162743,38.461381496,50 -122.893551394,38.461760942,50 -122.89346612,38.461751682,50 -122.893350129,38.46130372,50 -122.893209959,38.460641636,50 -122.893820985,38.460473182,50 -122.894083176,38.460393837,50 -122.894365927,38.460298348,50 -122.894515189,38.460249504,50 -122.894918822,38.460148596,50 -122.89507988,38.460538479,50 -122.895211578,38.461124154,50</coordinates>
+          </LinearRing>
+        </outerBoundaryIs>
+      </Polygon>
+    </Placemark>
+  </Document>
+</kml>

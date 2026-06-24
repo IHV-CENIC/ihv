@@ -1,0 +1,88 @@
+<?xml version='1.0' encoding='utf-8'?>
+<kml xmlns="http://www.opengis.net/kml/2.2">
+  <Document>
+    <name>N boundaries</name>
+    <description>Boundary polygons extracted from UgCS route 'N' in mission 'Mission of 1/8/2026 2:13 PM' from s3://ihv-cenic/IHV_UPLOAD/GIS/ugcs-export-2026-06-24/Mission of 1_8_2026 2:13 PM.json.</description>
+    <Style id="ugcs-route-boundary">
+      <LineStyle>
+        <color>ff00a5ff</color>
+        <width>2</width>
+      </LineStyle>
+      <PolyStyle>
+        <color>3300a5ff</color>
+      </PolyStyle>
+    </Style>
+    <Placemark>
+      <name>N boundary 1</name>
+      <styleUrl>#ugcs-route-boundary</styleUrl>
+      <ExtendedData>
+        <Data name="source_file">
+          <value>Mission of 1_8_2026 2:13 PM.json</value>
+        </Data>
+        <Data name="source_uri">
+          <value>s3://ihv-cenic/IHV_UPLOAD/GIS/ugcs-export-2026-06-24/Mission of 1_8_2026 2:13 PM.json</value>
+        </Data>
+        <Data name="mission_name">
+          <value>Mission of 1/8/2026 2:13 PM</value>
+        </Data>
+        <Data name="route_name">
+          <value>N</value>
+        </Data>
+        <Data name="route_index">
+          <value>13</value>
+        </Data>
+        <Data name="segment_index">
+          <value>2</value>
+        </Data>
+        <Data name="segment_type">
+          <value>Photogrammetry</value>
+        </Data>
+      </ExtendedData>
+      <Polygon>
+        <tessellate>1</tessellate>
+        <altitudeMode>clampToGround</altitudeMode>
+        <outerBoundaryIs>
+          <LinearRing>
+            <coordinates>-122.897361699,38.45224578,50 -122.89707023,38.45208758,50 -122.896195897,38.452184418,50 -122.89571387,38.452259132,50 -122.895430821,38.452378676,50 -122.895153829,38.452553386,50 -122.895059153,38.452652707,50 -122.895072717,38.452755851,50 -122.895498259,38.452812314,50 -122.895897648,38.452941319,50 -122.896582848,38.45312094,50 -122.897087095,38.453147162,50 -122.896991441,38.452945737,50 -122.896714174,38.452731054,50 -122.896859758,38.452485719,50 -122.897361699,38.45224578,50</coordinates>
+          </LinearRing>
+        </outerBoundaryIs>
+      </Polygon>
+    </Placemark>
+    <Placemark>
+      <name>N boundary 2</name>
+      <styleUrl>#ugcs-route-boundary</styleUrl>
+      <ExtendedData>
+        <Data name="source_file">
+          <value>Mission of 1_8_2026 2:13 PM.json</value>
+        </Data>
+        <Data name="source_uri">
+          <value>s3://ihv-cenic/IHV_UPLOAD/GIS/ugcs-export-2026-06-24/Mission of 1_8_2026 2:13 PM.json</value>
+        </Data>
+        <Data name="mission_name">
+          <value>Mission of 1/8/2026 2:13 PM</value>
+        </Data>
+        <Data name="route_name">
+          <value>N</value>
+        </Data>
+        <Data name="route_index">
+          <value>13</value>
+        </Data>
+        <Data name="segment_index">
+          <value>3</value>
+        </Data>
+        <Data name="segment_type">
+          <value>Perimeter</value>
+        </Data>
+      </ExtendedData>
+      <Polygon>
+        <tessellate>1</tessellate>
+        <altitudeMode>clampToGround</altitudeMode>
+        <outerBoundaryIs>
+          <LinearRing>
+            <coordinates>-122.89508813,38.452566417,50 -122.895735416,38.45228051,50 -122.896991718,38.452117572,50 -122.897268777,38.452248648,50 -122.896859574,38.452438157,50 -122.896670988,38.452731258,50 -122.896936333,38.452951326,50 -122.897039548,38.45311866,50 -122.896572424,38.453099172,50 -122.8956329,38.45279294,50 -122.895091278,38.452741043,50 -122.89508813,38.452566417,50</coordinates>
+          </LinearRing>
+        </outerBoundaryIs>
+      </Polygon>
+    </Placemark>
+  </Document>
+</kml>

@@ -1,0 +1,88 @@
+<?xml version='1.0' encoding='utf-8'?>
+<kml xmlns="http://www.opengis.net/kml/2.2">
+  <Document>
+    <name>Cc boundaries</name>
+    <description>Boundary polygons extracted from UgCS route 'Cc' in mission 'Mission of 1/8/2026 2:13 PM' from s3://ihv-cenic/IHV_UPLOAD/GIS/ugcs-export-2026-06-24/Mission of 1_8_2026 2:13 PM.json.</description>
+    <Style id="ugcs-route-boundary">
+      <LineStyle>
+        <color>ff00a5ff</color>
+        <width>2</width>
+      </LineStyle>
+      <PolyStyle>
+        <color>3300a5ff</color>
+      </PolyStyle>
+    </Style>
+    <Placemark>
+      <name>Cc boundary 1</name>
+      <styleUrl>#ugcs-route-boundary</styleUrl>
+      <ExtendedData>
+        <Data name="source_file">
+          <value>Mission of 1_8_2026 2:13 PM.json</value>
+        </Data>
+        <Data name="source_uri">
+          <value>s3://ihv-cenic/IHV_UPLOAD/GIS/ugcs-export-2026-06-24/Mission of 1_8_2026 2:13 PM.json</value>
+        </Data>
+        <Data name="mission_name">
+          <value>Mission of 1/8/2026 2:13 PM</value>
+        </Data>
+        <Data name="route_name">
+          <value>Cc</value>
+        </Data>
+        <Data name="route_index">
+          <value>6</value>
+        </Data>
+        <Data name="segment_index">
+          <value>1</value>
+        </Data>
+        <Data name="segment_type">
+          <value>Photogrammetry</value>
+        </Data>
+      </ExtendedData>
+      <Polygon>
+        <tessellate>1</tessellate>
+        <altitudeMode>clampToGround</altitudeMode>
+        <outerBoundaryIs>
+          <LinearRing>
+            <coordinates>-122.893368631,38.458244166,50 -122.891483383,38.460877453,50 -122.891470023,38.46087994,50 -122.891336853,38.460907731,50 -122.891116698,38.46095112,50 -122.890926615,38.460989901,50 -122.893158927,38.457875178,50 -122.893175412,38.457911465,50 -122.893189111,38.457938671,50 -122.893226221,38.457992559,50 -122.893264308,38.458066901,50 -122.893330737,38.458172981,50 -122.893368631,38.458244166,50</coordinates>
+          </LinearRing>
+        </outerBoundaryIs>
+      </Polygon>
+    </Placemark>
+    <Placemark>
+      <name>Cc boundary 2</name>
+      <styleUrl>#ugcs-route-boundary</styleUrl>
+      <ExtendedData>
+        <Data name="source_file">
+          <value>Mission of 1_8_2026 2:13 PM.json</value>
+        </Data>
+        <Data name="source_uri">
+          <value>s3://ihv-cenic/IHV_UPLOAD/GIS/ugcs-export-2026-06-24/Mission of 1_8_2026 2:13 PM.json</value>
+        </Data>
+        <Data name="mission_name">
+          <value>Mission of 1/8/2026 2:13 PM</value>
+        </Data>
+        <Data name="route_name">
+          <value>Cc</value>
+        </Data>
+        <Data name="route_index">
+          <value>6</value>
+        </Data>
+        <Data name="segment_index">
+          <value>2</value>
+        </Data>
+        <Data name="segment_type">
+          <value>Perimeter</value>
+        </Data>
+      </ExtendedData>
+      <Polygon>
+        <tessellate>1</tessellate>
+        <altitudeMode>clampToGround</altitudeMode>
+        <outerBoundaryIs>
+          <LinearRing>
+            <coordinates>-122.890893823,38.460908485,50 -122.893103095,38.457883747,50 -122.893201994,38.457851313,50 -122.893403014,38.458231813,50 -122.891453869,38.460848336,50 -122.890869621,38.461016394,50 -122.890893823,38.460908485,50</coordinates>
+          </LinearRing>
+        </outerBoundaryIs>
+      </Polygon>
+    </Placemark>
+  </Document>
+</kml>

@@ -15,6 +15,10 @@ _EXPORTS = {
     "CatalogSearchQuery": ("map.ingestion.stac", "CatalogSearchQuery"),
     "DEFAULT_BOUNDARY_SOURCE": ("map.ingestion.boundaries", "DEFAULT_BOUNDARY_SOURCE"),
     "DEFAULT_BOUNDARY_TYPE": ("map.ingestion.boundaries", "DEFAULT_BOUNDARY_TYPE"),
+    "DEFAULT_INFLUX_DEVICE_SOURCE": (
+        "map.ingestion.sensors",
+        "DEFAULT_INFLUX_DEVICE_SOURCE",
+    ),
     "DEFAULT_SENSOR_SOURCE": ("map.ingestion.sensors", "DEFAULT_SENSOR_SOURCE"),
     "DEFAULT_SORTED_MEDIA_URI": ("map.ingestion.s3_scanner", "DEFAULT_SORTED_MEDIA_URI"),
     "DEFAULT_UNSORTED_MEDIA_URI": (

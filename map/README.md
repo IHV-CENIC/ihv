@@ -230,7 +230,7 @@ Load the checked-in vineyard block boundaries into PostGIS after the live catalo
 
 ```bash
 python -m map.ingestion.cli --store-kind live load-boundaries \
-  --source "GIS/IHV 2026-05-26.kmz"
+  --source "GIS/IHV-2026-06-24.kmz"
 ```
 
 This upserts one `gis.map_catalog_boundaries` row per parsed polygon placemark, stores the
@@ -242,11 +242,15 @@ running locally from the repo root:
 
 ```bash
 python -m map.ingestion.cli --store-kind live load-sensors \
-  --source "GIS/IHV Sensors.csv"
+  --source "GIS/IHV Sensors.csv" \
+  --influx-device-source "metadata/influxdb device query.csv"
 ```
 
 This skips rows without usable coordinates, prefers `Thingsboard coords` over `kmz coords`, and
-upserts sensor point records into `gis.map_catalog_sensors` with matching audit rows.
+upserts sensor point records into `gis.map_catalog_sensors` with matching audit rows. When the
+Influx device export contains a matching `device_name` tag, the loader records
+`influx_device_id`, `influx_bucket`, `influx_tags`, `influx_tag_source`, and source references
+on the sensor JSON payload.
 
 The sorted-media S3 scanner runs after the sorter/organizer has placed files into
 `_sorted_data/BLOCKS`. It inventories the canonical sorted output prefix and groups objects by
@@ -328,7 +332,7 @@ GIS boundary source:
 ```bash
 python -m map.ingestion.cli spatial-classify \
   --report tmp/unsorted-media-intake-report.json \
-  --block-kml-dir "GIS/IHV 2026-05-26.kmz" \
+  --block-kml-dir "GIS/IHV-2026-06-24.kmz" \
   --output tmp/unsorted-media-intake-spatial.json
 ```
 
@@ -363,8 +367,10 @@ python -m map.ingestion.cli derivative-plan \
 This command writes `derivative_jobs` for COGs, NDVI COGs, thumbnails, frame samples, proxy
 videos, I360 panoramas, and OpenDroneMap outputs where the source asset class supports them.
 Each job records its source prefix, destination prefix, product type, and required processor.
-The command is still non-destructive: it plans derivative work but does not run GDAL, ffmpeg,
-I360 stitching, or OpenDroneMap.
+For multispectral source sets, NDVI and other vegetation-index jobs are also mirrored into
+`vegetation_index_products` links on the set metadata and registered STAC item properties. The
+command is still non-destructive: it plans derivative work but does not run GDAL, ffmpeg, I360
+stitching, or OpenDroneMap.
 
 Before registration or processor execution, locate the raw source files, sorted-copy
 destinations, and processed-output targets in one storage report:
@@ -595,13 +601,15 @@ GPS extraction by default with `MAP_VALIDATION_UNSORTED_MAX_EMBEDDED_GPS_FILES_P
 extraction reuses `scripts/ihv_sorter` ExifTool behavior, only runs for sets that still have
 zero parsed sidecar GPS points, and is capped to 12 sets by
 `MAP_VALIDATION_UNSORTED_MAX_EMBEDDED_GPS_SETS` for interactive review refreshes. Set that cap
-to `0` for a deliberate full embedded-GPS pass. Ready I360 video captures from the same camera
-folder, capture date, and assigned block are tagged as one catalog group when adjacent segment
-start times are within 15 minutes and the previous segment's last GPS point is within 75 meters
-of the next segment's first GPS point. This does not merge sorting records or rewrite sorting
-destinations; each segment keeps its own `relative_set_path`, `set_id`, files, and
-`sorting_candidate`, while `i360_segment_group` adds the shared catalog group ID and member
-order for registration.
+to `0` for a deliberate full embedded-GPS pass. When I360 embedded GPS points are parsed, the
+set metadata also records `i360_embedded_metadata` links to the GPS telemetry records in
+`metadata/I360_EMBEDDED.csv`; registration carries the same reference onto dataset records and
+STAC item properties. Ready I360 video captures from the same camera folder, capture date, and
+assigned block are tagged as one catalog group when adjacent segment start times are within 15
+minutes and the previous segment's last GPS point is within 75 meters of the next segment's
+first GPS point. This does not merge sorting records or rewrite sorting destinations; each
+segment keeps its own `relative_set_path`, `set_id`, files, and `sorting_candidate`, while
+`i360_segment_group` adds the shared catalog group ID and member order for registration.
 
 Review decisions should usually be entered by editing
 `/var/lib/map-ingestion/reports/unsorted-media-review-table-decisions.csv`, which contains all
@@ -662,16 +670,15 @@ The Dagster UI intentionally exposes a small operator surface:
   `MAP_SORTED_MEDIA_SET_POD_CONCURRENCY` or override `execution.config.max_concurrent` to cap
   simultaneous set pods for one run. Use `MAP_SORTED_MEDIA_STEP_AVOID_NODES` to exclude
   Kubernetes hostnames that repeatedly hang extraction pods, and
-  `MAP_SORTED_MEDIA_STEP_POD_ACTIVE_DEADLINE_SECONDS` to let Kubernetes recycle stuck step
-  pods through the Job backoff policy.
+  `MAP_SORTED_MEDIA_STEP_POD_ACTIVE_DEADLINE_SECONDS` to let Kubernetes recycle stuck step pods
+  through the Job backoff policy.
 
 Unsorted and sorted per-set partial reports, embedded GPS caches, and per-set report caches
-default to S3 under
-`s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/`. Override
+default to S3 under `s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/`. Override
 `MAP_DAGSTER_ARTIFACT_ROOT` to move all intermediate roots together, or use the specific
 `MAP_UNSORTED_*` / `MAP_SORTED_MEDIA_*` cache and partial-root variables for one report type.
-Final operator-facing JSON/CSV/Markdown reports still write to
-`/var/lib/map-ingestion/reports` so they remain available through the reports PVC/WebDAV mount.
+Final operator-facing JSON/CSV/Markdown reports still write to `/var/lib/map-ingestion/reports`
+so they remain available through the reports PVC/WebDAV mount.
 
 In the asset catalog, the same surfaces are split into explicit groups so `default` does not
 look like a safe all-purpose launch point:
@@ -721,10 +728,9 @@ as first-class records, links media to available sidecars, processes or records 
 embedded GPS for eligible image/video files in each sorted set, and records set coordinate
 summaries. Drone set metadata includes an `altitude_summary` when DJI sidecars or embedded
 ExifTool tags expose altitude; I360 video sets intentionally omit altitude summaries because
-they are treated as ground-level captures. The
-coordinate summaries preserve `ignored_block_counts` when combined tiny `I`, `H2`, or `H4`
-takeoff/landing GPS tails are excluded from block assignment because they are under 1% of the
-set's valid coordinates. The
+they are treated as ground-level captures. The coordinate summaries preserve
+`ignored_block_counts` when combined tiny `I`, `H2`, or `H4` takeoff/landing GPS tails are
+excluded from block assignment because they are under 1% of the set's valid coordinates. The
 `standalone_sorted_media_metadata_report_job` writes per-set partial reports under
 `s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/sorted-media-metadata-set-parts/<run-id>/`
 before merging the final report.
@@ -760,8 +766,8 @@ shows a readable preview in materialization metadata.
 
 The in-cluster Dagster webserver and daemon scaffold is [k8s/dagster.yaml](k8s/dagster.yaml).
 The live deployments currently use
-`gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster:20260622-sorted-set-pods-ps` for
-the webserver, daemon, and Kubernetes-launched run pods.
+`gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster:20260622-sorted-set-pods-ps`
+for the webserver, daemon, and Kubernetes-launched run pods.
 
 Build the packaged Dagster runtime image whenever Python package, system package, or extractor
 binary dependencies change. The canonical path is an in-cluster Kaniko + skopeo build through
@@ -824,12 +830,13 @@ Known successful evidence:
 - `TAG=20260611-extractors` built and pushed as
   `build-ihv-map-dagster-20260611-extractors-231706`, then rolled out to the webserver and
   daemon.
-- `TAG=20260611-k8s-run-launcher` is present in the GitLab registry and was the first live image
-  in [k8s/dagster.yaml](k8s/dagster.yaml) for the webserver, daemon, and Dagster run launcher.
+- `TAG=20260611-k8s-run-launcher` is present in the GitLab registry and was the first live
+  image in [k8s/dagster.yaml](k8s/dagster.yaml) for the webserver, daemon, and Dagster run
+  launcher.
 - `TAG=20260622-sorted-set-pods-ps` built and pushed as
-  `build-ihv-map-dagster-20260622-sorted-set-pods-ps-201255`, then rolled out to the
-  webserver, daemon, and Dagster run launcher. The live webserver reports `/usr/bin/ps`, the
-  `k8s` executor for `standalone_sorted_media_metadata_report_job`, and
+  `build-ihv-map-dagster-20260622-sorted-set-pods-ps-201255`, then rolled out to the webserver,
+  daemon, and Dagster run launcher. The live webserver reports `/usr/bin/ps`, the `k8s`
+  executor for `standalone_sorted_media_metadata_report_job`, and
   `MAP_SORTED_MEDIA_SET_POD_CONCURRENCY=12`.
 
 After the image exists, refresh the mounted ingestion code and fixtures, update
@@ -840,6 +847,9 @@ kubectl -n ihv-cenic create configmap map-dagster-ingestion-code \
   --from-file=map/ingestion --dry-run=client -o yaml | kubectl apply --server-side --force-conflicts -f -
 kubectl -n ihv-cenic create configmap map-dagster-scripts \
   --from-file=scripts/__init__.py --from-file=scripts/json_helpers.py \
+  --dry-run=client -o yaml | kubectl apply --server-side --force-conflicts -f -
+kubectl -n ihv-cenic create configmap map-dagster-health-scripts \
+  --from-file=map/scripts/check_dagster_run_pods.sh \
   --dry-run=client -o yaml | kubectl apply --server-side --force-conflicts -f -
 kubectl -n ihv-cenic create configmap map-dagster-ihv-shared \
   --from-file=mcp/src/ihv --dry-run=client -o yaml | kubectl apply --server-side --force-conflicts -f -
@@ -853,7 +863,7 @@ kubectl -n ihv-cenic apply -f map/k8s/dagster.yaml
 kubectl -n ihv-cenic rollout status deploy/map-dagster-webserver
 kubectl -n ihv-cenic rollout status deploy/map-dagster-daemon
 kubectl -n ihv-cenic exec deploy/map-dagster-webserver -- mkdir -p /var/lib/map-ingestion/gis
-kubectl -n ihv-cenic cp "GIS/IHV 2026-05-26.kmz" \
+kubectl -n ihv-cenic cp "GIS/IHV-2026-06-24.kmz" \
   deploy/map-dagster-webserver:/var/lib/map-ingestion/gis/IHV-current.kmz
 ```
 
@@ -862,15 +872,21 @@ metadata report refreshes nightly at `03:00 UTC`, and the full unsorted intake r
 nightly at `04:00 UTC`. Dagster uses `dagster_k8s.launcher.K8sRunLauncher`, so scheduled and
 UI-launched runs execute as separate Kubernetes Jobs labeled `app=map-dagster-run`. Keep the
 daemon at one replica; horizontal run isolation comes from the per-run Jobs, not daemon
-replicas.
+replicas. Run-launcher Jobs set `backoff_limit=2` and `active_deadline_seconds=21600` so
+Kubernetes can retry transient startup failures and eventually fail a run pod that never leaves
+startup. The `map-dagster-run-pod-health` CronJob checks those `app=map-dagster-run` pods every
+10 minutes for image-pull, invalid-image, container-create, crash-loop, unknown, and old
+pending states. When it finds a stuck pod, it exits nonzero through the shared failure-logging
+wrapper, which persists S3 diagnostics and sends the optional SMTP alert from
+`jhub-hub-restart-email`.
 
 The sorted metadata report job also uses Dagster's Kubernetes step executor. The discover and
 merge steps run as normal step pods, while each dynamic `sorted_metadata_extract_set[...]` step
 handles exactly one sorted set path. The per-run cap defaults to `12` via
-`MAP_SORTED_MEDIA_SET_POD_CONCURRENCY`; lower it if the cluster is memory constrained or raise it
-when the namespace has enough spare CPU and memory.
-Each step Job also gets `MAP_SORTED_MEDIA_STEP_BACKOFF_LIMIT=2` by default so transient node
-loss or eviction can recreate that set's pod before Dagster marks the step failed.
+`MAP_SORTED_MEDIA_SET_POD_CONCURRENCY`; lower it if the cluster is memory constrained or raise
+it when the namespace has enough spare CPU and memory. Each step Job also gets
+`MAP_SORTED_MEDIA_STEP_BACKOFF_LIMIT=2` by default so transient node loss or eviction can
+recreate that set's pod before Dagster marks the step failed.
 `MAP_SORTED_MEDIA_STEP_AVOID_NODES` accepts a comma-separated list of Kubernetes node hostnames
 that should be added to a `NotIn` node-affinity rule for sorted extraction steps, and
 `MAP_SORTED_MEDIA_STEP_POD_ACTIVE_DEADLINE_SECONDS` sets a finite pod lifetime so a step stuck
@@ -888,8 +904,8 @@ path unless the job stops using dynamic cross-pod inputs. The write-heavy report
 metadata caches use the S3 artifact root described above, leaving Dagster step outputs as the
 remaining PVC-backed intermediate artifact class.
 
-Live run `2f7ab523-8284-481c-a863-78c7ed7c42f1` verified the fan-out path: discovery found
-37 sorted media sets, the first extraction batch launched 12 simultaneous
+Live run `2f7ab523-8284-481c-a863-78c7ed7c42f1` verified the fan-out path: discovery found 37
+sorted media sets, the first extraction batch launched 12 simultaneous
 `sorted_metadata_extract_set[...]` jobs, and partial reports began writing under
 `/var/lib/map-ingestion/reports/sorted-media-metadata-set-parts/2f7ab523-8284-481c-a863-78c7ed7c42f1/`.
 

@@ -11,14 +11,22 @@ from GIS.scripts.coordinate_parsing import parse_first_canonical_coordinate_pair
 from GIS.scripts.text_normalization import normalize_block, normalize_eui_hint, normalize_text
 
 DEFAULT_SENSOR_SOURCE = "GIS/IHV Sensors.csv"
+DEFAULT_INFLUX_DEVICE_SOURCE = "metadata/influxdb device query.csv"
+DEFAULT_INFLUX_BUCKET = "ihv"
 
 
 def sensor_records_from_csv(
     source: str | Path = DEFAULT_SENSOR_SOURCE,
+    *,
+    influx_source: str | Path | None = DEFAULT_INFLUX_DEVICE_SOURCE,
 ) -> list[dict[str, Any]]:
     """Build live-catalog sensor records from the enriched GIS sensor sheet."""
 
     source_path = Path(source)
+    influx_devices = (
+        influx_device_names_from_csv(influx_source) if influx_source is not None else {}
+    )
+    influx_source_uri = str(Path(influx_source)) if influx_source is not None else None
     records: list[dict[str, Any]] = []
     with source_path.open("r", encoding="utf-8", newline="") as handle:
         reader = csv.DictReader(handle)
@@ -26,13 +34,41 @@ def sensor_records_from_csv(
             record = _sensor_record(
                 {key: value or "" for key, value in raw_row.items() if key},
                 source_uri=str(source_path),
+                influx_devices=influx_devices,
+                influx_source_uri=influx_source_uri,
             )
             if record is not None:
                 records.append(record)
     return records
 
 
-def _sensor_record(row: dict[str, str], *, source_uri: str) -> dict[str, Any] | None:
+def influx_device_names_from_csv(source: str | Path) -> dict[str, str]:
+    """Load InfluxDB ``device_name`` tag values from an annotated CSV export."""
+
+    source_path = Path(source)
+    try:
+        with source_path.open("r", encoding="utf-8", newline="") as handle:
+            rows = [line for line in handle if not line.startswith("#")]
+    except OSError:
+        return {}
+    devices: dict[str, str] = {}
+    for row in csv.DictReader(rows):
+        device_name = normalize_text(row.get("device_name")) or normalize_text(
+            row.get("_value")
+        )
+        if not device_name:
+            continue
+        devices.setdefault(_device_key(device_name), device_name)
+    return devices
+
+
+def _sensor_record(
+    row: dict[str, str],
+    *,
+    source_uri: str,
+    influx_devices: dict[str, str],
+    influx_source_uri: str | None,
+) -> dict[str, Any] | None:
     sensor_name = normalize_text(row.get("Device Name"))
     if not sensor_name:
         return None
@@ -43,7 +79,8 @@ def _sensor_record(row: dict[str, str], *, source_uri: str) -> dict[str, Any] | 
     dev_eui = normalize_eui_hint(row.get("euid"))
     label = normalize_text(row.get("Label")) or None
     description = normalize_text(row.get("Description")) or None
-    return {
+    idb_device_name = normalize_text(row.get("IDB Device Name")) or None
+    record = {
         "sensor_id": _sensor_id(sensor_name),
         "sensor_name": sensor_name,
         "block_id": normalize_block(row.get("Block")) or None,
@@ -51,13 +88,24 @@ def _sensor_record(row: dict[str, str], *, source_uri: str) -> dict[str, Any] | 
         "description": description,
         "slope": normalize_text(row.get("Slope")) or None,
         "fix": normalize_text(row.get("Fix")) or None,
+        "idb_device_name": idb_device_name,
         "dev_eui": dev_eui,
         "source_uri": source_uri,
+        "source_references": [source_uri],
         "coordinate_source": coordinate_source,
         "latitude": lat,
         "longitude": lon,
         "geometry": {"type": "Point", "coordinates": [lon, lat]},
     }
+    influx_device_name = _matching_influx_device(row, influx_devices)
+    if influx_device_name:
+        record["influx_bucket"] = DEFAULT_INFLUX_BUCKET
+        record["influx_device_id"] = influx_device_name
+        record["influx_tags"] = {"device_name": influx_device_name}
+        if influx_source_uri:
+            record["influx_tag_source"] = influx_source_uri
+            record["source_references"].append(influx_source_uri)
+    return record
 
 
 def _sensor_coordinates(
@@ -75,3 +123,24 @@ def _sensor_coordinates(
 def _sensor_id(sensor_name: str) -> str:
     slug = re.sub(r"[^a-z0-9]+", "-", sensor_name.lower()).strip("-")
     return f"sensor:{slug or 'unnamed'}"
+
+
+def _matching_influx_device(
+    row: dict[str, str],
+    influx_devices: dict[str, str],
+) -> str | None:
+    """Return the Influx device name matching one GIS sensor row."""
+
+    for value in (row.get("IDB Device Name"), row.get("Device Name")):
+        key = _device_key(value)
+        if key in influx_devices:
+            return influx_devices[key]
+    return None
+
+
+def _device_key(value: Any) -> str:
+    """Normalize GIS and Influx device names for matching."""
+
+    text = normalize_text(value)
+    text = re.sub(r"\s*\([^)]*\)", "", text).strip()
+    return text.lower()

@@ -1,0 +1,52 @@
+<?xml version='1.0' encoding='utf-8'?>
+<kml xmlns="http://www.opengis.net/kml/2.2">
+  <Document>
+    <name>H1 boundaries</name>
+    <description>Boundary polygons extracted from UgCS route 'H1' in mission 'Matt summer flights final' from s3://ihv-cenic/IHV_UPLOAD/GIS/ugcs-export-2026-06-24/Matt summer flights final.json.</description>
+    <Style id="ugcs-route-boundary">
+      <LineStyle>
+        <color>ff00a5ff</color>
+        <width>2</width>
+      </LineStyle>
+      <PolyStyle>
+        <color>3300a5ff</color>
+      </PolyStyle>
+    </Style>
+    <Placemark>
+      <name>H1 boundary</name>
+      <styleUrl>#ugcs-route-boundary</styleUrl>
+      <ExtendedData>
+        <Data name="source_file">
+          <value>Matt summer flights final.json</value>
+        </Data>
+        <Data name="source_uri">
+          <value>s3://ihv-cenic/IHV_UPLOAD/GIS/ugcs-export-2026-06-24/Matt summer flights final.json</value>
+        </Data>
+        <Data name="mission_name">
+          <value>Matt summer flights final</value>
+        </Data>
+        <Data name="route_name">
+          <value>H1</value>
+        </Data>
+        <Data name="route_index">
+          <value>1</value>
+        </Data>
+        <Data name="segment_index">
+          <value>2</value>
+        </Data>
+        <Data name="segment_type">
+          <value>Photogrammetry</value>
+        </Data>
+      </ExtendedData>
+      <Polygon>
+        <tessellate>1</tessellate>
+        <altitudeMode>clampToGround</altitudeMode>
+        <outerBoundaryIs>
+          <LinearRing>
+            <coordinates>-122.898388655,38.456648617,50 -122.898371099,38.457347844,50 -122.898250003,38.457483117,50 -122.897703452,38.457601645,50 -122.897494789,38.457622312,50 -122.897286635,38.45768345,50 -122.89712971,38.457725142,50 -122.897041384,38.457781961,50 -122.896797634,38.457803907,50 -122.896721616,38.457778308,50 -122.896642019,38.457694538,50 -122.896584975,38.457611797,50 -122.896584208,38.457550639,50 -122.897207837,38.457319188,50 -122.897203438,38.457058966,50 -122.89732702,38.456989365,50 -122.898381318,38.456422031,50 -122.898388655,38.456648617,50</coordinates>
+          </LinearRing>
+        </outerBoundaryIs>
+      </Polygon>
+    </Placemark>
+  </Document>
+</kml>

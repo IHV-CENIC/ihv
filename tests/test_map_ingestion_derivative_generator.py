@@ -48,12 +48,38 @@ def test_derivative_plan_covers_supported_media_products() -> None:
         jobs_by_product[("i360-2026-01-07-vid-022", "panorama")]["required_tool"]
         == "i360_stitcher"
     )
+    m3m_metadata = report["sets"][0]["extracted_metadata"]
     assert (
-        report["sets"][0]["extracted_metadata"]["derivative_generation"][
-            "planned_product_count"
-        ]
+        m3m_metadata["derivative_generation"]["planned_product_count"]
         == 4
     )
+    assert m3m_metadata["derivative_generation"]["vegetation_index_product_count"] == 1
+    assert m3m_metadata["vegetation_index_products"] == [
+        {
+            "destination_prefix": (
+                "IHV/SORTED/H4/2026-03-25/m3m/DJI_202603251450_001/"
+                "derivatives/ndvi-cog/"
+            ),
+            "destination_uri": (
+                "s3://ihv-cenic/IHV/SORTED/H4/2026-03-25/m3m/"
+                "DJI_202603251450_001/derivatives/ndvi-cog/"
+            ),
+            "job_id": "m3m-2026-03-25-dji-001::ndvi-cog",
+            "product_name": "ndvi-cog",
+            "product_type": "ndvi_cog",
+            "required_tool": "gdal",
+            "source_asset_class": "drone_multispectral",
+            "source_prefix": (
+                "IHV/SORTED/H4/2026-03-25/m3m/DJI_202603251450_001/"
+            ),
+            "source_set_id": "m3m-2026-03-25-dji-001",
+            "source_uri": (
+                "s3://ihv-cenic/IHV/SORTED/H4/2026-03-25/m3m/"
+                "DJI_202603251450_001/"
+            ),
+            "status": "planned",
+        }
+    ]
 
 
 def test_cli_derivative_plan_writes_report(

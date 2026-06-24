@@ -2,13 +2,49 @@
 
 ## Priority Task
 
-- [ ] extract boundaries from ugcs routes in
+- [x] extract boundaries from ugcs routes in
       s3:ihv-cenic/IHV_UPLOAD/GIS/ugcs-export-2026-06-24/ to KML files; organize into
       subfolders by source filename
+  - June 24, 2026: added a reusable UgCS route-boundary exporter for JSON files or S3 prefixes,
+    converted UgCS radian coordinates to KML degrees, ignored AppleDouble sidecars, and
+    generated 52 per-route KML files with 66 boundary polygons under
+    `GIS/ugcs-export-2026-06-24-boundaries/`, organized by source filename with a manifest.
+  - Placeholder scan after closeout found only tracker/documentation references plus the
+    unrelated `dashboard/DASHBOARD.md` TODO heading, with no UgCS exporter placeholders to
+    clear.
 
-- [ ] Kubernetes scheduling/image pulls can become the bottleneck even when Dagster itself is
+- [x] extract route info from UgCS route KML files and create a csv for each project/mission
+      with details for each route, including route name, block(s) covered, drone used, drone
+      parameters, waypoints and associated events/actions, pattern type and parameters (AGL,
+      overlap, speed, etc.), and any other relevant metadata; this will help us understand the
+      flight patterns and parameters used for each route and can be used for analysis or
+      replication of the flights.
+  - June 24, 2026: added `GIS/scripts/extract_ugcs_route_summaries.py` and generated
+    per-mission `route-summary.csv` files plus `route-summary-manifest.json` under
+    `GIS/ugcs-export-2026-06-24-boundaries/`. The CSV rows include route/KML links, inferred
+    block coverage from `GIS/BLOCKS`, vehicle profile details, altitude/speed settings, pattern
+    parameters, waypoints, and segment camera actions.
+
+- [x] GIS/IHV-2026-06-24.kmz - updated to include exported UGCS routes 'Big 1', 'Big 2', 'Big
+      3', 'Big 4', and 'Ca-Cc'; push this everywhere and update anything that uses the KMZ as
+      the source of truth for block boundaries; this update will primarily help us identify
+      mixed sets that intentionally cover multiple blocks
+  - June 24, 2026: promoted `GIS/IHV-2026-06-24.kmz` across map/GIS/dashboard defaults, docs,
+    and tests; confirmed the local and live Dagster `IHV-current.kmz` hashes match
+    `0c07b37c933c067f828ba8989792bc741959271c857f66116e33d34f7a9bcb3a`; verified the live alias
+    contains `UGCS`, `Big 1`, and `Ca-Cc`; and loaded 44 live `gis.map_catalog_boundaries` rows
+    including the Big 1-4 and C High PG route boundaries.
+
+- [x] Kubernetes scheduling/image pulls can become the bottleneck even when Dagster itself is
       healthy - find ways for dagster to detect and self-recover from this; add a separate pod
       health check to the Dagster run launcher that uses the repo's event notification system
+  - June 24, 2026: bounded Dagster run-launcher Jobs with `backoff_limit=2` and
+    `active_deadline_seconds=21600`, added the `map-dagster-run-pod-health` CronJob backed by
+    `map/scripts/check_dagster_run_pods.sh`, and routed failures through the shared
+    Python-native failure logger plus SMTP alert helper. Applied the health script ConfigMap
+    and Dagster manifest to `ihv-cenic`, restarted the webserver and daemon so the launcher
+    config was loaded, and verified a manual health Job completed with
+    `Checked 219 Dagster run pod(s); no launcher pod health issues found.`
 
 - [x] refine the sorting logic to distinguish between truly mixed sets and folders that have
       sections of different sets; it's not uncommon for the drone to break a route into
@@ -247,11 +283,13 @@
 
 ## Current Asset Inputs
 
-- [x] Treat `GIS/IHV 2026-05-26.kmz` as the block-boundary source of truth.
+- [x] Treat `GIS/IHV-2026-06-24.kmz` as the block-boundary source of truth.
   - June 11, 2026: `parse_kml_polygons` now accepts the checked-in KMZ directly and extracts
     polygon placemarks while ignoring point placemarks. Dagster defaults and the Kubernetes
     manifest now point `MAP_BLOCK_KML_DIR` at `/var/lib/map-ingestion/gis/IHV-current.kmz` on
     the Dagster report PVC; `GIS/BLOCKS/` remains a compatibility extract.
+  - June 24, 2026: promoted the updated `GIS/IHV-2026-06-24.kmz` export with UGCS route
+    boundaries to the active boundary source of truth.
 - [x] Treat `GIS/IHV Sensors.csv` as the sensor deployment reference.
 - [x] Treat `metadata/I360_EMBEDDED.csv` as the starting embedded metadata table for Insta360
       I360 captures.
@@ -491,9 +529,23 @@
 - [x] Categorize Insta360 `.insv` and exported video files as I360 row-video captures.
 - [x] Categorize drone still-image folders as RGB or multispectral capture sets.
 - [x] Categorize drone video files as drone video capture sets.
-- [/] Link M3M-style multispectral sets to derived vegetation-index products when present.
-- [ ] Link I360 captures to `metadata/I360_EMBEDDED.csv` records when possible.
-- [ ] Link sensor references to `metadata/influxdb device query.csv` and InfluxDB tags.
+- [x] Link M3M-style multispectral sets to derived vegetation-index products when present.
+  - June 24, 2026: derivative planning now mirrors NDVI/vegetation-index jobs into
+    `vegetation_index_products` links on multispectral set metadata, STAC registration carries
+    those links onto dataset records, and STAC item properties expose
+    `ihv:vegetation_index_products` for catalog consumers.
+- [x] Link I360 captures to `metadata/I360_EMBEDDED.csv` records when possible.
+  - June 24, 2026: I360 sets with parsed embedded GPS points now record
+    `i360_embedded_metadata` references to the GPS telemetry rows in
+    `metadata/I360_EMBEDDED.csv`; STAC registration carries the reference onto dataset records
+    and `ihv:i360_embedded_metadata` item properties.
+- [x] Link sensor references to `metadata/influxdb device query.csv` and InfluxDB tags.
+  - June 24, 2026: `map.ingestion.sensors.sensor_records_from_csv` now reads the checked-in
+    Flux annotated Influx device export, matches `IDB Device Name` or sensor names to
+    `device_name` tags, strips parenthetical sensor descriptors for matching, and records
+    `influx_device_id`, `influx_bucket`, `influx_tags`, `influx_tag_source`, and
+    `source_references` on sensor JSON records. The real files currently load 40
+    coordinate-bearing sensors, 36 of them with an Influx tag link.
 - [ ] Generate COGs, thumbnails, frame samples, processed panoramas, proxy videos, or ODM
       products when source media requires conversion.
 - [x] Create STAC items for registered datasets.

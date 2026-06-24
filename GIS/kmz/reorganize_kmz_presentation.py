@@ -35,7 +35,7 @@ from GIS.kmz.kmz_io import rewrite_kmz_doc
 
 GIS_ROOT = Path(__file__).resolve().parents[1]
 REPO_ROOT = GIS_ROOT.parent
-DEFAULT_INPUT = GIS_ROOT / "IHV 2026-05-26.kmz"
+DEFAULT_INPUT = GIS_ROOT / "IHV-2026-06-24.kmz"
 PHOTO_FOLDER_NAME = "Photos"
 MARKER_FOLDER_NAME = "Markers"
 FOLDER_SUFFIX_TO_TOP_LEVEL = {

@@ -1,0 +1,52 @@
+<?xml version='1.0' encoding='utf-8'?>
+<kml xmlns="http://www.opengis.net/kml/2.2">
+  <Document>
+    <name>SalmonV3 boundaries</name>
+    <description>Boundary polygons extracted from UgCS route 'SalmonV3' in mission 'SalmonHabitatFlight' from s3://ihv-cenic/IHV_UPLOAD/GIS/ugcs-export-2026-06-24/SalmonHabitatFlight.json.</description>
+    <Style id="ugcs-route-boundary">
+      <LineStyle>
+        <color>ff00a5ff</color>
+        <width>2</width>
+      </LineStyle>
+      <PolyStyle>
+        <color>3300a5ff</color>
+      </PolyStyle>
+    </Style>
+    <Placemark>
+      <name>SalmonV3 boundary</name>
+      <styleUrl>#ugcs-route-boundary</styleUrl>
+      <ExtendedData>
+        <Data name="source_file">
+          <value>SalmonHabitatFlight.json</value>
+        </Data>
+        <Data name="source_uri">
+          <value>s3://ihv-cenic/IHV_UPLOAD/GIS/ugcs-export-2026-06-24/SalmonHabitatFlight.json</value>
+        </Data>
+        <Data name="mission_name">
+          <value>SalmonHabitatFlight</value>
+        </Data>
+        <Data name="route_name">
+          <value>SalmonV3</value>
+        </Data>
+        <Data name="route_index">
+          <value>3</value>
+        </Data>
+        <Data name="segment_index">
+          <value>1</value>
+        </Data>
+        <Data name="segment_type">
+          <value>Perimeter</value>
+        </Data>
+      </ExtendedData>
+      <Polygon>
+        <tessellate>1</tessellate>
+        <altitudeMode>clampToGround</altitudeMode>
+        <outerBoundaryIs>
+          <LinearRing>
+            <coordinates>-122.895385566,38.458077577,0 -122.895692507,38.458013283,0 -122.89584312,38.457851796,0 -122.895768586,38.457160697,0 -122.895561683,38.45635323,0 -122.895147579,38.45529905,0 -122.894712453,38.454895178,0 -122.894405452,38.454946958,0 -122.894235764,38.455264012,0 -122.893853238,38.455320403,0 -122.893704355,38.454989094,0 -122.893509009,38.454672929,0 -122.893205789,38.454595608,0 -122.893114913,38.454612451,0 -122.893130224,38.454734829,0 -122.893257788,38.455214554,0 -122.893441782,38.455471274,0 -122.893242392,38.4556757,0 -122.89299183,38.455767047,0 -122.892881002,38.4560454,0 -122.892934093,38.45643086,0 -122.892963161,38.456436875,0 -122.893047122,38.456701803,0 -122.893026835,38.456596748,0 -122.893030923,38.456562071,0 -122.893170163,38.456653471,0 -122.893459437,38.457037905,0 -122.893775364,38.456981333,0 -122.894149361,38.458051035,0 -122.894602482,38.458079538,0 -122.895385566,38.458077577,0</coordinates>
+          </LinearRing>
+        </outerBoundaryIs>
+      </Polygon>
+    </Placemark>
+  </Document>
+</kml>

@@ -8,6 +8,7 @@ from typing import Any
 
 from scripts.ihv_sorter.kml_blocks import build_block_bounds, blocks_for_point
 
+from map.ingestion.spatial_best_fit import preferred_point_boundary
 from map.ingestion.spatial_kml import BlockPolygons, Coordinate
 from map.ingestion.spatial_points import valid_lon_lat_point
 from map.ingestion.summary_helpers import sorted_string_counts
@@ -52,9 +53,13 @@ def build_split_candidate(
             continue
         if len(hits) > 1:
             ambiguous_point_count += 1
+        block_id = preferred_point_boundary(hits)
+        if block_id is None:
+            unmatched_point_count += 1
+            continue
         matched_points.append(
             _PointBlock(
-                block_id=hits[0],
+                block_id=block_id,
                 evidence_index=index,
                 relative_path=item.relative_path,
                 source=item.source,

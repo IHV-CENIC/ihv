@@ -126,8 +126,8 @@ def placemark_by_name(root: ET.Element, name: str) -> ET.Element:
 
 def test_default_paths_track_current_kmz_and_sensor_sheet() -> None:
     """Keep the label export pointed at the current checked-in GIS assets."""
-    assert DEFAULT_INPUT == REPO_ROOT / "GIS" / "IHV 2026-05-26.kmz"
-    assert DEFAULT_OUTPUT == REPO_ROOT / "GIS" / "IHV 2026-05-26 sensor-labels.kmz"
+    assert DEFAULT_INPUT == REPO_ROOT / "GIS" / "IHV-2026-06-24.kmz"
+    assert DEFAULT_OUTPUT == REPO_ROOT / "GIS" / "IHV-2026-06-24 sensor-labels.kmz"
     assert DEFAULT_SENSORS_CSV == REPO_ROOT / "GIS" / "IHV Sensors.csv"
 
 

@@ -10,6 +10,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
+from map.ingestion.spatial_best_fit import build_best_fit_analysis
 from map.ingestion.spatial_kml import BlockPolygons, Coordinate
 from map.ingestion.spatial_points import valid_lon_lat_points
 from scripts.ihv_sorter.kml_blocks import (
@@ -52,6 +53,8 @@ class BlockAssignment:
             safe to auto-route.
         nearest_block: Nearest boundary name when no points intersect a block.
         nearest_block_distance_m: Distance in meters for ``nearest_block``.
+        best_fit: Report-only best-fit evidence for overlapping field and route
+            boundary matches.
         boundary_source: Optional KML/KMZ source path echoed into reports.
         reasons: Operator-facing review reasons.
     """
@@ -67,6 +70,7 @@ class BlockAssignment:
     suggested_block_id: str | None = None
     nearest_block: str | None = None
     nearest_block_distance_m: float | None = None
+    best_fit: Mapping[str, object] | None = None
     boundary_source: str | None = None
     reasons: tuple[str, ...] = ()
 
@@ -103,6 +107,8 @@ class BlockAssignment:
             payload["nearest_block"] = self.nearest_block
         if self.nearest_block_distance_m is not None:
             payload["nearest_block_distance_m"] = round(self.nearest_block_distance_m, 3)
+        if self.best_fit:
+            payload["best_fit"] = dict(self.best_fit)
         return payload
 
 
@@ -139,6 +145,7 @@ def _review_assignment(
     ignored_block_counts: Mapping[str, int] | None = None,
     suggested_block_id: str | None = None,
     nearest_block: tuple[str, float] | None = None,
+    best_fit: Mapping[str, object] | None = None,
 ) -> dict[str, object]:
     """Build a common needs-review payload for GPS assignment branches.
 
@@ -172,6 +179,7 @@ def _review_assignment(
         suggested_block_id=review_suggestion,
         nearest_block=nearest_block_id,
         nearest_block_distance_m=nearest_block_distance,
+        best_fit=best_fit,
         boundary_source=boundary_source,
         reasons=(reason,),
     ).to_dict()
@@ -283,8 +291,10 @@ def assign_points_to_block(
         block_counts,
         len(valid_points),
     )
+    best_fit = build_best_fit_analysis(assignment_counts, len(valid_points))
     ranked = ranked_block_counts(assignment_counts)
     top_block, top_count = ranked[0]
+    suggested_block = _best_fit_suggestion(best_fit, top_block)
     if len(ranked) > 1 and ranked[1][1] == top_count:
         return _review_assignment(
             assignment_method="tied_gps_block_counts",
@@ -294,7 +304,8 @@ def assign_points_to_block(
             reason="GPS points tie across multiple block assignments",
             block_counts=assignment_counts,
             ignored_block_counts=ignored_block_counts,
-            suggested_block_id=top_block,
+            suggested_block_id=suggested_block,
+            best_fit=best_fit,
         )
     if len(ranked) > 1:
         return _review_assignment(
@@ -305,7 +316,8 @@ def assign_points_to_block(
             reason="GPS points intersect multiple blocks",
             block_counts=assignment_counts,
             ignored_block_counts=ignored_block_counts,
-            suggested_block_id=top_block,
+            suggested_block_id=suggested_block,
+            best_fit=best_fit,
         )
 
     return BlockAssignment(
@@ -318,5 +330,17 @@ def assign_points_to_block(
         unmatched_point_count=unmatched_count,
         ignored_block_counts=ignored_block_counts,
         ignored_block_outlier_threshold_ratio=TAKEOFF_LANDING_OUTLIER_RATIO,
+        best_fit=best_fit,
         boundary_source=boundary_source,
     ).to_dict()
+
+
+def _best_fit_suggestion(
+    best_fit: Mapping[str, object] | None,
+    fallback_block_id: str,
+) -> str:
+    if isinstance(best_fit, Mapping) and best_fit.get("confidence") in {"high", "medium"}:
+        block_id = str(best_fit.get("block_id") or "").strip()
+        if block_id:
+            return block_id
+    return fallback_block_id

@@ -67,6 +67,10 @@ Recommended fields:
 
 - `source_files`: Original files or prefixes that produced the dataset.
 - `derived_from`: Dataset IDs for source assets used to create a derived product.
+- `i360_embedded_metadata`: Reference to `metadata/I360_EMBEDDED.csv` rows that describe parsed
+  I360 embedded metadata categories for the capture.
+- `vegetation_index_products`: Planned or available NDVI/vegetation-index product links for a
+  multispectral source dataset.
 - `stac_collection_id`: STAC collection that owns the dataset item when registered in pgSTAC.
 - `stac_item_id`: STAC item ID for catalog lookups and stac-fastapi responses.
 - `block_id`: Normalized vineyard block label when assigned.
@@ -100,7 +104,7 @@ history with update-only rows.
 ## Boundary Record
 
 Live vineyard block and site boundaries are stored in `gis.map_catalog_boundaries`. The first
-loader source is `GIS/IHV 2026-05-26.kmz`, parsed through the same KML/KMZ polygon logic used
+loader source is `GIS/IHV-2026-06-24.kmz`, parsed through the same KML/KMZ polygon logic used
 by map-ingestion spatial assignment. Each boundary row stores a stable `boundary_id`, human
 `boundary_name`, `boundary_type`, source URI, bbox, original JSON record, and PostGIS geometry.
 Boundary upserts append `boundary_loaded` or `boundary_updated` rows to
@@ -174,7 +178,8 @@ Search and attachment fields:
 Sensor records join PostGIS physical deployment references with InfluxDB identity. Live sensor
 locations are stored in `gis.map_catalog_sensors`; the loader reads the enriched
 `GIS/IHV Sensors.csv` sheet, prefers `Thingsboard coords` over `kmz coords`, stores a PostGIS
-point geometry, and appends `sensor_loaded` or `sensor_updated` audit rows to
+point geometry, links matching rows to the `metadata/influxdb device query.csv` `device_name`
+tag export, and appends `sensor_loaded` or `sensor_updated` audit rows to
 `gis.map_catalog_audit`.
 
 Required fields:
@@ -335,7 +340,9 @@ The first catalog structure maps each allowed map asset class to one STAC collec
 
 ## Known Edge Cases
 
-- I360 captures may have both `.insv` source files and exported video duplicates.
+- I360 captures may have both `.insv` source files and exported video duplicates. When embedded
+  GPS parsing succeeds, source records link to the matching `metadata/I360_EMBEDDED.csv` GPS
+  telemetry field records.
 - Some captures may have timestamps but no usable GPS.
 - Some GPS samples may fall outside known block polygons.
 - A route or folder may span multiple blocks and need segment-level assignments.
@@ -343,5 +350,5 @@ The first catalog structure maps each allowed map asset class to one STAC collec
   block.
 - Sensor serial numbers, deployment labels, and InfluxDB tag values may not use the same
   identifier.
-- Multispectral source data and derived vegetation-index products should be linked but not
-  treated as the same asset.
+- Multispectral source data and derived vegetation-index products remain separate assets;
+  source records carry `vegetation_index_products` links when derivative jobs are known.

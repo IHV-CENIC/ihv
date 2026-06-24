@@ -44,7 +44,36 @@ def test_register_report_stac_items_writes_dataset_and_stac_item(tmp_path: Path)
     assert dataset["storage_uri"] == (
         "s3://ihv-cenic/IHV/SORTED/H4/2026-03-25/m3m/DJI_202603251450_001/"
     )
-    assert dataset["planned_derivative_jobs"][0]["product_name"] == "cog"
+    assert [job["product_name"] for job in dataset["planned_derivative_jobs"]] == [
+        "cog",
+        "ndvi-cog",
+    ]
+    assert dataset["vegetation_index_products"] == [
+        {
+            "destination_prefix": (
+                "IHV/SORTED/H4/2026-03-25/m3m/DJI_202603251450_001/"
+                "derivatives/ndvi-cog/"
+            ),
+            "destination_uri": (
+                "s3://ihv-cenic/IHV/SORTED/H4/2026-03-25/m3m/"
+                "DJI_202603251450_001/derivatives/ndvi-cog/"
+            ),
+            "job_id": "m3m-2026-03-25-dji-001::ndvi-cog",
+            "product_name": "ndvi-cog",
+            "product_type": "ndvi_cog",
+            "required_tool": "gdal",
+            "source_asset_class": "drone_multispectral",
+            "source_prefix": (
+                "IHV/SORTED/H4/2026-03-25/m3m/DJI_202603251450_001/"
+            ),
+            "source_set_id": "m3m-2026-03-25-dji-001",
+            "source_uri": (
+                "s3://ihv-cenic/IHV/SORTED/H4/2026-03-25/m3m/"
+                "DJI_202603251450_001/"
+            ),
+            "status": "planned",
+        }
+    ]
     assert stac_item["collection"] == "ihv-drone-multispectral"
     assert stac_item["geometry"] == {
         "type": "Polygon",
@@ -59,6 +88,10 @@ def test_register_report_stac_items_writes_dataset_and_stac_item(tmp_path: Path)
         ],
     }
     assert stac_item["properties"]["ihv:route_id"] == ("m3m-2026-03-25-dji-001-capture-path")
+    assert (
+        stac_item["properties"]["ihv:vegetation_index_products"]
+        == dataset["vegetation_index_products"]
+    )
 
 
 def test_register_report_stac_items_preserves_i360_catalog_group_tags(
@@ -71,7 +104,16 @@ def test_register_report_stac_items_preserves_i360_catalog_group_tags(
 
     assert result["registered_dataset_ids"] == ["i360-2026-01-07-vid-022"]
     dataset_path = tmp_path / "catalog" / "datasets" / "i360-2026-01-07-vid-022.json"
+    stac_path = (
+        tmp_path
+        / "catalog"
+        / "stac"
+        / "items"
+        / "ihv-i360-row-video"
+        / "i360-2026-01-07-vid-022.json"
+    )
     dataset = json.loads(dataset_path.read_text(encoding="utf-8"))
+    stac_item = json.loads(stac_path.read_text(encoding="utf-8"))
     assert dataset["source_path"] == "I360/DCIM/Camera01/20260107_120100_022"
     assert dataset["storage_uri"] == (
         "s3://ihv-cenic/IHV/SORTED/H4/2026-01-07/i360/20260107_120100_022/"
@@ -86,6 +128,23 @@ def test_register_report_stac_items_preserves_i360_catalog_group_tags(
         "I360/DCIM/Camera01/20260107_120100_022",
         "I360/DCIM/Camera01/20260107_120200_023",
     ]
+    assert dataset["i360_embedded_metadata"] == {
+        "source_csv": "metadata/I360_EMBEDDED.csv",
+        "matched_category": "GPS telemetry",
+        "record_count": 1,
+        "records": [
+            {
+                "field_name": "GPS Latitude",
+                "category": "GPS telemetry",
+                "scope": "per-frame",
+                "primary_group": "Insta360",
+            }
+        ],
+    }
+    assert (
+        stac_item["properties"]["ihv:i360_embedded_metadata"]
+        == dataset["i360_embedded_metadata"]
+    )
 
 
 def test_cli_stac_register_writes_result_report(
@@ -150,6 +209,30 @@ def _prepared_report() -> dict[str, object]:
                 "product_type": "cog",
                 "required_tool": "gdal",
                 "set_id": "m3m-2026-03-25-dji-001",
+                "status": "planned",
+            },
+            {
+                "destination_prefix": (
+                    "IHV/SORTED/H4/2026-03-25/m3m/DJI_202603251450_001/"
+                    "derivatives/ndvi-cog/"
+                ),
+                "destination_uri": (
+                    "s3://ihv-cenic/IHV/SORTED/H4/2026-03-25/m3m/"
+                    "DJI_202603251450_001/derivatives/ndvi-cog/"
+                ),
+                "job_id": "m3m-2026-03-25-dji-001::ndvi-cog",
+                "product_name": "ndvi-cog",
+                "product_type": "ndvi_cog",
+                "required_tool": "gdal",
+                "set_id": "m3m-2026-03-25-dji-001",
+                "source_asset_class": "drone_multispectral",
+                "source_prefix": (
+                    "IHV/SORTED/H4/2026-03-25/m3m/DJI_202603251450_001/"
+                ),
+                "source_uri": (
+                    "s3://ihv-cenic/IHV/SORTED/H4/2026-03-25/m3m/"
+                    "DJI_202603251450_001/"
+                ),
                 "status": "planned",
             }
         ],
@@ -291,6 +374,19 @@ def _i360_grouped_report() -> dict[str, object]:
                             "i360-2026-01-07-vid-023",
                         ],
                         "segment_count": 2,
+                    },
+                    "i360_embedded_metadata": {
+                        "source_csv": "metadata/I360_EMBEDDED.csv",
+                        "matched_category": "GPS telemetry",
+                        "record_count": 1,
+                        "records": [
+                            {
+                                "field_name": "GPS Latitude",
+                                "category": "GPS telemetry",
+                                "scope": "per-frame",
+                                "primary_group": "Insta360",
+                            }
+                        ],
                     },
                 },
             },

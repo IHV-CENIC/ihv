@@ -28,6 +28,10 @@ REVIEW_TABLE_COLUMNS = [
     "reasons",
     "block_id",
     "suggested_block_id",
+    "best_fit_block_id",
+    "best_fit_kind",
+    "best_fit_confidence",
+    "best_fit_coverage",
     "assignment_confidence",
     "block_counts",
     "gps_point_count",
@@ -74,6 +78,7 @@ def _review_row(
     candidate = sorting_candidate(item)
     metadata = dict(item.get("extracted_metadata") or {})
     spatial = dict(metadata.get("spatial_assignment") or {})
+    best_fit = dict(spatial.get("best_fit") or {})
     sidecar = dict(metadata.get("sidecar_gps_summary") or {})
     embedded = dict(metadata.get("embedded_gps_summary") or {})
     altitude = dict(metadata.get("altitude_summary") or {})
@@ -95,6 +100,10 @@ def _review_row(
         "reasons": "; ".join(str(value) for value in reasons),
         "block_id": str(candidate.get("block_id") or spatial.get("block_id") or ""),
         "suggested_block_id": str(spatial.get("suggested_block_id") or ""),
+        "best_fit_block_id": str(best_fit.get("block_id") or ""),
+        "best_fit_kind": str(best_fit.get("boundary_kind") or ""),
+        "best_fit_confidence": str(best_fit.get("confidence") or ""),
+        "best_fit_coverage": _best_fit_coverage_cell(best_fit),
         "assignment_confidence": str(spatial.get("assignment_confidence") or ""),
         "block_counts": compact_json_cell(spatial.get("block_counts") or {}),
         **build_review_gps_cells(sidecar, embedded),
@@ -114,6 +123,16 @@ def _source_cell(item: Mapping[str, Any], metadata: Mapping[str, Any]) -> str:
     return relative_path.split("/", 1)[0].lower() if relative_path else ""
 
 
+def _best_fit_coverage_cell(best_fit: Mapping[str, Any]) -> str:
+    value = best_fit.get("coverage_percent")
+    if value in (None, ""):
+        return ""
+    try:
+        return f"{float(value):.1f}%"
+    except (TypeError, ValueError):
+        return str(value)
+
+
 def _type_cell(
     classification: Mapping[str, Any],
     metadata: Mapping[str, Any],
@@ -123,10 +142,7 @@ def _type_cell(
     asset_class = str(classification.get("asset_class") or "")
     media_kind_counts = dict(metadata.get("media_kind_counts") or {})
     has_video = int(media_kind_counts.get("video") or 0) > 0
-    has_image = any(
-        int(media_kind_counts.get(kind) or 0) > 0
-        for kind in ("image", "raster")
-    )
+    has_image = any(int(media_kind_counts.get(kind) or 0) > 0 for kind in ("image", "raster"))
     if asset_class == "i360_row_video":
         return "360"
     if asset_class == "drone_multispectral":

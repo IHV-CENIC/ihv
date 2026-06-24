@@ -9,7 +9,7 @@ Other repo workflows can reuse those modules when they need the same map rules.
 
 Use the repo's GIS assets as the authoritative boundary source:
 
-- `GIS/IHV 2026-05-26.kmz` is the current checked-in vineyard KMZ export and active boundary
+- `GIS/IHV-2026-06-24.kmz` is the current checked-in vineyard KMZ export and active boundary
   source of truth.
 - `GIS/BLOCKS/` is the legacy per-block KML extract retained for compatibility and local
   comparison.
@@ -159,7 +159,7 @@ file, route, image, or derived product was assigned there.
 
 ## Initial Boundary Workflow
 
-1. Use `GIS/IHV 2026-05-26.kmz` as the current boundary source of truth.
+1. Use `GIS/IHV-2026-06-24.kmz` as the current boundary source of truth.
 2. In cluster workflows, mount that KMZ as `/var/lib/map-ingestion/gis/IHV-current.kmz` and
    point `MAP_BLOCK_KML_DIR` at it. The variable name is retained for compatibility, but the
    parser accepts KMZ, single KML, or a directory of KML files.

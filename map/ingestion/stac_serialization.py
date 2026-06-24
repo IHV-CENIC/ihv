@@ -67,9 +67,11 @@ def dataset_to_stac_item(
     optional_fields = (
         "assignment_confidence",
         "device_id",
+        "i360_embedded_metadata",
         "processed_date",
         "route_id",
         "storage_uri",
+        "vegetation_index_products",
     )
     for field in optional_fields:
         if data.get(field):

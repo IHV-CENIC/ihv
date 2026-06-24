@@ -54,7 +54,7 @@ SAMPLE_KML = """<?xml version="1.0" encoding="UTF-8"?>
 
 def test_default_input_tracks_current_canonical_kmz() -> None:
     """Keep the promoted helper pointed at the current checked-in KMZ export."""
-    assert DEFAULT_INPUT == REPO_ROOT / "GIS" / "IHV 2026-05-26.kmz"
+    assert DEFAULT_INPUT == REPO_ROOT / "GIS" / "IHV-2026-06-24.kmz"
 
 
 def test_extract_manual_point_overrides_removes_anchor_placemark() -> None:

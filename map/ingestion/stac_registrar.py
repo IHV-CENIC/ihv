@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Any
 
 from map.ingestion.contracts import ValidationError
+from map.ingestion.derived_product_links import vegetation_index_product_links
 from map.ingestion.pipeline import register_dataset
 from map.ingestion.report_sets import (
     report_relative_set_path,
@@ -215,10 +216,29 @@ def _dataset_metadata(
             "member_relative_set_paths"
         )
         metadata["catalog_group"] = dict(i360_group)
+    i360_embedded = extracted.get("i360_embedded_metadata")
+    if isinstance(i360_embedded, Mapping):
+        metadata["i360_embedded_metadata"] = dict(i360_embedded)
     planned_jobs = [dict(job) for job in jobs_by_set.get(report_set_id(item), [])]
     if planned_jobs:
         metadata["planned_derivative_jobs"] = planned_jobs
+    vegetation_links = vegetation_index_product_links(planned_jobs)
+    if not vegetation_links:
+        vegetation_links = _existing_vegetation_index_products(extracted)
+    if asset_class == "drone_multispectral" and vegetation_links:
+        metadata["vegetation_index_products"] = vegetation_links
     return metadata, ""
+
+
+def _existing_vegetation_index_products(
+    extracted: Mapping[str, Any],
+) -> list[dict[str, Any]]:
+    """Return vegetation-index links already attached to set metadata."""
+
+    products = extracted.get("vegetation_index_products")
+    if not isinstance(products, Sequence) or isinstance(products, (str, bytes)):
+        return []
+    return [dict(item) for item in products if isinstance(item, Mapping)]
 
 
 def _derivative_jobs_by_set(value: Any) -> dict[str, list[Mapping[str, Any]]]:

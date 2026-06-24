@@ -159,6 +159,57 @@ def test_unsorted_intake_embedded_gps_only_runs_when_sidecars_have_no_points() -
     )
     assert i360["extracted_metadata"]["sidecar_gps_summary"]["point_count"] == 0
     assert i360["extracted_metadata"]["embedded_gps_summary"]["point_count"] == 1
+    assert i360["extracted_metadata"]["i360_embedded_metadata"] == {
+        "source_csv": "metadata/I360_EMBEDDED.csv",
+        "matched_category": "GPS telemetry",
+        "match_reason": "embedded GPS points parsed from I360 media",
+        "point_count": 1,
+        "record_count": 7,
+        "records": [
+            {
+                "field_name": "GPS Altitude",
+                "category": "GPS telemetry",
+                "scope": "per-frame",
+                "primary_group": "Insta360",
+            },
+            {
+                "field_name": "GPS Date/Time",
+                "category": "GPS telemetry",
+                "scope": "per-frame",
+                "primary_group": "Insta360",
+            },
+            {
+                "field_name": "GPS Latitude",
+                "category": "GPS telemetry",
+                "scope": "per-frame",
+                "primary_group": "Insta360",
+            },
+            {
+                "field_name": "GPS Longitude",
+                "category": "GPS telemetry",
+                "scope": "per-frame",
+                "primary_group": "Insta360",
+            },
+            {
+                "field_name": "GPS Position",
+                "category": "GPS telemetry",
+                "scope": "header",
+                "primary_group": "Composite",
+            },
+            {
+                "field_name": "GPS Speed",
+                "category": "GPS telemetry",
+                "scope": "per-frame",
+                "primary_group": "Insta360",
+            },
+            {
+                "field_name": "GPS Track",
+                "category": "GPS telemetry",
+                "scope": "per-frame",
+                "primary_group": "Insta360",
+            },
+        ],
+    }
     assert i360["sorting_candidate"]["block_id"] == "H4"
     i360_files = {item["file_name"]: item for item in i360["files"]}
     assert i360_files["LRV_20260107_120100_01_022.lrv"]["sidecar_for_key"] == I360_KEY

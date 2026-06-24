@@ -8,6 +8,7 @@ from map.ingestion.boundaries import DEFAULT_BOUNDARY_SOURCE, DEFAULT_BOUNDARY_T
 from map.ingestion.prefixes import DEFAULT_ROOT
 from map.ingestion.s3_scanner import DEFAULT_SORTED_MEDIA_URI
 from map.ingestion.sensors import DEFAULT_SENSOR_SOURCE
+from map.ingestion.sensors import DEFAULT_INFLUX_DEVICE_SOURCE
 from map.ingestion.unsorted_intake import DEFAULT_SORTED_PREFIX, DEFAULT_UNSORTED_MEDIA_URI
 
 
@@ -193,6 +194,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="Load sensor point locations into the live PostGIS catalog.",
     )
     load_sensors.add_argument("--source", default=DEFAULT_SENSOR_SOURCE)
+    load_sensors.add_argument("--influx-device-source", default=DEFAULT_INFLUX_DEVICE_SOURCE)
 
     return parser
 

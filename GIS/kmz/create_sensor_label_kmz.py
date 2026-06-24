@@ -44,8 +44,8 @@ from GIS.scripts.text_normalization import (  # noqa: E402
 )
 
 GIS_ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_INPUT = GIS_ROOT / "IHV 2026-05-26.kmz"
-DEFAULT_OUTPUT = GIS_ROOT / "IHV 2026-05-26 sensor-labels.kmz"
+DEFAULT_INPUT = GIS_ROOT / "IHV-2026-06-24.kmz"
+DEFAULT_OUTPUT = GIS_ROOT / "IHV-2026-06-24 sensor-labels.kmz"
 DEFAULT_SENSORS_CSV = GIS_ROOT / "IHV Sensors.csv"
 LABEL_SCALE_MULTIPLIER = 1.5
 StyleMode = Literal["large", "hidden"]

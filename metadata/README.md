@@ -10,9 +10,10 @@ Reference data and vendor SDK archives for the Iron Horse Vineyard capture hardw
   regenerated from the checked-in `GIS/field_capture/metadata_dumps/` samples by
   [`scripts/ihv_sorter/build_i360_embedded_table.py`](../scripts/ihv_sorter/build_i360_embedded_table.py)
   and the field-planning notes in [`GIS/Field Capture Schedule.md`](../GIS/Field Capture
-  Schedule.md).
-- `influxdb device query.csv` — InfluxDB device inventory query export; used for cross-
-  referencing sensor serial numbers against capture sessions.
+  Schedule.md). Map ingestion records reference this table through `i360_embedded_metadata`
+  when an I360 capture has parsed embedded GPS points.
+- `influxdb device query.csv` — InfluxDB device inventory query export; map ingestion uses its
+  `device_name` tag values to link `GIS/IHV Sensors.csv` rows to `influx_tags`.
 
 ### Vendor SDK archives
 

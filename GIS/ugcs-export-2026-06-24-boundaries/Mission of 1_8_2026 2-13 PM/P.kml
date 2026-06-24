@@ -1,0 +1,88 @@
+<?xml version='1.0' encoding='utf-8'?>
+<kml xmlns="http://www.opengis.net/kml/2.2">
+  <Document>
+    <name>P boundaries</name>
+    <description>Boundary polygons extracted from UgCS route 'P' in mission 'Mission of 1/8/2026 2:13 PM' from s3://ihv-cenic/IHV_UPLOAD/GIS/ugcs-export-2026-06-24/Mission of 1_8_2026 2:13 PM.json.</description>
+    <Style id="ugcs-route-boundary">
+      <LineStyle>
+        <color>ff00a5ff</color>
+        <width>2</width>
+      </LineStyle>
+      <PolyStyle>
+        <color>3300a5ff</color>
+      </PolyStyle>
+    </Style>
+    <Placemark>
+      <name>P boundary 1</name>
+      <styleUrl>#ugcs-route-boundary</styleUrl>
+      <ExtendedData>
+        <Data name="source_file">
+          <value>Mission of 1_8_2026 2:13 PM.json</value>
+        </Data>
+        <Data name="source_uri">
+          <value>s3://ihv-cenic/IHV_UPLOAD/GIS/ugcs-export-2026-06-24/Mission of 1_8_2026 2:13 PM.json</value>
+        </Data>
+        <Data name="mission_name">
+          <value>Mission of 1/8/2026 2:13 PM</value>
+        </Data>
+        <Data name="route_name">
+          <value>P</value>
+        </Data>
+        <Data name="route_index">
+          <value>7</value>
+        </Data>
+        <Data name="segment_index">
+          <value>2</value>
+        </Data>
+        <Data name="segment_type">
+          <value>Photogrammetry</value>
+        </Data>
+      </ExtendedData>
+      <Polygon>
+        <tessellate>1</tessellate>
+        <altitudeMode>clampToGround</altitudeMode>
+        <outerBoundaryIs>
+          <LinearRing>
+            <coordinates>-122.898512317,38.46289101,0 -122.898449714,38.462656723,0 -122.898271484,38.462398187,0 -122.898234035,38.462300824,0 -122.89815192,38.462109419,0 -122.898074741,38.461954739,0 -122.898007282,38.461890001,0 -122.897969236,38.461860673,0 -122.897961569,38.461830524,0 -122.89792076,38.461792832,0 -122.897807425,38.461645036,0 -122.897795037,38.461469126,0 -122.897908491,38.461341107,0 -122.898358833,38.461274805,0 -122.898682248,38.461243435,0 -122.898841807,38.461228615,0 -122.898917206,38.461216147,0 -122.898930712,38.461260173,0 -122.898965227,38.461258207,0 -122.8989754,38.461208905,0 -122.89901304,38.461191439,0 -122.899060201,38.461871626,0 -122.899218032,38.461879242,0 -122.899194085,38.462121135,0 -122.899278433,38.462257079,0 -122.899310479,38.462304228,0 -122.899267435,38.462515472,0 -122.899354783,38.46272699,0 -122.899268149,38.462831148,0 -122.899080189,38.462865809,0 -122.898945562,38.462844994,0 -122.898730874,38.462860127,0 -122.898512317,38.46289101,0</coordinates>
+          </LinearRing>
+        </outerBoundaryIs>
+      </Polygon>
+    </Placemark>
+    <Placemark>
+      <name>P boundary 2</name>
+      <styleUrl>#ugcs-route-boundary</styleUrl>
+      <ExtendedData>
+        <Data name="source_file">
+          <value>Mission of 1_8_2026 2:13 PM.json</value>
+        </Data>
+        <Data name="source_uri">
+          <value>s3://ihv-cenic/IHV_UPLOAD/GIS/ugcs-export-2026-06-24/Mission of 1_8_2026 2:13 PM.json</value>
+        </Data>
+        <Data name="mission_name">
+          <value>Mission of 1/8/2026 2:13 PM</value>
+        </Data>
+        <Data name="route_name">
+          <value>P</value>
+        </Data>
+        <Data name="route_index">
+          <value>7</value>
+        </Data>
+        <Data name="segment_index">
+          <value>3</value>
+        </Data>
+        <Data name="segment_type">
+          <value>Perimeter</value>
+        </Data>
+      </ExtendedData>
+      <Polygon>
+        <tessellate>1</tessellate>
+        <altitudeMode>clampToGround</altitudeMode>
+        <outerBoundaryIs>
+          <LinearRing>
+            <coordinates>-122.897923775,38.46141803,0 -122.898904141,38.461316122,0 -122.898980922,38.461833778,0 -122.89902016,38.461966493,0 -122.899145436,38.461944596,0 -122.899044987,38.462185532,0 -122.899225269,38.462303081,0 -122.899171504,38.462516566,0 -122.899312024,38.462724297,0 -122.898740904,38.462805232,0 -122.898586474,38.462822249,0 -122.898282889,38.462193285,0 -122.897930789,38.461605533,0 -122.897923775,38.46141803,0</coordinates>
+          </LinearRing>
+        </outerBoundaryIs>
+      </Polygon>
+    </Placemark>
+  </Document>
+</kml>

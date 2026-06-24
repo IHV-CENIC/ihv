@@ -27,8 +27,8 @@ from GIS.kmz.kml_tree_helpers import document_or_folder_container
 
 GIS_ROOT = Path(__file__).resolve().parents[1]
 REPO_ROOT = GIS_ROOT.parent
-DEFAULT_INPUT = GIS_ROOT / "IHV 2026-05-26.kmz"
-DEFAULT_OUTPUT = GIS_ROOT / "IHV 2026-05-26.kmz"
+DEFAULT_INPUT = GIS_ROOT / "IHV-2026-06-24.kmz"
+DEFAULT_OUTPUT = GIS_ROOT / "IHV-2026-06-24.kmz"
 
 
 def update_kmz(input_path: Path, output_path: Path) -> int:

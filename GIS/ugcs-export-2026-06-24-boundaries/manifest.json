@@ -1,0 +1,189 @@
+{
+  "boundary_polygon_count": 66,
+  "boundary_route_count": 52,
+  "coordinate_unit": "auto",
+  "kml_file_count": 52,
+  "route_count": 65,
+  "source_count": 9,
+  "sources": [
+    {
+      "boundary_polygon_count": 17,
+      "boundary_route_count": 17,
+      "kml_file_count": 17,
+      "kml_files": [
+        "Jake Summer Flights Final/Big 2 - Still.kml",
+        "Jake Summer Flights Final/Big 1 - Still.kml",
+        "Jake Summer Flights Final/Big 3 - Still.kml",
+        "Jake Summer Flights Final/C2 Low PG.kml",
+        "Jake Summer Flights Final/C1 Low PG.kml",
+        "Jake Summer Flights Final/Big 4 - Still.kml",
+        "Jake Summer Flights Final/H4 Stills.kml",
+        "Jake Summer Flights Final/H4 Video.kml",
+        "Jake Summer Flights Final/C High PG.kml",
+        "Jake Summer Flights Final/B Low PG.kml",
+        "Jake Summer Flights Final/P Low PG.kml",
+        "Jake Summer Flights Final/F Low PG.kml",
+        "Jake Summer Flights Final/B High PG.kml",
+        "Jake Summer Flights Final/P High PG.kml",
+        "Jake Summer Flights Final/F High PG.kml",
+        "Jake Summer Flights Final/B South.kml",
+        "Jake Summer Flights Final/P Low PG V2.kml"
+      ],
+      "output_folder": "Jake Summer Flights Final",
+      "route_count": 18,
+      "skipped_routes_without_boundaries": [
+        "Picture Calibration"
+      ],
+      "source_file": "Jake Summer Flights Final.json",
+      "source_uri": "s3://ihv-cenic/IHV_UPLOAD/GIS/ugcs-export-2026-06-24/Jake Summer Flights Final.json"
+    },
+    {
+      "boundary_polygon_count": 4,
+      "boundary_route_count": 4,
+      "kml_file_count": 4,
+      "kml_files": [
+        "Jake_Matt Simulflight/Big 1 - Still.kml",
+        "Jake_Matt Simulflight/H2.kml",
+        "Jake_Matt Simulflight/H2-2.kml",
+        "Jake_Matt Simulflight/B North.kml"
+      ],
+      "output_folder": "Jake_Matt Simulflight",
+      "route_count": 4,
+      "skipped_routes_without_boundaries": [],
+      "source_file": "Jake_Matt Simulflight.json",
+      "source_uri": "s3://ihv-cenic/IHV_UPLOAD/GIS/ugcs-export-2026-06-24/Jake_Matt Simulflight.json"
+    },
+    {
+      "boundary_polygon_count": 4,
+      "boundary_route_count": 4,
+      "kml_file_count": 4,
+      "kml_files": [
+        "Matt summer flights final/H1.kml",
+        "Matt summer flights final/H2.kml",
+        "Matt summer flights final/B North.kml",
+        "Matt summer flights final/B North (1).kml"
+      ],
+      "output_folder": "Matt summer flights final",
+      "route_count": 4,
+      "skipped_routes_without_boundaries": [],
+      "source_file": "Matt summer flights final.json",
+      "source_uri": "s3://ihv-cenic/IHV_UPLOAD/GIS/ugcs-export-2026-06-24/Matt summer flights final.json"
+    },
+    {
+      "boundary_polygon_count": 3,
+      "boundary_route_count": 3,
+      "kml_file_count": 3,
+      "kml_files": [
+        "Mission of 12_16_2025 2-40 PM/H5.kml",
+        "Mission of 12_16_2025 2-40 PM/Cd.kml",
+        "Mission of 12_16_2025 2-40 PM/Ce.kml"
+      ],
+      "output_folder": "Mission of 12_16_2025 2-40 PM",
+      "route_count": 4,
+      "skipped_routes_without_boundaries": [
+        "IHV-flyby"
+      ],
+      "source_file": "Mission of 12_16_2025 2:40 PM.json",
+      "source_uri": "s3://ihv-cenic/IHV_UPLOAD/GIS/ugcs-export-2026-06-24/Mission of 12_16_2025 2:40 PM.json"
+    },
+    {
+      "boundary_polygon_count": 5,
+      "boundary_route_count": 5,
+      "kml_file_count": 5,
+      "kml_files": [
+        "Mission of 1_7_2026 12-11 PM/H4.kml",
+        "Mission of 1_7_2026 12-11 PM/H5 (1).kml",
+        "Mission of 1_7_2026 12-11 PM/Cd.kml",
+        "Mission of 1_7_2026 12-11 PM/Ce.kml",
+        "Mission of 1_7_2026 12-11 PM/Cf.kml"
+      ],
+      "output_folder": "Mission of 1_7_2026 12-11 PM",
+      "route_count": 6,
+      "skipped_routes_without_boundaries": [
+        "Flight Sensor Joy"
+      ],
+      "source_file": "Mission of 1_7_2026 12:11 PM.json",
+      "source_uri": "s3://ihv-cenic/IHV_UPLOAD/GIS/ugcs-export-2026-06-24/Mission of 1_7_2026 12:11 PM.json"
+    },
+    {
+      "boundary_polygon_count": 24,
+      "boundary_route_count": 14,
+      "kml_file_count": 14,
+      "kml_files": [
+        "Mission of 1_8_2026 2-13 PM/H4.kml",
+        "Mission of 1_8_2026 2-13 PM/H5 (1).kml",
+        "Mission of 1_8_2026 2-13 PM/H5 (2).kml",
+        "Mission of 1_8_2026 2-13 PM/Ca.kml",
+        "Mission of 1_8_2026 2-13 PM/Cb.kml",
+        "Mission of 1_8_2026 2-13 PM/Cc.kml",
+        "Mission of 1_8_2026 2-13 PM/P.kml",
+        "Mission of 1_8_2026 2-13 PM/B North.kml",
+        "Mission of 1_8_2026 2-13 PM/F.kml",
+        "Mission of 1_8_2026 2-13 PM/G.kml",
+        "Mission of 1_8_2026 2-13 PM/N.kml",
+        "Mission of 1_8_2026 2-13 PM/FP Sensors.kml",
+        "Mission of 1_8_2026 2-13 PM/FP Sensors V2.kml",
+        "Mission of 1_8_2026 2-13 PM/Large scale DSM Model.kml"
+      ],
+      "output_folder": "Mission of 1_8_2026 2-13 PM",
+      "route_count": 18,
+      "skipped_routes_without_boundaries": [
+        "Route 1",
+        "Route 2",
+        "CENIC POI FO",
+        "Sensors for Joy"
+      ],
+      "source_file": "Mission of 1_8_2026 2:13 PM.json",
+      "source_uri": "s3://ihv-cenic/IHV_UPLOAD/GIS/ugcs-export-2026-06-24/Mission of 1_8_2026 2:13 PM.json"
+    },
+    {
+      "boundary_polygon_count": 8,
+      "boundary_route_count": 4,
+      "kml_file_count": 4,
+      "kml_files": [
+        "Mission of 2_17_2026 2-42 PM/F.kml",
+        "Mission of 2_17_2026 2-42 PM/G.kml",
+        "Mission of 2_17_2026 2-42 PM/N.kml",
+        "Mission of 2_17_2026 2-42 PM/P.kml"
+      ],
+      "output_folder": "Mission of 2_17_2026 2-42 PM",
+      "route_count": 5,
+      "skipped_routes_without_boundaries": [
+        "Salmon Route"
+      ],
+      "source_file": "Mission of 2_17_2026 2:42 PM.json",
+      "source_uri": "s3://ihv-cenic/IHV_UPLOAD/GIS/ugcs-export-2026-06-24/Mission of 2_17_2026 2:42 PM.json"
+    },
+    {
+      "boundary_polygon_count": 0,
+      "boundary_route_count": 0,
+      "kml_file_count": 0,
+      "kml_files": [],
+      "output_folder": "NDVI Flights 4_28_26",
+      "route_count": 2,
+      "skipped_routes_without_boundaries": [
+        "Thursday Flight Prresentation",
+        "Thursday Flight Prresentation 1"
+      ],
+      "source_file": "NDVI Flights 4_28_26.json",
+      "source_uri": "s3://ihv-cenic/IHV_UPLOAD/GIS/ugcs-export-2026-06-24/NDVI Flights 4_28_26.json"
+    },
+    {
+      "boundary_polygon_count": 1,
+      "boundary_route_count": 1,
+      "kml_file_count": 1,
+      "kml_files": [
+        "SalmonHabitatFlight/SalmonV3.kml"
+      ],
+      "output_folder": "SalmonHabitatFlight",
+      "route_count": 4,
+      "skipped_routes_without_boundaries": [
+        "SalmonV1",
+        "SalmonV2",
+        "SalmonV3 (converted)"
+      ],
+      "source_file": "SalmonHabitatFlight.json",
+      "source_uri": "s3://ihv-cenic/IHV_UPLOAD/GIS/ugcs-export-2026-06-24/SalmonHabitatFlight.json"
+    }
+  ]
+}

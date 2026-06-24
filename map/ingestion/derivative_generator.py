@@ -14,6 +14,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from map.ingestion.derived_product_links import vegetation_index_product_links
 from map.ingestion.prefixes import append_prefix_tail
 from map.ingestion.report_sets import report_set_id, report_source_bucket
 from map.ingestion.s3_paths import s3_uri
@@ -176,8 +177,9 @@ def _plan_set_derivatives(
     set_jobs = [
         _job(media_set, rule, source_prefix=source_prefix, bucket=bucket) for rule in rules
     ]
+    vegetation_links = vegetation_index_product_links(set_jobs)
     metadata = dict(media_set.get("extracted_metadata") or {})
-    metadata["derivative_generation"] = {
+    derivative_generation = {
         "planned_product_count": len(set_jobs),
         "planned_products": [
             {
@@ -191,6 +193,10 @@ def _plan_set_derivatives(
         "source_prefix": source_prefix,
         "status": "planned",
     }
+    if vegetation_links:
+        derivative_generation["vegetation_index_product_count"] = len(vegetation_links)
+        metadata["vegetation_index_products"] = vegetation_links
+    metadata["derivative_generation"] = derivative_generation
     media_set["extracted_metadata"] = metadata
     return (
         media_set,

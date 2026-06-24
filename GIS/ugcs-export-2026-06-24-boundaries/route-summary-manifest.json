@@ -1,0 +1,71 @@
+{
+  "coordinate_unit": "auto",
+  "csv_file_count": 9,
+  "route_count": 65,
+  "source_count": 9,
+  "sources": [
+    {
+      "csv_file": "Jake Summer Flights Final/route-summary.csv",
+      "output_folder": "Jake Summer Flights Final",
+      "route_count": 18,
+      "source_file": "Jake Summer Flights Final.json",
+      "source_uri": "s3://ihv-cenic/IHV_UPLOAD/GIS/ugcs-export-2026-06-24/Jake Summer Flights Final.json"
+    },
+    {
+      "csv_file": "Jake_Matt Simulflight/route-summary.csv",
+      "output_folder": "Jake_Matt Simulflight",
+      "route_count": 4,
+      "source_file": "Jake_Matt Simulflight.json",
+      "source_uri": "s3://ihv-cenic/IHV_UPLOAD/GIS/ugcs-export-2026-06-24/Jake_Matt Simulflight.json"
+    },
+    {
+      "csv_file": "Matt summer flights final/route-summary.csv",
+      "output_folder": "Matt summer flights final",
+      "route_count": 4,
+      "source_file": "Matt summer flights final.json",
+      "source_uri": "s3://ihv-cenic/IHV_UPLOAD/GIS/ugcs-export-2026-06-24/Matt summer flights final.json"
+    },
+    {
+      "csv_file": "Mission of 12_16_2025 2-40 PM/route-summary.csv",
+      "output_folder": "Mission of 12_16_2025 2-40 PM",
+      "route_count": 4,
+      "source_file": "Mission of 12_16_2025 2:40 PM.json",
+      "source_uri": "s3://ihv-cenic/IHV_UPLOAD/GIS/ugcs-export-2026-06-24/Mission of 12_16_2025 2:40 PM.json"
+    },
+    {
+      "csv_file": "Mission of 1_7_2026 12-11 PM/route-summary.csv",
+      "output_folder": "Mission of 1_7_2026 12-11 PM",
+      "route_count": 6,
+      "source_file": "Mission of 1_7_2026 12:11 PM.json",
+      "source_uri": "s3://ihv-cenic/IHV_UPLOAD/GIS/ugcs-export-2026-06-24/Mission of 1_7_2026 12:11 PM.json"
+    },
+    {
+      "csv_file": "Mission of 1_8_2026 2-13 PM/route-summary.csv",
+      "output_folder": "Mission of 1_8_2026 2-13 PM",
+      "route_count": 18,
+      "source_file": "Mission of 1_8_2026 2:13 PM.json",
+      "source_uri": "s3://ihv-cenic/IHV_UPLOAD/GIS/ugcs-export-2026-06-24/Mission of 1_8_2026 2:13 PM.json"
+    },
+    {
+      "csv_file": "Mission of 2_17_2026 2-42 PM/route-summary.csv",
+      "output_folder": "Mission of 2_17_2026 2-42 PM",
+      "route_count": 5,
+      "source_file": "Mission of 2_17_2026 2:42 PM.json",
+      "source_uri": "s3://ihv-cenic/IHV_UPLOAD/GIS/ugcs-export-2026-06-24/Mission of 2_17_2026 2:42 PM.json"
+    },
+    {
+      "csv_file": "NDVI Flights 4_28_26/route-summary.csv",
+      "output_folder": "NDVI Flights 4_28_26",
+      "route_count": 2,
+      "source_file": "NDVI Flights 4_28_26.json",
+      "source_uri": "s3://ihv-cenic/IHV_UPLOAD/GIS/ugcs-export-2026-06-24/NDVI Flights 4_28_26.json"
+    },
+    {
+      "csv_file": "SalmonHabitatFlight/route-summary.csv",
+      "output_folder": "SalmonHabitatFlight",
+      "route_count": 4,
+      "source_file": "SalmonHabitatFlight.json",
+      "source_uri": "s3://ihv-cenic/IHV_UPLOAD/GIS/ugcs-export-2026-06-24/SalmonHabitatFlight.json"
+    }
+  ]
+}

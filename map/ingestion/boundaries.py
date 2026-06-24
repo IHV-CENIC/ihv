@@ -15,7 +15,7 @@ from typing import Any
 
 from map.ingestion.spatial_kml import Coordinate, parse_kml_polygons
 
-DEFAULT_BOUNDARY_SOURCE = "GIS/IHV 2026-05-26.kmz"
+DEFAULT_BOUNDARY_SOURCE = "GIS/IHV-2026-06-24.kmz"
 DEFAULT_BOUNDARY_TYPE = "vineyard_block"
 
 

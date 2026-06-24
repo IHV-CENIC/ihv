@@ -89,6 +89,12 @@ def review_report() -> dict[str, object]:
                         "block_id": "H4",
                         "suggested_block_id": "H4",
                         "assignment_confidence": "high",
+                        "best_fit": {
+                            "block_id": "H4",
+                            "boundary_kind": "field_block",
+                            "confidence": "high",
+                            "coverage_percent": 100.0,
+                        },
                         "block_counts": {"H4": 3},
                     },
                     "sidecar_gps_summary": {
@@ -136,6 +142,10 @@ def test_build_unsorted_review_table_sorts_and_summarizes_rows() -> None:
     assert table["rows"][1]["first_timestamp"] == "2026-03-25T14:50:00"
     assert table["rows"][1]["last_timestamp"] == "2026-03-25T14:50:30"
     assert table["rows"][1]["suggested_block_id"] == "H4"
+    assert table["rows"][1]["best_fit_block_id"] == "H4"
+    assert table["rows"][1]["best_fit_kind"] == "field_block"
+    assert table["rows"][1]["best_fit_confidence"] == "high"
+    assert table["rows"][1]["best_fit_coverage"] == "100.0%"
     assert table["rows"][1]["block_counts"] == '{"H4":3}'
     assert table["rows"][1]["gps_point_count"] == 3
     assert table["rows"][1]["gps_source"] == "sidecar"

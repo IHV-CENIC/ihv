@@ -1,0 +1,52 @@
+<?xml version='1.0' encoding='utf-8'?>
+<kml xmlns="http://www.opengis.net/kml/2.2">
+  <Document>
+    <name>H4 boundaries</name>
+    <description>Boundary polygons extracted from UgCS route 'H4' in mission 'Mission of 1/7/2026 12:11 PM' from s3://ihv-cenic/IHV_UPLOAD/GIS/ugcs-export-2026-06-24/Mission of 1_7_2026 12:11 PM.json.</description>
+    <Style id="ugcs-route-boundary">
+      <LineStyle>
+        <color>ff00a5ff</color>
+        <width>2</width>
+      </LineStyle>
+      <PolyStyle>
+        <color>3300a5ff</color>
+      </PolyStyle>
+    </Style>
+    <Placemark>
+      <name>H4 boundary</name>
+      <styleUrl>#ugcs-route-boundary</styleUrl>
+      <ExtendedData>
+        <Data name="source_file">
+          <value>Mission of 1_7_2026 12:11 PM.json</value>
+        </Data>
+        <Data name="source_uri">
+          <value>s3://ihv-cenic/IHV_UPLOAD/GIS/ugcs-export-2026-06-24/Mission of 1_7_2026 12:11 PM.json</value>
+        </Data>
+        <Data name="mission_name">
+          <value>Mission of 1/7/2026 12:11 PM</value>
+        </Data>
+        <Data name="route_name">
+          <value>H4</value>
+        </Data>
+        <Data name="route_index">
+          <value>1</value>
+        </Data>
+        <Data name="segment_index">
+          <value>2</value>
+        </Data>
+        <Data name="segment_type">
+          <value>Circlegrammetry</value>
+        </Data>
+      </ExtendedData>
+      <Polygon>
+        <tessellate>1</tessellate>
+        <altitudeMode>clampToGround</altitudeMode>
+        <outerBoundaryIs>
+          <LinearRing>
+            <coordinates>-122.897969524,38.455554543,50 -122.897143744,38.455710744,50 -122.897090177,38.454277579,50 -122.897189372,38.454585418,50 -122.897268521,38.454872338,50 -122.897521255,38.454891693,50 -122.897696754,38.455093709,50 -122.897945911,38.455427461,50 -122.897988317,38.455494772,50 -122.897969524,38.455554543,50</coordinates>
+          </LinearRing>
+        </outerBoundaryIs>
+      </Polygon>
+    </Placemark>
+  </Document>
+</kml>

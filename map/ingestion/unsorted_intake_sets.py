@@ -9,6 +9,7 @@ from typing import Any, Iterable, Mapping, Sequence
 from map.ingestion.grouping_helpers import group_items_by_key, latest_timestamp
 from map.ingestion.embedded_gps import EmbeddedGpsBatchLoader, EmbeddedGpsLoader
 from map.ingestion.extractor_outputs import ExtractorOutputConfig
+from map.ingestion.i360_embedded_metadata import i360_embedded_metadata_reference
 from map.ingestion.metadata_report_files import SidecarLoader
 from map.ingestion.s3_scanner import SortedMediaObject
 from map.ingestion.spatial_assignment import (
@@ -278,6 +279,12 @@ def _extracted_metadata(
             capture_geometry,
             spatial_assignment,
         )
+    i360_embedded_metadata = i360_embedded_metadata_reference(
+        source,
+        metadata["embedded_gps_summary"],
+    )
+    if i360_embedded_metadata is not None:
+        metadata["i360_embedded_metadata"] = i360_embedded_metadata
     return metadata
 
 
