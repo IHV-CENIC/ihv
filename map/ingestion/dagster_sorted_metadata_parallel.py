@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import hashlib
-import re
 from typing import Any
 
 from dagster import (  # type: ignore[import-not-found]
@@ -23,10 +21,10 @@ from map.ingestion.dagster_config import SORTED_MEDIA_METADATA_REPORT_DEFAULTS
 from map.ingestion.dagster_operator_schemas import SORTED_MEDIA_METADATA_CONFIG_SCHEMA
 from map.ingestion.dagster_previews import sorted_media_metadata_preview
 from map.ingestion.dagster_report_writers import (
-    ArtifactLocation,
-    join_artifact_uri,
+    partial_report_artifact_path,
     publish_local_artifacts_to_s3,
     read_json_reports,
+    set_mapping_key,
     write_configured_report,
     write_json_report,
 )
@@ -59,7 +57,7 @@ def sorted_metadata_set_paths(context) -> Any:
     for relative_set_path in set_paths:
         yield DynamicOutput(
             relative_set_path,
-            mapping_key=_mapping_key(relative_set_path),
+            mapping_key=set_mapping_key(relative_set_path),
         )
 
 
@@ -75,7 +73,11 @@ def sorted_metadata_extract_set(context, relative_set_path: str) -> str:
         relative_set_path,
         sorted_metadata_options(config),
     )
-    output_path = _partial_report_path(config, context.run_id, relative_set_path)
+    output_path = partial_report_artifact_path(
+        config["partial_output_root"],
+        context.run_id,
+        relative_set_path,
+    )
     write_json_report(output_path, report)
     context.log.info(
         "Wrote sorted metadata partial for %s to %s",
@@ -153,28 +155,6 @@ def _sorted_metadata_config(op_config: dict[str, Any]) -> dict[str, Any]:
     """Return sorted metadata config merged with environment-backed defaults."""
 
     return {**SORTED_MEDIA_METADATA_REPORT_DEFAULTS, **dict(op_config)}
-
-
-def _partial_report_path(
-    config: dict[str, Any],
-    run_id: str,
-    relative_set_path: str,
-) -> ArtifactLocation:
-    """Return the artifact path for one per-set partial report."""
-
-    return join_artifact_uri(
-        str(config["partial_output_root"]),
-        run_id,
-        f"{_mapping_key(relative_set_path)}.json",
-    )
-
-
-def _mapping_key(relative_set_path: str) -> str:
-    """Return a stable Dagster dynamic mapping key for a sorted set path."""
-
-    slug = re.sub(r"[^A-Za-z0-9_]+", "_", relative_set_path.strip("/")).strip("_")
-    digest = hashlib.sha1(relative_set_path.encode("utf-8")).hexdigest()[:10]
-    return f"set_{slug[:80]}_{digest}"
 
 
 __all__ = [

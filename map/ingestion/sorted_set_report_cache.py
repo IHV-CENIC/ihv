@@ -1,0 +1,216 @@
+"""Per-set report cache helpers for sorted-media metadata fan-out."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+from pathlib import Path
+from typing import Any, Mapping, Protocol, Sequence
+
+from map.ingestion.dagster_report_writers import (
+    ArtifactLocation,
+    is_s3_uri,
+    join_artifact_uri,
+    read_json_report,
+    write_json_report,
+)
+from map.ingestion.s3_scanner import SortedMediaObject
+
+
+class SortedSetReportCacheOptions(Protocol):
+    """Subset of metadata-report options that affects per-set cache identity."""
+
+    uri: str
+    block_kml_dir: str | None
+    embedded_gps_cache_root: str | None
+    embedded_gps_max_points: int
+    embedded_gps_sample_every: int
+    extractor_local_root: str | None
+    max_embedded_gps_files_per_set: int
+    max_embedded_gps_media_bytes: int
+    max_embedded_gps_sets: int
+    max_extractor_output_bytes: int
+    max_sidecar_bytes: int
+    parse_embedded_gps_content: bool
+    parse_sidecar_content: bool
+    record_extractor_outputs: bool
+    set_report_cache_root: str | None
+    skip_embedded_gps_when_sidecar_points: bool
+
+
+def cached_sorted_set_metadata_report(
+    config: SortedSetReportCacheOptions,
+    bucket: str,
+    sorted_prefix: str,
+    relative_parent: str,
+    objects: Sequence[SortedMediaObject],
+) -> dict[str, Any] | None:
+    """Load a cached per-set report when the inventory signature is unchanged.
+
+    Args:
+        config: Sorted metadata report options that define cache identity.
+        bucket: S3 bucket that owns the sorted media objects.
+        sorted_prefix: Normalized sorted media prefix under the bucket.
+        relative_parent: Set path relative to ``sorted_prefix``.
+        objects: Current S3 inventory for the set.
+
+    Returns:
+        Cached report payload when the cache entry exists and is readable; otherwise ``None``.
+    """
+
+    cache_path = sorted_set_report_cache_path(
+        config,
+        bucket,
+        sorted_prefix,
+        relative_parent,
+        objects,
+    )
+    if cache_path is None:
+        return None
+    if not is_s3_uri(cache_path) and not Path(cache_path).exists():
+        return None
+    try:
+        payload = read_json_report(cache_path)
+    except (OSError, RuntimeError, json.JSONDecodeError):
+        return None
+    report = payload.get("report")
+    return dict(report) if isinstance(report, Mapping) else None
+
+
+def write_sorted_set_metadata_report_cache(
+    config: SortedSetReportCacheOptions,
+    bucket: str,
+    sorted_prefix: str,
+    relative_parent: str,
+    objects: Sequence[SortedMediaObject],
+    report: Mapping[str, Any],
+) -> None:
+    """Persist one sorted-set report under its inventory and option signature.
+
+    Cache writes are best effort so report generation can continue when a local or S3 cache
+    backend is temporarily unavailable.
+
+    Args:
+        config: Sorted metadata report options that define cache identity.
+        bucket: S3 bucket that owns the sorted media objects.
+        sorted_prefix: Normalized sorted media prefix under the bucket.
+        relative_parent: Set path relative to ``sorted_prefix``.
+        objects: Current S3 inventory for the set.
+        report: Per-set metadata report to cache.
+    """
+
+    cache_path = sorted_set_report_cache_path(
+        config,
+        bucket,
+        sorted_prefix,
+        relative_parent,
+        objects,
+    )
+    if cache_path is None:
+        return
+    try:
+        write_json_report(
+            cache_path,
+            {
+                "report": dict(report),
+                "signature": sorted_set_report_signature_payload(
+                    config,
+                    bucket,
+                    sorted_prefix,
+                    relative_parent,
+                    objects,
+                ),
+            },
+        )
+    except (OSError, RuntimeError):
+        return
+
+
+def sorted_set_report_cache_path(
+    config: SortedSetReportCacheOptions,
+    bucket: str,
+    sorted_prefix: str,
+    relative_parent: str,
+    objects: Sequence[SortedMediaObject],
+) -> ArtifactLocation | None:
+    """Return the per-set report cache path for the current inventory signature.
+
+    Args:
+        config: Sorted metadata report options that include the cache root.
+        bucket: S3 bucket that owns the sorted media objects.
+        sorted_prefix: Normalized sorted media prefix under the bucket.
+        relative_parent: Set path relative to ``sorted_prefix``.
+        objects: Current S3 inventory for the set.
+
+    Returns:
+        Local or S3 cache object path, or ``None`` when set report caching is disabled.
+    """
+
+    if not config.set_report_cache_root:
+        return None
+    signature = sorted_set_report_signature_payload(
+        config,
+        bucket,
+        sorted_prefix,
+        relative_parent,
+        objects,
+    )
+    digest = hashlib.sha256(
+        json.dumps(signature, sort_keys=True).encode("utf-8")
+    ).hexdigest()
+    return join_artifact_uri(config.set_report_cache_root, f"{digest}.json")
+
+
+def sorted_set_report_signature_payload(
+    config: SortedSetReportCacheOptions,
+    bucket: str,
+    sorted_prefix: str,
+    relative_parent: str,
+    objects: Sequence[SortedMediaObject],
+) -> dict[str, Any]:
+    """Build the stable cache signature for one sorted-media set report.
+
+    Args:
+        config: Sorted metadata report options that affect extraction and report contents.
+        bucket: S3 bucket that owns the sorted media objects.
+        sorted_prefix: Normalized sorted media prefix under the bucket.
+        relative_parent: Set path relative to ``sorted_prefix``.
+        objects: Current S3 inventory for the set.
+
+    Returns:
+        JSON-serializable signature payload used to derive the cache key.
+    """
+
+    return {
+        "bucket": bucket,
+        "objects": [
+            {
+                "etag": item.etag,
+                "key": item.key,
+                "size": item.size,
+            }
+            for item in sorted(objects, key=lambda item: item.key)
+        ],
+        "options": {
+            "block_kml_dir": config.block_kml_dir,
+            "embedded_gps_cache_root": config.embedded_gps_cache_root,
+            "embedded_gps_max_points": config.embedded_gps_max_points,
+            "embedded_gps_sample_every": config.embedded_gps_sample_every,
+            "extractor_local_root": config.extractor_local_root,
+            "max_embedded_gps_files_per_set": config.max_embedded_gps_files_per_set,
+            "max_embedded_gps_media_bytes": config.max_embedded_gps_media_bytes,
+            "max_embedded_gps_sets": config.max_embedded_gps_sets,
+            "max_extractor_output_bytes": config.max_extractor_output_bytes,
+            "max_sidecar_bytes": config.max_sidecar_bytes,
+            "parse_embedded_gps_content": config.parse_embedded_gps_content,
+            "parse_sidecar_content": config.parse_sidecar_content,
+            "record_extractor_outputs": config.record_extractor_outputs,
+            "skip_embedded_gps_when_sidecar_points": (
+                config.skip_embedded_gps_when_sidecar_points
+            ),
+        },
+        "relative_set_path": relative_parent,
+        "sorted_prefix": sorted_prefix,
+        "uri": config.uri,
+        "version": 2,
+    }

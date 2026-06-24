@@ -2,6 +2,45 @@
 
 ## 2026-06-24
 
+- Split sorted split-candidate action-plan construction into
+  `map.ingestion.sorted_split_candidate_plan`, keeping media/sidecar assignment logic separate
+  from sorted mismatch report artifact writing.
+
+- Moved catalog-only adjacent I360 video segment grouping into
+  `map.ingestion.unsorted_i360_segments`, keeping clustering and handoff evidence separate
+  from unsorted set assembly.
+
+- Split sorted mismatch correction planning into `map.ingestion.sorted_mismatch_plan`, keeping
+  approved-row object plans, split-candidate parsing, and object comparison helpers separate
+  from S3 copy/delete execution.
+
+- Split S3 embedded GPS media loading into `map.ingestion.embedded_gps_s3`, removed an unused
+  private GPS CSV parser wrapper, and narrowed `map.ingestion.embedded_gps` to local ExifTool
+  parsing and metadata normalization.
+
+- Moved unsorted per-set report cache schema, path hashing, reads, and writes into
+  `map.ingestion.unsorted_set_report_cache`, bringing `unsorted_intake.py` below 500 lines.
+
+- Moved sorted set-level evidence extraction, embedded GPS gating, coordinate summaries, GPS
+  evidence file rows, and spatial assignment into `map.ingestion.sorted_set_metadata`, bringing
+  `metadata_report.py` below 500 lines.
+
+- Split sorted file-record construction into `map.ingestion.sorted_file_records` and moved the
+  shared AWS CLI-backed sidecar text loader into `map.ingestion.s3_text_objects`, removing
+  those responsibilities from the sorted metadata report assembly module.
+
+- Moved sorted per-set metadata report cache reads, writes, path hashing, and signature
+  payload construction into `map.ingestion.sorted_set_report_cache`, trimming cache ownership
+  out of the sorted report assembly module.
+
+- Split sorted embedded-GPS extraction helpers into `map.ingestion.sorted_embedded_gps`,
+  preserving cache keys, batch extraction, sidecar-skip annotations, and M3M band reuse while
+  keeping sorted metadata report assembly focused on report shape and validation.
+
+- Centralized Dagster per-set partial artifact key/path construction for sorted and unsorted
+  metadata fan-out jobs in the shared report-writer helper, removing duplicated hashing and
+  path-building logic from both job modules.
+
 - Added `boto3` to the Dagster ingestion image, configured future map review-action runs to
   use the in-process boto3 S3 runtime with 32 workers, rolled out
   `20260624-boto3-review-actions`, and applied the accepted unsorted review decisions in

@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import tempfile
 from typing import Any, Mapping
@@ -66,6 +68,44 @@ def read_json_reports(locations: list[str]) -> list[dict[str, Any]]:
         if batched is not None:
             return batched
     return [read_json_report(location) for location in locations]
+
+
+def partial_report_artifact_path(
+    partial_output_root: str | Path,
+    run_id: str,
+    relative_set_path: str,
+) -> ArtifactLocation:
+    """Return the shared artifact path for one per-set partial report.
+
+    Args:
+        partial_output_root: Local path or S3 URI where run partials are stored.
+        run_id: Dagster run ID used to isolate one fan-out run.
+        relative_set_path: Source set path emitted as the dynamic mapping value.
+
+    Returns:
+        A local path or S3 URI for the per-set JSON partial report.
+    """
+
+    return join_artifact_uri(
+        str(partial_output_root),
+        run_id,
+        f"{set_mapping_key(relative_set_path)}.json",
+    )
+
+
+def set_mapping_key(relative_set_path: str) -> str:
+    """Return a stable Dagster dynamic mapping key for one media set path.
+
+    Args:
+        relative_set_path: S3-relative set path to encode for Dagster fan-out.
+
+    Returns:
+        A slugged key with a short digest so similar paths remain distinct.
+    """
+
+    slug = re.sub(r"[^A-Za-z0-9_]+", "_", relative_set_path.strip("/")).strip("_")
+    digest = hashlib.sha1(relative_set_path.encode("utf-8")).hexdigest()[:10]
+    return f"set_{slug[:80]}_{digest}"
 
 
 def publish_local_artifacts_to_s3(

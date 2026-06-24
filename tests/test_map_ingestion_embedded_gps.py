@@ -10,11 +10,13 @@ from map.ingestion.embedded_gps import (
     extract_local_embedded_gps_metadata_batch,
     extract_local_embedded_gps_points,
     extract_local_embedded_gps_points_batch,
-    load_s3_embedded_gps_points,
-    load_s3_embedded_gps_points_batch,
     parse_exiftool_gps_metadata_csv,
     parse_exiftool_gps_output,
     parse_insta360_embedded_gps_text,
+)
+from map.ingestion.embedded_gps_s3 import (
+    load_s3_embedded_gps_points,
+    load_s3_embedded_gps_points_batch,
 )
 
 
@@ -322,9 +324,9 @@ def test_load_s3_embedded_gps_points_passes_sample_density(
         seen["max_points"] = max_points
         return {"points": [(-122.4001, 38.5001)], "altitudes": [31.2]}
 
-    monkeypatch.setattr("map.ingestion.embedded_gps.subprocess.run", fake_run)
+    monkeypatch.setattr("map.ingestion.embedded_gps_s3.subprocess.run", fake_run)
     monkeypatch.setattr(
-        "map.ingestion.embedded_gps.extract_local_embedded_gps_metadata",
+        "map.ingestion.embedded_gps_s3.extract_local_embedded_gps_metadata",
         fake_extract,
     )
 
@@ -368,9 +370,9 @@ def test_load_s3_embedded_gps_points_batch_batches_local_exiftool(
             for index, local_path in enumerate(local_paths)
         }
 
-    monkeypatch.setattr("map.ingestion.embedded_gps.subprocess.run", fake_run)
+    monkeypatch.setattr("map.ingestion.embedded_gps_s3.subprocess.run", fake_run)
     monkeypatch.setattr(
-        "map.ingestion.embedded_gps.extract_local_embedded_gps_metadata_batch",
+        "map.ingestion.embedded_gps_s3.extract_local_embedded_gps_metadata_batch",
         fake_batch,
     )
 
@@ -406,9 +408,9 @@ def test_load_s3_embedded_gps_points_uses_image_header_range(
         seen["local_path_name"] = Path(local_path).name
         return {"points": [(-122.4001, 38.5001)], "altitudes": [31.2]}
 
-    monkeypatch.setattr("map.ingestion.embedded_gps.subprocess.run", fake_run)
+    monkeypatch.setattr("map.ingestion.embedded_gps_s3.subprocess.run", fake_run)
     monkeypatch.setattr(
-        "map.ingestion.embedded_gps.extract_local_embedded_gps_metadata",
+        "map.ingestion.embedded_gps_s3.extract_local_embedded_gps_metadata",
         fake_extract,
     )
 
@@ -454,9 +456,9 @@ def test_load_s3_embedded_gps_points_falls_back_after_empty_image_range(
             return {"points": [], "altitudes": []}
         return {"points": [(-122.4001, 38.5001)], "altitudes": [31.2]}
 
-    monkeypatch.setattr("map.ingestion.embedded_gps.subprocess.run", fake_run)
+    monkeypatch.setattr("map.ingestion.embedded_gps_s3.subprocess.run", fake_run)
     monkeypatch.setattr(
-        "map.ingestion.embedded_gps.extract_local_embedded_gps_metadata",
+        "map.ingestion.embedded_gps_s3.extract_local_embedded_gps_metadata",
         fake_extract,
     )
 

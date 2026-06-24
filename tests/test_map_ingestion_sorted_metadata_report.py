@@ -13,15 +13,15 @@ from map.ingestion.cli import main as ingestion_main
 from map.ingestion.dagster_previews import sorted_media_metadata_preview
 from map.ingestion.metadata_report import (
     MetadataReportOptions,
-    _sorted_embedded_gps_cache_path,
-    _sorted_set_report_cache_path,
     build_sorted_media_metadata_report,
     build_sorted_media_metadata_report_for_set,
     discover_sorted_media_metadata_sets,
-    load_s3_text_object,
     merge_sorted_media_metadata_reports,
 )
 from map.ingestion.s3_scanner import SortedMediaObject
+from map.ingestion.s3_text_objects import load_s3_text_object
+from map.ingestion.sorted_embedded_gps import sorted_embedded_gps_cache_path
+from map.ingestion.sorted_set_report_cache import sorted_set_report_cache_path
 from map.ingestion.sorted_media_tag_mismatches import (
     build_sorted_media_tag_mismatch_report,
     write_sorted_media_tag_mismatch_reports,
@@ -68,7 +68,7 @@ def test_load_s3_text_object_uses_configured_aws_cli(
         assert kwargs["capture_output"] is True
         return FakeProc()
 
-    monkeypatch.setattr("map.ingestion.metadata_report.subprocess.run", fake_run)
+    monkeypatch.setattr("map.ingestion.s3_text_objects.subprocess.run", fake_run)
 
     assert (
         load_s3_text_object(
@@ -113,14 +113,14 @@ def test_sorted_cache_paths_support_s3_roots() -> None:
         set_report_cache_root="s3://ihv-cenic/cache/sorted-set-reports",
     )
 
-    set_path = _sorted_set_report_cache_path(
+    set_path = sorted_set_report_cache_path(
         options,
         "ihv-cenic",
         "IHV_UPLOAD/_sorted_data/BLOCKS",
         "H4/2026-03-25/m3m/DJI_001",
         [object_record],
     )
-    embedded_path = _sorted_embedded_gps_cache_path(
+    embedded_path = sorted_embedded_gps_cache_path(
         "s3://ihv-cenic/cache/embedded-gps",
         "ihv-cenic",
         object_record.__dict__,

@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import hashlib
-import re
 from typing import Any
 
 from dagster import (  # type: ignore[import-not-found]
@@ -25,10 +23,10 @@ from map.ingestion.dagster_operator_schemas import (
 )
 from map.ingestion.dagster_previews import unsorted_media_intake_preview
 from map.ingestion.dagster_report_writers import (
-    ArtifactLocation,
-    join_artifact_uri,
+    partial_report_artifact_path,
     publish_local_artifacts_to_s3,
     read_json_reports,
+    set_mapping_key,
     write_configured_report,
     write_json_report,
 )
@@ -59,7 +57,7 @@ def unsorted_intake_set_paths(context) -> Any:
     for relative_set_path in set_paths:
         yield DynamicOutput(
             relative_set_path,
-            mapping_key=_mapping_key(relative_set_path),
+            mapping_key=set_mapping_key(relative_set_path),
         )
 
 
@@ -75,7 +73,11 @@ def unsorted_intake_extract_set(context, relative_set_path: str) -> str:
         relative_set_path,
         unsorted_intake_options(config),
     )
-    output_path = _partial_report_path(config, context.run_id, relative_set_path)
+    output_path = partial_report_artifact_path(
+        config["partial_output_root"],
+        context.run_id,
+        relative_set_path,
+    )
     write_json_report(output_path, report)
     context.log.info(
         "Wrote unsorted intake partial for %s to %s",
@@ -171,28 +173,6 @@ def _unsorted_review_config(op_config: dict[str, Any]) -> dict[str, Any]:
     """Return unsorted review config merged with environment-backed defaults."""
 
     return {**UNSORTED_REVIEW_TABLE_PARALLEL_DEFAULTS, **dict(op_config)}
-
-
-def _partial_report_path(
-    config: dict[str, Any],
-    run_id: str,
-    relative_set_path: str,
-) -> ArtifactLocation:
-    """Return the artifact path for one per-set partial report."""
-
-    return join_artifact_uri(
-        str(config["partial_output_root"]),
-        run_id,
-        f"{_mapping_key(relative_set_path)}.json",
-    )
-
-
-def _mapping_key(relative_set_path: str) -> str:
-    """Return a stable Dagster dynamic mapping key for an unsorted set path."""
-
-    slug = re.sub(r"[^A-Za-z0-9_]+", "_", relative_set_path.strip("/")).strip("_")
-    digest = hashlib.sha1(relative_set_path.encode("utf-8")).hexdigest()[:10]
-    return f"set_{slug[:80]}_{digest}"
 
 
 __all__ = [

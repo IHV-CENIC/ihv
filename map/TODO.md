@@ -6,6 +6,65 @@ infrastructure available.
 
 ## Priority Task
 
+- [x] simplify/docs: split sorted split-candidate action planning out of mismatch artifacts
+  - June 24, 2026: moved split-candidate action-plan construction, section-index media
+    assignment, sidecar-to-media pairing, and shared-media handling into
+    `sorted_split_candidate_plan`, bringing `sorted_media_tag_mismatches` below 500 lines and
+    leaving it focused on flattened mismatch rows plus JSON/CSV/Markdown artifact output.
+
+- [x] simplify/docs: split I360 adjacent-segment catalog grouping out of unsorted set assembly
+  - June 24, 2026: moved catalog-only adjacent I360 segment detection, clustering,
+    handoff-distance checks, and group payload construction into `unsorted_i360_segments`,
+    bringing `unsorted_intake_sets` below 500 lines and leaving set assembly focused on file
+    metadata, classification, spatial assignment, and sorting candidates.
+
+- [x] simplify/docs: split sorted mismatch correction planning out of S3 execution
+  - June 24, 2026: moved approved mismatch CSV row planning, split-candidate plan parsing,
+    object destination planning, and same-object comparison helpers into
+    `sorted_mismatch_plan`, bringing `sorted_mismatch_corrections` below 500 lines and
+    leaving it focused on S3 execution, verification, and report writing.
+
+- [x] simplify/docs: split S3 embedded GPS media loading out of local ExifTool parsing
+  - June 24, 2026: moved S3 range/full object download orchestration into
+    `embedded_gps_s3`, removed an unused private GPS CSV parser wrapper, and brought
+    `embedded_gps` below 500 lines so it owns local ExifTool parsing and GPS metadata
+    normalization only.
+
+- [x] simplify/docs: split unsorted per-set report cache ownership out of unsorted intake
+  - June 24, 2026: moved unsorted per-set report cache schema, path hashing, reads, and
+    writes into `unsorted_set_report_cache`, bringing `unsorted_intake` below 500 lines and
+    leaving it focused on S3 listing, set construction, merge, and report orchestration.
+
+- [x] simplify/docs: split sorted set metadata extraction out of metadata report
+  - June 24, 2026: moved sorted set-level evidence extraction, embedded GPS gating,
+    coordinate summaries, GPS evidence file rows, and spatial assignment into
+    `sorted_set_metadata`, bringing `metadata_report` below 500 lines and leaving it focused
+    on listing, merge, report payload, and summary orchestration.
+
+- [x] simplify/docs: split sorted file-record construction and S3 text loading out of
+      metadata report
+  - June 24, 2026: moved sorted file-record construction into `sorted_file_records` and the
+    shared AWS CLI-backed sidecar text loader into `s3_text_objects`, so sorted and unsorted
+    intake no longer import S3 text loading through `metadata_report`.
+
+- [x] simplify/docs: split sorted per-set report cache ownership out of metadata report
+  - June 24, 2026: moved sorted per-set report cache reads, writes, path hashing, and
+    signature payload construction into `sorted_set_report_cache`, so `metadata_report`
+    delegates cache identity to the cache owner instead of carrying report-cache internals.
+
+- [x] simplify/docs: split sorted embedded GPS extraction helpers out of metadata report
+      assembly
+  - June 24, 2026: moved sorted embedded-GPS extraction, cache-key generation, default
+    loaders, and M3M multispectral reuse into `sorted_embedded_gps`, leaving
+    `metadata_report` focused on sorted file records, set evidence, and validation assembly.
+
+- [x] simplify/docs: centralize Dagster per-set partial artifact key/path helpers for sorted
+      and unsorted fan-out jobs
+  - June 24, 2026: moved the duplicated dynamic mapping-key and per-set partial-report path
+    construction from the sorted and unsorted parallel Dagster jobs into shared
+    `dagster_report_writers` helpers, with focused regression coverage for local and S3
+    partial artifact paths.
+
 - [x] sorting: most m3m/mini sets will have at least 1 image from takeoff and landing that
       should be ignored for block assignment; these locations are often near H4/H2 or I; we
       should ignore images with I, H2, or H4 coords in calculations if they account for <1% of

@@ -10,14 +10,16 @@ from map.ingestion.cli import main as ingestion_main
 from map.ingestion.dagster_previews import unsorted_media_intake_preview
 from map.ingestion.s3_scanner import SortedMediaObject
 from map.ingestion.unsorted_intake import (
-    UNSORTED_SET_REPORT_CACHE_SCHEMA_VERSION,
     UnsortedIntakeOptions,
-    _unsorted_set_report_cache_path,
     build_unsorted_media_intake_report,
 )
 from map.ingestion.unsorted_intake_metadata import classification, file_role, media_kind
 from map.ingestion.unsorted_intake_paths import group_path
 from map.ingestion.unsorted_intake_sets import build_sorting_candidate
+from map.ingestion.unsorted_set_report_cache import (
+    UNSORTED_SET_REPORT_CACHE_SCHEMA_VERSION,
+    unsorted_set_report_cache_path,
+)
 
 
 def test_group_path_collapses_i360_video_into_capture_key() -> None:
@@ -53,7 +55,7 @@ def test_unsorted_set_report_cache_schema_tracks_altitude_summary_fix(
     """Altitude summary fixes should invalidate cached per-set report payloads."""
 
     assert UNSORTED_SET_REPORT_CACHE_SCHEMA_VERSION == 3
-    cache_path = _unsorted_set_report_cache_path(
+    cache_path = unsorted_set_report_cache_path(
         UnsortedIntakeOptions(set_report_cache_root=str(tmp_path)),
         "Mini/2025-12-15/DCIM/DJI_001",
         [
@@ -75,7 +77,7 @@ def test_unsorted_set_report_cache_schema_tracks_altitude_summary_fix(
 def test_unsorted_set_report_cache_path_supports_s3_roots() -> None:
     """Per-set cache paths should support object-storage roots."""
 
-    cache_path = _unsorted_set_report_cache_path(
+    cache_path = unsorted_set_report_cache_path(
         UnsortedIntakeOptions(set_report_cache_root="s3://ihv-cenic/cache"),
         "Mini/2025-12-15/DCIM/DJI_001",
         [

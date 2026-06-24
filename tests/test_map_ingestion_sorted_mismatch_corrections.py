@@ -12,6 +12,60 @@ from map.ingestion.sorted_mismatch_corrections import (
     SortedMismatchCorrectionRequest,
     apply_sorted_mismatch_corrections,
 )
+from map.ingestion.sorted_mismatch_plan import (
+    SortedMismatchS3Root,
+    build_sorted_mismatch_correction_plan,
+)
+
+
+def test_build_sorted_mismatch_correction_plan_maps_spatial_rows() -> None:
+    """Spatial mismatch rows should become prefix sync and object copy plans."""
+
+    root = SortedMismatchS3Root(
+        bucket="ihv-cenic",
+        prefix="IHV_UPLOAD/_sorted_data/BLOCKS",
+    )
+    source_prefix = f"{root.prefix}/H4/2026-03-25/m3m/"
+    source_objects = [
+        {"Key": f"{source_prefix}image.JPG", "Size": 30, "ETag": '"etag-image"'},
+        {"Key": f"{source_prefix}DJI_001.MRK", "Size": 10, "ETag": '"etag-sidecar"'},
+    ]
+
+    def list_objects(prefix: str, plan_root: SortedMismatchS3Root) -> list[dict[str, Any]]:
+        assert plan_root == root
+        return source_objects if prefix == source_prefix else []
+
+    plan = build_sorted_mismatch_correction_plan(
+        [
+            {
+                "relative_set_path": "H4/2026-03-25/m3m",
+                "path_block": "H4",
+                "gps_suggested_block": "H5",
+                "finding_category": "spatial_discrepancy",
+            }
+        ],
+        root,
+        list_objects,
+    )
+
+    assert plan.source_prefixes == [
+        {
+            "source": "H4/2026-03-25/m3m",
+            "destination": "H5/2026-03-25/m3m",
+            "source_prefix": source_prefix,
+            "destination_prefix": f"{root.prefix}/H5/2026-03-25/m3m/",
+            "operation": "prefix_sync",
+            "object_count": "2",
+            "total_size": "40",
+        }
+    ]
+    assert plan.destination_prefixes == [f"{root.prefix}/H5/2026-03-25/m3m/"]
+    assert plan.source_delete_keys == sorted(item["Key"] for item in source_objects)
+    assert sorted(plan.planned_by_dest_key) == [
+        f"{root.prefix}/H5/2026-03-25/m3m/DJI_001.MRK",
+        f"{root.prefix}/H5/2026-03-25/m3m/image.JPG",
+    ]
+    assert plan.copy_operations == []
 
 
 def test_apply_sorted_mismatch_corrections_plans_split_candidate(
