@@ -6,6 +6,30 @@ infrastructure available.
 
 ## Priority Task
 
+- [x] simplify/docs: split local sorted alignment inventory loading out of planning
+  - June 24, 2026: moved S3 inventory listing, local folder scans, folder-structure parsing,
+    S3 URI parsing, and applied prefix-report loading into
+    `align_local_sorted_to_s3_inventory`, reducing `align_local_sorted_to_s3_planning` from
+    482 to 283 lines and keeping the CLI facade exports intact.
+
+- [x] simplify/docs: split sorted metadata cache tests out of GPS extraction suite
+  - June 24, 2026: moved sorted set-report cache path, embedded GPS cache reuse, and
+    per-set partial report cache reuse coverage into `test_map_ingestion_sorted_metadata_cache`,
+    leaving `test_map_ingestion_sorted_metadata_gps` focused on embedded GPS extraction,
+    sidecar short-circuiting, batched loading, and M3M band reuse.
+
+- [x] simplify/docs: split embedded GPS parser and S3 loader tests out of the local extraction suite
+  - June 24, 2026: moved ExifTool parser coverage into
+    `test_map_ingestion_embedded_gps_exiftool` and S3 download/range-read coverage into
+    `test_map_ingestion_embedded_gps_s3`, leaving the original embedded GPS test module
+    focused on local extraction behavior and reducing it from 498 to 258 lines.
+
+- [x] simplify/docs: split review-action alignment artifact tests out of the broad workflow suite
+  - June 24, 2026: moved review-action local alignment script/import and sequential artifact
+    coverage into `test_map_ingestion_review_action_alignment`, and moved shared workflow
+    fixture setup into `map_ingestion_review_action_support`, bringing the broad review-actions
+    test suite below 500 lines.
+
 - [x] simplify/docs: split local sorted alignment script planning helpers out of the CLI
   - June 24, 2026: moved local sorted alignment planning, S3/local inventory parsing,
     plan CSV writing, apply/prune helpers, and generated shell rendering into sibling helper

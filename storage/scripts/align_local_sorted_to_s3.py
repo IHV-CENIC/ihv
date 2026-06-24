@@ -21,31 +21,33 @@ SCRIPT_DIR = Path(__file__).resolve().parent
 if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 
-from align_local_sorted_to_s3_planning import (  # noqa: E402
+from align_local_sorted_to_s3_inventory import (  # noqa: E402
     DEFAULT_S3_ROOT,
-    MovePlan,
     ObjectEntry,
     PrefixMove,
-    action_counts,
-    apply_plans,
-    choose_target,
-    common_suffix_score,
     list_folder_structure_entries,
     list_local_entries,
     list_s3_entries,
     load_local_entries,
     load_prefix_moves_from_report,
-    matching_prefix_move,
-    normalize_path,
-    normalize_segment,
     parse_folder_structure_line,
     parse_s3_uri,
-    plan_local_alignment,
-    plan_prefix_alignment,
-    prune_empty_dirs,
     resolve_blocks_root,
     s3_uri_to_relative_prefix,
     should_ignore,
+)
+from align_local_sorted_to_s3_planning import (  # noqa: E402
+    MovePlan,
+    action_counts,
+    apply_plans,
+    choose_target,
+    common_suffix_score,
+    matching_prefix_move,
+    normalize_path,
+    normalize_segment,
+    plan_local_alignment,
+    plan_prefix_alignment,
+    prune_empty_dirs,
     target_path_plan,
     write_plan_csv,
 )

@@ -2,6 +2,21 @@
 
 ## 2026-06-24
 
+- Split local sorted-folder alignment inventory loading into
+  `storage/scripts/align_local_sorted_to_s3_inventory.py`, keeping S3/local scans and applied
+  prefix-report parsing separate from move planning.
+
+- Split sorted metadata cache coverage into
+  `tests/test_map_ingestion_sorted_metadata_cache.py`, leaving the sorted GPS test suite
+  focused on embedded GPS extraction strategy and reducing it from 472 to 311 lines.
+
+- Split embedded GPS test ownership into local extraction, ExifTool parser, and S3 loader
+  modules, reducing the original broad embedded GPS test file from 498 to 258 lines.
+
+- Split review-action local alignment artifact tests into
+  `tests/test_map_ingestion_review_action_alignment.py` and moved shared review-action workflow
+  fixture setup into `tests/map_ingestion_review_action_support.py`.
+
 - Split the local sorted-folder alignment planner into a thin
   `storage/scripts/align_local_sorted_to_s3.py` CLI plus planning and shell-rendering helper
   modules, and documented that copied planner runs need the sibling helper files.

@@ -4,9 +4,7 @@ from __future__ import annotations
 
 import json
 import subprocess
-from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
 
 from map.ingestion.review_action_s3 import run_copy_tagging_request, run_rollback_request
 from map.ingestion.review_action_requests import ReviewActionWorkflowRequest
@@ -17,58 +15,13 @@ from map.ingestion.review_decisions import (
     parse_review_sheet,
     parse_set_id_list,
 )
+from map_ingestion_review_action_support import (
+    review_action_workflow_request,
+    review_workflow_paths,
+    write_intake_report,
+    write_review_sheet,
+)
 from test_map_ingestion_sorting_approval import intake_report
-
-REVIEW_SHEET_HEADER = "review_action,reviewed_block_id,reviewed_by,review_notes,set_id"
-
-
-@dataclass(frozen=True)
-class ReviewWorkflowPaths:
-    """Common file paths used by review-action workflow tests."""
-
-    report: Path
-    approval: Path
-    rollback: Path
-    copy_report: Path
-    sheet: Path
-
-
-def review_workflow_paths(tmp_path: Path) -> ReviewWorkflowPaths:
-    """Return the standard review workflow paths under one temp directory."""
-    return ReviewWorkflowPaths(
-        report=tmp_path / "report.json",
-        approval=tmp_path / "approval.json",
-        rollback=tmp_path / "rollback.json",
-        copy_report=tmp_path / "copy-report.json",
-        sheet=tmp_path / "review-table-decisions.csv",
-    )
-
-
-def review_action_workflow_request(
-    paths: ReviewWorkflowPaths,
-    **overrides: Any,
-) -> ReviewActionWorkflowRequest:
-    """Return a workflow request using the standard review-action test paths."""
-    kwargs: dict[str, Any] = {
-        "report_path": paths.report,
-        "approval_output_path": paths.approval,
-        "rollback_output_path": paths.rollback,
-        "copy_report_output_path": paths.copy_report,
-    }
-    kwargs.update(overrides)
-    return ReviewActionWorkflowRequest(**kwargs)
-
-
-def write_intake_report(path: Path) -> Path:
-    """Write the shared compact unsorted-intake report fixture to ``path``."""
-    path.write_text(json.dumps(intake_report()), encoding="utf-8")
-    return path
-
-
-def write_review_sheet(path: Path, rows: list[str]) -> Path:
-    """Write editable review-sheet rows with the maintained CSV header."""
-    path.write_text("\n".join([REVIEW_SHEET_HEADER, *rows, ""]), encoding="utf-8")
-    return path
 
 
 def test_parse_form_inputs() -> None:
@@ -228,77 +181,6 @@ def test_write_review_action_workflow_writes_manifests_and_copy_report(
     assert approval["approval_candidates"][0]["approval"]["status"] == "approved"
     assert copy_report["summary"]["dry_run_operation_count"] == 2
     assert Path(result["rollback_report_output"]).exists()
-
-
-def test_write_review_action_workflow_can_import_editable_review_sheet(
-    tmp_path: Path,
-) -> None:
-    """The action workflow should consume edited decision-sheet rows."""
-
-    paths = review_workflow_paths(tmp_path)
-    write_intake_report(paths.report)
-    write_review_sheet(
-        paths.sheet,
-        [
-            "approve,H5,operator@example.com,checked GIS,m3m-2026-03-25-dji-001",
-        ],
-    )
-
-    result = write_review_action_workflow(
-        review_action_workflow_request(
-            paths,
-            review_sheet_path=paths.sheet,
-            trigger_copy_tagging=True,
-        )
-    )
-
-    approval = json.loads(paths.approval.read_text(encoding="utf-8"))
-    candidate = approval["approval_candidates"][0]
-    assert result["summary"]["approved_candidate_count"] == 1
-    assert candidate["destination"]["prefix"].startswith("IHV_UPLOAD/_sorted_data/BLOCKS/H5/")
-    assert candidate["approval"]["approved_by"] == "operator@example.com"
-    script = Path(result["alignment_script_output"])
-    script_text = script.read_text(encoding="utf-8")
-    assert script.exists()
-    assert 'case "$(basename "$PWD")" in' in script_text
-    assert ": > \"$CONFLICTS\"" not in script_text
-    assert "folder_structure_before.txt" in script_text
-    assert "folder_structure_after.txt" in script_text
-    assert 'echo "missing source: $src -> $dst" | tee -a "$CONFLICTS" >&2' in script_text
-    assert 'echo "no conflicts logged"' in script_text
-    assert "$SRC_BASE/_unsorted/M3M/DJI_202603251450_001" in script_text
-    assert "$DST_BASE/H5/2026-03-25/m3m/DJI_202603251450_001" in script_text
-
-
-def test_write_review_action_workflow_sequences_alignment_artifacts(
-    tmp_path: Path,
-) -> None:
-    """Repeated review-action runs should not overwrite local alignment scripts."""
-
-    paths = review_workflow_paths(tmp_path)
-    write_intake_report(paths.report)
-    request = review_action_workflow_request(
-        paths,
-        approve_set_ids="m3m-2026-03-25-dji-001",
-        reviewed_by="operator@example.com",
-        trigger_copy_tagging=True,
-    )
-
-    first = write_review_action_workflow(request)
-    first_plan = Path(first["alignment_plan_output"])
-    first_script = Path(first["alignment_script_output"])
-    first_script.write_text("sentinel\n", encoding="utf-8")
-    second = write_review_action_workflow(request)
-
-    assert first_plan.name == "align_local_sorted_to_s3_plan-001.json"
-    assert first_script.name == "align_local_sorted_to_s3_moves-001.sh"
-    assert first_script.read_text(encoding="utf-8") == "sentinel\n"
-    assert Path(second["alignment_plan_output"]).name == (
-        "align_local_sorted_to_s3_plan-002.json"
-    )
-    assert Path(second["alignment_script_output"]).name == (
-        "align_local_sorted_to_s3_moves-002.sh"
-    )
 
 
 def test_write_review_action_workflow_can_approve_split_block_rows(

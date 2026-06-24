@@ -1,0 +1,85 @@
+"""Tests for review-action local sorted-alignment artifacts."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+from map.ingestion.review_actions import write_review_action_workflow
+from map_ingestion_review_action_support import (
+    review_action_workflow_request,
+    review_workflow_paths,
+    write_intake_report,
+    write_review_sheet,
+)
+
+
+def test_write_review_action_workflow_can_import_editable_review_sheet(
+    tmp_path: Path,
+) -> None:
+    """The action workflow should consume edited decision-sheet rows."""
+
+    paths = review_workflow_paths(tmp_path)
+    write_intake_report(paths.report)
+    write_review_sheet(
+        paths.sheet,
+        [
+            "approve,H5,operator@example.com,checked GIS,m3m-2026-03-25-dji-001",
+        ],
+    )
+
+    result = write_review_action_workflow(
+        review_action_workflow_request(
+            paths,
+            review_sheet_path=paths.sheet,
+            trigger_copy_tagging=True,
+        )
+    )
+
+    approval = json.loads(paths.approval.read_text(encoding="utf-8"))
+    candidate = approval["approval_candidates"][0]
+    assert result["summary"]["approved_candidate_count"] == 1
+    assert candidate["destination"]["prefix"].startswith("IHV_UPLOAD/_sorted_data/BLOCKS/H5/")
+    assert candidate["approval"]["approved_by"] == "operator@example.com"
+    script = Path(result["alignment_script_output"])
+    script_text = script.read_text(encoding="utf-8")
+    assert script.exists()
+    assert 'case "$(basename "$PWD")" in' in script_text
+    assert ": > \"$CONFLICTS\"" not in script_text
+    assert "folder_structure_before.txt" in script_text
+    assert "folder_structure_after.txt" in script_text
+    assert 'echo "missing source: $src -> $dst" | tee -a "$CONFLICTS" >&2' in script_text
+    assert 'echo "no conflicts logged"' in script_text
+    assert "$SRC_BASE/_unsorted/M3M/DJI_202603251450_001" in script_text
+    assert "$DST_BASE/H5/2026-03-25/m3m/DJI_202603251450_001" in script_text
+
+
+def test_write_review_action_workflow_sequences_alignment_artifacts(
+    tmp_path: Path,
+) -> None:
+    """Repeated review-action runs should not overwrite local alignment scripts."""
+
+    paths = review_workflow_paths(tmp_path)
+    write_intake_report(paths.report)
+    request = review_action_workflow_request(
+        paths,
+        approve_set_ids="m3m-2026-03-25-dji-001",
+        reviewed_by="operator@example.com",
+        trigger_copy_tagging=True,
+    )
+
+    first = write_review_action_workflow(request)
+    first_plan = Path(first["alignment_plan_output"])
+    first_script = Path(first["alignment_script_output"])
+    first_script.write_text("sentinel\n", encoding="utf-8")
+    second = write_review_action_workflow(request)
+
+    assert first_plan.name == "align_local_sorted_to_s3_plan-001.json"
+    assert first_script.name == "align_local_sorted_to_s3_moves-001.sh"
+    assert first_script.read_text(encoding="utf-8") == "sentinel\n"
+    assert Path(second["alignment_plan_output"]).name == (
+        "align_local_sorted_to_s3_plan-002.json"
+    )
+    assert Path(second["alignment_script_output"]).name == (
+        "align_local_sorted_to_s3_moves-002.sh"
+    )
