@@ -165,28 +165,32 @@ local `BLOCKS/` folder:
 
 ```bash
 cd /path/to/IHV-UPLOAD/_sorted_data/BLOCKS
-bash /path/to/align_local_sorted_to_s3_moves.sh
+bash /path/to/align_local_sorted_to_s3_moves-20260624T153000Z-001.sh
 ```
 
 The shell script is a dry run by default. Apply the moves with:
 
 ```bash
-DRY_RUN=0 bash /path/to/align_local_sorted_to_s3_moves.sh
+DRY_RUN=0 bash /path/to/align_local_sorted_to_s3_moves-20260624T153000Z-001.sh
 ```
 
 The generated script contains one concrete `move_path` call per file from
 `folder_structure.txt` that still lived under a sorted prefix moved by the successful S3
 correction report. It removes byte-identical duplicate sources, logs conflicts to
-`local-sorted-move-conflicts.txt`, and exits nonzero if any conflicts remain.
+`local-sorted-move-conflicts.txt`, and exits nonzero if any conflicts remain. Review-action
+runs write matched plan/script artifacts with UTC timestamps and numeric collision guards, for
+example `align_local_sorted_to_s3_plan-20260624T153000Z-001.json` and
+`align_local_sorted_to_s3_moves-20260624T153000Z-001.sh`.
 
 To regenerate the shell script after a new `folder_structure.txt` snapshot or a new sorted
 correction report:
 
 ```bash
+stamp="$(date -u +%Y%m%dT%H%M%SZ)"
 python3 storage/scripts/align_local_sorted_to_s3.py \
   --folder-structure folder_structure.txt \
   --sync-report /Users/josephording/mnt/map-dagster-reports/sorted-media-mismatch-apply-report-20260623T032046Z.json \
-  --emit-shell-script storage/scripts/align_local_sorted_to_s3_moves.sh \
+  --emit-shell-script "storage/scripts/align_local_sorted_to_s3_moves-${stamp}.sh" \
   --plan-csv storage/scripts/align_local_sorted_to_s3_moves.csv
 ```
 

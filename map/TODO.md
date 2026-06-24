@@ -1,30 +1,14 @@
 # Map Application TODO
 
-This checklist expands the product and implementation plan from [MAP.md](MAP.md). Estimates
-assume one to two people working part time, with existing sensor data and storage
-infrastructure available.
-
 ## Priority Task
 
-- [x] Move intermediate artifacts/partials to S3 Use S3/object storage for per-set partial
-      reports, set caches, and ideally Dagster step outputs. Keep final operator reports on the
-      PVC/WebDAV path and publish finished copies to S3. This preserves multi-node fan-out and
-      should reduce CephFS small-file latency.
-  - June 23, 2026: benchmarked `map-dagster-data-v5` PVC vs S3 from the same Dagster image and
-    node. Writing 1,000 small JSON files took 140.816s on PVC vs 34.423s on S3, while three 250
-    MiB JSON writes were comparable at 7.373s on PVC vs 6.855s on S3. Dagster unsorted and
-    sorted per-set partial reports, embedded GPS caches, and per-set report caches now default
-    to `s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/`; final reports still write
-    to `/var/lib/map-ingestion/reports` and are copied to the S3 `reports/` root after merge.
-  - June 23, 2026: deployed the refreshed Dagster ingestion ConfigMap, restarted webserver and
-    daemon sequentially, and verified one-set smoke run `ab13a6c1-69ee-45c0-a755-5751df0933b8`
-    wrote its partial report to the S3 artifact root.
-  - June 23, 2026: copied the finished unsorted report artifacts from run
-    `8c3d4770-42c0-46ea-8c23-9fa7cc9ec019` to the S3 `reports/` root and added automatic
-    final-report publishing for future sorted and unsorted Dagster merge steps.
-  - Follow-up: move Dagster step outputs/local artifact storage off the PVC once the dynamic
-    cross-pod handoff uses an object-storage-backed Dagster IO manager or equivalent shared
-    step-output backend.
+- [ ] extract boundaries from ugcs routes in
+      s3:ihv-cenic/IHV_UPLOAD/GIS/ugcs-export-2026-06-24/ to KML files; organize into
+      subfolders by source filename
+
+- [ ] Kubernetes scheduling/image pulls can become the bottleneck even when Dagster itself is
+      healthy - find ways for dagster to detect and self-recover from this; add a separate pod
+      health check to the Dagster run launcher that uses the repo's event notification system
 
 - [x] refine the sorting logic to distinguish between truly mixed sets and folders that have
       sections of different sets; it's not uncommon for the drone to break a route into
@@ -507,7 +491,7 @@ infrastructure available.
 - [x] Categorize Insta360 `.insv` and exported video files as I360 row-video captures.
 - [x] Categorize drone still-image folders as RGB or multispectral capture sets.
 - [x] Categorize drone video files as drone video capture sets.
-- [ ] Link M3M-style multispectral sets to derived vegetation-index products when present.
+- [/] Link M3M-style multispectral sets to derived vegetation-index products when present.
 - [ ] Link I360 captures to `metadata/I360_EMBEDDED.csv` records when possible.
 - [ ] Link sensor references to `metadata/influxdb device query.csv` and InfluxDB tags.
 - [ ] Generate COGs, thumbnails, frame samples, processed panoramas, proxy videos, or ODM

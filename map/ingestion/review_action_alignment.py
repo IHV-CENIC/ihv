@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import datetime, timezone
 import json
 from pathlib import Path
 from typing import Any, Mapping, Sequence
@@ -34,9 +35,14 @@ def write_review_action_alignment_artifacts(
     approval = json.loads(approval_file.read_text(encoding="utf-8"))
     moves, skipped = _alignment_moves_from_approval(approval)
     artifact_dir = approval_file.parent
-    plan_path, script_path = _next_alignment_artifact_paths(artifact_dir)
+    generated_at = _alignment_artifact_timestamp()
+    plan_path, script_path = _next_alignment_artifact_paths(
+        artifact_dir,
+        generated_at=generated_at,
+    )
     plan = {
         "schema_version": 1,
+        "generated_at": generated_at,
         "source_approval_manifest": str(approval_file),
         "summary": {
             "approved_candidate_count": len(_approved_candidates(approval)),
@@ -55,15 +61,25 @@ def write_review_action_alignment_artifacts(
     }
 
 
-def _next_alignment_artifact_paths(artifact_dir: Path) -> tuple[Path, Path]:
-    """Return the next numbered local-alignment plan and script artifact paths."""
+def _next_alignment_artifact_paths(
+    artifact_dir: Path,
+    *,
+    generated_at: str,
+) -> tuple[Path, Path]:
+    """Return timestamped local-alignment plan and script artifact paths."""
 
     sequence = _next_alignment_artifact_sequence(artifact_dir)
-    suffix = f"{sequence:03d}"
+    suffix = f"{generated_at}-{sequence:03d}"
     return (
         artifact_dir / f"align_local_sorted_to_s3_plan-{suffix}.json",
         artifact_dir / f"align_local_sorted_to_s3_moves-{suffix}.sh",
     )
+
+
+def _alignment_artifact_timestamp() -> str:
+    """Return a filename-safe UTC timestamp for local-alignment artifacts."""
+
+    return datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
 
 
 def _next_alignment_artifact_sequence(artifact_dir: Path) -> int:

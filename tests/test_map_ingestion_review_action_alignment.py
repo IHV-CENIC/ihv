@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import map.ingestion.review_action_alignment as alignment
 from map.ingestion.review_actions import write_review_action_workflow
 from map_ingestion_review_action_support import (
     review_action_workflow_request,
@@ -56,9 +57,15 @@ def test_write_review_action_workflow_can_import_editable_review_sheet(
 
 def test_write_review_action_workflow_sequences_alignment_artifacts(
     tmp_path: Path,
+    monkeypatch,
 ) -> None:
     """Repeated review-action runs should not overwrite local alignment scripts."""
 
+    monkeypatch.setattr(
+        alignment,
+        "_alignment_artifact_timestamp",
+        lambda: "20260624T153000Z",
+    )
     paths = review_workflow_paths(tmp_path)
     write_intake_report(paths.report)
     request = review_action_workflow_request(
@@ -74,12 +81,15 @@ def test_write_review_action_workflow_sequences_alignment_artifacts(
     first_script.write_text("sentinel\n", encoding="utf-8")
     second = write_review_action_workflow(request)
 
-    assert first_plan.name == "align_local_sorted_to_s3_plan-001.json"
-    assert first_script.name == "align_local_sorted_to_s3_moves-001.sh"
+    assert first_plan.name == "align_local_sorted_to_s3_plan-20260624T153000Z-001.json"
+    assert first_script.name == "align_local_sorted_to_s3_moves-20260624T153000Z-001.sh"
+    assert json.loads(first_plan.read_text(encoding="utf-8"))["generated_at"] == (
+        "20260624T153000Z"
+    )
     assert first_script.read_text(encoding="utf-8") == "sentinel\n"
     assert Path(second["alignment_plan_output"]).name == (
-        "align_local_sorted_to_s3_plan-002.json"
+        "align_local_sorted_to_s3_plan-20260624T153000Z-002.json"
     )
     assert Path(second["alignment_script_output"]).name == (
-        "align_local_sorted_to_s3_moves-002.sh"
+        "align_local_sorted_to_s3_moves-20260624T153000Z-002.sh"
     )

@@ -2,6 +2,9 @@
 
 ## 2026-06-24
 
+- Added UTC timestamps to generated local sorted-folder alignment plan and move-script
+  filenames while preserving numeric collision guards for repeated review-action runs.
+
 - Moved local sorted-folder alignment test import bootstrapping into the shared pytest
   configuration and documented the `storage/scripts` test import path.
 
