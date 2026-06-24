@@ -22,21 +22,25 @@ from map.ingestion.spatial_geometry import (
 )
 from map.ingestion.s3_inventory import is_ignored_object_name
 from map.ingestion.summary_helpers import sorted_string_counts
+from map.ingestion.gps_metadata_summary import (
+    embedded_gps_points,
+    embedded_gps_summary,
+    sidecar_gps_points,
+    sidecar_gps_summary,
+    set_altitude_summary,
+)
+from map.ingestion.unsorted_embedded_gps import (
+    add_embedded_gps_metadata,
+    mark_embedded_gps_skipped_for_sidecars,
+)
 from map.ingestion.unsorted_i360_segments import tag_i360_video_segment_groups
 from map.ingestion.unsorted_intake_i360 import annotate_i360_lrv_sidecars
 from map.ingestion.unsorted_intake_metadata import (
-    add_embedded_gps_metadata,
     classification as classify_unsorted_files,
-    embedded_gps_points,
-    embedded_gps_summary,
     extractor_outputs_summary,
     file_record,
     required_extractor_packages,
     required_tools,
-    sidecar_gps_points,
-    sidecar_gps_summary,
-    set_altitude_summary,
-    mark_embedded_gps_skipped_for_sidecars,
 )
 from map.ingestion.unsorted_intake_paths import (
     capture_date_for_set,

@@ -2,6 +2,11 @@
 
 ## 2026-06-24
 
+- Split unsorted set-level GPS/altitude aggregation into `map.ingestion.gps_metadata_summary`
+  and unsorted embedded GPS attachment/cache handling into `map.ingestion.unsorted_embedded_gps`,
+  narrowing `map.ingestion.unsorted_intake_metadata` to file records, sidecar parsing, and
+  classification helpers.
+
 - Split sorted split-candidate action-plan construction into
   `map.ingestion.sorted_split_candidate_plan`, keeping media/sidecar assignment logic separate
   from sorted mismatch report artifact writing.

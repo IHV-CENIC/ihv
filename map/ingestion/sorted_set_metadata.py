@@ -6,6 +6,13 @@ from dataclasses import dataclass
 from typing import Any, Mapping, Sequence
 
 from map.ingestion.embedded_gps import EmbeddedGpsBatchLoader, EmbeddedGpsLoader
+from map.ingestion.gps_metadata_summary import (
+    embedded_gps_points,
+    embedded_gps_summary,
+    sidecar_gps_points,
+    sidecar_gps_summary,
+    set_altitude_summary,
+)
 from map.ingestion.grouping_helpers import group_items_by_key
 from map.ingestion.sorted_embedded_gps import (
     add_sorted_embedded_gps_metadata,
@@ -22,14 +29,9 @@ from map.ingestion.split_candidates import build_split_candidate
 from map.ingestion.summary_helpers import sorted_string_counts
 from map.ingestion.unsorted_intake_metadata import (
     classification as classify_files,
-    embedded_gps_points,
-    embedded_gps_summary,
     extractor_outputs_summary,
     required_extractor_packages,
     required_tools,
-    sidecar_gps_points,
-    sidecar_gps_summary,
-    set_altitude_summary,
 )
 
 

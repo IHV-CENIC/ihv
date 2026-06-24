@@ -6,6 +6,12 @@ infrastructure available.
 
 ## Priority Task
 
+- [x] simplify/docs: split unsorted embedded GPS ownership out of unsorted intake metadata
+  - June 24, 2026: moved set-level GPS/altitude aggregation into `gps_metadata_summary` and
+    unsorted embedded GPS attachment/cache handling into `unsorted_embedded_gps`, bringing
+    `unsorted_intake_metadata` below 500 lines and leaving it focused on file records, sidecar
+    parsing, classification, and unsorted file role/media-kind mapping.
+
 - [x] simplify/docs: split sorted split-candidate action planning out of mismatch artifacts
   - June 24, 2026: moved split-candidate action-plan construction, section-index media
     assignment, sidecar-to-media pairing, and shared-media handling into
