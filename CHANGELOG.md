@@ -2,6 +2,12 @@
 
 ## 2026-06-24
 
+- Moved local sorted-folder alignment test import bootstrapping into the shared pytest
+  configuration and documented the `storage/scripts` test import path.
+
+- Made local sorted-folder alignment test path setup explicit, replacing side-effect-only
+  imports in the shell-rendering tests.
+
 - Split local sorted-folder alignment tests by inventory, planning, and shell-rendering owners,
   with shared import setup for copied-script helper modules.
 

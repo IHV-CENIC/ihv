@@ -5,7 +5,6 @@ from __future__ import annotations
 from pathlib import Path
 import subprocess
 
-import align_local_sorted_to_s3_test_support  # noqa: F401
 from align_local_sorted_to_s3_planning import MovePlan
 from align_local_sorted_to_s3_shell import write_shell_script
 

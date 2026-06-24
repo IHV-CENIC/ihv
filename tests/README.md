@@ -46,8 +46,9 @@ elsewhere in the repo do not run during normal validation.
 | `test_send_k8s_failure_alert.py`               | SMTP failure alert sender behavior            |
 | `test_subprocess_helpers.py`                   | shared subprocess helper behavior             |
 
-`conftest.py` adds `mcp/src` to `sys.path` so repository tests can import the moved `ihv`
-package without requiring an editable install.
+`conftest.py` adds `scripts`, `storage/scripts`, `mcp/src`, and the repo root to `sys.path` so
+repository tests can import copied-script helpers and the moved `ihv` package without requiring
+an editable install.
 
 The split sorter reporting modules share local builders in `sorter_reporting_support.py` so the
 focused files can reuse the same `MediaSet` and `FileAssignment` fixture shapes without

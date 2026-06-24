@@ -1,16 +1,8 @@
-"""Shared imports for local sorted-storage alignment tests."""
+"""Shared builders for local sorted-storage alignment tests."""
 
 from __future__ import annotations
 
-from pathlib import Path
-import sys
-
-
-SCRIPT_DIR = Path(__file__).resolve().parents[1] / "storage" / "scripts"
-if str(SCRIPT_DIR) not in sys.path:
-    sys.path.insert(0, str(SCRIPT_DIR))
-
-from align_local_sorted_to_s3_inventory import ObjectEntry  # noqa: E402
+from align_local_sorted_to_s3_inventory import ObjectEntry
 
 
 def object_entry(relative_path: str, size: int = 10) -> ObjectEntry:
