@@ -191,7 +191,9 @@ python3 storage/scripts/align_local_sorted_to_s3.py \
 ```
 
 The Python planner can also still be run directly from a `BLOCKS/` folder against the current
-S3 inventory when a fresh report is not available.
+S3 inventory when a fresh report is not available. If copying the planner to another machine,
+copy `align_local_sorted_to_s3.py` together with its sibling
+`align_local_sorted_to_s3_planning.py` and `align_local_sorted_to_s3_shell.py` helpers.
 
 ### Manual S3 → CephFS trigger
 

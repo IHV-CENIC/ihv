@@ -2,6 +2,37 @@
 
 ## 2026-06-24
 
+- Split the local sorted-folder alignment planner into a thin
+  `storage/scripts/align_local_sorted_to_s3.py` CLI plus planning and shell-rendering helper
+  modules, and documented that copied planner runs need the sibling helper files.
+
+- Split sorted metadata GPS/cache tests and mismatch-artifact tests into
+  `tests/test_map_ingestion_sorted_metadata_gps.py` and
+  `tests/test_map_ingestion_sorted_metadata_mismatches.py`, leaving the main sorted metadata
+  report test module focused on sidecar linking, extractor output, CLI, and preview coverage.
+
+- Split Dagster run-config/defaults tests into
+  `tests/test_map_ingestion_dagster_run_config.py`, bringing the broad optional Dagster
+  entrypoint suite below 500 lines.
+
+- Split sorted metadata merge/payload tests into
+  `tests/test_map_ingestion_sorted_metadata_report_payload.py`, keeping the main sorted metadata
+  report test module focused on report construction and extraction behavior.
+
+- Split sorted metadata partial-report merge, report envelope construction, and summary
+  aggregation into `map.ingestion.sorted_metadata_report_payload`, keeping
+  `map.ingestion.metadata_report` focused on sorted S3 listing, per-set report construction,
+  cache use, and JSON writing.
+
+- Split sorted mismatch AWS CLI/S3 execution helpers into
+  `map.ingestion.sorted_mismatch_s3`, keeping `map.ingestion.sorted_mismatch_corrections`
+  focused on correction workflow orchestration, report assembly, and conflict bookkeeping.
+
+- Split ExifTool GPS CSV and expanded Insta360 telemetry parsing into
+  `map.ingestion.embedded_gps_exiftool`, narrowing `map.ingestion.embedded_gps` to local
+  extraction orchestration, payload normalization, media support checks, and summary
+  serialization.
+
 - Split unsorted set-level GPS/altitude aggregation into `map.ingestion.gps_metadata_summary`
   and unsorted embedded GPS attachment/cache handling into `map.ingestion.unsorted_embedded_gps`,
   narrowing `map.ingestion.unsorted_intake_metadata` to file records, sidecar parsing, and

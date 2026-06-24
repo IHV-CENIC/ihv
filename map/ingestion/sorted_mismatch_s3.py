@@ -1,0 +1,291 @@
+"""S3 execution helpers for sorted-media mismatch corrections."""
+
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+from dataclasses import dataclass
+from typing import Any
+from urllib.parse import quote
+
+from map.ingestion.sorted_mismatch_plan import (
+    SortedMismatchS3Root,
+    same_object,
+    same_size,
+)
+
+
+@dataclass(frozen=True)
+class SortedMismatchRuntime:
+    """AWS CLI runtime settings for sorted mismatch correction execution."""
+
+    aws: str
+    endpoint_url: str | None
+
+
+def runtime_from_request(
+    *,
+    aws_cli: str | None,
+    endpoint_url: str | None,
+) -> SortedMismatchRuntime:
+    """Build AWS CLI runtime settings from request values and environment defaults."""
+
+    return SortedMismatchRuntime(
+        aws=aws_cli or os.environ.get("MAP_AWS_CLI") or "aws",
+        endpoint_url=endpoint_url or os.environ.get("S3_ENDPOINT_URL") or None,
+    )
+
+
+def parse_s3_root(uri: str) -> SortedMismatchS3Root:
+    """Parse a sorted-media correction root S3 URI into bucket and prefix parts."""
+
+    if not uri.startswith("s3://"):
+        raise ValueError(f"root_uri must be an S3 URI: {uri}")
+    bucket_and_prefix = uri.removeprefix("s3://")
+    bucket, _, prefix = bucket_and_prefix.partition("/")
+    if not bucket:
+        raise ValueError(f"root_uri is missing bucket: {uri}")
+    return SortedMismatchS3Root(bucket=bucket, prefix=prefix.strip("/"))
+
+
+def backup_prefix(root: SortedMismatchS3Root, configured: str, timestamp: str) -> str:
+    """Return the destination prefix used for correction safety backups."""
+
+    if configured:
+        return configured.strip("/")
+    stamp = timestamp.replace("-", "").replace(":", "").replace("+00:00", "Z")
+    return (
+        f"{root.prefix.rsplit('/', 1)[0]}/_correction_backups/"
+        f"sorted-media-tag-mismatches-{stamp}"
+    )
+
+
+def destination_objects(
+    destination_prefixes: list[str],
+    root: SortedMismatchS3Root,
+    runtime: SortedMismatchRuntime,
+) -> dict[str, dict[str, Any]]:
+    """List existing destination objects keyed by S3 key."""
+
+    objects: dict[str, dict[str, Any]] = {}
+    for prefix in destination_prefixes:
+        for item in list_objects(prefix, root, runtime):
+            key = str(item.get("Key") or "")
+            if key:
+                objects[key] = item
+    return objects
+
+
+def mismatched_after_sync(
+    planned_by_dest_key: dict[str, dict[str, Any]],
+    destination_prefixes: list[str],
+    *,
+    root: SortedMismatchS3Root,
+    runtime: SortedMismatchRuntime,
+) -> list[dict[str, Any]]:
+    """Return planned destination writes that are still absent or size-mismatched."""
+
+    existing_destinations = destination_objects(destination_prefixes, root, runtime)
+    repairs: list[dict[str, Any]] = []
+    for destination_key, item in planned_by_dest_key.items():
+        destination = existing_destinations.get(destination_key)
+        if destination is None or not same_size(item["source"], destination):
+            repairs.append(item)
+    return repairs
+
+
+def verify_all_destinations(
+    planned_by_dest_key: dict[str, dict[str, Any]],
+    destination_prefixes: list[str],
+    *,
+    root: SortedMismatchS3Root,
+    runtime: SortedMismatchRuntime,
+) -> None:
+    """Raise when any planned destination object is missing or size-mismatched."""
+
+    mismatched = mismatched_after_sync(
+        planned_by_dest_key,
+        destination_prefixes,
+        root=root,
+        runtime=runtime,
+    )
+    if mismatched:
+        sample = [item["destination_key"] for item in mismatched[:5]]
+        raise RuntimeError(
+            f"destination verification failed for {len(mismatched)} keys: {sample}"
+        )
+
+
+def verify_key_matches(
+    source: dict[str, Any],
+    destination_key: str,
+    root: SortedMismatchS3Root,
+    runtime: SortedMismatchRuntime,
+) -> None:
+    """Raise when a copied destination key does not match the expected source object."""
+
+    destination = head_object(destination_key, root, runtime)
+    if not same_object(source, destination):
+        raise RuntimeError(f"copy verification failed for {destination_key}")
+
+
+def sync_prefix(
+    source_uri: str,
+    destination_uri: str,
+    runtime: SortedMismatchRuntime,
+) -> None:
+    """Run an AWS CLI prefix sync for a sorted mismatch correction."""
+
+    run_aws(
+        runtime,
+        "s3",
+        "sync",
+        source_uri,
+        destination_uri,
+        "--only-show-errors",
+    )
+
+
+def copy_object(
+    source_key: str,
+    destination_key: str,
+    *,
+    root: SortedMismatchS3Root,
+    runtime: SortedMismatchRuntime,
+) -> None:
+    """Copy one S3 object inside the sorted-media correction root bucket."""
+
+    run_aws_json(
+        runtime,
+        "s3api",
+        "copy-object",
+        "--bucket",
+        root.bucket,
+        "--key",
+        destination_key,
+        "--copy-source",
+        quote(f"{root.bucket}/{source_key}", safe="/"),
+    )
+
+
+def delete_keys(
+    keys: list[str],
+    *,
+    root: SortedMismatchS3Root,
+    runtime: SortedMismatchRuntime,
+) -> int:
+    """Delete source S3 keys in bounded batches and return the deleted count."""
+
+    deleted = 0
+    for index in range(0, len(keys), 100):
+        batch = keys[index : index + 100]
+        payload = {"Objects": [{"Key": key} for key in batch], "Quiet": True}
+        result = run_aws_json(
+            runtime,
+            "s3api",
+            "delete-objects",
+            "--bucket",
+            root.bucket,
+            "--delete",
+            json.dumps(payload),
+        )
+        errors = result.get("Errors") or []
+        if errors:
+            raise RuntimeError(f"delete-objects reported errors: {errors[:3]}")
+        deleted += len(batch)
+    return deleted
+
+
+def list_objects(
+    prefix: str,
+    root: SortedMismatchS3Root,
+    runtime: SortedMismatchRuntime,
+) -> list[dict[str, Any]]:
+    """List all S3 objects under one correction prefix."""
+
+    objects: list[dict[str, Any]] = []
+    token: str | None = None
+    while True:
+        args = [
+            "s3api",
+            "list-objects-v2",
+            "--bucket",
+            root.bucket,
+            "--prefix",
+            prefix,
+        ]
+        if token:
+            args.extend(["--continuation-token", token])
+        payload = run_aws_json(runtime, *args)
+        objects.extend(item for item in payload.get("Contents", []) if isinstance(item, dict))
+        if not payload.get("IsTruncated"):
+            return objects
+        token = payload.get("NextContinuationToken")
+        if not token:
+            return objects
+
+
+def head_object(
+    key: str,
+    root: SortedMismatchS3Root,
+    runtime: SortedMismatchRuntime,
+) -> dict[str, Any]:
+    """Return an AWS CLI head-object payload for one S3 key."""
+
+    return run_aws_json(
+        runtime,
+        "s3api",
+        "head-object",
+        "--bucket",
+        root.bucket,
+        "--key",
+        key,
+    )
+
+
+def run_aws_json(runtime: SortedMismatchRuntime, *args: str) -> dict[str, Any]:
+    """Run AWS CLI and parse an object-valued JSON response."""
+
+    proc = run_aws(runtime, *args)
+    payload = json.loads(proc.stdout or "{}")
+    if not isinstance(payload, dict):
+        raise RuntimeError("AWS CLI JSON output was not an object")
+    return payload
+
+
+def run_aws(
+    runtime: SortedMismatchRuntime,
+    *args: str,
+) -> subprocess.CompletedProcess[str]:
+    """Run one AWS CLI command with sorted correction timeout defaults."""
+
+    command = [runtime.aws]
+    if runtime.endpoint_url:
+        command.extend(["--endpoint-url", runtime.endpoint_url])
+    command.extend(["--cli-connect-timeout", "60", "--cli-read-timeout", "300"])
+    command.extend(args)
+    proc = subprocess.run(command, check=False, capture_output=True, text=True)
+    if proc.returncode != 0:
+        message = proc.stderr.strip() or proc.stdout.strip() or "unknown aws cli failure"
+        raise RuntimeError(f"aws {' '.join(args[:2])} failed: {message}")
+    return proc
+
+
+__all__ = [
+    "SortedMismatchRuntime",
+    "backup_prefix",
+    "copy_object",
+    "delete_keys",
+    "destination_objects",
+    "head_object",
+    "list_objects",
+    "mismatched_after_sync",
+    "parse_s3_root",
+    "run_aws",
+    "run_aws_json",
+    "runtime_from_request",
+    "sync_prefix",
+    "verify_all_destinations",
+    "verify_key_matches",
+]

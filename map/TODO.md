@@ -6,6 +6,49 @@ infrastructure available.
 
 ## Priority Task
 
+- [x] simplify/docs: split local sorted alignment script planning helpers out of the CLI
+  - June 24, 2026: moved local sorted alignment planning, S3/local inventory parsing,
+    plan CSV writing, apply/prune helpers, and generated shell rendering into sibling helper
+    modules, leaving `align_local_sorted_to_s3.py` as the CLI wrapper and preserving the
+    existing helper import surface used by tests.
+
+- [x] simplify/docs: split sorted metadata GPS/cache and mismatch tests out of report builder suite
+  - June 24, 2026: moved sorted metadata embedded-GPS extraction/cache coverage into
+    `test_map_ingestion_sorted_metadata_gps` and validation/mismatch artifact coverage into
+    `test_map_ingestion_sorted_metadata_mismatches`, leaving the main sorted metadata test file
+    focused on sidecar linking, extractor outputs, CLI output, and preview rendering.
+
+- [x] simplify/docs: split Dagster run-config tests out of the optional entrypoint suite
+  - June 24, 2026: moved Dagster report/artifact defaults, sorted and unsorted fan-out
+    settings, bad-node recovery, validation-report defaults, and cluster-smoke run-config
+    coverage into `test_map_ingestion_dagster_run_config`, bringing the broad optional
+    Dagster entrypoint suite below 500 lines.
+
+- [x] simplify/docs: split sorted metadata merge tests out of the report builder suite
+  - June 24, 2026: moved sorted metadata per-set split/merge, recursive child-prefix merge,
+    overlapping partial de-duplication, and payload summary coverage into
+    `test_map_ingestion_sorted_metadata_report_payload`, leaving the main sorted metadata test
+    file focused on report construction, extraction evidence, caches, CLI output, and preview
+    rendering.
+
+- [x] simplify/docs: split sorted metadata merge and payload aggregation out of report assembly
+  - June 24, 2026: moved sorted metadata partial-report merge de-duplication,
+    set-validation aggregation, report envelope construction, and top-level summary counts into
+    `sorted_metadata_report_payload`, bringing `metadata_report` down to sorted S3 listing,
+    per-set report construction, cache use, and JSON writing.
+
+- [x] simplify/docs: split sorted mismatch S3 execution helpers out of correction orchestration
+  - June 24, 2026: moved sorted mismatch AWS CLI runtime setup, S3 root parsing, backup prefix
+    generation, destination listing, copy/sync/delete, and verification helpers into
+    `sorted_mismatch_s3`, bringing `sorted_mismatch_corrections` down to correction workflow
+    orchestration, report assembly, and conflict bookkeeping.
+
+- [x] simplify/docs: split ExifTool parsing out of embedded GPS extraction
+  - June 24, 2026: moved ExifTool latitude/longitude CSV parsing, GPS metadata CSV parsing,
+    and expanded Insta360 telemetry parsing into `embedded_gps_exiftool`, bringing
+    `embedded_gps` down to local extraction orchestration, payload normalization, media
+    support checks, and embedded GPS summary serialization.
+
 - [x] simplify/docs: split unsorted embedded GPS ownership out of unsorted intake metadata
   - June 24, 2026: moved set-level GPS/altitude aggregation into `gps_metadata_summary` and
     unsorted embedded GPS attachment/cache handling into `unsorted_embedded_gps`, bringing

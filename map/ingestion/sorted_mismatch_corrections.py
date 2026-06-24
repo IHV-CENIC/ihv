@@ -3,19 +3,15 @@
 from __future__ import annotations
 
 import csv
-import json
-import os
-import subprocess
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
-from urllib.parse import quote
 
+from map.ingestion import sorted_mismatch_s3 as mismatch_s3
 from map.ingestion.sorted_mismatch_plan import (
     SortedMismatchS3Root,
     build_sorted_mismatch_correction_plan,
-    same_object,
     same_size,
 )
 from scripts.json_helpers import write_json
@@ -42,12 +38,6 @@ class SortedMismatchCorrectionRequest:
     aws_cli: str | None = None
 
 
-@dataclass(frozen=True)
-class _Runtime:
-    aws: str
-    endpoint_url: str | None
-
-
 def apply_sorted_mismatch_corrections(
     request: SortedMismatchCorrectionRequest,
 ) -> dict[str, Any]:
@@ -61,9 +51,12 @@ def apply_sorted_mismatch_corrections(
     """
 
     started_at = _utc_now()
-    root = _parse_s3_root(request.root_uri)
-    runtime = _runtime(request)
-    backup_prefix = _backup_prefix(root, request.backup_prefix, started_at)
+    root = mismatch_s3.parse_s3_root(request.root_uri)
+    runtime = mismatch_s3.runtime_from_request(
+        aws_cli=request.aws_cli,
+        endpoint_url=request.endpoint_url,
+    )
+    backup_prefix = mismatch_s3.backup_prefix(root, request.backup_prefix, started_at)
     report: dict[str, Any] = {
         "schema_version": 1,
         "started_at": started_at,
@@ -88,12 +81,16 @@ def apply_sorted_mismatch_corrections(
         plan = build_sorted_mismatch_correction_plan(
             rows,
             root,
-            lambda prefix, plan_root: _list_objects(prefix, plan_root, runtime),
+            lambda prefix, plan_root: mismatch_s3.list_objects(prefix, plan_root, runtime),
         )
         report["source_prefixes"] = plan.source_prefixes
         planned_by_dest_key = plan.planned_by_dest_key
         planned_copy_operations = plan.copy_operations
-        destination_objects = _destination_objects(plan.destination_prefixes, root, runtime)
+        destination_objects = mismatch_s3.destination_objects(
+            plan.destination_prefixes,
+            root,
+            runtime,
+        )
         copy_repairs = _prepare_destination_conflicts(
             planned_by_dest_key,
             destination_objects,
@@ -116,12 +113,12 @@ def apply_sorted_mismatch_corrections(
                 }
             )
             if request.execute:
-                _sync_prefix(source_uri, destination_uri, runtime)
+                mismatch_s3.sync_prefix(source_uri, destination_uri, runtime)
                 report["syncs"][-1]["status"] = "synced"
 
         if request.execute:
             copy_repairs.extend(
-                _mismatched_after_sync(
+                mismatch_s3.mismatched_after_sync(
                     planned_by_dest_key,
                     plan.destination_prefixes,
                     root=root,
@@ -131,39 +128,54 @@ def apply_sorted_mismatch_corrections(
             copy_items = _unique_copy_items([*copy_repairs, *planned_copy_operations])
             for item in copy_items:
                 if item["source_key"] != item["destination_key"]:
-                    _copy_object(
+                    mismatch_s3.copy_object(
                         item["source_key"],
                         item["destination_key"],
                         root=root,
                         runtime=runtime,
                     )
-                _verify_key_matches(item["source"], item["destination_key"], root, runtime)
+                mismatch_s3.verify_key_matches(
+                    item["source"],
+                    item["destination_key"],
+                    root,
+                    runtime,
+                )
                 report["copies"].append(
                     {
                         "source_key": item["source_key"],
                         "destination_key": item["destination_key"],
                     }
                 )
-            _verify_all_destinations(
+            mismatch_s3.verify_all_destinations(
                 planned_by_dest_key,
                 plan.destination_prefixes,
                 root=root,
                 runtime=runtime,
             )
             source_delete_keys = list(plan.source_delete_keys)
-            deleted_sources = _delete_keys(source_delete_keys, root=root, runtime=runtime)
+            deleted_sources = mismatch_s3.delete_keys(
+                source_delete_keys,
+                root=root,
+                runtime=runtime,
+            )
             report["deletions"].append(
                 {"action": "delete_source_objects", "count": deleted_sources}
             )
             kept_source_keys = set(plan.kept_source_keys)
             remaining_sources = {
-                item["source"]: len(_list_objects(item["source_prefix"], root, runtime))
+                item["source"]: len(
+                    mismatch_s3.list_objects(item["source_prefix"], root, runtime)
+                )
                 for item in plan.source_prefixes
             }
             unexpected_remaining = {
                 item["source"]: [
                     str(source.get("Key") or "")
-                    for source in _list_objects(item["source_prefix"], root, runtime)
+                    for source in mismatch_s3.list_objects(
+                        item["source_prefix"],
+                        root,
+                        runtime,
+                    )
                     if str(source.get("Key") or "") not in kept_source_keys
                 ]
                 for item in plan.source_prefixes
@@ -226,26 +238,12 @@ def _unique_copy_items(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return list(unique.values())
 
 
-def _destination_objects(
-    destination_prefixes: list[str],
-    root: SortedMismatchS3Root,
-    runtime: _Runtime,
-) -> dict[str, dict[str, Any]]:
-    objects: dict[str, dict[str, Any]] = {}
-    for prefix in destination_prefixes:
-        for item in _list_objects(prefix, root, runtime):
-            key = str(item.get("Key") or "")
-            if key:
-                objects[key] = item
-    return objects
-
-
 def _prepare_destination_conflicts(
     planned_by_dest_key: dict[str, dict[str, Any]],
     destination_objects: dict[str, dict[str, Any]],
     *,
     root: SortedMismatchS3Root,
-    runtime: _Runtime,
+    runtime: mismatch_s3.SortedMismatchRuntime,
     backup_prefix: str,
     execute: bool,
     report: dict[str, Any],
@@ -265,201 +263,11 @@ def _prepare_destination_conflicts(
             }
         )
         if execute:
-            _copy_object(destination_key, backup_key, root=root, runtime=runtime)
-            _verify_key_matches(existing, backup_key, root, runtime)
+            mismatch_s3.copy_object(destination_key, backup_key, root=root, runtime=runtime)
+            mismatch_s3.verify_key_matches(existing, backup_key, root, runtime)
             report["backups"][-1]["status"] = "backed_up"
         copy_repairs.append(item)
     return copy_repairs
-
-
-def _mismatched_after_sync(
-    planned_by_dest_key: dict[str, dict[str, Any]],
-    destination_prefixes: list[str],
-    *,
-    root: SortedMismatchS3Root,
-    runtime: _Runtime,
-) -> list[dict[str, Any]]:
-    repairs: list[dict[str, Any]] = []
-    destination_objects = _destination_objects(destination_prefixes, root, runtime)
-    for destination_key, item in planned_by_dest_key.items():
-        destination = destination_objects.get(destination_key)
-        if destination is None or not same_size(item["source"], destination):
-            repairs.append(item)
-    return repairs
-
-
-def _verify_all_destinations(
-    planned_by_dest_key: dict[str, dict[str, Any]],
-    destination_prefixes: list[str],
-    *,
-    root: SortedMismatchS3Root,
-    runtime: _Runtime,
-) -> None:
-    mismatched = _mismatched_after_sync(
-        planned_by_dest_key,
-        destination_prefixes,
-        root=root,
-        runtime=runtime,
-    )
-    if mismatched:
-        sample = [item["destination_key"] for item in mismatched[:5]]
-        raise RuntimeError(
-            f"destination verification failed for {len(mismatched)} keys: {sample}"
-        )
-
-
-def _verify_key_matches(
-    source: dict[str, Any],
-    destination_key: str,
-    root: SortedMismatchS3Root,
-    runtime: _Runtime,
-) -> None:
-    destination = _head_object(destination_key, root, runtime)
-    if not same_object(source, destination):
-        raise RuntimeError(f"copy verification failed for {destination_key}")
-
-
-def _sync_prefix(source_uri: str, destination_uri: str, runtime: _Runtime) -> None:
-    _run_aws(
-        runtime,
-        "s3",
-        "sync",
-        source_uri,
-        destination_uri,
-        "--only-show-errors",
-    )
-
-
-def _copy_object(
-    source_key: str,
-    destination_key: str,
-    *,
-    root: SortedMismatchS3Root,
-    runtime: _Runtime,
-) -> None:
-    _run_aws_json(
-        runtime,
-        "s3api",
-        "copy-object",
-        "--bucket",
-        root.bucket,
-        "--key",
-        destination_key,
-        "--copy-source",
-        quote(f"{root.bucket}/{source_key}", safe="/"),
-    )
-
-
-def _delete_keys(keys: list[str], *, root: SortedMismatchS3Root, runtime: _Runtime) -> int:
-    deleted = 0
-    for index in range(0, len(keys), 100):
-        batch = keys[index : index + 100]
-        payload = {"Objects": [{"Key": key} for key in batch], "Quiet": True}
-        result = _run_aws_json(
-            runtime,
-            "s3api",
-            "delete-objects",
-            "--bucket",
-            root.bucket,
-            "--delete",
-            json.dumps(payload),
-        )
-        errors = result.get("Errors") or []
-        if errors:
-            raise RuntimeError(f"delete-objects reported errors: {errors[:3]}")
-        deleted += len(batch)
-    return deleted
-
-
-def _list_objects(
-    prefix: str,
-    root: SortedMismatchS3Root,
-    runtime: _Runtime,
-) -> list[dict[str, Any]]:
-    objects: list[dict[str, Any]] = []
-    token: str | None = None
-    while True:
-        args = [
-            "s3api",
-            "list-objects-v2",
-            "--bucket",
-            root.bucket,
-            "--prefix",
-            prefix,
-        ]
-        if token:
-            args.extend(["--continuation-token", token])
-        payload = _run_aws_json(runtime, *args)
-        objects.extend(item for item in payload.get("Contents", []) if isinstance(item, dict))
-        if not payload.get("IsTruncated"):
-            return objects
-        token = payload.get("NextContinuationToken")
-        if not token:
-            return objects
-
-
-def _head_object(
-    key: str,
-    root: SortedMismatchS3Root,
-    runtime: _Runtime,
-) -> dict[str, Any]:
-    return _run_aws_json(
-        runtime,
-        "s3api",
-        "head-object",
-        "--bucket",
-        root.bucket,
-        "--key",
-        key,
-    )
-
-
-def _run_aws_json(runtime: _Runtime, *args: str) -> dict[str, Any]:
-    proc = _run_aws(runtime, *args)
-    payload = json.loads(proc.stdout or "{}")
-    if not isinstance(payload, dict):
-        raise RuntimeError("AWS CLI JSON output was not an object")
-    return payload
-
-
-def _run_aws(runtime: _Runtime, *args: str) -> subprocess.CompletedProcess[str]:
-    command = [runtime.aws]
-    if runtime.endpoint_url:
-        command.extend(["--endpoint-url", runtime.endpoint_url])
-    command.extend(["--cli-connect-timeout", "60", "--cli-read-timeout", "300"])
-    command.extend(args)
-    proc = subprocess.run(command, check=False, capture_output=True, text=True)
-    if proc.returncode != 0:
-        message = proc.stderr.strip() or proc.stdout.strip() or "unknown aws cli failure"
-        raise RuntimeError(f"aws {' '.join(args[:2])} failed: {message}")
-    return proc
-
-
-def _parse_s3_root(uri: str) -> SortedMismatchS3Root:
-    if not uri.startswith("s3://"):
-        raise ValueError(f"root_uri must be an S3 URI: {uri}")
-    bucket_and_prefix = uri.removeprefix("s3://")
-    bucket, _, prefix = bucket_and_prefix.partition("/")
-    if not bucket:
-        raise ValueError(f"root_uri is missing bucket: {uri}")
-    return SortedMismatchS3Root(bucket=bucket, prefix=prefix.strip("/"))
-
-
-def _backup_prefix(root: SortedMismatchS3Root, configured: str, timestamp: str) -> str:
-    if configured:
-        return configured.strip("/")
-    stamp = timestamp.replace("-", "").replace(":", "").replace("+00:00", "Z")
-    return (
-        f"{root.prefix.rsplit('/', 1)[0]}/_correction_backups/"
-        f"sorted-media-tag-mismatches-{stamp}"
-    )
-
-
-def _runtime(request: SortedMismatchCorrectionRequest) -> _Runtime:
-    return _Runtime(
-        aws=request.aws_cli or os.environ.get("MAP_AWS_CLI") or "aws",
-        endpoint_url=request.endpoint_url or os.environ.get("S3_ENDPOINT_URL") or None,
-    )
 
 
 def _deleted_count(report: dict[str, Any], action: str) -> int:

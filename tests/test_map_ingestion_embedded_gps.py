@@ -10,6 +10,8 @@ from map.ingestion.embedded_gps import (
     extract_local_embedded_gps_metadata_batch,
     extract_local_embedded_gps_points,
     extract_local_embedded_gps_points_batch,
+)
+from map.ingestion.embedded_gps_exiftool import (
     parse_exiftool_gps_metadata_csv,
     parse_exiftool_gps_output,
     parse_insta360_embedded_gps_text,

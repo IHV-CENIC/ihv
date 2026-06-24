@@ -7,7 +7,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from map.ingestion import sorted_mismatch_corrections as corrections
+from map.ingestion import sorted_mismatch_s3 as mismatch_s3
 from map.ingestion.sorted_mismatch_corrections import (
     SortedMismatchCorrectionRequest,
     apply_sorted_mismatch_corrections,
@@ -16,6 +16,54 @@ from map.ingestion.sorted_mismatch_plan import (
     SortedMismatchS3Root,
     build_sorted_mismatch_correction_plan,
 )
+
+
+def test_sorted_mismatch_s3_helpers_parse_root_and_page_objects(
+    monkeypatch: Any,
+) -> None:
+    """S3 helper ownership should preserve root parsing and paginated listing."""
+
+    root = mismatch_s3.parse_s3_root("s3://ihv-cenic/IHV_UPLOAD/_sorted_data/BLOCKS/")
+    runtime = mismatch_s3.SortedMismatchRuntime(
+        aws="aws",
+        endpoint_url="https://s3-west.nrp-nautilus.io",
+    )
+    calls: list[tuple[str, ...]] = []
+
+    def fake_run_aws_json(
+        seen_runtime: mismatch_s3.SortedMismatchRuntime,
+        *args: str,
+    ) -> dict[str, object]:
+        assert seen_runtime == runtime
+        calls.append(args)
+        if "--continuation-token" in args:
+            return {
+                "Contents": [{"Key": f"{root.prefix}/H5/file-b.JPG", "Size": 20}],
+                "IsTruncated": False,
+            }
+        return {
+            "Contents": [{"Key": f"{root.prefix}/H5/file-a.JPG", "Size": 10}],
+            "IsTruncated": True,
+            "NextContinuationToken": "token-2",
+        }
+
+    monkeypatch.setattr(mismatch_s3, "run_aws_json", fake_run_aws_json)
+
+    objects = mismatch_s3.list_objects(f"{root.prefix}/H5/", root, runtime)
+
+    assert root == SortedMismatchS3Root(
+        bucket="ihv-cenic",
+        prefix="IHV_UPLOAD/_sorted_data/BLOCKS",
+    )
+    assert [item["Key"] for item in objects] == [
+        f"{root.prefix}/H5/file-a.JPG",
+        f"{root.prefix}/H5/file-b.JPG",
+    ]
+    assert "--continuation-token" in calls[1]
+    assert mismatch_s3.backup_prefix(root, "", "2026-06-24T12:34:56Z") == (
+        "IHV_UPLOAD/_sorted_data/_correction_backups/"
+        "sorted-media-tag-mismatches-20260624T123456Z"
+    )
 
 
 def test_build_sorted_mismatch_correction_plan_maps_spatial_rows() -> None:
@@ -94,7 +142,7 @@ def test_apply_sorted_mismatch_corrections_plans_split_candidate(
             return source_objects
         return []
 
-    monkeypatch.setattr(corrections, "_list_objects", fake_list_objects)
+    monkeypatch.setattr(mismatch_s3, "list_objects", fake_list_objects)
     csv_path = tmp_path / "sorted-media-tag-mismatches.csv"
     output_path = tmp_path / "apply-report.json"
     _write_rows(
