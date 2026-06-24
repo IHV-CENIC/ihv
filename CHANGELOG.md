@@ -2,6 +2,27 @@
 
 ## 2026-06-24
 
+- Split local sorted-folder alignment tests by inventory, planning, and shell-rendering owners,
+  with shared import setup for copied-script helper modules.
+
+- Split local sorted-folder correction-report sync rows into a documented prefix-move helper
+  with direct coverage for skipped rows, no-op moves, and relative S3 prefix extraction.
+
+- Split local sorted-folder S3 list-page parsing into a documented helper with coverage for
+  folder markers, wrong-prefix objects, and hidden macOS files.
+
+- Split local sorted-folder S3 inventory command construction into a documented helper with
+  focused coverage for endpoint, profile, and pagination flags.
+
+- Consolidated the local sorted-folder alignment shell renderer into named script fragments and
+  a shared folder-structure snapshot writer.
+
+- Removed unused package-import fallbacks from the local sorted-folder alignment helper modules
+  and normalized their direct helper contracts.
+
+- Narrowed the local sorted-folder alignment CLI back to CLI-only imports, moved its tests onto
+  the inventory/planning/shell helper owners, and documented the planning helper contracts.
+
 - Split local sorted-folder alignment inventory loading into
   `storage/scripts/align_local_sorted_to_s3_inventory.py`, keeping S3/local scans and applied
   prefix-report parsing separate from move planning.

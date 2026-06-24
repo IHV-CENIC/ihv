@@ -23,38 +23,33 @@ if str(SCRIPT_DIR) not in sys.path:
 
 from align_local_sorted_to_s3_inventory import (  # noqa: E402
     DEFAULT_S3_ROOT,
-    ObjectEntry,
-    PrefixMove,
-    list_folder_structure_entries,
-    list_local_entries,
     list_s3_entries,
     load_local_entries,
     load_prefix_moves_from_report,
-    parse_folder_structure_line,
     parse_s3_uri,
     resolve_blocks_root,
-    s3_uri_to_relative_prefix,
-    should_ignore,
 )
 from align_local_sorted_to_s3_planning import (  # noqa: E402
-    MovePlan,
     action_counts,
     apply_plans,
-    choose_target,
-    common_suffix_score,
-    matching_prefix_move,
-    normalize_path,
-    normalize_segment,
     plan_local_alignment,
     plan_prefix_alignment,
     prune_empty_dirs,
-    target_path_plan,
     write_plan_csv,
 )
-from align_local_sorted_to_s3_shell import shell_quote, write_shell_script  # noqa: E402
+from align_local_sorted_to_s3_shell import write_shell_script  # noqa: E402
 
 
 def parse_args(argv: Sequence[str]) -> argparse.Namespace:
+    """Parse CLI options for local sorted-storage alignment.
+
+    Args:
+        argv: Command-line arguments without the executable name.
+
+    Returns:
+        Parsed alignment options.
+    """
+
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--local-root",
@@ -116,6 +111,16 @@ def parse_args(argv: Sequence[str]) -> argparse.Namespace:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+    """Run the local sorted-storage alignment planner and optional executor.
+
+    Args:
+        argv: Optional command-line arguments. When omitted, `sys.argv[1:]` is used.
+
+    Returns:
+        Process exit code. Returns `0` for a successful plan or execution and `2` when the
+        requested local root cannot be found.
+    """
+
     args = parse_args(argv or sys.argv[1:])
     local_root = resolve_blocks_root(Path(args.local_root).expanduser())
     if not local_root.is_dir():
@@ -177,39 +182,6 @@ def main(argv: Sequence[str] | None = None) -> int:
         prune_empty_dirs(local_root)
     print("OK: local sorted tree alignment complete")
     return 0
-
-
-__all__ = [
-    "DEFAULT_S3_ROOT",
-    "MovePlan",
-    "ObjectEntry",
-    "PrefixMove",
-    "action_counts",
-    "apply_plans",
-    "choose_target",
-    "common_suffix_score",
-    "list_folder_structure_entries",
-    "list_local_entries",
-    "list_s3_entries",
-    "load_local_entries",
-    "load_prefix_moves_from_report",
-    "matching_prefix_move",
-    "normalize_path",
-    "normalize_segment",
-    "parse_args",
-    "parse_folder_structure_line",
-    "parse_s3_uri",
-    "plan_local_alignment",
-    "plan_prefix_alignment",
-    "prune_empty_dirs",
-    "resolve_blocks_root",
-    "s3_uri_to_relative_prefix",
-    "shell_quote",
-    "should_ignore",
-    "target_path_plan",
-    "write_plan_csv",
-    "write_shell_script",
-]
 
 
 if __name__ == "__main__":

@@ -8,21 +8,25 @@ from pathlib import Path, PurePosixPath
 import shutil
 from typing import Iterable, Sequence
 
-try:
-    from align_local_sorted_to_s3_inventory import (
-        ObjectEntry,
-        PrefixMove,
-    )
-except ModuleNotFoundError:  # pragma: no cover - package import fallback
-    from storage.scripts.align_local_sorted_to_s3_inventory import (
-        ObjectEntry,
-        PrefixMove,
-    )
+from align_local_sorted_to_s3_inventory import (
+    ObjectEntry,
+    PrefixMove,
+)
 
 
 @dataclass(frozen=True)
 class MovePlan:
-    """One local move or skipped local file."""
+    """One planned action for a local sorted-media file.
+
+    Attributes:
+        action: Planned action name, such as `move`, `keep`, `duplicate`, `conflict`, or
+            `unmatched`.
+        source: Local source path for the current file.
+        destination: Local destination path when the action has a target.
+        reason: Human-readable explanation written to audit outputs.
+        s3_relative_path: Canonical S3-relative target path when the plan was matched to an
+            S3 inventory object.
+    """
 
     action: str
     source: Path
@@ -36,6 +40,17 @@ def plan_prefix_alignment(
     local_entries: Sequence[ObjectEntry],
     prefix_moves: Sequence[PrefixMove],
 ) -> list[MovePlan]:
+    """Plan local moves from applied S3 sorted-prefix corrections.
+
+    Args:
+        local_root: Local `BLOCKS` folder used to resolve source and destination paths.
+        local_entries: Local file entries relative to `local_root`.
+        prefix_moves: Applied sorted-prefix moves loaded from a correction report.
+
+    Returns:
+        Move plans for local files whose relative paths still live under a moved source prefix.
+    """
+
     ordered_moves = sorted(
         prefix_moves,
         key=lambda item: len(PurePosixPath(item.source_prefix).parts),
@@ -68,6 +83,16 @@ def matching_prefix_move(
     relative_path: str,
     prefix_moves: Sequence[PrefixMove],
 ) -> PrefixMove | None:
+    """Return the deepest matching prefix move for a relative local path.
+
+    Args:
+        relative_path: Local file path relative to the sorted `BLOCKS` root.
+        prefix_moves: Prefix moves ordered from most specific to least specific.
+
+    Returns:
+        The first source prefix that contains `relative_path`, or `None` when no move applies.
+    """
+
     for prefix_move in prefix_moves:
         source = prefix_move.source_prefix
         if relative_path == source or relative_path.startswith(source + "/"):
@@ -80,6 +105,18 @@ def plan_local_alignment(
     local_entries: Sequence[ObjectEntry],
     s3_entries: Sequence[ObjectEntry],
 ) -> list[MovePlan]:
+    """Plan local moves by comparing the local tree with the canonical S3 inventory.
+
+    Args:
+        local_root: Local `BLOCKS` folder used to resolve source and destination paths.
+        local_entries: Local files relative to `local_root`.
+        s3_entries: Canonical S3 objects relative to the sorted S3 root.
+
+    Returns:
+        One plan per local entry describing whether to keep, move, delete as a duplicate, or
+        leave unmatched for manual review.
+    """
+
     exact_s3 = {normalize_path(entry.relative_path): entry for entry in s3_entries}
     by_name_size: dict[tuple[str, int], list[ObjectEntry]] = {}
     by_name: dict[str, list[ObjectEntry]] = {}
@@ -131,6 +168,19 @@ def target_path_plan(
     target: ObjectEntry,
     reason: str,
 ) -> MovePlan:
+    """Build a move/keep/conflict plan for one matched target object.
+
+    Args:
+        local_root: Local `BLOCKS` folder for resolving the target path.
+        source: Current local source path.
+        source_size: Current local file size in bytes.
+        target: Matched S3 object that provides the canonical relative destination.
+        reason: Human-readable reason attached to a move plan.
+
+    Returns:
+        A `MovePlan` describing the next action for the local source file.
+    """
+
     destination = local_root / target.relative_path
     if str(source) == str(destination):
         return MovePlan(
@@ -173,6 +223,17 @@ def choose_target(
     by_name_size: dict[tuple[str, int], list[ObjectEntry]],
     by_name: dict[str, list[ObjectEntry]],
 ) -> ObjectEntry | None:
+    """Choose the best S3 destination candidate for one local file entry.
+
+    Args:
+        local: Local file entry to match.
+        by_name_size: S3 candidates indexed by filename and size.
+        by_name: S3 candidates indexed by filename only.
+
+    Returns:
+        The unique best candidate, or `None` when candidates are missing or ambiguous.
+    """
+
     candidates = by_name_size.get((local.name, local.size), [])
     if len(candidates) == 1:
         return candidates[0]
@@ -196,17 +257,42 @@ def choose_target(
 
 
 def normalize_path(path: str) -> str:
+    """Return a case-normalized POSIX path for stable local/S3 comparison.
+
+    Args:
+        path: Relative POSIX path to normalize.
+
+    Returns:
+        A normalized path suitable for exact-match lookup.
+    """
+
     return "/".join(normalize_segment(part) for part in PurePosixPath(path).parts)
 
 
 def normalize_segment(value: str) -> str:
-    lowered = value.casefold()
-    if lowered in {"m3m", "mini", "i360"}:
-        return lowered
-    return lowered
+    """Normalize one path segment for sorted-media matching.
+
+    Args:
+        value: One POSIX path segment.
+
+    Returns:
+        A case-folded segment. Known media-type folders intentionally normalize to lowercase.
+    """
+
+    return value.casefold()
 
 
 def common_suffix_score(left: str, right: str) -> int:
+    """Count matching normalized path segments from the right-hand side.
+
+    Args:
+        left: First relative POSIX path.
+        right: Second relative POSIX path.
+
+    Returns:
+        Number of trailing path segments that match after normalization.
+    """
+
     left_parts = [normalize_segment(part) for part in PurePosixPath(left).parts]
     right_parts = [normalize_segment(part) for part in PurePosixPath(right).parts]
     score = 0
@@ -222,6 +308,13 @@ def common_suffix_score(left: str, right: str) -> int:
 
 
 def write_plan_csv(path: Path, plans: Sequence[MovePlan]) -> None:
+    """Write alignment plans to a CSV audit file.
+
+    Args:
+        path: Destination CSV path.
+        plans: Alignment plans to serialize.
+    """
+
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", encoding="utf-8", newline="") as handle:
         writer = csv.DictWriter(
@@ -242,6 +335,15 @@ def write_plan_csv(path: Path, plans: Sequence[MovePlan]) -> None:
 
 
 def action_counts(plans: Iterable[MovePlan]) -> dict[str, int]:
+    """Count planned actions by action name.
+
+    Args:
+        plans: Alignment plans to summarize.
+
+    Returns:
+        Counts keyed by `MovePlan.action`.
+    """
+
     counts: dict[str, int] = {}
     for plan in plans:
         counts[plan.action] = counts.get(plan.action, 0) + 1
@@ -249,6 +351,14 @@ def action_counts(plans: Iterable[MovePlan]) -> dict[str, int]:
 
 
 def apply_plans(plans: Sequence[MovePlan], *, remove_duplicates: bool) -> None:
+    """Apply move plans to the local filesystem.
+
+    Args:
+        plans: Alignment plans to execute.
+        remove_duplicates: Whether duplicate sources with existing same-sized destinations
+            should be deleted.
+    """
+
     for plan in plans:
         if plan.action == "move" and plan.destination is not None:
             move_file(plan.source, plan.destination)
@@ -257,6 +367,16 @@ def apply_plans(plans: Sequence[MovePlan], *, remove_duplicates: bool) -> None:
 
 
 def move_file(source: Path, destination: Path) -> None:
+    """Move one local source file to its destination, handling case-only renames.
+
+    Args:
+        source: Existing local file path.
+        destination: Target local file path.
+
+    Raises:
+        FileExistsError: If the temporary path for a case-only rename already exists.
+    """
+
     destination.parent.mkdir(parents=True, exist_ok=True)
     if destination.exists() and same_existing_file(source, destination):
         temporary = source.with_name(source.name + ".ihv-align-tmp")
@@ -269,6 +389,16 @@ def move_file(source: Path, destination: Path) -> None:
 
 
 def same_existing_file(left: Path, right: Path) -> bool:
+    """Return whether two paths refer to the same existing filesystem entry.
+
+    Args:
+        left: First path to compare.
+        right: Second path to compare.
+
+    Returns:
+        `True` when both paths exist and resolve to the same file; otherwise `False`.
+    """
+
     try:
         return left.exists() and right.exists() and left.samefile(right)
     except OSError:
@@ -276,6 +406,12 @@ def same_existing_file(left: Path, right: Path) -> bool:
 
 
 def prune_empty_dirs(root: Path) -> None:
+    """Remove empty directories below a local root.
+
+    Args:
+        root: Directory tree to prune after alignment moves.
+    """
+
     for path in sorted((item for item in root.rglob("*") if item.is_dir()), reverse=True):
         try:
             path.rmdir()

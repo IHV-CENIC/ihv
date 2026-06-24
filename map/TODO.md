@@ -6,150 +6,10 @@ infrastructure available.
 
 ## Priority Task
 
-- [x] simplify/docs: split local sorted alignment inventory loading out of planning
-  - June 24, 2026: moved S3 inventory listing, local folder scans, folder-structure parsing,
-    S3 URI parsing, and applied prefix-report loading into
-    `align_local_sorted_to_s3_inventory`, reducing `align_local_sorted_to_s3_planning` from
-    482 to 283 lines and keeping the CLI facade exports intact.
-
-- [x] simplify/docs: split sorted metadata cache tests out of GPS extraction suite
-  - June 24, 2026: moved sorted set-report cache path, embedded GPS cache reuse, and
-    per-set partial report cache reuse coverage into `test_map_ingestion_sorted_metadata_cache`,
-    leaving `test_map_ingestion_sorted_metadata_gps` focused on embedded GPS extraction,
-    sidecar short-circuiting, batched loading, and M3M band reuse.
-
-- [x] simplify/docs: split embedded GPS parser and S3 loader tests out of the local extraction suite
-  - June 24, 2026: moved ExifTool parser coverage into
-    `test_map_ingestion_embedded_gps_exiftool` and S3 download/range-read coverage into
-    `test_map_ingestion_embedded_gps_s3`, leaving the original embedded GPS test module
-    focused on local extraction behavior and reducing it from 498 to 258 lines.
-
-- [x] simplify/docs: split review-action alignment artifact tests out of the broad workflow suite
-  - June 24, 2026: moved review-action local alignment script/import and sequential artifact
-    coverage into `test_map_ingestion_review_action_alignment`, and moved shared workflow
-    fixture setup into `map_ingestion_review_action_support`, bringing the broad review-actions
-    test suite below 500 lines.
-
-- [x] simplify/docs: split local sorted alignment script planning helpers out of the CLI
-  - June 24, 2026: moved local sorted alignment planning, S3/local inventory parsing,
-    plan CSV writing, apply/prune helpers, and generated shell rendering into sibling helper
-    modules, leaving `align_local_sorted_to_s3.py` as the CLI wrapper and preserving the
-    existing helper import surface used by tests.
-
-- [x] simplify/docs: split sorted metadata GPS/cache and mismatch tests out of report builder suite
-  - June 24, 2026: moved sorted metadata embedded-GPS extraction/cache coverage into
-    `test_map_ingestion_sorted_metadata_gps` and validation/mismatch artifact coverage into
-    `test_map_ingestion_sorted_metadata_mismatches`, leaving the main sorted metadata test file
-    focused on sidecar linking, extractor outputs, CLI output, and preview rendering.
-
-- [x] simplify/docs: split Dagster run-config tests out of the optional entrypoint suite
-  - June 24, 2026: moved Dagster report/artifact defaults, sorted and unsorted fan-out
-    settings, bad-node recovery, validation-report defaults, and cluster-smoke run-config
-    coverage into `test_map_ingestion_dagster_run_config`, bringing the broad optional
-    Dagster entrypoint suite below 500 lines.
-
-- [x] simplify/docs: split sorted metadata merge tests out of the report builder suite
-  - June 24, 2026: moved sorted metadata per-set split/merge, recursive child-prefix merge,
-    overlapping partial de-duplication, and payload summary coverage into
-    `test_map_ingestion_sorted_metadata_report_payload`, leaving the main sorted metadata test
-    file focused on report construction, extraction evidence, caches, CLI output, and preview
-    rendering.
-
-- [x] simplify/docs: split sorted metadata merge and payload aggregation out of report assembly
-  - June 24, 2026: moved sorted metadata partial-report merge de-duplication,
-    set-validation aggregation, report envelope construction, and top-level summary counts into
-    `sorted_metadata_report_payload`, bringing `metadata_report` down to sorted S3 listing,
-    per-set report construction, cache use, and JSON writing.
-
-- [x] simplify/docs: split sorted mismatch S3 execution helpers out of correction orchestration
-  - June 24, 2026: moved sorted mismatch AWS CLI runtime setup, S3 root parsing, backup prefix
-    generation, destination listing, copy/sync/delete, and verification helpers into
-    `sorted_mismatch_s3`, bringing `sorted_mismatch_corrections` down to correction workflow
-    orchestration, report assembly, and conflict bookkeeping.
-
-- [x] simplify/docs: split ExifTool parsing out of embedded GPS extraction
-  - June 24, 2026: moved ExifTool latitude/longitude CSV parsing, GPS metadata CSV parsing,
-    and expanded Insta360 telemetry parsing into `embedded_gps_exiftool`, bringing
-    `embedded_gps` down to local extraction orchestration, payload normalization, media
-    support checks, and embedded GPS summary serialization.
-
-- [x] simplify/docs: split unsorted embedded GPS ownership out of unsorted intake metadata
-  - June 24, 2026: moved set-level GPS/altitude aggregation into `gps_metadata_summary` and
-    unsorted embedded GPS attachment/cache handling into `unsorted_embedded_gps`, bringing
-    `unsorted_intake_metadata` below 500 lines and leaving it focused on file records, sidecar
-    parsing, classification, and unsorted file role/media-kind mapping.
-
-- [x] simplify/docs: split sorted split-candidate action planning out of mismatch artifacts
-  - June 24, 2026: moved split-candidate action-plan construction, section-index media
-    assignment, sidecar-to-media pairing, and shared-media handling into
-    `sorted_split_candidate_plan`, bringing `sorted_media_tag_mismatches` below 500 lines and
-    leaving it focused on flattened mismatch rows plus JSON/CSV/Markdown artifact output.
-
-- [x] simplify/docs: split I360 adjacent-segment catalog grouping out of unsorted set assembly
-  - June 24, 2026: moved catalog-only adjacent I360 segment detection, clustering,
-    handoff-distance checks, and group payload construction into `unsorted_i360_segments`,
-    bringing `unsorted_intake_sets` below 500 lines and leaving set assembly focused on file
-    metadata, classification, spatial assignment, and sorting candidates.
-
-- [x] simplify/docs: split sorted mismatch correction planning out of S3 execution
-  - June 24, 2026: moved approved mismatch CSV row planning, split-candidate plan parsing,
-    object destination planning, and same-object comparison helpers into
-    `sorted_mismatch_plan`, bringing `sorted_mismatch_corrections` below 500 lines and
-    leaving it focused on S3 execution, verification, and report writing.
-
-- [x] simplify/docs: split S3 embedded GPS media loading out of local ExifTool parsing
-  - June 24, 2026: moved S3 range/full object download orchestration into
-    `embedded_gps_s3`, removed an unused private GPS CSV parser wrapper, and brought
-    `embedded_gps` below 500 lines so it owns local ExifTool parsing and GPS metadata
-    normalization only.
-
-- [x] simplify/docs: split unsorted per-set report cache ownership out of unsorted intake
-  - June 24, 2026: moved unsorted per-set report cache schema, path hashing, reads, and
-    writes into `unsorted_set_report_cache`, bringing `unsorted_intake` below 500 lines and
-    leaving it focused on S3 listing, set construction, merge, and report orchestration.
-
-- [x] simplify/docs: split sorted set metadata extraction out of metadata report
-  - June 24, 2026: moved sorted set-level evidence extraction, embedded GPS gating,
-    coordinate summaries, GPS evidence file rows, and spatial assignment into
-    `sorted_set_metadata`, bringing `metadata_report` below 500 lines and leaving it focused
-    on listing, merge, report payload, and summary orchestration.
-
-- [x] simplify/docs: split sorted file-record construction and S3 text loading out of
-      metadata report
-  - June 24, 2026: moved sorted file-record construction into `sorted_file_records` and the
-    shared AWS CLI-backed sidecar text loader into `s3_text_objects`, so sorted and unsorted
-    intake no longer import S3 text loading through `metadata_report`.
-
-- [x] simplify/docs: split sorted per-set report cache ownership out of metadata report
-  - June 24, 2026: moved sorted per-set report cache reads, writes, path hashing, and
-    signature payload construction into `sorted_set_report_cache`, so `metadata_report`
-    delegates cache identity to the cache owner instead of carrying report-cache internals.
-
-- [x] simplify/docs: split sorted embedded GPS extraction helpers out of metadata report
-      assembly
-  - June 24, 2026: moved sorted embedded-GPS extraction, cache-key generation, default
-    loaders, and M3M multispectral reuse into `sorted_embedded_gps`, leaving
-    `metadata_report` focused on sorted file records, set evidence, and validation assembly.
-
-- [x] simplify/docs: centralize Dagster per-set partial artifact key/path helpers for sorted
-      and unsorted fan-out jobs
-  - June 24, 2026: moved the duplicated dynamic mapping-key and per-set partial-report path
-    construction from the sorted and unsorted parallel Dagster jobs into shared
-    `dagster_report_writers` helpers, with focused regression coverage for local and S3
-    partial artifact paths.
-
-- [x] sorting: most m3m/mini sets will have at least 1 image from takeoff and landing that
-      should be ignored for block assignment; these locations are often near H4/H2 or I; we
-      should ignore images with I, H2, or H4 coords in calculations if they account for <1% of
-      the set to avoid accidentally classifying sets as 'mixed'
-  - June 22, 2026: spatial assignment now excludes `I`, `H2`, and `H4` block hits from the
-    block decision when their combined count is strictly below 1% of valid GPS points, while
-    preserving those counts in `ignored_block_counts` for report review.
-
 - [x] Move intermediate artifacts/partials to S3 Use S3/object storage for per-set partial
-      reports, set caches, and ideally Dagster step outputs. Keep final operator reports on
-      the PVC/WebDAV path and publish finished copies to S3. This preserves multi-node fan-out
-      and should reduce CephFS small-file latency.
+      reports, set caches, and ideally Dagster step outputs. Keep final operator reports on the
+      PVC/WebDAV path and publish finished copies to S3. This preserves multi-node fan-out and
+      should reduce CephFS small-file latency.
   - June 23, 2026: benchmarked `map-dagster-data-v5` PVC vs S3 from the same Dagster image and
     node. Writing 1,000 small JSON files took 140.816s on PVC vs 34.423s on S3, while three 250
     MiB JSON writes were comparable at 7.373s on PVC vs 6.855s on S3. Dagster unsorted and
@@ -167,20 +27,20 @@ infrastructure available.
     step-output backend.
 
 - [x] refine the sorting logic to distinguish between truly mixed sets and folders that have
-  sections of different sets; it's not uncommon for the drone to break a route into multiple
-  folders due to battery changes, and we want to group those together as one set if they are
-  from the same source, flight and block; we can use timestamps, capture geometry, and other
-  metadata to identify these cases and avoid misclassifying them as mixed sets; this will help
-  us keep the sorted structure clean and accurate; e.g. if there are two subfolders with
-  adjacent timestamps and there are captures from the same block in both (that don't overlap
-  more than ~25% of the same block and have otherwise similar capture geometry like alt, image
-  vs video, gimbal angle, etc.), we should consider them as one set and mark them as 'split'
-  candidates - sorting flow should duplicate the folder in each detected block with duplicated
-  sidecar files, and split the images/videos into the appropriate block folders (if there is an
-  interstitial image from the start/endpoint circa blocks I or H2/H4, also duplicate that and
-  include in both sets); don't limit this to 2 folders, one route may span multiple folders but
-  would be contiguous in time and space; in the review table, keep a line for the original
-  subfolder 'set'
+      sections of different sets; it's not uncommon for the drone to break a route into
+      multiple folders due to battery changes, and we want to group those together as one set
+      if they are from the same source, flight and block; we can use timestamps, capture
+      geometry, and other metadata to identify these cases and avoid misclassifying them as
+      mixed sets; this will help us keep the sorted structure clean and accurate; e.g. if there
+      are two subfolders with adjacent timestamps and there are captures from the same block in
+      both (that don't overlap more than ~25% of the same block and have otherwise similar
+      capture geometry like alt, image vs video, gimbal angle, etc.), we should consider them
+      as one set and mark them as 'split' candidates - sorting flow should duplicate the folder
+      in each detected block with duplicated sidecar files, and split the images/videos into
+      the appropriate block folders (if there is an interstitial image from the start/endpoint
+      circa blocks I or H2/H4, also duplicate that and include in both sets); don't limit this
+      to 2 folders, one route may span multiple folders but would be contiguous in time and
+      space; in the review table, keep a line for the original subfolder 'set'
   - June 23, 2026: added a report-level split-candidate detector for sorted metadata reports.
     It prefers ordered sidecar GPS samples, falls back to embedded GPS, maps points to block
     sections, accepts candidates when revisited block evidence stays at or below the 25%
@@ -342,13 +202,13 @@ infrastructure available.
         only recording planned extractor requirements.
     - June 24, 2026: added `boto3` to the Dagster ingestion image and configured the live
       `map-dagster-webserver`, `map-dagster-daemon`, and run launcher to use
-      `ihv-map-dagster:20260624-boto3-review-actions` with
-      `MAP_REVIEW_ACTION_S3_RUNTIME=boto3` and `MAP_REVIEW_ACTION_COPY_WORKERS=32`. Run
-      `ec30e6f1-a029-479f-8915-82303396eb34` completed the accepted unsorted review-decision
-      apply with 28,238 executed copy/tag operations and zero failures. Generated local
-      storage alignment artifacts now use sequential filenames so each run preserves its
-      storage-machine move script, log missing local sources as conflicts, and capture
-      before/after `folder_structure` snapshots for audit.
+      `ihv-map-dagster:20260624-boto3-review-actions` with `MAP_REVIEW_ACTION_S3_RUNTIME=boto3`
+      and `MAP_REVIEW_ACTION_COPY_WORKERS=32`. Run `ec30e6f1-a029-479f-8915-82303396eb34`
+      completed the accepted unsorted review-decision apply with 28,238 executed copy/tag
+      operations and zero failures. Generated local storage alignment artifacts now use
+      sequential filenames so each run preserves its storage-machine move script, log missing
+      local sources as conflicts, and capture before/after `folder_structure` snapshots for
+      audit.
   - [x] fix or replace the temporary build-context upload path so packaged map Dagster images
         can be built reliably when `upload-buildctx` lands on a node that cannot start its
         ConfigMap-backed upload container.
@@ -668,9 +528,9 @@ infrastructure available.
       sensor references.
 - [x] Verify newly captured data can be discovered before the frontend is complete.
   - June 23, 2026: refreshed live Dagster ConfigMaps, restarted the webserver and daemon, and
-    reran `operator_review_table_job` as run `8c3d4770-42c0-46ea-8c23-9fa7cc9ec019`. The
-    latest unsorted report produced 216 set rows, including 17 ready rows, 199 review rows,
-    106 rows with GPS/altitude metadata, and the revised `average_altitude_m` column.
+    reran `operator_review_table_job` as run `8c3d4770-42c0-46ea-8c23-9fa7cc9ec019`. The latest
+    unsorted report produced 216 set rows, including 17 ready rows, 199 review rows, 106 rows
+    with GPS/altitude metadata, and the revised `average_altitude_m` column.
 
 ## Phase 3: Raster Imagery Pipeline
 
