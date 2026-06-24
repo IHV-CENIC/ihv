@@ -12,6 +12,7 @@ from map.ingestion.dagster_asset_payloads import (
     sorted_metadata_report_output,
     unsorted_intake_report_output,
 )
+from map.ingestion import dagster_report_writers
 from map.ingestion.dagster_config import (
     DEFAULT_DAGSTER_S3_ARTIFACT_ROOT,
     SORTED_MEDIA_REGISTRATION_DEFAULTS,
@@ -190,6 +191,7 @@ def test_unsorted_review_table_run_config_is_zero_config_ready() -> None:
     assert intake["output_path"].endswith("unsorted-media-intake-full.json")
     review = dagster_op_config(run_config, "unsorted_intake_merge_sets")
     assert review["output_base_path"].endswith("unsorted-media-review-table")
+    assert review["final_report_root"] == f"{DEFAULT_DAGSTER_S3_ARTIFACT_ROOT}/reports"
 
 
 def test_unsorted_review_asset_defaults_parse_gps_evidence() -> None:
@@ -233,6 +235,7 @@ def test_sorted_metadata_run_config_parses_gps_evidence_without_extractors() -> 
     assert config["embedded_gps_cache_root"].endswith("/cache/embedded-gps")
     assert config["set_report_cache_root"].endswith("/cache/sorted-set-reports")
     assert config["partial_output_root"].endswith("sorted-media-metadata-set-parts")
+    assert config["final_report_root"] == f"{DEFAULT_DAGSTER_S3_ARTIFACT_ROOT}/reports"
     assert config["record_extractor_outputs"] is False
     assert config["extractor_local_root"] == ""
     assert config["max_extractor_output_bytes"] == 64_000
@@ -262,6 +265,47 @@ def test_sorted_metadata_run_config_fans_out_set_extraction() -> None:
         assert config["max_embedded_gps_sets"] == 0
         assert config["embedded_gps_sample_every"] == 1
         assert config["partial_output_root"].endswith("sorted-media-metadata-set-parts")
+        assert config["final_report_root"].endswith("/reports")
+
+
+def test_publish_local_artifacts_to_s3_copies_finished_reports(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Final local reports should be uploaded to the configured S3 reports root."""
+
+    report = tmp_path / "unsorted-media-review-table.csv"
+    report.write_text("set_id\nexample\n", encoding="utf-8")
+    calls: list[list[str]] = []
+
+    monkeypatch.setenv("MAP_AWS_CLI", "aws")
+    monkeypatch.setattr(
+        dagster_report_writers,
+        "_run_aws",
+        lambda command, **_kwargs: calls.append(command),
+    )
+
+    published = dagster_report_writers.publish_local_artifacts_to_s3(
+        {"review_csv": report},
+        "s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports",
+    )
+
+    assert published == {
+        "review_csv": (
+            "s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/"
+            "unsorted-media-review-table.csv"
+        )
+    }
+    assert calls == [
+        [
+            "aws",
+            "s3",
+            "cp",
+            str(report),
+            published["review_csv"],
+            "--only-show-errors",
+        ]
+    ]
 
 
 def test_sorted_metadata_step_pods_can_recover_from_bad_nodes(
@@ -524,11 +568,18 @@ def test_dagster_runtime_image_includes_ps_and_sorted_set_pod_cap() -> None:
     launcher_config = instance_config["run_launcher"]["config"]
 
     assert "procps" in dockerfile
+    assert "boto3>=1.34.0" in dockerfile
+    assert "import boto3" in dockerfile
     assert "ps -o pid= -p 1" in dockerfile
     assert manifest.count("command -v ps >/dev/null") == 2
-    assert manifest.count("20260622-sorted-set-pods-ps") == 3
+    assert manifest.count("20260624-boto3-review-actions") == 3
+    assert manifest.count("MAP_REVIEW_ACTION_COPY_WORKERS") == 3
+    assert manifest.count("MAP_REVIEW_ACTION_S3_RUNTIME") == 3
+    assert manifest.count("import boto3") == 2
     assert manifest.count("MAP_SORTED_MEDIA_STEP_AVOID_NODES") == 3
     assert manifest.count("MAP_SORTED_MEDIA_STEP_POD_ACTIVE_DEADLINE_SECONDS") == 3
+    assert "MAP_REVIEW_ACTION_COPY_WORKERS=32" in launcher_config["env_vars"]
+    assert "MAP_REVIEW_ACTION_S3_RUNTIME=boto3" in launcher_config["env_vars"]
     assert "MAP_SORTED_MEDIA_SET_POD_CONCURRENCY=12" in launcher_config["env_vars"]
     assert "MAP_SORTED_MEDIA_STEP_BACKOFF_LIMIT=2" in launcher_config["env_vars"]
     assert (
@@ -537,7 +588,7 @@ def test_dagster_runtime_image_includes_ps_and_sorted_set_pod_cap() -> None:
         in launcher_config["env_vars"]
     )
     assert (
-        "MAP_SORTED_MEDIA_STEP_POD_ACTIVE_DEADLINE_SECONDS=2400"
+        "MAP_SORTED_MEDIA_STEP_POD_ACTIVE_DEADLINE_SECONDS=3600"
         in launcher_config["env_vars"]
     )
 

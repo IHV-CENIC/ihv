@@ -98,12 +98,14 @@ def write_unsorted_review_table_artifacts(
     csv_path = base_path.with_suffix(".csv")
     review_csv_path = base_path.with_name(f"{base_path.name}-decisions").with_suffix(".csv")
     json_path = base_path.with_suffix(".json")
+    existing_decisions = _existing_decisions(review_csv_path)
+    table = _without_ignored_rows(table, existing_decisions)
     markdown_path.parent.mkdir(parents=True, exist_ok=True)
     markdown_path.write_text(render_review_table_markdown(table), encoding="utf-8")
     _write_csv(csv_path, table["rows"], REVIEW_TABLE_COLUMNS)
     _write_csv(
         review_csv_path,
-        _review_sheet_rows(table["rows"], _existing_decisions(review_csv_path)),
+        _review_sheet_rows(table["rows"], existing_decisions),
         REVIEW_SHEET_COLUMNS,
     )
     write_json(json_path, table, create_parents=True, sort_keys=True)
@@ -145,10 +147,14 @@ def render_review_table_markdown(
         f"- Ready: {int(summary.get('ready_row_count', 0)):,}",
         "",
         (
-            "| Priority | Set | Asset class | Status | Categories | Block | Suggested | GPS | "
+            "| Priority | Set | Source | Type | 1st timestamp | Last timestamp | "
+            "Asset class | Status | Categories | Block | Suggested | GPS | "
             "Avg alt (m) | Geometry | Destination | Reasons |"
         ),
-        "| --- | --- | --- | --- | --- | --- | --- | ---: | ---: | --- | --- | --- |",
+        (
+            "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | "
+            "---: | ---: | --- | --- | --- |"
+        ),
     ]
     for item in visible_rows:
         lines.append(
@@ -157,6 +163,10 @@ def render_review_table_markdown(
                 [
                     markdown_table_cell(item["priority"]),
                     markdown_table_cell(item["relative_set_path"]),
+                    markdown_table_cell(item["source"]),
+                    markdown_table_cell(item["type"]),
+                    markdown_table_cell(item["first_timestamp"]),
+                    markdown_table_cell(item["last_timestamp"]),
                     markdown_table_cell(item["asset_class"]),
                     markdown_table_cell(item["sorting_status"]),
                     markdown_table_cell(item["review_categories"]),
@@ -205,8 +215,9 @@ def _existing_decisions(path: Path) -> dict[str, dict[str, str]]:
         path: Decision CSV path derived from the review-table base path.
 
     Returns:
-        A mapping keyed by set id containing only the editable decision
-        columns.  Missing files return an empty mapping.
+        A mapping keyed by exact set id plus relative path when available, or
+        by set id for older review sheets. Missing files return an empty
+        mapping.
 
     Raises:
         OSError: If an existing decision CSV cannot be read.
@@ -215,13 +226,14 @@ def _existing_decisions(path: Path) -> dict[str, dict[str, str]]:
     if not path.exists():
         return {}
     with path.open(encoding="utf-8", newline="") as handle:
-        return {
-            str(row.get("set_id") or ""): {
-                column: str(row.get(column) or "") for column in REVIEW_DECISION_COLUMNS
-            }
-            for row in csv.DictReader(handle)
-            if str(row.get("set_id") or "")
-        }
+        decisions: dict[str, dict[str, str]] = {}
+        for row in csv.DictReader(handle):
+            set_id = str(row.get("set_id") or "")
+            if not set_id:
+                continue
+            item = {column: str(row.get(column) or "") for column in REVIEW_SHEET_COLUMNS}
+            decisions[_decision_key(item)] = item
+        return decisions
 
 
 def _review_sheet_rows(
@@ -240,13 +252,64 @@ def _review_sheet_rows(
     """
 
     review_rows = []
+    seen_keys: set[str] = set()
     for item in rows:
         set_id = str(item.get("set_id") or "")
-        decisions = existing.get(set_id) or {}
+        exact_key = _decision_key(item)
+        decisions = existing.get(exact_key) or existing.get(set_id) or {}
+        seen_keys.update({exact_key, set_id})
         review_rows.append(
             {
                 **{column: decisions.get(column, "") for column in REVIEW_DECISION_COLUMNS},
                 **dict(item),
             }
         )
+    for key, item in existing.items():
+        if key in seen_keys or _review_action(item) != "ignore":
+            continue
+        review_rows.append({column: item.get(column, "") for column in REVIEW_SHEET_COLUMNS})
     return review_rows
+
+
+def _without_ignored_rows(
+    table: Mapping[str, Any],
+    existing: Mapping[str, Mapping[str, str]],
+) -> dict[str, Any]:
+    """Return a review table with exact ignored paths removed."""
+
+    rows = [
+        item
+        for item in table.get("rows", [])
+        if not _is_ignored_review_row(item, existing)
+    ]
+    updated = dict(table)
+    updated["rows"] = rows
+    updated["summary"] = summarize_review_rows(rows)
+    return updated
+
+
+def _is_ignored_review_row(
+    item: Mapping[str, Any],
+    existing: Mapping[str, Mapping[str, str]],
+) -> bool:
+    """Return whether a fresh review row matches an existing ignore decision."""
+
+    exact = existing.get(_decision_key(item))
+    if exact is not None:
+        return _review_action(exact) == "ignore"
+    fallback = existing.get(str(item.get("set_id") or ""))
+    return bool(fallback and _review_action(fallback) == "ignore")
+
+
+def _decision_key(item: Mapping[str, Any]) -> str:
+    """Return the stable decision key for a set row."""
+
+    set_id = str(item.get("set_id") or "")
+    relative_set_path = str(item.get("relative_set_path") or "")
+    return f"{set_id}\0{relative_set_path}" if relative_set_path else set_id
+
+
+def _review_action(item: Mapping[str, str]) -> str:
+    """Return a normalized editable review action value."""
+
+    return str(item.get("review_action") or "").strip().lower()

@@ -68,6 +68,41 @@ def read_json_reports(locations: list[str]) -> list[dict[str, Any]]:
     return [read_json_report(location) for location in locations]
 
 
+def publish_local_artifacts_to_s3(
+    artifacts: Mapping[str, ArtifactLocation],
+    destination_root: str | Path | None,
+) -> dict[str, str]:
+    """Copy local final artifacts into one S3 root and return uploaded URIs."""
+
+    root = str(destination_root or "").rstrip("/")
+    if not root:
+        return {}
+    if not is_s3_uri(root):
+        raise ValueError(f"final report root must be an S3 URI: {root}")
+    published: dict[str, str] = {}
+    for name, artifact in artifacts.items():
+        location = str(artifact)
+        if not location:
+            continue
+        if is_s3_uri(location):
+            published[name] = location
+            continue
+        source = Path(location)
+        destination = str(join_artifact_uri(root, source.name))
+        _run_aws(
+            [
+                *_aws_cli_base(_s3_endpoint_url()),
+                "s3",
+                "cp",
+                str(source),
+                destination,
+                "--only-show-errors",
+            ]
+        )
+        published[name] = destination
+    return published
+
+
 def join_artifact_uri(root: str | Path, *parts: str) -> ArtifactLocation:
     """Join path parts under a local root or S3 URI root."""
 

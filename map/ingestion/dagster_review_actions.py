@@ -9,8 +9,10 @@ Dagster runtime.
 
 from __future__ import annotations
 
+import os
 from typing import Any
 
+from map.ingestion.dagster_report_writers import publish_local_artifacts_to_s3
 from map.ingestion.review_actions import write_review_action_workflow
 
 try:
@@ -24,6 +26,7 @@ except ImportError:  # pragma: no cover - Dagster remains optional for local tes
 
 
 if asset is not None:
+    from map.ingestion.dagster_config import dagster_artifact_root_default
     from map.ingestion.dagster_review_action_config import (
         OPERATOR_REVIEW_ACTIONS_CONFIG_SCHEMA,
         review_action_workflow_request_from_config,
@@ -59,22 +62,45 @@ if asset is not None:
         result = write_review_action_workflow(
             review_action_workflow_request_from_config(config)
         )
+        published_artifacts = publish_local_artifacts_to_s3(
+            {
+                "sorting_approval_manifest": result["approval_output"],
+                "sorting_rollback_manifest": result["rollback_output"],
+                "sorting_copy_report": result["copy_report_output"],
+                "sorting_rollback_report": result["rollback_report_output"],
+                "local_alignment_plan": result["alignment_plan_output"],
+                "local_alignment_script": result["alignment_script_output"],
+            },
+            os.environ.get(
+                "MAP_OPERATOR_REVIEW_ACTIONS_FINAL_REPORT_ROOT",
+                os.environ.get(
+                    "MAP_DAGSTER_FINAL_REPORT_ROOT",
+                    dagster_artifact_root_default("reports"),
+                ),
+            ),
+        )
+        metadata = {
+            "approval_output": MetadataValue.path(result["approval_output"]),
+            "rollback_output": MetadataValue.path(result["rollback_output"]),
+            "copy_report_output": MetadataValue.path(result["copy_report_output"]),
+            "rollback_report_output": MetadataValue.path(result["rollback_report_output"]),
+            "alignment_plan_output": MetadataValue.path(result["alignment_plan_output"]),
+            "alignment_script_output": MetadataValue.path(result["alignment_script_output"]),
+            "review_sheet_path": MetadataValue.path(
+                result["review_actions"]["review_sheet_path"]
+            ),
+            "approval_summary": MetadataValue.json(result["summary"]),
+            "copy_report_summary": MetadataValue.json(result["copy_report_summary"]),
+            "rollback_report_summary": MetadataValue.json(
+                result["rollback_report_summary"]
+            ),
+            "alignment_summary": MetadataValue.json(result["alignment_summary"]),
+        }
+        if published_artifacts:
+            metadata["s3_reports"] = MetadataValue.json(published_artifacts)
         yield Output(
             result,
-            metadata={
-                "approval_output": MetadataValue.path(result["approval_output"]),
-                "rollback_output": MetadataValue.path(result["rollback_output"]),
-                "copy_report_output": MetadataValue.path(result["copy_report_output"]),
-                "rollback_report_output": MetadataValue.path(result["rollback_report_output"]),
-                "review_sheet_path": MetadataValue.path(
-                    result["review_actions"]["review_sheet_path"]
-                ),
-                "approval_summary": MetadataValue.json(result["summary"]),
-                "copy_report_summary": MetadataValue.json(result["copy_report_summary"]),
-                "rollback_report_summary": MetadataValue.json(
-                    result["rollback_report_summary"]
-                ),
-            },
+            metadata=metadata,
         )
 
 else:

@@ -180,6 +180,13 @@ def sorted_media_metadata_defaults() -> dict[str, Any]:
             "MAP_SORTED_MEDIA_METADATA_PARTIAL_OUTPUT_ROOT",
             dagster_artifact_root_default("reports", "sorted-media-metadata-set-parts"),
         ),
+        "final_report_root": os.environ.get(
+            "MAP_SORTED_MEDIA_FINAL_REPORT_ROOT",
+            os.environ.get(
+                "MAP_DAGSTER_FINAL_REPORT_ROOT",
+                dagster_artifact_root_default("reports"),
+            ),
+        ),
         "record_extractor_outputs": bool_env(
             "MAP_SORTED_MEDIA_RECORD_EXTRACTOR_OUTPUTS",
             False,
@@ -319,6 +326,13 @@ def unsorted_media_review_table_defaults() -> dict[str, Any]:
         "output_base_path": os.environ.get(
             "MAP_UNSORTED_REVIEW_TABLE_OUTPUT_BASE",
             "/var/lib/map-ingestion/reports/unsorted-media-review-table",
+        ),
+        "final_report_root": os.environ.get(
+            "MAP_UNSORTED_FINAL_REPORT_ROOT",
+            os.environ.get(
+                "MAP_DAGSTER_FINAL_REPORT_ROOT",
+                dagster_artifact_root_default("reports"),
+            ),
         ),
     }
 

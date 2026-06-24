@@ -3,6 +3,7 @@ from __future__ import annotations
 import importlib.util
 import json
 from pathlib import Path
+import subprocess
 import sys
 
 
@@ -148,4 +149,61 @@ def test_write_shell_script_uses_relative_move_commands(tmp_path: Path) -> None:
 
     script = shell_script.read_text(encoding="utf-8")
     assert 'if [ "$(basename "$PWD")" != "BLOCKS" ]; then' in script
+    assert ": > \"$CONFLICTS\"" not in script
+    assert "folder_structure_before.txt" in script
+    assert "folder_structure_after.txt" in script
+    assert "missing source: $src -> $dst" in script
+    assert "no conflicts logged" in script
     assert "move_path 'Cd/old/file one.jpg' 'Ce/new/file one.jpg'" in script
+
+
+def test_emitted_shell_script_audits_conflicts_and_clean_runs(
+    tmp_path: Path,
+) -> None:
+    """The emitted shell wrapper should keep useful audit files without empty conflicts."""
+
+    blocks = tmp_path / "BLOCKS"
+    blocks.mkdir()
+    source = blocks / "Cd/old/file.jpg"
+    source.parent.mkdir(parents=True)
+    source.write_text("image", encoding="utf-8")
+    clean_script = blocks / "clean.sh"
+    align.write_shell_script(
+        clean_script,
+        [
+            align.MovePlan(
+                "move",
+                Path("Cd/old/file.jpg"),
+                Path("Ce/new/file.jpg"),
+                "test",
+            )
+        ],
+    )
+
+    clean = subprocess.run(["bash", clean_script.name], cwd=blocks, check=False)
+
+    assert clean.returncode == 0
+    assert not (blocks / "local-sorted-move-conflicts.txt").exists()
+    assert (blocks / "folder_structure_before.txt").exists()
+    assert (blocks / "folder_structure_after.txt").exists()
+
+    missing_script = blocks / "missing.sh"
+    align.write_shell_script(
+        missing_script,
+        [
+            align.MovePlan(
+                "move",
+                Path("missing/file.jpg"),
+                Path("Ce/new/missing.jpg"),
+                "test",
+            )
+        ],
+    )
+
+    missing = subprocess.run(["bash", missing_script.name], cwd=blocks, check=False)
+
+    conflict_log = blocks / "local-sorted-move-conflicts.txt"
+    assert missing.returncode == 1
+    assert "missing source: missing/file.jpg -> Ce/new/missing.jpg" in (
+        conflict_log.read_text(encoding="utf-8")
+    )

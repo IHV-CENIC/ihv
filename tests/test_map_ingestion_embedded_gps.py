@@ -14,6 +14,7 @@ from map.ingestion.embedded_gps import (
     load_s3_embedded_gps_points_batch,
     parse_exiftool_gps_metadata_csv,
     parse_exiftool_gps_output,
+    parse_insta360_embedded_gps_text,
 )
 
 
@@ -208,6 +209,80 @@ def test_extract_local_embedded_gps_metadata_batch_keeps_altitude_samples(
         "altitudes": [32.2, 33.2],
         "points": [(-122.4002, 38.5002)],
     }
+
+
+def test_extract_local_embedded_gps_metadata_batch_falls_back_to_i360_text(
+    tmp_path: Path,
+) -> None:
+    """Video metadata extraction should parse expanded Insta360 GPS telemetry."""
+
+    video_path = tmp_path / "VID_20260107_120100_00_022.insv"
+    video_path.write_text("placeholder", encoding="utf-8")
+    commands: list[list[str]] = []
+
+    def fake_runner(
+        command: list[str],
+        *,
+        check: bool,
+        capture_output: bool,
+        text: bool,
+    ) -> subprocess.CompletedProcess[str]:
+        commands.append(command)
+        if "-csv" in command:
+            return subprocess.CompletedProcess(
+                command,
+                0,
+                "SourceFile,GPSLatitude,GPSLongitude,GPSAltitude\n",
+                "",
+            )
+        return subprocess.CompletedProcess(
+            command,
+            0,
+            (
+                "GPS Latitude                    : 38 deg 30' 0.36\" N\n"
+                "GPS Longitude                   : 122 deg 24' 0.36\" W\n"
+                "GPS Latitude                    : 38 deg 30' 0.72\" N\n"
+                "GPS Longitude                   : 122 deg 24' 0.72\" W\n"
+            ),
+            "",
+        )
+
+    metadata = extract_local_embedded_gps_metadata_batch(
+        [video_path],
+        exiftool_cmd="exiftool",
+        sample_every=1,
+        max_points=10,
+        runner=fake_runner,
+    )
+
+    assert len(commands) == 2
+    assert commands[1] == ["exiftool", "-ee", str(video_path)]
+    assert metadata[str(video_path)]["altitudes"] == []
+    assert [
+        (round(lon, 4), round(lat, 4))
+        for lon, lat in metadata[str(video_path)]["points"]
+    ] == [(-122.4001, 38.5001), (-122.4002, 38.5002)]
+
+
+def test_parse_insta360_embedded_gps_text_samples_and_limits_points() -> None:
+    """Expanded GPS text parsing should support sampling and decimal hemisphere values."""
+
+    points = parse_insta360_embedded_gps_text(
+        "\n".join(
+            [
+                "GPS Latitude: 38.5001 N",
+                "GPS Longitude: 122.4001 W",
+                "GPS Latitude: 38.5002 N",
+                "GPS Longitude: 122.4002 W",
+                "GPS Latitude: 38.5003 N",
+                "GPS Longitude: 122.4003 W",
+            ]
+        ),
+        sample_every=2,
+        max_points=1,
+    )
+
+    assert points == [(-122.4001, 38.5001)]
 
 
 def test_parse_exiftool_gps_metadata_csv_prefers_relative_altitude() -> None:

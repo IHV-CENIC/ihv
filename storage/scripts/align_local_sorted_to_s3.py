@@ -595,12 +595,18 @@ def write_shell_script(path: Path, plans: Sequence[MovePlan]) -> None:
         handle.write('  echo "ERROR: run this from the BLOCKS folder" >&2\n')
         handle.write("  exit 2\n")
         handle.write("fi\n\n")
-        handle.write(": > \"$CONFLICTS\"\n\n")
+        handle.write("rm -f \"$CONFLICTS\"\n")
+        handle.write(
+            "find . -print | sed -e 's;[^/]*/;|____;g;s;____|; |;g' "
+            "> folder_structure_before.txt\n\n"
+        )
         handle.write("move_path() {\n")
         handle.write("  local src=\"$1\"\n")
         handle.write("  local dst=\"$2\"\n")
         handle.write("  if [ ! -e \"$src\" ]; then\n")
-        handle.write('    echo "skip missing: $src"\n')
+        handle.write(
+            '    echo "missing source: $src -> $dst" | tee -a "$CONFLICTS" >&2\n'
+        )
         handle.write("    return 0\n")
         handle.write("  fi\n")
         handle.write("  if [ -e \"$dst\" ]; then\n")
@@ -630,11 +636,19 @@ def write_shell_script(path: Path, plans: Sequence[MovePlan]) -> None:
         handle.write("if [ \"$DRY_RUN\" != \"1\" ]; then\n")
         handle.write("  find . -depth -type d -empty -delete\n")
         handle.write("fi\n")
+        handle.write(
+            "find . -print | sed -e 's;[^/]*/;|____;g;s;____|; |;g' "
+            "> folder_structure_after.txt\n"
+        )
         handle.write(f'echo "done: planned moves={len(moves)}"\n')
-        handle.write('echo "conflicts logged to: $CONFLICTS"\n')
-        handle.write("if [ -s \"$CONFLICTS\" ]; then\n")
+        handle.write("if [ -e \"$CONFLICTS\" ] && [ -s \"$CONFLICTS\" ]; then\n")
+        handle.write('  echo "conflicts logged to: $CONFLICTS"\n')
         handle.write("  exit 1\n")
         handle.write("fi\n")
+        handle.write("if [ -e \"$CONFLICTS\" ]; then\n")
+        handle.write("  rm -f \"$CONFLICTS\"\n")
+        handle.write("fi\n")
+        handle.write('echo "no conflicts logged"\n')
     path.chmod(0o755)
 
 

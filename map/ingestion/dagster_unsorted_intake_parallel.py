@@ -27,6 +27,7 @@ from map.ingestion.dagster_previews import unsorted_media_intake_preview
 from map.ingestion.dagster_report_writers import (
     ArtifactLocation,
     join_artifact_uri,
+    publish_local_artifacts_to_s3,
     read_json_reports,
     write_configured_report,
     write_json_report,
@@ -102,6 +103,16 @@ def unsorted_intake_merge_sets(context, partial_report_paths: list[str]) -> Any:
         str(output_path),
         str(config["output_base_path"]),
     )
+    published_artifacts = publish_local_artifacts_to_s3(
+        {
+            "unsorted_intake": output_path,
+            "review_table_markdown": artifacts["markdown_path"],
+            "review_table_csv": artifacts["csv_path"],
+            "review_table_decisions_csv": artifacts["review_csv_path"],
+            "review_table_json": artifacts["json_path"],
+        },
+        config.get("final_report_root"),
+    )
     intake_metadata = {
         "output_path": MetadataValue.path(str(output_path)),
         "partial_report_count": MetadataValue.int(len(partial_reports)),
@@ -117,6 +128,9 @@ def unsorted_intake_merge_sets(context, partial_report_paths: list[str]) -> Any:
         "preview": MetadataValue.md(artifacts["preview"]),
         "review_table": MetadataValue.md(artifacts["preview"]),
     }
+    if published_artifacts:
+        intake_metadata["s3_reports"] = MetadataValue.json(published_artifacts)
+        table_metadata["s3_reports"] = MetadataValue.json(published_artifacts)
     yield AssetMaterialization(
         asset_key="operator_review_unsorted_intake",
         metadata=intake_metadata,
@@ -132,6 +146,7 @@ def unsorted_intake_merge_sets(context, partial_report_paths: list[str]) -> Any:
                 "summary": report.get("summary") or {},
             },
             "unsorted_review_table": artifacts,
+            "published_artifacts": published_artifacts,
         },
         metadata={
             **intake_metadata,

@@ -7,6 +7,7 @@ import hashlib
 from collections.abc import Callable, Mapping, Sequence
 import os
 from pathlib import Path
+import re
 import subprocess
 import tempfile
 from typing import Any
@@ -29,6 +30,15 @@ EMBEDDED_GPS_MEDIA_EXTENSIONS = VIDEO_EXTENSIONS | frozenset(
     }
 )
 DEFAULT_IMAGE_HEADER_RANGE_BYTES = 4 * 1024 * 1024
+DMS_COORD_RE = re.compile(
+    r"""
+    (?P<deg>\d+(?:\.\d+)?)\s*deg\s+
+    (?P<min>\d+(?:\.\d+)?)'\s+
+    (?P<sec>\d+(?:\.\d+)?)"?\s*
+    (?P<hemisphere>[NSEW])
+    """,
+    re.IGNORECASE | re.VERBOSE,
+)
 
 EmbeddedGpsResult = Mapping[str, Any] | Sequence[tuple[float, float]]
 EmbeddedGpsLoader = Callable[[str, str, str | None, int], EmbeddedGpsResult]
@@ -266,6 +276,14 @@ def extract_local_embedded_gps_metadata_batch(
         sample_every=sample_every,
         max_points=max_points,
     )
+    _extract_expanded_video_gps_metadata(
+        paths,
+        results,
+        exiftool_cmd=exiftool_cmd,
+        sample_every=sample_every,
+        max_points=max_points,
+        runner=runner,
+    )
     return results
 
 
@@ -329,6 +347,109 @@ def _parse_exiftool_gps_metadata_csv(
         point = _row_gps_point(row)
         if point is not None:
             points.append(point)
+
+
+def _extract_expanded_video_gps_metadata(
+    paths: Sequence[Path],
+    results: dict[str, dict[str, Any]],
+    *,
+    exiftool_cmd: str | None,
+    sample_every: int,
+    max_points: int,
+    runner: Callable[..., subprocess.CompletedProcess[str]] | None,
+) -> None:
+    """Parse expanded ExifTool video telemetry when standard CSV fields are empty."""
+
+    command_base = [
+        exiftool_cmd or os.environ.get("MAP_EXIFTOOL_CMD", "exiftool"),
+        "-ee",
+    ]
+    for path in paths:
+        if path.suffix.lower() not in VIDEO_EXTENSIONS:
+            continue
+        payload = results.get(str(path))
+        if payload is None or payload.get("points"):
+            continue
+        command = [*command_base, str(path)]
+        try:
+            completed = (runner or subprocess.run)(
+                command,
+                check=False,
+                capture_output=True,
+                text=True,
+            )
+        except OSError:
+            continue
+        if completed.returncode not in (0, 1):
+            continue
+        points = parse_insta360_embedded_gps_text(
+            completed.stdout,
+            sample_every=sample_every,
+            max_points=max_points,
+        )
+        if points:
+            payload["points"] = points
+
+
+def parse_insta360_embedded_gps_text(
+    text: str,
+    *,
+    sample_every: int = 1,
+    max_points: int = 0,
+) -> list[tuple[float, float]]:
+    """Parse expanded ExifTool Insta360 GPS telemetry blocks."""
+
+    points: list[tuple[float, float]] = []
+    pending_lat: float | None = None
+    pending_lon: float | None = None
+    record_index = 0
+    for raw in text.splitlines():
+        key, separator, value = raw.partition(":")
+        if not separator:
+            continue
+        normalized_key = key.strip().lower()
+        coordinate = _parse_exiftool_coordinate(value.strip())
+        if normalized_key == "gps latitude":
+            pending_lat = coordinate
+        elif normalized_key == "gps longitude":
+            pending_lon = coordinate
+        else:
+            continue
+        if pending_lat is None or pending_lon is None:
+            continue
+        if not (abs(pending_lat) < 1e-9 and abs(pending_lon) < 1e-9):
+            if sample_every <= 1 or record_index % sample_every == 0:
+                points.append((pending_lon, pending_lat))
+                if max_points > 0 and len(points) >= max_points:
+                    break
+            record_index += 1
+        pending_lat = None
+        pending_lon = None
+    return points
+
+
+def _parse_exiftool_coordinate(value: str) -> float | None:
+    """Parse decimal or DMS ExifTool coordinates with optional hemisphere."""
+
+    dms_match = DMS_COORD_RE.search(value)
+    if dms_match:
+        degrees = float(dms_match.group("deg"))
+        minutes = float(dms_match.group("min"))
+        seconds = float(dms_match.group("sec"))
+        coordinate = degrees + minutes / 60 + seconds / 3600
+        if dms_match.group("hemisphere").upper() in {"S", "W"}:
+            coordinate *= -1
+        return coordinate
+    parts = value.split()
+    if not parts:
+        return None
+    try:
+        coordinate = float(parts[0])
+    except ValueError:
+        return None
+    if len(parts) > 1 and parts[1].upper() in {"S", "W"}:
+        coordinate *= -1
+    return coordinate
 
 
 def _row_gps_point(row: Mapping[str, Any]) -> tuple[float, float] | None:

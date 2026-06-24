@@ -5,11 +5,13 @@ from __future__ import annotations
 import json
 import os
 import subprocess
+import threading
 from dataclasses import dataclass
 from typing import Callable, Mapping, Sequence
 from urllib.parse import quote, urlencode
 
 CommandRunner = Callable[[Sequence[str]], subprocess.CompletedProcess[str]]
+_THREAD_LOCAL = threading.local()
 
 
 @dataclass(frozen=True)
@@ -34,10 +36,30 @@ def execute_copy_operation(
     source_key = str(operation.get("source_key") or "")
     destination_key = str(operation.get("destination_key") or "")
     expected_etag = str(operation.get("source_etag") or "").strip('"')
+    if runner is None and _prefer_python_s3_runtime():
+        try:
+            _execute_copy_operation_python_s3(
+                bucket,
+                source_key,
+                destination_key,
+                expected_etag,
+                dict(operation.get("copy_tags") or {}),
+                endpoint_url,
+            )
+            return
+        except ModuleNotFoundError:
+            pass
     runtime = _s3_action_runtime(endpoint_url, aws_cli, runner)
-    _verify_source_etag(runtime, bucket, source_key, expected_etag)
+    source_payload = _verify_source_etag(runtime, bucket, source_key, expected_etag)
     destination = _run_s3api(runtime, "head-object", bucket, destination_key)
     if destination.returncode == 0:
+        destination_payload = json.loads(destination.stdout or "{}")
+        if _destination_matches_source(
+            source_payload,
+            destination_payload,
+            expected_etag=expected_etag,
+        ):
+            return
         raise FileExistsError(destination_key)
     tags = urlencode(
         {str(key): str(value) for key, value in dict(operation.get("copy_tags") or {}).items()}
@@ -56,6 +78,44 @@ def execute_copy_operation(
     )
     if copied.returncode != 0:
         raise RuntimeError(f"copy failed for {destination_key}: {copied.stderr}")
+
+
+def _execute_copy_operation_python_s3(
+    bucket: str,
+    source_key: str,
+    destination_key: str,
+    expected_etag: str,
+    copy_tags: Mapping[str, object],
+    endpoint_url: str | None,
+) -> None:
+    """Execute one copy/tagging operation through an in-process boto3 S3 client."""
+
+    from botocore.exceptions import ClientError
+
+    client = _python_s3_client(endpoint_url)
+    source_payload = _python_s3_head_source(client, bucket, source_key, expected_etag)
+    try:
+        destination_payload = client.head_object(Bucket=bucket, Key=destination_key)
+    except ClientError as exc:
+        if _client_error_code(exc) not in {"404", "NoSuchKey", "NotFound"}:
+            raise RuntimeError(
+                f"destination object check failed for {destination_key}: {exc}"
+            ) from exc
+    else:
+        if _destination_matches_source(
+            source_payload,
+            destination_payload,
+            expected_etag=expected_etag,
+        ):
+            return
+        raise FileExistsError(destination_key)
+    client.copy_object(
+        Bucket=bucket,
+        Key=destination_key,
+        CopySource={"Bucket": bucket, "Key": source_key},
+        TaggingDirective="REPLACE",
+        Tagging=urlencode({str(key): str(value) for key, value in copy_tags.items()}),
+    )
 
 
 def execute_rollback_operation(
@@ -87,7 +147,7 @@ def _verify_source_etag(
     bucket: str,
     source_key: str,
     expected_etag: str,
-) -> None:
+) -> Mapping[str, object]:
     """Verify that the source object exists and still matches the recorded ETag."""
 
     source = _run_s3api(runtime, "head-object", bucket, source_key)
@@ -97,6 +157,101 @@ def _verify_source_etag(
     actual_etag = str(source_payload.get("ETag") or "").strip('"')
     if expected_etag and actual_etag != expected_etag:
         raise ValueError(f"source ETag mismatch for {source_key}")
+    return source_payload
+
+
+def _python_s3_head_source(
+    client: object,
+    bucket: str,
+    source_key: str,
+    expected_etag: str,
+) -> Mapping[str, object]:
+    """Verify one source object through the Python S3 client and return its head payload."""
+
+    from botocore.exceptions import ClientError
+
+    try:
+        source_payload = client.head_object(Bucket=bucket, Key=source_key)
+    except ClientError as exc:
+        raise RuntimeError(f"source object check failed for {source_key}: {exc}") from exc
+    actual_etag = str(source_payload.get("ETag") or "").strip('"')
+    if expected_etag and actual_etag != expected_etag:
+        raise ValueError(f"source ETag mismatch for {source_key}")
+    return source_payload
+
+
+def _python_s3_client(endpoint_url: str | None) -> object:
+    """Return a thread-local boto3 or botocore S3 client."""
+
+    from botocore.config import Config
+
+    clients = getattr(_THREAD_LOCAL, "s3_clients", None)
+    if clients is None:
+        clients = {}
+        _THREAD_LOCAL.s3_clients = clients
+    runtime = os.environ.get("MAP_REVIEW_ACTION_S3_RUNTIME", "boto3").lower()
+    key = f"{runtime}:{endpoint_url or ''}"
+    if key not in clients:
+        config = Config(
+            max_pool_connections=int(
+                os.environ.get("MAP_REVIEW_ACTION_S3_POOL_CONNECTIONS", "64")
+            ),
+            s3={"addressing_style": "path"},
+        )
+        if runtime == "botocore":
+            import botocore.session
+
+            session = botocore.session.get_session()
+            clients[key] = session.create_client(
+                "s3",
+                endpoint_url=endpoint_url or None,
+                region_name=os.environ.get("AWS_DEFAULT_REGION", "us-west-2"),
+                config=config,
+            )
+        else:
+            import boto3
+
+            clients[key] = boto3.client(
+                "s3",
+                endpoint_url=endpoint_url or None,
+                region_name=os.environ.get("AWS_DEFAULT_REGION", "us-west-2"),
+                config=config,
+            )
+    return clients[key]
+
+
+def _client_error_code(exc: Exception) -> str:
+    """Return the botocore client error code if present."""
+
+    response = getattr(exc, "response", {}) or {}
+    return str((response.get("Error") or {}).get("Code") or "")
+
+
+def _prefer_python_s3_runtime() -> bool:
+    """Return whether copy execution should use the Python S3 client instead of AWS CLI."""
+
+    return os.environ.get("MAP_REVIEW_ACTION_S3_RUNTIME", "boto3").lower() != "cli"
+
+
+def _destination_matches_source(
+    source_payload: Mapping[str, object],
+    destination_payload: Mapping[str, object],
+    *,
+    expected_etag: str,
+) -> bool:
+    """Return whether an existing destination looks like the approved source copy."""
+
+    source_size = int(source_payload.get("ContentLength") or -1)
+    destination_size = int(destination_payload.get("ContentLength") or -2)
+    if source_size != destination_size:
+        return False
+    source_etag = str(source_payload.get("ETag") or "").strip('"')
+    destination_etag = str(destination_payload.get("ETag") or "").strip('"')
+    if expected_etag and destination_etag and destination_etag != expected_etag:
+        return False
+    if source_etag and destination_etag and source_etag != destination_etag:
+        return False
+    return True
 
 
 def _s3_action_runtime(

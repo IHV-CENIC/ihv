@@ -15,18 +15,21 @@ infrastructure available.
     preserving those counts in `ignored_block_counts` for report review.
 
 - [x] Move intermediate artifacts/partials to S3 Use S3/object storage for per-set partial
-      reports, set caches, and ideally Dagster step outputs. Keep only the final operator
-      reports on the PVC/WebDAV path. This preserves multi-node fan-out and should reduce
-      CephFS small-file latency.
+      reports, set caches, and ideally Dagster step outputs. Keep final operator reports on
+      the PVC/WebDAV path and publish finished copies to S3. This preserves multi-node fan-out
+      and should reduce CephFS small-file latency.
   - June 23, 2026: benchmarked `map-dagster-data-v5` PVC vs S3 from the same Dagster image and
     node. Writing 1,000 small JSON files took 140.816s on PVC vs 34.423s on S3, while three 250
     MiB JSON writes were comparable at 7.373s on PVC vs 6.855s on S3. Dagster unsorted and
     sorted per-set partial reports, embedded GPS caches, and per-set report caches now default
     to `s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/`; final reports still write
-    to `/var/lib/map-ingestion/reports`.
+    to `/var/lib/map-ingestion/reports` and are copied to the S3 `reports/` root after merge.
   - June 23, 2026: deployed the refreshed Dagster ingestion ConfigMap, restarted webserver and
     daemon sequentially, and verified one-set smoke run `ab13a6c1-69ee-45c0-a755-5751df0933b8`
     wrote its partial report to the S3 artifact root.
+  - June 23, 2026: copied the finished unsorted report artifacts from run
+    `8c3d4770-42c0-46ea-8c23-9fa7cc9ec019` to the S3 `reports/` root and added automatic
+    final-report publishing for future sorted and unsorted Dagster merge steps.
   - Follow-up: move Dagster step outputs/local artifact storage off the PVC once the dynamic
     cross-pod handoff uses an object-storage-backed Dagster IO manager or equivalent shared
     step-output backend.
@@ -187,6 +190,8 @@ infrastructure available.
         or misclassifications before we run the actual copy/tagging step.
   - [x] make the validation reports directly usable from the Dagster UI instead of requiring
         `kubectl exec` materialization commands.
+    - June 23, 2026: added source, operator-facing media type, first timestamp, and last
+      timestamp columns to unsorted review-table CSV/JSON/Markdown artifacts.
   - [x] assign blocks from parsed sidecar GPS points and checked-in GIS block boundaries before
         automated copy/tagging.
   - [x] extract embedded media GPS samples with ExifTool and feed that evidence into the same
@@ -203,6 +208,15 @@ infrastructure available.
   - [x] add ExifTool/ffmpeg/GDAL runtime packaging to the Dagster ingestion image so opt-in
         embedded GPS and future full extractor runs produce live cluster metadata instead of
         only recording planned extractor requirements.
+    - June 24, 2026: added `boto3` to the Dagster ingestion image and configured the live
+      `map-dagster-webserver`, `map-dagster-daemon`, and run launcher to use
+      `ihv-map-dagster:20260624-boto3-review-actions` with
+      `MAP_REVIEW_ACTION_S3_RUNTIME=boto3` and `MAP_REVIEW_ACTION_COPY_WORKERS=32`. Run
+      `ec30e6f1-a029-479f-8915-82303396eb34` completed the accepted unsorted review-decision
+      apply with 28,238 executed copy/tag operations and zero failures. Generated local
+      storage alignment artifacts now use sequential filenames so each run preserves its
+      storage-machine move script, log missing local sources as conflicts, and capture
+      before/after `folder_structure` snapshots for audit.
   - [x] fix or replace the temporary build-context upload path so packaged map Dagster images
         can be built reliably when `upload-buildctx` lands on a node that cannot start its
         ConfigMap-backed upload container.
@@ -521,6 +535,10 @@ infrastructure available.
 - [x] Create small fixture datasets for I360, drone RGB, drone video, drone multispectral, and
       sensor references.
 - [x] Verify newly captured data can be discovered before the frontend is complete.
+  - June 23, 2026: refreshed live Dagster ConfigMaps, restarted the webserver and daemon, and
+    reran `operator_review_table_job` as run `8c3d4770-42c0-46ea-8c23-9fa7cc9ec019`. The
+    latest unsorted report produced 216 set rows, including 17 ready rows, 199 review rows,
+    106 rows with GPS/altitude metadata, and the revised `average_altitude_m` column.
 
 ## Phase 3: Raster Imagery Pipeline
 

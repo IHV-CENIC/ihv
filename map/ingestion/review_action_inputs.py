@@ -20,6 +20,8 @@ class ReviewActionInputs:
     Attributes:
         approved_set_ids: Set IDs approved from the editable sheet and direct form input.
         rejected_set_ids: Set IDs rejected from the editable sheet and direct form input.
+        ignored_set_ids: Set IDs excluded by editable sheet ``ignore`` actions.
+        ignored_relative_set_paths: Exact relative set paths excluded by ``ignore`` actions.
         block_overrides: Reviewed set-id to block-id assignments.
         split_block_overrides: Reviewed set-id to split block IDs for mixed-block sets.
         review_notes: Reviewed set-id to operator note values.
@@ -29,6 +31,8 @@ class ReviewActionInputs:
 
     approved_set_ids: list[str]
     rejected_set_ids: list[str]
+    ignored_set_ids: list[str]
+    ignored_relative_set_paths: list[str]
     block_overrides: dict[str, str]
     split_block_overrides: dict[str, list[str]]
     review_notes: dict[str, str]
@@ -65,6 +69,8 @@ def review_action_inputs_from_request(
             *sheet_actions["reject_set_ids"],
             *parse_set_id_list(request.reject_set_ids),
         ],
+        ignored_set_ids=list(sheet_actions["ignored_set_ids"]),
+        ignored_relative_set_paths=list(sheet_actions["ignored_relative_set_paths"]),
         block_overrides={
             **sheet_actions["block_overrides"],
             **parse_block_overrides(request.block_overrides),
@@ -89,6 +95,8 @@ def review_action_metadata(inputs: ReviewActionInputs) -> dict[str, Any]:
     return {
         "approved_set_ids": inputs.approved_set_ids,
         "rejected_set_ids": inputs.rejected_set_ids,
+        "ignored_set_ids": inputs.ignored_set_ids,
+        "ignored_relative_set_paths": inputs.ignored_relative_set_paths,
         "block_overrides": inputs.block_overrides,
         "review_sheet_path": inputs.review_sheet_path,
     }

@@ -8,6 +8,7 @@ execution failures are captured in the returned report instead of aborting the w
 
 from __future__ import annotations
 
+import os
 from typing import Any, Mapping
 
 from map.ingestion.review_action_s3_execution import (
@@ -70,6 +71,7 @@ def run_copy_tagging_request(
             execute=execute_copy_tagging,
             max_operations=max_copy_operations,
             success_status="copied",
+            worker_count=_copy_worker_count(execute_copy_tagging),
         ),
         build_result=lambda pair: _copy_result(
             pair[0],
@@ -134,6 +136,19 @@ def run_rollback_request(
             runner=runner,
         ),
     )
+
+
+def _copy_worker_count(execute_copy_tagging: bool) -> int:
+    """Return the bounded worker count for executable copy/tagging rows."""
+
+    if not execute_copy_tagging:
+        return 1
+    default_workers = "16" if os.environ.get("MAP_REVIEW_ACTION_S3_RUNTIME") == "cli" else "32"
+    try:
+        workers = int(os.environ.get("MAP_REVIEW_ACTION_COPY_WORKERS", default_workers))
+    except ValueError:
+        return int(default_workers)
+    return max(1, workers)
 
 
 def _copy_result(

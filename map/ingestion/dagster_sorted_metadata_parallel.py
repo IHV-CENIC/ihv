@@ -25,6 +25,7 @@ from map.ingestion.dagster_previews import sorted_media_metadata_preview
 from map.ingestion.dagster_report_writers import (
     ArtifactLocation,
     join_artifact_uri,
+    publish_local_artifacts_to_s3,
     read_json_reports,
     write_configured_report,
     write_json_report,
@@ -102,6 +103,15 @@ def sorted_metadata_merge_sets(context, partial_report_paths: list[str]) -> Any:
         report,
         output_path.with_name("sorted-media-tag-mismatches"),
     )
+    published_artifacts = publish_local_artifacts_to_s3(
+        {
+            "sorted_metadata": output_path,
+            "tag_mismatch_json": tag_mismatch_paths["json"],
+            "tag_mismatch_csv": tag_mismatch_paths["csv"],
+            "tag_mismatch_markdown": tag_mismatch_paths["md"],
+        },
+        config.get("final_report_root"),
+    )
     tag_mismatch_report = report.get("set_validation") or {}
     summary = dict(report.get("summary") or {})
     materialization_metadata = {
@@ -116,6 +126,8 @@ def sorted_metadata_merge_sets(context, partial_report_paths: list[str]) -> Any:
         ),
         "preview": MetadataValue.md(sorted_media_metadata_preview(report)),
     }
+    if published_artifacts:
+        materialization_metadata["s3_reports"] = MetadataValue.json(published_artifacts)
     yield AssetMaterialization(
         asset_key="standalone_sorted_media_metadata_report",
         metadata=materialization_metadata,

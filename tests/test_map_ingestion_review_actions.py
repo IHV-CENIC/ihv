@@ -117,6 +117,43 @@ def test_parse_review_sheet_extracts_split_block_decisions(tmp_path: Path) -> No
     assert decisions["block_overrides"] == {}
 
 
+def test_parse_review_sheet_accept_uses_suggested_block_and_tracks_ignore(
+    tmp_path: Path,
+) -> None:
+    """Accept rows should approve suggested blocks and ignore rows should keep exact paths."""
+
+    sheet = tmp_path / "review-table-decisions.csv"
+    sheet.write_text(
+        "\n".join(
+            [
+                (
+                    "review_action,reviewed_block_id,reviewed_by,review_notes,set_id,"
+                    "relative_set_path,suggested_block_id"
+                ),
+                (
+                    "accept,,operator@example.com,looks right,m3m-2026-03-25-dji-001,"
+                    "M3M/DJI_202603251450_001,H5"
+                ),
+                (
+                    "ignore,,operator@example.com,not a set,i360-2026-01-07-vid-022,"
+                    "I360/DCIM/Camera01/20260107_120100_022,"
+                ),
+                "",
+            ]
+        ),
+        encoding="utf-8",
+    )
+
+    decisions = parse_review_sheet(sheet)
+
+    assert decisions["approve_set_ids"] == ["m3m-2026-03-25-dji-001"]
+    assert decisions["block_overrides"] == {"m3m-2026-03-25-dji-001": "H5"}
+    assert decisions["ignored_set_ids"] == ["i360-2026-01-07-vid-022"]
+    assert decisions["ignored_relative_set_paths"] == [
+        "I360/DCIM/Camera01/20260107_120100_022"
+    ]
+
+
 def test_apply_review_actions_can_reject_and_override_block() -> None:
     """Operator decisions should amend candidates before approval manifests are built."""
 
@@ -134,6 +171,17 @@ def test_apply_review_actions_can_reject_and_override_block() -> None:
     assert ready["operator_review"]["action"] == "set_block"
     assert rejected["status"] == "rejected"
     assert "operator rejected this sorting candidate" in rejected["reasons"]
+
+
+def test_apply_review_actions_filters_ignored_exact_paths() -> None:
+    """Ignored exact paths should be removed before approval manifests are planned."""
+
+    report = apply_review_actions(
+        intake_report(),
+        ignored_relative_set_paths=["I360/DCIM/Camera01/20260107_120100_022"],
+    )
+
+    assert [item["set_id"] for item in report["sets"]] == ["m3m-2026-03-25-dji-001"]
 
 
 def test_apply_review_actions_can_split_mixed_block_set() -> None:
@@ -209,6 +257,48 @@ def test_write_review_action_workflow_can_import_editable_review_sheet(
     assert result["summary"]["approved_candidate_count"] == 1
     assert candidate["destination"]["prefix"].startswith("IHV_UPLOAD/_sorted_data/BLOCKS/H5/")
     assert candidate["approval"]["approved_by"] == "operator@example.com"
+    script = Path(result["alignment_script_output"])
+    script_text = script.read_text(encoding="utf-8")
+    assert script.exists()
+    assert 'case "$(basename "$PWD")" in' in script_text
+    assert ": > \"$CONFLICTS\"" not in script_text
+    assert "folder_structure_before.txt" in script_text
+    assert "folder_structure_after.txt" in script_text
+    assert 'echo "missing source: $src -> $dst" | tee -a "$CONFLICTS" >&2' in script_text
+    assert 'echo "no conflicts logged"' in script_text
+    assert "$SRC_BASE/_unsorted/M3M/DJI_202603251450_001" in script_text
+    assert "$DST_BASE/H5/2026-03-25/m3m/DJI_202603251450_001" in script_text
+
+
+def test_write_review_action_workflow_sequences_alignment_artifacts(
+    tmp_path: Path,
+) -> None:
+    """Repeated review-action runs should not overwrite local alignment scripts."""
+
+    paths = review_workflow_paths(tmp_path)
+    write_intake_report(paths.report)
+    request = review_action_workflow_request(
+        paths,
+        approve_set_ids="m3m-2026-03-25-dji-001",
+        reviewed_by="operator@example.com",
+        trigger_copy_tagging=True,
+    )
+
+    first = write_review_action_workflow(request)
+    first_plan = Path(first["alignment_plan_output"])
+    first_script = Path(first["alignment_script_output"])
+    first_script.write_text("sentinel\n", encoding="utf-8")
+    second = write_review_action_workflow(request)
+
+    assert first_plan.name == "align_local_sorted_to_s3_plan-001.json"
+    assert first_script.name == "align_local_sorted_to_s3_moves-001.sh"
+    assert first_script.read_text(encoding="utf-8") == "sentinel\n"
+    assert Path(second["alignment_plan_output"]).name == (
+        "align_local_sorted_to_s3_plan-002.json"
+    )
+    assert Path(second["alignment_script_output"]).name == (
+        "align_local_sorted_to_s3_moves-002.sh"
+    )
 
 
 def test_write_review_action_workflow_can_approve_split_block_rows(
@@ -344,6 +434,63 @@ def test_copy_tagging_execution_uses_s3_preflights() -> None:
 
     assert result["summary"]["executed_operation_count"] == 1
     assert any("copy-object" in call for call in calls)
+
+
+def test_copy_tagging_execution_treats_matching_destination_as_copied() -> None:
+    """Reruns should recover when an earlier apply copied the destination already."""
+
+    calls: list[list[str]] = []
+
+    def runner(args):
+        """Record AWS CLI calls and fake an existing matching destination."""
+
+        calls.append(list(args))
+        if "head-object" in args and "_unsorted/" in args[-1]:
+            return subprocess.CompletedProcess(
+                args,
+                0,
+                '{"ETag": "etag-jpg", "ContentLength": 20}',
+                "",
+            )
+        if "head-object" in args:
+            return subprocess.CompletedProcess(
+                args,
+                0,
+                '{"ETag": "etag-jpg", "ContentLength": 20}',
+                "",
+            )
+        return subprocess.CompletedProcess(args, 0, "{}", "")
+
+    approval = {
+        "approval_candidates": [
+            {
+                "set_id": "m3m-2026-03-25-dji-001",
+                "approval": {"status": "approved"},
+                "destination": {"bucket": "ihv-cenic"},
+                "copy_operations": [
+                    {
+                        "source_key": (
+                            "IHV_UPLOAD/_unsorted/M3M/DJI_202603251450_001/"
+                            "DJI_20260325150238_0001_D.JPG"
+                        ),
+                        "source_etag": "etag-jpg",
+                        "destination_key": "IHV_UPLOAD/_sorted_data/BLOCKS/H4/file.JPG",
+                        "copy_tags": {"ihv:sorting-status": "approved"},
+                    }
+                ],
+            }
+        ]
+    }
+
+    result = run_copy_tagging_request(
+        approval,
+        trigger_copy_tagging=True,
+        execute_copy_tagging=True,
+        runner=runner,
+    )
+
+    assert result["summary"]["executed_operation_count"] == 1
+    assert not any("copy-object" in call for call in calls)
 
 
 def test_rollback_execution_verifies_source_and_deletes_destination() -> None:

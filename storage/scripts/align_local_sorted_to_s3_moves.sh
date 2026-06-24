@@ -13,13 +13,14 @@ if [ "$(basename "$PWD")" != "BLOCKS" ]; then
   exit 2
 fi
 
-: > "$CONFLICTS"
+rm -f "$CONFLICTS"
+find . -print | sed -e 's;[^/]*/;|____;g;s;____|; |;g' > folder_structure_before.txt
 
 move_path() {
   local src="$1"
   local dst="$2"
   if [ ! -e "$src" ]; then
-    echo "skip missing: $src"
+    echo "missing source: $src -> $dst" | tee -a "$CONFLICTS" >&2
     return 0
   fi
   if [ -e "$dst" ]; then
@@ -6711,8 +6712,13 @@ move_path 'Q/2025-10-02/m3m/DJI_202510021615_001/DJI_20251002163025_0088_MS_RE_p
 if [ "$DRY_RUN" != "1" ]; then
   find . -depth -type d -empty -delete
 fi
+find . -print | sed -e 's;[^/]*/;|____;g;s;____|; |;g' > folder_structure_after.txt
 echo "done: planned moves=6669"
-echo "conflicts logged to: $CONFLICTS"
-if [ -s "$CONFLICTS" ]; then
+if [ -e "$CONFLICTS" ] && [ -s "$CONFLICTS" ]; then
+  echo "conflicts logged to: $CONFLICTS"
   exit 1
 fi
+if [ -e "$CONFLICTS" ]; then
+  rm -f "$CONFLICTS"
+fi
+echo "no conflicts logged"

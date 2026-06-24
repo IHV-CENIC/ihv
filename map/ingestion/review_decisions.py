@@ -99,6 +99,8 @@ def parse_review_sheet(path: str | Path | None) -> dict[str, Any]:
         return _empty_review_sheet_actions()
     approve: list[str] = []
     reject: list[str] = []
+    ignored_set_ids: list[str] = []
+    ignored_relative_set_paths: list[str] = []
     overrides: dict[str, str] = {}
     split_overrides: dict[str, list[str]] = {}
     notes: dict[str, str] = {}
@@ -110,12 +112,22 @@ def parse_review_sheet(path: str | Path | None) -> dict[str, Any]:
                 continue
             action = str(row.get("review_action") or "").strip().lower()
             block_id = str(row.get("reviewed_block_id") or "").strip()
+            suggested_block_id = str(row.get("suggested_block_id") or "").strip()
+            relative_set_path = str(row.get("relative_set_path") or "").strip()
             note = str(row.get("review_notes") or "").strip()
             reviewer = str(row.get("reviewed_by") or "").strip()
-            if action in {"approve", "approved", "reviewed"}:
+            if action == "accept":
+                approve.append(set_id)
+                if suggested_block_id:
+                    overrides[set_id] = suggested_block_id
+            elif action in {"approve", "approved", "reviewed"}:
                 approve.append(set_id)
                 if block_id:
                     overrides[set_id] = block_id
+            elif action in {"ignore", "ignored"}:
+                ignored_set_ids.append(set_id)
+                if relative_set_path:
+                    ignored_relative_set_paths.append(relative_set_path)
             elif action in {"reject", "rejected"}:
                 reject.append(set_id)
             elif action in {"", "set_block", "block_override", "override_block"} and block_id:
@@ -135,6 +147,8 @@ def parse_review_sheet(path: str | Path | None) -> dict[str, Any]:
     return {
         "approve_set_ids": approve,
         "reject_set_ids": reject,
+        "ignored_set_ids": ignored_set_ids,
+        "ignored_relative_set_paths": ignored_relative_set_paths,
         "block_overrides": overrides,
         "split_block_overrides": split_overrides,
         "review_notes": notes,
@@ -186,6 +200,8 @@ def _empty_review_sheet_actions() -> dict[str, Any]:
     return {
         "approve_set_ids": [],
         "reject_set_ids": [],
+        "ignored_set_ids": [],
+        "ignored_relative_set_paths": [],
         "block_overrides": {},
         "split_block_overrides": {},
         "review_notes": {},

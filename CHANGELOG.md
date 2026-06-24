@@ -1,5 +1,21 @@
 # Changelog
 
+## 2026-06-24
+
+- Added `boto3` to the Dagster ingestion image, configured future map review-action runs to
+  use the in-process boto3 S3 runtime with 32 workers, rolled out
+  `20260624-boto3-review-actions`, and applied the accepted unsorted review decisions in
+  Dagster run `ec30e6f1-a029-479f-8915-82303396eb34` with 28,238 executed copy/tag operations
+  and zero failures.
+
+- Changed generated local sorted-folder alignment artifacts to use sequential filenames such
+  as `align_local_sorted_to_s3_moves-001.sh`, so later review-action runs do not overwrite
+  earlier storage-machine move scripts.
+
+- Hardened local sorted-folder move scripts so missing sources are written to
+  `local-sorted-move-conflicts.txt`, empty conflict logs are removed, and each run writes
+  `folder_structure_before.txt` plus `folder_structure_after.txt` for auditing.
+
 ## 2026-06-23
 
 - Added a dry-run-first local sorted-folder alignment planner plus a generated shell move
@@ -29,6 +45,18 @@
 - Added DJI altitude extraction to unsorted and sorted metadata runs, using sidecar altitude
   from SRT/MRK/GPX/CSV when available and embedded ExifTool altitude otherwise, and exposed
   `average_altitude_m` in the unsorted review table.
+
+- Refreshed live Dagster ConfigMaps, restarted the `map-dagster-webserver` and
+  `map-dagster-daemon` deployments, and reran the latest unsorted operator review report in
+  Dagster run `8c3d4770-42c0-46ea-8c23-9fa7cc9ec019`, producing 216 rows with the revised
+  GPS and altitude metadata columns.
+
+- Added automatic S3 publishing for completed sorted and unsorted Dagster report artifacts after
+  merge, while keeping local report copies on the reports PVC; the latest unsorted report files
+  were copied to `s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/`.
+
+- Added source, operator-facing media type, first timestamp, and last timestamp columns to the
+  unsorted review-table CSV, JSON, decision CSV, and Markdown artifacts.
 
 ## 2026-06-22
 

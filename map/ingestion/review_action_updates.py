@@ -11,7 +11,7 @@ from __future__ import annotations
 import json
 from typing import Any, Mapping, Sequence
 
-from map.ingestion.report_sets import report_set_id
+from map.ingestion.report_sets import report_relative_set_path, report_set_id
 from map.ingestion.review_decisions import review_path_segment, split_review_set_id
 from map.ingestion.sorting_candidates import mutable_sorting_candidate
 
@@ -26,6 +26,8 @@ def apply_review_actions(
     report: Mapping[str, Any],
     *,
     rejected_set_ids: Sequence[str] = (),
+    ignored_set_ids: Sequence[str] = (),
+    ignored_relative_set_paths: Sequence[str] = (),
     block_overrides: Mapping[str, str] | None = None,
     split_block_overrides: Mapping[str, Sequence[str]] | None = None,
     review_notes: Mapping[str, str] | None = None,
@@ -40,6 +42,8 @@ def apply_review_actions(
     Args:
         report: Intake report containing ``sets`` entries and optional sorting candidates.
         rejected_set_ids: Set IDs to mark rejected.
+        ignored_set_ids: Set IDs to remove from the amended report.
+        ignored_relative_set_paths: Exact relative set paths to remove from the amended report.
         block_overrides: Set-id to reviewed block-id mapping for single-block overrides.
         split_block_overrides: Set-id to reviewed block-id sequences for mixed-block splits.
         review_notes: Optional notes recorded under each candidate's ``operator_review`` field.
@@ -62,6 +66,8 @@ def apply_review_actions(
     """
 
     rejected = set(rejected_set_ids)
+    ignored_ids = set(ignored_set_ids)
+    ignored_paths = set(ignored_relative_set_paths)
     overrides = dict(block_overrides or {})
     splits = {set_id: list(blocks) for set_id, blocks in (split_block_overrides or {}).items()}
     notes = dict(review_notes or {})
@@ -69,6 +75,9 @@ def apply_review_actions(
     amended_sets = []
     for item in amended.get("sets", []):
         set_id = report_set_id(item)
+        relative_set_path = report_relative_set_path(item)
+        if set_id in ignored_ids or relative_set_path in ignored_paths:
+            continue
         candidate = mutable_sorting_candidate(item)
         if set_id in splits:
             amended_sets.extend(
@@ -100,6 +109,13 @@ def apply_review_actions(
             }
         amended_sets.append(item)
     amended["sets"] = amended_sets
+    if "review_queue" in amended:
+        amended["review_queue"] = [
+            item
+            for item in amended.get("review_queue", [])
+            if report_set_id(item) not in ignored_ids
+            and report_relative_set_path(item) not in ignored_paths
+        ]
     return amended
 
 

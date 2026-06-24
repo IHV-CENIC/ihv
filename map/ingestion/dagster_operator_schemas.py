@@ -45,6 +45,7 @@ SORTED_MEDIA_METADATA_CONFIG_SCHEMA = config_schema_from_defaults(
         "embedded_gps_cache_root": String,
         "set_report_cache_root": String,
         "partial_output_root": String,
+        "final_report_root": String,
         "record_extractor_outputs": Bool,
         "extractor_local_root": String,
         "max_extractor_output_bytes": Int,
@@ -110,6 +111,7 @@ UNSORTED_REVIEW_TABLE_PARALLEL_CONFIG_SCHEMA = config_schema_from_defaults(
         "extractor_local_root": String,
         "max_extractor_output_bytes": Int,
         "output_base_path": String,
+        "final_report_root": String,
     },
 )
 
