@@ -16,7 +16,9 @@ from map.ingestion.sorting_candidates import (
 
 REVIEW_TABLE_COLUMNS = [
     "priority",
+    "review_row_id",
     "set_id",
+    "source_set_id",
     "relative_set_path",
     "source",
     "type",
@@ -44,6 +46,23 @@ REVIEW_TABLE_COLUMNS = [
     "average_altitude_m",
     "capture_geometry",
     "destination_uri",
+    "split_action",
+    "split_block_id",
+    "split_blocks",
+    "split_section_index",
+    "split_section_count",
+    "split_start_file",
+    "split_start_timestamp",
+    "split_end_file",
+    "split_end_timestamp",
+    "split_media_file_count",
+    "split_primary_media_file_count",
+    "split_shared_context_blocks",
+    "split_shared_context_media_file_count",
+    "split_shared_context_point_count",
+    "split_duplicated_sidecar_file_count",
+    "split_route_boundary_blocks",
+    "split_route_boundary_point_count",
 ]
 
 
@@ -51,7 +70,10 @@ def build_review_rows(report: Mapping[str, Any]) -> list[dict[str, Any]]:
     """Return sorted compact review-table rows from an unsorted intake report."""
 
     review_by_set = {report_set_id(item): item for item in report.get("review_queue", [])}
-    rows = [_review_row(item, review_by_set) for item in report.get("sets", [])]
+    rows = []
+    for item in report.get("sets", []):
+        base_row = _review_row(item, review_by_set)
+        rows.extend(_split_rows(base_row, item) or [base_row])
     rows.sort(key=_sort_key)
     return rows
 
@@ -88,7 +110,9 @@ def _review_row(
     categories = review.get("categories") or []
     return {
         "priority": str(review.get("priority") or "ready"),
+        "review_row_id": set_id,
         "set_id": set_id,
+        "source_set_id": set_id,
         "relative_set_path": report_relative_set_path(item),
         "source": _source_cell(item, metadata),
         "type": _type_cell(classification, metadata),
@@ -110,7 +134,132 @@ def _review_row(
         "average_altitude_m": _average_altitude_cell(altitude),
         "capture_geometry": str(capture_geometry.get("geometry_source") or ""),
         "destination_uri": str(candidate.get("destination_uri") or ""),
+        **_empty_split_cells(),
     }
+
+
+def _split_rows(
+    base_row: Mapping[str, Any],
+    item: Mapping[str, Any],
+) -> list[dict[str, Any]]:
+    metadata = dict(item.get("extracted_metadata") or {})
+    split_candidate = metadata.get("split_candidate")
+    if not isinstance(split_candidate, Mapping) or not split_candidate.get("candidate"):
+        return []
+    sections = [
+        section
+        for section in split_candidate.get("sections") or []
+        if isinstance(section, Mapping)
+    ]
+    if len(sections) < 2:
+        return []
+
+    rows: list[dict[str, Any]] = []
+    blocks = ", ".join(str(block) for block in split_candidate.get("blocks") or [])
+    message = str(split_candidate.get("message") or "").strip()
+    base_reasons = str(base_row.get("reasons") or "")
+    route_boundary_blocks = compact_json_cell(
+        split_candidate.get("route_boundary_block_counts") or {}
+    )
+    shared_context = (
+        split_candidate.get("shared_context")
+        if isinstance(split_candidate.get("shared_context"), Mapping)
+        else {}
+    )
+    for index, section in enumerate(sections, start=1):
+        block_id = str(section.get("block_id") or "")
+        row = dict(base_row)
+        row.update(
+            {
+                "review_row_id": f"{base_row.get('set_id')}::split::{block_id}",
+                "priority": "high",
+                "sorting_status": "needs_split",
+                "review_categories": _append_category(
+                    str(base_row.get("review_categories") or ""),
+                    "split_candidate",
+                ),
+                "reasons": "; ".join(
+                    item
+                    for item in (base_reasons, message)
+                    if item
+                ),
+                "block_id": block_id,
+                "suggested_block_id": block_id,
+                "destination_uri": _split_destination_uri(row, item, block_id),
+                "split_action": str(split_candidate.get("action") or "split_block"),
+                "split_block_id": block_id,
+                "split_blocks": blocks,
+                "split_section_index": index,
+                "split_section_count": int(split_candidate.get("section_count") or 0),
+                "split_start_file": str(section.get("start_file") or ""),
+                "split_start_timestamp": str(section.get("start_timestamp") or ""),
+                "split_end_file": str(section.get("end_file") or ""),
+                "split_end_timestamp": str(section.get("end_timestamp") or ""),
+                "split_media_file_count": int(section.get("media_file_count") or 0),
+                "split_primary_media_file_count": int(
+                    section.get("primary_media_file_count") or 0
+                ),
+                "split_shared_context_blocks": compact_json_cell(
+                    shared_context.get("block_counts") or {}
+                ),
+                "split_shared_context_media_file_count": int(
+                    shared_context.get("media_file_count") or 0
+                ),
+                "split_shared_context_point_count": int(
+                    shared_context.get("point_count") or 0
+                ),
+                "split_duplicated_sidecar_file_count": int(
+                    split_candidate.get("duplicated_sidecar_file_count") or 0
+                ),
+                "split_route_boundary_blocks": route_boundary_blocks,
+                "split_route_boundary_point_count": int(
+                    split_candidate.get("route_boundary_point_count") or 0
+                ),
+            }
+        )
+        rows.append(row)
+    return rows
+
+
+def _empty_split_cells() -> dict[str, Any]:
+    return {
+        "split_action": "",
+        "split_block_id": "",
+        "split_blocks": "",
+        "split_section_index": "",
+        "split_section_count": "",
+        "split_start_file": "",
+        "split_start_timestamp": "",
+        "split_end_file": "",
+        "split_end_timestamp": "",
+        "split_media_file_count": "",
+        "split_primary_media_file_count": "",
+        "split_shared_context_blocks": "",
+        "split_shared_context_media_file_count": "",
+        "split_shared_context_point_count": "",
+        "split_duplicated_sidecar_file_count": "",
+        "split_route_boundary_blocks": "",
+        "split_route_boundary_point_count": "",
+    }
+
+
+def _append_category(existing: str, category: str) -> str:
+    values = [value.strip() for value in existing.split(",") if value.strip()]
+    if category not in values:
+        values.append(category)
+    return ", ".join(values)
+
+
+def _split_destination_uri(
+    row: Mapping[str, Any],
+    item: Mapping[str, Any],
+    block_id: str,
+) -> str:
+    candidate = dict(item.get("sorting_candidate") or {})
+    destination = str(row.get("destination_uri") or candidate.get("destination_uri") or "")
+    if "/BLOCKS/_review/" in destination:
+        return destination.replace("/BLOCKS/_review/", f"/BLOCKS/{block_id}/", 1)
+    return destination
 
 
 def _source_cell(item: Mapping[str, Any], metadata: Mapping[str, Any]) -> str:

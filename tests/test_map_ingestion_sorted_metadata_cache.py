@@ -10,13 +10,22 @@ from map.ingestion.metadata_report import (
     build_sorted_media_metadata_report_for_set,
 )
 from map.ingestion.s3_scanner import SortedMediaObject
-from map.ingestion.sorted_embedded_gps import sorted_embedded_gps_cache_path
-from map.ingestion.sorted_set_report_cache import sorted_set_report_cache_path
+from map.ingestion.sorted_embedded_gps import (
+    SORTED_EMBEDDED_GPS_CACHE_SCHEMA_VERSION,
+    sorted_embedded_gps_cache_path,
+)
+from map.ingestion.sorted_set_report_cache import (
+    SORTED_SET_REPORT_CACHE_SCHEMA_VERSION,
+    sorted_set_report_cache_path,
+)
 from tests.map_ingestion_unsorted_report_support import h4_block_polygons
 
 
 def test_sorted_cache_paths_support_s3_roots() -> None:
     """Sorted set and embedded GPS caches should support object-storage roots."""
+
+    assert SORTED_EMBEDDED_GPS_CACHE_SCHEMA_VERSION == 4
+    assert SORTED_SET_REPORT_CACHE_SCHEMA_VERSION == 5
 
     object_record = SortedMediaObject(
         bucket="ihv-cenic",

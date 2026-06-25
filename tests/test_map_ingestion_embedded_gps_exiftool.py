@@ -9,7 +9,7 @@ from map.ingestion.embedded_gps_exiftool import (
 )
 
 
-def test_parse_exiftool_gps_output_skips_invalid_and_samples_points() -> None:
+def test_parse_exiftool_gps_output_skips_invalid_and_samples_evenly() -> None:
     """Parse ExifTool latitude/longitude lines into bounded GPS points."""
 
     points = parse_exiftool_gps_output(
@@ -27,11 +27,11 @@ def test_parse_exiftool_gps_output_skips_invalid_and_samples_points() -> None:
         max_points=2,
     )
 
-    assert points == [(-122.4001, 38.5001), (-122.4002, 38.5002)]
+    assert points == [(-122.4001, 38.5001), (-122.4003, 38.5003)]
 
 
-def test_parse_insta360_embedded_gps_text_samples_and_limits_points() -> None:
-    """Expanded GPS text parsing should support sampling and decimal hemisphere values."""
+def test_parse_insta360_embedded_gps_text_samples_full_stream_evenly() -> None:
+    """Expanded GPS text parsing should keep full-stream endpoints when bounded."""
 
     points = parse_insta360_embedded_gps_text(
         "\n".join(
@@ -42,13 +42,15 @@ def test_parse_insta360_embedded_gps_text_samples_and_limits_points() -> None:
                 "GPS Longitude: 122.4002 W",
                 "GPS Latitude: 38.5003 N",
                 "GPS Longitude: 122.4003 W",
+                "GPS Latitude: 38.5004 N",
+                "GPS Longitude: 122.4004 W",
             ]
         ),
-        sample_every=2,
-        max_points=1,
+        sample_every=1,
+        max_points=2,
     )
 
-    assert points == [(-122.4001, 38.5001)]
+    assert points == [(-122.4001, 38.5001), (-122.4004, 38.5004)]
 
 
 def test_parse_exiftool_gps_metadata_csv_prefers_relative_altitude() -> None:
@@ -68,4 +70,25 @@ def test_parse_exiftool_gps_metadata_csv_prefers_relative_altitude() -> None:
     assert metadata["image.jpg"] == {
         "altitudes": [31.2, 92.2],
         "points": [(-122.4001, 38.5001)],
+    }
+
+
+def test_parse_exiftool_gps_metadata_csv_downsamples_points_evenly() -> None:
+    """CSV metadata parsing should downsample after reading all telemetry rows."""
+
+    metadata = parse_exiftool_gps_metadata_csv(
+        (
+            "SourceFile,GPSLatitude,GPSLongitude,GPSAltitude\n"
+            "video.mp4,38.5001,-122.4001,91.2\n"
+            "video.mp4,38.5002,-122.4002,92.2\n"
+            "video.mp4,38.5003,-122.4003,93.2\n"
+            "video.mp4,38.5004,-122.4004,94.2\n"
+        ),
+        sample_every=1,
+        max_points=2,
+    )
+
+    assert metadata["video.mp4"] == {
+        "altitudes": [91.2, 92.2, 93.2, 94.2],
+        "points": [(-122.4001, 38.5001), (-122.4004, 38.5004)],
     }

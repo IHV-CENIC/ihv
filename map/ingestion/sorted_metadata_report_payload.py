@@ -36,6 +36,7 @@ def merge_sorted_metadata_report_payloads(
         ),
         "relative_set_path",
     )
+    set_records = _suppress_split_findings_for_sorted_siblings(set_records)
     set_validation = _merged_set_validation(set_records)
     return metadata_report_payload(
         bucket,
@@ -140,6 +141,80 @@ def _merged_set_validation(
         "by_priority": sorted_string_counts(priorities),
         "sets": [dict(item) for item in set_records],
     }
+
+
+def _suppress_split_findings_for_sorted_siblings(
+    set_records: Sequence[Mapping[str, Any]],
+) -> list[dict[str, Any]]:
+    """Drop split findings when sibling sorted sets already cover those blocks."""
+
+    sibling_blocks_by_key: dict[tuple[str, str, str], set[str]] = {}
+    for item in set_records:
+        path_metadata = _mapping(item.get("path_metadata"))
+        sibling_key = _sibling_key(path_metadata)
+        path_block = _text(path_metadata.get("block_id"))
+        if sibling_key is None or not path_block:
+            continue
+        sibling_blocks_by_key.setdefault(sibling_key, set()).add(path_block)
+
+    suppressed: list[dict[str, Any]] = []
+    for item in set_records:
+        record = dict(item)
+        findings = [
+            dict(finding)
+            for finding in record.get("findings", [])
+            if isinstance(finding, Mapping)
+        ]
+        split_blocks = _split_candidate_blocks(record)
+        path_metadata = _mapping(record.get("path_metadata"))
+        sibling_key = _sibling_key(path_metadata)
+        path_block = _text(path_metadata.get("block_id"))
+        sibling_blocks = (
+            sibling_blocks_by_key.get(sibling_key, set()) if sibling_key else set()
+        )
+        if (
+            path_block
+            and len(sibling_blocks) > 1
+            and path_block in split_blocks
+            and split_blocks.issubset(sibling_blocks)
+        ):
+            findings = [
+                finding
+                for finding in findings
+                if str(finding.get("category") or "") != "split_candidate"
+            ]
+        record["findings"] = findings
+        record["status"] = "needs_review" if findings else "ready"
+        suppressed.append(record)
+    return suppressed
+
+
+def _sibling_key(path_metadata: Mapping[str, Any]) -> tuple[str, str, str] | None:
+    capture_date = _text(path_metadata.get("capture_date"))
+    source = _text(path_metadata.get("source"))
+    set_name = _text(path_metadata.get("set_name"))
+    if not capture_date or not source or not set_name:
+        return None
+    return (capture_date, source, set_name)
+
+
+def _split_candidate_blocks(set_record: Mapping[str, Any]) -> set[str]:
+    extracted = _mapping(set_record.get("extracted_metadata"))
+    split_candidate = _mapping(extracted.get("split_candidate"))
+    if not split_candidate.get("candidate"):
+        return set()
+    blocks = split_candidate.get("blocks")
+    if not isinstance(blocks, Sequence) or isinstance(blocks, str):
+        return set()
+    return {_text(block) for block in blocks if _text(block)}
+
+
+def _mapping(value: Any) -> Mapping[str, Any]:
+    return value if isinstance(value, Mapping) else {}
+
+
+def _text(value: Any) -> str:
+    return str(value or "").strip()
 
 
 __all__ = [

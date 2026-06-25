@@ -8,7 +8,7 @@ import re
 import shutil
 import subprocess
 import tempfile
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -142,9 +142,8 @@ def parse_exiftool_latlon_lines(
 ) -> list[tuple[float, float]]:
     """Parse compact ``lat,lon`` ExifTool output into GPS points."""
     points: list[tuple[float, float]] = []
-    for idx, raw in enumerate(text.splitlines()):
-        if sample_every > 1 and (idx % sample_every) != 0:
-            continue
+    record_index = 0
+    for raw in text.splitlines():
         line = raw.strip()
         if not line or "," not in line:
             continue
@@ -160,11 +159,11 @@ def parse_exiftool_latlon_lines(
         if abs(lat) < 1e-9 and abs(lon) < 1e-9:
             continue
 
-        points.append((lon, lat))
-        if max_points > 0 and len(points) >= max_points:
-            break
+        if sample_every <= 1 or record_index % sample_every == 0:
+            points.append((lon, lat))
+        record_index += 1
 
-    return points
+    return _sample_gps_points(points, max_points)
 
 
 def parse_insta360_embedded_gps_text(
@@ -195,12 +194,26 @@ def parse_insta360_embedded_gps_text(
         if not (abs(pending_lat) < 1e-9 and abs(pending_lon) < 1e-9):
             if sample_every <= 1 or record_index % sample_every == 0:
                 points.append((pending_lon, pending_lat))
-                if max_points > 0 and len(points) >= max_points:
-                    break
             record_index += 1
         pending_lat = None
         pending_lon = None
-    return points
+    return _sample_gps_points(points, max_points)
+
+
+def _sample_gps_points(
+    points: Sequence[tuple[float, float]],
+    max_points: int,
+) -> list[tuple[float, float]]:
+    """Return an evenly spaced point sample while preserving the endpoints."""
+    if max_points <= 0 or len(points) <= max_points:
+        return list(points)
+    if max_points == 1:
+        return [points[0]]
+    last_index = len(points) - 1
+    return [
+        points[round(index * last_index / (max_points - 1))]
+        for index in range(max_points)
+    ]
 
 
 def _parse_exiftool_coordinate(value: str) -> float | None:

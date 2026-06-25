@@ -54,7 +54,7 @@ def test_unsorted_set_report_cache_schema_tracks_altitude_summary_fix(
 ) -> None:
     """Extractor/runtime fixes should invalidate cached per-set report payloads."""
 
-    assert UNSORTED_SET_REPORT_CACHE_SCHEMA_VERSION == 5
+    assert UNSORTED_SET_REPORT_CACHE_SCHEMA_VERSION == 7
     cache_path = unsorted_set_report_cache_path(
         UnsortedIntakeOptions(set_report_cache_root=str(tmp_path)),
         "Mini/2025-12-15/DCIM/DJI_001",

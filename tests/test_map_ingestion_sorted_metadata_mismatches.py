@@ -10,6 +10,7 @@ from map.ingestion.metadata_report import (
     MetadataReportOptions,
     build_sorted_media_metadata_report,
 )
+from map.ingestion.metadata_set_validation import build_sorted_set_validation
 from map.ingestion.sorted_media_tag_mismatches import (
     build_sorted_media_tag_mismatch_report,
     write_sorted_media_tag_mismatch_reports,
@@ -160,6 +161,61 @@ def test_build_sorted_media_metadata_report_flags_split_candidate() -> None:
     assert split_candidate["section_count"] == 2
     assert [section["block_id"] for section in split_candidate["sections"]] == ["H4", "H5"]
     assert sorted_set["findings"][0]["category"] == "split_candidate"
+
+
+def test_sorted_set_validation_ignores_route_boundary_suggestion_as_move() -> None:
+    """UgCS route-boundary fits are context, not sorted block move targets."""
+
+    relative_parent = "H4/2026-03-25/m3m/DJI_001"
+    validation = build_sorted_set_validation(
+        "ihv-cenic",
+        [
+            {
+                "key": (
+                    "IHV_UPLOAD/_sorted_data/BLOCKS/"
+                    f"{relative_parent}/DJI_20260325150238_0001_D.JPG"
+                ),
+                "relative_parent": relative_parent,
+                "role": "media",
+                "size": 30,
+                "path_metadata": {
+                    "block_id": "H4",
+                    "capture_date": "2026-03-25",
+                    "source": "m3m",
+                    "set_name": "DJI_001",
+                },
+            }
+        ],
+        sorted_prefix="IHV_UPLOAD/_sorted_data/BLOCKS",
+        set_metadata_by_parent={
+            relative_parent: {
+                "classification": {
+                    "asset_class": "drone_rgb_video",
+                    "confidence": "needs_review",
+                    "modality": "video",
+                },
+                "spatial_assignment": {
+                    "assignment_confidence": "needs_review",
+                    "assignment_method": "multi_block_gps_intersection",
+                    "block_counts": {
+                        "Big 2/Still boundary": 344,
+                        "H4": 188,
+                        "H5": 154,
+                    },
+                    "block_id": None,
+                    "point_count": 344,
+                    "suggested_block_id": "Big 2/Still boundary",
+                    "unmatched_point_count": 0,
+                },
+            }
+        },
+    )
+
+    sorted_set = validation["sets"][0]
+    assert validation["by_finding_category"] == {}
+    assert validation["review_needed_set_count"] == 0
+    assert sorted_set["status"] == "ready"
+    assert sorted_set["findings"] == []
 
 
 def test_sorted_media_tag_mismatch_reports_flatten_findings(tmp_path: Path) -> None:

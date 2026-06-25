@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import csv
 import json
 
 from map.ingestion.review_table import (
@@ -160,6 +161,130 @@ def test_build_unsorted_review_table_sorts_and_summarizes_rows() -> None:
     assert table["rows"][1]["capture_geometry"] == "sidecar_gps"
 
 
+def test_build_unsorted_review_table_expands_split_candidate_rows() -> None:
+    """Split candidates should produce one operator row per target field block."""
+
+    report = {
+        "source": {"bucket": "ihv-cenic", "prefix": "IHV_UPLOAD/_unsorted"},
+        "review_queue": [
+            {
+                "set_id": "m3m-ng-split",
+                "priority": "high",
+                "categories": ["ambiguous_block_assignment"],
+                "reasons": ["GPS points intersect multiple blocks"],
+            }
+        ],
+        "sets": [
+            {
+                "set_id": "m3m-ng-split",
+                "relative_set_path": "M3M/DJI_202603031519_004",
+                "classification": {"asset_class": "drone_multispectral"},
+                "sorting_candidate": {
+                    "status": "needs_review",
+                    "capture_date": "2026-03-03",
+                    "source": "m3m",
+                    "set_name": "DJI_202603031519_004",
+                    "destination_uri": (
+                        "s3://ihv-cenic/IHV_UPLOAD/_sorted_data/BLOCKS/_review/"
+                        "2026-03-03/m3m/DJI_202603031519_004/"
+                    ),
+                    "reasons": ["GPS points intersect multiple blocks"],
+                },
+                "files": [],
+                "extracted_metadata": {
+                    "source": "m3m",
+                    "media_kind_counts": {"image": 2, "raster": 8, "metadata": 4},
+                    "spatial_assignment": {
+                        "assignment_confidence": "needs_review",
+                        "assignment_method": "multi_block_gps_intersection",
+                        "block_counts": {
+                            "Big 2/Still boundary": 385,
+                            "Big 3/Still boundary": 76,
+                            "G": 58,
+                            "N": 379,
+                        },
+                        "suggested_block_id": "N",
+                    },
+                    "sidecar_gps_summary": {"point_count": 461},
+                    "embedded_gps_summary": {"point_count": 0},
+                    "split_candidate": {
+                        "action": "split_block",
+                        "blocks": ["G", "N"],
+                        "candidate": True,
+                        "duplicated_sidecar_file_count": 4,
+                        "message": (
+                            "ordered GPS evidence forms 2 contiguous block sections "
+                            "suitable for split review: G: 58/437 (13.3%); "
+                            "N: 379/437 (86.7%)"
+                        ),
+                        "route_boundary_block_counts": {
+                            "Big 2/Still boundary": 385,
+                            "Big 3/Still boundary": 76,
+                        },
+                        "route_boundary_point_count": 24,
+                        "section_count": 2,
+                        "shared_context": {
+                            "block_counts": {"H2": 1},
+                            "media_file_count": 5,
+                            "point_count": 1,
+                        },
+                        "sections": [
+                            {
+                                "block_id": "G",
+                                "end_file": (
+                                    "M3M/DJI_202603031519_004/"
+                                    "DJI_20260303152500_0058_D.JPG"
+                                ),
+                                "end_timestamp": "2026-03-03T15:25:00",
+                                "media_file_count": 290,
+                                "primary_media_file_count": 58,
+                                "start_file": (
+                                    "M3M/DJI_202603031519_004/"
+                                    "DJI_20260303152225_0001_D.JPG"
+                                ),
+                                "start_timestamp": "2026-03-03T15:22:25",
+                            },
+                            {
+                                "block_id": "N",
+                                "end_file": (
+                                    "M3M/DJI_202603031519_004/"
+                                    "DJI_20260303154854_0461_D.JPG"
+                                ),
+                                "end_timestamp": "2026-03-03T15:48:54",
+                                "media_file_count": 1895,
+                                "primary_media_file_count": 379,
+                                "start_file": (
+                                    "M3M/DJI_202603031519_004/"
+                                    "DJI_20260303152600_0059_D.JPG"
+                                ),
+                                "start_timestamp": "2026-03-03T15:26:00",
+                            },
+                        ],
+                    },
+                },
+            }
+        ],
+    }
+
+    table = build_unsorted_review_table(report)
+
+    assert table["summary"] == {
+        "ready_row_count": 0,
+        "review_row_count": 2,
+        "row_count": 2,
+    }
+    assert [row["split_block_id"] for row in table["rows"]] == ["G", "N"]
+    assert table["rows"][0]["review_row_id"] == "m3m-ng-split::split::G"
+    assert table["rows"][0]["destination_uri"].endswith(
+        "/BLOCKS/G/2026-03-03/m3m/DJI_202603031519_004/"
+    )
+    assert table["rows"][0]["split_end_timestamp"] == "2026-03-03T15:25:00"
+    assert table["rows"][1]["split_start_file"].endswith("DJI_20260303152600_0059_D.JPG")
+    assert table["rows"][1]["split_duplicated_sidecar_file_count"] == 4
+    assert table["rows"][1]["split_shared_context_blocks"] == '{"H2":1}'
+    assert table["rows"][1]["split_shared_context_media_file_count"] == 5
+
+
 def test_render_review_table_markdown_is_dagster_preview_friendly() -> None:
     """Markdown output should include summary counts and a compact table."""
 
@@ -260,6 +385,7 @@ def test_write_unsorted_review_table_filters_exact_ignored_paths(tmp_path) -> No
 
     table = json.loads((tmp_path / "review-table.json").read_text(encoding="utf-8"))
     decisions_text = decisions_path.read_text(encoding="utf-8")
+    decision_rows = list(csv.DictReader(decisions_text.splitlines()))
     assert result["summary"]["row_count"] == 2
     assert "I360/DCIM/Camera01/20260107_120100_022,360" not in (
         (tmp_path / "review-table.csv").read_text(encoding="utf-8")
@@ -267,4 +393,10 @@ def test_write_unsorted_review_table_filters_exact_ignored_paths(tmp_path) -> No
     assert table["rows"][0]["relative_set_path"] == (
         "I360/DCIM/Camera01/20260107_120100_022/child"
     )
-    assert "ignore,,operator@example.com,not a set,,i360-review" in decisions_text
+    assert any(
+        row["review_action"] == "ignore"
+        and row["reviewed_by"] == "operator@example.com"
+        and row["set_id"] == "i360-review"
+        and row["relative_set_path"] == "I360/DCIM/Camera01/20260107_120100_022"
+        for row in decision_rows
+    )

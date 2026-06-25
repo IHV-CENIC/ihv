@@ -17,6 +17,9 @@ from map.ingestion.dagster_report_writers import (
 from map.ingestion.s3_scanner import SortedMediaObject
 
 
+SORTED_SET_REPORT_CACHE_SCHEMA_VERSION = 5
+
+
 class SortedSetReportCacheOptions(Protocol):
     """Subset of metadata-report options that affects per-set cache identity."""
 
@@ -212,5 +215,5 @@ def sorted_set_report_signature_payload(
         "relative_set_path": relative_parent,
         "sorted_prefix": sorted_prefix,
         "uri": config.uri,
-        "version": 2,
+        "version": SORTED_SET_REPORT_CACHE_SCHEMA_VERSION,
     }

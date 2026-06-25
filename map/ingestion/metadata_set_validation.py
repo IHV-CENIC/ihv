@@ -7,6 +7,7 @@ from typing import Any, Mapping, Sequence
 from map.ingestion.classifier import classify_sorted_media_set
 from map.ingestion.grouping_helpers import group_items_by_key, latest_timestamp
 from map.ingestion.s3_scanner import SortedMediaSet
+from map.ingestion.spatial_best_fit import is_route_boundary
 from map.ingestion.summary_helpers import sorted_string_counts
 from map.ingestion.value_helpers import optional_stripped_text
 
@@ -202,6 +203,8 @@ def _spatial_discrepancy_findings(
         return []
     assigned_block = _normalized_block_id(spatial_assignment.get("block_id"))
     if assigned_block and assigned_block != path_block:
+        if is_route_boundary(assigned_block):
+            return []
         return [
             {
                 "category": "spatial_discrepancy",
@@ -214,6 +217,8 @@ def _spatial_discrepancy_findings(
         ]
     suggested_block = _normalized_block_id(spatial_assignment.get("suggested_block_id"))
     if suggested_block and suggested_block != path_block:
+        if is_route_boundary(suggested_block):
+            return []
         confidence = str(spatial_assignment.get("assignment_confidence") or "unknown")
         return [
             {

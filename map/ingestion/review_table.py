@@ -256,7 +256,12 @@ def _review_sheet_rows(
     for item in rows:
         set_id = str(item.get("set_id") or "")
         exact_key = _decision_key(item)
-        decisions = existing.get(exact_key) or existing.get(set_id) or {}
+        decisions = (
+            existing.get(exact_key)
+            or existing.get(_legacy_decision_key(item))
+            or existing.get(set_id)
+            or {}
+        )
         seen_keys.update({exact_key, set_id})
         review_rows.append(
             {
@@ -297,12 +302,24 @@ def _is_ignored_review_row(
     exact = existing.get(_decision_key(item))
     if exact is not None:
         return _review_action(exact) == "ignore"
+    legacy_exact = existing.get(_legacy_decision_key(item))
+    if legacy_exact is not None:
+        return _review_action(legacy_exact) == "ignore"
     fallback = existing.get(str(item.get("set_id") or ""))
     return bool(fallback and _review_action(fallback) == "ignore")
 
 
 def _decision_key(item: Mapping[str, Any]) -> str:
     """Return the stable decision key for a set row."""
+
+    review_row_id = str(item.get("review_row_id") or "")
+    if review_row_id:
+        return review_row_id
+    return _legacy_decision_key(item)
+
+
+def _legacy_decision_key(item: Mapping[str, Any]) -> str:
+    """Return the pre-split decision key for backward-compatible sheets."""
 
     set_id = str(item.get("set_id") or "")
     relative_set_path = str(item.get("relative_set_path") or "")

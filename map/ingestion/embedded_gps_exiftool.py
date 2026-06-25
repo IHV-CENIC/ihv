@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import csv
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 import re
 from typing import Any
@@ -30,9 +30,8 @@ def parse_exiftool_gps_output(
     """Parse ``exiftool`` latitude/longitude CSV lines into ``(lon, lat)`` points."""
 
     points: list[tuple[float, float]] = []
-    for index, raw_line in enumerate(output.splitlines()):
-        if sample_every > 1 and index % sample_every != 0:
-            continue
+    record_index = 0
+    for raw_line in output.splitlines():
         line = raw_line.strip()
         if not line or "," not in line:
             continue
@@ -46,10 +45,10 @@ def parse_exiftool_gps_output(
             continue
         if abs(lat) < 1e-9 and abs(lon) < 1e-9:
             continue
-        points.append((lon, lat))
-        if max_points > 0 and len(points) >= max_points:
-            break
-    return points
+        if sample_every <= 1 or record_index % sample_every == 0:
+            points.append((lon, lat))
+        record_index += 1
+    return _sample_gps_points(points, max_points)
 
 
 def parse_exiftool_gps_metadata_csv(
@@ -103,11 +102,13 @@ def update_exiftool_gps_metadata_results(
         if altitude is not None:
             result_payload.setdefault("altitudes", []).append(altitude)
         points = result_payload.setdefault("points", [])
-        if max_points > 0 and len(points) >= max_points:
-            continue
         point = _row_gps_point(row)
         if point is not None:
             points.append(point)
+    for result_payload in results.values():
+        points = result_payload.get("points")
+        if isinstance(points, list):
+            result_payload["points"] = _sample_gps_points(points, max_points)
 
 
 def parse_insta360_embedded_gps_text(
@@ -139,12 +140,27 @@ def parse_insta360_embedded_gps_text(
         if not (abs(pending_lat) < 1e-9 and abs(pending_lon) < 1e-9):
             if sample_every <= 1 or record_index % sample_every == 0:
                 points.append((pending_lon, pending_lat))
-                if max_points > 0 and len(points) >= max_points:
-                    break
             record_index += 1
         pending_lat = None
         pending_lon = None
-    return points
+    return _sample_gps_points(points, max_points)
+
+
+def _sample_gps_points(
+    points: Sequence[tuple[float, float]],
+    max_points: int,
+) -> list[tuple[float, float]]:
+    """Return an evenly spaced point sample while preserving the endpoints."""
+
+    if max_points <= 0 or len(points) <= max_points:
+        return list(points)
+    if max_points == 1:
+        return [points[0]]
+    last_index = len(points) - 1
+    return [
+        points[round(index * last_index / (max_points - 1))]
+        for index in range(max_points)
+    ]
 
 
 def _parse_exiftool_coordinate(value: str) -> float | None:

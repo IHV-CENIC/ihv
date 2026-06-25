@@ -2,18 +2,6 @@
 
 ## Priority Task
 
-- [x] refine sorting logic - some i360 videos are split into multiple files due to battery
-      changes or other interruptions; let's try to detect these and group them together if they
-      are from the same block and the end of one video is close in time and space to the start
-      of the next; we can use timestamps, capture geometry, and other metadata to identify
-      these cases and avoid misclassifying them as separate sets
-  - June 23, 2026: unsorted intake now tags adjacent ready I360 video segment records with a
-    shared catalog group when they share camera folder, capture date, and assigned block, their
-    segment starts are within 15 minutes, and the previous segment's last embedded GPS point is
-    within 75 meters of the next segment's first point. Sorting behavior is unchanged: each
-    segment keeps its own set record and sorting candidate, while `i360_segment_group` carries
-    the catalog group ID, member order, and handoff evidence into registration.
-
 - [x] sorting:
   - [x] Cache by S3 ETag/size Store embedded GPS results under a stable cache path keyed by
         bucket/key/etag/size. Sorted objects are mostly immutable, so the next run should reuse
@@ -203,6 +191,14 @@
       `review_action=split` with comma/newline separated `reviewed_block_id` values creates one
       ready split candidate per reviewed block and duplicates the same source files, including
       sidecars, into each destination during approved copy/tagging.
+    - June 25, 2026: sorted metadata reporting now invalidates its embedded-GPS and per-set
+      report caches for the expanded `.insv` GPS extraction and split-candidate recomputation.
+    - June 25, 2026: sorted mismatch reporting no longer treats UgCS route-boundary matches as
+      move targets or route-boundary-only sections as split targets; field-block mismatches
+      such as H4-to-H5 still surface for review.
+    - June 25, 2026: merged sorted reports now suppress split findings when sibling sorted sets
+      with the same capture date/source/set name already exist under the candidate field
+      blocks.
 
 - [x] Make the sorted-media metadata Dagster job zero-config in the UI and surface a readable
       materialization preview so the run page can be inspected without pasting YAML.
@@ -216,67 +212,14 @@
     `store_kind=live` / `--store-kind live`. Validation and report jobs remain local by default
     to avoid accidental production catalog writes.
 
-## Current Asset Inputs
-
-- [x] Treat `GIS/IHV-2026-06-24.kmz` as the block-boundary source of truth.
-  - June 11, 2026: `parse_kml_polygons` now accepts the checked-in KMZ directly and extracts
-    polygon placemarks while ignoring point placemarks. Dagster defaults and the Kubernetes
-    manifest now point `MAP_BLOCK_KML_DIR` at `/var/lib/map-ingestion/gis/IHV-current.kmz` on
-    the Dagster report PVC; `GIS/BLOCKS/` remains a compatibility extract.
-  - June 24, 2026: promoted the updated `GIS/IHV-2026-06-24.kmz` export with UGCS route
-    boundaries to the active boundary source of truth.
-- [x] Treat `GIS/IHV Sensors.csv` as the sensor deployment reference.
-- [x] Treat `metadata/I360_EMBEDDED.csv` as the starting embedded metadata table for Insta360
-      I360 captures.
-- [x] Treat `metadata/influxdb device query.csv` as the starting InfluxDB device inventory
-      export.
-- [x] Treat existing drone captures as separate asset classes for RGB images, RGB/video
-      captures, and multispectral captures.
-- [x] Keep raw files immutable and write sorted/cataloged/derived products beside them or under
-      clearly separated S3 prefixes.
-
 ## Phase 0: Define Data Contracts
 
-**Rough estimate:** ~1 week.
-
-- [x] Define the shared dataset schema for the current asset classes.
-- [x] Include dataset ID, type, modality, time range, bounding box, source, resolution, and
-      storage URI.
-- [x] Define the spatial asset schema.
-- [x] Include geometry, footprint, altitude, capture path, and related dataset references.
-- [x] Define the sensor schema.
-- [x] Include sensor ID, location, measurement types, InfluxDB tags, and deployment metadata.
-- [x] Define the time query schema.
-- [x] Include `start_time`, `end_time`, bounding box, modality, and scale.
-- [x] Document the rule that every dataset must be queryable by space, time, and modality.
-- [x] Define allowed asset classes: `i360_row_video`, `drone_rgb_image`, `drone_rgb_video`,
-      `drone_multispectral`, `sensor_timeseries`, `derived_raster`, and `derived_3d_asset`.
-- [x] Define processing states: `raw`, `sorted`, `registered`, `derived`, `published`, and
-      `needs_review`.
-- [x] Define block/route assignment fields, including confidence and evidence source.
-- [x] Create example records for I360 video, drone RGB imagery, drone video, drone
-      multispectral imagery, sensor time-series, and derived rasters.
 - [x] Review the schemas against current captured data and adjust for known edge cases.
-- [x] Define a first-class note/observation schema for point, area, and global notes with text,
-      photos, videos, timestamps, authorship, spatial scope, and search fields.
-  - June 11, 2026: added `NoteRecord` / `validate_note_record` with `point`, `area`, and
-    `global` scopes; required text, observation timestamp, and author fields; optional
-    category, severity, media URIs, and search text; and scope-appropriate GeoJSON validation.
-- [x] Define how notes link to blocks, sensor readings, imagery, 360 captures, and time ranges.
-  - June 11, 2026: documented note relationship fields for `block_id`, `related_dataset_ids`,
-    `related_sensor_ids`, and optional `time_range` windows so notes can attach to blocks,
-    sensors, imagery, I360 captures, and time-scoped context.
 
 ## Phase 1: MVP Foundation
 
 **Rough estimate:** ~1-3 weeks.
 
-- [x] Scaffold Kubernetes PostGIS/pgSTAC services for map metadata.
-- [x] Promote the PostGIS/pgSTAC scaffold into the selected live map environment.
-  - June 11, 2026: verified `map-postgis` and `map-stac-api` are live and available in the
-    `ihv-cenic` namespace, the database exposes the `pgstac` schema, and the in-pod STAC API
-    root returns HTTP 200. The old migration Job object is not retained, but the migrated
-    schema is present.
 - [x] Load vineyard field and site boundaries into PostGIS.
   - June 13, 2026: added the audited `gis.map_catalog_boundaries` live table and
     `load-boundaries` CLI command, refreshed the live Dagster code, and loaded
@@ -296,12 +239,6 @@
     generic footprint geometry.
 - [x] Confirm S3 prefix layout for raw I360, raw drone, derived COGs, 360 proxy assets, and 3D
       assets.
-- [x] Confirm InfluxDB access for existing sensor time-series.
-  - June 13, 2026: ran the repo InfluxDB inventory probe against the live
-    `https://nrp-thingsboard-influxdb.nrp-nautilus.io` endpoint with the existing credential
-    handoff. Session auth succeeded, the `_monitoring`, `_tasks`, and `ihv` buckets were
-    visible, and the `ihv` bucket returned recent soil, ambient, battery, and uplink-quality
-    measurement families for the previous seven days.
 - [x] Confirm how InfluxDB device IDs map to field sensor serial numbers and block references.
   - June 13, 2026: compared the live InfluxDB variable snapshot against `GIS/IHV Sensors.csv`,
     `dashboard/device_block_map.json`, and live `gis.map_catalog_sensors`. The map join key is
@@ -310,39 +247,14 @@
     `a8404117585fd05d` appears as `SDI-12-LS-US915-6` in Influx but as the unlocated `Apogee`
     row in the GIS sheet.
 - [x] Scaffold STAC + pgSTAC for searchable dataset metadata.
-- [x] Promote stac-fastapi from scaffold to the selected live map API environment.
-  - June 13, 2026: reconfirmed the live `map-stac-api` deployment, service, pod, and endpoint
-    in `ihv-cenic`. In-cluster probes through the Dagster webserver pod returned HTTP 200 for
-    `/`, `/collections`, and the registered I360 STAC item endpoint.
 - [x] Define the initial STAC collection structure.
-- [x] Define the catalog search contract for block, bounding box, time range, modality,
-      processing state, and spatial scale.
-- [x] Register at least one representative I360 capture manually.
-  - June 13, 2026: verified the live representative I360 fixture `i360-20260107-h4-vid-022` in
-    `gis.map_catalog_datasets` as `i360_row_video` for block `H4` and confirmed pgSTAC contains
-    one matching item.
-- [x] Register at least one representative drone RGB or video capture manually.
-  - June 13, 2026: registered the live `drone-rgb-20260318-p` fixture through
-    `--store-kind live`; verified `gis.map_catalog_datasets` stores it as `drone_rgb_image` for
-    block `P`, pgSTAC has one matching item, and the live STAC API item endpoint returns
-    HTTP 200.
-- [x] Register at least one representative multispectral capture manually.
-  - June 13, 2026: registered the live `drone-multispectral-20260318-p` fixture through
-    `--store-kind live`; verified `gis.map_catalog_datasets` stores it as `drone_multispectral`
-    for block `P`, pgSTAC has one matching item, and the live STAC API item endpoint returns
-    HTTP 200.
-- [x] Register at least one representative sensor time-series reference manually.
-  - June 13, 2026: corrected the representative B North sensor fixture to use the live `ihv`
-    InfluxDB bucket, `SE01-LS-3` device name, DevEUI `a8404101e35dd92b`, and point geometry;
-    registered it with `--store-kind live`; verified it in `gis.map_catalog_datasets`, pgSTAC,
-    and the live STAC API as point geometry.
 - [x] Verify that a dataset can be queried by block/location, time range, modality, and
       processing state through stac-fastapi.
   - June 13, 2026: posted a live stac-fastapi `/search` query against `map-stac-api` with the
     I360 collection, bbox around block H4, a January 7, 2026 datetime window, and
     `ihv:block_id`, `ihv:modality`, and `ihv:processing_state` filters. The API returned the
     registered `i360-20260107-h4-vid-022` item.
-- [x] Document local PostGIS/pgSTAC setup, environment variables, and smoke-test commands.
+- [x] Document PostGIS/pgSTAC setup, environment variables, and smoke-test commands.
 
 ## Phase 2: Ingestion Tooling
 

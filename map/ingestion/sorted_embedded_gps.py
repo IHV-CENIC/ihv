@@ -30,6 +30,9 @@ from map.ingestion.embedded_gps_s3 import (
 from map.ingestion.grouping_helpers import group_items_by_key
 
 
+SORTED_EMBEDDED_GPS_CACHE_SCHEMA_VERSION = 4
+
+
 def add_sorted_embedded_gps_metadata(
     bucket: str,
     files: Sequence[dict[str, Any]],
@@ -136,7 +139,7 @@ def sorted_embedded_gps_cache_path(
             str(item.get("key") or ""),
             str(item.get("etag") or ""),
             str(item.get("size") or ""),
-            "schema_version=2",
+            f"schema_version={SORTED_EMBEDDED_GPS_CACHE_SCHEMA_VERSION}",
         )
     )
     digest = hashlib.sha256(key.encode("utf-8")).hexdigest()
@@ -334,7 +337,7 @@ def _write_sorted_embedded_gps_cache(
         "embedded_gps_metadata": dict(metadata),
         "etag": item.get("etag"),
         "key": item.get("key"),
-        "schema_version": 2,
+        "schema_version": SORTED_EMBEDDED_GPS_CACHE_SCHEMA_VERSION,
         "size": item.get("size"),
     }
     try:

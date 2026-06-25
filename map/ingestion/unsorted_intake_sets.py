@@ -21,6 +21,7 @@ from map.ingestion.spatial_geometry import (
     build_capture_geometry,
     build_spatial_record_candidates,
 )
+from map.ingestion.split_candidates import build_split_candidate
 from map.ingestion.s3_inventory import is_ignored_object_name
 from map.ingestion.summary_helpers import sorted_string_counts
 from map.ingestion.gps_metadata_summary import (
@@ -185,6 +186,11 @@ def _set_record(
         options.block_polygons,
         options.boundary_source,
     )
+    split_candidate = build_split_candidate(
+        files,
+        block_polygons=options.block_polygons,
+        spatial_assignment=spatial_assignment,
+    )
     capture_geometry = build_capture_geometry(sidecar_points, embedded_points)
     candidate_block_id = candidate_block_id_for_assignment(spatial_assignment)
     set_id = set_id_for_path(source, capture["capture_date"], set_name, relative_set_path)
@@ -207,6 +213,7 @@ def _set_record(
         source=source,
         set_name=set_name,
         spatial_assignment=spatial_assignment,
+        split_candidate=split_candidate,
         capture_geometry=capture_geometry,
         set_id=set_id,
     )
@@ -233,6 +240,7 @@ def _extracted_metadata(
     source: str,
     set_name: str,
     spatial_assignment: Mapping[str, object] | None,
+    split_candidate: Mapping[str, Any] | None,
     capture_geometry: Mapping[str, Any] | None,
     set_id: str,
 ) -> dict[str, Any]:
@@ -272,6 +280,8 @@ def _extracted_metadata(
             metadata["altitude_summary"] = altitude
     if spatial_assignment is not None:
         metadata["spatial_assignment"] = spatial_assignment
+    if split_candidate is not None:
+        metadata["split_candidate"] = dict(split_candidate)
     if capture_geometry is not None:
         metadata["capture_geometry"] = capture_geometry
         metadata["spatial_record_candidates"] = build_spatial_record_candidates(

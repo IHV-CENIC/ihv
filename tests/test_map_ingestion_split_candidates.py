@@ -80,6 +80,92 @@ def test_build_split_candidate_prefers_field_sections_over_route_boundaries() ->
     assert [section["block_id"] for section in candidate["sections"]] == ["H4", "H5"]
 
 
+def test_build_split_candidate_rejects_route_boundary_without_second_field_block() -> None:
+    """Route-only gaps inside one field block should not be split targets."""
+
+    candidate = build_split_candidate(
+        [
+            {
+                "relative_path": "H4/2026-03-25/m3m/DJI_001/flight.SRT",
+                "filename_metadata": {},
+                "sidecar_gps_metadata": {
+                    "points": [
+                        [-122.4001, 38.5001],
+                        [-122.4002, 38.5002],
+                        [-122.4201, 38.5001],
+                        [-122.4202, 38.5002],
+                        [-122.4003, 38.5003],
+                        [-122.4004, 38.5004],
+                    ]
+                },
+            }
+        ],
+        block_polygons={
+            **_split_polygons(),
+            "Big 1/Still boundary": [
+                [
+                    (-122.46, 38.48),
+                    (-122.38, 38.48),
+                    (-122.38, 38.52),
+                    (-122.46, 38.52),
+                ]
+            ],
+        },
+        spatial_assignment={
+            "assignment_method": "multi_block_gps_intersection",
+            "block_counts": {"Big 1/Still boundary": 6, "H4": 4},
+            "block_id": None,
+        },
+    )
+
+    assert candidate is None
+
+
+def test_build_split_candidate_ignores_small_home_point_context() -> None:
+    """Tiny home-point runs should be duplicated with splits, not become split blocks."""
+
+    candidate = build_split_candidate(
+        [
+            *_media_files("M3M/DJI_001", 5),
+            {
+                "relative_path": "M3M/DJI_001/DJI_001_Timestamp.MRK",
+                "role": "sidecar",
+                "filename_metadata": {},
+                "sidecar_gps_metadata": {
+                    "points": [
+                        [0.5, 0.5],
+                        [0.6, 0.5],
+                        [5.5, 0.5],
+                        [10.5, 0.5],
+                        [10.6, 0.5],
+                    ]
+                },
+            },
+        ],
+        block_polygons={
+            "G": [[(0, 0), (1, 0), (1, 1), (0, 1)]],
+            "H2": [[(5, 0), (6, 0), (6, 1), (5, 1)]],
+            "N": [[(10, 0), (11, 0), (11, 1), (10, 1)]],
+        },
+        spatial_assignment={
+            "assignment_method": "multi_block_gps_intersection",
+            "block_counts": {"G": 2, "H2": 1, "N": 2},
+            "block_id": None,
+        },
+    )
+
+    assert candidate is not None
+    assert candidate["blocks"] == ["G", "N"]
+    assert candidate["context_block_counts"] == {"H2": 1}
+    assert candidate["shared_context"]["media_file_count"] == 1
+    assert candidate["duplicated_sidecar_file_count"] == 1
+    assert [section["block_id"] for section in candidate["sections"]] == ["G", "N"]
+    assert candidate["sections"][0]["start_file"].endswith("DJI_20260303150001_0001_D.JPG")
+    assert candidate["sections"][0]["end_file"].endswith("DJI_20260303150002_0002_D.JPG")
+    assert candidate["sections"][1]["start_file"].endswith("DJI_20260303150004_0004_D.JPG")
+    assert candidate["sections"][1]["end_file"].endswith("DJI_20260303150005_0005_D.JPG")
+
+
 def test_build_split_candidate_rejects_high_overlap_revisits() -> None:
     """Alternating block evidence is more likely truly mixed than a clean split."""
 
@@ -128,3 +214,21 @@ def _split_polygons() -> dict[str, list[list[tuple[float, float]]]]:
             ]
         ],
     }
+
+
+def _media_files(parent: str, count: int) -> list[dict[str, object]]:
+    return [
+        {
+            "relative_path": (
+                f"{parent}/DJI_202603031500{index:02d}_{index:04d}_D.JPG"
+            ),
+            "file_name": f"DJI_202603031500{index:02d}_{index:04d}_D.JPG",
+            "role": "media",
+            "media_kind": "image",
+            "filename_metadata": {
+                "date_token": "20260303",
+                "time_token": f"1500{index:02d}",
+            },
+        }
+        for index in range(1, count + 1)
+    ]

@@ -137,10 +137,10 @@ def test_extract_local_embedded_gps_points_batch_maps_points_by_source(
     assert points[str(video_path)] == [(-122.4002, 38.5002)]
 
 
-def test_extract_local_embedded_gps_metadata_batch_keeps_altitude_samples(
+def test_extract_local_embedded_gps_metadata_batch_downsamples_full_point_stream(
     tmp_path: Path,
 ) -> None:
-    """Embedded metadata extraction should preserve altitude samples for averages."""
+    """Embedded metadata extraction should preserve altitude and GPS endpoints."""
 
     image_path = tmp_path / "DJI_20260325150238_0001_D.JPG"
     video_path = tmp_path / "DJI_20260325150240_0003_D.MP4"
@@ -163,6 +163,7 @@ def test_extract_local_embedded_gps_metadata_batch_keeps_altitude_samples(
                 f"{image_path},38.5001,-122.4001,91.2,101.2,31.2\n"
                 f"{video_path},38.5002,-122.4002,92.2,102.2,32.2\n"
                 f"{video_path},38.5003,-122.4003,93.2,103.2,33.2\n"
+                f"{video_path},38.5004,-122.4004,94.2,104.2,34.2\n"
             ),
             stderr="",
         )
@@ -171,7 +172,7 @@ def test_extract_local_embedded_gps_metadata_batch_keeps_altitude_samples(
         [image_path, video_path],
         exiftool_cmd="exiftool",
         sample_every=1,
-        max_points=1,
+        max_points=2,
         runner=fake_runner,
     )
 
@@ -180,8 +181,8 @@ def test_extract_local_embedded_gps_metadata_batch_keeps_altitude_samples(
         "points": [(-122.4001, 38.5001)],
     }
     assert metadata[str(video_path)] == {
-        "altitudes": [32.2, 33.2],
-        "points": [(-122.4002, 38.5002)],
+        "altitudes": [32.2, 33.2, 34.2],
+        "points": [(-122.4002, 38.5002), (-122.4004, 38.5004)],
     }
 
 

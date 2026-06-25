@@ -87,7 +87,7 @@ data:
           - MAP_INGESTION_STORE_ROOT=/var/lib/map-ingestion
           - MAP_REVIEW_ACTION_COPY_WORKERS=32
           - MAP_REVIEW_ACTION_S3_RUNTIME=boto3
-          - MAP_SORTED_MEDIA_STEP_AVOID_NODES=k8s-a100-01.suncorridor.org,pas.loui.net.internet2.edu,msu-nrp.aglt2.org
+          - MAP_SORTED_MEDIA_STEP_AVOID_NODES=k8s-a100-01.suncorridor.org,pas.loui.net.internet2.edu,msu-nrp.aglt2.org,nautilus-it-gpu05.fullerton.edu,nautilus-it-gpu06.fullerton.edu
           - MAP_SORTED_MEDIA_STEP_BACKOFF_LIMIT=2
           - MAP_SORTED_MEDIA_STEP_POD_ACTIVE_DEADLINE_SECONDS=3600
           - MAP_SORTED_MEDIA_SET_POD_CONCURRENCY=12
@@ -348,7 +348,7 @@ spec:
             - name: MAP_REVIEW_ACTION_S3_RUNTIME
               value: boto3
             - name: MAP_SORTED_MEDIA_STEP_AVOID_NODES
-              value: k8s-a100-01.suncorridor.org,pas.loui.net.internet2.edu,msu-nrp.aglt2.org
+              value: k8s-a100-01.suncorridor.org,pas.loui.net.internet2.edu,msu-nrp.aglt2.org,nautilus-it-gpu05.fullerton.edu,nautilus-it-gpu06.fullerton.edu
             - name: MAP_SORTED_MEDIA_STEP_BACKOFF_LIMIT
               value: "2"
             - name: MAP_SORTED_MEDIA_STEP_POD_ACTIVE_DEADLINE_SECONDS
@@ -538,7 +538,7 @@ spec:
             - name: MAP_REVIEW_ACTION_S3_RUNTIME
               value: boto3
             - name: MAP_SORTED_MEDIA_STEP_AVOID_NODES
-              value: k8s-a100-01.suncorridor.org,pas.loui.net.internet2.edu,msu-nrp.aglt2.org
+              value: k8s-a100-01.suncorridor.org,pas.loui.net.internet2.edu,msu-nrp.aglt2.org,nautilus-it-gpu05.fullerton.edu,nautilus-it-gpu06.fullerton.edu
             - name: MAP_SORTED_MEDIA_STEP_BACKOFF_LIMIT
               value: "2"
             - name: MAP_SORTED_MEDIA_STEP_POD_ACTIVE_DEADLINE_SECONDS

@@ -6,6 +6,16 @@
   to `20260625-exiftool-1359-cache-bump`, made `.insv` extraction prefer expanded telemetry
   tracks over single compact GPS points, and bumped the unsorted embedded GPS plus per-set
   report cache schemas so I360 media is re-extracted instead of reusing stale no-GPS payloads.
+- Bumped the sorted embedded-GPS and per-set report cache schemas so the sorted metadata
+  Dagster job reruns under the same expanded `.insv` GPS extraction and split-candidate logic.
+- Suppressed sorted-media move findings whose target is a UgCS route boundary and excluded
+  route-boundary-only sections from split-candidate planning, keeping the H4-to-H5 field-block
+  mismatch while dropping boundary-driven false positives.
+- Suppressed sorted split-candidate findings at merge time when matching sibling sorted sets
+  already exist under the candidate field blocks, avoiding re-splitting drone storage slices that
+  are already represented as adjacent sorted sets.
+- Added `nautilus-it-gpu05.fullerton.edu` to the sorted-media Dagster step avoid-node list after
+  a silent step-worker socket hang on that node during the live sorted report rerun.
 
 - Added spatial best-fit evidence for overlapping field-block and UgCS route-boundary matches,
   keeping multi-block sets in review while surfacing the preferred field or route boundary in

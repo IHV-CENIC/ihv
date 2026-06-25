@@ -160,6 +160,46 @@ def test_merge_sorted_media_metadata_reports_deduplicates_overlapping_partials()
     ] == [set_path]
 
 
+def test_merge_sorted_media_metadata_reports_suppresses_split_for_sibling_sets() -> None:
+    """Sorted sibling sets should not become split-block review rows."""
+
+    partial_reports = [
+        _split_sibling_partial("H4", "H5"),
+        _split_sibling_partial("H5", "H4"),
+    ]
+
+    merged = merge_sorted_metadata_report_payloads(
+        partial_reports,
+        bucket="ihv-cenic",
+        sorted_prefix="prefix",
+        uri="s3://ihv-cenic/prefix/",
+    )
+
+    validation = merged["set_validation"]
+    assert validation["review_needed_set_count"] == 0
+    assert validation["by_finding_category"] == {}
+    assert [item["status"] for item in validation["sets"]] == ["ready", "ready"]
+    assert [item["findings"] for item in validation["sets"]] == [[], []]
+
+
+def test_merge_sorted_media_metadata_reports_keeps_uncovered_split_blocks() -> None:
+    """Do not hide a split finding unless sibling sets cover every candidate block."""
+
+    partial_reports = [_split_sibling_partial("H4", "H5", extra_blocks=["H6"])]
+
+    merged = merge_sorted_metadata_report_payloads(
+        partial_reports,
+        bucket="ihv-cenic",
+        sorted_prefix="prefix",
+        uri="s3://ihv-cenic/prefix/",
+    )
+
+    validation = merged["set_validation"]
+    assert validation["review_needed_set_count"] == 1
+    assert validation["by_finding_category"] == {"split_candidate": 1}
+    assert validation["sets"][0]["status"] == "needs_review"
+
+
 def test_sorted_metadata_report_payload_merge_sorts_and_summarizes_partials() -> None:
     """The payload owner should merge partial files and validation counts directly."""
 
@@ -213,4 +253,52 @@ def test_sorted_metadata_report_payload_merge_sorts_and_summarizes_partials() ->
     assert merged["summary"]["media_sidecar_link_count"] == 1
     assert merged["summary"]["set_validation"]["by_finding_category"] == {
         "spatial_discrepancy": 1
+    }
+
+
+def _split_sibling_partial(
+    path_block: str,
+    sibling_block: str,
+    *,
+    extra_blocks: list[str] | None = None,
+) -> dict[str, object]:
+    relative_set_path = f"{path_block}/2026-01-08/m3m/DJI_202601081557_002"
+    split_blocks = sorted({path_block, sibling_block, *(extra_blocks or [])})
+    return {
+        "files": [
+            {
+                "extension": ".jpg",
+                "key": f"prefix/{relative_set_path}/DJI_0001.JPG",
+                "media_kind": "image",
+                "role": "media",
+                "size": 10,
+            }
+        ],
+        "set_validation": {
+            "sets": [
+                {
+                    "relative_set_path": relative_set_path,
+                    "status": "needs_review",
+                    "path_metadata": {
+                        "block_id": path_block,
+                        "capture_date": "2026-01-08",
+                        "source": "m3m",
+                        "set_name": "DJI_202601081557_002",
+                    },
+                    "extracted_metadata": {
+                        "split_candidate": {
+                            "blocks": split_blocks,
+                            "candidate": True,
+                        }
+                    },
+                    "findings": [
+                        {
+                            "category": "split_candidate",
+                            "message": "ordered GPS evidence forms 2 sections",
+                            "priority": "medium",
+                        }
+                    ],
+                }
+            ]
+        },
     }
