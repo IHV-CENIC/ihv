@@ -10,7 +10,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
-from map.ingestion.spatial_best_fit import build_best_fit_analysis
+from map.ingestion.spatial_best_fit import ROUTE_BOUNDARY_KIND, build_best_fit_analysis
 from map.ingestion.spatial_kml import BlockPolygons, Coordinate
 from map.ingestion.spatial_points import valid_lon_lat_points
 from scripts.ihv_sorter.kml_blocks import (
@@ -131,7 +131,10 @@ def candidate_block_id_for_assignment(
     if spatial_assignment.get("assignment_confidence") not in AUTO_SORT_ASSIGNMENT_CONFIDENCES:
         return None
     block_id = spatial_assignment.get("block_id")
-    return str(block_id) if block_id else None
+    block = str(block_id) if block_id else ""
+    if block and _weak_route_boundary_best_fit(spatial_assignment.get("best_fit"), block):
+        return None
+    return block or None
 
 
 def _review_assignment(
@@ -295,6 +298,18 @@ def assign_points_to_block(
     ranked = ranked_block_counts(assignment_counts)
     top_block, top_count = ranked[0]
     suggested_block = _best_fit_suggestion(best_fit, top_block)
+    if _weak_route_boundary_best_fit(best_fit, top_block):
+        return _review_assignment(
+            assignment_method="weak_route_boundary_fit",
+            point_count=len(valid_points),
+            unmatched_point_count=unmatched_count,
+            boundary_source=boundary_source,
+            reason="route-boundary GPS fit is too weak for automated sorting",
+            block_counts=assignment_counts,
+            ignored_block_counts=ignored_block_counts,
+            suggested_block_id=suggested_block,
+            best_fit=best_fit,
+        )
     if len(ranked) > 1 and ranked[1][1] == top_count:
         return _review_assignment(
             assignment_method="tied_gps_block_counts",
@@ -344,3 +359,16 @@ def _best_fit_suggestion(
         if block_id:
             return block_id
     return fallback_block_id
+
+
+def _weak_route_boundary_best_fit(
+    best_fit: object,
+    block_id: str,
+) -> bool:
+    if not isinstance(best_fit, Mapping):
+        return False
+    if best_fit.get("boundary_kind") != ROUTE_BOUNDARY_KIND:
+        return False
+    if str(best_fit.get("block_id") or "") != block_id:
+        return False
+    return best_fit.get("confidence") == "low"

@@ -4,7 +4,17 @@
 
 - Added spatial best-fit evidence for overlapping field-block and UgCS route-boundary matches,
   keeping multi-block sets in review while surfacing the preferred field or route boundary in
-  unsorted review-table artifacts.
+  unsorted review-table artifacts, and keeping weak route-boundary-only fits out of ready
+  sorting candidates.
+- Filtered unsorted intake and review-table refreshes through the executed sorting copy report
+  so accepted sets that were already copied into sorted storage no longer reappear in the
+  unsorted review queue.
+- Changed accepted review-action execution from source-retaining copy/tagging to verified
+  moves: every selected destination for a source key is copied and verified before the
+  original `_unsorted` source object is deleted, with new move status recorded in the copy
+  report, S3 operations now honor the `S3_ENDPOINT_URL` environment fallback, and
+  same-size duplicate source folders that normalize to one sorted destination can be cleared
+  after the shared destination is verified.
 
 - Linked GIS sensor records to the checked-in InfluxDB device export by adding Influx
   `device_name` tag matching to the live sensor loader and exposing the

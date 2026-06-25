@@ -128,6 +128,7 @@ def unsorted_intake_options(config: Mapping[str, Any]) -> UnsortedIntakeOptions:
         embedded_gps_cache_root=config.get("embedded_gps_cache_root") or None,
         set_report_cache_root=config.get("set_report_cache_root") or None,
         partial_output_root=config.get("partial_output_root") or None,
+        processed_copy_report_path=config.get("processed_copy_report_path") or None,
         record_extractor_outputs=config.get("record_extractor_outputs", False),
         extractor_local_root=config.get("extractor_local_root") or None,
         max_extractor_output_bytes=config.get("max_extractor_output_bytes", 64_000),

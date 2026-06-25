@@ -2,8 +2,8 @@
 
 The approval manifest is the explicit operator handoff between map-ingestion reports and the
 guarded S3 copy/tagging step. Ready candidates remain pending until their set IDs are approved,
-and rollback manifests describe destination-copy deletion only so source media is never
-removed by this planning layer.
+and execution moves accepted source media by deleting each source object only after its sorted
+destination copy is verified.
 """
 
 from __future__ import annotations
@@ -77,9 +77,10 @@ def build_sorting_approval_plan(
         "source_report": report_uri,
         "source": source,
         "safety": {
-            "copy_is_source_retaining": True,
+            "copy_is_source_retaining": False,
             "copy_step_requires_approved_status": True,
-            "delete_source_objects": False,
+            "delete_source_objects": True,
+            "delete_source_after_verified_destination": True,
             "rollback_deletes_destination_copies_only": True,
         },
         "summary": {

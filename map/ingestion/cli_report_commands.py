@@ -171,6 +171,7 @@ def _unsorted_intake_options(args: argparse.Namespace) -> UnsortedIntakeOptions:
         max_embedded_gps_sets=args.max_embedded_gps_sets,
         max_embedded_gps_media_bytes=args.max_embedded_gps_media_bytes,
         embedded_gps_max_points=args.embedded_gps_max_points,
+        processed_copy_report_path=args.processed_copy_report_path,
         record_extractor_outputs=args.record_extractor_outputs,
         extractor_local_root=args.extractor_local_root,
         max_extractor_output_bytes=args.max_extractor_output_bytes,

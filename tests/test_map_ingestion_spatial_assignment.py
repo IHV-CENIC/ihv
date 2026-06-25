@@ -5,7 +5,10 @@ from __future__ import annotations
 from pathlib import Path
 from zipfile import ZipFile
 
-from map.ingestion.spatial_assignment import assign_points_to_block
+from map.ingestion.spatial_assignment import (
+    assign_points_to_block,
+    candidate_block_id_for_assignment,
+)
 from map.ingestion.spatial_kml import parse_kml_polygons
 from scripts.ihv_sorter.kml_blocks import blocks_for_point
 
@@ -106,6 +109,27 @@ def test_assign_points_to_block_best_fit_selects_route_when_no_field_dominates()
     assert assignment["best_fit"]["block_id"] == "Big 1/Still boundary"
     assert assignment["best_fit"]["boundary_kind"] == "route_boundary"
     assert assignment["best_fit"]["field_block_counts"] == {"H4": 2, "H5": 2}
+
+
+def test_weak_single_route_boundary_stays_in_review() -> None:
+    """Sparse route-boundary hits should not become ready sorting candidates."""
+
+    polygons = {
+        "Big 2/Still boundary": [
+            [(-122.45, 38.49), (-122.43, 38.49), (-122.43, 38.51), (-122.45, 38.51)]
+        ],
+    }
+    points = [(-122.4401, 38.5001), *[(-122.4001, 38.5001)] * 99]
+
+    assignment = assign_points_to_block(points, polygons)
+
+    assert assignment["assignment_confidence"] == "needs_review"
+    assert assignment["assignment_method"] == "weak_route_boundary_fit"
+    assert assignment["block_id"] is None
+    assert assignment["suggested_block_id"] == "Big 2/Still boundary"
+    assert assignment["best_fit"]["block_id"] == "Big 2/Still boundary"
+    assert assignment["best_fit"]["confidence"] == "low"
+    assert candidate_block_id_for_assignment(assignment) is None
 
 
 def test_assign_points_to_block_ignores_tiny_takeoff_landing_block_outliers() -> None:

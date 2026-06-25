@@ -9,6 +9,7 @@ from pathlib import Path
 from map.ingestion.unsorted_intake import (
     UnsortedIntakeOptions,
     build_unsorted_media_intake_report,
+    discover_unsorted_media_intake_sets,
 )
 from tests.map_ingestion_unsorted_report_support import (
     I360_KEY,
@@ -259,6 +260,73 @@ def test_unsorted_intake_records_extractor_outputs(tmp_path: Path) -> None:
         },
         "output_count": 2,
     }
+
+
+def test_unsorted_intake_filters_successfully_copied_source_objects(tmp_path: Path) -> None:
+    """Accepted sets with copied source objects should disappear from unsorted reports."""
+
+    copy_report = tmp_path / "sorting-copy-report.json"
+    copy_report.write_text(
+        json.dumps(
+            {
+                "operations": [
+                    {"status": "moved", "source_key": M3M_NIR_KEY},
+                    {"status": "copied", "source_key": M3M_JPG_KEY},
+                    {"status": "copied", "source_key": M3M_SRT_KEY},
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+    objects = [
+        s3_object(M3M_NIR_KEY, size=30, etag="etag-1"),
+        s3_object(M3M_JPG_KEY, size=20, etag="etag-2"),
+        s3_object(M3M_SRT_KEY, size=10, etag="etag-3"),
+        s3_object(I360_KEY, size=40, etag="etag-4"),
+    ]
+
+    report = build_unsorted_media_intake_report(
+        UnsortedIntakeOptions(processed_copy_report_path=str(copy_report)),
+        object_lister=object_lister(objects),
+    )
+    set_paths = discover_unsorted_media_intake_sets(
+        UnsortedIntakeOptions(processed_copy_report_path=str(copy_report)),
+        object_lister=object_lister(objects),
+    )
+
+    assert [item["relative_set_path"] for item in report["sets"]] == [
+        "I360/DCIM/Camera01/20260107_120100_022"
+    ]
+    assert report["summary"]["object_count"] == 1
+    assert set_paths == ["I360/DCIM/Camera01/20260107_120100_022"]
+
+
+def test_unsorted_intake_keeps_reuploaded_source_with_new_etag(tmp_path: Path) -> None:
+    """ETag-aware copy reports should not hide a new object at a reused source key."""
+
+    copy_report = tmp_path / "sorting-copy-report.json"
+    copy_report.write_text(
+        json.dumps(
+            {
+                "operations": [
+                    {
+                        "status": "copied",
+                        "source_key": M3M_JPG_KEY,
+                        "source_etag": "old-etag",
+                    }
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    report = build_unsorted_media_intake_report(
+        UnsortedIntakeOptions(processed_copy_report_path=str(copy_report)),
+        object_lister=object_lister([s3_object(M3M_JPG_KEY, size=20, etag="new-etag")]),
+    )
+
+    assert [item["relative_set_path"] for item in report["sets"]] == [M3M_SET]
+    assert report["summary"]["object_count"] == 1
 
 
 def test_unsorted_intake_assigns_block_from_sidecar_gps() -> None:

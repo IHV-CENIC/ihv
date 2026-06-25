@@ -119,6 +119,7 @@ def build_parser() -> argparse.ArgumentParser:
     unsorted_intake.add_argument("--max-embedded-gps-sets", type=int, default=0)
     unsorted_intake.add_argument("--max-embedded-gps-media-bytes", type=int, default=0)
     unsorted_intake.add_argument("--embedded-gps-max-points", type=int, default=500)
+    unsorted_intake.add_argument("--processed-copy-report-path")
     unsorted_intake.add_argument("--record-extractor-outputs", action="store_true")
     unsorted_intake.add_argument("--extractor-local-root")
     unsorted_intake.add_argument("--max-extractor-output-bytes", type=int, default=64_000)

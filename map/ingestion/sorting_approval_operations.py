@@ -124,7 +124,7 @@ def _candidate_entry(
             "approval.status must be approved",
             "source object key and ETag must match the source report",
             "destination object must not already exist unless overwrite is explicitly enabled",
-            "copy operation must keep the original unsorted source object",
+            "source object is deleted only after every selected destination copy is verified",
         ],
         "copy_operations": _copy_operations(
             bucket,

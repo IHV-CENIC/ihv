@@ -20,6 +20,10 @@ from map.ingestion.extractor_outputs import (
     build_extractor_output_config,
 )
 from map.ingestion.metadata_report_files import SidecarLoader
+from map.ingestion.processed_unsorted_sources import (
+    filter_unprocessed_objects,
+    load_processed_source_index,
+)
 from map.ingestion.s3_scanner import (
     ObjectLister,
     SortedMediaObject,
@@ -70,6 +74,7 @@ class UnsortedIntakeOptions:
     embedded_gps_cache_root: str | None = None
     set_report_cache_root: str | None = None
     partial_output_root: str | None = None
+    processed_copy_report_path: str | None = None
     record_extractor_outputs: bool = False
     extractor_local_root: str | None = None
     max_extractor_output_bytes: int = 64_000
@@ -336,7 +341,7 @@ def _listed_unsorted_objects(
     """List scannable S3 objects under an unsorted prefix."""
 
     relative_root = (sorted_prefix or list_prefix).strip("/")
-    return [
+    objects = [
         SortedMediaObject.from_s3_object(
             bucket=bucket,
             sorted_prefix=relative_root,
@@ -345,6 +350,8 @@ def _listed_unsorted_objects(
         for payload in lister(bucket, list_prefix.strip("/"), config.endpoint_url)
         if is_intake_object(payload)
     ]
+    processed_sources = load_processed_source_index(config.processed_copy_report_path)
+    return filter_unprocessed_objects(objects, processed_sources)
 
 
 def _unsorted_intake_report_payload(

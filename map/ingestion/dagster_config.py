@@ -102,6 +102,10 @@ def unsorted_media_intake_defaults() -> dict[str, Any]:
             "MAP_UNSORTED_INTAKE_PARTIAL_OUTPUT_ROOT",
             dagster_artifact_root_default("reports", "unsorted-media-intake-set-parts"),
         ),
+        "processed_copy_report_path": os.environ.get(
+            "MAP_UNSORTED_PROCESSED_COPY_REPORT_PATH",
+            "/var/lib/map-ingestion/reports/sorting-copy-report.json",
+        ),
         "record_extractor_outputs": bool_env(
             "MAP_UNSORTED_RECORD_EXTRACTOR_OUTPUTS",
             False,
