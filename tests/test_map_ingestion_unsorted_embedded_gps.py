@@ -5,7 +5,10 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from map.ingestion.unsorted_embedded_gps import add_embedded_gps_metadata
+from map.ingestion.unsorted_embedded_gps import (
+    UNSORTED_EMBEDDED_GPS_CACHE_SCHEMA_VERSION,
+    add_embedded_gps_metadata,
+)
 
 
 def _media_file_record() -> dict[str, Any]:
@@ -23,6 +26,8 @@ def _media_file_record() -> dict[str, Any]:
 
 def test_add_embedded_gps_metadata_reuses_unsorted_cache(tmp_path: Path) -> None:
     """Unsorted embedded GPS extraction should reuse cached object metadata."""
+
+    assert UNSORTED_EMBEDDED_GPS_CACHE_SCHEMA_VERSION == 4
 
     first_files = [_media_file_record()]
     loader_calls: list[str] = []

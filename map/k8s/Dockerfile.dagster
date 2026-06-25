@@ -1,5 +1,7 @@
 FROM python:3.12-slim
 
+ARG EXIFTOOL_VERSION=13.59
+
 ENV VIRTUAL_ENV=/opt/map-dagster-venv
 ENV PATH="${VIRTUAL_ENV}/bin:${PATH}"
 
@@ -8,12 +10,27 @@ RUN mkdir -p /workspace/map /var/lib/map-ingestion \
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
+      ca-certificates \
+      curl \
       ffmpeg \
       gdal-bin \
       libgdal-dev \
-      libimage-exiftool-perl \
+      make \
+      perl \
       procps \
     && rm -rf /var/lib/apt/lists/*
+
+RUN curl -fsSL \
+      "https://downloads.sourceforge.net/project/exiftool/Image-ExifTool-${EXIFTOOL_VERSION}.tar.gz" \
+      -o /tmp/Image-ExifTool.tar.gz \
+    && mkdir -p /tmp/Image-ExifTool \
+    && tar -xzf /tmp/Image-ExifTool.tar.gz -C /tmp/Image-ExifTool --strip-components=1 \
+    && cd /tmp/Image-ExifTool \
+    && perl Makefile.PL \
+    && make install \
+    && cd / \
+    && rm -rf /tmp/Image-ExifTool /tmp/Image-ExifTool.tar.gz \
+    && test "$(exiftool -ver)" = "${EXIFTOOL_VERSION}"
 
 RUN python -m venv "${VIRTUAL_ENV}" \
     && "${VIRTUAL_ENV}/bin/pip" install --disable-pip-version-check --no-cache-dir \

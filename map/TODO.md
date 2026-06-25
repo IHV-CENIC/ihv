@@ -2,76 +2,6 @@
 
 ## Priority Task
 
-- [x] extract boundaries from ugcs routes in
-      s3:ihv-cenic/IHV_UPLOAD/GIS/ugcs-export-2026-06-24/ to KML files; organize into
-      subfolders by source filename
-  - June 24, 2026: added a reusable UgCS route-boundary exporter for JSON files or S3 prefixes,
-    converted UgCS radian coordinates to KML degrees, ignored AppleDouble sidecars, and
-    generated 52 per-route KML files with 66 boundary polygons under
-    `GIS/ugcs-export-2026-06-24-boundaries/`, organized by source filename with a manifest.
-  - Placeholder scan after closeout found only tracker/documentation references plus the
-    unrelated `dashboard/DASHBOARD.md` TODO heading, with no UgCS exporter placeholders to
-    clear.
-
-- [x] extract route info from UgCS route KML files and create a csv for each project/mission
-      with details for each route, including route name, block(s) covered, drone used, drone
-      parameters, waypoints and associated events/actions, pattern type and parameters (AGL,
-      overlap, speed, etc.), and any other relevant metadata; this will help us understand the
-      flight patterns and parameters used for each route and can be used for analysis or
-      replication of the flights.
-  - June 24, 2026: added `GIS/scripts/extract_ugcs_route_summaries.py` and generated
-    per-mission `route-summary.csv` files plus `route-summary-manifest.json` under
-    `GIS/ugcs-export-2026-06-24-boundaries/`. The CSV rows include route/KML links, inferred
-    block coverage from `GIS/BLOCKS`, vehicle profile details, altitude/speed settings, pattern
-    parameters, waypoints, and segment camera actions.
-
-- [x] GIS/IHV-2026-06-24.kmz - updated to include exported UGCS routes 'Big 1', 'Big 2', 'Big
-      3', 'Big 4', and 'Ca-Cc'; push this everywhere and update anything that uses the KMZ as
-      the source of truth for block boundaries; this update will primarily help us identify
-      mixed sets that intentionally cover multiple blocks
-  - June 24, 2026: promoted `GIS/IHV-2026-06-24.kmz` across map/GIS/dashboard defaults, docs,
-    and tests; confirmed the local and live Dagster `IHV-current.kmz` hashes match
-    `0c07b37c933c067f828ba8989792bc741959271c857f66116e33d34f7a9bcb3a`; verified the live alias
-    contains `UGCS`, `Big 1`, and `Ca-Cc`; and loaded 44 live `gis.map_catalog_boundaries` rows
-    including the Big 1-4 and C High PG route boundaries.
-
-- [x] Kubernetes scheduling/image pulls can become the bottleneck even when Dagster itself is
-      healthy - find ways for dagster to detect and self-recover from this; add a separate pod
-      health check to the Dagster run launcher that uses the repo's event notification system
-  - June 24, 2026: bounded Dagster run-launcher Jobs with `backoff_limit=2` and
-    `active_deadline_seconds=21600`, added the `map-dagster-run-pod-health` CronJob backed by
-    `map/scripts/check_dagster_run_pods.sh`, and routed failures through the shared
-    Python-native failure logger plus SMTP alert helper. Applied the health script ConfigMap
-    and Dagster manifest to `ihv-cenic`, restarted the webserver and daemon so the launcher
-    config was loaded, and verified a manual health Job completed with
-    `Checked 219 Dagster run pod(s); no launcher pod health issues found.`
-
-- [x] refine the sorting logic to distinguish between truly mixed sets and folders that have
-      sections of different sets; it's not uncommon for the drone to break a route into
-      multiple folders due to battery changes, and we want to group those together as one set
-      if they are from the same source, flight and block; we can use timestamps, capture
-      geometry, and other metadata to identify these cases and avoid misclassifying them as
-      mixed sets; this will help us keep the sorted structure clean and accurate; e.g. if there
-      are two subfolders with adjacent timestamps and there are captures from the same block in
-      both (that don't overlap more than ~25% of the same block and have otherwise similar
-      capture geometry like alt, image vs video, gimbal angle, etc.), we should consider them
-      as one set and mark them as 'split' candidates - sorting flow should duplicate the folder
-      in each detected block with duplicated sidecar files, and split the images/videos into
-      the appropriate block folders (if there is an interstitial image from the start/endpoint
-      circa blocks I or H2/H4, also duplicate that and include in both sets); don't limit this
-      to 2 folders, one route may span multiple folders but would be contiguous in time and
-      space; in the review table, keep a line for the original subfolder 'set'
-  - June 23, 2026: added a report-level split-candidate detector for sorted metadata reports.
-    It prefers ordered sidecar GPS samples, falls back to embedded GPS, maps points to block
-    sections, accepts candidates when revisited block evidence stays at or below the 25%
-    overlap threshold, and emits `split_candidate` findings plus flattened split fields in
-    `sorted-media-tag-mismatches.*`.
-  - June 23, 2026: `sorted-media-tag-mismatches.*` now includes machine-readable
-    `split_candidate_plan_json` and `review_action` fields, and accepted split-candidate rows
-    are executable through `operator_sorted_mismatch_corrections_job` with per-block media
-    copies, duplicated sidecars, destination verification, and source cleanup that preserves
-    files assigned to the original block.
-
 - [x] refine sorting logic - some i360 videos are split into multiple files due to battery
       changes or other interruptions; let's try to detect these and group them together if they
       are from the same block and the end of one video is close in time and space to the start
@@ -229,6 +159,11 @@
       sequential filenames so each run preserves its storage-machine move script, log missing
       local sources as conflicts, and capture before/after `folder_structure` snapshots for
       audit.
+    - June 25, 2026: pinned the Dagster runtime image to upstream ExifTool 13.59, updated the
+      live image tag to `20260625-exiftool-1359-cache-bump`, made `.insv` extraction prefer
+      expanded telemetry tracks over single compact GPS points, and bumped both unsorted
+      embedded GPS and per-set report cache schemas so stale no-GPS or one-point I360
+      extraction payloads are not reused after deployment.
   - [x] fix or replace the temporary build-context upload path so packaged map Dagster images
         can be built reliably when `upload-buildctx` lands on a node that cannot start its
         ConfigMap-backed upload container.

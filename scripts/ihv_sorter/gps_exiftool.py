@@ -15,6 +15,7 @@ from pathlib import Path
 from ihv.subprocess_helpers import run_text_command
 
 VIDEO_EXTS = {".mp4", ".mov", ".m4v", ".insv", ".avi", ".mkv"}
+EXPANDED_VIDEO_GPS_EXTS = {".insv"}
 DMS_COORD_RE = re.compile(
     r"""
     (?P<deg>\d+(?:\.\d+)?)\s*deg\s+
@@ -113,7 +114,9 @@ def exiftool_points(
             sample_every=sample_every,
             max_points=max_points,
         )
-        if points or not is_video:
+        if not is_video:
+            return points
+        if media_file.suffix.lower() not in EXPANDED_VIDEO_GPS_EXTS:
             return points
 
         expanded_cmd = [exiftool_cmd, "-ee", str(exec_path)]
@@ -123,11 +126,12 @@ def exiftool_points(
             return []
         if expanded_proc.returncode not in (0, 1):
             return []
-        return parse_insta360_embedded_gps_text(
+        expanded_points = parse_insta360_embedded_gps_text(
             expanded_proc.stdout,
             sample_every=sample_every,
             max_points=max_points,
         )
+        return expanded_points if len(expanded_points) > len(points) else points
 
 
 def parse_exiftool_latlon_lines(

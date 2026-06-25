@@ -19,6 +19,7 @@ from map.ingestion.embedded_gps_exiftool import (
 )
 
 VIDEO_EXTENSIONS = frozenset({".avi", ".insv", ".lrf", ".lrv", ".m4v", ".mkv", ".mov", ".mp4"})
+EXPANDED_VIDEO_GPS_EXTENSIONS = frozenset({".insv"})
 EMBEDDED_GPS_MEDIA_EXTENSIONS = VIDEO_EXTENSIONS | frozenset(
     {
         ".dng",
@@ -241,10 +242,10 @@ def _extract_expanded_video_gps_metadata(
         "-ee",
     ]
     for path in paths:
-        if path.suffix.lower() not in VIDEO_EXTENSIONS:
+        if path.suffix.lower() not in EXPANDED_VIDEO_GPS_EXTENSIONS:
             continue
         payload = results.get(str(path))
-        if payload is None or payload.get("points"):
+        if payload is None:
             continue
         command = [*command_base, str(path)]
         try:
@@ -263,7 +264,7 @@ def _extract_expanded_video_gps_metadata(
             sample_every=sample_every,
             max_points=max_points,
         )
-        if points:
+        if len(points) > len(payload.get("points") or []):
             payload["points"] = points
 
 def _coerce_gps_points(points: Any) -> list[tuple[float, float]]:

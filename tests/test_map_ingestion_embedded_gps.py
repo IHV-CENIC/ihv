@@ -238,6 +238,58 @@ def test_extract_local_embedded_gps_metadata_batch_falls_back_to_i360_text(
     ] == [(-122.4001, 38.5001), (-122.4002, 38.5002)]
 
 
+def test_extract_local_embedded_gps_metadata_batch_prefers_i360_text_track(
+    tmp_path: Path,
+) -> None:
+    """Insta360 extraction should prefer expanded tracks over one compact point."""
+
+    video_path = tmp_path / "VID_20260107_120100_00_023.insv"
+    video_path.write_text("placeholder", encoding="utf-8")
+
+    def fake_runner(
+        command: list[str],
+        *,
+        check: bool,
+        capture_output: bool,
+        text: bool,
+    ) -> subprocess.CompletedProcess[str]:
+        if "-csv" in command:
+            return subprocess.CompletedProcess(
+                command,
+                0,
+                (
+                    "SourceFile,GPSLatitude,GPSLongitude,GPSAltitude\n"
+                    f"{video_path},38.4558966666667,-122.896601666667,38\n"
+                ),
+                "",
+            )
+        return subprocess.CompletedProcess(
+            command,
+            0,
+            (
+                "GPS Latitude                    : 38 deg 27' 21.23\" N\n"
+                "GPS Longitude                   : 122 deg 53' 47.77\" W\n"
+                "GPS Latitude                    : 38 deg 27' 21.25\" N\n"
+                "GPS Longitude                   : 122 deg 53' 47.75\" W\n"
+            ),
+            "",
+        )
+
+    metadata = extract_local_embedded_gps_metadata_batch(
+        [video_path],
+        exiftool_cmd="exiftool",
+        sample_every=1,
+        max_points=10,
+        runner=fake_runner,
+    )
+
+    assert metadata[str(video_path)]["altitudes"] == [38.0]
+    assert [
+        (round(lon, 6), round(lat, 6))
+        for lon, lat in metadata[str(video_path)]["points"]
+    ] == [(-122.896603, 38.455897), (-122.896597, 38.455903)]
+
+
 def test_extract_local_embedded_gps_points_handles_missing_exiftool(
     tmp_path: Path,
 ) -> None:

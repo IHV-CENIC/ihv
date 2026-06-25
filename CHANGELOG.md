@@ -2,6 +2,11 @@
 
 ## 2026-06-24
 
+- Pinned the Dagster runtime image to upstream ExifTool 13.59, moved the live Dagster image tag
+  to `20260625-exiftool-1359-cache-bump`, made `.insv` extraction prefer expanded telemetry
+  tracks over single compact GPS points, and bumped the unsorted embedded GPS plus per-set
+  report cache schemas so I360 media is re-extracted instead of reusing stale no-GPS payloads.
+
 - Added spatial best-fit evidence for overlapping field-block and UgCS route-boundary matches,
   keeping multi-block sets in review while surfacing the preferred field or route boundary in
   unsorted review-table artifacts, and keeping weak route-boundary-only fits out of ready

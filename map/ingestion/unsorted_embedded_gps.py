@@ -23,6 +23,8 @@ from map.ingestion.embedded_gps import (
     normalize_embedded_gps_result,
 )
 
+UNSORTED_EMBEDDED_GPS_CACHE_SCHEMA_VERSION = 4
+
 
 def add_embedded_gps_metadata(
     bucket: str,
@@ -257,7 +259,7 @@ def _embedded_gps_cache_path(
         "last_modified": item.get("last_modified"),
         "max_points": max_points,
         "sample_every": sample_every,
-        "schema_version": 2,
+        "schema_version": UNSORTED_EMBEDDED_GPS_CACHE_SCHEMA_VERSION,
     }
     digest = hashlib.sha1(json.dumps(payload, sort_keys=True).encode("utf-8")).hexdigest()
     return join_artifact_uri(cache_root, "unsorted", digest[:2], f"{digest}.json")
