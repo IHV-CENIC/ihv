@@ -19,6 +19,29 @@ DEFAULT_UNSORTED_REVIEW_MAX_SIDECAR_BYTES = 4_000_000
 DEFAULT_UNSORTED_REVIEW_MAX_EMBEDDED_GPS_MEDIA_BYTES = 5_000_000_000
 DEFAULT_CLUSTER_BOUNDARY_SOURCE = "/var/lib/map-ingestion/gis/IHV-current.kmz"
 DEFAULT_DAGSTER_S3_ARTIFACT_ROOT = "s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion"
+SORTED_MEDIA_STEP_AVOID_NODES_ENV = "MAP_SORTED_MEDIA_STEP_AVOID_NODES"
+UNSORTED_MEDIA_STEP_AVOID_NODES_ENV = "MAP_UNSORTED_MEDIA_STEP_AVOID_NODES"
+
+
+def _node_avoidance_env_list(
+    env_name: str, *, fallback_env_name: str | None = None
+) -> list[str]:
+    """Return trimmed node hostnames from a comma-separated environment variable.
+
+    Args:
+        env_name: Primary environment variable to parse.
+        fallback_env_name: Environment variable to use when ``env_name`` is unset. An
+            explicitly empty primary variable clears the list instead of falling back.
+
+    Returns:
+        Hostnames from the selected environment variable with whitespace and empty entries
+        removed while preserving the configured order.
+    """
+
+    value = os.environ.get(env_name)
+    if value is None and fallback_env_name is not None:
+        value = os.environ.get(fallback_env_name)
+    return [node.strip() for node in (value or "").split(",") if node.strip()]
 
 
 def dagster_artifact_root_default(*parts: str) -> str:
@@ -227,8 +250,7 @@ def sorted_media_metadata_step_active_deadline_seconds() -> int:
 def sorted_media_metadata_step_avoid_nodes() -> list[str]:
     """Return Kubernetes node hostnames excluded from sorted metadata step pods."""
 
-    value = os.environ.get("MAP_SORTED_MEDIA_STEP_AVOID_NODES", "")
-    return [node.strip() for node in value.split(",") if node.strip()]
+    return _node_avoidance_env_list(SORTED_MEDIA_STEP_AVOID_NODES_ENV)
 
 
 def unsorted_media_intake_set_pod_concurrency() -> int:
@@ -259,12 +281,18 @@ def unsorted_media_intake_step_active_deadline_seconds() -> int:
 
 
 def unsorted_media_intake_step_avoid_nodes() -> list[str]:
-    """Return Kubernetes node hostnames excluded from unsorted intake step pods."""
+    """Return Kubernetes node hostnames excluded from unsorted intake step pods.
 
-    value = os.environ.get("MAP_UNSORTED_MEDIA_STEP_AVOID_NODES")
-    if value is None:
-        return sorted_media_metadata_step_avoid_nodes()
-    return [node.strip() for node in value.split(",") if node.strip()]
+    Unsorted set-extraction pods inherit the sorted metadata exclusion list by default because
+    both jobs run the same media-heavy step workload. Set
+    ``MAP_UNSORTED_MEDIA_STEP_AVOID_NODES`` to override that list, or set it to an empty string
+    to clear the inherited sorted exclusions for unsorted runs.
+    """
+
+    return _node_avoidance_env_list(
+        UNSORTED_MEDIA_STEP_AVOID_NODES_ENV,
+        fallback_env_name=SORTED_MEDIA_STEP_AVOID_NODES_ENV,
+    )
 
 
 def sorted_media_registration_defaults() -> dict[str, Any]:

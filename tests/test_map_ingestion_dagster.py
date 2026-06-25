@@ -163,9 +163,7 @@ def test_asset_payload_report_helpers_write_json(
         seen["sorted_uri"] = options.uri
         seen["sorted_record_extractors"] = options.record_extractor_outputs
         seen["sorted_sample_every"] = options.embedded_gps_sample_every
-        seen["sorted_skip_sidecar_embedded"] = (
-            options.skip_embedded_gps_when_sidecar_points
-        )
+        seen["sorted_skip_sidecar_embedded"] = options.skip_embedded_gps_when_sidecar_points
         seen["sorted_cache_root"] = options.embedded_gps_cache_root
         seen["sorted_set_cache_root"] = options.set_report_cache_root
         return {"summary": {"file_count": 1}, "files": []}
@@ -318,7 +316,7 @@ def test_dagster_runtime_image_includes_ps_and_sorted_set_pod_cap() -> None:
     assert "import boto3" in dockerfile
     assert "ps -o pid= -p 1" in dockerfile
     assert manifest.count("command -v ps >/dev/null") == 2
-    assert manifest.count("20260624-boto3-review-actions") == 3
+    assert manifest.count("20260625-exiftool-1359-cache-bump") == 3
     assert manifest.count("MAP_REVIEW_ACTION_COPY_WORKERS") == 3
     assert manifest.count("MAP_REVIEW_ACTION_S3_RUNTIME") == 3
     assert manifest.count("import boto3") == 2
@@ -330,12 +328,12 @@ def test_dagster_runtime_image_includes_ps_and_sorted_set_pod_cap() -> None:
     assert "MAP_SORTED_MEDIA_STEP_BACKOFF_LIMIT=2" in launcher_config["env_vars"]
     assert (
         "MAP_SORTED_MEDIA_STEP_AVOID_NODES="
-        "k8s-a100-01.suncorridor.org,pas.loui.net.internet2.edu,msu-nrp.aglt2.org"
+        "k8s-a100-01.suncorridor.org,pas.loui.net.internet2.edu,msu-nrp.aglt2.org,"
+        "nautilus-it-gpu05.fullerton.edu,nautilus-it-gpu06.fullerton.edu"
         in launcher_config["env_vars"]
     )
     assert (
-        "MAP_SORTED_MEDIA_STEP_POD_ACTIVE_DEADLINE_SECONDS=3600"
-        in launcher_config["env_vars"]
+        "MAP_SORTED_MEDIA_STEP_POD_ACTIVE_DEADLINE_SECONDS=3600" in launcher_config["env_vars"]
     )
 
 

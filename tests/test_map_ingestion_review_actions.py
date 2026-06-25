@@ -279,10 +279,7 @@ def test_copy_tagging_execution_uses_s3_preflights(monkeypatch) -> None:
     calls: list[list[str]] = []
     copied_destinations: set[str] = set()
     deleted_sources: set[str] = set()
-    source_key = (
-        "IHV_UPLOAD/_unsorted/M3M/DJI_202603251450_001/"
-        "DJI_20260325150238_0001_D.JPG"
-    )
+    source_key = "IHV_UPLOAD/_unsorted/M3M/DJI_202603251450_001/DJI_20260325150238_0001_D.JPG"
     destination_key = "IHV_UPLOAD/_sorted_data/BLOCKS/H4/file.JPG"
 
     def runner(args):
@@ -356,10 +353,7 @@ def test_copy_tagging_execution_treats_matching_destination_as_move_ready() -> N
 
     calls: list[list[str]] = []
     deleted_sources: set[str] = set()
-    source_key = (
-        "IHV_UPLOAD/_unsorted/M3M/DJI_202603251450_001/"
-        "DJI_20260325150238_0001_D.JPG"
-    )
+    source_key = "IHV_UPLOAD/_unsorted/M3M/DJI_202603251450_001/DJI_20260325150238_0001_D.JPG"
     destination_key = "IHV_UPLOAD/_sorted_data/BLOCKS/H4/file.JPG"
 
     def runner(args):
@@ -423,10 +417,7 @@ def test_copy_tagging_execution_is_idempotent_after_source_move() -> None:
     """Reruns should succeed when the source is gone but the destination matches."""
 
     calls: list[list[str]] = []
-    source_key = (
-        "IHV_UPLOAD/_unsorted/M3M/DJI_202603251450_001/"
-        "DJI_20260325150238_0001_D.JPG"
-    )
+    source_key = "IHV_UPLOAD/_unsorted/M3M/DJI_202603251450_001/DJI_20260325150238_0001_D.JPG"
 
     def runner(args):
         """Record AWS CLI calls and fake an already-moved source object."""
@@ -482,10 +473,7 @@ def test_copy_tagging_deletes_duplicate_source_after_all_destinations() -> None:
     calls: list[list[str]] = []
     copied_destinations: set[str] = set()
     deleted_sources: set[str] = set()
-    source_key = (
-        "IHV_UPLOAD/_unsorted/M3M/DJI_202603251450_001/"
-        "DJI_20260325150238_0001_D.JPG"
-    )
+    source_key = "IHV_UPLOAD/_unsorted/M3M/DJI_202603251450_001/DJI_20260325150238_0001_D.JPG"
 
     def runner(args):
         """Record AWS CLI calls for a duplicate-source move group."""

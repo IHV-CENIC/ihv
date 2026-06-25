@@ -671,7 +671,8 @@ The Dagster UI intentionally exposes a small operator surface:
   simultaneous set pods for one run. Use `MAP_SORTED_MEDIA_STEP_AVOID_NODES` to exclude
   Kubernetes hostnames that repeatedly hang extraction pods, and
   `MAP_SORTED_MEDIA_STEP_POD_ACTIVE_DEADLINE_SECONDS` to let Kubernetes recycle stuck step pods
-  through the Job backoff policy.
+  through the Job backoff policy. Unsorted review-table set pods inherit the same node
+  exclusions unless `MAP_UNSORTED_MEDIA_STEP_AVOID_NODES` is set.
 
 Unsorted and sorted per-set partial reports, embedded GPS caches, and per-set report caches
 default to S3 under `s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/`. Override
@@ -766,7 +767,7 @@ shows a readable preview in materialization metadata.
 
 The in-cluster Dagster webserver and daemon scaffold is [k8s/dagster.yaml](k8s/dagster.yaml).
 The live deployments currently use
-`gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster:20260622-sorted-set-pods-ps`
+`gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster:20260625-exiftool-1359-cache-bump`
 for the webserver, daemon, and Kubernetes-launched run pods.
 
 Build the packaged Dagster runtime image whenever Python package, system package, or extractor
@@ -774,7 +775,7 @@ binary dependencies change. The canonical path is an in-cluster Kaniko + skopeo 
 [scripts/build_dagster_image_in_k8s.sh](scripts/build_dagster_image_in_k8s.sh):
 
 ```bash
-TAG=20260622-sorted-set-pods-ps bash map/scripts/build_dagster_image_in_k8s.sh
+TAG=20260625-exiftool-1359-cache-bump bash map/scripts/build_dagster_image_in_k8s.sh
 ```
 
 Prerequisites for that command:
@@ -812,7 +813,7 @@ The build script performs these steps:
 For a build where you want to keep the emitted variables in the current shell, run:
 
 ```bash
-eval "$(TAG=20260622-sorted-set-pods-ps bash map/scripts/build_dagster_image_in_k8s.sh)"
+eval "$(TAG=20260625-exiftool-1359-cache-bump bash map/scripts/build_dagster_image_in_k8s.sh)"
 kubectl -n ihv-cenic get job "$MAP_DAGSTER_BUILD_JOB"
 ```
 
@@ -838,6 +839,9 @@ Known successful evidence:
   daemon, and Dagster run launcher. The live webserver reports `/usr/bin/ps`, the `k8s`
   executor for `standalone_sorted_media_metadata_report_job`, and
   `MAP_SORTED_MEDIA_SET_POD_CONCURRENCY=12`.
+- `TAG=20260625-exiftool-1359-cache-bump` pinned upstream ExifTool 13.59, rolled out to the
+  webserver, daemon, and Dagster run launcher, and invalidated embedded GPS/report caches for
+  expanded I360 telemetry extraction.
 
 After the image exists, refresh the mounted ingestion code and fixtures, update
 [k8s/dagster.yaml](k8s/dagster.yaml) if the tag changed, then apply the service:
@@ -891,6 +895,10 @@ recreate that set's pod before Dagster marks the step failed.
 that should be added to a `NotIn` node-affinity rule for sorted extraction steps, and
 `MAP_SORTED_MEDIA_STEP_POD_ACTIVE_DEADLINE_SECONDS` sets a finite pod lifetime so a step stuck
 in startup or CephFS disk sleep can be failed by Kubernetes and retried by the Job controller.
+Unsorted review-table extraction steps use the same step-executor config: when
+`MAP_UNSORTED_MEDIA_STEP_AVOID_NODES` is unset they inherit the sorted exclusion list, when it
+is set they use that comma-separated list, and when it is set to an empty string they clear the
+inherited sorted exclusions.
 
 The `map-dagster-run-launcher` Role grants pod delete only for core `pods`, while keeping
 `pods/log` and `events` read-only. Dagster's Kubernetes step executor needs that pod delete

@@ -1,5 +1,37 @@
 # Changelog
 
+## 2026-06-25
+
+- Split split-candidate GPS evidence ordering and capture grouping into
+  `map.ingestion.split_candidate_evidence`, keeping `split_candidates` focused on block-section
+  decisions and candidate payload assembly.
+
+- Split review-action copy/move report planning and execution into
+  `map.ingestion.review_action_copy_move`, leaving `review_action_s3` as the public facade for
+  copy/tagging and rollback request handling.
+
+- Split UgCS route-summary row construction into `GIS.scripts.ugcs_route_summary_rows`,
+  reducing the CLI exporter to source loading, CSV writing, manifest output, and argument
+  handling while keeping row metadata normalization under a focused owner module.
+
+- Split shared UgCS route source loading into `GIS.scripts.ugcs_route_sources`, leaving
+  route-boundary geometry/export logic in `extract_ugcs_route_boundaries` while route-summary
+  exports import source loading from the shared owner module.
+
+- Split review-action Python S3 client helpers into `map.ingestion.review_action_python_s3`,
+  removed the unused in-file Python source-head wrapper, and brought the AWS CLI-focused
+  `review_action_s3_execution` module below the 500-line hotspot threshold.
+
+- Consolidated review-action S3 existing-destination preflight handling so the AWS CLI and
+  Python S3 copy paths share one decision helper for already-copied objects, source-already-moved
+  reruns, and same-size duplicate-destination moves.
+
+- Centralized Dagster step-pod node-exclusion parsing and Kubernetes node-affinity construction,
+  documented that unsorted review-table set pods inherit sorted node exclusions unless
+  `MAP_UNSORTED_MEDIA_STEP_AVOID_NODES` is set, refreshed the current Dagster runtime image tag
+  in the README, and covered the inherited/override/clear scheduling behavior in focused
+  run-config tests.
+
 ## 2026-06-24
 
 - Pinned the Dagster runtime image to upstream ExifTool 13.59, moved the live Dagster image tag

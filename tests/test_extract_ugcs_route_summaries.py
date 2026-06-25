@@ -7,11 +7,9 @@ import json
 import math
 from pathlib import Path
 
-from GIS.scripts.extract_ugcs_route_boundaries import SourcePayload
-from GIS.scripts.extract_ugcs_route_summaries import (
-    export_route_summaries,
-    route_summary_rows,
-)
+from GIS.scripts.extract_ugcs_route_summaries import export_route_summaries
+from GIS.scripts.ugcs_route_summary_rows import route_summary_rows
+from GIS.scripts.ugcs_route_sources import SourcePayload
 
 
 def _point(lat: float, lon: float) -> dict[str, float | str]:
@@ -122,9 +120,9 @@ def test_route_summary_rows_capture_route_parameters_and_kml_link(tmp_path: Path
     assert row["altitude_types"] == "AGL; SMART_AGL"
     assert row["waypoint_count"] == "1"
     assert row["polygon_count"] == "1"
-    assert json.loads(row["pattern_parameters_json"])[0]["parameters"][
-        "overlapForward"
-    ] == "85"
+    assert (
+        json.loads(row["pattern_parameters_json"])[0]["parameters"]["overlapForward"] == "85"
+    )
     assert json.loads(row["waypoints_json"])[0]["actions"][0]["type"] == "CameraTrigger"
 
 
@@ -146,6 +144,9 @@ def test_export_route_summaries_writes_per_source_csv_and_manifest(tmp_path: Pat
     with csv_path.open(encoding="utf-8", newline="") as handle:
         rows = list(csv.DictReader(handle))
     assert rows[0]["route_name"] == "H4 Stills"
-    assert json.loads((tmp_path / "route-summary-manifest.json").read_text())[
-        "sources"
-    ][0]["csv_file"] == "Mission of 1_7_2026 12-11 PM/route-summary.csv"
+    assert (
+        json.loads((tmp_path / "route-summary-manifest.json").read_text())["sources"][0][
+            "csv_file"
+        ]
+        == "Mission of 1_7_2026 12-11 PM/route-summary.csv"
+    )

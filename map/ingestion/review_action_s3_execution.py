@@ -5,13 +5,17 @@ from __future__ import annotations
 import json
 import os
 import subprocess
-import threading
 from dataclasses import dataclass
 from typing import Callable, Mapping, Sequence
 from urllib.parse import quote, urlencode
 
+from map.ingestion.review_action_python_s3 import (
+    client_error_code,
+    python_s3_client,
+    python_s3_head_source_or_none,
+)
+
 CommandRunner = Callable[[Sequence[str]], subprocess.CompletedProcess[str]]
-_THREAD_LOCAL = threading.local()
 
 
 @dataclass(frozen=True)
@@ -37,9 +41,7 @@ def execute_copy_operation(
     destination_key = str(operation.get("destination_key") or "")
     expected_etag = str(operation.get("source_etag") or "").strip('"')
     expected_size = _operation_size(operation)
-    allow_size_only_destination = bool(
-        operation.get("allow_existing_destination_size_match")
-    )
+    allow_size_only_destination = bool(operation.get("allow_existing_destination_size_match"))
     if runner is None and _prefer_python_s3_runtime():
         try:
             return _execute_copy_operation_python_s3(
@@ -59,36 +61,15 @@ def execute_copy_operation(
     destination = _run_s3api(runtime, "head-object", bucket, destination_key)
     if destination.returncode == 0:
         destination_payload = json.loads(destination.stdout or "{}")
-        if source_payload is None and _destination_matches_expected(
-            destination_payload,
-            expected_etag=expected_etag,
-            expected_size=expected_size,
-        ):
-            return {"destination_state": "already_copied", "source_present": False}
-        if (
-            source_payload is None
-            and allow_size_only_destination
-            and _destination_size_matches(destination_payload, expected_size=expected_size)
-        ):
-            return {
-                "destination_state": "existing_same_size_destination",
-                "source_present": False,
-            }
-        if source_payload is not None and _destination_matches_source(
+        destination_state = _existing_destination_copy_state(
             source_payload,
             destination_payload,
             expected_etag=expected_etag,
-        ):
-            return {"destination_state": "already_copied", "source_present": True}
-        if (
-            source_payload is not None
-            and allow_size_only_destination
-            and _destination_size_matches(destination_payload, expected_size=expected_size)
-        ):
-            return {
-                "destination_state": "existing_same_size_destination",
-                "source_present": True,
-            }
+            expected_size=expected_size,
+            allow_size_only_destination=allow_size_only_destination,
+        )
+        if destination_state is not None:
+            return destination_state
         raise FileExistsError(destination_key)
     if source_payload is None:
         raise FileNotFoundError(
@@ -166,8 +147,8 @@ def _execute_copy_operation_python_s3(
 
     from botocore.exceptions import ClientError
 
-    client = _python_s3_client(endpoint_url)
-    source_payload = _python_s3_head_source_or_none(
+    client = python_s3_client(endpoint_url)
+    source_payload = python_s3_head_source_or_none(
         client,
         bucket,
         source_key,
@@ -176,41 +157,20 @@ def _execute_copy_operation_python_s3(
     try:
         destination_payload = client.head_object(Bucket=bucket, Key=destination_key)
     except ClientError as exc:
-        if _client_error_code(exc) not in {"404", "NoSuchKey", "NotFound"}:
+        if client_error_code(exc) not in {"404", "NoSuchKey", "NotFound"}:
             raise RuntimeError(
                 f"destination object check failed for {destination_key}: {exc}"
             ) from exc
     else:
-        if source_payload is None and _destination_matches_expected(
-            destination_payload,
-            expected_etag=expected_etag,
-            expected_size=expected_size,
-        ):
-            return {"destination_state": "already_copied", "source_present": False}
-        if (
-            source_payload is None
-            and allow_size_only_destination
-            and _destination_size_matches(destination_payload, expected_size=expected_size)
-        ):
-            return {
-                "destination_state": "existing_same_size_destination",
-                "source_present": False,
-            }
-        if source_payload is not None and _destination_matches_source(
+        destination_state = _existing_destination_copy_state(
             source_payload,
             destination_payload,
             expected_etag=expected_etag,
-        ):
-            return {"destination_state": "already_copied", "source_present": True}
-        if (
-            source_payload is not None
-            and allow_size_only_destination
-            and _destination_size_matches(destination_payload, expected_size=expected_size)
-        ):
-            return {
-                "destination_state": "existing_same_size_destination",
-                "source_present": True,
-            }
+            expected_size=expected_size,
+            allow_size_only_destination=allow_size_only_destination,
+        )
+        if destination_state is not None:
+            return destination_state
         raise FileExistsError(destination_key)
     if source_payload is None:
         raise FileNotFoundError(
@@ -241,8 +201,8 @@ def _execute_source_delete_python_s3(
 ) -> str:
     """Delete one source key through an in-process boto3 S3 client."""
 
-    client = _python_s3_client(endpoint_url)
-    source_payload = _python_s3_head_source_or_none(
+    client = python_s3_client(endpoint_url)
+    source_payload = python_s3_head_source_or_none(
         client,
         bucket,
         source_key,
@@ -251,7 +211,7 @@ def _execute_source_delete_python_s3(
     if source_payload is None:
         return "already_absent"
     client.delete_object(Bucket=bucket, Key=source_key)
-    if _python_s3_head_source_or_none(client, bucket, source_key, "") is not None:
+    if python_s3_head_source_or_none(client, bucket, source_key, "") is not None:
         raise RuntimeError(f"source delete verification failed for {source_key}")
     return "deleted"
 
@@ -338,96 +298,6 @@ def _head_source_or_none(
     return source_payload
 
 
-def _python_s3_head_source(
-    client: object,
-    bucket: str,
-    source_key: str,
-    expected_etag: str,
-) -> Mapping[str, object]:
-    """Verify one source object through the Python S3 client and return its head payload."""
-
-    from botocore.exceptions import ClientError
-
-    try:
-        source_payload = client.head_object(Bucket=bucket, Key=source_key)
-    except ClientError as exc:
-        raise RuntimeError(f"source object check failed for {source_key}: {exc}") from exc
-    actual_etag = str(source_payload.get("ETag") or "").strip('"')
-    if expected_etag and actual_etag != expected_etag:
-        raise ValueError(f"source ETag mismatch for {source_key}")
-    return source_payload
-
-
-def _python_s3_head_source_or_none(
-    client: object,
-    bucket: str,
-    source_key: str,
-    expected_etag: str,
-) -> Mapping[str, object] | None:
-    """Return a Python S3 source head payload, or ``None`` when it is absent."""
-
-    from botocore.exceptions import ClientError
-
-    try:
-        source_payload = client.head_object(Bucket=bucket, Key=source_key)
-    except ClientError as exc:
-        if _client_error_code(exc) in {"404", "NoSuchKey", "NotFound"}:
-            return None
-        raise RuntimeError(f"source object check failed for {source_key}: {exc}") from exc
-    actual_etag = str(source_payload.get("ETag") or "").strip('"')
-    if expected_etag and actual_etag != expected_etag:
-        raise ValueError(f"source ETag mismatch for {source_key}")
-    return source_payload
-
-
-def _python_s3_client(endpoint_url: str | None) -> object:
-    """Return a thread-local boto3 or botocore S3 client."""
-
-    from botocore.config import Config
-
-    clients = getattr(_THREAD_LOCAL, "s3_clients", None)
-    if clients is None:
-        clients = {}
-        _THREAD_LOCAL.s3_clients = clients
-    runtime = os.environ.get("MAP_REVIEW_ACTION_S3_RUNTIME", "boto3").lower()
-    effective_endpoint_url = endpoint_url or os.environ.get("S3_ENDPOINT_URL") or None
-    key = f"{runtime}:{effective_endpoint_url or ''}"
-    if key not in clients:
-        config = Config(
-            max_pool_connections=int(
-                os.environ.get("MAP_REVIEW_ACTION_S3_POOL_CONNECTIONS", "64")
-            ),
-            s3={"addressing_style": "path"},
-        )
-        if runtime == "botocore":
-            import botocore.session
-
-            session = botocore.session.get_session()
-            clients[key] = session.create_client(
-                "s3",
-                endpoint_url=effective_endpoint_url,
-                region_name=os.environ.get("AWS_DEFAULT_REGION", "us-west-2"),
-                config=config,
-            )
-        else:
-            import boto3
-
-            clients[key] = boto3.client(
-                "s3",
-                endpoint_url=effective_endpoint_url,
-                region_name=os.environ.get("AWS_DEFAULT_REGION", "us-west-2"),
-                config=config,
-            )
-    return clients[key]
-
-
-def _client_error_code(exc: Exception) -> str:
-    """Return the botocore client error code if present."""
-
-    response = getattr(exc, "response", {}) or {}
-    return str((response.get("Error") or {}).get("Code") or "")
-
-
 def _prefer_python_s3_runtime() -> bool:
     """Return whether copy execution should use the Python S3 client instead of AWS CLI."""
 
@@ -453,6 +323,52 @@ def _destination_matches_source(
     if source_etag and destination_etag and source_etag != destination_etag:
         return False
     return True
+
+
+def _existing_destination_copy_state(
+    source_payload: Mapping[str, object] | None,
+    destination_payload: Mapping[str, object],
+    *,
+    expected_etag: str,
+    expected_size: int | None,
+    allow_size_only_destination: bool,
+) -> dict[str, object] | None:
+    """Return safe reuse state for an existing destination object.
+
+    Args:
+        source_payload: Source head metadata, or ``None`` when it was already moved.
+        destination_payload: Existing destination head metadata.
+        expected_etag: ETag recorded on the approved operation.
+        expected_size: Size recorded on the approved operation, when present.
+        allow_size_only_destination: Whether duplicate-source moves accept size-only matches.
+
+    Returns:
+        Copy execution state when safe; otherwise ``None`` so the caller reports a conflict.
+    """
+
+    source_present = source_payload is not None
+    if source_payload is None:
+        if _destination_matches_expected(
+            destination_payload,
+            expected_etag=expected_etag,
+            expected_size=expected_size,
+        ):
+            return {"destination_state": "already_copied", "source_present": source_present}
+    elif _destination_matches_source(
+        source_payload,
+        destination_payload,
+        expected_etag=expected_etag,
+    ):
+        return {"destination_state": "already_copied", "source_present": source_present}
+    if allow_size_only_destination and _destination_size_matches(
+        destination_payload,
+        expected_size=expected_size,
+    ):
+        return {
+            "destination_state": "existing_same_size_destination",
+            "source_present": source_present,
+        }
+    return None
 
 
 def _destination_matches_expected(

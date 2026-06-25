@@ -4,15 +4,17 @@ from __future__ import annotations
 
 from collections import Counter
 from collections.abc import Mapping, Sequence
-from pathlib import Path
-import re
 from typing import Any
 
 from scripts.ihv_sorter.kml_blocks import build_block_bounds, blocks_for_point
 
+from map.ingestion.split_candidate_evidence import (
+    CaptureGroup,
+    capture_groups_by_evidence_index,
+    ordered_gps_evidence,
+)
 from map.ingestion.spatial_best_fit import is_route_boundary, preferred_point_boundary
-from map.ingestion.spatial_kml import BlockPolygons, Coordinate
-from map.ingestion.spatial_points import valid_lon_lat_point
+from map.ingestion.spatial_kml import BlockPolygons
 from map.ingestion.summary_helpers import sorted_string_counts
 
 DEFAULT_MAX_SPLIT_OVERLAP_RATIO = 0.25
@@ -20,8 +22,6 @@ DEFAULT_MIN_BLOCK_POINT_COUNT = 2
 DEFAULT_CONTEXT_OUTLIER_RATIO = 0.02
 DEFAULT_CONTEXT_OUTLIER_MIN_POINTS = 3
 HOME_POINT_CONTEXT_BLOCKS = frozenset({"H2", "H4", "I"})
-MEDIA_KINDS_WITH_SPLIT_FILES = frozenset({"image", "raster", "video"})
-SEQUENCE_RE = re.compile(r"_(?P<sequence>\d{4})(?:_|$)")
 
 
 def build_split_candidate(
@@ -43,7 +43,7 @@ def build_split_candidate(
 
     if block_polygons is None or not _is_multi_block_review(spatial_assignment):
         return None
-    evidence = _ordered_gps_evidence(files)
+    evidence = ordered_gps_evidence(files)
     if not evidence:
         return None
     block_bounds = build_block_bounds(block_polygons)
@@ -89,9 +89,7 @@ def build_split_candidate(
         context_outlier_ratio=context_outlier_ratio,
         context_outlier_min_points=context_outlier_min_points,
     )
-    split_points = [
-        item for item in candidate_points if item.block_id not in context_blocks
-    ]
+    split_points = [item for item in candidate_points if item.block_id not in context_blocks]
     if len(split_points) < 2:
         return None
     block_counts = Counter(item.block_id for item in split_points)
@@ -100,7 +98,7 @@ def build_split_candidate(
     if any(count < min_block_point_count for count in block_counts.values()):
         return None
 
-    capture_groups = _capture_groups_by_evidence_index(files, len(evidence))
+    capture_groups = capture_groups_by_evidence_index(files, len(evidence))
     sections = _block_sections(split_points, len(evidence), capture_groups)
     if len(sections) < 2:
         return None
@@ -110,9 +108,7 @@ def build_split_candidate(
         return None
 
     blocks = sorted(block_counts)
-    context_points = [
-        item for item in candidate_points if item.block_id in context_blocks
-    ]
+    context_points = [item for item in candidate_points if item.block_id in context_blocks]
     shared_context = _shared_context_payload(context_points, capture_groups)
     route_boundary_counts = Counter(
         item.block_id for item in matched_points if is_route_boundary(item.block_id)
@@ -169,13 +165,6 @@ def _is_multi_block_review(spatial_assignment: Mapping[str, Any] | None) -> bool
     return len(positive_blocks) >= 2
 
 
-class _GpsEvidence:
-    def __init__(self, point: Coordinate, relative_path: str, source: str) -> None:
-        self.point = point
-        self.relative_path = relative_path
-        self.source = source
-
-
 class _PointBlock:
     def __init__(
         self,
@@ -191,69 +180,10 @@ class _PointBlock:
         self.source = source
 
 
-class _CaptureGroup:
-    def __init__(
-        self,
-        *,
-        primary_relative_path: str,
-        primary_timestamp: str,
-        media_file_count: int,
-    ) -> None:
-        self.primary_relative_path = primary_relative_path
-        self.primary_timestamp = primary_timestamp
-        self.media_file_count = media_file_count
-
-
-def _ordered_gps_evidence(files: Sequence[Mapping[str, Any]]) -> list[_GpsEvidence]:
-    sidecar = _metadata_gps_evidence(files, "sidecar_gps_metadata", "sidecar_gps")
-    if sidecar:
-        return sidecar
-    return _metadata_gps_evidence(files, "embedded_gps_metadata", "embedded_gps")
-
-
-def _metadata_gps_evidence(
-    files: Sequence[Mapping[str, Any]],
-    metadata_key: str,
-    source: str,
-) -> list[_GpsEvidence]:
-    evidence: list[_GpsEvidence] = []
-    for item in sorted(files, key=_file_order_key):
-        metadata = item.get(metadata_key)
-        if not isinstance(metadata, Mapping):
-            continue
-        relative_path = str(item.get("relative_path") or "")
-        for point in metadata.get("points") or []:
-            parsed = _coerce_point(point)
-            if parsed is not None:
-                evidence.append(_GpsEvidence(parsed, relative_path, source))
-    return evidence
-
-
-def _file_order_key(item: Mapping[str, Any]) -> tuple[str, str, int, str]:
-    filename_metadata = item.get("filename_metadata")
-    metadata = filename_metadata if isinstance(filename_metadata, Mapping) else {}
-    point_index = _positive_int(metadata.get("point_index"))
-    return (
-        str(metadata.get("date_token") or ""),
-        str(metadata.get("time_token") or ""),
-        point_index if point_index > 0 else 0,
-        str(item.get("relative_path") or item.get("key") or ""),
-    )
-
-
-def _coerce_point(value: Any) -> Coordinate | None:
-    if not isinstance(value, Sequence) or isinstance(value, str) or len(value) < 2:
-        return None
-    try:
-        return valid_lon_lat_point(value[0], value[1])
-    except (TypeError, ValueError):
-        return None
-
-
 def _block_sections(
     matched_points: Sequence[_PointBlock],
     total_point_count: int,
-    capture_groups: Mapping[int, _CaptureGroup],
+    capture_groups: Mapping[int, CaptureGroup],
 ) -> list[dict[str, Any]]:
     sections: list[dict[str, Any]] = []
     current_block: str | None = None
@@ -289,7 +219,7 @@ def _section_payload(
     block_id: str,
     points: Sequence[_PointBlock],
     total_point_count: int,
-    capture_groups: Mapping[int, _CaptureGroup],
+    capture_groups: Mapping[int, CaptureGroup],
 ) -> dict[str, Any]:
     media = _media_summary(points, capture_groups)
     payload = {
@@ -326,7 +256,7 @@ def _context_outlier_blocks(
 
 def _shared_context_payload(
     points: Sequence[_PointBlock],
-    capture_groups: Mapping[int, _CaptureGroup],
+    capture_groups: Mapping[int, CaptureGroup],
 ) -> dict[str, Any]:
     payload = _media_summary(points, capture_groups)
     payload["block_counts"] = dict(sorted(Counter(item.block_id for item in points).items()))
@@ -336,7 +266,7 @@ def _shared_context_payload(
 
 def _media_summary(
     points: Sequence[_PointBlock],
-    capture_groups: Mapping[int, _CaptureGroup],
+    capture_groups: Mapping[int, CaptureGroup],
 ) -> dict[str, Any]:
     groups = [
         capture_groups[item.evidence_index]
@@ -360,80 +290,6 @@ def _media_summary(
         "start_file": groups[0].primary_relative_path,
         "start_timestamp": groups[0].primary_timestamp,
     }
-
-
-def _capture_groups_by_evidence_index(
-    files: Sequence[Mapping[str, Any]],
-    evidence_count: int,
-) -> dict[int, _CaptureGroup]:
-    groups = _ordered_capture_groups(files)
-    if len(groups) != evidence_count:
-        return {}
-    return {index: group for index, group in enumerate(groups)}
-
-
-def _ordered_capture_groups(files: Sequence[Mapping[str, Any]]) -> list[_CaptureGroup]:
-    grouped: dict[str, list[Mapping[str, Any]]] = {}
-    for item in files:
-        if str(item.get("role") or "") != "media":
-            continue
-        if str(item.get("media_kind") or "") not in MEDIA_KINDS_WITH_SPLIT_FILES:
-            continue
-        key = _capture_group_key(item)
-        grouped.setdefault(key, []).append(item)
-
-    capture_groups = []
-    for group in grouped.values():
-        ordered = sorted(group, key=_file_order_key)
-        primary = _primary_media_record(ordered)
-        capture_groups.append(
-            (
-                _file_order_key(primary),
-                _CaptureGroup(
-                    primary_relative_path=str(primary.get("relative_path") or ""),
-                    primary_timestamp=_filename_timestamp(
-                        primary.get("filename_metadata")
-                    ),
-                    media_file_count=len(ordered),
-                ),
-            )
-        )
-    return [group for _key, group in sorted(capture_groups, key=lambda item: item[0])]
-
-
-def _capture_group_key(item: Mapping[str, Any]) -> str:
-    file_name = str(item.get("file_name") or Path(str(item.get("relative_path") or "")).name)
-    metadata = item.get("filename_metadata")
-    metadata = metadata if isinstance(metadata, Mapping) else {}
-    sequence = ""
-    match = SEQUENCE_RE.search(file_name)
-    if match:
-        sequence = match.group("sequence")
-    if sequence and metadata.get("date_token"):
-        return f"{metadata.get('date_token')}:{sequence}"
-    if sequence:
-        return f"sequence:{sequence}"
-    return str(Path(file_name).with_suffix(""))
-
-
-def _primary_media_record(files: Sequence[Mapping[str, Any]]) -> Mapping[str, Any]:
-    for item in files:
-        if str(item.get("media_kind") or "") == "image":
-            return item
-    return files[0]
-
-
-def _filename_timestamp(metadata: Any) -> str:
-    if not isinstance(metadata, Mapping):
-        return ""
-    date_token = str(metadata.get("date_token") or "")
-    if len(date_token) != 8 or not date_token.isdigit():
-        return ""
-    date_text = f"{date_token[:4]}-{date_token[4:6]}-{date_token[6:8]}"
-    time_token = str(metadata.get("time_token") or "")
-    if len(time_token) != 6 or not time_token.isdigit():
-        return date_text
-    return f"{date_text}T{time_token[:2]}:{time_token[2:4]}:{time_token[4:6]}"
 
 
 def _revisited_point_count(sections: Sequence[Mapping[str, Any]]) -> int:

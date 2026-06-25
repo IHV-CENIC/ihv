@@ -19,13 +19,18 @@ elsewhere in the repo do not run during normal validation.
 | `test_device_block_map_collection.py`          | device-block-map payload collection output    |
 | `test_device_block_map_resolution.py`          | device-block-map record resolution helpers    |
 | `test_device_block_map_wrappers.py`            | device-block-map shared wrapper alignment     |
+| `test_extract_ugcs_route_boundaries.py`        | UgCS route-boundary KML extraction helpers    |
+| `test_extract_ugcs_route_sources.py`           | UgCS JSON source loading helper contracts     |
+| `test_extract_ugcs_route_summaries.py`         | UgCS route-summary CSV export helpers         |
 | `test_map_ingestion_catalog.py`                | map-ingestion contracts, catalog, and CLI     |
 | `test_map_ingestion_sorted_datasets.py`        | sorted-media metadata and registration flows  |
 | `test_map_ingestion_sorted_metadata_report.py` | sorted-media metadata-report CLI output       |
 | `test_map_ingestion_sorted_scan.py`            | sorted-media S3 scanning and path parsing     |
 | `test_map_ingestion_unsorted_intake.py`        | unsorted-intake helpers, CLI, and previews    |
 | `test_map_ingestion_unsorted_intake_report.py` | unsorted-intake reports and review routing    |
+| `test_map_ingestion_review_action_python_s3.py` | review-action Python S3 helper contracts     |
 | `test_map_ingestion_dagster.py`                | optional Dagster definitions entrypoint       |
+| `test_map_ingestion_dagster_run_config.py`     | zero-config Dagster run-config defaults       |
 | `test_map_ingestion_dagster_production.py`     | production Dagster pipeline assets/payloads   |
 | `test_sorter_reporting_failures.py`            | sorter failure records and retry continuation |
 | `test_sorter_reporting_paths.py`               | report path/date resolution and cache helpers |

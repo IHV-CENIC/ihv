@@ -12,12 +12,10 @@ import pytest
 from GIS.kmz.kml_tree_helpers import KML_NS, visible_name
 from GIS.scripts.coordinate_parsing import parse_kml_coordinate_points
 from GIS.scripts.extract_ugcs_route_boundaries import (
-    SourcePayload,
     export_route_boundaries,
     extract_route_boundaries,
-    parse_s3_uri,
-    safe_path_component,
 )
+from GIS.scripts.ugcs_route_sources import SourcePayload
 
 
 def _ugcs_point(lat: float, lon: float, *, radians: bool = True) -> dict[str, float | str]:
@@ -128,9 +126,9 @@ def test_export_route_boundaries_writes_source_folders_and_manifest(tmp_path: Pa
         "Duplicate-2.kml",
         "Duplicate.kml",
     ]
-    assert json.loads((output_dir / "manifest.json").read_text(encoding="utf-8"))[
-        "sources"
-    ][0]["skipped_routes_without_boundaries"] == ["Waypoint Only"]
+    assert json.loads((output_dir / "manifest.json").read_text(encoding="utf-8"))["sources"][
+        0
+    ]["skipped_routes_without_boundaries"] == ["Waypoint Only"]
 
     root = ET.parse(source_dir / "Big 2 - Still.kml").getroot()
     placemark = root.find(".//kml:Placemark", KML_NS)
@@ -141,12 +139,3 @@ def test_export_route_boundaries_writes_source_folders_and_manifest(tmp_path: Pa
     points = parse_kml_coordinate_points(coordinates)
     assert points[0] == pytest.approx((-122.9, 38.45))
     assert points[-1] == pytest.approx(points[0])
-
-
-def test_path_and_s3_helpers_normalize_operator_inputs() -> None:
-    """Keep path and S3 parsing helpers aligned with operator-facing inputs."""
-    assert safe_path_component(" Big 2/Still: Review ") == "Big 2 - Still- Review"
-    assert parse_s3_uri("s3://ihv-cenic/IHV_UPLOAD/GIS/") == (
-        "ihv-cenic",
-        "IHV_UPLOAD/GIS",
-    )

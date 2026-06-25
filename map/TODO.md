@@ -2,6 +2,51 @@
 
 ## Priority Task
 
+- [x] Split split-candidate GPS evidence ordering out of the detector module.
+  - June 25, 2026: moved ordered sidecar/embedded GPS evidence collection, media capture
+    grouping, capture timestamp rendering, and split-file media filtering into
+    `map.ingestion.split_candidate_evidence`, leaving `split_candidates` focused on block
+    assignment, context outlier filtering, section payloads, and candidate decisions.
+
+- [x] Split review-action copy/move report helpers out of the public S3 facade.
+  - June 25, 2026: moved review-action copy/move operation limiting, source-key grouping,
+    duplicate-destination allowance, verified-copy execution, source-delete handling, result-row
+    shaping, and copy/move summaries into `map.ingestion.review_action_copy_move`, leaving
+    `review_action_s3` as the public copy/tagging and rollback request facade.
+
+- [x] Split UgCS route-summary row construction out of the CLI exporter.
+  - June 25, 2026: moved route row construction, route-KML link resolution, route metadata
+    normalization, and block coverage attribution into `GIS.scripts.ugcs_route_summary_rows`,
+    leaving `extract_ugcs_route_summaries` as the source-loading, CSV-column, CSV-writing,
+    manifest, and CLI owner.
+
+- [x] Split shared UgCS route source loading out of the route-boundary exporter.
+  - June 25, 2026: moved `SourcePayload`, S3 URI parsing, safe path naming, and local/S3
+    UgCS JSON loading into `GIS.scripts.ugcs_route_sources` so the boundary and summary CLIs
+    share source I/O without routing through the route-boundary exporter; added focused source
+    helper tests and documented the UgCS test coverage.
+
+- [x] Split review-action Python S3 client helpers out of the AWS CLI execution module.
+  - June 25, 2026: moved the review-action boto3/botocore client cache, source-head helper, and
+    client-error decoding into `map.ingestion.review_action_python_s3`, removed the unused
+    Python source-head wrapper from `review_action_s3_execution`, and brought the AWS
+    CLI-focused execution module below 500 lines.
+
+- [x] Consolidate review-action S3 existing-destination preflight decisions across CLI and
+      Python runtimes.
+  - June 25, 2026: `map.ingestion.review_action_s3_execution` now routes both AWS CLI and
+    Python S3 copy paths through one existing-destination decision helper, preserving
+    already-copied, source-already-moved, and same-size duplicate-destination handling without
+    maintaining separate branch ladders for each runtime.
+
+- [x] Centralize Dagster step-pod node avoidance parsing and document the sorted/unsorted
+      scheduling contract so live bad-node exclusions stay consistent across report jobs.
+  - June 25, 2026: `map.ingestion.dagster_config` now normalizes sorted and unsorted
+    step-node exclusion lists through one helper, unsorted extraction pods inherit the sorted
+    exclusions unless explicitly overridden, the Kubernetes step-executor node-affinity payload
+    is built by a named helper, and the Dagster README/tests document the current runtime image
+    tag plus the inherited unsorted scheduling behavior.
+
 - [x] sorting:
   - [x] Cache by S3 ETag/size Store embedded GPS results under a stable cache path keyed by
         bucket/key/etag/size. Sorted objects are mostly immutable, so the next run should reuse

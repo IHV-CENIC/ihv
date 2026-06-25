@@ -7,6 +7,7 @@ import pytest
 from map.ingestion.dagster_config import (
     DEFAULT_DAGSTER_S3_ARTIFACT_ROOT,
     SORTED_MEDIA_REGISTRATION_DEFAULTS,
+    unsorted_media_intake_step_avoid_nodes,
 )
 from map.ingestion.dagster_run_config import (
     map_cluster_smoke_run_config,
@@ -64,10 +65,7 @@ def test_unsorted_review_table_run_config_is_zero_config_ready() -> None:
     }
     execution_config = run_config["execution"]["config"]
     assert execution_config["max_concurrent"] == 12
-    assert (
-        execution_config["step_k8s_config"]["job_spec_config"]["backoff_limit"]
-        == 2
-    )
+    assert execution_config["step_k8s_config"]["job_spec_config"]["backoff_limit"] == 2
     intake = dagster_op_config(run_config, "unsorted_intake_extract_set")
     assert intake["max_sets"] == 0
     assert intake["max_sidecar_bytes"] == 4_000_000
@@ -145,10 +143,7 @@ def test_sorted_metadata_run_config_fans_out_set_extraction() -> None:
     execution_config = run_config["execution"]["config"]
 
     assert execution_config["max_concurrent"] == 12
-    assert (
-        execution_config["step_k8s_config"]["job_spec_config"]["backoff_limit"]
-        == 2
-    )
+    assert execution_config["step_k8s_config"]["job_spec_config"]["backoff_limit"] == 2
     assert dagster_op_names(run_config) == {
         "sorted_metadata_extract_set",
         "sorted_metadata_merge_sets",
@@ -177,9 +172,9 @@ def test_sorted_metadata_step_pods_can_recover_from_bad_nodes(
     step_k8s_config = run_config["execution"]["config"]["step_k8s_config"]
     pod_spec_config = step_k8s_config["pod_spec_config"]
     node_affinity = pod_spec_config["affinity"]["node_affinity"]
-    selector_terms = node_affinity[
-        "required_during_scheduling_ignored_during_execution"
-    ]["node_selector_terms"]
+    selector_terms = node_affinity["required_during_scheduling_ignored_during_execution"][
+        "node_selector_terms"
+    ]
     match_expression = selector_terms[0]["match_expressions"][0]
 
     assert step_k8s_config["job_spec_config"]["backoff_limit"] == 2
@@ -189,6 +184,49 @@ def test_sorted_metadata_step_pods_can_recover_from_bad_nodes(
         "operator": "NotIn",
         "values": ["node-a.example", "node-b.example"],
     }
+
+
+def test_unsorted_step_pods_inherit_sorted_bad_node_exclusions(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Unsorted extraction steps should share sorted node exclusions by default."""
+
+    monkeypatch.setenv("MAP_SORTED_MEDIA_STEP_AVOID_NODES", "node-a.example,node-b.example,,")
+    monkeypatch.delenv("MAP_UNSORTED_MEDIA_STEP_AVOID_NODES", raising=False)
+
+    run_config = unsorted_media_review_table_run_config()
+    pod_spec_config = run_config["execution"]["config"]["step_k8s_config"]["pod_spec_config"]
+    match_expression = pod_spec_config["affinity"]["node_affinity"][
+        "required_during_scheduling_ignored_during_execution"
+    ]["node_selector_terms"][0]["match_expressions"][0]
+
+    assert unsorted_media_intake_step_avoid_nodes() == [
+        "node-a.example",
+        "node-b.example",
+    ]
+    assert match_expression == {
+        "key": "kubernetes.io/hostname",
+        "operator": "NotIn",
+        "values": ["node-a.example", "node-b.example"],
+    }
+
+
+def test_unsorted_step_avoid_nodes_can_override_or_clear_sorted_exclusions(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Operators should be able to diverge unsorted scheduling from sorted runs."""
+
+    monkeypatch.setenv("MAP_SORTED_MEDIA_STEP_AVOID_NODES", "node-a.example")
+    monkeypatch.setenv("MAP_UNSORTED_MEDIA_STEP_AVOID_NODES", "node-c.example, node-d.example")
+
+    assert unsorted_media_intake_step_avoid_nodes() == [
+        "node-c.example",
+        "node-d.example",
+    ]
+
+    monkeypatch.setenv("MAP_UNSORTED_MEDIA_STEP_AVOID_NODES", "")
+
+    assert unsorted_media_intake_step_avoid_nodes() == []
 
 
 def test_validation_reports_job_is_zero_config_ready() -> None:

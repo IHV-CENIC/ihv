@@ -131,23 +131,7 @@ def _k8s_step_execution_config(
     if active_deadline_seconds > 0:
         pod_spec_config["active_deadline_seconds"] = active_deadline_seconds
     if avoid_nodes:
-        pod_spec_config["affinity"] = {
-            "node_affinity": {
-                "required_during_scheduling_ignored_during_execution": {
-                    "node_selector_terms": [
-                        {
-                            "match_expressions": [
-                                {
-                                    "key": "kubernetes.io/hostname",
-                                    "operator": "NotIn",
-                                    "values": avoid_nodes,
-                                },
-                            ],
-                        },
-                    ],
-                },
-            },
-        }
+        pod_spec_config["affinity"] = _node_avoidance_affinity(avoid_nodes)
     if pod_spec_config:
         step_k8s_config["pod_spec_config"] = pod_spec_config
 
@@ -155,6 +139,37 @@ def _k8s_step_execution_config(
         "config": {
             "max_concurrent": max_concurrent,
             "step_k8s_config": step_k8s_config,
+        },
+    }
+
+
+def _node_avoidance_affinity(avoid_nodes: list[str]) -> dict[str, Any]:
+    """Return Kubernetes node-affinity config excluding configured hostnames.
+
+    Args:
+        avoid_nodes: Kubernetes node hostnames that should not receive media
+            extraction step pods.
+
+    Returns:
+        Dagster Kubernetes pod-spec affinity payload with a single hostname
+        ``NotIn`` selector expression.
+    """
+
+    return {
+        "node_affinity": {
+            "required_during_scheduling_ignored_during_execution": {
+                "node_selector_terms": [
+                    {
+                        "match_expressions": [
+                            {
+                                "key": "kubernetes.io/hostname",
+                                "operator": "NotIn",
+                                "values": avoid_nodes,
+                            },
+                        ],
+                    },
+                ],
+            },
         },
     }
 

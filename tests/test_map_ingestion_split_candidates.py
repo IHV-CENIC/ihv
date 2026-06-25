@@ -219,9 +219,7 @@ def _split_polygons() -> dict[str, list[list[tuple[float, float]]]]:
 def _media_files(parent: str, count: int) -> list[dict[str, object]]:
     return [
         {
-            "relative_path": (
-                f"{parent}/DJI_202603031500{index:02d}_{index:04d}_D.JPG"
-            ),
+            "relative_path": (f"{parent}/DJI_202603031500{index:02d}_{index:04d}_D.JPG"),
             "file_name": f"DJI_202603031500{index:02d}_{index:04d}_D.JPG",
             "role": "media",
             "media_kind": "image",
