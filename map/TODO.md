@@ -2,37 +2,6 @@
 
 ## Priority Task
 
-- [x] Split sorted embedded-GPS cache ownership out of extraction orchestration.
-  - June 26, 2026: `map/ingestion/sorted_embedded_gps.py` still mixes media extraction and
-    reuse orchestration with the immutable S3 object cache schema, cache-key hashing,
-    JSON-report reads, and cache writes. Move the cache mechanics into a focused owner so the
-    extraction module stays centered on eligible media grouping, skip decisions, loaders, and
-    metadata attachment.
-  - June 26, 2026: moved sorted embedded-GPS cache schema ownership, bucket/key/ETag/size
-    cache-key hashing, cache path construction, JSON-report reads, and cache writes into
-    `map.ingestion.sorted_embedded_gps_cache`, leaving `sorted_embedded_gps` focused on
-    eligible media grouping, skip decisions, loader selection, metadata normalization, M3M band
-    reuse, and attachment.
-
-- [x] Split unsorted intake inventory discovery out of report orchestration.
-  - June 26, 2026: `map/ingestion/unsorted_intake.py` still mixes report assembly with S3
-    listing, processed-copy filtering, grouped set discovery, and per-set listing-prefix
-    narrowing. Move the inventory/discovery helpers into a focused owner so the public intake
-    module stays centered on full, per-set, merged, and written report payloads.
-  - June 26, 2026: moved scannable object listing, processed-copy filtering, grouped set-path
-    discovery, and narrow per-set listing-prefix calculation into
-    `map.ingestion.unsorted_intake_inventory`, leaving `unsorted_intake` focused on full,
-    per-set, merged, and written report payload orchestration.
-
-- [x] Split review-table decision-sheet preservation out of artifact writing.
-  - June 26, 2026: `map/ingestion/review_table.py` mixed artifact path creation,
-    Markdown/CSV/JSON writing, and editable decision-sheet preservation/filtering. Moved the
-    decision CSV columns, existing-decision loading, ignored-row filtering, refreshed
-    decision-row merging, and stale ignore preservation into
-    `map.ingestion.review_table_decision_sheet`, leaving `review_table` focused on report
-    loading, artifact path selection, Markdown rendering, CSV/JSON writes, and Dagster preview
-    payloads.
-
 - [x] sorting:
   - [x] Cache by S3 ETag/size Store embedded GPS results under a stable cache path keyed by
         bucket/key/etag/size. Sorted objects are mostly immutable, so the next run should reuse
