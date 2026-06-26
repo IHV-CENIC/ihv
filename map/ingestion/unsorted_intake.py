@@ -15,10 +15,6 @@ from map.ingestion.extractor_outputs import (
     RasterioReader,
 )
 from map.ingestion.metadata_report_files import SidecarLoader
-from map.ingestion.processed_unsorted_sources import (
-    filter_unprocessed_objects,
-    load_processed_source_index,
-)
 from map.ingestion.s3_scanner import (
     ObjectLister,
     SortedMediaObject,
@@ -29,8 +25,12 @@ from map.ingestion.spatial_kml import BlockPolygons
 from map.ingestion.review_queue import build_unsorted_review_queue, review_queue_summary
 from map.ingestion.unsorted_intake_sets import (
     build_set_records,
-    is_intake_object,
     summarize_intake_sets,
+)
+from map.ingestion.unsorted_intake_inventory import (
+    discovered_unsorted_set_paths,
+    listed_unsorted_objects,
+    set_listing_prefix,
 )
 from map.ingestion.unsorted_intake_record_options import (
     build_unsorted_set_record_options,
@@ -108,7 +108,13 @@ def build_unsorted_media_intake_report(
     bucket, prefix = parse_s3_uri(config.uri)
     unsorted_prefix = prefix.strip("/")
     lister = object_lister or list_s3_objects
-    objects = _listed_unsorted_objects(bucket, unsorted_prefix, config, lister)
+    objects = listed_unsorted_objects(
+        bucket,
+        unsorted_prefix,
+        endpoint_url=config.endpoint_url,
+        processed_copy_report_path=config.processed_copy_report_path,
+        lister=lister,
+    )
     sets = build_set_records(
         bucket,
         unsorted_prefix,
@@ -150,16 +156,14 @@ def discover_unsorted_media_intake_sets(
     config = options or UnsortedIntakeOptions()
     bucket, prefix = parse_s3_uri(config.uri)
     unsorted_prefix = prefix.strip("/")
-    objects = _listed_unsorted_objects(
+    objects = listed_unsorted_objects(
         bucket,
         unsorted_prefix,
-        config,
-        object_lister or list_s3_objects,
+        endpoint_url=config.endpoint_url,
+        processed_copy_report_path=config.processed_copy_report_path,
+        lister=object_lister or list_s3_objects,
     )
-    set_paths = sorted({unsorted_group_path(item.relative_path) for item in objects})
-    if config.max_sets is not None:
-        return set_paths[: config.max_sets]
-    return set_paths
+    return discovered_unsorted_set_paths(objects, max_sets=config.max_sets)
 
 
 def build_unsorted_media_intake_report_for_set(
@@ -195,11 +199,12 @@ def build_unsorted_media_intake_report_for_set(
     bucket, prefix = parse_s3_uri(config.uri)
     unsorted_prefix = prefix.strip("/")
     lister = object_lister or list_s3_objects
-    objects = _listed_unsorted_objects(
+    objects = listed_unsorted_objects(
         bucket,
-        _set_listing_prefix(unsorted_prefix, relative_set_path),
-        config,
-        lister,
+        set_listing_prefix(unsorted_prefix, relative_set_path),
+        endpoint_url=config.endpoint_url,
+        processed_copy_report_path=config.processed_copy_report_path,
+        lister=lister,
         sorted_prefix=unsorted_prefix,
     )
     set_objects = [
@@ -288,30 +293,6 @@ def write_unsorted_media_intake_report(
     return path
 
 
-def _listed_unsorted_objects(
-    bucket: str,
-    list_prefix: str,
-    config: UnsortedIntakeOptions,
-    lister: ObjectLister,
-    *,
-    sorted_prefix: str | None = None,
-) -> list[SortedMediaObject]:
-    """List scannable S3 objects under an unsorted prefix."""
-
-    relative_root = (sorted_prefix or list_prefix).strip("/")
-    objects = [
-        SortedMediaObject.from_s3_object(
-            bucket=bucket,
-            sorted_prefix=relative_root,
-            payload=payload,
-        )
-        for payload in lister(bucket, list_prefix.strip("/"), config.endpoint_url)
-        if is_intake_object(payload)
-    ]
-    processed_sources = load_processed_source_index(config.processed_copy_report_path)
-    return filter_unprocessed_objects(objects, processed_sources)
-
-
 def _unsorted_intake_report_payload(
     bucket: str,
     unsorted_prefix: str,
@@ -362,12 +343,3 @@ def _string_counts(values: Sequence[str] | Any) -> dict[str, int]:
     for value in values:
         counts[value] = counts.get(value, 0) + 1
     return dict(sorted(counts.items()))
-
-
-def _set_listing_prefix(unsorted_prefix: str, relative_set_path: str) -> str:
-    """Return the narrowest safe S3 prefix to list for one grouped set."""
-
-    parent = Path(relative_set_path.strip("/")).parent
-    if str(parent) == ".":
-        return unsorted_prefix.strip("/")
-    return "/".join(part for part in (unsorted_prefix.strip("/"), str(parent)) if part)

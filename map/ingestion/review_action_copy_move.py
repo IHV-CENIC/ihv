@@ -13,6 +13,7 @@ from concurrent.futures import ThreadPoolExecutor
 import os
 from typing import Any, Mapping
 
+from map.ingestion.review_action_s3_destinations import operation_size
 from map.ingestion.review_action_s3_execution import (
     CommandRunner,
     execute_copy_operation,
@@ -318,7 +319,7 @@ def _same_size_duplicate_destination_keys(
         destination_key = str(operation.get("destination_key") or "")
         if not destination_key:
             continue
-        size = _operation_size(operation)
+        size = operation_size(operation)
         if size is None:
             continue
         counts[destination_key] += 1
@@ -342,15 +343,3 @@ def _operation_with_duplicate_destination_allowance(
         **operation,
         "allow_existing_destination_size_match": True,
     }
-
-
-def _operation_size(operation: Mapping[str, Any]) -> int | None:
-    """Return an operation size as an integer when it is available."""
-
-    value = operation.get("size")
-    if value in (None, ""):
-        return None
-    try:
-        return int(value)
-    except (TypeError, ValueError):
-        return None

@@ -2,19 +2,10 @@
 
 from __future__ import annotations
 
-import hashlib
-import json
 from pathlib import Path
 import re
 from typing import Any, Mapping, Sequence
 
-from map.ingestion.dagster_report_writers import (
-    ArtifactLocation,
-    is_s3_uri,
-    join_artifact_uri,
-    read_json_report,
-    write_json_report,
-)
 from map.ingestion.embedded_gps import (
     VIDEO_EXTENSIONS,
     EmbeddedGpsBatchLoader,
@@ -28,9 +19,12 @@ from map.ingestion.embedded_gps_s3 import (
     load_s3_embedded_gps_metadata_batch,
 )
 from map.ingestion.grouping_helpers import group_items_by_key
-
-
-SORTED_EMBEDDED_GPS_CACHE_SCHEMA_VERSION = 4
+from map.ingestion.sorted_embedded_gps_cache import (
+    SORTED_EMBEDDED_GPS_CACHE_SCHEMA_VERSION,
+    cached_sorted_embedded_gps_metadata,
+    sorted_embedded_gps_cache_path,
+    write_sorted_embedded_gps_cache,
+)
 
 
 def add_sorted_embedded_gps_metadata(
@@ -67,7 +61,7 @@ def add_sorted_embedded_gps_metadata(
         if skip_metadata is not None:
             _attach_sorted_embedded_gps_metadata(group, skip_metadata)
             continue
-        cached = _cached_sorted_embedded_gps_metadata(cache_root, bucket, representative)
+        cached = cached_sorted_embedded_gps_metadata(cache_root, bucket, representative)
         if cached is not None:
             _attach_sorted_embedded_gps_metadata(group, {**cached, "cache_status": "hit"})
             continue
@@ -99,7 +93,7 @@ def add_sorted_embedded_gps_metadata(
                 metadata_by_key.get(key, []),
                 sample_every=sample_every,
             )
-            _write_sorted_embedded_gps_cache(cache_root, bucket, representative, metadata)
+            write_sorted_embedded_gps_cache(cache_root, bucket, representative, metadata)
             if cache_root:
                 metadata = {**metadata, "cache_status": "miss"}
             _attach_sorted_embedded_gps_metadata(group, metadata)
@@ -124,26 +118,6 @@ def mark_sorted_embedded_gps_skipped_for_sidecars(
             "media_type": "video" if is_video else "image",
             "sample_every": sample_every if is_video else 1,
         }
-
-
-def sorted_embedded_gps_cache_path(
-    cache_root: str,
-    bucket: str,
-    item: Mapping[str, Any],
-) -> ArtifactLocation:
-    """Return the stable per-object embedded GPS cache file path."""
-
-    key = "\0".join(
-        (
-            bucket,
-            str(item.get("key") or ""),
-            str(item.get("etag") or ""),
-            str(item.get("size") or ""),
-            f"schema_version={SORTED_EMBEDDED_GPS_CACHE_SCHEMA_VERSION}",
-        )
-    )
-    digest = hashlib.sha256(key.encode("utf-8")).hexdigest()
-    return join_artifact_uri(cache_root, f"{digest}.json")
 
 
 def sorted_embedded_gps_loader(sample_every: int) -> EmbeddedGpsLoader:
@@ -222,7 +196,7 @@ def _extract_sorted_embedded_gps_metadata(
     )
     if skipped is not None:
         return skipped
-    cached = _cached_sorted_embedded_gps_metadata(cache_root, bucket, item)
+    cached = cached_sorted_embedded_gps_metadata(cache_root, bucket, item)
     if cached is not None:
         return {**cached, "cache_status": "hit"}
     result = embedded_gps_loader(
@@ -236,7 +210,7 @@ def _extract_sorted_embedded_gps_metadata(
         result,
         sample_every=sample_every,
     )
-    _write_sorted_embedded_gps_cache(cache_root, bucket, item, metadata)
+    write_sorted_embedded_gps_cache(cache_root, bucket, item, metadata)
     return {**metadata, "cache_status": "miss"} if cache_root else metadata
 
 
@@ -301,51 +275,6 @@ def _sorted_embedded_gps_media_metadata(
     }
 
 
-def _cached_sorted_embedded_gps_metadata(
-    cache_root: str | None,
-    bucket: str,
-    item: Mapping[str, Any],
-) -> dict[str, Any] | None:
-    """Load cached embedded GPS metadata for one immutable S3 object."""
-
-    if not cache_root:
-        return None
-    cache_path = sorted_embedded_gps_cache_path(cache_root, bucket, item)
-    if not is_s3_uri(cache_path) and not Path(cache_path).exists():
-        return None
-    try:
-        payload = read_json_report(cache_path)
-    except (OSError, RuntimeError, json.JSONDecodeError):
-        return None
-    metadata = payload.get("embedded_gps_metadata")
-    return dict(metadata) if isinstance(metadata, Mapping) else None
-
-
-def _write_sorted_embedded_gps_cache(
-    cache_root: str | None,
-    bucket: str,
-    item: Mapping[str, Any],
-    metadata: Mapping[str, Any],
-) -> None:
-    """Persist embedded GPS metadata under a bucket/key/etag/size cache key."""
-
-    if not cache_root:
-        return
-    cache_path = sorted_embedded_gps_cache_path(cache_root, bucket, item)
-    payload = {
-        "bucket": bucket,
-        "embedded_gps_metadata": dict(metadata),
-        "etag": item.get("etag"),
-        "key": item.get("key"),
-        "schema_version": SORTED_EMBEDDED_GPS_CACHE_SCHEMA_VERSION,
-        "size": item.get("size"),
-    }
-    try:
-        write_json_report(cache_path, payload)
-    except (OSError, RuntimeError):
-        return
-
-
 def _embedded_gps_reuse_key(item: Mapping[str, Any]) -> str:
     """Group M3M multispectral bands that share one capture coordinate."""
 
@@ -363,3 +292,13 @@ def _embedded_gps_reuse_key(item: Mapping[str, Any]) -> str:
     if normalized_stem == path.stem:
         return relative_path
     return str(path.with_name(f"{normalized_stem}{extension}"))
+
+
+__all__ = [
+    "SORTED_EMBEDDED_GPS_CACHE_SCHEMA_VERSION",
+    "add_sorted_embedded_gps_metadata",
+    "mark_sorted_embedded_gps_skipped_for_sidecars",
+    "sorted_embedded_gps_batch_loader",
+    "sorted_embedded_gps_cache_path",
+    "sorted_embedded_gps_loader",
+]

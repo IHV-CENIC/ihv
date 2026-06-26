@@ -15,6 +15,8 @@ from map.ingestion.dagster_config import (
     MAP_VALIDATION_REPORTS_DEFAULTS,
     SORTED_MEDIA_METADATA_REPORT_DEFAULTS,
     UNSORTED_MEDIA_REVIEW_TABLE_DEFAULTS,
+)
+from map.ingestion.dagster_step_config import (
     sorted_media_metadata_step_active_deadline_seconds,
     sorted_media_metadata_step_avoid_nodes,
     sorted_media_metadata_step_backoff_limit,

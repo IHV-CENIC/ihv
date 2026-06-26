@@ -1,0 +1,78 @@
+"""Tests for review-action existing-destination copy decisions."""
+
+from __future__ import annotations
+
+from map.ingestion.review_action_s3_destinations import (
+    destination_matches_source,
+    existing_destination_copy_state,
+    operation_size,
+)
+
+
+def test_destination_matches_source_requires_size_match() -> None:
+    """Destination reuse should reject objects with different byte sizes."""
+
+    assert not destination_matches_source(
+        {"ContentLength": 100, "ETag": '"etag-source"'},
+        {"ContentLength": 101, "ETag": '"etag-source"'},
+        expected_etag="etag-source",
+    )
+
+
+def test_existing_destination_copy_state_accepts_already_moved_source() -> None:
+    """A missing source can still be idempotent when the destination matches metadata."""
+
+    assert existing_destination_copy_state(
+        None,
+        {"ContentLength": 100, "ETag": '"etag-source"'},
+        expected_etag="etag-source",
+        expected_size=100,
+        allow_size_only_destination=False,
+    ) == {"destination_state": "already_copied", "source_present": False}
+
+
+def test_existing_destination_copy_state_uses_source_metadata_when_present() -> None:
+    """A present source should match destination metadata before reuse is accepted."""
+
+    assert existing_destination_copy_state(
+        {"ContentLength": 100, "ETag": '"etag-source"'},
+        {"ContentLength": 100, "ETag": '"etag-source"'},
+        expected_etag="etag-source",
+        expected_size=100,
+        allow_size_only_destination=False,
+    ) == {"destination_state": "already_copied", "source_present": True}
+
+
+def test_existing_destination_copy_state_allows_duplicate_size_match() -> None:
+    """Duplicate-source moves may clear a source when the destination has the expected size."""
+
+    assert existing_destination_copy_state(
+        {"ContentLength": 100, "ETag": '"etag-source"'},
+        {"ContentLength": 100, "ETag": '"different-etag"'},
+        expected_etag="etag-source",
+        expected_size=100,
+        allow_size_only_destination=True,
+    ) == {"destination_state": "existing_same_size_destination", "source_present": True}
+
+
+def test_existing_destination_copy_state_rejects_unsafe_destination() -> None:
+    """Unsafe existing destinations should fall through so the caller reports a conflict."""
+
+    assert (
+        existing_destination_copy_state(
+            {"ContentLength": 100, "ETag": '"etag-source"'},
+            {"ContentLength": 100, "ETag": '"different-etag"'},
+            expected_etag="etag-source",
+            expected_size=100,
+            allow_size_only_destination=False,
+        )
+        is None
+    )
+
+
+def test_operation_size_parses_only_usable_values() -> None:
+    """Approval operation sizes should be optional and tolerate invalid payload values."""
+
+    assert operation_size({"size": "42"}) == 42
+    assert operation_size({"size": ""}) is None
+    assert operation_size({"size": "not-a-number"}) is None

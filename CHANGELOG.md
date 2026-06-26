@@ -1,5 +1,53 @@
 # Changelog
 
+## 2026-06-26
+
+- Split sorted embedded-GPS cache ownership into
+  `map.ingestion.sorted_embedded_gps_cache`, leaving `sorted_embedded_gps` focused on eligible
+  media grouping, skip decisions, loader selection, metadata normalization, M3M band reuse, and
+  attachment while the cache helper owns schema versioning, cache keys, cache paths, reads, and
+  writes.
+
+- Split unsorted intake inventory discovery into
+  `map.ingestion.unsorted_intake_inventory`, leaving `unsorted_intake` focused on full,
+  per-set, merged, and written report payload orchestration while the helper owns scannable
+  object listing, processed-copy filtering, grouped set-path discovery, and narrow per-set
+  listing-prefix calculation.
+
+- Split review-table decision-sheet preservation into
+  `map.ingestion.review_table_decision_sheet`, leaving `review_table` focused on report
+  loading, artifact path selection, Markdown rendering, CSV/JSON writes, and Dagster preview
+  payloads while the helper owns decision columns, existing decisions, ignore filtering, and
+  refreshed decision-row merging.
+
+- Split review-table split-candidate row expansion into
+  `map.ingestion.review_table_split_rows`, leaving `review_table_rows` focused on base set-row
+  evidence while the split-row owner handles split columns, fan-out, destination rewriting,
+  shared context, and split reason/category merging.
+
+- Split unsorted intake extracted metadata assembly into
+  `map.ingestion.unsorted_intake_extracted_metadata`, leaving `unsorted_intake_sets` focused on
+  grouping, file-record construction, spatial assignment, split candidates, and sorting hints.
+
+- Split Dagster media step-pod runtime settings into
+  `map.ingestion.dagster_step_config`, leaving `dagster_config` focused on asset/job defaults
+  while run-config builders import Kubernetes concurrency, retry/deadline, and bad-node
+  avoidance settings from the step-pod owner.
+
+- Split sorted-media mismatch row construction into
+  `map.ingestion.sorted_media_tag_mismatch_rows`, leaving
+  `sorted_media_tag_mismatches` as the JSON/CSV/Markdown artifact facade and moving
+  split-candidate row assertions into focused row-builder tests.
+
+- Split review-action existing-destination matching into
+  `map.ingestion.review_action_s3_destinations`, leaving the S3 execution runtime focused on
+  AWS CLI/boto3 side effects while preserving already-copied, already-moved, and same-size
+  duplicate-destination decisions through focused tests.
+
+- Split review-action S3 copy/move execution, duplicate-source move, same-size duplicate
+  destination, and rollback coverage into a focused test module, leaving the broad review-action
+  workflow test suite focused on sheet parsing, decision application, and report generation.
+
 ## 2026-06-25
 
 - Shared standalone sorter source media grouping between local and S3 discovery, so Mini and

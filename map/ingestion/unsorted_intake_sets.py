@@ -9,7 +9,6 @@ from typing import Any, Iterable, Mapping, Sequence
 from map.ingestion.grouping_helpers import group_items_by_key, latest_timestamp
 from map.ingestion.embedded_gps import EmbeddedGpsBatchLoader, EmbeddedGpsLoader
 from map.ingestion.extractor_outputs import ExtractorOutputConfig
-from map.ingestion.i360_embedded_metadata import i360_embedded_metadata_reference
 from map.ingestion.metadata_report_files import SidecarLoader
 from map.ingestion.s3_scanner import SortedMediaObject
 from map.ingestion.spatial_assignment import (
@@ -17,19 +16,13 @@ from map.ingestion.spatial_assignment import (
     candidate_block_id_for_assignment,
 )
 from map.ingestion.spatial_kml import BlockPolygons
-from map.ingestion.spatial_geometry import (
-    build_capture_geometry,
-    build_spatial_record_candidates,
-)
+from map.ingestion.spatial_geometry import build_capture_geometry
 from map.ingestion.split_candidates import build_split_candidate
 from map.ingestion.s3_inventory import is_ignored_object_name
 from map.ingestion.summary_helpers import sorted_string_counts
 from map.ingestion.gps_metadata_summary import (
     embedded_gps_points,
-    embedded_gps_summary,
     sidecar_gps_points,
-    sidecar_gps_summary,
-    set_altitude_summary,
 )
 from map.ingestion.unsorted_embedded_gps import (
     add_embedded_gps_metadata,
@@ -39,11 +32,9 @@ from map.ingestion.unsorted_i360_segments import tag_i360_video_segment_groups
 from map.ingestion.unsorted_intake_i360 import annotate_i360_lrv_sidecars
 from map.ingestion.unsorted_intake_metadata import (
     classification as classify_unsorted_files,
-    extractor_outputs_summary,
     file_record,
-    required_extractor_packages,
-    required_tools,
 )
+from map.ingestion.unsorted_intake_extracted_metadata import build_extracted_metadata
 from map.ingestion.unsorted_intake_paths import (
     capture_date_for_set,
     group_path as _group_path,
@@ -207,7 +198,7 @@ def _set_record(
     set_prefix = "/".join(
         part for part in (unsorted_prefix, relative_set_path.strip("/")) if part
     )
-    extracted_metadata = _extracted_metadata(
+    extracted_metadata = build_extracted_metadata(
         files,
         capture=capture,
         source=source,
@@ -231,71 +222,6 @@ def _set_record(
         "sorting_candidate": sorting_candidate,
         "files": files,
     }
-
-
-def _extracted_metadata(
-    files: Sequence[Mapping[str, Any]],
-    *,
-    capture: Mapping[str, str | None],
-    source: str,
-    set_name: str,
-    spatial_assignment: Mapping[str, object] | None,
-    split_candidate: Mapping[str, Any] | None,
-    capture_geometry: Mapping[str, Any] | None,
-    set_id: str,
-) -> dict[str, Any]:
-    """Build the report metadata block for one unsorted intake set."""
-
-    metadata: dict[str, Any] = {
-        "capture_date": capture["capture_date"],
-        "capture_date_source": capture["source"],
-        "source": source,
-        "set_name": set_name,
-        "extensions": sorted({str(item["extension"]) for item in files}),
-        "media_kind_counts": sorted_string_counts(item["media_kind"] for item in files),
-        "sidecar_count": sum(1 for item in files if item["role"] == "sidecar"),
-        "required_tools": required_tools(files),
-        "required_extractor_packages": required_extractor_packages(files),
-        "extractor_outputs_summary": extractor_outputs_summary(files),
-        "sidecar_gps_summary": sidecar_gps_summary(files),
-        "embedded_gps_summary": embedded_gps_summary(files),
-        "filename_datetime_tokens": sorted(
-            {
-                str(item["filename_metadata"]["date_token"])
-                for item in files
-                if item["filename_metadata"].get("date_token")
-            }
-        ),
-        "multispectral_bands": sorted(
-            {
-                str(item["filename_metadata"]["multispectral_band"])
-                for item in files
-                if item["filename_metadata"].get("multispectral_band")
-            }
-        ),
-    }
-    if source.lower() not in {"i360", "insta360"}:
-        altitude = set_altitude_summary(files)
-        if altitude:
-            metadata["altitude_summary"] = altitude
-    if spatial_assignment is not None:
-        metadata["spatial_assignment"] = spatial_assignment
-    if split_candidate is not None:
-        metadata["split_candidate"] = dict(split_candidate)
-    if capture_geometry is not None:
-        metadata["capture_geometry"] = capture_geometry
-        metadata["spatial_record_candidates"] = build_spatial_record_candidates(
-            set_id,
-            capture_geometry,
-            spatial_assignment,
-        )
-    i360_embedded_metadata = i360_embedded_metadata_reference(
-        source,
-        metadata["embedded_gps_summary"],
-    )
-    if i360_embedded_metadata is not None:
-        metadata["i360_embedded_metadata"] = i360_embedded_metadata
-    return metadata
 
 
 def _group_objects(

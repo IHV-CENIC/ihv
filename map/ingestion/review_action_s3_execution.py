@@ -9,6 +9,11 @@ from dataclasses import dataclass
 from typing import Callable, Mapping, Sequence
 from urllib.parse import quote, urlencode
 
+from map.ingestion.review_action_s3_destinations import (
+    destination_matches_source,
+    existing_destination_copy_state,
+    operation_size,
+)
 from map.ingestion.review_action_python_s3 import (
     client_error_code,
     python_s3_client,
@@ -40,7 +45,7 @@ def execute_copy_operation(
     source_key = str(operation.get("source_key") or "")
     destination_key = str(operation.get("destination_key") or "")
     expected_etag = str(operation.get("source_etag") or "").strip('"')
-    expected_size = _operation_size(operation)
+    expected_size = operation_size(operation)
     allow_size_only_destination = bool(operation.get("allow_existing_destination_size_match"))
     if runner is None and _prefer_python_s3_runtime():
         try:
@@ -61,7 +66,7 @@ def execute_copy_operation(
     destination = _run_s3api(runtime, "head-object", bucket, destination_key)
     if destination.returncode == 0:
         destination_payload = json.loads(destination.stdout or "{}")
-        destination_state = _existing_destination_copy_state(
+        destination_state = existing_destination_copy_state(
             source_payload,
             destination_payload,
             expected_etag=expected_etag,
@@ -98,7 +103,7 @@ def execute_copy_operation(
             f"destination verification failed for {destination_key}: {verified.stderr}"
         )
     destination_payload = json.loads(verified.stdout or "{}")
-    if not _destination_matches_source(
+    if not destination_matches_source(
         source_payload,
         destination_payload,
         expected_etag=expected_etag,
@@ -162,7 +167,7 @@ def _execute_copy_operation_python_s3(
                 f"destination object check failed for {destination_key}: {exc}"
             ) from exc
     else:
-        destination_state = _existing_destination_copy_state(
+        destination_state = existing_destination_copy_state(
             source_payload,
             destination_payload,
             expected_etag=expected_etag,
@@ -184,7 +189,7 @@ def _execute_copy_operation_python_s3(
         Tagging=urlencode({str(key): str(value) for key, value in copy_tags.items()}),
     )
     destination_payload = client.head_object(Bucket=bucket, Key=destination_key)
-    if not _destination_matches_source(
+    if not destination_matches_source(
         source_payload,
         destination_payload,
         expected_etag=expected_etag,
@@ -302,116 +307,6 @@ def _prefer_python_s3_runtime() -> bool:
     """Return whether copy execution should use the Python S3 client instead of AWS CLI."""
 
     return os.environ.get("MAP_REVIEW_ACTION_S3_RUNTIME", "boto3").lower() != "cli"
-
-
-def _destination_matches_source(
-    source_payload: Mapping[str, object],
-    destination_payload: Mapping[str, object],
-    *,
-    expected_etag: str,
-) -> bool:
-    """Return whether an existing destination looks like the approved source copy."""
-
-    source_size = int(source_payload.get("ContentLength") or -1)
-    destination_size = int(destination_payload.get("ContentLength") or -2)
-    if source_size != destination_size:
-        return False
-    source_etag = str(source_payload.get("ETag") or "").strip('"')
-    destination_etag = str(destination_payload.get("ETag") or "").strip('"')
-    if expected_etag and destination_etag and destination_etag != expected_etag:
-        return False
-    if source_etag and destination_etag and source_etag != destination_etag:
-        return False
-    return True
-
-
-def _existing_destination_copy_state(
-    source_payload: Mapping[str, object] | None,
-    destination_payload: Mapping[str, object],
-    *,
-    expected_etag: str,
-    expected_size: int | None,
-    allow_size_only_destination: bool,
-) -> dict[str, object] | None:
-    """Return safe reuse state for an existing destination object.
-
-    Args:
-        source_payload: Source head metadata, or ``None`` when it was already moved.
-        destination_payload: Existing destination head metadata.
-        expected_etag: ETag recorded on the approved operation.
-        expected_size: Size recorded on the approved operation, when present.
-        allow_size_only_destination: Whether duplicate-source moves accept size-only matches.
-
-    Returns:
-        Copy execution state when safe; otherwise ``None`` so the caller reports a conflict.
-    """
-
-    source_present = source_payload is not None
-    if source_payload is None:
-        if _destination_matches_expected(
-            destination_payload,
-            expected_etag=expected_etag,
-            expected_size=expected_size,
-        ):
-            return {"destination_state": "already_copied", "source_present": source_present}
-    elif _destination_matches_source(
-        source_payload,
-        destination_payload,
-        expected_etag=expected_etag,
-    ):
-        return {"destination_state": "already_copied", "source_present": source_present}
-    if allow_size_only_destination and _destination_size_matches(
-        destination_payload,
-        expected_size=expected_size,
-    ):
-        return {
-            "destination_state": "existing_same_size_destination",
-            "source_present": source_present,
-        }
-    return None
-
-
-def _destination_matches_expected(
-    destination_payload: Mapping[str, object],
-    *,
-    expected_etag: str,
-    expected_size: int | None,
-) -> bool:
-    """Return whether a destination matches operation metadata without a source head."""
-
-    if expected_size is not None:
-        destination_size = int(destination_payload.get("ContentLength") or -1)
-        if destination_size != expected_size:
-            return False
-    if expected_etag:
-        destination_etag = str(destination_payload.get("ETag") or "").strip('"')
-        if destination_etag != expected_etag:
-            return False
-    return bool(expected_etag or expected_size is not None)
-
-
-def _destination_size_matches(
-    destination_payload: Mapping[str, object],
-    *,
-    expected_size: int | None,
-) -> bool:
-    """Return whether a destination matches the expected operation size."""
-
-    if expected_size is None:
-        return False
-    return int(destination_payload.get("ContentLength") or -1) == expected_size
-
-
-def _operation_size(operation: Mapping[str, object]) -> int | None:
-    """Return the expected object size recorded in an approval operation."""
-
-    value = operation.get("size")
-    if value in (None, ""):
-        return None
-    try:
-        return int(value)
-    except (TypeError, ValueError):
-        return None
 
 
 def _is_not_found_error(result: subprocess.CompletedProcess[str]) -> bool:

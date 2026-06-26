@@ -1,0 +1,106 @@
+"""Tests for flattened sorted-media mismatch row construction."""
+
+from __future__ import annotations
+
+import json
+
+from map.ingestion.sorted_media_tag_mismatch_rows import sorted_tag_mismatch_rows
+
+
+def test_sorted_tag_mismatch_rows_include_split_candidate_details() -> None:
+    """Flattened mismatch rows should expose split-candidate report details."""
+
+    metadata_report = {
+        "summary": {"set_validation": {"review_needed_set_count": 1}},
+        "files": [
+            {
+                "relative_parent": "H4/2026-03-25/m3m/DJI_001",
+                "relative_path": (
+                    "H4/2026-03-25/m3m/DJI_001/"
+                    "DJI_20260325150238_0001_D.JPG"
+                ),
+                "role": "media",
+                "filename_metadata": {"point_index": 1},
+            },
+            {
+                "relative_parent": "H4/2026-03-25/m3m/DJI_001",
+                "relative_path": (
+                    "H4/2026-03-25/m3m/DJI_001/"
+                    "DJI_20260325150239_0002_D.JPG"
+                ),
+                "role": "media",
+                "filename_metadata": {"point_index": 2},
+            },
+            {
+                "relative_parent": "H4/2026-03-25/m3m/DJI_001",
+                "relative_path": "H4/2026-03-25/m3m/DJI_001/DJI_001.MRK",
+                "role": "sidecar",
+            },
+        ],
+        "set_validation": {
+            "sets": [
+                {
+                    "relative_set_path": "H4/2026-03-25/m3m/DJI_001",
+                    "path_metadata": {"block_id": "H4"},
+                    "extracted_metadata": {
+                        "spatial_assignment": {
+                            "block_counts": {"H4": 2, "H5": 2},
+                            "point_count": 4,
+                            "unmatched_point_count": 0,
+                        },
+                        "split_candidate": {
+                            "blocks": ["H4", "H5"],
+                            "candidate": True,
+                            "overlap_ratio": 0.0,
+                            "section_count": 2,
+                            "sections": [
+                                {
+                                    "block_id": "H4",
+                                    "end_index": 0,
+                                    "percent": 50.0,
+                                    "point_count": 2,
+                                    "start_index": 0,
+                                },
+                                {
+                                    "block_id": "H5",
+                                    "end_index": 1,
+                                    "percent": 50.0,
+                                    "point_count": 2,
+                                    "start_index": 1,
+                                },
+                            ],
+                        },
+                    },
+                    "findings": [
+                        {
+                            "category": "split_candidate",
+                            "priority": "medium",
+                            "message": (
+                                "ordered GPS evidence forms 2 contiguous block sections"
+                            ),
+                        }
+                    ],
+                }
+            ]
+        },
+    }
+
+    row = sorted_tag_mismatch_rows(metadata_report)[0]
+
+    assert row["split_candidate_blocks"] == "H4, H5"
+    assert row["split_candidate_section_count"] == 2
+    assert row["split_candidate_overlap_percent"] == 0.0
+    assert row["split_candidate_sections"] == "H4: 2 pts (50.0%); H5: 2 pts (50.0%)"
+    assert row["split_candidate_plan_status"] == "ready"
+    assert row["review_action"] == "split_block"
+    plan = json.loads(row["split_candidate_plan_json"])
+    assert plan["relative_set_path"] == "H4/2026-03-25/m3m/DJI_001"
+    assert plan["blocks"][0]["block_id"] == "H4"
+    assert plan["blocks"][1]["block_id"] == "H5"
+    assert plan["blocks"][0]["sidecar_relative_paths"] == [
+        "H4/2026-03-25/m3m/DJI_001/DJI_001.MRK"
+    ]
+    assert plan["blocks"][1]["media_relative_paths"] == [
+        "H4/2026-03-25/m3m/DJI_001/DJI_20260325150239_0002_D.JPG"
+    ]
+    assert row["finding_category"] == "split_candidate"

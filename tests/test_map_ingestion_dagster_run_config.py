@@ -7,7 +7,6 @@ import pytest
 from map.ingestion.dagster_config import (
     DEFAULT_DAGSTER_S3_ARTIFACT_ROOT,
     SORTED_MEDIA_REGISTRATION_DEFAULTS,
-    unsorted_media_intake_step_avoid_nodes,
 )
 from map.ingestion.dagster_run_config import (
     map_cluster_smoke_run_config,
@@ -16,6 +15,7 @@ from map.ingestion.dagster_run_config import (
     unsorted_media_review_table_run_config,
     unsorted_review_intake_defaults,
 )
+from map.ingestion.dagster_step_config import unsorted_media_intake_step_avoid_nodes
 from tests.map_ingestion_dagster_test_support import (
     dagster_op_config,
     dagster_op_names,
