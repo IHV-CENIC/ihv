@@ -12,6 +12,8 @@ from map.ingestion.s3_scanner import SortedMediaObject
 from map.ingestion.unsorted_intake import (
     UnsortedIntakeOptions,
     build_unsorted_media_intake_report,
+    build_unsorted_media_intake_report_for_set,
+    discover_unsorted_media_intake_sets,
 )
 from map.ingestion.unsorted_intake_metadata import classification, file_role, media_kind
 from map.ingestion.unsorted_intake_paths import group_path
@@ -22,6 +24,17 @@ from map.ingestion.unsorted_set_report_cache import (
 )
 
 
+def _s3_object(key: str, *, size: int) -> dict[str, object]:
+    """Build a minimal S3 inventory object for unsorted-intake tests."""
+
+    return {
+        "Key": key,
+        "Size": size,
+        "LastModified": "2026-03-26T02:04:45+00:00",
+        "ETag": '"etag-1"',
+    }
+
+
 def test_group_path_collapses_i360_video_into_capture_key() -> None:
     """Group raw I360 video objects by their capture token rather than filename."""
 
@@ -30,12 +43,132 @@ def test_group_path_collapses_i360_video_into_capture_key() -> None:
     assert group == "I360/DCIM/Camera01/20260107_120100_022"
 
 
-def test_group_path_collapses_drone_dcim_files_to_camera_folder() -> None:
-    """Group DJI DCIM files by camera folder instead of one set per file."""
+def test_group_path_collapses_m3m_dcim_files_to_camera_folder() -> None:
+    """Group M3M DCIM files by camera folder instead of one set per file."""
 
-    group = group_path("Mini/2025-12-15/DCIM/DJI_001/DJI_20251214155315_0002_D.LRF")
+    group = group_path("M3M/2025-12-15/DCIM/DJI_001/DJI_20251214155315_0002_D.JPG")
 
-    assert group == "Mini/2025-12-15/DCIM/DJI_001"
+    assert group == "M3M/2025-12-15/DCIM/DJI_001"
+
+
+def test_group_path_collapses_mini_files_by_dji_capture_token() -> None:
+    """Group Mini media and sidecars by capture token inside multi-set folders."""
+
+    expected = "Mini/2025-12-15/DCIM/DJI_001/DJI_20251214155315_0002"
+
+    assert (
+        group_path("Mini/2025-12-15/DCIM/DJI_001/DJI_20251214155315_0002_D.LRF")
+        == expected
+    )
+    assert (
+        group_path("Mini/2025-12-15/DCIM/DJI_001/DJI_20251214155315_0002_D.SRT")
+        == expected
+    )
+    assert (
+        group_path("Mini/2025-12-15/DCIM/DJI_001/DJI_20251214155315_0002_D.MP4")
+        == expected
+    )
+    assert (
+        group_path("Mini/2025-12-15/DCIM/DJI_001/DJI_20251214155315_0002_D.JPG")
+        == expected
+    )
+
+
+def test_unsorted_intake_splits_mini_folder_into_timestamp_sets() -> None:
+    """Mini folders may contain multiple video sets sharing one DCIM subfolder."""
+
+    prefix = "IHV_UPLOAD/_unsorted/Mini/2025-12-15/DCIM/DJI_001"
+
+    def fake_lister(
+        bucket: str,
+        prefix_arg: str,
+        endpoint_url: str | None,
+    ) -> list[dict[str, object]]:
+        assert bucket == "ihv-cenic"
+        assert prefix_arg == "IHV_UPLOAD/_unsorted"
+        assert endpoint_url is None
+        return [
+            _s3_object(f"{prefix}/DJI_20251214155315_0002_D.LRF", size=10),
+            _s3_object(f"{prefix}/DJI_20251214155315_0002_D.SRT", size=5),
+            _s3_object(f"{prefix}/DJI_20251214155315_0002_D.MP4", size=30),
+            _s3_object(f"{prefix}/DJI_20251214155315_0002_D.JPG", size=20),
+            _s3_object(f"{prefix}/DJI_20251214155700_0003_D.LRF", size=10),
+            _s3_object(f"{prefix}/DJI_20251214155700_0003_D.SRT", size=5),
+            _s3_object(f"{prefix}/DJI_20251214155700_0003_D.MP4", size=30),
+        ]
+
+    report = build_unsorted_media_intake_report(
+        UnsortedIntakeOptions(uri="s3://ihv-cenic/IHV_UPLOAD/_unsorted/"),
+        object_lister=fake_lister,
+    )
+    discovered = discover_unsorted_media_intake_sets(
+        UnsortedIntakeOptions(uri="s3://ihv-cenic/IHV_UPLOAD/_unsorted/"),
+        object_lister=fake_lister,
+    )
+
+    assert [item["relative_set_path"] for item in report["sets"]] == [
+        "Mini/2025-12-15/DCIM/DJI_001/DJI_20251214155315_0002",
+        "Mini/2025-12-15/DCIM/DJI_001/DJI_20251214155700_0003",
+    ]
+    assert discovered == [
+        "Mini/2025-12-15/DCIM/DJI_001/DJI_20251214155315_0002",
+        "Mini/2025-12-15/DCIM/DJI_001/DJI_20251214155700_0003",
+    ]
+    first_set = report["sets"][0]
+    second_set = report["sets"][1]
+    assert first_set["extracted_metadata"]["set_name"] == "DJI_20251214155315_0002"
+    assert first_set["classification"]["asset_class"] == "drone_rgb_video"
+    assert first_set["extracted_metadata"]["media_kind_counts"] == {
+        "image": 1,
+        "metadata": 1,
+        "video": 2,
+    }
+    assert [item["file_name"] for item in first_set["files"]] == [
+        "DJI_20251214155315_0002_D.JPG",
+        "DJI_20251214155315_0002_D.LRF",
+        "DJI_20251214155315_0002_D.MP4",
+        "DJI_20251214155315_0002_D.SRT",
+    ]
+    assert second_set["extracted_metadata"]["set_name"] == "DJI_20251214155700_0003"
+    assert report["summary"]["set_count"] == 2
+    assert report["summary"]["object_count"] == 7
+
+
+def test_unsorted_intake_builds_one_timestamp_mini_set_from_folder_listing() -> None:
+    """Per-set fanout should filter one Mini capture from a multi-set folder listing."""
+
+    folder_prefix = "IHV_UPLOAD/_unsorted/Mini/2025-12-15/DCIM/DJI_001"
+    relative_set_path = "Mini/2025-12-15/DCIM/DJI_001/DJI_20251214155315_0002"
+    objects = [
+        _s3_object(f"{folder_prefix}/DJI_20251214155315_0002_D.LRF", size=10),
+        _s3_object(f"{folder_prefix}/DJI_20251214155315_0002_D.SRT", size=5),
+        _s3_object(f"{folder_prefix}/DJI_20251214155700_0003_D.LRF", size=10),
+        _s3_object(f"{folder_prefix}/DJI_20251214155700_0003_D.SRT", size=5),
+    ]
+
+    def fake_lister(
+        bucket: str,
+        prefix_arg: str,
+        endpoint_url: str | None,
+    ) -> list[dict[str, object]]:
+        assert bucket == "ihv-cenic"
+        assert prefix_arg == folder_prefix
+        assert endpoint_url is None
+        return objects
+
+    report = build_unsorted_media_intake_report_for_set(
+        relative_set_path,
+        UnsortedIntakeOptions(uri="s3://ihv-cenic/IHV_UPLOAD/_unsorted/"),
+        object_lister=fake_lister,
+    )
+
+    assert [item["relative_set_path"] for item in report["sets"]] == [relative_set_path]
+    assert report["summary"]["set_count"] == 1
+    assert report["summary"]["object_count"] == 2
+    assert [item["file_name"] for item in report["sets"][0]["files"]] == [
+        "DJI_20251214155315_0002_D.LRF",
+        "DJI_20251214155315_0002_D.SRT",
+    ]
 
 
 def test_unsorted_metadata_classification_keeps_unsorted_only_extensions() -> None:

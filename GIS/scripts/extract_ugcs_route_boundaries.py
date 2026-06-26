@@ -5,15 +5,13 @@ from __future__ import annotations
 
 import argparse
 import json
-import math
 import os
 import shutil
 import sys
 import xml.etree.ElementTree as ET
 from collections import Counter
-from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Mapping, Sequence
+from typing import Any, Sequence
 
 try:
     from GIS.scripts.direct_script_bootstrap import bootstrap_repo_root
@@ -23,8 +21,12 @@ except ModuleNotFoundError:  # Direct execution from GIS/scripts.
 bootstrap_repo_root()
 
 from GIS.kmz.kml_tree_helpers import KML, KML_NS_URI  # noqa: E402
-from GIS.scripts.coordinate_parsing import format_decimal  # noqa: E402
-from GIS.scripts.text_normalization import normalize_text  # noqa: E402
+from GIS.scripts.ugcs_route_geometry import (  # noqa: E402
+    COORDINATE_UNITS,
+    UgcsBoundaryPolygon,
+    UgcsRouteBoundaries,
+    extract_route_boundaries,
+)
 from GIS.scripts.ugcs_route_sources import (  # noqa: E402
     DEFAULT_ENDPOINT_URL,
     DEFAULT_SOURCE_S3_URI,
@@ -37,197 +39,6 @@ from GIS.scripts.ugcs_route_sources import (  # noqa: E402
 
 GIS_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_OUTPUT_DIR = GIS_ROOT / "ugcs-export-2026-06-24-boundaries"
-COORDINATE_UNITS = ("auto", "degrees", "radians")
-
-
-@dataclass(frozen=True)
-class UgcsPoint:
-    """One KML-ready coordinate extracted from a UgCS route export."""
-
-    latitude: float
-    longitude: float
-    altitude: float | None = None
-
-    def to_kml_coordinate(self) -> str:
-        """Render the point in KML ``lon,lat,alt`` coordinate order."""
-        lon = format_decimal(self.longitude)
-        lat = format_decimal(self.latitude)
-        if self.altitude is None:
-            return f"{lon},{lat},0"
-        return f"{lon},{lat},{format_decimal(self.altitude)}"
-
-
-@dataclass(frozen=True)
-class UgcsBoundaryPolygon:
-    """One polygon segment extracted from a UgCS route."""
-
-    segment_index: int
-    segment_type: str
-    points: tuple[UgcsPoint, ...]
-
-
-@dataclass(frozen=True)
-class UgcsRouteBoundaries:
-    """Boundary polygons extracted from one route."""
-
-    source_name: str
-    source_uri: str
-    mission_name: str
-    route_name: str
-    route_index: int
-    polygons: tuple[UgcsBoundaryPolygon, ...]
-
-
-def extract_route_boundaries(
-    source: SourcePayload,
-    *,
-    coordinate_unit: str = "auto",
-) -> tuple[list[UgcsRouteBoundaries], list[str]]:
-    """Extract polygon-bearing routes from one UgCS JSON payload.
-
-    Args:
-        source: UgCS export payload and source metadata.
-        coordinate_unit: ``auto``, ``degrees``, or ``radians``. UgCS exports observed in this
-            repo store coordinates in radians, while KML requires degrees.
-
-    Returns:
-        A pair of polygon-bearing route records and skipped route names.
-    """
-    if coordinate_unit not in COORDINATE_UNITS:
-        raise ValueError(f"Unsupported coordinate unit: {coordinate_unit}")
-
-    mission = source.payload.get("mission")
-    if not isinstance(mission, Mapping):
-        return [], []
-
-    mission_name = normalize_text(mission.get("name")) or Path(source.name).stem
-    routes = mission.get("routes")
-    if not isinstance(routes, list):
-        return [], []
-
-    extracted: list[UgcsRouteBoundaries] = []
-    skipped: list[str] = []
-    for route_index, route_payload in enumerate(routes, start=1):
-        if not isinstance(route_payload, Mapping):
-            continue
-        route_name = normalize_text(route_payload.get("name")) or f"Route {route_index}"
-        segments = route_payload.get("segments")
-        if not isinstance(segments, list):
-            skipped.append(route_name)
-            continue
-        polygons = _extract_route_polygons(
-            segments,
-            coordinate_unit=coordinate_unit,
-        )
-        if not polygons:
-            skipped.append(route_name)
-            continue
-        extracted.append(
-            UgcsRouteBoundaries(
-                source_name=source.name,
-                source_uri=source.uri,
-                mission_name=mission_name,
-                route_name=route_name,
-                route_index=route_index,
-                polygons=tuple(polygons),
-            )
-        )
-    return extracted, skipped
-
-
-def _extract_route_polygons(
-    segments: Sequence[Any],
-    *,
-    coordinate_unit: str,
-) -> list[UgcsBoundaryPolygon]:
-    """Extract all valid polygon segments from a route segment list."""
-    polygons: list[UgcsBoundaryPolygon] = []
-    for segment_index, segment in enumerate(segments, start=1):
-        if not isinstance(segment, Mapping):
-            continue
-        polygon = segment.get("polygon")
-        if not isinstance(polygon, Mapping):
-            continue
-        points_payload = polygon.get("points")
-        if not isinstance(points_payload, list):
-            continue
-        points = _coerce_polygon_points(points_payload, coordinate_unit=coordinate_unit)
-        if len(points) < 4:
-            continue
-        polygons.append(
-            UgcsBoundaryPolygon(
-                segment_index=segment_index,
-                segment_type=normalize_text(segment.get("type")) or "Polygon",
-                points=tuple(points),
-            )
-        )
-    return polygons
-
-
-def _coerce_polygon_points(
-    points_payload: Sequence[Any],
-    *,
-    coordinate_unit: str,
-) -> list[UgcsPoint]:
-    """Normalize UgCS polygon points into a closed KML coordinate ring."""
-    points: list[UgcsPoint] = []
-    for payload in points_payload:
-        point = _coerce_point(payload, coordinate_unit=coordinate_unit)
-        if point is not None:
-            points.append(point)
-    if len(points) < 3:
-        return []
-    if not _same_horizontal_point(points[0], points[-1]):
-        points.append(points[0])
-    return points
-
-
-def _coerce_point(payload: Any, *, coordinate_unit: str) -> UgcsPoint | None:
-    """Normalize one UgCS latitude/longitude payload."""
-    if not isinstance(payload, Mapping):
-        return None
-    lat = _coerce_float(payload.get("latitude"))
-    lon = _coerce_float(payload.get("longitude"))
-    if lat is None or lon is None:
-        return None
-    lat, lon = _convert_coordinate_pair(lat, lon, coordinate_unit=coordinate_unit)
-    altitude = _coerce_float(payload.get("altitude"))
-    return UgcsPoint(latitude=lat, longitude=lon, altitude=altitude)
-
-
-def _coerce_float(value: Any) -> float | None:
-    """Return a finite float when a payload value is numeric."""
-    try:
-        number = float(value)
-    except (TypeError, ValueError):
-        return None
-    return number if math.isfinite(number) else None
-
-
-def _convert_coordinate_pair(
-    latitude: float,
-    longitude: float,
-    *,
-    coordinate_unit: str,
-) -> tuple[float, float]:
-    """Convert one coordinate pair to KML degrees."""
-    if coordinate_unit == "degrees":
-        return latitude, longitude
-    if coordinate_unit == "radians" or _looks_like_radians(latitude, longitude):
-        return math.degrees(latitude), math.degrees(longitude)
-    return latitude, longitude
-
-
-def _looks_like_radians(latitude: float, longitude: float) -> bool:
-    """Return whether a coordinate pair is inside radian latitude/longitude bounds."""
-    return abs(latitude) <= (math.pi / 2 + 1e-9) and abs(longitude) <= (math.pi + 1e-9)
-
-
-def _same_horizontal_point(first: UgcsPoint, second: UgcsPoint) -> bool:
-    """Return whether two points share the same lat/lon for ring closure."""
-    return math.isclose(first.latitude, second.latitude, abs_tol=1e-10) and math.isclose(
-        first.longitude, second.longitude, abs_tol=1e-10
-    )
 
 
 def write_route_boundary_kml(route: UgcsRouteBoundaries, output_path: Path) -> None:

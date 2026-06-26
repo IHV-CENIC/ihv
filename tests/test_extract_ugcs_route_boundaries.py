@@ -11,10 +11,8 @@ import pytest
 
 from GIS.kmz.kml_tree_helpers import KML_NS, visible_name
 from GIS.scripts.coordinate_parsing import parse_kml_coordinate_points
-from GIS.scripts.extract_ugcs_route_boundaries import (
-    export_route_boundaries,
-    extract_route_boundaries,
-)
+from GIS.scripts.extract_ugcs_route_boundaries import export_route_boundaries
+from GIS.scripts.ugcs_route_geometry import extract_route_boundaries
 from GIS.scripts.ugcs_route_sources import SourcePayload
 
 

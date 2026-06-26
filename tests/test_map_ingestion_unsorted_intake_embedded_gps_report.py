@@ -51,6 +51,7 @@ def test_unsorted_intake_assigns_block_from_embedded_media_gps() -> None:
     assert report["summary"]["by_sorting_status"] == {"ready": 1}
     assert report["summary"]["review_queue"]["review_item_count"] == 0
     media_set = report["sets"][0]
+    assert media_set["relative_set_path"] == "Mini/DCIM/DJI_001/DJI_20260325150238_0001"
     assert media_set["sorting_candidate"]["status"] == "ready"
     assert media_set["sorting_candidate"]["block_id"] == "H4"
     assert media_set["extracted_metadata"]["embedded_gps_summary"] == {
@@ -87,12 +88,14 @@ def test_unsorted_intake_assigns_block_from_embedded_media_gps() -> None:
             "assignment_confidence": "high",
             "assignment_method": "gps_polygon_intersection",
             "block_id": "H4",
-            "dataset_id": "mini-2026-03-25-dji-001",
+            "dataset_id": "mini-2026-03-25-dji-20260325150238-0001",
             "geometry": {"coordinates": [-122.4001, 38.5001], "type": "Point"},
             "geometry_source": "embedded_gps",
             "geometry_type": "point",
             "point_count": 1,
-            "spatial_asset_id": "mini-2026-03-25-dji-001-gps-point",
+            "spatial_asset_id": (
+                "mini-2026-03-25-dji-20260325150238-0001-gps-point"
+            ),
             "suggested_block_id": "H4",
         }
     ]

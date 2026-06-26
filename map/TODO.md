@@ -2,6 +2,94 @@
 
 ## Priority Task
 
+- [x] Share standalone sorter source media mapping between local and S3 discovery.
+  - June 25, 2026: `scripts.ihv_sorter.scan_discovery` now has matching Mini/M3M
+    source-map branches in both `discover_sets()` and `discover_sets_from_s3()`; consolidate
+    the repeated child-folder/loose-media mapping shape so local and S3 discovery keep the same
+    set-builder inputs as Mini timestamp grouping evolves.
+  - June 25, 2026: added shared source-media grouping helpers in
+    `scripts.ihv_sorter.scan_discovery`, routed local and S3 Mini/M3M discovery through the
+    same child-folder/loose-media partitioning, and covered local/S3 M3M direct-child grouping
+    so nested media below a set folder stays ignored.
+
+- [x] Move Mini groupable suffix rules beside the shared DJI capture parser.
+  - June 25, 2026: after sharing DJI capture-token parsing, Mini path grouping still keeps its
+    own hardcoded `{.jpg,.jpeg,.lrf,.mp4,.srt}` suffix set in `unsorted_intake_paths`; move that
+    grouping eligibility into the shared DJI capture-key helper so the token parser and
+    groupable-object contract do not drift.
+  - June 25, 2026: added `DJI_CAPTURE_GROUP_EXTENSIONS` and `groupable_dji_capture_key()` to
+    `map.ingestion.dji_capture_keys`, switched Mini unsorted path grouping to that helper, and
+    covered supported media/sidecar suffixes plus excluded `.THM` files in focused tests.
+
+- [x] Share DJI capture-token parsing between map intake and the standalone sorter.
+  - June 25, 2026: Mini grouping now exists in both `map.ingestion.unsorted_intake_paths` and
+    `scripts.ihv_sorter.scan_discovery_sources`, but each path carries its own
+    `DJI_YYYYMMDDHHMMSS[_NNN]` regex and parser; move that map-domain filename rule behind one
+    helper so future Mini filename changes do not drift.
+  - June 25, 2026: added `map.ingestion.dji_capture_keys`, retargeted Mini unsorted-intake
+    grouping and standalone sorter discovery to the shared parser, removed the sorter-local
+    Mini parser export, and added direct map/helper plus sorter discovery coverage.
+
+- [x] Centralize standalone sorter video-extension ownership.
+  - June 25, 2026: follow-up from Mini `.lrf` sorter discovery; `scripts/ihv_sorter`
+    currently defines video suffixes in both discovery and ExifTool parsing, which makes Mini
+    extension support easy to update in one path but miss in another.
+  - June 25, 2026: removed the duplicate ExifTool `VIDEO_EXTS` definition, moved assignment
+    sampling to the discovery-owned suffix set, and added regression coverage proving Mini
+    `.lrf` files trigger video-style ExifTool extraction through the shared owner.
+
+- [x] Add Mini timestamp-set discovery to the standalone sorter.
+  - June 25, 2026: standalone `scripts/ihv_sorter` discovery still treated each Mini
+    subfolder as the set boundary and missed `.lrf` media, unlike the Dagster intake path; align
+    that owner so Mini files with matching DJI timestamp/index tokens start as logical sets
+    before GPS assignment and reports run.
+  - June 25, 2026: changed standalone sorter discovery so Mini media is discovered recursively,
+    grouped by actual parent folder plus DJI timestamp/index key, and emitted as
+    `mini-timestamp-set` records whose set destination uses the logical capture key. Added
+    local/S3 discovery coverage, `.lrf` video discovery/sampling support, and README/CLI
+    documentation for the Mini set-boundary contract.
+
+- [x] Group Mini video sets by DJI capture timestamp before folder-level sorting.
+  - June 25, 2026: changed unsorted intake grouping so Mini `.lrf`, `.srt`, `.mp4`, and
+    `.jpg` files with matching DJI timestamp/index filename tokens form timestamp-keyed
+    logical sets inside a shared DCIM subfolder, while M3M folder grouping remains unchanged.
+    Added direct and per-set fanout coverage so Dagster discovery can split a Mini folder into
+    multiple starting sets before GPS, adjacent-set, split-candidate, and review routing run.
+
+- [x] Share unsorted intake set-record wiring between full and per-set reports.
+  - June 25, 2026: moved unsorted intake `SetRecordOptions` assembly, block KML
+    loading, embedded GPS loader defaults, and extractor-output config wiring into
+    `map.ingestion.unsorted_intake_record_options`, leaving `unsorted_intake` focused on
+    report orchestration, object listing, per-set cache use, and merge summaries.
+
+- [x] Split unsorted intake report tests by report-building and filtering/cache ownership.
+  - June 25, 2026: follow-up from the set-record wiring split; production
+    `unsorted_intake` is back below the 500-line hotspot threshold, but
+    `tests/test_map_ingestion_unsorted_intake_report.py` remains 516 lines and should be
+    divided without changing report behavior.
+  - June 25, 2026: moved processed-copy filtering, ETag reupload, and max-set bounded-run
+    coverage into `tests/test_map_ingestion_unsorted_intake_filtering.py`, leaving the original
+    report test file focused on report construction, extractor-output recording, spatial
+    assignment, and review queue routing; both test files are now below 500 lines.
+
+- [x] Move UgCS route-boundary model/extraction into the shared geometry owner.
+  - June 25, 2026: moved UgCS boundary route records and polygon-route extraction into
+    `GIS.scripts.ugcs_route_geometry`, so the KML boundary exporter and route-summary row
+    builder both depend on the shared geometry owner instead of routing CSV row construction
+    through the boundary CLI module.
+
+- [x] Split UgCS route-summary CSV value rendering out of the row builder.
+  - June 25, 2026: moved route-summary scalar, timestamp, count-list, compact JSON,
+    selected-mapping, and action-cleaning helpers into
+    `GIS.scripts.ugcs_route_summary_values`, leaving the row builder focused on selecting
+    mission, route, vehicle, and segment fields.
+
+- [x] Share UgCS route coordinate and coverage helpers across boundary and summary exporters.
+  - June 25, 2026: moved UgCS coordinate-unit validation, radian/degree normalization,
+    KML coordinate rendering, polygon ring closure, route point collection, and block coverage
+    rendering into `GIS.scripts.ugcs_route_geometry`, leaving the boundary exporter focused on
+    KML files and the route-summary row builder focused on CSV payload shaping.
+
 - [x] Split split-candidate GPS evidence ordering out of the detector module.
   - June 25, 2026: moved ordered sidecar/embedded GPS evidence collection, media capture
     grouping, capture timestamp rendering, and split-file media filtering into

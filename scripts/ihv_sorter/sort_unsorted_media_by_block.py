@@ -3,7 +3,9 @@
 
 Set semantics:
 - I360: each video file is its own set.
-- M3M and MINI: each immediate subfolder is a set; each image/video in that set is assigned.
+- M3M: each immediate subfolder is a set; each image/video in that set is assigned.
+- MINI: files sharing a DJI timestamp/index filename token form one logical set, so one
+  subfolder can contain multiple Mini video sets.
 - Other sources: each media-containing folder is treated as a set.
 
 Outputs a report named `SORTED <date>.txt` by default.

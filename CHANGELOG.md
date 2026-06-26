@@ -2,6 +2,55 @@
 
 ## 2026-06-25
 
+- Shared standalone sorter source media grouping between local and S3 discovery, so Mini and
+  M3M set builders receive one child-folder/loose-media partitioning shape while preserving
+  M3M direct-child-only grouping.
+
+- Moved the Mini timestamp-grouping suffix allowlist into `map.ingestion.dji_capture_keys`, so
+  unsorted path grouping uses the same helper for DJI capture-token parsing and groupable-object
+  eligibility.
+
+- Shared DJI capture-token parsing between the map intake path grouper and the standalone sorter
+  by moving the `DJI_YYYYMMDDHHMMSS[_NNN]` filename parser into
+  `map.ingestion.dji_capture_keys`.
+
+- Centralized standalone sorter video-extension ownership so ExifTool GPS sampling and per-file
+  assignment now consume the discovery-owned `VIDEO_EXTS` set instead of maintaining a second
+  suffix list.
+
+- Aligned standalone `scripts/ihv_sorter` Mini discovery with the map intake behavior by
+  grouping Mini `.mp4`, `.lrf`, and still-image media by DJI timestamp/index filename tokens,
+  preserving legacy fallback grouping for unmatched Mini files, and documenting that Mini
+  subfolders are no longer the sorter set boundary.
+
+- Changed Mini unsorted intake grouping to form logical sets from matching DJI
+  timestamp/index filename tokens for `.lrf`, `.srt`, `.mp4`, and `.jpg` files inside shared
+  DCIM folders, so one Mini subfolder can produce multiple starting sets before downstream GPS,
+  split-candidate, and review-table logic runs.
+
+- Split unsorted intake report tests by ownership, moving processed-copy filtering, ETag
+  reupload, and max-set bounded-run coverage into
+  `tests/test_map_ingestion_unsorted_intake_filtering.py` while keeping report construction,
+  extractor-output, spatial assignment, and review queue assertions in the original report test
+  module.
+
+- Split unsorted intake set-record option wiring into
+  `map.ingestion.unsorted_intake_record_options`, so full-report and per-set report builders
+  share block-KML loading, embedded-GPS loader defaults, and extractor-output config assembly
+  while `unsorted_intake` stays focused on report orchestration.
+
+- Moved UgCS route-boundary records and polygon-route extraction into
+  `GIS.scripts.ugcs_route_geometry`, leaving the boundary exporter focused on KML/manifest
+  output and the route-summary row builder independent of the boundary CLI module.
+
+- Split UgCS route-summary CSV value rendering into
+  `GIS.scripts.ugcs_route_summary_values`, leaving `ugcs_route_summary_rows` focused on field
+  selection and row assembly.
+
+- Split shared UgCS route coordinate normalization and block coverage helpers into
+  `GIS.scripts.ugcs_route_geometry`, so boundary KML extraction and route-summary CSV rows use
+  one radian/degree conversion and polygon-closing path.
+
 - Split split-candidate GPS evidence ordering and capture grouping into
   `map.ingestion.split_candidate_evidence`, keeping `split_candidates` focused on block-section
   decisions and candidate payload assembly.

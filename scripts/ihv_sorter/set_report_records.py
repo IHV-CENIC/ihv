@@ -61,6 +61,8 @@ def build_destination_path(
     block = block_label if block_label else UNKNOWN_BLOCK
     if media_set.mode == "folder-set":
         leaf = media_set.set_path.name
+    elif media_set.mode == "mini-timestamp-set" and file_name is None:
+        leaf = media_set.set_path.name
     else:
         leaf = file_name or media_set.media_files[0].name
     return f"IHV_BLOCKS/{block}/{set_date}/{source}/{leaf}"

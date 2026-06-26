@@ -32,7 +32,10 @@ carry review reasons forward so they can be routed into the review queue.
 
 ## How unsorted intake uses the classifier
 
-- `map.ingestion.unsorted_intake_sets.group_path` groups objects into logical upload sets.
+- `map.ingestion.unsorted_intake_paths.group_path` groups objects into logical upload sets.
+  I360 captures use their video capture token, Mini files with DJI timestamp/index names use
+  that capture token inside a DCIM folder, and M3M/DCIM fallbacks still use the camera folder
+  when no explicit DJI set folder is present.
 - `map.ingestion.unsorted_intake_sets.build_set_records` infers capture dates from folder
   names, filename metadata, or S3 last-modified time while constructing reviewable set records.
 - `map.ingestion.spatial_assignment` can load KML block polygons and intersect parsed sidecar

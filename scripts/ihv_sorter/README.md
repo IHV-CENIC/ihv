@@ -22,6 +22,12 @@ assignments from GPS/KML data, and writes:
 - `unsorted_media_report.json` - persistent snapshot and diff state
 - `unsorted_media_progress.json` - in-flight heartbeat payload for long cluster runs
 
+Set boundaries are source-specific: I360 captures are one video per set, M3M captures use the
+immediate child folder, and Mini captures use the leading DJI timestamp/index token on matching
+`.mp4`, `.lrf`, and still-image filenames. That Mini rule lets one shared subfolder produce
+multiple logical video sets while keeping each media file paired with its per-file `.srt`,
+`.csv`, or `.gpx` sidecar during GPS assignment.
+
 In cluster runs, the Job reads media directly from the `ihv-data-cephfs` PVC and uploads report
 artifacts to the configured S3 output prefix. When a previous `unsorted_media_report.json` is
 available, unchanged successful set records are reused in the new report instead of re-running

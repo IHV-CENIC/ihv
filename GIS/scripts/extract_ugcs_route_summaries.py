@@ -19,10 +19,8 @@ except ModuleNotFoundError:  # Direct execution from GIS/scripts.
 
 bootstrap_repo_root()
 
-from GIS.scripts.extract_ugcs_route_boundaries import (  # noqa: E402
-    COORDINATE_UNITS,
-    DEFAULT_OUTPUT_DIR,
-)
+from GIS.scripts.extract_ugcs_route_boundaries import DEFAULT_OUTPUT_DIR  # noqa: E402
+from GIS.scripts.ugcs_route_geometry import COORDINATE_UNITS  # noqa: E402
 from GIS.scripts.ugcs_route_summary_rows import route_summary_rows  # noqa: E402
 from GIS.scripts.ugcs_route_sources import (  # noqa: E402
     DEFAULT_ENDPOINT_URL,

@@ -6,6 +6,7 @@ import re
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
+from map.ingestion.dji_capture_keys import groupable_dji_capture_key
 from map.ingestion.grouping_helpers import latest_timestamp
 from map.ingestion.s3_scanner import SortedMediaObject
 from map.ingestion.unsorted_intake_i360 import i360_group_path
@@ -30,6 +31,10 @@ def group_path(relative_path: str) -> str:
         i360_group = i360_group_path(relative_path)
         if i360_group is not None:
             return i360_group
+    if source == "mini":
+        mini_group = _mini_group_path(parts)
+        if mini_group is not None:
+            return mini_group
     if source in {"m3m", "mini"}:
         for index, part in enumerate(parts[1:], start=1):
             if DJI_SET_RE.match(part):
@@ -127,6 +132,16 @@ def _date_from_path(relative_set_path: str) -> str | None:
             fields = re.split(r"[-_]", part)
             return f"{int(fields[0]):04d}-{int(fields[1]):02d}-{int(fields[2]):02d}"
     return None
+
+
+def _mini_group_path(parts: Sequence[str]) -> str | None:
+    """Return a timestamp-keyed Mini capture group when filenames expose one."""
+
+    path = Path(*parts)
+    capture_key = groupable_dji_capture_key(path)
+    if not capture_key:
+        return None
+    return "/".join([*parts[:-1], capture_key])
 
 
 def _segment(value: str) -> str:

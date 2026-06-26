@@ -6,8 +6,8 @@ structures consumed by the sorter.
 
 from __future__ import annotations
 
-import os
 import subprocess
+from dataclasses import dataclass
 from pathlib import Path
 
 from ihv.subprocess_helpers import run_text_command
@@ -19,6 +19,15 @@ from .scan_discovery_sources import (
     build_generic_folder_sets,
     build_i360_video_sets,
 )
+
+
+@dataclass(frozen=True)
+class _SourceMediaGroups:
+    """Media files partitioned into set-builder inputs for one source."""
+
+    source_root: Path
+    child_media_files: dict[Path, list[Path]]
+    loose_media: list[Path]
 
 
 def collect_media_files_via_find(root: Path, recursive: bool) -> list[Path]:
@@ -82,6 +91,69 @@ def _extend_sets(
     return len(sets) >= max_sets
 
 
+def _media_paths_from_s3_keys(s3ctx: S3Context, rel_keys: list[str]) -> list[Path]:
+    """Return media paths for relative S3 keys under the virtual root."""
+    return [
+        s3ctx.virtual_root / rel
+        for rel in rel_keys
+        if Path(rel).suffix.lower() in MEDIA_EXTS
+    ]
+
+
+def _folder_media_files(media_files: list[Path]) -> dict[Path, list[Path]]:
+    """Group media files by their parent folder for folder-set discovery."""
+    folders: dict[Path, list[Path]] = {}
+    for media_file in media_files:
+        folders.setdefault(media_file.parent, []).append(media_file)
+    return folders
+
+
+def _source_media_groups(
+    source_root: Path,
+    media_files: list[Path],
+    *,
+    recursive_child_folders: bool,
+) -> _SourceMediaGroups:
+    """Partition source media into child-folder and loose media groups.
+
+    Args:
+        source_root: Local or virtual root for one source such as ``Mini`` or ``M3M``.
+        media_files: Media paths already filtered to the source tree.
+        recursive_child_folders: When true, any nested parent folder can become a child group.
+            When false, only media directly inside an immediate child folder is grouped.
+
+    Returns:
+        Source media grouped into the shape consumed by drone set builders.
+    """
+    child_media_files: dict[Path, list[Path]] = {}
+    loose_media: list[Path] = []
+
+    for media_file in media_files:
+        if media_file.parent == source_root:
+            loose_media.append(media_file)
+        elif recursive_child_folders or media_file.parent.parent == source_root:
+            child_media_files.setdefault(media_file.parent, []).append(media_file)
+
+    return _SourceMediaGroups(
+        source_root=source_root,
+        child_media_files=child_media_files,
+        loose_media=loose_media,
+    )
+
+
+def _build_drone_sets_from_groups(
+    source_name: str,
+    groups: _SourceMediaGroups,
+) -> list[MediaSet]:
+    """Build drone source sets from pre-grouped local or S3 media."""
+    return build_drone_source_sets(
+        source_name,
+        source_root=groups.source_root,
+        child_media_files=groups.child_media_files,
+        loose_media=groups.loose_media,
+    )
+
+
 def discover_sets_from_s3(
     s3ctx: S3Context,
     max_sets: int = 0,
@@ -121,77 +193,69 @@ def discover_sets_from_s3(
         if include_sources and src_lower not in include_sources:
             continue
 
-        src_prefix = f"{source_name}/"
-        src_keys = [
-            rel for rel in rel_keys if rel == source_name or rel.startswith(src_prefix)
-        ]
+        source_is_root = root_name_lower == src_lower
+        src_prefix = "" if source_is_root else f"{source_name}/"
+        src_keys = (
+            rel_keys
+            if source_is_root
+            else [
+                rel
+                for rel in rel_keys
+                if rel == source_name or rel.startswith(src_prefix)
+            ]
+        )
+        source_root = (
+            s3ctx.virtual_root
+            if source_is_root
+            else s3ctx.virtual_root / source_name
+        )
+        source_media_files = _media_paths_from_s3_keys(s3ctx, src_keys)
 
         if src_lower == "i360":
             if _extend_sets(
                 sets,
                 build_i360_video_sets(
                     source_name,
-                    [
-                        s3ctx.virtual_root / rel
-                        for rel in src_keys
-                        if Path(rel).suffix.lower() in VIDEO_EXTS
-                    ],
+                    [path for path in source_media_files if path.suffix.lower() in VIDEO_EXTS],
                 ),
                 max_sets=max_sets,
             ):
                 return sets
             continue
 
-        if src_lower in {"m3m", "mini"}:
-            child_media_files: dict[Path, list[Path]] = {}
-            child_dirs = sorted(
-                {
-                    rel.split("/", 2)[1]
-                    for rel in src_keys
-                    if rel.count("/") >= 2 and rel.startswith(src_prefix)
-                }
-            )
-
-            for child in child_dirs:
-                child_prefix = f"{source_name}/{child}/"
-                child_root_media = [
-                    s3ctx.virtual_root / rel
-                    for rel in rel_keys
-                    if rel.startswith(child_prefix)
-                    and rel.count("/") == 2
-                    and Path(rel).suffix.lower() in MEDIA_EXTS
-                ]
-                if child_root_media:
-                    child_media_files[s3ctx.virtual_root / source_name / child] = (
-                        child_root_media
-                    )
-
-            loose_media = [
-                s3ctx.virtual_root / rel
-                for rel in src_keys
-                if rel.startswith(src_prefix)
-                and rel.count("/") == 1
-                and Path(rel).suffix.lower() in MEDIA_EXTS
-            ]
+        if src_lower == "mini":
             if _extend_sets(
                 sets,
-                build_drone_source_sets(
+                _build_drone_sets_from_groups(
                     src_lower,
-                    source_root=s3ctx.virtual_root / source_name,
-                    child_media_files=child_media_files,
-                    loose_media=loose_media,
+                    _source_media_groups(
+                        source_root,
+                        source_media_files,
+                        recursive_child_folders=True,
+                    ),
                 ),
                 max_sets=max_sets,
             ):
                 return sets
             continue
 
-        folders: dict[Path, list[Path]] = {}
-        for rel in src_keys:
-            if Path(rel).suffix.lower() not in MEDIA_EXTS:
-                continue
-            folder_path = s3ctx.virtual_root / Path(rel).parent
-            folders.setdefault(folder_path, []).append(s3ctx.virtual_root / rel)
+        if src_lower == "m3m":
+            if _extend_sets(
+                sets,
+                _build_drone_sets_from_groups(
+                    src_lower,
+                    _source_media_groups(
+                        source_root,
+                        source_media_files,
+                        recursive_child_folders=False,
+                    ),
+                ),
+                max_sets=max_sets,
+            ):
+                return sets
+            continue
+
+        folders = _folder_media_files(source_media_files)
         if _extend_sets(
             sets,
             build_generic_folder_sets(source_name, folders),
@@ -230,52 +294,53 @@ def discover_sets(
             continue
 
         if src_lower == "i360":
+            media_files = collect_media_files_via_find(source_dir, recursive=True)
             if _extend_sets(
                 sets,
                 build_i360_video_sets(
                     source_dir.name,
-                    [
-                        path
-                        for path in collect_media_files_via_find(source_dir, recursive=True)
-                        if path.suffix.lower() in VIDEO_EXTS
-                    ],
+                    [path for path in media_files if path.suffix.lower() in VIDEO_EXTS],
                 ),
                 max_sets=max_sets,
             ):
                 return sets
             continue
 
-        if src_lower in {"m3m", "mini"}:
-            child_media_files: dict[Path, list[Path]] = {}
-            child_dirs = [path for path in sorted(source_dir.iterdir()) if path.is_dir()]
-            for child_dir in child_dirs:
-                folder_media_files = collect_media_files_via_find(child_dir, recursive=False)
-                if folder_media_files:
-                    child_media_files[child_dir] = folder_media_files
-
-            loose_media = collect_media_files_via_find(source_dir, recursive=False)
+        if src_lower == "mini":
             if _extend_sets(
                 sets,
-                build_drone_source_sets(
+                _build_drone_sets_from_groups(
                     src_lower,
-                    source_root=source_dir,
-                    child_media_files=child_media_files,
-                    loose_media=loose_media,
+                    _source_media_groups(
+                        source_dir,
+                        collect_media_files_via_find(source_dir, recursive=True),
+                        recursive_child_folders=True,
+                    ),
                 ),
                 max_sets=max_sets,
             ):
                 return sets
             continue
 
-        folders: dict[Path, list[Path]] = {}
-        for dirpath, _, filenames in os.walk(source_dir):
-            media_files = [
-                Path(dirpath) / name
-                for name in filenames
-                if (Path(dirpath) / name).suffix.lower() in MEDIA_EXTS
-            ]
-            if media_files:
-                folders[Path(dirpath)] = media_files
+        if src_lower == "m3m":
+            if _extend_sets(
+                sets,
+                _build_drone_sets_from_groups(
+                    src_lower,
+                    _source_media_groups(
+                        source_dir,
+                        collect_media_files_via_find(source_dir, recursive=True),
+                        recursive_child_folders=False,
+                    ),
+                ),
+                max_sets=max_sets,
+            ):
+                return sets
+            continue
+
+        folders = _folder_media_files(
+            collect_media_files_via_find(source_dir, recursive=True)
+        )
         if _extend_sets(
             sets,
             build_generic_folder_sets(source_dir.name, folders),

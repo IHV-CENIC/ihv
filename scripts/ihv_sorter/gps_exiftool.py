@@ -1,4 +1,8 @@
-"""ExifTool-backed embedded GPS extraction helpers for sorter media files."""
+"""ExifTool-backed embedded GPS extraction helpers for sorter media files.
+
+Video suffix classification comes from ``scan_discovery_sources`` so discovery, GPS
+assignment, and ExifTool sampling agree on which media types need embedded-track extraction.
+"""
 
 from __future__ import annotations
 
@@ -13,8 +17,8 @@ from contextlib import contextmanager
 from pathlib import Path
 
 from ihv.subprocess_helpers import run_text_command
+from ihv_sorter.scan_discovery_sources import VIDEO_EXTS
 
-VIDEO_EXTS = {".mp4", ".mov", ".m4v", ".insv", ".avi", ".mkv"}
 EXPANDED_VIDEO_GPS_EXTS = {".insv"}
 DMS_COORD_RE = re.compile(
     r"""

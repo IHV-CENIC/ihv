@@ -10,14 +10,9 @@ from map.ingestion.embedded_gps import (
     EmbeddedGpsBatchLoader,
     EmbeddedGpsLoader,
 )
-from map.ingestion.embedded_gps_s3 import (
-    load_s3_embedded_gps_metadata,
-    load_s3_embedded_gps_metadata_batch,
-)
 from map.ingestion.extractor_outputs import (
     ExtractorRunner,
     RasterioReader,
-    build_extractor_output_config,
 )
 from map.ingestion.metadata_report_files import SidecarLoader
 from map.ingestion.processed_unsorted_sources import (
@@ -30,14 +25,15 @@ from map.ingestion.s3_scanner import (
     parse_s3_uri,
 )
 from map.ingestion.s3_inventory import list_s3_objects
-from map.ingestion.s3_text_objects import load_s3_text_object
-from map.ingestion.spatial_kml import BlockPolygons, parse_kml_polygons
+from map.ingestion.spatial_kml import BlockPolygons
 from map.ingestion.review_queue import build_unsorted_review_queue, review_queue_summary
 from map.ingestion.unsorted_intake_sets import (
-    SetRecordOptions,
     build_set_records,
     is_intake_object,
     summarize_intake_sets,
+)
+from map.ingestion.unsorted_intake_record_options import (
+    build_unsorted_set_record_options,
 )
 from map.ingestion.unsorted_i360_segments import tag_i360_video_segment_groups
 from map.ingestion.unsorted_intake_paths import group_path as unsorted_group_path
@@ -91,60 +87,41 @@ def build_unsorted_media_intake_report(
     extractor_runner: ExtractorRunner | None = None,
     rasterio_reader: RasterioReader | None = None,
 ) -> dict[str, Any]:
-    """Build an unsorted-media intake manifest from S3 object inventory."""
+    """Build an unsorted-media intake manifest from S3 object inventory.
+
+    Args:
+        options: Intake scanning, metadata extraction, cache, and destination settings.
+        object_lister: Optional replacement for S3 inventory listing.
+        sidecar_loader: Optional text-object loader used for SRT, MRK, GPX, and CSV sidecars.
+        block_polygons: Preloaded block polygons; when omitted, ``options.block_kml_dir`` is
+            parsed once and shared across set records.
+        embedded_gps_loader: Optional single-file embedded GPS loader.
+        embedded_gps_batch_loader: Optional batch embedded GPS loader.
+        extractor_runner: Optional process runner for external metadata tools.
+        rasterio_reader: Optional Rasterio reader used when recording extractor outputs.
+
+    Returns:
+        The serialized unsorted-media report payload.
+    """
 
     config = options or UnsortedIntakeOptions()
     bucket, prefix = parse_s3_uri(config.uri)
     unsorted_prefix = prefix.strip("/")
     lister = object_lister or list_s3_objects
-    loaded_block_polygons = block_polygons
-    boundary_source = config.block_kml_dir
-    if loaded_block_polygons is None and config.block_kml_dir:
-        loaded_block_polygons = parse_kml_polygons(config.block_kml_dir)
-        if not loaded_block_polygons:
-            loaded_block_polygons = None
-    gps_loader = embedded_gps_loader or _unsorted_embedded_gps_loader(
-        config.embedded_gps_sample_every
-    )
-    gps_batch_loader = embedded_gps_batch_loader
-    if gps_batch_loader is None and embedded_gps_loader is None:
-        gps_batch_loader = _unsorted_embedded_gps_batch_loader(
-            config.embedded_gps_sample_every
-        )
     objects = _listed_unsorted_objects(bucket, unsorted_prefix, config, lister)
     sets = build_set_records(
         bucket,
         unsorted_prefix,
         objects,
-        options=SetRecordOptions(
-            sorted_prefix=config.sorted_prefix,
-            sample_limit=config.sample_limit,
+        options=build_unsorted_set_record_options(
+            config,
             max_sets=config.max_sets,
-            endpoint_url=config.endpoint_url,
-            max_sidecar_bytes=config.max_sidecar_bytes,
-            parse_sidecar_content=config.parse_sidecar_content,
-            sidecar_loader=sidecar_loader or load_s3_text_object,
-            parse_embedded_gps_content=config.parse_embedded_gps_content,
-            max_embedded_gps_files_per_set=config.max_embedded_gps_files_per_set,
-            max_embedded_gps_sets=config.max_embedded_gps_sets,
-            max_embedded_gps_media_bytes=config.max_embedded_gps_media_bytes,
-            embedded_gps_max_points=config.embedded_gps_max_points,
-            embedded_gps_loader=gps_loader,
-            embedded_gps_batch_loader=gps_batch_loader,
-            embedded_gps_sample_every=config.embedded_gps_sample_every,
-            skip_embedded_gps_when_sidecar_points=(
-                config.skip_embedded_gps_when_sidecar_points
-            ),
-            embedded_gps_cache_root=config.embedded_gps_cache_root,
-            extractor_output_config=build_extractor_output_config(
-                enabled=config.record_extractor_outputs,
-                local_root=config.extractor_local_root,
-                max_output_bytes=config.max_extractor_output_bytes,
-                runner=extractor_runner,
-                rasterio_reader=rasterio_reader,
-            ),
-            block_polygons=loaded_block_polygons,
-            boundary_source=boundary_source,
+            sidecar_loader=sidecar_loader,
+            block_polygons=block_polygons,
+            embedded_gps_loader=embedded_gps_loader,
+            embedded_gps_batch_loader=embedded_gps_batch_loader,
+            extractor_runner=extractor_runner,
+            rasterio_reader=rasterio_reader,
         ),
     )
     review_queue = build_unsorted_review_queue(sets)
@@ -197,7 +174,22 @@ def build_unsorted_media_intake_report_for_set(
     extractor_runner: ExtractorRunner | None = None,
     rasterio_reader: RasterioReader | None = None,
 ) -> dict[str, Any]:
-    """Build an unsorted intake report containing one grouped media set."""
+    """Build an unsorted intake report containing one grouped media set.
+
+    Args:
+        relative_set_path: Group path relative to the configured unsorted prefix.
+        options: Intake scanning, extraction, cache, and destination settings.
+        object_lister: Optional replacement for S3 inventory listing.
+        sidecar_loader: Optional text-object loader used for sidecar metadata.
+        block_polygons: Preloaded block polygons for spatial assignment.
+        embedded_gps_loader: Optional single-file embedded GPS loader.
+        embedded_gps_batch_loader: Optional batch embedded GPS loader.
+        extractor_runner: Optional process runner for external metadata tools.
+        rasterio_reader: Optional Rasterio reader used when recording extractor outputs.
+
+    Returns:
+        A standard unsorted-media report payload scoped to the requested set.
+    """
 
     config = options or UnsortedIntakeOptions()
     bucket, prefix = parse_s3_uri(config.uri)
@@ -223,53 +215,19 @@ def build_unsorted_media_intake_report_for_set(
     cached_report = read_unsorted_set_report_cache(cache_path)
     if cached_report is not None:
         return cached_report
-    loaded_block_polygons = block_polygons
-    boundary_source = config.block_kml_dir
-    if loaded_block_polygons is None and config.block_kml_dir:
-        loaded_block_polygons = parse_kml_polygons(config.block_kml_dir)
-        if not loaded_block_polygons:
-            loaded_block_polygons = None
-    gps_loader = embedded_gps_loader or _unsorted_embedded_gps_loader(
-        config.embedded_gps_sample_every
-    )
-    gps_batch_loader = embedded_gps_batch_loader
-    if gps_batch_loader is None and embedded_gps_loader is None:
-        gps_batch_loader = _unsorted_embedded_gps_batch_loader(
-            config.embedded_gps_sample_every
-        )
     sets = build_set_records(
         bucket,
         unsorted_prefix,
         set_objects,
-        options=SetRecordOptions(
-            sorted_prefix=config.sorted_prefix,
-            sample_limit=config.sample_limit,
+        options=build_unsorted_set_record_options(
+            config,
             max_sets=None,
-            endpoint_url=config.endpoint_url,
-            max_sidecar_bytes=config.max_sidecar_bytes,
-            parse_sidecar_content=config.parse_sidecar_content,
-            sidecar_loader=sidecar_loader or load_s3_text_object,
-            parse_embedded_gps_content=config.parse_embedded_gps_content,
-            max_embedded_gps_files_per_set=config.max_embedded_gps_files_per_set,
-            max_embedded_gps_sets=config.max_embedded_gps_sets,
-            max_embedded_gps_media_bytes=config.max_embedded_gps_media_bytes,
-            embedded_gps_max_points=config.embedded_gps_max_points,
-            embedded_gps_loader=gps_loader,
-            embedded_gps_batch_loader=gps_batch_loader,
-            embedded_gps_sample_every=config.embedded_gps_sample_every,
-            skip_embedded_gps_when_sidecar_points=(
-                config.skip_embedded_gps_when_sidecar_points
-            ),
-            embedded_gps_cache_root=config.embedded_gps_cache_root,
-            extractor_output_config=build_extractor_output_config(
-                enabled=config.record_extractor_outputs,
-                local_root=config.extractor_local_root,
-                max_output_bytes=config.max_extractor_output_bytes,
-                runner=extractor_runner,
-                rasterio_reader=rasterio_reader,
-            ),
-            block_polygons=loaded_block_polygons,
-            boundary_source=boundary_source,
+            sidecar_loader=sidecar_loader,
+            block_polygons=block_polygons,
+            embedded_gps_loader=embedded_gps_loader,
+            embedded_gps_batch_loader=embedded_gps_batch_loader,
+            extractor_runner=extractor_runner,
+            rasterio_reader=rasterio_reader,
         ),
     )
     report = _unsorted_intake_report_payload(
@@ -413,45 +371,3 @@ def _set_listing_prefix(unsorted_prefix: str, relative_set_path: str) -> str:
     if str(parent) == ".":
         return unsorted_prefix.strip("/")
     return "/".join(part for part in (unsorted_prefix.strip("/"), str(parent)) if part)
-
-
-def _unsorted_embedded_gps_loader(sample_every: int) -> EmbeddedGpsLoader:
-    """Return an S3 embedded GPS loader using the configured sampling interval."""
-
-    def _load(
-        bucket: str,
-        key: str,
-        endpoint_url: str | None,
-        max_points: int,
-    ) -> Mapping[str, Any]:
-        return load_s3_embedded_gps_metadata(
-            bucket,
-            key,
-            endpoint_url,
-            max_points,
-            sample_every=sample_every,
-        )
-
-    return _load
-
-
-def _unsorted_embedded_gps_batch_loader(
-    sample_every: int,
-) -> EmbeddedGpsBatchLoader:
-    """Return an S3 embedded GPS batch loader using the configured sample cadence."""
-
-    def _load(
-        bucket: str,
-        keys: Sequence[str],
-        endpoint_url: str | None,
-        max_points: int,
-    ) -> dict[str, Mapping[str, Any]]:
-        return load_s3_embedded_gps_metadata_batch(
-            bucket,
-            keys,
-            endpoint_url,
-            max_points,
-            sample_every=sample_every,
-        )
-
-    return _load

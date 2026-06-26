@@ -7,6 +7,46 @@ from pathlib import Path
 
 import pytest
 from ihv_sorter import gps_exiftool
+from ihv_sorter.scan_discovery_sources import VIDEO_EXTS as SORTER_VIDEO_EXTS
+
+
+def test_exiftool_uses_discovery_video_extensions_for_mini_lrf(
+    monkeypatch,
+) -> None:
+    """Treat Mini LRF files as videos through the shared discovery suffix owner."""
+    recorded: dict[str, list[str]] = {}
+    lrf_file = Path("DJI_20260325150238_0001.LRF")
+
+    def fake_run_text_command(
+        args: list[str], **kwargs: object
+    ) -> subprocess.CompletedProcess[str]:
+        """Simulate a clean LRF ExifTool run with one GPS point."""
+        recorded["args"] = args
+        recorded["kwargs"] = list(kwargs.keys())
+        return subprocess.CompletedProcess(
+            args,
+            0,
+            stdout="38.5001,-122.4001\n",
+            stderr="",
+        )
+
+    monkeypatch.setattr(gps_exiftool, "run_text_command", fake_run_text_command)
+
+    points = gps_exiftool.exiftool_points("exiftool", lrf_file, sample_every=1, max_points=0)
+
+    assert gps_exiftool.VIDEO_EXTS is SORTER_VIDEO_EXTS
+    assert ".lrf" in SORTER_VIDEO_EXTS
+    assert points == [(-122.4001, 38.5001)]
+    assert recorded["args"] == [
+        "exiftool",
+        "-ee",
+        "-n",
+        "-GPSLatitude",
+        "-GPSLongitude",
+        "-p",
+        "$GPSLatitude,$GPSLongitude",
+        str(lrf_file),
+    ]
 
 
 def test_exiftool_points_keeps_video_gps_points_when_exiftool_warns(monkeypatch) -> None:

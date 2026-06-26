@@ -7,20 +7,31 @@ route KML links and optional vineyard block attribution.
 
 from __future__ import annotations
 
-import json
 from collections import Counter
 from collections.abc import Mapping, Sequence
-from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from GIS.scripts.coordinate_parsing import format_decimal
-from GIS.scripts.extract_ugcs_route_boundaries import (
+from GIS.scripts.ugcs_route_geometry import (
     COORDINATE_UNITS,
+    coerce_route_point,
     extract_route_boundaries,
+    route_blocks_covered,
+    route_points_from_segments,
 )
 from GIS.scripts.ugcs_route_sources import SourcePayload, safe_path_component
-from map.ingestion.spatial_assignment import assign_points_to_block
+from GIS.scripts.ugcs_route_summary_values import (
+    clean_actions,
+    clean_mapping,
+    decimal_text,
+    joined_counts,
+    joined_unique,
+    json_cell,
+    scalar_cell,
+    selected_mapping,
+    text_cell,
+    timestamp_cell,
+)
 from map.ingestion.spatial_kml import BlockPolygons
 
 
@@ -82,67 +93,69 @@ def route_summary_rows(
     if not isinstance(routes, list):
         return []
 
-    mission_name = _text(mission.get("name")) or Path(source.name).stem
+    mission_name = text_cell(mission.get("name")) or Path(source.name).stem
     route_kml_files = _route_kml_files(source, output_dir, coordinate_unit=coordinate_unit)
     vehicle_profiles = _vehicle_profiles(source.payload.get("vehicleProfiles"))
     rows: list[dict[str, str]] = []
     for route_index, route in enumerate(routes, start=1):
         if not isinstance(route, Mapping):
             continue
-        route_name = _text(route.get("name")) or f"Route {route_index}"
+        route_name = text_cell(route.get("name")) or f"Route {route_index}"
         segments = route.get("segments")
         segment_list = (
             [item for item in segments if isinstance(item, Mapping)]
             if isinstance(segments, list)
             else []
         )
-        vehicle_profile_name = _text(route.get("vehicleProfile"))
+        vehicle_profile_name = text_cell(route.get("vehicleProfile"))
         vehicle_profile = vehicle_profiles.get(vehicle_profile_name, {})
-        route_points = _route_points(segment_list, coordinate_unit=coordinate_unit)
+        route_points = route_points_from_segments(
+            segment_list, coordinate_unit=coordinate_unit
+        )
         rows.append(
             {
                 "source_file": source.name,
                 "source_uri": source.uri,
                 "mission_name": mission_name,
-                "mission_created_at": _timestamp(mission.get("creationTime")),
+                "mission_created_at": timestamp_cell(mission.get("creationTime")),
                 "route_index": str(route_index),
                 "route_name": route_name,
                 "route_kml": route_kml_files.get(route_index, ""),
-                "blocks_covered": _blocks_covered(route_points, block_polygons),
+                "blocks_covered": route_blocks_covered(route_points, block_polygons),
                 "vehicle_profile": vehicle_profile_name,
-                "vehicle_type": _text(vehicle_profile.get("vehicleType")),
-                "vehicle_platform_code": _text(vehicle_profile.get("platformCode")),
-                "safe_altitude_m": _scalar(route.get("safeAltitude")),
-                "max_altitude_m": _scalar(route.get("maxAltitude")),
-                "initial_speed_mps": _scalar(route.get("initialSpeed")),
-                "max_speed_mps": _scalar(route.get("maxSpeed")),
-                "takeoff_height_m": _scalar(route.get("takeoffHeight")),
-                "corner_radius_m": _scalar(route.get("cornerRadius")),
-                "trajectory_type": _text(route.get("trajectoryType")),
+                "vehicle_type": text_cell(vehicle_profile.get("vehicleType")),
+                "vehicle_platform_code": text_cell(vehicle_profile.get("platformCode")),
+                "safe_altitude_m": scalar_cell(route.get("safeAltitude")),
+                "max_altitude_m": scalar_cell(route.get("maxAltitude")),
+                "initial_speed_mps": scalar_cell(route.get("initialSpeed")),
+                "max_speed_mps": scalar_cell(route.get("maxSpeed")),
+                "takeoff_height_m": scalar_cell(route.get("takeoffHeight")),
+                "corner_radius_m": scalar_cell(route.get("cornerRadius")),
+                "trajectory_type": text_cell(route.get("trajectoryType")),
                 "segment_count": str(len(segment_list)),
                 "waypoint_count": str(_segment_type_counts(segment_list).get("Waypoint", 0)),
                 "polygon_count": str(
                     sum(1 for item in segment_list if isinstance(item.get("polygon"), Mapping))
                 ),
-                "pattern_types": _joined_counts(_pattern_type_counts(segment_list)),
-                "action_types": _joined_counts(_action_type_counts(segment_list)),
-                "cameras": _joined_unique(_segment_parameter_values(segment_list, "camera")),
-                "altitude_types": _joined_unique(_altitude_types(segment_list)),
-                "route_parameters_json": _json(
-                    _selected_mapping(route, ROUTE_PARAMETER_FIELDS)
+                "pattern_types": joined_counts(_pattern_type_counts(segment_list)),
+                "action_types": joined_counts(_action_type_counts(segment_list)),
+                "cameras": joined_unique(_segment_parameter_values(segment_list, "camera")),
+                "altitude_types": joined_unique(_altitude_types(segment_list)),
+                "route_parameters_json": json_cell(
+                    selected_mapping(route, ROUTE_PARAMETER_FIELDS)
                 ),
-                "vehicle_parameters_json": _json(
-                    _selected_mapping(
+                "vehicle_parameters_json": json_cell(
+                    selected_mapping(
                         vehicle_profile.get("parameters"),
                         VEHICLE_PARAMETER_FIELDS,
                     )
                 ),
-                "failsafes_json": _json(route.get("failsafes")),
-                "pattern_parameters_json": _json(_pattern_parameters(segment_list)),
-                "waypoints_json": _json(
+                "failsafes_json": json_cell(route.get("failsafes")),
+                "pattern_parameters_json": json_cell(_pattern_parameters(segment_list)),
+                "waypoints_json": json_cell(
                     _waypoints(segment_list, coordinate_unit=coordinate_unit)
                 ),
-                "segment_actions_json": _json(_segment_actions(segment_list)),
+                "segment_actions_json": json_cell(_segment_actions(segment_list)),
             }
         )
     return rows
@@ -178,70 +191,16 @@ def _vehicle_profiles(value: Any) -> dict[str, Mapping[str, Any]]:
     if not isinstance(value, list):
         return {}
     return {
-        _text(item.get("name")): item
+        text_cell(item.get("name")): item
         for item in value
-        if isinstance(item, Mapping) and _text(item.get("name"))
+        if isinstance(item, Mapping) and text_cell(item.get("name"))
     }
-
-
-def _route_points(
-    segments: Sequence[Mapping[str, Any]],
-    *,
-    coordinate_unit: str,
-) -> list[tuple[float, float]]:
-    """Collect route waypoint and polygon points in ``(lon, lat)`` order."""
-
-    points: list[tuple[float, float]] = []
-    for segment in segments:
-        point = _point(segment.get("point"), coordinate_unit=coordinate_unit)
-        if point is not None:
-            points.append(point)
-        polygon = segment.get("polygon")
-        if not isinstance(polygon, Mapping):
-            continue
-        for payload in polygon.get("points") or []:
-            point = _point(payload, coordinate_unit=coordinate_unit)
-            if point is not None:
-                points.append(point)
-    return points
-
-
-def _point(value: Any, *, coordinate_unit: str) -> tuple[float, float] | None:
-    """Normalize one UgCS point payload into KML longitude/latitude order."""
-
-    if not isinstance(value, Mapping):
-        return None
-    lat = _float(value.get("latitude"))
-    lon = _float(value.get("longitude"))
-    if lat is None or lon is None:
-        return None
-    if coordinate_unit == "radians" or (
-        coordinate_unit == "auto" and abs(lat) <= 1.570796327 and abs(lon) <= 3.141592655
-    ):
-        lat = lat * 180.0 / 3.141592653589793
-        lon = lon * 180.0 / 3.141592653589793
-    return lon, lat
-
-
-def _blocks_covered(
-    points: Sequence[tuple[float, float]],
-    block_polygons: BlockPolygons | None,
-) -> str:
-    """Return route block labels from point-in-polygon evidence."""
-
-    if not points or not block_polygons:
-        return ""
-    assignment = assign_points_to_block(points, block_polygons)
-    counts = assignment.get("block_counts")
-    if not isinstance(counts, Mapping):
-        return ""
-    return "; ".join(str(name) for name in counts if name)
 
 
 def _segment_type_counts(segments: Sequence[Mapping[str, Any]]) -> Counter[str]:
     """Count segment types."""
 
-    return Counter(_text(item.get("type")) or "Unknown" for item in segments)
+    return Counter(text_cell(item.get("type")) or "Unknown" for item in segments)
 
 
 def _pattern_type_counts(segments: Sequence[Mapping[str, Any]]) -> Counter[str]:
@@ -259,7 +218,7 @@ def _action_type_counts(segments: Sequence[Mapping[str, Any]]) -> Counter[str]:
     """Count route action types across all segments."""
 
     return Counter(
-        _text(action.get("type")) or "Unknown"
+        text_cell(action.get("type")) or "Unknown"
         for segment in segments
         for action in _actions(segment)
     )
@@ -276,7 +235,7 @@ def _segment_parameter_values(
         parameters = segment.get("parameters")
         if not isinstance(parameters, Mapping):
             continue
-        value = _scalar(parameters.get(key))
+        value = scalar_cell(parameters.get(key))
         if value:
             values.append(value)
     return values
@@ -289,15 +248,15 @@ def _altitude_types(segments: Sequence[Mapping[str, Any]]) -> list[str]:
     for segment in segments:
         point = segment.get("point")
         if isinstance(point, Mapping):
-            values.append(_text(point.get("altitudeType")))
+            values.append(text_cell(point.get("altitudeType")))
         parameters = segment.get("parameters")
         if isinstance(parameters, Mapping):
-            values.append(_text(parameters.get("altitudeType")))
+            values.append(text_cell(parameters.get("altitudeType")))
         polygon = segment.get("polygon")
         if isinstance(polygon, Mapping):
             for payload in polygon.get("points") or []:
                 if isinstance(payload, Mapping):
-                    values.append(_text(payload.get("altitudeType")))
+                    values.append(text_cell(payload.get("altitudeType")))
     return values
 
 
@@ -306,14 +265,14 @@ def _pattern_parameters(segments: Sequence[Mapping[str, Any]]) -> list[dict[str,
 
     payloads: list[dict[str, Any]] = []
     for index, segment in enumerate(segments, start=1):
-        segment_type = _text(segment.get("type")) or "Unknown"
+        segment_type = text_cell(segment.get("type")) or "Unknown"
         if segment_type == "Waypoint":
             continue
         payloads.append(
             {
                 "segment_index": index,
                 "type": segment_type,
-                "parameters": _clean_mapping(segment.get("parameters")),
+                "parameters": clean_mapping(segment.get("parameters")),
             }
         )
     return payloads
@@ -331,18 +290,19 @@ def _waypoints(
         point = segment.get("point")
         if not isinstance(point, Mapping):
             continue
-        lon_lat = _point(point, coordinate_unit=coordinate_unit)
-        if lon_lat is None:
+        route_point = coerce_route_point(point, coordinate_unit=coordinate_unit)
+        if route_point is None:
             continue
+        lon_lat = route_point.lon_lat
         waypoints.append(
             {
                 "segment_index": index,
-                "longitude": _decimal(lon_lat[0]),
-                "latitude": _decimal(lon_lat[1]),
-                "altitude": _scalar(point.get("altitude")),
-                "altitude_type": _text(point.get("altitudeType")),
-                "actions": _clean_actions(_actions(segment)),
-                "parameters": _clean_mapping(segment.get("parameters")),
+                "longitude": decimal_text(lon_lat[0]),
+                "latitude": decimal_text(lon_lat[1]),
+                "altitude": scalar_cell(point.get("altitude")),
+                "altitude_type": text_cell(point.get("altitudeType")),
+                "actions": clean_actions(_actions(segment)),
+                "parameters": clean_mapping(segment.get("parameters")),
             }
         )
     return waypoints
@@ -354,8 +314,8 @@ def _segment_actions(segments: Sequence[Mapping[str, Any]]) -> list[dict[str, An
     return [
         {
             "segment_index": index,
-            "type": _text(segment.get("type")) or "Unknown",
-            "actions": _clean_actions(_actions(segment)),
+            "type": text_cell(segment.get("type")) or "Unknown",
+            "actions": clean_actions(_actions(segment)),
         }
         for index, segment in enumerate(segments, start=1)
         if _actions(segment)
@@ -369,104 +329,3 @@ def _actions(segment: Mapping[str, Any]) -> list[Mapping[str, Any]]:
     if not isinstance(actions, list):
         return []
     return [action for action in actions if isinstance(action, Mapping)]
-
-
-def _selected_mapping(value: Any, fields: Sequence[str]) -> dict[str, Any]:
-    """Return selected scalar fields from a mapping."""
-
-    if not isinstance(value, Mapping):
-        return {}
-    return {
-        field: _clean_value(value.get(field))
-        for field in fields
-        if value.get(field) is not None
-    }
-
-
-def _clean_mapping(value: Any) -> dict[str, Any]:
-    """Return JSON-serializable scalar values from one mapping."""
-
-    if not isinstance(value, Mapping):
-        return {}
-    return {str(key): _clean_value(item) for key, item in value.items() if item is not None}
-
-
-def _clean_actions(actions: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
-    """Return compact action payloads."""
-
-    return [_clean_mapping(action) for action in actions]
-
-
-def _clean_value(value: Any) -> Any:
-    """Return a compact JSON-safe scalar value."""
-
-    if isinstance(value, float):
-        return _decimal(value)
-    if isinstance(value, (str, int, bool)) or value is None:
-        return value
-    return str(value)
-
-
-def _joined_counts(counts: Mapping[str, int]) -> str:
-    """Render counts as ``name:count`` pairs."""
-
-    return "; ".join(f"{name}:{count}" for name, count in sorted(counts.items()))
-
-
-def _joined_unique(values: Sequence[str]) -> str:
-    """Render stable unique values."""
-
-    return "; ".join(sorted({value for value in values if value}))
-
-
-def _json(value: Any) -> str:
-    """Render compact JSON for a CSV cell."""
-
-    if value in ({}, [], None):
-        return ""
-    return json.dumps(value, sort_keys=True, separators=(",", ":"))
-
-
-def _timestamp(value: Any) -> str:
-    """Render a UgCS millisecond epoch value as UTC ISO-8601."""
-
-    number = _float(value)
-    if number is None:
-        return ""
-    return (
-        datetime.fromtimestamp(number / 1000, tz=timezone.utc)
-        .replace(microsecond=0)
-        .isoformat()
-        .replace("+00:00", "Z")
-    )
-
-
-def _scalar(value: Any) -> str:
-    """Render a CSV scalar."""
-
-    if value is None:
-        return ""
-    if isinstance(value, float):
-        return _decimal(value)
-    return str(value)
-
-
-def _decimal(value: float) -> str:
-    """Render a compact decimal string."""
-
-    return format_decimal(value)
-
-
-def _float(value: Any) -> float | None:
-    """Return a float when possible."""
-
-    try:
-        return float(value)
-    except (TypeError, ValueError):
-        return None
-
-
-def _text(value: Any) -> str:
-    """Return stripped text for CSV cells and matching keys."""
-
-    return str(value).strip() if value is not None else ""

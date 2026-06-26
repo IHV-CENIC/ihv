@@ -71,10 +71,12 @@ Treat existing drone data as distinct map asset classes:
 - Drone multispectral captures.
 - Derived rasters such as NDVI or other vegetation-index products.
 
-`map.ingestion.unsorted_intake_sets` owns the map intake grouping for drone folder sets and
-video sets. Use the standalone sorter output as an operational comparison source, then add
-catalog fields for raster products, footprints, flight paths, and derived vegetation-index
-outputs in the map pipeline.
+`map.ingestion.unsorted_intake_paths` and `map.ingestion.unsorted_intake_sets` own the map
+intake grouping for drone folder sets and video sets. Mini DCIM folders can contain multiple
+logical video sets, so DJI timestamp/index file tokens define the starting Mini set boundary
+before downstream GPS, split-candidate, and review routing logic runs. Use the standalone
+sorter output as an operational comparison source, then add catalog fields for raster products,
+footprints, flight paths, and derived vegetation-index outputs in the map pipeline.
 
 ## Raw and Derived Storage Rules
 
