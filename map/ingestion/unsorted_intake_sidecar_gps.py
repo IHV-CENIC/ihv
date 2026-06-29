@@ -1,4 +1,4 @@
-"""GPS sidecar parsing helpers for unsorted intake metadata."""
+"""GPS sidecar loading, parsing, and summary helpers for intake metadata."""
 
 from __future__ import annotations
 
@@ -8,6 +8,7 @@ from collections.abc import Mapping
 from typing import Any
 
 from map.ingestion.altitude_metadata import altitude_summary, coerce_altitude_m
+from map.ingestion.metadata_report_files import SidecarLoader
 from scripts.ihv_sorter.gps_parsing import (
     coerce_gps_point,
     parse_csv_points_text,
@@ -33,6 +34,8 @@ SRT_ALT_FIELD_RE = re.compile(
 )
 GPX_ELEVATION_RE = re.compile(r"<ele>\s*([^<]+?)\s*</ele>", re.IGNORECASE)
 GPS_SIDECAR_EXTENSIONS = {".csv", ".gpx", ".mrk", ".nav", ".obs", ".srt"}
+PARSEABLE_GPS_SIDECAR_EXTENSIONS = {".csv", ".gpx", ".mrk", ".srt"}
+MAX_SERIALIZED_GPS_POINTS = 500
 _RELATIVE_ALTITUDE_LABELS = ("relalt", "relativealt", "relativealtitude")
 _ABSOLUTE_ALTITUDE_LABELS = (
     "hmsl",
@@ -47,6 +50,66 @@ _ABSOLUTE_ALTITUDE_LABELS = (
     "alt",
     "altitude",
 )
+
+
+def sidecar_gps_metadata(
+    bucket: str,
+    key: str,
+    extension: str,
+    endpoint_url: str | None,
+    max_sidecar_bytes: int,
+    parse_sidecar_content: bool,
+    sidecar_loader: SidecarLoader,
+) -> dict[str, Any]:
+    """Load and summarize GPS hints from a supported text sidecar object.
+
+    Args:
+        bucket: S3 bucket that owns the sidecar object.
+        key: Object key for the sidecar file.
+        extension: Lowercase sidecar extension, including the leading dot.
+        endpoint_url: Optional S3 endpoint passed through to the loader.
+        max_sidecar_bytes: Maximum sidecar byte count the loader may read.
+        parse_sidecar_content: Whether content parsing is enabled for this report run.
+        sidecar_loader: Callable that returns sidecar text or ``None`` when the object should
+            not be loaded.
+
+    Returns:
+        Serialized sidecar GPS metadata with parse status, point counts, optional sampled
+        points, and altitude summary fields when present.
+    """
+
+    if not parse_sidecar_content:
+        return {
+            "parsed": False,
+            "reason": "sidecar content parsing disabled",
+            "point_count": 0,
+        }
+    if extension not in PARSEABLE_GPS_SIDECAR_EXTENSIONS:
+        return {
+            "parsed": False,
+            "reason": "unsupported GPS sidecar text extension",
+            "point_count": 0,
+        }
+    text = sidecar_loader(bucket, key, endpoint_url, max_sidecar_bytes)
+    if text is None:
+        return {
+            "parsed": False,
+            "reason": "not loaded or exceeded max_sidecar_bytes",
+            "point_count": 0,
+        }
+    points = parse_sidecar_gps_points_text(text, extension)
+    altitudes = parse_sidecar_altitudes_text(text, extension)
+    metadata = build_sidecar_gps_summary(
+        points,
+        parsed=True,
+        reason=None,
+        altitudes=altitudes,
+    )
+    if points:
+        metadata["points"] = [
+            list(point) for point in _sample_gps_points(points, MAX_SERIALIZED_GPS_POINTS)
+        ]
+    return metadata
 
 
 def parse_sidecar_gps_points_text(
@@ -193,3 +256,19 @@ def build_sidecar_gps_summary(
     if reason is not None:
         summary["reason"] = reason
     return summary
+
+
+def _sample_gps_points(
+    points: list[tuple[float, float]],
+    max_points: int,
+) -> list[tuple[float, float]]:
+    """Return a bounded, evenly spaced sample of parsed GPS points."""
+
+    if len(points) <= max_points:
+        return list(points)
+    if max_points <= 1:
+        return [points[0]]
+    last_index = len(points) - 1
+    return [
+        points[round(index * last_index / (max_points - 1))] for index in range(max_points)
+    ]

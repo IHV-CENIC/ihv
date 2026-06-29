@@ -16,7 +16,7 @@ from map.ingestion.dagster_report_writers import (
 )
 from map.ingestion.s3_scanner import SortedMediaObject
 
-UNSORTED_SET_REPORT_CACHE_SCHEMA_VERSION = 7
+UNSORTED_SET_REPORT_CACHE_SCHEMA_VERSION = 8
 
 
 class UnsortedSetReportCacheOptions(Protocol):

@@ -1,4 +1,4 @@
-"""Optional metadata extractor execution and output normalization."""
+"""Optional metadata extractor planning, execution, and output normalization."""
 
 from __future__ import annotations
 
@@ -107,6 +107,31 @@ def extraction_requirements(extension: str, role: str) -> list[dict[str, str]]:
             )
         )
     return requirements
+
+
+def required_tools(files: Sequence[Mapping[str, Any]]) -> list[str]:
+    """Collect the distinct extractor tool names referenced by file records."""
+
+    return sorted(
+        {
+            str(requirement["tool"])
+            for item in files
+            for requirement in item.get("extraction_requirements", [])
+        }
+    )
+
+
+def required_extractor_packages(files: Sequence[Mapping[str, Any]]) -> list[str]:
+    """Collect non-Python package names required by planned extractors."""
+
+    return sorted(
+        {
+            str(requirement["package"])
+            for item in files
+            for requirement in item.get("extraction_requirements", [])
+            if requirement.get("package") != "python"
+        }
+    )
 
 
 def extractor_outputs_for_key(

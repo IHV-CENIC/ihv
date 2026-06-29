@@ -17,16 +17,11 @@ from map.ingestion.extractor_outputs import (
 from map.ingestion.metadata_report_files import SidecarLoader
 from map.ingestion.s3_scanner import (
     ObjectLister,
-    SortedMediaObject,
     parse_s3_uri,
 )
 from map.ingestion.s3_inventory import list_s3_objects
 from map.ingestion.spatial_kml import BlockPolygons
-from map.ingestion.review_queue import build_unsorted_review_queue, review_queue_summary
-from map.ingestion.unsorted_intake_sets import (
-    build_set_records,
-    summarize_intake_sets,
-)
+from map.ingestion.unsorted_intake_sets import build_set_records
 from map.ingestion.unsorted_intake_inventory import (
     discovered_unsorted_set_paths,
     listed_unsorted_objects,
@@ -35,7 +30,10 @@ from map.ingestion.unsorted_intake_inventory import (
 from map.ingestion.unsorted_intake_record_options import (
     build_unsorted_set_record_options,
 )
-from map.ingestion.unsorted_i360_segments import tag_i360_video_segment_groups
+from map.ingestion.unsorted_intake_report_payload import (
+    build_unsorted_intake_report_payload,
+    merge_unsorted_intake_report_payload,
+)
 from map.ingestion.unsorted_intake_paths import group_path as unsorted_group_path
 from scripts.json_helpers import write_json
 from map.ingestion.unsorted_set_report_cache import (
@@ -130,20 +128,13 @@ def build_unsorted_media_intake_report(
             rasterio_reader=rasterio_reader,
         ),
     )
-    review_queue = build_unsorted_review_queue(sets)
-    summary = summarize_intake_sets(objects, sets)
-    summary["review_queue"] = review_queue_summary(review_queue)
-    return {
-        "schema_version": 1,
-        "source": {
-            "bucket": bucket,
-            "prefix": unsorted_prefix,
-            "uri": config.uri,
-        },
-        "summary": summary,
-        "review_queue": review_queue,
-        "sets": sets,
-    }
+    return build_unsorted_intake_report_payload(
+        bucket,
+        unsorted_prefix,
+        config.uri,
+        objects,
+        sets,
+    )
 
 
 def discover_unsorted_media_intake_sets(
@@ -235,7 +226,7 @@ def build_unsorted_media_intake_report_for_set(
             rasterio_reader=rasterio_reader,
         ),
     )
-    report = _unsorted_intake_report_payload(
+    report = build_unsorted_intake_report_payload(
         bucket,
         unsorted_prefix,
         config.uri,
@@ -255,30 +246,12 @@ def merge_unsorted_media_intake_reports(
     config = options or UnsortedIntakeOptions()
     bucket, prefix = parse_s3_uri(config.uri)
     unsorted_prefix = prefix.strip("/")
-    sets_by_path: dict[str, dict[str, Any]] = {}
-    for report in reports:
-        for item in report.get("sets", []):
-            if isinstance(item, Mapping):
-                relative_set_path = str(item.get("relative_set_path") or "")
-                if relative_set_path:
-                    sets_by_path[relative_set_path] = dict(item)
-    sets = tag_i360_video_segment_groups(
-        [sets_by_path[key] for key in sorted(sets_by_path)]
+    return merge_unsorted_intake_report_payload(
+        bucket,
+        unsorted_prefix,
+        config.uri,
+        reports,
     )
-    review_queue = build_unsorted_review_queue(sets)
-    summary = _summarize_merged_intake_sets(sets)
-    summary["review_queue"] = review_queue_summary(review_queue)
-    return {
-        "schema_version": 1,
-        "source": {
-            "bucket": bucket,
-            "prefix": unsorted_prefix,
-            "uri": config.uri,
-        },
-        "summary": summary,
-        "review_queue": review_queue,
-        "sets": sets,
-    }
 
 
 def write_unsorted_media_intake_report(
@@ -291,55 +264,3 @@ def write_unsorted_media_intake_report(
     report = build_unsorted_media_intake_report(options)
     write_json(path, report, create_parents=True, sort_keys=True)
     return path
-
-
-def _unsorted_intake_report_payload(
-    bucket: str,
-    unsorted_prefix: str,
-    uri: str,
-    objects: list[SortedMediaObject],
-    sets: Sequence[Mapping[str, Any]],
-) -> dict[str, Any]:
-    """Assemble the standard unsorted intake report shape."""
-
-    review_queue = build_unsorted_review_queue(sets)
-    summary = summarize_intake_sets(objects, sets)
-    summary["review_queue"] = review_queue_summary(review_queue)
-    return {
-        "schema_version": 1,
-        "source": {
-            "bucket": bucket,
-            "prefix": unsorted_prefix,
-            "uri": uri,
-        },
-        "summary": summary,
-        "review_queue": review_queue,
-        "sets": list(sets),
-    }
-
-
-def _summarize_merged_intake_sets(sets: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
-    """Build top-level counts from merged per-set report records."""
-
-    return {
-        "object_count": sum(int(item.get("object_count") or 0) for item in sets),
-        "total_size": sum(int(item.get("total_size") or 0) for item in sets),
-        "set_count": len(sets),
-        "by_sorting_status": _string_counts(
-            str((item.get("sorting_candidate") or {}).get("status") or "unknown")
-            for item in sets
-        ),
-        "by_asset_class": _string_counts(
-            str((item.get("classification") or {}).get("asset_class") or "unknown")
-            for item in sets
-        ),
-    }
-
-
-def _string_counts(values: Sequence[str] | Any) -> dict[str, int]:
-    """Return deterministic string counts for merged report summaries."""
-
-    counts: dict[str, int] = {}
-    for value in values:
-        counts[value] = counts.get(value, 0) + 1
-    return dict(sorted(counts.items()))

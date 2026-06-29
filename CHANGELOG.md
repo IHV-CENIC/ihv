@@ -1,5 +1,60 @@
 # Changelog
 
+## 2026-06-29
+
+- Moved shared extractor requirement summaries into `map.ingestion.extractor_outputs`, removing
+  sorted metadata's dependency on unsorted intake for required-tool/package bookkeeping.
+
+- Moved sidecar GPS metadata loading and sampled point serialization into
+  `map.ingestion.unsorted_intake_sidecar_gps`, so sorted and unsorted file-record builders use
+  the sidecar GPS owner directly.
+
+- Moved unsorted intake summary-count construction into
+  `map.ingestion.unsorted_intake_report_payload`, leaving `unsorted_intake_sets` focused on
+  grouped set-record assembly.
+
+- Moved unsorted sorting-candidate destination planning into
+  `map.ingestion.unsorted_sorting_candidate`, leaving unsorted set-record assembly focused on
+  grouping, metadata extraction, and spatial evidence.
+
+- Split unsorted intake report payload assembly into
+  `map.ingestion.unsorted_intake_report_payload`, leaving `unsorted_intake` focused on S3
+  scanning, per-set fanout, cache reads/writes, and report file output.
+
+- Moved split-candidate thresholds and home-point context filtering into
+  `map.ingestion.split_candidate_policy.SplitCandidatePolicy`, replacing the detector's loose
+  threshold keyword bundle with one documented policy object.
+
+- Split split-candidate section payload construction into
+  `map.ingestion.split_candidate_sections`, leaving split-candidate detection focused on the
+  report-level decision while the helper owns contiguous sections, shared context media
+  summaries, and revisit counting.
+
+- Split launch/landing GPS outlier counting into
+  `map.ingestion.spatial_assignment_outliers`, leaving spatial assignment focused on
+  assignment decisions and report payload assembly while the helper owns the strict 1%
+  H2/H4/I tail policy.
+
+- Moved route-boundary sorting-review helpers into
+  `map.ingestion.spatial_route_boundaries`, keeping unsorted intake focused on candidate
+  assembly instead of route-boundary policy text.
+
+- Centralized spatial capture-context construction from classification payloads in
+  `SpatialCaptureContext.from_classification`, reducing repeated source/asset-class/modality
+  extraction across unsorted intake, sorted metadata, and spatial classification.
+
+- Split generic route-boundary label predicates and Big-number capture filtering into
+  `map.ingestion.spatial_route_boundaries`, leaving `spatial_best_fit` focused on best-fit
+  scoring.
+
+- Added `map.ingestion.spatial_capture_context` so spatial assignment and split-candidate
+  detection share one documented capture-context object when filtering Big-number route
+  boundaries.
+
+- Hardened full unsorted intake report runs in Dagster by retrying transient AWS CLI report
+  artifact writes, listing M3M flight folders through exact set prefixes instead of broad parent
+  scans, and invalidating stale unsorted per-set report caches before the full extraction rerun.
+
 ## 2026-06-26
 
 - Split sorted embedded-GPS cache ownership into

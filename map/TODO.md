@@ -2,29 +2,6 @@
 
 ## Priority Task
 
-- [x] sorting:
-  - [x] Cache by S3 ETag/size Store embedded GPS results under a stable cache path keyed by
-        bucket/key/etag/size. Sorted objects are mostly immutable, so the next run should reuse
-        prior extraction for unchanged files instead of downloading them again.
-  - [x] Cache whole per-set partial reports Keep a stable per-set cache keyed by a set
-        inventory signature: all keys + ETags + sizes. If a set is unchanged, reuse its
-        previous partial report and only rerun changed/new sets. Then the full report becomes
-        mostly a fast merge.
-  - [x] Use sidecar-first short-circuiting Many M3M sets have .MRK / .NAV / .OBS sidecars. If
-        sidecar GPS already gives dense per-image/capture coords, we should not download every
-        JPG/TIF just to rediscover similar GPS. We can mark embedded extraction as skipped
-        because sidecar evidence is authoritative.
-  - [x] Avoid duplicate extraction across M3M bands M3M captures often have many TIF bands for
-        the same capture point. We can group sibling files by capture timestamp/stem and
-        extract one representative, then attach the same coordinate evidence to the group where
-        valid.
-  - [x] Range-read image headers For JPG/TIF EXIF GPS, try downloading only the first few MB
-        via S3 range request and run ExifTool on that. Fall back to full download only if
-        needed. This would cut a lot of bandwidth for still images.
-  - [x] Batch local ExifTool calls per set Download selected files, then run one ExifTool
-        process over many paths instead of one process per file. This helps CPU/process
-        overhead, though not network cost.
-
 - [x] verify that the ingestion pipeline can run end-to-end in the cluster, including S3
       scanning, metadata extraction, classification, review queue handling, S3 copy/tagging,
       and catalog registration; this will involve deploying the Dagster assets for each step of

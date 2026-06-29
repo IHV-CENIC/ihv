@@ -6,6 +6,11 @@ from dataclasses import dataclass
 from typing import Any, Mapping, Sequence
 
 from map.ingestion.embedded_gps import EmbeddedGpsBatchLoader, EmbeddedGpsLoader
+from map.ingestion.extractor_outputs import (
+    extractor_output_summary,
+    required_extractor_packages,
+    required_tools,
+)
 from map.ingestion.gps_metadata_summary import (
     embedded_gps_points,
     embedded_gps_summary,
@@ -20,6 +25,7 @@ from map.ingestion.sorted_embedded_gps import (
 )
 from map.ingestion.sorted_paths import parse_sorted_set_path
 from map.ingestion.spatial_assignment import assign_points_to_block
+from map.ingestion.spatial_capture_context import SpatialCaptureContext
 from map.ingestion.spatial_geometry import (
     build_capture_geometry,
     build_spatial_record_candidates,
@@ -27,12 +33,7 @@ from map.ingestion.spatial_geometry import (
 from map.ingestion.spatial_kml import BlockPolygons
 from map.ingestion.split_candidates import build_split_candidate
 from map.ingestion.summary_helpers import sorted_string_counts
-from map.ingestion.unsorted_intake_metadata import (
-    classification as classify_files,
-    extractor_outputs_summary,
-    required_extractor_packages,
-    required_tools,
-)
+from map.ingestion.unsorted_intake_metadata import classification as classify_files
 
 
 @dataclass(frozen=True)
@@ -127,16 +128,23 @@ def _sorted_set_extracted_metadata(
     path_parts = parse_sorted_set_path(relative_parent)
     sidecar_points = sidecar_gps_points(files)
     embedded_points = embedded_gps_points(files)
+    classification = classify_files(str(path_parts.source or ""), files)
+    capture_context = SpatialCaptureContext.from_classification(
+        source=path_parts.source,
+        classification=classification,
+    )
     spatial_assignment = _spatial_assignment(
         sidecar_points,
         embedded_points,
         block_polygons,
         boundary_source,
+        capture_context=capture_context,
     )
     split_candidate = build_split_candidate(
         files,
         block_polygons=block_polygons,
         spatial_assignment=spatial_assignment,
+        capture_context=capture_context,
     )
     capture_geometry = build_capture_geometry(sidecar_points, embedded_points)
     sidecar_summary = sidecar_gps_summary(files)
@@ -156,7 +164,7 @@ def _sorted_set_extracted_metadata(
         "sidecar_count": sum(1 for item in files if item["role"] == "sidecar"),
         "required_tools": required_tools(files),
         "required_extractor_packages": required_extractor_packages(files),
-        "extractor_outputs_summary": extractor_outputs_summary(files),
+        "extractor_outputs_summary": extractor_output_summary(files),
         "sidecar_gps_summary": sidecar_summary,
         "embedded_gps_summary": embedded_summary,
         "filename_datetime_tokens": sorted(
@@ -173,7 +181,7 @@ def _sorted_set_extracted_metadata(
                 if item["filename_metadata"].get("multispectral_band")
             }
         ),
-        "classification": classify_files(str(path_parts.source or ""), files),
+        "classification": classification,
     }
     if altitude:
         metadata["altitude_summary"] = altitude
@@ -296,6 +304,8 @@ def _spatial_assignment(
     embedded_points: Sequence[tuple[float, float]],
     block_polygons: BlockPolygons | None,
     boundary_source: str | None,
+    *,
+    capture_context: SpatialCaptureContext,
 ) -> dict[str, object] | None:
     """Assign sorted-set GPS evidence to blocks when boundaries are configured."""
 
@@ -305,4 +315,5 @@ def _spatial_assignment(
         [*sidecar_points, *embedded_points],
         block_polygons,
         boundary_source=boundary_source,
+        capture_context=capture_context,
     )

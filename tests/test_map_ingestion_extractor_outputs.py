@@ -13,6 +13,8 @@ from map.ingestion.extractor_outputs import (
     extraction_requirements,
     extractor_output_summary,
     extractor_outputs_for_key,
+    required_extractor_packages,
+    required_tools,
 )
 
 
@@ -38,6 +40,35 @@ def test_build_extractor_output_config_normalizes_local_root(tmp_path: Path) -> 
     assert config.max_output_bytes == 12
     assert config.runner is fake_runner
     assert config.rasterio_reader is fake_rasterio_reader
+
+
+def test_required_extractor_summaries_deduplicate_tools_and_packages() -> None:
+    """Extractor planning summaries should be shared by sorted and unsorted reports."""
+
+    files = [
+        {
+            "extraction_requirements": [
+                {"tool": "exiftool", "package": "exiftool"},
+                {"tool": "sidecar_parser", "package": "python"},
+            ]
+        },
+        {
+            "extraction_requirements": [
+                {"tool": "ffprobe", "package": "ffmpeg"},
+                {"tool": "exiftool", "package": "exiftool"},
+            ]
+        },
+        {"extraction_requirements": [{"tool": "rasterio", "package": "rasterio"}]},
+        {"extraction_requirements": []},
+    ]
+
+    assert required_tools(files) == [
+        "exiftool",
+        "ffprobe",
+        "rasterio",
+        "sidecar_parser",
+    ]
+    assert required_extractor_packages(files) == ["exiftool", "ffmpeg", "rasterio"]
 
 
 def test_extractor_outputs_record_external_and_rasterio_metadata(tmp_path: Path) -> None:

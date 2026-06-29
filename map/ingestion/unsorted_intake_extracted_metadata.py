@@ -9,6 +9,11 @@ from __future__ import annotations
 
 from typing import Any, Mapping, Sequence
 
+from map.ingestion.extractor_outputs import (
+    extractor_output_summary,
+    required_extractor_packages,
+    required_tools,
+)
 from map.ingestion.gps_metadata_summary import (
     embedded_gps_summary,
     sidecar_gps_summary,
@@ -17,11 +22,6 @@ from map.ingestion.gps_metadata_summary import (
 from map.ingestion.i360_embedded_metadata import i360_embedded_metadata_reference
 from map.ingestion.spatial_geometry import build_spatial_record_candidates
 from map.ingestion.summary_helpers import sorted_string_counts
-from map.ingestion.unsorted_intake_metadata import (
-    extractor_outputs_summary,
-    required_extractor_packages,
-    required_tools,
-)
 
 
 def build_extracted_metadata(
@@ -61,7 +61,7 @@ def build_extracted_metadata(
         "sidecar_count": sum(1 for item in files if item["role"] == "sidecar"),
         "required_tools": required_tools(files),
         "required_extractor_packages": required_extractor_packages(files),
-        "extractor_outputs_summary": extractor_outputs_summary(files),
+        "extractor_outputs_summary": extractor_output_summary(files),
         "sidecar_gps_summary": sidecar_gps_summary(files),
         "embedded_gps_summary": embedded_gps_summary(files),
         "filename_datetime_tokens": sorted(

@@ -163,6 +163,76 @@ def test_build_sorted_media_metadata_report_flags_split_candidate() -> None:
     assert sorted_set["findings"][0]["category"] == "split_candidate"
 
 
+def test_sorted_mini_metadata_ignores_big_route_boundary_fit() -> None:
+    """Mini sorted sets should match field blocks, not Big-number M3M route boundaries."""
+
+    sorted_prefix = "IHV_UPLOAD/_sorted_data/BLOCKS"
+    media_key = (
+        f"{sorted_prefix}/H5/2026-03-25/mini/DJI_001/"
+        "DJI_20260325150238_0001_D.JPG"
+    )
+    sidecar_key = (
+        f"{sorted_prefix}/H5/2026-03-25/mini/DJI_001/"
+        "DJI_20260325150238_0001_D.SRT"
+    )
+
+    def fake_lister(
+        bucket: str,
+        prefix: str,
+        endpoint_url: str | None,
+    ) -> list[dict[str, object]]:
+        return [
+            {"Key": media_key, "Size": 30, "ETag": '"etag-media"'},
+            {"Key": sidecar_key, "Size": 10, "ETag": '"etag-sidecar"'},
+        ]
+
+    def fake_sidecar_loader(
+        bucket: str,
+        key: str,
+        endpoint_url: str | None,
+        max_bytes: int,
+    ) -> str:
+        assert key == sidecar_key
+        return (
+            "1\n00:00:00,000 --> 00:00:00,033\n"
+            "[latitude: 38.5001] [longitude: -122.4001]\n"
+            "2\n00:00:00,033 --> 00:00:00,066\n"
+            "[latitude: 38.5002] [longitude: -122.4002]\n"
+        )
+
+    report = build_sorted_media_metadata_report(
+        MetadataReportOptions(parse_sidecar_content=True),
+        object_lister=fake_lister,
+        sidecar_loader=fake_sidecar_loader,
+        block_polygons={
+            "Big 1/Still boundary": [
+                [
+                    (-122.43, 38.48),
+                    (-122.38, 38.48),
+                    (-122.38, 38.52),
+                    (-122.43, 38.52),
+                ]
+            ],
+            "H5": [
+                [
+                    (-122.41, 38.49),
+                    (-122.39, 38.49),
+                    (-122.39, 38.51),
+                    (-122.41, 38.51),
+                ]
+            ],
+        },
+    )
+
+    sorted_set = report["set_validation"]["sets"][0]
+    spatial_assignment = sorted_set["extracted_metadata"]["spatial_assignment"]
+    assert sorted_set["status"] == "ready"
+    assert spatial_assignment["assignment_method"] == "gps_polygon_intersection"
+    assert spatial_assignment["block_id"] == "H5"
+    assert spatial_assignment["block_counts"] == {"H5": 2}
+    assert "best_fit" not in spatial_assignment
+
+
 def test_sorted_set_validation_ignores_route_boundary_suggestion_as_move() -> None:
     """UgCS route-boundary fits are context, not sorted block move targets."""
 

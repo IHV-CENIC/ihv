@@ -86,7 +86,10 @@ def set_listing_prefix(unsorted_prefix: str, relative_set_path: str) -> str:
         still rooted under ``unsorted_prefix`` so object relative paths remain stable.
     """
 
-    parent = Path(relative_set_path.strip("/")).parent
+    set_path = relative_set_path.strip("/")
+    if set_path.lower() == "m3m" or set_path.lower().startswith("m3m/"):
+        return "/".join(part for part in (unsorted_prefix.strip("/"), set_path) if part) + "/"
+    parent = Path(set_path).parent
     if str(parent) == ".":
         return unsorted_prefix.strip("/")
     return "/".join(part for part in (unsorted_prefix.strip("/"), str(parent)) if part)

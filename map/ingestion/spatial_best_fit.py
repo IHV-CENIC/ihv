@@ -5,29 +5,16 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from typing import Any
 
+from map.ingestion.spatial_route_boundaries import (
+    FIELD_BLOCK_KIND,
+    ROUTE_BOUNDARY_KIND,
+    is_route_boundary,
+)
 from scripts.ihv_sorter.kml_blocks import ordered_block_count_payload, ranked_block_counts
 
 DOMINANT_FIELD_BLOCK_RATIO = 0.75
 DOMINANT_ROUTE_BOUNDARY_RATIO = 0.75
 HIGH_FIT_RATIO = 0.95
-
-FIELD_BLOCK_KIND = "field_block"
-ROUTE_BOUNDARY_KIND = "route_boundary"
-
-
-def boundary_kind(block_id: str) -> str:
-    """Return the coarse boundary kind used by best-fit review analysis."""
-
-    normalized = block_id.strip().lower()
-    if normalized.endswith(" boundary"):
-        return ROUTE_BOUNDARY_KIND
-    return FIELD_BLOCK_KIND
-
-
-def is_route_boundary(block_id: str) -> bool:
-    """Return whether a boundary label represents a UgCS route-style boundary."""
-
-    return boundary_kind(block_id) == ROUTE_BOUNDARY_KIND
 
 
 def preferred_point_boundary(hits: Sequence[str]) -> str | None:
@@ -172,10 +159,6 @@ def _percent(count: int, total: int) -> float:
 __all__ = [
     "DOMINANT_FIELD_BLOCK_RATIO",
     "DOMINANT_ROUTE_BOUNDARY_RATIO",
-    "FIELD_BLOCK_KIND",
-    "ROUTE_BOUNDARY_KIND",
-    "boundary_kind",
     "build_best_fit_analysis",
-    "is_route_boundary",
     "preferred_point_boundary",
 ]

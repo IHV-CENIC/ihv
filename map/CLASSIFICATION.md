@@ -42,7 +42,7 @@ carry review reasons forward so they can be routed into the review queue.
   or embedded GPS points with those polygons when `block_kml_dir` is configured.
 - `map.ingestion.spatial_geometry` turns bounded GPS samples into GeoJSON point or `LineString`
   capture geometry, bbox footprints, and future spatial-record candidates.
-- `map.ingestion.unsorted_intake_sets.build_sorting_candidate` constructs the proposed sorted
+- `map.ingestion.unsorted_sorting_candidate.build_sorting_candidate` constructs the proposed sorted
   destination prefix and marks sets as `ready` or `needs_review`.
 - `map.ingestion.unsorted_intake.build_unsorted_media_intake_report` writes those candidates
   into the unsorted intake report.
@@ -113,6 +113,7 @@ The current queue categories are:
 
 - [map/ingestion/classifier.py](ingestion/classifier.py)
 - [map/ingestion/unsorted_intake_sets.py](ingestion/unsorted_intake_sets.py)
+- [map/ingestion/unsorted_sorting_candidate.py](ingestion/unsorted_sorting_candidate.py)
 - [map/ingestion/spatial_geometry.py](ingestion/spatial_geometry.py)
 - [map/ingestion/sorting_approval.py](ingestion/sorting_approval.py)
 - [map/ingestion/pipeline.py](ingestion/pipeline.py)

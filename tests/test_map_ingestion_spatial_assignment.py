@@ -9,8 +9,25 @@ from map.ingestion.spatial_assignment import (
     assign_points_to_block,
     candidate_block_id_for_assignment,
 )
+from map.ingestion.spatial_capture_context import SpatialCaptureContext
 from map.ingestion.spatial_kml import parse_kml_polygons
 from scripts.ihv_sorter.kml_blocks import blocks_for_point
+
+M3M_MULTISPECTRAL_CONTEXT = SpatialCaptureContext.from_values(
+    source="m3m",
+    asset_class="drone_multispectral",
+    modality="multispectral",
+)
+MINI_RGB_CONTEXT = SpatialCaptureContext.from_values(
+    source="mini",
+    asset_class="drone_rgb_image",
+    modality="rgb",
+)
+I360_CONTEXT = SpatialCaptureContext.from_values(
+    source="i360",
+    asset_class="i360_row_video",
+    modality="i360",
+)
 
 
 def test_assign_points_to_block_from_single_polygon() -> None:
@@ -72,6 +89,7 @@ def test_assign_points_to_block_best_fit_prefers_field_block_over_route_boundary
     assignment = assign_points_to_block(
         [(-122.4001, 38.5001), (-122.4002, 38.5002)],
         polygons,
+        capture_context=M3M_MULTISPECTRAL_CONTEXT,
     )
 
     assert assignment["assignment_method"] == "tied_gps_block_counts"
@@ -101,6 +119,7 @@ def test_assign_points_to_block_best_fit_selects_route_when_no_field_dominates()
             (-122.4002, 38.5002),
         ],
         polygons,
+        capture_context=M3M_MULTISPECTRAL_CONTEXT,
     )
 
     assert assignment["assignment_method"] == "multi_block_gps_intersection"
@@ -109,6 +128,61 @@ def test_assign_points_to_block_best_fit_selects_route_when_no_field_dominates()
     assert assignment["best_fit"]["block_id"] == "Big 1/Still boundary"
     assert assignment["best_fit"]["boundary_kind"] == "route_boundary"
     assert assignment["best_fit"]["field_block_counts"] == {"H4": 2, "H5": 2}
+
+
+def test_assign_points_to_block_filters_big_route_boundaries_for_mini_sets() -> None:
+    """Big-number route boundaries should not affect mini or i360 block assignment."""
+
+    polygons = {
+        "Big 1/Still boundary": [
+            [(-122.43, 38.48), (-122.38, 38.48), (-122.38, 38.52), (-122.43, 38.52)]
+        ],
+        "H5": [[(-122.41, 38.49), (-122.39, 38.49), (-122.39, 38.51), (-122.41, 38.51)]],
+    }
+
+    assignment = assign_points_to_block(
+        [(-122.4001, 38.5001), (-122.4002, 38.5002)],
+        polygons,
+        capture_context=MINI_RGB_CONTEXT,
+    )
+
+    assert assignment["assignment_method"] == "gps_polygon_intersection"
+    assert assignment["block_id"] == "H5"
+    assert assignment["block_counts"] == {"H5": 2}
+    assert "best_fit" not in assignment
+
+    i360_assignment = assign_points_to_block(
+        [(-122.4001, 38.5001), (-122.4002, 38.5002)],
+        polygons,
+        capture_context=I360_CONTEXT,
+    )
+
+    assert i360_assignment["assignment_method"] == "gps_polygon_intersection"
+    assert i360_assignment["block_id"] == "H5"
+    assert i360_assignment["block_counts"] == {"H5": 2}
+    assert "best_fit" not in i360_assignment
+
+
+def test_dominant_route_boundary_is_not_sorting_candidate_block() -> None:
+    """Route boundary matches are report evidence, not canonical sorting blocks."""
+
+    polygons = {
+        "Big 2/Still boundary": [
+            [(-122.45, 38.49), (-122.43, 38.49), (-122.43, 38.51), (-122.45, 38.51)]
+        ],
+    }
+
+    assignment = assign_points_to_block(
+        [(-122.4401, 38.5001), (-122.4402, 38.5002)],
+        polygons,
+        capture_context=M3M_MULTISPECTRAL_CONTEXT,
+    )
+
+    assert assignment["assignment_confidence"] == "high"
+    assert assignment["assignment_method"] == "gps_polygon_intersection"
+    assert assignment["block_id"] == "Big 2/Still boundary"
+    assert assignment["best_fit"]["boundary_kind"] == "route_boundary"
+    assert candidate_block_id_for_assignment(assignment) is None
 
 
 def test_weak_single_route_boundary_stays_in_review() -> None:
@@ -121,7 +195,11 @@ def test_weak_single_route_boundary_stays_in_review() -> None:
     }
     points = [(-122.4401, 38.5001), *[(-122.4001, 38.5001)] * 99]
 
-    assignment = assign_points_to_block(points, polygons)
+    assignment = assign_points_to_block(
+        points,
+        polygons,
+        capture_context=M3M_MULTISPECTRAL_CONTEXT,
+    )
 
     assert assignment["assignment_confidence"] == "needs_review"
     assert assignment["assignment_method"] == "weak_route_boundary_fit"

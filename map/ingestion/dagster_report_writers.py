@@ -9,12 +9,15 @@ from pathlib import Path
 import re
 import subprocess
 import tempfile
+import time
 from typing import Any, Mapping
 
 from map.ingestion.s3_inventory import _aws_cli_base
 from scripts.json_helpers import write_json
 
 ArtifactLocation = str | Path
+AWS_CLI_RETRY_ATTEMPTS = 3
+AWS_CLI_RETRY_DELAY_SECONDS = 2.0
 
 
 def positive_int_or_none(value: Any) -> int | None:
@@ -238,15 +241,18 @@ def _run_aws(
 ) -> subprocess.CompletedProcess[str]:
     """Run one AWS CLI command and raise a useful error on failure."""
 
-    proc = subprocess.run(
-        command,
-        check=False,
-        capture_output=capture_output,
-        text=True,
-    )
-    if proc.returncode != 0:
-        message = ""
-        if capture_output:
-            message = (proc.stderr or proc.stdout or "").strip()
-        raise RuntimeError(message or f"AWS CLI command failed: {' '.join(command)}")
-    return proc
+    should_capture_output = True if not capture_output else capture_output
+    last_message = ""
+    for attempt in range(1, AWS_CLI_RETRY_ATTEMPTS + 1):
+        proc = subprocess.run(
+            command,
+            check=False,
+            capture_output=should_capture_output,
+            text=True,
+        )
+        if proc.returncode == 0:
+            return proc
+        last_message = (proc.stderr or proc.stdout or "").strip()
+        if attempt < AWS_CLI_RETRY_ATTEMPTS:
+            time.sleep(AWS_CLI_RETRY_DELAY_SECONDS * attempt)
+    raise RuntimeError(last_message or f"AWS CLI command failed: {' '.join(command)}")

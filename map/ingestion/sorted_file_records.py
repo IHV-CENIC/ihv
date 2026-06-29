@@ -23,8 +23,10 @@ from map.ingestion.metadata_report_files import (
 )
 from map.ingestion.s3_scanner import SortedMediaObject
 from map.ingestion.sorted_paths import parse_sorted_set_path
-from map.ingestion.unsorted_intake_metadata import sidecar_gps_metadata
-from map.ingestion.unsorted_intake_sidecar_gps import GPS_SIDECAR_EXTENSIONS
+from map.ingestion.unsorted_intake_sidecar_gps import (
+    GPS_SIDECAR_EXTENSIONS,
+    sidecar_gps_metadata,
+)
 
 
 @dataclass(frozen=True)

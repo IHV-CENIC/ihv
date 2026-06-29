@@ -2,7 +2,20 @@
 
 from __future__ import annotations
 
+from map.ingestion.spatial_capture_context import SpatialCaptureContext
 from map.ingestion.split_candidates import build_split_candidate
+from map.ingestion.split_candidate_policy import SplitCandidatePolicy
+
+M3M_MULTISPECTRAL_CONTEXT = SpatialCaptureContext.from_values(
+    source="m3m",
+    asset_class="drone_multispectral",
+    modality="multispectral",
+)
+MINI_RGB_CONTEXT = SpatialCaptureContext.from_values(
+    source="mini",
+    asset_class="drone_rgb_image",
+    modality="rgb",
+)
 
 
 def test_build_split_candidate_detects_contiguous_block_sections() -> None:
@@ -51,6 +64,7 @@ def test_build_split_candidate_prefers_field_sections_over_route_boundaries() ->
                     "points": [
                         [-122.4001, 38.5001],
                         [-122.4002, 38.5002],
+                        [-122.4201, 38.5001],
                         [-122.4401, 38.5001],
                         [-122.4402, 38.5002],
                     ]
@@ -70,14 +84,60 @@ def test_build_split_candidate_prefers_field_sections_over_route_boundaries() ->
         },
         spatial_assignment={
             "assignment_method": "multi_block_gps_intersection",
-            "block_counts": {"Big 1/Still boundary": 4, "H4": 2, "H5": 2},
+            "block_counts": {"Big 1/Still boundary": 5, "H4": 2, "H5": 2},
             "block_id": None,
         },
+        capture_context=M3M_MULTISPECTRAL_CONTEXT,
     )
 
     assert candidate is not None
     assert candidate["blocks"] == ["H4", "H5"]
     assert [section["block_id"] for section in candidate["sections"]] == ["H4", "H5"]
+    assert candidate["route_boundary_block_counts"] == {"Big 1/Still boundary": 1}
+
+
+def test_build_split_candidate_filters_big_route_boundaries_for_mini_sets() -> None:
+    """Big-number route boundaries should not appear in mini split evidence."""
+
+    candidate = build_split_candidate(
+        [
+            {
+                "relative_path": "H4/2026-03-25/mini/DJI_001/flight.SRT",
+                "filename_metadata": {},
+                "sidecar_gps_metadata": {
+                    "points": [
+                        [-122.4001, 38.5001],
+                        [-122.4002, 38.5002],
+                        [-122.4201, 38.5001],
+                        [-122.4401, 38.5001],
+                        [-122.4402, 38.5002],
+                    ]
+                },
+            }
+        ],
+        block_polygons={
+            **_split_polygons(),
+            "Big 1/Still boundary": [
+                [
+                    (-122.46, 38.48),
+                    (-122.38, 38.48),
+                    (-122.38, 38.52),
+                    (-122.46, 38.52),
+                ]
+            ],
+        },
+        spatial_assignment={
+            "assignment_method": "multi_block_gps_intersection",
+            "block_counts": {"H4": 2, "H5": 2},
+            "block_id": None,
+        },
+        capture_context=MINI_RGB_CONTEXT,
+    )
+
+    assert candidate is not None
+    assert candidate["blocks"] == ["H4", "H5"]
+    assert candidate["route_boundary_block_counts"] == {}
+    assert candidate["route_boundary_point_count"] == 0
 
 
 def test_build_split_candidate_rejects_route_boundary_without_second_field_block() -> None:
@@ -116,6 +176,7 @@ def test_build_split_candidate_rejects_route_boundary_without_second_field_block
             "block_counts": {"Big 1/Still boundary": 6, "H4": 4},
             "block_id": None,
         },
+        capture_context=M3M_MULTISPECTRAL_CONTEXT,
     )
 
     assert candidate is None
@@ -193,6 +254,38 @@ def test_build_split_candidate_rejects_high_overlap_revisits() -> None:
     )
 
     assert candidate is None
+
+
+def test_build_split_candidate_uses_custom_overlap_policy() -> None:
+    """Callers can tune thresholds through one policy object when needed."""
+
+    candidate = build_split_candidate(
+        [
+            {
+                "relative_path": "H4/2026-03-25/m3m/DJI_001/flight.SRT",
+                "filename_metadata": {},
+                "sidecar_gps_metadata": {
+                    "points": [
+                        [-122.4001, 38.5001],
+                        [-122.4401, 38.5001],
+                        [-122.4002, 38.5002],
+                        [-122.4402, 38.5002],
+                    ]
+                },
+            }
+        ],
+        block_polygons=_split_polygons(),
+        spatial_assignment={
+            "assignment_method": "multi_block_gps_intersection",
+            "block_counts": {"H4": 2, "H5": 2},
+            "block_id": None,
+        },
+        policy=SplitCandidatePolicy(max_overlap_ratio=0.5),
+    )
+
+    assert candidate is not None
+    assert candidate["overlap_ratio"] == 0.5
+    assert candidate["section_count"] == 4
 
 
 def _split_polygons() -> dict[str, list[list[tuple[float, float]]]]:

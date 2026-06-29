@@ -10,9 +10,15 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
-from map.ingestion.spatial_best_fit import ROUTE_BOUNDARY_KIND, build_best_fit_analysis
+from map.ingestion.spatial_assignment_outliers import (
+    TAKEOFF_LANDING_OUTLIER_RATIO,
+    split_takeoff_landing_outlier_counts,
+)
+from map.ingestion.spatial_best_fit import build_best_fit_analysis
+from map.ingestion.spatial_capture_context import SpatialCaptureContext
 from map.ingestion.spatial_kml import BlockPolygons, Coordinate
 from map.ingestion.spatial_points import valid_lon_lat_points
+from map.ingestion.spatial_route_boundaries import ROUTE_BOUNDARY_KIND, is_route_boundary
 from scripts.ihv_sorter.kml_blocks import (
     build_block_bounds,
     count_point_block_hits,
@@ -22,8 +28,6 @@ from scripts.ihv_sorter.kml_blocks import (
 )
 
 AUTO_SORT_ASSIGNMENT_CONFIDENCES = frozenset({"high", "medium"})
-TAKEOFF_LANDING_OUTLIER_BLOCKS = frozenset({"H2", "H4", "I"})
-TAKEOFF_LANDING_OUTLIER_RATIO = 0.01
 
 
 @dataclass(frozen=True)
@@ -132,6 +136,8 @@ def candidate_block_id_for_assignment(
         return None
     block_id = spatial_assignment.get("block_id")
     block = str(block_id) if block_id else ""
+    if block and is_route_boundary(block):
+        return None
     if block and _weak_route_boundary_best_fit(spatial_assignment.get("best_fit"), block):
         return None
     return block or None
@@ -188,49 +194,12 @@ def _review_assignment(
     ).to_dict()
 
 
-def _split_takeoff_landing_outlier_counts(
-    block_counts: Mapping[str, int],
-    point_count: int,
-) -> tuple[dict[str, int], dict[str, int]]:
-    """Return assignment counts with tiny takeoff/landing blocks separated.
-
-    M3M and Mini flights often include a few takeoff or landing images near
-    ``I``, ``H2``, or ``H4``. Those points should not convert an otherwise
-    clean set into a mixed-block review item when they collectively represent
-    less than 1% of the valid GPS evidence. The helper keeps the only available
-    block evidence intact so small single-block sets still assign normally.
-    """
-
-    ordered_counts = ordered_block_count_payload(block_counts)
-    if point_count <= 0 or len(ordered_counts) <= 1:
-        return ordered_counts, {}
-
-    eligible_outliers = {
-        block_id: count
-        for block_id, count in ordered_counts.items()
-        if block_id.strip().upper() in TAKEOFF_LANDING_OUTLIER_BLOCKS
-    }
-    if (
-        not eligible_outliers
-        or sum(eligible_outliers.values()) / point_count >= TAKEOFF_LANDING_OUTLIER_RATIO
-    ):
-        return ordered_counts, {}
-
-    retained = {
-        block_id: count
-        for block_id, count in ordered_counts.items()
-        if block_id not in eligible_outliers
-    }
-    if not retained:
-        return ordered_counts, {}
-    return retained, eligible_outliers
-
-
 def assign_points_to_block(
     points: Sequence[Coordinate],
     block_polygons: BlockPolygons,
     *,
     boundary_source: str | None = None,
+    capture_context: SpatialCaptureContext | None = None,
 ) -> dict[str, object]:
     """Assign GPS points to a vineyard block and confidence level.
 
@@ -245,6 +214,8 @@ def assign_points_to_block(
             capture geometry.
         block_polygons: Boundary polygons keyed by block label.
         boundary_source: Optional KML/KMZ source path included in the result.
+        capture_context: Optional capture type metadata used to scope
+            source-specific route boundaries.
 
     Returns:
         JSON-compatible assignment payload consumed by sorting candidates,
@@ -269,10 +240,21 @@ def assign_points_to_block(
             reason="block boundaries were not loaded",
         )
 
-    block_bounds = build_block_bounds(block_polygons)
+    context = capture_context or SpatialCaptureContext()
+    assignment_polygons = context.applicable_polygons(block_polygons)
+    if not assignment_polygons:
+        return _review_assignment(
+            assignment_method="missing_applicable_block_boundaries",
+            point_count=len(valid_points),
+            unmatched_point_count=len(valid_points),
+            boundary_source=boundary_source,
+            reason="no applicable block boundaries were loaded for this capture type",
+        )
+
+    block_bounds = build_block_bounds(assignment_polygons)
     point_hits = count_point_block_hits(
         valid_points,
-        block_polygons,
+        assignment_polygons,
         block_bounds,
         unmatched_label=None,
     )
@@ -280,7 +262,7 @@ def assign_points_to_block(
     unmatched_count = point_hits.unmatched_point_count
 
     if not block_counts:
-        nearest = nearest_block_across_points(valid_points, block_polygons)
+        nearest = nearest_block_across_points(valid_points, assignment_polygons)
         return _review_assignment(
             assignment_method="nearest_block_review",
             point_count=len(valid_points),
@@ -290,7 +272,7 @@ def assign_points_to_block(
             nearest_block=nearest,
         )
 
-    assignment_counts, ignored_block_counts = _split_takeoff_landing_outlier_counts(
+    assignment_counts, ignored_block_counts = split_takeoff_landing_outlier_counts(
         block_counts,
         len(valid_points),
     )

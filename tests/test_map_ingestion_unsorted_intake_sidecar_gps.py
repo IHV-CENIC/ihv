@@ -5,7 +5,76 @@ from __future__ import annotations
 from map.ingestion.unsorted_intake_sidecar_gps import (
     parse_sidecar_altitudes_text,
     parse_sidecar_gps_points_text,
+    sidecar_gps_metadata,
 )
+
+
+def test_sidecar_gps_metadata_loads_and_serializes_supported_sidecars() -> None:
+    """Sidecar GPS owner loads content, parses points, and attaches altitude summaries."""
+
+    seen: list[tuple[str, str, str | None, int]] = []
+
+    def loader(
+        bucket: str,
+        key: str,
+        endpoint_url: str | None,
+        max_bytes: int,
+    ) -> str:
+        seen.append((bucket, key, endpoint_url, max_bytes))
+        return (
+            "[latitude: 38.5001] [longitude: -122.4001] [rel_alt: 32.4]\n"
+            "[latitude: 38.5002] [longitude: -122.4002] [rel_alt: 32.6]\n"
+        )
+
+    metadata = sidecar_gps_metadata(
+        "ihv-cenic",
+        "IHV_UPLOAD/_unsorted/Mini/set/file.SRT",
+        ".srt",
+        "https://s3.local",
+        4096,
+        True,
+        loader,
+    )
+
+    assert seen == [
+        (
+            "ihv-cenic",
+            "IHV_UPLOAD/_unsorted/Mini/set/file.SRT",
+            "https://s3.local",
+            4096,
+        )
+    ]
+    assert metadata["parsed"] is True
+    assert metadata["point_count"] == 2
+    assert metadata["points"] == [[-122.4001, 38.5001], [-122.4002, 38.5002]]
+    assert metadata["altitude_count"] == 2
+    assert metadata["average_altitude_m"] == 32.5
+
+
+def test_sidecar_gps_metadata_skips_unparseable_sidecars_without_loading() -> None:
+    """Known binary sidecars get a status record without reading object content."""
+
+    def unexpected_loader(
+        bucket: str,
+        key: str,
+        endpoint_url: str | None,
+        max_bytes: int,
+    ) -> str:
+        raise AssertionError("unparseable sidecars should not be loaded")
+
+    assert sidecar_gps_metadata(
+        "ihv-cenic",
+        "IHV_UPLOAD/_sorted_data/BLOCKS/H4/set/file.OBS",
+        ".obs",
+        None,
+        4096,
+        True,
+        unexpected_loader,
+    ) == {
+        "parsed": False,
+        "reason": "unsupported GPS sidecar text extension",
+        "point_count": 0,
+    }
 
 
 def test_parse_sidecar_gps_points_text_supports_srt_csv_and_gpx() -> None:

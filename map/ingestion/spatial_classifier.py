@@ -15,6 +15,7 @@ from map.ingestion.spatial_assignment import (
     assign_points_to_block,
     candidate_block_id_for_assignment,
 )
+from map.ingestion.spatial_capture_context import SpatialCaptureContext
 from map.ingestion.spatial_geometry import (
     build_spatial_record_candidates,
     capture_path_route_id,
@@ -23,7 +24,7 @@ from map.ingestion.spatial_geometry import (
 from map.ingestion.spatial_kml import BlockPolygons, parse_kml_polygons
 from map.ingestion.summary_helpers import sorted_string_counts
 from map.ingestion.unsorted_intake import DEFAULT_SORTED_PREFIX
-from map.ingestion.unsorted_intake_sets import build_sorting_candidate
+from map.ingestion.unsorted_sorting_candidate import build_sorting_candidate
 from map.ingestion.value_helpers import optional_stripped_text
 from scripts.json_helpers import write_json
 
@@ -128,10 +129,20 @@ def _classify_set(
     if not points:
         return media_set, {"status": "skipped", "reason": "missing_capture_geometry"}
 
+    classification = dict(media_set.get("classification") or {})
+    sorting_candidate = dict(media_set.get("sorting_candidate") or {})
+    source = optional_stripped_text(metadata.get("source")) or optional_stripped_text(
+        sorting_candidate.get("source")
+    )
+    capture_context = SpatialCaptureContext.from_classification(
+        source=source,
+        classification=classification,
+    )
     assignment = assign_points_to_block(
         points,
         block_polygons,
         boundary_source=boundary_source,
+        capture_context=capture_context,
     )
     set_id = str(media_set.get("set_id") or "unknown-set")
     route_id = capture_path_route_id(set_id, capture_geometry)

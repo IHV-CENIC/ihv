@@ -302,17 +302,19 @@ python -m map.ingestion.cli unsorted-intake \
 The matching standalone Dagster asset is `operator_review_unsorted_intake`; the matching
 production stage is `map_ingestion_01_unsorted_intake`. Their cluster output paths should live
 under `/var/lib/map-ingestion/reports/`, for example
-`/var/lib/map-ingestion/reports/unsorted-media-intake-report.json`. Leave
-`parse_sidecar_content` disabled for fast full-bucket inventory runs, then enable it for
-bounded dry runs or targeted review prefixes when GPS sidecar evidence is needed. When
+`/var/lib/map-ingestion/reports/unsorted-media-intake-report.json`. For quick inventory-only
+passes, leave `parse_sidecar_content` and embedded GPS parsing disabled. Full cluster
+extraction runs may enable both sidecar and embedded GPS parsing when they run through Dagster
+with the shared report PVC, per-set report cache, and cluster S3 credentials. When
 `--block-kml-dir` / `block_kml_dir` points at the vineyard KML block directory, parsed sidecar
 GPS points are intersected with block polygons. Single-block evidence can produce a `ready`
 sorting candidate under that block; missing, outside, or multi-block evidence remains in
-`_review`. Use `--parse-embedded-gps` only for bounded validation runs at first. It localizes
-sampled media objects, runs ExifTool for embedded GPS, and feeds those points into the same
-block-assignment path. Keep `--max-embedded-gps-files-per-set` small until runtime and network
-costs are clear. Use `--record-extractor-outputs` only when the report process can see a local
-or mounted copy of the scanned objects. The path in `--extractor-local-root` must mirror S3
+`_review`. Embedded GPS parsing localizes sampled media objects, runs ExifTool for embedded
+GPS, and feeds those points into the same block-assignment path. Keep
+`--max-embedded-gps-files-per-set` small for local runs or one-off bounded validation until
+runtime and network costs are clear. Use `--record-extractor-outputs` only when the report
+process can see a local or mounted copy of the scanned objects. The path in
+`--extractor-local-root` must mirror S3
 object keys under that root, for example `${ROOT}/IHV_UPLOAD/_unsorted/...`; otherwise
 extractor records are marked skipped. The same opt-in flags are available on `metadata-report`,
 and Dagster exposes matching fields named `record_extractor_outputs`, `extractor_local_root`,

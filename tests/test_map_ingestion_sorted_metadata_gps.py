@@ -127,6 +127,42 @@ def test_build_sorted_media_metadata_report_skips_embedded_gps_with_sidecars() -
     }
 
 
+def test_sorted_metadata_skips_unparseable_gps_sidecar_downloads() -> None:
+    """Large GPS sidecar record types should not be downloaded when no parser uses them."""
+
+    sidecar_key = (
+        "IHV_UPLOAD/_sorted_data/BLOCKS/H4/2026-01-08/m3m/DJI_001/"
+        "DJI_202601081523_001_PPKOBS.obs"
+    )
+
+    def fake_lister(
+        bucket: str,
+        prefix: str,
+        endpoint_url: str | None,
+    ) -> list[dict[str, object]]:
+        return [{"Key": sidecar_key, "Size": 5_000_000, "ETag": '"etag-obs"'}]
+
+    def unexpected_sidecar_loader(
+        bucket: str,
+        key: str,
+        endpoint_url: str | None,
+        max_bytes: int,
+    ) -> str:
+        raise AssertionError("unparseable OBS sidecars should not be downloaded")
+
+    report = build_sorted_media_metadata_report(
+        MetadataReportOptions(parse_sidecar_content=True),
+        object_lister=fake_lister,
+        sidecar_loader=unexpected_sidecar_loader,
+    )
+
+    assert report["files"][0]["sidecar_gps_metadata"] == {
+        "parsed": False,
+        "reason": "unsupported GPS sidecar text extension",
+        "point_count": 0,
+    }
+
+
 def test_build_sorted_media_metadata_report_processes_all_embedded_media() -> None:
     """Sorted reports process every eligible media file and keep sidecar evidence."""
 

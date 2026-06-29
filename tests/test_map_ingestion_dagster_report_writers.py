@@ -120,3 +120,37 @@ def test_read_json_reports_batches_same_s3_parent(
 
     assert reports == [{"id": "b"}, {"id": "a"}]
     assert len(calls) == 1
+
+
+def test_run_aws_retries_transient_cli_failure(monkeypatch) -> None:
+    """Transient artifact-copy failures should retry before failing a Dagster step."""
+
+    calls: list[list[str]] = []
+    sleeps: list[float] = []
+
+    def fake_run(
+        command: list[str],
+        *,
+        check: bool,
+        capture_output: bool,
+        text: bool,
+    ) -> subprocess.CompletedProcess[str]:
+        calls.append(command)
+        assert check is False
+        assert capture_output is True
+        assert text is True
+        if len(calls) == 1:
+            return subprocess.CompletedProcess(command, 1, "", "temporary s3 failure")
+        return subprocess.CompletedProcess(command, 0, "", "")
+
+    monkeypatch.setattr(writers.subprocess, "run", fake_run)
+    monkeypatch.setattr(writers.time, "sleep", lambda seconds: sleeps.append(seconds))
+
+    result = writers._run_aws(["aws", "s3", "cp", "source", "dest"])
+
+    assert result.returncode == 0
+    assert calls == [
+        ["aws", "s3", "cp", "source", "dest"],
+        ["aws", "s3", "cp", "source", "dest"],
+    ]
+    assert sleeps == [writers.AWS_CLI_RETRY_DELAY_SECONDS]

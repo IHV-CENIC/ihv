@@ -1,4 +1,4 @@
-"""Grouping and routing helpers for unsorted intake set planning."""
+"""Grouping and metadata assembly helpers for unsorted intake set planning."""
 
 from __future__ import annotations
 
@@ -15,11 +15,11 @@ from map.ingestion.spatial_assignment import (
     assign_points_to_block,
     candidate_block_id_for_assignment,
 )
+from map.ingestion.spatial_capture_context import SpatialCaptureContext
 from map.ingestion.spatial_kml import BlockPolygons
 from map.ingestion.spatial_geometry import build_capture_geometry
 from map.ingestion.split_candidates import build_split_candidate
 from map.ingestion.s3_inventory import is_ignored_object_name
-from map.ingestion.summary_helpers import sorted_string_counts
 from map.ingestion.gps_metadata_summary import (
     embedded_gps_points,
     sidecar_gps_points,
@@ -40,16 +40,14 @@ from map.ingestion.unsorted_intake_paths import (
     group_path as _group_path,
     set_id_for_path,
     set_name_from_path,
-    sorting_destination_prefix,
     source_from_path,
 )
+from map.ingestion.unsorted_sorting_candidate import build_sorting_candidate
 
 __all__ = [
     "SetRecordOptions",
     "build_set_records",
-    "build_sorting_candidate",
     "is_intake_object",
-    "summarize_intake_sets",
 ]
 
 
@@ -170,17 +168,23 @@ def _set_record(
     set_name = set_name_from_path(relative_set_path)
     capture = capture_date_for_set(files, relative_set_path, members)
     classification = classify_unsorted_files(source, files)
+    capture_context = SpatialCaptureContext.from_classification(
+        source=source,
+        classification=classification,
+    )
     embedded_points = embedded_gps_points(files)
     spatial_assignment = _spatial_assignment(
         sidecar_points,
         embedded_points,
         options.block_polygons,
         options.boundary_source,
+        capture_context=capture_context,
     )
     split_candidate = build_split_candidate(
         files,
         block_polygons=options.block_polygons,
         spatial_assignment=spatial_assignment,
+        capture_context=capture_context,
     )
     capture_geometry = build_capture_geometry(sidecar_points, embedded_points)
     candidate_block_id = candidate_block_id_for_assignment(spatial_assignment)
@@ -231,55 +235,13 @@ def _group_objects(
     return group_items_by_key(objects, lambda item: _group_path(item.relative_path))
 
 
-def build_sorting_candidate(
-    bucket: str,
-    sorted_prefix: str,
-    *,
-    block_id: str | None,
-    capture_date: str | None,
-    source: str,
-    set_name: str,
-    classification: Mapping[str, Any],
-    spatial_assignment: Mapping[str, Any] | None = None,
-) -> dict[str, Any]:
-    """Build the proposed sorted destination and review reasons for a set."""
-    reasons = list(classification.get("reasons") or [])
-    if block_id is None:
-        if spatial_assignment:
-            reasons.extend(str(reason) for reason in spatial_assignment.get("reasons") or [])
-        if not spatial_assignment or not spatial_assignment.get("reasons"):
-            reasons.append("block assignment requires GPS/GIS classification")
-    if capture_date is None:
-        reasons.append("capture date requires metadata extraction or review")
-    status = (
-        "needs_review"
-        if reasons or classification.get("confidence") == "needs_review"
-        else "ready"
-    )
-    destination_prefix = sorting_destination_prefix(
-        sorted_prefix,
-        block_id=block_id,
-        capture_date=capture_date,
-        source=source,
-        set_name=set_name,
-    )
-    return {
-        "status": status,
-        "destination_prefix": destination_prefix,
-        "destination_uri": f"s3://{bucket}/{destination_prefix}",
-        "block_id": block_id,
-        "capture_date": capture_date,
-        "source": source,
-        "set_name": set_name,
-        "reasons": reasons,
-    }
-
-
 def _spatial_assignment(
     sidecar_points: Sequence[tuple[float, float]],
     embedded_points: Sequence[tuple[float, float]],
     block_polygons: BlockPolygons | None,
     boundary_source: str | None,
+    *,
+    capture_context: SpatialCaptureContext,
 ) -> dict[str, object] | None:
     """Assign parsed GPS sidecar points to blocks when boundaries are available."""
 
@@ -289,25 +251,8 @@ def _spatial_assignment(
         [*sidecar_points, *embedded_points],
         block_polygons,
         boundary_source=boundary_source,
+        capture_context=capture_context,
     )
-
-
-def summarize_intake_sets(
-    objects: list[SortedMediaObject],
-    sets: Sequence[Mapping[str, Any]],
-) -> dict[str, Any]:
-    """Build top-level counts for the unsorted intake report."""
-    return {
-        "object_count": len(objects),
-        "total_size": sum(item.size for item in objects),
-        "set_count": len(sets),
-        "by_sorting_status": sorted_string_counts(
-            item["sorting_candidate"]["status"] for item in sets
-        ),
-        "by_asset_class": sorted_string_counts(
-            item["classification"]["asset_class"] for item in sets
-        ),
-    }
 
 
 def is_intake_object(payload: Mapping[str, Any]) -> bool:

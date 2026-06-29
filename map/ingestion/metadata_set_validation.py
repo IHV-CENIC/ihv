@@ -7,7 +7,7 @@ from typing import Any, Mapping, Sequence
 from map.ingestion.classifier import classify_sorted_media_set
 from map.ingestion.grouping_helpers import group_items_by_key, latest_timestamp
 from map.ingestion.s3_scanner import SortedMediaSet
-from map.ingestion.spatial_best_fit import is_route_boundary
+from map.ingestion.spatial_route_boundaries import is_route_boundary
 from map.ingestion.summary_helpers import sorted_string_counts
 from map.ingestion.value_helpers import optional_stripped_text
 

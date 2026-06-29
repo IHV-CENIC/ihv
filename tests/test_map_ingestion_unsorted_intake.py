@@ -16,8 +16,8 @@ from map.ingestion.unsorted_intake import (
     discover_unsorted_media_intake_sets,
 )
 from map.ingestion.unsorted_intake_metadata import classification, file_role, media_kind
+from map.ingestion.unsorted_intake_inventory import set_listing_prefix
 from map.ingestion.unsorted_intake_paths import group_path
-from map.ingestion.unsorted_intake_sets import build_sorting_candidate
 from map.ingestion.unsorted_set_report_cache import (
     UNSORTED_SET_REPORT_CACHE_SCHEMA_VERSION,
     unsorted_set_report_cache_path,
@@ -71,6 +71,25 @@ def test_group_path_collapses_mini_files_by_dji_capture_token() -> None:
     assert (
         group_path("Mini/2025-12-15/DCIM/DJI_001/DJI_20251214155315_0002_D.JPG")
         == expected
+    )
+
+
+def test_set_listing_prefix_lists_m3m_flight_folder_directly() -> None:
+    """M3M flight folders are real prefixes; Mini/I360 capture groups are virtual."""
+
+    root = "IHV_UPLOAD/_unsorted"
+
+    assert (
+        set_listing_prefix(root, "M3M/DJI_202606011327_002")
+        == "IHV_UPLOAD/_unsorted/M3M/DJI_202606011327_002/"
+    )
+    assert (
+        set_listing_prefix(root, "Mini/2025-12-15/DCIM/DJI_001/DJI_20251214155315_0002")
+        == "IHV_UPLOAD/_unsorted/Mini/2025-12-15/DCIM/DJI_001"
+    )
+    assert (
+        set_listing_prefix(root, "I360/DCIM/Camera01/20260107_120100_022")
+        == "IHV_UPLOAD/_unsorted/I360/DCIM/Camera01"
     )
 
 
@@ -187,7 +206,7 @@ def test_unsorted_set_report_cache_schema_tracks_altitude_summary_fix(
 ) -> None:
     """Extractor/runtime fixes should invalidate cached per-set report payloads."""
 
-    assert UNSORTED_SET_REPORT_CACHE_SCHEMA_VERSION == 7
+    assert UNSORTED_SET_REPORT_CACHE_SCHEMA_VERSION == 8
     cache_path = unsorted_set_report_cache_path(
         UnsortedIntakeOptions(set_report_cache_root=str(tmp_path)),
         "Mini/2025-12-15/DCIM/DJI_001",
@@ -297,40 +316,6 @@ def test_unsorted_metadata_classification_preserves_rgb_source_confidence_policy
     assert result["asset_class"] == expected_asset_class
     assert result["confidence"] == expected_confidence
     assert result["reasons"] == expected_reasons
-
-
-def test_build_sorting_candidate_uses_review_segments_when_block_or_date_missing() -> None:
-    """Use review path segments and explicit reasons when routing metadata is incomplete."""
-
-    candidate = build_sorting_candidate(
-        "ihv-cenic",
-        "IHV_UPLOAD/_sorted_data/BLOCKS",
-        block_id=None,
-        capture_date=None,
-        source="m3m",
-        set_name="DJI_202603251450_001",
-        classification={"confidence": "needs_review", "reasons": ["classification pending"]},
-    )
-
-    assert candidate == {
-        "status": "needs_review",
-        "destination_prefix": (
-            "IHV_UPLOAD/_sorted_data/BLOCKS/_review/_unknown_date/m3m/DJI_202603251450_001/"
-        ),
-        "destination_uri": (
-            "s3://ihv-cenic/IHV_UPLOAD/_sorted_data/BLOCKS/_review/_unknown_date/"
-            "m3m/DJI_202603251450_001/"
-        ),
-        "block_id": None,
-        "capture_date": None,
-        "source": "m3m",
-        "set_name": "DJI_202603251450_001",
-        "reasons": [
-            "classification pending",
-            "block assignment requires GPS/GIS classification",
-            "capture date requires metadata extraction or review",
-        ],
-    }
 
 
 def test_cli_unsorted_intake_writes_output(
