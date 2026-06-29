@@ -181,12 +181,16 @@ def _execute_copy_operation_python_s3(
         raise FileNotFoundError(
             f"source object is missing and destination is not verified: {source_key}"
         )
-    client.copy_object(
+    client.copy(
+        CopySource={"Bucket": bucket, "Key": source_key},
         Bucket=bucket,
         Key=destination_key,
-        CopySource={"Bucket": bucket, "Key": source_key},
-        TaggingDirective="REPLACE",
-        Tagging=urlencode({str(key): str(value) for key, value in copy_tags.items()}),
+        ExtraArgs={
+            "TaggingDirective": "REPLACE",
+            "Tagging": urlencode(
+                {str(key): str(value) for key, value in copy_tags.items()}
+            ),
+        },
     )
     destination_payload = client.head_object(Bucket=bucket, Key=destination_key)
     if not destination_matches_source(

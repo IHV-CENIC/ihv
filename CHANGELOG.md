@@ -2,6 +2,9 @@
 
 ## 2026-06-29
 
+- Limited the Dagster run-pod health CronJob to non-terminal pod phases before downloading pod
+  JSON, avoiding alerts caused by large retained completed-pod history.
+
 - Moved shared extractor requirement summaries into `map.ingestion.extractor_outputs`, removing
   sorted metadata's dependency on unsorted intake for required-tool/package bookkeeping.
 

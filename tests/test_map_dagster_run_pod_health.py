@@ -96,6 +96,10 @@ def test_dagster_run_pod_health_passes_for_running_and_young_pending_pods(
 
     assert proc.returncode == 0, proc.stderr
     assert "Checked 2 Dagster run pod(s)" in proc.stdout
+    assert (
+        "--field-selector status.phase!=Succeeded,status.phase!=Failed"
+        in (tmp_path / "kubectl.log").read_text(encoding="utf-8")
+    )
 
 
 def test_dagster_run_pod_health_fails_for_image_pull_and_old_pending(
@@ -195,6 +199,9 @@ def test_dagster_manifest_wires_run_pod_health_cronjob_and_launcher_limits() -> 
         "/map-health/check_dagster_run_pods.sh",
     ]
     assert env["MAP_DAGSTER_RUN_POD_SELECTOR"]["value"] == "app=map-dagster-run"
+    assert env["MAP_DAGSTER_RUN_POD_FIELD_SELECTOR"]["value"] == (
+        "status.phase!=Succeeded,status.phase!=Failed"
+    )
     assert env["MAP_DAGSTER_RUN_POD_MAX_PENDING_SECONDS"]["value"] == "900"
     assert env["RESOURCE_TYPE"]["value"] == "pod"
     assert volume_names["failure-logging-scripts"]["configMap"]["name"] == (

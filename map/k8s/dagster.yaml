@@ -261,6 +261,8 @@ spec:
                   value: "1"
                 - name: MAP_DAGSTER_RUN_POD_SELECTOR
                   value: app=map-dagster-run
+                - name: MAP_DAGSTER_RUN_POD_FIELD_SELECTOR
+                  value: status.phase!=Succeeded,status.phase!=Failed
                 - name: MAP_DAGSTER_RUN_POD_MAX_PENDING_SECONDS
                   value: "900"
                 - name: POD_NAME

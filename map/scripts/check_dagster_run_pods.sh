@@ -8,6 +8,7 @@ set -euo pipefail
 
 namespace="${POD_NAMESPACE:-${K8S_NAMESPACE:-ihv-cenic}}"
 selector="${MAP_DAGSTER_RUN_POD_SELECTOR:-app=map-dagster-run}"
+field_selector="${MAP_DAGSTER_RUN_POD_FIELD_SELECTOR:-status.phase!=Succeeded,status.phase!=Failed}"
 max_pending_seconds="${MAP_DAGSTER_RUN_POD_MAX_PENDING_SECONDS:-900}"
 now_epoch="${MAP_DAGSTER_RUN_POD_HEALTH_NOW_EPOCH:-}"
 python_bin="${PYTHON:-python3}"
@@ -15,7 +16,12 @@ python_bin="${PYTHON:-python3}"
 tmp_json="$(mktemp "${TMPDIR:-/tmp}/dagster-run-pods.XXXXXX.json")"
 trap 'rm -f "${tmp_json}"' EXIT
 
-kubectl -n "${namespace}" get pods -l "${selector}" -o json >"${tmp_json}"
+kubectl_args=(-n "${namespace}" get pods -l "${selector}" -o json)
+if [[ -n "${field_selector}" ]]; then
+    kubectl_args+=(--field-selector "${field_selector}")
+fi
+
+kubectl "${kubectl_args[@]}" >"${tmp_json}"
 
 "${python_bin}" - "${tmp_json}" "${max_pending_seconds}" "${now_epoch}" <<'PY'
 from __future__ import annotations

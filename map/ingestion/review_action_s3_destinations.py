@@ -52,6 +52,8 @@ def destination_matches_source(
         return False
     source_etag = str(source_payload.get("ETag") or "").strip('"')
     destination_etag = str(destination_payload.get("ETag") or "").strip('"')
+    if _is_multipart_etag(expected_etag or source_etag):
+        return True
     if expected_etag and destination_etag and destination_etag != expected_etag:
         return False
     if source_etag and destination_etag and source_etag != destination_etag:
@@ -119,6 +121,8 @@ def _destination_matches_expected(
             return False
     if expected_etag:
         destination_etag = str(destination_payload.get("ETag") or "").strip('"')
+        if _is_multipart_etag(expected_etag) and expected_size is not None:
+            return True
         if destination_etag != expected_etag:
             return False
     return bool(expected_etag or expected_size is not None)
@@ -134,6 +138,13 @@ def _destination_size_matches(
     if expected_size is None:
         return False
     return int(destination_payload.get("ContentLength") or -1) == expected_size
+
+
+def _is_multipart_etag(value: str) -> bool:
+    """Return whether an ETag has S3 multipart form with a part-count suffix."""
+
+    head, separator, tail = value.strip('"').rpartition("-")
+    return bool(head and separator and tail.isdigit())
 
 
 __all__ = [

@@ -43,6 +43,28 @@ def test_existing_destination_copy_state_uses_source_metadata_when_present() -> 
     ) == {"destination_state": "already_copied", "source_present": True}
 
 
+def test_destination_matches_multipart_copy_by_size() -> None:
+    """Managed multipart copies can have a different destination ETag."""
+
+    assert destination_matches_source(
+        {"ContentLength": 100, "ETag": '"etag-source-10"'},
+        {"ContentLength": 100, "ETag": '"different-copy-etag-4"'},
+        expected_etag="etag-source-10",
+    )
+
+
+def test_existing_destination_copy_state_accepts_multipart_after_source_move() -> None:
+    """A moved multipart source can be verified by recorded size when ETags differ."""
+
+    assert existing_destination_copy_state(
+        None,
+        {"ContentLength": 100, "ETag": '"different-copy-etag-4"'},
+        expected_etag="etag-source-10",
+        expected_size=100,
+        allow_size_only_destination=False,
+    ) == {"destination_state": "already_copied", "source_present": False}
+
+
 def test_existing_destination_copy_state_allows_duplicate_size_match() -> None:
     """Duplicate-source moves may clear a source when the destination has the expected size."""
 

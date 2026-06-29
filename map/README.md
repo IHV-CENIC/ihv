@@ -884,7 +884,9 @@ startup. The `map-dagster-run-pod-health` CronJob checks those `app=map-dagster-
 10 minutes for image-pull, invalid-image, container-create, crash-loop, unknown, and old
 pending states. When it finds a stuck pod, it exits nonzero through the shared failure-logging
 wrapper, which persists S3 diagnostics and sends the optional SMTP alert from
-`jhub-hub-restart-email`.
+`jhub-hub-restart-email`. The probe excludes terminal `Succeeded` and `Failed` pod phases
+before downloading pod JSON so retained Dagster history does not turn the health check into a
+large completed-pod scan.
 
 The sorted metadata report job also uses Dagster's Kubernetes step executor. The discover and
 merge steps run as normal step pods, while each dynamic `sorted_metadata_extract_set[...]` step

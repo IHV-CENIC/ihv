@@ -4,6 +4,9 @@ from __future__ import annotations
 
 import subprocess
 
+from botocore.exceptions import ClientError
+
+import map.ingestion.review_action_s3_execution as s3_execution
 from map.ingestion.review_action_s3 import run_copy_tagging_request, run_rollback_request
 
 
@@ -104,6 +107,49 @@ def test_copy_tagging_execution_uses_s3_preflights(monkeypatch) -> None:
     assert any("copy-object" in call for call in calls)
     assert any("delete-object" in call and source_key in call for call in calls)
     assert result["operations"][0]["status"] == "moved"
+
+
+def test_python_copy_tagging_uses_managed_copy(monkeypatch) -> None:
+    """The boto3 runtime should use managed copy so large objects can multipart-copy."""
+
+    monkeypatch.delenv("MAP_REVIEW_ACTION_S3_RUNTIME", raising=False)
+    source_key = "IHV_UPLOAD/_unsorted/I360/VID_20251217_132916_00_019.insv"
+    destination_key = (
+        "IHV_UPLOAD/_sorted_data/BLOCKS/H4/2025-12-17/i360/"
+        "20251217_132916_019/VID_20251217_132916_00_019.insv"
+    )
+    client = _FakeManagedCopyClient(source_key, source_etag="etag-jpg-10")
+    monkeypatch.setattr(
+        s3_execution,
+        "python_s3_client",
+        lambda endpoint_url: client,
+    )
+
+    result = run_copy_tagging_request(
+        _single_operation_approval(
+            source_key,
+            destination_key,
+            size=20,
+            source_etag="etag-jpg-10",
+        ),
+        trigger_copy_tagging=True,
+        execute_copy_tagging=True,
+    )
+
+    assert result["summary"]["moved_operation_count"] == 1
+    assert client.copy_calls == [
+        {
+            "CopySource": {"Bucket": "ihv-cenic", "Key": source_key},
+            "Bucket": "ihv-cenic",
+            "Key": destination_key,
+            "ExtraArgs": {
+                "TaggingDirective": "REPLACE",
+                "Tagging": "ihv%3Asorting-status=approved",
+            },
+        }
+    ]
+    assert client.copy_object_calls == 0
+    assert client.deleted_sources == [source_key]
 
 
 def test_copy_tagging_execution_treats_matching_destination_as_move_ready() -> None:
@@ -375,3 +421,52 @@ def test_rollback_execution_verifies_source_and_deletes_destination() -> None:
 
     assert result["summary"]["executed_operation_count"] == 1
     assert any("delete-object" in call for call in calls)
+
+
+class _FakeManagedCopyClient:
+    """Small boto3-like S3 client for managed-copy execution tests."""
+
+    def __init__(self, source_key: str, *, source_etag: str = "etag-jpg") -> None:
+        self.objects = {
+            source_key: {
+                "ETag": f'"{source_etag}"',
+                "ContentLength": 20,
+            }
+        }
+        self.copy_calls: list[dict[str, object]] = []
+        self.copy_object_calls = 0
+        self.deleted_sources: list[str] = []
+
+    def head_object(self, *, Bucket: str, Key: str) -> dict[str, object]:
+        if Key not in self.objects:
+            raise ClientError({"Error": {"Code": "404"}}, "HeadObject")
+        return dict(self.objects[Key])
+
+    def copy(
+        self,
+        *,
+        CopySource: dict[str, str],
+        Bucket: str,
+        Key: str,
+        ExtraArgs: dict[str, str],
+    ) -> None:
+        self.copy_calls.append(
+            {
+                "CopySource": dict(CopySource),
+                "Bucket": Bucket,
+                "Key": Key,
+                "ExtraArgs": dict(ExtraArgs),
+            }
+        )
+        self.objects[Key] = {
+            **self.objects[CopySource["Key"]],
+            "ETag": '"managed-copy-etag-4"',
+        }
+
+    def copy_object(self, **_kwargs: object) -> None:
+        self.copy_object_calls += 1
+        raise AssertionError("copy_object should not be used by the boto3 runtime")
+
+    def delete_object(self, *, Bucket: str, Key: str) -> None:
+        self.deleted_sources.append(Key)
+        self.objects.pop(Key, None)
