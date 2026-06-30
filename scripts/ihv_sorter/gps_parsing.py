@@ -1,11 +1,11 @@
-"""GPS file format parsing and point-sequence sampling helpers.
+"""GPS sidecar parsing and point-sequence sampling helpers.
 
 This module handles raw GPS data extraction from common sidecar file formats (GPX, CSV, SRT)
 plus mathematical helpers for sampling and aligning point sequences.
 
 Spatial and block-polygon concerns live in ``kml_blocks``.
-Sidecar file discovery lives in ``gps_sidecar`` and ExifTool extraction lives in
-``gps_exiftool``.
+Sidecar file discovery lives in ``gps_sidecar``. ExifTool process execution lives in
+``gps_exiftool`` and ExifTool text parsing lives in ``gps_exiftool_parsing``.
 """
 
 from __future__ import annotations
@@ -14,6 +14,7 @@ import csv
 import io
 import re
 import xml.etree.ElementTree as ET
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
@@ -107,6 +108,31 @@ def parse_labeled_or_pair_points(
     return points
 
 
+def sample_gps_points(
+    points: Sequence[tuple[float, float]],
+    max_points: int,
+) -> list[tuple[float, float]]:
+    """Return an evenly spaced point sample while preserving sequence endpoints.
+
+    Args:
+        points: Input ``(lon, lat)`` point sequence.
+        max_points: Maximum points to return, or zero for no point-count cap.
+
+    Returns:
+        A list containing all input points when under the cap, otherwise an endpoint-preserving
+        evenly spaced sample.
+    """
+    if max_points <= 0 or len(points) <= max_points:
+        return list(points)
+    return [points[index] for index in evenly_spaced_indices(len(points), max_points)]
+
+
+def _is_zero_zero_point(point: tuple[float, float]) -> bool:
+    """Return whether ``point`` is the ExifTool placeholder coordinate."""
+    lon, lat = point
+    return abs(lon) < 1e-9 and abs(lat) < 1e-9
+
+
 def _label_pattern(labels: tuple[str, ...]) -> re.Pattern[str]:
     """Compile a case-insensitive coordinate label matcher for the given names."""
     escaped = "|".join(re.escape(label) for label in labels)
@@ -141,6 +167,19 @@ def coerce_gps_point(lon: Any, lat: Any) -> tuple[float, float] | None:
     if abs(lon_value) > 180 or abs(lat_value) > 90:
         return None
     return (lon_value, lat_value)
+
+
+def coerce_nonzero_gps_point(lon: Any, lat: Any) -> tuple[float, float] | None:
+    """Return a valid non-placeholder ``(lon, lat)`` tuple.
+
+    ExifTool often emits ``0,0`` for missing embedded GPS metadata. This helper keeps the
+    ordinary coordinate range checks from :func:`coerce_gps_point` and rejects that placeholder
+    so compact and CSV-style ExifTool parsers share the same validity rules.
+    """
+    point = coerce_gps_point(lon, lat)
+    if point is None or _is_zero_zero_point(point):
+        return None
+    return point
 
 
 def _coerce_float(value: Any) -> float | None:
@@ -313,6 +352,7 @@ def aligned_point_indices(point_count: int, file_count: int) -> list[int]:
 __all__ = [
     "aligned_point_indices",
     "coerce_gps_point",
+    "coerce_nonzero_gps_point",
     "evenly_spaced_indices",
     "parse_csv_points",
     "parse_csv_points_text",
@@ -321,5 +361,6 @@ __all__ = [
     "parse_labeled_or_pair_points",
     "parse_points_file",
     "parse_srt_points",
+    "sample_gps_points",
     "sample_points_at_percent_intervals",
 ]

@@ -75,6 +75,56 @@
 - [x] Write live catalog and spatial records to pgSTAC and PostGIS instead of only local JSON
       STAC artifacts.
 
+- [x] Split shared ExifTool GPS text parsing into the sorter GPS parser owner so map ingestion
+      and standalone sorter sampling cannot drift.
+  - June 29, 2026: moved compact ExifTool lat/lon parsing, expanded Insta360 telemetry
+    parsing, and endpoint-preserving GPS point sampling behind a shared sorter parser owner;
+    `scripts.ihv_sorter.gps_exiftool` and `map.ingestion.embedded_gps_exiftool` now reuse the
+    same parser behavior while keeping their existing public function names.
+
+- [x] Reuse the shared GPS point sampler for sidecar metadata serialization so embedded and
+      sidecar GPS caps stay aligned.
+  - June 29, 2026: removed the sidecar GPS metadata owner's local point sampler and routed
+    serialized sidecar point caps through `scripts.ihv_sorter.gps_parsing.sample_gps_points`,
+    with focused coverage proving capped sidecar metadata keeps the first and last points.
+
+- [x] Reuse shared non-zero GPS coordinate coercion for ExifTool metadata CSV rows.
+  - June 29, 2026: added `coerce_nonzero_gps_point` to
+    `scripts.ihv_sorter.gps_parsing` and reused it from
+    `map.ingestion.embedded_gps_exiftool`, so compact ExifTool output and metadata CSV rows
+    reject out-of-range coordinates and `0,0` placeholders through the same helper.
+
+- [x] Split ExifTool GPS text parsing into a dedicated sorter parser module so sidecar
+      parsing stays focused.
+  - June 29, 2026: moved compact ExifTool lat/lon parsing and expanded Insta360 telemetry
+    parsing into `scripts.ihv_sorter.gps_exiftool_parsing`, leaving
+    `scripts.ihv_sorter.gps_parsing` focused on sidecar parsing plus generic point sampling and
+    coordinate coercion.
+
+- [x] Centralize post-processor report payload updates so map ingestion stages share one
+      cloning helper.
+  - June 29, 2026: added `map.ingestion.report_update_helpers.updated_report_payload` and
+    reused it from spatial classification, asset organization, and derivative planning so those
+    stages share one top-level report clone/summary/section update path.
+
+- [x] Centralize review-queue report refreshes for map-ingestion post-processors.
+  - June 29, 2026: added
+    `map.ingestion.report_update_helpers.updated_review_queue_report_payload` and reused it
+    from spatial classification and asset organization so replacement sets, review queue rows,
+    review summaries, and sorting-status counts are refreshed through one helper.
+
+- [x] Move Python S3 review-action copy/delete execution into the Python S3 runtime owner.
+  - June 29, 2026: moved the boto3 copy/tagging and source-delete implementations into
+    `map.ingestion.review_action_python_s3`, leaving
+    `map.ingestion.review_action_s3_execution` focused on runtime dispatch, rollback, and AWS
+    CLI execution helpers.
+
+- [x] Move AWS CLI review-action execution into the CLI S3 runtime owner.
+  - June 29, 2026: moved AWS CLI copy, delete, and rollback command construction into
+    `map.ingestion.review_action_cli_s3`, leaving
+    `map.ingestion.review_action_s3_execution` as the public Python-vs-CLI runtime
+    dispatcher.
+
 ## Phase 0: Define Data Contracts
 
 - [x] Review the schemas against current captured data and adjust for known edge cases.

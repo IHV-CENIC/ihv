@@ -7,6 +7,9 @@ from pathlib import Path
 
 import pytest
 from ihv_sorter import gps_exiftool
+from ihv_sorter.gps_exiftool_parsing import (
+    parse_exiftool_latlon_lines as shared_parse_exiftool_latlon_lines,
+)
 from ihv_sorter.scan_discovery_sources import VIDEO_EXTS as SORTER_VIDEO_EXTS
 
 
@@ -125,6 +128,29 @@ def test_parse_exiftool_latlon_lines_downsamples_full_stream() -> None:
     )
 
     assert points == [(-122.4001, 38.5001), (-122.4004, 38.5004)]
+
+
+def test_sorter_exiftool_module_reexports_shared_latlon_parser() -> None:
+    """Keep the sorter ExifTool module as a stable facade for shared GPS parsing."""
+
+    output = "\n".join(
+        [
+            "38.5001,-122.4001",
+            "38.5002,-122.4002",
+            "38.5003,-122.4003",
+            "38.5004,-122.4004",
+        ]
+    )
+
+    assert gps_exiftool.parse_exiftool_latlon_lines(
+        output,
+        sample_every=1,
+        max_points=2,
+    ) == shared_parse_exiftool_latlon_lines(
+        output,
+        sample_every=1,
+        max_points=2,
+    )
 
 
 def test_parse_insta360_embedded_gps_text_downsamples_full_stream() -> None:

@@ -16,6 +16,7 @@ from typing import Any
 
 from map.ingestion.derived_product_links import vegetation_index_product_links
 from map.ingestion.prefixes import append_prefix_tail
+from map.ingestion.report_update_helpers import updated_report_payload
 from map.ingestion.report_sets import report_set_id, report_source_bucket
 from map.ingestion.s3_paths import s3_uri
 from map.ingestion.sorting_candidates import (
@@ -95,13 +96,12 @@ def plan_derivatives_for_report(report: Mapping[str, Any]) -> dict[str, Any]:
         jobs.extend(set_jobs)
         events.append(event)
 
-    updated = copy.deepcopy(dict(report))
-    summary = dict(updated.get("summary") or {})
-    summary["derivative_generation"] = _derivative_summary(events, jobs)
-    updated["summary"] = summary
-    updated["derivative_jobs"] = jobs
-    updated["sets"] = sets
-    return updated
+    return updated_report_payload(
+        report,
+        sets=sets,
+        summary_updates={"derivative_generation": _derivative_summary(events, jobs)},
+        extra_sections={"derivative_jobs": jobs},
+    )
 
 
 def build_derivative_generation_report(report_path: str | Path) -> dict[str, Any]:

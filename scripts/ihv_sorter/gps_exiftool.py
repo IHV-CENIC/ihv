@@ -8,27 +8,21 @@ from __future__ import annotations
 
 import contextlib
 import os
-import re
 import shutil
 import subprocess
 import tempfile
-from collections.abc import Iterator, Sequence
+from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
 from ihv.subprocess_helpers import run_text_command
+from ihv_sorter.gps_exiftool_parsing import (
+    parse_exiftool_latlon_lines,
+    parse_insta360_embedded_gps_text,
+)
 from ihv_sorter.scan_discovery_sources import VIDEO_EXTS
 
 EXPANDED_VIDEO_GPS_EXTS = {".insv"}
-DMS_COORD_RE = re.compile(
-    r"""
-    (?P<deg>\d+(?:\.\d+)?)\s*deg\s+
-    (?P<min>\d+(?:\.\d+)?)'\s+
-    (?P<sec>\d+(?:\.\d+)?)"?\s*
-    (?P<hemisphere>[NSEW])
-    """,
-    re.IGNORECASE | re.VERBOSE,
-)
 
 _NETWORK_FSTYPES = frozenset({"ceph", "cephfs", "fuse.ceph", "fuse.cephfs", "nfs", "nfs4"})
 
@@ -136,111 +130,6 @@ def exiftool_points(
             max_points=max_points,
         )
         return expanded_points if len(expanded_points) > len(points) else points
-
-
-def parse_exiftool_latlon_lines(
-    text: str,
-    *,
-    sample_every: int,
-    max_points: int,
-) -> list[tuple[float, float]]:
-    """Parse compact ``lat,lon`` ExifTool output into GPS points."""
-    points: list[tuple[float, float]] = []
-    record_index = 0
-    for raw in text.splitlines():
-        line = raw.strip()
-        if not line or "," not in line:
-            continue
-
-        latlon = line.split(",", 1)
-        try:
-            lat = float(latlon[0].strip())
-            lon = float(latlon[1].strip())
-        except ValueError:
-            continue
-        if abs(lat) > 90 or abs(lon) > 180:
-            continue
-        if abs(lat) < 1e-9 and abs(lon) < 1e-9:
-            continue
-
-        if sample_every <= 1 or record_index % sample_every == 0:
-            points.append((lon, lat))
-        record_index += 1
-
-    return _sample_gps_points(points, max_points)
-
-
-def parse_insta360_embedded_gps_text(
-    text: str,
-    *,
-    sample_every: int,
-    max_points: int,
-) -> list[tuple[float, float]]:
-    """Parse expanded ExifTool Insta360 GPS telemetry blocks."""
-    points: list[tuple[float, float]] = []
-    pending_lat: float | None = None
-    pending_lon: float | None = None
-    record_index = 0
-    for raw in text.splitlines():
-        key, separator, value = raw.partition(":")
-        if not separator:
-            continue
-        normalized_key = key.strip().lower()
-        coordinate = _parse_exiftool_coordinate(value.strip())
-        if normalized_key == "gps latitude":
-            pending_lat = coordinate
-        elif normalized_key == "gps longitude":
-            pending_lon = coordinate
-        else:
-            continue
-        if pending_lat is None or pending_lon is None:
-            continue
-        if not (abs(pending_lat) < 1e-9 and abs(pending_lon) < 1e-9):
-            if sample_every <= 1 or record_index % sample_every == 0:
-                points.append((pending_lon, pending_lat))
-            record_index += 1
-        pending_lat = None
-        pending_lon = None
-    return _sample_gps_points(points, max_points)
-
-
-def _sample_gps_points(
-    points: Sequence[tuple[float, float]],
-    max_points: int,
-) -> list[tuple[float, float]]:
-    """Return an evenly spaced point sample while preserving the endpoints."""
-    if max_points <= 0 or len(points) <= max_points:
-        return list(points)
-    if max_points == 1:
-        return [points[0]]
-    last_index = len(points) - 1
-    return [
-        points[round(index * last_index / (max_points - 1))]
-        for index in range(max_points)
-    ]
-
-
-def _parse_exiftool_coordinate(value: str) -> float | None:
-    """Parse decimal or DMS ExifTool coordinates with optional hemisphere."""
-    dms_match = DMS_COORD_RE.search(value)
-    if dms_match:
-        deg = float(dms_match.group("deg"))
-        minutes = float(dms_match.group("min"))
-        seconds = float(dms_match.group("sec"))
-        coordinate = deg + minutes / 60 + seconds / 3600
-        if dms_match.group("hemisphere").upper() in {"S", "W"}:
-            coordinate *= -1
-        return coordinate
-    parts = value.split()
-    if not parts:
-        return None
-    try:
-        coordinate = float(parts[0])
-    except ValueError:
-        return None
-    if len(parts) > 1 and parts[1].upper() in {"S", "W"}:
-        coordinate *= -1
-    return coordinate
 
 
 __all__ = [

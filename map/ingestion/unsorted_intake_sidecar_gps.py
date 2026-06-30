@@ -14,6 +14,7 @@ from scripts.ihv_sorter.gps_parsing import (
     parse_csv_points_text,
     parse_gpx_points_text,
     parse_labeled_or_pair_points,
+    sample_gps_points,
 )
 
 MRK_LAT_RE = re.compile(r"(-?\d+(?:\.\d+)?)\s*,\s*Lat\b", re.IGNORECASE)
@@ -107,7 +108,7 @@ def sidecar_gps_metadata(
     )
     if points:
         metadata["points"] = [
-            list(point) for point in _sample_gps_points(points, MAX_SERIALIZED_GPS_POINTS)
+            list(point) for point in sample_gps_points(points, MAX_SERIALIZED_GPS_POINTS)
         ]
     return metadata
 
@@ -256,19 +257,3 @@ def build_sidecar_gps_summary(
     if reason is not None:
         summary["reason"] = reason
     return summary
-
-
-def _sample_gps_points(
-    points: list[tuple[float, float]],
-    max_points: int,
-) -> list[tuple[float, float]]:
-    """Return a bounded, evenly spaced sample of parsed GPS points."""
-
-    if len(points) <= max_points:
-        return list(points)
-    if max_points <= 1:
-        return [points[0]]
-    last_index = len(points) - 1
-    return [
-        points[round(index * last_index / (max_points - 1))] for index in range(max_points)
-    ]

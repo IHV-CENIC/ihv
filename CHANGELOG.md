@@ -2,6 +2,33 @@
 
 ## 2026-06-29
 
+- Moved AWS CLI review-action copy/delete/rollback helpers into
+  `map.ingestion.review_action_cli_s3`, leaving `review_action_s3_execution` focused on
+  Python-vs-CLI dispatch while preserving its public functions.
+
+- Moved Python S3 review-action copy/delete execution into
+  `map.ingestion.review_action_python_s3`, leaving `review_action_s3_execution` focused on
+  runtime dispatch, rollback, and AWS CLI execution helpers.
+
+- Centralized review-queue report refreshes in `map.ingestion.report_update_helpers`, so
+  spatial classification and asset organization share one path for replacement set records,
+  review queue rows, and sorting-status summary counts.
+
+- Centralized post-processor report payload updates in
+  `map.ingestion.report_update_helpers`, so spatial classification, asset organization, and
+  derivative planning share the same clone/summary/section replacement helper.
+
+- Shared non-zero GPS coordinate coercion between compact ExifTool parsing and ExifTool
+  metadata CSV rows, so embedded GPS placeholder and range checks stay in one parser owner.
+
+- Reused the shared GPS point sampler for sidecar GPS metadata serialization, keeping sidecar
+  and embedded GPS point caps aligned around endpoint-preserving sampling.
+
+- Split shared ExifTool GPS text parsing into
+  `scripts.ihv_sorter.gps_exiftool_parsing`, leaving `scripts.ihv_sorter.gps_parsing`
+  focused on sidecar parsing and general point helpers while map ingestion and the standalone
+  sorter keep the same compact lat/lon and Insta360 expanded telemetry behavior.
+
 - Limited the Dagster run-pod health CronJob to non-terminal pod phases before downloading pod
   JSON, avoiding alerts caused by large retained completed-pod history.
 

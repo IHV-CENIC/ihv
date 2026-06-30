@@ -51,6 +51,30 @@ def test_sidecar_gps_metadata_loads_and_serializes_supported_sidecars() -> None:
     assert metadata["average_altitude_m"] == 32.5
 
 
+def test_sidecar_gps_metadata_samples_serialized_points_across_full_stream() -> None:
+    """Bounded sidecar point serialization should preserve the first and last points."""
+
+    text = "\n".join(
+        f"[latitude: {38 + index / 10000:.4f}] [longitude: {-122 - index / 10000:.4f}]"
+        for index in range(600)
+    )
+
+    metadata = sidecar_gps_metadata(
+        "ihv-cenic",
+        "IHV_UPLOAD/_unsorted/Mini/set/file.SRT",
+        ".srt",
+        None,
+        20000,
+        True,
+        lambda *_args: text,
+    )
+
+    assert metadata["point_count"] == 600
+    assert len(metadata["points"]) == 500
+    assert metadata["points"][0] == [-122.0, 38.0]
+    assert metadata["points"][-1] == [-122.0599, 38.0599]
+
+
 def test_sidecar_gps_metadata_skips_unparseable_sidecars_without_loading() -> None:
     """Known binary sidecars get a status record without reading object content."""
 

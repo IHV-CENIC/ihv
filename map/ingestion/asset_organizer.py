@@ -14,14 +14,13 @@ from pathlib import Path
 from typing import Any
 
 from map.ingestion.prefixes import DEFAULT_ROOT, sorted_set_prefix
+from map.ingestion.report_update_helpers import updated_review_queue_report_payload
 from map.ingestion.report_sets import report_set_id, report_set_name, report_source_bucket
 from map.ingestion.s3_paths import s3_uri
-from map.ingestion.review_queue import build_unsorted_review_queue, review_queue_summary
 from map.ingestion.sorting_candidates import (
     SORTING_CANDIDATE_NOT_READY_REASON,
     ready_sorting_candidate,
     sorting_candidate,
-    sorting_candidate_status,
 )
 from map.ingestion.summary_helpers import sorted_string_counts
 from map.ingestion.value_helpers import stripped_text
@@ -58,18 +57,11 @@ def organize_unsorted_report_assets(
         sets.append(organized)
         events.append(event)
 
-    review_queue = build_unsorted_review_queue(sets)
-    updated = copy.deepcopy(dict(report))
-    summary = dict(updated.get("summary") or {})
-    summary["by_sorting_status"] = sorted_string_counts(
-        sorting_candidate_status(item) for item in sets
+    return updated_review_queue_report_payload(
+        report,
+        sets=sets,
+        summary_updates={"asset_organization": _organization_summary(events, root)},
     )
-    summary["review_queue"] = review_queue_summary(review_queue)
-    summary["asset_organization"] = _organization_summary(events, root)
-    updated["summary"] = summary
-    updated["review_queue"] = review_queue
-    updated["sets"] = sets
-    return updated
 
 
 def build_asset_organization_report(

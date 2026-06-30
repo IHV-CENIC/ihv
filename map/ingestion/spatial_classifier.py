@@ -9,8 +9,8 @@ from pathlib import Path
 from typing import Any
 
 from map.ingestion.boundaries import DEFAULT_BOUNDARY_SOURCE
+from map.ingestion.report_update_helpers import updated_review_queue_report_payload
 from map.ingestion.report_sets import report_source_bucket
-from map.ingestion.review_queue import build_unsorted_review_queue, review_queue_summary
 from map.ingestion.spatial_assignment import (
     assign_points_to_block,
     candidate_block_id_for_assignment,
@@ -63,18 +63,13 @@ def classify_unsorted_report_spatially(
         sets.append(classified)
         events.append(event)
 
-    review_queue = build_unsorted_review_queue(sets)
-    updated = copy.deepcopy(dict(report))
-    summary = dict(updated.get("summary") or {})
-    summary["by_sorting_status"] = sorted_string_counts(
-        item["sorting_candidate"]["status"] for item in sets
+    return updated_review_queue_report_payload(
+        report,
+        sets=sets,
+        summary_updates={
+            "spatial_classification": _classification_summary(events, boundary_source)
+        },
     )
-    summary["review_queue"] = review_queue_summary(review_queue)
-    summary["spatial_classification"] = _classification_summary(events, boundary_source)
-    updated["summary"] = summary
-    updated["review_queue"] = review_queue
-    updated["sets"] = sets
-    return updated
 
 
 def build_spatial_classification_report(

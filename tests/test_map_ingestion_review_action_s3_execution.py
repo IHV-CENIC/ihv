@@ -6,7 +6,7 @@ import subprocess
 
 from botocore.exceptions import ClientError
 
-import map.ingestion.review_action_s3_execution as s3_execution
+import map.ingestion.review_action_python_s3 as python_s3
 from map.ingestion.review_action_s3 import run_copy_tagging_request, run_rollback_request
 
 
@@ -120,7 +120,7 @@ def test_python_copy_tagging_uses_managed_copy(monkeypatch) -> None:
     )
     client = _FakeManagedCopyClient(source_key, source_etag="etag-jpg-10")
     monkeypatch.setattr(
-        s3_execution,
+        python_s3,
         "python_s3_client",
         lambda endpoint_url: client,
     )

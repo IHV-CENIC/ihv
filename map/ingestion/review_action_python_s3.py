@@ -1,8 +1,9 @@
-"""Python S3 client helpers for guarded review-action execution.
+"""Python S3 runtime helpers for guarded review-action execution.
 
 This module owns the optional in-process S3 runtime used by review-action copy and delete
 operations. The caller still decides which objects are safe to copy or delete; these helpers
-only cache boto3/botocore clients and normalize source head-object checks.
+cache boto3/botocore clients, normalize head-object checks, and execute verified copy/delete
+side effects.
 """
 
 from __future__ import annotations
@@ -10,6 +11,12 @@ from __future__ import annotations
 import os
 import threading
 from typing import Mapping
+from urllib.parse import urlencode
+
+from map.ingestion.review_action_s3_destinations import (
+    destination_matches_source,
+    existing_destination_copy_state,
+)
 
 _THREAD_LOCAL = threading.local()
 _NOT_FOUND_ERROR_CODES = frozenset({"404", "NoSuchKey", "NotFound"})
@@ -100,6 +107,129 @@ def python_s3_head_source_or_none(
     return source_payload
 
 
+def execute_copy_operation_python_s3(
+    bucket: str,
+    source_key: str,
+    destination_key: str,
+    expected_etag: str,
+    expected_size: int | None,
+    copy_tags: Mapping[str, object],
+    endpoint_url: str | None,
+    *,
+    allow_size_only_destination: bool = False,
+) -> dict[str, object]:
+    """Execute one guarded copy/tagging operation through a Python S3 client.
+
+    Args:
+        bucket: S3 bucket containing both source and destination keys.
+        source_key: Existing unsorted source object key.
+        destination_key: Sorted destination object key.
+        expected_etag: ETag recorded in the approved operation.
+        expected_size: Size recorded in the approved operation, when present.
+        copy_tags: Tags to replace on the copied destination object.
+        endpoint_url: Optional S3-compatible endpoint URL.
+        allow_size_only_destination: Whether duplicate-source moves can reuse an existing
+            same-size destination when ETags differ.
+
+    Returns:
+        Copy execution state used by the review-action report builder.
+
+    Raises:
+        FileExistsError: If an existing destination does not match the approved source.
+        FileNotFoundError: If the source is absent and the destination is not verified.
+        RuntimeError: If S3 checks or copy verification fail.
+        ValueError: If the source ETag has drifted from the approval payload.
+    """
+
+    from botocore.exceptions import ClientError
+
+    client = python_s3_client(endpoint_url)
+    source_payload = python_s3_head_source_or_none(
+        client,
+        bucket,
+        source_key,
+        expected_etag,
+    )
+    try:
+        destination_payload = client.head_object(Bucket=bucket, Key=destination_key)
+    except ClientError as exc:
+        if client_error_code(exc) not in _NOT_FOUND_ERROR_CODES:
+            raise RuntimeError(
+                f"destination object check failed for {destination_key}: {exc}"
+            ) from exc
+    else:
+        destination_state = existing_destination_copy_state(
+            source_payload,
+            destination_payload,
+            expected_etag=expected_etag,
+            expected_size=expected_size,
+            allow_size_only_destination=allow_size_only_destination,
+        )
+        if destination_state is not None:
+            return destination_state
+        raise FileExistsError(destination_key)
+    if source_payload is None:
+        raise FileNotFoundError(
+            f"source object is missing and destination is not verified: {source_key}"
+        )
+    client.copy(
+        CopySource={"Bucket": bucket, "Key": source_key},
+        Bucket=bucket,
+        Key=destination_key,
+        ExtraArgs={
+            "TaggingDirective": "REPLACE",
+            "Tagging": urlencode(
+                {str(key): str(value) for key, value in copy_tags.items()}
+            ),
+        },
+    )
+    destination_payload = client.head_object(Bucket=bucket, Key=destination_key)
+    if not destination_matches_source(
+        source_payload,
+        destination_payload,
+        expected_etag=expected_etag,
+    ):
+        raise RuntimeError(f"destination copy mismatch for {destination_key}")
+    return {"destination_state": "copied", "source_present": True}
+
+
+def execute_source_delete_python_s3(
+    bucket: str,
+    source_key: str,
+    expected_etag: str,
+    endpoint_url: str | None,
+) -> str:
+    """Delete one source key through a Python S3 client after verifying its ETag.
+
+    Args:
+        bucket: S3 bucket containing the source object.
+        source_key: Source object key to delete.
+        expected_etag: ETag recorded in the approved operation.
+        endpoint_url: Optional S3-compatible endpoint URL.
+
+    Returns:
+        ``deleted`` when the source was removed, or ``already_absent`` for idempotent reruns.
+
+    Raises:
+        RuntimeError: If delete verification fails.
+        ValueError: If the source ETag has drifted from the approval payload.
+    """
+
+    client = python_s3_client(endpoint_url)
+    source_payload = python_s3_head_source_or_none(
+        client,
+        bucket,
+        source_key,
+        expected_etag,
+    )
+    if source_payload is None:
+        return "already_absent"
+    client.delete_object(Bucket=bucket, Key=source_key)
+    if python_s3_head_source_or_none(client, bucket, source_key, "") is not None:
+        raise RuntimeError(f"source delete verification failed for {source_key}")
+    return "deleted"
+
+
 def client_error_code(exc: Exception) -> str:
     """Return the botocore client error code if present.
 
@@ -116,6 +246,8 @@ def client_error_code(exc: Exception) -> str:
 
 __all__ = [
     "client_error_code",
+    "execute_copy_operation_python_s3",
+    "execute_source_delete_python_s3",
     "python_s3_client",
     "python_s3_head_source_or_none",
 ]

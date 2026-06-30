@@ -7,6 +7,9 @@ from map.ingestion.embedded_gps_exiftool import (
     parse_exiftool_gps_output,
     parse_insta360_embedded_gps_text,
 )
+from scripts.ihv_sorter.gps_exiftool_parsing import (
+    parse_exiftool_latlon_lines as shared_parse_exiftool_latlon_lines,
+)
 
 
 def test_parse_exiftool_gps_output_skips_invalid_and_samples_evenly() -> None:
@@ -28,6 +31,29 @@ def test_parse_exiftool_gps_output_skips_invalid_and_samples_evenly() -> None:
     )
 
     assert points == [(-122.4001, 38.5001), (-122.4003, 38.5003)]
+
+
+def test_parse_exiftool_gps_output_uses_shared_latlon_sampling() -> None:
+    """Map parser facade should match the shared sorter ExifTool parser owner."""
+
+    output = "\n".join(
+        [
+            "38.5001,-122.4001",
+            "38.5002,-122.4002",
+            "38.5003,-122.4003",
+            "38.5004,-122.4004",
+        ]
+    )
+
+    assert parse_exiftool_gps_output(
+        output,
+        sample_every=1,
+        max_points=2,
+    ) == shared_parse_exiftool_latlon_lines(
+        output,
+        sample_every=1,
+        max_points=2,
+    )
 
 
 def test_parse_insta360_embedded_gps_text_samples_full_stream_evenly() -> None:
@@ -91,4 +117,24 @@ def test_parse_exiftool_gps_metadata_csv_downsamples_points_evenly() -> None:
     assert metadata["video.mp4"] == {
         "altitudes": [91.2, 92.2, 93.2, 94.2],
         "points": [(-122.4001, 38.5001), (-122.4004, 38.5004)],
+    }
+
+
+def test_parse_exiftool_gps_metadata_csv_skips_invalid_coordinates() -> None:
+    """CSV metadata parsing should share ExifTool coordinate validity rules."""
+
+    metadata = parse_exiftool_gps_metadata_csv(
+        (
+            "SourceFile,GPSLatitude,GPSLongitude,GPSAltitude\n"
+            "video.mp4,0,0,91.2\n"
+            "video.mp4,95,-122.4002,92.2\n"
+            "video.mp4,38.5003,-122.4003,93.2\n"
+        ),
+        sample_every=1,
+        max_points=0,
+    )
+
+    assert metadata["video.mp4"] == {
+        "altitudes": [91.2, 92.2, 93.2],
+        "points": [(-122.4003, 38.5003)],
     }
