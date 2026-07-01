@@ -164,6 +164,126 @@ def build_assignment_evidence_line(set_record: dict[str, Any]) -> str | None:
     )
 
 
+def build_routing_detail_report_lines(set_record: dict[str, Any]) -> list[str]:
+    """Build routing, GPS-warning, assignment, and waypoint detail lines.
+
+    Args:
+        set_record: Structured set report payload.
+
+    Returns:
+        Plaintext lines that describe routing context before destination output.
+    """
+    lines: list[str] = []
+
+    routing_note = text_field(set_record, "routing_note")
+    if routing_note:
+        lines.append(f"Routing note: {routing_note}")
+
+    gps_warnings = set_record.get("gps_warnings")
+    if isinstance(gps_warnings, list):
+        for warning in gps_warnings:
+            warning_text = " ".join(str(warning).split())
+            if warning_text:
+                lines.append(f"GPS warning: {warning_text}")
+
+    assignment_evidence = build_assignment_evidence_line(set_record)
+    if assignment_evidence is not None:
+        lines.append(assignment_evidence)
+
+    nearest_unknown_line = build_nearest_unknown_block_report_line(set_record)
+    if nearest_unknown_line is not None:
+        lines.append(nearest_unknown_line)
+
+    waypoint_line = build_waypoint_1_report_line(set_record)
+    if waypoint_line is not None:
+        lines.append(waypoint_line)
+
+    return lines
+
+
+def build_nearest_unknown_block_report_line(set_record: dict[str, Any]) -> str | None:
+    """Build the nearest-block hint for unknown GPS assignments.
+
+    Args:
+        set_record: Structured set report payload.
+
+    Returns:
+        A nearest-block line, or ``None`` when no distance payload is present.
+    """
+    nearest_unknown_block = as_dict(set_record.get("nearest_unknown_block"))
+    nb_dist = nearest_unknown_block.get("dist_m")
+    if nb_dist is None:
+        return None
+
+    nb_block = text_field(nearest_unknown_block, "block", default="?")
+    return f"Nearest block for unknown GPS: {nb_block} (~{nb_dist} m)"
+
+
+def build_waypoint_1_report_line(set_record: dict[str, Any]) -> str | None:
+    """Build the waypoint-1 status line for M3M records.
+
+    Args:
+        set_record: Structured set report payload.
+
+    Returns:
+        The waypoint-1 status line, or ``None`` when the payload is absent.
+    """
+    waypoint_1 = as_dict(set_record.get("waypoint_1"))
+    if not waypoint_1:
+        return None
+
+    if not bool(waypoint_1.get("has_gps")):
+        return "Waypoint 1?: false (no GPS)"
+    if waypoint_1.get("in_zone"):
+        return "Waypoint 1?: true"
+    return "Waypoint 1?: false"
+
+
+def build_set_position_report_lines(set_record: dict[str, Any]) -> list[str]:
+    """Build start and end position lines for one set report.
+
+    Args:
+        set_record: Structured set report payload.
+
+    Returns:
+        Position lines in report order, omitting missing position payloads.
+    """
+    lines: list[str] = []
+    start_line = build_set_position_report_line(
+        "Start position",
+        set_record.get("start_position"),
+    )
+    if start_line is not None:
+        lines.append(start_line)
+
+    end_line = build_set_position_report_line("End position", set_record.get("end_position"))
+    if end_line is not None:
+        lines.append(end_line)
+    return lines
+
+
+def build_set_position_report_line(label: str, position: object) -> str | None:
+    """Build one start or end position line.
+
+    Args:
+        label: Prefix for the report line.
+        position: Position payload with ``lon``, ``lat``, ``block``, and optional ``file``.
+
+    Returns:
+        A formatted position line, or ``None`` when the payload is absent.
+    """
+    position_info = as_dict(position)
+    if not position_info:
+        return None
+
+    lon = position_info.get("lon")
+    lat = position_info.get("lat")
+    block = text_field(position_info, "block", default=UNKNOWN_BLOCK)
+    file_name = text_field(position_info, "file")
+    file_suffix = f" [{file_name}]" if file_name else ""
+    return f"{label}: {lon}, {lat} ({block}){file_suffix}"
+
+
 def build_filename_chunk_report_lines(set_record: dict[str, Any]) -> list[str]:
     """Build the filename-chunk section for one set report."""
     return build_report_range_section_lines(

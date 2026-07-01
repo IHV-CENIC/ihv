@@ -9,7 +9,8 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any, Callable, Sequence, TypeVar
 
-from ihv_sorter.kml_blocks import UNKNOWN_BLOCK, haversine_dist_m
+from ihv_sorter.kml_blocks import UNKNOWN_BLOCK
+from ihv_sorter.kml_distance import haversine_dist_m
 from ihv_sorter.models import FileAssignment
 
 ItemT = TypeVar("ItemT")

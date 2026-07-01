@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from GIS.scripts.enrich_sensor_sheet_inventory import (
+from GIS.scripts.enrich_sensor_sheet_inventory_matching import (
     apply_inventory_record,
     inventory_record_by_eui,
     match_inventory_record,

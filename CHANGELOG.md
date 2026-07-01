@@ -1,5 +1,108 @@
 # Changelog
 
+## 2026-07-01
+
+- Moved sorter routing-detail, waypoint, nearest-unknown, and position line rendering into
+  `scripts.ihv_sorter.report_sections`, leaving `scripts.ihv_sorter.reporting` focused on
+  composing complete plaintext set reports.
+
+- Narrowed sorter plaintext reporting so `scripts.ihv_sorter.reporting` owns only complete
+  set-report line rendering while lower-level subsection helpers stay under
+  `scripts.ihv_sorter.report_sections`.
+
+- Consolidated sorter set-completion progress bookkeeping behind one orchestration helper, so
+  successful, reused, and failed set-report paths share the same processed-set counter,
+  current-file reset, and `processing_sets` heartbeat write.
+
+- Split sorter reused and failed set report append paths into dedicated orchestration helpers,
+  keeping `process_discovered_sets` focused on reuse detection, fresh processing, and
+  exception flow.
+
+- Added `GpsAssignmentSettings` for sorter set orchestration, replacing repeated S3, polygon,
+  ExifTool, sampling, bounds, and folder metadata-overlay argument bundles across the CLI,
+  orchestration request, and GPS assignment helpers.
+
+- Split sorter GPS assignment projection helpers into
+  `scripts.ihv_sorter.gps_assignment_projection`, leaving `gps_assignment_sets` focused on
+  folder/non-folder strategy selection, metadata sampling progress, and assignment
+  orchestration.
+
+- Split sorter JSON report payload assembly into `scripts.ihv_sorter.reporting_payload`,
+  leaving `reporting_io` focused on heartbeat, plaintext, and JSON file writes while the new
+  owner builds report-shape payloads and discrepancy notes.
+
+- Split sorter KML distance helpers into `scripts.ihv_sorter.kml_distance`, leaving
+  `kml_blocks` focused on polygon bounds, point-in-polygon lookup, block hit counting, and
+  deterministic count payloads while distance and nearest-block review helpers live with their
+  geometry-distance owner.
+
+- Split sorter discovery media grouping into `scripts.ihv_sorter.scan_discovery_media`,
+  leaving `scan_discovery` focused on local/S3 source traversal and set-limit handling while
+  the new helper owns `find`-based media collection, S3-key media-path filtering,
+  source/folder grouping, and the drone set-builder adapter.
+
+## 2026-06-30
+
+- Split sorter inventory report helpers into
+  `scripts.ihv_sorter.scan_inventory_reports`, leaving `scan_inventory` focused on normalized
+  local/S3 snapshot creation while the new helper owns previous-report loading, inventory
+  summaries, tree payloads, and scan diffs.
+
+- Split sorter set-reuse inventory fingerprints into
+  `scripts.ihv_sorter.set_reuse_inventory`, leaving `set_reuse` focused on previous-report
+  reuse policy while the new helper owns inventory path indexing, relevant-path discovery, and
+  fingerprint comparison.
+
+- Split sorted-alignment target matching into
+  `storage/scripts/align_local_sorted_to_s3_matching.py`, leaving the planner focused on
+  `MovePlan` assembly, audit CSV output, and filesystem conflict classification while matching
+  owns prefix lookup, normalized path comparison, and S3 candidate scoring.
+
+- Moved sorter set-level GPS projection helpers into
+  `scripts.ihv_sorter.gps_assignment_sets`, leaving `gps_assignment` focused on per-file
+  sidecar/ExifTool block assignment while set orchestration owns sampled-assignment expansion
+  and folder-sidecar point alignment.
+
+- Split generic GPS point sampling and sequence-alignment helpers into
+  `scripts.ihv_sorter.gps_sampling`, leaving `gps_parsing` focused on sidecar text parsing
+  and coordinate coercion while sorter assignment, ExifTool parsing, and map ingestion share
+  the sampling owner directly.
+
+- Split captured folder-structure parsing into
+  `storage/scripts/align_local_sorted_to_s3_folder_structure.py`, leaving the inventory
+  helper focused on live local/S3 object entries while the CLI selects the local input source
+  explicitly.
+
+- Split sorted-alignment mismatch report prefix extraction into
+  `storage/scripts/align_local_sorted_to_s3_report.py`, leaving the inventory loader focused
+  on local/S3 object entries while the report helper owns `PrefixMove` parsing and validation.
+
+- Split local sorted-storage alignment execution into
+  `storage/scripts/align_local_sorted_to_s3_execution.py`, leaving the planner focused on
+  deterministic match decisions and audit output while move/delete/prune side effects live in
+  the execution helper.
+
+- Split sensor-sheet inventory row matching into
+  `GIS.scripts.enrich_sensor_sheet_inventory_matching`, leaving workbook loading and default
+  inventory record descriptions in `enrich_sensor_sheet_inventory`.
+
+- Split review-action copy result rows and summary counts into
+  `map.ingestion.review_action_copy_report`, leaving `review_action_copy_move` focused on
+  copy/delete orchestration while the report owner builds stable operation rows and count
+  summaries.
+
+- Split review-action copy grouping into `map.ingestion.review_action_copy_groups`, leaving
+  `review_action_copy_move` focused on copy/delete execution and report summaries while the
+  grouping owner handles source-key groups and same-size duplicate-destination allowance.
+
+- Moved spatial-assignment best-fit suggestion and weak route-boundary checks into
+  `map.ingestion.spatial_best_fit`, leaving assignment decisions to consume the best-fit policy
+  owner instead of carrying route-boundary interpretation helpers locally.
+
+- Removed the checked-in generated local sorted-storage alignment move script and plan CSV,
+  and ignored future generated sorted-alignment artifacts so the Python planner remains the
+  source of truth.
+
 ## 2026-06-29
 
 - Moved AWS CLI review-action copy/delete/rollback helpers into

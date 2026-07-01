@@ -14,8 +14,8 @@ from scripts.ihv_sorter.gps_exiftool_parsing import (
 )
 from scripts.ihv_sorter.gps_parsing import (
     coerce_nonzero_gps_point,
-    sample_gps_points,
 )
+from scripts.ihv_sorter.gps_sampling import sample_gps_points
 
 
 def parse_exiftool_gps_output(

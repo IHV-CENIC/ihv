@@ -17,8 +17,8 @@ from map.ingestion.spatial_kml import parse_kml_polygons  # noqa: E402
 from scripts.ihv_sorter.kml_blocks import (  # noqa: E402
     blocks_for_point,
     build_block_bounds,
-    nearest_block_across_points,
 )
+from scripts.ihv_sorter.kml_distance import nearest_block_across_points  # noqa: E402
 from GIS.scripts.text_normalization import normalize_text  # noqa: E402
 
 

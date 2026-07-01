@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 from types import SimpleNamespace
 
-from ihv_sorter.reporting_io import build_json_report_payload
+from ihv_sorter.reporting_payload import build_json_report_payload
 from ihv_sorter.reporting_paths import build_source_payload, resolve_output_paths
 
 

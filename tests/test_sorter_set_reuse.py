@@ -6,6 +6,7 @@ from pathlib import Path
 
 from ihv_sorter.models import MediaSet
 from ihv_sorter import set_reuse
+from ihv_sorter import set_reuse_inventory
 from ihv_sorter.set_report_records import GPS_ASSIGNMENT_REPORT_VERSION
 
 from sorter_reporting_support import build_media_set
@@ -53,7 +54,7 @@ def test_reusable_set_record_copies_unchanged_previous_record(tmp_path: Path) ->
     reused = set_reuse.reusable_set_record(
         media_set,
         unsorted_root=unsorted_root,
-        current_inventory=set_reuse.build_inventory_path_index(inventory),
+        current_inventory=set_reuse_inventory.build_inventory_path_index(inventory),
         previous=previous,
     )
 
@@ -115,7 +116,7 @@ def test_reusable_set_record_rejects_changed_or_failed_previous_record(
         set_reuse.reusable_set_record(
             media_set,
             unsorted_root=unsorted_root,
-            current_inventory=set_reuse.build_inventory_path_index(changed_inventory),
+            current_inventory=set_reuse_inventory.build_inventory_path_index(changed_inventory),
             previous=previous,
         )
         is None
@@ -124,7 +125,7 @@ def test_reusable_set_record_rejects_changed_or_failed_previous_record(
         set_reuse.reusable_set_record(
             media_set,
             unsorted_root=unsorted_root,
-            current_inventory=set_reuse.build_inventory_path_index(inventory),
+            current_inventory=set_reuse_inventory.build_inventory_path_index(inventory),
             previous=failed_previous,
         )
         is None
@@ -171,7 +172,7 @@ def test_reusable_set_record_tolerates_s3_previous_and_local_current_metadata(
     reused = set_reuse.reusable_set_record(
         media_set,
         unsorted_root=unsorted_root,
-        current_inventory=set_reuse.build_inventory_path_index(current_inventory),
+        current_inventory=set_reuse_inventory.build_inventory_path_index(current_inventory),
         previous=previous,
     )
 
@@ -220,7 +221,7 @@ def test_reusable_set_record_reprocesses_unversioned_unknown_with_sidecar(
         set_reuse.reusable_set_record(
             media_set,
             unsorted_root=unsorted_root,
-            current_inventory=set_reuse.build_inventory_path_index(inventory),
+            current_inventory=set_reuse_inventory.build_inventory_path_index(inventory),
             previous=previous,
         )
         is None
@@ -261,7 +262,7 @@ def test_reusable_set_record_reprocesses_stale_outside_polygon_note(
         set_reuse.reusable_set_record(
             media_set,
             unsorted_root=unsorted_root,
-            current_inventory=set_reuse.build_inventory_path_index(inventory),
+            current_inventory=set_reuse_inventory.build_inventory_path_index(inventory),
             previous=previous,
         )
         is None
@@ -304,7 +305,7 @@ def test_reusable_set_record_reuses_versioned_unknown_with_sidecar(
     reused = set_reuse.reusable_set_record(
         media_set,
         unsorted_root=unsorted_root,
-        current_inventory=set_reuse.build_inventory_path_index(inventory),
+        current_inventory=set_reuse_inventory.build_inventory_path_index(inventory),
         previous=previous,
     )
 

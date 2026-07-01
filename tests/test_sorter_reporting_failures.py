@@ -5,6 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from ihv_sorter import orchestration, set_reports
+from ihv_sorter.gps_assignment_sets import GpsAssignmentSettings
 from ihv_sorter.models import MediaSet
 
 from sorter_reporting_support import build_media_set
@@ -142,15 +143,17 @@ def test_process_discovered_sets_continues_after_one_failure(
             report_text_path=report_path,
             default_date="2026-04-22",
             max_files_per_set=0,
-            s3ctx=None,
-            block_polygons={},
-            use_exiftool=False,
-            exiftool_cmd="exiftool",
-            sample_every=1,
-            max_points=0,
-            block_bounds=None,
-            folder_density=0,
-            force_sidecar_and_metadata=False,
+            gps_settings=GpsAssignmentSettings(
+                s3ctx=None,
+                block_polygons={},
+                use_exiftool=False,
+                exiftool_cmd="exiftool",
+                sample_every=1,
+                max_points=0,
+                block_bounds=None,
+                folder_density=0,
+                force_sidecar_and_metadata=False,
+            ),
             inventory={},
             media_metadata={},
             block_order=None,
@@ -255,15 +258,17 @@ def test_process_discovered_sets_reuses_unchanged_previous_record(
             report_text_path=report_path,
             default_date="2026-06-10",
             max_files_per_set=0,
-            s3ctx=None,
-            block_polygons={},
-            use_exiftool=False,
-            exiftool_cmd="exiftool",
-            sample_every=1,
-            max_points=0,
-            block_bounds=None,
-            folder_density=0,
-            force_sidecar_and_metadata=False,
+            gps_settings=GpsAssignmentSettings(
+                s3ctx=None,
+                block_polygons={},
+                use_exiftool=False,
+                exiftool_cmd="exiftool",
+                sample_every=1,
+                max_points=0,
+                block_bounds=None,
+                folder_density=0,
+                force_sidecar_and_metadata=False,
+            ),
             inventory=inventory,
             media_metadata={},
             block_order=None,

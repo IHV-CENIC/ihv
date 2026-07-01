@@ -99,6 +99,53 @@ def build_best_fit_analysis(
     return payload
 
 
+def best_fit_suggestion(
+    best_fit: Mapping[str, object] | None,
+    fallback_block_id: str,
+) -> str:
+    """Return the operator suggestion implied by a best-fit payload.
+
+    Args:
+        best_fit: Best-fit analysis payload from ``build_best_fit_analysis``.
+        fallback_block_id: Block ID to use when the best-fit payload is absent,
+            weak, or does not name a usable block.
+
+    Returns:
+        The high- or medium-confidence best-fit block ID when available;
+        otherwise ``fallback_block_id``.
+    """
+
+    if isinstance(best_fit, Mapping) and best_fit.get("confidence") in {"high", "medium"}:
+        block_id = str(best_fit.get("block_id") or "").strip()
+        if block_id:
+            return block_id
+    return fallback_block_id
+
+
+def is_weak_route_boundary_best_fit(
+    best_fit: object,
+    block_id: str,
+) -> bool:
+    """Return whether a best-fit payload is a low-confidence route-boundary match.
+
+    Args:
+        best_fit: Candidate best-fit payload, if one was computed.
+        block_id: Current assignment block being evaluated.
+
+    Returns:
+        ``True`` when ``best_fit`` names ``block_id`` as a route boundary with
+        low confidence.
+    """
+
+    if not isinstance(best_fit, Mapping):
+        return False
+    if best_fit.get("boundary_kind") != ROUTE_BOUNDARY_KIND:
+        return False
+    if str(best_fit.get("block_id") or "") != block_id:
+        return False
+    return best_fit.get("confidence") == "low"
+
+
 def _select_best_fit(
     top_field: tuple[str, int] | None,
     top_route: tuple[str, int] | None,
@@ -159,6 +206,8 @@ def _percent(count: int, total: int) -> float:
 __all__ = [
     "DOMINANT_FIELD_BLOCK_RATIO",
     "DOMINANT_ROUTE_BOUNDARY_RATIO",
+    "best_fit_suggestion",
     "build_best_fit_analysis",
+    "is_weak_route_boundary_best_fit",
     "preferred_point_boundary",
 ]

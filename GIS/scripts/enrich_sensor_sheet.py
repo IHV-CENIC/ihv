@@ -23,8 +23,8 @@ from GIS.scripts.enrich_sensor_sheet_blocks import (
 from GIS.scripts.enrich_sensor_sheet_inventory import (
     inventory_base_name,
     load_inventory_records,
-    merge_rows_with_inventory,
 )
+from GIS.scripts.enrich_sensor_sheet_inventory_matching import merge_rows_with_inventory
 from GIS.scripts.enrich_sensor_sheet_kmz import (
     expand_se0x_sensor_rows,
     format_kmz_points,

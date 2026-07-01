@@ -12,18 +12,22 @@ from map.ingestion.spatial_kml import parse_kml_polygons
 from ihv_sorter.models import S3Context, SorterOutputPaths
 from ihv_sorter.reporting_io import (
     append_change_summary,
+    write_json_report,
+    write_progress_update,
+)
+from ihv_sorter.reporting_payload import (
     build_json_report_payload,
     collect_discrepancy_notes,
     previous_generated_at_from_report,
-    write_json_report,
-    write_progress_update,
 )
 from ihv_sorter.reporting_paths import build_source_payload
 from ihv_sorter.runtime import iso_utc_from_mtime
 from ihv_sorter.scan_inventory import (
-    build_inventory_tree,
     build_local_inventory,
     build_s3_inventory,
+)
+from ihv_sorter.scan_inventory_reports import (
+    build_inventory_tree,
     diff_inventory,
     inventory_counts,
 )

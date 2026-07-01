@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from ihv_sorter.kml_blocks import haversine_dist_m
+from ihv_sorter.kml_distance import haversine_dist_m
 from ihv_sorter.models import FileAssignment
 from ihv_sorter.set_report_ranges import (
     _locate_seam_boundary,

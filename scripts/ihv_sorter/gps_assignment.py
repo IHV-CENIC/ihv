@@ -1,7 +1,8 @@
-"""GPS assignment and S3 localization helpers for the sorter.
+"""Per-file GPS assignment and S3 localization helpers for the sorter.
 
-The module assigns media files and folder sets to blocks by combining parsed GPS points,
-optional exiftool samples, and S3-backed localization helpers.
+The module assigns individual media files to blocks by combining parsed sidecar points,
+optional exiftool samples, and S3-backed localization helpers. Set-level sidecar alignment
+and sampled-assignment projection live in ``gps_assignment_projection``.
 """
 
 from __future__ import annotations
@@ -14,13 +15,17 @@ from ihv_sorter.kml_blocks import (
     UNKNOWN_BLOCK,
     blocks_for_point,
     count_point_block_hits,
+    ranked_block_counts,
+)
+from ihv_sorter.kml_distance import (
     nearest_block_across_points,
     nearest_block_for_point,
-    ranked_block_counts,
 )
 from ihv_sorter.gps_localization import ensure_s3_media_local
 from ihv_sorter.gps_exiftool import exiftool_points
-from ihv_sorter.gps_parsing import aligned_point_indices, sample_points_at_percent_intervals
+from ihv_sorter.gps_sampling import (
+    sample_points_at_percent_intervals,
+)
 from ihv_sorter.gps_sidecar import (
     extract_sidecar_points_with_diagnostics,
 )
@@ -63,46 +68,6 @@ def _unknown_block_assignment(
         gps_point=gps_point,
         gps_warnings=list(gps_warnings or []),
     )
-
-
-def expand_sampled_assignments(
-    media_files: list[Path],
-    sampled: dict[int, FileAssignment],
-) -> list[FileAssignment]:
-    """Project sparse sampled assignments onto all files by nearest sampled index.
-
-    Args:
-        media_files: Ordered list of media files in the set.
-        sampled: Sparse assignments keyed by sampled file index.
-
-    Returns:
-        A full assignment list matching ``media_files``.
-    """
-
-    sorted_idxs = sorted(sampled.keys())
-    if not sorted_idxs:
-        return []
-
-    out: list[FileAssignment] = []
-    for idx, media_file in enumerate(media_files):
-        nearest = min(sorted_idxs, key=lambda sampled_idx: abs(sampled_idx - idx))
-        base = sampled[nearest]
-        derived_from_file = media_files[nearest].name if idx != nearest else ""
-        out.append(
-            FileAssignment(
-                file_name=media_file.name,
-                dominant_block=base.dominant_block,
-                point_count=base.point_count if idx == nearest else 0,
-                block_counts=Counter(base.block_counts),
-                point_blocks=list(base.point_blocks),
-                derived_from_file=derived_from_file,
-                nearest_block=base.nearest_block,
-                nearest_block_dist_m=base.nearest_block_dist_m,
-                gps_warnings=list(base.gps_warnings),
-            )
-        )
-
-    return out
 
 
 def assign_file_to_block(
@@ -213,42 +178,6 @@ def assignment_for_point(
         nearest_block=nearest,
         gps_point=(lon, lat),
     )
-
-
-def assign_folder_files_from_sidecar(
-    media_files: list[Path],
-    sidecar_points: list[tuple[float, float]],
-    block_polygons: dict[str, list[list[tuple[float, float]]]],
-    block_bounds: dict[str, list[tuple[float, float, float, float]]] | None = None,
-) -> list[FileAssignment]:
-    """Assign folder files by aligning them with shared sidecar GPS points.
-
-    Args:
-        media_files: Ordered media files within the folder set.
-        sidecar_points: GPS points parsed from the folder sidecar.
-        block_polygons: Parsed block polygons keyed by block name.
-        block_bounds: Optional bounding boxes for coarse block filtering.
-
-    Returns:
-        A list of file assignments aligned to ``media_files``.
-    """
-    if not media_files or not sidecar_points:
-        return []
-
-    assignments: list[FileAssignment] = []
-    point_indices = aligned_point_indices(len(sidecar_points), len(media_files))
-    for media_file, point_index in zip(media_files, point_indices, strict=False):
-        lon, lat = sidecar_points[point_index]
-        assignments.append(
-            assignment_for_point(
-                media_file.name,
-                lon,
-                lat,
-                block_polygons,
-                block_bounds=block_bounds,
-            )
-        )
-    return assignments
 
 
 def assign_media_file_to_block(

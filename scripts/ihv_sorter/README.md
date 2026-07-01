@@ -137,8 +137,11 @@ entries. Detail lines are reserved for meaningful scan discrepancies such as dat
 - `sort_unsorted_media_by_block.py` - CLI entrypoint
 - `runtime.py` - CLI parsing, source normalization, and runtime setup
 - `orchestration.py` - scan orchestration and progress tracking
-- `scan_discovery*.py` and `scan_inventory.py` - media discovery, inventory, and snapshot state
-- `gps_*`, `kml_blocks.py`, and `kmz_source.py` - geometry, GPS parsing, and block assignment
+- `scan_discovery.py`, `scan_discovery_media.py`, `scan_inventory.py`, and
+  `scan_inventory_reports.py` - media discovery, inventory snapshots, and inventory report
+  payloads
+- `gps_*`, `kml_blocks.py`, `kml_distance.py`, and `kmz_source.py` - geometry, GPS parsing,
+  and block assignment
 - `set_*` modules - set-level date resolution and report records
 - `reporting*.py` - text/JSON report assembly, paths, and output writes
 - `build_i360_embedded_table.py` - one-off embedded-metadata field summarizer for sampled i360

@@ -14,18 +14,22 @@ from map.ingestion.spatial_assignment_outliers import (
     TAKEOFF_LANDING_OUTLIER_RATIO,
     split_takeoff_landing_outlier_counts,
 )
-from map.ingestion.spatial_best_fit import build_best_fit_analysis
+from map.ingestion.spatial_best_fit import (
+    best_fit_suggestion,
+    build_best_fit_analysis,
+    is_weak_route_boundary_best_fit,
+)
 from map.ingestion.spatial_capture_context import SpatialCaptureContext
 from map.ingestion.spatial_kml import BlockPolygons, Coordinate
 from map.ingestion.spatial_points import valid_lon_lat_points
-from map.ingestion.spatial_route_boundaries import ROUTE_BOUNDARY_KIND, is_route_boundary
+from map.ingestion.spatial_route_boundaries import is_route_boundary
 from scripts.ihv_sorter.kml_blocks import (
     build_block_bounds,
     count_point_block_hits,
-    nearest_block_across_points,
     ordered_block_count_payload,
     ranked_block_counts,
 )
+from scripts.ihv_sorter.kml_distance import nearest_block_across_points
 
 AUTO_SORT_ASSIGNMENT_CONFIDENCES = frozenset({"high", "medium"})
 
@@ -138,7 +142,7 @@ def candidate_block_id_for_assignment(
     block = str(block_id) if block_id else ""
     if block and is_route_boundary(block):
         return None
-    if block and _weak_route_boundary_best_fit(spatial_assignment.get("best_fit"), block):
+    if block and is_weak_route_boundary_best_fit(spatial_assignment.get("best_fit"), block):
         return None
     return block or None
 
@@ -279,8 +283,8 @@ def assign_points_to_block(
     best_fit = build_best_fit_analysis(assignment_counts, len(valid_points))
     ranked = ranked_block_counts(assignment_counts)
     top_block, top_count = ranked[0]
-    suggested_block = _best_fit_suggestion(best_fit, top_block)
-    if _weak_route_boundary_best_fit(best_fit, top_block):
+    suggested_block = best_fit_suggestion(best_fit, top_block)
+    if is_weak_route_boundary_best_fit(best_fit, top_block):
         return _review_assignment(
             assignment_method="weak_route_boundary_fit",
             point_count=len(valid_points),
@@ -330,27 +334,3 @@ def assign_points_to_block(
         best_fit=best_fit,
         boundary_source=boundary_source,
     ).to_dict()
-
-
-def _best_fit_suggestion(
-    best_fit: Mapping[str, object] | None,
-    fallback_block_id: str,
-) -> str:
-    if isinstance(best_fit, Mapping) and best_fit.get("confidence") in {"high", "medium"}:
-        block_id = str(best_fit.get("block_id") or "").strip()
-        if block_id:
-            return block_id
-    return fallback_block_id
-
-
-def _weak_route_boundary_best_fit(
-    best_fit: object,
-    block_id: str,
-) -> bool:
-    if not isinstance(best_fit, Mapping):
-        return False
-    if best_fit.get("boundary_kind") != ROUTE_BOUNDARY_KIND:
-        return False
-    if str(best_fit.get("block_id") or "") != block_id:
-        return False
-    return best_fit.get("confidence") == "low"

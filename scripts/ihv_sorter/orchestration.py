@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from ihv_sorter.gps_assignment_sets import assign_media_set
+from ihv_sorter.gps_assignment_sets import GpsAssignmentSettings, assign_media_set
 from ihv_sorter.gps_localization import (
     ensure_s3_media_local,
     first_file_gps_point,
@@ -29,30 +29,36 @@ from ihv_sorter.scan_discovery import discover_sets, discover_sets_from_s3
 from ihv_sorter.set_date_resolution import build_set_date_info
 from ihv_sorter.set_reports import build_failed_set_report_record, build_set_report_record
 from ihv_sorter.set_reuse import (
-    build_inventory_path_index,
     build_set_reuse_index,
-    media_set_relative_path,
     reusable_set_record,
+)
+from ihv_sorter.set_reuse_inventory import (
+    build_inventory_path_index,
+    media_set_relative_path,
 )
 
 
 @dataclass(frozen=True)
 class SorterSetProcessingRequest:
-    """Settings shared while processing discovered sorter sets."""
+    """Settings shared while processing discovered sorter sets.
+
+    Attributes:
+        unsorted_root: Root directory used for relative set labels.
+        report_text_path: Plaintext report path receiving rendered set records.
+        default_date: Fallback date used when media metadata cannot resolve one.
+        max_files_per_set: Maximum media files to analyze per set, or ``0`` for all.
+        gps_settings: Shared GPS assignment configuration for per-file and set-level work.
+        inventory: Current inventory payload keyed by relative path.
+        media_metadata: Mutable metadata cache used during date resolution.
+        block_order: Optional block ordering used for set-report seam summaries.
+        progress: Progress tracker for heartbeat and status updates.
+    """
 
     unsorted_root: Path
     report_text_path: Path
     default_date: str
     max_files_per_set: int
-    s3ctx: S3Context | None
-    block_polygons: dict[str, list[list[tuple[float, float]]]]
-    use_exiftool: bool
-    exiftool_cmd: str
-    sample_every: int
-    max_points: int
-    block_bounds: dict[str, list[tuple[float, float, float, float]]] | None
-    folder_density: int
-    force_sidecar_and_metadata: bool
+    gps_settings: GpsAssignmentSettings
     inventory: dict[str, dict[str, Any]]
     media_metadata: dict[str, dict[str, Any]]
     block_order: dict[str, int] | None
@@ -139,15 +145,7 @@ def process_media_set_for_report(
             media_set,
             max_files_per_set=request.max_files_per_set,
         ),
-        s3ctx=request.s3ctx,
-        block_polygons=request.block_polygons,
-        use_exiftool=request.use_exiftool,
-        exiftool_cmd=request.exiftool_cmd,
-        sample_every=request.sample_every,
-        max_points=request.max_points,
-        block_bounds=request.block_bounds,
-        folder_density=request.folder_density,
-        force_sidecar_and_metadata=request.force_sidecar_and_metadata,
+        settings=request.gps_settings,
         progress=progress,
     )
 
@@ -161,9 +159,9 @@ def process_media_set_for_report(
             request.unsorted_root,
             request.inventory,
             request.media_metadata,
-            request.s3ctx,
-            use_exiftool=request.use_exiftool,
-            exiftool_cmd=request.exiftool_cmd,
+            request.gps_settings.s3ctx,
+            use_exiftool=request.gps_settings.use_exiftool,
+            exiftool_cmd=request.gps_settings.exiftool_cmd,
             s3_key_from_rel=s3_key_from_rel,
             ensure_s3_media_local=ensure_s3_media_local,
         ),
@@ -171,7 +169,7 @@ def process_media_set_for_report(
         waypoint_1_point=(
             first_file_gps_point(
                 media_set.media_files[0],
-                s3ctx=request.s3ctx,
+                s3ctx=request.gps_settings.s3ctx,
             )
             if media_set.source.lower() == "m3m"
             and media_set.mode == "folder-set"
@@ -180,14 +178,87 @@ def process_media_set_for_report(
         ),
     )
     append_report_set(request.report_text_path, set_record)
+    mark_set_processed(progress, message="set complete")
+    return set_record
+
+
+def mark_set_processed(
+    progress: SorterProgressTracker,
+    *,
+    message: str,
+    current_set: str | None = None,
+) -> None:
+    """Record one completed set and emit the standard processing progress update.
+
+    Args:
+        progress: Progress tracker to update.
+        message: Human-readable status detail for the progress event.
+        current_set: Optional current set label to store before writing the heartbeat.
+    """
     progress.processed_sets += 1
+    if current_set is not None:
+        progress.current_set = current_set
     progress.current_file = None
     progress.write(
         status="running",
         phase="processing_sets",
-        message="set complete",
+        message=message,
     )
-    return set_record
+
+
+def append_reused_set_report(
+    media_set: MediaSet,
+    reused_record: dict[str, Any],
+    request: SorterSetProcessingRequest,
+) -> dict[str, Any]:
+    """Append a reused set record and update run progress.
+
+    Args:
+        media_set: Media set whose previous report record is still valid.
+        reused_record: Previous successful set record selected for reuse.
+        request: Shared settings for processing discovered sorter sets.
+
+    Returns:
+        The reused set report record.
+    """
+    append_report_set(request.report_text_path, reused_record)
+    mark_set_processed(
+        request.progress,
+        message="reused unchanged set from previous report",
+        current_set=media_set_relative_path(
+            media_set,
+            request.unsorted_root,
+        ),
+    )
+    return reused_record
+
+
+def append_failed_set_report(
+    media_set: MediaSet,
+    error: Exception,
+    request: SorterSetProcessingRequest,
+) -> dict[str, Any]:
+    """Append a failed set record and update run progress.
+
+    Args:
+        media_set: Media set that failed during fresh processing.
+        error: Exception raised while processing the set.
+        request: Shared settings for processing discovered sorter sets.
+
+    Returns:
+        The failed set report record.
+    """
+    failure_record = build_failed_set_report_record(
+        media_set,
+        unsorted_root=request.unsorted_root,
+        error=error,
+    )
+    append_report_set(request.report_text_path, failure_record)
+    mark_set_processed(
+        request.progress,
+        message=f"set failed; continuing: {error}",
+    )
+    return failure_record
 
 
 def process_discovered_sets(
@@ -224,18 +295,12 @@ def process_discovered_sets(
             previous=previous_reuse,
         )
         if reused_record is not None:
-            append_report_set(request.report_text_path, reused_record)
-            set_reports.append(reused_record)
-            progress.processed_sets += 1
-            progress.current_set = media_set_relative_path(
-                media_set,
-                request.unsorted_root,
-            )
-            progress.current_file = None
-            progress.write(
-                status="running",
-                phase="processing_sets",
-                message="reused unchanged set from previous report",
+            set_reports.append(
+                append_reused_set_report(
+                    media_set,
+                    reused_record,
+                    request,
+                )
             )
             continue
 
@@ -247,19 +312,12 @@ def process_discovered_sets(
                 )
             )
         except Exception as exc:
-            failure_record = build_failed_set_report_record(
-                media_set,
-                unsorted_root=request.unsorted_root,
-                error=exc,
-            )
-            append_report_set(request.report_text_path, failure_record)
-            set_reports.append(failure_record)
-            progress.processed_sets += 1
-            progress.current_file = None
-            progress.write(
-                status="running",
-                phase="processing_sets",
-                message=f"set failed; continuing: {exc}",
+            set_reports.append(
+                append_failed_set_report(
+                    media_set,
+                    exc,
+                    request,
+                )
             )
 
     return set_reports

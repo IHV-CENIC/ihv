@@ -24,19 +24,24 @@ if str(SCRIPT_DIR) not in sys.path:
 from align_local_sorted_to_s3_inventory import (  # noqa: E402
     DEFAULT_S3_ROOT,
     list_s3_entries,
-    load_local_entries,
-    load_prefix_moves_from_report,
+    list_local_entries,
     parse_s3_uri,
     resolve_blocks_root,
 )
+from align_local_sorted_to_s3_folder_structure import (  # noqa: E402
+    list_folder_structure_entries,
+)
+from align_local_sorted_to_s3_execution import (  # noqa: E402
+    apply_plans,
+    prune_empty_dirs,
+)
 from align_local_sorted_to_s3_planning import (  # noqa: E402
     action_counts,
-    apply_plans,
     plan_local_alignment,
     plan_prefix_alignment,
-    prune_empty_dirs,
     write_plan_csv,
 )
+from align_local_sorted_to_s3_report import load_prefix_moves_from_report  # noqa: E402
 from align_local_sorted_to_s3_shell import write_shell_script  # noqa: E402
 
 
@@ -134,11 +139,16 @@ def main(argv: Sequence[str] | None = None) -> int:
         )
 
     bucket, prefix = parse_s3_uri(args.s3_root)
-    local_entries = load_local_entries(
-        local_root,
-        folder_structure=args.folder_structure,
-        include_hidden=args.include_hidden,
-    )
+    if args.folder_structure:
+        local_entries = list_folder_structure_entries(
+            Path(args.folder_structure),
+            include_hidden=args.include_hidden,
+        )
+    else:
+        local_entries = list_local_entries(
+            local_root,
+            include_hidden=args.include_hidden,
+        )
     if args.sync_report:
         prefix_moves = load_prefix_moves_from_report(
             Path(args.sync_report),

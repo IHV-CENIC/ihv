@@ -14,8 +14,8 @@ from scripts.ihv_sorter.gps_parsing import (
     parse_csv_points_text,
     parse_gpx_points_text,
     parse_labeled_or_pair_points,
-    sample_gps_points,
 )
+from scripts.ihv_sorter.gps_sampling import sample_gps_points
 
 MRK_LAT_RE = re.compile(r"(-?\d+(?:\.\d+)?)\s*,\s*Lat\b", re.IGNORECASE)
 MRK_LON_RE = re.compile(r"(-?\d+(?:\.\d+)?)\s*,\s*Lon\b", re.IGNORECASE)

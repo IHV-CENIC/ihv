@@ -5,15 +5,11 @@ from __future__ import annotations
 from pathlib import Path
 
 from align_local_sorted_to_s3_test_support import object_entry
-from align_local_sorted_to_s3_inventory import (
-    PrefixMove,
-    list_folder_structure_entries,
-)
 from align_local_sorted_to_s3_planning import (
-    apply_plans,
     plan_local_alignment,
     plan_prefix_alignment,
 )
+from align_local_sorted_to_s3_report import PrefixMove
 
 
 def test_case_normalized_exact_match_moves_to_canonical_path(tmp_path: Path) -> None:
@@ -54,7 +50,7 @@ def test_ambiguous_filename_size_match_is_left_for_review(tmp_path: Path) -> Non
     assert plan.destination is None
 
 
-def test_duplicate_destination_can_remove_old_source(tmp_path: Path) -> None:
+def test_duplicate_destination_is_planned_for_same_sized_target(tmp_path: Path) -> None:
     local_root = tmp_path / "BLOCKS"
     source = local_root / "H2/old/DJI_0001.JPG"
     destination = local_root / "H4/new/DJI_0001.JPG"
@@ -69,32 +65,12 @@ def test_duplicate_destination_can_remove_old_source(tmp_path: Path) -> None:
         [object_entry("H4/new/DJI_0001.JPG", 9)],
     )
     assert plan.action == "duplicate"
-
-    apply_plans([plan], remove_duplicates=True)
-
-    assert not source.exists()
-    assert destination.read_bytes() == b"same-size"
+    assert plan.destination == destination
+    assert plan.reason == "destination exists with same size"
 
 
-def test_folder_structure_entries_are_planned_against_prefix_moves(
-    tmp_path: Path,
-) -> None:
-    folder_structure = tmp_path / "folder_structure.txt"
-    folder_structure.write_text(
-        "\n".join(
-            [
-                ".",
-                "|____Cd",
-                "| |____2025-12-15",
-                "| | |____mini",
-                "| | | |____images",
-                "| | | | |____DJI_0001.JPG",
-                "|____.DS_Store",
-            ]
-        ),
-        encoding="utf-8",
-    )
-    entries = list_folder_structure_entries(folder_structure, include_hidden=False)
+def test_prefix_move_planning_uses_matching_folder_structure_entry() -> None:
+    entries = [object_entry("Cd/2025-12-15/mini/images/DJI_0001.JPG", 0)]
     prefix_moves = [
         PrefixMove("Cd/2025-12-15/mini/images", "Ce/2025-12-15/mini/images")
     ]

@@ -21,6 +21,7 @@ except ModuleNotFoundError:
 
 bootstrap_sorter_paths()
 
+from scripts.ihv_sorter.gps_assignment_sets import GpsAssignmentSettings
 from scripts.ihv_sorter.orchestration import (
     SorterProgressTracker,
     SorterSetProcessingRequest,
@@ -38,7 +39,7 @@ from scripts.ihv_sorter.runtime import (
     validate_sorter_paths,
 )
 from scripts.ihv_sorter.runtime_s3 import resolve_sorter_input_context
-from scripts.ihv_sorter.scan_inventory import load_json_report
+from scripts.ihv_sorter.scan_inventory_reports import load_json_report
 from scripts.ihv_sorter.set_reuse import count_reused_set_reports
 
 
@@ -139,15 +140,17 @@ def main() -> int:
                 report_text_path=output_paths.report_text_path,
                 default_date=args.date,
                 max_files_per_set=args.max_files_per_set,
-                s3ctx=s3ctx,
-                block_polygons=block_polygons,
-                use_exiftool=use_exiftool,
-                exiftool_cmd=exiftool_path or "exiftool",
-                sample_every=sample_every,
-                max_points=max_points,
-                block_bounds=block_bounds,
-                folder_density=args.folder_density,
-                force_sidecar_and_metadata=args.force_sidecar_and_metadata,
+                gps_settings=GpsAssignmentSettings(
+                    s3ctx=s3ctx,
+                    block_polygons=block_polygons,
+                    use_exiftool=use_exiftool,
+                    exiftool_cmd=exiftool_path or "exiftool",
+                    sample_every=sample_every,
+                    max_points=max_points,
+                    block_bounds=block_bounds,
+                    folder_density=args.folder_density,
+                    force_sidecar_and_metadata=args.force_sidecar_and_metadata,
+                ),
                 inventory=inventory,
                 media_metadata=media_metadata,
                 block_order=block_order,

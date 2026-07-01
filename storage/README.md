@@ -52,10 +52,10 @@ cluster-side `ihv-s3-to-cephfs-nightly` CronJob now mirrors that same `IHV_UPLOA
 
 | File                                     | Purpose                                                       |
 | ---------------------------------------- | ------------------------------------------------------------- |
-| `ihv-data-cephfs-pvc.yaml`               | 5 TiB RWX CephFS PVC (`ihv-data-cephfs`)                      |
+| `ihv-data-cephfs-pvc.yaml`               | 10 TiB RWX CephFS PVC (`ihv-data-cephfs`)                     |
 | `cephfs-webdav.yaml`                     | rclone WebDAV server exposing the PVC over HTTPS              |
 | `cephfs-webdav-credentials.yaml.example` | Credential secret scaffold (copy → fill → apply)              |
-| `s3-to-cephfs-cronjob.yaml`              | Nightly `IHV_UPLOAD/` S3 → CephFS CronJob and Lease-lock RBAC |
+| `s3-to-cephfs-cronjob.yaml`              | Nightly S3 → CephFS sync, Lease lock, and free-space alert    |
 | `seed-ihv-data-cephfs-from-s3.job.yaml`  | One-time full-bucket S3 → CephFS seed Job                     |
 | `check-s3-mirror.job.yaml`               | Small S3 read probe Job for validating the mirrored prefix    |
 | `notebook-cephfs-pvc.yaml`               | 100 GiB CephFS PVC for JupyterHub notebooks                   |
@@ -79,6 +79,10 @@ kubectl -n ihv-cenic apply -f storage/k8s/cephfs-webdav.yaml
 # 4. Deploy the nightly sync CronJob
 kubectl -n ihv-cenic apply -f storage/k8s/s3-to-cephfs-cronjob.yaml
 ```
+
+The same manifest also installs `ihv-cephfs-free-space-health`, an hourly check that mounts
+`ihv-data-cephfs` read-only and sends the configured failure alert when available space drops
+below 500 GB.
 
 ---
 
@@ -197,7 +201,9 @@ python3 storage/scripts/align_local_sorted_to_s3.py \
 The Python planner can also still be run directly from a `BLOCKS/` folder against the current
 S3 inventory when a fresh report is not available. If copying the planner to another machine,
 copy `align_local_sorted_to_s3.py` together with its sibling
-`align_local_sorted_to_s3_inventory.py`, `align_local_sorted_to_s3_planning.py`, and
+`align_local_sorted_to_s3_inventory.py`, `align_local_sorted_to_s3_folder_structure.py`,
+`align_local_sorted_to_s3_matching.py`, `align_local_sorted_to_s3_planning.py`,
+`align_local_sorted_to_s3_execution.py`, `align_local_sorted_to_s3_report.py`, and
 `align_local_sorted_to_s3_shell.py` helpers.
 
 ### Manual S3 → CephFS trigger

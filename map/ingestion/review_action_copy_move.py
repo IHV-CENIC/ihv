@@ -1,26 +1,23 @@
 """Build and execute copy/move reports for approved review actions.
 
 The public review-action facade owns request parsing and rollback wiring. This module owns
-copy/tagging report execution: limiting operations, grouping source-key copies, allowing safe
-duplicate-destination cleanup, deleting sources after destinations are ready, and summarizing
-result rows.
+copy/tagging report execution: limiting operations, executing grouped source-key copies, and
+deleting sources after destinations are ready.
 """
 
 from __future__ import annotations
 
-from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 import os
 from typing import Any, Mapping
 
-from map.ingestion.review_action_s3_destinations import operation_size
+from map.ingestion.review_action_copy_groups import copy_move_groups
+from map.ingestion.review_action_copy_report import copy_move_summary, copy_result_row
 from map.ingestion.review_action_s3_execution import (
     CommandRunner,
     execute_copy_operation,
     execute_source_delete_operation,
 )
-
-_MOVE_SUCCESS_STATUSES = {"copied", "moved"}
 
 
 def copy_move_report(
@@ -54,7 +51,7 @@ def copy_move_report(
         results: list[dict[str, Any]] = []
     elif not execute_copy_tagging:
         results = [
-            _copy_result_row(index, candidate, operation, status="dry_run")
+            copy_result_row(index, candidate, operation, status="dry_run")
             for index, (candidate, operation) in enumerate(selected)
         ]
     else:
@@ -71,7 +68,7 @@ def copy_move_report(
         "trigger_copy_tagging": trigger_copy_tagging,
         "execute_copy_tagging": execute_copy_tagging,
         "worker_count": max(1, worker_count),
-        "summary": _copy_move_summary(
+        "summary": copy_move_summary(
             operations,
             selected,
             results,
@@ -115,7 +112,7 @@ def _execute_copy_move_groups(
 ) -> list[dict[str, Any]]:
     """Execute selected copy operations grouped by source key before source deletion."""
 
-    groups = _copy_move_groups(selected, all_operations)
+    groups = copy_move_groups(selected, all_operations)
 
     def build_group_results(group: dict[str, Any]) -> list[dict[str, Any]]:
         return _execute_copy_move_group(
@@ -133,32 +130,6 @@ def _execute_copy_move_groups(
     rows = [row for group_rows in grouped_results for row in group_rows]
     rows.sort(key=lambda item: int(item.pop("_operation_index")))
     return rows
-
-
-def _copy_move_groups(
-    selected: list[tuple[Mapping[str, Any], Mapping[str, Any]]],
-    all_operations: list[tuple[Mapping[str, Any], Mapping[str, Any]]],
-) -> list[dict[str, Any]]:
-    """Group selected copy operations by source key in first-seen order."""
-
-    total_counts = Counter(_source_key(operation) for _, operation in all_operations)
-    selected_counts = Counter(_source_key(operation) for _, operation in selected)
-    duplicate_destination_keys = _same_size_duplicate_destination_keys(all_operations)
-    grouped: dict[str, dict[str, Any]] = {}
-    for index, (candidate, operation) in enumerate(selected):
-        source_key = _source_key(operation)
-        operation = _operation_with_duplicate_destination_allowance(
-            operation,
-            duplicate_destination_keys,
-        )
-        if source_key not in grouped:
-            grouped[source_key] = {
-                "source_key": source_key,
-                "delete_source": selected_counts[source_key] == total_counts[source_key],
-                "items": [],
-            }
-        grouped[source_key]["items"].append((index, candidate, operation))
-    return list(grouped.values())
 
 
 def _execute_copy_move_group(
@@ -184,7 +155,7 @@ def _execute_copy_move_group(
             )
         except Exception as exc:
             failed_rows.append(
-                _copy_result_row(
+                copy_result_row(
                     index,
                     candidate,
                     operation,
@@ -194,7 +165,7 @@ def _execute_copy_move_group(
             )
             continue
         copied_rows.append(
-            _copy_result_row(
+            copy_result_row(
                 index,
                 candidate,
                 operation,
@@ -245,101 +216,3 @@ def _execute_copy_move_group(
         }
         for row in copied_rows
     ]
-
-
-def _copy_result_row(
-    operation_index: int,
-    candidate: Mapping[str, Any],
-    operation: Mapping[str, Any],
-    *,
-    status: str,
-    destination_state: str | None = None,
-    error: str | None = None,
-) -> dict[str, Any]:
-    """Return one copy/move operation result row."""
-
-    result = {
-        "_operation_index": operation_index,
-        "set_id": candidate.get("set_id"),
-        "source_key": operation.get("source_key"),
-        "source_etag": operation.get("source_etag"),
-        "destination_key": operation.get("destination_key"),
-        "status": status,
-    }
-    if destination_state:
-        result["destination_state"] = destination_state
-    if error:
-        result["error"] = error
-    return result
-
-
-def _copy_move_summary(
-    operations: list[tuple[Mapping[str, Any], Mapping[str, Any]]],
-    selected: list[tuple[Mapping[str, Any], Mapping[str, Any]]],
-    results: list[Mapping[str, Any]],
-    *,
-    triggered: bool,
-) -> dict[str, int]:
-    """Build copy/move status counts for guarded review-action execution."""
-
-    return {
-        "approved_operation_count": len(operations),
-        "selected_operation_count": len(selected) if triggered else 0,
-        "executed_operation_count": sum(
-            1 for item in results if item["status"] in _MOVE_SUCCESS_STATUSES
-        ),
-        "moved_operation_count": sum(1 for item in results if item["status"] == "moved"),
-        "copied_operation_count": sum(1 for item in results if item["status"] == "copied"),
-        "dry_run_operation_count": sum(1 for item in results if item["status"] == "dry_run"),
-        "failed_operation_count": sum(1 for item in results if item["status"] == "failed"),
-        "skipped_operation_count": len(operations) - len(selected),
-        "source_deleted_operation_count": sum(
-            1 for item in results if item.get("source_delete_status") == "deleted"
-        ),
-        "source_already_absent_operation_count": sum(
-            1 for item in results if item.get("source_delete_status") == "already_absent"
-        ),
-    }
-
-
-def _source_key(operation: Mapping[str, Any]) -> str:
-    """Return the source key for grouping copy operations."""
-
-    return str(operation.get("source_key") or "")
-
-
-def _same_size_duplicate_destination_keys(
-    operations: list[tuple[Mapping[str, Any], Mapping[str, Any]]],
-) -> set[str]:
-    """Return destination keys fed by multiple approved sources with matching sizes."""
-
-    sizes_by_destination: dict[str, set[int]] = {}
-    counts = Counter()
-    for _, operation in operations:
-        destination_key = str(operation.get("destination_key") or "")
-        if not destination_key:
-            continue
-        size = operation_size(operation)
-        if size is None:
-            continue
-        counts[destination_key] += 1
-        sizes_by_destination.setdefault(destination_key, set()).add(size)
-    return {
-        destination_key
-        for destination_key, sizes in sizes_by_destination.items()
-        if counts[destination_key] > 1 and len(sizes) == 1
-    }
-
-
-def _operation_with_duplicate_destination_allowance(
-    operation: Mapping[str, Any],
-    duplicate_destination_keys: set[str],
-) -> Mapping[str, Any]:
-    """Mark same-size duplicate destination operations for idempotent move cleanup."""
-
-    if str(operation.get("destination_key") or "") not in duplicate_destination_keys:
-        return operation
-    return {
-        **operation,
-        "allow_existing_destination_size_match": True,
-    }

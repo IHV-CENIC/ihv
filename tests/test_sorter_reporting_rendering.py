@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from ihv_sorter import reporting
+from ihv_sorter import report_sections, reporting
 
 from sorter_reporting_support import minimal_set_record
 
@@ -32,7 +32,7 @@ def test_build_set_report_lines_includes_failed_set() -> None:
 
 def test_build_set_created_report_lines_includes_hint_details() -> None:
     """Render the full set-created subsection when every hint source is present."""
-    lines = reporting.build_set_created_report_lines(
+    lines = report_sections.build_set_created_report_lines(
         minimal_set_record(
             set_created={
                 "resolved_via": "metadata",
@@ -60,7 +60,7 @@ def test_build_set_created_report_lines_includes_hint_details() -> None:
 
 def test_build_filename_chunk_report_lines_formats_destination_ranges() -> None:
     """Format filename-chunk ranges with the destination suffix."""
-    lines = reporting.build_filename_chunk_report_lines(
+    lines = report_sections.build_filename_chunk_report_lines(
         {
             "filename_chunks": [
                 {
@@ -85,7 +85,7 @@ def test_build_filename_chunk_report_lines_formats_destination_ranges() -> None:
 
 def test_build_filename_chunk_report_lines_uses_nearest_block_display() -> None:
     """Render nearest-block tags for outside-polygon GPS chunks."""
-    lines = reporting.build_filename_chunk_report_lines(
+    lines = report_sections.build_filename_chunk_report_lines(
         {
             "filename_chunks": [
                 {
@@ -111,7 +111,7 @@ def test_build_filename_chunk_report_lines_uses_nearest_block_display() -> None:
 
 def test_build_video_point_chunk_report_lines_uses_nearest_block_display() -> None:
     """Render nearest-block tags for outside-polygon video GPS samples."""
-    lines = reporting.build_video_point_chunk_report_lines(
+    lines = report_sections.build_video_point_chunk_report_lines(
         {
             "video_point_chunks": [
                 {
@@ -133,7 +133,7 @@ def test_build_video_point_chunk_report_lines_uses_nearest_block_display() -> No
 
 def test_build_gps_seam_report_line_includes_timestamp_and_distance() -> None:
     """Render the seam summary with both timestamp and GPS distance details."""
-    line = reporting.build_gps_seam_report_line(
+    line = report_sections.build_gps_seam_report_line(
         {
             "gps_seam": {
                 "detected": True,
@@ -165,14 +165,14 @@ def test_build_gps_seam_report_line_includes_timestamp_and_distance() -> None:
 def test_build_set_report_lines_waypoint1_true() -> None:
     """Render a positive waypoint-1 status when the record is in-zone."""
     record = minimal_set_record(waypoint_1={"has_gps": True, "in_zone": True})
-    lines = reporting.build_set_report_lines(record)
+    lines = report_sections.build_routing_detail_report_lines(record)
     assert "Waypoint 1?: true" in lines
 
 
 def test_build_set_report_lines_waypoint1_false_out_of_zone() -> None:
     """Render a negative waypoint-1 status without the no-GPS suffix when out of zone."""
     record = minimal_set_record(waypoint_1={"has_gps": True, "in_zone": False})
-    lines = reporting.build_set_report_lines(record)
+    lines = report_sections.build_routing_detail_report_lines(record)
     assert "Waypoint 1?: false" in lines
     assert "Waypoint 1?: false (no GPS)" not in lines
 
@@ -180,14 +180,14 @@ def test_build_set_report_lines_waypoint1_false_out_of_zone() -> None:
 def test_build_set_report_lines_waypoint1_false_no_gps() -> None:
     """Render the no-GPS waypoint-1 text when the record has no waypoint coordinates."""
     record = minimal_set_record(waypoint_1={"has_gps": False, "in_zone": None})
-    lines = reporting.build_set_report_lines(record)
+    lines = report_sections.build_routing_detail_report_lines(record)
     assert "Waypoint 1?: false (no GPS)" in lines
 
 
 def test_build_set_report_lines_no_waypoint1_when_field_absent() -> None:
     """Omit waypoint-1 text entirely when the field is absent from the record."""
     record = minimal_set_record()
-    lines = reporting.build_set_report_lines(record)
+    lines = report_sections.build_routing_detail_report_lines(record)
     assert not any(line.startswith("Waypoint 1?:") for line in lines)
 
 
@@ -201,7 +201,7 @@ def test_build_set_report_lines_includes_gps_warnings() -> None:
         ],
     )
 
-    lines = reporting.build_set_report_lines(record)
+    lines = report_sections.build_routing_detail_report_lines(record)
 
     assert (
         "GPS warning: GPS sidecar DJI_20260325120628_0291_D_point40.SRT has "
@@ -220,7 +220,7 @@ def test_build_set_report_lines_includes_start_position() -> None:
             "block": "F",
         }
     )
-    lines = reporting.build_set_report_lines(record)
+    lines = report_sections.build_set_position_report_lines(record)
 
     assert any(line.startswith("Start position:") for line in lines)
     start_line = next(line for line in lines if line.startswith("Start position:"))
@@ -240,7 +240,7 @@ def test_build_set_report_lines_includes_end_position() -> None:
             "block": "H",
         }
     )
-    lines = reporting.build_set_report_lines(record)
+    lines = report_sections.build_set_position_report_lines(record)
 
     assert any(line.startswith("End position:") for line in lines)
     end_line = next(line for line in lines if line.startswith("End position:"))
@@ -253,7 +253,7 @@ def test_build_set_report_lines_includes_end_position() -> None:
 def test_build_set_report_lines_omits_positions_when_absent() -> None:
     """Omit start and end lines when the record has no position payloads."""
     record = minimal_set_record()
-    lines = reporting.build_set_report_lines(record)
+    lines = report_sections.build_set_position_report_lines(record)
 
     assert not any(line.startswith("Start position:") for line in lines)
     assert not any(line.startswith("End position:") for line in lines)

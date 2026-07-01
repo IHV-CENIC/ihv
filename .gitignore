@@ -46,6 +46,11 @@ __pycache__/
 temp/
 tmp/
 
+# Generated local sorted-storage alignment artifacts.
+storage/scripts/align_local_sorted_to_s3_moves*.sh
+storage/scripts/align_local_sorted_to_s3_moves*.csv
+storage/scripts/align_local_sorted_to_s3_plan*.json
+
 # Local datasets
 data/
 splat/data/
