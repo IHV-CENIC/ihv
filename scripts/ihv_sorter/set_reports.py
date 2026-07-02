@@ -1,6 +1,7 @@
-"""Structured set-report assembly for the unsorted-media sorter.
+"""Structured successful-set report assembly for the unsorted-media sorter.
 
-This module owns full set report assembly. Block-mix policy lives in
+This module owns full successful set report assembly. Failed-set placeholder records live in
+:mod:`ihv_sorter.set_report_failures`. Block-mix policy lives in
 :mod:`ihv_sorter.set_report_block_mix`, chunk/destination payloads live in
 :mod:`ihv_sorter.set_report_chunks`, lower-level record-shape helpers live in
 :mod:`ihv_sorter.set_report_records`, GPS seam policy lives in
@@ -114,25 +115,4 @@ def build_set_report_record(
     if end_position is not None:
         record["end_position"] = end_position
 
-    return record
-
-
-def build_failed_set_report_record(
-    media_set: MediaSet,
-    *,
-    unsorted_root: Path,
-    error: Exception,
-) -> dict[str, Any]:
-    """Build a placeholder report record for a set that failed mid-processing.
-
-    Args:
-        media_set: The media set that failed.
-        unsorted_root: Root directory used to compute the relative set path.
-        error: The exception that caused the failure.
-
-    Returns:
-        A structured set report record with status "failed".
-    """
-    record = set_report_records.build_base_set_report_record(unsorted_root, media_set)
-    record.update({"status": "failed", "error": str(error)})
     return record

@@ -136,20 +136,29 @@ entries. Detail lines are reserved for meaningful scan discrepancies such as dat
 
 - `sort_unsorted_media_by_block.py` - CLI entrypoint
 - `runtime.py` - CLI parsing, source normalization, and runtime setup
-- `orchestration.py` - scan orchestration and progress tracking
+- `orchestration_discovery.py`, `orchestration_run_setup.py`, `orchestration_gps_settings.py`,
+  `orchestration_inventory.py`, `orchestration_initial_outputs.py`,
+  `orchestration_final_outputs.py`, `orchestration_set_processing.py`,
+  `orchestration_set_fresh.py`, and `orchestration_set_results.py` - discovery helpers,
+  run setup, GPS settings, inventory prep, initial/final output emission, per-set processing flow,
+  result appends, and progress tracking
 - `scan_discovery.py`, `scan_discovery_media.py`, `scan_inventory.py`, and
   `scan_inventory_reports.py` - media discovery, inventory snapshots, and inventory report
   payloads
 - `gps_*`, `kml_blocks.py`, `kml_distance.py`, and `kmz_source.py` - geometry, GPS parsing,
   and block assignment
-- `set_*` modules - set-level date resolution and report records
-- `reporting*.py` - text/JSON report assembly, paths, and output writes
+- `set_date_*.py` modules - set-date candidate collection, metadata cache bookkeeping,
+  metadata resolution, and final date-provenance records
+- `set_report_*.py` and `set_reuse*.py` modules - set-level report records and unchanged-set
+  reuse policy
+- `reporting*.py` and `report_section_*.py` - text/JSON report assembly, paths, output writes,
+  and focused plaintext report-section renderers
 - `build_i360_embedded_table.py` - one-off embedded-metadata field summarizer for sampled i360
   dumps that regenerates `metadata/I360_EMBEDDED.csv`
 - `models.py` - shared dataclasses and report models
 
-Recent docstring passes expanded the `set_*` helpers so the date-candidate cache flow and
-non-adjacent block seam analysis can be understood from module/function docs without treating
+Recent docstring passes expanded the `set_*` helpers so the date-candidate collection/cache flow
+and non-adjacent block seam analysis can be understood from module/function docs without treating
 this README as the only reference. The same pass now documents the i360 metadata-summary script
 as a small helper pipeline instead of one long module-scope scan. It also expands the shared
 sorter dataclass contracts in `models.py`, so record fields are documented where discovery,
@@ -167,8 +176,11 @@ Focused coverage lives in:
 - `tests/test_gps_seam_detection.py`
 - `tests/test_gps_exiftool.py`
 - `tests/test_gps_sidecar.py`
-- `tests/test_sorter_reporting.py`
+- `tests/test_sorter_reporting_failures.py`
+- `tests/test_sorter_reporting_payload.py`
 - `tests/test_sorter_reporting_paths.py`
+- `tests/test_sorter_reporting_records.py`
+- `tests/test_sorter_reporting_rendering.py`
 - `tests/test_sorter_runtime.py`
 
 Run the focused suite with:
@@ -177,7 +189,10 @@ Run the focused suite with:
 ./.venv/bin/python -m pytest tests/test_gps_seam_detection.py \
   tests/test_gps_exiftool.py \
   tests/test_gps_sidecar.py \
-  tests/test_sorter_reporting.py \
+  tests/test_sorter_reporting_failures.py \
+  tests/test_sorter_reporting_payload.py \
   tests/test_sorter_reporting_paths.py \
+  tests/test_sorter_reporting_records.py \
+  tests/test_sorter_reporting_rendering.py \
   tests/test_sorter_runtime.py
 ```

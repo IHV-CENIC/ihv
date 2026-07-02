@@ -2,6 +2,93 @@
 
 ## 2026-07-02
 
+- Split sorter set-date candidate collection into
+  `scripts.ihv_sorter.set_date_candidate_collection`, leaving
+  `scripts.ihv_sorter.set_date_cache` focused on cache keys, seeding, and mutation primitives.
+
+- Retired the broad sorter `scripts.ihv_sorter.orchestration` facade by moving discovery into
+  `scripts.ihv_sorter.orchestration_discovery` and retargeting internal callers/tests to focused
+  owner modules.
+
+- Replaced the sorter final-output writer's long argument list with
+  `scripts.ihv_sorter.orchestration_final_outputs.FinalSorterOutputRequest`, keeping final
+  report emission state grouped under the final-output owner.
+
+- Moved sorter per-set processing request construction into
+  `scripts.ihv_sorter.orchestration_set_processing`, leaving the CLI entrypoint focused on run
+  sequencing while the processing owner maps resolved run state into its request object.
+
+- Split sorter GPS assignment settings into `scripts.ihv_sorter.orchestration_gps_settings`,
+  leaving the CLI entrypoint focused on run sequencing while exiftool resolution and GPS sampling
+  normalization share one owner.
+
+- Split sorter run setup into `scripts.ihv_sorter.orchestration_run_setup`, leaving the CLI
+  entrypoint focused on run sequencing while input context resolution, path validation, output path
+  selection, and progress tracker construction share one owner.
+
+- Split sorter initial report/progress output lifecycle into
+  `scripts.ihv_sorter.orchestration_initial_outputs`, leaving the CLI entrypoint focused on run
+  sequencing while startup and discovered-set plaintext output writes share one owner.
+
+- Split sorter previous-report reuse indexing into `scripts.ihv_sorter.set_reuse_index`,
+  leaving `set_reuse` focused on per-set reuse decisions while processing and tests import the
+  index owner directly.
+
+- Split sorter inventory preparation into `scripts.ihv_sorter.orchestration_inventory`,
+  leaving `orchestration_support` focused on progress and block-context helpers while the public
+  orchestration facade still exports the inventory preparation helper.
+
+- Split sorter final report emission into
+  `scripts.ihv_sorter.orchestration_final_outputs`, leaving `orchestration_support` focused on
+  progress/setup helpers while the public orchestration facade still exports the final-output
+  writer.
+
+- Split sorter fresh set processing into `scripts.ihv_sorter.orchestration_set_fresh`,
+  leaving `orchestration_set_processing` focused on reuse/fresh/failure routing while fresh
+  assignment, date resolution, waypoint lookup, and successful report construction share one owner.
+
+- Split sorter set-processing result appends into
+  `scripts.ihv_sorter.orchestration_set_results`, leaving `orchestration_set_processing`
+  focused on fresh/reused processing decisions while result appends and progress updates share one
+  owner.
+
+- Split sorter failed structured-report records into
+  `scripts.ihv_sorter.set_report_failures`, leaving `set_reports` focused on successful set
+  assembly while orchestration and failed-record regression coverage import the failure owner.
+
+- Split sorter sidecar-aware reuse refresh policy into
+  `scripts.ihv_sorter.set_reuse_refresh_policy`, leaving `set_reuse` focused on previous-report
+  indexing and reusable-record copy decisions while refresh regressions target the policy owner.
+
+- Split sorter set-reuse fingerprint comparison into
+  `scripts.ihv_sorter.set_reuse_fingerprints`, leaving `set_reuse_inventory` focused on
+  inventory path indexing and fingerprint construction while reuse policy imports the comparison
+  owner directly.
+
+- Split sorter per-set processing into `scripts.ihv_sorter.orchestration_set_processing`,
+  leaving `orchestration` focused on discovery facades while the sorter CLI and orchestration-flow
+  tests import the processing owner directly.
+
+- Split sorter failed-set plaintext rendering into
+  `scripts.ihv_sorter.report_section_failed_set`, leaving `reporting` focused on dispatching
+  failed records versus composing successful set reports.
+
+- Retired `scripts.ihv_sorter.report_sections` by moving the remaining set-created and
+  start/end position plaintext renderers into dedicated `report_section_*` modules and retargeting
+  complete report composition to those owners.
+
+- Split sorter chunk plaintext rendering into `scripts.ihv_sorter.report_section_chunks`,
+  moving shared range-line formatting plus filename and video-point chunk sections out of
+  `report_sections` while complete report composition imports the chunk owner directly.
+
+- Split sorter routing-detail plaintext rendering into
+  `scripts.ihv_sorter.report_section_routing_detail`, leaving `report_sections` focused on
+  generic subsection rendering while report composition imports the routing-detail owner directly.
+
+- Split sorter GPS seam plaintext rendering into
+  `scripts.ihv_sorter.report_section_gps_seam`, leaving `report_sections` focused on generic
+  subsection rendering while complete report composition imports the seam line owner directly.
+
 - Split sorter folder GPS seam analysis into `scripts.ihv_sorter.set_report_gps_seam`,
   leaving `set_report_ranges` focused on generic range compression while report assembly and
   tests import the seam owner directly.

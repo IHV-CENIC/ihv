@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable
 
-from ihv_sorter.set_date_cache import collect_set_date_candidates
+from ihv_sorter.set_date_candidate_collection import collect_set_date_candidates
 from ihv_sorter.set_date_candidates import SetDateCandidate, parse_date_text
 from ihv_sorter.set_date_metadata_resolution import (
     load_media_metadata_cache,

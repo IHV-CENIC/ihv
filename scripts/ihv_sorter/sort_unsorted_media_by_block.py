@@ -21,25 +21,24 @@ except ModuleNotFoundError:
 
 bootstrap_sorter_paths()
 
-from scripts.ihv_sorter.gps_assignment_sets import GpsAssignmentSettings
-from scripts.ihv_sorter.orchestration import (
-    SorterProgressTracker,
-    SorterSetProcessingRequest,
-    discover_sorter_media_sets,
-    load_block_context,
-    prepare_sorter_inventory,
-    process_discovered_sets,
+from scripts.ihv_sorter.orchestration_discovery import discover_sorter_media_sets
+from scripts.ihv_sorter.orchestration_final_outputs import (
+    FinalSorterOutputRequest,
     write_final_sorter_outputs,
 )
-from scripts.ihv_sorter.reporting_io import write_report_header
-from scripts.ihv_sorter.reporting_paths import build_source_payload, resolve_output_paths
-from scripts.ihv_sorter.runtime import (
-    parse_args,
-    resolve_exiftool_runtime,
-    validate_sorter_paths,
+from scripts.ihv_sorter.orchestration_inventory import prepare_sorter_inventory
+from scripts.ihv_sorter.orchestration_initial_outputs import (
+    initialize_sorter_outputs,
+    write_discovered_sets_output,
 )
-from scripts.ihv_sorter.runtime_s3 import resolve_sorter_input_context
-from scripts.ihv_sorter.scan_inventory_reports import load_json_report
+from scripts.ihv_sorter.orchestration_support import load_block_context
+from scripts.ihv_sorter.orchestration_gps_settings import build_gps_assignment_settings
+from scripts.ihv_sorter.orchestration_run_setup import resolve_sorter_run_setup
+from scripts.ihv_sorter.orchestration_set_processing import (
+    build_set_processing_request,
+    process_discovered_sets,
+)
+from scripts.ihv_sorter.runtime import parse_args
 from scripts.ihv_sorter.set_reuse import count_reused_set_reports
 
 
@@ -51,62 +50,22 @@ def main() -> int:
     """
 
     args = parse_args()
-
-    input_context = resolve_sorter_input_context(
-        args.unsorted_root,
-        s3_endpoint_url=args.s3_endpoint_url,
-    )
+    run_setup = resolve_sorter_run_setup(args)
+    input_context = run_setup.input_context
     unsorted_root = input_context.unsorted_root
-    s3_mode = input_context.s3_mode
     s3ctx = input_context.s3ctx
     temp_dir_ctx = input_context.temp_dir_ctx
-
-    kml_dir = args.kml_dir.resolve()
-    validate_sorter_paths(
-        unsorted_root=unsorted_root,
-        kml_dir=kml_dir,
-        s3_mode=s3_mode,
-    )
-
-    output_paths = resolve_output_paths(
-        args,
-        unsorted_root=unsorted_root,
-        s3_mode=s3_mode,
-    )
-    progress = SorterProgressTracker(
-        progress_path=output_paths.progress_report_path,
-        unsorted_root=unsorted_root,
-        run_date=args.date,
-        source=build_source_payload(unsorted_root, s3ctx),
-        report_text_path=output_paths.report_text_path,
-        json_report_path=output_paths.json_report_path,
-    )
-    sample_every = max(1, args.sample_density)
-    max_points = max(0, args.max_points_per_file)
+    output_paths = run_setup.output_paths
+    progress = run_setup.progress
 
     try:
-        previous_report = load_json_report(output_paths.previous_json_path)
-
-        # Clear and seed the report immediately so progress is visible from the start.
-        write_report_header(
-            output_paths.report_text_path,
-            unsorted_root,
-            None,
-        )
-        progress.write(
-            status="running",
-            phase="startup",
-            message="initializing sorter run",
+        previous_report = initialize_sorter_outputs(
+            output_paths,
+            progress=progress,
+            unsorted_root=unsorted_root,
         )
 
-        block_polygons, block_bounds, block_order = load_block_context(kml_dir)
-
-        exiftool_runtime = resolve_exiftool_runtime(
-            args.exiftool,
-            disable_exiftool=args.no_exiftool,
-        )
-        exiftool_path = exiftool_runtime.path
-        use_exiftool = exiftool_runtime.enabled
+        block_polygons, block_bounds, block_order = load_block_context(run_setup.kml_dir)
 
         max_sets = args.max_sets
         inventory, media_metadata, tree, changes = prepare_sorter_inventory(
@@ -123,33 +82,23 @@ def main() -> int:
         )
 
         progress.total_sets = len(discovered_sets)
-        write_report_header(
+        write_discovered_sets_output(
             output_paths.report_text_path,
-            unsorted_root,
-            progress.total_sets,
+            unsorted_root=unsorted_root,
+            discovered_count=progress.total_sets,
         )
-
-        with output_paths.report_text_path.open("a", encoding="utf-8") as handle:
-            handle.write(f"Discovered sets: {len(discovered_sets)}\n\n")
-            handle.flush()
 
         set_reports = process_discovered_sets(
             discovered_sets,
-            request=SorterSetProcessingRequest(
+            request=build_set_processing_request(
+                args,
                 unsorted_root=unsorted_root,
-                report_text_path=output_paths.report_text_path,
-                default_date=args.date,
-                max_files_per_set=args.max_files_per_set,
-                gps_settings=GpsAssignmentSettings(
+                output_paths=output_paths,
+                gps_settings=build_gps_assignment_settings(
+                    args,
                     s3ctx=s3ctx,
                     block_polygons=block_polygons,
-                    use_exiftool=use_exiftool,
-                    exiftool_cmd=exiftool_path or "exiftool",
-                    sample_every=sample_every,
-                    max_points=max_points,
                     block_bounds=block_bounds,
-                    folder_density=args.folder_density,
-                    force_sidecar_and_metadata=args.force_sidecar_and_metadata,
                 ),
                 inventory=inventory,
                 media_metadata=media_metadata,
@@ -160,17 +109,19 @@ def main() -> int:
         )
 
         write_final_sorter_outputs(
-            output_paths,
-            progress=progress,
-            previous_report=previous_report,
-            changes=changes,
-            unsorted_root=unsorted_root,
-            run_date=args.date,
-            inventory=inventory,
-            tree=tree,
-            set_reports=set_reports,
-            s3ctx=s3ctx,
-            media_metadata=media_metadata,
+            FinalSorterOutputRequest(
+                output_paths=output_paths,
+                progress=progress,
+                previous_report=previous_report,
+                changes=changes,
+                unsorted_root=unsorted_root,
+                run_date=args.date,
+                inventory=inventory,
+                tree=tree,
+                set_reports=set_reports,
+                s3ctx=s3ctx,
+                media_metadata=media_metadata,
+            )
         )
 
         print(f"WROTE {output_paths.report_text_path}")

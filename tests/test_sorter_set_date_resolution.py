@@ -7,6 +7,8 @@ from pathlib import Path
 
 from ihv_sorter.set_date_cache import (
     MediaCacheDetails,
+)
+from ihv_sorter.set_date_candidate_collection import (
     collect_set_date_candidates,
 )
 from ihv_sorter.set_date_candidates import (
