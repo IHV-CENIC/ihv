@@ -2,6 +2,11 @@
 
 ## 2026-07-02
 
+- Added a backup-Mac pre-upload reconcile helper that fetches sorting reports through rclone,
+  quarantines already-processed local `_unsorted` sources, mirrors sorted-prefix corrections
+  locally with `rclone moveto`, and makes the nightly upload wrapper clear `DELETE_REMOVED`
+  before uploading.
+
 - Added a YOLO JupyterHub profile for `ihv-cenic`, including a CUDA PyTorch/Ultralytics wrapper
   image, in-cluster Kaniko build and environment-check manifests, explicit `ihv-data-cephfs` and
   `cvat-backend-data` mounts, a tracked YOLO training/inference notebook, and two dry-run-safe

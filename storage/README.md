@@ -160,6 +160,29 @@ intentionally backing up a different source. The script does not delete S3 objec
 `DELETE_REMOVED=1` is set, and it skips transient hidden temp files that end in `.~*` plus
 local sync metadata files matching `.sync_*.db*` and macOS AppleDouble sidecars matching `._*`.
 
+The installed nightly LaunchAgent runs `reconcile_backup_before_upload.py` before invoking
+`upload_ihv_data.sh`. That pre-upload step uses rclone's direct `:s3:` backend, not a MacFUSE
+mount, to fetch the latest `sorting-copy-report.json` from the Dagster report prefix. Any local
+`_unsorted` file whose S3 source key was already moved or copied by review actions is moved out
+of `IHV-UPLOAD` and into a timestamped sibling quarantine under
+`/Volumes/ihv-cenic-nvme/IHV-UPLOAD-QUARANTINE/`. If a sorted mismatch correction report is
+available at `SORTED_MISMATCH_REPORT_URI` or the default stable report path, the same pre-upload
+step also applies the existing sorted-folder prefix alignment locally with `rclone moveto`;
+sources whose canonical destination already exists are quarantined instead of overwritten. The
+nightly wrapper clears `DELETE_REMOVED` before upload, so S3 deletions are not driven by the
+backup Mac mirror.
+
+Useful reconcile overrides:
+
+```bash
+PREUPLOAD_RECONCILE=0                     # skip pre-upload reconcile
+PREUPLOAD_RECONCILE_DRY_RUN=1             # audit without moving local files
+PREUPLOAD_RECONCILE_REQUIRED=1            # fail if sorting-copy-report.json is unavailable
+PREUPLOAD_RECONCILE_QUARANTINE_ROOT=...   # change quarantine location
+SORTING_COPY_REPORT_URI=...               # override the copy/move report source
+SORTED_MISMATCH_REPORT_URI=...            # override the sorted-prefix correction report source
+```
+
 ### Align local sorted folders before upload
 
 If `_sorted_data/BLOCKS` was reorganized directly in S3, align the local machine's copy before
@@ -247,7 +270,7 @@ local-volume S3 backup agent.
 | `ensure-s3-mountpoint.sh`          | Called by the root mountpoint LaunchDaemon before the user rclone mount agent retries                 |
 | `run-s3-mount.sh`                  | Called by the s3-mount LaunchAgent                                                                    |
 | `run-cephfs-mount.sh`              | Called by the cephfs-mount LaunchAgent                                                                |
-| `run-nightly-upload.sh`            | Called by the nightly-upload LaunchAgent; invokes the co-installed `upload_ihv_data.sh` helper        |
+| `run-nightly-upload.sh`            | Called by the nightly-upload LaunchAgent; runs pre-upload reconcile, then `upload_ihv_data.sh`        |
 
 The three `run-*.sh` wrappers now document their `launchctl` entrypoints, env-file contract,
 and failure modes inline so operators can debug LaunchAgent issues from the script headers
@@ -321,11 +344,13 @@ local-volume backup agent.
 
 Prerequisites:
 
-- `rclone` (auto-installed by `install_s3_mount.sh` and `install_cephfs_mount.sh`; otherwise
-  see <https://rclone.org/downloads/>)
+- `rclone` (auto-installed when using `--install-rclone`; otherwise see
+  <https://rclone.org/downloads/>)
 - `awscli` (`brew install awscli`)
-- `macFUSE` (`brew install --cask macfuse`; may require reboot)
-- CephFS WebDAV server deployed (`storage/k8s/cephfs-webdav.yaml`)
+- `python3` (`brew install python`)
+- `macFUSE` for the S3/CephFS mount agents only (`brew install --cask macfuse`; may require
+  reboot)
+- CephFS WebDAV server deployed for the CephFS mount agent (`storage/k8s/cephfs-webdav.yaml`)
 
 ---
 

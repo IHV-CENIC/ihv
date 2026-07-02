@@ -144,17 +144,26 @@ ensure_rclone_installed() {
 warn_missing_prerequisites() {
     local missing=()
 
-    if [[ "${install_s3_agent}" -eq 1 || "${install_cephfs_agent}" -eq 1 ]]; then
+    if [[ "${install_s3_agent}" -eq 1 || "${install_cephfs_agent}" -eq 1 || \
+        "${install_nightly_agent}" -eq 1 ]]; then
         if ! command -v rclone >/dev/null 2>&1; then
-            missing+=("rclone  (rerun with --install-rclone or use a mount-only installer)")
+            missing+=("rclone  (rerun with --install-rclone or install from rclone.org)")
         fi
+    fi
+
+    if [[ "${install_s3_agent}" -eq 1 || "${install_cephfs_agent}" -eq 1 ]]; then
         if ! has_macfuse; then
             missing+=("macFUSE  (brew install --cask macfuse; reboot may be required)")
         fi
     fi
 
-    if [[ "${install_nightly_agent}" -eq 1 ]] && ! command -v aws >/dev/null 2>&1; then
-        missing+=("awscli  (brew install awscli)")
+    if [[ "${install_nightly_agent}" -eq 1 ]]; then
+        if ! command -v aws >/dev/null 2>&1; then
+            missing+=("awscli  (brew install awscli)")
+        fi
+        if ! command -v python3 >/dev/null 2>&1; then
+            missing+=("python3  (brew install python)")
+        fi
     fi
 
     if [[ ${#missing[@]} -eq 0 ]]; then
@@ -466,6 +475,18 @@ if [[ "${install_nightly_agent}" -eq 1 ]]; then
     copy_wrapper_script "run-nightly-upload.sh"
     cp "${repo_root}/storage/scripts/upload_ihv_data.sh" "${scripts_dir}/upload_ihv_data.sh"
     chmod +x "${scripts_dir}/upload_ihv_data.sh"
+    cp "${repo_root}/storage/scripts/reconcile_backup_before_upload.py" \
+        "${scripts_dir}/reconcile_backup_before_upload.py"
+    chmod +x "${scripts_dir}/reconcile_backup_before_upload.py"
+    for helper in \
+        align_local_sorted_to_s3_inventory.py \
+        align_local_sorted_to_s3_folder_structure.py \
+        align_local_sorted_to_s3_matching.py \
+        align_local_sorted_to_s3_planning.py \
+        align_local_sorted_to_s3_report.py
+    do
+        cp "${repo_root}/storage/scripts/${helper}" "${scripts_dir}/${helper}"
+    done
     install_plist "com.ihv.nightly-upload.plist.tpl"
 fi
 

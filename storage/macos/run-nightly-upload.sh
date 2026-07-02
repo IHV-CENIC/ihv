@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Nightly backup: mirror the local backup volume -> S3 via upload_ihv_data.sh.
+# Nightly backup: reconcile the local mirror, then upload the local backup volume to S3.
 #
 # Called by the com.ihv.nightly-upload LaunchAgent at 02:00 daily.
 # Credentials and path configuration are sourced from ~/.config/ihv/upload.env.
-# This wrapper exists so launchd can execute one stable script while the real upload logic stays
-# in the shared operator-facing CLI under storage/scripts/.
+# This wrapper exists so launchd can execute one stable script while the reconcile and upload
+# logic stay in the shared operator-facing CLIs under storage/scripts/.
 #
 # Usage:
 #   launchctl kickstart -k gui/$(id -u)/com.ihv.nightly-upload
@@ -20,7 +20,8 @@
 #   AWS_SECRET_ACCESS_KEY    — S3 secret key (required)
 #   S3_PREFIX                — optional destination prefix inside the bucket
 #                              (default: IHV_UPLOAD)
-#   DELETE_REMOVED           — set to 1 to delete S3 objects missing locally
+#   PREUPLOAD_RECONCILE      — set to 0 to skip the local quarantine/alignment pass
+#   DELETE_REMOVED           — cleared by this wrapper; nightly uploads do not delete S3 objects
 
 set -euo pipefail
 
@@ -41,8 +42,12 @@ fi
 # whether it is running from the repo checkout or from the installed macOS wrapper directory.
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 upload_script="${here}/upload_ihv_data.sh"
+reconcile_script="${here}/reconcile_backup_before_upload.py"
 if [[ ! -x "${upload_script}" ]]; then
     upload_script="${here}/../scripts/upload_ihv_data.sh"
+fi
+if [[ ! -x "${reconcile_script}" ]]; then
+    reconcile_script="${here}/../scripts/reconcile_backup_before_upload.py"
 fi
 
 if [[ ! -x "${upload_script}" ]]; then
@@ -51,5 +56,16 @@ if [[ ! -x "${upload_script}" ]]; then
 fi
 
 echo "=== IHV nightly upload: $(date -u +%Y-%m-%dT%H:%M:%SZ) ===" >&2
+if [[ "${PREUPLOAD_RECONCILE:-1}" != "0" ]]; then
+    if [[ ! -x "${reconcile_script}" ]]; then
+        echo "reconcile_backup_before_upload.py not found or not executable: ${reconcile_script}" >&2
+        exit 1
+    fi
+    "${reconcile_script}"
+fi
+if [[ "${DELETE_REMOVED:-0}" == "1" ]]; then
+    echo "DELETE_REMOVED=1 ignored for nightly upload after pre-upload reconcile." >&2
+fi
+export DELETE_REMOVED=0
 # Hand off to the shared uploader so launchd tracks the real process exit status directly.
 exec "${upload_script}"
