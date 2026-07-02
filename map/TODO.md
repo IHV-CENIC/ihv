@@ -5,7 +5,10 @@
 ## Priority Task
 
 - [/] accept single-block set matches where the gps coord fit is >95%; mark in report and
-      process through dagster pipeline; this is a standalone operation
+  process through dagster pipeline; this is a standalone operation
+
+- [ ] "set IDs appear twice in the report with the same accepted block" - how are we
+      reporting/handling this? i don't remember seeing duplicates tagged in any reports
 
 - [x] verify that the ingestion pipeline can run end-to-end in the cluster, including S3
       scanning, metadata extraction, classification, review queue handling, S3 copy/tagging,

@@ -8,11 +8,13 @@
 #   com.ihv.cephfs-mount — mounts CephFS WebDAV at ~/mnt/ihv-cephfs on login (r/w via rclone)
 #   com.ihv.nightly-upload — backs up /Volumes/ihv-cenic-nvme/IHV-UPLOAD to S3 at 02:00
 #
-# Mount-only modes are available via:
+# Narrow install modes are available via:
 #   storage/macos/install.sh --only-s3-mount --install-rclone
 #   storage/macos/install_s3_mount.sh
 #   storage/macos/install.sh --only-cephfs-mount --install-rclone
 #   storage/macos/install_cephfs_mount.sh
+#   storage/macos/install.sh --only-nightly --install-rclone
+#   storage/macos/install_nightly.sh
 #
 # Re-running is safe; the installer reloads the selected agents and refreshes their plists when
 # the repo path or logs directory changes.
@@ -39,6 +41,7 @@ user_name="$(id -un)"
 group_name="$(id -gn)"
 only_s3_mount=0
 only_cephfs_mount=0
+only_nightly=0
 install_rclone=0
 
 usage() {
@@ -46,14 +49,16 @@ usage() {
 Install IHV macOS LaunchAgents.
 
 Usage:
-  storage/macos/install.sh [--only-s3-mount|--only-cephfs-mount] [--install-rclone]
+  storage/macos/install.sh [--only-s3-mount|--only-cephfs-mount|--only-nightly] [--install-rclone]
   storage/macos/install_s3_mount.sh
   storage/macos/install_cephfs_mount.sh
+  storage/macos/install_nightly.sh
 
 Options:
   --only-s3-mount  Install only com.ihv.s3-mount and its S3 env scaffold.
   --only-cephfs-mount
                    Install only com.ihv.cephfs-mount and its CephFS env scaffold.
+  --only-nightly   Install only com.ihv.nightly-upload and its upload env scaffold.
   --install-rclone Install rclone with the official installer when it is missing.
   -h, --help       Show this help text and exit.
 EOF
@@ -67,6 +72,9 @@ parse_args() {
                 ;;
             --only-cephfs-mount)
                 only_cephfs_mount=1
+                ;;
+            --only-nightly)
+                only_nightly=1
                 ;;
             --install-rclone)
                 install_rclone=1
@@ -84,8 +92,9 @@ parse_args() {
         shift
     done
 
-    if [[ "${only_s3_mount}" -eq 1 && "${only_cephfs_mount}" -eq 1 ]]; then
-        echo "Choose only one of --only-s3-mount or --only-cephfs-mount." >&2
+    local selected_modes=$((only_s3_mount + only_cephfs_mount + only_nightly))
+    if [[ "${selected_modes}" -gt 1 ]]; then
+        echo "Choose only one of --only-s3-mount, --only-cephfs-mount, or --only-nightly." >&2
         usage >&2
         exit 1
     fi
@@ -209,6 +218,34 @@ WEBDAV_PASS=
 EOF
 }
 
+write_nightly_only_env_scaffold() {
+    cat >"${env_file}" <<'EOF'
+# IHV nightly upload credentials - edit before first use.
+# Keep this file private (chmod 600).
+#
+# Required for local backup upload and pre-upload reconcile:
+AWS_ACCESS_KEY_ID=
+AWS_SECRET_ACCESS_KEY=
+S3_BUCKET=ihv-cenic
+S3_ENDPOINT_URL=https://s3-west.nrp-nautilus.io
+
+# Local backup source and S3 destination:
+LOCAL_DIR=/Volumes/ihv-cenic-nvme/IHV-UPLOAD
+S3_PREFIX=IHV_UPLOAD  # historical destination prefix inside the bucket
+DELETE_REMOVED=0    # nightly wrapper clears this before upload
+EXPECTED_VOLUME_NAME=ihv-cenic-nvme  # volume name guard; device check is optional
+# EXPECTED_VOLUME_DEVICE=   # uncomment and set if you also want to pin the disk identifier
+
+# Pre-upload reconcile options:
+# PREUPLOAD_RECONCILE=1
+# PREUPLOAD_RECONCILE_DRY_RUN=0
+# PREUPLOAD_RECONCILE_REQUIRED=0
+# PREUPLOAD_RECONCILE_QUARANTINE_ROOT=/Volumes/ihv-cenic-nvme/IHV-UPLOAD-QUARANTINE
+# SORTING_COPY_REPORT_URI=          # default: latest stable Dagster sorting-copy-report.json
+# SORTED_MISMATCH_REPORT_URI=       # default: latest stable sorted-mismatch apply report
+EOF
+}
+
 write_full_env_scaffold() {
     cat >"${env_file}" <<'EOF'
 # IHV upload machine credentials — edit before first use.
@@ -260,6 +297,14 @@ create_env_scaffold_if_absent() {
         chmod 600 "${env_file}"
         echo "Created CephFS mount credential scaffold: ${env_file}"
         echo "  → Fill in WEBDAV_URL, WEBDAV_USER, and WEBDAV_PASS before starting com.ihv.cephfs-mount."
+        return 0
+    fi
+
+    if [[ "${only_nightly}" -eq 1 ]]; then
+        write_nightly_only_env_scaffold
+        chmod 600 "${env_file}"
+        echo "Created nightly upload credential scaffold: ${env_file}"
+        echo "  → Fill in AWS credentials before starting com.ihv.nightly-upload."
         return 0
     fi
 
@@ -393,6 +438,29 @@ EOF
         return 0
     fi
 
+    if [[ "${only_nightly}" -eq 1 ]]; then
+        cat <<EOF
+
+Installation complete.
+
+Agent installed:
+    com.ihv.nightly-upload — backs up ${local_dir} → s3://${S3_BUCKET}/${s3_prefix}/ nightly
+
+No S3 or CephFS mount agents were installed, and no macFUSE-dependent setup was performed.
+
+Next steps:
+  1. Edit upload credentials and paths:
+       ${env_file}
+  2. Start or reload the nightly agent:
+       launchctl kickstart -k gui/${uid}/com.ihv.nightly-upload
+  3. Watch logs:
+       tail -f ${logs_dir}/ihv-nightly-upload.log
+  4. Check agent status:
+       launchctl print gui/${uid}/com.ihv.nightly-upload
+EOF
+        return 0
+    fi
+
     cat <<EOF
 
 Installation complete.
@@ -439,6 +507,9 @@ if [[ "${only_s3_mount}" -eq 1 ]]; then
 elif [[ "${only_cephfs_mount}" -eq 1 ]]; then
     install_s3_agent=0
     install_nightly_agent=0
+elif [[ "${only_nightly}" -eq 1 ]]; then
+    install_s3_agent=0
+    install_cephfs_agent=0
 fi
 
 ensure_rclone_installed

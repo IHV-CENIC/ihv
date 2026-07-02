@@ -262,6 +262,7 @@ local-volume S3 backup agent.
 | ---------------------------------- | ----------------------------------------------------------------------------------------------------- |
 | `install_s3_mount.sh`              | One-time installer for only `com.ihv.s3-mount`; auto-installs `rclone` if needed                      |
 | `install_cephfs_mount.sh`          | One-time installer for only `com.ihv.cephfs-mount`; auto-installs `rclone` if needed                  |
+| `install_nightly.sh`               | One-time installer for only `com.ihv.nightly-upload`; does not install macFUSE-dependent mounts       |
 | `install.sh`                       | One-time installer that renders plists, installs LaunchAgents, and creates `~/.config/ihv/upload.env` |
 | `com.ihv.s3-mountpoint.plist.tpl`  | Root LaunchDaemon that recreates `/Volumes/ihv-s3` after reboot, sleep, or `/Volumes` cleanup         |
 | `com.ihv.s3-mount.plist.tpl`       | Mounts `s3://ihv-cenic` at `/Volumes/ihv-s3` on login                                                 |
@@ -341,6 +342,22 @@ launchctl kickstart -k gui/$(id -u)/com.ihv.nightly-upload
 
 Use the full installer when the same Mac also needs the CephFS WebDAV mount and nightly
 local-volume backup agent.
+
+### Install only the nightly upload agent
+
+Use this path on backup Macs that do not have macFUSE and should not install Finder-visible S3
+or CephFS mounts:
+
+```bash
+cd /path/to/ihv-repo
+storage/macos/install_nightly.sh
+# Or: storage/macos/install.sh --only-nightly --install-rclone
+```
+
+This installs only `com.ihv.nightly-upload` plus the scripts it calls:
+`run-nightly-upload.sh`, `upload_ihv_data.sh`, `reconcile_backup_before_upload.py`, and the
+local sorted-alignment helpers. It creates `~/.config/ihv/upload.env` if missing, but does not
+overwrite an existing env file.
 
 Prerequisites:
 

@@ -2,6 +2,12 @@
 
 ## Priority Tasks
 
+- [ ] investigate the source of this error: Create Task Task #1 Started by ordingj on Jul 2nd
+      26, 14:00 ValueError: No media data found
+
+- [ ] i launched the yolo-jupyterhub container and the notebooks aren't visible in the
+      jupyterhub interface; investigate and fix
+
 - [x] deploy CVAT to cluster in ihv-cenic namespace; see
       <https://docs.cvat.ai/docs/administration/community/advanced/k8s_deployment_with_helm/#deployment>
       and
@@ -19,10 +25,11 @@
   - [x] wired CVAT serverless annotation to `cvat-sam3-shim` and verified CVAT's
         `LambdaGateway` can list and invoke `pth-facebookresearch-sam3` in-cluster
   - [x] documented that live CVAT Nuclio rollout remains blocked until a cluster admin applies
-        the CRDs from `yolo/scripts/render_nuclio_crds.sh`; CVAT currently uses the SAM3 shim path
+        the CRDs from `yolo/scripts/render_nuclio_crds.sh`; CVAT currently uses the SAM3 shim
+        path
 
 - [x] create a YOLO container and jupyter notebook for training and inference; add to the
-  ihv-cenic jupyterhub deployment
+      ihv-cenic jupyterhub deployment
   - [x] configured it to mount the CVAT and IHV CephFS volumes for data access
   - [x] built and published `yolo-jupyterhub:latest` in-cluster
   - [x] deployed the profile through the live `jhub` Helm release
