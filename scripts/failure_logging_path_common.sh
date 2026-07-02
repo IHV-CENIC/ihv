@@ -48,24 +48,30 @@ failure_log_wrapped_command_reason() {
     printf 'wrapped command failed with exit code %s' "$1"
 }
 
-failure_log_send_wrapped_command_alert_if_enabled() {
+failure_log_run_alert_helper_if_enabled() {
     failure_log_alert_helper="$1"
     failure_log_alert_resource_type="$2"
     failure_log_alert_resource_name="$3"
     failure_log_alert_namespace="$4"
-    failure_log_alert_exit_code="$5"
-    failure_log_alert_details_file="${6:-}"
-    failure_log_alert_reason="$(failure_log_wrapped_command_reason "${failure_log_alert_exit_code}")"
+    failure_log_alert_status="$5"
+    failure_log_alert_reason="$6"
+    failure_log_alert_exit_code="${7:-}"
+    failure_log_alert_details_file="${8:-}"
 
     if [ "${SEND_FAILURE_ALERTS:-1}" = "0" ]; then
         return 0
     fi
     if [ ! -f "${failure_log_alert_helper}" ]; then
+        if [ "${failure_log_alert_status}" = "ok" ]; then
+            return 0
+        fi
         echo "WARNING: failure-alert helper not found: ${failure_log_alert_helper}" >&2
         return 0
     fi
     failure_log_alert_python_bin="$(failure_log_python_bin)" || {
-        echo "WARNING: Python runtime not found; skipping SMTP failure alert" >&2
+        if [ "${failure_log_alert_status}" != "ok" ]; then
+            echo "WARNING: Python runtime not found; skipping SMTP failure alert" >&2
+        fi
         return 0
     }
 
@@ -75,6 +81,7 @@ failure_log_send_wrapped_command_alert_if_enabled() {
             "${failure_log_alert_resource_name}" \
             "${failure_log_alert_namespace}" \
             --reason "${failure_log_alert_reason}" \
+            --status "${failure_log_alert_status}" \
             --exit-code "${failure_log_alert_exit_code}" \
             --details-file "${failure_log_alert_details_file}" || true
         return 0
@@ -85,5 +92,37 @@ failure_log_send_wrapped_command_alert_if_enabled() {
         "${failure_log_alert_resource_name}" \
         "${failure_log_alert_namespace}" \
         --reason "${failure_log_alert_reason}" \
+        --status "${failure_log_alert_status}" \
         --exit-code "${failure_log_alert_exit_code}" || true
+}
+
+failure_log_send_wrapped_command_alert_if_enabled() {
+    failure_log_alert_helper="$1"
+    failure_log_alert_resource_type="$2"
+    failure_log_alert_resource_name="$3"
+    failure_log_alert_namespace="$4"
+    failure_log_alert_exit_code="$5"
+    failure_log_alert_details_file="${6:-}"
+    failure_log_alert_reason="$(failure_log_wrapped_command_reason "${failure_log_alert_exit_code}")"
+
+    failure_log_run_alert_helper_if_enabled \
+        "${failure_log_alert_helper}" \
+        "${failure_log_alert_resource_type}" \
+        "${failure_log_alert_resource_name}" \
+        "${failure_log_alert_namespace}" \
+        "failing" \
+        "${failure_log_alert_reason}" \
+        "${failure_log_alert_exit_code}" \
+        "${failure_log_alert_details_file}"
+}
+
+failure_log_record_wrapped_command_ok_if_enabled() {
+    failure_log_run_alert_helper_if_enabled \
+        "$1" \
+        "$2" \
+        "$3" \
+        "$4" \
+        "ok" \
+        "wrapped command succeeded" \
+        "0"
 }

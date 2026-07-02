@@ -1,0 +1,149 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+NAMESPACE="${NAMESPACE:-ihv-cenic}"
+RELEASE="${RELEASE:-cvat}"
+CHART_VERSION="${CHART_VERSION:-2.69.0}"
+CHART_REF="${CHART_REF:-oci://registry-1.docker.io/cvat/cvat}"
+CVAT_ENABLE_NUCLIO="${CVAT_ENABLE_NUCLIO:-0}"
+CVAT_ENABLE_SAM3_SHIM="${CVAT_ENABLE_SAM3_SHIM:-0}"
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+YOLO_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
+CHART_WORKDIR="$(mktemp -d "${TMPDIR:-/tmp}/ihv-cvat-chart.XXXXXX")"
+
+cleanup() {
+  rm -rf "${CHART_WORKDIR}"
+}
+trap cleanup EXIT
+
+random_secret() {
+  openssl rand -hex 24
+}
+
+ensure_secret() {
+  local name="$1"
+  shift
+
+  if kubectl -n "${NAMESPACE}" get secret "${name}" >/dev/null 2>&1; then
+    echo "Secret ${name} already exists"
+    return
+  fi
+
+  kubectl -n "${NAMESPACE}" create secret generic "${name}" "$@"
+}
+
+kubectl get namespace "${NAMESPACE}" >/dev/null
+
+ensure_secret cvat-postgres-secret \
+  --from-literal=database=cvat \
+  --from-literal=username=cvat \
+  --from-literal=password="$(random_secret)" \
+  --from-literal=postgres-password="$(random_secret)" \
+  --from-literal=replication-password="$(random_secret)"
+
+ensure_secret cvat-redis-secret \
+  --from-literal=password="$(random_secret)"
+
+ensure_secret cvat-kvrocks-secret \
+  --from-literal=password="$(random_secret)"
+
+ensure_secret cvat-analytics-secret \
+  --from-literal=CLICKHOUSE_DB=cvat \
+  --from-literal=CLICKHOUSE_USER=user \
+  --from-literal=CLICKHOUSE_PASSWORD="$(random_secret)" \
+  --from-literal=CLICKHOUSE_HOST=cvat-clickhouse \
+  --from-literal=CLICKHOUSE_PORT=8123
+
+values_args=(-f "${YOLO_DIR}/k8s/cvat-values.yaml")
+helm_args=(upgrade --install "${RELEASE}" "${CHART_WORKDIR}/cvat" --namespace "${NAMESPACE}")
+set_args=()
+
+if [[ "${CVAT_ENABLE_NUCLIO}" == "1" && "${CVAT_ENABLE_SAM3_SHIM}" == "1" ]]; then
+  echo "Enable either CVAT_ENABLE_NUCLIO=1 or CVAT_ENABLE_SAM3_SHIM=1, not both." >&2
+  exit 2
+fi
+
+if [[ "${CVAT_ENABLE_NUCLIO}" == "1" ]]; then
+  missing_crds=()
+  for crd in \
+    nuclioapigateways.nuclio.io \
+    nucliofunctionevents.nuclio.io \
+    nucliofunctions.nuclio.io \
+    nuclioprojects.nuclio.io; do
+    if ! kubectl get crd "${crd}" >/dev/null 2>&1; then
+      missing_crds+=("${crd}")
+    fi
+  done
+  if ((${#missing_crds[@]})); then
+    echo "CVAT_ENABLE_NUCLIO=1 requires cluster-admin-installed Nuclio CRDs" >&2
+    printf 'Missing CRD: %s\n' "${missing_crds[@]}" >&2
+    echo "Ask a cluster admin to run:" >&2
+    echo "  yolo/scripts/render_nuclio_crds.sh | kubectl apply -f -" >&2
+    exit 1
+  fi
+  values_args+=(-f "${YOLO_DIR}/k8s/cvat-nuclio-values.yaml")
+  set_args+=(--set-string "nuclio.controller.namespace=${NAMESPACE}")
+fi
+
+if [[ "${CVAT_ENABLE_SAM3_SHIM}" == "1" ]]; then
+  values_args+=(-f "${YOLO_DIR}/k8s/cvat-sam3-shim-values.yaml")
+fi
+
+helm pull "${CHART_REF}" \
+  --version "${CHART_VERSION}" \
+  --untar \
+  --untardir "${CHART_WORKDIR}"
+
+python3 - "${CHART_WORKDIR}/cvat/templates/cvat_backend/server/deployment.yml" <<'PY'
+from pathlib import Path
+import sys
+
+path = Path(sys.argv[1])
+lines = path.read_text().splitlines(keepends=True)
+patched = []
+in_nginx = False
+inserted = False
+container_indent = ""
+resources = [
+    "          resources:\n",
+    "            requests:\n",
+    "              cpu: 100m\n",
+    "              memory: 256Mi\n",
+    "            limits:\n",
+    "              cpu: 500m\n",
+    "              memory: 1Gi\n",
+]
+
+for line in lines:
+    stripped = line.lstrip()
+    indent = line[: len(line) - len(stripped)]
+    if in_nginx and stripped.startswith("- name:") and indent == container_indent:
+        in_nginx = False
+    patched.append(line)
+    if stripped == "- name: cvat-nginx\n":
+        in_nginx = True
+        inserted = False
+        container_indent = indent
+        continue
+    if in_nginx and not inserted and stripped.startswith("imagePullPolicy:"):
+        patched.extend(resources)
+        inserted = True
+
+if not inserted:
+    raise SystemExit("failed to patch cvat-nginx resources")
+
+path.write_text("".join(patched))
+PY
+
+helm "${helm_args[@]}" "${values_args[@]}" "${set_args[@]}"
+
+kubectl apply -f "${YOLO_DIR}/k8s/cvat-ingress.yaml"
+
+kubectl -n "${NAMESPACE}" rollout status statefulset/cvat-postgresql --timeout=10m
+kubectl -n "${NAMESPACE}" rollout status statefulset/cvat-redis-master --timeout=10m
+kubectl -n "${NAMESPACE}" rollout status statefulset/cvat-clickhouse-shard0 --timeout=10m
+kubectl -n "${NAMESPACE}" rollout status statefulset/cvat-kvrocks --timeout=10m
+kubectl -n "${NAMESPACE}" rollout status deployment -l app.kubernetes.io/instance=cvat --timeout=10m
+
+echo "CVAT is deployed at https://cvat-ihv-cenic.nrp-nautilus.io/"

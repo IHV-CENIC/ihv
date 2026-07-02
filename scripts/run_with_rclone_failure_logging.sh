@@ -72,6 +72,14 @@ send_failure_alert() {
         "${bundle_dir}/stderr.log"
 }
 
+record_ok_alert() {
+    failure_log_record_wrapped_command_ok_if_enabled \
+        "${failure_alert_helper}" \
+        "${resource_type}" \
+        "${resource_name}" \
+        "${namespace}"
+}
+
 # shellcheck disable=SC2329 # Called indirectly by the TERM/INT traps below.
 persist_signal_bundle() {
     exit_code="$1"
@@ -142,6 +150,8 @@ if [ "${exit_code}" -ne 0 ] && [ "${PERSIST_FAILURE_LOGS:-1}" != "0" ]; then
 fi
 if [ "${exit_code}" -ne 0 ]; then
     send_failure_alert
+else
+    record_ok_alert
 fi
 
 exit "${exit_code}"

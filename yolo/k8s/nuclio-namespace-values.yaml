@@ -1,0 +1,39 @@
+# Standalone Nuclio Helm values for the ihv-cenic namespace.
+#
+# Install with:
+#   yolo/scripts/deploy_nuclio_namespace.sh
+#
+# This intentionally does not create CRDs. The chart creates only namespaced
+# resources and scopes the controller with --set-string controller.namespace.
+
+controller:
+  resources:
+    requests:
+      cpu: 500m
+      memory: 512Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+
+dashboard:
+  containerBuilderKind: kaniko
+  monitorDockerDeamon:
+    enabled: false
+  resources:
+    requests:
+      cpu: 500m
+      memory: 512Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+
+registry:
+  secretName: gitlab-registry-push
+  pushPullUrl: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv
+
+rbac:
+  create: false
+  crdAccessMode: namespaced
+
+crd:
+  create: false

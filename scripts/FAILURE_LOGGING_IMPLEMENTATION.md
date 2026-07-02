@@ -9,6 +9,12 @@ mounted. The checked-in wrappers are split by image family so Bash/kubectl, Pyth
 rclone-based jobs each use the smallest runtime surface that can capture and upload
 diagnostics.
 
+The SMTP helper now stores per-workload alert state and sends failure email only on an
+OK/unknown-to-failing transition. Wrapper success paths also call the helper so state can move
+back to OK; set `SEND_RECOVERY_ALERTS=1` when a workload should send a recovery email on that
+failing-to-OK transition. Cross-run dedupe requires `FAILURE_ALERT_STATE_FILE` to point at a
+persistent writable mount; the default `/tmp/ihv-k8s-failure-alert-state.json` is pod-local.
+
 ## Components Created
 
 ### 1. Wrapper Script: `scripts/wrap_k8s_job_with_logging.sh`
@@ -108,11 +114,13 @@ Each failure bundle includes:
 | Variable               | Default            | Description                       |
 | ---------------------- | ------------------ | --------------------------------- |
 | `PERSIST_FAILURE_LOGS` | `1`                | Set to `0` to disable             |
-| `SEND_FAILURE_ALERTS`  | `1`                | Set to `0` to disable SMTP alerts |
-| `LOG_S3_BUCKET`        | `ihv-cenic`        | S3 bucket                         |
-| `LOG_S3_PREFIX`        | `_logs`            | S3 prefix                         |
-| `RESOURCE_TYPE`        | `job`/`pod`        | Target resource type              |
-| `RESOURCE_NAME`        | (derived from pod) | Target resource name              |
+| `SEND_FAILURE_ALERTS`      | `1`                                      | Set to `0` to disable SMTP alerts |
+| `SEND_RECOVERY_ALERTS`     | `0`                                      | Set to `1` for recovery mail      |
+| `FAILURE_ALERT_STATE_FILE` | `/tmp/ihv-k8s-failure-alert-state.json` | JSON alert-dedupe state file      |
+| `LOG_S3_BUCKET`            | `ihv-cenic`                              | S3 bucket                         |
+| `LOG_S3_PREFIX`            | `_logs`                                  | S3 prefix                         |
+| `RESOURCE_TYPE`            | `job`/`pod`                              | Target resource type              |
+| `RESOURCE_NAME`            | (derived from pod)                       | Target resource name              |
 
 ## Required Secrets
 

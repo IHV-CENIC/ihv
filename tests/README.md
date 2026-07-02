@@ -9,7 +9,7 @@ elsewhere in the repo do not run during normal validation.
 
 | File                                           | Coverage area                                 |
 | ---------------------------------------------- | --------------------------------------------- |
-| `test_gps_seam_detection.py`                   | GPS seam detection and split-range behavior   |
+| `test_gps_seam_detection.py`                   | GPS seam boundary and hard-transition behavior |
 | `test_gen_nerfstudio_notebook.py`              | split Nerfstudio notebook generator assembly  |
 | `test_gps_exiftool.py`                         | ExifTool embedded GPS extraction helpers      |
 | `test_gps_sidecar.py`                          | GPS sidecar parsing and alignment helpers     |
@@ -48,7 +48,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_run_with_rclone_failure_logging.py`      | rclone wrapper failure bundle and alerts      |
 | `test_wrap_k8s_job_with_logging.py`            | Kubernetes wrapper failure bundle and alerts  |
 | `test_validate_mcp_restart_cronjob_logging.py` | restart CronJob failure-logging manifest      |
-| `test_send_k8s_failure_alert.py`               | SMTP failure alert sender behavior            |
+| `test_send_k8s_failure_alert.py`               | SMTP alert sender transition behavior         |
 | `test_subprocess_helpers.py`                   | shared subprocess helper behavior             |
 
 `conftest.py` adds `scripts`, `storage/scripts`, `mcp/src`, and the repo root to `sys.path` so

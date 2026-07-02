@@ -1,0 +1,213 @@
+# CVAT Community Helm overrides for the ihv-cenic namespace.
+#
+# The official chart is installed from:
+#   oci://registry-1.docker.io/cvat/cvat --version 2.69.0
+#
+# Secrets are created by yolo/scripts/deploy_cvat.sh so generated passwords do not
+# live in git.
+
+cvat:
+  backend:
+    additionalEnv:
+      - name: SMOKESCREEN_ENABLED
+        value: "false"
+    resources:
+      requests:
+        cpu: 100m
+        memory: 256Mi
+      limits:
+        cpu: 500m
+        memory: 1Gi
+    initializer:
+      resources:
+        requests:
+          cpu: 250m
+          memory: 1Gi
+        limits:
+          cpu: "2"
+          memory: 4Gi
+    defaultStorage:
+      enabled: true
+      storageClassName: rook-cephfs-pacific
+      accessModes:
+        - ReadWriteMany
+      size: 100Gi
+    server:
+      envs:
+        ALLOWED_HOSTS: "*"
+      additionalEnv:
+        - name: CSRF_TRUSTED_ORIGINS
+          value: https://cvat-ihv-cenic.nrp-nautilus.io
+      resources:
+        requests:
+          cpu: 250m
+          memory: 1Gi
+        limits:
+          cpu: "2"
+          memory: 4Gi
+    worker:
+      annotation:
+        resources:
+          requests:
+            cpu: 100m
+            memory: 512Mi
+          limits:
+            cpu: "1"
+            memory: 2Gi
+      chunks:
+        resources:
+          requests:
+            cpu: 250m
+            memory: 1Gi
+          limits:
+            cpu: "2"
+            memory: 4Gi
+      consensus:
+        resources:
+          requests:
+            cpu: 100m
+            memory: 512Mi
+          limits:
+            cpu: "1"
+            memory: 2Gi
+      export:
+        resources:
+          requests:
+            cpu: 250m
+            memory: 1Gi
+          limits:
+            cpu: "2"
+            memory: 4Gi
+      import:
+        resources:
+          requests:
+            cpu: 250m
+            memory: 1Gi
+          limits:
+            cpu: "2"
+            memory: 4Gi
+      qualityreports:
+        resources:
+          requests:
+            cpu: 100m
+            memory: 512Mi
+          limits:
+            cpu: "1"
+            memory: 2Gi
+      utils:
+        resources:
+          requests:
+            cpu: 100m
+            memory: 512Mi
+          limits:
+            cpu: "1"
+            memory: 2Gi
+      webhooks:
+        resources:
+          requests:
+            cpu: 100m
+            memory: 512Mi
+          limits:
+            cpu: "1"
+            memory: 2Gi
+  frontend:
+    resources:
+      requests:
+        cpu: 100m
+        memory: 256Mi
+      limits:
+        cpu: 500m
+        memory: 1Gi
+  kvrocks:
+    existingSecret: cvat-kvrocks-secret
+    secret:
+      create: false
+    defaultStorage:
+      storageClassName: rook-ceph-block
+      size: 20Gi
+    resources:
+      requests:
+        cpu: 100m
+        memory: 512Mi
+      limits:
+        cpu: "1"
+        memory: 2Gi
+  opa:
+    resources:
+      requests:
+        cpu: 50m
+        memory: 128Mi
+      limits:
+        cpu: 500m
+        memory: 512Mi
+
+ingress:
+  enabled: false
+
+traefik:
+  enabled: false
+
+analytics:
+  enabled: false
+  clickhouseDb: cvat
+  clickhouseUser: user
+  clickhousePassword: ""
+  clickhouseHost: cvat-clickhouse
+  clickhousePort: 8123
+
+# CVAT 2.69.0 currently fails Helm template rendering when clickhouse.enabled is
+# false, even with analytics disabled. Keep the dependency enabled and provide the
+# required secret from the deploy script.
+clickhouse:
+  enabled: true
+  auth:
+    username: user
+    existingSecret: cvat-analytics-secret
+    existingSecretKey: CLICKHOUSE_PASSWORD
+  persistence:
+    storageClass: rook-ceph-block
+    size: 8Gi
+  resources:
+    requests:
+      cpu: 100m
+      memory: 1Gi
+    limits:
+      cpu: "1"
+      memory: 2Gi
+
+postgresql:
+  auth:
+    existingSecret: cvat-postgres-secret
+    username: cvat
+    database: cvat
+  secret:
+    create: false
+  primary:
+    persistence:
+      storageClass: rook-ceph-block
+      size: 20Gi
+    resources:
+      requests:
+        cpu: 100m
+        memory: 512Mi
+      limits:
+        cpu: "1"
+        memory: 2Gi
+
+redis:
+  auth:
+    existingSecret: cvat-redis-secret
+    existingSecretPasswordKey: password
+  secret:
+    create: false
+  master:
+    persistence:
+      storageClass: rook-ceph-block
+      size: 8Gi
+    resources:
+      requests:
+        cpu: 100m
+        memory: 256Mi
+      limits:
+        cpu: 500m
+        memory: 1Gi

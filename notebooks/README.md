@@ -140,8 +140,8 @@ To surface failed scheduled runs immediately, create
 `notebooks/k8s/jhub-hub-restart-email.secret.yaml` from
 `notebooks/k8s/jhub-hub-restart-email.secret.yaml.example` and apply it in `ihv-cenic`. When
 that Secret is present, wrapper-based scheduled Jobs send SMTP alerts to the configured
-recipient list. If the Secret is absent, the wrapped Jobs still run normally but log that SMTP
-alerting is not configured.
+recipient list on OK-to-failing transitions. If the Secret is absent, the wrapped Jobs still
+run normally but log that SMTP alerting is not configured.
 
 ### Shared IHV data volume
 

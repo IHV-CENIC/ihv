@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+NAMESPACE="${NAMESPACE:-ihv-cenic}"
+SECRET_NAME="${SECRET_NAME:-s3-credentials}"
+CVAT_S3_BUCKET="${CVAT_S3_BUCKET:-ihv-cenic}"
+CVAT_S3_SOURCE_PREFIX="${CVAT_S3_SOURCE_PREFIX:-IHV_UPLOAD}"
+CVAT_S3_OUTPUT_PREFIX="${CVAT_S3_OUTPUT_PREFIX:-_cvat}"
+CVAT_STORAGE_OWNER="${CVAT_STORAGE_OWNER:-ordingj}"
+CVAT_STORAGE_ORG="${CVAT_STORAGE_ORG:-IHVCENIC}"
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+secret_value() {
+  local key="$1"
+  kubectl -n "${NAMESPACE}" get secret "${SECRET_NAME}" -o "jsonpath={.data.${key}}" |
+    python3 -c 'import base64, sys; print(base64.b64decode(sys.stdin.read()).decode(), end="")'
+}
+
+BACKEND_POD="$(
+  kubectl -n "${NAMESPACE}" get pod \
+    -l app.kubernetes.io/instance=cvat,tier=backend,component=server \
+    -o jsonpath='{.items[0].metadata.name}'
+)"
+
+if [[ -z "${BACKEND_POD}" ]]; then
+  echo "No CVAT backend server pod found in namespace ${NAMESPACE}" >&2
+  exit 1
+fi
+
+AWS_ACCESS_KEY_ID="$(secret_value AWS_ACCESS_KEY_ID)"
+AWS_SECRET_ACCESS_KEY="$(secret_value AWS_SECRET_ACCESS_KEY)"
+if [[ -z "${CVAT_S3_ENDPOINT_URL:-}" ]]; then
+  CVAT_S3_ENDPOINT_URL="$(secret_value S3_ENDPOINT_URL)"
+fi
+
+kubectl -n "${NAMESPACE}" exec -i "${BACKEND_POD}" -c cvat-backend -- env \
+  AWS_ACCESS_KEY_ID="${AWS_ACCESS_KEY_ID}" \
+  AWS_SECRET_ACCESS_KEY="${AWS_SECRET_ACCESS_KEY}" \
+  S3_ENDPOINT_URL="${CVAT_S3_ENDPOINT_URL}" \
+  CVAT_S3_BUCKET="${CVAT_S3_BUCKET}" \
+  CVAT_S3_SOURCE_PREFIX="${CVAT_S3_SOURCE_PREFIX}" \
+  CVAT_S3_OUTPUT_PREFIX="${CVAT_S3_OUTPUT_PREFIX}" \
+  CVAT_STORAGE_OWNER="${CVAT_STORAGE_OWNER}" \
+  CVAT_STORAGE_ORG="${CVAT_STORAGE_ORG}" \
+  python manage.py shell <"${SCRIPT_DIR}/configure_cvat_s3_cloudstorages.py"

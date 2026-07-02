@@ -10,6 +10,7 @@ from failure_logging_test_support import (
     setup_wrapped_command_alert_harness,
     wrapped_command_failure_alert_args,
     wrapped_command_failure_log_shell_args,
+    wrapped_command_ok_alert_args,
 )
 from failure_log_kubectl_test_support import write_current_pod_job_lookup_kubectl_fake
 
@@ -95,6 +96,33 @@ def test_wrap_k8s_job_with_logging_uses_current_job_when_available(
     assert helper_harness.recorded_args() == [
         wrapped_command_failure_log_shell_args("job", "demo-job", "demo-ns", 9)
     ]
+
+
+def test_wrap_k8s_job_with_logging_records_ok_status_on_success(tmp_path: Path) -> None:
+    """Record OK alert state without persisting failure logs after command success."""
+    wrapper = REPO_ROOT / "scripts" / "wrap_k8s_job_with_logging.sh"
+    alert_harness = setup_wrapped_command_alert_harness(tmp_path)
+
+    env = alert_harness.env_with(
+        K8S_NAMESPACE="demo-ns",
+        RESOURCE_NAME="demo-sts",
+        RESOURCE_TYPE="statefulset",
+    )
+
+    proc = subprocess.run(
+        ["bash", str(wrapper), "bash", "-lc", "exit 0"],
+        check=False,
+        capture_output=True,
+        text=True,
+        env=env,
+    )
+
+    assert proc.returncode == 0
+    assert alert_harness.recorded_args() == wrapped_command_ok_alert_args(
+        "statefulset",
+        "demo-sts",
+        "demo-ns",
+    )
 
 
 def test_wrap_k8s_job_with_logging_ignores_removed_job_name_alias(

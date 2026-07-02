@@ -1,9 +1,136 @@
-YOLO - Precision Viticulture Vision Workflow
+# YOLO - Precision Viticulture Vision Workflow
 
 End-to-end workflow from Insta360 video capture → extracted training images → auto-labeling →
 model training → running analysis.
 
 ⸻
+
+CVAT Cluster Deployment
+
+CVAT Community is deployed in the `ihv-cenic` namespace for human review and correction of
+vineyard image labels.
+
+- URL: <https://cvat-ihv-cenic.nrp-nautilus.io/>
+- Helm chart: `oci://registry-1.docker.io/cvat/cvat`, pinned to chart/app version `2.69.0`.
+- Deploy/update: `yolo/scripts/deploy_cvat.sh`
+- Configure S3 cloud storages: `yolo/scripts/configure_cvat_s3_cloudstorages.sh`
+- Validate live state: `yolo/scripts/check_cvat.sh`
+
+The deployment uses [k8s/cvat-values.yaml](k8s/cvat-values.yaml) for the chart overrides and
+[k8s/cvat-ingress.yaml](k8s/cvat-ingress.yaml) for the HAProxy ingress. The backend data PVC is
+`100Gi` RWX on `rook-cephfs-pacific` so the CVAT server and worker pods can share uploaded data;
+Postgres, Redis, ClickHouse, and Kvrocks use RWO `rook-ceph-block` PVCs. Analytics is disabled,
+but ClickHouse remains enabled because the `2.69.0` OCI chart fails template rendering when
+`clickhouse.enabled=false`.
+
+The S3 cloud-storage configuration creates these CVAT storage records in the `IHVCENIC`
+organization workspace by default:
+
+- `IHV_UPLOAD source (read-only)` -> `s3://ihv-cenic/IHV_UPLOAD/`
+- `CVAT output` -> `s3://ihv-cenic/_cvat/`
+
+The script reuses the namespace `s3-credentials` Secret, uses `CVAT_STORAGE_ORG=IHVCENIC` by
+default, and writes `_cvat/.keep` to ensure the output prefix exists. CVAT does not expose a
+per-cloud-storage read-only flag, so the source record is read-only by operational convention
+unless the backing S3 credentials are replaced with a prefix-scoped read-only key.
+
+The deploy script requires `kubectl`, `helm`, `openssl`, and `python3`. It creates the required
+Kubernetes Secrets with generated passwords when they do not already exist, pulls the pinned chart
+into a temporary directory, and patches the chart's `cvat-nginx` sidecar resources there so the
+rendered Deployment satisfies the namespace admission policy.
+
+The backend pods set `SMOKESCREEN_ENABLED=false` so CVAT can reach the trusted in-cluster RGW
+endpoint from `s3-credentials`; with smokescreen enabled, CVAT's S3 status checks route through
+the local proxy and fail or time out against the internal endpoint.
+
+SAM3 model artifacts are mirrored from Hugging Face into the namespace S3 bucket by a Kubernetes
+Job that runs inside `ihv-cenic`:
+
+```bash
+yolo/scripts/mirror_sam3_to_s3.sh
+aws --endpoint-url https://s3-west.nrp-nautilus.io \
+  s3 ls s3://ihv-cenic/models/sam3/ --summarize --human-readable
+```
+
+The script submits [k8s/sam3-mirror-job.yaml](k8s/sam3-mirror-job.yaml), which downloads
+`facebook/sam3` in-cluster, verifies the large artifact SHA-256 hashes against Hugging Face
+metadata, writes a small mirror manifest, and syncs the artifacts to
+`s3://ihv-cenic/models/sam3/` using the existing `s3-credentials` Secret. The Hugging Face model
+is gated, so the `huggingface-token` Secret must contain a token from an account that has accepted
+the model terms. If the Secret is missing, the wrapper creates it from
+`~/.cache/huggingface/token` or the `HF_TOKEN` environment variable before creating the Job.
+
+Automatic annotation support can use a standalone Nuclio Helm release in the `ihv-cenic`
+namespace. The release name is `cvat-nuclio`, which provides the dashboard service name
+`cvat-nuclio-dashboard` expected by CVAT. The standalone values live in
+[k8s/nuclio-namespace-values.yaml](k8s/nuclio-namespace-values.yaml). They disable CRD creation,
+disable Helm-managed Nuclio RBAC to avoid RBAC escalation in the namespace, use Kaniko builds, use
+the `gitlab-registry-push` Secret, and keep the controller scoped to the target namespace.
+The wrapper applies [k8s/nuclio-namespace-rbac.yaml](k8s/nuclio-namespace-rbac.yaml) separately
+with explicit verbs for the namespace resources Nuclio functions need, avoiding the wildcard RBAC
+rules that the upstream chart cannot grant under this namespace account.
+Deploy it with:
+
+```bash
+yolo/scripts/deploy_nuclio_namespace.sh
+```
+
+The Nuclio Kubernetes platform still depends on cluster-scoped Nuclio CRDs for function/project
+objects. If those CRDs are missing, the controller and dashboard pods run from the namespace-scoped
+Helm release and `GET /api/versions` works, but function APIs such as `GET /api/functions` fail
+until a cluster admin applies the CRDs:
+
+```bash
+yolo/scripts/render_nuclio_crds.sh | kubectl apply -f -
+```
+
+After the CRDs exist, rerun `yolo/scripts/deploy_nuclio_namespace.sh`; it will apply
+[k8s/nuclio-crd-rbac.yaml](k8s/nuclio-crd-rbac.yaml) so the `cvat-nuclio` service account can
+read and manage Nuclio function/project custom resources in `ihv-cenic`.
+
+The CVAT subchart overlay remains available in [k8s/cvat-nuclio-values.yaml](k8s/cvat-nuclio-values.yaml).
+When `CVAT_ENABLE_NUCLIO=1` is set, the deploy script passes
+`--set-string nuclio.controller.namespace="${NAMESPACE}"` to Helm and keeps
+`nuclio.rbac.crdAccessMode=namespaced`, so the Nuclio controller watches only the Helm release
+namespace.
+
+Because this namespace cannot run privileged Docker-in-Docker or mount the node Docker socket, the
+repo also includes a custom SAM3 shim that exposes only the Nuclio dashboard endpoints CVAT calls:
+`GET /api/functions`, `GET /api/functions/{id}`, and `POST /api/function_invocations`. The service
+loads the mirrored SAM3 model from `s3://ihv-cenic/models/sam3/`, serves the function as
+`pth-facebookresearch-sam3`, and returns CVAT mask shapes directly.
+
+Build and deploy the shim image with:
+
+```bash
+eval "$(yolo/scripts/build_sam3_shim_image_in_k8s.sh)"
+IMAGE="${SAM3_SHIM_IMAGE}" yolo/scripts/deploy_sam3_shim.sh
+```
+
+Then point CVAT at the shim instead of Nuclio:
+
+```bash
+CVAT_ENABLE_SAM3_SHIM=1 yolo/scripts/deploy_cvat.sh
+```
+
+The shim deployment is defined in [k8s/sam3-shim.yaml](k8s/sam3-shim.yaml), and the CVAT
+serverless environment overlay is [k8s/cvat-sam3-shim-values.yaml](k8s/cvat-sam3-shim-values.yaml).
+The shim deployment uses a `Recreate` rollout strategy because the SAM3 model cache PVC is
+`ReadWriteOnce`; only one GPU pod can attach it at a time.
+This path is intentionally narrow: it supports the CVAT interactor flow for SAM3 while leaving the
+full Nuclio CRD-based deployment path available for general serverless functions later.
+
+To create the first admin user, run:
+
+```bash
+BACKEND_POD="$(
+  kubectl -n ihv-cenic get pod \
+    -l app.kubernetes.io/instance=cvat,tier=backend,component=server \
+    -o jsonpath='{.items[0].metadata.name}'
+)"
+kubectl -n ihv-cenic exec -it "${BACKEND_POD}" -c cvat-backend -- \
+  python manage.py createsuperuser
+```
 
 0. Overall Pipeline
 

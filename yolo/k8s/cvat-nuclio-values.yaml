@@ -1,0 +1,17 @@
+# Optional CVAT automatic-annotation overrides.
+#
+# Nuclio requires cluster-scoped CRDs. Install the CRDs with a cluster-admin
+# account first, then deploy with:
+#   CVAT_ENABLE_NUCLIO=1 yolo/scripts/deploy_cvat.sh
+
+nuclio:
+  enabled: true
+  dashboard:
+    containerBuilderKind: kaniko
+  registry:
+    secretName: gitlab-registry-push
+    pushPullUrl: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv
+  rbac:
+    crdAccessMode: namespaced
+  crd:
+    create: false

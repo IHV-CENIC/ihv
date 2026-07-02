@@ -6,7 +6,13 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
-from ihv_sorter import set_reports
+from ihv_sorter import (
+    set_report_assignment_summary,
+    set_report_nearest,
+    set_report_positions,
+    set_report_waypoints,
+    set_reports,
+)
 from ihv_sorter.models import FileAssignment
 from ihv_sorter.set_report_records import GPS_ASSIGNMENT_REPORT_VERSION
 
@@ -50,12 +56,12 @@ def build_m3m_set_report_record(
 
 def test_is_in_m3m_waypoint1_zone_true_for_point_inside() -> None:
     """Treat points inside the waypoint-1 polygon as in-zone."""
-    assert set_reports.is_in_m3m_waypoint1_zone(-122.899, 38.455) is True
+    assert set_report_waypoints.is_in_m3m_waypoint1_zone(-122.899, 38.455) is True
 
 
 def test_is_in_m3m_waypoint1_zone_false_for_point_outside() -> None:
     """Reject points that are far outside the waypoint-1 polygon."""
-    assert set_reports.is_in_m3m_waypoint1_zone(-122.7, 38.5) is False
+    assert set_report_waypoints.is_in_m3m_waypoint1_zone(-122.7, 38.5) is False
 
 
 def test_build_set_report_record_waypoint1_true_for_m3m_point_in_zone(
@@ -127,7 +133,7 @@ def test_build_set_position_records_start_and_end_with_gps() -> None:
         m3m_assignment_with_gps("DJI_0003.JPG", -122.902, 38.456, "H"),
     ]
 
-    start, end = set_reports.build_set_position_records(assignments)
+    start, end = set_report_positions.build_set_position_records(assignments)
 
     assert start == {
         "file": "DJI_0001.JPG",
@@ -151,7 +157,7 @@ def test_build_set_position_records_skips_first_for_start_when_flag_set() -> Non
         m3m_assignment_with_gps("DJI_0003.JPG", -122.902, 38.456, "H"),
     ]
 
-    start, end = set_reports.build_set_position_records(
+    start, end = set_report_positions.build_set_position_records(
         assignments,
         skip_first_for_start=True,
     )
@@ -167,7 +173,7 @@ def test_build_set_position_records_returns_none_when_no_gps() -> None:
     """Return no start or end positions when every assignment lacks GPS data."""
     assignments = [minimal_m3m_assignment(), minimal_m3m_assignment()]
 
-    start, end = set_reports.build_set_position_records(assignments)
+    start, end = set_report_positions.build_set_position_records(assignments)
 
     assert start is None
     assert end is None
@@ -177,7 +183,7 @@ def test_build_set_position_records_uses_only_entry_when_skip_and_single() -> No
     """With skip_first_for_start=True but only one GPS entry, still use it."""
     assignments = [m3m_assignment_with_gps("DJI_0001.JPG", -122.900, 38.454, "F")]
 
-    start, end = set_reports.build_set_position_records(
+    start, end = set_report_positions.build_set_position_records(
         assignments,
         skip_first_for_start=True,
     )
@@ -186,6 +192,52 @@ def test_build_set_position_records_uses_only_entry_when_skip_and_single() -> No
     assert start["file"] == "DJI_0001.JPG"
     assert end is not None
     assert end["file"] == "DJI_0001.JPG"
+
+
+def test_build_assignment_stats_counts_direct_inferred_and_unknown() -> None:
+    """Summarize direct, inferred, and unknown assignment counts."""
+    direct = m3m_assignment_with_gps("DJI_0001.JPG", -122.900, 38.454, "F")
+    inferred = minimal_m3m_assignment()
+    inferred.derived_from_file = "DJI_0001.JPG"
+
+    assert set_report_assignment_summary.build_assignment_stats([direct, inferred]) == {
+        "direct_assignments": 1,
+        "inferred_assignments": 1,
+        "unknown_assignments": 1,
+    }
+
+
+def test_collect_gps_warnings_returns_sorted_unique_messages() -> None:
+    """Collect warning messages once even when multiple assignments repeat them."""
+    first = minimal_m3m_assignment()
+    first.gps_warnings = ["GPS sidecar has repeated stationary coordinates", ""]
+    second = minimal_m3m_assignment()
+    second.gps_warnings = [
+        "GPS point count was sparse",
+        "GPS sidecar has repeated stationary coordinates",
+    ]
+
+    assert set_report_assignment_summary.collect_gps_warnings([first, second]) == [
+        "GPS point count was sparse",
+        "GPS sidecar has repeated stationary coordinates",
+    ]
+
+
+def test_nearest_unknown_block_record_uses_closest_unknown_assignment() -> None:
+    """Return the closest nearest-block payload from unknown GPS assignments."""
+    farther = minimal_m3m_assignment()
+    farther.point_count = 1
+    farther.nearest_block = "H"
+    farther.nearest_block_dist_m = 8.7
+    closer = minimal_m3m_assignment()
+    closer.point_count = 1
+    closer.nearest_block = "I"
+    closer.nearest_block_dist_m = 4.2
+
+    assert set_report_nearest.nearest_unknown_block_record([farther, closer]) == {
+        "block": "I",
+        "dist_m": 4,
+    }
 
 
 def test_build_set_report_record_includes_start_and_end_position(

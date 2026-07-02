@@ -1,0 +1,150 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: sam3-s3-mirror
+  labels:
+    app.kubernetes.io/name: sam3-s3-mirror
+    app.kubernetes.io/part-of: ihv-yolo
+spec:
+  backoffLimit: 1
+  ttlSecondsAfterFinished: 86400
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: sam3-s3-mirror
+        app.kubernetes.io/part-of: ihv-yolo
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: mirror
+          image: python:3.11-slim
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: HF_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: huggingface-token
+                  key: HF_TOKEN
+            - name: AWS_ACCESS_KEY_ID
+              valueFrom:
+                secretKeyRef:
+                  name: s3-credentials
+                  key: AWS_ACCESS_KEY_ID
+            - name: AWS_SECRET_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: s3-credentials
+                  key: AWS_SECRET_ACCESS_KEY
+            - name: S3_ENDPOINT_URL
+              valueFrom:
+                secretKeyRef:
+                  name: s3-credentials
+                  key: S3_ENDPOINT_URL
+            - name: MODEL_REPO
+              value: facebook/sam3
+            - name: MODEL_REVISION
+              value: main
+            - name: S3_BUCKET
+              value: ihv-cenic
+            - name: S3_PREFIX
+              value: models/sam3
+            - name: HF_HUB_DISABLE_XET
+              value: "1"
+            - name: HF_HOME
+              value: /work/.hf
+            - name: TMPDIR
+              value: /work/tmp
+          resources:
+            requests:
+              cpu: "1"
+              memory: 2Gi
+              ephemeral-storage: 12Gi
+            limits:
+              cpu: "4"
+              memory: 8Gi
+              ephemeral-storage: 24Gi
+          volumeMounts:
+            - name: work
+              mountPath: /work
+          command:
+            - /bin/bash
+            - -ceu
+            - |
+              python -m pip install --no-cache-dir awscli huggingface_hub
+              mkdir -p /work/sam3 /work/tmp
+              python - <<'PY'
+              import datetime as dt
+              import hashlib
+              import json
+              import os
+              from pathlib import Path
+
+              from huggingface_hub import HfApi, snapshot_download
+
+              def sha256_file(path):
+                  digest = hashlib.sha256()
+                  with path.open("rb") as handle:
+                      for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+                          digest.update(chunk)
+                  return digest.hexdigest()
+
+              repo = os.environ["MODEL_REPO"]
+              revision = os.environ["MODEL_REVISION"]
+              target = Path("/work/sam3")
+              token = os.environ["HF_TOKEN"]
+
+              snapshot_download(
+                  repo_id=repo,
+                  revision=revision,
+                  local_dir=target,
+                  token=token,
+                  max_workers=4,
+              )
+
+              info = HfApi().model_info(
+                  repo,
+                  revision=revision,
+                  files_metadata=True,
+                  token=token,
+              )
+              expected = {
+                  item.rfilename: item
+                  for item in info.siblings
+                  if item.rfilename in {"model.safetensors", "sam3.pt"}
+              }
+              missing = {"model.safetensors", "sam3.pt"} - set(expected)
+              if missing:
+                  raise SystemExit(f"Missing expected files: {sorted(missing)}")
+
+              for name, item in expected.items():
+                  path = target / name
+                  digest = sha256_file(path)
+                  if digest != item.lfs.sha256:
+                      raise SystemExit(f"{name} sha256 mismatch: {digest}")
+
+              manifest = {
+                  "model_repo": repo,
+                  "model_revision": info.sha,
+                  "source_url": f"https://huggingface.co/{repo}",
+                  "s3_uri": "s3://"
+                  + os.environ["S3_BUCKET"]
+                  + "/"
+                  + os.environ["S3_PREFIX"].strip("/")
+                  + "/",
+                  "mirrored_at": dt.datetime.now(dt.timezone.utc).isoformat(),
+              }
+              (target / ".sam3-mirror.json").write_text(
+                  json.dumps(manifest, indent=2, sort_keys=True) + "\n",
+                  encoding="utf-8",
+              )
+              PY
+              aws --endpoint-url "${S3_ENDPOINT_URL}" s3 sync \
+                /work/sam3/ "s3://${S3_BUCKET}/${S3_PREFIX}/" \
+                --exclude ".cache/*" --no-progress
+              aws --endpoint-url "${S3_ENDPOINT_URL}" s3 ls \
+                "s3://${S3_BUCKET}/${S3_PREFIX}/" \
+                --summarize --human-readable
+      volumes:
+        - name: work
+          emptyDir:
+            sizeLimit: 24Gi

@@ -11,6 +11,7 @@ from failure_logging_test_support import (
     setup_wrapped_command_alert_harness,
     wrapped_command_failure_alert_args,
     wrapped_command_failure_log_args,
+    wrapped_command_ok_alert_args,
 )
 
 
@@ -70,29 +71,35 @@ def test_python_wrapper_persists_bundle_on_failure(tmp_path: Path) -> None:
     assert helper_lines[7] == "--include-dir"
     assert helper_lines[8]
     alert_lines = alert_harness.recorded_args()
-    assert alert_lines[:7] == wrapped_command_failure_alert_args(
+    expected_alert_args = wrapped_command_failure_alert_args(
         "statefulset",
         "demo-sts",
         "demo-ns",
         7,
     )
-    assert alert_lines[7] == "--details-file"
-    assert alert_lines[8]
+    assert alert_lines[: len(expected_alert_args)] == expected_alert_args
+    assert alert_lines[len(expected_alert_args)] == "--details-file"
+    assert alert_lines[len(expected_alert_args) + 1]
 
 
 def test_python_wrapper_skips_helper_on_success(tmp_path: Path) -> None:
     """Leave the helper untouched when the wrapped command succeeds."""
 
     wrapper = REPO_ROOT / "scripts" / "run_with_python_failure_logging.py"
+    alert_harness = setup_wrapped_command_alert_harness(tmp_path)
     helper_harness = setup_python_arg_logger_harness(
         tmp_path,
         executable_name="persist-helper.py",
         log_name="helper.log",
         log_env_var="HELPER_LOG",
+        base_env=alert_harness.env,
     )
 
     env = helper_harness.env_with(
+        K8S_NAMESPACE="demo-ns",
         PERSIST_PYTHON_K8S_LOGS_HELPER=helper_harness.executable,
+        RESOURCE_NAME="demo-sts",
+        RESOURCE_TYPE="statefulset",
     )
 
     proc = subprocess.run(
@@ -113,6 +120,11 @@ def test_python_wrapper_skips_helper_on_success(tmp_path: Path) -> None:
     assert proc.returncode == 0
     assert proc.stdout.strip() == "ok"
     assert not helper_harness.log.exists()
+    assert alert_harness.recorded_args() == wrapped_command_ok_alert_args(
+        "statefulset",
+        "demo-sts",
+        "demo-ns",
+    )
 
 
 def test_python_wrapper_ignores_removed_job_name_alias(tmp_path: Path) -> None:

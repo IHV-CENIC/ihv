@@ -1,4 +1,4 @@
-"""Tests for GPS seam boundary analysis in set_report_ranges."""
+"""Tests for GPS seam boundary analysis in set_report_gps_seam."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ import pytest
 
 from ihv_sorter.kml_distance import haversine_dist_m
 from ihv_sorter.models import FileAssignment
-from ihv_sorter.set_report_ranges import (
+from ihv_sorter.set_report_gps_seam import (
     _locate_seam_boundary,
     build_folder_gps_seam_summary,
 )

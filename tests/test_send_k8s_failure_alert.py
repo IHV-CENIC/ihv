@@ -2,19 +2,35 @@
 
 from __future__ import annotations
 
+import json
 import os
 import subprocess
 import sys
+from email.message import EmailMessage
 from pathlib import Path
+
+import send_k8s_failure_alert
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
 
-def test_alert_helper_skips_when_smtp_env_is_missing() -> None:
+def _set_required_smtp_env(monkeypatch) -> None:
+    """Populate the minimum SMTP environment required by the alert helper."""
+
+    monkeypatch.setenv("SMTP_HOST", "smtp.example.test")
+    monkeypatch.setenv("SMTP_PORT", "587")
+    monkeypatch.setenv("SMTP_SECURITY", "none")
+    monkeypatch.setenv("SMTP_FROM", "alerts@example.test")
+    monkeypatch.setenv("ALERT_EMAIL_TO", "ops@example.test")
+    monkeypatch.delenv("SEND_RECOVERY_ALERTS", raising=False)
+
+
+def test_alert_helper_skips_when_smtp_env_is_missing(tmp_path: Path) -> None:
     """Missing SMTP configuration should not mask the wrapped job failure path."""
 
     helper = REPO_ROOT / "scripts" / "send_k8s_failure_alert.py"
+    state_file = tmp_path / "alert-state.json"
     env = {
         key: value
         for key, value in os.environ.items()
@@ -32,6 +48,8 @@ def test_alert_helper_skips_when_smtp_env_is_missing() -> None:
             "demo failed",
             "--exit-code",
             "7",
+            "--state-file",
+            str(state_file),
         ],
         check=False,
         capture_output=True,
@@ -41,3 +59,102 @@ def test_alert_helper_skips_when_smtp_env_is_missing() -> None:
 
     assert proc.returncode == 0
     assert "SMTP alerting skipped; missing env:" in proc.stderr
+
+
+def test_alert_helper_suppresses_repeated_failure_until_ok_transition(
+    tmp_path: Path,
+    monkeypatch,
+    capsys,
+) -> None:
+    """Send only on OK-to-failing transitions and reset state after a success."""
+
+    state_file = tmp_path / "alert-state.json"
+    sent_messages: list[EmailMessage] = []
+    _set_required_smtp_env(monkeypatch)
+    monkeypatch.setattr(send_k8s_failure_alert, "_send_message", sent_messages.append)
+
+    failure_argv = [
+        "job",
+        "demo-job",
+        "demo-ns",
+        "--reason",
+        "demo failed",
+        "--exit-code",
+        "7",
+        "--state-file",
+        str(state_file),
+    ]
+    ok_argv = [
+        "job",
+        "demo-job",
+        "demo-ns",
+        "--reason",
+        "wrapped command succeeded",
+        "--status",
+        "ok",
+        "--state-file",
+        str(state_file),
+    ]
+
+    assert send_k8s_failure_alert.main(failure_argv) == 0
+    assert len(sent_messages) == 1
+    assert sent_messages[0]["Subject"] == "[demo-ns] job/demo-job failed exit 7"
+
+    assert send_k8s_failure_alert.main(failure_argv) == 0
+    assert len(sent_messages) == 1
+    assert "already failing" in capsys.readouterr().err
+
+    assert send_k8s_failure_alert.main(ok_argv) == 0
+    assert len(sent_messages) == 1
+    state = json.loads(state_file.read_text(encoding="utf-8"))
+    record = next(iter(state["resources"].values()))
+    assert record["status"] == "ok"
+
+    assert send_k8s_failure_alert.main(failure_argv) == 0
+    assert len(sent_messages) == 2
+
+
+def test_alert_helper_sends_recovery_when_enabled(
+    tmp_path: Path,
+    monkeypatch,
+) -> None:
+    """Optionally send a recovery message on a failing-to-OK transition."""
+
+    state_file = tmp_path / "alert-state.json"
+    sent_messages: list[EmailMessage] = []
+    _set_required_smtp_env(monkeypatch)
+    monkeypatch.setenv("SEND_RECOVERY_ALERTS", "1")
+    monkeypatch.setattr(send_k8s_failure_alert, "_send_message", sent_messages.append)
+
+    assert (
+        send_k8s_failure_alert.main(
+            [
+                "job",
+                "demo-job",
+                "demo-ns",
+                "--exit-code",
+                "7",
+                "--state-file",
+                str(state_file),
+            ]
+        )
+        == 0
+    )
+    assert (
+        send_k8s_failure_alert.main(
+            [
+                "job",
+                "demo-job",
+                "demo-ns",
+                "--status",
+                "ok",
+                "--state-file",
+                str(state_file),
+            ]
+        )
+        == 0
+    )
+
+    assert len(sent_messages) == 2
+    assert sent_messages[1]["Subject"] == "[demo-ns] job/demo-job recovered"
+    assert "Status: ok" in sent_messages[1].get_content()

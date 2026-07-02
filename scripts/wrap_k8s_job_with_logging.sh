@@ -65,6 +65,11 @@ exit_code=0
 "$@" || exit_code=$?
 
 if [[ "${exit_code}" -eq 0 ]]; then
+    failure_log_record_wrapped_command_ok_if_enabled \
+        "${failure_alert_helper}" \
+        "${resource_type}" \
+        "${resource_name}" \
+        "${namespace}"
     exit 0
 fi
 

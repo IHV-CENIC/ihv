@@ -13,7 +13,7 @@ from ihv_sorter.scan_discovery_sources import (
     VIDEO_EXTS,
     build_drone_source_sets,
 )
-from ihv_sorter.set_report_records import build_destination_path
+from ihv_sorter.set_report_chunks import build_destination_path
 
 
 def _media_names(media_set: MediaSet) -> list[str]:

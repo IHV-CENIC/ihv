@@ -165,16 +165,16 @@ def _persist_failure_logs(
     )
 
 
-def _send_failure_alert(
+def _record_alert_status(
     bundle_dir: Path,
     exit_code: int,
     target: FailureLogTarget,
 ) -> None:
-    """Invoke the shared SMTP alert helper for one failed wrapped command.
+    """Invoke the shared SMTP alert helper for one wrapped command status.
 
     Args:
         bundle_dir: Temporary bundle directory containing ``stderr.log``.
-        exit_code: Child command exit status.
+        exit_code: Child command exit status. Zero records an OK transition.
         target: Resolved Kubernetes capture target.
     """
 
@@ -183,25 +183,32 @@ def _send_failure_alert(
 
     helper_path = Path(os.environ.get("FAILURE_ALERT_HELPER", DEFAULT_ALERT_HELPER_PATH))
     if not helper_path.exists():
-        print(f"WARNING: failure-alert helper not found: {helper_path}", file=sys.stderr)
+        if exit_code != 0:
+            print(f"WARNING: failure-alert helper not found: {helper_path}", file=sys.stderr)
         return
 
-    subprocess.run(
-        [
-            sys.executable,
-            str(helper_path),
-            target.resource_type,
-            target.resource_name,
-            target.namespace,
-            "--reason",
-            _wrapped_command_reason(exit_code),
-            "--exit-code",
-            str(exit_code),
-            "--details-file",
-            str(bundle_dir / "stderr.log"),
-        ],
-        check=False,
+    status = "ok" if exit_code == 0 else "failing"
+    reason = (
+        "wrapped command succeeded"
+        if exit_code == 0
+        else _wrapped_command_reason(exit_code)
     )
+    command = [
+        sys.executable,
+        str(helper_path),
+        target.resource_type,
+        target.resource_name,
+        target.namespace,
+        "--reason",
+        reason,
+        "--status",
+        status,
+        "--exit-code",
+        str(exit_code),
+    ]
+    if exit_code != 0:
+        command.extend(["--details-file", str(bundle_dir / "stderr.log")])
+    subprocess.run(command, check=False)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -261,7 +268,7 @@ def main(argv: list[str] | None = None) -> int:
         _write_bundle_metadata(bundle_dir, command, exit_code, target)
         if exit_code != 0:
             _persist_failure_logs(bundle_dir, exit_code, target)
-            _send_failure_alert(bundle_dir, exit_code, target)
+        _record_alert_status(bundle_dir, exit_code, target)
     finally:
         shutil.rmtree(bundle_dir, ignore_errors=True)
 

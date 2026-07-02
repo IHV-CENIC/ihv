@@ -47,6 +47,12 @@ RBAC and the Python/rclone validation Jobs now live at
 `notebooks/k8s/failure-log-validation.rbac.yaml` and
 `notebooks/k8s/failure-log-validation-python-rclone.jobs.yaml` instead of under `tmp/`.
 
+SMTP alerts are transition-based. The wrappers report both failing and successful child
+commands to `send_k8s_failure_alert.py`; the helper sends a failure email only when the stored
+workload state moves from OK/unknown to failing. Repeated failing runs update the state file
+but do not resend mail. Set `SEND_RECOVERY_ALERTS=1` when a workload should also send a
+recovery email on failing-to-OK transitions.
+
 ## Components
 
 ### ConfigMap: `k8s-failure-logging-scripts`
@@ -188,6 +194,8 @@ In your job's error handler:
 | -------------------------------- | -------------------------------------- | ----------------------------------------- |
 | `PERSIST_FAILURE_LOGS`           | `1`                                    | Set to `0` to disable failure log capture |
 | `SEND_FAILURE_ALERTS`            | `1`                                    | Set to `0` to disable SMTP alerts         |
+| `SEND_RECOVERY_ALERTS`           | `0`                                    | Set to `1` to send failing-to-OK mail     |
+| `FAILURE_ALERT_STATE_FILE`       | `/tmp/ihv-k8s-failure-alert-state.json` | JSON state used for alert dedupe        |
 | `LOG_S3_BUCKET`                  | `ihv-cenic`                            | S3 bucket for log storage                 |
 | `LOG_S3_PREFIX`                  | `_logs`                                | Prefix path within the bucket             |
 | `LOG_S3_ENDPOINT_URL`            | (from secret)                          | S3 endpoint URL override                  |
@@ -236,6 +244,10 @@ credentials:
 The bash and rclone wrapper entrypoints invoke the alert helper with `python3` or `python` when
 one is available in the container image. Images without a Python runtime still upload failure
 bundles and log that SMTP alerting was skipped.
+
+For CronJob-to-CronJob dedupe, set `FAILURE_ALERT_STATE_FILE` to a persistent writable mount
+shared by that workload family. The default `/tmp` state file only dedupes repeated helper
+calls inside one pod lifetime.
 
 All wrapper families use the same object-prefix shape:
 `<prefix>/<resource-type>/<namespace>/<resource-name>/<timestamp>`. The shared shell helper and

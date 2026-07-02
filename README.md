@@ -21,6 +21,7 @@ The main workstreams are:
 - `storage/` - S3, CephFS, WebDAV, and macOS/Windows backup and mount resources
 - `scripts/` - shared operational helpers, including the unsorted-media sorter
 - `splat/` - Gaussian splatting pipeline configs, jobs, scripts, and docs
+- `yolo/` - vineyard vision workflow notes plus the in-cluster CVAT labeling deployment
 - `notebooks/` - shared JupyterHub configuration and notebook setup notes
 - `GIS/` - KML, QGIS, and block geometry assets used by map and sorter workflows
 - `map/` - planning docs, ingestion scaffolds, and PostGIS/pgSTAC resources for the map app
@@ -35,6 +36,7 @@ The main workstreams are:
 - Shared scripts and operational helpers: [scripts/README.md](scripts/README.md)
 - Unsorted media sorter: [scripts/ihv_sorter/README.md](scripts/ihv_sorter/README.md)
 - Gaussian splatting pipeline: [splat/README.md](splat/README.md)
+- YOLO labeling and CVAT deployment: [yolo/README.md](yolo/README.md)
 - Notebook setup and JupyterHub access: [notebooks/README.md](notebooks/README.md)
 - Map application planning: [map/README.md](map/README.md)
 - Test suite notes: [tests/README.md](tests/README.md)

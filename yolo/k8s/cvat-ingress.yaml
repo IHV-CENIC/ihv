@@ -1,0 +1,60 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: cvat
+  namespace: ihv-cenic
+  labels:
+    app.kubernetes.io/name: cvat
+    app.kubernetes.io/instance: cvat
+    app.kubernetes.io/managed-by: ihv-yolo
+spec:
+  ingressClassName: haproxy
+  tls:
+    - hosts:
+        - cvat-ihv-cenic.nrp-nautilus.io
+  rules:
+    - host: cvat-ihv-cenic.nrp-nautilus.io
+      http:
+        paths:
+          - path: /api
+            pathType: Prefix
+            backend:
+              service:
+                name: cvat-backend-service
+                port:
+                  name: http
+          - path: /admin
+            pathType: Prefix
+            backend:
+              service:
+                name: cvat-backend-service
+                port:
+                  name: http
+          - path: /static
+            pathType: Prefix
+            backend:
+              service:
+                name: cvat-backend-service
+                port:
+                  name: http
+          - path: /django-rq
+            pathType: Prefix
+            backend:
+              service:
+                name: cvat-backend-service
+                port:
+                  name: http
+          - path: /profiler
+            pathType: Prefix
+            backend:
+              service:
+                name: cvat-backend-service
+                port:
+                  name: http
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: cvat-frontend-service
+                port:
+                  name: http

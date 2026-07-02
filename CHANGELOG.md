@@ -1,6 +1,76 @@
 # Changelog
 
+## 2026-07-02
+
+- Split sorter folder GPS seam analysis into `scripts.ihv_sorter.set_report_gps_seam`,
+  leaving `set_report_ranges` focused on generic range compression while report assembly and
+  tests import the seam owner directly.
+
 ## 2026-07-01
+
+- Added a CVAT/Nuclio-compatible SAM3 shim service with `GET /api/functions`,
+  `GET /api/functions/{id}`, and `POST /api/function_invocations`, plus an in-cluster image build
+  script, Kubernetes deployment, S3-backed SAM3 model cache, and an opt-in CVAT Helm overlay that
+  points serverless annotation at the shim without requiring Nuclio CRDs or Docker-in-Docker.
+  The live CUDA shim image was deployed in `ihv-cenic`, and CVAT's `LambdaGateway` can list and
+  invoke `pth-facebookresearch-sam3` through the shim service.
+
+- Added a Kubernetes Job-backed SAM3 Hugging Face-to-S3 mirror workflow plus an opt-in CVAT
+  Nuclio overlay that sets the controller target namespace through Helm, uses namespaced RBAC, sets
+  a GitLab registry push prefix, and includes an admin-only CRD render script so auto-annotation can
+  be enabled after cluster-scoped Nuclio CRDs are installed.
+
+- Added a standalone namespace-scoped Nuclio Helm release path named `cvat-nuclio`, with Kaniko,
+  Helm-managed Nuclio RBAC disabled to avoid namespace RBAC escalation, explicit controller
+  namespace scoping, and the CVAT-compatible dashboard service name `cvat-nuclio-dashboard`.
+
+- Added explicit non-Helm Nuclio namespace RBAC for pods, services, deployments, jobs, ingresses,
+  and HPAs so the standalone Nuclio service account can manage function runtime resources without
+  requiring wildcard RBAC grants.
+
+- Added deferred Nuclio CRD RBAC for the standalone `cvat-nuclio` service account so function APIs
+  can be enabled by rerunning the namespace deploy script after cluster-scoped Nuclio CRDs exist.
+
+- Added transition-aware Kubernetes failure-alert state tracking so wrappers record OK/failing
+  status, repeated failures dedupe through `FAILURE_ALERT_STATE_FILE`, and
+  `SEND_RECOVERY_ALERTS=1` enables recovery emails.
+
+- Connected CVAT to the `ihv-cenic` S3 bucket with an `IHV_UPLOAD/` source cloud storage and a
+  `_cvat/` output cloud storage, including a repeatable configuration script and the backend
+  smokescreen setting needed for in-cluster RGW access. The records are scoped to the
+  `IHVCENIC` CVAT organization so they appear in the default organization workspace.
+
+- Deployed CVAT `2.69.0` to the `ihv-cenic` namespace for YOLO labeling, adding pinned Helm
+  values, HAProxy ingress, generated-secret deployment, and live check scripts under `yolo/`.
+
+- Split sorter start/end position helpers into `scripts.ihv_sorter.set_report_positions`,
+  leaving `scripts.ihv_sorter.set_report_records` focused on base structured records and
+  set-created payloads.
+
+- Split sorter destination and chunk-record helpers into
+  `scripts.ihv_sorter.set_report_chunks`, leaving `scripts.ihv_sorter.set_report_records`
+  focused on base structured records, set-created payloads, and position records.
+
+- Split sorter nearest-block review helpers into `scripts.ihv_sorter.set_report_nearest`,
+  leaving structured record helpers and block-mix summarization to consume one shared owner for
+  nearest-block display tags and nearest-unknown payloads.
+
+- Split sorter assignment summary helpers into
+  `scripts.ihv_sorter.set_report_assignment_summary`, leaving `scripts.ihv_sorter.set_reports`
+  to consume report-ready assignment counters and GPS warnings during structured set record
+  assembly.
+
+- Split sorter block-mix summary helpers into `scripts.ihv_sorter.set_report_block_mix`,
+  leaving `scripts.ihv_sorter.set_reports` focused on composing complete structured set report
+  records.
+
+- Split sorter M3M waypoint report helpers into `scripts.ihv_sorter.set_report_waypoints`,
+  leaving `scripts.ihv_sorter.set_reports` focused on block-mix summarization and full set
+  report assembly.
+
+- Narrowed sorter structured set-report assembly so `scripts.ihv_sorter.set_reports` uses
+  `scripts.ihv_sorter.set_report_records` as the record-shape owner instead of exposing its
+  lower-level helpers as wrapper-module attributes.
 
 - Moved sorter routing-detail, waypoint, nearest-unknown, and position line rendering into
   `scripts.ihv_sorter.report_sections`, leaving `scripts.ihv_sorter.reporting` focused on

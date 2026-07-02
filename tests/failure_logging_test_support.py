@@ -45,8 +45,30 @@ def wrapped_command_failure_alert_args(
         namespace,
         "--reason",
         f"wrapped command failed with exit code {exit_code_text}",
+        "--status",
+        "failing",
         "--exit-code",
         exit_code_text,
+    ]
+
+
+def wrapped_command_ok_alert_args(
+    resource_type: str,
+    resource_name: str,
+    namespace: str,
+) -> list[str]:
+    """Return the standard alert helper argv for a successful wrapped command."""
+
+    return [
+        resource_type,
+        resource_name,
+        namespace,
+        "--reason",
+        "wrapped command succeeded",
+        "--status",
+        "ok",
+        "--exit-code",
+        "0",
     ]
 
 

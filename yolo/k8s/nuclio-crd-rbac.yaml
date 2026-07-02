@@ -1,0 +1,39 @@
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: cvat-nuclio-crd-access
+  labels:
+    app.kubernetes.io/name: cvat-nuclio
+    app.kubernetes.io/part-of: ihv-yolo
+rules:
+  - apiGroups: ["nuclio.io"]
+    resources:
+      - nuclioapigateways
+      - nucliofunctionevents
+      - nucliofunctions
+      - nuclioprojects
+    verbs:
+      - get
+      - list
+      - watch
+      - create
+      - update
+      - patch
+      - delete
+      - deletecollection
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: cvat-nuclio-crd-access
+  labels:
+    app.kubernetes.io/name: cvat-nuclio
+    app.kubernetes.io/part-of: ihv-yolo
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: cvat-nuclio-crd-access
+subjects:
+  - kind: ServiceAccount
+    name: cvat-nuclio
+    namespace: ihv-cenic

@@ -1,0 +1,23 @@
+# Optional CVAT overlay for the custom SAM3 Nuclio-compatible shim.
+#
+# Usage:
+#   CVAT_ENABLE_SAM3_SHIM=1 yolo/scripts/deploy_cvat.sh
+
+cvat:
+  backend:
+    additionalEnv:
+      - name: SMOKESCREEN_ENABLED
+        value: "false"
+      - name: CVAT_SERVERLESS
+        value: "1"
+      - name: CVAT_NUCLIO_SCHEME
+        value: http
+      - name: CVAT_NUCLIO_HOST
+        value: cvat-sam3-shim
+      - name: CVAT_NUCLIO_PORT
+        value: "8070"
+      - name: CVAT_NUCLIO_FUNCTION_NAMESPACE
+        value: cvat
+      - name: CVAT_NUCLIO_INVOKE_METHOD
+        value: dashboard
+
