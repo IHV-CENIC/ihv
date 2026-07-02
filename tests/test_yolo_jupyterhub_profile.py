@@ -1,0 +1,209 @@
+"""Regression tests for the YOLO JupyterHub profile assets."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any
+
+import yaml
+
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+
+
+def _load_yaml(path: Path) -> dict[str, Any]:
+    """Load one repository YAML file."""
+    return yaml.safe_load(path.read_text())
+
+
+def _profile(display_name: str) -> dict[str, Any]:
+    """Return one JupyterHub profile from the Helm values file."""
+    config = _load_yaml(REPO_ROOT / "notebooks" / "config.yaml")
+    profiles = config["singleuser"]["profileList"]
+    return next(profile for profile in profiles if profile["display_name"] == display_name)
+
+
+def test_yolo_profile_mounts_cvat_and_ihv_data() -> None:
+    """Keep the YOLO profile wired to both shared CephFS data claims."""
+    override = _profile("YOLO")["kubespawner_override"]
+
+    assert override["image_spec"].endswith("/yolo-jupyterhub:latest")
+    assert override["image_pull_secrets"] == ["gitlab-registry-push"]
+    assert override["extra_resource_limits"]["nvidia.com/gpu"] == "1"
+    assert override["extra_resource_guarantees"]["nvidia.com/gpu"] == "1"
+
+    claims = {
+        volume["name"]: volume["persistentVolumeClaim"]["claimName"]
+        for volume in override["volumes"]
+    }
+    assert claims == {
+        "ihv-data-cephfs": "ihv-data-cephfs",
+        "cvat-backend-data": "cvat-backend-data",
+    }
+
+    mounts = {mount["name"]: mount for mount in override["volume_mounts"]}
+    assert mounts["ihv-data-cephfs"]["mountPath"] == "/home/shared/ihv-data"
+    assert mounts["ihv-data-cephfs"]["readOnly"] is True
+    assert mounts["cvat-backend-data"]["mountPath"] == "/home/shared/cvat-data"
+    assert mounts["cvat-backend-data"]["readOnly"] is True
+
+    env = override["environment"]
+    assert env["NOTEBOOK_DATA_ROOT"] == "/home/shared/ihv-data"
+    assert env["CVAT_DATA_ROOT"] == "/home/shared/cvat-data"
+    assert env["YOLO_DATASET_YAML"] == "/home/shared/cvat-data/yolo-dataset/data.yaml"
+
+
+def test_sam3_profile_mounts_data_and_hf_token() -> None:
+    """Keep the SAM3 profile wired to shared data and gated-model credentials."""
+    override = _profile("SAM3")["kubespawner_override"]
+
+    assert override["image_spec"].endswith("/sam3-jupyterhub:latest")
+    assert override["image_pull_secrets"] == ["gitlab-registry-push"]
+    assert override["extra_resource_limits"]["nvidia.com/gpu"] == "1"
+    assert override["extra_resource_guarantees"]["nvidia.com/gpu"] == "1"
+
+    claims = {
+        volume["name"]: volume["persistentVolumeClaim"]["claimName"]
+        for volume in override["volumes"]
+        if "persistentVolumeClaim" in volume
+    }
+    assert claims == {
+        "ihv-data-cephfs": "ihv-data-cephfs",
+        "cvat-backend-data": "cvat-backend-data",
+    }
+    secrets = {
+        volume["name"]: volume["secret"]["secretName"]
+        for volume in override["volumes"]
+        if "secret" in volume
+    }
+    assert secrets == {"huggingface-token": "huggingface-token"}
+
+    mounts = {mount["name"]: mount for mount in override["volume_mounts"]}
+    assert mounts["ihv-data-cephfs"]["mountPath"] == "/home/shared/ihv-data"
+    assert mounts["ihv-data-cephfs"]["readOnly"] is True
+    assert mounts["cvat-backend-data"]["mountPath"] == "/home/shared/cvat-data"
+    assert mounts["cvat-backend-data"]["readOnly"] is True
+    assert mounts["huggingface-token"]["mountPath"] == "/home/shared/huggingface"
+    assert mounts["huggingface-token"]["readOnly"] is True
+
+    env = override["environment"]
+    assert env["SAM3_MODEL_DIR"] == "/home/shared/ihv-data/models/sam3"
+    assert env["HF_TOKEN_FILE"] == "/home/shared/huggingface/HF_TOKEN"
+
+
+def test_yolo_notebook_has_training_and_inference_cells() -> None:
+    """Keep the tracked YOLO notebook valid and pointed at the mounted data roots."""
+    notebook = json.loads(
+        (REPO_ROOT / "notebooks" / "yolo_training_inference_workflow.ipynb").read_text()
+    )
+    sources = ["".join(cell.get("source", [])) for cell in notebook["cells"]]
+
+    assert notebook["nbformat"] == 4
+    assert notebook["metadata"]["kernelspec"]["name"] == "python3"
+    assert any("NOTEBOOK_DATA_ROOT" in source for source in sources)
+    assert any("CVAT_DATA_ROOT" in source for source in sources)
+    assert any("model.train" in source for source in sources)
+    assert any("predict_model.predict" in source for source in sources)
+    assert any("torch.cuda.empty_cache" in source for source in sources)
+
+
+def test_yolo_reference_notebooks_are_cluster_local_and_dry_run_safe() -> None:
+    """Keep the added YOLO reference notebooks runnable without a required dataset."""
+    notebook_paths = [
+        REPO_ROOT / "notebooks" / "yolov8_custom_object_detection_workflow.ipynb",
+        REPO_ROOT / "notebooks" / "ultralytics_yolov8_quickstart_workflow.ipynb",
+    ]
+    for notebook_path in notebook_paths:
+        notebook = json.loads(notebook_path.read_text())
+        sources = ["".join(cell.get("source", [])) for cell in notebook["cells"]]
+
+        assert notebook["nbformat"] == 4
+        assert notebook["metadata"]["kernelspec"]["name"] == "python3"
+        assert any("from ultralytics import YOLO" in source for source in sources)
+        assert any("YOLO_RUNS_ROOT" in source for source in sources)
+        assert any(
+            "DRY_RUN" in source or "YOLO_RUN_QUICKSTART_PREDICT" in source
+            for source in sources
+        )
+
+
+def test_sam3_notebook_has_training_and_inference_cells() -> None:
+    """Keep the tracked SAM3 notebook valid and pointed at the mounted data roots."""
+    notebook = json.loads(
+        (REPO_ROOT / "notebooks" / "sam3_training_inference_workflow.ipynb").read_text()
+    )
+    sources = ["".join(cell.get("source", [])) for cell in notebook["cells"]]
+
+    assert notebook["nbformat"] == 4
+    assert notebook["metadata"]["kernelspec"]["name"] == "python3"
+    assert any("SAM3_MODEL_DIR" in source for source in sources)
+    assert any("HF_TOKEN_FILE" in source for source in sources)
+    assert any("AutoModel" in source for source in sources)
+    assert any("post_process_masks" in source for source in sources)
+    assert any("train_loader" in source for source in sources)
+
+
+def test_yolo_build_and_check_manifests_use_profile_image_and_mounts() -> None:
+    """Keep the build/check manifests aligned with the JupyterHub profile image."""
+    build_job = _load_yaml(REPO_ROOT / "notebooks" / "k8s" / "build-yolo-jupyterhub.job.yaml")
+    check_pod = _load_yaml(
+        REPO_ROOT / "notebooks" / "k8s" / "check-yolo-jupyterhub-env.pod.yaml"
+    )
+
+    init_args = [
+        arg
+        for container in build_job["spec"]["template"]["spec"]["initContainers"]
+        for arg in container.get("args", [])
+    ]
+    assert any("yolo-jupyterhub:latest" in arg for arg in init_args)
+    assert any("ultralytics==8.3.162" in arg for arg in init_args)
+    assert any("numpy>=1.26,<2" in arg for arg in init_args)
+    assert any("opencv-python>=4.10,<5" in arg for arg in init_args)
+
+    check_container = check_pod["spec"]["containers"][0]
+    assert check_container["image"].endswith("/yolo-jupyterhub:latest")
+    assert "ultralytics" in check_container["args"][0]
+
+    claims = {
+        volume["name"]: volume["persistentVolumeClaim"]["claimName"]
+        for volume in check_pod["spec"]["volumes"]
+    }
+    assert claims["ihv-data-cephfs"] == "ihv-data-cephfs"
+    assert claims["cvat-backend-data"] == "cvat-backend-data"
+
+
+def test_sam3_build_and_check_manifests_use_profile_image_mounts_and_token() -> None:
+    """Keep the SAM3 build/check manifests aligned with the JupyterHub profile image."""
+    build_job = _load_yaml(REPO_ROOT / "notebooks" / "k8s" / "build-sam3-jupyterhub.job.yaml")
+    check_pod = _load_yaml(
+        REPO_ROOT / "notebooks" / "k8s" / "check-sam3-jupyterhub-env.pod.yaml"
+    )
+
+    init_args = [
+        arg
+        for container in build_job["spec"]["template"]["spec"]["initContainers"]
+        for arg in container.get("args", [])
+    ]
+    assert any("sam3-jupyterhub:latest" in arg for arg in init_args)
+    assert any("transformers>=4.57,<5" in arg for arg in init_args)
+    assert any("huggingface-hub>=0.34,<1" in arg for arg in init_args)
+    assert any("accelerate>=0.34,<2" in arg for arg in init_args)
+
+    check_container = check_pod["spec"]["containers"][0]
+    assert check_container["image"].endswith("/sam3-jupyterhub:latest")
+    assert "AutoModel" in check_container["args"][0]
+
+    claims = {
+        volume["name"]: volume["persistentVolumeClaim"]["claimName"]
+        for volume in check_pod["spec"]["volumes"]
+        if "persistentVolumeClaim" in volume
+    }
+    assert claims["ihv-data-cephfs"] == "ihv-data-cephfs"
+    assert claims["cvat-backend-data"] == "cvat-backend-data"
+    secrets = {
+        volume["name"]: volume["secret"]["secretName"]
+        for volume in check_pod["spec"]["volumes"]
+        if "secret" in volume
+    }
+    assert secrets["huggingface-token"] == "huggingface-token"

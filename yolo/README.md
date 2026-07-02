@@ -120,6 +120,76 @@ The shim deployment uses a `Recreate` rollout strategy because the SAM3 model ca
 This path is intentionally narrow: it supports the CVAT interactor flow for SAM3 while leaving the
 full Nuclio CRD-based deployment path available for general serverless functions later.
 
+YOLO JupyterHub Profile
+
+The shared `ihv-cenic` JupyterHub now includes a `YOLO` profile for Ultralytics training and
+inference. The profile uses the image built from
+[../notebooks/Dockerfile.yolo-jupyterhub](../notebooks/Dockerfile.yolo-jupyterhub), requests one
+GPU, and mounts the two shared data volumes used by the labeling workflow:
+
+- `/home/shared/ihv-data` -> `ihv-data-cephfs`, read-only IHV field data mirrored from S3
+- `/home/shared/cvat-data` -> `cvat-backend-data`, read-only CVAT backend shared data
+
+Build and publish the profile image:
+
+```bash
+kubectl -n ihv-cenic delete job build-yolo-jupyterhub --ignore-not-found
+kubectl -n ihv-cenic apply -f notebooks/k8s/build-yolo-jupyterhub.job.yaml
+kubectl -n ihv-cenic wait job/build-yolo-jupyterhub \
+  --for=condition=complete --timeout=45m
+```
+
+Deploy the profile by upgrading JupyterHub with [../notebooks/config.yaml](../notebooks/config.yaml):
+
+```bash
+helm upgrade --cleanup-on-fail --install jhub jupyterhub/jupyterhub \
+  --namespace ihv-cenic \
+  --version=4.3.3 \
+  --values notebooks/config.yaml
+```
+
+Then spawn the `YOLO` profile and open
+[../notebooks/yolo_training_inference_workflow.ipynb](../notebooks/yolo_training_inference_workflow.ipynb).
+Export CVAT tasks in YOLO format, unpack them under `/home/shared/cvat-data`, and set
+`YOLO_DATASET_YAML` to the export's `data.yaml` when the default
+`/home/shared/cvat-data/yolo-dataset/data.yaml` path is not used.
+The deployment also tracks
+[../notebooks/yolov8_custom_object_detection_workflow.ipynb](../notebooks/yolov8_custom_object_detection_workflow.ipynb)
+and
+[../notebooks/ultralytics_yolov8_quickstart_workflow.ipynb](../notebooks/ultralytics_yolov8_quickstart_workflow.ipynb)
+as dry-run-safe YOLOv8 reference notebooks for custom CVAT exports and quick JupyterLab smoke
+checks.
+
+The same shared JupyterHub also includes a `SAM3` profile for notebook-side SAM3 experiments.
+The profile uses the image built from
+[../notebooks/Dockerfile.sam3-jupyterhub](../notebooks/Dockerfile.sam3-jupyterhub), requests one
+GPU, mounts `/home/shared/ihv-data` and `/home/shared/cvat-data`, and exposes the namespace
+`huggingface-token` Secret at `/home/shared/huggingface/HF_TOKEN` for gated
+`facebook/sam3` access. Spawn the `SAM3` profile and open
+[../notebooks/sam3_training_inference_workflow.ipynb](../notebooks/sam3_training_inference_workflow.ipynb).
+The notebook defaults `SAM3_MODEL_DIR` to `/home/shared/ihv-data/models/sam3`, falling back to
+Hugging Face Hub access through AutoModel/AutoProcessor when the mirrored model files are not
+present on the CephFS mirror yet.
+
+Build and publish the SAM3 profile image:
+
+```bash
+kubectl -n ihv-cenic delete job build-sam3-jupyterhub --ignore-not-found
+kubectl -n ihv-cenic apply -f notebooks/k8s/build-sam3-jupyterhub.job.yaml
+kubectl -n ihv-cenic wait job/build-sam3-jupyterhub \
+  --for=condition=complete --timeout=45m
+```
+
+Validate the image, mounts, and token secret:
+
+```bash
+kubectl -n ihv-cenic delete pod sam3-jh-env-check --ignore-not-found
+kubectl -n ihv-cenic apply -f notebooks/k8s/check-sam3-jupyterhub-env.pod.yaml
+kubectl -n ihv-cenic wait pod/sam3-jh-env-check \
+  --for=jsonpath='{.status.phase}'=Succeeded --timeout=10m
+kubectl -n ihv-cenic logs pod/sam3-jh-env-check
+```
+
 To create the first admin user, run:
 
 ```bash

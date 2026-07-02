@@ -12,18 +12,69 @@ field_selector="${MAP_DAGSTER_RUN_POD_FIELD_SELECTOR:-status.phase!=Succeeded,st
 max_pending_seconds="${MAP_DAGSTER_RUN_POD_MAX_PENDING_SECONDS:-900}"
 now_epoch="${MAP_DAGSTER_RUN_POD_HEALTH_NOW_EPOCH:-}"
 python_bin="${PYTHON:-python3}"
+check_timestamp="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 
 tmp_json="$(mktemp "${TMPDIR:-/tmp}/dagster-run-pods.XXXXXX.json")"
-trap 'rm -f "${tmp_json}"' EXIT
+kubectl_stderr="$(mktemp "${TMPDIR:-/tmp}/dagster-run-pods.XXXXXX.stderr")"
+trap 'rm -f "${tmp_json}" "${kubectl_stderr}"' EXIT
+
+configure_kubectl_incluster() {
+    if kubectl config current-context >/dev/null 2>&1; then
+        return 0
+    fi
+
+    service_account_dir="${KUBERNETES_SERVICEACCOUNT_DIR:-/var/run/secrets/kubernetes.io/serviceaccount}"
+    token_path="${service_account_dir}/token"
+    ca_path="${service_account_dir}/ca.crt"
+    namespace_path="${service_account_dir}/namespace"
+    if [[ ! -r "${token_path}" || ! -r "${ca_path}" ]]; then
+        if [[ -n "${KUBERNETES_SERVICE_HOST:-}" ]]; then
+            echo "Dagster run pod health check at ${check_timestamp}: service account token or CA is not readable under ${service_account_dir}; kubectl will use its default config" >&2
+        fi
+        return 0
+    fi
+
+    kube_host="${KUBERNETES_SERVICE_HOST:-kubernetes.default.svc}"
+    kube_port="${KUBERNETES_SERVICE_PORT_HTTPS:-${KUBERNETES_SERVICE_PORT:-443}}"
+    kube_namespace="${namespace}"
+    if [[ -r "${namespace_path}" ]]; then
+        kube_namespace="$(cat "${namespace_path}")"
+    fi
+
+    kubeconfig_dir="${TMPDIR:-/tmp}/map-dagster-kubeconfig"
+    mkdir -p "${kubeconfig_dir}"
+    export KUBECONFIG="${kubeconfig_dir}/config"
+
+    kubectl config set-cluster map-dagster-incluster \
+        --server="https://${kube_host}:${kube_port}" \
+        --certificate-authority="${ca_path}" \
+        --embed-certs=true >/dev/null
+    kubectl config set-credentials map-dagster-incluster \
+        --token="$(cat "${token_path}")" >/dev/null
+    kubectl config set-context map-dagster-incluster \
+        --cluster=map-dagster-incluster \
+        --user=map-dagster-incluster \
+        --namespace="${kube_namespace}" >/dev/null
+    kubectl config use-context map-dagster-incluster >/dev/null
+}
+
+configure_kubectl_incluster
 
 kubectl_args=(-n "${namespace}" get pods -l "${selector}" -o json)
 if [[ -n "${field_selector}" ]]; then
     kubectl_args+=(--field-selector "${field_selector}")
 fi
 
-kubectl "${kubectl_args[@]}" >"${tmp_json}"
+if kubectl "${kubectl_args[@]}" >"${tmp_json}" 2>"${kubectl_stderr}"; then
+    :
+else
+    status=$?
+    echo "Dagster run pod health check failed at ${check_timestamp}: kubectl could not list pods in namespace ${namespace}" >&2
+    cat "${kubectl_stderr}" >&2
+    exit "${status}"
+fi
 
-"${python_bin}" - "${tmp_json}" "${max_pending_seconds}" "${now_epoch}" <<'PY'
+"${python_bin}" - "${tmp_json}" "${max_pending_seconds}" "${now_epoch}" "${check_timestamp}" <<'PY'
 from __future__ import annotations
 
 import json
@@ -167,10 +218,13 @@ def health_problems(
 payload_path = Path(sys.argv[1])
 max_pending_seconds = int(sys.argv[2])
 raw_now_epoch = sys.argv[3]
+check_timestamp = sys.argv[4]
 if raw_now_epoch:
     now = datetime.fromtimestamp(int(raw_now_epoch), tz=timezone.utc)
 else:
     now = datetime.now(timezone.utc)
+if not check_timestamp:
+    check_timestamp = now.isoformat().replace("+00:00", "Z")
 
 payload = json.loads(payload_path.read_text(encoding="utf-8"))
 items = payload.get("items") if isinstance(payload, Mapping) else []
@@ -179,12 +233,15 @@ problems = health_problems(pods, now=now, max_pending_seconds=max_pending_second
 
 if problems:
     print(
-        f"Dagster run pod health check found {len(problems)} issue(s):",
+        f"Dagster run pod health check found {len(problems)} issue(s) at {check_timestamp}:",
         file=sys.stderr,
     )
     for problem in problems:
         print(f"- {problem}", file=sys.stderr)
     sys.exit(1)
 
-print(f"Checked {len(pods)} Dagster run pod(s); no launcher pod health issues found.")
+print(
+    f"Checked {len(pods)} Dagster run pod(s) at {check_timestamp}; "
+    "no launcher pod health issues found."
+)
 PY

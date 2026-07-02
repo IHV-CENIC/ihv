@@ -33,6 +33,18 @@ def _write_kubectl_fake(fake_bin: Path, payload_path: Path) -> None:
         "#!/usr/bin/env bash\n"
         "set -euo pipefail\n"
         "printf '%s\\n' \"$*\" >>\"${KUBECTL_LOG}\"\n"
+        "if [[ \"${1:-}\" == \"config\" ]]; then\n"
+        "    if [[ \"${2:-}\" == \"current-context\" ]]; then\n"
+        "        [[ \"${KUBECTL_HAS_CONTEXT:-1}\" == \"1\" ]]\n"
+        "        exit $?\n"
+        "    fi\n"
+        "    exit 0\n"
+        "fi\n"
+        "if [[ \"${KUBECTL_FAIL_GET:-0}\" == \"1\" ]]; then\n"
+        "    printf '%s\\n' \\\n"
+        "        'error: server has asked for the client to provide credentials' >&2\n"
+        "    exit 1\n"
+        "fi\n"
         "cat \"${KUBECTL_PODS_JSON}\"\n",
     )
 
@@ -40,6 +52,8 @@ def _write_kubectl_fake(fake_bin: Path, payload_path: Path) -> None:
 def _run_health_script(
     tmp_path: Path,
     pod_payload: dict[str, object],
+    *,
+    extra_env: dict[str, str] | None = None,
 ) -> subprocess.CompletedProcess[str]:
     """Run the health-check script with a fake kubectl response."""
     fake_bin = tmp_path / "bin"
@@ -54,11 +68,14 @@ def _run_health_script(
         {
             "KUBECTL_LOG": str(kubectl_log),
             "KUBECTL_PODS_JSON": str(payload_path),
+            "KUBECTL_HAS_CONTEXT": "1",
             "MAP_DAGSTER_RUN_POD_HEALTH_NOW_EPOCH": "1700000000",
             "PATH": f"{fake_bin}:/usr/bin:/bin",
             "PYTHON": sys.executable,
         }
     )
+    if extra_env:
+        env.update(extra_env)
     return subprocess.run(
         [str(SCRIPT)],
         check=False,
@@ -95,7 +112,7 @@ def test_dagster_run_pod_health_passes_for_running_and_young_pending_pods(
     )
 
     assert proc.returncode == 0, proc.stderr
-    assert "Checked 2 Dagster run pod(s)" in proc.stdout
+    assert "Checked 2 Dagster run pod(s) at " in proc.stdout
     assert (
         "--field-selector status.phase!=Succeeded,status.phase!=Failed"
         in (tmp_path / "kubectl.log").read_text(encoding="utf-8")
@@ -153,10 +170,70 @@ def test_dagster_run_pod_health_fails_for_image_pull_and_old_pending(
     )
 
     assert proc.returncode == 1
-    assert "Dagster run pod health check found 3 issue(s):" in proc.stderr
+    assert (
+        "Dagster run pod health check found 3 issue(s) at "
+        in proc.stderr
+    )
     assert "pod/dagster-run-image container=dagster waiting=ImagePullBackOff" in proc.stderr
     assert "pod/dagster-run-unscheduled phase=Pending" in proc.stderr
     assert "reason=Unschedulable" in proc.stderr
+
+
+def test_dagster_run_pod_health_bootstraps_incluster_service_account(
+    tmp_path: Path,
+) -> None:
+    """Build a kubeconfig from the projected service account token when needed."""
+    service_account_dir = tmp_path / "serviceaccount"
+    service_account_dir.mkdir()
+    (service_account_dir / "token").write_text("token-value\n", encoding="utf-8")
+    (service_account_dir / "ca.crt").write_text("ca-value\n", encoding="utf-8")
+    (service_account_dir / "namespace").write_text("ihv-cenic\n", encoding="utf-8")
+
+    proc = _run_health_script(
+        tmp_path,
+        {"items": []},
+        extra_env={
+            "KUBECTL_HAS_CONTEXT": "0",
+            "KUBERNETES_SERVICEACCOUNT_DIR": str(service_account_dir),
+            "KUBERNETES_SERVICE_HOST": "10.0.0.1",
+        },
+    )
+
+    assert proc.returncode == 0, proc.stderr
+    kubectl_log = (tmp_path / "kubectl.log").read_text(encoding="utf-8")
+    assert (
+        "config set-cluster map-dagster-incluster --server=https://10.0.0.1:443 "
+        f"--certificate-authority={service_account_dir / 'ca.crt'} --embed-certs=true"
+        in kubectl_log
+    )
+    assert (
+        "config set-credentials map-dagster-incluster --token=token-value"
+        in kubectl_log
+    )
+    assert (
+        "config set-context map-dagster-incluster --cluster=map-dagster-incluster "
+        "--user=map-dagster-incluster --namespace=ihv-cenic"
+        in kubectl_log
+    )
+    assert "-n ihv-cenic get pods -l app=map-dagster-run -o json" in kubectl_log
+
+
+def test_dagster_run_pod_health_reports_kubectl_auth_failure_with_date(
+    tmp_path: Path,
+) -> None:
+    """Wrap kubectl credential failures with a full date-bearing timestamp."""
+    proc = _run_health_script(
+        tmp_path,
+        {"items": []},
+        extra_env={"KUBECTL_FAIL_GET": "1"},
+    )
+
+    assert proc.returncode == 1
+    assert (
+        "Dagster run pod health check failed at "
+        in proc.stderr
+    )
+    assert "server has asked for the client to provide credentials" in proc.stderr
 
 
 def test_dagster_manifest_wires_run_pod_health_cronjob_and_launcher_limits() -> None:
@@ -192,6 +269,7 @@ def test_dagster_manifest_wires_run_pod_health_cronjob_and_launcher_limits() -> 
     assert cronjob["spec"]["concurrencyPolicy"] == "Forbid"
     assert cronjob["spec"]["jobTemplate"]["spec"]["backoffLimit"] == 0
     assert pod_spec["serviceAccountName"] == "map-dagster"
+    assert pod_spec["automountServiceAccountToken"] is True
     assert container["command"] == [
         "python3",
         "/scripts/run_with_python_failure_logging.py",

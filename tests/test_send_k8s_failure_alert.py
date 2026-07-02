@@ -71,6 +71,7 @@ def test_alert_helper_suppresses_repeated_failure_until_ok_transition(
     state_file = tmp_path / "alert-state.json"
     sent_messages: list[EmailMessage] = []
     _set_required_smtp_env(monkeypatch)
+    monkeypatch.setenv("FAILURE_ALERT_OBSERVED_AT", "2026-07-02T12:53:57Z")
     monkeypatch.setattr(send_k8s_failure_alert, "_send_message", sent_messages.append)
 
     failure_argv = [
@@ -99,6 +100,7 @@ def test_alert_helper_suppresses_repeated_failure_until_ok_transition(
     assert send_k8s_failure_alert.main(failure_argv) == 0
     assert len(sent_messages) == 1
     assert sent_messages[0]["Subject"] == "[demo-ns] job/demo-job failed exit 7"
+    assert "Observed at: 2026-07-02T12:53:57Z" in sent_messages[0].get_content()
 
     assert send_k8s_failure_alert.main(failure_argv) == 0
     assert len(sent_messages) == 1

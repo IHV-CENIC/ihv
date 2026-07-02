@@ -177,6 +177,15 @@ def _reason_text(args: argparse.Namespace) -> str:
     return args.reason
 
 
+def _observed_at() -> str:
+    """Return the alert observation time in a date-bearing UTC format."""
+
+    override = os.environ.get("FAILURE_ALERT_OBSERVED_AT", "").strip()
+    if override:
+        return override
+    return datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
+
+
 def _record_status(state: dict[str, Any], args: argparse.Namespace) -> None:
     """Record the latest known status for one workload."""
 
@@ -233,6 +242,7 @@ def _build_message(args: argparse.Namespace, notification_kind: str) -> EmailMes
                 f"Namespace: {args.namespace}",
                 f"Target: {_resource_label(args)}",
                 f"Status: {args.status}",
+                f"Observed at: {_observed_at()}",
                 f"Exit code: {args.exit_code or 'unknown'}",
                 f"Pod: {os.environ.get('POD_NAME', 'unknown')}",
                 "",

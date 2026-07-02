@@ -137,6 +137,81 @@ singleuser:
     - display_name: Pytorch
       kubespawner_override:
         image_spec: quay.io/jupyter/pytorch-notebook:cuda12-2024-04-22
+    - display_name: YOLO
+      description: Ultralytics YOLO training and inference with IHV and CVAT CephFS data mounts.
+      kubespawner_override:
+        image_spec: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/yolo-jupyterhub:latest
+        image_pull_policy: Always
+        image_pull_secrets: ["gitlab-registry-push"]
+        cpu_limit: 8
+        cpu_guarantee: 2
+        mem_limit: 32G
+        mem_guarantee: 16G
+        extra_resource_limits:
+          nvidia.com/gpu: "1"
+        extra_resource_guarantees:
+          nvidia.com/gpu: "1"
+        environment:
+          NOTEBOOK_DATA_ROOT: /home/shared/ihv-data
+          CVAT_DATA_ROOT: /home/shared/cvat-data
+          YOLO_RUNS_ROOT: /home/jovyan/yolo-runs
+          YOLO_DATASET_YAML: /home/shared/cvat-data/yolo-dataset/data.yaml
+        volumes:
+          - name: ihv-data-cephfs
+            persistentVolumeClaim:
+              claimName: ihv-data-cephfs
+          - name: cvat-backend-data
+            persistentVolumeClaim:
+              claimName: cvat-backend-data
+        volume_mounts:
+          - name: ihv-data-cephfs
+            mountPath: /home/shared/ihv-data
+            readOnly: true
+          - name: cvat-backend-data
+            mountPath: /home/shared/cvat-data
+            readOnly: true
+    - display_name: SAM3
+      description: SAM3 training and inference with mirrored model/data access.
+      kubespawner_override:
+        image_spec: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/sam3-jupyterhub:latest
+        image_pull_policy: Always
+        image_pull_secrets: ["gitlab-registry-push"]
+        cpu_limit: 8
+        cpu_guarantee: 2
+        mem_limit: 32G
+        mem_guarantee: 16G
+        extra_resource_limits:
+          nvidia.com/gpu: "1"
+        extra_resource_guarantees:
+          nvidia.com/gpu: "1"
+        environment:
+          NOTEBOOK_DATA_ROOT: /home/shared/ihv-data
+          CVAT_DATA_ROOT: /home/shared/cvat-data
+          SAM3_MODEL_DIR: /home/shared/ihv-data/models/sam3
+          SAM3_RUNS_ROOT: /home/jovyan/sam3-runs
+          HF_TOKEN_FILE: /home/shared/huggingface/HF_TOKEN
+          HF_HOME: /home/jovyan/.cache/huggingface
+        volumes:
+          - name: ihv-data-cephfs
+            persistentVolumeClaim:
+              claimName: ihv-data-cephfs
+          - name: cvat-backend-data
+            persistentVolumeClaim:
+              claimName: cvat-backend-data
+          - name: huggingface-token
+            secret:
+              secretName: huggingface-token
+              optional: true
+        volume_mounts:
+          - name: ihv-data-cephfs
+            mountPath: /home/shared/ihv-data
+            readOnly: true
+          - name: cvat-backend-data
+            mountPath: /home/shared/cvat-data
+            readOnly: true
+          - name: huggingface-token
+            mountPath: /home/shared/huggingface
+            readOnly: true
     - display_name: Nerfstudio
       kubespawner_override:
         image_spec: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/nerfstudio-jupyterhub:latest

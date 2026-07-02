@@ -2,6 +2,19 @@
 
 ## 2026-07-02
 
+- Added a YOLO JupyterHub profile for `ihv-cenic`, including a CUDA PyTorch/Ultralytics wrapper
+  image, in-cluster Kaniko build and environment-check manifests, explicit `ihv-data-cephfs` and
+  `cvat-backend-data` mounts, a tracked YOLO training/inference notebook, and two dry-run-safe
+  YOLOv8 reference notebooks for custom detection and quickstart workflows.
+
+- Added a SAM3 JupyterHub profile for `ihv-cenic`, including a CUDA PyTorch/Hugging Face wrapper
+  image, in-cluster Kaniko build and environment-check manifests, shared IHV/CVAT data mounts,
+  the mounted `huggingface-token` Secret, and a tracked SAM3 training/inference notebook.
+
+- Hardened the Dagster run-pod health CronJob by making `kubectl` use the mounted
+  `map-dagster` service-account token explicitly, keeping token automounting explicit in the
+  manifest, and adding full UTC observation timestamps to Kubernetes failure-alert mail.
+
 - Split sorter set-date candidate collection into
   `scripts.ihv_sorter.set_date_candidate_collection`, leaving
   `scripts.ihv_sorter.set_date_cache` focused on cache keys, seeding, and mutation primitives.

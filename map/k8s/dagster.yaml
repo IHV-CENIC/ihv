@@ -246,6 +246,7 @@ spec:
           imagePullSecrets:
             - name: gitlab-registry-push
           serviceAccountName: map-dagster
+          automountServiceAccountToken: true
           restartPolicy: Never
           containers:
             - name: run-pod-health

@@ -61,6 +61,8 @@ The current hub exposes these notebook profiles from [config.yaml](config.yaml):
 - Julia
 - Tensorflow
 - Pytorch
+- YOLO
+- SAM3
 - Nerfstudio
 - Datascience (scipy, Julia, R)
 - Pyspark
@@ -77,6 +79,37 @@ The Nerfstudio profile uses a thin wrapper image built on top of the official
 `ghcr.io/nerfstudio-project/nerfstudio:latest` image. The wrapper adds the Hub launcher once
 and then starts the Jupyter single-user server, so the profile can run Nerfstudio inside
 JupyterHub without per-spawn package installs.
+
+The YOLO profile uses
+`gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/yolo-jupyterhub:latest`, built from
+[Dockerfile.yolo-jupyterhub](Dockerfile.yolo-jupyterhub). It starts from the CUDA PyTorch
+notebook image, adds Ultralytics YOLO plus CVAT/export helper libraries, requests one GPU, and
+mounts both shared data volumes:
+
+- `/home/shared/ihv-data` -> `ihv-data-cephfs`, read-only field data mirrored from S3
+- `/home/shared/cvat-data` -> `cvat-backend-data`, read-only CVAT shared data/export staging
+
+The tracked workflow notebook is
+[yolo_training_inference_workflow.ipynb](yolo_training_inference_workflow.ipynb). Spawn the
+YOLO profile before opening it so the expected packages and mounts are already available.
+Two additional YOLO references are checked in for common browser-notebook flows:
+[yolov8_custom_object_detection_workflow.ipynb](yolov8_custom_object_detection_workflow.ipynb)
+for CVAT-exported custom datasets, and
+[ultralytics_yolov8_quickstart_workflow.ipynb](ultralytics_yolov8_quickstart_workflow.ipynb)
+for a quick import/model/predict smoke path. Both default to dry-run behavior until their
+environment flags point at real data.
+
+The SAM3 profile uses
+`gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/sam3-jupyterhub:latest`, built from
+[Dockerfile.sam3-jupyterhub](Dockerfile.sam3-jupyterhub). It starts from the CUDA PyTorch
+notebook image, adds the Hugging Face SAM3 model stack used by the CVAT shim, requests one GPU,
+mounts the same IHV/CVAT shared data volumes, and mounts the optional `huggingface-token` Secret
+read-only at `/home/shared/huggingface` for gated `facebook/sam3` access.
+
+The tracked workflow notebook is
+[sam3_training_inference_workflow.ipynb](sam3_training_inference_workflow.ipynb). Spawn the
+SAM3 profile before opening it so the Hugging Face AutoModel/AutoProcessor path, the mounted
+data roots, and `HF_TOKEN_FILE` are available in the kernel.
 
 Build and publish the wrapper image as
 `gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/nerfstudio-jupyterhub:latest` using the
@@ -100,6 +133,44 @@ Verify the push succeeded before spawning a new server:
 
 ```bash
 kubectl -n ihv-cenic logs job/build-nerfstudio-jupyterhub -c skopeo-push --tail=5
+```
+
+Build and publish the YOLO wrapper image with the matching checked-in Kaniko Job:
+
+```bash
+kubectl -n ihv-cenic delete job build-yolo-jupyterhub --ignore-not-found
+kubectl -n ihv-cenic apply -f notebooks/k8s/build-yolo-jupyterhub.job.yaml
+kubectl -n ihv-cenic wait job/build-yolo-jupyterhub \
+  --for=condition=complete --timeout=45m
+```
+
+Validate the published YOLO image and the mounted PVC paths with:
+
+```bash
+kubectl -n ihv-cenic delete pod yolo-jh-env-check --ignore-not-found
+kubectl -n ihv-cenic apply -f notebooks/k8s/check-yolo-jupyterhub-env.pod.yaml
+kubectl -n ihv-cenic wait pod/yolo-jh-env-check \
+  --for=jsonpath='{.status.phase}'=Succeeded --timeout=10m
+kubectl -n ihv-cenic logs pod/yolo-jh-env-check
+```
+
+Build and publish the SAM3 wrapper image with the matching checked-in Kaniko Job:
+
+```bash
+kubectl -n ihv-cenic delete job build-sam3-jupyterhub --ignore-not-found
+kubectl -n ihv-cenic apply -f notebooks/k8s/build-sam3-jupyterhub.job.yaml
+kubectl -n ihv-cenic wait job/build-sam3-jupyterhub \
+  --for=condition=complete --timeout=45m
+```
+
+Validate the published SAM3 image, gated-model token mount, and mounted PVC paths with:
+
+```bash
+kubectl -n ihv-cenic delete pod sam3-jh-env-check --ignore-not-found
+kubectl -n ihv-cenic apply -f notebooks/k8s/check-sam3-jupyterhub-env.pod.yaml
+kubectl -n ihv-cenic wait pod/sam3-jh-env-check \
+  --for=jsonpath='{.status.phase}'=Succeeded --timeout=10m
+kubectl -n ihv-cenic logs pod/sam3-jh-env-check
 ```
 
 If you want to validate the published image before restarting a notebook server, apply
