@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-07-03
+
+- Tagged duplicate `set_id` rows in unsorted review tables, decision sheets, approval
+  manifests, object copy tags, and copy/move reports so same-block duplicate sets are visible
+  and keep distinct review-row decision keys.
+
 ## 2026-07-02
 
 - Added a backup-Mac pre-upload reconcile helper that fetches sorting reports through rclone,

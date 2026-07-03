@@ -590,7 +590,10 @@ The Markdown table is surfaced directly in the Dagster materialization metadata 
 `preview` and `review_table` fields. The materialization also exposes `review_csv_path` for the
 editable sheet. The table includes priority, set path, asset class, sorting status, review
 categories, block evidence, GPS point count, average altitude for drone sets, geometry source,
-proposed destination, and review reasons.
+proposed destination, review reasons, and duplicate-set markers. When a `set_id` appears more
+than once, the CSV/JSON rows include the duplicate count, duplicate index, whether all copies
+point at the same accepted block, that block ID, and the duplicate relative paths; the Markdown
+preview shows a compact `Dupes` column such as `1/2 same block H4`.
 
 Use `operator_review_table_job` when you want to refresh only the unsorted intake report and
 its review table from the Dagster UI. `standalone_validation_reports_job` also writes the same
@@ -623,8 +626,9 @@ review rows plus editable columns:
 - `reviewed_by`: operator name or email.
 - `review_notes`: optional review notes.
 
-Refreshing the review-table job preserves existing decision values by `set_id`, so edits are
-not discarded when the read-only report columns are regenerated.
+Refreshing the review-table job preserves existing decision values by `review_row_id`, falling
+back to legacy `set_id` and `set_id` plus path keys for older sheets. Duplicate `set_id` rows
+therefore keep separate decision-sheet rows while old review sheets still reload.
 
 `operator_review_actions_job` imports the editable sheet by default, then writes approval,
 rollback, and copy reports to the report PVC. The Dagster Launchpad still provides override
@@ -638,6 +642,10 @@ fields for small manual adjustments:
 - `execute_copy_tagging`: actually run the guarded S3 copy/tagging operations. Leave this
   disabled for review-only dry runs.
 - `trigger_rollback`: build a rollback execution report from the generated rollback manifest.
+
+Approval manifests and copy/move reports also carry the duplicate-set fields. Destination
+object tags include the duplicate set ID, index, count, and same-block flag so moved duplicate
+sets remain auditable after source cleanup.
 - `execute_rollback`: delete approved destination copies from the rollback manifest after
   source-object preflight checks. Leave this disabled unless intentionally rolling back a prior
   copy/tagging execution.
@@ -646,6 +654,10 @@ Copy/tagging keeps source objects, verifies source ETags, refuses existing desti
 only executes when both `trigger_copy_tagging` and `execute_copy_tagging` are enabled. Rollback
 verifies the original source object and ETag, verifies the destination copy exists, and only
 deletes destination copies when both `trigger_rollback` and `execute_rollback` are enabled.
+Review-action copy Jobs default to four S3 copy workers with adaptive boto3 retries and bounded
+request timeouts so large multipart-copy batches back off when Nautilus S3 returns throttling or
+temporary service errors. Override `MAP_REVIEW_ACTION_COPY_WORKERS` only for small, known-stable
+batches or after confirming the target endpoint is healthy.
 Mixed-block sets can either be kept together with `set_block` or split with `split`. Split
 decisions create one approved destination candidate per reviewed block and duplicate the same
 source files, including shared sidecars, into each block-specific destination.
@@ -878,9 +890,10 @@ metadata report refreshes nightly at `03:00 UTC`, and the full unsorted intake r
 nightly at `04:00 UTC`. Dagster uses `dagster_k8s.launcher.K8sRunLauncher`, so scheduled and
 UI-launched runs execute as separate Kubernetes Jobs labeled `app=map-dagster-run`. Keep the
 daemon at one replica; horizontal run isolation comes from the per-run Jobs, not daemon
-replicas. Run-launcher Jobs set `backoff_limit=2` and `active_deadline_seconds=21600` so
-Kubernetes can retry transient startup failures and eventually fail a run pod that never leaves
-startup. The `map-dagster-run-pod-health` CronJob checks those `app=map-dagster-run` pods every
+replicas. Run-launcher Jobs set `backoff_limit=2` and `active_deadline_seconds=43200` so
+Kubernetes can retry transient startup failures and give large S3 review-action runs enough
+time to finish while still eventually failing a pod that never completes. The
+`map-dagster-run-pod-health` CronJob checks those `app=map-dagster-run` pods every
 10 minutes for image-pull, invalid-image, container-create, crash-loop, unknown, and old
 pending states. When it finds a stuck pod, it exits nonzero through the shared failure-logging
 wrapper, which persists S3 diagnostics and sends the optional SMTP alert from

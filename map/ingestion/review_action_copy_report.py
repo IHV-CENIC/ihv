@@ -37,12 +37,28 @@ def copy_result_row(
         "source_etag": operation.get("source_etag"),
         "destination_key": operation.get("destination_key"),
         "status": status,
+        **_duplicate_result_fields(candidate),
     }
     if destination_state:
         result["destination_state"] = destination_state
     if error:
         result["error"] = error
     return result
+
+
+def _duplicate_result_fields(candidate: Mapping[str, Any]) -> dict[str, Any]:
+    """Return duplicate-set fields for copy/move report rows when present."""
+
+    metadata = candidate.get("metadata")
+    if not isinstance(metadata, Mapping) or not metadata.get("duplicate_set_count"):
+        return {}
+    return {
+        "duplicate_set_count": metadata.get("duplicate_set_count"),
+        "duplicate_set_index": metadata.get("duplicate_set_index"),
+        "duplicate_set_same_block": metadata.get("duplicate_set_same_block"),
+        "duplicate_set_block_id": metadata.get("duplicate_set_block_id"),
+        "duplicate_set_paths": list(metadata.get("duplicate_set_paths") or []),
+    }
 
 
 def copy_move_summary(

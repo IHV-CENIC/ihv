@@ -141,12 +141,12 @@ def render_review_table_markdown(
         f"- Ready: {int(summary.get('ready_row_count', 0)):,}",
         "",
         (
-            "| Priority | Set | Source | Type | 1st timestamp | Last timestamp | "
+            "| Priority | Set | Dupes | Source | Type | 1st timestamp | Last timestamp | "
             "Asset class | Status | Categories | Block | Suggested | GPS | "
             "Avg alt (m) | Geometry | Destination | Reasons |"
         ),
         (
-            "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | "
+            "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | "
             "---: | ---: | --- | --- | --- |"
         ),
     ]
@@ -157,6 +157,7 @@ def render_review_table_markdown(
                 [
                     markdown_table_cell(item["priority"]),
                     markdown_table_cell(item["relative_set_path"]),
+                    markdown_table_cell(_duplicate_markdown_cell(item)),
                     markdown_table_cell(item["source"]),
                     markdown_table_cell(item["type"]),
                     markdown_table_cell(item["first_timestamp"]),
@@ -178,6 +179,19 @@ def render_review_table_markdown(
     if row_limit is not None and len(rows) > row_limit:
         lines.extend(["", f"_Showing {row_limit} of {len(rows):,} rows._"])
     return "\n".join(lines) + "\n"
+
+
+def _duplicate_markdown_cell(item: Mapping[str, Any]) -> str:
+    """Return a compact duplicate-set label for Markdown previews."""
+
+    count = str(item.get("duplicate_set_count") or "")
+    index = str(item.get("duplicate_set_index") or "")
+    if not count or not index:
+        return ""
+    block_id = str(item.get("duplicate_set_block_id") or "")
+    same_block = str(item.get("duplicate_set_same_block") or "")
+    suffix = f" same block {block_id}" if same_block == "yes" and block_id else ""
+    return f"{index}/{count}{suffix}"
 
 
 def _write_csv(

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 import json
 
 from map.ingestion.sorting_approval import (
@@ -150,6 +151,34 @@ def test_sorting_rollback_plan_includes_only_approved_copy_operations() -> None:
     assert rollback["safety"]["delete_source_objects"] is False
     assert rollback["rollback_operations"][0]["action"] == "delete_destination_copy"
     assert rollback["rollback_operations"][0]["source_etag"] == "etag-jpg"
+
+
+def test_sorting_approval_plan_marks_duplicate_set_ids() -> None:
+    """Duplicate ready set IDs should carry manifest metadata and S3 copy tags."""
+
+    report = copy.deepcopy(intake_report())
+    duplicate = copy.deepcopy(report["sets"][0])
+    duplicate["relative_set_path"] = "M3M/DJI_202603251450_002"
+    report["sets"].insert(1, duplicate)
+
+    plan = build_sorting_approval_plan(
+        report,
+        approved_set_ids=["m3m-2026-03-25-dji-001"],
+        approved_by="operator@example.com",
+        generated_at="2026-06-11T12:00:00+00:00",
+    )
+
+    candidates = plan["approval_candidates"]
+    assert [item["approval"]["status"] for item in candidates] == ["approved", "approved"]
+    assert [item["metadata"]["duplicate_set_index"] for item in candidates] == [1, 2]
+    assert {item["metadata"]["duplicate_set_count"] for item in candidates} == {2}
+    assert {item["metadata"]["duplicate_set_same_block"] for item in candidates} == {True}
+    assert {item["metadata"]["duplicate_set_block_id"] for item in candidates} == {"H4"}
+    tags = candidates[0]["copy_operations"][0]["copy_tags"]
+    assert tags["ihv:duplicate-set-id"] == "m3m-2026-03-25-dji-001"
+    assert tags["ihv:duplicate-set-index"] == "1"
+    assert tags["ihv:duplicate-set-count"] == "2"
+    assert tags["ihv:duplicate-same-block"] == "true"
 
 
 def test_write_sorting_approval_workflow(tmp_path) -> None:

@@ -322,14 +322,15 @@ def test_dagster_runtime_image_includes_ps_and_sorted_set_pod_cap() -> None:
     assert manifest.count("import boto3") == 2
     assert manifest.count("MAP_SORTED_MEDIA_STEP_AVOID_NODES") == 3
     assert manifest.count("MAP_SORTED_MEDIA_STEP_POD_ACTIVE_DEADLINE_SECONDS") == 3
-    assert "MAP_REVIEW_ACTION_COPY_WORKERS=32" in launcher_config["env_vars"]
+    assert "MAP_REVIEW_ACTION_COPY_WORKERS=4" in launcher_config["env_vars"]
     assert "MAP_REVIEW_ACTION_S3_RUNTIME=boto3" in launcher_config["env_vars"]
     assert "MAP_SORTED_MEDIA_SET_POD_CONCURRENCY=12" in launcher_config["env_vars"]
     assert "MAP_SORTED_MEDIA_STEP_BACKOFF_LIMIT=2" in launcher_config["env_vars"]
     assert (
         "MAP_SORTED_MEDIA_STEP_AVOID_NODES="
         "k8s-a100-01.suncorridor.org,pas.loui.net.internet2.edu,msu-nrp.aglt2.org,"
-        "nautilus-it-gpu05.fullerton.edu,nautilus-it-gpu06.fullerton.edu"
+        "nautilus-it-gpu05.fullerton.edu,nautilus-it-gpu06.fullerton.edu,"
+        "hpc-nrp-g1.nmsu.edu"
         in launcher_config["env_vars"]
     )
     assert (

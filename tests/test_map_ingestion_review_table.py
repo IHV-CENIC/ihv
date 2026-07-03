@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 import csv
 import json
 
@@ -232,30 +233,26 @@ def test_build_unsorted_review_table_expands_split_candidate_rows() -> None:
                             {
                                 "block_id": "G",
                                 "end_file": (
-                                    "M3M/DJI_202603031519_004/"
-                                    "DJI_20260303152500_0058_D.JPG"
+                                    "M3M/DJI_202603031519_004/DJI_20260303152500_0058_D.JPG"
                                 ),
                                 "end_timestamp": "2026-03-03T15:25:00",
                                 "media_file_count": 290,
                                 "primary_media_file_count": 58,
                                 "start_file": (
-                                    "M3M/DJI_202603031519_004/"
-                                    "DJI_20260303152225_0001_D.JPG"
+                                    "M3M/DJI_202603031519_004/DJI_20260303152225_0001_D.JPG"
                                 ),
                                 "start_timestamp": "2026-03-03T15:22:25",
                             },
                             {
                                 "block_id": "N",
                                 "end_file": (
-                                    "M3M/DJI_202603031519_004/"
-                                    "DJI_20260303154854_0461_D.JPG"
+                                    "M3M/DJI_202603031519_004/DJI_20260303154854_0461_D.JPG"
                                 ),
                                 "end_timestamp": "2026-03-03T15:48:54",
                                 "media_file_count": 1895,
                                 "primary_media_file_count": 379,
                                 "start_file": (
-                                    "M3M/DJI_202603031519_004/"
-                                    "DJI_20260303152600_0059_D.JPG"
+                                    "M3M/DJI_202603031519_004/DJI_20260303152600_0059_D.JPG"
                                 ),
                                 "start_timestamp": "2026-03-03T15:26:00",
                             },
@@ -285,6 +282,26 @@ def test_build_unsorted_review_table_expands_split_candidate_rows() -> None:
     assert table["rows"][1]["split_shared_context_media_file_count"] == 5
 
 
+def test_build_unsorted_review_table_tags_duplicate_set_ids() -> None:
+    """Duplicate set IDs should be visible and get distinct review-row IDs."""
+
+    report = _duplicate_ready_report()
+
+    table = build_unsorted_review_table(report)
+    duplicate_rows = [row for row in table["rows"] if row["set_id"] == "m3m-ready"]
+
+    assert [row["duplicate_set_index"] for row in duplicate_rows] == [1, 2]
+    assert {row["duplicate_set_count"] for row in duplicate_rows} == {2}
+    assert {row["duplicate_set_same_block"] for row in duplicate_rows} == {"yes"}
+    assert {row["duplicate_set_block_id"] for row in duplicate_rows} == {"H4"}
+    assert duplicate_rows[0]["review_row_id"] == "m3m-ready::path::M3M/DJI_202603251450_001"
+    assert duplicate_rows[1]["review_row_id"] == "m3m-ready::path::M3M/DJI_202603251450_002"
+    assert "M3M/DJI_202603251450_001" in duplicate_rows[0]["duplicate_set_paths"]
+    markdown = render_review_table_markdown(table)
+    assert "| Priority | Set | Dupes |" in markdown
+    assert "1/2 same block H4" in markdown
+
+
 def test_render_review_table_markdown_is_dagster_preview_friendly() -> None:
     """Markdown output should include summary counts and a compact table."""
 
@@ -298,6 +315,45 @@ def test_render_review_table_markdown_is_dagster_preview_friendly() -> None:
     assert "Needs review: 1" in markdown
     assert "I360/DCIM/Camera01/20260107_120100_022" in markdown
     assert "Showing 1 of 2 rows" in markdown
+
+
+def test_write_unsorted_review_table_preserves_duplicate_row_decisions(tmp_path) -> None:
+    """Existing decisions should be keyed by duplicate-specific review-row IDs."""
+
+    report_path = tmp_path / "report.json"
+    decisions_path = tmp_path / "review-table-decisions.csv"
+    report_path.write_text(json.dumps(_duplicate_ready_report()), encoding="utf-8")
+    decisions_path.write_text(
+        "\n".join(
+            [
+                (
+                    "review_action,reviewed_block_id,reviewed_by,review_notes,"
+                    "review_row_id,set_id,relative_set_path"
+                ),
+                (
+                    "approve,H4,operator@example.com,first copy,"
+                    "m3m-ready::path::M3M/DJI_202603251450_001,m3m-ready,"
+                    "M3M/DJI_202603251450_001"
+                ),
+                (
+                    "approve,H4,operator@example.com,second copy,"
+                    "m3m-ready::path::M3M/DJI_202603251450_002,m3m-ready,"
+                    "M3M/DJI_202603251450_002"
+                ),
+                "",
+            ]
+        ),
+        encoding="utf-8",
+    )
+
+    write_unsorted_review_table_artifacts(report_path, tmp_path / "review-table")
+
+    rows = [
+        row
+        for row in csv.DictReader(decisions_path.read_text(encoding="utf-8").splitlines())
+        if row["set_id"] == "m3m-ready"
+    ]
+    assert [row["review_notes"] for row in rows] == ["first copy", "second copy"]
 
 
 def test_write_unsorted_review_table_artifacts(tmp_path) -> None:
@@ -316,9 +372,10 @@ def test_write_unsorted_review_table_artifacts(tmp_path) -> None:
     assert (tmp_path / "review-table.csv").exists()
     assert (tmp_path / "review-table-decisions.csv").exists()
     decisions_text = (tmp_path / "review-table-decisions.csv").read_text(encoding="utf-8")
-    assert "relative_set_path,source,type,first_timestamp,last_timestamp,asset_class" in (
-        decisions_text
-    )
+    assert (
+        "relative_set_path,duplicate_set_count,duplicate_set_index,"
+        "duplicate_set_same_block,duplicate_set_block_id,duplicate_set_paths,source,type"
+    ) in decisions_text
     assert "gps_sample_points,average_altitude_m,capture_geometry" in decisions_text
     assert '"[[-122.4001,38.5001],[-122.4002,38.5002],[-122.4003,38.5003]]"' in (
         decisions_text
@@ -400,3 +457,13 @@ def test_write_unsorted_review_table_filters_exact_ignored_paths(tmp_path) -> No
         and row["relative_set_path"] == "I360/DCIM/Camera01/20260107_120100_022"
         for row in decision_rows
     )
+
+
+def _duplicate_ready_report() -> dict[str, object]:
+    """Return the base report with one ready set duplicated under the same accepted block."""
+
+    report = copy.deepcopy(review_report())
+    duplicate = copy.deepcopy(report["sets"][1])
+    duplicate["relative_set_path"] = "M3M/DJI_202603251450_002"
+    report["sets"].append(duplicate)
+    return report

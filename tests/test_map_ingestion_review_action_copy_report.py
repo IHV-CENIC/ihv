@@ -42,6 +42,32 @@ def test_copy_result_row_keeps_stable_required_and_optional_fields() -> None:
     assert "destination_state" not in failed
 
 
+def test_copy_result_row_includes_duplicate_candidate_metadata() -> None:
+    """Duplicate-set context should survive into copy/move operation reports."""
+
+    row = copy_result_row(
+        0,
+        {
+            "set_id": "set-1",
+            "metadata": {
+                "duplicate_set_count": 2,
+                "duplicate_set_index": 1,
+                "duplicate_set_same_block": True,
+                "duplicate_set_block_id": "H4",
+                "duplicate_set_paths": ["A", "B"],
+            },
+        },
+        {"source_key": "unsorted/a.jpg", "destination_key": "sorted/a.jpg"},
+        status="moved",
+    )
+
+    assert row["duplicate_set_count"] == 2
+    assert row["duplicate_set_index"] == 1
+    assert row["duplicate_set_same_block"] is True
+    assert row["duplicate_set_block_id"] == "H4"
+    assert row["duplicate_set_paths"] == ["A", "B"]
+
+
 def test_copy_move_summary_counts_operator_statuses() -> None:
     """Summary counts should distinguish selected, moved, copied, and failed rows."""
 
@@ -82,12 +108,15 @@ def test_copy_move_summary_keeps_untriggered_selection_zero() -> None:
 
     operations = [_operation("set-a")]
 
-    assert copy_move_summary(
-        operations,
-        operations,
-        [],
-        triggered=False,
-    )["selected_operation_count"] == 0
+    assert (
+        copy_move_summary(
+            operations,
+            operations,
+            [],
+            triggered=False,
+        )["selected_operation_count"]
+        == 0
+    )
 
 
 def _operation(set_id: str) -> tuple[dict[str, str], dict[str, str]]:

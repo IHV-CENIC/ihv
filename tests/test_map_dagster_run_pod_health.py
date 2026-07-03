@@ -251,7 +251,7 @@ def test_dagster_manifest_wires_run_pod_health_cronjob_and_launcher_limits() -> 
     ]
 
     assert job_spec_config["backoff_limit"] == 2
-    assert job_spec_config["active_deadline_seconds"] == 21600
+    assert job_spec_config["active_deadline_seconds"] == 43200
     assert job_spec_config["ttl_seconds_after_finished"] == 86400
 
     cronjob = next(

@@ -79,7 +79,7 @@ def split_review_rows(
         row = dict(base_row)
         row.update(
             {
-                "review_row_id": f"{base_row.get('set_id')}::split::{block_id}",
+                "review_row_id": f"{base_row.get('review_row_id')}::split::{block_id}",
                 "priority": "high",
                 "sorting_status": "needs_split",
                 "review_categories": _append_category(

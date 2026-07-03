@@ -83,7 +83,7 @@ def _copy_worker_count(execute_copy_tagging: bool) -> int:
 
     if not execute_copy_tagging:
         return 1
-    default_workers = "16" if os.environ.get("MAP_REVIEW_ACTION_S3_RUNTIME") == "cli" else "32"
+    default_workers = "8" if os.environ.get("MAP_REVIEW_ACTION_S3_RUNTIME") == "cli" else "4"
     try:
         workers = int(os.environ.get("MAP_REVIEW_ACTION_COPY_WORKERS", default_workers))
     except ValueError:

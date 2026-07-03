@@ -4,6 +4,10 @@ from __future__ import annotations
 
 from typing import Any, Iterable, Mapping, Sequence
 
+from map.ingestion.report_set_duplicates import (
+    duplicate_copy_tags,
+    duplicate_set_contexts,
+)
 from map.ingestion.report_sets import (
     report_relative_set_path,
     report_set_id,
@@ -30,18 +34,24 @@ def build_approval_candidates(
     """Return approval candidates for every ready sorting set in a report."""
 
     approved_ids = set(approved_set_ids)
-    return [
-        _candidate_entry(
-            item,
-            source_bucket=source_bucket,
-            report_uri=report_uri,
-            approved_set_ids=approved_ids,
-            approved_by=approved_by,
-            generated_at=generated_at,
+    sets = list(report.get("sets", []))
+    duplicate_context_by_index = duplicate_set_contexts(sets)
+    candidates = []
+    for index, item in enumerate(sets):
+        if not is_ready_sorting_candidate(item):
+            continue
+        candidates.append(
+            _candidate_entry(
+                item,
+                source_bucket=source_bucket,
+                report_uri=report_uri,
+                approved_set_ids=approved_ids,
+                approved_by=approved_by,
+                generated_at=generated_at,
+                duplicate_context=duplicate_context_by_index.get(index),
+            )
         )
-        for item in report.get("sets", [])
-        if is_ready_sorting_candidate(item)
-    ]
+    return candidates
 
 
 def build_skipped_sets(report: Mapping[str, Any]) -> list[dict[str, Any]]:
@@ -88,6 +98,7 @@ def _candidate_entry(
     approved_set_ids: set[str],
     approved_by: str | None,
     generated_at: str,
+    duplicate_context: Mapping[str, Any] | None,
 ) -> dict[str, Any]:
     """Return one approval candidate entry for a ready sorting candidate."""
 
@@ -118,6 +129,7 @@ def _candidate_entry(
             "set_name": candidate.get("set_name"),
             "object_count": item.get("object_count"),
             "total_size": item.get("total_size"),
+            **_duplicate_metadata(duplicate_context),
         },
         "preflight_checks": [
             "sorting_candidate.status must be ready",
@@ -131,6 +143,7 @@ def _candidate_entry(
             report_relative_set_path(item),
             destination_prefix,
             item.get("files", []),
+            duplicate_context,
         ),
     }
 
@@ -140,6 +153,7 @@ def _copy_operations(
     relative_set_path: str,
     destination_prefix: str,
     files: Sequence[Mapping[str, Any]],
+    duplicate_context: Mapping[str, Any] | None,
 ) -> list[dict[str, Any]]:
     """Build copy operations for every file in a ready set."""
 
@@ -154,6 +168,7 @@ def _copy_operations(
             "copy_tags": {
                 "ihv:sorting-status": "approved",
                 "ihv:source-key": str(item.get("key") or ""),
+                **duplicate_copy_tags(duplicate_context),
             },
         }
         for item in files
@@ -161,6 +176,20 @@ def _copy_operations(
             f"{destination_prefix}{report_sorted_copy_suffix(relative_set_path, item)}"
         ]
     ]
+
+
+def _duplicate_metadata(duplicate_context: Mapping[str, Any] | None) -> dict[str, Any]:
+    """Return duplicate-set metadata for approval candidates."""
+
+    if not duplicate_context:
+        return {}
+    return {
+        "duplicate_set_count": duplicate_context.get("duplicate_set_count"),
+        "duplicate_set_index": duplicate_context.get("duplicate_set_index"),
+        "duplicate_set_same_block": duplicate_context.get("duplicate_set_same_block"),
+        "duplicate_set_block_id": duplicate_context.get("duplicate_set_block_id"),
+        "duplicate_set_paths": list(duplicate_context.get("duplicate_set_paths") or []),
+    }
 
 
 def _rollback_operation(

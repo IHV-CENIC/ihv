@@ -152,6 +152,50 @@ def test_python_copy_tagging_uses_managed_copy(monkeypatch) -> None:
     assert client.deleted_sources == [source_key]
 
 
+def test_python_s3_client_uses_bounded_timeout_config(monkeypatch) -> None:
+    """Review-action boto3 clients should not inherit unbounded retry defaults."""
+
+    captured: dict[str, object] = {}
+
+    def fake_client(service_name: str, **kwargs: object) -> object:
+        captured["service_name"] = service_name
+        captured.update(kwargs)
+        return object()
+
+    monkeypatch.setenv("MAP_REVIEW_ACTION_S3_CONNECT_TIMEOUT", "7")
+    monkeypatch.setenv("MAP_REVIEW_ACTION_S3_READ_TIMEOUT", "180")
+    monkeypatch.setenv("MAP_REVIEW_ACTION_S3_MAX_ATTEMPTS", "3")
+    monkeypatch.setenv("MAP_REVIEW_ACTION_S3_RETRY_MODE", "standard")
+    monkeypatch.setenv("MAP_REVIEW_ACTION_S3_POOL_CONNECTIONS", "96")
+    monkeypatch.setattr(python_s3._THREAD_LOCAL, "s3_clients", {}, raising=False)
+
+    import boto3
+
+    monkeypatch.setattr(boto3, "client", fake_client)
+
+    python_s3.python_s3_client("https://s3.example.test")
+
+    config = captured["config"]
+    assert captured["service_name"] == "s3"
+    assert captured["endpoint_url"] == "https://s3.example.test"
+    assert config.connect_timeout == 7
+    assert config.read_timeout == 180
+    assert config.retries["max_attempts"] == 3
+    assert config.retries["mode"] == "standard"
+    assert config.max_pool_connections == 96
+    assert config.s3["addressing_style"] == "path"
+
+    monkeypatch.setenv("MAP_REVIEW_ACTION_S3_CONNECT_TIMEOUT", "0")
+    monkeypatch.setenv("MAP_REVIEW_ACTION_S3_READ_TIMEOUT", "not-a-number")
+    monkeypatch.setenv("MAP_REVIEW_ACTION_S3_MAX_ATTEMPTS", "-1")
+    monkeypatch.delenv("MAP_REVIEW_ACTION_S3_RETRY_MODE")
+    fallback_config = python_s3._python_s3_config()
+    assert fallback_config.connect_timeout == 5
+    assert fallback_config.read_timeout == 300
+    assert fallback_config.retries["max_attempts"] == 5
+    assert fallback_config.retries["mode"] == "adaptive"
+
+
 def test_copy_tagging_execution_treats_matching_destination_as_move_ready() -> None:
     """Reruns should delete the source when an earlier apply already copied it."""
 
