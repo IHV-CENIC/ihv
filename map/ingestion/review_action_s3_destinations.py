@@ -34,6 +34,7 @@ def destination_matches_source(
     destination_payload: Mapping[str, object],
     *,
     expected_etag: str,
+    allow_destination_multipart_etag: bool = False,
 ) -> bool:
     """Return whether an existing destination looks like the approved source copy.
 
@@ -41,6 +42,8 @@ def destination_matches_source(
         source_payload: Source object metadata returned by an S3 head request.
         destination_payload: Destination object metadata returned by an S3 head request.
         expected_etag: ETag recorded on the approved operation.
+        allow_destination_multipart_etag: Accept a same-size destination whose ETag changed
+            to multipart form during the copy just executed by this process.
 
     Returns:
         ``True`` when size and available ETag evidence are compatible with a completed copy.
@@ -53,6 +56,8 @@ def destination_matches_source(
     source_etag = str(source_payload.get("ETag") or "").strip('"')
     destination_etag = str(destination_payload.get("ETag") or "").strip('"')
     if _is_multipart_etag(expected_etag or source_etag):
+        return True
+    if allow_destination_multipart_etag and _is_multipart_etag(destination_etag):
         return True
     if expected_etag and destination_etag and destination_etag != expected_etag:
         return False
@@ -122,6 +127,8 @@ def _destination_matches_expected(
     if expected_etag:
         destination_etag = str(destination_payload.get("ETag") or "").strip('"')
         if _is_multipart_etag(expected_etag) and expected_size is not None:
+            return True
+        if _is_multipart_etag(destination_etag) and expected_size is not None:
             return True
         if destination_etag != expected_etag:
             return False

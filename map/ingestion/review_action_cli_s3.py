@@ -88,6 +88,7 @@ def execute_copy_operation_cli_s3(
         source_payload,
         destination_payload,
         expected_etag=expected_etag,
+        allow_destination_multipart_etag=True,
     ):
         raise RuntimeError(f"destination copy mismatch for {destination_key}")
     return {"destination_state": "copied", "source_present": True}

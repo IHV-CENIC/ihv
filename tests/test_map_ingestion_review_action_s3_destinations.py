@@ -53,6 +53,27 @@ def test_destination_matches_multipart_copy_by_size() -> None:
     )
 
 
+def test_destination_matches_just_copied_destination_multipart_etag() -> None:
+    """Managed copies may produce a multipart destination ETag from a single-part source."""
+
+    assert destination_matches_source(
+        {"ContentLength": 100, "ETag": '"etag-source"'},
+        {"ContentLength": 100, "ETag": '"different-copy-etag-4"'},
+        expected_etag="etag-source",
+        allow_destination_multipart_etag=True,
+    )
+
+
+def test_destination_rejects_preexisting_destination_multipart_etag() -> None:
+    """Pre-existing same-size multipart destinations still need explicit duplicate approval."""
+
+    assert not destination_matches_source(
+        {"ContentLength": 100, "ETag": '"etag-source"'},
+        {"ContentLength": 100, "ETag": '"different-copy-etag-4"'},
+        expected_etag="etag-source",
+    )
+
+
 def test_existing_destination_copy_state_accepts_multipart_after_source_move() -> None:
     """A moved multipart source can be verified by recorded size when ETags differ."""
 
@@ -60,6 +81,18 @@ def test_existing_destination_copy_state_accepts_multipart_after_source_move() -
         None,
         {"ContentLength": 100, "ETag": '"different-copy-etag-4"'},
         expected_etag="etag-source-10",
+        expected_size=100,
+        allow_size_only_destination=False,
+    ) == {"destination_state": "already_copied", "source_present": False}
+
+
+def test_existing_destination_copy_state_accepts_destination_multipart_after_source_move() -> None:
+    """A completed managed copy can be idempotent after deleting the single-part source."""
+
+    assert existing_destination_copy_state(
+        None,
+        {"ContentLength": 100, "ETag": '"different-copy-etag-4"'},
+        expected_etag="etag-source",
         expected_size=100,
         allow_size_only_destination=False,
     ) == {"destination_state": "already_copied", "source_present": False}
