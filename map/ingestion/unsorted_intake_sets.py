@@ -23,6 +23,7 @@ from map.ingestion.s3_inventory import is_ignored_object_name
 from map.ingestion.gps_metadata_summary import (
     embedded_gps_points,
     sidecar_gps_points,
+    set_altitude_summary,
 )
 from map.ingestion.unsorted_embedded_gps import (
     add_embedded_gps_metadata,
@@ -168,9 +169,15 @@ def _set_record(
     set_name = set_name_from_path(relative_set_path)
     capture = capture_date_for_set(files, relative_set_path, members)
     classification = classify_unsorted_files(source, files)
+    altitude_summary = (
+        set_altitude_summary(files)
+        if source.lower() not in {"i360", "insta360"}
+        else {}
+    )
     capture_context = SpatialCaptureContext.from_classification(
         source=source,
         classification=classification,
+        altitude_summary=altitude_summary,
     )
     embedded_points = embedded_gps_points(files)
     spatial_assignment = _spatial_assignment(

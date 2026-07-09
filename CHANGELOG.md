@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-07-09
+
+- Restricted map spatial matching so I360 sets only use field-block polygons while Big-number
+  route boundaries require M3M multispectral evidence above 50 m average relative altitude;
+  generic GPS, ellipsoid, MSL, or absolute altitude no longer unlocks Big-number routes.
+
+- Grouped the JupyterHub Server Options profile picker into IHV-maintained containers and NRP
+  default containers with a mounted KubeSpawner profile form template.
+
 ## 2026-07-08
 
 - Suppressed misleading split-review rows for >95% dominant field-block GPS fits, kept repeated

@@ -132,6 +132,9 @@ def _classify_set(
     capture_context = SpatialCaptureContext.from_classification(
         source=source,
         classification=classification,
+        altitude_summary=metadata.get("altitude_summary")
+        if isinstance(metadata.get("altitude_summary"), dict)
+        else None,
     )
     assignment = assign_points_to_block(
         points,

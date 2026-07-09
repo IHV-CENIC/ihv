@@ -10,6 +10,13 @@ M3M_MULTISPECTRAL_CONTEXT = SpatialCaptureContext.from_values(
     source="m3m",
     asset_class="drone_multispectral",
     modality="multispectral",
+    average_altitude_m=80.0,
+    altitude_summary={
+        "altitude_count": 1,
+        "average_altitude_m": 80.0,
+        "altitude_reference": "relative",
+        "altitude_reference_counts": {"relative": 1},
+    },
 )
 MINI_RGB_CONTEXT = SpatialCaptureContext.from_values(
     source="mini",

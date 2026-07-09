@@ -18,6 +18,3 @@
   EM300-DI pulse counter; add uv sensor to thingsboard from chirpstack;
 
 ## Pending Tasks
-
-- [ ] jupyterhub: on Server Options page, create separate sections for custom 'IHV' containers
-      and the default 'NRP' ones

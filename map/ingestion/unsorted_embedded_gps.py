@@ -23,7 +23,7 @@ from map.ingestion.embedded_gps import (
     normalize_embedded_gps_result,
 )
 
-UNSORTED_EMBEDDED_GPS_CACHE_SCHEMA_VERSION = 5
+UNSORTED_EMBEDDED_GPS_CACHE_SCHEMA_VERSION = 6
 
 
 def add_embedded_gps_metadata(
@@ -160,11 +160,13 @@ def _attach_embedded_gps_metadata(
     payload = normalize_embedded_gps_result(result)
     points = payload["points"]
     altitudes = payload["altitudes"]
+    altitude_samples = payload["altitude_samples"]
     metadata = build_embedded_gps_summary(
         points,
         parsed=True,
         reason=None if points or altitudes else "no embedded GPS points extracted",
         altitudes=altitudes,
+        altitude_samples=altitude_samples,
     )
     _annotate_embedded_gps_metadata(metadata, sample_every)
     item["embedded_gps_metadata"] = metadata

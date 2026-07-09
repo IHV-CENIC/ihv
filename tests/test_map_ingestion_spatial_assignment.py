@@ -17,6 +17,25 @@ M3M_MULTISPECTRAL_CONTEXT = SpatialCaptureContext.from_values(
     source="m3m",
     asset_class="drone_multispectral",
     modality="multispectral",
+    average_altitude_m=80.0,
+    altitude_summary={
+        "altitude_count": 1,
+        "average_altitude_m": 80.0,
+        "altitude_reference": "relative",
+        "altitude_reference_counts": {"relative": 1},
+    },
+)
+LOW_ALTITUDE_M3M_MULTISPECTRAL_CONTEXT = SpatialCaptureContext.from_values(
+    source="m3m",
+    asset_class="drone_multispectral",
+    modality="multispectral",
+    average_altitude_m=50.0,
+    altitude_summary={
+        "altitude_count": 1,
+        "average_altitude_m": 50.0,
+        "altitude_reference": "relative",
+        "altitude_reference_counts": {"relative": 1},
+    },
 )
 MINI_RGB_CONTEXT = SpatialCaptureContext.from_values(
     source="mini",
@@ -161,6 +180,28 @@ def test_assign_points_to_block_filters_big_route_boundaries_for_mini_sets() -> 
     assert i360_assignment["block_id"] == "H5"
     assert i360_assignment["block_counts"] == {"H5": 2}
     assert "best_fit" not in i360_assignment
+
+
+def test_assign_points_to_block_filters_big_routes_without_high_agl_altitude() -> None:
+    """M3M multispectral sets need >50 m average altitude to use Big routes."""
+
+    polygons = {
+        "Big 1/Still boundary": [
+            [(-122.43, 38.48), (-122.38, 38.48), (-122.38, 38.52), (-122.43, 38.52)]
+        ],
+        "H5": [[(-122.41, 38.49), (-122.39, 38.49), (-122.39, 38.51), (-122.41, 38.51)]],
+    }
+
+    assignment = assign_points_to_block(
+        [(-122.4001, 38.5001), (-122.4002, 38.5002)],
+        polygons,
+        capture_context=LOW_ALTITUDE_M3M_MULTISPECTRAL_CONTEXT,
+    )
+
+    assert assignment["assignment_method"] == "gps_polygon_intersection"
+    assert assignment["block_id"] == "H5"
+    assert assignment["block_counts"] == {"H5": 2}
+    assert "best_fit" not in assignment
 
 
 def test_dominant_route_boundary_is_not_sorting_candidate_block() -> None:

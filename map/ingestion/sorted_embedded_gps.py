@@ -249,12 +249,14 @@ def _sorted_embedded_gps_metadata_from_points(
     payload = normalize_embedded_gps_result(result)
     points = payload["points"]
     altitudes = payload["altitudes"]
+    altitude_samples = payload["altitude_samples"]
     return {
         **build_embedded_gps_summary(
             points,
             parsed=True,
             reason=None if points or altitudes else "no embedded GPS points extracted",
             altitudes=altitudes,
+            altitude_samples=altitude_samples,
         ),
         **_sorted_embedded_gps_media_metadata(item, sample_every=sample_every),
     }

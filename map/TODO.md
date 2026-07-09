@@ -2,54 +2,28 @@
 
 ## Priority Task
 
-- [x] in the latest unsorted report, mark accepted all single-block set matches where the gps
-      coord fit is >95%; mark in report and process through dagster pipeline
-  - July 8, 2026: corrected the predicate to exclude route-boundary rows from "single-block"
-    field fits. The latest decisions sheet has 0 canonical field-block single-block matches
-    with GPS fit over 95% and 1 route-boundary row (`m3m-2026-06-03-dji-202606031532-007`,
-    `Big 2/Still boundary`) that must remain in review. A mistaken approval of that boundary
-    row was backed up, cleared, and reversed: 16 objects were restored to
-    `IHV_UPLOAD/_unsorted/M3M/DJI_202606031532_007/`, the mistaken sorted prefix
-    `IHV_UPLOAD/_sorted_data/BLOCKS/Big 2-Still boundary/2026-06-03/m3m/DJI_202606031532_007/`
-    was verified empty, and recovery was recorded at
-    `/var/lib/map-ingestion/reports/recovery-big2-boundary-misaccept-20260708T185646Z.json`.
-    The decisions CSV backup before clearing is
-    `/var/lib/map-ingestion/reports/unsorted-media-review-table-decisions.pre-big2-clear-20260708T185702Z.csv`.
-    Reran Dagster `operator_review_actions_job` as `3c7b0947-dc4d-470c-9161-7b315451afaa`; it
-    completed successfully and published corrected reports plus
-    `align_local_sorted_to_s3_moves-20260708T185836Z-014.sh`, which supersedes the bad `-013`
-    alignment artifact.
-  - July 8, 2026: the clarified dominant-field rule exposed a report-generation bug: the split
-    candidate builder expanded a >95% one-block field fit into a row every time the ordered GPS
-    label changed, so isolated adjacent-block points produced misleading multi-row split
-    reviews. Canceled the follow-up review-action run before completion; do not use the
-    incomplete local `align_local_sorted_to_s3_moves-20260708T192339Z-015.sh` artifact. The
-    next safe step is to regenerate the unsorted review table with the patched split-candidate
-    logic, reconcile the decisions CSV against that report, and only then rerun review actions.
-  - July 8, 2026: completed the safe rerun with the patched dominant-field split suppression.
-    Regenerated the live review table from
-    `/var/lib/map-ingestion/reports/unsorted-media-intake-full.json`, producing 394 display
-    rows and preserving 397 decision rows. Marked the three newly qualifying dominant
-    field-block decisions in
-    `/var/lib/map-ingestion/reports/unsorted-media-review-table-decisions.csv`, with backup
-    `/var/lib/map-ingestion/reports/unsorted-media-review-table-decisions.pre-dominant-field-gt95-20260708T210844Z.csv`.
-    Ran review actions against the scoped 8-row sheet
-    `/var/lib/map-ingestion/reports/unsorted-media-review-table-decisions-dominant-field-gt95-20260708T210900Z.csv`
-    so older unrelated H5 approvals stayed out of this move. Dry-run
-    `da79de32-af72-4377-9931-9f6895f13c30` approved 8 candidates and 1,950 operations with 0
-    failures; execute run `936acb2c-1851-43dd-8a54-331d32bb2c86` moved all 1,950 operations
-    with 0 failures and wrote `align_local_sorted_to_s3_moves-20260708T211012Z-016.sh`.
-    Verified exact expected destination keys exist and approved source keys/prefixes are
-    absent. The approved set list includes six I360 rows to `Ca`/`Cb`/`Cc`,
-    `M3M/DJI_202602081133_001` to `Ca`, and `M3M/DJI_202607031233_004` to `F` based on `100.0%`
-    field-block fit with only `Big 3/Still boundary` route-boundary overlap.
-
-- [ ] sorting rules:
-  - [ ] i360 will only match with single-blocks (with possible small adjacent-block overlaps);
+- [x] sorting rules:
+  - [x] i360 will only match with single-blocks (with possible small adjacent-block overlaps);
         i360 will never match with 'big N' boundaries
-  - [ ] 'big N' routes are only flown by the m3m for multispectral imaging; don't try to match
+  - [x] 'big N' routes are only flown by the m3m for multispectral imaging; don't try to match
         other sources with them; they should only match sets with >50m AGL altitude data
-  - [ ] implement these rules and rerun reports so i can verify
+  - [x] implement these rules and rerun reports so i can verify
+  - completed 2026-07-09:
+    - I360/insta360 spatial matching now filters all route-boundary polygons before GPS
+      assignment; Big-number route boundaries remain eligible only for M3M multispectral sets
+      with set-level average relative altitude strictly greater than 50 m.
+    - Altitude summaries now preserve selected tag/reference provenance so `rel_alt` and
+      `RelativeAltitude` can unlock Big-number route boundaries, while `Ellh`, `HMSL`,
+      `GPSAltitude`, `AbsoluteAltitude`, and other non-relative tags cannot.
+    - Bumped unsorted and sorted per-set report cache schema versions so stale spatial
+      assignments are recomputed after this rule change.
+    - Deployed the relative-altitude gate to Dagster and reran `operator_review_table_job` as
+      run `927d757d-b3ff-46be-872e-a8a8c993e98a`; regenerated
+      `/var/lib/map-ingestion/reports/unsorted-media-review-table.csv` at
+      `2026-07-09T21:05:41Z`.
+    - Verified regenerated report: 393 display rows; 0 rows with Big-number route boundaries
+      in `block_counts`; 0 Big-number route-boundary best-fit rows; 0 M3M sets above 50 m
+      with Big-number route-boundary assignment.
 
 - [x] verify that the ingestion pipeline can run end-to-end in the cluster, including S3
       scanning, metadata extraction, classification, review queue handling, S3 copy/tagging,

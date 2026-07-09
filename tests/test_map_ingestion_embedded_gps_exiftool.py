@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from map.ingestion.altitude_metadata import AltitudeSample
 from map.ingestion.embedded_gps_exiftool import (
     parse_exiftool_gps_metadata_csv,
     parse_exiftool_gps_output,
@@ -94,6 +95,10 @@ def test_parse_exiftool_gps_metadata_csv_prefers_relative_altitude() -> None:
     )
 
     assert metadata["image.jpg"] == {
+        "altitude_samples": [
+            AltitudeSample(31.2, tag="RelativeAltitude", reference="relative"),
+            AltitudeSample(92.2, tag="GPSAltitude", reference="gps"),
+        ],
         "altitudes": [31.2, 92.2],
         "points": [(-122.4001, 38.5001)],
     }
@@ -115,6 +120,12 @@ def test_parse_exiftool_gps_metadata_csv_downsamples_points_evenly() -> None:
     )
 
     assert metadata["video.mp4"] == {
+        "altitude_samples": [
+            AltitudeSample(91.2, tag="GPSAltitude", reference="gps"),
+            AltitudeSample(92.2, tag="GPSAltitude", reference="gps"),
+            AltitudeSample(93.2, tag="GPSAltitude", reference="gps"),
+            AltitudeSample(94.2, tag="GPSAltitude", reference="gps"),
+        ],
         "altitudes": [91.2, 92.2, 93.2, 94.2],
         "points": [(-122.4001, 38.5001), (-122.4004, 38.5004)],
     }
@@ -135,6 +146,11 @@ def test_parse_exiftool_gps_metadata_csv_skips_invalid_coordinates() -> None:
     )
 
     assert metadata["video.mp4"] == {
+        "altitude_samples": [
+            AltitudeSample(91.2, tag="GPSAltitude", reference="gps"),
+            AltitudeSample(92.2, tag="GPSAltitude", reference="gps"),
+            AltitudeSample(93.2, tag="GPSAltitude", reference="gps"),
+        ],
         "altitudes": [91.2, 92.2, 93.2],
         "points": [(-122.4003, 38.5003)],
     }

@@ -27,7 +27,7 @@ def _media_file_record() -> dict[str, Any]:
 def test_add_embedded_gps_metadata_reuses_unsorted_cache(tmp_path: Path) -> None:
     """Unsorted embedded GPS extraction should reuse cached object metadata."""
 
-    assert UNSORTED_EMBEDDED_GPS_CACHE_SCHEMA_VERSION == 5
+    assert UNSORTED_EMBEDDED_GPS_CACHE_SCHEMA_VERSION == 6
 
     first_files = [_media_file_record()]
     loader_calls: list[str] = []

@@ -39,6 +39,131 @@ hub:
     loadBalancerIP:
   deploymentStrategy:
     type: Recreate
+  extraFiles:
+    kubespawner-profile-form:
+      mountPath: /usr/local/share/jupyterhub/kubespawner-profile-form/form.html
+      stringData: |
+        <style>{% include 'style.css' %}</style>
+        <style>
+          #kubespawner-profiles-list .profile-group {
+            margin-bottom: 1.5rem;
+          }
+          #kubespawner-profiles-list .profile-group-title {
+            border-bottom: 1px solid #ddd;
+            font-size: 1.25rem;
+            margin: 0 0 0.75rem;
+            padding-bottom: 0.35rem;
+          }
+        </style>
+        {% macro render_profile(profile) -%}
+          <label for="profile-item-{{ profile.slug }}"
+                 class="profile js-profile-label">
+            <div class="radio">
+              <input type="radio"
+                     name="profile"
+                     id="profile-item-{{ profile.slug }}"
+                     value="{{ profile.slug }}"
+                     {% if profile.default %}checked{% endif %} />
+            </div>
+            <div>
+              <h3>{{ profile.display_name }}</h3>
+              {%- if profile.description %}<p>{{ profile.description }}</p>{%- endif %}
+              {%- if profile.profile_options %}
+                <div>
+                  {%- for k, option in profile.profile_options.items() %}
+                    <div class="js-options-container">
+                      <div class="option">
+                        <label for="profile-option-{{ profile.slug }}--{{ k }}"
+                               class="js-profile-option-label">{{ option.display_name }}</label>
+                        <select name="profile-option-{{ profile.slug }}--{{ k }}"
+                                class="form-control js-profile-option-select">
+                          {%- for k, choice in option['choices'].items() %}
+                            <option value="{{ k }}" {% if choice.default %}selected{% endif %}>{{ choice.display_name }}</option>
+                          {%- endfor %}
+                          {%- if option['unlisted_choice']['enabled'] %}
+                            <option value="unlisted-choice">{{ option['unlisted_choice']['display_name_in_choices'] }}</option>
+                          {%- endif %}
+                        </select>
+                      </div>
+                      {%- if option['unlisted_choice']['enabled'] %}
+                        <div class="option hidden js-other-input-container">
+                          <label for="profile-option-{{ profile.slug }}--{{ k }}--unlisted-choice">
+                            {{ option['unlisted_choice']['display_name'] }}
+                          </label>
+                          <input data-name="profile-option-{{ profile.slug }}--{{ k }}--unlisted-choice"
+                                 {%- if option['unlisted_choice']['validation_regex'] %}
+                                 pattern="{{ option['unlisted_choice']['validation_regex'] }}"
+                                 {%- endif %}
+                                 title="{{ option['unlisted_choice']['validation_message'] }}"
+                                 class="form-control js-other-input" />
+                        </div>
+                      {%- endif %}
+                    </div>
+                  {%- endfor %}
+                </div>
+              {%- endif %}
+            </div>
+          </label>
+        {%- endmacro %}
+        <div class="form-group" id="kubespawner-profiles-list">
+          {%- for group_id, group_title in [("IHV", "IHV containers"), ("NRP", "NRP default containers")] %}
+            {%- set group_profiles = profile_list | selectattr("profile_group", "equalto", group_id) | list %}
+            {%- if group_profiles %}
+              <section class="profile-group" aria-labelledby="profile-group-{{ group_id | lower }}">
+                <h2 class="profile-group-title" id="profile-group-{{ group_id | lower }}">{{ group_title }}</h2>
+                {%- for profile in group_profiles %}
+                  {{ render_profile(profile) }}
+                {%- endfor %}
+              </section>
+            {%- endif %}
+          {%- endfor %}
+          {%- set other = namespace(profiles=[]) %}
+          {%- for profile in profile_list %}
+            {%- if profile.profile_group not in ["IHV", "NRP"] %}
+              {%- set other.profiles = other.profiles + [profile] %}
+            {%- endif %}
+          {%- endfor %}
+          {%- if other.profiles %}
+            <section class="profile-group" aria-labelledby="profile-group-other">
+              <h2 class="profile-group-title" id="profile-group-other">Other containers</h2>
+              {%- for profile in other.profiles %}
+                {{ render_profile(profile) }}
+              {%- endfor %}
+            </section>
+          {%- endif %}
+        </div>
+        <script>
+          $('.js-profile-option-select, .js-profile-option-label').click(function() {
+            $(this).parents('.js-profile-label')
+              .find('input[type=radio]')
+              .prop('checked', true);
+          });
+
+          $('.js-profile-option-select').change(function() {
+            const selectionValue = $(this).val();
+            const $otherInputContainer = $(this).parents('.js-options-container').find('.js-other-input-container');
+            const $otherInput = $(this).parents('.js-options-container').find('.js-other-input');
+            if (selectionValue === 'unlisted-choice') {
+              $(this).data('name', $(this).attr('name'));
+              $(this).removeAttr('name');
+              $otherInput.attr('name', $otherInput.data('name'));
+              $otherInputContainer.removeClass('hidden');
+            } else {
+              $otherInput.removeAttr('name');
+              $(this).attr('name', $(this).data('name'));
+              $otherInputContainer.addClass('hidden');
+            }
+          });
+
+          $(document).ready(() => {
+            $('.js-profile-option-select').trigger('change');
+          });
+        </script>
+  extraConfig:
+    10-profile-form-sections: |
+      c.KubeSpawner.additional_profile_form_template_paths = [
+          "/usr/local/share/jupyterhub/kubespawner-profile-form"
+      ]
   db:
     type: sqlite-pvc
     pvc:
@@ -122,22 +247,28 @@ singleuser:
   defaultUrl: "/lab"
   profileList:
     - display_name: Scipy
+      profile_group: NRP
       kubespawner_override:
         image_spec: quay.io/jupyter/scipy-notebook:2024-04-22
       default: True
     - display_name: R
+      profile_group: NRP
       kubespawner_override:
         image_spec: quay.io/jupyter/r-notebook:2024-04-22
     - display_name: Julia
+      profile_group: NRP
       kubespawner_override:
         image_spec: quay.io/jupyter/julia-notebook:2024-04-22
     - display_name: Tensorflow
+      profile_group: NRP
       kubespawner_override:
         image_spec: quay.io/jupyter/tensorflow-notebook:cuda-2024-04-22
     - display_name: Pytorch
+      profile_group: NRP
       kubespawner_override:
         image_spec: quay.io/jupyter/pytorch-notebook:cuda12-2024-04-22
     - display_name: YOLO
+      profile_group: IHV
       description: Ultralytics YOLO training and inference with IHV and CVAT CephFS data mounts.
       kubespawner_override:
         image_spec: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/yolo-jupyterhub:latest
@@ -171,6 +302,7 @@ singleuser:
             mountPath: /home/shared/cvat-data
             readOnly: true
     - display_name: SAM3
+      profile_group: IHV
       description: SAM3 training and inference with mirrored model/data access.
       kubespawner_override:
         image_spec: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/sam3-jupyterhub:latest
@@ -213,6 +345,7 @@ singleuser:
             mountPath: /home/shared/huggingface
             readOnly: true
     - display_name: Nerfstudio
+      profile_group: IHV
       kubespawner_override:
         image_spec: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/nerfstudio-jupyterhub:latest
         image_pull_policy: Always
@@ -220,33 +353,43 @@ singleuser:
         service_account: nerfstudio-notebook
         automount_service_account_token: true
     - display_name: Datascience (scipy, Julia, R)
+      profile_group: NRP
       kubespawner_override:
         image_spec: quay.io/jupyter/datascience-notebook:2024-04-22
     - display_name: Pyspark
+      profile_group: NRP
       kubespawner_override:
         image_spec: quay.io/jupyter/pyspark-notebook:2024-04-22
     - display_name: All Spark
+      profile_group: NRP
       kubespawner_override:
         image_spec: quay.io/jupyter/all-spark-notebook:2024-04-22
     - display_name: B-Data python scipy
+      profile_group: NRP
       kubespawner_override:
         image_spec: glcr.b-data.ch/jupyterlab/cuda/python/scipy:3
     - display_name: B-Data Julia
+      profile_group: NRP
       kubespawner_override:
         image_spec: glcr.b-data.ch/jupyterlab/cuda/julia/base:1
     - display_name: B-Data R
+      profile_group: NRP
       kubespawner_override:
         image_spec: glcr.b-data.ch/jupyterlab/cuda/r/base:4
     - display_name: B-Data R tidyverse
+      profile_group: NRP
       kubespawner_override:
         image_spec: glcr.b-data.ch/jupyterlab/cuda/r/tidyverse:4
     - display_name: B-Data R verse
+      profile_group: NRP
       kubespawner_override:
         image_spec: glcr.b-data.ch/jupyterlab/cuda/r/verse:4
     - display_name: B-Data R geospatial
+      profile_group: NRP
       kubespawner_override:
         image_spec: glcr.b-data.ch/jupyterlab/cuda/r/geospatial:4
     - display_name: B-Data R qgisprocess
+      profile_group: NRP
       kubespawner_override:
         image_spec: glcr.b-data.ch/jupyterlab/cuda/r/qgisprocess:4
 

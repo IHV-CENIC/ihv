@@ -10,7 +10,9 @@ from typing import Any
 
 from map.ingestion.altitude_metadata import (
     altitude_summary,
+    altitude_summary_from_samples,
     coerce_altitudes_m,
+    coerce_altitude_samples,
 )
 from map.ingestion.embedded_gps_exiftool import (
     parse_exiftool_gps_output,
@@ -41,13 +43,16 @@ def normalize_embedded_gps_result(result: EmbeddedGpsResult | None) -> dict[str,
     """Normalize legacy point lists or rich loader payloads into one shape."""
 
     if result is None:
-        return {"points": [], "altitudes": []}
+        return {"points": [], "altitudes": [], "altitude_samples": []}
     if isinstance(result, Mapping):
         return {
             "points": _coerce_gps_points(result.get("points") or []),
             "altitudes": coerce_altitudes_m(result.get("altitudes") or []),
+            "altitude_samples": coerce_altitude_samples(
+                result.get("altitude_samples") or []
+            ),
         }
-    return {"points": _coerce_gps_points(result), "altitudes": []}
+    return {"points": _coerce_gps_points(result), "altitudes": [], "altitude_samples": []}
 
 
 def embedded_gps_summary(
@@ -56,6 +61,7 @@ def embedded_gps_summary(
     parsed: bool,
     reason: str | None = None,
     altitudes: Sequence[float] | None = None,
+    altitude_samples: Sequence[Any] | None = None,
 ) -> dict[str, Any]:
     """Serialize embedded GPS extraction metadata for a media object."""
 
@@ -67,7 +73,10 @@ def embedded_gps_summary(
     }
     if points:
         summary["points"] = [list(point) for point in points]
-    summary.update(altitude_summary(altitudes))
+    if altitude_samples:
+        summary.update(altitude_summary_from_samples(altitude_samples))
+    else:
+        summary.update(altitude_summary(altitudes))
     if reason is not None:
         summary["reason"] = reason
     return summary
@@ -91,7 +100,9 @@ def extract_local_embedded_gps_metadata(
         max_points=max_points,
         runner=runner,
     )
-    return dict(results.get(str(path), {"points": [], "altitudes": []}))
+    return dict(
+        results.get(str(path), {"points": [], "altitudes": [], "altitude_samples": []})
+    )
 
 
 def extract_local_embedded_gps_points(
@@ -182,7 +193,8 @@ def extract_local_embedded_gps_metadata_batch(
 
     paths = [Path(path) for path in media_paths]
     results: dict[str, dict[str, Any]] = {
-        str(path): {"points": [], "altitudes": []} for path in paths
+        str(path): {"points": [], "altitudes": [], "altitude_samples": []}
+        for path in paths
     }
     if not paths:
         return results

@@ -129,9 +129,15 @@ def _sorted_set_extracted_metadata(
     sidecar_points = sidecar_gps_points(files)
     embedded_points = embedded_gps_points(files)
     classification = classify_files(str(path_parts.source or ""), files)
+    altitude = (
+        set_altitude_summary(files)
+        if str(path_parts.source or "").lower() not in {"i360", "insta360"}
+        else {}
+    )
     capture_context = SpatialCaptureContext.from_classification(
         source=path_parts.source,
         classification=classification,
+        altitude_summary=altitude,
     )
     spatial_assignment = _spatial_assignment(
         sidecar_points,
@@ -149,11 +155,6 @@ def _sorted_set_extracted_metadata(
     capture_geometry = build_capture_geometry(sidecar_points, embedded_points)
     sidecar_summary = sidecar_gps_summary(files)
     embedded_summary = embedded_gps_summary(files)
-    altitude = (
-        set_altitude_summary(files)
-        if str(path_parts.source or "").lower() not in {"i360", "insta360"}
-        else {}
-    )
     metadata: dict[str, Any] = {
         "capture_date": path_parts.capture_date,
         "capture_date_source": "sorted_path" if path_parts.capture_date else None,

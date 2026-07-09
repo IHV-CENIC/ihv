@@ -54,16 +54,22 @@ the Nautilus cluster.
 1. After authentication, JupyterHub sends you to JupyterLab by default.
 1. Select the notebook image/profile you want if the spawner presents profile choices.
 
-The current hub exposes these notebook profiles from [config.yaml](config.yaml):
+The current hub exposes these notebook profiles from [config.yaml](config.yaml). The Server
+Options page groups the IHV-maintained images separately from the default NRP images:
+
+IHV containers:
+
+- YOLO
+- SAM3
+- Nerfstudio
+
+NRP default containers:
 
 - Scipy
 - R
 - Julia
 - Tensorflow
 - Pytorch
-- YOLO
-- SAM3
-- Nerfstudio
 - Datascience (scipy, Julia, R)
 - Pyspark
 - All Spark

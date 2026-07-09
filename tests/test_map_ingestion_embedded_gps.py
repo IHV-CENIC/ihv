@@ -6,6 +6,7 @@ import subprocess
 from pathlib import Path
 
 from ihv_sorter import gps_exiftool
+from map.ingestion.altitude_metadata import AltitudeSample
 from map.ingestion.embedded_gps import (
     extract_local_embedded_gps_metadata_batch,
     extract_local_embedded_gps_points,
@@ -177,10 +178,18 @@ def test_extract_local_embedded_gps_metadata_batch_downsamples_full_point_stream
     )
 
     assert metadata[str(image_path)] == {
+        "altitude_samples": [
+            AltitudeSample(31.2, tag="RelativeAltitude", reference="relative")
+        ],
         "altitudes": [31.2],
         "points": [(-122.4001, 38.5001)],
     }
     assert metadata[str(video_path)] == {
+        "altitude_samples": [
+            AltitudeSample(32.2, tag="RelativeAltitude", reference="relative"),
+            AltitudeSample(33.2, tag="RelativeAltitude", reference="relative"),
+            AltitudeSample(34.2, tag="RelativeAltitude", reference="relative"),
+        ],
         "altitudes": [32.2, 33.2, 34.2],
         "points": [(-122.4002, 38.5002), (-122.4004, 38.5004)],
     }

@@ -10,10 +10,18 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 import re
+from typing import Any
+
+from map.ingestion.altitude_metadata import (
+    coerce_altitude_m,
+    has_only_relative_altitude_reference,
+)
 
 FIELD_BLOCK_KIND = "field_block"
 ROUTE_BOUNDARY_KIND = "route_boundary"
 BIG_ROUTE_BOUNDARY_RE = re.compile(r"^big\s*\d+\b")
+BIG_ROUTE_BOUNDARY_MIN_AVERAGE_AGL_M = 50.0
+I360_SOURCES = frozenset({"i360", "insta360"})
 
 
 def boundary_kind(block_id: str) -> str:
@@ -44,20 +52,37 @@ def big_route_boundaries_apply_to(
     source: str | None,
     asset_class: str | None,
     modality: str | None,
+    average_altitude_m: Any = None,
+    altitude_summary: Mapping[str, Any] | None = None,
 ) -> bool:
     """Return whether Big-number route boundaries apply to this capture type.
 
-    Big-number route boundaries are only flown for M3M multispectral captures.
-    Mini and I360 evidence should be matched against field-block polygons and
-    non-Big route evidence only.
+    Big-number route boundaries are only flown for M3M multispectral captures
+    with above-50 m relative-height altitude evidence. Mini, non-M3M, and M3M
+    captures whose altitude is only ellipsoid/MSL/GPS/absolute height should
+    not be matched against Big-number route boundaries.
     """
 
     if str(source or "").strip().lower() != "m3m":
         return False
-    return (
+    is_multispectral = (
         str(asset_class or "").strip().lower() == "drone_multispectral"
         or str(modality or "").strip().lower() == "multispectral"
     )
+    if not is_multispectral:
+        return False
+    average_altitude = coerce_altitude_m(average_altitude_m)
+    return (
+        average_altitude is not None
+        and average_altitude > BIG_ROUTE_BOUNDARY_MIN_AVERAGE_AGL_M
+        and has_only_relative_altitude_reference(altitude_summary)
+    )
+
+
+def field_blocks_only_for_capture(*, source: str | None) -> bool:
+    """Return whether this capture source should ignore all route boundaries."""
+
+    return str(source or "").strip().lower() in I360_SOURCES
 
 
 def filter_big_route_boundaries_for_capture(
@@ -66,13 +91,24 @@ def filter_big_route_boundaries_for_capture(
     source: str | None,
     asset_class: str | None,
     modality: str | None,
+    average_altitude_m: Any = None,
+    altitude_summary: Mapping[str, Any] | None = None,
 ) -> dict[str, list[list[tuple[float, float]]]]:
-    """Return polygons after applying Big-number route-boundary scope rules."""
+    """Return polygons after applying source-specific route-boundary scope rules."""
+
+    if field_blocks_only_for_capture(source=source):
+        return {
+            str(block_id): [list(polygon) for polygon in polygons]
+            for block_id, polygons in block_polygons.items()
+            if not is_route_boundary(str(block_id))
+        }
 
     if big_route_boundaries_apply_to(
         source=source,
         asset_class=asset_class,
         modality=modality,
+        average_altitude_m=average_altitude_m,
+        altitude_summary=altitude_summary,
     ):
         return {
             str(block_id): [list(polygon) for polygon in polygons]
@@ -114,10 +150,13 @@ def route_boundary_review_reason(block_id: str) -> str:
 
 
 __all__ = [
+    "BIG_ROUTE_BOUNDARY_MIN_AVERAGE_AGL_M",
     "FIELD_BLOCK_KIND",
+    "I360_SOURCES",
     "ROUTE_BOUNDARY_KIND",
     "big_route_boundaries_apply_to",
     "boundary_kind",
+    "field_blocks_only_for_capture",
     "filter_big_route_boundaries_for_capture",
     "is_big_route_boundary",
     "is_route_boundary",

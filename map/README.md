@@ -615,6 +615,11 @@ minutes and the previous segment's last GPS point is within 75 meters of the nex
 first GPS point. This does not merge sorting records or rewrite sorting destinations; each
 segment keeps its own `relative_set_path`, `set_id`, files, and `sorting_candidate`, while
 `i360_segment_group` adds the shared catalog group ID and member order for registration.
+I360 spatial matching is intentionally field-block only: route-boundary polygons are excluded
+before assignment, and small adjacent field-block overlap remains review evidence rather than
+a Big-route match. Big-number route boundaries are only eligible for M3M multispectral sets
+when the set-level average relative altitude is greater than 50 m; ellipsoid, MSL, GPS, or
+absolute altitude tags do not unlock Big-number route boundaries.
 
 Review decisions should usually be entered by editing
 `/var/lib/map-ingestion/reports/unsorted-media-review-table-decisions.csv`, which contains all
@@ -742,8 +747,9 @@ The current cluster report is
 as first-class records, links media to available sidecars, processes or records skipped
 embedded GPS for eligible image/video files in each sorted set, and records set coordinate
 summaries. Drone set metadata includes an `altitude_summary` when DJI sidecars or embedded
-ExifTool tags expose altitude; I360 video sets intentionally omit altitude summaries because
-they are treated as ground-level captures. The coordinate summaries preserve
+ExifTool tags expose altitude, including selected altitude tag/reference counts when known;
+I360 video sets intentionally omit altitude summaries because they are treated as ground-level
+captures. The coordinate summaries preserve
 `ignored_block_counts` when combined tiny `I`, `H2`, or `H4` takeoff/landing GPS tails are
 excluded from block assignment because they are under 1% of the set's valid coordinates. The
 `standalone_sorted_media_metadata_report_job` writes per-set partial reports under

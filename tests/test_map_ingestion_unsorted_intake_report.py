@@ -153,6 +153,9 @@ def test_build_unsorted_media_intake_report_creates_sorting_candidates() -> None
     ]
     assert m3m_set["extracted_metadata"]["sidecar_gps_summary"] == {
         "altitude_count": 1,
+        "altitude_reference": "relative",
+        "altitude_reference_counts": {"relative": 1},
+        "altitude_tag_counts": {"rel_alt": 1},
         "average_altitude_m": 32.5,
         "first_point": [-122.4001, 38.5001],
         "first_altitude_m": 32.5,
@@ -166,7 +169,10 @@ def test_build_unsorted_media_intake_report_creates_sorting_candidates() -> None
     }
     assert m3m_set["extracted_metadata"]["altitude_summary"] == {
         "altitude_count": 1,
+        "altitude_reference": "relative",
+        "altitude_reference_counts": {"relative": 1},
         "altitude_source": "sidecar_gps",
+        "altitude_tag_counts": {"rel_alt": 1},
         "average_altitude_m": 32.5,
         "first_altitude_m": 32.5,
         "last_altitude_m": 32.5,

@@ -7,7 +7,12 @@ import csv
 from collections.abc import Mapping
 from typing import Any
 
-from map.ingestion.altitude_metadata import altitude_summary, coerce_altitude_m
+from map.ingestion.altitude_metadata import (
+    AltitudeSample,
+    altitude_reference_for_tag,
+    altitude_sample,
+    altitude_summary_from_samples,
+)
 from map.ingestion.metadata_report_files import SidecarLoader
 from scripts.ihv_sorter.gps_parsing import (
     coerce_gps_point,
@@ -99,12 +104,12 @@ def sidecar_gps_metadata(
             "point_count": 0,
         }
     points = parse_sidecar_gps_points_text(text, extension)
-    altitudes = parse_sidecar_altitudes_text(text, extension)
+    altitude_samples = parse_sidecar_altitude_samples_text(text, extension)
     metadata = build_sidecar_gps_summary(
         points,
         parsed=True,
         reason=None,
-        altitudes=altitudes,
+        altitude_samples=altitude_samples,
     )
     if points:
         metadata["points"] = [
@@ -133,15 +138,27 @@ def parse_sidecar_gps_points_text(
 def parse_sidecar_altitudes_text(text: str, extension: str) -> list[float]:
     """Parse altitude samples from supported sidecar text."""
 
+    return [
+        sample.altitude_m
+        for sample in parse_sidecar_altitude_samples_text(text, extension)
+    ]
+
+
+def parse_sidecar_altitude_samples_text(
+    text: str,
+    extension: str,
+) -> list[AltitudeSample]:
+    """Parse altitude samples plus selected source tags from supported sidecars."""
+
     extension = extension.lower()
     if extension == ".csv":
-        return _parse_csv_altitudes_text(text)
+        return _parse_csv_altitude_samples_text(text)
     if extension == ".gpx":
-        return _parse_gpx_altitudes_text(text)
+        return _parse_gpx_altitude_samples_text(text)
     if extension == ".srt":
-        return _parse_srt_altitudes_text(text)
+        return _parse_srt_altitude_samples_text(text)
     if extension == ".mrk":
-        return _parse_mrk_altitudes_text(text)
+        return _parse_mrk_altitude_samples_text(text)
     return []
 
 
@@ -163,74 +180,135 @@ def parse_mrk_points_text(text: str) -> list[tuple[float, float]]:
 def _parse_srt_altitudes_text(text: str) -> list[float]:
     """Parse preferred DJI subtitle altitude fields one caption line at a time."""
 
-    altitudes: list[float] = []
+    return [sample.altitude_m for sample in _parse_srt_altitude_samples_text(text)]
+
+
+def _parse_srt_altitude_samples_text(text: str) -> list[AltitudeSample]:
+    """Parse preferred DJI subtitle altitude fields one caption line at a time."""
+
+    samples: list[AltitudeSample] = []
     for line in text.splitlines():
-        altitude = _preferred_altitude_from_matches(
-            {
-                _normalize_altitude_label(match.group("label")): match.group("value")
-                for match in SRT_ALT_FIELD_RE.finditer(line)
-            }
+        sample = _preferred_altitude_sample_from_matches(
+            _altitude_matches_from_srt_line(line)
         )
-        if altitude is not None:
-            altitudes.append(altitude)
-    return altitudes
+        if sample is not None:
+            samples.append(sample)
+    return samples
 
 
 def _parse_csv_altitudes_text(text: str) -> list[float]:
     """Parse altitude columns from CSV sidecars."""
 
+    return [sample.altitude_m for sample in _parse_csv_altitude_samples_text(text)]
+
+
+def _parse_csv_altitude_samples_text(text: str) -> list[AltitudeSample]:
+    """Parse altitude columns from CSV sidecars."""
+
     rows = csv.DictReader(text.splitlines())
-    altitudes: list[float] = []
+    samples: list[AltitudeSample] = []
     for row in rows:
-        altitude = _preferred_altitude_from_matches(
+        sample = _preferred_altitude_sample_from_matches(
             {
-                _normalize_altitude_label(key): value
+                _normalize_altitude_label(key): [(str(key), value)]
                 for key, value in row.items()
                 if key is not None
             }
         )
-        if altitude is not None:
-            altitudes.append(altitude)
-    return altitudes
+        if sample is not None:
+            samples.append(sample)
+    return samples
 
 
 def _parse_gpx_altitudes_text(text: str) -> list[float]:
     """Parse GPX trackpoint elevations."""
 
-    return [
-        altitude
-        for altitude in (
-            coerce_altitude_m(match.group(1)) for match in GPX_ELEVATION_RE.finditer(text)
+    return [sample.altitude_m for sample in _parse_gpx_altitude_samples_text(text)]
+
+
+def _parse_gpx_altitude_samples_text(text: str) -> list[AltitudeSample]:
+    """Parse GPX trackpoint elevations."""
+
+    samples: list[AltitudeSample] = []
+    for match in GPX_ELEVATION_RE.finditer(text):
+        sample = altitude_sample(
+            match.group(1),
+            tag="ele",
+            reference=altitude_reference_for_tag("ele"),
         )
-        if altitude is not None
-    ]
+        if sample is not None:
+            samples.append(sample)
+    return samples
 
 
 def _parse_mrk_altitudes_text(text: str) -> list[float]:
     """Parse DJI MRK altitude fields."""
 
-    altitudes: list[float] = []
+    return [sample.altitude_m for sample in _parse_mrk_altitude_samples_text(text)]
+
+
+def _parse_mrk_altitude_samples_text(text: str) -> list[AltitudeSample]:
+    """Parse DJI MRK altitude fields."""
+
+    samples: list[AltitudeSample] = []
     for line in text.splitlines():
-        altitude = _preferred_altitude_from_matches(
-            {
-                _normalize_altitude_label(match.group(2)): match.group(1)
-                for match in MRK_ALT_RE.finditer(line)
-            }
+        sample = _preferred_altitude_sample_from_matches(
+            _altitude_matches_from_mrk_line(line)
         )
-        if altitude is not None:
-            altitudes.append(altitude)
-    return altitudes
+        if sample is not None:
+            samples.append(sample)
+    return samples
 
 
 def _preferred_altitude_from_matches(matches: Mapping[str, Any]) -> float | None:
     """Return the best altitude value, preferring relative flight height."""
 
+    sample = _preferred_altitude_sample_from_matches(
+        {
+            label: [(label, value)]
+            for label, value in matches.items()
+            if value is not None
+        }
+    )
+    return sample.altitude_m if sample is not None else None
+
+
+def _preferred_altitude_sample_from_matches(
+    matches: Mapping[str, list[tuple[str, Any]]],
+) -> AltitudeSample | None:
+    """Return the best altitude sample, preferring relative flight height."""
+
     for labels in (_RELATIVE_ALTITUDE_LABELS, _ABSOLUTE_ALTITUDE_LABELS):
         for label in labels:
-            altitude = coerce_altitude_m(matches.get(label))
-            if altitude is not None:
-                return altitude
+            for raw_label, value in matches.get(label, []):
+                sample = altitude_sample(
+                    value,
+                    tag=raw_label,
+                    reference=altitude_reference_for_tag(raw_label),
+                )
+                if sample is not None:
+                    return sample
     return None
+
+
+def _altitude_matches_from_srt_line(line: str) -> dict[str, list[tuple[str, Any]]]:
+    matches: dict[str, list[tuple[str, Any]]] = {}
+    for match in SRT_ALT_FIELD_RE.finditer(line):
+        raw_label = match.group("label")
+        matches.setdefault(_normalize_altitude_label(raw_label), []).append(
+            (raw_label, match.group("value"))
+        )
+    return matches
+
+
+def _altitude_matches_from_mrk_line(line: str) -> dict[str, list[tuple[str, Any]]]:
+    matches: dict[str, list[tuple[str, Any]]] = {}
+    for match in MRK_ALT_RE.finditer(line):
+        raw_label = match.group(2)
+        matches.setdefault(_normalize_altitude_label(raw_label), []).append(
+            (raw_label, match.group(1))
+        )
+    return matches
 
 
 def _normalize_altitude_label(label: str) -> str:
@@ -245,6 +323,7 @@ def build_sidecar_gps_summary(
     parsed: bool,
     reason: str | None,
     altitudes: list[float] | None = None,
+    altitude_samples: list[AltitudeSample] | None = None,
 ) -> dict[str, Any]:
     """Serialize summary metadata for a parsed sidecar GPS payload."""
     summary: dict[str, Any] = {
@@ -253,7 +332,14 @@ def build_sidecar_gps_summary(
         "first_point": list(points[0]) if points else None,
         "last_point": list(points[-1]) if points else None,
     }
-    summary.update(altitude_summary(altitudes))
+    if altitude_samples is not None:
+        summary.update(altitude_summary_from_samples(altitude_samples))
+    else:
+        summary.update(
+            altitude_summary_from_samples(
+                [altitude_sample(value) for value in altitudes or []]
+            )
+        )
     if reason is not None:
         summary["reason"] = reason
     return summary

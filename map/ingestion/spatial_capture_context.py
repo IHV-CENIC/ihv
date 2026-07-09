@@ -10,7 +10,10 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass
+from types import MappingProxyType
+from typing import Any
 
+from map.ingestion.altitude_metadata import coerce_altitude_m
 from map.ingestion.spatial_kml import BlockPolygons
 from map.ingestion.spatial_route_boundaries import filter_big_route_boundaries_for_capture
 
@@ -23,11 +26,17 @@ class SpatialCaptureContext:
         source: Capture source token such as ``m3m``, ``mini``, or ``i360``.
         asset_class: Normalized media asset class from classification.
         modality: Normalized modality from classification.
+        average_altitude_m: Set-level average altitude in meters when GPS
+            sidecars or embedded metadata expose altitude evidence.
+        altitude_summary: Set-level altitude summary, including selected
+            altitude-reference provenance when available.
     """
 
     source: str | None = None
     asset_class: str | None = None
     modality: str | None = None
+    average_altitude_m: float | None = None
+    altitude_summary: Mapping[str, Any] | None = None
 
     @classmethod
     def from_values(
@@ -36,6 +45,8 @@ class SpatialCaptureContext:
         source: object = None,
         asset_class: object = None,
         modality: object = None,
+        average_altitude_m: object = None,
+        altitude_summary: Mapping[str, object] | None = None,
     ) -> "SpatialCaptureContext":
         """Build a context from report values that may be missing or non-string.
 
@@ -52,6 +63,10 @@ class SpatialCaptureContext:
             source=_optional_text(source),
             asset_class=_optional_text(asset_class),
             modality=_optional_text(modality),
+            average_altitude_m=coerce_altitude_m(average_altitude_m),
+            altitude_summary=(
+                MappingProxyType(dict(altitude_summary)) if altitude_summary else None
+            ),
         )
 
     @classmethod
@@ -60,6 +75,7 @@ class SpatialCaptureContext:
         *,
         source: object = None,
         classification: Mapping[str, object] | None = None,
+        altitude_summary: Mapping[str, object] | None = None,
     ) -> "SpatialCaptureContext":
         """Build a context from a source token and classification payload.
 
@@ -67,6 +83,8 @@ class SpatialCaptureContext:
             source: Raw source value from path parsing or report metadata.
             classification: Classification mapping containing optional
                 ``asset_class`` and ``modality`` values.
+            altitude_summary: Optional set-level altitude summary containing
+                ``average_altitude_m``.
 
         Returns:
             A context with classification fields normalized the same way as
@@ -74,10 +92,13 @@ class SpatialCaptureContext:
         """
 
         values = classification or {}
+        altitude = altitude_summary or {}
         return cls.from_values(
             source=source,
             asset_class=values.get("asset_class"),
             modality=values.get("modality"),
+            average_altitude_m=altitude.get("average_altitude_m"),
+            altitude_summary=altitude,
         )
 
     def applicable_polygons(
@@ -96,6 +117,8 @@ class SpatialCaptureContext:
             source=self.source,
             asset_class=self.asset_class,
             modality=self.modality,
+            average_altitude_m=self.average_altitude_m,
+            altitude_summary=self.altitude_summary,
         )
 
 

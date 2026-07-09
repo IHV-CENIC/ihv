@@ -16,7 +16,7 @@ from map.ingestion.dagster_report_writers import (
 )
 
 
-SORTED_EMBEDDED_GPS_CACHE_SCHEMA_VERSION = 4
+SORTED_EMBEDDED_GPS_CACHE_SCHEMA_VERSION = 5
 
 
 def sorted_embedded_gps_cache_path(

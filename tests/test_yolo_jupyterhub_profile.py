@@ -24,6 +24,38 @@ def _profile(display_name: str) -> dict[str, Any]:
     return next(profile for profile in profiles if profile["display_name"] == display_name)
 
 
+def test_jupyterhub_server_options_groups_ihv_and_nrp_profiles() -> None:
+    """Keep the Server Options page split into IHV and NRP profile groups."""
+    config = _load_yaml(REPO_ROOT / "notebooks" / "config.yaml")
+    profiles = config["singleuser"]["profileList"]
+
+    groups = {profile["display_name"]: profile.get("profile_group") for profile in profiles}
+
+    assert groups["YOLO"] == "IHV"
+    assert groups["SAM3"] == "IHV"
+    assert groups["Nerfstudio"] == "IHV"
+    assert all(group in {"IHV", "NRP"} for group in groups.values())
+    assert {
+        name for name, group in groups.items() if group == "IHV"
+    } == {"YOLO", "SAM3", "Nerfstudio"}
+
+
+def test_jupyterhub_uses_grouped_kubespawner_profile_form() -> None:
+    """Keep KubeSpawner pointed at the grouped Server Options form template."""
+    config = _load_yaml(REPO_ROOT / "notebooks" / "config.yaml")
+    extra_files = config["hub"]["extraFiles"]
+    form = extra_files["kubespawner-profile-form"]
+    template = form["stringData"]
+    extra_config = "\n".join(config["hub"]["extraConfig"].values())
+
+    assert form["mountPath"].endswith("/kubespawner-profile-form/form.html")
+    assert "IHV containers" in template
+    assert "NRP default containers" in template
+    assert 'selectattr("profile_group", "equalto", group_id)' in template
+    assert "additional_profile_form_template_paths" in extra_config
+    assert "/usr/local/share/jupyterhub/kubespawner-profile-form" in extra_config
+
+
 def test_yolo_profile_mounts_cvat_and_ihv_data() -> None:
     """Keep the YOLO profile wired to both shared CephFS data claims."""
     override = _profile("YOLO")["kubespawner_override"]

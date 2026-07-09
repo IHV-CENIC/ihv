@@ -201,12 +201,12 @@ def test_unsorted_metadata_classification_keeps_unsorted_only_extensions() -> No
     assert file_role(".thm") == "sidecar"
 
 
-def test_unsorted_set_report_cache_schema_tracks_altitude_summary_fix(
+def test_unsorted_set_report_cache_schema_tracks_sorting_rule_fix(
     tmp_path: Path,
 ) -> None:
-    """Extractor/runtime fixes should invalidate cached per-set report payloads."""
+    """Spatial-rule fixes should invalidate cached per-set report payloads."""
 
-    assert UNSORTED_SET_REPORT_CACHE_SCHEMA_VERSION == 8
+    assert UNSORTED_SET_REPORT_CACHE_SCHEMA_VERSION == 10
     cache_path = unsorted_set_report_cache_path(
         UnsortedIntakeOptions(set_report_cache_root=str(tmp_path)),
         "Mini/2025-12-15/DCIM/DJI_001",

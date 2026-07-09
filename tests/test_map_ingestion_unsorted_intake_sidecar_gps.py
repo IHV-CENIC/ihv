@@ -48,6 +48,9 @@ def test_sidecar_gps_metadata_loads_and_serializes_supported_sidecars() -> None:
     assert metadata["point_count"] == 2
     assert metadata["points"] == [[-122.4001, 38.5001], [-122.4002, 38.5002]]
     assert metadata["altitude_count"] == 2
+    assert metadata["altitude_reference"] == "relative"
+    assert metadata["altitude_reference_counts"] == {"relative": 2}
+    assert metadata["altitude_tag_counts"] == {"rel_alt": 2}
     assert metadata["average_altitude_m"] == 32.5
 
 
