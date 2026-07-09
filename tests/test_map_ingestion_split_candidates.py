@@ -52,6 +52,41 @@ def test_build_split_candidate_detects_contiguous_block_sections() -> None:
     assert [section["block_id"] for section in candidate["sections"]] == ["H4", "H5"]
 
 
+def test_build_split_candidate_suppresses_dominant_field_block_flicker() -> None:
+    """Small adjacent-block blips should not turn a >95% field fit into split rows."""
+
+    block_sequence = (
+        ["H4"] * 80
+        + ["H5"]
+        + ["H4"] * 5
+        + ["H5"]
+        + ["H4"] * 5
+        + ["H5"]
+        + ["H4"] * 5
+        + ["H5"]
+    )
+
+    candidate = build_split_candidate(
+        [
+            {
+                "relative_path": "H4/2026-03-25/m3m/DJI_001/flight.SRT",
+                "filename_metadata": {},
+                "sidecar_gps_metadata": {
+                    "points": _points_for_blocks(block_sequence),
+                },
+            }
+        ],
+        block_polygons=_split_polygons(),
+        spatial_assignment={
+            "assignment_method": "multi_block_gps_intersection",
+            "block_counts": {"H4": 95, "H5": 4},
+            "block_id": None,
+        },
+    )
+
+    assert candidate is None
+
+
 def test_build_split_candidate_prefers_field_sections_over_route_boundaries() -> None:
     """Overlapping route boundaries should not hide field-block split sections."""
 
@@ -307,6 +342,14 @@ def _split_polygons() -> dict[str, list[list[tuple[float, float]]]]:
             ]
         ],
     }
+
+
+def _points_for_blocks(block_ids: list[str]) -> list[list[float]]:
+    points = {
+        "H4": [-122.4001, 38.5001],
+        "H5": [-122.4401, 38.5001],
+    }
+    return [points[block_id] for block_id in block_ids]
 
 
 def _media_files(parent: str, count: int) -> list[dict[str, object]]:

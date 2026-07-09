@@ -15,6 +15,8 @@ DEFAULT_MAX_SPLIT_OVERLAP_RATIO = 0.25
 DEFAULT_MIN_BLOCK_POINT_COUNT = 2
 DEFAULT_CONTEXT_OUTLIER_RATIO = 0.02
 DEFAULT_CONTEXT_OUTLIER_MIN_POINTS = 3
+DEFAULT_DOMINANT_FIELD_BLOCK_RATIO = 0.95
+DEFAULT_DOMINANT_FIELD_SPILLOVER_RATIO = 0.05
 HOME_POINT_CONTEXT_BLOCKS = frozenset({"H2", "H4", "I"})
 
 
@@ -31,6 +33,11 @@ class SplitCandidatePolicy:
             blocks as shared context instead of split sections.
         context_outlier_min_points: Absolute minimum threshold for shared
             context block detection.
+        dominant_field_block_ratio: Minimum share of total GPS evidence that
+            makes one field block too dominant to generate split rows.
+        dominant_field_spillover_ratio: Maximum cumulative share of total GPS
+            evidence allowed in all non-dominant field blocks before the set is
+            still considered a split candidate.
         home_point_context_blocks: Block IDs commonly used as launch, landing,
             or home-point context for drone captures.
     """
@@ -39,6 +46,8 @@ class SplitCandidatePolicy:
     min_block_point_count: int = DEFAULT_MIN_BLOCK_POINT_COUNT
     context_outlier_ratio: float = DEFAULT_CONTEXT_OUTLIER_RATIO
     context_outlier_min_points: int = DEFAULT_CONTEXT_OUTLIER_MIN_POINTS
+    dominant_field_block_ratio: float = DEFAULT_DOMINANT_FIELD_BLOCK_RATIO
+    dominant_field_spillover_ratio: float = DEFAULT_DOMINANT_FIELD_SPILLOVER_RATIO
     home_point_context_blocks: frozenset[str] = HOME_POINT_CONTEXT_BLOCKS
 
     def context_outlier_blocks(
@@ -72,10 +81,63 @@ class SplitCandidatePolicy:
             and count <= threshold
         }
 
+    def dominant_field_block(
+        self,
+        block_counts: Mapping[str, int],
+        total_point_count: int,
+    ) -> str | None:
+        """Return a dominant field block that should not be split, if present.
+
+        Args:
+            block_counts: Candidate field-block counts after route boundaries
+                and shared context blocks have been removed.
+            total_point_count: Total ordered GPS evidence count for the set.
+
+        Returns:
+            The dominant block ID when one block exceeds the dominant threshold
+            and all remaining field blocks stay below the spillover threshold;
+            otherwise ``None``.
+        """
+
+        if total_point_count <= 0 or len(block_counts) < 2:
+            return None
+        positive_counts = {
+            str(block_id): _positive_int(count)
+            for block_id, count in block_counts.items()
+            if str(block_id).strip() and _positive_int(count) > 0
+        }
+        if len(positive_counts) < 2:
+            return None
+        dominant_block, dominant_count = max(
+            sorted(positive_counts.items()),
+            key=lambda item: item[1],
+        )
+        spillover_count = sum(positive_counts.values()) - dominant_count
+        dominant_ratio = dominant_count / total_point_count
+        spillover_ratio = spillover_count / total_point_count
+        if (
+            dominant_ratio > self.dominant_field_block_ratio
+            and spillover_ratio < self.dominant_field_spillover_ratio
+        ):
+            return dominant_block
+        return None
+
+
+def _positive_int(value: object) -> int:
+    """Return a positive integer from a payload value, or zero."""
+
+    try:
+        parsed = int(value)
+    except (TypeError, ValueError):
+        return 0
+    return parsed if parsed > 0 else 0
+
 
 __all__ = [
     "DEFAULT_CONTEXT_OUTLIER_MIN_POINTS",
     "DEFAULT_CONTEXT_OUTLIER_RATIO",
+    "DEFAULT_DOMINANT_FIELD_BLOCK_RATIO",
+    "DEFAULT_DOMINANT_FIELD_SPILLOVER_RATIO",
     "DEFAULT_MAX_SPLIT_OVERLAP_RATIO",
     "DEFAULT_MIN_BLOCK_POINT_COUNT",
     "HOME_POINT_CONTEXT_BLOCKS",

@@ -282,6 +282,130 @@ def test_build_unsorted_review_table_expands_split_candidate_rows() -> None:
     assert table["rows"][1]["split_shared_context_media_file_count"] == 5
 
 
+def test_build_unsorted_review_table_keys_repeated_split_sections_by_index() -> None:
+    """Repeated target blocks in one split candidate should not share row IDs."""
+
+    report = {
+        "source": {"bucket": "ihv-cenic", "prefix": "IHV_UPLOAD/_unsorted"},
+        "review_queue": [
+            {
+                "set_id": "m3m-revisit-split",
+                "priority": "high",
+                "categories": ["ambiguous_block_assignment"],
+                "reasons": ["GPS points intersect multiple blocks"],
+            }
+        ],
+        "sets": [
+            {
+                "set_id": "m3m-revisit-split",
+                "relative_set_path": "M3M/DJI_202603031519_004",
+                "classification": {"asset_class": "drone_multispectral"},
+                "sorting_candidate": {
+                    "status": "needs_review",
+                    "destination_uri": (
+                        "s3://ihv-cenic/IHV_UPLOAD/_sorted_data/BLOCKS/_review/"
+                        "2026-03-03/m3m/DJI_202603031519_004/"
+                    ),
+                    "reasons": ["GPS points intersect multiple blocks"],
+                },
+                "files": [],
+                "extracted_metadata": {
+                    "source": "m3m",
+                    "media_kind_counts": {"image": 2},
+                    "spatial_assignment": {
+                        "assignment_confidence": "needs_review",
+                        "assignment_method": "multi_block_gps_intersection",
+                        "block_counts": {"G": 10, "N": 10},
+                        "suggested_block_id": "N",
+                    },
+                    "split_candidate": {
+                        "action": "split_block",
+                        "blocks": ["G", "N"],
+                        "candidate": True,
+                        "message": "ordered GPS evidence forms split sections",
+                        "section_count": 3,
+                        "sections": [
+                            {"block_id": "G", "point_count": 5},
+                            {"block_id": "N", "point_count": 10},
+                            {"block_id": "G", "point_count": 5},
+                        ],
+                    },
+                },
+            }
+        ],
+    }
+
+    table = build_unsorted_review_table(report)
+
+    assert [row["review_row_id"] for row in table["rows"]] == [
+        "m3m-revisit-split::split::001::G",
+        "m3m-revisit-split::split::N",
+        "m3m-revisit-split::split::003::G",
+    ]
+
+
+def test_build_unsorted_review_table_suppresses_dominant_split_payload() -> None:
+    """Stale split payloads with >95% one-block fit should stay one review row."""
+
+    report = {
+        "source": {"bucket": "ihv-cenic", "prefix": "IHV_UPLOAD/_unsorted"},
+        "review_queue": [
+            {
+                "set_id": "i360-dominant",
+                "priority": "high",
+                "categories": ["ambiguous_block_assignment"],
+                "reasons": ["GPS points intersect multiple blocks"],
+            }
+        ],
+        "sets": [
+            {
+                "set_id": "i360-dominant",
+                "relative_set_path": "I360/DCIM/Camera01/20260524_132030_006",
+                "classification": {"asset_class": "i360_row_video"},
+                "sorting_candidate": {
+                    "status": "needs_review",
+                    "destination_uri": "s3://ihv-cenic/IHV_UPLOAD/_sorted_data/BLOCKS/_review/",
+                },
+                "files": [],
+                "extracted_metadata": {
+                    "source": "i360",
+                    "spatial_assignment": {
+                        "assignment_confidence": "needs_review",
+                        "assignment_method": "multi_block_gps_intersection",
+                        "block_counts": {"Cb": 5, "Cc": 491},
+                        "best_fit": {
+                            "block_id": "Cc",
+                            "boundary_kind": "field_block",
+                            "confidence": "high",
+                            "coverage_percent": 98.2,
+                        },
+                    },
+                    "split_candidate": {
+                        "action": "split_block",
+                        "block_counts": {"Cb": 5, "Cc": 491},
+                        "blocks": ["Cb", "Cc"],
+                        "candidate": True,
+                        "matched_point_count": 496,
+                        "point_count": 500,
+                        "section_count": 11,
+                        "sections": [
+                            {"block_id": "Cc", "point_count": 391},
+                            {"block_id": "Cb", "point_count": 1},
+                        ],
+                    },
+                },
+            }
+        ],
+    }
+
+    table = build_unsorted_review_table(report)
+
+    assert table["summary"]["row_count"] == 1
+    assert table["rows"][0]["review_row_id"] == "i360-dominant"
+    assert table["rows"][0]["split_action"] == ""
+    assert table["rows"][0]["best_fit_block_id"] == "Cc"
+
+
 def test_build_unsorted_review_table_tags_duplicate_set_ids() -> None:
     """Duplicate set IDs should be visible and get distinct review-row IDs."""
 

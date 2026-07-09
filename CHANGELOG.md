@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-07-08
+
+- Suppressed misleading split-review rows for >95% dominant field-block GPS fits, kept repeated
+  true split sections uniquely keyed, and processed the scoped dominant-field review-action run:
+  8 approved candidates, 1,950 S3 move operations, and 0 copy/delete failures.
+
 ## 2026-07-03
 
 - Tagged duplicate `set_id` rows in unsorted review tables, decision sheets, approval

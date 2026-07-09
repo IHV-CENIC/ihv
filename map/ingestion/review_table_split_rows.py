@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+from collections import Counter
 from typing import Any, Mapping
 
 from map.ingestion.review_table_cells import compact_json_cell
+from map.ingestion.spatial_route_boundaries import is_route_boundary
+from map.ingestion.split_candidate_policy import SplitCandidatePolicy
 
 
 SPLIT_REVIEW_TABLE_COLUMNS = [
@@ -58,6 +61,8 @@ def split_review_rows(
     split_candidate = metadata.get("split_candidate")
     if not isinstance(split_candidate, Mapping) or not split_candidate.get("candidate"):
         return []
+    if _dominant_field_block_payload(split_candidate):
+        return []
     sections = [
         section
         for section in split_candidate.get("sections") or []
@@ -67,6 +72,7 @@ def split_review_rows(
         return []
 
     rows: list[dict[str, Any]] = []
+    section_block_counts = Counter(str(section.get("block_id") or "") for section in sections)
     blocks = ", ".join(str(block) for block in split_candidate.get("blocks") or [])
     message = str(split_candidate.get("message") or "").strip()
     base_reasons = str(base_row.get("reasons") or "")
@@ -79,7 +85,12 @@ def split_review_rows(
         row = dict(base_row)
         row.update(
             {
-                "review_row_id": f"{base_row.get('review_row_id')}::split::{block_id}",
+                "review_row_id": _split_review_row_id(
+                    base_row.get("review_row_id"),
+                    block_id,
+                    index,
+                    section_block_counts[block_id],
+                ),
                 "priority": "high",
                 "sorting_status": "needs_split",
                 "review_categories": _append_category(
@@ -103,6 +114,36 @@ def split_review_rows(
         )
         rows.append(row)
     return rows
+
+
+def _split_review_row_id(
+    base_review_row_id: Any,
+    block_id: str,
+    section_index: int,
+    section_block_count: int,
+) -> str:
+    """Return a decision-sheet key for one split section."""
+
+    base_id = str(base_review_row_id or "")
+    if section_block_count <= 1:
+        return f"{base_id}::split::{block_id}"
+    return f"{base_id}::split::{section_index:03d}::{block_id}"
+
+
+def _dominant_field_block_payload(split_candidate: Mapping[str, Any]) -> bool:
+    """Return whether a stale split payload really represents one dominant field block."""
+
+    block_counts = {
+        str(block_id): _positive_int(count)
+        for block_id, count in dict(split_candidate.get("block_counts") or {}).items()
+        if str(block_id).strip() and not is_route_boundary(str(block_id))
+    }
+    if len(block_counts) < 2:
+        return False
+    point_count = _positive_int(split_candidate.get("point_count"))
+    if point_count <= 0:
+        point_count = _positive_int(split_candidate.get("matched_point_count"))
+    return SplitCandidatePolicy().dominant_field_block(block_counts, point_count) is not None
 
 
 def _shared_context(split_candidate: Mapping[str, Any]) -> Mapping[str, Any]:
@@ -226,6 +267,16 @@ def _split_destination_uri(
     if "/BLOCKS/_review/" in destination:
         return destination.replace("/BLOCKS/_review/", f"/BLOCKS/{block_id}/", 1)
     return destination
+
+
+def _positive_int(value: Any) -> int:
+    """Return a positive integer from a payload value, or zero."""
+
+    try:
+        parsed = int(value)
+    except (TypeError, ValueError):
+        return 0
+    return parsed if parsed > 0 else 0
 
 
 __all__ = [

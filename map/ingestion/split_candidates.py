@@ -111,6 +111,8 @@ def build_split_candidate(
     block_counts = Counter(item.block_id for item in split_points)
     if len(block_counts) < 2:
         return None
+    if settings.dominant_field_block(block_counts, len(evidence)) is not None:
+        return None
     if any(count < settings.min_block_point_count for count in block_counts.values()):
         return None
 
