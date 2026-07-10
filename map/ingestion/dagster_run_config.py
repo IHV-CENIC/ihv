@@ -10,10 +10,10 @@ from __future__ import annotations
 
 from typing import Any
 
-from map.ingestion.dagster_config import (
+from map.ingestion.dagster_config import SORTED_MEDIA_METADATA_REPORT_DEFAULTS
+from map.ingestion.dagster_operational_config import (
     MAP_CLUSTER_SMOKE_DEFAULTS,
     MAP_VALIDATION_REPORTS_DEFAULTS,
-    SORTED_MEDIA_METADATA_REPORT_DEFAULTS,
     UNSORTED_MEDIA_REVIEW_TABLE_DEFAULTS,
 )
 from map.ingestion.dagster_step_config import (

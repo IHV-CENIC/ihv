@@ -116,7 +116,7 @@ _EXPORTS = {
     "parse_review_sheet": ("map.ingestion.review_decisions", "parse_review_sheet"),
     "parse_sorted_set_path": ("map.ingestion.sorted_paths", "parse_sorted_set_path"),
     "plan_derivatives_for_report": (
-        "map.ingestion.derivative_generator",
+        "map.ingestion.derivative_planning",
         "plan_derivatives_for_report",
     ),
     "process_dataset": ("map.ingestion.pipeline", "process_dataset"),

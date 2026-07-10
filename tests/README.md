@@ -22,11 +22,21 @@ elsewhere in the repo do not run during normal validation.
 | `test_extract_ugcs_route_boundaries.py`        | UgCS route-boundary KML extraction helpers    |
 | `test_extract_ugcs_route_sources.py`           | UgCS JSON source loading helper contracts     |
 | `test_extract_ugcs_route_summaries.py`         | UgCS route-summary CSV export helpers         |
+| `test_indexing_progress.py`                    | incremental indexer state and result helpers  |
+| `test_indexing_runtime.py`                     | shared indexer context and loop requests      |
+| `test_indexer_cli_arguments.py`                | reusable indexer CLI argument registration   |
+| `test_indexer_cli_parser.py`                   | shared indexer CLI parser specs              |
+| `test_chunk_windowing.py`                      | token estimates and overlapping chunk windows |
+| `test_retrieval_ranking.py`                    | retrieval score fusion and reranking         |
+| `test_retrieval_support.py`                    | retrieval payload and candidate helpers      |
+| `test_video_transcription.py`                  | video audio and transcript helper contracts  |
 | `test_map_ingestion_catalog.py`                | map-ingestion contracts, catalog, and CLI     |
+| `test_map_ingestion_spatial_assignment.py`     | GPS polygon assignment and review policy     |
 | `test_map_ingestion_sorted_datasets.py`        | sorted-media metadata and registration flows  |
 | `test_map_ingestion_sorted_metadata_report.py` | sorted-media metadata-report CLI output       |
 | `test_map_ingestion_sorted_scan.py`            | sorted-media S3 scanning and path parsing     |
 | `test_map_ingestion_unsorted_intake.py`        | unsorted-intake helpers, CLI, and previews    |
+| `test_nextcloud_share.py`                      | Nextcloud share URL and WebDAV client boundaries |
 | `test_map_ingestion_unsorted_intake_sidecar_gps.py` | GPS sidecar points and metadata summaries |
 | `test_map_ingestion_unsorted_intake_sidecar_altitude.py` | sidecar altitude format parsing     |
 | `test_map_ingestion_unsorted_intake_report.py` | unsorted-intake reports and review routing    |

@@ -2,6 +2,45 @@
 
 ## 2026-07-10
 
+- Split BM25 cache refresh and Qdrant scroll fallback from hybrid retrieval orchestration while
+  preserving search results.
+
+- Split Dagster validation, review, and smoke defaults from core ingestion defaults while
+  preserving run-config payloads.
+
+- Split review-table Markdown rendering from report and artifact orchestration while preserving
+  operator preview and CSV outputs.
+
+- Split derivative job planning from derivative report file I/O while preserving planned product
+  payloads.
+
+- Split extractor requirement planning from external output execution while preserving sorted and
+  unsorted metadata report payloads.
+
+- Split video frame extraction from audio transcription and transcript segment construction
+  while preserving video indexing outputs.
+
+- Split Kubernetes failure-alert state persistence from SMTP delivery while preserving wrapper
+  transition behavior.
+
+- Split sorted embedded-GPS payload construction from extraction/cache orchestration while
+  preserving sorted report metadata.
+
+- Split reusable indexer CLI argument registration from parser-spec assembly while preserving all
+  indexer command options.
+
+- Split generic chunk-windowing helpers from path and chunk-record utilities while preserving
+  page and artifact chunk outputs.
+
+- Split spatial-assignment payload serialization from GPS polygon matching while preserving
+  assignment and review outputs.
+
+- Split retrieval score fusion, parent deduplication, and reranking from payload/candidate
+  support while preserving hybrid search ordering.
+
+- Split indexing progress-state helpers from shared runtime orchestration while preserving
+  indexer state and result counts.
+
 - Split the backup pre-upload reconcile entrypoint into focused CLI, report-action, and rclone
   runtime modules while preserving quarantine-first moves and non-destructive nightly uploads.
 
@@ -27,6 +66,15 @@
 
 - Split local ExifTool embedded-GPS extraction from shared result and summary contracts while
   preserving local and S3 loader behavior.
+
+- Split sorted-set coordinate evidence summaries from metadata assembly while preserving sorted
+  report payloads.
+
+- Split macOS installer environment-scaffold generation from LaunchAgent installation
+  orchestration while preserving all install modes and credential files.
+
+- Split Nextcloud public-share URL parsing from the WebDAV client while preserving listing
+  behavior.
 
 ## 2026-07-09
 

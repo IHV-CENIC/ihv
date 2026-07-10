@@ -6,8 +6,8 @@ from dataclasses import dataclass
 from typing import Any, Mapping, Sequence
 
 from map.ingestion.embedded_gps import EmbeddedGpsBatchLoader, EmbeddedGpsLoader
-from map.ingestion.extractor_outputs import (
-    extractor_output_summary,
+from map.ingestion.extractor_outputs import extractor_output_summary
+from map.ingestion.extractor_requirements import (
     required_extractor_packages,
     required_tools,
 )
@@ -19,10 +19,11 @@ from map.ingestion.gps_metadata_summary import (
     set_altitude_summary,
 )
 from map.ingestion.grouping_helpers import group_items_by_key
-from map.ingestion.sorted_embedded_gps import (
-    add_sorted_embedded_gps_metadata,
+from map.ingestion.sorted_embedded_gps import add_sorted_embedded_gps_metadata
+from map.ingestion.sorted_embedded_gps_payload import (
     mark_sorted_embedded_gps_skipped_for_sidecars,
 )
+from map.ingestion.sorted_set_metadata_coordinates import coordinate_summary
 from map.ingestion.sorted_paths import parse_sorted_set_path
 from map.ingestion.spatial_assignment import assign_points_to_block
 from map.ingestion.spatial_capture_context import SpatialCaptureContext
@@ -207,7 +208,7 @@ def _sorted_set_extracted_metadata(
             capture_geometry,
             spatial_assignment,
         )
-    metadata["coordinate_summary"] = _coordinate_summary(
+    metadata["coordinate_summary"] = coordinate_summary(
         files,
         capture_geometry,
         spatial_assignment,
@@ -216,88 +217,6 @@ def _sorted_set_extracted_metadata(
         altitude_summary=altitude,
     )
     return metadata
-
-
-def _coordinate_summary(
-    files: Sequence[Mapping[str, Any]],
-    capture_geometry: Mapping[str, Any] | None,
-    spatial_assignment: Mapping[str, Any] | None,
-    *,
-    sidecar_summary: Mapping[str, Any],
-    embedded_summary: Mapping[str, Any],
-    altitude_summary: Mapping[str, Any] | None = None,
-) -> dict[str, Any]:
-    """Build set-level coordinate details from sidecar and embedded evidence."""
-
-    evidence_files = _gps_evidence_files(files)
-    summary: dict[str, Any] = {
-        "point_count": int((capture_geometry or {}).get("point_count") or 0),
-        "source_point_counts": {
-            "embedded_gps": int(embedded_summary.get("point_count") or 0),
-            "sidecar_gps": int(sidecar_summary.get("point_count") or 0),
-        },
-        "source_file_counts": {
-            "embedded_gps": int(embedded_summary.get("media_file_count") or 0),
-            "sidecar_gps": int(sidecar_summary.get("sidecar_file_count") or 0),
-        },
-        "files_with_gps_count": sum(
-            1 for item in evidence_files if int(item.get("point_count") or 0) > 0
-        ),
-        "evidence_files": evidence_files,
-    }
-    if altitude_summary:
-        summary["altitude_summary"] = dict(altitude_summary)
-    if capture_geometry:
-        for key in ("bbox", "geometry_source", "sources"):
-            if key in capture_geometry:
-                summary[key] = capture_geometry[key]
-        if isinstance(capture_geometry.get("capture_path"), Mapping):
-            summary["geometry_type"] = "line"
-        elif isinstance(capture_geometry.get("point"), Mapping):
-            summary["geometry_type"] = "point"
-    if spatial_assignment:
-        for key in (
-            "assignment_confidence",
-            "assignment_method",
-            "block_counts",
-            "block_id",
-            "ignored_block_counts",
-            "ignored_block_outlier_threshold_ratio",
-            "nearest_block",
-            "nearest_block_distance_m",
-            "suggested_block_id",
-            "unmatched_point_count",
-        ):
-            if key in spatial_assignment:
-                summary[key] = spatial_assignment[key]
-    return summary
-
-
-def _gps_evidence_files(files: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
-    """Return per-file coordinate evidence details for one sorted set."""
-
-    evidence: list[dict[str, Any]] = []
-    for item in files:
-        for metadata_key, source in (
-            ("sidecar_gps_metadata", "sidecar_gps"),
-            ("embedded_gps_metadata", "embedded_gps"),
-        ):
-            metadata = item.get(metadata_key)
-            if not isinstance(metadata, Mapping):
-                continue
-            evidence.append(
-                {
-                    "extension": item.get("extension"),
-                    "file_name": item.get("file_name"),
-                    "first_point": metadata.get("first_point"),
-                    "last_point": metadata.get("last_point"),
-                    "media_kind": item.get("media_kind"),
-                    "point_count": int(metadata.get("point_count") or 0),
-                    "relative_path": item.get("relative_path"),
-                    "source": source,
-                }
-            )
-    return evidence
 
 
 def _spatial_assignment(

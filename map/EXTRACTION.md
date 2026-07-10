@@ -29,16 +29,15 @@ numbered stage asset so operators can see the sequence before and after a run.
   `IHV_UPLOAD/_unsorted/`, groups candidate upload sets, and records per-file metadata.
 - `map.ingestion.unsorted_intake_metadata.file_record` captures object key, URI, size, ETag,
   last-modified time, filename-derived hints, media role, and extraction requirements.
-- `map.ingestion.unsorted_intake_metadata._extraction_requirements` enumerates the planned
-  toolchain for each file type:
+- `map.ingestion.extractor_requirements.extraction_requirements` enumerates the planned toolchain
+  for each file type:
   - `exiftool` for image and container metadata.
   - `ffmpeg` / `ffprobe` for video streams and timing.
   - `gdalinfo` for raster spatial metadata.
   - `rasterio` for Python-side raster inspection.
   - `sidecar_parser` for GPS-bearing text sidecars.
-- `map.ingestion.extractor_outputs` optionally runs the supported external extractors against
-  local paths that mirror object keys under a configured root, stores bounded stdout/stderr or
-  Rasterio metadata, and summarizes statuses by tool.
+- `map.ingestion.extractor_outputs` owns the optional local execution path for supported external
+  extractors, stores bounded stdout/stderr or Rasterio metadata, and summarizes statuses by tool.
 - `map.ingestion.unsorted_intake_metadata._sidecar_gps_metadata` loads bounded sidecar text and
   summarizes GPS points plus DJI altitude samples when parsing is enabled.
 - `map.ingestion.embedded_gps` can localize bounded media samples and parse ExifTool
@@ -54,8 +53,9 @@ numbered stage asset so operators can see the sequence before and after a run.
   unsorted intake report when `capture_geometry` already exists.
 - `map.ingestion.asset_organizer` rewrites ready sorting candidates from an intake report into
   `IHV/SORTED/<block>/<date>/<source>/<set>/` destinations for approval planning.
-- `map.ingestion.derivative_generator` writes planned COG, NDVI COG, thumbnail, frame-sample,
-  proxy-video, panorama, and OpenDroneMap product jobs for ready organized sets.
+- `map.ingestion.derivative_planning` builds planned COG, NDVI COG, thumbnail, frame-sample,
+  proxy-video, panorama, and OpenDroneMap product jobs for ready organized sets, while
+  `map.ingestion.derivative_generator` owns JSON report loading and writing.
 - `map.ingestion.storage_locations` writes a non-destructive manifest of raw source objects,
   sorted-copy destinations, and planned processed-output locations.
 - `map.ingestion.stac_registrar` converts ready report sets into validated dataset records and
@@ -125,10 +125,12 @@ numbered stage asset so operators can see the sequence before and after a run.
 ## Related implementation files
 
 - [map/ingestion/unsorted_intake.py](ingestion/unsorted_intake.py)
+- [map/ingestion/extractor_requirements.py](ingestion/extractor_requirements.py)
 - [map/ingestion/extractor_outputs.py](ingestion/extractor_outputs.py)
 - [map/ingestion/unsorted_intake_metadata.py](ingestion/unsorted_intake_metadata.py)
 - [map/ingestion/metadata_report.py](ingestion/metadata_report.py)
 - [map/ingestion/asset_organizer.py](ingestion/asset_organizer.py)
+- [map/ingestion/derivative_planning.py](ingestion/derivative_planning.py)
 - [map/ingestion/derivative_generator.py](ingestion/derivative_generator.py)
 - [map/ingestion/storage_locations.py](ingestion/storage_locations.py)
 - [map/ingestion/stac_registrar.py](ingestion/stac_registrar.py)

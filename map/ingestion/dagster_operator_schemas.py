@@ -7,6 +7,8 @@ from dagster import Bool, Int, String  # type: ignore[import-not-found]
 from map.ingestion.dagster_config import (
     SORTED_MEDIA_METADATA_REPORT_DEFAULTS,
     SORTED_MEDIA_REGISTRATION_DEFAULTS,
+)
+from map.ingestion.dagster_operational_config import (
     UNSORTED_MEDIA_REVIEW_TABLE_DEFAULTS,
 )
 from map.ingestion.dagster_run_config import unsorted_review_intake_defaults

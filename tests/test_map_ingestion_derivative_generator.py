@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 from map.ingestion.cli import main as ingestion_main
-from map.ingestion.derivative_generator import plan_derivatives_for_report
+from map.ingestion.derivative_planning import plan_derivatives_for_report
 
 
 def test_derivative_plan_covers_supported_media_products() -> None:

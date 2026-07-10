@@ -19,6 +19,54 @@
 
 ## Pending Tasks
 
+- [x] Split BM25 cache refresh and Qdrant scroll fallback from hybrid retrieval orchestration
+  while preserving search results.
+
+- [x] Split Dagster validation, review, and smoke defaults from core ingestion defaults while
+  preserving run-config payloads.
+
+- [x] Split review-table Markdown rendering from report and artifact orchestration while
+  preserving operator preview and CSV outputs.
+
+- [x] Split derivative job planning from derivative report file I/O while preserving planned
+  product payloads.
+
+- [x] Split extractor requirement planning from external output execution while preserving
+  sorted and unsorted metadata report payloads.
+
+- [x] Split video frame extraction from audio transcription and transcript segment construction
+  while preserving video indexing outputs.
+
+- [x] Split Kubernetes failure-alert state persistence from SMTP delivery while preserving
+  wrapper transition behavior.
+
+- [x] Split sorted embedded-GPS payload construction from extraction/cache orchestration while
+  preserving sorted report metadata.
+
+- [x] Split reusable indexer CLI argument registration from parser-spec assembly while preserving
+  all indexer command options.
+
+- [x] Split generic chunk-windowing helpers from path and chunk-record utilities while preserving
+  page and artifact chunk outputs.
+
+- [x] Split spatial-assignment payload serialization from GPS polygon matching while preserving
+  assignment and review outputs.
+
+- [x] Split retrieval score fusion, parent deduplication, and reranking from
+  payload/candidate support while preserving hybrid search ordering.
+
+- [x] Split indexing progress-state helpers from shared runtime orchestration while preserving
+  indexer state and result counts.
+
+- [x] Split Nextcloud public-share URL parsing from the WebDAV client while preserving
+  listing behavior.
+
+- [x] Split macOS installer environment-scaffold generation from LaunchAgent installation
+  orchestration while preserving all install modes and credential files.
+
+- [x] Split sorted-set coordinate evidence summaries from metadata assembly while preserving
+  sorted report payloads.
+
 - [x] Split local ExifTool embedded-GPS extraction from shared result and summary contracts
   while preserving loader behavior.
 

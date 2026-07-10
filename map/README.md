@@ -152,8 +152,10 @@ Current limitations:
   block polygons for single-block assignments. Those samples also derive GeoJSON
   `capture_path`, `footprint`, and `spatial_record_candidates` payloads; the live catalog
   writer stores dataset capture paths and footprints in dedicated PostGIS tables when those
-  fields are present. Full default media extraction and multi-block split/approval logic still
-  need to be added before broad automated sorting/tagging.
+  fields are present. `map.ingestion.spatial_assignment` owns polygon matching and delegates
+  stable assignment/review report shapes to `spatial_assignment_payload.py`. Full default media
+  extraction and multi-block split/approval logic still need to be added before broad
+  automated sorting/tagging.
 - Review is currently represented as structured JSON queue records and candidate statuses;
   there is not yet a full human review workflow.
 
@@ -176,7 +178,8 @@ The first ingestion slice lives in [ingestion/](ingestion/). It provides:
   append-only audit payloads into `gis.map_catalog_audit`.
 - CLI-equivalent commands for `register`, `assets`, `process`, and `publish`.
 - Optional Dagster assets, jobs, and schedules in `map.ingestion.dagster_defs`, with
-  zero-config defaults in `map.ingestion.dagster_config`, job launch config in
+  zero-config ingestion defaults in `map.ingestion.dagster_config`, validation/review/smoke
+  defaults in `map.ingestion.dagster_operational_config`, job launch config in
   `map.ingestion.dagster_run_config`, and materialization preview renderers in
   `map.ingestion.dagster_previews`.
 - Fixture datasets in [fixtures/datasets/](fixtures/datasets/) for tests and local smoke runs.
@@ -780,7 +783,9 @@ Sidecar-backed sets skip embedded GPS downloads by default; set
 sibling bands reuse one embedded GPS extraction per capture, and still-image extraction tries a
 bounded S3 header range before falling back to a full object download. Within each sorted set,
 the selected local range/full downloads are parsed through batched ExifTool calls instead of
-one ExifTool process per media file.
+one ExifTool process per media file. Extraction/cache orchestration lives in
+`map.ingestion.sorted_embedded_gps`, while stable metadata and sidecar-skip payload shapes live
+in `map.ingestion.sorted_embedded_gps_payload`.
 
 The Dagster UI can launch `standalone_sorted_media_metadata_report_job` without pasting a
 run-config YAML block; the job ships with defaults for every config field, and the run page

@@ -23,7 +23,8 @@ except ModuleNotFoundError:  # Direct execution from scripts/.
 
 bootstrap_repo_paths()
 
-from scripts.nextcloud_share import NextcloudPublicShareWebDav, NextcloudShareError  # noqa: E402
+from scripts.nextcloud_share import NextcloudShareError  # noqa: E402
+from scripts.nextcloud_webdav import NextcloudPublicShareWebDav  # noqa: E402
 
 
 def _as_record(entry) -> dict:

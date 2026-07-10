@@ -8,7 +8,7 @@ from dagster import MetadataValue, Output, asset  # type: ignore[import-not-foun
 
 from map.ingestion.dagster_cluster_smoke import cluster_smoke_result
 from map.ingestion.dagster_cluster_smoke_payloads import cluster_smoke_preview
-from map.ingestion.dagster_config import MAP_CLUSTER_SMOKE_DEFAULTS
+from map.ingestion.dagster_operational_config import MAP_CLUSTER_SMOKE_DEFAULTS
 from map.ingestion.dagster_operator_review_assets import (
     operator_review_table,
     operator_review_unsorted_intake,

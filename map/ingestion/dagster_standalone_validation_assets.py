@@ -6,7 +6,7 @@ from typing import Any
 
 from dagster import MetadataValue, Output, asset  # type: ignore[import-not-found]
 
-from map.ingestion.dagster_config import MAP_VALIDATION_REPORTS_DEFAULTS
+from map.ingestion.dagster_operational_config import MAP_VALIDATION_REPORTS_DEFAULTS
 from map.ingestion.dagster_operator_review_assets import (
     operator_review_table,
     operator_review_unsorted_intake,

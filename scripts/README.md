@@ -13,7 +13,8 @@ Use this directory for reusable repo-level utilities. Put storage-only helpers i
 - `ihv_sorter/`: Python package that discovers, analyzes, routes, and reports unsorted media.
 - `gitlab_push_https.sh`: pushes this repo to the NRP GitLab remote using credentials from
   `.env`.
-- `nextcloud_share.py`: Nextcloud share helper.
+- `nextcloud_share.py`: Nextcloud public-share URL parser and normalized share details.
+- `nextcloud_webdav.py`: WebDAV client for listing and downloading public-share entries.
 - `list_nextcloud_share.py`: lists share contents for the configured Nextcloud path.
 - GIS and KMZ entrypoints live under `GIS/kmz/` and `GIS/scripts/`; see `GIS/README.md` for the
   current commands.
@@ -21,6 +22,8 @@ Use this directory for reusable repo-level utilities. Put storage-only helpers i
   `GIS/scripts/`; see `dashboard/README.md` for current commands.
 - `persist_k8s_failure_logs.sh`: captures one pod/job/deployment/statefulset triage bundle and
   uploads it to `s3://ihv-cenic/_logs/<resource-type>/<namespace>/<name>/<timestamp>/`.
+- `k8s_failure_alert_state.py` and `send_k8s_failure_alert.py`: persist transition-aware
+  workload state and send optional SMTP alerts for the wrapper entrypoints.
 - `wrap_k8s_job_with_logging.sh`, `run_with_python_failure_logging.py`, and
   `run_with_rclone_failure_logging.sh`: wrapper entrypoints for Bash/kubectl, Python-only, and
   rclone/sync jobs that need S3-backed diagnostics plus optional SMTP alerts on nonzero exit.

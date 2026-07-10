@@ -10,7 +10,7 @@ from map.ingestion.metadata_report import (
     build_sorted_media_metadata_report_for_set,
 )
 from map.ingestion.s3_scanner import SortedMediaObject
-from map.ingestion.sorted_embedded_gps import (
+from map.ingestion.sorted_embedded_gps_cache import (
     SORTED_EMBEDDED_GPS_CACHE_SCHEMA_VERSION,
     sorted_embedded_gps_cache_path,
 )

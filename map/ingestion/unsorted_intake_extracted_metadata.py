@@ -9,8 +9,8 @@ from __future__ import annotations
 
 from typing import Any, Mapping, Sequence
 
-from map.ingestion.extractor_outputs import (
-    extractor_output_summary,
+from map.ingestion.extractor_outputs import extractor_output_summary
+from map.ingestion.extractor_requirements import (
     required_extractor_packages,
     required_tools,
 )

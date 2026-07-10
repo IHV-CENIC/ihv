@@ -6,7 +6,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from map.ingestion.extractor_outputs import ExtractorOutputConfig, extraction_requirements
+from map.ingestion.extractor_outputs import ExtractorOutputConfig
+from map.ingestion.extractor_requirements import extraction_requirements
 from map.ingestion.metadata_report_files import (
     MEDIA_EXTENSIONS,
     SIDECAR_EXTENSIONS,

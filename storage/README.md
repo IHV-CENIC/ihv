@@ -264,6 +264,7 @@ local-volume S3 backup agent.
 | `install_cephfs_mount.sh`          | One-time installer for only `com.ihv.cephfs-mount`; auto-installs `rclone` if needed                  |
 | `install_nightly.sh`               | One-time installer for only `com.ihv.nightly-upload`; does not install macFUSE-dependent mounts       |
 | `install.sh`                       | One-time installer that renders plists, installs LaunchAgents, and creates `~/.config/ihv/upload.env` |
+| `install_env_scaffolds.sh`          | Sourced by `install.sh` to create the mode-specific credential/configuration scaffold             |
 | `com.ihv.s3-mountpoint.plist.tpl`  | Root LaunchDaemon that recreates `/Volumes/ihv-s3` after reboot, sleep, or `/Volumes` cleanup         |
 | `com.ihv.s3-mount.plist.tpl`       | Mounts `s3://ihv-cenic` at `/Volumes/ihv-s3` on login                                                 |
 | `com.ihv.cephfs-mount.plist.tpl`   | Mounts CephFS WebDAV at `~/mnt/ihv-cephfs` on login                                                   |

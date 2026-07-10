@@ -7,10 +7,8 @@ from pathlib import Path
 from typing import Any
 
 from map.ingestion.classifier import classify_media_signals
-from map.ingestion.extractor_outputs import (
-    ExtractorOutputConfig,
-    extraction_requirements,
-)
+from map.ingestion.extractor_outputs import ExtractorOutputConfig
+from map.ingestion.extractor_requirements import extraction_requirements
 from map.ingestion.metadata_report_files import (
     SidecarLoader,
     file_role as base_file_role,
@@ -41,7 +39,7 @@ def file_record(
     """Build the serialized report entry for one unsorted S3 object."""
     extension = Path(item.relative_path).suffix.lower()
     role = file_role(extension)
-    requirements = _extraction_requirements(extension, role)
+    requirements = extraction_requirements(extension, role)
     record = scanned_file_record(
         bucket,
         item,
@@ -89,11 +87,6 @@ def date_from_filename_metadata(metadata: Mapping[str, Any]) -> str | None:
         return None
     text = str(token)
     return f"{text[:4]}-{text[4:6]}-{text[6:8]}"
-
-
-def _extraction_requirements(extension: str, role: str) -> list[dict[str, str]]:
-    """List the planned metadata extraction steps needed for a file type."""
-    return extraction_requirements(extension, role)
 
 
 def file_role(extension: str) -> str:

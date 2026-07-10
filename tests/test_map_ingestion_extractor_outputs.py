@@ -10,9 +10,11 @@ from typing import Any
 from map.ingestion.extractor_outputs import (
     ExtractorOutputConfig,
     build_extractor_output_config,
-    extraction_requirements,
     extractor_output_summary,
     extractor_outputs_for_key,
+)
+from map.ingestion.extractor_requirements import (
+    extraction_requirements,
     required_extractor_packages,
     required_tools,
 )
