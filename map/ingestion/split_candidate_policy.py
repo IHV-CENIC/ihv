@@ -17,6 +17,7 @@ DEFAULT_CONTEXT_OUTLIER_RATIO = 0.02
 DEFAULT_CONTEXT_OUTLIER_MIN_POINTS = 3
 DEFAULT_DOMINANT_FIELD_BLOCK_RATIO = 0.95
 DEFAULT_DOMINANT_FIELD_SPILLOVER_RATIO = 0.05
+DEFAULT_MAX_SPLIT_SECTION_COUNT = 3
 HOME_POINT_CONTEXT_BLOCKS = frozenset({"H2", "H4", "I"})
 
 
@@ -38,6 +39,8 @@ class SplitCandidatePolicy:
         dominant_field_spillover_ratio: Maximum cumulative share of total GPS
             evidence allowed in all non-dominant field blocks before the set is
             still considered a split candidate.
+        max_split_section_count: Maximum number of ordered sections that can be
+            treated as one actionable split candidate.
         home_point_context_blocks: Block IDs commonly used as launch, landing,
             or home-point context for drone captures.
     """
@@ -48,6 +51,7 @@ class SplitCandidatePolicy:
     context_outlier_min_points: int = DEFAULT_CONTEXT_OUTLIER_MIN_POINTS
     dominant_field_block_ratio: float = DEFAULT_DOMINANT_FIELD_BLOCK_RATIO
     dominant_field_spillover_ratio: float = DEFAULT_DOMINANT_FIELD_SPILLOVER_RATIO
+    max_split_section_count: int = DEFAULT_MAX_SPLIT_SECTION_COUNT
     home_point_context_blocks: frozenset[str] = HOME_POINT_CONTEXT_BLOCKS
 
     def context_outlier_blocks(
@@ -139,6 +143,7 @@ __all__ = [
     "DEFAULT_DOMINANT_FIELD_BLOCK_RATIO",
     "DEFAULT_DOMINANT_FIELD_SPILLOVER_RATIO",
     "DEFAULT_MAX_SPLIT_OVERLAP_RATIO",
+    "DEFAULT_MAX_SPLIT_SECTION_COUNT",
     "DEFAULT_MIN_BLOCK_POINT_COUNT",
     "HOME_POINT_CONTEXT_BLOCKS",
     "SplitCandidatePolicy",

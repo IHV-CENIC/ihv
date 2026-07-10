@@ -58,6 +58,8 @@ def build_split_candidate(
         return None
     settings = policy or SplitCandidatePolicy()
     context = capture_context or SpatialCaptureContext()
+    if _is_i360_capture(context):
+        return None
     assignment_polygons = context.applicable_polygons(block_polygons)
     if not assignment_polygons:
         return None
@@ -119,6 +121,8 @@ def build_split_candidate(
     capture_groups = capture_groups_by_evidence_index(files, len(evidence))
     sections = block_sections(split_points, len(evidence), capture_groups)
     if len(sections) < 2:
+        return None
+    if len(sections) > settings.max_split_section_count:
         return None
     overlap_count = revisited_point_count(sections)
     overlap_ratio = overlap_count / len(split_points)
@@ -183,6 +187,12 @@ def _is_multi_block_review(spatial_assignment: Mapping[str, Any] | None) -> bool
         if str(block).strip() and _positive_int(count) > 0
     ]
     return len(positive_blocks) >= 2
+
+
+def _is_i360_capture(context: SpatialCaptureContext) -> bool:
+    """Return whether this source should never generate split candidates."""
+
+    return str(context.source or "").strip().lower() in {"i360", "insta360"}
 
 
 def _candidate_message(

@@ -6,7 +6,11 @@ import csv
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
-from map.ingestion.review_table_rows import REVIEW_TABLE_COLUMNS, summarize_review_rows
+from map.ingestion.review_table_rows import (
+    REVIEW_TABLE_COLUMNS,
+    annotate_source_set_row_counts,
+    summarize_review_rows,
+)
 
 
 REVIEW_DECISION_COLUMNS = [
@@ -108,11 +112,13 @@ def without_ignored_review_rows(
         Copy of ``table`` with ignored rows removed and summary counts recomputed.
     """
 
-    rows = [
-        item
-        for item in table.get("rows", [])
-        if not _is_ignored_review_row(item, existing)
-    ]
+    rows = annotate_source_set_row_counts(
+        [
+            item
+            for item in table.get("rows", [])
+            if not _is_ignored_review_row(item, existing)
+        ]
+    )
     updated = dict(table)
     updated["rows"] = rows
     updated["summary"] = summarize_review_rows(rows)

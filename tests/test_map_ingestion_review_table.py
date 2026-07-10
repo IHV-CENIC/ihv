@@ -122,6 +122,73 @@ def review_report() -> dict[str, object]:
     }
 
 
+def split_payload_report(
+    *,
+    set_id: str,
+    source: str,
+    relative_set_path: str,
+    sections: list[str],
+) -> dict[str, object]:
+    """Return a compact report with a stale split-candidate payload."""
+
+    block_counts = {block: sections.count(block) for block in sorted(set(sections))}
+    return {
+        "source": {"bucket": "ihv-cenic", "prefix": "IHV_UPLOAD/_unsorted"},
+        "review_queue": [
+            {
+                "set_id": set_id,
+                "priority": "high",
+                "categories": ["ambiguous_block_assignment"],
+                "reasons": ["GPS points intersect multiple blocks"],
+            }
+        ],
+        "sets": [
+            {
+                "set_id": set_id,
+                "relative_set_path": relative_set_path,
+                "classification": {"asset_class": "drone_multispectral"},
+                "sorting_candidate": {
+                    "status": "needs_review",
+                    "destination_uri": (
+                        "s3://ihv-cenic/IHV_UPLOAD/_sorted_data/BLOCKS/_review/"
+                        "2026-06-01/m3m/DJI_001/"
+                    ),
+                    "reasons": ["GPS points intersect multiple blocks"],
+                },
+                "files": [],
+                "extracted_metadata": {
+                    "source": source,
+                    "media_kind_counts": {"raster": len(sections)},
+                    "spatial_assignment": {
+                        "assignment_confidence": "needs_review",
+                        "assignment_method": "multi_block_gps_intersection",
+                        "block_counts": block_counts,
+                        "best_fit": {
+                            "block_id": sections[0],
+                            "boundary_kind": "field_block",
+                            "confidence": "low",
+                            "coverage_percent": 50.0,
+                        },
+                    },
+                    "split_candidate": {
+                        "action": "split_block",
+                        "blocks": sorted(block_counts),
+                        "block_counts": block_counts,
+                        "candidate": True,
+                        "message": "ordered GPS evidence forms split sections",
+                        "point_count": len(sections),
+                        "section_count": len(sections),
+                        "sections": [
+                            {"block_id": block, "point_count": 1}
+                            for block in sections
+                        ],
+                    },
+                },
+            }
+        ],
+    }
+
+
 def test_build_unsorted_review_table_sorts_and_summarizes_rows() -> None:
     """Review rows should be compact, sorted, and count ready versus review states."""
 
@@ -129,10 +196,24 @@ def test_build_unsorted_review_table_sorts_and_summarizes_rows() -> None:
 
     assert table["summary"] == {
         "ready_row_count": 1,
+        "ready_source_set_count": 1,
         "review_row_count": 1,
+        "review_source_set_count": 1,
         "row_count": 2,
+        "source_set_count": 2,
+        "multi_row_source_set_count": 0,
+        "split_row_count": 0,
+        "split_source_set_count": 0,
+        "route_boundary_best_fit_row_count": 0,
+        "route_boundary_best_fit_source_set_count": 0,
+        "big_route_boundary_best_fit_row_count": 0,
+        "big_route_boundary_best_fit_source_set_count": 0,
+        "big_route_boundary_best_fit_rows_by_block": {},
+        "big_route_boundary_best_fit_source_sets_by_block": {},
     }
     assert table["rows"][0]["set_id"] == "i360-review"
+    assert table["rows"][0]["source_set_row_count"] == 1
+    assert table["rows"][0]["source_set_row_index"] == 1
     assert table["rows"][0]["review_categories"] == ("missing_gps, block_assignment_pending")
     assert table["rows"][0]["source"] == "i360"
     assert table["rows"][0]["type"] == "360"
@@ -267,10 +348,24 @@ def test_build_unsorted_review_table_expands_split_candidate_rows() -> None:
 
     assert table["summary"] == {
         "ready_row_count": 0,
+        "ready_source_set_count": 0,
         "review_row_count": 2,
+        "review_source_set_count": 1,
         "row_count": 2,
+        "source_set_count": 1,
+        "multi_row_source_set_count": 1,
+        "split_row_count": 2,
+        "split_source_set_count": 1,
+        "route_boundary_best_fit_row_count": 0,
+        "route_boundary_best_fit_source_set_count": 0,
+        "big_route_boundary_best_fit_row_count": 0,
+        "big_route_boundary_best_fit_source_set_count": 0,
+        "big_route_boundary_best_fit_rows_by_block": {},
+        "big_route_boundary_best_fit_source_sets_by_block": {},
     }
     assert [row["split_block_id"] for row in table["rows"]] == ["G", "N"]
+    assert [row["source_set_row_count"] for row in table["rows"]] == [2, 2]
+    assert [row["source_set_row_index"] for row in table["rows"]] == [1, 2]
     assert table["rows"][0]["review_row_id"] == "m3m-ng-split::split::G"
     assert table["rows"][0]["destination_uri"].endswith(
         "/BLOCKS/G/2026-03-03/m3m/DJI_202603031519_004/"
@@ -342,6 +437,140 @@ def test_build_unsorted_review_table_keys_repeated_split_sections_by_index() -> 
         "m3m-revisit-split::split::N",
         "m3m-revisit-split::split::003::G",
     ]
+    assert [row["source_set_row_count"] for row in table["rows"]] == [3, 3, 3]
+    assert [row["source_set_row_index"] for row in table["rows"]] == [1, 2, 3]
+
+
+def test_build_unsorted_review_table_keeps_route_boundary_split_payload_single_row() -> None:
+    """Route-boundary flights should not expand repeated field blocks into split rows."""
+
+    report = {
+        "source": {"bucket": "ihv-cenic", "prefix": "IHV_UPLOAD/_unsorted"},
+        "review_queue": [
+            {
+                "set_id": "m3m-big-route-split",
+                "priority": "high",
+                "categories": ["ambiguous_block_assignment"],
+                "reasons": ["GPS points intersect multiple blocks"],
+            }
+        ],
+        "sets": [
+            {
+                "set_id": "m3m-big-route-split",
+                "relative_set_path": "M3M/DJI_202605271438_005",
+                "classification": {"asset_class": "drone_multispectral"},
+                "sorting_candidate": {
+                    "status": "needs_review",
+                    "destination_uri": (
+                        "s3://ihv-cenic/IHV_UPLOAD/_sorted_data/BLOCKS/_review/"
+                        "2026-05-27/m3m/DJI_202605271438_005/"
+                    ),
+                    "reasons": ["GPS points intersect multiple blocks"],
+                },
+                "files": [],
+                "extracted_metadata": {
+                    "source": "m3m",
+                    "media_kind_counts": {"raster": 10},
+                    "spatial_assignment": {
+                        "assignment_confidence": "needs_review",
+                        "assignment_method": "dominant_route_boundary",
+                        "block_counts": {
+                            "Big 2/Still boundary": 1,
+                            "Big 3/Still boundary": 208,
+                        },
+                        "best_fit": {
+                            "block_id": "Big 3/Still boundary",
+                            "boundary_kind": "route_boundary",
+                            "confidence": "high",
+                            "coverage_percent": 99.5,
+                        },
+                    },
+                    "split_candidate": {
+                        "action": "split_block",
+                        "blocks": ["G", "F", "E"],
+                        "candidate": True,
+                        "message": "ordered GPS evidence forms split sections",
+                        "route_boundary_block_counts": {
+                            "Big 2/Still boundary": 1,
+                            "Big 3/Still boundary": 208,
+                        },
+                        "route_boundary_point_count": 209,
+                        "section_count": 3,
+                        "sections": [
+                            {"block_id": "G", "point_count": 1},
+                            {"block_id": "F", "point_count": 1},
+                            {"block_id": "E", "point_count": 1},
+                        ],
+                    },
+                },
+            }
+        ],
+    }
+
+    table = build_unsorted_review_table(report)
+    markdown = render_review_table_markdown(table)
+
+    assert table["summary"]["row_count"] == 1
+    assert table["summary"]["source_set_count"] == 1
+    assert table["summary"]["multi_row_source_set_count"] == 0
+    assert table["summary"]["split_row_count"] == 0
+    assert table["summary"]["split_source_set_count"] == 0
+    assert table["summary"]["big_route_boundary_best_fit_row_count"] == 1
+    assert table["summary"]["big_route_boundary_best_fit_source_set_count"] == 1
+    assert table["summary"]["big_route_boundary_best_fit_rows_by_block"] == {
+        "Big 3/Still boundary": 1
+    }
+    assert table["summary"]["big_route_boundary_best_fit_source_sets_by_block"] == {
+        "Big 3/Still boundary": 1
+    }
+    assert table["rows"][0]["review_row_id"] == "m3m-big-route-split"
+    assert table["rows"][0]["source_set_row_count"] == 1
+    assert table["rows"][0]["source_set_row_index"] == 1
+    assert table["rows"][0]["split_action"] == ""
+    assert "Big route-boundary best fits: 1 row / 1 source set" in markdown
+    assert "Big 3/Still boundary: 1 row / 1 source set" in markdown
+
+
+def test_build_unsorted_review_table_suppresses_i360_split_payload() -> None:
+    """I360 stale split payloads should stay one review row."""
+
+    table = build_unsorted_review_table(
+        split_payload_report(
+            set_id="i360-scan-pattern",
+            source="i360",
+            relative_set_path="I360/20260602_120557_001",
+            sections=["Cc", "Cb"],
+        )
+    )
+
+    assert table["summary"]["row_count"] == 1
+    assert table["summary"]["source_set_count"] == 1
+    assert table["summary"]["split_row_count"] == 0
+    assert table["summary"]["split_source_set_count"] == 0
+    assert table["rows"][0]["review_row_id"] == "i360-scan-pattern"
+    assert table["rows"][0]["source"] == "i360"
+    assert table["rows"][0]["split_action"] == ""
+
+
+def test_build_unsorted_review_table_suppresses_more_than_three_split_sections() -> None:
+    """Repeated scan-pattern sections should not become many split rows."""
+
+    table = build_unsorted_review_table(
+        split_payload_report(
+            set_id="m3m-scan-pattern",
+            source="m3m",
+            relative_set_path="M3M/DJI_202606191438_004",
+            sections=["P", "E", "F", "G"],
+        )
+    )
+
+    assert table["summary"]["row_count"] == 1
+    assert table["summary"]["source_set_count"] == 1
+    assert table["summary"]["split_row_count"] == 0
+    assert table["summary"]["split_source_set_count"] == 0
+    assert table["rows"][0]["review_row_id"] == "m3m-scan-pattern"
+    assert table["rows"][0]["source"] == "m3m"
+    assert table["rows"][0]["split_action"] == ""
 
 
 def test_build_unsorted_review_table_suppresses_dominant_split_payload() -> None:
@@ -497,8 +726,9 @@ def test_write_unsorted_review_table_artifacts(tmp_path) -> None:
     assert (tmp_path / "review-table-decisions.csv").exists()
     decisions_text = (tmp_path / "review-table-decisions.csv").read_text(encoding="utf-8")
     assert (
+        "source_set_id,source_set_row_count,source_set_row_index,"
         "relative_set_path,duplicate_set_count,duplicate_set_index,"
-        "duplicate_set_same_block,duplicate_set_block_id,duplicate_set_paths,source,type"
+        "duplicate_set_same_block,duplicate_set_block_id,duplicate_set_paths"
     ) in decisions_text
     assert "gps_sample_points,average_altitude_m,capture_geometry" in decisions_text
     assert '"[[-122.4001,38.5001],[-122.4002,38.5002],[-122.4003,38.5003]]"' in (

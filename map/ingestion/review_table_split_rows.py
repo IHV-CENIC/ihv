@@ -6,7 +6,7 @@ from collections import Counter
 from typing import Any, Mapping
 
 from map.ingestion.review_table_cells import compact_json_cell
-from map.ingestion.spatial_route_boundaries import is_route_boundary
+from map.ingestion.spatial_route_boundaries import ROUTE_BOUNDARY_KIND, is_route_boundary
 from map.ingestion.split_candidate_policy import SplitCandidatePolicy
 
 
@@ -61,6 +61,11 @@ def split_review_rows(
     split_candidate = metadata.get("split_candidate")
     if not isinstance(split_candidate, Mapping) or not split_candidate.get("candidate"):
         return []
+    settings = SplitCandidatePolicy()
+    if _i360_row(base_row):
+        return []
+    if _route_boundary_best_fit_row(base_row):
+        return []
     if _dominant_field_block_payload(split_candidate):
         return []
     sections = [
@@ -69,6 +74,8 @@ def split_review_rows(
         if isinstance(section, Mapping)
     ]
     if len(sections) < 2:
+        return []
+    if len(sections) > settings.max_split_section_count:
         return []
 
     rows: list[dict[str, Any]] = []
@@ -144,6 +151,18 @@ def _dominant_field_block_payload(split_candidate: Mapping[str, Any]) -> bool:
     if point_count <= 0:
         point_count = _positive_int(split_candidate.get("matched_point_count"))
     return SplitCandidatePolicy().dominant_field_block(block_counts, point_count) is not None
+
+
+def _route_boundary_best_fit_row(base_row: Mapping[str, Any]) -> bool:
+    """Return whether this set is currently best represented by a route boundary."""
+
+    return str(base_row.get("best_fit_kind") or "") == ROUTE_BOUNDARY_KIND
+
+
+def _i360_row(base_row: Mapping[str, Any]) -> bool:
+    """Return whether this review row came from an I360/Insta360 source."""
+
+    return str(base_row.get("source") or "").strip().lower() in {"i360", "insta360"}
 
 
 def _shared_context(split_candidate: Mapping[str, Any]) -> Mapping[str, Any]:

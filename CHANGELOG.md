@@ -7,6 +7,16 @@
   with MRK `Ellh` accepted as the fallback for current M3M route captures while GPS, MSL,
   absolute, and generic altitude remain excluded.
 
+- Added row-vs-source-set counts to the unsorted review-table summaries and tagged generated
+  rows with source-set row indexes so split candidates no longer make Big-number route counts
+  look like unique-set counts.
+
+- Suppressed review-table split-row expansion for route-boundary best-fit captures, so repeated
+  field-block hits from M3M scan patterns stay as one route review row.
+
+- Limited split candidates to at most three ordered sections and disabled I360/Insta360 split
+  candidates in both generation and stale review-table rendering.
+
 - Grouped the JupyterHub Server Options profile picker into IHV-maintained containers and NRP
   default containers with a mounted KubeSpawner profile form template.
 

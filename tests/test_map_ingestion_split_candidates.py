@@ -23,6 +23,11 @@ MINI_RGB_CONTEXT = SpatialCaptureContext.from_values(
     asset_class="drone_rgb_image",
     modality="rgb",
 )
+I360_CONTEXT = SpatialCaptureContext.from_values(
+    source="i360",
+    asset_class="i360_row_video",
+    modality="360",
+)
 
 
 def test_build_split_candidate_detects_contiguous_block_sections() -> None:
@@ -89,6 +94,66 @@ def test_build_split_candidate_suppresses_dominant_field_block_flicker() -> None
             "block_counts": {"H4": 95, "H5": 4},
             "block_id": None,
         },
+    )
+
+    assert candidate is None
+
+
+def test_build_split_candidate_rejects_i360_context() -> None:
+    """I360 row captures should never generate split candidates."""
+
+    candidate = build_split_candidate(
+        [
+            {
+                "relative_path": "I360/20260602_120557_001/video.insv",
+                "filename_metadata": {},
+                "sidecar_gps_metadata": {
+                    "points": [
+                        [-122.4001, 38.5001],
+                        [-122.4002, 38.5002],
+                        [-122.4401, 38.5001],
+                        [-122.4402, 38.5002],
+                    ]
+                },
+            }
+        ],
+        block_polygons=_split_polygons(),
+        spatial_assignment={
+            "assignment_method": "multi_block_gps_intersection",
+            "block_counts": {"H4": 2, "H5": 2},
+            "block_id": None,
+        },
+        capture_context=I360_CONTEXT,
+    )
+
+    assert candidate is None
+
+
+def test_build_split_candidate_rejects_more_than_three_sections() -> None:
+    """Repeated scan-pattern sections are not actionable split candidates."""
+
+    candidate = build_split_candidate(
+        [
+            {
+                "relative_path": "M3M/DJI_001/flight.SRT",
+                "filename_metadata": {},
+                "sidecar_gps_metadata": {
+                    "points": [
+                        [-122.4001, 38.5001],
+                        [-122.4401, 38.5001],
+                        [-122.4002, 38.5002],
+                        [-122.4402, 38.5002],
+                    ]
+                },
+            }
+        ],
+        block_polygons=_split_polygons(),
+        spatial_assignment={
+            "assignment_method": "multi_block_gps_intersection",
+            "block_counts": {"H4": 2, "H5": 2},
+            "block_id": None,
+        },
+        policy=SplitCandidatePolicy(max_overlap_ratio=0.5),
     )
 
     assert candidate is None
@@ -322,7 +387,7 @@ def test_build_split_candidate_uses_custom_overlap_policy() -> None:
             "block_counts": {"H4": 2, "H5": 2},
             "block_id": None,
         },
-        policy=SplitCandidatePolicy(max_overlap_ratio=0.5),
+        policy=SplitCandidatePolicy(max_overlap_ratio=0.5, max_split_section_count=4),
     )
 
     assert candidate is not None
