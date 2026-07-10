@@ -14,6 +14,11 @@
 
 set -euo pipefail
 
+script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=./s3_mount_health.sh
+# shellcheck disable=SC1091
+source "${script_dir}/s3_mount_health.sh"
+
 mount_point="${1:-}"
 owner="${2:-}"
 group="${3:-}"
@@ -38,8 +43,26 @@ case "${mount_point}" in
         ;;
 esac
 
-if mount | grep -qF " ${mount_point} "; then
-    # Do not chmod/chown an active FUSE mount; the mounted filesystem owns its root view.
+if s3_mount_is_active "${mount_point}"; then
+    # A stale FUSE mount remains visible to `mount` after rclone loses its S3 connection. Probe
+    # capacity before treating the mount as healthy so launchd can recover the user agent.
+    if s3_mount_health_check "${mount_point}"; then
+        # Do not chmod/chown a healthy FUSE mount; the mounted filesystem owns its root view.
+        exit 0
+    fi
+
+    echo "Detected unhealthy S3 mount at ${mount_point}: ${S3_MOUNT_HEALTH_REASON}" >&2
+    uid="$(id -u "${owner}")"
+    service="gui/${uid}/com.ihv.s3-mount"
+    echo "Stopping stale S3 mount agent: ${service}" >&2
+    launchctl stop "${service}" 2>/dev/null || true
+    sleep 2
+    if ! umount -f "${mount_point}" 2>/dev/null; then
+        echo "WARNING: forced unmount failed for ${mount_point}" >&2
+    fi
+    sleep 1
+    echo "Starting S3 mount agent: ${service}" >&2
+    launchctl start "${service}"
     exit 0
 fi
 

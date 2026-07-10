@@ -3,62 +3,9 @@
 ## Priority Task
 
 - [x] sorting rules:
-  - [x] one set will never contain more than 3 potential splits
-  - [x] i360 sets will never be splits
-  - [x] i360 will only match with single-blocks (with possible small adjacent-block overlaps);
-        i360 will never match with 'big N' boundaries
-  - [x] 'big N' routes are only flown by the m3m for multispectral imaging; don't try to match
-        other sources with them; they should only match supported M3M altitude data above 50m
-  - [x] implement these rules and rerun reports so i can verify
-  - completed 2026-07-09:
-    - I360/insta360 spatial matching now filters all route-boundary polygons before GPS
-      assignment; Big-number route boundaries remain eligible only for M3M multispectral sets
-      with set-level average supported altitude strictly greater than 50 m.
-    - Altitude summaries now preserve selected tag/reference provenance so `rel_alt` and
-      `RelativeAltitude` can unlock Big-number route boundaries; MRK `Ellh` is accepted as the
-      fallback for current M3M route captures, while `HMSL`, `GPSAltitude`, `AbsoluteAltitude`,
-      and other non-route altitude tags cannot.
-    - Bumped unsorted and sorted per-set report cache schema versions so stale spatial
-      assignments are recomputed after this rule change.
-    - Deployed the relative-altitude gate to Dagster and reran `operator_review_table_job` as
-      run `927d757d-b3ff-46be-872e-a8a8c993e98a`; regenerated
-      `/var/lib/map-ingestion/reports/unsorted-media-review-table.csv` at
-      `2026-07-09T21:05:41Z`.
-    - Strict relative-only gating was too narrow for the current live data: the route-matching
-      M3M sets expose only MRK `Ellh`. Reopened the gate for all-`Ellh` M3M multispectral
-      summaries while keeping route-boundary matches review-only.
-    - Deployed the corrected `Ellh` fallback gate and reran `operator_review_table_job` as run
-      `19b07a81-6a5a-42e3-bbae-4922c62ca5e6`; regenerated
-      `/var/lib/map-ingestion/reports/unsorted-media-review-table.csv` at
-      `2026-07-09T21:42:05Z`.
-    - Verified regenerated report: 393 display rows; 92 I360 rows with 0 route-boundary
-      matches; 32 Big-number route-boundary best-fit rows, all source `m3m`, minimum average
-      altitude 52.99 m; 0 unsupported Big-number assignments.
-    - Added review-table row/source-set summary fields and per-row source-set row indexes so
-      split candidates cannot inflate Big-number route-boundary counts without being labeled.
-    - Deployed the row/source-set reporting fix and reran `operator_review_table_job` as run
-      `74f477f7-0fce-4257-a8ab-f651a69a09cb`; regenerated the unsorted review table artifacts
-      under `/var/lib/map-ingestion/reports/` at `2026-07-10T03:25:00Z`.
-    - Intermediate regenerated summary: 393 display rows / 194 source sets; 32 Big-number
-      route-boundary best-fit rows / 23 source sets; Big 3 now reports 12 rows / 3 source sets,
-      which exposed that route-boundary scan patterns were still being expanded into split rows.
-    - Corrected route-boundary review rendering so M3M route flights are not split by repeated
-      field-block scan patterns; deployed and reran `operator_review_table_job` as run
-      `44b7f6a3-cf76-4a42-acc3-47ca898af071`; regenerated the unsorted review table artifacts
-      under `/var/lib/map-ingestion/reports/` at `2026-07-10T03:51:00Z`.
-    - Verified corrected summary: 362 display rows / 194 source sets; 23 Big-number
-      route-boundary best-fit rows / 23 source sets; Big 3 now reports 3 rows / 3 source sets,
-      and `m3m-2026-05-27-dji-202605271438-005` renders as one route-boundary review row with
-      blank split fields despite repeated field-block GPS hits.
-    - Enforced the remaining split guards in candidate generation and stale report rendering:
-      I360/Insta360 sets never emit split rows, and candidates with more than 3 ordered sections
-      stay as one review row.
-    - Deployed the split-pattern suppression guards and reran `operator_review_table_job` as run
-      `fcdf6bf7-51c0-42d5-939b-fd8c31d41ae4`; regenerated the unsorted review table artifacts
-      under `/var/lib/map-ingestion/reports/` at `2026-07-10T04:11:00Z`.
-    - Verified final summary: 208 display rows / 194 source sets; 24 split rows / 10 source
-      sets; 0 I360 split rows; 0 source sets with more than 3 split rows; 23 Big-number
-      route-boundary best-fit rows / 23 source sets.
+  - [x] create SORTING.md: i want a human readable document that describes in detail
+        step-by-step how the dagster sorting workflow currently determines matches for each
+        source
 
 - [x] verify that the ingestion pipeline can run end-to-end in the cluster, including S3
       scanning, metadata extraction, classification, review queue handling, S3 copy/tagging,
@@ -132,54 +79,6 @@
 
 - [x] Write live catalog and spatial records to pgSTAC and PostGIS instead of only local JSON
       STAC artifacts.
-
-- [x] Split shared ExifTool GPS text parsing into the sorter GPS parser owner so map ingestion
-      and standalone sorter sampling cannot drift.
-  - June 29, 2026: moved compact ExifTool lat/lon parsing, expanded Insta360 telemetry parsing,
-    and endpoint-preserving GPS point sampling behind a shared sorter parser owner;
-    `scripts.ihv_sorter.gps_exiftool` and `map.ingestion.embedded_gps_exiftool` now reuse the
-    same parser behavior while keeping their existing public function names.
-
-- [x] Reuse the shared GPS point sampler for sidecar metadata serialization so embedded and
-      sidecar GPS caps stay aligned.
-  - June 29, 2026: removed the sidecar GPS metadata owner's local point sampler and routed
-    serialized sidecar point caps through `scripts.ihv_sorter.gps_parsing.sample_gps_points`,
-    with focused coverage proving capped sidecar metadata keeps the first and last points.
-
-- [x] Reuse shared non-zero GPS coordinate coercion for ExifTool metadata CSV rows.
-  - June 29, 2026: added `coerce_nonzero_gps_point` to `scripts.ihv_sorter.gps_parsing` and
-    reused it from `map.ingestion.embedded_gps_exiftool`, so compact ExifTool output and
-    metadata CSV rows reject out-of-range coordinates and `0,0` placeholders through the same
-    helper.
-
-- [x] Split ExifTool GPS text parsing into a dedicated sorter parser module so sidecar parsing
-      stays focused.
-  - June 29, 2026: moved compact ExifTool lat/lon parsing and expanded Insta360 telemetry
-    parsing into `scripts.ihv_sorter.gps_exiftool_parsing`, leaving
-    `scripts.ihv_sorter.gps_parsing` focused on sidecar parsing plus generic point sampling and
-    coordinate coercion.
-
-- [x] Centralize post-processor report payload updates so map ingestion stages share one
-      cloning helper.
-  - June 29, 2026: added `map.ingestion.report_update_helpers.updated_report_payload` and
-    reused it from spatial classification, asset organization, and derivative planning so those
-    stages share one top-level report clone/summary/section update path.
-
-- [x] Centralize review-queue report refreshes for map-ingestion post-processors.
-  - June 29, 2026: added
-    `map.ingestion.report_update_helpers.updated_review_queue_report_payload` and reused it
-    from spatial classification and asset organization so replacement sets, review queue rows,
-    review summaries, and sorting-status counts are refreshed through one helper.
-
-- [x] Move Python S3 review-action copy/delete execution into the Python S3 runtime owner.
-  - June 29, 2026: moved the boto3 copy/tagging and source-delete implementations into
-    `map.ingestion.review_action_python_s3`, leaving `map.ingestion.review_action_s3_execution`
-    focused on runtime dispatch, rollback, and AWS CLI execution helpers.
-
-- [x] Move AWS CLI review-action execution into the CLI S3 runtime owner.
-  - June 29, 2026: moved AWS CLI copy, delete, and rollback command construction into
-    `map.ingestion.review_action_cli_s3`, leaving `map.ingestion.review_action_s3_execution` as
-    the public Python-vs-CLI runtime dispatcher.
 
 ## Phase 0: Define Data Contracts
 

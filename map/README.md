@@ -54,6 +54,8 @@ named `map-dagster-pvc` to point at that endpoint. The editable review sheet is
 - [MAP.md](MAP.md) - product goals, target users, core workflows, and desired user experience
 - [ASSET_SOURCES.md](ASSET_SOURCES.md) - source-of-truth rules for imagery, GIS assets,
   standalone-sorter boundaries, sensor data, and metadata exports
+- [SORTING.md](SORTING.md) - current Dagster sorting, spatial matching, review, and approval
+  rules by source type
 - [SCHEMA.md](SCHEMA.md) - initial map dataset, spatial asset, sensor, time-query, and
   asset-state schema
 - [TODO.md](TODO.md) - map-specific implementation backlog

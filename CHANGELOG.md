@@ -2,6 +2,13 @@
 
 ## 2026-07-10
 
+- Added a bounded macOS S3 FUSE health probe that recovers active `Device not configured` and
+  zero-capacity mounts by restarting the user rclone agent.
+
+- Added `map/SORTING.md`, a current-state operator guide for Dagster source grouping,
+  classification, GPS-to-block matching, source-specific route rules, split-candidate limits,
+  review handling, and approval-gated S3 writes.
+
 - Split BM25 cache refresh and Qdrant scroll fallback from hybrid retrieval orchestration while
   preserving search results.
 

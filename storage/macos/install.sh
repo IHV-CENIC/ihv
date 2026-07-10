@@ -232,8 +232,12 @@ install_s3_mountpoint_daemon() {
     sudo mkdir -p "${daemon_dir}" "${daemon_logs_dir}" "${daemon_scripts_dir}"
     sudo cp "${here}/ensure-s3-mountpoint.sh" \
         "${daemon_scripts_dir}/ensure-s3-mountpoint.sh"
+    sudo cp "${here}/s3_mount_health.sh" \
+        "${daemon_scripts_dir}/s3_mount_health.sh"
     sudo chmod 755 "${daemon_scripts_dir}/ensure-s3-mountpoint.sh"
+    sudo chmod 755 "${daemon_scripts_dir}/s3_mount_health.sh"
     sudo chown root:wheel "${daemon_scripts_dir}/ensure-s3-mountpoint.sh"
+    sudo chown root:wheel "${daemon_scripts_dir}/s3_mount_health.sh"
 
     rendered_plist="$(mktemp)"
     sed \
