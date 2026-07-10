@@ -80,6 +80,7 @@ def test_spatial_capture_context_filters_big_route_boundaries_by_capture_type() 
         "H5 route boundary",
     ]
     assert sorted(ellipsoid_m3m_context.applicable_polygons(polygons)) == [
+        "Big 1/Still boundary",
         "H5",
         "H5 route boundary",
     ]

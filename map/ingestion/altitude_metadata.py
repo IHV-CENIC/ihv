@@ -11,6 +11,7 @@ from typing import Any
 
 _NUMBER_RE = re.compile(r"[-+]?(?:\d+(?:\.\d*)?|\.\d+)")
 RELATIVE_ALTITUDE_REFERENCE = "relative"
+ELLIPSOID_ALTITUDE_REFERENCE = "ellipsoid"
 
 
 @dataclass(frozen=True)
@@ -210,6 +211,15 @@ def altitude_reference_for_tag(tag: Any) -> str | None:
 def has_only_relative_altitude_reference(summary: Mapping[str, Any] | None) -> bool:
     """Return whether an altitude summary is entirely relative-height evidence."""
 
+    return has_only_altitude_reference(summary, RELATIVE_ALTITUDE_REFERENCE)
+
+
+def has_only_altitude_reference(
+    summary: Mapping[str, Any] | None,
+    reference: str,
+) -> bool:
+    """Return whether an altitude summary is entirely one reference class."""
+
     if not isinstance(summary, Mapping):
         return False
     counts = _string_int_counts(summary.get("altitude_reference_counts"))
@@ -217,7 +227,7 @@ def has_only_relative_altitude_reference(summary: Mapping[str, Any] | None) -> b
         total_reference_count = sum(counts.values())
         altitude_count = _int_value(summary.get("altitude_count"))
         return (
-            set(counts) == {RELATIVE_ALTITUDE_REFERENCE}
+            set(counts) == {reference}
             and altitude_count > 0
             and total_reference_count == altitude_count
         )

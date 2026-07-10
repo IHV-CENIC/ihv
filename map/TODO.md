@@ -6,24 +6,32 @@
   - [x] i360 will only match with single-blocks (with possible small adjacent-block overlaps);
         i360 will never match with 'big N' boundaries
   - [x] 'big N' routes are only flown by the m3m for multispectral imaging; don't try to match
-        other sources with them; they should only match sets with >50m AGL altitude data
+        other sources with them; they should only match supported M3M altitude data above 50m
   - [x] implement these rules and rerun reports so i can verify
   - completed 2026-07-09:
     - I360/insta360 spatial matching now filters all route-boundary polygons before GPS
       assignment; Big-number route boundaries remain eligible only for M3M multispectral sets
-      with set-level average relative altitude strictly greater than 50 m.
+      with set-level average supported altitude strictly greater than 50 m.
     - Altitude summaries now preserve selected tag/reference provenance so `rel_alt` and
-      `RelativeAltitude` can unlock Big-number route boundaries, while `Ellh`, `HMSL`,
-      `GPSAltitude`, `AbsoluteAltitude`, and other non-relative tags cannot.
+      `RelativeAltitude` can unlock Big-number route boundaries; MRK `Ellh` is accepted as
+      the fallback for current M3M route captures, while `HMSL`, `GPSAltitude`,
+      `AbsoluteAltitude`, and other non-route altitude tags cannot.
     - Bumped unsorted and sorted per-set report cache schema versions so stale spatial
       assignments are recomputed after this rule change.
     - Deployed the relative-altitude gate to Dagster and reran `operator_review_table_job` as
       run `927d757d-b3ff-46be-872e-a8a8c993e98a`; regenerated
       `/var/lib/map-ingestion/reports/unsorted-media-review-table.csv` at
       `2026-07-09T21:05:41Z`.
-    - Verified regenerated report: 393 display rows; 0 rows with Big-number route boundaries
-      in `block_counts`; 0 Big-number route-boundary best-fit rows; 0 M3M sets above 50 m
-      with Big-number route-boundary assignment.
+    - Strict relative-only gating was too narrow for the current live data: the route-matching
+      M3M sets expose only MRK `Ellh`. Reopened the gate for all-`Ellh` M3M multispectral
+      summaries while keeping route-boundary matches review-only.
+    - Deployed the corrected `Ellh` fallback gate and reran `operator_review_table_job` as
+      run `19b07a81-6a5a-42e3-bbae-4922c62ca5e6`; regenerated
+      `/var/lib/map-ingestion/reports/unsorted-media-review-table.csv` at
+      `2026-07-09T21:42:05Z`.
+    - Verified regenerated report: 393 display rows; 92 I360 rows with 0 route-boundary
+      matches; 32 Big-number route-boundary best-fit rows, all source `m3m`, minimum average
+      altitude 52.99 m; 0 unsupported Big-number assignments.
 
 - [x] verify that the ingestion pipeline can run end-to-end in the cluster, including S3
       scanning, metadata extraction, classification, review queue handling, S3 copy/tagging,

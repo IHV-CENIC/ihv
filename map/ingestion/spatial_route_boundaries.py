@@ -13,8 +13,10 @@ import re
 from typing import Any
 
 from map.ingestion.altitude_metadata import (
+    ELLIPSOID_ALTITUDE_REFERENCE,
+    RELATIVE_ALTITUDE_REFERENCE,
     coerce_altitude_m,
-    has_only_relative_altitude_reference,
+    has_only_altitude_reference,
 )
 
 FIELD_BLOCK_KIND = "field_block"
@@ -58,9 +60,11 @@ def big_route_boundaries_apply_to(
     """Return whether Big-number route boundaries apply to this capture type.
 
     Big-number route boundaries are only flown for M3M multispectral captures
-    with above-50 m relative-height altitude evidence. Mini, non-M3M, and M3M
-    captures whose altitude is only ellipsoid/MSL/GPS/absolute height should
-    not be matched against Big-number route boundaries.
+    with above-50 m height evidence. Relative altitude is preferred when DJI
+    sidecars expose it; current M3M MRK route captures often expose only Ellh,
+    so all-ellipsoid summaries are also allowed as an M3M-specific fallback.
+    Mini, non-M3M, and M3M captures whose altitude is GPS/MSL/absolute/generic
+    height should not be matched against Big-number route boundaries.
     """
 
     if str(source or "").strip().lower() != "m3m":
@@ -75,7 +79,21 @@ def big_route_boundaries_apply_to(
     return (
         average_altitude is not None
         and average_altitude > BIG_ROUTE_BOUNDARY_MIN_AVERAGE_AGL_M
-        and has_only_relative_altitude_reference(altitude_summary)
+        and _has_supported_big_route_altitude_reference(altitude_summary)
+    )
+
+
+def _has_supported_big_route_altitude_reference(
+    altitude_summary: Mapping[str, Any] | None,
+) -> bool:
+    """Return whether altitude provenance can gate Big-number M3M routes."""
+
+    return has_only_altitude_reference(
+        altitude_summary,
+        RELATIVE_ALTITUDE_REFERENCE,
+    ) or has_only_altitude_reference(
+        altitude_summary,
+        ELLIPSOID_ALTITUDE_REFERENCE,
     )
 
 

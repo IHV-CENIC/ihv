@@ -618,8 +618,9 @@ segment keeps its own `relative_set_path`, `set_id`, files, and `sorting_candida
 I360 spatial matching is intentionally field-block only: route-boundary polygons are excluded
 before assignment, and small adjacent field-block overlap remains review evidence rather than
 a Big-route match. Big-number route boundaries are only eligible for M3M multispectral sets
-when the set-level average relative altitude is greater than 50 m; ellipsoid, MSL, GPS, or
-absolute altitude tags do not unlock Big-number route boundaries.
+when the set-level average altitude is greater than 50 m. Relative altitude is preferred when
+available; MRK `Ellh` is accepted as the fallback for current M3M route captures, while MSL,
+GPS, absolute, and generic altitude tags do not unlock Big-number route boundaries.
 
 Review decisions should usually be entered by editing
 `/var/lib/map-ingestion/reports/unsorted-media-review-table-decisions.csv`, which contains all

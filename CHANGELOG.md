@@ -3,8 +3,9 @@
 ## 2026-07-09
 
 - Restricted map spatial matching so I360 sets only use field-block polygons while Big-number
-  route boundaries require M3M multispectral evidence above 50 m average relative altitude;
-  generic GPS, ellipsoid, MSL, or absolute altitude no longer unlocks Big-number routes.
+  route boundaries require M3M multispectral evidence above 50 m; relative altitude is preferred,
+  with MRK `Ellh` accepted as the fallback for current M3M route captures while GPS, MSL,
+  absolute, and generic altitude remain excluded.
 
 - Grouped the JupyterHub Server Options profile picker into IHV-maintained containers and NRP
   default containers with a mounted KubeSpawner profile form template.

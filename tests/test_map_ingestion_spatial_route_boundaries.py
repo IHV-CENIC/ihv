@@ -31,8 +31,8 @@ def test_route_boundary_review_reason_names_required_field_block_review() -> Non
     )
 
 
-def test_big_route_boundaries_require_m3m_multispectral_relative_altitude_above_50m() -> None:
-    """Big-number routes require M3M multispectral relative altitude above 50 m."""
+def test_big_route_boundaries_require_m3m_multispectral_supported_altitude_above_50m() -> None:
+    """Big-number routes require M3M multispectral supported altitude above 50 m."""
 
     assert big_route_boundaries_apply_to(
         source="m3m",
@@ -56,7 +56,7 @@ def test_big_route_boundaries_require_m3m_multispectral_relative_altitude_above_
             "altitude_reference_counts": {"relative": 3},
         },
     )
-    assert not big_route_boundaries_apply_to(
+    assert big_route_boundaries_apply_to(
         source="m3m",
         asset_class="drone_multispectral",
         modality="multispectral",
@@ -65,6 +65,17 @@ def test_big_route_boundaries_require_m3m_multispectral_relative_altitude_above_
             "altitude_count": 3,
             "altitude_reference": "ellipsoid",
             "altitude_reference_counts": {"ellipsoid": 3},
+        },
+    )
+    assert not big_route_boundaries_apply_to(
+        source="m3m",
+        asset_class="drone_multispectral",
+        modality="multispectral",
+        average_altitude_m=80.0,
+        altitude_summary={
+            "altitude_count": 3,
+            "altitude_reference": "gps",
+            "altitude_reference_counts": {"gps": 3},
         },
     )
     assert not big_route_boundaries_apply_to(

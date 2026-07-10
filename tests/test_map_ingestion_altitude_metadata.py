@@ -6,6 +6,7 @@ from map.ingestion.altitude_metadata import (
     aggregate_altitude_summaries,
     altitude_sample,
     altitude_summary_from_samples,
+    has_only_altitude_reference,
     has_only_relative_altitude_reference,
 )
 
@@ -58,11 +59,20 @@ def test_altitude_summary_preserves_selected_tag_reference_counts() -> None:
         "min_altitude_m": 31.2,
     }
     assert has_only_relative_altitude_reference(file_summary)
+    assert has_only_altitude_reference(file_summary, "relative")
     assert not has_only_relative_altitude_reference(
         {
             "altitude_reference": "ellipsoid",
             "altitude_reference_counts": {"ellipsoid": 2},
         }
+    )
+    assert has_only_altitude_reference(
+        {
+            "altitude_count": 2,
+            "altitude_reference": "ellipsoid",
+            "altitude_reference_counts": {"ellipsoid": 2},
+        },
+        "ellipsoid",
     )
     assert not has_only_relative_altitude_reference(
         {
