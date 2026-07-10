@@ -10,8 +10,8 @@ import subprocess
 import tempfile
 from typing import Any
 
-from map.ingestion.embedded_gps import (
-    VIDEO_EXTENSIONS,
+from map.ingestion.embedded_gps import VIDEO_EXTENSIONS
+from map.ingestion.embedded_gps_local import (
     extract_local_embedded_gps_metadata,
     extract_local_embedded_gps_metadata_batch,
 )

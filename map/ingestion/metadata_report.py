@@ -1,4 +1,8 @@
-"""Fresh sorted-media metadata reporting from S3 object inventory."""
+"""Build fresh sorted-media metadata reports from S3 object inventory.
+
+Report assembly stays here while scanned-file and sidecar pairing contracts are owned by
+``map.ingestion.metadata_report_files``.
+"""
 
 from __future__ import annotations
 
@@ -15,10 +19,7 @@ from map.ingestion.extractor_outputs import (
     RasterioReader,
     build_extractor_output_config,
 )
-from map.ingestion.metadata_report_files import (
-    SidecarLoader,
-    relative_parent as metadata_relative_parent,
-)
+import map.ingestion.metadata_report_files as metadata_report_files
 from map.ingestion.metadata_set_validation import build_sorted_set_validation
 from map.ingestion.grouping_helpers import group_items_by_key
 from map.ingestion.s3_scanner import (
@@ -78,7 +79,7 @@ def build_sorted_media_metadata_report(
     options: MetadataReportOptions | None = None,
     *,
     object_lister: ObjectLister | None = None,
-    sidecar_loader: SidecarLoader | None = None,
+    sidecar_loader: metadata_report_files.SidecarLoader | None = None,
     embedded_gps_loader: EmbeddedGpsLoader | None = None,
     embedded_gps_batch_loader: EmbeddedGpsBatchLoader | None = None,
     block_polygons: BlockPolygons | None = None,
@@ -139,7 +140,7 @@ def discover_sorted_media_metadata_sets(
         relative_parent
         for relative_parent, _members in group_items_by_key(
             objects,
-            lambda item: metadata_relative_parent(item.relative_path),
+            lambda item: metadata_report_files.relative_parent(item.relative_path),
         )
         if relative_parent
     ]
@@ -150,7 +151,7 @@ def build_sorted_media_metadata_report_for_set(
     options: MetadataReportOptions | None = None,
     *,
     object_lister: ObjectLister | None = None,
-    sidecar_loader: SidecarLoader | None = None,
+    sidecar_loader: metadata_report_files.SidecarLoader | None = None,
     embedded_gps_loader: EmbeddedGpsLoader | None = None,
     embedded_gps_batch_loader: EmbeddedGpsBatchLoader | None = None,
     block_polygons: BlockPolygons | None = None,
@@ -175,7 +176,7 @@ def build_sorted_media_metadata_report_for_set(
     objects = [
         item
         for item in objects
-        if metadata_relative_parent(item.relative_path) == relative_parent
+        if metadata_report_files.relative_parent(item.relative_path) == relative_parent
     ]
     cached_report = cached_sorted_set_metadata_report(
         config,
@@ -231,7 +232,7 @@ def _build_sorted_media_metadata_report_from_objects(
     sorted_prefix: str,
     objects: Sequence[SortedMediaObject],
     *,
-    sidecar_loader: SidecarLoader | None,
+    sidecar_loader: metadata_report_files.SidecarLoader | None,
     embedded_gps_loader: EmbeddedGpsLoader | None,
     embedded_gps_batch_loader: EmbeddedGpsBatchLoader | None,
     block_polygons: BlockPolygons | None,

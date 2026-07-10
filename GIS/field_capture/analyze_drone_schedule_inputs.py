@@ -1,8 +1,8 @@
 """Build cached planning inputs for the GIS field capture schedule.
 
-This helper reads the checked-in GIS sensor/block assets plus optional local i360 calibration
-artifacts under ``GIS/field_capture/`` and writes a consolidated JSON payload that the
-field-planning notes can reference directly.
+This helper coordinates checked-in sensor/KML source parsing, optional i360 calibration
+artifacts, and schedule calculations before writing the consolidated JSON payload consumed by
+the field planning notes.
 
 Example:
     python GIS/field_capture/analyze_drone_schedule_inputs.py
@@ -10,174 +10,21 @@ Example:
 
 from __future__ import annotations
 
-import csv
 import json
-import xml.etree.ElementTree as ET
-from collections import Counter, defaultdict
+from collections import Counter
 from pathlib import Path
 from typing import Any
 
-from GIS.field_capture.i360_calibration import build_i360_calibration
-from GIS.kmz.kml_style_helpers import resolve_style_selector
-from GIS.kmz.kml_tree_helpers import (
-    child_text,
-    has_multi_geometry,
-    iter_kml_children,
-    iter_kml_descendants,
-    placemark_style_url,
-    visible_name,
+from GIS.field_capture.drone_schedule_inputs_sources import (
+    parse_blocks,
+    parse_sensor_blocks,
 )
-from GIS.scripts.text_normalization import normalize_block
+from GIS.field_capture.i360_calibration import build_i360_calibration
 
-FIELD_CAPTURE_DIR = Path(__file__).resolve().parent
-GIS_DIR = FIELD_CAPTURE_DIR.parent
-REPO_ROOT = GIS_DIR.parent
-
-SENSOR_CSV = GIS_DIR / "IHV Sensors.csv"
-KMZ_DOC = FIELD_CAPTURE_DIR / "IHV_doc.kml"
-OUTPUT_JSON = FIELD_CAPTURE_DIR / "drone_schedule_inputs.json"
+OUTPUT_JSON = Path(__file__).resolve().parent / "drone_schedule_inputs.json"
 NON_GRAPE_SENSOR_BLOCKS = {"I"}
 REFERENCE_FLIGHT_MINUTES = {"P": 21.0, "Ca": 31.0}
 TIME_BUFFER_MULTIPLIER = 1.5
-
-
-def parse_sensor_blocks() -> dict[str, list[str]]:
-    """Load the current sensor-to-block assignments from the GIS CSV export.
-
-    Returns:
-        A block-name keyed mapping of installed sensor device names,
-        excluding empty rows and the non-vineyard ``Office`` entry.
-    """
-    by_block: dict[str, list[str]] = defaultdict(list)
-    with SENSOR_CSV.open("r", encoding="utf-8", newline="") as handle:
-        reader = csv.DictReader(handle)
-        for row in reader:
-            block = normalize_block(str(row.get("Block") or ""))
-            device_name = str(row.get("Device Name") or "").strip()
-            if not block or not device_name or block.lower() == "office":
-                continue
-            by_block[block].append(device_name)
-    return dict(sorted(by_block.items()))
-
-
-def parse_style_color(document: ET.Element, style_url: str) -> dict[str, Any]:
-    """Resolve the line and polygon colors for a KML style reference.
-
-    Args:
-        document: KML ``Document`` element that owns the style definitions.
-        style_url: Style or style-map reference from a placemark.
-
-    Returns:
-        A dictionary containing the normalized line color, polygon color,
-        and fill flag. Returns an empty mapping when the referenced style
-        cannot be resolved.
-    """
-    style = resolve_style_selector(document, style_url)
-    if style is None:
-        return {}
-    line_style = next(iter_kml_children(style, "LineStyle"), None)
-    poly_style = next(iter_kml_children(style, "PolyStyle"), None)
-    return {
-        "line_color": child_text(line_style, "color").strip()
-        if line_style is not None
-        else "",
-        "poly_color": child_text(poly_style, "color").strip()
-        if poly_style is not None
-        else "",
-        "fill": child_text(poly_style, "fill").strip() if poly_style is not None else "",
-    }
-
-
-def classify_style(style: dict[str, Any]) -> str:
-    """Bucket a resolved KML style into the planning categories used by the schedule.
-
-    Args:
-        style: Style dictionary returned by :func:`parse_style_color`.
-
-    Returns:
-        One of ``red-outline``, ``green-shaded``, or ``other``.
-    """
-    line_color = str(style.get("line_color") or "").lower()
-    poly_color = str(style.get("poly_color") or "").lower()
-    fill = str(style.get("fill") or "")
-    if line_color == "ff0000ff" and fill == "0":
-        return "red-outline"
-    if line_color in {"ff06ff21", "ff00f600"} or poly_color in {
-        "80ffff20",
-        "8006ff21",
-        "8000ff14",
-    }:
-        return "green-shaded"
-    return "other"
-
-
-def parse_blocks() -> dict[str, dict[str, Any]]:
-    """Extract per-block acreage and style metadata from the checked-in KML document.
-
-    Returns:
-        A block-name keyed mapping containing acreage, raw style data, derived style class, and
-        the placemark count observed for each retained block.
-    """
-    tree = ET.parse(KMZ_DOC)
-    root = tree.getroot()
-    blocks: dict[str, dict[str, Any]] = {}
-    documents = (
-        document
-        for folder in iter_kml_children(root, "Folder")
-        for document in iter_kml_children(folder, "Document")
-    )
-    for document in documents:
-        placemarks = list(iter_kml_children(document, "Placemark"))
-        if not placemarks:
-            continue
-
-        block_placemark = None
-        for placemark in placemarks:
-            name = normalize_block(visible_name(placemark))
-            if not name:
-                continue
-            if "/" in name or name.lower().startswith("photo "):
-                continue
-            if any(char.isdigit() for char in name) or len(name) <= 12:
-                pass
-            if name.endswith(".kml"):
-                continue
-            if has_multi_geometry(placemark):
-                block_placemark = placemark
-                break
-        if block_placemark is None:
-            continue
-
-        block_name = normalize_block(visible_name(block_placemark))
-        if not block_name:
-            continue
-
-        style = parse_style_color(document, placemark_style_url(block_placemark))
-        simple_data_values: dict[str, str] = {}
-        for simple_data in iter_kml_descendants(block_placemark, "SimpleData"):
-            key = str(simple_data.get("name") or "")
-            if not key:
-                continue
-            simple_data_values[key] = (simple_data.text or "").strip()
-
-        acres_text = (
-            simple_data_values.get("Acres_Calc")
-            or simple_data_values.get("ACRAREA")
-            or simple_data_values.get("ACRES")
-            or ""
-        )
-        try:
-            acres = float(acres_text)
-        except ValueError:
-            acres = 0.0
-
-        blocks[block_name] = {
-            "acres": acres,
-            "style": style,
-            "style_class": classify_style(style),
-            "placemark_count": len(placemarks),
-        }
-    return dict(sorted(blocks.items()))
 
 
 def build_calibration(blocks: dict[str, dict[str, Any]]) -> dict[str, Any]:
@@ -207,7 +54,6 @@ def build_calibration(blocks: dict[str, dict[str, Any]]) -> dict[str, Any]:
         "minutes_per_acre": minutes_per_acre,
         "time_buffer_multiplier": TIME_BUFFER_MULTIPLIER,
     }
-
 
 def build_schedule_inputs() -> dict[str, Any]:
     """Assemble the full planning payload consumed by the field capture schedule notes.
@@ -387,12 +233,15 @@ def build_schedule_inputs() -> dict[str, Any]:
         "ranked_blocks": ranked_blocks,
     }
 
-
 def main() -> None:
     """Write the refreshed planning payload to the checked-in field-capture cache."""
     payload = build_schedule_inputs()
     OUTPUT_JSON.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
     print(OUTPUT_JSON)
+
+
+if __name__ == "__main__":
+    main()
 
 
 if __name__ == "__main__":

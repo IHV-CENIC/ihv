@@ -1,5 +1,33 @@
 # Changelog
 
+## 2026-07-10
+
+- Split the backup pre-upload reconcile entrypoint into focused CLI, report-action, and rclone
+  runtime modules while preserving quarantine-first moves and non-destructive nightly uploads.
+
+- Split the oversized unsorted review-table regression suite into focused row/rendering and
+  artifact/decision modules with shared report fixtures.
+
+- Split review-table row construction from row summary/count policy into
+  `map.ingestion.review_table_summary`, so artifact and decision-sheet callers import summary
+  ownership directly.
+
+- Split field-capture sensor/KML source parsing into
+  `GIS.field_capture.drone_schedule_inputs_sources`, leaving schedule calibration and cached
+  payload orchestration in `analyze_drone_schedule_inputs.py`.
+
+- Removed stale metadata-report helper aliases so sorted-report orchestration references
+  `map.ingestion.metadata_report_files` directly for `SidecarLoader` and parent-path normalization.
+
+- Split sidecar altitude parsing from GPS point and metadata serialization helpers while
+  preserving the unsorted intake report payload contract.
+
+- Split unsorted embedded-GPS cache path, read, and write ownership from extraction
+  orchestration while preserving cache reuse and metadata payloads.
+
+- Split local ExifTool embedded-GPS extraction from shared result and summary contracts while
+  preserving local and S3 loader behavior.
+
 ## 2026-07-09
 
 - Restricted map spatial matching so I360 sets only use field-block polygons while Big-number

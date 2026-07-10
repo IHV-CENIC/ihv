@@ -1,20 +1,15 @@
-"""Embedded GPS attachment and caching for unsorted intake media records."""
+"""Attach embedded GPS metadata to unsorted intake media records.
+
+Cache identity, reads, and writes are owned by ``unsorted_embedded_gps_cache``;
+this module coordinates eligibility, extraction, batching, and report metadata.
+"""
 
 from __future__ import annotations
 
-import hashlib
-import json
-from collections.abc import Mapping, Sequence
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
-from map.ingestion.dagster_report_writers import (
-    ArtifactLocation,
-    is_s3_uri,
-    join_artifact_uri,
-    read_json_report,
-    write_json_report,
-)
 from map.ingestion.embedded_gps import (
     EmbeddedGpsBatchLoader,
     EmbeddedGpsLoader,
@@ -22,8 +17,10 @@ from map.ingestion.embedded_gps import (
     media_supports_embedded_gps,
     normalize_embedded_gps_result,
 )
-
-UNSORTED_EMBEDDED_GPS_CACHE_SCHEMA_VERSION = 6
+from map.ingestion.unsorted_embedded_gps_cache import (
+    cached_unsorted_embedded_gps_metadata,
+    write_unsorted_embedded_gps_cache,
+)
 
 
 def add_embedded_gps_metadata(
@@ -78,7 +75,7 @@ def add_embedded_gps_metadata(
             if remaining is not None:
                 remaining -= 1
             continue
-        cached_metadata = _cached_embedded_gps_metadata(
+        cached_metadata = cached_unsorted_embedded_gps_metadata(
             cache_root,
             bucket,
             item,
@@ -170,7 +167,7 @@ def _attach_embedded_gps_metadata(
     )
     _annotate_embedded_gps_metadata(metadata, sample_every)
     item["embedded_gps_metadata"] = metadata
-    _write_embedded_gps_cache(
+    write_unsorted_embedded_gps_cache(
         cache_root,
         bucket,
         item,
@@ -184,84 +181,3 @@ def _annotate_embedded_gps_metadata(metadata: dict[str, Any], sample_every: int)
     """Record the sampling cadence used by embedded GPS extraction."""
 
     metadata["sample_every"] = sample_every
-
-
-def _cached_embedded_gps_metadata(
-    cache_root: str | Path | None,
-    bucket: str,
-    item: Mapping[str, Any],
-    *,
-    max_points: int,
-    sample_every: int,
-) -> dict[str, Any] | None:
-    """Read cached embedded GPS metadata for one S3 object when available."""
-
-    cache_path = _embedded_gps_cache_path(
-        cache_root,
-        bucket,
-        item,
-        max_points=max_points,
-        sample_every=sample_every,
-    )
-    if cache_path is None:
-        return None
-    if not is_s3_uri(cache_path) and not Path(cache_path).exists():
-        return None
-    try:
-        payload = read_json_report(cache_path)
-    except (OSError, RuntimeError, json.JSONDecodeError):
-        return None
-    metadata = payload.get("metadata") if isinstance(payload, Mapping) else None
-    return dict(metadata) if isinstance(metadata, Mapping) else None
-
-
-def _write_embedded_gps_cache(
-    cache_root: str | Path | None,
-    bucket: str,
-    item: Mapping[str, Any],
-    metadata: Mapping[str, Any],
-    *,
-    max_points: int,
-    sample_every: int,
-) -> None:
-    """Write one embedded GPS cache entry on a best-effort basis."""
-
-    cache_path = _embedded_gps_cache_path(
-        cache_root,
-        bucket,
-        item,
-        max_points=max_points,
-        sample_every=sample_every,
-    )
-    if cache_path is None:
-        return
-    try:
-        write_json_report(cache_path, {"metadata": dict(metadata)})
-    except (OSError, RuntimeError):
-        return
-
-
-def _embedded_gps_cache_path(
-    cache_root: str | Path | None,
-    bucket: str,
-    item: Mapping[str, Any],
-    *,
-    max_points: int,
-    sample_every: int,
-) -> ArtifactLocation | None:
-    """Build a stable cache path for one embedded GPS extraction result."""
-
-    if not cache_root:
-        return None
-    payload = {
-        "bucket": bucket,
-        "key": item.get("key"),
-        "etag": item.get("etag"),
-        "size": item.get("size"),
-        "last_modified": item.get("last_modified"),
-        "max_points": max_points,
-        "sample_every": sample_every,
-        "schema_version": UNSORTED_EMBEDDED_GPS_CACHE_SCHEMA_VERSION,
-    }
-    digest = hashlib.sha1(json.dumps(payload, sort_keys=True).encode("utf-8")).hexdigest()
-    return join_artifact_uri(cache_root, "unsorted", digest[:2], f"{digest}.json")

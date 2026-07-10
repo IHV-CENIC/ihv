@@ -6,7 +6,7 @@ import json
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-from GIS.field_capture.analyze_drone_schedule_inputs import (
+from GIS.field_capture.drone_schedule_inputs_sources import (
     classify_style,
     parse_style_color,
 )

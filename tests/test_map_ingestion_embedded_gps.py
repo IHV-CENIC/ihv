@@ -7,7 +7,7 @@ from pathlib import Path
 
 from ihv_sorter import gps_exiftool
 from map.ingestion.altitude_metadata import AltitudeSample
-from map.ingestion.embedded_gps import (
+from map.ingestion.embedded_gps_local import (
     extract_local_embedded_gps_metadata_batch,
     extract_local_embedded_gps_points,
     extract_local_embedded_gps_points_batch,

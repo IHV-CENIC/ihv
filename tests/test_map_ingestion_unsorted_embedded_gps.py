@@ -5,8 +5,10 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from map.ingestion.unsorted_embedded_gps import (
+from map.ingestion.unsorted_embedded_gps_cache import (
     UNSORTED_EMBEDDED_GPS_CACHE_SCHEMA_VERSION,
+)
+from map.ingestion.unsorted_embedded_gps import (
     add_embedded_gps_metadata,
 )
 

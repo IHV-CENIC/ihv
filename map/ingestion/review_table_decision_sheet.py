@@ -6,8 +6,8 @@ import csv
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
-from map.ingestion.review_table_rows import (
-    REVIEW_TABLE_COLUMNS,
+from map.ingestion.review_table_rows import REVIEW_TABLE_COLUMNS
+from map.ingestion.review_table_summary import (
     annotate_source_set_row_counts,
     summarize_review_rows,
 )

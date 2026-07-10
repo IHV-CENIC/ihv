@@ -26,8 +26,8 @@ from map.ingestion.review_table_decision_sheet import (
 from map.ingestion.review_table_rows import (
     REVIEW_TABLE_COLUMNS,
     build_review_rows,
-    summarize_review_rows,
 )
+from map.ingestion.review_table_summary import summarize_review_rows
 from scripts.json_helpers import write_json
 
 

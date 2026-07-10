@@ -27,7 +27,11 @@ elsewhere in the repo do not run during normal validation.
 | `test_map_ingestion_sorted_metadata_report.py` | sorted-media metadata-report CLI output       |
 | `test_map_ingestion_sorted_scan.py`            | sorted-media S3 scanning and path parsing     |
 | `test_map_ingestion_unsorted_intake.py`        | unsorted-intake helpers, CLI, and previews    |
+| `test_map_ingestion_unsorted_intake_sidecar_gps.py` | GPS sidecar points and metadata summaries |
+| `test_map_ingestion_unsorted_intake_sidecar_altitude.py` | sidecar altitude format parsing     |
 | `test_map_ingestion_unsorted_intake_report.py` | unsorted-intake reports and review routing    |
+| `test_map_ingestion_review_table.py`           | review-table rows, split policy, and Markdown |
+| `test_map_ingestion_review_table_artifacts.py` | review-table artifact writes and decisions    |
 | `test_map_ingestion_review_action_python_s3.py` | review-action Python S3 helper contracts     |
 | `test_map_ingestion_dagster.py`                | optional Dagster definitions entrypoint       |
 | `test_map_ingestion_dagster_run_config.py`     | zero-config Dagster run-config defaults       |
@@ -81,6 +85,11 @@ object-store path construction.
 The split sort-unsorted launcher modules share staged repo assets through
 `sort_unsorted_launch_support.py` so CronJob installer and manual Job trigger coverage can stay
 focused without duplicating fake manifests and helper scripts.
+
+The review-table regression modules share compact report payloads through
+`test_map_ingestion_review_table_support.py`; row/rendering tests and artifact/decision tests can
+therefore stay focused on their respective contracts without duplicating nested GPS and split
+candidate fixtures.
 
 ## Running Tests
 

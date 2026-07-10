@@ -1,11 +1,12 @@
-"""Embedded GPS extraction helpers for map ingestion media files."""
+"""Define shared embedded-GPS result contracts and report metadata summaries.
+
+Local ExifTool process execution lives in ``embedded_gps_local``; S3 loaders and
+sorted/unsorted orchestration import the shared types and pure normalization helpers here.
+"""
 
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping, Sequence
-import os
-from pathlib import Path
-import subprocess
 from typing import Any
 
 from map.ingestion.altitude_metadata import (
@@ -14,13 +15,10 @@ from map.ingestion.altitude_metadata import (
     coerce_altitudes_m,
     coerce_altitude_samples,
 )
-from map.ingestion.embedded_gps_exiftool import (
-    parse_exiftool_gps_output,
-    parse_insta360_embedded_gps_text,
-    update_exiftool_gps_metadata_results,
-)
 
-VIDEO_EXTENSIONS = frozenset({".avi", ".insv", ".lrf", ".lrv", ".m4v", ".mkv", ".mov", ".mp4"})
+VIDEO_EXTENSIONS = frozenset(
+    {".avi", ".insv", ".lrf", ".lrv", ".m4v", ".mkv", ".mov", ".mp4"}
+)
 EXPANDED_VIDEO_GPS_EXTENSIONS = frozenset({".insv"})
 EMBEDDED_GPS_MEDIA_EXTENSIONS = VIDEO_EXTENSIONS | frozenset(
     {
@@ -39,8 +37,17 @@ EmbeddedGpsBatchLoader = Callable[
     dict[str, EmbeddedGpsResult],
 ]
 
+
 def normalize_embedded_gps_result(result: EmbeddedGpsResult | None) -> dict[str, Any]:
-    """Normalize legacy point lists or rich loader payloads into one shape."""
+    """Normalize point-list and rich loader results into one metadata shape.
+
+    Args:
+        result: Loader output containing points, optional altitude values, or ``None``.
+
+    Returns:
+        Mapping with validated ``points``, ``altitudes``, and ``altitude_samples`` lists.
+        Missing or invalid values are represented by empty lists.
+    """
 
     if result is None:
         return {"points": [], "altitudes": [], "altitude_samples": []}
@@ -63,7 +70,19 @@ def embedded_gps_summary(
     altitudes: Sequence[float] | None = None,
     altitude_samples: Sequence[Any] | None = None,
 ) -> dict[str, Any]:
-    """Serialize embedded GPS extraction metadata for a media object."""
+    """Serialize embedded-GPS extraction metadata for one media object.
+
+    Args:
+        points: Valid ``(longitude, latitude)`` points in source order.
+        parsed: Whether the source was successfully inspected.
+        reason: Optional explanation for skipped or empty extraction.
+        altitudes: Value-only altitude samples used when tagged samples are absent.
+        altitude_samples: Tagged altitude samples with reference metadata.
+
+    Returns:
+        Report-facing metadata containing point endpoints, optional points, and altitude
+        summary fields.
+    """
 
     summary: dict[str, Any] = {
         "parsed": parsed,
@@ -81,203 +100,6 @@ def embedded_gps_summary(
         summary["reason"] = reason
     return summary
 
-
-def extract_local_embedded_gps_metadata(
-    media_path: str | Path,
-    *,
-    exiftool_cmd: str | None = None,
-    sample_every: int = 10,
-    max_points: int = 500,
-    runner: Callable[..., subprocess.CompletedProcess[str]] | None = None,
-) -> dict[str, Any]:
-    """Extract embedded GPS points and altitude samples from one local media file."""
-
-    path = Path(media_path)
-    results = extract_local_embedded_gps_metadata_batch(
-        [path],
-        exiftool_cmd=exiftool_cmd,
-        sample_every=sample_every,
-        max_points=max_points,
-        runner=runner,
-    )
-    return dict(
-        results.get(str(path), {"points": [], "altitudes": [], "altitude_samples": []})
-    )
-
-
-def extract_local_embedded_gps_points(
-    media_path: str | Path,
-    *,
-    exiftool_cmd: str | None = None,
-    sample_every: int = 10,
-    max_points: int = 500,
-    runner: Callable[..., subprocess.CompletedProcess[str]] | None = None,
-) -> list[tuple[float, float]]:
-    """Extract embedded GPS points from one local media file with ``exiftool``."""
-
-    path = Path(media_path)
-    if runner is None:
-        try:
-            from ihv_sorter.gps_exiftool import exiftool_points
-        except ModuleNotFoundError:
-            pass
-        else:
-            return exiftool_points(
-                exiftool_cmd or os.environ.get("MAP_EXIFTOOL_CMD", "exiftool"),
-                path,
-                sample_every=sample_every,
-                max_points=max_points,
-            )
-
-    command = [
-        exiftool_cmd or os.environ.get("MAP_EXIFTOOL_CMD", "exiftool"),
-        "-n",
-        "-GPSLatitude",
-        "-GPSLongitude",
-        "-p",
-        "$GPSLatitude,$GPSLongitude",
-    ]
-    if path.suffix.lower() in VIDEO_EXTENSIONS:
-        command.insert(1, "-ee")
-    command.append(str(path))
-    try:
-        completed = (runner or subprocess.run)(
-            command,
-            check=False,
-            capture_output=True,
-            text=True,
-        )
-    except OSError:
-        return []
-    if completed.returncode not in (0, 1):
-        return []
-    return parse_exiftool_gps_output(
-        completed.stdout,
-        sample_every=sample_every,
-        max_points=max_points,
-    )
-
-
-def extract_local_embedded_gps_points_batch(
-    media_paths: Sequence[str | Path],
-    *,
-    exiftool_cmd: str | None = None,
-    sample_every: int = 10,
-    max_points: int = 500,
-    runner: Callable[..., subprocess.CompletedProcess[str]] | None = None,
-) -> dict[str, list[tuple[float, float]]]:
-    """Extract embedded GPS points for many local files with one ExifTool process."""
-
-    metadata = extract_local_embedded_gps_metadata_batch(
-        media_paths,
-        exiftool_cmd=exiftool_cmd,
-        sample_every=sample_every,
-        max_points=max_points,
-        runner=runner,
-    )
-    return {
-        source: list(payload.get("points") or [])
-        for source, payload in metadata.items()
-    }
-
-
-def extract_local_embedded_gps_metadata_batch(
-    media_paths: Sequence[str | Path],
-    *,
-    exiftool_cmd: str | None = None,
-    sample_every: int = 10,
-    max_points: int = 500,
-    runner: Callable[..., subprocess.CompletedProcess[str]] | None = None,
-) -> dict[str, dict[str, Any]]:
-    """Extract embedded GPS points and altitude samples with one ExifTool process."""
-
-    paths = [Path(path) for path in media_paths]
-    results: dict[str, dict[str, Any]] = {
-        str(path): {"points": [], "altitudes": [], "altitude_samples": []}
-        for path in paths
-    }
-    if not paths:
-        return results
-    command = [
-        exiftool_cmd or os.environ.get("MAP_EXIFTOOL_CMD", "exiftool"),
-        "-csv",
-        "-n",
-        "-GPSLatitude",
-        "-GPSLongitude",
-        "-GPSAltitude",
-        "-AbsoluteAltitude",
-        "-RelativeAltitude",
-    ]
-    if any(path.suffix.lower() in VIDEO_EXTENSIONS for path in paths):
-        command.insert(1, "-ee")
-    command.extend(str(path) for path in paths)
-    try:
-        completed = (runner or subprocess.run)(
-            command,
-            check=False,
-            capture_output=True,
-            text=True,
-        )
-    except OSError:
-        return results
-    if completed.returncode not in (0, 1):
-        return results
-    update_exiftool_gps_metadata_results(
-        completed.stdout,
-        results,
-        sample_every=sample_every,
-        max_points=max_points,
-    )
-    _extract_expanded_video_gps_metadata(
-        paths,
-        results,
-        exiftool_cmd=exiftool_cmd,
-        sample_every=sample_every,
-        max_points=max_points,
-        runner=runner,
-    )
-    return results
-
-def _extract_expanded_video_gps_metadata(
-    paths: Sequence[Path],
-    results: dict[str, dict[str, Any]],
-    *,
-    exiftool_cmd: str | None,
-    sample_every: int,
-    max_points: int,
-    runner: Callable[..., subprocess.CompletedProcess[str]] | None,
-) -> None:
-    """Parse expanded ExifTool video telemetry when standard CSV fields are empty."""
-
-    command_base = [
-        exiftool_cmd or os.environ.get("MAP_EXIFTOOL_CMD", "exiftool"),
-        "-ee",
-    ]
-    for path in paths:
-        if path.suffix.lower() not in EXPANDED_VIDEO_GPS_EXTENSIONS:
-            continue
-        payload = results.get(str(path))
-        if payload is None:
-            continue
-        command = [*command_base, str(path)]
-        try:
-            completed = (runner or subprocess.run)(
-                command,
-                check=False,
-                capture_output=True,
-                text=True,
-            )
-        except OSError:
-            continue
-        if completed.returncode not in (0, 1):
-            continue
-        points = parse_insta360_embedded_gps_text(
-            completed.stdout,
-            sample_every=sample_every,
-            max_points=max_points,
-        )
-        if len(points) > len(payload.get("points") or []):
-            payload["points"] = points
 
 def _coerce_gps_points(points: Any) -> list[tuple[float, float]]:
     """Return valid ``(lon, lat)`` pairs from a legacy payload."""
