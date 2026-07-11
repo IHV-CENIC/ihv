@@ -1,4 +1,4 @@
-"""Runtime dispatcher for guarded S3 review actions."""
+"""Dispatch guarded S3 copy and source-delete actions across available runtimes."""
 
 from __future__ import annotations
 
@@ -8,7 +8,6 @@ from typing import Mapping
 from map.ingestion.review_action_cli_s3 import (
     CommandRunner as _CommandRunner,
     execute_copy_operation_cli_s3,
-    execute_rollback_operation_cli_s3,
     execute_source_delete_cli_s3,
 )
 from map.ingestion.review_action_python_s3 import (
@@ -87,17 +86,6 @@ def execute_source_delete_operation(
     )
 
 
-def execute_rollback_operation(
-    operation: Mapping[str, object],
-    endpoint_url: str | None,
-    aws_cli: str | None,
-    runner: _CommandRunner | None,
-) -> None:
-    """Execute one guarded rollback destination-delete operation."""
-
-    execute_rollback_operation_cli_s3(operation, endpoint_url, aws_cli, runner)
-
-
 def _prefer_python_s3_runtime() -> bool:
     """Return whether copy execution should use the Python S3 client instead of AWS CLI."""
 
@@ -107,5 +95,4 @@ def _prefer_python_s3_runtime() -> bool:
 __all__ = [
     "execute_copy_operation",
     "execute_source_delete_operation",
-    "execute_rollback_operation",
 ]

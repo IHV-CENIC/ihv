@@ -2,9 +2,6 @@
 
 from __future__ import annotations
 
-from .direct_script_bootstrap import bootstrap_sorter_paths
+from . import direct_script_bootstrap
 
-bootstrap_sorter_paths()
-
-
-__all__ = ["bootstrap_sorter_paths"]
+direct_script_bootstrap.bootstrap_sorter_paths()

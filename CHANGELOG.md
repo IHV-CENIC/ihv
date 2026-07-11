@@ -11,6 +11,24 @@
 - Recorded retirement gates for the remaining active compatibility paths: legacy review-sheet
   keys, dated report discovery, old copy-report source matching, and the CVAT/SAM3 shim.
 
+- Removed stale Dagster asset options and production-schema aliases; production assets now import
+  the canonical operator-review schema directly.
+
+- Removed individual standalone Dagster asset pass-through exports; the aggregate asset-set module
+  now owns only ordered wiring while callers use each asset’s defining module.
+
+- Removed the review-action rollback execution pass-through; report generation now calls the
+  defining AWS CLI rollback owner directly while copy/source dispatch remains centralized.
+
+- Removed the `ihv_sorter` package bootstrap re-export; package initialization now invokes the
+  direct-script bootstrap owner without publishing another import surface.
+
+- Removed the review-action copy-group callback shim; sequential and threaded copy execution now
+  map the canonical group executor directly.
+
+- Removed the sorter KML parser re-export; the enrichment regression now imports the parser from
+  its defining `map.ingestion.spatial_kml` module.
+
 - Removed the unused `ihv_sorter.ensure_repo_import_paths` compatibility alias; package import
   bootstrapping now calls `direct_script_bootstrap.bootstrap_sorter_paths` directly.
 

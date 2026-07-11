@@ -8,6 +8,7 @@ deleting sources after destinations are ready.
 from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor
+from functools import partial
 import os
 from typing import Any, Mapping
 
@@ -113,20 +114,18 @@ def _execute_copy_move_groups(
     """Execute selected copy operations grouped by source key before source deletion."""
 
     groups = copy_move_groups(selected, all_operations)
-
-    def build_group_results(group: dict[str, Any]) -> list[dict[str, Any]]:
-        return _execute_copy_move_group(
-            group,
-            endpoint_url=endpoint_url,
-            aws_cli=aws_cli,
-            runner=runner,
-        )
+    execute_group = partial(
+        _execute_copy_move_group,
+        endpoint_url=endpoint_url,
+        aws_cli=aws_cli,
+        runner=runner,
+    )
 
     if max(1, worker_count) == 1 or len(groups) <= 1:
-        grouped_results = [build_group_results(group) for group in groups]
+        grouped_results = [execute_group(group) for group in groups]
     else:
         with ThreadPoolExecutor(max_workers=max(1, worker_count)) as executor:
-            grouped_results = list(executor.map(build_group_results, groups))
+            grouped_results = list(executor.map(execute_group, groups))
     rows = [row for group_rows in grouped_results for row in group_rows]
     rows.sort(key=lambda item: int(item.pop("_operation_index")))
     return rows

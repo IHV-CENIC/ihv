@@ -92,15 +92,6 @@ def sorted_metadata_options(config: Mapping[str, Any]) -> MetadataReportOptions:
     )
 
 
-_sorted_metadata_options = sorted_metadata_options
-
-
-def _unsorted_intake_options(config: Mapping[str, Any]) -> UnsortedIntakeOptions:
-    """Build unsorted intake report options from Dagster asset config."""
-
-    return unsorted_intake_options(config)
-
-
 def unsorted_intake_options(config: Mapping[str, Any]) -> UnsortedIntakeOptions:
     """Build unsorted intake report options from Dagster asset config."""
 

@@ -7,10 +7,6 @@ from typing import Any
 
 from dagster import Bool, Int, String  # type: ignore[import-not-found]
 
-from map.ingestion.dagster_operator_schemas import (
-    UNSORTED_REVIEW_INTAKE_CONFIG_SCHEMA,
-    UNSORTED_REVIEW_INTAKE_DEFAULTS,
-)
 from map.ingestion.dagster_production_config import MAP_PRODUCTION_INGESTION_DEFAULTS
 from map.ingestion.dagster_production_stage_fields import (
     ASSET_ORGANIZATION_CONFIG_FIELDS,
@@ -21,8 +17,6 @@ from map.ingestion.dagster_production_stage_fields import (
     STORAGE_LOCATIONS_CONFIG_FIELDS,
 )
 from map.ingestion.dagster_schema import config_schema_from_defaults
-
-UNSORTED_INTAKE_CONFIG_SCHEMA = UNSORTED_REVIEW_INTAKE_CONFIG_SCHEMA
 
 PRODUCTION_FIELD_TYPES = {
     "asset_organization_output_path": String,
@@ -75,6 +69,4 @@ __all__ = [
     "SPATIAL_CLASSIFICATION_CONFIG_SCHEMA",
     "STAC_REGISTRATION_CONFIG_SCHEMA",
     "STORAGE_LOCATIONS_CONFIG_SCHEMA",
-    "UNSORTED_INTAKE_CONFIG_SCHEMA",
-    "UNSORTED_REVIEW_INTAKE_DEFAULTS",
 ]

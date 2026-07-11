@@ -14,7 +14,7 @@ from GIS.scripts.enrich_sensor_sheet import (
     extract_thingsboard_coordinates,
 )
 from GIS.scripts.enrich_sensor_sheet_blocks import infer_block_from_coords
-from scripts.ihv_sorter.kml_blocks import parse_kml_polygons
+from map.ingestion.spatial_kml import parse_kml_polygons
 
 
 CURRENT_SENSOR_CSV_HEADERS = [

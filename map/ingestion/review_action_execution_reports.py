@@ -8,9 +8,9 @@ from typing import Any, Mapping
 
 from map.ingestion.review_action_requests import ReviewActionWorkflowRequest
 from map.ingestion.review_action_copy_move import copy_move_report
-from map.ingestion.review_action_cli_s3 import CommandRunner
-from map.ingestion.review_action_s3_execution import (
-    execute_rollback_operation,
+from map.ingestion.review_action_cli_s3 import (
+    CommandRunner,
+    execute_rollback_operation_cli_s3,
 )
 from map.ingestion.s3_operation_reports import (
     S3OperationReportSpec,
@@ -155,7 +155,7 @@ def _rollback_result(
     if not execute:
         return result
     try:
-        execute_rollback_operation(operation, endpoint_url, aws_cli, runner)
+        execute_rollback_operation_cli_s3(operation, endpoint_url, aws_cli, runner)
     except Exception as exc:  # pragma: no cover - exercised through tests with fake runners.
         return {**result, "status": "failed", "error": str(exc)}
     return {**result, "status": "deleted"}

@@ -43,7 +43,9 @@ from map.ingestion.dagster_production_stage_schemas import (
     SPATIAL_CLASSIFICATION_CONFIG_SCHEMA,
     STAC_REGISTRATION_CONFIG_SCHEMA,
     STORAGE_LOCATIONS_CONFIG_SCHEMA,
-    UNSORTED_INTAKE_CONFIG_SCHEMA,
+)
+from map.ingestion.dagster_operator_schemas import (
+    UNSORTED_REVIEW_INTAKE_CONFIG_SCHEMA,
     UNSORTED_REVIEW_INTAKE_DEFAULTS,
 )
 
@@ -71,7 +73,7 @@ def map_ingestion_00_start_here() -> Any:
     group_name="production_pipeline",
     description="STAGE 1/8: use the unsorted intake report as production input.",
     deps=[map_ingestion_00_start_here],
-    config_schema=UNSORTED_INTAKE_CONFIG_SCHEMA,
+    config_schema=UNSORTED_REVIEW_INTAKE_CONFIG_SCHEMA,
 )
 def map_ingestion_01_unsorted_intake(context) -> Any:
     """Scan unsorted uploads as the first production pipeline stage."""

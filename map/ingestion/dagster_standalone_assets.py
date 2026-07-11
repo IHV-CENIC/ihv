@@ -1,22 +1,18 @@
-"""Standalone Dagster asset declarations for map ingestion operators."""
+"""Assemble standalone Dagster assets in their canonical job-wiring order.
+
+Individual asset declarations remain owned by their focused modules; this module exposes only
+the aggregate asset set consumed by Dagster definitions and job construction.
+"""
 
 from __future__ import annotations
 
 from dataclasses import dataclass
 from typing import Any
 
-from map.ingestion.dagster_operator_review_assets import (
-    operator_review_table,
-    operator_review_unsorted_intake,
-)
-from map.ingestion.dagster_standalone_smoke_assets import standalone_cluster_smoke_summary
-from map.ingestion.dagster_standalone_sorted_assets import (
-    standalone_sorted_media_metadata_report,
-    standalone_sorted_media_registration,
-)
-from map.ingestion.dagster_standalone_validation_assets import (
-    standalone_validation_reports_summary,
-)
+from map.ingestion import dagster_operator_review_assets
+from map.ingestion import dagster_standalone_smoke_assets
+from map.ingestion import dagster_standalone_sorted_assets
+from map.ingestion import dagster_standalone_validation_assets
 
 
 @dataclass(frozen=True)
@@ -78,12 +74,14 @@ class StandaloneDagsterAssetSet:
 
 
 STANDALONE_DAGSTER_ASSET_SET = StandaloneDagsterAssetSet(
-    sorted_registration=standalone_sorted_media_registration,
-    sorted_metadata_report=standalone_sorted_media_metadata_report,
-    operator_review_intake=operator_review_unsorted_intake,
-    operator_review_table=operator_review_table,
-    validation_reports_summary=standalone_validation_reports_summary,
-    cluster_smoke_summary=standalone_cluster_smoke_summary,
+    sorted_registration=dagster_standalone_sorted_assets.standalone_sorted_media_registration,
+    sorted_metadata_report=dagster_standalone_sorted_assets.standalone_sorted_media_metadata_report,
+    operator_review_intake=dagster_operator_review_assets.operator_review_unsorted_intake,
+    operator_review_table=dagster_operator_review_assets.operator_review_table,
+    validation_reports_summary=(
+        dagster_standalone_validation_assets.standalone_validation_reports_summary
+    ),
+    cluster_smoke_summary=dagster_standalone_smoke_assets.standalone_cluster_smoke_summary,
 )
 STANDALONE_DAGSTER_ASSETS = STANDALONE_DAGSTER_ASSET_SET.as_tuple()
 
@@ -91,10 +89,4 @@ __all__ = [
     "STANDALONE_DAGSTER_ASSET_SET",
     "STANDALONE_DAGSTER_ASSETS",
     "StandaloneDagsterAssetSet",
-    "operator_review_table",
-    "operator_review_unsorted_intake",
-    "standalone_cluster_smoke_summary",
-    "standalone_sorted_media_metadata_report",
-    "standalone_sorted_media_registration",
-    "standalone_validation_reports_summary",
 ]

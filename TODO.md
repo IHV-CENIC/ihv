@@ -33,6 +33,19 @@
 - [x] Audit remaining facade and shim surfaces and record verified retirement gates for active
       compatibility boundaries.
 
+- [x] Remove stale Dagster asset/schema compatibility aliases and point production assets at
+      canonical owners.
+
+- [x] Remove Dagster standalone asset pass-through exports and retain aggregate wiring ownership.
+
+- [x] Remove the review-action rollback pass-through and call the CLI owner directly.
+
+- [x] Remove the ihv_sorter package bootstrap re-export and retain the direct owner.
+
+- [x] Remove the review-action copy-group callback shim and map the canonical executor directly.
+
+- [x] Remove the sorter KML parser re-export and import the canonical map owner directly.
+
 - [ ] Retire legacy review-table decision keys after persisted decision CSVs are migrated to
       `review_row_id`-only rows and the migration is verified against the report PVC.
   - July 11, 2026: live decision CSV has 218 rows, including one legacy `Ignore` row without

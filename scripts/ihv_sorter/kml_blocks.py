@@ -16,8 +16,6 @@ from collections import Counter
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 
-from map.ingestion.spatial_kml import parse_kml_polygons
-
 UNKNOWN_BLOCK = "UNKNOWN"
 
 
@@ -238,7 +236,6 @@ __all__ = [
     "count_point_block_hits",
     "ordered_block_count_payload",
     "ordered_block_hits",
-    "parse_kml_polygons",
     "point_in_polygon",
     "polygon_bounds",
     "ranked_block_counts",
