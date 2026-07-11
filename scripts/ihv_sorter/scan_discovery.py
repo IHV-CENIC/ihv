@@ -1,7 +1,8 @@
 """Media-discovery entrypoints for the unsorted-media sorter.
 
 The helpers in this module scan local or S3-backed media roots and group files into the set
-structures consumed by the sorter.
+structures consumed by the sorter. Low-level file collection lives in
+:mod:`ihv_sorter.scan_discovery_media`.
 """
 
 from __future__ import annotations
@@ -11,7 +12,7 @@ from pathlib import Path
 from .models import MediaSet, S3Context
 from .scan_discovery_media import (
     build_drone_sets_from_groups,
-    collect_media_files_via_find,
+    collect_media_files_via_find as _collect_media_files_via_find,
     folder_media_files,
     media_paths_from_s3_keys,
     source_media_groups,
@@ -192,7 +193,7 @@ def discover_sets(
             continue
 
         if src_lower == "i360":
-            media_files = collect_media_files_via_find(source_dir, recursive=True)
+            media_files = _collect_media_files_via_find(source_dir, recursive=True)
             if _extend_sets(
                 sets,
                 build_i360_video_sets(
@@ -211,7 +212,7 @@ def discover_sets(
                     src_lower,
                     source_media_groups(
                         source_dir,
-                        collect_media_files_via_find(source_dir, recursive=True),
+                        _collect_media_files_via_find(source_dir, recursive=True),
                         recursive_child_folders=True,
                     ),
                 ),
@@ -227,7 +228,7 @@ def discover_sets(
                     src_lower,
                     source_media_groups(
                         source_dir,
-                        collect_media_files_via_find(source_dir, recursive=True),
+                        _collect_media_files_via_find(source_dir, recursive=True),
                         recursive_child_folders=False,
                     ),
                 ),
@@ -237,7 +238,7 @@ def discover_sets(
             continue
 
         folders = folder_media_files(
-            collect_media_files_via_find(source_dir, recursive=True)
+            _collect_media_files_via_find(source_dir, recursive=True)
         )
         if _extend_sets(
             sets,
@@ -250,7 +251,6 @@ def discover_sets(
 
 
 __all__ = [
-    "collect_media_files_via_find",
     "discover_sets",
     "discover_sets_from_s3",
 ]

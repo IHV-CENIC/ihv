@@ -29,6 +29,15 @@
 - Removed the sorter KML parser re-export; the enrichment regression now imports the parser from
   its defining `map.ingestion.spatial_kml` module.
 
+- Removed sorter date-metadata re-exports; inventory preparation and metadata tests now import
+  cache and candidate helpers from `set_date_metadata_resolution`, their defining module.
+
+- Removed the sorter discovery file-collection re-export; local media scanning now stays owned by
+  `scan_discovery_media` while `scan_discovery` exposes only set-discovery entrypoints.
+
+- Removed review-artifact column constant re-exports; review-table and mismatch report builders
+  now expose only their artifact operations while column definitions remain with their owners.
+
 - Removed the unused `ihv_sorter.ensure_repo_import_paths` compatibility alias; package import
   bootstrapping now calls `direct_script_bootstrap.bootstrap_sorter_paths` directly.
 

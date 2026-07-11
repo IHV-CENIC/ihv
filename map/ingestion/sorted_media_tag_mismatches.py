@@ -1,4 +1,7 @@
-"""Derivative mismatch artifacts for sorted-media metadata reports."""
+"""Derivative mismatch artifacts for sorted-media metadata reports.
+
+CSV column definitions are owned by :mod:`map.ingestion.sorted_media_tag_mismatch_rows`.
+"""
 
 from __future__ import annotations
 
@@ -7,7 +10,7 @@ from pathlib import Path
 from typing import Any, Mapping
 
 from map.ingestion.sorted_media_tag_mismatch_rows import (
-    TAG_MISMATCH_COLUMNS,
+    TAG_MISMATCH_COLUMNS as _TAG_MISMATCH_COLUMNS,
     format_percent,
     mapping_value,
     sorted_tag_mismatch_rows,
@@ -56,7 +59,7 @@ def write_sorted_media_tag_mismatch_reports(
 def _write_tag_mismatch_csv(path: Path, rows: list[dict[str, Any]]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", encoding="utf-8", newline="") as handle:
-        writer = csv.DictWriter(handle, fieldnames=TAG_MISMATCH_COLUMNS)
+        writer = csv.DictWriter(handle, fieldnames=_TAG_MISMATCH_COLUMNS)
         writer.writeheader()
         writer.writerows(rows)
 
@@ -141,7 +144,6 @@ def _markdown_row_cell(row: Mapping[str, Any], column: str) -> str:
 
 
 __all__ = [
-    "TAG_MISMATCH_COLUMNS",
     "build_sorted_media_tag_mismatch_report",
     "write_sorted_media_tag_mismatch_reports",
 ]

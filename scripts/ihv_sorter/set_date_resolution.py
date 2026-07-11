@@ -1,7 +1,8 @@
 """Set-date resolution helpers for the unsorted-media sorter.
 
 These helpers combine filename-derived dates, S3 LastModified timestamps, and embedded
-metadata to resolve the final set date that gets recorded in the sorter outputs.
+metadata to resolve the final set date that gets recorded in the sorter outputs. Cache-backed
+metadata candidate helpers live in :mod:`ihv_sorter.set_date_metadata_resolution`.
 """
 
 from __future__ import annotations
@@ -14,9 +15,8 @@ from typing import Any, Callable
 from ihv_sorter.set_date_candidate_collection import collect_set_date_candidates
 from ihv_sorter.set_date_candidates import SetDateCandidate, parse_date_text
 from ihv_sorter.set_date_metadata_resolution import (
-    load_media_metadata_cache,
-    record_created_date_resolution,
-    resolve_metadata_date_candidate,
+    record_created_date_resolution as _record_created_date_resolution,
+    resolve_metadata_date_candidate as _resolve_metadata_date_candidate,
 )
 
 
@@ -171,7 +171,7 @@ def build_set_date_info(
         default=None,
         key=lambda item: (item.date, item.media_file.as_posix()),
     )
-    metadata_candidate, metadata_from_cache = resolve_metadata_date_candidate(
+    metadata_candidate, metadata_from_cache = _resolve_metadata_date_candidate(
         media_set.media_files,
         unsorted_root=unsorted_root,
         inventory=inventory,
@@ -197,7 +197,7 @@ def build_set_date_info(
         filename_candidate=filename_candidate,
         metadata_candidate=metadata_candidate,
     )
-    record_created_date_resolution(
+    _record_created_date_resolution(
         media_details,
         created_file=created_file,
         created_date=created_date,
@@ -244,8 +244,5 @@ __all__ = [
     "SetDateInfo",
     "build_set_date_discrepancy_note",
     "build_set_date_info",
-    "load_media_metadata_cache",
-    "record_created_date_resolution",
     "resolve_created_date_candidate",
-    "resolve_metadata_date_candidate",
 ]

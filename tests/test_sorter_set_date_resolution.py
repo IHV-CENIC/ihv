@@ -15,7 +15,7 @@ from ihv_sorter.set_date_candidates import (
     SetDateCandidate,
     infer_filename_date_for_path,
 )
-from ihv_sorter.set_date_resolution import (
+from ihv_sorter.set_date_metadata_resolution import (
     load_media_metadata_cache,
     record_created_date_resolution,
     resolve_metadata_date_candidate,

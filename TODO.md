@@ -46,6 +46,12 @@
 
 - [x] Remove the sorter KML parser re-export and import the canonical map owner directly.
 
+- [x] Remove sorter date-metadata re-exports and import the metadata owner directly.
+
+- [x] Remove the sorter discovery file-collection re-export and use its direct owner.
+
+- [x] Remove review-artifact column constant re-exports and retain defining owners.
+
 - [ ] Retire legacy review-table decision keys after persisted decision CSVs are migrated to
       `review_row_id`-only rows and the migration is verified against the report PVC.
   - July 11, 2026: live decision CSV has 218 rows, including one legacy `Ignore` row without

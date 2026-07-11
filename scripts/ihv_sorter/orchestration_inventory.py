@@ -16,7 +16,7 @@ from ihv_sorter.scan_inventory_reports import (
     build_inventory_tree,
     diff_inventory,
 )
-from ihv_sorter.set_date_resolution import load_media_metadata_cache
+from ihv_sorter.set_date_metadata_resolution import load_media_metadata_cache
 
 
 def prepare_sorter_inventory(

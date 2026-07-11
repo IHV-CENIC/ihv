@@ -1,10 +1,10 @@
 """Build operator-facing review-table artifacts for unsorted intake reports.
 
 The helpers in this module convert the full unsorted intake report into
-compact Markdown, CSV, editable decision CSV, and JSON artifacts.  Dagster
-surfaces the Markdown preview in materialization metadata while operators use
-the CSV files to review unresolved block assignments and preserve decisions
-across regenerated reports.
+compact Markdown, CSV, editable decision CSV, and JSON artifacts. Decision-column definitions
+live in :mod:`map.ingestion.review_table_decision_sheet`. Dagster surfaces the Markdown preview
+in materialization metadata while operators use the CSV files to review unresolved block
+assignments and preserve decisions across regenerated reports.
 """
 
 from __future__ import annotations
@@ -16,8 +16,7 @@ from typing import Any, Mapping, Sequence
 
 from map.ingestion.report_sets import report_source
 from map.ingestion.review_table_decision_sheet import (
-    REVIEW_DECISION_COLUMNS,
-    REVIEW_SHEET_COLUMNS,
+    REVIEW_SHEET_COLUMNS as _REVIEW_SHEET_COLUMNS,
     load_existing_review_decisions,
     review_sheet_rows,
     without_ignored_review_rows,
@@ -102,7 +101,7 @@ def write_unsorted_review_table_artifacts(
     _write_csv(
         review_csv_path,
         review_sheet_rows(table["rows"], existing_decisions),
-        REVIEW_SHEET_COLUMNS,
+        _REVIEW_SHEET_COLUMNS,
     )
     write_json(json_path, table, create_parents=True, sort_keys=True)
     return {
@@ -138,8 +137,6 @@ def _write_csv(
 
 
 __all__ = [
-    "REVIEW_DECISION_COLUMNS",
-    "REVIEW_SHEET_COLUMNS",
     "build_unsorted_review_table",
     "write_unsorted_review_table_artifacts",
 ]
