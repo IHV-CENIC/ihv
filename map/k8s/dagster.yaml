@@ -89,7 +89,7 @@ data:
           - MAP_REVIEW_ACTION_S3_RUNTIME=boto3
           - MAP_SORTED_MEDIA_STEP_AVOID_NODES=k8s-a100-01.suncorridor.org,pas.loui.net.internet2.edu,msu-nrp.aglt2.org,nautilus-it-gpu05.fullerton.edu,nautilus-it-gpu06.fullerton.edu,hpc-nrp-g1.nmsu.edu
           - MAP_SORTED_MEDIA_STEP_BACKOFF_LIMIT=2
-          - MAP_SORTED_MEDIA_STEP_POD_ACTIVE_DEADLINE_SECONDS=3600
+          - MAP_SORTED_MEDIA_STEP_POD_ACTIVE_DEADLINE_SECONDS=14400
           - MAP_SORTED_MEDIA_SET_POD_CONCURRENCY=12
           - POSTGRES_HOST=map-postgis
           - PYTHONPATH=/workspace:/workspace/scripts
@@ -370,7 +370,7 @@ spec:
             - name: MAP_SORTED_MEDIA_STEP_BACKOFF_LIMIT
               value: "2"
             - name: MAP_SORTED_MEDIA_STEP_POD_ACTIVE_DEADLINE_SECONDS
-              value: "3600"
+              value: "14400"
             - name: MAP_SORTED_MEDIA_SET_POD_CONCURRENCY
               value: "12"
             - name: PYTHONPATH
@@ -560,7 +560,7 @@ spec:
             - name: MAP_SORTED_MEDIA_STEP_BACKOFF_LIMIT
               value: "2"
             - name: MAP_SORTED_MEDIA_STEP_POD_ACTIVE_DEADLINE_SECONDS
-              value: "3600"
+              value: "14400"
             - name: MAP_SORTED_MEDIA_SET_POD_CONCURRENCY
               value: "12"
             - name: PYTHONPATH

@@ -79,6 +79,11 @@ def source_from_path(relative_set_path: str) -> str:
     first = parts[0].lower()
     if first in {"i360", "m3m", "mini"}:
         return first
+    for index, part in enumerate(parts[:-1]):
+        if DATE_FOLDER_RE.match(part):
+            source = parts[index + 1].lower()
+            if source in {"i360", "m3m", "mini"}:
+                return source
     return "unknown"
 
 

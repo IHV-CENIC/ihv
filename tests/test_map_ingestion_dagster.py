@@ -334,7 +334,7 @@ def test_dagster_runtime_image_includes_ps_and_sorted_set_pod_cap() -> None:
         in launcher_config["env_vars"]
     )
     assert (
-        "MAP_SORTED_MEDIA_STEP_POD_ACTIVE_DEADLINE_SECONDS=3600" in launcher_config["env_vars"]
+        "MAP_SORTED_MEDIA_STEP_POD_ACTIVE_DEADLINE_SECONDS=14400" in launcher_config["env_vars"]
     )
 
 

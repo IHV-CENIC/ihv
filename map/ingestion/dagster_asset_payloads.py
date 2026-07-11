@@ -67,6 +67,7 @@ def sorted_metadata_options(config: Mapping[str, Any]) -> MetadataReportOptions:
     return MetadataReportOptions(
         uri=str(config["s3_uri"]),
         endpoint_url=_endpoint_url(config),
+        sample_limit=config.get("sample_limit", 25),
         max_sidecar_bytes=config.get("max_sidecar_bytes", 64_000),
         parse_sidecar_content=config.get("parse_sidecar_content", True),
         block_kml_dir=config.get("block_kml_dir") or None,

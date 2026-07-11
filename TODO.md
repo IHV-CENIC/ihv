@@ -32,3 +32,5 @@
 
 - [x] Publish the Dagster sorted-media mismatch apply report to the S3 report root so the
       backup machine can pull it directly before its local upload.
+- [x] Update the sorted-media Dagster report pipeline to use current unsorted intake logic and
+      regenerate the live report.

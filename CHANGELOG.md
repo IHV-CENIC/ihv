@@ -2,6 +2,12 @@
 
 ## 2026-07-10
 
+- Updated the sorted-media Dagster report to use the current unsorted intake set assembly while
+  retaining sorted-path discrepancy validation.
+
+- Raised the live sorted-media extraction pod deadline to 14400 seconds so the current
+  unsorted-intake embedded-GPS path can finish the largest media sets.
+
 - Published the completed sorted-media mismatch apply report from Dagster to the configured S3
   report root so backup-machine reconciliation can fetch it directly without FUSE mounts.
 

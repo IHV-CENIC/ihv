@@ -692,8 +692,9 @@ The Dagster UI intentionally exposes a small operator surface:
 - `map_ingestion_production_pipeline_job`: run the ordered production asset sequence from
   unsorted intake through publish decision and final summary.
 - `standalone_sorted_media_metadata_report_job`: refresh only the sorted file-level metadata
-  report by discovering sorted sets, extracting each set in its own Kubernetes step pod, and
-  merging the partial reports into the standard report path. Set
+  report by discovering sorted sets, extracting each set through the current unsorted intake
+  set logic in its own Kubernetes step pod, and merging the partial reports into the standard
+  report path. Sorted path-versus-GPS validation remains layered on top. Set
   `MAP_SORTED_MEDIA_SET_POD_CONCURRENCY` or override `execution.config.max_concurrent` to cap
   simultaneous set pods for one run. Use `MAP_SORTED_MEDIA_STEP_AVOID_NODES` to exclude
   Kubernetes hostnames that repeatedly hang extraction pods, and
@@ -927,7 +928,9 @@ recreate that set's pod before Dagster marks the step failed.
 `MAP_SORTED_MEDIA_STEP_AVOID_NODES` accepts a comma-separated list of Kubernetes node hostnames
 that should be added to a `NotIn` node-affinity rule for sorted extraction steps, and
 `MAP_SORTED_MEDIA_STEP_POD_ACTIVE_DEADLINE_SECONDS` sets a finite pod lifetime so a step stuck
-in startup or CephFS disk sleep can be failed by Kubernetes and retried by the Job controller.
+in startup or CephFS disk sleep can be failed by Kubernetes and retried by the Job controller;
+the live sorted-report launcher uses a 14400-second default to accommodate the largest current
+unsorted-intake metadata sets.
 Unsorted review-table extraction steps use the same step-executor config: when
 `MAP_UNSORTED_MEDIA_STEP_AVOID_NODES` is unset they inherit the sorted exclusion list, when it
 is set they use that comma-separated list, and when it is set to an empty string they clear the

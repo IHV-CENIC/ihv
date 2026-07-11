@@ -20,9 +20,9 @@ There are four related Dagster surfaces:
 2. `map_ingestion_production_pipeline_job` runs the numbered report chain. Stages 1 through 3
    build the intake, spatial assignment, and canonical destination reports. Later stages plan
    derivatives, locate storage, register ready records, and apply catalog publish decisions.
-3. `standalone_sorted_media_metadata_report_job` scans the existing sorted tree, repeats the
-   metadata/GPS matching against the path's block, and emits mismatch and split findings for
-   operator review.
+3. `standalone_sorted_media_metadata_report_job` scans the existing sorted tree, runs the same
+   current intake set assembly used by the unsorted report, repeats the metadata/GPS matching
+   against the path's block, and emits mismatch and split findings for operator review.
 4. `operator_review_actions_job` consumes approved unsorted decisions and can execute guarded
    copy/tagging. `operator_sorted_mismatch_corrections_job` is the corresponding approved
    correction path for already-sorted prefixes.
@@ -295,6 +295,8 @@ report root so the backup-machine pre-upload reconcile can pull the apply report
 The behavior in this document is distributed across these focused owners:
 
 - `dagster_unsorted_intake_parallel.py` — dynamic unsorted review job and report artifacts.
+- `metadata_report.py` — sorted-report adapter that feeds existing sorted paths through the
+  current unsorted intake set builder before path-specific validation.
 - `dagster_production_assets.py` — ordered production stages.
 - `unsorted_intake_paths.py` — grouping, source, date, and placeholder destination fields.
 - `unsorted_intake_metadata.py` and `classifier.py` — file evidence and classification.

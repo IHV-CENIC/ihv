@@ -17,7 +17,7 @@ from map.ingestion.dagster_report_writers import (
 from map.ingestion.s3_scanner import SortedMediaObject
 
 
-SORTED_SET_REPORT_CACHE_SCHEMA_VERSION = 8
+SORTED_SET_REPORT_CACHE_SCHEMA_VERSION = 9
 
 
 class SortedSetReportCacheOptions(Protocol):
@@ -158,9 +158,7 @@ def sorted_set_report_cache_path(
         relative_parent,
         objects,
     )
-    digest = hashlib.sha256(
-        json.dumps(signature, sort_keys=True).encode("utf-8")
-    ).hexdigest()
+    digest = hashlib.sha256(json.dumps(signature, sort_keys=True).encode("utf-8")).hexdigest()
     return join_artifact_uri(config.set_report_cache_root, f"{digest}.json")
 
 

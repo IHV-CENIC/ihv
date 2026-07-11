@@ -33,6 +33,7 @@ SORTED_MEDIA_METADATA_CONFIG_SCHEMA = config_schema_from_defaults(
     {
         "s3_uri": String,
         "endpoint_url": String,
+        "sample_limit": Int,
         "output_path": String,
         "max_sidecar_bytes": Int,
         "parse_sidecar_content": Bool,

@@ -152,6 +152,35 @@ def test_build_sorted_media_metadata_report_links_sidecars() -> None:
     }
 
 
+def test_sorted_report_uses_current_unsorted_i360_lrv_pairing() -> None:
+    """Sorted reports should use the current intake handling for Insta360 LRV proxies."""
+
+    prefix = "IHV_UPLOAD/_sorted_data/BLOCKS/H4/2026-01-07/i360"
+    media_key = f"{prefix}/VID_20260107_120100_00_022.insv"
+    lrv_key = f"{prefix}/LRV_20260107_120100_01_022.lrv"
+
+    def fake_lister(
+        bucket: str,
+        list_prefix: str,
+        endpoint_url: str | None,
+    ) -> list[dict[str, object]]:
+        return [
+            {"Key": media_key, "Size": 30, "ETag": '"etag-media"'},
+            {"Key": lrv_key, "Size": 10, "ETag": '"etag-lrv"'},
+        ]
+
+    report = build_sorted_media_metadata_report(
+        MetadataReportOptions(parse_embedded_gps_content=False),
+        object_lister=fake_lister,
+    )
+
+    files = {item["file_name"]: item for item in report["files"]}
+    assert report["set_validation"]["sets"][0]["extracted_metadata"]["source"] == "i360"
+    assert files["LRV_20260107_120100_01_022.lrv"]["sidecar_role"] == ("insta360_lrv_proxy")
+    assert files["LRV_20260107_120100_01_022.lrv"]["sidecar_for_key"] == media_key
+    assert files["VID_20260107_120100_00_022.insv"]["sidecar_keys"] == [lrv_key]
+
+
 def test_build_sorted_media_metadata_report_records_extractor_outputs(
     tmp_path: Path,
 ) -> None:

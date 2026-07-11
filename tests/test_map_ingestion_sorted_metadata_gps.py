@@ -107,10 +107,7 @@ def test_build_sorted_media_metadata_report_skips_embedded_gps_with_sidecars() -
         "point_count": 0,
         "first_point": None,
         "last_point": None,
-        "reason": (
-            "skipped embedded GPS extraction because sidecar GPS points are authoritative"
-        ),
-        "media_type": "image",
+        "reason": "skipped embedded GPS extraction because sidecar GPS points were parsed",
         "sample_every": 1,
     }
     assert extracted["sidecar_gps_summary"]["point_count"] == 1
@@ -293,8 +290,8 @@ def test_build_sorted_media_metadata_report_batches_default_embedded_loader() ->
     assert extracted["embedded_gps_summary"]["parsed_media_file_count"] == 2
 
 
-def test_build_sorted_media_metadata_report_reuses_m3m_band_embedded_gps() -> None:
-    """M3M multispectral sibling bands should share one embedded GPS extraction."""
+def test_build_sorted_media_metadata_report_uses_current_m3m_band_extraction() -> None:
+    """Current intake logic extracts each M3M band through its batch-capable path."""
 
     sorted_prefix = "IHV_UPLOAD/_sorted_data/BLOCKS"
     keys = [
@@ -336,12 +333,11 @@ def test_build_sorted_media_metadata_report_reuses_m3m_band_embedded_gps() -> No
 
     files = {item["key"]: item for item in report["files"]}
     extracted = report["set_validation"]["sets"][0]["extracted_metadata"]
-    assert seen_embedded_keys == [keys[0]]
+    assert seen_embedded_keys == sorted(keys)
     assert extracted["embedded_gps_summary"]["media_file_count"] == 3
     assert extracted["embedded_gps_summary"]["parsed_media_file_count"] == 3
     assert extracted["embedded_gps_summary"]["point_count"] == 3
     assert files[keys[0]]["embedded_gps_metadata"]["point_count"] == 1
-    assert files[keys[1]]["embedded_gps_metadata"]["reused_from_key"] == keys[0]
-    assert files[keys[2]]["embedded_gps_metadata"]["reuse_reason"] == (
-        "reused embedded GPS extraction from same M3M capture"
+    assert all(
+        "reused_from_key" not in files[key]["embedded_gps_metadata"] for key in keys
     )

@@ -132,6 +132,7 @@ def sorted_media_metadata_defaults() -> dict[str, Any]:
     return {
         "s3_uri": os.environ.get("MAP_SORTED_MEDIA_URI", DEFAULT_SORTED_MEDIA_URI),
         "endpoint_url": os.environ.get("S3_ENDPOINT_URL", ""),
+        "sample_limit": int(os.environ.get("MAP_SORTED_MEDIA_SAMPLE_LIMIT", "25")),
         "output_path": os.environ.get(
             "MAP_SORTED_MEDIA_METADATA_REPORT_OUTPUT_PATH",
             "/var/lib/map-ingestion/reports/sorted-media-metadata-report.json",

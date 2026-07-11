@@ -235,6 +235,10 @@
     destinations.
   - July 10, 2026: the approved sorted-mismatch correction job now publishes its completed
     apply report to the configured Dagster S3 report root for direct backup-machine reconcile.
+  - July 10, 2026: the sorted metadata report now assembles sets through the current unsorted
+    intake logic before applying sorted-path validation.
+  - July 11, 2026: regenerated the live sorted metadata report successfully after extending
+    the sorted extraction pod deadline for the largest current-intake media set.
 - [x] Extract image/video metadata with ExifTool and ffmpeg.
   - June 23, 2026: synchronized this duplicate phase checklist item with the existing extractor
     outputs, embedded GPS extraction, per-image/per-second media sampling configuration, and

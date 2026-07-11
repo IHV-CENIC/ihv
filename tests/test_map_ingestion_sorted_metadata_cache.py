@@ -25,7 +25,7 @@ def test_sorted_cache_paths_support_s3_roots() -> None:
     """Sorted set and embedded GPS caches should support object-storage roots."""
 
     assert SORTED_EMBEDDED_GPS_CACHE_SCHEMA_VERSION == 5
-    assert SORTED_SET_REPORT_CACHE_SCHEMA_VERSION == 8
+    assert SORTED_SET_REPORT_CACHE_SCHEMA_VERSION == 9
 
     object_record = SortedMediaObject(
         bucket="ihv-cenic",
@@ -121,7 +121,7 @@ def test_build_sorted_media_metadata_report_reuses_embedded_gps_cache(
     assert first_file["embedded_gps_metadata"]["cache_status"] == "miss"
     assert second_file["embedded_gps_metadata"]["cache_status"] == "hit"
     assert second_file["embedded_gps_metadata"]["points"] == [[-122.4001, 38.5001]]
-    assert len(list(cache_root.glob("*.json"))) == 1
+    assert len(list(cache_root.rglob("*.json"))) == 1
 
 
 def test_sorted_media_metadata_report_for_set_reuses_set_report_cache(
