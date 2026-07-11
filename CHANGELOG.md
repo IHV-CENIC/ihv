@@ -2,6 +2,42 @@
 
 ## 2026-07-11
 
+- Split the normalized STAC query contract into `map.ingestion.stac_query`, leaving
+  `map.ingestion.stac` responsible for local FeatureCollection assembly and dataset matching
+  while preserving search filters and payloads.
+
+- Split live-catalog SQL parameter and GeoJSON serialization into
+  `map.ingestion.live_catalog_sql_params`, leaving `live_catalog_sql` responsible for
+  connection-backed lookups, boundary/sensor upserts, and audit writes while preserving all
+  catalog payloads.
+
+- Split STAC report-set metadata construction into
+  `map.ingestion.stac_dataset_metadata`, leaving `stac_registrar` responsible for catalog writes,
+  skip reporting, and its two registration entrypoints while preserving dataset payloads.
+
+- Split split-candidate review-table cell serialization into
+  `map.ingestion.review_table_split_cells`, leaving `review_table_split_rows` responsible for
+  split eligibility, row identity, and routing decisions while preserving the review-table
+  output schema.
+
+- Split sorted metadata report record adaptation from S3/report orchestration into
+  `map.ingestion.sorted_metadata_report_records`, preserving the current intake assembly while
+  leaving `map.ingestion.metadata_report` responsible for sorted listing, public entrypoints,
+  cache envelope calls, and report payload assembly.
+
+- Split review-action Python S3 runtime policy into `map.ingestion.review_action_s3_config`, so
+  timeout, retry, connection-pool, and path-style settings have one documented owner while
+  guarded copy/delete execution and its CLI fallback remain unchanged.
+
+- Split sorted-media mismatch value normalization into
+  `map.ingestion.sorted_media_tag_mismatch_values`, leaving row assembly responsible for report
+  traversal and review decisions while JSON, CSV, Markdown, and correction artifacts share one
+  direct value-formatting owner.
+
+- Bundled the mutable sorted-mismatch correction accumulators into `_SortedMismatchPlanState`,
+  reducing split-candidate planning arity while preserving the generated copy, delete, and
+  destination-collision decisions.
+
 - Closed the CVAT/SAM3 native-Nuclio transition gate as non-pending work: the current deployed
   workaround remains the active annotation path, and native Nuclio is deferred until cluster
   support is intentionally added.

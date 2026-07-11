@@ -9,8 +9,8 @@ from typing import Any, Mapping, Sequence
 from map.ingestion.contracts import DatasetRecord, validate_dataset_record
 from map.ingestion.live_catalog_datasets import save_live_dataset
 from map.ingestion.live_catalog_schema import initialize_live_catalog_schema
+from map.ingestion.live_catalog_sql_params import json_adapter
 from map.ingestion.live_catalog_sql import (
-    json_adapter,
     load_related,
     previous_record,
     upsert_boundary,

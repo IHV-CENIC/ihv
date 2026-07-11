@@ -28,6 +28,18 @@ class SortedMismatchCorrectionPlan:
     source_delete_keys: list[str]
 
 
+@dataclass
+class _SortedMismatchPlanState:
+    """Mutable accumulators shared while building one correction plan."""
+
+    source_prefixes: list[dict[str, str]]
+    destination_prefixes: set[str]
+    planned_by_dest_key: dict[str, dict[str, Any]]
+    copy_operations: list[dict[str, Any]]
+    source_delete_keys: set[str]
+    kept_source_keys: set[str]
+
+
 ObjectLister = Callable[[str, SortedMismatchS3Root], list[dict[str, Any]]]
 
 
@@ -38,12 +50,14 @@ def build_sorted_mismatch_correction_plan(
 ) -> SortedMismatchCorrectionPlan:
     """Build a deterministic object-copy/delete plan from approved mismatch rows."""
 
-    source_prefixes: list[dict[str, str]] = []
-    destination_prefixes: set[str] = set()
-    planned_by_dest_key: dict[str, dict[str, Any]] = {}
-    copy_operations: list[dict[str, Any]] = []
-    source_delete_keys: set[str] = set()
-    kept_source_keys: set[str] = set()
+    state = _SortedMismatchPlanState(
+        source_prefixes=[],
+        destination_prefixes=set(),
+        planned_by_dest_key={},
+        copy_operations=[],
+        source_delete_keys=set(),
+        kept_source_keys=set(),
+    )
     for row in rows:
         relative_path = str(row.get("relative_set_path") or "").strip("/")
         path_block = str(row.get("path_block") or "").strip()
@@ -54,12 +68,7 @@ def build_sorted_mismatch_correction_plan(
                 row,
                 root=root,
                 list_objects=list_objects,
-                source_prefixes=source_prefixes,
-                destination_prefixes=destination_prefixes,
-                planned_by_dest_key=planned_by_dest_key,
-                copy_operations=copy_operations,
-                source_delete_keys=source_delete_keys,
-                kept_source_keys=kept_source_keys,
+                state=state,
             )
             continue
         if category != "spatial_discrepancy":
@@ -73,7 +82,7 @@ def build_sorted_mismatch_correction_plan(
         source_prefix = f"{root.prefix}/{relative_path}/"
         destination_prefix = f"{root.prefix}/{destination_path}/"
         source_objects = list_objects(source_prefix, root)
-        source_prefixes.append(
+        state.source_prefixes.append(
             {
                 "source": relative_path,
                 "destination": destination_path,
@@ -84,27 +93,27 @@ def build_sorted_mismatch_correction_plan(
                 "total_size": str(sum(int(item.get("Size") or 0) for item in source_objects)),
             }
         )
-        source_delete_keys.update(str(item.get("Key") or "") for item in source_objects)
+        state.source_delete_keys.update(str(item.get("Key") or "") for item in source_objects)
         if not source_objects:
             continue
-        destination_prefixes.add(destination_prefix)
+        state.destination_prefixes.add(destination_prefix)
         for source in source_objects:
             source_key = str(source.get("Key") or "")
             suffix = source_key.removeprefix(source_prefix)
             destination_key = f"{destination_prefix}{suffix}"
             _add_planned_destination(
-                planned_by_dest_key,
+                state.planned_by_dest_key,
                 source=source,
                 source_key=source_key,
                 destination_key=destination_key,
             )
     return SortedMismatchCorrectionPlan(
-        copy_operations=copy_operations,
-        source_prefixes=source_prefixes,
-        destination_prefixes=sorted(destination_prefixes),
-        kept_source_keys=sorted(key for key in kept_source_keys if key),
-        planned_by_dest_key=planned_by_dest_key,
-        source_delete_keys=sorted(key for key in source_delete_keys if key),
+        copy_operations=state.copy_operations,
+        source_prefixes=state.source_prefixes,
+        destination_prefixes=sorted(state.destination_prefixes),
+        kept_source_keys=sorted(key for key in state.kept_source_keys if key),
+        planned_by_dest_key=state.planned_by_dest_key,
+        source_delete_keys=sorted(key for key in state.source_delete_keys if key),
     )
 
 
@@ -129,12 +138,7 @@ def _add_split_candidate_plan(
     *,
     root: SortedMismatchS3Root,
     list_objects: ObjectLister,
-    source_prefixes: list[dict[str, str]],
-    destination_prefixes: set[str],
-    planned_by_dest_key: dict[str, dict[str, Any]],
-    copy_operations: list[dict[str, Any]],
-    source_delete_keys: set[str],
-    kept_source_keys: set[str],
+    state: _SortedMismatchPlanState,
 ) -> None:
     """Add object-level copy/delete work for one accepted split-candidate row."""
 
@@ -162,7 +166,7 @@ def _add_split_candidate_plan(
             raise ValueError(f"split plan block is missing for {relative_path}")
         destination_path = f"{block_id}/{parts[1]}"
         destination_prefix = f"{root.prefix}/{destination_path}/"
-        destination_prefixes.add(destination_prefix)
+        state.destination_prefixes.add(destination_prefix)
         for source_relative_path in _split_source_paths(block_plan):
             source_key = _source_key_for_relative_path(
                 source_relative_path,
@@ -175,7 +179,7 @@ def _add_split_candidate_plan(
             suffix = source_relative_path.removeprefix(f"{relative_path}/")
             destination_key = f"{destination_prefix}{suffix}"
             item = _add_planned_destination(
-                planned_by_dest_key,
+                state.planned_by_dest_key,
                 source=source,
                 source_key=source_key,
                 destination_key=destination_key,
@@ -185,13 +189,13 @@ def _add_split_candidate_plan(
             if destination_key == source_key:
                 keep_for_source.add(source_key)
             else:
-                copy_operations.append(item)
+                state.copy_operations.append(item)
     if not planned_source_keys:
         raise ValueError(f"split plan has no source objects: {relative_path}")
     planned_delete_keys = planned_source_keys - keep_for_source
-    source_delete_keys.update(planned_delete_keys)
-    kept_source_keys.update(keep_for_source)
-    source_prefixes.append(
+    state.source_delete_keys.update(planned_delete_keys)
+    state.kept_source_keys.update(keep_for_source)
+    state.source_prefixes.append(
         {
             "source": relative_path,
             "destination": ",".join(

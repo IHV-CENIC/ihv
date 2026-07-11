@@ -58,8 +58,14 @@ numbered stage asset so operators can see the sequence before and after a run.
   `map.ingestion.derivative_generator` owns JSON report loading and writing.
 - `map.ingestion.storage_locations` writes a non-destructive manifest of raw source objects,
   sorted-copy destinations, and planned processed-output locations.
-- `map.ingestion.stac_registrar` converts ready report sets into validated dataset records and
-  reuses the catalog writer to create or update local STAC JSON or live pgSTAC items.
+- `map.ingestion.stac_dataset_metadata` converts ready report sets and planned derivative jobs
+  into validated dataset metadata, while `map.ingestion.stac_registrar` owns catalog writes,
+  skip reporting, and local STAC or live pgSTAC registration.
+- `map.ingestion.stac_query` owns the normalized STAC-style query contract and serialization;
+  `map.ingestion.stac` owns local FeatureCollection assembly and dataset-record matching.
+- `map.ingestion.live_catalog_sql_params` owns pure JSON/GeoJSON and SQL-parameter serialization;
+  `map.ingestion.live_catalog_sql` owns connection-backed lookups, boundary/sensor upserts, and
+  audit writes used by the live catalog store.
 - `map.ingestion.publish_service` applies registration-report publish decisions, either
   promoting selected datasets to `published` or recording catalog-only audit events while
   preserving current dataset state.
@@ -69,6 +75,9 @@ numbered stage asset so operators can see the sequence before and after a run.
   and final summary.
 - `map.ingestion.metadata_report.build_sorted_media_metadata_report` scans sorted S3 media and
   records object-level metadata, parsed path fields, and sidecar pairings.
+- `map.ingestion.sorted_metadata_report_records` reuses current unsorted-intake set assembly for
+  sorted reports, then adds sorted-path metadata, sidecar links, and embedded-GPS cache status
+  before sorted-path validation runs.
 - `map/k8s/Dockerfile.dagster` packages the cluster runtime tools used by extractor-capable
   Dagster jobs.
 
@@ -129,11 +138,17 @@ numbered stage asset so operators can see the sequence before and after a run.
 - [map/ingestion/extractor_outputs.py](ingestion/extractor_outputs.py)
 - [map/ingestion/unsorted_intake_metadata.py](ingestion/unsorted_intake_metadata.py)
 - [map/ingestion/metadata_report.py](ingestion/metadata_report.py)
+- [map/ingestion/sorted_metadata_report_records.py](ingestion/sorted_metadata_report_records.py)
 - [map/ingestion/asset_organizer.py](ingestion/asset_organizer.py)
 - [map/ingestion/derivative_planning.py](ingestion/derivative_planning.py)
 - [map/ingestion/derivative_generator.py](ingestion/derivative_generator.py)
 - [map/ingestion/storage_locations.py](ingestion/storage_locations.py)
+- [map/ingestion/stac_dataset_metadata.py](ingestion/stac_dataset_metadata.py)
+- [map/ingestion/stac_query.py](ingestion/stac_query.py)
+- [map/ingestion/stac.py](ingestion/stac.py)
 - [map/ingestion/stac_registrar.py](ingestion/stac_registrar.py)
+- [map/ingestion/live_catalog_sql_params.py](ingestion/live_catalog_sql_params.py)
+- [map/ingestion/live_catalog_sql.py](ingestion/live_catalog_sql.py)
 - [map/ingestion/publish_service.py](ingestion/publish_service.py)
 - [map/ingestion/spatial_classifier.py](ingestion/spatial_classifier.py)
 - [map/ingestion/spatial_geometry.py](ingestion/spatial_geometry.py)

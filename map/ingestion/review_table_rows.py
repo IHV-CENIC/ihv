@@ -11,11 +11,11 @@ from map.ingestion.report_set_duplicates import (
 from map.ingestion.report_sets import report_relative_set_path, report_set_id
 from map.ingestion.review_table_cells import compact_json_cell
 from map.ingestion.review_table_gps import build_review_gps_cells
-from map.ingestion.review_table_split_rows import (
+from map.ingestion.review_table_split_cells import (
     SPLIT_REVIEW_TABLE_COLUMNS,
     empty_split_cells,
-    split_review_rows,
 )
+from map.ingestion.review_table_split_rows import split_review_rows
 from map.ingestion.sorting_candidates import (
     sorting_candidate,
     sorting_candidate_reasons,

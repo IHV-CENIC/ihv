@@ -1,0 +1,35 @@
+"""Tests for pure live-catalog SQL parameter helpers."""
+
+from __future__ import annotations
+
+from importlib import import_module
+
+from map.ingestion.live_catalog_sql_params import geojson_text
+
+
+def test_geojson_text_is_deterministic_and_rejects_non_mappings() -> None:
+    """GeoJSON mappings should serialize for PostGIS while other values stay absent."""
+
+    assert geojson_text({"coordinates": [1, 2], "type": "Point"}) == (
+        '{"coordinates": [1, 2], "type": "Point"}'
+    )
+    assert geojson_text(None) is None
+    assert geojson_text("not-geojson") is None
+
+
+def test_live_catalog_sql_does_not_reexport_parameter_helpers() -> None:
+    """Connection-backed SQL operations should expose only their own public helpers."""
+
+    module = import_module("map.ingestion.live_catalog_sql")
+
+    assert module.__all__ == [
+        "load_related",
+        "previous_dataset_geometry",
+        "previous_record",
+        "upsert_boundary",
+        "upsert_sensor",
+        "write_audit",
+    ]
+    assert not hasattr(module, "dataset_params")
+    assert not hasattr(module, "geojson_text")
+    assert not hasattr(module, "json_adapter")

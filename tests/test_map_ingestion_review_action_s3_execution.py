@@ -7,6 +7,7 @@ import subprocess
 from botocore.exceptions import ClientError
 
 import map.ingestion.review_action_python_s3 as python_s3
+from map.ingestion import review_action_s3_config
 from map.ingestion.review_action_execution_reports import (
     run_copy_tagging_request,
     run_rollback_request,
@@ -192,7 +193,7 @@ def test_python_s3_client_uses_bounded_timeout_config(monkeypatch) -> None:
     monkeypatch.setenv("MAP_REVIEW_ACTION_S3_READ_TIMEOUT", "not-a-number")
     monkeypatch.setenv("MAP_REVIEW_ACTION_S3_MAX_ATTEMPTS", "-1")
     monkeypatch.delenv("MAP_REVIEW_ACTION_S3_RETRY_MODE")
-    fallback_config = python_s3._python_s3_config()
+    fallback_config = review_action_s3_config.python_s3_config()
     assert fallback_config.connect_timeout == 5
     assert fallback_config.read_timeout == 300
     assert fallback_config.retries["max_attempts"] == 5

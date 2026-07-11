@@ -8,6 +8,7 @@ from pathlib import Path
 
 import pytest
 from map.ingestion import metadata_report
+from map.ingestion import sorted_metadata_report_records
 from map.ingestion.cli import main as ingestion_main
 from map.ingestion.dagster_previews import sorted_media_metadata_preview
 from map.ingestion.metadata_report import (
@@ -37,6 +38,23 @@ def test_metadata_report_exposes_only_report_operations() -> None:
         "discover_sorted_media_metadata_sets",
         "merge_sorted_media_metadata_reports",
         "write_sorted_media_metadata_report",
+    }
+
+
+def test_sorted_metadata_report_records_exposes_only_record_operations() -> None:
+    """The record owner should not publish imported implementation helpers."""
+
+    for name in (
+        "MetadataReportOptions",
+        "build_set_records",
+        "cached_unsorted_embedded_gps_metadata",
+        "metadata_report_files",
+        "write_json",
+    ):
+        assert name not in sorted_metadata_report_records.__dict__
+    assert set(sorted_metadata_report_records.__all__) == {
+        "adapt_sorted_set_record_for_validation",
+        "build_sorted_set_records",
     }
 
 

@@ -5,10 +5,19 @@ from __future__ import annotations
 import pytest
 from botocore.exceptions import ClientError
 
+from map.ingestion import review_action_s3_config
 from map.ingestion.review_action_python_s3 import (
     client_error_code,
     python_s3_head_source_or_none,
 )
+
+
+def test_review_action_s3_config_exposes_only_config_builder() -> None:
+    """The runtime-policy owner should not publish its parsing helpers or type imports."""
+
+    assert "Config" not in review_action_s3_config.__dict__
+    assert "positive_int_env" not in review_action_s3_config.__dict__
+    assert set(review_action_s3_config.__all__) == {"python_s3_config"}
 
 
 class _HeadObjectClient:

@@ -17,13 +17,10 @@ from map.ingestion.review_action_s3_destinations import (
     destination_matches_source,
     existing_destination_copy_state,
 )
+from map.ingestion.review_action_s3_config import python_s3_config as _python_s3_config
 
 _THREAD_LOCAL = threading.local()
 _NOT_FOUND_ERROR_CODES = frozenset({"404", "NoSuchKey", "NotFound"})
-_DEFAULT_CONNECT_TIMEOUT_SECONDS = 5
-_DEFAULT_READ_TIMEOUT_SECONDS = 300
-_DEFAULT_MAX_ATTEMPTS = 5
-_DEFAULT_RETRY_MODE = "adaptive"
 
 
 def python_s3_client(endpoint_url: str | None) -> object:
@@ -36,8 +33,6 @@ def python_s3_client(endpoint_url: str | None) -> object:
     Returns:
         Cached S3 client for the configured runtime, endpoint, region, and connection pool.
     """
-
-    from botocore.config import Config
 
     clients = getattr(_THREAD_LOCAL, "s3_clients", None)
     if clients is None:
@@ -68,51 +63,6 @@ def python_s3_client(endpoint_url: str | None) -> object:
                 config=config,
             )
     return clients[key]
-
-
-def _python_s3_config() -> "Config":
-    """Return bounded botocore settings for review-action S3 requests."""
-
-    from botocore.config import Config
-
-    return Config(
-        connect_timeout=_positive_int_env(
-            "MAP_REVIEW_ACTION_S3_CONNECT_TIMEOUT",
-            _DEFAULT_CONNECT_TIMEOUT_SECONDS,
-        ),
-        read_timeout=_positive_int_env(
-            "MAP_REVIEW_ACTION_S3_READ_TIMEOUT",
-            _DEFAULT_READ_TIMEOUT_SECONDS,
-        ),
-        retries=_retry_config(),
-        max_pool_connections=_positive_int_env(
-            "MAP_REVIEW_ACTION_S3_POOL_CONNECTIONS",
-            64,
-        ),
-        s3={"addressing_style": "path"},
-    )
-
-
-def _positive_int_env(name: str, default: int) -> int:
-    """Return a positive integer env setting, or the supplied default."""
-
-    try:
-        value = int(os.environ.get(name, str(default)))
-    except ValueError:
-        return default
-    return value if value > 0 else default
-
-
-def _retry_config() -> dict[str, object]:
-    """Return retry settings for throttled S3-compatible endpoints."""
-
-    return {
-        "max_attempts": _positive_int_env(
-            "MAP_REVIEW_ACTION_S3_MAX_ATTEMPTS",
-            _DEFAULT_MAX_ATTEMPTS,
-        ),
-        "mode": os.environ.get("MAP_REVIEW_ACTION_S3_RETRY_MODE", _DEFAULT_RETRY_MODE),
-    }
 
 
 def python_s3_head_source_or_none(

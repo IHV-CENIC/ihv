@@ -15,10 +15,8 @@ from map.ingestion.s3_scanner import (
     scan_sorted_media,
 )
 from map.ingestion.sorted_paths import dataset_metadata_from_sorted_set
-from map.ingestion.stac import (
-    CatalogSearchQuery,
-    search_feature_collection,
-)
+from map.ingestion.stac import search_feature_collection
+from map.ingestion.stac_query import CatalogSearchQuery
 from map.ingestion.stac_serialization import (
     dataset_to_stac_item,
     initial_stac_collections,

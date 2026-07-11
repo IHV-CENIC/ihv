@@ -309,11 +309,19 @@ The behavior in this document is distributed across these focused owners:
   payload.
 - `split_candidates.py` and `split_candidate_policy.py` — ordered split evidence and
   thresholds.
-- `review_queue.py` and `review_table_split_rows.py` — operator-facing review routing.
+- `sorted_media_tag_mismatch_rows.py` and `sorted_media_tag_mismatch_values.py` — flattened
+  sorted-path mismatch rows and their report-cell normalization.
+- `sorted_mismatch_plan.py`, `sorted_mismatch_s3.py`, and `sorted_mismatch_corrections.py` —
+  approval-gated sorted-prefix move planning and execution.
+- `review_queue.py` and `review_table_split_rows.py` — operator-facing review routing and
+  split-row eligibility/identity decisions.
+- `review_table_split_cells.py` — split-candidate review-table columns, blank cells, and section
+  evidence serialization.
 - `asset_organizer.py` and `sorting_approval.py` — canonical destinations and approval
   manifests.
-- `review_action_execution_reports.py`, `review_action_s3_execution.py`, and
-  `sorted_mismatch_corrections.py` — guarded S3 write paths and operation reports.
+- `review_action_execution_reports.py`, `review_action_s3_execution.py`,
+  `review_action_python_s3.py`, and `review_action_s3_config.py` — guarded S3 write paths,
+  Python-client runtime policy, and operation reports.
 
 When behavior changes, update this document together with the owning module's tests and
 `map/TODO.md`.

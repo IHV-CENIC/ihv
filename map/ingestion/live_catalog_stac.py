@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from typing import Any, Mapping
 
-from map.ingestion.live_catalog_sql import json_adapter, write_audit
+from map.ingestion.live_catalog_sql import write_audit
+from map.ingestion.live_catalog_sql_params import json_adapter
 
 
 def upsert_stac_collections(

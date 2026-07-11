@@ -9,12 +9,14 @@ import csv
 from pathlib import Path
 from typing import Any, Mapping
 
+from map.ingestion.sorted_media_tag_mismatch_values import (
+    format_percent as _format_percent,
+    mapping_value as _mapping_value,
+    text_value as _text_value,
+)
 from map.ingestion.sorted_media_tag_mismatch_rows import (
     TAG_MISMATCH_COLUMNS as _TAG_MISMATCH_COLUMNS,
-    format_percent,
-    mapping_value,
     sorted_tag_mismatch_rows,
-    text_value,
 )
 from scripts.json_helpers import write_json
 
@@ -69,8 +71,8 @@ def _write_tag_mismatch_markdown(
     metadata_report: Mapping[str, Any],
     mismatch_report: Mapping[str, Any],
 ) -> None:
-    source = mapping_value(metadata_report.get("source"))
-    source_uri = text_value(source.get("uri"))
+    source = _mapping_value(metadata_report.get("source"))
+    source_uri = _text_value(source.get("uri"))
     rows = mismatch_report.get("rows")
     if not isinstance(rows, list):
         rows = []
@@ -133,13 +135,13 @@ def _write_tag_mismatch_markdown(
 
 
 def _markdown_cell(value: Any) -> str:
-    return text_value(value).replace("\\", "\\\\").replace("|", "\\|").replace("\n", " ")
+    return _text_value(value).replace("\\", "\\\\").replace("|", "\\|").replace("\n", " ")
 
 
 def _markdown_row_cell(row: Mapping[str, Any], column: str) -> str:
     value = row.get(column)
     if column.endswith("_percent"):
-        value = format_percent(value)
+        value = _format_percent(value)
     return _markdown_cell(value)
 
 
