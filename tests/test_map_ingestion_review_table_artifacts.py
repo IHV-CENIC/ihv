@@ -75,8 +75,8 @@ def test_write_unsorted_review_table_artifacts(tmp_path) -> None:
     table = json.loads((tmp_path / "review-table.json").read_text(encoding="utf-8"))
     assert table["rows"][0]["set_id"] == "i360-review"
 
-def test_write_unsorted_review_table_preserves_path_key_decisions(tmp_path) -> None:
-    """Refreshing the review sheet should keep path-qualified legacy decisions."""
+def test_write_unsorted_review_table_ignores_path_key_decisions(tmp_path) -> None:
+    """Refreshing the review sheet should ignore path-qualified legacy decisions."""
 
     report_path = tmp_path / "report.json"
     decisions_path = tmp_path / "review-table-decisions.csv"
@@ -101,7 +101,7 @@ def test_write_unsorted_review_table_preserves_path_key_decisions(tmp_path) -> N
     write_unsorted_review_table_artifacts(report_path, tmp_path / "review-table")
 
     text = decisions_path.read_text(encoding="utf-8")
-    assert "approve,H5,operator@example.com,confirmed from GIS" in text
+    assert "approve,H5,operator@example.com,confirmed from GIS" not in text
 
 
 def test_write_unsorted_review_table_ignores_set_only_legacy_decisions(tmp_path) -> None:
@@ -146,11 +146,11 @@ def test_write_unsorted_review_table_filters_exact_ignored_paths(tmp_path) -> No
         "\n".join(
             [
                 (
-                    "review_action,reviewed_block_id,reviewed_by,review_notes,set_id,"
-                    "relative_set_path"
+                    "review_action,reviewed_block_id,reviewed_by,review_notes,review_row_id,"
+                    "set_id,relative_set_path"
                 ),
                 (
-                    "ignore,,operator@example.com,not a set,i360-review,"
+                    "ignore,,operator@example.com,not a set,i360-review,i360-review,"
                     "I360/DCIM/Camera01/20260107_120100_022"
                 ),
                 "",

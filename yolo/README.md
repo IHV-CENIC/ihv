@@ -60,9 +60,10 @@ is gated, so the `huggingface-token` Secret must contain a token from an account
 the model terms. If the Secret is missing, the wrapper creates it from
 `~/.cache/huggingface/token` or the `HF_TOKEN` environment variable before creating the Job.
 
-Automatic annotation support can use a standalone Nuclio Helm release in the `ihv-cenic`
-namespace. The release name is `cvat-nuclio`, which provides the dashboard service name
-`cvat-nuclio-dashboard` expected by CVAT. The standalone values live in
+Automatic annotation uses native Nuclio in the CVAT Helm release. The CVAT-specific values live in
+[k8s/cvat-nuclio-values.yaml](k8s/cvat-nuclio-values.yaml) and are enabled by default by
+`yolo/scripts/deploy_cvat.sh`. The native dashboard service is `cvat-nuclio-dashboard`, which is
+the service CVAT targets for serverless annotation. The standalone values live in
 [k8s/nuclio-namespace-values.yaml](k8s/nuclio-namespace-values.yaml). They disable CRD creation,
 disable Helm-managed Nuclio RBAC to avoid RBAC escalation in the namespace, use Kaniko builds, use
 the `gitlab-registry-push` Secret, and keep the controller scoped to the target namespace.
@@ -88,37 +89,13 @@ After the CRDs exist, rerun `yolo/scripts/deploy_nuclio_namespace.sh`; it will a
 [k8s/nuclio-crd-rbac.yaml](k8s/nuclio-crd-rbac.yaml) so the `cvat-nuclio` service account can
 read and manage Nuclio function/project custom resources in `ihv-cenic`.
 
-The CVAT subchart overlay remains available in [k8s/cvat-nuclio-values.yaml](k8s/cvat-nuclio-values.yaml).
 When `CVAT_ENABLE_NUCLIO=1` is set, the deploy script passes
 `--set-string nuclio.controller.namespace="${NAMESPACE}"` to Helm and keeps
 `nuclio.rbac.crdAccessMode=namespaced`, so the Nuclio controller watches only the Helm release
 namespace.
 
-Because this namespace cannot run privileged Docker-in-Docker or mount the node Docker socket, the
-repo also includes a custom SAM3 shim that exposes only the Nuclio dashboard endpoints CVAT calls:
-`GET /api/functions`, `GET /api/functions/{id}`, and `POST /api/function_invocations`. The service
-loads the mirrored SAM3 model from `s3://ihv-cenic/models/sam3/`, serves the function as
-`pth-facebookresearch-sam3`, and returns CVAT mask shapes directly.
-
-Build and deploy the shim image with:
-
-```bash
-eval "$(yolo/scripts/build_sam3_shim_image_in_k8s.sh)"
-IMAGE="${SAM3_SHIM_IMAGE}" yolo/scripts/deploy_sam3_shim.sh
-```
-
-Then point CVAT at the shim instead of Nuclio:
-
-```bash
-CVAT_ENABLE_SAM3_SHIM=1 yolo/scripts/deploy_cvat.sh
-```
-
-The shim deployment is defined in [k8s/sam3-shim.yaml](k8s/sam3-shim.yaml), and the CVAT
-serverless environment overlay is [k8s/cvat-sam3-shim-values.yaml](k8s/cvat-sam3-shim-values.yaml).
-The shim deployment uses a `Recreate` rollout strategy because the SAM3 model cache PVC is
-`ReadWriteOnce`; only one GPU pod can attach it at a time.
-This path is intentionally narrow: it supports the CVAT interactor flow for SAM3 while leaving the
-full Nuclio CRD-based deployment path available for general serverless functions later.
+After the CRDs and native SAM3 function are cut over, validate the native function through CVAT's
+automatic-annotation flow before removing the transition gate in `TODO.md`.
 
 YOLO JupyterHub Profile
 

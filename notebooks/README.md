@@ -108,7 +108,8 @@ environment flags point at real data.
 The SAM3 profile uses
 `gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/sam3-jupyterhub:latest`, built from
 [Dockerfile.sam3-jupyterhub](Dockerfile.sam3-jupyterhub). It starts from the CUDA PyTorch
-notebook image, adds the Hugging Face SAM3 model stack used by the CVAT shim, requests one GPU,
+notebook image, adds the Hugging Face SAM3 model stack used by native CVAT/Nuclio annotation,
+requests one GPU,
 mounts the same IHV/CVAT shared data volumes, and mounts the optional `huggingface-token` Secret
 read-only at `/home/shared/huggingface` for gated `facebook/sam3` access.
 

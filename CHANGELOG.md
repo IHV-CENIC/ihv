@@ -2,6 +2,18 @@
 
 ## 2026-07-11
 
+- Regenerated the retained preflight and cluster-smoke copy reports with source ETags and removed
+  source-key-only processed-source matching; only exact source-key plus ETag revisions now suppress
+  objects from unsorted intake reports.
+
+- Migrated all retained report-PVC decision CSV rows to canonical `review_row_id` keys, preserving
+  timestamped pre-migration backups, and removed the legacy `set_id` plus relative-path fallback
+  from review-table decision preservation.
+
+- Retired the CVAT/SAM3 compatibility shim and its GPU deployment, image-build path, Helm overlay,
+  and tests. `yolo/scripts/deploy_cvat.sh` now selects native Nuclio by default; the live native
+  function smoke test remains the final transition gate.
+
 - Removed residual internal `map.ingestion` package-namespace imports after the lazy compatibility
   facade retirement; production callers now import each submodule through its explicit owner path.
 

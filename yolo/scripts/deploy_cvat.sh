@@ -5,8 +5,8 @@ NAMESPACE="${NAMESPACE:-ihv-cenic}"
 RELEASE="${RELEASE:-cvat}"
 CHART_VERSION="${CHART_VERSION:-2.69.0}"
 CHART_REF="${CHART_REF:-oci://registry-1.docker.io/cvat/cvat}"
-CVAT_ENABLE_NUCLIO="${CVAT_ENABLE_NUCLIO:-0}"
-CVAT_ENABLE_SAM3_SHIM="${CVAT_ENABLE_SAM3_SHIM:-0}"
+# Native Nuclio is the only supported CVAT automatic-annotation path.
+CVAT_ENABLE_NUCLIO="${CVAT_ENABLE_NUCLIO:-1}"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 YOLO_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
@@ -59,11 +59,6 @@ values_args=(-f "${YOLO_DIR}/k8s/cvat-values.yaml")
 helm_args=(upgrade --install "${RELEASE}" "${CHART_WORKDIR}/cvat" --namespace "${NAMESPACE}")
 set_args=()
 
-if [[ "${CVAT_ENABLE_NUCLIO}" == "1" && "${CVAT_ENABLE_SAM3_SHIM}" == "1" ]]; then
-  echo "Enable either CVAT_ENABLE_NUCLIO=1 or CVAT_ENABLE_SAM3_SHIM=1, not both." >&2
-  exit 2
-fi
-
 if [[ "${CVAT_ENABLE_NUCLIO}" == "1" ]]; then
   missing_crds=()
   for crd in \
@@ -84,10 +79,6 @@ if [[ "${CVAT_ENABLE_NUCLIO}" == "1" ]]; then
   fi
   values_args+=(-f "${YOLO_DIR}/k8s/cvat-nuclio-values.yaml")
   set_args+=(--set-string "nuclio.controller.namespace=${NAMESPACE}")
-fi
-
-if [[ "${CVAT_ENABLE_SAM3_SHIM}" == "1" ]]; then
-  values_args+=(-f "${YOLO_DIR}/k8s/cvat-sam3-shim-values.yaml")
 fi
 
 helm pull "${CHART_REF}" \

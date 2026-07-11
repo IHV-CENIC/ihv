@@ -15,20 +15,16 @@ from map.ingestion.s3_scanner import SortedMediaObject
 class ProcessedSourceIndex:
     """Lookup for unsorted source objects already copied into sorted storage."""
 
-    legacy_keys: frozenset[str]
     etags_by_key: Mapping[str, frozenset[str]]
 
     def matches(self, item: SortedMediaObject) -> bool:
         """Return whether a discovered unsorted object was already processed."""
 
-        if item.key in self.legacy_keys:
-            return True
         etags = self.etags_by_key.get(item.key)
         return bool(etags and item.etag in etags)
 
 
 EMPTY_PROCESSED_SOURCE_INDEX = ProcessedSourceIndex(
-    legacy_keys=frozenset(),
     etags_by_key={},
 )
 
@@ -36,9 +32,9 @@ EMPTY_PROCESSED_SOURCE_INDEX = ProcessedSourceIndex(
 def load_processed_source_index(copy_report_path: str | None) -> ProcessedSourceIndex:
     """Return successful source objects from a copy/tagging execution report.
 
-    Older copy reports did not record source ETags in operation rows, so those
-    entries fall back to source-key matching. New rows include ETags and only
-    suppress the exact object revision that was copied.
+    Only operation rows with a source ETag are indexed. Reports without ETags are
+    retained for audit history but cannot suppress a discovered object because a
+    source key alone does not identify the copied object revision.
     """
 
     if not copy_report_path:
@@ -47,7 +43,6 @@ def load_processed_source_index(copy_report_path: str | None) -> ProcessedSource
     if not path.exists():
         return EMPTY_PROCESSED_SOURCE_INDEX
     payload = json.loads(path.read_text(encoding="utf-8"))
-    legacy_keys: set[str] = set()
     etags_by_key: dict[str, set[str]] = {}
     for item in _copied_operations(payload):
         source_key = str(item.get("source_key") or "").strip("/")
@@ -56,10 +51,7 @@ def load_processed_source_index(copy_report_path: str | None) -> ProcessedSource
         source_etag = _clean_etag(item.get("source_etag"))
         if source_etag:
             etags_by_key.setdefault(source_key, set()).add(source_etag)
-        else:
-            legacy_keys.add(source_key)
     return ProcessedSourceIndex(
-        legacy_keys=frozenset(legacy_keys),
         etags_by_key={key: frozenset(values) for key, values in etags_by_key.items()},
     )
 

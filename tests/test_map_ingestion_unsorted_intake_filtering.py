@@ -31,9 +31,9 @@ def test_unsorted_intake_filters_successfully_copied_source_objects(
         json.dumps(
             {
                 "operations": [
-                    {"status": "moved", "source_key": M3M_NIR_KEY},
-                    {"status": "copied", "source_key": M3M_JPG_KEY},
-                    {"status": "copied", "source_key": M3M_SRT_KEY},
+                    {"status": "moved", "source_key": M3M_NIR_KEY, "source_etag": "etag-1"},
+                    {"status": "copied", "source_key": M3M_JPG_KEY, "source_etag": "etag-2"},
+                    {"status": "copied", "source_key": M3M_SRT_KEY, "source_etag": "etag-3"},
                 ]
             }
         ),
@@ -60,6 +60,31 @@ def test_unsorted_intake_filters_successfully_copied_source_objects(
     ]
     assert report["summary"]["object_count"] == 1
     assert set_paths == ["I360/DCIM/Camera01/20260107_120100_022"]
+
+
+def test_unsorted_intake_does_not_match_source_key_without_etag(
+    tmp_path: Path,
+) -> None:
+    """A legacy source-key-only report must not suppress a reused source key."""
+
+    copy_report = tmp_path / "sorting-copy-report.json"
+    copy_report.write_text(
+        json.dumps(
+            {
+                "operations": [
+                    {"status": "copied", "source_key": M3M_JPG_KEY},
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    report = build_unsorted_media_intake_report(
+        UnsortedIntakeOptions(processed_copy_report_path=str(copy_report)),
+        object_lister=object_lister([s3_object(M3M_JPG_KEY, size=20, etag="new-etag")]),
+    )
+
+    assert [item["relative_set_path"] for item in report["sets"]] == [M3M_SET]
 
 
 def test_unsorted_intake_keeps_reuploaded_source_with_new_etag(
