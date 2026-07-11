@@ -8,7 +8,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from map.ingestion import sorted_mismatch_s3 as mismatch_s3
+import map.ingestion.sorted_mismatch_s3 as mismatch_s3
 from map.ingestion.sorted_mismatch_plan import (
     SortedMismatchS3Root,
     build_sorted_mismatch_correction_plan,
@@ -190,8 +190,7 @@ def apply_sorted_mismatch_corrections(
                 )
         else:
             remaining_sources = {
-                item["source"]: int(item["object_count"])
-                for item in plan.source_prefixes
+                item["source"]: int(item["object_count"]) for item in plan.source_prefixes
             }
 
         report["status"] = "success"

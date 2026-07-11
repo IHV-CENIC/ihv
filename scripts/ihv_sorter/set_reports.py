@@ -16,16 +16,14 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from ihv_sorter import (
-    set_report_assignment_summary,
-    set_report_block_mix,
-    set_report_chunks,
-    set_report_gps_seam,
-    set_report_nearest,
-    set_report_positions,
-    set_report_records,
-    set_report_waypoints,
-)
+import ihv_sorter.set_report_assignment_summary as set_report_assignment_summary
+import ihv_sorter.set_report_block_mix as set_report_block_mix
+import ihv_sorter.set_report_chunks as set_report_chunks
+import ihv_sorter.set_report_gps_seam as set_report_gps_seam
+import ihv_sorter.set_report_nearest as set_report_nearest
+import ihv_sorter.set_report_positions as set_report_positions
+import ihv_sorter.set_report_records as set_report_records
+import ihv_sorter.set_report_waypoints as set_report_waypoints
 from ihv_sorter.models import FileAssignment, MediaSet
 from ihv_sorter.set_date_resolution import SetDateInfo
 

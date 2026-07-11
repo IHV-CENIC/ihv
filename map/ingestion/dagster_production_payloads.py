@@ -5,14 +5,14 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any, Mapping
 
-from map.ingestion import asset_organizer as _asset_organizer
-from map.ingestion import derivative_generator as _derivative_generator
-from map.ingestion import publish_service as _publish_service
-from map.ingestion import spatial_classifier as _spatial_classifier
-from map.ingestion import stac_registrar as _stac_registrar
-from map.ingestion import storage_locations as _storage_locations
-from map.ingestion import store as _store
-from map.ingestion import dagster_report_writers as _dagster_report_writers
+import map.ingestion.asset_organizer as _asset_organizer
+import map.ingestion.dagster_report_writers as _dagster_report_writers
+import map.ingestion.derivative_generator as _derivative_generator
+import map.ingestion.publish_service as _publish_service
+import map.ingestion.spatial_classifier as _spatial_classifier
+import map.ingestion.stac_registrar as _stac_registrar
+import map.ingestion.storage_locations as _storage_locations
+import map.ingestion.store as _store
 
 
 def spatial_classification_report_output(
@@ -85,9 +85,7 @@ def stac_registration_report_output(
     report = _stac_registrar.register_report_stac_items_from_path(
         derivative_report_path,
         store,
-        max_sets=_dagster_report_writers.positive_int_or_none(
-            config.get("max_register_sets")
-        ),
+        max_sets=_dagster_report_writers.positive_int_or_none(config.get("max_register_sets")),
     )
     return _dagster_report_writers.write_configured_report(
         config, "stac_registration_report_output_path", report

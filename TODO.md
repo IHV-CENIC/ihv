@@ -30,6 +30,12 @@
 
 ## Pending Tasks
 
+- [x] Remove residual `map.ingestion` package-namespace imports after the package-level lazy facade
+      retirement and keep internal callers on explicit owning submodules.
+
+- [x] Remove residual `ihv_sorter` package-namespace imports after bootstrap re-export retirement
+      and keep sorter callers on explicit module owners.
+
 - [x] Remove the `map.ingestion.dagster_cluster_smoke_payloads` imported-helper facade and retain its
       payload API.
 

@@ -16,7 +16,7 @@ from contextlib import contextmanager
 from pathlib import Path
 
 from ihv.subprocess_helpers import run_text_command
-from ihv_sorter import gps_exiftool_parsing as _gps_exiftool_parsing
+import ihv_sorter.gps_exiftool_parsing as _gps_exiftool_parsing
 from ihv_sorter.scan_discovery_sources import VIDEO_EXTS as _VIDEO_EXTS
 
 EXPANDED_VIDEO_GPS_EXTS = {".insv"}

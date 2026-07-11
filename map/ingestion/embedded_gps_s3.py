@@ -14,8 +14,8 @@ import subprocess
 import tempfile
 from typing import Any
 
-from map.ingestion import embedded_gps as _embedded_gps
-from map.ingestion import embedded_gps_local as _embedded_gps_local
+import map.ingestion.embedded_gps as _embedded_gps
+import map.ingestion.embedded_gps_local as _embedded_gps_local
 from map.ingestion.s3_inventory import _aws_cli_base
 
 DEFAULT_IMAGE_HEADER_RANGE_BYTES = 4 * 1024 * 1024

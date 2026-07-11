@@ -6,15 +6,13 @@ import argparse
 import json
 from typing import Any
 
-from map.ingestion import (
-    boundaries as _boundaries,
-    cli_parser as _cli_parser,
-    cli_report_commands as _cli_report_commands,
-    pipeline as _pipeline,
-    s3_scanner as _s3_scanner,
-    sensors as _sensors,
-    store as _store,
-)
+import map.ingestion.boundaries as _boundaries
+import map.ingestion.cli_parser as _cli_parser
+import map.ingestion.cli_report_commands as _cli_report_commands
+import map.ingestion.pipeline as _pipeline
+import map.ingestion.s3_scanner as _s3_scanner
+import map.ingestion.sensors as _sensors
+import map.ingestion.store as _store
 
 
 def run_with_args(args: argparse.Namespace) -> dict[str, Any]:

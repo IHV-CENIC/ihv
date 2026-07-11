@@ -13,8 +13,8 @@ from pathlib import Path
 from typing import Any
 
 from ihv_sorter.gps_assignment_sets import GpsAssignmentSettings
-from ihv_sorter import orchestration_set_fresh
-from ihv_sorter import orchestration_set_results
+import ihv_sorter.orchestration_set_fresh as orchestration_set_fresh
+import ihv_sorter.orchestration_set_results as orchestration_set_results
 from ihv_sorter.models import MediaSet, SorterOutputPaths
 from ihv_sorter.orchestration_support import SorterProgressTracker
 from ihv_sorter.set_reuse import reusable_set_record

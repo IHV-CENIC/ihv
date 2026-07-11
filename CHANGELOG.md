@@ -2,6 +2,12 @@
 
 ## 2026-07-11
 
+- Removed residual internal `map.ingestion` package-namespace imports after the lazy compatibility
+  facade retirement; production callers now import each submodule through its explicit owner path.
+
+- Removed residual internal `ihv_sorter` package-namespace imports after bootstrap re-export
+  retirement; sorter callers now import sibling modules through explicit owner paths.
+
 - Removed imported JSON-output and review-request helper pass-throughs from the cluster-smoke
   payload owner; it now exposes only its three payload operations.
 

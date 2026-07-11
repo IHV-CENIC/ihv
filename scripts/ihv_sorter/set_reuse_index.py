@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from ihv_sorter import set_reuse_inventory as reuse_inventory
+import ihv_sorter.set_reuse_inventory as reuse_inventory
 
 
 @dataclass(frozen=True)
@@ -49,9 +49,7 @@ def build_set_reuse_index(previous_report: dict[str, Any] | None) -> SetReuseInd
 
     return SetReuseIndex(
         generated_at=str(previous_report.get("generated_at") or "") or None,
-        inventory=reuse_inventory.build_inventory_path_index(
-            previous_report.get("inventory")
-        ),
+        inventory=reuse_inventory.build_inventory_path_index(previous_report.get("inventory")),
         records=records,
     )
 

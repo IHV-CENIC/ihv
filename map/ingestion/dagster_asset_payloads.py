@@ -15,8 +15,8 @@ from map.ingestion.dagster_report_writers import (
     positive_int_or_none as _positive_int_or_none,
     write_configured_report as _write_configured_report,
 )
-from map.ingestion import metadata_report as _metadata_report
-from map.ingestion import unsorted_intake as _unsorted_intake
+import map.ingestion.metadata_report as _metadata_report
+import map.ingestion.unsorted_intake as _unsorted_intake
 
 
 def sorted_metadata_report_output(

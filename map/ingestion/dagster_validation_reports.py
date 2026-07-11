@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any, Mapping
 
-from map.ingestion import dagster_outputs as _dagster_outputs
+import map.ingestion.dagster_outputs as _dagster_outputs
 
 
 def validation_reports_summary(defaults: Mapping[str, Any]) -> dict[str, Any]:

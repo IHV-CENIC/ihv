@@ -6,11 +6,11 @@ import json
 from pathlib import Path
 from typing import Any, Mapping
 
-from map.ingestion import dagster_cluster_smoke_payloads as _smoke_payloads
-from map.ingestion import dagster_outputs as _dagster_outputs
-from map.ingestion import report_sets as _report_sets
-from map.ingestion import review_actions as _review_actions
-from map.ingestion import sorting_candidates as _sorting_candidates
+import map.ingestion.dagster_cluster_smoke_payloads as _smoke_payloads
+import map.ingestion.dagster_outputs as _dagster_outputs
+import map.ingestion.report_sets as _report_sets
+import map.ingestion.review_actions as _review_actions
+import map.ingestion.sorting_candidates as _sorting_candidates
 
 
 def cluster_smoke_result(defaults: Mapping[str, Any]) -> dict[str, Any]:

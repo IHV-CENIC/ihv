@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from ihv_sorter import orchestration_set_results
+import ihv_sorter.orchestration_set_results as orchestration_set_results
 from ihv_sorter.gps_assignment_sets import assign_media_set
 from ihv_sorter.gps_localization import (
     ensure_s3_media_local,
@@ -55,9 +55,7 @@ def process_media_set_for_report(
     """
 
     progress = request.progress
-    progress.current_set = media_set.set_path.relative_to(
-        request.unsorted_root
-    ).as_posix()
+    progress.current_set = media_set.set_path.relative_to(request.unsorted_root).as_posix()
     progress.current_file = None
     progress.write(
         status="running",

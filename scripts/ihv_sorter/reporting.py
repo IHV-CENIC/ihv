@@ -8,14 +8,12 @@ from __future__ import annotations
 
 from typing import Any
 
-from ihv_sorter import (
-    report_section_chunks,
-    report_section_failed_set,
-    report_section_gps_seam,
-    report_section_positions,
-    report_section_routing_detail,
-    report_section_set_created,
-)
+import ihv_sorter.report_section_chunks as report_section_chunks
+import ihv_sorter.report_section_failed_set as report_section_failed_set
+import ihv_sorter.report_section_gps_seam as report_section_gps_seam
+import ihv_sorter.report_section_positions as report_section_positions
+import ihv_sorter.report_section_routing_detail as report_section_routing_detail
+import ihv_sorter.report_section_set_created as report_section_set_created
 
 
 def build_set_report_lines(set_record: dict[str, Any]) -> list[str]:

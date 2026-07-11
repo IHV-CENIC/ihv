@@ -8,9 +8,9 @@ from pathlib import Path
 from typing import Any
 
 from ihv_sorter.models import MediaSet
-from ihv_sorter import set_reuse_fingerprints as reuse_fingerprints
-from ihv_sorter import set_reuse_inventory as reuse_inventory
-from ihv_sorter import set_reuse_refresh_policy as reuse_refresh_policy
+import ihv_sorter.set_reuse_fingerprints as reuse_fingerprints
+import ihv_sorter.set_reuse_inventory as reuse_inventory
+import ihv_sorter.set_reuse_refresh_policy as reuse_refresh_policy
 from ihv_sorter.set_reuse_index import SetReuseIndex
 
 

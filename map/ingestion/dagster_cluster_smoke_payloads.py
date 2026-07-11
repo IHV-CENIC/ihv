@@ -6,8 +6,8 @@ import os
 from collections.abc import Mapping, Sequence
 from typing import Any
 
-from map.ingestion import dagster_outputs as _dagster_outputs
-from map.ingestion import review_action_requests as _review_action_requests
+import map.ingestion.dagster_outputs as _dagster_outputs
+import map.ingestion.review_action_requests as _review_action_requests
 
 
 def cluster_smoke_review_request(

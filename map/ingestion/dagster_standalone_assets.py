@@ -9,10 +9,10 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from map.ingestion import dagster_operator_review_assets
-from map.ingestion import dagster_standalone_smoke_assets
-from map.ingestion import dagster_standalone_sorted_assets
-from map.ingestion import dagster_standalone_validation_assets
+import map.ingestion.dagster_operator_review_assets as dagster_operator_review_assets
+import map.ingestion.dagster_standalone_smoke_assets as dagster_standalone_smoke_assets
+import map.ingestion.dagster_standalone_sorted_assets as dagster_standalone_sorted_assets
+import map.ingestion.dagster_standalone_validation_assets as _validation_assets
 
 
 @dataclass(frozen=True)
@@ -78,9 +78,7 @@ STANDALONE_DAGSTER_ASSET_SET = StandaloneDagsterAssetSet(
     sorted_metadata_report=dagster_standalone_sorted_assets.standalone_sorted_media_metadata_report,
     operator_review_intake=dagster_operator_review_assets.operator_review_unsorted_intake,
     operator_review_table=dagster_operator_review_assets.operator_review_table,
-    validation_reports_summary=(
-        dagster_standalone_validation_assets.standalone_validation_reports_summary
-    ),
+    validation_reports_summary=(_validation_assets.standalone_validation_reports_summary),
     cluster_smoke_summary=dagster_standalone_smoke_assets.standalone_cluster_smoke_summary,
 )
 STANDALONE_DAGSTER_ASSETS = STANDALONE_DAGSTER_ASSET_SET.as_tuple()

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections import Counter
 
-from ihv_sorter import set_report_nearest
+import ihv_sorter.set_report_nearest as set_report_nearest
 from ihv_sorter.kml_blocks import UNKNOWN_BLOCK, ranked_block_counts
 from ihv_sorter.models import FileAssignment, MediaSet
 
