@@ -16,11 +16,8 @@ from contextlib import contextmanager
 from pathlib import Path
 
 from ihv.subprocess_helpers import run_text_command
-from ihv_sorter.gps_exiftool_parsing import (
-    parse_exiftool_latlon_lines,
-    parse_insta360_embedded_gps_text,
-)
-from ihv_sorter.scan_discovery_sources import VIDEO_EXTS
+from ihv_sorter import gps_exiftool_parsing as _gps_exiftool_parsing
+from ihv_sorter.scan_discovery_sources import VIDEO_EXTS as _VIDEO_EXTS
 
 EXPANDED_VIDEO_GPS_EXTS = {".insv"}
 
@@ -78,7 +75,7 @@ def exiftool_points(
     max_points: int,
 ) -> list[tuple[float, float]]:
     """Extract GPS points from ExifTool output."""
-    is_video = media_file.suffix.lower() in VIDEO_EXTS
+    is_video = media_file.suffix.lower() in _VIDEO_EXTS
     cmd = [
         exiftool_cmd,
         "-n",
@@ -107,7 +104,7 @@ def exiftool_points(
         if proc.returncode not in (0, 1):
             return []
 
-        points = parse_exiftool_latlon_lines(
+        points = _gps_exiftool_parsing.parse_exiftool_latlon_lines(
             proc.stdout,
             sample_every=sample_every,
             max_points=max_points,
@@ -124,7 +121,7 @@ def exiftool_points(
             return []
         if expanded_proc.returncode not in (0, 1):
             return []
-        expanded_points = parse_insta360_embedded_gps_text(
+        expanded_points = _gps_exiftool_parsing.parse_insta360_embedded_gps_text(
             expanded_proc.stdout,
             sample_every=sample_every,
             max_points=max_points,
@@ -133,9 +130,6 @@ def exiftool_points(
 
 
 __all__ = [
-    "VIDEO_EXTS",
     "exiftool_points",
     "insv_lrv_proxy",
-    "parse_exiftool_latlon_lines",
-    "parse_insta360_embedded_gps_text",
 ]

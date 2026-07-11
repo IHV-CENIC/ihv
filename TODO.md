@@ -30,6 +30,16 @@
 
 ## Pending Tasks
 
+<!-- working-on: Remove the map.ingestion package-level lazy compatibility facade and point callers at owning submodules. -->
+- [/] Remove the `map.ingestion` package-level lazy compatibility facade and point callers at
+      owning submodules.
+
+- [x] Remove redundant embedded-GPS parser compatibility re-exports and point callers/tests at
+      the shared parser owner.
+
+- [x] Remove the `review_action_s3` compatibility facade and point callers, tests, and docs at
+      the direct review-action report owner.
+
 - [x] Publish the Dagster sorted-media mismatch apply report to the S3 report root so the
       backup machine can pull it directly before its local upload.
 - [x] Update the sorted-media Dagster report pipeline to use current unsorted intake logic and

@@ -7,7 +7,10 @@ import subprocess
 from botocore.exceptions import ClientError
 
 import map.ingestion.review_action_python_s3 as python_s3
-from map.ingestion.review_action_s3 import run_copy_tagging_request, run_rollback_request
+from map.ingestion.review_action_execution_reports import (
+    run_copy_tagging_request,
+    run_rollback_request,
+)
 
 
 def _single_operation_approval(

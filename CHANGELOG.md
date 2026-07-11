@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-07-11
+
+- Removed the lazy `map.ingestion` package-level compatibility export table; callers now import
+  ingestion helpers from their owning submodules.
+
+- Removed embedded-GPS parser compatibility re-exports from the sorter and map extraction
+  modules; callers now import the shared `gps_exiftool_parsing` owner directly.
+
+- Removed the `map.ingestion.review_action_s3` compatibility facade; review-action request
+  builders now live with the direct execution-report owner.
+
 ## 2026-07-10
 
 - Updated the sorted-media Dagster report to use the current unsorted intake set assembly while

@@ -1,6 +1,6 @@
 """Build and execute copy/move reports for approved review actions.
 
-The public review-action facade owns request parsing and rollback wiring. This module owns
+The review-action workflow owns request parsing and rollback wiring. This module owns
 copy/tagging report execution: limiting operations, executing grouped source-key copies, and
 deleting sources after destinations are ready.
 """

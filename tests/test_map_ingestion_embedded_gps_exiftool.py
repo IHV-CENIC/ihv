@@ -5,18 +5,17 @@ from __future__ import annotations
 from map.ingestion.altitude_metadata import AltitudeSample
 from map.ingestion.embedded_gps_exiftool import (
     parse_exiftool_gps_metadata_csv,
-    parse_exiftool_gps_output,
-    parse_insta360_embedded_gps_text,
 )
 from scripts.ihv_sorter.gps_exiftool_parsing import (
-    parse_exiftool_latlon_lines as shared_parse_exiftool_latlon_lines,
+    parse_exiftool_latlon_lines,
+    parse_insta360_embedded_gps_text,
 )
 
 
-def test_parse_exiftool_gps_output_skips_invalid_and_samples_evenly() -> None:
-    """Parse ExifTool latitude/longitude lines into bounded GPS points."""
+def test_parse_exiftool_latlon_lines_skips_invalid_and_samples_evenly() -> None:
+    """Parse canonical ExifTool latitude/longitude lines into bounded GPS points."""
 
-    points = parse_exiftool_gps_output(
+    points = parse_exiftool_latlon_lines(
         "\n".join(
             [
                 "not-a-point",
@@ -32,29 +31,6 @@ def test_parse_exiftool_gps_output_skips_invalid_and_samples_evenly() -> None:
     )
 
     assert points == [(-122.4001, 38.5001), (-122.4003, 38.5003)]
-
-
-def test_parse_exiftool_gps_output_uses_shared_latlon_sampling() -> None:
-    """Map parser facade should match the shared sorter ExifTool parser owner."""
-
-    output = "\n".join(
-        [
-            "38.5001,-122.4001",
-            "38.5002,-122.4002",
-            "38.5003,-122.4003",
-            "38.5004,-122.4004",
-        ]
-    )
-
-    assert parse_exiftool_gps_output(
-        output,
-        sample_every=1,
-        max_points=2,
-    ) == shared_parse_exiftool_latlon_lines(
-        output,
-        sample_every=1,
-        max_points=2,
-    )
 
 
 def test_parse_insta360_embedded_gps_text_samples_full_stream_evenly() -> None:

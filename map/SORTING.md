@@ -312,7 +312,8 @@ The behavior in this document is distributed across these focused owners:
 - `review_queue.py` and `review_table_split_rows.py` — operator-facing review routing.
 - `asset_organizer.py` and `sorting_approval.py` — canonical destinations and approval
   manifests.
-- `review_action_s3.py` and `sorted_mismatch_corrections.py` — guarded S3 write paths.
+- `review_action_execution_reports.py`, `review_action_s3_execution.py`, and
+  `sorted_mismatch_corrections.py` — guarded S3 write paths and operation reports.
 
 When behavior changes, update this document together with the owning module's tests and
 `map/TODO.md`.

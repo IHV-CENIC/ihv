@@ -13,9 +13,11 @@ from map.ingestion.embedded_gps import (
     VIDEO_EXTENSIONS,
 )
 from map.ingestion.embedded_gps_exiftool import (
-    parse_exiftool_gps_output,
-    parse_insta360_embedded_gps_text,
     update_exiftool_gps_metadata_results,
+)
+from scripts.ihv_sorter.gps_exiftool_parsing import (
+    parse_exiftool_latlon_lines,
+    parse_insta360_embedded_gps_text,
 )
 
 
@@ -111,7 +113,7 @@ def extract_local_embedded_gps_points(
         return []
     if completed.returncode not in (0, 1):
         return []
-    return parse_exiftool_gps_output(
+    return parse_exiftool_latlon_lines(
         completed.stdout,
         sample_every=sample_every,
         max_points=max_points,

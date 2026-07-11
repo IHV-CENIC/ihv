@@ -12,29 +12,10 @@ from map.ingestion.altitude_metadata import (
     altitude_reference_for_tag,
     altitude_sample,
 )
-from scripts.ihv_sorter.gps_exiftool_parsing import (
-    parse_exiftool_latlon_lines,
-    parse_insta360_embedded_gps_text as parse_insta360_embedded_gps_text,
-)
 from scripts.ihv_sorter.gps_parsing import (
     coerce_nonzero_gps_point,
 )
 from scripts.ihv_sorter.gps_sampling import sample_gps_points
-
-
-def parse_exiftool_gps_output(
-    output: str,
-    *,
-    sample_every: int = 1,
-    max_points: int = 0,
-) -> list[tuple[float, float]]:
-    """Parse ``exiftool`` latitude/longitude CSV lines into ``(lon, lat)`` points."""
-
-    return parse_exiftool_latlon_lines(
-        output,
-        sample_every=sample_every,
-        max_points=max_points,
-    )
 
 
 def parse_exiftool_gps_metadata_csv(
