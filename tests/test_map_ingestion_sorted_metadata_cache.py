@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from map.ingestion import sorted_embedded_gps_cache
 from map.ingestion.metadata_report import (
     MetadataReportOptions,
     build_sorted_media_metadata_report,
@@ -64,6 +65,22 @@ def test_sorted_cache_paths_support_s3_roots() -> None:
     assert isinstance(embedded_path, str)
     assert embedded_path.startswith("s3://ihv-cenic/cache/embedded-gps/")
     assert embedded_path.endswith(".json")
+
+
+def test_sorted_embedded_gps_cache_exposes_only_cache_operations() -> None:
+    """The sorted cache should not re-export artifact-writer implementation helpers."""
+
+    assert "ArtifactLocation" not in sorted_embedded_gps_cache.__dict__
+    assert "is_s3_uri" not in sorted_embedded_gps_cache.__dict__
+    assert "join_artifact_uri" not in sorted_embedded_gps_cache.__dict__
+    assert "read_json_report" not in sorted_embedded_gps_cache.__dict__
+    assert "write_json_report" not in sorted_embedded_gps_cache.__dict__
+    assert set(sorted_embedded_gps_cache.__all__) == {
+        "SORTED_EMBEDDED_GPS_CACHE_SCHEMA_VERSION",
+        "cached_sorted_embedded_gps_metadata",
+        "sorted_embedded_gps_cache_path",
+        "write_sorted_embedded_gps_cache",
+    }
 
 
 def test_build_sorted_media_metadata_report_reuses_embedded_gps_cache(

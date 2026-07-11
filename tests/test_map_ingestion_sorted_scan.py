@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import pytest
 
+from map.ingestion import s3_scanner
 from map.ingestion.s3_inventory import list_s3_objects
 from map.ingestion.s3_scanner import (
     SortedMediaObject,
@@ -247,3 +248,20 @@ def test_parse_sorted_set_path_without_blocks_prefix() -> None:
     assert parts.capture_date == "2025-10-03"
     assert parts.source == "m3m"
     assert parts.set_name == "DJI_202510031127_003"
+
+
+def test_s3_scanner_does_not_reexport_grouping_or_value_helpers() -> None:
+    """The scanner should expose scanner contracts, not imported helper implementations."""
+
+    assert "group_items_by_key" not in s3_scanner.__dict__
+    assert "latest_timestamp" not in s3_scanner.__dict__
+    assert "optional_str" not in s3_scanner.__dict__
+    assert set(s3_scanner.__all__) == {
+        "DEFAULT_SORTED_MEDIA_URI",
+        "ObjectLister",
+        "SortedMediaObject",
+        "SortedMediaScan",
+        "SortedMediaSet",
+        "parse_s3_uri",
+        "scan_sorted_media",
+    }

@@ -5,6 +5,8 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
+from map.ingestion import unsorted_embedded_gps
+from map.ingestion import unsorted_embedded_gps_cache
 from map.ingestion.unsorted_embedded_gps_cache import (
     UNSORTED_EMBEDDED_GPS_CACHE_SCHEMA_VERSION,
 )
@@ -23,6 +25,22 @@ def _media_file_record() -> dict[str, Any]:
         "last_modified": "2026-06-24T12:00:00+00:00",
         "role": "media",
         "size": 100,
+    }
+
+
+def test_unsorted_embedded_gps_cache_exposes_only_cache_operations() -> None:
+    """The unsorted cache should not re-export artifact-writer implementation helpers."""
+
+    assert "ArtifactLocation" not in unsorted_embedded_gps_cache.__dict__
+    assert "is_s3_uri" not in unsorted_embedded_gps_cache.__dict__
+    assert "join_artifact_uri" not in unsorted_embedded_gps_cache.__dict__
+    assert "read_json_report" not in unsorted_embedded_gps_cache.__dict__
+    assert "write_json_report" not in unsorted_embedded_gps_cache.__dict__
+    assert set(unsorted_embedded_gps_cache.__all__) == {
+        "UNSORTED_EMBEDDED_GPS_CACHE_SCHEMA_VERSION",
+        "cached_unsorted_embedded_gps_metadata",
+        "unsorted_embedded_gps_cache_path",
+        "write_unsorted_embedded_gps_cache",
     }
 
 
@@ -121,3 +139,16 @@ def test_add_embedded_gps_metadata_records_size_skip() -> None:
         "skipped embedded GPS extraction because media size exceeds "
         "max_embedded_gps_media_bytes"
     )
+
+
+def test_unsorted_embedded_gps_exposes_only_orchestration_operations() -> None:
+    """The unsorted coordinator should not re-export canonical GPS/cache helpers."""
+
+    assert "EmbeddedGpsLoader" not in unsorted_embedded_gps.__dict__
+    assert "EmbeddedGpsBatchLoader" not in unsorted_embedded_gps.__dict__
+    assert "media_supports_embedded_gps" not in unsorted_embedded_gps.__dict__
+    assert "cached_unsorted_embedded_gps_metadata" not in unsorted_embedded_gps.__dict__
+    assert set(unsorted_embedded_gps.__all__) == {
+        "add_embedded_gps_metadata",
+        "mark_embedded_gps_skipped_for_sidecars",
+    }

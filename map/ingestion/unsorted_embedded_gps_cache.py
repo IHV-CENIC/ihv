@@ -9,11 +9,11 @@ from pathlib import Path
 from typing import Any
 
 from map.ingestion.dagster_report_writers import (
-    ArtifactLocation,
-    is_s3_uri,
-    join_artifact_uri,
-    read_json_report,
-    write_json_report,
+    ArtifactLocation as _ArtifactLocation,
+    is_s3_uri as _is_s3_uri,
+    join_artifact_uri as _join_artifact_uri,
+    read_json_report as _read_json_report,
+    write_json_report as _write_json_report,
 )
 
 UNSORTED_EMBEDDED_GPS_CACHE_SCHEMA_VERSION = 6
@@ -26,7 +26,7 @@ def unsorted_embedded_gps_cache_path(
     *,
     max_points: int,
     sample_every: int,
-) -> ArtifactLocation | None:
+) -> _ArtifactLocation | None:
     """Build a stable cache path for one unsorted embedded-GPS extraction.
 
     Args:
@@ -54,7 +54,7 @@ def unsorted_embedded_gps_cache_path(
         "schema_version": UNSORTED_EMBEDDED_GPS_CACHE_SCHEMA_VERSION,
     }
     digest = hashlib.sha1(json.dumps(payload, sort_keys=True).encode("utf-8")).hexdigest()
-    return join_artifact_uri(cache_root, "unsorted", digest[:2], f"{digest}.json")
+    return _join_artifact_uri(cache_root, "unsorted", digest[:2], f"{digest}.json")
 
 
 def cached_unsorted_embedded_gps_metadata(
@@ -88,10 +88,10 @@ def cached_unsorted_embedded_gps_metadata(
     )
     if cache_path is None:
         return None
-    if not is_s3_uri(cache_path) and not Path(cache_path).exists():
+    if not _is_s3_uri(cache_path) and not Path(cache_path).exists():
         return None
     try:
-        payload = read_json_report(cache_path)
+        payload = _read_json_report(cache_path)
     except (OSError, RuntimeError, json.JSONDecodeError):
         return None
     metadata = payload.get("metadata") if isinstance(payload, Mapping) else None
@@ -128,7 +128,7 @@ def write_unsorted_embedded_gps_cache(
     if cache_path is None:
         return
     try:
-        write_json_report(cache_path, {"metadata": dict(metadata)})
+        _write_json_report(cache_path, {"metadata": dict(metadata)})
     except (OSError, RuntimeError):
         return
 

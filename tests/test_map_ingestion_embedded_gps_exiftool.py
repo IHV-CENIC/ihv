@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from map.ingestion import embedded_gps_exiftool
 from map.ingestion.altitude_metadata import AltitudeSample
 from map.ingestion.embedded_gps_exiftool import (
     parse_exiftool_gps_metadata_csv,
@@ -10,6 +11,19 @@ from scripts.ihv_sorter.gps_exiftool_parsing import (
     parse_exiftool_latlon_lines,
     parse_insta360_embedded_gps_text,
 )
+
+
+def test_embedded_gps_exiftool_exposes_only_parser_operations() -> None:
+    """The ExifTool parser should not re-export altitude or sampling helpers."""
+
+    assert "AltitudeSample" not in embedded_gps_exiftool.__dict__
+    assert "altitude_sample" not in embedded_gps_exiftool.__dict__
+    assert "coerce_nonzero_gps_point" not in embedded_gps_exiftool.__dict__
+    assert "sample_gps_points" not in embedded_gps_exiftool.__dict__
+    assert set(embedded_gps_exiftool.__all__) == {
+        "parse_exiftool_gps_metadata_csv",
+        "update_exiftool_gps_metadata_results",
+    }
 
 
 def test_parse_exiftool_latlon_lines_skips_invalid_and_samples_evenly() -> None:

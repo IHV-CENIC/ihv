@@ -10,10 +10,10 @@ from collections.abc import Callable, Mapping, Sequence
 from typing import Any
 
 from map.ingestion.altitude_metadata import (
-    altitude_summary,
-    altitude_summary_from_samples,
-    coerce_altitudes_m,
-    coerce_altitude_samples,
+    altitude_summary as _altitude_summary,
+    altitude_summary_from_samples as _altitude_summary_from_samples,
+    coerce_altitudes_m as _coerce_altitudes_m,
+    coerce_altitude_samples as _coerce_altitude_samples,
 )
 
 VIDEO_EXTENSIONS = frozenset(
@@ -54,8 +54,8 @@ def normalize_embedded_gps_result(result: EmbeddedGpsResult | None) -> dict[str,
     if isinstance(result, Mapping):
         return {
             "points": _coerce_gps_points(result.get("points") or []),
-            "altitudes": coerce_altitudes_m(result.get("altitudes") or []),
-            "altitude_samples": coerce_altitude_samples(
+            "altitudes": _coerce_altitudes_m(result.get("altitudes") or []),
+            "altitude_samples": _coerce_altitude_samples(
                 result.get("altitude_samples") or []
             ),
         }
@@ -93,9 +93,9 @@ def embedded_gps_summary(
     if points:
         summary["points"] = [list(point) for point in points]
     if altitude_samples:
-        summary.update(altitude_summary_from_samples(altitude_samples))
+        summary.update(_altitude_summary_from_samples(altitude_samples))
     else:
-        summary.update(altitude_summary(altitudes))
+        summary.update(_altitude_summary(altitudes))
     if reason is not None:
         summary["reason"] = reason
     return summary
@@ -127,3 +127,16 @@ def media_supports_embedded_gps(extension: str) -> bool:
     """Return whether a media extension should be sampled for embedded GPS."""
 
     return extension.lower() in EMBEDDED_GPS_MEDIA_EXTENSIONS
+
+
+__all__ = [
+    "EMBEDDED_GPS_MEDIA_EXTENSIONS",
+    "EXPANDED_VIDEO_GPS_EXTENSIONS",
+    "EmbeddedGpsBatchLoader",
+    "EmbeddedGpsLoader",
+    "EmbeddedGpsResult",
+    "VIDEO_EXTENSIONS",
+    "embedded_gps_summary",
+    "media_supports_embedded_gps",
+    "normalize_embedded_gps_result",
+]

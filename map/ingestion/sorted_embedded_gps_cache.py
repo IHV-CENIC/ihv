@@ -8,11 +8,11 @@ from pathlib import Path
 from typing import Any, Mapping
 
 from map.ingestion.dagster_report_writers import (
-    ArtifactLocation,
-    is_s3_uri,
-    join_artifact_uri,
-    read_json_report,
-    write_json_report,
+    ArtifactLocation as _ArtifactLocation,
+    is_s3_uri as _is_s3_uri,
+    join_artifact_uri as _join_artifact_uri,
+    read_json_report as _read_json_report,
+    write_json_report as _write_json_report,
 )
 
 
@@ -23,7 +23,7 @@ def sorted_embedded_gps_cache_path(
     cache_root: str,
     bucket: str,
     item: Mapping[str, Any],
-) -> ArtifactLocation:
+) -> _ArtifactLocation:
     """Return the stable per-object embedded GPS cache file path.
 
     Args:
@@ -46,7 +46,7 @@ def sorted_embedded_gps_cache_path(
         )
     )
     digest = hashlib.sha256(key.encode("utf-8")).hexdigest()
-    return join_artifact_uri(cache_root, f"{digest}.json")
+    return _join_artifact_uri(cache_root, f"{digest}.json")
 
 
 def cached_sorted_embedded_gps_metadata(
@@ -69,10 +69,10 @@ def cached_sorted_embedded_gps_metadata(
     if not cache_root:
         return None
     cache_path = sorted_embedded_gps_cache_path(cache_root, bucket, item)
-    if not is_s3_uri(cache_path) and not Path(cache_path).exists():
+    if not _is_s3_uri(cache_path) and not Path(cache_path).exists():
         return None
     try:
-        payload = read_json_report(cache_path)
+        payload = _read_json_report(cache_path)
     except (OSError, RuntimeError, json.JSONDecodeError):
         return None
     metadata = payload.get("embedded_gps_metadata")
@@ -106,7 +106,7 @@ def write_sorted_embedded_gps_cache(
         "size": item.get("size"),
     }
     try:
-        write_json_report(cache_path, payload)
+        _write_json_report(cache_path, payload)
     except (OSError, RuntimeError):
         return
 

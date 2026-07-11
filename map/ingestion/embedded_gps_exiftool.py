@@ -8,14 +8,14 @@ from pathlib import Path
 from typing import Any
 
 from map.ingestion.altitude_metadata import (
-    AltitudeSample,
-    altitude_reference_for_tag,
-    altitude_sample,
+    AltitudeSample as _AltitudeSample,
+    altitude_reference_for_tag as _altitude_reference_for_tag,
+    altitude_sample as _altitude_sample,
 )
 from scripts.ihv_sorter.gps_parsing import (
-    coerce_nonzero_gps_point,
+    coerce_nonzero_gps_point as _coerce_nonzero_gps_point,
 )
-from scripts.ihv_sorter.gps_sampling import sample_gps_points
+from scripts.ihv_sorter.gps_sampling import sample_gps_points as _sample_gps_points
 
 
 def parse_exiftool_gps_metadata_csv(
@@ -23,7 +23,7 @@ def parse_exiftool_gps_metadata_csv(
     *,
     sample_every: int = 1,
     max_points: int = 0,
-) -> dict[str, dict[str, list[tuple[float, float]] | list[float] | list[AltitudeSample]]]:
+) -> dict[str, dict[str, list[tuple[float, float]] | list[float] | list[_AltitudeSample]]]:
     """Parse ExifTool CSV output into source-file GPS and altitude samples."""
 
     results: dict[str, dict[str, list[tuple[float, float]] | list[float]]] = {}
@@ -76,13 +76,13 @@ def update_exiftool_gps_metadata_results(
     for result_payload in results.values():
         points = result_payload.get("points")
         if isinstance(points, list):
-            result_payload["points"] = sample_gps_points(points, max_points)
+            result_payload["points"] = _sample_gps_points(points, max_points)
 
 
 def _row_gps_point(row: Mapping[str, Any]) -> tuple[float, float] | None:
     """Return one valid ``(lon, lat)`` point from an ExifTool CSV row."""
 
-    return coerce_nonzero_gps_point(row.get("GPSLongitude"), row.get("GPSLatitude"))
+    return _coerce_nonzero_gps_point(row.get("GPSLongitude"), row.get("GPSLatitude"))
 
 
 def _row_altitude(row: Mapping[str, Any]) -> float | None:
@@ -92,15 +92,21 @@ def _row_altitude(row: Mapping[str, Any]) -> float | None:
     return sample.altitude_m if sample is not None else None
 
 
-def _row_altitude_sample(row: Mapping[str, Any]) -> AltitudeSample | None:
+def _row_altitude_sample(row: Mapping[str, Any]) -> _AltitudeSample | None:
     """Return the preferred altitude sample from an ExifTool CSV row."""
 
     for key in ("RelativeAltitude", "GPSAltitude", "AbsoluteAltitude"):
-        sample = altitude_sample(
+        sample = _altitude_sample(
             row.get(key),
             tag=key,
-            reference=altitude_reference_for_tag(key),
+            reference=_altitude_reference_for_tag(key),
         )
         if sample is not None:
             return sample
     return None
+
+
+__all__ = [
+    "parse_exiftool_gps_metadata_csv",
+    "update_exiftool_gps_metadata_results",
+]

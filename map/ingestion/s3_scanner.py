@@ -6,14 +6,17 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable, Iterable, Mapping
 
-from map.ingestion.grouping_helpers import group_items_by_key, latest_timestamp
+from map.ingestion.grouping_helpers import (
+    group_items_by_key as _group_items_by_key,
+    latest_timestamp as _latest_timestamp,
+)
 from map.ingestion.s3_inventory import (
     _clean_etag,
     _is_scannable_object,
     _relative_key,
     list_s3_objects,
 )
-from map.ingestion.value_helpers import optional_str
+from map.ingestion.value_helpers import optional_str as _optional_str
 
 DEFAULT_SORTED_MEDIA_URI = "s3://ihv-cenic/IHV_UPLOAD/_sorted_data/BLOCKS/"
 DEFAULT_SAMPLE_LIMIT = 5
@@ -57,7 +60,7 @@ class SortedMediaObject:
             key=key,
             relative_path=_relative_key(key, sorted_prefix),
             size=int(payload.get("Size") or 0),
-            last_modified=optional_str(payload.get("LastModified")),
+            last_modified=_optional_str(payload.get("LastModified")),
             etag=_clean_etag(payload.get("ETag")),
         )
 
@@ -216,9 +219,9 @@ def _group_objects(
     """
 
     sets = []
-    for relative_parent, members in group_items_by_key(objects, _relative_parent_group_key):
+    for relative_parent, members in _group_items_by_key(objects, _relative_parent_group_key):
         members.sort(key=lambda item: item.key)
-        latest_modified = latest_timestamp(members, lambda item: item.last_modified)
+        latest_modified = _latest_timestamp(members, lambda item: item.last_modified)
         set_prefix = "/".join(
             part for part in (sorted_prefix, relative_parent.strip("/")) if part
         )
@@ -241,3 +244,14 @@ def _relative_parent_group_key(item: SortedMediaObject) -> str:
 
     relative_parent = str(Path(item.relative_path).parent)
     return "" if relative_parent == "." else relative_parent
+
+
+__all__ = [
+    "DEFAULT_SORTED_MEDIA_URI",
+    "ObjectLister",
+    "SortedMediaObject",
+    "SortedMediaScan",
+    "SortedMediaSet",
+    "parse_s3_uri",
+    "scan_sorted_media",
+]

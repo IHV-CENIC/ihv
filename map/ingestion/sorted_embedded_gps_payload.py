@@ -6,10 +6,10 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 
 from map.ingestion.embedded_gps import (
-    VIDEO_EXTENSIONS,
-    embedded_gps_summary as build_embedded_gps_summary,
-    media_supports_embedded_gps,
-    normalize_embedded_gps_result,
+    VIDEO_EXTENSIONS as _VIDEO_EXTENSIONS,
+    embedded_gps_summary as _build_embedded_gps_summary,
+    media_supports_embedded_gps as _media_supports_embedded_gps,
+    normalize_embedded_gps_result as _normalize_embedded_gps_result,
 )
 
 
@@ -27,11 +27,11 @@ def mark_sorted_embedded_gps_skipped_for_sidecars(
     reason = "skipped embedded GPS extraction because sidecar GPS points are authoritative"
     for item in files:
         extension = str(item.get("extension") or "")
-        if item.get("role") != "media" or not media_supports_embedded_gps(extension):
+        if item.get("role") != "media" or not _media_supports_embedded_gps(extension):
             continue
-        is_video = extension.lower() in VIDEO_EXTENSIONS
+        is_video = extension.lower() in _VIDEO_EXTENSIONS
         item["embedded_gps_metadata"] = {
-            **build_embedded_gps_summary([], parsed=False, reason=reason),
+            **_build_embedded_gps_summary([], parsed=False, reason=reason),
             "media_type": "video" if is_video else "image",
             "sample_every": sample_every if is_video else 1,
         }
@@ -77,7 +77,7 @@ def build_skipped_sorted_embedded_gps_metadata(
     if max_media_bytes <= 0 or size <= max_media_bytes:
         return None
     return {
-        **build_embedded_gps_summary(
+        **_build_embedded_gps_summary(
             [],
             parsed=False,
             reason=(
@@ -105,12 +105,12 @@ def build_sorted_embedded_gps_metadata_from_points(
     Returns:
         JSON-compatible embedded-GPS metadata for the media record.
     """
-    payload = normalize_embedded_gps_result(result)
+    payload = _normalize_embedded_gps_result(result)
     points = payload["points"]
     altitudes = payload["altitudes"]
     altitude_samples = payload["altitude_samples"]
     return {
-        **build_embedded_gps_summary(
+        **_build_embedded_gps_summary(
             points,
             parsed=True,
             reason=None if points or altitudes else "no embedded GPS points extracted",
@@ -128,7 +128,7 @@ def _sorted_embedded_gps_media_metadata(
 ) -> dict[str, Any]:
     """Return media-type fields for embedded GPS metadata."""
     extension = str(item.get("extension") or "")
-    is_video = extension.lower() in VIDEO_EXTENSIONS
+    is_video = extension.lower() in _VIDEO_EXTENSIONS
     return {
         "media_type": "video" if is_video else "image",
         "sample_every": sample_every if is_video else 1,

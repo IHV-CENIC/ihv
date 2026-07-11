@@ -1,4 +1,8 @@
-"""S3 media loading helpers for embedded GPS extraction."""
+"""S3 media loading helpers for embedded GPS extraction.
+
+Local extraction is owned by :mod:`map.ingestion.embedded_gps_local`; this module owns only the
+S3 download and range-read workflow.
+"""
 
 from __future__ import annotations
 
@@ -10,11 +14,8 @@ import subprocess
 import tempfile
 from typing import Any
 
-from map.ingestion.embedded_gps import VIDEO_EXTENSIONS
-from map.ingestion.embedded_gps_local import (
-    extract_local_embedded_gps_metadata,
-    extract_local_embedded_gps_metadata_batch,
-)
+from map.ingestion import embedded_gps as _embedded_gps
+from map.ingestion import embedded_gps_local as _embedded_gps_local
 from map.ingestion.s3_inventory import _aws_cli_base
 
 DEFAULT_IMAGE_HEADER_RANGE_BYTES = 4 * 1024 * 1024
@@ -55,7 +56,7 @@ def load_s3_embedded_gps_metadata(
     suffix = Path(key).suffix
     with tempfile.TemporaryDirectory(prefix="map-embedded-gps-") as tmp_dir:
         local_path = Path(tmp_dir) / f"media{suffix}"
-        if suffix.lower() not in VIDEO_EXTENSIONS:
+        if suffix.lower() not in _embedded_gps.VIDEO_EXTENSIONS:
             range_metadata = _load_s3_image_header_gps_metadata(
                 bucket,
                 key,
@@ -68,7 +69,7 @@ def load_s3_embedded_gps_metadata(
                 return range_metadata
         if not _download_s3_object(bucket, key, endpoint_url, local_path):
             return {"points": [], "altitudes": [], "altitude_samples": []}
-        return extract_local_embedded_gps_metadata(
+        return _embedded_gps_local.extract_local_embedded_gps_metadata(
             local_path,
             sample_every=sample_every,
             max_points=max_points,
@@ -118,14 +119,14 @@ def load_s3_embedded_gps_metadata_batch(
         full_download_keys: list[str] = []
         for key in keys:
             suffix = Path(key).suffix
-            if suffix.lower() not in VIDEO_EXTENSIONS:
+            if suffix.lower() not in _embedded_gps.VIDEO_EXTENSIONS:
                 local_path = _s3_batch_local_path(tmp_path, key, "range")
                 if _download_s3_image_header_range(bucket, key, endpoint_url, local_path):
                     range_paths[key] = local_path
                     continue
             full_download_keys.append(key)
 
-        range_results = extract_local_embedded_gps_metadata_batch(
+        range_results = _embedded_gps_local.extract_local_embedded_gps_metadata_batch(
             list(range_paths.values()),
             sample_every=sample_every,
             max_points=max_points,
@@ -145,7 +146,7 @@ def load_s3_embedded_gps_metadata_batch(
             local_path = _s3_batch_local_path(tmp_path, key, "full")
             if _download_s3_object(bucket, key, endpoint_url, local_path):
                 full_paths[key] = local_path
-        full_results = extract_local_embedded_gps_metadata_batch(
+        full_results = _embedded_gps_local.extract_local_embedded_gps_metadata_batch(
             list(full_paths.values()),
             sample_every=sample_every,
             max_points=max_points,
@@ -176,7 +177,7 @@ def _load_s3_image_header_gps_metadata(
         return {"points": [], "altitudes": [], "altitude_samples": []}
     if not _download_s3_image_header_range(bucket, key, endpoint_url, local_path):
         return {"points": [], "altitudes": [], "altitude_samples": []}
-    return extract_local_embedded_gps_metadata(
+    return _embedded_gps_local.extract_local_embedded_gps_metadata(
         local_path,
         sample_every=sample_every,
         max_points=max_points,
@@ -240,3 +241,11 @@ def _s3_batch_local_path(tmp_dir: Path, key: str, label: str) -> Path:
     suffix = Path(key).suffix or ".media"
     digest = hashlib.sha1(key.encode("utf-8")).hexdigest()[:16]
     return tmp_dir / f"{digest}-{label}{suffix}"
+
+
+__all__ = [
+    "load_s3_embedded_gps_metadata",
+    "load_s3_embedded_gps_metadata_batch",
+    "load_s3_embedded_gps_points",
+    "load_s3_embedded_gps_points_batch",
+]

@@ -5,6 +5,7 @@ from __future__ import annotations
 import subprocess
 from pathlib import Path
 
+from map.ingestion import embedded_gps_s3
 from map.ingestion.embedded_gps_s3 import (
     load_s3_embedded_gps_points,
     load_s3_embedded_gps_points_batch,
@@ -30,7 +31,7 @@ def test_load_s3_embedded_gps_points_passes_sample_density(
 
     monkeypatch.setattr("map.ingestion.embedded_gps_s3.subprocess.run", fake_run)
     monkeypatch.setattr(
-        "map.ingestion.embedded_gps_s3.extract_local_embedded_gps_metadata",
+        "map.ingestion.embedded_gps_local.extract_local_embedded_gps_metadata",
         fake_extract,
     )
 
@@ -76,7 +77,7 @@ def test_load_s3_embedded_gps_points_batch_batches_local_exiftool(
 
     monkeypatch.setattr("map.ingestion.embedded_gps_s3.subprocess.run", fake_run)
     monkeypatch.setattr(
-        "map.ingestion.embedded_gps_s3.extract_local_embedded_gps_metadata_batch",
+        "map.ingestion.embedded_gps_local.extract_local_embedded_gps_metadata_batch",
         fake_batch,
     )
 
@@ -114,7 +115,7 @@ def test_load_s3_embedded_gps_points_uses_image_header_range(
 
     monkeypatch.setattr("map.ingestion.embedded_gps_s3.subprocess.run", fake_run)
     monkeypatch.setattr(
-        "map.ingestion.embedded_gps_s3.extract_local_embedded_gps_metadata",
+        "map.ingestion.embedded_gps_local.extract_local_embedded_gps_metadata",
         fake_extract,
     )
 
@@ -162,7 +163,7 @@ def test_load_s3_embedded_gps_points_falls_back_after_empty_image_range(
 
     monkeypatch.setattr("map.ingestion.embedded_gps_s3.subprocess.run", fake_run)
     monkeypatch.setattr(
-        "map.ingestion.embedded_gps_s3.extract_local_embedded_gps_metadata",
+        "map.ingestion.embedded_gps_local.extract_local_embedded_gps_metadata",
         fake_extract,
     )
 
@@ -178,3 +179,17 @@ def test_load_s3_embedded_gps_points_falls_back_after_empty_image_range(
     assert commands[0][1:4] == ["s3api", "get-object", "--bucket"]
     assert commands[1][1:3] == ["s3", "cp"]
     assert extracted_paths == ["media-range.JPG", "media.JPG"]
+
+
+def test_s3_loader_does_not_reexport_local_extraction_helpers() -> None:
+    """The S3 loader should expose only its own download and extraction entrypoints."""
+
+    assert "extract_local_embedded_gps_metadata" not in embedded_gps_s3.__dict__
+    assert "extract_local_embedded_gps_metadata_batch" not in embedded_gps_s3.__dict__
+    assert "VIDEO_EXTENSIONS" not in embedded_gps_s3.__dict__
+    assert set(embedded_gps_s3.__all__) == {
+        "load_s3_embedded_gps_metadata",
+        "load_s3_embedded_gps_metadata_batch",
+        "load_s3_embedded_gps_points",
+        "load_s3_embedded_gps_points_batch",
+    }

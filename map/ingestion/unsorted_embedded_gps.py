@@ -11,15 +11,15 @@ from pathlib import Path
 from typing import Any
 
 from map.ingestion.embedded_gps import (
-    EmbeddedGpsBatchLoader,
-    EmbeddedGpsLoader,
-    embedded_gps_summary as build_embedded_gps_summary,
-    media_supports_embedded_gps,
-    normalize_embedded_gps_result,
+    EmbeddedGpsBatchLoader as _EmbeddedGpsBatchLoader,
+    EmbeddedGpsLoader as _EmbeddedGpsLoader,
+    embedded_gps_summary as _build_embedded_gps_summary,
+    media_supports_embedded_gps as _media_supports_embedded_gps,
+    normalize_embedded_gps_result as _normalize_embedded_gps_result,
 )
 from map.ingestion.unsorted_embedded_gps_cache import (
-    cached_unsorted_embedded_gps_metadata,
-    write_unsorted_embedded_gps_cache,
+    cached_unsorted_embedded_gps_metadata as _cached_unsorted_embedded_gps_metadata,
+    write_unsorted_embedded_gps_cache as _write_unsorted_embedded_gps_cache,
 )
 
 
@@ -31,8 +31,8 @@ def add_embedded_gps_metadata(
     max_points: int,
     max_files: int,
     max_media_bytes: int,
-    embedded_gps_loader: EmbeddedGpsLoader,
-    embedded_gps_batch_loader: EmbeddedGpsBatchLoader | None = None,
+    embedded_gps_loader: _EmbeddedGpsLoader,
+    embedded_gps_batch_loader: _EmbeddedGpsBatchLoader | None = None,
     sample_every: int = 1,
     cache_root: str | Path | None = None,
 ) -> None:
@@ -59,11 +59,11 @@ def add_embedded_gps_metadata(
         if item.get("role") != "media":
             continue
         extension = str(item.get("extension") or "")
-        if not media_supports_embedded_gps(extension):
+        if not _media_supports_embedded_gps(extension):
             continue
         size = int(item.get("size") or 0)
         if max_media_bytes > 0 and size > max_media_bytes:
-            item["embedded_gps_metadata"] = build_embedded_gps_summary(
+            item["embedded_gps_metadata"] = _build_embedded_gps_summary(
                 [],
                 parsed=False,
                 reason=(
@@ -75,7 +75,7 @@ def add_embedded_gps_metadata(
             if remaining is not None:
                 remaining -= 1
             continue
-        cached_metadata = cached_unsorted_embedded_gps_metadata(
+        cached_metadata = _cached_unsorted_embedded_gps_metadata(
             cache_root,
             bucket,
             item,
@@ -132,9 +132,9 @@ def mark_embedded_gps_skipped_for_sidecars(
         if item.get("role") != "media":
             continue
         extension = str(item.get("extension") or "")
-        if not media_supports_embedded_gps(extension):
+        if not _media_supports_embedded_gps(extension):
             continue
-        metadata = build_embedded_gps_summary(
+        metadata = _build_embedded_gps_summary(
             [],
             parsed=False,
             reason="skipped embedded GPS extraction because sidecar GPS points were parsed",
@@ -154,11 +154,11 @@ def _attach_embedded_gps_metadata(
 ) -> None:
     """Attach and optionally cache one embedded GPS metadata payload."""
 
-    payload = normalize_embedded_gps_result(result)
+    payload = _normalize_embedded_gps_result(result)
     points = payload["points"]
     altitudes = payload["altitudes"]
     altitude_samples = payload["altitude_samples"]
-    metadata = build_embedded_gps_summary(
+    metadata = _build_embedded_gps_summary(
         points,
         parsed=True,
         reason=None if points or altitudes else "no embedded GPS points extracted",
@@ -167,7 +167,7 @@ def _attach_embedded_gps_metadata(
     )
     _annotate_embedded_gps_metadata(metadata, sample_every)
     item["embedded_gps_metadata"] = metadata
-    write_unsorted_embedded_gps_cache(
+    _write_unsorted_embedded_gps_cache(
         cache_root,
         bucket,
         item,
@@ -181,3 +181,9 @@ def _annotate_embedded_gps_metadata(metadata: dict[str, Any], sample_every: int)
     """Record the sampling cadence used by embedded GPS extraction."""
 
     metadata["sample_every"] = sample_every
+
+
+__all__ = [
+    "add_embedded_gps_metadata",
+    "mark_embedded_gps_skipped_for_sidecars",
+]

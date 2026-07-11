@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Sequence
 
+from map.ingestion import sorted_embedded_gps
 from map.ingestion.metadata_report import (
     MetadataReportOptions,
     build_sorted_media_metadata_report,
@@ -341,3 +342,17 @@ def test_build_sorted_media_metadata_report_uses_current_m3m_band_extraction() -
     assert all(
         "reused_from_key" not in files[key]["embedded_gps_metadata"] for key in keys
     )
+
+
+def test_sorted_embedded_gps_exposes_only_extraction_entrypoints() -> None:
+    """The sorted coordinator should not re-export its implementation helpers."""
+
+    assert "EmbeddedGpsLoader" not in sorted_embedded_gps.__dict__
+    assert "load_s3_embedded_gps_metadata" not in sorted_embedded_gps.__dict__
+    assert "group_items_by_key" not in sorted_embedded_gps.__dict__
+    assert "cached_sorted_embedded_gps_metadata" not in sorted_embedded_gps.__dict__
+    assert set(sorted_embedded_gps.__all__) == {
+        "add_sorted_embedded_gps_metadata",
+        "sorted_embedded_gps_batch_loader",
+        "sorted_embedded_gps_loader",
+    }

@@ -30,6 +30,36 @@
 
 ## Pending Tasks
 
+- [x] Remove the `map.ingestion.unsorted_embedded_gps_cache` artifact-helper pass-throughs and retain
+      its cache API.
+
+- [x] Remove the `map.ingestion.sorted_embedded_gps_cache` artifact-helper pass-throughs and retain
+      its cache API.
+
+- [x] Remove the `map.ingestion.embedded_gps_exiftool` pass-through helpers and retain its parser
+      API.
+
+- [x] Remove the `map.ingestion.embedded_gps_local` pass-through helpers and retain its local
+      extraction API.
+
+- [x] Remove the `map.ingestion.sorted_embedded_gps` pass-through helpers and retain its
+      extraction API.
+
+- [x] Remove the `map.ingestion.sorted_embedded_gps_payload` pass-through helpers and retain its
+      payload API.
+
+- [x] Remove the `map.ingestion.embedded_gps` altitude-helper pass-throughs and retain its GPS
+      contract API.
+
+- [x] Remove the `map.ingestion.s3_scanner` pass-through helper attributes and retain its scanner
+      API.
+
+- [x] Remove the `map.ingestion.unsorted_embedded_gps` pass-through imports and retain only its
+      orchestration API.
+
+- [x] Remove the `map.ingestion.embedded_gps_s3` pass-through exports and patch tests against the
+      canonical local extraction owner.
+
 - [x] Audit remaining facade and shim surfaces and record verified retirement gates for active
       compatibility boundaries.
 

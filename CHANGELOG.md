@@ -2,6 +2,36 @@
 
 ## 2026-07-11
 
+- Removed artifact-location and JSON-report helper pass-throughs from the unsorted embedded-GPS
+  cache owner; it now exposes only unsorted-cache operations.
+
+- Removed the embedded-GPS S3 loader's local-extractor pass-through attributes; S3 loading now
+  calls the canonical local extraction module and exposes only its own loader operations.
+
+- Removed the unsorted embedded-GPS module's pass-through helper attributes; its public surface
+  now contains only unsorted intake orchestration operations.
+
+- Removed the sorted-media scanner's helper pass-through attributes; scanner models and entrypoints
+  now remain owned by `map.ingestion.s3_scanner`.
+
+- Removed altitude helper pass-throughs from the shared embedded-GPS contract module; altitude
+  parsing remains owned by `map.ingestion.altitude_metadata`.
+
+- Removed GPS helper pass-throughs from the sorted embedded-GPS payload module; payload assembly
+  now exposes only its own metadata operations.
+
+- Removed S3, cache, grouping, payload, and GPS-contract helper pass-throughs from the sorted
+  embedded-GPS coordinator; its public surface now contains only extraction entrypoints.
+
+- Removed shared extension, parser, and ExifTool-update pass-throughs from the local embedded-GPS
+  extractor; local extraction now exposes only its four extraction operations.
+
+- Removed altitude, point, and sampling helper pass-throughs from the embedded-GPS ExifTool parser;
+  the parser now exposes only its two metadata operations.
+
+- Removed artifact-location and JSON-report helper pass-throughs from the sorted embedded-GPS
+  cache owner; it now exposes only sorted-cache operations.
+
 - Removed ambiguous set-id-only review-sheet matching; older path-qualified decisions remain
   supported while duplicate set IDs continue to resolve independently.
 

@@ -7,6 +7,7 @@ from pathlib import Path
 
 from ihv_sorter import gps_exiftool
 from map.ingestion.altitude_metadata import AltitudeSample
+from map.ingestion import embedded_gps, embedded_gps_local
 from map.ingestion.embedded_gps_local import (
     extract_local_embedded_gps_metadata_batch,
     extract_local_embedded_gps_points,
@@ -318,3 +319,38 @@ def test_extract_local_embedded_gps_points_handles_missing_exiftool(
         raise FileNotFoundError(command[0])
 
     assert extract_local_embedded_gps_points(media_path, runner=fake_runner) == []
+
+
+def test_embedded_gps_local_exposes_only_extraction_operations() -> None:
+    """The local extractor should not re-export shared constants or parser helpers."""
+
+    assert "VIDEO_EXTENSIONS" not in embedded_gps_local.__dict__
+    assert "EXPANDED_VIDEO_GPS_EXTENSIONS" not in embedded_gps_local.__dict__
+    assert "parse_exiftool_latlon_lines" not in embedded_gps_local.__dict__
+    assert "parse_insta360_embedded_gps_text" not in embedded_gps_local.__dict__
+    assert set(embedded_gps_local.__all__) == {
+        "extract_local_embedded_gps_metadata",
+        "extract_local_embedded_gps_metadata_batch",
+        "extract_local_embedded_gps_points",
+        "extract_local_embedded_gps_points_batch",
+    }
+
+
+def test_embedded_gps_does_not_reexport_altitude_helpers() -> None:
+    """The shared GPS module should not publish altitude implementation helpers."""
+
+    assert "altitude_summary" not in embedded_gps.__dict__
+    assert "altitude_summary_from_samples" not in embedded_gps.__dict__
+    assert "coerce_altitudes_m" not in embedded_gps.__dict__
+    assert "coerce_altitude_samples" not in embedded_gps.__dict__
+    assert set(embedded_gps.__all__) == {
+        "EMBEDDED_GPS_MEDIA_EXTENSIONS",
+        "EXPANDED_VIDEO_GPS_EXTENSIONS",
+        "EmbeddedGpsBatchLoader",
+        "EmbeddedGpsLoader",
+        "EmbeddedGpsResult",
+        "VIDEO_EXTENSIONS",
+        "embedded_gps_summary",
+        "media_supports_embedded_gps",
+        "normalize_embedded_gps_result",
+    }
