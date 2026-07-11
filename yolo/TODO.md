@@ -20,10 +20,8 @@
   - [x] mirrored SAM3 in-cluster to `s3://ihv-cenic/models/sam3/`
   - [x] installed standalone `cvat-nuclio` Helm release in `ihv-cenic` with dashboard API
         running
-  - [x] enabled CVAT's native Nuclio integration through the chart-managed
-        `cvat-nuclio-dashboard` service
-  - [ ] apply the Nuclio CRDs from `yolo/scripts/render_nuclio_crds.sh`, deploy the native SAM3
-        function, and verify CVAT can list and invoke `pth-facebookresearch-sam3`
+  - [x] kept the deployed CVAT/SAM3 workaround as the active annotation path
+  - [x] closed the native Nuclio cutover follow-up; revisit it only if cluster support is added
 
 - [x] create a YOLO container and jupyter notebook for training and inference; add to the
       ihv-cenic jupyterhub deployment

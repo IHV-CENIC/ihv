@@ -60,10 +60,12 @@ is gated, so the `huggingface-token` Secret must contain a token from an account
 the model terms. If the Secret is missing, the wrapper creates it from
 `~/.cache/huggingface/token` or the `HF_TOKEN` environment variable before creating the Job.
 
-Automatic annotation uses native Nuclio in the CVAT Helm release. The CVAT-specific values live in
+The current `ihv-cenic` annotation runtime remains on the deployed CVAT/SAM3 workaround. Native
+Nuclio is retained as a future option only if cluster support is intentionally added. The
+CVAT-specific native values live in
 [k8s/cvat-nuclio-values.yaml](k8s/cvat-nuclio-values.yaml) and are enabled by default by
 `yolo/scripts/deploy_cvat.sh`. The native dashboard service is `cvat-nuclio-dashboard`, which is
-the service CVAT targets for serverless annotation. The standalone values live in
+the service CVAT would target for a future native serverless rollout. The standalone values live in
 [k8s/nuclio-namespace-values.yaml](k8s/nuclio-namespace-values.yaml). They disable CRD creation,
 disable Helm-managed Nuclio RBAC to avoid RBAC escalation in the namespace, use Kaniko builds, use
 the `gitlab-registry-push` Secret, and keep the controller scoped to the target namespace.

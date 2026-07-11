@@ -48,12 +48,12 @@
   - July 11, 2026: regenerated `sorting-copy-report-preflight.json` with ETags on all 28,238
     dry-run operations and `cluster-smoke-sorting-copy-report.json` with ETags on all 10
     dry-run operations; preserved both pre-regeneration backups.
-- [/] Retire the CVAT/SAM3 compatibility shim after native Nuclio cutover and a live function
-      smoke test.
+- [x] Keep the current CVAT/SAM3 workaround as the active annotation path; revisit native Nuclio
+      only if cluster support is added in the future.
   - July 11, 2026: `cvat-sam3-shim` is 1/1 in `ihv-cenic`; the cluster exposes no Nuclio
-      resource types, so native cutover and the live function smoke gate are not met.
-  - Implementation assumes native Nuclio is the active annotation path; the live function smoke
-    test remains required before this item can be marked complete.
+      resource types and there is no current plan for a native cutover or live Nuclio smoke gate.
+  - The deployed workaround remains the supported active path; native Nuclio is a future revisit,
+    not pending work.
 
 - [x] Remove the unused `ihv_sorter` package bootstrap compatibility alias and retain the
       canonical direct-script bootstrap owner.

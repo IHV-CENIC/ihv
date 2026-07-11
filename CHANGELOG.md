@@ -2,6 +2,10 @@
 
 ## 2026-07-11
 
+- Closed the CVAT/SAM3 native-Nuclio transition gate as non-pending work: the current deployed
+  workaround remains the active annotation path, and native Nuclio is deferred until cluster
+  support is intentionally added.
+
 - Regenerated the retained preflight and cluster-smoke copy reports with source ETags and removed
   source-key-only processed-source matching; only exact source-key plus ETag revisions now suppress
   objects from unsorted intake reports.
