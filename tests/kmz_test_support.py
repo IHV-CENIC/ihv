@@ -8,9 +8,6 @@ import zipfile
 from collections.abc import Mapping
 from pathlib import Path
 
-from GIS.kmz.kml_tree_helpers import KML_NS
-
-
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -46,7 +43,6 @@ def read_kmz_dom(kmz_path: Path) -> minidom.Document:
 
 
 __all__ = [
-    "KML_NS",
     "REPO_ROOT",
     "kmz_namelist",
     "read_kmz_dom",

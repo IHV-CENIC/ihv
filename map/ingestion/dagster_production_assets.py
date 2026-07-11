@@ -35,7 +35,9 @@ from map.ingestion.dagster_production_outputs import (
     production_pipeline_metadata,
     production_stage_output,
 )
-from map.ingestion.dagster_production_summary_asset import map_ingestion_08_pipeline_summary
+from map.ingestion.dagster_production_summary_asset import (
+    map_ingestion_08_pipeline_summary as _map_ingestion_08_pipeline_summary,
+)
 from map.ingestion.dagster_production_stage_schemas import (
     ASSET_ORGANIZATION_CONFIG_SCHEMA,
     DERIVATIVE_PLANNING_CONFIG_SCHEMA,
@@ -245,7 +247,7 @@ PRODUCTION_PIPELINE_ASSETS = (
     map_ingestion_05_storage_locations,
     map_ingestion_06_stac_registration,
     map_ingestion_07_publish_decision,
-    map_ingestion_08_pipeline_summary,
+    _map_ingestion_08_pipeline_summary,
 )
 
 __all__ = [
@@ -258,5 +260,4 @@ __all__ = [
     "map_ingestion_05_storage_locations",
     "map_ingestion_06_stac_registration",
     "map_ingestion_07_publish_decision",
-    "map_ingestion_08_pipeline_summary",
 ]

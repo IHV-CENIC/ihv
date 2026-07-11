@@ -10,12 +10,12 @@ from GIS.kmz.create_sensor_block_kmz import (
     update_kmz,
 )
 from GIS.kmz.kml_tree_helpers import (
+    KML_NS,
     iter_kml_descendants,
     iter_placemarks,
     visible_name,
 )
 from tests.kmz_test_support import (
-    KML_NS,
     REPO_ROOT,
     kmz_namelist,
     read_kmz_root,

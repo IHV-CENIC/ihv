@@ -1,4 +1,7 @@
-"""KML rendering helpers for vineyard block-label placemarks."""
+"""KML rendering helpers for vineyard block-label placemarks.
+
+The shared KML namespace is owned by :mod:`GIS.kmz.kml_tree_helpers`.
+"""
 
 from __future__ import annotations
 
@@ -6,7 +9,7 @@ import xml.etree.ElementTree as ET
 
 from GIS.kmz.kmz_label_styles import LabelEntry, LineLabelEntry, style_for_entry
 from GIS.kmz.kml_tree_helpers import (
-    KML,
+    KML as _KML,
     remove_kml_descendants_by_name,
     set_child_text,
 )
@@ -21,19 +24,19 @@ def remove_existing_label_folder(container: ET.Element) -> None:
 
 def add_block_label_folder(container: ET.Element, labels: list[LabelEntry]) -> None:
     """Append the generated ``Block Labels`` folder and its placemarks."""
-    folder = ET.SubElement(container, f"{KML}Folder")
+    folder = ET.SubElement(container, f"{_KML}Folder")
     set_child_text(folder, "name", LABEL_FOLDER_NAME)
 
     for entry in labels:
         block_name = entry.block_name
         text = entry.text
-        placemark = ET.SubElement(folder, f"{KML}Placemark")
+        placemark = ET.SubElement(folder, f"{_KML}Placemark")
         set_child_text(placemark, "name", text)
         set_child_text(placemark, "styleUrl", f"#{style_for_entry(entry)}")
         set_child_text(placemark, "description", f"Block label for {block_name}")
 
         if isinstance(entry, LineLabelEntry):
-            line = ET.SubElement(placemark, f"{KML}LineString")
+            line = ET.SubElement(placemark, f"{_KML}LineString")
             set_child_text(line, "tessellate", "1")
             (lon1, lat1), (lon2, lat2) = entry.line_coords
             set_child_text(
@@ -43,12 +46,11 @@ def add_block_label_folder(container: ET.Element, labels: list[LabelEntry]) -> N
             )
         else:
             lon, lat = entry.point
-            point = ET.SubElement(placemark, f"{KML}Point")
+            point = ET.SubElement(placemark, f"{_KML}Point")
             set_child_text(point, "coordinates", f"{lon:.9f},{lat:.9f},0")
 
 
 __all__ = [
-    "KML",
     "LABEL_FOLDER_NAME",
     "add_block_label_folder",
     "remove_existing_label_folder",

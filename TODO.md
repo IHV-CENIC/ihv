@@ -52,10 +52,17 @@
 
 - [x] Remove review-artifact column constant re-exports and retain defining owners.
 
+- [x] Remove the KMZ label-rendering namespace re-export and retain its helper owner.
+
+- [x] Remove the KMZ test-helper namespace re-export and import the canonical owner.
+
+- [x] Remove the Dagster production summary asset re-export and retain aggregate wiring.
+
 - [ ] Retire legacy review-table decision keys after persisted decision CSVs are migrated to
       `review_row_id`-only rows and the migration is verified against the report PVC.
   - July 11, 2026: live decision CSV has 218 rows, including one legacy `Ignore` row without
-    `review_row_id`; do not remove the fallback until that decision is migrated.
+    `review_row_id`; the cluster-smoke decision CSV has 125 rows without `review_row_id`; do not
+    remove the fallback until retained decisions are migrated.
 - [x] Remove the ambiguous set-id-only review-table fallback while preserving `set_id` plus
       `relative_set_path` migration support for the remaining legacy row.
   - July 11, 2026: all 218 live decision rows include `relative_set_path`, so no current row
@@ -67,10 +74,12 @@
 - [ ] Retire source-key matching for processed copy reports after old reports without ETags leave
       the operational retention window.
   - July 11, 2026: current `sorting-copy-report.json` has ETags on all 1,950 operations, but
-    retained preflight and cluster-smoke reports still contain rows without source ETags.
+    retained `sorting-copy-report-preflight.json` has 28,238 operations without ETags and
+    `cluster-smoke-sorting-copy-report.json` has 10 operations without ETags.
 - [ ] Retire the CVAT/SAM3 compatibility shim after native Nuclio cutover and a live function
       smoke test.
-  - July 11, 2026: `cvat-sam3-shim` deployment and service are running in `ihv-cenic`.
+  - July 11, 2026: `cvat-sam3-shim` is 1/1 in `ihv-cenic`; the cluster exposes no Nuclio
+    resource types, so native cutover and the live function smoke gate are not met.
 
 - [x] Remove the unused `ihv_sorter` package bootstrap compatibility alias and retain the
       canonical direct-script bootstrap owner.

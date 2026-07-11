@@ -11,6 +11,10 @@
 - Recorded retirement gates for the remaining active compatibility paths: legacy review-sheet
   keys, dated report discovery, old copy-report source matching, and the CVAT/SAM3 shim.
 
+- Revalidated the active retirement gates against the live report mount and cluster: retained
+  decision/copy reports still require legacy matching, and the CVAT/SAM3 shim still precedes
+  native Nuclio cutover.
+
 - Removed stale Dagster asset options and production-schema aliases; production assets now import
   the canonical operator-review schema directly.
 
@@ -37,6 +41,15 @@
 
 - Removed review-artifact column constant re-exports; review-table and mismatch report builders
   now expose only their artifact operations while column definitions remain with their owners.
+
+- Removed the KMZ label-rendering namespace re-export; KML tag construction now stays owned by
+  `kml_tree_helpers` while label rendering exposes only its rendering operations.
+
+- Removed the KMZ test-helper namespace re-export; KML namespace assertions now import directly
+  from `GIS.kmz.kml_tree_helpers`.
+
+- Removed the Dagster production summary asset pass-through; the production aggregate retains the
+  stage-8 asset only as private tuple wiring while its defining module owns the public symbol.
 
 - Removed the unused `ihv_sorter.ensure_repo_import_paths` compatibility alias; package import
   bootstrapping now calls `direct_script_bootstrap.bootstrap_sorter_paths` directly.
