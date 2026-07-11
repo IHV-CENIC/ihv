@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from map.ingestion import sorted_embedded_gps_cache
+from map.ingestion import sorted_embedded_gps_cache, sorted_set_report_cache
 from map.ingestion.metadata_report import (
     MetadataReportOptions,
     build_sorted_media_metadata_report,
@@ -80,6 +80,24 @@ def test_sorted_embedded_gps_cache_exposes_only_cache_operations() -> None:
         "cached_sorted_embedded_gps_metadata",
         "sorted_embedded_gps_cache_path",
         "write_sorted_embedded_gps_cache",
+    }
+
+
+def test_sorted_set_report_cache_exposes_only_cache_operations() -> None:
+    """The sorted set cache should not re-export artifact-writer helpers."""
+
+    assert "ArtifactLocation" not in sorted_set_report_cache.__dict__
+    assert "is_s3_uri" not in sorted_set_report_cache.__dict__
+    assert "join_artifact_uri" not in sorted_set_report_cache.__dict__
+    assert "read_json_report" not in sorted_set_report_cache.__dict__
+    assert "write_json_report" not in sorted_set_report_cache.__dict__
+    assert set(sorted_set_report_cache.__all__) == {
+        "SORTED_SET_REPORT_CACHE_SCHEMA_VERSION",
+        "SortedSetReportCacheOptions",
+        "cached_sorted_set_metadata_report",
+        "sorted_set_report_cache_path",
+        "sorted_set_report_signature_payload",
+        "write_sorted_set_metadata_report_cache",
     }
 
 

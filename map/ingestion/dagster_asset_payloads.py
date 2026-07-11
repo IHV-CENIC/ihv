@@ -12,18 +12,11 @@ from pathlib import Path
 from typing import Any, Mapping
 
 from map.ingestion.dagster_report_writers import (
-    positive_int_or_none,
-    write_configured_report,
+    positive_int_or_none as _positive_int_or_none,
+    write_configured_report as _write_configured_report,
 )
-from map.ingestion.metadata_report import (
-    MetadataReportOptions,
-    build_sorted_media_metadata_report,
-)
-from map.ingestion.unsorted_intake import (
-    DEFAULT_SORTED_PREFIX,
-    UnsortedIntakeOptions,
-    build_unsorted_media_intake_report,
-)
+from map.ingestion import metadata_report as _metadata_report
+from map.ingestion import unsorted_intake as _unsorted_intake
 
 
 def sorted_metadata_report_output(
@@ -39,8 +32,10 @@ def sorted_metadata_report_output(
         The written report path and the JSON-serializable report payload.
     """
 
-    report = build_sorted_media_metadata_report(sorted_metadata_options(config))
-    return write_configured_report(config, "output_path", report)
+    report = _metadata_report.build_sorted_media_metadata_report(
+        sorted_metadata_options(config)
+    )
+    return _write_configured_report(config, "output_path", report)
 
 
 def unsorted_intake_report_output(
@@ -57,14 +52,18 @@ def unsorted_intake_report_output(
         The written report path and the JSON-serializable report payload.
     """
 
-    report = build_unsorted_media_intake_report(unsorted_intake_options(config))
-    return write_configured_report(config, "output_path", report)
+    report = _unsorted_intake.build_unsorted_media_intake_report(
+        unsorted_intake_options(config)
+    )
+    return _write_configured_report(config, "output_path", report)
 
 
-def sorted_metadata_options(config: Mapping[str, Any]) -> MetadataReportOptions:
+def sorted_metadata_options(
+    config: Mapping[str, Any],
+) -> _metadata_report.MetadataReportOptions:
     """Build sorted metadata report options from Dagster asset config."""
 
-    return MetadataReportOptions(
+    return _metadata_report.MetadataReportOptions(
         uri=str(config["s3_uri"]),
         endpoint_url=_endpoint_url(config),
         sample_limit=config.get("sample_limit", 25),
@@ -92,15 +91,17 @@ def sorted_metadata_options(config: Mapping[str, Any]) -> MetadataReportOptions:
     )
 
 
-def unsorted_intake_options(config: Mapping[str, Any]) -> UnsortedIntakeOptions:
+def unsorted_intake_options(
+    config: Mapping[str, Any],
+) -> _unsorted_intake.UnsortedIntakeOptions:
     """Build unsorted intake report options from Dagster asset config."""
 
-    return UnsortedIntakeOptions(
+    return _unsorted_intake.UnsortedIntakeOptions(
         uri=str(config["s3_uri"]),
         endpoint_url=_endpoint_url(config),
-        sorted_prefix=config.get("sorted_prefix", DEFAULT_SORTED_PREFIX),
+        sorted_prefix=config.get("sorted_prefix", _unsorted_intake.DEFAULT_SORTED_PREFIX),
         sample_limit=config.get("sample_limit", 25),
-        max_sets=positive_int_or_none(config.get("max_sets")),
+        max_sets=_positive_int_or_none(config.get("max_sets")),
         max_sidecar_bytes=config.get("max_sidecar_bytes", 64_000),
         parse_sidecar_content=config.get("parse_sidecar_content", False),
         block_kml_dir=config.get("block_kml_dir") or None,
@@ -131,3 +132,11 @@ def _endpoint_url(config: Mapping[str, Any]) -> str | None:
     """Return the config endpoint override or the process default."""
 
     return config.get("endpoint_url") or os.environ.get("S3_ENDPOINT_URL")
+
+
+__all__ = [
+    "sorted_metadata_options",
+    "sorted_metadata_report_output",
+    "unsorted_intake_options",
+    "unsorted_intake_report_output",
+]

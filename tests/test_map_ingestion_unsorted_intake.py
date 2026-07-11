@@ -6,6 +6,8 @@ import json
 from pathlib import Path
 
 import pytest
+from map.ingestion import unsorted_intake
+from map.ingestion import unsorted_set_report_cache
 from map.ingestion.cli import main as ingestion_main
 from map.ingestion.dagster_previews import unsorted_media_intake_preview
 from map.ingestion.s3_scanner import SortedMediaObject
@@ -32,6 +34,31 @@ def _s3_object(key: str, *, size: int) -> dict[str, object]:
         "Size": size,
         "LastModified": "2026-03-26T02:04:45+00:00",
         "ETag": '"etag-1"',
+    }
+
+
+def test_unsorted_intake_exposes_only_intake_operations() -> None:
+    """The intake owner should not re-export imported implementation helpers."""
+
+    for name in (
+        "EmbeddedGpsLoader",
+        "ObjectLister",
+        "build_set_records",
+        "listed_unsorted_objects",
+        "parse_s3_uri",
+        "unsorted_group_path",
+        "write_json",
+    ):
+        assert name not in unsorted_intake.__dict__
+    assert set(unsorted_intake.__all__) == {
+        "DEFAULT_SORTED_PREFIX",
+        "DEFAULT_UNSORTED_MEDIA_URI",
+        "UnsortedIntakeOptions",
+        "build_unsorted_media_intake_report",
+        "build_unsorted_media_intake_report_for_set",
+        "discover_unsorted_media_intake_sets",
+        "merge_unsorted_media_intake_reports",
+        "write_unsorted_media_intake_report",
     }
 
 
@@ -247,6 +274,23 @@ def test_unsorted_set_report_cache_path_supports_s3_roots() -> None:
     assert isinstance(cache_path, str)
     assert cache_path.startswith("s3://ihv-cenic/cache/")
     assert cache_path.endswith(".json")
+
+
+def test_unsorted_set_report_cache_exposes_only_cache_operations() -> None:
+    """The unsorted set cache should not re-export artifact-writer helpers."""
+
+    assert "ArtifactLocation" not in unsorted_set_report_cache.__dict__
+    assert "is_s3_uri" not in unsorted_set_report_cache.__dict__
+    assert "join_artifact_uri" not in unsorted_set_report_cache.__dict__
+    assert "read_json_report" not in unsorted_set_report_cache.__dict__
+    assert "write_json_report" not in unsorted_set_report_cache.__dict__
+    assert set(unsorted_set_report_cache.__all__) == {
+        "UNSORTED_SET_REPORT_CACHE_SCHEMA_VERSION",
+        "UnsortedSetReportCacheOptions",
+        "read_unsorted_set_report_cache",
+        "unsorted_set_report_cache_path",
+        "write_unsorted_set_report_cache",
+    }
 
 
 def test_unsorted_intake_ignores_macos_appledouble_objects() -> None:

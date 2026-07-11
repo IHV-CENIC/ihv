@@ -7,9 +7,30 @@ from pathlib import Path
 
 import pytest
 
+from map.ingestion import asset_organizer
 from map.ingestion.asset_organizer import organize_unsorted_report_assets
 from map.ingestion.cli import main as ingestion_main
 from map.ingestion.sorting_approval import build_sorting_approval_plan
+
+
+def test_asset_organizer_exposes_only_organization_operations() -> None:
+    """The organizer should not re-export report and candidate helpers."""
+
+    for name in (
+        "DEFAULT_ROOT",
+        "report_set_id",
+        "report_source_bucket",
+        "ready_sorting_candidate",
+        "sorted_set_prefix",
+        "stripped_text",
+        "write_json",
+    ):
+        assert name not in asset_organizer.__dict__
+    assert set(asset_organizer.__all__) == {
+        "build_asset_organization_report",
+        "organize_unsorted_report_assets",
+        "write_asset_organization_report",
+    }
 
 
 def test_asset_organizer_writes_canonical_sorted_destinations() -> None:

@@ -9,12 +9,12 @@ from __future__ import annotations
 
 from typing import Any
 
-from map.ingestion.dagster_env import store_root_default
-from map.ingestion.report_sets import report_source
+from map.ingestion.dagster_env import store_root_default as _store_root_default
+from map.ingestion.report_sets import report_source as _report_source
 from map.ingestion.sorting_candidates import (
-    sorting_candidate,
-    sorting_candidate_reasons,
-    sorting_candidate_status,
+    sorting_candidate as _sorting_candidate,
+    sorting_candidate_reasons as _sorting_candidate_reasons,
+    sorting_candidate_status as _sorting_candidate_status,
 )
 
 
@@ -51,7 +51,7 @@ def unsorted_media_intake_preview(report: dict[str, Any], sample_limit: int = 5)
     """
 
     summary = dict(report.get("summary") or {})
-    source = report_source(report)
+    source = _report_source(report)
     lines = [
         "Unsorted media intake report",
         f"Source: {source.get('uri', 'unknown')}",
@@ -73,12 +73,12 @@ def unsorted_media_intake_preview(report: dict[str, Any], sample_limit: int = 5)
         lines.extend(["", f"Sample sets (first {len(sample_sets)}):"])
         for item in sample_sets:
             classification = dict(item.get("classification") or {})
-            candidate = sorting_candidate(item)
-            reasons = [str(reason) for reason in sorting_candidate_reasons(item)]
+            candidate = _sorting_candidate(item)
+            reasons = [str(reason) for reason in _sorting_candidate_reasons(item)]
             lines.append(
                 f"- {item.get('relative_set_path', 'unknown')} | "
                 f"{classification.get('asset_class', 'unknown')} | "
-                f"{sorting_candidate_status(item) or 'unknown'}"
+                f"{_sorting_candidate_status(item) or 'unknown'}"
             )
             lines.append(f"  Destination: {candidate.get('destination_prefix') or 'unknown'}")
             if reasons:
@@ -124,7 +124,7 @@ def sorted_media_registration_preview(summary: dict[str, Any]) -> str:
     lines = [
         "Sorted media registration",
         f"Source: {source_uri(source)}",
-        f"Catalog root: {summary.get('store_root', store_root_default())}",
+        f"Catalog root: {summary.get('store_root', _store_root_default())}",
         f"Objects scanned: {int(source.get('object_count', 0)):,}",
         f"Sets discovered: {int(source.get('set_count', 0)):,}",
         f"Sets selected: {int(summary.get('selected_set_count', 0)):,}",
@@ -197,7 +197,7 @@ def sorted_media_metadata_preview(report: dict[str, Any], sample_limit: int = 5)
     """
 
     summary = dict(report.get("summary") or {})
-    source = report_source(report)
+    source = _report_source(report)
     lines = [
         "Sorted media metadata report",
         f"Source: {source.get('uri', 'unknown')}",
@@ -260,3 +260,13 @@ def _append_counts(
             lines.append(f"- {label}: {int(count):,}")
     elif empty_label is not None:
         lines.append(empty_label)
+
+
+__all__ = [
+    "human_readable_bytes",
+    "map_validation_reports_preview",
+    "sorted_media_metadata_preview",
+    "sorted_media_registration_preview",
+    "source_uri",
+    "unsorted_media_intake_preview",
+]

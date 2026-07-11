@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 
+from map.ingestion import cli as ingestion_cli
 from map.ingestion.cli import main as ingestion_main
 from map.ingestion.contracts import (
     ValidationError,
@@ -19,6 +20,23 @@ from map.ingestion.store import CatalogStore
 
 
 FIXTURES = Path("map/fixtures/datasets")
+
+
+def test_cli_exposes_only_entrypoint_operations() -> None:
+    """The CLI owner should not re-export command implementation helpers."""
+
+    for name in (
+        "attach_asset",
+        "boundary_records_from_source",
+        "build_parser",
+        "catalog_store_from_settings",
+        "register_dataset",
+        "run_asset_organize_command",
+        "scan_sorted_media",
+        "sensor_records_from_csv",
+    ):
+        assert name not in ingestion_cli.__dict__
+    assert set(ingestion_cli.__all__) == {"main", "run_with_args"}
 
 
 def test_validate_dataset_record_and_prefixes() -> None:

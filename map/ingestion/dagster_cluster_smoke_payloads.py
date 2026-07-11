@@ -6,14 +6,14 @@ import os
 from collections.abc import Mapping, Sequence
 from typing import Any
 
-from map.ingestion.dagster_outputs import json_report_output
-from map.ingestion.review_action_requests import ReviewActionWorkflowRequest
+from map.ingestion import dagster_outputs as _dagster_outputs
+from map.ingestion import review_action_requests as _review_action_requests
 
 
 def cluster_smoke_review_request(
     defaults: Mapping[str, Any],
     ready_set_ids: Sequence[str],
-) -> ReviewActionWorkflowRequest:
+) -> _review_action_requests.ReviewActionWorkflowRequest:
     """Build the review-action request used by cluster-smoke runs.
 
     Args:
@@ -26,7 +26,7 @@ def cluster_smoke_review_request(
         tagging validation.
     """
 
-    return ReviewActionWorkflowRequest(
+    return _review_action_requests.ReviewActionWorkflowRequest(
         str(defaults["unsorted_intake_output_path"]),
         str(defaults["approval_output_path"]),
         str(defaults["rollback_output_path"]),
@@ -69,7 +69,7 @@ def cluster_smoke_payload(
 
     approved_set_ids = list(ready_set_ids)
     summary = {
-        "unsorted_intake": json_report_output(
+        "unsorted_intake": _dagster_outputs.json_report_output(
             str(defaults["unsorted_intake_output_path"])
         ).get("summary", {}),
         "unsorted_review_table": review_table.get("summary", {}),

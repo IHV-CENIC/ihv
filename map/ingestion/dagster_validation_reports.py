@@ -4,11 +4,7 @@ from __future__ import annotations
 
 from typing import Any, Mapping
 
-from map.ingestion.dagster_outputs import (
-    json_report_output,
-    review_table_output,
-    sorted_registration_output,
-)
+from map.ingestion import dagster_outputs as _dagster_outputs
 
 
 def validation_reports_summary(defaults: Mapping[str, Any]) -> dict[str, Any]:
@@ -24,12 +20,16 @@ def validation_reports_summary(defaults: Mapping[str, Any]) -> dict[str, Any]:
     """
 
     return {
-        "unsorted_intake": json_report_output(str(defaults["unsorted_intake_output_path"])),
-        "unsorted_review_table": review_table_output(
+        "unsorted_intake": _dagster_outputs.json_report_output(
+            str(defaults["unsorted_intake_output_path"])
+        ),
+        "unsorted_review_table": _dagster_outputs.review_table_output(
             str(defaults["unsorted_review_table_output_base"])
         ),
-        "sorted_metadata": json_report_output(str(defaults["sorted_metadata_output_path"])),
-        "sorted_registration": sorted_registration_output(
+        "sorted_metadata": _dagster_outputs.json_report_output(
+            str(defaults["sorted_metadata_output_path"])
+        ),
+        "sorted_registration": _dagster_outputs.sorted_registration_output(
             str(defaults["sorted_validation_store_root"])
         ),
     }

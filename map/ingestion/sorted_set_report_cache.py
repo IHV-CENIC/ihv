@@ -8,11 +8,11 @@ from pathlib import Path
 from typing import Any, Mapping, Protocol, Sequence
 
 from map.ingestion.dagster_report_writers import (
-    ArtifactLocation,
-    is_s3_uri,
-    join_artifact_uri,
-    read_json_report,
-    write_json_report,
+    ArtifactLocation as _ArtifactLocation,
+    is_s3_uri as _is_s3_uri,
+    join_artifact_uri as _join_artifact_uri,
+    read_json_report as _read_json_report,
+    write_json_report as _write_json_report,
 )
 from map.ingestion.s3_scanner import SortedMediaObject
 
@@ -70,10 +70,10 @@ def cached_sorted_set_metadata_report(
     )
     if cache_path is None:
         return None
-    if not is_s3_uri(cache_path) and not Path(cache_path).exists():
+    if not _is_s3_uri(cache_path) and not Path(cache_path).exists():
         return None
     try:
-        payload = read_json_report(cache_path)
+        payload = _read_json_report(cache_path)
     except (OSError, RuntimeError, json.JSONDecodeError):
         return None
     report = payload.get("report")
@@ -112,7 +112,7 @@ def write_sorted_set_metadata_report_cache(
     if cache_path is None:
         return
     try:
-        write_json_report(
+        _write_json_report(
             cache_path,
             {
                 "report": dict(report),
@@ -135,7 +135,7 @@ def sorted_set_report_cache_path(
     sorted_prefix: str,
     relative_parent: str,
     objects: Sequence[SortedMediaObject],
-) -> ArtifactLocation | None:
+) -> _ArtifactLocation | None:
     """Return the per-set report cache path for the current inventory signature.
 
     Args:
@@ -159,7 +159,7 @@ def sorted_set_report_cache_path(
         objects,
     )
     digest = hashlib.sha256(json.dumps(signature, sort_keys=True).encode("utf-8")).hexdigest()
-    return join_artifact_uri(config.set_report_cache_root, f"{digest}.json")
+    return _join_artifact_uri(config.set_report_cache_root, f"{digest}.json")
 
 
 def sorted_set_report_signature_payload(
@@ -215,3 +215,13 @@ def sorted_set_report_signature_payload(
         "uri": config.uri,
         "version": SORTED_SET_REPORT_CACHE_SCHEMA_VERSION,
     }
+
+
+__all__ = [
+    "SORTED_SET_REPORT_CACHE_SCHEMA_VERSION",
+    "SortedSetReportCacheOptions",
+    "cached_sorted_set_metadata_report",
+    "sorted_set_report_cache_path",
+    "sorted_set_report_signature_payload",
+    "write_sorted_set_metadata_report_cache",
+]

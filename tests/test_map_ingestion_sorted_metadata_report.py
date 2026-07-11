@@ -7,6 +7,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
+from map.ingestion import metadata_report
 from map.ingestion.cli import main as ingestion_main
 from map.ingestion.dagster_previews import sorted_media_metadata_preview
 from map.ingestion.metadata_report import (
@@ -14,6 +15,29 @@ from map.ingestion.metadata_report import (
     build_sorted_media_metadata_report,
 )
 from map.ingestion.s3_text_objects import load_s3_text_object
+
+
+def test_metadata_report_exposes_only_report_operations() -> None:
+    """The metadata report owner should not re-export imported implementation helpers."""
+
+    for name in (
+        "EmbeddedGpsLoader",
+        "ObjectLister",
+        "SortedMediaObject",
+        "build_set_records",
+        "cached_sorted_set_metadata_report",
+        "metadata_report_files",
+        "write_json",
+    ):
+        assert name not in metadata_report.__dict__
+    assert set(metadata_report.__all__) == {
+        "MetadataReportOptions",
+        "build_sorted_media_metadata_report",
+        "build_sorted_media_metadata_report_for_set",
+        "discover_sorted_media_metadata_sets",
+        "merge_sorted_media_metadata_reports",
+        "write_sorted_media_metadata_report",
+    }
 
 
 def test_load_s3_text_object_uses_configured_aws_cli(

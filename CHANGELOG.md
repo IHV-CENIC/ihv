@@ -2,6 +2,39 @@
 
 ## 2026-07-11
 
+- Removed imported JSON-output and review-request helper pass-throughs from the cluster-smoke
+  payload owner; it now exposes only its three payload operations.
+
+- Removed imported payload, output, report-set, review-action, and candidate helper pass-throughs
+  from the cluster-smoke owner; it now exposes only its two smoke operations.
+
+- Removed imported command, parser, pipeline, scanner, sensor, and store helper pass-throughs from
+  the map-ingestion CLI owner; it now exposes only its two entrypoint operations.
+
+- Removed imported Dagster output helper pass-throughs from the validation-report summary owner;
+  it now exposes only its two summary operations.
+
+- Removed imported environment, report-set, and sorting-candidate helper pass-throughs from the
+  Dagster preview owner; it now exposes only preview operations.
+
+- Removed imported stage-builder and writer helper pass-throughs from the Dagster production
+  payload owner; it now exposes only its six production report operations.
+
+- Removed imported report, candidate, path, and JSON helper pass-throughs from the asset organizer;
+  it now exposes only its organization operations.
+
+- Removed imported report, config, and writer helper pass-throughs from the Dagster asset payload
+  owner; it now exposes only payload builders and option constructors.
+
+- Removed imported scanner, GPS, extraction, payload, cache, and JSON helper pass-throughs from
+  the unsorted intake owner; it now exposes only its intake options and report operations.
+
+- Removed imported scanner, cache, GPS, and payload helper pass-throughs from the sorted metadata
+  report owner; it now exposes only its report options and report operations.
+
+- Removed artifact-location and JSON-report helper pass-throughs from the sorted and unsorted
+  per-set report cache owners; each module now exposes only its cache operations.
+
 - Removed artifact-location and JSON-report helper pass-throughs from the unsorted embedded-GPS
   cache owner; it now exposes only unsorted-cache operations.
 

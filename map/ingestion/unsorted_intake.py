@@ -7,39 +7,39 @@ from pathlib import Path
 from typing import Any, Mapping, Sequence
 
 from map.ingestion.embedded_gps import (
-    EmbeddedGpsBatchLoader,
-    EmbeddedGpsLoader,
+    EmbeddedGpsBatchLoader as _EmbeddedGpsBatchLoader,
+    EmbeddedGpsLoader as _EmbeddedGpsLoader,
 )
 from map.ingestion.extractor_outputs import (
-    ExtractorRunner,
-    RasterioReader,
+    ExtractorRunner as _ExtractorRunner,
+    RasterioReader as _RasterioReader,
 )
-from map.ingestion.metadata_report_files import SidecarLoader
+from map.ingestion.metadata_report_files import SidecarLoader as _SidecarLoader
 from map.ingestion.s3_scanner import (
-    ObjectLister,
-    parse_s3_uri,
+    ObjectLister as _ObjectLister,
+    parse_s3_uri as _parse_s3_uri,
 )
-from map.ingestion.s3_inventory import list_s3_objects
-from map.ingestion.spatial_kml import BlockPolygons
-from map.ingestion.unsorted_intake_sets import build_set_records
+from map.ingestion.s3_inventory import list_s3_objects as _list_s3_objects
+from map.ingestion.spatial_kml import BlockPolygons as _BlockPolygons
+from map.ingestion.unsorted_intake_sets import build_set_records as _build_set_records
 from map.ingestion.unsorted_intake_inventory import (
-    discovered_unsorted_set_paths,
-    listed_unsorted_objects,
-    set_listing_prefix,
+    discovered_unsorted_set_paths as _discovered_unsorted_set_paths,
+    listed_unsorted_objects as _listed_unsorted_objects,
+    set_listing_prefix as _set_listing_prefix,
 )
 from map.ingestion.unsorted_intake_record_options import (
-    build_unsorted_set_record_options,
+    build_unsorted_set_record_options as _build_unsorted_set_record_options,
 )
 from map.ingestion.unsorted_intake_report_payload import (
-    build_unsorted_intake_report_payload,
-    merge_unsorted_intake_report_payload,
+    build_unsorted_intake_report_payload as _build_unsorted_intake_report_payload,
+    merge_unsorted_intake_report_payload as _merge_unsorted_intake_report_payload,
 )
-from map.ingestion.unsorted_intake_paths import group_path as unsorted_group_path
-from scripts.json_helpers import write_json
+from map.ingestion.unsorted_intake_paths import group_path as _unsorted_group_path
+from scripts.json_helpers import write_json as _write_json
 from map.ingestion.unsorted_set_report_cache import (
-    read_unsorted_set_report_cache,
-    unsorted_set_report_cache_path,
-    write_unsorted_set_report_cache,
+    read_unsorted_set_report_cache as _read_unsorted_set_report_cache,
+    unsorted_set_report_cache_path as _unsorted_set_report_cache_path,
+    write_unsorted_set_report_cache as _write_unsorted_set_report_cache,
 )
 
 DEFAULT_UNSORTED_MEDIA_URI = "s3://ihv-cenic/IHV_UPLOAD/_unsorted/"
@@ -77,13 +77,13 @@ class UnsortedIntakeOptions:
 def build_unsorted_media_intake_report(
     options: UnsortedIntakeOptions | None = None,
     *,
-    object_lister: ObjectLister | None = None,
-    sidecar_loader: SidecarLoader | None = None,
-    block_polygons: BlockPolygons | None = None,
-    embedded_gps_loader: EmbeddedGpsLoader | None = None,
-    embedded_gps_batch_loader: EmbeddedGpsBatchLoader | None = None,
-    extractor_runner: ExtractorRunner | None = None,
-    rasterio_reader: RasterioReader | None = None,
+    object_lister: _ObjectLister | None = None,
+    sidecar_loader: _SidecarLoader | None = None,
+    block_polygons: _BlockPolygons | None = None,
+    embedded_gps_loader: _EmbeddedGpsLoader | None = None,
+    embedded_gps_batch_loader: _EmbeddedGpsBatchLoader | None = None,
+    extractor_runner: _ExtractorRunner | None = None,
+    rasterio_reader: _RasterioReader | None = None,
 ) -> dict[str, Any]:
     """Build an unsorted-media intake manifest from S3 object inventory.
 
@@ -103,21 +103,21 @@ def build_unsorted_media_intake_report(
     """
 
     config = options or UnsortedIntakeOptions()
-    bucket, prefix = parse_s3_uri(config.uri)
+    bucket, prefix = _parse_s3_uri(config.uri)
     unsorted_prefix = prefix.strip("/")
-    lister = object_lister or list_s3_objects
-    objects = listed_unsorted_objects(
+    lister = object_lister or _list_s3_objects
+    objects = _listed_unsorted_objects(
         bucket,
         unsorted_prefix,
         endpoint_url=config.endpoint_url,
         processed_copy_report_path=config.processed_copy_report_path,
         lister=lister,
     )
-    sets = build_set_records(
+    sets = _build_set_records(
         bucket,
         unsorted_prefix,
         objects,
-        options=build_unsorted_set_record_options(
+        options=_build_unsorted_set_record_options(
             config,
             max_sets=config.max_sets,
             sidecar_loader=sidecar_loader,
@@ -128,7 +128,7 @@ def build_unsorted_media_intake_report(
             rasterio_reader=rasterio_reader,
         ),
     )
-    return build_unsorted_intake_report_payload(
+    return _build_unsorted_intake_report_payload(
         bucket,
         unsorted_prefix,
         config.uri,
@@ -140,34 +140,34 @@ def build_unsorted_media_intake_report(
 def discover_unsorted_media_intake_sets(
     options: UnsortedIntakeOptions | None = None,
     *,
-    object_lister: ObjectLister | None = None,
+    object_lister: _ObjectLister | None = None,
 ) -> list[str]:
     """Discover grouped unsorted media set paths without extracting metadata."""
 
     config = options or UnsortedIntakeOptions()
-    bucket, prefix = parse_s3_uri(config.uri)
+    bucket, prefix = _parse_s3_uri(config.uri)
     unsorted_prefix = prefix.strip("/")
-    objects = listed_unsorted_objects(
+    objects = _listed_unsorted_objects(
         bucket,
         unsorted_prefix,
         endpoint_url=config.endpoint_url,
         processed_copy_report_path=config.processed_copy_report_path,
-        lister=object_lister or list_s3_objects,
+        lister=object_lister or _list_s3_objects,
     )
-    return discovered_unsorted_set_paths(objects, max_sets=config.max_sets)
+    return _discovered_unsorted_set_paths(objects, max_sets=config.max_sets)
 
 
 def build_unsorted_media_intake_report_for_set(
     relative_set_path: str,
     options: UnsortedIntakeOptions | None = None,
     *,
-    object_lister: ObjectLister | None = None,
-    sidecar_loader: SidecarLoader | None = None,
-    block_polygons: BlockPolygons | None = None,
-    embedded_gps_loader: EmbeddedGpsLoader | None = None,
-    embedded_gps_batch_loader: EmbeddedGpsBatchLoader | None = None,
-    extractor_runner: ExtractorRunner | None = None,
-    rasterio_reader: RasterioReader | None = None,
+    object_lister: _ObjectLister | None = None,
+    sidecar_loader: _SidecarLoader | None = None,
+    block_polygons: _BlockPolygons | None = None,
+    embedded_gps_loader: _EmbeddedGpsLoader | None = None,
+    embedded_gps_batch_loader: _EmbeddedGpsBatchLoader | None = None,
+    extractor_runner: _ExtractorRunner | None = None,
+    rasterio_reader: _RasterioReader | None = None,
 ) -> dict[str, Any]:
     """Build an unsorted intake report containing one grouped media set.
 
@@ -187,12 +187,12 @@ def build_unsorted_media_intake_report_for_set(
     """
 
     config = options or UnsortedIntakeOptions()
-    bucket, prefix = parse_s3_uri(config.uri)
+    bucket, prefix = _parse_s3_uri(config.uri)
     unsorted_prefix = prefix.strip("/")
-    lister = object_lister or list_s3_objects
-    objects = listed_unsorted_objects(
+    lister = object_lister or _list_s3_objects
+    objects = _listed_unsorted_objects(
         bucket,
-        set_listing_prefix(unsorted_prefix, relative_set_path),
+        _set_listing_prefix(unsorted_prefix, relative_set_path),
         endpoint_url=config.endpoint_url,
         processed_copy_report_path=config.processed_copy_report_path,
         lister=lister,
@@ -201,21 +201,21 @@ def build_unsorted_media_intake_report_for_set(
     set_objects = [
         item
         for item in objects
-        if unsorted_group_path(item.relative_path) == relative_set_path
+        if _unsorted_group_path(item.relative_path) == relative_set_path
     ]
-    cache_path = unsorted_set_report_cache_path(
+    cache_path = _unsorted_set_report_cache_path(
         config,
         relative_set_path,
         set_objects,
     )
-    cached_report = read_unsorted_set_report_cache(cache_path)
+    cached_report = _read_unsorted_set_report_cache(cache_path)
     if cached_report is not None:
         return cached_report
-    sets = build_set_records(
+    sets = _build_set_records(
         bucket,
         unsorted_prefix,
         set_objects,
-        options=build_unsorted_set_record_options(
+        options=_build_unsorted_set_record_options(
             config,
             max_sets=None,
             sidecar_loader=sidecar_loader,
@@ -226,14 +226,14 @@ def build_unsorted_media_intake_report_for_set(
             rasterio_reader=rasterio_reader,
         ),
     )
-    report = build_unsorted_intake_report_payload(
+    report = _build_unsorted_intake_report_payload(
         bucket,
         unsorted_prefix,
         config.uri,
         set_objects,
         sets,
     )
-    write_unsorted_set_report_cache(cache_path, report)
+    _write_unsorted_set_report_cache(cache_path, report)
     return report
 
 
@@ -244,9 +244,9 @@ def merge_unsorted_media_intake_reports(
     """Merge per-set unsorted intake reports into the standard report shape."""
 
     config = options or UnsortedIntakeOptions()
-    bucket, prefix = parse_s3_uri(config.uri)
+    bucket, prefix = _parse_s3_uri(config.uri)
     unsorted_prefix = prefix.strip("/")
-    return merge_unsorted_intake_report_payload(
+    return _merge_unsorted_intake_report_payload(
         bucket,
         unsorted_prefix,
         config.uri,
@@ -262,5 +262,17 @@ def write_unsorted_media_intake_report(
 
     path = Path(output_path)
     report = build_unsorted_media_intake_report(options)
-    write_json(path, report, create_parents=True, sort_keys=True)
+    _write_json(path, report, create_parents=True, sort_keys=True)
     return path
+
+
+__all__ = [
+    "DEFAULT_SORTED_PREFIX",
+    "DEFAULT_UNSORTED_MEDIA_URI",
+    "UnsortedIntakeOptions",
+    "build_unsorted_media_intake_report",
+    "build_unsorted_media_intake_report_for_set",
+    "discover_unsorted_media_intake_sets",
+    "merge_unsorted_media_intake_reports",
+    "write_unsorted_media_intake_report",
+]

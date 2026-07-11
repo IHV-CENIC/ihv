@@ -7,6 +7,11 @@ from pathlib import Path
 
 import pytest
 
+from map.ingestion import (
+    dagster_cluster_smoke,
+    dagster_cluster_smoke_payloads,
+    dagster_production_payloads,
+)
 from map.ingestion.dagster_cluster_smoke import ready_sorting_candidate_ids
 from map.ingestion.dagster_cluster_smoke_payloads import cluster_smoke_preview
 from map.ingestion.dagster_guidance import (
@@ -22,6 +27,61 @@ from tests.map_ingestion_dagster_test_support import (
     dagster_op_config,
     load_optional_dagster_definitions,
 )
+
+
+def test_dagster_production_payloads_exposes_only_stage_operations() -> None:
+    """The production payload owner should not re-export stage implementation helpers."""
+
+    for name in (
+        "apply_publish_report",
+        "build_asset_organization_report",
+        "build_derivative_generation_report",
+        "build_spatial_classification_report",
+        "build_storage_location_report",
+        "catalog_store_from_config",
+        "positive_int_or_none",
+        "write_configured_report",
+    ):
+        assert name not in dagster_production_payloads.__dict__
+    assert set(dagster_production_payloads.__all__) == {
+        "asset_organization_report_output",
+        "derivative_generation_report_output",
+        "publish_report_output",
+        "spatial_classification_report_output",
+        "stac_registration_report_output",
+        "storage_location_report_output",
+    }
+
+
+def test_dagster_cluster_smoke_exposes_only_smoke_operations() -> None:
+    """The cluster-smoke owner should not re-export workflow implementation helpers."""
+
+    for name in (
+        "cluster_smoke_payload",
+        "cluster_smoke_review_request",
+        "is_ready_sorting_candidate",
+        "report_set_id",
+        "review_table_output",
+        "sorted_registration_output",
+        "write_review_action_workflow",
+    ):
+        assert name not in dagster_cluster_smoke.__dict__
+    assert set(dagster_cluster_smoke.__all__) == {
+        "cluster_smoke_result",
+        "ready_sorting_candidate_ids",
+    }
+
+
+def test_dagster_cluster_smoke_payloads_exposes_only_payload_operations() -> None:
+    """The smoke payload owner should not re-export output or request helpers."""
+
+    assert "ReviewActionWorkflowRequest" not in dagster_cluster_smoke_payloads.__dict__
+    assert "json_report_output" not in dagster_cluster_smoke_payloads.__dict__
+    assert set(dagster_cluster_smoke_payloads.__all__) == {
+        "cluster_smoke_payload",
+        "cluster_smoke_preview",
+        "cluster_smoke_review_request",
+    }
 
 
 def test_production_start_here_dependency_is_lineage_only() -> None:
@@ -259,27 +319,27 @@ def test_production_ingestion_payload_writes_intermediate_reports(
         }
 
     monkeypatch.setattr(
-        "map.ingestion.dagster_production_payloads.build_spatial_classification_report",
+        "map.ingestion.spatial_classifier.build_spatial_classification_report",
         fake_spatial,
     )
     monkeypatch.setattr(
-        "map.ingestion.dagster_production_payloads.build_asset_organization_report",
+        "map.ingestion.asset_organizer.build_asset_organization_report",
         fake_organize,
     )
     monkeypatch.setattr(
-        "map.ingestion.dagster_production_payloads.build_derivative_generation_report",
+        "map.ingestion.derivative_generator.build_derivative_generation_report",
         fake_derivatives,
     )
     monkeypatch.setattr(
-        "map.ingestion.dagster_production_payloads.build_storage_location_report",
+        "map.ingestion.storage_locations.build_storage_location_report",
         fake_storage,
     )
     monkeypatch.setattr(
-        "map.ingestion.dagster_production_payloads.register_report_stac_items_from_path",
+        "map.ingestion.stac_registrar.register_report_stac_items_from_path",
         fake_register,
     )
     monkeypatch.setattr(
-        "map.ingestion.dagster_production_payloads.apply_publish_report",
+        "map.ingestion.publish_service.apply_publish_report",
         fake_publish,
     )
 

@@ -6,31 +6,15 @@ import argparse
 import json
 from typing import Any
 
-from map.ingestion.boundaries import boundary_records_from_source
-from map.ingestion.cli_report_commands import (
-    run_asset_organize_command,
-    run_derivative_plan_command,
-    run_metadata_report_command,
-    run_publish_report_command,
-    run_sorting_approval_command,
-    run_spatial_classify_command,
-    run_stac_register_command,
-    run_storage_locations_command,
-    run_unsorted_intake_command,
+from map.ingestion import (
+    boundaries as _boundaries,
+    cli_parser as _cli_parser,
+    cli_report_commands as _cli_report_commands,
+    pipeline as _pipeline,
+    s3_scanner as _s3_scanner,
+    sensors as _sensors,
+    store as _store,
 )
-from map.ingestion.cli_parser import build_parser
-from map.ingestion.pipeline import (
-    attach_asset,
-    load_metadata,
-    process_dataset,
-    publish_dataset,
-    register_dataset,
-    register_sorted_media_scan,
-    search_datasets,
-)
-from map.ingestion.s3_scanner import scan_sorted_media
-from map.ingestion.sensors import sensor_records_from_csv
-from map.ingestion.store import catalog_store_from_settings
 
 
 def run_with_args(args: argparse.Namespace) -> dict[str, Any]:
@@ -46,15 +30,15 @@ def run_with_args(args: argparse.Namespace) -> dict[str, Any]:
         ValueError: If ``args.command`` names an unsupported subcommand.
     """
 
-    store = catalog_store_from_settings(
+    store = _store.catalog_store_from_settings(
         store_kind=args.store_kind,
         store_root=args.store_root,
     )
     if args.command == "register":
-        record = register_dataset(load_metadata(args.metadata_json), store)
+        record = _pipeline.register_dataset(_pipeline.load_metadata(args.metadata_json), store)
         return record.to_dict()
     if args.command == "assets":
-        return attach_asset(
+        return _pipeline.attach_asset(
             store,
             args.dataset_id,
             asset_uri=args.asset_uri,
@@ -62,14 +46,14 @@ def run_with_args(args: argparse.Namespace) -> dict[str, Any]:
             asset_id=args.asset_id,
         )
     if args.command == "process":
-        return process_dataset(
+        return _pipeline.process_dataset(
             store,
             args.dataset_id,
             product_name=args.product_name,
             asset_uri=args.asset_uri,
         )
     if args.command == "publish":
-        return publish_dataset(store, args.dataset_id).to_dict()
+        return _pipeline.publish_dataset(store, args.dataset_id).to_dict()
     if args.command == "search":
         query = {
             "start_time": args.start_time,
@@ -82,18 +66,18 @@ def run_with_args(args: argparse.Namespace) -> dict[str, Any]:
             "scale": args.scale,
             "processing_state": args.processing_state,
         }
-        return search_datasets(
+        return _pipeline.search_datasets(
             store,
             {field: value for field, value in query.items() if value is not None},
         )
     if args.command == "scan-s3":
-        return scan_sorted_media(
+        return _s3_scanner.scan_sorted_media(
             args.s3_uri,
             endpoint_url=args.endpoint_url,
             sample_limit=args.sample_limit,
         ).to_dict(set_limit=args.set_limit)
     if args.command == "ingest-sorted-s3":
-        return register_sorted_media_scan(
+        return _pipeline.register_sorted_media_scan(
             store,
             uri=args.s3_uri,
             endpoint_url=args.endpoint_url,
@@ -101,25 +85,25 @@ def run_with_args(args: argparse.Namespace) -> dict[str, Any]:
             sample_limit=args.sample_limit,
         )
     if args.command == "metadata-report":
-        return run_metadata_report_command(args)
+        return _cli_report_commands.run_metadata_report_command(args)
     if args.command == "unsorted-intake":
-        return run_unsorted_intake_command(args)
+        return _cli_report_commands.run_unsorted_intake_command(args)
     if args.command == "spatial-classify":
-        return run_spatial_classify_command(args)
+        return _cli_report_commands.run_spatial_classify_command(args)
     if args.command == "asset-organize":
-        return run_asset_organize_command(args)
+        return _cli_report_commands.run_asset_organize_command(args)
     if args.command == "derivative-plan":
-        return run_derivative_plan_command(args)
+        return _cli_report_commands.run_derivative_plan_command(args)
     if args.command == "storage-locations":
-        return run_storage_locations_command(args)
+        return _cli_report_commands.run_storage_locations_command(args)
     if args.command == "stac-register":
-        return run_stac_register_command(args, store)
+        return _cli_report_commands.run_stac_register_command(args, store)
     if args.command == "publish-report":
-        return run_publish_report_command(args, store)
+        return _cli_report_commands.run_publish_report_command(args, store)
     if args.command == "sorting-approval-plan":
-        return run_sorting_approval_command(args)
+        return _cli_report_commands.run_sorting_approval_command(args)
     if args.command == "load-boundaries":
-        records = boundary_records_from_source(
+        records = _boundaries.boundary_records_from_source(
             args.source,
             boundary_type=args.boundary_type,
         )
@@ -133,7 +117,7 @@ def run_with_args(args: argparse.Namespace) -> dict[str, Any]:
             "paths": paths,
         }
     if args.command == "load-sensors":
-        records = sensor_records_from_csv(
+        records = _sensors.sensor_records_from_csv(
             args.source,
             influx_source=args.influx_device_source,
         )
@@ -159,7 +143,7 @@ def main(argv: list[str] | None = None) -> int:
         Process exit code for the CLI invocation.
     """
 
-    args = build_parser().parse_args(argv)
+    args = _cli_parser.build_parser().parse_args(argv)
     result = run_with_args(args)
     print(json.dumps(result, indent=2, sort_keys=True))
     return 0
@@ -167,3 +151,6 @@ def main(argv: list[str] | None = None) -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+
+
+__all__ = ["main", "run_with_args"]

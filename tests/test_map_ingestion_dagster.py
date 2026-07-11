@@ -8,6 +8,11 @@ from pathlib import Path
 import pytest
 import yaml
 
+from map.ingestion import (
+    dagster_asset_payloads,
+    dagster_previews,
+    dagster_validation_reports,
+)
 from map.ingestion.dagster_asset_payloads import (
     sorted_metadata_report_output,
     unsorted_intake_report_output,
@@ -25,6 +30,63 @@ from map.ingestion.dagster_previews import (
 from tests.map_ingestion_dagster_test_support import (
     load_optional_dagster_definitions,
 )
+
+
+def test_dagster_asset_payloads_exposes_only_payload_operations() -> None:
+    """The asset payload owner should not re-export report or writer helpers."""
+
+    for name in (
+        "DEFAULT_SORTED_PREFIX",
+        "MetadataReportOptions",
+        "UnsortedIntakeOptions",
+        "build_sorted_media_metadata_report",
+        "build_unsorted_media_intake_report",
+        "positive_int_or_none",
+        "write_configured_report",
+    ):
+        assert name not in dagster_asset_payloads.__dict__
+    assert set(dagster_asset_payloads.__all__) == {
+        "sorted_metadata_options",
+        "sorted_metadata_report_output",
+        "unsorted_intake_options",
+        "unsorted_intake_report_output",
+    }
+
+
+def test_dagster_previews_exposes_only_preview_operations() -> None:
+    """The preview owner should not re-export report and candidate helpers."""
+
+    for name in (
+        "report_source",
+        "sorting_candidate",
+        "sorting_candidate_reasons",
+        "sorting_candidate_status",
+        "store_root_default",
+    ):
+        assert name not in dagster_previews.__dict__
+    assert set(dagster_previews.__all__) == {
+        "human_readable_bytes",
+        "map_validation_reports_preview",
+        "sorted_media_metadata_preview",
+        "sorted_media_registration_preview",
+        "source_uri",
+        "unsorted_media_intake_preview",
+    }
+
+
+def test_dagster_validation_reports_exposes_only_summary_operations() -> None:
+    """The validation summary owner should not re-export output helpers."""
+
+    for name in (
+        "json_report_output",
+        "review_table_output",
+        "sorted_registration_output",
+    ):
+        assert name not in dagster_validation_reports.__dict__
+    assert set(dagster_validation_reports.__all__) == {
+        "validation_reports_metadata_summary",
+        "validation_reports_summary",
+    }
 
 
 def test_dagster_definitions_are_available_when_dagster_is_installed() -> None:
@@ -174,11 +236,11 @@ def test_asset_payload_report_helpers_write_json(
         return {"summary": {"set_count": 2}, "sets": []}
 
     monkeypatch.setattr(
-        "map.ingestion.dagster_asset_payloads.build_sorted_media_metadata_report",
+        "map.ingestion.metadata_report.build_sorted_media_metadata_report",
         fake_sorted_report,
     )
     monkeypatch.setattr(
-        "map.ingestion.dagster_asset_payloads.build_unsorted_media_intake_report",
+        "map.ingestion.unsorted_intake.build_unsorted_media_intake_report",
         fake_unsorted_report,
     )
 

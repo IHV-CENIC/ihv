@@ -13,24 +13,31 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
-from map.ingestion.prefixes import DEFAULT_ROOT, sorted_set_prefix
-from map.ingestion.report_update_helpers import updated_review_queue_report_payload
-from map.ingestion.report_sets import report_set_id, report_set_name, report_source_bucket
-from map.ingestion.s3_paths import s3_uri
-from map.ingestion.sorting_candidates import (
-    SORTING_CANDIDATE_NOT_READY_REASON,
-    ready_sorting_candidate,
-    sorting_candidate,
+from map.ingestion.prefixes import DEFAULT_ROOT as _DEFAULT_ROOT
+from map.ingestion.prefixes import sorted_set_prefix as _sorted_set_prefix
+from map.ingestion.report_update_helpers import (
+    updated_review_queue_report_payload as _updated_review_queue_report_payload,
 )
-from map.ingestion.summary_helpers import sorted_string_counts
-from map.ingestion.value_helpers import stripped_text
-from scripts.json_helpers import write_json
+from map.ingestion.report_sets import (
+    report_set_id as _report_set_id,
+    report_set_name as _report_set_name,
+    report_source_bucket as _report_source_bucket,
+)
+from map.ingestion.s3_paths import s3_uri as _s3_uri
+from map.ingestion.sorting_candidates import (
+    SORTING_CANDIDATE_NOT_READY_REASON as _SORTING_CANDIDATE_NOT_READY_REASON,
+    ready_sorting_candidate as _ready_sorting_candidate,
+    sorting_candidate as _sorting_candidate,
+)
+from map.ingestion.summary_helpers import sorted_string_counts as _sorted_string_counts
+from map.ingestion.value_helpers import stripped_text as _stripped_text
+from scripts.json_helpers import write_json as _write_json
 
 
 def organize_unsorted_report_assets(
     report: Mapping[str, Any],
     *,
-    root: str = DEFAULT_ROOT,
+    root: str = _DEFAULT_ROOT,
 ) -> dict[str, Any]:
     """Rewrite ready intake candidates to the canonical sorted layout.
 
@@ -49,7 +56,7 @@ def organize_unsorted_report_assets(
         0
     """
 
-    bucket = report_source_bucket(report)
+    bucket = _report_source_bucket(report)
     sets: list[dict[str, Any]] = []
     events: list[dict[str, Any]] = []
     for item in report.get("sets", []):
@@ -57,7 +64,7 @@ def organize_unsorted_report_assets(
         sets.append(organized)
         events.append(event)
 
-    return updated_review_queue_report_payload(
+    return _updated_review_queue_report_payload(
         report,
         sets=sets,
         summary_updates={"asset_organization": _organization_summary(events, root)},
@@ -67,7 +74,7 @@ def organize_unsorted_report_assets(
 def build_asset_organization_report(
     report_path: str | Path,
     *,
-    root: str = DEFAULT_ROOT,
+    root: str = _DEFAULT_ROOT,
 ) -> dict[str, Any]:
     """Load an intake report and rewrite ready candidates to canonical destinations.
 
@@ -91,7 +98,7 @@ def write_asset_organization_report(
     report_path: str | Path,
     output_path: str | Path,
     *,
-    root: str = DEFAULT_ROOT,
+    root: str = _DEFAULT_ROOT,
 ) -> Path:
     """Write an organized intake report with canonical ready-set destinations.
 
@@ -110,7 +117,7 @@ def write_asset_organization_report(
 
     output = Path(output_path)
     organized = build_asset_organization_report(report_path, root=root)
-    write_json(output, organized, create_parents=True, sort_keys=True)
+    _write_json(output, organized, create_parents=True, sort_keys=True)
     return output
 
 
@@ -123,9 +130,9 @@ def _organize_set(
     """Return one set rewritten for canonical storage plus its organization event."""
 
     media_set = copy.deepcopy(dict(item))
-    candidate = ready_sorting_candidate(media_set)
+    candidate = _ready_sorting_candidate(media_set)
     if candidate is None:
-        return media_set, _event(media_set, "skipped", SORTING_CANDIDATE_NOT_READY_REASON)
+        return media_set, _event(media_set, "skipped", _SORTING_CANDIDATE_NOT_READY_REASON)
 
     fields = _destination_fields(media_set)
     missing = [name for name, value in fields.items() if not value]
@@ -138,7 +145,7 @@ def _organize_set(
         media_set["sorting_candidate"] = candidate
         return media_set, _event(media_set, "skipped", "missing_destination_fields")
 
-    destination_prefix = sorted_set_prefix(
+    destination_prefix = _sorted_set_prefix(
         str(fields["block_id"]),
         str(fields["capture_date"]),
         str(fields["source"]),
@@ -146,7 +153,7 @@ def _organize_set(
         root=root,
     )
     candidate["destination_prefix"] = destination_prefix
-    candidate["destination_uri"] = s3_uri(bucket, destination_prefix)
+    candidate["destination_uri"] = _s3_uri(bucket, destination_prefix)
     candidate["canonical_layout"] = {
         "layout": f"{root}/SORTED",
         "root": root,
@@ -171,16 +178,16 @@ def _organize_set(
 def _destination_fields(item: Mapping[str, Any]) -> dict[str, str]:
     """Collect the canonical destination fields from candidate and metadata sections."""
 
-    candidate = sorting_candidate(item)
+    candidate = _sorting_candidate(item)
     metadata = dict(item.get("extracted_metadata") or {})
     return {
-        "block_id": stripped_text(candidate.get("block_id") or metadata.get("block_id")),
-        "capture_date": stripped_text(
+        "block_id": _stripped_text(candidate.get("block_id") or metadata.get("block_id")),
+        "capture_date": _stripped_text(
             candidate.get("capture_date") or metadata.get("capture_date")
         ),
-        "source": stripped_text(candidate.get("source") or metadata.get("source")),
-        "set_name": stripped_text(
-            candidate.get("set_name") or metadata.get("set_name") or report_set_name(item)
+        "source": _stripped_text(candidate.get("source") or metadata.get("source")),
+        "set_name": _stripped_text(
+            candidate.get("set_name") or metadata.get("set_name") or _report_set_name(item)
         ),
     }
 
@@ -200,7 +207,7 @@ def _organization_summary(
         "root": root,
         "set_count": len(events),
         "skipped_set_count": len(skipped),
-        "by_skip_reason": sorted_string_counts(
+        "by_skip_reason": _sorted_string_counts(
             str(event.get("reason") or "") for event in skipped
         ),
     }
@@ -218,6 +225,13 @@ def _event(
     return {
         "operation_count": operation_count,
         "reason": reason,
-        "set_id": report_set_id(item),
+        "set_id": _report_set_id(item),
         "status": status,
     }
+
+
+__all__ = [
+    "build_asset_organization_report",
+    "organize_unsorted_report_assets",
+    "write_asset_organization_report",
+]

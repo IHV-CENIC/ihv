@@ -30,6 +30,36 @@
 
 ## Pending Tasks
 
+- [x] Remove the `map.ingestion.dagster_cluster_smoke_payloads` imported-helper facade and retain its
+      payload API.
+
+- [x] Remove the `map.ingestion.dagster_cluster_smoke` imported-helper facade and retain its smoke
+      API.
+
+- [x] Remove the `map.ingestion.cli` imported-helper facade and retain its entrypoint API.
+
+- [x] Remove the `map.ingestion.dagster_validation_reports` imported-helper facade and retain its
+      summary API.
+
+- [x] Remove the `map.ingestion.dagster_previews` imported-helper facade and retain its preview API.
+
+- [x] Remove the `map.ingestion.dagster_production_payloads` imported-helper facade and retain its
+      production payload API.
+
+- [x] Remove the `map.ingestion.asset_organizer` imported-helper facade and retain its organization
+      API.
+
+- [x] Remove the `map.ingestion.dagster_asset_payloads` imported-helper facade and retain its
+      payload API.
+
+- [x] Remove the `map.ingestion.unsorted_intake` imported-helper facade and retain its intake API.
+
+- [x] Remove the `map.ingestion.metadata_report` imported-helper facade and retain its report API.
+
+- [x] Remove the `map.ingestion.unsorted_set_report_cache` and
+      `map.ingestion.sorted_set_report_cache` artifact-helper pass-throughs and retain their
+      per-set cache APIs.
+
 - [x] Remove the `map.ingestion.unsorted_embedded_gps_cache` artifact-helper pass-throughs and retain
       its cache API.
 

@@ -8,11 +8,11 @@ from pathlib import Path
 from typing import Any, Mapping, Protocol, Sequence
 
 from map.ingestion.dagster_report_writers import (
-    ArtifactLocation,
-    is_s3_uri,
-    join_artifact_uri,
-    read_json_report,
-    write_json_report,
+    ArtifactLocation as _ArtifactLocation,
+    is_s3_uri as _is_s3_uri,
+    join_artifact_uri as _join_artifact_uri,
+    read_json_report as _read_json_report,
+    write_json_report as _write_json_report,
 )
 from map.ingestion.s3_scanner import SortedMediaObject
 
@@ -44,7 +44,7 @@ def unsorted_set_report_cache_path(
     config: UnsortedSetReportCacheOptions,
     relative_set_path: str,
     objects: Sequence[SortedMediaObject],
-) -> ArtifactLocation | None:
+) -> _ArtifactLocation | None:
     """Build a cache path for one per-set unsorted intake report.
 
     Args:
@@ -91,11 +91,11 @@ def unsorted_set_report_cache_path(
         "schema_version": UNSORTED_SET_REPORT_CACHE_SCHEMA_VERSION,
     }
     digest = hashlib.sha1(json.dumps(payload, sort_keys=True).encode("utf-8")).hexdigest()
-    return join_artifact_uri(config.set_report_cache_root, digest[:2], f"{digest}.json")
+    return _join_artifact_uri(config.set_report_cache_root, digest[:2], f"{digest}.json")
 
 
 def read_unsorted_set_report_cache(
-    cache_path: ArtifactLocation | None,
+    cache_path: _ArtifactLocation | None,
 ) -> dict[str, Any] | None:
     """Read a cached per-set unsorted report if present and valid.
 
@@ -109,17 +109,17 @@ def read_unsorted_set_report_cache(
 
     if cache_path is None:
         return None
-    if not is_s3_uri(cache_path) and not Path(cache_path).exists():
+    if not _is_s3_uri(cache_path) and not Path(cache_path).exists():
         return None
     try:
-        payload = read_json_report(cache_path)
+        payload = _read_json_report(cache_path)
     except (OSError, RuntimeError, json.JSONDecodeError):
         return None
     return payload if isinstance(payload, dict) else None
 
 
 def write_unsorted_set_report_cache(
-    cache_path: ArtifactLocation | None,
+    cache_path: _ArtifactLocation | None,
     report: Mapping[str, Any],
 ) -> None:
     """Write one per-set unsorted report cache entry on a best-effort basis.
@@ -133,6 +133,15 @@ def write_unsorted_set_report_cache(
     if cache_path is None:
         return
     try:
-        write_json_report(cache_path, dict(report))
+        _write_json_report(cache_path, dict(report))
     except (OSError, RuntimeError):
         return
+
+
+__all__ = [
+    "UNSORTED_SET_REPORT_CACHE_SCHEMA_VERSION",
+    "UnsortedSetReportCacheOptions",
+    "read_unsorted_set_report_cache",
+    "unsorted_set_report_cache_path",
+    "write_unsorted_set_report_cache",
+]
