@@ -33,9 +33,9 @@ def load_existing_review_decisions(path: Path) -> dict[str, dict[str, str]]:
         path: Decision CSV path derived from the review-table base path.
 
     Returns:
-        A mapping keyed by exact review-row id when available, by legacy set id plus relative
-        path for older sheets, or by set id for the oldest review sheets. Missing files return
-        an empty mapping.
+        A mapping keyed by exact review-row id when available or by legacy set id plus relative
+        path for older sheets. Rows without either key are ignored. Missing files return an
+        empty mapping.
 
     Raises:
         OSError: If an existing decision CSV cannot be read.
@@ -51,7 +51,9 @@ def load_existing_review_decisions(path: Path) -> dict[str, dict[str, str]]:
             if not set_id:
                 continue
             item = {column: str(row.get(column) or "") for column in REVIEW_SHEET_COLUMNS}
-            decisions[_decision_key(item)] = item
+            decision_key = _decision_key(item)
+            if decision_key is not None:
+                decisions[decision_key] = item
         return decisions
 
 
@@ -63,8 +65,8 @@ def review_sheet_rows(
 
     Args:
         rows: Fresh review-table rows.
-        existing: Previously loaded decision values keyed by review-row id, legacy set/path
-            key, or set id.
+        existing: Previously loaded decision values keyed by review-row id or legacy set/path
+            key.
 
     Returns:
         Rows for the editable decision CSV with decision columns first and generated review
@@ -75,15 +77,16 @@ def review_sheet_rows(
     review_rows = []
     seen_keys: set[str] = set()
     for item in rows:
-        set_id = str(item.get("set_id") or "")
         exact_key = _decision_key(item)
+        legacy_key = _legacy_decision_key(item)
         decisions = (
             existing.get(exact_key)
-            or existing.get(_legacy_decision_key(item))
-            or existing.get(set_id)
+            or (existing.get(legacy_key) if legacy_key else None)
             or {}
         )
-        seen_keys.update({exact_key, set_id})
+        seen_keys.add(exact_key)
+        if legacy_key:
+            seen_keys.add(legacy_key)
         review_rows.append(
             {
                 **{column: decisions.get(column, "") for column in REVIEW_DECISION_COLUMNS},
@@ -105,8 +108,8 @@ def without_ignored_review_rows(
 
     Args:
         table: Review-table payload containing generated rows and summary values.
-        existing: Previously loaded decision values keyed by review-row id, legacy set/path
-            key, or set id.
+        existing: Previously loaded decision values keyed by review-row id or legacy set/path
+            key.
 
     Returns:
         Copy of ``table`` with ignored rows removed and summary counts recomputed.
@@ -136,27 +139,28 @@ def _is_ignored_review_row(
         existing: Previously loaded decision values keyed by supported decision keys.
 
     Returns:
-        ``True`` when the exact, legacy, or set-id fallback decision is ``ignore``.
+        ``True`` when the exact or legacy path-key decision is ``ignore``.
     """
 
     exact = existing.get(_decision_key(item))
     if exact is not None:
         return _review_action(exact) == "ignore"
-    legacy_exact = existing.get(_legacy_decision_key(item))
+    legacy_key = _legacy_decision_key(item)
+    legacy_exact = existing.get(legacy_key) if legacy_key else None
     if legacy_exact is not None:
         return _review_action(legacy_exact) == "ignore"
-    fallback = existing.get(str(item.get("set_id") or ""))
-    return bool(fallback and _review_action(fallback) == "ignore")
+    return False
 
 
-def _decision_key(item: Mapping[str, Any]) -> str:
+def _decision_key(item: Mapping[str, Any]) -> str | None:
     """Return the stable decision key for a generated review row.
 
     Args:
         item: Generated review-table row or existing decision-sheet row.
 
     Returns:
-        The explicit review-row id when present, otherwise the legacy set/path key.
+        The explicit review-row id when present, otherwise the legacy set/path key. ``None``
+        when the row has neither identifier.
     """
 
     review_row_id = str(item.get("review_row_id") or "")
@@ -165,20 +169,19 @@ def _decision_key(item: Mapping[str, Any]) -> str:
     return _legacy_decision_key(item)
 
 
-def _legacy_decision_key(item: Mapping[str, Any]) -> str:
-    """Return the pre-split decision key for backward-compatible sheets.
+def _legacy_decision_key(item: Mapping[str, Any]) -> str | None:
+    """Return the path-qualified decision key for older review sheets.
 
     Args:
         item: Generated review-table row or existing decision-sheet row.
 
     Returns:
-        A set-id plus relative-path key when a relative path is available, otherwise the set
-        id.
+        A set-id plus relative-path key, or ``None`` when the row has no relative path.
     """
 
     set_id = str(item.get("set_id") or "")
     relative_set_path = str(item.get("relative_set_path") or "")
-    return f"{set_id}\0{relative_set_path}" if relative_set_path else set_id
+    return f"{set_id}\0{relative_set_path}" if relative_set_path else None
 
 
 def _review_action(item: Mapping[str, str]) -> str:

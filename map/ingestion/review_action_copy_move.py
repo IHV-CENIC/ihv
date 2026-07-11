@@ -13,8 +13,8 @@ from typing import Any, Mapping
 
 from map.ingestion.review_action_copy_groups import copy_move_groups
 from map.ingestion.review_action_copy_report import copy_move_summary, copy_result_row
+from map.ingestion.review_action_cli_s3 import CommandRunner
 from map.ingestion.review_action_s3_execution import (
-    CommandRunner,
     execute_copy_operation,
     execute_source_delete_operation,
 )

@@ -218,34 +218,12 @@ def test_write_review_action_workflow_can_approve_split_block_rows(
     assert approval["summary"]["approved_object_count"] == 4
 
 
-def test_review_action_workflow_falls_back_to_latest_dated_full_report(
-    tmp_path: Path,
-) -> None:
-    """The Dagster default report path should work with dated full reports."""
-
-    reports_dir = tmp_path / "reports"
-    reports_dir.mkdir()
-    dated_report = reports_dir / "unsorted-media-intake-full-20260611.json"
-    dated_report.write_text(json.dumps(intake_report()), encoding="utf-8")
-
-    result = write_review_action_workflow(
-        ReviewActionWorkflowRequest(
-            reports_dir / "unsorted-media-intake-full.json",
-            reports_dir / "approval.json",
-            reports_dir / "rollback.json",
-            reports_dir / "copy-report.json",
-        )
-    )
-
-    assert result["summary"]["ready_candidate_count"] == 1
-
-
 def test_review_action_workflow_ignores_prior_temp_reports(tmp_path: Path) -> None:
-    """Fallback report discovery should not recurse through review-action outputs."""
+    """Stable source reports should not recurse through generated review-action outputs."""
 
     reports_dir = tmp_path / "reports"
     reports_dir.mkdir()
-    source_report = reports_dir / "unsorted-media-intake-full-20260611.json"
+    source_report = reports_dir / "unsorted-media-intake-full.json"
     recursive_report = (
         reports_dir
         / "unsorted-media-intake-full-20260611.review-actions.tmp.review-actions.tmp.json"
@@ -263,7 +241,7 @@ def test_review_action_workflow_ignores_prior_temp_reports(tmp_path: Path) -> No
             )
         )
 
-    stable_report = reports_dir / "unsorted-media-intake-full-20260611.review-actions.json"
+    stable_report = reports_dir / "unsorted-media-intake-full.review-actions.json"
     recursive_outputs = list(reports_dir.glob("*.review-actions.tmp*.json"))
     assert result["summary"]["ready_candidate_count"] == 1
     assert stable_report.exists()

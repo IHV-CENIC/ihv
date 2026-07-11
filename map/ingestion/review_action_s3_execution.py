@@ -6,7 +6,7 @@ import os
 from typing import Mapping
 
 from map.ingestion.review_action_cli_s3 import (
-    CommandRunner,
+    CommandRunner as _CommandRunner,
     execute_copy_operation_cli_s3,
     execute_rollback_operation_cli_s3,
     execute_source_delete_cli_s3,
@@ -23,7 +23,7 @@ def execute_copy_operation(
     candidate: Mapping[str, object],
     endpoint_url: str | None,
     aws_cli: str | None,
-    runner: CommandRunner | None,
+    runner: _CommandRunner | None,
 ) -> dict[str, object]:
     """Execute one guarded S3 copy/tagging operation."""
 
@@ -61,7 +61,7 @@ def execute_source_delete_operation(
     candidate: Mapping[str, object],
     endpoint_url: str | None,
     aws_cli: str | None,
-    runner: CommandRunner | None,
+    runner: _CommandRunner | None,
 ) -> str:
     """Delete the unsorted source object after all destination copies are verified."""
 
@@ -91,7 +91,7 @@ def execute_rollback_operation(
     operation: Mapping[str, object],
     endpoint_url: str | None,
     aws_cli: str | None,
-    runner: CommandRunner | None,
+    runner: _CommandRunner | None,
 ) -> None:
     """Execute one guarded rollback destination-delete operation."""
 
@@ -105,7 +105,6 @@ def _prefer_python_s3_runtime() -> bool:
 
 
 __all__ = [
-    "CommandRunner",
     "execute_copy_operation",
     "execute_source_delete_operation",
     "execute_rollback_operation",

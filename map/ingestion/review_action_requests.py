@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from map.ingestion.review_action_s3_execution import CommandRunner
+from map.ingestion.review_action_cli_s3 import CommandRunner
 
 
 @dataclass(frozen=True)

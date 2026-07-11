@@ -2,6 +2,21 @@
 
 ## 2026-07-11
 
+- Removed ambiguous set-id-only review-sheet matching; older path-qualified decisions remain
+  supported while duplicate set IDs continue to resolve independently.
+
+- Removed dated full-report discovery from review actions; current Dagster runs now require the
+  stable `unsorted-media-intake-full.json` report path verified on the live report PVC.
+
+- Recorded retirement gates for the remaining active compatibility paths: legacy review-sheet
+  keys, dated report discovery, old copy-report source matching, and the CVAT/SAM3 shim.
+
+- Removed the unused `ihv_sorter.ensure_repo_import_paths` compatibility alias; package import
+  bootstrapping now calls `direct_script_bootstrap.bootstrap_sorter_paths` directly.
+
+- Removed the review-action S3 dispatcher’s redundant `CommandRunner` re-export; request
+  builders now import the type from the CLI runtime that defines it.
+
 - Removed the lazy `map.ingestion` package-level compatibility export table; callers now import
   ingestion helpers from their owning submodules.
 

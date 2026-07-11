@@ -638,8 +638,9 @@ review rows plus editable columns:
 - `review_notes`: optional review notes.
 
 Refreshing the review-table job preserves existing decision values by `review_row_id`, falling
-back to legacy `set_id` and `set_id` plus path keys for older sheets. Duplicate `set_id` rows
-therefore keep separate decision-sheet rows while old review sheets still reload.
+back to `set_id` plus relative-path keys for older sheets. Ambiguous set-id-only decisions are
+no longer reloaded; duplicate `set_id` rows therefore keep separate decision-sheet rows while
+path-qualified older sheets still reload.
 
 `operator_review_actions_job` imports the editable sheet by default, then writes approval,
 rollback, and copy reports to the report PVC. The Dagster Launchpad still provides override

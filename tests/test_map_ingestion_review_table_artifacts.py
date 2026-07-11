@@ -75,8 +75,8 @@ def test_write_unsorted_review_table_artifacts(tmp_path) -> None:
     table = json.loads((tmp_path / "review-table.json").read_text(encoding="utf-8"))
     assert table["rows"][0]["set_id"] == "i360-review"
 
-def test_write_unsorted_review_table_preserves_existing_decisions(tmp_path) -> None:
-    """Refreshing the review sheet should keep operator-entered decisions."""
+def test_write_unsorted_review_table_preserves_path_key_decisions(tmp_path) -> None:
+    """Refreshing the review sheet should keep path-qualified legacy decisions."""
 
     report_path = tmp_path / "report.json"
     decisions_path = tmp_path / "review-table-decisions.csv"
@@ -84,8 +84,14 @@ def test_write_unsorted_review_table_preserves_existing_decisions(tmp_path) -> N
     decisions_path.write_text(
         "\n".join(
             [
-                "review_action,reviewed_block_id,reviewed_by,review_notes,set_id",
-                "approve,H5,operator@example.com,confirmed from GIS,i360-review",
+                (
+                    "review_action,reviewed_block_id,reviewed_by,review_notes,set_id,"
+                    "relative_set_path"
+                ),
+                (
+                    "approve,H5,operator@example.com,confirmed from GIS,i360-review,"
+                    "I360/DCIM/Camera01/20260107_120100_022"
+                ),
                 "",
             ]
         ),
@@ -96,6 +102,31 @@ def test_write_unsorted_review_table_preserves_existing_decisions(tmp_path) -> N
 
     text = decisions_path.read_text(encoding="utf-8")
     assert "approve,H5,operator@example.com,confirmed from GIS" in text
+
+
+def test_write_unsorted_review_table_ignores_set_only_legacy_decisions(tmp_path) -> None:
+    """Ambiguous set-id-only decisions should not apply to refreshed rows."""
+
+    report_path = tmp_path / "report.json"
+    decisions_path = tmp_path / "review-table-decisions.csv"
+    report_path.write_text(json.dumps(review_report()), encoding="utf-8")
+    decisions_path.write_text(
+        "\n".join(
+            [
+                "review_action,reviewed_block_id,reviewed_by,review_notes,set_id",
+                "approve,H5,operator@example.com,ambiguous,i360-review",
+                "",
+            ]
+        ),
+        encoding="utf-8",
+    )
+
+    write_unsorted_review_table_artifacts(report_path, tmp_path / "review-table")
+
+    rows = list(csv.DictReader(decisions_path.read_text(encoding="utf-8").splitlines()))
+    review_row = next(row for row in rows if row["set_id"] == "i360-review")
+    assert review_row["review_action"] == ""
+
 
 def test_write_unsorted_review_table_filters_exact_ignored_paths(tmp_path) -> None:
     """Ignore decisions should suppress only the exact reviewed set path."""

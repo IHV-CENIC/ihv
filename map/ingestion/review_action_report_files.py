@@ -12,10 +12,7 @@ from scripts.json_helpers import write_json
 def load_review_action_source_report(report_path: str | Path) -> tuple[Path, dict[str, Any]]:
     """Load the source report used by a review-action workflow.
 
-    The requested path is resolved through the dated full-report fallback before
-    loading JSON, so Dagster jobs may point at the stable
-    ``unsorted-media-intake-full.json`` name while the workflow consumes the
-    newest dated full report.
+    Dagster publishes the current intake report at the configured stable path.
 
     Args:
         report_path: Requested source report path.
@@ -28,7 +25,7 @@ def load_review_action_source_report(report_path: str | Path) -> tuple[Path, dic
         json.JSONDecodeError: If the report is not valid JSON.
     """
 
-    report_file = resolve_review_action_source_report(Path(report_path))
+    report_file = Path(report_path)
     return report_file, json.loads(report_file.read_text(encoding="utf-8"))
 
 
@@ -56,37 +53,6 @@ def write_amended_review_action_report(
     return path
 
 
-def resolve_review_action_source_report(report_path: Path) -> Path:
-    """Resolve the source report path used by the review-action workflow.
-
-    Dagster often points at ``unsorted-media-intake-full.json`` while the actual full report is
-    dated. This helper falls back to the newest dated full report and ignores previous
-    review-action outputs so repeated runs do not recurse through generated artifacts.
-
-    Args:
-        report_path: Requested report path.
-
-    Returns:
-        Existing requested path, newest dated full-report path, or the original path when no
-        fallback exists.
-    """
-
-    if report_path.exists():
-        return report_path
-    if report_path.name != "unsorted-media-intake-full.json":
-        return report_path
-    candidates = sorted(
-        (
-            path
-            for path in report_path.parent.glob("unsorted-media-intake-full-*.json")
-            if ".review-actions" not in path.name and ".tmp" not in path.name
-        ),
-        key=lambda path: path.stat().st_mtime,
-        reverse=True,
-    )
-    return candidates[0] if candidates else report_path
-
-
 def review_action_report_stem(report_file: Path) -> str:
     """Return a stable stem for generated review-action reports.
 
@@ -105,7 +71,6 @@ def review_action_report_stem(report_file: Path) -> str:
 
 __all__ = [
     "load_review_action_source_report",
-    "resolve_review_action_source_report",
     "review_action_report_stem",
     "write_amended_review_action_report",
 ]

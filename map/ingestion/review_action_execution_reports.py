@@ -8,8 +8,8 @@ from typing import Any, Mapping
 
 from map.ingestion.review_action_requests import ReviewActionWorkflowRequest
 from map.ingestion.review_action_copy_move import copy_move_report
+from map.ingestion.review_action_cli_s3 import CommandRunner
 from map.ingestion.review_action_s3_execution import (
-    CommandRunner,
     execute_rollback_operation,
 )
 from map.ingestion.s3_operation_reports import (

@@ -30,8 +30,36 @@
 
 ## Pending Tasks
 
-<!-- working-on: Remove the map.ingestion package-level lazy compatibility facade and point callers at owning submodules. -->
-- [/] Remove the `map.ingestion` package-level lazy compatibility facade and point callers at
+- [x] Audit remaining facade and shim surfaces and record verified retirement gates for active
+      compatibility boundaries.
+
+- [ ] Retire legacy review-table decision keys after persisted decision CSVs are migrated to
+      `review_row_id`-only rows and the migration is verified against the report PVC.
+  - July 11, 2026: live decision CSV has 218 rows, including one legacy `Ignore` row without
+    `review_row_id`; do not remove the fallback until that decision is migrated.
+- [x] Remove the ambiguous set-id-only review-table fallback while preserving `set_id` plus
+      `relative_set_path` migration support for the remaining legacy row.
+  - July 11, 2026: all 218 live decision rows include `relative_set_path`, so no current row
+    requires ambiguous set-id-only matching.
+- [x] Retire dated full-report discovery now that Dagster publishes the stable
+      `unsorted-media-intake-full.json` source path.
+  - July 11, 2026: the live `ihv-cenic` report PVC contained the stable report with a
+    `2026-07-11 04:17:57Z` modification time; Dagster defaults already target that path.
+- [ ] Retire source-key matching for processed copy reports after old reports without ETags leave
+      the operational retention window.
+  - July 11, 2026: current `sorting-copy-report.json` has ETags on all 1,950 operations, but
+    retained preflight and cluster-smoke reports still contain rows without source ETags.
+- [ ] Retire the CVAT/SAM3 compatibility shim after native Nuclio cutover and a live function
+      smoke test.
+  - July 11, 2026: `cvat-sam3-shim` deployment and service are running in `ihv-cenic`.
+
+- [x] Remove the unused `ihv_sorter` package bootstrap compatibility alias and retain the
+      canonical direct-script bootstrap owner.
+
+- [x] Remove the review-action S3 dispatcher `CommandRunner` compatibility re-export and import
+      the type from its defining CLI runtime.
+
+- [x] Remove the `map.ingestion` package-level lazy compatibility facade and point callers at
       owning submodules.
 
 - [x] Remove redundant embedded-GPS parser compatibility re-exports and point callers/tests at
