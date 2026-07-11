@@ -233,6 +233,8 @@
     organization, sorted mismatch reporting, split-candidate review actions, and adjacent I360
     catalog grouping now share the same report/catalog metadata path without changing
     destinations.
+  - July 10, 2026: the approved sorted-mismatch correction job now publishes its completed
+    apply report to the configured Dagster S3 report root for direct backup-machine reconcile.
 - [x] Extract image/video metadata with ExifTool and ffmpeg.
   - June 23, 2026: synchronized this duplicate phase checklist item with the existing extractor
     outputs, embedded GPS extraction, per-image/per-second media sampling configuration, and

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from map.ingestion.dagster_report_writers import publish_local_artifacts_to_s3
 from map.ingestion.sorted_mismatch_corrections import (
     DEFAULT_SORTED_MISMATCH_APPLY_REPORT_PATH,
     DEFAULT_SORTED_MISMATCH_CSV_PATH,
@@ -11,6 +12,19 @@ from map.ingestion.sorted_mismatch_corrections import (
     SortedMismatchCorrectionRequest,
     apply_sorted_mismatch_corrections,
 )
+
+
+def publish_sorted_mismatch_apply_report(
+    output_report_path: str,
+    final_report_root: str,
+) -> dict[str, str]:
+    """Publish the completed sorted-mismatch apply report to the S3 report root."""
+
+    return publish_local_artifacts_to_s3(
+        {"sorted_mismatch_apply_report": output_report_path},
+        final_report_root,
+    )
+
 
 try:
     from dagster import (  # type: ignore[import-not-found]
@@ -26,6 +40,8 @@ except ImportError:  # pragma: no cover - Dagster remains optional for local tes
 
 
 if asset is not None:
+    from map.ingestion.dagster_config import dagster_artifact_root_default
+
     SORTED_MISMATCH_CORRECTIONS_CONFIG_SCHEMA = {
         "mismatch_csv_path": Field(String, default_value=DEFAULT_SORTED_MISMATCH_CSV_PATH),
         "output_report_path": Field(
@@ -37,6 +53,10 @@ if asset is not None:
         "execute": Field(Bool, default_value=False),
         "endpoint_url": Field(String, default_value=""),
         "aws_cli": Field(String, default_value="/opt/map-dagster-venv/bin/aws"),
+        "final_report_root": Field(
+            String,
+            default_value=dagster_artifact_root_default("reports"),
+        ),
     }
 
     @asset(
@@ -61,15 +81,22 @@ if asset is not None:
                 aws_cli=config["aws_cli"] or None,
             )
         )
+        published_artifacts = publish_sorted_mismatch_apply_report(
+            config["output_report_path"],
+            config["final_report_root"],
+        )
+        metadata = {
+            "execute": MetadataValue.bool(bool(result.get("execute"))),
+            "status": MetadataValue.text(str(result.get("status") or "")),
+            "output_report_path": MetadataValue.path(config["output_report_path"]),
+            "summary": MetadataValue.json(result.get("summary") or {}),
+            "backup_prefix": MetadataValue.text(str(result.get("backup_prefix") or "")),
+        }
+        if published_artifacts:
+            metadata["s3_reports"] = MetadataValue.json(published_artifacts)
         yield Output(
             result,
-            metadata={
-                "execute": MetadataValue.bool(bool(result.get("execute"))),
-                "status": MetadataValue.text(str(result.get("status") or "")),
-                "output_report_path": MetadataValue.path(config["output_report_path"]),
-                "summary": MetadataValue.json(result.get("summary") or {}),
-                "backup_prefix": MetadataValue.text(str(result.get("backup_prefix") or "")),
-            },
+            metadata=metadata,
         )
 
 else:
@@ -80,4 +107,5 @@ else:
 __all__ = [
     "SORTED_MISMATCH_CORRECTIONS_CONFIG_SCHEMA",
     "operator_sorted_mismatch_corrections",
+    "publish_sorted_mismatch_apply_report",
 ]

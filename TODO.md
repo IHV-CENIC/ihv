@@ -29,3 +29,6 @@
     configuration in thingsboard/chirpstack is accurate
 
 ## Pending Tasks
+
+- [x] Publish the Dagster sorted-media mismatch apply report to the S3 report root so the
+      backup machine can pull it directly before its local upload.

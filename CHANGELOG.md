@@ -2,6 +2,9 @@
 
 ## 2026-07-10
 
+- Published the completed sorted-media mismatch apply report from Dagster to the configured S3
+  report root so backup-machine reconciliation can fetch it directly without FUSE mounts.
+
 - Added a bounded macOS S3 FUSE health probe that recovers active `Device not configured` and
   zero-capacity mounts by restarting the user rclone agent.
 

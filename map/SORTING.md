@@ -286,7 +286,9 @@ to the existing `_sorted_data/BLOCKS` tree. It additionally parses the path as
 
 The mismatch CSV/Markdown artifacts are review inputs.
 `operator_sorted_mismatch_corrections_job` only moves or deletes sorted objects when explicitly
-executed from an approved correction plan; its dry-run mode remains the default.
+executed from an approved correction plan; its dry-run mode remains the default. After the job
+finishes, it publishes `sorted-media-mismatch-apply-report.json` to the configured Dagster S3
+report root so the backup-machine pre-upload reconcile can pull the apply report directly.
 
 ## Code ownership map
 

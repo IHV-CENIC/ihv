@@ -681,7 +681,9 @@ The Dagster UI intentionally exposes a small operator surface:
   trigger guarded copy/tagging from the review artifacts.
 - `operator_sorted_mismatch_corrections_job`: apply approved sorted-media tag mismatch rows by
   relocating sorted set prefixes to the accepted GPS-suggested block, with conflict backups
-  written outside `BLOCKS/`.
+  written outside `BLOCKS/`. The completed
+  `sorted-media-mismatch-apply-report.json` is also published to the configured Dagster S3
+  report root for backup-machine reconciliation.
 - `standalone_validation_reports_job`: refresh the full sorted and unsorted validation reports,
   report-local sorted catalog, review-table artifacts, and combined summary.
 - `standalone_cluster_smoke_job`: run a bounded non-destructive cluster smoke pass across

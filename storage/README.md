@@ -170,7 +170,9 @@ available at `SORTED_MISMATCH_REPORT_URI` or the default stable report path, the
 step also applies the existing sorted-folder prefix alignment locally with `rclone moveto`;
 sources whose canonical destination already exists are quarantined instead of overwritten. The
 nightly wrapper clears `DELETE_REMOVED` before upload, so S3 deletions are not driven by the
-backup Mac mirror.
+backup Mac mirror. The `operator_sorted_mismatch_corrections_job` publishes its completed
+`sorted-media-mismatch-apply-report.json` to that default stable report path after the correction
+job finishes, allowing this direct S3 fetch without an S3 or CephFS FUSE mount.
 
 Useful reconcile overrides:
 
