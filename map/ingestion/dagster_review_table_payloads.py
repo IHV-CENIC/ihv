@@ -1,10 +1,16 @@
-"""Review-table payload helpers for standalone Dagster assets."""
+"""Review-table payload helpers for standalone Dagster assets.
+
+The module owns the Dagster-facing artifact wrapper; review-table writing remains a private
+dependency of that wrapper.
+"""
 
 from __future__ import annotations
 
 from typing import Any
 
-from map.ingestion.review_table import write_unsorted_review_table_artifacts
+from map.ingestion.review_table import (
+    write_unsorted_review_table_artifacts as _write_unsorted_review_table_artifacts,
+)
 
 
 def unsorted_review_table_artifacts(
@@ -22,7 +28,7 @@ def unsorted_review_table_artifacts(
         JSON-serializable review-table artifact summary.
     """
 
-    return write_unsorted_review_table_artifacts(intake_output_path, output_base_path)
+    return _write_unsorted_review_table_artifacts(intake_output_path, output_base_path)
 
 
 __all__ = ["unsorted_review_table_artifacts"]

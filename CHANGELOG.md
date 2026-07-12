@@ -2,6 +2,47 @@
 
 ## 2026-07-11
 
+- Kept `map.ingestion.dagster_production_config` focused on its declared defaults and path API by
+  privatizing environment readers and source defaults.
+
+- Kept `map.ingestion.dagster_guidance` focused on its guidance payloads, previews, and surface
+  constant by privatizing canonical pipeline sequence dependencies and defining its exports.
+
+- Kept `map.ingestion.dagster_pipeline_results` focused on its declared production result
+  contracts by privatizing stage builders, sequence generation, and report serialization helpers.
+
+- Kept `map.ingestion.dagster_production_summary_asset` focused on its stage-8 asset declaration
+  by privatizing result-shaping, guidance, context, and output-metadata helpers.
+
+- Kept the standalone Dagster output and review-table payload adapters focused on their
+  declared operations by privatizing canonical report-stage and review-table writers.
+
+- Kept `map.ingestion.dagster_production_outputs` focused on its declared production output
+  helpers by privatizing guidance, pipeline-sequence, stage, and report-output dependencies.
+
+- Kept the Dagster configuration modules focused on their declared schemas and request factory
+  by privatizing source defaults, schema builders, and the workflow request type.
+
+- Kept the parallel Dagster job adapters focused on their declared job and op surfaces by
+  privatizing report, config, preview, intake, metadata, and execution helpers.
+
+- Kept `map.ingestion.dagster_review_actions` focused on the `operator_review_actions` asset
+  by privatizing its review workflow, configuration, publication, and runtime dependencies.
+
+- Kept `map.ingestion.dagster_sorted_mismatch_corrections` focused on its correction asset and
+  report-publication surface by privatizing canonical correction and S3-publication dependencies.
+
+- Kept `map.ingestion.dagster_defs` focused on the public `defs` bundle and
+  `load_definitions()` entrypoint by privatizing Dagster symbols, asset declarations, and
+  assembly helpers.
+
+- Kept `map.ingestion.dagster_jobs` focused on assembled job definitions by privatizing its
+  imported run-config factories and prebuilt jobs while preserving job ordering and schedules.
+
+- Reduced `map.ingestion.dagster_production_assets` to its production asset declarations and
+  aggregate tuple, keeping imported payload, guidance, context, output, and schema helpers
+  private while preserving stage wiring.
+
 - Kept report-rendering, failure-record, and reuse-path dependencies private in sorter report
   emission, preserving explicit test seams and the declared orchestration and I/O exports.
 

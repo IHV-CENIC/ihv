@@ -1,16 +1,22 @@
-"""Dagster asset for approved sorted-media mismatch corrections."""
+"""Dagster asset for approved sorted-media mismatch corrections.
+
+The module owns the Dagster asset and report-publication adapter; correction request and
+execution primitives remain private dependencies of that adapter.
+"""
 
 from __future__ import annotations
 
 from typing import Any
 
-from map.ingestion.dagster_report_writers import publish_local_artifacts_to_s3
+from map.ingestion.dagster_report_writers import (
+    publish_local_artifacts_to_s3 as _publish_local_artifacts_to_s3,
+)
 from map.ingestion.sorted_mismatch_corrections import (
-    DEFAULT_SORTED_MISMATCH_APPLY_REPORT_PATH,
-    DEFAULT_SORTED_MISMATCH_CSV_PATH,
-    DEFAULT_SORTED_MISMATCH_ROOT_URI,
-    SortedMismatchCorrectionRequest,
-    apply_sorted_mismatch_corrections,
+    DEFAULT_SORTED_MISMATCH_APPLY_REPORT_PATH as _DEFAULT_SORTED_MISMATCH_APPLY_REPORT_PATH,
+    DEFAULT_SORTED_MISMATCH_CSV_PATH as _DEFAULT_SORTED_MISMATCH_CSV_PATH,
+    DEFAULT_SORTED_MISMATCH_ROOT_URI as _DEFAULT_SORTED_MISMATCH_ROOT_URI,
+    SortedMismatchCorrectionRequest as _SortedMismatchCorrectionRequest,
+    apply_sorted_mismatch_corrections as _apply_sorted_mismatch_corrections,
 )
 
 
@@ -20,7 +26,7 @@ def publish_sorted_mismatch_apply_report(
 ) -> dict[str, str]:
     """Publish the completed sorted-mismatch apply report to the S3 report root."""
 
-    return publish_local_artifacts_to_s3(
+    return _publish_local_artifacts_to_s3(
         {"sorted_mismatch_apply_report": output_report_path},
         final_report_root,
     )
@@ -40,22 +46,24 @@ except ImportError:  # pragma: no cover - Dagster remains optional for local tes
 
 
 if asset is not None:
-    from map.ingestion.dagster_config import dagster_artifact_root_default
+    from map.ingestion.dagster_config import (
+        dagster_artifact_root_default as _dagster_artifact_root_default,
+    )
 
     SORTED_MISMATCH_CORRECTIONS_CONFIG_SCHEMA = {
-        "mismatch_csv_path": Field(String, default_value=DEFAULT_SORTED_MISMATCH_CSV_PATH),
+        "mismatch_csv_path": Field(String, default_value=_DEFAULT_SORTED_MISMATCH_CSV_PATH),
         "output_report_path": Field(
             String,
-            default_value=DEFAULT_SORTED_MISMATCH_APPLY_REPORT_PATH,
+            default_value=_DEFAULT_SORTED_MISMATCH_APPLY_REPORT_PATH,
         ),
-        "root_uri": Field(String, default_value=DEFAULT_SORTED_MISMATCH_ROOT_URI),
+        "root_uri": Field(String, default_value=_DEFAULT_SORTED_MISMATCH_ROOT_URI),
         "backup_prefix": Field(String, default_value=""),
         "execute": Field(Bool, default_value=False),
         "endpoint_url": Field(String, default_value=""),
         "aws_cli": Field(String, default_value="/opt/map-dagster-venv/bin/aws"),
         "final_report_root": Field(
             String,
-            default_value=dagster_artifact_root_default("reports"),
+            default_value=_dagster_artifact_root_default("reports"),
         ),
     }
 
@@ -70,8 +78,8 @@ if asset is not None:
         """Apply approved sorted-media mismatch correction rows."""
 
         config = dict(context.op_config)
-        result = apply_sorted_mismatch_corrections(
-            SortedMismatchCorrectionRequest(
+        result = _apply_sorted_mismatch_corrections(
+            _SortedMismatchCorrectionRequest(
                 mismatch_csv_path=config["mismatch_csv_path"],
                 output_report_path=config["output_report_path"],
                 root_uri=config["root_uri"],

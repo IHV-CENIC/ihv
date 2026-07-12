@@ -1,4 +1,8 @@
-"""Dagster config schema and request shaping for operator review actions."""
+"""Dagster config schema and request shaping for operator review actions.
+
+The module owns the exported schema and request factory; the workflow request type remains a
+private dependency of that factory.
+"""
 
 from __future__ import annotations
 
@@ -7,7 +11,9 @@ from typing import Any
 
 from dagster import Bool, Field, Int, String  # type: ignore[import-not-found]
 
-from map.ingestion.review_action_requests import ReviewActionWorkflowRequest
+from map.ingestion.review_action_requests import (
+    ReviewActionWorkflowRequest as _ReviewActionWorkflowRequest,
+)
 
 OPERATOR_REVIEW_ACTIONS_CONFIG_SCHEMA = {
     "report_path": Field(
@@ -66,7 +72,7 @@ OPERATOR_REVIEW_ACTIONS_CONFIG_SCHEMA = {
 
 def review_action_workflow_request_from_config(
     config: Mapping[str, Any],
-) -> ReviewActionWorkflowRequest:
+) -> _ReviewActionWorkflowRequest:
     """Build a sorting review-action workflow request from Dagster op config.
 
     Args:
@@ -77,7 +83,7 @@ def review_action_workflow_request_from_config(
         ``None`` and bounded operation counts converted to integers.
     """
 
-    return ReviewActionWorkflowRequest(
+    return _ReviewActionWorkflowRequest(
         config["report_path"],
         config["approval_output_path"],
         config["rollback_output_path"],

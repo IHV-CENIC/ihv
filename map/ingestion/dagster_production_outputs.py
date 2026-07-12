@@ -1,4 +1,8 @@
-"""Dagster output helpers for the map production ingestion pipeline."""
+"""Dagster output helpers for the map production ingestion pipeline.
+
+The module owns the exported production output helpers; guidance, pipeline, and stage-output
+primitives remain private implementation dependencies.
+"""
 
 from __future__ import annotations
 
@@ -8,20 +12,24 @@ from typing import Any, Mapping
 from dagster import MetadataValue, Output  # type: ignore[import-not-found]
 
 from map.ingestion.dagster_guidance import (
-    production_pipeline_sequence_markdown,
-    production_stage_preview,
+    production_pipeline_sequence_markdown as _production_pipeline_sequence_markdown,
+    production_stage_preview as _production_stage_preview,
 )
-from map.ingestion.dagster_pipeline_results import PRODUCTION_STAGE_REPORT_PATH_KEYS
-from map.ingestion.dagster_production_sequence import production_pipeline_stage
-from map.ingestion.dagster_stage_outputs import report_stage_output
+from map.ingestion.dagster_pipeline_results import (
+    PRODUCTION_STAGE_REPORT_PATH_KEYS as _PRODUCTION_STAGE_REPORT_PATH_KEYS,
+)
+from map.ingestion.dagster_production_sequence import (
+    production_pipeline_stage as _production_pipeline_stage,
+)
+from map.ingestion.dagster_stage_outputs import report_stage_output as _report_stage_output
 
 
 def production_pipeline_metadata(asset_name: str) -> dict[str, Any]:
     """Return materialization metadata that identifies a production pipeline stage."""
 
     return {
-        "pipeline_stage": MetadataValue.json(production_pipeline_stage(asset_name)),
-        "pipeline_sequence": MetadataValue.md(production_pipeline_sequence_markdown()),
+        "pipeline_stage": MetadataValue.json(_production_pipeline_stage(asset_name)),
+        "pipeline_sequence": MetadataValue.md(_production_pipeline_sequence_markdown()),
     }
 
 
@@ -35,7 +43,7 @@ def production_stage_metadata(
     return {
         "output_path": MetadataValue.path(str(output["output_path"])),
         "summary": MetadataValue.json(dict(report.get("summary") or {})),
-        "preview": MetadataValue.md(production_stage_preview(asset_name, output)),
+        "preview": MetadataValue.md(_production_stage_preview(asset_name, output)),
         **production_pipeline_metadata(asset_name),
     }
 
@@ -50,7 +58,7 @@ def production_stage_output(
 ) -> Output:
     """Return a Dagster output for a production report stage."""
 
-    output = {**report_stage_output(path, report), **(output_extra or {})}
+    output = {**_report_stage_output(path, report), **(output_extra or {})}
     metadata = {
         **production_stage_metadata(asset_name, output, report),
         **(metadata_extra or {}),
@@ -65,7 +73,7 @@ def production_stage_report_path_metadata(
 
     return {
         path_key: MetadataValue.path(str(paths[path_key]))
-        for path_key in PRODUCTION_STAGE_REPORT_PATH_KEYS
+        for path_key in _PRODUCTION_STAGE_REPORT_PATH_KEYS
     }
 
 

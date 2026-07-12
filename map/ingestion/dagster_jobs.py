@@ -1,4 +1,8 @@
-"""Dagster job and schedule definitions for map ingestion assets."""
+"""Dagster job and schedule definitions for map ingestion assets.
+
+The module owns the assembled job and schedule definitions; run-config factories and
+prebuilt jobs remain private dependencies of that assembly.
+"""
 
 from __future__ import annotations
 
@@ -14,17 +18,21 @@ from dagster import (  # type: ignore[import-not-found]
     schedule,
 )
 
-from map.ingestion.dagster_production_run_config import map_production_ingestion_run_config
+from map.ingestion.dagster_production_run_config import (
+    map_production_ingestion_run_config as _map_production_ingestion_run_config,
+)
 from map.ingestion.dagster_run_config import (
-    map_cluster_smoke_run_config,
-    map_validation_reports_run_config,
-    sorted_media_metadata_run_config,
-    unsorted_media_review_table_run_config,
+    map_cluster_smoke_run_config as _map_cluster_smoke_run_config,
+    map_validation_reports_run_config as _map_validation_reports_run_config,
+    sorted_media_metadata_run_config as _sorted_media_metadata_run_config,
+    unsorted_media_review_table_run_config as _unsorted_media_review_table_run_config,
 )
 from map.ingestion.dagster_sorted_metadata_parallel import (
-    standalone_sorted_media_metadata_report_job,
+    standalone_sorted_media_metadata_report_job as _standalone_sorted_media_job,
 )
-from map.ingestion.dagster_unsorted_intake_parallel import operator_review_table_job
+from map.ingestion.dagster_unsorted_intake_parallel import (
+    operator_review_table_job as _operator_review_table_job,
+)
 
 if TYPE_CHECKING:
     from map.ingestion.dagster_standalone_assets import StandaloneDagsterAssetSet
@@ -105,24 +113,22 @@ def build_dagster_job_definitions(
         _DagsterAssetJobSpec(
             "standalone_validation_reports_job",
             standalone_assets.validation_reports_job_assets(),
-            map_validation_reports_run_config,
+            _map_validation_reports_run_config,
         ),
         _DagsterAssetJobSpec(
             "standalone_cluster_smoke_job",
             standalone_assets.cluster_smoke_job_assets(),
-            map_cluster_smoke_run_config,
+            _map_cluster_smoke_run_config,
         ),
         _DagsterAssetJobSpec(
             "map_ingestion_production_pipeline_job",
             production_pipeline_assets,
-            map_production_ingestion_run_config,
+            _map_production_ingestion_run_config,
         ),
     )
     jobs_by_name = _define_selected_asset_jobs(job_specs)
-    jobs_by_name["operator_review_table_job"] = operator_review_table_job
-    jobs_by_name["standalone_sorted_media_metadata_report_job"] = (
-        standalone_sorted_media_metadata_report_job
-    )
+    jobs_by_name["operator_review_table_job"] = _operator_review_table_job
+    jobs_by_name["standalone_sorted_media_metadata_report_job"] = _standalone_sorted_media_job
     job_order = [
         "operator_review_table_job",
         "operator_review_actions_job",
@@ -142,7 +148,7 @@ def build_dagster_job_definitions(
     def operator_review_table_schedule(_context) -> RunRequest:
         """Refresh the full unsorted intake report and review table nightly."""
 
-        return RunRequest(run_config=unsorted_media_review_table_run_config())
+        return RunRequest(run_config=_unsorted_media_review_table_run_config())
 
     @schedule(
         cron_schedule="0 3 * * *",
@@ -153,7 +159,7 @@ def build_dagster_job_definitions(
     def standalone_sorted_media_metadata_schedule(_context) -> RunRequest:
         """Refresh the full sorted-media metadata report nightly in the cluster."""
 
-        return RunRequest(run_config=sorted_media_metadata_run_config())
+        return RunRequest(run_config=_sorted_media_metadata_run_config())
 
     return DagsterJobDefinitions(
         jobs=[jobs_by_name[name] for name in job_order],

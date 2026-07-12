@@ -1,4 +1,8 @@
-"""Parallel Dagster job for sorted-media metadata extraction."""
+"""Parallel Dagster job for sorted-media metadata extraction.
+
+The module exposes only its job and op declarations; report, configuration, preview, and
+metadata helpers remain private dependencies of those declarations.
+"""
 
 from __future__ import annotations
 
@@ -16,69 +20,79 @@ from dagster import (  # type: ignore[import-not-found]
     op,
 )
 
-from map.ingestion.dagster_asset_payloads import sorted_metadata_options
-from map.ingestion.dagster_config import SORTED_MEDIA_METADATA_REPORT_DEFAULTS
-from map.ingestion.dagster_operator_schemas import SORTED_MEDIA_METADATA_CONFIG_SCHEMA
-from map.ingestion.dagster_previews import sorted_media_metadata_preview
-from map.ingestion.dagster_report_writers import (
-    partial_report_artifact_path,
-    publish_local_artifacts_to_s3,
-    read_json_reports,
-    set_mapping_key,
-    write_configured_report,
-    write_json_report,
+from map.ingestion.dagster_asset_payloads import (
+    sorted_metadata_options as _sorted_metadata_options,
 )
-from map.ingestion.dagster_run_config import sorted_media_metadata_run_config
+from map.ingestion.dagster_config import (
+    SORTED_MEDIA_METADATA_REPORT_DEFAULTS as _SORTED_METADATA_DEFAULTS,
+)
+from map.ingestion.dagster_operator_schemas import (
+    SORTED_MEDIA_METADATA_CONFIG_SCHEMA as _SORTED_METADATA_SCHEMA,
+)
+from map.ingestion.dagster_previews import (
+    sorted_media_metadata_preview as _sorted_media_metadata_preview,
+)
+from map.ingestion.dagster_report_writers import (
+    partial_report_artifact_path as _partial_report_artifact_path,
+    publish_local_artifacts_to_s3 as _publish_local_artifacts_to_s3,
+    read_json_reports as _read_json_reports,
+    set_mapping_key as _set_mapping_key,
+    write_configured_report as _write_configured_report,
+    write_json_report as _write_json_report,
+)
+from map.ingestion.dagster_run_config import (
+    sorted_media_metadata_run_config as _sorted_media_metadata_run_config,
+)
 from map.ingestion.metadata_report import (
-    build_sorted_media_metadata_report_for_set,
-    discover_sorted_media_metadata_sets,
-    merge_sorted_media_metadata_reports,
+    build_sorted_media_metadata_report_for_set as _build_sorted_metadata_report_for_set,
+    discover_sorted_media_metadata_sets as _discover_sorted_metadata_sets,
+    merge_sorted_media_metadata_reports as _merge_sorted_metadata_reports,
 )
 from map.ingestion.sorted_media_tag_mismatches import (
-    write_sorted_media_tag_mismatch_reports,
+    write_sorted_media_tag_mismatch_reports as _write_sorted_media_tag_mismatch_reports,
 )
 
 try:
-    from dagster_k8s import k8s_job_executor  # type: ignore[import-not-found]
+    from dagster_k8s import k8s_job_executor as _k8s_job_executor  # type: ignore[import-not-found]
 except ImportError:  # pragma: no cover - local Dagster-only installs are optional.
-    k8s_job_executor = multiprocess_executor
+    _k8s_job_executor = multiprocess_executor
 
 
 @op(
-    config_schema=SORTED_MEDIA_METADATA_CONFIG_SCHEMA,
+    config_schema=_SORTED_METADATA_SCHEMA,
     out=DynamicOut(str),
 )
 def sorted_metadata_set_paths(context) -> Any:
     """Emit one dynamic output for each sorted-media set parent path."""
 
     config = _sorted_metadata_config(context.op_config)
-    set_paths = discover_sorted_media_metadata_sets(sorted_metadata_options(config))
+    set_paths = _discover_sorted_metadata_sets(_sorted_metadata_options(config))
     context.log.info("Discovered %s sorted media sets", len(set_paths))
     for relative_set_path in set_paths:
         yield DynamicOutput(
             relative_set_path,
-            mapping_key=set_mapping_key(relative_set_path),
+            mapping_key=_set_mapping_key(relative_set_path),
         )
 
 
 @op(
-    config_schema=SORTED_MEDIA_METADATA_CONFIG_SCHEMA,
+    config_schema=_SORTED_METADATA_SCHEMA,
     out=Out(str),
 )
 def sorted_metadata_extract_set(context, relative_set_path: str) -> str:
     """Extract metadata for one sorted-media set and write a partial report."""
 
     config = _sorted_metadata_config(context.op_config)
-    report = build_sorted_media_metadata_report_for_set(
+    report = _build_sorted_metadata_report_for_set(
         relative_set_path,
-        sorted_metadata_options(config),
+        _sorted_metadata_options(config),
     )
-    output_path = partial_report_artifact_path(
+    output_path = _partial_report_artifact_path(
         config["partial_output_root"],
         context.run_id,
         relative_set_path,
     )
-    write_json_report(output_path, report)
+    _write_json_report(output_path, report)
     context.log.info(
         "Wrote sorted metadata partial for %s to %s",
         relative_set_path,
@@ -88,24 +102,24 @@ def sorted_metadata_extract_set(context, relative_set_path: str) -> str:
 
 
 @op(
-    config_schema=SORTED_MEDIA_METADATA_CONFIG_SCHEMA,
+    config_schema=_SORTED_METADATA_SCHEMA,
     out=Out(dict),
 )
 def sorted_metadata_merge_sets(context, partial_report_paths: list[str]) -> Any:
     """Merge per-set partial reports and write the standard sorted metadata report."""
 
     config = _sorted_metadata_config(context.op_config)
-    partial_reports = read_json_reports(sorted(partial_report_paths))
-    report = merge_sorted_media_metadata_reports(
+    partial_reports = _read_json_reports(sorted(partial_report_paths))
+    report = _merge_sorted_metadata_reports(
         partial_reports,
-        sorted_metadata_options(config),
+        _sorted_metadata_options(config),
     )
-    output_path, report = write_configured_report(config, "output_path", report)
-    tag_mismatch_paths = write_sorted_media_tag_mismatch_reports(
+    output_path, report = _write_configured_report(config, "output_path", report)
+    tag_mismatch_paths = _write_sorted_media_tag_mismatch_reports(
         report,
         output_path.with_name("sorted-media-tag-mismatches"),
     )
-    published_artifacts = publish_local_artifacts_to_s3(
+    published_artifacts = _publish_local_artifacts_to_s3(
         {
             "sorted_metadata": output_path,
             "tag_mismatch_json": tag_mismatch_paths["json"],
@@ -126,7 +140,7 @@ def sorted_metadata_merge_sets(context, partial_report_paths: list[str]) -> Any:
         "tag_mismatch_count": MetadataValue.int(
             int(tag_mismatch_report.get("review_needed_set_count") or 0)
         ),
-        "preview": MetadataValue.md(sorted_media_metadata_preview(report)),
+        "preview": MetadataValue.md(_sorted_media_metadata_preview(report)),
     }
     if published_artifacts:
         materialization_metadata["s3_reports"] = MetadataValue.json(published_artifacts)
@@ -141,8 +155,8 @@ def sorted_metadata_merge_sets(context, partial_report_paths: list[str]) -> Any:
 
 
 @job(
-    executor_def=k8s_job_executor,
-    config=sorted_media_metadata_run_config(),
+    executor_def=_k8s_job_executor,
+    config=_sorted_media_metadata_run_config(),
 )
 def standalone_sorted_media_metadata_report_job() -> None:
     """Refresh sorted metadata by processing each set in its own step pod."""
@@ -154,7 +168,7 @@ def standalone_sorted_media_metadata_report_job() -> None:
 def _sorted_metadata_config(op_config: dict[str, Any]) -> dict[str, Any]:
     """Return sorted metadata config merged with environment-backed defaults."""
 
-    return {**SORTED_MEDIA_METADATA_REPORT_DEFAULTS, **dict(op_config)}
+    return {**_SORTED_METADATA_DEFAULTS, **dict(op_config)}
 
 
 __all__ = [

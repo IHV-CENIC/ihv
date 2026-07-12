@@ -1,23 +1,31 @@
-"""Dagster config schemas for operator-facing map ingestion assets."""
+"""Dagster config schemas for operator-facing map ingestion assets.
+
+The module owns the exported schemas and defaults; source configuration and schema-building
+helpers remain private implementation dependencies.
+"""
 
 from __future__ import annotations
 
 from dagster import Bool, Int, String  # type: ignore[import-not-found]
 
 from map.ingestion.dagster_config import (
-    SORTED_MEDIA_METADATA_REPORT_DEFAULTS,
-    SORTED_MEDIA_REGISTRATION_DEFAULTS,
+    SORTED_MEDIA_METADATA_REPORT_DEFAULTS as _SORTED_MEDIA_METADATA_REPORT_DEFAULTS,
+    SORTED_MEDIA_REGISTRATION_DEFAULTS as _SORTED_MEDIA_REGISTRATION_DEFAULTS,
 )
 from map.ingestion.dagster_operational_config import (
-    UNSORTED_MEDIA_REVIEW_TABLE_DEFAULTS,
+    UNSORTED_MEDIA_REVIEW_TABLE_DEFAULTS as _UNSORTED_MEDIA_REVIEW_TABLE_DEFAULTS,
 )
-from map.ingestion.dagster_run_config import unsorted_review_intake_defaults
-from map.ingestion.dagster_schema import config_schema_from_defaults
+from map.ingestion.dagster_run_config import (
+    unsorted_review_intake_defaults as _unsorted_review_intake_defaults,
+)
+from map.ingestion.dagster_schema import (
+    config_schema_from_defaults as _config_schema_from_defaults,
+)
 
-UNSORTED_REVIEW_INTAKE_DEFAULTS = unsorted_review_intake_defaults()
+UNSORTED_REVIEW_INTAKE_DEFAULTS = _unsorted_review_intake_defaults()
 
-SORTED_MEDIA_REGISTRATION_CONFIG_SCHEMA = config_schema_from_defaults(
-    SORTED_MEDIA_REGISTRATION_DEFAULTS,
+SORTED_MEDIA_REGISTRATION_CONFIG_SCHEMA = _config_schema_from_defaults(
+    _SORTED_MEDIA_REGISTRATION_DEFAULTS,
     {
         "s3_uri": String,
         "endpoint_url": String,
@@ -28,8 +36,8 @@ SORTED_MEDIA_REGISTRATION_CONFIG_SCHEMA = config_schema_from_defaults(
     },
 )
 
-SORTED_MEDIA_METADATA_CONFIG_SCHEMA = config_schema_from_defaults(
-    SORTED_MEDIA_METADATA_REPORT_DEFAULTS,
+SORTED_MEDIA_METADATA_CONFIG_SCHEMA = _config_schema_from_defaults(
+    _SORTED_MEDIA_METADATA_REPORT_DEFAULTS,
     {
         "s3_uri": String,
         "endpoint_url": String,
@@ -55,7 +63,7 @@ SORTED_MEDIA_METADATA_CONFIG_SCHEMA = config_schema_from_defaults(
     },
 )
 
-UNSORTED_REVIEW_INTAKE_CONFIG_SCHEMA = config_schema_from_defaults(
+UNSORTED_REVIEW_INTAKE_CONFIG_SCHEMA = _config_schema_from_defaults(
     UNSORTED_REVIEW_INTAKE_DEFAULTS,
     {
         "s3_uri": String,
@@ -86,10 +94,10 @@ UNSORTED_REVIEW_INTAKE_CONFIG_SCHEMA = config_schema_from_defaults(
 
 UNSORTED_REVIEW_TABLE_PARALLEL_DEFAULTS = {
     **UNSORTED_REVIEW_INTAKE_DEFAULTS,
-    **UNSORTED_MEDIA_REVIEW_TABLE_DEFAULTS,
+    **_UNSORTED_MEDIA_REVIEW_TABLE_DEFAULTS,
 }
 
-UNSORTED_REVIEW_TABLE_PARALLEL_CONFIG_SCHEMA = config_schema_from_defaults(
+UNSORTED_REVIEW_TABLE_PARALLEL_CONFIG_SCHEMA = _config_schema_from_defaults(
     UNSORTED_REVIEW_TABLE_PARALLEL_DEFAULTS,
     {
         "s3_uri": String,
@@ -120,8 +128,8 @@ UNSORTED_REVIEW_TABLE_PARALLEL_CONFIG_SCHEMA = config_schema_from_defaults(
     },
 )
 
-UNSORTED_REVIEW_TABLE_CONFIG_SCHEMA = config_schema_from_defaults(
-    UNSORTED_MEDIA_REVIEW_TABLE_DEFAULTS,
+UNSORTED_REVIEW_TABLE_CONFIG_SCHEMA = _config_schema_from_defaults(
+    _UNSORTED_MEDIA_REVIEW_TABLE_DEFAULTS,
     {"output_base_path": String},
 )
 

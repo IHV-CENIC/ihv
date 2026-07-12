@@ -1,4 +1,8 @@
-"""Parallel Dagster job for unsorted-media intake extraction."""
+"""Parallel Dagster job for unsorted-media intake extraction.
+
+The module exposes only its job and op declarations; report, configuration, preview, and
+intake-processing helpers remain private dependencies of those declarations.
+"""
 
 from __future__ import annotations
 
@@ -16,69 +20,77 @@ from dagster import (  # type: ignore[import-not-found]
     op,
 )
 
-from map.ingestion.dagster_asset_payloads import unsorted_intake_options
+from map.ingestion.dagster_asset_payloads import (
+    unsorted_intake_options as _unsorted_intake_options,
+)
 from map.ingestion.dagster_operator_schemas import (
-    UNSORTED_REVIEW_TABLE_PARALLEL_CONFIG_SCHEMA,
-    UNSORTED_REVIEW_TABLE_PARALLEL_DEFAULTS,
+    UNSORTED_REVIEW_TABLE_PARALLEL_CONFIG_SCHEMA as _UNSORTED_CONFIG_SCHEMA,
+    UNSORTED_REVIEW_TABLE_PARALLEL_DEFAULTS as _UNSORTED_DEFAULTS,
 )
-from map.ingestion.dagster_previews import unsorted_media_intake_preview
+from map.ingestion.dagster_previews import (
+    unsorted_media_intake_preview as _unsorted_media_intake_preview,
+)
 from map.ingestion.dagster_report_writers import (
-    partial_report_artifact_path,
-    publish_local_artifacts_to_s3,
-    read_json_reports,
-    set_mapping_key,
-    write_configured_report,
-    write_json_report,
+    partial_report_artifact_path as _partial_report_artifact_path,
+    publish_local_artifacts_to_s3 as _publish_local_artifacts_to_s3,
+    read_json_reports as _read_json_reports,
+    set_mapping_key as _set_mapping_key,
+    write_configured_report as _write_configured_report,
+    write_json_report as _write_json_report,
 )
-from map.ingestion.dagster_review_table_payloads import unsorted_review_table_artifacts
-from map.ingestion.dagster_run_config import unsorted_media_review_table_run_config
+from map.ingestion.dagster_review_table_payloads import (
+    unsorted_review_table_artifacts as _unsorted_review_table_artifacts,
+)
+from map.ingestion.dagster_run_config import (
+    unsorted_media_review_table_run_config as _unsorted_media_review_table_run_config,
+)
 from map.ingestion.unsorted_intake import (
-    build_unsorted_media_intake_report_for_set,
-    discover_unsorted_media_intake_sets,
-    merge_unsorted_media_intake_reports,
+    build_unsorted_media_intake_report_for_set as _build_unsorted_report_for_set,
+    discover_unsorted_media_intake_sets as _discover_unsorted_sets,
+    merge_unsorted_media_intake_reports as _merge_unsorted_reports,
 )
 
 try:
-    from dagster_k8s import k8s_job_executor  # type: ignore[import-not-found]
+    from dagster_k8s import k8s_job_executor as _k8s_job_executor  # type: ignore[import-not-found]
 except ImportError:  # pragma: no cover - local Dagster-only installs are optional.
-    k8s_job_executor = multiprocess_executor
+    _k8s_job_executor = multiprocess_executor
 
 
 @op(
-    config_schema=UNSORTED_REVIEW_TABLE_PARALLEL_CONFIG_SCHEMA,
+    config_schema=_UNSORTED_CONFIG_SCHEMA,
     out=DynamicOut(str),
 )
 def unsorted_intake_set_paths(context) -> Any:
     """Emit one dynamic output for each unsorted-media set path."""
 
     config = _unsorted_review_config(context.op_config)
-    set_paths = discover_unsorted_media_intake_sets(unsorted_intake_options(config))
+    set_paths = _discover_unsorted_sets(_unsorted_intake_options(config))
     context.log.info("Discovered %s unsorted media sets", len(set_paths))
     for relative_set_path in set_paths:
         yield DynamicOutput(
             relative_set_path,
-            mapping_key=set_mapping_key(relative_set_path),
+            mapping_key=_set_mapping_key(relative_set_path),
         )
 
 
 @op(
-    config_schema=UNSORTED_REVIEW_TABLE_PARALLEL_CONFIG_SCHEMA,
+    config_schema=_UNSORTED_CONFIG_SCHEMA,
     out=Out(str),
 )
 def unsorted_intake_extract_set(context, relative_set_path: str) -> str:
     """Extract intake metadata for one unsorted-media set."""
 
     config = _unsorted_review_config(context.op_config)
-    report = build_unsorted_media_intake_report_for_set(
+    report = _build_unsorted_report_for_set(
         relative_set_path,
-        unsorted_intake_options(config),
+        _unsorted_intake_options(config),
     )
-    output_path = partial_report_artifact_path(
+    output_path = _partial_report_artifact_path(
         config["partial_output_root"],
         context.run_id,
         relative_set_path,
     )
-    write_json_report(output_path, report)
+    _write_json_report(output_path, report)
     context.log.info(
         "Wrote unsorted intake partial for %s to %s",
         relative_set_path,
@@ -88,24 +100,24 @@ def unsorted_intake_extract_set(context, relative_set_path: str) -> str:
 
 
 @op(
-    config_schema=UNSORTED_REVIEW_TABLE_PARALLEL_CONFIG_SCHEMA,
+    config_schema=_UNSORTED_CONFIG_SCHEMA,
     out=Out(dict),
 )
 def unsorted_intake_merge_sets(context, partial_report_paths: list[str]) -> Any:
     """Merge per-set intake reports and write the review-table artifacts."""
 
     config = _unsorted_review_config(context.op_config)
-    partial_reports = read_json_reports(sorted(partial_report_paths))
-    report = merge_unsorted_media_intake_reports(
+    partial_reports = _read_json_reports(sorted(partial_report_paths))
+    report = _merge_unsorted_reports(
         partial_reports,
-        unsorted_intake_options(config),
+        _unsorted_intake_options(config),
     )
-    output_path, report = write_configured_report(config, "output_path", report)
-    artifacts = unsorted_review_table_artifacts(
+    output_path, report = _write_configured_report(config, "output_path", report)
+    artifacts = _unsorted_review_table_artifacts(
         str(output_path),
         str(config["output_base_path"]),
     )
-    published_artifacts = publish_local_artifacts_to_s3(
+    published_artifacts = _publish_local_artifacts_to_s3(
         {
             "unsorted_intake": output_path,
             "review_table_markdown": artifacts["markdown_path"],
@@ -119,7 +131,7 @@ def unsorted_intake_merge_sets(context, partial_report_paths: list[str]) -> Any:
         "output_path": MetadataValue.path(str(output_path)),
         "partial_report_count": MetadataValue.int(len(partial_reports)),
         "summary": MetadataValue.json(dict(report.get("summary") or {})),
-        "preview": MetadataValue.md(unsorted_media_intake_preview(report)),
+        "preview": MetadataValue.md(_unsorted_media_intake_preview(report)),
     }
     table_metadata = {
         "markdown_path": MetadataValue.path(artifacts["markdown_path"]),
@@ -159,8 +171,8 @@ def unsorted_intake_merge_sets(context, partial_report_paths: list[str]) -> Any:
 
 
 @job(
-    executor_def=k8s_job_executor,
-    config=unsorted_media_review_table_run_config(),
+    executor_def=_k8s_job_executor,
+    config=_unsorted_media_review_table_run_config(),
 )
 def operator_review_table_job() -> None:
     """Refresh unsorted intake by processing each set in its own step pod."""
@@ -172,7 +184,7 @@ def operator_review_table_job() -> None:
 def _unsorted_review_config(op_config: dict[str, Any]) -> dict[str, Any]:
     """Return unsorted review config merged with environment-backed defaults."""
 
-    return {**UNSORTED_REVIEW_TABLE_PARALLEL_DEFAULTS, **dict(op_config)}
+    return {**_UNSORTED_DEFAULTS, **dict(op_config)}
 
 
 __all__ = [

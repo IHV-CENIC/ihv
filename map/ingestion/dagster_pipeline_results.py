@@ -2,7 +2,8 @@
 
 This module contains the pure production result-shaping layer used by Dagster
 assets and tests. It coordinates report-stage helpers and summarizes
-file-backed artifacts without importing Dagster runtime types.
+file-backed artifacts without importing Dagster runtime types. Stage builders,
+sequence helpers, and output serializers remain private dependencies.
 """
 
 from __future__ import annotations
@@ -11,15 +12,17 @@ from dataclasses import dataclass
 from typing import Any, Mapping
 
 from map.ingestion.dagster_production_payloads import (
-    asset_organization_report_output,
-    derivative_generation_report_output,
-    publish_report_output,
-    spatial_classification_report_output,
-    stac_registration_report_output,
-    storage_location_report_output,
+    asset_organization_report_output as _asset_organization_report_output,
+    derivative_generation_report_output as _derivative_generation_report_output,
+    publish_report_output as _publish_report_output,
+    spatial_classification_report_output as _spatial_classification_report_output,
+    stac_registration_report_output as _stac_registration_report_output,
+    storage_location_report_output as _storage_location_report_output,
 )
-from map.ingestion.dagster_production_sequence import production_pipeline_sequence
-from map.ingestion.dagster_stage_outputs import report_stage_output
+from map.ingestion.dagster_production_sequence import (
+    production_pipeline_sequence as _production_pipeline_sequence,
+)
+from map.ingestion.dagster_stage_outputs import report_stage_output as _report_stage_output
 
 PRODUCTION_STAGE_REPORT_PATHS: tuple[tuple[str, str], ...] = (
     ("spatial_report_path", "spatial"),
@@ -139,27 +142,27 @@ def production_ingestion_result(
             the individual stage helpers.
     """
 
-    spatial_path, spatial_report = spatial_classification_report_output(
+    spatial_path, spatial_report = _spatial_classification_report_output(
         config,
         intake_report_path=intake_report_path,
     )
-    organized_path, organization_report = asset_organization_report_output(
+    organized_path, organization_report = _asset_organization_report_output(
         config,
         spatial_report_path=str(spatial_path),
     )
-    derivatives_path, derivative_report = derivative_generation_report_output(
+    derivatives_path, derivative_report = _derivative_generation_report_output(
         config,
         organized_report_path=str(organized_path),
     )
-    storage_path, storage_report = storage_location_report_output(
+    storage_path, storage_report = _storage_location_report_output(
         config,
         derivative_report_path=str(derivatives_path),
     )
-    registration_path, registration_report = stac_registration_report_output(
+    registration_path, registration_report = _stac_registration_report_output(
         config,
         derivative_report_path=str(derivatives_path),
     )
-    publish_path, publish_report = publish_report_output(
+    publish_path, publish_report = _publish_report_output(
         config,
         registration_report=registration_report,
     )
@@ -168,12 +171,12 @@ def production_ingestion_result(
         config,
         ProductionStageOutputs(
             intake_report_path=intake_report_path,
-            spatial=report_stage_output(spatial_path, spatial_report),
-            organization=report_stage_output(organized_path, organization_report),
-            derivative=report_stage_output(derivatives_path, derivative_report),
-            storage=report_stage_output(storage_path, storage_report),
-            registration=report_stage_output(registration_path, registration_report),
-            publish=report_stage_output(publish_path, publish_report),
+            spatial=_report_stage_output(spatial_path, spatial_report),
+            organization=_report_stage_output(organized_path, organization_report),
+            derivative=_report_stage_output(derivatives_path, derivative_report),
+            storage=_report_stage_output(storage_path, storage_report),
+            registration=_report_stage_output(registration_path, registration_report),
+            publish=_report_stage_output(publish_path, publish_report),
         ),
     )
 
@@ -221,7 +224,7 @@ def production_ingestion_result_from_stage_outputs(
         "summary": {
             "store_kind": str(config.get("store_kind") or "local"),
             "catalog_only": bool(config.get("catalog_only")),
-            "pipeline_sequence": production_pipeline_sequence(),
+            "pipeline_sequence": _production_pipeline_sequence(),
             **stage_summaries,
         },
         "paths": _production_stage_paths(

@@ -1,4 +1,8 @@
-"""Dagster summary asset for the map production ingestion pipeline."""
+"""Dagster summary asset for the map production ingestion pipeline.
+
+The module owns the stage-8 asset declaration; production result shaping, context, guidance,
+and output metadata helpers remain private dependencies.
+"""
 
 from __future__ import annotations
 
@@ -6,15 +10,17 @@ from typing import Any
 
 from dagster import MetadataValue, Output, asset  # type: ignore[import-not-found]
 
-from map.ingestion.dagster_guidance import production_ingestion_preview
-from map.ingestion.dagster_pipeline_results import (
-    ProductionStageOutputs,
-    production_ingestion_result_from_stage_outputs,
+from map.ingestion.dagster_guidance import (
+    production_ingestion_preview as _production_ingestion_preview,
 )
-from map.ingestion.dagster_production_context import stage_output_path
+from map.ingestion.dagster_pipeline_results import (
+    ProductionStageOutputs as _ProductionStageOutputs,
+    production_ingestion_result_from_stage_outputs as _result_from_stage_outputs,
+)
+from map.ingestion.dagster_production_context import stage_output_path as _stage_output_path
 from map.ingestion.dagster_production_outputs import (
-    production_pipeline_metadata,
-    production_stage_report_path_metadata,
+    production_pipeline_metadata as _production_pipeline_metadata,
+    production_stage_report_path_metadata as _production_stage_report_path_metadata,
 )
 
 
@@ -33,7 +39,7 @@ def map_ingestion_08_pipeline_summary(
 ) -> Any:
     """Summarize the explicit production ingestion pipeline stage outputs."""
 
-    result = production_ingestion_result_from_stage_outputs(
+    result = _result_from_stage_outputs(
         {
             "store_kind": map_ingestion_06_stac_registration.get(
                 "store_kind",
@@ -44,8 +50,8 @@ def map_ingestion_08_pipeline_summary(
                 True,
             ),
         },
-        ProductionStageOutputs(
-            intake_report_path=stage_output_path(map_ingestion_01_unsorted_intake),
+        _ProductionStageOutputs(
+            intake_report_path=_stage_output_path(map_ingestion_01_unsorted_intake),
             spatial=map_ingestion_02_spatial_classification,
             organization=map_ingestion_03_asset_organization,
             derivative=map_ingestion_04_derivative_planning,
@@ -59,9 +65,9 @@ def map_ingestion_08_pipeline_summary(
         result["summary"],
         metadata={
             "summary": MetadataValue.json(result["summary"]),
-            "preview": MetadataValue.md(production_ingestion_preview(result)),
-            **production_pipeline_metadata("map_ingestion_08_pipeline_summary"),
-            **production_stage_report_path_metadata(paths),
+            "preview": MetadataValue.md(_production_ingestion_preview(result)),
+            **_production_pipeline_metadata("map_ingestion_08_pipeline_summary"),
+            **_production_stage_report_path_metadata(paths),
         },
     )
 

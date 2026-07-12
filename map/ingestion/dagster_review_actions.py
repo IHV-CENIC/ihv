@@ -4,38 +4,44 @@ The asset wraps the review-action workflow so operators can apply edited review-
 decisions from Dagster while keeping copy/tagging and rollback side effects gated by explicit
 trigger and execute flags. The module leaves ``operator_review_actions`` as ``None`` when
 Dagster is unavailable so local tests can import map-ingestion helpers without installing the
-Dagster runtime.
+Dagster runtime. The asset is the module's only public operation.
 """
 
 from __future__ import annotations
 
-import os
+import os as _os
 from typing import Any
 
-from map.ingestion.dagster_report_writers import publish_local_artifacts_to_s3
-from map.ingestion.review_actions import write_review_action_workflow
+from map.ingestion.dagster_report_writers import (
+    publish_local_artifacts_to_s3 as _publish_local_artifacts_to_s3,
+)
+from map.ingestion.review_actions import (
+    write_review_action_workflow as _write_review_action_workflow,
+)
 
 try:
     from dagster import (  # type: ignore[import-not-found]
-        MetadataValue,
-        Output,
-        asset,
+        MetadataValue as _MetadataValue,
+        Output as _Output,
+        asset as _asset,
     )
 except ImportError:  # pragma: no cover - Dagster remains optional for local tests.
-    asset = None
+    _asset = None
 
 
-if asset is not None:
-    from map.ingestion.dagster_config import dagster_artifact_root_default
+if _asset is not None:
+    from map.ingestion.dagster_config import (
+        dagster_artifact_root_default as _dagster_artifact_root_default,
+    )
     from map.ingestion.dagster_review_action_config import (
-        OPERATOR_REVIEW_ACTIONS_CONFIG_SCHEMA,
-        review_action_workflow_request_from_config,
+        OPERATOR_REVIEW_ACTIONS_CONFIG_SCHEMA as _OPERATOR_REVIEW_ACTIONS_CONFIG_SCHEMA,
+        review_action_workflow_request_from_config as _review_request_from_config,
     )
 
-    @asset(
+    @_asset(
         group_name="operator_review",
         description="STANDALONE: apply review decisions and optional guarded copy/tagging.",
-        config_schema=OPERATOR_REVIEW_ACTIONS_CONFIG_SCHEMA,
+        config_schema=_OPERATOR_REVIEW_ACTIONS_CONFIG_SCHEMA,
     )
     def operator_review_actions(context) -> Any:
         """Apply operator review decisions from a Dagster asset run.
@@ -59,10 +65,8 @@ if asset is not None:
         """
 
         config = dict(context.op_config)
-        result = write_review_action_workflow(
-            review_action_workflow_request_from_config(config)
-        )
-        published_artifacts = publish_local_artifacts_to_s3(
+        result = _write_review_action_workflow(_review_request_from_config(config))
+        published_artifacts = _publish_local_artifacts_to_s3(
             {
                 "sorting_approval_manifest": result["approval_output"],
                 "sorting_rollback_manifest": result["rollback_output"],
@@ -71,37 +75,38 @@ if asset is not None:
                 "local_alignment_plan": result["alignment_plan_output"],
                 "local_alignment_script": result["alignment_script_output"],
             },
-            os.environ.get(
+            _os.environ.get(
                 "MAP_OPERATOR_REVIEW_ACTIONS_FINAL_REPORT_ROOT",
-                os.environ.get(
+                _os.environ.get(
                     "MAP_DAGSTER_FINAL_REPORT_ROOT",
-                    dagster_artifact_root_default("reports"),
+                    _dagster_artifact_root_default("reports"),
                 ),
             ),
         )
         metadata = {
-            "approval_output": MetadataValue.path(result["approval_output"]),
-            "rollback_output": MetadataValue.path(result["rollback_output"]),
-            "copy_report_output": MetadataValue.path(result["copy_report_output"]),
-            "rollback_report_output": MetadataValue.path(result["rollback_report_output"]),
-            "alignment_plan_output": MetadataValue.path(result["alignment_plan_output"]),
-            "alignment_script_output": MetadataValue.path(result["alignment_script_output"]),
-            "review_sheet_path": MetadataValue.path(
+            "approval_output": _MetadataValue.path(result["approval_output"]),
+            "rollback_output": _MetadataValue.path(result["rollback_output"]),
+            "copy_report_output": _MetadataValue.path(result["copy_report_output"]),
+            "rollback_report_output": _MetadataValue.path(result["rollback_report_output"]),
+            "alignment_plan_output": _MetadataValue.path(result["alignment_plan_output"]),
+            "alignment_script_output": _MetadataValue.path(result["alignment_script_output"]),
+            "review_sheet_path": _MetadataValue.path(
                 result["review_actions"]["review_sheet_path"]
             ),
-            "approval_summary": MetadataValue.json(result["summary"]),
-            "copy_report_summary": MetadataValue.json(result["copy_report_summary"]),
-            "rollback_report_summary": MetadataValue.json(
-                result["rollback_report_summary"]
-            ),
-            "alignment_summary": MetadataValue.json(result["alignment_summary"]),
+            "approval_summary": _MetadataValue.json(result["summary"]),
+            "copy_report_summary": _MetadataValue.json(result["copy_report_summary"]),
+            "rollback_report_summary": _MetadataValue.json(result["rollback_report_summary"]),
+            "alignment_summary": _MetadataValue.json(result["alignment_summary"]),
         }
         if published_artifacts:
-            metadata["s3_reports"] = MetadataValue.json(published_artifacts)
-        yield Output(
+            metadata["s3_reports"] = _MetadataValue.json(published_artifacts)
+        yield _Output(
             result,
             metadata=metadata,
         )
 
 else:
     operator_review_actions = None
+
+
+__all__ = ["operator_review_actions"]

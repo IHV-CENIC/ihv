@@ -3,7 +3,8 @@
 The constants and helpers in this module define the canonical production
 pipeline stage list, standalone operator surfaces, and Markdown previews shown
 in Dagster materialization metadata. They return plain dictionaries and strings
-so tests and non-Dagster tooling can verify the operator guidance directly.
+so tests and non-Dagster tooling can verify the operator guidance directly. The
+canonical stage sequence remains a private dependency of the guidance renderers.
 """
 
 from __future__ import annotations
@@ -11,9 +12,9 @@ from __future__ import annotations
 from typing import Any, Mapping
 
 from map.ingestion.dagster_production_sequence import (
-    PRODUCTION_PIPELINE_STAGES,
-    production_pipeline_sequence,
-    production_pipeline_stage,
+    PRODUCTION_PIPELINE_STAGES as _PRODUCTION_PIPELINE_STAGES,
+    production_pipeline_sequence as _production_pipeline_sequence,
+    production_pipeline_stage as _production_pipeline_stage,
 )
 
 STANDALONE_DAGSTER_SURFACES: tuple[dict[str, str], ...] = (
@@ -80,7 +81,7 @@ def production_pipeline_sequence_markdown() -> str:
         "| Stage | Asset | Purpose | Output |",
         "| --- | --- | --- | --- |",
     ]
-    for stage in PRODUCTION_PIPELINE_STAGES:
+    for stage in _PRODUCTION_PIPELINE_STAGES:
         lines.append("| {stage} | `{asset}` | {purpose} | `{output}` |".format(**stage))
     lines.extend(
         [
@@ -105,7 +106,7 @@ def operator_guide_payload() -> dict[str, Any]:
     """
 
     return {
-        "production_pipeline": production_pipeline_sequence(),
+        "production_pipeline": _production_pipeline_sequence(),
         "standalone_jobs": [dict(item) for item in STANDALONE_DAGSTER_SURFACES],
     }
 
@@ -159,7 +160,7 @@ def production_stage_preview(
         KeyError: If ``asset_name`` is not a known production pipeline asset.
     """
 
-    stage = production_pipeline_stage(asset_name)
+    stage = _production_pipeline_stage(asset_name)
     return "\n".join(
         [
             f"# Stage {stage['stage']}: {stage['label']}",
@@ -213,3 +214,13 @@ def production_ingestion_preview(result: Mapping[str, Any]) -> str:
             f"Publish report: {paths.get('publish_report_path', 'unknown')}",
         ]
     )
+
+
+__all__ = [
+    "STANDALONE_DAGSTER_SURFACES",
+    "operator_guide_markdown",
+    "operator_guide_payload",
+    "production_ingestion_preview",
+    "production_pipeline_sequence_markdown",
+    "production_stage_preview",
+]
