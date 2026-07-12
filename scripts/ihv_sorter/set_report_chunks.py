@@ -1,10 +1,14 @@
-"""Destination and chunk-record helpers for sorter set reports."""
+"""Destination and chunk-record helpers for sorter set reports.
+
+Only destination and chunk builders are public here; nearest-block display helpers remain
+private to their canonical owner.
+"""
 
 from __future__ import annotations
 
 from typing import Any
 
-import ihv_sorter.set_report_nearest as set_report_nearest
+import ihv_sorter.set_report_nearest as _set_report_nearest
 from ihv_sorter.kml_blocks import UNKNOWN_BLOCK
 from ihv_sorter.models import FileAssignment, MediaSet
 from ihv_sorter.set_report_ranges import compress_value_ranges
@@ -75,10 +79,10 @@ def build_filename_chunk_records(
         }
         if block == UNKNOWN_BLOCK:
             chunk_assignments = assignments[start_idx - 1 : end_idx]
-            nearest_block = set_report_nearest.nearest_assignment_block(chunk_assignments)
+            nearest_block = _set_report_nearest.nearest_assignment_block(chunk_assignments)
             if nearest_block is not None:
                 chunk.update(
-                    set_report_nearest.nearest_block_display_payload(
+                    _set_report_nearest.nearest_block_display_payload(
                         nearest_block,
                         include_display=any(
                             assignment.point_count > 0 for assignment in chunk_assignments
@@ -103,7 +107,7 @@ def build_video_point_chunk_records(assignments: list[FileAssignment]) -> list[d
 
     nearest_block = None
     if assignments[0].point_count > 0:
-        nearest_block = set_report_nearest.nearest_assignment_block(assignments[:1])
+        nearest_block = _set_report_nearest.nearest_assignment_block(assignments[:1])
 
     records: list[dict[str, Any]] = []
     for start_idx, end_idx, block, count in compress_value_ranges(
@@ -117,7 +121,7 @@ def build_video_point_chunk_records(assignments: list[FileAssignment]) -> list[d
             "count": count,
         }
         if block == UNKNOWN_BLOCK and nearest_block is not None:
-            record.update(set_report_nearest.nearest_block_display_payload(nearest_block))
+            record.update(_set_report_nearest.nearest_block_display_payload(nearest_block))
         records.append(record)
     return records
 

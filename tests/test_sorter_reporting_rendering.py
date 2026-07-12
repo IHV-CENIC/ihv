@@ -15,6 +15,21 @@ from ihv_sorter import (
 from sorter_reporting_support import minimal_set_record
 
 
+def test_reporting_exposes_only_report_builder() -> None:
+    """Keep subsection modules private to the complete report renderer."""
+
+    for name in (
+        "report_section_chunks",
+        "report_section_failed_set",
+        "report_section_gps_seam",
+        "report_section_positions",
+        "report_section_routing_detail",
+        "report_section_set_created",
+    ):
+        assert name not in reporting.__dict__
+    assert set(reporting.__all__) == {"build_set_report_lines"}
+
+
 def test_build_set_report_lines_includes_failed_set() -> None:
     """Render the expected plaintext lines for a failed set record."""
     record = {

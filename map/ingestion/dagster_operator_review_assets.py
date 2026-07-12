@@ -1,4 +1,8 @@
-"""Operator-review Dagster assets for map ingestion."""
+"""Operator-review Dagster assets for map ingestion.
+
+The module exposes only the two asset declarations; report builders, schemas, previews, and
+output adapters remain private implementation dependencies.
+"""
 
 from __future__ import annotations
 
@@ -6,38 +10,46 @@ from typing import Any
 
 from dagster import MetadataValue, Output, asset  # type: ignore[import-not-found]
 
-from map.ingestion.dagster_asset_payloads import unsorted_intake_report_output
-from map.ingestion.dagster_operator_schemas import (
-    UNSORTED_REVIEW_INTAKE_CONFIG_SCHEMA,
-    UNSORTED_REVIEW_INTAKE_DEFAULTS,
-    UNSORTED_REVIEW_TABLE_CONFIG_SCHEMA,
+from map.ingestion.dagster_asset_payloads import (
+    unsorted_intake_report_output as _unsorted_intake_report_output,
 )
-from map.ingestion.dagster_previews import unsorted_media_intake_preview
-from map.ingestion.dagster_review_table_payloads import unsorted_review_table_artifacts
-from map.ingestion.dagster_standalone_outputs import standalone_report_output
+from map.ingestion.dagster_operator_schemas import (
+    UNSORTED_REVIEW_INTAKE_CONFIG_SCHEMA as _UNSORTED_REVIEW_INTAKE_CONFIG_SCHEMA,
+    UNSORTED_REVIEW_INTAKE_DEFAULTS as _UNSORTED_REVIEW_INTAKE_DEFAULTS,
+    UNSORTED_REVIEW_TABLE_CONFIG_SCHEMA as _UNSORTED_REVIEW_TABLE_CONFIG_SCHEMA,
+)
+from map.ingestion.dagster_previews import (
+    unsorted_media_intake_preview as _unsorted_media_intake_preview,
+)
+from map.ingestion.dagster_review_table_payloads import (
+    unsorted_review_table_artifacts as _unsorted_review_table_artifacts,
+)
+from map.ingestion.dagster_standalone_outputs import (
+    standalone_report_output as _standalone_report_output,
+)
 
 
 @asset(
     group_name="operator_review",
     description="STANDALONE: scan unsorted uploads for review and validation jobs.",
-    config_schema=UNSORTED_REVIEW_INTAKE_CONFIG_SCHEMA,
+    config_schema=_UNSORTED_REVIEW_INTAKE_CONFIG_SCHEMA,
 )
 def operator_review_unsorted_intake(context) -> Any:
     """Scan unsorted uploads and write sorting candidates."""
 
-    config = {**UNSORTED_REVIEW_INTAKE_DEFAULTS, **dict(context.op_config)}
-    path, report = unsorted_intake_report_output(config)
-    yield standalone_report_output(
+    config = {**_UNSORTED_REVIEW_INTAKE_DEFAULTS, **dict(context.op_config)}
+    path, report = _unsorted_intake_report_output(config)
+    yield _standalone_report_output(
         path,
         report,
-        unsorted_media_intake_preview(report),
+        _unsorted_media_intake_preview(report),
     )
 
 
 @asset(
     group_name="operator_review",
     description="STANDALONE: convert the unsorted intake report into review tables.",
-    config_schema=UNSORTED_REVIEW_TABLE_CONFIG_SCHEMA,
+    config_schema=_UNSORTED_REVIEW_TABLE_CONFIG_SCHEMA,
 )
 def operator_review_table(
     context,
@@ -46,7 +58,7 @@ def operator_review_table(
     """Write compact operator-review artifacts for the unsorted intake report."""
 
     output_base_path = str(context.op_config["output_base_path"])
-    artifacts = unsorted_review_table_artifacts(
+    artifacts = _unsorted_review_table_artifacts(
         operator_review_unsorted_intake["output_path"],
         output_base_path,
     )

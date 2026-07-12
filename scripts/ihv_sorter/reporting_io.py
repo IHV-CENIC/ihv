@@ -2,6 +2,9 @@
 
 This module owns the filesystem-facing pieces of sorter reporting, including heartbeat updates,
 plaintext report writes, and serialized JSON payload emission.
+
+The complete set renderer is consumed privately. This module's public surface is limited to
+file and progress operations.
 """
 
 from __future__ import annotations
@@ -11,7 +14,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from ihv_sorter.reporting import build_set_report_lines
+from ihv_sorter.reporting import build_set_report_lines as _build_set_report_lines
 
 
 def write_progress_update(
@@ -130,7 +133,7 @@ def append_report_set(
         ``None``. The function appends one rendered set block to the plaintext report.
     """
     with report_path.open("a", encoding="utf-8") as handle:
-        handle.write("\n".join(build_set_report_lines(set_record)))
+        handle.write("\n".join(_build_set_report_lines(set_record)))
         handle.write("\n\n")
         handle.flush()
 

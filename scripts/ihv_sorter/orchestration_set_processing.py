@@ -3,6 +3,9 @@
 Fresh set assignment/date/report construction lives in
 :mod:`ihv_sorter.orchestration_set_fresh`. Result appends and completed-set progress updates
 live in :mod:`ihv_sorter.orchestration_set_results`.
+
+Only the request type, request builder, and set-processing entrypoint are public here; sibling
+orchestration modules remain private implementation dependencies.
 """
 
 from __future__ import annotations
@@ -13,8 +16,8 @@ from pathlib import Path
 from typing import Any
 
 from ihv_sorter.gps_assignment_sets import GpsAssignmentSettings
-import ihv_sorter.orchestration_set_fresh as orchestration_set_fresh
-import ihv_sorter.orchestration_set_results as orchestration_set_results
+import ihv_sorter.orchestration_set_fresh as _orchestration_set_fresh
+import ihv_sorter.orchestration_set_results as _orchestration_set_results
 from ihv_sorter.models import MediaSet, SorterOutputPaths
 from ihv_sorter.orchestration_support import SorterProgressTracker
 from ihv_sorter.set_reuse import reusable_set_record
@@ -123,7 +126,7 @@ def process_discovered_sets(
         )
         if reused_record is not None:
             set_reports.append(
-                orchestration_set_results.append_reused_set_report(
+                _orchestration_set_results.append_reused_set_report(
                     media_set,
                     reused_record,
                     unsorted_root=request.unsorted_root,
@@ -135,14 +138,14 @@ def process_discovered_sets(
 
         try:
             set_reports.append(
-                orchestration_set_fresh.process_media_set_for_report(
+                _orchestration_set_fresh.process_media_set_for_report(
                     media_set,
                     request,
                 )
             )
         except Exception as exc:
             set_reports.append(
-                orchestration_set_results.append_failed_set_report(
+                _orchestration_set_results.append_failed_set_report(
                     media_set,
                     exc,
                     unsorted_root=request.unsorted_root,

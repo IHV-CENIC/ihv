@@ -89,6 +89,83 @@ def test_dagster_validation_reports_exposes_only_summary_operations() -> None:
     }
 
 
+def test_standalone_asset_aggregate_keeps_implementation_modules_private() -> None:
+    """The standalone aggregate should expose asset wiring, not implementation modules."""
+
+    pytest.importorskip("dagster")
+    from map.ingestion import dagster_standalone_assets
+
+    for name in (
+        "dagster_operator_review_assets",
+        "dagster_standalone_smoke_assets",
+        "dagster_standalone_sorted_assets",
+        "dagster_standalone_validation_assets",
+    ):
+        assert name not in dagster_standalone_assets.__dict__
+    assert set(dagster_standalone_assets.__all__) == {
+        "STANDALONE_DAGSTER_ASSET_SET",
+        "STANDALONE_DAGSTER_ASSETS",
+        "StandaloneDagsterAssetSet",
+    }
+
+
+def test_standalone_asset_modules_expose_only_asset_declarations() -> None:
+    """Standalone asset modules should not re-export their imported implementation helpers."""
+
+    pytest.importorskip("dagster")
+    from map.ingestion import (
+        dagster_operator_review_assets,
+        dagster_standalone_smoke_assets,
+        dagster_standalone_sorted_assets,
+        dagster_standalone_validation_assets,
+    )
+
+    module_exports = {
+        dagster_operator_review_assets: {
+            "operator_review_table",
+            "operator_review_unsorted_intake",
+        },
+        dagster_standalone_sorted_assets: {
+            "standalone_sorted_media_metadata_report",
+            "standalone_sorted_media_registration",
+        },
+        dagster_standalone_smoke_assets: {"standalone_cluster_smoke_summary"},
+        dagster_standalone_validation_assets: {"standalone_validation_reports_summary"},
+    }
+    private_names = {
+        "unsorted_intake_report_output",
+        "UNSORTED_REVIEW_INTAKE_CONFIG_SCHEMA",
+        "UNSORTED_REVIEW_INTAKE_DEFAULTS",
+        "UNSORTED_REVIEW_TABLE_CONFIG_SCHEMA",
+        "unsorted_media_intake_preview",
+        "unsorted_review_table_artifacts",
+        "standalone_report_output",
+        "sorted_metadata_report_output",
+        "SORTED_MEDIA_METADATA_REPORT_DEFAULTS",
+        "SORTED_MEDIA_REGISTRATION_DEFAULTS",
+        "store_root_default",
+        "SORTED_MEDIA_METADATA_CONFIG_SCHEMA",
+        "SORTED_MEDIA_REGISTRATION_CONFIG_SCHEMA",
+        "sorted_media_metadata_preview",
+        "sorted_media_registration_preview",
+        "sorted_registration_summary",
+        "cluster_smoke_result",
+        "cluster_smoke_preview",
+        "MAP_CLUSTER_SMOKE_DEFAULTS",
+        "operator_review_table",
+        "operator_review_unsorted_intake",
+        "standalone_sorted_media_registration",
+        "MAP_VALIDATION_REPORTS_DEFAULTS",
+        "map_validation_reports_preview",
+        "standalone_sorted_media_metadata_report",
+        "validation_reports_metadata_summary",
+        "validation_reports_summary",
+    }
+    for module, expected_exports in module_exports.items():
+        assert set(module.__all__) == expected_exports
+        assert private_names.difference(expected_exports).isdisjoint(module.__dict__)
+
+
 def test_dagster_definitions_are_available_when_dagster_is_installed() -> None:
     """Keep Dagster optional for tests while validating the definitions entrypoint."""
 

@@ -1,11 +1,15 @@
-"""Fresh set processing helpers for sorter orchestration."""
+"""Fresh set processing helpers for sorter orchestration.
+
+Only fresh-set selection and processing functions are public; completed-set result handling
+remains a private dependency on the result-owner module.
+"""
 
 from __future__ import annotations
 
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-import ihv_sorter.orchestration_set_results as orchestration_set_results
+import ihv_sorter.orchestration_set_results as _orchestration_set_results
 from ihv_sorter.gps_assignment_sets import assign_media_set
 from ihv_sorter.gps_localization import (
     ensure_s3_media_local,
@@ -101,7 +105,7 @@ def process_media_set_for_report(
             else None
         ),
     )
-    return orchestration_set_results.append_completed_set_report(
+    return _orchestration_set_results.append_completed_set_report(
         set_record,
         report_text_path=request.report_text_path,
         progress=progress,

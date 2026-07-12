@@ -1,10 +1,14 @@
-"""Block-mix summarization helpers for sorter set reports."""
+"""Block-mix summarization helpers for sorter set reports.
+
+Only block-mix decisions are public here; nearest-block display helpers remain private to their
+canonical owner.
+"""
 
 from __future__ import annotations
 
 from collections import Counter
 
-import ihv_sorter.set_report_nearest as set_report_nearest
+import ihv_sorter.set_report_nearest as _set_report_nearest
 from ihv_sorter.kml_blocks import UNKNOWN_BLOCK, ranked_block_counts
 from ihv_sorter.models import FileAssignment, MediaSet
 
@@ -64,7 +68,7 @@ def nearest_unknown_tag(assignments: list[FileAssignment]) -> str | None:
     Returns:
         A display tag such as ``"I (4m)"``, or ``None`` when no nearest block exists.
     """
-    nearest = set_report_nearest.nearest_unknown_block_record(assignments)
+    nearest = _set_report_nearest.nearest_unknown_block_record(assignments)
     if nearest is None:
         return None
     block = nearest.get("block")
@@ -72,7 +76,7 @@ def nearest_unknown_tag(assignments: list[FileAssignment]) -> str | None:
     if block is None or dist_m is None:
         return None
     try:
-        return set_report_nearest.format_nearest_block_tag(str(block), float(dist_m))
+        return _set_report_nearest.format_nearest_block_tag(str(block), float(dist_m))
     except (TypeError, ValueError):
         return None
 
@@ -119,3 +123,11 @@ def summarize_block_mix(
         percentage = int(round((value / total) * 100))
         parts.append(f"{display_block} ({value}/{total}, {percentage}%)")
     return primary_block, ", ".join(parts), routing_note
+
+
+__all__ = [
+    "choose_primary_block",
+    "has_gps_evidence",
+    "nearest_unknown_tag",
+    "summarize_block_mix",
+]

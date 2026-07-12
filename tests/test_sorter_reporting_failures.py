@@ -9,12 +9,55 @@ from ihv_sorter import (
     orchestration_set_processing,
     orchestration_set_results,
     orchestration_support,
+    reporting_io,
     set_report_failures,
 )
 from ihv_sorter.gps_assignment_sets import GpsAssignmentSettings
 from ihv_sorter.models import MediaSet
 
 from sorter_reporting_support import build_media_set
+
+
+def test_orchestration_modules_keep_sibling_owners_private() -> None:
+    """Keep orchestration entrypoints separate from sibling module attributes."""
+
+    assert "orchestration_set_fresh" not in orchestration_set_processing.__dict__
+    assert "orchestration_set_results" not in orchestration_set_processing.__dict__
+    assert set(orchestration_set_processing.__all__) == {
+        "SorterSetProcessingRequest",
+        "build_set_processing_request",
+        "process_discovered_sets",
+    }
+    assert "orchestration_set_results" not in orchestration_set_fresh.__dict__
+    assert set(orchestration_set_fresh.__all__) == {
+        "media_files_for_analysis",
+        "process_media_set_for_report",
+    }
+
+
+def test_report_emission_modules_expose_only_owned_operations() -> None:
+    """Keep report-rendering, failure, and reuse helpers private to their owners."""
+
+    for name in (
+        "append_report_set",
+        "build_failed_set_report_record",
+        "media_set_relative_path",
+    ):
+        assert name not in orchestration_set_results.__dict__
+    assert set(orchestration_set_results.__all__) == {
+        "append_completed_set_report",
+        "append_failed_set_report",
+        "append_reused_set_report",
+        "mark_set_processed",
+    }
+    assert "build_set_report_lines" not in reporting_io.__dict__
+    assert set(reporting_io.__all__) == {
+        "append_change_summary",
+        "append_report_set",
+        "write_json_report",
+        "write_progress_update",
+        "write_report_header",
+    }
 
 
 def test_build_failed_set_report_record_uses_complete_default_shape(tmp_path: Path) -> None:
@@ -88,7 +131,7 @@ def test_append_completed_set_report_appends_and_updates_progress(
     appended_records: list[dict[str, object]] = []
     monkeypatch.setattr(
         orchestration_set_results,
-        "append_report_set",
+        "_append_report_set",
         lambda report_path, set_record: appended_records.append(set_record),
     )
     progress = orchestration_support.SorterProgressTracker(
@@ -185,7 +228,7 @@ def test_process_discovered_sets_continues_after_one_failure(
     )
     monkeypatch.setattr(
         orchestration_set_results,
-        "append_report_set",
+        "_append_report_set",
         lambda report_path, set_record: appended_records.append(set_record),
     )
 
@@ -300,7 +343,7 @@ def test_process_discovered_sets_reuses_unchanged_previous_record(
     )
     monkeypatch.setattr(
         orchestration_set_results,
-        "append_report_set",
+        "_append_report_set",
         lambda report_path, set_record: appended_records.append(set_record),
     )
 

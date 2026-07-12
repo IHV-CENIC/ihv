@@ -8,6 +8,8 @@ from typing import Any
 
 from ihv_sorter import (
     set_report_assignment_summary,
+    set_report_block_mix,
+    set_report_chunks,
     set_report_nearest,
     set_report_positions,
     set_report_waypoints,
@@ -24,6 +26,41 @@ from sorter_reporting_support import (
 )
 
 _WAYPOINT_UNSET = object()
+
+
+def test_set_reports_exposes_only_record_builder() -> None:
+    """Keep specialized report helpers private to the successful-set owner."""
+
+    for name in (
+        "set_report_assignment_summary",
+        "set_report_block_mix",
+        "set_report_chunks",
+        "set_report_gps_seam",
+        "set_report_nearest",
+        "set_report_positions",
+        "set_report_records",
+        "set_report_waypoints",
+    ):
+        assert name not in set_reports.__dict__
+    assert set(set_reports.__all__) == {"build_set_report_record"}
+
+
+def test_report_helper_modules_expose_only_owned_operations() -> None:
+    """Keep nearest-block formatting private to its canonical helper module."""
+
+    assert "set_report_nearest" not in set_report_block_mix.__dict__
+    assert set(set_report_block_mix.__all__) == {
+        "choose_primary_block",
+        "has_gps_evidence",
+        "nearest_unknown_tag",
+        "summarize_block_mix",
+    }
+    assert "set_report_nearest" not in set_report_chunks.__dict__
+    assert set(set_report_chunks.__all__) == {
+        "build_destination_path",
+        "build_filename_chunk_records",
+        "build_video_point_chunk_records",
+    }
 
 
 def build_m3m_set_report_record(

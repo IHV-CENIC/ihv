@@ -1,11 +1,14 @@
-"""Previous-report indexes for unchanged-set reuse decisions."""
+"""Previous-report indexes for unchanged-set reuse decisions.
+
+The index type and builder are public; inventory normalization remains private to this module.
+"""
 
 from __future__ import annotations
 
 from dataclasses import dataclass
 from typing import Any
 
-import ihv_sorter.set_reuse_inventory as reuse_inventory
+import ihv_sorter.set_reuse_inventory as _reuse_inventory
 
 
 @dataclass(frozen=True)
@@ -19,7 +22,7 @@ class SetReuseIndex:
     """
 
     generated_at: str | None
-    inventory: reuse_inventory.InventoryPathIndex
+    inventory: _reuse_inventory.InventoryPathIndex
     records: dict[str, dict[str, Any]]
 
 
@@ -35,7 +38,7 @@ def build_set_reuse_index(previous_report: dict[str, Any] | None) -> SetReuseInd
     if not isinstance(previous_report, dict):
         return SetReuseIndex(
             generated_at=None,
-            inventory=reuse_inventory.build_inventory_path_index({}),
+            inventory=_reuse_inventory.build_inventory_path_index({}),
             records={},
         )
 
@@ -49,7 +52,9 @@ def build_set_reuse_index(previous_report: dict[str, Any] | None) -> SetReuseInd
 
     return SetReuseIndex(
         generated_at=str(previous_report.get("generated_at") or "") or None,
-        inventory=reuse_inventory.build_inventory_path_index(previous_report.get("inventory")),
+        inventory=_reuse_inventory.build_inventory_path_index(
+            previous_report.get("inventory")
+        ),
         records=records,
     )
 

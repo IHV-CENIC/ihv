@@ -30,54 +30,47 @@
 
 ## Pending Tasks
 
-- [x] Split the STAC query contract from record matching and FeatureCollection assembly so query
-  validation has one owner; preserve local search behavior and document the boundary.
-  - July 11, 2026: moved query fields, validation, bbox/time normalization, and JSON payload
-    serialization into `map.ingestion.stac_query`; local search now imports the query contract
-    directly while `map.ingestion.stac` keeps matching and FeatureCollection assembly.
+- [x] Hide standalone Dagster aggregate implementation imports behind private aliases so the
+  module exposes only its typed asset set and tuple; document and test the ownership boundary.
+  - July 11, 2026: made the four implementation-module imports private in
+    `map.ingestion.dagster_standalone_assets`; added an export-surface regression test and
+    documented that callers consume the typed aggregate wiring.
 
-- [x] Split live-catalog SQL parameter and GeoJSON serialization from connection-backed lookup,
-  upsert, and audit operations; preserve catalog writes and document the owners.
-  - July 11, 2026: moved JSON adapters, GeoJSON serialization, and dataset/boundary/sensor
-    parameter builders into `map.ingestion.live_catalog_sql_params`; connection-backed SQL
-    operations now consume that owner privately and retain their existing public operations.
+- [x] Hide imported implementation helpers behind private aliases across standalone Dagster
+  asset declaration modules so each module exposes only its asset declarations; document and
+  test the boundary.
+  - July 11, 2026: privatized report, schema, preview, configuration, dependency, and output
+  imports across the four standalone asset declaration modules; added one export-surface test
+  covering all four modules.
 
-- [x] Split STAC report-set metadata construction from catalog registration orchestration so each
-  owner has one responsibility; preserve dataset payloads and document the new owner.
-  - July 11, 2026: moved report-set metadata assembly, derivative-job grouping, storage URI
-    fallback, capture-window defaults, and dataset-ID synthesis into
-    `map.ingestion.stac_dataset_metadata`; registration keeps catalog writes and skip summaries.
+- [x] Reduce `scripts/ihv_sorter/set_reports.py` to its canonical
+  `build_set_report_record` surface by privatizing helper-module imports and adding an explicit
+  export contract.
+  - July 11, 2026: privatized the eight specialized report-helper module imports, declared the
+    builder in `__all__`, and added a module-contract regression test.
 
-- [x] Split review-table split-cell schema and formatting from split-row routing so each owner
-  has one responsibility; preserve review output and document the new owner.
-  - July 11, 2026: moved split-column declarations, blank-cell defaults, and section evidence
-    serialization into `map.ingestion.review_table_split_cells`; row routing retains eligibility,
-    stable split IDs, and destination decisions.
+- [x] Keep `scripts/ihv_sorter/reporting.py`'s six section-builder dependencies private and
+  enforce its `build_set_report_lines`-only export surface.
+  - July 11, 2026: privatized the six section-builder module imports, documented the renderer's
+    single public function, and added a module-contract regression test.
 
-- [x] Split sorted metadata report record adaptation from S3/report orchestration so
-  `metadata_report.py` owns S3 listing and public report operations while a dedicated record
-  owner handles current-intake adaptation and embedded-GPS cache annotation; document the new
-  ownership boundary and validate sorted-report behavior.
-  - July 11, 2026: moved the record adapter and embedded-GPS cache annotation into
-    `map.ingestion.sorted_metadata_report_records`; `metadata_report.py` is now 370 lines and
-    owns sorted S3 listing, public entrypoints, cache envelope calls, and report payload assembly.
+- [x] Keep sorter reuse helper modules private in `set_reuse.py` and `set_reuse_index.py`, leaving
+  only their declared reuse functions and index type as public exports.
+  - July 11, 2026: privatized reuse inventory, fingerprint, refresh-policy, and index imports;
+    added a shared export-surface regression test for both reuse modules.
 
-- [x] Split review-action Python S3 configuration from guarded copy/delete operations so client
-  timeout, retry, and pool settings have one focused owner; remove the stale private Config
-  annotation/import path, document the ownership boundary, and preserve execution behavior.
-  - July 11, 2026: moved timeout, retry, pool, and path-style settings into
-    `map.ingestion.review_action_s3_config`; guarded Python S3 operations now consume that owner
-    directly and retain the existing CLI fallback behavior.
+- [x] Keep orchestration sibling modules private in `orchestration_set_processing.py` and
+  `orchestration_set_fresh.py` while preserving direct test patch seams and declared
+  orchestration exports.
+  - July 11, 2026: privatized sibling result/fresh-processing imports, documented both narrow
+    module surfaces, and added orchestration export-boundary coverage.
 
-- [x] Split sorted-media mismatch value normalization from row assembly so the row owner keeps
-  report traversal and finding decisions while a focused value owner handles coercion, block
-  percentages, and split-detail cells; document the boundary and preserve artifact output.
-  - July 11, 2026: moved report-cell coercion, block percentages, and split-detail formatting to
-    `map.ingestion.sorted_media_tag_mismatch_values`; row and artifact owners now import those
-    helpers directly without preserving pass-through exports.
+- [x] Keep the nearest-block helper private in `set_report_block_mix.py` and
+  `set_report_chunks.py` while preserving their declared report-helper exports.
+  - July 11, 2026: privatized nearest-block imports, added the missing explicit export contract
+    to `set_report_block_mix.py`, and added boundary coverage for both modules.
 
-- [x] Bundle sorted-mismatch planning state into one typed context so split-candidate planning
-  no longer passes eight coordinated mutable containers through one helper; preserve correction
-  plan output and document the state owner.
-  - July 11, 2026: added `_SortedMismatchPlanState` so split planning passes one typed mutable
-    context while correction-plan payloads and source/destination decisions remain unchanged.
+- [x] Keep report-emission dependencies private in `orchestration_set_results.py` and
+  `reporting_io.py` while preserving explicit test seams and declared I/O exports.
+  - July 11, 2026: privatized report-rendering, failure-record, and reuse-path imports, moved the
+    three test patch seams to `_append_report_set`, and added I/O export-boundary coverage.

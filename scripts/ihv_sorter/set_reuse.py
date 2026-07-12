@@ -1,4 +1,8 @@
-"""Select unchanged set reports that can be reused from a previous JSON payload."""
+"""Select unchanged set reports that can be reused from a previous JSON payload.
+
+The module exposes only reuse decisions and counts; fingerprint, inventory, refresh-policy, and
+index implementations remain private dependencies.
+"""
 
 from __future__ import annotations
 
@@ -8,18 +12,18 @@ from pathlib import Path
 from typing import Any
 
 from ihv_sorter.models import MediaSet
-import ihv_sorter.set_reuse_fingerprints as reuse_fingerprints
-import ihv_sorter.set_reuse_inventory as reuse_inventory
-import ihv_sorter.set_reuse_refresh_policy as reuse_refresh_policy
-from ihv_sorter.set_reuse_index import SetReuseIndex
+import ihv_sorter.set_reuse_fingerprints as _reuse_fingerprints
+import ihv_sorter.set_reuse_inventory as _reuse_inventory
+import ihv_sorter.set_reuse_refresh_policy as _reuse_refresh_policy
+from ihv_sorter.set_reuse_index import SetReuseIndex as _SetReuseIndex
 
 
 def reusable_set_record(
     media_set: MediaSet,
     *,
     unsorted_root: Path,
-    current_inventory: reuse_inventory.InventoryPathIndex,
-    previous: SetReuseIndex,
+    current_inventory: _reuse_inventory.InventoryPathIndex,
+    previous: _SetReuseIndex,
 ) -> dict[str, Any] | None:
     """Return a copied prior set record when current inventory is unchanged.
 
@@ -33,24 +37,24 @@ def reusable_set_record(
         A deep-copied prior set record annotated with reuse timestamps, or ``None`` when the
         set should be freshly processed.
     """
-    set_key = reuse_inventory.media_set_relative_path(media_set, unsorted_root)
+    set_key = _reuse_inventory.media_set_relative_path(media_set, unsorted_root)
     previous_record = previous.records.get(set_key)
     if previous_record is None:
         return None
     if str(previous_record.get("status") or "").lower() == "failed":
         return None
 
-    current_fingerprint = reuse_inventory.set_inventory_fingerprint(
+    current_fingerprint = _reuse_inventory.set_inventory_fingerprint(
         media_set,
         unsorted_root=unsorted_root,
         inventory_index=current_inventory,
     )
-    if reuse_refresh_policy.needs_sidecar_aware_refresh(
+    if _reuse_refresh_policy.needs_sidecar_aware_refresh(
         previous_record,
         current_fingerprint=current_fingerprint,
     ):
         return None
-    previous_fingerprint = reuse_inventory.set_inventory_fingerprint(
+    previous_fingerprint = _reuse_inventory.set_inventory_fingerprint(
         media_set,
         unsorted_root=unsorted_root,
         inventory_index=previous.inventory,
@@ -58,7 +62,7 @@ def reusable_set_record(
     if (
         current_fingerprint is None
         or previous_fingerprint is None
-        or not reuse_fingerprints.set_inventory_fingerprints_match(
+        or not _reuse_fingerprints.set_inventory_fingerprints_match(
             current_fingerprint,
             previous_fingerprint,
         )

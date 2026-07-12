@@ -1,4 +1,8 @@
-"""Set-result append and progress helpers for sorter orchestration."""
+"""Set-result append and progress helpers for sorter orchestration.
+
+Only result-appending operations and progress updates are public; report, failure-record, and
+reuse-path helpers remain private implementation dependencies.
+"""
 
 from __future__ import annotations
 
@@ -7,9 +11,11 @@ from typing import Any
 
 from ihv_sorter.models import MediaSet
 from ihv_sorter.orchestration_support import SorterProgressTracker
-from ihv_sorter.reporting_io import append_report_set
-from ihv_sorter.set_report_failures import build_failed_set_report_record
-from ihv_sorter.set_reuse_inventory import media_set_relative_path
+from ihv_sorter.reporting_io import append_report_set as _append_report_set
+from ihv_sorter.set_report_failures import (
+    build_failed_set_report_record as _build_failed_set_report_record,
+)
+from ihv_sorter.set_reuse_inventory import media_set_relative_path as _media_set_relative_path
 
 
 def mark_set_processed(
@@ -54,7 +60,7 @@ def append_completed_set_report(
         The appended set report record.
     """
 
-    append_report_set(report_text_path, set_record)
+    _append_report_set(report_text_path, set_record)
     mark_set_processed(progress, message="set complete")
     return set_record
 
@@ -80,11 +86,11 @@ def append_reused_set_report(
         The reused set report record.
     """
 
-    append_report_set(report_text_path, reused_record)
+    _append_report_set(report_text_path, reused_record)
     mark_set_processed(
         progress,
         message="reused unchanged set from previous report",
-        current_set=media_set_relative_path(
+        current_set=_media_set_relative_path(
             media_set,
             unsorted_root,
         ),
@@ -113,12 +119,12 @@ def append_failed_set_report(
         The failed set report record.
     """
 
-    failure_record = build_failed_set_report_record(
+    failure_record = _build_failed_set_report_record(
         media_set,
         unsorted_root=unsorted_root,
         error=error,
     )
-    append_report_set(report_text_path, failure_record)
+    _append_report_set(report_text_path, failure_record)
     mark_set_processed(
         progress,
         message=f"set failed; continuing: {error}",

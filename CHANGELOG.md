@@ -2,6 +2,33 @@
 
 ## 2026-07-11
 
+- Kept report-rendering, failure-record, and reuse-path dependencies private in sorter report
+  emission, preserving explicit test seams and the declared orchestration and I/O exports.
+
+- Kept nearest-block formatting private to its canonical sorter helper module, added the missing
+  `set_report_block_mix.py` export contract, and preserved the chunk/block report outputs.
+
+- Kept sibling orchestration modules private in the sorter set-processing and fresh-processing
+  owners, preserving direct test patch seams and their declared public exports.
+
+- Kept sorter reuse inventory, fingerprint, refresh-policy, and index helpers private to their
+  owning modules, preserving the declared reuse functions and `SetReuseIndex` export surface.
+
+- Kept the six section-builder modules private to `scripts/ihv_sorter/reporting.py`, leaving
+  `build_set_report_lines` as its only public export and adding a boundary regression test.
+
+- Reduced `scripts/ihv_sorter/set_reports.py` to its canonical
+  `build_set_report_record` export, keeping the eight specialized report-helper modules private
+  and adding a regression test for the module boundary.
+
+- Kept imported implementation helpers private across the four standalone Dagster asset
+  declaration modules, leaving each module's asset declarations as its public surface and adding
+  a shared export-boundary regression test.
+
+- Kept standalone Dagster implementation modules private to
+  `map.ingestion.dagster_standalone_assets`, leaving the typed asset set and tuple as its only
+  aggregate surface and adding a regression test for the boundary.
+
 - Split the normalized STAC query contract into `map.ingestion.stac_query`, leaving
   `map.ingestion.stac` responsible for local FeatureCollection assembly and dataset matching
   while preserving search filters and payloads.

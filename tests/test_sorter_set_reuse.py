@@ -13,6 +13,24 @@ from ihv_sorter.set_report_records import GPS_ASSIGNMENT_REPORT_VERSION
 from sorter_reporting_support import build_media_set
 
 
+def test_reuse_modules_expose_only_their_declared_surfaces() -> None:
+    """Keep reuse helpers private to the decision and index owners."""
+
+    assert "reuse_fingerprints" not in set_reuse.__dict__
+    assert "reuse_inventory" not in set_reuse.__dict__
+    assert "reuse_refresh_policy" not in set_reuse.__dict__
+    assert "SetReuseIndex" not in set_reuse.__dict__
+    assert set(set_reuse.__all__) == {
+        "count_reused_set_reports",
+        "reusable_set_record",
+    }
+    assert "reuse_inventory" not in set_reuse_index.__dict__
+    assert set(set_reuse_index.__all__) == {
+        "SetReuseIndex",
+        "build_set_reuse_index",
+    }
+
+
 def _entry(path: str, *, size: int = 10, modified: str = "2026-06-02T00:00:00Z"):
     """Build a minimal inventory entry."""
     return {
