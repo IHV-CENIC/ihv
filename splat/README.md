@@ -810,9 +810,10 @@ Notes:
 - Outputs land under the `S3_PREFIX_OUT` prefix you provide. The job also uploads the processed
   Nerfstudio dataset tree under `dataset/` and mirrors logs under its `logs/` child.
 - Follow progress with `kubectl -n ${K8S_NAMESPACE} logs -f job/<job-name> --all-containers`.
-- To expose the live viewer on a dedicated hostname while training is still running, use
-  `./splat/scripts/expose_nerfstudio_viewer.sh <job-name>`. The helper creates a `Service`,
-  `Ingress`, and `HTTPRoute` for port `7007` and prints the resulting `https://...` URL.
+- To inspect the live viewer while training is still running, use
+  `./splat/scripts/expose_nerfstudio_viewer.sh <job-name>`. The helper creates a ClusterIP
+  `Service` and prints a local `kubectl port-forward` command. Nerfstudio's viewer has no
+  application-level authentication, so it is not published on a public hostname.
 - The viewer uses root-relative `/assets/...` paths, so it needs a dedicated host instead of a
   path-prefixed ingress route.
 - To launch a viewer-only pod against a saved Nerfstudio run, use
@@ -823,9 +824,8 @@ Notes:
   staged raw inputs into that folder when the prefix still contains images or a video, before
   it runs `ns-viewer --load-config` in the official Nerfstudio image. If the staged source has
   a top-level `images/` directory, the job now preprocesses that nested directory directly.
-- After the viewer pod is running, expose it with
-  `./splat/scripts/expose_nerfstudio_viewer.sh <job-name>` to get a dedicated
-  `*.nrp-nautilus.io` URL.
+- After the viewer pod is running, expose it locally with
+  `./splat/scripts/expose_nerfstudio_viewer.sh <job-name>` and run the printed port-forward.
 
 ### Step 2: Check status (one-shot, no polling)
 

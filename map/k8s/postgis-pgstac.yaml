@@ -3,22 +3,19 @@
 # Apply into the shared IHV namespace:
 #   kubectl -n ihv-cenic apply -f map/k8s/postgis-pgstac.yaml
 #
+# Create the credentials Secret separately; never put its password in this manifest:
+#   export POSTGRES_PASSWORD='<random-password>'
+#   kubectl -n ihv-cenic create secret generic map-postgis-credentials \
+#     --from-literal=POSTGRES_DB=ihv-cenic \
+#     --from-literal=POSTGRES_USER=ihv-cenic \
+#     --from-literal=POSTGRES_PASSWORD="$POSTGRES_PASSWORD" \
+#     --from-literal=PGDATABASE=ihv-cenic \
+#     --from-literal=PGUSER=ihv-cenic \
+#     --from-literal=PGPASSWORD="$POSTGRES_PASSWORD"
+#   unset POSTGRES_PASSWORD
+#
 # The pgSTAC migration Job is intentionally separate from the database StatefulSet so upgrades
 # can be rerun deliberately after changing the pinned pypgstac package version.
----
-apiVersion: v1
-kind: Secret
-metadata:
-  name: map-postgis-credentials
-  namespace: ihv-cenic
-type: Opaque
-stringData:
-  POSTGRES_DB: ihv-cenic
-  POSTGRES_USER: ihv-cenic
-  POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD before starting map compose}"
-  PGDATABASE: ihv-cenic
-  PGUSER: ihv-cenic
-  PGPASSWORD: "@NRP123ihv"
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim

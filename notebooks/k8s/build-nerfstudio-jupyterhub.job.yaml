@@ -27,7 +27,7 @@
 #     pull scope regardless of project role or PAT scopes).
 #     The secret is used by skopeo (not kaniko) and only needs the registry host.
 #     Create or recreate it with:
-#       ORDINGJ_PAT="<ordingj PAT from splat/k8s/secrets/gitlab-git-token-ordingj.yaml>"
+#       ORDINGJ_PAT="<ordingj PAT from your password manager or secret manager>"
 #       AUTH=$(printf 'ordingj:%s' "$ORDINGJ_PAT" | base64 | tr -d '\n')
 #       CONFIG=$(printf '{"auths":{"gitlab-registry.nrp-nautilus.io":{"auth":"%s"}}}' "$AUTH")
 #       kubectl -n ihv-cenic delete secret kaniko-registry-config --ignore-not-found

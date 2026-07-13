@@ -45,6 +45,18 @@ and honors `NOTEBOOK_REPO_ROOT` if the checkout is mounted somewhere unusual.
 The shared `ihv-cenic` JupyterHub is the fastest way to get a browser-based notebook running on
 the Nautilus cluster.
 
+The Helm values load the CILogon client secret from the untracked `cilogon-oauth` Kubernetes
+Secret, and leave the proxy token empty so the chart generates a random value. Create the OAuth
+Secret before applying the values:
+
+```bash
+export CILOGON_CLIENT_SECRET='<value from the CILogon client registration>'
+kubectl -n ihv-cenic create secret generic cilogon-oauth \
+  --from-literal=client-secret="$CILOGON_CLIENT_SECRET" \
+  --dry-run=client -o yaml | kubectl apply -f -
+unset CILOGON_CLIENT_SECRET
+```
+
 1. Open <https://ihv-cenic.nrp-nautilus.io/> in your browser.
 1. Click the CILogon sign-in button.
 1. Choose your institution from the configured identity providers: Sonoma State University,

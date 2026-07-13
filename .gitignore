@@ -64,7 +64,13 @@ splat/k8s/secrets/s3-credentials-secret.yaml
 splat/k8s/secrets/image-pull-secret.yaml
 splat/k8s/secrets/gitlab-git-credentials.secret.yaml
 splat/k8s/secrets/gitlab-git-token.yaml
+splat/k8s/secrets/gitlab-git-token-*.yaml
 splat/k8s/secrets/gitlab-registry-from-gitlab-credentials.secret.yaml
+
+# --- Runtime credentials created from checked-in examples ---
+storage/k8s/cephfs-webdav-credentials.yaml
+mcp/k8s/mcp-api-key.secret.yaml
+notebooks/k8s/jhub-hub-restart-email.secret.yaml
 
 # --- Dashboard: keep local credential handoff files untracked ---
 dashboard/influxdb-credentials.secret.yaml

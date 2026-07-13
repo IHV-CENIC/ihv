@@ -3,7 +3,6 @@ hub:
   config:
     CILogonOAuthenticator:
       client_id: cilogon:/client_id/676ea24c778ee2e30433392f40bb72fb
-      # client secret supplied by the runtime Secret
       oauth_callback_url: https://ihv-cenic.nrp-nautilus.io/hub/oauth_callback
       admin_users:
         - ordingj@sonoma.edu
@@ -159,7 +158,17 @@ hub:
             $('.js-profile-option-select').trigger('change');
           });
         </script>
+  extraEnv:
+    CILOGON_CLIENT_SECRET:
+      valueFrom:
+        secretKeyRef:
+          name: cilogon-oauth
+          key: client-secret
   extraConfig:
+    00-cilogon-client-secret: |
+      import os
+
+      c.CILogonOAuthenticator.client_secret = os.environ["CILOGON_CLIENT_SECRET"]
     10-profile-form-sections: |
       c.KubeSpawner.additional_profile_form_template_paths = [
           "/usr/local/share/jupyterhub/kubespawner-profile-form"
@@ -181,7 +190,8 @@ hub:
   networkPolicy:
     enabled: false
 proxy:
-  secretToken: "secret_token"
+  # Let the Helm chart generate and persist a random token; never check one into this file.
+  secretToken: ""
   service:
     type: ClusterIP
   chp:

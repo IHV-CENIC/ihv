@@ -30,5 +30,7 @@
 
 ## Pending Tasks
 
-- [ ] security audit; verify that all publicly-accessible portals are configured to require
+- [x] repeat security sweep including the map stack; verify public exposure, authentication, and secret handling
+
+- [x] security audit; verify that all publicly-accessible portals are configured to require
       auth and aren't using default credentials

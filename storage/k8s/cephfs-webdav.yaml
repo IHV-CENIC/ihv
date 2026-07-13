@@ -70,15 +70,8 @@ spec:
               cpu: "500m"
               memory: 512Mi
           livenessProbe:
-            httpGet:
-              path: /
+            tcpSocket:
               port: 8080
-              httpHeaders:
-                - name: Authorization
-                  # probe uses a fixed header; value must be base64("user:pass") of the
-                  # credentials from the secret — update after changing credentials.
-                  # Generate: echo -n 'user:pass' | base64
-                  value: "Basic aWh2LWNlcGhzOkBOUlAxMjNpaHY="
             initialDelaySeconds: 10
             periodSeconds: 30
             timeoutSeconds: 5

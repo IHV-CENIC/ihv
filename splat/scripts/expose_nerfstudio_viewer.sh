@@ -1,24 +1,21 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Expose a running standalone Nerfstudio viewer on a dedicated ingress hostname.
+# Expose a running standalone Nerfstudio viewer through a local port-forward.
 #
 # Usage:
 #   ./splat/scripts/expose_nerfstudio_viewer.sh <job-name>
 #
-# This is the post-submit helper for standalone viewer Jobs. It creates the service/HTTPRoute/
-# ingress objects that point at the existing viewer pod without changing the Job itself.
+# This is the post-submit helper for standalone viewer Jobs. It creates a ClusterIP Service that
+# points at the existing viewer pod without changing the Job itself. Nerfstudio's viewer has no
+# application-level authentication, so it is deliberately not published through an ingress.
 #
 # Required:
 #   K8S_NAMESPACE (default: ihv-cenic)
 #   JOB_NAME or first CLI arg
 # Optional:
 #   VIEWER_PORT (default: 7007)
-#   VIEWER_GATEWAY_NAME (default: ingress)
-#   VIEWER_GATEWAY_NAMESPACE (default: haproxy)
-#   VIEWER_HOST_PREFIX (default: nerfstudio-viewer)
-#   VIEWER_HOST_SUFFIX (default: nrp-nautilus.io)
-#   VIEWER_HOST (override the generated hostname entirely)
+#   LOCAL_VIEWER_PORT (default: 7007)
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="$(cd "${here}/.." && pwd)"
@@ -29,10 +26,7 @@ ensure_kubectl_binary
 
 : "${K8S_NAMESPACE:=ihv-cenic}"
 : "${VIEWER_PORT:=7007}"
-: "${VIEWER_GATEWAY_NAME:=ingress}"
-: "${VIEWER_GATEWAY_NAMESPACE:=haproxy}"
-: "${VIEWER_HOST_PREFIX:=nerfstudio-viewer}"
-: "${VIEWER_HOST_SUFFIX:=nrp-nautilus.io}"
+: "${LOCAL_VIEWER_PORT:=7007}"
 
 # Resolve the target Job once from CLI or env so later validation and manifest rendering use the
 # same viewer workload identifier.
@@ -43,34 +37,26 @@ if [[ -z "${JOB_NAME}" ]]; then
 fi
 
 # This helper only exposes already-running viewer Jobs; if no pod exists yet, fail fast instead
-# of creating dangling ingress resources that point nowhere.
+# of creating a dangling Service that points nowhere.
 if ! kubectl -n "${K8S_NAMESPACE}" get pod -l "job-name=${JOB_NAME}" >/dev/null 2>&1; then
 	echo "No pod found for job '${JOB_NAME}' in namespace '${K8S_NAMESPACE}'." >&2
 	exit 2
 fi
 
-# Compact the job name before using it in hostnames and Kubernetes resource names so long run IDs
-# still generate valid ingress/service objects.
+# Compact the job name before using it in the Service name so long run IDs remain valid.
 job_token="$(compact_k8s_token "${JOB_NAME}" 32)"
-resource_name="$(sanitize_k8s_name "${VIEWER_HOST_PREFIX}-${job_token}")"
-VIEWER_HOST="${VIEWER_HOST:-${resource_name}.${VIEWER_HOST_SUFFIX}}"
+resource_name="$(sanitize_k8s_name "nerfstudio-viewer-${job_token}")"
 template_path="${root}/k8s/networking/nerfstudio-viewer.yaml"
 
-# Render every runtime-specific value into the shared networking template before apply so the
-# service, route, and ingress objects stay derived from one checked-in manifest shape.
+# Render every runtime-specific value into the shared Service template before applying it.
 apply_rendered_k8s_manifest \
 	"${template_path}" \
 	"${K8S_NAMESPACE}" \
 	RESOURCE_NAME "${resource_name}" \
 	K8S_NAMESPACE "${K8S_NAMESPACE}" \
 	JOB_NAME "${JOB_NAME}" \
-	VIEWER_PORT "${VIEWER_PORT}" \
-	VIEWER_HOST "${VIEWER_HOST}" \
-	VIEWER_GATEWAY_NAME "${VIEWER_GATEWAY_NAME}" \
-	VIEWER_GATEWAY_NAMESPACE "${VIEWER_GATEWAY_NAMESPACE}"
+	VIEWER_PORT "${VIEWER_PORT}"
 
 echo "Viewer resource name: ${resource_name}" >&2
-echo "Viewer URL: https://${VIEWER_HOST}/" >&2
-# Emit explicit cleanup commands because these networking resources intentionally outlive the
-# one-shot shell process that created them.
-echo "Cleanup: kubectl -n ${K8S_NAMESPACE} delete service/${resource_name} ingress/${resource_name} httproute/${resource_name}" >&2
+echo "Local access: kubectl -n ${K8S_NAMESPACE} port-forward service/${resource_name} ${LOCAL_VIEWER_PORT}:${VIEWER_PORT}" >&2
+echo "Cleanup: kubectl -n ${K8S_NAMESPACE} delete service/${resource_name}" >&2

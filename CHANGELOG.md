@@ -2,6 +2,10 @@
 
 ## 2026-07-13
 
+- Repeated the public-exposure security sweep across the map stack: bound local Compose PostGIS
+  and STAC ports to loopback, verified live map services remain ClusterIP-only, confirmed map
+  port-forwards bind to loopback, and reconfirmed the public reports WebDAV endpoint returns 401.
+
 - Published the June 1 NDVI RGB raster as an HTTPS Cloud-Optimized GeoTIFF under
   `IHV/PUBLISHED/COG/`, registered `derived-ndvi-20260601` in the live PostGIS/pgSTAC catalog,
   and added the explicit HTTP(S) STAC asset URL contract used by QGIS.
@@ -13,6 +17,12 @@
   with configuration, side effects, exit behavior, and troubleshooting context.
 
 ## 2026-07-12
+
+- Completed the public-portal security audit: removed tracked credential material and default
+  auth values, made the MCP ingress Secret-backed, removed a hardcoded WebDAV probe credential,
+  and changed unauthenticated Nerfstudio viewers to local-only Services.
+- Applied the Secret-backed GPU MCP rollout and verified unauthenticated requests return `401`,
+  authorized health checks return `200`, and stale Nerfstudio public routes are removed.
 
 - Removed the `scripts.ihv_sorter` package's `direct_script_bootstrap` module facade; package
   initialization now calls the private bootstrap binding without publishing aggregate exports.

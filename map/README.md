@@ -1006,11 +1006,16 @@ The local scaffold in [docker-compose.yml](docker-compose.yml) is manual-only an
 - `python:3.13-slim` as a one-shot migration service that installs `pypgstac[psycopg]==0.9.11`
 - `ghcr.io/stac-utils/stac-fastapi-pgstac:6.2.2` on <http://localhost:8080>
 
+The Compose ports are explicitly bound to `127.0.0.1`; this manual scaffold is intended for
+local development and does not publish PostGIS or STAC on non-local host interfaces.
+
 ```bash
 cd map
+export POSTGRES_PASSWORD="$(openssl rand -hex 24)"
 docker compose up -d postgis
 docker compose run --rm pgstac-migrate
 docker compose up -d stac-api
+unset POSTGRES_PASSWORD
 ```
 
 Stop local containers when finished:
@@ -1019,10 +1024,11 @@ Stop local containers when finished:
 docker compose down
 ```
 
-The live Kubernetes stack is [k8s/postgis-pgstac.yaml](k8s/postgis-pgstac.yaml). It creates the
-same database/user in the `ihv-cenic` namespace, stores PostGIS data on a `rook-ceph-block`
-PVC, runs the pgSTAC migration as a Job, and exposes the stac-fastapi/pgSTAC API through the
-`map-stac-api` ClusterIP Service.
+The live Kubernetes stack is [k8s/postgis-pgstac.yaml](k8s/postgis-pgstac.yaml). Create the
+`map-postgis-credentials` Secret from a password held outside the repository first; the manifest
+then creates the same database/user in the `ihv-cenic` namespace, stores PostGIS data on a
+`rook-ceph-block` PVC, runs the pgSTAC migration as a Job, and exposes the stac-fastapi/pgSTAC
+API through the `map-stac-api` ClusterIP Service.
 
 ```bash
 kubectl -n ihv-cenic apply -f map/k8s/postgis-pgstac.yaml
