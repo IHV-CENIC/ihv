@@ -55,3 +55,53 @@ services:
       - "8080"
     ports:
       - "127.0.0.1:8080:8080"
+    networks:
+      default:
+        aliases:
+          - map-stac-api
+
+  titiler:
+    image: ghcr.io/developmentseed/titiler:2.0.5
+    restart: "no"
+    environment:
+      AWS_REGION: us-east-1
+      AWS_ACCESS_KEY_ID: "${AWS_ACCESS_KEY_ID:-}"
+      AWS_SECRET_ACCESS_KEY: "${AWS_SECRET_ACCESS_KEY:-}"
+      AWS_S3_ENDPOINT: "${S3_ENDPOINT_URL:-}"
+      GDAL_DISABLE_READDIR_ON_OPEN: EMPTY_DIR
+      GDAL_HTTP_MERGE_CONSECUTIVE_RANGES: "YES"
+      GDAL_HTTP_MULTIPLEX: "YES"
+      VSI_CACHE: "TRUE"
+      VSI_CACHE_SIZE: "5000000"
+      TITILER_API_CACHECONTROL: public, max-age=3600
+    command:
+      - uvicorn
+      - titiler.application.main:app
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8000"
+      - --workers
+      - "1"
+    ports:
+      - "127.0.0.1:8000:8000"
+    networks:
+      default:
+        aliases:
+          - map-titiler
+
+  frontend:
+    image: nginxinc/nginx-unprivileged:1.27-alpine
+    restart: "no"
+    depends_on:
+      - stac-api
+      - titiler
+    ports:
+      - "127.0.0.1:4173:8080"
+    volumes:
+      - ./frontend:/usr/share/nginx/html:ro
+      - ./frontend/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    networks:
+      default:
+        aliases:
+          - map-frontend

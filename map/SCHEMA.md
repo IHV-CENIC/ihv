@@ -188,7 +188,9 @@ locations are stored in `gis.map_catalog_sensors`; the loader reads the enriched
 `GIS/IHV Sensors.csv` sheet, prefers `Thingsboard coords` over `kmz coords`, stores a PostGIS
 point geometry, links matching rows to the `metadata/influxdb device query.csv` `device_name`
 tag export, and appends `sensor_loaded` or `sensor_updated` audit rows to
-`gis.map_catalog_audit`.
+`gis.map_catalog_audit`. The identity link is conditional on that export being available: the
+current live catalog has 40 spatial rows but no `record.influx_device_id` values because the
+cluster ingestion volume currently contains only the GIS sheet.
 
 Required fields:
 

@@ -1,0 +1,121 @@
+# TiTiler serves browser-loadable COG assets through the internal map frontend.
+#
+# The frontend proxies /titiler/ to this ClusterIP service, so TiTiler does not need a
+# separate public hostname or an additional CORS policy for the first UI slice.
+# Apply into the shared IHV namespace:
+#   kubectl -n ihv-cenic apply -f map/k8s/titiler.yaml
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: map-titiler
+  namespace: ihv-cenic
+  labels:
+    app: map-titiler
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: map-titiler
+  template:
+    metadata:
+      labels:
+        app: map-titiler
+    spec:
+      containers:
+        - name: titiler
+          image: ghcr.io/developmentseed/titiler:2.0.5
+          imagePullPolicy: IfNotPresent
+          command:
+            - uvicorn
+            - titiler.application.main:app
+            - --host
+            - 0.0.0.0
+            - --port
+            - "8000"
+            - --workers
+            - "1"
+          ports:
+            - name: http
+              containerPort: 8000
+          env:
+            - name: AWS_REGION
+              value: us-east-1
+            - name: AWS_S3_ENDPOINT
+              valueFrom:
+                secretKeyRef:
+                  name: s3-credentials
+                  key: S3_ENDPOINT_URL
+                  optional: true
+            - name: AWS_ACCESS_KEY_ID
+              valueFrom:
+                secretKeyRef:
+                  name: s3-credentials
+                  key: AWS_ACCESS_KEY_ID
+                  optional: true
+            - name: AWS_SECRET_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: s3-credentials
+                  key: AWS_SECRET_ACCESS_KEY
+                  optional: true
+            - name: GDAL_DISABLE_READDIR_ON_OPEN
+              value: EMPTY_DIR
+            - name: GDAL_HTTP_MERGE_CONSECUTIVE_RANGES
+              value: "YES"
+            - name: GDAL_HTTP_MULTIPLEX
+              value: "YES"
+            - name: VSI_CACHE
+              value: "TRUE"
+            - name: VSI_CACHE_SIZE
+              value: "5000000"
+            - name: TITILER_API_CACHECONTROL
+              value: public, max-age=3600
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+            initialDelaySeconds: 20
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /
+              port: http
+            initialDelaySeconds: 45
+            periodSeconds: 20
+            timeoutSeconds: 5
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+            limits:
+              cpu: "2"
+              memory: 2Gi
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: map-titiler
+  namespace: ihv-cenic
+  labels:
+    app: map-titiler
+spec:
+  type: ClusterIP
+  selector:
+    app: map-titiler
+  ports:
+    - name: http
+      port: 8000
+      targetPort: http

@@ -5,11 +5,13 @@ pipeline.
 
 ## Current status
 
-The pipeline is partially implemented locally. It can classify sorted media sets, generate
-sorting candidates for unsorted uploads, assign blocks from parsed sidecar or embedded GPS
-points and KML block polygons, derive report-local capture path and footprint geometry,
-register datasets into the local catalog store, and emit local STAC snapshots. Live
-pgSTAC/PostGIS writers and a human review workflow are still pending.
+The pipeline is implemented locally and has opt-in live PostGIS/pgSTAC writers. It can classify
+sorted media sets, generate sorting candidates for unsorted uploads, assign blocks from parsed
+sidecar or embedded GPS points and KML block polygons, derive report-local capture path and
+footprint geometry, register datasets into the local or live catalog store, and emit STAC
+snapshots. Structured review queues plus approval/rollback action paths are implemented; the
+remaining gaps are broad default extractor execution, complete multi-block media splitting, and
+a richer user-facing review surface.
 
 ## Current classification rules
 
@@ -106,8 +108,8 @@ The current queue categories are:
 - Unbounded embedded-media GPS extraction across every source file by default.
 - Unbounded route and footprint geometry extraction for every media set by default.
 - Confidence scoring refinements from real spatial intersection.
-- A richer user-facing review workflow beyond editable review-table decisions.
-- Copy/tagging into the production sorted S3 layout.
+- A richer user-facing review UI beyond editable review-table decisions and action manifests.
+- Broad unattended copy/tagging and derivative execution across every source type.
 
 ## Related implementation files
 

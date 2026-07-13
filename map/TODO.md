@@ -1,5 +1,31 @@
 # Map Application TODO
 
+## MVP Checklist
+
+- Upload and register I360 row-video captures.
+- Upload and register drone RGB imagery and video.
+- Upload and register drone multispectral captures.
+- Upload and register sensor inventory and InfluxDB time-series references.
+- View imagery on a map.
+- Filter map data by time.
+- Filter map data by block, device/source, and modality.
+- Show sensor locations.
+- Query InfluxDB readings.
+- Click into a 360 POV capture.
+- Find captured assets by block, date, source device, and modality.
+- Confirm ingestion can sort, categorize, register, and expose newly captured data while app
+  development continues.
+
+## Suggested Milestone Order
+
+- S3 + PostGIS/pgSTAC + stac-fastapi catalog foundation.
+- Dagster-aligned dataset ingestion pipeline.
+- Drone RGB, multispectral, and vegetation-index map tiles through TiTiler.
+- Sensor overlays from InfluxDB.
+- 360 POV mode.
+- Global time slider.
+- 3D / 3DGS / NeRF integration.
+
 ## Priority Task
 
 - [x] postgis: i see a few tables (gis, pgstac, public, tiger, topology) and only gis seems to
@@ -32,17 +58,43 @@
 
 **Rough estimate:** ~1-3 weeks.
 
+- [x] Audit completed Phase 1 foundation items against current code, live services, and
+      downstream map phases; revise stale completion claims and documentation.
 - [x] Load vineyard field and site boundaries into PostGIS.
 - [x] Load sensor locations into PostGIS.
-- [x] Define tables for capture paths and dataset footprints.
-- [x] Confirm S3 prefix layout for raw I360, raw drone, derived COGs, 360 proxy assets, and 3D
-      assets.
-- [x] Confirm how InfluxDB device IDs map to field sensor serial numbers and block references.
+- [x] Define and implement PostGIS tables and writers for capture paths and dataset footprints.
+- [x] Define the S3 prefix contract for raw I360, raw drone, derived COGs, 360 proxy assets,
+      and 3D assets.
+- [ ] Complete the live InfluxDB identity mapping from device IDs to field sensor serial
+      numbers and block references.
 - [x] Scaffold STAC + pgSTAC for searchable dataset metadata.
 - [x] Define the initial STAC collection structure.
 - [x] Verify that a dataset can be queried by block/location, time range, modality, and
       processing state through stac-fastapi.
 - [x] Document PostGIS/pgSTAC setup, environment variables, and smoke-test commands.
+
+### Phase 1 audit (2026-07-13)
+
+- Boundaries are aligned: the checked-in KMZ parser produces 44 records and the live
+  `gis.map_catalog_boundaries` table contains 44 rows.
+- Sensor locations are aligned as spatial records: the current loader produces 40
+  coordinate-bearing records and the live `gis.map_catalog_sensors` table contains 40 rows with
+  `dev_eui` values.
+- Capture-path and footprint schema/writers are implemented and covered by tests, but the live
+  side tables currently contain 0 capture paths and 0 footprints. Current registered fixtures
+  exercise bbox and point geometry only; the Phase 3 footprint and Phase 5 route work remains
+  open.
+- The storage contract now distinguishes operational intake/sorting prefixes
+  (`IHV_UPLOAD/_unsorted/` and `IHV_UPLOAD/_sorted_data/BLOCKS/`), canonical map organization
+  (`IHV/SORTED/...`), and published raster delivery (`IHV/PUBLISHED/COG/...`). Dedicated 360
+  and 3D production objects do not exist yet, so those portions remain a contract rather than a
+  live-data claim.
+- The Influx join is not complete in the live catalog. With the checked-in inventory export,
+  the local loader matches 36 of 40 rows to 20 unique `device_name` values; the live PostGIS
+  rows currently contain 0 `record.influx_device_id` values because the cluster volume has the
+  GIS sheet but not the inventory export. Phase 4 still owns the live inventory/readings join.
+- STAC is aligned: the live API exposes all 7 initial collections and 5 items. Live searches
+  were verified for collection, bbox, block, datetime, modality, and processing-state filters.
 
 ## Phase 2: Ingestion Tooling
 
@@ -78,11 +130,8 @@
 - [x] Link M3M-style multispectral sets to derived vegetation-index products when present.
 - [x] Link I360 captures to `metadata/I360_EMBEDDED.csv` records when possible.
 - [x] Link sensor references to `metadata/influxdb device query.csv` and InfluxDB tags.
-- [ ] Generate COGs, thumbnails, frame samples, processed panoramas, proxy videos, or ODM
-      products when source media requires conversion.
 - [x] Create STAC items for registered datasets.
 - [x] Write dataset footprints, routes, and capture geometry to PostGIS.
-- [ ] Link sensor IDs, capture paths, and related datasets when available.
 - [x] Add a dry-run mode for previewing how files will be categorized.
 - [x] Add logging that records source path, destination path, dataset ID, and publish status.
 - [x] Add duplicate detection for repeated uploads or reprocessed captures.
@@ -106,15 +155,17 @@
 - [ ] Use OpenDroneMap for orthomosaic, DEM, point-cloud, or vegetation-index products when
       source captures need photogrammetry processing.
 - [ ] Create STAC items for each RGB, multispectral, and derived vegetation-index dataset.
-- [ ] Expose imagery through TiTiler tile endpoints.
-- [ ] Add MapLibre raster layers for RGB imagery.
-- [ ] Add MapLibre raster layers for NDVI or other vegetation-index imagery.
-- [ ] Add a frontend control for toggling RGB, multispectral, and vegetation-index layers.
+- [x] Expose imagery through TiTiler tile endpoints.
+- [x] Add MapLibre raster layers for RGB imagery.
+- [x] Add MapLibre raster layers for NDVI or other vegetation-index imagery.
+- [x] Add a frontend control for toggling RGB, multispectral, and vegetation-index layers.
 - [ ] Add dataset selection by time.
 - [ ] Show dataset footprints on the map.
 - [ ] Add a metadata inspection panel or popup.
 - [ ] Support map filtering by block, date/time, source device, and modality.
 - [ ] Verify map rendering against at least one representative vineyard block.
+- [ ] Generate COGs, thumbnails, frame samples, processed panoramas, proxy videos, or ODM
+      products when source media requires conversion.
 
 ## Phase 4: Sensor Overlay
 
@@ -125,6 +176,7 @@
 - [ ] Query sensor readings from InfluxDB.
 - [ ] Resolve sensor serial numbers, device IDs, and InfluxDB tags into one map-facing sensor
       identity.
+- [ ] Link sensor IDs, capture paths, and related datasets when available.
 - [ ] Add sensor markers to the map.
 - [ ] Add sensor popups with current or latest readings.
 - [ ] Add time-series charts for selected sensors.
@@ -201,29 +253,3 @@
 - [ ] Add a transition from map view to local 3D scene view.
 - [ ] Verify users can discover and load 3D reconstructions for a selected place and time.
 - [ ] Defer advanced 3D polish until the core space-time data model is stable.
-
-## MVP Checklist
-
-- [ ] Upload and register I360 row-video captures.
-- [ ] Upload and register drone RGB imagery and video.
-- [ ] Upload and register drone multispectral captures.
-- [ ] Upload and register sensor inventory and InfluxDB time-series references.
-- [ ] View imagery on a map.
-- [ ] Filter map data by time.
-- [ ] Filter map data by block, device/source, and modality.
-- [ ] Show sensor locations.
-- [ ] Query InfluxDB readings.
-- [ ] Click into a 360 POV capture.
-- [ ] Find captured assets by block, date, source device, and modality.
-- [ ] Confirm ingestion can sort, categorize, register, and expose newly captured data while
-      app development continues.
-
-## Suggested Milestone Order
-
-- [ ] S3 + PostGIS/pgSTAC + stac-fastapi catalog foundation.
-- [ ] Dagster-aligned dataset ingestion pipeline.
-- [ ] Drone RGB, multispectral, and vegetation-index map tiles through TiTiler.
-- [ ] Sensor overlays from InfluxDB.
-- [ ] 360 POV mode.
-- [ ] Global time slider.
-- [ ] 3D / 3DGS / NeRF integration.

@@ -53,6 +53,7 @@ storage/scripts/align_local_sorted_to_s3_plan*.json
 
 # Local datasets
 data/
+reference/
 splat/data/
 splat/s3-mount/
 

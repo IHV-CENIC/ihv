@@ -2,6 +2,17 @@
 
 ## 2026-07-13
 
+- Re-audited the completed map Phase 1 foundation against the live cluster: 44 boundaries, 40
+  sensor points, 7 pgSTAC collections, and 5 catalog items are aligned. Reopened the live
+  Influx identity item because the cluster sensor rows currently have 0 `influx_device_id`
+  values, and documented the still-empty capture-path/footprint side tables plus the distinction
+  between operational, canonical, and published S3 prefixes.
+
+- Added the first map serving slice: a pinned TiTiler Deployment and local Compose service,
+  same-origin Nginx proxy, and MapLibre frontend that discovers explicit HTTP(S) COG assets from
+  STAC and exposes RGB, NDVI, and multispectral layer toggles at
+  `https://map-ihv-cenic.nrp-nautilus.io`.
+
 - Repeated the public-exposure security sweep across the map stack: bound local Compose PostGIS
   and STAC ports to loopback, verified live map services remain ClusterIP-only, confirmed map
   port-forwards bind to loopback, and reconfirmed the public reports WebDAV endpoint returns 401.

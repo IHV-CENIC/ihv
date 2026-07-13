@@ -39,12 +39,18 @@ the physical deployment fields and the InfluxDB identity fields so readings can 
 to vineyard blocks and nearby capture sessions.
 
 Use the live InfluxDB `dev_eui` tag as the primary telemetry join key and `device_name` as the
-human-facing Influx device label. The June 13, 2026 live variable probe found 25 distinct
-Influx `dev_eui` values and every one exists in `GIS/IHV Sensors.csv`. The coordinate-bearing
-sensor loader currently publishes 24 of those EUIs into PostGIS; the remaining EUI
-`a8404117585fd05d` appears in Influx as `SDI-12-LS-US915-6` and in the GIS sheet as the
-unlocated `Apogee` row, so it should stay out of block-scoped map layers until its physical
-deployment is confirmed.
+human-facing Influx device label. The current checked-in GIS sheet produces 40 coordinate-bearing
+sensor records, all with `dev_eui` values. The checked-in Influx inventory export matches 36 of
+those rows to 20 unique `device_name` values; four GIS rows remain unmatched in that export. The
+normalized `dashboard/device_block_map.json` currently covers 25 live `dev_eui` values and remains
+the preferred bridge for reconciling the live ThingsBoard/Influx device identity before readings
+are queried. The current `map.ingestion.sensors` loader consumes the GIS sheet plus an optional
+inventory export; it does not yet import the dashboard map automatically.
+
+The live PostGIS catalog currently contains all 40 spatial sensor rows, but none of their JSON
+records has an `influx_device_id` because the cluster ingestion volume currently carries the GIS
+sheet without the Influx inventory export. Treat the Phase 1 identity mapping as open until that
+export or an equivalent live device query is loaded into the cluster and verified end to end.
 
 ## Insta360 Source of Truth
 
@@ -120,7 +126,8 @@ proven. Each ingestion step should have a clear write target:
 - pgSTAC receives STAC collections/items that point back to S3 assets and PostGIS geometry.
 - InfluxDB remains the sensor reading store; ingestion only registers map-facing sensor
   identity and query metadata.
-- TiTiler should serve COGs directly from S3 once raster assets are registered.
+- TiTiler serves registered HTTP(S) COGs directly from S3; broader raster ingestion and
+  derivative execution remain open in Phase 3.
 
 ## Existing Operational Inputs
 
@@ -173,6 +180,9 @@ file, route, image, or derived product was assigned there.
 
 ## Open Follow-Ups
 
-- Define the exact normalized block ID field name in the map dataset schema.
+- Keep the normalized `block_id` contract synchronized across the dataset schema, spatial
+  assignment, and live boundary loader.
 - Add a checked-in minimal boundary fixture for map ingestion tests after the schema files
   settle.
+- Load the Influx inventory export or an equivalent live device query into the cluster and
+  populate `influx_device_id`/tag metadata on the existing PostGIS sensor rows.

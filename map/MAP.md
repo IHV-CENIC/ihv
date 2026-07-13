@@ -436,6 +436,11 @@ Use it for:
 
 This is what lets MapLibre display large rasters efficiently.
 
+The first serving slice is deployed as the internal `map-titiler` Service. It accepts the
+explicit HTTP(S) COG href from a STAC asset and exposes the WebMercator tile route used by the
+frontend. Private S3 credentials stay in the cluster `s3-credentials` Secret; they are never
+sent to the browser.
+
 ### Frontend Layer
 
 #### MapLibre
@@ -449,6 +454,12 @@ It handles:
 - Raster layers.
 - Zoom/pan.
 - Layer toggles.
+
+The first frontend slice is served by `map-frontend` at
+`https://map-ihv-cenic.nrp-nautilus.io`. Nginx proxies the existing STAC API and internal TiTiler
+Service under `/stac/` and `/titiler/`, and the UI creates one raster layer per published COG.
+Published assets without an explicit HTTP(S) href remain catalog metadata and are intentionally
+not offered as browser layers.
 
 This is the primary user workspace.
 

@@ -21,6 +21,8 @@ started manually.
 | -------------- | -------------------------------------------------------------------------------- | -------------------------------- | ------------------------------------- |
 | Dagster        | [http://127.0.0.1:13000](http://127.0.0.1:13000)                                 | `svc/map-dagster-webserver:3000` | Ingestion assets and materializations |
 | STAC API       | `MAP_STAC_API_LOCAL_PORT` (default `8080`; current `7979`)                       | `svc/map-stac-api:8080`          | stac-fastapi backed by pgSTAC         |
+| Map frontend   | [http://127.0.0.1:4173](http://127.0.0.1:4173)                                 | `svc/map-frontend:8080`          | MapLibre UI and same-origin API proxy |
+| TiTiler        | [http://127.0.0.1:8000](http://127.0.0.1:8000)                                 | `svc/map-titiler:8000`           | COG tile service; frontend-facing     |
 | PostGIS/pgSTAC | [postgresql://127.0.0.1:15432/ihv-cenic](postgresql://127.0.0.1:15432/ihv-cenic) | `svc/map-postgis:5432`           | Use database/user `ihv-cenic`         |
 | Reports PVC    | `~/mnt/map-dagster-reports`                                                      | `svc/ihv-dagster-webdav:8080`    | Dagster report files via rclone       |
 
@@ -78,21 +80,50 @@ kubectl -n ihv-cenic exec -it pod/map-gis-import -- bash
 kubectl -n ihv-cenic delete pod map-gis-import --ignore-not-found
 ```
 
-## Planned Stack
+## Serving Stack
 
 The map plan uses S3 as the durable media store, Dagster as the ingestion orchestrator,
 PostGIS/pgSTAC for spatial and catalog metadata, InfluxDB for sensor time-series, stac-fastapi
 for catalog search, TiTiler for raster tiles from S3-hosted COGs, and a MapLibre/deck.gl
 frontend with Pannellum for 360 inspection and Cesium for later 3D/digital-twin work.
 
-The current stack covers the live PostGIS service, pgSTAC migration, stac-fastapi service, and
-the first Dagster-aligned ingestion code. Map-domain parsing, metadata extraction, sorting
-candidates, classification, spatial assignment, and catalog registration live in modular
-`map.ingestion` components as they are implemented. Shared workflows may import those modules
-when they need the same map rules; the standalone sorter is an operational comparison path, not
-the long-term owner of new map logic. TiTiler and frontend services are planned follow-on
-components and should be added only after their data contracts and smoke tests are explicit in
-this directory.
+The serving stack now includes a live TiTiler Deployment and a MapLibre frontend. The frontend
+searches the existing STAC API for HTTP(S) raster assets, sends their explicit COG URLs to the
+internal TiTiler Service, and renders the returned WebMercator tiles as toggleable raster layers.
+The Nginx frontend proxy keeps `/stac/` and `/titiler/` same-origin with the public UI, so the
+first slice does not require public catalog or tile-service hostnames or browser CORS exceptions.
+Map-domain parsing, metadata extraction, sorting candidates, classification, spatial assignment,
+and catalog registration remain in modular `map.ingestion` components. Shared workflows may
+import those modules when they need the same map rules; the standalone sorter is an operational
+comparison path, not the long-term owner of new map logic.
+
+### Deploy the serving stack
+
+The pinned TiTiler image is `ghcr.io/developmentseed/titiler:2.0.5`. The deployment reads the
+existing `s3-credentials` Secret when it needs private S3 access, while published HTTPS COGs work
+without exposing credentials to the browser. Create or update the frontend asset ConfigMap and
+roll out both Deployments with:
+
+```bash
+bash map/scripts/deploy_map_stack.sh
+curl -fsS https://map-ihv-cenic.nrp-nautilus.io/healthz
+```
+
+The public UI is `https://map-ihv-cenic.nrp-nautilus.io`. The first route discovers registered
+raster assets through `POST /stac/search`, filters to explicit HTTP(S) GeoTIFF assets, and builds
+TiTiler `/cog/tiles/WebMercatorQuad/{z}/{x}/{y}.png` sources. The UI currently supports RGB,
+NDVI, and multispectral layer toggles; time filtering, footprint inspection, and metadata
+panels remain follow-up Phase 3 work.
+
+For local development, start PostGIS and the catalog as before, then run the new services:
+
+```bash
+cd map
+docker compose up -d postgis
+docker compose run --rm pgstac-migrate
+docker compose up -d stac-api titiler frontend
+open http://127.0.0.1:4173
+```
 
 ## Pipeline Overview
 
@@ -163,16 +194,19 @@ Current limitations:
   stable assignment/review report shapes to `spatial_assignment_payload.py`. Full default media
   extraction and multi-block split/approval logic still need to be added before broad
   automated sorting/tagging.
-- Review is currently represented as structured JSON queue records and candidate statuses;
-  there is not yet a full human review workflow.
+- Review is represented as structured JSON queue records, editable review-table decisions, and
+  guarded approval/rollback action manifests. A richer user-facing review UI is still pending.
 
 ## Ingestion Scaffold
 
 The first ingestion slice lives in [ingestion/](ingestion/). It provides:
 
 - Dataset metadata validation against the fields in [SCHEMA.md](SCHEMA.md).
-- IHV S3 prefix helpers for `IHV/SORTED/BLOCK/DATE/SOURCE/set/`,
-  `IHV/SORTED/BLOCK/DATE/SOURCE/<processed>/`, and `IHV/UNSORTED/set/`.
+- IHV S3 prefix helpers for canonical `IHV/SORTED/BLOCK/DATE/SOURCE/set/`,
+  `IHV/SORTED/BLOCK/DATE/SOURCE/<processed>/`, and `IHV/UNSORTED/set/` layouts. Operational
+  intake and sorted scans continue to use `IHV_UPLOAD/_unsorted/` and
+  `IHV_UPLOAD/_sorted_data/BLOCKS/`; published COGs currently use the explicit
+  `IHV/PUBLISHED/COG/` delivery prefix.
 - Local JSON catalog, asset, product, event-log, and review-queue writes for development.
 - Local catalog audit history under `logs/catalog_audit.jsonl` and
   `catalog/history/<record_type>/<record_id>.jsonl`, including previous and new state for each
@@ -236,6 +270,15 @@ and pgSTAC. The representative sensor time-series fixture `sensor-timeseries-b-n
 was also registered against the live `ihv` InfluxDB bucket and verified through the STAC API
 with point geometry.
 
+The Phase 1 foundation was rechecked against the live cluster on July 13, 2026: PostGIS contains
+44 boundaries and 40 sensor points; pgSTAC contains 7 collections and 5 items; and the catalog
+audit table contains 226 rows. The capture-path and footprint side tables are present and their
+writers are tested, but currently contain 0 rows because the registered fixtures do not yet
+carry those geometry payloads. The live sensor rows contain `dev_eui`, but 0 rows currently carry
+`record.influx_device_id`; the cluster volume has the GIS sheet but not the Influx inventory
+export used by the current join. Keep the live identity/readings work in Phase 4 open until that
+source is loaded and verified.
+
 Load the checked-in vineyard block boundaries into PostGIS after the live catalog is reachable:
 
 ```bash
@@ -261,6 +304,10 @@ upserts sensor point records into `gis.map_catalog_sensors` with matching audit 
 Influx device export contains a matching `device_name` tag, the loader records
 `influx_device_id`, `influx_bucket`, `influx_tags`, `influx_tag_source`, and source references
 on the sensor JSON payload.
+
+For a cluster reload, provide both files explicitly. The mounted GIS sheet is normally
+`/var/lib/map-ingestion/gis/IHV-Sensors.csv`; the Influx inventory export must be mounted or
+copied separately before the identity fields can be populated.
 
 The sorted-media S3 scanner runs after the sorter/organizer has placed files into
 `_sorted_data/BLOCKS`. It inventories the canonical sorted output prefix and groups objects by
