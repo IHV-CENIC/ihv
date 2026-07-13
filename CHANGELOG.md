@@ -2,6 +2,12 @@
 
 ## 2026-07-13
 
+- Audited the completed map Phase 2 ingestion checklist against the deployed Dagster definitions,
+  live scheduled reports, catalog paths, and focused tests. Kept the CLI-equivalent and
+  report-first orchestration claims, while reopening full extractor execution, canonical S3
+  copy/tagging, derivative processing, processed-output upload, and an event-driven watcher as
+  runtime work that is not yet deployed.
+
 - Re-audited the completed map Phase 1 foundation against the live cluster: 44 boundaries, 40
   sensor points, 7 pgSTAC collections, and 5 catalog items are aligned. Reopened the live
   Influx identity item because the cluster sensor rows currently have 0 `influx_device_id`

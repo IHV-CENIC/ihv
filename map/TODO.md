@@ -53,6 +53,11 @@
 
 - [ ] Review the schemas against current captured data and adjust for known edge cases.
   - [ ] add 'iphone' source - videos, stills, timelapse
+- [ ] The Influx join is not complete in the live catalog. With the checked-in inventory
+      export, the local loader matches 36 of 40 rows to 20 unique `device_name` values; the
+      live PostGIS rows currently contain 0 `record.influx_device_id` values because the
+      cluster volume has the GIS sheet but not the inventory export. Phase 4 still owns the
+      live inventory/readings join.
 
 ## Phase 1: MVP Foundation
 
@@ -100,38 +105,50 @@
 
 **Rough estimate:** ~2-4 weeks.
 
-- [x] Design the ingestion CLI/API command structure.
+- [x] Audit completed Phase 2 ingestion tooling against current code, live jobs, storage paths,
+  catalog state, and downstream phases; revise stale completion claims and documentation.
+- [x] Design the ingestion CLI-equivalent command structure.
 - [x] Implement `POST /datasets/register` or equivalent CLI behavior.
 - [x] Implement `POST /datasets/{id}/assets` or equivalent CLI behavior.
 - [x] Implement `POST /datasets/{id}/process` or equivalent CLI behavior.
 - [x] Implement `POST /datasets/{id}/publish` or equivalent CLI behavior.
-- [x] Map the ingestion CLI/API units to Dagster assets or jobs.
-- [x] Validate required metadata before upload or registration.
-- [x] Implement production Dagster assets or jobs for upload detection, metadata extraction,
-      spatial classification, S3 organization, derivative generation, STAC registration, and
-      publishing.
-- [x] Add an ingest-watcher path for detecting new unsorted S3 uploads.
-- [x] Add a metadata-extractor path that records ExifTool, ffmpeg, GDAL, and Rasterio outputs.
+- [x] Map the ingestion CLI units to Dagster assets or jobs.
+- [x] Validate required metadata before registration and before guarded copy/tagging.
+- [x] Implement report-first production Dagster assets or jobs for unsorted-upload detection,
+      metadata extraction/planning, spatial classification, canonical destination planning,
+      derivative planning, STAC registration, and publish decisions.
+- [ ] Execute the approved production side effects: full extractor runs, canonical S3
+      copy/tagging, derivative processors, and processed-output uploads.
+- [x] Add scheduled unsorted-intake/review jobs that detect new unsorted S3 uploads.
+- [ ] Add an event-driven S3 notification watcher if intake must run on arrival instead of on
+      the current nightly schedule or a manual run.
+- [x] Add a metadata-extractor path that records extractor requirements and optional bounded
+      ExifTool, ffmpeg/ffprobe, GDAL, and Rasterio outputs.
 - [x] Add a spatial-classifier path that assigns blocks, routes, and assignment confidence from
       GIS boundaries and capture geometry.
-- [x] Add an asset-organizer path that writes the canonical `IHV/SORTED/...` S3 layout.
-- [x] Add a derivative-generator path for COGs, thumbnails, frame samples, proxy videos,
+- [x] Add a report-first asset-organizer path that proposes the canonical `IHV/SORTED/...`
+      S3 layout.
+- [x] Add a derivative-generator path that plans COGs, thumbnails, frame samples, proxy videos,
       panoramas, and ODM outputs.
-- [x] Add a stac-registrar path that creates or updates pgSTAC records.
-- [x] Add a publish-service path that makes datasets visible or keeps them catalog-only while
-      frontend features catch up.
-- [x] Locate or upload raw and processed files in the agreed S3 prefix layout.
-- [x] Sort and categorize files by source, capture date, block or route, and modality.
-- [x] Extract image/video metadata with ExifTool and ffmpeg.
-- [x] Extract or transform raster metadata with GDAL and Rasterio.
+- [x] Add a stac-registrar path that creates or updates local or live pgSTAC records for
+      registered report sets.
+- [x] Add a publish-service path that publishes catalog state or records catalog-only decisions
+      while frontend features catch up.
+- [x] Locate raw files and planned sorted/processed destinations in the agreed S3 prefix layout.
+- [x] Sort and categorize files in reports by source, capture date, block or route, and modality.
+- [x] Record image/video extractor requirements and optional bounded ExifTool/ffmpeg output.
+- [x] Record raster extractor requirements and optional bounded GDAL/Rasterio output.
 - [x] Categorize Insta360 `.insv` and exported video files as I360 row-video captures.
 - [x] Categorize drone still-image folders as RGB or multispectral capture sets.
 - [x] Categorize drone video files as drone video capture sets.
-- [x] Link M3M-style multispectral sets to derived vegetation-index products when present.
+- [x] Classify M3M-style multispectral sets and plan links to derived vegetation-index products
+      when present.
 - [x] Link I360 captures to `metadata/I360_EMBEDDED.csv` records when possible.
-- [x] Link sensor references to `metadata/influxdb device query.csv` and InfluxDB tags.
+- [x] Support optional sensor-reference links to `metadata/influxdb device query.csv` and
+      InfluxDB tags; live inventory population remains a later sensor-integration task.
 - [x] Create STAC items for registered datasets.
-- [x] Write dataset footprints, routes, and capture geometry to PostGIS.
+- [x] Write dataset footprints, routes, and capture geometry to PostGIS when capture geometry
+      is present.
 - [x] Add a dry-run mode for previewing how files will be categorized.
 - [x] Add logging that records source path, destination path, dataset ID, and publish status.
 - [x] Add duplicate detection for repeated uploads or reprocessed captures.
@@ -139,7 +156,35 @@
       assignment, or unknown source type.
 - [x] Create small fixture datasets for I360, drone RGB, drone video, drone multispectral, and
       sensor references.
-- [x] Verify newly captured data can be discovered before the frontend is complete.
+- [x] Verify current uploads and sorted media can be discovered through report scans and catalog
+      registration before the frontend is complete.
+
+### Phase 2 audit (2026-07-13)
+
+- The CLI equivalents for register, attach-assets, process, publish, scan, intake, classify,
+  organize, derivative planning, STAC registration, and publish reporting are implemented and
+  covered by the focused ingestion tests. No HTTP `/datasets/*` service is deployed; the
+  completed checklist items are intentionally the CLI-equivalent path.
+- The live Dagster definitions load `7` jobs, `17` assets, and `2` schedules. The scheduled
+  sorted-media report and unsorted review-table runs both completed successfully on July 13.
+  The current unsorted report contains `215` review rows across `200` source sets; the sorted
+  report covers `78,848` objects across `130` sets, with `125` ready and `5` needing review.
+- The deployed schedules are inventory/report refreshes, not event-driven S3 notifications. The
+  report-first production job and approval actions are aligned with the current operator model:
+  intake, classification, canonical destinations, derivative jobs, storage locations, STAC
+  registration, and publish decisions are recorded as reports or catalog state.
+- The previously completed claims for automatic S3 organization, full extractor execution,
+  derivative generation, and processed-output upload were too strong and are now reopened as
+  runtime work. `asset_organizer` rewrites proposed destinations, `derivative_generator` emits
+  planned jobs, and guarded copy/tagging remains an explicit operator action.
+- The live sorted report currently records `0` extractor outputs because the scheduled path
+  records requirements and does not run the full external toolchain across every object. The
+  existing extractor subprocess path is bounded and local-root/opt-in, which remains useful for
+  fixtures and deliberately mounted samples.
+- STAC registration and publish decisions are implemented for selected local/live catalog sets;
+  this does not claim that all raw media has been migrated to `IHV/SORTED/...` or that every
+  planned COG, panorama, proxy, or ODM product exists. Those side effects remain downstream
+  work for the raster, 360, and 3D phases.
 
 ## Phase 3: Raster Imagery Pipeline
 

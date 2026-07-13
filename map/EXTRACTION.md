@@ -23,6 +23,11 @@ not execute the full media extractor stack across every raw media asset by defau
 processed outputs by itself. In Dagster, the production job exposes each report step as a
 numbered stage asset so operators can see the sequence before and after a run.
 
+As of 2026-07-13, the live definitions expose 7 jobs, 17 assets, and 2 nightly schedules. The
+latest scheduled sorted-media report contains 78,848 objects across 130 sets, but records 0
+extractor outputs because the scheduled path is requirement/report-first rather than a full
+external-tool execution over every object.
+
 ## What runs today
 
 - `map.ingestion.unsorted_intake.build_unsorted_media_intake_report` scans

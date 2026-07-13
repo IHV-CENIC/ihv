@@ -146,13 +146,14 @@ For an M3M drone capture with RGB, multispectral, video, and sidecars across mul
 the intended end-to-end flow is:
 
 1. Raw files land in S3 under `s3://ihv-cenic/IHV_UPLOAD/_unsorted/`.
-2. Dagster detects or is triggered for the new prefix.
+2. Dagster scans the prefix from its nightly schedule or from an intentional manual run; an
+   event-driven S3 notification watcher is not deployed yet.
 3. Scanner inventories all objects.
 4. Metadata extractor reads S3 object metadata plus ExifTool, ffmpeg, GDAL/Rasterio, and
    sidecars such as `.SRT`, `.MRK`, `.NAV`, and `.OBS`.
-5. Sorter/organizer uses the extracted metadata to place files under the canonical sorted
-   prefix, currently `s3://ihv-cenic/IHV/SORTED/<block>/<date>/<source>/<set>/`, and removes
-   the unsorted tag.
+5. The sorter/organizer proposes the canonical sorted prefix, currently
+   `s3://ihv-cenic/IHV/SORTED/<block>/<date>/<source>/<set>/`. After explicit review approval,
+   the guarded action path can copy/tag the objects and retain the unsorted source.
 6. Set assembler groups sorted files into logical datasets such as `drone_rgb_image`,
    `drone_rgb_video`, `drone_multispectral`, derived rasters, thumbnails, and proxies.
 7. Spatial classifier derives footprints and capture paths, intersects GIS block boundaries,
@@ -957,7 +958,9 @@ kubectl -n ihv-cenic cp "GIS/IHV-2026-06-24.kmz" \
 
 The daemon evaluates the schedules defined in `map.ingestion.dagster_defs`: the full sorted
 metadata report refreshes nightly at `03:00 UTC`, and the full unsorted intake report refreshes
-nightly at `04:00 UTC`. Dagster uses `dagster_k8s.launcher.K8sRunLauncher`, so scheduled and
+nightly at `04:00 UTC`. These are inventory/report refreshes rather than event-driven S3
+notifications, and they do not perform automatic S3 copy/tagging or derivative processing.
+Dagster uses `dagster_k8s.launcher.K8sRunLauncher`, so scheduled and
 UI-launched runs execute as separate Kubernetes Jobs labeled `app=map-dagster-run`. Keep the
 daemon at one replica; horizontal run isolation comes from the per-run Jobs, not daemon
 replicas. Run-launcher Jobs set `backoff_limit=2` and `active_deadline_seconds=43200` so

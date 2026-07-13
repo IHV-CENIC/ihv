@@ -10,6 +10,10 @@ objects and write JSON, CSV, and Markdown artifacts. They do not copy, tag, move
 objects. `operator_review_actions_job` is the separate guarded write path, and it requires an
 explicit operator decision before copy/tagging.
 
+The deployed schedules are nightly inventory/report refreshes: sorted-media metadata runs at
+`03:00 UTC` and the unsorted review table runs at `04:00 UTC`. No event-driven S3 notification
+watcher is currently deployed.
+
 ## Entry points
 
 There are four related Dagster surfaces:
