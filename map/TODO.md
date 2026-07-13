@@ -2,7 +2,7 @@
 
 ## Priority Task
 
-- [ ] postgis: i see a few tables (gis, pgstac, public, tiger, topology) and only gis seems to
+- [x] postgis: i see a few tables (gis, pgstac, public, tiger, topology) and only gis seems to
       have relevant project entries but it seems out of date; let's clean up any relics from
       testing and make sure the db's contents are clean and based on the latest ihv-qgis.qgz
 
@@ -25,7 +25,8 @@
 
 ## Phase 0: Define Data Contracts
 
-- [x] Review the schemas against current captured data and adjust for known edge cases.
+- [ ] Review the schemas against current captured data and adjust for known edge cases.
+  - [ ] add 'iphone' source - videos, stills, timelapse
 
 ## Phase 1: MVP Foundation
 
@@ -96,6 +97,10 @@
 **Rough estimate:** ~1-4 weeks.
 
 - [ ] Ingest drone RGB imagery as Cloud Optimized GeoTIFFs.
+- [x] Publish the June 1 NDVI RGB proof raster as an HTTPS COG and register its loadable STAC
+      item under `ihv-derived-rasters`.
+- [x] Add an explicit `public_asset_uri`/media-type contract so STAC clients receive supported
+      HTTP(S) assets without rewriting internal storage references.
 - [ ] Ingest drone multispectral imagery as Cloud Optimized GeoTIFFs or source rasters.
 - [ ] Create derived NDVI or other vegetation-index rasters from multispectral captures.
 - [ ] Use OpenDroneMap for orthomosaic, DEM, point-cloud, or vegetation-index products when

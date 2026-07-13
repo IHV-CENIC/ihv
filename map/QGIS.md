@@ -67,6 +67,31 @@ Use the `gis` schema for map-facing spatial tables. The `pgstac` schema is the
 catalog implementation and should normally be accessed through the STAC API
 rather than edited directly in QGIS.
 
+## Canonical database contents
+
+The checked-in `GIS/qgis/ihv-qgis.qgz` project is a local presentation project:
+its vector layers read the June 24 GeoPackage and related GeoPackages, and its
+temporary edit layers are QGIS memory layers. It does not contain PostgreSQL
+layer sources. The database therefore remains the map application's catalog
+and spatial-identity store rather than a mirror of every layer in the QGIS
+project.
+
+The application-owned PostGIS tables are the `gis.map_catalog_*` tables,
+including `map_catalog_boundaries` and `map_catalog_sensors`. The `pgstac`
+schema is managed by pgSTAC, `public` contains Dagster run metadata, and
+`tiger`/`topology` are PostGIS extension schemas; these schemas are expected and
+must not be removed as QGIS cleanup.
+
+The obsolete `gis.ihv_2026_03_25_features` import from the older
+`GIS/IHV 2026-03-25.kmz` was removed from the live database on July 12, 2026.
+Do not recreate it. To refresh the canonical spatial rows, use the current
+source documented in [ASSET_SOURCES.md](ASSET_SOURCES.md):
+
+```bash
+python -m map.ingestion.cli --store-kind live load-boundaries \
+  --source "GIS/IHV-2026-06-24.kmz"
+```
+
 ## Configure the STAC connection
 
 QGIS's native STAC browser is separate from its PostgreSQL connection:
@@ -82,12 +107,18 @@ QGIS's native STAC browser is separate from its PostgreSQL connection:
    collections for derived 3D assets, derived rasters, drone multispectral
    imagery, drone RGB imagery/video, I360 row video, and sensor time series.
 
-The STAC endpoint is reachable even when QGIS lists no loadable layers. The
-current catalog's assets use `s3://...` and `influxdb://...` hrefs. QGIS's
-native STAC browser can query that catalog, but it cannot open those asset
-locations as local raster/vector layers without a direct HTTP/HTTPS asset URL
-that QGIS supports, such as a published Cloud-Optimized GeoTIFF. This is an
-asset-publication limitation, not a failure of the STAC tunnel.
+The catalog now includes a concrete loadable proof item in `ihv-derived-rasters`:
+`derived-ndvi-20260601`. Its data asset is the public COG at
+`https://s3-west.nrp-nautilus.io/ihv-cenic/IHV/PUBLISHED/COG/GIS/IHV-2026-06-01/NDVI.rgb.cog.tif`.
+Select that item in the STAC dialog and add its `data` asset as a raster layer.
+
+The older fixture items still use `s3://...` or `influxdb://...` references and
+are intentionally not advertised as QGIS-loadable layers. New browser-loadable
+records carry an explicit `public_asset_uri` using `http://` or `https://` and,
+for rasters, the STAC media type
+`image/tiff; application=geotiff; profile=cloud-optimized`. The
+`storage/scripts/publish_cog.sh` helper writes COGs under the published prefix;
+the bucket's public-read policy must already cover that prefix.
 
 ## Troubleshooting
 

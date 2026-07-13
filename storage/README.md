@@ -147,6 +147,24 @@ without reverse-engineering the mount flags.
 ./storage/scripts/set_public_read_policy.sh <bucket-name>
 ```
 
+### Publish a COG for HTTP clients
+
+Convert a georeferenced raster to a Cloud-Optimized GeoTIFF and upload it under the scoped
+`IHV/PUBLISHED/COG/` prefix. The source may be a local raster or a public HTTP(S) raster:
+
+```bash
+export S3_BUCKET=ihv-cenic
+export S3_ENDPOINT_URL=https://s3-west.nrp-nautilus.io
+export AWS_ACCESS_KEY_ID='...'
+export AWS_SECRET_ACCESS_KEY='...'
+./storage/scripts/publish_cog.sh \
+  https://s3-west.nrp-nautilus.io/ihv-cenic/IHV_UPLOAD/GIS/input.tif \
+  IHV/PUBLISHED/COG/GIS/input.cog.tif
+```
+
+The script prints the resulting public URL. Register that URL as the dataset's `public_asset_uri`
+and set the STAC media type to `image/tiff; application=geotiff; profile=cloud-optimized`.
+
 ### Field data backup (local volume to S3)
 
 ```bash

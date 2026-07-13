@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from typing import Any, Iterable, Mapping
+from urllib.parse import urlsplit
 
 from map.ingestion.bbox_helpers import normalize_bbox
 from map.ingestion.contracts import DatasetRecord
@@ -68,7 +69,9 @@ def dataset_to_stac_item(
         "assignment_confidence",
         "device_id",
         "i360_embedded_metadata",
+        "media_type",
         "processed_date",
+        "public_asset_uri",
         "route_id",
         "storage_uri",
         "vegetation_index_products",
@@ -146,26 +149,55 @@ def _stac_assets(
     """Build the STAC asset map for a dataset item."""
     assets = {
         "data": {
-            "href": str(record.data["storage_uri"]),
+            "href": _asset_href(
+                record.data["storage_uri"], record.data.get("public_asset_uri")
+            ),
             "roles": ["data"],
-            "title": "Dataset storage URI",
+            "title": _asset_title(record.data.get("public_asset_uri")),
         }
     }
+    _set_media_type(assets["data"], record.data.get("media_type"))
     for attached_asset in attached_assets:
         asset_id = str(attached_asset["asset_id"])
         assets[asset_id] = {
-            "href": str(attached_asset["asset_uri"]),
+            "href": _asset_href(
+                attached_asset["asset_uri"], attached_asset.get("public_asset_uri")
+            ),
             "roles": [str(attached_asset.get("role", "data"))],
             "title": asset_id,
         }
+        _set_media_type(assets[asset_id], attached_asset.get("media_type"))
     for product in products:
         product_name = str(product["product_name"])
         assets[product_name] = {
-            "href": str(product["asset_uri"]),
+            "href": _asset_href(product["asset_uri"], product.get("public_asset_uri")),
             "roles": ["derived"],
             "title": product_name,
         }
+        _set_media_type(assets[product_name], product.get("media_type"))
     return assets
+
+
+def _asset_href(storage_uri: Any, public_asset_uri: Any) -> str:
+    """Prefer an explicitly published HTTP(S) URL over an internal storage URI."""
+    fallback = str(storage_uri)
+    if not public_asset_uri:
+        return fallback
+    published = str(public_asset_uri)
+    if urlsplit(published).scheme.lower() not in {"http", "https"}:
+        raise ValueError("public_asset_uri must use http:// or https://")
+    return published
+
+
+def _asset_title(public_asset_uri: Any) -> str:
+    """Describe whether the primary STAC asset has a browser-loadable URL."""
+    return "Published HTTP asset" if public_asset_uri else "Dataset storage URI"
+
+
+def _set_media_type(asset: dict[str, Any], media_type: Any) -> None:
+    """Add an explicit STAC media type when the catalog record provides one."""
+    if media_type:
+        asset["type"] = str(media_type)
 
 
 def _bbox_geometry(bbox: tuple[float, float, float, float] | None) -> dict[str, Any] | None:

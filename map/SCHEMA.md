@@ -80,6 +80,14 @@ Recommended fields:
 - `resolution`: Spatial, temporal, or media resolution when available.
 - `tags`: Lightweight labels for search and filtering.
 - `review_notes`: Notes for ambiguous, incomplete, or manually corrected records.
+- `public_asset_uri`: Explicit browser-loadable `http://` or `https://` URL for the primary STAC
+  asset when the internal `storage_uri` is an S3, database, or service reference.
+- `media_type`: Optional STAC asset media type, such as
+  `image/tiff; application=geotiff; profile=cloud-optimized` for a COG.
+
+STAC serialization prefers `public_asset_uri` only when it uses HTTP(S); it never guesses a
+public URL from an internal `s3://` or `influxdb://` reference. This keeps catalog-only records
+honest while allowing QGIS and other clients to open published assets directly.
 
 ## Catalog Audit History
 

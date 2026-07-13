@@ -7,6 +7,8 @@ from importlib import import_module
 from pathlib import Path
 from typing import Any
 
+import pytest
+
 from map.ingestion.boundaries import boundary_records_from_source
 from map.ingestion.cli_parser import build_parser
 from map.ingestion.contracts import validate_dataset_record
@@ -336,6 +338,50 @@ def test_live_catalog_save_stac_item_uses_pgstac_upsert_and_audit() -> None:
     assert "select pgstac.get_item" in queries
     assert "select pgstac.upsert_item" in queries
     assert _has_audit_action(connection, "stac_item_saved")
+
+
+def test_stac_item_prefers_explicit_published_http_asset_urls() -> None:
+    """Published HTTP(S) links replace internal storage URIs in STAC assets."""
+
+    payload = load_metadata(FIXTURES / "i360_h4_20260107.json")
+    payload["public_asset_uri"] = "https://assets.example.test/i360.cog.tif"
+    payload["media_type"] = "image/tiff; application=geotiff; profile=cloud-optimized"
+    record = validate_dataset_record(payload)
+    item = dataset_to_stac_item(
+        record,
+        attached_assets=[
+            {
+                "asset_id": "thumbnail",
+                "asset_uri": "s3://ihv-cenic/thumb.jpg",
+                "public_asset_uri": "https://assets.example.test/thumb.jpg",
+                "role": "thumbnail",
+            }
+        ],
+        products=[
+            {
+                "product_name": "cog",
+                "asset_uri": "s3://ihv-cenic/cog.tif",
+                "public_asset_uri": "http://assets.example.test/cog.tif",
+            }
+        ],
+    )
+
+    assert item["assets"]["data"]["href"] == "https://assets.example.test/i360.cog.tif"
+    assert item["assets"]["data"]["title"] == "Published HTTP asset"
+    assert item["assets"]["data"]["type"] == payload["media_type"]
+    assert item["assets"]["thumbnail"]["href"] == "https://assets.example.test/thumb.jpg"
+    assert item["assets"]["cog"]["href"] == "http://assets.example.test/cog.tif"
+
+
+def test_stac_item_rejects_non_http_published_asset_urls() -> None:
+    """The publication field cannot silently reintroduce unsupported URI schemes."""
+
+    payload = load_metadata(FIXTURES / "i360_h4_20260107.json")
+    payload["public_asset_uri"] = "s3://ihv-cenic/not-published.tif"
+    record = validate_dataset_record(payload)
+
+    with pytest.raises(ValueError, match="public_asset_uri"):
+        dataset_to_stac_item(record)
 
 
 def test_live_catalog_load_and_list_datasets_validate_records() -> None:

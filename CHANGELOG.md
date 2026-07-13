@@ -2,6 +2,10 @@
 
 ## 2026-07-13
 
+- Published the June 1 NDVI RGB raster as an HTTPS Cloud-Optimized GeoTIFF under
+  `IHV/PUBLISHED/COG/`, registered `derived-ndvi-20260601` in the live PostGIS/pgSTAC catalog,
+  and added the explicit HTTP(S) STAC asset URL contract used by QGIS.
+
 - Documented the local QGIS workflow for the shared PostGIS/pgSTAC database and stac-fastapi
   endpoint, including configurable tunnel ports, encrypted QGIS credentials, and the current
   non-HTTP STAC asset limitation.
@@ -33,6 +37,10 @@
 
 - Kept `map.ingestion.unsorted_intake_sets` focused on its three set-planning operations by
   privatizing imported grouping, metadata, GPS, spatial, and sorting helpers.
+
+- Removed the obsolete `gis.ihv_2026_03_25_features` PostGIS import from the live database and
+  documented the canonical `gis.map_catalog_*` ownership boundary against the current QGIS
+  project and June 24 GIS source.
 
 ## 2026-07-11
 
