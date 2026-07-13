@@ -2,6 +2,11 @@
 
 ## 2026-07-13
 
+- Kept ordinary backup-Mac reconciliation fail-closed on the normal sorting-copy report while
+  leaving sorted-prefix correction alignment opportunistic unless
+  `PREUPLOAD_RECONCILE_SORTED_ALIGNMENT_REQUIRED=1` is explicitly set; the latter report only
+  exists after an approved direct S3 correction.
+
 - Corrected reconcile audit classification so processed sources absent from the local unsorted or
   quarantine trees are reported as `already_reconciled` when their canonical local destination
   already exists, instead of inflating the `missing` count.

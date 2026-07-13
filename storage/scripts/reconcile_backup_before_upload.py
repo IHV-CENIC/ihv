@@ -92,7 +92,17 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         "--required",
         action="store_true",
         default=env.get("PREUPLOAD_RECONCILE_REQUIRED", "0") == "1",
-        help="Fail when expected report artifacts cannot be fetched.",
+        help="Fail when the sorting-copy report cannot be fetched.",
+    )
+    parser.add_argument(
+        "--require-sorted-alignment",
+        action="store_true",
+        default=env.get(
+            "PREUPLOAD_RECONCILE_SORTED_ALIGNMENT_REQUIRED",
+            "0",
+        )
+        == "1",
+        help="Require the sorted-prefix alignment report independently of the copy report.",
     )
     parser.add_argument(
         "--skip-sorted-alignment",
@@ -105,7 +115,10 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         default=dry_run_default == "1",
         help="Print and audit planned rclone moves without changing local files.",
     )
-    return parser.parse_args(argv if argv is not None else sys.argv[1:])
+    args = parser.parse_args(argv if argv is not None else sys.argv[1:])
+    if args.skip_sorted_alignment and args.require_sorted_alignment:
+        parser.error("--skip-sorted-alignment cannot be combined with required alignment")
+    return args
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -132,20 +145,24 @@ def main(argv: Sequence[str] | None = None) -> int:
     quarantine_base = Path(args.quarantine_root).expanduser()
     quarantine_root = quarantine_base / stamp
 
-    copy_report = fetch_report(
-        args.copy_report_uri,
-        report_dir / "sorting-copy-report.json",
-        required=args.required,
-        rclone_bin=args.rclone_bin,
-    )
-    mismatch_report = None
-    if not args.skip_sorted_alignment:
-        mismatch_report = fetch_report(
-            args.sorted_mismatch_report_uri,
-            report_dir / "sorted-media-mismatch-apply-report.json",
-            required=False,
+    try:
+        copy_report = fetch_report(
+            args.copy_report_uri,
+            report_dir / "sorting-copy-report.json",
+            required=args.required,
             rclone_bin=args.rclone_bin,
         )
+        mismatch_report = None
+        if not args.skip_sorted_alignment:
+            mismatch_report = fetch_report(
+                args.sorted_mismatch_report_uri,
+                report_dir / "sorted-media-mismatch-apply-report.json",
+                required=args.require_sorted_alignment,
+                rclone_bin=args.rclone_bin,
+            )
+    except RuntimeError as exc:
+        print(f"ERROR: pre-upload reconcile report unavailable: {exc}", file=sys.stderr)
+        return 3
 
     results: list[MoveResult] = []
     if copy_report is not None:

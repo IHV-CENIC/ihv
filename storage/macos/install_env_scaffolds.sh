@@ -61,7 +61,7 @@ EXPECTED_VOLUME_NAME=ihv-cenic-nvme  # volume name guard; device check is option
 # Pre-upload reconcile options:
 # PREUPLOAD_RECONCILE=1
 # PREUPLOAD_RECONCILE_DRY_RUN=0
-# PREUPLOAD_RECONCILE_REQUIRED=0
+# PREUPLOAD_RECONCILE_REQUIRED=1  # require the sorting-copy report
 # PREUPLOAD_RECONCILE_QUARANTINE_ROOT=/Volumes/ihv-cenic-nvme/IHV-UPLOAD-QUARANTINE
 # SORTING_COPY_REPORT_URI=          # default: latest stable Dagster sorting-copy-report.json
 # SORTED_MISMATCH_REPORT_URI=       # default: latest stable sorted-mismatch apply report

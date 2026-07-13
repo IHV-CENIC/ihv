@@ -21,6 +21,8 @@
 #   S3_PREFIX                — optional destination prefix inside the bucket
 #                              (default: IHV_UPLOAD)
 #   PREUPLOAD_RECONCILE      — set to 0 to skip the local quarantine/alignment pass
+#   PREUPLOAD_RECONCILE_REQUIRED — set to 0 only to allow upload when the sorting-copy report
+#                                  is unavailable (default: 1 for this nightly wrapper)
 #   DELETE_REMOVED           — cleared by this wrapper; nightly uploads do not delete S3 objects
 
 set -euo pipefail
@@ -61,7 +63,8 @@ if [[ "${PREUPLOAD_RECONCILE:-1}" != "0" ]]; then
         echo "reconcile_backup_before_upload.py not found or not executable: ${reconcile_script}" >&2
         exit 1
     fi
-    "${reconcile_script}"
+    PREUPLOAD_RECONCILE_REQUIRED="${PREUPLOAD_RECONCILE_REQUIRED:-1}" \
+        "${reconcile_script}"
 fi
 if [[ "${DELETE_REMOVED:-0}" == "1" ]]; then
     echo "DELETE_REMOVED=1 ignored for nightly upload after pre-upload reconcile." >&2

@@ -30,6 +30,12 @@
 
 ## Pending Tasks
 
+- [/] Perform one-time current-state S3/local parity cleanup, then keep ordinary nightly
+      reconciliation report-driven.
+
+- [x] Keep nightly reconciliation fail-closed on the normal sorting-copy report while treating
+      sorted-prefix correction reports as an optional, explicitly required path.
+
 - [x] Implement and test nightly backup-machine reconciliation that moves verified processed
       files to canonical local paths and bounds quarantine growth.
 

@@ -190,8 +190,12 @@ destination conflicts. If a sorted mismatch correction report is
 available at `SORTED_MISMATCH_REPORT_URI` or the default stable report path, the same pre-upload
 step also applies the existing sorted-folder prefix alignment locally with `rclone moveto`;
 sources whose canonical destination already exists are quarantined instead of overwritten. The
-nightly wrapper clears `DELETE_REMOVED` before upload, so S3 deletions are not driven by the
-backup Mac mirror. The `operator_sorted_mismatch_corrections_job` publishes its completed
+sorted mismatch report is optional during ordinary nightly uploads because it is only produced
+when an approved direct S3 sorted-prefix correction has been applied. Set
+`PREUPLOAD_RECONCILE_SORTED_ALIGNMENT_REQUIRED=1` when that correction path must be present; the
+nightly wrapper's `PREUPLOAD_RECONCILE_REQUIRED=1` requirement covers the normal sorting-copy
+report. Set it to `0` only for an intentional maintenance bypass.
+The `operator_sorted_mismatch_corrections_job` publishes its completed
 `sorted-media-mismatch-apply-report.json` to that default stable report path after the correction
 job finishes, allowing this direct S3 fetch without an S3 or CephFS FUSE mount.
 
@@ -204,6 +208,7 @@ PREUPLOAD_RECONCILE_REQUIRED=1            # fail if sorting-copy-report.json is 
 PREUPLOAD_RECONCILE_QUARANTINE_ROOT=...   # change historical/conflict quarantine location
 SORTING_COPY_REPORT_URI=...               # override the copy/move report source
 SORTED_MISMATCH_REPORT_URI=...            # override the sorted-prefix correction report source
+PREUPLOAD_RECONCILE_SORTED_ALIGNMENT_REQUIRED=1  # also require sorted alignment report
 ```
 
 ### Align local sorted folders before upload
