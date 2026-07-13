@@ -181,9 +181,12 @@ local sync metadata files matching `.sync_*.db*` and macOS AppleDouble sidecars 
 The installed nightly LaunchAgent runs `reconcile_backup_before_upload.py` before invoking
 `upload_ihv_data.sh`. That pre-upload step uses rclone's direct `:s3:` backend, not a MacFUSE
 mount, to fetch the latest `sorting-copy-report.json` from the Dagster report prefix. Any local
-`_unsorted` file whose S3 source key was already moved or copied by review actions is moved out
-of `IHV-UPLOAD` and into a timestamped sibling quarantine under
-`/Volumes/ihv-cenic-nvme/IHV-UPLOAD-QUARANTINE/`. If a sorted mismatch correction report is
+`_unsorted` file whose S3 source key was already moved or copied by review actions is moved to the
+reported local `_sorted_data/BLOCKS/...` destination. Historical copies already in
+`/Volumes/ihv-cenic-nvme/IHV-UPLOAD-QUARANTINE/` are drained into canonical storage during the
+same pass, and byte-identical duplicates are removed only after comparison with that canonical
+destination. A timestamped quarantine sibling is used only for unsafe report rows or differing
+destination conflicts. If a sorted mismatch correction report is
 available at `SORTED_MISMATCH_REPORT_URI` or the default stable report path, the same pre-upload
 step also applies the existing sorted-folder prefix alignment locally with `rclone moveto`;
 sources whose canonical destination already exists are quarantined instead of overwritten. The
@@ -198,7 +201,7 @@ Useful reconcile overrides:
 PREUPLOAD_RECONCILE=0                     # skip pre-upload reconcile
 PREUPLOAD_RECONCILE_DRY_RUN=1             # audit without moving local files
 PREUPLOAD_RECONCILE_REQUIRED=1            # fail if sorting-copy-report.json is unavailable
-PREUPLOAD_RECONCILE_QUARANTINE_ROOT=...   # change quarantine location
+PREUPLOAD_RECONCILE_QUARANTINE_ROOT=...   # change historical/conflict quarantine location
 SORTING_COPY_REPORT_URI=...               # override the copy/move report source
 SORTED_MISMATCH_REPORT_URI=...            # override the sorted-prefix correction report source
 ```

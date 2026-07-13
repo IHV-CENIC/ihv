@@ -30,6 +30,9 @@
 
 ## Pending Tasks
 
+- [x] Implement and test nightly backup-machine reconciliation that moves verified processed
+      files to canonical local paths and bounds quarantine growth.
+
 - [x] repeat security sweep including the map stack; verify public exposure, authentication, and secret handling
 
 - [x] security audit; verify that all publicly-accessible portals are configured to require

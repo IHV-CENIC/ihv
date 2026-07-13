@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
+import filecmp
 from pathlib import Path
 import os
 import subprocess
@@ -22,7 +23,8 @@ class MoveResult:
     """One local reconcile action written to the audit report.
 
     Attributes:
-        action: Audit status such as ``moved``, ``dry_run``, or ``missing``.
+        action: Audit status such as ``moved``, ``duplicate_removed``, ``dry_run``, or
+            ``missing``.
         source: Local source path.
         destination: Local destination or quarantine path.
         reason: Operator-facing explanation for the action.
@@ -69,12 +71,45 @@ def move_local_path(
 
     if not source.exists():
         return MoveResult("missing", str(source), str(destination), reason)
-    destination.parent.mkdir(parents=True, exist_ok=True)
+    if not dry_run:
+        destination.parent.mkdir(parents=True, exist_ok=True)
     command = [rclone_bin, "moveto", str(source), str(destination)]
     if dry_run:
         command.append("--dry-run")
     runner(command)
     return MoveResult("dry_run" if dry_run else "moved", str(source), str(destination), reason)
+
+
+def remove_local_duplicate(
+    source: Path,
+    destination: Path,
+    *,
+    dry_run: bool,
+    reason: str,
+) -> MoveResult:
+    """Remove a local duplicate after the canonical destination is verified identical."""
+
+    if not source.exists():
+        return MoveResult("missing", str(source), str(destination), reason)
+    if dry_run:
+        return MoveResult("dry_run_duplicate", str(source), str(destination), reason)
+    source.unlink()
+    return MoveResult("duplicate_removed", str(source), str(destination), reason)
+
+
+def same_file_contents(left: Path, right: Path) -> bool:
+    """Return whether two existing regular files have identical bytes."""
+
+    try:
+        if (
+            not left.is_file()
+            or not right.is_file()
+            or left.stat().st_size != right.stat().st_size
+        ):
+            return False
+        return filecmp.cmp(left, right, shallow=False)
+    except OSError:
+        return False
 
 
 def run_command(command: Sequence[str]) -> None:
@@ -211,11 +246,13 @@ __all__ = [
     "MoveResult",
     "is_remote_uri",
     "move_local_path",
+    "remove_local_duplicate",
     "normalize_report_uri",
     "prune_empty_directories",
     "relative_key_under_prefix",
     "rclone_env",
     "rclone_s3_uri",
     "run_command",
+    "same_file_contents",
     "unique_path",
 ]

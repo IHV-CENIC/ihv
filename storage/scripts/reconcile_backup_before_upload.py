@@ -3,8 +3,8 @@
 
 The backup Mac keeps a local ``IHV-UPLOAD`` tree that is later uploaded to S3. When Dagster
 sorts or corrects objects directly in S3, old local paths can re-upload stale duplicates. This
-CLI coordinates report fetching and quarantine-first local moves while the report actions and
-rclone mechanics live in focused sibling modules.
+CLI coordinates report fetching and canonical local moves while the report actions and rclone
+mechanics live in focused sibling modules.
 """
 
 from __future__ import annotations
@@ -25,7 +25,7 @@ if str(SCRIPT_DIR) not in sys.path:
 
 from preupload_reconcile_actions import (  # noqa: E402
     fetch_report,
-    quarantine_processed_unsorted_sources,
+    reconcile_processed_unsorted_sources,
     reconcile_sorted_prefix_moves,
 )
 from preupload_reconcile_runtime import MoveResult, rclone_s3_uri  # noqa: E402
@@ -129,7 +129,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     work_dir = Path(args.work_dir).expanduser()
     report_dir = work_dir / "reports" / stamp
     report_dir.mkdir(parents=True, exist_ok=True)
-    quarantine_root = Path(args.quarantine_root).expanduser() / stamp
+    quarantine_base = Path(args.quarantine_root).expanduser()
+    quarantine_root = quarantine_base / stamp
 
     copy_report = fetch_report(
         args.copy_report_uri,
@@ -149,10 +150,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     results: list[MoveResult] = []
     if copy_report is not None:
         results.extend(
-            quarantine_processed_unsorted_sources(
+            reconcile_processed_unsorted_sources(
                 copy_report,
                 local_root=local_root,
-                quarantine_root=quarantine_root,
+                quarantine_root=quarantine_base,
+                conflict_quarantine_root=quarantine_root,
                 s3_prefix=str(args.s3_prefix).strip("/"),
                 dry_run=args.dry_run,
                 rclone_bin=args.rclone_bin,
