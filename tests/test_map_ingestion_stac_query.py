@@ -34,3 +34,7 @@ def test_stac_search_owner_does_not_reexport_query_contract() -> None:
     assert module.__all__ == ["matches_catalog_query", "search_feature_collection"]
     assert not hasattr(module, "CatalogSearchQuery")
     assert not hasattr(module, "query_payload")
+    assert not hasattr(module, "DatasetRecord")
+    assert not hasattr(module, "STAC_VERSION")
+    assert not hasattr(module, "dataset_to_stac_item")
+    assert not hasattr(module, "infer_scale")

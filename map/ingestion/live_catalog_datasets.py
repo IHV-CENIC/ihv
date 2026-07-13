@@ -1,30 +1,34 @@
-"""Dataset write helpers for the live map catalog store."""
+"""Own dataset persistence for the live map catalog store.
+
+``save_live_dataset`` is the public writer; SQL, geometry-parameter, JSON, and review helpers
+remain owned by their focused modules and are private implementation dependencies here.
+"""
 
 from __future__ import annotations
 
 from typing import Any, Mapping
 
-from map.ingestion.contracts import DatasetRecord
+from map.ingestion.contracts import DatasetRecord as _DatasetRecord
 from map.ingestion.live_catalog_sql import (
-    previous_dataset_geometry,
-    previous_record,
-    write_audit,
+    previous_dataset_geometry as _previous_dataset_geometry,
+    previous_record as _previous_record,
+    write_audit as _write_audit,
 )
 from map.ingestion.live_catalog_sql_params import (
-    dataset_geometry_params,
-    dataset_params,
-    geojson_text,
-    json_adapter,
+    dataset_geometry_params as _dataset_geometry_params,
+    dataset_params as _dataset_params,
+    geojson_text as _geojson_text,
+    json_adapter as _json_adapter,
 )
-from map.ingestion.store_support import review_reasons
+from map.ingestion.store_support import review_reasons as _review_reasons
 
 
-def save_live_dataset(connection: Any, schema: str, record: DatasetRecord) -> str:
+def save_live_dataset(connection: Any, schema: str, record: _DatasetRecord) -> str:
     """Upsert a dataset row, spatial geometries, review row, and audit entry."""
 
     payload = record.to_dict()
     with connection, connection.cursor() as cursor:
-        previous = previous_record(
+        previous = _previous_record(
             cursor,
             schema,
             "map_catalog_datasets",
@@ -62,9 +66,9 @@ def save_live_dataset(connection: Any, schema: str, record: DatasetRecord) -> st
                 updated_at = excluded.updated_at,
                 processed_date = excluded.processed_date
             """,
-            dataset_params(record),
+            _dataset_params(record),
         )
-        write_audit(
+        _write_audit(
             cursor,
             schema,
             "dataset",
@@ -93,7 +97,7 @@ def save_live_dataset(connection: Any, schema: str, record: DatasetRecord) -> st
             record_type="dataset_footprint",
             action="dataset_footprint_saved",
         )
-        reasons = review_reasons(record)
+        reasons = _review_reasons(record)
         if reasons:
             _upsert_review(cursor, schema, record, reasons)
     return f"postgresql://{schema}.map_catalog_datasets/{record.dataset_id}"
@@ -102,7 +106,7 @@ def save_live_dataset(connection: Any, schema: str, record: DatasetRecord) -> st
 def _upsert_dataset_geometry(
     cursor: Any,
     schema: str,
-    record: DatasetRecord,
+    record: _DatasetRecord,
     payload: Mapping[str, Any],
     *,
     table: str,
@@ -112,10 +116,10 @@ def _upsert_dataset_geometry(
 ) -> None:
     """Upsert one dataset geometry side table and append its audit row."""
 
-    geometry = geojson_text(payload.get(field))
+    geometry = _geojson_text(payload.get(field))
     if geometry is None:
         return
-    previous = previous_dataset_geometry(
+    previous = _previous_dataset_geometry(
         cursor,
         schema,
         table,
@@ -148,9 +152,9 @@ def _upsert_dataset_geometry(
             geom = excluded.geom,
             updated_at = now()
         """,
-        dataset_geometry_params(geometry_record, geometry),
+        _dataset_geometry_params(geometry_record, geometry),
     )
-    write_audit(
+    _write_audit(
         cursor,
         schema,
         record_type,
@@ -164,7 +168,7 @@ def _upsert_dataset_geometry(
 def _upsert_review(
     cursor: Any,
     schema: str,
-    record: DatasetRecord,
+    record: _DatasetRecord,
     reasons: list[str],
 ) -> None:
     """Upsert one review-queue row and append its audit record."""
@@ -187,11 +191,11 @@ def _upsert_review(
         """,
         (
             record.dataset_id,
-            json_adapter(reasons),
-            json_adapter(record.to_dict()),
+            _json_adapter(reasons),
+            _json_adapter(record.to_dict()),
         ),
     )
-    write_audit(
+    _write_audit(
         cursor,
         schema,
         "review",

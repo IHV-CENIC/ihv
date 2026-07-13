@@ -1,4 +1,8 @@
-"""PostGIS and pgSTAC-backed catalog store for live map ingestion."""
+"""Expose the PostGIS and pgSTAC-backed catalog store for live map ingestion.
+
+``LiveCatalogStore`` is the public adapter; SQL, schema, dataset, and pgSTAC helpers remain
+owned by their focused modules and are private implementation dependencies here.
+"""
 
 from __future__ import annotations
 
@@ -6,18 +10,26 @@ import os
 from dataclasses import dataclass
 from typing import Any, Mapping, Sequence
 
-from map.ingestion.contracts import DatasetRecord, validate_dataset_record
-from map.ingestion.live_catalog_datasets import save_live_dataset
-from map.ingestion.live_catalog_schema import initialize_live_catalog_schema
-from map.ingestion.live_catalog_sql_params import json_adapter
-from map.ingestion.live_catalog_sql import (
-    load_related,
-    previous_record,
-    upsert_boundary,
-    upsert_sensor,
-    write_audit,
+from map.ingestion.contracts import (
+    DatasetRecord as _DatasetRecord,
+    validate_dataset_record as _validate_dataset_record,
 )
-from map.ingestion.live_catalog_stac import upsert_stac_collections, upsert_stac_item
+from map.ingestion.live_catalog_datasets import save_live_dataset as _save_live_dataset
+from map.ingestion.live_catalog_schema import (
+    initialize_live_catalog_schema as _initialize_live_catalog_schema,
+)
+from map.ingestion.live_catalog_sql_params import json_adapter as _json_adapter
+from map.ingestion.live_catalog_sql import (
+    load_related as _load_related,
+    previous_record as _previous_record,
+    upsert_boundary as _upsert_boundary,
+    upsert_sensor as _upsert_sensor,
+    write_audit as _write_audit,
+)
+from map.ingestion.live_catalog_stac import (
+    upsert_stac_collections as _upsert_stac_collections,
+    upsert_stac_item as _upsert_stac_item,
+)
 
 
 def _connect(**kwargs: Any) -> Any:
@@ -63,19 +75,19 @@ class LiveCatalogStore:
         """Create live catalog tables and indexes if they do not already exist."""
 
         with self.connection, self.connection.cursor() as cursor:
-            initialize_live_catalog_schema(cursor, self.schema)
+            _initialize_live_catalog_schema(cursor, self.schema)
 
-    def save_dataset(self, record: DatasetRecord) -> str:
+    def save_dataset(self, record: _DatasetRecord) -> str:
         """Upsert a dataset row, spatial geometries, review row, and audit entry."""
 
-        return save_live_dataset(self.connection, self.schema, record)
+        return _save_live_dataset(self.connection, self.schema, record)
 
-    def update_dataset(self, record: DatasetRecord) -> str:
+    def update_dataset(self, record: _DatasetRecord) -> str:
         """Update a dataset row while preserving the same audit semantics."""
 
         return self.save_dataset(record)
 
-    def load_dataset(self, dataset_id: str) -> DatasetRecord:
+    def load_dataset(self, dataset_id: str) -> _DatasetRecord:
         """Load a dataset from the live catalog table."""
 
         with self.connection.cursor() as cursor:
@@ -86,9 +98,9 @@ class LiveCatalogStore:
             row = cursor.fetchone()
         if row is None:
             raise FileNotFoundError(dataset_id)
-        return validate_dataset_record(row[0])
+        return _validate_dataset_record(row[0])
 
-    def list_datasets(self) -> list[DatasetRecord]:
+    def list_datasets(self) -> list[_DatasetRecord]:
         """List live catalog datasets in stable dataset-ID order."""
 
         with self.connection.cursor() as cursor:
@@ -96,7 +108,7 @@ class LiveCatalogStore:
                 f"select record from {self.schema}.map_catalog_datasets order by dataset_id"
             )
             rows = cursor.fetchall()
-        return [validate_dataset_record(row[0]) for row in rows]
+        return [_validate_dataset_record(row[0]) for row in rows]
 
     def save_asset(self, dataset_id: str, asset: Mapping[str, Any]) -> str:
         """Upsert asset metadata and append an audit entry."""
@@ -128,14 +140,14 @@ class LiveCatalogStore:
                     asset_id,
                     payload["role"],
                     payload["asset_uri"],
-                    json_adapter(payload),
+                    _json_adapter(payload),
                 ),
             )
 
     def load_assets(self, dataset_id: str) -> list[dict[str, Any]]:
         """Load asset metadata for one dataset."""
 
-        return load_related(
+        return _load_related(
             self.connection,
             self.schema,
             "map_catalog_assets",
@@ -170,14 +182,14 @@ class LiveCatalogStore:
                     dataset_id,
                     product_name,
                     payload.get("asset_uri"),
-                    json_adapter(payload),
+                    _json_adapter(payload),
                 ),
             )
 
     def load_products(self, dataset_id: str) -> list[dict[str, Any]]:
         """Load processed products for one dataset."""
 
-        return load_related(
+        return _load_related(
             self.connection,
             self.schema,
             "map_catalog_products",
@@ -187,22 +199,22 @@ class LiveCatalogStore:
     def save_boundary(self, boundary: Mapping[str, Any]) -> str:
         """Upsert a vineyard boundary geometry and append an audit entry."""
 
-        return upsert_boundary(self.connection, self.schema, boundary)
+        return _upsert_boundary(self.connection, self.schema, boundary)
 
     def save_sensor(self, sensor: Mapping[str, Any]) -> str:
         """Upsert a sensor point location and append an audit entry."""
 
-        return upsert_sensor(self.connection, self.schema, sensor)
+        return _upsert_sensor(self.connection, self.schema, sensor)
 
     def save_stac_collections(self, collections: Sequence[Mapping[str, Any]]) -> list[str]:
         """Upsert STAC collections through pgSTAC and audit each collection write."""
 
-        return upsert_stac_collections(self.connection, self.schema, list(collections))
+        return _upsert_stac_collections(self.connection, self.schema, list(collections))
 
     def save_stac_item(self, item: Mapping[str, Any]) -> str:
         """Upsert a STAC item through pgSTAC and append a matching audit entry."""
 
-        return upsert_stac_item(self.connection, self.schema, item)
+        return _upsert_stac_item(self.connection, self.schema, item)
 
     def write_event(
         self,
@@ -217,7 +229,7 @@ class LiveCatalogStore:
         """Append the event as a live catalog audit row."""
 
         with self.connection, self.connection.cursor() as cursor:
-            write_audit(
+            _write_audit(
                 cursor,
                 self.schema,
                 record_type,
@@ -240,7 +252,7 @@ class LiveCatalogStore:
         """Append one live catalog audit row."""
 
         with self.connection, self.connection.cursor() as cursor:
-            write_audit(
+            _write_audit(
                 cursor,
                 self.schema,
                 record_type,
@@ -266,9 +278,9 @@ class LiveCatalogStore:
     ) -> str:
         """Upsert an asset/product row and append the matching audit record."""
 
-        previous = previous_record(cursor, self.schema, table, dataset_id, record_id)
+        previous = _previous_record(cursor, self.schema, table, dataset_id, record_id)
         cursor.execute(query, params)
-        write_audit(
+        _write_audit(
             cursor,
             self.schema,
             record_type,
@@ -278,3 +290,6 @@ class LiveCatalogStore:
             previous,
         )
         return f"postgresql://{self.schema}.{table}/{dataset_id}/{record_id}"
+
+
+__all__ = ["LiveCatalogStore"]

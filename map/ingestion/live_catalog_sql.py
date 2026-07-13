@@ -9,7 +9,7 @@ from map.ingestion.live_catalog_sql_params import (
     json_adapter as _json_adapter,
     sensor_params as _sensor_params,
 )
-from map.ingestion.store_support import change_source
+from map.ingestion.store_support import change_source as _change_source
 
 _PREVIOUS_RECORD_KEY_COLUMNS: dict[str, tuple[str, ...]] = {
     "map_catalog_datasets": ("dataset_id",),
@@ -233,7 +233,7 @@ def write_audit(
             record_type,
             record_id,
             action,
-            change_source(),
+            _change_source(),
             _json_adapter(dict(previous_state)) if previous_state is not None else None,
             _json_adapter(new_state),
             created_at,

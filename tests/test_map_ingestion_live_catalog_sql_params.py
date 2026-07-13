@@ -33,3 +33,20 @@ def test_live_catalog_sql_does_not_reexport_parameter_helpers() -> None:
     assert not hasattr(module, "dataset_params")
     assert not hasattr(module, "geojson_text")
     assert not hasattr(module, "json_adapter")
+    assert not hasattr(module, "change_source")
+
+
+def test_live_catalog_sql_params_does_not_reexport_dataset_contract() -> None:
+    """Keep the dataset record contract owned by the contracts module."""
+
+    module = import_module("map.ingestion.live_catalog_sql_params")
+
+    assert module.__all__ == [
+        "boundary_params",
+        "dataset_geometry_params",
+        "dataset_params",
+        "geojson_text",
+        "json_adapter",
+        "sensor_params",
+    ]
+    assert not hasattr(module, "DatasetRecord")

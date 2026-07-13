@@ -1,5 +1,31 @@
 # Changelog
 
+## 2026-07-12
+
+- Removed the `scripts.ihv_sorter` package's `direct_script_bootstrap` module facade; package
+  initialization now calls the private bootstrap binding without publishing aggregate exports.
+
+- Reduced `map.ingestion.live_catalog` to its `LiveCatalogStore` owner by privatizing SQL,
+  schema, dataset, and pgSTAC implementation dependencies without changing catalog behavior.
+
+- Kept `map.ingestion.live_catalog_datasets` focused on `save_live_dataset` by privatizing its
+  SQL, geometry-parameter, JSON, and review-reason dependencies.
+
+- Kept `map.ingestion.live_catalog_stac` focused on its four pgSTAC operations by privatizing
+  the shared audit writer and JSON adapter dependencies.
+
+- Kept `map.ingestion.stac` focused on its two search operations by privatizing the dataset and
+  STAC-serialization owner imports.
+
+- Kept `map.ingestion.live_catalog_sql` focused on its declared SQL operations by privatizing the
+  store-support audit-source dependency.
+
+- Kept `map.ingestion.live_catalog_sql_params` focused on its six parameter operations by
+  privatizing the imported dataset-record contract.
+
+- Kept `map.ingestion.unsorted_intake_sets` focused on its three set-planning operations by
+  privatizing imported grouping, metadata, GPS, spatial, and sorting helpers.
+
 ## 2026-07-11
 
 - Kept `map.ingestion.dagster_production_config` focused on its declared defaults and path API by

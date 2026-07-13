@@ -1,14 +1,18 @@
-"""STAC collection, item, and search helpers for map dataset discovery."""
+"""Expose local STAC search operations for map dataset discovery.
+
+Record validation and STAC serialization remain owned by their focused modules and are private
+implementation dependencies here.
+"""
 
 from __future__ import annotations
 
 from typing import Any, Iterable, Mapping
 
-from map.ingestion.contracts import DatasetRecord
+from map.ingestion.contracts import DatasetRecord as _DatasetRecord
 from map.ingestion.stac_serialization import (
-    STAC_VERSION,
-    dataset_to_stac_item,
-    infer_scale,
+    STAC_VERSION as _STAC_VERSION,
+    dataset_to_stac_item as _dataset_to_stac_item,
+    infer_scale as _infer_scale,
 )
 from map.ingestion.stac_query import (
     CatalogSearchQuery as _CatalogSearchQuery,
@@ -20,7 +24,7 @@ from map.ingestion.stac_query import (
 
 
 def search_feature_collection(
-    records: Iterable[DatasetRecord],
+    records: Iterable[_DatasetRecord],
     query: _CatalogSearchQuery | Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Return a STAC FeatureCollection containing records that match the query.
@@ -35,13 +39,13 @@ def search_feature_collection(
 
     normalized_query = _normalize_catalog_query(query)
     features = [
-        dataset_to_stac_item(record)
+        _dataset_to_stac_item(record)
         for record in sorted(records, key=lambda item: item.dataset_id)
         if matches_catalog_query(record, normalized_query)
     ]
     return {
         "type": "FeatureCollection",
-        "stac_version": STAC_VERSION,
+        "stac_version": _STAC_VERSION,
         "numberMatched": len(features),
         "numberReturned": len(features),
         "features": features,
@@ -49,7 +53,7 @@ def search_feature_collection(
     }
 
 
-def matches_catalog_query(record: DatasetRecord, query: _CatalogSearchQuery) -> bool:
+def matches_catalog_query(record: _DatasetRecord, query: _CatalogSearchQuery) -> bool:
     """Return whether a dataset record satisfies a catalog search query.
 
     Args:
@@ -66,7 +70,7 @@ def matches_catalog_query(record: DatasetRecord, query: _CatalogSearchQuery) -> 
         "asset_class": record.asset_class,
         "modality": data.get("modality"),
         "source": record.source,
-        "scale": data.get("scale") or infer_scale(record),
+        "scale": data.get("scale") or _infer_scale(record),
         "processing_state": record.processing_state,
     }
     for field, record_value in checks.items():
@@ -83,7 +87,7 @@ def matches_catalog_query(record: DatasetRecord, query: _CatalogSearchQuery) -> 
     return True
 
 
-def _time_ranges_overlap(record: DatasetRecord, query: _CatalogSearchQuery) -> bool:
+def _time_ranges_overlap(record: _DatasetRecord, query: _CatalogSearchQuery) -> bool:
     """Return whether a record capture range overlaps a query time window.
 
     Args:

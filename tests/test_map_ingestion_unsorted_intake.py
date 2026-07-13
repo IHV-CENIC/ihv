@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 from map.ingestion import unsorted_intake
+from map.ingestion import unsorted_intake_sets
 from map.ingestion import unsorted_set_report_cache
 from map.ingestion.cli import main as ingestion_main
 from map.ingestion.dagster_previews import unsorted_media_intake_preview
@@ -59,6 +60,48 @@ def test_unsorted_intake_exposes_only_intake_operations() -> None:
         "discover_unsorted_media_intake_sets",
         "merge_unsorted_media_intake_reports",
         "write_unsorted_media_intake_report",
+    }
+
+
+def test_unsorted_set_owner_exposes_only_set_operations() -> None:
+    """Keep grouping, metadata, GPS, spatial, and sorting helpers private to their owners."""
+
+    for name in (
+        "group_items_by_key",
+        "latest_timestamp",
+        "EmbeddedGpsBatchLoader",
+        "EmbeddedGpsLoader",
+        "ExtractorOutputConfig",
+        "SidecarLoader",
+        "SortedMediaObject",
+        "assign_points_to_block",
+        "candidate_block_id_for_assignment",
+        "SpatialCaptureContext",
+        "BlockPolygons",
+        "build_capture_geometry",
+        "build_split_candidate",
+        "is_ignored_object_name",
+        "embedded_gps_points",
+        "sidecar_gps_points",
+        "set_altitude_summary",
+        "add_embedded_gps_metadata",
+        "mark_embedded_gps_skipped_for_sidecars",
+        "tag_i360_video_segment_groups",
+        "annotate_i360_lrv_sidecars",
+        "classify_unsorted_files",
+        "file_record",
+        "build_extracted_metadata",
+        "capture_date_for_set",
+        "set_id_for_path",
+        "set_name_from_path",
+        "source_from_path",
+        "build_sorting_candidate",
+    ):
+        assert not hasattr(unsorted_intake_sets, name)
+    assert set(unsorted_intake_sets.__all__) == {
+        "SetRecordOptions",
+        "build_set_records",
+        "is_intake_object",
     }
 
 

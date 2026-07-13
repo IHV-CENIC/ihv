@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from importlib import import_module
 from pathlib import Path
 from typing import Any
 
@@ -71,6 +72,64 @@ def _has_audit_action(connection: FakeConnection, action: str) -> bool:
         isinstance(params, tuple) and len(params) > 2 and params[2] == action
         for _query, params in connection.executed
     )
+
+
+def test_live_catalog_exposes_only_the_store_owner() -> None:
+    """Keep SQL, schema, dataset, and pgSTAC helpers private to their owner modules."""
+
+    module = import_module("map.ingestion.live_catalog")
+
+    assert module.__all__ == ["LiveCatalogStore"]
+    for name in (
+        "DatasetRecord",
+        "validate_dataset_record",
+        "save_live_dataset",
+        "initialize_live_catalog_schema",
+        "json_adapter",
+        "load_related",
+        "previous_record",
+        "upsert_boundary",
+        "upsert_sensor",
+        "write_audit",
+        "upsert_stac_collections",
+        "upsert_stac_item",
+    ):
+        assert not hasattr(module, name)
+
+
+def test_live_catalog_dataset_writer_exposes_only_its_owner() -> None:
+    """Keep dataset SQL and review dependencies private to their defining modules."""
+
+    module = import_module("map.ingestion.live_catalog_datasets")
+
+    assert module.__all__ == ["save_live_dataset"]
+    for name in (
+        "DatasetRecord",
+        "previous_dataset_geometry",
+        "previous_record",
+        "write_audit",
+        "dataset_geometry_params",
+        "dataset_params",
+        "geojson_text",
+        "json_adapter",
+        "review_reasons",
+    ):
+        assert not hasattr(module, name)
+
+
+def test_live_catalog_stac_writer_exposes_only_its_operations() -> None:
+    """Keep shared audit and JSON helpers private to their defining modules."""
+
+    module = import_module("map.ingestion.live_catalog_stac")
+
+    assert module.__all__ == [
+        "pgstac_collection",
+        "pgstac_item",
+        "upsert_stac_collections",
+        "upsert_stac_item",
+    ]
+    assert not hasattr(module, "write_audit")
+    assert not hasattr(module, "json_adapter")
 
 
 def test_live_catalog_initialize_creates_spatial_audit_and_review_tables() -> None:

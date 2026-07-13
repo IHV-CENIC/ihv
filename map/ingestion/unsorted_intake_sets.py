@@ -1,4 +1,8 @@
-"""Grouping and metadata assembly helpers for unsorted intake set planning."""
+"""Own grouping and metadata assembly for unsorted intake set planning.
+
+``SetRecordOptions``, ``build_set_records``, and ``is_intake_object`` are public operations.
+Grouping, metadata, GPS, spatial, and sorting helpers remain owned by focused modules.
+"""
 
 from __future__ import annotations
 
@@ -6,44 +10,60 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Iterable, Mapping, Sequence
 
-from map.ingestion.grouping_helpers import group_items_by_key, latest_timestamp
-from map.ingestion.embedded_gps import EmbeddedGpsBatchLoader, EmbeddedGpsLoader
-from map.ingestion.extractor_outputs import ExtractorOutputConfig
-from map.ingestion.metadata_report_files import SidecarLoader
-from map.ingestion.s3_scanner import SortedMediaObject
-from map.ingestion.spatial_assignment import (
-    assign_points_to_block,
-    candidate_block_id_for_assignment,
+from map.ingestion.grouping_helpers import (
+    group_items_by_key as _group_items_by_key,
+    latest_timestamp as _latest_timestamp,
 )
-from map.ingestion.spatial_capture_context import SpatialCaptureContext
-from map.ingestion.spatial_kml import BlockPolygons
-from map.ingestion.spatial_geometry import build_capture_geometry
-from map.ingestion.split_candidates import build_split_candidate
-from map.ingestion.s3_inventory import is_ignored_object_name
+from map.ingestion.embedded_gps import (
+    EmbeddedGpsBatchLoader as _EmbeddedGpsBatchLoader,
+    EmbeddedGpsLoader as _EmbeddedGpsLoader,
+)
+from map.ingestion.extractor_outputs import ExtractorOutputConfig as _ExtractorOutputConfig
+from map.ingestion.metadata_report_files import SidecarLoader as _SidecarLoader
+from map.ingestion.s3_scanner import SortedMediaObject as _SortedMediaObject
+from map.ingestion.spatial_assignment import (
+    assign_points_to_block as _assign_points_to_block,
+    candidate_block_id_for_assignment as _candidate_block_id_for_assignment,
+)
+from map.ingestion.spatial_capture_context import (
+    SpatialCaptureContext as _SpatialCaptureContext,
+)
+from map.ingestion.spatial_kml import BlockPolygons as _BlockPolygons
+from map.ingestion.spatial_geometry import build_capture_geometry as _build_capture_geometry
+from map.ingestion.split_candidates import build_split_candidate as _build_split_candidate
+from map.ingestion.s3_inventory import is_ignored_object_name as _is_ignored_object_name
 from map.ingestion.gps_metadata_summary import (
-    embedded_gps_points,
-    sidecar_gps_points,
-    set_altitude_summary,
+    embedded_gps_points as _embedded_gps_points,
+    sidecar_gps_points as _sidecar_gps_points,
+    set_altitude_summary as _set_altitude_summary,
 )
 from map.ingestion.unsorted_embedded_gps import (
-    add_embedded_gps_metadata,
-    mark_embedded_gps_skipped_for_sidecars,
+    add_embedded_gps_metadata as _add_embedded_gps_metadata,
+    mark_embedded_gps_skipped_for_sidecars as _mark_embedded_gps_skipped_for_sidecars,
 )
-from map.ingestion.unsorted_i360_segments import tag_i360_video_segment_groups
-from map.ingestion.unsorted_intake_i360 import annotate_i360_lrv_sidecars
+from map.ingestion.unsorted_i360_segments import (
+    tag_i360_video_segment_groups as _tag_i360_video_segment_groups,
+)
+from map.ingestion.unsorted_intake_i360 import (
+    annotate_i360_lrv_sidecars as _annotate_i360_lrv_sidecars,
+)
 from map.ingestion.unsorted_intake_metadata import (
-    classification as classify_unsorted_files,
-    file_record,
+    classification as _classify_unsorted_files,
+    file_record as _file_record,
 )
-from map.ingestion.unsorted_intake_extracted_metadata import build_extracted_metadata
+from map.ingestion.unsorted_intake_extracted_metadata import (
+    build_extracted_metadata as _build_extracted_metadata,
+)
 from map.ingestion.unsorted_intake_paths import (
-    capture_date_for_set,
+    capture_date_for_set as _capture_date_for_set,
     group_path as _group_path,
-    set_id_for_path,
-    set_name_from_path,
-    source_from_path,
+    set_id_for_path as _set_id_for_path,
+    set_name_from_path as _set_name_from_path,
+    source_from_path as _source_from_path,
 )
-from map.ingestion.unsorted_sorting_candidate import build_sorting_candidate
+from map.ingestion.unsorted_sorting_candidate import (
+    build_sorting_candidate as _build_sorting_candidate,
+)
 
 __all__ = [
     "SetRecordOptions",
@@ -62,26 +82,26 @@ class SetRecordOptions:
     endpoint_url: str | None
     max_sidecar_bytes: int
     parse_sidecar_content: bool
-    sidecar_loader: SidecarLoader
+    sidecar_loader: _SidecarLoader
     parse_embedded_gps_content: bool
     max_embedded_gps_files_per_set: int
     max_embedded_gps_sets: int
     max_embedded_gps_media_bytes: int
     embedded_gps_max_points: int
-    embedded_gps_loader: EmbeddedGpsLoader | None
-    embedded_gps_batch_loader: EmbeddedGpsBatchLoader | None = None
+    embedded_gps_loader: _EmbeddedGpsLoader | None
+    embedded_gps_batch_loader: _EmbeddedGpsBatchLoader | None = None
     embedded_gps_sample_every: int = 1
     skip_embedded_gps_when_sidecar_points: bool = True
     embedded_gps_cache_root: str | None = None
-    extractor_output_config: ExtractorOutputConfig | None = None
-    block_polygons: BlockPolygons | None = None
+    extractor_output_config: _ExtractorOutputConfig | None = None
+    block_polygons: _BlockPolygons | None = None
     boundary_source: str | None = None
 
 
 def build_set_records(
     bucket: str,
     unsorted_prefix: str,
-    objects: list[SortedMediaObject],
+    objects: list[_SortedMediaObject],
     *,
     options: SetRecordOptions,
 ) -> list[dict[str, Any]]:
@@ -111,14 +131,14 @@ def build_set_records(
         ):
             embedded_sets_used += 1
         records.append(record)
-    return tag_i360_video_segment_groups(records)
+    return _tag_i360_video_segment_groups(records)
 
 
 def _set_record(
     bucket: str,
     unsorted_prefix: str,
     relative_set_path: str,
-    members: list[SortedMediaObject],
+    members: list[_SortedMediaObject],
     *,
     options: SetRecordOptions,
     parse_embedded_gps_content: bool,
@@ -126,7 +146,7 @@ def _set_record(
     """Build one unsorted media set record with metadata and sorting hints."""
     members = sorted(members, key=lambda item: item.key)
     files = [
-        file_record(
+        _file_record(
             bucket,
             member,
             endpoint_url=options.endpoint_url,
@@ -137,14 +157,14 @@ def _set_record(
         )
         for member in members
     ]
-    annotate_i360_lrv_sidecars(files)
-    sidecar_points = sidecar_gps_points(files)
+    _annotate_i360_lrv_sidecars(files)
+    sidecar_points = _sidecar_gps_points(files)
     if (
         parse_embedded_gps_content
         and options.embedded_gps_loader is not None
         and (not sidecar_points or not options.skip_embedded_gps_when_sidecar_points)
     ):
-        add_embedded_gps_metadata(
+        _add_embedded_gps_metadata(
             bucket,
             files,
             endpoint_url=options.endpoint_url,
@@ -161,25 +181,25 @@ def _set_record(
         and sidecar_points
         and options.skip_embedded_gps_when_sidecar_points
     ):
-        mark_embedded_gps_skipped_for_sidecars(
+        _mark_embedded_gps_skipped_for_sidecars(
             files,
             sample_every=options.embedded_gps_sample_every,
         )
-    source = source_from_path(relative_set_path)
-    set_name = set_name_from_path(relative_set_path)
-    capture = capture_date_for_set(files, relative_set_path, members)
-    classification = classify_unsorted_files(source, files)
+    source = _source_from_path(relative_set_path)
+    set_name = _set_name_from_path(relative_set_path)
+    capture = _capture_date_for_set(files, relative_set_path, members)
+    classification = _classify_unsorted_files(source, files)
     altitude_summary = (
-        set_altitude_summary(files)
+        _set_altitude_summary(files)
         if source.lower() not in {"i360", "insta360"}
         else {}
     )
-    capture_context = SpatialCaptureContext.from_classification(
+    capture_context = _SpatialCaptureContext.from_classification(
         source=source,
         classification=classification,
         altitude_summary=altitude_summary,
     )
-    embedded_points = embedded_gps_points(files)
+    embedded_points = _embedded_gps_points(files)
     spatial_assignment = _spatial_assignment(
         sidecar_points,
         embedded_points,
@@ -187,16 +207,16 @@ def _set_record(
         options.boundary_source,
         capture_context=capture_context,
     )
-    split_candidate = build_split_candidate(
+    split_candidate = _build_split_candidate(
         files,
         block_polygons=options.block_polygons,
         spatial_assignment=spatial_assignment,
         capture_context=capture_context,
     )
-    capture_geometry = build_capture_geometry(sidecar_points, embedded_points)
-    candidate_block_id = candidate_block_id_for_assignment(spatial_assignment)
-    set_id = set_id_for_path(source, capture["capture_date"], set_name, relative_set_path)
-    sorting_candidate = build_sorting_candidate(
+    capture_geometry = _build_capture_geometry(sidecar_points, embedded_points)
+    candidate_block_id = _candidate_block_id_for_assignment(spatial_assignment)
+    set_id = _set_id_for_path(source, capture["capture_date"], set_name, relative_set_path)
+    sorting_candidate = _build_sorting_candidate(
         bucket,
         options.sorted_prefix,
         block_id=candidate_block_id,
@@ -209,7 +229,7 @@ def _set_record(
     set_prefix = "/".join(
         part for part in (unsorted_prefix, relative_set_path.strip("/")) if part
     )
-    extracted_metadata = build_extracted_metadata(
+    extracted_metadata = _build_extracted_metadata(
         files,
         capture=capture,
         source=source,
@@ -226,7 +246,7 @@ def _set_record(
         "relative_set_path": relative_set_path,
         "object_count": len(members),
         "total_size": sum(member.size for member in members),
-        "latest_modified": latest_timestamp(members, lambda item: item.last_modified),
+        "latest_modified": _latest_timestamp(members, lambda item: item.last_modified),
         "sample_keys": [member.key for member in members[: options.sample_limit]],
         "classification": classification,
         "extracted_metadata": extracted_metadata,
@@ -236,25 +256,25 @@ def _set_record(
 
 
 def _group_objects(
-    objects: Iterable[SortedMediaObject],
-) -> list[tuple[str, list[SortedMediaObject]]]:
+    objects: Iterable[_SortedMediaObject],
+) -> list[tuple[str, list[_SortedMediaObject]]]:
     """Group unsorted objects into logical capture sets keyed by relative path."""
-    return group_items_by_key(objects, lambda item: _group_path(item.relative_path))
+    return _group_items_by_key(objects, lambda item: _group_path(item.relative_path))
 
 
 def _spatial_assignment(
     sidecar_points: Sequence[tuple[float, float]],
     embedded_points: Sequence[tuple[float, float]],
-    block_polygons: BlockPolygons | None,
+    block_polygons: _BlockPolygons | None,
     boundary_source: str | None,
     *,
-    capture_context: SpatialCaptureContext,
+    capture_context: _SpatialCaptureContext,
 ) -> dict[str, object] | None:
     """Assign parsed GPS sidecar points to blocks when boundaries are available."""
 
     if block_polygons is None:
         return None
-    return assign_points_to_block(
+    return _assign_points_to_block(
         [*sidecar_points, *embedded_points],
         block_polygons,
         boundary_source=boundary_source,
@@ -267,4 +287,4 @@ def is_intake_object(payload: Mapping[str, Any]) -> bool:
     key = str(payload.get("Key") or "").strip("/")
     if not key:
         return False
-    return not is_ignored_object_name(Path(key).name)
+    return not _is_ignored_object_name(Path(key).name)

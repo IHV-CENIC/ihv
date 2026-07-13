@@ -1,11 +1,15 @@
-"""Build pure SQL parameters for the live map catalog writers."""
+"""Build pure SQL parameters for the live map catalog writers.
+
+The six parameter operations are public here; the dataset-record contract remains owned by the
+contracts module and is a private type dependency.
+"""
 
 from __future__ import annotations
 
 import json
 from typing import Any, Mapping
 
-from map.ingestion.contracts import DatasetRecord
+from map.ingestion.contracts import DatasetRecord as _DatasetRecord
 
 
 def json_adapter(value: Any) -> Any:
@@ -19,7 +23,7 @@ def json_adapter(value: Any) -> Any:
     return Json(value)
 
 
-def dataset_params(record: DatasetRecord) -> dict[str, Any]:
+def dataset_params(record: _DatasetRecord) -> dict[str, Any]:
     """Return SQL parameters for one dataset upsert."""
 
     payload = record.to_dict()
