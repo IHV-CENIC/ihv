@@ -1,0 +1,147 @@
+array(
+  map('name', 'block_id', 'type', 10, 'length', 255, 'precision', 0, 'expression', concat('coalesce(nullif(trim("BLOCK"), ', char(39), char(39), '), nullif(trim("name"), ', char(39), char(39), '))')),
+  map('name', 'block_name', 'type', 10, 'length', 255, 'precision', 0, 'expression', concat('coalesce(nullif(trim("BLOCK"), ', char(39), char(39), '), nullif(trim("name"), ', char(39), char(39), '))')),
+  map('name', 'variety', 'type', 10, 'length', 255, 'precision', 0, 'expression', concat('nullif(trim("VARIETY"), ', char(39), char(39), ')')),
+  map('name', 'clone', 'type', 10, 'length', 255, 'precision', 0, 'expression', concat('nullif(trim("CLONE"), ', char(39), char(39), ')')),
+  map('name', 'rootstock', 'type', 10, 'length', 255, 'precision', 0, 'expression', concat('nullif(trim("ROOTSTOCK"), ', char(39), char(39), ')')),
+  map('name', 'planted_raw', 'type', 10, 'length', 255, 'precision', 0, 'expression', concat('nullif(trim("PLANTED"), ', char(39), char(39), ')')),
+  map('name', 'rows_raw', 'type', 10, 'length', 255, 'precision', 0, 'expression', concat('nullif(trim("ROWS"), ', char(39), char(39), ')')),
+  map('name', 'area_raw', 'type', 10, 'length', 255, 'precision', 0, 'expression', concat('nullif(trim("AREA"), ', char(39), char(39), ')')),
+  map('name', 'acres_raw', 'type', 10, 'length', 255, 'precision', 0, 'expression', concat('nullif(trim("ACRES"), ', char(39), char(39), ')')),
+  map('name', 'plant_spacing_raw', 'type', 10, 'length', 255, 'precision', 0, 'expression', concat('nullif(trim("PLANT_SPAC"), ', char(39), char(39), ')')),
+  map('name', 'row_spacing_raw', 'type', 10, 'length', 255, 'precision', 0, 'expression', concat('nullif(trim("ROW_SPACIN"), ', char(39), char(39), ')')),
+  map('name', 'orientation', 'type', 10, 'length', 255, 'precision', 0, 'expression', concat('nullif(trim("ORIENTATIO"), ', char(39), char(39), ')')),
+  map('name', 'source_name', 'type', 10, 'length', 255, 'precision', 0, 'expression', '"name"'),
+  map('name', 'source_fid', 'type', 2, 'length', 10, 'precision', 0, 'expression', '"fid"'),
+  map('name', 'notes', 'type', 10, 'length', 255, 'precision', 0, 'expression', concat('nullif(trim("description"), ', char(39), char(39), ')'))
+)
+with_variable('q', char(39),
+with_variable('bs', char(92) || char(92),
+array(
+  map('name', 'asset_id', 'type', 10, 'length', 255, 'precision', 0, 'expression',
+    concat(
+      'coalesce(nullif(trim(regexp_replace(regexp_substr("description", ',
+      @q, '(?i)EUID:[^', @bs, 'r', @bs, 'n]*', @q,
+      '), ', @q, '(?i)^EUID:', @bs, 's*', @q,
+      ', ', @q, @q, ')), ', @q, @q, ') || ',
+      @q, ':', @q, ' || "name", "name")'
+    )
+  ),
+  map('name', 'device_name', 'type', 10, 'length', 255, 'precision', 0, 'expression',
+    concat(
+      'coalesce(nullif(trim(regexp_replace(regexp_substr("description", ',
+      @q, '(?i)Device Name:[^', @bs, 'r', @bs, 'n]*', @q,
+      '), ', @q, '(?i)^Device Name:', @bs, 's*', @q,
+      ', ', @q, @q, ')), ', @q, @q, '), "name")'
+    )
+  ),
+  map('name', 'asset_type', 'type', 10, 'length', 255, 'precision', 0, 'expression',
+    concat(
+      'CASE WHEN "description" ILIKE ', @q, '%Weather Station%', @q,
+      ' THEN ', @q, 'weather_station', @q,
+      ' WHEN "description" ILIKE ', @q, '%Water Pressure%', @q,
+      ' THEN ', @q, 'water_pressure_sensor', @q,
+      ' WHEN "description" ILIKE ', @q, '%CO₂ Sensor%', @q,
+      ' THEN ', @q, 'co2_sensor', @q,
+      ' WHEN "description" ILIKE ', @q, '%Soil Matric%', @q,
+      ' THEN ', @q, 'soil_matric_sensor', @q,
+      ' WHEN "description" ILIKE ', @q, '%Soil Sensor (Quad)%', @q,
+      ' THEN ', @q, 'soil_sensor_quad', @q,
+      ' WHEN "description" ILIKE ', @q, '%Soil Sensor%', @q,
+      ' THEN ', @q, 'soil_sensor', @q,
+      ' WHEN "name" = ', @q, 'Purple Air', @q,
+      ' THEN ', @q, 'air_quality_sensor', @q,
+      ' WHEN "name" = ', @q, 'Ground Rod', @q,
+      ' THEN ', @q, 'electrical_ground', @q,
+      ' ELSE ', @q, 'unclassified_equipment', @q, ' END'
+    )
+  ),
+  map('name', 'label', 'type', 10, 'length', 255, 'precision', 0, 'expression',
+    concat(
+      'nullif(trim(regexp_replace(regexp_substr("description", ',
+      @q, '(?i)Label:[^', @bs, 'r', @bs, 'n]*', @q,
+      '), ', @q, '(?i)^Label:', @bs, 's*', @q,
+      ', ', @q, @q, ')), ', @q, @q, ')'
+    )
+  ),
+  map('name', 'block_id', 'type', 10, 'length', 255, 'precision', 0, 'expression',
+    concat(
+      'nullif(trim(regexp_replace(regexp_substr("description", ',
+      @q, '(?i)Block:[^', @bs, 'r', @bs, 'n]*', @q,
+      '), ', @q, '(?i)^Block:', @bs, 's*', @q,
+      ', ', @q, @q, ')), ', @q, @q, ')'
+    )
+  ),
+  map('name', 'slope_position', 'type', 10, 'length', 255, 'precision', 0, 'expression',
+    concat(
+      'nullif(trim(regexp_replace(regexp_substr("description", ',
+      @q, '(?i)Slope:[^', @bs, 'r', @bs, 'n]*', @q,
+      '), ', @q, '(?i)^Slope:', @bs, 's*', @q,
+      ', ', @q, @q, ')), ', @q, @q, ')'
+    )
+  ),
+  map('name', 'fix_quality', 'type', 10, 'length', 255, 'precision', 0, 'expression',
+    concat(
+      'nullif(trim(regexp_replace(regexp_substr("description", ',
+      @q, '(?i)Fix Quality:[^', @bs, 'r', @bs, 'n]*', @q,
+      '), ', @q, '(?i)^Fix Quality:', @bs, 's*', @q,
+      ', ', @q, @q, ')), ', @q, @q, ')'
+    )
+  ),
+  map('name', 'euid', 'type', 10, 'length', 255, 'precision', 0, 'expression',
+    concat(
+      'nullif(trim(regexp_replace(regexp_substr("description", ',
+      @q, '(?i)EUID:[^', @bs, 'r', @bs, 'n]*', @q,
+      '), ', @q, '(?i)^EUID:', @bs, 's*', @q,
+      ', ', @q, @q, ')), ', @q, @q, ')'
+    )
+  ),
+  map('name', 'status', 'type', 10, 'length', 255, 'precision', 0, 'expression',
+    concat(@q, 'active', @q)
+  ),
+  map('name', 'installed_date', 'type', 14, 'length', 0, 'precision', 0, 'expression', 'NULL'),
+  map('name', 'removed_date', 'type', 14, 'length', 0, 'precision', 0, 'expression', 'NULL'),
+  map('name', 'notes', 'type', 10, 'length', 255, 'precision', 0, 'expression', '"description"'),
+  map('name', 'source_fid', 'type', 2, 'length', 10, 'precision', 0, 'expression', '"fid"')
+)
+))
+
+with_variable('q', char(39),
+with_variable('bs', char(92) || char(92),
+array(
+  map(
+    'name', 'label_text',
+    'type', 10,
+    'length', 255,
+    'precision', 0,
+    'expression', '"name"'
+  ),
+  map(
+    'name', 'block_id',
+    'type', 10,
+    'length', 255,
+    'precision', 0,
+    'expression',
+    concat(
+      'coalesce(nullif(trim(regexp_replace("description", ',
+      @q, '(?i)^Block label for', @bs, 's*', @q,
+      ', ', @q, @q,
+      ')), ', @q, @q, '), "name")'
+    )
+  ),
+  map(
+    'name', 'source_fid',
+    'type', 2,
+    'length', 10,
+    'precision', 0,
+    'expression', '"fid"'
+  ),
+  map(
+    'name', 'notes',
+    'type', 10,
+    'length', 255,
+    'precision', 0,
+    'expression', '"description"'
+  )
+)
+))
