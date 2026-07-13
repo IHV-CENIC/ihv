@@ -67,9 +67,7 @@ def media_paths_from_s3_keys(s3ctx: S3Context, rel_keys: list[str]) -> list[Path
     """
 
     return [
-        s3ctx.virtual_root / rel
-        for rel in rel_keys
-        if Path(rel).suffix.lower() in MEDIA_EXTS
+        s3ctx.virtual_root / rel for rel in rel_keys if Path(rel).suffix.lower() in MEDIA_EXTS
     ]
 
 

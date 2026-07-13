@@ -204,9 +204,7 @@ def test_dagster_production_summary_exposes_only_the_stage_eight_asset() -> None
         "production_stage_report_path_metadata",
     ):
         assert name not in dagster_production_summary_asset.__dict__
-    assert dagster_production_summary_asset.__all__ == [
-        "map_ingestion_08_pipeline_summary"
-    ]
+    assert dagster_production_summary_asset.__all__ == ["map_ingestion_08_pipeline_summary"]
 
 
 def test_dagster_cluster_smoke_exposes_only_smoke_operations() -> None:

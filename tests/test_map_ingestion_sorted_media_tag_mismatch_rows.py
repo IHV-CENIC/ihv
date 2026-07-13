@@ -30,19 +30,13 @@ def test_sorted_tag_mismatch_rows_include_split_candidate_details() -> None:
         "files": [
             {
                 "relative_parent": "H4/2026-03-25/m3m/DJI_001",
-                "relative_path": (
-                    "H4/2026-03-25/m3m/DJI_001/"
-                    "DJI_20260325150238_0001_D.JPG"
-                ),
+                "relative_path": ("H4/2026-03-25/m3m/DJI_001/DJI_20260325150238_0001_D.JPG"),
                 "role": "media",
                 "filename_metadata": {"point_index": 1},
             },
             {
                 "relative_parent": "H4/2026-03-25/m3m/DJI_001",
-                "relative_path": (
-                    "H4/2026-03-25/m3m/DJI_001/"
-                    "DJI_20260325150239_0002_D.JPG"
-                ),
+                "relative_path": ("H4/2026-03-25/m3m/DJI_001/DJI_20260325150239_0002_D.JPG"),
                 "role": "media",
                 "filename_metadata": {"point_index": 2},
             },

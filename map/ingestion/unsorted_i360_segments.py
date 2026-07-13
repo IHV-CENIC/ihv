@@ -129,9 +129,7 @@ def _i360_segments_are_adjacent(
 
     left_segment = left["_i360_segment"]
     right_segment = right["_i360_segment"]
-    gap_seconds = (
-        right_segment["start_at"] - left_segment["start_at"]
-    ).total_seconds()
+    gap_seconds = (right_segment["start_at"] - left_segment["start_at"]).total_seconds()
     if gap_seconds < 0 or gap_seconds > max_gap_seconds:
         return False
     distance = _distance_meters(left_segment["last_point"], right_segment["first_point"])
@@ -145,10 +143,7 @@ def _tag_i360_segment_cluster(
     """Attach catalog grouping metadata to every record in one segment cluster."""
 
     payload = _i360_segment_group_payload(cluster)
-    by_path = {
-        str(record.get("relative_set_path") or ""): record
-        for record in records
-    }
+    by_path = {str(record.get("relative_set_path") or ""): record for record in records}
     for index, item in enumerate(cluster, start=1):
         relative_set_path = str(item.get("relative_set_path") or "")
         record = by_path.get(relative_set_path)
@@ -215,9 +210,7 @@ def _i360_segment_group_payload(
         "max_gap_seconds": I360_MAX_SEGMENT_GAP_SECONDS,
         "max_handoff_meters": I360_MAX_SEGMENT_HANDOFF_METERS,
         "segment_count": len(cluster),
-        "member_set_ids": [
-            str(item.get("set_id") or "") for item in cluster
-        ],
+        "member_set_ids": [str(item.get("set_id") or "") for item in cluster],
         "member_relative_set_paths": [
             str(item.get("relative_set_path") or "") for item in cluster
         ],

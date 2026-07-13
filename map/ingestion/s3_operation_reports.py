@@ -31,11 +31,15 @@ def s3_operation_report(
     """Build the shared report envelope for guarded S3 operation requests."""
 
     selected = _limited_operations(operations, spec.max_operations)
-    results = _build_operation_results(
-        selected,
-        build_result,
-        worker_count=spec.worker_count,
-    ) if spec.trigger else []
+    results = (
+        _build_operation_results(
+            selected,
+            build_result,
+            worker_count=spec.worker_count,
+        )
+        if spec.trigger
+        else []
+    )
     return {
         "schema_version": 1,
         spec.trigger_key: spec.trigger,
@@ -95,9 +99,7 @@ def _s3_operation_summary(
         "executed_operation_count": sum(
             1 for item in results if item["status"] == success_status
         ),
-        "dry_run_operation_count": sum(
-            1 for item in results if item["status"] == "dry_run"
-        ),
+        "dry_run_operation_count": sum(1 for item in results if item["status"] == "dry_run"),
         "failed_operation_count": sum(1 for item in results if item["status"] == "failed"),
         "skipped_operation_count": len(operations) - len(selected),
     }

@@ -93,9 +93,7 @@ def test_unsorted_intake_assigns_block_from_embedded_media_gps() -> None:
             "geometry_source": "embedded_gps",
             "geometry_type": "point",
             "point_count": 1,
-            "spatial_asset_id": (
-                "mini-2026-03-25-dji-20260325150238-0001-gps-point"
-            ),
+            "spatial_asset_id": ("mini-2026-03-25-dji-20260325150238-0001-gps-point"),
             "suggested_block_id": "H4",
         }
     ]

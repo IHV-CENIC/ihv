@@ -166,10 +166,13 @@ def test_media_files_for_analysis_honors_zero_as_all_files(tmp_path: Path) -> No
         media_files=[tmp_path / "a.insv", tmp_path / "b.insv"],
     )
 
-    assert orchestration_set_fresh.media_files_for_analysis(
-        media_set,
-        max_files_per_set=0,
-    ) == media_set.media_files
+    assert (
+        orchestration_set_fresh.media_files_for_analysis(
+            media_set,
+            max_files_per_set=0,
+        )
+        == media_set.media_files
+    )
     assert orchestration_set_fresh.media_files_for_analysis(
         media_set,
         max_files_per_set=1,

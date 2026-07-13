@@ -34,11 +34,7 @@ def test_copy_move_groups_allow_same_size_duplicate_destinations() -> None:
 
     groups = copy_move_groups(all_operations, all_operations)
 
-    grouped_operations = [
-        operation
-        for group in groups
-        for _, _, operation in group["items"]
-    ]
+    grouped_operations = [operation for group in groups for _, _, operation in group["items"]]
     assert all(
         operation.get("allow_existing_destination_size_match") is True
         for operation in grouped_operations
@@ -55,11 +51,7 @@ def test_copy_move_groups_reject_mixed_size_duplicate_destinations() -> None:
 
     groups = copy_move_groups(all_operations, all_operations)
 
-    grouped_operations = [
-        operation
-        for group in groups
-        for _, _, operation in group["items"]
-    ]
+    grouped_operations = [operation for group in groups for _, _, operation in group["items"]]
     assert all(
         "allow_existing_destination_size_match" not in operation
         for operation in grouped_operations

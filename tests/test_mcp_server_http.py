@@ -52,9 +52,7 @@ def test_parse_http_request_fields_uses_canonical_get_fields_only() -> None:
 
     assert parsed == {"query": "canonical", "top_k": "4"}
     assert (
-        parse_fields(FakeRequest(method="GET", query_params={"q": "alias"}), "query")[
-            "query"
-        ]
+        parse_fields(FakeRequest(method="GET", query_params={"q": "alias"}), "query")["query"]
         is None
     )
 
@@ -72,9 +70,7 @@ def test_parse_http_request_fields_uses_canonical_post_fields_only() -> None:
 
     assert parsed == {"query": "canonical", "top_k": 2}
     assert (
-        parse_fields(FakeRequest(method="POST", json_body={"text": "alias"}), "query")[
-            "query"
-        ]
+        parse_fields(FakeRequest(method="POST", json_body={"text": "alias"}), "query")["query"]
         is None
     )
 

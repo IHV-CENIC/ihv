@@ -111,11 +111,7 @@ def match_inventory_record_by_placeholder_family(
         return None
     family = family_key(device_name)
     return unique_inventory_match(
-        [
-            record
-            for record in remaining_by_eui.values()
-            if record["family_key"] == family
-        ]
+        [record for record in remaining_by_eui.values() if record["family_key"] == family]
     )
 
 

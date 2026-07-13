@@ -126,22 +126,10 @@ def test_group_path_collapses_mini_files_by_dji_capture_token() -> None:
 
     expected = "Mini/2025-12-15/DCIM/DJI_001/DJI_20251214155315_0002"
 
-    assert (
-        group_path("Mini/2025-12-15/DCIM/DJI_001/DJI_20251214155315_0002_D.LRF")
-        == expected
-    )
-    assert (
-        group_path("Mini/2025-12-15/DCIM/DJI_001/DJI_20251214155315_0002_D.SRT")
-        == expected
-    )
-    assert (
-        group_path("Mini/2025-12-15/DCIM/DJI_001/DJI_20251214155315_0002_D.MP4")
-        == expected
-    )
-    assert (
-        group_path("Mini/2025-12-15/DCIM/DJI_001/DJI_20251214155315_0002_D.JPG")
-        == expected
-    )
+    assert group_path("Mini/2025-12-15/DCIM/DJI_001/DJI_20251214155315_0002_D.LRF") == expected
+    assert group_path("Mini/2025-12-15/DCIM/DJI_001/DJI_20251214155315_0002_D.SRT") == expected
+    assert group_path("Mini/2025-12-15/DCIM/DJI_001/DJI_20251214155315_0002_D.MP4") == expected
+    assert group_path("Mini/2025-12-15/DCIM/DJI_001/DJI_20251214155315_0002_D.JPG") == expected
 
 
 def test_set_listing_prefix_lists_m3m_flight_folder_directly() -> None:

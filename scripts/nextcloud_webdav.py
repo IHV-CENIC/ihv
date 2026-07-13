@@ -94,9 +94,7 @@ class NextcloudPublicShareWebDav:
         self._timeout_seconds = float(timeout_seconds)
 
         # Used for stripping absolute hrefs back to share-relative paths.
-        self._webdav_path_prefix = urllib.parse.urlparse(info.webdav_base_url).path.rstrip(
-            "/"
-        )
+        self._webdav_path_prefix = urllib.parse.urlparse(info.webdav_base_url).path.rstrip("/")
 
     def _build_url(self, remote_path: str) -> str:
         """Build the full WebDAV URL for a share-relative path.

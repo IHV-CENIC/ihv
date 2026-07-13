@@ -84,10 +84,7 @@ def _write_tag_mismatch_markdown(
         f"Flagged sets: {int(mismatch_report.get('flagged_count') or 0)}",
         "",
         f"Ready sets: {int(mismatch_report.get('ready_set_count') or 0)}",
-        (
-            "Review-needed sets: "
-            f"{int(mismatch_report.get('review_needed_set_count') or 0)}"
-        ),
+        (f"Review-needed sets: {int(mismatch_report.get('review_needed_set_count') or 0)}"),
         "",
         (
             "| relative_set_path | path_block | path_block_pct | gps_block | "
@@ -123,12 +120,7 @@ def _write_tag_mismatch_markdown(
             "message",
         ]
         lines.append(
-            "| "
-            + " | ".join(
-                _markdown_row_cell(row, column)
-                for column in columns
-            )
-            + " |"
+            "| " + " | ".join(_markdown_row_cell(row, column) for column in columns) + " |"
         )
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")

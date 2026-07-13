@@ -75,9 +75,7 @@ def merge_unsorted_intake_report_payload(
     """
 
     sets_by_path = _sets_by_relative_path(reports)
-    sets = tag_i360_video_segment_groups(
-        [sets_by_path[key] for key in sorted(sets_by_path)]
-    )
+    sets = tag_i360_video_segment_groups([sets_by_path[key] for key in sorted(sets_by_path)])
     review_queue = build_unsorted_review_queue(sets)
     summary = _summarize_merged_intake_sets(sets)
     summary["review_queue"] = review_queue_summary(review_queue)

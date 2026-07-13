@@ -59,9 +59,7 @@ class DeviceDescriptionRule:
 SDI12_ATMOS_DESCRIPTION = (
     "LoRaWAN SDI-12 interface node for ATMOS 41 weather station (US915 band)."
 )
-SDI12_MATRIC_DESCRIPTION = (
-    "LoRaWAN SDI-12 interface node for soil matric sensor (US915 band)."
-)
+SDI12_MATRIC_DESCRIPTION = "LoRaWAN SDI-12 interface node for soil matric sensor (US915 band)."
 DEVICE_DESCRIPTION_RULES = (
     DeviceDescriptionRule(
         prefix="EM500-CO2-915M",

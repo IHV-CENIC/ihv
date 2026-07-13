@@ -51,8 +51,7 @@ def test_register_report_stac_items_writes_dataset_and_stac_item(tmp_path: Path)
     assert dataset["vegetation_index_products"] == [
         {
             "destination_prefix": (
-                "IHV/SORTED/H4/2026-03-25/m3m/DJI_202603251450_001/"
-                "derivatives/ndvi-cog/"
+                "IHV/SORTED/H4/2026-03-25/m3m/DJI_202603251450_001/derivatives/ndvi-cog/"
             ),
             "destination_uri": (
                 "s3://ihv-cenic/IHV/SORTED/H4/2026-03-25/m3m/"
@@ -63,13 +62,10 @@ def test_register_report_stac_items_writes_dataset_and_stac_item(tmp_path: Path)
             "product_type": "ndvi_cog",
             "required_tool": "gdal",
             "source_asset_class": "drone_multispectral",
-            "source_prefix": (
-                "IHV/SORTED/H4/2026-03-25/m3m/DJI_202603251450_001/"
-            ),
+            "source_prefix": ("IHV/SORTED/H4/2026-03-25/m3m/DJI_202603251450_001/"),
             "source_set_id": "m3m-2026-03-25-dji-001",
             "source_uri": (
-                "s3://ihv-cenic/IHV/SORTED/H4/2026-03-25/m3m/"
-                "DJI_202603251450_001/"
+                "s3://ihv-cenic/IHV/SORTED/H4/2026-03-25/m3m/DJI_202603251450_001/"
             ),
             "status": "planned",
         }
@@ -213,8 +209,7 @@ def _prepared_report() -> dict[str, object]:
             },
             {
                 "destination_prefix": (
-                    "IHV/SORTED/H4/2026-03-25/m3m/DJI_202603251450_001/"
-                    "derivatives/ndvi-cog/"
+                    "IHV/SORTED/H4/2026-03-25/m3m/DJI_202603251450_001/derivatives/ndvi-cog/"
                 ),
                 "destination_uri": (
                     "s3://ihv-cenic/IHV/SORTED/H4/2026-03-25/m3m/"
@@ -226,15 +221,12 @@ def _prepared_report() -> dict[str, object]:
                 "required_tool": "gdal",
                 "set_id": "m3m-2026-03-25-dji-001",
                 "source_asset_class": "drone_multispectral",
-                "source_prefix": (
-                    "IHV/SORTED/H4/2026-03-25/m3m/DJI_202603251450_001/"
-                ),
+                "source_prefix": ("IHV/SORTED/H4/2026-03-25/m3m/DJI_202603251450_001/"),
                 "source_uri": (
-                    "s3://ihv-cenic/IHV/SORTED/H4/2026-03-25/m3m/"
-                    "DJI_202603251450_001/"
+                    "s3://ihv-cenic/IHV/SORTED/H4/2026-03-25/m3m/DJI_202603251450_001/"
                 ),
                 "status": "planned",
-            }
+            },
         ],
         "sets": [
             {
@@ -340,8 +332,7 @@ def _i360_grouped_report() -> dict[str, object]:
                         "IHV/SORTED/H4/2026-01-07/i360/20260107_120100_022/"
                     ),
                     "destination_uri": (
-                        "s3://ihv-cenic/IHV/SORTED/H4/2026-01-07/i360/"
-                        "20260107_120100_022/"
+                        "s3://ihv-cenic/IHV/SORTED/H4/2026-01-07/i360/20260107_120100_022/"
                     ),
                     "set_name": "20260107_120100_022",
                     "source": "i360",
@@ -359,8 +350,7 @@ def _i360_grouped_report() -> dict[str, object]:
                     "i360_segment_group": {
                         "action": "catalog_group_i360_segments",
                         "catalog_group_id": (
-                            "i360-2026-01-07-20260107-120100-022-"
-                            "20260107-120200-023"
+                            "i360-2026-01-07-20260107-120100-022-20260107-120200-023"
                         ),
                         "catalog_group_kind": "i360_adjacent_segments",
                         "grouped_for": "cataloging",

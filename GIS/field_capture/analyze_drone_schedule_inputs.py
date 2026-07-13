@@ -55,6 +55,7 @@ def build_calibration(blocks: dict[str, dict[str, Any]]) -> dict[str, Any]:
         "time_buffer_multiplier": TIME_BUFFER_MULTIPLIER,
     }
 
+
 def build_schedule_inputs() -> dict[str, Any]:
     """Assemble the full planning payload consumed by the field capture schedule notes.
 
@@ -232,6 +233,7 @@ def build_schedule_inputs() -> dict[str, Any]:
         "cadence_scenarios": cadence_scenarios,
         "ranked_blocks": ranked_blocks,
     }
+
 
 def main() -> None:
     """Write the refreshed planning payload to the checked-in field-capture cache."""

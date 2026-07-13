@@ -21,8 +21,8 @@ MANIFEST = REPO_ROOT / "map" / "k8s" / "dagster.yaml"
 
 def _timestamp(epoch_seconds: int) -> str:
     """Return a Kubernetes-style UTC timestamp."""
-    return datetime.fromtimestamp(epoch_seconds, timezone.utc).isoformat().replace(
-        "+00:00", "Z"
+    return (
+        datetime.fromtimestamp(epoch_seconds, timezone.utc).isoformat().replace("+00:00", "Z")
     )
 
 
@@ -32,20 +32,20 @@ def _write_kubectl_fake(fake_bin: Path, payload_path: Path) -> None:
         fake_bin / "kubectl",
         "#!/usr/bin/env bash\n"
         "set -euo pipefail\n"
-        "printf '%s\\n' \"$*\" >>\"${KUBECTL_LOG}\"\n"
-        "if [[ \"${1:-}\" == \"config\" ]]; then\n"
-        "    if [[ \"${2:-}\" == \"current-context\" ]]; then\n"
-        "        [[ \"${KUBECTL_HAS_CONTEXT:-1}\" == \"1\" ]]\n"
+        'printf \'%s\\n\' "$*" >>"${KUBECTL_LOG}"\n'
+        'if [[ "${1:-}" == "config" ]]; then\n'
+        '    if [[ "${2:-}" == "current-context" ]]; then\n'
+        '        [[ "${KUBECTL_HAS_CONTEXT:-1}" == "1" ]]\n'
         "        exit $?\n"
         "    fi\n"
         "    exit 0\n"
         "fi\n"
-        "if [[ \"${KUBECTL_FAIL_GET:-0}\" == \"1\" ]]; then\n"
+        'if [[ "${KUBECTL_FAIL_GET:-0}" == "1" ]]; then\n'
         "    printf '%s\\n' \\\n"
         "        'error: server has asked for the client to provide credentials' >&2\n"
         "    exit 1\n"
         "fi\n"
-        "cat \"${KUBECTL_PODS_JSON}\"\n",
+        'cat "${KUBECTL_PODS_JSON}"\n',
     )
 
 
@@ -113,10 +113,9 @@ def test_dagster_run_pod_health_passes_for_running_and_young_pending_pods(
 
     assert proc.returncode == 0, proc.stderr
     assert "Checked 2 Dagster run pod(s) at " in proc.stdout
-    assert (
-        "--field-selector status.phase!=Succeeded,status.phase!=Failed"
-        in (tmp_path / "kubectl.log").read_text(encoding="utf-8")
-    )
+    assert "--field-selector status.phase!=Succeeded,status.phase!=Failed" in (
+        tmp_path / "kubectl.log"
+    ).read_text(encoding="utf-8")
 
 
 def test_dagster_run_pod_health_fails_for_image_pull_and_old_pending(
@@ -170,10 +169,7 @@ def test_dagster_run_pod_health_fails_for_image_pull_and_old_pending(
     )
 
     assert proc.returncode == 1
-    assert (
-        "Dagster run pod health check found 3 issue(s) at "
-        in proc.stderr
-    )
+    assert "Dagster run pod health check found 3 issue(s) at " in proc.stderr
     assert "pod/dagster-run-image container=dagster waiting=ImagePullBackOff" in proc.stderr
     assert "pod/dagster-run-unscheduled phase=Pending" in proc.stderr
     assert "reason=Unschedulable" in proc.stderr
@@ -206,14 +202,10 @@ def test_dagster_run_pod_health_bootstraps_incluster_service_account(
         f"--certificate-authority={service_account_dir / 'ca.crt'} --embed-certs=true"
         in kubectl_log
     )
-    assert (
-        "config set-credentials map-dagster-incluster --token=token-value"
-        in kubectl_log
-    )
+    assert "config set-credentials map-dagster-incluster --token=token-value" in kubectl_log
     assert (
         "config set-context map-dagster-incluster --cluster=map-dagster-incluster "
-        "--user=map-dagster-incluster --namespace=ihv-cenic"
-        in kubectl_log
+        "--user=map-dagster-incluster --namespace=ihv-cenic" in kubectl_log
     )
     assert "-n ihv-cenic get pods -l app=map-dagster-run -o json" in kubectl_log
 
@@ -229,10 +221,7 @@ def test_dagster_run_pod_health_reports_kubectl_auth_failure_with_date(
     )
 
     assert proc.returncode == 1
-    assert (
-        "Dagster run pod health check failed at "
-        in proc.stderr
-    )
+    assert "Dagster run pod health check failed at " in proc.stderr
     assert "server has asked for the client to provide credentials" in proc.stderr
 
 

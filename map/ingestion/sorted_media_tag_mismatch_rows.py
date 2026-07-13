@@ -132,9 +132,7 @@ def _tag_mismatch_row(
         "set_name": _text_value(path_metadata.get("set_name")),
         "asset_class": _text_value(set_record.get("asset_class")),
         "modality": _text_value(set_record.get("modality")),
-        "classification_confidence": _text_value(
-            set_record.get("classification_confidence")
-        ),
+        "classification_confidence": _text_value(set_record.get("classification_confidence")),
         "metadata_asset_class": _text_value(metadata_classification.get("asset_class")),
         "metadata_modality": _text_value(metadata_classification.get("modality")),
         "gps_block": gps_block,

@@ -24,8 +24,7 @@ from map.ingestion.sorted_embedded_gps_cache import (
 from map.ingestion.sorted_embedded_gps_payload import (
     attach_sorted_embedded_gps_metadata as _attach_sorted_embedded_gps_metadata,
     build_skipped_sorted_embedded_gps_metadata as _build_skipped_sorted_embedded_gps_metadata,
-    build_sorted_embedded_gps_metadata_from_points
-    as _build_sorted_embedded_gps_metadata_from_points,
+    build_sorted_embedded_gps_metadata_from_points as _build_sorted_embedded_gps_metadata_from_points,
 )
 
 

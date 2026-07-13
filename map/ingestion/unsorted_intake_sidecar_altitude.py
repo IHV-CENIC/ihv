@@ -62,8 +62,7 @@ def parse_sidecar_altitudes_text(text: str, extension: str) -> list[float]:
     """
 
     return [
-        sample.altitude_m
-        for sample in parse_sidecar_altitude_samples_text(text, extension)
+        sample.altitude_m for sample in parse_sidecar_altitude_samples_text(text, extension)
     ]
 
 
@@ -99,9 +98,7 @@ def _parse_srt_altitude_samples_text(text: str) -> list[AltitudeSample]:
 
     samples: list[AltitudeSample] = []
     for line in text.splitlines():
-        sample = _preferred_altitude_sample_from_matches(
-            _altitude_matches_from_srt_line(line)
-        )
+        sample = _preferred_altitude_sample_from_matches(_altitude_matches_from_srt_line(line))
         if sample is not None:
             samples.append(sample)
     return samples
@@ -145,9 +142,7 @@ def _parse_mrk_altitude_samples_text(text: str) -> list[AltitudeSample]:
 
     samples: list[AltitudeSample] = []
     for line in text.splitlines():
-        sample = _preferred_altitude_sample_from_matches(
-            _altitude_matches_from_mrk_line(line)
-        )
+        sample = _preferred_altitude_sample_from_matches(_altitude_matches_from_mrk_line(line))
         if sample is not None:
             samples.append(sample)
     return samples

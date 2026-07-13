@@ -107,11 +107,7 @@ def without_ignored_review_rows(
     """
 
     rows = annotate_source_set_row_counts(
-        [
-            item
-            for item in table.get("rows", [])
-            if not _is_ignored_review_row(item, existing)
-        ]
+        [item for item in table.get("rows", []) if not _is_ignored_review_row(item, existing)]
     )
     updated = dict(table)
     updated["rows"] = rows

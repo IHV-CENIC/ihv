@@ -333,8 +333,7 @@ def test_standalone_output_adapters_expose_only_their_declared_operations() -> N
     assert dagster_standalone_outputs.__all__ == ["standalone_report_output"]
 
     assert (
-        "write_unsorted_review_table_artifacts"
-        not in dagster_review_table_payloads.__dict__
+        "write_unsorted_review_table_artifacts" not in dagster_review_table_payloads.__dict__
     )
     assert dagster_review_table_payloads.__all__ == ["unsorted_review_table_artifacts"]
 
@@ -642,11 +641,11 @@ def test_dagster_runtime_image_includes_ps_and_sorted_set_pod_cap() -> None:
         "MAP_SORTED_MEDIA_STEP_AVOID_NODES="
         "k8s-a100-01.suncorridor.org,pas.loui.net.internet2.edu,msu-nrp.aglt2.org,"
         "nautilus-it-gpu05.fullerton.edu,nautilus-it-gpu06.fullerton.edu,"
-        "hpc-nrp-g1.nmsu.edu"
-        in launcher_config["env_vars"]
+        "hpc-nrp-g1.nmsu.edu" in launcher_config["env_vars"]
     )
     assert (
-        "MAP_SORTED_MEDIA_STEP_POD_ACTIVE_DEADLINE_SECONDS=14400" in launcher_config["env_vars"]
+        "MAP_SORTED_MEDIA_STEP_POD_ACTIVE_DEADLINE_SECONDS=14400"
+        in launcher_config["env_vars"]
     )
 
 

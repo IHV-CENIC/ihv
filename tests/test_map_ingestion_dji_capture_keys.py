@@ -7,13 +7,8 @@ from map.ingestion.dji_capture_keys import dji_capture_key, groupable_dji_captur
 
 def test_dji_capture_key_normalizes_timestamp_index_prefix() -> None:
     """Return the normalized capture key from DJI media and sidecar names."""
-    assert (
-        dji_capture_key("DJI_20260325150238_0001_D_point0.SRT")
-        == "DJI_20260325150238_0001"
-    )
-    assert dji_capture_key("dji_20260325150238_0001.lrf") == (
-        "DJI_20260325150238_0001"
-    )
+    assert dji_capture_key("DJI_20260325150238_0001_D_point0.SRT") == "DJI_20260325150238_0001"
+    assert dji_capture_key("dji_20260325150238_0001.lrf") == ("DJI_20260325150238_0001")
     assert dji_capture_key("DJI_20260325150238.MP4") == "DJI_20260325150238"
 
 

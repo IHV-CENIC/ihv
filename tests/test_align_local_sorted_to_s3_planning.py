@@ -71,9 +71,7 @@ def test_duplicate_destination_is_planned_for_same_sized_target(tmp_path: Path) 
 
 def test_prefix_move_planning_uses_matching_folder_structure_entry() -> None:
     entries = [object_entry("Cd/2025-12-15/mini/images/DJI_0001.JPG", 0)]
-    prefix_moves = [
-        PrefixMove("Cd/2025-12-15/mini/images", "Ce/2025-12-15/mini/images")
-    ]
+    prefix_moves = [PrefixMove("Cd/2025-12-15/mini/images", "Ce/2025-12-15/mini/images")]
 
     [plan] = plan_prefix_alignment(Path("."), entries, prefix_moves)
 

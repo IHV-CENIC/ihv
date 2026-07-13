@@ -118,6 +118,7 @@ def review_report() -> dict[str, Any]:
         ],
     }
 
+
 def split_payload_report(
     *,
     set_id: str,
@@ -175,14 +176,14 @@ def split_payload_report(
                         "point_count": len(sections),
                         "section_count": len(sections),
                         "sections": [
-                            {"block_id": block, "point_count": 1}
-                            for block in sections
+                            {"block_id": block, "point_count": 1} for block in sections
                         ],
                     },
                 },
             }
         ],
     }
+
 
 def duplicate_ready_report() -> dict[str, Any]:
     """Return the base report with one ready set duplicated under the same accepted block."""

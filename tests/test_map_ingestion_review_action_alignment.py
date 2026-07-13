@@ -46,7 +46,7 @@ def test_write_review_action_workflow_can_import_editable_review_sheet(
     script_text = script.read_text(encoding="utf-8")
     assert script.exists()
     assert 'case "$(basename "$PWD")" in' in script_text
-    assert ": > \"$CONFLICTS\"" not in script_text
+    assert ': > "$CONFLICTS"' not in script_text
     assert "folder_structure_before.txt" in script_text
     assert "folder_structure_after.txt" in script_text
     assert 'echo "missing source: $src -> $dst" | tee -a "$CONFLICTS" >&2' in script_text

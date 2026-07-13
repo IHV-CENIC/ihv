@@ -245,9 +245,7 @@ def _split_candidate_findings(
     if not message:
         blocks = split_candidate.get("blocks")
         block_text = (
-            ", ".join(str(block) for block in blocks)
-            if isinstance(blocks, list)
-            else ""
+            ", ".join(str(block) for block in blocks) if isinstance(blocks, list) else ""
         )
         message = f"ordered GPS evidence is a split-block candidate: {block_text}"
     return [

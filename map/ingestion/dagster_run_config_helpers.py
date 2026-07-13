@@ -25,12 +25,7 @@ def ops_run_config(ops: Mapping[str, Mapping[str, Any]]) -> dict[str, Any]:
         Dagster run config with each named op wrapped under its ``config`` key.
     """
 
-    return {
-        "ops": {
-            op_name: {"config": dict(config)}
-            for op_name, config in ops.items()
-        }
-    }
+    return {"ops": {op_name: {"config": dict(config)} for op_name, config in ops.items()}}
 
 
 def review_unsorted_intake_config(

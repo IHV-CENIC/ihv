@@ -179,9 +179,7 @@ def write_review_action_execution_reports(
         json.JSONDecodeError: If the approval manifest is malformed.
     """
 
-    approval = json.loads(
-        Path(request.approval_output_path).read_text(encoding="utf-8")
-    )
+    approval = json.loads(Path(request.approval_output_path).read_text(encoding="utf-8"))
     rollback = build_sorting_rollback_plan(approval)
     rollback_file = Path(request.rollback_output_path)
     write_json(rollback_file, rollback, create_parents=True, sort_keys=True)

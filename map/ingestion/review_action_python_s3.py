@@ -172,9 +172,7 @@ def execute_copy_operation_python_s3(
         Key=destination_key,
         ExtraArgs={
             "TaggingDirective": "REPLACE",
-            "Tagging": urlencode(
-                {str(key): str(value) for key, value in copy_tags.items()}
-            ),
+            "Tagging": urlencode({str(key): str(value) for key, value in copy_tags.items()}),
         },
     )
     destination_payload = client.head_object(Bucket=bucket, Key=destination_key)

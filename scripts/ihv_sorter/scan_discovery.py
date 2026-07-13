@@ -97,16 +97,10 @@ def discover_sets_from_s3(
         src_keys = (
             rel_keys
             if source_is_root
-            else [
-                rel
-                for rel in rel_keys
-                if rel == source_name or rel.startswith(src_prefix)
-            ]
+            else [rel for rel in rel_keys if rel == source_name or rel.startswith(src_prefix)]
         )
         source_root = (
-            s3ctx.virtual_root
-            if source_is_root
-            else s3ctx.virtual_root / source_name
+            s3ctx.virtual_root if source_is_root else s3ctx.virtual_root / source_name
         )
         source_media_files = media_paths_from_s3_keys(s3ctx, src_keys)
 
@@ -237,9 +231,7 @@ def discover_sets(
                 return sets
             continue
 
-        folders = folder_media_files(
-            _collect_media_files_via_find(source_dir, recursive=True)
-        )
+        folders = folder_media_files(_collect_media_files_via_find(source_dir, recursive=True))
         if _extend_sets(
             sets,
             build_generic_folder_sets(source_dir.name, folders),

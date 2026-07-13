@@ -176,10 +176,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     print(f"Plan CSV:   {args.plan_csv}")
     if args.emit_shell_script:
         print(f"Shell:      {args.emit_shell_script}")
-    print(
-        "Summary: "
-        + ", ".join(f"{name}={counts[name]}" for name in sorted(counts))
-    )
+    print("Summary: " + ", ".join(f"{name}={counts[name]}" for name in sorted(counts)))
     if not args.execute:
         print("Dry run only. Re-run with --execute to move files.")
         return 0

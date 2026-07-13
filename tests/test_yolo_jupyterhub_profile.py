@@ -35,9 +35,11 @@ def test_jupyterhub_server_options_groups_ihv_and_nrp_profiles() -> None:
     assert groups["SAM3"] == "IHV"
     assert groups["Nerfstudio"] == "IHV"
     assert all(group in {"IHV", "NRP"} for group in groups.values())
-    assert {
-        name for name, group in groups.items() if group == "IHV"
-    } == {"YOLO", "SAM3", "Nerfstudio"}
+    assert {name for name, group in groups.items() if group == "IHV"} == {
+        "YOLO",
+        "SAM3",
+        "Nerfstudio",
+    }
 
 
 def test_jupyterhub_uses_grouped_kubespawner_profile_form() -> None:

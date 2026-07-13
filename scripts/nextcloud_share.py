@@ -50,8 +50,7 @@ def parse_nextcloud_share_url(share_url: str) -> NextcloudShareInfo:
     match = re.search(r"/(?:index\.php/)?s/([^/?#]+)", parsed.path)
     if not match:
         raise NextcloudShareError(
-            "NEXTCLOUD_SHARE must look like https://<host>/s/<token> "
-            "(or /index.php/s/<token>)"
+            "NEXTCLOUD_SHARE must look like https://<host>/s/<token> (or /index.php/s/<token>)"
         )
     token = match.group(1)
     host_base_url = f"{parsed.scheme}://{parsed.netloc}"

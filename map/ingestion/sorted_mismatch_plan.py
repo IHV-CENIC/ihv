@@ -227,8 +227,7 @@ def _split_plan_from_row(row: dict[str, str]) -> dict[str, Any]:
         raise ValueError("split_candidate_plan_json is not a split_block plan")
     if payload.get("status") != "ready":
         raise ValueError(
-            "split_candidate_plan_json is not ready: "
-            f"{payload.get('status') or 'unknown'}"
+            f"split_candidate_plan_json is not ready: {payload.get('status') or 'unknown'}"
         )
     return payload
 
@@ -264,8 +263,7 @@ def _source_key_for_relative_path(
     source_relative_path = source_relative_path.strip("/")
     if not source_relative_path.startswith(f"{relative_path}/"):
         raise ValueError(
-            "split source object is outside the reviewed set: "
-            f"{source_relative_path}"
+            f"split source object is outside the reviewed set: {source_relative_path}"
         )
     return f"{root.prefix}/{source_relative_path}"
 

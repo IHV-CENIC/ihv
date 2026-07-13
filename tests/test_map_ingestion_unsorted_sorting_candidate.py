@@ -66,8 +66,7 @@ def test_build_sorting_candidate_keeps_route_boundary_match_in_review() -> None:
     assert candidate == {
         "status": "needs_review",
         "destination_prefix": (
-            "IHV_UPLOAD/_sorted_data/BLOCKS/_review/2026-06-03/m3m/"
-            "DJI_202606031532_007/"
+            "IHV_UPLOAD/_sorted_data/BLOCKS/_review/2026-06-03/m3m/DJI_202606031532_007/"
         ),
         "destination_uri": (
             "s3://ihv-cenic/IHV_UPLOAD/_sorted_data/BLOCKS/_review/2026-06-03/"

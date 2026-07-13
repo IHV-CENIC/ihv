@@ -64,6 +64,7 @@ def test_build_unsorted_review_table_sorts_and_summarizes_rows() -> None:
     assert table["rows"][1]["average_altitude_m"] == "32.46"
     assert table["rows"][1]["capture_geometry"] == "sidecar_gps"
 
+
 def test_build_unsorted_review_table_expands_split_candidate_rows() -> None:
     """Split candidates should produce one operator row per target field block."""
 
@@ -197,6 +198,7 @@ def test_build_unsorted_review_table_expands_split_candidate_rows() -> None:
     assert table["rows"][1]["split_shared_context_blocks"] == '{"H2":1}'
     assert table["rows"][1]["split_shared_context_media_file_count"] == 5
 
+
 def test_build_unsorted_review_table_keys_repeated_split_sections_by_index() -> None:
     """Repeated target blocks in one split candidate should not share row IDs."""
 
@@ -259,6 +261,7 @@ def test_build_unsorted_review_table_keys_repeated_split_sections_by_index() -> 
     ]
     assert [row["source_set_row_count"] for row in table["rows"]] == [3, 3, 3]
     assert [row["source_set_row_index"] for row in table["rows"]] == [1, 2, 3]
+
 
 def test_build_unsorted_review_table_keeps_route_boundary_split_payload_single_row() -> None:
     """Route-boundary flights should not expand repeated field blocks into split rows."""
@@ -349,6 +352,7 @@ def test_build_unsorted_review_table_keeps_route_boundary_split_payload_single_r
     assert "Big route-boundary best fits: 1 row / 1 source set" in markdown
     assert "Big 3/Still boundary: 1 row / 1 source set" in markdown
 
+
 def test_build_unsorted_review_table_suppresses_i360_split_payload() -> None:
     """I360 stale split payloads should stay one review row."""
 
@@ -369,6 +373,7 @@ def test_build_unsorted_review_table_suppresses_i360_split_payload() -> None:
     assert table["rows"][0]["source"] == "i360"
     assert table["rows"][0]["split_action"] == ""
 
+
 def test_build_unsorted_review_table_suppresses_more_than_three_split_sections() -> None:
     """Repeated scan-pattern sections should not become many split rows."""
 
@@ -388,6 +393,7 @@ def test_build_unsorted_review_table_suppresses_more_than_three_split_sections()
     assert table["rows"][0]["review_row_id"] == "m3m-scan-pattern"
     assert table["rows"][0]["source"] == "m3m"
     assert table["rows"][0]["split_action"] == ""
+
 
 def test_build_unsorted_review_table_suppresses_dominant_split_payload() -> None:
     """Stale split payloads with >95% one-block fit should stay one review row."""
@@ -450,6 +456,7 @@ def test_build_unsorted_review_table_suppresses_dominant_split_payload() -> None
     assert table["rows"][0]["split_action"] == ""
     assert table["rows"][0]["best_fit_block_id"] == "Cc"
 
+
 def test_build_unsorted_review_table_tags_duplicate_set_ids() -> None:
     """Duplicate set IDs should be visible and get distinct review-row IDs."""
 
@@ -468,6 +475,7 @@ def test_build_unsorted_review_table_tags_duplicate_set_ids() -> None:
     markdown = render_review_table_markdown(table)
     assert "| Priority | Set | Dupes |" in markdown
     assert "1/2 same block H4" in markdown
+
 
 def test_render_review_table_markdown_is_dagster_preview_friendly() -> None:
     """Markdown output should include summary counts and a compact table."""

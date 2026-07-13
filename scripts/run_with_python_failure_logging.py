@@ -189,9 +189,7 @@ def _record_alert_status(
 
     status = "ok" if exit_code == 0 else "failing"
     reason = (
-        "wrapped command succeeded"
-        if exit_code == 0
-        else _wrapped_command_reason(exit_code)
+        "wrapped command succeeded" if exit_code == 0 else _wrapped_command_reason(exit_code)
     )
     command = [
         sys.executable,

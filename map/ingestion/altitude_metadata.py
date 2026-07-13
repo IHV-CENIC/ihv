@@ -156,12 +156,8 @@ def aggregate_altitude_summaries(
         weighted_sum += average * sample_count
         record_min = _altitude_or_default(record.get("min_altitude_m"), average)
         record_max = _altitude_or_default(record.get("max_altitude_m"), average)
-        min_altitude = (
-            record_min if min_altitude is None else min(min_altitude, record_min)
-        )
-        max_altitude = (
-            record_max if max_altitude is None else max(max_altitude, record_max)
-        )
+        min_altitude = record_min if min_altitude is None else min(min_altitude, record_min)
+        max_altitude = record_max if max_altitude is None else max(max_altitude, record_max)
         if first_altitude is None:
             first_altitude = _altitude_or_default(
                 record.get("first_altitude_m"),
@@ -169,9 +165,7 @@ def aggregate_altitude_summaries(
             )
         last_altitude = _altitude_or_default(record.get("last_altitude_m"), average)
         tag_counts.update(_string_int_counts(record.get("altitude_tag_counts")))
-        reference_counts.update(
-            _string_int_counts(record.get("altitude_reference_counts"))
-        )
+        reference_counts.update(_string_int_counts(record.get("altitude_reference_counts")))
     if count <= 0:
         return {}
     summary = {

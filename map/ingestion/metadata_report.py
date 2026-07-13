@@ -194,9 +194,7 @@ def build_sorted_media_metadata_report_for_set(
         list_prefix=list_prefix,
     )
     objects = [
-        item
-        for item in objects
-        if _relative_parent(item.relative_path) == relative_parent
+        item for item in objects if _relative_parent(item.relative_path) == relative_parent
     ]
     cached_report = _cached_sorted_set_metadata_report(
         config,

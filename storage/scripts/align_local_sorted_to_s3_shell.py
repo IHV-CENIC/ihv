@@ -8,9 +8,7 @@ from typing import Sequence, TextIO
 from align_local_sorted_to_s3_planning import MovePlan
 
 
-FOLDER_STRUCTURE_CAPTURE_COMMAND = (
-    "find . -print | sed -e 's;[^/]*/;|____;g;s;____|; |;g'"
-)
+FOLDER_STRUCTURE_CAPTURE_COMMAND = "find . -print | sed -e 's;[^/]*/;|____;g;s;____|; |;g'"
 
 SCRIPT_PREAMBLE = """#!/usr/bin/env bash
 set -euo pipefail
@@ -78,11 +76,7 @@ def write_shell_script(path: Path, plans: Sequence[MovePlan]) -> None:
         plans: Alignment plans whose `move` actions should be rendered as shell commands.
     """
 
-    moves = [
-        plan
-        for plan in plans
-        if plan.action == "move" and plan.destination is not None
-    ]
+    moves = [plan for plan in plans if plan.action == "move" and plan.destination is not None]
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", encoding="utf-8", newline="\n") as handle:
         handle.write(SCRIPT_PREAMBLE)

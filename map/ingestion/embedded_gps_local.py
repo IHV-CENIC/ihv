@@ -148,10 +148,7 @@ def extract_local_embedded_gps_points_batch(
         max_points=max_points,
         runner=runner,
     )
-    return {
-        source: list(payload.get("points") or [])
-        for source, payload in metadata.items()
-    }
+    return {source: list(payload.get("points") or []) for source, payload in metadata.items()}
 
 
 def extract_local_embedded_gps_metadata_batch(
@@ -178,8 +175,7 @@ def extract_local_embedded_gps_metadata_batch(
 
     paths = [Path(path) for path in media_paths]
     results: dict[str, dict[str, Any]] = {
-        str(path): {"points": [], "altitudes": [], "altitude_samples": []}
-        for path in paths
+        str(path): {"points": [], "altitudes": [], "altitude_samples": []} for path in paths
     }
     if not paths:
         return results

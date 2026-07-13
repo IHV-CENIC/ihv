@@ -47,6 +47,7 @@ def test_write_unsorted_review_table_preserves_duplicate_row_decisions(tmp_path)
     ]
     assert [row["review_notes"] for row in rows] == ["first copy", "second copy"]
 
+
 def test_write_unsorted_review_table_artifacts(tmp_path) -> None:
     """The artifact writer should produce Markdown, CSV, and JSON review files."""
 
@@ -74,6 +75,7 @@ def test_write_unsorted_review_table_artifacts(tmp_path) -> None:
     )
     table = json.loads((tmp_path / "review-table.json").read_text(encoding="utf-8"))
     assert table["rows"][0]["set_id"] == "i360-review"
+
 
 def test_write_unsorted_review_table_ignores_path_key_decisions(tmp_path) -> None:
     """Refreshing the review sheet should ignore path-qualified legacy decisions."""

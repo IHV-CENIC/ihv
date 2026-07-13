@@ -67,9 +67,7 @@ def summarize_review_rows(rows: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
     return {
         "row_count": len(row_list),
         "source_set_count": source_set_count,
-        "review_row_count": sum(
-            1 for item in row_list if item["sorting_status"] != "ready"
-        ),
+        "review_row_count": sum(1 for item in row_list if item["sorting_status"] != "ready"),
         "review_source_set_count": _source_set_count(
             row_list,
             source_set_keys,

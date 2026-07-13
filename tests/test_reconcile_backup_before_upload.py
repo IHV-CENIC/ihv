@@ -33,8 +33,7 @@ def test_quarantine_processed_unsorted_sources_uses_rclone_moveto(
                     {
                         "status": "moved",
                         "source_key": (
-                            "IHV_UPLOAD/_unsorted/I360/"
-                            "VID_20260625_120935_00_001.insv"
+                            "IHV_UPLOAD/_unsorted/I360/VID_20260625_120935_00_001.insv"
                         ),
                     },
                     {
@@ -176,8 +175,7 @@ def test_reconcile_sorted_prefix_moves_quarantines_existing_destination(
     )
 
     quarantine = (
-        tmp_path
-        / "quarantine/20260702T010203Z/_sorted_data/BLOCKS/H2/old/DJI_0001.JPG"
+        tmp_path / "quarantine/20260702T010203Z/_sorted_data/BLOCKS/H2/old/DJI_0001.JPG"
     )
     assert rows[0].destination == str(quarantine)
     assert rows[0].reason == (

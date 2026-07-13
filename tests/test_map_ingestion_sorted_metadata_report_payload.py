@@ -134,8 +134,7 @@ def test_merge_sorted_media_metadata_reports_deduplicates_overlapping_partials()
                             "category": "spatial_discrepancy",
                             "priority": "medium",
                             "message": (
-                                "sorted path block H4 differs from "
-                                "GPS-suggested block H5"
+                                "sorted path block H4 differs from GPS-suggested block H5"
                             ),
                         }
                     ],
@@ -156,9 +155,9 @@ def test_merge_sorted_media_metadata_reports_deduplicates_overlapping_partials()
         "spatial_discrepancy": 1
     }
     assert [item["key"] for item in merged["files"]] == [file_key]
-    assert [
-        item["relative_set_path"] for item in merged["set_validation"]["sets"]
-    ] == [set_path]
+    assert [item["relative_set_path"] for item in merged["set_validation"]["sets"]] == [
+        set_path
+    ]
 
 
 def test_merge_sorted_media_metadata_reports_suppresses_split_for_sibling_sets() -> None:
@@ -228,9 +227,7 @@ def test_sorted_metadata_report_payload_merge_sorts_and_summarizes_partials() ->
                     {
                         "relative_set_path": "H5/2026-03-26/m3m",
                         "status": "needs_review",
-                        "findings": [
-                            {"category": "spatial_discrepancy", "priority": "high"}
-                        ],
+                        "findings": [{"category": "spatial_discrepancy", "priority": "high"}],
                     }
                 ]
             },

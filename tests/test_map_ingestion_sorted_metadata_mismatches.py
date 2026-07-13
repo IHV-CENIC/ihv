@@ -43,14 +43,8 @@ def test_build_sorted_media_metadata_report_flags_spatial_block_discrepancy() ->
     """Sorted reports compare GPS-derived block assignment with the folder block."""
 
     sorted_prefix = "IHV_UPLOAD/_sorted_data/BLOCKS"
-    media_key = (
-        f"{sorted_prefix}/H5/2026-03-25/m3m/DJI_001/"
-        "DJI_20260325150238_0001_D.JPG"
-    )
-    sidecar_key = (
-        f"{sorted_prefix}/H5/2026-03-25/m3m/DJI_001/"
-        "DJI_20260325150238_0001_D.SRT"
-    )
+    media_key = f"{sorted_prefix}/H5/2026-03-25/m3m/DJI_001/DJI_20260325150238_0001_D.JPG"
+    sidecar_key = f"{sorted_prefix}/H5/2026-03-25/m3m/DJI_001/DJI_20260325150238_0001_D.SRT"
 
     def fake_lister(
         bucket: str,
@@ -106,14 +100,8 @@ def test_build_sorted_media_metadata_report_flags_split_candidate() -> None:
     """Contiguous multi-block GPS sections should be a split finding, not a move."""
 
     sorted_prefix = "IHV_UPLOAD/_sorted_data/BLOCKS"
-    media_key = (
-        f"{sorted_prefix}/H4/2026-03-25/m3m/DJI_001/"
-        "DJI_20260325150238_0001_D.JPG"
-    )
-    sidecar_key = (
-        f"{sorted_prefix}/H4/2026-03-25/m3m/DJI_001/"
-        "DJI_20260325150238_0001_D.SRT"
-    )
+    media_key = f"{sorted_prefix}/H4/2026-03-25/m3m/DJI_001/DJI_20260325150238_0001_D.JPG"
+    sidecar_key = f"{sorted_prefix}/H4/2026-03-25/m3m/DJI_001/DJI_20260325150238_0001_D.SRT"
 
     def fake_lister(
         bucket: str,
@@ -167,14 +155,8 @@ def test_sorted_mini_metadata_ignores_big_route_boundary_fit() -> None:
     """Mini sorted sets should match field blocks, not Big-number M3M route boundaries."""
 
     sorted_prefix = "IHV_UPLOAD/_sorted_data/BLOCKS"
-    media_key = (
-        f"{sorted_prefix}/H5/2026-03-25/mini/DJI_001/"
-        "DJI_20260325150238_0001_D.JPG"
-    )
-    sidecar_key = (
-        f"{sorted_prefix}/H5/2026-03-25/mini/DJI_001/"
-        "DJI_20260325150238_0001_D.SRT"
-    )
+    media_key = f"{sorted_prefix}/H5/2026-03-25/mini/DJI_001/DJI_20260325150238_0001_D.JPG"
+    sidecar_key = f"{sorted_prefix}/H5/2026-03-25/mini/DJI_001/DJI_20260325150238_0001_D.SRT"
 
     def fake_lister(
         bucket: str,
@@ -333,8 +315,7 @@ def test_sorted_media_tag_mismatch_reports_flatten_findings(tmp_path: Path) -> N
                             "category": "spatial_discrepancy",
                             "priority": "high",
                             "message": (
-                                "sorted path block H5 does not match "
-                                "GPS-assigned block H4"
+                                "sorted path block H5 does not match GPS-assigned block H4"
                             ),
                         }
                     ],

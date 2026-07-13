@@ -102,9 +102,7 @@ def test_add_embedded_gps_metadata_reuses_unsorted_cache(tmp_path: Path) -> None
         cache_root=tmp_path,
     )
 
-    assert second_files[0]["embedded_gps_metadata"] == first_files[0][
-        "embedded_gps_metadata"
-    ]
+    assert second_files[0]["embedded_gps_metadata"] == first_files[0]["embedded_gps_metadata"]
 
 
 def test_add_embedded_gps_metadata_records_size_skip() -> None:

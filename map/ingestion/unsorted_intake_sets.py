@@ -190,9 +190,7 @@ def _set_record(
     capture = _capture_date_for_set(files, relative_set_path, members)
     classification = _classify_unsorted_files(source, files)
     altitude_summary = (
-        _set_altitude_summary(files)
-        if source.lower() not in {"i360", "insta360"}
-        else {}
+        _set_altitude_summary(files) if source.lower() not in {"i360", "insta360"} else {}
     )
     capture_context = _SpatialCaptureContext.from_classification(
         source=source,

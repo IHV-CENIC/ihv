@@ -135,7 +135,9 @@ def test_reusable_set_record_rejects_changed_or_failed_previous_record(
         set_reuse.reusable_set_record(
             media_set,
             unsorted_root=unsorted_root,
-            current_inventory=set_reuse_inventory.build_inventory_path_index(changed_inventory),
+            current_inventory=set_reuse_inventory.build_inventory_path_index(
+                changed_inventory
+            ),
             previous=previous,
         )
         is None

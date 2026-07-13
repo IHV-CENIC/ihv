@@ -44,26 +44,35 @@ def test_should_skip_indexing_path_requires_unchanged_error_free_state(
         docs={"source.md": {"mtime": "same", "error": None}},
     )
 
-    assert should_skip_indexing_path(
-        context,
-        source_path="source.md",
-        mtime_iso="same",
-        force_reindex=False,
-    ) is True
-    assert should_skip_indexing_path(
-        context,
-        source_path="source.md",
-        mtime_iso="same",
-        force_reindex=True,
-    ) is False
+    assert (
+        should_skip_indexing_path(
+            context,
+            source_path="source.md",
+            mtime_iso="same",
+            force_reindex=False,
+        )
+        is True
+    )
+    assert (
+        should_skip_indexing_path(
+            context,
+            source_path="source.md",
+            mtime_iso="same",
+            force_reindex=True,
+        )
+        is False
+    )
 
     context.config_changed = True
-    assert should_skip_indexing_path(
-        context,
-        source_path="source.md",
-        mtime_iso="same",
-        force_reindex=False,
-    ) is False
+    assert (
+        should_skip_indexing_path(
+            context,
+            source_path="source.md",
+            mtime_iso="same",
+            force_reindex=False,
+        )
+        is False
+    )
 
 
 def test_persist_indexing_result_writes_document_state(tmp_path: Path) -> None:

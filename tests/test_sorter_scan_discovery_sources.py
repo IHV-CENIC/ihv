@@ -29,10 +29,7 @@ def _touch(path: Path) -> None:
 
 def test_dji_capture_key_reads_timestamp_and_index() -> None:
     """Normalize Mini capture keys from DJI media filenames."""
-    assert (
-        dji_capture_key("DJI_20260325150238_0001_D.MP4")
-        == "DJI_20260325150238_0001"
-    )
+    assert dji_capture_key("DJI_20260325150238_0001_D.MP4") == "DJI_20260325150238_0001"
     assert dji_capture_key("dji_20260325150238.lrf") == "DJI_20260325150238"
     assert dji_capture_key("VID_20260325150238_0001.MP4") == ""
 

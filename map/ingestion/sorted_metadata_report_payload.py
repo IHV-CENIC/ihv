@@ -110,8 +110,7 @@ def _unique_records_by_string_key(
             continue
         by_key.setdefault(key, item)
     return (
-        sorted(by_key.values(), key=lambda item: str(item.get(key_name) or ""))
-        + missing_key
+        sorted(by_key.values(), key=lambda item: str(item.get(key_name) or "")) + missing_key
     )
 
 

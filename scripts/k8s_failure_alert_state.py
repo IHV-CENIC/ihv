@@ -20,9 +20,7 @@ def state_file_path(explicit_path: str) -> Path:
     """Resolve the explicit or environment-configured alert state path."""
 
     return Path(
-        explicit_path
-        or os.environ.get("FAILURE_ALERT_STATE_FILE")
-        or DEFAULT_STATE_FILE
+        explicit_path or os.environ.get("FAILURE_ALERT_STATE_FILE") or DEFAULT_STATE_FILE
     )
 
 

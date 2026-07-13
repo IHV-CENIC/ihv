@@ -68,14 +68,7 @@ def test_build_split_candidate_suppresses_dominant_field_block_flicker() -> None
     """Small adjacent-block blips should not turn a >95% field fit into split rows."""
 
     block_sequence = (
-        ["H4"] * 80
-        + ["H5"]
-        + ["H4"] * 5
-        + ["H5"]
-        + ["H4"] * 5
-        + ["H5"]
-        + ["H4"] * 5
-        + ["H5"]
+        ["H4"] * 80 + ["H5"] + ["H4"] * 5 + ["H5"] + ["H4"] * 5 + ["H5"] + ["H4"] * 5 + ["H5"]
     )
 
     candidate = build_split_candidate(

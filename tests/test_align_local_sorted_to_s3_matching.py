@@ -44,10 +44,13 @@ def test_normalized_suffix_score_uses_casefolded_segments() -> None:
     """Case-only folder differences should not block suffix scoring."""
 
     assert normalize_path("H2/2025-08-28/M3M/DJI_0001.JPG") == "h2/2025-08-28/m3m/dji_0001.jpg"
-    assert common_suffix_score(
-        "H2/2025-08-28/M3M/DJI_0001.JPG",
-        "H4/2025-08-28/m3m/DJI_0001.JPG",
-    ) == 3
+    assert (
+        common_suffix_score(
+            "H2/2025-08-28/M3M/DJI_0001.JPG",
+            "H4/2025-08-28/m3m/DJI_0001.JPG",
+        )
+        == 3
+    )
 
 
 def test_choose_target_uses_unique_best_suffix_for_ambiguous_candidates() -> None:

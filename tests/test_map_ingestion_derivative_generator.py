@@ -49,16 +49,12 @@ def test_derivative_plan_covers_supported_media_products() -> None:
         == "i360_stitcher"
     )
     m3m_metadata = report["sets"][0]["extracted_metadata"]
-    assert (
-        m3m_metadata["derivative_generation"]["planned_product_count"]
-        == 4
-    )
+    assert m3m_metadata["derivative_generation"]["planned_product_count"] == 4
     assert m3m_metadata["derivative_generation"]["vegetation_index_product_count"] == 1
     assert m3m_metadata["vegetation_index_products"] == [
         {
             "destination_prefix": (
-                "IHV/SORTED/H4/2026-03-25/m3m/DJI_202603251450_001/"
-                "derivatives/ndvi-cog/"
+                "IHV/SORTED/H4/2026-03-25/m3m/DJI_202603251450_001/derivatives/ndvi-cog/"
             ),
             "destination_uri": (
                 "s3://ihv-cenic/IHV/SORTED/H4/2026-03-25/m3m/"
@@ -69,13 +65,10 @@ def test_derivative_plan_covers_supported_media_products() -> None:
             "product_type": "ndvi_cog",
             "required_tool": "gdal",
             "source_asset_class": "drone_multispectral",
-            "source_prefix": (
-                "IHV/SORTED/H4/2026-03-25/m3m/DJI_202603251450_001/"
-            ),
+            "source_prefix": ("IHV/SORTED/H4/2026-03-25/m3m/DJI_202603251450_001/"),
             "source_set_id": "m3m-2026-03-25-dji-001",
             "source_uri": (
-                "s3://ihv-cenic/IHV/SORTED/H4/2026-03-25/m3m/"
-                "DJI_202603251450_001/"
+                "s3://ihv-cenic/IHV/SORTED/H4/2026-03-25/m3m/DJI_202603251450_001/"
             ),
             "status": "planned",
         }

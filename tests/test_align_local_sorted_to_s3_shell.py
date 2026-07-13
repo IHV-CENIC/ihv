@@ -22,7 +22,7 @@ def test_write_shell_script_uses_relative_move_commands(tmp_path: Path) -> None:
 
     script = shell_script.read_text(encoding="utf-8")
     assert 'if [ "$(basename "$PWD")" != "BLOCKS" ]; then' in script
-    assert ": > \"$CONFLICTS\"" not in script
+    assert ': > "$CONFLICTS"' not in script
     assert "folder_structure_before.txt" in script
     assert "folder_structure_after.txt" in script
     assert "missing source: $src -> $dst" in script

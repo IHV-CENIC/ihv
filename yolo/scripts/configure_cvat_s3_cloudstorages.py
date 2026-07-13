@@ -11,7 +11,9 @@ from cvat.apps.organizations.models import Organization
 BUCKET = os.environ.get("CVAT_S3_BUCKET", "ihv-cenic")
 SOURCE_PREFIX = os.environ.get("CVAT_S3_SOURCE_PREFIX", "IHV_UPLOAD").strip("/")
 OUTPUT_PREFIX = os.environ.get("CVAT_S3_OUTPUT_PREFIX", "_cvat").strip("/")
-SOURCE_DISPLAY_NAME = os.environ.get("CVAT_S3_SOURCE_DISPLAY_NAME", "IHV_UPLOAD source (read-only)")
+SOURCE_DISPLAY_NAME = os.environ.get(
+    "CVAT_S3_SOURCE_DISPLAY_NAME", "IHV_UPLOAD source (read-only)"
+)
 OUTPUT_DISPLAY_NAME = os.environ.get("CVAT_S3_OUTPUT_DISPLAY_NAME", "CVAT output")
 OWNER_USERNAME = os.environ.get("CVAT_STORAGE_OWNER", "ordingj")
 ORG_SLUG = os.environ.get("CVAT_STORAGE_ORG", "IHVCENIC")

@@ -339,9 +339,7 @@ def test_build_sorted_media_metadata_report_uses_current_m3m_band_extraction() -
     assert extracted["embedded_gps_summary"]["parsed_media_file_count"] == 3
     assert extracted["embedded_gps_summary"]["point_count"] == 3
     assert files[keys[0]]["embedded_gps_metadata"]["point_count"] == 1
-    assert all(
-        "reused_from_key" not in files[key]["embedded_gps_metadata"] for key in keys
-    )
+    assert all("reused_from_key" not in files[key]["embedded_gps_metadata"] for key in keys)
 
 
 def test_sorted_embedded_gps_exposes_only_extraction_entrypoints() -> None:

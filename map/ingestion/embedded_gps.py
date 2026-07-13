@@ -16,9 +16,7 @@ from map.ingestion.altitude_metadata import (
     coerce_altitude_samples as _coerce_altitude_samples,
 )
 
-VIDEO_EXTENSIONS = frozenset(
-    {".avi", ".insv", ".lrf", ".lrv", ".m4v", ".mkv", ".mov", ".mp4"}
-)
+VIDEO_EXTENSIONS = frozenset({".avi", ".insv", ".lrf", ".lrv", ".m4v", ".mkv", ".mov", ".mp4"})
 EXPANDED_VIDEO_GPS_EXTENSIONS = frozenset({".insv"})
 EMBEDDED_GPS_MEDIA_EXTENSIONS = VIDEO_EXTENSIONS | frozenset(
     {
@@ -55,9 +53,7 @@ def normalize_embedded_gps_result(result: EmbeddedGpsResult | None) -> dict[str,
         return {
             "points": _coerce_gps_points(result.get("points") or []),
             "altitudes": _coerce_altitudes_m(result.get("altitudes") or []),
-            "altitude_samples": _coerce_altitude_samples(
-                result.get("altitude_samples") or []
-            ),
+            "altitude_samples": _coerce_altitude_samples(result.get("altitude_samples") or []),
         }
     return {"points": _coerce_gps_points(result), "altitudes": [], "altitude_samples": []}
 

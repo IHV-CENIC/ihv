@@ -39,17 +39,14 @@ def test_resolve_sorter_run_setup_builds_local_paths_and_progress(
     kml_dir.mkdir()
     (unsorted_root / "unsorted_media_report.json").write_text("{}", encoding="utf-8")
 
-    setup = resolve_sorter_run_setup(
-        _args(unsorted_root=unsorted_root, kml_dir=kml_dir)
-    )
+    setup = resolve_sorter_run_setup(_args(unsorted_root=unsorted_root, kml_dir=kml_dir))
 
     assert setup.input_context.unsorted_root == unsorted_root.resolve()
     assert setup.input_context.s3_mode is False
     assert setup.kml_dir == kml_dir.resolve()
     assert setup.output_paths.report_text_path == unsorted_root / "SORTED_2026-04-20.txt"
     assert (
-        setup.output_paths.previous_json_path
-        == unsorted_root / "unsorted_media_report.json"
+        setup.output_paths.previous_json_path == unsorted_root / "unsorted_media_report.json"
     )
     assert setup.progress.unsorted_root == unsorted_root.resolve()
     assert setup.progress.source == {
@@ -65,6 +62,4 @@ def test_resolve_sorter_run_setup_rejects_missing_local_root(tmp_path: Path) -> 
     kml_dir.mkdir()
 
     with pytest.raises(SystemExit, match="Unsorted root not found"):
-        resolve_sorter_run_setup(
-            _args(unsorted_root=tmp_path / "missing", kml_dir=kml_dir)
-        )
+        resolve_sorter_run_setup(_args(unsorted_root=tmp_path / "missing", kml_dir=kml_dir))

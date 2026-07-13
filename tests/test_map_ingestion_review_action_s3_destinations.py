@@ -86,7 +86,9 @@ def test_existing_destination_copy_state_accepts_multipart_after_source_move() -
     ) == {"destination_state": "already_copied", "source_present": False}
 
 
-def test_existing_destination_copy_state_accepts_destination_multipart_after_source_move() -> None:
+def test_existing_destination_copy_state_accepts_destination_multipart_after_source_move() -> (
+    None
+):
     """A completed managed copy can be idempotent after deleting the single-part source."""
 
     assert existing_destination_copy_state(

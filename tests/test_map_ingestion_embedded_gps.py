@@ -244,8 +244,7 @@ def test_extract_local_embedded_gps_metadata_batch_falls_back_to_i360_text(
     assert commands[1] == ["exiftool", "-ee", str(video_path)]
     assert metadata[str(video_path)]["altitudes"] == []
     assert [
-        (round(lon, 4), round(lat, 4))
-        for lon, lat in metadata[str(video_path)]["points"]
+        (round(lon, 4), round(lat, 4)) for lon, lat in metadata[str(video_path)]["points"]
     ] == [(-122.4001, 38.5001), (-122.4002, 38.5002)]
 
 
@@ -296,8 +295,7 @@ def test_extract_local_embedded_gps_metadata_batch_prefers_i360_text_track(
 
     assert metadata[str(video_path)]["altitudes"] == [38.0]
     assert [
-        (round(lon, 6), round(lat, 6))
-        for lon, lat in metadata[str(video_path)]["points"]
+        (round(lon, 6), round(lat, 6)) for lon, lat in metadata[str(video_path)]["points"]
     ] == [(-122.896603, 38.455897), (-122.896597, 38.455903)]
 
 

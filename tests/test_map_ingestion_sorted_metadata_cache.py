@@ -34,10 +34,7 @@ def test_sorted_cache_paths_support_s3_roots() -> None:
             "IHV_UPLOAD/_sorted_data/BLOCKS/H4/2026-03-25/m3m/DJI_001/"
             "DJI_20260325150238_0001_D.JPG"
         ),
-        relative_path=(
-            "H4/2026-03-25/m3m/DJI_001/"
-            "DJI_20260325150238_0001_D.JPG"
-        ),
+        relative_path=("H4/2026-03-25/m3m/DJI_001/DJI_20260325150238_0001_D.JPG"),
         size=30,
         last_modified="2026-06-23T00:00:00+00:00",
         etag='"etag-image"',
