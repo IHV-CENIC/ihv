@@ -6,6 +6,13 @@
   Starts local loopback access to the map services in the ihv-cenic namespace when manually
   requested.
 
+  The runtime wrapper reads ~/.config/ihv/map-port-forwards.env. Its defaults are Dagster 13000,
+  STAC API 8080, and PostGIS 15432; local overrides, including the current STAC port 7979, belong
+  in that env file rather than in this generated plist.
+
+  The agent is intentionally not run at login. It supervises independent kubectl forwards and an
+  optional rclone reports mount only after an operator starts it.
+
   Install:
     map/macos/install.sh
 

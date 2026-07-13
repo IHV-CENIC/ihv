@@ -20,7 +20,7 @@ started manually.
 | Service        | Local access                                                                     | Backing cluster service          | Notes                                 |
 | -------------- | -------------------------------------------------------------------------------- | -------------------------------- | ------------------------------------- |
 | Dagster        | [http://127.0.0.1:13000](http://127.0.0.1:13000)                                 | `svc/map-dagster-webserver:3000` | Ingestion assets and materializations |
-| STAC API       | [http://127.0.0.1:8080](http://127.0.0.1:8080)                                   | `svc/map-stac-api:8080`          | stac-fastapi backed by pgSTAC         |
+| STAC API       | `MAP_STAC_API_LOCAL_PORT` (default `8080`; current `7979`)                       | `svc/map-stac-api:8080`          | stac-fastapi backed by pgSTAC         |
 | PostGIS/pgSTAC | [postgresql://127.0.0.1:15432/ihv-cenic](postgresql://127.0.0.1:15432/ihv-cenic) | `svc/map-postgis:5432`           | Use database/user `ihv-cenic`         |
 | Reports PVC    | `~/mnt/map-dagster-reports`                                                      | `svc/ihv-dagster-webdav:8080`    | Dagster report files via rclone       |
 
@@ -31,6 +31,11 @@ Local access is managed by `com.ihv.map-port-forwards`; edit
 service tunnels or report access. Once started, each `kubectl port-forward` is supervised
 independently so a Dagster pod restart should reconnect the Dagster tunnel without dropping
 STAC, PostGIS, or the reports mount:
+
+For the complete desktop connection procedure, including QGIS authentication, see
+[QGIS.md](QGIS.md). The installer default for the STAC API is port `8080`; an existing
+per-user override may use another port (the current workstation uses `7979`), so read
+`MAP_STAC_API_LOCAL_PORT` before configuring QGIS.
 
 ```bash
 launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.ihv.map-port-forwards.plist
@@ -1025,7 +1030,8 @@ kubectl -n ihv-cenic logs job/map-pgstac-migrate
 ```
 
 Use the [Quick Access](#quick-access) LaunchAgent for local STAC API and PostGIS access instead
-of manual long-running `kubectl port-forward` processes.
+of manual long-running `kubectl port-forward` processes. See [QGIS.md](QGIS.md) for the
+PostgreSQL and native STAC connection settings.
 
 The live `map-stac-api` service was reconfirmed on June 13, 2026: the service root,
 `/collections`, and the registered

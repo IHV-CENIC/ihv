@@ -1,12 +1,28 @@
 #!/usr/bin/env bash
 # Keep the map ClusterIP services reachable from a local macOS workstation.
 #
+# Purpose:
+#   Supervise independent kubectl port-forwards for Dagster, the STAC API, and PostGIS. Optionally
+#   supervise the rclone mount that exposes Dagster reports through the WebDAV service.
+#
 # Usage:
 #   ./map/macos/run-map-port-forwards.sh
 #
-# The `com.ihv.map-port-forwards` LaunchAgent runs this only when manually started. Each
-# service tunnel is supervised independently so a Dagster pod restart does not take down the
-# STAC/PostGIS forwards or require a manual kickstart.
+# Configuration:
+#   The script sources ~/.config/ihv/map-port-forwards.env when present. Supported settings are
+#   KUBECTL, MAP_NAMESPACE, MAP_PORT_FORWARD_ADDRESS, MAP_DAGSTER_LOCAL_PORT,
+#   MAP_STAC_API_LOCAL_PORT, MAP_POSTGIS_LOCAL_PORT, MAP_PORT_FORWARD_RESTART_SECONDS, and the
+#   MAP_DAGSTER_REPORTS_* mount settings. Defaults are namespace ihv-cenic, loopback address
+#   127.0.0.1, local ports 13000/8080/15432, and a five-second restart delay.
+#
+# Outputs and side effects:
+#   Keeps loopback listeners and, when enabled, a local rclone mount running until stopped. It
+#   logs UTC status lines to stdout/stderr (the LaunchAgent redirects both to its log), cleans up
+#   child processes and the reports mount on exit, and does not apply or mutate Kubernetes objects.
+#
+# Exit behavior:
+#   Exits nonzero when kubectl is unavailable. Otherwise it remains in the supervisor loop until
+#   interrupted or terminated; individual port-forward failures are logged and retried.
 
 set -euo pipefail
 
@@ -37,6 +53,15 @@ log() {
     printf '%s %s\n' "$(date -u '+%Y-%m-%dT%H:%M:%SZ')" "$*"
 }
 
+unmount_path() {
+    local path="$1"
+
+    if mount | grep -qF " ${path} "; then
+        log "unmounting ${path}"
+        umount -f "${path}" >/dev/null 2>&1 || true
+    fi
+}
+
 cleanup() {
     local pid
     log "stopping map port-forward supervisor"
@@ -54,15 +79,6 @@ if ! command -v "${KUBECTL}" >/dev/null 2>&1; then
     exit 1
 fi
 
-unmount_path() {
-    local path="$1"
-
-    if mount | grep -qF " ${path} "; then
-        log "unmounting ${path}"
-        umount -f "${path}" >/dev/null 2>&1 || true
-    fi
-}
-
 supervise_port_forward() {
     local label="$1"
     local service="$2"
@@ -70,6 +86,8 @@ supervise_port_forward() {
     local remote_port="$4"
     local status
 
+    # Each service owns its own retry loop so one unavailable cluster service does not interrupt
+    # the other local endpoints.
     while true; do
         if ! "${KUBECTL}" -n "${MAP_NAMESPACE}" get "svc/${service}" >/dev/null 2>&1; then
             log "waiting for ${label}: service ${MAP_NAMESPACE}/${service} is not available"
@@ -109,6 +127,8 @@ supervise_rclone_mount() {
                 sleep "${MAP_PORT_FORWARD_RESTART_SECONDS}"
                 continue
             fi
+            # FUSE mounts can remain visible after rclone exits; remove the stale mount before
+            # attempting to establish a fresh one.
             log "Dagster reports mount is stale"
             unmount_path "${MAP_DAGSTER_REPORTS_MOUNT_POINT}"
         fi

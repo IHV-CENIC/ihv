@@ -2,6 +2,10 @@
 
 ## Priority Task
 
+- [ ] postgis: i see a few tables (gis, pgstac, public, tiger, topology) and only gis seems to
+      have relevant project entries but it seems out of date; let's clean up any relics from
+      testing and make sure the db's contents are clean and based on the latest ihv-qgis.qgz
+
 - [x] sorting rules:
   - [x] create SORTING.md: i want a human readable document that describes in detail
         step-by-step how the dagster sorting workflow currently determines matches for each
@@ -18,67 +22,6 @@
 - [x] extraction and classification: map/EXTRACTION.md and map/CLASSIFICATION.md should
       document this pipeline; anything useful from the existing `scripts/ihv_sorter/` can be
       migrated and expanded here;
-  - [x] implement a review queue for edge cases such as missing timestamps, missing GPS,
-        ambiguous block assignment, or unknown source type; this will allow us to handle
-        exceptions without blocking the entire ingestion pipeline and will provide a way to
-        iteratively improve our classification rules based on real-world data quality and edge
-        cases.
-  - [x] we also need to run the same intake on the \_sorted/ folder to generate its metadata
-        catalog and confirm that it's accurately sorted
-  - [x] when we're confident in the extraction and classification logic, run on the entire
-        sorted dataset to generate a full metadata report for the current unsorted uploads; use
-        this report to identify edge cases, validate classification rules, and prioritize
-        review queue items; it's possible that the existing sorted dataset isn't 'perfect' and
-        may contain misclassified items, so this full run will help us understand the
-        real-world data quality and edge cases we need to handle (i.e. some sets may have mixed
-        blocks but are only sorted under one currently).
-  - [x] once we have verified the sorting logic, we can dry-run against the unsorted dataset
-        and generate a report of what would be sorted, what metadata was extracted, and what
-        would be sent to the review queue; this will help us identify any remaining edge cases
-        or misclassifications before we run the actual copy/tagging step.
-  - [x] make the validation reports directly usable from the Dagster UI instead of requiring
-        `kubectl exec` materialization commands.
-  - [x] assign blocks from parsed sidecar GPS points and checked-in GIS block boundaries before
-        automated copy/tagging.
-  - [x] extract embedded media GPS samples with ExifTool and feed that evidence into the same
-        spatial assignment path used for sidecars.
-  - [x] add ExifTool/ffmpeg/GDAL runtime packaging to the Dagster ingestion image so opt-in
-        embedded GPS and future full extractor runs produce live cluster metadata instead of
-        only recording planned extractor requirements.
-  - [x] fix or replace the temporary build-context upload path so packaged map Dagster images
-        can be built reliably when `upload-buildctx` lands on a node that cannot start its
-        ConfigMap-backed upload container.
-  - [x] derive capture paths and footprints from sidecar or embedded GPS point sequences, then
-        store those geometries with the dataset/spatial records.
-  - [x] only when we have exhaustively tested the extraction, classification, and review logic
-        should we run the actual copy/tagging step that moves files into the sorted structure;
-        this will minimize the risk of misclassifying or misplacing files in S3, which could
-        cause issues for downstream processing and cataloging; we should also have a rollback
-        plan in case we discover any issues after the fact.
-  - [x] ensure there is duplicate detection in the ingestion pipeline to prevent repeated
-        uploads or reprocessing from creating duplicate records in the catalog or duplicate
-        files in S3; this could involve checking for existing dataset records with the same
-        source path, filename, capture time, or other unique identifiers before registering a
-        new dataset or copying files; if a duplicate is detected, the pipeline should log a
-        warning and skip the registration or copy step for that item.
-  - [x] ensure that the ingestion pipeline can handle datasets that contain a mix of blocks; we
-        need to allow for two potential paths - keep them together as one set with a custom
-        block assignment for that should be reused on future similar sets; or split them into
-        separate sets by block, which would require making duplicates of any sidecar files for
-        each split set; the classification logic should identify mixed-block sets and route
-        them to the review queue, where a user can decide whether to keep them together or
-        split them; if they are split, the pipeline should create new dataset records for each
-        block and copy the files into the appropriate sorted structure for each block, ensuring
-        that any shared sidecar files are duplicated as needed;
-
-- [x] Make the sorted-media metadata Dagster job zero-config in the UI and surface a readable
-      materialization preview so the run page can be inspected without pasting YAML.
-
-- [x] Set up a local macOS LaunchAgent that keeps map service access tunnels running and add
-      Quick Access links for Dagster, stac-fastapi, and PostGIS to `map/README.md`.
-
-- [x] Write live catalog and spatial records to pgSTAC and PostGIS instead of only local JSON
-      STAC artifacts.
 
 ## Phase 0: Define Data Contracts
 
@@ -89,39 +32,15 @@
 **Rough estimate:** ~1-3 weeks.
 
 - [x] Load vineyard field and site boundaries into PostGIS.
-  - June 13, 2026: added the audited `gis.map_catalog_boundaries` live table and
-    `load-boundaries` CLI command, refreshed the live Dagster code, and loaded
-    `/var/lib/map-ingestion/gis/IHV-current.kmz` into PostGIS. Verification found 39
-    `vineyard_block` rows, zero invalid geometries, and 39 boundary audit entries.
 - [x] Load sensor locations into PostGIS.
-  - June 13, 2026: added the audited `gis.map_catalog_sensors` live table and `load-sensors`
-    CLI command, copied `GIS/IHV Sensors.csv` to the shared Dagster report PVC as
-    `/var/lib/map-ingestion/gis/IHV-Sensors.csv`, and loaded 40 coordinate-bearing sensor rows
-    into PostGIS. Verification found 40 current rows, 40 distinct map-facing sensor IDs, zero
-    invalid geometries, and sensor audit history for both the preliminary and corrected loads.
 - [x] Define tables for capture paths and dataset footprints.
-  - June 13, 2026: added `gis.map_catalog_capture_paths` and
-    `gis.map_catalog_dataset_footprints` to the live catalog schema, mirrored dataset
-    `capture_path` and `footprint` GeoJSON into those tables from `LiveCatalogStore`, and
-    verified the refreshed live PostGIS schema exposes `LINESTRING` capture-path geometry and
-    generic footprint geometry.
 - [x] Confirm S3 prefix layout for raw I360, raw drone, derived COGs, 360 proxy assets, and 3D
       assets.
 - [x] Confirm how InfluxDB device IDs map to field sensor serial numbers and block references.
-  - June 13, 2026: compared the live InfluxDB variable snapshot against `GIS/IHV Sensors.csv`,
-    `dashboard/device_block_map.json`, and live `gis.map_catalog_sensors`. The map join key is
-    `dev_eui`: all 25 live Influx `dev_eui` values exist in the GIS sheet, 24 live telemetry
-    identities are coordinate-bearing and loaded into PostGIS, and the remaining EUI
-    `a8404117585fd05d` appears as `SDI-12-LS-US915-6` in Influx but as the unlocated `Apogee`
-    row in the GIS sheet.
 - [x] Scaffold STAC + pgSTAC for searchable dataset metadata.
 - [x] Define the initial STAC collection structure.
 - [x] Verify that a dataset can be queried by block/location, time range, modality, and
       processing state through stac-fastapi.
-  - June 13, 2026: posted a live stac-fastapi `/search` query against `map-stac-api` with the
-    I360 collection, bbox around block H4, a January 7, 2026 datetime window, and
-    `ihv:block_id`, `ihv:modality`, and `ihv:processing_state` filters. The API returned the
-    registered `i360-20260107-h4-vid-022` item.
 - [x] Document PostGIS/pgSTAC setup, environment variables, and smoke-test commands.
 
 ## Phase 2: Ingestion Tooling
@@ -138,143 +57,30 @@
 - [x] Implement production Dagster assets or jobs for upload detection, metadata extraction,
       spatial classification, S3 organization, derivative generation, STAC registration, and
       publishing.
-  - June 13, 2026: live Dagster currently exposes `map_unsorted_media_review_table_job`,
-    `map_unsorted_media_review_actions_job`, `map_sorted_media_metadata_report_job`,
-    `map_validation_reports_job`, and `map_ingestion_cluster_smoke_job`. These cover unsorted
-    upload intake, sorted metadata reporting, review-table routing, guarded review actions and
-    copy/tagging, sorted registration, validation summaries, and cluster smoke validation.
-    Derivative generation and a publish-service path were still explicit open items below at
-    that point.
-  - June 14, 2026: split pure Dagster asset execution payloads into
-    `map.ingestion.dagster_asset_payloads`, reducing `dagster_defs.py` from 654 to 459 lines so
-    the definitions module owns Dagster declarations instead of report-building internals.
-  - June 14, 2026: split live catalog SQL support into `map.ingestion.live_catalog_sql`,
-    reducing `live_catalog.py` from 669 to 436 lines so the store adapter owns the public
-    catalog API while SQL parameters, lookups, audit insertion, and boundary/sensor/STAC
-    upserts live with the SQL helper surface.
-  - June 14, 2026: simplified the Dagster definitions surface after the payload split by
-    replacing repeated config-schema field construction with one helper, caching the
-    unsorted-review defaults once, and removing remaining Dagster test module aliases; this
-    reduced `dagster_defs.py` from 459 to 383 lines while preserving the public Dagster jobs.
-  - June 14, 2026: centralized repeated Dagster run-config assembly in `dagster_config.py` with
-    shared review-oriented unsorted-intake, local sorted-registration, and op-config helpers so
-    validation and cluster-smoke jobs use one settings path.
-  - June 14, 2026: moved Dagster sorted metadata and unsorted intake report option mapping into
-    private payload helpers in `dagster_asset_payloads.py`, leaving the asset output functions
-    focused on building reports, writing JSON, and returning payloads.
-  - June 14, 2026: moved sorted and unsorted ingestion extractor-output config construction
-    into `map.ingestion.extractor_outputs` and repointed sorted metadata preview coverage to
-    the Dagster preview owner, leaving the report builders focused on report assembly.
-  - June 14, 2026: moved the common scanned-object file-record skeleton into
-    `map.ingestion.metadata_report_files`, reducing `metadata_report.py` from 477 to 466 lines
-    while sorted metadata and unsorted intake add only their path-specific report fields.
-  - June 14, 2026: bundled the sorted metadata file-record settings into a private
-    `_FileRecordOptions` value, reducing `metadata_report.py` from 466 to 457 lines while
-    sidecar parsing and extractor-output settings flow through one internal report-builder
-    object.
-  - June 14, 2026: bundled the repeated unsorted intake set-record settings into
-    `SetRecordOptions`, reducing `unsorted_intake_sets.py` from 479 to 465 lines while the set
-    builder passes one shared settings object through grouped upload record assembly.
-  - June 15, 2026: added `map_ingestion_production_pipeline_job` and
-    `map.ingestion.dagster_pipeline_results.production_ingestion_result` so Dagster can chain
-    unsorted intake through spatial classification, asset organization, derivative planning,
-    STAC registration, and publish decisions. The zero-config job writes report artifacts with
-    local/catalog-only defaults; operators can switch to `store_kind=live` and
-    `catalog_only=false` for intentional live publication.
 - [x] Add an ingest-watcher path for detecting new unsorted S3 uploads.
 - [x] Add a metadata-extractor path that records ExifTool, ffmpeg, GDAL, and Rasterio outputs.
-  - June 14, 2026: added opt-in extractor-output recording for sorted metadata and unsorted
-    intake reports. The path records bounded ExifTool, ffprobe, GDAL, and Rasterio outputs when
-    `record_extractor_outputs` is enabled and the scanned S3 object keys are available under
-    `extractor_local_root`; Dagster and CLI options remain disabled by default.
 - [x] Add a spatial-classifier path that assigns blocks, routes, and assignment confidence from
       GIS boundaries and capture geometry.
-  - June 14, 2026: added `map.ingestion.spatial_classifier` and the
-    `python -m map.ingestion.cli spatial-classify` command to augment existing unsorted intake
-    reports from `capture_geometry` and GIS boundaries. The path refreshes spatial assignment,
-    route IDs, spatial-record candidates, sorting candidates, and review-queue summaries.
 - [x] Add an asset-organizer path that writes the canonical `IHV/SORTED/...` S3 layout.
-  - June 15, 2026: added `map.ingestion.asset_organizer` and the
-    `python -m map.ingestion.cli asset-organize` command to rewrite ready intake candidates
-    into canonical `IHV/SORTED/<block>/<date>/<source>/<set>/` destinations. The path refreshes
-    review queues and organization summaries without copying, tagging, moving, or deleting S3
-    objects; approval manifests continue to gate actual copy/tagging.
 - [x] Add a derivative-generator path for COGs, thumbnails, frame samples, proxy videos,
       panoramas, and ODM outputs.
-  - June 15, 2026: added `map.ingestion.derivative_generator` and the
-    `python -m map.ingestion.cli derivative-plan` command to emit planned derivative jobs for
-    ready organized intake candidates. The report covers COGs, NDVI COGs, thumbnails, frame
-    samples, proxy videos, I360 panoramas, and OpenDroneMap outputs with source/destination
-    prefixes and required processors, but does not execute GDAL, ffmpeg, I360 stitching, or
-    OpenDroneMap work.
 - [x] Add a stac-registrar path that creates or updates pgSTAC records.
-  - June 15, 2026: added `map.ingestion.stac_registrar` and the
-    `python -m map.ingestion.cli stac-register` command to convert ready prepared report sets
-    into validated dataset records. The path skips non-ready sets, carries capture geometry,
-    route IDs, and planned derivative jobs into the record, and reuses the selected catalog
-    store so local runs write STAC JSON while `--store-kind live` upserts PostGIS/pgSTAC.
 - [x] Add a publish-service path that makes datasets visible or keeps them catalog-only while
       frontend features catch up.
-  - June 15, 2026: added `map.ingestion.publish_service` and the
-    `python -m map.ingestion.cli publish-report` command to apply report-driven publish
-    decisions after STAC registration. The path can promote selected registered datasets to
-    `published` and refresh STAC snapshots, or record catalog-only audit events while leaving
-    dataset state unchanged until frontend map features are ready.
 - [x] Locate or upload raw and processed files in the agreed S3 prefix layout.
-  - June 15, 2026: added `map.ingestion.storage_locations` and the
-    `python -m map.ingestion.cli storage-locations` command to write a non-destructive
-    storage-location report for prepared ingestion reports. The report locates raw source
-    files, planned sorted-copy destinations, and derivative processed-output prefixes in the
-    agreed S3 layout; `map_ingestion_production_pipeline_job` now writes the same artifact
-    before STAC registration and publish decisions.
 - [x] Sort and categorize files by source, capture date, block or route, and modality.
-  - June 23, 2026: synchronized this duplicate phase checklist item with the implemented
-    unsorted/sorted intake path: classification, spatial assignment, sorting candidates, asset
-    organization, sorted mismatch reporting, split-candidate review actions, and adjacent I360
-    catalog grouping now share the same report/catalog metadata path without changing
-    destinations.
-  - July 10, 2026: the approved sorted-mismatch correction job now publishes its completed
-    apply report to the configured Dagster S3 report root for direct backup-machine reconcile.
-  - July 10, 2026: the sorted metadata report now assembles sets through the current unsorted
-    intake logic before applying sorted-path validation.
-  - July 11, 2026: regenerated the live sorted metadata report successfully after extending
-    the sorted extraction pod deadline for the largest current-intake media set.
 - [x] Extract image/video metadata with ExifTool and ffmpeg.
-  - June 23, 2026: synchronized this duplicate phase checklist item with the existing extractor
-    outputs, embedded GPS extraction, per-image/per-second media sampling configuration, and
-    DJI altitude-summary handling now shared by sorted and unsorted intake.
 - [x] Extract or transform raster metadata with GDAL and Rasterio.
-  - June 23, 2026: synchronized this duplicate phase checklist item with the opt-in
-    extractor-output path that records GDAL and Rasterio metadata. Product generation remains
-    tracked separately below.
 - [x] Categorize Insta360 `.insv` and exported video files as I360 row-video captures.
 - [x] Categorize drone still-image folders as RGB or multispectral capture sets.
 - [x] Categorize drone video files as drone video capture sets.
 - [x] Link M3M-style multispectral sets to derived vegetation-index products when present.
-  - June 24, 2026: derivative planning now mirrors NDVI/vegetation-index jobs into
-    `vegetation_index_products` links on multispectral set metadata, STAC registration carries
-    those links onto dataset records, and STAC item properties expose
-    `ihv:vegetation_index_products` for catalog consumers.
 - [x] Link I360 captures to `metadata/I360_EMBEDDED.csv` records when possible.
-  - June 24, 2026: I360 sets with parsed embedded GPS points now record
-    `i360_embedded_metadata` references to the GPS telemetry rows in
-    `metadata/I360_EMBEDDED.csv`; STAC registration carries the reference onto dataset records
-    and `ihv:i360_embedded_metadata` item properties.
 - [x] Link sensor references to `metadata/influxdb device query.csv` and InfluxDB tags.
-  - June 24, 2026: `map.ingestion.sensors.sensor_records_from_csv` now reads the checked-in
-    Flux annotated Influx device export, matches `IDB Device Name` or sensor names to
-    `device_name` tags, strips parenthetical sensor descriptors for matching, and records
-    `influx_device_id`, `influx_bucket`, `influx_tags`, `influx_tag_source`, and
-    `source_references` on sensor JSON records. The real files currently load 40
-    coordinate-bearing sensors, 36 of them with an Influx tag link.
 - [ ] Generate COGs, thumbnails, frame samples, processed panoramas, proxy videos, or ODM
       products when source media requires conversion.
 - [x] Create STAC items for registered datasets.
-  - June 23, 2026: synchronized this duplicate phase checklist item with
-    `map.ingestion.stac_registrar` and the live pgSTAC upsert path.
 - [x] Write dataset footprints, routes, and capture geometry to PostGIS.
-  - June 23, 2026: synchronized this duplicate phase checklist item with the live catalog
-    dataset geometry, capture-path, and audit upsert paths.
 - [ ] Link sensor IDs, capture paths, and related datasets when available.
 - [x] Add a dry-run mode for previewing how files will be categorized.
 - [x] Add logging that records source path, destination path, dataset ID, and publish status.
@@ -284,10 +90,6 @@
 - [x] Create small fixture datasets for I360, drone RGB, drone video, drone multispectral, and
       sensor references.
 - [x] Verify newly captured data can be discovered before the frontend is complete.
-  - June 23, 2026: refreshed live Dagster ConfigMaps, restarted the webserver and daemon, and
-    reran `operator_review_table_job` as run `8c3d4770-42c0-46ea-8c23-9fa7cc9ec019`. The latest
-    unsorted report produced 216 set rows, including 17 ready rows, 199 review rows, 106 rows
-    with GPS/altitude metadata, and the revised `average_altitude_m` column.
 
 ## Phase 3: Raster Imagery Pipeline
 

@@ -24,7 +24,7 @@ from map.ingestion.sorted_embedded_gps_cache import (
 from map.ingestion.sorted_embedded_gps_payload import (
     attach_sorted_embedded_gps_metadata as _attach_sorted_embedded_gps_metadata,
     build_skipped_sorted_embedded_gps_metadata as _build_skipped_sorted_embedded_gps_metadata,
-    build_sorted_embedded_gps_metadata_from_points as _build_sorted_embedded_gps_metadata_from_points,
+    build_sorted_embedded_gps_metadata_from_points as _build_gps_metadata_from_points,
 )
 
 
@@ -89,7 +89,7 @@ def add_sorted_embedded_gps_metadata(
         )
         for representative, group in pending_batch:
             key = str(representative["key"])
-            metadata = _build_sorted_embedded_gps_metadata_from_points(
+            metadata = _build_gps_metadata_from_points(
                 representative,
                 metadata_by_key.get(key, []),
                 sample_every=sample_every,
@@ -173,7 +173,7 @@ def _extract_sorted_embedded_gps_metadata(
         endpoint_url,
         max_points,
     )
-    metadata = _build_sorted_embedded_gps_metadata_from_points(
+    metadata = _build_gps_metadata_from_points(
         item,
         result,
         sample_every=sample_every,

@@ -30,6 +30,10 @@
 
 ## Pending Tasks
 
+- [x] Document the local QGIS connection workflow for PostGIS, pgSTAC, and the STAC API.
+  - July 13, 2026: added `map/QGIS.md`, reconciled the configurable STAC tunnel port in
+    `map/README.md`, and documented the macOS tunnel scripts and LaunchAgent template.
+
 - [x] Remove the stale `direct_script_bootstrap` package-module facade from
       `scripts/ihv_sorter` and preserve bootstrap behavior through a private call.
   - July 12, 2026: replaced the public module import with a private bootstrap binding, removed

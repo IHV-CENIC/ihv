@@ -1,13 +1,29 @@
 #!/usr/bin/env bash
 # Install the local macOS LaunchAgent for IHV map service port-forwards.
 #
+# Purpose:
+#   Create or refresh the per-user LaunchAgent and its stable runtime-wrapper copy for the
+#   loopback Dagster, STAC API, and PostGIS tunnels. The optional Dagster reports rclone mount is
+#   supervised by the same wrapper.
+#
 # Usage:
 #   map/macos/install.sh
 #
-# The installer writes the LaunchAgent plist, seeds the per-user env file used by
-# run-map-port-forwards.sh, and copies the wrapper into ~/Library/Scripts so launchd can keep a
-# stable absolute script path. It deliberately leaves the agent unloaded so local map service
-# tunnels only run when started manually.
+# Environment/configuration:
+#   ~/.config/ihv/map-port-forwards.env is created once with defaults and is never overwritten by
+#   later installs. Edit it to set MAP_NAMESPACE, local ports, restart delay, or report-mount
+#   settings. The Kubernetes context and kubectl credentials are supplied by the caller.
+#
+# Outputs and side effects:
+#   Writes ~/Library/LaunchAgents/com.ihv.map-port-forwards.plist, copies the runtime wrapper to
+#   ~/Library/Scripts/ihv-map/run-map-port-forwards.sh, creates the log/config directories, and
+#   unloads any previously loaded copy of the agent. It does not start the agent or create a
+#   Kubernetes resource.
+#
+# Exit behavior:
+#   Exits nonzero on a filesystem or command failure. Missing kubectl/rclone are warnings because
+#   installation can precede tool installation; the LaunchAgent will not provide that service
+#   until the missing tool is available.
 
 set -euo pipefail
 
@@ -67,7 +83,7 @@ if ! grep -q '^MAP_DAGSTER_REPORTS_MOUNT_ENABLED=' "${env_file}"; then
         printf '# Dagster reports access through the persistent ihv-dagster-webdav endpoint.\n'
         printf 'MAP_DAGSTER_REPORTS_MOUNT_ENABLED=1\n'
         printf 'MAP_DAGSTER_REPORTS_REMOTE=map-dagster-pvc:map-ingestion/reports\n'
-        printf 'MAP_DAGSTER_REPORTS_MOUNT_POINT=${HOME}/mnt/map-dagster-reports\n'
+        printf "MAP_DAGSTER_REPORTS_MOUNT_POINT=\${HOME}/mnt/map-dagster-reports\n"
         printf 'MAP_DAGSTER_REPORTS_VOLNAME=map-dagster-reports\n'
     } >>"${env_file}"
     echo "Added Dagster report PVC mount settings to ${env_file}"
@@ -82,8 +98,8 @@ if ! grep -q '^MAP_PORT_FORWARD_RESTART_SECONDS=' "${env_file}"; then
     echo "Added MAP_PORT_FORWARD_RESTART_SECONDS to ${env_file}"
 fi
 
-  # Copy the runtime wrapper into ~/Library/Scripts so the LaunchAgent points at a stable path even
-  # if the repo is moved or the template directory is not the launchd working directory.
+# Copy the runtime wrapper into ~/Library/Scripts so the LaunchAgent points at a stable path even
+# if the repo is moved or the template directory is not the launchd working directory.
 cp "${here}/run-map-port-forwards.sh" "${scripts_dir}/run-map-port-forwards.sh"
 chmod +x "${scripts_dir}/run-map-port-forwards.sh"
 

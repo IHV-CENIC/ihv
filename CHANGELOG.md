@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-07-13
+
+- Documented the local QGIS workflow for the shared PostGIS/pgSTAC database and stac-fastapi
+  endpoint, including configurable tunnel ports, encrypted QGIS credentials, and the current
+  non-HTTP STAC asset limitation.
+- Expanded the macOS map tunnel installer, supervisor, and LaunchAgent template documentation
+  with configuration, side effects, exit behavior, and troubleshooting context.
+
 ## 2026-07-12
 
 - Removed the `scripts.ihv_sorter` package's `direct_script_bootstrap` module facade; package
