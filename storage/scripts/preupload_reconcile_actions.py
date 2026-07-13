@@ -173,12 +173,21 @@ def reconcile_processed_unsorted_sources(
             seen_destinations.add(destination)
             candidate = candidates.pop(0) if candidates else None
             if candidate is None:
+                if destination.exists():
+                    action = "already_reconciled"
+                    reason = (
+                        "canonical local destination already exists and the processed source "
+                        "is absent"
+                    )
+                else:
+                    action = "already_reconciled" if handled_source else "missing"
+                    reason = "processed source already reconciled or not present locally"
                 rows.append(
                     MoveResult(
-                        "already_reconciled" if handled_source else "missing",
+                        action,
                         str(local_root / relative),
                         str(destination),
-                        "processed source already reconciled or not present locally",
+                        reason,
                     )
                 )
                 continue

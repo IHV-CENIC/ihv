@@ -2,6 +2,10 @@
 
 ## 2026-07-13
 
+- Corrected reconcile audit classification so processed sources absent from the local unsorted or
+  quarantine trees are reported as `already_reconciled` when their canonical local destination
+  already exists, instead of inflating the `missing` count.
+
 - Changed the backup-Mac nightly pre-upload reconcile to mirror verified sorting-copy report moves
   into local `_sorted_data/BLOCKS/...` destinations, drain historical quarantine copies, and
   remove only byte-identical duplicates. Quarantine now remains reserved for conflicts or unsafe

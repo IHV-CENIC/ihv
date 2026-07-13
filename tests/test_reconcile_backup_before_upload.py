@@ -167,6 +167,46 @@ def test_reconcile_processed_unsorted_sources_removes_identical_duplicate(
     assert destination.read_bytes() == b"same"
 
 
+def test_reconcile_processed_unsorted_sources_recognizes_existing_destination(
+    tmp_path: Path,
+) -> None:
+    """An existing canonical destination is already reconciled when the source is absent."""
+
+    local_root = tmp_path / "IHV-UPLOAD"
+    destination = local_root / "_sorted_data/BLOCKS/H4/capture.insv"
+    destination.parent.mkdir(parents=True)
+    destination.write_bytes(b"canonical")
+    copy_report = tmp_path / "sorting-copy-report.json"
+    copy_report.write_text(
+        json.dumps(
+            {
+                "operations": [
+                    {
+                        "status": "moved",
+                        "source_key": "IHV_UPLOAD/_unsorted/I360/capture.insv",
+                        "destination_key": "IHV_UPLOAD/_sorted_data/BLOCKS/H4/capture.insv",
+                    }
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    rows = reconcile_processed_unsorted_sources(
+        copy_report,
+        local_root=local_root,
+        quarantine_root=tmp_path / "IHV-UPLOAD-QUARANTINE",
+        conflict_quarantine_root=tmp_path / "IHV-UPLOAD-QUARANTINE/20260713T010203Z",
+        s3_prefix="IHV_UPLOAD",
+        dry_run=False,
+        rclone_bin="rclone",
+        runner=lambda _command: None,
+    )
+
+    assert [row.action for row in rows] == ["already_reconciled"]
+    assert destination.read_bytes() == b"canonical"
+
+
 def test_reconcile_processed_unsorted_sources_quarantines_conflicting_destination(
     tmp_path: Path,
 ) -> None:
