@@ -51,6 +51,33 @@ def test_relevant_inventory_paths_include_file_sidecars_and_lrv_proxy(
     assert paths == [proxy_rel, media_rel, sidecar_rel]
 
 
+def test_relevant_inventory_paths_include_capture_proxy_for_segmented_insv(
+    tmp_path: Path,
+) -> None:
+    """Fingerprint the capture-level LRV proxy for segmented INSV media."""
+    unsorted_root = tmp_path / "unsorted"
+    media_rel = "I360/Camera01/VID_20260602_120000_00_001-004.insv"
+    proxy_rel = "I360/Camera01/LRV_20260602_120000_01_001.lrv"
+    inventory = {
+        media_rel: _entry(media_rel, size=100),
+        proxy_rel: _entry(proxy_rel, size=50),
+    }
+    media_set = MediaSet(
+        source="I360",
+        mode="i360-video-set",
+        set_path=unsorted_root / media_rel,
+        media_files=[unsorted_root / media_rel],
+    )
+
+    paths = set_reuse_inventory.relevant_inventory_paths(
+        media_set,
+        unsorted_root=unsorted_root,
+        inventory_index=set_reuse_inventory.build_inventory_path_index(inventory),
+    )
+
+    assert paths == [proxy_rel, media_rel]
+
+
 def test_folder_set_fingerprint_uses_descendant_inventory(tmp_path: Path) -> None:
     """Folder-set fingerprints should include the set directory and descendants."""
 

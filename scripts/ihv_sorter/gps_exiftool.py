@@ -10,6 +10,7 @@ import contextlib
 import os
 import shutil
 import subprocess
+import sys
 import tempfile
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -17,9 +18,13 @@ from pathlib import Path
 
 from ihv.subprocess_helpers import run_text_command
 import ihv_sorter.gps_exiftool_parsing as _gps_exiftool_parsing
-from ihv_sorter.scan_discovery_sources import VIDEO_EXTS as _VIDEO_EXTS
+from ihv_sorter.scan_discovery_sources import (
+    VIDEO_EXTS as _VIDEO_EXTS,
+    i360_lrv_proxy_names,
+)
 
 EXPANDED_VIDEO_GPS_EXTS = {".insv"}
+DEFAULT_EXIFTOOL_TIMEOUT_SECONDS = 900.0
 
 _NETWORK_FSTYPES = frozenset({"ceph", "cephfs", "fuse.ceph", "fuse.cephfs", "nfs", "nfs4"})
 
@@ -60,12 +65,42 @@ def _temp_video_copy(src: Path) -> Iterator[Path]:
 
 def insv_lrv_proxy(insv_path: Path) -> Path | None:
     """Return the matching LRV proxy for an INSV file, or ``None``."""
-    stem = insv_path.stem
-    if not stem.startswith("VID_"):
+    for proxy_name in i360_lrv_proxy_names(insv_path.name):
+        proxy_path = insv_path.with_name(proxy_name)
+        if proxy_path.exists():
+            return proxy_path
+    return None
+
+
+def _exiftool_timeout_seconds() -> float:
+    """Return the bounded ExifTool timeout configured for one metadata pass."""
+    raw_value = os.environ.get(
+        "SORTER_EXIFTOOL_TIMEOUT_SECONDS",
+        str(DEFAULT_EXIFTOOL_TIMEOUT_SECONDS),
+    )
+    try:
+        return max(1.0, float(raw_value))
+    except ValueError:
+        return DEFAULT_EXIFTOOL_TIMEOUT_SECONDS
+
+
+def _run_exiftool(
+    command: list[str],
+    *,
+    media_file: Path,
+) -> subprocess.CompletedProcess[str] | None:
+    """Run ExifTool with a bounded timeout and preserve a diagnostic on timeout."""
+    timeout = _exiftool_timeout_seconds()
+    try:
+        return run_text_command(command, timeout=timeout)
+    except subprocess.TimeoutExpired:
+        print(
+            f"WARN: exiftool timed out after {timeout:g}s for {media_file}",
+            file=sys.stderr,
+        )
         return None
-    lrv_stem = "LRV_" + stem[4:].replace("_00_", "_01_", 1)
-    lrv_path = insv_path.with_name(lrv_stem + ".lrv")
-    return lrv_path if lrv_path.exists() else None
+    except (OSError, subprocess.SubprocessError):
+        return None
 
 
 def exiftool_points(
@@ -90,15 +125,22 @@ def exiftool_points(
 
     ctx: contextlib.AbstractContextManager[Path] = contextlib.nullcontext(media_file)
     if is_video and _is_network_path(media_file):
-        copy_src = (
-            insv_lrv_proxy(media_file) if media_file.suffix.lower() == ".insv" else None
-        ) or media_file
-        ctx = _temp_video_copy(copy_src)
+        if media_file.suffix.lower() == ".insv":
+            copy_src = insv_lrv_proxy(media_file)
+            if copy_src is not None:
+                ctx = _temp_video_copy(copy_src)
+            else:
+                print(
+                    f"WARN: no LRV proxy found for {media_file}; "
+                    "reading the network INSV directly with a bounded timeout",
+                    file=sys.stderr,
+                )
+        else:
+            ctx = _temp_video_copy(media_file)
     with ctx as exec_path:
         cmd[-1] = str(exec_path)
-        try:
-            proc = run_text_command(cmd)
-        except (OSError, subprocess.SubprocessError):
+        proc = _run_exiftool(cmd, media_file=media_file)
+        if proc is None:
             return []
 
         if proc.returncode not in (0, 1):
@@ -115,9 +157,8 @@ def exiftool_points(
             return points
 
         expanded_cmd = [exiftool_cmd, "-ee", str(exec_path)]
-        try:
-            expanded_proc = run_text_command(expanded_cmd)
-        except (OSError, subprocess.SubprocessError):
+        expanded_proc = _run_exiftool(expanded_cmd, media_file=media_file)
+        if expanded_proc is None:
             return []
         if expanded_proc.returncode not in (0, 1):
             return []

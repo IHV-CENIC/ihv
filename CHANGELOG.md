@@ -2,6 +2,11 @@
 
 ## 2026-07-14
 
+- Hardened the standalone sorter’s KMZ bootstrap with five download attempts, partial-file
+  cleanup, `doc.kml`/CRC validation, and one Kubernetes replacement pod for transient failures;
+  fixed segmented I360 `.insv` files to resolve capture-level `.lrv` proxies and bounded each
+  ExifTool GPS pass at 900 seconds so a large network video cannot stall the nightly indefinitely.
+
 - Narrowed `map.ingestion.dagster_outputs` to its three file-backed output operations by
   privatizing JSON, pathlib, and typing implementation imports; added an export-boundary
   regression without changing summary payloads.

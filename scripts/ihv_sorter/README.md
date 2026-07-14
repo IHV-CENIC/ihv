@@ -64,7 +64,11 @@ bash mcp/scripts/install_sort_unsorted_cronjob.sh
 The CronJob runs at 01:00 Pacific time and follows daylight-saving changes through Kubernetes
 `timeZone: America/Los_Angeles`. Nightly runs use the same 10-hour active deadline as the
 one-shot Job so larger unsorted backlogs can finish instead of being killed at the previous
-six-hour limit.
+six-hour limit. Both templates retry the KMZ download up to five times, remove partial files
+between attempts, and validate `doc.kml` plus ZIP CRCs before parsing. Kubernetes also allows one
+replacement pod for a failed attempt. Embedded ExifTool GPS extraction is bounded by the
+`SORTER_EXIFTOOL_TIMEOUT_SECONDS` setting (900 seconds in the templates), and segmented I360
+`.insv` files resolve their capture-level `.lrv` proxy before reading the large source video.
 
 ## Sorter Image
 

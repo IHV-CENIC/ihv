@@ -9,6 +9,7 @@ from typing import Any
 from ihv_sorter.gps_sidecar import SIDECAR_POINT_EXTS
 from ihv_sorter.models import MediaSet
 from ihv_sorter.scan_inventory import normalize_inventory_entry
+from ihv_sorter.scan_discovery_sources import i360_lrv_proxy_names
 
 
 @dataclass(frozen=True)
@@ -91,17 +92,13 @@ def _media_file_relative_path(media_file: Path, unsorted_root: Path) -> str:
     return media_file.relative_to(unsorted_root).as_posix().strip("/")
 
 
-def _insv_proxy_rel_path(media_rel: str) -> str | None:
-    """Return the relative LRV proxy path for an INSV file when the name matches."""
-
+def _insv_proxy_rel_paths(media_rel: str) -> tuple[str, ...]:
+    """Return relative LRV proxy candidates for an INSV file."""
     media_path = Path(media_rel)
-    if media_path.suffix.lower() != ".insv":
-        return None
-    stem = media_path.stem
-    if not stem.startswith("VID_"):
-        return None
-    lrv_stem = "LRV_" + stem[4:].replace("_00_", "_01_", 1)
-    return (media_path.parent / f"{lrv_stem}.lrv").as_posix()
+    return tuple(
+        (media_path.parent / proxy_name).as_posix()
+        for proxy_name in i360_lrv_proxy_names(media_path.name)
+    )
 
 
 def _add_media_sidecars(
@@ -124,9 +121,9 @@ def _add_media_sidecars(
         if sibling_path.suffix.lower() in SIDECAR_POINT_EXTS:
             paths.add(sibling)
 
-    proxy_rel = _insv_proxy_rel_path(media_rel)
-    if proxy_rel is not None and proxy_rel in inventory_index.entries:
-        paths.add(proxy_rel)
+    for proxy_rel in _insv_proxy_rel_paths(media_rel):
+        if proxy_rel in inventory_index.entries:
+            paths.add(proxy_rel)
 
 
 def relevant_inventory_paths(

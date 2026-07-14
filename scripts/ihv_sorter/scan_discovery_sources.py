@@ -40,6 +40,29 @@ def canonical_i360_video_key(name: str) -> str:
     return match.group(1).upper()
 
 
+def i360_lrv_proxy_names(name: str) -> tuple[str, ...]:
+    """Return candidate LRV proxy names for an Insta360 INSV filename.
+
+    Insta360 segment files can carry a trailing ``-NNN`` suffix while the matching
+    low-resolution proxy is stored at the capture level without that suffix.  Keep the
+    exact transformed name first for older exports that preserve the suffix, then add the
+    canonical capture-level name used by current exports.
+    """
+    path = Path(name)
+    if path.suffix.lower() != ".insv":
+        return ()
+    stem = path.stem
+    if not stem.upper().startswith("VID_"):
+        return ()
+
+    exact = "LRV_" + stem[4:].replace("_00_", "_01_", 1) + ".lrv"
+    canonical_key = canonical_i360_video_key(name)
+    if not canonical_key:
+        return (exact,)
+    canonical = "LRV_" + canonical_key[4:].replace("_00_", "_01_", 1) + ".lrv"
+    return tuple(dict.fromkeys((exact, canonical)))
+
+
 def build_i360_video_sets(source_name: str, videos: list[Path]) -> list[MediaSet]:
     """Build i360 one-video-per-set records while preferring ``.insv`` duplicates.
 
@@ -275,4 +298,5 @@ __all__ = [
     "build_i360_video_sets",
     "build_mini_timestamp_sets",
     "canonical_i360_video_key",
+    "i360_lrv_proxy_names",
 ]

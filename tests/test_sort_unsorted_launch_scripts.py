@@ -10,6 +10,18 @@ from shell_script_test_support import read_lines, write_executable
 from sort_unsorted_launch_support import build_env, setup_sort_unsorted_repo
 
 
+def test_sort_unsorted_templates_retry_and_validate_kmz_download() -> None:
+    """Keep manual and nightly sorter templates resilient to partial KMZ reads."""
+    repo_root = Path(__file__).resolve().parents[1]
+    for template_name in ("sort-unsorted-job.yaml", "sort-unsorted-cronjob.yaml"):
+        template = (repo_root / "mcp" / "k8s" / template_name).read_text(encoding="utf-8")
+        assert 'kmz_download_attempts="${S3_KMZ_DOWNLOAD_ATTEMPTS:-5}"' in template
+        assert "archive.testzip()" in template
+        assert 'value: "5"' in template
+        assert 'value: "900"' in template
+        assert "backoffLimit: 1" in template
+
+
 def test_install_sort_unsorted_cronjob_uses_shared_render_apply_helper(
     tmp_path: Path,
 ) -> None:

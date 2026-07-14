@@ -280,6 +280,16 @@ def test_insv_lrv_proxy_returns_lrv_when_present(tmp_path: Path) -> None:
     assert gps_exiftool.insv_lrv_proxy(insv) == lrv
 
 
+def test_insv_lrv_proxy_resolves_segmented_insv_to_capture_proxy(tmp_path: Path) -> None:
+    """Resolve the capture-level LRV proxy for a segmented INSV filename."""
+    insv = tmp_path / "VID_20250826_120921_00_001-004.insv"
+    insv.write_bytes(b"")
+    lrv = tmp_path / "LRV_20250826_120921_01_001.lrv"
+    lrv.write_bytes(b"")
+
+    assert gps_exiftool.insv_lrv_proxy(insv) == lrv
+
+
 def test_insv_lrv_proxy_returns_none_when_lrv_missing(tmp_path: Path) -> None:
     """Return `None` when the expected `.lrv` proxy file is absent."""
     insv = tmp_path / "VID_20250826_120921_00_001.insv"
@@ -323,6 +333,27 @@ def test_exiftool_points_uses_lrv_proxy_for_insv_on_network_path(
     assert used_path.suffix == ".lrv", "Should have used the .lrv proxy, not the .insv"
     assert used_path != lrv, "Should be a temp copy, not the original .lrv path"
     assert not used_path.exists(), "Temp file should be cleaned up"
+
+
+def test_exiftool_points_returns_empty_when_exiftool_times_out(
+    tmp_path: Path, monkeypatch, capsys
+) -> None:
+    """Bound a stalled ExifTool process instead of blocking the sorter indefinitely."""
+    video_file = tmp_path / "VID_20250826_120921_00_001.insv"
+    video_file.write_bytes(b"\x00fake insv data")
+
+    def fake_run_text_command(
+        _args: list[str], **kwargs: object
+    ) -> subprocess.CompletedProcess[str]:
+        """Raise the same exception as subprocess.run when its timeout expires."""
+        assert kwargs["timeout"] == 900.0
+        raise subprocess.TimeoutExpired("exiftool", 900.0)
+
+    monkeypatch.setattr(gps_exiftool, "run_text_command", fake_run_text_command)
+    monkeypatch.setattr(gps_exiftool, "_is_network_path", lambda _path: False)
+
+    assert gps_exiftool.exiftool_points("exiftool", video_file, 1, 0) == []
+    assert "exiftool timed out after 900s" in capsys.readouterr().err
 
 
 def test_exiftool_points_uses_temp_copy_for_video_on_network_path(
