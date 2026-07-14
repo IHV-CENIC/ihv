@@ -191,8 +191,18 @@ def test_exiftool_points_falls_back_to_expanded_insta360_output(monkeypatch) -> 
             "$GPSLatitude,$GPSLongitude",
             str(video_file),
         ],
-        ["exiftool", "-ee", str(video_file)],
-    ]
+            [
+                "exiftool",
+                "-ee",
+                "-G3",
+                "-s",
+                "-a",
+                "-u",
+                "-GPSLatitude",
+                "-GPSLongitude",
+                str(video_file),
+            ],
+        ]
 
 
 def test_exiftool_points_prefers_expanded_insta360_track(monkeypatch) -> None:
@@ -309,7 +319,7 @@ def test_insv_lrv_proxy_returns_none_for_non_vid_prefix(tmp_path: Path) -> None:
 def test_exiftool_points_uses_lrv_proxy_for_insv_on_network_path(
     tmp_path: Path, monkeypatch
 ) -> None:
-    """For .insv on a network path, ExifTool receives the .lrv proxy, not the .insv."""
+    """For .insv on a network path, ExifTool reads the .lrv proxy, not the .insv."""
     recorded: dict[str, list[str]] = {}
     insv = tmp_path / "VID_20250826_120921_00_001.insv"
     insv.write_bytes(b"\x00fake insv data")
@@ -330,9 +340,7 @@ def test_exiftool_points_uses_lrv_proxy_for_insv_on_network_path(
 
     assert points == [(-122.4001, 38.5001)]
     used_path = Path(recorded["args"][-1])
-    assert used_path.suffix == ".lrv", "Should have used the .lrv proxy, not the .insv"
-    assert used_path != lrv, "Should be a temp copy, not the original .lrv path"
-    assert not used_path.exists(), "Temp file should be cleaned up"
+    assert used_path == lrv, "Should have used the .lrv proxy, not the .insv"
 
 
 def test_exiftool_points_returns_empty_when_exiftool_times_out(
@@ -356,10 +364,10 @@ def test_exiftool_points_returns_empty_when_exiftool_times_out(
     assert "exiftool timed out after 900s" in capsys.readouterr().err
 
 
-def test_exiftool_points_uses_temp_copy_for_video_on_network_path(
+def test_exiftool_points_does_not_copy_video_on_network_path(
     tmp_path: Path, monkeypatch
 ) -> None:
-    """Video files on network mounts are copied locally before ExifTool runs."""
+    """Video files on network mounts are passed directly to ExifTool."""
     recorded: dict[str, list[str]] = {}
     video_file = tmp_path / "DJI_0001.mp4"
     video_file.write_bytes(b"\x00fake video data")
@@ -367,7 +375,7 @@ def test_exiftool_points_uses_temp_copy_for_video_on_network_path(
     def fake_run_text_command(
         args: list[str], **kwargs: object
     ) -> subprocess.CompletedProcess[str]:
-        """Simulate ExifTool reading GPS data from a temp-copied network video file."""
+        """Simulate ExifTool reading GPS data from the network video path."""
         recorded["args"] = list(args)
         return subprocess.CompletedProcess(args, 0, stdout="38.5001,-122.4001\n", stderr="")
 
@@ -378,9 +386,7 @@ def test_exiftool_points_uses_temp_copy_for_video_on_network_path(
 
     assert points == [(-122.4001, 38.5001)]
     used_path = Path(recorded["args"][-1])
-    assert used_path != video_file, "Expected a temp-copy path, not the original network path"
-    assert used_path.suffix == ".mp4", "Temp copy should preserve the original extension"
-    assert not used_path.exists(), "Temp file should be cleaned up after ExifTool returns"
+    assert used_path == video_file, "Network video should use the original path"
 
 
 def test_exiftool_points_skips_temp_copy_for_video_on_local_path(

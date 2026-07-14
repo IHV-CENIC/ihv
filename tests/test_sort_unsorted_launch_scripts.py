@@ -10,14 +10,22 @@ from shell_script_test_support import read_lines, write_executable
 from sort_unsorted_launch_support import build_env, setup_sort_unsorted_repo
 
 
-def test_sort_unsorted_templates_retry_and_validate_kmz_download() -> None:
-    """Keep manual and nightly sorter templates resilient to partial KMZ reads."""
+def test_sort_unsorted_templates_use_postgis_and_retry_failed_jobs() -> None:
+    """Keep manual and nightly sorter templates on the live PostGIS source."""
     repo_root = Path(__file__).resolve().parents[1]
+    dockerfile = (repo_root / "mcp" / "Dockerfile.sort-unsorted").read_text(encoding="utf-8")
+    assert "psycopg2-binary>=2.9.9,<3" in dockerfile
     for template_name in ("sort-unsorted-job.yaml", "sort-unsorted-cronjob.yaml"):
         template = (repo_root / "mcp" / "k8s" / template_name).read_text(encoding="utf-8")
-        assert 'kmz_download_attempts="${S3_KMZ_DOWNLOAD_ATTEMPTS:-5}"' in template
-        assert "archive.testzip()" in template
-        assert 'value: "5"' in template
+        assert (
+            'postgis_helper="/work/repo/scripts/ihv_sorter/postgis_boundaries.py"' in template
+        )
+        assert (
+            'python "${postgis_helper}" export --output-dir /work/repo/GIS/BLOCKS' in template
+        )
+        assert "map-postgis-credentials" in template
+        assert "S3_KMZ_PREFIX" not in template
+        assert "archive.testzip()" not in template
         assert 'value: "900"' in template
         assert "backoffLimit: 1" in template
 
@@ -87,7 +95,10 @@ def test_install_sort_unsorted_cronjob_uses_shared_render_apply_helper(
         "S3_BUCKET=demo-bucket",
         "CEPHFS_SOURCE_PATH=IHV_UPLOAD/_unsorted",
         "S3_OUTPUT_PREFIX=_manual",
-        "S3_KMZ_PREFIX=IHV_UPLOAD/GIS/IHV",
+        "POSTGRES_HOST=map-postgis",
+        "POSTGRES_PORT=5432",
+        "POSTGIS_SCHEMA=gis",
+        "POSTGIS_BOUNDARY_TYPE=vineyard_block",
         "SORTER_IMAGE=demo-sorter:latest",
         "SAMPLE_DENSITY=7",
         "FOLDER_DENSITY=11",
@@ -104,10 +115,12 @@ def test_install_sort_unsorted_cronjob_uses_shared_render_apply_helper(
     )
     assert "--dry-run=client -o yaml" in create_line
     assert "--from-file=sort_unsorted_media_by_block.py=" in create_line
-    assert "--from-file=ihv_sorter__kmz_source.py=" in create_line
+    assert "--from-file=ihv_sorter__postgis_boundaries.py=" in create_line
+    assert "--from-file=ihv_sorter__kmz_source.py=" not in create_line
     assert "--from-file=ihv__subprocess_helpers.py=" in create_line
     assert "--from-file=GIS_scripts__coordinate_parsing.py=" in create_line
     assert "--from-file=GIS_scripts__text_normalization.py=" in create_line
+    assert "--from-file=map_ingestion__dji_capture_keys.py=" in create_line
     assert "--from-file=map_ingestion__spatial_kml.py=" in create_line
     assert "--from-file=GIS_kmz__kml_tree_helpers.py=" in create_line
     assert any(line.startswith("-n demo-ns replace -f ") for line in kubectl_lines)

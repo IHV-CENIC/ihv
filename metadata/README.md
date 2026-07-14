@@ -10,8 +10,13 @@ Reference data and vendor SDK archives for the Iron Horse Vineyard capture hardw
   regenerated from the checked-in `GIS/field_capture/metadata_dumps/` samples by
   [`scripts/ihv_sorter/build_i360_embedded_table.py`](../scripts/ihv_sorter/build_i360_embedded_table.py)
   and the field-planning notes in [`GIS/Field Capture Schedule.md`](../GIS/Field Capture
-  Schedule.md). Map ingestion records reference this table through `i360_embedded_metadata`
-  when an I360 capture has parsed embedded GPS points.
+  Schedule.md). It includes the repeated `Accelerometer`, `Angular Velocity`, `Time Code`, and
+  GPS fields found in the Insta360 timed `inst` trailer. It is a field catalog with sample values
+  and occurrence counts, not a complete telemetry archive. The extraction commands and the
+  no-local-media-copy rule are documented in the
+  [sorter Insta360 extraction guide](../scripts/ihv_sorter/README.md#insta360-timed-metadata-and-accelerometer-extraction).
+  Map ingestion records reference this table through `i360_embedded_metadata` when an I360
+  capture has parsed embedded GPS points.
 - `influxdb device query.csv` — InfluxDB device inventory query export; map ingestion uses its
   `device_name` tag values to link `GIS/IHV Sensors.csv` rows to `influx_tags`.
 

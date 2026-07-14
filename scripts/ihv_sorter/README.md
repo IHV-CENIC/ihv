@@ -64,11 +64,91 @@ bash mcp/scripts/install_sort_unsorted_cronjob.sh
 The CronJob runs at 01:00 Pacific time and follows daylight-saving changes through Kubernetes
 `timeZone: America/Los_Angeles`. Nightly runs use the same 10-hour active deadline as the
 one-shot Job so larger unsorted backlogs can finish instead of being killed at the previous
-six-hour limit. Both templates retry the KMZ download up to five times, remove partial files
-between attempts, and validate `doc.kml` plus ZIP CRCs before parsing. Kubernetes also allows one
-replacement pod for a failed attempt. Embedded ExifTool GPS extraction is bounded by the
+six-hour limit. Both templates load the 44 `vineyard_block` geometries from the live
+`gis.map_catalog_boundaries` PostGIS table and do not download KMZ boundary archives. Kubernetes
+allows one replacement pod for a failed attempt. Embedded ExifTool GPS extraction is bounded by the
 `SORTER_EXIFTOOL_TIMEOUT_SECONDS` setting (900 seconds in the templates), and segmented I360
-`.insv` files resolve their capture-level `.lrv` proxy before reading the large source video.
+`.insv` files resolve their capture-level `.lrv` proxy before reading the large source video;
+the reduced proxy is read directly on CephFS, and expanded ExifTool reads request only GPS tags
+instead of dumping the full Insta360 telemetry atom.
+
+## Insta360 Timed Metadata and Accelerometer Extraction
+
+An Insta360 `.insv` file stores its timed telemetry in the QuickTime `inst` trailer/atom. It is
+not a separate accelerometer file. A normal ExifTool read may report that the `inst` atom is too
+large and recommend `ExtractEmbedded`; ExifTool's `-ee` option is the `ExtractEmbedded` option
+that expands this timed metadata.
+
+The expanded records can contain `Time Code`, `Accelerometer`, `Angular Velocity`, and GPS
+fields. `Accelerometer` is a repeated three-number vector (normally expressed in `g` by
+ExifTool); this repository does not infer camera-axis orientation or convert it to a world
+coordinate frame. The checked-in samples also show ExifTool's minor warning that Insta360
+accelerometer data is huge and only the first 20,000 records are processed.
+
+Run these commands from the pod or another environment that already has the media mounted. They
+write metadata output only; they must not copy an `.insv` or `.lrv` file to a laptop or local
+scratch directory. Replace the output path with an approved remote/pod destination:
+
+```bash
+media=/cephfs/path/to/VID_20260107_120100_00_023.insv
+
+# Header and ordinary QuickTime metadata; this intentionally does not expand the inst trailer.
+exiftool -G3 -s -a -u "$media"
+
+# Full human-readable timed-metadata diagnostic dump. This can be very large and slow.
+exiftool -ee -G3 -s -a -u "$media" \
+  > /approved/remote-output/VID_20260107_120100_00_023.exiftool.embedded.txt
+
+# Focused IMU extraction, retaining one readable record stream per timed document.
+exiftool -ee -G3 -s -a -u \
+  -TimeCode -Accelerometer -AngularVelocity "$media" \
+  > /approved/remote-output/VID_20260107_120100_00_023.insta360-imu.txt
+
+# Machine-oriented rows. The vector fields remain space-separated within each row.
+exiftool -ee \
+  -p '$TimeCode,$Accelerometer,$AngularVelocity,$GPSDateTime,$GPSLatitude,$GPSLongitude' \
+  "$media" > /approved/remote-output/VID_20260107_120100_00_023.insta360-telemetry.csv
+```
+
+With `-ee`, ExifTool evaluates `-p` once for each embedded/timed document, so the final command
+is the useful starting point for a time-aligned telemetry export. Empty fields are expected when
+a timed record does not contain GPS data. The raw field names and sample values are cataloged in
+[`metadata/I360_EMBEDDED.csv`](../../metadata/I360_EMBEDDED.csv), and the two checked-in full
+sample dumps are under
+[`GIS/field_capture/metadata_dumps/`](../../GIS/field_capture/metadata_dumps/).
+
+The nightly sorter intentionally does not extract the accelerometer atom. Its bounded GPS pass is
+equivalent to:
+
+```bash
+exiftool -ee -n -GPSLatitude -GPSLongitude \
+  -p '$GPSLatitude,$GPSLongitude' "$media"
+```
+
+If the expanded GPS fallback is needed, it requests only `GPSLatitude` and `GPSLongitude`; it
+does not request the full telemetry stream. For a network-mounted `.insv`, the sorter prefers the
+matching capture-level `.lrv` sibling for this GPS-only pass and reads that proxy directly on
+CephFS. An IMU extraction should use the source `.insv` unless the desired fields have been
+verified in the proxy. `SORTER_EXIFTOOL_TIMEOUT_SECONDS` bounds each pass at 900 seconds in the
+cluster templates.
+
+Do not replace `-ee` with `-fast2` when investigating the trailer: fast mode can stop before
+metadata stored after the QuickTime media data. `-ee3` is for scanning an entire H.264 stream and
+is not the normal choice for the Insta360 `inst` trailer. `-m` only suppresses minor warnings; it
+does not make an unfiltered accelerometer dump small or safe for a nightly run.
+
+To regenerate the summarized field catalog from the checked-in dumps:
+
+```bash
+./.venv/bin/python scripts/ihv_sorter/build_i360_embedded_table.py
+```
+
+That command updates `metadata/I360_EMBEDDED.csv`; it does not extract media and is not a
+replacement for preserving the raw timed-metadata output when a full telemetry archive is needed.
+
+For ExifTool option semantics, see the official
+[application documentation](https://exiftool.org/exiftool_pod.html) and
+[QuickTime tag reference](https://exiftool.org/TagNames/QuickTime.html).
 
 ## Sorter Image
 
@@ -84,14 +164,15 @@ Then pass the tag when launching a Job or installing the CronJob:
 SORTER_IMAGE=ihv-sort-unsorted:latest bash scripts/trigger_sort_unsorted_job.sh
 ```
 
-The image installs a current `Image::ExifTool` from CPAN. The in-cluster launcher exports
-`PYTHONPATH=/work/repo` so the injected scripts can import `scripts.ihv_sorter`.
+The image installs a current `Image::ExifTool` from CPAN plus `psycopg2-binary` for the PostGIS
+boundary query. The in-cluster launcher exports `PYTHONPATH=/work/repo` so the injected scripts
+can import `scripts.ihv_sorter`.
 
 ## Routing Inputs
 
 - Unsorted media root: `CEPHFS_SOURCE_PATH`, defaulting to `IHV_UPLOAD/_unsorted`
-- Block geometry: newest `IHV*.kmz` object under `S3_KMZ_PREFIX`, defaulting to
-  `IHV_UPLOAD/GIS/IHV`
+- Block geometry: `POSTGIS_BOUNDARY_TYPE` rows from `POSTGIS_SCHEMA`, defaulting to
+  `vineyard_block` in `gis` on the `map-postgis` service
 - Previous report state: `unsorted_media_report.json` under `S3_OUTPUT_PREFIX`
 
 Without an explicit unsorted-root override, local runs first probe
@@ -102,8 +183,9 @@ Local CLI runs resolve `exiftool` from `--exiftool` or the ambient `PATH`. If ne
 available, the sorter keeps running in sidecar-only mode instead of probing machine-specific
 install paths.
 
-When reading from S3 paths, the sorter stages one media file and sidecars at a time in local
-scratch space and removes those staged copies after analysis.
+When reading from S3 paths, the sorter has a separate local-CLI staging mode for one media file
+and sidecars at a time. That mode is not used by the mounted-CephFS I360 path described above;
+the I360 LRV proxy is read in place and is never copied to local scratch.
 
 ## Report Behavior
 

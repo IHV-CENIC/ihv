@@ -5,11 +5,11 @@
 # Usage:
 #   scripts/trigger_sort_unsorted_job.sh
 #
-# This script packages the current local sorter script + KML block files into a temporary
+# This script packages the current local sorter script and helper modules into a temporary
 # ConfigMap, creates a one-off Job from `mcp/k8s/sort-unsorted-job.yaml`, streams logs, and
-# leaves the Job for inspection. The Job publishes the dated text report plus the persistent
-# JSON state snapshot under the configured S3 output prefix, making it the manual counterpart to
-# the recurring sorter automation.
+# leaves the Job for inspection. The Job reads block geometry from PostGIS and publishes the
+# dated text report plus the persistent JSON state snapshot under the configured S3 output prefix,
+# making it the manual counterpart to the recurring sorter automation.
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=../mcp/scripts/sort_unsorted_common.sh
@@ -34,7 +34,7 @@ sort_unsorted_prepare_manifest_assets \
   "${SORT_UNSORTED_IHV_HELPER_DIR}" \
   "${SORT_UNSORTED_GIS_HELPER_DIR}" \
   "${SORT_UNSORTED_MAP_INGESTION_DIR}" \
-  "${SORT_UNSORTED_GIS_KMZ_DIR}" \
+  "${SORT_UNSORTED_GIS_KML_DIR}" \
   "${NAMESPACE}" \
   "${configmap_name}" \
   "create" || exit 1

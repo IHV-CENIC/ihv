@@ -51,7 +51,10 @@ def test_trigger_sort_unsorted_job_uses_shared_render_apply_helper(
         "S3_BUCKET=demo-bucket",
         "CEPHFS_SOURCE_PATH=IHV_UPLOAD/_unsorted",
         "S3_OUTPUT_PREFIX=_manual",
-        "S3_KMZ_PREFIX=IHV_UPLOAD/GIS/IHV",
+        "POSTGRES_HOST=map-postgis",
+        "POSTGRES_PORT=5432",
+        "POSTGIS_SCHEMA=gis",
+        "POSTGIS_BOUNDARY_TYPE=vineyard_block",
         "SORTER_IMAGE=demo-sorter:latest",
         "SAMPLE_DENSITY=7",
         "FOLDER_DENSITY=11",
@@ -150,9 +153,13 @@ def test_trigger_sort_unsorted_job_stops_when_configmap_stage_fails(
         f"{harness.temp_repo / 'scripts' / 'ihv_sorter' / 'sort_unsorted_media_by_block.py'}"
     ) in kubectl_lines[0]
     assert (
+        "--from-file=ihv_sorter__postgis_boundaries.py="
+        f"{harness.temp_repo / 'scripts' / 'ihv_sorter' / 'postgis_boundaries.py'}"
+    ) in kubectl_lines[0]
+    assert (
         "--from-file=ihv_sorter__kmz_source.py="
         f"{harness.temp_repo / 'scripts' / 'ihv_sorter' / 'kmz_source.py'}"
-    ) in kubectl_lines[0]
+    ) not in kubectl_lines[0]
     assert (
         "--from-file=ihv__subprocess_helpers.py="
         f"{harness.temp_repo / 'mcp' / 'src' / 'ihv' / 'subprocess_helpers.py'}"
@@ -168,6 +175,10 @@ def test_trigger_sort_unsorted_job_stops_when_configmap_stage_fails(
     assert (
         "--from-file=map_ingestion__spatial_kml.py="
         f"{harness.temp_repo / 'map' / 'ingestion' / 'spatial_kml.py'}"
+    ) in kubectl_lines[0]
+    assert (
+        "--from-file=map_ingestion__dji_capture_keys.py="
+        f"{harness.temp_repo / 'map' / 'ingestion' / 'dji_capture_keys.py'}"
     ) in kubectl_lines[0]
     assert (
         "--from-file=GIS_kmz__kml_tree_helpers.py="

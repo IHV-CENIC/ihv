@@ -8,12 +8,8 @@ from __future__ import annotations
 
 import contextlib
 import os
-import shutil
 import subprocess
 import sys
-import tempfile
-from collections.abc import Iterator
-from contextlib import contextmanager
 from pathlib import Path
 
 from ihv.subprocess_helpers import run_text_command
@@ -48,19 +44,6 @@ def _is_network_path(path: Path) -> bool:
                 best_len = len(mount_point)
                 best_fstype = fstype
     return best_fstype in _NETWORK_FSTYPES
-
-
-@contextmanager
-def _temp_video_copy(src: Path) -> Iterator[Path]:
-    """Copy *src* to a local temporary file, yield the copy path, then remove it."""
-    tmp_fd, tmp_name = tempfile.mkstemp(suffix=src.suffix)
-    try:
-        os.close(tmp_fd)
-        shutil.copy2(src, tmp_name)
-        yield Path(tmp_name)
-    finally:
-        with contextlib.suppress(OSError):
-            os.unlink(tmp_name)
 
 
 def insv_lrv_proxy(insv_path: Path) -> Path | None:
@@ -128,15 +111,16 @@ def exiftool_points(
         if media_file.suffix.lower() == ".insv":
             copy_src = insv_lrv_proxy(media_file)
             if copy_src is not None:
-                ctx = _temp_video_copy(copy_src)
+                # The capture-level LRV is already the reduced stream. Reading it directly
+                # avoids copying 1-2 GB to ephemeral storage, where ExifTool can spend much
+                # longer scanning Insta360's large telemetry atom.
+                ctx = contextlib.nullcontext(copy_src)
             else:
                 print(
                     f"WARN: no LRV proxy found for {media_file}; "
                     "reading the network INSV directly with a bounded timeout",
                     file=sys.stderr,
                 )
-        else:
-            ctx = _temp_video_copy(media_file)
     with ctx as exec_path:
         cmd[-1] = str(exec_path)
         proc = _run_exiftool(cmd, media_file=media_file)
@@ -156,7 +140,17 @@ def exiftool_points(
         if media_file.suffix.lower() not in EXPANDED_VIDEO_GPS_EXTS:
             return points
 
-        expanded_cmd = [exiftool_cmd, "-ee", str(exec_path)]
+        expanded_cmd = [
+            exiftool_cmd,
+            "-ee",
+            "-G3",
+            "-s",
+            "-a",
+            "-u",
+            "-GPSLatitude",
+            "-GPSLongitude",
+            str(exec_path),
+        ]
         expanded_proc = _run_exiftool(expanded_cmd, media_file=media_file)
         if expanded_proc is None:
             return []

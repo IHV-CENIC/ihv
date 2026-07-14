@@ -18,3 +18,21 @@
   machine-agnostic.
 - `roundtrip/` stores KML/CSV roundtrip validation artifacts that were previously buried under
   `tmp/`.
+
+## Insta360 Metadata Dumps
+
+The `.exiftool.txt` samples are ordinary header/QuickTime reads and intentionally show ExifTool's
+warning that the large Insta360 `inst` trailer requires embedded extraction. The corresponding
+`.exiftool.embedded.txt` samples were produced with the timed-metadata command documented in the
+[sorter extraction guide](../../scripts/ihv_sorter/README.md#insta360-timed-metadata-and-accelerometer-extraction):
+
+```bash
+exiftool -ee -G3 -s -a -u /mounted/path/to/file.insv \
+  > /approved/remote-output/file.exiftool.embedded.txt
+```
+
+The command reads the mounted source in place and writes only metadata text. Do not copy the
+source `.insv` or its `.lrv` proxy to a local machine. Full expansion is intentionally a
+diagnostic/catalog operation because ExifTool may process only the first 20,000 accelerometer
+records after warning that the telemetry is huge. Use the focused GPS-only command in the sorter
+guide for routing runs.

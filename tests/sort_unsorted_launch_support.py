@@ -81,6 +81,10 @@ def setup_sort_unsorted_repo(tmp_path: Path) -> Path:
         "#!/usr/bin/env python3\nprint('kmz helper')\n",
         encoding="utf-8",
     )
+    (temp_repo / "scripts" / "ihv_sorter" / "postgis_boundaries.py").write_text(
+        "#!/usr/bin/env python3\nprint('postgis helper')\n",
+        encoding="utf-8",
+    )
     (temp_repo / "mcp" / "src" / "ihv" / "__init__.py").write_text(
         "",
         encoding="utf-8",
@@ -158,7 +162,10 @@ def build_env(base_env: dict[str, str], logs_dir: Path) -> dict[str, str]:
             "S3_BUCKET": "demo-bucket",
             "CEPHFS_SOURCE_PATH": "IHV_UPLOAD/_unsorted",
             "S3_OUTPUT_PREFIX": "_manual",
-            "S3_KMZ_PREFIX": "IHV_UPLOAD/GIS/IHV",
+            "POSTGRES_HOST": "map-postgis",
+            "POSTGRES_PORT": "5432",
+            "POSTGIS_SCHEMA": "gis",
+            "POSTGIS_BOUNDARY_TYPE": "vineyard_block",
             "SORTER_IMAGE": "demo-sorter:latest",
             "SAMPLE_DENSITY": "7",
             "FOLDER_DENSITY": "11",
