@@ -54,3 +54,6 @@
 
 - [x] security audit; verify that all publicly-accessible portals are configured to require
       auth and aren't using default credentials
+
+- [x] Narrow `map.ingestion.dagster_production_run_config` to its public run-config builder by
+      privatizing imported assembly dependencies and adding an export-boundary regression.

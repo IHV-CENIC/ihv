@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-07-14
+
+- Kept `map.ingestion.dagster_production_run_config` focused on its public production run-config
+  builder by privatizing imported defaults, stage fields, and assembly helpers; added a boundary
+  regression and clarified the helper contract without changing run-config behavior.
+
 ## 2026-07-13
 
 - Extended map data contracts and intake classification for iPhone exports: normalized

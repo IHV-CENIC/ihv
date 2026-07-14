@@ -122,6 +122,25 @@ def test_dagster_production_config_exposes_only_defaults_and_paths() -> None:
     }
 
 
+def test_dagster_production_run_config_exposes_only_the_builder() -> None:
+    """The production run-config owner should not re-export assembly dependencies."""
+
+    from map.ingestion import dagster_production_run_config
+
+    for name in (
+        "os",
+        "bool_env",
+        "int_env",
+        "MAP_PRODUCTION_INGESTION_DEFAULTS",
+        "production_report_path",
+        "PRODUCTION_STAGE_CONFIG_FIELD_GROUPS",
+        "ops_run_config",
+        "review_unsorted_intake_config",
+    ):
+        assert name not in dagster_production_run_config.__dict__
+    assert dagster_production_run_config.__all__ == ["map_production_ingestion_run_config"]
+
+
 def test_dagster_production_assets_exposes_only_asset_declarations() -> None:
     """Keep production asset declarations separate from imported implementation helpers."""
 
