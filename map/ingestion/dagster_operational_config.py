@@ -2,14 +2,16 @@
 
 from __future__ import annotations
 
-import os
-from typing import Any
+import os as _os
+from typing import Any as _Any
 
-from map.ingestion.dagster_config import dagster_artifact_root_default
-from map.ingestion.dagster_env import int_env
+from map.ingestion.dagster_config import (
+    dagster_artifact_root_default as _dagster_artifact_root_default,
+)
+from map.ingestion.dagster_env import int_env as _int_env
 
 
-def map_validation_reports_defaults() -> dict[str, Any]:
+def map_validation_reports_defaults() -> dict[str, _Any]:
     """Return defaults for the operator-facing validation reports job.
 
     Returns:
@@ -17,26 +19,26 @@ def map_validation_reports_defaults() -> dict[str, Any]:
     """
 
     return {
-        "sorted_metadata_output_path": os.environ.get(
+        "sorted_metadata_output_path": _os.environ.get(
             "MAP_VALIDATION_SORTED_METADATA_OUTPUT_PATH",
             "/var/lib/map-ingestion/reports/sorted-media-metadata-report-full.json",
         ),
-        "unsorted_intake_output_path": os.environ.get(
+        "unsorted_intake_output_path": _os.environ.get(
             "MAP_VALIDATION_UNSORTED_INTAKE_OUTPUT_PATH",
             "/var/lib/map-ingestion/reports/unsorted-media-intake-full.json",
         ),
-        "sorted_validation_store_root": os.environ.get(
+        "sorted_validation_store_root": _os.environ.get(
             "MAP_VALIDATION_SORTED_STORE_ROOT",
             "/var/lib/map-ingestion/reports/sorted-validation-catalog",
         ),
-        "unsorted_review_table_output_base": os.environ.get(
+        "unsorted_review_table_output_base": _os.environ.get(
             "MAP_VALIDATION_UNSORTED_REVIEW_TABLE_OUTPUT_BASE",
             "/var/lib/map-ingestion/reports/unsorted-media-review-table",
         ),
     }
 
 
-def unsorted_media_review_table_defaults() -> dict[str, Any]:
+def unsorted_media_review_table_defaults() -> dict[str, _Any]:
     """Return defaults for the operator-facing unsorted review table.
 
     Returns:
@@ -44,21 +46,21 @@ def unsorted_media_review_table_defaults() -> dict[str, Any]:
     """
 
     return {
-        "output_base_path": os.environ.get(
+        "output_base_path": _os.environ.get(
             "MAP_UNSORTED_REVIEW_TABLE_OUTPUT_BASE",
             "/var/lib/map-ingestion/reports/unsorted-media-review-table",
         ),
-        "final_report_root": os.environ.get(
+        "final_report_root": _os.environ.get(
             "MAP_UNSORTED_FINAL_REPORT_ROOT",
-            os.environ.get(
+            _os.environ.get(
                 "MAP_DAGSTER_FINAL_REPORT_ROOT",
-                dagster_artifact_root_default("reports"),
+                _dagster_artifact_root_default("reports"),
             ),
         ),
     }
 
 
-def map_cluster_smoke_defaults() -> dict[str, Any]:
+def map_cluster_smoke_defaults() -> dict[str, _Any]:
     """Return defaults for the bounded in-cluster ingestion smoke job.
 
     Returns:
@@ -70,44 +72,44 @@ def map_cluster_smoke_defaults() -> dict[str, Any]:
     """
 
     return {
-        "unsorted_intake_output_path": os.environ.get(
+        "unsorted_intake_output_path": _os.environ.get(
             "MAP_CLUSTER_SMOKE_UNSORTED_INTAKE_OUTPUT_PATH",
             "/var/lib/map-ingestion/reports/cluster-smoke-unsorted-intake.json",
         ),
-        "unsorted_review_table_output_base": os.environ.get(
+        "unsorted_review_table_output_base": _os.environ.get(
             "MAP_CLUSTER_SMOKE_UNSORTED_REVIEW_TABLE_OUTPUT_BASE",
             "/var/lib/map-ingestion/reports/cluster-smoke-unsorted-review-table",
         ),
-        "sorted_validation_store_root": os.environ.get(
+        "sorted_validation_store_root": _os.environ.get(
             "MAP_CLUSTER_SMOKE_SORTED_STORE_ROOT",
             "/var/lib/map-ingestion/reports/cluster-smoke-sorted-catalog",
         ),
-        "approval_output_path": os.environ.get(
+        "approval_output_path": _os.environ.get(
             "MAP_CLUSTER_SMOKE_APPROVAL_OUTPUT_PATH",
             "/var/lib/map-ingestion/reports/cluster-smoke-sorting-approval.json",
         ),
-        "rollback_output_path": os.environ.get(
+        "rollback_output_path": _os.environ.get(
             "MAP_CLUSTER_SMOKE_ROLLBACK_OUTPUT_PATH",
             "/var/lib/map-ingestion/reports/cluster-smoke-sorting-rollback.json",
         ),
-        "copy_report_output_path": os.environ.get(
+        "copy_report_output_path": _os.environ.get(
             "MAP_CLUSTER_SMOKE_COPY_REPORT_OUTPUT_PATH",
             "/var/lib/map-ingestion/reports/cluster-smoke-sorting-copy-report.json",
         ),
-        "rollback_report_output_path": os.environ.get(
+        "rollback_report_output_path": _os.environ.get(
             "MAP_CLUSTER_SMOKE_ROLLBACK_REPORT_OUTPUT_PATH",
             "/var/lib/map-ingestion/reports/cluster-smoke-sorting-rollback-report.json",
         ),
-        "max_unsorted_sets": int_env("MAP_CLUSTER_SMOKE_UNSORTED_MAX_SETS", 125),
-        "max_sorted_registration_sets": int_env(
+        "max_unsorted_sets": _int_env("MAP_CLUSTER_SMOKE_UNSORTED_MAX_SETS", 125),
+        "max_sorted_registration_sets": _int_env(
             "MAP_CLUSTER_SMOKE_SORTED_REGISTRATION_MAX_SETS",
             1,
         ),
-        "approval_ready_set_limit": int_env(
+        "approval_ready_set_limit": _int_env(
             "MAP_CLUSTER_SMOKE_APPROVAL_READY_SET_LIMIT",
             3,
         ),
-        "max_copy_operations": int_env("MAP_CLUSTER_SMOKE_MAX_COPY_OPERATIONS", 10),
+        "max_copy_operations": _int_env("MAP_CLUSTER_SMOKE_MAX_COPY_OPERATIONS", 10),
     }
 
 

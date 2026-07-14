@@ -4,6 +4,12 @@ from __future__ import annotations
 
 import pytest
 
+from map.ingestion import (
+    dagster_config,
+    dagster_operational_config,
+    dagster_run_config,
+    dagster_run_config_helpers,
+)
 from map.ingestion.dagster_config import (
     DEFAULT_DAGSTER_S3_ARTIFACT_ROOT,
     SORTED_MEDIA_REGISTRATION_DEFAULTS,
@@ -20,6 +26,72 @@ from tests.map_ingestion_dagster_test_support import (
     dagster_op_config,
     dagster_op_names,
 )
+
+
+def test_dagster_run_config_modules_expose_only_declared_operations() -> None:
+    """Run-config modules should not publish their imported implementation helpers."""
+
+    module_exports = {
+        dagster_config: {
+            "DEFAULT_CLUSTER_BOUNDARY_SOURCE",
+            "DEFAULT_DAGSTER_S3_ARTIFACT_ROOT",
+            "DEFAULT_UNSORTED_REVIEW_MAX_EMBEDDED_GPS_MEDIA_BYTES",
+            "DEFAULT_UNSORTED_REVIEW_MAX_SIDECAR_BYTES",
+            "SORTED_MEDIA_METADATA_REPORT_DEFAULTS",
+            "SORTED_MEDIA_REGISTRATION_DEFAULTS",
+            "UNSORTED_MEDIA_INTAKE_DEFAULTS",
+            "dagster_artifact_root_default",
+            "sorted_media_metadata_defaults",
+            "sorted_media_registration_defaults",
+            "unsorted_media_intake_defaults",
+        },
+        dagster_operational_config: {
+            "MAP_CLUSTER_SMOKE_DEFAULTS",
+            "MAP_VALIDATION_REPORTS_DEFAULTS",
+            "UNSORTED_MEDIA_REVIEW_TABLE_DEFAULTS",
+            "map_cluster_smoke_defaults",
+            "map_validation_reports_defaults",
+            "unsorted_media_review_table_defaults",
+        },
+        dagster_run_config_helpers: {
+            "local_sorted_registration_config",
+            "ops_run_config",
+            "review_unsorted_intake_config",
+        },
+        dagster_run_config: {
+            "map_cluster_smoke_run_config",
+            "map_validation_reports_run_config",
+            "sorted_media_metadata_run_config",
+            "unsorted_media_review_table_run_config",
+            "unsorted_review_intake_defaults",
+        },
+    }
+    private_names = {
+        "Any",
+        "Mapping",
+        "DEFAULT_CLUSTER_BOUNDARY_SOURCE",
+        "DEFAULT_SORTED_MEDIA_URI",
+        "DEFAULT_SORTED_PREFIX",
+        "DEFAULT_UNSORTED_MEDIA_URI",
+        "DEFAULT_UNSORTED_REVIEW_MAX_SIDECAR_BYTES",
+        "MAP_CLUSTER_SMOKE_DEFAULTS",
+        "MAP_VALIDATION_REPORTS_DEFAULTS",
+        "SORTED_MEDIA_METADATA_REPORT_DEFAULTS",
+        "SORTED_MEDIA_REGISTRATION_DEFAULTS",
+        "UNSORTED_MEDIA_INTAKE_DEFAULTS",
+        "UNSORTED_MEDIA_REVIEW_TABLE_DEFAULTS",
+        "bool_env",
+        "dagster_artifact_root_default",
+        "int_env",
+        "local_sorted_registration_config",
+        "ops_run_config",
+        "review_unsorted_intake_config",
+        "store_root_default",
+    }
+
+    for module, exports in module_exports.items():
+        assert set(module.__all__) == exports
+        assert not (private_names - exports).intersection(module.__dict__)
 
 
 def test_dagster_defaults_put_intermediate_artifacts_on_s3() -> None:

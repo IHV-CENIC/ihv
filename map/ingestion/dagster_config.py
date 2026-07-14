@@ -8,12 +8,19 @@ constants consumed by the Dagster definitions.
 
 from __future__ import annotations
 
-import os
-from typing import Any
+import os as _os
+from typing import Any as _Any
 
-from map.ingestion.dagster_env import bool_env, int_env, store_root_default
-from map.ingestion.s3_scanner import DEFAULT_SORTED_MEDIA_URI
-from map.ingestion.unsorted_intake import DEFAULT_SORTED_PREFIX, DEFAULT_UNSORTED_MEDIA_URI
+from map.ingestion.dagster_env import (
+    bool_env as _bool_env,
+    int_env as _int_env,
+    store_root_default as _store_root_default,
+)
+from map.ingestion.s3_scanner import DEFAULT_SORTED_MEDIA_URI as _DEFAULT_SORTED_MEDIA_URI
+from map.ingestion.unsorted_intake import (
+    DEFAULT_SORTED_PREFIX as _DEFAULT_SORTED_PREFIX,
+    DEFAULT_UNSORTED_MEDIA_URI as _DEFAULT_UNSORTED_MEDIA_URI,
+)
 
 DEFAULT_UNSORTED_REVIEW_MAX_SIDECAR_BYTES = 4_000_000
 DEFAULT_UNSORTED_REVIEW_MAX_EMBEDDED_GPS_MEDIA_BYTES = 5_000_000_000
@@ -22,17 +29,27 @@ DEFAULT_DAGSTER_S3_ARTIFACT_ROOT = "s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts
 
 
 def dagster_artifact_root_default(*parts: str) -> str:
-    """Return the default S3-backed root for intermediate Dagster artifacts."""
+    """Return the default S3-backed root for intermediate Dagster artifacts.
 
-    root = os.environ.get(
+    Args:
+        *parts: Optional path components appended below the configured artifact root.
+
+    Returns:
+        The configured artifact root with empty or slash-padded components normalized.
+    """
+
+    root = _os.environ.get(
         "MAP_DAGSTER_ARTIFACT_ROOT",
-        os.environ.get("MAP_DAGSTER_S3_ARTIFACT_ROOT", DEFAULT_DAGSTER_S3_ARTIFACT_ROOT),
+        _os.environ.get(
+            "MAP_DAGSTER_S3_ARTIFACT_ROOT",
+            DEFAULT_DAGSTER_S3_ARTIFACT_ROOT,
+        ),
     )
     clean_parts = [part.strip("/") for part in parts if part.strip("/")]
     return "/".join([root.rstrip("/"), *clean_parts])
 
 
-def unsorted_media_intake_defaults() -> dict[str, Any]:
+def unsorted_media_intake_defaults() -> dict[str, _Any]:
     """Return defaults used by the unsorted intake asset and schedule.
 
     Returns:
@@ -45,80 +62,80 @@ def unsorted_media_intake_defaults() -> dict[str, Any]:
     """
 
     return {
-        "s3_uri": os.environ.get("MAP_UNSORTED_MEDIA_URI", DEFAULT_UNSORTED_MEDIA_URI),
-        "endpoint_url": os.environ.get("S3_ENDPOINT_URL", ""),
-        "output_path": os.environ.get(
+        "s3_uri": _os.environ.get("MAP_UNSORTED_MEDIA_URI", _DEFAULT_UNSORTED_MEDIA_URI),
+        "endpoint_url": _os.environ.get("S3_ENDPOINT_URL", ""),
+        "output_path": _os.environ.get(
             "MAP_UNSORTED_MEDIA_INTAKE_OUTPUT_PATH",
             "/var/lib/map-ingestion/reports/unsorted-media-intake-report.json",
         ),
-        "sorted_prefix": os.environ.get("MAP_SORTED_PREFIX", DEFAULT_SORTED_PREFIX),
-        "sample_limit": int(os.environ.get("MAP_UNSORTED_SAMPLE_LIMIT", "25")),
-        "max_sets": int_env("MAP_UNSORTED_MAX_SETS", 0),
+        "sorted_prefix": _os.environ.get("MAP_SORTED_PREFIX", _DEFAULT_SORTED_PREFIX),
+        "sample_limit": int(_os.environ.get("MAP_UNSORTED_SAMPLE_LIMIT", "25")),
+        "max_sets": _int_env("MAP_UNSORTED_MAX_SETS", 0),
         "max_sidecar_bytes": int(
-            os.environ.get(
+            _os.environ.get(
                 "MAP_UNSORTED_MAX_SIDECAR_BYTES",
                 str(DEFAULT_UNSORTED_REVIEW_MAX_SIDECAR_BYTES),
             )
         ),
-        "parse_sidecar_content": bool_env("MAP_UNSORTED_PARSE_SIDECAR_CONTENT", True),
-        "block_kml_dir": os.environ.get(
+        "parse_sidecar_content": _bool_env("MAP_UNSORTED_PARSE_SIDECAR_CONTENT", True),
+        "block_kml_dir": _os.environ.get(
             "MAP_UNSORTED_BLOCK_KML_DIR",
-            os.environ.get("MAP_BLOCK_KML_DIR", DEFAULT_CLUSTER_BOUNDARY_SOURCE),
+            _os.environ.get("MAP_BLOCK_KML_DIR", DEFAULT_CLUSTER_BOUNDARY_SOURCE),
         ),
-        "parse_embedded_gps_content": bool_env(
+        "parse_embedded_gps_content": _bool_env(
             "MAP_UNSORTED_PARSE_EMBEDDED_GPS_CONTENT",
             True,
         ),
-        "max_embedded_gps_files_per_set": int_env(
+        "max_embedded_gps_files_per_set": _int_env(
             "MAP_UNSORTED_MAX_EMBEDDED_GPS_FILES_PER_SET",
             0,
         ),
-        "max_embedded_gps_sets": int_env("MAP_UNSORTED_MAX_EMBEDDED_GPS_SETS", 0),
-        "max_embedded_gps_media_bytes": int_env(
+        "max_embedded_gps_sets": _int_env("MAP_UNSORTED_MAX_EMBEDDED_GPS_SETS", 0),
+        "max_embedded_gps_media_bytes": _int_env(
             "MAP_UNSORTED_MAX_EMBEDDED_GPS_MEDIA_BYTES",
             0,
         ),
-        "embedded_gps_max_points": int_env("MAP_UNSORTED_EMBEDDED_GPS_MAX_POINTS", 500),
-        "embedded_gps_sample_every": int_env(
+        "embedded_gps_max_points": _int_env("MAP_UNSORTED_EMBEDDED_GPS_MAX_POINTS", 500),
+        "embedded_gps_sample_every": _int_env(
             "MAP_UNSORTED_EMBEDDED_GPS_SAMPLE_EVERY",
             1,
         ),
-        "skip_embedded_gps_when_sidecar_points": not bool_env(
+        "skip_embedded_gps_when_sidecar_points": not _bool_env(
             "MAP_UNSORTED_EXTRACT_EMBEDDED_GPS_WITH_SIDECARS",
             False,
         ),
-        "embedded_gps_cache_root": os.environ.get(
+        "embedded_gps_cache_root": _os.environ.get(
             "MAP_UNSORTED_EMBEDDED_GPS_CACHE_ROOT",
-            os.environ.get(
+            _os.environ.get(
                 "MAP_SORTED_MEDIA_EMBEDDED_GPS_CACHE_ROOT",
                 dagster_artifact_root_default("cache", "embedded-gps"),
             ),
         ),
-        "set_report_cache_root": os.environ.get(
+        "set_report_cache_root": _os.environ.get(
             "MAP_UNSORTED_SET_REPORT_CACHE_ROOT",
             dagster_artifact_root_default("cache", "unsorted-set-reports"),
         ),
-        "partial_output_root": os.environ.get(
+        "partial_output_root": _os.environ.get(
             "MAP_UNSORTED_INTAKE_PARTIAL_OUTPUT_ROOT",
             dagster_artifact_root_default("reports", "unsorted-media-intake-set-parts"),
         ),
-        "processed_copy_report_path": os.environ.get(
+        "processed_copy_report_path": _os.environ.get(
             "MAP_UNSORTED_PROCESSED_COPY_REPORT_PATH",
             "/var/lib/map-ingestion/reports/sorting-copy-report.json",
         ),
-        "record_extractor_outputs": bool_env(
+        "record_extractor_outputs": _bool_env(
             "MAP_UNSORTED_RECORD_EXTRACTOR_OUTPUTS",
             False,
         ),
-        "extractor_local_root": os.environ.get("MAP_UNSORTED_EXTRACTOR_LOCAL_ROOT", ""),
-        "max_extractor_output_bytes": int_env(
+        "extractor_local_root": _os.environ.get("MAP_UNSORTED_EXTRACTOR_LOCAL_ROOT", ""),
+        "max_extractor_output_bytes": _int_env(
             "MAP_UNSORTED_MAX_EXTRACTOR_OUTPUT_BYTES",
             64_000,
         ),
     }
 
 
-def sorted_media_metadata_defaults() -> dict[str, Any]:
+def sorted_media_metadata_defaults() -> dict[str, _Any]:
     """Return defaults used by the sorted metadata asset and schedule.
 
     Returns:
@@ -130,84 +147,84 @@ def sorted_media_metadata_defaults() -> dict[str, Any]:
     """
 
     return {
-        "s3_uri": os.environ.get("MAP_SORTED_MEDIA_URI", DEFAULT_SORTED_MEDIA_URI),
-        "endpoint_url": os.environ.get("S3_ENDPOINT_URL", ""),
-        "sample_limit": int(os.environ.get("MAP_SORTED_MEDIA_SAMPLE_LIMIT", "25")),
-        "output_path": os.environ.get(
+        "s3_uri": _os.environ.get("MAP_SORTED_MEDIA_URI", _DEFAULT_SORTED_MEDIA_URI),
+        "endpoint_url": _os.environ.get("S3_ENDPOINT_URL", ""),
+        "sample_limit": int(_os.environ.get("MAP_SORTED_MEDIA_SAMPLE_LIMIT", "25")),
+        "output_path": _os.environ.get(
             "MAP_SORTED_MEDIA_METADATA_REPORT_OUTPUT_PATH",
             "/var/lib/map-ingestion/reports/sorted-media-metadata-report.json",
         ),
         "max_sidecar_bytes": int(
-            os.environ.get(
+            _os.environ.get(
                 "MAP_SORTED_MEDIA_MAX_SIDECAR_BYTES",
                 str(DEFAULT_UNSORTED_REVIEW_MAX_SIDECAR_BYTES),
             )
         ),
-        "parse_sidecar_content": bool_env("MAP_SORTED_MEDIA_PARSE_SIDECAR_CONTENT", True),
-        "block_kml_dir": os.environ.get(
+        "parse_sidecar_content": _bool_env("MAP_SORTED_MEDIA_PARSE_SIDECAR_CONTENT", True),
+        "block_kml_dir": _os.environ.get(
             "MAP_SORTED_MEDIA_BLOCK_KML_DIR",
-            os.environ.get("MAP_BLOCK_KML_DIR", DEFAULT_CLUSTER_BOUNDARY_SOURCE),
+            _os.environ.get("MAP_BLOCK_KML_DIR", DEFAULT_CLUSTER_BOUNDARY_SOURCE),
         ),
-        "parse_embedded_gps_content": bool_env(
+        "parse_embedded_gps_content": _bool_env(
             "MAP_SORTED_MEDIA_PARSE_EMBEDDED_GPS_CONTENT",
             True,
         ),
-        "max_embedded_gps_files_per_set": int_env(
+        "max_embedded_gps_files_per_set": _int_env(
             "MAP_SORTED_MEDIA_MAX_EMBEDDED_GPS_FILES_PER_SET",
             0,
         ),
-        "max_embedded_gps_sets": int_env("MAP_SORTED_MEDIA_MAX_EMBEDDED_GPS_SETS", 0),
-        "max_embedded_gps_media_bytes": int_env(
+        "max_embedded_gps_sets": _int_env("MAP_SORTED_MEDIA_MAX_EMBEDDED_GPS_SETS", 0),
+        "max_embedded_gps_media_bytes": _int_env(
             "MAP_SORTED_MEDIA_MAX_EMBEDDED_GPS_MEDIA_BYTES",
             DEFAULT_UNSORTED_REVIEW_MAX_EMBEDDED_GPS_MEDIA_BYTES,
         ),
-        "embedded_gps_max_points": int_env(
+        "embedded_gps_max_points": _int_env(
             "MAP_SORTED_MEDIA_EMBEDDED_GPS_MAX_POINTS",
             500,
         ),
-        "embedded_gps_sample_every": int_env(
+        "embedded_gps_sample_every": _int_env(
             "MAP_SORTED_MEDIA_EMBEDDED_GPS_SAMPLE_EVERY",
             1,
         ),
-        "skip_embedded_gps_when_sidecar_points": not bool_env(
+        "skip_embedded_gps_when_sidecar_points": not _bool_env(
             "MAP_SORTED_MEDIA_EXTRACT_EMBEDDED_GPS_WITH_SIDECARS",
             False,
         ),
-        "embedded_gps_cache_root": os.environ.get(
+        "embedded_gps_cache_root": _os.environ.get(
             "MAP_SORTED_MEDIA_EMBEDDED_GPS_CACHE_ROOT",
             dagster_artifact_root_default("cache", "embedded-gps"),
         ),
-        "set_report_cache_root": os.environ.get(
+        "set_report_cache_root": _os.environ.get(
             "MAP_SORTED_MEDIA_SET_REPORT_CACHE_ROOT",
             dagster_artifact_root_default("cache", "sorted-set-reports"),
         ),
-        "partial_output_root": os.environ.get(
+        "partial_output_root": _os.environ.get(
             "MAP_SORTED_MEDIA_METADATA_PARTIAL_OUTPUT_ROOT",
             dagster_artifact_root_default("reports", "sorted-media-metadata-set-parts"),
         ),
-        "final_report_root": os.environ.get(
+        "final_report_root": _os.environ.get(
             "MAP_SORTED_MEDIA_FINAL_REPORT_ROOT",
-            os.environ.get(
+            _os.environ.get(
                 "MAP_DAGSTER_FINAL_REPORT_ROOT",
                 dagster_artifact_root_default("reports"),
             ),
         ),
-        "record_extractor_outputs": bool_env(
+        "record_extractor_outputs": _bool_env(
             "MAP_SORTED_MEDIA_RECORD_EXTRACTOR_OUTPUTS",
             False,
         ),
-        "extractor_local_root": os.environ.get(
+        "extractor_local_root": _os.environ.get(
             "MAP_SORTED_MEDIA_EXTRACTOR_LOCAL_ROOT",
             "",
         ),
-        "max_extractor_output_bytes": int_env(
+        "max_extractor_output_bytes": _int_env(
             "MAP_SORTED_MEDIA_MAX_EXTRACTOR_OUTPUT_BYTES",
             64_000,
         ),
     }
 
 
-def sorted_media_registration_defaults() -> dict[str, Any]:
+def sorted_media_registration_defaults() -> dict[str, _Any]:
     """Return default config for sorted-media registration in Dagster.
 
     Returns:
@@ -219,18 +236,33 @@ def sorted_media_registration_defaults() -> dict[str, Any]:
     """
 
     return {
-        "s3_uri": os.environ.get(
+        "s3_uri": _os.environ.get(
             "MAP_REGISTER_SORTED_MEDIA_URI",
-            os.environ.get("MAP_SORTED_MEDIA_URI", DEFAULT_SORTED_MEDIA_URI),
+            _os.environ.get("MAP_SORTED_MEDIA_URI", _DEFAULT_SORTED_MEDIA_URI),
         ),
-        "endpoint_url": os.environ.get("S3_ENDPOINT_URL", ""),
-        "max_sets": int_env("MAP_REGISTER_SORTED_MEDIA_MAX_SETS", 0),
-        "sample_limit": int_env("MAP_REGISTER_SORTED_MEDIA_SAMPLE_LIMIT", 25),
-        "store_root": store_root_default(),
-        "store_kind": os.environ.get("MAP_REGISTER_SORTED_MEDIA_STORE_KIND", "local"),
+        "endpoint_url": _os.environ.get("S3_ENDPOINT_URL", ""),
+        "max_sets": _int_env("MAP_REGISTER_SORTED_MEDIA_MAX_SETS", 0),
+        "sample_limit": _int_env("MAP_REGISTER_SORTED_MEDIA_SAMPLE_LIMIT", 25),
+        "store_root": _store_root_default(),
+        "store_kind": _os.environ.get("MAP_REGISTER_SORTED_MEDIA_STORE_KIND", "local"),
     }
 
 
 UNSORTED_MEDIA_INTAKE_DEFAULTS = unsorted_media_intake_defaults()
 SORTED_MEDIA_METADATA_REPORT_DEFAULTS = sorted_media_metadata_defaults()
 SORTED_MEDIA_REGISTRATION_DEFAULTS = sorted_media_registration_defaults()
+
+
+__all__ = [
+    "DEFAULT_CLUSTER_BOUNDARY_SOURCE",
+    "DEFAULT_DAGSTER_S3_ARTIFACT_ROOT",
+    "DEFAULT_UNSORTED_REVIEW_MAX_EMBEDDED_GPS_MEDIA_BYTES",
+    "DEFAULT_UNSORTED_REVIEW_MAX_SIDECAR_BYTES",
+    "SORTED_MEDIA_METADATA_REPORT_DEFAULTS",
+    "SORTED_MEDIA_REGISTRATION_DEFAULTS",
+    "UNSORTED_MEDIA_INTAKE_DEFAULTS",
+    "dagster_artifact_root_default",
+    "sorted_media_metadata_defaults",
+    "sorted_media_registration_defaults",
+    "unsorted_media_intake_defaults",
+]

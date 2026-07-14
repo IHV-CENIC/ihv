@@ -30,6 +30,13 @@
 
 ## Pending Tasks
 
+- [x] Narrow the Dagster run-configuration modules to their declared defaults, helper, and
+      run-config APIs by privatizing imported implementation dependencies and adding boundary
+      regressions.
+      - Added explicit exports and private implementation aliases across the four connected
+        configuration modules without changing generated run-config payloads.
+      - Added module-boundary regression coverage and clarified helper docstrings.
+
 - [x] Narrow `map.ingestion.dagster_production_stage_schemas` to its public stage-schema
       constants by privatizing field groups, defaults, type mappings, and the schema builder;
       add an export-boundary regression and preserve schema behavior.

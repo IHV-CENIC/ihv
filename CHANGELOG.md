@@ -2,6 +2,10 @@
 
 ## 2026-07-14
 
+- Narrowed the four Dagster run-configuration modules to their declared defaults, helper, and
+  run-config APIs by privatizing imported implementation dependencies; added boundary regression
+  coverage and clarified helper contracts without changing generated run configs.
+
 - Kept `map.ingestion.dagster_production_run_config` focused on its public production run-config
   builder by privatizing imported defaults, stage fields, and assembly helpers; added a boundary
   regression and clarified the helper contract without changing run-config behavior.

@@ -2,20 +2,20 @@
 
 from __future__ import annotations
 
-import os
-from collections.abc import Mapping
-from typing import Any
+import os as _os
+from collections.abc import Mapping as _Mapping
+from typing import Any as _Any
 
 from map.ingestion.dagster_config import (
-    DEFAULT_CLUSTER_BOUNDARY_SOURCE,
-    DEFAULT_UNSORTED_REVIEW_MAX_SIDECAR_BYTES,
-    SORTED_MEDIA_REGISTRATION_DEFAULTS,
-    UNSORTED_MEDIA_INTAKE_DEFAULTS,
+    DEFAULT_CLUSTER_BOUNDARY_SOURCE as _DEFAULT_CLUSTER_BOUNDARY_SOURCE,
+    DEFAULT_UNSORTED_REVIEW_MAX_SIDECAR_BYTES as _DEFAULT_UNSORTED_REVIEW_MAX_SIDECAR_BYTES,
+    SORTED_MEDIA_REGISTRATION_DEFAULTS as _SORTED_MEDIA_REGISTRATION_DEFAULTS,
+    UNSORTED_MEDIA_INTAKE_DEFAULTS as _UNSORTED_MEDIA_INTAKE_DEFAULTS,
 )
-from map.ingestion.dagster_env import int_env
+from map.ingestion.dagster_env import int_env as _int_env
 
 
-def ops_run_config(ops: Mapping[str, Mapping[str, Any]]) -> dict[str, Any]:
+def ops_run_config(ops: _Mapping[str, _Mapping[str, _Any]]) -> dict[str, _Any]:
     """Wrap named op configs into a Dagster run-config mapping.
 
     Args:
@@ -33,20 +33,30 @@ def review_unsorted_intake_config(
     output_path: str,
     max_sets: int,
     parse_embedded_gps_content: bool,
-) -> dict[str, Any]:
-    """Return the review-oriented unsorted intake config shared by cluster jobs."""
+) -> dict[str, _Any]:
+    """Return the review-oriented unsorted intake config shared by cluster jobs.
+
+    Args:
+        output_path: Report path for the unsorted-intake output.
+        max_sets: Maximum number of sets to inspect, where zero means unlimited.
+        parse_embedded_gps_content: Whether bounded embedded GPS extraction is enabled.
+
+    Returns:
+        A copy of the standard unsorted-intake defaults with validation-specific paths,
+        limits, and GPS settings applied.
+    """
 
     embedded_gps_limits = (
         {
-            "max_embedded_gps_files_per_set": int_env(
+            "max_embedded_gps_files_per_set": _int_env(
                 "MAP_VALIDATION_UNSORTED_MAX_EMBEDDED_GPS_FILES_PER_SET",
                 0,
             ),
-            "max_embedded_gps_sets": int_env(
+            "max_embedded_gps_sets": _int_env(
                 "MAP_VALIDATION_UNSORTED_MAX_EMBEDDED_GPS_SETS",
                 0,
             ),
-            "max_embedded_gps_media_bytes": int_env(
+            "max_embedded_gps_media_bytes": _int_env(
                 "MAP_VALIDATION_UNSORTED_MAX_EMBEDDED_GPS_MEDIA_BYTES",
                 0,
             ),
@@ -59,17 +69,20 @@ def review_unsorted_intake_config(
         }
     )
     return {
-        **UNSORTED_MEDIA_INTAKE_DEFAULTS,
+        **_UNSORTED_MEDIA_INTAKE_DEFAULTS,
         "output_path": output_path,
         "max_sets": max_sets,
-        "max_sidecar_bytes": int_env(
+        "max_sidecar_bytes": _int_env(
             "MAP_VALIDATION_UNSORTED_MAX_SIDECAR_BYTES",
-            DEFAULT_UNSORTED_REVIEW_MAX_SIDECAR_BYTES,
+            _DEFAULT_UNSORTED_REVIEW_MAX_SIDECAR_BYTES,
         ),
         "parse_sidecar_content": True,
-        "block_kml_dir": os.environ.get("MAP_BLOCK_KML_DIR", DEFAULT_CLUSTER_BOUNDARY_SOURCE),
+        "block_kml_dir": _os.environ.get(
+            "MAP_BLOCK_KML_DIR",
+            _DEFAULT_CLUSTER_BOUNDARY_SOURCE,
+        ),
         "parse_embedded_gps_content": parse_embedded_gps_content,
-        "embedded_gps_sample_every": int_env(
+        "embedded_gps_sample_every": _int_env(
             "MAP_VALIDATION_UNSORTED_EMBEDDED_GPS_SAMPLE_EVERY",
             1,
         ),
@@ -78,11 +91,19 @@ def review_unsorted_intake_config(
     }
 
 
-def local_sorted_registration_config(*, store_root: str, max_sets: int) -> dict[str, Any]:
-    """Return a local-only sorted registration config for validation jobs."""
+def local_sorted_registration_config(*, store_root: str, max_sets: int) -> dict[str, _Any]:
+    """Return a local-only sorted registration config for validation jobs.
+
+    Args:
+        store_root: Local catalog directory used for the validation registration.
+        max_sets: Maximum number of sorted sets to register, where zero means unlimited.
+
+    Returns:
+        Sorted-registration defaults overridden for the requested local catalog and bound.
+    """
 
     return {
-        **SORTED_MEDIA_REGISTRATION_DEFAULTS,
+        **_SORTED_MEDIA_REGISTRATION_DEFAULTS,
         "store_root": store_root,
         "max_sets": max_sets,
         "store_kind": "local",
