@@ -39,8 +39,9 @@ SIDECAR_EXTENSIONS = {
     ".srt",
     ".txt",
     ".xml",
+    ".xmp",
 }
-TEXT_SIDECAR_EXTENSIONS = {".csv", ".gpx", ".json", ".srt", ".txt", ".xml"}
+TEXT_SIDECAR_EXTENSIONS = {".csv", ".gpx", ".json", ".srt", ".txt", ".xml", ".xmp"}
 FILENAME_DATETIME_RE = re.compile(r"(?P<date>20\d{6})[_-]?(?P<time>\d{6})?")
 POINT_RE = re.compile(r"(?:^|_)point(?P<point>\d+)(?:\.|_|$)", re.IGNORECASE)
 MS_BAND_RE = re.compile(r"_MS_(?P<band>G|R|RE|NIR)(?:_|\.|$)", re.IGNORECASE)

@@ -7,6 +7,9 @@
   videos, and assigned an explicit `timelapse` modality when path or filename evidence supports
   it.
 
+- Invalidated stale unsorted per-set caches after classification changes and recognized iPhone
+  `.xmp` companions as sidecars in intake reports.
+
 - Kept ordinary backup-Mac reconciliation fail-closed on the normal sorting-copy report while
   leaving sorted-prefix correction alignment opportunistic unless
   `PREUPLOAD_RECONCILE_SORTED_ALIGNMENT_REQUIRED=1` is explicitly set; the latter report only
