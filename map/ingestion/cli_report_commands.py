@@ -18,6 +18,7 @@ from map.ingestion.spatial_classifier import build_spatial_classification_report
 from map.ingestion.stac_registrar import register_report_stac_items_from_path
 from map.ingestion.storage_locations import build_storage_location_report
 from map.ingestion.sorting_approval import write_sorting_approval_workflow
+from map.ingestion.scaleodm_submission import write_scaleodm_submission_report
 from map.ingestion.unsorted_intake import (
     UnsortedIntakeOptions,
     build_unsorted_media_intake_report,
@@ -72,6 +73,25 @@ def run_derivative_plan_command(args: argparse.Namespace) -> dict[str, Any]:
         args,
         lambda: build_derivative_generation_report(args.report),
     )
+
+
+def run_scaleodm_submit_command(args: argparse.Namespace) -> dict[str, Any]:
+    """Plan or submit planned OpenDroneMap derivative jobs to ScaleODM."""
+
+    report = write_scaleodm_submission_report(
+        args.report,
+        args.output,
+        apply=args.apply,
+        scaleodm_url=args.scaleodm_url,
+    )
+    if report["summary"]["scaleodm_execution"]["failed_count"]:
+        raise RuntimeError(
+            "one or more ScaleODM submissions failed; inspect the output report"
+        )
+    return {
+        "output": args.output,
+        "summary": report["summary"],
+    }
 
 
 def run_storage_locations_command(args: argparse.Namespace) -> dict[str, Any]:
@@ -218,6 +238,7 @@ __all__ = [
     "run_metadata_report_command",
     "run_publish_report_command",
     "run_sorting_approval_command",
+    "run_scaleodm_submit_command",
     "run_spatial_classify_command",
     "run_stac_register_command",
     "run_storage_locations_command",

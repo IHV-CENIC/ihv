@@ -129,8 +129,10 @@ proven. Each ingestion step should have a clear write target:
 - Block assignment uses `map.ingestion.spatial_assignment` after metadata extraction to parse
   checked-in KML block polygons, intersect sidecar or embedded GPS points, and emit assignment
   confidence and review evidence.
-- OpenDroneMap handles heavy drone photogrammetry products, including orthomosaics, DEMs, point
-  clouds, and vegetation-index outputs where appropriate.
+- ScaleODM handles the cluster-backed OpenDroneMap photogrammetry jobs, including orthomosaics,
+  DEMs, and point clouds. Multispectral jobs request radiometric calibration; NDVI and other
+  vegetation-index rasters remain downstream GDAL products derived from the calibrated
+  orthophoto.
 - PostGIS receives geometry: block boundaries, sensor points, capture paths, footprints,
   routes, and 3D anchors.
 - pgSTAC receives STAC collections/items that point back to S3 assets and PostGIS geometry.

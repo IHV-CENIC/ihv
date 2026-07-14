@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 
 from map.ingestion.boundaries import DEFAULT_BOUNDARY_SOURCE, DEFAULT_BOUNDARY_TYPE
 from map.ingestion.prefixes import DEFAULT_ROOT
@@ -148,6 +149,25 @@ def build_parser() -> argparse.ArgumentParser:
     )
     derivative_plan.add_argument("--report", required=True)
     derivative_plan.add_argument("--output")
+
+    scaleodm_submit = subcommands.add_parser(
+        "scaleodm-submit",
+        help="Plan or submit planned OpenDroneMap jobs to the internal ScaleODM service.",
+    )
+    scaleodm_submit.add_argument("--report", required=True)
+    scaleodm_submit.add_argument("--output", required=True)
+    scaleodm_submit.add_argument(
+        "--scaleodm-url",
+        default=os.environ.get("MAP_SCALEODM_URL"),
+        help="ScaleODM base URL; required with --apply (or set MAP_SCALEODM_URL).",
+    )
+    scaleodm_submit.add_argument(
+        "--apply",
+        action="store_true",
+        help=(
+            "Submit tasks; without this flag only a no-side-effect execution plan is written."
+        ),
+    )
 
     storage_locations = subcommands.add_parser(
         "storage-locations",

@@ -173,7 +173,9 @@ the intended end-to-end flow is:
 8. Review queue catches missing GPS, ambiguous multi-block assignments, unknown media types,
    and conflicting timestamps.
 9. Derivative jobs create COGs, NDVI or other vegetation-index rasters, thumbnails, proxy
-   videos, and optional ODM outputs.
+   videos, and optional ODM outputs. Planned OpenDroneMap jobs can be submitted explicitly to
+   the internal ScaleODM service with the `scaleodm-submit` CLI command; see
+   [SCALEODM.md](SCALEODM.md).
 10. Registrar writes STAC items to pgSTAC and spatial geometry to PostGIS.
 11. stac-fastapi, TiTiler, and the frontend expose datasets by block, time, modality, and
     layer.

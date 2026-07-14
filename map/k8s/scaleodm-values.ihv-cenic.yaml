@@ -1,0 +1,38 @@
+# Safe NRP overrides for the HOTOSM ScaleODM OCI chart.
+#
+# The runtime Secret is intentionally not created here. It must contain the
+# database URL and the Ceph S3 connection keys documented in map/SCALEODM.md.
+
+api:
+  service:
+    type: ClusterIP
+
+secrets:
+  runtime:
+    name: scaleodm-secrets
+
+database:
+  postgres:
+    enabled: false
+
+s3:
+  external:
+    enabled: true
+
+argo:
+  enabled: true
+  namespaceOverride: ihv-cenic
+  singleNamespace: true
+  controller:
+    workflowNamespaces:
+      - ihv-cenic
+  server:
+    enabled: false
+
+config:
+  odmImage: ghcr.io/hotosm/odm:3.6.0
+  workflow:
+    workspace:
+      mode: pvc
+      storageClass: rook-ceph-block
+      accessMode: ReadWriteOnce

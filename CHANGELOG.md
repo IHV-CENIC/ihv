@@ -2,6 +2,11 @@
 
 ## 2026-07-14
 
+- Added an explicit report-driven ScaleODM submission path for planned OpenDroneMap jobs, with
+  safe dry-run behavior, idempotent task UUID recording, multispectral radiometric calibration,
+  and an `ihv-cenic` namespace-scoped Helm profile. NDVI remains a downstream GDAL product from
+  the calibrated orthophoto; the live release still requires its runtime Secret.
+
 - Documented Insta360 timed `inst` metadata and accelerometer extraction, including focused
   ExifTool commands, the 20,000-record warning, direct CephFS/no-local-media-copy behavior, and
   the sorter’s GPS-only production path.

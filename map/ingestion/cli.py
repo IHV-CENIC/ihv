@@ -29,6 +29,9 @@ def run_with_args(args: argparse.Namespace) -> dict[str, Any]:
         ValueError: If ``args.command`` names an unsupported subcommand.
     """
 
+    if args.command == "scaleodm-submit":
+        return _cli_report_commands.run_scaleodm_submit_command(args)
+
     store = _catalog_backends.catalog_store_from_settings(
         store_kind=args.store_kind,
         store_root=args.store_root,
