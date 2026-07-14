@@ -6,13 +6,13 @@ from pathlib import Path
 from typing import Any, Mapping
 
 import map.ingestion.asset_organizer as _asset_organizer
+import map.ingestion.catalog_backends as _catalog_backends
 import map.ingestion.dagster_report_writers as _dagster_report_writers
 import map.ingestion.derivative_generator as _derivative_generator
 import map.ingestion.publish_service as _publish_service
 import map.ingestion.spatial_classifier as _spatial_classifier
 import map.ingestion.stac_registrar as _stac_registrar
 import map.ingestion.storage_locations as _storage_locations
-import map.ingestion.store as _store
 
 
 def spatial_classification_report_output(
@@ -81,7 +81,7 @@ def stac_registration_report_output(
 ) -> tuple[Path, dict[str, Any]]:
     """Register production report sets and write the STAC registration report."""
 
-    store = _store.catalog_store_from_config(config, str(config["store_root"]))
+    store = _catalog_backends.catalog_store_from_config(config, str(config["store_root"]))
     report = _stac_registrar.register_report_stac_items_from_path(
         derivative_report_path,
         store,
@@ -99,7 +99,7 @@ def publish_report_output(
 ) -> tuple[Path, dict[str, Any]]:
     """Apply the production publish decision and write the publish report."""
 
-    store = _store.catalog_store_from_config(config, str(config["store_root"]))
+    store = _catalog_backends.catalog_store_from_config(config, str(config["store_root"]))
     report = _publish_service.apply_publish_report(
         registration_report,
         store,

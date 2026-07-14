@@ -7,13 +7,13 @@ import json
 from typing import Any
 
 import map.ingestion.boundaries as _boundaries
+import map.ingestion.catalog_backends as _catalog_backends
 import map.ingestion.cli_parser as _cli_parser
 import map.ingestion.cli_report_commands as _cli_report_commands
 import map.ingestion.pipeline as _pipeline
 import map.ingestion.s3_scanner as _s3_scanner
 import map.ingestion.sorted_media_registration as _sorted_media_registration
 import map.ingestion.sensors as _sensors
-import map.ingestion.store as _store
 
 
 def run_with_args(args: argparse.Namespace) -> dict[str, Any]:
@@ -29,7 +29,7 @@ def run_with_args(args: argparse.Namespace) -> dict[str, Any]:
         ValueError: If ``args.command`` names an unsupported subcommand.
     """
 
-    store = _store.catalog_store_from_settings(
+    store = _catalog_backends.catalog_store_from_settings(
         store_kind=args.store_kind,
         store_root=args.store_root,
     )

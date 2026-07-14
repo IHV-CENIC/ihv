@@ -7,7 +7,9 @@ from pathlib import Path
 
 import pytest
 
+from map.ingestion import catalog_backends
 from map.ingestion import cli as ingestion_cli
+from map.ingestion import store as catalog_store_module
 from map.ingestion.cli import main as ingestion_main
 from map.ingestion.contracts import (
     ValidationError,
@@ -37,6 +39,28 @@ def test_cli_exposes_only_entrypoint_operations() -> None:
     ):
         assert name not in ingestion_cli.__dict__
     assert set(ingestion_cli.__all__) == {"main", "run_with_args"}
+
+
+def test_catalog_backend_selection_has_a_dedicated_owner(tmp_path: Path) -> None:
+    """Keep backend selection separate from the filesystem store implementation."""
+
+    for name in ("CatalogStore", "LiveCatalogStore"):
+        assert name not in catalog_backends.__dict__
+    assert set(catalog_backends.__all__) == {
+        "catalog_store_from_config",
+        "catalog_store_from_settings",
+    }
+    assert catalog_store_module.__all__ == ["CatalogStore"]
+    for name in ("catalog_store_from_config", "catalog_store_from_settings"):
+        assert name not in catalog_store_module.__dict__
+
+    store = catalog_backends.catalog_store_from_config(
+        {"store_kind": "local", "store_root": str(tmp_path)},
+        tmp_path / "default",
+    )
+
+    assert isinstance(store, CatalogStore)
+    assert store.root == tmp_path
 
 
 def test_validate_dataset_record_and_prefixes() -> None:

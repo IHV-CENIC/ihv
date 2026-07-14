@@ -84,9 +84,7 @@ def test_reconcile_processed_unsorted_sources_drains_historical_quarantine(
 
     local_root = tmp_path / "IHV-UPLOAD"
     quarantined = (
-        tmp_path
-        / "IHV-UPLOAD-QUARANTINE/20260702T010203Z/_unsorted/I360/"
-        / "capture.insv"
+        tmp_path / "IHV-UPLOAD-QUARANTINE/20260702T010203Z/_unsorted/I360/" / "capture.insv"
     )
     quarantined.parent.mkdir(parents=True)
     quarantined.write_bytes(b"video")
@@ -253,8 +251,7 @@ def test_reconcile_processed_unsorted_sources_quarantines_conflicting_destinatio
     )
 
     quarantine = (
-        tmp_path
-        / "IHV-UPLOAD-QUARANTINE/20260713T010203Z/_unsorted/I360/capture.insv"
+        tmp_path / "IHV-UPLOAD-QUARANTINE/20260713T010203Z/_unsorted/I360/capture.insv"
     )
     assert [row.action for row in rows] == ["moved"]
     assert destination.read_bytes() == b"existing"

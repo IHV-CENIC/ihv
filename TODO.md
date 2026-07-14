@@ -30,22 +30,12 @@
 
 ## Pending Tasks
 
-- [x] Split sorted-media scan registration out of `map.ingestion.pipeline` into a dedicated
-      owner, update CLI/Dagster callers and contract coverage, and document the boundary.
-      - `map.ingestion.pipeline` now owns dataset lifecycle and search operations only.
-      - `map.ingestion.sorted_media_registration` owns sorted S3 scanning, classification,
-        duplicate detection, review routing, and batch registration summaries.
-
-- [x] Narrow the Dagster run-configuration modules to their declared defaults, helper, and
-      run-config APIs by privatizing imported implementation dependencies and adding boundary
-      regressions.
-      - Added explicit exports and private implementation aliases across the four connected
-        configuration modules without changing generated run-config payloads.
-      - Added module-boundary regression coverage and clarified helper docstrings.
-
-- [x] Narrow `map.ingestion.dagster_production_stage_schemas` to its public stage-schema
-      constants by privatizing field groups, defaults, type mappings, and the schema builder;
-      add an export-boundary regression and preserve schema behavior.
+- [x] Split catalog backend selection out of `map.ingestion.store` into a dedicated owner and
+      keep the filesystem `CatalogStore` focused on local persistence.
+      - Added `map.ingestion.catalog_backends` for local/live backend selection and kept the
+        optional live catalog import out of the filesystem store.
+      - Updated CLI and Dagster callers, added the module-boundary regression, and documented the
+        new owner in the classification guide.
 
 - [/] Perform one-time current-state S3/local parity cleanup, then keep ordinary nightly
   reconciliation report-driven.

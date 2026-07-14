@@ -2,6 +2,10 @@
 
 ## 2026-07-14
 
+- Split catalog backend selection into `map.ingestion.catalog_backends`, leaving
+  `map.ingestion.store` focused on filesystem persistence; updated CLI/Dagster callers, added an
+  export-boundary regression, and documented the new owner without changing backend behavior.
+
 - Split sorted-media S3 scan registration into `map.ingestion.sorted_media_registration`,
   leaving `map.ingestion.pipeline` focused on dataset lifecycle and search operations; updated
   CLI/Dagster callers, boundary coverage, and map workflow documentation without changing

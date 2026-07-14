@@ -1,4 +1,4 @@
-"""Filesystem-backed catalog store for local map ingestion development."""
+"""Filesystem-backed catalog store for local map-ingestion development."""
 
 from __future__ import annotations
 
@@ -9,9 +9,9 @@ from typing import Any, Mapping, Sequence
 from map.ingestion.contracts import DatasetRecord, utc_timestamp, validate_dataset_record
 from scripts.json_helpers import load_json_object_if_exists, load_json_records, write_json
 from map.ingestion.store_support import (
-    review_reasons,
-    write_audit_record as append_audit_record,
-    write_event_record as append_event_record,
+    review_reasons as _review_reasons,
+    write_audit_record as _append_audit_record,
+    write_event_record as _append_event_record,
 )
 
 
@@ -99,7 +99,7 @@ class CatalogStore:
             record_type="dataset",
             record_id=record.dataset_id,
         )
-        reasons = review_reasons(record)
+        reasons = _review_reasons(record)
         if reasons:
             self.write_review(record, reasons)
         return path
@@ -254,7 +254,7 @@ class CatalogStore:
     ) -> None:
         """Append a JSONL event for ingestion observability."""
 
-        append_event_record(
+        _append_event_record(
             event_log_path=self.event_log_path,
             audit_log_path=self.audit_log_path,
             history_dir=self.history_dir,
@@ -278,7 +278,7 @@ class CatalogStore:
     ) -> None:
         """Append catalog audit history globally and for one logical record."""
 
-        append_audit_record(
+        _append_audit_record(
             audit_log_path=self.audit_log_path,
             history_dir=self.history_dir,
             record_type=record_type,
@@ -290,29 +290,4 @@ class CatalogStore:
         )
 
 
-def catalog_store_from_settings(
-    *,
-    store_kind: str | None,
-    store_root: str | Path,
-) -> Any:
-    """Build the selected catalog backend from simple settings."""
-
-    if str(store_kind or "local").strip().lower() == "live":
-        from map.ingestion.live_catalog import LiveCatalogStore
-
-        store = LiveCatalogStore.from_env()
-        store.initialize()
-        return store
-    return CatalogStore.from_path(store_root)
-
-
-def catalog_store_from_config(
-    config: Mapping[str, Any],
-    default_root: str | Path,
-) -> Any:
-    """Build the selected catalog backend from a Dagster-style config mapping."""
-
-    return catalog_store_from_settings(
-        store_kind=str(config.get("store_kind") or "local"),
-        store_root=config.get("store_root") or default_root,
-    )
+__all__ = ["CatalogStore"]

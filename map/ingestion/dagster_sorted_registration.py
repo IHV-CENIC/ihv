@@ -5,8 +5,10 @@ from __future__ import annotations
 import os
 from typing import Any, Mapping
 
+from map.ingestion.catalog_backends import (
+    catalog_store_from_config as _catalog_store_from_config,
+)
 from map.ingestion.sorted_media_registration import register_sorted_media_scan
-from map.ingestion.store import catalog_store_from_config
 
 
 def sorted_registration_summary(
@@ -29,7 +31,7 @@ def sorted_registration_summary(
 
     max_sets = int(config.get("max_sets") or 0)
     summary = register_sorted_media_scan(
-        catalog_store_from_config(config, default_store_root),
+        _catalog_store_from_config(config, default_store_root),
         uri=str(config["s3_uri"]),
         endpoint_url=config.get("endpoint_url") or os.environ.get("S3_ENDPOINT_URL"),
         max_sets=max_sets if max_sets > 0 else None,

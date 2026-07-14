@@ -123,5 +123,6 @@ The current queue categories are:
 - [map/ingestion/spatial_geometry.py](ingestion/spatial_geometry.py)
 - [map/ingestion/sorting_approval.py](ingestion/sorting_approval.py)
 - [map/ingestion/pipeline.py](ingestion/pipeline.py)
+- [map/ingestion/catalog_backends.py](ingestion/catalog_backends.py)
 - [map/ingestion/store.py](ingestion/store.py)
 - [map/ingestion/dagster_defs.py](ingestion/dagster_defs.py)
