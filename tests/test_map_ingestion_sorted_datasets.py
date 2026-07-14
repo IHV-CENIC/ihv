@@ -74,6 +74,29 @@ def test_dataset_metadata_from_sorted_set_flags_missing_date() -> None:
     assert "missing YYYY-MM-DD capture date" in metadata["review_notes"]
 
 
+def test_dataset_metadata_normalizes_device_labelled_iphone_source() -> None:
+    """Device-labelled iPhone folders use the stable catalog source token."""
+    media_set = SortedMediaSet(
+        bucket="ihv-cenic",
+        set_prefix="IHV_UPLOAD/_sorted_data/BLOCKS/H4/2026-07-12/iPhone16/Time-Lapse",
+        relative_set_path="H4/2026-07-12/iPhone16/Time-Lapse",
+        object_count=1,
+        total_size=100,
+        latest_modified="2026-07-12T20:00:00+00:00",
+        sample_keys=(
+            "IHV_UPLOAD/_sorted_data/BLOCKS/H4/2026-07-12/iPhone16/Time-Lapse/IMG_1475.MOV",
+        ),
+    )
+
+    metadata = dataset_metadata_from_sorted_set(
+        media_set,
+        asset_class="drone_rgb_video",
+        modality="timelapse",
+    )
+
+    assert metadata["source"] == "iphone"
+
+
 @pytest.mark.parametrize(
     ("sample_keys", "source_path", "asset_class", "modality"),
     [
@@ -101,6 +124,18 @@ def test_dataset_metadata_from_sorted_set_flags_missing_date() -> None:
         (
             ("IHV_UPLOAD/_sorted_data/BLOCKS/CREEK/2025-10-03/m3m/DJI_001/file.JPG",),
             "CREEK/2025-10-03/m3m/DJI_001",
+            "drone_rgb_image",
+            "rgb",
+        ),
+        (
+            ("IHV_UPLOAD/_sorted_data/BLOCKS/H4/2026-07-12/iPhone16/Time-Lapse/IMG_1475.MOV",),
+            "H4/2026-07-12/iPhone16/Time-Lapse",
+            "drone_rgb_video",
+            "timelapse",
+        ),
+        (
+            ("IHV_UPLOAD/_sorted_data/BLOCKS/H4/2026-07-12/iPhone16/IMG_1476.HEIC",),
+            "H4/2026-07-12/iPhone16",
             "drone_rgb_image",
             "rgb",
         ),

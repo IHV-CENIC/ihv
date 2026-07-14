@@ -18,7 +18,7 @@ def extraction_requirements(extension: str, role: str) -> list[dict[str, str]]:
     """
 
     requirements: list[dict[str, str]] = []
-    if extension in {".dng", ".jpeg", ".jpg"}:
+    if extension in {".dng", ".heic", ".heif", ".jpeg", ".jpg", ".png"}:
         requirements.append(
             _extraction_requirement(
                 "exiftool",
@@ -26,7 +26,7 @@ def extraction_requirements(extension: str, role: str) -> list[dict[str, str]]:
                 "image EXIF/XMP metadata, capture time, GPS, camera model",
             )
         )
-    if role == "media" and extension in {".insv", ".lrf", ".mov", ".mp4"}:
+    if role == "media" and extension in {".insv", ".lrf", ".m4v", ".mov", ".mp4"}:
         requirements.extend(
             [
                 _extraction_requirement(

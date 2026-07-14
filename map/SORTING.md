@@ -119,12 +119,15 @@ this order:
    or `.ini`, becomes `derived_3d_asset` / `3d` with `high` confidence.
 3. An `m3m` source with `.tif`/`.tiff` data and `_MS_`, `_NIR`, `_RE`, or `multispectral` name
    evidence becomes `drone_multispectral` / `multispectral` with `high` confidence.
-4. Video suffixes `.lrf`, `.mp4`, or `.mov` become `drone_rgb_video` / `video`.
-5. Image or raster suffixes `.jpg`, `.jpeg`, `.dng`, `.tif`, or `.tiff` become
+4. Video suffixes `.lrf`, `.m4v`, `.mp4`, or `.mov` become `drone_rgb_video` / `video`.
+   iPhone paths or filenames with `timelapse`, `time-lapse`, or `time lapse` become
+   `drone_rgb_video` / `timelapse`.
+5. Image or raster suffixes `.jpg`, `.jpeg`, `.heic`, `.heif`, `.png`, `.dng`, `.tif`, or `.tiff` become
    `drone_rgb_image` / `rgb`.
 
-For unsorted intake, RGB image/video results are `medium` confidence only for the known `m3m`
-and `mini` source tokens. The same suffixes under an unknown source receive `needs_review`.
+For unsorted intake, RGB image/video results are `medium` confidence for the known `iphone`,
+`m3m`, and `mini` source tokens. Device-labelled folders such as `iphone16` normalize to the
+`iphone` source. The same suffixes under an unknown source receive `needs_review`.
 Classification reasons are carried into the sorting candidate and review queue. Classification
 does not by itself select a block.
 

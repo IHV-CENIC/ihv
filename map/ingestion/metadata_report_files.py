@@ -14,12 +14,16 @@ from map.ingestion.extractor_outputs import (
 
 MEDIA_EXTENSIONS = {
     ".dng",
+    ".heic",
+    ".heif",
     ".insv",
     ".jpeg",
     ".jpg",
     ".lrv",
+    ".m4v",
     ".mov",
     ".mp4",
+    ".png",
     ".ply",
     ".tif",
     ".tiff",
@@ -192,9 +196,12 @@ def media_kind(
     extra_video_extensions: Collection[str] = (),
 ) -> str:
     """Map a file extension to the higher-level media kind used in reports."""
-    if ext in {".insv", ".lrv", ".mov", ".mp4"} or ext in extra_video_extensions:
+    if (
+        ext in {".insv", ".lrf", ".lrv", ".m4v", ".mov", ".mp4"}
+        or ext in extra_video_extensions
+    ):
         return "video"
-    if ext in {".dng", ".jpeg", ".jpg"}:
+    if ext in {".dng", ".heic", ".heif", ".jpeg", ".jpg", ".png"}:
         return "image"
     if ext in {".tif", ".tiff"}:
         return "raster"

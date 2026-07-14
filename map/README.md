@@ -325,9 +325,10 @@ This first scanner pass reports object totals, total bytes, and discovered paren
 sorted-path parser then extracts block, capture date, source, and set name fields from prefixes
 such as `IHV_UPLOAD/_sorted_data/BLOCKS/CREEK/2025-10-03/m3m/DJI_.../`. Classification remains
 a separate step: the classifier maps sampled object names and parsed source fields to I360 row
-video, drone RGB image, drone RGB video, drone multispectral, derived 3D, or review-needed
-records. The parser accepts the classifier-selected `asset_class` and `modality` when building
-a validated dataset record.
+video, RGB image, RGB video (including iPhone video and `timelapse` modality), drone
+multispectral, derived 3D, or review-needed records. The parser accepts the classifier-selected
+`asset_class` and `modality` when building a validated dataset record; iPhone-labelled folders
+such as `iphone16` are stored under the normalized `iphone` source.
 
 To run a bounded batch registration pass against the sorted prefix:
 

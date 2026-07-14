@@ -6,6 +6,7 @@ import re
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
+from map.ingestion.contracts import normalize_source
 from map.ingestion.dji_capture_keys import groupable_dji_capture_key
 from map.ingestion.grouping_helpers import latest_timestamp
 from map.ingestion.s3_scanner import SortedMediaObject
@@ -76,13 +77,13 @@ def source_from_path(relative_set_path: str) -> str:
     parts = [part for part in Path(relative_set_path).parts if part not in {"", "."}]
     if not parts:
         return "unknown"
-    first = parts[0].lower()
-    if first in {"i360", "m3m", "mini"}:
+    first = normalize_source(parts[0])
+    if first in {"i360", "iphone", "m3m", "mini"}:
         return first
     for index, part in enumerate(parts[:-1]):
         if DATE_FOLDER_RE.match(part):
-            source = parts[index + 1].lower()
-            if source in {"i360", "m3m", "mini"}:
+            source = normalize_source(parts[index + 1])
+            if source in {"i360", "iphone", "m3m", "mini"}:
                 return source
     return "unknown"
 

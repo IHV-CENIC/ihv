@@ -51,8 +51,8 @@
 
 ## Phase 0: Define Data Contracts
 
-- [ ] Review the schemas against current captured data and adjust for known edge cases.
-  - [ ] add 'iphone' source - videos, stills, timelapse
+- [x] Review the schemas against current captured data and adjust for known edge cases.
+  - [x] add 'iphone' source - videos, stills, timelapse
 - [ ] The Influx join is not complete in the live catalog. With the checked-in inventory
       export, the local loader matches 36 of 40 rows to 20 unique `device_name` values; the
       live PostGIS rows currently contain 0 `record.influx_device_id` values because the

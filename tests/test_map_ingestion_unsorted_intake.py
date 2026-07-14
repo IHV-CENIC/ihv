@@ -20,7 +20,7 @@ from map.ingestion.unsorted_intake import (
 )
 from map.ingestion.unsorted_intake_metadata import classification, file_role, media_kind
 from map.ingestion.unsorted_intake_inventory import set_listing_prefix
-from map.ingestion.unsorted_intake_paths import group_path
+from map.ingestion.unsorted_intake_paths import group_path, source_from_path
 from map.ingestion.unsorted_set_report_cache import (
     UNSORTED_SET_REPORT_CACHE_SCHEMA_VERSION,
     unsorted_set_report_cache_path,
@@ -130,6 +130,23 @@ def test_group_path_collapses_mini_files_by_dji_capture_token() -> None:
     assert group_path("Mini/2025-12-15/DCIM/DJI_001/DJI_20251214155315_0002_D.SRT") == expected
     assert group_path("Mini/2025-12-15/DCIM/DJI_001/DJI_20251214155315_0002_D.MP4") == expected
     assert group_path("Mini/2025-12-15/DCIM/DJI_001/DJI_20251214155315_0002_D.JPG") == expected
+
+
+@pytest.mark.parametrize(
+    ("path", "expected_source"),
+    [
+        ("iphone16/IMG_1475.MOV", "iphone"),
+        ("iPhone/2026-07-12/Time-Lapse/IMG_1475.MOV", "iphone"),
+        ("H4/2026-07-12/iPhone16/IMG_1476.HEIC", "iphone"),
+    ],
+)
+def test_source_from_path_normalizes_iphone_folder_labels(
+    path: str,
+    expected_source: str,
+) -> None:
+    """iPhone exports use one stable source token regardless of folder label."""
+
+    assert source_from_path(path) == expected_source
 
 
 def test_set_listing_prefix_lists_m3m_flight_folder_directly() -> None:
@@ -257,6 +274,8 @@ def test_unsorted_metadata_classification_keeps_unsorted_only_extensions() -> No
     assert media_kind(".lrv") == "sidecar"
     assert file_role(".scr") == "sidecar"
     assert file_role(".thm") == "sidecar"
+    assert file_role(".heic") == "media"
+    assert media_kind(".heic") == "image"
 
 
 def test_unsorted_set_report_cache_schema_tracks_sorting_rule_fix(
@@ -391,6 +410,39 @@ def test_unsorted_metadata_classification_preserves_rgb_source_confidence_policy
     assert result["asset_class"] == expected_asset_class
     assert result["confidence"] == expected_confidence
     assert result["reasons"] == expected_reasons
+
+
+def test_unsorted_metadata_classifies_iphone_video_still_and_timelapse() -> None:
+    """iPhone media stays known RGB media while time-lapse gets its own modality."""
+
+    video = classification(
+        "iphone",
+        [{"extension": ".mov", "file_name": "IMG_1475.MOV"}],
+    )
+    still = classification(
+        "iphone",
+        [{"extension": ".heic", "file_name": "IMG_1476.HEIC"}],
+    )
+    timelapse = classification(
+        "iphone",
+        [{"extension": ".mov", "file_name": "Time-Lapse/IMG_1477.MOV"}],
+    )
+
+    assert (video["asset_class"], video["modality"], video["confidence"]) == (
+        "drone_rgb_video",
+        "video",
+        "medium",
+    )
+    assert (still["asset_class"], still["modality"], still["confidence"]) == (
+        "drone_rgb_image",
+        "rgb",
+        "medium",
+    )
+    assert (timelapse["asset_class"], timelapse["modality"], timelapse["confidence"]) == (
+        "drone_rgb_video",
+        "timelapse",
+        "medium",
+    )
 
 
 def test_cli_unsorted_intake_writes_output(

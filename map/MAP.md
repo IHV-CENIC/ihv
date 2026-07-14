@@ -216,6 +216,12 @@ Map-specific source and schema notes:
 - Vendor SDK archives in `metadata/` for future metadata extraction or calibration work.
 - Existing sorter support for canonical I360 video sets and GPS/block assignment.
 
+### iPhone Captures
+
+- iPhone videos, stills, and explicit time-lapse exports are map-visible RGB captures.
+- `map.ingestion` normalizes folders such as `iphone16` to the stable `iphone` source and keeps
+  `timelapse` as a modality for explicitly labelled time-lapse videos.
+
 ### Drone Video, RGB Imagery, and Multispectral Imagery
 
 - Drone video and still imagery from field flights.
@@ -539,7 +545,7 @@ Create shared schemas for:
 - Spatial asset geometry, footprint, altitude, capture path, and related dataset.
 - Sensor ID, location, measurement types, InfluxDB tags, and deployment metadata.
 - Time query `start_time`, `end_time`, bounding box, modality, and scale.
-- Capture source metadata for I360, drone RGB/video, drone multispectral, and sensors.
+- Capture source metadata for I360, iPhone, drone RGB/video, drone multispectral, and sensors.
 - Processing state: raw, sorted, registered, derived, published, or flagged for review.
 - Block/route assignment confidence and the evidence used for assignment.
 
@@ -746,8 +752,8 @@ Deliverable:
 
 The first useful MVP should support:
 
-- Upload and register I360 row video, drone RGB, drone video, drone multispectral, and sensor
-  references.
+- Upload and register I360 row video, iPhone RGB media, drone RGB, drone video, drone
+  multispectral, and sensor references.
 - View imagery on a map.
 - Filter by time.
 - Show sensor locations.

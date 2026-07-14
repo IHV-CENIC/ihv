@@ -31,7 +31,17 @@
 ## Pending Tasks
 
 - [/] Perform one-time current-state S3/local parity cleanup, then keep ordinary nightly
-      reconciliation report-driven.
+  reconciliation report-driven.
+
+  ```set -a
+  source ~/.config/ihv/upload.env
+  set +a
+  export AWS_EC2_METADATA_DISABLED=true
+
+  PREUPLOAD_RECONCILE_DRY_RUN=1 \
+  PREUPLOAD_RECONCILE_REQUIRED=1 \
+  storage/scripts/reconcile_backup_before_upload.py
+  ```
 
 - [x] Keep nightly reconciliation fail-closed on the normal sorting-copy report while treating
       sorted-prefix correction reports as an optional, explicitly required path.
@@ -39,7 +49,8 @@
 - [x] Implement and test nightly backup-machine reconciliation that moves verified processed
       files to canonical local paths and bounds quarantine growth.
 
-- [x] repeat security sweep including the map stack; verify public exposure, authentication, and secret handling
+- [x] repeat security sweep including the map stack; verify public exposure, authentication,
+      and secret handling
 
 - [x] security audit; verify that all publicly-accessible portals are configured to require
       auth and aren't using default credentials

@@ -49,10 +49,10 @@ Required fields:
 
 - `dataset_id`: Stable ID for the registered asset or derived product.
 - `asset_class`: One of the allowed asset classes listed below.
-- `modality`: Human-facing modality, such as `i360`, `rgb`, `video`, `multispectral`,
-  `vegetation_index`, `sensor`, or `3d`.
-- `source`: Capture platform or system, such as `I360`, `M3M`, `mini`, `influxdb`, or
-  `derived`.
+- `modality`: Human-facing modality, such as `i360`, `rgb`, `video`, `timelapse`,
+  `multispectral`, `vegetation_index`, `sensor`, or `3d`.
+- `source`: Capture platform or system, such as `I360`, `M3M`, `mini`, `iphone`, `influxdb`, or
+  `derived`. Device-labelled iPhone folders such as `iphone16` normalize to `iphone`.
 - `capture_start`: ISO-8601 timestamp when the capture or sensor query window starts.
 - `capture_end`: ISO-8601 timestamp when the capture or sensor query window ends.
 - `bbox`: Spatial bounding box when known.
@@ -252,8 +252,12 @@ The first catalog structure maps each allowed map asset class to one STAC collec
 ## Allowed Asset Classes
 
 - `i360_row_video`: Insta360 row-drive captures, usually `.insv` or exported video.
-- `drone_rgb_image`: Drone still imagery or image folders intended for visual RGB context.
-- `drone_rgb_video`: Drone video captures.
+- `drone_rgb_image`: RGB still imagery or image folders intended for visual context. The
+  historical class name is retained for compatibility; `source` identifies whether the media
+  came from a drone, iPhone, or another camera.
+- `drone_rgb_video`: RGB video captures, including iPhone video and time-lapse media. The
+  historical class name is retained for compatibility; iPhone time-lapse sets use
+  `modality: "timelapse"`.
 - `drone_multispectral`: Multispectral drone source data.
 - `sensor_timeseries`: InfluxDB-backed sensor readings or query references.
 - `derived_raster`: COGs, NDVI, vegetation indices, orthomosaics, DEMs, and other rasters.
@@ -348,11 +352,33 @@ The first catalog structure maps each allowed map asset class to one STAC collec
 }
 ```
 
+### iPhone Time-Lapse
+
+```json
+{
+  "dataset_id": "iphone-timelapse-20260712-h4",
+  "asset_class": "drone_rgb_video",
+  "modality": "timelapse",
+  "source": "iphone",
+  "capture_start": "2026-07-12T10:00:00Z",
+  "capture_end": "2026-07-12T10:30:00Z",
+  "bbox": null,
+  "storage_uri": "s3://ihv-cenic/IHV/SORTED/H4/2026-07-12/iphone/Time-Lapse/",
+  "processing_state": "registered",
+  "block_id": "H4",
+  "source_files": ["IMG_1475.MOV"]
+}
+```
+
 ## Known Edge Cases
 
 - I360 captures may have both `.insv` source files and exported video duplicates. When embedded
   GPS parsing succeeds, source records link to the matching `metadata/I360_EMBEDDED.csv` GPS
   telemetry field records.
+- iPhone exports may contain `.MOV` videos, `.HEIC`/`.HEIF`/`.JPG`/`.PNG` stills, and time-lapse
+  videos. Time-lapse is a modality only when the source path or filename contains an explicit
+  `timelapse`, `time-lapse`, or `time lapse` marker; an otherwise identical `.MOV` remains
+  ordinary `video`.
 - Some captures may have timestamps but no usable GPS.
 - Some GPS samples may fall outside known block polygons.
 - A route or folder may span multiple blocks and need segment-level assignments.

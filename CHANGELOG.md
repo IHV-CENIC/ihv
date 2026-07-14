@@ -2,6 +2,11 @@
 
 ## 2026-07-13
 
+- Extended map data contracts and intake classification for iPhone exports: normalized
+  device-labelled folders to the `iphone` source, recognized HEIC/HEIF/PNG stills and M4V
+  videos, and assigned an explicit `timelapse` modality when path or filename evidence supports
+  it.
+
 - Kept ordinary backup-Mac reconciliation fail-closed on the normal sorting-copy report while
   leaving sorted-prefix correction alignment opportunistic unless
   `PREUPLOAD_RECONCILE_SORTED_ALIGNMENT_REQUIRED=1` is explicitly set; the latter report only

@@ -68,6 +68,18 @@ The map catalog should represent I360 captures as route-like assets with capture
 geometry when available, block assignment evidence, and links to any generated proxy video,
 panorama, frame sample, or 360 viewer asset.
 
+## iPhone Source of Truth
+
+Treat iPhone exports as a first-class RGB capture source:
+
+- Device-labelled upload folders such as `iphone16` normalize to the catalog source `iphone`.
+- `.MOV`/`.MP4`/`.M4V` files are phone videos; `.HEIC`/`.HEIF`/`.JPG`/`.PNG` files are phone
+  stills.
+- A phone video is assigned the `timelapse` modality only when its path or filename explicitly
+  contains `timelapse`, `time-lapse`, or `time lapse`.
+- `map.ingestion` owns the source normalization and classification rules so iPhone media follows
+  the same review, storage, and catalog path as other RGB media.
+
 ## Drone Source of Truth
 
 Treat existing drone data as distinct map asset classes:

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime, timezone
+import re
 from typing import Any, Mapping
 
 ALLOWED_ASSET_CLASSES = {
@@ -38,6 +39,23 @@ REQUIRED_FIELDS = (
     "storage_uri",
     "processing_state",
 )
+
+
+def normalize_source(value: Any) -> str:
+    """Normalize known capture-source aliases used in path-derived records.
+
+    iPhone exports are commonly stored under device-labelled folders such as ``iphone16``
+    while the catalog source contract uses the stable ``iphone`` value. Other source labels
+    retain their lower-cased spelling so unknown future sources remain visible to review.
+    """
+
+    source = str(value or "").strip().lower()
+    compact = re.sub(r"[^a-z0-9]+", "", source)
+    if compact.startswith("iphone"):
+        return "iphone"
+    if compact in {"i360", "insta360"}:
+        return "i360"
+    return source or "unknown"
 
 
 class ValidationError(ValueError):

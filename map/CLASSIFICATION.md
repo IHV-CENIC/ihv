@@ -24,10 +24,13 @@ The classification logic is intentionally coarse and source-driven:
   `sparse/*` model folder with `.bin`, `.db`, or `.ini` model files.
 - `drone_multispectral` is selected when the set looks like `m3m` multispectral capture data
   and includes raster files plus multispectral filename tokens.
-- `drone_rgb_video` is selected for video suffixes such as `.mp4`, `.mov`, and DJI `.lrf`
-  low-resolution video files.
-- `drone_rgb_image` is selected for image and raster suffixes such as `.jpg`, `.jpeg`, `.dng`,
-  `.tif`, and `.tiff`.
+- `drone_rgb_video` is selected for video suffixes such as `.mp4`, `.m4v`, `.mov`, and DJI
+  `.lrf` low-resolution video files. The source remains `iphone` for iPhone exports.
+- `drone_rgb_image` is selected for image and raster suffixes such as `.jpg`, `.jpeg`, `.heic`,
+  `.heif`, `.png`, `.dng`, `.tif`, and `.tiff`.
+- An iPhone video whose path or filename contains `timelapse`, `time-lapse`, or `time lapse` is
+  assigned `modality: timelapse`; other iPhone videos use `modality: video` and iPhone stills
+  use `modality: rgb`.
 
 Confidence is expressed as `high`, `medium`, or `needs_review`. Unknown or low-trust cases
 carry review reasons forward so they can be routed into the review queue.
