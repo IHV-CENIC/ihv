@@ -30,6 +30,11 @@
   copy/tagging, derivative processing, processed-output upload, and an event-driven watcher as
   runtime work that is not yet deployed.
 
+- Executed the live approved sorting manifest through the guarded S3 copy/tagging path: 8
+  approved sets and 1,950 operations completed with 0 failures; 1,816 source objects were
+  removed after verified destination copies and 134 were already absent. The resulting
+  `sorting-copy-report.json` remains the reconciliation report for the backup-Mac workflow.
+
 - Re-audited the completed map Phase 1 foundation against the live cluster: 44 boundaries, 40
   sensor points, 7 pgSTAC collections, and 5 catalog items are aligned. Kept the live Influx
   identity item open because four GIS sensor rows remain unmatched, and documented the still-empty

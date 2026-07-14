@@ -1,3 +1,5 @@
+<!-- working-on: Execute the approved production side effects: full extractor runs, canonical S3 copy/tagging, derivative processors, and processed-output uploads. -->
+
 # Map Application TODO
 
 ## MVP Checklist
@@ -108,8 +110,15 @@
 
 **Rough estimate:** ~2-4 weeks.
 
-- [ ] Execute the approved production side effects: full extractor runs, canonical S3
+- [/] Execute the approved production side effects: full extractor runs, canonical S3
       copy/tagging, derivative processors, and processed-output uploads.
+      - [x] Execute the approved canonical S3 copy/tagging batch. On 2026-07-13, 8 approved
+            sets produced 1,950 successful moves with 0 failures; 1,816 sources were deleted
+            after verified destination copies and 134 were already absent. Evidence:
+            `~/mnt/map-dagster-reports/sorting-copy-report.json`.
+      - [ ] Run the full external extractor toolchain across the approved production inputs.
+      - [ ] Run the planned derivative processors.
+      - [ ] Upload and verify processed derivative outputs.
 - [x] Add scheduled unsorted-intake/review jobs that detect new unsorted S3 uploads.
 - [ ] Add an event-driven S3 notification watcher if intake must run on arrival instead of on
       the current nightly schedule or a manual run.
@@ -169,7 +178,9 @@
 - The previously completed claims for automatic S3 organization, full extractor execution,
   derivative generation, and processed-output upload were too strong and are now reopened as
   runtime work. `asset_organizer` rewrites proposed destinations, `derivative_generator` emits
-  planned jobs, and guarded copy/tagging remains an explicit operator action.
+  planned jobs, and guarded copy/tagging remains an explicit operator action. One approved
+  copy/tagging batch has now executed: 1,950 operations across 8 sets completed with 0 failures;
+  full extraction, derivative processing, and processed-output upload remain open.
 - The live sorted report currently records `0` extractor outputs because the scheduled path
   records requirements and does not run the full external toolchain across every object. The
   existing extractor subprocess path is bounded and local-root/opt-in, which remains useful for

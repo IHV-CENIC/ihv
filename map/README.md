@@ -164,7 +164,8 @@ the intended end-to-end flow is:
    sidecars such as `.SRT`, `.MRK`, `.NAV`, and `.OBS`.
 5. The sorter/organizer proposes the canonical sorted prefix, currently
    `s3://ihv-cenic/IHV/SORTED/<block>/<date>/<source>/<set>/`. After explicit review approval,
-   the guarded action path can copy/tag the objects and retain the unsorted source.
+   the guarded action path verifies the source ETag, copies/tags the objects, verifies the
+   destinations, and removes the unsorted source only after the complete source group succeeds.
 6. Set assembler groups sorted files into logical datasets such as `drone_rgb_image`,
    `drone_rgb_video`, `drone_multispectral`, derived rasters, thumbnails, and proxies.
 7. Spatial classifier derives footprints and capture paths, intersects GIS block boundaries,
@@ -727,8 +728,9 @@ sets remain auditable after source cleanup.
   source-object preflight checks. Leave this disabled unless intentionally rolling back a prior
   copy/tagging execution.
 
-Copy/tagging keeps source objects, verifies source ETags, refuses existing destinations, and
-only executes when both `trigger_copy_tagging` and `execute_copy_tagging` are enabled. Rollback
+Copy/tagging verifies source ETags, refuses mismatched or unsafe existing destinations, and
+moves the source only after every selected destination copy for that source succeeds. It only
+executes when both `trigger_copy_tagging` and `execute_copy_tagging` are enabled. Rollback
 verifies the original source object and ETag, verifies the destination copy exists, and only
 deletes destination copies when both `trigger_rollback` and `execute_rollback` are enabled.
 Review-action copy Jobs default to four S3 copy workers with adaptive boto3 retries and bounded
