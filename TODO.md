@@ -30,6 +30,14 @@
 
 ## Pending Tasks
 
+- [x] Narrow Dagster configuration owners to their declared schemas, request factory, and runtime
+      settings instead of publishing implementation-only imports.
+      - Privatize Dagster type constructors, typing helpers, `os`, and environment readers in
+        `map.ingestion.dagster_operator_schemas`, `dagster_review_action_config`, and
+        `dagster_step_config`; add boundary regressions without changing generated configs.
+      - Completed with 829 passing tests, 10 skipped optional Dagster tests, and clean focused
+        Ruff, compilation, Markdown lint, and diff checks.
+
 - [x] Split catalog backend selection out of `map.ingestion.store` into a dedicated owner and
       keep the filesystem `CatalogStore` focused on local persistence.
       - Added `map.ingestion.catalog_backends` for local/live backend selection and kept the

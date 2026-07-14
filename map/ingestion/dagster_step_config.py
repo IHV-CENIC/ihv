@@ -2,14 +2,15 @@
 
 Sorted metadata and unsorted intake runs fan out media extraction work into Kubernetes step
 pods. This module owns the runtime knobs for those pods: per-run concurrency, Kubernetes Job
-retry limits, pod deadlines, and optional bad-node exclusions.
+retry limits, pod deadlines, and optional bad-node exclusions. The environment reader remains
+a private implementation dependency.
 """
 
 from __future__ import annotations
 
-import os
+import os as _os
 
-from map.ingestion.dagster_env import int_env
+from map.ingestion.dagster_env import int_env as _int_env
 
 SORTED_MEDIA_STEP_AVOID_NODES_ENV = "MAP_SORTED_MEDIA_STEP_AVOID_NODES"
 UNSORTED_MEDIA_STEP_AVOID_NODES_ENV = "MAP_UNSORTED_MEDIA_STEP_AVOID_NODES"
@@ -18,19 +19,19 @@ UNSORTED_MEDIA_STEP_AVOID_NODES_ENV = "MAP_UNSORTED_MEDIA_STEP_AVOID_NODES"
 def sorted_media_metadata_set_pod_concurrency() -> int:
     """Return the per-run cap for sorted metadata extraction step pods."""
 
-    return int_env("MAP_SORTED_MEDIA_SET_POD_CONCURRENCY", 12)
+    return _int_env("MAP_SORTED_MEDIA_SET_POD_CONCURRENCY", 12)
 
 
 def sorted_media_metadata_step_backoff_limit() -> int:
     """Return Kubernetes Job retry attempts for each sorted metadata step pod."""
 
-    return int_env("MAP_SORTED_MEDIA_STEP_BACKOFF_LIMIT", 2)
+    return _int_env("MAP_SORTED_MEDIA_STEP_BACKOFF_LIMIT", 2)
 
 
 def sorted_media_metadata_step_active_deadline_seconds() -> int:
     """Return the pod lifetime cap for sorted metadata extraction step pods."""
 
-    return int_env("MAP_SORTED_MEDIA_STEP_POD_ACTIVE_DEADLINE_SECONDS", 0)
+    return _int_env("MAP_SORTED_MEDIA_STEP_POD_ACTIVE_DEADLINE_SECONDS", 0)
 
 
 def sorted_media_metadata_step_avoid_nodes() -> list[str]:
@@ -42,7 +43,7 @@ def sorted_media_metadata_step_avoid_nodes() -> list[str]:
 def unsorted_media_intake_set_pod_concurrency() -> int:
     """Return the per-run cap for unsorted intake extraction step pods."""
 
-    return int_env(
+    return _int_env(
         "MAP_UNSORTED_MEDIA_SET_POD_CONCURRENCY",
         sorted_media_metadata_set_pod_concurrency(),
     )
@@ -51,7 +52,7 @@ def unsorted_media_intake_set_pod_concurrency() -> int:
 def unsorted_media_intake_step_backoff_limit() -> int:
     """Return Kubernetes Job retry attempts for each unsorted intake step pod."""
 
-    return int_env(
+    return _int_env(
         "MAP_UNSORTED_MEDIA_STEP_BACKOFF_LIMIT",
         sorted_media_metadata_step_backoff_limit(),
     )
@@ -60,7 +61,7 @@ def unsorted_media_intake_step_backoff_limit() -> int:
 def unsorted_media_intake_step_active_deadline_seconds() -> int:
     """Return the pod lifetime cap for unsorted intake extraction step pods."""
 
-    return int_env(
+    return _int_env(
         "MAP_UNSORTED_MEDIA_STEP_POD_ACTIVE_DEADLINE_SECONDS",
         sorted_media_metadata_step_active_deadline_seconds(),
     )
@@ -96,9 +97,9 @@ def _node_avoidance_env_list(
         removed while preserving the configured order.
     """
 
-    value = os.environ.get(env_name)
+    value = _os.environ.get(env_name)
     if value is None and fallback_env_name is not None:
-        value = os.environ.get(fallback_env_name)
+        value = _os.environ.get(fallback_env_name)
     return [node.strip() for node in (value or "").split(",") if node.strip()]
 
 

@@ -2,6 +2,10 @@
 
 ## 2026-07-14
 
+- Narrowed the Dagster configuration owners to their declared schemas, request factory, and
+  runtime settings by privatizing implementation-only type, environment, and typing imports;
+  added export-boundary regressions without changing generated configs.
+
 - Narrowed `map.ingestion.spatial_assignment` to its two assignment-owner APIs by privatizing
   imported geometry, payload, and sorter helpers; added an export-boundary regression without
   changing block-assignment behavior.

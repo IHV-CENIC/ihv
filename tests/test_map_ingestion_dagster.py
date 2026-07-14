@@ -299,6 +299,9 @@ def test_dagster_configuration_modules_expose_only_configuration_operations() ->
     from map.ingestion import dagster_operator_schemas, dagster_review_action_config
 
     for name in (
+        "Bool",
+        "Int",
+        "String",
         "SORTED_MEDIA_METADATA_REPORT_DEFAULTS",
         "SORTED_MEDIA_REGISTRATION_DEFAULTS",
         "UNSORTED_MEDIA_REVIEW_TABLE_DEFAULTS",
@@ -316,11 +319,18 @@ def test_dagster_configuration_modules_expose_only_configuration_operations() ->
         "UNSORTED_REVIEW_TABLE_PARALLEL_DEFAULTS",
     }
 
+    for name in ("Bool", "Field", "Int", "String", "Mapping", "Any"):
+        assert name not in dagster_review_action_config.__dict__
     assert "ReviewActionWorkflowRequest" not in dagster_review_action_config.__dict__
     assert set(dagster_review_action_config.__all__) == {
         "OPERATOR_REVIEW_ACTIONS_CONFIG_SCHEMA",
         "review_action_workflow_request_from_config",
     }
+
+    from map.ingestion import dagster_step_config
+
+    assert "os" not in dagster_step_config.__dict__
+    assert "int_env" not in dagster_step_config.__dict__
 
 
 def test_standalone_output_adapters_expose_only_their_declared_operations() -> None:
