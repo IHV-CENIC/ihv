@@ -89,6 +89,20 @@ def test_dagster_validation_reports_exposes_only_summary_operations() -> None:
     }
 
 
+def test_dagster_outputs_exposes_only_file_backed_output_operations() -> None:
+    """The file-backed output owner should not publish implementation imports."""
+
+    from map.ingestion import dagster_outputs
+
+    for name in ("json", "Path", "Any"):
+        assert name not in dagster_outputs.__dict__
+    assert set(dagster_outputs.__all__) == {
+        "json_report_output",
+        "review_table_output",
+        "sorted_registration_output",
+    }
+
+
 def test_standalone_asset_aggregate_keeps_implementation_modules_private() -> None:
     """The standalone aggregate should expose asset wiring, not implementation modules."""
 

@@ -3,17 +3,19 @@
 These helpers let Dagster summary assets reconstruct compact metadata from
 reports and catalog directories without depending on Dagster IO manager state.
 They are intentionally read-only and return missing markers when expected
-artifacts have not materialized yet.
+artifacts have not materialized yet. The module's public contract is limited to
+the three file-backed output operations below; parser and filesystem imports
+remain implementation details.
 """
 
 from __future__ import annotations
 
-import json
-from pathlib import Path
-from typing import Any
+import json as _json
+from pathlib import Path as _Path
+from typing import Any as _Any
 
 
-def json_report_output(path: str) -> dict[str, Any]:
+def json_report_output(path: str) -> dict[str, _Any]:
     """Return a file-backed JSON report payload.
 
     Args:
@@ -28,21 +30,21 @@ def json_report_output(path: str) -> dict[str, Any]:
         json.JSONDecodeError: If the report file is not valid JSON.
     """
 
-    report_path = Path(path)
+    report_path = _Path(path)
     if not report_path.exists():
         return {
             "output_path": str(report_path),
             "summary": {},
             "missing": True,
         }
-    report = json.loads(report_path.read_text(encoding="utf-8"))
+    report = _json.loads(report_path.read_text(encoding="utf-8"))
     return {
         "output_path": str(report_path),
         "summary": dict(report.get("summary") or {}),
     }
 
 
-def review_table_output(base_path: str) -> dict[str, Any]:
+def review_table_output(base_path: str) -> dict[str, _Any]:
     """Return a file-backed review-table payload for summary materializations.
 
     Args:
@@ -60,11 +62,11 @@ def review_table_output(base_path: str) -> dict[str, Any]:
         json.JSONDecodeError: If the JSON review-table artifact is malformed.
     """
 
-    base = Path(base_path)
+    base = _Path(base_path)
     markdown_path = base.with_suffix(".md")
     csv_path = base.with_suffix(".csv")
     json_path = base.with_suffix(".json")
-    payload: dict[str, Any] = {
+    payload: dict[str, _Any] = {
         "markdown_path": str(markdown_path),
         "csv_path": str(csv_path),
         "json_path": str(json_path),
@@ -74,14 +76,14 @@ def review_table_output(base_path: str) -> dict[str, Any]:
     if not json_path.exists():
         payload["missing"] = True
         return payload
-    table = json.loads(json_path.read_text(encoding="utf-8"))
+    table = _json.loads(json_path.read_text(encoding="utf-8"))
     payload["summary"] = dict(table.get("summary") or {})
     if markdown_path.exists():
         payload["preview"] = markdown_path.read_text(encoding="utf-8")
     return payload
 
 
-def sorted_registration_output(store_root: str) -> dict[str, Any]:
+def sorted_registration_output(store_root: str) -> dict[str, _Any]:
     """Summarize the file-backed sorted-registration catalog.
 
     Args:
@@ -92,7 +94,7 @@ def sorted_registration_output(store_root: str) -> dict[str, Any]:
         review-needed count, and whether the root is missing.
     """
 
-    root = Path(store_root)
+    root = _Path(store_root)
     datasets_dir = root / "catalog" / "datasets"
     review_dir = root / "review_queue"
     registered_count = (
@@ -107,3 +109,6 @@ def sorted_registration_output(store_root: str) -> dict[str, Any]:
         "review_needed_count": review_needed_count,
         "missing": not root.exists(),
     }
+
+
+__all__ = ["json_report_output", "review_table_output", "sorted_registration_output"]

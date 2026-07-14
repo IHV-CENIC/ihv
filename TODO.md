@@ -30,6 +30,11 @@
 
 ## Pending Tasks
 
+- [x] Narrow `map.ingestion.dagster_outputs` to its three file-backed output APIs.
+      - Kept JSON, pathlib, and typing implementation imports private, added an explicit export
+        contract, and covered the boundary without changing summary payloads.
+      - Completed with focused Dagster suites, Ruff check/format, and Python compilation clean.
+
 - [x] Narrow Dagster configuration owners to their declared schemas, request factory, and runtime
       settings instead of publishing implementation-only imports.
       - Privatize Dagster type constructors, typing helpers, `os`, and environment readers in

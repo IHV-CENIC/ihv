@@ -2,6 +2,10 @@
 
 ## 2026-07-14
 
+- Narrowed `map.ingestion.dagster_outputs` to its three file-backed output operations by
+  privatizing JSON, pathlib, and typing implementation imports; added an export-boundary
+  regression without changing summary payloads.
+
 - Narrowed the Dagster configuration owners to their declared schemas, request factory, and
   runtime settings by privatizing implementation-only type, environment, and typing imports;
   added export-boundary regressions without changing generated configs.
