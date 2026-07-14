@@ -3,40 +3,48 @@
 The ingestion pipeline loads block boundaries from KML or KMZ files, then uses
 the sorter-owned geometry helpers to keep point-in-polygon and nearest-block
 behavior consistent between standalone sorting and map report enrichment.
+
+Only the two assignment operations below are public; delegated geometry and
+payload builders stay private to this orchestration owner.
 """
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Mapping as _Mapping, Sequence as _Sequence
 
 from map.ingestion.spatial_assignment_outliers import (
-    split_takeoff_landing_outlier_counts,
+    split_takeoff_landing_outlier_counts as _split_takeoff_landing_outlier_counts,
 )
 from map.ingestion.spatial_assignment_payload import (
-    build_block_assignment,
-    build_review_assignment,
+    build_block_assignment as _build_block_assignment,
+    build_review_assignment as _build_review_assignment,
 )
 from map.ingestion.spatial_best_fit import (
-    best_fit_suggestion,
-    build_best_fit_analysis,
-    is_weak_route_boundary_best_fit,
+    best_fit_suggestion as _best_fit_suggestion,
+    build_best_fit_analysis as _build_best_fit_analysis,
+    is_weak_route_boundary_best_fit as _is_weak_route_boundary_best_fit,
 )
-from map.ingestion.spatial_capture_context import SpatialCaptureContext
-from map.ingestion.spatial_kml import BlockPolygons, Coordinate
-from map.ingestion.spatial_points import valid_lon_lat_points
-from map.ingestion.spatial_route_boundaries import is_route_boundary
+from map.ingestion.spatial_capture_context import (
+    SpatialCaptureContext as _SpatialCaptureContext,
+)
+from map.ingestion.spatial_kml import BlockPolygons as _BlockPolygons
+from map.ingestion.spatial_kml import Coordinate as _Coordinate
+from map.ingestion.spatial_points import valid_lon_lat_points as _valid_lon_lat_points
+from map.ingestion.spatial_route_boundaries import is_route_boundary as _is_route_boundary
 from scripts.ihv_sorter.kml_blocks import (
-    build_block_bounds,
-    count_point_block_hits,
-    ranked_block_counts,
+    build_block_bounds as _build_block_bounds,
+    count_point_block_hits as _count_point_block_hits,
+    ranked_block_counts as _ranked_block_counts,
 )
-from scripts.ihv_sorter.kml_distance import nearest_block_across_points
+from scripts.ihv_sorter.kml_distance import (
+    nearest_block_across_points as _nearest_block_across_points,
+)
 
-AUTO_SORT_ASSIGNMENT_CONFIDENCES = frozenset({"high", "medium"})
+_AUTO_SORT_ASSIGNMENT_CONFIDENCES = frozenset({"high", "medium"})
 
 
 def candidate_block_id_for_assignment(
-    spatial_assignment: Mapping[str, object] | None,
+    spatial_assignment: _Mapping[str, object] | None,
 ) -> str | None:
     """Return the block ID that is safe for an automated sorting candidate.
 
@@ -51,23 +59,26 @@ def candidate_block_id_for_assignment(
 
     if not spatial_assignment:
         return None
-    if spatial_assignment.get("assignment_confidence") not in AUTO_SORT_ASSIGNMENT_CONFIDENCES:
+    if (
+        spatial_assignment.get("assignment_confidence")
+        not in _AUTO_SORT_ASSIGNMENT_CONFIDENCES
+    ):
         return None
     block_id = spatial_assignment.get("block_id")
     block = str(block_id) if block_id else ""
-    if block and is_route_boundary(block):
+    if block and _is_route_boundary(block):
         return None
-    if block and is_weak_route_boundary_best_fit(spatial_assignment.get("best_fit"), block):
+    if block and _is_weak_route_boundary_best_fit(spatial_assignment.get("best_fit"), block):
         return None
     return block or None
 
 
 def assign_points_to_block(
-    points: Sequence[Coordinate],
-    block_polygons: BlockPolygons,
+    points: _Sequence[_Coordinate],
+    block_polygons: _BlockPolygons,
     *,
     boundary_source: str | None = None,
-    capture_context: SpatialCaptureContext | None = None,
+    capture_context: _SpatialCaptureContext | None = None,
 ) -> dict[str, object]:
     """Assign GPS points to a vineyard block and confidence level.
 
@@ -90,9 +101,9 @@ def assign_points_to_block(
         review queues, and spatial classification reports.
     """
 
-    valid_points = valid_lon_lat_points(points)
+    valid_points = _valid_lon_lat_points(points)
     if not valid_points:
-        return build_review_assignment(
+        return _build_review_assignment(
             assignment_method="no_gps_points",
             point_count=0,
             unmatched_point_count=0,
@@ -100,7 +111,7 @@ def assign_points_to_block(
             reason="no GPS points available for block assignment",
         )
     if not block_polygons:
-        return build_review_assignment(
+        return _build_review_assignment(
             assignment_method="missing_block_boundaries",
             point_count=len(valid_points),
             unmatched_point_count=len(valid_points),
@@ -108,10 +119,10 @@ def assign_points_to_block(
             reason="block boundaries were not loaded",
         )
 
-    context = capture_context or SpatialCaptureContext()
+    context = capture_context or _SpatialCaptureContext()
     assignment_polygons = context.applicable_polygons(block_polygons)
     if not assignment_polygons:
-        return build_review_assignment(
+        return _build_review_assignment(
             assignment_method="missing_applicable_block_boundaries",
             point_count=len(valid_points),
             unmatched_point_count=len(valid_points),
@@ -119,8 +130,8 @@ def assign_points_to_block(
             reason="no applicable block boundaries were loaded for this capture type",
         )
 
-    block_bounds = build_block_bounds(assignment_polygons)
-    point_hits = count_point_block_hits(
+    block_bounds = _build_block_bounds(assignment_polygons)
+    point_hits = _count_point_block_hits(
         valid_points,
         assignment_polygons,
         block_bounds,
@@ -130,8 +141,8 @@ def assign_points_to_block(
     unmatched_count = point_hits.unmatched_point_count
 
     if not block_counts:
-        nearest = nearest_block_across_points(valid_points, assignment_polygons)
-        return build_review_assignment(
+        nearest = _nearest_block_across_points(valid_points, assignment_polygons)
+        return _build_review_assignment(
             assignment_method="nearest_block_review",
             point_count=len(valid_points),
             unmatched_point_count=unmatched_count,
@@ -140,16 +151,16 @@ def assign_points_to_block(
             nearest_block=nearest,
         )
 
-    assignment_counts, ignored_block_counts = split_takeoff_landing_outlier_counts(
+    assignment_counts, ignored_block_counts = _split_takeoff_landing_outlier_counts(
         block_counts,
         len(valid_points),
     )
-    best_fit = build_best_fit_analysis(assignment_counts, len(valid_points))
-    ranked = ranked_block_counts(assignment_counts)
+    best_fit = _build_best_fit_analysis(assignment_counts, len(valid_points))
+    ranked = _ranked_block_counts(assignment_counts)
     top_block, top_count = ranked[0]
-    suggested_block = best_fit_suggestion(best_fit, top_block)
-    if is_weak_route_boundary_best_fit(best_fit, top_block):
-        return build_review_assignment(
+    suggested_block = _best_fit_suggestion(best_fit, top_block)
+    if _is_weak_route_boundary_best_fit(best_fit, top_block):
+        return _build_review_assignment(
             assignment_method="weak_route_boundary_fit",
             point_count=len(valid_points),
             unmatched_point_count=unmatched_count,
@@ -161,7 +172,7 @@ def assign_points_to_block(
             best_fit=best_fit,
         )
     if len(ranked) > 1 and ranked[1][1] == top_count:
-        return build_review_assignment(
+        return _build_review_assignment(
             assignment_method="tied_gps_block_counts",
             point_count=len(valid_points),
             unmatched_point_count=unmatched_count,
@@ -173,7 +184,7 @@ def assign_points_to_block(
             best_fit=best_fit,
         )
     if len(ranked) > 1:
-        return build_review_assignment(
+        return _build_review_assignment(
             assignment_method="multi_block_gps_intersection",
             point_count=len(valid_points),
             unmatched_point_count=unmatched_count,
@@ -185,7 +196,7 @@ def assign_points_to_block(
             best_fit=best_fit,
         )
 
-    return build_block_assignment(
+    return _build_block_assignment(
         block_id=top_block,
         point_count=len(valid_points),
         block_counts={top_block: top_count},
@@ -194,3 +205,6 @@ def assign_points_to_block(
         best_fit=best_fit,
         ignored_block_counts=ignored_block_counts,
     )
+
+
+__all__ = ["assign_points_to_block", "candidate_block_id_for_assignment"]

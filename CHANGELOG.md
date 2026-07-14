@@ -2,6 +2,10 @@
 
 ## 2026-07-14
 
+- Narrowed `map.ingestion.spatial_assignment` to its two assignment-owner APIs by privatizing
+  imported geometry, payload, and sorter helpers; added an export-boundary regression without
+  changing block-assignment behavior.
+
 - Split catalog backend selection into `map.ingestion.catalog_backends`, leaving
   `map.ingestion.store` focused on filesystem persistence; updated CLI/Dagster callers, added an
   export-boundary regression, and documented the new owner without changing backend behavior.

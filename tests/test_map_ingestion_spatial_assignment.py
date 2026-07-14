@@ -5,6 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 from zipfile import ZipFile
 
+import map.ingestion.spatial_assignment as spatial_assignment_module
 from map.ingestion.spatial_assignment import (
     assign_points_to_block,
     candidate_block_id_for_assignment,
@@ -12,6 +13,36 @@ from map.ingestion.spatial_assignment import (
 from map.ingestion.spatial_capture_context import SpatialCaptureContext
 from map.ingestion.spatial_kml import parse_kml_polygons
 from scripts.ihv_sorter.kml_blocks import blocks_for_point
+
+
+def test_spatial_assignment_exposes_only_assignment_apis() -> None:
+    """Keep delegated geometry and payload helpers off the assignment owner surface."""
+
+    assert spatial_assignment_module.__all__ == [
+        "assign_points_to_block",
+        "candidate_block_id_for_assignment",
+    ]
+    for name in {
+        "AUTO_SORT_ASSIGNMENT_CONFIDENCES",
+        "BlockPolygons",
+        "Coordinate",
+        "Mapping",
+        "Sequence",
+        "SpatialCaptureContext",
+        "best_fit_suggestion",
+        "build_best_fit_analysis",
+        "build_block_assignment",
+        "build_block_bounds",
+        "build_review_assignment",
+        "count_point_block_hits",
+        "is_route_boundary",
+        "is_weak_route_boundary_best_fit",
+        "nearest_block_across_points",
+        "ranked_block_counts",
+        "split_takeoff_landing_outlier_counts",
+        "valid_lon_lat_points",
+    }:
+        assert not hasattr(spatial_assignment_module, name)
 
 M3M_MULTISPECTRAL_CONTEXT = SpatialCaptureContext.from_values(
     source="m3m",

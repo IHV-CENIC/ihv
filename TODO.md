@@ -37,6 +37,13 @@
       - Updated CLI and Dagster callers, added the module-boundary regression, and documented the
         new owner in the classification guide.
 
+- [x] Narrow `map.ingestion.spatial_assignment` to its two assignment-owner APIs and remove
+      imported geometry/payload helpers from the module surface.
+      - Keep `assign_points_to_block` and `candidate_block_id_for_assignment` as the only
+        supported module exports; add a boundary regression without changing assignment output.
+      - Completed with private delegated-helper aliases, an explicit `__all__`, and 829 passing
+        tests; the separate S3 parity task remains active.
+
 - [/] Perform one-time current-state S3/local parity cleanup, then keep ordinary nightly
   reconciliation report-driven.
 
