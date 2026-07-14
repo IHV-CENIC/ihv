@@ -7,6 +7,7 @@ repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 kubectl -n "$namespace" create configmap map-frontend-static \
   --from-file=index.html="$repo_root/map/frontend/index.html" \
   --from-file=app.js="$repo_root/map/frontend/app.js" \
+  --from-file=boundaries.geojson="$repo_root/map/frontend/boundaries.geojson" \
   --from-file=styles.css="$repo_root/map/frontend/styles.css" \
   --dry-run=client -o yaml |
   kubectl apply -f -

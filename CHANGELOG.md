@@ -31,15 +31,27 @@
   runtime work that is not yet deployed.
 
 - Re-audited the completed map Phase 1 foundation against the live cluster: 44 boundaries, 40
-  sensor points, 7 pgSTAC collections, and 5 catalog items are aligned. Reopened the live
-  Influx identity item because the cluster sensor rows currently have 0 `influx_device_id`
-  values, and documented the still-empty capture-path/footprint side tables plus the distinction
-  between operational, canonical, and published S3 prefixes.
+  sensor points, 7 pgSTAC collections, and 5 catalog items are aligned. Kept the live Influx
+  identity item open because four GIS sensor rows remain unmatched, and documented the still-empty
+  capture-path/footprint side tables plus the distinction between operational, canonical, and
+  published S3 prefixes.
+
+- Refreshed live PostGIS spatial data from `GIS/IHV-2026-06-24.kmz` and `GIS/IHV Sensors.csv`.
+  Verified 44 boundary rows, 40 sensor rows, canonical source URIs, and 36 populated
+  `record.influx_device_id` links; four sensor rows remain unmatched for Phase 4 follow-up.
+
+- Reconciled the four remaining EM500 CO2 identities against live ThingsBoard and InfluxDB data,
+  added their verified `device_name` rows to `metadata/influxdb device query.csv`, and refreshed
+  the live PostGIS sensor catalog. All 40 spatial sensor rows now carry `record.influx_device_id`;
+  the map-facing readings query remains Phase 4 work.
 
 - Added the first map serving slice: a pinned TiTiler Deployment and local Compose service,
   same-origin Nginx proxy, and MapLibre frontend that discovers explicit HTTP(S) COG assets from
   STAC and exposes RGB, NDVI, and multispectral layer toggles at
   `https://map-ihv-cenic.nrp-nautilus.io`.
+
+- Added a toggleable MapLibre vineyard-boundary layer to the public map, generated from the
+  current 44-feature June 24 KMZ boundary source and bundled into the frontend deployment.
 
 - Repeated the public-exposure security sweep across the map stack: bound local Compose PostGIS
   and STAC ports to loopback, verified live map services remain ClusterIP-only, confirmed map

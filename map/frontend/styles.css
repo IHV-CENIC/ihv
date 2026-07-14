@@ -151,6 +151,29 @@ body {
   accent-color: #a8d9b2;
 }
 
+.layer-control {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.7rem;
+  align-items: start;
+  padding: 0.75rem;
+  background: rgb(0 0 0 / 13%);
+  border-radius: 0.75rem;
+  cursor: pointer;
+}
+
+.layer-control input {
+  width: 1rem;
+  height: 1rem;
+  margin-top: 0.15rem;
+  accent-color: #a8d9b2;
+}
+
+.layer-control input:disabled {
+  cursor: wait;
+  opacity: 0.55;
+}
+
 .dataset-card label {
   cursor: pointer;
 }

@@ -40,17 +40,15 @@ to vineyard blocks and nearby capture sessions.
 
 Use the live InfluxDB `dev_eui` tag as the primary telemetry join key and `device_name` as the
 human-facing Influx device label. The current checked-in GIS sheet produces 40 coordinate-bearing
-sensor records, all with `dev_eui` values. The checked-in Influx inventory export matches 36 of
-those rows to 20 unique `device_name` values; four GIS rows remain unmatched in that export. The
-normalized `dashboard/device_block_map.json` currently covers 25 live `dev_eui` values and remains
-the preferred bridge for reconciling the live ThingsBoard/Influx device identity before readings
-are queried. The current `map.ingestion.sensors` loader consumes the GIS sheet plus an optional
-inventory export; it does not yet import the dashboard map automatically.
+sensor records, all with `dev_eui` values. The checked-in Influx inventory export now matches all
+40 rows to 24 unique `device_name` values. The current `map.ingestion.sensors` loader consumes the
+GIS sheet plus the checked-in inventory export; it does not import the dashboard map automatically.
 
-The live PostGIS catalog currently contains all 40 spatial sensor rows, but none of their JSON
-records has an `influx_device_id` because the cluster ingestion volume currently carries the GIS
-sheet without the Influx inventory export. Treat the Phase 1 identity mapping as open until that
-export or an equivalent live device query is loaded into the cluster and verified end to end.
+The live PostGIS catalog contains all 40 spatial sensor rows, and the July 13, 2026 refresh loaded
+the checked-in Influx inventory export through the PostGIS port-forward so all 40 JSON records carry
+an `influx_device_id`. A bounded live query confirmed the four newly added EM500 CO2 identities
+under matching `device_name` and `dev_eui` tags with current decoded readings. Phase 4 still owns
+the map-facing readings query and time-window UI.
 
 ## Insta360 Source of Truth
 
@@ -196,5 +194,4 @@ file, route, image, or derived product was assigned there.
   assignment, and live boundary loader.
 - Add a checked-in minimal boundary fixture for map ingestion tests after the schema files
   settle.
-- Load the Influx inventory export or an equivalent live device query into the cluster and
-  populate `influx_device_id`/tag metadata on the existing PostGIS sensor rows.
+- Verify end-to-end readings queries for the now-linked GIS sensor identities.

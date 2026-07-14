@@ -88,6 +88,7 @@ for catalog search, TiTiler for raster tiles from S3-hosted COGs, and a MapLibre
 frontend with Pannellum for 360 inspection and Cesium for later 3D/digital-twin work.
 
 The serving stack now includes a live TiTiler Deployment and a MapLibre frontend. The frontend
+loads the current 44-feature vineyard boundary layer from `map/frontend/boundaries.geojson`,
 searches the existing STAC API for HTTP(S) raster assets, sends their explicit COG URLs to the
 internal TiTiler Service, and renders the returned WebMercator tiles as toggleable raster layers.
 The Nginx frontend proxy keeps `/stac/` and `/titiler/` same-origin with the public UI, so the
@@ -109,11 +110,21 @@ bash map/scripts/deploy_map_stack.sh
 curl -fsS https://map-ihv-cenic.nrp-nautilus.io/healthz
 ```
 
-The public UI is `https://map-ihv-cenic.nrp-nautilus.io`. The first route discovers registered
-raster assets through `POST /stac/search`, filters to explicit HTTP(S) GeoTIFF assets, and builds
-TiTiler `/cog/tiles/WebMercatorQuad/{z}/{x}/{y}.png` sources. The UI currently supports RGB,
-NDVI, and multispectral layer toggles; time filtering, footprint inspection, and metadata
+The public UI is `https://map-ihv-cenic.nrp-nautilus.io`. The first route loads the checked-in
+vineyard boundaries as a toggleable reference layer, discovers registered raster assets through
+`POST /stac/search`, filters to explicit HTTP(S) GeoTIFF assets, and builds TiTiler
+`/cog/tiles/WebMercatorQuad/{z}/{x}/{y}.png` sources. The UI currently supports vineyard-boundary,
+RGB, NDVI, and multispectral layer toggles; time filtering, footprint inspection, and metadata
 panels remain follow-up Phase 3 work.
+
+Regenerate the static boundary layer after updating the canonical June 24 KMZ with:
+
+```bash
+./.venv/bin/python -m map.scripts.export_boundary_geojson
+```
+
+The deployment helper includes the generated GeoJSON in the frontend ConfigMap, so redeploying
+with `bash map/scripts/deploy_map_stack.sh` publishes the refreshed boundary layer.
 
 For local development, start PostGIS and the catalog as before, then run the new services:
 
@@ -273,12 +284,12 @@ with point geometry.
 
 The Phase 1 foundation was rechecked against the live cluster on July 13, 2026: PostGIS contains
 44 boundaries and 40 sensor points; pgSTAC contains 7 collections and 5 items; and the catalog
-audit table contains 226 rows. The capture-path and footprint side tables are present and their
+audit table contains 350 rows. The capture-path and footprint side tables are present and their
 writers are tested, but currently contain 0 rows because the registered fixtures do not yet
-carry those geometry payloads. The live sensor rows contain `dev_eui`, but 0 rows currently carry
-`record.influx_device_id`; the cluster volume has the GIS sheet but not the Influx inventory
-export used by the current join. Keep the live identity/readings work in Phase 4 open until that
-source is loaded and verified.
+carry those geometry payloads. The July 13, 2026 refresh populated `record.influx_device_id` on
+all 40 sensor rows from the checked-in inventory export. A bounded live InfluxDB query also
+confirmed current decoded readings for the four newly reconciled EM500 CO2 devices; the map-facing
+readings and time-window query remain Phase 4 work.
 
 Load the checked-in vineyard block boundaries into PostGIS after the live catalog is reachable:
 

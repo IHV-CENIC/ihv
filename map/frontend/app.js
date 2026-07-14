@@ -2,6 +2,11 @@
 
 const STAC_SEARCH_URL = "/stac/search";
 const TITILER_URL = "/titiler";
+const BOUNDARY_GEOJSON_URL = "/boundaries.geojson";
+const BOUNDARY_SOURCE_ID = "ihv-boundaries";
+const BOUNDARY_FILL_LAYER_ID = "ihv-boundary-fill";
+const BOUNDARY_LINE_LAYER_ID = "ihv-boundary-lines";
+const BOUNDARY_LABEL_LAYER_ID = "ihv-boundary-labels";
 const DEFAULT_CENTER = [-122.9, 38.45];
 const DEFAULT_ZOOM = 12;
 
@@ -79,6 +84,18 @@ function featureBounds(feature) {
     [minX, minY],
     [maxX, maxY],
   ];
+}
+
+function fitMapToBounds(bounds) {
+  if (!Array.isArray(bounds) || bounds.length !== 4) return;
+  const [minX, minY, maxX, maxY] = bounds;
+  state.map.fitBounds(
+    [
+      [minX, minY],
+      [maxX, maxY],
+    ],
+    { padding: 48, maxZoom: 15, duration: 0 },
+  );
 }
 
 function addDatasetToMap(dataset) {
@@ -179,14 +196,113 @@ async function loadDatasets() {
   const bounds = state.datasets.map(({ feature }) => featureBounds(feature)).filter(Boolean);
   if (bounds.length) {
     const all = bounds.flat();
-    state.map.fitBounds(
-      [
-        [Math.min(...all.map(([x]) => x)), Math.min(...all.map(([, y]) => y))],
-        [Math.max(...all.map(([x]) => x)), Math.max(...all.map(([, y]) => y))],
-      ],
-      { padding: 48, maxZoom: 15, duration: 0 },
-    );
+    fitMapToBounds([
+      Math.min(...all.map(([x]) => x)),
+      Math.min(...all.map(([, y]) => y)),
+      Math.max(...all.map(([x]) => x)),
+      Math.max(...all.map(([, y]) => y)),
+    ]);
   }
+}
+
+function setBoundaryVisibility(visible) {
+  for (const layerId of [
+    BOUNDARY_FILL_LAYER_ID,
+    BOUNDARY_LINE_LAYER_ID,
+    BOUNDARY_LABEL_LAYER_ID,
+  ]) {
+    if (state.map.getLayer(layerId)) {
+      state.map.setLayoutProperty(layerId, "visibility", visible ? "visible" : "none");
+    }
+  }
+}
+
+function addBoundaryLayers(data) {
+  state.map.addSource(BOUNDARY_SOURCE_ID, { type: "geojson", data });
+  state.map.addLayer({
+    id: BOUNDARY_FILL_LAYER_ID,
+    type: "fill",
+    source: BOUNDARY_SOURCE_ID,
+    paint: {
+      "fill-color": "#a8d9b2",
+      "fill-opacity": 0.08,
+    },
+  });
+  state.map.addLayer({
+    id: BOUNDARY_LINE_LAYER_ID,
+    type: "line",
+    source: BOUNDARY_SOURCE_ID,
+    paint: {
+      "line-color": "#ccebd1",
+      "line-opacity": 0.9,
+      "line-width": 1.5,
+    },
+  });
+  state.map.addLayer({
+    id: BOUNDARY_LABEL_LAYER_ID,
+    type: "symbol",
+    source: BOUNDARY_SOURCE_ID,
+    layout: {
+      "text-field": ["get", "boundary_name"],
+      "text-size": 11,
+      "text-allow-overlap": false,
+      visibility: "visible",
+    },
+    paint: {
+      "text-color": "#eef6ef",
+      "text-halo-color": "#10231f",
+      "text-halo-width": 1.5,
+    },
+  });
+
+  const toggle = document.querySelector("#boundaries-toggle");
+  toggle.disabled = false;
+  toggle.checked = true;
+  toggle.addEventListener("change", () => setBoundaryVisibility(toggle.checked));
+  if (!state.datasets.length) fitMapToBounds(data.bbox);
+}
+
+async function loadBoundaries() {
+  const response = await fetch(BOUNDARY_GEOJSON_URL);
+  if (!response.ok) throw new Error(`Boundary layer returned HTTP ${response.status}`);
+  const data = await response.json();
+  if (data.type !== "FeatureCollection" || !Array.isArray(data.features)) {
+    throw new Error("Boundary layer returned invalid GeoJSON");
+  }
+  addBoundaryLayers(data);
+  return data.features.length;
+}
+
+async function loadMapLayers() {
+  setStatus("Loading map layers…");
+  let rasterCount = 0;
+  let boundaryCount = 0;
+  const errors = [];
+
+  try {
+    await loadDatasets();
+    rasterCount = state.datasets.length;
+  } catch (error) {
+    console.error(error);
+    errors.push(error.message);
+  }
+
+  try {
+    boundaryCount = await loadBoundaries();
+  } catch (error) {
+    console.error(error);
+    errors.push(error.message);
+    document.querySelector("#boundaries-toggle").disabled = true;
+  }
+
+  if (errors.length) {
+    setStatus(`Map layer warning: ${errors.join("; ")}`, "error");
+    document.querySelector("#empty-state").hidden = rasterCount > 0;
+    return;
+  }
+  setStatus(
+    `${rasterCount} published raster layer${rasterCount === 1 ? "" : "s"} and ${boundaryCount} vineyard boundaries ready.`,
+  );
 }
 
 function createMap() {
@@ -208,13 +324,7 @@ function createMap() {
     },
   });
   state.map.addControl(new maplibregl.NavigationControl(), "top-right");
-  state.map.on("load", () =>
-    loadDatasets().catch((error) => {
-      console.error(error);
-      setStatus(`Map services unavailable: ${error.message}`, "error");
-      document.querySelector("#empty-state").hidden = false;
-    }),
-  );
+  state.map.on("load", () => loadMapLayers());
 }
 
 window.addEventListener("DOMContentLoaded", createMap);

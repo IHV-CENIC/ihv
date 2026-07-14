@@ -244,6 +244,31 @@ def test_sensor_records_from_csv_prefer_thingsboard_coordinates(tmp_path: Path) 
     assert parenthetical["influx_device_id"] == "SDI-12-LS-US915-4"
 
 
+def test_checked_in_sensor_export_links_the_four_verified_em500_devices() -> None:
+    """Keep verified EM500 GIS rows joined to their live Influx device names."""
+
+    expected = {
+        "EM500-CO2-915M-5": ("24e124126f426180", "B North"),
+        "EM500-CO2-915M-6": ("24e124126f427032", "Ca"),
+        "EM500-CO2-915M-7": ("24e124126f427423", "F"),
+        "EM500-CO2-915M-8": ("24e124126f427446", "P"),
+    }
+    all_records = sensor_records_from_csv()
+    records = {
+        record["sensor_name"]: record
+        for record in all_records
+        if record["sensor_name"] in expected
+    }
+
+    assert len(all_records) == 40
+    assert all("influx_device_id" in record for record in all_records)
+    assert set(records) == set(expected)
+    for device_name, (dev_eui, block_id) in expected.items():
+        assert records[device_name]["dev_eui"] == dev_eui
+        assert records[device_name]["block_id"] == block_id
+        assert records[device_name]["influx_device_id"] == device_name
+
+
 def test_load_sensors_parser_accepts_influx_device_source() -> None:
     """The sensor loader CLI exposes the Influx device inventory source."""
 

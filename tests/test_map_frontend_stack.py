@@ -1,5 +1,6 @@
 """Regression tests for the first MapLibre/TiTiler deployment slice."""
 
+import json
 from pathlib import Path
 
 import yaml
@@ -18,7 +19,10 @@ def test_local_map_stack_wires_titiler_and_frontend_to_existing_catalog() -> Non
 
     assert services["titiler"]["image"] == "ghcr.io/developmentseed/titiler:2.0.5"
     assert services["frontend"]["ports"] == ["127.0.0.1:4173:8080"]
-    assert "./frontend/nginx.conf:/etc/nginx/conf.d/default.conf:ro" in services["frontend"]["volumes"]
+    assert (
+        "./frontend/nginx.conf:/etc/nginx/conf.d/default.conf:ro"
+        in services["frontend"]["volumes"]
+    )
     assert services["frontend"]["image"] == "nginxinc/nginx-unprivileged:1.27-alpine"
     assert "stac-api" in services["frontend"]["depends_on"]
     assert "titiler" in services["frontend"]["depends_on"]
@@ -49,7 +53,10 @@ def test_frontend_manifest_proxies_catalog_and_titiler_on_one_origin() -> None:
 
     assert "proxy_pass http://map-stac-api:8080/;" in default_conf
     assert "proxy_pass http://map-titiler:8000/;" in default_conf
-    assert deployment["spec"]["template"]["spec"]["volumes"][0]["configMap"]["name"] == "map-frontend-static"
+    assert (
+        deployment["spec"]["template"]["spec"]["volumes"][0]["configMap"]["name"]
+        == "map-frontend-static"
+    )
     assert ingress["spec"]["rules"][0]["host"] == "map-ihv-cenic.nrp-nautilus.io"
     assert container["securityContext"]["runAsNonRoot"] is True
 
@@ -65,3 +72,31 @@ def test_frontend_discovers_http_rasters_and_builds_titiler_tiles() -> None:
     assert "feature.bbox" in app
     assert "bounds: dataset.feature.bbox" in app
     assert "connect-src 'self' https://tile.openstreetmap.org" in index
+
+
+def test_frontend_serves_and_toggles_current_vineyard_boundaries() -> None:
+    app = (ROOT / "map/frontend/app.js").read_text()
+    index = (ROOT / "map/frontend/index.html").read_text()
+    deploy = (ROOT / "map/scripts/deploy_map_stack.sh").read_text()
+
+    assert 'const BOUNDARY_GEOJSON_URL = "/boundaries.geojson";' in app
+    assert 'type: "geojson"' in app
+    assert "id: BOUNDARY_FILL_LAYER_ID" in app
+    assert "id: BOUNDARY_LABEL_LAYER_ID" in app
+    assert 'id="boundaries-toggle"' in index
+    assert "--from-file=boundaries.geojson=" in deploy
+
+
+def test_boundary_geojson_matches_the_current_catalog_source() -> None:
+    payload = json.loads((ROOT / "map/frontend/boundaries.geojson").read_text())
+
+    assert payload["type"] == "FeatureCollection"
+    assert len(payload["features"]) == 44
+    assert {feature["properties"]["boundary_name"] for feature in payload["features"]} >= {
+        "B North",
+        "H4",
+        "P",
+    }
+    assert all(
+        feature["geometry"]["type"] == "MultiPolygon" for feature in payload["features"]
+    )

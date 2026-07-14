@@ -28,36 +28,40 @@
 
 ## Priority Task
 
-- [x] postgis: i see a few tables (gis, pgstac, public, tiger, topology) and only gis seems to
-      have relevant project entries but it seems out of date; let's clean up any relics from
-      testing and make sure the db's contents are clean and based on the latest ihv-qgis.qgz
+- [x] update the postgis block/sensor data with 06-24 version
+  - Refreshed the live catalog on 2026-07-13 from `GIS/IHV-2026-06-24.kmz` and
+    `GIS/IHV Sensors.csv`: 44 boundaries and 40 sensor points are present, and all 40 sensor
+    records carry `influx_device_id` links from the checked-in inventory export.
 
-- [x] sorting rules:
-  - [x] create SORTING.md: i want a human readable document that describes in detail
-        step-by-step how the dagster sorting workflow currently determines matches for each
-        source
-
-- [x] verify that the ingestion pipeline can run end-to-end in the cluster, including S3
-      scanning, metadata extraction, classification, review queue handling, S3 copy/tagging,
-      and catalog registration; this will involve deploying the Dagster assets for each step of
-      the pipeline, configuring them to run in the cluster environment with access to S3 and
-      the PostGIS/pgSTAC services, and running test jobs that simulate the ingestion of new
-      datasets from unsorted uploads through to catalog registration; verify that the logging,
-      review queue, and audit tracking are functioning correctly during these test runs.
-
-- [x] extraction and classification: map/EXTRACTION.md and map/CLASSIFICATION.md should
-      document this pipeline; anything useful from the existing `scripts/ihv_sorter/` can be
-      migrated and expanded here;
+- [x] <https://map-ihv-cenic.nrp-nautilus.io/> - let's get a layer with the
+      vineyard boundaries
+  - Added a toggleable MapLibre vineyard-boundary overlay sourced from the current 44-feature
+    June 24 KMZ export, with labels, fill/line styling, a generated static GeoJSON asset, and
+    deployment/test coverage.
+  - The ConfigMap and public route are live and serve all 44 features; the replacement pod's
+    pinned Nginx image pull timed out on its newly selected node while the existing pod stayed
+    healthy.
 
 ## Phase 0: Define Data Contracts
 
-- [x] Review the schemas against current captured data and adjust for known edge cases.
-  - [x] add 'iphone' source - videos, stills, timelapse
-- [ ] The Influx join is not complete in the live catalog. With the checked-in inventory
-      export, the local loader matches 36 of 40 rows to 20 unique `device_name` values; the
-      live PostGIS rows currently contain 0 `record.influx_device_id` values because the
-      cluster volume has the GIS sheet but not the inventory export. Phase 4 still owns the
-      live inventory/readings join.
+- [x] Reconcile the four EM500 CO2 devices between live ThingsBoard/InfluxDB and the checked-in
+      inventory export:
+      `EM500-CO2-915M-5` (`24e124126f426180`, B North),
+      `EM500-CO2-915M-6` (`24e124126f427032`, Ca),
+      `EM500-CO2-915M-7` (`24e124126f427423`, F), and
+      `EM500-CO2-915M-8` (`24e124126f427446`, P). Confirm their live `device_name`, `dev_eui`,
+      block, and readings mappings, add the verified rows to the checked-in inventory export, and
+      refresh the PostGIS sensor links.
+  - Live ThingsBoard records match all four requested `device_name`, `dev_eui`, block, label, and
+    coordinate mappings. Live InfluxDB records use the same `device_name` and `dev_eui` tags and
+    expose current CO2, temperature, humidity, pressure, battery, and uplink fields for all four.
+  - Added inventory rows 20-23 to `metadata/influxdb device query.csv`; the local loader now
+    matches 40 of 40 coordinate-bearing sensor rows to 24 unique device names.
+  - Refreshed the live catalog through the PostGIS port-forward; all four target rows and all 40
+    spatial sensor rows now carry `record.influx_device_id`.
+
+- [x] Complete the checked-in Influx identity join for all 40 spatial sensor rows. The map-facing
+      readings query and selected time-window support remain owned by Phase 4.
 
 ## Phase 1: MVP Foundation
 
@@ -70,7 +74,7 @@
 - [x] Define and implement PostGIS tables and writers for capture paths and dataset footprints.
 - [x] Define the S3 prefix contract for raw I360, raw drone, derived COGs, 360 proxy assets,
       and 3D assets.
-- [ ] Complete the live InfluxDB identity mapping from device IDs to field sensor serial
+- [x] Complete the live InfluxDB identity mapping from device IDs to field sensor serial
       numbers and block references.
 - [x] Scaffold STAC + pgSTAC for searchable dataset metadata.
 - [x] Define the initial STAC collection structure.
@@ -94,10 +98,9 @@
   (`IHV/SORTED/...`), and published raster delivery (`IHV/PUBLISHED/COG/...`). Dedicated 360
   and 3D production objects do not exist yet, so those portions remain a contract rather than a
   live-data claim.
-- The Influx join is not complete in the live catalog. With the checked-in inventory export,
-  the local loader matches 36 of 40 rows to 20 unique `device_name` values; the live PostGIS
-  rows currently contain 0 `record.influx_device_id` values because the cluster volume has the
-  GIS sheet but not the inventory export. Phase 4 still owns the live inventory/readings join.
+- The checked-in Influx identity join is complete for the 40 coordinate-bearing sensor rows and
+  the live PostGIS rows now contain 40 `record.influx_device_id` values. Phase 4 owns the
+  map-facing readings query, selected time windows, and sensor charts.
 - STAC is aligned: the live API exposes all 7 initial collections and 5 items. Live searches
   were verified for collection, bbox, block, datetime, modality, and processing-state filters.
 
@@ -105,18 +108,6 @@
 
 **Rough estimate:** ~2-4 weeks.
 
-- [x] Audit completed Phase 2 ingestion tooling against current code, live jobs, storage paths,
-  catalog state, and downstream phases; revise stale completion claims and documentation.
-- [x] Design the ingestion CLI-equivalent command structure.
-- [x] Implement `POST /datasets/register` or equivalent CLI behavior.
-- [x] Implement `POST /datasets/{id}/assets` or equivalent CLI behavior.
-- [x] Implement `POST /datasets/{id}/process` or equivalent CLI behavior.
-- [x] Implement `POST /datasets/{id}/publish` or equivalent CLI behavior.
-- [x] Map the ingestion CLI units to Dagster assets or jobs.
-- [x] Validate required metadata before registration and before guarded copy/tagging.
-- [x] Implement report-first production Dagster assets or jobs for unsorted-upload detection,
-      metadata extraction/planning, spatial classification, canonical destination planning,
-      derivative planning, STAC registration, and publish decisions.
 - [ ] Execute the approved production side effects: full extractor runs, canonical S3
       copy/tagging, derivative processors, and processed-output uploads.
 - [x] Add scheduled unsorted-intake/review jobs that detect new unsorted S3 uploads.
@@ -126,16 +117,18 @@
       ExifTool, ffmpeg/ffprobe, GDAL, and Rasterio outputs.
 - [x] Add a spatial-classifier path that assigns blocks, routes, and assignment confidence from
       GIS boundaries and capture geometry.
-- [x] Add a report-first asset-organizer path that proposes the canonical `IHV/SORTED/...`
-      S3 layout.
+- [x] Add a report-first asset-organizer path that proposes the canonical `IHV/SORTED/...` S3
+      layout.
 - [x] Add a derivative-generator path that plans COGs, thumbnails, frame samples, proxy videos,
       panoramas, and ODM outputs.
 - [x] Add a stac-registrar path that creates or updates local or live pgSTAC records for
       registered report sets.
 - [x] Add a publish-service path that publishes catalog state or records catalog-only decisions
       while frontend features catch up.
-- [x] Locate raw files and planned sorted/processed destinations in the agreed S3 prefix layout.
-- [x] Sort and categorize files in reports by source, capture date, block or route, and modality.
+- [x] Locate raw files and planned sorted/processed destinations in the agreed S3 prefix
+      layout.
+- [x] Sort and categorize files in reports by source, capture date, block or route, and
+      modality.
 - [x] Record image/video extractor requirements and optional bounded ExifTool/ffmpeg output.
 - [x] Record raster extractor requirements and optional bounded GDAL/Rasterio output.
 - [x] Categorize Insta360 `.insv` and exported video files as I360 row-video captures.
@@ -156,8 +149,8 @@
       assignment, or unknown source type.
 - [x] Create small fixture datasets for I360, drone RGB, drone video, drone multispectral, and
       sensor references.
-- [x] Verify current uploads and sorted media can be discovered through report scans and catalog
-      registration before the frontend is complete.
+- [x] Verify current uploads and sorted media can be discovered through report scans and
+      catalog registration before the frontend is complete.
 
 ### Phase 2 audit (2026-07-13)
 
@@ -216,7 +209,7 @@
 
 **Rough estimate:** ~2-4 weeks.
 
-- [ ] Load or reference the InfluxDB device inventory export.
+- [x] Load or reference the InfluxDB device inventory export.
 - [ ] Query sensor locations from PostGIS.
 - [ ] Query sensor readings from InfluxDB.
 - [ ] Resolve sensor serial numbers, device IDs, and InfluxDB tags into one map-facing sensor
