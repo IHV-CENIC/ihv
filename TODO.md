@@ -30,6 +30,10 @@
 
 ## Pending Tasks
 
+- [x] Narrow `map.ingestion.dagster_production_stage_schemas` to its public stage-schema
+      constants by privatizing field groups, defaults, type mappings, and the schema builder;
+      add an export-boundary regression and preserve schema behavior.
+
 - [/] Perform one-time current-state S3/local parity cleanup, then keep ordinary nightly
   reconciliation report-driven.
 

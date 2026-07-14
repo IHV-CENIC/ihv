@@ -6,6 +6,11 @@
   builder by privatizing imported defaults, stage fields, and assembly helpers; added a boundary
   regression and clarified the helper contract without changing run-config behavior.
 
+- Kept `map.ingestion.dagster_production_stage_schemas` focused on its six public schema
+  constants by privatizing field groups, defaults, type mappings, and the schema builder; added
+  an export-boundary regression and documented the helper contract without changing schema
+  behavior.
+
 ## 2026-07-13
 
 - Extended map data contracts and intake classification for iPhone exports: normalized

@@ -141,6 +141,39 @@ def test_dagster_production_run_config_exposes_only_the_builder() -> None:
     assert dagster_production_run_config.__all__ == ["map_production_ingestion_run_config"]
 
 
+def test_dagster_production_stage_schemas_exposes_only_schema_constants() -> None:
+    """The stage-schema owner should not re-export schema assembly dependencies."""
+
+    pytest.importorskip("dagster")
+    from map.ingestion import dagster_production_stage_schemas
+
+    for name in (
+        "Any",
+        "ASSET_ORGANIZATION_CONFIG_FIELDS",
+        "Bool",
+        "DERIVATIVE_PLANNING_CONFIG_FIELDS",
+        "Iterable",
+        "Int",
+        "MAP_PRODUCTION_INGESTION_DEFAULTS",
+        "PRODUCTION_FIELD_TYPES",
+        "PUBLISH_DECISION_CONFIG_FIELDS",
+        "SPATIAL_CLASSIFICATION_CONFIG_FIELDS",
+        "STAC_REGISTRATION_CONFIG_FIELDS",
+        "STORAGE_LOCATIONS_CONFIG_FIELDS",
+        "String",
+        "config_schema_from_defaults",
+    ):
+        assert name not in dagster_production_stage_schemas.__dict__
+    assert set(dagster_production_stage_schemas.__all__) == {
+        "ASSET_ORGANIZATION_CONFIG_SCHEMA",
+        "DERIVATIVE_PLANNING_CONFIG_SCHEMA",
+        "PUBLISH_DECISION_CONFIG_SCHEMA",
+        "SPATIAL_CLASSIFICATION_CONFIG_SCHEMA",
+        "STAC_REGISTRATION_CONFIG_SCHEMA",
+        "STORAGE_LOCATIONS_CONFIG_SCHEMA",
+    }
+
+
 def test_dagster_production_assets_exposes_only_asset_declarations() -> None:
     """Keep production asset declarations separate from imported implementation helpers."""
 
