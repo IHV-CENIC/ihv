@@ -5,7 +5,7 @@ from __future__ import annotations
 import os
 from typing import Any, Mapping
 
-from map.ingestion.pipeline import register_sorted_media_scan
+from map.ingestion.sorted_media_registration import register_sorted_media_scan
 from map.ingestion.store import catalog_store_from_config
 
 

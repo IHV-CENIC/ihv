@@ -2,6 +2,11 @@
 
 ## 2026-07-14
 
+- Split sorted-media S3 scan registration into `map.ingestion.sorted_media_registration`,
+  leaving `map.ingestion.pipeline` focused on dataset lifecycle and search operations; updated
+  CLI/Dagster callers, boundary coverage, and map workflow documentation without changing
+  registration behavior.
+
 - Narrowed the four Dagster run-configuration modules to their declared defaults, helper, and
   run-config APIs by privatizing imported implementation dependencies; added boundary regression
   coverage and clarified helper contracts without changing generated run configs.

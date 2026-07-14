@@ -98,8 +98,9 @@ The current queue categories are:
 
 - `map.ingestion.classifier.classify_sorted_media_set` classifies a sorted media set from the
   parsed sorted path and sampled object names.
-- `map.ingestion.pipeline.register_sorted_media_scan` applies that classification, builds
-  dataset metadata, validates the record, and writes to the configured catalog backend.
+- `map.ingestion.sorted_media_registration.register_sorted_media_scan` applies that
+  classification, builds dataset metadata, validates the record, and writes to the configured
+  catalog backend.
 - `map.ingestion.store.CatalogStore` persists the local JSON dataset catalog, assets, products,
   review queue, event log, and audit trail.
 - `map.ingestion.live_catalog.LiveCatalogStore` is the opt-in live backend for PostGIS/pgSTAC.

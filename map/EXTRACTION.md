@@ -74,6 +74,8 @@ external-tool execution over every object.
 - `map.ingestion.publish_service` applies registration-report publish decisions, either
   promoting selected datasets to `published` or recording catalog-only audit events while
   preserving current dataset state.
+- `map.ingestion.sorted_media_registration` scans, classifies, de-duplicates, and batch-registers
+  sorted S3 media sets; `map.ingestion.pipeline` remains the dataset lifecycle owner.
 - `map.ingestion.dagster_defs.map_ingestion_production_pipeline_job` materializes the ordered
   report chain as numbered Dagster assets: unsorted intake, spatial classification, asset
   organization, derivative planning, storage locations, STAC registration, publish decision,
@@ -149,6 +151,7 @@ external-tool execution over every object.
 - [map/ingestion/derivative_generator.py](ingestion/derivative_generator.py)
 - [map/ingestion/storage_locations.py](ingestion/storage_locations.py)
 - [map/ingestion/stac_dataset_metadata.py](ingestion/stac_dataset_metadata.py)
+- [map/ingestion/sorted_media_registration.py](ingestion/sorted_media_registration.py)
 - [map/ingestion/stac_query.py](ingestion/stac_query.py)
 - [map/ingestion/stac.py](ingestion/stac.py)
 - [map/ingestion/stac_registrar.py](ingestion/stac_registrar.py)

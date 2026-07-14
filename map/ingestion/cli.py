@@ -11,6 +11,7 @@ import map.ingestion.cli_parser as _cli_parser
 import map.ingestion.cli_report_commands as _cli_report_commands
 import map.ingestion.pipeline as _pipeline
 import map.ingestion.s3_scanner as _s3_scanner
+import map.ingestion.sorted_media_registration as _sorted_media_registration
 import map.ingestion.sensors as _sensors
 import map.ingestion.store as _store
 
@@ -75,7 +76,7 @@ def run_with_args(args: argparse.Namespace) -> dict[str, Any]:
             sample_limit=args.sample_limit,
         ).to_dict(set_limit=args.set_limit)
     if args.command == "ingest-sorted-s3":
-        return _pipeline.register_sorted_media_scan(
+        return _sorted_media_registration.register_sorted_media_scan(
             store,
             uri=args.s3_uri,
             endpoint_url=args.endpoint_url,

@@ -6,15 +6,8 @@ import json
 from pathlib import Path
 from typing import Any, Mapping, cast
 
-from map.ingestion.classifier import classify_sorted_media_set
 from map.ingestion.contracts import DatasetRecord, utc_timestamp, validate_dataset_record
 from map.ingestion.prefixes import dataset_storage_prefix
-from map.ingestion.s3_scanner import (
-    DEFAULT_SORTED_MEDIA_URI,
-    ObjectLister,
-    scan_sorted_media,
-)
-from map.ingestion.sorted_paths import dataset_metadata_from_sorted_set
 from map.ingestion.stac import search_feature_collection
 from map.ingestion.stac_query import CatalogSearchQuery
 from map.ingestion.stac_serialization import (
@@ -129,91 +122,6 @@ def search_datasets(
     return search_feature_collection(store.list_datasets(), query)
 
 
-def register_sorted_media_scan(
-    store: CatalogStore,
-    *,
-    uri: str = DEFAULT_SORTED_MEDIA_URI,
-    endpoint_url: str | None = None,
-    max_sets: int | None = None,
-    sample_limit: int = 25,
-    object_lister: ObjectLister | None = None,
-) -> dict[str, Any]:
-    """Scan sorted S3 media and batch-register discovered media-set groups."""
-
-    scan = scan_sorted_media(
-        uri,
-        endpoint_url=endpoint_url,
-        object_lister=object_lister,
-        sample_limit=sample_limit,
-    )
-    selected_sets = scan.sets[:max_sets] if max_sets is not None else scan.sets
-    registered: list[str] = []
-    review_needed: list[str] = []
-    duplicate_skipped: list[str] = []
-    existing_by_source_path = _existing_datasets_by_source_path(store)
-    for media_set in selected_sets:
-        classification = classify_sorted_media_set(media_set)
-        metadata = dataset_metadata_from_sorted_set(
-            media_set,
-            asset_class=classification.asset_class,
-            modality=classification.modality,
-        )
-        source_identity = _source_identity(metadata)
-        existing = existing_by_source_path.get(source_identity)
-        if existing is not None:
-            duplicate_skipped.append(existing.dataset_id)
-            store.write_event(
-                "dataset_duplicate_skipped",
-                existing.dataset_id,
-                {
-                    "dataset_id": existing.dataset_id,
-                    "source_identity": source_identity,
-                    "incoming_set_prefix": media_set.set_prefix,
-                    "reason": "source identity already registered",
-                },
-                record_type="dataset",
-                record_id=existing.dataset_id,
-            )
-            continue
-        metadata["classification_confidence"] = classification.confidence
-        if classification.confidence == "needs_review":
-            _append_review_notes(metadata, classification.reasons)
-            metadata["processing_state"] = "needs_review"
-        record = register_dataset(metadata, store)
-        registered.append(record.dataset_id)
-        if source_identity:
-            existing_by_source_path[source_identity] = record
-        if record.processing_state == "needs_review":
-            review_needed.append(record.dataset_id)
-    return {
-        "source": scan.to_dict(set_limit=0),
-        "selected_set_count": len(selected_sets),
-        "registered_count": len(registered),
-        "review_needed_count": len(review_needed),
-        "duplicate_skipped_count": len(duplicate_skipped),
-        "registered_dataset_ids": registered,
-        "review_needed_dataset_ids": review_needed,
-        "duplicate_skipped_dataset_ids": duplicate_skipped,
-    }
-
-
-def _existing_datasets_by_source_path(store: CatalogStore) -> dict[str, DatasetRecord]:
-    """Index already registered datasets by source path for duplicate detection."""
-
-    return {
-        source_identity: record
-        for record in store.list_datasets()
-        for source_identity in [_source_identity(record.data)]
-        if source_identity
-    }
-
-
-def _source_identity(metadata: Mapping[str, Any]) -> str:
-    """Return the stable source identity used to detect repeated registrations."""
-
-    return str(metadata.get("source_path") or metadata.get("storage_uri") or "").strip()
-
-
 def _write_stac_snapshot(store: CatalogStore, record: DatasetRecord) -> None:
     """Refresh the local STAC snapshot for a dataset record.
 
@@ -231,27 +139,6 @@ def _write_stac_snapshot(store: CatalogStore, record: DatasetRecord) -> None:
             products=store.load_products(record.dataset_id),
         )
     )
-
-
-def _append_review_notes(metadata: dict[str, Any], reasons: tuple[str, ...]) -> None:
-    """Append classification review reasons onto the metadata review-notes field.
-
-    Args:
-        metadata: Mutable dataset metadata payload being prepared for registration.
-        reasons: Review reasons that should be appended when present.
-    """
-
-    note_parts = [
-        part.strip()
-        for part in str(metadata.get("review_notes") or "").split(";")
-        if part.strip()
-    ]
-    for reason in reasons:
-        reason_text = str(reason).strip()
-        if reason_text and reason_text not in note_parts:
-            note_parts.append(reason_text)
-    if note_parts:
-        metadata["review_notes"] = "; ".join(note_parts)
 
 
 def _asset_id(role: str, asset_uri: str) -> str:

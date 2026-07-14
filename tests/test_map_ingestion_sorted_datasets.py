@@ -9,9 +9,10 @@ import pytest
 
 from map.ingestion.classifier import classify_sorted_media_set
 from map.ingestion.contracts import validate_dataset_record
-from map.ingestion.pipeline import register_sorted_media_scan
+from map.ingestion import pipeline as ingestion_pipeline
 from map.ingestion.s3_scanner import SortedMediaSet
 from map.ingestion.sorted_paths import dataset_metadata_from_sorted_set
+from map.ingestion.sorted_media_registration import register_sorted_media_scan
 from map.ingestion.store import CatalogStore
 
 
@@ -47,6 +48,12 @@ def test_dataset_metadata_from_sorted_set_builds_valid_record_shape() -> None:
         "s3://ihv-cenic/IHV_UPLOAD/_sorted_data/BLOCKS/CREEK/2025-10-03/m3m/"
         "DJI_202510031127_003/"
     )
+
+
+def test_pipeline_does_not_reexport_sorted_media_registration() -> None:
+    """Keep sorted scan registration on its dedicated owner module."""
+
+    assert not hasattr(ingestion_pipeline, "register_sorted_media_scan")
 
 
 def test_dataset_metadata_from_sorted_set_flags_missing_date() -> None:

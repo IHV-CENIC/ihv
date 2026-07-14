@@ -238,10 +238,10 @@ The first ingestion slice lives in [ingestion/](ingestion/). It provides:
   `map.ingestion.dagster_previews`.
 - Fixture datasets in [fixtures/datasets/](fixtures/datasets/) for tests and local smoke runs.
 
-The map ingestion pipeline owns the raw-upload intake step as well as sorted registration. New
-field uploads land under `s3://ihv-cenic/IHV_UPLOAD/_unsorted/`; the unsorted intake pass runs
-before sorting, extracts the metadata needed for organization, and proposes canonical sorted
-destinations. The report-based `asset-organize` step rewrites ready candidates to
+The map ingestion workflow owns the raw-upload intake and sorted registration as separate
+stages. New field uploads land under `s3://ihv-cenic/IHV_UPLOAD/_unsorted/`; the unsorted intake
+pass runs before sorting, extracts the metadata needed for organization, and proposes canonical
+sorted destinations. The report-based `asset-organize` step rewrites ready candidates to
 `IHV/SORTED/...`; those sorting candidates are the handoff into the guarded copy/tagging step.
 
 Pipeline details live in [EXTRACTION.md](EXTRACTION.md) and
