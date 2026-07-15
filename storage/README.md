@@ -162,8 +162,10 @@ export AWS_SECRET_ACCESS_KEY='...'
   IHV/PUBLISHED/COG/GIS/input.cog.tif
 ```
 
-The script prints the resulting public URL. Register that URL as the dataset's `public_asset_uri`
-and set the STAC media type to `image/tiff; application=geotiff; profile=cloud-optimized`.
+The script opens public HTTP(S) inputs through GDAL's `/vsicurl/` reader, so Ceph RGW's
+`aws-chunked` transport encoding is handled as a range-readable raster rather than raster data.
+It prints the resulting public URL. Register that URL as the dataset's `public_asset_uri` and set
+the STAC media type to `image/tiff; application=geotiff; profile=cloud-optimized`.
 
 ### Field data backup (local volume to S3)
 

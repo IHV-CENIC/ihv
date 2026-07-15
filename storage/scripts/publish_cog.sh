@@ -33,6 +33,13 @@ if [[ "${destination_key}" != IHV/PUBLISHED/COG/* ]]; then
 	exit 2
 fi
 
+# GDAL must use the virtual curl filesystem for remote HTTP(S) GeoTIFFs. Passing the URL
+# directly makes curl try to decode the Ceph RGW `aws-chunked` transport encoding as raster data.
+gdal_source="${source_uri}"
+case "${source_uri}" in
+http://* | https://*) gdal_source="/vsicurl/${source_uri}" ;;
+esac
+
 endpoint_args=()
 if [[ -n "${S3_ENDPOINT_URL:-}" ]]; then
 	endpoint_args+=(--endpoint-url "${S3_ENDPOINT_URL}")
@@ -48,7 +55,7 @@ gdal_translate \
 	-co BIGTIFF=IF_SAFER \
 	-co BLOCKSIZE=512 \
 	-co RESAMPLING=AVERAGE \
-	"${source_uri}" \
+	"${gdal_source}" \
 	"${output}"
 
 aws "${endpoint_args[@]}" s3 cp "${output}" "s3://${S3_BUCKET}/${destination_key}" \

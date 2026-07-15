@@ -1,0 +1,20 @@
+{
+  "asset_class": "derived_raster",
+  "bbox": [-122.9093719, 38.450397, -122.8886836, 38.4645908],
+  "capture_end": "2026-06-01T23:59:59Z",
+  "capture_start": "2026-06-01T00:00:00Z",
+  "created_at": "2026-07-14T00:00:00Z",
+  "dataset_id": "derived-rgb-20260601-pix4d-orthomosaic",
+  "ihv_storage_prefix": "IHV/PUBLISHED/COG/GIS/IHV-2026-06-01/",
+  "media_type": "image/tiff; application=geotiff; profile=cloud-optimized",
+  "modality": "rgb",
+  "processed_date": "2026-07-14T00:00:00Z",
+  "processing_state": "published",
+  "public_asset_uri": "https://s3-west.nrp-nautilus.io/ihv-cenic/IHV/PUBLISHED/COG/GIS/IHV-2026-06-01/Orthomosaic.rgb.cog.tif",
+  "resolution": "0.0441685494251944 m/pixel",
+  "set_name": "IHV-2026-06-01 Pix4D RGB orthomosaic",
+  "source": "Pix4Dfields",
+  "storage_uri": "s3://ihv-cenic/IHV/PUBLISHED/COG/GIS/IHV-2026-06-01/Orthomosaic.rgb.cog.tif",
+  "tags": ["rgb", "orthomosaic", "pix4d", "cog"],
+  "updated_at": "2026-07-14T00:00:00Z"
+}

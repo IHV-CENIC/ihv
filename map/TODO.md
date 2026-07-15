@@ -194,7 +194,14 @@
 
 **Rough estimate:** ~1-4 weeks.
 
-- [ ] Ingest drone RGB imagery as Cloud Optimized GeoTIFFs.
+- [x] Ingest drone RGB imagery as Cloud Optimized GeoTIFFs.
+  - Published the full-resolution Pix4D RGB orthomosaic from
+    `IHV_UPLOAD/GIS/IHV-2026-06-01/Orthomosaic.rgb.tif` to
+    `IHV/PUBLISHED/COG/GIS/IHV-2026-06-01/Orthomosaic.rgb.cog.tif`. The 2,818,926,279-byte
+    HTTPS COG preserves the 40,828 x 35,613 EPSG:32610 RGBA raster, reports `LAYOUT=COG`, and
+    exposes six overview levels per band. Its published `ihv-derived-rasters` STAC item makes
+    the RGB layer discoverable in the map; registering every planned imagery product remains a
+    separate task.
 - [x] Publish the June 1 NDVI RGB proof raster as an HTTPS COG and register its loadable STAC
       item under `ihv-derived-rasters`.
 - [x] Verify one full-quality M3M ODM orthomosaic end to end: preserve the native 24,543 x

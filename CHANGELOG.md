@@ -2,6 +2,14 @@
 
 ## 2026-07-14
 
+- Published the full-resolution June 1 Pix4D RGB orthomosaic as a 2,818,926,279-byte lossless
+  HTTPS COG at `IHV/PUBLISHED/COG/GIS/IHV-2026-06-01/Orthomosaic.rgb.cog.tif`. The new raster
+  preserves its 40,828 x 35,613 EPSG:32610 RGBA data with six overview levels per band; verified
+  public range reads and GDAL `LAYOUT=COG`. Its published `ihv-derived-rasters` STAC item now
+  exposes the COG through the map's catalog discovery path. The COG publisher now opens public
+  Ceph RGW inputs through `/vsicurl/` so its `aws-chunked` transport encoding is handled
+  correctly.
+
 - Switched the multispectral map default to on-the-fly NDVI and marked zero-valued pixels as
   nodata in TiTiler requests, preventing empty tile areas from rendering as solid red while
   preserving the published five-band COG.

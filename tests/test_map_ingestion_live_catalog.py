@@ -398,6 +398,27 @@ def test_stac_item_prefers_explicit_published_http_asset_urls() -> None:
     assert item["assets"]["cog"]["href"] == "http://assets.example.test/cog.tif"
 
 
+def test_published_rgb_cog_fixture_exposes_a_map_loadable_asset() -> None:
+    """The published Pix4D orthomosaic is discoverable as an HTTPS COG asset."""
+
+    record = validate_dataset_record(
+        load_metadata(FIXTURES / "derived_rgb_20260601_orthomosaic.json")
+    )
+    item = dataset_to_stac_item(record)
+
+    assert item["collection"] == "ihv-derived-rasters"
+    assert item["properties"]["ihv:processing_state"] == "published"
+    assert item["assets"]["data"] == {
+        "href": (
+            "https://s3-west.nrp-nautilus.io/ihv-cenic/IHV/PUBLISHED/COG/GIS/"
+            "IHV-2026-06-01/Orthomosaic.rgb.cog.tif"
+        ),
+        "roles": ["data"],
+        "title": "Published HTTP asset",
+        "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+    }
+
+
 def test_stac_item_preserves_derived_from_source_dataset_ids() -> None:
     """Derived raster items expose their source dataset linkage in STAC properties."""
 

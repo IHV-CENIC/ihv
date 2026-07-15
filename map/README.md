@@ -143,8 +143,8 @@ classified, registered into the local/Dagster catalog store, and represented as 
 JSON. It is not yet fully ingested in the production sense: the intake report records which
 ExifTool/ffmpeg/GDAL/Rasterio extractors are required and can parse bounded GPS sidecar text,
 and it can optionally record bounded extractor outputs from local files, but it does not
-execute those external extractors across full media files by default or execute derivative
-processors. It can now write a derivative-generation plan for ready organized sets, and
+execute those external extractors across full media files by default or automatically execute
+derivative processors. It can now write a derivative-generation plan for ready organized sets, and
 `map_ingestion_production_pipeline_job` materializes the production path as numbered Dagster
 assets in sequence: unsorted intake, spatial classification, asset organization, derivative
 planning, storage locations, STAC registration, publish decision, and final summary. The
@@ -152,6 +152,15 @@ planning, storage locations, STAC registration, publish decision, and final summ
 clear entry point. The production job defaults to a report-local catalog and catalog-only
 publish decisions; set `store_kind=live` and `catalog_only=false` only for an intentional
 production catalog publish.
+
+Explicit COG publication is now proven for a production drone RGB raster: the June 1 Pix4D
+orthomosaic is available at
+`https://s3-west.nrp-nautilus.io/ihv-cenic/IHV/PUBLISHED/COG/GIS/IHV-2026-06-01/Orthomosaic.rgb.cog.tif`.
+`storage/scripts/publish_cog.sh` uses GDAL's `/vsicurl/` reader for public Ceph RGW sources and
+preserves source dimensions, CRS, bands, and georeferencing in the lossless COG. Its published
+`derived-rgb-20260601-pix4d-orthomosaic` item belongs to `ihv-derived-rasters`, so the frontend's
+STAC search discovers the map-loadable COG; registering every planned imagery product remains a
+separate, deliberate catalog operation.
 
 For an M3M drone capture with RGB, multispectral, video, and sidecars across multiple blocks,
 the intended end-to-end flow is:
