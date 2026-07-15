@@ -28,7 +28,7 @@
             <span id="dataset-count" class="count" aria-live="polite">0</span>
           </div>
           <p id="status" class="status" role="status">Connecting to the map services…</p>
-          <div id="dataset-list" class="dataset-list"></div>
+          <div id="dataset-list" class="dataset-groups"></div>
           <p id="empty-state" class="empty-state" hidden>
             No browser-loadable raster assets are registered yet.
           </p>
@@ -38,13 +38,19 @@
           <div class="panel-heading">
             <h2 id="reference-heading">Reference layers</h2>
           </div>
-          <label class="layer-control" for="boundaries-toggle">
-            <input id="boundaries-toggle" type="checkbox" checked disabled />
-            <span>
-              <span class="dataset-name">Vineyard boundaries</span>
-              <span class="dataset-meta">Current June 24 boundary source</span>
-            </span>
-          </label>
+          <details id="boundaries-group" class="layer-group" open>
+            <summary>
+              <span>Vineyard boundaries</span>
+              <span id="boundary-count" class="group-count">0</span>
+            </summary>
+            <div class="selection-actions" aria-label="Boundary selection actions">
+              <button id="boundaries-all" type="button">All</button>
+              <button id="boundaries-none" type="button">None</button>
+              <button id="boundaries-invert" type="button">Invert</button>
+              <button id="boundaries-clear" type="button">Clear</button>
+            </div>
+            <div id="boundary-list" class="boundary-list"></div>
+          </details>
         </section>
 
         <section class="panel legend-panel" aria-labelledby="legend-heading">
@@ -63,6 +69,18 @@
       </aside>
       <section class="map-panel" aria-label="Interactive vineyard map">
         <div id="map" class="map"></div>
+        <section id="timeline" class="timeline" aria-labelledby="timeline-heading" hidden>
+          <div class="timeline-heading">
+            <div>
+              <p class="eyebrow">Capture date</p>
+              <h2 id="timeline-heading">Imagery timeline</h2>
+            </div>
+            <button id="timeline-all" type="button">Show all dates</button>
+          </div>
+          <input id="timeline-slider" type="range" min="0" value="0" step="1" />
+          <div id="timeline-dates" class="timeline-dates"></div>
+          <p id="timeline-selection" class="timeline-selection" aria-live="polite"></p>
+        </section>
         <div class="map-attribution">
           Map data © OpenStreetMap contributors · Imagery © IHV
         </div>

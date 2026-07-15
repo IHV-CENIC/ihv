@@ -111,11 +111,12 @@ curl -fsS https://map-ihv-cenic.nrp-nautilus.io/healthz
 ```
 
 The public UI is `https://map-ihv-cenic.nrp-nautilus.io`. The first route loads the checked-in
-vineyard boundaries as a toggleable reference layer, discovers registered raster assets through
-`POST /stac/search`, filters to explicit HTTP(S) GeoTIFF assets, and builds TiTiler
-`/cog/tiles/WebMercatorQuad/{z}/{x}/{y}.png` sources. The UI currently supports vineyard-boundary,
-RGB, NDVI, and multispectral layer toggles; time filtering, footprint inspection, and metadata
-panels remain follow-up Phase 3 work.
+vineyard boundaries into a collapsible per-block selector with all, none, invert, and clear
+actions. It discovers registered raster assets through `POST /stac/search`, filters to explicit
+HTTP(S) GeoTIFF assets, groups their TiTiler layers into RGB, multispectral, and vegetation-index
+categories, and provides a bottom timeline whose availability markers and slider filter imagery
+to a selected STAC capture date. Footprint inspection and metadata panels remain follow-up Phase
+3 work.
 
 Regenerate the static boundary layer after updating the canonical June 24 KMZ with:
 

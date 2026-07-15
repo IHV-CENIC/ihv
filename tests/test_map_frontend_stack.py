@@ -87,8 +87,27 @@ def test_frontend_serves_and_toggles_current_vineyard_boundaries() -> None:
     assert 'type: "geojson"' in app
     assert "id: BOUNDARY_FILL_LAYER_ID" in app
     assert "id: BOUNDARY_LABEL_LAYER_ID" in app
-    assert 'id="boundaries-toggle"' in index
+    assert 'id="boundary-list"' in index
+    assert 'id="boundaries-all"' in index
+    assert 'id="boundaries-invert"' in index
+    assert 'id="boundaries-clear"' in index
+    assert "getSource(BOUNDARY_SOURCE_ID)" in app
+    assert ".setData(" in app
     assert "--from-file=boundaries.geojson=" in deploy
+
+
+def test_frontend_groups_imagery_and_filters_it_with_a_date_timeline() -> None:
+    app = (ROOT / "map/frontend/app.js").read_text()
+    index = (ROOT / "map/frontend/index.html").read_text()
+
+    assert 'rgb: "RGB"' in app
+    assert 'multispectral: "Multispectral"' in app
+    assert 'ndvi: "Vegetation indices"' in app
+    assert "datasetDate(feature)" in app
+    assert "dataset.date === state.selectedDate" in app
+    assert 'id="timeline-slider"' in index
+    assert 'id="timeline-dates"' in index
+    assert 'id="timeline-all"' in index
 
 
 def test_boundary_geojson_matches_the_current_catalog_source() -> None:

@@ -2,6 +2,11 @@
 
 ## 2026-07-15
 
+- Expanded the public vineyard map controls with a collapsible per-block boundary selector and
+  all, none, invert, and clear actions; grouped STAC raster layers into RGB, multispectral, and
+  vegetation-index categories; and added a bottom capture-date timeline with imagery-availability
+  markers and composed date/layer visibility filtering.
+
 - Added `map_sorted_extractor_job` for explicit source-only extractor runs on a selected sorted
   set. It defaults to no extraction, excludes nested processor outputs, applies a per-file input
   cap, and removes temporary inputs after extraction. Its extractor-only Kubernetes profile now

@@ -30,14 +30,14 @@
 
 ## Priority Task
 
-- [ ] <https://map-ihv-cenic.nrp-nautilus.io/> revisions:
-  - [ ] sidebar
-    - [ ] expand 'vineyard boundaries' into collapsable list of each block; should be able to
+- [x] <https://map-ihv-cenic.nrp-nautilus.io/> revisions:
+  - [x] sidebar
+    - [x] expand 'vineyard boundaries' into collapsable list of each block; should be able to
           toggle each block on/off to filter visibility; add a button to toggle all on/off; add
           a button to invert selection; add a button to clear selection
-    - [ ] imagery layers: create top-level categories for each capture type (i.e.
+    - [x] imagery layers: create top-level categories for each capture type (i.e.
           multispectral, rgb, satellite, etc.); allow toggling visibility of categories/COGS
-    - [ ] implement timeline slider at bottom of map that allows moving backward/forward in
+    - [x] implement timeline slider at bottom of map that allows moving backward/forward in
           time to show imagery from a particular day; there should be a visual indication of
           which days have imagery
 
@@ -243,7 +243,7 @@
 - [x] Add MapLibre raster layers for RGB imagery.
 - [x] Add MapLibre raster layers for NDVI or other vegetation-index imagery.
 - [x] Add a frontend control for toggling RGB, multispectral, and vegetation-index layers.
-- [ ] Add dataset selection by time.
+- [x] Add dataset selection by time.
 - [ ] Show dataset footprints on the map.
 - [ ] Add a metadata inspection panel or popup.
 - [ ] Support map filtering by block, date/time, source device, and modality.

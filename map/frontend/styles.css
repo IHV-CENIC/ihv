@@ -124,6 +124,75 @@ body {
   gap: 0.55rem;
 }
 
+.dataset-groups,
+.boundary-list {
+  display: grid;
+  gap: 0.55rem;
+}
+
+.layer-group {
+  overflow: hidden;
+  background: rgb(0 0 0 / 13%);
+  border: 1px solid rgb(255 255 255 / 8%);
+  border-radius: 0.75rem;
+}
+
+.layer-group summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.7rem 0.75rem;
+  font-size: 0.8rem;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.group-count {
+  color: #9cb4a2;
+  font-size: 0.7rem;
+}
+
+.layer-group .dataset-list,
+.layer-group .boundary-list {
+  padding: 0 0.55rem 0.55rem;
+}
+
+.selection-actions {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.35rem;
+  padding: 0 0.55rem 0.55rem;
+}
+
+button {
+  padding: 0.42rem 0.5rem;
+  color: #dce9df;
+  font: inherit;
+  font-size: 0.7rem;
+  background: rgb(168 217 178 / 12%);
+  border: 1px solid rgb(168 217 178 / 28%);
+  border-radius: 0.45rem;
+  cursor: pointer;
+}
+
+button:hover,
+button:focus-visible {
+  background: rgb(168 217 178 / 22%);
+}
+
+.boundary-control {
+  display: flex;
+  gap: 0.55rem;
+  align-items: center;
+  padding: 0.35rem 0.2rem;
+  font-size: 0.76rem;
+  cursor: pointer;
+}
+
+.boundary-control input {
+  accent-color: #a8d9b2;
+}
+
 .dataset-card {
   display: grid;
   grid-template-columns: auto 1fr;
@@ -235,6 +304,64 @@ body {
   font-size: 0.65rem;
   background: rgb(16 35 31 / 80%);
   border-radius: 0.25rem;
+}
+
+.timeline {
+  position: absolute;
+  right: 1rem;
+  bottom: 1.6rem;
+  left: 1rem;
+  z-index: 2;
+  max-width: 760px;
+  margin: auto;
+  padding: 0.8rem 1rem;
+  background: rgb(16 35 31 / 94%);
+  border: 1px solid rgb(168 217 178 / 24%);
+  border-radius: 0.85rem;
+  box-shadow: 0 0.75rem 2rem rgb(0 0 0 / 30%);
+  backdrop-filter: blur(10px);
+}
+
+.timeline-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.timeline h2,
+.timeline p {
+  margin: 0;
+}
+
+.timeline h2 {
+  font-size: 0.85rem;
+}
+
+.timeline input[type="range"] {
+  width: 100%;
+  margin: 0.75rem 0 0.25rem;
+  accent-color: #a8d9b2;
+}
+
+.timeline-dates {
+  display: flex;
+  justify-content: space-between;
+  padding: 0 0.35rem;
+}
+
+.timeline-dates span {
+  width: 0.45rem;
+  height: 0.45rem;
+  background: #a8d9b2;
+  border-radius: 50%;
+}
+
+.timeline-selection {
+  margin-top: 0.35rem !important;
+  color: #a9bdb1;
+  font-size: 0.7rem;
+  text-align: center;
 }
 
 @media (width <= 760px) {
