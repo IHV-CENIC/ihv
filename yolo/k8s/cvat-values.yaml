@@ -13,16 +13,16 @@ cvat:
         value: "false"
     resources:
       requests:
-        cpu: 100m
-        memory: 256Mi
+        cpu: 500m
+        memory: 1Gi
       limits:
         cpu: 500m
         memory: 1Gi
     initializer:
       resources:
         requests:
-          cpu: 250m
-          memory: 1Gi
+          cpu: "2"
+          memory: 4Gi
         limits:
           cpu: "2"
           memory: 4Gi
@@ -40,8 +40,8 @@ cvat:
           value: https://cvat-ihv-cenic.nrp-nautilus.io
       resources:
         requests:
-          cpu: 250m
-          memory: 1Gi
+          cpu: "2"
+          memory: 4Gi
         limits:
           cpu: "2"
           memory: 4Gi
@@ -49,72 +49,72 @@ cvat:
       annotation:
         resources:
           requests:
-            cpu: 100m
-            memory: 512Mi
+            cpu: "1"
+            memory: 2Gi
           limits:
             cpu: "1"
             memory: 2Gi
       chunks:
         resources:
           requests:
-            cpu: 250m
-            memory: 1Gi
+            cpu: "2"
+            memory: 4Gi
           limits:
             cpu: "2"
             memory: 4Gi
       consensus:
         resources:
           requests:
-            cpu: 100m
-            memory: 512Mi
+            cpu: "1"
+            memory: 2Gi
           limits:
             cpu: "1"
             memory: 2Gi
       export:
         resources:
           requests:
-            cpu: 250m
-            memory: 1Gi
+            cpu: "2"
+            memory: 4Gi
           limits:
             cpu: "2"
             memory: 4Gi
       import:
         resources:
           requests:
-            cpu: 250m
-            memory: 1Gi
+            cpu: "2"
+            memory: 4Gi
           limits:
             cpu: "2"
             memory: 4Gi
       qualityreports:
         resources:
           requests:
-            cpu: 100m
-            memory: 512Mi
+            cpu: "1"
+            memory: 2Gi
           limits:
             cpu: "1"
             memory: 2Gi
       utils:
         resources:
           requests:
-            cpu: 100m
-            memory: 512Mi
+            cpu: "1"
+            memory: 2Gi
           limits:
             cpu: "1"
             memory: 2Gi
       webhooks:
         resources:
           requests:
-            cpu: 100m
-            memory: 512Mi
+            cpu: "1"
+            memory: 2Gi
           limits:
             cpu: "1"
             memory: 2Gi
   frontend:
     resources:
       requests:
-        cpu: 100m
-        memory: 256Mi
+        cpu: 500m
+        memory: 1Gi
       limits:
         cpu: 500m
         memory: 1Gi
@@ -127,16 +127,16 @@ cvat:
       size: 20Gi
     resources:
       requests:
-        cpu: 100m
-        memory: 512Mi
+        cpu: "1"
+        memory: 2Gi
       limits:
         cpu: "1"
         memory: 2Gi
   opa:
     resources:
       requests:
-        cpu: 50m
-        memory: 128Mi
+        cpu: 500m
+        memory: 512Mi
       limits:
         cpu: 500m
         memory: 512Mi
@@ -169,8 +169,8 @@ clickhouse:
     size: 8Gi
   resources:
     requests:
-      cpu: 100m
-      memory: 1Gi
+      cpu: "1"
+      memory: 2Gi
     limits:
       cpu: "1"
       memory: 2Gi
@@ -188,8 +188,8 @@ postgresql:
       size: 20Gi
     resources:
       requests:
-        cpu: 100m
-        memory: 512Mi
+        cpu: "1"
+        memory: 2Gi
       limits:
         cpu: "1"
         memory: 2Gi
@@ -206,8 +206,8 @@ redis:
       size: 8Gi
     resources:
       requests:
-        cpu: 100m
-        memory: 256Mi
+        cpu: 500m
+        memory: 1Gi
       limits:
         cpu: 500m
         memory: 1Gi

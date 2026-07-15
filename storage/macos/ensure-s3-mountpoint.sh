@@ -23,6 +23,19 @@ mount_point="${1:-}"
 owner="${2:-}"
 group="${3:-}"
 
+prepare_mountpoint() {
+    if [[ -e "${mount_point}" && ! -d "${mount_point}" ]]; then
+        echo "Refusing to replace non-directory mountpoint path: ${mount_point}" >&2
+        return 1
+    fi
+
+    mkdir -p "${mount_point}"
+    # The user LaunchAgent owns the FUSE mount process, so hand the empty directory back to that
+    # account before rclone attempts to mount into it.
+    chown "${owner}:${group}" "${mount_point}"
+    chmod 755 "${mount_point}"
+}
+
 if [[ -z "${mount_point}" || -z "${owner}" || -z "${group}" ]]; then
     echo "Usage: $0 <mount-point> <owner> <group>" >&2
     exit 2
@@ -57,22 +70,28 @@ if s3_mount_is_active "${mount_point}"; then
     echo "Stopping stale S3 mount agent: ${service}" >&2
     launchctl stop "${service}" 2>/dev/null || true
     sleep 2
-    if ! umount -f "${mount_point}" 2>/dev/null; then
-        echo "WARNING: forced unmount failed for ${mount_point}" >&2
+    if ! umount -f "${mount_point}"; then
+        echo "ERROR: privileged forced unmount failed for ${mount_point}" >&2
+        exit 1
     fi
-    sleep 1
+
+    # Do not race a new rclone process against an orphaned kernel mount. macFUSE can take a
+    # moment to remove the entry even after umount returns successfully.
+    for _attempt in 1 2 3 4 5; do
+        if ! s3_mount_is_active "${mount_point}"; then
+            break
+        fi
+        sleep 1
+    done
+    if s3_mount_is_active "${mount_point}"; then
+        echo "ERROR: stale mount entry remains after privileged unmount: ${mount_point}" >&2
+        exit 1
+    fi
+
+    prepare_mountpoint
     echo "Starting S3 mount agent: ${service}" >&2
-    launchctl start "${service}"
+    launchctl kickstart -k "${service}"
     exit 0
 fi
 
-if [[ -e "${mount_point}" && ! -d "${mount_point}" ]]; then
-    echo "Refusing to replace non-directory mountpoint path: ${mount_point}" >&2
-    exit 1
-fi
-
-mkdir -p "${mount_point}"
-# The user LaunchAgent owns the FUSE mount process, so hand the empty directory back to that
-# account before rclone attempts to mount into it.
-chown "${owner}:${group}" "${mount_point}"
-chmod 755 "${mount_point}"
+prepare_mountpoint

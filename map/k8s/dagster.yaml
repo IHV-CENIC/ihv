@@ -177,8 +177,8 @@ data:
           container_config:
             resources:
               requests:
-                cpu: "1"
-                memory: 4Gi
+                cpu: "4"
+                memory: 16Gi
               limits:
                 cpu: "4"
                 memory: 16Gi
@@ -449,8 +449,8 @@ spec:
             timeoutSeconds: 5
           resources:
             requests:
-              cpu: "500m"
-              memory: 1Gi
+              cpu: "2"
+              memory: 4Gi
             limits:
               cpu: "2"
               memory: 4Gi
@@ -626,8 +626,8 @@ spec:
           # asset work belongs in the launched run pods.
           resources:
             requests:
-              cpu: "1"
-              memory: 4Gi
+              cpu: "4"
+              memory: 16Gi
             limits:
               cpu: "4"
               memory: 16Gi

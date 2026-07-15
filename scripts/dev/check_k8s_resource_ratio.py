@@ -18,7 +18,18 @@ RESOURCE_RE = re.compile(r"\bresources:\s*$")
 CPU_RE = r'cpu:\s*"?([0-9.]+m?)"?'
 MEM_RE = r'memory:\s*"?([0-9.]+(?:Mi|Gi))"?'
 EXCLUDED_DIRS = {".git", "qdrant_storage", "node_modules", ".venv", "venv", "__pycache__"}
-DEFAULT_MANIFEST_DIRS = ("k8s", "splat/k8s")
+DEFAULT_MANIFEST_DIRS = (
+    "dashboard",
+    "k8s",
+    "map/k8s",
+    "mcp/k8s",
+    "notebooks",
+    "scripts",
+    "splat/k8s",
+    "splat/scripts",
+    "storage/k8s",
+    "yolo/k8s",
+)
 DEFAULT_ROOT = Path(__file__).resolve().parents[2]
 
 
@@ -138,6 +149,7 @@ def find_ratio_violations(
     root: Path,
     ratio_limit: float,
     manifest_dirs: list[str],
+    manifest_paths: list[str] | None = None,
 ) -> list[str]:
     """Collect CPU and memory ratio violations from YAML manifests.
 
@@ -150,6 +162,8 @@ def find_ratio_violations(
         root: Repository root used to resolve manifest directories.
         ratio_limit: Maximum allowed limit-to-request ratio.
         manifest_dirs: Relative directories to scan for YAML manifests.
+        manifest_paths: Optional repository-relative YAML files to scan in addition to the
+            directories. This keeps commit-time checks focused on staged manifests.
 
     Returns:
         A sorted list of violation strings containing file paths, line numbers,
@@ -171,7 +185,15 @@ def find_ratio_violations(
                 continue
             yaml_files.append(file_path)
 
-    yaml_files.sort()
+    for relative_path in manifest_paths or []:
+        file_path = (root / relative_path).resolve()
+        if not file_path.is_file() or file_path.suffix not in {".yaml", ".yml"}:
+            continue
+        if any(part in EXCLUDED_DIRS for part in file_path.parts):
+            continue
+        yaml_files.append(file_path)
+
+    yaml_files = sorted(set(yaml_files))
 
     for file_path in yaml_files:
         lines = file_path.read_text(encoding="utf-8", errors="ignore").splitlines()
@@ -239,12 +261,30 @@ def main() -> int:
         "--manifest-dir",
         action="append",
         default=None,
-        help="Relative directory to scan (repeatable). Defaults to k8s and splat/k8s",
+        help="Repository-relative directory to scan (repeatable).",
+    )
+    parser.add_argument(
+        "--manifest-path",
+        action="append",
+        default=None,
+        help="Repository-relative YAML file to scan (repeatable).",
+    )
+    parser.add_argument(
+        "--advisory",
+        action="store_true",
+        help="Report violations but exit successfully so existing debt can be reviewed.",
     )
     args = parser.parse_args()
 
-    manifest_dirs = args.manifest_dir or list(DEFAULT_MANIFEST_DIRS)
-    violations = find_ratio_violations(args.root, args.ratio_limit, manifest_dirs)
+    manifest_dirs = args.manifest_dir or (
+        [] if args.manifest_path else list(DEFAULT_MANIFEST_DIRS)
+    )
+    violations = find_ratio_violations(
+        args.root,
+        args.ratio_limit,
+        manifest_dirs,
+        args.manifest_path,
+    )
     if not violations:
         print("OK: no resource ratio violations found")
         return 0
@@ -252,6 +292,9 @@ def main() -> int:
     for violation in violations:
         print(violation)
     print(f"-- total violations: {len(violations)}")
+    if args.advisory:
+        print("-- advisory only: existing violations require workload-specific sizing review")
+        return 0
     return 1
 
 

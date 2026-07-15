@@ -72,9 +72,13 @@ def dataset_to_stac_item(
         "i360_embedded_metadata",
         "media_type",
         "processed_date",
+        "processing_metadata",
         "public_asset_uri",
         "route_id",
         "storage_uri",
+        "source_asset_class",
+        "source_metadata",
+        "source_set_id",
         "vegetation_index_products",
     )
     for field in optional_fields:

@@ -25,8 +25,7 @@ def test_selected_ready_m3m_set_plans_odm_and_published_cog_contract() -> None:
     )
     odm_job = next(job for job in report["derivative_jobs"] if job["product_name"] == "odm")
     assert odm_job["source_uri"] == (
-        "s3://ihv-cenic/IHV_UPLOAD/_sorted_data/BLOCKS/H4/2026-01-08/m3m/"
-        "DJI_202601081557_002/"
+        "s3://ihv-cenic/IHV_UPLOAD/_sorted_data/BLOCKS/H4/2026-01-08/m3m/DJI_202601081557_002/"
     )
     assert odm_job["destination_uri"].endswith("/derivatives/odm/")
     assert report["summary"]["sorted_odm_pipeline"] == {
@@ -52,12 +51,24 @@ def test_selected_ready_m3m_set_plans_odm_and_published_cog_contract() -> None:
                 "DJI_202601081557_002/derivatives/odm/odm_orthophoto/odm_orthophoto.tif"
             ),
             "processing_state": "published",
+            "processing_metadata": {
+                "source_orthophoto_uri": (
+                    "s3://ihv-cenic/IHV_UPLOAD/_sorted_data/BLOCKS/H4/2026-01-08/m3m/"
+                    "DJI_202601081557_002/derivatives/odm/odm_orthophoto/odm_orthophoto.tif"
+                ),
+                "tool": "opendronemap",
+            },
             "public_asset_uri": (
                 "https://s3-west.nrp-nautilus.io/ihv-cenic/IHV/PUBLISHED/COG/BLOCKS/H4/"
                 "2026-01-08/m3m/DJI_202601081557_002/odm_orthophoto.cog.tif"
             ),
             "source": "derived",
             "source_asset_class": "drone_multispectral",
+            "source_metadata": {
+                "capture_date": "2026-01-08",
+                "set_name": "DJI_202601081557_002",
+                "source": "m3m",
+            },
             "source_set_id": "drone-multispectral-20260108-h4-dji-202601081557-002",
             "storage_uri": (
                 "s3://ihv-cenic/IHV/PUBLISHED/COG/BLOCKS/H4/2026-01-08/m3m/"
@@ -118,6 +129,59 @@ def test_catalog_registration_skips_missing_cog_then_registers_verified_product(
     assert derived.data["derived_from"] == [
         "drone-multispectral-20260108-h4-dji-202601081557-002"
     ]
+    assert derived.data["source_set_id"] == (
+        "drone-multispectral-20260108-h4-dji-202601081557-002"
+    )
+    assert derived.data["source_metadata"] == {
+        "capture_date": "2026-01-08",
+        "set_name": "DJI_202601081557_002",
+        "source": "m3m",
+    }
+
+
+def test_catalog_registration_uses_verified_cog_footprint_when_source_gps_is_missing(
+    tmp_path,
+) -> None:
+    """A published COG supplies pgSTAC-required geometry when extraction has no GPS points."""
+
+    metadata_report = _metadata_report()
+    metadata_report["set_validation"]["sets"][0]["extracted_metadata"].pop(
+        "capture_geometry"
+    )
+    report = build_sorted_odm_pipeline_report(
+        metadata_report,
+        selected_set_id="H4/2026-01-08/m3m/DJI_202601081557_002",
+    )
+    store = CatalogStore.from_path(tmp_path / "catalog")
+    footprint = {
+        "type": "Polygon",
+        "coordinates": [
+            [
+                [-122.899, 38.454],
+                [-122.897, 38.454],
+                [-122.897, 38.456],
+                [-122.899, 38.456],
+                [-122.899, 38.454],
+            ]
+        ],
+    }
+
+    register_published_sorted_odm_products(
+        report,
+        store,
+        public_asset_probe=lambda _uri: True,
+        public_spatial_metadata_resolver=lambda _uri: {
+            "bbox": [-122.899, 38.454, -122.897, 38.456],
+            "footprint": footprint,
+        },
+    )
+
+    source = store.load_dataset("drone-multispectral-20260108-h4-dji-202601081557-002")
+    derived = store.load_dataset("derived-odm-h4-202601081557-002")
+    assert source.data["geometry"] == footprint
+    assert source.data["bbox"] == [-122.899, 38.454, -122.897, 38.456]
+    assert derived.data["geometry"] == footprint
+    assert derived.data["bbox"] == [-122.899, 38.454, -122.897, 38.456]
 
 
 def test_sorted_odm_dagster_config_requires_selection_and_defaults_to_no_apply() -> None:
@@ -160,8 +224,7 @@ def _metadata_report() -> dict[str, object]:
                     },
                     "relative_set_path": "H4/2026-01-08/m3m/DJI_202601081557_002",
                     "set_prefix": (
-                        "IHV_UPLOAD/_sorted_data/BLOCKS/H4/2026-01-08/m3m/"
-                        "DJI_202601081557_002"
+                        "IHV_UPLOAD/_sorted_data/BLOCKS/H4/2026-01-08/m3m/DJI_202601081557_002"
                     ),
                     "status": "ready",
                     "total_size": 1_000,

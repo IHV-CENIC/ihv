@@ -53,9 +53,13 @@ Use `python3 scripts/dev/audit_cluster.py --namespace ihv-cenic --threshold-days
 pods, jobs, deployments, cronjobs, and statefulsets with computed UTC age plus an `OLD` marker
 for resources older than the configured threshold.
 
-Use `python3 scripts/dev/check_k8s_resource_ratio.py --ratio-limit 1.2` to scan the default
-Kubernetes manifest directories for CPU and memory limit/request ratios above the cluster
-policy threshold. Repeat `--manifest-dir` to scan a narrower repository-relative manifest tree.
+Use `make k8s-resource-ratio-advisory` to report CPU and memory limit/request ratios above the
+cluster policy threshold across maintained deployment manifests. Use `make k8s-resource-ratio`
+for a strict full-repository gate, or repeat `--manifest-dir` and `--manifest-path` with
+`scripts/dev/check_k8s_resource_ratio.py` for a narrower scan.
+
+Run `make install-git-hooks` once per clone. Its pre-commit hook strictly checks every staged
+YAML manifest, so a new or edited resource block cannot add an out-of-policy ratio.
 
 Use
 `bash scripts/persist_k8s_failure_logs.sh statefulset map-postgis ihv-cenic --reason "rollout failed"`

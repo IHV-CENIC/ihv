@@ -22,36 +22,40 @@
           <p class="lede">Explore published imagery from the catalog.</p>
         </div>
 
-        <section class="panel" aria-labelledby="layers-heading">
-          <div class="panel-heading">
-            <h2 id="layers-heading">Imagery layers</h2>
+        <details class="panel filter-panel" open>
+          <summary class="panel-heading">
+            <h2>Imagery layers</h2>
             <span id="dataset-count" class="count" aria-live="polite">0</span>
+          </summary>
+          <div class="filter-panel-content">
+            <p id="status" class="status" role="status">Connecting to the map services…</p>
+            <div id="dataset-list" class="dataset-groups"></div>
+            <p id="empty-state" class="empty-state" hidden>
+              No browser-loadable raster assets are registered yet.
+            </p>
           </div>
-          <p id="status" class="status" role="status">Connecting to the map services…</p>
-          <div id="dataset-list" class="dataset-groups"></div>
-          <p id="empty-state" class="empty-state" hidden>
-            No browser-loadable raster assets are registered yet.
-          </p>
-        </section>
+        </details>
 
-        <section class="panel" aria-labelledby="reference-heading">
-          <div class="panel-heading">
-            <h2 id="reference-heading">Reference layers</h2>
+        <details class="panel filter-panel" open>
+          <summary class="panel-heading">
+            <h2>Reference layers</h2>
+          </summary>
+          <div class="filter-panel-content">
+            <details id="boundaries-group" class="layer-group" open>
+              <summary>
+                <span>Vineyard boundaries</span>
+                <span id="boundary-count" class="group-count">0</span>
+              </summary>
+              <div class="selection-actions" aria-label="Boundary selection actions">
+                <button id="boundaries-all" type="button">All</button>
+                <button id="boundaries-none" type="button">None</button>
+                <button id="boundaries-invert" type="button">Invert</button>
+                <button id="boundaries-clear" type="button">Clear</button>
+              </div>
+              <div id="boundary-list" class="boundary-list"></div>
+            </details>
           </div>
-          <details id="boundaries-group" class="layer-group" open>
-            <summary>
-              <span>Vineyard boundaries</span>
-              <span id="boundary-count" class="group-count">0</span>
-            </summary>
-            <div class="selection-actions" aria-label="Boundary selection actions">
-              <button id="boundaries-all" type="button">All</button>
-              <button id="boundaries-none" type="button">None</button>
-              <button id="boundaries-invert" type="button">Invert</button>
-              <button id="boundaries-clear" type="button">Clear</button>
-            </div>
-            <div id="boundary-list" class="boundary-list"></div>
-          </details>
-        </section>
+        </details>
 
         <section class="panel legend-panel" aria-labelledby="legend-heading">
           <h2 id="legend-heading">How this works</h2>

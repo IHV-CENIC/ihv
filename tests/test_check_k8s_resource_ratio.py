@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+import sys
 from pathlib import Path
 
 from scripts.dev.check_k8s_resource_ratio import (
+    DEFAULT_MANIFEST_DIRS,
     DEFAULT_ROOT,
     find_ratio_violations,
+    main,
     parse_cpu_to_millicores,
     parse_mem_to_mib,
 )
@@ -25,6 +28,23 @@ def test_default_root_points_to_repository_root() -> None:
     """Default manifest discovery starts at the repository root."""
 
     assert DEFAULT_ROOT == Path(__file__).resolve().parents[1]
+
+
+def test_default_manifest_dirs_cover_all_maintained_deployment_owners() -> None:
+    """Keep the repo-wide advisory scoped to every maintained deployment owner."""
+
+    assert set(DEFAULT_MANIFEST_DIRS) == {
+        "dashboard",
+        "k8s",
+        "map/k8s",
+        "mcp/k8s",
+        "notebooks",
+        "scripts",
+        "splat/k8s",
+        "splat/scripts",
+        "storage/k8s",
+        "yolo/k8s",
+    }
 
 
 def test_find_ratio_violations_reports_cpu_and_memory(tmp_path: Path) -> None:
@@ -57,3 +77,48 @@ spec:
     assert violations == [
         "k8s/pod.yaml:8: cpu 500m->1 ratio=2.00; memory 512Mi->2Gi ratio=4.00"
     ]
+
+
+def test_manifest_path_scan_and_advisory_mode_support_staged_commit_checks(
+    tmp_path: Path, monkeypatch, capsys
+) -> None:
+    """Check an individual staged manifest and allow nonblocking backlog reports."""
+
+    manifest = tmp_path / "pod.yaml"
+    manifest.write_text(
+        """
+apiVersion: v1
+kind: Pod
+metadata:
+  name: over-provisioned
+spec:
+  containers:
+    - name: app
+      resources:
+        requests:
+          cpu: "500m"
+        limits:
+          cpu: "1"
+""".lstrip(),
+        encoding="utf-8",
+    )
+
+    assert find_ratio_violations(tmp_path, 1.2, [], ["pod.yaml"]) == [
+        "pod.yaml:8: cpu 500m->1 ratio=2.00"
+    ]
+
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "check_k8s_resource_ratio.py",
+            "--root",
+            str(tmp_path),
+            "--manifest-path",
+            "pod.yaml",
+            "--advisory",
+        ],
+    )
+
+    assert main() == 0
+    assert "advisory only" in capsys.readouterr().out

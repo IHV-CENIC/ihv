@@ -344,7 +344,7 @@ spec:
               resources:
                 requests:
                   cpu: "500m"
-                  memory: 1Gi
+                  memory: 2Gi
                 limits:
                   cpu: "600m"
                   memory: 2Gi

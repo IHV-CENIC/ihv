@@ -90,6 +90,40 @@ body {
   gap: 0.75rem;
 }
 
+summary.panel-heading,
+.layer-group summary {
+  list-style: none;
+}
+
+summary.panel-heading::-webkit-details-marker,
+.layer-group summary::-webkit-details-marker {
+  display: none;
+}
+
+summary.panel-heading::before,
+.layer-group summary::before {
+  content: "›";
+  flex: 0 0 auto;
+  color: #a8d9b2;
+  font-size: 1rem;
+  line-height: 1;
+  transform: rotate(0deg);
+  transition: transform 120ms ease;
+}
+
+.filter-panel[open] > summary.panel-heading::before,
+.layer-group[open] > summary::before {
+  transform: rotate(90deg);
+}
+
+summary.panel-heading {
+  cursor: pointer;
+}
+
+.filter-panel-content {
+  margin-top: 0.7rem;
+}
+
 .panel h2 {
   font-size: 0.86rem;
   letter-spacing: 0.02em;
@@ -140,11 +174,15 @@ body {
 .layer-group summary {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-start;
   padding: 0.7rem 0.75rem;
   font-size: 0.8rem;
   font-weight: 750;
   cursor: pointer;
+}
+
+.layer-group summary .group-count {
+  margin-left: auto;
 }
 
 .group-count {

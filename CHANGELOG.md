@@ -2,10 +2,39 @@
 
 ## 2026-07-15
 
+- Completed the selected February 8 Ca M3M pipeline: resumed direct ODM from its verified
+  sparse checkpoint with bounded concurrency, reconstructed all 677 primary images into a
+  49,600,572-point dense cloud, uploaded the complete ODM workspace, and published the native
+  23,092 x 31,307 Red/Green/NIR/RedEdge-plus-alpha orthophoto as a 6,332,291,327-byte HTTPS
+  COG with six overview levels. Registered its source and derived items in live pgSTAC with
+  compact extractor/ODM provenance and a footprint read from the verified COG.
+
+- Taught sorted ODM registration to recover missing source-set GPS footprints from the
+  verified public COG before live pgSTAC insertion, while preserving explicit source geometry
+  when present; added focused coverage for the no-source-GPS path.
+
+- Hardened the macOS root S3 mountpoint watchdog so an unhealthy orphaned macFUSE mount is
+  privileged-unmounted and confirmed absent before the mountpoint is recreated and the user
+  `rclone` LaunchAgent is restarted; added a regression for the complete recovery sequence.
+
+- Reinstalled and verified the hardened macOS S3 mount daemon: its root helpers match the
+  repository, the daemon's latest run succeeded, and the Finder-visible mount is active.
+
+- Added a repo-wide Kubernetes request/limit ratio advisory plus a strict staged-manifest Git
+  hook, then raised every reported CPU/memory request to its existing limit. All maintained
+  manifests now meet the 1.2 policy without lowering any workload capacity.
+
 - Expanded the public vineyard map controls with a collapsible per-block boundary selector and
   all, none, invert, and clear actions; grouped STAC raster layers into RGB, multispectral, and
   vegetation-index categories; and added a bottom capture-date timeline with imagery-availability
   markers and composed date/layer visibility filtering.
+
+- Made the top-level imagery and reference filter panels independently collapsible and added
+  visible disclosure chevrons to both panel and nested layer-group controls.
+
+- Preserved compact source-extractor and OpenDroneMap provenance on derived orthomosaic catalog
+  records, including source-set identity, multispectral bands, extractor counts, and the source
+  orthophoto URI, without embedding per-file extractor payloads in STAC.
 
 - Added `map_sorted_extractor_job` for explicit source-only extractor runs on a selected sorted
   set. It defaults to no extraction, excludes nested processor outputs, applies a per-file input

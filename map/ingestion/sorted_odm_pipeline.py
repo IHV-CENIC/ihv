@@ -10,6 +10,7 @@ from __future__ import annotations
 import copy
 import json
 import re
+import subprocess
 from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import Any
@@ -25,8 +26,21 @@ from map.ingestion.value_helpers import stripped_text
 COG_MEDIA_TYPE = "image/tiff; application=geotiff; profile=cloud-optimized"
 PUBLIC_S3_BASE_URL = "https://s3-west.nrp-nautilus.io"
 SUPPORTED_ASSET_CLASSES = frozenset({"drone_multispectral", "drone_rgb_image"})
+SOURCE_PROVENANCE_FIELDS = (
+    "capture_date",
+    "capture_date_source",
+    "extractor_outputs_summary",
+    "extensions",
+    "media_kind_counts",
+    "multispectral_bands",
+    "required_tools",
+    "set_name",
+    "sidecar_count",
+    "source",
+)
 
 PublicAssetProbe = Callable[[str], bool]
+PublicSpatialMetadataResolver = Callable[[str], Mapping[str, Any] | None]
 
 
 def build_sorted_odm_pipeline_report(
@@ -119,6 +133,7 @@ def register_published_sorted_odm_products(
     *,
     report_uri: str | None = None,
     public_asset_probe: PublicAssetProbe | None = None,
+    public_spatial_metadata_resolver: PublicSpatialMetadataResolver | None = None,
 ) -> dict[str, Any]:
     """Register the source set and any publicly reachable ODM COG products.
 
@@ -127,11 +142,14 @@ def register_published_sorted_odm_products(
     map catalog.
     """
 
-    source_result = register_report_stac_items(report, store, report_uri=report_uri)
     probe = public_asset_probe or public_asset_is_available
+    spatial_resolver = public_spatial_metadata_resolver or public_cog_spatial_metadata
+    prepared_report = copy.deepcopy(dict(report))
+    _hydrate_missing_spatial_metadata(prepared_report, probe, spatial_resolver)
+    source_result = register_report_stac_items(prepared_report, store, report_uri=report_uri)
     registered: list[str] = []
     skipped: list[dict[str, str]] = []
-    for product in report.get("orthomosaic_products", []):
+    for product in prepared_report.get("orthomosaic_products", []):
         if not isinstance(product, Mapping):
             continue
         public_uri = stripped_text(product.get("public_asset_uri"))
@@ -163,6 +181,7 @@ def register_published_sorted_odm_products_from_path(
     store: Any,
     *,
     public_asset_probe: PublicAssetProbe | None = None,
+    public_spatial_metadata_resolver: PublicSpatialMetadataResolver | None = None,
 ) -> dict[str, Any]:
     """Load a pipeline report and register its verified source and COG records."""
 
@@ -173,6 +192,7 @@ def register_published_sorted_odm_products_from_path(
         store,
         report_uri=str(report_file),
         public_asset_probe=public_asset_probe,
+        public_spatial_metadata_resolver=public_spatial_metadata_resolver,
     )
 
 
@@ -185,6 +205,74 @@ def public_asset_is_available(uri: str) -> bool:
             return 200 <= response.status < 300
     except OSError:
         return False
+
+
+def public_cog_spatial_metadata(uri: str) -> dict[str, Any] | None:
+    """Return WGS84 geometry and bbox read from a public COG with GDAL."""
+
+    try:
+        result = subprocess.run(
+            ["gdalinfo", "-json", f"/vsicurl/{uri}"],
+            check=True,
+            capture_output=True,
+            text=True,
+            timeout=60,
+        )
+        info = json.loads(result.stdout)
+    except (OSError, subprocess.SubprocessError, json.JSONDecodeError):
+        return None
+    extent = info.get("wgs84Extent")
+    if not isinstance(extent, Mapping) or extent.get("type") != "Polygon":
+        return None
+    geometry = copy.deepcopy(dict(extent))
+    coordinates = geometry.get("coordinates")
+    if not isinstance(coordinates, list) or not coordinates or not coordinates[0]:
+        return None
+    points = coordinates[0]
+    try:
+        xs = [float(point[0]) for point in points]
+        ys = [float(point[1]) for point in points]
+    except (IndexError, TypeError, ValueError):
+        return None
+    return {"bbox": [min(xs), min(ys), max(xs), max(ys)], "footprint": geometry}
+
+
+def _hydrate_missing_spatial_metadata(
+    report: dict[str, Any],
+    probe: PublicAssetProbe,
+    resolver: PublicSpatialMetadataResolver,
+) -> None:
+    """Fill missing source/product footprints from their verified published COG."""
+
+    sets_by_id = {
+        stripped_text(item.get("set_id")): item
+        for item in report.get("sets", [])
+        if isinstance(item, dict)
+    }
+    for product in report.get("orthomosaic_products", []):
+        if not isinstance(product, dict):
+            continue
+        uri = stripped_text(product.get("public_asset_uri"))
+        if not uri or not probe(uri):
+            continue
+        spatial = resolver(uri)
+        if not spatial:
+            continue
+        if not product.get("bbox"):
+            product["bbox"] = copy.deepcopy(spatial.get("bbox"))
+        if not product.get("geometry"):
+            product["geometry"] = copy.deepcopy(spatial.get("footprint"))
+        source_set = sets_by_id.get(stripped_text(product.get("source_set_id")))
+        if source_set is None:
+            continue
+        extracted = source_set.setdefault("extracted_metadata", {})
+        if not isinstance(extracted, dict):
+            continue
+        geometry = extracted.setdefault("capture_geometry", {})
+        if not isinstance(geometry, dict):
+            continue
+        geometry.setdefault("bbox", copy.deepcopy(spatial.get("bbox")))
+        geometry.setdefault("footprint", copy.deepcopy(spatial.get("footprint")))
 
 
 def _selected_set(metadata_report: Mapping[str, Any], selected: str) -> dict[str, Any] | None:
@@ -302,9 +390,20 @@ def _orthomosaic_product(
         "modality": modality,
         "odm_orthophoto_uri": f"{source_uri}derivatives/odm/odm_orthophoto/odm_orthophoto.tif",
         "processing_state": "published",
+        "processing_metadata": {
+            "source_orthophoto_uri": (
+                f"{source_uri}derivatives/odm/odm_orthophoto/odm_orthophoto.tif"
+            ),
+            "tool": "opendronemap",
+        },
         "public_asset_uri": f"{public_s3_base_url.rstrip('/')}/{bucket}/{published_key}",
         "source": "derived",
         "source_asset_class": asset_class,
+        "source_metadata": {
+            key: copy.deepcopy(extracted[key])
+            for key in SOURCE_PROVENANCE_FIELDS
+            if extracted.get(key) not in (None, "", [], {})
+        },
         "source_set_id": prepared_set["set_id"],
         "storage_uri": s3_uri(bucket, published_key),
     }
@@ -325,11 +424,16 @@ def _derived_dataset_metadata(
             "capture_start",
             "dataset_id",
             "derived_from",
+            "geometry",
             "media_type",
             "modality",
             "processing_state",
+            "processing_metadata",
             "public_asset_uri",
             "source",
+            "source_asset_class",
+            "source_metadata",
+            "source_set_id",
             "storage_uri",
         )
     }
@@ -346,11 +450,10 @@ def _source_dataset_id(set_record: Mapping[str, Any]) -> str:
     date = stripped_text(path.get("capture_date")).replace("-", "")
     block = stripped_text(path.get("block_id")).lower()
     set_name = _slug(path.get("set_name"))
-    return "-".join(
-        part
-        for part in (asset_class, date, block, set_name)
-        if part
-    ) or "sorted-odm-source"
+    return (
+        "-".join(part for part in (asset_class, date, block, set_name) if part)
+        or "sorted-odm-source"
+    )
 
 
 def _derived_dataset_id(prepared_set: Mapping[str, Any]) -> str:
@@ -363,9 +466,7 @@ def _derived_dataset_id(prepared_set: Mapping[str, Any]) -> str:
     if set_name.startswith("dji-"):
         set_name = set_name.removeprefix("dji-")
     date_part = "" if date and set_name.startswith(date) else date
-    return "-".join(
-        part for part in ("derived", "odm", block, date_part, set_name) if part
-    )
+    return "-".join(part for part in ("derived", "odm", block, date_part, set_name) if part)
 
 
 def _capture_start(extracted: Mapping[str, Any], capture_date: str) -> str:
@@ -434,10 +535,12 @@ def _empty_plan(
 __all__ = [
     "COG_MEDIA_TYPE",
     "PUBLIC_S3_BASE_URL",
+    "SOURCE_PROVENANCE_FIELDS",
     "SUPPORTED_ASSET_CLASSES",
     "build_sorted_odm_pipeline_report",
     "build_sorted_odm_pipeline_report_from_path",
     "public_asset_is_available",
+    "public_cog_spatial_metadata",
     "register_published_sorted_odm_products",
     "register_published_sorted_odm_products_from_path",
 ]

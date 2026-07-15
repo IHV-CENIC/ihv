@@ -52,8 +52,8 @@ spec:
               readOnly: true
           resources:
             requests:
-              cpu: "50m"
-              memory: "128Mi"
+              cpu: "100m"
+              memory: "256Mi"
             limits:
               cpu: "100m"
               memory: "256Mi"
@@ -115,8 +115,8 @@ spec:
               readOnly: true
           resources:
             requests:
-              cpu: "50m"
-              memory: "128Mi"
+              cpu: "100m"
+              memory: "256Mi"
             limits:
               cpu: "100m"
               memory: "256Mi"

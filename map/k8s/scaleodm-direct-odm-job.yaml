@@ -55,8 +55,8 @@ spec:
                 name: scaleodm-secrets
           resources:
             requests:
-              cpu: 16
-              memory: 64Gi
+              cpu: 32
+              memory: 96Gi
               ephemeral-storage: 100Gi
             limits:
               cpu: 32
@@ -92,8 +92,8 @@ spec:
                 name: scaleodm-secrets
           resources:
             requests:
-              cpu: 250m
-              memory: 512Mi
+              cpu: 1
+              memory: 2Gi
               ephemeral-storage: 2Gi
             limits:
               cpu: 1
@@ -145,8 +145,8 @@ spec:
                 name: scaleodm-secrets
           resources:
             requests:
-              cpu: 1
-              memory: 2Gi
+              cpu: 2
+              memory: 8Gi
               ephemeral-storage: 20Gi
             limits:
               cpu: 2

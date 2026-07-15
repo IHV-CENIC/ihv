@@ -38,5 +38,5 @@ spec:
           cpu: "500m"
           memory: 2Gi
         requests:
-          cpu: "100m"
-          memory: 512Mi
+          cpu: "500m"
+          memory: 2Gi

@@ -32,47 +32,29 @@
 
 ## Pending Tasks
 
-- [/] <https://gitlab.nrp-nautilus.io/nrp/scaleodm/> - implement using cluster scaleodm for
-      generating orthomosaics/vegetation indices. - Added the explicit report-driven
-      `scaleodm-submit` path and wired the selected sorted M3M dataset to the existing
-      `scaleodm` namespace. The selected H4 M3M prefix completed full-quality ODM processing,
-      full-resolution COG conversion, HTTPS publication, derived-raster STAC registration, and
-      live TiTiler verification. Future direct fallback runs provision one NVIDIA GPU and
-      expose `MAP_SCALEODM_ORTHOPHOTO_RESOLUTION`; strict ScaleODM API GPU submission remains
-      pending upstream workflow resource/node-selector support.
+- [x] Reinstall the hardened macOS S3 mount LaunchDaemon with
+      `sudo ./storage/macos/install.sh --only-s3-mount --install-rclone`; the repository now
+      privileged-unmounts and confirms removal of an orphaned macFUSE entry before recreating
+      the mountpoint and restarting rclone, but the root-owned installed copy still predates
+      that recovery logic.
+  - Verified after reinstall: both root-owned helper scripts hash-identically to the
+    repository, the system daemon exits successfully, the user mount agent is running, and
+    `/Volumes/ihv-s3` is mounted through macFUSE.
 
-- [x] Narrow `map.ingestion.dagster_outputs` to its three file-backed output APIs. - Kept JSON,
-      pathlib, and typing implementation imports private, added an explicit export contract,
-      and covered the boundary without changing summary payloads. - Completed with focused
-      Dagster suites, Ruff check/format, and Python compilation clean.
-
-- [x] Narrow Dagster configuration owners to their declared schemas, request factory, and
-      runtime settings instead of publishing implementation-only imports. - Privatize Dagster
-      type constructors, typing helpers, `os`, and environment readers in
-      `map.ingestion.dagster_operator_schemas`, `dagster_review_action_config`, and
-      `dagster_step_config`; add boundary regressions without changing generated configs. -
-      Completed with 829 passing tests, 10 skipped optional Dagster tests, and clean focused
-      Ruff, compilation, Markdown lint, and diff checks.
-
-- [x] Split catalog backend selection out of `map.ingestion.store` into a dedicated owner and
-      keep the filesystem `CatalogStore` focused on local persistence. - Added
-      `map.ingestion.catalog_backends` for local/live backend selection and kept the optional
-      live catalog import out of the filesystem store. - Updated CLI and Dagster callers, added
-      the module-boundary regression, and documented the new owner in the classification guide.
-
-- [x] Narrow `map.ingestion.spatial_assignment` to its two assignment-owner APIs and remove
-      imported geometry/payload helpers from the module surface. - Keep
-      `assign_points_to_block` and `candidate_block_id_for_assignment` as the only supported
-      module exports; add a boundary regression without changing assignment output. - Completed
-      with private delegated-helper aliases, an explicit `__all__`, and 829 passing tests; the
-      separate S3 parity task remains active.
+- [x] "request/limit ratio advisories" we need to make sure that all of our pod resource
+      provisioning respects these ratios from now on, repo-wide; i don't want to have to remind
+      us every time we make a new one, find a way for this to be durable
+  - Added the repo-wide advisory and strict staged-manifest guard; this clone now uses
+    `.githooks/pre-commit` through `core.hooksPath=.githooks`.
+  - Raised each of the 51 offending CPU/memory requests to its preserved existing limit. The
+    strict repository-wide ratio gate now passes with no findings.
 
 - [/] Perform one-time current-state S3/local parity cleanup, then keep ordinary nightly
   reconciliation report-driven.
   - The prescribed dry-run was attempted from this Codex workspace, which does not expose the
-    backup machine's `/Volumes/ihv-cenic-nvme/IHV-UPLOAD` mount; it exited before fetching reports
-    or changing local state here. The prior July 13 audit is retained as historical evidence only
-    and must not be treated as current parity.
+    backup machine's `/Volumes/ihv-cenic-nvme/IHV-UPLOAD` mount; it exited before fetching
+    reports or changing local state here. The prior July 13 audit is retained as historical
+    evidence only and must not be treated as current parity.
 
   ```set -a
   source ~/.config/ihv/upload.env

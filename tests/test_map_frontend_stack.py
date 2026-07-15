@@ -108,6 +108,11 @@ def test_frontend_groups_imagery_and_filters_it_with_a_date_timeline() -> None:
     assert 'id="timeline-slider"' in index
     assert 'id="timeline-dates"' in index
     assert 'id="timeline-all"' in index
+    assert index.count('class="panel filter-panel" open') == 2
+    assert (
+        ".filter-panel[open] > summary.panel-heading::before"
+        in (ROOT / "map/frontend/styles.css").read_text()
+    )
 
 
 def test_boundary_geojson_matches_the_current_catalog_source() -> None:

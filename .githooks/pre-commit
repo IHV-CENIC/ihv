@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# Prevent staged Kubernetes manifests from introducing request/limit ratio violations.
+set -euo pipefail
+
+repo_root="$(git rev-parse --show-toplevel)"
+cd "${repo_root}"
+
+python="python3"
+if [[ -x .venv/bin/python ]]; then
+    python="./.venv/bin/python"
+fi
+
+staged_root="$(mktemp -d)"
+trap 'rm -rf "${staged_root}"' EXIT
+
+manifest_args=()
+while IFS= read -r -d '' path; do
+    mkdir -p "${staged_root}/$(dirname "${path}")"
+    git show ":${path}" > "${staged_root}/${path}"
+    manifest_args+=(--manifest-path "${path}")
+done < <(git diff --cached --name-only --diff-filter=ACMR -z -- '*.yaml' '*.yml')
+
+if [[ "${#manifest_args[@]}" -eq 0 ]]; then
+    exit 0
+fi
+
+"${python}" scripts/dev/check_k8s_resource_ratio.py --root "${staged_root}" "${manifest_args[@]}"
