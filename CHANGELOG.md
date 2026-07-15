@@ -2,10 +2,24 @@
 
 ## 2026-07-14
 
+- Switched the multispectral map default to on-the-fly NDVI and marked zero-valued pixels as
+  nodata in TiTiler requests, preventing empty tile areas from rendering as solid red while
+  preserving the published five-band COG.
+
+- Completed and published the selected H4 M3M full-quality ODM orthomosaic: converted the
+  native 24,543 x 22,397 five-band raster to a full-resolution DEFLATE COG without downsampling,
+  published it under `IHV/PUBLISHED/COG/...`, registered the M3M source and derived-raster STAC
+  items in the live `ihv-cenic` catalog, and verified HTTPS access, STAC search, TiTiler raster
+  info, RGB tiles, and on-the-fly NDVI/NDRE tiles. Future direct ODM runs now provision one
+  NVIDIA GPU and expose `MAP_SCALEODM_ORTHOPHOTO_RESOLUTION`; the current ScaleODM API workflow
+  builder remains CPU-only until its upstream resource and node-selection contract changes.
+
 - Added an explicit report-driven ScaleODM submission path for planned OpenDroneMap jobs, with
   safe dry-run behavior, idempotent task UUID recording, multispectral radiometric calibration,
-  and an `ihv-cenic` namespace-scoped Helm profile. NDVI remains a downstream GDAL product from
-  the calibrated orthophoto; the live release still requires its runtime Secret.
+  and `scaleodm` namespace wiring. Added a namespace-local direct ODM Job fallback using the
+  same multispectral processor and explicit Ceph S3 endpoint when the existing Argo executor
+  Role cannot grant `workflowtaskresults` create/patch. NDVI remains a downstream GDAL product
+  from the calibrated orthophoto; strict ScaleODM API submission remains pending that Role.
 
 - Documented Insta360 timed `inst` metadata and accelerometer extraction, including focused
   ExifTool commands, the 20,000-record warning, direct CephFS/no-local-media-copy behavior, and

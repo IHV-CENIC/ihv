@@ -197,6 +197,10 @@
 - [ ] Ingest drone RGB imagery as Cloud Optimized GeoTIFFs.
 - [x] Publish the June 1 NDVI RGB proof raster as an HTTPS COG and register its loadable STAC
       item under `ihv-derived-rasters`.
+- [x] Verify one full-quality M3M ODM orthomosaic end to end: preserve the native 24,543 x
+      22,397 five-band output, publish a full-resolution COG under `IHV/PUBLISHED/COG/...`,
+      register its derived-raster STAC item, and verify live STAC search plus TiTiler RGB and
+      vegetation-index tiles.
 - [x] Add an explicit `public_asset_uri`/media-type contract so STAC clients receive supported
       HTTP(S) assets without rewriting internal storage references.
 - [ ] Ingest drone multispectral imagery as Cloud Optimized GeoTIFFs or source rasters.

@@ -398,6 +398,21 @@ def test_stac_item_prefers_explicit_published_http_asset_urls() -> None:
     assert item["assets"]["cog"]["href"] == "http://assets.example.test/cog.tif"
 
 
+def test_stac_item_preserves_derived_from_source_dataset_ids() -> None:
+    """Derived raster items expose their source dataset linkage in STAC properties."""
+
+    payload = load_metadata(FIXTURES / "i360_h4_20260107.json")
+    payload["asset_class"] = "derived_raster"
+    payload["derived_from"] = ["drone-multispectral-20260108-h4"]
+    record = validate_dataset_record(payload)
+
+    item = dataset_to_stac_item(record)
+
+    assert item["properties"]["ihv:derived_from"] == [
+        "drone-multispectral-20260108-h4"
+    ]
+
+
 def test_stac_item_rejects_non_http_published_asset_urls() -> None:
     """The publication field cannot silently reintroduce unsupported URI schemes."""
 

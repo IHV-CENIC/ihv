@@ -32,11 +32,14 @@
 
 ## Pending Tasks
 
-- [x] <https://gitlab.nrp-nautilus.io/nrp/scaleodm/> - implement using cluster scaleodm for
+- [/] <https://gitlab.nrp-nautilus.io/nrp/scaleodm/> - implement using cluster scaleodm for
       generating orthomosaics/vegetation indices. - Added the explicit report-driven
-      `scaleodm-submit` path, multispectral radiometric-calibration request, and an `ihv-cenic`
-      namespace-scoped Helm profile. - Helm rendering is clean; the live release remains a
-      deployment prerequisite because `ihv-cenic` currently has no ScaleODM runtime Secret.
+      `scaleodm-submit` path and wired the selected sorted M3M dataset to the existing
+      `scaleodm` namespace. The selected H4 M3M prefix completed full-quality ODM processing,
+      full-resolution COG conversion, HTTPS publication, derived-raster STAC registration, and
+      live TiTiler verification. Future direct fallback runs provision one NVIDIA GPU and
+      expose `MAP_SCALEODM_ORTHOPHOTO_RESOLUTION`; strict ScaleODM API GPU submission remains
+      pending upstream workflow resource/node-selector support.
 
 - [x] Narrow `map.ingestion.dagster_outputs` to its three file-backed output APIs. - Kept JSON,
       pathlib, and typing implementation imports private, added an explicit export contract,

@@ -1,0 +1,27 @@
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: scaleodm-workflowtaskresults
+  namespace: scaleodm
+rules:
+  - apiGroups:
+      - argoproj.io
+    resources:
+      - workflowtaskresults
+    verbs:
+      - create
+      - patch
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: scaleodm-workflowtaskresults
+  namespace: scaleodm
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: scaleodm-workflowtaskresults
+subjects:
+  - kind: ServiceAccount
+    name: argo-odm
+    namespace: scaleodm

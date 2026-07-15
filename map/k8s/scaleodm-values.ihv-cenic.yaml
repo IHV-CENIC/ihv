@@ -21,9 +21,21 @@ s3:
 
 argo:
   enabled: true
+  crds:
+    install: false
+  createAggregateRoles: false
   namespaceOverride: ihv-cenic
   singleNamespace: true
   controller:
+    clusterWorkflowTemplates:
+      enabled: false
+    resources:
+      requests:
+        cpu: 100m
+        memory: 256Mi
+      limits:
+        cpu: 500m
+        memory: 512Mi
     workflowNamespaces:
       - ihv-cenic
   server:

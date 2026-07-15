@@ -50,7 +50,22 @@ def test_scaleodm_task_request_uses_s3_prefixes_and_multispectral_calibration() 
     assert request.name == "ihv-set-a-odm"
     assert request.read_s3_path == "s3://ihv-cenic/IHV/SORTED/H4/set-a/"
     assert request.write_s3_path.endswith("/derivatives/odm/")
-    assert request.options == (("radiometric-calibration", "camera"),)
+    assert request.options == (
+        ("radiometric-calibration", "camera"),
+        ("orthophoto-resolution", 0.1),
+    )
+
+
+def test_scaleodm_task_request_accepts_configured_orthophoto_resolution(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Future runs can choose a different ODM resolution through one environment variable."""
+
+    monkeypatch.setenv("MAP_SCALEODM_ORTHOPHOTO_RESOLUTION", "5")
+
+    request = build_scaleodm_task_request(_job(asset_class="drone_multispectral"))
+
+    assert request.options[-1] == ("orthophoto-resolution", 5.0)
 
 
 def test_scaleodm_submission_defaults_to_a_no_side_effect_plan() -> None:

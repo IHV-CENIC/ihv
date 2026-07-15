@@ -7,36 +7,46 @@ must remain private: the upstream service does not provide authentication.
 
 ## Cluster deployment
 
-The checked-in NRP values use the published `0.7.2` chart in this project's
-`ihv-cenic` namespace, with a namespace-local Argo controller and Ceph RBD
-workspace volumes. This avoids reusing the existing ScaleODM installation or
-its namespaced controller:
+This project uses the existing ScaleODM 0.2.0 deployment in the `scaleodm`
+namespace. Do not target `ihv-cenic` for this workload. The service remains a
+ClusterIP; for a local operator check, use a loopback port-forward:
 
 ```bash
-helm upgrade --install scaleodm oci://ghcr.io/hotosm/charts/scaleodm \
-  --namespace ihv-cenic --version 0.7.2 \
-  --values map/k8s/scaleodm-values.ihv-cenic.yaml
-```
-
-Create or migrate the single runtime Secret in the `ihv-cenic` namespace before
-upgrading. Do not commit its values:
-
-```bash
-kubectl create secret generic scaleodm-secrets --namespace ihv-cenic \
-  --from-literal=SCALEODM_DATABASE_URL='postgresql://...' \
-  --from-literal=AWS_S3_ENDPOINT='https://...' \
-  --from-literal=AWS_ACCESS_KEY_ID='...' \
-  --from-literal=AWS_SECRET_ACCESS_KEY='...' \
-  --from-literal=AWS_DEFAULT_REGION='us-east-1'
-```
-
-The service remains a ClusterIP. For a local operator check, use a loopback
-port-forward rather than exposing the API:
-
-```bash
-kubectl port-forward -n ihv-cenic svc/scaleodm 31100:31100
+kubectl port-forward -n scaleodm svc/scaleodm 31100:31100
 curl http://127.0.0.1:31100/info
 ```
+
+The upstream NRP deployment contract is tracked at
+<https://gitlab.nrp-nautilus.io/nrp/scaleodm/> and mirrored in
+`map/k8s/scaleodm-values.scaleodm-existing-argo.yaml`. It reuses the existing
+Argo controller and namespace-local external DB/S3 credentials. The published
+`0.7.2` chart consumes the prepared `scaleodm-secrets` runtime Secret; the
+currently running `0.2.0` API continues to consume the legacy Secret names.
+
+The namespace uses `scaleodm-s3-creds` for worker credentials and the in-cluster
+Ceph endpoint. Keep credential values out of reports and source control. The
+Argo workflow executor service account must have the minimum
+`workflowtaskresults` create/patch Role before submitting new jobs. An
+administrator can apply the checked-in minimal binding with:
+
+```bash
+kubectl apply -f map/k8s/scaleodm-workflowtaskresults-rbac.yaml
+```
+
+If that Role cannot be granted, `map/k8s/scaleodm-direct-odm-job.yaml` runs
+the full-quality GPU ODM processor directly in `scaleodm`. It downloads the
+selected sorted prefix with an explicit Ceph S3 endpoint and uploads products
+below that prefix's `derivatives/odm/` directory. This fallback avoids the
+ScaleODM API/Argo wrapper, so it does not create a ScaleODM task record.
+
+The direct fallback requests `nvidia.com/gpu: 1`, selects nodes with
+`feature.node.kubernetes.io/pci-10de.present=true`, uses the official
+`opendronemap/odm:gpu` image, and passes `--feature-type sift`; the NVIDIA
+device plugin must be installed on the cluster. The current ScaleODM 0.2.0
+workflow builder still hardcodes `node-type: cpu` and does not expose a GPU
+resource limit, so changing only `SCALEODM_ODM_IMAGE` would not enable CUDA
+for API-created workflows. Keep GPU API adoption gated on an upstream workflow
+configuration that adds the same image, resource limit, and node scheduling.
 
 ## Map report flow
 
@@ -52,6 +62,8 @@ report-only unless `--apply` is supplied, and it submits only planned jobs with
   --report derivative-report.json --output scaleodm-plan.json
 
 MAP_SCALEODM_URL=http://127.0.0.1:31100 \
+MAP_SCALEODM_S3_ENDPOINT=http://rook-ceph-rgw-nautiluss3.rook.svc \
+MAP_SCALEODM_ORTHOPHOTO_RESOLUTION=0.1 \
 ./.venv/bin/python -m map.ingestion.cli scaleodm-submit \
   --report derivative-report.json --output scaleodm-submission.json \
   --apply
@@ -63,7 +75,18 @@ The API URL, S3 paths, and task options are retained as audit data; credentials
 never enter the report.
 
 For RGB jobs the adapter requests `fast-orthophoto`. For multispectral jobs it
-requests ODM `radiometric-calibration=camera`, producing a calibrated
-multiband orthophoto suitable for downstream index work. ODM itself does not
+requests ODM `radiometric-calibration=camera` and the configured
+`MAP_SCALEODM_ORTHOPHOTO_RESOLUTION` value, producing a calibrated multiband
+orthophoto suitable for downstream index work. The default `0.1` request keeps
+source imagery at full size while ODM's GSD cap selects the physical output
+resolution; set it to `5` (or another positive value) for a future lower-resolution
+run. ODM itself does not
 calculate NDVI; the existing `ndvi-cog` GDAL derivative remains a separate
 planned product sourced from the multispectral output.
+
+TiTiler can also calculate display-only vegetation indices directly from the published COG with
+`expression`, `rescale`, and `colormap_name`; the selected M3M product reports bands 1/2/3/4 as
+Red/Green/NIR/RedEdge. For example, NDVI is `(b3-b1)/(b3+b1)` and NDRE is
+`(b3-b4)/(b3+b4)`. This keeps the five-band source COG unchanged. Pre-generated index COGs are
+still appropriate when an index must be persisted for analysis, offline access, or predictable
+large-scale performance.

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import copy
 import json
+import os
 import re
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
@@ -15,6 +16,8 @@ from urllib.parse import urlparse
 from urllib.request import Request, urlopen
 
 from scripts.json_helpers import write_json
+
+DEFAULT_ORTHOPHOTO_RESOLUTION = 0.1
 
 
 class ScaleODMError(RuntimeError):
@@ -40,7 +43,6 @@ class ScaleODMTaskRequest:
             "name": self.name,
             "readS3Path": self.read_s3_path,
             "writeS3Path": self.write_s3_path,
-            "processingMode": self.processing_mode,
             "options": json.dumps(
                 [{"name": name, "value": value} for name, value in self.options]
             ),
@@ -130,7 +132,10 @@ def build_scaleodm_task_request(job: Mapping[str, Any]) -> ScaleODMTaskRequest:
     asset_class = str(job.get("source_asset_class") or "")
     options: tuple[tuple[str, object], ...]
     if asset_class == "drone_multispectral":
-        options = (("radiometric-calibration", "camera"),)
+        options = (
+            ("radiometric-calibration", "camera"),
+            ("orthophoto-resolution", _orthophoto_resolution()),
+        )
     else:
         options = (("fast-orthophoto", True),)
     return ScaleODMTaskRequest(
@@ -138,6 +143,8 @@ def build_scaleodm_task_request(job: Mapping[str, Any]) -> ScaleODMTaskRequest:
         read_s3_path=_s3_directory(source_uri),
         write_s3_path=_s3_directory(destination_uri),
         options=options,
+        s3_endpoint=os.getenv("MAP_SCALEODM_S3_ENDPOINT") or None,
+        s3_region=os.getenv("MAP_SCALEODM_S3_REGION") or None,
     )
 
 
@@ -266,6 +273,29 @@ def _required_text(job: Mapping[str, Any], key: str) -> str:
     value = str(job.get(key) or "").strip()
     if not value:
         raise ValueError(f"ScaleODM derivative job is missing {key}")
+    return value
+
+
+def _orthophoto_resolution() -> float:
+    """Return the configurable multispectral ODM output-resolution request.
+
+    A small positive request keeps ODM from downscaling input imagery while still allowing its
+    GSD cap to select a physically supported output resolution. Set
+    ``MAP_SCALEODM_ORTHOPHOTO_RESOLUTION`` to a larger value for future lower-resolution runs.
+    """
+
+    raw = os.getenv(
+        "MAP_SCALEODM_ORTHOPHOTO_RESOLUTION",
+        str(DEFAULT_ORTHOPHOTO_RESOLUTION),
+    ).strip()
+    try:
+        value = float(raw)
+    except ValueError as exc:
+        raise ValueError(
+            "MAP_SCALEODM_ORTHOPHOTO_RESOLUTION must be a positive number"
+        ) from exc
+    if value <= 0:
+        raise ValueError("MAP_SCALEODM_ORTHOPHOTO_RESOLUTION must be a positive number")
     return value
 
 

@@ -70,7 +70,14 @@ function formatDatasetName(feature) {
 function tileUrl(asset, kind) {
   const params = new URLSearchParams({ url: asset.href });
   const isRgbProduct = /(?:\.rgb\.|rgb)/i.test(asset.href);
+  if (kind === "multispectral" && !isRgbProduct) {
+    params.set("expression", "(b3-b1)/(b3+b1)");
+    params.set("nodata", "0");
+    params.set("rescale", "-1,1");
+    params.set("colormap_name", "rdylgn");
+  }
   if (kind === "ndvi" && !isRgbProduct) {
+    params.set("nodata", "0");
     params.set("rescale", "-1,1");
     params.set("colormap_name", "rdylgn");
   }

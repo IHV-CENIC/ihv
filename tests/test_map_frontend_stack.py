@@ -69,6 +69,10 @@ def test_frontend_discovers_http_rasters_and_builds_titiler_tiles() -> None:
     assert 'const TITILER_URL = "/titiler";' in app
     assert "Object.values(feature.assets || {}).find(assetIsRaster)" in app
     assert "/cog/tiles/WebMercatorQuad/{z}/{x}/{y}.png?" in app
+    assert 'kind === "multispectral"' in app
+    assert 'params.set("expression", "(b3-b1)/(b3+b1)")' in app
+    assert 'params.set("nodata", "0")' in app
+    assert 'params.set("colormap_name", "rdylgn")' in app
     assert "feature.bbox" in app
     assert "bounds: dataset.feature.bbox" in app
     assert "connect-src 'self' https://tile.openstreetmap.org" in index

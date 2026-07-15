@@ -1,0 +1,22 @@
+# Mirrors the upstream NRP ScaleODM deployment contract:
+# https://gitlab.nrp-nautilus.io/nrp/scaleodm/-/blob/main/deploy/values.nrp-existing-argo.yaml
+#
+# This profile reuses the existing Argo installation and keeps all credentials
+# in namespace-local Secrets. It is intentionally separate from the abandoned
+# ihv-cenic deployment profile.
+
+argo:
+  enabled: false
+
+database:
+  external:
+    enabled: true
+    secret:
+      name: scaleodm-db-vars
+      key: SCALEODM_DATABASE_URL
+
+s3:
+  external:
+    enabled: true
+  workflowSecret:
+    name: scaleodm-s3-creds
