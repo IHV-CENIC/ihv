@@ -195,6 +195,49 @@ summary.panel-heading {
   padding: 0 0.55rem 0.55rem;
 }
 
+.boundary-subgroup {
+  margin: 0 0.2rem;
+  overflow: hidden;
+  background: rgb(168 217 178 / 8%);
+  border: 1px solid rgb(168 217 178 / 20%);
+  border-radius: 0.55rem;
+}
+
+.boundary-subgroup summary {
+  display: flex;
+  gap: 0.45rem;
+  align-items: center;
+  padding: 0.5rem 0.55rem;
+  color: #ccebd1;
+  font-size: 0.73rem;
+  font-weight: 750;
+  cursor: pointer;
+  list-style: none;
+}
+
+.boundary-subgroup summary::-webkit-details-marker {
+  display: none;
+}
+
+.boundary-subgroup summary::before {
+  content: "›";
+  color: #a8d9b2;
+  transform: rotate(0deg);
+  transition: transform 120ms ease;
+}
+
+.boundary-subgroup[open] > summary::before {
+  transform: rotate(90deg);
+}
+
+.boundary-subgroup .group-count {
+  margin-left: auto;
+}
+
+.boundary-subgroup-list {
+  padding: 0 0.45rem 0.35rem;
+}
+
 .selection-actions {
   display: grid;
   grid-template-columns: repeat(4, 1fr);

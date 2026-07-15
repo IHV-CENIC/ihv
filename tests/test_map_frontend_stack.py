@@ -2,8 +2,11 @@
 
 import json
 from pathlib import Path
+import subprocess
 
 import yaml
+
+from map.ingestion.sensors import sensor_records_from_csv
 
 
 ROOT = Path(__file__).parents[1]
@@ -94,6 +97,99 @@ def test_frontend_serves_and_toggles_current_vineyard_boundaries() -> None:
     assert "getSource(BOUNDARY_SOURCE_ID)" in app
     assert ".setData(" in app
     assert "--from-file=boundaries.geojson=" in deploy
+
+
+def test_frontend_groups_and_renames_the_ugcs_boundaries() -> None:
+    app = (ROOT / "map/frontend/app.js").read_text()
+    payload = json.loads((ROOT / "map/frontend/boundaries.geojson").read_text())
+
+    expected_names = {
+        "Big 1/Still boundary": "Big 1",
+        "Big 2/Still boundary": "Big 2",
+        "Big 3/Still boundary": "Big 3",
+        "Big 4/Still boundary": "Big 4",
+        "C High PG boundary": "Ca/Cb/Cc",
+    }
+    boundary_names = {
+        feature["properties"]["boundary_name"] for feature in payload["features"]
+    }
+
+    assert boundary_names >= set(expected_names)
+    assert "const UGCS_BOUNDARY_NAMES" in app
+    assert 'title.textContent = "UGCS"' in app
+    assert 'className = "boundary-subgroup"' in app
+    assert '["get", "display_name"]' in app
+    for canonical_name, display_name in expected_names.items():
+        assert f'"{canonical_name}": "{display_name}"' in app
+
+
+def test_frontend_serves_the_verified_sensor_locations() -> None:
+    app = (ROOT / "map/frontend/app.js").read_text()
+    index = (ROOT / "map/frontend/index.html").read_text()
+    deploy = (ROOT / "map/scripts/deploy_map_stack.sh").read_text()
+    payload = json.loads((ROOT / "map/frontend/sensors.geojson").read_text())
+
+    assert 'const SENSOR_GEOJSON_URL = "/sensors.geojson";' in app
+    assert "id: SENSOR_CIRCLE_LAYER_ID" in app
+    assert 'id="sensors-group"' in index
+    assert 'id="sensors-toggle"' in index
+    assert "--from-file=sensors.geojson=" in deploy
+    assert payload["type"] == "FeatureCollection"
+    assert len(payload["features"]) == 40
+    assert all(feature["geometry"]["type"] == "Point" for feature in payload["features"])
+    assert all(feature["properties"]["influx_device_id"] for feature in payload["features"])
+    assert {feature["id"] for feature in payload["features"]} == {
+        record["sensor_id"] for record in sensor_records_from_csv()
+    }
+
+
+def test_frontend_formats_generated_raster_layer_names_and_dates() -> None:
+    features = [
+        {
+            "id": "derived-rgb-20260601-pix4d-orthomosaic",
+            "properties": {
+                "ihv:modality": "rgb",
+                "ihv:source": "Pix4Dfields",
+                "start_datetime": "2026-06-01T00:00:00Z",
+            },
+        },
+        {
+            "id": "derived-odm-ca-202602081133-001",
+            "properties": {
+                "ihv:block_id": "Ca",
+                "ihv:modality": "multispectral_orthomosaic",
+                "ihv:processing_metadata": {"tool": "opendronemap"},
+                "ihv:source": "derived",
+                "start_datetime": "2026-02-08T00:00:00Z",
+            },
+        },
+    ]
+    script = """
+const fs = require("node:fs");
+const vm = require("node:vm");
+const context = { window: { addEventListener() {} } };
+vm.createContext(context);
+vm.runInContext(fs.readFileSync("map/frontend/app.js", "utf8"), context);
+const features = JSON.parse(fs.readFileSync(0, "utf8"));
+console.log(JSON.stringify(features.map((feature) => ({
+  name: context.formatDatasetName(feature),
+  date: context.formatDate(feature),
+}))));
+"""
+
+    result = subprocess.run(
+        ["node", "-e", script],
+        check=True,
+        cwd=ROOT,
+        input=json.dumps(features),
+        text=True,
+        capture_output=True,
+    )
+
+    assert json.loads(result.stdout) == [
+        {"name": "Pix4D - Orthomosaic - All", "date": "2026-06-01"},
+        {"name": "ODM - Orthomosaic - Ca/Cb/Cc", "date": "2026-02-08"},
+    ]
 
 
 def test_frontend_groups_imagery_and_filters_it_with_a_date_timeline() -> None:

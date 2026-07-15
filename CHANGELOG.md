@@ -2,16 +2,27 @@
 
 ## 2026-07-15
 
+- Grouped the five UGCS vineyard-boundary controls in the public map and replaced their long
+  source names with the requested `Big 1`–`Big 4` and `Ca/Cb/Cc` display aliases, including map
+  labels while preserving the canonical GeoJSON names.
+
+- Replaced raw raster set names in the map layer list with source, format, and block labels
+  from STAC provenance, including `Pix4D - Orthomosaic - All` and
+  `ODM - Orthomosaic - Ca/Cb/Cc`; the layer-list date now uses `YYYY-MM-DD`.
+
+- Added a toggleable public map layer for all 40 verified sensor locations, generated from the
+  checked-in GIS and Influx inventory exports and shipped with the frontend ConfigMap.
+
 - Completed the selected February 8 Ca M3M pipeline: resumed direct ODM from its verified
   sparse checkpoint with bounded concurrency, reconstructed all 677 primary images into a
   49,600,572-point dense cloud, uploaded the complete ODM workspace, and published the native
-  23,092 x 31,307 Red/Green/NIR/RedEdge-plus-alpha orthophoto as a 6,332,291,327-byte HTTPS
-  COG with six overview levels. Registered its source and derived items in live pgSTAC with
-  compact extractor/ODM provenance and a footprint read from the verified COG.
+  23,092 x 31,307 Red/Green/NIR/RedEdge-plus-alpha orthophoto as a 6,332,291,327-byte HTTPS COG
+  with six overview levels. Registered its source and derived items in live pgSTAC with compact
+  extractor/ODM provenance and a footprint read from the verified COG.
 
-- Taught sorted ODM registration to recover missing source-set GPS footprints from the
-  verified public COG before live pgSTAC insertion, while preserving explicit source geometry
-  when present; added focused coverage for the no-source-GPS path.
+- Taught sorted ODM registration to recover missing source-set GPS footprints from the verified
+  public COG before live pgSTAC insertion, while preserving explicit source geometry when
+  present; added focused coverage for the no-source-GPS path.
 
 - Hardened the macOS root S3 mountpoint watchdog so an unhealthy orphaned macFUSE mount is
   privileged-unmounted and confirmed absent before the mountpoint is recreated and the user
@@ -26,8 +37,8 @@
 
 - Expanded the public vineyard map controls with a collapsible per-block boundary selector and
   all, none, invert, and clear actions; grouped STAC raster layers into RGB, multispectral, and
-  vegetation-index categories; and added a bottom capture-date timeline with imagery-availability
-  markers and composed date/layer visibility filtering.
+  vegetation-index categories; and added a bottom capture-date timeline with
+  imagery-availability markers and composed date/layer visibility filtering.
 
 - Made the top-level imagery and reference filter panels independently collapsible and added
   visible disclosure chevrons to both panel and nested layer-group controls.
@@ -37,36 +48,38 @@
   orthophoto URI, without embedding per-file extractor payloads in STAC.
 
 - Added `map_sorted_extractor_job` for explicit source-only extractor runs on a selected sorted
-  set. It defaults to no extraction, excludes nested processor outputs, applies a per-file input
-  cap, and removes temporary inputs after extraction. Its extractor-only Kubernetes profile now
-  requests a short-lived 16-CPU/32-GiB throughput allocation (16 workers, 16 CPU/64 GiB limits),
-  with small and large profiles for bounded proofs and unusually large batches.
+  set. It defaults to no extraction, excludes nested processor outputs, applies a per-file
+  input cap, and removes temporary inputs after extraction. Its extractor-only Kubernetes
+  profile now requests a short-lived 16-CPU/32-GiB throughput allocation (16 workers, 16 CPU/64
+  GiB limits), with small and large profiles for bounded proofs and unusually large batches.
 
 - Added `map_sorted_odm_pipeline_job` for one selected ready sorted M3M RGB or multispectral
-  set. It writes the ODM submission and full-resolution COG-publication contract, keeps ScaleODM
-  submission opt-in, and registers a derived STAC raster only after its public COG responds.
+  set. It writes the ODM submission and full-resolution COG-publication contract, keeps
+  ScaleODM submission opt-in, and registers a derived STAC raster only after its public COG
+  responds.
 
 ## 2026-07-14
 
 - Published the full-resolution June 1 Pix4D RGB orthomosaic as a 2,818,926,279-byte lossless
   HTTPS COG at `IHV/PUBLISHED/COG/GIS/IHV-2026-06-01/Orthomosaic.rgb.cog.tif`. The new raster
-  preserves its 40,828 x 35,613 EPSG:32610 RGBA data with six overview levels per band; verified
-  public range reads and GDAL `LAYOUT=COG`. Its published `ihv-derived-rasters` STAC item now
-  exposes the COG through the map's catalog discovery path. The COG publisher now opens public
-  Ceph RGW inputs through `/vsicurl/` so its `aws-chunked` transport encoding is handled
-  correctly.
+  preserves its 40,828 x 35,613 EPSG:32610 RGBA data with six overview levels per band;
+  verified public range reads and GDAL `LAYOUT=COG`. Its published `ihv-derived-rasters` STAC
+  item now exposes the COG through the map's catalog discovery path. The COG publisher now
+  opens public Ceph RGW inputs through `/vsicurl/` so its `aws-chunked` transport encoding is
+  handled correctly.
 
 - Switched the multispectral map default to on-the-fly NDVI and marked zero-valued pixels as
   nodata in TiTiler requests, preventing empty tile areas from rendering as solid red while
   preserving the published five-band COG.
 
 - Completed and published the selected H4 M3M full-quality ODM orthomosaic: converted the
-  native 24,543 x 22,397 five-band raster to a full-resolution DEFLATE COG without downsampling,
-  published it under `IHV/PUBLISHED/COG/...`, registered the M3M source and derived-raster STAC
-  items in the live `ihv-cenic` catalog, and verified HTTPS access, STAC search, TiTiler raster
-  info, RGB tiles, and on-the-fly NDVI/NDRE tiles. Future direct ODM runs now provision one
-  NVIDIA GPU and expose `MAP_SCALEODM_ORTHOPHOTO_RESOLUTION`; the current ScaleODM API workflow
-  builder remains CPU-only until its upstream resource and node-selection contract changes.
+  native 24,543 x 22,397 five-band raster to a full-resolution DEFLATE COG without
+  downsampling, published it under `IHV/PUBLISHED/COG/...`, registered the M3M source and
+  derived-raster STAC items in the live `ihv-cenic` catalog, and verified HTTPS access, STAC
+  search, TiTiler raster info, RGB tiles, and on-the-fly NDVI/NDRE tiles. Future direct ODM
+  runs now provision one NVIDIA GPU and expose `MAP_SCALEODM_ORTHOPHOTO_RESOLUTION`; the
+  current ScaleODM API workflow builder remains CPU-only until its upstream resource and
+  node-selection contract changes.
 
 - Added an explicit report-driven ScaleODM submission path for planned OpenDroneMap jobs, with
   safe dry-run behavior, idempotent task UUID recording, multispectral radiometric calibration,
@@ -80,14 +93,14 @@
   the sorter’s GPS-only production path.
 
 - Switched the unsorted-media Job and CronJob block source from S3 KMZ downloads to the live
-  PostGIS `gis.map_catalog_boundaries` table; the sorter image now includes `psycopg2`, and each
-  pod materializes only transient per-block KML geometry inside its own workspace.
+  PostGIS `gis.map_catalog_boundaries` table; the sorter image now includes `psycopg2`, and
+  each pod materializes only transient per-block KML geometry inside its own workspace.
 
 - Hardened the standalone sorter’s KMZ bootstrap with five download attempts, partial-file
   cleanup, `doc.kml`/CRC validation, and one Kubernetes replacement pod for transient failures;
   fixed segmented I360 `.insv` files to resolve capture-level `.lrv` proxies, narrowed expanded
-  ExifTool reads to GPS tags, reads the reduced LRV directly on CephFS, and bounds each GPS pass
-  at 900 seconds so a large network video cannot stall the nightly indefinitely.
+  ExifTool reads to GPS tags, reads the reduced LRV directly on CephFS, and bounds each GPS
+  pass at 900 seconds so a large network video cannot stall the nightly indefinitely.
 
 - Narrowed `map.ingestion.dagster_outputs` to its three file-backed output operations by
   privatizing JSON, pathlib, and typing implementation imports; added an export-boundary
@@ -102,8 +115,9 @@
   changing block-assignment behavior.
 
 - Split catalog backend selection into `map.ingestion.catalog_backends`, leaving
-  `map.ingestion.store` focused on filesystem persistence; updated CLI/Dagster callers, added an
-  export-boundary regression, and documented the new owner without changing backend behavior.
+  `map.ingestion.store` focused on filesystem persistence; updated CLI/Dagster callers, added
+  an export-boundary regression, and documented the new owner without changing backend
+  behavior.
 
 - Split sorted-media S3 scan registration into `map.ingestion.sorted_media_registration`,
   leaving `map.ingestion.pipeline` focused on dataset lifecycle and search operations; updated
@@ -111,12 +125,13 @@
   registration behavior.
 
 - Narrowed the four Dagster run-configuration modules to their declared defaults, helper, and
-  run-config APIs by privatizing imported implementation dependencies; added boundary regression
-  coverage and clarified helper contracts without changing generated run configs.
+  run-config APIs by privatizing imported implementation dependencies; added boundary
+  regression coverage and clarified helper contracts without changing generated run configs.
 
-- Kept `map.ingestion.dagster_production_run_config` focused on its public production run-config
-  builder by privatizing imported defaults, stage fields, and assembly helpers; added a boundary
-  regression and clarified the helper contract without changing run-config behavior.
+- Kept `map.ingestion.dagster_production_run_config` focused on its public production
+  run-config builder by privatizing imported defaults, stage fields, and assembly helpers;
+  added a boundary regression and clarified the helper contract without changing run-config
+  behavior.
 
 - Kept `map.ingestion.dagster_production_stage_schemas` focused on its six public schema
   constants by privatizing field groups, defaults, type mappings, and the schema builder; added
@@ -138,20 +153,21 @@
   `PREUPLOAD_RECONCILE_SORTED_ALIGNMENT_REQUIRED=1` is explicitly set; the latter report only
   exists after an approved direct S3 correction.
 
-- Corrected reconcile audit classification so processed sources absent from the local unsorted or
-  quarantine trees are reported as `already_reconciled` when their canonical local destination
-  already exists, instead of inflating the `missing` count.
+- Corrected reconcile audit classification so processed sources absent from the local unsorted
+  or quarantine trees are reported as `already_reconciled` when their canonical local
+  destination already exists, instead of inflating the `missing` count.
 
-- Changed the backup-Mac nightly pre-upload reconcile to mirror verified sorting-copy report moves
-  into local `_sorted_data/BLOCKS/...` destinations, drain historical quarantine copies, and
-  remove only byte-identical duplicates. Quarantine now remains reserved for conflicts or unsafe
-  report rows, preventing normal nightly processing from growing `IHV-UPLOAD-QUARANTINE`.
+- Changed the backup-Mac nightly pre-upload reconcile to mirror verified sorting-copy report
+  moves into local `_sorted_data/BLOCKS/...` destinations, drain historical quarantine copies,
+  and remove only byte-identical duplicates. Quarantine now remains reserved for conflicts or
+  unsafe report rows, preventing normal nightly processing from growing
+  `IHV-UPLOAD-QUARANTINE`.
 
-- Audited the completed map Phase 2 ingestion checklist against the deployed Dagster definitions,
-  live scheduled reports, catalog paths, and focused tests. Kept the CLI-equivalent and
-  report-first orchestration claims, while reopening full extractor execution, canonical S3
-  copy/tagging, derivative processing, processed-output upload, and an event-driven watcher as
-  runtime work that is not yet deployed.
+- Audited the completed map Phase 2 ingestion checklist against the deployed Dagster
+  definitions, live scheduled reports, catalog paths, and focused tests. Kept the
+  CLI-equivalent and report-first orchestration claims, while reopening full extractor
+  execution, canonical S3 copy/tagging, derivative processing, processed-output upload, and an
+  event-driven watcher as runtime work that is not yet deployed.
 
 - Executed the live approved sorting manifest through the guarded S3 copy/tagging path: 8
   approved sets and 1,950 operations completed with 0 failures; 1,816 source objects were
@@ -160,22 +176,22 @@
 
 - Re-audited the completed map Phase 1 foundation against the live cluster: 44 boundaries, 40
   sensor points, 7 pgSTAC collections, and 5 catalog items are aligned. Kept the live Influx
-  identity item open because four GIS sensor rows remain unmatched, and documented the still-empty
-  capture-path/footprint side tables plus the distinction between operational, canonical, and
-  published S3 prefixes.
+  identity item open because four GIS sensor rows remain unmatched, and documented the
+  still-empty capture-path/footprint side tables plus the distinction between operational,
+  canonical, and published S3 prefixes.
 
 - Refreshed live PostGIS spatial data from `GIS/IHV-2026-06-24.kmz` and `GIS/IHV Sensors.csv`.
   Verified 44 boundary rows, 40 sensor rows, canonical source URIs, and 36 populated
   `record.influx_device_id` links; four sensor rows remain unmatched for Phase 4 follow-up.
 
-- Reconciled the four remaining EM500 CO2 identities against live ThingsBoard and InfluxDB data,
-  added their verified `device_name` rows to `metadata/influxdb device query.csv`, and refreshed
-  the live PostGIS sensor catalog. All 40 spatial sensor rows now carry `record.influx_device_id`;
-  the map-facing readings query remains Phase 4 work.
+- Reconciled the four remaining EM500 CO2 identities against live ThingsBoard and InfluxDB
+  data, added their verified `device_name` rows to `metadata/influxdb device query.csv`, and
+  refreshed the live PostGIS sensor catalog. All 40 spatial sensor rows now carry
+  `record.influx_device_id`; the map-facing readings query remains Phase 4 work.
 
 - Added the first map serving slice: a pinned TiTiler Deployment and local Compose service,
-  same-origin Nginx proxy, and MapLibre frontend that discovers explicit HTTP(S) COG assets from
-  STAC and exposes RGB, NDVI, and multispectral layer toggles at
+  same-origin Nginx proxy, and MapLibre frontend that discovers explicit HTTP(S) COG assets
+  from STAC and exposes RGB, NDVI, and multispectral layer toggles at
   `https://map-ihv-cenic.nrp-nautilus.io`.
 
 - Added a toggleable MapLibre vineyard-boundary layer to the public map, generated from the
@@ -183,7 +199,8 @@
 
 - Repeated the public-exposure security sweep across the map stack: bound local Compose PostGIS
   and STAC ports to loopback, verified live map services remain ClusterIP-only, confirmed map
-  port-forwards bind to loopback, and reconfirmed the public reports WebDAV endpoint returns 401.
+  port-forwards bind to loopback, and reconfirmed the public reports WebDAV endpoint
+  returns 401.
 
 - Published the June 1 NDVI RGB raster as an HTTPS Cloud-Optimized GeoTIFF under
   `IHV/PUBLISHED/COG/`, registered `derived-ndvi-20260601` in the live PostGIS/pgSTAC catalog,
@@ -218,8 +235,8 @@
 - Kept `map.ingestion.stac` focused on its two search operations by privatizing the dataset and
   STAC-serialization owner imports.
 
-- Kept `map.ingestion.live_catalog_sql` focused on its declared SQL operations by privatizing the
-  store-support audit-source dependency.
+- Kept `map.ingestion.live_catalog_sql` focused on its declared SQL operations by privatizing
+  the store-support audit-source dependency.
 
 - Kept `map.ingestion.live_catalog_sql_params` focused on its six parameter operations by
   privatizing the imported dataset-record contract.
@@ -233,17 +250,18 @@
 
 ## 2026-07-11
 
-- Kept `map.ingestion.dagster_production_config` focused on its declared defaults and path API by
-  privatizing environment readers and source defaults.
+- Kept `map.ingestion.dagster_production_config` focused on its declared defaults and path API
+  by privatizing environment readers and source defaults.
 
 - Kept `map.ingestion.dagster_guidance` focused on its guidance payloads, previews, and surface
   constant by privatizing canonical pipeline sequence dependencies and defining its exports.
 
 - Kept `map.ingestion.dagster_pipeline_results` focused on its declared production result
-  contracts by privatizing stage builders, sequence generation, and report serialization helpers.
+  contracts by privatizing stage builders, sequence generation, and report serialization
+  helpers.
 
-- Kept `map.ingestion.dagster_production_summary_asset` focused on its stage-8 asset declaration
-  by privatizing result-shaping, guidance, context, and output-metadata helpers.
+- Kept `map.ingestion.dagster_production_summary_asset` focused on its stage-8 asset
+  declaration by privatizing result-shaping, guidance, context, and output-metadata helpers.
 
 - Kept the standalone Dagster output and review-table payload adapters focused on their
   declared operations by privatizing canonical report-stage and review-table writers.
@@ -257,11 +275,12 @@
 - Kept the parallel Dagster job adapters focused on their declared job and op surfaces by
   privatizing report, config, preview, intake, metadata, and execution helpers.
 
-- Kept `map.ingestion.dagster_review_actions` focused on the `operator_review_actions` asset
-  by privatizing its review workflow, configuration, publication, and runtime dependencies.
+- Kept `map.ingestion.dagster_review_actions` focused on the `operator_review_actions` asset by
+  privatizing its review workflow, configuration, publication, and runtime dependencies.
 
 - Kept `map.ingestion.dagster_sorted_mismatch_corrections` focused on its correction asset and
-  report-publication surface by privatizing canonical correction and S3-publication dependencies.
+  report-publication surface by privatizing canonical correction and S3-publication
+  dependencies.
 
 - Kept `map.ingestion.dagster_defs` focused on the public `defs` bundle and
   `load_definitions()` entrypoint by privatizing Dagster symbols, asset declarations, and
@@ -277,8 +296,9 @@
 - Kept report-rendering, failure-record, and reuse-path dependencies private in sorter report
   emission, preserving explicit test seams and the declared orchestration and I/O exports.
 
-- Kept nearest-block formatting private to its canonical sorter helper module, added the missing
-  `set_report_block_mix.py` export contract, and preserved the chunk/block report outputs.
+- Kept nearest-block formatting private to its canonical sorter helper module, added the
+  missing `set_report_block_mix.py` export contract, and preserved the chunk/block report
+  outputs.
 
 - Kept sibling orchestration modules private in the sorter set-processing and fresh-processing
   owners, preserving direct test patch seams and their declared public exports.
@@ -289,13 +309,13 @@
 - Kept the six section-builder modules private to `scripts/ihv_sorter/reporting.py`, leaving
   `build_set_report_lines` as its only public export and adding a boundary regression test.
 
-- Reduced `scripts/ihv_sorter/set_reports.py` to its canonical
-  `build_set_report_record` export, keeping the eight specialized report-helper modules private
-  and adding a regression test for the module boundary.
+- Reduced `scripts/ihv_sorter/set_reports.py` to its canonical `build_set_report_record`
+  export, keeping the eight specialized report-helper modules private and adding a regression
+  test for the module boundary.
 
 - Kept imported implementation helpers private across the four standalone Dagster asset
-  declaration modules, leaving each module's asset declarations as its public surface and adding
-  a shared export-boundary regression test.
+  declaration modules, leaving each module's asset declarations as its public surface and
+  adding a shared export-boundary regression test.
 
 - Kept standalone Dagster implementation modules private to
   `map.ingestion.dagster_standalone_assets`, leaving the typed asset set and tuple as its only
@@ -310,9 +330,9 @@
   connection-backed lookups, boundary/sensor upserts, and audit writes while preserving all
   catalog payloads.
 
-- Split STAC report-set metadata construction into
-  `map.ingestion.stac_dataset_metadata`, leaving `stac_registrar` responsible for catalog writes,
-  skip reporting, and its two registration entrypoints while preserving dataset payloads.
+- Split STAC report-set metadata construction into `map.ingestion.stac_dataset_metadata`,
+  leaving `stac_registrar` responsible for catalog writes, skip reporting, and its two
+  registration entrypoints while preserving dataset payloads.
 
 - Split split-candidate review-table cell serialization into
   `map.ingestion.review_table_split_cells`, leaving `review_table_split_rows` responsible for
@@ -341,20 +361,21 @@
   workaround remains the active annotation path, and native Nuclio is deferred until cluster
   support is intentionally added.
 
-- Regenerated the retained preflight and cluster-smoke copy reports with source ETags and removed
-  source-key-only processed-source matching; only exact source-key plus ETag revisions now suppress
-  objects from unsorted intake reports.
+- Regenerated the retained preflight and cluster-smoke copy reports with source ETags and
+  removed source-key-only processed-source matching; only exact source-key plus ETag revisions
+  now suppress objects from unsorted intake reports.
 
-- Migrated all retained report-PVC decision CSV rows to canonical `review_row_id` keys, preserving
-  timestamped pre-migration backups, and removed the legacy `set_id` plus relative-path fallback
-  from review-table decision preservation.
+- Migrated all retained report-PVC decision CSV rows to canonical `review_row_id` keys,
+  preserving timestamped pre-migration backups, and removed the legacy `set_id` plus
+  relative-path fallback from review-table decision preservation.
 
-- Retired the CVAT/SAM3 compatibility shim and its GPU deployment, image-build path, Helm overlay,
-  and tests. `yolo/scripts/deploy_cvat.sh` now selects native Nuclio by default; the live native
-  function smoke test remains the final transition gate.
+- Retired the CVAT/SAM3 compatibility shim and its GPU deployment, image-build path, Helm
+  overlay, and tests. `yolo/scripts/deploy_cvat.sh` now selects native Nuclio by default; the
+  live native function smoke test remains the final transition gate.
 
-- Removed residual internal `map.ingestion` package-namespace imports after the lazy compatibility
-  facade retirement; production callers now import each submodule through its explicit owner path.
+- Removed residual internal `map.ingestion` package-namespace imports after the lazy
+  compatibility facade retirement; production callers now import each submodule through its
+  explicit owner path.
 
 - Removed residual internal `ihv_sorter` package-namespace imports after bootstrap re-export
   retirement; sorter callers now import sibling modules through explicit owner paths.
@@ -362,14 +383,14 @@
 - Removed imported JSON-output and review-request helper pass-throughs from the cluster-smoke
   payload owner; it now exposes only its three payload operations.
 
-- Removed imported payload, output, report-set, review-action, and candidate helper pass-throughs
-  from the cluster-smoke owner; it now exposes only its two smoke operations.
+- Removed imported payload, output, report-set, review-action, and candidate helper
+  pass-throughs from the cluster-smoke owner; it now exposes only its two smoke operations.
 
-- Removed imported command, parser, pipeline, scanner, sensor, and store helper pass-throughs from
-  the map-ingestion CLI owner; it now exposes only its two entrypoint operations.
+- Removed imported command, parser, pipeline, scanner, sensor, and store helper pass-throughs
+  from the map-ingestion CLI owner; it now exposes only its two entrypoint operations.
 
-- Removed imported Dagster output helper pass-throughs from the validation-report summary owner;
-  it now exposes only its two summary operations.
+- Removed imported Dagster output helper pass-throughs from the validation-report summary
+  owner; it now exposes only its two summary operations.
 
 - Removed imported environment, report-set, and sorting-candidate helper pass-throughs from the
   Dagster preview owner; it now exposes only preview operations.
@@ -377,17 +398,17 @@
 - Removed imported stage-builder and writer helper pass-throughs from the Dagster production
   payload owner; it now exposes only its six production report operations.
 
-- Removed imported report, candidate, path, and JSON helper pass-throughs from the asset organizer;
-  it now exposes only its organization operations.
+- Removed imported report, candidate, path, and JSON helper pass-throughs from the asset
+  organizer; it now exposes only its organization operations.
 
-- Removed imported report, config, and writer helper pass-throughs from the Dagster asset payload
-  owner; it now exposes only payload builders and option constructors.
+- Removed imported report, config, and writer helper pass-throughs from the Dagster asset
+  payload owner; it now exposes only payload builders and option constructors.
 
 - Removed imported scanner, GPS, extraction, payload, cache, and JSON helper pass-throughs from
   the unsorted intake owner; it now exposes only its intake options and report operations.
 
-- Removed imported scanner, cache, GPS, and payload helper pass-throughs from the sorted metadata
-  report owner; it now exposes only its report options and report operations.
+- Removed imported scanner, cache, GPS, and payload helper pass-throughs from the sorted
+  metadata report owner; it now exposes only its report options and report operations.
 
 - Removed artifact-location and JSON-report helper pass-throughs from the sorted and unsorted
   per-set report cache owners; each module now exposes only its cache operations.
@@ -401,23 +422,23 @@
 - Removed the unsorted embedded-GPS module's pass-through helper attributes; its public surface
   now contains only unsorted intake orchestration operations.
 
-- Removed the sorted-media scanner's helper pass-through attributes; scanner models and entrypoints
-  now remain owned by `map.ingestion.s3_scanner`.
+- Removed the sorted-media scanner's helper pass-through attributes; scanner models and
+  entrypoints now remain owned by `map.ingestion.s3_scanner`.
 
 - Removed altitude helper pass-throughs from the shared embedded-GPS contract module; altitude
   parsing remains owned by `map.ingestion.altitude_metadata`.
 
-- Removed GPS helper pass-throughs from the sorted embedded-GPS payload module; payload assembly
-  now exposes only its own metadata operations.
+- Removed GPS helper pass-throughs from the sorted embedded-GPS payload module; payload
+  assembly now exposes only its own metadata operations.
 
 - Removed S3, cache, grouping, payload, and GPS-contract helper pass-throughs from the sorted
   embedded-GPS coordinator; its public surface now contains only extraction entrypoints.
 
-- Removed shared extension, parser, and ExifTool-update pass-throughs from the local embedded-GPS
-  extractor; local extraction now exposes only its four extraction operations.
+- Removed shared extension, parser, and ExifTool-update pass-throughs from the local
+  embedded-GPS extractor; local extraction now exposes only its four extraction operations.
 
-- Removed altitude, point, and sampling helper pass-throughs from the embedded-GPS ExifTool parser;
-  the parser now exposes only its two metadata operations.
+- Removed altitude, point, and sampling helper pass-throughs from the embedded-GPS ExifTool
+  parser; the parser now exposes only its two metadata operations.
 
 - Removed artifact-location and JSON-report helper pass-throughs from the sorted embedded-GPS
   cache owner; it now exposes only sorted-cache operations.
@@ -435,11 +456,11 @@
   decision/copy reports still require legacy matching, and the CVAT/SAM3 shim still precedes
   native Nuclio cutover.
 
-- Removed stale Dagster asset options and production-schema aliases; production assets now import
-  the canonical operator-review schema directly.
+- Removed stale Dagster asset options and production-schema aliases; production assets now
+  import the canonical operator-review schema directly.
 
-- Removed individual standalone Dagster asset pass-through exports; the aggregate asset-set module
-  now owns only ordered wiring while callers use each asset’s defining module.
+- Removed individual standalone Dagster asset pass-through exports; the aggregate asset-set
+  module now owns only ordered wiring while callers use each asset’s defining module.
 
 - Removed the review-action rollback execution pass-through; report generation now calls the
   defining AWS CLI rollback owner directly while copy/source dispatch remains centralized.
@@ -447,17 +468,17 @@
 - Removed the `ihv_sorter` package bootstrap re-export; package initialization now invokes the
   direct-script bootstrap owner without publishing another import surface.
 
-- Removed the review-action copy-group callback shim; sequential and threaded copy execution now
-  map the canonical group executor directly.
+- Removed the review-action copy-group callback shim; sequential and threaded copy execution
+  now map the canonical group executor directly.
 
-- Removed the sorter KML parser re-export; the enrichment regression now imports the parser from
-  its defining `map.ingestion.spatial_kml` module.
+- Removed the sorter KML parser re-export; the enrichment regression now imports the parser
+  from its defining `map.ingestion.spatial_kml` module.
 
 - Removed sorter date-metadata re-exports; inventory preparation and metadata tests now import
   cache and candidate helpers from `set_date_metadata_resolution`, their defining module.
 
-- Removed the sorter discovery file-collection re-export; local media scanning now stays owned by
-  `scan_discovery_media` while `scan_discovery` exposes only set-discovery entrypoints.
+- Removed the sorter discovery file-collection re-export; local media scanning now stays owned
+  by `scan_discovery_media` while `scan_discovery` exposes only set-discovery entrypoints.
 
 - Removed review-artifact column constant re-exports; review-table and mismatch report builders
   now expose only their artifact operations while column definitions remain with their owners.
@@ -468,8 +489,9 @@
 - Removed the KMZ test-helper namespace re-export; KML namespace assertions now import directly
   from `GIS.kmz.kml_tree_helpers`.
 
-- Removed the Dagster production summary asset pass-through; the production aggregate retains the
-  stage-8 asset only as private tuple wiring while its defining module owns the public symbol.
+- Removed the Dagster production summary asset pass-through; the production aggregate retains
+  the stage-8 asset only as private tuple wiring while its defining module owns the public
+  symbol.
 
 - Removed the unused `ihv_sorter.ensure_repo_import_paths` compatibility alias; package import
   bootstrapping now calls `direct_script_bootstrap.bootstrap_sorter_paths` directly.
@@ -513,11 +535,11 @@
 - Split review-table Markdown rendering from report and artifact orchestration while preserving
   operator preview and CSV outputs.
 
-- Split derivative job planning from derivative report file I/O while preserving planned product
-  payloads.
+- Split derivative job planning from derivative report file I/O while preserving planned
+  product payloads.
 
-- Split extractor requirement planning from external output execution while preserving sorted and
-  unsorted metadata report payloads.
+- Split extractor requirement planning from external output execution while preserving sorted
+  and unsorted metadata report payloads.
 
 - Split video frame extraction from audio transcription and transcript segment construction
   while preserving video indexing outputs.
@@ -528,8 +550,8 @@
 - Split sorted embedded-GPS payload construction from extraction/cache orchestration while
   preserving sorted report metadata.
 
-- Split reusable indexer CLI argument registration from parser-spec assembly while preserving all
-  indexer command options.
+- Split reusable indexer CLI argument registration from parser-spec assembly while preserving
+  all indexer command options.
 
 - Split generic chunk-windowing helpers from path and chunk-record utilities while preserving
   page and artifact chunk outputs.
@@ -558,7 +580,8 @@
   payload orchestration in `analyze_drone_schedule_inputs.py`.
 
 - Removed stale metadata-report helper aliases so sorted-report orchestration references
-  `map.ingestion.metadata_report_files` directly for `SidecarLoader` and parent-path normalization.
+  `map.ingestion.metadata_report_files` directly for `SidecarLoader` and parent-path
+  normalization.
 
 - Split sidecar altitude parsing from GPS point and metadata serialization helpers while
   preserving the unsorted intake report payload contract.
@@ -581,9 +604,9 @@
 ## 2026-07-09
 
 - Restricted map spatial matching so I360 sets only use field-block polygons while Big-number
-  route boundaries require M3M multispectral evidence above 50 m; relative altitude is preferred,
-  with MRK `Ellh` accepted as the fallback for current M3M route captures while GPS, MSL,
-  absolute, and generic altitude remain excluded.
+  route boundaries require M3M multispectral evidence above 50 m; relative altitude is
+  preferred, with MRK `Ellh` accepted as the fallback for current M3M route captures while GPS,
+  MSL, absolute, and generic altitude remain excluded.
 
 - Added row-vs-source-set counts to the unsorted review-table summaries and tagged generated
   rows with source-set row indexes so split candidates no longer make Big-number route counts
@@ -601,8 +624,8 @@
 ## 2026-07-08
 
 - Suppressed misleading split-review rows for >95% dominant field-block GPS fits, kept repeated
-  true split sections uniquely keyed, and processed the scoped dominant-field review-action run:
-  8 approved candidates, 1,950 S3 move operations, and 0 copy/delete failures.
+  true split sections uniquely keyed, and processed the scoped dominant-field review-action
+  run: 8 approved candidates, 1,950 S3 move operations, and 0 copy/delete failures.
 
 ## 2026-07-03
 
@@ -618,25 +641,26 @@
   before uploading.
 
 - Added a YOLO JupyterHub profile for `ihv-cenic`, including a CUDA PyTorch/Ultralytics wrapper
-  image, in-cluster Kaniko build and environment-check manifests, explicit `ihv-data-cephfs` and
-  `cvat-backend-data` mounts, a tracked YOLO training/inference notebook, and two dry-run-safe
-  YOLOv8 reference notebooks for custom detection and quickstart workflows.
+  image, in-cluster Kaniko build and environment-check manifests, explicit `ihv-data-cephfs`
+  and `cvat-backend-data` mounts, a tracked YOLO training/inference notebook, and two
+  dry-run-safe YOLOv8 reference notebooks for custom detection and quickstart workflows.
 
-- Added a SAM3 JupyterHub profile for `ihv-cenic`, including a CUDA PyTorch/Hugging Face wrapper
-  image, in-cluster Kaniko build and environment-check manifests, shared IHV/CVAT data mounts,
-  the mounted `huggingface-token` Secret, and a tracked SAM3 training/inference notebook.
+- Added a SAM3 JupyterHub profile for `ihv-cenic`, including a CUDA PyTorch/Hugging Face
+  wrapper image, in-cluster Kaniko build and environment-check manifests, shared IHV/CVAT data
+  mounts, the mounted `huggingface-token` Secret, and a tracked SAM3 training/inference
+  notebook.
 
-- Hardened the Dagster run-pod health CronJob by making `kubectl` use the mounted
-  `map-dagster` service-account token explicitly, keeping token automounting explicit in the
-  manifest, and adding full UTC observation timestamps to Kubernetes failure-alert mail.
+- Hardened the Dagster run-pod health CronJob by making `kubectl` use the mounted `map-dagster`
+  service-account token explicitly, keeping token automounting explicit in the manifest, and
+  adding full UTC observation timestamps to Kubernetes failure-alert mail.
 
 - Split sorter set-date candidate collection into
   `scripts.ihv_sorter.set_date_candidate_collection`, leaving
   `scripts.ihv_sorter.set_date_cache` focused on cache keys, seeding, and mutation primitives.
 
 - Retired the broad sorter `scripts.ihv_sorter.orchestration` facade by moving discovery into
-  `scripts.ihv_sorter.orchestration_discovery` and retargeting internal callers/tests to focused
-  owner modules.
+  `scripts.ihv_sorter.orchestration_discovery` and retargeting internal callers/tests to
+  focused owner modules.
 
 - Replaced the sorter final-output writer's long argument list with
   `scripts.ihv_sorter.orchestration_final_outputs.FinalSorterOutputRequest`, keeping final
@@ -647,12 +671,12 @@
   sequencing while the processing owner maps resolved run state into its request object.
 
 - Split sorter GPS assignment settings into `scripts.ihv_sorter.orchestration_gps_settings`,
-  leaving the CLI entrypoint focused on run sequencing while exiftool resolution and GPS sampling
-  normalization share one owner.
+  leaving the CLI entrypoint focused on run sequencing while exiftool resolution and GPS
+  sampling normalization share one owner.
 
 - Split sorter run setup into `scripts.ihv_sorter.orchestration_run_setup`, leaving the CLI
-  entrypoint focused on run sequencing while input context resolution, path validation, output path
-  selection, and progress tracker construction share one owner.
+  entrypoint focused on run sequencing while input context resolution, path validation, output
+  path selection, and progress tracker construction share one owner.
 
 - Split sorter initial report/progress output lifecycle into
   `scripts.ihv_sorter.orchestration_initial_outputs`, leaving the CLI entrypoint focused on run
@@ -662,48 +686,48 @@
   leaving `set_reuse` focused on per-set reuse decisions while processing and tests import the
   index owner directly.
 
-- Split sorter inventory preparation into `scripts.ihv_sorter.orchestration_inventory`,
-  leaving `orchestration_support` focused on progress and block-context helpers while the public
+- Split sorter inventory preparation into `scripts.ihv_sorter.orchestration_inventory`, leaving
+  `orchestration_support` focused on progress and block-context helpers while the public
   orchestration facade still exports the inventory preparation helper.
 
-- Split sorter final report emission into
-  `scripts.ihv_sorter.orchestration_final_outputs`, leaving `orchestration_support` focused on
-  progress/setup helpers while the public orchestration facade still exports the final-output
-  writer.
+- Split sorter final report emission into `scripts.ihv_sorter.orchestration_final_outputs`,
+  leaving `orchestration_support` focused on progress/setup helpers while the public
+  orchestration facade still exports the final-output writer.
 
-- Split sorter fresh set processing into `scripts.ihv_sorter.orchestration_set_fresh`,
-  leaving `orchestration_set_processing` focused on reuse/fresh/failure routing while fresh
-  assignment, date resolution, waypoint lookup, and successful report construction share one owner.
+- Split sorter fresh set processing into `scripts.ihv_sorter.orchestration_set_fresh`, leaving
+  `orchestration_set_processing` focused on reuse/fresh/failure routing while fresh assignment,
+  date resolution, waypoint lookup, and successful report construction share one owner.
 
 - Split sorter set-processing result appends into
   `scripts.ihv_sorter.orchestration_set_results`, leaving `orchestration_set_processing`
-  focused on fresh/reused processing decisions while result appends and progress updates share one
-  owner.
+  focused on fresh/reused processing decisions while result appends and progress updates share
+  one owner.
 
-- Split sorter failed structured-report records into
-  `scripts.ihv_sorter.set_report_failures`, leaving `set_reports` focused on successful set
-  assembly while orchestration and failed-record regression coverage import the failure owner.
+- Split sorter failed structured-report records into `scripts.ihv_sorter.set_report_failures`,
+  leaving `set_reports` focused on successful set assembly while orchestration and
+  failed-record regression coverage import the failure owner.
 
 - Split sorter sidecar-aware reuse refresh policy into
   `scripts.ihv_sorter.set_reuse_refresh_policy`, leaving `set_reuse` focused on previous-report
-  indexing and reusable-record copy decisions while refresh regressions target the policy owner.
+  indexing and reusable-record copy decisions while refresh regressions target the policy
+  owner.
 
 - Split sorter set-reuse fingerprint comparison into
   `scripts.ihv_sorter.set_reuse_fingerprints`, leaving `set_reuse_inventory` focused on
-  inventory path indexing and fingerprint construction while reuse policy imports the comparison
-  owner directly.
+  inventory path indexing and fingerprint construction while reuse policy imports the
+  comparison owner directly.
 
 - Split sorter per-set processing into `scripts.ihv_sorter.orchestration_set_processing`,
-  leaving `orchestration` focused on discovery facades while the sorter CLI and orchestration-flow
-  tests import the processing owner directly.
+  leaving `orchestration` focused on discovery facades while the sorter CLI and
+  orchestration-flow tests import the processing owner directly.
 
 - Split sorter failed-set plaintext rendering into
   `scripts.ihv_sorter.report_section_failed_set`, leaving `reporting` focused on dispatching
   failed records versus composing successful set reports.
 
 - Retired `scripts.ihv_sorter.report_sections` by moving the remaining set-created and
-  start/end position plaintext renderers into dedicated `report_section_*` modules and retargeting
-  complete report composition to those owners.
+  start/end position plaintext renderers into dedicated `report_section_*` modules and
+  retargeting complete report composition to those owners.
 
 - Split sorter chunk plaintext rendering into `scripts.ihv_sorter.report_section_chunks`,
   moving shared range-line formatting plus filename and video-point chunk sections out of
@@ -711,40 +735,43 @@
 
 - Split sorter routing-detail plaintext rendering into
   `scripts.ihv_sorter.report_section_routing_detail`, leaving `report_sections` focused on
-  generic subsection rendering while report composition imports the routing-detail owner directly.
+  generic subsection rendering while report composition imports the routing-detail owner
+  directly.
 
-- Split sorter GPS seam plaintext rendering into
-  `scripts.ihv_sorter.report_section_gps_seam`, leaving `report_sections` focused on generic
-  subsection rendering while complete report composition imports the seam line owner directly.
+- Split sorter GPS seam plaintext rendering into `scripts.ihv_sorter.report_section_gps_seam`,
+  leaving `report_sections` focused on generic subsection rendering while complete report
+  composition imports the seam line owner directly.
 
-- Split sorter folder GPS seam analysis into `scripts.ihv_sorter.set_report_gps_seam`,
-  leaving `set_report_ranges` focused on generic range compression while report assembly and
-  tests import the seam owner directly.
+- Split sorter folder GPS seam analysis into `scripts.ihv_sorter.set_report_gps_seam`, leaving
+  `set_report_ranges` focused on generic range compression while report assembly and tests
+  import the seam owner directly.
 
 ## 2026-07-01
 
 - Added a CVAT/Nuclio-compatible SAM3 shim service with `GET /api/functions`,
-  `GET /api/functions/{id}`, and `POST /api/function_invocations`, plus an in-cluster image build
-  script, Kubernetes deployment, S3-backed SAM3 model cache, and an opt-in CVAT Helm overlay that
-  points serverless annotation at the shim without requiring Nuclio CRDs or Docker-in-Docker.
-  The live CUDA shim image was deployed in `ihv-cenic`, and CVAT's `LambdaGateway` can list and
-  invoke `pth-facebookresearch-sam3` through the shim service.
+  `GET /api/functions/{id}`, and `POST /api/function_invocations`, plus an in-cluster image
+  build script, Kubernetes deployment, S3-backed SAM3 model cache, and an opt-in CVAT Helm
+  overlay that points serverless annotation at the shim without requiring Nuclio CRDs or
+  Docker-in-Docker. The live CUDA shim image was deployed in `ihv-cenic`, and CVAT's
+  `LambdaGateway` can list and invoke `pth-facebookresearch-sam3` through the shim service.
 
 - Added a Kubernetes Job-backed SAM3 Hugging Face-to-S3 mirror workflow plus an opt-in CVAT
-  Nuclio overlay that sets the controller target namespace through Helm, uses namespaced RBAC, sets
-  a GitLab registry push prefix, and includes an admin-only CRD render script so auto-annotation can
-  be enabled after cluster-scoped Nuclio CRDs are installed.
+  Nuclio overlay that sets the controller target namespace through Helm, uses namespaced RBAC,
+  sets a GitLab registry push prefix, and includes an admin-only CRD render script so
+  auto-annotation can be enabled after cluster-scoped Nuclio CRDs are installed.
 
-- Added a standalone namespace-scoped Nuclio Helm release path named `cvat-nuclio`, with Kaniko,
-  Helm-managed Nuclio RBAC disabled to avoid namespace RBAC escalation, explicit controller
-  namespace scoping, and the CVAT-compatible dashboard service name `cvat-nuclio-dashboard`.
+- Added a standalone namespace-scoped Nuclio Helm release path named `cvat-nuclio`, with
+  Kaniko, Helm-managed Nuclio RBAC disabled to avoid namespace RBAC escalation, explicit
+  controller namespace scoping, and the CVAT-compatible dashboard service name
+  `cvat-nuclio-dashboard`.
 
-- Added explicit non-Helm Nuclio namespace RBAC for pods, services, deployments, jobs, ingresses,
-  and HPAs so the standalone Nuclio service account can manage function runtime resources without
-  requiring wildcard RBAC grants.
+- Added explicit non-Helm Nuclio namespace RBAC for pods, services, deployments, jobs,
+  ingresses, and HPAs so the standalone Nuclio service account can manage function runtime
+  resources without requiring wildcard RBAC grants.
 
-- Added deferred Nuclio CRD RBAC for the standalone `cvat-nuclio` service account so function APIs
-  can be enabled by rerunning the namespace deploy script after cluster-scoped Nuclio CRDs exist.
+- Added deferred Nuclio CRD RBAC for the standalone `cvat-nuclio` service account so function
+  APIs can be enabled by rerunning the namespace deploy script after cluster-scoped Nuclio CRDs
+  exist.
 
 - Added transition-aware Kubernetes failure-alert state tracking so wrappers record OK/failing
   status, repeated failures dedupe through `FAILURE_ALERT_STATE_FILE`, and
@@ -800,8 +827,8 @@
   current-file reset, and `processing_sets` heartbeat write.
 
 - Split sorter reused and failed set report append paths into dedicated orchestration helpers,
-  keeping `process_discovered_sets` focused on reuse detection, fresh processing, and
-  exception flow.
+  keeping `process_discovered_sets` focused on reuse detection, fresh processing, and exception
+  flow.
 
 - Added `GpsAssignmentSettings` for sorter set orchestration, replacing repeated S3, polygon,
   ExifTool, sampling, bounds, and folder metadata-overlay argument bundles across the CLI,
@@ -821,46 +848,43 @@
   deterministic count payloads while distance and nearest-block review helpers live with their
   geometry-distance owner.
 
-- Split sorter discovery media grouping into `scripts.ihv_sorter.scan_discovery_media`,
-  leaving `scan_discovery` focused on local/S3 source traversal and set-limit handling while
-  the new helper owns `find`-based media collection, S3-key media-path filtering,
-  source/folder grouping, and the drone set-builder adapter.
+- Split sorter discovery media grouping into `scripts.ihv_sorter.scan_discovery_media`, leaving
+  `scan_discovery` focused on local/S3 source traversal and set-limit handling while the new
+  helper owns `find`-based media collection, S3-key media-path filtering, source/folder
+  grouping, and the drone set-builder adapter.
 
 ## 2026-06-30
 
-- Split sorter inventory report helpers into
-  `scripts.ihv_sorter.scan_inventory_reports`, leaving `scan_inventory` focused on normalized
-  local/S3 snapshot creation while the new helper owns previous-report loading, inventory
-  summaries, tree payloads, and scan diffs.
+- Split sorter inventory report helpers into `scripts.ihv_sorter.scan_inventory_reports`,
+  leaving `scan_inventory` focused on normalized local/S3 snapshot creation while the new
+  helper owns previous-report loading, inventory summaries, tree payloads, and scan diffs.
 
-- Split sorter set-reuse inventory fingerprints into
-  `scripts.ihv_sorter.set_reuse_inventory`, leaving `set_reuse` focused on previous-report
-  reuse policy while the new helper owns inventory path indexing, relevant-path discovery, and
-  fingerprint comparison.
+- Split sorter set-reuse inventory fingerprints into `scripts.ihv_sorter.set_reuse_inventory`,
+  leaving `set_reuse` focused on previous-report reuse policy while the new helper owns
+  inventory path indexing, relevant-path discovery, and fingerprint comparison.
 
 - Split sorted-alignment target matching into
   `storage/scripts/align_local_sorted_to_s3_matching.py`, leaving the planner focused on
   `MovePlan` assembly, audit CSV output, and filesystem conflict classification while matching
   owns prefix lookup, normalized path comparison, and S3 candidate scoring.
 
-- Moved sorter set-level GPS projection helpers into
-  `scripts.ihv_sorter.gps_assignment_sets`, leaving `gps_assignment` focused on per-file
-  sidecar/ExifTool block assignment while set orchestration owns sampled-assignment expansion
-  and folder-sidecar point alignment.
+- Moved sorter set-level GPS projection helpers into `scripts.ihv_sorter.gps_assignment_sets`,
+  leaving `gps_assignment` focused on per-file sidecar/ExifTool block assignment while set
+  orchestration owns sampled-assignment expansion and folder-sidecar point alignment.
 
 - Split generic GPS point sampling and sequence-alignment helpers into
-  `scripts.ihv_sorter.gps_sampling`, leaving `gps_parsing` focused on sidecar text parsing
-  and coordinate coercion while sorter assignment, ExifTool parsing, and map ingestion share
-  the sampling owner directly.
+  `scripts.ihv_sorter.gps_sampling`, leaving `gps_parsing` focused on sidecar text parsing and
+  coordinate coercion while sorter assignment, ExifTool parsing, and map ingestion share the
+  sampling owner directly.
 
 - Split captured folder-structure parsing into
-  `storage/scripts/align_local_sorted_to_s3_folder_structure.py`, leaving the inventory
-  helper focused on live local/S3 object entries while the CLI selects the local input source
+  `storage/scripts/align_local_sorted_to_s3_folder_structure.py`, leaving the inventory helper
+  focused on live local/S3 object entries while the CLI selects the local input source
   explicitly.
 
 - Split sorted-alignment mismatch report prefix extraction into
-  `storage/scripts/align_local_sorted_to_s3_report.py`, leaving the inventory loader focused
-  on local/S3 object entries while the report helper owns `PrefixMove` parsing and validation.
+  `storage/scripts/align_local_sorted_to_s3_report.py`, leaving the inventory loader focused on
+  local/S3 object entries while the report helper owns `PrefixMove` parsing and validation.
 
 - Split local sorted-storage alignment execution into
   `storage/scripts/align_local_sorted_to_s3_execution.py`, leaving the planner focused on
@@ -884,9 +908,9 @@
   `map.ingestion.spatial_best_fit`, leaving assignment decisions to consume the best-fit policy
   owner instead of carrying route-boundary interpretation helpers locally.
 
-- Removed the checked-in generated local sorted-storage alignment move script and plan CSV,
-  and ignored future generated sorted-alignment artifacts so the Python planner remains the
-  source of truth.
+- Removed the checked-in generated local sorted-storage alignment move script and plan CSV, and
+  ignored future generated sorted-alignment artifacts so the Python planner remains the source
+  of truth.
 
 ## 2026-06-29
 
@@ -902,9 +926,9 @@
   spatial classification and asset organization share one path for replacement set records,
   review queue rows, and sorting-status summary counts.
 
-- Centralized post-processor report payload updates in
-  `map.ingestion.report_update_helpers`, so spatial classification, asset organization, and
-  derivative planning share the same clone/summary/section replacement helper.
+- Centralized post-processor report payload updates in `map.ingestion.report_update_helpers`,
+  so spatial classification, asset organization, and derivative planning share the same
+  clone/summary/section replacement helper.
 
 - Shared non-zero GPS coordinate coercion between compact ExifTool parsing and ExifTool
   metadata CSV rows, so embedded GPS placeholder and range checks stay in one parser owner.
@@ -912,10 +936,10 @@
 - Reused the shared GPS point sampler for sidecar GPS metadata serialization, keeping sidecar
   and embedded GPS point caps aligned around endpoint-preserving sampling.
 
-- Split shared ExifTool GPS text parsing into
-  `scripts.ihv_sorter.gps_exiftool_parsing`, leaving `scripts.ihv_sorter.gps_parsing`
-  focused on sidecar parsing and general point helpers while map ingestion and the standalone
-  sorter keep the same compact lat/lon and Insta360 expanded telemetry behavior.
+- Split shared ExifTool GPS text parsing into `scripts.ihv_sorter.gps_exiftool_parsing`,
+  leaving `scripts.ihv_sorter.gps_parsing` focused on sidecar parsing and general point helpers
+  while map ingestion and the standalone sorter keep the same compact lat/lon and Insta360
+  expanded telemetry behavior.
 
 - Limited the Dagster run-pod health CronJob to non-terminal pod phases before downloading pod
   JSON, avoiding alerts caused by large retained completed-pod history.
@@ -948,14 +972,12 @@
   report-level decision while the helper owns contiguous sections, shared context media
   summaries, and revisit counting.
 
-- Split launch/landing GPS outlier counting into
-  `map.ingestion.spatial_assignment_outliers`, leaving spatial assignment focused on
-  assignment decisions and report payload assembly while the helper owns the strict 1%
-  H2/H4/I tail policy.
+- Split launch/landing GPS outlier counting into `map.ingestion.spatial_assignment_outliers`,
+  leaving spatial assignment focused on assignment decisions and report payload assembly while
+  the helper owns the strict 1% H2/H4/I tail policy.
 
-- Moved route-boundary sorting-review helpers into
-  `map.ingestion.spatial_route_boundaries`, keeping unsorted intake focused on candidate
-  assembly instead of route-boundary policy text.
+- Moved route-boundary sorting-review helpers into `map.ingestion.spatial_route_boundaries`,
+  keeping unsorted intake focused on candidate assembly instead of route-boundary policy text.
 
 - Centralized spatial capture-context construction from classification payloads in
   `SpatialCaptureContext.from_classification`, reducing repeated source/asset-class/modality
@@ -970,22 +992,21 @@
   boundaries.
 
 - Hardened full unsorted intake report runs in Dagster by retrying transient AWS CLI report
-  artifact writes, listing M3M flight folders through exact set prefixes instead of broad parent
-  scans, and invalidating stale unsorted per-set report caches before the full extraction rerun.
+  artifact writes, listing M3M flight folders through exact set prefixes instead of broad
+  parent scans, and invalidating stale unsorted per-set report caches before the full
+  extraction rerun.
 
 ## 2026-06-26
 
-- Split sorted embedded-GPS cache ownership into
-  `map.ingestion.sorted_embedded_gps_cache`, leaving `sorted_embedded_gps` focused on eligible
-  media grouping, skip decisions, loader selection, metadata normalization, M3M band reuse, and
-  attachment while the cache helper owns schema versioning, cache keys, cache paths, reads, and
-  writes.
+- Split sorted embedded-GPS cache ownership into `map.ingestion.sorted_embedded_gps_cache`,
+  leaving `sorted_embedded_gps` focused on eligible media grouping, skip decisions, loader
+  selection, metadata normalization, M3M band reuse, and attachment while the cache helper owns
+  schema versioning, cache keys, cache paths, reads, and writes.
 
-- Split unsorted intake inventory discovery into
-  `map.ingestion.unsorted_intake_inventory`, leaving `unsorted_intake` focused on full,
-  per-set, merged, and written report payload orchestration while the helper owns scannable
-  object listing, processed-copy filtering, grouped set-path discovery, and narrow per-set
-  listing-prefix calculation.
+- Split unsorted intake inventory discovery into `map.ingestion.unsorted_intake_inventory`,
+  leaving `unsorted_intake` focused on full, per-set, merged, and written report payload
+  orchestration while the helper owns scannable object listing, processed-copy filtering,
+  grouped set-path discovery, and narrow per-set listing-prefix calculation.
 
 - Split review-table decision-sheet preservation into
   `map.ingestion.review_table_decision_sheet`, leaving `review_table` focused on report
@@ -1002,15 +1023,15 @@
   `map.ingestion.unsorted_intake_extracted_metadata`, leaving `unsorted_intake_sets` focused on
   grouping, file-record construction, spatial assignment, split candidates, and sorting hints.
 
-- Split Dagster media step-pod runtime settings into
-  `map.ingestion.dagster_step_config`, leaving `dagster_config` focused on asset/job defaults
-  while run-config builders import Kubernetes concurrency, retry/deadline, and bad-node
-  avoidance settings from the step-pod owner.
+- Split Dagster media step-pod runtime settings into `map.ingestion.dagster_step_config`,
+  leaving `dagster_config` focused on asset/job defaults while run-config builders import
+  Kubernetes concurrency, retry/deadline, and bad-node avoidance settings from the step-pod
+  owner.
 
 - Split sorted-media mismatch row construction into
-  `map.ingestion.sorted_media_tag_mismatch_rows`, leaving
-  `sorted_media_tag_mismatches` as the JSON/CSV/Markdown artifact facade and moving
-  split-candidate row assertions into focused row-builder tests.
+  `map.ingestion.sorted_media_tag_mismatch_rows`, leaving `sorted_media_tag_mismatches` as the
+  JSON/CSV/Markdown artifact facade and moving split-candidate row assertions into focused
+  row-builder tests.
 
 - Split review-action existing-destination matching into
   `map.ingestion.review_action_s3_destinations`, leaving the S3 execution runtime focused on
@@ -1018,21 +1039,22 @@
   duplicate-destination decisions through focused tests.
 
 - Split review-action S3 copy/move execution, duplicate-source move, same-size duplicate
-  destination, and rollback coverage into a focused test module, leaving the broad review-action
-  workflow test suite focused on sheet parsing, decision application, and report generation.
+  destination, and rollback coverage into a focused test module, leaving the broad
+  review-action workflow test suite focused on sheet parsing, decision application, and report
+  generation.
 
 ## 2026-06-25
 
 - Shared standalone sorter source media grouping between local and S3 discovery, so Mini and
-  M3M set builders receive one child-folder/loose-media partitioning shape while preserving
-  M3M direct-child-only grouping.
+  M3M set builders receive one child-folder/loose-media partitioning shape while preserving M3M
+  direct-child-only grouping.
 
 - Moved the Mini timestamp-grouping suffix allowlist into `map.ingestion.dji_capture_keys`, so
-  unsorted path grouping uses the same helper for DJI capture-token parsing and groupable-object
-  eligibility.
+  unsorted path grouping uses the same helper for DJI capture-token parsing and
+  groupable-object eligibility.
 
-- Shared DJI capture-token parsing between the map intake path grouper and the standalone sorter
-  by moving the `DJI_YYYYMMDDHHMMSS[_NNN]` filename parser into
+- Shared DJI capture-token parsing between the map intake path grouper and the standalone
+  sorter by moving the `DJI_YYYYMMDDHHMMSS[_NNN]` filename parser into
   `map.ingestion.dji_capture_keys`.
 
 - Centralized standalone sorter video-extension ownership so ExifTool GPS sampling and per-file
@@ -1044,10 +1066,10 @@
   preserving legacy fallback grouping for unmatched Mini files, and documenting that Mini
   subfolders are no longer the sorter set boundary.
 
-- Changed Mini unsorted intake grouping to form logical sets from matching DJI
-  timestamp/index filename tokens for `.lrf`, `.srt`, `.mp4`, and `.jpg` files inside shared
-  DCIM folders, so one Mini subfolder can produce multiple starting sets before downstream GPS,
-  split-candidate, and review-table logic runs.
+- Changed Mini unsorted intake grouping to form logical sets from matching DJI timestamp/index
+  filename tokens for `.lrf`, `.srt`, `.mp4`, and `.jpg` files inside shared DCIM folders, so
+  one Mini subfolder can produce multiple starting sets before downstream GPS, split-candidate,
+  and review-table logic runs.
 
 - Split unsorted intake report tests by ownership, moving processed-copy filtering, ETag
   reupload, and max-set bounded-run coverage into
@@ -1064,9 +1086,8 @@
   `GIS.scripts.ugcs_route_geometry`, leaving the boundary exporter focused on KML/manifest
   output and the route-summary row builder independent of the boundary CLI module.
 
-- Split UgCS route-summary CSV value rendering into
-  `GIS.scripts.ugcs_route_summary_values`, leaving `ugcs_route_summary_rows` focused on field
-  selection and row assembly.
+- Split UgCS route-summary CSV value rendering into `GIS.scripts.ugcs_route_summary_values`,
+  leaving `ugcs_route_summary_rows` focused on field selection and row assembly.
 
 - Split shared UgCS route coordinate normalization and block coverage helpers into
   `GIS.scripts.ugcs_route_geometry`, so boundary KML extraction and route-summary CSV rows use
@@ -1093,14 +1114,14 @@
   `review_action_s3_execution` module below the 500-line hotspot threshold.
 
 - Consolidated review-action S3 existing-destination preflight handling so the AWS CLI and
-  Python S3 copy paths share one decision helper for already-copied objects, source-already-moved
-  reruns, and same-size duplicate-destination moves.
+  Python S3 copy paths share one decision helper for already-copied objects,
+  source-already-moved reruns, and same-size duplicate-destination moves.
 
-- Centralized Dagster step-pod node-exclusion parsing and Kubernetes node-affinity construction,
-  documented that unsorted review-table set pods inherit sorted node exclusions unless
-  `MAP_UNSORTED_MEDIA_STEP_AVOID_NODES` is set, refreshed the current Dagster runtime image tag
-  in the README, and covered the inherited/override/clear scheduling behavior in focused
-  run-config tests.
+- Centralized Dagster step-pod node-exclusion parsing and Kubernetes node-affinity
+  construction, documented that unsorted review-table set pods inherit sorted node exclusions
+  unless `MAP_UNSORTED_MEDIA_STEP_AVOID_NODES` is set, refreshed the current Dagster runtime
+  image tag in the README, and covered the inherited/override/clear scheduling behavior in
+  focused run-config tests.
 
 ## 2026-06-24
 
@@ -1114,10 +1135,10 @@
   route-boundary-only sections from split-candidate planning, keeping the H4-to-H5 field-block
   mismatch while dropping boundary-driven false positives.
 - Suppressed sorted split-candidate findings at merge time when matching sibling sorted sets
-  already exist under the candidate field blocks, avoiding re-splitting drone storage slices that
-  are already represented as adjacent sorted sets.
-- Added `nautilus-it-gpu05.fullerton.edu` to the sorted-media Dagster step avoid-node list after
-  a silent step-worker socket hang on that node during the live sorted report rerun.
+  already exist under the candidate field blocks, avoiding re-splitting drone storage slices
+  that are already represented as adjacent sorted sets.
+- Added `nautilus-it-gpu05.fullerton.edu` to the sorted-media Dagster step avoid-node list
+  after a silent step-worker socket hang on that node during the live sorted report rerun.
 
 - Added spatial best-fit evidence for overlapping field-block and UgCS route-boundary matches,
   keeping multi-block sets in review while surfacing the preferred field or route boundary in
@@ -1127,11 +1148,11 @@
   so accepted sets that were already copied into sorted storage no longer reappear in the
   unsorted review queue.
 - Changed accepted review-action execution from source-retaining copy/tagging to verified
-  moves: every selected destination for a source key is copied and verified before the
-  original `_unsorted` source object is deleted, with new move status recorded in the copy
-  report, S3 operations now honor the `S3_ENDPOINT_URL` environment fallback, and
-  same-size duplicate source folders that normalize to one sorted destination can be cleared
-  after the shared destination is verified.
+  moves: every selected destination for a source key is copied and verified before the original
+  `_unsorted` source object is deleted, with new move status recorded in the copy report, S3
+  operations now honor the `S3_ENDPOINT_URL` environment fallback, and same-size duplicate
+  source folders that normalize to one sorted destination can be cleared after the shared
+  destination is verified.
 
 - Linked GIS sensor records to the checked-in InfluxDB device export by adding Influx
   `device_name` tag matching to the live sensor loader and exposing the

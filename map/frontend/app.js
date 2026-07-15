@@ -3,12 +3,34 @@
 const STAC_SEARCH_URL = "/stac/search";
 const TITILER_URL = "/titiler";
 const BOUNDARY_GEOJSON_URL = "/boundaries.geojson";
+const SENSOR_GEOJSON_URL = "/sensors.geojson";
 const BOUNDARY_SOURCE_ID = "ihv-boundaries";
+const SENSOR_SOURCE_ID = "ihv-sensors";
 const BOUNDARY_FILL_LAYER_ID = "ihv-boundary-fill";
 const BOUNDARY_LINE_LAYER_ID = "ihv-boundary-lines";
 const BOUNDARY_LABEL_LAYER_ID = "ihv-boundary-labels";
+const SENSOR_CIRCLE_LAYER_ID = "ihv-sensor-points";
 const DEFAULT_CENTER = [-122.9, 38.45];
 const DEFAULT_ZOOM = 12;
+const BOUNDARY_DISPLAY_NAMES = {
+  "Big 1/Still boundary": "Big 1",
+  "Big 2/Still boundary": "Big 2",
+  "Big 3/Still boundary": "Big 3",
+  "Big 4/Still boundary": "Big 4",
+  "C High PG boundary": "Ca/Cb/Cc",
+};
+const UGCS_BOUNDARY_NAMES = new Set(Object.keys(BOUNDARY_DISPLAY_NAMES));
+const DATASET_BLOCK_DISPLAY_NAMES = {
+  Ca: "Ca/Cb/Cc",
+  "C High PG": "Ca/Cb/Cc",
+  "C High PG boundary": "Ca/Cb/Cc",
+};
+const DATASET_SOURCE_DISPLAY_NAMES = {
+  dji: "DJI",
+  gis: "GIS",
+  i360: "I360",
+  m3m: "M3M",
+};
 
 const state = {
   boundaries: [],
@@ -63,11 +85,7 @@ function findRasterAsset(feature) {
 }
 
 function formatDate(feature) {
-  const datetime = feature.properties?.datetime || feature.properties?.start_datetime;
-  if (!datetime) return "Date unknown";
-  return new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(
-    new Date(datetime),
-  );
+  return datasetDate(feature) || "Date unknown";
 }
 
 function datasetDate(feature) {
@@ -78,8 +96,60 @@ function datasetDate(feature) {
 }
 
 function formatDatasetName(feature) {
-  const title = feature.properties?.title || feature.id;
-  return title.replace(/^derived-/, "").replaceAll("-", " ");
+  return [
+    datasetGenerationSource(feature),
+    datasetFormat(feature),
+    datasetBlock(feature),
+  ].join(" - ");
+}
+
+function datasetMetadataText(feature) {
+  const properties = feature.properties || {};
+  return [
+    feature.id,
+    properties["ihv:source"],
+    properties["ihv:modality"],
+    properties["ihv:processing_metadata"],
+    properties["ihv:public_asset_uri"],
+    properties["ihv:source_set_id"],
+  ]
+    .filter(Boolean)
+    .map((value) => (typeof value === "string" ? value : JSON.stringify(value)))
+    .join(" ")
+    .toLowerCase();
+}
+
+function datasetGenerationSource(feature) {
+  const metadata = datasetMetadataText(feature);
+  if (metadata.includes("pix4d")) return "Pix4D";
+  if (
+    metadata.includes("opendronemap") ||
+    metadata.includes("scaleodm") ||
+    metadata.includes("odm")
+  ) {
+    return "ODM";
+  }
+  const source = String(feature.properties?.["ihv:source"] || "").trim();
+  if (!source) return "Unknown";
+  return DATASET_SOURCE_DISPLAY_NAMES[source.toLowerCase()] || source;
+}
+
+function datasetFormat(feature) {
+  const metadata = datasetMetadataText(feature);
+  if (metadata.includes("ndvi")) return "NDVI";
+  if (metadata.includes("ndre")) return "NDRE";
+  if (metadata.includes("orthomosaic") || metadata.includes("orthophoto")) {
+    return "Orthomosaic";
+  }
+  if (metadata.includes("multispectral")) return "Multispectral";
+  if (metadata.includes("rgb")) return "RGB";
+  return "Raster";
+}
+
+function datasetBlock(feature) {
+  const block = String(feature.properties?.["ihv:block_id"] || "").trim();
+  if (!block) return "All";
+  return DATASET_BLOCK_DISPLAY_NAMES[block] || BOUNDARY_DISPLAY_NAMES[block] || block;
 }
 
 function tileUrl(asset, kind) {
@@ -106,6 +176,20 @@ function featureBounds(feature) {
     [minX, minY],
     [maxX, maxY],
   ];
+}
+
+function boundaryName(feature) {
+  return feature.properties?.boundary_name || "Unnamed block";
+}
+
+function displayBoundaryFeature(feature) {
+  return {
+    ...feature,
+    properties: {
+      ...feature.properties,
+      display_name: BOUNDARY_DISPLAY_NAMES[boundaryName(feature)] || boundaryName(feature),
+    },
+  };
 }
 
 function fitMapToBounds(bounds) {
@@ -293,32 +377,68 @@ function updateBoundarySelection() {
     `${selected.length}/${state.boundaries.length}`;
 }
 
+function syncBoundaryCheckboxes() {
+  const selectedBoundaryIds = new Set(
+    state.boundaries.filter(({ enabled }) => enabled).map(({ feature }) => feature.id),
+  );
+  for (const checkbox of document.querySelectorAll("#boundary-list input")) {
+    checkbox.checked = selectedBoundaryIds.has(checkbox.dataset.boundaryId);
+  }
+}
+
 function setAllBoundaries(enabled) {
   for (const boundary of state.boundaries) boundary.enabled = enabled;
-  for (const checkbox of document.querySelectorAll("#boundary-list input")) {
-    checkbox.checked = enabled;
-  }
+  syncBoundaryCheckboxes();
   updateBoundarySelection();
 }
 
-function renderBoundaryList() {
-  const list = document.querySelector("#boundary-list");
-  list.replaceChildren();
-  for (const boundary of state.boundaries) {
+function appendBoundaryControls(container, boundaries) {
+  for (const boundary of boundaries) {
     const label = document.createElement("label");
     label.className = "boundary-control";
     const checkbox = document.createElement("input");
     checkbox.type = "checkbox";
     checkbox.checked = boundary.enabled;
+    checkbox.dataset.boundaryId = boundary.feature.id;
     checkbox.addEventListener("change", () => {
       boundary.enabled = checkbox.checked;
       updateBoundarySelection();
     });
     const name = document.createElement("span");
-    name.textContent = boundary.feature.properties?.boundary_name || "Unnamed block";
+    name.textContent =
+      boundary.feature.properties?.display_name || boundaryName(boundary.feature);
     label.append(checkbox, name);
-    list.append(label);
+    container.append(label);
   }
+}
+
+function renderBoundaryList() {
+  const list = document.querySelector("#boundary-list");
+  list.replaceChildren();
+  const ugcsBoundaries = state.boundaries.filter(({ feature }) =>
+    UGCS_BOUNDARY_NAMES.has(boundaryName(feature)),
+  );
+  const otherBoundaries = state.boundaries.filter(
+    ({ feature }) => !UGCS_BOUNDARY_NAMES.has(boundaryName(feature)),
+  );
+  if (ugcsBoundaries.length) {
+    const group = document.createElement("details");
+    group.className = "boundary-subgroup";
+    group.open = true;
+    const summary = document.createElement("summary");
+    const title = document.createElement("span");
+    title.textContent = "UGCS";
+    const count = document.createElement("span");
+    count.className = "group-count";
+    count.textContent = String(ugcsBoundaries.length);
+    summary.append(title, count);
+    const controls = document.createElement("div");
+    controls.className = "boundary-list boundary-subgroup-list";
+    appendBoundaryControls(controls, ugcsBoundaries);
+    group.append(summary, controls);
+    list.append(group);
+  }
+  appendBoundaryControls(list, otherBoundaries);
   document
     .querySelector("#boundaries-all")
     .addEventListener("click", () => setAllBoundaries(true));
@@ -330,18 +450,18 @@ function renderBoundaryList() {
     .addEventListener("click", () => setAllBoundaries(false));
   document.querySelector("#boundaries-invert").addEventListener("click", () => {
     for (const boundary of state.boundaries) boundary.enabled = !boundary.enabled;
-    for (const [index, checkbox] of [
-      ...document.querySelectorAll("#boundary-list input"),
-    ].entries()) {
-      checkbox.checked = state.boundaries[index].enabled;
-    }
+    syncBoundaryCheckboxes();
     updateBoundarySelection();
   });
   updateBoundarySelection();
 }
 
 function addBoundaryLayers(data) {
-  state.map.addSource(BOUNDARY_SOURCE_ID, { type: "geojson", data });
+  const features = data.features.map(displayBoundaryFeature);
+  state.map.addSource(BOUNDARY_SOURCE_ID, {
+    type: "geojson",
+    data: { ...data, features },
+  });
   state.map.addLayer({
     id: BOUNDARY_FILL_LAYER_ID,
     type: "fill",
@@ -366,7 +486,7 @@ function addBoundaryLayers(data) {
     type: "symbol",
     source: BOUNDARY_SOURCE_ID,
     layout: {
-      "text-field": ["get", "boundary_name"],
+      "text-field": ["get", "display_name"],
       "text-size": 11,
       "text-allow-overlap": false,
       visibility: "visible",
@@ -378,7 +498,7 @@ function addBoundaryLayers(data) {
     },
   });
 
-  state.boundaries = data.features
+  state.boundaries = features
     .map((feature) => ({ feature, enabled: true }))
     .sort((left, right) =>
       String(left.feature.properties?.boundary_name).localeCompare(
@@ -402,10 +522,49 @@ async function loadBoundaries() {
   return data.features.length;
 }
 
+function updateSensorVisibility() {
+  const visible = document.querySelector("#sensors-toggle").checked;
+  state.map.setLayoutProperty(
+    SENSOR_CIRCLE_LAYER_ID,
+    "visibility",
+    visible ? "visible" : "none",
+  );
+}
+
+function addSensorLayer(data) {
+  state.map.addSource(SENSOR_SOURCE_ID, { type: "geojson", data });
+  state.map.addLayer({
+    id: SENSOR_CIRCLE_LAYER_ID,
+    type: "circle",
+    source: SENSOR_SOURCE_ID,
+    paint: {
+      "circle-color": "#f6c453",
+      "circle-opacity": 0.95,
+      "circle-radius": 5,
+      "circle-stroke-color": "#10231f",
+      "circle-stroke-width": 1.5,
+    },
+  });
+  document.querySelector("#sensor-count").textContent = String(data.features.length);
+  document.querySelector("#sensors-toggle").addEventListener("change", updateSensorVisibility);
+}
+
+async function loadSensors() {
+  const response = await fetch(SENSOR_GEOJSON_URL);
+  if (!response.ok) throw new Error(`Sensor layer returned HTTP ${response.status}`);
+  const data = await response.json();
+  if (data.type !== "FeatureCollection" || !Array.isArray(data.features)) {
+    throw new Error("Sensor layer returned invalid GeoJSON");
+  }
+  addSensorLayer(data);
+  return data.features.length;
+}
+
 async function loadMapLayers() {
   setStatus("Loading map layers…");
   let rasterCount = 0;
   let boundaryCount = 0;
+  let sensorCount = 0;
   const errors = [];
 
   try {
@@ -424,13 +583,21 @@ async function loadMapLayers() {
     document.querySelector("#boundaries-group").hidden = true;
   }
 
+  try {
+    sensorCount = await loadSensors();
+  } catch (error) {
+    console.error(error);
+    errors.push(error.message);
+    document.querySelector("#sensors-group").hidden = true;
+  }
+
   if (errors.length) {
     setStatus(`Map layer warning: ${errors.join("; ")}`, "error");
     document.querySelector("#empty-state").hidden = rasterCount > 0;
     return;
   }
   setStatus(
-    `${rasterCount} published raster layer${rasterCount === 1 ? "" : "s"} and ${boundaryCount} vineyard boundaries ready.`,
+    `${rasterCount} published raster layer${rasterCount === 1 ? "" : "s"}, ${boundaryCount} vineyard boundaries, and ${sensorCount} sensor points ready.`,
   );
 }
 
