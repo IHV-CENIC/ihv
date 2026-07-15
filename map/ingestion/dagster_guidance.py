@@ -66,6 +66,14 @@ STANDALONE_DAGSTER_SURFACES: tuple[dict[str, str], ...] = (
         "when": "Process one reviewed sorted M3M RGB or multispectral set.",
         "writes": "ODM/COG/STAC reports; ScaleODM submission requires an explicit apply flag.",
     },
+    {
+        "group": "sorted_extractor",
+        "job": "map_sorted_extractor_job",
+        "label": "Selected sorted extractor",
+        "purpose": "Run bounded external metadata extraction for one source-only sorted set.",
+        "when": "Extract full media only after selecting the set and enabling the apply flag.",
+        "writes": "One extraction report; temporary S3 downloads are removed after each file.",
+    },
 )
 
 

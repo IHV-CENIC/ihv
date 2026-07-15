@@ -20,8 +20,14 @@ local catalog or live PostGIS/pgSTAC store, then report-driven publish decisions
 make registered datasets visible or keep them catalog-only with an audit event. Dagster now
 exposes that report chain through `map_ingestion_production_pipeline_job`. The pipeline does
 not execute the full media extractor stack across every raw media asset by default or upload
-processed outputs by itself. In Dagster, the production job exposes each report step as a
-numbered stage asset so operators can see the sequence before and after a run.
+processed outputs by itself. `map_sorted_extractor_job` provides an explicit selected-set path
+for full-media metadata extraction without a FUSE mount: it excludes nested `derivatives/`
+outputs, gives each bounded worker one source object in temporary storage, removes it after
+extraction, and records bounded tool output. This selected batch path carries an extractor-only
+Kubernetes resource profile rather than inheriting the generic report-job cap: `throughput`
+requests 16 CPU and 32 GiB for 16 workers, and the pod releases that allocation immediately
+after the run completes. In Dagster, the production job exposes each report step as a numbered
+stage asset so operators can see the sequence before and after a run.
 
 As of 2026-07-13, the live definitions expose 7 jobs, 17 assets, and 2 nightly schedules. The
 latest scheduled sorted-media report contains 78,848 objects across 130 sets, but records 0
@@ -134,7 +140,9 @@ external-tool execution over every object.
 ## What is still pending
 
 - Running the full extractor stack over every full media file by default in normal scheduled
-  runs.
+  runs. Use `map_sorted_extractor_job` for an explicitly selected set with
+  `apply_extraction=true`; it remains opt-in, defaults to no selected set, and applies the
+  configured per-file input limit before downloading from S3.
 - Live execution of approved copy/tagging decisions after operator review.
 - Live execution of planned derivative jobs with GDAL, ffmpeg, I360 stitching, or OpenDroneMap.
 

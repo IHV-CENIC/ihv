@@ -1,3 +1,5 @@
+<!-- working-on: Execute the approved production side effects: full extractor runs, canonical S3 copy/tagging, derivative processors, and processed-output uploads. -->
+
 # Map Application TODO
 
 ## MVP Checklist
@@ -27,6 +29,17 @@
 - 3D / 3DGS / NeRF integration.
 
 ## Priority Task
+
+- [ ] <https://map-ihv-cenic.nrp-nautilus.io/> revisions:
+  - [ ] sidebar
+    - [ ] expand 'vineyard boundaries' into collapsable list of each block; should be able to
+          toggle each block on/off to filter visibility; add a button to toggle all on/off; add
+          a button to invert selection; add a button to clear selection
+    - [ ] imagery layers: create top-level categories for each capture type (i.e.
+          multispectral, rgb, satellite, etc.); allow toggling visibility of categories/COGS
+    - [ ] implement timeline slider at bottom of map that allows moving backward/forward in
+          time to show imagery from a particular day; there should be a visual indication of
+          which days have imagery
 
 - [x] update the postgis block/sensor data with 06-24 version
   - Refreshed the live catalog on 2026-07-13 from `GIS/IHV-2026-06-24.kmz` and
@@ -116,12 +129,18 @@
 - [/] Execute the approved production side effects: full extractor runs, canonical S3
   copy/tagging, derivative processors, and processed-output uploads.
   - [x] Execute the approved canonical S3 copy/tagging batch. On 2026-07-13, 8 approved sets
-    produced 1,950 successful moves with 0 failures; 1,816 sources were deleted after verified
-    destination copies and 134 were already absent. Evidence:
-    `~/mnt/map-dagster-reports/sorting-copy-report.json`.
+        produced 1,950 successful moves with 0 failures; 1,816 sources were deleted after
+        verified destination copies and 134 were already absent. Evidence:
+        `~/mnt/map-dagster-reports/sorting-copy-report.json`.
   - [ ] Run the full external extractor toolchain across the approved production inputs.
-    The Dagster runtime has no mounted extractor-input root, so this needs a bounded S3
-    materialization/execution contract before full-media extraction can run.
+        `map_sorted_extractor_job` now supplies the bounded source-only S3 materialization
+        contract; run and record each approved set before closing this item. A one-file H4
+        proof succeeded in Dagster run `afe804d1-ebf7-4527-b44c-62165d420e50`; the first full
+        approved Ca M3M batch (`3,389` source objects / `34,311,155,639` bytes, excluding
+        derivatives) was restarted as `cdd5b982-9935-4b8f-b278-4ec6d5ce2fe1` with the
+        extractor-only throughput profile: 16 CPU and 32 GiB requested, 16 CPU and 64 GiB
+        limited, and 16 extraction workers. The superseded four-worker run and the earlier
+        serial launch were terminated before either produced a final report.
   - [ ] Run the planned derivative processors.
   - [ ] Upload and verify processed derivative outputs.
 - [x] Add scheduled unsorted-intake/review jobs that detect new unsorted S3 uploads.

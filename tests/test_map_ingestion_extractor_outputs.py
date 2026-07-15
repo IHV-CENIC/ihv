@@ -180,6 +180,79 @@ def test_extractor_outputs_skip_when_disabled_or_unmounted() -> None:
     ]
 
 
+def test_extractor_outputs_materialize_s3_inputs_and_remove_them_afterwards(
+    tmp_path: Path,
+) -> None:
+    """An opt-in S3 temporary root should replace a missing FUSE-style mount."""
+
+    calls: list[tuple[str, str, Path, str | None]] = []
+    commands: list[list[str]] = []
+
+    def materializer(
+        bucket: str,
+        key: str,
+        destination: Path,
+        endpoint_url: str | None,
+    ) -> None:
+        calls.append((bucket, key, destination, endpoint_url))
+        destination.write_text("fixture", encoding="utf-8")
+
+    def fake_runner(command: list[str]) -> subprocess.CompletedProcess[str]:
+        commands.append(command)
+        return subprocess.CompletedProcess(command, 0, stdout="[]", stderr="")
+
+    temp_root = tmp_path / "extractor-temp"
+    outputs = extractor_outputs_for_key(
+        "IHV_UPLOAD/_sorted_data/BLOCKS/H4/image.JPG",
+        extraction_requirements(".jpg", "media"),
+        build_extractor_output_config(
+            enabled=True,
+            local_root=None,
+            s3_temp_root=temp_root,
+            endpoint_url="https://s3.example.invalid",
+            runner=fake_runner,
+            s3_materializer=materializer,
+        ),
+        bucket="ihv-cenic",
+        size=7,
+    )
+
+    assert calls[0][:2] == (
+        "ihv-cenic",
+        "IHV_UPLOAD/_sorted_data/BLOCKS/H4/image.JPG",
+    )
+    assert calls[0][3] == "https://s3.example.invalid"
+    assert commands[0][0:2] == ["exiftool", "-json"]
+    assert outputs[0]["input_source"] == "s3_temporary_download"
+    assert list(temp_root.iterdir()) == []
+
+
+def test_extractor_outputs_skip_s3_inputs_above_the_configured_limit(tmp_path: Path) -> None:
+    """The temporary extractor path must reject oversized objects before download."""
+
+    outputs = extractor_outputs_for_key(
+        "IHV_UPLOAD/_sorted_data/BLOCKS/H4/image.JPG",
+        extraction_requirements(".jpg", "media"),
+        build_extractor_output_config(
+            enabled=True,
+            local_root=None,
+            s3_temp_root=tmp_path,
+            max_input_bytes=10,
+        ),
+        bucket="ihv-cenic",
+        size=11,
+    )
+
+    assert outputs == [
+        {
+            "package": "exiftool",
+            "reason": "object exceeds max_extractor_input_bytes=10",
+            "status": "skipped",
+            "tool": "exiftool",
+        }
+    ]
+
+
 def test_extractor_outputs_record_missing_tool_failure(tmp_path: Path) -> None:
     """Missing extractor binaries should be report data, not report-build crashes."""
 

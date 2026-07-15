@@ -29,6 +29,9 @@ class UnsortedSetRecordOptionsConfig(Protocol):
     embedded_gps_max_points: int
     embedded_gps_sample_every: int
     extractor_local_root: str | None
+    extractor_s3_temp_root: str | None
+    max_extractor_input_bytes: int
+    extractor_workers: int
     max_embedded_gps_files_per_set: int
     max_embedded_gps_media_bytes: int
     max_embedded_gps_sets: int
@@ -103,9 +106,13 @@ def build_unsorted_set_record_options(
             max_output_bytes=config.max_extractor_output_bytes,
             runner=extractor_runner,
             rasterio_reader=rasterio_reader,
+            s3_temp_root=config.extractor_s3_temp_root,
+            max_input_bytes=config.max_extractor_input_bytes,
+            endpoint_url=config.endpoint_url,
         ),
         block_polygons=_loaded_block_polygons(config, block_polygons),
         boundary_source=config.block_kml_dir,
+        extractor_workers=config.extractor_workers,
     )
 
 

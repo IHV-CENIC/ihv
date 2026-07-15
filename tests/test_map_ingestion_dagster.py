@@ -377,6 +377,7 @@ def test_dagster_definitions_are_available_when_dagster_is_installed() -> None:
     assert definitions.get_job_def("standalone_cluster_smoke_job") is not None
     assert definitions.get_job_def("map_ingestion_production_pipeline_job") is not None
     assert definitions.get_job_def("map_sorted_odm_pipeline_job") is not None
+    assert definitions.get_job_def("map_sorted_extractor_job") is not None
     job_names = {job.name for job in definitions.get_repository_def().get_all_jobs()}
     assert "map_unsorted_media_intake_job" not in job_names
     assert "map_register_sorted_media_scan_job" not in job_names
@@ -655,11 +656,13 @@ def test_dagster_runtime_image_includes_ps_and_sorted_set_pod_cap() -> None:
     assert manifest.count("20260625-exiftool-1359-cache-bump") == 3
     assert manifest.count("MAP_REVIEW_ACTION_COPY_WORKERS") == 3
     assert manifest.count("MAP_REVIEW_ACTION_S3_RUNTIME") == 3
+    assert manifest.count("MAP_SORTED_EXTRACTOR_RESOURCE_PROFILE") == 3
     assert manifest.count("import boto3") == 2
     assert manifest.count("MAP_SORTED_MEDIA_STEP_AVOID_NODES") == 3
     assert manifest.count("MAP_SORTED_MEDIA_STEP_POD_ACTIVE_DEADLINE_SECONDS") == 3
     assert "MAP_REVIEW_ACTION_COPY_WORKERS=4" in launcher_config["env_vars"]
     assert "MAP_REVIEW_ACTION_S3_RUNTIME=boto3" in launcher_config["env_vars"]
+    assert "MAP_SORTED_EXTRACTOR_RESOURCE_PROFILE=throughput" in launcher_config["env_vars"]
     assert "MAP_SORTED_MEDIA_SET_POD_CONCURRENCY=12" in launcher_config["env_vars"]
     assert "MAP_SORTED_MEDIA_STEP_BACKOFF_LIMIT=2" in launcher_config["env_vars"]
     assert (

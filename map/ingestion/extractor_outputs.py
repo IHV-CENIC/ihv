@@ -4,14 +4,19 @@ from __future__ import annotations
 
 import json
 import subprocess
+import tempfile
 from collections.abc import Callable, Mapping, Sequence
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, Iterator
+
+from map.ingestion.extractor_s3_materialization import download_s3_object
 
 
 ExtractorRunner = Callable[[Sequence[str]], subprocess.CompletedProcess[str]]
 RasterioReader = Callable[[Path], Mapping[str, Any]]
+S3ObjectMaterializer = Callable[[str, str, Path, str | None], None]
 
 
 @dataclass(frozen=True)
@@ -23,6 +28,10 @@ class ExtractorOutputConfig:
     max_output_bytes: int = 64_000
     runner: ExtractorRunner | None = None
     rasterio_reader: RasterioReader | None = None
+    s3_temp_root: Path | None = None
+    max_input_bytes: int = 0
+    endpoint_url: str | None = None
+    s3_materializer: S3ObjectMaterializer | None = None
 
     def local_path_for_key(self, key: str) -> Path | None:
         """Return the local path for an S3 key when a mounted bucket root is configured."""
@@ -39,6 +48,10 @@ def build_extractor_output_config(
     max_output_bytes: int = 64_000,
     runner: ExtractorRunner | None = None,
     rasterio_reader: RasterioReader | None = None,
+    s3_temp_root: str | Path | None = None,
+    max_input_bytes: int = 0,
+    endpoint_url: str | None = None,
+    s3_materializer: S3ObjectMaterializer | None = None,
 ) -> ExtractorOutputConfig:
     """Build extractor-output config from ingestion option fields."""
 
@@ -48,6 +61,10 @@ def build_extractor_output_config(
         max_output_bytes=max_output_bytes,
         runner=runner,
         rasterio_reader=rasterio_reader,
+        s3_temp_root=Path(s3_temp_root) if s3_temp_root else None,
+        max_input_bytes=max_input_bytes,
+        endpoint_url=endpoint_url,
+        s3_materializer=s3_materializer,
     )
 
 
@@ -55,13 +72,74 @@ def extractor_outputs_for_key(
     key: str,
     requirements: Sequence[Mapping[str, Any]],
     config: ExtractorOutputConfig | None,
+    *,
+    bucket: str | None = None,
+    size: int | None = None,
 ) -> list[dict[str, Any]]:
     """Return extractor output records for one object key when recording is enabled."""
 
     if config is None or not config.enabled:
         return []
     local_path = config.local_path_for_key(key)
-    return extractor_outputs_for_path(requirements, local_path, config)
+    if local_path is not None:
+        return extractor_outputs_for_path(requirements, local_path, config)
+    if config.s3_temp_root is None:
+        return extractor_outputs_for_path(requirements, None, config)
+    if not bucket:
+        return _materialization_outputs(requirements, "S3 bucket is not configured", "skipped")
+    if config.max_input_bytes > 0 and (size or 0) > config.max_input_bytes:
+        reason = f"object exceeds max_extractor_input_bytes={config.max_input_bytes}"
+        return _materialization_outputs(requirements, reason, "skipped")
+    try:
+        with _materialized_s3_path(bucket, key, config) as temporary_path:
+            outputs = extractor_outputs_for_path(requirements, temporary_path, config)
+    except OSError as exc:
+        return _materialization_outputs(
+            requirements,
+            f"S3 materialization failed: {exc}",
+            "failed",
+        )
+    return [{**output, "input_source": "s3_temporary_download"} for output in outputs]
+
+
+@contextmanager
+def _materialized_s3_path(
+    bucket: str,
+    key: str,
+    config: ExtractorOutputConfig,
+) -> Iterator[Path]:
+    """Yield one downloaded object and remove its temporary directory afterwards."""
+
+    assert config.s3_temp_root is not None
+    config.s3_temp_root.mkdir(parents=True, exist_ok=True)
+    suffix = Path(key).suffix or ".media"
+    with tempfile.TemporaryDirectory(
+        prefix="map-extractor-",
+        dir=config.s3_temp_root,
+    ) as temp_dir:
+        local_path = Path(temp_dir) / f"input{suffix}"
+        materializer = config.s3_materializer or download_s3_object
+        materializer(bucket, key, local_path, config.endpoint_url)
+        yield local_path
+
+
+def _materialization_outputs(
+    requirements: Sequence[Mapping[str, Any]],
+    reason: str,
+    status: str,
+) -> list[dict[str, Any]]:
+    """Return one normalized materialization outcome per executable requirement."""
+
+    return [
+        {
+            "tool": str(requirement.get("tool") or "unknown"),
+            "package": str(requirement.get("package") or ""),
+            "status": status,
+            "reason": reason,
+        }
+        for requirement in requirements
+        if str(requirement.get("tool") or "") != "sidecar_parser"
+    ]
 
 
 def extractor_outputs_for_path(

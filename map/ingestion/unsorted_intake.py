@@ -72,6 +72,9 @@ class UnsortedIntakeOptions:
     record_extractor_outputs: bool = False
     extractor_local_root: str | None = None
     max_extractor_output_bytes: int = 64_000
+    extractor_s3_temp_root: str | None = None
+    max_extractor_input_bytes: int = 0
+    extractor_workers: int = 1
 
 
 def build_unsorted_media_intake_report(

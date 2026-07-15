@@ -59,6 +59,8 @@ SORTED_MEDIA_METADATA_CONFIG_SCHEMA = _config_schema_from_defaults(
         "final_report_root": _String,
         "record_extractor_outputs": _Bool,
         "extractor_local_root": _String,
+        "extractor_s3_temp_root": _String,
+        "max_extractor_input_bytes": _Int,
         "max_extractor_output_bytes": _Int,
     },
 )

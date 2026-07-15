@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Any, Sequence
+from typing import TYPE_CHECKING, Any, Mapping, Sequence
 
 from dagster import (  # type: ignore[import-not-found]
     AssetSelection,
@@ -23,6 +23,12 @@ from map.ingestion.dagster_production_run_config import (
 )
 from map.ingestion.dagster_sorted_odm_run_config import (
     map_sorted_odm_pipeline_run_config as _map_sorted_odm_pipeline_run_config,
+)
+from map.ingestion.dagster_sorted_extractor_run_config import (
+    map_sorted_extractor_run_config as _map_sorted_extractor_run_config,
+)
+from map.ingestion.dagster_sorted_extractor_resources import (
+    sorted_extractor_k8s_tags as _sorted_extractor_k8s_tags,
 )
 from map.ingestion.dagster_run_config import (
     map_cluster_smoke_run_config as _map_cluster_smoke_run_config,
@@ -56,6 +62,7 @@ class _DagsterAssetJobSpec:
     name: str
     assets: Sequence[Any]
     config_factory: Callable[[], Any] | None = None
+    tags: Mapping[str, str] | None = None
 
 
 def _define_selected_asset_job(
@@ -66,6 +73,8 @@ def _define_selected_asset_job(
     kwargs: dict[str, Any] = {}
     if spec.config_factory is not None:
         kwargs["config"] = spec.config_factory()
+    if spec.tags is not None:
+        kwargs["tags"] = spec.tags
     return define_asset_job(
         name=spec.name,
         selection=AssetSelection.assets(*spec.assets),
@@ -88,6 +97,7 @@ def build_dagster_job_definitions(
     standalone_assets: StandaloneDagsterAssetSet,
     production_pipeline_assets: Sequence[Any],
     sorted_odm_pipeline_assets: Sequence[Any],
+    sorted_extractor_assets: Sequence[Any],
 ) -> DagsterJobDefinitions:
     """Build map-ingestion Dagster jobs and schedules for the definitions bundle.
 
@@ -102,6 +112,7 @@ def build_dagster_job_definitions(
             definitions included in the production job.
         sorted_odm_pipeline_assets: Ordered assets for one selected sorted M3M
             set's ODM-to-COG-to-STAC pipeline.
+        sorted_extractor_assets: Asset for source-only extraction of one selected sorted set.
 
     Returns:
         Dagster job and schedule definitions for the map-ingestion repository.
@@ -136,6 +147,12 @@ def build_dagster_job_definitions(
             sorted_odm_pipeline_assets,
             _map_sorted_odm_pipeline_run_config,
         ),
+        _DagsterAssetJobSpec(
+            "map_sorted_extractor_job",
+            sorted_extractor_assets,
+            _map_sorted_extractor_run_config,
+            _sorted_extractor_k8s_tags(),
+        ),
     )
     jobs_by_name = _define_selected_asset_jobs(job_specs)
     jobs_by_name["operator_review_table_job"] = _operator_review_table_job
@@ -149,6 +166,7 @@ def build_dagster_job_definitions(
         "standalone_cluster_smoke_job",
         "map_ingestion_production_pipeline_job",
         "map_sorted_odm_pipeline_job",
+        "map_sorted_extractor_job",
     ]
 
     @schedule(

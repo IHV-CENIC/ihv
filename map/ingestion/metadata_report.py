@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING, Any, Iterable, Mapping, Sequence
 
 from map.ingestion.grouping_helpers import group_items_by_key as _group_items_by_key
 from map.ingestion.metadata_report_files import (
+    MEDIA_EXTENSIONS as _MEDIA_EXTENSIONS,
     SidecarLoader as _SidecarLoader,
     relative_parent as _relative_parent,
 )
@@ -70,6 +71,11 @@ class MetadataReportOptions:
     record_extractor_outputs: bool = False
     extractor_local_root: str | None = None
     max_extractor_output_bytes: int = 64_000
+    extractor_s3_temp_root: str | None = None
+    max_extractor_input_bytes: int = 0
+    extractor_workers: int = 1
+    exclude_derivative_outputs: bool = False
+    max_extractor_media_files: int = 0
 
 
 def build_sorted_media_metadata_report(
@@ -327,7 +333,7 @@ def _listed_sorted_objects(
     """List and normalize sorted-media S3 objects under one prefix."""
 
     lister = object_lister or _list_s3_objects
-    return [
+    objects = [
         _SortedMediaObject.from_s3_object(
             bucket=bucket,
             sorted_prefix=sorted_prefix,
@@ -336,6 +342,21 @@ def _listed_sorted_objects(
         for payload in lister(bucket, list_prefix, options.endpoint_url)
         if _is_scannable_object(payload)
     ]
+    if options.exclude_derivative_outputs:
+        objects = [item for item in objects if "/derivatives/" not in f"/{item.key}/"]
+    if options.max_extractor_media_files > 0:
+        media_keys = {
+            item.key
+            for item in objects
+            if Path(item.relative_path).suffix.lower() in _MEDIA_EXTENSIONS
+        }
+        allowed_media_keys = set(sorted(media_keys)[: options.max_extractor_media_files])
+        objects = [
+            item
+            for item in objects
+            if item.key not in media_keys or item.key in allowed_media_keys
+        ]
+    return objects
 
 
 def write_sorted_media_metadata_report(

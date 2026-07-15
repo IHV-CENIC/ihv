@@ -2,6 +2,12 @@
 
 ## 2026-07-15
 
+- Added `map_sorted_extractor_job` for explicit source-only extractor runs on a selected sorted
+  set. It defaults to no extraction, excludes nested processor outputs, applies a per-file input
+  cap, and removes temporary inputs after extraction. Its extractor-only Kubernetes profile now
+  requests a short-lived 16-CPU/32-GiB throughput allocation (16 workers, 16 CPU/64 GiB limits),
+  with small and large profiles for bounded proofs and unusually large batches.
+
 - Added `map_sorted_odm_pipeline_job` for one selected ready sorted M3M RGB or multispectral
   set. It writes the ODM submission and full-resolution COG-publication contract, keeps ScaleODM
   submission opt-in, and registers a derived STAC raster only after its public COG responds.

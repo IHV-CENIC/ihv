@@ -17,7 +17,7 @@ from map.ingestion.dagster_report_writers import (
 from map.ingestion.s3_scanner import SortedMediaObject
 
 
-SORTED_SET_REPORT_CACHE_SCHEMA_VERSION = 9
+SORTED_SET_REPORT_CACHE_SCHEMA_VERSION = 10
 
 
 class SortedSetReportCacheOptions(Protocol):
@@ -29,6 +29,11 @@ class SortedSetReportCacheOptions(Protocol):
     embedded_gps_max_points: int
     embedded_gps_sample_every: int
     extractor_local_root: str | None
+    extractor_s3_temp_root: str | None
+    exclude_derivative_outputs: bool
+    max_extractor_input_bytes: int
+    extractor_workers: int
+    max_extractor_media_files: int
     max_embedded_gps_files_per_set: int
     max_embedded_gps_media_bytes: int
     max_embedded_gps_sets: int
@@ -198,6 +203,11 @@ def sorted_set_report_signature_payload(
             "embedded_gps_max_points": config.embedded_gps_max_points,
             "embedded_gps_sample_every": config.embedded_gps_sample_every,
             "extractor_local_root": config.extractor_local_root,
+            "extractor_s3_temp_root": config.extractor_s3_temp_root,
+            "exclude_derivative_outputs": config.exclude_derivative_outputs,
+            "max_extractor_input_bytes": config.max_extractor_input_bytes,
+            "extractor_workers": config.extractor_workers,
+            "max_extractor_media_files": config.max_extractor_media_files,
             "max_embedded_gps_files_per_set": config.max_embedded_gps_files_per_set,
             "max_embedded_gps_media_bytes": config.max_embedded_gps_media_bytes,
             "max_embedded_gps_sets": config.max_embedded_gps_sets,

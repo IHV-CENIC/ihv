@@ -91,6 +91,9 @@ def build_sorted_set_records(
         record_extractor_outputs=config.record_extractor_outputs,
         extractor_local_root=config.extractor_local_root,
         max_extractor_output_bytes=config.max_extractor_output_bytes,
+        extractor_s3_temp_root=config.extractor_s3_temp_root,
+        max_extractor_input_bytes=config.max_extractor_input_bytes,
+        extractor_workers=config.extractor_workers,
     )
     record_options = _build_unsorted_set_record_options(
         intake_options,

@@ -81,6 +81,8 @@ def scanned_file_record(
         item.key,
         requirements,
         extractor_output_config,
+        bucket=bucket,
+        size=item.size,
     )
     if outputs:
         record["extractor_outputs"] = outputs

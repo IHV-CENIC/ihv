@@ -295,6 +295,39 @@ def test_build_sorted_media_metadata_report_records_extractor_outputs(
     }
 
 
+def test_sorted_metadata_extractor_mode_excludes_derivatives_and_limits_media() -> None:
+    """Selected extraction runs should not reprocess ODM outputs or every source frame."""
+
+    prefix = "IHV_UPLOAD/_sorted_data/BLOCKS/H4/2026-01-08/m3m/DJI_001"
+    raw_one = f"{prefix}/DJI_20260108120000_0001_MS_NIR.TIF"
+    raw_two = f"{prefix}/DJI_20260108120001_0002_MS_NIR.TIF"
+    sidecar = f"{prefix}/DJI_20260108120000_0001_MS_NIR.MRK"
+    derivative = f"{prefix}/derivatives/odm/odm_orthophoto/odm_orthophoto.tif"
+
+    def fake_lister(
+        bucket: str,
+        list_prefix: str,
+        endpoint_url: str | None,
+    ) -> list[dict[str, object]]:
+        return [
+            {"Key": raw_one, "Size": 10, "ETag": '"raw-one"'},
+            {"Key": raw_two, "Size": 11, "ETag": '"raw-two"'},
+            {"Key": sidecar, "Size": 12, "ETag": '"sidecar"'},
+            {"Key": derivative, "Size": 13, "ETag": '"derived"'},
+        ]
+
+    report = build_sorted_media_metadata_report(
+        MetadataReportOptions(
+            exclude_derivative_outputs=True,
+            max_extractor_media_files=1,
+            parse_sidecar_content=False,
+        ),
+        object_lister=fake_lister,
+    )
+
+    assert {item["key"] for item in report["files"]} == {raw_one, sidecar}
+
+
 def test_cli_metadata_report_writes_output(
     tmp_path: Path,
     capsys: pytest.CaptureFixture,

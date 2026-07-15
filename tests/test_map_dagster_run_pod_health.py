@@ -225,7 +225,7 @@ def test_dagster_run_pod_health_reports_kubectl_auth_failure_with_date(
     assert "server has asked for the client to provide credentials" in proc.stderr
 
 
-def test_dagster_manifest_wires_run_pod_health_cronjob_and_launcher_limits() -> None:
+def test_dagster_manifest_wires_run_pod_health_and_launcher_lifecycle() -> None:
     """Keep launcher recovery bounds and health-check alert wiring in the manifest."""
     documents = [document for document in yaml.safe_load_all(MANIFEST.read_text()) if document]
     instance = next(

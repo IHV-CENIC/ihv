@@ -87,6 +87,8 @@ def sorted_metadata_options(
         set_report_cache_root=config.get("set_report_cache_root") or None,
         record_extractor_outputs=config.get("record_extractor_outputs", False),
         extractor_local_root=config.get("extractor_local_root") or None,
+        extractor_s3_temp_root=config.get("extractor_s3_temp_root") or None,
+        max_extractor_input_bytes=config.get("max_extractor_input_bytes", 1_000_000_000),
         max_extractor_output_bytes=config.get("max_extractor_output_bytes", 64_000),
     )
 

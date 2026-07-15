@@ -6,7 +6,8 @@ Grouping, metadata, GPS, spatial, and sorting helpers remain owned by focused mo
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any, Iterable, Mapping, Sequence
 
@@ -18,7 +19,10 @@ from map.ingestion.embedded_gps import (
     EmbeddedGpsBatchLoader as _EmbeddedGpsBatchLoader,
     EmbeddedGpsLoader as _EmbeddedGpsLoader,
 )
-from map.ingestion.extractor_outputs import ExtractorOutputConfig as _ExtractorOutputConfig
+from map.ingestion.extractor_outputs import (
+    ExtractorOutputConfig as _ExtractorOutputConfig,
+    extractor_outputs_for_key as _extractor_outputs_for_key,
+)
 from map.ingestion.metadata_report_files import SidecarLoader as _SidecarLoader
 from map.ingestion.s3_scanner import SortedMediaObject as _SortedMediaObject
 from map.ingestion.spatial_assignment import (
@@ -94,6 +98,7 @@ class SetRecordOptions:
     skip_embedded_gps_when_sidecar_points: bool = True
     embedded_gps_cache_root: str | None = None
     extractor_output_config: _ExtractorOutputConfig | None = None
+    extractor_workers: int = 1
     block_polygons: _BlockPolygons | None = None
     boundary_source: str | None = None
 
@@ -134,6 +139,36 @@ def build_set_records(
     return _tag_i360_video_segment_groups(records)
 
 
+def _add_extractor_outputs(
+    bucket: str,
+    files: list[dict[str, Any]],
+    *,
+    config: _ExtractorOutputConfig,
+    workers: int,
+) -> None:
+    """Attach external extractor results with bounded per-set parallelism."""
+
+    candidates = [item for item in files if item.get("extraction_requirements")]
+    if not candidates:
+        return
+
+    def _extract(item: Mapping[str, Any]) -> list[dict[str, Any]]:
+        size = item.get("size")
+        return _extractor_outputs_for_key(
+            str(item["key"]),
+            item.get("extraction_requirements") or [],
+            config,
+            bucket=bucket,
+            size=int(size) if size is not None else None,
+        )
+
+    with ThreadPoolExecutor(max_workers=max(1, workers)) as executor:
+        outputs_by_file = list(executor.map(_extract, candidates))
+    for item, outputs in zip(candidates, outputs_by_file, strict=True):
+        if outputs:
+            item["extractor_outputs"] = outputs
+
+
 def _set_record(
     bucket: str,
     unsorted_prefix: str,
@@ -145,6 +180,17 @@ def _set_record(
 ) -> dict[str, Any]:
     """Build one unsorted media set record with metadata and sorting hints."""
     members = sorted(members, key=lambda item: item.key)
+    extractor_config = options.extractor_output_config
+    defer_extractor_outputs = bool(
+        extractor_config is not None
+        and extractor_config.enabled
+        and options.extractor_workers > 1
+    )
+    record_extractor_config = (
+        replace(extractor_config, enabled=False)
+        if defer_extractor_outputs and extractor_config is not None
+        else extractor_config
+    )
     files = [
         _file_record(
             bucket,
@@ -153,10 +199,17 @@ def _set_record(
             max_sidecar_bytes=options.max_sidecar_bytes,
             parse_sidecar_content=options.parse_sidecar_content,
             sidecar_loader=options.sidecar_loader,
-            extractor_output_config=options.extractor_output_config,
+            extractor_output_config=record_extractor_config,
         )
         for member in members
     ]
+    if defer_extractor_outputs and extractor_config is not None:
+        _add_extractor_outputs(
+            bucket,
+            files,
+            config=extractor_config,
+            workers=options.extractor_workers,
+        )
     _annotate_i360_lrv_sidecars(files)
     sidecar_points = _sidecar_gps_points(files)
     if (

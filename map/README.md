@@ -411,6 +411,21 @@ Use `--max-sets` locally, or `MAP_UNSORTED_MAX_SETS` / the Dagster run config in
 limit a dry run before scanning every grouped upload set. A value of `0` in Dagster means all
 sets.
 
+For one reviewed sorted set without a mounted object root, use `map_sorted_extractor_job`.
+It defaults to no selected set and `apply_extraction=false`. With an explicit set path and
+`apply_extraction=true`, it excludes `derivatives/`, downloads each source input into
+`extractor_s3_temp_root`, removes that temporary file after the external tool exits, and skips
+objects above `max_extractor_input_bytes`. Set `max_extractor_media_files` to a positive value
+for a bounded live proof before running the full selected set. The job uses its own
+`dagster-k8s/config` tag rather than the small generic run-pod limit: the default
+`MAP_SORTED_EXTRACTOR_RESOURCE_PROFILE=throughput` requests 16 CPU and 32 GiB, permits 16 CPU
+and 64 GiB, and defaults to 16 workers. Use `small` (4 CPU, 8–16 GiB, 4 workers) for a proof or
+`large` (32 CPU, 64–128 GiB, 32 workers) for an unusually large selected set. Configure the
+same profile on the webserver, daemon, and run launcher before launching a run. Each worker
+materializes and removes only its current source object; the Kubernetes Job releases its CPU and
+memory allocation as soon as the run exits (the completed Job record remains for the configured
+24-hour TTL).
+
 If an existing intake report already has `extracted_metadata.capture_geometry` but still needs
 block and route assignment, run the standalone spatial classifier against the report and the
 GIS boundary source:
@@ -774,6 +789,8 @@ The Dagster UI intentionally exposes a small operator surface:
   unsorted intake through publish decision and final summary.
 - `map_sorted_odm_pipeline_job`: select one ready sorted M3M RGB or multispectral set, write its
   ODM/COG plan, optionally submit the ScaleODM task, and register only a publicly verified COG.
+- `map_sorted_extractor_job`: select one source-only sorted set, then explicitly run bounded
+  ExifTool/ffprobe/GDAL/Rasterio extraction through temporary S3 downloads.
 - `standalone_sorted_media_metadata_report_job`: refresh only the sorted file-level metadata
   report by discovering sorted sets, extracting each set through the current unsorted intake
   set logic in its own Kubernetes step pod, and merging the partial reports into the standard

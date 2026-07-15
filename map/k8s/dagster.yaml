@@ -87,6 +87,7 @@ data:
           - MAP_INGESTION_STORE_ROOT=/var/lib/map-ingestion
           - MAP_REVIEW_ACTION_COPY_WORKERS=4
           - MAP_REVIEW_ACTION_S3_RUNTIME=boto3
+          - MAP_SORTED_EXTRACTOR_RESOURCE_PROFILE=throughput
           - MAP_SORTED_MEDIA_STEP_AVOID_NODES=k8s-a100-01.suncorridor.org,pas.loui.net.internet2.edu,msu-nrp.aglt2.org,nautilus-it-gpu05.fullerton.edu,nautilus-it-gpu06.fullerton.edu,hpc-nrp-g1.nmsu.edu
           - MAP_SORTED_MEDIA_STEP_BACKOFF_LIMIT=2
           - MAP_SORTED_MEDIA_STEP_POD_ACTIVE_DEADLINE_SECONDS=14400
@@ -359,6 +360,8 @@ spec:
               value: /dagster-home
             - name: MAP_INGESTION_STORE_ROOT
               value: /var/lib/map-ingestion
+            - name: MAP_SORTED_EXTRACTOR_RESOURCE_PROFILE
+              value: throughput
             - name: MAP_BLOCK_KML_DIR
               value: /var/lib/map-ingestion/gis/IHV-current.kmz
             - name: MAP_REVIEW_ACTION_COPY_WORKERS
@@ -549,6 +552,8 @@ spec:
               value: /dagster-home
             - name: MAP_INGESTION_STORE_ROOT
               value: /var/lib/map-ingestion
+            - name: MAP_SORTED_EXTRACTOR_RESOURCE_PROFILE
+              value: throughput
             - name: MAP_BLOCK_KML_DIR
               value: /var/lib/map-ingestion/gis/IHV-current.kmz
             - name: MAP_REVIEW_ACTION_COPY_WORKERS

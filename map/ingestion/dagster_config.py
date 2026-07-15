@@ -217,6 +217,14 @@ def sorted_media_metadata_defaults() -> dict[str, _Any]:
             "MAP_SORTED_MEDIA_EXTRACTOR_LOCAL_ROOT",
             "",
         ),
+        "extractor_s3_temp_root": _os.environ.get(
+            "MAP_SORTED_MEDIA_EXTRACTOR_S3_TEMP_ROOT",
+            "",
+        ),
+        "max_extractor_input_bytes": _int_env(
+            "MAP_SORTED_MEDIA_MAX_EXTRACTOR_INPUT_BYTES",
+            1_000_000_000,
+        ),
         "max_extractor_output_bytes": _int_env(
             "MAP_SORTED_MEDIA_MAX_EXTRACTOR_OUTPUT_BYTES",
             64_000,
