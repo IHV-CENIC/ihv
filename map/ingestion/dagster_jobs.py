@@ -21,6 +21,9 @@ from dagster import (  # type: ignore[import-not-found]
 from map.ingestion.dagster_production_run_config import (
     map_production_ingestion_run_config as _map_production_ingestion_run_config,
 )
+from map.ingestion.dagster_sorted_odm_run_config import (
+    map_sorted_odm_pipeline_run_config as _map_sorted_odm_pipeline_run_config,
+)
 from map.ingestion.dagster_run_config import (
     map_cluster_smoke_run_config as _map_cluster_smoke_run_config,
     map_validation_reports_run_config as _map_validation_reports_run_config,
@@ -84,6 +87,7 @@ def build_dagster_job_definitions(
     operator_sorted_mismatch_corrections: Any,
     standalone_assets: StandaloneDagsterAssetSet,
     production_pipeline_assets: Sequence[Any],
+    sorted_odm_pipeline_assets: Sequence[Any],
 ) -> DagsterJobDefinitions:
     """Build map-ingestion Dagster jobs and schedules for the definitions bundle.
 
@@ -96,6 +100,8 @@ def build_dagster_job_definitions(
             standalone jobs and schedules.
         production_pipeline_assets: Ordered production-pipeline asset
             definitions included in the production job.
+        sorted_odm_pipeline_assets: Ordered assets for one selected sorted M3M
+            set's ODM-to-COG-to-STAC pipeline.
 
     Returns:
         Dagster job and schedule definitions for the map-ingestion repository.
@@ -125,6 +131,11 @@ def build_dagster_job_definitions(
             production_pipeline_assets,
             _map_production_ingestion_run_config,
         ),
+        _DagsterAssetJobSpec(
+            "map_sorted_odm_pipeline_job",
+            sorted_odm_pipeline_assets,
+            _map_sorted_odm_pipeline_run_config,
+        ),
     )
     jobs_by_name = _define_selected_asset_jobs(job_specs)
     jobs_by_name["operator_review_table_job"] = _operator_review_table_job
@@ -137,6 +148,7 @@ def build_dagster_job_definitions(
         "standalone_validation_reports_job",
         "standalone_cluster_smoke_job",
         "map_ingestion_production_pipeline_job",
+        "map_sorted_odm_pipeline_job",
     ]
 
     @schedule(

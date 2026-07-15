@@ -183,7 +183,9 @@ the intended end-to-end flow is:
    and conflicting timestamps.
 9. Derivative jobs create COGs, NDVI or other vegetation-index rasters, thumbnails, proxy
    videos, and optional ODM outputs. Planned OpenDroneMap jobs can be submitted explicitly to
-   the internal ScaleODM service with the `scaleodm-submit` CLI command; see
+   the internal ScaleODM service with the `scaleodm-submit` CLI command. The selected sorted-set
+   `map_sorted_odm_pipeline_job` carries one ready M3M RGB or multispectral set through an
+   audited ODM request, expected COG contract, and public-COG-gated STAC registration; see
    [SCALEODM.md](SCALEODM.md).
 10. Registrar writes STAC items to pgSTAC and spatial geometry to PostGIS.
 11. stac-fastapi, TiTiler, and the frontend expose datasets by block, time, modality, and
@@ -770,6 +772,8 @@ The Dagster UI intentionally exposes a small operator surface:
   reporting.
 - `map_ingestion_production_pipeline_job`: run the ordered production asset sequence from
   unsorted intake through publish decision and final summary.
+- `map_sorted_odm_pipeline_job`: select one ready sorted M3M RGB or multispectral set, write its
+  ODM/COG plan, optionally submit the ScaleODM task, and register only a publicly verified COG.
 - `standalone_sorted_media_metadata_report_job`: refresh only the sorted file-level metadata
   report by discovering sorted sets, extracting each set through the current unsorted intake
   set logic in its own Kubernetes step pod, and merging the partial reports into the standard

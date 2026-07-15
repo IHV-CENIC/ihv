@@ -1,0 +1,184 @@
+"""Tests for the sorted M3M ODM-to-COG-to-STAC report pipeline."""
+
+from __future__ import annotations
+
+from map.ingestion.sorted_odm_pipeline import (
+    build_sorted_odm_pipeline_report,
+    register_published_sorted_odm_products,
+)
+from map.ingestion.dagster_sorted_odm_run_config import (
+    map_sorted_odm_pipeline_run_config,
+)
+from map.ingestion.store import CatalogStore
+
+
+def test_selected_ready_m3m_set_plans_odm_and_published_cog_contract() -> None:
+    """One selected multispectral set becomes an auditable ODM/COG plan."""
+
+    report = build_sorted_odm_pipeline_report(
+        _metadata_report(),
+        selected_set_id="drone-multispectral-20260108-h4-dji-202601081557-002",
+    )
+
+    assert report["sets"][0]["set_id"] == (
+        "drone-multispectral-20260108-h4-dji-202601081557-002"
+    )
+    odm_job = next(job for job in report["derivative_jobs"] if job["product_name"] == "odm")
+    assert odm_job["source_uri"] == (
+        "s3://ihv-cenic/IHV_UPLOAD/_sorted_data/BLOCKS/H4/2026-01-08/m3m/"
+        "DJI_202601081557_002/"
+    )
+    assert odm_job["destination_uri"].endswith("/derivatives/odm/")
+    assert report["summary"]["sorted_odm_pipeline"] == {
+        "eligible_set_count": 1,
+        "expected_cog_count": 1,
+        "planned_odm_job_count": 1,
+        "selected_set_count": 1,
+        "skipped_set_count": 0,
+    }
+    assert report["orthomosaic_products"] == [
+        {
+            "asset_class": "derived_raster",
+            "bbox": [-122.899, 38.454, -122.897, 38.456],
+            "block_id": "H4",
+            "capture_end": "2026-01-08T15:59:39Z",
+            "capture_start": "2026-01-08T15:54:12Z",
+            "dataset_id": "derived-odm-h4-202601081557-002",
+            "derived_from": ["drone-multispectral-20260108-h4-dji-202601081557-002"],
+            "media_type": "image/tiff; application=geotiff; profile=cloud-optimized",
+            "modality": "multispectral_orthomosaic",
+            "odm_orthophoto_uri": (
+                "s3://ihv-cenic/IHV_UPLOAD/_sorted_data/BLOCKS/H4/2026-01-08/m3m/"
+                "DJI_202601081557_002/derivatives/odm/odm_orthophoto/odm_orthophoto.tif"
+            ),
+            "processing_state": "published",
+            "public_asset_uri": (
+                "https://s3-west.nrp-nautilus.io/ihv-cenic/IHV/PUBLISHED/COG/BLOCKS/H4/"
+                "2026-01-08/m3m/DJI_202601081557_002/odm_orthophoto.cog.tif"
+            ),
+            "source": "derived",
+            "source_asset_class": "drone_multispectral",
+            "source_set_id": "drone-multispectral-20260108-h4-dji-202601081557-002",
+            "storage_uri": (
+                "s3://ihv-cenic/IHV/PUBLISHED/COG/BLOCKS/H4/2026-01-08/m3m/"
+                "DJI_202601081557_002/odm_orthophoto.cog.tif"
+            ),
+        }
+    ]
+
+
+def test_sorted_odm_pipeline_rejects_non_m3m_or_unready_selection() -> None:
+    """The selected-source gate prevents unrelated or review-needed sets from submitting."""
+
+    report = build_sorted_odm_pipeline_report(
+        _metadata_report(),
+        selected_set_id="H4/2026-01-09/i360/clip-001",
+    )
+
+    assert report["derivative_jobs"] == []
+    assert report["orthomosaic_products"] == []
+    assert report["summary"]["sorted_odm_pipeline"]["reason"] == "selected_set_not_odm_imagery"
+
+
+def test_catalog_registration_skips_missing_cog_then_registers_verified_product(
+    tmp_path,
+) -> None:
+    """A source can register before the COG exists; the derived item waits for public proof."""
+
+    report = build_sorted_odm_pipeline_report(
+        _metadata_report(),
+        selected_set_id="H4/2026-01-08/m3m/DJI_202601081557_002",
+    )
+    store = CatalogStore.from_path(tmp_path / "catalog")
+
+    missing = register_published_sorted_odm_products(
+        report,
+        store,
+        public_asset_probe=lambda _uri: False,
+    )
+    registered = register_published_sorted_odm_products(
+        report,
+        store,
+        public_asset_probe=lambda _uri: True,
+    )
+
+    assert missing["source_registration"]["registered_dataset_ids"] == [
+        "drone-multispectral-20260108-h4-dji-202601081557-002"
+    ]
+    assert missing["summary"] == {
+        "registered_orthomosaic_count": 0,
+        "skipped_orthomosaic_count": 1,
+        "by_skip_reason": {"published_cog_not_found": 1},
+    }
+    assert registered["registered_orthomosaic_dataset_ids"] == [
+        "derived-odm-h4-202601081557-002"
+    ]
+    derived = store.load_dataset("derived-odm-h4-202601081557-002")
+    assert derived.processing_state == "published"
+    assert derived.data["derived_from"] == [
+        "drone-multispectral-20260108-h4-dji-202601081557-002"
+    ]
+
+
+def test_sorted_odm_dagster_config_requires_selection_and_defaults_to_no_apply() -> None:
+    """The deployed job cannot submit a ScaleODM task until an operator opts in."""
+
+    config = map_sorted_odm_pipeline_run_config()
+    plan = config["ops"]["map_sorted_odm_01_plan"]["config"]
+    submission = config["ops"]["map_sorted_odm_02_scaleodm_submission"]["config"]
+
+    assert plan["selected_set_id"] == ""
+    assert submission["apply_scaleodm"] is False
+
+
+def _metadata_report() -> dict[str, object]:
+    return {
+        "source": {
+            "bucket": "ihv-cenic",
+            "prefix": "IHV_UPLOAD/_sorted_data/BLOCKS",
+            "uri": "s3://ihv-cenic/IHV_UPLOAD/_sorted_data/BLOCKS/",
+        },
+        "set_validation": {
+            "sets": [
+                {
+                    "asset_class": "drone_multispectral",
+                    "classification_confidence": "high",
+                    "extracted_metadata": {
+                        "capture_end": "2026-01-08T15:59:39Z",
+                        "capture_start": "2026-01-08T15:54:12Z",
+                        "capture_geometry": {
+                            "bbox": [-122.899, 38.454, -122.897, 38.456],
+                        },
+                    },
+                    "file_count": 1330,
+                    "modality": "multispectral",
+                    "path_metadata": {
+                        "block_id": "H4",
+                        "capture_date": "2026-01-08",
+                        "set_name": "DJI_202601081557_002",
+                        "source": "m3m",
+                    },
+                    "relative_set_path": "H4/2026-01-08/m3m/DJI_202601081557_002",
+                    "set_prefix": (
+                        "IHV_UPLOAD/_sorted_data/BLOCKS/H4/2026-01-08/m3m/"
+                        "DJI_202601081557_002"
+                    ),
+                    "status": "ready",
+                    "total_size": 1_000,
+                },
+                {
+                    "asset_class": "i360_row_video",
+                    "modality": "i360",
+                    "path_metadata": {
+                        "block_id": "H4",
+                        "capture_date": "2026-01-09",
+                        "set_name": "clip-001",
+                        "source": "i360",
+                    },
+                    "relative_set_path": "H4/2026-01-09/i360/clip-001",
+                    "set_prefix": "IHV_UPLOAD/_sorted_data/BLOCKS/H4/2026-01-09/i360/clip-001",
+                    "status": "ready",
+                },
+            ]
+        },
+    }

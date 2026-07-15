@@ -58,6 +58,14 @@ STANDALONE_DAGSTER_SURFACES: tuple[dict[str, str], ...] = (
         "when": "Refresh only the existing sorted-media file inventory.",
         "writes": "Sorted-media metadata report only.",
     },
+    {
+        "group": "sorted_odm_pipeline",
+        "job": "map_sorted_odm_pipeline_job",
+        "label": "Selected sorted ODM set",
+        "purpose": "Plan or explicitly submit one M3M ODM task, then register verified COGs.",
+        "when": "Process one reviewed sorted M3M RGB or multispectral set.",
+        "writes": "ODM/COG/STAC reports; ScaleODM submission requires an explicit apply flag.",
+    },
 )
 
 

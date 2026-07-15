@@ -74,6 +74,25 @@ that report is idempotent: jobs with a recorded UUID are not submitted again.
 The API URL, S3 paths, and task options are retained as audit data; credentials
 never enter the report.
 
+### Selected sorted-set Dagster flow
+
+`map_sorted_odm_pipeline_job` provides the corresponding three-stage flow for exactly one
+already-sorted M3M RGB or multispectral set:
+
+1. `map_sorted_odm_01_plan` reads the current sorted-media metadata report, requires an explicit
+   `selected_set_id` (a relative set path or source dataset ID), and writes the ODM request plus
+   the expected raw orthophoto and published COG locations.
+2. `map_sorted_odm_02_scaleodm_submission` writes an auditable ScaleODM plan by default. Set
+   `apply_scaleodm=true` and provide `scaleodm_url` only when the selected task is approved for
+   cluster execution.
+3. `map_sorted_odm_03_stac_registration` registers the source set and probes the expected public
+   COG URL before it registers the derived raster. A missing COG is reported as
+   `published_cog_not_found`, never as a map-visible product.
+
+The job defaults to no selected set, no ScaleODM submission, and a report-local catalog. Select a
+set through `MAP_SORTED_ODM_SET_ID` or the stage-one run config. For a live STAC write after COG
+publication, set the stage-three `store_kind=live`; the output COG is still required first.
+
 For RGB jobs the adapter requests `fast-orthophoto`. For multispectral jobs it
 requests ODM `radiometric-calibration=camera` and the configured
 `MAP_SCALEODM_ORTHOPHOTO_RESOLUTION` value, producing a calibrated multiband

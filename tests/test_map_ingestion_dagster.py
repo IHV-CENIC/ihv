@@ -376,6 +376,7 @@ def test_dagster_definitions_are_available_when_dagster_is_installed() -> None:
     assert definitions.get_job_def("standalone_sorted_media_metadata_report_job") is not None
     assert definitions.get_job_def("standalone_cluster_smoke_job") is not None
     assert definitions.get_job_def("map_ingestion_production_pipeline_job") is not None
+    assert definitions.get_job_def("map_sorted_odm_pipeline_job") is not None
     job_names = {job.name for job in definitions.get_repository_def().get_all_jobs()}
     assert "map_unsorted_media_intake_job" not in job_names
     assert "map_register_sorted_media_scan_job" not in job_names

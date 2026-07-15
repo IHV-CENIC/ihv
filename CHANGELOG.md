@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-07-15
+
+- Added `map_sorted_odm_pipeline_job` for one selected ready sorted M3M RGB or multispectral
+  set. It writes the ODM submission and full-resolution COG-publication contract, keeps ScaleODM
+  submission opt-in, and registers a derived STAC raster only after its public COG responds.
+
 ## 2026-07-14
 
 - Published the full-resolution June 1 Pix4D RGB orthomosaic as a 2,818,926,279-byte lossless

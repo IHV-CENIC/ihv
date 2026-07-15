@@ -33,6 +33,9 @@ if _asset is not None:
     from map.ingestion.dagster_production_assets import (
         PRODUCTION_PIPELINE_ASSETS as _PRODUCTION_PIPELINE_ASSETS,
     )
+    from map.ingestion.dagster_sorted_odm_assets import (
+        SORTED_ODM_PIPELINE_ASSETS as _SORTED_ODM_PIPELINE_ASSETS,
+    )
     from map.ingestion.dagster_standalone_assets import (
         STANDALONE_DAGSTER_ASSET_SET as _STANDALONE_DAGSTER_ASSET_SET,
         STANDALONE_DAGSTER_ASSETS as _STANDALONE_DAGSTER_ASSETS,
@@ -43,12 +46,14 @@ if _asset is not None:
         operator_sorted_mismatch_corrections=_operator_sorted_mismatch_corrections,
         standalone_assets=_STANDALONE_DAGSTER_ASSET_SET,
         production_pipeline_assets=_PRODUCTION_PIPELINE_ASSETS,
+        sorted_odm_pipeline_assets=_SORTED_ODM_PIPELINE_ASSETS,
     )
 
     defs = _Definitions(
         assets=[
             *_STANDALONE_DAGSTER_ASSETS,
             *_PRODUCTION_PIPELINE_ASSETS,
+            *_SORTED_ODM_PIPELINE_ASSETS,
             _operator_review_actions,
             _operator_sorted_mismatch_corrections,
         ],

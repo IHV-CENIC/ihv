@@ -1,5 +1,3 @@
-<!-- working-on: Execute the approved production side effects: full extractor runs, canonical S3 copy/tagging, derivative processors, and processed-output uploads. -->
-
 # Map Application TODO
 
 ## MVP Checklist
@@ -35,8 +33,7 @@
     `GIS/IHV Sensors.csv`: 44 boundaries and 40 sensor points are present, and all 40 sensor
     records carry `influx_device_id` links from the checked-in inventory export.
 
-- [x] <https://map-ihv-cenic.nrp-nautilus.io/> - let's get a layer with the
-      vineyard boundaries
+- [x] <https://map-ihv-cenic.nrp-nautilus.io/> - let's get a layer with the vineyard boundaries
   - Added a toggleable MapLibre vineyard-boundary overlay sourced from the current 44-feature
     June 24 KMZ export, with labels, fill/line styling, a generated static GeoJSON asset, and
     deployment/test coverage.
@@ -44,26 +41,32 @@
     pinned Nginx image pull timed out on its newly selected node while the existing pod stayed
     healthy.
 
+- [x] wire multispectral set > odm ms/rgb orthomosaic > STAC pipeline in dagster for sorted
+      sets
+  - Added `map_sorted_odm_pipeline_job`: selected ready M3M RGB/multispectral set -> ODM plan
+    and opt-in ScaleODM submission -> verified-public-COG STAC registration. Live run
+    `549539be-94e6-4ae5-8a22-6617f79a483b` verified and report-locally registered the H4 M3M
+    orthomosaic with `apply=false`; no new processing job was submitted.
+
 ## Phase 0: Define Data Contracts
 
 - [x] Reconcile the four EM500 CO2 devices between live ThingsBoard/InfluxDB and the checked-in
-      inventory export:
-      `EM500-CO2-915M-5` (`24e124126f426180`, B North),
-      `EM500-CO2-915M-6` (`24e124126f427032`, Ca),
-      `EM500-CO2-915M-7` (`24e124126f427423`, F), and
+      inventory export: `EM500-CO2-915M-5` (`24e124126f426180`, B North), `EM500-CO2-915M-6`
+      (`24e124126f427032`, Ca), `EM500-CO2-915M-7` (`24e124126f427423`, F), and
       `EM500-CO2-915M-8` (`24e124126f427446`, P). Confirm their live `device_name`, `dev_eui`,
-      block, and readings mappings, add the verified rows to the checked-in inventory export, and
-      refresh the PostGIS sensor links.
-  - Live ThingsBoard records match all four requested `device_name`, `dev_eui`, block, label, and
-    coordinate mappings. Live InfluxDB records use the same `device_name` and `dev_eui` tags and
-    expose current CO2, temperature, humidity, pressure, battery, and uplink fields for all four.
+      block, and readings mappings, add the verified rows to the checked-in inventory export,
+      and refresh the PostGIS sensor links.
+  - Live ThingsBoard records match all four requested `device_name`, `dev_eui`, block, label,
+    and coordinate mappings. Live InfluxDB records use the same `device_name` and `dev_eui`
+    tags and expose current CO2, temperature, humidity, pressure, battery, and uplink fields
+    for all four.
   - Added inventory rows 20-23 to `metadata/influxdb device query.csv`; the local loader now
     matches 40 of 40 coordinate-bearing sensor rows to 24 unique device names.
-  - Refreshed the live catalog through the PostGIS port-forward; all four target rows and all 40
-    spatial sensor rows now carry `record.influx_device_id`.
+  - Refreshed the live catalog through the PostGIS port-forward; all four target rows and all
+    40 spatial sensor rows now carry `record.influx_device_id`.
 
-- [x] Complete the checked-in Influx identity join for all 40 spatial sensor rows. The map-facing
-      readings query and selected time-window support remain owned by Phase 4.
+- [x] Complete the checked-in Influx identity join for all 40 spatial sensor rows. The
+      map-facing readings query and selected time-window support remain owned by Phase 4.
 
 ## Phase 1: MVP Foundation
 
@@ -111,14 +114,16 @@
 **Rough estimate:** ~2-4 weeks.
 
 - [/] Execute the approved production side effects: full extractor runs, canonical S3
-      copy/tagging, derivative processors, and processed-output uploads.
-      - [x] Execute the approved canonical S3 copy/tagging batch. On 2026-07-13, 8 approved
-            sets produced 1,950 successful moves with 0 failures; 1,816 sources were deleted
-            after verified destination copies and 134 were already absent. Evidence:
-            `~/mnt/map-dagster-reports/sorting-copy-report.json`.
-      - [ ] Run the full external extractor toolchain across the approved production inputs.
-      - [ ] Run the planned derivative processors.
-      - [ ] Upload and verify processed derivative outputs.
+  copy/tagging, derivative processors, and processed-output uploads.
+  - [x] Execute the approved canonical S3 copy/tagging batch. On 2026-07-13, 8 approved sets
+    produced 1,950 successful moves with 0 failures; 1,816 sources were deleted after verified
+    destination copies and 134 were already absent. Evidence:
+    `~/mnt/map-dagster-reports/sorting-copy-report.json`.
+  - [ ] Run the full external extractor toolchain across the approved production inputs.
+    The Dagster runtime has no mounted extractor-input root, so this needs a bounded S3
+    materialization/execution contract before full-media extraction can run.
+  - [ ] Run the planned derivative processors.
+  - [ ] Upload and verify processed derivative outputs.
 - [x] Add scheduled unsorted-intake/review jobs that detect new unsorted S3 uploads.
 - [ ] Add an event-driven S3 notification watcher if intake must run on arrival instead of on
       the current nightly schedule or a manual run.
@@ -179,8 +184,8 @@
   derivative generation, and processed-output upload were too strong and are now reopened as
   runtime work. `asset_organizer` rewrites proposed destinations, `derivative_generator` emits
   planned jobs, and guarded copy/tagging remains an explicit operator action. One approved
-  copy/tagging batch has now executed: 1,950 operations across 8 sets completed with 0 failures;
-  full extraction, derivative processing, and processed-output upload remain open.
+  copy/tagging batch has now executed: 1,950 operations across 8 sets completed with 0
+  failures; full extraction, derivative processing, and processed-output upload remain open.
 - The live sorted report currently records `0` extractor outputs because the scheduled path
   records requirements and does not run the full external toolchain across every object. The
   existing extractor subprocess path is bounded and local-root/opt-in, which remains useful for
