@@ -2,6 +2,7 @@ import type {
   Boundary,
   Dataset,
   MapFeature,
+  OverlayCardPositions,
   PersistedUiState,
   Sensor,
   Viewport,
@@ -61,6 +62,7 @@ export function persistUiState({
   boundaries,
   datasets,
   disclosures,
+  overlayCardPositions,
   selectedDate,
   sensors,
   sensorsVisible,
@@ -69,6 +71,7 @@ export function persistUiState({
   boundaries?: Boundary[];
   datasets?: Dataset[];
   disclosures: Record<string, boolean>;
+  overlayCardPositions?: OverlayCardPositions;
   selectedDate?: string | null;
   sensors?: Sensor[];
   sensorsVisible?: boolean;
@@ -77,6 +80,7 @@ export function persistUiState({
   try {
     const current = loadPersistedUiState();
     const next: PersistedUiState = { ...current, disclosures, version: 1 };
+    if (overlayCardPositions) next.overlayCardPositions = overlayCardPositions;
     if (datasets) {
       next.enabledDatasetIds = selectedFeatureIds(datasets);
       next.orderedDatasetIds = datasets.flatMap(({ feature }) =>

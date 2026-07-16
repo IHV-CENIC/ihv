@@ -14,6 +14,8 @@
     and sensor data load instead of clipping their expanded content.
   - Replaced the custom timeline and vegetation-legend containers with shadcn Card composition
     while retaining the MapLibre metric scale and shadcn date slider behavior.
+  - Made the timeline and vegetation-scale Cards independently collapsible and draggable within
+    the map; their expanded state and positions now persist in browser storage.
 
 - Added a top-to-bottom draggable imagery layer stack that updates MapLibre raster draw order,
   keeps every enabled reference layer above imagery, and retains the selected order locally.

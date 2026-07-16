@@ -445,17 +445,61 @@ button:not([data-slot="button"]):focus-visible {
   height: 100%;
 }
 
-.map-scale-legend {
-  width: 10.5rem;
-  margin: 0 0 1.4rem 0.75rem;
-  box-shadow: 0 0.45rem 1.2rem rgb(0 0 0 / 28%);
+.map-overlay-card {
+  position: absolute;
+  z-index: 2;
 }
 
-.map-react-scale-legend {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  z-index: 2;
+.map-overlay-card.is-dragging {
+  cursor: grabbing;
+  user-select: none;
+}
+
+.map-overlay-card-surface {
+  width: 100%;
+}
+
+.map-overlay-card-toggle {
+  width: 100%;
+  height: auto;
+  min-width: 0;
+  padding: 0;
+  text-align: left;
+  justify-content: flex-start;
+}
+
+.map-overlay-card-toggle [data-slot="map-overlay-card-chevron"] {
+  margin-left: auto;
+  transition: transform 0.15s ease;
+}
+
+.map-overlay-card-toggle[aria-expanded="true"] [data-slot="map-overlay-card-chevron"] {
+  transform: rotate(180deg);
+}
+
+.map-overlay-card-actions {
+  display: flex;
+  gap: 0.25rem;
+  align-items: center;
+}
+
+.map-overlay-card-drag-handle {
+  cursor: grab;
+  touch-action: none;
+}
+
+.map-overlay-card-drag-handle:active {
+  cursor: grabbing;
+}
+
+.map-scale-legend {
+  width: 10.5rem;
+  bottom: 1.4rem;
+  left: 0.75rem;
+}
+
+.map-scale-legend [data-slot="card"] {
+  box-shadow: 0 0.45rem 1.2rem rgb(0 0 0 / 28%);
 }
 
 .map-scale-legend-title {
@@ -499,13 +543,14 @@ button:not([data-slot="button"]):focus-visible {
 }
 
 .timeline {
-  position: absolute;
   right: 1rem;
   bottom: 1.6rem;
   left: 1rem;
-  z-index: 2;
-  max-width: 760px;
+  width: min(760px, calc(100% - 2rem));
   margin: auto;
+}
+
+.timeline [data-slot="card"] {
   box-shadow: 0 0.75rem 2rem rgb(0 0 0 / 30%);
 }
 

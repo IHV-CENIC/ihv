@@ -1,5 +1,16 @@
-import { useEffect, useMemo, useRef, useState, type DragEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type DragEvent,
+  type PointerEvent as ReactPointerEvent,
+  type ReactNode,
+  type RefObject,
+} from "react";
 import type * as MapLibre from "maplibre-gl";
+import { ChevronDownIcon, GripVerticalIcon } from "lucide-react";
 
 import {
   Accordion,
@@ -10,6 +21,11 @@ import {
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
 import { Card, CardAction, CardContent, CardHeader } from "@/components/ui/card";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Slider } from "@/components/ui/slider";
@@ -47,7 +63,17 @@ import {
   restoreDatasetOrder,
   restoreEnabledFeatures,
 } from "./uiState";
-import type { Boundary, Dataset, DatasetKind, MapFeature, Sensor, Viewport } from "./types";
+import type {
+  Boundary,
+  Dataset,
+  DatasetKind,
+  MapFeature,
+  OverlayCardId,
+  OverlayCardPosition,
+  OverlayCardPositions,
+  Sensor,
+  Viewport,
+} from "./types";
 
 declare global {
   interface Window {
@@ -124,30 +150,218 @@ function addUgcsStipplePattern(map: maplibregl.Map) {
   map.addImage(UGCS_STIPPLE_PATTERN_IMAGE_ID, { width: size, height: size, data });
 }
 
-function MapScaleLegend() {
+type MapOverlayCardProps = {
+  action?: ReactNode;
+  ariaLabel?: string;
+  cardId: OverlayCardId;
+  children: ReactNode;
+  className: string;
+  expanded: boolean;
+  labelledBy?: string;
+  mapPanelRef: RefObject<HTMLElement | null>;
+  onExpandedChange: (expanded: boolean) => void;
+  onPositionChange: (cardId: OverlayCardId, position: OverlayCardPosition) => void;
+  position?: OverlayCardPosition;
+  size?: "default" | "sm";
+  title: ReactNode;
+};
+
+function MapOverlayCard({
+  action,
+  ariaLabel,
+  cardId,
+  children,
+  className,
+  expanded,
+  labelledBy,
+  mapPanelRef,
+  onExpandedChange,
+  onPositionChange,
+  position,
+  size = "default",
+  title,
+}: MapOverlayCardProps) {
+  const cardRef = useRef<HTMLDivElement | null>(null);
+  const dragRef = useRef<{
+    cardHeight: number;
+    cardWidth: number;
+    pointerId: number;
+    startClientX: number;
+    startClientY: number;
+    startPosition: OverlayCardPosition;
+  } | null>(null);
+  const [dragging, setDragging] = useState(false);
+
+  const clampPosition = useCallback(
+    (candidate: OverlayCardPosition, cardWidth: number, cardHeight: number) => {
+      const panel = mapPanelRef.current;
+      if (!panel) return candidate;
+      return {
+        x: Math.min(Math.max(0, candidate.x), Math.max(0, panel.clientWidth - cardWidth)),
+        y: Math.min(Math.max(0, candidate.y), Math.max(0, panel.clientHeight - cardHeight)),
+      };
+    },
+    [mapPanelRef],
+  );
+
+  useEffect(() => {
+    if (!position) return;
+    const card = cardRef.current;
+    if (!card) return;
+    const clamped = clampPosition(position, card.offsetWidth, card.offsetHeight);
+    if (clamped.x !== position.x || clamped.y !== position.y)
+      onPositionChange(cardId, clamped);
+  }, [cardId, clampPosition, onPositionChange, position]);
+
+  const finishDragging = (event: ReactPointerEvent<HTMLButtonElement>) => {
+    if (dragRef.current?.pointerId !== event.pointerId) return;
+    dragRef.current = null;
+    setDragging(false);
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+  };
+
+  const startDragging = (event: ReactPointerEvent<HTMLButtonElement>) => {
+    if (event.button !== 0) return;
+    const panel = mapPanelRef.current;
+    const card = cardRef.current;
+    if (!panel || !card) return;
+    event.preventDefault();
+    const panelBounds = panel.getBoundingClientRect();
+    const cardBounds = card.getBoundingClientRect();
+    const startPosition = clampPosition(
+      { x: cardBounds.left - panelBounds.left, y: cardBounds.top - panelBounds.top },
+      cardBounds.width,
+      cardBounds.height,
+    );
+    dragRef.current = {
+      cardHeight: cardBounds.height,
+      cardWidth: cardBounds.width,
+      pointerId: event.pointerId,
+      startClientX: event.clientX,
+      startClientY: event.clientY,
+      startPosition,
+    };
+    onPositionChange(cardId, startPosition);
+    event.currentTarget.setPointerCapture(event.pointerId);
+    setDragging(true);
+  };
+
+  const drag = (event: ReactPointerEvent<HTMLButtonElement>) => {
+    const current = dragRef.current;
+    if (!current || current.pointerId !== event.pointerId) return;
+    event.preventDefault();
+    onPositionChange(
+      cardId,
+      clampPosition(
+        {
+          x: current.startPosition.x + event.clientX - current.startClientX,
+          y: current.startPosition.y + event.clientY - current.startClientY,
+        },
+        current.cardWidth,
+        current.cardHeight,
+      ),
+    );
+  };
+
   return (
-    <Card
+    <div
+      className={`map-overlay-card ${className}${dragging ? " is-dragging" : ""}`}
+      ref={cardRef}
+      style={
+        position
+          ? {
+              bottom: "auto",
+              left: `${position.x}px`,
+              margin: 0,
+              right: "auto",
+              top: `${position.y}px`,
+            }
+          : undefined
+      }
+    >
+      <Collapsible onOpenChange={onExpandedChange} open={expanded}>
+        <Card
+          aria-label={ariaLabel}
+          aria-labelledby={labelledBy}
+          className="map-overlay-card-surface"
+          role="region"
+          size={size}
+        >
+          <CardHeader>
+            <CollapsibleTrigger asChild>
+              <Button className="map-overlay-card-toggle" type="button" variant="ghost">
+                {title}
+                <ChevronDownIcon aria-hidden="true" data-slot="map-overlay-card-chevron" />
+              </Button>
+            </CollapsibleTrigger>
+            <CardAction className="map-overlay-card-actions">
+              {action}
+              <Button
+                aria-label={`Move ${ariaLabel || cardId}`}
+                className="map-overlay-card-drag-handle"
+                onPointerCancel={finishDragging}
+                onPointerDown={startDragging}
+                onPointerMove={drag}
+                onPointerUp={finishDragging}
+                size="icon-sm"
+                type="button"
+                variant="ghost"
+              >
+                <GripVerticalIcon aria-hidden="true" />
+              </Button>
+            </CardAction>
+          </CardHeader>
+          <CollapsibleContent>
+            <CardContent>{children}</CardContent>
+          </CollapsibleContent>
+        </Card>
+      </Collapsible>
+    </div>
+  );
+}
+
+function MapScaleLegend({
+  expanded,
+  mapPanelRef,
+  onExpandedChange,
+  onPositionChange,
+  position,
+}: {
+  expanded: boolean;
+  mapPanelRef: RefObject<HTMLElement | null>;
+  onExpandedChange: (expanded: boolean) => void;
+  onPositionChange: (cardId: OverlayCardId, position: OverlayCardPosition) => void;
+  position?: OverlayCardPosition;
+}) {
+  return (
+    <MapOverlayCard
       className="map-scale-legend map-react-scale-legend"
       aria-label="Vegetation index color scale"
-      role="region"
+      cardId="vegetation"
+      expanded={expanded}
+      mapPanelRef={mapPanelRef}
+      onExpandedChange={onExpandedChange}
+      onPositionChange={onPositionChange}
+      position={position}
       size="sm"
+      title={<strong className="map-scale-legend-title">Vegetation index</strong>}
     >
-      <CardContent>
-        <strong className="map-scale-legend-title">Vegetation index</strong>
-        <div className="map-scale-legend-ramp" aria-hidden="true" />
-        <div className="map-scale-legend-labels">
-          <span>Low −1</span>
-          <span>0</span>
-          <span>High +1</span>
-        </div>
-      </CardContent>
-    </Card>
+      <div className="map-scale-legend-ramp" aria-hidden="true" />
+      <div className="map-scale-legend-labels">
+        <span>Low −1</span>
+        <span>0</span>
+        <span>High +1</span>
+      </div>
+    </MapOverlayCard>
   );
 }
 
 export default function MapApp() {
   const initialUiState = useRef(loadPersistedUiState()).current;
   const mapElement = useRef<HTMLDivElement | null>(null);
+  const mapPanelElement = useRef<HTMLElement | null>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const fittedToData = useRef(false);
   const [mapReady, setMapReady] = useState(false);
@@ -173,6 +387,9 @@ export default function MapApp() {
   );
   const [disclosures, setDisclosures] = useState<Record<string, boolean>>(
     initialUiState.disclosures || {},
+  );
+  const [overlayCardPositions, setOverlayCardPositions] = useState<OverlayCardPositions>(
+    initialUiState.overlayCardPositions || {},
   );
   const [draggedDatasetLayerId, setDraggedDatasetLayerId] = useState<string | null>(null);
   const [dropTargetLayerId, setDropTargetLayerId] = useState<string | null>(null);
@@ -341,6 +558,7 @@ export default function MapApp() {
       boundaries: boundariesLoaded ? boundaries : undefined,
       datasets: datasetsLoaded ? datasets : undefined,
       disclosures,
+      overlayCardPositions,
       selectedDate,
       sensors: sensorsLoaded ? sensors : undefined,
       sensorsVisible,
@@ -352,6 +570,7 @@ export default function MapApp() {
     datasets,
     datasetsLoaded,
     disclosures,
+    overlayCardPositions,
     selectedDate,
     sensors,
     sensorsLoaded,
@@ -637,6 +856,21 @@ export default function MapApp() {
       setDisclosures((current) => ({ ...current, [key]: value === key }));
     },
   });
+  const overlayExpanded = (key: string, defaultExpanded = true) =>
+    disclosures[key] ?? defaultExpanded;
+  const setOverlayExpanded = (key: string, expanded: boolean) => {
+    setDisclosures((current) => ({ ...current, [key]: expanded }));
+  };
+  const setOverlayCardPosition = useCallback(
+    (cardId: OverlayCardId, position: OverlayCardPosition) => {
+      setOverlayCardPositions((current) => {
+        const previous = current[cardId];
+        if (previous?.x === position.x && previous.y === position.y) return current;
+        return { ...current, [cardId]: position };
+      });
+    },
+    [],
+  );
   const updateDatasetEnabled = (layerId: string, enabled: boolean) => {
     setDatasets((current) =>
       current.map((dataset) =>
@@ -1141,51 +1375,70 @@ export default function MapApp() {
         </footer>
       </aside>
 
-      <section className="map-panel" aria-label="Interactive vineyard map">
+      <section
+        className="map-panel"
+        aria-label="Interactive vineyard map"
+        ref={mapPanelElement}
+      >
         <div className="map" ref={mapElement} />
-        {showVegetationLegend && <MapScaleLegend />}
+        {showVegetationLegend && (
+          <MapScaleLegend
+            expanded={overlayExpanded("overlay:vegetation")}
+            mapPanelRef={mapPanelElement}
+            onExpandedChange={(expanded) => setOverlayExpanded("overlay:vegetation", expanded)}
+            onPositionChange={setOverlayCardPosition}
+            position={overlayCardPositions.vegetation}
+          />
+        )}
         {dates.length > 0 && (
-          <Card className="timeline" aria-labelledby="timeline-heading">
-            <CardHeader>
+          <MapOverlayCard
+            action={
+              <Button
+                onClick={() => setSelectedDate(null)}
+                size="sm"
+                type="button"
+                variant="outline"
+              >
+                Show all dates
+              </Button>
+            }
+            cardId="timeline"
+            className="timeline"
+            expanded={overlayExpanded("overlay:timeline")}
+            labelledBy="timeline-heading"
+            mapPanelRef={mapPanelElement}
+            onExpandedChange={(expanded) => setOverlayExpanded("overlay:timeline", expanded)}
+            onPositionChange={setOverlayCardPosition}
+            position={overlayCardPositions.timeline}
+            title={
               <div>
                 <p className="eyebrow">Capture date</p>
                 <h2 id="timeline-heading">Imagery timeline</h2>
               </div>
-              <CardAction>
-                <Button
-                  onClick={() => setSelectedDate(null)}
-                  size="sm"
-                  type="button"
-                  variant="outline"
-                >
-                  Show all dates
-                </Button>
-              </CardAction>
-            </CardHeader>
-            <CardContent>
-              <Slider
-                aria-label="Select imagery date"
-                max={dates.length - 1}
-                min={0}
-                onValueChange={(values) => {
-                  const dateIndex = values[0];
-                  if (dateIndex !== undefined) setSelectedDate(dates[dateIndex]);
-                }}
-                step={1}
-                value={[selectedDate ? dates.indexOf(selectedDate) : dates.length - 1]}
-              />
-              <div className="timeline-dates">
-                {dates.map((date) => (
-                  <span aria-label={`Imagery available ${date}`} key={date} title={date} />
-                ))}
-              </div>
-              <p className="timeline-selection">
-                {selectedDate
-                  ? `${selectedDate} · ${datasets.filter((dataset) => dataset.date === selectedDate).length} layer(s)`
-                  : `All ${dates.length} imagery dates`}
-              </p>
-            </CardContent>
-          </Card>
+            }
+          >
+            <Slider
+              aria-label="Select imagery date"
+              max={dates.length - 1}
+              min={0}
+              onValueChange={(values) => {
+                const dateIndex = values[0];
+                if (dateIndex !== undefined) setSelectedDate(dates[dateIndex]);
+              }}
+              step={1}
+              value={[selectedDate ? dates.indexOf(selectedDate) : dates.length - 1]}
+            />
+            <div className="timeline-dates">
+              {dates.map((date) => (
+                <span aria-label={`Imagery available ${date}`} key={date} title={date} />
+              ))}
+            </div>
+            <p className="timeline-selection">
+              {selectedDate
+                ? `${selectedDate} · ${datasets.filter((dataset) => dataset.date === selectedDate).length} layer(s)`
+                : `All ${dates.length} imagery dates`}
+            </p>
+          </MapOverlayCard>
         )}
         <div className="map-attribution">
           Map data © OpenStreetMap contributors · Imagery © IHV

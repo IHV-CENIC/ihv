@@ -39,11 +39,21 @@ export type Viewport = {
   zoom: number;
 };
 
+export type OverlayCardId = "timeline" | "vegetation";
+
+export type OverlayCardPosition = {
+  x: number;
+  y: number;
+};
+
+export type OverlayCardPositions = Partial<Record<OverlayCardId, OverlayCardPosition>>;
+
 export type PersistedUiState = {
   disclosures?: Record<string, boolean>;
   enabledBoundaryIds?: string[];
   enabledDatasetIds?: string[];
   enabledSensorIds?: string[];
+  overlayCardPositions?: OverlayCardPositions;
   orderedDatasetIds?: string[];
   selectedDate?: string | null;
   sensorsVisible?: boolean;

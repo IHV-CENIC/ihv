@@ -47,6 +47,8 @@
     being clipped at their initial loading height.
   - The imagery timeline and vegetation-index legend now use the same shadcn Card shell as the
     rest of the controls, while their map/date behavior remains unchanged.
+  - Both map overlay Cards can be collapsed or repositioned from a dedicated drag handle; their
+    layout state persists locally and remains bounded inside the map.
 
 - [x] make ui states persistent
   - Persisted the browser-only map viewport, selected date, imagery/boundary/sensor selections,

@@ -171,10 +171,10 @@ def test_react_frontend_retains_boundary_and_sensor_map_behavior() -> None:
     assert '"text-font": ["Open Sans Italic", "Arial Unicode MS Regular"]' in app
     assert 'new maplibregl.ScaleControl({ maxWidth: 120, unit: "metric" })' in app
     assert "MapScaleLegend" in app
-    assert 'className="map-scale-legend map-react-scale-legend"' in app
-    assert '<Card className="timeline" aria-labelledby="timeline-heading">' in app
-    assert "<CardHeader>" in app
-    assert "<CardAction>" in app
+    assert 'from "@/components/ui/collapsible"' in app
+    assert "<MapOverlayCard" in app
+    assert "onPointerDown={startDragging}" in app
+    assert "overlayCardPositions" in app
     assert "linear-gradient(" in styles
 
 
@@ -189,6 +189,7 @@ def test_react_frontend_keeps_persistence_and_drag_stack_contracts() -> None:
     assert "persistUiState" in state
     assert "restoreEnabledFeatures" in state
     assert "restoreDatasetOrder" in state
+    assert "overlayCardPositions" in state
     assert "localStorage" in state
     assert "reorderedDatasetItems" in utils
     assert "draggable" in app
