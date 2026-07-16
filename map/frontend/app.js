@@ -19,6 +19,8 @@ const SENSOR_CIRCLE_LAYER_ID = "ihv-sensor-points";
 const SENSOR_LABEL_LAYER_ID = "ihv-sensor-labels";
 const DEFAULT_CENTER = [-122.9, 38.45];
 const DEFAULT_ZOOM = 12;
+const UI_STATE_STORAGE_KEY = "ihv-map-ui-state-v1";
+const UI_STATE_VERSION = 1;
 const SENSOR_LABEL_MAX_SCALE_METERS = 100;
 const SENSOR_LABEL_REFERENCE_PIXELS = 100;
 const EARTH_CIRCUMFERENCE_METERS = 40075016.68557849;
@@ -63,7 +65,14 @@ const state = {
   boundaries: [],
   boundaryLabelUpdateQueued: false,
   datasets: [],
+  draggedDatasetLayerId: null,
+  loaded: {
+    boundaries: false,
+    datasets: false,
+    sensors: false,
+  },
   map: null,
+  persistedUiState: loadPersistedUiState(),
   selectedDate: null,
   sensors: [],
 };
@@ -73,6 +82,127 @@ const DATASET_LABELS = {
   multispectral: "Multispectral",
   ndvi: "Vegetation indices",
 };
+
+function featureStateId(feature) {
+  return feature?.id == null ? null : String(feature.id);
+}
+
+function selectedFeatureIds(items) {
+  return items
+    .filter(({ enabled }) => enabled)
+    .map(({ feature }) => featureStateId(feature))
+    .filter(Boolean);
+}
+
+function savedFeatureIds(key) {
+  const ids = state.persistedUiState[key];
+  return Array.isArray(ids) ? new Set(ids.map(String)) : null;
+}
+
+function restoreEnabledFeatures(items, key) {
+  const selectedIds = savedFeatureIds(key);
+  if (!selectedIds) return;
+  for (const item of items) item.enabled = selectedIds.has(featureStateId(item.feature));
+}
+
+function restoreFeatureOrder(items, key) {
+  const ids = state.persistedUiState[key];
+  if (!Array.isArray(ids)) return;
+  const positions = new Map(ids.map((id, index) => [String(id), index]));
+  items.sort((left, right) => {
+    const leftPosition = positions.get(featureStateId(left.feature));
+    const rightPosition = positions.get(featureStateId(right.feature));
+    if (leftPosition === undefined && rightPosition === undefined) return 0;
+    if (leftPosition === undefined) return 1;
+    if (rightPosition === undefined) return -1;
+    return leftPosition - rightPosition;
+  });
+}
+
+function loadPersistedUiState() {
+  try {
+    const serialized = window.localStorage?.getItem(UI_STATE_STORAGE_KEY);
+    if (!serialized) return {};
+    const saved = JSON.parse(serialized);
+    return saved?.version === UI_STATE_VERSION && typeof saved === "object" ? saved : {};
+  } catch {
+    return {};
+  }
+}
+
+function savedViewport() {
+  const viewport = state.persistedUiState.viewport;
+  if (!viewport || !Array.isArray(viewport.center) || viewport.center.length !== 2)
+    return null;
+  const center = viewport.center.map(Number);
+  const zoom = Number(viewport.zoom);
+  return center.every(Number.isFinite) && Number.isFinite(zoom) ? { center, zoom } : null;
+}
+
+function restoreDisclosureState(root = document) {
+  const disclosures = state.persistedUiState.disclosures;
+  for (const details of root.querySelectorAll("details[data-ui-state-key]")) {
+    const key = details.dataset.uiStateKey;
+    if (typeof disclosures?.[key] === "boolean") details.open = disclosures[key];
+    if (details.dataset.uiStateBound === "true") continue;
+    details.dataset.uiStateBound = "true";
+    details.addEventListener("toggle", persistUiState);
+  }
+}
+
+function disclosureStates() {
+  return Object.fromEntries(
+    [...document.querySelectorAll("details[data-ui-state-key]")].map((details) => [
+      details.dataset.uiStateKey,
+      details.open,
+    ]),
+  );
+}
+
+function persistedSensorVisibility() {
+  const toggle = document.querySelector("#sensors-toggle");
+  return toggle ? toggle.checked : true;
+}
+
+function currentViewport() {
+  if (!state.map?.getCenter || !state.map?.getZoom) return undefined;
+  const center = state.map.getCenter();
+  const zoom = state.map.getZoom();
+  if (!Number.isFinite(center.lng) || !Number.isFinite(center.lat) || !Number.isFinite(zoom)) {
+    return undefined;
+  }
+  return { center: [center.lng, center.lat], zoom };
+}
+
+function persistUiState() {
+  try {
+    const persisted = {
+      ...state.persistedUiState,
+      disclosures: disclosureStates(),
+      version: UI_STATE_VERSION,
+    };
+    const viewport = currentViewport();
+    if (viewport) persisted.viewport = viewport;
+    if (state.loaded.datasets) {
+      persisted.enabledDatasetIds = selectedFeatureIds(state.datasets);
+      persisted.orderedDatasetIds = state.datasets.map(({ feature }) =>
+        featureStateId(feature),
+      );
+      persisted.selectedDate = state.selectedDate;
+    }
+    if (state.loaded.boundaries) {
+      persisted.enabledBoundaryIds = selectedFeatureIds(state.boundaries);
+    }
+    if (state.loaded.sensors) {
+      persisted.enabledSensorIds = selectedFeatureIds(state.sensors);
+      persisted.sensorsVisible = persistedSensorVisibility();
+    }
+    window.localStorage?.setItem(UI_STATE_STORAGE_KEY, JSON.stringify(persisted));
+    state.persistedUiState = persisted;
+  } catch {
+    // Private browsing and restrictive browser policies can disable local storage.
+  }
+}
 
 function setStatus(message, status = "ready") {
   const element = document.querySelector("#status");
@@ -643,6 +773,7 @@ function setAllDatasets(enabled) {
   for (const dataset of state.datasets) dataset.enabled = enabled;
   syncDatasetCheckboxes();
   updateDatasetVisibility();
+  persistUiState();
 }
 
 function bindDatasetSelectionActions() {
@@ -652,7 +783,137 @@ function bindDatasetSelectionActions() {
     for (const dataset of state.datasets) dataset.enabled = !dataset.enabled;
     syncDatasetCheckboxes();
     updateDatasetVisibility();
+    persistUiState();
   };
+}
+
+function firstReferenceLayerId() {
+  const referenceLayerIds = [
+    UGCS_FILL_LAYER_ID,
+    UGCS_STIPPLE_LAYER_ID,
+    UGCS_BOUNDARY_LINE_LAYER_ID,
+    BOUNDARY_FILL_LAYER_ID,
+    BOUNDARY_LINE_LAYER_ID,
+    BOUNDARY_LABEL_LAYER_ID,
+    UGCS_BOUNDARY_LABEL_LAYER_ID,
+    SENSOR_CIRCLE_LAYER_ID,
+    SENSOR_LABEL_LAYER_ID,
+  ];
+  return referenceLayerIds.find((layerId) => state.map.getLayer(layerId));
+}
+
+function updateDatasetRenderOrder() {
+  if (!state.map?.moveLayer) return;
+  const beforeLayerId = firstReferenceLayerId();
+  for (const dataset of [...state.datasets].reverse()) {
+    if (!state.map.getLayer(dataset.layerId)) continue;
+    if (beforeLayerId) {
+      state.map.moveLayer(dataset.layerId, beforeLayerId);
+    } else {
+      state.map.moveLayer(dataset.layerId);
+    }
+  }
+}
+
+function reorderedDatasetItems(datasets, draggedLayerId, targetLayerId, placeAfter) {
+  const ordered = [...datasets];
+  const draggedIndex = ordered.findIndex(({ layerId }) => layerId === draggedLayerId);
+  const targetIndex = ordered.findIndex(({ layerId }) => layerId === targetLayerId);
+  if (draggedIndex < 0 || targetIndex < 0 || draggedIndex === targetIndex) return null;
+  const [draggedDataset] = ordered.splice(draggedIndex, 1);
+  const currentTargetIndex = ordered.findIndex(({ layerId }) => layerId === targetLayerId);
+  ordered.splice(currentTargetIndex + (placeAfter ? 1 : 0), 0, draggedDataset);
+  return ordered;
+}
+
+function reorderDataset(draggedLayerId, targetLayerId, placeAfter) {
+  const reordered = reorderedDatasetItems(
+    state.datasets,
+    draggedLayerId,
+    targetLayerId,
+    placeAfter,
+  );
+  if (!reordered) return;
+  state.datasets = reordered;
+  renderDatasetList();
+  updateDatasetRenderOrder();
+  persistUiState();
+}
+
+function clearDatasetDropTargets() {
+  for (const card of document.querySelectorAll(".dataset-order-card.is-drop-target")) {
+    card.classList.remove("is-drop-target");
+  }
+}
+
+function appendDatasetOrderCard(container, dataset) {
+  const card = document.createElement("div");
+  card.className = "dataset-order-card";
+  card.draggable = true;
+  card.dataset.datasetId = dataset.layerId;
+  card.setAttribute(
+    "aria-label",
+    `Drag ${formatDatasetName(dataset.feature)} to change imagery draw order`,
+  );
+
+  const handle = document.createElement("span");
+  handle.className = "dataset-order-handle";
+  handle.setAttribute("aria-hidden", "true");
+  handle.textContent = "⠿";
+  const content = document.createElement("span");
+  content.className = "dataset-order-content";
+  const name = document.createElement("span");
+  name.className = "dataset-name";
+  name.textContent = formatDatasetName(dataset.feature);
+  const meta = document.createElement("span");
+  meta.className = "dataset-meta";
+  meta.textContent = `${dataset.kind.toUpperCase()} · ${formatDate(dataset.feature)}`;
+  content.append(name, meta);
+  card.append(handle, content);
+
+  card.addEventListener("dragstart", (event) => {
+    state.draggedDatasetLayerId = dataset.layerId;
+    card.classList.add("is-dragging");
+    event.dataTransfer?.setData("text/plain", dataset.layerId);
+    if (event.dataTransfer) event.dataTransfer.effectAllowed = "move";
+  });
+  card.addEventListener("dragover", (event) => {
+    event.preventDefault();
+    card.classList.add("is-drop-target");
+    if (event.dataTransfer) event.dataTransfer.dropEffect = "move";
+  });
+  card.addEventListener("dragleave", () => card.classList.remove("is-drop-target"));
+  card.addEventListener("drop", (event) => {
+    event.preventDefault();
+    const draggedLayerId =
+      state.draggedDatasetLayerId || event.dataTransfer?.getData("text/plain");
+    const bounds = card.getBoundingClientRect();
+    clearDatasetDropTargets();
+    reorderDataset(
+      draggedLayerId,
+      dataset.layerId,
+      event.clientY > bounds.top + bounds.height / 2,
+    );
+  });
+  card.addEventListener("dragend", () => {
+    state.draggedDatasetLayerId = null;
+    card.classList.remove("is-dragging");
+    clearDatasetDropTargets();
+  });
+  container.append(card);
+}
+
+function renderDatasetDrawOrder(list) {
+  const stack = document.createElement("section");
+  stack.className = "dataset-draw-order";
+  const heading = document.createElement("p");
+  heading.className = "dataset-draw-order-heading";
+  heading.textContent = "Layer stack · top renders on top";
+  const cards = document.createElement("div");
+  cards.className = "dataset-order-list";
+  for (const dataset of state.datasets) appendDatasetOrderCard(cards, dataset);
+  stack.append(heading, cards);
+  list.append(stack);
 }
 
 function renderDatasetList() {
@@ -660,12 +921,14 @@ function renderDatasetList() {
   const empty = document.querySelector("#empty-state");
   list.replaceChildren();
   empty.hidden = state.datasets.length > 0;
+  if (state.datasets.length) renderDatasetDrawOrder(list);
 
   for (const kind of ["rgb", "multispectral", "ndvi"]) {
     const datasets = state.datasets.filter((dataset) => dataset.kind === kind);
     if (!datasets.length) continue;
     const group = document.createElement("details");
     group.className = "layer-group";
+    group.dataset.uiStateKey = `dataset-kind:${kind}`;
     group.open = true;
     const summary = document.createElement("summary");
     const title = document.createElement("span");
@@ -689,6 +952,7 @@ function renderDatasetList() {
       checkbox.addEventListener("change", () => {
         dataset.enabled = checkbox.checked;
         updateDatasetVisibility();
+        persistUiState();
       });
 
       const label = document.createElement("label");
@@ -705,6 +969,7 @@ function renderDatasetList() {
     }
     list.append(group);
   }
+  restoreDisclosureState(list);
 }
 
 function renderTimeline() {
@@ -714,7 +979,9 @@ function renderTimeline() {
   timeline.hidden = false;
   const slider = document.querySelector("#timeline-slider");
   slider.max = String(dates.length - 1);
-  slider.value = String(dates.length - 1);
+  const restoredDate = state.persistedUiState.selectedDate;
+  const selectedDate = dates.includes(restoredDate) ? restoredDate : null;
+  slider.value = String(selectedDate ? dates.indexOf(selectedDate) : dates.length - 1);
   const dateTrack = document.querySelector("#timeline-dates");
   dateTrack.replaceChildren();
   for (const date of dates) {
@@ -723,16 +990,19 @@ function renderTimeline() {
     marker.setAttribute("aria-label", `Imagery available ${date}`);
     dateTrack.append(marker);
   }
-  const selectDate = (date) => {
+  const selectDate = (date, persist = false) => {
     state.selectedDate = date;
     document.querySelector("#timeline-selection").textContent = date
       ? `${date} · ${state.datasets.filter((dataset) => dataset.date === date).length} layer(s)`
       : `All ${dates.length} imagery dates`;
     updateDatasetVisibility();
+    if (persist) persistUiState();
   };
-  slider.addEventListener("input", () => selectDate(dates[Number(slider.value)]));
-  document.querySelector("#timeline-all").addEventListener("click", () => selectDate(null));
-  selectDate(null);
+  slider.addEventListener("input", () => selectDate(dates[Number(slider.value)], true));
+  document
+    .querySelector("#timeline-all")
+    .addEventListener("click", () => selectDate(null, true));
+  selectDate(selectedDate);
 }
 
 async function loadDatasets() {
@@ -763,7 +1033,12 @@ async function loadDatasets() {
       };
     });
 
+  restoreEnabledFeatures(state.datasets, "enabledDatasetIds");
+  restoreFeatureOrder(state.datasets, "orderedDatasetIds");
+  state.loaded.datasets = true;
+
   for (const dataset of state.datasets) addDatasetToMap(dataset);
+  updateDatasetRenderOrder();
   renderDatasetList();
   bindDatasetSelectionActions();
   renderTimeline();
@@ -867,6 +1142,7 @@ function setAllBoundaries(enabled) {
   for (const boundary of state.boundaries) boundary.enabled = enabled;
   syncBoundaryCheckboxes();
   updateBoundarySelection();
+  persistUiState();
 }
 
 function appendBoundaryControls(container, boundaries) {
@@ -880,6 +1156,7 @@ function appendBoundaryControls(container, boundaries) {
     checkbox.addEventListener("change", () => {
       boundary.enabled = checkbox.checked;
       updateBoundarySelection();
+      persistUiState();
     });
     const name = document.createElement("span");
     name.textContent =
@@ -901,6 +1178,7 @@ function renderBoundaryList() {
   if (ugcsBoundaries.length) {
     const group = document.createElement("details");
     group.className = "boundary-subgroup";
+    group.dataset.uiStateKey = "boundary-group:ugcs";
     group.open = true;
     const summary = document.createElement("summary");
     const title = document.createElement("span");
@@ -926,7 +1204,9 @@ function renderBoundaryList() {
     for (const boundary of state.boundaries) boundary.enabled = !boundary.enabled;
     syncBoundaryCheckboxes();
     updateBoundarySelection();
+    persistUiState();
   });
+  restoreDisclosureState(list);
   updateBoundarySelection();
 }
 
@@ -1041,6 +1321,9 @@ function addBoundaryLayers(data) {
         { numeric: true },
       ),
     );
+  restoreEnabledFeatures(state.boundaries, "enabledBoundaryIds");
+  state.loaded.boundaries = true;
+  updateDatasetRenderOrder();
   renderBoundaryList();
   updateUgcsLabelSource();
   if (!state.datasets.length) fitMapToBounds(data.bbox);
@@ -1134,6 +1417,7 @@ function setAllSensors(enabled) {
   for (const sensor of state.sensors) sensor.enabled = enabled;
   syncSensorCheckboxes();
   updateSensorSelection();
+  persistUiState();
 }
 
 function appendSensorControls(container, sensors) {
@@ -1149,6 +1433,7 @@ function appendSensorControls(container, sensors) {
     checkbox.addEventListener("change", () => {
       sensor.enabled = checkbox.checked;
       updateSensorSelection();
+      persistUiState();
     });
     const content = document.createElement("span");
     const name = document.createElement("span");
@@ -1179,6 +1464,7 @@ function renderSensorList() {
   )) {
     const group = document.createElement("details");
     group.className = "sensor-subgroup";
+    group.dataset.uiStateKey = `sensor-block:${block}`;
     const summary = document.createElement("summary");
     const title = document.createElement("span");
     title.textContent = block;
@@ -1192,6 +1478,7 @@ function renderSensorList() {
     group.append(summary, controls);
     list.append(group);
   }
+  restoreDisclosureState(list);
 }
 
 function addSensorLayer(data) {
@@ -1237,8 +1524,17 @@ function addSensorLayer(data) {
         numeric: true,
       }),
     );
+  restoreEnabledFeatures(state.sensors, "enabledSensorIds");
+  const sensorToggle = document.querySelector("#sensors-toggle");
+  if (typeof state.persistedUiState.sensorsVisible === "boolean") {
+    sensorToggle.checked = state.persistedUiState.sensorsVisible;
+  }
+  state.loaded.sensors = true;
   renderSensorList();
-  document.querySelector("#sensors-toggle").addEventListener("change", updateSensorVisibility);
+  sensorToggle.addEventListener("change", () => {
+    updateSensorVisibility();
+    persistUiState();
+  });
   document.querySelector("#sensors-all").addEventListener("click", () => setAllSensors(true));
   document
     .querySelector("#sensors-none")
@@ -1247,6 +1543,7 @@ function addSensorLayer(data) {
     for (const sensor of state.sensors) sensor.enabled = !sensor.enabled;
     syncSensorCheckboxes();
     updateSensorSelection();
+    persistUiState();
   });
   updateSensorSelection();
   updateSensorLabelVisibility();
@@ -1305,10 +1602,12 @@ async function loadMapLayers() {
 }
 
 function createMap() {
+  restoreDisclosureState();
+  const viewport = savedViewport();
   state.map = new maplibregl.Map({
     container: "map",
-    center: DEFAULT_CENTER,
-    zoom: DEFAULT_ZOOM,
+    center: viewport?.center || DEFAULT_CENTER,
+    zoom: viewport?.zoom || DEFAULT_ZOOM,
     style: {
       version: 8,
       sources: {
@@ -1331,6 +1630,7 @@ function createMap() {
   state.map.on("move", scheduleUgcsLabelUpdate);
   state.map.on("resize", scheduleUgcsLabelUpdate);
   state.map.on("moveend", updateSensorLabelVisibility);
+  state.map.on("moveend", persistUiState);
   state.map.on("zoomend", updateSensorLabelVisibility);
   state.map.on("load", () => loadMapLayers());
 }

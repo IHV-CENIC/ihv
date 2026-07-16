@@ -422,11 +422,168 @@ def test_frontend_groups_imagery_and_filters_it_with_a_date_timeline() -> None:
     assert "checkbox.dataset.datasetId = dataset.layerId" in app
     assert 'querySelectorAll("#dataset-list input")' in app
     assert "updateDatasetCount();" in app
-    assert index.count('class="panel filter-panel" open') == 2
+    assert index.count('class="panel filter-panel"') == 2
     assert (
         ".filter-panel[open] > summary.panel-heading::before"
         in (ROOT / "map/frontend/styles.css").read_text()
     )
+
+
+def test_frontend_persists_and_restores_map_ui_state_without_breaking_storage_restrictions() -> None:
+    app = (ROOT / "map/frontend/app.js").read_text()
+    index = (ROOT / "map/frontend/index.html").read_text()
+
+    assert 'const UI_STATE_STORAGE_KEY = "ihv-map-ui-state-v1";' in app
+    assert "function loadPersistedUiState()" in app
+    assert "function persistUiState()" in app
+    assert "function restoreEnabledFeatures(items, key)" in app
+    assert "function restoreFeatureOrder(items, key)" in app
+    assert "function restoreDisclosureState(root = document)" in app
+    assert 'state.map.on("moveend", persistUiState)' in app
+    assert 'data-ui-state-key="panel:imagery"' in index
+    assert 'data-ui-state-key="panel:reference"' in index
+    assert 'data-ui-state-key="reference:boundaries"' in index
+    assert 'data-ui-state-key="reference:sensors"' in index
+
+    script = """
+const fs = require("node:fs");
+const vm = require("node:vm");
+let savedValue = JSON.stringify({
+  version: 1,
+  enabledDatasetIds: ["dataset-b"],
+  selectedDate: "2026-06-01",
+  viewport: { center: [-122.81, 38.52], zoom: 14 },
+});
+let written = null;
+const details = [{ dataset: { uiStateKey: "panel:imagery" }, open: false }];
+const context = {
+  window: {
+    addEventListener() {},
+    localStorage: {
+      getItem() { return savedValue; },
+      setItem(key, value) { written = { key, value: JSON.parse(value) }; },
+    },
+  },
+  document: {
+    querySelectorAll() { return details; },
+    querySelector(selector) { return selector === "#sensors-toggle" ? { checked: false } : null; },
+  },
+};
+vm.createContext(context);
+vm.runInContext(fs.readFileSync("map/frontend/app.js", "utf8"), context);
+const restoredItems = [
+  { feature: { id: "dataset-a" }, enabled: true },
+  { feature: { id: "dataset-b" }, enabled: true },
+];
+context.restoreEnabledFeatures(restoredItems, "enabledDatasetIds");
+const restoredViewport = context.savedViewport();
+vm.runInContext(`
+  state.map = {
+    getCenter() { return { lng: -122.8, lat: 38.5 }; },
+    getZoom() { return 13; },
+  };
+  state.loaded = { boundaries: true, datasets: true, sensors: true };
+  state.datasets = [{ feature: { id: "dataset-a" }, enabled: true }];
+  state.boundaries = [{ feature: { id: "boundary-a" }, enabled: false }];
+  state.sensors = [{ feature: { id: "sensor-a" }, enabled: true }];
+  state.selectedDate = "2026-07-15";
+`, context);
+context.persistUiState();
+console.log(JSON.stringify({
+  restoredEnabled: restoredItems.map((item) => item.enabled),
+  restoredViewport,
+  written,
+}));
+"""
+
+    result = subprocess.run(
+        ["node", "-e", script],
+        check=True,
+        cwd=ROOT,
+        text=True,
+        capture_output=True,
+    )
+    checks = json.loads(result.stdout)
+
+    assert checks["restoredEnabled"] == [False, True]
+    assert checks["restoredViewport"] == {
+        "center": [-122.81, 38.52],
+        "zoom": 14,
+    }
+    assert checks["written"] == {
+        "key": "ihv-map-ui-state-v1",
+        "value": {
+            "disclosures": {"panel:imagery": False},
+            "enabledBoundaryIds": [],
+            "enabledDatasetIds": ["dataset-a"],
+            "enabledSensorIds": ["sensor-a"],
+            "orderedDatasetIds": ["dataset-a"],
+            "selectedDate": "2026-07-15",
+            "sensorsVisible": False,
+            "version": 1,
+            "viewport": {"center": [-122.8, 38.5], "zoom": 13},
+        },
+    }
+
+
+def test_frontend_drag_stack_reorders_rasters_below_reference_layers() -> None:
+    app = (ROOT / "map/frontend/app.js").read_text()
+    styles = (ROOT / "map/frontend/styles.css").read_text()
+
+    assert "function updateDatasetRenderOrder()" in app
+    assert "function reorderedDatasetItems(datasets, draggedLayerId, targetLayerId, placeAfter)" in app
+    assert "card.draggable = true" in app
+    assert 'heading.textContent = "Layer stack · top renders on top"' in app
+    assert "state.map.moveLayer(dataset.layerId, beforeLayerId)" in app
+    assert ".dataset-order-card" in styles
+    assert ".dataset-order-card.is-drop-target" in styles
+
+    script = """
+const fs = require("node:fs");
+const vm = require("node:vm");
+const context = { window: { addEventListener() {} } };
+vm.createContext(context);
+vm.runInContext(fs.readFileSync("map/frontend/app.js", "utf8"), context);
+const source = [
+  { layerId: "top" },
+  { layerId: "middle" },
+  { layerId: "bottom" },
+];
+const reordered = context.reorderedDatasetItems(source, "bottom", "top", false);
+const moves = [];
+context.moves = moves;
+vm.runInContext(`
+  state.datasets = [
+    { layerId: "top" },
+    { layerId: "middle" },
+    { layerId: "bottom" },
+  ];
+  state.map = {
+    getLayer(id) {
+      return ["top", "middle", "bottom", "ihv-boundary-fill"].includes(id) ? {} : undefined;
+    },
+    moveLayer(id, before) { moves.push([id, before || null]); },
+  };
+  updateDatasetRenderOrder();
+`, context);
+console.log(JSON.stringify({ reordered: reordered.map((item) => item.layerId), moves }));
+"""
+
+    result = subprocess.run(
+        ["node", "-e", script],
+        check=True,
+        cwd=ROOT,
+        text=True,
+        capture_output=True,
+    )
+    checks = json.loads(result.stdout)
+
+    assert checks["reordered"] == ["bottom", "top", "middle"]
+    assert checks["moves"] == [
+        ["bottom", "ihv-boundary-fill"],
+        ["middle", "ihv-boundary-fill"],
+        ["top", "ihv-boundary-fill"],
+    ]
 
 
 def test_boundary_geojson_matches_the_current_catalog_source() -> None:

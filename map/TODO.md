@@ -30,10 +30,15 @@
 
 ## Priority Task
 
-- [ ] make ui states persistent
+- [x] make ui states persistent
+  - Persisted the browser-only map viewport, selected date, imagery/boundary/sensor selections,
+    sensor visibility, and control disclosure state in versioned local storage. Unknown or stale
+    feature IDs are safe, and unavailable browser storage leaves the map fully usable.
 
-- [ ] allow reordering imagery layers by dragging; render from top down; reference layers
+- [x] allow reordering imagery layers by dragging; render from top down; reference layers
       always render on top when enabled
+  - Added a top-to-bottom draggable raster stack. Its selected order is persisted locally, and
+    each reordering moves raster layers immediately below the first enabled reference layer.
 
 - [x] in UI use alias 'Big 1' for 'Big 1/Still boundary', 'Big 2' for 'Big 2/Still boundary',
       'Big 3' for 'Big 3/Still boundary', 'Big 4' for 'Big 4/Still boundary', and 'Ca/Cb/Cc'
@@ -67,13 +72,15 @@
   extractor and ODM provenance. Future direct fallback runs provision one NVIDIA GPU and expose
   `MAP_SCALEODM_ORTHOPHOTO_RESOLUTION`; strict ScaleODM API GPU submission remains pending
   upstream workflow resource/node-selector support.
-  - Rechecked on 2026-07-15: the strict API-created `odm-pipeline-6nbb4` workflow still fails
-    before processing because Helm-managed `scaleodm-workflow-executor` omits
-    `workflowtaskresults` create/patch for `argo-odm`, and its `scaleodm-s3-creds` are rejected
-    by S3 (`InvalidAccessKeyId`). The direct Job uses the separate working `scaleodm-secrets`
-    source and completed. Fixing the API path requires the ScaleODM Helm release owner to
-    update its executor RBAC and S3 secret/endpoint provisioning; do not copy credentials or
-    patch the generated Role directly from this repository.
+  - Rechecked on 2026-07-15: the strict API-created `odm-pipeline-6nbb4` pod remains failed.
+    Its `wait` container reports that `argo-odm` cannot create `workflowtaskresults`, and
+    `kubectl auth can-i` denies both create and patch. The Helm-managed
+    `scaleodm-workflow-executor` Role still omits those verbs; the existing
+    `scaleodm-s3-creds` S3 failure (`InvalidAccessKeyId`) remains a separate blocker. The direct
+    Job uses the separate working `scaleodm-secrets` source and completed. Fixing the API path
+    requires the ScaleODM Helm release owner to update its executor RBAC and S3
+    secret/endpoint provisioning; do not copy credentials or patch the generated Role directly
+    from this repository.
 
 - [x] <https://map-ihv-cenic.nrp-nautilus.io/> revisions:
   - [x] sidebar

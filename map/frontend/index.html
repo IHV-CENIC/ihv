@@ -22,7 +22,7 @@
           <p class="lede">Explore published imagery from the catalog.</p>
         </div>
 
-        <details class="panel filter-panel" open>
+        <details class="panel filter-panel" data-ui-state-key="panel:imagery" open>
           <summary class="panel-heading">
             <h2>Imagery layers</h2>
             <span id="dataset-count" class="count" aria-live="polite">0</span>
@@ -44,12 +44,17 @@
           </div>
         </details>
 
-        <details class="panel filter-panel" open>
+        <details class="panel filter-panel" data-ui-state-key="panel:reference" open>
           <summary class="panel-heading">
             <h2>Reference layers</h2>
           </summary>
           <div class="filter-panel-content">
-            <details id="boundaries-group" class="layer-group" open>
+            <details
+              id="boundaries-group"
+              class="layer-group"
+              data-ui-state-key="reference:boundaries"
+              open
+            >
               <summary>
                 <span>Vineyard boundaries</span>
                 <span id="boundary-count" class="group-count">0</span>
@@ -64,7 +69,12 @@
               </div>
               <div id="boundary-list" class="boundary-list"></div>
             </details>
-            <details id="sensors-group" class="layer-group" open>
+            <details
+              id="sensors-group"
+              class="layer-group"
+              data-ui-state-key="reference:sensors"
+              open
+            >
               <summary>
                 <span>Sensor locations</span>
                 <span id="sensor-count" class="group-count">0</span>

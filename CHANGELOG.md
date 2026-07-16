@@ -2,6 +2,13 @@
 
 ## 2026-07-15
 
+- Added a top-to-bottom draggable imagery layer stack that updates MapLibre raster draw order,
+  keeps every enabled reference layer above imagery, and retains the selected order locally.
+
+- Persisted the public map's viewport, imagery date and selections, boundary and sensor
+  selections, sensor visibility, and collapsible control groups in browser-only versioned local
+  storage, with safe fallbacks for stale or restricted storage.
+
 - Grouped the five UGCS vineyard-boundary controls in the public map and replaced their long
   source names with the requested `Big 1`–`Big 4` and `Ca/Cb/Cc` display aliases, including map
   labels while preserving the canonical GeoJSON names.

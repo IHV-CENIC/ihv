@@ -127,6 +127,9 @@ derives from product metadata, and missing block IDs render as `All`. It groups 
 into RGB, multispectral, and vegetation-index categories; all, none, and invert controls apply
 to every imagery layer while preserving the selected-date filter. It provides a bottom timeline
 whose availability markers and slider filter imagery to a selected STAC capture date.
+Above the category selectors, a drag-enabled layer stack lists every raster from top to bottom;
+dropping a layer changes its MapLibre draw order while keeping vineyard boundaries and sensors
+above every raster layer. The saved UI state also retains this imagery order across reloads.
 Bottom-left map controls include a metric distance scale plus a red-to-green `RdYlGn` legend
 while a visible vegetation-index layer uses the `-1` to `+1` scale. Sensor `label` values
 appear beside their markers only at a visual scale below 100 m, avoiding clutter while viewing
@@ -135,7 +138,10 @@ panel also shows the 40 verified sensor locations from the generated inventory G
 individual selectors are grouped by their canonical vineyard block and update the static
 MapLibre source client-side. This remains a static map layer, while a live PostGIS sensor-query
 API remains Phase 4 work. Footprint inspection and metadata panels remain follow-up Phase 3
-work.
+work. The browser retains the map viewport, selected imagery date, imagery/boundary/sensor
+selections, sensor visibility, and collapsed control groups in versioned local storage under
+`ihv-map-ui-state-v1`. The state uses stable STAC and GeoJSON feature IDs, safely ignores stale
+or unavailable storage, and never writes preferences back to the catalog or map services.
 
 Regenerate the static boundary layer after updating the canonical June 24 KMZ with:
 
