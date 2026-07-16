@@ -13,6 +13,37 @@
 - Added a toggleable public map layer for all 40 verified sensor locations, generated from the
   checked-in GIS and Influx inventory exports and shipped with the frontend ConfigMap.
 
+- Added bottom-left metric distance and `RdYlGn` vegetation-index scale controls that track
+  visible raster layers, plus individual sensor filters grouped by vineyard block with all,
+  none, and invert controls.
+
+- Added sensor `label` values that appear only below the 100 m map scale and retain the same
+  selected-sensor filtering as the marker layer.
+
+- Added all, none, and invert imagery-layer controls alongside the per-layer toggles and
+  selected-date filter.
+
+- Removed the redundant boundary `Clear` action; `None` remains the single control for hiding
+  every boundary.
+
+- Assigned stable pseudo-random colors to public map boundaries, with 50% opacity for regular
+  block fills and 25% for the UGCS subgroup.
+
+- Prevented spatially adjacent boundaries from sharing a color; added diagonal-hatch infills
+  and outside italic labels for the UGCS subgroup while regular blocks retain solid fills.
+
+- Moved UGCS geometry beneath regular blocks, tightened its outside-label anchors, and placed
+  `Ca/Cb/Cc` inside Big 1 while keeping it outside all regular blocks.
+
+- Reduced UGCS fill opacity to 10% and replaced its diagonal hatching with a sparse stipple
+  pattern.
+
+- Tightened UGCS label placement so Big 1–4 sit outside every boundary, while `Ca/Cb/Cc` uses
+  free space inside Big 1 and outside every other boundary.
+
+- Made UGCS labels viewport-aware so visible boundaries retain the nearest valid on-screen
+  label position as the map pans, zooms, or resizes.
+
 - Completed the selected February 8 Ca M3M pipeline: resumed direct ODM from its verified
   sparse checkpoint with bounded concurrency, reconstructed all 677 primary images into a
   49,600,572-point dense cloud, uploaded the complete ODM workspace, and published the native
@@ -36,7 +67,7 @@
   manifests now meet the 1.2 policy without lowering any workload capacity.
 
 - Expanded the public vineyard map controls with a collapsible per-block boundary selector and
-  all, none, invert, and clear actions; grouped STAC raster layers into RGB, multispectral, and
+  all, none, and invert actions; grouped STAC raster layers into RGB, multispectral, and
   vegetation-index categories; and added a bottom capture-date timeline with
   imagery-availability markers and composed date/layer visibility filtering.
 

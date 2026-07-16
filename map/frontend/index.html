@@ -29,6 +29,14 @@
           </summary>
           <div class="filter-panel-content">
             <p id="status" class="status" role="status">Connecting to the map services…</p>
+            <div
+              class="selection-actions imagery-selection-actions"
+              aria-label="Imagery selection actions"
+            >
+              <button id="imagery-all" type="button">All</button>
+              <button id="imagery-none" type="button">None</button>
+              <button id="imagery-invert" type="button">Invert</button>
+            </div>
             <div id="dataset-list" class="dataset-groups"></div>
             <p id="empty-state" class="empty-state" hidden>
               No browser-loadable raster assets are registered yet.
@@ -46,11 +54,13 @@
                 <span>Vineyard boundaries</span>
                 <span id="boundary-count" class="group-count">0</span>
               </summary>
-              <div class="selection-actions" aria-label="Boundary selection actions">
+              <div
+                class="selection-actions boundary-selection-actions"
+                aria-label="Boundary selection actions"
+              >
                 <button id="boundaries-all" type="button">All</button>
                 <button id="boundaries-none" type="button">None</button>
                 <button id="boundaries-invert" type="button">Invert</button>
-                <button id="boundaries-clear" type="button">Clear</button>
               </div>
               <div id="boundary-list" class="boundary-list"></div>
             </details>
@@ -59,13 +69,24 @@
                 <span>Sensor locations</span>
                 <span id="sensor-count" class="group-count">0</span>
               </summary>
+              <div
+                class="selection-actions sensor-selection-actions"
+                aria-label="Sensor selection actions"
+              >
+                <button id="sensors-all" type="button">All</button>
+                <button id="sensors-none" type="button">None</button>
+                <button id="sensors-invert" type="button">Invert</button>
+              </div>
               <label class="layer-control" for="sensors-toggle">
                 <input id="sensors-toggle" type="checkbox" checked />
                 <span>
-                  <span class="dataset-name">Field sensors</span>
-                  <span class="dataset-meta">Verified GIS inventory locations</span>
+                  <span class="dataset-name">Show selected sensors</span>
+                  <span id="sensor-selection-meta" class="dataset-meta"
+                    >Loading verified GIS inventory locations…</span
+                  >
                 </span>
               </label>
+              <div id="sensor-list" class="sensor-list"></div>
             </details>
           </div>
         </details>

@@ -92,8 +92,10 @@ def test_frontend_serves_and_toggles_current_vineyard_boundaries() -> None:
     assert "id: BOUNDARY_LABEL_LAYER_ID" in app
     assert 'id="boundary-list"' in index
     assert 'id="boundaries-all"' in index
+    assert 'id="boundaries-none"' in index
     assert 'id="boundaries-invert"' in index
-    assert 'id="boundaries-clear"' in index
+    assert 'id="boundaries-clear"' not in index
+    assert 'querySelector("#boundaries-clear")' not in app
     assert "getSource(BOUNDARY_SOURCE_ID)" in app
     assert ".setData(" in app
     assert "--from-file=boundaries.geojson=" in deploy
@@ -116,11 +118,133 @@ def test_frontend_groups_and_renames_the_ugcs_boundaries() -> None:
 
     assert boundary_names >= set(expected_names)
     assert "const UGCS_BOUNDARY_NAMES" in app
+    assert "function boundaryColor(name, unavailable" in app
+    assert "function displayBoundaryFeatures(features)" in app
+    assert "function ugcsLabelFeatures(features, allFeatures" in app
+    assert (
+        "function pointInsideBigOneOutsideOtherBoundaries(bigOne, boundaries, viewport" in app
+    )
+    assert "function exteriorBoundaryLabelPoint(feature, boundaries, viewport" in app
+    assert "function nearestVisibleExteriorLabelPoint(feature, boundaries, viewport)" in app
+    assert "function boundaryLabelViewport()" in app
+    assert 'state.map.on("move", scheduleUgcsLabelUpdate)' in app
+    assert 'state.map.on("resize", scheduleUgcsLabelUpdate)' in app
+    assert "id: UGCS_FILL_LAYER_ID" in app
+    assert "id: UGCS_STIPPLE_LAYER_ID" in app
+    assert "id: UGCS_BOUNDARY_LINE_LAYER_ID" in app
+    assert "id: UGCS_BOUNDARY_LABEL_LAYER_ID" in app
     assert 'title.textContent = "UGCS"' in app
     assert 'className = "boundary-subgroup"' in app
     assert '["get", "display_name"]' in app
+    assert '["get", "display_color"]' in app
+    assert '["get", "display_fill_opacity"]' in app
+    assert '"fill-pattern": UGCS_STIPPLE_PATTERN_IMAGE_ID' in app
+    assert '"text-font": ["Open Sans Italic", "Arial Unicode MS Regular"]' in app
+    assert app.index("id: UGCS_FILL_LAYER_ID") < app.index("id: BOUNDARY_FILL_LAYER_ID")
+    assert app.index("id: UGCS_BOUNDARY_LINE_LAYER_ID") < app.index(
+        "id: BOUNDARY_LINE_LAYER_ID"
+    )
     for canonical_name, display_name in expected_names.items():
         assert f'"{canonical_name}": "{display_name}"' in app
+
+
+def test_frontend_assigns_stable_colors_and_opacity_to_boundaries() -> None:
+    script = """
+const fs = require("node:fs");
+const vm = require("node:vm");
+const context = { window: { addEventListener() {} } };
+vm.createContext(context);
+vm.runInContext(fs.readFileSync("map/frontend/app.js", "utf8"), context);
+const source = JSON.parse(fs.readFileSync("map/frontend/boundaries.geojson", "utf8")).features;
+const features = context.displayBoundaryFeatures(source);
+const bounds = features.map(context.boundaryBounds);
+const block = features.find((feature) => feature.properties.boundary_name === "B North");
+const ugcs = features.find(
+  (feature) => feature.properties.boundary_name === "Big 1/Still boundary",
+);
+const bigOne = ugcs;
+let collisions = 0;
+for (let left = 0; left < features.length; left += 1) {
+  for (let right = left + 1; right < features.length; right += 1) {
+    if (!context.boundariesAreAdjacent(bounds[left], bounds[right])) continue;
+    if (features[left].properties.display_color === features[right].properties.display_color) {
+      collisions += 1;
+    }
+  }
+}
+const ugcsLabels = context.ugcsLabelFeatures(features, features);
+const caCbCc = ugcsLabels.find((label) => label.properties.display_name === "Ca/Cb/Cc");
+const bigLabels = ugcsLabels.filter((label) => label !== caCbCc);
+const bigTwo = features.find((feature) => feature.properties.display_name === "Big 2");
+const [bigTwoMinX, bigTwoMinY, bigTwoMaxX, bigTwoMaxY] = context.boundaryBounds(bigTwo);
+const viewport = {
+  bounds: [bigTwoMinX - 0.002, bigTwoMinY - 0.002, bigTwoMaxX + 0.002, bigTwoMaxY + 0.002],
+  insetBounds: [
+    bigTwoMinX - 0.0018,
+    bigTwoMinY - 0.0018,
+    bigTwoMaxX + 0.0018,
+    bigTwoMaxY + 0.0018,
+  ],
+  preferredOffset: 0.00003,
+};
+const viewportLabels = context.ugcsLabelFeatures(features, features, viewport);
+const bigTwoViewportLabel = viewportLabels.find(
+  (label) => label.properties.display_name === "Big 2",
+);
+console.log(JSON.stringify({
+  colors: features.map((feature) => feature.properties.display_color),
+  block: block.properties,
+  ugcs: ugcs.properties,
+  collisions,
+  ugcsLabels,
+  bigLabelsOutsideAllBoundaries: bigLabels.every((label) =>
+    features.every(
+      (feature) =>
+        !context.geometryContainsPoint(feature.geometry, label.geometry.coordinates),
+    ),
+  ),
+  caCbCcInsideBigOne: context.geometryContainsPoint(
+    bigOne.geometry,
+    caCbCc.geometry.coordinates,
+  ),
+  caCbCcOutsideEveryOtherBoundary: features
+    .filter((feature) => feature !== bigOne)
+    .every(
+      (feature) =>
+        !context.geometryContainsPoint(feature.geometry, caCbCc.geometry.coordinates),
+    ),
+  bigTwoVisible: context.boundaryIntersectsBounds(bigTwo, viewport.bounds),
+  bigTwoLabelOnScreen: context.pointIsWithinBounds(
+    bigTwoViewportLabel.geometry.coordinates,
+    viewport.insetBounds,
+  ),
+}));
+"""
+
+    result = subprocess.run(
+        ["node", "-e", script],
+        check=True,
+        cwd=ROOT,
+        text=True,
+        capture_output=True,
+    )
+    checks = json.loads(result.stdout)
+    block = checks["block"]
+    ugcs = checks["ugcs"]
+
+    assert block["display_fill_opacity"] == 0.5
+    assert ugcs["display_fill_opacity"] == 0.1
+    assert block["display_color"].startswith("#")
+    assert checks["collisions"] == 0
+    assert len(checks["ugcsLabels"]) == 5
+    assert checks["bigLabelsOutsideAllBoundaries"] is True
+    assert checks["caCbCcInsideBigOne"] is True
+    assert checks["caCbCcOutsideEveryOtherBoundary"] is True
+    assert checks["bigTwoVisible"] is True
+    assert checks["bigTwoLabelOnScreen"] is True
+    assert all(
+        label["geometry"]["type"] == "Point" for label in checks["ugcsLabels"]
+    )
 
 
 def test_frontend_serves_the_verified_sensor_locations() -> None:
@@ -131,16 +255,102 @@ def test_frontend_serves_the_verified_sensor_locations() -> None:
 
     assert 'const SENSOR_GEOJSON_URL = "/sensors.geojson";' in app
     assert "id: SENSOR_CIRCLE_LAYER_ID" in app
+    assert "id: SENSOR_LABEL_LAYER_ID" in app
+    assert 'const SENSOR_LABEL_LAYER_ID = "ihv-sensor-labels";' in app
+    assert '"text-field": ["get", "label"]' in app
+    assert "function updateSensorLabelVisibility()" in app
+    assert 'state.map.on("zoomend", updateSensorLabelVisibility)' in app
     assert 'id="sensors-group"' in index
     assert 'id="sensors-toggle"' in index
+    assert 'id="sensors-all"' in index
+    assert 'id="sensors-none"' in index
+    assert 'id="sensors-invert"' in index
+    assert 'id="sensor-list"' in index
+    assert 'id="sensor-selection-meta"' in index
+    assert "function renderSensorList()" in app
+    assert 'className = "sensor-subgroup"' in app
+    assert "dataset.sensorBlockCount" in app
+    assert "function updateSensorSelection()" in app
+    assert "getSource(SENSOR_SOURCE_ID).setData" in app
     assert "--from-file=sensors.geojson=" in deploy
     assert payload["type"] == "FeatureCollection"
     assert len(payload["features"]) == 40
     assert all(feature["geometry"]["type"] == "Point" for feature in payload["features"])
     assert all(feature["properties"]["influx_device_id"] for feature in payload["features"])
+    assert all(feature["properties"]["label"] for feature in payload["features"])
     assert {feature["id"] for feature in payload["features"]} == {
         record["sensor_id"] for record in sensor_records_from_csv()
     }
+    assert {feature["properties"]["block_id"] for feature in payload["features"]} == {
+        "B North",
+        "Ca",
+        "Cc",
+        "F",
+        "I",
+        "Office",
+        "P",
+    }
+
+
+def test_frontend_adds_a_bottom_left_vegetation_scale_legend() -> None:
+    app = (ROOT / "map/frontend/app.js").read_text()
+    styles = (ROOT / "map/frontend/styles.css").read_text()
+
+    assert "function usesVegetationScale(asset, kind)" in app
+    assert "function createVegetationScaleLegendControl()" in app
+    assert 'container.id = "vegetation-scale-legend"' in app
+    assert 'new maplibregl.ScaleControl({ maxWidth: 120, unit: "metric" })' in app
+    assert 'state.map.addControl(createVegetationScaleLegendControl(), "bottom-left")' in app
+    assert 'for (const label of ["Low −1", "0", "High +1"])' in app
+    assert "dataset.usesVegetationScale" in app
+    assert ".maplibregl-ctrl.map-scale-legend" in styles
+    assert ".map-scale-legend-ramp" in styles
+    assert "linear-gradient(" in styles
+
+
+def test_frontend_only_shows_the_vegetation_scale_for_index_tiles() -> None:
+    script = """
+const fs = require("node:fs");
+const vm = require("node:vm");
+const context = { URLSearchParams, window: { addEventListener() {} } };
+vm.createContext(context);
+vm.runInContext(fs.readFileSync("map/frontend/app.js", "utf8"), context);
+const spectral = { href: "https://example.test/orthophoto.tif" };
+const rgb = { href: "https://example.test/orthomosaic.rgb.tif" };
+console.log(JSON.stringify({
+  multispectral: context.usesVegetationScale(spectral, "multispectral"),
+  ndvi: context.usesVegetationScale(spectral, "ndvi"),
+  rgb: context.usesVegetationScale(rgb, "multispectral"),
+  tile: context.tileUrl(spectral, "multispectral"),
+  block: context.sensorBlock({ properties: { block_id: "Ca" } }),
+  unassigned: context.sensorBlock({ properties: {} }),
+  scaleAt17: context.sensorLabelScaleMeters(38.45, 17),
+  scaleAt16: context.sensorLabelScaleMeters(38.45, 16),
+  labelsAt17: context.sensorLabelsVisibleAtScale(38.45, 17),
+  labelsAt16: context.sensorLabelsVisibleAtScale(38.45, 16),
+}));
+"""
+
+    result = subprocess.run(
+        ["node", "-e", script],
+        check=True,
+        cwd=ROOT,
+        text=True,
+        capture_output=True,
+    )
+    checks = json.loads(result.stdout)
+
+    assert checks["multispectral"] is True
+    assert checks["ndvi"] is True
+    assert checks["rgb"] is False
+    assert "expression=%28b3-b1%29%2F%28b3%2Bb1%29" in checks["tile"]
+    assert "colormap_name=rdylgn" in checks["tile"]
+    assert checks["block"] == "Ca"
+    assert checks["unassigned"] == "Unassigned"
+    assert checks["scaleAt17"] < 100
+    assert checks["scaleAt16"] > 100
+    assert checks["labelsAt17"] is True
+    assert checks["labelsAt16"] is False
 
 
 def test_frontend_formats_generated_raster_layer_names_and_dates() -> None:
@@ -204,6 +414,14 @@ def test_frontend_groups_imagery_and_filters_it_with_a_date_timeline() -> None:
     assert 'id="timeline-slider"' in index
     assert 'id="timeline-dates"' in index
     assert 'id="timeline-all"' in index
+    assert 'id="imagery-all"' in index
+    assert 'id="imagery-none"' in index
+    assert 'id="imagery-invert"' in index
+    assert "function setAllDatasets(enabled)" in app
+    assert "function bindDatasetSelectionActions()" in app
+    assert "checkbox.dataset.datasetId = dataset.layerId" in app
+    assert 'querySelectorAll("#dataset-list input")' in app
+    assert "updateDatasetCount();" in app
     assert index.count('class="panel filter-panel" open') == 2
     assert (
         ".filter-panel[open] > summary.panel-heading::before"

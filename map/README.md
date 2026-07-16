@@ -111,20 +111,31 @@ curl -fsS https://map-ihv-cenic.nrp-nautilus.io/healthz
 ```
 
 The public UI is `https://map-ihv-cenic.nrp-nautilus.io`. The first route loads the checked-in
-vineyard boundaries into a collapsible per-block selector with all, none, invert, and clear
-actions. Its `UGCS` subgroup presents the four `Big */Still boundary` polygons as `Big 1`
-through `Big 4` and `C High PG boundary` as `Ca/Cb/Cc`; the canonical GeoJSON properties remain
-unchanged. It discovers registered raster assets through `POST /stac/search`, filters to
+vineyard boundaries into a collapsible per-block selector with all, none, and invert actions.
+Its `UGCS` subgroup presents the four `Big */Still boundary` polygons as `Big 1` through
+`Big 4` and `C High PG boundary` as `Ca/Cb/Cc`; the canonical GeoJSON properties remain
+unchanged. Boundaries use stable pseudo-random display colors that differ from spatial
+neighbors. Regular blocks use solid 50% fills; the UGCS subgroup uses 10% sparse-stipple fills
+below the block layers. Its italic labels recompute while panning or zooming: Big 1–4 stay
+close to, but outside, every boundary and remain on-screen whenever a valid exterior map
+position is visible; `Ca/Cb/Cc` uses free space inside Big 1 while staying outside every other
+boundary. It discovers registered raster assets through `POST /stac/search`, filters to
 explicit HTTP(S) GeoTIFF assets, and labels each layer as
 `<generation source> - <map format> - <block>` (for example, `Pix4D - Orthomosaic - All` and
 `ODM - Orthomosaic - Ca/Cb/Cc`). The source label uses published STAC provenance, the format
 derives from product metadata, and missing block IDs render as `All`. It groups TiTiler layers
-into RGB, multispectral, and vegetation-index categories and provides a bottom timeline whose
-availability markers and slider filter imagery to a selected STAC capture date. The layer-list
-date uses the unambiguous `YYYY-MM-DD` form. The reference panel also shows the 40 verified
-sensor locations from the generated inventory GeoJSON; this is a static map layer, while a live
-PostGIS sensor-query API remains Phase 4 work. Footprint inspection and metadata panels remain
-follow-up Phase 3 work.
+into RGB, multispectral, and vegetation-index categories; all, none, and invert controls apply
+to every imagery layer while preserving the selected-date filter. It provides a bottom timeline
+whose availability markers and slider filter imagery to a selected STAC capture date.
+Bottom-left map controls include a metric distance scale plus a red-to-green `RdYlGn` legend
+while a visible vegetation-index layer uses the `-1` to `+1` scale. Sensor `label` values
+appear beside their markers only at a visual scale below 100 m, avoiding clutter while viewing
+the whole vineyard. The layer-list date uses the unambiguous `YYYY-MM-DD` form. The reference
+panel also shows the 40 verified sensor locations from the generated inventory GeoJSON; its
+individual selectors are grouped by their canonical vineyard block and update the static
+MapLibre source client-side. This remains a static map layer, while a live PostGIS sensor-query
+API remains Phase 4 work. Footprint inspection and metadata panels remain follow-up Phase 3
+work.
 
 Regenerate the static boundary layer after updating the canonical June 24 KMZ with:
 
