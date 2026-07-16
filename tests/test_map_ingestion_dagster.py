@@ -11,7 +11,6 @@ import yaml
 from map.ingestion import (
     dagster_asset_payloads,
     dagster_previews,
-    dagster_validation_reports,
 )
 from map.ingestion.dagster_asset_payloads import (
     sorted_metadata_report_output,
@@ -71,21 +70,6 @@ def test_dagster_previews_exposes_only_preview_operations() -> None:
         "sorted_media_registration_preview",
         "source_uri",
         "unsorted_media_intake_preview",
-    }
-
-
-def test_dagster_validation_reports_exposes_only_summary_operations() -> None:
-    """The validation summary owner should not re-export output helpers."""
-
-    for name in (
-        "json_report_output",
-        "review_table_output",
-        "sorted_registration_output",
-    ):
-        assert name not in dagster_validation_reports.__dict__
-    assert set(dagster_validation_reports.__all__) == {
-        "validation_reports_metadata_summary",
-        "validation_reports_summary",
     }
 
 
@@ -170,7 +154,10 @@ def test_standalone_asset_modules_expose_only_asset_declarations() -> None:
         "operator_review_unsorted_intake",
         "standalone_sorted_media_registration",
         "MAP_VALIDATION_REPORTS_DEFAULTS",
+        "json_report_output",
         "map_validation_reports_preview",
+        "review_table_output",
+        "sorted_registration_output",
         "standalone_sorted_media_metadata_report",
         "validation_reports_metadata_summary",
         "validation_reports_summary",

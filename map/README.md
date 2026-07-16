@@ -606,7 +606,9 @@ move, or delete S3 media.
    - `ops.standalone_sorted_media_metadata_report.config.extractor_local_root`
 6. Click **Launch Run**.
 7. Open the run, then inspect the materialization metadata:
-   - `standalone_validation_reports_summary` has the combined report summary.
+   - `standalone_validation_reports_summary` reads completed report files and the report-local
+     catalog into one combined materialization summary; it does not write, copy, tag, move, or
+     delete media.
    - `operator_review_unsorted_intake` has the unsorted dry-run `output_path`, JSON summary,
      and readable preview.
    - `standalone_sorted_media_metadata_report` has the sorted metadata `output_path`, JSON

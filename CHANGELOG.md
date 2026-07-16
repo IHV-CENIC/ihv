@@ -2,6 +2,10 @@
 
 ## 2026-07-16
 
+- Folded file-backed validation-report summary assembly into its sole Dagster asset owner and
+  removed the redundant `dagster_validation_reports` public facade. The validation guide now
+  explicitly describes the asset's read-only materialization behavior.
+
 - Moved shared AWS CLI command construction from S3 inventory to the direct `s3_cli` owner.
   Inventory, Dagster artifact, extraction, and embedded-GPS callers now share one documented
   executable and endpoint resolution path.

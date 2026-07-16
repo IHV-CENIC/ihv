@@ -1,7 +1,5 @@
 # IHV - TODO Tasklist
 
-<!-- working-on: Perform one-time current-state S3/local parity cleanup, then keep ordinary nightly reconciliation report-driven. -->
-
 \***\*AVOID TERMINAL COMMANDS >1024 BYTES OR PTY HOST MAY CRASH\*\***
 
 \*\*\*\*WRITE REUSABLE DEV SCRIPTS TO TMP/ INSTEAD OF PASTING TO CONSOLE\*\*
@@ -31,6 +29,12 @@
     configuration in thingsboard/chirpstack is accurate
 
 ## Pending Tasks
+
+- [x] Remove the one-caller Dagster validation-report facade and document the validation
+      asset's file-backed-summary contract.
+  - Moved the private report-reader and metadata-summary helpers into
+    `dagster_standalone_validation_assets`, their only caller, and deleted the redundant public
+    module. The validation guide now states the asset's strictly read-only behavior.
 
 - [x] Move shared AWS CLI command construction from the S3 inventory facade to its direct
       owner.
