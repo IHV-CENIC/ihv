@@ -58,6 +58,8 @@ def test_frontend_manifest_proxies_catalog_and_titiler_on_one_origin() -> None:
 
     assert "proxy_pass http://map-stac-api:8080/;" in default_conf
     assert "proxy_pass http://map-titiler:8000/;" in default_conf
+    assert "location = / {" in default_conf
+    assert 'add_header Cache-Control "no-cache";' in default_conf
     assert (
         deployment["spec"]["template"]["spec"]["volumes"][0]["configMap"]["name"]
         == "map-frontend-static"
@@ -91,6 +93,9 @@ def test_react_vite_frontend_keeps_the_static_deployment_contract() -> None:
     assert 'createRoot(document.getElementById("root")!)' in entrypoint
     assert 'src="/src/main.tsx"' in index
     assert "https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js" in index
+    assert index.index("maplibre-gl@5.24.0/dist/maplibre-gl.js") < index.index(
+        'src="/src/main.tsx"'
+    )
     assert 'assetsDir: "."' in config
     assert 'outDir: "dist"' in config
     assert (
