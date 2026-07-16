@@ -193,6 +193,12 @@
 
 **Rough estimate:** ~2-4 weeks.
 
+- [x] Remove the superseded sorted-metadata file/set builders now that
+      `sorted_metadata_report_records` owns the current intake-based path.
+  - `metadata_report` switched to the current unsorted-intake record assembly in the July 11
+    refactor. Removed both now-unreferenced builder modules and corrected `map/SORTING.md` to
+    name the active owner.
+
 - [/] Execute the approved production side effects: full extractor runs, canonical S3
   copy/tagging, derivative processors, and processed-output uploads.
   - [x] Execute the approved canonical S3 copy/tagging batch. On 2026-07-13, 8 approved sets

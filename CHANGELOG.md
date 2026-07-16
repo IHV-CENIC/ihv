@@ -2,6 +2,10 @@
 
 ## 2026-07-16
 
+- Removed the unused `map.ingestion.sorted_file_records` and
+  `map.ingestion.sorted_set_metadata` builders after the sorted report moved to the current
+  intake-based record owner; updated the map sorting ownership guide accordingly.
+
 - Removed the unused `storage/scripts/blocks_prefixes.py` compatibility helper and its stale
   storage guide. It defaulted to removed KML locations and emitted the retired
   `BLOCKS/<block>/<date>/images/` layout instead of a current map-storage contract.

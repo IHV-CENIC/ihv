@@ -307,7 +307,8 @@ The behavior in this document is distributed across these focused owners:
 - `dagster_production_assets.py` — ordered production stages.
 - `unsorted_intake_paths.py` — grouping, source, date, and placeholder destination fields.
 - `unsorted_intake_metadata.py` and `classifier.py` — file evidence and classification.
-- `unsorted_intake_sets.py` and `sorted_set_metadata.py` — set assembly and shared GPS flow.
+- `unsorted_intake_sets.py` and `sorted_metadata_report_records.py` — current-intake set
+  assembly plus sorted-path, sidecar, and cache adaptation for sorted reports.
 - `spatial_capture_context.py` and `spatial_route_boundaries.py` — source-specific polygon
   scope.
 - `spatial_assignment.py` and `spatial_best_fit.py` — point counts, confidence, and
