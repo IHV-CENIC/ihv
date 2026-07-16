@@ -42,6 +42,9 @@
   - The deployment helper uses server-side apply to avoid duplicating static assets in a
     client-side apply annotation. MapLibre stays pinned to the prior `5.24.0` unpkg asset so
     the generated ConfigMap remains below Kubernetes' size limits.
+  - Accordion content now sizes from its loaded children, so asynchronous catalog, boundary,
+    and sensor controls remain visible and reachable through the sidebar scroll instead of
+    being clipped at their initial loading height.
 
 - [x] make ui states persistent
   - Persisted the browser-only map viewport, selected date, imagery/boundary/sensor selections,

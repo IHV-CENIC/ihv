@@ -127,6 +127,13 @@ def test_react_vite_frontend_keeps_the_static_deployment_contract() -> None:
     assert "--server-side --force-conflicts --field-manager=map-frontend-deployer" in deploy
 
 
+def test_shadcn_accordion_content_can_grow_after_catalog_data_loads() -> None:
+    accordion = (ROOT / "map/frontend/src/components/ui/accordion.tsx").read_text()
+
+    assert 'data-slot="accordion-content"' in accordion
+    assert "h-(--radix-accordion-content-height)" not in accordion
+
+
 def test_react_frontend_retains_the_raster_catalog_and_titiler_contract() -> None:
     app = (ROOT / "map/frontend/src/MapApp.tsx").read_text()
     index = (ROOT / "map/frontend/index.html").read_text()
