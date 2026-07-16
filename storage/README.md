@@ -272,17 +272,6 @@ failures where the release sidecar cannot run. After a hard-killed or deadline-k
 confirm there is no active `app=ihv-s3-to-cephfs-mirror` pod before deleting a stale
 `ihv-s3-to-cephfs-lock` Lease and triggering a manual rerun.
 
-### Block prefix helpers
-
-```bash
-python3 storage/scripts/blocks_prefixes.py --date 2026-05-01
-python3 storage/scripts/blocks_prefixes.py --mkdir --root splat/data --date 2026-05-01
-```
-
-Generates `BLOCKS/{block_id}/{yyyy-mm-dd}/images/` directory prefixes from the GIS block KMLs.
-
----
-
 ## macOS LaunchAgents (`storage/macos/`)
 
 Automounts S3 and CephFS on login on the backup Mac and optionally installs the nightly

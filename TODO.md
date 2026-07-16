@@ -80,3 +80,10 @@
 
 - [x] Narrow `map.ingestion.dagster_production_run_config` to its public run-config builder by
       privatizing imported assembly dependencies and adding an export-boundary regression.
+
+- [x] Retire the obsolete block-prefix scaffolder and its stale storage documentation.
+  - The helper has no production callers, defaults to removed `ihv/blocks` and `studio/BLOCKS`
+    paths, and emits a retired `BLOCKS/<block>/<date>/images/` layout rather than the current
+    map storage contract.
+  - Removed `storage/scripts/blocks_prefixes.py` and its `storage/README.md` command section;
+    the live KMZ and canonical sorted-storage documentation remain the source of truth.

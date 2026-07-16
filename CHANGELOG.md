@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-07-16
+
+- Removed the unused `storage/scripts/blocks_prefixes.py` compatibility helper and its stale
+  storage guide. It defaulted to removed KML locations and emitted the retired
+  `BLOCKS/<block>/<date>/images/` layout instead of a current map-storage contract.
+
 ## 2026-07-15
 
 - Migrated the public MapLibre frontend to a self-contained React/TypeScript Vite app using
