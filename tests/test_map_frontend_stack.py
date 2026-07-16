@@ -48,22 +48,22 @@ def test_titiler_manifest_keeps_the_internal_service_and_optional_s3_credentials
     assert container["readinessProbe"]["httpGet"]["path"] == "/"
 
 
-def test_frontend_manifest_proxies_catalog_and_titiler_on_one_origin() -> None:
+def test_frontend_manifest_uses_an_immutable_image_and_proxies_one_origin() -> None:
     documents = _yaml_documents("map/k8s/map-frontend.yaml")
     deployment = next(doc for doc in documents if doc["kind"] == "Deployment")
-    config = next(doc for doc in documents if doc["kind"] == "ConfigMap")
     ingress = next(doc for doc in documents if doc["kind"] == "Ingress")
     container = deployment["spec"]["template"]["spec"]["containers"][0]
-    default_conf = config["data"]["default.conf"]
+    pod_spec = deployment["spec"]["template"]["spec"]
+    nginx_conf = (ROOT / "map/frontend/nginx.conf").read_text()
 
-    assert "proxy_pass http://map-stac-api:8080/;" in default_conf
-    assert "proxy_pass http://map-titiler:8000/;" in default_conf
-    assert "location = / {" in default_conf
-    assert 'add_header Cache-Control "no-cache";' in default_conf
-    assert (
-        deployment["spec"]["template"]["spec"]["volumes"][0]["configMap"]["name"]
-        == "map-frontend-static"
-    )
+    assert container["image"] == "__MAP_FRONTEND_IMAGE__"
+    assert container["imagePullPolicy"] == "IfNotPresent"
+    assert "volumes" not in pod_spec
+    assert pod_spec["imagePullSecrets"] == [{"name": "gitlab-registry-push"}]
+    assert "proxy_pass http://map-stac-api:8080/;" in nginx_conf
+    assert "proxy_pass http://map-titiler:8000/;" in nginx_conf
+    assert "location = / {" in nginx_conf
+    assert 'add_header Cache-Control "no-cache";' in nginx_conf
     assert ingress["spec"]["rules"][0]["host"] == "map-ihv-cenic.nrp-nautilus.io"
     assert container["securityContext"]["runAsNonRoot"] is True
 
@@ -122,9 +122,8 @@ def test_react_vite_frontend_keeps_the_static_deployment_contract() -> None:
     assert "persistUiState" in app
     assert "draggable" in app
     assert "map.moveLayer(dataset.layerId, beforeLayerId)" in app
-    assert "npm run map:build" in deploy
-    assert '--from-file="$repo_root/map/frontend/dist"' in deploy
-    assert "--server-side --force-conflicts --field-manager=map-frontend-deployer" in deploy
+    assert "MAP_FRONTEND_IMAGE" in deploy
+    assert "map/k8s/map-frontend.yaml" in deploy
 
 
 def test_shadcn_accordion_content_can_grow_after_catalog_data_loads() -> None:
@@ -176,6 +175,32 @@ def test_react_frontend_retains_boundary_and_sensor_map_behavior() -> None:
     assert "onPointerDown={startDragging}" in app
     assert "overlayCardPositions" in app
     assert "linear-gradient(" in styles
+
+
+def test_frontend_release_builds_an_image_and_deploys_its_digest() -> None:
+    deploy = (ROOT / "map/scripts/deploy_map_stack.sh").read_text()
+    image_build = (ROOT / "map/scripts/build_frontend_image_in_k8s.sh").read_text()
+    dockerfile = (ROOT / "map/k8s/Dockerfile.frontend").read_text()
+
+    assert "FROM node:22-alpine AS build" in dockerfile
+    assert "WORKDIR /workspace" in dockerfile
+    assert "COPY map/frontend/package.json map/frontend/package-lock.json ./" in dockerfile
+    assert "RUN npm ci" in dockerfile
+    assert "COPY map/frontend/ /frontend-source/" in dockerfile
+    assert "RUN cp -a /frontend-source/. /workspace/" in dockerfile
+    assert "RUN npm run build" in dockerfile
+    assert "FROM nginxinc/nginx-unprivileged:1.27-alpine" in dockerfile
+    assert "map/frontend/nginx.conf /etc/nginx/conf.d/default.conf" in dockerfile
+    assert "map/frontend/node_modules" in image_build
+    assert "map/frontend/dist" in image_build
+    assert "gitlab_registry_v2_probe.py" in image_build
+    assert "length($3) == 71" in image_build
+    assert "export MAP_FRONTEND_IMAGE=${immutable_image}" in image_build
+    assert "MAP_FRONTEND_IMAGE must be an immutable image digest" in deploy
+    assert "__MAP_FRONTEND_IMAGE__" in deploy
+    assert "rollout restart deployment/map-frontend" not in deploy
+    assert "create configmap map-frontend-static" not in deploy
+    assert 'kubectl -n "$namespace" apply -f "$rendered_manifest"' in deploy
 
 
 def test_react_frontend_keeps_persistence_and_drag_stack_contracts() -> None:

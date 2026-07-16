@@ -153,7 +153,7 @@ def test_filter_trace_lines_keeps_redirect_and_content_headers() -> None:
     output = "\n".join(
         [
             "HTTP/2 307 ",
-            "location: https://objects.example/blob",
+            "location: https://objects.example/blob?X-Amz-Signature=secret",
             "server: envoy",
             "content-type: application/octet-stream",
             "HTTP/2 200 ",

@@ -1,4 +1,5 @@
 <!-- working-on: Execute the approved production side effects: full extractor runs, canonical S3 copy/tagging, derivative processors, and processed-output uploads. -->
+
 # Map Application TODO
 
 ## MVP Checklist
@@ -30,19 +31,18 @@
 ## Priority Task
 
 - [x] migrate the public MapLibre frontend to React, TypeScript, and a static Vite build while
-      retaining the existing Nginx/ConfigMap deployment, MapLibre controls, catalog API
-      contract, browser persistence, and static boundary/sensor assets
+      retaining the immutable Nginx image deployment, MapLibre controls, catalog API contract,
+      browser persistence, and static boundary/sensor assets
   - Added a self-contained `map/frontend` Vite package with React, TypeScript, Tailwind, and
     shadcn/ui (Radix Nova) controls. Accords, buttons, checkboxes, switches, slider, cards, and
     drag guidance now use checked-in shadcn primitives; MapLibre remains a custom imperative
     map integration.
-  - The production build writes hashed static assets plus the boundary/sensor GeoJSON files to
-    `map/frontend/dist` for the existing Nginx/ConfigMap contract. Root `npm run map:*`
-    commands delegate to the frontend package, and Vite dev mode proxies the same-origin
-    catalog routes to local STAC and TiTiler services.
-  - The deployment helper uses server-side apply to avoid duplicating static assets in a
-    client-side apply annotation. MapLibre stays pinned to the prior `5.24.0` unpkg asset so
-    the generated ConfigMap remains below Kubernetes' size limits.
+  - The production image builds hashed static assets plus the boundary/sensor GeoJSON files
+    from `map/frontend`, then pins the Nginx rollout to the pushed image digest. Root
+    `npm run map:*` commands delegate to the frontend package, and Vite dev mode proxies the
+    same-origin catalog routes to local STAC and TiTiler services.
+  - The image-build helper resolves the registry manifest digest after push; deployment rejects
+    mutable tags. MapLibre remains pinned to the prior `5.24.0` unpkg asset.
   - Accordion content now sizes from its loaded children, so asynchronous catalog, boundary,
     and sensor controls remain visible and reachable through the sidebar scroll instead of
     being clipped at their initial loading height.
@@ -51,37 +51,10 @@
   - Both map overlay Cards can be collapsed or repositioned from a dedicated drag handle; their
     layout state persists locally and remains bounded inside the map.
 
-- [x] make ui states persistent
-  - Persisted the browser-only map viewport, selected date, imagery/boundary/sensor selections,
-    sensor visibility, and control disclosure state in versioned local storage. Unknown or
-    stale feature IDs are safe, and unavailable browser storage leaves the map fully usable.
-
 - [x] allow reordering imagery layers by dragging; render from top down; reference layers
       always render on top when enabled
   - Added a top-to-bottom draggable raster stack. Its selected order is persisted locally, and
     each reordering moves raster layers immediately below the first enabled reference layer.
-
-- [x] in UI use alias 'Big 1' for 'Big 1/Still boundary', 'Big 2' for 'Big 2/Still boundary',
-      'Big 3' for 'Big 3/Still boundary', 'Big 4' for 'Big 4/Still boundary', and 'Ca/Cb/Cc'
-      for 'C High PG boundary'; group these 5 boundaries in a subgroup called 'UGCS' inside
-      'vineyard boundaries'
-  - Added UI-only display aliases to both the toggle list and MapLibre labels, grouped the five
-    controls under `UGCS`, and kept the canonical GeoJSON properties intact.
-
-- [x] add bottom-left metric distance and vegetation-index scale controls and expand sensor
-      locations into block-grouped individual filters;
-  - The MapLibre controls provide a metric distance scale and the same `RdYlGn` `-1` to `+1`
-    color scale as active vegetation tiles; the color legend hides when no visible layer uses
-    that scale. The static sensor source now supports all, none, invert, and individual
-    selections grouped across B North, Ca, Cc, F, I, Office, and P without introducing a live
-    sensor API dependency. Sensor `label` values appear only below the 100 m map scale.
-  - The imagery panel also provides all, none, and invert controls for every raster layer while
-    preserving the selected-date filter.
-  - Boundary display colors are stable pseudo-random values selected to differ from spatial
-    neighbors. Regular block fills are solid at 50%; the UGCS subgroup uses 10% sparse
-    stippling beneath block layers. Its italic UGCS labels reposition during pan/zoom; Big 1–4
-    stay close outside every boundary while `Ca/Cb/Cc` is inside Big 1 but outside every other
-    boundary.
 
 - [-] <https://gitlab.nrp-nautilus.io/nrp/scaleodm/> - implement using cluster scaleodm for
   generating orthomosaics/vegetation indices. - Added the explicit report-driven
@@ -104,9 +77,9 @@
     repository.
   - Rechecked on 2026-07-16: synchronized the worker secret from the proven direct-job secret,
     including its in-cluster S3 endpoint, without exposing values. The service-account still
-    cannot create or patch `workflowtaskresults`; applying the additive Role is rejected because
-    the current Kubernetes identity cannot grant those verbs. A ScaleODM Helm-release owner must
-    add the executor permissions before a fresh API task can be safely verified.
+    cannot create or patch `workflowtaskresults`; applying the additive Role is rejected
+    because the current Kubernetes identity cannot grant those verbs. A ScaleODM Helm-release
+    owner must add the executor permissions before a fresh API task can be safely verified.
 
 - [x] <https://map-ihv-cenic.nrp-nautilus.io/> revisions:
   - Restored public availability on 2026-07-16 after the sole `map-frontend` pod was stranded
@@ -127,9 +100,8 @@
   - Added a toggleable MapLibre vineyard-boundary overlay sourced from the current 44-feature
     June 24 KMZ export, with labels, fill/line styling, a generated static GeoJSON asset, and
     deployment/test coverage.
-  - The ConfigMap and public route are live and serve all 44 features; the replacement pod's
-    pinned Nginx image pull timed out on its newly selected node while the existing pod stayed
-    healthy.
+  - The image-backed public route serves all 44 features; the replacement pod's pinned Nginx
+    image pull timed out on its newly selected node while the existing pod stayed healthy.
 
 - [x] wire multispectral set > odm ms/rgb orthomosaic > STAC pipeline in dagster for sorted
       sets
@@ -225,19 +197,18 @@
         limited, and 16 extraction workers. Run `cdd5b982-9935-4b8f-b278-4ec6d5ce2fe1`
         completed in 71 minutes with 8,801 successful extractor outputs and 0 errors across all
         3,389 files. The superseded four-worker run and the earlier serial launch were
-        terminated before either produced a final report.
-        The next approved F M3M set (`1,864` source files / `18,815,321,224` bytes) completed
-        no-side-effect Dagster preflight `faa111ac-251a-458b-a61d-0ffcf6a23d5f` with zero
-        review findings. Full 16-worker extraction
-        `58935e6d-8a51-4475-af06-0d012ee49e5d` then completed in about 40 minutes with 4,836
-        successful tool outputs and 0 errors: ExifTool 1,860, GDAL 1,488, and Rasterio 1,488.
-        Its 22 MiB report is verified on the cluster, through WebDAV, and locally at
-        `~/mnt/map-dagster-reports/sorted-extractor-F-20260703.json`.
-        On 2026-07-16, repaired local mount availability: a stale S3 mountpoint daemon owned
-        `/Volumes/ihv-s3` as `root:wheel`, preventing the user LaunchAgent from mounting it;
-        its installed arguments now preserve `josephording:staff`. Dagster's WebDAV service
-        remained healthy; its local report mount needed stale macFUSE readers to clear after a
-        locally interrupted mount, then remounted successfully.
+        terminated before either produced a final report. The next approved F M3M set (`1,864`
+        source files / `18,815,321,224` bytes) completed no-side-effect Dagster preflight
+        `faa111ac-251a-458b-a61d-0ffcf6a23d5f` with zero review findings. Full 16-worker
+        extraction `58935e6d-8a51-4475-af06-0d012ee49e5d` then completed in about 40 minutes
+        with 4,836 successful tool outputs and 0 errors: ExifTool 1,860, GDAL 1,488, and
+        Rasterio 1,488. Its 22 MiB report is verified on the cluster, through WebDAV, and
+        locally at `~/mnt/map-dagster-reports/sorted-extractor-F-20260703.json`. On 2026-07-16,
+        repaired local mount availability: a stale S3 mountpoint daemon owned `/Volumes/ihv-s3`
+        as `root:wheel`, preventing the user LaunchAgent from mounting it; its installed
+        arguments now preserve `josephording:staff`. Dagster's WebDAV service remained healthy;
+        its local report mount needed stale macFUSE readers to clear after a locally
+        interrupted mount, then remounted successfully.
   - [/] Run the planned derivative processors. The first approved Ca M3M set completed direct
     GPU Job `scaleodm-odm-ca-202602081133-r3` after restoring the verified r2 sparse checkpoint
     and bounding ODM concurrency at 4. It reconstructed all 677 Green primary images, produced

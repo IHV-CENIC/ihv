@@ -2,6 +2,13 @@
 
 ## 2026-07-16
 
+- Replaced the public map frontend's mutable static-asset ConfigMap with an immutable Nginx
+  image. The new in-cluster build pushes the Vite bundle and same-origin proxy configuration,
+  resolves its registry manifest digest, and the rollout helper rejects mutable tags while
+  verifying the deployed digest. Live release `20260716-frontend-image-r2` is pinned to
+  `sha256:aa6c42b9244119bff8ea855e3ce5d322cc5c403eb3d64c318407dbb2273c5122`; the former
+  frontend ConfigMaps have no consumers and were removed.
+
 - Backfilled the stable S3 sorted-mismatch apply report from the verified completed correction
   artifact, so backup-machine pre-upload reconciliation can retrieve its report-driven local
   sorted-prefix alignment plan. The required backup-Mac non-dry run then fetched both reports
@@ -11,9 +18,9 @@
   rclone's AWS-specific response-integrity protection for Ceph endpoints; operators can still
   explicitly enable it for an endpoint that supports AWS response checksums.
 
-- Restored the public MapLibre UI after its only frontend pod was left unready on an unavailable
-  node. The replacement pod is Ready on a healthy worker and the public UI, static assets, and
-  same-origin STAC proxy all return HTTP 200.
+- Restored the public MapLibre UI after its only frontend pod was left unready on an
+  unavailable node. The replacement pod is Ready on a healthy worker and the public UI, static
+  assets, and same-origin STAC proxy all return HTTP 200.
 
 - Folded file-backed validation-report summary assembly into its sole Dagster asset owner and
   removed the redundant `dagster_validation_reports` public facade. The validation guide now

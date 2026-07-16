@@ -84,6 +84,7 @@ splat/scripts/site_env.sh
 node_modules/
 map/frontend/dist/
 package-lock.json
+!map/frontend/package-lock.json
 npm-debug.log*
 yarn.lock
 pnpm-lock.yaml

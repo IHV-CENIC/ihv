@@ -1,0 +1,11 @@
+# This Dockerfile's local build context contains only the production frontend inputs. The
+# in-cluster builder already receives an equivalent, explicitly staged tarball.
+**
+!map/
+!map/k8s/
+!map/k8s/Dockerfile.frontend
+!map/frontend/
+!map/frontend/**
+map/frontend/.DS_Store
+map/frontend/dist
+map/frontend/node_modules

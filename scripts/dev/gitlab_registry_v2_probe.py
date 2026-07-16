@@ -13,6 +13,7 @@ Examples:
 
 from __future__ import annotations
 
+import hashlib
 import json
 import subprocess
 import sys
@@ -100,7 +101,7 @@ def fetch_registry_token(manifest_url: str, username: str, password: str) -> tup
 def fetch_manifest(
     manifest_url: str,
     token: str,
-) -> tuple[dict[str, Any], dict[str, str]]:
+) -> tuple[dict[str, Any], dict[str, str], str]:
     """Fetch one registry manifest with the supplied Bearer token.
 
     Args:
@@ -108,7 +109,9 @@ def fetch_manifest(
         token: Bearer token acquired from the registry challenge exchange.
 
     Returns:
-        A tuple of ``(manifest_payload, response_headers)``.
+        A tuple of ``(manifest_payload, response_headers, manifest_digest)``. The digest is
+        calculated from the response bytes so it remains available when a registry omits the
+        optional ``Docker-Content-Digest`` response header.
     """
 
     request = urllib.request.Request(
@@ -119,8 +122,13 @@ def fetch_manifest(
         },
     )
     with urllib.request.urlopen(request, timeout=30) as response:
-        manifest = cast(dict[str, Any], json.loads(response.read().decode()))
-        return manifest, dict(response.headers.items())
+        manifest_bytes = response.read()
+        manifest = cast(dict[str, Any], json.loads(manifest_bytes.decode()))
+        return (
+            manifest,
+            dict(response.headers.items()),
+            f"sha256:{hashlib.sha256(manifest_bytes).hexdigest()}",
+        )
 
 
 def fetch_blob_trace(blob_url: str, token: str) -> list[str]:
@@ -169,7 +177,7 @@ def main(argv: list[str] | None = None) -> int:
         secret = load_secret(run_text_command, args.secret_namespace, args.secret_name)
         username, password = extract_registry_credentials(secret, args.registry_host)
         token, challenge_header = fetch_registry_token(manifest_url, username, password)
-        manifest, headers = fetch_manifest(manifest_url, token)
+        manifest, headers, calculated_digest = fetch_manifest(manifest_url, token)
     except FileNotFoundError as exc:
         sys.stderr.write(f"{exc}\n")
         return 1
@@ -192,10 +200,14 @@ def main(argv: list[str] | None = None) -> int:
     if challenge.get("scope"):
         print(f"SCOPE {challenge['scope']}")
 
+    manifest_digest = next(
+        (value for key, value in headers.items() if key.lower() == "docker-content-digest"),
+        calculated_digest,
+    )
     print(
         "MANIFEST_GET",
         headers.get(":status", "200"),
-        headers.get("Docker-Content-Digest"),
+        manifest_digest,
         headers.get("Content-Length"),
         headers.get("Content-Type"),
     )

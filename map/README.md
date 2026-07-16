@@ -103,19 +103,21 @@ an operational comparison path, not the long-term owner of new map logic.
 
 The pinned TiTiler image is `ghcr.io/developmentseed/titiler:2.0.5`. The deployment reads the
 existing `s3-credentials` Secret when it needs private S3 access, while published HTTPS COGs
-work without exposing credentials to the browser. Create or update the frontend asset ConfigMap
-and roll out both Deployments with:
+work without exposing credentials to the browser. Build and push the frontend, then roll out
+its immutable manifest digest with:
 
 ```bash
-bash map/scripts/deploy_map_stack.sh
+eval "$(TAG=20260716-frontend-image bash map/scripts/build_frontend_image_in_k8s.sh)"
+MAP_FRONTEND_IMAGE="$MAP_FRONTEND_IMAGE" bash map/scripts/deploy_map_stack.sh
 curl -fsS https://map-ihv-cenic.nrp-nautilus.io/healthz
 ```
 
-The helper uses server-side apply for the generated ConfigMap so the static bundle is not
-duplicated in Kubernetes' client-side apply annotation. React, shadcn/ui, and app assets are
-served from the ConfigMap; the pinned MapLibre `5.24.0` JavaScript and stylesheet remain loaded
-from `unpkg.com`, matching the original frontend and keeping the ConfigMap below its size
-limit.
+The image-build helper creates a minimal context from the checked-in frontend sources and
+lockfile, runs `npm ci` and the Vite build in Kaniko, pushes through the namespace's registry
+secret, then resolves the registry's manifest digest. The deployment helper rejects mutable
+image tags and applies only that digest, so the bundle, Nginx proxy configuration, and rollout
+are atomic and reproducible. React, shadcn/ui, and app assets are served from the image; the
+pinned MapLibre `5.24.0` JavaScript and stylesheet remain loaded from `unpkg.com`.
 
 The public UI is `https://map-ihv-cenic.nrp-nautilus.io`. The first route loads the checked-in
 vineyard boundaries into a collapsible per-block selector with all, none, and invert actions.
@@ -157,9 +159,8 @@ Regenerate the static boundary layer after updating the canonical June 24 KMZ wi
 ./.venv/bin/python -m map.scripts.export_sensor_geojson
 ```
 
-The deployment helper includes both generated GeoJSON files in the frontend ConfigMap, so
-redeploying with `bash map/scripts/deploy_map_stack.sh` publishes refreshed boundaries and
-sensor locations.
+The image build includes both generated GeoJSON files, so rebuild and redeploy it after
+regenerating boundaries or sensor locations.
 
 For frontend-only iteration, start the local catalog services and Vite will proxy `/stac/` and
 `/titiler/` to their loopback ports:

@@ -151,18 +151,31 @@ def filter_trace_lines(output: str) -> list[str]:
         output: Raw header trace emitted by curl while following registry blob redirects.
 
     Returns:
-        Header lines that explain transfer routing and blob identity: HTTP status lines,
-        redirects, Docker content digests, content lengths, and content types.
+    Header lines that explain transfer routing and blob identity: HTTP status lines,
+    redacted redirect destinations, Docker content digests, content lengths, and content types.
+    Signed query strings are removed from redirects so diagnostic output never exposes a
+    short-lived object-store credential.
     """
     kept: list[str] = []
     for line in output.splitlines():
         lower_line = line.lower()
         if (
             line.startswith("HTTP/")
-            or lower_line.startswith("location:")
             or lower_line.startswith("docker-content-digest:")
-            or lower_line.startswith("content-length:")
-            or lower_line.startswith("content-type:")
+            or (
+                lower_line.startswith("content-length:")
+                or lower_line.startswith("content-type:")
+            )
         ):
             kept.append(line)
+        elif lower_line.startswith("location:"):
+            location = line.partition(":")[2].strip()
+            parsed_location = urllib.parse.urlsplit(location)
+            if parsed_location.scheme and parsed_location.netloc:
+                kept.append(
+                    f"location: {parsed_location.scheme}://{parsed_location.netloc}"
+                    f"{parsed_location.path}"
+                )
+            else:
+                kept.append("location: [redacted]")
     return kept
