@@ -111,6 +111,12 @@ bash map/scripts/deploy_map_stack.sh
 curl -fsS https://map-ihv-cenic.nrp-nautilus.io/healthz
 ```
 
+The helper uses server-side apply for the generated ConfigMap so the static bundle is not
+duplicated in Kubernetes' client-side apply annotation. React, shadcn/ui, and app assets are
+served from the ConfigMap; the pinned MapLibre `5.24.0` JavaScript and stylesheet remain loaded
+from `unpkg.com`, matching the original frontend and keeping the ConfigMap below its size
+limit.
+
 The public UI is `https://map-ihv-cenic.nrp-nautilus.io`. The first route loads the checked-in
 vineyard boundaries into a collapsible per-block selector with all, none, and invert actions.
 Its `UGCS` subgroup presents the four `Big */Still boundary` polygons as `Big 1` through

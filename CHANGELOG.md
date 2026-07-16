@@ -7,6 +7,9 @@
   slider, cards, and tooltips. The static Nginx/ConfigMap deployment, same-origin catalog
   contract, persisted map state, draggable imagery stack, and public GeoJSON assets remain
   intact.
+  - The deployment uses server-side apply to avoid the ConfigMap annotation-size limit;
+    MapLibre remains the pinned `5.24.0` unpkg asset while React and shadcn/ui are built into
+    the static bundle.
 
 - Added a top-to-bottom draggable imagery layer stack that updates MapLibre raster draw order,
   keeps every enabled reference layer above imagery, and retains the selected order locally.

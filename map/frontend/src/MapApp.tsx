@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type DragEvent } from "react";
-import maplibregl from "maplibre-gl";
+import type * as MapLibre from "maplibre-gl";
 
 import {
   Accordion,
@@ -48,6 +48,14 @@ import {
   restoreEnabledFeatures,
 } from "./uiState";
 import type { Boundary, Dataset, DatasetKind, MapFeature, Sensor, Viewport } from "./types";
+
+declare global {
+  interface Window {
+    maplibregl: typeof MapLibre;
+  }
+}
+
+const maplibregl = window.maplibregl;
 
 const DEFAULT_CENTER: [number, number] = [-122.9, 38.45];
 const DEFAULT_ZOOM = 12;

@@ -10,7 +10,7 @@ npm run map:build
 kubectl -n "$namespace" create configmap map-frontend-static \
   --from-file="$repo_root/map/frontend/dist" \
   --dry-run=client -o yaml |
-  kubectl apply -f -
+  kubectl apply --server-side --force-conflicts --field-manager=map-frontend-deployer -f -
 
 kubectl -n "$namespace" apply -f "$repo_root/map/k8s/titiler.yaml"
 kubectl -n "$namespace" apply -f "$repo_root/map/k8s/map-frontend.yaml"

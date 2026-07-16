@@ -39,6 +39,9 @@
     `map/frontend/dist` for the existing Nginx/ConfigMap contract. Root `npm run map:*`
     commands delegate to the frontend package, and Vite dev mode proxies the same-origin
     catalog routes to local STAC and TiTiler services.
+  - The deployment helper uses server-side apply to avoid duplicating static assets in a
+    client-side apply annotation. MapLibre stays pinned to the prior `5.24.0` unpkg asset so
+    the generated ConfigMap remains below Kubernetes' size limits.
 
 - [x] make ui states persistent
   - Persisted the browser-only map viewport, selected date, imagery/boundary/sensor selections,

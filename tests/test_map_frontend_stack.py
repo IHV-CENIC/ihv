@@ -76,17 +76,21 @@ def test_react_vite_frontend_keeps_the_static_deployment_contract() -> None:
     entrypoint = (ROOT / "map/frontend/src/main.tsx").read_text()
     deploy = (ROOT / "map/scripts/deploy_map_stack.sh").read_text()
 
-    assert {"react", "react-dom", "maplibre-gl"} <= frontend_package["dependencies"].keys()
-    assert {"vite", "typescript", "@vitejs/plugin-react", "tailwindcss"} <= frontend_package[
-        "devDependencies"
-    ].keys()
+    assert {"react", "react-dom"} <= frontend_package["dependencies"].keys()
+    assert {
+        "vite",
+        "typescript",
+        "@vitejs/plugin-react",
+        "maplibre-gl",
+        "tailwindcss",
+    } <= frontend_package["devDependencies"].keys()
     assert package["scripts"]["map:build"] == "npm --prefix map/frontend run build"
     assert package["scripts"]["map:dev"] == "npm --prefix map/frontend run dev --"
     assert components["style"] == "radix-nova"
     assert components["aliases"]["ui"] == "@/components/ui"
     assert 'createRoot(document.getElementById("root")!)' in entrypoint
     assert 'src="/src/main.tsx"' in index
-    assert "unpkg.com" not in index
+    assert "https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js" in index
     assert 'assetsDir: "."' in config
     assert 'outDir: "dist"' in config
     assert (
@@ -115,6 +119,7 @@ def test_react_vite_frontend_keeps_the_static_deployment_contract() -> None:
     assert "map.moveLayer(dataset.layerId, beforeLayerId)" in app
     assert "npm run map:build" in deploy
     assert '--from-file="$repo_root/map/frontend/dist"' in deploy
+    assert "--server-side --force-conflicts --field-manager=map-frontend-deployer" in deploy
 
 
 def test_react_frontend_retains_the_raster_catalog_and_titiler_contract() -> None:
