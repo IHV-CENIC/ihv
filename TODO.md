@@ -32,6 +32,12 @@
 
 ## Pending Tasks
 
+- [x] Retire dead sorted embedded-GPS helper, cache, and payload modules after the current
+      intake-contract consolidation.
+  - Removed the unreferenced sorted-only helper, cache, and payload modules. The sorted report
+    continues through `sorted_metadata_report_records` and the maintained unsorted-intake
+    cache.
+
 - [x] Reinstall the hardened macOS S3 mount LaunchDaemon with
       `sudo ./storage/macos/install.sh --only-s3-mount --install-rclone`; the repository now
       privileged-unmounts and confirms removal of an orphaned macFUSE entry before recreating

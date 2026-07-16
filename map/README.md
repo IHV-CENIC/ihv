@@ -934,9 +934,9 @@ Sidecar-backed sets skip embedded GPS downloads by default; set
 sibling bands reuse one embedded GPS extraction per capture, and still-image extraction tries a
 bounded S3 header range before falling back to a full object download. Within each sorted set,
 the selected local range/full downloads are parsed through batched ExifTool calls instead of
-one ExifTool process per media file. Extraction/cache orchestration lives in
-`map.ingestion.sorted_embedded_gps`, while stable metadata and sidecar-skip payload shapes live
-in `map.ingestion.sorted_embedded_gps_payload`.
+one ExifTool process per media file. `map.ingestion.sorted_metadata_report_records` adapts the
+sorted report to the maintained unsorted-intake assembly, which owns extraction, cache
+identity, sidecar-skip payloads, and M3M band reuse.
 
 The Dagster UI can launch `standalone_sorted_media_metadata_report_job` without pasting a
 run-config YAML block; the job ships with defaults for every config field, and the run page

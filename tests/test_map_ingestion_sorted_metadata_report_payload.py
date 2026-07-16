@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from map.ingestion import sorted_embedded_gps_payload
 from map.ingestion.metadata_report import (
     MetadataReportOptions,
     build_sorted_media_metadata_report_for_set,
@@ -299,19 +298,4 @@ def _split_sibling_partial(
                 }
             ]
         },
-    }
-
-
-def test_sorted_embedded_gps_payload_does_not_reexport_gps_helpers() -> None:
-    """The payload module should expose payload builders, not shared GPS helpers."""
-
-    assert "VIDEO_EXTENSIONS" not in sorted_embedded_gps_payload.__dict__
-    assert "embedded_gps_summary" not in sorted_embedded_gps_payload.__dict__
-    assert "media_supports_embedded_gps" not in sorted_embedded_gps_payload.__dict__
-    assert "normalize_embedded_gps_result" not in sorted_embedded_gps_payload.__dict__
-    assert set(sorted_embedded_gps_payload.__all__) == {
-        "attach_sorted_embedded_gps_metadata",
-        "build_skipped_sorted_embedded_gps_metadata",
-        "build_sorted_embedded_gps_metadata_from_points",
-        "mark_sorted_embedded_gps_skipped_for_sidecars",
     }

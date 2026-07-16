@@ -2,6 +2,10 @@
 
 ## 2026-07-16
 
+- Removed the unreferenced sorted-only embedded-GPS coordinator, cache, and payload modules.
+  Sorted metadata reports continue through the current unsorted-intake assembly and cache
+  contract.
+
 - Removed the unused `map.ingestion.sorted_file_records` and
   `map.ingestion.sorted_set_metadata` builders after the sorted report moved to the current
   intake-based record owner; updated the map sorting ownership guide accordingly.

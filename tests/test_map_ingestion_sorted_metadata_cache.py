@@ -4,17 +4,13 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from map.ingestion import sorted_embedded_gps_cache, sorted_set_report_cache
+from map.ingestion import sorted_set_report_cache
 from map.ingestion.metadata_report import (
     MetadataReportOptions,
     build_sorted_media_metadata_report,
     build_sorted_media_metadata_report_for_set,
 )
 from map.ingestion.s3_scanner import SortedMediaObject
-from map.ingestion.sorted_embedded_gps_cache import (
-    SORTED_EMBEDDED_GPS_CACHE_SCHEMA_VERSION,
-    sorted_embedded_gps_cache_path,
-)
 from map.ingestion.sorted_set_report_cache import (
     SORTED_SET_REPORT_CACHE_SCHEMA_VERSION,
     sorted_set_report_cache_path,
@@ -22,11 +18,10 @@ from map.ingestion.sorted_set_report_cache import (
 from tests.map_ingestion_unsorted_report_support import h4_block_polygons
 
 
-def test_sorted_cache_paths_support_s3_roots() -> None:
-    """Sorted set and embedded GPS caches should support object-storage roots."""
+def test_sorted_set_report_cache_path_supports_s3_roots() -> None:
+    """Sorted set report cache paths should support object-storage roots."""
 
-    assert SORTED_EMBEDDED_GPS_CACHE_SCHEMA_VERSION == 5
-    assert SORTED_SET_REPORT_CACHE_SCHEMA_VERSION == 9
+    assert SORTED_SET_REPORT_CACHE_SCHEMA_VERSION == 10
 
     object_record = SortedMediaObject(
         bucket="ihv-cenic",
@@ -50,34 +45,9 @@ def test_sorted_cache_paths_support_s3_roots() -> None:
         "H4/2026-03-25/m3m/DJI_001",
         [object_record],
     )
-    embedded_path = sorted_embedded_gps_cache_path(
-        "s3://ihv-cenic/cache/embedded-gps",
-        "ihv-cenic",
-        object_record.__dict__,
-    )
-
     assert isinstance(set_path, str)
     assert set_path.startswith("s3://ihv-cenic/cache/sorted-set-reports/")
     assert set_path.endswith(".json")
-    assert isinstance(embedded_path, str)
-    assert embedded_path.startswith("s3://ihv-cenic/cache/embedded-gps/")
-    assert embedded_path.endswith(".json")
-
-
-def test_sorted_embedded_gps_cache_exposes_only_cache_operations() -> None:
-    """The sorted cache should not re-export artifact-writer implementation helpers."""
-
-    assert "ArtifactLocation" not in sorted_embedded_gps_cache.__dict__
-    assert "is_s3_uri" not in sorted_embedded_gps_cache.__dict__
-    assert "join_artifact_uri" not in sorted_embedded_gps_cache.__dict__
-    assert "read_json_report" not in sorted_embedded_gps_cache.__dict__
-    assert "write_json_report" not in sorted_embedded_gps_cache.__dict__
-    assert set(sorted_embedded_gps_cache.__all__) == {
-        "SORTED_EMBEDDED_GPS_CACHE_SCHEMA_VERSION",
-        "cached_sorted_embedded_gps_metadata",
-        "sorted_embedded_gps_cache_path",
-        "write_sorted_embedded_gps_cache",
-    }
 
 
 def test_sorted_set_report_cache_exposes_only_cache_operations() -> None:
