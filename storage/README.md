@@ -200,6 +200,11 @@ report. Set it to `0` only for an intentional maintenance bypass.
 The `operator_sorted_mismatch_corrections_job` publishes its completed
 `sorted-media-mismatch-apply-report.json` to that default stable report path after the correction
 job finishes, allowing this direct S3 fetch without an S3 or CephFS FUSE mount.
+For Ceph RGW endpoints, the reconcile runtime disables rclone's AWS-specific response-integrity
+protection by default because Ceph does not return a checksum the AWS SDK can validate; this
+prevents successful report reads from emitting a warning. Set
+`RCLONE_S3_USE_DATA_INTEGRITY_PROTECTIONS=true` only when the configured endpoint supports that
+AWS response-checksum behavior.
 
 Useful reconcile overrides:
 

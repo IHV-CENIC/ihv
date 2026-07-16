@@ -135,12 +135,18 @@ def rclone_env(base: Mapping[str, str]) -> dict[str, str]:
         base: Environment values to copy before applying missing rclone defaults.
 
     Returns:
-        A copied environment containing Ceph provider, environment-auth, and endpoint settings.
+        A copied environment containing Ceph provider, environment-auth, endpoint settings, and
+        Ceph-compatible response-integrity behavior.
     """
 
     env = dict(base)
     env.setdefault("RCLONE_S3_PROVIDER", "Ceph")
     env.setdefault("RCLONE_S3_ENV_AUTH", "true")
+    if env["RCLONE_S3_PROVIDER"].lower() == "ceph":
+        # Ceph RGW does not return an AWS SDK-supported response checksum. Disabling the
+        # AWS-specific protection avoids misleading successful-read warnings; operators can
+        # still explicitly set this variable when their endpoint supports it.
+        env.setdefault("RCLONE_S3_USE_DATA_INTEGRITY_PROTECTIONS", "false")
     endpoint = env.get("S3_ENDPOINT_URL")
     if endpoint:
         env.setdefault("RCLONE_S3_ENDPOINT", endpoint)

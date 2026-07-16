@@ -2,6 +2,19 @@
 
 ## 2026-07-16
 
+- Backfilled the stable S3 sorted-mismatch apply report from the verified completed correction
+  artifact, so backup-machine pre-upload reconciliation can retrieve its report-driven local
+  sorted-prefix alignment plan. The required backup-Mac non-dry run then fetched both reports
+  and confirmed all 1,950 processed sources were already reconciled with no local moves needed.
+
+- Suppressed misleading successful-read warnings from Ceph S3 report fetches by disabling only
+  rclone's AWS-specific response-integrity protection for Ceph endpoints; operators can still
+  explicitly enable it for an endpoint that supports AWS response checksums.
+
+- Restored the public MapLibre UI after its only frontend pod was left unready on an unavailable
+  node. The replacement pod is Ready on a healthy worker and the public UI, static assets, and
+  same-origin STAC proxy all return HTTP 200.
+
 - Folded file-backed validation-report summary assembly into its sole Dagster asset owner and
   removed the redundant `dagster_validation_reports` public facade. The validation guide now
   explicitly describes the asset's read-only materialization behavior.

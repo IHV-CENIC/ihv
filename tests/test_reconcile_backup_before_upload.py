@@ -388,6 +388,13 @@ def test_relative_key_under_prefix_and_rclone_env_defaults() -> None:
     assert env["RCLONE_S3_PROVIDER"] == "Ceph"
     assert env["RCLONE_S3_ENV_AUTH"] == "true"
     assert env["RCLONE_S3_ENDPOINT"] == "https://s3.example.test"
+    assert env["RCLONE_S3_USE_DATA_INTEGRITY_PROTECTIONS"] == "false"
+    assert (
+        rclone_env({"RCLONE_S3_USE_DATA_INTEGRITY_PROTECTIONS": "true"})[
+            "RCLONE_S3_USE_DATA_INTEGRITY_PROTECTIONS"
+        ]
+        == "true"
+    )
 
 
 def test_nightly_wrapper_runs_reconcile_and_clears_delete() -> None:

@@ -99,12 +99,21 @@
   - Raised each of the 51 offending CPU/memory requests to its preserved existing limit. The
     strict repository-wide ratio gate now passes with no findings.
 
-- [/] Perform one-time current-state S3/local parity cleanup, then keep ordinary nightly
+- [x] Perform one-time current-state S3/local parity cleanup, then keep ordinary nightly
   reconciliation report-driven.
-  - The prescribed dry-run was attempted from this Codex workspace, which does not expose the
-    backup machine's `/Volumes/ihv-cenic-nvme/IHV-UPLOAD` mount; it exited before fetching
-    reports or changing local state here. The prior July 13 audit is retained as historical
-    evidence only and must not be treated as current parity.
+  - Backfilled the missing stable S3 apply-report key from the completed, executed June 23
+    seven-prefix correction report; direct S3 read-back matched its SHA-256. The next backup-Mac
+    dry-run no longer reports an optional-report miss.
+  - The backup Mac completed the required non-dry run on 2026-07-16 and wrote
+    `/Volumes/ihv-cenic-nvme/.ihv-preupload-reconcile/reports/20260716T205408Z/`
+    `preupload-reconcile-report.json`: both reports fetched, `already_reconciled=1950`, and no
+    local moves were needed. Ordinary nightly reconciliation remains report-driven.
+
+- [x] Suppress unsupported Ceph response-checksum warnings during direct-S3 pre-upload report
+      reads.
+  - The direct `:s3:` runtime now disables AWS-specific response-integrity protections only for
+    Ceph by default, where the endpoint does not return a checksum the AWS SDK supports. An
+    explicit `RCLONE_S3_USE_DATA_INTEGRITY_PROTECTIONS` setting remains authoritative.
 
   ```set -a
   source ~/.config/ihv/upload.env

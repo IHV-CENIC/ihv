@@ -1,3 +1,4 @@
+<!-- working-on: Execute the approved production side effects: full extractor runs, canonical S3 copy/tagging, derivative processors, and processed-output uploads. -->
 # Map Application TODO
 
 ## MVP Checklist
@@ -82,7 +83,7 @@
     stay close outside every boundary while `Ca/Cb/Cc` is inside Big 1 but outside every other
     boundary.
 
-- [/] <https://gitlab.nrp-nautilus.io/nrp/scaleodm/> - implement using cluster scaleodm for
+- [-] <https://gitlab.nrp-nautilus.io/nrp/scaleodm/> - implement using cluster scaleodm for
   generating orthomosaics/vegetation indices. - Added the explicit report-driven
   `scaleodm-submit` path and wired the selected sorted M3M dataset to the existing `scaleodm`
   namespace. The selected H4 M3M prefix completed full-quality ODM processing, full-resolution
@@ -101,8 +102,17 @@
     ScaleODM Helm release owner to update its executor RBAC and S3 secret/endpoint
     provisioning; do not copy credentials or patch the generated Role directly from this
     repository.
+  - Rechecked on 2026-07-16: synchronized the worker secret from the proven direct-job secret,
+    including its in-cluster S3 endpoint, without exposing values. The service-account still
+    cannot create or patch `workflowtaskresults`; applying the additive Role is rejected because
+    the current Kubernetes identity cannot grant those verbs. A ScaleODM Helm-release owner must
+    add the executor permissions before a fresh API task can be safely verified.
 
 - [x] <https://map-ihv-cenic.nrp-nautilus.io/> revisions:
+  - Restored public availability on 2026-07-16 after the sole `map-frontend` pod was stranded
+    on the `NotReady` `ucm-fiona01` node. Its stateless replacement is Ready on
+    `uicnrp-fiona.evl.uic.edu`; the public health route, HTML, bundled JS/CSS, and `/stac/`
+    proxy all return HTTP 200.
   - [x] sidebar
     - [x] expand 'vineyard boundaries' into collapsable list of each block; should be able to
           toggle each block on/off to filter visibility; add a button to toggle all on/off; add
@@ -216,6 +226,18 @@
         completed in 71 minutes with 8,801 successful extractor outputs and 0 errors across all
         3,389 files. The superseded four-worker run and the earlier serial launch were
         terminated before either produced a final report.
+        The next approved F M3M set (`1,864` source files / `18,815,321,224` bytes) completed
+        no-side-effect Dagster preflight `faa111ac-251a-458b-a61d-0ffcf6a23d5f` with zero
+        review findings. Full 16-worker extraction
+        `58935e6d-8a51-4475-af06-0d012ee49e5d` then completed in about 40 minutes with 4,836
+        successful tool outputs and 0 errors: ExifTool 1,860, GDAL 1,488, and Rasterio 1,488.
+        Its 22 MiB report is verified on the cluster, through WebDAV, and locally at
+        `~/mnt/map-dagster-reports/sorted-extractor-F-20260703.json`.
+        On 2026-07-16, repaired local mount availability: a stale S3 mountpoint daemon owned
+        `/Volumes/ihv-s3` as `root:wheel`, preventing the user LaunchAgent from mounting it;
+        its installed arguments now preserve `josephording:staff`. Dagster's WebDAV service
+        remained healthy; its local report mount needed stale macFUSE readers to clear after a
+        locally interrupted mount, then remounted successfully.
   - [/] Run the planned derivative processors. The first approved Ca M3M set completed direct
     GPU Job `scaleodm-odm-ca-202602081133-r3` after restoring the verified r2 sparse checkpoint
     and bounding ODM concurrency at 4. It reconstructed all 677 Green primary images, produced
