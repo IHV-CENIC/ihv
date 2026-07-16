@@ -448,13 +448,7 @@ button:not([data-slot="button"]):focus-visible {
 .map-scale-legend {
   width: 10.5rem;
   margin: 0 0 1.4rem 0.75rem;
-  padding: 0.6rem 0.65rem;
-  color: #eef6ef;
-  background: rgb(16 35 31 / 94%);
-  border: 1px solid rgb(168 217 178 / 28%);
-  border-radius: 0.5rem;
   box-shadow: 0 0.45rem 1.2rem rgb(0 0 0 / 28%);
-  backdrop-filter: blur(10px);
 }
 
 .map-react-scale-legend {
@@ -512,19 +506,7 @@ button:not([data-slot="button"]):focus-visible {
   z-index: 2;
   max-width: 760px;
   margin: auto;
-  padding: 0.8rem 1rem;
-  background: rgb(16 35 31 / 94%);
-  border: 1px solid rgb(168 217 178 / 24%);
-  border-radius: 0.85rem;
   box-shadow: 0 0.75rem 2rem rgb(0 0 0 / 30%);
-  backdrop-filter: blur(10px);
-}
-
-.timeline-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
 }
 
 .timeline h2,
@@ -538,7 +520,7 @@ button:not([data-slot="button"]):focus-visible {
 
 .timeline [data-slot="slider"] {
   width: 100%;
-  margin: 0.75rem 0 0.25rem;
+  margin: 0 0 0.25rem;
 }
 
 .timeline-dates {

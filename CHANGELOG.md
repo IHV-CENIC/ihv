@@ -12,6 +12,8 @@
     the static bundle.
   - Fixed the Radix accordion wrapper so controls grow after asynchronous catalog, boundary,
     and sensor data load instead of clipping their expanded content.
+  - Replaced the custom timeline and vegetation-legend containers with shadcn Card composition
+    while retaining the MapLibre metric scale and shadcn date slider behavior.
 
 - Added a top-to-bottom draggable imagery layer stack that updates MapLibre raster draw order,
   keeps every enabled reference layer above imagery, and retains the selected order locally.

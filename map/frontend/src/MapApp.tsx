@@ -9,7 +9,7 @@ import {
 } from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardAction, CardContent, CardHeader } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Slider } from "@/components/ui/slider";
@@ -126,18 +126,22 @@ function addUgcsStipplePattern(map: maplibregl.Map) {
 
 function MapScaleLegend() {
   return (
-    <aside
+    <Card
       className="map-scale-legend map-react-scale-legend"
       aria-label="Vegetation index color scale"
+      role="region"
+      size="sm"
     >
-      <strong className="map-scale-legend-title">Vegetation index</strong>
-      <div className="map-scale-legend-ramp" aria-hidden="true" />
-      <div className="map-scale-legend-labels">
-        <span>Low −1</span>
-        <span>0</span>
-        <span>High +1</span>
-      </div>
-    </aside>
+      <CardContent>
+        <strong className="map-scale-legend-title">Vegetation index</strong>
+        <div className="map-scale-legend-ramp" aria-hidden="true" />
+        <div className="map-scale-legend-labels">
+          <span>Low −1</span>
+          <span>0</span>
+          <span>High +1</span>
+        </div>
+      </CardContent>
+    </Card>
   );
 }
 
@@ -1141,43 +1145,47 @@ export default function MapApp() {
         <div className="map" ref={mapElement} />
         {showVegetationLegend && <MapScaleLegend />}
         {dates.length > 0 && (
-          <section className="timeline" aria-labelledby="timeline-heading">
-            <div className="timeline-heading">
+          <Card className="timeline" aria-labelledby="timeline-heading">
+            <CardHeader>
               <div>
                 <p className="eyebrow">Capture date</p>
                 <h2 id="timeline-heading">Imagery timeline</h2>
               </div>
-              <Button
-                onClick={() => setSelectedDate(null)}
-                size="sm"
-                type="button"
-                variant="outline"
-              >
-                Show all dates
-              </Button>
-            </div>
-            <Slider
-              aria-label="Select imagery date"
-              max={dates.length - 1}
-              min={0}
-              onValueChange={(values) => {
-                const dateIndex = values[0];
-                if (dateIndex !== undefined) setSelectedDate(dates[dateIndex]);
-              }}
-              step={1}
-              value={[selectedDate ? dates.indexOf(selectedDate) : dates.length - 1]}
-            />
-            <div className="timeline-dates">
-              {dates.map((date) => (
-                <span aria-label={`Imagery available ${date}`} key={date} title={date} />
-              ))}
-            </div>
-            <p className="timeline-selection">
-              {selectedDate
-                ? `${selectedDate} · ${datasets.filter((dataset) => dataset.date === selectedDate).length} layer(s)`
-                : `All ${dates.length} imagery dates`}
-            </p>
-          </section>
+              <CardAction>
+                <Button
+                  onClick={() => setSelectedDate(null)}
+                  size="sm"
+                  type="button"
+                  variant="outline"
+                >
+                  Show all dates
+                </Button>
+              </CardAction>
+            </CardHeader>
+            <CardContent>
+              <Slider
+                aria-label="Select imagery date"
+                max={dates.length - 1}
+                min={0}
+                onValueChange={(values) => {
+                  const dateIndex = values[0];
+                  if (dateIndex !== undefined) setSelectedDate(dates[dateIndex]);
+                }}
+                step={1}
+                value={[selectedDate ? dates.indexOf(selectedDate) : dates.length - 1]}
+              />
+              <div className="timeline-dates">
+                {dates.map((date) => (
+                  <span aria-label={`Imagery available ${date}`} key={date} title={date} />
+                ))}
+              </div>
+              <p className="timeline-selection">
+                {selectedDate
+                  ? `${selectedDate} · ${datasets.filter((dataset) => dataset.date === selectedDate).length} layer(s)`
+                  : `All ${dates.length} imagery dates`}
+              </p>
+            </CardContent>
+          </Card>
         )}
         <div className="map-attribution">
           Map data © OpenStreetMap contributors · Imagery © IHV

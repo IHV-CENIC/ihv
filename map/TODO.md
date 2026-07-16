@@ -45,6 +45,8 @@
   - Accordion content now sizes from its loaded children, so asynchronous catalog, boundary,
     and sensor controls remain visible and reachable through the sidebar scroll instead of
     being clipped at their initial loading height.
+  - The imagery timeline and vegetation-index legend now use the same shadcn Card shell as the
+    rest of the controls, while their map/date behavior remains unchanged.
 
 - [x] make ui states persistent
   - Persisted the browser-only map viewport, selected date, imagery/boundary/sensor selections,
