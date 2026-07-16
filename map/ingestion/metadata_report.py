@@ -41,7 +41,6 @@ from map.ingestion.sorted_set_report_cache import (
     cached_sorted_set_metadata_report as _cached_sorted_set_metadata_report,
     write_sorted_set_metadata_report_cache as _write_sorted_set_metadata_report_cache,
 )
-from scripts.json_helpers import write_json as _write_json
 
 if TYPE_CHECKING:
     from map.ingestion.embedded_gps import EmbeddedGpsBatchLoader, EmbeddedGpsLoader
@@ -359,31 +358,10 @@ def _listed_sorted_objects(
     return objects
 
 
-def write_sorted_media_metadata_report(
-    output_path: str | Path,
-    options: MetadataReportOptions | None = None,
-) -> Path:
-    """Generate and write the fresh sorted-media metadata report to JSON.
-
-    Args:
-        output_path: Destination JSON file path.
-        options: Optional report configuration.
-
-    Returns:
-        The resolved output path written to disk.
-    """
-
-    path = Path(output_path)
-    report = build_sorted_media_metadata_report(options)
-    _write_json(path, report, create_parents=True, sort_keys=True)
-    return path
-
-
 __all__ = [
     "MetadataReportOptions",
     "build_sorted_media_metadata_report",
     "build_sorted_media_metadata_report_for_set",
     "discover_sorted_media_metadata_sets",
     "merge_sorted_media_metadata_reports",
-    "write_sorted_media_metadata_report",
 ]

@@ -31,7 +31,6 @@ from map.ingestion.sorting_candidates import (
 )
 from map.ingestion.summary_helpers import sorted_string_counts as _sorted_string_counts
 from map.ingestion.value_helpers import stripped_text as _stripped_text
-from scripts.json_helpers import write_json as _write_json
 
 
 def organize_unsorted_report_assets(
@@ -92,33 +91,6 @@ def build_asset_organization_report(
 
     report = json.loads(Path(report_path).read_text(encoding="utf-8"))
     return organize_unsorted_report_assets(report, root=root)
-
-
-def write_asset_organization_report(
-    report_path: str | Path,
-    output_path: str | Path,
-    *,
-    root: str = _DEFAULT_ROOT,
-) -> Path:
-    """Write an organized intake report with canonical ready-set destinations.
-
-    Args:
-        report_path: JSON unsorted intake report to organize.
-        output_path: Destination for the organized report JSON.
-        root: Top-level asset namespace used when building sorted destination prefixes.
-
-    Returns:
-        Path to the written organized report.
-
-    Raises:
-        OSError: If the input cannot be read or the output cannot be written.
-        json.JSONDecodeError: If the input report is not valid JSON.
-    """
-
-    output = Path(output_path)
-    organized = build_asset_organization_report(report_path, root=root)
-    _write_json(output, organized, create_parents=True, sort_keys=True)
-    return output
 
 
 def _organize_set(
@@ -233,5 +205,4 @@ def _event(
 __all__ = [
     "build_asset_organization_report",
     "organize_unsorted_report_assets",
-    "write_asset_organization_report",
 ]

@@ -1,8 +1,8 @@
-"""Build and register the ordered ODM orthomosaic flow for sorted M3M sets.
+"""Build sorted M3M ODM and public-COG reports for one selected set.
 
-The flow is deliberately report-first.  A selected ready set produces an ODM
-submission request and an explicit COG-publication contract.  The catalog step
-only writes a derived raster after the expected public COG can be reached.
+This module owns selected-set validation and report planning. Public COG
+verification lives in :mod:`map.ingestion.sorted_odm_publication`; catalog
+registration lives in :mod:`map.ingestion.sorted_odm_registration`.
 """
 
 from __future__ import annotations
@@ -10,17 +10,12 @@ from __future__ import annotations
 import copy
 import json
 import re
-import subprocess
-from collections.abc import Callable, Mapping
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
-from urllib.request import Request, urlopen
 
 from map.ingestion.derivative_planning import plan_derivatives_for_report
-from map.ingestion.pipeline import register_dataset
 from map.ingestion.s3_paths import s3_uri
-from map.ingestion.stac_registrar import register_report_stac_items
-from map.ingestion.summary_helpers import sorted_string_counts
 from map.ingestion.value_helpers import stripped_text
 
 COG_MEDIA_TYPE = "image/tiff; application=geotiff; profile=cloud-optimized"
@@ -39,9 +34,6 @@ SOURCE_PROVENANCE_FIELDS = (
     "source",
 )
 
-PublicAssetProbe = Callable[[str], bool]
-PublicSpatialMetadataResolver = Callable[[str], Mapping[str, Any] | None]
-
 
 def build_sorted_odm_pipeline_report(
     metadata_report: Mapping[str, Any],
@@ -54,7 +46,7 @@ def build_sorted_odm_pipeline_report(
     Args:
         metadata_report: Standard sorted-media metadata report with validated sets.
         selected_set_id: Stable source dataset ID or relative sorted-set path to run.
-        public_s3_base_url: Public HTTPS object-store origin used for published COG URLs.
+        public_s3_base_url: Public object-store origin used for published COG URLs.
 
     Returns:
         A prepared source-set report, planned derivative jobs, and expected COG products.
@@ -114,7 +106,16 @@ def build_sorted_odm_pipeline_report_from_path(
     selected_set_id: str,
     public_s3_base_url: str = PUBLIC_S3_BASE_URL,
 ) -> dict[str, Any]:
-    """Load a sorted metadata report and build its selected ODM pipeline plan."""
+    """Load a sorted metadata report and build its selected ODM plan.
+
+    Args:
+        report_path: JSON sorted-media metadata report to load.
+        selected_set_id: Stable source dataset ID or relative sorted-set path to plan.
+        public_s3_base_url: Public object-store origin used for published COG URLs.
+
+    Returns:
+        The planned report with the source report path included.
+    """
 
     report_file = Path(report_path)
     metadata_report = json.loads(report_file.read_text(encoding="utf-8"))
@@ -127,156 +128,8 @@ def build_sorted_odm_pipeline_report_from_path(
     return result
 
 
-def register_published_sorted_odm_products(
-    report: Mapping[str, Any],
-    store: Any,
-    *,
-    report_uri: str | None = None,
-    public_asset_probe: PublicAssetProbe | None = None,
-    public_spatial_metadata_resolver: PublicSpatialMetadataResolver | None = None,
-) -> dict[str, Any]:
-    """Register the source set and any publicly reachable ODM COG products.
-
-    Source-set registration follows the normal report-to-STAC path.  Derived product
-    registration is guarded by a public URL probe, keeping incomplete ODM/COG work out of the
-    map catalog.
-    """
-
-    probe = public_asset_probe or public_asset_is_available
-    spatial_resolver = public_spatial_metadata_resolver or public_cog_spatial_metadata
-    prepared_report = copy.deepcopy(dict(report))
-    _hydrate_missing_spatial_metadata(prepared_report, probe, spatial_resolver)
-    source_result = register_report_stac_items(prepared_report, store, report_uri=report_uri)
-    registered: list[str] = []
-    skipped: list[dict[str, str]] = []
-    for product in prepared_report.get("orthomosaic_products", []):
-        if not isinstance(product, Mapping):
-            continue
-        public_uri = stripped_text(product.get("public_asset_uri"))
-        dataset_id = stripped_text(product.get("dataset_id"))
-        if not public_uri or not dataset_id:
-            skipped.append({"dataset_id": dataset_id, "reason": "invalid_product_contract"})
-            continue
-        if not probe(public_uri):
-            skipped.append({"dataset_id": dataset_id, "reason": "published_cog_not_found"})
-            continue
-        record = register_dataset(_derived_dataset_metadata(product, report_uri), store)
-        registered.append(record.dataset_id)
-
-    return {
-        "schema_version": 1,
-        "source_registration": source_result,
-        "registered_orthomosaic_dataset_ids": registered,
-        "skipped_orthomosaics": skipped,
-        "summary": {
-            "registered_orthomosaic_count": len(registered),
-            "skipped_orthomosaic_count": len(skipped),
-            "by_skip_reason": sorted_string_counts(item["reason"] for item in skipped),
-        },
-    }
-
-
-def register_published_sorted_odm_products_from_path(
-    report_path: str | Path,
-    store: Any,
-    *,
-    public_asset_probe: PublicAssetProbe | None = None,
-    public_spatial_metadata_resolver: PublicSpatialMetadataResolver | None = None,
-) -> dict[str, Any]:
-    """Load a pipeline report and register its verified source and COG records."""
-
-    report_file = Path(report_path)
-    report = json.loads(report_file.read_text(encoding="utf-8"))
-    return register_published_sorted_odm_products(
-        report,
-        store,
-        report_uri=str(report_file),
-        public_asset_probe=public_asset_probe,
-        public_spatial_metadata_resolver=public_spatial_metadata_resolver,
-    )
-
-
-def public_asset_is_available(uri: str) -> bool:
-    """Return whether an expected public COG URL responds successfully to ``HEAD``."""
-
-    request = Request(uri, method="HEAD")
-    try:
-        with urlopen(request, timeout=30) as response:
-            return 200 <= response.status < 300
-    except OSError:
-        return False
-
-
-def public_cog_spatial_metadata(uri: str) -> dict[str, Any] | None:
-    """Return WGS84 geometry and bbox read from a public COG with GDAL."""
-
-    try:
-        result = subprocess.run(
-            ["gdalinfo", "-json", f"/vsicurl/{uri}"],
-            check=True,
-            capture_output=True,
-            text=True,
-            timeout=60,
-        )
-        info = json.loads(result.stdout)
-    except (OSError, subprocess.SubprocessError, json.JSONDecodeError):
-        return None
-    extent = info.get("wgs84Extent")
-    if not isinstance(extent, Mapping) or extent.get("type") != "Polygon":
-        return None
-    geometry = copy.deepcopy(dict(extent))
-    coordinates = geometry.get("coordinates")
-    if not isinstance(coordinates, list) or not coordinates or not coordinates[0]:
-        return None
-    points = coordinates[0]
-    try:
-        xs = [float(point[0]) for point in points]
-        ys = [float(point[1]) for point in points]
-    except (IndexError, TypeError, ValueError):
-        return None
-    return {"bbox": [min(xs), min(ys), max(xs), max(ys)], "footprint": geometry}
-
-
-def _hydrate_missing_spatial_metadata(
-    report: dict[str, Any],
-    probe: PublicAssetProbe,
-    resolver: PublicSpatialMetadataResolver,
-) -> None:
-    """Fill missing source/product footprints from their verified published COG."""
-
-    sets_by_id = {
-        stripped_text(item.get("set_id")): item
-        for item in report.get("sets", [])
-        if isinstance(item, dict)
-    }
-    for product in report.get("orthomosaic_products", []):
-        if not isinstance(product, dict):
-            continue
-        uri = stripped_text(product.get("public_asset_uri"))
-        if not uri or not probe(uri):
-            continue
-        spatial = resolver(uri)
-        if not spatial:
-            continue
-        if not product.get("bbox"):
-            product["bbox"] = copy.deepcopy(spatial.get("bbox"))
-        if not product.get("geometry"):
-            product["geometry"] = copy.deepcopy(spatial.get("footprint"))
-        source_set = sets_by_id.get(stripped_text(product.get("source_set_id")))
-        if source_set is None:
-            continue
-        extracted = source_set.setdefault("extracted_metadata", {})
-        if not isinstance(extracted, dict):
-            continue
-        geometry = extracted.setdefault("capture_geometry", {})
-        if not isinstance(geometry, dict):
-            continue
-        geometry.setdefault("bbox", copy.deepcopy(spatial.get("bbox")))
-        geometry.setdefault("footprint", copy.deepcopy(spatial.get("footprint")))
-
-
 def _selected_set(metadata_report: Mapping[str, Any], selected: str) -> dict[str, Any] | None:
-    """Return the selected set by relative path or its deterministic source dataset ID."""
+    """Return a set selected by relative path or its deterministic source dataset ID."""
 
     validation = dict(metadata_report.get("set_validation") or {})
     for value in validation.get("sets", []):
@@ -297,7 +150,7 @@ def _prepared_set(
     *,
     bucket: str,
 ) -> tuple[dict[str, Any] | None, str]:
-    """Normalize one validated sorted set into the derivative/STAC report contract."""
+    """Normalize one validated sorted set into the derivative and STAC contract."""
 
     status = stripped_text(set_record.get("status"))
     if status != "ready":
@@ -409,39 +262,6 @@ def _orthomosaic_product(
     }
 
 
-def _derived_dataset_metadata(
-    product: Mapping[str, Any], report_uri: str | None
-) -> dict[str, Any]:
-    """Return the validated catalog fields for a discovered public orthomosaic COG."""
-
-    metadata = {
-        key: copy.deepcopy(product.get(key))
-        for key in (
-            "asset_class",
-            "bbox",
-            "block_id",
-            "capture_end",
-            "capture_start",
-            "dataset_id",
-            "derived_from",
-            "geometry",
-            "media_type",
-            "modality",
-            "processing_state",
-            "processing_metadata",
-            "public_asset_uri",
-            "source",
-            "source_asset_class",
-            "source_metadata",
-            "source_set_id",
-            "storage_uri",
-        )
-    }
-    if report_uri:
-        metadata["source_report"] = report_uri
-    return metadata
-
-
 def _source_dataset_id(set_record: Mapping[str, Any]) -> str:
     """Return the stable source dataset ID used by sorted ODM and STAC stages."""
 
@@ -494,7 +314,7 @@ def _empty_plan(
     selected_set_id: str = "",
     skipped_set: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Return a valid no-op pipeline report with explicit selection/eligibility evidence."""
+    """Return a valid no-op plan with explicit selection and eligibility evidence."""
 
     skipped = []
     if skipped_set is not None:
@@ -539,8 +359,4 @@ __all__ = [
     "SUPPORTED_ASSET_CLASSES",
     "build_sorted_odm_pipeline_report",
     "build_sorted_odm_pipeline_report_from_path",
-    "public_asset_is_available",
-    "public_cog_spatial_metadata",
-    "register_published_sorted_odm_products",
-    "register_published_sorted_odm_products_from_path",
 ]

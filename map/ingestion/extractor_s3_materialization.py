@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-from pathlib import Path
 import subprocess
+from pathlib import Path
 
-from map.ingestion.s3_inventory import _aws_cli_base
+import map.ingestion.s3_cli as _s3_cli
 
 
 def download_s3_object(
@@ -21,7 +21,7 @@ def download_s3_object(
     """
 
     destination.parent.mkdir(parents=True, exist_ok=True)
-    command = _aws_cli_base(endpoint_url)
+    command = _s3_cli.aws_cli_base(endpoint_url)
     command.extend(["s3", "cp", f"s3://{bucket}/{key}", str(destination)])
     completed = subprocess.run(command, check=False, capture_output=True, text=True)
     if completed.returncode == 0:

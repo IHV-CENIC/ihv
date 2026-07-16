@@ -3,11 +3,11 @@
 from __future__ import annotations
 
 import json
-import os
 import subprocess
 from pathlib import Path
 from typing import Any, Mapping
 
+import map.ingestion.s3_cli as _s3_cli
 from map.ingestion.value_helpers import optional_str
 
 IGNORED_OBJECT_NAMES = {".DS_Store", ".gitkeep"}
@@ -33,7 +33,7 @@ def list_s3_objects(
     objects: list[dict[str, Any]] = []
     continuation_token: str | None = None
     while True:
-        command = _aws_cli_base(endpoint_url)
+        command = _s3_cli.aws_cli_base(endpoint_url)
         command.extend(["s3api", "list-objects-v2", "--bucket", bucket])
         if prefix:
             command.extend(["--prefix", prefix])
@@ -70,35 +70,6 @@ def _is_scannable_object(payload: Mapping[str, Any]) -> bool:
 def is_ignored_object_name(name: str) -> bool:
     """Return whether a basename is an operator/system metadata object."""
     return name in IGNORED_OBJECT_NAMES or name.startswith(IGNORED_OBJECT_PREFIXES)
-
-
-def _aws_cli_base(endpoint_url: str | None) -> list[str]:
-    """Build the base AWS CLI command for the configured endpoint."""
-    command = [_aws_cli_executable()]
-    if endpoint_url:
-        command.extend(["--endpoint-url", endpoint_url])
-    return command
-
-
-def _aws_cli_executable() -> str:
-    """Return the AWS CLI executable path for local and in-cluster runs."""
-    configured = os.environ.get("MAP_AWS_CLI")
-    if configured:
-        return configured
-    dagster_home = os.environ.get("DAGSTER_HOME")
-    if dagster_home:
-        candidate = Path(dagster_home) / "venv" / "bin" / "aws"
-        if candidate.exists():
-            return str(candidate)
-    virtual_env = os.environ.get("VIRTUAL_ENV")
-    if virtual_env:
-        candidate = Path(virtual_env) / "bin" / "aws"
-        if candidate.exists():
-            return str(candidate)
-    packaged_candidate = Path("/opt/map-dagster-venv/bin/aws")
-    if packaged_candidate.exists():
-        return str(packaged_candidate)
-    return "aws"
 
 
 def _aws_cli_json(command: list[str]) -> dict[str, Any]:

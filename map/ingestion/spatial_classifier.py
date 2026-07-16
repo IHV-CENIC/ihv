@@ -26,7 +26,6 @@ from map.ingestion.summary_helpers import sorted_string_counts
 from map.ingestion.unsorted_intake import DEFAULT_SORTED_PREFIX
 from map.ingestion.unsorted_sorting_candidate import build_sorting_candidate
 from map.ingestion.value_helpers import optional_stripped_text
-from scripts.json_helpers import write_json
 
 
 def classify_unsorted_report_spatially(
@@ -88,25 +87,6 @@ def build_spatial_classification_report(
         boundary_source=str(source),
         sorted_prefix=sorted_prefix,
     )
-
-
-def write_spatial_classification_report(
-    report_path: str | Path,
-    output_path: str | Path,
-    *,
-    boundary_source: str | Path = DEFAULT_BOUNDARY_SOURCE,
-    sorted_prefix: str = DEFAULT_SORTED_PREFIX,
-) -> Path:
-    """Write a spatially classified copy of an unsorted intake report."""
-
-    output = Path(output_path)
-    classified = build_spatial_classification_report(
-        report_path,
-        boundary_source=boundary_source,
-        sorted_prefix=sorted_prefix,
-    )
-    write_json(output, classified, create_parents=True, sort_keys=True)
-    return output
 
 
 def _classify_set(

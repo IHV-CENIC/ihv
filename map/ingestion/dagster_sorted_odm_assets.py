@@ -14,8 +14,10 @@ from map.ingestion.dagster_sorted_odm_config import (
 from map.ingestion.scaleodm_submission import (
     write_scaleodm_submission_report as _write_scaleodm_submission_report,
 )
-from map.ingestion.sorted_odm_pipeline import (
+from map.ingestion.sorted_odm_planning import (
     build_sorted_odm_pipeline_report_from_path as _build_plan,
+)
+from map.ingestion.sorted_odm_registration import (
     register_published_sorted_odm_products_from_path as _register_products,
 )
 

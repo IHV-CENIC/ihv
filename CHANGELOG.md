@@ -2,6 +2,36 @@
 
 ## 2026-07-16
 
+- Moved shared AWS CLI command construction from S3 inventory to the direct `s3_cli` owner.
+  Inventory, Dagster artifact, extraction, and embedded-GPS callers now share one documented
+  executable and endpoint resolution path.
+
+- Replaced the mixed sorted ODM pipeline facade with direct planning and registration owners.
+  COG reachability remains in `map.ingestion.sorted_odm_publication`.
+
+- Moved ScaleODM request construction and HTTP task creation into `scaleodm_client`. The
+  submission module now owns only report execution and persistence.
+
+- Removed the remaining uncalled generic map-report writers for unsorted intake, spatial
+  classification, and storage locations. Shared CLI and Dagster persistence remains canonical.
+
+- Removed uncalled metadata, asset-organization, and derivative report-writer facades. Shared
+  CLI and Dagster output owners remain the single persistence path.
+
+- Removed the unused ScaleODM task-status client method and inert request-mode field. The
+  submission owner now exposes only the task-creation contract used by the CLI and Dagster
+  flow.
+
+- Consolidated bounded parallel extractor attachment under the extractor-output owner. Intake
+  set assembly now delegates after file-record construction, retaining stable output order.
+
+- Split public-COG verification and GDAL spatial-metadata recovery out of the sorted ODM
+  pipeline. The smaller pipeline now focuses on report planning and catalog registration.
+
+- Removed the implicit sorter-package path bootstrap shim. Importing `ihv_sorter` no longer
+  mutates `sys.path`; the direct CLI keeps its explicit setup before loading implementation
+  modules.
+
 - Removed the unreferenced sorted-only embedded-GPS coordinator, cache, and payload modules.
   Sorted metadata reports continue through the current unsorted-intake assembly and cache
   contract.

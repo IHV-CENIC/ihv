@@ -32,6 +32,46 @@
 
 ## Pending Tasks
 
+- [x] Move shared AWS CLI command construction from the S3 inventory facade to its direct
+      owner.
+  - `s3_cli` now owns executable and endpoint selection; inventory, Dagster artifacts,
+    temporary extraction, and embedded GPS no longer import inventory internals.
+- [x] Replace the sorted ODM pipeline facade with direct planning and registration owners.
+  - Removed `map.ingestion.sorted_odm_pipeline`; callers now use direct planning and
+    registration owners while the stable Dagster job contract remains unchanged.
+- [x] Move ScaleODM transport and task-request construction to their direct client owner; keep
+      report execution separate.
+  - `scaleodm_client` now owns request adaptation and NodeODM-compatible HTTP creation; the
+    submission owner retains report idempotency, summary assembly, and persistence only.
+
+- [x] Remove the remaining uncalled generic report-writer facades; CLI and Dagster persistence
+      are canonical.
+  - Removed unreferenced unsorted-intake, spatial-classification, and storage-location writers.
+    Their CLI and Dagster flows already use shared persistence without changing report output.
+
+- [x] Remove uncalled report-specific JSON writer facades; shared CLI and Dagster writers own
+      output persistence.
+  - Removed the unreferenced metadata, asset-organization, and derivative writer helpers. CLI
+    and Dagster commands already use their shared persistence owners, so report behavior is
+    unchanged.
+
+- [x] Remove unused ScaleODM status and request-mode facades from the submission owner.
+  - `ScaleODMClient` now exposes only task creation, and `ScaleODMTaskRequest` no longer
+    accepts an inert `processing_mode`; the focused boundary test prevents their return.
+
+- [x] Move bounded parallel extractor attachment to the extractor-output owner.
+  - `extractor_outputs` now owns eligible-file selection, bounded parallel execution, and
+    stable attachment; intake set assembly delegates after building its file records.
+
+- [x] Split public-COG verification and spatial hydration from the sorted ODM pipeline owner.
+  - Moved reachability probes, GDAL spatial metadata recovery, and in-place report hydration to
+    `sorted_odm_publication`; the pipeline now owns only report planning and registration.
+
+- [x] Remove the implicit `ihv_sorter` import-time bootstrap shim; direct execution owns its
+      setup.
+  - Package imports are now side-effect free. The CLI continues to own its explicit
+    direct-execution bootstrap, and the package-boundary test rejects bootstrap exports.
+
 - [x] Retire dead sorted embedded-GPS helper, cache, and payload modules after the current
       intake-contract consolidation.
   - Removed the unreferenced sorted-only helper, cache, and payload modules. The sorted report

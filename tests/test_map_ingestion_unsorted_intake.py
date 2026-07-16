@@ -49,6 +49,7 @@ def test_unsorted_intake_exposes_only_intake_operations() -> None:
         "parse_s3_uri",
         "unsorted_group_path",
         "write_json",
+        "write_unsorted_media_intake_report",
     ):
         assert name not in unsorted_intake.__dict__
     assert set(unsorted_intake.__all__) == {
@@ -59,7 +60,6 @@ def test_unsorted_intake_exposes_only_intake_operations() -> None:
         "build_unsorted_media_intake_report_for_set",
         "discover_unsorted_media_intake_sets",
         "merge_unsorted_media_intake_reports",
-        "write_unsorted_media_intake_report",
     }
 
 
@@ -72,6 +72,8 @@ def test_unsorted_set_owner_exposes_only_set_operations() -> None:
         "EmbeddedGpsBatchLoader",
         "EmbeddedGpsLoader",
         "ExtractorOutputConfig",
+        "attach_extractor_outputs",
+        "extractor_outputs_for_key",
         "SidecarLoader",
         "SortedMediaObject",
         "assign_points_to_block",

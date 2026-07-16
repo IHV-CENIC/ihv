@@ -29,6 +29,7 @@ def test_metadata_report_exposes_only_report_operations() -> None:
         "cached_sorted_set_metadata_report",
         "metadata_report_files",
         "write_json",
+        "write_sorted_media_metadata_report",
     ):
         assert name not in metadata_report.__dict__
     assert set(metadata_report.__all__) == {
@@ -37,7 +38,6 @@ def test_metadata_report_exposes_only_report_operations() -> None:
         "build_sorted_media_metadata_report_for_set",
         "discover_sorted_media_metadata_sets",
         "merge_sorted_media_metadata_reports",
-        "write_sorted_media_metadata_report",
     }
 
 

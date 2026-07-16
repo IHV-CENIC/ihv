@@ -9,6 +9,7 @@ from typing import Any
 
 from map.ingestion.extractor_outputs import (
     ExtractorOutputConfig,
+    attach_extractor_outputs,
     build_extractor_output_config,
     extractor_output_summary,
     extractor_outputs_for_key,
@@ -149,6 +150,50 @@ def test_extractor_outputs_record_external_and_rasterio_metadata(tmp_path: Path)
         },
         "output_count": 5,
     }
+
+
+def test_attach_extractor_outputs_processes_only_eligible_files(tmp_path: Path) -> None:
+    """Parallel attachment keeps eligible-file order and leaves sidecars untouched."""
+
+    key = "IHV_UPLOAD/_unsorted/M3M/DJI_001/DJI_001.JPG"
+    local_path = tmp_path / key
+    local_path.parent.mkdir(parents=True, exist_ok=True)
+    local_path.write_text("fixture", encoding="utf-8")
+    calls: list[list[str]] = []
+
+    def fake_runner(command: list[str]) -> subprocess.CompletedProcess[str]:
+        calls.append(command)
+        return subprocess.CompletedProcess(command, 0, stdout="{}", stderr="")
+
+    files: list[dict[str, Any]] = [
+        {
+            "key": key,
+            "size": 7,
+            "extraction_requirements": [{"tool": "exiftool", "package": "exiftool"}],
+        },
+        {"key": "IHV_UPLOAD/_unsorted/M3M/DJI_001/DJI_001.SRT", "size": 1},
+    ]
+
+    attach_extractor_outputs(
+        "ihv-cenic",
+        files,
+        config=ExtractorOutputConfig(enabled=True, local_root=tmp_path, runner=fake_runner),
+        workers=2,
+    )
+
+    assert calls == [["exiftool", "-json", str(local_path)]]
+    assert files[0]["extractor_outputs"] == [
+        {
+            "command": ["exiftool", "-json", str(local_path)],
+            "package": "exiftool",
+            "return_code": 0,
+            "status": "succeeded",
+            "stderr": None,
+            "stdout": {},
+            "tool": "exiftool",
+        }
+    ]
+    assert "extractor_outputs" not in files[1]
 
 
 def test_extractor_outputs_skip_when_disabled_or_unmounted() -> None:

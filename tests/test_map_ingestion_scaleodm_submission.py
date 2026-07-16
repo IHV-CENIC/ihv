@@ -8,13 +8,15 @@ from typing import Any
 
 import pytest
 
+from map.ingestion import scaleodm_client
+from map.ingestion import scaleodm_submission
 from map.ingestion.cli import main as ingestion_main
-from map.ingestion.scaleodm_submission import (
+from map.ingestion.scaleodm_client import (
     ScaleODMClient,
     ScaleODMTaskRequest,
-    build_scaleodm_submission_report,
     build_scaleodm_task_request,
 )
+from map.ingestion.scaleodm_submission import build_scaleodm_submission_report
 
 
 class _FakeResponse:
@@ -124,6 +126,30 @@ def test_scaleodm_client_posts_json_payload() -> None:
     request = requests[0]
     assert request.get_method() == "POST"  # type: ignore[union-attr]
     assert json.loads(request.data.decode("utf-8"))["readS3Path"] == "s3://bucket/images/"  # type: ignore[union-attr]
+
+
+def test_scaleodm_client_and_submission_owners_expose_separate_contracts() -> None:
+    """Keep transport/request and report-execution surfaces on their direct owners."""
+
+    assert not hasattr(ScaleODMClient, "task_info")
+    assert "processing_mode" not in ScaleODMTaskRequest.__dataclass_fields__
+    assert set(scaleodm_client.__all__) == {
+        "ScaleODMClient",
+        "ScaleODMError",
+        "ScaleODMTaskRequest",
+        "build_scaleodm_task_request",
+    }
+    for name in (
+        "ScaleODMClient",
+        "ScaleODMError",
+        "ScaleODMTaskRequest",
+        "build_scaleodm_task_request",
+    ):
+        assert name not in scaleodm_submission.__dict__
+    assert set(scaleodm_submission.__all__) == {
+        "build_scaleodm_submission_report",
+        "write_scaleodm_submission_report",
+    }
 
 
 def test_cli_scaleodm_submit_writes_plan(

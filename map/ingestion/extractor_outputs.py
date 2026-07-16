@@ -6,6 +6,7 @@ import json
 import subprocess
 import tempfile
 from collections.abc import Callable, Mapping, Sequence
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
@@ -100,6 +101,46 @@ def extractor_outputs_for_key(
             "failed",
         )
     return [{**output, "input_source": "s3_temporary_download"} for output in outputs]
+
+
+def attach_extractor_outputs(
+    bucket: str,
+    files: list[dict[str, Any]],
+    *,
+    config: ExtractorOutputConfig,
+    workers: int,
+) -> None:
+    """Attach bounded parallel extractor results to eligible file records.
+
+    Args:
+        bucket: S3 bucket containing the input objects.
+        files: Mutable intake file records with optional extraction requirements.
+        config: Enabled extractor runtime configuration.
+        workers: Maximum number of files to process concurrently.
+
+    Side Effects:
+        Adds ``extractor_outputs`` to eligible file records that yield one or more results.
+    """
+
+    candidates = [item for item in files if item.get("extraction_requirements")]
+    if not candidates:
+        return
+
+    def extract(item: Mapping[str, Any]) -> list[dict[str, Any]]:
+        size = item.get("size")
+        return extractor_outputs_for_key(
+            str(item["key"]),
+            item.get("extraction_requirements") or [],
+            config,
+            bucket=bucket,
+            size=int(size) if size is not None else None,
+        )
+
+    with ThreadPoolExecutor(max_workers=max(1, workers)) as executor:
+        outputs_by_file = list(executor.map(extract, candidates))
+    for item, outputs in zip(candidates, outputs_by_file, strict=True):
+        if outputs:
+            item["extractor_outputs"] = outputs
 
 
 @contextmanager

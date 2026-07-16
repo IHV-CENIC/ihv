@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import subprocess
 
-from map.ingestion.s3_inventory import _aws_cli_base
+import map.ingestion.s3_cli as _s3_cli
 
 
 def load_s3_text_object(
@@ -25,7 +25,7 @@ def load_s3_text_object(
         The decoded text payload, or ``None`` when the object cannot be loaded or is too large.
     """
 
-    command = _aws_cli_base(endpoint_url)
+    command = _s3_cli.aws_cli_base(endpoint_url)
     command.extend(["s3", "cp", f"s3://{bucket}/{key}", "-"])
     proc = subprocess.run(command, check=False, capture_output=True)
     if proc.returncode != 0 or len(proc.stdout) > max_bytes:

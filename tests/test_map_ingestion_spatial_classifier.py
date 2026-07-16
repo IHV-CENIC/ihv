@@ -6,8 +6,15 @@ import json
 from pathlib import Path
 
 import pytest
+from map.ingestion import spatial_classifier
 from map.ingestion.cli import main as ingestion_main
 from map.ingestion.spatial_classifier import classify_unsorted_report_spatially
+
+
+def test_spatial_classifier_has_no_report_writer_facade() -> None:
+    """Keep report persistence on the shared CLI and Dagster writer owners."""
+
+    assert "write_spatial_classification_report" not in spatial_classifier.__dict__
 
 
 def test_classify_unsorted_report_spatially_assigns_block_and_route() -> None:

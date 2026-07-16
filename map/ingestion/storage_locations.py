@@ -27,7 +27,6 @@ from map.ingestion.sorting_candidates import (
 )
 from map.ingestion.summary_helpers import sorted_string_counts
 from map.ingestion.value_helpers import stripped_text
-from scripts.json_helpers import write_json
 
 
 def locate_report_storage(
@@ -114,30 +113,6 @@ def build_storage_location_report(report_path: str | Path) -> dict[str, Any]:
     report_file = Path(report_path)
     report = json.loads(report_file.read_text(encoding="utf-8"))
     return locate_report_storage(report, report_uri=str(report_file))
-
-
-def write_storage_location_report(
-    report_path: str | Path,
-    output_path: str | Path,
-) -> Path:
-    """Write a storage-location manifest for a prepared ingestion report.
-
-    Args:
-        report_path: JSON report produced by the map-ingestion derivative planning stage.
-        output_path: Destination file for the generated manifest.
-
-    Returns:
-        Path to the written manifest.
-
-    Raises:
-        OSError: If the input report cannot be read or the output cannot be written.
-        json.JSONDecodeError: If the input report is not valid JSON.
-    """
-
-    output = Path(output_path)
-    located = build_storage_location_report(report_path)
-    write_json(output, located, create_parents=True, sort_keys=True)
-    return output
 
 
 def _raw_file_locations(item: Mapping[str, Any]) -> list[dict[str, Any]]:

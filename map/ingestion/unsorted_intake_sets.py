@@ -6,7 +6,6 @@ Grouping, metadata, GPS, spatial, and sorting helpers remain owned by focused mo
 
 from __future__ import annotations
 
-from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any, Iterable, Mapping, Sequence
@@ -21,7 +20,7 @@ from map.ingestion.embedded_gps import (
 )
 from map.ingestion.extractor_outputs import (
     ExtractorOutputConfig as _ExtractorOutputConfig,
-    extractor_outputs_for_key as _extractor_outputs_for_key,
+    attach_extractor_outputs as _attach_extractor_outputs,
 )
 from map.ingestion.metadata_report_files import SidecarLoader as _SidecarLoader
 from map.ingestion.s3_scanner import SortedMediaObject as _SortedMediaObject
@@ -139,36 +138,6 @@ def build_set_records(
     return _tag_i360_video_segment_groups(records)
 
 
-def _add_extractor_outputs(
-    bucket: str,
-    files: list[dict[str, Any]],
-    *,
-    config: _ExtractorOutputConfig,
-    workers: int,
-) -> None:
-    """Attach external extractor results with bounded per-set parallelism."""
-
-    candidates = [item for item in files if item.get("extraction_requirements")]
-    if not candidates:
-        return
-
-    def _extract(item: Mapping[str, Any]) -> list[dict[str, Any]]:
-        size = item.get("size")
-        return _extractor_outputs_for_key(
-            str(item["key"]),
-            item.get("extraction_requirements") or [],
-            config,
-            bucket=bucket,
-            size=int(size) if size is not None else None,
-        )
-
-    with ThreadPoolExecutor(max_workers=max(1, workers)) as executor:
-        outputs_by_file = list(executor.map(_extract, candidates))
-    for item, outputs in zip(candidates, outputs_by_file, strict=True):
-        if outputs:
-            item["extractor_outputs"] = outputs
-
-
 def _set_record(
     bucket: str,
     unsorted_prefix: str,
@@ -204,7 +173,7 @@ def _set_record(
         for member in members
     ]
     if defer_extractor_outputs and extractor_config is not None:
-        _add_extractor_outputs(
+        _attach_extractor_outputs(
             bucket,
             files,
             config=extractor_config,

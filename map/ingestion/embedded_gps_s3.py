@@ -16,7 +16,7 @@ from typing import Any
 
 import map.ingestion.embedded_gps as _embedded_gps
 import map.ingestion.embedded_gps_local as _embedded_gps_local
-from map.ingestion.s3_inventory import _aws_cli_base
+import map.ingestion.s3_cli as _s3_cli
 
 DEFAULT_IMAGE_HEADER_RANGE_BYTES = 4 * 1024 * 1024
 
@@ -197,7 +197,7 @@ def _download_s3_image_header_range(
     )
     if range_bytes <= 0:
         return False
-    command = _aws_cli_base(endpoint_url)
+    command = _s3_cli.aws_cli_base(endpoint_url)
     command.extend(
         [
             "s3api",
@@ -223,7 +223,7 @@ def _download_s3_object(
 ) -> bool:
     """Download one full S3 object to a local path."""
 
-    command = _aws_cli_base(endpoint_url)
+    command = _s3_cli.aws_cli_base(endpoint_url)
     command.extend(["s3", "cp", f"s3://{bucket}/{key}", str(local_path)])
     completed = subprocess.run(command, check=False, capture_output=True, text=True)
     return completed.returncode == 0

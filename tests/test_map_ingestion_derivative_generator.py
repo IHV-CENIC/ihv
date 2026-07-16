@@ -7,8 +7,16 @@ from pathlib import Path
 
 import pytest
 
+from map.ingestion import derivative_generator
 from map.ingestion.cli import main as ingestion_main
 from map.ingestion.derivative_planning import plan_derivatives_for_report
+
+
+def test_derivative_generator_exposes_only_the_report_builder() -> None:
+    """Keep JSON persistence on the shared CLI and Dagster writer owners."""
+
+    assert "write_derivative_generation_report" not in derivative_generator.__dict__
+    assert set(derivative_generator.__all__) == {"build_derivative_generation_report"}
 
 
 def test_derivative_plan_covers_supported_media_products() -> None:

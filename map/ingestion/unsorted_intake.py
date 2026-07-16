@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from pathlib import Path
 from typing import Any, Mapping, Sequence
 
 from map.ingestion.embedded_gps import (
@@ -35,7 +34,6 @@ from map.ingestion.unsorted_intake_report_payload import (
     merge_unsorted_intake_report_payload as _merge_unsorted_intake_report_payload,
 )
 from map.ingestion.unsorted_intake_paths import group_path as _unsorted_group_path
-from scripts.json_helpers import write_json as _write_json
 from map.ingestion.unsorted_set_report_cache import (
     read_unsorted_set_report_cache as _read_unsorted_set_report_cache,
     unsorted_set_report_cache_path as _unsorted_set_report_cache_path,
@@ -257,18 +255,6 @@ def merge_unsorted_media_intake_reports(
     )
 
 
-def write_unsorted_media_intake_report(
-    output_path: str | Path,
-    options: UnsortedIntakeOptions | None = None,
-) -> Path:
-    """Generate and write an unsorted-media intake report."""
-
-    path = Path(output_path)
-    report = build_unsorted_media_intake_report(options)
-    _write_json(path, report, create_parents=True, sort_keys=True)
-    return path
-
-
 __all__ = [
     "DEFAULT_SORTED_PREFIX",
     "DEFAULT_UNSORTED_MEDIA_URI",
@@ -277,5 +263,4 @@ __all__ = [
     "build_unsorted_media_intake_report_for_set",
     "discover_unsorted_media_intake_sets",
     "merge_unsorted_media_intake_reports",
-    "write_unsorted_media_intake_report",
 ]

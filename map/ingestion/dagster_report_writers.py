@@ -12,7 +12,7 @@ import tempfile
 import time
 from typing import Any, Mapping
 
-from map.ingestion.s3_inventory import _aws_cli_base
+import map.ingestion.s3_cli as _s3_cli
 from scripts.json_helpers import write_json
 
 ArtifactLocation = str | Path
@@ -134,7 +134,7 @@ def publish_local_artifacts_to_s3(
         destination = str(join_artifact_uri(root, source.name))
         _run_aws(
             [
-                *_aws_cli_base(_s3_endpoint_url()),
+                *_s3_cli.aws_cli_base(_s3_endpoint_url()),
                 "s3",
                 "cp",
                 str(source),
@@ -169,14 +169,14 @@ def _write_s3_json_report(uri: str, report: Mapping[str, Any]) -> None:
     with tempfile.TemporaryDirectory(prefix="map-dagster-json-") as tmpdir:
         path = Path(tmpdir) / "payload.json"
         write_json(path, report, create_parents=True, sort_keys=True)
-        _run_aws([*_aws_cli_base(_s3_endpoint_url()), "s3", "cp", str(path), uri])
+        _run_aws([*_s3_cli.aws_cli_base(_s3_endpoint_url()), "s3", "cp", str(path), uri])
 
 
 def _read_s3_json_report(uri: str) -> dict[str, Any]:
     """Read a JSON payload from S3 via the configured AWS CLI."""
 
     proc = _run_aws(
-        [*_aws_cli_base(_s3_endpoint_url()), "s3", "cp", uri, "-"],
+        [*_s3_cli.aws_cli_base(_s3_endpoint_url()), "s3", "cp", uri, "-"],
         capture_output=True,
     )
     payload = json.loads(proc.stdout or "{}")
@@ -199,7 +199,7 @@ def _read_s3_json_reports_from_one_parent(
         parent_uri = f"s3://{bucket}/{parent_key}/"
         _run_aws(
             [
-                *_aws_cli_base(_s3_endpoint_url()),
+                *_s3_cli.aws_cli_base(_s3_endpoint_url()),
                 "s3",
                 "cp",
                 "--recursive",

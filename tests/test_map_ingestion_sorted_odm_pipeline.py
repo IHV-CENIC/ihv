@@ -1,15 +1,45 @@
-"""Tests for the sorted M3M ODM-to-COG-to-STAC report pipeline."""
+"""Tests for direct sorted M3M ODM planning and registration owners."""
 
 from __future__ import annotations
 
-from map.ingestion.sorted_odm_pipeline import (
-    build_sorted_odm_pipeline_report,
+import map.ingestion.sorted_odm_planning as sorted_odm_planning
+import map.ingestion.sorted_odm_publication as sorted_odm_publication
+import map.ingestion.sorted_odm_registration as sorted_odm_registration
+from map.ingestion.sorted_odm_planning import build_sorted_odm_pipeline_report
+from map.ingestion.sorted_odm_registration import (
     register_published_sorted_odm_products,
 )
 from map.ingestion.dagster_sorted_odm_run_config import (
     map_sorted_odm_pipeline_run_config,
 )
 from map.ingestion.store import CatalogStore
+
+
+def test_sorted_odm_owners_keep_planning_registration_and_cog_helpers_separate() -> None:
+    """Keep COG reachability outside direct planning and registration owners."""
+
+    for owner in (sorted_odm_planning, sorted_odm_registration):
+        assert "public_asset_is_available" not in owner.__dict__
+        assert "public_cog_spatial_metadata" not in owner.__dict__
+    assert sorted_odm_planning.__all__ == [
+        "COG_MEDIA_TYPE",
+        "PUBLIC_S3_BASE_URL",
+        "SOURCE_PROVENANCE_FIELDS",
+        "SUPPORTED_ASSET_CLASSES",
+        "build_sorted_odm_pipeline_report",
+        "build_sorted_odm_pipeline_report_from_path",
+    ]
+    assert sorted_odm_registration.__all__ == [
+        "register_published_sorted_odm_products",
+        "register_published_sorted_odm_products_from_path",
+    ]
+    assert sorted_odm_publication.__all__ == [
+        "PublicAssetProbe",
+        "PublicSpatialMetadataResolver",
+        "hydrate_missing_spatial_metadata",
+        "public_asset_is_available",
+        "public_cog_spatial_metadata",
+    ]
 
 
 def test_selected_ready_m3m_set_plans_odm_and_published_cog_contract() -> None:
@@ -145,9 +175,7 @@ def test_catalog_registration_uses_verified_cog_footprint_when_source_gps_is_mis
     """A published COG supplies pgSTAC-required geometry when extraction has no GPS points."""
 
     metadata_report = _metadata_report()
-    metadata_report["set_validation"]["sets"][0]["extracted_metadata"].pop(
-        "capture_geometry"
-    )
+    metadata_report["set_validation"]["sets"][0]["extracted_metadata"].pop("capture_geometry")
     report = build_sorted_odm_pipeline_report(
         metadata_report,
         selected_set_id="H4/2026-01-08/m3m/DJI_202601081557_002",

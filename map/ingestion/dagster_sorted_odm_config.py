@@ -6,7 +6,7 @@ import os as _os
 from typing import Any
 
 from map.ingestion.dagster_env import bool_env as _bool_env
-from map.ingestion.sorted_odm_pipeline import PUBLIC_S3_BASE_URL as _PUBLIC_S3_BASE_URL
+from map.ingestion.sorted_odm_planning import PUBLIC_S3_BASE_URL as _PUBLIC_S3_BASE_URL
 
 SORTED_ODM_REPORT_DIR = "/var/lib/map-ingestion/reports"
 

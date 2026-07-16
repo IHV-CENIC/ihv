@@ -1,4 +1,4 @@
-"""Load and write deterministic derivative-generation reports."""
+"""Load deterministic derivative-generation reports from organized intake JSON."""
 
 from __future__ import annotations
 
@@ -8,7 +8,6 @@ from pathlib import Path
 from map.ingestion.derivative_planning import (
     plan_derivatives_for_report as _plan_derivatives_for_report,
 )
-from scripts.json_helpers import write_json
 
 
 def build_derivative_generation_report(report_path: str | Path) -> dict[str, object]:
@@ -29,31 +28,6 @@ def build_derivative_generation_report(report_path: str | Path) -> dict[str, obj
     return _plan_derivatives_for_report(report)
 
 
-def write_derivative_generation_report(
-    report_path: str | Path,
-    output_path: str | Path,
-) -> Path:
-    """Write a derivative-generation report for a prepared intake report.
-
-    Args:
-        report_path: JSON asset-organization report to use as derivative-planning input.
-        output_path: Destination for the derivative-generation report JSON.
-
-    Returns:
-        Path to the written derivative-generation report.
-
-    Raises:
-        OSError: If the input cannot be read or the output cannot be written.
-        json.JSONDecodeError: If the input report is not valid JSON.
-    """
-
-    output = Path(output_path)
-    report = build_derivative_generation_report(report_path)
-    write_json(output, report, create_parents=True, sort_keys=True)
-    return output
-
-
 __all__ = [
     "build_derivative_generation_report",
-    "write_derivative_generation_report",
 ]

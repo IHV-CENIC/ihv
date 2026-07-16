@@ -23,13 +23,13 @@ def test_asset_organizer_exposes_only_organization_operations() -> None:
         "ready_sorting_candidate",
         "sorted_set_prefix",
         "stripped_text",
+        "write_asset_organization_report",
         "write_json",
     ):
         assert name not in asset_organizer.__dict__
     assert set(asset_organizer.__all__) == {
         "build_asset_organization_report",
         "organize_unsorted_report_assets",
-        "write_asset_organization_report",
     }
 
 

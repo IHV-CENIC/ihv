@@ -7,8 +7,15 @@ from pathlib import Path
 
 import pytest
 
+from map.ingestion import storage_locations
 from map.ingestion.cli import main as ingestion_main
 from map.ingestion.storage_locations import locate_report_storage
+
+
+def test_storage_locations_has_no_report_writer_facade() -> None:
+    """Keep report persistence on the shared CLI and Dagster writer owners."""
+
+    assert "write_storage_location_report" not in storage_locations.__dict__
 
 
 def test_storage_locations_include_raw_sorted_and_processed_paths() -> None:
