@@ -10,6 +10,10 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "lint:markdown": "markdownlint-cli2 README.md CHANGELOG.md TODO.md map/*.md scripts/README.md scripts/ihv_sorter/*.md tests/*.md storage/README.md tmp/README.md mcp/**/*.md notebooks/**/*.md GIS/**/*.md splat/README.md splat/CHANGELOG.md splat/scripts/README.md",
-    "lint:markdown:fix": "markdownlint-cli2 --fix README.md CHANGELOG.md TODO.md map/*.md scripts/README.md scripts/ihv_sorter/*.md tests/*.md storage/README.md tmp/README.md mcp/**/*.md notebooks/**/*.md GIS/**/*.md splat/README.md splat/CHANGELOG.md splat/scripts/README.md"
+    "lint:markdown:fix": "markdownlint-cli2 --fix README.md CHANGELOG.md TODO.md map/*.md scripts/README.md scripts/ihv_sorter/*.md tests/*.md storage/README.md tmp/README.md mcp/**/*.md notebooks/**/*.md GIS/**/*.md splat/README.md splat/CHANGELOG.md splat/scripts/README.md",
+    "map:build": "npm --prefix map/frontend run build",
+    "map:dev": "npm --prefix map/frontend run dev --",
+    "map:preview": "npm --prefix map/frontend run preview --",
+    "map:typecheck": "npm --prefix map/frontend run typecheck"
   }
 }

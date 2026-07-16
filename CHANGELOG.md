@@ -2,6 +2,12 @@
 
 ## 2026-07-15
 
+- Migrated the public MapLibre frontend to a self-contained React/TypeScript Vite app using
+  checked-in shadcn/ui Radix Nova primitives for accordions, buttons, checkboxes, switches,
+  slider, cards, and tooltips. The static Nginx/ConfigMap deployment, same-origin catalog
+  contract, persisted map state, draggable imagery stack, and public GeoJSON assets remain
+  intact.
+
 - Added a top-to-bottom draggable imagery layer stack that updates MapLibre raster draw order,
   keeps every enabled reference layer above imagery, and retains the selected order locally.
 

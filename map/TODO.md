@@ -1,5 +1,3 @@
-<!-- working-on: https://gitlab.nrp-nautilus.io/nrp/scaleodm/ - implement using cluster scaleodm for generating orthomosaics/vegetation indices. -->
-
 # Map Application TODO
 
 ## MVP Checklist
@@ -30,10 +28,22 @@
 
 ## Priority Task
 
+- [x] migrate the public MapLibre frontend to React, TypeScript, and a static Vite build while
+      retaining the existing Nginx/ConfigMap deployment, MapLibre controls, catalog API
+      contract, browser persistence, and static boundary/sensor assets
+  - Added a self-contained `map/frontend` Vite package with React, TypeScript, Tailwind, and
+    shadcn/ui (Radix Nova) controls. Accords, buttons, checkboxes, switches, slider, cards, and
+    drag guidance now use checked-in shadcn primitives; MapLibre remains a custom imperative
+    map integration.
+  - The production build writes hashed static assets plus the boundary/sensor GeoJSON files to
+    `map/frontend/dist` for the existing Nginx/ConfigMap contract. Root `npm run map:*`
+    commands delegate to the frontend package, and Vite dev mode proxies the same-origin
+    catalog routes to local STAC and TiTiler services.
+
 - [x] make ui states persistent
   - Persisted the browser-only map viewport, selected date, imagery/boundary/sensor selections,
-    sensor visibility, and control disclosure state in versioned local storage. Unknown or stale
-    feature IDs are safe, and unavailable browser storage leaves the map fully usable.
+    sensor visibility, and control disclosure state in versioned local storage. Unknown or
+    stale feature IDs are safe, and unavailable browser storage leaves the map fully usable.
 
 - [x] allow reordering imagery layers by dragging; render from top down; reference layers
       always render on top when enabled
@@ -75,12 +85,12 @@
   - Rechecked on 2026-07-15: the strict API-created `odm-pipeline-6nbb4` pod remains failed.
     Its `wait` container reports that `argo-odm` cannot create `workflowtaskresults`, and
     `kubectl auth can-i` denies both create and patch. The Helm-managed
-    `scaleodm-workflow-executor` Role still omits those verbs; the existing
-    `scaleodm-s3-creds` S3 failure (`InvalidAccessKeyId`) remains a separate blocker. The direct
-    Job uses the separate working `scaleodm-secrets` source and completed. Fixing the API path
-    requires the ScaleODM Helm release owner to update its executor RBAC and S3
-    secret/endpoint provisioning; do not copy credentials or patch the generated Role directly
-    from this repository.
+    `scaleodm-workflow-executor` Role still omits those verbs; the existing `scaleodm-s3-creds`
+    S3 failure (`InvalidAccessKeyId`) remains a separate blocker. The direct Job uses the
+    separate working `scaleodm-secrets` source and completed. Fixing the API path requires the
+    ScaleODM Helm release owner to update its executor RBAC and S3 secret/endpoint
+    provisioning; do not copy credentials or patch the generated Role directly from this
+    repository.
 
 - [x] <https://map-ihv-cenic.nrp-nautilus.io/> revisions:
   - [x] sidebar

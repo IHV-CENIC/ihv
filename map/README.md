@@ -87,16 +87,17 @@ PostGIS/pgSTAC for spatial and catalog metadata, InfluxDB for sensor time-series
 for catalog search, TiTiler for raster tiles from S3-hosted COGs, and a MapLibre/deck.gl
 frontend with Pannellum for 360 inspection and Cesium for later 3D/digital-twin work.
 
-The serving stack now includes a live TiTiler Deployment and a MapLibre frontend. The frontend
-loads the current 44-feature vineyard boundary layer from `map/frontend/boundaries.geojson`,
-searches the existing STAC API for HTTP(S) raster assets, sends their explicit COG URLs to the
-internal TiTiler Service, and renders the returned WebMercator tiles as toggleable raster
-layers. The Nginx frontend proxy keeps `/stac/` and `/titiler/` same-origin with the public UI,
-so the first slice does not require public catalog or tile-service hostnames or browser CORS
-exceptions. Map-domain parsing, metadata extraction, sorting candidates, classification,
-spatial assignment, and catalog registration remain in modular `map.ingestion` components.
-Shared workflows may import those modules when they need the same map rules; the standalone
-sorter is an operational comparison path, not the long-term owner of new map logic.
+The serving stack now includes a live TiTiler Deployment and a React/TypeScript MapLibre
+frontend built with Vite and shadcn/ui controls. The frontend loads the current 44-feature
+vineyard boundary layer from `map/frontend/public/boundaries.geojson`, searches the existing
+STAC API for HTTP(S) raster assets, sends their explicit COG URLs to the internal TiTiler
+Service, and renders the returned WebMercator tiles as toggleable raster layers. The Nginx
+frontend proxy keeps `/stac/` and `/titiler/` same-origin with the public UI, so the first
+slice does not require public catalog or tile-service hostnames or browser CORS exceptions.
+Map-domain parsing, metadata extraction, sorting candidates, classification, spatial
+assignment, and catalog registration remain in modular `map.ingestion` components. Shared
+workflows may import those modules when they need the same map rules; the standalone sorter is
+an operational comparison path, not the long-term owner of new map logic.
 
 ### Deploy the serving stack
 
@@ -126,10 +127,10 @@ explicit HTTP(S) GeoTIFF assets, and labels each layer as
 derives from product metadata, and missing block IDs render as `All`. It groups TiTiler layers
 into RGB, multispectral, and vegetation-index categories; all, none, and invert controls apply
 to every imagery layer while preserving the selected-date filter. It provides a bottom timeline
-whose availability markers and slider filter imagery to a selected STAC capture date.
-Above the category selectors, a drag-enabled layer stack lists every raster from top to bottom;
-dropping a layer changes its MapLibre draw order while keeping vineyard boundaries and sensors
-above every raster layer. The saved UI state also retains this imagery order across reloads.
+whose availability markers and slider filter imagery to a selected STAC capture date. Above the
+category selectors, a drag-enabled layer stack lists every raster from top to bottom; dropping
+a layer changes its MapLibre draw order while keeping vineyard boundaries and sensors above
+every raster layer. The saved UI state also retains this imagery order across reloads.
 Bottom-left map controls include a metric distance scale plus a red-to-green `RdYlGn` legend
 while a visible vegetation-index layer uses the `-1` to `+1` scale. Sensor `label` values
 appear beside their markers only at a visual scale below 100 m, avoiding clutter while viewing
@@ -154,12 +155,22 @@ The deployment helper includes both generated GeoJSON files in the frontend Conf
 redeploying with `bash map/scripts/deploy_map_stack.sh` publishes refreshed boundaries and
 sensor locations.
 
-For local development, start PostGIS and the catalog as before, then run the new services:
+For frontend-only iteration, start the local catalog services and Vite will proxy `/stac/` and
+`/titiler/` to their loopback ports:
+
+```bash
+npm run map:dev
+```
+
+For the production-like static Nginx frontend, build it before starting Compose:
 
 ```bash
 cd map
 docker compose up -d postgis
 docker compose run --rm pgstac-migrate
+cd ..
+npm run map:build
+cd map
 docker compose up -d stac-api titiler frontend
 open http://127.0.0.1:4173
 ```

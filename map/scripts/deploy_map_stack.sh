@@ -4,12 +4,11 @@ set -euo pipefail
 namespace="${MAP_NAMESPACE:-ihv-cenic}"
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 
+cd "$repo_root"
+npm run map:build
+
 kubectl -n "$namespace" create configmap map-frontend-static \
-  --from-file=index.html="$repo_root/map/frontend/index.html" \
-  --from-file=app.js="$repo_root/map/frontend/app.js" \
-  --from-file=boundaries.geojson="$repo_root/map/frontend/boundaries.geojson" \
-  --from-file=sensors.geojson="$repo_root/map/frontend/sensors.geojson" \
-  --from-file=styles.css="$repo_root/map/frontend/styles.css" \
+  --from-file="$repo_root/map/frontend/dist" \
   --dry-run=client -o yaml |
   kubectl apply -f -
 
