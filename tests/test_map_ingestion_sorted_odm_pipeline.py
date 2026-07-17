@@ -129,6 +129,29 @@ def test_sorted_odm_pipeline_rejects_non_m3m_or_unready_selection() -> None:
     assert report["summary"]["sorted_odm_pipeline"]["reason"] == "selected_set_not_odm_imagery"
 
 
+def test_sorted_odm_public_cog_uri_escapes_block_path_characters() -> None:
+    """Public COG probes must remain valid for real block names containing spaces."""
+
+    metadata_report = _metadata_report()
+    source = metadata_report["set_validation"]["sets"][0]
+    source["path_metadata"]["block_id"] = "B North"
+    source["relative_set_path"] = "B North/2026-01-08/m3m/DJI_202601081557_002"
+    source["set_prefix"] = (
+        "IHV_UPLOAD/_sorted_data/BLOCKS/B North/2026-01-08/m3m/DJI_202601081557_002"
+    )
+
+    report = build_sorted_odm_pipeline_report(
+        metadata_report,
+        selected_set_id="B North/2026-01-08/m3m/DJI_202601081557_002",
+    )
+
+    product = report["orthomosaic_products"][0]
+    assert product["public_asset_uri"] == (
+        "https://s3-west.nrp-nautilus.io/ihv-cenic/IHV/PUBLISHED/COG/BLOCKS/B%20North/"
+        "2026-01-08/m3m/DJI_202601081557_002/odm_orthophoto.cog.tif"
+    )
+
+
 def test_catalog_registration_skips_missing_cog_then_registers_verified_product(
     tmp_path,
 ) -> None:

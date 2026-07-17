@@ -1,0 +1,33 @@
+# Cross-namespace permission for the canonical direct-ODM backlog runner.
+#
+# This is intentionally separate from the paused ScaleODM API/Argo executor. It grants the
+# existing Dagster service account only the Job lifecycle calls used by
+# map.ingestion.direct_odm_batch_runner in the scaleodm namespace; it does not alter Helm-managed
+# ScaleODM Roles, ServiceAccounts, executor permissions, Secrets, or workflows.
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: map-direct-odm-batch
+  namespace: scaleodm
+rules:
+  - apiGroups: ["batch"]
+    resources: ["jobs"]
+    verbs: ["create", "get", "list", "watch"]
+  - apiGroups: ["batch"]
+    resources: ["jobs/status"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: map-direct-odm-batch
+  namespace: scaleodm
+subjects:
+  - kind: ServiceAccount
+    name: map-dagster
+    namespace: ihv-cenic
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: map-direct-odm-batch

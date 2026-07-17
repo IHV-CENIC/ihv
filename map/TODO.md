@@ -1,4 +1,5 @@
 <!-- working-on: Execute the approved production side effects: full extractor runs, canonical S3 copy/tagging, derivative processors, and processed-output uploads. -->
+
 # Map Application TODO
 
 ## MVP Checklist
@@ -29,11 +30,29 @@
 
 ## Priority Task
 
+- [ ] add these vegetation indices to the dropdown: MSAVI, EVI, NDWI; for rgb orthomosaics, add
+      dropdown to select RGB and VARI
+
+- [ ] webui: Build a protected field-capture API: sessions/tracks, notes/scout events,
+      presigned media uploads, PostGIS writes, and async media/STT processing.
+  - [ ] implement user accounts with clerk
+        (<https://github.com/robskinney/shadcn-ui-clerk-blocks>)
+  - [ ] Build a protected field-capture API: sessions/tracks, notes/scout events, presigned
+        media uploads, PostGIS writes, and async media/STT processing.
+  - [ ] Add user authentication and a private field workspace to the frontend—without changing
+        the public imagery map.
+  - [ ] Build note/scout submission UI: GPS or draggable pin, typed metadata, attached
+        photos/audio/video, upload status, and editable transcript.
+  - [ ] scout mode: when enabled, records gps track, optional streaming audio/video recording;
+        audio transcript STT and geolocated notes added to track
+  - [ ] Add a Scout menu/layer: filter by date, user, source, event type, and severity; click
+        entries for media playback, note details, and route context.
+
 - [x] roll out webui updates and verify
   - Built `ihv-map-frontend:20260717-webui-rollout` in-cluster and deployed immutable digest
-    `sha256:5c6b5bcf2487ba283258f6c37d48f09e81409c47d6c11ca0ebfc25ed426f49ea`.
-    The first replacement Pod stalled during image pull; deleting only that unready Pod retained
-    the healthy old replica and let the Deployment reschedule successfully. Public browser proof
+    `sha256:5c6b5bcf2487ba283258f6c37d48f09e81409c47d6c11ca0ebfc25ed426f49ea`. The first
+    replacement Pod stalled during image pull; deleting only that unready Pod retained the
+    healthy old replica and let the Deployment reschedule successfully. Public browser proof
     shows 10 published raster layers, 44 vineyard boundaries, 40 sensor points, the imagery
     controls, Active Layers, and timeline, with no console warnings or errors.
 
@@ -117,16 +136,13 @@
   - Added a top-to-bottom draggable raster stack. Its selected order is persisted locally, and
     each reordering moves raster layers immediately below the first enabled reference layer.
 
-- [-] <https://gitlab.nrp-nautilus.io/nrp/scaleodm/> - implement using cluster scaleodm for
-  generating orthomosaics/vegetation indices. - Added the explicit report-driven
-  `scaleodm-submit` path and wired the selected sorted M3M dataset to the existing `scaleodm`
-  namespace. The selected H4 M3M prefix completed full-quality ODM processing, full-resolution
-  COG conversion, HTTPS publication, derived-raster STAC registration, and live TiTiler
-  verification. The selected February 8 Ca M3M set also completed through the direct GPU
-  fallback, full-resolution COG publication, and live source/derived STAC registration with
-  extractor and ODM provenance. Future direct fallback runs provision one NVIDIA GPU and expose
-  `MAP_SCALEODM_ORTHOPHOTO_RESOLUTION`; strict ScaleODM API GPU submission remains pending
-  upstream workflow resource/node-selector support.
+- [x] <https://gitlab.nrp-nautilus.io/nrp/scaleodm/> - record the ScaleODM investigation for
+      future reference; the direct GPU ODM implementation is the canonical map production path.
+      The selected H4, February 8 Ca, and July 3 F M3M sets completed full-quality ODM
+      processing, full-resolution COG publication, live STAC registration, and TiTiler
+      verification through that direct path. Retain the report-driven `scaleodm-submit`
+      integration and related manifests as reference only; do not pursue ScaleODM API
+      submission, Helm/RBAC, or secret changes unless explicitly reopened.
   - Rechecked on 2026-07-15: the strict API-created `odm-pipeline-6nbb4` pod remains failed.
     Its `wait` container reports that `argo-odm` cannot create `workflowtaskresults`, and
     `kubectl auth can-i` denies both create and patch. The Helm-managed
@@ -141,21 +157,8 @@
     cannot create or patch `workflowtaskresults`; applying the additive Role is rejected
     because the current Kubernetes identity cannot grant those verbs. A ScaleODM Helm-release
     owner must add the executor permissions before a fresh API task can be safely verified.
-
-- [x] <https://map-ihv-cenic.nrp-nautilus.io/> revisions:
-  - Restored public availability on 2026-07-16 after the sole `map-frontend` pod was stranded
-    on the `NotReady` `ucm-fiona01` node. Its stateless replacement is Ready on
-    `uicnrp-fiona.evl.uic.edu`; the public health route, HTML, bundled JS/CSS, and `/stac/`
-    proxy all return HTTP 200.
-  - [x] sidebar
-    - [x] expand 'vineyard boundaries' into collapsable list of each block; should be able to
-          toggle each block on/off to filter visibility; add a button to toggle all on/off; add
-          a button to invert selection; use `None` to clear the selection
-    - [x] imagery layers: create top-level categories for each capture type (i.e.
-          multispectral, rgb, satellite, etc.); allow toggling visibility of categories/COGS
-    - [x] implement timeline slider at bottom of map that allows moving backward/forward in
-          time to show imagery from a particular day; there should be a visual indication of
-          which days have imagery
+    This work is intentionally paused; do not reopen it from this repository without an
+    explicit decision.
 
 - [x] <https://map-ihv-cenic.nrp-nautilus.io/> - let's get a layer with the vineyard boundaries
   - Added a toggleable MapLibre vineyard-boundary overlay sourced from the current 44-feature
@@ -167,7 +170,7 @@
 - [x] wire multispectral set > odm ms/rgb orthomosaic > STAC pipeline in dagster for sorted
       sets
   - Added `map_sorted_odm_pipeline_job`: selected ready M3M RGB/multispectral set -> ODM plan
-    and opt-in ScaleODM submission -> verified-public-COG STAC registration. Live run
+    and paused ScaleODM audit record -> verified-public-COG STAC registration. Live run
     `549539be-94e6-4ae5-8a22-6617f79a483b` verified and report-locally registered the H4 M3M
     orthomosaic with `apply=false`; no new processing job was submitted.
 
@@ -192,23 +195,6 @@
       map-facing readings query and selected time-window support remain owned by Phase 4.
 
 ## Phase 1: MVP Foundation
-
-**Rough estimate:** ~1-3 weeks.
-
-- [x] Audit completed Phase 1 foundation items against current code, live services, and
-      downstream map phases; revise stale completion claims and documentation.
-- [x] Load vineyard field and site boundaries into PostGIS.
-- [x] Load sensor locations into PostGIS.
-- [x] Define and implement PostGIS tables and writers for capture paths and dataset footprints.
-- [x] Define the S3 prefix contract for raw I360, raw drone, derived COGs, 360 proxy assets,
-      and 3D assets.
-- [x] Complete the live InfluxDB identity mapping from device IDs to field sensor serial
-      numbers and block references.
-- [x] Scaffold STAC + pgSTAC for searchable dataset metadata.
-- [x] Define the initial STAC collection structure.
-- [x] Verify that a dataset can be queried by block/location, time range, modality, and
-      processing state through stac-fastapi.
-- [x] Document PostGIS/pgSTAC setup, environment variables, and smoke-test commands.
 
 ### Phase 1 audit (2026-07-13)
 
@@ -279,7 +265,8 @@
   - The next ready F M3M set completed through direct-GPU fallback
     `scaleodm-odm-f-202607031233`: its 18.8 GB source materialized, ODM produced the full
     22,326 x 19,434 five-band orthophoto, and its workspace upload completed. The direct path
-    remains the production route while the upstream API blockers persist.
+    is the canonical production route; the ScaleODM API integration is paused for future
+    reference.
   - [/] Upload and verify processed derivative outputs. The Ca ODM workspace upload completed
     with 5,585 objects / 34,308,168,532 bytes. COG Job `scaleodm-cog-ca-202602081133` published
     and verified the 6,332,291,327-byte, full-resolution five-band COG with six overview levels
@@ -289,12 +276,12 @@
     range-verified the 6,157,907,425-byte, five-band F COG with six overview levels; TiTiler
     confirms its COG layout, exact 22,326 x 19,434 shape, and alpha mask. Dagster run
     `f2ed65d5-a05a-4d9e-96b4-db7832cae3ff` registered
-    `drone-multispectral-20260703-f-dji-202607031233-004` and
-    `derived-odm-f-202607031233-004` in live pgSTAC. All three F reports are verified on the
-    cluster and locally under `~/mnt/map-dagster-reports/`. The current executed copy manifest
-    names only the completed Ca and F M3M sets; although the metadata report has 48 ready
-    primary M3M candidates, do not infer approval for another costly ODM batch without an
-    explicit selected-set manifest or operator decision.
+    `drone-multispectral-20260703-f-dji-202607031233-004` and `derived-odm-f-202607031233-004`
+    in live pgSTAC. All three F reports are verified on the cluster and locally under
+    `~/mnt/map-dagster-reports/`. The current executed copy manifest names only the completed
+    Ca and F M3M sets; although the metadata report has 48 ready primary M3M candidates, do not
+    infer approval for another costly ODM batch without an explicit selected-set manifest or
+    operator decision.
 - [x] Add scheduled unsorted-intake/review jobs that detect new unsorted S3 uploads.
 - [ ] Add an event-driven S3 notification watcher if intake must run on arrival instead of on
       the current nightly schedule or a manual run.

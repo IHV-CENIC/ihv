@@ -1,8 +1,7 @@
 # Dagster webserver scaffold for the map ingestion assets.
 #
-# Refresh the ConfigMaps from the local repo before applying this manifest:
-#   kubectl -n ihv-cenic create configmap map-dagster-ingestion-code \
-#     --from-file=map/ingestion --dry-run=client -o yaml | kubectl apply --server-side --force-conflicts -f -
+# The map.ingestion workspace is baked into the immutable Dagster runtime image. Refresh only
+# non-Python ConfigMaps from the local repo before applying this manifest:
 #   kubectl -n ihv-cenic create configmap map-dagster-scripts \
 #     --from-file=scripts/__init__.py --from-file=scripts/json_helpers.py \
 #     --dry-run=client -o yaml | kubectl apply --server-side --force-conflicts -f -
@@ -72,7 +71,7 @@ data:
       config:
         job_namespace: ihv-cenic
         service_account_name: map-dagster
-        job_image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster:20260625-exiftool-1359-cache-bump
+        job_image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster:20260717-direct-odm-batch-v3
         image_pull_policy: IfNotPresent
         dagster_home: /dagster-home
         instance_config_map: map-dagster-instance
@@ -99,9 +98,6 @@ data:
           - name: dagster-data
             mount_path: /var/lib/map-ingestion
             sub_path: map-ingestion
-          - name: ingestion-code
-            mount_path: /workspace/map/ingestion
-            read_only: true
           - name: scripts
             mount_path: /workspace/scripts
             read_only: true
@@ -128,9 +124,6 @@ data:
           - name: dagster-data
             persistent_volume_claim:
               claim_name: map-dagster-data-v5
-          - name: ingestion-code
-            config_map:
-              name: map-dagster-ingestion-code
           - name: scripts
             config_map:
               name: map-dagster-scripts
@@ -350,7 +343,7 @@ spec:
       serviceAccountName: map-dagster
       containers:
         - name: webserver
-          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster:20260625-exiftool-1359-cache-bump
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster:20260717-direct-odm-batch-v3
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
@@ -464,9 +457,6 @@ spec:
             - name: dagster-data
               mountPath: /var/lib/map-ingestion
               subPath: map-ingestion
-            - name: ingestion-code
-              mountPath: /workspace/map/ingestion
-              readOnly: true
             - name: scripts
               mountPath: /workspace/scripts
               readOnly: true
@@ -498,9 +488,6 @@ spec:
         - name: dagster-data
           persistentVolumeClaim:
             claimName: map-dagster-data-v5
-        - name: ingestion-code
-          configMap:
-            name: map-dagster-ingestion-code
         - name: scripts
           configMap:
             name: map-dagster-scripts
@@ -545,7 +532,7 @@ spec:
       serviceAccountName: map-dagster
       containers:
         - name: daemon
-          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster:20260625-exiftool-1359-cache-bump
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster:20260717-direct-odm-batch-v3
           imagePullPolicy: IfNotPresent
           env:
             - name: DAGSTER_HOME
@@ -641,9 +628,6 @@ spec:
             - name: dagster-data
               mountPath: /var/lib/map-ingestion
               subPath: map-ingestion
-            - name: ingestion-code
-              mountPath: /workspace/map/ingestion
-              readOnly: true
             - name: scripts
               mountPath: /workspace/scripts
               readOnly: true
@@ -675,9 +659,6 @@ spec:
         - name: dagster-data
           persistentVolumeClaim:
             claimName: map-dagster-data-v5
-        - name: ingestion-code
-          configMap:
-            name: map-dagster-ingestion-code
         - name: scripts
           configMap:
             name: map-dagster-scripts

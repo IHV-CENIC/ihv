@@ -107,7 +107,7 @@ def test_dagster_runtime_image_includes_ps_and_sorted_set_pod_cap() -> None:
     assert "import boto3" in dockerfile
     assert "ps -o pid= -p 1" in dockerfile
     assert manifest.count("command -v ps >/dev/null") == 2
-    assert manifest.count("20260625-exiftool-1359-cache-bump") == 3
+    assert manifest.count("20260717-direct-odm-batch-v3") == 3
     assert manifest.count("MAP_REVIEW_ACTION_COPY_WORKERS") == 3
     assert manifest.count("MAP_REVIEW_ACTION_S3_RUNTIME") == 3
     assert manifest.count("MAP_SORTED_EXTRACTOR_RESOURCE_PROFILE") == 3
@@ -129,6 +129,20 @@ def test_dagster_runtime_image_includes_ps_and_sorted_set_pod_cap() -> None:
         "MAP_SORTED_MEDIA_STEP_POD_ACTIVE_DEADLINE_SECONDS=14400"
         in launcher_config["env_vars"]
     )
+
+
+def test_dagster_runtime_bakes_ingestion_code_into_the_immutable_image() -> None:
+    """The shared product workspace must not exceed ConfigMap delivery limits."""
+
+    manifest = Path("map/k8s/dagster.yaml").read_text(encoding="utf-8")
+    dockerfile = Path("map/k8s/Dockerfile.dagster").read_text(encoding="utf-8")
+    build_script = Path("map/scripts/build_dagster_image_in_k8s.sh").read_text(
+        encoding="utf-8"
+    )
+
+    assert "map-dagster-ingestion-code" not in manifest
+    assert "COPY map/ingestion/ /workspace/map/ingestion/" in dockerfile
+    assert 'cp -R "${root}/map/ingestion" "${tmpdir}/context/map/ingestion"' in build_script
 
 
 def test_dagster_step_executor_has_required_rbac() -> None:

@@ -11,6 +11,7 @@ import copy
 import re
 from collections.abc import Mapping
 from typing import Any
+from urllib.parse import quote as _url_quote
 
 from map.ingestion.s3_paths import s3_uri
 from map.ingestion.value_helpers import stripped_text
@@ -166,7 +167,9 @@ def build_orthomosaic_product(
             "source_orthophoto_uri": orthophoto_uri,
             "tool": "opendronemap",
         },
-        "public_asset_uri": f"{public_s3_base_url.rstrip('/')}/{bucket}/{published_key}",
+        "public_asset_uri": (
+            f"{public_s3_base_url.rstrip('/')}/{bucket}/{_url_quote(published_key, safe='/')}"
+        ),
         "source": "derived",
         "source_asset_class": asset_class,
         "source_metadata": {

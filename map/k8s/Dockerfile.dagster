@@ -54,3 +54,11 @@ import rasterio
 print(boto3.__version__)
 print(rasterio.__version__)
 PY
+
+# The ingestion workspace is product code, not mutable runtime configuration. Baking it into
+# every image keeps the webserver, daemon, and K8sRunLauncher Pods on the same tested revision
+# and avoids the Kubernetes ConfigMap size limit.
+COPY map/ingestion/ /workspace/map/ingestion/
+
+RUN test -f /workspace/map/ingestion/dagster_defs.py \
+    && test -f /workspace/map/ingestion/direct_odm_batch_runner.py

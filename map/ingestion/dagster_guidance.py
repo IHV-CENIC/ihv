@@ -74,6 +74,16 @@ STANDALONE_DAGSTER_SURFACES: tuple[dict[str, str], ...] = (
         "when": "Extract full media only after selecting the set and enabling the apply flag.",
         "writes": "One extraction report; temporary S3 downloads are removed after each file.",
     },
+    {
+        "group": "direct_odm_batch",
+        "job": "map_direct_odm_batch_job",
+        "label": "Approved direct ODM backlog",
+        "purpose": (
+            "Advance the explicitly approved M3M still-image backlog through direct ODM."
+        ),
+        "when": "Launch once to persist approval and submit all approved still-image Jobs.",
+        "writes": "Approval, per-set plan/registration, and COG/STAC evidence reports.",
+    },
 )
 
 

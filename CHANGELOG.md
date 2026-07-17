@@ -2,6 +2,29 @@
 
 ## 2026-07-17
 
+- Added a durable, capacity-driven Dagster direct-ODM backlog flow. An explicit approval
+  manifest admits ready still-image M3M sets and excludes video-only sets; the first approved
+  run submits every independent direct GPU Job without a local concurrency cap, while Kubernetes
+  schedules resource-fit work and preserves the remainder pending. Later ticks retain per-set
+  ODM workspace, full-resolution COG, public range/TiTiler, and live STAC registration reports.
+  A separate least-privilege Role in `scaleodm` grants the Dagster service account only direct
+  Job lifecycle access and does not modify the paused ScaleODM API/Argo executor.
+
+- Baked the complete `map.ingestion` workspace into the immutable Dagster runtime image and its
+  in-cluster Kaniko build context. This removes the oversized source-code ConfigMap delivery
+  path so the webserver, daemon, and Kubernetes-launched runs always execute the same revision.
+
+- Adopted the proven direct GPU ODM Jobs as the canonical production path for map
+  orthomosaics. The ScaleODM API/Argo integration, including its unresolved executor-RBAC,
+  worker-S3, and GPU-workflow limitations, is retained as paused future reference and will not
+  be pursued without an explicit decision to reopen it.
+
+- Verified that `a3503a15abd3c28ba263c72b041103a256c0e68d` is pushed to GitLab and the GitHub
+  mirror. The public MapLibre application is healthy in a fresh browser session: its catalog,
+  boundaries, sensors, and F NDVI tile all load without console errors. Refreshed the mounted
+  Dagster ingestion/sorter and failure-logging ConfigMaps, rolled the Dagster services, verified
+  their live owner hashes, and completed a post-rollout launcher-pod health check.
+
 - Rolled out the MapLibre frontend as the immutable
   `ihv-map-frontend@sha256:5c6b5bcf2487ba283258f6c37d48f09e81409c47d6c11ca0ebfc25ed426f49ea`
   image. The public UI, catalog-backed imagery, boundaries, sensors, Active Layers, and timeline

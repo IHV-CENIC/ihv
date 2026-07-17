@@ -11,10 +11,10 @@ set -euo pipefail
 # What this script builds:
 #   - Image: ${REGISTRY_REPO}/${IMAGE_NAME}:${TAG}
 #   - Dockerfile: map/k8s/Dockerfile.dagster
-#   - Context contents: only map/k8s/Dockerfile.dagster, staged at the same relative path
-#   - Runtime payload: OS/package dependencies baked into the Dockerfile. The ingestion code,
-#     shared helpers, fixtures, and GIS assets are mounted separately by map/k8s/dagster.yaml
-#     through ConfigMaps/PVCs and are not copied into the image by this script.
+#   - Context contents: map/k8s/Dockerfile.dagster and the complete map/ingestion workspace,
+#     staged at their repository-relative paths
+#   - Runtime payload: OS/package dependencies and map.ingestion product code. Shared helpers,
+#     fixtures, and GIS assets remain mounted separately by map/k8s/dagster.yaml.
 #
 # End-to-end flow:
 #   1. Validate local prerequisites and checked-in template/helper paths.
@@ -140,8 +140,10 @@ s3_context_key="${S3_CONTEXT_KEY_PREFIX%/}/${IMAGE_NAME}-${TAG}.tgz"
 tmpdir="$(mktemp -d)"
 trap 'rm -rf "${tmpdir}"' EXIT
 
-mkdir -p "${tmpdir}/context/map/k8s"
+mkdir -p "${tmpdir}/context/map/k8s" "${tmpdir}/context/map"
 cp "${dockerfile_path}" "${tmpdir}/context/map/k8s/Dockerfile.dagster"
+cp -R "${root}/map/ingestion" "${tmpdir}/context/map/ingestion"
+find "${tmpdir}/context/map/ingestion" -type d -name __pycache__ -prune -exec rm -rf {} +
 tar -czf "${tmpdir}/map-dagster-context.tgz" -C "${tmpdir}/context" .
 
 ARCHIVE_PATH="${tmpdir}/map-dagster-context.tgz" \

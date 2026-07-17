@@ -21,6 +21,7 @@ def test_dagster_definitions_are_available_when_dagster_is_installed() -> None:
     assert definitions.get_job_def("map_ingestion_production_pipeline_job") is not None
     assert definitions.get_job_def("map_sorted_odm_pipeline_job") is not None
     assert definitions.get_job_def("map_sorted_extractor_job") is not None
+    assert definitions.get_job_def("map_direct_odm_batch_job") is not None
     job_names = {job.name for job in definitions.get_repository_def().get_all_jobs()}
     assert "map_unsorted_media_intake_job" not in job_names
     assert "map_register_sorted_media_scan_job" not in job_names
@@ -48,8 +49,10 @@ def test_dagster_schedules_default_to_running_when_available() -> None:
     cron_schedules = {schedule.name: schedule.cron_schedule for schedule in repo.schedule_defs}
     assert statuses["operator_review_table_schedule"] == "RUNNING"
     assert statuses["standalone_sorted_media_metadata_schedule"] == "RUNNING"
+    assert statuses["map_direct_odm_batch_schedule"] == "RUNNING"
     assert cron_schedules["operator_review_table_schedule"] == "0 4 * * *"
     assert cron_schedules["standalone_sorted_media_metadata_schedule"] == "0 3 * * *"
+    assert cron_schedules["map_direct_odm_batch_schedule"] == "*/10 * * * *"
 
 
 def test_dagster_assets_are_split_into_operator_groups() -> None:
@@ -79,6 +82,7 @@ def test_dagster_assets_are_split_into_operator_groups() -> None:
     }
     assert groups["standalone_validation"] == {"standalone_validation_reports_summary"}
     assert groups["standalone_smoke"] == {"standalone_cluster_smoke_summary"}
+    assert groups["direct_odm_batch"] == {"map_direct_odm_batch"}
     assert groups["production_pipeline"] == {
         "map_ingestion_01_unsorted_intake",
         "map_ingestion_02_spatial_classification",

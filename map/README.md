@@ -273,11 +273,10 @@ the intended end-to-end flow is:
 8. Review queue catches missing GPS, ambiguous multi-block assignments, unknown media types,
    and conflicting timestamps.
 9. Derivative jobs create COGs, NDVI or other vegetation-index rasters, thumbnails, proxy
-   videos, and optional ODM outputs. Planned OpenDroneMap jobs can be submitted explicitly to
-   the internal ScaleODM service with the `scaleodm-submit` CLI command. The selected
-   sorted-set `map_sorted_odm_pipeline_job` carries one ready M3M RGB or multispectral set
-   through an audited ODM request, expected COG contract, and public-COG-gated STAC
-   registration; see [SCALEODM.md](SCALEODM.md).
+   videos, and ODM outputs. The direct GPU ODM Job is the canonical production route for a
+   selected M3M set; it produces the calibrated orthophoto before COG publication and
+   public-COG-gated STAC registration. `scaleodm-submit` and its API integration remain a
+   paused audit reference only, not an execution route; see [SCALEODM.md](SCALEODM.md).
 10. Registrar writes STAC items to pgSTAC and spatial geometry to PostGIS.
 11. stac-fastapi, TiTiler, and the frontend expose datasets by block, time, modality, and
     layer.
@@ -519,6 +518,29 @@ same profile on the webserver, daemon, and run launcher before launching a run. 
 materializes and removes only its current source object; the Kubernetes Job releases its CPU
 and memory allocation as soon as the run exits (the completed Job record remains for the
 configured 24-hour TTL).
+
+For the explicitly approved M3M orthomosaic backlog, use `map_direct_odm_batch_job` instead of
+the selected-set ScaleODM reference job. Its first launch writes
+`direct-odm-batch-approval.json` from the current sorted metadata report, queues every ready
+`drone_multispectral` and `drone_rgb_image` M3M set, and explicitly excludes ready
+`drone_rgb_video` source sets. The job has no operator-defined concurrency cap: it creates one
+independent direct GPU ODM Job per approved still-image set, and Kubernetes starts every Job
+whose requested GPU, CPU, memory, and ephemeral storage fit now while keeping the remainder
+pending. Each later ten-minute Dagster tick advances successful ODM workspaces through the
+full-resolution COG Job, public HTTP range inspection, TiTiler `cog/info`, live source/derived
+STAC registration, and durable per-set plan/registration reports. Before activating the job,
+apply its least-privilege cross-namespace Job RBAC:
+
+```bash
+kubectl apply -f map/k8s/direct-odm-batch-rbac.yaml
+```
+
+The manifest is the approval boundary. Set `create_approval=true`, `submit=true`,
+`store_kind=live`, and an explicit `approved_by` value only for the initial approved launch;
+the enabled `map_direct_odm_batch_schedule` then resumes the same manifest with
+`create_approval=false` and never discovers or submits newly eligible sets on its own. This
+uses the canonical direct Job path only and does not alter the paused ScaleODM API/Argo
+executor, Helm release, or credentials.
 
 If an existing intake report already has `extracted_metadata.capture_geometry` but still needs
 block and route assignment, run the standalone spatial classifier against the report and the
@@ -884,10 +906,13 @@ The Dagster UI intentionally exposes a small operator surface:
 - `map_ingestion_production_pipeline_job`: run the ordered production asset sequence from
   unsorted intake through publish decision and final summary.
 - `map_sorted_odm_pipeline_job`: select one ready sorted M3M RGB or multispectral set, write
-  its ODM/COG plan, optionally submit the ScaleODM task, and register only a publicly verified
-  COG.
+  its ODM/COG plan and paused ScaleODM audit record, then register only a publicly verified COG.
+  Direct ODM execution is an explicit operator-led Kubernetes Job.
 - `map_sorted_extractor_job`: select one source-only sorted set, then explicitly run bounded
   ExifTool/ffprobe/GDAL/Rasterio extraction through temporary S3 downloads.
+- `map_direct_odm_batch_job`: persist an explicit M3M still-image approval manifest, submit all
+  queued direct ODM Jobs without a local concurrency cap, and resume them through full-resolution
+  COG publication, public inspection, TiTiler, and live STAC registration.
 - `standalone_sorted_media_metadata_report_job`: refresh only the sorted file-level metadata
   report by discovering sorted sets, extracting each set through the current unsorted intake
   set logic in its own Kubernetes step pod, and merging the partial reports into the standard
@@ -914,6 +939,7 @@ look like a safe all-purpose launch point:
 - `standalone_sorted_media`: sorted file-level metadata and sorted-media registration.
 - `standalone_validation`: combined validation summary.
 - `standalone_smoke`: bounded cluster smoke summary.
+- `direct_odm_batch`: explicit approved direct-ODM backlog state.
 - `production_pipeline`: numbered production pipeline stages.
 
 ```bash
@@ -997,12 +1023,12 @@ shows a readable preview in materialization metadata.
 
 The in-cluster Dagster webserver and daemon scaffold is [k8s/dagster.yaml](k8s/dagster.yaml).
 The live deployments currently use
-`gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster:20260625-exiftool-1359-cache-bump`
+`gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster:20260717-direct-odm-batch-v3`
 for the webserver, daemon, and Kubernetes-launched run pods.
 
-Build the packaged Dagster runtime image whenever Python package, system package, or extractor
-binary dependencies change. The canonical path is an in-cluster Kaniko + skopeo build through
-[scripts/build_dagster_image_in_k8s.sh](scripts/build_dagster_image_in_k8s.sh):
+Build the packaged Dagster runtime image whenever `map.ingestion` product code, a Python
+package, a system package, or an extractor binary changes. The canonical path is an in-cluster
+Kaniko + skopeo build through [scripts/build_dagster_image_in_k8s.sh](scripts/build_dagster_image_in_k8s.sh):
 
 ```bash
 TAG=20260625-exiftool-1359-cache-bump bash map/scripts/build_dagster_image_in_k8s.sh
@@ -1023,14 +1049,15 @@ Prerequisites for that command:
 
 The image is built from [k8s/Dockerfile.dagster](k8s/Dockerfile.dagster) and carries ExifTool,
 ffmpeg/ffprobe, GDAL, procps/`ps`, Rasterio, Dagster, dagster-k8s, dagster-postgres,
-dagster-webserver, and awscli. The build context is intentionally tiny: it contains only
-`map/k8s/Dockerfile.dagster` at the same relative path. Ingestion code, the shared `ihv`
-package, GIS scripts, sorter helpers, and fixtures are refreshed separately as Kubernetes
-ConfigMaps and mounts; they are not baked into this dependency image.
+dagster-webserver, awscli, and the complete `map.ingestion` workspace. The build context carries
+`map/k8s/Dockerfile.dagster` and `map/ingestion` at their repository-relative paths. Shared
+`ihv` helpers, GIS scripts, sorter helpers, and fixtures remain separately mounted Kubernetes
+ConfigMaps; ingestion code is not a ConfigMap and cannot drift from the webserver, daemon, or
+Kubernetes-launched run pods.
 
 The build script performs these steps:
 
-1. Creates `map-dagster-context.tgz` with the minimal Docker context.
+1. Creates `map-dagster-context.tgz` with the Dockerfile and `map.ingestion` workspace.
 2. Uploads it to `s3://ihv-cenic/buildctx/ihv-map-dagster-<tag>.tgz`.
 3. Renders
    [../splat/k8s/jobs/build-train-image.job.yaml](../splat/k8s/jobs/build-train-image.job.yaml)
@@ -1073,12 +1100,10 @@ Known successful evidence:
   webserver, daemon, and Dagster run launcher, and invalidated embedded GPS/report caches for
   expanded I360 telemetry extraction.
 
-After the image exists, refresh the mounted ingestion code and fixtures, update
-[k8s/dagster.yaml](k8s/dagster.yaml) if the tag changed, then apply the service:
+After the image exists, update [k8s/dagster.yaml](k8s/dagster.yaml) with its immutable tag,
+refresh the remaining mounted helpers and fixtures, then apply the service:
 
 ```bash
-kubectl -n ihv-cenic create configmap map-dagster-ingestion-code \
-  --from-file=map/ingestion --dry-run=client -o yaml | kubectl apply --server-side --force-conflicts -f -
 kubectl -n ihv-cenic create configmap map-dagster-scripts \
   --from-file=scripts/__init__.py --from-file=scripts/json_helpers.py \
   --dry-run=client -o yaml | kubectl apply --server-side --force-conflicts -f -

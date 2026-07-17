@@ -8,14 +8,22 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
+from pathlib import Path
 from typing import TYPE_CHECKING, Any, Mapping, Sequence
 
 from dagster import (  # type: ignore[import-not-found]
     AssetSelection,
     DefaultScheduleStatus,
     RunRequest,
+    SkipReason,
     define_asset_job,
     schedule,
+)
+from map.ingestion.dagster_direct_odm_batch_config import (
+    DIRECT_ODM_BATCH_DEFAULTS as _DIRECT_ODM_BATCH_DEFAULTS,
+)
+from map.ingestion.dagster_direct_odm_batch_run_config import (
+    map_direct_odm_batch_run_config as _map_direct_odm_batch_run_config,
 )
 
 from map.ingestion.dagster_production_run_config import (
@@ -98,6 +106,7 @@ def build_dagster_job_definitions(
     production_pipeline_assets: Sequence[Any],
     sorted_odm_pipeline_assets: Sequence[Any],
     sorted_extractor_assets: Sequence[Any],
+    direct_odm_batch_assets: Sequence[Any],
 ) -> DagsterJobDefinitions:
     """Build map-ingestion Dagster jobs and schedules for the definitions bundle.
 
@@ -113,6 +122,7 @@ def build_dagster_job_definitions(
         sorted_odm_pipeline_assets: Ordered assets for one selected sorted M3M
             set's ODM-to-COG-to-STAC pipeline.
         sorted_extractor_assets: Asset for source-only extraction of one selected sorted set.
+        direct_odm_batch_assets: Asset that advances the approved direct-ODM backlog.
 
     Returns:
         Dagster job and schedule definitions for the map-ingestion repository.
@@ -153,6 +163,11 @@ def build_dagster_job_definitions(
             _map_sorted_extractor_run_config,
             _sorted_extractor_k8s_tags(),
         ),
+        _DagsterAssetJobSpec(
+            "map_direct_odm_batch_job",
+            direct_odm_batch_assets,
+            _map_direct_odm_batch_run_config,
+        ),
     )
     jobs_by_name = _define_selected_asset_jobs(job_specs)
     jobs_by_name["operator_review_table_job"] = _operator_review_table_job
@@ -167,6 +182,7 @@ def build_dagster_job_definitions(
         "map_ingestion_production_pipeline_job",
         "map_sorted_odm_pipeline_job",
         "map_sorted_extractor_job",
+        "map_direct_odm_batch_job",
     ]
 
     @schedule(
@@ -191,11 +207,32 @@ def build_dagster_job_definitions(
 
         return RunRequest(run_config=_sorted_media_metadata_run_config())
 
+    @schedule(
+        cron_schedule="*/10 * * * *",
+        job=jobs_by_name["map_direct_odm_batch_job"],
+        execution_timezone="UTC",
+        default_status=DefaultScheduleStatus.RUNNING,
+    )
+    def map_direct_odm_batch_schedule(_context) -> RunRequest | SkipReason:
+        """Advance an already approved backlog without creating unapproved work."""
+
+        manifest = Path(_DIRECT_ODM_BATCH_DEFAULTS["approval_manifest_path"])
+        if not manifest.exists():
+            return SkipReason("Awaiting an explicit direct-ODM approval manifest.")
+        return RunRequest(
+            run_config=_map_direct_odm_batch_run_config(
+                create_approval=False,
+                store_kind="live",
+                submit=True,
+            )
+        )
+
     return DagsterJobDefinitions(
         jobs=[jobs_by_name[name] for name in job_order],
         schedules=[
             operator_review_table_schedule,
             standalone_sorted_media_metadata_schedule,
+            map_direct_odm_batch_schedule,
         ],
     )
 
