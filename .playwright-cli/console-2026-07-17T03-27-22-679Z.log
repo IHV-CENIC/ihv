@@ -1,0 +1,148 @@
+[     935ms] [ERROR] Failed to load resource: the server responded with a status of 502 (Bad Gateway) @ http://127.0.0.1:4173/stac/search:0
+[     941ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://127.0.0.1:4173/favicon.ico:0
+[   21626ms] [ERROR] Connecting to 'https://tile.opentopomap.org/13/1299/3146.png' violates the following Content Security Policy directive: "connect-src 'self' https://tile.openstreetmap.org". The action has been blocked. @ https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:41
+[   21626ms] [ERROR] Fetch API cannot load https://tile.opentopomap.org/13/1299/3146.png. Refused to connect because it violates the document's Content Security Policy. @ https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:41
+[   21627ms] [ERROR] Connecting to 'https://tile.opentopomap.org/13/1299/3147.png' violates the following Content Security Policy directive: "connect-src 'self' https://tile.openstreetmap.org". The action has been blocked. @ https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:41
+[   21627ms] [ERROR] Fetch API cannot load https://tile.opentopomap.org/13/1299/3147.png. Refused to connect because it violates the document's Content Security Policy. @ https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:41
+[   21628ms] [ERROR] Connecting to 'https://tile.opentopomap.org/13/1298/3146.png' violates the following Content Security Policy directive: "connect-src 'self' https://tile.openstreetmap.org". The action has been blocked. @ https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:41
+[   21628ms] [ERROR] Fetch API cannot load https://tile.opentopomap.org/13/1298/3146.png. Refused to connect because it violates the document's Content Security Policy. @ https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:41
+[   21628ms] [ERROR] Connecting to 'https://tile.opentopomap.org/13/1298/3147.png' violates the following Content Security Policy directive: "connect-src 'self' https://tile.openstreetmap.org". The action has been blocked. @ https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:41
+[   21628ms] [ERROR] Fetch API cannot load https://tile.opentopomap.org/13/1298/3147.png. Refused to connect because it violates the document's Content Security Policy. @ https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:41
+[   21628ms] [ERROR] Connecting to 'https://tile.opentopomap.org/13/1300/3146.png' violates the following Content Security Policy directive: "connect-src 'self' https://tile.openstreetmap.org". The action has been blocked. @ https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:41
+[   21628ms] [ERROR] Fetch API cannot load https://tile.opentopomap.org/13/1300/3146.png. Refused to connect because it violates the document's Content Security Policy. @ https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:41
+[   21628ms] [ERROR] Connecting to 'https://tile.opentopomap.org/13/1300/3147.png' violates the following Content Security Policy directive: "connect-src 'self' https://tile.openstreetmap.org". The action has been blocked. @ https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:41
+[   21628ms] [ERROR] Fetch API cannot load https://tile.opentopomap.org/13/1300/3147.png. Refused to connect because it violates the document's Content Security Policy. @ https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:41
+[   21628ms] [ERROR] Connecting to 'https://tile.opentopomap.org/13/1299/3145.png' violates the following Content Security Policy directive: "connect-src 'self' https://tile.openstreetmap.org". The action has been blocked. @ https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:41
+[   21629ms] [ERROR] Fetch API cannot load https://tile.opentopomap.org/13/1299/3145.png. Refused to connect because it violates the document's Content Security Policy. @ https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:41
+[   21629ms] [ERROR] Connecting to 'https://tile.opentopomap.org/13/1298/3145.png' violates the following Content Security Policy directive: "connect-src 'self' https://tile.openstreetmap.org". The action has been blocked. @ https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:41
+[   21629ms] [ERROR] Fetch API cannot load https://tile.opentopomap.org/13/1298/3145.png. Refused to connect because it violates the document's Content Security Policy. @ https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:41
+[   21629ms] [ERROR] Connecting to 'https://tile.opentopomap.org/13/1299/3148.png' violates the following Content Security Policy directive: "connect-src 'self' https://tile.openstreetmap.org". The action has been blocked. @ https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:41
+[   21630ms] [ERROR] Fetch API cannot load https://tile.opentopomap.org/13/1299/3148.png. Refused to connect because it violates the document's Content Security Policy. @ https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:41
+[   21630ms] [ERROR] Connecting to 'https://tile.opentopomap.org/13/1300/3145.png' violates the following Content Security Policy directive: "connect-src 'self' https://tile.openstreetmap.org". The action has been blocked. @ https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:41
+[   21630ms] [ERROR] Fetch API cannot load https://tile.opentopomap.org/13/1300/3145.png. Refused to connect because it violates the document's Content Security Policy. @ https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:41
+[   21630ms] [ERROR] Connecting to 'https://tile.opentopomap.org/13/1298/3148.png' violates the following Content Security Policy directive: "connect-src 'self' https://tile.openstreetmap.org". The action has been blocked. @ https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:41
+[   21630ms] [ERROR] Fetch API cannot load https://tile.opentopomap.org/13/1298/3148.png. Refused to connect because it violates the document's Content Security Policy. @ https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:41
+[   21630ms] [ERROR] Connecting to 'https://tile.opentopomap.org/13/1297/3146.png' violates the following Content Security Policy directive: "connect-src 'self' https://tile.openstreetmap.org". The action has been blocked. @ https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:41
+[   21630ms] [ERROR] Fetch API cannot load https://tile.opentopomap.org/13/1297/3146.png. Refused to connect because it violates the document's Content Security Policy. @ https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:41
+[   21631ms] [ERROR] Connecting to 'https://tile.opentopomap.org/13/1297/3147.png' violates the following Content Security Policy directive: "connect-src 'self' https://tile.openstreetmap.org". The action has been blocked. @ https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:41
+[   21631ms] [ERROR] Fetch API cannot load https://tile.opentopomap.org/13/1297/3147.png. Refused to connect because it violates the document's Content Security Policy. @ https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:41
+[   21631ms] [ERROR] Connecting to 'https://tile.opentopomap.org/13/1300/3148.png' violates the following Content Security Policy directive: "connect-src 'self' https://tile.openstreetmap.org". The action has been blocked. @ https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:41
+[   21631ms] [ERROR] Fetch API cannot load https://tile.opentopomap.org/13/1300/3148.png. Refused to connect because it violates the document's Content Security Policy. @ https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:41
+[   21631ms] [ERROR] Connecting to 'https://tile.opentopomap.org/13/1301/3146.png' violates the following Content Security Policy directive: "connect-src 'self' https://tile.openstreetmap.org". The action has been blocked. @ https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:41
+[   21631ms] [ERROR] Fetch API cannot load https://tile.opentopomap.org/13/1301/3146.png. Refused to connect because it violates the document's Content Security Policy. @ https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:41
+[   21631ms] [ERROR] Connecting to 'https://tile.opentopomap.org/13/1301/3147.png' violates the following Content Security Policy directive: "connect-src 'self' https://tile.openstreetmap.org". The action has been blocked. @ https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:41
+[   21631ms] [ERROR] Fetch API cannot load https://tile.opentopomap.org/13/1301/3147.png. Refused to connect because it violates the document's Content Security Policy. @ https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:41
+[   21638ms] [ERROR] Connecting to 'https://tile.opentopomap.org/13/1297/3145.png' violates the following Content Security Policy directive: "connect-src 'self' https://tile.openstreetmap.org". The action has been blocked. @ https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:41
+[   21638ms] [ERROR] Fetch API cannot load https://tile.opentopomap.org/13/1297/3145.png. Refused to connect because it violates the document's Content Security Policy. @ https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:41
+[   21639ms] [ERROR] Connecting to 'https://tile.opentopomap.org/13/1297/3148.png' violates the following Content Security Policy directive: "connect-src 'self' https://tile.openstreetmap.org". The action has been blocked. @ https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:41
+[   21639ms] [ERROR] Fetch API cannot load https://tile.opentopomap.org/13/1297/3148.png. Refused to connect because it violates the document's Content Security Policy. @ https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:41
+[   21639ms] [ERROR] Connecting to 'https://tile.opentopomap.org/13/1301/3145.png' violates the following Content Security Policy directive: "connect-src 'self' https://tile.openstreetmap.org". The action has been blocked. @ https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:41
+[   21640ms] [ERROR] Fetch API cannot load https://tile.opentopomap.org/13/1301/3145.png. Refused to connect because it violates the document's Content Security Policy. @ https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:41
+[   21640ms] [ERROR] Connecting to 'https://tile.opentopomap.org/13/1301/3148.png' violates the following Content Security Policy directive: "connect-src 'self' https://tile.openstreetmap.org". The action has been blocked. @ https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:41
+[   21640ms] [ERROR] Fetch API cannot load https://tile.opentopomap.org/13/1301/3148.png. Refused to connect because it violates the document's Content Security Policy. @ https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:41
+[   21640ms] [ERROR] Connecting to 'https://tile.opentopomap.org/13/1296/3146.png' violates the following Content Security Policy directive: "connect-src 'self' https://tile.openstreetmap.org". The action has been blocked. @ https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:41
+[   21640ms] [ERROR] Fetch API cannot load https://tile.opentopomap.org/13/1296/3146.png. Refused to connect because it violates the document's Content Security Policy. @ https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:41
+[   21640ms] [ERROR] Connecting to 'https://tile.opentopomap.org/13/1296/3147.png' violates the following Content Security Policy directive: "connect-src 'self' https://tile.openstreetmap.org". The action has been blocked. @ https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:41
+[   21640ms] [ERROR] Fetch API cannot load https://tile.opentopomap.org/13/1296/3147.png. Refused to connect because it violates the document's Content Security Policy. @ https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:41
+[   21641ms] [ERROR] Connecting to 'https://tile.opentopomap.org/13/1296/3145.png' violates the following Content Security Policy directive: "connect-src 'self' https://tile.openstreetmap.org". The action has been blocked. @ https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:41
+[   21641ms] [ERROR] Fetch API cannot load https://tile.opentopomap.org/13/1296/3145.png. Refused to connect because it violates the document's Content Security Policy. @ https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:41
+[   21641ms] [ERROR] Connecting to 'https://tile.opentopomap.org/13/1296/3148.png' violates the following Content Security Policy directive: "connect-src 'self' https://tile.openstreetmap.org". The action has been blocked. @ https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:41
+[   21642ms] [ERROR] Fetch API cannot load https://tile.opentopomap.org/13/1296/3148.png. Refused to connect because it violates the document's Content Security Policy. @ https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:41
+[   21644ms] [ERROR] pt: AJAXError: Failed to fetch (0): https://tile.opentopomap.org/13/1299/3146.png
+    at https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:42:10310
+    at Generator.throw (<anonymous>)
+    at a (https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:42:192) @ https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:41
+[   21644ms] [ERROR] pt: AJAXError: Failed to fetch (0): https://tile.opentopomap.org/13/1299/3147.png
+    at https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:42:10310
+    at Generator.throw (<anonymous>)
+    at a (https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:42:192) @ https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:41
+[   21644ms] [ERROR] pt: AJAXError: Failed to fetch (0): https://tile.opentopomap.org/13/1298/3146.png
+    at https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:42:10310
+    at Generator.throw (<anonymous>)
+    at a (https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:42:192) @ https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:41
+[   21644ms] [ERROR] pt: AJAXError: Failed to fetch (0): https://tile.opentopomap.org/13/1298/3147.png
+    at https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:42:10310
+    at Generator.throw (<anonymous>)
+    at a (https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:42:192) @ https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:41
+[   21644ms] [ERROR] pt: AJAXError: Failed to fetch (0): https://tile.opentopomap.org/13/1300/3146.png
+    at https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:42:10310
+    at Generator.throw (<anonymous>)
+    at a (https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:42:192) @ https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:41
+[   21644ms] [ERROR] pt: AJAXError: Failed to fetch (0): https://tile.opentopomap.org/13/1300/3147.png
+    at https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:42:10310
+    at Generator.throw (<anonymous>)
+    at a (https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:42:192) @ https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:41
+[   21645ms] [ERROR] pt: AJAXError: Failed to fetch (0): https://tile.opentopomap.org/13/1299/3145.png
+    at https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:42:10310
+    at Generator.throw (<anonymous>)
+    at a (https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:42:192) @ https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:41
+[   21645ms] [ERROR] pt: AJAXError: Failed to fetch (0): https://tile.opentopomap.org/13/1298/3145.png
+    at https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:42:10310
+    at Generator.throw (<anonymous>)
+    at a (https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:42:192) @ https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:41
+[   21645ms] [ERROR] pt: AJAXError: Failed to fetch (0): https://tile.opentopomap.org/13/1299/3148.png
+    at https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:42:10310
+    at Generator.throw (<anonymous>)
+    at a (https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:42:192) @ https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:41
+[   21645ms] [ERROR] pt: AJAXError: Failed to fetch (0): https://tile.opentopomap.org/13/1300/3145.png
+    at https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:42:10310
+    at Generator.throw (<anonymous>)
+    at a (https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:42:192) @ https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:41
+[   21645ms] [ERROR] pt: AJAXError: Failed to fetch (0): https://tile.opentopomap.org/13/1298/3148.png
+    at https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:42:10310
+    at Generator.throw (<anonymous>)
+    at a (https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:42:192) @ https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:41
+[   21645ms] [ERROR] pt: AJAXError: Failed to fetch (0): https://tile.opentopomap.org/13/1297/3146.png
+    at https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:42:10310
+    at Generator.throw (<anonymous>)
+    at a (https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:42:192) @ https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:41
+[   21645ms] [ERROR] pt: AJAXError: Failed to fetch (0): https://tile.opentopomap.org/13/1297/3147.png
+    at https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:42:10310
+    at Generator.throw (<anonymous>)
+    at a (https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:42:192) @ https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:41
+[   21645ms] [ERROR] pt: AJAXError: Failed to fetch (0): https://tile.opentopomap.org/13/1300/3148.png
+    at https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:42:10310
+    at Generator.throw (<anonymous>)
+    at a (https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:42:192) @ https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:41
+[   21645ms] [ERROR] pt: AJAXError: Failed to fetch (0): https://tile.opentopomap.org/13/1301/3146.png
+    at https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:42:10310
+    at Generator.throw (<anonymous>)
+    at a (https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:42:192) @ https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:41
+[   21645ms] [ERROR] pt: AJAXError: Failed to fetch (0): https://tile.opentopomap.org/13/1301/3147.png
+    at https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:42:10310
+    at Generator.throw (<anonymous>)
+    at a (https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:42:192) @ https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:41
+[   21645ms] [ERROR] pt: AJAXError: Failed to fetch (0): https://tile.opentopomap.org/13/1297/3145.png
+    at https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:42:10310
+    at Generator.throw (<anonymous>)
+    at a (https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:42:192) @ https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:41
+[   21645ms] [ERROR] pt: AJAXError: Failed to fetch (0): https://tile.opentopomap.org/13/1297/3148.png
+    at https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:42:10310
+    at Generator.throw (<anonymous>)
+    at a (https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:42:192) @ https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:41
+[   21645ms] [ERROR] pt: AJAXError: Failed to fetch (0): https://tile.opentopomap.org/13/1301/3145.png
+    at https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:42:10310
+    at Generator.throw (<anonymous>)
+    at a (https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:42:192) @ https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:41
+[   21646ms] [ERROR] pt: AJAXError: Failed to fetch (0): https://tile.opentopomap.org/13/1301/3148.png
+    at https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:42:10310
+    at Generator.throw (<anonymous>)
+    at a (https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:42:192) @ https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:41
+[   21646ms] [ERROR] pt: AJAXError: Failed to fetch (0): https://tile.opentopomap.org/13/1296/3146.png
+    at https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:42:10310
+    at Generator.throw (<anonymous>)
+    at a (https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:42:192) @ https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:41
+[   21646ms] [ERROR] pt: AJAXError: Failed to fetch (0): https://tile.opentopomap.org/13/1296/3147.png
+    at https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:42:10310
+    at Generator.throw (<anonymous>)
+    at a (https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:42:192) @ https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:41
+[   21646ms] [ERROR] pt: AJAXError: Failed to fetch (0): https://tile.opentopomap.org/13/1296/3145.png
+    at https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:42:10310
+    at Generator.throw (<anonymous>)
+    at a (https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:42:192) @ https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:41
+[   21646ms] [ERROR] pt: AJAXError: Failed to fetch (0): https://tile.opentopomap.org/13/1296/3148.png
+    at https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:42:10310
+    at Generator.throw (<anonymous>)
+    at a (https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:42:192) @ https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js:41
+[   81901ms] [ERROR] Failed to load resource: the server responded with a status of 502 (Bad Gateway) @ http://127.0.0.1:4173/stac/search:0
+[  173701ms] [ERROR] Failed to load resource: the server responded with a status of 502 (Bad Gateway) @ http://127.0.0.1:4173/stac/search:0

@@ -37,6 +37,8 @@ import {
   DATASET_LABELS,
   STAC_SEARCH_URL,
   SENSOR_GEOJSON_URL,
+  VEGETATION_INDEX_LABELS,
+  VEGETATION_INDEX_OPTIONS,
   featureBounds,
   findRasterAsset,
   formatDatasetName,
@@ -50,6 +52,7 @@ import {
   sensorName,
   tileUrl,
   usesVegetationScale,
+  vegetationIndexFromFeature,
 } from "./mapUtils";
 import {
   BOUNDARY_DISPLAY_NAMES,
@@ -62,16 +65,18 @@ import {
   persistUiState,
   restoreDatasetOrder,
   restoreEnabledFeatures,
+  restoreVegetationIndices,
 } from "./uiState";
 import type {
+  Basemap,
   Boundary,
   Dataset,
-  DatasetKind,
   MapFeature,
   OverlayCardId,
   OverlayCardPosition,
   OverlayCardPositions,
   Sensor,
+  VegetationIndex,
   Viewport,
 } from "./types";
 
@@ -85,6 +90,8 @@ const maplibregl = window.maplibregl;
 
 const DEFAULT_CENTER: [number, number] = [-122.9, 38.45];
 const DEFAULT_ZOOM = 12;
+const BASEMAP_SOURCE_ID = "ihv-basemap";
+const BASEMAP_LAYER_ID = "ihv-basemap";
 const BOUNDARY_SOURCE_ID = "ihv-boundaries";
 const SENSOR_SOURCE_ID = "ihv-sensors";
 const UGCS_LABEL_SOURCE_ID = "ihv-ugcs-labels";
@@ -101,35 +108,49 @@ const REFERENCE_LAYER_IDS = [
   "ihv-sensor-labels",
 ];
 
+const BASEMAPS: Record<
+  Basemap,
+  { attribution: string; label: string; tiles: string[] }
+> = {
+  street: {
+    attribution: "© OpenStreetMap contributors",
+    label: "Street",
+    tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],
+  },
+  topo: {
+    attribution: "© OpenTopoMap (CC-BY-SA) · © OpenStreetMap contributors",
+    label: "Topo",
+    tiles: ["https://tile.opentopomap.org/{z}/{x}/{y}.png"],
+  },
+  satellite: {
+    attribution: "Satellite tiles © Esri",
+    label: "Satellite",
+    tiles: [
+      "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+    ],
+  },
+};
+
+function basemapStyle(basemap: Basemap): MapLibre.StyleSpecification {
+  const definition = BASEMAPS[basemap];
+  return {
+    version: 8,
+    sources: {
+      [BASEMAP_SOURCE_ID]: {
+        type: "raster",
+        tiles: definition.tiles,
+        tileSize: 256,
+        attribution: definition.attribution,
+      },
+    },
+    layers: [{ id: BASEMAP_LAYER_ID, type: "raster", source: BASEMAP_SOURCE_ID }],
+  };
+}
+
 type Status = { message: string; state: "ready" | "error" };
 
 function featureCollection(features: MapFeature[]) {
   return { type: "FeatureCollection" as const, features };
-}
-
-function viewportForLabels(map: maplibregl.Map) {
-  const mapBounds = map.getBounds();
-  const bounds: [number, number, number, number] = [
-    mapBounds.getWest(),
-    mapBounds.getSouth(),
-    mapBounds.getEast(),
-    mapBounds.getNorth(),
-  ];
-  const canvas = map.getCanvas();
-  const width = Math.max(canvas.clientWidth || canvas.width || 1, 1);
-  const height = Math.max(canvas.clientHeight || canvas.height || 1, 1);
-  const horizontalMargin = ((bounds[2] - bounds[0]) * 24) / width;
-  const verticalMargin = ((bounds[3] - bounds[1]) * 24) / height;
-  return {
-    bounds,
-    insetBounds: [
-      bounds[0] + horizontalMargin,
-      bounds[1] + verticalMargin,
-      bounds[2] - horizontalMargin,
-      bounds[3] - verticalMargin,
-    ],
-    preferredOffset: Math.max(horizontalMargin, verticalMargin),
-  };
 }
 
 function addUgcsStipplePattern(map: maplibregl.Map) {
@@ -365,6 +386,7 @@ export default function MapApp() {
   const mapRef = useRef<maplibregl.Map | null>(null);
   const fittedToData = useRef(false);
   const [mapReady, setMapReady] = useState(false);
+  const [styleRevision, setStyleRevision] = useState(0);
   const [status, setStatus] = useState<Status>({
     message: "Connecting to the map services…",
     state: "ready",
@@ -379,6 +401,8 @@ export default function MapApp() {
     initialUiState.selectedDate || null,
   );
   const [sensorsVisible, setSensorsVisible] = useState(initialUiState.sensorsVisible ?? true);
+  const [basemap, setBasemap] = useState<Basemap>(initialUiState.basemap || "street");
+  const appliedBasemap = useRef(basemap);
   const [viewport, setViewport] = useState<Viewport>(
     initialUiState.viewport || {
       center: DEFAULT_CENTER,
@@ -400,18 +424,7 @@ export default function MapApp() {
       container: mapElement.current,
       center: viewport.center,
       zoom: viewport.zoom,
-      style: {
-        version: 8,
-        sources: {
-          osm: {
-            type: "raster",
-            tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],
-            tileSize: 256,
-            attribution: "© OpenStreetMap contributors",
-          },
-        },
-        layers: [{ id: "osm", type: "raster", source: "osm" }],
-      },
+      style: basemapStyle(basemap),
     });
     mapRef.current = map;
     map.addControl(new maplibregl.NavigationControl(), "top-right");
@@ -439,12 +452,20 @@ export default function MapApp() {
   }, []);
 
   useEffect(() => {
-    if (!mapReady) return;
+    const map = mapRef.current;
+    if (!mapReady || !map || appliedBasemap.current === basemap) return;
+    appliedBasemap.current = basemap;
+    map.once("style.load", () => setStyleRevision((revision) => revision + 1));
+    map.setStyle(basemapStyle(basemap));
+  }, [basemap, mapReady]);
+
+  useEffect(() => {
     let cancelled = false;
     const load = async () => {
       const errors: string[] = [];
       const [datasetResult, boundaryResult, sensorResult] = await Promise.allSettled([
         fetch(STAC_SEARCH_URL, {
+          credentials: "omit",
           method: "POST",
           headers: { "content-type": "application/json" },
           body: JSON.stringify({ limit: 100 }),
@@ -452,11 +473,11 @@ export default function MapApp() {
           if (!response.ok) throw new Error(`STAC search returned HTTP ${response.status}`);
           return response.json();
         }),
-        fetch(BOUNDARY_GEOJSON_URL).then(async (response) => {
+        fetch(BOUNDARY_GEOJSON_URL, { credentials: "omit" }).then(async (response) => {
           if (!response.ok) throw new Error(`Boundary layer returned HTTP ${response.status}`);
           return response.json();
         }),
-        fetch(SENSOR_GEOJSON_URL).then(async (response) => {
+        fetch(SENSOR_GEOJSON_URL, { credentials: "omit" }).then(async (response) => {
           if (!response.ok) throw new Error(`Sensor layer returned HTTP ${response.status}`);
           return response.json();
         }),
@@ -472,6 +493,8 @@ export default function MapApp() {
           .filter(({ asset }: { asset: unknown }) => asset)
           .map(({ feature, asset }: { feature: MapFeature; asset: any }) => {
             const kind = datasetKind(feature);
+            const vegetationIndex =
+              kind === "multispectral" ? "ndvi" : vegetationIndexFromFeature(feature);
             return {
               feature,
               asset,
@@ -479,14 +502,25 @@ export default function MapApp() {
               date: datasetDate(feature),
               enabled: true,
               layerId: safeLayerId(feature.id),
-              tileUrl: tileUrl(asset, kind),
+              tileUrl: tileUrl(asset, kind, vegetationIndex),
               usesVegetationScale: usesVegetationScale(asset, kind),
+              vegetationIndex,
             } satisfies Dataset;
           });
-        const restored = restoreDatasetOrder(
-          restoreEnabledFeatures(next, initialUiState.enabledDatasetIds),
-          initialUiState.orderedDatasetIds,
-        );
+        const restored = restoreVegetationIndices(
+          restoreDatasetOrder(
+            restoreEnabledFeatures(
+              next,
+              initialUiState.enabledDatasetIds,
+              initialUiState.knownDatasetIds,
+            ),
+            initialUiState.orderedDatasetIds,
+          ),
+          initialUiState.vegetationIndexByDatasetId,
+        ).map((dataset) => ({
+          ...dataset,
+          tileUrl: tileUrl(dataset.asset, dataset.kind, dataset.vegetationIndex),
+        }));
         const dates = new Set(restored.map(({ date }) => date).filter(Boolean));
         setSelectedDate(
           dates.has(initialUiState.selectedDate || "")
@@ -512,7 +546,13 @@ export default function MapApp() {
               { numeric: true },
             ),
           );
-        setBoundaries(restoreEnabledFeatures(next, initialUiState.enabledBoundaryIds));
+        setBoundaries(
+          restoreEnabledFeatures(
+            next,
+            initialUiState.enabledBoundaryIds,
+            initialUiState.knownBoundaryIds,
+          ),
+        );
         setBoundariesLoaded(true);
       } else if (boundaryResult.status === "rejected") {
         errors.push(boundaryResult.reason.message);
@@ -526,7 +566,13 @@ export default function MapApp() {
               numeric: true,
             }),
           );
-        setSensors(restoreEnabledFeatures(next, initialUiState.enabledSensorIds));
+        setSensors(
+          restoreEnabledFeatures(
+            next,
+            initialUiState.enabledSensorIds,
+            initialUiState.knownSensorIds,
+          ),
+        );
         setSensorsLoaded(true);
       } else if (sensorResult.status === "rejected") {
         errors.push(sensorResult.reason.message);
@@ -551,10 +597,11 @@ export default function MapApp() {
     return () => {
       cancelled = true;
     };
-  }, [initialUiState, mapReady]);
+  }, [initialUiState]);
 
   useEffect(() => {
     persistUiState({
+      basemap,
       boundaries: boundariesLoaded ? boundaries : undefined,
       datasets: datasetsLoaded ? datasets : undefined,
       disclosures,
@@ -565,6 +612,7 @@ export default function MapApp() {
       viewport,
     });
   }, [
+    basemap,
     boundaries,
     boundariesLoaded,
     datasets,
@@ -582,7 +630,10 @@ export default function MapApp() {
     const map = mapRef.current;
     if (!mapReady || !map) return;
     for (const dataset of datasets) {
-      if (!map.getSource(dataset.layerId)) {
+      const source = map.getSource(dataset.layerId) as
+        | { setTiles?: (tiles: string[]) => void }
+        | undefined;
+      if (!source) {
         map.addSource(dataset.layerId, {
           type: "raster",
           tiles: [dataset.tileUrl],
@@ -590,6 +641,8 @@ export default function MapApp() {
           attribution: "IHV imagery · TiTiler",
           ...(Array.isArray(dataset.feature.bbox) ? { bounds: dataset.feature.bbox } : {}),
         } as any);
+      } else {
+        source.setTiles?.([dataset.tileUrl]);
       }
       if (!map.getLayer(dataset.layerId)) {
         map.addLayer({
@@ -597,11 +650,18 @@ export default function MapApp() {
           type: "raster",
           source: dataset.layerId,
           paint: {
-            "raster-opacity": dataset.kind === "ndvi" ? 0.8 : 0.72,
+            "raster-opacity": dataset.kind === "vegetation_index" ? 0.8 : 0.72,
             "raster-fade-duration": 0,
           },
         });
       }
+    }
+  }, [datasets, mapReady, styleRevision]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!mapReady || !map) return;
+    for (const dataset of datasets) {
       map.setLayoutProperty(
         dataset.layerId,
         "visibility",
@@ -610,7 +670,7 @@ export default function MapApp() {
           : "none",
       );
     }
-  }, [datasets, mapReady, selectedDate]);
+  }, [datasets, mapReady, selectedDate, styleRevision]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -623,9 +683,7 @@ export default function MapApp() {
     if (source) {
       source.setData(featureCollection(visibleFeatures) as any);
       (map.getSource(UGCS_LABEL_SOURCE_ID) as maplibregl.GeoJSONSource).setData(
-        featureCollection(
-          ugcsLabelFeatures(visibleFeatures, allFeatures, viewportForLabels(map) as any),
-        ) as any,
+        featureCollection(ugcsLabelFeatures(visibleFeatures, allFeatures)) as any,
       );
       return;
     }
@@ -636,7 +694,7 @@ export default function MapApp() {
     map.addSource(UGCS_LABEL_SOURCE_ID, {
       type: "geojson",
       data: featureCollection(
-        ugcsLabelFeatures(visibleFeatures, allFeatures, viewportForLabels(map) as any),
+        ugcsLabelFeatures(visibleFeatures, allFeatures),
       ) as any,
     });
     addUgcsStipplePattern(map);
@@ -710,11 +768,12 @@ export default function MapApp() {
         "text-font": ["Open Sans Italic", "Arial Unicode MS Regular"],
         "text-size": 12,
         "text-anchor": ["get", "display_text_anchor"],
-        "text-allow-overlap": false,
+        "text-offset": ["get", "display_text_offset"],
+        "text-allow-overlap": true,
       },
       paint: { "text-color": "#f7f0ff", "text-halo-color": "#10231f", "text-halo-width": 1.5 },
     } as any);
-  }, [boundaries, mapReady, viewport]);
+  }, [boundaries, mapReady, styleRevision]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -772,7 +831,7 @@ export default function MapApp() {
       "visibility",
       labelsVisible ? "visible" : "none",
     );
-  }, [mapReady, sensors, sensorsVisible, viewport]);
+  }, [mapReady, sensors, sensorsVisible, styleRevision, viewport]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -782,7 +841,7 @@ export default function MapApp() {
       if (!map.getLayer(dataset.layerId)) continue;
       map.moveLayer(dataset.layerId, beforeLayerId);
     }
-  }, [boundaries, datasets, mapReady, sensors]);
+  }, [boundaries, datasets, mapReady, sensors, styleRevision]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -828,7 +887,20 @@ export default function MapApp() {
     () => [...new Set(datasets.map(({ date }) => date).filter(Boolean) as string[])].sort(),
     [datasets],
   );
-  const visibleDatasetCount = datasets.filter(({ enabled }) => enabled).length;
+  const activeDatasets = datasets.filter(({ enabled }) => enabled);
+  const visibleDatasetCount = activeDatasets.length;
+  const datasetGroups = [
+    {
+      key: "rgb",
+      label: DATASET_LABELS.rgb,
+      datasets: datasets.filter((dataset) => dataset.kind === "rgb"),
+    },
+    {
+      key: "multispectral",
+      label: DATASET_LABELS.multispectral,
+      datasets: datasets.filter((dataset) => dataset.kind !== "rgb"),
+    },
+  ];
   const selectedBoundaryCount = boundaries.filter(({ enabled }) => enabled).length;
   const selectedSensorCount = sensors.filter(({ enabled }) => enabled).length;
   const showVegetationLegend = datasets.some(
@@ -856,6 +928,22 @@ export default function MapApp() {
       setDisclosures((current) => ({ ...current, [key]: value === key }));
     },
   });
+  const topbarAccordion = (
+    key: "panel:imagery" | "panel:boundaries" | "panel:sensors",
+  ) => ({
+    collapsible: true,
+    type: "single" as const,
+    value: (disclosures[key] ?? false) ? key : "",
+    onValueChange: (value: string) => {
+      const expanded = value === key;
+      setDisclosures((current) => ({
+        ...current,
+        "panel:imagery": key === "panel:imagery" ? expanded : false,
+        "panel:boundaries": key === "panel:boundaries" ? expanded : false,
+        "panel:sensors": key === "panel:sensors" ? expanded : false,
+      }));
+    },
+  });
   const overlayExpanded = (key: string, defaultExpanded = true) =>
     disclosures[key] ?? defaultExpanded;
   const setOverlayExpanded = (key: string, expanded: boolean) => {
@@ -878,6 +966,19 @@ export default function MapApp() {
       ),
     );
   };
+  const updateDatasetVegetationIndex = (layerId: string, vegetationIndex: VegetationIndex) => {
+    setDatasets((current) =>
+      current.map((dataset) =>
+        dataset.layerId === layerId
+          ? {
+              ...dataset,
+              vegetationIndex,
+              tileUrl: tileUrl(dataset.asset, dataset.kind, vegetationIndex),
+            }
+          : dataset,
+      ),
+    );
+  };
   const reorderDataset = (targetLayerId: string, event: DragEvent<HTMLDivElement>) => {
     event.preventDefault();
     const draggedLayerId = draggedDatasetLayerId || event.dataTransfer.getData("text/plain");
@@ -895,485 +996,497 @@ export default function MapApp() {
 
   return (
     <main className="app-shell">
-      <aside className="sidebar" aria-label="Map controls">
+      <header className="topbar">
         <div className="brand">
-          <p className="eyebrow">IHV · CENIC</p>
-          <h1>Vineyard map</h1>
-          <p className="lede">Explore published imagery from the catalog.</p>
+          <p className="eyebrow">IHV-CENIC Precision Agriculture Project</p>
+          <p className="lede">Explore imagery and sensor data from the catalog.</p>
         </div>
 
-        <Accordion className="panel filter-panel" {...accordion("panel:imagery")}>
-          <AccordionItem className="border-none" value="panel:imagery">
-            <AccordionTrigger className="panel-heading py-0 hover:no-underline">
-              <span className="accordion-title">Imagery layers</span>
-              <span className="count" aria-live="polite">
-                {visibleDatasetCount}/{datasets.length}
-              </span>
-            </AccordionTrigger>
-            <AccordionContent className="filter-panel-content pb-0">
-              <p className="status" role="status" data-state={status.state}>
-                {status.message}
-              </p>
-              <ButtonGroup
-                className="selection-actions imagery-selection-actions"
-                aria-label="Imagery selection actions"
-              >
-                <Button
-                  size="xs"
-                  type="button"
-                  variant="outline"
-                  onClick={() =>
-                    setDatasets((current) =>
-                      current.map((dataset) => ({ ...dataset, enabled: true })),
-                    )
-                  }
-                >
-                  All
-                </Button>
-                <Button
-                  size="xs"
-                  type="button"
-                  variant="outline"
-                  onClick={() =>
-                    setDatasets((current) =>
-                      current.map((dataset) => ({ ...dataset, enabled: false })),
-                    )
-                  }
-                >
-                  None
-                </Button>
-                <Button
-                  size="xs"
-                  type="button"
-                  variant="outline"
-                  onClick={() =>
-                    setDatasets((current) =>
-                      current.map((dataset) => ({ ...dataset, enabled: !dataset.enabled })),
-                    )
-                  }
-                >
-                  Invert
-                </Button>
-              </ButtonGroup>
-              {datasets.length ? (
-                <div className="dataset-groups">
-                  <section className="dataset-draw-order">
-                    <p className="dataset-draw-order-heading">
-                      Layer stack · top renders on top
-                    </p>
-                    <div className="dataset-order-list">
-                      {datasets.map((dataset) => (
-                        <Card
-                          className={`dataset-order-card${draggedDatasetLayerId === dataset.layerId ? " is-dragging" : ""}${dropTargetLayerId === dataset.layerId ? " is-drop-target" : ""}`}
-                          draggable
-                          key={dataset.layerId}
-                          onDragEnd={() => {
-                            setDraggedDatasetLayerId(null);
-                            setDropTargetLayerId(null);
-                          }}
-                          onDragLeave={() => setDropTargetLayerId(null)}
-                          onDragOver={(event) => {
-                            event.preventDefault();
-                            setDropTargetLayerId(dataset.layerId);
-                          }}
-                          onDragStart={(event) => {
-                            setDraggedDatasetLayerId(dataset.layerId);
-                            event.dataTransfer.setData("text/plain", dataset.layerId);
-                            event.dataTransfer.effectAllowed = "move";
-                          }}
-                          onDrop={(event) => reorderDataset(dataset.layerId, event)}
-                        >
-                          <Tooltip>
-                            <TooltipTrigger asChild>
-                              <span
-                                className="dataset-order-handle"
-                                aria-label="Drag to change draw order"
-                              >
-                                ⠿
-                              </span>
-                            </TooltipTrigger>
-                            <TooltipContent>Drag to change draw order</TooltipContent>
-                          </Tooltip>
-                          <span className="dataset-order-content">
-                            <span className="dataset-name">
-                              {formatDatasetName(dataset.feature)}
-                            </span>
-                            <span className="dataset-meta">
-                              {dataset.kind.toUpperCase()} · {formatDate(dataset.feature)}
-                            </span>
-                          </span>
-                        </Card>
-                      ))}
-                    </div>
-                  </section>
-                  {(["rgb", "multispectral", "ndvi"] as DatasetKind[]).map((kind) => {
-                    const group = datasets.filter((dataset) => dataset.kind === kind);
-                    if (!group.length) return null;
-                    const key = `dataset-kind:${kind}`;
-                    return (
-                      <Accordion className="layer-group" key={kind} {...accordion(key)}>
-                        <AccordionItem className="border-none" value={key}>
-                          <AccordionTrigger className="hover:no-underline">
-                            <span className="accordion-title">
-                              <span>{DATASET_LABELS[kind]}</span>
-                              <span className="group-count">{group.length}</span>
-                            </span>
-                          </AccordionTrigger>
-                          <AccordionContent className="pb-0">
-                            <div className="dataset-list">
-                              {group.map((dataset) => {
-                                const controlId = `dataset-${dataset.layerId}`;
-                                return (
-                                  <Label
-                                    className="dataset-card"
-                                    htmlFor={controlId}
-                                    key={dataset.layerId}
-                                  >
-                                    <Checkbox
-                                      checked={dataset.enabled}
-                                      id={controlId}
-                                      onCheckedChange={(checked) =>
-                                        updateDatasetEnabled(dataset.layerId, checked === true)
-                                      }
-                                    />
-                                    <span>
-                                      <span className="dataset-name">
-                                        {formatDatasetName(dataset.feature)}
-                                      </span>
-                                      <span className="dataset-meta">
-                                        {dataset.kind.toUpperCase()} ·{" "}
-                                        {formatDate(dataset.feature)}
-                                      </span>
-                                    </span>
-                                  </Label>
-                                );
-                              })}
-                            </div>
-                          </AccordionContent>
-                        </AccordionItem>
-                      </Accordion>
-                    );
-                  })}
-                </div>
-              ) : (
-                <p className="empty-state">
-                  No browser-loadable raster assets are registered yet.
+        <nav className="topbar-menu" aria-label="Map layer controls">
+          <Accordion className="panel filter-panel" {...topbarAccordion("panel:imagery")}>
+            <AccordionItem className="border-none" value="panel:imagery">
+              <AccordionTrigger className="panel-heading py-0 hover:no-underline">
+                <span className="accordion-title">Imagery layers</span>
+                <span className="count" aria-live="polite">
+                  {visibleDatasetCount}/{datasets.length}
+                </span>
+              </AccordionTrigger>
+              <AccordionContent className="filter-panel-content pb-0">
+                <p className="status" role="status" data-state={status.state}>
+                  {status.message}
                 </p>
-              )}
-            </AccordionContent>
-          </AccordionItem>
-        </Accordion>
-
-        <Accordion className="panel filter-panel" {...accordion("panel:reference")}>
-          <AccordionItem className="border-none" value="panel:reference">
-            <AccordionTrigger className="panel-heading py-0 hover:no-underline">
-              <span className="accordion-title">Reference layers</span>
-            </AccordionTrigger>
-            <AccordionContent className="filter-panel-content pb-0">
-              <Accordion className="layer-group" {...accordion("reference:boundaries")}>
-                <AccordionItem className="border-none" value="reference:boundaries">
-                  <AccordionTrigger className="hover:no-underline">
-                    <span className="accordion-title">
-                      <span>Vineyard boundaries</span>
-                      <span className="group-count">
-                        {selectedBoundaryCount}/{boundaries.length}
-                      </span>
-                    </span>
-                  </AccordionTrigger>
-                  <AccordionContent className="pb-0">
-                    <ButtonGroup
-                      className="selection-actions boundary-selection-actions"
-                      aria-label="Boundary selection actions"
-                    >
-                      <Button
-                        size="xs"
-                        type="button"
-                        variant="outline"
-                        onClick={() =>
-                          setBoundaries((current) =>
-                            current.map((item) => ({ ...item, enabled: true })),
-                          )
-                        }
-                      >
-                        All
-                      </Button>
-                      <Button
-                        size="xs"
-                        type="button"
-                        variant="outline"
-                        onClick={() =>
-                          setBoundaries((current) =>
-                            current.map((item) => ({ ...item, enabled: false })),
-                          )
-                        }
-                      >
-                        None
-                      </Button>
-                      <Button
-                        size="xs"
-                        type="button"
-                        variant="outline"
-                        onClick={() =>
-                          setBoundaries((current) =>
-                            current.map((item) => ({ ...item, enabled: !item.enabled })),
-                          )
-                        }
-                      >
-                        Invert
-                      </Button>
-                    </ButtonGroup>
-                    <div className="boundary-list">
-                      {boundaries.filter(({ feature }) =>
-                        UGCS_BOUNDARY_NAMES.has(feature.properties.boundary_name),
-                      ).length > 0 && (
+                <ButtonGroup
+                  className="selection-actions imagery-selection-actions"
+                  aria-label="Imagery selection actions"
+                >
+                  <Button
+                    size="xs"
+                    type="button"
+                    variant="outline"
+                    onClick={() =>
+                      setDatasets((current) =>
+                        current.map((dataset) => ({ ...dataset, enabled: true })),
+                      )
+                    }
+                  >
+                    All
+                  </Button>
+                  <Button
+                    size="xs"
+                    type="button"
+                    variant="outline"
+                    onClick={() =>
+                      setDatasets((current) =>
+                        current.map((dataset) => ({ ...dataset, enabled: false })),
+                      )
+                    }
+                  >
+                    None
+                  </Button>
+                  <Button
+                    size="xs"
+                    type="button"
+                    variant="outline"
+                    onClick={() =>
+                      setDatasets((current) =>
+                        current.map((dataset) => ({ ...dataset, enabled: !dataset.enabled })),
+                      )
+                    }
+                  >
+                    Invert
+                  </Button>
+                </ButtonGroup>
+                {datasets.length ? (
+                  <div className="dataset-groups">
+                    {activeDatasets.length ? (
+                      <section className="dataset-draw-order">
+                        <p className="dataset-draw-order-heading">
+                          Active Layers · top renders on top
+                        </p>
+                        <div className="dataset-order-list">
+                          {activeDatasets.map((dataset) => (
+                            <Card
+                              className={`dataset-order-card${draggedDatasetLayerId === dataset.layerId ? " is-dragging" : ""}${dropTargetLayerId === dataset.layerId ? " is-drop-target" : ""}`}
+                              draggable
+                              key={dataset.layerId}
+                              onDragEnd={() => {
+                                setDraggedDatasetLayerId(null);
+                                setDropTargetLayerId(null);
+                              }}
+                              onDragLeave={() => setDropTargetLayerId(null)}
+                              onDragOver={(event) => {
+                                event.preventDefault();
+                                setDropTargetLayerId(dataset.layerId);
+                              }}
+                              onDragStart={(event) => {
+                                setDraggedDatasetLayerId(dataset.layerId);
+                                event.dataTransfer.setData("text/plain", dataset.layerId);
+                                event.dataTransfer.effectAllowed = "move";
+                              }}
+                              onDrop={(event) => reorderDataset(dataset.layerId, event)}
+                            >
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <span
+                                    className="dataset-order-handle"
+                                    aria-label="Drag to change draw order"
+                                  >
+                                    ⠿
+                                  </span>
+                                </TooltipTrigger>
+                                <TooltipContent>Drag to change draw order</TooltipContent>
+                              </Tooltip>
+                              <span className="dataset-order-content">
+                                <span className="dataset-name">
+                                  {formatDatasetName(dataset.feature)}
+                                </span>
+                                <span className="dataset-meta">
+                                  {dataset.vegetationIndex
+                                    ? VEGETATION_INDEX_LABELS[dataset.vegetationIndex]
+                                    : DATASET_LABELS[dataset.kind]}{" "}
+                                  · {formatDate(dataset.feature)}
+                                </span>
+                              </span>
+                            </Card>
+                          ))}
+                        </div>
+                      </section>
+                    ) : null}
+                    {datasetGroups.map(({ key: groupKey, label, datasets: group }) => {
+                      if (!group.length) return null;
+                      const accordionKey = `dataset-kind:${groupKey}`;
+                      return (
                         <Accordion
-                          className="boundary-subgroup"
-                          {...accordion("boundary-group:ugcs")}
+                          className="layer-group"
+                          key={accordionKey}
+                          {...accordion(accordionKey)}
                         >
-                          <AccordionItem className="border-none" value="boundary-group:ugcs">
+                          <AccordionItem className="border-none" value={accordionKey}>
                             <AccordionTrigger className="hover:no-underline">
                               <span className="accordion-title">
-                                <span>UGCS</span>
-                                <span className="group-count">
-                                  {
-                                    boundaries.filter(({ feature }) =>
-                                      UGCS_BOUNDARY_NAMES.has(
-                                        feature.properties.boundary_name,
-                                      ),
-                                    ).length
-                                  }
-                                </span>
+                                <span>{label}</span>
+                                <span className="group-count">{group.length}</span>
                               </span>
                             </AccordionTrigger>
                             <AccordionContent className="pb-0">
-                              <div className="boundary-list boundary-subgroup-list">
-                                {boundaries
-                                  .filter(({ feature }) =>
-                                    UGCS_BOUNDARY_NAMES.has(feature.properties.boundary_name),
-                                  )
-                                  .map((boundary) => {
-                                    const controlId = `boundary-${String(boundary.feature.id).replace(/[^a-z0-9_-]/gi, "-")}`;
-                                    return (
-                                      <Label
-                                        className="boundary-control"
-                                        htmlFor={controlId}
-                                        key={String(boundary.feature.id)}
-                                      >
-                                        <Checkbox
-                                          checked={boundary.enabled}
-                                          id={controlId}
-                                          onCheckedChange={(checked) =>
-                                            setBoundaries((current) =>
-                                              current.map((item) =>
-                                                item.feature.id === boundary.feature.id
-                                                  ? { ...item, enabled: checked === true }
-                                                  : item,
-                                              ),
-                                            )
-                                          }
-                                        />
-                                        <span>
-                                          {boundary.feature.properties.display_name ||
-                                            boundary.feature.properties.boundary_name}
+                              <div className="dataset-list">
+                                {group.map((dataset) => {
+                                  const controlId = `dataset-${dataset.layerId}`;
+                                  return (
+                                    <Label
+                                      className="dataset-card"
+                                      htmlFor={controlId}
+                                      key={dataset.layerId}
+                                    >
+                                      <Checkbox
+                                        checked={dataset.enabled}
+                                        id={controlId}
+                                        onCheckedChange={(checked) =>
+                                          updateDatasetEnabled(
+                                            dataset.layerId,
+                                            checked === true,
+                                          )
+                                        }
+                                      />
+                                      <span>
+                                        <span className="dataset-name">
+                                          {formatDatasetName(dataset.feature)}
                                         </span>
-                                      </Label>
-                                    );
-                                  })}
+                                        <span className="dataset-meta">
+                                          {dataset.kind === "multispectral" ? (
+                                            <select
+                                              aria-label={`Vegetation index for ${formatDatasetName(dataset.feature)}`}
+                                              className="dataset-index-select"
+                                              onChange={(event) =>
+                                                updateDatasetVegetationIndex(
+                                                  dataset.layerId,
+                                                  event.target.value as VegetationIndex,
+                                                )
+                                              }
+                                              onClick={(event) => event.stopPropagation()}
+                                              value={dataset.vegetationIndex || "ndvi"}
+                                            >
+                                              {VEGETATION_INDEX_OPTIONS.map(
+                                                ({ value, label }) => (
+                                                  <option key={value} value={value}>
+                                                    {label}
+                                                  </option>
+                                                ),
+                                              )}
+                                            </select>
+                                          ) : dataset.vegetationIndex ? (
+                                            VEGETATION_INDEX_LABELS[dataset.vegetationIndex]
+                                          ) : (
+                                            DATASET_LABELS[dataset.kind]
+                                          )}{" "}
+                                          · {formatDate(dataset.feature)}
+                                        </span>
+                                      </span>
+                                    </Label>
+                                  );
+                                })}
                               </div>
                             </AccordionContent>
                           </AccordionItem>
                         </Accordion>
-                      )}
-                      {boundaries
-                        .filter(
-                          ({ feature }) =>
-                            !UGCS_BOUNDARY_NAMES.has(feature.properties.boundary_name),
-                        )
-                        .map((boundary) => {
-                          const controlId = `boundary-${String(boundary.feature.id).replace(/[^a-z0-9_-]/gi, "-")}`;
-                          return (
-                            <Label
-                              className="boundary-control"
-                              htmlFor={controlId}
-                              key={String(boundary.feature.id)}
-                            >
-                              <Checkbox
-                                checked={boundary.enabled}
-                                id={controlId}
-                                onCheckedChange={(checked) =>
-                                  setBoundaries((current) =>
-                                    current.map((item) =>
-                                      item.feature.id === boundary.feature.id
-                                        ? { ...item, enabled: checked === true }
-                                        : item,
-                                    ),
-                                  )
-                                }
-                              />
-                              <span>
-                                {boundary.feature.properties.display_name ||
-                                  boundary.feature.properties.boundary_name}
-                              </span>
-                            </Label>
-                          );
-                        })}
-                    </div>
-                  </AccordionContent>
-                </AccordionItem>
-              </Accordion>
-              <Accordion className="layer-group" {...accordion("reference:sensors")}>
-                <AccordionItem className="border-none" value="reference:sensors">
-                  <AccordionTrigger className="hover:no-underline">
-                    <span className="accordion-title">
-                      <span>Sensor locations</span>
-                      <span className="group-count">
-                        {selectedSensorCount}/{sensors.length}
-                      </span>
-                    </span>
-                  </AccordionTrigger>
-                  <AccordionContent className="pb-0">
-                    <ButtonGroup
-                      className="selection-actions sensor-selection-actions"
-                      aria-label="Sensor selection actions"
-                    >
-                      <Button
-                        size="xs"
-                        type="button"
-                        variant="outline"
-                        onClick={() =>
-                          setSensors((current) =>
-                            current.map((item) => ({ ...item, enabled: true })),
-                          )
-                        }
-                      >
-                        All
-                      </Button>
-                      <Button
-                        size="xs"
-                        type="button"
-                        variant="outline"
-                        onClick={() =>
-                          setSensors((current) =>
-                            current.map((item) => ({ ...item, enabled: false })),
-                          )
-                        }
-                      >
-                        None
-                      </Button>
-                      <Button
-                        size="xs"
-                        type="button"
-                        variant="outline"
-                        onClick={() =>
-                          setSensors((current) =>
-                            current.map((item) => ({ ...item, enabled: !item.enabled })),
-                          )
-                        }
-                      >
-                        Invert
-                      </Button>
-                    </ButtonGroup>
-                    <Label className="layer-control" htmlFor="show-selected-sensors">
-                      <Switch
-                        checked={sensorsVisible}
-                        id="show-selected-sensors"
-                        onCheckedChange={setSensorsVisible}
-                      />
-                      <span>
-                        <span className="dataset-name">Show selected sensors</span>
-                        <span className="dataset-meta">
-                          {selectedSensorCount} of {sensors.length} sensors selected
-                        </span>
-                      </span>
-                    </Label>
-                    <div className="sensor-list">
-                      {groupedSensors.map(([block, group]) => {
-                        const key = `sensor-block:${block}`;
-                        return (
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <p className="empty-state">
+                    No browser-loadable raster assets are registered yet.
+                  </p>
+                )}
+              </AccordionContent>
+            </AccordionItem>
+          </Accordion>
+
+          <Accordion className="panel filter-panel" {...topbarAccordion("panel:boundaries")}>
+            <AccordionItem className="border-none" value="panel:boundaries">
+              <AccordionTrigger className="panel-heading py-0 hover:no-underline">
+                <span className="accordion-title">
+                  <span>Boundaries</span>
+                  <span className="count" aria-live="polite">
+                    {selectedBoundaryCount}/{boundaries.length}
+                  </span>
+                </span>
+              </AccordionTrigger>
+              <AccordionContent className="filter-panel-content pb-0">
+                <ButtonGroup
+                  className="selection-actions boundary-selection-actions"
+                  aria-label="Boundary selection actions"
+                >
+                        <Button
+                          size="xs"
+                          type="button"
+                          variant="outline"
+                          onClick={() =>
+                            setBoundaries((current) =>
+                              current.map((item) => ({ ...item, enabled: true })),
+                            )
+                          }
+                        >
+                          All
+                        </Button>
+                        <Button
+                          size="xs"
+                          type="button"
+                          variant="outline"
+                          onClick={() =>
+                            setBoundaries((current) =>
+                              current.map((item) => ({ ...item, enabled: false })),
+                            )
+                          }
+                        >
+                          None
+                        </Button>
+                        <Button
+                          size="xs"
+                          type="button"
+                          variant="outline"
+                          onClick={() =>
+                            setBoundaries((current) =>
+                              current.map((item) => ({ ...item, enabled: !item.enabled })),
+                            )
+                          }
+                        >
+                          Invert
+                        </Button>
+                </ButtonGroup>
+                <div className="boundary-list">
+                        {boundaries.filter(({ feature }) =>
+                          UGCS_BOUNDARY_NAMES.has(feature.properties.boundary_name),
+                        ).length > 0 && (
                           <Accordion
-                            className="sensor-subgroup"
-                            key={block}
-                            {...accordion(key)}
+                            className="boundary-subgroup"
+                            {...accordion("boundary-group:ugcs")}
                           >
-                            <AccordionItem className="border-none" value={key}>
+                            <AccordionItem className="border-none" value="boundary-group:ugcs">
                               <AccordionTrigger className="hover:no-underline">
                                 <span className="accordion-title">
-                                  <span>{block}</span>
+                                  <span>UGCS</span>
                                   <span className="group-count">
-                                    {group.filter(({ enabled }) => enabled).length}/
-                                    {group.length}
+                                    {
+                                      boundaries.filter(({ feature }) =>
+                                        UGCS_BOUNDARY_NAMES.has(
+                                          feature.properties.boundary_name,
+                                        ),
+                                      ).length
+                                    }
                                   </span>
                                 </span>
                               </AccordionTrigger>
                               <AccordionContent className="pb-0">
-                                <div className="sensor-list sensor-subgroup-list">
-                                  {group.map((sensor) => {
-                                    const controlId = `sensor-${String(sensor.feature.id).replace(/[^a-z0-9_-]/gi, "-")}`;
-                                    return (
-                                      <Label
-                                        className="sensor-control"
-                                        htmlFor={controlId}
-                                        key={String(sensor.feature.id)}
-                                      >
-                                        <Checkbox
-                                          checked={sensor.enabled}
-                                          id={controlId}
-                                          onCheckedChange={(checked) =>
-                                            setSensors((current) =>
-                                              current.map((item) =>
-                                                item.feature.id === sensor.feature.id
-                                                  ? { ...item, enabled: checked === true }
-                                                  : item,
-                                              ),
-                                            )
-                                          }
-                                        />
-                                        <span>
-                                          <span className="dataset-name">
-                                            {sensorName(sensor.feature)}
+                                <div className="boundary-list boundary-subgroup-list">
+                                  {boundaries
+                                    .filter(({ feature }) =>
+                                      UGCS_BOUNDARY_NAMES.has(
+                                        feature.properties.boundary_name,
+                                      ),
+                                    )
+                                    .map((boundary) => {
+                                      const controlId = `boundary-${String(boundary.feature.id).replace(/[^a-z0-9_-]/gi, "-")}`;
+                                      return (
+                                        <Label
+                                          className="boundary-control"
+                                          htmlFor={controlId}
+                                          key={String(boundary.feature.id)}
+                                        >
+                                          <Checkbox
+                                            checked={boundary.enabled}
+                                            id={controlId}
+                                            onCheckedChange={(checked) =>
+                                              setBoundaries((current) =>
+                                                current.map((item) =>
+                                                  item.feature.id === boundary.feature.id
+                                                    ? { ...item, enabled: checked === true }
+                                                    : item,
+                                                ),
+                                              )
+                                            }
+                                          />
+                                          <span>
+                                            {boundary.feature.properties.display_name ||
+                                              boundary.feature.properties.boundary_name}
                                           </span>
-                                          <span className="dataset-meta">
-                                            {sensor.feature.properties.description ||
-                                              sensor.feature.properties.label ||
-                                              ""}
-                                          </span>
-                                        </span>
-                                      </Label>
-                                    );
-                                  })}
+                                        </Label>
+                                      );
+                                    })}
                                 </div>
                               </AccordionContent>
                             </AccordionItem>
                           </Accordion>
-                        );
-                      })}
-                    </div>
-                  </AccordionContent>
-                </AccordionItem>
-              </Accordion>
-            </AccordionContent>
-          </AccordionItem>
-        </Accordion>
+                        )}
+                        {boundaries
+                          .filter(
+                            ({ feature }) =>
+                              !UGCS_BOUNDARY_NAMES.has(feature.properties.boundary_name),
+                          )
+                          .map((boundary) => {
+                            const controlId = `boundary-${String(boundary.feature.id).replace(/[^a-z0-9_-]/gi, "-")}`;
+                            return (
+                              <Label
+                                className="boundary-control"
+                                htmlFor={controlId}
+                                key={String(boundary.feature.id)}
+                              >
+                                <Checkbox
+                                  checked={boundary.enabled}
+                                  id={controlId}
+                                  onCheckedChange={(checked) =>
+                                    setBoundaries((current) =>
+                                      current.map((item) =>
+                                        item.feature.id === boundary.feature.id
+                                          ? { ...item, enabled: checked === true }
+                                          : item,
+                                      ),
+                                    )
+                                  }
+                                />
+                                <span>
+                                  {boundary.feature.properties.display_name ||
+                                    boundary.feature.properties.boundary_name}
+                                </span>
+                              </Label>
+                            );
+                          })}
+                </div>
+              </AccordionContent>
+            </AccordionItem>
+          </Accordion>
 
-        <Card className="panel legend-panel">
-          <CardContent className="p-0">
-            <h2>How this works</h2>
-            <p>
-              Dataset metadata comes from STAC. Cloud Optimized GeoTIFF tiles are rendered by
-              TiTiler and displayed by MapLibre.
-            </p>
-          </CardContent>
-        </Card>
-        <footer className="sidebar-footer">
-          <a href="/stac/" rel="noreferrer" target="_blank">
-            Open STAC API
-          </a>
-          <span aria-hidden="true">·</span>
-          <a href="/titiler/" rel="noreferrer" target="_blank">
-            Open TiTiler
-          </a>
-        </footer>
-      </aside>
+          <Accordion className="panel filter-panel" {...topbarAccordion("panel:sensors")}>
+            <AccordionItem className="border-none" value="panel:sensors">
+              <AccordionTrigger className="panel-heading py-0 hover:no-underline">
+                <span className="accordion-title">
+                  <span>Sensors</span>
+                  <span className="count" aria-live="polite">
+                    {selectedSensorCount}/{sensors.length}
+                  </span>
+                </span>
+              </AccordionTrigger>
+              <AccordionContent className="filter-panel-content pb-0">
+                <ButtonGroup
+                  className="selection-actions sensor-selection-actions"
+                  aria-label="Sensor selection actions"
+                >
+                        <Button
+                          size="xs"
+                          type="button"
+                          variant="outline"
+                          onClick={() =>
+                            setSensors((current) =>
+                              current.map((item) => ({ ...item, enabled: true })),
+                            )
+                          }
+                        >
+                          All
+                        </Button>
+                        <Button
+                          size="xs"
+                          type="button"
+                          variant="outline"
+                          onClick={() =>
+                            setSensors((current) =>
+                              current.map((item) => ({ ...item, enabled: false })),
+                            )
+                          }
+                        >
+                          None
+                        </Button>
+                        <Button
+                          size="xs"
+                          type="button"
+                          variant="outline"
+                          onClick={() =>
+                            setSensors((current) =>
+                              current.map((item) => ({ ...item, enabled: !item.enabled })),
+                            )
+                          }
+                        >
+                          Invert
+                        </Button>
+                </ButtonGroup>
+                <Label className="layer-control" htmlFor="show-selected-sensors">
+                        <Switch
+                          checked={sensorsVisible}
+                          id="show-selected-sensors"
+                          onCheckedChange={setSensorsVisible}
+                        />
+                        <span>
+                          <span className="dataset-name">Show selected sensors</span>
+                          <span className="dataset-meta">
+                            {selectedSensorCount} of {sensors.length} sensors selected
+                          </span>
+                        </span>
+                </Label>
+                <div className="sensor-list">
+                        {groupedSensors.map(([block, group]) => {
+                          const key = `sensor-block:${block}`;
+                          return (
+                            <Accordion
+                              className="sensor-subgroup"
+                              key={block}
+                              {...accordion(key)}
+                            >
+                              <AccordionItem className="border-none" value={key}>
+                                <AccordionTrigger className="hover:no-underline">
+                                  <span className="accordion-title">
+                                    <span>{block}</span>
+                                    <span className="group-count">
+                                      {group.filter(({ enabled }) => enabled).length}/
+                                      {group.length}
+                                    </span>
+                                  </span>
+                                </AccordionTrigger>
+                                <AccordionContent className="pb-0">
+                                  <div className="sensor-list sensor-subgroup-list">
+                                    {group.map((sensor) => {
+                                      const controlId = `sensor-${String(sensor.feature.id).replace(/[^a-z0-9_-]/gi, "-")}`;
+                                      return (
+                                        <Label
+                                          className="sensor-control"
+                                          htmlFor={controlId}
+                                          key={String(sensor.feature.id)}
+                                        >
+                                          <Checkbox
+                                            checked={sensor.enabled}
+                                            id={controlId}
+                                            onCheckedChange={(checked) =>
+                                              setSensors((current) =>
+                                                current.map((item) =>
+                                                  item.feature.id === sensor.feature.id
+                                                    ? { ...item, enabled: checked === true }
+                                                    : item,
+                                                ),
+                                              )
+                                            }
+                                          />
+                                          <span>
+                                            <span className="dataset-name">
+                                              {sensorName(sensor.feature)}
+                                            </span>
+                                            <span className="dataset-meta">
+                                              {sensor.feature.properties.description ||
+                                                sensor.feature.properties.label ||
+                                                ""}
+                                            </span>
+                                          </span>
+                                        </Label>
+                                      );
+                                    })}
+                                  </div>
+                                </AccordionContent>
+                              </AccordionItem>
+                            </Accordion>
+                          );
+                        })}
+                </div>
+              </AccordionContent>
+            </AccordionItem>
+          </Accordion>
+        </nav>
+      </header>
 
       <section
         className="map-panel"
@@ -1381,6 +1494,25 @@ export default function MapApp() {
         ref={mapPanelElement}
       >
         <div className="map" ref={mapElement} />
+        <div aria-label="Basemap" className="basemap-control" role="group">
+          <span className="basemap-control-label">Basemap</span>
+          <ButtonGroup aria-label="Basemap options">
+            {(Object.entries(BASEMAPS) as [Basemap, (typeof BASEMAPS)[Basemap]][]).map(
+              ([key, definition]) => (
+                <Button
+                  aria-pressed={basemap === key}
+                  key={key}
+                  onClick={() => setBasemap(key)}
+                  size="xs"
+                  type="button"
+                  variant={basemap === key ? "default" : "outline"}
+                >
+                  {definition.label}
+                </Button>
+              ),
+            )}
+          </ButtonGroup>
+        </div>
         {showVegetationLegend && (
           <MapScaleLegend
             expanded={overlayExpanded("overlay:vegetation")}
@@ -1441,7 +1573,7 @@ export default function MapApp() {
           </MapOverlayCard>
         )}
         <div className="map-attribution">
-          Map data © OpenStreetMap contributors · Imagery © IHV
+          {BASEMAPS[basemap].attribution} · Imagery © IHV
         </div>
       </section>
     </main>

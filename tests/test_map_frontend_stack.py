@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+import subprocess
 
 import yaml
 
@@ -62,6 +63,7 @@ def test_frontend_manifest_uses_an_immutable_image_and_proxies_one_origin() -> N
     assert pod_spec["imagePullSecrets"] == [{"name": "gitlab-registry-push"}]
     assert "proxy_pass http://map-stac-api:8080/;" in nginx_conf
     assert "proxy_pass http://map-titiler:8000/;" in nginx_conf
+    assert nginx_conf.count('proxy_set_header Cookie "";') == 2
     assert "location = / {" in nginx_conf
     assert 'add_header Cache-Control "no-cache";' in nginx_conf
     assert ingress["spec"]["rules"][0]["host"] == "map-ihv-cenic.nrp-nautilus.io"
@@ -133,6 +135,35 @@ def test_shadcn_accordion_content_can_grow_after_catalog_data_loads() -> None:
     assert "h-(--radix-accordion-content-height)" not in accordion
 
 
+def test_react_frontend_uses_a_horizontal_control_bar_instead_of_a_sidebar() -> None:
+    app = (ROOT / "map/frontend/src/MapApp.tsx").read_text()
+    styles = (ROOT / "map/frontend/src/styles.css").read_text()
+
+    assert '<header className="topbar">' in app
+    assert 'className="topbar-menu" aria-label="Map layer controls"' in app
+    assert 'className="topbar-footer"' not in app
+    assert "Open STAC API" not in app
+    assert "Open TiTiler" not in app
+    assert '<aside className="sidebar"' not in app
+    assert "const topbarAccordion" in app
+    assert 'value: (disclosures[key] ?? false) ? key : "",' in app
+    assert '"panel:imagery": key === "panel:imagery" ? expanded : false' in app
+    assert 'topbarAccordion("panel:boundaries")' in app
+    assert 'topbarAccordion("panel:sensors")' in app
+    assert 'topbarAccordion("panel:reference")' not in app
+    assert '"panel:boundaries": key === "panel:boundaries" ? expanded : false' in app
+    assert '"panel:sensors": key === "panel:sensors" ? expanded : false' in app
+    assert "grid-template-rows: auto minmax(0, 1fr);" in styles
+    assert "grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);" in styles
+    assert ".brand {\n  grid-column: 2;" in styles
+    assert ".topbar-menu {\n  grid-column: 1;" in styles
+    assert "@media (width <= 460px)" in styles
+    assert ".topbar-menu .count" in styles
+    assert ".topbar-menu > [data-slot=\"accordion\"]" in styles
+    assert "position: absolute;" in styles
+    assert "position: fixed;" in styles
+
+
 def test_react_frontend_retains_the_raster_catalog_and_titiler_contract() -> None:
     app = (ROOT / "map/frontend/src/MapApp.tsx").read_text()
     index = (ROOT / "map/frontend/index.html").read_text()
@@ -142,12 +173,12 @@ def test_react_frontend_retains_the_raster_catalog_and_titiler_contract() -> Non
     assert 'export const TITILER_URL = "/titiler";' in utils
     assert "Object.values(feature.assets || {}).find(assetIsRaster)" in utils
     assert "/cog/tiles/WebMercatorQuad/{z}/{x}/{y}.png?" in utils
-    assert 'params.set("expression", "(b3-b1)/(b3+b1)")' in utils
+    assert 'ndvi: "(b3-b1)/(b3+b1)"' in utils
     assert 'params.set("nodata", "0")' in utils
     assert 'params.set("colormap_name", "rdylgn")' in utils
     assert "bounds: dataset.feature.bbox" in app
     assert "dataset.enabled && (!selectedDate || dataset.date === selectedDate)" in app
-    assert "connect-src 'self' https://tile.openstreetmap.org" in index
+    assert "connect-src 'self' https://tile.openstreetmap.org https://tile.opentopomap.org https://server.arcgisonline.com" in index
 
 
 def test_react_frontend_retains_boundary_and_sensor_map_behavior() -> None:
@@ -165,7 +196,9 @@ def test_react_frontend_retains_boundary_and_sensor_map_behavior() -> None:
     assert "sensorLabelsVisibleAtScale" in app
     assert "BOUNDARY_DISPLAY_NAMES" in geometry
     assert "geometryContainsPoint" in geometry
-    assert "nearestVisibleExteriorLabelPoint" in geometry
+    assert "exteriorBoundaryLabelPoint" in geometry
+    assert '"text-offset": ["get", "display_text_offset"]' in app
+    assert '"text-allow-overlap": true' in app
     assert '"fill-pattern": UGCS_STIPPLE_PATTERN_IMAGE_ID' in app
     assert '"text-font": ["Open Sans Italic", "Arial Unicode MS Regular"]' in app
     assert 'new maplibregl.ScaleControl({ maxWidth: 120, unit: "metric" })' in app
@@ -175,6 +208,54 @@ def test_react_frontend_retains_boundary_and_sensor_map_behavior() -> None:
     assert "onPointerDown={startDragging}" in app
     assert "overlayCardPositions" in app
     assert "linear-gradient(" in styles
+
+
+def test_ugcs_label_anchors_stay_with_their_own_boundaries_across_zoom_levels() -> None:
+    script = """
+import fs from "node:fs";
+const geometry = await import(
+  "data:text/javascript," + encodeURIComponent(fs.readFileSync("map/frontend/src/mapGeometry.ts", "utf8")),
+);
+const features = geometry.displayBoundaryFeatures(
+  JSON.parse(fs.readFileSync("map/frontend/public/boundaries.geojson", "utf8")).features,
+);
+const onBoundary = (point, feature) => {
+  const polygons = feature.geometry.type === "Polygon"
+    ? [feature.geometry.coordinates]
+    : feature.geometry.coordinates;
+  return polygons.some(([ring]) => ring.slice(1).some((current, index) => {
+    const previous = ring[index];
+    const cross = (point[0] - previous[0]) * (current[1] - previous[1])
+      - (point[1] - previous[1]) * (current[0] - previous[0]);
+    const dot = (point[0] - previous[0]) * (point[0] - current[0])
+      + (point[1] - previous[1]) * (point[1] - current[1]);
+    return Math.abs(cross) < 1e-10 && dot <= 1e-12;
+  }));
+};
+const labelSets = [
+  { bounds: [-122.92, 38.44, -122.88, 38.47] },
+  { bounds: [-122.903, 38.452, -122.893, 38.46] },
+].map((viewport) => geometry.ugcsLabelFeatures(features, features, viewport));
+console.log(JSON.stringify({
+  labelSets,
+  bigLabelsOnOwnBoundary: labelSets[0]
+    .filter((label) => label.properties.display_name.startsWith("Big "))
+    .every((label) => onBoundary(label.geometry.coordinates, features.find(
+      (feature) => `${feature.id}-label` === label.id,
+    ))),
+}));
+"""
+    result = subprocess.run(
+        ["node", "--input-type=module", "-e", script],
+        check=True,
+        capture_output=True,
+        cwd=ROOT,
+        text=True,
+    )
+    output = json.loads(result.stdout)
+
+    assert output["bigLabelsOnOwnBoundary"] is True
+    assert output["labelSets"][0] == output["labelSets"][1]
 
 
 def test_frontend_release_builds_an_image_and_deploys_its_digest() -> None:
@@ -207,19 +288,48 @@ def test_react_frontend_keeps_persistence_and_drag_stack_contracts() -> None:
     app = (ROOT / "map/frontend/src/MapApp.tsx").read_text()
     state = (ROOT / "map/frontend/src/uiState.ts").read_text()
     utils = (ROOT / "map/frontend/src/mapUtils.ts").read_text()
+    geometry = (ROOT / "map/frontend/src/mapGeometry.ts").read_text()
     styles = (ROOT / "map/frontend/src/styles.css").read_text()
 
-    assert 'UI_STATE_STORAGE_KEY = "ihv-map-ui-state-v1"' in state
+    assert 'UI_STATE_STORAGE_KEY = "ihv-map-ui-state-v2"' in state
     assert "loadPersistedUiState" in state
+    assert "parsedUiState" in state
+    assert "stringArray" in state
+    assert "vegetationIndexRecord" in state
+    assert "knownDatasetIds" in state
+    assert "knownBoundaryIds" in state
+    assert "knownSensorIds" in state
     assert "persistUiState" in state
     assert "restoreEnabledFeatures" in state
     assert "restoreDatasetOrder" in state
+    assert "restoreVegetationIndices" in state
+    assert "vegetationIndexByDatasetId" in state
     assert "overlayCardPositions" in state
+    assert "basemap" in state
     assert "localStorage" in state
+    assert 'credentials: "omit"' in app
+    assert "}, [initialUiState]);" in app
     assert "reorderedDatasetItems" in utils
     assert "draggable" in app
     assert "map.moveLayer(dataset.layerId, beforeLayerId)" in app
-    assert "Layer stack · top renders on top" in app
+    assert "BASEMAPS" in app
+    assert "map.setStyle(basemapStyle(basemap))" in app
+    assert "setStyleRevision((revision) => revision + 1)" in app
+    assert 'aria-label="Basemap"' in app
+    assert "Street" in app
+    assert "Topo" in app
+    assert "Satellite" in app
+    assert "const activeDatasets = datasets.filter(({ enabled }) => enabled);" in app
+    assert "Active Layers · top renders on top" in app
+    assert "{activeDatasets.length ? (" in app
+    assert "{activeDatasets.map((dataset) => (" in app
+    assert "VEGETATION_INDEX_OPTIONS" in app
+    assert 'dataset.kind === "multispectral"' in app
+    assert 'className="dataset-index-select"' in app
+    assert 'ndre: "(b3-b4)/(b3+b4)"' in utils
+    assert 'gndvi: "(b3-b2)/(b3+b2)"' in utils
+    assert '"C High PG boundary": "Ca"' in geometry
+    assert ".dataset-index-select" in styles
     assert ".dataset-order-card.is-drop-target" in styles
 
 

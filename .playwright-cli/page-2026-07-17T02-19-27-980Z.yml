@@ -1,0 +1,34 @@
+- main [ref=e3]:
+  - generic [ref=e4]:
+    - generic [ref=e5]:
+      - paragraph [ref=e6]: IHV-CENIC Precision Agriculture Project
+      - paragraph [ref=e7]: Explore imagery and sensor data from the catalog.
+    - navigation "Map layer controls" [ref=e8]:
+      - heading [level=3] [ref=e11]:
+        - button "Imagery layers 0/0" [ref=e12] [cursor=pointer]:
+          - generic [ref=e13]: Imagery layers
+          - generic [ref=e14]: 0/0
+      - heading [level=3] [ref=e17]:
+        - button "Reference layers" [ref=e18] [cursor=pointer]
+    - generic [ref=e20]:
+      - link "Open STAC API" [ref=e21] [cursor=pointer]:
+        - /url: /stac/
+      - generic [ref=e22]: ·
+      - link "Open TiTiler" [ref=e23] [cursor=pointer]:
+        - /url: /titiler/
+  - region "Interactive vineyard map" [ref=e24]:
+    - generic [ref=e25]:
+      - region "Map" [ref=e26]
+      - generic:
+        - generic [ref=e27]:
+          - button "Zoom in" [ref=e28] [cursor=pointer]
+          - button "Zoom out" [ref=e30] [cursor=pointer]
+          - button "Drag to rotate map, click to reset north" [ref=e32]
+        - generic: 1 km
+        - group [ref=e35]:
+          - generic "Toggle attribution" [ref=e36] [cursor=pointer]
+          - generic [ref=e37]:
+            - text: © OpenStreetMap contributors |
+            - link "MapLibre" [ref=e38] [cursor=pointer]:
+              - /url: https://maplibre.org/
+    - generic [ref=e39]: Map data © OpenStreetMap contributors · Imagery © IHV

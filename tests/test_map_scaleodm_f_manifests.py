@@ -1,0 +1,48 @@
+"""Safety contracts for the approved F multispectral ODM publication jobs."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import yaml
+
+
+ROOT = Path(__file__).parents[1]
+F_PREFIX = "IHV_UPLOAD/_sorted_data/BLOCKS/F/2026-07-03/m3m/DJI_202607031233_004"
+F_COG_KEY = "IHV/PUBLISHED/COG/BLOCKS/F/2026-07-03/m3m/DJI_202607031233_004/odm_orthophoto.cog.tif"
+
+
+def _manifest(name: str) -> dict:
+    return yaml.safe_load((ROOT / "map/k8s" / name).read_text())
+
+
+def test_f_direct_odm_job_is_gpu_bounded_and_uploads_only_derivatives() -> None:
+    manifest = _manifest("scaleodm-direct-odm-f-202607031233.yaml")
+    spec = manifest["spec"]["template"]["spec"]
+    process, upload = spec["containers"]
+    download = spec["initContainers"][0]
+
+    assert manifest["metadata"]["namespace"] == "scaleodm"
+    assert manifest["metadata"]["labels"]["ihv.cenic/dataset"] == "m3m-f-202607031233-004"
+    assert spec["nodeSelector"]["feature.node.kubernetes.io/pci-10de.present"] == "true"
+    assert process["resources"]["limits"]["nvidia.com/gpu"] == "1"
+    assert "--max-concurrency 4" in process["args"][0]
+    assert F_PREFIX in download["args"][0]
+    assert "- derivatives/**" in download["args"][0]
+    assert f"{F_PREFIX}/derivatives/odm/" in upload["args"][0]
+    assert "ODM processing failed; skipping upload" in upload["args"][0]
+
+
+def test_f_cog_job_preserves_the_orthophoto_contract_before_publication() -> None:
+    manifest = _manifest("scaleodm-fullres-cog-f-202607031233.yaml")
+    spec = manifest["spec"]["template"]["spec"]
+    download = spec["initContainers"][0]
+    cog, upload = spec["containers"]
+
+    assert manifest["metadata"]["namespace"] == "scaleodm"
+    assert f"{F_PREFIX}/derivatives/odm/odm_orthophoto/odm_orthophoto.tif" in download["args"][0]
+    assert "-of COG" in cog["args"][0]
+    assert "COG size changed" in cog["args"][0]
+    assert "COG band count changed" in cog["args"][0]
+    assert F_COG_KEY in upload["args"][0]
+    assert "COG conversion failed; skipping publication" in upload["args"][0]

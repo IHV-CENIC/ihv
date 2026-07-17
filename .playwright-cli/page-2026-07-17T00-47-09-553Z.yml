@@ -1,0 +1,78 @@
+- main [ref=e3]:
+  - generic [ref=e4]:
+    - generic [ref=e5]:
+      - paragraph [ref=e6]: IHV · CENIC
+      - heading "Vineyard map" [level=1] [ref=e7]
+      - paragraph [ref=e8]: Explore published imagery from the catalog.
+    - navigation "Map layer controls" [ref=e9]:
+      - generic [ref=e11]:
+        - heading [level=3] [ref=e12]:
+          - button "Imagery layers 0/0" [expanded] [ref=e13] [cursor=pointer]:
+            - generic [ref=e14]: Imagery layers
+            - generic [ref=e15]: 0/0
+        - region "Imagery layers 0/0" [ref=e16]:
+          - generic [ref=e17]:
+            - status [ref=e18]: Connecting to the map services…
+            - group "Imagery selection actions" [ref=e19]:
+              - button "All" [ref=e20]
+              - button "None" [ref=e21]
+              - button "Invert" [ref=e22]
+            - paragraph [ref=e23]: No browser-loadable raster assets are registered yet.
+      - generic [ref=e25]:
+        - heading [level=3] [ref=e26]:
+          - button "Reference layers" [expanded] [ref=e27] [cursor=pointer]
+        - region "Reference layers" [ref=e29]:
+          - generic [ref=e30]:
+            - generic [ref=e32]:
+              - heading [level=3] [ref=e33]:
+                - button "Vineyard boundaries 0/0" [expanded] [ref=e34] [cursor=pointer]:
+                  - generic [ref=e35]:
+                    - generic [ref=e36]: Vineyard boundaries
+                    - generic [ref=e37]: 0/0
+              - region "Vineyard boundaries 0/0" [ref=e38]:
+                - group "Boundary selection actions" [ref=e40]:
+                  - button "All" [ref=e41]
+                  - button "None" [ref=e42]
+                  - button "Invert" [ref=e43]
+            - generic [ref=e45]:
+              - heading [level=3] [ref=e46]:
+                - button "Sensor locations 0/0" [expanded] [ref=e47] [cursor=pointer]:
+                  - generic [ref=e48]:
+                    - generic [ref=e49]: Sensor locations
+                    - generic [ref=e50]: 0/0
+              - region "Sensor locations 0/0" [ref=e51]:
+                - generic [ref=e52]:
+                  - group "Sensor selection actions" [ref=e53]:
+                    - button "All" [ref=e54]
+                    - button "None" [ref=e55]
+                    - button "Invert" [ref=e56]
+                  - generic [ref=e57] [cursor=pointer]:
+                    - switch "Show selected sensors 0 of 0 sensors selected" [checked] [ref=e58]
+                    - generic [ref=e59]:
+                      - generic [ref=e60]: Show selected sensors
+                      - generic [ref=e61]: 0 of 0 sensors selected
+    - generic [ref=e63]:
+      - heading "How this works" [level=2] [ref=e64]
+      - paragraph [ref=e65]: Dataset metadata comes from STAC. Cloud Optimized GeoTIFF tiles are rendered by TiTiler and displayed by MapLibre.
+    - generic [ref=e66]:
+      - link "Open STAC API" [ref=e67] [cursor=pointer]:
+        - /url: /stac/
+      - generic [ref=e68]: ·
+      - link "Open TiTiler" [ref=e69] [cursor=pointer]:
+        - /url: /titiler/
+  - region "Interactive vineyard map" [ref=e70]:
+    - generic [ref=e71]:
+      - region "Map" [ref=e72]
+      - generic:
+        - generic [ref=e73]:
+          - button "Zoom in" [ref=e74] [cursor=pointer]
+          - button "Zoom out" [ref=e76] [cursor=pointer]
+          - button "Drag to rotate map, click to reset north" [ref=e78]
+        - generic: 1 km
+        - group [ref=e81]:
+          - generic "Toggle attribution" [ref=e82] [cursor=pointer]
+          - generic [ref=e83]:
+            - text: © OpenStreetMap contributors |
+            - link "MapLibre" [ref=e84] [cursor=pointer]:
+              - /url: https://maplibre.org/
+    - generic [ref=e85]: Map data © OpenStreetMap contributors · Imagery © IHV

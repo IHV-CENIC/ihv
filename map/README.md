@@ -122,23 +122,35 @@ pinned MapLibre `5.24.0` JavaScript and stylesheet remain loaded from `unpkg.com
 The public UI is `https://map-ihv-cenic.nrp-nautilus.io`. The first route loads the checked-in
 vineyard boundaries into a collapsible per-block selector with all, none, and invert actions.
 Its `UGCS` subgroup presents the four `Big */Still boundary` polygons as `Big 1` through
-`Big 4` and `C High PG boundary` as `Ca/Cb/Cc`; the canonical GeoJSON properties remain
+`Big 4` and `C High PG boundary` as `Ca`; the canonical GeoJSON properties remain
 unchanged. Boundaries use stable pseudo-random display colors that differ from spatial
 neighbors. Regular blocks use solid 50% fills; the UGCS subgroup uses 10% sparse-stipple fills
-below the block layers. Its italic labels recompute while panning or zooming: Big 1–4 stay
-close to, but outside, every boundary and remain on-screen whenever a valid exterior map
-position is visible; `Ca/Cb/Cc` uses free space inside Big 1 while staying outside every other
-boundary. It discovers registered raster assets through `POST /stac/search`, filters to
+below the block layers. Big 1–4 use stable, feature-owned points on their own outer edges;
+each label has a small fixed screen-space offset outward and uses the edge with the clearest
+separation from the other UgCS boundaries. Their position therefore does not change while
+panning or zooming. `Ca` uses a stable free-space point inside Big 1 while staying outside every
+other boundary. It discovers registered raster assets through `POST /stac/search`, filters to
 explicit HTTP(S) GeoTIFF assets, and labels each layer as
 `<generation source> - <map format> - <block>` (for example, `Pix4D - Orthomosaic - All` and
-`ODM - Orthomosaic - Ca/Cb/Cc`). The source label uses published STAC provenance, the format
-derives from product metadata, and missing block IDs render as `All`. It groups TiTiler layers
-into RGB, multispectral, and vegetation-index categories; all, none, and invert controls apply
-to every imagery layer while preserving the selected-date filter. It provides a bottom timeline
-whose availability markers and slider filter imagery to a selected STAC capture date. Above the
-category selectors, a drag-enabled layer stack lists every raster from top to bottom; dropping
-a layer changes its MapLibre draw order while keeping vineyard boundaries and sensors above
-every raster layer. The saved UI state also retains this imagery order across reloads.
+`ODM - Orthomosaic - Ca`). The source label uses published STAC provenance, the format derives
+from product metadata, and missing block IDs render as `All`. It groups TiTiler layers into RGB
+and multispectral categories; static vegetation products remain in the multispectral group and
+show their index type. Each multispectral orthomosaic exposes an NDVI, NDRE, or GNDVI selector
+that renders the matching TiTiler expression against the confirmed Red, Green, NIR, and RedEdge
+band layout. The current Pix4D orthomosaic has only Red, Green, Blue, and Alpha bands, so it
+stays RGB: it can support a display-only false-color composite, but cannot produce these
+vegetation indices without NIR or RedEdge input. All, none, and invert controls apply to every
+imagery layer while preserving the selected-date filter. It provides a bottom timeline whose
+availability markers and slider filter imagery to a selected STAC capture date. Above the
+category selectors, the drag-enabled Active Layers stack lists only selected rasters from top to
+bottom and hides when none are selected; dropping a layer changes its MapLibre draw order while
+keeping vineyard boundaries and sensors above every raster layer. The saved UI state also retains
+this imagery order across reloads. The full-width map is paired with a horizontal top control
+bar: the project text stays centered while Imagery layers, Boundaries, and Sensors align left as
+independently scrollable menus, so their full controls remain available without reserving a
+permanent sidebar.
+The map also has a compact Street, Topo, and Satellite basemap switcher. Its selection is
+persisted locally and changing it rehydrates the current camera and selected IHV layers.
 Bottom-left map controls include a metric distance scale plus a red-to-green `RdYlGn` legend
 while a visible vegetation-index layer uses the `-1` to `+1` scale. Sensor `label` values
 appear beside their markers only at a visual scale below 100 m, avoiding clutter while viewing
@@ -149,8 +161,10 @@ MapLibre source client-side. This remains a static map layer, while a live PostG
 API remains Phase 4 work. Footprint inspection and metadata panels remain follow-up Phase 3
 work. The browser retains the map viewport, selected imagery date, imagery/boundary/sensor
 selections, sensor visibility, and collapsed control groups in versioned local storage under
-`ihv-map-ui-state-v1`. The state uses stable STAC and GeoJSON feature IDs, safely ignores stale
-or unavailable storage, and never writes preferences back to the catalog or map services.
+`ihv-map-ui-state-v2`. The state uses stable STAC and GeoJSON feature IDs, validates every
+stored field before reuse, ignores prior schema versions, and never writes preferences back to
+the catalog or map services. Public catalog and tile requests omit browser cookies, so stale
+browser sessions cannot affect map data requests.
 
 Regenerate the static boundary layer after updating the canonical June 24 KMZ with:
 

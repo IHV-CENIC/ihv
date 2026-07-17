@@ -1,0 +1,67 @@
+- main [ref=e3]:
+  - generic [ref=e4]:
+    - generic [ref=e5]:
+      - paragraph [ref=e6]: IHV-CENIC Precision Agriculture Project
+      - paragraph [ref=e7]: Explore imagery and sensor data from the catalog.
+    - navigation "Map layer controls" [ref=e8]:
+      - heading [level=3] [ref=e51]:
+        - button "Imagery layers 4/4" [ref=e52] [cursor=pointer]:
+          - generic [ref=e13]: Imagery layers
+          - generic [ref=e14]: 4/4
+      - heading [level=3] [ref=e53]:
+        - button "Boundaries 44/44" [ref=e54] [cursor=pointer]:
+          - generic [ref=e19]:
+            - generic [ref=e20]: Boundaries
+            - generic [ref=e21]: 44/44
+      - heading [level=3] [ref=e55]:
+        - button "Sensors 40/40" [ref=e56] [cursor=pointer]:
+          - generic [ref=e26]:
+            - generic [ref=e27]: Sensors
+            - generic [ref=e28]: 40/40
+  - region "Interactive vineyard map" [ref=e29]:
+    - generic [ref=e30]:
+      - region "Map" [ref=e31]
+      - generic:
+        - generic [ref=e32]:
+          - button "Zoom in" [ref=e33] [cursor=pointer]
+          - button "Zoom out" [ref=e35] [cursor=pointer]
+          - button "Drag to rotate map, click to reset north" [ref=e37]
+        - generic: 200 m
+        - group [ref=e40]:
+          - generic "Toggle attribution" [ref=e41] [cursor=pointer]
+          - generic [ref=e42]:
+            - text: IHV imagery · TiTiler | Satellite tiles © Esri |
+            - link "MapLibre" [ref=e96] [cursor=pointer]:
+              - /url: https://maplibre.org/
+    - group "Basemap" [ref=e44]:
+      - group "Basemap options" [ref=e46]:
+        - button "Street" [ref=e47]
+        - button "Topo" [ref=e48]
+        - button "Satellite" [active] [pressed] [ref=e49]
+    - region [ref=e60]:
+      - generic [ref=e61]:
+        - button [expanded] [ref=e62] [cursor=pointer]:
+          - strong [ref=e63]: Vegetation index
+        - button "Move vegetation" [ref=e65]
+      - generic [ref=e69]:
+        - generic [ref=e70]: Low −1
+        - generic [ref=e71]: "0"
+        - generic [ref=e72]: High +1
+    - region [ref=e75]:
+      - generic [ref=e76]:
+        - button [expanded] [ref=e77] [cursor=pointer]:
+          - generic [ref=e78]:
+            - paragraph [ref=e79]: Capture date
+            - heading "Imagery timeline" [level=2] [ref=e80]
+        - generic [ref=e81]:
+          - button "Show all dates" [ref=e82]
+          - button "Move timeline" [ref=e83]
+      - generic [ref=e85]:
+        - generic "Select imagery date" [ref=e86]:
+          - slider [ref=e90]
+        - generic [ref=e91]:
+          - generic "Imagery available 2026-01-08" [ref=e92]
+          - generic "Imagery available 2026-02-08" [ref=e93]
+          - generic "Imagery available 2026-06-01" [ref=e94]
+        - paragraph [ref=e95]: All 3 imagery dates
+    - generic [ref=e50]: Satellite tiles © Esri · Imagery © IHV

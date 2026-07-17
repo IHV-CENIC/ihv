@@ -6,7 +6,7 @@ const BOUNDARY_DISPLAY_NAMES = {
   "Big 2/Still boundary": "Big 2",
   "Big 3/Still boundary": "Big 3",
   "Big 4/Still boundary": "Big 4",
-  "C High PG boundary": "Ca/Cb/Cc",
+  "C High PG boundary": "Ca",
 };
 const UGCS_BOUNDARY_NAMES = new Set(Object.keys(BOUNDARY_DISPLAY_NAMES));
 const BIG_ONE_BOUNDARY_NAME = "Big 1/Still boundary";
@@ -151,21 +151,12 @@ function pointIsOutsideBoundaries(point, boundaries, allowedBoundaries = new Set
   );
 }
 
-function pointIsWithinBounds(point, bounds) {
-  return (
-    point[0] >= bounds[0] &&
-    point[0] <= bounds[2] &&
-    point[1] >= bounds[1] &&
-    point[1] <= bounds[3]
-  );
-}
-
-function boundaryIntersectsBounds(feature, bounds) {
+function boundaryCenter(feature) {
   const [minX, minY, maxX, maxY] = boundaryBounds(feature);
-  return minX <= bounds[2] && maxX >= bounds[0] && minY <= bounds[3] && maxY >= bounds[1];
+  return [(minX + maxX) / 2, (minY + maxY) / 2];
 }
 
-function pointInsideBigOneOutsideOtherBoundaries(bigOne, boundaries, viewport = null) {
+function pointInsideBigOneOutsideOtherBoundaries(bigOne, boundaries) {
   if (!bigOne) return null;
   const [minX, minY, maxX, maxY] = boundaryBounds(bigOne);
   const center = [(minX + maxX) / 2, (minY + maxY) / 2];
@@ -182,12 +173,8 @@ function pointInsideBigOneOutsideOtherBoundaries(bigOne, boundaries, viewport = 
       candidates.push(point);
     }
   }
-  const visibleCandidates =
-    viewport && boundaryIntersectsBounds(bigOne, viewport.bounds)
-      ? candidates.filter((point) => pointIsWithinBounds(point, viewport.insetBounds))
-      : candidates;
   return (
-    (visibleCandidates.length ? visibleCandidates : candidates).sort(
+    candidates.sort(
       (left, right) =>
         (left[0] - center[0]) ** 2 +
         (left[1] - center[1]) ** 2 -
@@ -196,129 +183,110 @@ function pointInsideBigOneOutsideOtherBoundaries(bigOne, boundaries, viewport = 
   );
 }
 
-function exteriorLabelCandidates(bounds, offset) {
-  const [minX, minY, maxX, maxY] = bounds;
-  const centerX = (minX + maxX) / 2;
-  const centerY = (minY + maxY) / 2;
-  return [
-    { coordinates: [centerX, maxY + offset], textAnchor: "bottom" },
-    { coordinates: [minX + (maxX - minX) * 0.25, maxY + offset], textAnchor: "bottom" },
-    { coordinates: [minX + (maxX - minX) * 0.75, maxY + offset], textAnchor: "bottom" },
-    { coordinates: [minX - offset, centerY], textAnchor: "right" },
-    { coordinates: [maxX + offset, centerY], textAnchor: "left" },
-    { coordinates: [centerX, minY - offset], textAnchor: "top" },
-    { coordinates: [minX - offset, maxY + offset], textAnchor: "bottom-right" },
-    { coordinates: [maxX + offset, maxY + offset], textAnchor: "bottom-left" },
-    { coordinates: [minX - offset, minY - offset], textAnchor: "top-right" },
-    { coordinates: [maxX + offset, minY - offset], textAnchor: "top-left" },
-  ];
+function outerBoundaryRings(feature) {
+  const geometry = feature.geometry;
+  if (geometry?.type === "Polygon") return [geometry.coordinates?.[0] || []];
+  if (geometry?.type === "MultiPolygon") {
+    return geometry.coordinates.map((polygon) => polygon[0] || []);
+  }
+  return [];
 }
 
-function exteriorTextAnchor(point, bounds) {
-  const [minX, minY, maxX, maxY] = bounds;
-  const centerX = (minX + maxX) / 2;
-  const centerY = (minY + maxY) / 2;
-  if (point[1] >= maxY) return "bottom";
-  if (point[1] <= minY) return "top";
-  return point[0] <= centerX ? "right" : "left";
+function labelTextPlacement(normal) {
+  if (Math.abs(normal[0]) > Math.abs(normal[1])) {
+    return normal[0] > 0
+      ? { textAnchor: "left", textOffset: [0.45, 0] }
+      : { textAnchor: "right", textOffset: [-0.45, 0] };
+  }
+  return normal[1] > 0
+    ? { textAnchor: "bottom", textOffset: [0, -0.45] }
+    : { textAnchor: "top", textOffset: [0, 0.45] };
 }
 
-function nearestVisibleExteriorLabelPoint(feature, boundaries, viewport) {
+function exteriorBoundaryLabelPoint(feature, boundaries) {
   const [minX, minY, maxX, maxY] = boundaryBounds(feature);
-  const [viewportMinX, viewportMinY, viewportMaxX, viewportMaxY] = viewport.insetBounds;
+  const probeDistance = Math.max(Math.max(maxX - minX, maxY - minY) * 0.01, 0.000003);
+  const otherUgcsBoundaries = boundaries.filter(
+    (candidate) =>
+      candidate !== feature && candidate.properties?.display_is_ugcs,
+  );
   const candidates = [];
-  const steps = 12;
-  for (let row = 0; row < steps; row += 1) {
-    for (let column = 0; column < steps; column += 1) {
-      const point = [
-        viewportMinX + ((column + 0.5) / steps) * (viewportMaxX - viewportMinX),
-        viewportMinY + ((row + 0.5) / steps) * (viewportMaxY - viewportMinY),
-      ];
-      if (!pointIsOutsideBoundaries(point, boundaries)) continue;
-      const distanceToBounds =
-        Math.max(minX - point[0], 0, point[0] - maxX) ** 2 +
-        Math.max(minY - point[1], 0, point[1] - maxY) ** 2;
-      candidates.push({
-        coordinates: point,
-        distanceToBounds,
-        textAnchor: exteriorTextAnchor(point, [minX, minY, maxX, maxY]),
-      });
+
+  for (const ring of outerBoundaryRings(feature)) {
+    for (let index = 1; index < ring.length; index += 1) {
+      const previous = ring[index - 1];
+      const current = ring[index];
+      const deltaX = current[0] - previous[0];
+      const deltaY = current[1] - previous[1];
+      const length = Math.hypot(deltaX, deltaY);
+      if (!length) continue;
+      const coordinates = [(previous[0] + current[0]) / 2, (previous[1] + current[1]) / 2];
+      for (const normal of [
+        [-deltaY / length, deltaX / length],
+        [deltaY / length, -deltaX / length],
+      ]) {
+        const probe = [
+          coordinates[0] + normal[0] * probeDistance,
+          coordinates[1] + normal[1] * probeDistance,
+        ];
+        if (geometryContainsPoint(feature.geometry, probe)) continue;
+        const nearestOtherCenterDistance = otherUgcsBoundaries.length
+          ? Math.min(
+              ...otherUgcsBoundaries.map((candidate) => {
+                const center = boundaryCenter(candidate);
+                return (coordinates[0] - center[0]) ** 2 + (coordinates[1] - center[1]) ** 2;
+              }),
+            )
+          : Infinity;
+        candidates.push({
+          ...labelTextPlacement(normal),
+          clearOfOtherUgcs: otherUgcsBoundaries.every(
+            (candidate) => !geometryContainsPoint(candidate.geometry, probe),
+          ),
+          coordinates,
+          nearestOtherCenterDistance,
+          segmentLength: length,
+        });
+      }
     }
   }
-  return (
-    candidates.sort((left, right) => left.distanceToBounds - right.distanceToBounds)[0] || null
-  );
-}
 
-function exteriorBoundaryLabelPoint(feature, boundaries, viewport = null) {
-  const [minX, minY, maxX, maxY] = boundaryBounds(feature);
-  const allBounds = boundaries.reduce(
-    (combined, candidate) => {
-      const [candidateMinX, candidateMinY, candidateMaxX, candidateMaxY] =
-        boundaryBounds(candidate);
-      return [
-        Math.min(combined[0], candidateMinX),
-        Math.min(combined[1], candidateMinY),
-        Math.max(combined[2], candidateMaxX),
-        Math.max(combined[3], candidateMaxY),
-      ];
-    },
-    [Infinity, Infinity, -Infinity, -Infinity],
-  );
-  const localSpan = Math.max(maxX - minX, maxY - minY);
-  const globalSpan = Math.max(allBounds[2] - allBounds[0], allBounds[3] - allBounds[1]);
-  const offsets = [
-    viewport?.preferredOffset || localSpan * 0.015,
-    localSpan * 0.03,
-    localSpan * 0.08,
-    globalSpan * 0.04,
-    globalSpan * 0.1,
-  ].map((offset) => Math.max(offset, 0.00001));
-  const bounds = [minX, minY, maxX, maxY];
-  const boundaryIsVisible = viewport && boundaryIntersectsBounds(feature, viewport.bounds);
+  const placement = candidates.sort(
+    (left, right) =>
+      Number(right.clearOfOtherUgcs) - Number(left.clearOfOtherUgcs) ||
+      right.nearestOtherCenterDistance - left.nearestOtherCenterDistance ||
+      right.segmentLength - left.segmentLength ||
+      left.coordinates[0] - right.coordinates[0] ||
+      left.coordinates[1] - right.coordinates[1],
+  )[0];
+  if (placement) return placement;
 
-  for (const offset of offsets) {
-    const candidate = exteriorLabelCandidates(bounds, offset).find(({ coordinates }) => {
-      if (!pointIsOutsideBoundaries(coordinates, boundaries)) return false;
-      return !boundaryIsVisible || pointIsWithinBounds(coordinates, viewport.insetBounds);
-    });
-    if (candidate) return candidate;
-  }
-
-  if (boundaryIsVisible) {
-    const candidate = nearestVisibleExteriorLabelPoint(feature, boundaries, viewport);
-    if (candidate) return candidate;
-  }
-
-  const globalOffset = Math.max(globalSpan * 0.04, 0.00001);
   return {
-    coordinates: [(allBounds[0] + allBounds[2]) / 2, allBounds[3] + globalOffset],
+    coordinates: [(minX + maxX) / 2, maxY],
     textAnchor: "bottom",
+    textOffset: [0, -0.45],
   };
 }
 
-function ugcsLabelFeatures(features, allFeatures = features, viewport = null) {
+function ugcsLabelFeatures(features, allFeatures = features) {
   const bigOne = allFeatures.find(
     (feature) => boundaryName(feature) === BIG_ONE_BOUNDARY_NAME,
   );
-  const caCbCcLabelPoint = pointInsideBigOneOutsideOtherBoundaries(
-    bigOne,
-    allFeatures,
-    viewport,
-  );
+  const caCbCcLabelPoint = pointInsideBigOneOutsideOtherBoundaries(bigOne, allFeatures);
   return features
     .filter((feature) => feature.properties?.display_is_ugcs)
     .map((feature) => {
       const placement =
         boundaryName(feature) === C_HIGH_BOUNDARY_NAME && caCbCcLabelPoint
           ? { coordinates: caCbCcLabelPoint, textAnchor: "bottom" }
-          : exteriorBoundaryLabelPoint(feature, allFeatures, viewport);
+          : exteriorBoundaryLabelPoint(feature, allFeatures);
       return {
         type: "Feature",
         id: `${feature.id}-label`,
         properties: {
           display_name: feature.properties.display_name,
           display_text_anchor: placement.textAnchor,
+          display_text_offset: placement.textOffset || [0, 0],
         },
         geometry: {
           type: "Point",
@@ -332,10 +300,8 @@ export {
   BOUNDARY_DISPLAY_NAMES,
   UGCS_BOUNDARY_NAMES,
   boundaryBounds,
-  boundaryIntersectsBounds,
   boundaryName,
   displayBoundaryFeatures,
   geometryContainsPoint,
-  pointIsWithinBounds,
   ugcsLabelFeatures,
 };

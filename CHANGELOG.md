@@ -2,6 +2,34 @@
 
 ## 2026-07-16
 
+- Anchored Big 1–4 map labels to stable points on their own boundary edges with a fixed
+  screen-space gap, so they no longer swap apparent associations or drift as the map zooms.
+
+- Replaced the map's fixed sidebar with a horizontal top control bar. The independent imagery
+  and reference menus open as bounded, mutually exclusive overlays, preserving a full-width map
+  at desktop and narrow viewport widths.
+
+- Split the public map's reference controls into separate Boundaries and Sensors top-bar menus;
+  each menu now opens directly to its own controls while remaining mutually exclusive with the
+  imagery menu.
+
+- Centered the public map's project text, left-aligned its layer-control menus, and removed the
+  STAC API and TiTiler shortcut links from the top bar.
+
+- Added a persisted Street, Topo, and Satellite map switcher that rehydrates selected map
+  layers after the base style changes.
+
+- Hardened the public map against stale browser state: validated persisted UI fields, moved to
+  a new storage schema, loaded catalog controls independently of MapLibre readiness, and
+  omitted cookies from public catalog and tile proxy requests.
+
+- Renamed the imagery draw-order panel to Active Layers. It now shows only selected raster
+  layers and stays out of the sidebar when no imagery layers are selected.
+
+- Added persisted NDVI, NDRE, and GNDVI selectors for multispectral orthomosaics. Static
+  vegetation products now remain in the multispectral group with their index type, and the
+  former `Ca/Cb/Cc` display alias is now `Ca` throughout the public map.
+
 - Replaced the public map frontend's mutable static-asset ConfigMap with an immutable Nginx
   image. The new in-cluster build pushes the Vite bundle and same-origin proxy configuration,
   resolves its registry manifest digest, and the rollout helper rejects mutable tags while

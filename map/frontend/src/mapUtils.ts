@@ -1,4 +1,4 @@
-import type { Dataset, DatasetKind, MapFeature, RasterAsset } from "./types";
+import type { Dataset, DatasetKind, MapFeature, RasterAsset, VegetationIndex } from "./types";
 
 export const STAC_SEARCH_URL = "/stac/search";
 export const TITILER_URL = "/titiler";
@@ -7,12 +7,20 @@ export const SENSOR_GEOJSON_URL = "/sensors.geojson";
 export const DATASET_LABELS: Record<DatasetKind, string> = {
   rgb: "RGB",
   multispectral: "Multispectral",
-  ndvi: "Vegetation indices",
+  vegetation_index: "Vegetation index",
 };
-const DATASET_BLOCK_DISPLAY_NAMES: Record<string, string> = {
-  Ca: "Ca/Cb/Cc",
-  "C High PG": "Ca/Cb/Cc",
-  "C High PG boundary": "Ca/Cb/Cc",
+export const VEGETATION_INDEX_LABELS: Record<VegetationIndex, string> = {
+  ndvi: "NDVI",
+  ndre: "NDRE",
+  gndvi: "GNDVI",
+};
+export const VEGETATION_INDEX_OPTIONS = Object.entries(VEGETATION_INDEX_LABELS).map(
+  ([value, label]) => ({ value: value as VegetationIndex, label }),
+);
+const VEGETATION_INDEX_EXPRESSIONS: Record<VegetationIndex, string> = {
+  ndvi: "(b3-b1)/(b3+b1)",
+  ndre: "(b3-b4)/(b3+b4)",
+  gndvi: "(b3-b2)/(b3+b2)",
 };
 const DATASET_SOURCE_DISPLAY_NAMES: Record<string, string> = {
   dji: "DJI",
@@ -42,9 +50,33 @@ export function datasetKind(feature: MapFeature): DatasetKind {
     .filter(Boolean)
     .join(" ")
     .toLowerCase();
-  if (values.includes("ndvi") || values.includes("vegetation")) return "ndvi";
+  if (values.includes("ndvi") || values.includes("vegetation")) return "vegetation_index";
   if (values.includes("multispectral")) return "multispectral";
   return "rgb";
+}
+
+export function isVegetationIndex(value: unknown): value is VegetationIndex {
+  return (
+    typeof value === "string" &&
+    Object.prototype.hasOwnProperty.call(VEGETATION_INDEX_LABELS, value)
+  );
+}
+
+export function vegetationIndexFromFeature(feature: MapFeature): VegetationIndex | null {
+  const values = [
+    feature.id,
+    feature.properties?.["ihv:modality"],
+    feature.properties?.modality,
+    feature.properties?.title,
+  ]
+    .filter(Boolean)
+    .join(" ")
+    .toLowerCase();
+  return (
+    (Object.keys(VEGETATION_INDEX_LABELS) as VegetationIndex[]).find((index) =>
+      values.includes(index),
+    ) || null
+  );
 }
 
 export function assetIsRaster(asset: RasterAsset): boolean {
@@ -103,8 +135,9 @@ function datasetGenerationSource(feature: MapFeature): string {
 
 function datasetFormat(feature: MapFeature): string {
   const metadata = datasetMetadataText(feature);
-  if (metadata.includes("ndvi")) return "NDVI";
-  if (metadata.includes("ndre")) return "NDRE";
+  const vegetationIndex = vegetationIndexFromFeature(feature);
+  if (vegetationIndex) return VEGETATION_INDEX_LABELS[vegetationIndex];
+  if (metadata.includes("vegetation")) return "Vegetation index";
   if (metadata.includes("orthomosaic") || metadata.includes("orthophoto"))
     return "Orthomosaic";
   if (metadata.includes("multispectral")) return "Multispectral";
@@ -114,7 +147,7 @@ function datasetFormat(feature: MapFeature): string {
 
 function datasetBlock(feature: MapFeature): string {
   const block = String(feature.properties?.["ihv:block_id"] || "").trim();
-  return block ? DATASET_BLOCK_DISPLAY_NAMES[block] || block : "All";
+  return block || "All";
 }
 
 export function formatDatasetName(feature: MapFeature): string {
@@ -130,13 +163,19 @@ function assetLooksRgbProduct(asset: RasterAsset): boolean {
 }
 
 export function usesVegetationScale(asset: RasterAsset, kind: DatasetKind): boolean {
-  return (kind === "multispectral" || kind === "ndvi") && !assetLooksRgbProduct(asset);
+  return kind !== "rgb" && !assetLooksRgbProduct(asset);
 }
 
-export function tileUrl(asset: RasterAsset, kind: DatasetKind): string {
+export function tileUrl(
+  asset: RasterAsset,
+  kind: DatasetKind,
+  vegetationIndex: VegetationIndex | null = null,
+): string {
   const params = new URLSearchParams({ url: asset.href });
   if (usesVegetationScale(asset, kind)) {
-    if (kind === "multispectral") params.set("expression", "(b3-b1)/(b3+b1)");
+    if (kind === "multispectral") {
+      params.set("expression", VEGETATION_INDEX_EXPRESSIONS[vegetationIndex || "ndvi"]);
+    }
     params.set("nodata", "0");
     params.set("rescale", "-1,1");
     params.set("colormap_name", "rdylgn");

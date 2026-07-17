@@ -1,0 +1,177 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: scaleodm-odm-f-202607031233
+  namespace: scaleodm
+  labels:
+    app.kubernetes.io/name: scaleodm-direct-odm
+    ihv.cenic/dataset: m3m-f-202607031233-004
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 43200
+  ttlSecondsAfterFinished: 86400
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: scaleodm-direct-odm
+        ihv.cenic/dataset: m3m-f-202607031233-004
+    spec:
+      restartPolicy: Never
+      nodeSelector:
+        feature.node.kubernetes.io/pci-10de.present: "true"
+        kubernetes.io/os: linux
+      tolerations:
+        - key: nvidia.com/gpu
+          operator: Exists
+          effect: NoSchedule
+      containers:
+        - name: process
+          image: docker.io/opendronemap/odm:gpu
+          command:
+            - /bin/bash
+            - -c
+          args:
+            - |
+              set -euo pipefail
+              job_id='odm-direct-f-202607031233-004'
+              workdir="/workspace/${job_id}"
+              status_file='/workspace/.process-status'
+              finish() {
+                rc=$?
+                trap - EXIT
+                printf '%s\n' "$rc" > "$status_file"
+                exit "$rc"
+              }
+              trap finish EXIT
+              echo 'Guarding exifread against empty DJI MakerNote values'
+              python3 - <<'PY'
+              from pathlib import Path
+
+              path = Path('/code/venv/lib/python3.12/site-packages/exifread/core/exif_header.py')
+              source = path.read_text()
+              old = 'printable = str(values[0])'
+              new = 'printable = str(values[0]) if values else ""'
+              if old not in source and new not in source:
+                  raise SystemExit('expected exifread printable-value expression not found')
+              if old in source:
+                  path.write_text(source.replace(old, new, 1))
+              PY
+              echo 'Starting F multispectral ODM processing'
+              python3 run.py --radiometric-calibration camera --feature-type sift --max-concurrency 4 --orthophoto-resolution "${MAP_SCALEODM_ORTHOPHOTO_RESOLUTION:-0.1}" --project-path /workspace "$job_id"
+          env:
+            - name: MAP_SCALEODM_ORTHOPHOTO_RESOLUTION
+              value: "0.1"
+            - name: NVIDIA_DRIVER_CAPABILITIES
+              value: compute,utility
+          envFrom:
+            - secretRef:
+                name: scaleodm-secrets
+          resources:
+            requests:
+              cpu: 32
+              memory: 160Gi
+              ephemeral-storage: 100Gi
+            limits:
+              cpu: 32
+              memory: 160Gi
+              ephemeral-storage: 300Gi
+              nvidia.com/gpu: "1"
+          volumeMounts:
+            - name: workspace
+              mountPath: /workspace
+        - name: upload
+          image: docker.io/rclone/rclone:1
+          command:
+            - /bin/sh
+            - -c
+          args:
+            - |
+              set -eu
+              job_id='odm-direct-f-202607031233-004'
+              workdir="/workspace/${job_id}"
+              while [ ! -f /workspace/.process-status ]; do sleep 10; done
+              if [ "$(cat /workspace/.process-status)" != 0 ]; then
+                echo 'ODM processing failed; skipping upload' >&2
+                exit 1
+              fi
+              rm -rf "${workdir}/images"
+              rclone copy "${workdir}" 's3:ihv-cenic/IHV_UPLOAD/_sorted_data/BLOCKS/F/2026-07-03/m3m/DJI_202607031233_004/derivatives/odm/' \
+                --config /config/rclone/rclone.conf \
+                --exclude 'images/**' \
+                --exclude '.process-status'
+              echo 'ODM products uploaded'
+          envFrom:
+            - secretRef:
+                name: scaleodm-secrets
+          resources:
+            requests:
+              cpu: 1
+              memory: 2Gi
+              ephemeral-storage: 2Gi
+            limits:
+              cpu: 1
+              memory: 2Gi
+              ephemeral-storage: 10Gi
+          volumeMounts:
+            - name: workspace
+              mountPath: /workspace
+            - name: rclone-config
+              mountPath: /config/rclone
+      initContainers:
+        - name: download
+          image: docker.io/rclone/rclone:1
+          command:
+            - /bin/sh
+            - -c
+          args:
+            - |
+              set -eu
+              mkdir -p /config/rclone
+              cat > /config/rclone/rclone.conf <<EOF
+              [s3]
+              type = s3
+              provider = Other
+              env_auth = true
+              region = ${AWS_DEFAULT_REGION:-us-east-1}
+              endpoint = ${AWS_S3_ENDPOINT}
+              force_path_style = true
+              EOF
+              mkdir -p /workspace/odm-direct-f-202607031233-004/images
+              rclone copy 's3:ihv-cenic/IHV_UPLOAD/_sorted_data/BLOCKS/F/2026-07-03/m3m/DJI_202607031233_004/' \
+                /workspace/odm-direct-f-202607031233-004/images \
+                --config /config/rclone/rclone.conf \
+                --filter '- derivatives/**' \
+                --filter '- output/**' \
+                --filter '- **/output/**' \
+                --filter '+ *.jpg' \
+                --filter '+ *.jpeg' \
+                --filter '+ *.JPG' \
+                --filter '+ *.JPEG' \
+                --filter '+ *.tiff' \
+                --filter '+ *.tif' \
+                --filter '+ *.TIFF' \
+                --filter '+ *.TIF' \
+                --filter '- *'
+              echo 'F imagery download complete'
+          envFrom:
+            - secretRef:
+                name: scaleodm-secrets
+          resources:
+            requests:
+              cpu: 2
+              memory: 8Gi
+              ephemeral-storage: 20Gi
+            limits:
+              cpu: 2
+              memory: 8Gi
+              ephemeral-storage: 100Gi
+          volumeMounts:
+            - name: workspace
+              mountPath: /workspace
+            - name: rclone-config
+              mountPath: /config/rclone
+      volumes:
+        - name: workspace
+          emptyDir: {}
+        - name: rclone-config
+          emptyDir: {}

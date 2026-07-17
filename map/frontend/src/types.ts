@@ -11,7 +11,11 @@ export type RasterAsset = {
   type?: string;
 };
 
-export type DatasetKind = "rgb" | "multispectral" | "ndvi";
+export type DatasetKind = "rgb" | "multispectral" | "vegetation_index";
+
+export type VegetationIndex = "ndvi" | "ndre" | "gndvi";
+
+export type Basemap = "street" | "topo" | "satellite";
 
 export type Dataset = {
   asset: RasterAsset;
@@ -22,6 +26,7 @@ export type Dataset = {
   layerId: string;
   tileUrl: string;
   usesVegetationScale: boolean;
+  vegetationIndex: VegetationIndex | null;
 };
 
 export type Boundary = {
@@ -49,14 +54,19 @@ export type OverlayCardPosition = {
 export type OverlayCardPositions = Partial<Record<OverlayCardId, OverlayCardPosition>>;
 
 export type PersistedUiState = {
+  basemap?: Basemap;
   disclosures?: Record<string, boolean>;
   enabledBoundaryIds?: string[];
   enabledDatasetIds?: string[];
   enabledSensorIds?: string[];
+  knownBoundaryIds?: string[];
+  knownDatasetIds?: string[];
+  knownSensorIds?: string[];
   overlayCardPositions?: OverlayCardPositions;
   orderedDatasetIds?: string[];
   selectedDate?: string | null;
   sensorsVisible?: boolean;
-  version: 1;
+  vegetationIndexByDatasetId?: Record<string, VegetationIndex>;
+  version: 2;
   viewport?: Viewport;
 };

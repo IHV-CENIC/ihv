@@ -1,5 +1,3 @@
-<!-- working-on: Execute the approved production side effects: full extractor runs, canonical S3 copy/tagging, derivative processors, and processed-output uploads. -->
-
 # Map Application TODO
 
 ## MVP Checklist
@@ -30,6 +28,41 @@
 
 ## Priority Task
 
+- [x] Keep each vineyard boundary label visually anchored to its own polygon at every map zoom
+      level.
+  - Big 1–4 now use stable points on their own exterior geometry edges plus a fixed text offset,
+    instead of viewport-selected free space. A frontend regression verifies each Big label lies
+    on its matching feature and stays identical across wide and close viewport inputs.
+
+- [x] create an alternate page layout, replacing the 'sidebar' with a horizontal menu bar at
+      the top of the page
+  - Replaced the fixed control column with a compact horizontal control bar. Imagery,
+    boundaries, and sensor controls now open as mutually exclusive, scrollable menus over the
+    full-width map; the controls align left and the project text stays centered, including on
+    narrow layouts.
+  - A compact map control switches between Street, Topo, and Satellite basemaps without
+    resetting selected imagery, boundaries, sensors, overlays, or the current camera view.
+
+- [x] Layer stack: rename this 'Active Layers' and only list active layers; hide if no layers
+      selected
+  - The drag-enabled stack is now `Active Layers`, lists only selected rasters, and hides when
+    every imagery layer is disabled.
+
+- [x] for multispectral map layers; add an index selector to each multispectral orthomosaic =
+      replace each layer's 'multispectral' type with a dropdown to select the veg index to be
+      rendered; start with NDVI, NDRE, and GNDVI; remove 'vegetation indices' as a category and
+      list under multispectral; for static veg. indices then show the index type without a
+      dropdown; rename the current 'Ca/Cb/Cc' set to 'Ca' - i was mistaken that it was a mixed
+      set; does the existing pix4d rgb orthomosaic present separate bands so we could generate
+      false-color indices?
+  - Multispectral orthomosaics now have persisted NDVI, NDRE, and GNDVI selectors; static
+    vegetation products appear in the same category with their index label instead of a
+    selector. `Ca/Cb/Cc` now renders as `Ca` in the map layer and UGCS-boundary controls.
+  - Live TiTiler metadata on 2026-07-16 verified the Ca and H4 ODM COG layout as Red, Green,
+    NIR, RedEdge, Alpha, so their expressions use `(b3-b1)/(b3+b1)`, `(b3-b4)/(b3+b4)`, and
+    `(b3-b2)/(b3+b2)`. The current Pix4D orthomosaic is RGBA only; it can support display-only
+    false color, but has no NIR or RedEdge band for these indices.
+
 - [x] migrate the public MapLibre frontend to React, TypeScript, and a static Vite build while
       retaining the immutable Nginx image deployment, MapLibre controls, catalog API contract,
       browser persistence, and static boundary/sensor assets
@@ -44,8 +77,8 @@
   - The image-build helper resolves the registry manifest digest after push; deployment rejects
     mutable tags. MapLibre remains pinned to the prior `5.24.0` unpkg asset.
   - Accordion content now sizes from its loaded children, so asynchronous catalog, boundary,
-    and sensor controls remain visible and reachable through the sidebar scroll instead of
-    being clipped at their initial loading height.
+    and sensor controls remain visible and reachable through the top-bar menus instead of being
+    clipped at their initial loading height.
   - The imagery timeline and vegetation-index legend now use the same shadcn Card shell as the
     rest of the controls, while their map/date behavior remains unchanged.
   - Both map overlay Cards can be collapsed or repositioned from a dedicated drag handle; their
@@ -215,6 +248,10 @@
     a 49,600,572-point dense cloud, and completed the 23,092 x 31,307 Red/Green/NIR/RedEdge
     orthophoto. The ScaleODM API path remains blocked by the upstream Argo
     `workflowtaskresults` RBAC and S3-endpoint configuration failures.
+  - The next ready F M3M set is running through the same direct-GPU fallback as
+    `scaleodm-odm-f-202607031233`. Its 18.8 GB source materialized successfully, and ODM has
+    reached the active texturing stage; its COG publication manifest is validated but will not
+    run until the source orthophoto upload succeeds.
   - [/] Upload and verify processed derivative outputs. The Ca ODM workspace upload completed
     with 5,585 objects / 34,308,168,532 bytes. COG Job `scaleodm-cog-ca-202602081133` published
     and verified the 6,332,291,327-byte, full-resolution five-band COG with six overview levels

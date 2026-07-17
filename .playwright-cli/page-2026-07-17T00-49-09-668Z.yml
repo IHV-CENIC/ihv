@@ -1,0 +1,467 @@
+- main [ref=e3]:
+  - generic [ref=e4]:
+    - generic [ref=e5]:
+      - paragraph [ref=e6]: IHV · CENIC
+      - heading "Vineyard map" [level=1] [ref=e7]
+      - paragraph [ref=e8]: Explore published imagery from the catalog.
+    - navigation "Map layer controls" [ref=e9]:
+      - heading [level=3] [ref=e12]:
+        - button "Imagery layers 0/0" [ref=e13] [cursor=pointer]:
+          - generic [ref=e14]: Imagery layers
+          - generic [ref=e15]: 0/0
+      - generic [ref=e17]:
+        - heading [level=3] [ref=e18]:
+          - button "Reference layers" [expanded] [active] [ref=e19] [cursor=pointer]
+        - region "Reference layers" [ref=e53]:
+          - generic [ref=e54]:
+            - generic [ref=e56]:
+              - heading [level=3] [ref=e57]:
+                - button "Vineyard boundaries 44/44" [expanded] [ref=e58] [cursor=pointer]:
+                  - generic [ref=e59]:
+                    - generic [ref=e60]: Vineyard boundaries
+                    - generic [ref=e61]: 44/44
+              - region "Vineyard boundaries 44/44" [ref=e62]:
+                - generic [ref=e63]:
+                  - group "Boundary selection actions" [ref=e64]:
+                    - button "All" [ref=e65]
+                    - button "None" [ref=e66]
+                    - button "Invert" [ref=e67]
+                  - generic [ref=e68]:
+                    - generic [ref=e70]:
+                      - heading [level=3] [ref=e71]:
+                        - button "UGCS 5" [expanded] [ref=e72] [cursor=pointer]:
+                          - generic [ref=e73]:
+                            - generic [ref=e74]: UGCS
+                            - generic [ref=e75]: "5"
+                      - region "UGCS 5" [ref=e76]:
+                        - generic [ref=e78]:
+                          - generic [ref=e79] [cursor=pointer]:
+                            - checkbox "Big 1" [checked] [ref=e80]
+                            - generic [ref=e81]: Big 1
+                          - generic [ref=e82] [cursor=pointer]:
+                            - checkbox "Big 2" [checked] [ref=e83]
+                            - generic [ref=e84]: Big 2
+                          - generic [ref=e85] [cursor=pointer]:
+                            - checkbox "Big 3" [checked] [ref=e86]
+                            - generic [ref=e87]: Big 3
+                          - generic [ref=e88] [cursor=pointer]:
+                            - checkbox "Big 4" [checked] [ref=e89]
+                            - generic [ref=e90]: Big 4
+                          - generic [ref=e91] [cursor=pointer]:
+                            - checkbox "Ca" [checked] [ref=e92]
+                            - generic [ref=e93]: Ca
+                    - generic [ref=e94] [cursor=pointer]:
+                      - checkbox "1" [checked] [ref=e95]
+                      - generic [ref=e96]: "1"
+                    - generic [ref=e97] [cursor=pointer]:
+                      - checkbox "2" [checked] [ref=e98]
+                      - generic [ref=e99]: "2"
+                    - generic [ref=e100] [cursor=pointer]:
+                      - checkbox "B North" [checked] [ref=e101]
+                      - generic [ref=e102]: B North
+                    - generic [ref=e103] [cursor=pointer]:
+                      - checkbox "B South" [checked] [ref=e104]
+                      - generic [ref=e105]: B South
+                    - generic [ref=e106] [cursor=pointer]:
+                      - checkbox "C1" [checked] [ref=e107]
+                      - generic [ref=e108]: C1
+                    - generic [ref=e109] [cursor=pointer]:
+                      - checkbox "C3" [checked] [ref=e110]
+                      - generic [ref=e111]: C3
+                    - generic [ref=e112] [cursor=pointer]:
+                      - checkbox "C4" [checked] [ref=e113]
+                      - generic [ref=e114]: C4
+                    - generic [ref=e115] [cursor=pointer]:
+                      - checkbox "C5" [checked] [ref=e116]
+                      - generic [ref=e117]: C5
+                    - generic [ref=e118] [cursor=pointer]:
+                      - checkbox "C8" [checked] [ref=e119]
+                      - generic [ref=e120]: C8
+                    - generic [ref=e121] [cursor=pointer]:
+                      - checkbox "Ca" [checked] [ref=e122]
+                      - generic [ref=e123]: Ca
+                    - generic [ref=e124] [cursor=pointer]:
+                      - checkbox "Cb" [checked] [ref=e125]
+                      - generic [ref=e126]: Cb
+                    - generic [ref=e127] [cursor=pointer]:
+                      - checkbox "Cc" [checked] [ref=e128]
+                      - generic [ref=e129]: Cc
+                    - generic [ref=e130] [cursor=pointer]:
+                      - checkbox "Cd" [checked] [ref=e131]
+                      - generic [ref=e132]: Cd
+                    - generic [ref=e133] [cursor=pointer]:
+                      - checkbox "Ce" [checked] [ref=e134]
+                      - generic [ref=e135]: Ce
+                    - generic [ref=e136] [cursor=pointer]:
+                      - checkbox "Cf" [checked] [ref=e137]
+                      - generic [ref=e138]: Cf
+                    - generic [ref=e139] [cursor=pointer]:
+                      - checkbox "E" [checked] [ref=e140]
+                      - generic [ref=e141]: E
+                    - generic [ref=e142] [cursor=pointer]:
+                      - checkbox "F" [checked] [ref=e143]
+                      - generic [ref=e144]: F
+                    - generic [ref=e145] [cursor=pointer]:
+                      - checkbox "G" [checked] [ref=e146]
+                      - generic [ref=e147]: G
+                    - generic [ref=e148] [cursor=pointer]:
+                      - checkbox "H1" [checked] [ref=e149]
+                      - generic [ref=e150]: H1
+                    - generic [ref=e151] [cursor=pointer]:
+                      - checkbox "H2" [checked] [ref=e152]
+                      - generic [ref=e153]: H2
+                    - generic [ref=e154] [cursor=pointer]:
+                      - checkbox "H3" [checked] [ref=e155]
+                      - generic [ref=e156]: H3
+                    - generic [ref=e157] [cursor=pointer]:
+                      - checkbox "H4" [checked] [ref=e158]
+                      - generic [ref=e159]: H4
+                    - generic [ref=e160] [cursor=pointer]:
+                      - checkbox "H5" [checked] [ref=e161]
+                      - generic [ref=e162]: H5
+                    - generic [ref=e163] [cursor=pointer]:
+                      - checkbox "H6" [checked] [ref=e164]
+                      - generic [ref=e165]: H6
+                    - generic [ref=e166] [cursor=pointer]:
+                      - checkbox "I" [checked] [ref=e167]
+                      - generic [ref=e168]: I
+                    - generic [ref=e169] [cursor=pointer]:
+                      - checkbox "J1" [checked] [ref=e170]
+                      - generic [ref=e171]: J1
+                    - generic [ref=e172] [cursor=pointer]:
+                      - checkbox "J2" [checked] [ref=e173]
+                      - generic [ref=e174]: J2
+                    - generic [ref=e175] [cursor=pointer]:
+                      - checkbox "L" [checked] [ref=e176]
+                      - generic [ref=e177]: L
+                    - generic [ref=e178] [cursor=pointer]:
+                      - checkbox "M" [checked] [ref=e179]
+                      - generic [ref=e180]: M
+                    - generic [ref=e181] [cursor=pointer]:
+                      - checkbox "N" [checked] [ref=e182]
+                      - generic [ref=e183]: "N"
+                    - generic [ref=e184] [cursor=pointer]:
+                      - checkbox "O" [checked] [ref=e185]
+                      - generic [ref=e186]: O
+                    - generic [ref=e187] [cursor=pointer]:
+                      - checkbox "P" [checked] [ref=e188]
+                      - generic [ref=e189]: P
+                    - generic [ref=e190] [cursor=pointer]:
+                      - checkbox "P2" [checked] [ref=e191]
+                      - generic [ref=e192]: P2
+                    - generic [ref=e193] [cursor=pointer]:
+                      - checkbox "P6" [checked] [ref=e194]
+                      - generic [ref=e195]: P6
+                    - generic [ref=e196] [cursor=pointer]:
+                      - checkbox "P7" [checked] [ref=e197]
+                      - generic [ref=e198]: P7
+                    - generic [ref=e199] [cursor=pointer]:
+                      - checkbox "P9" [checked] [ref=e200]
+                      - generic [ref=e201]: P9
+                    - generic [ref=e202] [cursor=pointer]:
+                      - checkbox "Q" [checked] [ref=e203]
+                      - generic [ref=e204]: Q
+                    - generic [ref=e205] [cursor=pointer]:
+                      - checkbox "Train Barn" [checked] [ref=e206]
+                      - generic [ref=e207]: Train Barn
+                    - generic [ref=e208] [cursor=pointer]:
+                      - checkbox "Triangle A" [checked] [ref=e209]
+                      - generic [ref=e210]: Triangle A
+            - generic [ref=e212]:
+              - heading [level=3] [ref=e213]:
+                - button "Sensor locations 40/40" [expanded] [ref=e214] [cursor=pointer]:
+                  - generic [ref=e215]:
+                    - generic [ref=e216]: Sensor locations
+                    - generic [ref=e217]: 40/40
+              - region "Sensor locations 40/40" [ref=e218]:
+                - generic [ref=e219]:
+                  - group "Sensor selection actions" [ref=e220]:
+                    - button "All" [ref=e221]
+                    - button "None" [ref=e222]
+                    - button "Invert" [ref=e223]
+                  - generic [ref=e224] [cursor=pointer]:
+                    - switch "Show selected sensors 40 of 40 sensors selected" [checked] [ref=e225]
+                    - generic [ref=e226]:
+                      - generic [ref=e227]: Show selected sensors
+                      - generic [ref=e228]: 40 of 40 sensors selected
+                  - generic [ref=e229]:
+                    - generic [ref=e231]:
+                      - heading [level=3] [ref=e232]:
+                        - button "B North 9/9" [expanded] [ref=e233] [cursor=pointer]:
+                          - generic [ref=e234]:
+                            - generic [ref=e235]: B North
+                            - generic [ref=e236]: 9/9
+                      - region "B North 9/9" [ref=e237]:
+                        - generic [ref=e239]:
+                          - generic [ref=e240] [cursor=pointer]:
+                            - checkbox "EM500-CO2-915M-3 Milesight EM500 LoRaWAN CO₂, temperature, and humidity sensor (915 MHz)" [checked] [ref=e241]
+                            - generic [ref=e242]:
+                              - generic [ref=e243]: EM500-CO2-915M-3
+                              - generic [ref=e244]: Milesight EM500 LoRaWAN CO₂, temperature, and humidity sensor (915 MHz)
+                          - generic [ref=e245] [cursor=pointer]:
+                            - checkbox "EM500-CO2-915M-5 Milesight EM500 LoRaWAN CO₂, temperature, and humidity sensor (915 MHz)" [checked] [ref=e246]
+                            - generic [ref=e247]:
+                              - generic [ref=e248]: EM500-CO2-915M-5
+                              - generic [ref=e249]: Milesight EM500 LoRaWAN CO₂, temperature, and humidity sensor (915 MHz)
+                          - generic [ref=e250] [cursor=pointer]:
+                            - checkbox "SDI-12-LS-US915-4 LoRaWAN SDI-12 interface node for soil matric sensor (915 MHz)" [checked] [ref=e251]
+                            - generic [ref=e252]:
+                              - generic [ref=e253]: SDI-12-LS-US915-4
+                              - generic [ref=e254]: LoRaWAN SDI-12 interface node for soil matric sensor (915 MHz)
+                          - generic [ref=e255] [cursor=pointer]:
+                            - checkbox "SE0X-LS-4 SenseEdge LoRaWAN environmental sensor node - Quad Version" [checked] [ref=e256]
+                            - generic [ref=e257]:
+                              - generic [ref=e258]: SE0X-LS-4
+                              - generic [ref=e259]: SenseEdge LoRaWAN environmental sensor node - Quad Version
+                          - generic [ref=e260] [cursor=pointer]:
+                            - checkbox "SE0X-LS-4 Sensor 1 SenseEdge LoRaWAN environmental sensor node - Quad Version" [checked] [ref=e261]
+                            - generic [ref=e262]:
+                              - generic [ref=e263]: SE0X-LS-4 Sensor 1
+                              - generic [ref=e264]: SenseEdge LoRaWAN environmental sensor node - Quad Version
+                          - generic [ref=e265] [cursor=pointer]:
+                            - checkbox "SE0X-LS-4 Sensor 2 SenseEdge LoRaWAN environmental sensor node - Quad Version" [checked] [ref=e266]
+                            - generic [ref=e267]:
+                              - generic [ref=e268]: SE0X-LS-4 Sensor 2
+                              - generic [ref=e269]: SenseEdge LoRaWAN environmental sensor node - Quad Version
+                          - generic [ref=e270] [cursor=pointer]:
+                            - checkbox "SE0X-LS-4 Sensor 3 SenseEdge LoRaWAN environmental sensor node - Quad Version" [checked] [ref=e271]
+                            - generic [ref=e272]:
+                              - generic [ref=e273]: SE0X-LS-4 Sensor 3
+                              - generic [ref=e274]: SenseEdge LoRaWAN environmental sensor node - Quad Version
+                          - generic [ref=e275] [cursor=pointer]:
+                            - checkbox "SE0X-LS-4 Sensor 4 SenseEdge LoRaWAN environmental sensor node - Quad Version" [checked] [ref=e276]
+                            - generic [ref=e277]:
+                              - generic [ref=e278]: SE0X-LS-4 Sensor 4
+                              - generic [ref=e279]: SenseEdge LoRaWAN environmental sensor node - Quad Version
+                          - generic [ref=e280] [cursor=pointer]:
+                            - checkbox "SE01-LS-3 SenseEdge LoRaWAN soil/environment sensor node" [checked] [ref=e281]
+                            - generic [ref=e282]:
+                              - generic [ref=e283]: SE01-LS-3
+                              - generic [ref=e284]: SenseEdge LoRaWAN soil/environment sensor node
+                    - generic [ref=e286]:
+                      - heading [level=3] [ref=e287]:
+                        - button "Ca 6/6" [expanded] [ref=e288] [cursor=pointer]:
+                          - generic [ref=e289]:
+                            - generic [ref=e290]: Ca
+                            - generic [ref=e291]: 6/6
+                      - region "Ca 6/6" [ref=e292]:
+                        - generic [ref=e294]:
+                          - generic [ref=e295] [cursor=pointer]:
+                            - checkbox "EM500-CO2-915M-6 Milesight EM500 LoRaWAN CO₂, temperature, and humidity sensor (915 MHz)" [checked] [ref=e296]
+                            - generic [ref=e297]:
+                              - generic [ref=e298]: EM500-CO2-915M-6
+                              - generic [ref=e299]: Milesight EM500 LoRaWAN CO₂, temperature, and humidity sensor (915 MHz)
+                          - generic [ref=e300] [cursor=pointer]:
+                            - checkbox "SE0X-LS-2 SenseEdge LoRaWAN environmental sensor node - Quad Version" [checked] [ref=e301]
+                            - generic [ref=e302]:
+                              - generic [ref=e303]: SE0X-LS-2
+                              - generic [ref=e304]: SenseEdge LoRaWAN environmental sensor node - Quad Version
+                          - generic [ref=e305] [cursor=pointer]:
+                            - checkbox "SE0X-LS-2 Sensor 1 SenseEdge LoRaWAN environmental sensor node - Quad Version" [checked] [ref=e306]
+                            - generic [ref=e307]:
+                              - generic [ref=e308]: SE0X-LS-2 Sensor 1
+                              - generic [ref=e309]: SenseEdge LoRaWAN environmental sensor node - Quad Version
+                          - generic [ref=e310] [cursor=pointer]:
+                            - checkbox "SE0X-LS-2 Sensor 2 SenseEdge LoRaWAN environmental sensor node - Quad Version" [checked] [ref=e311]
+                            - generic [ref=e312]:
+                              - generic [ref=e313]: SE0X-LS-2 Sensor 2
+                              - generic [ref=e314]: SenseEdge LoRaWAN environmental sensor node - Quad Version
+                          - generic [ref=e315] [cursor=pointer]:
+                            - checkbox "SE0X-LS-2 Sensor 3 SenseEdge LoRaWAN environmental sensor node - Quad Version" [checked] [ref=e316]
+                            - generic [ref=e317]:
+                              - generic [ref=e318]: SE0X-LS-2 Sensor 3
+                              - generic [ref=e319]: SenseEdge LoRaWAN environmental sensor node - Quad Version
+                          - generic [ref=e320] [cursor=pointer]:
+                            - checkbox "SE0X-LS-2 Sensor 4 SenseEdge LoRaWAN environmental sensor node - Quad Version" [checked] [ref=e321]
+                            - generic [ref=e322]:
+                              - generic [ref=e323]: SE0X-LS-2 Sensor 4
+                              - generic [ref=e324]: SenseEdge LoRaWAN environmental sensor node - Quad Version
+                    - generic [ref=e326]:
+                      - heading [level=3] [ref=e327]:
+                        - button "Cc 3/3" [expanded] [ref=e328] [cursor=pointer]:
+                          - generic [ref=e329]:
+                            - generic [ref=e330]: Cc
+                            - generic [ref=e331]: 3/3
+                      - region "Cc 3/3" [ref=e332]:
+                        - generic [ref=e334]:
+                          - generic [ref=e335] [cursor=pointer]:
+                            - checkbox "EM500-CO2-915M-2 Milesight EM500 LoRaWAN CO₂, temperature, and humidity sensor (915 MHz)" [checked] [ref=e336]
+                            - generic [ref=e337]:
+                              - generic [ref=e338]: EM500-CO2-915M-2
+                              - generic [ref=e339]: Milesight EM500 LoRaWAN CO₂, temperature, and humidity sensor (915 MHz)
+                          - generic [ref=e340] [cursor=pointer]:
+                            - checkbox "SDI-12-LS-US915-3 LoRaWAN SDI-12 interface node for soil matric sensor (US915 band)." [checked] [ref=e341]
+                            - generic [ref=e342]:
+                              - generic [ref=e343]: SDI-12-LS-US915-3
+                              - generic [ref=e344]: LoRaWAN SDI-12 interface node for soil matric sensor (US915 band).
+                          - generic [ref=e345] [cursor=pointer]:
+                            - checkbox "SE01-LS-1 SenseEdge LoRaWAN soil/environment sensor node" [checked] [ref=e346]
+                            - generic [ref=e347]:
+                              - generic [ref=e348]: SE01-LS-1
+                              - generic [ref=e349]: SenseEdge LoRaWAN soil/environment sensor node
+                    - generic [ref=e351]:
+                      - heading [level=3] [ref=e352]:
+                        - button "F 9/9" [expanded] [ref=e353] [cursor=pointer]:
+                          - generic [ref=e354]:
+                            - generic [ref=e355]: F
+                            - generic [ref=e356]: 9/9
+                      - region "F 9/9" [ref=e357]:
+                        - generic [ref=e359]:
+                          - generic [ref=e360] [cursor=pointer]:
+                            - checkbox "EM500-CO2-915M-4 Milesight EM500 LoRaWAN CO₂, temperature, and humidity sensor (915 MHz)" [checked] [ref=e361]
+                            - generic [ref=e362]:
+                              - generic [ref=e363]: EM500-CO2-915M-4
+                              - generic [ref=e364]: Milesight EM500 LoRaWAN CO₂, temperature, and humidity sensor (915 MHz)
+                          - generic [ref=e365] [cursor=pointer]:
+                            - checkbox "EM500-CO2-915M-7 Milesight EM500 LoRaWAN CO₂, temperature, and humidity sensor (915 MHz)" [checked] [ref=e366]
+                            - generic [ref=e367]:
+                              - generic [ref=e368]: EM500-CO2-915M-7
+                              - generic [ref=e369]: Milesight EM500 LoRaWAN CO₂, temperature, and humidity sensor (915 MHz)
+                          - generic [ref=e370] [cursor=pointer]:
+                            - checkbox "SDI-12-LS-US915-5 LoRaWAN SDI-12 interface node for soil matric sensor (915 MHz)" [checked] [ref=e371]
+                            - generic [ref=e372]:
+                              - generic [ref=e373]: SDI-12-LS-US915-5
+                              - generic [ref=e374]: LoRaWAN SDI-12 interface node for soil matric sensor (915 MHz)
+                          - generic [ref=e375] [cursor=pointer]:
+                            - checkbox "SE0X-LS-3 SenseEdge LoRaWAN environmental sensor node - Quad Version" [checked] [ref=e376]
+                            - generic [ref=e377]:
+                              - generic [ref=e378]: SE0X-LS-3
+                              - generic [ref=e379]: SenseEdge LoRaWAN environmental sensor node - Quad Version
+                          - generic [ref=e380] [cursor=pointer]:
+                            - checkbox "SE0X-LS-3 Sensor 1 SenseEdge LoRaWAN environmental sensor node - Quad Version" [checked] [ref=e381]
+                            - generic [ref=e382]:
+                              - generic [ref=e383]: SE0X-LS-3 Sensor 1
+                              - generic [ref=e384]: SenseEdge LoRaWAN environmental sensor node - Quad Version
+                          - generic [ref=e385] [cursor=pointer]:
+                            - checkbox "SE0X-LS-3 Sensor 2 SenseEdge LoRaWAN environmental sensor node - Quad Version" [checked] [ref=e386]
+                            - generic [ref=e387]:
+                              - generic [ref=e388]: SE0X-LS-3 Sensor 2
+                              - generic [ref=e389]: SenseEdge LoRaWAN environmental sensor node - Quad Version
+                          - generic [ref=e390] [cursor=pointer]:
+                            - checkbox "SE0X-LS-3 Sensor 3 SenseEdge LoRaWAN environmental sensor node - Quad Version" [checked] [ref=e391]
+                            - generic [ref=e392]:
+                              - generic [ref=e393]: SE0X-LS-3 Sensor 3
+                              - generic [ref=e394]: SenseEdge LoRaWAN environmental sensor node - Quad Version
+                          - generic [ref=e395] [cursor=pointer]:
+                            - checkbox "SE0X-LS-3 Sensor 4 SenseEdge LoRaWAN environmental sensor node - Quad Version" [checked] [ref=e396]
+                            - generic [ref=e397]:
+                              - generic [ref=e398]: SE0X-LS-3 Sensor 4
+                              - generic [ref=e399]: SenseEdge LoRaWAN environmental sensor node - Quad Version
+                          - generic [ref=e400] [cursor=pointer]:
+                            - checkbox "SE01-LS-4 SenseEdge LoRaWAN soil/environment sensor node" [checked] [ref=e401]
+                            - generic [ref=e402]:
+                              - generic [ref=e403]: SE01-LS-4
+                              - generic [ref=e404]: SenseEdge LoRaWAN soil/environment sensor node
+                    - generic [ref=e406]:
+                      - heading [level=3] [ref=e407]:
+                        - button "I 1/1" [expanded] [ref=e408] [cursor=pointer]:
+                          - generic [ref=e409]:
+                            - generic [ref=e410]: I
+                            - generic [ref=e411]: 1/1
+                      - region "I 1/1" [ref=e412]:
+                        - generic [ref=e415] [cursor=pointer]:
+                          - checkbox "SDI-12-LS-US915-2 LoRaWAN SDI-12 interface node for ATMOS 41 weather station (915 MHz)" [checked] [ref=e416]
+                          - generic [ref=e417]:
+                            - generic [ref=e418]: SDI-12-LS-US915-2
+                            - generic [ref=e419]: LoRaWAN SDI-12 interface node for ATMOS 41 weather station (915 MHz)
+                    - generic [ref=e421]:
+                      - heading [level=3] [ref=e422]:
+                        - button "Office 3/3" [expanded] [ref=e423] [cursor=pointer]:
+                          - generic [ref=e424]:
+                            - generic [ref=e425]: Office
+                            - generic [ref=e426]: 3/3
+                      - region "Office 3/3" [ref=e427]:
+                        - generic [ref=e429]:
+                          - generic [ref=e430] [cursor=pointer]:
+                            - checkbox "EM500-PP-4842 Milesight EM500 LoRaWAN pulse-count interface" [checked] [ref=e431]
+                            - generic [ref=e432]:
+                              - generic [ref=e433]: EM500-PP-4842
+                              - generic [ref=e434]: Milesight EM500 LoRaWAN pulse-count interface
+                          - generic [ref=e435] [cursor=pointer]:
+                            - checkbox "SenseCAP-S2103-CO2-1 SenseCAP S2103 LoRaWAN CO₂, temperature, and humidity sensor" [checked] [ref=e436]
+                            - generic [ref=e437]:
+                              - generic [ref=e438]: SenseCAP-S2103-CO2-1
+                              - generic [ref=e439]: SenseCAP S2103 LoRaWAN CO₂, temperature, and humidity sensor
+                          - generic [ref=e440] [cursor=pointer]:
+                            - checkbox "SenseCAP-S2103-CO2-2 SenseCAP S2103 LoRaWAN CO₂, temperature, and humidity sensor" [checked] [ref=e441]
+                            - generic [ref=e442]:
+                              - generic [ref=e443]: SenseCAP-S2103-CO2-2
+                              - generic [ref=e444]: SenseCAP S2103 LoRaWAN CO₂, temperature, and humidity sensor
+                    - generic [ref=e446]:
+                      - heading [level=3] [ref=e447]:
+                        - button "P 9/9" [expanded] [ref=e448] [cursor=pointer]:
+                          - generic [ref=e449]:
+                            - generic [ref=e450]: P
+                            - generic [ref=e451]: 9/9
+                      - region "P 9/9" [ref=e452]:
+                        - generic [ref=e454]:
+                          - generic [ref=e455] [cursor=pointer]:
+                            - checkbox "EM500-CO2-915M-1 Milesight EM500 LoRaWAN CO₂, temperature, and humidity sensor (915 MHz)" [checked] [ref=e456]
+                            - generic [ref=e457]:
+                              - generic [ref=e458]: EM500-CO2-915M-1
+                              - generic [ref=e459]: Milesight EM500 LoRaWAN CO₂, temperature, and humidity sensor (915 MHz)
+                          - generic [ref=e460] [cursor=pointer]:
+                            - checkbox "EM500-CO2-915M-8 Milesight EM500 LoRaWAN CO₂, temperature, and humidity sensor (915 MHz)" [checked] [ref=e461]
+                            - generic [ref=e462]:
+                              - generic [ref=e463]: EM500-CO2-915M-8
+                              - generic [ref=e464]: Milesight EM500 LoRaWAN CO₂, temperature, and humidity sensor (915 MHz)
+                          - generic [ref=e465] [cursor=pointer]:
+                            - checkbox "SDI-12-LS-US915-1 LoRaWAN SDI-12 interface node for soil matric sensor (US915 band)." [checked] [ref=e466]
+                            - generic [ref=e467]:
+                              - generic [ref=e468]: SDI-12-LS-US915-1
+                              - generic [ref=e469]: LoRaWAN SDI-12 interface node for soil matric sensor (US915 band).
+                          - generic [ref=e470] [cursor=pointer]:
+                            - checkbox "SE0X-LS-1 SenseEdge LoRaWAN environmental sensor node - Quad Version" [checked] [ref=e471]
+                            - generic [ref=e472]:
+                              - generic [ref=e473]: SE0X-LS-1
+                              - generic [ref=e474]: SenseEdge LoRaWAN environmental sensor node - Quad Version
+                          - generic [ref=e475] [cursor=pointer]:
+                            - checkbox "SE0X-LS-1 Sensor 1 SenseEdge LoRaWAN environmental sensor node - Quad Version" [checked] [ref=e476]
+                            - generic [ref=e477]:
+                              - generic [ref=e478]: SE0X-LS-1 Sensor 1
+                              - generic [ref=e479]: SenseEdge LoRaWAN environmental sensor node - Quad Version
+                          - generic [ref=e480] [cursor=pointer]:
+                            - checkbox "SE0X-LS-1 Sensor 2 SenseEdge LoRaWAN environmental sensor node - Quad Version" [checked] [ref=e481]
+                            - generic [ref=e482]:
+                              - generic [ref=e483]: SE0X-LS-1 Sensor 2
+                              - generic [ref=e484]: SenseEdge LoRaWAN environmental sensor node - Quad Version
+                          - generic [ref=e485] [cursor=pointer]:
+                            - checkbox "SE0X-LS-1 Sensor 3 SenseEdge LoRaWAN environmental sensor node - Quad Version" [checked] [ref=e486]
+                            - generic [ref=e487]:
+                              - generic [ref=e488]: SE0X-LS-1 Sensor 3
+                              - generic [ref=e489]: SenseEdge LoRaWAN environmental sensor node - Quad Version
+                          - generic [ref=e490] [cursor=pointer]:
+                            - checkbox "SE0X-LS-1 Sensor 4 SenseEdge LoRaWAN environmental sensor node - Quad Version" [checked] [ref=e491]
+                            - generic [ref=e492]:
+                              - generic [ref=e493]: SE0X-LS-1 Sensor 4
+                              - generic [ref=e494]: SenseEdge LoRaWAN environmental sensor node - Quad Version
+                          - generic [ref=e495] [cursor=pointer]:
+                            - checkbox "SE01-LS-2 SenseEdge LoRaWAN soil/environment sensor node" [checked] [ref=e496]
+                            - generic [ref=e497]:
+                              - generic [ref=e498]: SE01-LS-2
+                              - generic [ref=e499]: SenseEdge LoRaWAN soil/environment sensor node
+    - generic [ref=e22]:
+      - heading "How this works" [level=2] [ref=e23]
+      - paragraph [ref=e24]: Dataset metadata comes from STAC. Cloud Optimized GeoTIFF tiles are rendered by TiTiler and displayed by MapLibre.
+    - generic [ref=e25]:
+      - link "Open STAC API" [ref=e26] [cursor=pointer]:
+        - /url: /stac/
+      - generic [ref=e27]: ·
+      - link "Open TiTiler" [ref=e28] [cursor=pointer]:
+        - /url: /titiler/
+  - region "Interactive vineyard map" [ref=e29]:
+    - generic [ref=e30]:
+      - region "Map" [ref=e31]
+      - generic:
+        - generic [ref=e32]:
+          - button "Zoom in" [ref=e33] [cursor=pointer]
+          - button "Zoom out" [ref=e35] [cursor=pointer]
+          - button "Drag to rotate map, click to reset north" [ref=e37]
+        - generic: 1 km
+        - group [ref=e40]:
+          - generic "Toggle attribution" [ref=e41] [cursor=pointer]
+          - generic [ref=e42]:
+            - text: © OpenStreetMap contributors |
+            - link "MapLibre" [ref=e43] [cursor=pointer]:
+              - /url: https://maplibre.org/
+    - generic [ref=e44]: Map data © OpenStreetMap contributors · Imagery © IHV
