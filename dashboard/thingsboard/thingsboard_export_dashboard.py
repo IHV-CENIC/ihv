@@ -15,16 +15,18 @@ if __package__ in {None, ""}:
     bootstrap_repo_root()
 
 from scripts.json_helpers import write_json
-from dashboard.thingsboard.thingsboard_inventory import (
-    fetch_dashboard,
-    load_authenticated_session,
+from dashboard.thingsboard.thingsboard_api import (
+    load_authenticated_session as _load_authenticated_session,
+)
+from dashboard.thingsboard.thingsboard_dashboards import (
+    fetch_dashboard as _fetch_dashboard,
 )
 
 
 def export_dashboard(config_path: Path, dashboard_id: str) -> dict[str, Any]:
     """Fetch one live ThingsBoard dashboard definition by dashboard ID."""
-    session = load_authenticated_session(config_path)
-    return fetch_dashboard(
+    session = _load_authenticated_session(config_path)
+    return _fetch_dashboard(
         base_url=session.base_url,
         headers=session.headers,
         ssl_context=session.ssl_context,

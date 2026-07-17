@@ -38,6 +38,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_map_ingestion_sorted_metadata_report_inventory.py` | sorted S3 inventory filters and fan-out ownership |
 | `test_map_ingestion_sorted_scan.py`            | sorted-media S3 scanning and path parsing     |
 | `test_map_ingestion_unsorted_intake.py`        | unsorted-intake helpers, CLI, and previews    |
+| `test_map_ingestion_unsorted_intake_set_record_owners.py` | direct set-record owner surfaces |
 | `test_nextcloud_share.py`                      | Nextcloud share URL and WebDAV client boundaries |
 | `test_preupload_reconcile_reports.py`          | pre-upload report retrieval and public owners |
 | `test_preupload_reconcile_unsorted.py`         | processed-unsorted local reconciliation       |

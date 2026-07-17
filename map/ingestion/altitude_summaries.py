@@ -1,60 +1,51 @@
-"""Altitude parsing and aggregation helpers for map ingestion metadata."""
+"""Build report-facing altitude summaries from normalized altitude samples.
+
+This module owns value-only, provenance-aware, and weighted set-level
+aggregation. Parsers should use ``altitude_samples`` to create samples rather
+than depending on summary implementation details.
+"""
 
 from __future__ import annotations
 
-import math
-import re
-from collections.abc import Mapping, Sequence
 from collections import Counter
-from dataclasses import dataclass
+from collections.abc import Mapping, Sequence
 from typing import Any
 
-_NUMBER_RE = re.compile(r"[-+]?(?:\d+(?:\.\d*)?|\.\d+)")
-RELATIVE_ALTITUDE_REFERENCE = "relative"
-ELLIPSOID_ALTITUDE_REFERENCE = "ellipsoid"
-
-
-@dataclass(frozen=True)
-class AltitudeSample:
-    """One parsed altitude sample plus optional source-tag provenance."""
-
-    altitude_m: float
-    tag: str | None = None
-    reference: str | None = None
-
-
-def coerce_altitude_m(value: Any) -> float | None:
-    """Return a finite altitude in meters from numeric or tagged text values."""
-
-    if value is None or isinstance(value, bool):
-        return None
-    if isinstance(value, (int, float)):
-        altitude = float(value)
-        return altitude if math.isfinite(altitude) else None
-    match = _NUMBER_RE.search(str(value).strip())
-    if not match:
-        return None
-    try:
-        altitude = float(match.group(0))
-    except ValueError:
-        return None
-    return altitude if math.isfinite(altitude) else None
+from map.ingestion.altitude_samples import (
+    RELATIVE_ALTITUDE_REFERENCE as _RELATIVE_ALTITUDE_REFERENCE,
+    AltitudeSample as _AltitudeSample,
+    coerce_altitude_m as _coerce_altitude_m,
+    coerce_altitude_samples as _coerce_altitude_samples,
+)
 
 
 def coerce_altitudes_m(values: Sequence[Any] | None) -> list[float]:
-    """Return valid altitude values from a sequence."""
+    """Return finite altitude values from one sequence.
 
+    Args:
+        values: Numeric values or text containing numeric altitudes.
+
+    Returns:
+        Valid altitude values in source order.
+    """
     altitudes: list[float] = []
     for value in values or []:
-        altitude = coerce_altitude_m(value)
+        altitude = _coerce_altitude_m(value)
         if altitude is not None:
             altitudes.append(altitude)
     return altitudes
 
 
 def altitude_summary(values: Sequence[Any] | None) -> dict[str, Any]:
-    """Summarize altitude samples in meters."""
+    """Summarize value-only altitude evidence in meters.
 
+    Args:
+        values: Numeric values or text containing numeric altitudes.
+
+    Returns:
+        Empty mapping when no valid values exist; otherwise count, average,
+        bounds, and first/last values rounded to millimeter precision.
+    """
     altitudes = coerce_altitudes_m(values)
     if not altitudes:
         return {}
@@ -68,32 +59,17 @@ def altitude_summary(values: Sequence[Any] | None) -> dict[str, Any]:
     }
 
 
-def altitude_sample(
-    value: Any,
-    *,
-    tag: str | None = None,
-    reference: str | None = None,
-) -> AltitudeSample | None:
-    """Return one altitude sample with optional source-tag provenance."""
-
-    altitude = coerce_altitude_m(value)
-    if altitude is None:
-        return None
-    return AltitudeSample(
-        altitude_m=altitude,
-        tag=str(tag).strip() if tag is not None and str(tag).strip() else None,
-        reference=(
-            str(reference).strip().lower()
-            if reference is not None and str(reference).strip()
-            else altitude_reference_for_tag(tag)
-        ),
-    )
-
-
 def altitude_summary_from_samples(samples: Sequence[Any] | None) -> dict[str, Any]:
-    """Summarize altitude samples, preserving selected tag/reference counts."""
+    """Summarize altitude samples while retaining tag and reference counts.
 
-    parsed_samples = coerce_altitude_samples(samples)
+    Args:
+        samples: Values accepted by ``coerce_altitude_samples``.
+
+    Returns:
+        Empty mapping when no valid samples exist; otherwise a value summary
+        augmented with selected tag and reference provenance.
+    """
+    parsed_samples = _coerce_altitude_samples(samples)
     summary = altitude_summary([sample.altitude_m for sample in parsed_samples])
     if not summary:
         return {}
@@ -101,44 +77,21 @@ def altitude_summary_from_samples(samples: Sequence[Any] | None) -> dict[str, An
     return summary
 
 
-def coerce_altitude_samples(samples: Sequence[Any] | None) -> list[AltitudeSample]:
-    """Return valid altitude samples from dicts, tuples, or ``AltitudeSample`` values."""
-
-    parsed: list[AltitudeSample] = []
-    for sample in samples or []:
-        if isinstance(sample, AltitudeSample):
-            parsed.append(sample)
-            continue
-        if isinstance(sample, Mapping):
-            item = altitude_sample(
-                sample.get("altitude_m", sample.get("value", sample.get("altitude"))),
-                tag=sample.get("tag") or sample.get("altitude_tag"),
-                reference=sample.get("reference") or sample.get("altitude_reference"),
-            )
-            if item is not None:
-                parsed.append(item)
-            continue
-        if isinstance(sample, Sequence) and not isinstance(sample, (str, bytes)):
-            value = sample[0] if len(sample) > 0 else None
-            tag = sample[1] if len(sample) > 1 else None
-            reference = sample[2] if len(sample) > 2 else None
-            item = altitude_sample(value, tag=tag, reference=reference)
-            if item is not None:
-                parsed.append(item)
-            continue
-        item = altitude_sample(sample)
-        if item is not None:
-            parsed.append(item)
-    return parsed
-
-
 def aggregate_altitude_summaries(
     records: Sequence[Mapping[str, Any]],
     *,
     altitude_source: str,
 ) -> dict[str, Any]:
-    """Aggregate file-level altitude summaries into one weighted set summary."""
+    """Aggregate file-level altitude summaries into one weighted set summary.
 
+    Args:
+        records: Report records that may contain altitude summary fields.
+        altitude_source: Source label for the resulting set summary.
+
+    Returns:
+        Empty mapping when no records contain usable altitude evidence;
+        otherwise a weighted altitude summary with combined provenance counts.
+    """
     count = 0
     weighted_sum = 0.0
     min_altitude: float | None = None
@@ -149,7 +102,7 @@ def aggregate_altitude_summaries(
     reference_counts: Counter[str] = Counter()
     for record in records:
         sample_count = _int_value(record.get("altitude_count"))
-        average = coerce_altitude_m(record.get("average_altitude_m"))
+        average = _coerce_altitude_m(record.get("average_altitude_m"))
         if sample_count <= 0 or average is None:
             continue
         count += sample_count
@@ -181,39 +134,32 @@ def aggregate_altitude_summaries(
     return summary
 
 
-def altitude_reference_for_tag(tag: Any) -> str | None:
-    """Return the altitude-reference class implied by a raw metadata tag."""
-
-    normalized = _normalize_altitude_tag(tag)
-    if normalized in {"relalt", "relativealt", "relativealtitude"}:
-        return RELATIVE_ALTITUDE_REFERENCE
-    if normalized == "ellh":
-        return "ellipsoid"
-    if normalized == "hmsl":
-        return "msl"
-    if normalized in {"gpsalt", "gpsaltitude"}:
-        return "gps"
-    if normalized in {"absalt", "absolutealt", "absolutealtitude"}:
-        return "absolute"
-    if normalized in {"ele", "elevation"}:
-        return "elevation"
-    if normalized in {"alt", "altitude"}:
-        return "unspecified"
-    return None
-
-
 def has_only_relative_altitude_reference(summary: Mapping[str, Any] | None) -> bool:
-    """Return whether an altitude summary is entirely relative-height evidence."""
+    """Return whether an altitude summary contains only relative-height evidence.
 
-    return has_only_altitude_reference(summary, RELATIVE_ALTITUDE_REFERENCE)
+    Args:
+        summary: Report-facing altitude summary with reference counts.
+
+    Returns:
+        ``True`` only when every counted sample has a relative reference.
+    """
+    return has_only_altitude_reference(summary, _RELATIVE_ALTITUDE_REFERENCE)
 
 
 def has_only_altitude_reference(
     summary: Mapping[str, Any] | None,
     reference: str,
 ) -> bool:
-    """Return whether an altitude summary is entirely one reference class."""
+    """Return whether every altitude sample uses one requested reference class.
 
+    Args:
+        summary: Report-facing altitude summary with reference counts.
+        reference: Normalized reference class to require.
+
+    Returns:
+        ``True`` when reference counts fully account for the altitude count and
+        all samples use ``reference``.
+    """
     if not isinstance(summary, Mapping):
         return False
     counts = _string_int_counts(summary.get("altitude_reference_counts"))
@@ -230,27 +176,25 @@ def has_only_altitude_reference(
 
 def _round_altitude(value: float | None) -> float | None:
     """Round altitude values without hiding meaningful centimeter-scale data."""
-
     return None if value is None else round(value, 3)
 
 
 def _altitude_or_default(value: Any, default: float) -> float:
-    """Return a parsed altitude, preserving valid zero values."""
-
-    altitude = coerce_altitude_m(value)
+    """Return a parsed altitude while preserving valid zero values."""
+    altitude = _coerce_altitude_m(value)
     return default if altitude is None else altitude
 
 
 def _int_value(value: Any) -> int:
     """Return an integer value or zero for invalid inputs."""
-
     try:
         return int(value)
     except (TypeError, ValueError):
         return 0
 
 
-def _altitude_provenance_summary(samples: Sequence[AltitudeSample]) -> dict[str, Any]:
+def _altitude_provenance_summary(samples: Sequence[_AltitudeSample]) -> dict[str, Any]:
+    """Count non-empty source tags and references from parsed altitude samples."""
     tag_counts = Counter(
         sample.tag for sample in samples if sample.tag is not None and sample.tag
     )
@@ -266,6 +210,7 @@ def _altitude_counts_summary(
     tag_counts: Counter[str],
     reference_counts: Counter[str],
 ) -> dict[str, Any]:
+    """Serialize populated provenance counters in stable key order."""
     summary: dict[str, Any] = {}
     if tag_counts:
         summary["altitude_tag_counts"] = dict(sorted(tag_counts.items()))
@@ -278,6 +223,7 @@ def _altitude_counts_summary(
 
 
 def _string_int_counts(value: Any) -> Counter[str]:
+    """Normalize a mapping into positive string-to-integer counts."""
     if not isinstance(value, Mapping):
         return Counter()
     counts: Counter[str] = Counter()
@@ -289,5 +235,11 @@ def _string_int_counts(value: Any) -> Counter[str]:
     return counts
 
 
-def _normalize_altitude_tag(tag: Any) -> str:
-    return re.sub(r"[^a-z0-9]", "", str(tag or "").lower())
+__all__ = [
+    "aggregate_altitude_summaries",
+    "altitude_summary",
+    "altitude_summary_from_samples",
+    "coerce_altitudes_m",
+    "has_only_altitude_reference",
+    "has_only_relative_altitude_reference",
+]

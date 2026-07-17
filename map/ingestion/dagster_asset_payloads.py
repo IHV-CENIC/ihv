@@ -16,6 +16,9 @@ from map.ingestion.dagster_report_writers import (
     write_configured_report as _write_configured_report,
 )
 import map.ingestion.metadata_report as _metadata_report
+from map.ingestion.metadata_report_options import (
+    MetadataReportOptions as _MetadataReportOptions,
+)
 import map.ingestion.unsorted_intake as _unsorted_intake
 
 
@@ -60,10 +63,10 @@ def unsorted_intake_report_output(
 
 def sorted_metadata_options(
     config: Mapping[str, Any],
-) -> _metadata_report.MetadataReportOptions:
+) -> _MetadataReportOptions:
     """Build sorted metadata report options from Dagster asset config."""
 
-    return _metadata_report.MetadataReportOptions(
+    return _MetadataReportOptions(
         uri=str(config["s3_uri"]),
         endpoint_url=_endpoint_url(config),
         sample_limit=config.get("sample_limit", 25),

@@ -22,7 +22,7 @@ from dashboard.thingsboard.thingsboard_device_block_sync_plan import (
     build_device_entity_payload,
     collect_updates,
 )
-from dashboard.thingsboard.thingsboard_inventory import api_request
+from dashboard.thingsboard.thingsboard_api import api_request as _api_request
 from dashboard.thingsboard.thingsboard_telemetry_keys import (
     device_id,
     device_name,
@@ -68,7 +68,7 @@ def write_attributes(
     """Write one device's managed SERVER_SCOPE attributes when there is data to send."""
     if not payload:
         return
-    api_request(
+    _api_request(
         base_url=base_url,
         path=f"/api/plugins/telemetry/DEVICE/{current_device_id}/attributes/SERVER_SCOPE",
         method="POST",
@@ -86,7 +86,7 @@ def fetch_device_entity(
     current_device_id: str,
 ) -> dict[str, Any]:
     """Fetch the full ThingsBoard device entity record for label updates."""
-    payload = api_request(
+    payload = _api_request(
         base_url=base_url,
         path=f"/api/device/{current_device_id}",
         method="GET",
@@ -118,7 +118,7 @@ def write_device_entity_label(
     desired_label = label or ""
     if device_entity.get("label") == desired_label:
         return
-    api_request(
+    _api_request(
         base_url=base_url,
         path="/api/device",
         method="POST",
@@ -143,7 +143,7 @@ def delete_attributes(
     if not attribute_keys:
         return
     encoded_keys = quote(",".join(attribute_keys), safe=",")
-    api_request(
+    _api_request(
         base_url=base_url,
         path=(
             f"/api/plugins/telemetry/DEVICE/{current_device_id}"

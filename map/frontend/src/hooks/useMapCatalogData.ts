@@ -28,7 +28,6 @@ export function useMapCatalogData(initialUiState: PersistedUiState) {
   const [datasetsLoaded, setDatasetsLoaded] = useState(false);
   const [boundariesLoaded, setBoundariesLoaded] = useState(false);
   const [sensorsLoaded, setSensorsLoaded] = useState(false);
-  const [availableDates, setAvailableDates] = useState<Set<string>>(new Set());
 
   useEffect(() => {
     let cancelled = false;
@@ -39,9 +38,6 @@ export function useMapCatalogData(initialUiState: PersistedUiState) {
 
       if (datasetResult.status === "fulfilled") {
         const restored = buildMapDatasets(datasetResult.value, initialUiState);
-        setAvailableDates(
-          new Set(restored.flatMap((dataset) => (dataset.date ? [dataset.date] : []))),
-        );
         setDatasets(restored);
         setDatasetsLoaded(true);
       }
@@ -87,7 +83,6 @@ export function useMapCatalogData(initialUiState: PersistedUiState) {
   }, [initialUiState]);
 
   return {
-    availableDates,
     boundaries,
     boundariesLoaded,
     datasets,

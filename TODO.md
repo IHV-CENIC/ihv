@@ -37,6 +37,37 @@
 
 ## Maintenance
 
+- [x] Split per-set unsorted-intake file enrichment from capture and spatial analysis.
+  - `unsorted_intake_set_record_files` now owns per-file/GPS enrichment, while
+    `..._set_record_analysis` owns the derived capture, classification, spatial, split, and
+    sorting payloads. `unsorted_intake_set_records` only assembles the stable report envelope;
+    focused direct-owner regressions guard the boundary.
+
+- [x] Split soil-dashboard entry discovery from quad-device enrichment.
+  - `thingsboard_soil_block_entry_discovery` now owns template resolution, grouping, and soil
+    eligibility; `..._quad_entries` owns datasource cloning and numbered telemetry expansion.
+    Generator and layout consumers import direct owners, with a focused absence regression.
+
+- [x] Split map-ingestion altitude samples from summary aggregation.
+  - `altitude_samples` now owns finite-value coercion, provenance, and reference classification;
+    `altitude_summaries` owns report and weighted set aggregation. Sidecar, embedded-GPS, and
+    spatial consumers import direct owners, with a focused no-compatibility-module regression.
+
+- [x] Split sorter S3 media localization from GPS sidecar parsing.
+  - `s3_media_localization` now owns virtual paths, object-key construction, retrying downloads,
+    and temporary staging. Orchestration, inventory, and media analysis import it directly;
+    `gps_localization` retains only point discovery, with a focused absence regression.
+
+- [x] Split ThingsBoard session and dashboard clients from the inventory CLI.
+  - `thingsboard_api` now owns authenticated sessions, REST transport, and nested entity IDs;
+    `thingsboard_dashboards` owns dashboard reads and dashboard IDs. Every production consumer
+    imports a direct owner, while the inventory script retains only redacted report and CLI work.
+
+- [x] Split sorted metadata-report options into a direct configuration contract.
+  - `metadata_report_options` now owns the immutable settings dataclass. CLI, Dagster,
+    record-building, extractor, and test consumers import that direct owner; report orchestration
+    no longer re-exports the options, with a focused absence regression and map architecture note.
+
 - [x] Split macOS installer mechanics and mode summaries from CLI coordination.
   - `install_macos_support` now owns prerequisite, launchd, filesystem, and copied-payload
     effects; `install_macos_summary` owns mode-specific next steps. `install.sh` retains only

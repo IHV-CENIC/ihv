@@ -9,10 +9,8 @@ from typing import Any
 
 from map.ingestion.asset_organizer import build_asset_organization_report
 from map.ingestion.derivative_generator import build_derivative_generation_report
-from map.ingestion.metadata_report import (
-    MetadataReportOptions,
-    build_sorted_media_metadata_report,
-)
+from map.ingestion.metadata_report import build_sorted_media_metadata_report
+from map.ingestion.metadata_report_options import MetadataReportOptions
 from map.ingestion.publish_service import apply_publish_report_from_path
 from map.ingestion.spatial_classifier import build_spatial_classification_report
 from map.ingestion.stac_registrar import register_report_stac_items_from_path

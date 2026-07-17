@@ -2,6 +2,43 @@
 
 ## 2026-07-17
 
+- Added RGB and multispectral category checkboxes that report partial selection and toggle every
+  layer in their group. Moved the persisted, drag-enabled Active Layers order control out of the
+  imagery menu into its own movable map card.
+
+- Extended public catalog raster sources and the MapLibre camera through zoom 24 instead of the
+  default 22. Live Ca NDVI and H4 GNDVI TiTiler requests returned image tiles at that close zoom,
+  so published multispectral imagery keeps its native tile coverage during close inspection.
+
+- Replaced the public imagery timeline's Radix wrapper with MUI Base Slider. Its direct scalar
+  date selection and availability range now follow enabled imagery only, moving an invalid
+  selection to the latest remaining date; the Show all dates reset is removed and scoped Base
+  slot styles plus a regression prevent the old wrapper from returning.
+
+- Split per-set unsorted-intake file enrichment from capture and spatial analysis. The report
+  assembler now composes direct file/GPS and derived-evidence owners, preserving the intake
+  payload while focused export-boundary coverage prevents the mixed implementation returning.
+
+- Split soil-by-block dashboard template discovery from quad-device enrichment. The generator and
+  layout now import direct owners for device/block grouping, datasource cloning, and numbered quad
+  telemetry expansion without retaining the mixed entry module.
+
+- Split map-ingestion altitude normalization from report aggregation. Sidecar and ExifTool parsers
+  now use the direct sample/provenance contract, while embedded-GPS and set reporting use the
+  direct summary owner; spatial route filtering imports only the altitude policy it needs.
+
+- Split sorter S3 media localization from GPS sidecar parsing. A direct owner now handles virtual
+  path conversion, S3 key construction, download retries, and temporary media/sidecar staging;
+  sorter consumers import it directly while GPS sidecar lookup keeps its focused parsing surface.
+
+- Split ThingsBoard session/REST transport and dashboard reads from the inventory CLI. Import,
+  export, variable, telemetry, and device-block workflows now import direct clients; focused
+  regressions keep the inventory coordinator from becoming a compatibility surface again.
+
+- Split sorted metadata-report configuration into a documented direct contract. CLI, Dagster,
+  record assembly, extractors, and tests now import `metadata_report_options` without depending
+  on report orchestration, and focused regressions prevent the old options re-export returning.
+
 - Split macOS installer ownership into a narrow command-line coordinator plus direct support and
   summary owners. Launchd/filesystem/payload effects and mode-specific operator guidance retain
   their behavior while focused regressions protect the owner boundary and nightly dependencies.
@@ -682,7 +719,7 @@
   entrypoints now remain owned by `map.ingestion.s3_scanner`.
 
 - Removed altitude helper pass-throughs from the shared embedded-GPS contract module; altitude
-  parsing remains owned by `map.ingestion.altitude_metadata`.
+  parsing/provenance and report aggregation now have direct owners.
 
 - Removed GPS helper pass-throughs from the sorted embedded-GPS payload module; payload
   assembly now exposes only its own metadata operations.

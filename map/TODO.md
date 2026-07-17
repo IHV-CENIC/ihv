@@ -28,7 +28,22 @@
 
 ## Priority Task
 
-- [ ] refactor the timeline slider to use the MUI Base component
+- [x] refactor the timeline slider to use the MUI Base component
+  - Replaced the Radix slider wrapper with MUI Base Slider. Its scalar date selection and
+    availability markers now derive only from enabled imagery; toggling a layer moves an invalid
+    selection to the latest remaining enabled date, and the former Show all dates reset is gone.
+
+- [x] make sure that all imagery is visible at all zoom levels; it looks like some of the ms
+      maps disappear when you zoom in close
+  - Catalog raster sources and the MapLibre camera now request through zoom 24 instead of the
+    default zoom-22 ceiling. Live Ca NDVI and H4 GNDVI TiTiler responses returned image tiles at
+    zoom 24.
+
+- [x] refactor the imagery layers menu: add checkboxes for the top-level categories (rgb,
+      multispectral, etc); separate the active layers to a floating card
+  - RGB and multispectral category checkboxes now report full, partial, or empty selection and
+    toggle their whole group. Active Layers is a collapsible, movable map card that preserves its
+    position while still hiding when no imagery is enabled.
 
 - [x] Keep each vineyard boundary label visually anchored to its own polygon at every map zoom
       level.
@@ -70,9 +85,9 @@
       retaining the immutable Nginx image deployment, MapLibre controls, catalog API contract,
       browser persistence, and static boundary/sensor assets
   - Added a self-contained `map/frontend` Vite package with React, TypeScript, Tailwind, and
-    shadcn/ui (Radix Nova) controls. Accords, buttons, checkboxes, switches, slider, cards, and
-    drag guidance now use checked-in shadcn primitives; MapLibre remains a custom imperative
-    map integration.
+    shadcn/ui (Radix Nova) controls. Accordions, buttons, checkboxes, switches, cards, and drag
+    guidance use checked-in shadcn primitives; the imagery timeline uses an unstyled MUI Base
+    Slider, and MapLibre remains a custom imperative map integration.
   - The production image builds hashed static assets plus the boundary/sensor GeoJSON files
     from `map/frontend`, then pins the Nginx rollout to the pushed image digest. Root
     `npm run map:*` commands delegate to the frontend package, and Vite dev mode proxies the

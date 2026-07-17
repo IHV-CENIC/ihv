@@ -45,7 +45,7 @@ export type Viewport = {
   zoom: number;
 };
 
-export type OverlayCardId = "timeline" | "vegetation";
+export type OverlayCardId = "activeLayers" | "timeline" | "vegetation";
 
 export type OverlayCardPosition = {
   x: number;

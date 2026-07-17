@@ -3,11 +3,11 @@
 from __future__ import annotations
 
 from map.ingestion.metadata_report import (
-    MetadataReportOptions,
     build_sorted_media_metadata_report_for_set,
     discover_sorted_media_metadata_sets,
     merge_sorted_media_metadata_reports,
 )
+from map.ingestion.metadata_report_options import MetadataReportOptions
 from map.ingestion.sorted_metadata_report_payload import (
     merge_sorted_metadata_report_payloads,
 )

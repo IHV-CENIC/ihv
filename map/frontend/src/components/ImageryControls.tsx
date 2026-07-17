@@ -1,9 +1,8 @@
-/** Top-bar composition for imagery selection and active-layer draw-order controls. */
+/** Top-bar composition for catalog-wide and category-level imagery selection controls. */
 
 import type { Dispatch, SetStateAction } from "react";
 
 import type { Dataset } from "../types";
-import { ActiveLayerStack } from "./ActiveLayerStack";
 import { DatasetSelectionList } from "./DatasetSelectionList";
 import { FeatureSelectionActions } from "./FeatureSelectionActions";
 import { MapControlPanel } from "./MapControlPanel";
@@ -16,7 +15,7 @@ type ImageryControlsProps = {
   status: { message: string; state: "ready" | "error" };
 };
 
-/** Compose catalog selection and draw-order owners inside the public imagery menu. */
+/** Compose catalog-wide and category-level selection inside the public imagery menu. */
 export function ImageryControls({
   datasets,
   disclosures,
@@ -60,7 +59,6 @@ export function ImageryControls({
       />
       {datasets.length ? (
         <div className="dataset-groups">
-          <ActiveLayerStack datasets={datasets} setDatasets={setDatasets} />
           <DatasetSelectionList
             datasets={datasets}
             disclosures={disclosures}

@@ -37,7 +37,7 @@ from map.ingestion.unsorted_intake_record_options import (
 from map.ingestion.unsorted_intake_sets import build_set_records as _build_set_records
 
 if TYPE_CHECKING:
-    from map.ingestion.metadata_report import MetadataReportOptions
+    from map.ingestion.metadata_report_options import MetadataReportOptions
 
 
 def build_sorted_set_records(

@@ -1,0 +1,173 @@
+"""Derive capture, spatial, and sorting evidence for unsorted-intake set records.
+
+The analysis owner consumes enriched file records and grouped S3 members. It
+builds the derived report payloads without owning file mutation or final record
+envelope assembly.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, Any, Mapping, Sequence
+
+from map.ingestion.gps_metadata_summary import (
+    embedded_gps_points as _embedded_gps_points,
+    set_altitude_summary as _set_altitude_summary,
+    sidecar_gps_points as _sidecar_gps_points,
+)
+from map.ingestion.s3_scanner import SortedMediaObject as _SortedMediaObject
+from map.ingestion.spatial_assignment import (
+    assign_points_to_block as _assign_points_to_block,
+    candidate_block_id_for_assignment as _candidate_block_id_for_assignment,
+)
+from map.ingestion.spatial_capture_context import (
+    SpatialCaptureContext as _SpatialCaptureContext,
+)
+from map.ingestion.spatial_geometry import build_capture_geometry as _build_capture_geometry
+from map.ingestion.spatial_kml import BlockPolygons as _BlockPolygons
+from map.ingestion.split_candidates import build_split_candidate as _build_split_candidate
+from map.ingestion.unsorted_intake_extracted_metadata import (
+    build_extracted_metadata as _build_extracted_metadata,
+)
+from map.ingestion.unsorted_intake_metadata import classification as _classify_unsorted_files
+from map.ingestion.unsorted_intake_paths import (
+    capture_date_for_set as _capture_date_for_set,
+    set_id_for_path as _set_id_for_path,
+    set_name_from_path as _set_name_from_path,
+    source_from_path as _source_from_path,
+)
+from map.ingestion.unsorted_sorting_candidate import (
+    build_sorting_candidate as _build_sorting_candidate,
+)
+
+if TYPE_CHECKING:
+    from map.ingestion.unsorted_intake_sets import SetRecordOptions
+
+
+@dataclass(frozen=True)
+class SetRecordAnalysis:
+    """Derived report payloads for one enriched unsorted-intake set.
+
+    Attributes:
+        set_id: Stable identifier derived from source, capture date, and set name.
+        classification: Source and file-evidence classification payload.
+        extracted_metadata: Nested capture, GPS, altitude, and spatial metadata payload.
+        sorting_candidate: Proposed sorted destination and its assignment evidence.
+    """
+
+    set_id: str
+    classification: dict[str, Any]
+    extracted_metadata: dict[str, Any]
+    sorting_candidate: dict[str, Any]
+
+
+def analyze_set_record(
+    bucket: str,
+    relative_set_path: str,
+    members: Sequence[_SortedMediaObject],
+    files: Sequence[Mapping[str, Any]],
+    *,
+    options: SetRecordOptions,
+) -> SetRecordAnalysis:
+    """Build derived capture, spatial, and sorting evidence for one set.
+
+    Args:
+        bucket: S3 bucket that owns the capture set.
+        relative_set_path: Grouped path relative to the unsorted source prefix.
+        members: Ordered S3 objects that belong to the set.
+        files: Enriched serialized records for ``members``.
+        options: Shared spatial and destination settings for the intake report.
+
+    Returns:
+        Immutable derived payloads ready for the enclosing set-record envelope.
+    """
+
+    source = _source_from_path(relative_set_path)
+    set_name = _set_name_from_path(relative_set_path)
+    capture = _capture_date_for_set(files, relative_set_path, list(members))
+    classification = _classify_unsorted_files(source, files)
+    altitude_summary = (
+        _set_altitude_summary(files) if source.lower() not in {"i360", "insta360"} else {}
+    )
+    capture_context = _SpatialCaptureContext.from_classification(
+        source=source,
+        classification=classification,
+        altitude_summary=altitude_summary,
+    )
+    sidecar_points = _sidecar_gps_points(files)
+    embedded_points = _embedded_gps_points(files)
+    spatial_assignment = _spatial_assignment(
+        sidecar_points,
+        embedded_points,
+        options.block_polygons,
+        options.boundary_source,
+        capture_context=capture_context,
+    )
+    split_candidate = _build_split_candidate(
+        files,
+        block_polygons=options.block_polygons,
+        spatial_assignment=spatial_assignment,
+        capture_context=capture_context,
+    )
+    capture_geometry = _build_capture_geometry(sidecar_points, embedded_points)
+    set_id = _set_id_for_path(source, capture["capture_date"], set_name, relative_set_path)
+    sorting_candidate = _build_sorting_candidate(
+        bucket,
+        options.sorted_prefix,
+        block_id=_candidate_block_id_for_assignment(spatial_assignment),
+        capture_date=capture["capture_date"],
+        source=source,
+        set_name=set_name,
+        classification=classification,
+        spatial_assignment=spatial_assignment,
+    )
+    extracted_metadata = _build_extracted_metadata(
+        files,
+        capture=capture,
+        source=source,
+        set_name=set_name,
+        spatial_assignment=spatial_assignment,
+        split_candidate=split_candidate,
+        capture_geometry=capture_geometry,
+        set_id=set_id,
+    )
+    return SetRecordAnalysis(
+        set_id=set_id,
+        classification=classification,
+        extracted_metadata=extracted_metadata,
+        sorting_candidate=sorting_candidate,
+    )
+
+
+def _spatial_assignment(
+    sidecar_points: Sequence[tuple[float, float]],
+    embedded_points: Sequence[tuple[float, float]],
+    block_polygons: _BlockPolygons | None,
+    boundary_source: str | None,
+    *,
+    capture_context: _SpatialCaptureContext,
+) -> dict[str, object] | None:
+    """Assign available capture points to a block when boundaries are configured.
+
+    Args:
+        sidecar_points: Coordinates parsed from text sidecars.
+        embedded_points: Coordinates recovered from source media.
+        block_polygons: Optional field-boundary geometry.
+        boundary_source: Optional provenance path for the boundary geometry.
+        capture_context: Source and classification evidence for assignment policy.
+
+    Returns:
+        Spatial assignment evidence, or ``None`` when no boundaries are configured.
+    """
+
+    if block_polygons is None:
+        return None
+    return _assign_points_to_block(
+        [*sidecar_points, *embedded_points],
+        block_polygons,
+        boundary_source=boundary_source,
+        capture_context=capture_context,
+    )
+
+
+__all__ = ["SetRecordAnalysis", "analyze_set_record"]

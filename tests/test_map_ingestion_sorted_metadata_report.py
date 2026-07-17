@@ -12,9 +12,9 @@ from map.ingestion import sorted_metadata_report_records
 from map.ingestion.cli import main as ingestion_main
 from map.ingestion.dagster_previews import sorted_media_metadata_preview
 from map.ingestion.metadata_report import (
-    MetadataReportOptions,
     build_sorted_media_metadata_report,
 )
+from map.ingestion.metadata_report_options import MetadataReportOptions
 from map.ingestion.s3_text_objects import load_s3_text_object
 
 
@@ -23,6 +23,7 @@ def test_metadata_report_exposes_only_report_operations() -> None:
 
     for name in (
         "EmbeddedGpsLoader",
+        "MetadataReportOptions",
         "ObjectLister",
         "SortedMediaObject",
         "build_set_records",
@@ -33,12 +34,21 @@ def test_metadata_report_exposes_only_report_operations() -> None:
     ):
         assert name not in metadata_report.__dict__
     assert set(metadata_report.__all__) == {
-        "MetadataReportOptions",
         "build_sorted_media_metadata_report",
         "build_sorted_media_metadata_report_for_set",
         "discover_sorted_media_metadata_sets",
         "merge_sorted_media_metadata_reports",
     }
+
+
+def test_metadata_report_options_exposes_only_the_configuration_contract() -> None:
+    """Consumers should import the sorted-report options from its direct owner."""
+
+    from map.ingestion import metadata_report_options
+
+    for name in ("DEFAULT_SORTED_MEDIA_URI", "dataclass"):
+        assert name not in metadata_report_options.__dict__
+    assert set(metadata_report_options.__all__) == {"MetadataReportOptions"}
 
 
 def test_sorted_metadata_report_records_exposes_only_record_operations() -> None:

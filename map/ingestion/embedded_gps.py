@@ -9,11 +9,13 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping, Sequence
 from typing import Any
 
-from map.ingestion.altitude_metadata import (
+from map.ingestion.altitude_samples import (
+    coerce_altitude_samples as _coerce_altitude_samples,
+)
+from map.ingestion.altitude_summaries import (
     altitude_summary as _altitude_summary,
     altitude_summary_from_samples as _altitude_summary_from_samples,
     coerce_altitudes_m as _coerce_altitudes_m,
-    coerce_altitude_samples as _coerce_altitude_samples,
 )
 
 VIDEO_EXTENSIONS = frozenset({".avi", ".insv", ".lrf", ".lrv", ".m4v", ".mkv", ".mov", ".mp4"})

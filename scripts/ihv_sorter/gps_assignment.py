@@ -21,7 +21,6 @@ from ihv_sorter.kml_distance import (
     nearest_block_across_points,
     nearest_block_for_point,
 )
-from ihv_sorter.gps_localization import ensure_s3_media_local
 from ihv_sorter.gps_exiftool import exiftool_points
 from ihv_sorter.gps_sampling import (
     sample_points_at_percent_intervals,
@@ -31,6 +30,7 @@ from ihv_sorter.gps_sidecar import (
 )
 from ihv_sorter.models import FileAssignment, S3Context
 from ihv_sorter.scan_discovery_sources import VIDEO_EXTS
+from ihv_sorter.s3_media_localization import ensure_s3_media_local
 
 
 def _unknown_block_assignment(

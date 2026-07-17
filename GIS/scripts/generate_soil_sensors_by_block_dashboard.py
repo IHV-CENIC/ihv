@@ -30,12 +30,12 @@ from dashboard.thingsboard.thingsboard_generated_dashboard_helpers import (  # n
 from dashboard.thingsboard.thingsboard_soil_block_dashboard_generation import (  # noqa: E402
     widget_id_for_block,
 )
-from dashboard.thingsboard.thingsboard_soil_block_entries import (  # noqa: E402
+from dashboard.thingsboard.thingsboard_soil_block_entry_discovery import (  # noqa: E402
     is_supported_soil_entry,
     ordered_widget_groups,
-    quad_entries,
     widget_entries,
 )
+from dashboard.thingsboard.thingsboard_soil_block_quad_entries import quad_entries  # noqa: E402
 from dashboard.thingsboard.thingsboard_soil_block_dashboard_layout import (  # noqa: E402
     configured_widget,
     existing_widget_id_for_group,

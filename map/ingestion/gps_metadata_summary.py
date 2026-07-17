@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from typing import Any
 
-from map.ingestion.altitude_metadata import aggregate_altitude_summaries
+from map.ingestion.altitude_summaries import aggregate_altitude_summaries
 
 
 def sidecar_gps_summary(files: Sequence[Mapping[str, Any]]) -> dict[str, Any]:

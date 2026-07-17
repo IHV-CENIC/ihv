@@ -5,9 +5,9 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from ihv_sorter.gps_localization import s3_key_from_rel
 from ihv_sorter.models import S3Context
 from ihv_sorter.runtime import iso_utc_from_mtime
+from ihv_sorter.s3_media_localization import s3_key_from_rel
 from ihv_sorter.scan_inventory import (
     build_local_inventory,
     build_s3_inventory,

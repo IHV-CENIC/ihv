@@ -94,6 +94,7 @@ def test_react_vite_frontend_keeps_the_static_deployment_contract() -> None:
     deploy = (ROOT / "map/scripts/deploy_map_stack.sh").read_text()
 
     assert {"react", "react-dom"} <= frontend_package["dependencies"].keys()
+    assert "@mui/base" in frontend_package["dependencies"]
     assert {
         "vite",
         "typescript",
@@ -129,7 +130,16 @@ def test_react_vite_frontend_keeps_the_static_deployment_contract() -> None:
     assert 'from "@/components/ui/accordion"' in controls
     assert 'from "@/components/ui/button"' in app
     assert 'from "@/components/ui/checkbox"' in controls
-    assert 'from "@/components/ui/slider"' in app
+    assert 'from "@mui/base/Slider"' in app
+    assert not (ROOT / "map/frontend/src/components/ui/slider.tsx").exists()
+    assert "onValueChange" not in app
+    assert "Array.isArray(value)" in app
+    assert "value={selectedDate ? dates.indexOf(selectedDate) : dates.length - 1}" in app
+    assert "Show all dates" not in app
+    assert "datasets.filter((dataset) => dataset.enabled)" in app
+    assert "dates.includes(savedDate)" in app
+    assert "Enabled imagery available ${date}" in app
+    assert ".base-Slider-root" in (ROOT / "map/frontend/src/styles.css").read_text()
     assert 'from "@/components/ui/switch"' in controls
     assert "TooltipProvider" in entrypoint
     assert "<details" not in app
@@ -182,6 +192,7 @@ def test_react_frontend_retains_the_raster_catalog_and_titiler_contract() -> Non
     index = (ROOT / "map/frontend/index.html").read_text()
     utils = (ROOT / "map/frontend/src/mapUtils.ts").read_text()
     config = (ROOT / "map/frontend/src/mapConfig.ts").read_text()
+    runtime = (ROOT / "map/frontend/src/hooks/useMapRuntime.ts").read_text()
 
     assert 'export const STAC_SEARCH_URL = "/stac/search";' in utils
     assert 'export const TITILER_URL = "/titiler";' in utils
@@ -193,6 +204,9 @@ def test_react_frontend_retains_the_raster_catalog_and_titiler_contract() -> Non
     assert "catalogRasterSource" in layer_sync
     assert "catalogRasterLayer" in layer_sync
     assert "bounds: dataset.feature.bbox" in config
+    assert "MAX_CATALOG_RASTER_ZOOM = 24" in config
+    assert "maxzoom: MAX_CATALOG_RASTER_ZOOM" in config
+    assert "maxZoom: MAX_CATALOG_RASTER_ZOOM" in runtime
     assert "function catalogRasterSource" in config
     assert "function catalogRasterLayer" in config
     assert "dataset.enabled && (!selectedDate || dataset.date === selectedDate)" in layer_sync
@@ -386,7 +400,9 @@ def test_react_frontend_keeps_persistence_and_drag_stack_contracts() -> None:
     assert "}, [initialUiState]);" in catalog
     assert "reorderedDatasetItems" in utils
     assert "FeatureSelectionActions" in imagery_controls
-    assert "ActiveLayerStack" in imagery_controls
+    assert "ActiveLayerStack" not in imagery_controls
+    assert "ActiveLayerStack" in app
+    assert 'cardId="activeLayers"' in app
     assert "DatasetSelectionList" in imagery_controls
     assert "ButtonGroup" not in imagery_controls
     assert "ButtonGroup" not in boundary_controls
@@ -412,12 +428,17 @@ def test_react_frontend_keeps_persistence_and_drag_stack_contracts() -> None:
     assert "if (!activeDatasets.length) return null;" in active_layer_stack
     assert "{activeDatasets.map((dataset) => (" in active_layer_stack
     assert "VEGETATION_INDEX_OPTIONS" in dataset_selection_list
+    assert "Toggle ${label} imagery" in dataset_selection_list
+    assert "groupChecked" in dataset_selection_list
+    assert "updateGroupEnabled" in dataset_selection_list
     assert 'dataset.kind === "multispectral"' in dataset_selection_list
     assert 'className="dataset-index-select"' in dataset_selection_list
     assert 'ndre: "(b3-b4)/(b3+b4)"' in utils
     assert 'gndvi: "(b3-b2)/(b3+b2)"' in utils
     assert '"C High PG boundary": "Ca"' in presentation
     assert ".dataset-index-select" in styles
+    assert ".layer-group-heading" in styles
+    assert ".active-layers" in styles
     assert ".dataset-order-card.is-drop-target" in styles
 
 

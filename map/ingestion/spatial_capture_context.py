@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from types import MappingProxyType
 from typing import Any
 
-from map.ingestion.altitude_metadata import coerce_altitude_m
+from map.ingestion.altitude_samples import coerce_altitude_m
 from map.ingestion.spatial_kml import BlockPolygons
 from map.ingestion.spatial_route_boundaries import filter_big_route_boundaries_for_capture
 

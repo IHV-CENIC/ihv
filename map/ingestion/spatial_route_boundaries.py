@@ -12,10 +12,12 @@ from collections.abc import Mapping, Sequence
 import re
 from typing import Any
 
-from map.ingestion.altitude_metadata import (
+from map.ingestion.altitude_samples import (
     ELLIPSOID_ALTITUDE_REFERENCE,
     RELATIVE_ALTITUDE_REFERENCE,
     coerce_altitude_m,
+)
+from map.ingestion.altitude_summaries import (
     has_only_altitude_reference,
 )
 

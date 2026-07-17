@@ -10,7 +10,9 @@ if __package__ in {None, ""}:
 
     bootstrap_repo_root()
 
-from dashboard.thingsboard.thingsboard_inventory import dashboard_id_from_item
+from dashboard.thingsboard.thingsboard_dashboards import (
+    dashboard_id_from_item as _dashboard_id_from_item,
+)
 
 DATA_KEY_COLLECTION_FIELDS = ("dataKeys", "additionalDataKeys")
 DATA_KEY_SUMMARY_BUCKETS = ("timeseries", "attributes", "functions")
@@ -237,7 +239,7 @@ def summarize_dashboard(definition: dict[str, Any]) -> dict[str, Any]:
     aliases = summarize_aliases(configuration)
     return {
         "title": definition.get("title"),
-        "id": dashboard_id_from_item(definition),
+        "id": _dashboard_id_from_item(definition),
         "toolbar": summarize_toolbar_settings(configuration),
         "aliases": aliases,
         "filters": summarize_filters(configuration),

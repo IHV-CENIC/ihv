@@ -17,10 +17,12 @@ if __package__ in {None, ""}:
 
 from scripts.json_helpers import write_json
 from GIS.scripts.text_normalization import normalize_text
-from dashboard.thingsboard.thingsboard_inventory import (
-    api_request,
-    entity_id_from_value,
-    load_authenticated_session,
+from dashboard.thingsboard.thingsboard_api import api_request as _api_request
+from dashboard.thingsboard.thingsboard_api import (
+    entity_id_from_value as _entity_id_from_value,
+)
+from dashboard.thingsboard.thingsboard_api import (
+    load_authenticated_session as _load_authenticated_session,
 )
 
 
@@ -55,7 +57,7 @@ def fetch_device_infos(
     devices: list[dict[str, Any]] = []
     while True:
         query = urlencode({"pageSize": page_size, "page": page})
-        payload = api_request(
+        payload = _api_request(
             base_url=base_url,
             path=f"/api/tenant/deviceInfos?{query}",
             method="GET",
@@ -82,7 +84,7 @@ def fetch_timeseries_keys(
     device_id: str,
 ) -> list[str]:
     """Fetch and sort the distinct timeseries keys exposed by one device."""
-    payload = api_request(
+    payload = _api_request(
         base_url=base_url,
         path=f"/api/plugins/telemetry/DEVICE/{device_id}/keys/timeseries",
         method="GET",
@@ -105,7 +107,7 @@ def fetch_device_attributes(
     keys: Sequence[str],
 ) -> dict[str, Any]:
     """Fetch selected server-scope attributes for one device entity."""
-    payload = api_request(
+    payload = _api_request(
         base_url=base_url,
         path=(
             f"/api/plugins/telemetry/DEVICE/{current_device_id}"
@@ -134,7 +136,7 @@ def fetch_device_attributes(
 
 def device_id(device_info: dict[str, Any]) -> str | None:
     """Extract the device identifier from a ThingsBoard device-info payload."""
-    return entity_id_from_value(device_info.get("id"))
+    return _entity_id_from_value(device_info.get("id"))
 
 
 def device_name(device_info: dict[str, Any]) -> str:
@@ -147,7 +149,7 @@ def device_name(device_info: dict[str, Any]) -> str:
 
 def load_device_info_session(config_path: Path, page_size: int) -> DeviceInfoSession:
     """Authenticate once and fetch the current ThingsBoard device-info pages."""
-    session = load_authenticated_session(config_path)
+    session = _load_authenticated_session(config_path)
     device_infos = fetch_device_infos(
         base_url=session.base_url,
         headers=session.headers,

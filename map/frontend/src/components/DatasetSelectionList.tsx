@@ -29,8 +29,16 @@ type DatasetSelectionListProps = {
   setDisclosures: Dispatch<SetStateAction<Record<string, boolean>>>;
 };
 
+type DatasetGroupKey = "rgb" | "multispectral";
+
+type DatasetGroup = {
+  datasets: Dataset[];
+  key: DatasetGroupKey;
+  label: string;
+};
+
 /** Split datasets into the catalog groups presented by the top-bar control. */
-function groupedDatasets(datasets: Dataset[]) {
+function groupedDatasets(datasets: Dataset[]): DatasetGroup[] {
   return [
     {
       key: "rgb",
@@ -72,12 +80,24 @@ export function DatasetSelectionList({
       ),
     );
   };
+  const updateGroupEnabled = (groupKey: DatasetGroupKey, enabled: boolean) => {
+    setDatasets((current) =>
+      current.map((dataset) =>
+        (groupKey === "rgb" ? dataset.kind === "rgb" : dataset.kind !== "rgb")
+          ? { ...dataset, enabled }
+          : dataset,
+      ),
+    );
+  };
 
   return (
     <>
       {groupedDatasets(datasets).map(({ key: groupKey, label, datasets: group }) => {
         if (!group.length) return null;
         const accordionKey = `dataset-kind:${groupKey}`;
+        const enabledCount = group.filter((dataset) => dataset.enabled).length;
+        const groupChecked: boolean | "indeterminate" =
+          enabledCount === 0 ? false : enabledCount === group.length ? true : "indeterminate";
         return (
           <Accordion
             className="layer-group"
@@ -85,12 +105,22 @@ export function DatasetSelectionList({
             {...disclosureAccordion(disclosures, setDisclosures, accordionKey)}
           >
             <AccordionItem className="border-none" value={accordionKey}>
-              <AccordionTrigger className="hover:no-underline">
-                <span className="accordion-title">
-                  <span>{label}</span>
-                  <span className="group-count">{group.length}</span>
-                </span>
-              </AccordionTrigger>
+              <div className="layer-group-heading">
+                <Checkbox
+                  aria-label={`Toggle ${label} imagery`}
+                  checked={groupChecked}
+                  id={`dataset-group-${groupKey}`}
+                  onCheckedChange={(checked) => updateGroupEnabled(groupKey, checked === true)}
+                />
+                <AccordionTrigger className="hover:no-underline">
+                  <span className="accordion-title">
+                    <span>{label}</span>
+                    <span className="group-count">
+                      {enabledCount}/{group.length}
+                    </span>
+                  </span>
+                </AccordionTrigger>
+              </div>
               <AccordionContent className="pb-0">
                 <div className="dataset-list">
                   {group.map((dataset) => {

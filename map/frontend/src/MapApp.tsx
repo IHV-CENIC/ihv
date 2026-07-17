@@ -1,12 +1,13 @@
 /** Compose the public map's persisted state, focused control surfaces, and MapLibre hooks. */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Slider } from "@mui/base/Slider";
 
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
-import { Slider } from "@/components/ui/slider";
 
 import { BoundaryControls } from "./components/BoundaryControls";
+import { ActiveLayerStack } from "./components/ActiveLayerStack";
 import { ImageryControls } from "./components/ImageryControls";
 import { MapOverlayCard, MapScaleLegend } from "./components/MapOverlayCard";
 import { SensorControls } from "./components/SensorControls";
@@ -43,7 +44,6 @@ export default function MapApp() {
     initialUiState.overlayCardPositions || {},
   );
   const {
-    availableDates,
     boundaries,
     boundariesLoaded,
     datasets,
@@ -76,12 +76,6 @@ export default function MapApp() {
   });
 
   useEffect(() => {
-    if (!datasetsLoaded) return;
-    const savedDate = initialUiState.selectedDate || "";
-    setSelectedDate(availableDates.has(savedDate) ? savedDate : null);
-  }, [availableDates, datasetsLoaded, initialUiState.selectedDate]);
-
-  useEffect(() => {
     persistUiState({
       basemap,
       boundaries: boundariesLoaded ? boundaries : undefined,
@@ -108,7 +102,24 @@ export default function MapApp() {
     viewport,
   ]);
 
-  const dates = useMemo(() => [...availableDates].sort(), [availableDates]);
+  const dates = useMemo(
+    () =>
+      [
+        ...new Set(
+          datasets.filter((dataset) => dataset.enabled).map((dataset) => dataset.date),
+        ),
+      ]
+        .filter((date): date is string => Boolean(date))
+        .sort(),
+    [datasets],
+  );
+  useEffect(() => {
+    if (!datasetsLoaded) return;
+    setSelectedDate((currentDate) => {
+      const savedDate = currentDate || initialUiState.selectedDate;
+      return savedDate && dates.includes(savedDate) ? savedDate : (dates.at(-1) ?? null);
+    });
+  }, [datasetsLoaded, dates, initialUiState.selectedDate]);
   const showVegetationLegend = datasets.some(
     (dataset) =>
       dataset.enabled &&
@@ -197,18 +208,31 @@ export default function MapApp() {
             position={overlayCardPositions.vegetation}
           />
         ) : null}
+        {datasets.some((dataset) => dataset.enabled) ? (
+          <MapOverlayCard
+            ariaLabel="Active layers draw order"
+            cardId="activeLayers"
+            className="active-layers"
+            expanded={overlayExpanded("overlay:active-layers")}
+            labelledBy="active-layers-heading"
+            mapPanelRef={mapPanelElement}
+            onExpandedChange={(expanded) =>
+              setOverlayExpanded("overlay:active-layers", expanded)
+            }
+            onPositionChange={setOverlayCardPosition}
+            position={overlayCardPositions.activeLayers}
+            title={
+              <div>
+                <p className="eyebrow">Imagery draw order</p>
+                <h2 id="active-layers-heading">Active Layers</h2>
+              </div>
+            }
+          >
+            <ActiveLayerStack datasets={datasets} setDatasets={setDatasets} />
+          </MapOverlayCard>
+        ) : null}
         {dates.length ? (
           <MapOverlayCard
-            action={
-              <Button
-                onClick={() => setSelectedDate(null)}
-                size="sm"
-                type="button"
-                variant="outline"
-              >
-                Show all dates
-              </Button>
-            }
             cardId="timeline"
             className="timeline"
             expanded={overlayExpanded("overlay:timeline")}
@@ -226,24 +250,30 @@ export default function MapApp() {
           >
             <Slider
               aria-label="Select imagery date"
+              aria-valuetext={selectedDate || dates.at(-1)}
               max={dates.length - 1}
               min={0}
-              onValueChange={(values) => {
-                const dateIndex = values[0];
-                if (dateIndex !== undefined) setSelectedDate(dates[dateIndex]);
+              onChange={(_, value) => {
+                const dateIndex = Array.isArray(value) ? value[0] : value;
+                const date = dateIndex === undefined ? undefined : dates[dateIndex];
+                if (date) setSelectedDate(date);
               }}
               step={1}
-              value={[selectedDate ? dates.indexOf(selectedDate) : dates.length - 1]}
+              value={selectedDate ? dates.indexOf(selectedDate) : dates.length - 1}
             />
             <div className="timeline-dates">
               {dates.map((date) => (
-                <span aria-label={`Imagery available ${date}`} key={date} title={date} />
+                <span
+                  aria-label={`Enabled imagery available ${date}`}
+                  key={date}
+                  title={date}
+                />
               ))}
             </div>
             <p className="timeline-selection">
               {selectedDate
-                ? `${selectedDate} · ${datasets.filter((dataset) => dataset.date === selectedDate).length} layer(s)`
-                : `All ${dates.length} imagery dates`}
+                ? `${selectedDate} · ${datasets.filter((dataset) => dataset.enabled && dataset.date === selectedDate).length} enabled layer(s)`
+                : "No enabled imagery dates"}
             </p>
           </MapOverlayCard>
         ) : null}

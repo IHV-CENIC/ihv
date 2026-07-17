@@ -40,6 +40,11 @@ external-tool execution over every object.
   `IHV_UPLOAD/_unsorted/`, groups candidate upload sets, and records per-file metadata.
 - `map.ingestion.unsorted_intake_metadata.file_record` captures object key, URI, size, ETag,
   last-modified time, filename-derived hints, media role, and extraction requirements.
+- `map.ingestion.unsorted_intake_set_record_files` owns per-set file construction plus deferred
+  extractor, I360, sidecar-first, and bounded embedded-GPS enrichment.
+- `map.ingestion.unsorted_intake_set_record_analysis` owns derived capture, classification,
+  altitude, spatial, split, and sorting evidence; `..._set_records` assembles those direct
+  payloads into the stable report envelope.
 - `map.ingestion.extractor_requirements.extraction_requirements` enumerates the planned toolchain
   for each file type:
   - `exiftool` for image and container metadata.
@@ -53,6 +58,9 @@ external-tool execution over every object.
   Rasterio metadata normalization, and per-report status summaries.
 - `map.ingestion.unsorted_intake_metadata._sidecar_gps_metadata` loads bounded sidecar text and
   summarizes GPS points plus DJI altitude samples when parsing is enabled.
+- `map.ingestion.altitude_samples` owns finite-value coercion, source tags, and altitude-reference
+  classification; `map.ingestion.altitude_summaries` owns report-facing and weighted set-level
+  aggregation. Sidecar, ExifTool, embedded-GPS, and spatial consumers import their direct owner.
 - `map.ingestion.embedded_gps` can localize bounded media samples and parse ExifTool
   latitude/longitude and altitude output when embedded GPS sampling is explicitly enabled.
 - `map.ingestion.i360_embedded_metadata` links I360 sets with parsed embedded GPS points to the
@@ -156,6 +164,9 @@ external-tool execution over every object.
 ## Related implementation files
 
 - [map/ingestion/unsorted_intake.py](ingestion/unsorted_intake.py)
+- [map/ingestion/unsorted_intake_set_records.py](ingestion/unsorted_intake_set_records.py)
+- [map/ingestion/unsorted_intake_set_record_files.py](ingestion/unsorted_intake_set_record_files.py)
+- [map/ingestion/unsorted_intake_set_record_analysis.py](ingestion/unsorted_intake_set_record_analysis.py)
 - [map/ingestion/extractor_requirements.py](ingestion/extractor_requirements.py)
 - [map/ingestion/extractor_recording.py](ingestion/extractor_recording.py)
 - [map/ingestion/extractor_execution.py](ingestion/extractor_execution.py)

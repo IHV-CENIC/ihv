@@ -12,7 +12,7 @@ import re
 from collections.abc import Mapping
 from typing import Any
 
-from map.ingestion.altitude_metadata import (
+from map.ingestion.altitude_samples import (
     AltitudeSample,
     altitude_reference_for_tag,
     altitude_sample,

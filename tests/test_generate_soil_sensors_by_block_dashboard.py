@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from importlib.util import find_spec
+
 from GIS.scripts.generate_soil_sensors_by_block_dashboard import generate_dashboard
 from dashboard.thingsboard.thingsboard_soil_block_dashboard_generation import (
     widget_id_for_block,
@@ -289,3 +291,8 @@ def test_generate_dashboard_preserves_layout_and_adds_quad_sensors() -> None:
     }
     assert widget_id_for_block("Cc") not in layout
     assert widget_id_for_block("Ca") not in layout
+
+
+def test_soil_dashboard_entries_do_not_restore_mixed_module() -> None:
+    """Keep template discovery and quad enrichment on their direct owners."""
+    assert find_spec("dashboard.thingsboard.thingsboard_soil_block_entries") is None

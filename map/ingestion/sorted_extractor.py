@@ -10,11 +10,9 @@ from map.ingestion.extractor_execution import (
     RasterioReader,
     extractor_output_summary,
 )
-from map.ingestion.metadata_report import (
-    MetadataReportOptions,
-    build_sorted_media_metadata_report_for_set,
-)
+from map.ingestion.metadata_report import build_sorted_media_metadata_report_for_set
 from map.ingestion.metadata_report_files import SidecarLoader
+from map.ingestion.metadata_report_options import MetadataReportOptions
 from map.ingestion.s3_scanner import ObjectLister
 from map.ingestion.spatial_kml import BlockPolygons
 

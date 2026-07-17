@@ -20,10 +20,14 @@ from dashboard.thingsboard.thingsboard_import_dashboard import (
     prepare_dashboard_payload,
     save_dashboard,
 )
-from dashboard.thingsboard.thingsboard_inventory import (
-    dashboard_id_from_item,
-    fetch_dashboard,
-    load_authenticated_session,
+from dashboard.thingsboard.thingsboard_api import (
+    load_authenticated_session as _load_authenticated_session,
+)
+from dashboard.thingsboard.thingsboard_dashboards import (
+    dashboard_id_from_item as _dashboard_id_from_item,
+)
+from dashboard.thingsboard.thingsboard_dashboards import (
+    fetch_dashboard as _fetch_dashboard,
 )
 
 
@@ -35,7 +39,7 @@ def replace_dashboard(
     page_size: int,
 ) -> dict[str, Any]:
     """Update one existing live dashboard in place, even when the new export renames it."""
-    session = load_authenticated_session(config_path)
+    session = _load_authenticated_session(config_path)
 
     existing_id = find_dashboard_id_by_title(
         base_url=session.base_url,
@@ -47,7 +51,7 @@ def replace_dashboard(
     if existing_id is None:
         raise ValueError(f"Could not find an existing dashboard titled '{current_title}'")
 
-    existing_dashboard = fetch_dashboard(
+    existing_dashboard = _fetch_dashboard(
         base_url=session.base_url,
         headers=session.headers,
         ssl_context=session.ssl_context,
@@ -63,7 +67,7 @@ def replace_dashboard(
             existing_dashboard=existing_dashboard,
         ),
     )
-    saved_id = dashboard_id_from_item(saved)
+    saved_id = _dashboard_id_from_item(saved)
     if saved_id != existing_id:
         raise ValueError(
             "ThingsBoard returned a different dashboard ID after an in-place replace"

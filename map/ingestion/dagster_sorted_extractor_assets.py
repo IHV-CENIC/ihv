@@ -21,7 +21,9 @@ from map.ingestion.dagster_sorted_extractor_config import (
 from map.ingestion.dagster_sorted_extractor_resources import (
     sorted_extractor_resource_profile_name as _sorted_extractor_resource_profile_name,
 )
-from map.ingestion.metadata_report import MetadataReportOptions as _MetadataReportOptions
+from map.ingestion.metadata_report_options import (
+    MetadataReportOptions as _MetadataReportOptions,
+)
 from map.ingestion.sorted_extractor import (
     build_selected_sorted_extractor_report as _build_extractor_report,
 )

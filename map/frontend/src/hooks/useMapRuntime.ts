@@ -10,7 +10,7 @@ import {
 } from "react";
 import type * as MapLibre from "maplibre-gl";
 
-import { basemapStyle } from "../mapConfig";
+import { MAX_CATALOG_RASTER_ZOOM, basemapStyle } from "../mapConfig";
 import type { Basemap, Viewport } from "../types";
 
 declare global {
@@ -45,6 +45,7 @@ export function useMapRuntime({
     const map = new maplibregl.Map({
       container: mapElement.current,
       center: initialViewport.center,
+      maxZoom: MAX_CATALOG_RASTER_ZOOM,
       zoom: initialViewport.zoom,
       style: basemapStyle(basemap),
     });

@@ -8,7 +8,7 @@ from dashboard.thingsboard.thingsboard_datasource_helpers import (
     retarget_datasource,
     stable_widget_id,
 )
-from dashboard.thingsboard.thingsboard_soil_block_entries import (
+from dashboard.thingsboard.thingsboard_soil_block_entry_discovery import (
     WidgetEntry,
     legend_prefix,
 )

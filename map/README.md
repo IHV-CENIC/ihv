@@ -88,12 +88,15 @@ for catalog search, TiTiler for raster tiles from S3-hosted COGs, and a MapLibre
 frontend with Pannellum for 360 inspection and Cesium for later 3D/digital-twin work.
 
 The serving stack now includes a live TiTiler Deployment and a React/TypeScript MapLibre
-frontend built with Vite and shadcn/ui controls. The frontend loads the current 44-feature
-vineyard boundary layer from `map/frontend/public/boundaries.geojson`, searches the existing
+frontend built with Vite, shadcn/ui controls, and an unstyled MUI Base timeline slider. The
+frontend loads the current 44-feature vineyard boundary layer from
+`map/frontend/public/boundaries.geojson`, searches the existing
 STAC API for HTTP(S) raster assets, sends their explicit COG URLs to the internal TiTiler
 Service, and renders the returned WebMercator tiles as toggleable raster layers. The Nginx
 frontend proxy keeps `/stac/` and `/titiler/` same-origin with the public UI, so the first
 slice does not require public catalog or tile-service hostnames or browser CORS exceptions.
+Catalog raster sources and the MapLibre camera request TiTiler tiles through zoom 24, avoiding
+the default zoom-22 ceiling for close inspection of published imagery.
 Map-domain parsing, metadata extraction, sorting candidates, classification, spatial
 assignment, and catalog registration remain in modular `map.ingestion` components. Shared
 workflows may import those modules when they need the same map rules; the standalone sorter is
@@ -111,11 +114,13 @@ only the cancellable React lifecycle state around those two catalog owners.
 `mapConfig.ts` owns the typed MapLibre raster, GeoJSON source, boundary, and sensor layer
 specifications; the synchronization hook only decides when those established specifications
 are created, updated, shown, or reordered.
-`components/ImageryControls.tsx` composes the focused `DatasetSelectionList.tsx` catalog browser
-and `ActiveLayerStack.tsx` draw-order owner. `FeatureSelectionActions.tsx` owns the shared
+`components/ImageryControls.tsx` composes the focused `DatasetSelectionList.tsx` catalog browser.
+`MapApp.tsx` places the `ActiveLayerStack.tsx` draw-order owner in its own movable map overlay.
+`FeatureSelectionActions.tsx` owns the shared
 All/None/Invert control chrome while `BoundaryControls.tsx` and `SensorControls.tsx` retain
 their feature-specific state updates. `MapOverlayCard.tsx` owns the bounded draggable timeline
-and vegetation legend. This split keeps catalog requests, MapLibre lifecycle work, and control
+and vegetation legend, while `MapApp.tsx` imports MUI Base's Slider directly and scopes its slot
+styles to the timeline. This split keeps catalog requests, MapLibre lifecycle work, and control
 markup isolated while preserving the single public map route and browser-persistence contract.
 
 ### Deploy the serving stack
@@ -135,8 +140,8 @@ The image-build helper creates a minimal context from the checked-in frontend so
 lockfile, runs `npm ci` and the Vite build in Kaniko, pushes through the namespace's registry
 secret, then resolves the registry's manifest digest. The deployment helper rejects mutable
 image tags and applies only that digest, so the bundle, Nginx proxy configuration, and rollout
-are atomic and reproducible. React, shadcn/ui, and app assets are served from the image; the
-pinned MapLibre `5.24.0` JavaScript and stylesheet remain loaded from `unpkg.com`.
+are atomic and reproducible. React, shadcn/ui, MUI Base, and app assets are served from the
+image; the pinned MapLibre `5.24.0` JavaScript and stylesheet remain loaded from `unpkg.com`.
 
 The public UI is `https://map-ihv-cenic.nrp-nautilus.io`. The first route loads the checked-in
 vineyard boundaries into a collapsible per-block selector with all, none, and invert actions.
@@ -164,11 +169,14 @@ band layout. The current Pix4D orthomosaic has only Red, Green, Blue, and Alpha 
 stays RGB: it can support a display-only false-color composite, but cannot produce these
 vegetation indices without NIR or RedEdge input. All, none, and invert controls apply to every
 imagery layer while preserving the selected-date filter. It provides a bottom timeline whose
-availability markers and slider filter imagery to a selected STAC capture date. Above the
-category selectors, the drag-enabled Active Layers stack lists only selected rasters from top to
-bottom and hides when none are selected; dropping a layer changes its MapLibre draw order while
-keeping vineyard boundaries and sensors above every raster layer. The saved UI state also retains
-this imagery order across reloads. The full-width map is paired with a horizontal top control
+availability markers and slider range contain only currently enabled imagery dates; if a layer
+toggle removes the selected date, it moves to the newest remaining enabled date. Above the
+category selectors, each category checkbox enables or disables its complete RGB or multispectral
+group. The drag-enabled Active Layers floating card lists only selected rasters from top to bottom
+and hides when none are selected; dropping a layer changes its MapLibre draw order while keeping
+vineyard boundaries and sensors above every raster layer. The saved UI state also retains this
+imagery order and each floating-card position across reloads. The full-width map is paired with a
+horizontal top control
 bar: the project text stays centered while Imagery layers, Boundaries, and Sensors align left as
 independently scrollable menus, so their full controls remain available without reserving a
 permanent sidebar.
@@ -977,9 +985,11 @@ Sidecar-backed sets skip embedded GPS downloads by default; set
 sibling bands reuse one embedded GPS extraction per capture, and still-image extraction tries a
 bounded S3 header range before falling back to a full object download. Within each sorted set,
 the selected local range/full downloads are parsed through batched ExifTool calls instead of
-one ExifTool process per media file. `map.ingestion.sorted_metadata_report_records` adapts the
-sorted report to the maintained unsorted-intake assembly, which owns extraction, cache
-identity, sidecar-skip payloads, and M3M band reuse.
+one ExifTool process per media file. `map.ingestion.metadata_report_options` owns the immutable
+sorted-report configuration shared by the CLI, Dagster, inventory, and record assembly.
+`map.ingestion.sorted_metadata_report_records` adapts the sorted report to the maintained
+unsorted-intake assembly, which owns extraction, cache identity, sidecar-skip payloads, and M3M
+band reuse.
 
 The Dagster UI can launch `standalone_sorted_media_metadata_report_job` without pasting a
 run-config YAML block; the job ships with defaults for every config field, and the run page

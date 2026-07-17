@@ -15,11 +15,17 @@ if __package__ in {None, ""}:
     bootstrap_repo_root()
 
 from scripts.json_helpers import write_json
-from dashboard.thingsboard.thingsboard_inventory import (
-    dashboard_id_from_item,
-    fetch_dashboard,
-    fetch_dashboards,
-    load_authenticated_session,
+from dashboard.thingsboard.thingsboard_api import (
+    load_authenticated_session as _load_authenticated_session,
+)
+from dashboard.thingsboard.thingsboard_dashboards import (
+    dashboard_id_from_item as _dashboard_id_from_item,
+)
+from dashboard.thingsboard.thingsboard_dashboards import (
+    fetch_dashboard as _fetch_dashboard,
+)
+from dashboard.thingsboard.thingsboard_dashboards import (
+    fetch_dashboards as _fetch_dashboards,
 )
 from dashboard.thingsboard.thingsboard_variable_markdown import render_markdown
 from dashboard.thingsboard.thingsboard_variable_summary import (
@@ -30,8 +36,8 @@ from dashboard.thingsboard.thingsboard_variable_summary import (
 
 def collect_inventory(config_path: Path, page_size: int) -> dict[str, Any]:
     """Collect the redacted ThingsBoard variables inventory payload."""
-    session = load_authenticated_session(config_path)
-    dashboard_page = fetch_dashboards(
+    session = _load_authenticated_session(config_path)
+    dashboard_page = _fetch_dashboards(
         base_url=session.base_url,
         headers=session.headers,
         ssl_context=session.ssl_context,
@@ -43,10 +49,10 @@ def collect_inventory(config_path: Path, page_size: int) -> dict[str, Any]:
 
     summaries: list[dict[str, Any]] = []
     for dashboard in dashboards:
-        current_dashboard_id = dashboard_id_from_item(dashboard)
+        current_dashboard_id = _dashboard_id_from_item(dashboard)
         if not current_dashboard_id:
             continue
-        definition = fetch_dashboard(
+        definition = _fetch_dashboard(
             base_url=session.base_url,
             headers=session.headers,
             ssl_context=session.ssl_context,

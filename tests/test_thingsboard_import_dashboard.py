@@ -57,7 +57,7 @@ def test_find_dashboard_id_by_title_uses_paged_loader(
     patch_function_globals(
         monkeypatch,
         find_dashboard_id_by_title,
-        {"fetch_dashboards": fake_fetch_dashboards},
+        {"_fetch_dashboards": fake_fetch_dashboards},
     )
     dashboard_id = find_dashboard_id_by_title(
         base_url="https://thingsboard.example.invalid",
@@ -183,7 +183,7 @@ def test_import_one_dashboard_uses_shared_authenticated_session(
         monkeypatch,
         import_dashboard,
         {
-            "load_authenticated_session": fake_load_authenticated_session,
+            "_load_authenticated_session": fake_load_authenticated_session,
             "load_json_object": fake_load_json_object,
             "find_dashboard_id_by_title": fake_find_dashboard_id_by_title,
             "save_dashboard": fake_save_dashboard,

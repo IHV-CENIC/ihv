@@ -7,7 +7,7 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
-from map.ingestion.altitude_metadata import (
+from map.ingestion.altitude_samples import (
     AltitudeSample as _AltitudeSample,
     altitude_reference_for_tag as _altitude_reference_for_tag,
     altitude_sample as _altitude_sample,

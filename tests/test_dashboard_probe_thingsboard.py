@@ -8,6 +8,8 @@ from types import SimpleNamespace
 import pytest
 
 from dashboard.thingsboard import (
+    thingsboard_api,
+    thingsboard_dashboards,
     thingsboard_inventory,
     thingsboard_variable_markdown,
     thingsboard_variable_summary,
@@ -114,12 +116,123 @@ def test_thingsboard_summary_requires_canonical_title_and_alias_fields() -> None
     assert name_only_summary["referenced_aliases"] == []
 
 
+def test_thingsboard_clients_keep_inventory_coordination_only() -> None:
+    """Keep session, dashboard-read, and inventory-report surfaces independently owned."""
+
+    for name in (
+        "ThingsBoardSession",
+        "api_request",
+        "dashboard_id_from_item",
+        "fetch_dashboard",
+        "fetch_dashboards",
+        "load_authenticated_session",
+    ):
+        assert name not in thingsboard_inventory.__dict__
+    assert set(thingsboard_inventory.__all__) == {"collect_inventory", "print_summary"}
+
+    for name in ("Request", "dataclass", "urlopen"):
+        assert name not in thingsboard_api.__dict__
+    assert set(thingsboard_api.__all__) == {
+        "ThingsBoardSession",
+        "api_request",
+        "entity_id_from_value",
+        "fetch_current_user",
+        "load_authenticated_session",
+        "login_headers",
+    }
+    assert "api_request" not in thingsboard_dashboards.__dict__
+    assert set(thingsboard_dashboards.__all__) == {
+        "dashboard_id_from_item",
+        "fetch_dashboard",
+        "fetch_dashboards",
+    }
+
+
+def test_thingsboard_api_login_headers_uses_the_shared_rest_transport(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Build JWT headers through the session client's single JSON-request owner."""
+
+    calls: list[dict[str, object]] = []
+
+    def fake_api_request(**kwargs: object) -> dict[str, object]:
+        """Capture the login request and return a minimal JWT payload."""
+
+        calls.append(dict(kwargs))
+        return {"token": "access-token", "refreshToken": "refresh-token"}
+
+    patch_function_globals(
+        monkeypatch,
+        thingsboard_api.login_headers,
+        {"api_request": fake_api_request},
+    )
+
+    headers, auth_mode, has_refresh_token = thingsboard_api.login_headers(
+        base_url="https://thingsboard.example.invalid",
+        config={"auth": {"username": "operator", "password": "secret"}},
+        ssl_context=None,
+    )
+
+    assert headers == {"X-Authorization": "Bearer access-token"}
+    assert auth_mode == "jwt-login"
+    assert has_refresh_token is True
+    assert calls == [
+        {
+            "base_url": "https://thingsboard.example.invalid",
+            "path": "/api/auth/login",
+            "method": "POST",
+            "headers": {},
+            "ssl_context": None,
+            "payload": {"username": "operator", "password": "secret"},
+        }
+    ]
+
+
+def test_thingsboard_dashboard_client_uses_shared_rest_transport(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Fetch dashboard pages through the direct dashboard-read client."""
+
+    calls: list[dict[str, object]] = []
+
+    def fake_api_request(**kwargs: object) -> dict[str, object]:
+        """Capture the dashboard request and return one empty result page."""
+
+        calls.append(dict(kwargs))
+        return {"data": [], "hasNext": False}
+
+    patch_function_globals(
+        monkeypatch,
+        thingsboard_dashboards.fetch_dashboards,
+        {"_api_request": fake_api_request},
+    )
+
+    payload = thingsboard_dashboards.fetch_dashboards(
+        base_url="https://thingsboard.example.invalid",
+        headers={"X-Authorization": "Bearer test"},
+        ssl_context=None,
+        page_size=25,
+        page=2,
+    )
+
+    assert payload == {"data": [], "hasNext": False}
+    assert calls == [
+        {
+            "base_url": "https://thingsboard.example.invalid",
+            "path": "/api/tenant/dashboards?pageSize=25&page=2",
+            "method": "GET",
+            "headers": {"X-Authorization": "Bearer test"},
+            "ssl_context": None,
+        }
+    ]
+
+
 def test_thingsboard_variables_collect_inventory_uses_dashboard_page_helper(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Keep the variables probe on the canonical dashboard-page fetch contract."""
     original_fetch_dashboards = thingsboard_variables.collect_inventory.__globals__[
-        "fetch_dashboards"
+        "_fetch_dashboards"
     ]
     calls: list[dict[str, object]] = []
 
@@ -169,10 +282,10 @@ def test_thingsboard_variables_collect_inventory_uses_dashboard_page_helper(
         monkeypatch,
         thingsboard_variables.collect_inventory,
         {
-            "fetch_dashboards": fake_fetch_dashboards,
-            "dashboard_id_from_item": fake_dashboard_id_from_item,
-            "load_authenticated_session": fake_load_authenticated_session,
-            "fetch_dashboard": fake_fetch_dashboard,
+            "_fetch_dashboards": fake_fetch_dashboards,
+            "_dashboard_id_from_item": fake_dashboard_id_from_item,
+            "_load_authenticated_session": fake_load_authenticated_session,
+            "_fetch_dashboard": fake_fetch_dashboard,
         },
     )
 
@@ -181,7 +294,7 @@ def test_thingsboard_variables_collect_inventory_uses_dashboard_page_helper(
         25,
     )
 
-    assert thingsboard_inventory.fetch_dashboards is original_fetch_dashboards
+    assert thingsboard_dashboards.fetch_dashboards is original_fetch_dashboards
     assert calls == [
         {
             "base_url": "https://thingsboard.example.invalid",
@@ -231,9 +344,9 @@ def test_thingsboard_inventory_collect_inventory_normalizes_entity_ids(
         monkeypatch,
         thingsboard_inventory.collect_inventory,
         {
-            "load_authenticated_session": fake_load_authenticated_session,
-            "fetch_current_user": fake_fetch_current_user,
-            "fetch_dashboards": fake_fetch_dashboards,
+            "_load_authenticated_session": fake_load_authenticated_session,
+            "_fetch_current_user": fake_fetch_current_user,
+            "_fetch_dashboards": fake_fetch_dashboards,
         },
     )
 

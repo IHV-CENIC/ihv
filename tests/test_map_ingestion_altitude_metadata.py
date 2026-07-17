@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
-from map.ingestion.altitude_metadata import (
+from importlib.util import find_spec
+
+from map.ingestion.altitude_samples import altitude_sample
+from map.ingestion.altitude_summaries import (
     aggregate_altitude_summaries,
-    altitude_sample,
     altitude_summary_from_samples,
     has_only_altitude_reference,
     has_only_relative_altitude_reference,
@@ -81,3 +83,8 @@ def test_altitude_summary_preserves_selected_tag_reference_counts() -> None:
             "altitude_reference_counts": {"relative": 2},
         }
     )
+
+
+def test_altitude_contract_does_not_restore_the_mixed_compatibility_module() -> None:
+    """Keep parsing/provenance and aggregation on their direct owner modules."""
+    assert find_spec("map.ingestion.altitude_metadata") is None

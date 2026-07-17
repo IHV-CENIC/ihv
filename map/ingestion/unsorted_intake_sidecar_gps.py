@@ -10,9 +10,11 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from map.ingestion.altitude_metadata import (
+from map.ingestion.altitude_samples import (
     AltitudeSample,
     altitude_sample,
+)
+from map.ingestion.altitude_summaries import (
     altitude_summary_from_samples,
 )
 from map.ingestion.metadata_report_files import SidecarLoader

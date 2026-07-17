@@ -6,10 +6,10 @@ from pathlib import Path
 
 from map.ingestion import sorted_set_report_cache
 from map.ingestion.metadata_report import (
-    MetadataReportOptions,
     build_sorted_media_metadata_report,
     build_sorted_media_metadata_report_for_set,
 )
+from map.ingestion.metadata_report_options import MetadataReportOptions
 from map.ingestion.s3_scanner import SortedMediaObject
 from map.ingestion.sorted_set_report_cache import (
     SORTED_SET_REPORT_CACHE_SCHEMA_VERSION,

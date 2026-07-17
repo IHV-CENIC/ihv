@@ -187,6 +187,11 @@ When reading from S3 paths, the sorter has a separate local-CLI staging mode for
 and sidecars at a time. That mode is not used by the mounted-CephFS I360 path described above;
 the I360 LRV proxy is read in place and is never copied to local scratch.
 
+Internally, `s3_media_localization` owns virtual-path conversion, object-key construction,
+download retries, and temporary staging cleanup. `gps_localization` owns only per-file and
+folder-sidecar point discovery, so sorter orchestration, inventory, and GPS media analysis import
+S3 staging directly without making GPS parsing a compatibility surface.
+
 ## Report Behavior
 
 Each set entry includes:

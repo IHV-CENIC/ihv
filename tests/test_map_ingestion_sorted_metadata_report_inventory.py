@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from map.ingestion import sorted_metadata_report_inventory
-from map.ingestion.metadata_report import MetadataReportOptions
+from map.ingestion.metadata_report_options import MetadataReportOptions
 from map.ingestion.sorted_metadata_report_inventory import (
     discover_sorted_metadata_set_paths,
     list_sorted_metadata_objects,

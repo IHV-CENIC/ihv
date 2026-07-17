@@ -16,12 +16,18 @@ if __package__ in {None, ""}:
     bootstrap_repo_root()
 
 from scripts.json_helpers import load_json_object, write_json
-from dashboard.thingsboard.thingsboard_inventory import (
-    api_request,
-    dashboard_id_from_item,
-    fetch_dashboard,
-    fetch_dashboards,
-    load_authenticated_session,
+from dashboard.thingsboard.thingsboard_api import api_request as _api_request
+from dashboard.thingsboard.thingsboard_api import (
+    load_authenticated_session as _load_authenticated_session,
+)
+from dashboard.thingsboard.thingsboard_dashboards import (
+    dashboard_id_from_item as _dashboard_id_from_item,
+)
+from dashboard.thingsboard.thingsboard_dashboards import (
+    fetch_dashboard as _fetch_dashboard,
+)
+from dashboard.thingsboard.thingsboard_dashboards import (
+    fetch_dashboards as _fetch_dashboards,
 )
 
 
@@ -57,7 +63,7 @@ def find_dashboard_id_in_page(items: list[dict[str, Any]], title: str) -> str | 
     for item in items:
         item_title = item.get("title")
         if isinstance(item_title, str) and item_title == title:
-            return dashboard_id_from_item(item)
+            return _dashboard_id_from_item(item)
     return None
 
 
@@ -72,7 +78,7 @@ def find_dashboard_id_by_title(
     """Find an existing dashboard UUID by exact title across dashboard pages."""
     page = 0
     while True:
-        payload = fetch_dashboards(
+        payload = _fetch_dashboards(
             base_url=base_url,
             headers=headers,
             ssl_context=ssl_context,
@@ -126,7 +132,7 @@ def save_dashboard(
     payload: dict[str, Any],
 ) -> dict[str, Any]:
     """Create or update a dashboard via the ThingsBoard dashboard API."""
-    saved = api_request(
+    saved = _api_request(
         base_url=base_url,
         path="/api/dashboard",
         method="POST",
@@ -147,7 +153,7 @@ def import_dashboard(
     page_size: int,
 ) -> dict[str, Any]:
     """Import one dashboard export into the live tenant."""
-    session = load_authenticated_session(config_path)
+    session = _load_authenticated_session(config_path)
 
     dashboard = load_json_object(dashboard_path)
     title = dashboard_title(dashboard)
@@ -162,7 +168,7 @@ def import_dashboard(
     if existing_id and not replace_existing:
         raise ValueError(f"Dashboard '{title}' already exists in ThingsBoard ({existing_id})")
     if existing_id and replace_existing:
-        existing_dashboard = fetch_dashboard(
+        existing_dashboard = _fetch_dashboard(
             base_url=session.base_url,
             headers=session.headers,
             ssl_context=session.ssl_context,
@@ -178,7 +184,7 @@ def import_dashboard(
             existing_dashboard=existing_dashboard,
         ),
     )
-    saved_id = dashboard_id_from_item(saved)
+    saved_id = _dashboard_id_from_item(saved)
     if not isinstance(saved_id, str):
         raise ValueError(f"ThingsBoard did not return a dashboard ID for '{title}'")
     return {

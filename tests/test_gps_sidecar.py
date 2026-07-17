@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from ihv_sorter import gps_localization, gps_sidecar
+from ihv_sorter import gps_localization, gps_sidecar, s3_media_localization
 from ihv_sorter.models import S3Context
 
 
@@ -105,7 +105,7 @@ def test_ensure_s3_media_local_downloads_uppercase_srt_sidecar(
         downloaded.append(rel_posix)
         return local
 
-    monkeypatch.setattr(gps_localization, "s3_download_rel", fake_download)
+    monkeypatch.setattr(s3_media_localization, "s3_download_rel", fake_download)
 
     s3ctx = S3Context(
         bucket=bucket,
@@ -121,7 +121,7 @@ def test_ensure_s3_media_local_downloads_uppercase_srt_sidecar(
     virtual_video.parent.mkdir(parents=True, exist_ok=True)
     virtual_video.write_bytes(b"")
 
-    with gps_localization.ensure_s3_media_local(s3ctx, virtual_video):
+    with s3_media_localization.ensure_s3_media_local(s3ctx, virtual_video):
         pass
 
     srt_rel = f"M3M/set1/{stem}.SRT"
@@ -178,7 +178,7 @@ def test_first_file_gps_point_downloads_s3_srt_and_returns_first_point(
         )
         return local
 
-    monkeypatch.setattr(gps_localization, "s3_download_rel", fake_download)
+    monkeypatch.setattr(gps_localization, "_s3_download_rel", fake_download)
 
     s3ctx = S3Context(
         bucket="test-bucket",
@@ -230,3 +230,24 @@ def test_first_file_gps_point_returns_none_when_no_s3_sidecar(
     point = gps_localization.first_file_gps_point(virtual_image, s3ctx=s3ctx)
 
     assert point is None
+
+
+def test_s3_media_localization_owns_s3_path_helpers() -> None:
+    """Expose normalized S3 path construction from the direct localization owner."""
+    assert s3_media_localization.s3_key_from_rel("IHV_UPLOAD/_unsorted/", "/M3M/a.JPG") == (
+        "IHV_UPLOAD/_unsorted/M3M/a.JPG"
+    )
+
+
+def test_gps_localization_does_not_reexport_s3_media_helpers() -> None:
+    """Keep GPS sidecar parsing from becoming a compatibility S3-localization surface."""
+    moved_names = {
+        "cleanup_local_temp_path",
+        "ensure_s3_media_local",
+        "rel_posix_from_virtual",
+        "s3_download_rel",
+        "s3_key_from_rel",
+    }
+
+    assert moved_names.isdisjoint(gps_localization.__all__)
+    assert all(not hasattr(gps_localization, name) for name in moved_names)

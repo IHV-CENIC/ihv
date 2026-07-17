@@ -17,6 +17,8 @@ import type { Basemap, Dataset, MapFeature } from "./types";
 
 export const DEFAULT_CENTER: [number, number] = [-122.9, 38.45];
 export const DEFAULT_ZOOM = 12;
+/** Continue requesting native TiTiler imagery beyond MapLibre's default source zoom of 22. */
+export const MAX_CATALOG_RASTER_ZOOM = 24;
 export const BASEMAP_SOURCE_ID = "ihv-basemap";
 export const BASEMAP_LAYER_ID = "ihv-basemap";
 export const BOUNDARY_SOURCE_ID = "ihv-boundaries";
@@ -89,6 +91,7 @@ export function catalogRasterSource(dataset: Dataset): RasterSourceSpecification
     type: "raster",
     tiles: [dataset.tileUrl],
     tileSize: 256,
+    maxzoom: MAX_CATALOG_RASTER_ZOOM,
     attribution: "IHV imagery · TiTiler",
     ...(Array.isArray(dataset.feature.bbox) ? { bounds: dataset.feature.bbox } : {}),
   };
