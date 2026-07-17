@@ -27,30 +27,67 @@
     thingsboard/chirpstack is accurate
   - add uv sensor to thingsboard from chirpstack; review product documentation and confirm
     configuration in thingsboard/chirpstack is accurate
+  - add rainfall data to soil moisture dashboards
+
+- shade - quantify sunlight dappling
+- look for 'leaf turn' - leaves turn away from sun when soil moisture too low; lighter side of
+  leaf = less green
 
 ## Pending Tasks
 
 ## Maintenance
+
+- [x] Split macOS installer mechanics and mode summaries from CLI coordination.
+  - `install_macos_support` now owns prerequisite, launchd, filesystem, and copied-payload
+    effects; `install_macos_summary` owns mode-specific next steps. `install.sh` retains only
+    option parsing, selected-agent policy, environment loading, and direct-owner coordination.
+
+- [x] Split Bash Kubernetes failure-log capture and upload ownership.
+  - `k8s_failure_log_capture`, `failure_log_k8s_credentials`, and `failure_log_aws_upload` now
+    own resource artifacts, optional Secret lookup, and AWS CLI transport. The CLI only
+    coordinates them; all command checks use the direct path owner, and the regenerated
+    ConfigMap plus focused regression prevent an incomplete mounted helper set.
+
+- [x] Split ThingsBoard grouped-layout source, ordering, and placement ownership.
+  - `thingsboard_grouped_layout_source` now owns tolerant title, coordinate, and size reading;
+    `..._order` owns layout-derived group sequence; and `..._placement` owns exact and default
+    grid placement. The metric generator imports those direct modules and the former mixed
+    layout-position module is removed with a focused absence/behavior regression.
+
+- [x] Split sort-unsorted asset staging from manifest deployment helpers.
+  - `sort_unsorted_common` now owns only shared defaults and checked-in paths;
+    `sort_unsorted_asset_configmap` validates/packages source assets, and
+    `sort_unsorted_manifest` renders, patches, and applies the deployment template.
+  - Both manual and scheduled launchers source the direct owners. Dynamic regressions retain
+    ConfigMap staging, manifest rendering, and node-avoidance coverage without a shared facade.
+
+- [x] Split map-ingestion dataset and note validation into direct owners.
+  - Replaced the mixed `contracts.py` module with `dataset_contracts`, `note_contracts`, and
+    `validation`; catalog/STAC/live-store and path-classification consumers now import only
+    their direct owner.
+  - Documented the boundary and added a regression that verifies both narrow export surfaces
+    and the absence of a compatibility module.
 
 - [x] Split I360 capture discovery from general sorter source discovery.
   - `scan_discovery_i360` now owns canonical capture keys, LRV proxy candidates, and preferred
     I360 video-set construction; `scan_discovery_sources` retains suffix, Mini, drone, and
     generic-folder policy.
   - Sorter traversal, ExifTool GPS extraction, and reuse inventory import their direct owner;
-    focused regressions guard output and prevent I360 exports from returning to the generic module.
+    focused regressions guard output and prevent I360 exports from returning to the generic
+    module.
 
 - [x] Split ThingsBoard dashboard export readers from strict template extraction.
   - `thingsboard_dashboard_templates` now owns required payload traversal and first
     widget/datasource/data-key extraction; `thingsboard_dashboard_helpers` retains tolerant
     layout, title, and size readers for existing-dashboard reuse.
-  - Generated builders and focused regressions import direct owners; dashboard/test docs and the
-    changelog describe the internal boundary without changing generated dashboard output.
+  - Generated builders and focused regressions import direct owners; dashboard/test docs and
+    the changelog describe the internal boundary without changing generated dashboard output.
 
 - [x] Split backup pre-upload reconciliation regression coverage by report, unsorted-source,
       sorted-prefix, and CLI ownership.
   - `test_preupload_reconcile_reports`, `..._unsorted`, and `..._sorted` now own direct report
-    retrieval plus local reconciliation behavior; `test_reconcile_backup_before_upload` owns CLI
-    and installed-agent integration only.
+    retrieval plus local reconciliation behavior; `test_reconcile_backup_before_upload` owns
+    CLI and installed-agent integration only.
   - Updated the test guide and changelog without changing backup-machine behavior.
 
 - [x] Split the oversized map-ingestion Dagster production regression suite by public surface,
@@ -60,7 +97,8 @@
     plus cluster-smoke execution while retaining shared Dagster test support.
   - Updated the test guide and changelog without changing map-ingestion production behavior.
 
-- [x] Split the oversized map-ingestion Dagster regression suite by surface, artifact, and Kubernetes ownership.
+- [x] Split the oversized map-ingestion Dagster regression suite by surface, artifact, and
+      Kubernetes ownership.
   - `test_map_ingestion_dagster_module_surfaces`, `..._definitions`, `..._artifacts`, and
     `..._k8s` now own export/definition, file-backed artifact/preview, and Kubernetes runtime
     coverage while retaining the shared optional-Dagster support.
@@ -68,17 +106,19 @@
 
 - [x] Split backup pre-upload reconciliation by report, unsorted-source, and sorted-prefix
       ownership.
-  - Removed the mixed `preupload_reconcile_actions` module; the backup-machine CLI and installer
-    now import/copy direct report, unsorted-source, and sorted-prefix owners.
-  - Preserved direct-S3 report access, optional sorted-mismatch behavior, dry-run semantics, and
-    conflict quarantine policy; focused regressions guard each owner surface and installer payload.
+  - Removed the mixed `preupload_reconcile_actions` module; the backup-machine CLI and
+    installer now import/copy direct report, unsorted-source, and sorted-prefix owners.
+  - Preserved direct-S3 report access, optional sorted-mismatch behavior, dry-run semantics,
+    and conflict quarantine policy; focused regressions guard each owner surface and installer
+    payload.
 
 - [x] Split sorted metadata-report inventory policy into a direct owner.
   - `sorted_metadata_report_inventory` now owns normalized S3 source handling, scannable-object
     filtering, derivative exclusion, extractor-media limits, and set-path discovery for full
     reports, selected-set extraction, and Dagster fan-out.
   - `metadata_report` retains only public entrypoints, per-set cache routing, and payload
-    assembly; focused direct-owner regressions guard filtering, limits, and nested-set isolation.
+    assembly; focused direct-owner regressions guard filtering, limits, and nested-set
+    isolation.
 
 - [x] Split unsorted intake batch assembly from per-set record construction.
   - Move file extraction, GPS, spatial assignment, and sorting-candidate construction to a
@@ -99,10 +139,10 @@
     mixed module is removed and guarded by focused regressions.
 
 - [x] Split public-map catalog requests, record normalization, and React lifecycle ownership.
-  - `mapCatalogRequests` owns the independent, cookie-free source requests;
-    `mapCatalogRecords` owns record construction plus fail-closed selection, ordering, and
-    vegetation-index restoration. The hook now owns only cancellable React lifecycle state and
-    status updates; frontend type/build and focused regression checks cover the direct boundary.
+  - `mapCatalogRequests` owns the independent, cookie-free source requests; `mapCatalogRecords`
+    owns record construction plus fail-closed selection, ordering, and vegetation-index
+    restoration. The hook now owns only cancellable React lifecycle state and status updates;
+    frontend type/build and focused regression checks cover the direct boundary.
 
 - [x] Consolidate public-map selection actions and split imagery control ownership.
   - `FeatureSelectionActions` now owns the shared All/None/Invert chrome.
@@ -112,12 +152,12 @@
 
 - [x] Split the public-map boundary geometry, presentation, and UgCS label placement into
       focused owners.
-  - Keep catalog loading, boundary controls, and MapLibre layer synchronization pointed at their
-    direct owners; preserve the stable colors, canonical display names, and feature-anchored
-    UgCS labels.
+  - Keep catalog loading, boundary controls, and MapLibre layer synchronization pointed at
+    their direct owners; preserve the stable colors, canonical display names, and
+    feature-anchored UgCS labels.
   - `mapBoundaryGeometry`, `mapBoundaryPresentation`, and `mapUgcsLabels` now own those three
-    concerns respectively; the mixed `mapGeometry` module is removed and guarded by the frontend
-    regression suite.
+    concerns respectively; the mixed `mapGeometry` module is removed and guarded by the
+    frontend regression suite.
 
 - [x] Consolidate map-ingestion AWS CLI text-command execution behind the documented S3 command
       owner.
@@ -125,8 +165,8 @@
     materialization, embedded GPS, Dagster report, and review-action owners; operation-specific
     retries and errors remain local.
 
-- [x] Consolidate sorted and unsorted Dagster step-pod runtime settings into documented aggregate
-      contracts.
+- [x] Consolidate sorted and unsorted Dagster step-pod runtime settings into documented
+      aggregate contracts.
   - `MediaStepPodSettings` now carries each job's full execution contract; both run-config
     builders consume it directly, retain inherited unsorted defaults, and support explicit
     empty-node overrides.

@@ -6,9 +6,10 @@ import json
 from pathlib import Path
 from typing import Any, Mapping, cast
 
-from map.ingestion.contracts import DatasetRecord, utc_timestamp, validate_dataset_record
+from map.ingestion.dataset_contracts import DatasetRecord, validate_dataset_record
 from map.ingestion.prefixes import dataset_storage_prefix
 from map.ingestion.stac import search_feature_collection
+from map.ingestion.validation import utc_timestamp
 from map.ingestion.stac_query import CatalogSearchQuery
 from map.ingestion.stac_serialization import (
     dataset_to_stac_item,

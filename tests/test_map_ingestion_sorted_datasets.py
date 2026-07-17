@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 from map.ingestion.classifier import classify_sorted_media_set
-from map.ingestion.contracts import validate_dataset_record
+from map.ingestion.dataset_contracts import validate_dataset_record
 from map.ingestion import pipeline as ingestion_pipeline
 from map.ingestion.s3_scanner import SortedMediaSet
 from map.ingestion.sorted_paths import dataset_metadata_from_sorted_set

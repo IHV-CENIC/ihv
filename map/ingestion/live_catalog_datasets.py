@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import Any, Mapping
 
-from map.ingestion.contracts import DatasetRecord as _DatasetRecord
+from map.ingestion.dataset_contracts import DatasetRecord as _DatasetRecord
 from map.ingestion.live_catalog_sql import (
     previous_dataset_geometry as _previous_dataset_geometry,
     previous_record as _previous_record,

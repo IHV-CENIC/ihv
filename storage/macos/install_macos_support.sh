@@ -1,0 +1,195 @@
+#!/usr/bin/env bash
+
+# Purpose: Install macOS launchd assets and prerequisites for IHV storage agents.
+# Usage: Source from storage/macos/install.sh after defining the MACOS_INSTALL_* path settings.
+# Environment: Reads the coordinator's paths and user/group settings; functions receive mode inputs.
+# Notes: This owner performs filesystem, sudo, launchctl, and rclone-install side effects.
+
+macos_install_ensure_mount_point() {
+    local mount_point="$1"
+
+    if mkdir -p "${mount_point}" 2>/dev/null; then
+        return 0
+    fi
+
+    # /Volumes is root-owned on macOS, so first-time provisioning there needs a one-time sudo
+    # handoff before the LaunchAgent can mount as the logged-in user.
+    if [[ "${mount_point}" == /Volumes/* ]]; then
+        echo "Creating /Volumes mount point with sudo: ${mount_point}"
+        sudo mkdir -p "${mount_point}"
+        sudo chown "${MACOS_INSTALL_USER_NAME}:${MACOS_INSTALL_GROUP_NAME}" "${mount_point}"
+        sudo chmod 755 "${mount_point}"
+        return 0
+    fi
+
+    echo "ERROR: Failed to create mount point: ${mount_point}" >&2
+    return 1
+}
+
+macos_install_has_macfuse() {
+    [[ -e /Library/Filesystems/macfuse.fs ]] || command -v mount_macfuse >/dev/null 2>&1
+}
+
+macos_install_ensure_rclone_installed() {
+    local install_rclone="$1"
+
+    if command -v rclone >/dev/null 2>&1 || [[ "${install_rclone}" -ne 1 ]]; then
+        return 0
+    fi
+    if ! command -v curl >/dev/null 2>&1; then
+        echo "ERROR: curl is required to install rclone automatically." >&2
+        exit 1
+    fi
+
+    echo "Installing rclone with the official installer..."
+    sudo -v
+    curl https://rclone.org/install.sh | sudo bash
+    hash -r
+    if ! command -v rclone >/dev/null 2>&1; then
+        echo "ERROR: rclone is still not on PATH after running the installer." >&2
+        exit 1
+    fi
+}
+
+macos_install_warn_missing_prerequisites() {
+    local install_s3_agent="$1"
+    local install_cephfs_agent="$2"
+    local install_nightly_agent="$3"
+    local missing=()
+
+    if [[ "${install_s3_agent}" -eq 1 || "${install_cephfs_agent}" -eq 1 || \
+        "${install_nightly_agent}" -eq 1 ]] && ! command -v rclone >/dev/null 2>&1; then
+        missing+=("rclone  (rerun with --install-rclone or install from rclone.org)")
+    fi
+    if [[ "${install_s3_agent}" -eq 1 || "${install_cephfs_agent}" -eq 1 ]] && \
+        ! macos_install_has_macfuse; then
+        missing+=("macFUSE  (brew install --cask macfuse; reboot may be required)")
+    fi
+    if [[ "${install_nightly_agent}" -eq 1 ]]; then
+        if ! command -v aws >/dev/null 2>&1; then
+            missing+=("awscli  (brew install awscli)")
+        fi
+        if ! command -v python3 >/dev/null 2>&1; then
+            missing+=("python3  (brew install python)")
+        fi
+    fi
+
+    if [[ ${#missing[@]} -eq 0 ]]; then
+        return 0
+    fi
+    echo "WARNING: the following tools are not in PATH (install before using the selected agents):" >&2
+    for item in "${missing[@]}"; do
+        echo "  • ${item}" >&2
+    done
+    echo >&2
+}
+
+macos_install_copy_wrapper_script() {
+    local script_name="$1"
+
+    # Keep launchd pointed at a stable per-user script directory instead of the repo checkout
+    # path, which may live under Downloads or move after installation.
+    cp "${MACOS_INSTALL_SOURCE_DIR}/${script_name}" "${MACOS_INSTALL_SCRIPTS_DIR}/${script_name}"
+    chmod +x "${MACOS_INSTALL_SCRIPTS_DIR}/${script_name}"
+}
+
+macos_install_copy_s3_mount_helper() {
+    cp "${MACOS_INSTALL_REPO_ROOT}/storage/scripts/s3_mount_paths.sh" \
+        "${MACOS_INSTALL_SCRIPTS_DIR}/s3_mount_paths.sh"
+    chmod +x "${MACOS_INSTALL_SCRIPTS_DIR}/s3_mount_paths.sh"
+}
+
+macos_install_plist() {
+    local template_name="$1"
+    local label="${template_name%.plist.tpl}"
+    local destination_plist="${MACOS_INSTALL_AGENT_DIR}/${label}.plist"
+
+    sed \
+        -e "s|@@REPO_ROOT@@|${MACOS_INSTALL_REPO_ROOT}|g" \
+        -e "s|@@LOGS_DIR@@|${MACOS_INSTALL_LOGS_DIR}|g" \
+        -e "s|@@SCRIPTS_DIR@@|${MACOS_INSTALL_SCRIPTS_DIR}|g" \
+        "${MACOS_INSTALL_SOURCE_DIR}/${template_name}" >"${destination_plist}"
+    echo "Installed plist: ${destination_plist}"
+}
+
+macos_install_s3_mountpoint_daemon() {
+    local s3_mount_point="$1"
+    local label="com.ihv.s3-mountpoint"
+    local destination_plist="${MACOS_INSTALL_DAEMON_DIR}/${label}.plist"
+    local rendered_plist
+
+    if [[ "${s3_mount_point}" != /Volumes/* ]]; then
+        return 0
+    fi
+
+    echo "Installing root mountpoint keeper: ${label}"
+    sudo mkdir -p \
+        "${MACOS_INSTALL_DAEMON_DIR}" \
+        "${MACOS_INSTALL_DAEMON_LOGS_DIR}" \
+        "${MACOS_INSTALL_DAEMON_SCRIPTS_DIR}"
+    sudo cp "${MACOS_INSTALL_SOURCE_DIR}/ensure-s3-mountpoint.sh" \
+        "${MACOS_INSTALL_DAEMON_SCRIPTS_DIR}/ensure-s3-mountpoint.sh"
+    sudo cp "${MACOS_INSTALL_SOURCE_DIR}/s3_mount_health.sh" \
+        "${MACOS_INSTALL_DAEMON_SCRIPTS_DIR}/s3_mount_health.sh"
+    sudo chmod 755 "${MACOS_INSTALL_DAEMON_SCRIPTS_DIR}/ensure-s3-mountpoint.sh"
+    sudo chmod 755 "${MACOS_INSTALL_DAEMON_SCRIPTS_DIR}/s3_mount_health.sh"
+    sudo chown root:wheel "${MACOS_INSTALL_DAEMON_SCRIPTS_DIR}/ensure-s3-mountpoint.sh"
+    sudo chown root:wheel "${MACOS_INSTALL_DAEMON_SCRIPTS_DIR}/s3_mount_health.sh"
+
+    rendered_plist="$(mktemp)"
+    sed \
+        -e "s|@@DAEMON_SCRIPTS_DIR@@|${MACOS_INSTALL_DAEMON_SCRIPTS_DIR}|g" \
+        -e "s|@@DAEMON_LOGS_DIR@@|${MACOS_INSTALL_DAEMON_LOGS_DIR}|g" \
+        -e "s|@@S3_MOUNT_POINT@@|${s3_mount_point}|g" \
+        -e "s|@@USER_NAME@@|${MACOS_INSTALL_USER_NAME}|g" \
+        -e "s|@@GROUP_NAME@@|${MACOS_INSTALL_GROUP_NAME}|g" \
+        "${MACOS_INSTALL_SOURCE_DIR}/${label}.plist.tpl" >"${rendered_plist}"
+    sudo cp "${rendered_plist}" "${destination_plist}"
+    rm -f "${rendered_plist}"
+    sudo chown root:wheel "${destination_plist}"
+    sudo chmod 644 "${destination_plist}"
+
+    sudo launchctl bootout "system/${label}" 2>/dev/null || true
+    sudo launchctl bootstrap system "${destination_plist}"
+    sudo launchctl kickstart -k "system/${label}" 2>/dev/null || true
+    echo "Loaded daemon: ${label}"
+}
+
+macos_install_nightly_payload() {
+    local helper
+
+    macos_install_copy_wrapper_script "run-nightly-upload.sh"
+    cp "${MACOS_INSTALL_REPO_ROOT}/storage/scripts/upload_ihv_data.sh" \
+        "${MACOS_INSTALL_SCRIPTS_DIR}/upload_ihv_data.sh"
+    chmod +x "${MACOS_INSTALL_SCRIPTS_DIR}/upload_ihv_data.sh"
+    cp "${MACOS_INSTALL_REPO_ROOT}/storage/scripts/reconcile_backup_before_upload.py" \
+        "${MACOS_INSTALL_SCRIPTS_DIR}/reconcile_backup_before_upload.py"
+    chmod +x "${MACOS_INSTALL_SCRIPTS_DIR}/reconcile_backup_before_upload.py"
+    for helper in \
+        preupload_reconcile_reports.py \
+        preupload_reconcile_sorted.py \
+        preupload_reconcile_unsorted.py \
+        preupload_reconcile_runtime.py \
+        align_local_sorted_to_s3_inventory.py \
+        align_local_sorted_to_s3_folder_structure.py \
+        align_local_sorted_to_s3_matching.py \
+        align_local_sorted_to_s3_planning.py \
+        align_local_sorted_to_s3_report.py
+    do
+        cp "${MACOS_INSTALL_REPO_ROOT}/storage/scripts/${helper}" \
+            "${MACOS_INSTALL_SCRIPTS_DIR}/${helper}"
+    done
+    macos_install_plist "com.ihv.nightly-upload.plist.tpl"
+}
+
+macos_install_load_agent() {
+    local label="$1"
+    local uid="$2"
+    local plist="${MACOS_INSTALL_AGENT_DIR}/${label}.plist"
+
+    # Bootout first so reruns update existing agents in place even if the repo path or logs dir
+    # changed since the last install.
+    launchctl bootout "gui/${uid}/${label}" 2>/dev/null || true
+    launchctl bootstrap "gui/${uid}" "${plist}"
+    echo "Loaded agent: ${label}"
+}

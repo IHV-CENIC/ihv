@@ -2,6 +2,27 @@
 
 ## 2026-07-17
 
+- Split macOS installer ownership into a narrow command-line coordinator plus direct support and
+  summary owners. Launchd/filesystem/payload effects and mode-specific operator guidance retain
+  their behavior while focused regressions protect the owner boundary and nightly dependencies.
+
+- Split Bash Kubernetes failure-log persistence into direct capture, Kubernetes-Secret
+  credential, and AWS CLI upload owners. The coordinator, job helpers, generated ConfigMap, and
+  focused regressions now use the shared command-check contract without changing bundle output.
+
+- Split ThingsBoard grouped-dashboard layout reuse into direct source, ordering, and placement
+  owners. The metric generator preserves existing positions and fallback grid behavior while no
+  longer importing the mixed layout-position module.
+
+- Split sort-unsorted deployment helpers by direct ownership. The common shell helper now keeps
+  only runtime defaults and repository paths, while dedicated ConfigMap and manifest helpers
+  stage sorter sources and render/apply deployment templates for both manual and nightly runs.
+
+- Split map-ingestion dataset and operator-note validation into dedicated owners. Catalog, STAC,
+  live-store, and source-classification paths now import `dataset_contracts` directly; notes use
+  `note_contracts`, and a small shared validation owner supplies only the error and timestamp
+  primitives. Removed the mixed compatibility module and added a direct-boundary regression.
+
 - Split I360 capture discovery from generic sorter source discovery. Traversal, GPS extraction,
   and reuse inventory now import direct capture-grouping or LRV proxy ownership, while the shared
   source owner retains Mini, drone, generic-folder, and suffix policy without changing discovery

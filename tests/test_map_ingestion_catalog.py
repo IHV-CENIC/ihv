@@ -9,16 +9,15 @@ import pytest
 
 from map.ingestion import catalog_backends
 from map.ingestion import cli as ingestion_cli
+from map.ingestion import dataset_contracts, note_contracts, validation
 from map.ingestion import store as catalog_store_module
 from map.ingestion.cli import main as ingestion_main
-from map.ingestion.contracts import (
-    ValidationError,
-    validate_dataset_record,
-    validate_note_record,
-)
+from map.ingestion.dataset_contracts import validate_dataset_record
+from map.ingestion.note_contracts import validate_note_record
 from map.ingestion.pipeline import load_metadata, register_dataset, search_datasets
 from map.ingestion.prefixes import dataset_storage_prefix, processed_prefix, sorted_set_prefix
 from map.ingestion.store import CatalogStore
+from map.ingestion.validation import ValidationError
 
 
 FIXTURES = Path("map/fixtures/datasets")
@@ -61,6 +60,30 @@ def test_catalog_backend_selection_has_a_dedicated_owner(tmp_path: Path) -> None
 
     assert isinstance(store, CatalogStore)
     assert store.root == tmp_path
+
+
+def test_dataset_and_note_contracts_have_direct_owner_surfaces() -> None:
+    """Keep catalog dataset and operator-note validation out of a shared facade."""
+
+    assert set(dataset_contracts.__all__) == {
+        "ALLOWED_ASSET_CLASSES",
+        "ALLOWED_PROCESSING_STATES",
+        "DatasetRecord",
+        "normalize_source",
+        "validate_dataset_record",
+    }
+    assert "NoteRecord" not in dataset_contracts.__dict__
+    assert "validate_note_record" not in dataset_contracts.__dict__
+    assert set(note_contracts.__all__) == {
+        "ALLOWED_NOTE_SCOPES",
+        "ALLOWED_NOTE_SEVERITIES",
+        "NoteRecord",
+        "validate_note_record",
+    }
+    assert "DatasetRecord" not in note_contracts.__dict__
+    assert "validate_dataset_record" not in note_contracts.__dict__
+    assert validation.__all__ == ["ValidationError", "utc_timestamp"]
+    assert not (Path("map/ingestion/contracts.py")).exists()
 
 
 def test_validate_dataset_record_and_prefixes() -> None:

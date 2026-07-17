@@ -41,6 +41,9 @@ done
 
 scripts=(
     "${REPO_ROOT}/scripts/failure_logging_path_common.sh"
+    "${REPO_ROOT}/scripts/k8s_failure_log_capture.sh"
+    "${REPO_ROOT}/scripts/failure_log_k8s_credentials.sh"
+    "${REPO_ROOT}/scripts/failure_log_aws_upload.sh"
     "${REPO_ROOT}/scripts/persist_k8s_failure_logs.sh"
     "${REPO_ROOT}/scripts/failure_log_upload.py"
     "${REPO_ROOT}/scripts/k8s_failure_capture.py"

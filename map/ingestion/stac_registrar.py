@@ -12,12 +12,12 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
-from map.ingestion.contracts import ValidationError
 from map.ingestion.pipeline import register_dataset
 from map.ingestion.report_sets import (
     report_source_bucket,
     skipped_report_set,
 )
+from map.ingestion.validation import ValidationError
 from map.ingestion.stac_dataset_metadata import (
     build_dataset_metadata as _build_dataset_metadata,
     group_derivative_jobs_by_set as _group_derivative_jobs_by_set,

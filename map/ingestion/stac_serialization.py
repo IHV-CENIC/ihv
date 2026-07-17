@@ -6,7 +6,7 @@ from typing import Any, Iterable, Mapping
 from urllib.parse import urlsplit
 
 from map.ingestion.bbox_helpers import normalize_bbox
-from map.ingestion.contracts import DatasetRecord
+from map.ingestion.dataset_contracts import DatasetRecord
 
 STAC_VERSION = "1.0.0"
 

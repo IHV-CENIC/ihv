@@ -1,7 +1,7 @@
 """Build pure SQL parameters for the live map catalog writers.
 
 The six parameter operations are public here; the dataset-record contract remains owned by the
-contracts module and is a private type dependency.
+``dataset_contracts`` module and is a private type dependency.
 """
 
 from __future__ import annotations
@@ -9,7 +9,7 @@ from __future__ import annotations
 import json
 from typing import Any, Mapping
 
-from map.ingestion.contracts import DatasetRecord as _DatasetRecord
+from map.ingestion.dataset_contracts import DatasetRecord as _DatasetRecord
 
 
 def json_adapter(value: Any) -> Any:

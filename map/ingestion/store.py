@@ -6,13 +6,14 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
-from map.ingestion.contracts import DatasetRecord, utc_timestamp, validate_dataset_record
+from map.ingestion.dataset_contracts import DatasetRecord, validate_dataset_record
 from scripts.json_helpers import load_json_object_if_exists, load_json_records, write_json
 from map.ingestion.store_support import (
     review_reasons as _review_reasons,
     write_audit_record as _append_audit_record,
     write_event_record as _append_event_record,
 )
+from map.ingestion.validation import utc_timestamp
 
 
 @dataclass(frozen=True)

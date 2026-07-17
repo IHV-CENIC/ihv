@@ -10,7 +10,7 @@ import os
 from dataclasses import dataclass
 from typing import Any, Mapping, Sequence
 
-from map.ingestion.contracts import (
+from map.ingestion.dataset_contracts import (
     DatasetRecord as _DatasetRecord,
     validate_dataset_record as _validate_dataset_record,
 )

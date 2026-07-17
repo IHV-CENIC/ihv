@@ -7,8 +7,9 @@ from datetime import datetime
 from typing import Any, Mapping
 
 from map.ingestion.bbox_helpers import normalize_bbox
-from map.ingestion.contracts import ALLOWED_ASSET_CLASSES, ValidationError
+from map.ingestion.dataset_contracts import ALLOWED_ASSET_CLASSES
 from map.ingestion.value_helpers import optional_str
+from map.ingestion.validation import ValidationError
 
 CATALOG_SEARCH_FIELDS = (
     "start_time",

@@ -30,6 +30,43 @@ def test_sort_unsorted_templates_use_postgis_and_retry_failed_jobs() -> None:
         assert "backoffLimit: 1" in template
 
 
+def test_sort_unsorted_launchers_source_direct_asset_and_manifest_owners() -> None:
+    """Prevent ConfigMap staging and manifest deployment from returning to one shared facade.
+
+    The manual Job trigger and CronJob installer must source each direct helper owner.
+    """
+
+    repo_root = Path(__file__).resolve().parents[1]
+    common = (repo_root / "mcp" / "scripts" / "sort_unsorted_common.sh").read_text(
+        encoding="utf-8"
+    )
+    asset_configmap = (
+        repo_root / "mcp" / "scripts" / "sort_unsorted_asset_configmap.sh"
+    ).read_text(encoding="utf-8")
+    manifest = (repo_root / "mcp" / "scripts" / "sort_unsorted_manifest.sh").read_text(
+        encoding="utf-8"
+    )
+
+    for launcher in (
+        repo_root / "scripts" / "trigger_sort_unsorted_job.sh",
+        repo_root / "mcp" / "scripts" / "install_sort_unsorted_cronjob.sh",
+    ):
+        text = launcher.read_text(encoding="utf-8")
+        assert "sort_unsorted_common.sh" in text
+        assert "sort_unsorted_asset_configmap.sh" in text
+        assert "sort_unsorted_manifest.sh" in text
+        assert "sort_unsorted_prepare_manifest_assets" not in text
+        assert "sort_unsorted_stage_assets" in text
+        assert "sort_unsorted_build_template_args" in text
+
+    assert "sort_unsorted_stage_assets()" not in common
+    assert "sort_unsorted_apply_rendered_manifest()" not in common
+    assert "sort_unsorted_stage_assets()" in asset_configmap
+    assert "sort_unsorted_apply_rendered_manifest()" not in asset_configmap
+    assert "sort_unsorted_build_template_args()" in manifest
+    assert "sort_unsorted_stage_configmap()" not in manifest
+
+
 def test_install_sort_unsorted_cronjob_uses_shared_render_apply_helper(
     tmp_path: Path,
 ) -> None:

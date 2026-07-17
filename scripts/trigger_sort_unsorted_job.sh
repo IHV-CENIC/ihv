@@ -12,8 +12,12 @@
 # making it the manual counterpart to the recurring sorter automation.
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-# shellcheck source=../mcp/scripts/sort_unsorted_common.sh
+# shellcheck source=mcp/scripts/sort_unsorted_common.sh
 source "${HERE}/../mcp/scripts/sort_unsorted_common.sh"
+# shellcheck source=mcp/scripts/sort_unsorted_asset_configmap.sh
+source "${HERE}/../mcp/scripts/sort_unsorted_asset_configmap.sh"
+# shellcheck source=mcp/scripts/sort_unsorted_manifest.sh
+source "${HERE}/../mcp/scripts/sort_unsorted_manifest.sh"
 
 sort_unsorted_load_common_env_defaults
 sort_unsorted_require_cmd kubectl || exit 1
@@ -26,7 +30,7 @@ job_name="ihv-sort-unsorted-${stamp}"
 configmap_name="ihv-sort-unsorted-assets-${stamp}"
 
 echo "Creating ConfigMap ${configmap_name} in namespace ${NAMESPACE}"
-sort_unsorted_prepare_manifest_assets \
+sort_unsorted_stage_assets \
   "Job" \
   "${SORT_UNSORTED_TEMPLATE_PATH}" \
   "${SORT_UNSORTED_SORTER_PATH}" \
@@ -38,6 +42,7 @@ sort_unsorted_prepare_manifest_assets \
   "${NAMESPACE}" \
   "${configmap_name}" \
   "create" || exit 1
+sort_unsorted_build_template_args "${configmap_name}"
 
 echo "Creating Job ${job_name}"
 sort_unsorted_apply_rendered_manifest \
@@ -91,9 +96,9 @@ if [[ "${log_stream_ok}" -ne 1 ]]; then
   exit 3
 fi
 
-echo "\nJob status:"
+printf '\nJob status:\n'
 kubectl -n "${NAMESPACE}" get job "${job_name}" -o wide
 
-echo "\nCleanup when done reviewing:"
+printf '\nCleanup when done reviewing:\n'
 echo "  kubectl -n ${NAMESPACE} delete job ${job_name}"
 echo "  kubectl -n ${NAMESPACE} delete configmap ${configmap_name}"

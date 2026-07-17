@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Purpose: Create the per-user environment scaffold used by IHV macOS agents.
-# Usage: Source this file from install.sh after defining env_file and mode flags.
-# Inputs: env_file, only_s3_mount, only_cephfs_mount, and only_nightly shell variables.
+# Usage: Source this file from install.sh after defining MACOS_INSTALL_ENV_FILE and mode flags.
+# Inputs: MACOS_INSTALL_ENV_FILE, only_s3_mount, only_cephfs_mount, and only_nightly shell variables.
 # Outputs: A chmod-600 credential/configuration scaffold when one does not already exist.
 # Notes: Existing env files are never overwritten.
 
@@ -9,7 +9,7 @@
 # shellcheck disable=SC2154
 
 write_s3_only_env_scaffold() {
-    cat >"${env_file}" <<'EOF'
+    cat >"${MACOS_INSTALL_ENV_FILE}" <<'EOF'
 # IHV S3 mount credentials — edit before first use.
 # Keep this file private (chmod 600).
 #
@@ -25,7 +25,7 @@ EOF
 }
 
 write_cephfs_only_env_scaffold() {
-    cat >"${env_file}" <<'EOF'
+    cat >"${MACOS_INSTALL_ENV_FILE}" <<'EOF'
 # IHV CephFS WebDAV mount credentials - edit before first use.
 # Keep this file private (chmod 600).
 #
@@ -41,7 +41,7 @@ EOF
 }
 
 write_nightly_only_env_scaffold() {
-    cat >"${env_file}" <<'EOF'
+    cat >"${MACOS_INSTALL_ENV_FILE}" <<'EOF'
 # IHV nightly upload credentials - edit before first use.
 # Keep this file private (chmod 600).
 #
@@ -69,7 +69,7 @@ EOF
 }
 
 write_full_env_scaffold() {
-    cat >"${env_file}" <<'EOF'
+    cat >"${MACOS_INSTALL_ENV_FILE}" <<'EOF'
 # IHV upload machine credentials — edit before first use.
 # Keep this file private (chmod 600).
 #
@@ -99,38 +99,38 @@ EOF
 }
 
 create_env_scaffold_if_absent() {
-    if [[ -f "${env_file}" ]]; then
-        echo "Existing env file found: ${env_file} (not modified)"
+    if [[ -f "${MACOS_INSTALL_ENV_FILE}" ]]; then
+        echo "Existing env file found: ${MACOS_INSTALL_ENV_FILE} (not modified)"
         return 0
     fi
 
     if [[ "${only_s3_mount}" -eq 1 ]]; then
         write_s3_only_env_scaffold
-        chmod 600 "${env_file}"
-        echo "Created S3 mount credential scaffold: ${env_file}"
+        chmod 600 "${MACOS_INSTALL_ENV_FILE}"
+        echo "Created S3 mount credential scaffold: ${MACOS_INSTALL_ENV_FILE}"
         echo "  → Fill in AWS credentials before starting com.ihv.s3-mount."
         return 0
     fi
 
     if [[ "${only_cephfs_mount}" -eq 1 ]]; then
         write_cephfs_only_env_scaffold
-        chmod 600 "${env_file}"
-        echo "Created CephFS mount credential scaffold: ${env_file}"
+        chmod 600 "${MACOS_INSTALL_ENV_FILE}"
+        echo "Created CephFS mount credential scaffold: ${MACOS_INSTALL_ENV_FILE}"
         echo "  → Fill in WEBDAV_URL, WEBDAV_USER, and WEBDAV_PASS before starting com.ihv.cephfs-mount."
         return 0
     fi
 
     if [[ "${only_nightly}" -eq 1 ]]; then
         write_nightly_only_env_scaffold
-        chmod 600 "${env_file}"
-        echo "Created nightly upload credential scaffold: ${env_file}"
+        chmod 600 "${MACOS_INSTALL_ENV_FILE}"
+        echo "Created nightly upload credential scaffold: ${MACOS_INSTALL_ENV_FILE}"
         echo "  → Fill in AWS credentials before starting com.ihv.nightly-upload."
         return 0
     fi
 
     write_full_env_scaffold
-    chmod 600 "${env_file}"
-    echo "Created credential scaffold: ${env_file}"
+    chmod 600 "${MACOS_INSTALL_ENV_FILE}"
+    echo "Created credential scaffold: ${MACOS_INSTALL_ENV_FILE}"
     echo "  → Fill in AWS credentials before the S3 mount or nightly backup runs."
     echo "  → Fill in WEBDAV_URL, WEBDAV_USER, and WEBDAV_PASS before mounting CephFS."
 }

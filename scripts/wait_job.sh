@@ -17,7 +17,7 @@ set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-# shellcheck source=./job_failure_logging_common.sh
+# shellcheck source=scripts/job_failure_logging_common.sh
 source "${here}/job_failure_logging_common.sh"
 
 job_name="${1:-}"
@@ -29,7 +29,7 @@ if [[ -z "${job_name}" ]]; then
 	exit 2
 fi
 
-require_cmd kubectl || exit 2
+failure_log_require_command kubectl || exit 2
 
 # Wait for completion (timeout can be overridden via WAIT_TIMEOUT, default 20m)
 wait_timeout="${WAIT_TIMEOUT:-20m}"

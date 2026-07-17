@@ -45,10 +45,10 @@ def test_nightly_wrapper_runs_reconcile_and_clears_delete() -> None:
     assert script.index('"${reconcile_script}"') < script.index('exec "${upload_script}"')
 
 
-def test_nightly_installer_copies_each_direct_reconcile_owner() -> None:
+def test_nightly_installer_support_copies_each_direct_reconcile_owner() -> None:
     """The installed backup CLI must retain every direct sibling dependency."""
 
-    installer = Path("storage/macos/install.sh").read_text(encoding="utf-8")
+    installer = Path("storage/macos/install_macos_support.sh").read_text(encoding="utf-8")
 
     for helper in (
         "preupload_reconcile_reports.py",

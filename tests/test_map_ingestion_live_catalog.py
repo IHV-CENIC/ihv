@@ -11,7 +11,7 @@ import pytest
 
 from map.ingestion.boundaries import boundary_records_from_source
 from map.ingestion.cli_parser import build_parser
-from map.ingestion.contracts import validate_dataset_record
+from map.ingestion.dataset_contracts import validate_dataset_record
 from map.ingestion.live_catalog import LiveCatalogStore
 from map.ingestion.pipeline import load_metadata
 from map.ingestion.sensors import sensor_records_from_csv

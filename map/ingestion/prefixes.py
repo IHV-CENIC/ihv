@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from map.ingestion.contracts import DatasetRecord
+from map.ingestion.dataset_contracts import DatasetRecord
 
 DEFAULT_ROOT = "IHV"
 

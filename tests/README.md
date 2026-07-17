@@ -31,7 +31,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_retrieval_ranking.py`                    | retrieval score fusion and reranking         |
 | `test_retrieval_support.py`                    | retrieval payload and candidate helpers      |
 | `test_video_transcription.py`                  | video audio and transcript helper contracts  |
-| `test_map_ingestion_catalog.py`                | map-ingestion contracts, catalog, and CLI     |
+| `test_map_ingestion_catalog.py`                | direct dataset/note contracts, catalog, and CLI |
 | `test_map_ingestion_spatial_assignment.py`     | GPS polygon assignment and review policy     |
 | `test_map_ingestion_sorted_datasets.py`        | sorted-media metadata and registration flows  |
 | `test_map_ingestion_sorted_metadata_report.py` | sorted-media metadata-report CLI output       |
@@ -93,6 +93,16 @@ template extractors require complete widget, layout, datasource, and data-key pa
 focused regression imports both direct owners and prevents the reader module from retaining
 template-validation exports.
 
+The metric-dashboard generator test also checks its three direct grouped-layout owners: source
+reading tolerates optional existing exports, ordering preserves matched layout sequence before
+canonical fallback, and placement reuses valid coordinates before stacking unmatched groups.
+It guards the absence of the former mixed layout-position module.
+
+Map-ingestion dataset and operator-note contracts are separate direct owners. Catalog, STAC, and
+path classification use `dataset_contracts.py`; observation validation uses `note_contracts.py`;
+and `validation.py` contains only their shared error and timestamp primitives. The catalog
+regression guards those exports and the absence of the former mixed contract module.
+
 I360 capture discovery owns canonical video keys, segmented LRV proxy candidates, and preferred
 one-video set construction. The Mini/drone/generic source owner retains shared media suffixes and
 non-I360 set construction; focused coverage checks both direct behavior and the absence of I360
@@ -121,9 +131,18 @@ selectors, and captured command output stay grouped at the callsite. The fake S3
 persisted-bundle file-content and reported-S3-URI assertions so tests do not duplicate fake
 object-store path construction.
 
-The split sort-unsorted launcher modules share staged repo assets through
-`sort_unsorted_launch_support.py` so CronJob installer and manual Job trigger coverage can stay
-focused without duplicating fake manifests and helper scripts.
+The Bash failure-log entrypoint sources direct capture, Kubernetes-Secret credential, and AWS
+upload owners. Its focused regression checks that those source dependencies are also packaged in
+the generated ConfigMap, while job/wait and controller-bundle tests retain end-to-end behavior.
+
+The macOS installer keeps its command-line coordination in `install.sh`, while direct support
+and summary owners retain launchd/filesystem effects and mode-specific operator guidance.
+Ownership regression coverage prevents those former installer concerns from collapsing back into
+the CLI coordinator and keeps installed nightly payload dependencies covered at their owner.
+
+The split sort-unsorted launchers source direct common, ConfigMap-asset, and manifest owners.
+`sort_unsorted_launch_support.py` stages all three with the fake repo assets, so CronJob installer
+and manual Job trigger coverage can stay focused without duplicating manifests or helper scripts.
 
 The review-table regression modules share compact report payloads through
 `test_map_ingestion_review_table_support.py`; row/rendering tests and artifact/decision tests can

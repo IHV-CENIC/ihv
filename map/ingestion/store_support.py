@@ -8,7 +8,8 @@ import re
 from pathlib import Path
 from typing import Any, Mapping
 
-from map.ingestion.contracts import DatasetRecord, utc_timestamp
+from map.ingestion.dataset_contracts import DatasetRecord
+from map.ingestion.validation import utc_timestamp
 
 
 def review_reasons(record: DatasetRecord) -> list[str]:

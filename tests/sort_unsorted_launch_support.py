@@ -41,6 +41,14 @@ def setup_sort_unsorted_repo(tmp_path: Path) -> Path:
         temp_repo / "mcp" / "scripts" / "sort_unsorted_common.sh",
     )
     copy_executable(
+        REPO_ROOT / "mcp" / "scripts" / "sort_unsorted_asset_configmap.sh",
+        temp_repo / "mcp" / "scripts" / "sort_unsorted_asset_configmap.sh",
+    )
+    copy_executable(
+        REPO_ROOT / "mcp" / "scripts" / "sort_unsorted_manifest.sh",
+        temp_repo / "mcp" / "scripts" / "sort_unsorted_manifest.sh",
+    )
+    copy_executable(
         REPO_ROOT / "mcp" / "scripts" / "install_sort_unsorted_cronjob.sh",
         temp_repo / "mcp" / "scripts" / "install_sort_unsorted_cronjob.sh",
     )

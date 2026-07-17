@@ -59,8 +59,11 @@ recovery email on failing-to-OK transitions.
 
 Contains the scripts needed for failure log capture:
 
-- `failure_logging_path_common.sh` - Shared failure-log path helper functions
-- `persist_k8s_failure_logs.sh` - Main script to capture and upload failure diagnostics
+- `failure_logging_path_common.sh` - Shared failure-log paths, reasons, alerts, and command check
+- `k8s_failure_log_capture.sh` - Bash kubectl capture helpers for jobs, pods, and controllers
+- `failure_log_k8s_credentials.sh` - Optional Kubernetes Secret lookup for missing S3 credentials
+- `failure_log_aws_upload.sh` - AWS CLI uploader for one captured bundle
+- `persist_k8s_failure_logs.sh` - CLI coordinator for Bash capture, credentials, and upload
 - `failure_log_upload.py` - Python-native S3 settings, object-prefix, and SigV4 upload helper
 - `k8s_failure_capture.py` - Python-native Kubernetes API capture helper
 - `persist_k8s_failure_logs.py` - Python-native capture CLI and S3 uploader for Python jobs

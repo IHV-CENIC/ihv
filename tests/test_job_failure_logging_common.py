@@ -70,15 +70,16 @@ def test_print_k8s_job_failure_diagnostics_honors_pods_and_logs_flags(
     ]
 
 
-def test_require_cmd_reports_missing_command(tmp_path: Path) -> None:
-    """Return nonzero and emit one stable error when a local CLI dependency is absent."""
+def test_failure_log_require_command_reports_missing_command(tmp_path: Path) -> None:
+    """Keep shared command validation with the shared failure-log path owner."""
     env = os.environ.copy()
     env["PATH"] = "/usr/bin:/bin"
 
     proc = run_shell(
-        f"set -euo pipefail\nsource '{HELPER_SH}'\n"
-        "require_cmd sh\n"
-        "require_cmd definitely_missing_command\n",
+        f"set -euo pipefail\nsource '{PATH_HELPER_SH}'\nsource '{HELPER_SH}'\n"
+        "failure_log_require_command sh\n"
+        "if declare -F require_cmd >/dev/null; then exit 9; fi\n"
+        "failure_log_require_command definitely_missing_command\n",
         env,
     )
 

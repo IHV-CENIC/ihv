@@ -5,6 +5,14 @@
 # Environment: SEND_FAILURE_ALERTS disables SMTP alerts when set to 0.
 # Notes: Keep this file POSIX-compatible because both Bash and sh-only wrappers source it.
 
+failure_log_require_command() {
+    failure_log_required_command="$1"
+    if ! command -v "${failure_log_required_command}" >/dev/null 2>&1; then
+        echo "Missing required command: ${failure_log_required_command}" >&2
+        return 1
+    fi
+}
+
 failure_log_slugify_path_component() {
     value="$(printf '%s' "${1:-}" | tr -c 'A-Za-z0-9._-' '-' | sed 's/^-*//; s/-*$//')"
     if [ -z "${value}" ]; then

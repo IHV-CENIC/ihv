@@ -37,7 +37,7 @@ def test_live_catalog_sql_does_not_reexport_parameter_helpers() -> None:
 
 
 def test_live_catalog_sql_params_does_not_reexport_dataset_contract() -> None:
-    """Keep the dataset record contract owned by the contracts module."""
+    """Keep the dataset record contract owned by the dataset_contracts module."""
 
     module = import_module("map.ingestion.live_catalog_sql_params")
 

@@ -28,11 +28,14 @@
 
 ## Priority Task
 
+- [ ] refactor the timeline slider to use the MUI Base component
+
 - [x] Keep each vineyard boundary label visually anchored to its own polygon at every map zoom
       level.
-  - Big 1–4 now use stable points on their own exterior geometry edges plus a fixed text offset,
-    instead of viewport-selected free space. A frontend regression verifies each Big label lies
-    on its matching feature and stays identical across wide and close viewport inputs.
+  - Big 1–4 now use stable points on their own exterior geometry edges plus a fixed text
+    offset, instead of viewport-selected free space. A frontend regression verifies each Big
+    label lies on its matching feature and stays identical across wide and close viewport
+    inputs.
 
 - [x] create an alternate page layout, replacing the 'sidebar' with a horizontal menu bar at
       the top of the page

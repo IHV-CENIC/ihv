@@ -1,16 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# require_cmd fails fast when a required local CLI dependency is unavailable.
-# Args:
-#   $1: Command name to look up on PATH.
-require_cmd() {
-	local cmd="$1"
-	if ! command -v "$cmd" >/dev/null 2>&1; then
-		echo "Missing required command: ${cmd}" >&2
-		return 1
-	fi
-}
+job_failure_logging_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+# shellcheck source=scripts/failure_logging_path_common.sh
+source "${job_failure_logging_dir}/failure_logging_path_common.sh"
 
 # persist_k8s_failure_logs_if_enabled captures one triage bundle when configured.
 # Args:

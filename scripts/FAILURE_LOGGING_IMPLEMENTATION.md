@@ -46,8 +46,11 @@ object-prefix slug rules, and optional SMTP alert helper.
 
 Generates and optionally applies the `k8s-failure-logging-scripts` ConfigMap containing:
 
-- `failure_logging_path_common.sh` - Shared failure-log path helper functions
-- `persist_k8s_failure_logs.sh` - Main script for capturing and uploading failure diagnostics
+- `failure_logging_path_common.sh` - Shared failure-log paths, reasons, alerts, and command check
+- `k8s_failure_log_capture.sh` - Bash kubectl artifact capture for supported resource types
+- `failure_log_k8s_credentials.sh` - Optional Kubernetes Secret S3 credential lookup
+- `failure_log_aws_upload.sh` - AWS CLI S3 bundle upload with path-style endpoint settings
+- `persist_k8s_failure_logs.sh` - CLI coordinator for Bash capture, credentials, and upload
 - `failure_log_upload.py` - Python-native S3 settings, object-prefix, and SigV4 upload helper
 - `k8s_failure_capture.py` - Python-native Kubernetes API capture helper
 - `persist_k8s_failure_logs.py` - Python-native capture CLI and S3 upload coordinator

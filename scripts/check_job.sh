@@ -19,12 +19,12 @@ common_sh="${here}/common.sh"
 if [[ ! -f "${common_sh}" ]]; then
 	common_sh="${here}/../splat/scripts/common.sh"
 fi
-# shellcheck source=./job_failure_logging_common.sh
+# shellcheck source=scripts/job_failure_logging_common.sh
 source "${here}/job_failure_logging_common.sh"
-# shellcheck source=../splat/scripts/common.sh
+# shellcheck source=/dev/null # The checked-in common helper has a runtime fallback path.
 source "${common_sh}"
 load_scene_config
-require_cmd kubectl || exit 2
+failure_log_require_command kubectl || exit 2
 
 persist_logs_helper="${PERSIST_K8S_LOGS_HELPER:-${here}/persist_k8s_failure_logs.sh}"
 

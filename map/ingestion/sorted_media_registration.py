@@ -10,7 +10,7 @@ from __future__ import annotations
 from typing import Any, Mapping
 
 from map.ingestion.classifier import classify_sorted_media_set
-from map.ingestion.contracts import DatasetRecord
+from map.ingestion.dataset_contracts import DatasetRecord
 from map.ingestion.pipeline import register_dataset
 from map.ingestion.s3_scanner import (
     DEFAULT_SORTED_MEDIA_URI,

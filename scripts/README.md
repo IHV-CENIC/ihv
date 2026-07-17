@@ -22,6 +22,8 @@ Use this directory for reusable repo-level utilities. Put storage-only helpers i
   `GIS/scripts/`; see `dashboard/README.md` for current commands.
 - `persist_k8s_failure_logs.sh`: captures one pod/job/deployment/statefulset triage bundle and
   uploads it to `s3://ihv-cenic/_logs/<resource-type>/<namespace>/<name>/<timestamp>/`.
+  Its Bash implementation delegates Kubernetes capture, optional Secret credential lookup, and
+  AWS CLI upload to direct helper scripts included with the mounted ConfigMap.
 - `k8s_failure_alert_state.py` and `send_k8s_failure_alert.py`: persist transition-aware
   workload state and send optional SMTP alerts for the wrapper entrypoints.
 - `wrap_k8s_job_with_logging.sh`, `run_with_python_failure_logging.py`, and

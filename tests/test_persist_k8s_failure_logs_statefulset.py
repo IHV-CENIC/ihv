@@ -15,6 +15,37 @@ from failure_log_s3_test_support import setup_fake_s3_failure_log_harness
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
 
+def test_persist_entrypoint_uses_direct_capture_credential_and_upload_owners() -> None:
+    """Keep the CLI coordinator free of capture and upload implementation details."""
+
+    persist_logs = REPO_ROOT / "scripts" / "persist_k8s_failure_logs.sh"
+    source = persist_logs.read_text(encoding="utf-8")
+    configmap_manifest = (
+        REPO_ROOT / "notebooks" / "k8s" / "k8s-failure-logging-scripts.configmap.yaml"
+    ).read_text(encoding="utf-8")
+
+    for helper_name in (
+        "k8s_failure_log_capture.sh",
+        "failure_log_k8s_credentials.sh",
+        "failure_log_aws_upload.sh",
+    ):
+        assert helper_name in source
+        assert f"  {helper_name}: |" in configmap_manifest
+    for function_name in (
+        "failure_log_capture_resource_bundle",
+        "failure_log_load_k8s_s3_credentials",
+        "failure_log_upload_bundle",
+    ):
+        assert function_name in source
+    for former_function_name in (
+        "capture_job_bundle()",
+        "capture_statefulset_bundle()",
+        "_load_k8s_s3_creds_if_absent()",
+        "upload_bundle()",
+    ):
+        assert former_function_name not in source
+
+
 def test_persist_k8s_failure_logs_captures_statefulset_pod_logs(
     tmp_path: Path,
 ) -> None:

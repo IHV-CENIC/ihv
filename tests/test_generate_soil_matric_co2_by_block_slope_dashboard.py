@@ -2,7 +2,12 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 from GIS.scripts.generate_soil_matric_co2_by_block_slope_dashboard import generate_dashboard
+from dashboard.thingsboard import thingsboard_grouped_layout_order as layout_order
+from dashboard.thingsboard import thingsboard_grouped_layout_placement as layout_placement
+from dashboard.thingsboard import thingsboard_grouped_layout_source as layout_source
 from dashboard.thingsboard.thingsboard_soil_dashboard_helpers import (
     label_without_block,
     member_blocks_for_widget_group,
@@ -17,6 +22,100 @@ from dashboard.thingsboard.thingsboard_dashboard_templates import (
 from dashboard.thingsboard.thingsboard_metric_dashboard_generation import (
     widget_id_for_group,
 )
+
+
+def test_grouped_layout_owners_keep_source_order_and_placement_separate() -> None:
+    """Keep grouped-dashboard layout reuse on direct modules without a facade."""
+
+    assert set(layout_source.__all__) == {
+        "GROUPED_WIDGET_SIZE",
+        "layout_cell_column",
+        "layout_cell_position",
+        "preferred_widget_size",
+        "sorted_layout_cells",
+        "title_to_layout_cells",
+    }
+    assert layout_order.__all__ == ["SLOPE_ORDER", "ordered_group_keys"]
+    assert layout_placement.__all__ == [
+        "default_layout_positions",
+        "exact_layout_positions",
+    ]
+    for name in (
+        "default_layout_positions",
+        "exact_layout_positions",
+        "ordered_group_keys",
+    ):
+        assert name not in layout_source.__dict__
+    for name in (
+        "default_layout_positions",
+        "exact_layout_positions",
+        "title_to_layout_cells",
+    ):
+        assert name not in layout_order.__dict__
+    for name in ("ordered_group_keys", "preferred_widget_size", "title_to_layout_cells"):
+        assert name not in layout_placement.__dict__
+    assert not Path("dashboard/thingsboard/thingsboard_grouped_layout_positions.py").exists()
+
+    layout_dashboard = {
+        "configuration": {
+            "widgets": {
+                "b-up": {"config": {"title": "B / upslope"}},
+                "b-down": {"config": {"title": "B / downslope"}},
+                "p-up": {"config": {"title": "P / upslope"}},
+            },
+            "states": {
+                "default": {
+                    "layouts": {
+                        "main": {
+                            "widgets": {
+                                "b-up": {"row": 0, "col": 0, "sizeX": 8, "sizeY": 5},
+                                "b-down": {"row": 5, "col": 0},
+                                "p-up": {"row": 0, "col": 8},
+                            }
+                        }
+                    }
+                }
+            },
+        }
+    }
+    grouped = {
+        ("P", "upslope"): [],
+        ("B", "downslope"): [],
+        ("B", "upslope"): [],
+    }
+    mapping = {"by_block": {"P": {}, "B": {}}}
+    source_cells = layout_source.title_to_layout_cells(layout_dashboard)
+    ordered_keys = layout_order.ordered_group_keys(
+        mapping,
+        grouped,
+        layout_dashboard,
+        group_by_slope=True,
+    )
+
+    assert layout_source.preferred_widget_size(layout_dashboard) == (8, 5)
+    assert ordered_keys == [
+        ("B", "upslope"),
+        ("B", "downslope"),
+        ("P", "upslope"),
+    ]
+    assert layout_placement.exact_layout_positions(
+        ordered_keys,
+        source_cells,
+        group_by_slope=True,
+    ) == {
+        ("B", "upslope"): (0, 0),
+        ("B", "downslope"): (5, 0),
+        ("P", "upslope"): (0, 8),
+    }
+    assert layout_placement.default_layout_positions(
+        {"by_block": {"B": {}, "P": {}, "F": {}}},
+        {"B": [], "P": [], "F": []},
+        {"B": {"row": 0, "col": 14}},
+        ["B", "P", "F"],
+        group_by_slope=False,
+        widget_size=(14, 10),
+        occupied_positions={"B": (0, 14)},
+    ) == {"P": (10, 14), "F": (20, 14)}
 
 
 def test_shared_dashboard_template_helpers_keep_generators_aligned() -> None:

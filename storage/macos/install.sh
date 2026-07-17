@@ -2,22 +2,15 @@
 # Install IHV macOS LaunchAgents on the field upload machine.
 #
 # Default mode installs all three agents:
-#   com.ihv.s3-mount     — mounts the configured S3 bucket at /Volumes/ihv-s3 on login
-#                           (r/w via rclone)
+#   com.ihv.s3-mount      — mounts the configured S3 bucket at /Volumes/ihv-s3 on login
 #   com.ihv.s3-mountpoint — root helper that recreates /Volumes/ihv-s3 after reboot/sleep
-#   com.ihv.cephfs-mount — mounts CephFS WebDAV at ~/mnt/ihv-cephfs on login (r/w via rclone)
+#   com.ihv.cephfs-mount  — mounts CephFS WebDAV at ~/mnt/ihv-cephfs on login
 #   com.ihv.nightly-upload — backs up /Volumes/ihv-cenic-nvme/IHV-UPLOAD to S3 at 02:00
 #
-# Narrow install modes are available via:
-#   storage/macos/install.sh --only-s3-mount --install-rclone
-#   storage/macos/install_s3_mount.sh
-#   storage/macos/install.sh --only-cephfs-mount --install-rclone
-#   storage/macos/install_cephfs_mount.sh
-#   storage/macos/install.sh --only-nightly --install-rclone
-#   storage/macos/install_nightly.sh
-#
-# Re-running is safe; the installer reloads the selected agents and refreshes their plists when
-# the repo path or logs directory changes.
+# Purpose: Select the requested agent mode, load environment settings, and coordinate direct
+#          macOS installation and summary owners.
+# Usage: storage/macos/install.sh [--only-s3-mount|--only-cephfs-mount|--only-nightly] [--install-rclone]
+# Notes: Re-running is safe; selected LaunchAgents reload with the current checkout and log paths.
 
 set -euo pipefail
 
@@ -27,27 +20,32 @@ export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:${PATH:-}"
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 repo_root="$(cd "${here}/../.." && pwd)"
 
-# shellcheck source=../scripts/s3_mount_paths.sh
-# shellcheck disable=SC1091
+# shellcheck source=storage/scripts/s3_mount_paths.sh
 source "${repo_root}/storage/scripts/s3_mount_paths.sh"
 
-agent_dir="${HOME}/Library/LaunchAgents"
-logs_dir="${HOME}/Library/Logs/ihv"
-scripts_dir="${HOME}/Library/Scripts/ihv"
-daemon_dir="/Library/LaunchDaemons"
-daemon_logs_dir="/Library/Logs/ihv"
-daemon_scripts_dir="/Library/Scripts/ihv"
-env_file="${HOME}/.config/ihv/upload.env"
-user_name="$(id -un)"
-group_name="$(id -gn)"
+MACOS_INSTALL_SOURCE_DIR="${here}"
+MACOS_INSTALL_REPO_ROOT="${repo_root}"
+MACOS_INSTALL_AGENT_DIR="${HOME}/Library/LaunchAgents"
+MACOS_INSTALL_LOGS_DIR="${HOME}/Library/Logs/ihv"
+MACOS_INSTALL_SCRIPTS_DIR="${HOME}/Library/Scripts/ihv"
+MACOS_INSTALL_DAEMON_DIR="/Library/LaunchDaemons"
+MACOS_INSTALL_DAEMON_LOGS_DIR="/Library/Logs/ihv"
+MACOS_INSTALL_DAEMON_SCRIPTS_DIR="/Library/Scripts/ihv"
+MACOS_INSTALL_ENV_FILE="${HOME}/.config/ihv/upload.env"
+MACOS_INSTALL_USER_NAME="$(id -un)"
+MACOS_INSTALL_GROUP_NAME="$(id -gn)"
+
 only_s3_mount=0
 only_cephfs_mount=0
 only_nightly=0
 install_rclone=0
 
-# shellcheck source=install_env_scaffolds.sh
-# shellcheck disable=SC1091
+# shellcheck source=storage/macos/install_env_scaffolds.sh
 source "${here}/install_env_scaffolds.sh"
+# shellcheck source=storage/macos/install_macos_support.sh
+source "${here}/install_macos_support.sh"
+# shellcheck source=storage/macos/install_macos_summary.sh
+source "${here}/install_macos_summary.sh"
 
 usage() {
     cat <<'EOF'
@@ -105,302 +103,42 @@ parse_args() {
     fi
 }
 
-ensure_mount_point() {
-    local mount_point="$1"
-
-    if mkdir -p "${mount_point}" 2>/dev/null; then
-        return 0
-    fi
-
-    # /Volumes is root-owned on macOS, so first-time provisioning there needs a one-time sudo
-    # handoff before the LaunchAgent can mount as the logged-in user.
-    if [[ "${mount_point}" == /Volumes/* ]]; then
-        echo "Creating /Volumes mount point with sudo: ${mount_point}"
-        sudo mkdir -p "${mount_point}"
-        sudo chown "${user_name}:${group_name}" "${mount_point}"
-        sudo chmod 755 "${mount_point}"
-        return 0
-    fi
-
-    echo "ERROR: Failed to create mount point: ${mount_point}" >&2
-    return 1
-}
-
-has_macfuse() {
-    [[ -e /Library/Filesystems/macfuse.fs ]] || command -v mount_macfuse >/dev/null 2>&1
-}
-
-ensure_rclone_installed() {
-    if command -v rclone >/dev/null 2>&1; then
-        return 0
-    fi
-
-    if [[ "${install_rclone}" -ne 1 ]]; then
-        return 0
-    fi
-
-    if ! command -v curl >/dev/null 2>&1; then
-        echo "ERROR: curl is required to install rclone automatically." >&2
-        exit 1
-    fi
-
-    echo "Installing rclone with the official installer..."
-    sudo -v
-    curl https://rclone.org/install.sh | sudo bash
-    hash -r
-
-    if ! command -v rclone >/dev/null 2>&1; then
-        echo "ERROR: rclone is still not on PATH after running the installer." >&2
-        exit 1
-    fi
-}
-
-warn_missing_prerequisites() {
-    local missing=()
-
-    if [[ "${install_s3_agent}" -eq 1 || "${install_cephfs_agent}" -eq 1 || \
-        "${install_nightly_agent}" -eq 1 ]]; then
-        if ! command -v rclone >/dev/null 2>&1; then
-            missing+=("rclone  (rerun with --install-rclone or install from rclone.org)")
-        fi
-    fi
-
-    if [[ "${install_s3_agent}" -eq 1 || "${install_cephfs_agent}" -eq 1 ]]; then
-        if ! has_macfuse; then
-            missing+=("macFUSE  (brew install --cask macfuse; reboot may be required)")
-        fi
-    fi
-
-    if [[ "${install_nightly_agent}" -eq 1 ]]; then
-        if ! command -v aws >/dev/null 2>&1; then
-            missing+=("awscli  (brew install awscli)")
-        fi
-        if ! command -v python3 >/dev/null 2>&1; then
-            missing+=("python3  (brew install python)")
-        fi
-    fi
-
-    if [[ ${#missing[@]} -eq 0 ]]; then
-        return 0
-    fi
-
-    echo "WARNING: the following tools are not in PATH (install before using the selected agents):" >&2
-    for item in "${missing[@]}"; do
-        echo "  • ${item}" >&2
-    done
-    echo >&2
-}
-
-copy_wrapper_script() {
-    local script_name="$1"
-
-    # Keep launchd pointed at a stable per-user script directory instead of the repo checkout
-    # path, which may live under Downloads or move after installation.
-    cp "${here}/${script_name}" "${scripts_dir}/${script_name}"
-    chmod +x "${scripts_dir}/${script_name}"
-}
-
-copy_s3_mount_helper() {
-    cp "${repo_root}/storage/scripts/s3_mount_paths.sh" "${scripts_dir}/s3_mount_paths.sh"
-    chmod +x "${scripts_dir}/s3_mount_paths.sh"
-}
-
-install_plist() {
-    local template_name="$1"
-    local label="${template_name%.plist.tpl}"
-    local destination_plist="${agent_dir}/${label}.plist"
-
-    sed \
-        -e "s|@@REPO_ROOT@@|${repo_root}|g" \
-        -e "s|@@LOGS_DIR@@|${logs_dir}|g" \
-        -e "s|@@SCRIPTS_DIR@@|${scripts_dir}|g" \
-        "${here}/${template_name}" >"${destination_plist}"
-
-    echo "Installed plist: ${destination_plist}"
-}
-
-install_s3_mountpoint_daemon() {
-    local label="com.ihv.s3-mountpoint"
-    local destination_plist="${daemon_dir}/${label}.plist"
-    local rendered_plist
-
-    if [[ "${s3_mount_point}" != /Volumes/* ]]; then
-        return 0
-    fi
-
-    echo "Installing root mountpoint keeper: ${label}"
-    sudo mkdir -p "${daemon_dir}" "${daemon_logs_dir}" "${daemon_scripts_dir}"
-    sudo cp "${here}/ensure-s3-mountpoint.sh" \
-        "${daemon_scripts_dir}/ensure-s3-mountpoint.sh"
-    sudo cp "${here}/s3_mount_health.sh" \
-        "${daemon_scripts_dir}/s3_mount_health.sh"
-    sudo chmod 755 "${daemon_scripts_dir}/ensure-s3-mountpoint.sh"
-    sudo chmod 755 "${daemon_scripts_dir}/s3_mount_health.sh"
-    sudo chown root:wheel "${daemon_scripts_dir}/ensure-s3-mountpoint.sh"
-    sudo chown root:wheel "${daemon_scripts_dir}/s3_mount_health.sh"
-
-    rendered_plist="$(mktemp)"
-    sed \
-        -e "s|@@DAEMON_SCRIPTS_DIR@@|${daemon_scripts_dir}|g" \
-        -e "s|@@DAEMON_LOGS_DIR@@|${daemon_logs_dir}|g" \
-        -e "s|@@S3_MOUNT_POINT@@|${s3_mount_point}|g" \
-        -e "s|@@USER_NAME@@|${user_name}|g" \
-        -e "s|@@GROUP_NAME@@|${group_name}|g" \
-        "${here}/${label}.plist.tpl" >"${rendered_plist}"
-    sudo cp "${rendered_plist}" "${destination_plist}"
-    rm -f "${rendered_plist}"
-    sudo chown root:wheel "${destination_plist}"
-    sudo chmod 644 "${destination_plist}"
-
-    sudo launchctl bootout "system/${label}" 2>/dev/null || true
-    sudo launchctl bootstrap system "${destination_plist}"
-    sudo launchctl kickstart -k "system/${label}" 2>/dev/null || true
-    echo "Loaded daemon: ${label}"
-}
-
-load_agent() {
-    local label="$1"
-    local uid="$2"
-    local plist="${agent_dir}/${label}.plist"
-
-    # Bootout first so reruns update existing agents in place even if the repo path or logs dir
-    # changed since the last install.
-    launchctl bootout "gui/${uid}/${label}" 2>/dev/null || true
-    launchctl bootstrap "gui/${uid}" "${plist}"
-    echo "Loaded agent: ${label}"
-}
-
-print_summary() {
-    local uid="$1"
-
-    if [[ "${only_s3_mount}" -eq 1 ]]; then
-        cat <<EOF
-
-Installation complete.
-
-Agent installed:
-    com.ihv.s3-mountpoint — recreates ${s3_mount_point} after boot/sleep cleanup
-    com.ihv.s3-mount — mounts s3://${S3_BUCKET} → ${s3_mount_point} at login
-
-Next steps:
-  1. Edit S3 credentials or mount overrides:
-       ${env_file}
-  2. Start or reload the agent:
-       launchctl kickstart -k gui/${uid}/com.ihv.s3-mount
-  3. Watch logs:
-       tail -f ${logs_dir}/ihv-s3-mount.log
-       tail -f ${daemon_logs_dir}/ihv-s3-mountpoint.log
-  4. Check agent status:
-       sudo launchctl print system/com.ihv.s3-mountpoint
-       launchctl print gui/${uid}/com.ihv.s3-mount
-EOF
-        return 0
-    fi
-
-    if [[ "${only_cephfs_mount}" -eq 1 ]]; then
-        cat <<EOF
-
-Installation complete.
-
-Agent installed:
-    com.ihv.cephfs-mount — mounts CephFS WebDAV → ${cephfs_mount_point} at login
-
-Next steps:
-  1. Edit CephFS WebDAV credentials or mount overrides:
-       ${env_file}
-  2. Start or reload the agent:
-       launchctl kickstart -k gui/${uid}/com.ihv.cephfs-mount
-  3. Watch logs:
-       tail -f ${logs_dir}/ihv-cephfs-mount.log
-  4. Check agent status:
-       launchctl print gui/${uid}/com.ihv.cephfs-mount
-EOF
-        return 0
-    fi
-
-    if [[ "${only_nightly}" -eq 1 ]]; then
-        cat <<EOF
-
-Installation complete.
-
-Agent installed:
-    com.ihv.nightly-upload — backs up ${local_dir} → s3://${S3_BUCKET}/${s3_prefix}/ nightly
-
-No S3 or CephFS mount agents were installed, and no macFUSE-dependent setup was performed.
-
-Next steps:
-  1. Edit upload credentials and paths:
-       ${env_file}
-  2. Start or reload the nightly agent:
-       launchctl kickstart -k gui/${uid}/com.ihv.nightly-upload
-  3. Watch logs:
-       tail -f ${logs_dir}/ihv-nightly-upload.log
-  4. Check agent status:
-       launchctl print gui/${uid}/com.ihv.nightly-upload
-EOF
-        return 0
-    fi
-
-    cat <<EOF
-
-Installation complete.
-
-Agents installed:
-    com.ihv.s3-mountpoint — recreates ${s3_mount_point} after boot/sleep cleanup
-    com.ihv.s3-mount     — mounts s3://${S3_BUCKET} → ${s3_mount_point} at login
-    com.ihv.cephfs-mount — mounts CephFS WebDAV → ${cephfs_mount_point} at login
-    com.ihv.nightly-upload — backs up ${local_dir} → s3://${S3_BUCKET}/${s3_prefix}/ nightly
-
-Next steps:
-  1. Edit credentials and paths:
-       ${env_file}
-     Ensure WEBDAV_URL, WEBDAV_USER, WEBDAV_PASS are filled in for the CephFS mount.
-     The K8s WebDAV server must be deployed first (storage/k8s/cephfs-webdav.yaml).
-  2. Reload the agents after editing (or they will pick up changes on next login):
-       launchctl stop gui/${uid}/com.ihv.s3-mount
-       launchctl start gui/${uid}/com.ihv.s3-mount
-       launchctl stop gui/${uid}/com.ihv.cephfs-mount
-       launchctl start gui/${uid}/com.ihv.cephfs-mount
-       launchctl stop gui/${uid}/com.ihv.nightly-upload
-       launchctl start gui/${uid}/com.ihv.nightly-upload
-  3. Watch logs:
-       tail -f ${daemon_logs_dir}/ihv-s3-mountpoint.log
-       tail -f ${logs_dir}/ihv-s3-mount.log
-       tail -f ${logs_dir}/ihv-cephfs-mount.log
-       tail -f ${logs_dir}/ihv-nightly-upload.log
-  4. Check agent status:
-       sudo launchctl print system/com.ihv.s3-mountpoint
-       launchctl print gui/${uid}/com.ihv.s3-mount
-       launchctl print gui/${uid}/com.ihv.cephfs-mount
-       launchctl print gui/${uid}/com.ihv.nightly-upload
-EOF
-}
-
 parse_args "$@"
 
 install_s3_agent=1
 install_cephfs_agent=1
 install_nightly_agent=1
+install_mode='all'
 if [[ "${only_s3_mount}" -eq 1 ]]; then
     install_cephfs_agent=0
     install_nightly_agent=0
+    install_mode='s3'
 elif [[ "${only_cephfs_mount}" -eq 1 ]]; then
     install_s3_agent=0
     install_nightly_agent=0
+    install_mode='cephfs'
 elif [[ "${only_nightly}" -eq 1 ]]; then
     install_s3_agent=0
     install_cephfs_agent=0
+    install_mode='nightly'
 fi
 
-ensure_rclone_installed
-warn_missing_prerequisites
+macos_install_ensure_rclone_installed "${install_rclone}"
+macos_install_warn_missing_prerequisites \
+    "${install_s3_agent}" \
+    "${install_cephfs_agent}" \
+    "${install_nightly_agent}"
 
-mkdir -p "${agent_dir}" "${logs_dir}" "${scripts_dir}" "$(dirname "${env_file}")"
+mkdir -p \
+    "${MACOS_INSTALL_AGENT_DIR}" \
+    "${MACOS_INSTALL_LOGS_DIR}" \
+    "${MACOS_INSTALL_SCRIPTS_DIR}" \
+    "$(dirname "${MACOS_INSTALL_ENV_FILE}")"
 
 create_env_scaffold_if_absent
 
-# shellcheck disable=SC1090
-source "${env_file}"
+# shellcheck disable=SC1090 # The configured environment file is user-managed.
+source "${MACOS_INSTALL_ENV_FILE}"
 
 S3_BUCKET="${S3_BUCKET:-ihv-s3}"
 s3_mount_point="${IHV_MOUNT_POINT:-$(default_s3_mount_point "${S3_BUCKET}")}"
@@ -409,51 +147,32 @@ local_dir="${LOCAL_DIR:-/Volumes/ihv-cenic-nvme/IHV-UPLOAD}"
 s3_prefix="${S3_PREFIX:-IHV_UPLOAD}"
 
 if [[ "${install_s3_agent}" -eq 1 ]]; then
-    ensure_mount_point "${s3_mount_point}"
-    install_s3_mountpoint_daemon
-    copy_s3_mount_helper
-    copy_wrapper_script "run-s3-mount.sh"
-    install_plist "com.ihv.s3-mount.plist.tpl"
+    macos_install_ensure_mount_point "${s3_mount_point}"
+    macos_install_s3_mountpoint_daemon "${s3_mount_point}"
+    macos_install_copy_s3_mount_helper
+    macos_install_copy_wrapper_script "run-s3-mount.sh"
+    macos_install_plist "com.ihv.s3-mount.plist.tpl"
 fi
 
 if [[ "${install_cephfs_agent}" -eq 1 ]]; then
-    ensure_mount_point "${cephfs_mount_point}"
-    copy_wrapper_script "run-cephfs-mount.sh"
-    install_plist "com.ihv.cephfs-mount.plist.tpl"
+    macos_install_ensure_mount_point "${cephfs_mount_point}"
+    macos_install_copy_wrapper_script "run-cephfs-mount.sh"
+    macos_install_plist "com.ihv.cephfs-mount.plist.tpl"
 fi
 
 if [[ "${install_nightly_agent}" -eq 1 ]]; then
-    copy_wrapper_script "run-nightly-upload.sh"
-    cp "${repo_root}/storage/scripts/upload_ihv_data.sh" "${scripts_dir}/upload_ihv_data.sh"
-    chmod +x "${scripts_dir}/upload_ihv_data.sh"
-    cp "${repo_root}/storage/scripts/reconcile_backup_before_upload.py" \
-        "${scripts_dir}/reconcile_backup_before_upload.py"
-    chmod +x "${scripts_dir}/reconcile_backup_before_upload.py"
-    for helper in \
-        preupload_reconcile_reports.py \
-        preupload_reconcile_sorted.py \
-        preupload_reconcile_unsorted.py \
-        preupload_reconcile_runtime.py \
-        align_local_sorted_to_s3_inventory.py \
-        align_local_sorted_to_s3_folder_structure.py \
-        align_local_sorted_to_s3_matching.py \
-        align_local_sorted_to_s3_planning.py \
-        align_local_sorted_to_s3_report.py
-    do
-        cp "${repo_root}/storage/scripts/${helper}" "${scripts_dir}/${helper}"
-    done
-    install_plist "com.ihv.nightly-upload.plist.tpl"
+    macos_install_nightly_payload
 fi
 
 uid="$(id -u)"
 if [[ "${install_s3_agent}" -eq 1 ]]; then
-    load_agent "com.ihv.s3-mount" "${uid}"
+    macos_install_load_agent "com.ihv.s3-mount" "${uid}"
 fi
 if [[ "${install_cephfs_agent}" -eq 1 ]]; then
-    load_agent "com.ihv.cephfs-mount" "${uid}"
+    macos_install_load_agent "com.ihv.cephfs-mount" "${uid}"
 fi
 if [[ "${install_nightly_agent}" -eq 1 ]]; then
-    load_agent "com.ihv.nightly-upload" "${uid}"
+    macos_install_load_agent "com.ihv.nightly-upload" "${uid}"
 fi
 
-print_summary "${uid}"
+macos_install_print_summary "${install_mode}" "${uid}"

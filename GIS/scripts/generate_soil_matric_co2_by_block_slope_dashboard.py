@@ -25,10 +25,14 @@ from dashboard.thingsboard.thingsboard_generated_dashboard_helpers import (  # n
     prepare_generated_dashboard_export,
     replace_generated_dashboard_widgets,
 )
-from dashboard.thingsboard.thingsboard_grouped_layout_positions import (  # noqa: E402
+from dashboard.thingsboard.thingsboard_grouped_layout_order import (  # noqa: E402
+    ordered_group_keys,
+)
+from dashboard.thingsboard.thingsboard_grouped_layout_placement import (  # noqa: E402
     default_layout_positions,
     exact_layout_positions,
-    ordered_group_keys,
+)
+from dashboard.thingsboard.thingsboard_grouped_layout_source import (  # noqa: E402
     preferred_widget_size,
     title_to_layout_cells,
 )

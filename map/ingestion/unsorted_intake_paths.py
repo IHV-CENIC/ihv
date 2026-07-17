@@ -6,7 +6,7 @@ import re
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
-from map.ingestion.contracts import normalize_source
+from map.ingestion.dataset_contracts import normalize_source
 from map.ingestion.dji_capture_keys import groupable_dji_capture_key
 from map.ingestion.grouping_helpers import latest_timestamp
 from map.ingestion.s3_scanner import SortedMediaObject
