@@ -15,7 +15,7 @@ from map.ingestion.embedded_gps import (
     EmbeddedGpsLoader as _EmbeddedGpsLoader,
     media_supports_embedded_gps as _media_supports_embedded_gps,
 )
-from map.ingestion.extractor_outputs import (
+from map.ingestion.extractor_execution import (
     ExtractorRunner as _ExtractorRunner,
     RasterioReader as _RasterioReader,
 )

@@ -8,14 +8,13 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
-import { Button } from "@/components/ui/button";
-import { ButtonGroup } from "@/components/ui/button-group";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 
 import { sensorBlock, sensorName } from "../mapUtils";
 import type { Sensor } from "../types";
+import { FeatureSelectionActions } from "./FeatureSelectionActions";
 import { disclosureAccordion, MapControlPanel } from "./MapControlPanel";
 
 type SensorControlsProps = {
@@ -69,43 +68,19 @@ export function SensorControls({
       panelId="panel:sensors"
       setDisclosures={setDisclosures}
     >
-      <ButtonGroup
-        aria-label="Sensor selection actions"
-        className="selection-actions sensor-selection-actions"
-      >
-        <Button
-          onClick={() =>
-            setSensors((current) => current.map((item) => ({ ...item, enabled: true })))
-          }
-          size="xs"
-          type="button"
-          variant="outline"
-        >
-          All
-        </Button>
-        <Button
-          onClick={() =>
-            setSensors((current) => current.map((item) => ({ ...item, enabled: false })))
-          }
-          size="xs"
-          type="button"
-          variant="outline"
-        >
-          None
-        </Button>
-        <Button
-          onClick={() =>
-            setSensors((current) =>
-              current.map((item) => ({ ...item, enabled: !item.enabled })),
-            )
-          }
-          size="xs"
-          type="button"
-          variant="outline"
-        >
-          Invert
-        </Button>
-      </ButtonGroup>
+      <FeatureSelectionActions
+        ariaLabel="Sensor selection actions"
+        className="sensor-selection-actions"
+        onAll={() =>
+          setSensors((current) => current.map((item) => ({ ...item, enabled: true })))
+        }
+        onInvert={() =>
+          setSensors((current) => current.map((item) => ({ ...item, enabled: !item.enabled })))
+        }
+        onNone={() =>
+          setSensors((current) => current.map((item) => ({ ...item, enabled: false })))
+        }
+      />
       <Label className="layer-control" htmlFor="show-selected-sensors">
         <Switch
           checked={sensorsVisible}

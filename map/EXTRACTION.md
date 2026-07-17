@@ -47,8 +47,10 @@ external-tool execution over every object.
   - `gdalinfo` for raster spatial metadata.
   - `rasterio` for Python-side raster inspection.
   - `sidecar_parser` for GPS-bearing text sidecars.
-- `map.ingestion.extractor_outputs` owns the optional local execution path for supported external
-  extractors, stores bounded stdout/stderr or Rasterio metadata, and summarizes statuses by tool.
+- `map.ingestion.extractor_recording` owns optional mounted/S3-temporary input selection and
+  concurrent attachment of extractor records to report files.
+- `map.ingestion.extractor_execution` owns supported local commands, bounded stdout/stderr or
+  Rasterio metadata normalization, and per-report status summaries.
 - `map.ingestion.unsorted_intake_metadata._sidecar_gps_metadata` loads bounded sidecar text and
   summarizes GPS points plus DJI altitude samples when parsing is enabled.
 - `map.ingestion.embedded_gps` can localize bounded media samples and parse ExifTool
@@ -150,7 +152,8 @@ external-tool execution over every object.
 
 - [map/ingestion/unsorted_intake.py](ingestion/unsorted_intake.py)
 - [map/ingestion/extractor_requirements.py](ingestion/extractor_requirements.py)
-- [map/ingestion/extractor_outputs.py](ingestion/extractor_outputs.py)
+- [map/ingestion/extractor_recording.py](ingestion/extractor_recording.py)
+- [map/ingestion/extractor_execution.py](ingestion/extractor_execution.py)
 - [map/ingestion/unsorted_intake_metadata.py](ingestion/unsorted_intake_metadata.py)
 - [map/ingestion/metadata_report.py](ingestion/metadata_report.py)
 - [map/ingestion/sorted_metadata_report_records.py](ingestion/sorted_metadata_report_records.py)

@@ -41,8 +41,9 @@ carry review reasons forward so they can be routed into the review queue.
   I360 captures use their video capture token, Mini files with DJI timestamp/index names use
   that capture token inside a DCIM folder, and M3M/DCIM fallbacks still use the camera folder
   when no explicit DJI set folder is present.
-- `map.ingestion.unsorted_intake_sets.build_set_records` infers capture dates from folder
-  names, filename metadata, or S3 last-modified time while constructing reviewable set records.
+- `map.ingestion.unsorted_intake_sets.build_set_records` owns grouped iteration and bounded
+  embedded-GPS budgets. Its direct `unsorted_intake_set_records` owner constructs each reviewable
+  set record, inferring capture dates from folders, filename metadata, or S3 last-modified time.
 - `map.ingestion.spatial_assignment` can load KML block polygons and intersect parsed sidecar
   or embedded GPS points with those polygons when `block_kml_dir` is configured.
 - `map.ingestion.spatial_geometry` turns bounded GPS samples into GeoJSON point or `LineString`

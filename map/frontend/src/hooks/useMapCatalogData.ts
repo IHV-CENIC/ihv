@@ -1,31 +1,22 @@
-/** Load and normalize the public catalog, boundary, and sensor sources for the map UI. */
+/** Coordinate public-source lifecycle state for the map UI. */
 
 import { useEffect, useState } from "react";
 
-import { displayBoundaryFeatures } from "../mapBoundaryPresentation";
 import {
-  BOUNDARY_GEOJSON_URL,
-  SENSOR_GEOJSON_URL,
-  STAC_SEARCH_URL,
-  datasetDate,
-  datasetKind,
-  findRasterAsset,
-  safeLayerId,
-  sensorName,
-  tileUrl,
-  usesVegetationScale,
-  vegetationIndexFromFeature,
-} from "../mapUtils";
-import type { Boundary, Dataset, MapFeature, PersistedUiState, Sensor } from "../types";
-import {
-  restoreDatasetOrder,
-  restoreEnabledFeatures,
-  restoreVegetationIndices,
-} from "../uiState";
+  buildMapBoundaries,
+  buildMapDatasets,
+  buildMapSensors,
+  hasSourceFeatures,
+  sourceFeatures,
+} from "../catalog/mapCatalogRecords";
+import { fetchMapCatalogSources } from "../catalog/mapCatalogRequests";
+import type { Boundary, Dataset, PersistedUiState, Sensor } from "../types";
 
 export type MapServiceStatus = { message: string; state: "ready" | "error" };
 
-/** Own the independent public-source requests and their persisted selection restoration. */
+/**
+ * Own React lifecycle state while focused catalog modules request and normalize source data.
+ */
 export function useMapCatalogData(initialUiState: PersistedUiState) {
   const [status, setStatus] = useState<MapServiceStatus>({
     message: "Connecting to the map services…",
@@ -42,131 +33,49 @@ export function useMapCatalogData(initialUiState: PersistedUiState) {
   useEffect(() => {
     let cancelled = false;
     const load = async () => {
-      const errors: string[] = [];
-      const [datasetResult, boundaryResult, sensorResult] = await Promise.allSettled([
-        fetch(STAC_SEARCH_URL, {
-          credentials: "omit",
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ limit: 100 }),
-        }).then(async (response) => {
-          if (!response.ok) throw new Error(`STAC search returned HTTP ${response.status}`);
-          return response.json();
-        }),
-        fetch(BOUNDARY_GEOJSON_URL, { credentials: "omit" }).then(async (response) => {
-          if (!response.ok) throw new Error(`Boundary layer returned HTTP ${response.status}`);
-          return response.json();
-        }),
-        fetch(SENSOR_GEOJSON_URL, { credentials: "omit" }).then(async (response) => {
-          if (!response.ok) throw new Error(`Sensor layer returned HTTP ${response.status}`);
-          return response.json();
-        }),
-      ]);
+      const { boundaries: boundaryResult, datasets: datasetResult, sensors: sensorResult } =
+        await fetchMapCatalogSources();
       if (cancelled) return;
 
       if (datasetResult.status === "fulfilled") {
-        const features = Array.isArray(datasetResult.value.features)
-          ? datasetResult.value.features
-          : [];
-        const next = features.flatMap((feature: MapFeature) => {
-          const asset = findRasterAsset(feature);
-          if (!asset) return [];
-          const kind = datasetKind(feature);
-          const vegetationIndex =
-            kind === "multispectral" ? "ndvi" : vegetationIndexFromFeature(feature);
-          return [
-            {
-              asset,
-              date: datasetDate(feature),
-              enabled: true,
-              feature,
-              kind,
-              layerId: safeLayerId(feature.id),
-              tileUrl: tileUrl(asset, kind, vegetationIndex),
-              usesVegetationScale: usesVegetationScale(asset, kind),
-              vegetationIndex,
-            } satisfies Dataset,
-          ];
-        });
-        const restored = restoreVegetationIndices(
-          restoreDatasetOrder(
-            restoreEnabledFeatures(
-              next,
-              initialUiState.enabledDatasetIds,
-              initialUiState.knownDatasetIds,
-            ),
-            initialUiState.orderedDatasetIds,
-          ),
-          initialUiState.vegetationIndexByDatasetId,
-        ).map((dataset) => ({
-          ...dataset,
-          tileUrl: tileUrl(dataset.asset, dataset.kind, dataset.vegetationIndex),
-        }));
+        const restored = buildMapDatasets(datasetResult.value, initialUiState);
         setAvailableDates(
           new Set(restored.flatMap((dataset) => (dataset.date ? [dataset.date] : []))),
         );
         setDatasets(restored);
         setDatasetsLoaded(true);
-      } else {
-        errors.push(datasetResult.reason.message);
       }
 
-      if (
-        boundaryResult.status === "fulfilled" &&
-        Array.isArray(boundaryResult.value.features)
-      ) {
-        const next = displayBoundaryFeatures(boundaryResult.value.features)
-          .map((feature: MapFeature) => ({ feature, enabled: true }))
-          .sort((left: Boundary, right: Boundary) =>
-            String(left.feature.properties?.boundary_name).localeCompare(
-              String(right.feature.properties?.boundary_name),
-              undefined,
-              { numeric: true },
-            ),
-          );
-        setBoundaries(
-          restoreEnabledFeatures(
-            next,
-            initialUiState.enabledBoundaryIds,
-            initialUiState.knownBoundaryIds,
-          ),
-        );
+      if (boundaryResult.status === "fulfilled" && hasSourceFeatures(boundaryResult.value)) {
+        setBoundaries(buildMapBoundaries(boundaryResult.value, initialUiState));
         setBoundariesLoaded(true);
-      } else if (boundaryResult.status === "rejected") {
-        errors.push(boundaryResult.reason.message);
       }
 
-      if (sensorResult.status === "fulfilled" && Array.isArray(sensorResult.value.features)) {
-        const next = sensorResult.value.features
-          .map((feature: MapFeature) => ({ feature, enabled: true }))
-          .sort((left: Sensor, right: Sensor) =>
-            sensorName(left.feature).localeCompare(sensorName(right.feature), undefined, {
-              numeric: true,
-            }),
-          );
-        setSensors(
-          restoreEnabledFeatures(
-            next,
-            initialUiState.enabledSensorIds,
-            initialUiState.knownSensorIds,
-          ),
-        );
+      if (sensorResult.status === "fulfilled" && hasSourceFeatures(sensorResult.value)) {
+        setSensors(buildMapSensors(sensorResult.value, initialUiState));
         setSensorsLoaded(true);
-      } else if (sensorResult.status === "rejected") {
-        errors.push(sensorResult.reason.message);
       }
 
+      const errors = [datasetResult, boundaryResult, sensorResult].flatMap((result) =>
+        result.status === "rejected" ? [String(result.reason?.message || result.reason)] : [],
+      );
       if (errors.length) {
         setStatus({ message: `Map layer warning: ${errors.join("; ")}`, state: "error" });
       } else {
         const rasterCount =
-          datasetResult.status === "fulfilled" ? datasetResult.value.features.length : 0;
+          datasetResult.status === "fulfilled"
+            ? sourceFeatures(datasetResult.value).length
+            : 0;
         const boundaryCount =
-          boundaryResult.status === "fulfilled" ? boundaryResult.value.features.length : 0;
+          boundaryResult.status === "fulfilled"
+            ? sourceFeatures(boundaryResult.value).length
+            : 0;
         const sensorCount =
-          sensorResult.status === "fulfilled" ? sensorResult.value.features.length : 0;
+          sensorResult.status === "fulfilled" ? sourceFeatures(sensorResult.value).length : 0;
         setStatus({
-          message: `${rasterCount} published raster layer${rasterCount === 1 ? "" : "s"}, ${boundaryCount} vineyard boundaries, and ${sensorCount} sensor points ready.`,
+          message:
+            `${rasterCount} published raster layer${rasterCount === 1 ? "" : "s"}, ` +
+            `${boundaryCount} vineyard boundaries, and ${sensorCount} sensor points ready.`,
           state: "ready",
         });
       }

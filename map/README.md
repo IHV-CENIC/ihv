@@ -102,16 +102,21 @@ an operational comparison path, not the long-term owner of new map logic.
 ### Frontend ownership
 
 `map/frontend/src/MapApp.tsx` is the composition boundary for persisted UI state, the public
-map shell, and its focused owners. `hooks/useMapCatalogData.ts` loads and normalizes the three
-public sources, `hooks/useMapRuntime.ts` creates the one MapLibre instance and replaces its
-basemap style, and `hooks/useMapLayerSync.ts` mirrors React state into map sources and layers.
+map shell, and its focused owners. `catalog/mapCatalogRequests.ts` owns the three independent,
+cookie-free public-source requests; `catalog/mapCatalogRecords.ts` turns their payloads into
+persisted-selection-aware datasets, boundaries, and sensors. `hooks/useMapCatalogData.ts` owns
+only the cancellable React lifecycle state around those two catalog owners.
+`hooks/useMapRuntime.ts` creates the one MapLibre instance and replaces its basemap style, and
+`hooks/useMapLayerSync.ts` mirrors React state into map sources and layers.
 `mapConfig.ts` owns the typed MapLibre raster, GeoJSON source, boundary, and sensor layer
 specifications; the synchronization hook only decides when those established specifications
 are created, updated, shown, or reordered.
-`components/ImageryControls.tsx`, `BoundaryControls.tsx`, and `SensorControls.tsx` own the
-top-bar interactions; `MapOverlayCard.tsx` owns the bounded draggable timeline and vegetation
-legend. This split keeps catalog requests, MapLibre lifecycle work, and control markup isolated
-while preserving the single public map route and browser-persistence contract.
+`components/ImageryControls.tsx` composes the focused `DatasetSelectionList.tsx` catalog browser
+and `ActiveLayerStack.tsx` draw-order owner. `FeatureSelectionActions.tsx` owns the shared
+All/None/Invert control chrome while `BoundaryControls.tsx` and `SensorControls.tsx` retain
+their feature-specific state updates. `MapOverlayCard.tsx` owns the bounded draggable timeline
+and vegetation legend. This split keeps catalog requests, MapLibre lifecycle work, and control
+markup isolated while preserving the single public map route and browser-persistence contract.
 
 ### Deploy the serving stack
 

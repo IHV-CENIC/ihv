@@ -80,8 +80,11 @@ def test_react_vite_frontend_keeps_the_static_deployment_contract() -> None:
     controls = "\n".join(
         (ROOT / path).read_text()
         for path in (
+            "map/frontend/src/components/ActiveLayerStack.tsx",
             "map/frontend/src/components/ImageryControls.tsx",
+            "map/frontend/src/components/DatasetSelectionList.tsx",
             "map/frontend/src/components/BoundaryControls.tsx",
+            "map/frontend/src/components/FeatureSelectionActions.tsx",
             "map/frontend/src/components/SensorControls.tsx",
         )
     )
@@ -173,7 +176,8 @@ def test_react_frontend_uses_a_horizontal_control_bar_instead_of_a_sidebar() -> 
 
 
 def test_react_frontend_retains_the_raster_catalog_and_titiler_contract() -> None:
-    catalog = (ROOT / "map/frontend/src/hooks/useMapCatalogData.ts").read_text()
+    catalog_requests = (ROOT / "map/frontend/src/catalog/mapCatalogRequests.ts").read_text()
+    catalog_records = (ROOT / "map/frontend/src/catalog/mapCatalogRecords.ts").read_text()
     layer_sync = (ROOT / "map/frontend/src/hooks/useMapLayerSync.ts").read_text()
     index = (ROOT / "map/frontend/index.html").read_text()
     utils = (ROOT / "map/frontend/src/mapUtils.ts").read_text()
@@ -192,7 +196,9 @@ def test_react_frontend_retains_the_raster_catalog_and_titiler_contract() -> Non
     assert "function catalogRasterSource" in config
     assert "function catalogRasterLayer" in config
     assert "dataset.enabled && (!selectedDate || dataset.date === selectedDate)" in layer_sync
-    assert 'credentials: "omit"' in catalog
+    assert 'credentials: "omit"' in catalog_requests
+    assert "Promise.allSettled" in catalog_requests
+    assert "buildMapDatasets" in catalog_records
     assert (
         "connect-src 'self' https://tile.openstreetmap.org https://tile.opentopomap.org "
         "https://server.arcgisonline.com" in index
@@ -201,7 +207,7 @@ def test_react_frontend_retains_the_raster_catalog_and_titiler_contract() -> Non
 
 def test_react_frontend_retains_boundary_and_sensor_map_behavior() -> None:
     app = (ROOT / "map/frontend/src/MapApp.tsx").read_text()
-    catalog = (ROOT / "map/frontend/src/hooks/useMapCatalogData.ts").read_text()
+    catalog_records = (ROOT / "map/frontend/src/catalog/mapCatalogRecords.ts").read_text()
     layer_sync = (ROOT / "map/frontend/src/hooks/useMapLayerSync.ts").read_text()
     overlay = (ROOT / "map/frontend/src/components/MapOverlayCard.tsx").read_text()
     runtime = (ROOT / "map/frontend/src/hooks/useMapRuntime.ts").read_text()
@@ -212,7 +218,7 @@ def test_react_frontend_retains_boundary_and_sensor_map_behavior() -> None:
     styles = (ROOT / "map/frontend/src/styles.css").read_text()
     config = (ROOT / "map/frontend/src/mapConfig.ts").read_text()
 
-    assert "displayBoundaryFeatures" in catalog
+    assert "displayBoundaryFeatures" in catalog_records
     assert "ugcsLabelFeatures" in layer_sync
     assert "getSource(BOUNDARY_SOURCE_ID)" in layer_sync
     assert "boundaryLayers" in layer_sync
@@ -222,7 +228,7 @@ def test_react_frontend_retains_boundary_and_sensor_map_behavior() -> None:
     assert 'id: "ihv-sensor-points"' in config
     assert 'id: "ihv-sensor-labels"' in config
     assert "sensorLabelsVisibleAtScale" in layer_sync
-    assert 'from "../mapBoundaryPresentation"' in catalog
+    assert 'from "../mapBoundaryPresentation"' in catalog_records
     assert 'from "../mapBoundaryPresentation"' in controls
     assert 'from "../mapUgcsLabels"' in layer_sync
     assert "BOUNDARY_DISPLAY_NAMES" in presentation
@@ -329,9 +335,23 @@ def test_frontend_release_builds_an_image_and_deploys_its_digest() -> None:
 
 
 def test_react_frontend_keeps_persistence_and_drag_stack_contracts() -> None:
+    """Protect persisted selection, direct control ownership, and raster draw ordering."""
     app = (ROOT / "map/frontend/src/MapApp.tsx").read_text()
     catalog = (ROOT / "map/frontend/src/hooks/useMapCatalogData.ts").read_text()
-    controls = (ROOT / "map/frontend/src/components/ImageryControls.tsx").read_text()
+    catalog_requests = (ROOT / "map/frontend/src/catalog/mapCatalogRequests.ts").read_text()
+    catalog_records = (ROOT / "map/frontend/src/catalog/mapCatalogRecords.ts").read_text()
+    active_layer_stack = (
+        ROOT / "map/frontend/src/components/ActiveLayerStack.tsx"
+    ).read_text()
+    boundary_controls = (ROOT / "map/frontend/src/components/BoundaryControls.tsx").read_text()
+    imagery_controls = (ROOT / "map/frontend/src/components/ImageryControls.tsx").read_text()
+    dataset_selection_list = (
+        ROOT / "map/frontend/src/components/DatasetSelectionList.tsx"
+    ).read_text()
+    selection_actions = (
+        ROOT / "map/frontend/src/components/FeatureSelectionActions.tsx"
+    ).read_text()
+    sensor_controls = (ROOT / "map/frontend/src/components/SensorControls.tsx").read_text()
     config = (ROOT / "map/frontend/src/mapConfig.ts").read_text()
     layer_sync = (ROOT / "map/frontend/src/hooks/useMapLayerSync.ts").read_text()
     runtime = (ROOT / "map/frontend/src/hooks/useMapRuntime.ts").read_text()
@@ -356,10 +376,26 @@ def test_react_frontend_keeps_persistence_and_drag_stack_contracts() -> None:
     assert "overlayCardPositions" in state
     assert "basemap" in state
     assert "localStorage" in state
-    assert 'credentials: "omit"' in catalog
+    assert "fetchMapCatalogSources" in catalog
+    assert "Promise.allSettled" not in catalog
+    assert 'credentials: "omit"' in catalog_requests
+    assert "buildMapDatasets" in catalog_records
+    assert "buildMapBoundaries" in catalog_records
+    assert "buildMapSensors" in catalog_records
+    assert "restoreVegetationIndices" in catalog_records
     assert "}, [initialUiState]);" in catalog
     assert "reorderedDatasetItems" in utils
-    assert "draggable" in controls
+    assert "FeatureSelectionActions" in imagery_controls
+    assert "ActiveLayerStack" in imagery_controls
+    assert "DatasetSelectionList" in imagery_controls
+    assert "ButtonGroup" not in imagery_controls
+    assert "ButtonGroup" not in boundary_controls
+    assert "ButtonGroup" not in sensor_controls
+    assert "ButtonGroup" in selection_actions
+    assert "onAll" in selection_actions
+    assert "onNone" in selection_actions
+    assert "onInvert" in selection_actions
+    assert "draggable" in active_layer_stack
     assert "map.moveLayer(dataset.layerId, beforeLayerId)" in layer_sync
     assert "BASEMAPS" in app
     assert "map.setStyle(basemapStyle(basemap))" in runtime
@@ -368,13 +404,16 @@ def test_react_frontend_keeps_persistence_and_drag_stack_contracts() -> None:
     assert "Street" in config
     assert "Topo" in config
     assert "Satellite" in config
-    assert "const activeDatasets = datasets.filter(({ enabled }) => enabled);" in controls
-    assert "Active Layers · top renders on top" in controls
-    assert "{activeDatasets.length ? (" in controls
-    assert "{activeDatasets.map((dataset) => (" in controls
-    assert "VEGETATION_INDEX_OPTIONS" in controls
-    assert 'dataset.kind === "multispectral"' in controls
-    assert 'className="dataset-index-select"' in controls
+    assert (
+        "const activeDatasets = datasets.filter(({ enabled }) => enabled);"
+        in active_layer_stack
+    )
+    assert "Active Layers · top renders on top" in active_layer_stack
+    assert "if (!activeDatasets.length) return null;" in active_layer_stack
+    assert "{activeDatasets.map((dataset) => (" in active_layer_stack
+    assert "VEGETATION_INDEX_OPTIONS" in dataset_selection_list
+    assert 'dataset.kind === "multispectral"' in dataset_selection_list
+    assert 'className="dataset-index-select"' in dataset_selection_list
     assert 'ndre: "(b3-b4)/(b3+b4)"' in utils
     assert 'gndvi: "(b3-b2)/(b3+b2)"' in utils
     assert '"C High PG boundary": "Ca"' in presentation
@@ -383,7 +422,7 @@ def test_react_frontend_keeps_persistence_and_drag_stack_contracts() -> None:
 
 
 def test_react_frontend_retains_boundary_and_sensor_assets() -> None:
-    catalog = (ROOT / "map/frontend/src/hooks/useMapCatalogData.ts").read_text()
+    catalog_records = (ROOT / "map/frontend/src/catalog/mapCatalogRecords.ts").read_text()
     layer_sync = (ROOT / "map/frontend/src/hooks/useMapLayerSync.ts").read_text()
     boundary_geometry = (ROOT / "map/frontend/src/mapBoundaryGeometry.ts").read_text()
     presentation = (ROOT / "map/frontend/src/mapBoundaryPresentation.ts").read_text()
@@ -391,7 +430,7 @@ def test_react_frontend_retains_boundary_and_sensor_assets() -> None:
     payload = json.loads((ROOT / "map/frontend/public/boundaries.geojson").read_text())
     sensors = json.loads((ROOT / "map/frontend/public/sensors.geojson").read_text())
 
-    assert "displayBoundaryFeatures" in catalog
+    assert "displayBoundaryFeatures" in catalog_records
     assert "ugcsLabelFeatures" in layer_sync
     assert "BOUNDARY_DISPLAY_NAMES" in presentation
     assert "geometryContainsPoint" in boundary_geometry

@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import Any
 
-from map.ingestion.extractor_outputs import (
+from map.ingestion.extractor_execution import (
     ExtractorRunner,
     RasterioReader,
     extractor_output_summary,

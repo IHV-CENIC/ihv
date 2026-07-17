@@ -32,6 +32,36 @@
 
 ## Maintenance
 
+- [x] Split unsorted intake batch assembly from per-set record construction.
+  - Move file extraction, GPS, spatial assignment, and sorting-candidate construction to a
+    direct per-set owner; retain grouped iteration, set limits, and intake-object filtering.
+  - Update the focused ownership regression and internal extraction documentation without
+    changing the public intake-report contract.
+
+- [x] Split selected-ODM source and COG product contracts from plan orchestration.
+  - Move ready-M3M validation, deterministic dataset IDs, and public-COG product construction
+    to a direct contract owner; retain selection and report assembly in the planner.
+  - Route Dagster defaults and focused tests through the direct owner, without compatibility
+    exports from the planner.
+
+- [x] Split optional extractor recording from local tool execution and aggregation.
+  - `extractor_recording` now owns mounted/S3-temporary input selection and concurrent record
+    attachment, while `extractor_execution` owns commands, Rasterio inspection, decoding, and
+    summaries. Every intake and sorted-report caller imports its direct owner; the obsolete
+    mixed module is removed and guarded by focused regressions.
+
+- [x] Split public-map catalog requests, record normalization, and React lifecycle ownership.
+  - `mapCatalogRequests` owns the independent, cookie-free source requests;
+    `mapCatalogRecords` owns record construction plus fail-closed selection, ordering, and
+    vegetation-index restoration. The hook now owns only cancellable React lifecycle state and
+    status updates; frontend type/build and focused regression checks cover the direct boundary.
+
+- [x] Consolidate public-map selection actions and split imagery control ownership.
+  - `FeatureSelectionActions` now owns the shared All/None/Invert chrome.
+    `DatasetSelectionList` owns catalog selection and vegetation expressions, while
+    `ActiveLayerStack` owns persisted drag ordering; focused frontend regressions guard the
+    direct owners and absence of duplicate button groups.
+
 - [x] Split the public-map boundary geometry, presentation, and UgCS label placement into
       focused owners.
   - Keep catalog loading, boundary controls, and MapLibre layer synchronization pointed at their

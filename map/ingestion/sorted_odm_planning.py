@@ -7,39 +7,21 @@ registration lives in :mod:`map.ingestion.sorted_odm_registration`.
 
 from __future__ import annotations
 
-import copy
 import json
-import re
 from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
 from map.ingestion.derivative_planning import plan_derivatives_for_report
-from map.ingestion.s3_paths import s3_uri
+from map.ingestion import sorted_odm_contracts as _contracts
 from map.ingestion.value_helpers import stripped_text
-
-COG_MEDIA_TYPE = "image/tiff; application=geotiff; profile=cloud-optimized"
-PUBLIC_S3_BASE_URL = "https://s3-west.nrp-nautilus.io"
-SUPPORTED_ASSET_CLASSES = frozenset({"drone_multispectral", "drone_rgb_image"})
-SOURCE_PROVENANCE_FIELDS = (
-    "capture_date",
-    "capture_date_source",
-    "extractor_outputs_summary",
-    "extensions",
-    "media_kind_counts",
-    "multispectral_bands",
-    "required_tools",
-    "set_name",
-    "sidecar_count",
-    "source",
-)
 
 
 def build_sorted_odm_pipeline_report(
     metadata_report: Mapping[str, Any],
     *,
     selected_set_id: str,
-    public_s3_base_url: str = PUBLIC_S3_BASE_URL,
+    public_s3_base_url: str = _contracts.PUBLIC_S3_BASE_URL,
 ) -> dict[str, Any]:
     """Build an ODM and STAC-ready report for one selected sorted M3M set.
 
@@ -64,7 +46,7 @@ def build_sorted_odm_pipeline_report(
     if set_record is None:
         return _empty_plan(source, "selected_set_not_found", selected_set_id=selected)
 
-    prepared_set, reason = _prepared_set(set_record, bucket=bucket)
+    prepared_set, reason = _contracts.prepare_sorted_odm_set(set_record, bucket=bucket)
     if prepared_set is None:
         return _empty_plan(
             source,
@@ -80,7 +62,7 @@ def build_sorted_odm_pipeline_report(
         "sets": [prepared_set],
     }
     planned = plan_derivatives_for_report(prepared_report)
-    product = _orthomosaic_product(
+    product = _contracts.build_orthomosaic_product(
         prepared_set,
         bucket=bucket,
         public_s3_base_url=public_s3_base_url,
@@ -104,7 +86,7 @@ def build_sorted_odm_pipeline_report_from_path(
     report_path: str | Path,
     *,
     selected_set_id: str,
-    public_s3_base_url: str = PUBLIC_S3_BASE_URL,
+    public_s3_base_url: str = _contracts.PUBLIC_S3_BASE_URL,
 ) -> dict[str, Any]:
     """Load a sorted metadata report and build its selected ODM plan.
 
@@ -139,172 +121,10 @@ def _selected_set(metadata_report: Mapping[str, Any], selected: str) -> dict[str
         if selected in {
             stripped_text(item.get("relative_set_path")),
             stripped_text(item.get("set_prefix")),
-            _source_dataset_id(item),
+            _contracts.source_dataset_id(item),
         }:
             return item
     return None
-
-
-def _prepared_set(
-    set_record: Mapping[str, Any],
-    *,
-    bucket: str,
-) -> tuple[dict[str, Any] | None, str]:
-    """Normalize one validated sorted set into the derivative and STAC contract."""
-
-    status = stripped_text(set_record.get("status"))
-    if status != "ready":
-        return None, "selected_set_not_ready"
-    asset_class = stripped_text(set_record.get("asset_class"))
-    if asset_class not in SUPPORTED_ASSET_CLASSES:
-        return None, "selected_set_not_odm_imagery"
-    path_metadata = dict(set_record.get("path_metadata") or {})
-    source = stripped_text(path_metadata.get("source")).lower()
-    if source != "m3m":
-        return None, "selected_set_not_m3m"
-    prefix = stripped_text(set_record.get("set_prefix"))
-    relative_set_path = stripped_text(set_record.get("relative_set_path"))
-    capture_date = stripped_text(path_metadata.get("capture_date"))
-    set_name = stripped_text(path_metadata.get("set_name"))
-    if not all((prefix, relative_set_path, capture_date, set_name)):
-        return None, "selected_set_missing_path_metadata"
-
-    extracted = copy.deepcopy(dict(set_record.get("extracted_metadata") or {}))
-    extracted.setdefault("capture_date", capture_date)
-    extracted.setdefault("set_name", set_name)
-    extracted.setdefault("source", source)
-    block_id = stripped_text(path_metadata.get("block_id"))
-    return (
-        {
-            "asset_class": asset_class,
-            "classification": {
-                "asset_class": asset_class,
-                "confidence": stripped_text(
-                    set_record.get("classification_confidence") or "high"
-                ),
-                "modality": stripped_text(set_record.get("modality")),
-                "reasons": [],
-            },
-            "dataset_id": _source_dataset_id(set_record),
-            "extracted_metadata": extracted,
-            "object_count": set_record.get("file_count"),
-            "relative_set_path": relative_set_path,
-            "set_id": _source_dataset_id(set_record),
-            "sorting_candidate": {
-                "block_id": block_id or None,
-                "capture_date": capture_date,
-                "destination_prefix": prefix.rstrip("/") + "/",
-                "destination_uri": s3_uri(bucket, prefix.rstrip("/") + "/"),
-                "set_name": set_name,
-                "source": source,
-                "status": "ready",
-            },
-            "total_size": set_record.get("total_size"),
-        },
-        "",
-    )
-
-
-def _orthomosaic_product(
-    prepared_set: Mapping[str, Any],
-    *,
-    bucket: str,
-    public_s3_base_url: str,
-) -> dict[str, Any]:
-    """Build the COG publication and derived-STAC contract for one ODM source set."""
-
-    candidate = dict(prepared_set["sorting_candidate"])
-    source_uri = stripped_text(candidate["destination_uri"])
-    relative_set_path = stripped_text(prepared_set["relative_set_path"])
-    published_key = "/".join(
-        (
-            "IHV/PUBLISHED/COG/BLOCKS",
-            relative_set_path.strip("/"),
-            "odm_orthophoto.cog.tif",
-        )
-    )
-    asset_class = stripped_text(prepared_set["asset_class"])
-    modality = (
-        "multispectral_orthomosaic"
-        if asset_class == "drone_multispectral"
-        else "rgb_orthomosaic"
-    )
-    extracted = dict(prepared_set.get("extracted_metadata") or {})
-    geometry = dict(extracted.get("capture_geometry") or {})
-    return {
-        "asset_class": "derived_raster",
-        "bbox": geometry.get("bbox"),
-        "block_id": candidate.get("block_id"),
-        "capture_end": _capture_end(extracted, str(candidate["capture_date"])),
-        "capture_start": _capture_start(extracted, str(candidate["capture_date"])),
-        "dataset_id": _derived_dataset_id(prepared_set),
-        "derived_from": [str(prepared_set["dataset_id"])],
-        "media_type": COG_MEDIA_TYPE,
-        "modality": modality,
-        "odm_orthophoto_uri": f"{source_uri}derivatives/odm/odm_orthophoto/odm_orthophoto.tif",
-        "processing_state": "published",
-        "processing_metadata": {
-            "source_orthophoto_uri": (
-                f"{source_uri}derivatives/odm/odm_orthophoto/odm_orthophoto.tif"
-            ),
-            "tool": "opendronemap",
-        },
-        "public_asset_uri": f"{public_s3_base_url.rstrip('/')}/{bucket}/{published_key}",
-        "source": "derived",
-        "source_asset_class": asset_class,
-        "source_metadata": {
-            key: copy.deepcopy(extracted[key])
-            for key in SOURCE_PROVENANCE_FIELDS
-            if extracted.get(key) not in (None, "", [], {})
-        },
-        "source_set_id": prepared_set["set_id"],
-        "storage_uri": s3_uri(bucket, published_key),
-    }
-
-
-def _source_dataset_id(set_record: Mapping[str, Any]) -> str:
-    """Return the stable source dataset ID used by sorted ODM and STAC stages."""
-
-    path = dict(set_record.get("path_metadata") or {})
-    asset_class = stripped_text(set_record.get("asset_class")).replace("_", "-")
-    date = stripped_text(path.get("capture_date")).replace("-", "")
-    block = stripped_text(path.get("block_id")).lower()
-    set_name = _slug(path.get("set_name"))
-    return (
-        "-".join(part for part in (asset_class, date, block, set_name) if part)
-        or "sorted-odm-source"
-    )
-
-
-def _derived_dataset_id(prepared_set: Mapping[str, Any]) -> str:
-    """Return a stable derived-raster ID matching the existing ODM naming convention."""
-
-    candidate = dict(prepared_set["sorting_candidate"])
-    block = stripped_text(candidate.get("block_id")).lower()
-    date = stripped_text(candidate.get("capture_date")).replace("-", "")
-    set_name = _slug(candidate.get("set_name"))
-    if set_name.startswith("dji-"):
-        set_name = set_name.removeprefix("dji-")
-    date_part = "" if date and set_name.startswith(date) else date
-    return "-".join(part for part in ("derived", "odm", block, date_part, set_name) if part)
-
-
-def _capture_start(extracted: Mapping[str, Any], capture_date: str) -> str:
-    """Return capture-start time or the beginning of the source capture date."""
-
-    return stripped_text(extracted.get("capture_start")) or f"{capture_date}T00:00:00Z"
-
-
-def _capture_end(extracted: Mapping[str, Any], capture_date: str) -> str:
-    """Return capture-end time or the end of the source capture date."""
-
-    return stripped_text(extracted.get("capture_end")) or f"{capture_date}T23:59:59Z"
-
-
-def _slug(value: Any) -> str:
-    """Return one lowercase identifier segment suitable for dataset IDs."""
-
-    return re.sub(r"[^a-z0-9]+", "-", str(value or "").lower()).strip("-")
 
 
 def _empty_plan(
@@ -322,7 +142,7 @@ def _empty_plan(
             {
                 "reason": reason,
                 "relative_set_path": stripped_text(skipped_set.get("relative_set_path")),
-                "set_id": _source_dataset_id(skipped_set),
+                "set_id": _contracts.source_dataset_id(skipped_set),
             }
         )
     return {
@@ -353,10 +173,6 @@ def _empty_plan(
 
 
 __all__ = [
-    "COG_MEDIA_TYPE",
-    "PUBLIC_S3_BASE_URL",
-    "SOURCE_PROVENANCE_FIELDS",
-    "SUPPORTED_ASSET_CLASSES",
     "build_sorted_odm_pipeline_report",
     "build_sorted_odm_pipeline_report_from_path",
 ]

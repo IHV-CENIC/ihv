@@ -2,9 +2,31 @@
 
 ## 2026-07-17
 
+- Split unsorted-intake batch assembly from per-set record construction. The batch owner now
+  keeps grouped iteration and GPS budgets, while the direct record owner handles extraction,
+  spatial/sorting evidence, and serialized set payloads.
+
+- Split selected-ODM source and public-COG product contracts from report orchestration.
+  The contract owner now validates ready M3M imagery, builds stable source and derived IDs,
+  and creates publication payloads; the planner retains selection and report assembly, while
+  Dagster defaults import the public origin from the direct owner.
+
+- Split optional extractor-output recording from local extractor execution. Intake and sorted
+  reports now import direct owners for mounted/S3-temporary input attachment or command/Rasterio
+  execution and summary aggregation, without retaining the old mixed module.
+
+- Split the public map catalog flow into direct request, record-normalization, and React
+  lifecycle owners. Same-origin STAC, boundary, and sensor requests remain cookie-free, while
+  persisted selection, layer order, and vegetation-index restoration retain their fail-closed
+  behavior.
+
 - Split public-map boundary handling into direct geometry, presentation, and UgCS-label owners.
   Catalog loading, controls, and MapLibre synchronization now import only their respective
   boundary concern; stable map behavior is covered without retaining the old mixed module.
+
+- Consolidated the public map's repeated All/None/Invert control chrome and split imagery
+  catalog selection from Active Layers drag ordering. The direct owners preserve persisted
+  layer selection, TiTiler vegetation expressions, and MapLibre draw order.
 
 - Consolidated map-ingestion AWS CLI text execution in the documented S3 command owner.
   Inventory, extractor materialization, embedded-GPS, Dagster artifact, and review-action paths

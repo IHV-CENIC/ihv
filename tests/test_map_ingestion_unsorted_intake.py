@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 from map.ingestion import unsorted_intake
+from map.ingestion import unsorted_intake_set_records
 from map.ingestion import unsorted_intake_sets
 from map.ingestion import unsorted_set_report_cache
 from map.ingestion.cli import main as ingestion_main
@@ -63,8 +64,8 @@ def test_unsorted_intake_exposes_only_intake_operations() -> None:
     }
 
 
-def test_unsorted_set_owner_exposes_only_set_operations() -> None:
-    """Keep grouping, metadata, GPS, spatial, and sorting helpers private to their owners."""
+def test_unsorted_intake_owners_keep_batching_and_set_construction_separate() -> None:
+    """Keep batch iteration separate from per-set extraction and sorting assembly."""
 
     for name in (
         "group_items_by_key",
@@ -105,6 +106,9 @@ def test_unsorted_set_owner_exposes_only_set_operations() -> None:
         "build_set_records",
         "is_intake_object",
     }
+    assert unsorted_intake_set_records.__all__ == ["build_set_record"]
+    for name in ("_set_record", "_spatial_assignment"):
+        assert name not in unsorted_intake_sets.__dict__
 
 
 def test_group_path_collapses_i360_video_into_capture_key() -> None:

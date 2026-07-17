@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Any
 
 from map.ingestion.classifier import classify_media_signals
-from map.ingestion.extractor_outputs import ExtractorOutputConfig
+from map.ingestion.extractor_recording import ExtractorOutputConfig
 from map.ingestion.extractor_requirements import extraction_requirements
 from map.ingestion.metadata_report_files import (
     SidecarLoader,

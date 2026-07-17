@@ -7,7 +7,7 @@ import re
 from pathlib import Path
 from typing import Any, Callable
 
-from map.ingestion.extractor_outputs import (
+from map.ingestion.extractor_recording import (
     ExtractorOutputConfig,
     extractor_outputs_for_key,
 )

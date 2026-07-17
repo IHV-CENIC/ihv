@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import map.ingestion.sorted_odm_planning as sorted_odm_planning
+import map.ingestion.sorted_odm_contracts as sorted_odm_contracts
 import map.ingestion.sorted_odm_publication as sorted_odm_publication
 import map.ingestion.sorted_odm_registration as sorted_odm_registration
 from map.ingestion.sorted_odm_planning import build_sorted_odm_pipeline_report
@@ -15,20 +16,27 @@ from map.ingestion.dagster_sorted_odm_run_config import (
 from map.ingestion.store import CatalogStore
 
 
-def test_sorted_odm_owners_keep_planning_registration_and_cog_helpers_separate() -> None:
-    """Keep COG reachability outside direct planning and registration owners."""
+def test_sorted_odm_owners_keep_contracts_planning_and_publication_separate() -> None:
+    """Keep COG contracts, planning, registration, and network helpers separate."""
 
     for owner in (sorted_odm_planning, sorted_odm_registration):
         assert "public_asset_is_available" not in owner.__dict__
         assert "public_cog_spatial_metadata" not in owner.__dict__
-    assert sorted_odm_planning.__all__ == [
+    assert sorted_odm_contracts.__all__ == [
         "COG_MEDIA_TYPE",
         "PUBLIC_S3_BASE_URL",
         "SOURCE_PROVENANCE_FIELDS",
         "SUPPORTED_ASSET_CLASSES",
+        "build_orthomosaic_product",
+        "prepare_sorted_odm_set",
+        "source_dataset_id",
+    ]
+    assert sorted_odm_planning.__all__ == [
         "build_sorted_odm_pipeline_report",
         "build_sorted_odm_pipeline_report_from_path",
     ]
+    for name in sorted_odm_contracts.__all__:
+        assert name not in sorted_odm_planning.__dict__
     assert sorted_odm_registration.__all__ == [
         "register_published_sorted_odm_products",
         "register_published_sorted_odm_products_from_path",

@@ -79,6 +79,13 @@ never enter the report.
 `map_sorted_odm_pipeline_job` provides the corresponding three-stage flow for exactly one
 already-sorted M3M RGB or multispectral set:
 
+The code keeps the boundaries explicit: `sorted_odm_contracts` owns ready-M3M
+validation plus deterministic source/derived IDs and COG payloads;
+`sorted_odm_planning` selects a set and assembles the report;
+`sorted_odm_publication` verifies public COGs and recovers spatial metadata; and
+`sorted_odm_registration` writes verified catalog records. Dagster defaults import the
+public object-store origin directly from the contract owner rather than through the planner.
+
 1. `map_sorted_odm_01_plan` reads the current sorted-media metadata report, requires an explicit
    `selected_set_id` (a relative set path or source dataset ID), and writes the ODM request plus
    the expected raw orthophoto and published COG locations.

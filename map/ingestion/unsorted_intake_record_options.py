@@ -10,9 +10,11 @@ from map.ingestion.embedded_gps_s3 import (
     load_s3_embedded_gps_metadata,
     load_s3_embedded_gps_metadata_batch,
 )
-from map.ingestion.extractor_outputs import (
+from map.ingestion.extractor_execution import (
     ExtractorRunner,
     RasterioReader,
+)
+from map.ingestion.extractor_recording import (
     build_extractor_output_config,
 )
 from map.ingestion.metadata_report_files import SidecarLoader

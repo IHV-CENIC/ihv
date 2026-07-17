@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Iterable, Mapping, Sequence
 from typing import Any
 
-from map.ingestion.extractor_outputs import extractor_output_summary
+from map.ingestion.extractor_execution import extractor_output_summary
 from map.ingestion.summary_helpers import sorted_string_counts
 
 

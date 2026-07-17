@@ -7,11 +7,11 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
-from map.ingestion.extractor_outputs import (
+from map.ingestion.extractor_execution import extractor_output_summary
+from map.ingestion.extractor_recording import (
     ExtractorOutputConfig,
     attach_extractor_outputs,
     build_extractor_output_config,
-    extractor_output_summary,
     extractor_outputs_for_key,
 )
 from map.ingestion.extractor_requirements import (
@@ -19,6 +19,20 @@ from map.ingestion.extractor_requirements import (
     required_extractor_packages,
     required_tools,
 )
+
+
+def test_extractor_recording_and_execution_have_direct_owners() -> None:
+    """Keep S3 input recording separate from local extractor execution and aggregation."""
+
+    root = Path(__file__).resolve().parents[1]
+    execution = (root / "map/ingestion/extractor_execution.py").read_text(encoding="utf-8")
+    recording = (root / "map/ingestion/extractor_recording.py").read_text(encoding="utf-8")
+
+    assert "extractor_outputs_for_path" in execution
+    assert "extractor_output_summary" in execution
+    assert "extractor_outputs_for_key" in recording
+    assert "attach_extractor_outputs" in recording
+    assert not (root / "map/ingestion/extractor_outputs.py").exists()
 
 
 def test_build_extractor_output_config_normalizes_local_root(tmp_path: Path) -> None:

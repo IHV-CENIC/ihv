@@ -8,13 +8,12 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
-import { Button } from "@/components/ui/button";
-import { ButtonGroup } from "@/components/ui/button-group";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 
 import { UGCS_BOUNDARY_NAMES } from "../mapBoundaryPresentation";
 import type { Boundary } from "../types";
+import { FeatureSelectionActions } from "./FeatureSelectionActions";
 import { disclosureAccordion, MapControlPanel } from "./MapControlPanel";
 
 type BoundaryControlsProps = {
@@ -84,43 +83,21 @@ export function BoundaryControls({
       panelId="panel:boundaries"
       setDisclosures={setDisclosures}
     >
-      <ButtonGroup
-        aria-label="Boundary selection actions"
-        className="selection-actions boundary-selection-actions"
-      >
-        <Button
-          onClick={() =>
-            setBoundaries((current) => current.map((item) => ({ ...item, enabled: true })))
-          }
-          size="xs"
-          type="button"
-          variant="outline"
-        >
-          All
-        </Button>
-        <Button
-          onClick={() =>
-            setBoundaries((current) => current.map((item) => ({ ...item, enabled: false })))
-          }
-          size="xs"
-          type="button"
-          variant="outline"
-        >
-          None
-        </Button>
-        <Button
-          onClick={() =>
-            setBoundaries((current) =>
-              current.map((item) => ({ ...item, enabled: !item.enabled })),
-            )
-          }
-          size="xs"
-          type="button"
-          variant="outline"
-        >
-          Invert
-        </Button>
-      </ButtonGroup>
+      <FeatureSelectionActions
+        ariaLabel="Boundary selection actions"
+        className="boundary-selection-actions"
+        onAll={() =>
+          setBoundaries((current) => current.map((item) => ({ ...item, enabled: true })))
+        }
+        onInvert={() =>
+          setBoundaries((current) =>
+            current.map((item) => ({ ...item, enabled: !item.enabled })),
+          )
+        }
+        onNone={() =>
+          setBoundaries((current) => current.map((item) => ({ ...item, enabled: false })))
+        }
+      />
       <div className="boundary-list">
         {ugcsBoundaries.length ? (
           <Accordion
