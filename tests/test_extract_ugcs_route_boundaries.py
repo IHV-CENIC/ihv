@@ -13,6 +13,7 @@ from GIS.kmz.kml_tree_helpers import KML_NS, visible_name
 from GIS.scripts.coordinate_parsing import parse_kml_coordinate_points
 from GIS.scripts.extract_ugcs_route_boundaries import export_route_boundaries
 from GIS.scripts.ugcs_route_geometry import extract_route_boundaries
+from GIS.scripts.ugcs_route_summary_rows import route_summary_rows
 from GIS.scripts.ugcs_route_sources import SourcePayload
 
 
@@ -137,3 +138,21 @@ def test_export_route_boundaries_writes_source_folders_and_manifest(tmp_path: Pa
     points = parse_kml_coordinate_points(coordinates)
     assert points[0] == pytest.approx((-122.9, 38.45))
     assert points[-1] == pytest.approx(points[0])
+
+
+def test_summary_kml_links_match_the_boundary_export_plan(tmp_path: Path) -> None:
+    """Summary links use the same duplicate-safe paths as emitted route KML files."""
+
+    output_dir = tmp_path / "boundaries"
+    manifest = export_route_boundaries([_sample_source()], output_dir)
+    rows = route_summary_rows(_sample_source())
+
+    assert [row["route_kml"] for row in rows] == [
+        "Mission of 1_7_2026 12-11 PM/Big 2 - Still.kml",
+        "",
+        "Mission of 1_7_2026 12-11 PM/Duplicate.kml",
+        "Mission of 1_7_2026 12-11 PM/Duplicate-2.kml",
+    ]
+    assert [row["route_kml"] for row in rows if row["route_kml"]] == manifest["sources"][0][
+        "kml_files"
+    ]

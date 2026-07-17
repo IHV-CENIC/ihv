@@ -89,12 +89,11 @@ def _source() -> SourcePayload:
     )
 
 
-def test_route_summary_rows_capture_route_parameters_and_kml_link(tmp_path: Path) -> None:
+def test_route_summary_rows_capture_route_parameters_and_kml_link() -> None:
     """Summaries preserve route, vehicle, waypoint, action, and pattern metadata."""
 
     rows = route_summary_rows(
         _source(),
-        output_dir=tmp_path,
         block_polygons={
             "H4": [
                 [

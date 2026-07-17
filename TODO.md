@@ -29,3 +29,15 @@
     configuration in thingsboard/chirpstack is accurate
 
 ## Pending Tasks
+
+## Maintenance
+
+- [x] Consolidate UgCS route-boundary output planning so the KML exporter and CSV summaries
+      share one deterministic path and duplicate-name policy.
+  - `ugcs_route_outputs` now owns source-folder sanitization, route-name suffixing, and the
+    polygon-route plan consumed by both exporters.
+
+- [x] Split the oversized React/MapLibre frontend shell into documented data, map-runtime,
+      control, and overlay owners.
+  - `MapApp.tsx` now composes the dedicated catalog, map-runtime/layer-sync, control, and
+    overlay owners while retaining the public map's persistence and interaction contracts.

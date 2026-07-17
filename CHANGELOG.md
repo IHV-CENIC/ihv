@@ -2,6 +2,14 @@
 
 ## 2026-07-16
 
+- Centralized UgCS route-boundary output planning. KML export and CSV summary links now share
+  one documented, duplicate-safe filename policy, so each `route_kml` reference names the file
+  the boundary exporter writes.
+
+- Split the 1,581-line public map shell into catalog-loading, MapLibre runtime/layer-sync,
+  top-bar control, and draggable-overlay owners. `MapApp` now coordinates the documented
+  contracts instead of embedding every UI and map implementation detail.
+
 - Anchored Big 1–4 map labels to stable points on their own boundary edges with a fixed
   screen-space gap, so they no longer swap apparent associations or drift as the map zooms.
 

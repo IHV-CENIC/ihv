@@ -99,6 +99,17 @@ assignment, and catalog registration remain in modular `map.ingestion` component
 workflows may import those modules when they need the same map rules; the standalone sorter is
 an operational comparison path, not the long-term owner of new map logic.
 
+### Frontend ownership
+
+`map/frontend/src/MapApp.tsx` is the composition boundary for persisted UI state, the public
+map shell, and its focused owners. `hooks/useMapCatalogData.ts` loads and normalizes the three
+public sources, `hooks/useMapRuntime.ts` creates the one MapLibre instance and replaces its
+basemap style, and `hooks/useMapLayerSync.ts` mirrors React state into map sources and layers.
+`components/ImageryControls.tsx`, `BoundaryControls.tsx`, and `SensorControls.tsx` own the
+top-bar interactions; `MapOverlayCard.tsx` owns the bounded draggable timeline and vegetation
+legend. This split keeps catalog requests, MapLibre lifecycle work, and control markup isolated
+while preserving the single public map route and browser-persistence contract.
+
 ### Deploy the serving stack
 
 The pinned TiTiler image is `ghcr.io/developmentseed/titiler:2.0.5`. The deployment reads the

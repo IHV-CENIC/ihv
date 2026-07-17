@@ -84,6 +84,9 @@ Write route-parameter CSV summaries beside those KML folders with
 sources, skips non-mission JSON payloads, links each row to its generated route KML when the
 route has a boundary, infers covered blocks from `GIS/BLOCKS`, and records vehicle profile,
 route altitude/speed settings, pattern parameters, waypoint coordinates, and camera actions.
+Both commands use the same deterministic boundary-output planner, so each CSV `route_kml` link
+matches the emitted KML path exactly, including duplicate route-name suffixes. Run the boundary
+export before regenerating summaries when rebuilding the output directory.
 The June 24 CSVs can be regenerated with:
 
 ```bash

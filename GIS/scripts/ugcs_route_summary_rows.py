@@ -15,11 +15,14 @@ from typing import Any
 from GIS.scripts.ugcs_route_geometry import (
     COORDINATE_UNITS,
     coerce_route_point,
-    extract_route_boundaries,
     route_blocks_covered,
     route_points_from_segments,
 )
-from GIS.scripts.ugcs_route_sources import SourcePayload, safe_path_component
+from GIS.scripts.ugcs_route_outputs import (
+    SourceRouteBoundaryOutputs,
+    plan_route_boundary_outputs,
+)
+from GIS.scripts.ugcs_route_sources import SourcePayload
 from GIS.scripts.ugcs_route_summary_values import (
     clean_actions,
     clean_mapping,
@@ -65,17 +68,18 @@ VEHICLE_PARAMETER_FIELDS = (
 def route_summary_rows(
     source: SourcePayload,
     *,
-    output_dir: Path,
     block_polygons: BlockPolygons | None = None,
     coordinate_unit: str = "auto",
+    boundary_outputs: SourceRouteBoundaryOutputs | None = None,
 ) -> list[dict[str, str]]:
     """Return CSV-ready route summary rows for one UgCS source payload.
 
     Args:
         source: UgCS mission source payload and source metadata.
-        output_dir: Route-boundary output directory used to render relative KML links.
         block_polygons: Optional block polygons used to infer covered vineyard blocks.
         coordinate_unit: Input coordinate unit, matching the boundary extractor choices.
+        boundary_outputs: Optional precomputed boundary-output plan for this source. When
+            omitted, the shared planner derives the same KML links used by the exporter.
 
     Returns:
         CSV rows in source route order. Invalid non-route payloads produce an empty list.
@@ -94,7 +98,11 @@ def route_summary_rows(
         return []
 
     mission_name = text_cell(mission.get("name")) or Path(source.name).stem
-    route_kml_files = _route_kml_files(source, output_dir, coordinate_unit=coordinate_unit)
+    planned_outputs = boundary_outputs or plan_route_boundary_outputs(
+        source,
+        coordinate_unit=coordinate_unit,
+    )
+    route_kml_files = planned_outputs.kml_paths_by_route_index()
     vehicle_profiles = _vehicle_profiles(source.payload.get("vehicleProfiles"))
     rows: list[dict[str, str]] = []
     for route_index, route in enumerate(routes, start=1):
@@ -159,30 +167,6 @@ def route_summary_rows(
             }
         )
     return rows
-
-
-def _route_kml_files(
-    source: SourcePayload,
-    output_dir: Path,
-    *,
-    coordinate_unit: str,
-) -> dict[int, str]:
-    """Return route-index to generated boundary-KML path for polygon-bearing routes."""
-
-    source_dir_name = safe_path_component(Path(source.name).stem, fallback="source")
-    routes, _ = extract_route_boundaries(source, coordinate_unit=coordinate_unit)
-    used_names: Counter[str] = Counter()
-    files: dict[int, str] = {}
-    for route in routes:
-        base_name = safe_path_component(
-            route.route_name,
-            fallback=f"route-{route.route_index}",
-        )
-        used_names[base_name] += 1
-        suffix = "" if used_names[base_name] == 1 else f"-{used_names[base_name]}"
-        path = output_dir / source_dir_name / f"{base_name}{suffix}.kml"
-        files[route.route_index] = path.relative_to(output_dir).as_posix()
-    return files
 
 
 def _vehicle_profiles(value: Any) -> dict[str, Mapping[str, Any]]:

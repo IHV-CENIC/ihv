@@ -77,6 +77,16 @@ def test_react_vite_frontend_keeps_the_static_deployment_contract() -> None:
     index = (ROOT / "map/frontend/index.html").read_text()
     config = (ROOT / "map/frontend/vite.config.ts").read_text()
     app = (ROOT / "map/frontend/src/MapApp.tsx").read_text()
+    controls = "\n".join(
+        (ROOT / path).read_text()
+        for path in (
+            "map/frontend/src/components/ImageryControls.tsx",
+            "map/frontend/src/components/BoundaryControls.tsx",
+            "map/frontend/src/components/SensorControls.tsx",
+        )
+    )
+    runtime = (ROOT / "map/frontend/src/hooks/useMapRuntime.ts").read_text()
+    layer_sync = (ROOT / "map/frontend/src/hooks/useMapLayerSync.ts").read_text()
     entrypoint = (ROOT / "map/frontend/src/main.tsx").read_text()
     deploy = (ROOT / "map/scripts/deploy_map_stack.sh").read_text()
 
@@ -112,18 +122,18 @@ def test_react_vite_frontend_keeps_the_static_deployment_contract() -> None:
         'const SENSOR_GEOJSON_URL = "/sensors.geojson";'
         in (ROOT / "map/frontend/src/mapUtils.ts").read_text()
     )
-    assert "new maplibregl.Map" in app
-    assert 'from "@/components/ui/accordion"' in app
+    assert "new maplibregl.Map" in runtime
+    assert 'from "@/components/ui/accordion"' in controls
     assert 'from "@/components/ui/button"' in app
-    assert 'from "@/components/ui/checkbox"' in app
+    assert 'from "@/components/ui/checkbox"' in controls
     assert 'from "@/components/ui/slider"' in app
-    assert 'from "@/components/ui/switch"' in app
+    assert 'from "@/components/ui/switch"' in controls
     assert "TooltipProvider" in entrypoint
     assert "<details" not in app
     assert "<input" not in app
     assert "persistUiState" in app
-    assert "draggable" in app
-    assert "map.moveLayer(dataset.layerId, beforeLayerId)" in app
+    assert "draggable" in controls
+    assert "map.moveLayer(dataset.layerId, beforeLayerId)" in layer_sync
     assert "MAP_FRONTEND_IMAGE" in deploy
     assert "map/k8s/map-frontend.yaml" in deploy
 
@@ -137,22 +147,20 @@ def test_shadcn_accordion_content_can_grow_after_catalog_data_loads() -> None:
 
 def test_react_frontend_uses_a_horizontal_control_bar_instead_of_a_sidebar() -> None:
     app = (ROOT / "map/frontend/src/MapApp.tsx").read_text()
+    panel = (ROOT / "map/frontend/src/components/MapControlPanel.tsx").read_text()
     styles = (ROOT / "map/frontend/src/styles.css").read_text()
 
     assert '<header className="topbar">' in app
-    assert 'className="topbar-menu" aria-label="Map layer controls"' in app
+    assert 'aria-label="Map layer controls" className="topbar-menu"' in app
     assert 'className="topbar-footer"' not in app
     assert "Open STAC API" not in app
     assert "Open TiTiler" not in app
     assert '<aside className="sidebar"' not in app
-    assert "const topbarAccordion" in app
-    assert 'value: (disclosures[key] ?? false) ? key : "",' in app
-    assert '"panel:imagery": key === "panel:imagery" ? expanded : false' in app
-    assert 'topbarAccordion("panel:boundaries")' in app
-    assert 'topbarAccordion("panel:sensors")' in app
-    assert 'topbarAccordion("panel:reference")' not in app
-    assert '"panel:boundaries": key === "panel:boundaries" ? expanded : false' in app
-    assert '"panel:sensors": key === "panel:sensors" ? expanded : false' in app
+    assert 'value={(disclosures[panelId] ?? false) ? panelId : ""}' in panel
+    assert '"panel:imagery": panelId === "panel:imagery" ? expanded : false' in panel
+    assert '"panel:boundaries": panelId === "panel:boundaries" ? expanded : false' in panel
+    assert '"panel:sensors": panelId === "panel:sensors" ? expanded : false' in panel
+    assert 'panel:reference' not in panel
     assert "grid-template-rows: auto minmax(0, 1fr);" in styles
     assert "grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);" in styles
     assert ".brand {\n  grid-column: 2;" in styles
@@ -165,7 +173,8 @@ def test_react_frontend_uses_a_horizontal_control_bar_instead_of_a_sidebar() -> 
 
 
 def test_react_frontend_retains_the_raster_catalog_and_titiler_contract() -> None:
-    app = (ROOT / "map/frontend/src/MapApp.tsx").read_text()
+    catalog = (ROOT / "map/frontend/src/hooks/useMapCatalogData.ts").read_text()
+    layer_sync = (ROOT / "map/frontend/src/hooks/useMapLayerSync.ts").read_text()
     index = (ROOT / "map/frontend/index.html").read_text()
     utils = (ROOT / "map/frontend/src/mapUtils.ts").read_text()
 
@@ -176,36 +185,44 @@ def test_react_frontend_retains_the_raster_catalog_and_titiler_contract() -> Non
     assert 'ndvi: "(b3-b1)/(b3+b1)"' in utils
     assert 'params.set("nodata", "0")' in utils
     assert 'params.set("colormap_name", "rdylgn")' in utils
-    assert "bounds: dataset.feature.bbox" in app
-    assert "dataset.enabled && (!selectedDate || dataset.date === selectedDate)" in app
-    assert "connect-src 'self' https://tile.openstreetmap.org https://tile.opentopomap.org https://server.arcgisonline.com" in index
+    assert "bounds: dataset.feature.bbox" in layer_sync
+    assert "dataset.enabled && (!selectedDate || dataset.date === selectedDate)" in layer_sync
+    assert 'credentials: "omit"' in catalog
+    assert (
+        "connect-src 'self' https://tile.openstreetmap.org https://tile.opentopomap.org "
+        "https://server.arcgisonline.com" in index
+    )
 
 
 def test_react_frontend_retains_boundary_and_sensor_map_behavior() -> None:
     app = (ROOT / "map/frontend/src/MapApp.tsx").read_text()
+    catalog = (ROOT / "map/frontend/src/hooks/useMapCatalogData.ts").read_text()
+    layer_sync = (ROOT / "map/frontend/src/hooks/useMapLayerSync.ts").read_text()
+    overlay = (ROOT / "map/frontend/src/components/MapOverlayCard.tsx").read_text()
+    runtime = (ROOT / "map/frontend/src/hooks/useMapRuntime.ts").read_text()
     geometry = (ROOT / "map/frontend/src/mapGeometry.ts").read_text()
     styles = (ROOT / "map/frontend/src/styles.css").read_text()
 
-    assert "displayBoundaryFeatures" in app
-    assert "ugcsLabelFeatures" in app
-    assert "getSource(BOUNDARY_SOURCE_ID)" in app
-    assert 'id: "ihv-boundary-fill"' in app
-    assert 'id: "ihv-boundary-labels"' in app
-    assert 'id: "ihv-sensor-points"' in app
-    assert 'id: "ihv-sensor-labels"' in app
-    assert "sensorLabelsVisibleAtScale" in app
+    assert "displayBoundaryFeatures" in catalog
+    assert "ugcsLabelFeatures" in layer_sync
+    assert "getSource(BOUNDARY_SOURCE_ID)" in layer_sync
+    assert 'id: "ihv-boundary-fill"' in layer_sync
+    assert 'id: "ihv-boundary-labels"' in layer_sync
+    assert 'id: "ihv-sensor-points"' in layer_sync
+    assert 'id: "ihv-sensor-labels"' in layer_sync
+    assert "sensorLabelsVisibleAtScale" in layer_sync
     assert "BOUNDARY_DISPLAY_NAMES" in geometry
     assert "geometryContainsPoint" in geometry
     assert "exteriorBoundaryLabelPoint" in geometry
-    assert '"text-offset": ["get", "display_text_offset"]' in app
-    assert '"text-allow-overlap": true' in app
-    assert '"fill-pattern": UGCS_STIPPLE_PATTERN_IMAGE_ID' in app
-    assert '"text-font": ["Open Sans Italic", "Arial Unicode MS Regular"]' in app
-    assert 'new maplibregl.ScaleControl({ maxWidth: 120, unit: "metric" })' in app
+    assert '"text-offset": ["get", "display_text_offset"]' in layer_sync
+    assert '"text-allow-overlap": true' in layer_sync
+    assert '"fill-pattern": UGCS_STIPPLE_PATTERN_IMAGE_ID' in layer_sync
+    assert '"text-font": ["Open Sans Italic", "Arial Unicode MS Regular"]' in layer_sync
+    assert 'new maplibregl.ScaleControl({ maxWidth: 120, unit: "metric" })' in runtime
     assert "MapScaleLegend" in app
-    assert 'from "@/components/ui/collapsible"' in app
+    assert 'from "@/components/ui/collapsible"' in overlay
     assert "<MapOverlayCard" in app
-    assert "onPointerDown={startDragging}" in app
+    assert "onPointerDown={startDragging}" in overlay
     assert "overlayCardPositions" in app
     assert "linear-gradient(" in styles
 
@@ -214,7 +231,8 @@ def test_ugcs_label_anchors_stay_with_their_own_boundaries_across_zoom_levels() 
     script = """
 import fs from "node:fs";
 const geometry = await import(
-  "data:text/javascript," + encodeURIComponent(fs.readFileSync("map/frontend/src/mapGeometry.ts", "utf8")),
+  "data:text/javascript," +
+    encodeURIComponent(fs.readFileSync("map/frontend/src/mapGeometry.ts", "utf8")),
 );
 const features = geometry.displayBoundaryFeatures(
   JSON.parse(fs.readFileSync("map/frontend/public/boundaries.geojson", "utf8")).features,
@@ -286,6 +304,11 @@ def test_frontend_release_builds_an_image_and_deploys_its_digest() -> None:
 
 def test_react_frontend_keeps_persistence_and_drag_stack_contracts() -> None:
     app = (ROOT / "map/frontend/src/MapApp.tsx").read_text()
+    catalog = (ROOT / "map/frontend/src/hooks/useMapCatalogData.ts").read_text()
+    controls = (ROOT / "map/frontend/src/components/ImageryControls.tsx").read_text()
+    config = (ROOT / "map/frontend/src/mapConfig.ts").read_text()
+    layer_sync = (ROOT / "map/frontend/src/hooks/useMapLayerSync.ts").read_text()
+    runtime = (ROOT / "map/frontend/src/hooks/useMapRuntime.ts").read_text()
     state = (ROOT / "map/frontend/src/uiState.ts").read_text()
     utils = (ROOT / "map/frontend/src/mapUtils.ts").read_text()
     geometry = (ROOT / "map/frontend/src/mapGeometry.ts").read_text()
@@ -307,25 +330,25 @@ def test_react_frontend_keeps_persistence_and_drag_stack_contracts() -> None:
     assert "overlayCardPositions" in state
     assert "basemap" in state
     assert "localStorage" in state
-    assert 'credentials: "omit"' in app
-    assert "}, [initialUiState]);" in app
+    assert 'credentials: "omit"' in catalog
+    assert "}, [initialUiState]);" in catalog
     assert "reorderedDatasetItems" in utils
-    assert "draggable" in app
-    assert "map.moveLayer(dataset.layerId, beforeLayerId)" in app
+    assert "draggable" in controls
+    assert "map.moveLayer(dataset.layerId, beforeLayerId)" in layer_sync
     assert "BASEMAPS" in app
-    assert "map.setStyle(basemapStyle(basemap))" in app
-    assert "setStyleRevision((revision) => revision + 1)" in app
+    assert "map.setStyle(basemapStyle(basemap))" in runtime
+    assert "setStyleRevision((revision) => revision + 1)" in runtime
     assert 'aria-label="Basemap"' in app
-    assert "Street" in app
-    assert "Topo" in app
-    assert "Satellite" in app
-    assert "const activeDatasets = datasets.filter(({ enabled }) => enabled);" in app
-    assert "Active Layers · top renders on top" in app
-    assert "{activeDatasets.length ? (" in app
-    assert "{activeDatasets.map((dataset) => (" in app
-    assert "VEGETATION_INDEX_OPTIONS" in app
-    assert 'dataset.kind === "multispectral"' in app
-    assert 'className="dataset-index-select"' in app
+    assert "Street" in config
+    assert "Topo" in config
+    assert "Satellite" in config
+    assert "const activeDatasets = datasets.filter(({ enabled }) => enabled);" in controls
+    assert "Active Layers · top renders on top" in controls
+    assert "{activeDatasets.length ? (" in controls
+    assert "{activeDatasets.map((dataset) => (" in controls
+    assert "VEGETATION_INDEX_OPTIONS" in controls
+    assert 'dataset.kind === "multispectral"' in controls
+    assert 'className="dataset-index-select"' in controls
     assert 'ndre: "(b3-b4)/(b3+b4)"' in utils
     assert 'gndvi: "(b3-b2)/(b3+b2)"' in utils
     assert '"C High PG boundary": "Ca"' in geometry
@@ -334,17 +357,18 @@ def test_react_frontend_keeps_persistence_and_drag_stack_contracts() -> None:
 
 
 def test_react_frontend_retains_boundary_and_sensor_assets() -> None:
-    app = (ROOT / "map/frontend/src/MapApp.tsx").read_text()
+    catalog = (ROOT / "map/frontend/src/hooks/useMapCatalogData.ts").read_text()
+    layer_sync = (ROOT / "map/frontend/src/hooks/useMapLayerSync.ts").read_text()
     geometry = (ROOT / "map/frontend/src/mapGeometry.ts").read_text()
     payload = json.loads((ROOT / "map/frontend/public/boundaries.geojson").read_text())
     sensors = json.loads((ROOT / "map/frontend/public/sensors.geojson").read_text())
 
-    assert "displayBoundaryFeatures" in app
-    assert "ugcsLabelFeatures" in app
+    assert "displayBoundaryFeatures" in catalog
+    assert "ugcsLabelFeatures" in layer_sync
     assert "BOUNDARY_DISPLAY_NAMES" in geometry
     assert "geometryContainsPoint" in geometry
-    assert "sensorLabelsVisibleAtScale" in app
-    assert "ihv-sensor-labels" in app
+    assert "sensorLabelsVisibleAtScale" in layer_sync
+    assert "ihv-sensor-labels" in layer_sync
     assert payload["type"] == "FeatureCollection"
     assert len(payload["features"]) == 44
     assert {feature["properties"]["boundary_name"] for feature in payload["features"]} >= {

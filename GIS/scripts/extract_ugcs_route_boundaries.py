@@ -9,7 +9,6 @@ import os
 import shutil
 import sys
 import xml.etree.ElementTree as ET
-from collections import Counter
 from pathlib import Path
 from typing import Any, Sequence
 
@@ -25,7 +24,9 @@ from GIS.scripts.ugcs_route_geometry import (  # noqa: E402
     COORDINATE_UNITS,
     UgcsBoundaryPolygon,
     UgcsRouteBoundaries,
-    extract_route_boundaries,
+)
+from GIS.scripts.ugcs_route_outputs import (  # noqa: E402
+    plan_route_boundary_outputs,
 )
 from GIS.scripts.ugcs_route_sources import (  # noqa: E402
     DEFAULT_ENDPOINT_URL,
@@ -33,7 +34,6 @@ from GIS.scripts.ugcs_route_sources import (  # noqa: E402
     SourcePayload,
     load_local_sources,
     load_s3_sources,
-    safe_path_component,
 )
 
 
@@ -91,29 +91,20 @@ def export_route_boundaries(
     total_files = 0
 
     for source in sorted(sources, key=lambda item: item.name.lower()):
-        routes, skipped_routes = extract_route_boundaries(
+        planned_outputs = plan_route_boundary_outputs(
             source,
             coordinate_unit=coordinate_unit,
         )
-        total_routes += len(routes) + len(skipped_routes)
-        total_boundary_routes += len(routes)
-        source_dir_name = safe_path_component(Path(source.name).stem, fallback="source")
-        source_dir = output_dir / source_dir_name
-        used_names: Counter[str] = Counter()
-        files: list[str] = []
+        total_routes += planned_outputs.route_count
+        total_boundary_routes += len(planned_outputs.route_outputs)
         polygon_count = 0
 
-        for route in routes:
-            base_name = safe_path_component(
-                route.route_name,
-                fallback=f"route-{route.route_index}",
+        for planned_output in planned_outputs.route_outputs:
+            write_route_boundary_kml(
+                planned_output.route,
+                output_dir / planned_output.relative_path,
             )
-            used_names[base_name] += 1
-            suffix = "" if used_names[base_name] == 1 else f"-{used_names[base_name]}"
-            output_name = f"{base_name}{suffix}.kml"
-            write_route_boundary_kml(route, source_dir / output_name)
-            files.append(f"{source_dir_name}/{output_name}")
-            polygon_count += len(route.polygons)
+            polygon_count += len(planned_output.route.polygons)
             total_files += 1
 
         total_polygons += polygon_count
@@ -121,13 +112,15 @@ def export_route_boundaries(
             {
                 "source_file": source.name,
                 "source_uri": source.uri,
-                "output_folder": source_dir_name,
-                "route_count": len(routes) + len(skipped_routes),
-                "boundary_route_count": len(routes),
+                "output_folder": planned_outputs.output_folder,
+                "route_count": planned_outputs.route_count,
+                "boundary_route_count": len(planned_outputs.route_outputs),
                 "boundary_polygon_count": polygon_count,
-                "kml_file_count": len(files),
-                "kml_files": files,
-                "skipped_routes_without_boundaries": skipped_routes,
+                "kml_file_count": len(planned_outputs.route_outputs),
+                "kml_files": [
+                    output.relative_path for output in planned_outputs.route_outputs
+                ],
+                "skipped_routes_without_boundaries": list(planned_outputs.skipped_route_names),
             }
         )
 

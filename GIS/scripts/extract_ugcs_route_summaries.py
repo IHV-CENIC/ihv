@@ -21,6 +21,7 @@ bootstrap_repo_root()
 
 from GIS.scripts.extract_ugcs_route_boundaries import DEFAULT_OUTPUT_DIR  # noqa: E402
 from GIS.scripts.ugcs_route_geometry import COORDINATE_UNITS  # noqa: E402
+from GIS.scripts.ugcs_route_outputs import plan_route_boundary_outputs  # noqa: E402
 from GIS.scripts.ugcs_route_summary_rows import route_summary_rows  # noqa: E402
 from GIS.scripts.ugcs_route_sources import (  # noqa: E402
     DEFAULT_ENDPOINT_URL,
@@ -28,7 +29,6 @@ from GIS.scripts.ugcs_route_sources import (  # noqa: E402
     SourcePayload,
     load_local_sources,
     load_s3_sources,
-    safe_path_component,
 )
 from map.ingestion.spatial_kml import BlockPolygons, parse_kml_polygons  # noqa: E402
 
@@ -94,14 +94,17 @@ def export_route_summaries(
     source_summaries: list[dict[str, Any]] = []
     route_count = 0
     for source in sorted(route_sources, key=lambda item: item.name.lower()):
-        source_dir_name = safe_path_component(Path(source.name).stem, fallback="source")
-        source_dir = output_dir / source_dir_name
+        boundary_outputs = plan_route_boundary_outputs(
+            source,
+            coordinate_unit=coordinate_unit,
+        )
+        source_dir = output_dir / boundary_outputs.output_folder
         source_dir.mkdir(parents=True, exist_ok=True)
         rows = route_summary_rows(
             source,
-            output_dir=output_dir,
             block_polygons=block_polygons,
             coordinate_unit=coordinate_unit,
+            boundary_outputs=boundary_outputs,
         )
         csv_path = source_dir / csv_name
         _write_csv(csv_path, rows)
@@ -110,8 +113,8 @@ def export_route_summaries(
             {
                 "source_file": source.name,
                 "source_uri": source.uri,
-                "output_folder": source_dir_name,
-                "csv_file": f"{source_dir_name}/{csv_name}",
+                "output_folder": boundary_outputs.output_folder,
+                "csv_file": f"{boundary_outputs.output_folder}/{csv_name}",
                 "route_count": len(rows),
             }
         )
