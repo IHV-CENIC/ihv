@@ -1,3 +1,4 @@
+<!-- working-on: Execute the approved production side effects: full extractor runs, canonical S3 copy/tagging, derivative processors, and processed-output uploads. -->
 # Map Application TODO
 
 ## MVP Checklist
@@ -28,22 +29,31 @@
 
 ## Priority Task
 
+- [x] roll out webui updates and verify
+  - Built `ihv-map-frontend:20260717-webui-rollout` in-cluster and deployed immutable digest
+    `sha256:5c6b5bcf2487ba283258f6c37d48f09e81409c47d6c11ca0ebfc25ed426f49ea`.
+    The first replacement Pod stalled during image pull; deleting only that unready Pod retained
+    the healthy old replica and let the Deployment reschedule successfully. Public browser proof
+    shows 10 published raster layers, 44 vineyard boundaries, 40 sensor points, the imagery
+    controls, Active Layers, and timeline, with no console warnings or errors.
+
 - [x] refactor the timeline slider to use the MUI Base component
   - Replaced the Radix slider wrapper with MUI Base Slider. Its scalar date selection and
-    availability markers now derive only from enabled imagery; toggling a layer moves an invalid
-    selection to the latest remaining enabled date, and the former Show all dates reset is gone.
+    availability markers now derive only from enabled imagery; toggling a layer moves an
+    invalid selection to the latest remaining enabled date, and the former Show all dates reset
+    is gone.
 
 - [x] make sure that all imagery is visible at all zoom levels; it looks like some of the ms
       maps disappear when you zoom in close
   - Catalog raster sources and the MapLibre camera now request through zoom 24 instead of the
-    default zoom-22 ceiling. Live Ca NDVI and H4 GNDVI TiTiler responses returned image tiles at
-    zoom 24.
+    default zoom-22 ceiling. Live Ca NDVI and H4 GNDVI TiTiler responses returned image tiles
+    at zoom 24.
 
 - [x] refactor the imagery layers menu: add checkboxes for the top-level categories (rgb,
       multispectral, etc); separate the active layers to a floating card
   - RGB and multispectral category checkboxes now report full, partial, or empty selection and
-    toggle their whole group. Active Layers is a collapsible, movable map card that preserves its
-    position while still hiding when no imagery is enabled.
+    toggle their whole group. Active Layers is a collapsible, movable map card that preserves
+    its position while still hiding when no imagery is enabled.
 
 - [x] Keep each vineyard boundary label visually anchored to its own polygon at every map zoom
       level.
@@ -266,16 +276,25 @@
     a 49,600,572-point dense cloud, and completed the 23,092 x 31,307 Red/Green/NIR/RedEdge
     orthophoto. The ScaleODM API path remains blocked by the upstream Argo
     `workflowtaskresults` RBAC and S3-endpoint configuration failures.
-  - The next ready F M3M set is running through the same direct-GPU fallback as
-    `scaleodm-odm-f-202607031233`. Its 18.8 GB source materialized successfully, and ODM has
-    reached the active texturing stage; its COG publication manifest is validated but will not
-    run until the source orthophoto upload succeeds.
+  - The next ready F M3M set completed through direct-GPU fallback
+    `scaleodm-odm-f-202607031233`: its 18.8 GB source materialized, ODM produced the full
+    22,326 x 19,434 five-band orthophoto, and its workspace upload completed. The direct path
+    remains the production route while the upstream API blockers persist.
   - [/] Upload and verify processed derivative outputs. The Ca ODM workspace upload completed
     with 5,585 objects / 34,308,168,532 bytes. COG Job `scaleodm-cog-ca-202602081133` published
     and verified the 6,332,291,327-byte, full-resolution five-band COG with six overview levels
     and exact source geotransform. Dagster run `b72a6e57-f007-4dc0-b721-fe0fc5c9ea28`
     registered both the source and derived items in live pgSTAC with the COG-derived footprint
-    and extractor/ODM provenance. Additional approved sets remain open.
+    and extractor/ODM provenance. F COG Job `scaleodm-cog-f-202607031233` then published and
+    range-verified the 6,157,907,425-byte, five-band F COG with six overview levels; TiTiler
+    confirms its COG layout, exact 22,326 x 19,434 shape, and alpha mask. Dagster run
+    `f2ed65d5-a05a-4d9e-96b4-db7832cae3ff` registered
+    `drone-multispectral-20260703-f-dji-202607031233-004` and
+    `derived-odm-f-202607031233-004` in live pgSTAC. All three F reports are verified on the
+    cluster and locally under `~/mnt/map-dagster-reports/`. The current executed copy manifest
+    names only the completed Ca and F M3M sets; although the metadata report has 48 ready
+    primary M3M candidates, do not infer approval for another costly ODM batch without an
+    explicit selected-set manifest or operator decision.
 - [x] Add scheduled unsorted-intake/review jobs that detect new unsorted S3 uploads.
 - [ ] Add an event-driven S3 notification watcher if intake must run on arrival instead of on
       the current nightly schedule or a manual run.

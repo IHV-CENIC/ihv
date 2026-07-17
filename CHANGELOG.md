@@ -2,6 +2,15 @@
 
 ## 2026-07-17
 
+- Rolled out the MapLibre frontend as the immutable
+  `ihv-map-frontend@sha256:5c6b5bcf2487ba283258f6c37d48f09e81409c47d6c11ca0ebfc25ed426f49ea`
+  image. The public UI, catalog-backed imagery, boundaries, sensors, Active Layers, and timeline
+  now have live browser verification after the replacement pod was safely rescheduled.
+
+- Completed the F M3M direct-ODM fallback through public COG publication and live STAC
+  registration. The new five-band, 6.16 GB full-resolution COG is range-readable and TiTiler
+  verified; its source and derived records are now cataloged with the COG-derived footprint.
+
 - Added RGB and multispectral category checkboxes that report partial selection and toggle every
   layer in their group. Moved the persisted, drag-enabled Active Layers order control out of the
   imagery menu into its own movable map card.
