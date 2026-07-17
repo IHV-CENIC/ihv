@@ -10,7 +10,6 @@ import hashlib
 from collections.abc import Mapping, Sequence
 import os
 from pathlib import Path
-import subprocess
 import tempfile
 from typing import Any
 
@@ -211,7 +210,7 @@ def _download_s3_image_header_range(
             str(local_path),
         ]
     )
-    completed = subprocess.run(command, check=False, capture_output=True, text=True)
+    completed = _s3_cli.run_aws_cli(command)
     return completed.returncode == 0
 
 
@@ -225,7 +224,7 @@ def _download_s3_object(
 
     command = _s3_cli.aws_cli_base(endpoint_url)
     command.extend(["s3", "cp", f"s3://{bucket}/{key}", str(local_path)])
-    completed = subprocess.run(command, check=False, capture_output=True, text=True)
+    completed = _s3_cli.run_aws_cli(command)
     return completed.returncode == 0
 
 

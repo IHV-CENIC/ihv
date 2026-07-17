@@ -7,7 +7,6 @@ import json
 import os
 from pathlib import Path
 import re
-import subprocess
 import tempfile
 import time
 from typing import Any, Mapping
@@ -175,10 +174,7 @@ def _write_s3_json_report(uri: str, report: Mapping[str, Any]) -> None:
 def _read_s3_json_report(uri: str) -> dict[str, Any]:
     """Read a JSON payload from S3 via the configured AWS CLI."""
 
-    proc = _run_aws(
-        [*_s3_cli.aws_cli_base(_s3_endpoint_url()), "s3", "cp", uri, "-"],
-        capture_output=True,
-    )
+    proc = _run_aws([*_s3_cli.aws_cli_base(_s3_endpoint_url()), "s3", "cp", uri, "-"])
     payload = json.loads(proc.stdout or "{}")
     return dict(payload) if isinstance(payload, Mapping) else payload
 
@@ -236,20 +232,12 @@ def _s3_endpoint_url() -> str | None:
 
 def _run_aws(
     command: list[str],
-    *,
-    capture_output: bool = False,
-) -> subprocess.CompletedProcess[str]:
+) -> _s3_cli.AwsCliTextResult:
     """Run one AWS CLI command and raise a useful error on failure."""
 
-    should_capture_output = True if not capture_output else capture_output
     last_message = ""
     for attempt in range(1, AWS_CLI_RETRY_ATTEMPTS + 1):
-        proc = subprocess.run(
-            command,
-            check=False,
-            capture_output=should_capture_output,
-            text=True,
-        )
+        proc = _s3_cli.run_aws_cli(command)
         if proc.returncode == 0:
             return proc
         last_message = (proc.stderr or proc.stdout or "").strip()

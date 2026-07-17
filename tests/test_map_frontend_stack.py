@@ -205,7 +205,10 @@ def test_react_frontend_retains_boundary_and_sensor_map_behavior() -> None:
     layer_sync = (ROOT / "map/frontend/src/hooks/useMapLayerSync.ts").read_text()
     overlay = (ROOT / "map/frontend/src/components/MapOverlayCard.tsx").read_text()
     runtime = (ROOT / "map/frontend/src/hooks/useMapRuntime.ts").read_text()
-    geometry = (ROOT / "map/frontend/src/mapGeometry.ts").read_text()
+    boundary_geometry = (ROOT / "map/frontend/src/mapBoundaryGeometry.ts").read_text()
+    presentation = (ROOT / "map/frontend/src/mapBoundaryPresentation.ts").read_text()
+    ugcs_labels = (ROOT / "map/frontend/src/mapUgcsLabels.ts").read_text()
+    controls = (ROOT / "map/frontend/src/components/BoundaryControls.tsx").read_text()
     styles = (ROOT / "map/frontend/src/styles.css").read_text()
     config = (ROOT / "map/frontend/src/mapConfig.ts").read_text()
 
@@ -219,9 +222,13 @@ def test_react_frontend_retains_boundary_and_sensor_map_behavior() -> None:
     assert 'id: "ihv-sensor-points"' in config
     assert 'id: "ihv-sensor-labels"' in config
     assert "sensorLabelsVisibleAtScale" in layer_sync
-    assert "BOUNDARY_DISPLAY_NAMES" in geometry
-    assert "geometryContainsPoint" in geometry
-    assert "exteriorBoundaryLabelPoint" in geometry
+    assert 'from "../mapBoundaryPresentation"' in catalog
+    assert 'from "../mapBoundaryPresentation"' in controls
+    assert 'from "../mapUgcsLabels"' in layer_sync
+    assert "BOUNDARY_DISPLAY_NAMES" in presentation
+    assert "geometryContainsPoint" in boundary_geometry
+    assert "exteriorBoundaryLabelPoint" in ugcs_labels
+    assert not (ROOT / "map/frontend/src/mapGeometry.ts").exists()
     assert '"text-offset": ["get", "display_text_offset"]' in config
     assert '"text-allow-overlap": true' in config
     assert '"fill-pattern": UGCS_STIPPLE_PATTERN_IMAGE_ID' in config
@@ -239,11 +246,21 @@ def test_react_frontend_retains_boundary_and_sensor_map_behavior() -> None:
 def test_ugcs_label_anchors_stay_with_their_own_boundaries_across_zoom_levels() -> None:
     script = """
 import fs from "node:fs";
-const geometry = await import(
-  "data:text/javascript," +
-    encodeURIComponent(fs.readFileSync("map/frontend/src/mapGeometry.ts", "utf8")),
+const moduleUrl = (source) => "data:text/javascript," + encodeURIComponent(source);
+const geometryUrl = moduleUrl(
+  fs.readFileSync("map/frontend/src/mapBoundaryGeometry.ts", "utf8"),
 );
-const features = geometry.displayBoundaryFeatures(
+const withGeometry = (source) => source.replace(
+  'from "./mapBoundaryGeometry";',
+  `from "${geometryUrl}";`,
+);
+const presentation = await import(moduleUrl(withGeometry(
+  fs.readFileSync("map/frontend/src/mapBoundaryPresentation.ts", "utf8"),
+)));
+const labels = await import(moduleUrl(withGeometry(
+  fs.readFileSync("map/frontend/src/mapUgcsLabels.ts", "utf8"),
+)));
+const features = presentation.displayBoundaryFeatures(
   JSON.parse(fs.readFileSync("map/frontend/public/boundaries.geojson", "utf8")).features,
 );
 const onBoundary = (point, feature) => {
@@ -262,7 +279,7 @@ const onBoundary = (point, feature) => {
 const labelSets = [
   { bounds: [-122.92, 38.44, -122.88, 38.47] },
   { bounds: [-122.903, 38.452, -122.893, 38.46] },
-].map((viewport) => geometry.ugcsLabelFeatures(features, features, viewport));
+].map(() => labels.ugcsLabelFeatures(features, features));
 console.log(JSON.stringify({
   labelSets,
   bigLabelsOnOwnBoundary: labelSets[0]
@@ -320,7 +337,7 @@ def test_react_frontend_keeps_persistence_and_drag_stack_contracts() -> None:
     runtime = (ROOT / "map/frontend/src/hooks/useMapRuntime.ts").read_text()
     state = (ROOT / "map/frontend/src/uiState.ts").read_text()
     utils = (ROOT / "map/frontend/src/mapUtils.ts").read_text()
-    geometry = (ROOT / "map/frontend/src/mapGeometry.ts").read_text()
+    presentation = (ROOT / "map/frontend/src/mapBoundaryPresentation.ts").read_text()
     styles = (ROOT / "map/frontend/src/styles.css").read_text()
 
     assert 'UI_STATE_STORAGE_KEY = "ihv-map-ui-state-v2"' in state
@@ -360,7 +377,7 @@ def test_react_frontend_keeps_persistence_and_drag_stack_contracts() -> None:
     assert 'className="dataset-index-select"' in controls
     assert 'ndre: "(b3-b4)/(b3+b4)"' in utils
     assert 'gndvi: "(b3-b2)/(b3+b2)"' in utils
-    assert '"C High PG boundary": "Ca"' in geometry
+    assert '"C High PG boundary": "Ca"' in presentation
     assert ".dataset-index-select" in styles
     assert ".dataset-order-card.is-drop-target" in styles
 
@@ -368,14 +385,18 @@ def test_react_frontend_keeps_persistence_and_drag_stack_contracts() -> None:
 def test_react_frontend_retains_boundary_and_sensor_assets() -> None:
     catalog = (ROOT / "map/frontend/src/hooks/useMapCatalogData.ts").read_text()
     layer_sync = (ROOT / "map/frontend/src/hooks/useMapLayerSync.ts").read_text()
-    geometry = (ROOT / "map/frontend/src/mapGeometry.ts").read_text()
+    boundary_geometry = (ROOT / "map/frontend/src/mapBoundaryGeometry.ts").read_text()
+    presentation = (ROOT / "map/frontend/src/mapBoundaryPresentation.ts").read_text()
+    ugcs_labels = (ROOT / "map/frontend/src/mapUgcsLabels.ts").read_text()
     payload = json.loads((ROOT / "map/frontend/public/boundaries.geojson").read_text())
     sensors = json.loads((ROOT / "map/frontend/public/sensors.geojson").read_text())
 
     assert "displayBoundaryFeatures" in catalog
     assert "ugcsLabelFeatures" in layer_sync
-    assert "BOUNDARY_DISPLAY_NAMES" in geometry
-    assert "geometryContainsPoint" in geometry
+    assert "BOUNDARY_DISPLAY_NAMES" in presentation
+    assert "geometryContainsPoint" in boundary_geometry
+    assert "ugcsLabelFeatures" in ugcs_labels
+    assert not (ROOT / "map/frontend/src/mapGeometry.ts").exists()
     assert "sensorLabelsVisibleAtScale" in layer_sync
     assert "ihv-sensor-labels" in layer_sync
     assert payload["type"] == "FeatureCollection"

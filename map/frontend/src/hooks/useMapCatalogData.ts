@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-import { displayBoundaryFeatures } from "../mapGeometry";
+import { displayBoundaryFeatures } from "../mapBoundaryPresentation";
 import {
   BOUNDARY_GEOJSON_URL,
   SENSOR_GEOJSON_URL,

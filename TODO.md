@@ -32,6 +32,21 @@
 
 ## Maintenance
 
+- [x] Split the public-map boundary geometry, presentation, and UgCS label placement into
+      focused owners.
+  - Keep catalog loading, boundary controls, and MapLibre layer synchronization pointed at their
+    direct owners; preserve the stable colors, canonical display names, and feature-anchored
+    UgCS labels.
+  - `mapBoundaryGeometry`, `mapBoundaryPresentation`, and `mapUgcsLabels` now own those three
+    concerns respectively; the mixed `mapGeometry` module is removed and guarded by the frontend
+    regression suite.
+
+- [x] Consolidate map-ingestion AWS CLI text-command execution behind the documented S3 command
+      owner.
+  - `s3_cli` now owns the decoded, captured command contract used by inventory, extractor
+    materialization, embedded GPS, Dagster report, and review-action owners; operation-specific
+    retries and errors remain local.
+
 - [x] Consolidate sorted and unsorted Dagster step-pod runtime settings into documented aggregate
       contracts.
   - `MediaStepPodSettings` now carries each job's full execution contract; both run-config

@@ -8,6 +8,7 @@ import subprocess
 from typing import Any
 
 from map.ingestion import dagster_report_writers as writers
+from map.ingestion import s3_cli
 
 
 def test_join_artifact_uri_handles_local_and_s3_roots(tmp_path: Path) -> None:
@@ -72,8 +73,6 @@ def test_write_json_report_uses_aws_cli_for_s3(
 
     def fake_run_aws(
         command: list[str],
-        *,
-        capture_output: bool = False,
     ) -> subprocess.CompletedProcess[str]:
         calls.append(command)
         payload_path = Path(command[-2])
@@ -102,8 +101,6 @@ def test_read_json_reports_batches_same_s3_parent(
 
     def fake_run_aws(
         command: list[str],
-        *,
-        capture_output: bool = False,
     ) -> subprocess.CompletedProcess[str]:
         calls.append(command)
         cp_index = command.index("cp")
@@ -152,7 +149,7 @@ def test_run_aws_retries_transient_cli_failure(monkeypatch) -> None:
             return subprocess.CompletedProcess(command, 1, "", "temporary s3 failure")
         return subprocess.CompletedProcess(command, 0, "", "")
 
-    monkeypatch.setattr(writers.subprocess, "run", fake_run)
+    monkeypatch.setattr(s3_cli.subprocess, "run", fake_run)
     monkeypatch.setattr(writers.time, "sleep", lambda seconds: sleeps.append(seconds))
 
     result = writers._run_aws(["aws", "s3", "cp", "source", "dest"])

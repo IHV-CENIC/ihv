@@ -4,18 +4,18 @@ from __future__ import annotations
 
 import json
 import os
-import subprocess
 from dataclasses import dataclass
-from typing import Callable, Mapping, Sequence
+from typing import Mapping, Sequence
 from urllib.parse import quote, urlencode
 
+import map.ingestion.s3_cli as _s3_cli
 from map.ingestion.review_action_s3_destinations import (
     destination_matches_source,
     existing_destination_copy_state,
     operation_size,
 )
 
-CommandRunner = Callable[[Sequence[str]], subprocess.CompletedProcess[str]]
+CommandRunner = _s3_cli.AwsCliTextRunner
 
 
 @dataclass(frozen=True)
@@ -192,7 +192,7 @@ def _head_source_or_none(
     return source_payload
 
 
-def _is_not_found_error(result: subprocess.CompletedProcess[str]) -> bool:
+def _is_not_found_error(result: _s3_cli.AwsCliTextResult) -> bool:
     """Return whether a failed AWS CLI head call represents a missing object."""
 
     text = f"{result.stderr} {result.stdout}".lower()
@@ -223,7 +223,7 @@ def _run_s3api(
     bucket: str,
     key: str,
     *extra_args: str,
-) -> subprocess.CompletedProcess[str]:
+) -> _s3_cli.AwsCliTextResult:
     """Run one ``aws s3api`` action using shared endpoint and runner settings."""
 
     return runtime.run(
@@ -249,16 +249,10 @@ def _bucket_from_s3_uri(uri: str) -> str:
     return uri.removeprefix("s3://").split("/", 1)[0]
 
 
-def _run_command(args: Sequence[str]) -> subprocess.CompletedProcess[str]:
+def _run_command(args: Sequence[str]) -> _s3_cli.AwsCliTextResult:
     """Run an AWS CLI command and capture text output."""
 
-    return subprocess.run(
-        list(args),
-        check=False,
-        text=True,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
-    )
+    return _s3_cli.run_aws_cli(args)
 
 
 __all__ = [

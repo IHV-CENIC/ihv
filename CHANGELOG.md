@@ -2,6 +2,15 @@
 
 ## 2026-07-17
 
+- Split public-map boundary handling into direct geometry, presentation, and UgCS-label owners.
+  Catalog loading, controls, and MapLibre synchronization now import only their respective
+  boundary concern; stable map behavior is covered without retaining the old mixed module.
+
+- Consolidated map-ingestion AWS CLI text execution in the documented S3 command owner.
+  Inventory, extractor materialization, embedded-GPS, Dagster artifact, and review-action paths
+  retain their operation-specific retry and error policies while sharing one decoded-output
+  invocation contract.
+
 - Fixed the shared subprocess runner to omit an unset timeout while still forwarding explicit
   timeout values, preserving its documented default invocation contract.
 

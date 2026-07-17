@@ -1,14 +1,23 @@
-"""Resolve AWS CLI commands for map-ingestion S3 operations.
+"""Build and execute AWS CLI commands for map-ingestion S3 operations.
 
-All map-ingestion modules that execute the AWS CLI use this owner to select the
-same executable and optional endpoint arguments. S3 inventory, artifact, and
-temporary-materialization modules add their operation-specific arguments.
+Map-ingestion modules use this owner for the executable, endpoint arguments,
+and default text-mode execution contract. Callers add operation-specific
+arguments and retain responsibility for retries and command-specific errors.
 """
 
 from __future__ import annotations
 
 import os
+import subprocess
+from collections.abc import Callable, Sequence
 from pathlib import Path
+from typing import TypeAlias
+
+AwsCliTextResult: TypeAlias = subprocess.CompletedProcess[str]
+"""Completed text-mode result returned by an AWS CLI invocation."""
+
+AwsCliTextRunner: TypeAlias = Callable[[Sequence[str]], AwsCliTextResult]
+"""Callable contract for an AWS CLI command runner used by guarded actions."""
 
 
 def aws_cli_base(endpoint_url: str | None) -> list[str]:
@@ -25,6 +34,22 @@ def aws_cli_base(endpoint_url: str | None) -> list[str]:
     if endpoint_url:
         command.extend(["--endpoint-url", endpoint_url])
     return command
+
+
+def run_aws_cli(command: Sequence[str]) -> AwsCliTextResult:
+    """Run an AWS CLI command with decoded, captured standard streams.
+
+    This helper deliberately does not raise for a nonzero exit status. Its
+    callers apply the operation-specific retry, fallback, and error policies.
+
+    Args:
+        command: Fully constructed AWS CLI argument vector.
+
+    Returns:
+        The completed process result with text ``stdout`` and ``stderr``.
+    """
+
+    return subprocess.run(list(command), check=False, capture_output=True, text=True)
 
 
 def _aws_cli_executable() -> str:
@@ -49,4 +74,4 @@ def _aws_cli_executable() -> str:
     return "aws"
 
 
-__all__ = ["aws_cli_base"]
+__all__ = ["aws_cli_base", "run_aws_cli"]

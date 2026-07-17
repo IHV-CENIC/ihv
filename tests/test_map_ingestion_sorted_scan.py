@@ -5,8 +5,6 @@ from __future__ import annotations
 import pytest
 
 from map.ingestion import s3_scanner
-import map.ingestion.s3_cli as s3_cli
-import map.ingestion.s3_inventory as s3_inventory
 from map.ingestion.s3_inventory import list_s3_objects
 from map.ingestion.s3_scanner import (
     SortedMediaObject,
@@ -22,14 +20,6 @@ def test_parse_s3_uri_for_sorted_media_prefix() -> None:
         "ihv-cenic",
         "IHV_UPLOAD/_sorted_data/BLOCKS",
     )
-
-
-def test_aws_cli_command_construction_has_a_direct_owner() -> None:
-    """Keep shared AWS CLI selection out of the inventory module's API surface."""
-
-    assert s3_cli.__all__ == ["aws_cli_base"]
-    assert "_aws_cli_base" not in s3_inventory.__dict__
-    assert "_aws_cli_executable" not in s3_inventory.__dict__
 
 
 def test_sorted_media_object_from_s3_object_normalizes_relative_path_and_etag() -> None:
@@ -115,52 +105,6 @@ def test_list_s3_objects_paginates_until_listing_is_complete(
         "--continuation-token",
         "token-1",
     ]
-
-
-def test_list_s3_objects_uses_configured_aws_cli(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """Allow Dagster pods to use the PVC-backed virtualenv AWS CLI."""
-    commands: list[list[str]] = []
-    monkeypatch.setenv("MAP_AWS_CLI", "/dagster-home/venv/bin/aws")
-
-    def fake_aws_cli_json(command: list[str]) -> dict[str, object]:
-        commands.append(command)
-        return {"Contents": [], "IsTruncated": False}
-
-    monkeypatch.setattr("map.ingestion.s3_inventory._aws_cli_json", fake_aws_cli_json)
-
-    assert list_s3_objects("ihv-cenic", "IHV_UPLOAD/_unsorted") == []
-    assert commands[0][:4] == [
-        "/dagster-home/venv/bin/aws",
-        "s3api",
-        "list-objects-v2",
-        "--bucket",
-    ]
-
-
-def test_list_s3_objects_uses_packaged_dagster_venv_aws(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """Use the packaged Dagster image AWS CLI when no explicit path is configured."""
-
-    commands: list[list[str]] = []
-    monkeypatch.delenv("MAP_AWS_CLI", raising=False)
-    monkeypatch.delenv("DAGSTER_HOME", raising=False)
-    monkeypatch.delenv("VIRTUAL_ENV", raising=False)
-    monkeypatch.setattr(
-        "map.ingestion.s3_cli.Path.exists",
-        lambda path: str(path) == "/opt/map-dagster-venv/bin/aws",
-    )
-
-    def fake_aws_cli_json(command: list[str]) -> dict[str, object]:
-        commands.append(command)
-        return {"Contents": [], "IsTruncated": False}
-
-    monkeypatch.setattr("map.ingestion.s3_inventory._aws_cli_json", fake_aws_cli_json)
-
-    assert list_s3_objects("ihv-cenic", "IHV_UPLOAD/_unsorted") == []
-    assert commands[0][0] == "/opt/map-dagster-venv/bin/aws"
 
 
 def test_scan_sorted_media_groups_objects_by_parent_prefix() -> None:

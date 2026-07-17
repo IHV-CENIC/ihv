@@ -1,149 +1,22 @@
 // @ts-nocheck
-// Boundary-display geometry stays independent of React so the MapLibre layer can be tested
-// and reused without rendering the control surface.
-const BOUNDARY_DISPLAY_NAMES = {
-  "Big 1/Still boundary": "Big 1",
-  "Big 2/Still boundary": "Big 2",
-  "Big 3/Still boundary": "Big 3",
-  "Big 4/Still boundary": "Big 4",
-  "C High PG boundary": "Ca",
-};
-const UGCS_BOUNDARY_NAMES = new Set(Object.keys(BOUNDARY_DISPLAY_NAMES));
+/**
+ * Build stable, feature-owned MapLibre label features for the UgCS route boundaries.
+ *
+ * This module consumes the display fields added by ``mapBoundaryPresentation`` and the pure
+ * polygon predicates from ``mapBoundaryGeometry``. It deliberately returns GeoJSON features
+ * rather than manipulating a MapLibre layer so layer synchronization stays a separate concern.
+ */
+
+import {
+  boundaryBounds,
+  boundaryName,
+  geometryContainsPoint,
+} from "./mapBoundaryGeometry";
+
 const BIG_ONE_BOUNDARY_NAME = "Big 1/Still boundary";
 const C_HIGH_BOUNDARY_NAME = "C High PG boundary";
-const BOUNDARY_COLOR_PALETTE = [
-  "#d32f2f",
-  "#7b1fa2",
-  "#1976d2",
-  "#00796b",
-  "#388e3c",
-  "#f57c00",
-  "#5d4037",
-  "#c2185b",
-  "#455a64",
-  "#689f38",
-  "#0097a7",
-  "#ef6c00",
-];
-const BOUNDARY_ADJACENCY_GAP = 0.00002;
 
-function boundaryName(feature) {
-  return feature.properties?.boundary_name || "Unnamed block";
-}
-
-function boundaryColorSeed(name) {
-  let hash = 0;
-  for (const character of name) hash = (hash * 31 + character.charCodeAt(0)) | 0;
-  return Math.abs(hash);
-}
-
-function boundaryColor(name, unavailable = new Set()) {
-  const start = boundaryColorSeed(name) % BOUNDARY_COLOR_PALETTE.length;
-  for (let offset = 0; offset < BOUNDARY_COLOR_PALETTE.length; offset += 1) {
-    const color = BOUNDARY_COLOR_PALETTE[(start + offset) % BOUNDARY_COLOR_PALETTE.length];
-    if (!unavailable.has(color)) return color;
-  }
-  return BOUNDARY_COLOR_PALETTE[start];
-}
-
-function coordinateBounds(coordinates, bounds = [Infinity, Infinity, -Infinity, -Infinity]) {
-  if (!Array.isArray(coordinates)) return bounds;
-  if (typeof coordinates[0] === "number" && typeof coordinates[1] === "number") {
-    bounds[0] = Math.min(bounds[0], coordinates[0]);
-    bounds[1] = Math.min(bounds[1], coordinates[1]);
-    bounds[2] = Math.max(bounds[2], coordinates[0]);
-    bounds[3] = Math.max(bounds[3], coordinates[1]);
-    return bounds;
-  }
-  for (const child of coordinates) coordinateBounds(child, bounds);
-  return bounds;
-}
-
-function boundaryBounds(feature) {
-  return coordinateBounds(feature.geometry?.coordinates);
-}
-
-function boundariesAreAdjacent(leftBounds, rightBounds) {
-  return (
-    leftBounds[0] <= rightBounds[2] + BOUNDARY_ADJACENCY_GAP &&
-    leftBounds[2] + BOUNDARY_ADJACENCY_GAP >= rightBounds[0] &&
-    leftBounds[1] <= rightBounds[3] + BOUNDARY_ADJACENCY_GAP &&
-    leftBounds[3] + BOUNDARY_ADJACENCY_GAP >= rightBounds[1]
-  );
-}
-
-function displayBoundaryFeature(feature, displayColor = boundaryColor(boundaryName(feature))) {
-  const name = boundaryName(feature);
-  return {
-    ...feature,
-    properties: {
-      ...feature.properties,
-      display_name: BOUNDARY_DISPLAY_NAMES[name] || name,
-      display_color: displayColor,
-      display_fill_opacity: UGCS_BOUNDARY_NAMES.has(name) ? 0.1 : 0.5,
-      display_is_ugcs: UGCS_BOUNDARY_NAMES.has(name),
-    },
-  };
-}
-
-function displayBoundaryFeatures(features) {
-  const boundsByFeature = new Map(
-    features.map((feature) => [feature, boundaryBounds(feature)]),
-  );
-  const colorsByFeature = new Map();
-  const ordered = [...features].sort((left, right) => {
-    const seedDifference =
-      boundaryColorSeed(boundaryName(left)) - boundaryColorSeed(boundaryName(right));
-    return seedDifference || boundaryName(left).localeCompare(boundaryName(right));
-  });
-
-  for (const feature of ordered) {
-    const unavailable = new Set();
-    for (const candidate of features) {
-      const candidateColor = colorsByFeature.get(candidate);
-      if (
-        candidateColor &&
-        boundariesAreAdjacent(boundsByFeature.get(feature), boundsByFeature.get(candidate))
-      ) {
-        unavailable.add(candidateColor);
-      }
-    }
-    colorsByFeature.set(feature, boundaryColor(boundaryName(feature), unavailable));
-  }
-
-  return features.map((feature) =>
-    displayBoundaryFeature(feature, colorsByFeature.get(feature)),
-  );
-}
-
-function pointInRing(point, ring) {
-  let inside = false;
-  for (
-    let current = 0, previous = ring.length - 1;
-    current < ring.length;
-    previous = current++
-  ) {
-    const [currentX, currentY] = ring[current];
-    const [previousX, previousY] = ring[previous];
-    const crosses =
-      currentY > point[1] !== previousY > point[1] &&
-      point[0] <
-        ((previousX - currentX) * (point[1] - currentY)) / (previousY - currentY) + currentX;
-    if (crosses) inside = !inside;
-  }
-  return inside;
-}
-
-function geometryContainsPoint(geometry, point) {
-  const polygons =
-    geometry?.type === "Polygon" ? [geometry.coordinates] : geometry?.coordinates || [];
-  return polygons.some(
-    (polygon) =>
-      pointInRing(point, polygon[0]) &&
-      !polygon.slice(1).some((ring) => pointInRing(point, ring)),
-  );
-}
-
+/** Return whether a candidate point is outside every boundary except allowed features. */
 function pointIsOutsideBoundaries(point, boundaries, allowedBoundaries = new Set()) {
   return boundaries.every(
     (feature) =>
@@ -151,11 +24,18 @@ function pointIsOutsideBoundaries(point, boundaries, allowedBoundaries = new Set
   );
 }
 
+/** Return the center of a feature's coordinate bounds for distance comparisons. */
 function boundaryCenter(feature) {
   const [minX, minY, maxX, maxY] = boundaryBounds(feature);
   return [(minX + maxX) / 2, (minY + maxY) / 2];
 }
 
+/**
+ * Find a stable point within Big 1 while excluding every overlapping boundary.
+ *
+ * A fixed grid gives the Ca label a predictable free-space candidate without depending on the
+ * current viewport or map zoom.
+ */
 function pointInsideBigOneOutsideOtherBoundaries(bigOne, boundaries) {
   if (!bigOne) return null;
   const [minX, minY, maxX, maxY] = boundaryBounds(bigOne);
@@ -183,6 +63,7 @@ function pointInsideBigOneOutsideOtherBoundaries(bigOne, boundaries) {
   );
 }
 
+/** Return exterior rings from Polygon and MultiPolygon boundary features. */
 function outerBoundaryRings(feature) {
   const geometry = feature.geometry;
   if (geometry?.type === "Polygon") return [geometry.coordinates?.[0] || []];
@@ -192,6 +73,7 @@ function outerBoundaryRings(feature) {
   return [];
 }
 
+/** Choose the MapLibre text anchor and fixed offset that point away from an edge normal. */
 function labelTextPlacement(normal) {
   if (Math.abs(normal[0]) > Math.abs(normal[1])) {
     return normal[0] > 0
@@ -203,12 +85,17 @@ function labelTextPlacement(normal) {
     : { textAnchor: "top", textOffset: [0, 0.45] };
 }
 
+/**
+ * Choose the clearest stable exterior edge point for one Big route boundary label.
+ *
+ * Candidate points remain on the owning feature's outer ring, while the text offset carries the
+ * label just outside that edge. The ranking prefers clearance from other UgCS boundaries.
+ */
 function exteriorBoundaryLabelPoint(feature, boundaries) {
   const [minX, minY, maxX, maxY] = boundaryBounds(feature);
   const probeDistance = Math.max(Math.max(maxX - minX, maxY - minY) * 0.01, 0.000003);
   const otherUgcsBoundaries = boundaries.filter(
-    (candidate) =>
-      candidate !== feature && candidate.properties?.display_is_ugcs,
+    (candidate) => candidate !== feature && candidate.properties?.display_is_ugcs,
   );
   const candidates = [];
 
@@ -268,7 +155,13 @@ function exteriorBoundaryLabelPoint(feature, boundaries) {
   };
 }
 
-function ugcsLabelFeatures(features, allFeatures = features) {
+/**
+ * Produce display-ready point features for visible UgCS route-boundary labels.
+ *
+ * Big 1–4 labels stay attached to their respective exterior edges. The ``Ca`` label uses the
+ * stable interior free-space point in Big 1 when that point can be found.
+ */
+export function ugcsLabelFeatures(features, allFeatures = features) {
   const bigOne = allFeatures.find(
     (feature) => boundaryName(feature) === BIG_ONE_BOUNDARY_NAME,
   );
@@ -295,13 +188,3 @@ function ugcsLabelFeatures(features, allFeatures = features) {
       };
     });
 }
-
-export {
-  BOUNDARY_DISPLAY_NAMES,
-  UGCS_BOUNDARY_NAMES,
-  boundaryBounds,
-  boundaryName,
-  displayBoundaryFeatures,
-  geometryContainsPoint,
-  ugcsLabelFeatures,
-};

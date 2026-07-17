@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import subprocess
 from pathlib import Path
 
 import map.ingestion.s3_cli as _s3_cli
@@ -23,7 +22,7 @@ def download_s3_object(
     destination.parent.mkdir(parents=True, exist_ok=True)
     command = _s3_cli.aws_cli_base(endpoint_url)
     command.extend(["s3", "cp", f"s3://{bucket}/{key}", str(destination)])
-    completed = subprocess.run(command, check=False, capture_output=True, text=True)
+    completed = _s3_cli.run_aws_cli(command)
     if completed.returncode == 0:
         return
     detail = (completed.stderr or completed.stdout or "S3 download failed").strip()

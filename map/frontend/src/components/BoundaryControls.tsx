@@ -13,7 +13,7 @@ import { ButtonGroup } from "@/components/ui/button-group";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 
-import { UGCS_BOUNDARY_NAMES } from "../mapGeometry";
+import { UGCS_BOUNDARY_NAMES } from "../mapBoundaryPresentation";
 import type { Boundary } from "../types";
 import { disclosureAccordion, MapControlPanel } from "./MapControlPanel";
 

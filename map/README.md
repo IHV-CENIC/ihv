@@ -143,7 +143,11 @@ below the block layers. Big 1–4 use stable, feature-owned points on their own 
 each label has a small fixed screen-space offset outward and uses the edge with the clearest
 separation from the other UgCS boundaries. Their position therefore does not change while
 panning or zooming. `Ca` uses a stable free-space point inside Big 1 while staying outside every
-other boundary. It discovers registered raster assets through `POST /stac/search`, filters to
+other boundary. Frontend ownership keeps pure polygon predicates in
+`mapBoundaryGeometry.ts`, map-only names/colors/fill fields in `mapBoundaryPresentation.ts`, and
+feature-anchored UgCS label features in `mapUgcsLabels.ts`; catalog loading, boundary controls,
+and MapLibre synchronization each import only the owner they need. It discovers registered raster
+assets through `POST /stac/search`, filters to
 explicit HTTP(S) GeoTIFF assets, and labels each layer as
 `<generation source> - <map format> - <block>` (for example, `Pix4D - Orthomosaic - All` and
 `ODM - Orthomosaic - Ca`). The source label uses published STAC provenance, the format derives

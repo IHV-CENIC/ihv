@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-import subprocess
 from pathlib import Path
 from typing import Any, Mapping
 
@@ -74,7 +73,7 @@ def is_ignored_object_name(name: str) -> bool:
 
 def _aws_cli_json(command: list[str]) -> dict[str, Any]:
     """Run an AWS CLI command and decode the JSON payload."""
-    proc = subprocess.run(command, check=False, capture_output=True, text=True)
+    proc = _s3_cli.run_aws_cli(command)
     if proc.returncode != 0:
         message = proc.stderr.strip() or proc.stdout.strip() or "unknown aws cli failure"
         raise RuntimeError(message)

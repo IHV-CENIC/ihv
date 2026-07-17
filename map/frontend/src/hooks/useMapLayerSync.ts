@@ -3,7 +3,7 @@
 import { useEffect, useRef, type RefObject } from "react";
 import type * as MapLibre from "maplibre-gl";
 
-import { ugcsLabelFeatures } from "../mapGeometry";
+import { ugcsLabelFeatures } from "../mapUgcsLabels";
 import {
   BOUNDARY_SOURCE_ID,
   REFERENCE_LAYER_IDS,
