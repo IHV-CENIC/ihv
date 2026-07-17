@@ -8,8 +8,8 @@ from typing import Any
 
 from ihv_sorter.gps_sidecar import SIDECAR_POINT_EXTS
 from ihv_sorter.models import MediaSet
+from ihv_sorter.scan_discovery_i360 import i360_lrv_proxy_names
 from ihv_sorter.scan_inventory import normalize_inventory_entry
-from ihv_sorter.scan_discovery_sources import i360_lrv_proxy_names
 
 
 @dataclass(frozen=True)

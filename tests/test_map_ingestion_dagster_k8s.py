@@ -1,0 +1,167 @@
+"""Regression coverage for the Dagster Kubernetes runtime contract."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import yaml
+
+
+def test_dagster_k8s_manifest_mounts_gis_helpers_for_cluster_imports() -> None:
+    """Cluster Dagster pods need the shared GIS helpers used by map ingestion."""
+
+    manifest = Path("map/k8s/dagster.yaml").read_text(encoding="utf-8")
+
+    assert "--from-file=GIS/scripts" in manifest
+    assert "--from-file=GIS/kmz" in manifest
+    assert "name: map-dagster-gis-scripts" in manifest
+    assert "name: map-dagster-gis-kmz" in manifest
+    assert manifest.count("mount_path: /workspace/GIS/scripts") == 1
+    assert manifest.count("mount_path: /workspace/GIS/kmz") == 1
+    assert manifest.count("mountPath: /workspace/GIS/scripts") == 2
+    assert manifest.count("mountPath: /workspace/GIS/kmz") == 2
+
+
+def test_dagster_runtime_pods_share_local_artifact_storage() -> None:
+    """Kubernetes step workers need shared Dagster artifacts for dynamic outputs."""
+
+    documents = [
+        document
+        for document in yaml.safe_load_all(Path("map/k8s/dagster.yaml").read_text())
+        if document
+    ]
+    webserver = next(
+        item
+        for item in documents
+        if item.get("kind") == "Deployment"
+        and item["metadata"]["name"] == "map-dagster-webserver"
+    )
+    daemon = next(
+        item
+        for item in documents
+        if item.get("kind") == "Deployment"
+        and item["metadata"]["name"] == "map-dagster-daemon"
+    )
+    instance = next(
+        item
+        for item in documents
+        if item.get("kind") == "ConfigMap"
+        and item["metadata"]["name"] == "map-dagster-instance"
+    )
+
+    webserver_spec = webserver["spec"]["template"]["spec"]
+    webserver_mounts = {
+        mount["name"]: mount["mountPath"]
+        for mount in webserver_spec["containers"][0]["volumeMounts"]
+    }
+    webserver_volumes = {volume["name"]: volume for volume in webserver_spec["volumes"]}
+    daemon_mounts = {
+        mount["name"]: mount["mountPath"]
+        for mount in daemon["spec"]["template"]["spec"]["containers"][0]["volumeMounts"]
+    }
+    daemon_volumes = {
+        volume["name"]: volume for volume in daemon["spec"]["template"]["spec"]["volumes"]
+    }
+    instance_config = yaml.safe_load(instance["data"]["dagster.yaml"])
+    launcher_config = instance_config["run_launcher"]["config"]
+
+    assert webserver_mounts["dagster-data"] == "/var/lib/map-ingestion"
+    assert (
+        webserver_volumes["dagster-data"]["persistentVolumeClaim"]["claimName"]
+        == "map-dagster-data-v5"
+    )
+    assert daemon_mounts["dagster-data"] == "/var/lib/map-ingestion"
+    assert (
+        daemon_volumes["dagster-data"]["persistentVolumeClaim"]["claimName"]
+        == "map-dagster-data-v5"
+    )
+    assert (
+        instance_config["local_artifact_storage"]["config"]["base_dir"]
+        == "/var/lib/map-ingestion/dagster-storage"
+    )
+    assert launcher_config["volume_mounts"][0]["name"] == "dagster-data"
+    assert launcher_config["volume_mounts"][0]["mount_path"] == "/var/lib/map-ingestion"
+    assert (
+        launcher_config["volumes"][0]["persistent_volume_claim"]["claim_name"]
+        == "map-dagster-data-v5"
+    )
+
+
+def test_dagster_runtime_image_includes_ps_and_sorted_set_pod_cap() -> None:
+    """The live Dagster image should support process inspection and capped set fan-out."""
+
+    manifest = Path("map/k8s/dagster.yaml").read_text(encoding="utf-8")
+    dockerfile = Path("map/k8s/Dockerfile.dagster").read_text(encoding="utf-8")
+    documents = [document for document in yaml.safe_load_all(manifest) if document]
+    instance = next(
+        item
+        for item in documents
+        if item.get("kind") == "ConfigMap"
+        and item["metadata"]["name"] == "map-dagster-instance"
+    )
+    instance_config = yaml.safe_load(instance["data"]["dagster.yaml"])
+    launcher_config = instance_config["run_launcher"]["config"]
+
+    assert "procps" in dockerfile
+    assert "boto3>=1.34.0" in dockerfile
+    assert "import boto3" in dockerfile
+    assert "ps -o pid= -p 1" in dockerfile
+    assert manifest.count("command -v ps >/dev/null") == 2
+    assert manifest.count("20260625-exiftool-1359-cache-bump") == 3
+    assert manifest.count("MAP_REVIEW_ACTION_COPY_WORKERS") == 3
+    assert manifest.count("MAP_REVIEW_ACTION_S3_RUNTIME") == 3
+    assert manifest.count("MAP_SORTED_EXTRACTOR_RESOURCE_PROFILE") == 3
+    assert manifest.count("import boto3") == 2
+    assert manifest.count("MAP_SORTED_MEDIA_STEP_AVOID_NODES") == 3
+    assert manifest.count("MAP_SORTED_MEDIA_STEP_POD_ACTIVE_DEADLINE_SECONDS") == 3
+    assert "MAP_REVIEW_ACTION_COPY_WORKERS=4" in launcher_config["env_vars"]
+    assert "MAP_REVIEW_ACTION_S3_RUNTIME=boto3" in launcher_config["env_vars"]
+    assert "MAP_SORTED_EXTRACTOR_RESOURCE_PROFILE=throughput" in launcher_config["env_vars"]
+    assert "MAP_SORTED_MEDIA_SET_POD_CONCURRENCY=12" in launcher_config["env_vars"]
+    assert "MAP_SORTED_MEDIA_STEP_BACKOFF_LIMIT=2" in launcher_config["env_vars"]
+    assert (
+        "MAP_SORTED_MEDIA_STEP_AVOID_NODES="
+        "k8s-a100-01.suncorridor.org,pas.loui.net.internet2.edu,msu-nrp.aglt2.org,"
+        "nautilus-it-gpu05.fullerton.edu,nautilus-it-gpu06.fullerton.edu,"
+        "hpc-nrp-g1.nmsu.edu" in launcher_config["env_vars"]
+    )
+    assert (
+        "MAP_SORTED_MEDIA_STEP_POD_ACTIVE_DEADLINE_SECONDS=14400"
+        in launcher_config["env_vars"]
+    )
+
+
+def test_dagster_step_executor_has_required_rbac() -> None:
+    """The Kubernetes step executor needs status reads and cleanup permissions."""
+
+    documents = [
+        document
+        for document in yaml.safe_load_all(Path("map/k8s/dagster.yaml").read_text())
+        if document
+    ]
+    role = next(
+        item
+        for item in documents
+        if item.get("kind") == "Role"
+        and item["metadata"]["name"] == "map-dagster-run-launcher"
+    )
+    rules = role["rules"]
+
+    assert any(
+        rule.get("apiGroups") == ["batch"]
+        and rule.get("resources") == ["jobs/status"]
+        and {"get", "list", "watch"}.issubset(set(rule.get("verbs") or []))
+        for rule in rules
+    )
+    assert any(
+        rule.get("apiGroups") == [""]
+        and rule.get("resources") == ["pods"]
+        and {"delete", "get", "list", "watch"}.issubset(set(rule.get("verbs") or []))
+        for rule in rules
+    )
+    assert any(
+        rule.get("apiGroups") == [""]
+        and rule.get("resources") == ["pods/log", "events"]
+        and {"get", "list", "watch"}.issubset(set(rule.get("verbs") or []))
+        for rule in rules
+    )

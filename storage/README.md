@@ -385,9 +385,11 @@ storage/macos/install_nightly.sh
 
 This installs only `com.ihv.nightly-upload` plus the scripts it calls:
 `run-nightly-upload.sh`, `upload_ihv_data.sh`, `reconcile_backup_before_upload.py`, the
-`preupload_reconcile_actions.py` and `preupload_reconcile_runtime.py` owners, and the local
-sorted-alignment helpers. It creates `~/.config/ihv/upload.env` if missing, but does not overwrite
-an existing env file.
+`preupload_reconcile_reports.py`, `preupload_reconcile_unsorted.py`,
+`preupload_reconcile_sorted.py`, and `preupload_reconcile_runtime.py` owners, and the local
+sorted-alignment helpers. Report retrieval, processed-unsorted reconciliation, and sorted-prefix
+alignment remain direct dependencies of the installed CLI; it creates `~/.config/ihv/upload.env`
+if missing, but does not overwrite an existing env file.
 
 Prerequisites:
 

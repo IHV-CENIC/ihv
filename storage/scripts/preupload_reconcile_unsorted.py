@@ -1,89 +1,25 @@
-"""Report-driven local actions for the backup pre-upload reconcile workflow.
+"""Reconcile processed local ``_unsorted`` sources before the backup upload.
 
-This module translates sorting and mismatch reports into canonical local moves. It owns report
-interpretation and plan application while delegating subprocess, URI, and path mechanics to
-``preupload_reconcile_runtime``. Quarantine is reserved for conflicts and unsafe report rows.
+This module owns sorting-copy-report interpretation, canonical-destination decisions, and
+quarantine cleanup. It delegates local move, duplicate comparison, and path mechanics to
+``preupload_reconcile_runtime``.
 """
 
 from __future__ import annotations
 
 import json
 from collections.abc import Mapping, Sequence
-from pathlib import Path
-from pathlib import PurePosixPath
-import sys
+from pathlib import Path, PurePosixPath
 
-from align_local_sorted_to_s3_inventory import list_local_entries
-from align_local_sorted_to_s3_planning import (
-    MovePlan,
-    action_counts,
-    plan_prefix_alignment,
-    write_plan_csv,
-)
-from align_local_sorted_to_s3_report import load_prefix_moves_from_report
-from preupload_reconcile_runtime import (
-    CommandRunner,
-    MoveResult,
-    is_remote_uri,
-    move_local_path,
-    normalize_report_uri,
-    prune_empty_directories,
-    remove_local_duplicate,
-    relative_key_under_prefix,
-    run_command,
-    same_file_contents,
-    unique_path,
-)
-
-
-def fetch_report(
-    uri: str,
-    destination: Path,
-    *,
-    required: bool,
-    rclone_bin: str,
-) -> Path | None:
-    """Fetch a local or remote report artifact for one reconcile run.
-
-    Args:
-        uri: Local path, rclone URI, or ``s3://`` URI to fetch.
-        destination: Work-directory path for a remote report copy.
-        required: Whether missing or failed fetches should raise an error.
-        rclone_bin: Executable used for remote copies.
-
-    Returns:
-        A readable report path, or ``None`` for an unavailable optional report.
-
-    Raises:
-        RuntimeError: If a required remote fetch fails or produces no file.
-    """
-
-    if not uri:
-        return None
-    source = normalize_report_uri(uri)
-    if is_remote_uri(source):
-        destination.parent.mkdir(parents=True, exist_ok=True)
-        if destination.exists():
-            destination.unlink()
-        try:
-            run_command([rclone_bin, "copyto", source, str(destination)])
-        except RuntimeError:
-            if required:
-                raise
-            print(f"WARNING: could not fetch optional report: {source}", file=sys.stderr)
-            return None
-        if destination.exists():
-            return destination
-        if required:
-            raise RuntimeError(f"required report was not fetched: {source}")
-        print(f"WARNING: optional report not found: {source}", file=sys.stderr)
-        return None
-    path = Path(source).expanduser()
-    if path.exists():
-        return path
-    if required:
-        raise RuntimeError(f"required report not found: {path}")
-    return None
+from preupload_reconcile_runtime import CommandRunner as _CommandRunner
+from preupload_reconcile_runtime import MoveResult as _MoveResult
+from preupload_reconcile_runtime import move_local_path as _move_local_path
+from preupload_reconcile_runtime import prune_empty_directories as _prune_empty_directories
+from preupload_reconcile_runtime import relative_key_under_prefix as _relative_key_under_prefix
+from preupload_reconcile_runtime import remove_local_duplicate as _remove_local_duplicate
+from preupload_reconcile_runtime import run_command as _run_command
+from preupload_reconcile_runtime import same_file_contents as _same_file_contents
+from preupload_reconcile_runtime import unique_path as _unique_path
 
 
 def reconcile_processed_unsorted_sources(
@@ -95,8 +31,8 @@ def reconcile_processed_unsorted_sources(
     s3_prefix: str,
     dry_run: bool,
     rclone_bin: str,
-    runner: CommandRunner | None = None,
-) -> list[MoveResult]:
+    runner: _CommandRunner | None = None,
+) -> list[_MoveResult]:
     """Mirror verified processed sources into local sorted storage.
 
     Args:
@@ -113,7 +49,7 @@ def reconcile_processed_unsorted_sources(
         One audit result per local move, duplicate cleanup, conflict, or missing source.
     """
 
-    command_runner = runner or run_command
+    command_runner = runner or _run_command
     payload = json.loads(copy_report.read_text(encoding="utf-8"))
     operations_by_source: dict[str, list[Mapping[str, object]]] = {}
     for operation in payload.get("operations") or []:
@@ -122,14 +58,14 @@ def reconcile_processed_unsorted_sources(
         if operation.get("status") not in {"copied", "moved"}:
             continue
         source_key = str(operation.get("source_key") or "").strip("/")
-        relative = relative_key_under_prefix(source_key, s3_prefix)
+        relative = _relative_key_under_prefix(source_key, s3_prefix)
         if not relative or not relative.startswith("_unsorted/"):
             continue
         if _safe_relative_path(relative) is None:
             continue
         operations_by_source.setdefault(relative, []).append(operation)
 
-    rows: list[MoveResult] = []
+    rows: list[_MoveResult] = []
     for relative, operations in operations_by_source.items():
         candidates = _local_reconcile_candidates(local_root, quarantine_root, relative)
         handled_source = False
@@ -143,9 +79,9 @@ def reconcile_processed_unsorted_sources(
                 candidate = candidates.pop(0) if candidates else None
                 if candidate is not None:
                     rows.append(
-                        move_local_path(
+                        _move_local_path(
                             candidate,
-                            unique_path(conflict_quarantine_root / relative),
+                            _unique_path(conflict_quarantine_root / relative),
                             dry_run=dry_run,
                             rclone_bin=rclone_bin,
                             runner=command_runner,
@@ -158,7 +94,7 @@ def reconcile_processed_unsorted_sources(
                     handled_source = True
                 else:
                     rows.append(
-                        MoveResult(
+                        _MoveResult(
                             "already_reconciled" if handled_source else "missing",
                             str(local_root / relative),
                             "",
@@ -183,7 +119,7 @@ def reconcile_processed_unsorted_sources(
                     action = "already_reconciled" if handled_source else "missing"
                     reason = "processed source already reconciled or not present locally"
                 rows.append(
-                    MoveResult(
+                    _MoveResult(
                         action,
                         str(local_root / relative),
                         str(destination),
@@ -192,9 +128,9 @@ def reconcile_processed_unsorted_sources(
                 )
                 continue
             if destination.exists():
-                if same_file_contents(candidate, destination):
+                if _same_file_contents(candidate, destination):
                     rows.append(
-                        remove_local_duplicate(
+                        _remove_local_duplicate(
                             candidate,
                             destination,
                             dry_run=dry_run,
@@ -214,9 +150,9 @@ def reconcile_processed_unsorted_sources(
                         candidates = [path for path in candidates if path.exists()]
                 else:
                     rows.append(
-                        move_local_path(
+                        _move_local_path(
                             candidate,
-                            unique_path(conflict_quarantine_root / relative),
+                            _unique_path(conflict_quarantine_root / relative),
                             dry_run=dry_run,
                             rclone_bin=rclone_bin,
                             runner=command_runner,
@@ -229,7 +165,7 @@ def reconcile_processed_unsorted_sources(
                 handled_source = True
                 continue
             rows.append(
-                move_local_path(
+                _move_local_path(
                     candidate,
                     destination,
                     dry_run=dry_run,
@@ -250,8 +186,8 @@ def reconcile_processed_unsorted_sources(
                 )
                 candidates = [path for path in candidates if path.exists()]
     if not dry_run:
-        prune_empty_directories(quarantine_root)
-        prune_empty_directories(local_root / "_unsorted")
+        _prune_empty_directories(quarantine_root)
+        _prune_empty_directories(local_root / "_unsorted")
     return rows
 
 
@@ -282,14 +218,14 @@ def _local_reconcile_candidates(
 def _remove_identical_quarantine_duplicates(
     candidates: Sequence[Path],
     destination: Path,
-) -> list[MoveResult]:
+) -> list[_MoveResult]:
     """Remove historical quarantine copies after canonical bytes are present."""
 
-    rows: list[MoveResult] = []
+    rows: list[_MoveResult] = []
     for candidate in candidates:
-        if candidate.exists() and same_file_contents(candidate, destination):
+        if candidate.exists() and _same_file_contents(candidate, destination):
             rows.append(
-                remove_local_duplicate(
+                _remove_local_duplicate(
                     candidate,
                     destination,
                     dry_run=False,
@@ -315,125 +251,10 @@ def _sorted_destination_relative_path(
 ) -> Path | None:
     """Return a safe local path for an operational sorted destination key."""
 
-    relative = relative_key_under_prefix(destination_key.strip("/"), s3_prefix)
+    relative = _relative_key_under_prefix(destination_key.strip("/"), s3_prefix)
     if not relative or not relative.startswith("_sorted_data/BLOCKS/"):
         return None
     return _safe_relative_path(relative)
 
 
-def reconcile_sorted_prefix_moves(
-    mismatch_report: Path,
-    *,
-    local_root: Path,
-    quarantine_root: Path,
-    bucket: str,
-    s3_prefix: str,
-    plan_csv: Path,
-    dry_run: bool,
-    rclone_bin: str,
-    runner: CommandRunner | None = None,
-) -> tuple[list[MoveResult], dict[str, int]]:
-    """Apply sorted-prefix correction plans to the local backup tree.
-
-    Args:
-        mismatch_report: Applied sorted-media mismatch report.
-        local_root: Local upload root containing ``_sorted_data/BLOCKS``.
-        quarantine_root: Timestamped root for destination conflicts.
-        bucket: S3 bucket used by the mismatch report.
-        s3_prefix: S3 upload prefix corresponding to ``local_root``.
-        plan_csv: Audit CSV path for the generated local alignment plan.
-        dry_run: Whether to plan moves without changing local files.
-        rclone_bin: Executable used for local moves.
-        runner: Optional command runner used by tests or embedding callers.
-
-    Returns:
-        Move results and action counts for the applied prefix plan.
-    """
-
-    command_runner = runner or run_command
-    sorted_root = local_root / "_sorted_data" / "BLOCKS"
-    if not sorted_root.is_dir():
-        return [], {}
-    root_prefix = "/".join(part for part in [s3_prefix, "_sorted_data/BLOCKS"] if part)
-    prefix_moves = load_prefix_moves_from_report(
-        mismatch_report,
-        bucket=bucket,
-        root_prefix=root_prefix,
-    )
-    if not prefix_moves:
-        return [], {}
-    plans = plan_prefix_alignment(
-        sorted_root,
-        list_local_entries(sorted_root, include_hidden=False),
-        prefix_moves,
-    )
-    write_plan_csv(plan_csv, plans)
-    return (
-        apply_sorted_move_plans_with_rclone(
-            plans,
-            sorted_root=sorted_root,
-            quarantine_root=quarantine_root / "_sorted_data" / "BLOCKS",
-            dry_run=dry_run,
-            rclone_bin=rclone_bin,
-            runner=command_runner,
-        ),
-        action_counts(plans),
-    )
-
-
-def apply_sorted_move_plans_with_rclone(
-    plans: Sequence[MovePlan],
-    *,
-    sorted_root: Path,
-    quarantine_root: Path,
-    dry_run: bool,
-    rclone_bin: str,
-    runner: CommandRunner | None = None,
-) -> list[MoveResult]:
-    """Execute sorted move plans with rclone local-to-local moves.
-
-    Args:
-        plans: Prefix-alignment plans to apply.
-        sorted_root: Local ``BLOCKS`` directory used for relative conflict paths.
-        quarantine_root: Root for sources whose canonical destination already exists.
-        dry_run: Whether to pass rclone's dry-run flag.
-        rclone_bin: Executable used for local moves.
-        runner: Optional command runner used by tests or embedding callers.
-
-    Returns:
-        Audit rows for each move, conflict quarantine, or missing source.
-    """
-
-    command_runner = runner or run_command
-    rows: list[MoveResult] = []
-    for plan in plans:
-        if plan.action != "move" or plan.destination is None:
-            continue
-        destination = plan.destination
-        if destination.exists():
-            relative = plan.source.relative_to(sorted_root)
-            destination = unique_path(quarantine_root / relative)
-            reason = "sorted prefix source quarantined because destination already exists"
-        else:
-            reason = plan.reason
-        rows.append(
-            move_local_path(
-                plan.source,
-                destination,
-                dry_run=dry_run,
-                rclone_bin=rclone_bin,
-                runner=command_runner,
-                reason=reason,
-            )
-        )
-    if not dry_run:
-        prune_empty_directories(sorted_root)
-    return rows
-
-
-__all__ = [
-    "apply_sorted_move_plans_with_rclone",
-    "fetch_report",
-    "reconcile_processed_unsorted_sources",
-    "reconcile_sorted_prefix_moves",
-]
+__all__ = ["reconcile_processed_unsorted_sources"]

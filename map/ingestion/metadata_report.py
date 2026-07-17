@@ -1,34 +1,32 @@
 """Build fresh sorted-media metadata reports from S3 object inventory.
 
-This module owns sorted-media listing, public report entrypoints, and report-envelope assembly.
-Current-intake set adaptation and embedded-GPS cache annotation live in
-``map.ingestion.sorted_metadata_report_records``.
+This module owns public report entrypoints, per-set cache routing, and report-envelope
+assembly. Sorted S3 inventory policy lives in
+``map.ingestion.sorted_metadata_report_inventory``; current-intake record adaptation and
+embedded-GPS cache annotation live in ``map.ingestion.sorted_metadata_report_records``.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
-from pathlib import Path
 from typing import TYPE_CHECKING, Any, Iterable, Mapping, Sequence
 
-from map.ingestion.grouping_helpers import group_items_by_key as _group_items_by_key
 from map.ingestion.metadata_report_files import (
-    MEDIA_EXTENSIONS as _MEDIA_EXTENSIONS,
     SidecarLoader as _SidecarLoader,
-    relative_parent as _relative_parent,
 )
 from map.ingestion.metadata_set_validation import (
     build_sorted_set_validation as _build_sorted_set_validation,
-)
-from map.ingestion.s3_inventory import (
-    _is_scannable_object,
-    list_s3_objects as _list_s3_objects,
 )
 from map.ingestion.s3_scanner import (
     DEFAULT_SORTED_MEDIA_URI as _DEFAULT_SORTED_MEDIA_URI,
     ObjectLister as _ObjectLister,
     SortedMediaObject as _SortedMediaObject,
-    parse_s3_uri as _parse_s3_uri,
+)
+from map.ingestion.sorted_metadata_report_inventory import (
+    discover_sorted_metadata_set_paths as _discover_sorted_metadata_set_paths,
+    list_sorted_metadata_objects as _list_sorted_metadata_objects,
+    list_sorted_metadata_set_objects as _list_sorted_metadata_set_objects,
+    sorted_metadata_report_source as _sorted_metadata_report_source,
 )
 from map.ingestion.sorted_metadata_report_records import (
     build_sorted_set_records as _build_sorted_set_records,
@@ -105,11 +103,11 @@ def build_sorted_media_metadata_report(
     """
 
     config = options or MetadataReportOptions()
-    bucket, sorted_prefix = _sorted_media_source(config)
-    objects = _listed_sorted_objects(
+    bucket, sorted_prefix = _sorted_metadata_report_source(config)
+    objects = _list_sorted_metadata_objects(
         bucket,
         sorted_prefix,
-        options=config,
+        config=config,
         object_lister=object_lister,
         list_prefix=sorted_prefix,
     )
@@ -135,22 +133,15 @@ def discover_sorted_media_metadata_sets(
     """Return sorted-media set paths that should be processed independently."""
 
     config = options or MetadataReportOptions()
-    bucket, sorted_prefix = _sorted_media_source(config)
-    objects = _listed_sorted_objects(
+    bucket, sorted_prefix = _sorted_metadata_report_source(config)
+    objects = _list_sorted_metadata_objects(
         bucket,
         sorted_prefix,
-        options=config,
+        config=config,
         object_lister=object_lister,
         list_prefix=sorted_prefix,
     )
-    return [
-        relative_parent
-        for relative_parent, _members in _group_items_by_key(
-            objects,
-            lambda item: _relative_parent(item.relative_path),
-        )
-        if relative_parent
-    ]
+    return _discover_sorted_metadata_set_paths(objects)
 
 
 def build_sorted_media_metadata_report_for_set(
@@ -186,21 +177,14 @@ def build_sorted_media_metadata_report_for_set(
     """
 
     config = options or MetadataReportOptions()
-    relative_parent = relative_set_path.strip("/")
-    if not relative_parent:
-        raise ValueError("relative_set_path must not be empty")
-    bucket, sorted_prefix = _sorted_media_source(config)
-    list_prefix = "/".join((sorted_prefix, relative_parent)).strip("/") + "/"
-    objects = _listed_sorted_objects(
-        bucket,
-        sorted_prefix,
-        options=config,
+    bucket, sorted_prefix = _sorted_metadata_report_source(config)
+    relative_parent, objects = _list_sorted_metadata_set_objects(
+        relative_set_path,
+        config=config,
+        bucket=bucket,
+        sorted_prefix=sorted_prefix,
         object_lister=object_lister,
-        list_prefix=list_prefix,
     )
-    objects = [
-        item for item in objects if _relative_parent(item.relative_path) == relative_parent
-    ]
     cached_report = _cached_sorted_set_metadata_report(
         config,
         bucket,
@@ -248,7 +232,7 @@ def merge_sorted_media_metadata_reports(
     """
 
     config = options or MetadataReportOptions()
-    bucket, sorted_prefix = _sorted_media_source(config)
+    bucket, sorted_prefix = _sorted_metadata_report_source(config)
     return _merge_sorted_metadata_report_payloads(
         reports,
         bucket=bucket,
@@ -312,50 +296,6 @@ def _build_sorted_media_metadata_report_from_objects(
         files,
         set_validation,
     )
-
-
-def _sorted_media_source(config: MetadataReportOptions) -> tuple[str, str]:
-    """Return normalized bucket and sorted prefix for metadata-report options."""
-
-    bucket, prefix = _parse_s3_uri(config.uri)
-    return bucket, prefix.strip("/")
-
-
-def _listed_sorted_objects(
-    bucket: str,
-    sorted_prefix: str,
-    *,
-    options: MetadataReportOptions,
-    object_lister: _ObjectLister | None,
-    list_prefix: str,
-) -> list[_SortedMediaObject]:
-    """List and normalize sorted-media S3 objects under one prefix."""
-
-    lister = object_lister or _list_s3_objects
-    objects = [
-        _SortedMediaObject.from_s3_object(
-            bucket=bucket,
-            sorted_prefix=sorted_prefix,
-            payload=payload,
-        )
-        for payload in lister(bucket, list_prefix, options.endpoint_url)
-        if _is_scannable_object(payload)
-    ]
-    if options.exclude_derivative_outputs:
-        objects = [item for item in objects if "/derivatives/" not in f"/{item.key}/"]
-    if options.max_extractor_media_files > 0:
-        media_keys = {
-            item.key
-            for item in objects
-            if Path(item.relative_path).suffix.lower() in _MEDIA_EXTENSIONS
-        }
-        allowed_media_keys = set(sorted(media_keys)[: options.max_extractor_media_files])
-        objects = [
-            item
-            for item in objects
-            if item.key not in media_keys or item.key in allowed_media_keys
-        ]
-    return objects
 
 
 __all__ = [

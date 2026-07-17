@@ -30,6 +30,10 @@ credentials.
   keys, widget titles, and cross-dashboard links across the current Thingsboard tenant
 - `dashboard/thingsboard/soil_sensors_live.json`: the redacted live `Soil Sensors` export used
   as the template source for the grouped dashboard generators
+- `dashboard/thingsboard/thingsboard_dashboard_helpers.py`: tolerant readers for optional
+  existing-dashboard widgets, layout cells, titles, and dimensions used to preserve layouts
+- `dashboard/thingsboard/thingsboard_dashboard_templates.py`: strict template widget, layout,
+  datasource, and data-key extraction used by generated dashboard builders
 - `dashboard/thingsboard/thingsboard_telemetry_keys.json`: a redacted live ThingsBoard device
   and telemetry-key inventory used by the grouped dashboard generators and related joins
 - `dashboard/thingsboard/thingsboard_inventory.json`: the last redacted live auth/dashboard

@@ -16,6 +16,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_dashboard_probe_influxdb.py`             | InfluxDB dashboard probe helper coverage      |
 | `test_dashboard_probe_services.py`             | shared dashboard service helper contracts     |
 | `test_dashboard_probe_thingsboard.py`          | ThingsBoard dashboard probe helper coverage   |
+| `test_thingsboard_dashboard_readers.py`        | ThingsBoard reader/template ownership boundary |
 | `test_device_block_map_collection.py`          | device-block-map payload collection output    |
 | `test_device_block_map_resolution.py`          | device-block-map record resolution helpers    |
 | `test_device_block_map_wrappers.py`            | device-block-map shared wrapper alignment     |
@@ -34,22 +35,33 @@ elsewhere in the repo do not run during normal validation.
 | `test_map_ingestion_spatial_assignment.py`     | GPS polygon assignment and review policy     |
 | `test_map_ingestion_sorted_datasets.py`        | sorted-media metadata and registration flows  |
 | `test_map_ingestion_sorted_metadata_report.py` | sorted-media metadata-report CLI output       |
+| `test_map_ingestion_sorted_metadata_report_inventory.py` | sorted S3 inventory filters and fan-out ownership |
 | `test_map_ingestion_sorted_scan.py`            | sorted-media S3 scanning and path parsing     |
 | `test_map_ingestion_unsorted_intake.py`        | unsorted-intake helpers, CLI, and previews    |
 | `test_nextcloud_share.py`                      | Nextcloud share URL and WebDAV client boundaries |
+| `test_preupload_reconcile_reports.py`          | pre-upload report retrieval and public owners |
+| `test_preupload_reconcile_unsorted.py`         | processed-unsorted local reconciliation       |
+| `test_preupload_reconcile_sorted.py`           | sorted-prefix local reconciliation             |
+| `test_reconcile_backup_before_upload.py`       | pre-upload CLI, runtime, and installer wiring |
 | `test_map_ingestion_unsorted_intake_sidecar_gps.py` | GPS sidecar points and metadata summaries |
 | `test_map_ingestion_unsorted_intake_sidecar_altitude.py` | sidecar altitude format parsing     |
 | `test_map_ingestion_unsorted_intake_report.py` | unsorted-intake reports and review routing    |
 | `test_map_ingestion_review_table.py`           | review-table rows, split policy, and Markdown |
 | `test_map_ingestion_review_table_artifacts.py` | review-table artifact writes and decisions    |
 | `test_map_ingestion_review_action_python_s3.py` | review-action Python S3 helper contracts     |
-| `test_map_ingestion_dagster.py`                | optional Dagster definitions entrypoint       |
+| `test_map_ingestion_dagster_module_surfaces.py` | Dagster module export boundaries             |
+| `test_map_ingestion_dagster_definitions.py`    | optional definitions, schedules, and assets   |
+| `test_map_ingestion_dagster_artifacts.py`      | file-backed artifacts and human-readable previews |
+| `test_map_ingestion_dagster_k8s.py`            | Kubernetes runtime manifest and RBAC contract |
 | `test_map_ingestion_dagster_run_config.py`     | zero-config Dagster run-config defaults       |
-| `test_map_ingestion_dagster_production.py`     | production Dagster pipeline assets/payloads   |
+| `test_map_ingestion_dagster_production_surfaces.py` | production module export boundaries       |
+| `test_map_ingestion_dagster_production_pipeline.py` | production wiring, run-config, and guidance |
+| `test_map_ingestion_dagster_production_payloads.py` | production and smoke payload execution     |
 | `test_sorter_reporting_failures.py`            | sorter failure records and retry continuation |
 | `test_sorter_reporting_paths.py`               | report path/date resolution and cache helpers |
 | `test_sorter_reporting_records.py`             | sorter waypoint and position record helpers   |
 | `test_sorter_reporting_rendering.py`           | sorter report line rendering helpers          |
+| `test_sorter_scan_discovery_i360.py`           | direct I360 capture and LRV discovery ownership |
 | `test_sort_unsorted_launch_scripts.py`         | sort-unsorted CronJob launcher regressions    |
 | `test_sort_unsorted_trigger_launch.py`         | sort-unsorted manual Job trigger regressions  |
 | `test_common_sh_helpers.py`                    | shared `common.sh` shell helper behavior      |
@@ -76,9 +88,26 @@ rebuilding them inline.
 The split dashboard probe modules import their dashboard owner modules directly so focused
 coverage does not hide helper ownership behind a test-only reexport layer.
 
-Map-ingestion Dagster tests share optional-definition loading plus run-config op-name and
-op-config access through `map_ingestion_dagster_test_support.py` so assertions focus on job
-behavior instead of nested Dagster config dictionary plumbing.
+ThingsBoard dashboard readers tolerate missing existing-layout data, while generated-dashboard
+template extractors require complete widget, layout, datasource, and data-key payloads. Their
+focused regression imports both direct owners and prevents the reader module from retaining
+template-validation exports.
+
+I360 capture discovery owns canonical video keys, segmented LRV proxy candidates, and preferred
+one-video set construction. The Mini/drone/generic source owner retains shared media suffixes and
+non-I360 set construction; focused coverage checks both direct behavior and the absence of I360
+exports from that generic owner.
+
+Pre-upload reconciliation regressions are separated by report retrieval, processed-unsorted
+reconciliation, sorted-prefix reconciliation, and CLI/runtime integration. The CLI suite only
+asserts orchestration and installed-agent wiring; direct owners retain their own move and fetch
+contracts without test-only compatibility imports.
+
+Map-ingestion Dagster regressions are separated by module surface, optional-definition assembly,
+file-backed artifact/preview, Kubernetes runtime, production pipeline wiring, and payload
+execution ownership. Definition and run-config suites share optional-definition loading plus
+run-config op-name and op-config access through `map_ingestion_dagster_test_support.py`, so
+assertions focus on behavior instead of nested Dagster config dictionary plumbing.
 
 The shell-script regression modules share generic executable command doubles and shell
 subprocess helpers in `shell_script_test_support.py`. Failure-logging regressions keep their

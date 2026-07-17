@@ -6,7 +6,7 @@ import copy
 from dataclasses import dataclass
 from typing import Any
 
-from dashboard.thingsboard.thingsboard_dashboard_helpers import (
+from dashboard.thingsboard.thingsboard_dashboard_templates import (
     first_datakey,
     first_datasource,
     first_layout_payload,

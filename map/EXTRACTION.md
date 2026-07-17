@@ -88,8 +88,13 @@ external-tool execution over every object.
   report chain as numbered Dagster assets: unsorted intake, spatial classification, asset
   organization, derivative planning, storage locations, STAC registration, publish decision,
   and final summary.
-- `map.ingestion.metadata_report.build_sorted_media_metadata_report` scans sorted S3 media and
-  records object-level metadata, parsed path fields, and sidecar pairings.
+- `map.ingestion.sorted_metadata_report_inventory` owns sorted S3 source normalization,
+  scannable-object filtering, derivative exclusion, bounded extractor-media selection, and
+  independently processable set discovery for full reports, selected-set extraction, and
+  Dagster fan-out.
+- `map.ingestion.metadata_report.build_sorted_media_metadata_report` owns public sorted-report
+  entrypoints, per-set cache routing, and envelope assembly for object-level metadata, parsed
+  path fields, and sidecar pairings.
 - `map.ingestion.sorted_metadata_report_records` reuses current unsorted-intake set assembly for
   sorted reports, then adds sorted-path metadata, sidecar links, and embedded-GPS cache status
   before sorted-path validation runs.
@@ -156,6 +161,7 @@ external-tool execution over every object.
 - [map/ingestion/extractor_execution.py](ingestion/extractor_execution.py)
 - [map/ingestion/unsorted_intake_metadata.py](ingestion/unsorted_intake_metadata.py)
 - [map/ingestion/metadata_report.py](ingestion/metadata_report.py)
+- [map/ingestion/sorted_metadata_report_inventory.py](ingestion/sorted_metadata_report_inventory.py)
 - [map/ingestion/sorted_metadata_report_records.py](ingestion/sorted_metadata_report_records.py)
 - [map/ingestion/asset_organizer.py](ingestion/asset_organizer.py)
 - [map/ingestion/derivative_planning.py](ingestion/derivative_planning.py)

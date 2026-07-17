@@ -17,10 +17,10 @@ from .scan_discovery_media import (
     media_paths_from_s3_keys,
     source_media_groups,
 )
+from .scan_discovery_i360 import build_i360_video_sets
 from .scan_discovery_sources import (
     VIDEO_EXTS,
     build_generic_folder_sets,
-    build_i360_video_sets,
 )
 
 

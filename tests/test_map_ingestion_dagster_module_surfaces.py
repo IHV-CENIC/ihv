@@ -1,0 +1,341 @@
+"""Regression coverage for Dagster module export boundaries."""
+
+from __future__ import annotations
+
+import pytest
+
+from map.ingestion import dagster_asset_payloads, dagster_previews
+
+
+def test_dagster_asset_payloads_exposes_only_payload_operations() -> None:
+    """The asset payload owner should not re-export report or writer helpers."""
+
+    for name in (
+        "DEFAULT_SORTED_PREFIX",
+        "MetadataReportOptions",
+        "UnsortedIntakeOptions",
+        "build_sorted_media_metadata_report",
+        "build_unsorted_media_intake_report",
+        "positive_int_or_none",
+        "write_configured_report",
+    ):
+        assert name not in dagster_asset_payloads.__dict__
+    assert set(dagster_asset_payloads.__all__) == {
+        "sorted_metadata_options",
+        "sorted_metadata_report_output",
+        "unsorted_intake_options",
+        "unsorted_intake_report_output",
+    }
+
+
+def test_dagster_previews_exposes_only_preview_operations() -> None:
+    """The preview owner should not re-export report and candidate helpers."""
+
+    for name in (
+        "report_source",
+        "sorting_candidate",
+        "sorting_candidate_reasons",
+        "sorting_candidate_status",
+        "store_root_default",
+    ):
+        assert name not in dagster_previews.__dict__
+    assert set(dagster_previews.__all__) == {
+        "human_readable_bytes",
+        "map_validation_reports_preview",
+        "sorted_media_metadata_preview",
+        "sorted_media_registration_preview",
+        "source_uri",
+        "unsorted_media_intake_preview",
+    }
+
+
+def test_dagster_outputs_exposes_only_file_backed_output_operations() -> None:
+    """The file-backed output owner should not publish implementation imports."""
+
+    from map.ingestion import dagster_outputs
+
+    for name in ("json", "Path", "Any"):
+        assert name not in dagster_outputs.__dict__
+    assert set(dagster_outputs.__all__) == {
+        "json_report_output",
+        "review_table_output",
+        "sorted_registration_output",
+    }
+
+
+def test_standalone_asset_aggregate_keeps_implementation_modules_private() -> None:
+    """The standalone aggregate should expose asset wiring, not implementation modules."""
+
+    pytest.importorskip("dagster")
+    from map.ingestion import dagster_standalone_assets
+
+    for name in (
+        "dagster_operator_review_assets",
+        "dagster_standalone_smoke_assets",
+        "dagster_standalone_sorted_assets",
+        "dagster_standalone_validation_assets",
+    ):
+        assert name not in dagster_standalone_assets.__dict__
+    assert set(dagster_standalone_assets.__all__) == {
+        "STANDALONE_DAGSTER_ASSET_SET",
+        "STANDALONE_DAGSTER_ASSETS",
+        "StandaloneDagsterAssetSet",
+    }
+
+
+def test_standalone_asset_modules_expose_only_asset_declarations() -> None:
+    """Standalone asset modules should not re-export their imported implementation helpers."""
+
+    pytest.importorskip("dagster")
+    from map.ingestion import (
+        dagster_operator_review_assets,
+        dagster_standalone_smoke_assets,
+        dagster_standalone_sorted_assets,
+        dagster_standalone_validation_assets,
+    )
+
+    module_exports = {
+        dagster_operator_review_assets: {
+            "operator_review_table",
+            "operator_review_unsorted_intake",
+        },
+        dagster_standalone_sorted_assets: {
+            "standalone_sorted_media_metadata_report",
+            "standalone_sorted_media_registration",
+        },
+        dagster_standalone_smoke_assets: {"standalone_cluster_smoke_summary"},
+        dagster_standalone_validation_assets: {"standalone_validation_reports_summary"},
+    }
+    private_names = {
+        "unsorted_intake_report_output",
+        "UNSORTED_REVIEW_INTAKE_CONFIG_SCHEMA",
+        "UNSORTED_REVIEW_INTAKE_DEFAULTS",
+        "UNSORTED_REVIEW_TABLE_CONFIG_SCHEMA",
+        "unsorted_media_intake_preview",
+        "unsorted_review_table_artifacts",
+        "standalone_report_output",
+        "sorted_metadata_report_output",
+        "SORTED_MEDIA_METADATA_REPORT_DEFAULTS",
+        "SORTED_MEDIA_REGISTRATION_DEFAULTS",
+        "store_root_default",
+        "SORTED_MEDIA_METADATA_CONFIG_SCHEMA",
+        "SORTED_MEDIA_REGISTRATION_CONFIG_SCHEMA",
+        "sorted_media_metadata_preview",
+        "sorted_media_registration_preview",
+        "sorted_registration_summary",
+        "cluster_smoke_result",
+        "cluster_smoke_preview",
+        "MAP_CLUSTER_SMOKE_DEFAULTS",
+        "operator_review_table",
+        "operator_review_unsorted_intake",
+        "standalone_sorted_media_registration",
+        "MAP_VALIDATION_REPORTS_DEFAULTS",
+        "json_report_output",
+        "map_validation_reports_preview",
+        "review_table_output",
+        "sorted_registration_output",
+        "standalone_sorted_media_metadata_report",
+        "validation_reports_metadata_summary",
+        "validation_reports_summary",
+    }
+    for module, expected_exports in module_exports.items():
+        assert set(module.__all__) == expected_exports
+        assert private_names.difference(expected_exports).isdisjoint(module.__dict__)
+
+
+def test_dagster_jobs_exposes_only_job_definition_operations() -> None:
+    """The job aggregate should not re-export imported configs or prebuilt jobs."""
+
+    pytest.importorskip("dagster")
+    from map.ingestion import dagster_jobs
+
+    for name in (
+        "map_cluster_smoke_run_config",
+        "map_production_ingestion_run_config",
+        "map_validation_reports_run_config",
+        "sorted_media_metadata_run_config",
+        "unsorted_media_review_table_run_config",
+        "standalone_sorted_media_metadata_report_job",
+        "operator_review_table_job",
+    ):
+        assert name not in dagster_jobs.__dict__
+    assert set(dagster_jobs.__all__) == {
+        "DagsterJobDefinitions",
+        "build_dagster_job_definitions",
+    }
+
+
+def test_dagster_definitions_exposes_only_entrypoint_operations() -> None:
+    """The optional definitions entrypoint should not re-export assembly dependencies."""
+
+    from map.ingestion import dagster_defs
+
+    for name in (
+        "Definitions",
+        "asset",
+        "operator_review_actions",
+        "operator_sorted_mismatch_corrections",
+        "build_dagster_job_definitions",
+        "PRODUCTION_PIPELINE_ASSETS",
+        "STANDALONE_DAGSTER_ASSET_SET",
+        "STANDALONE_DAGSTER_ASSETS",
+        "dagster_jobs",
+    ):
+        assert name not in dagster_defs.__dict__
+    assert set(dagster_defs.__all__) == {"defs", "load_definitions"}
+
+
+def test_dagster_review_actions_exposes_only_the_asset_operation() -> None:
+    """The review-action adapter should not re-export workflow implementation helpers."""
+
+    from map.ingestion import dagster_review_actions
+
+    for name in (
+        "os",
+        "MetadataValue",
+        "Output",
+        "asset",
+        "publish_local_artifacts_to_s3",
+        "write_review_action_workflow",
+        "dagster_artifact_root_default",
+        "OPERATOR_REVIEW_ACTIONS_CONFIG_SCHEMA",
+        "review_action_workflow_request_from_config",
+    ):
+        assert name not in dagster_review_actions.__dict__
+    assert dagster_review_actions.__all__ == ["operator_review_actions"]
+
+
+def test_parallel_dagster_jobs_expose_only_job_and_op_operations() -> None:
+    """Parallel job adapters should not re-export their implementation helpers."""
+
+    pytest.importorskip("dagster")
+    from map.ingestion import (
+        dagster_sorted_metadata_parallel,
+        dagster_unsorted_intake_parallel,
+    )
+
+    module_private_names = {
+        dagster_unsorted_intake_parallel: {
+            "unsorted_intake_options",
+            "UNSORTED_REVIEW_TABLE_PARALLEL_CONFIG_SCHEMA",
+            "UNSORTED_REVIEW_TABLE_PARALLEL_DEFAULTS",
+            "unsorted_media_intake_preview",
+            "partial_report_artifact_path",
+            "publish_local_artifacts_to_s3",
+            "read_json_reports",
+            "set_mapping_key",
+            "write_configured_report",
+            "write_json_report",
+            "unsorted_review_table_artifacts",
+            "unsorted_media_review_table_run_config",
+            "build_unsorted_media_intake_report_for_set",
+            "discover_unsorted_media_intake_sets",
+            "merge_unsorted_media_intake_reports",
+            "k8s_job_executor",
+        },
+        dagster_sorted_metadata_parallel: {
+            "sorted_metadata_options",
+            "SORTED_MEDIA_METADATA_REPORT_DEFAULTS",
+            "SORTED_MEDIA_METADATA_CONFIG_SCHEMA",
+            "sorted_media_metadata_preview",
+            "partial_report_artifact_path",
+            "publish_local_artifacts_to_s3",
+            "read_json_reports",
+            "set_mapping_key",
+            "write_configured_report",
+            "write_json_report",
+            "sorted_media_metadata_run_config",
+            "build_sorted_media_metadata_report_for_set",
+            "discover_sorted_media_metadata_sets",
+            "merge_sorted_media_metadata_reports",
+            "write_sorted_media_tag_mismatch_reports",
+            "k8s_job_executor",
+        },
+    }
+    for module, private_names in module_private_names.items():
+        assert private_names.isdisjoint(module.__dict__)
+
+    assert set(dagster_unsorted_intake_parallel.__all__) == {
+        "operator_review_table_job",
+        "unsorted_intake_extract_set",
+        "unsorted_intake_merge_sets",
+        "unsorted_intake_set_paths",
+    }
+    assert set(dagster_sorted_metadata_parallel.__all__) == {
+        "standalone_sorted_media_metadata_report_job",
+        "sorted_metadata_extract_set",
+        "sorted_metadata_merge_sets",
+        "sorted_metadata_set_paths",
+    }
+
+
+def test_dagster_configuration_modules_expose_only_configuration_operations() -> None:
+    """Dagster config modules should not re-export source defaults or request types."""
+
+    pytest.importorskip("dagster")
+    from map.ingestion import dagster_operator_schemas, dagster_review_action_config
+
+    for name in (
+        "Bool",
+        "Int",
+        "String",
+        "SORTED_MEDIA_METADATA_REPORT_DEFAULTS",
+        "SORTED_MEDIA_REGISTRATION_DEFAULTS",
+        "UNSORTED_MEDIA_REVIEW_TABLE_DEFAULTS",
+        "unsorted_review_intake_defaults",
+        "config_schema_from_defaults",
+    ):
+        assert name not in dagster_operator_schemas.__dict__
+    assert set(dagster_operator_schemas.__all__) == {
+        "SORTED_MEDIA_METADATA_CONFIG_SCHEMA",
+        "SORTED_MEDIA_REGISTRATION_CONFIG_SCHEMA",
+        "UNSORTED_REVIEW_INTAKE_CONFIG_SCHEMA",
+        "UNSORTED_REVIEW_INTAKE_DEFAULTS",
+        "UNSORTED_REVIEW_TABLE_CONFIG_SCHEMA",
+        "UNSORTED_REVIEW_TABLE_PARALLEL_CONFIG_SCHEMA",
+        "UNSORTED_REVIEW_TABLE_PARALLEL_DEFAULTS",
+    }
+
+    for name in ("Bool", "Field", "Int", "String", "Mapping", "Any"):
+        assert name not in dagster_review_action_config.__dict__
+    assert "ReviewActionWorkflowRequest" not in dagster_review_action_config.__dict__
+    assert set(dagster_review_action_config.__all__) == {
+        "OPERATOR_REVIEW_ACTIONS_CONFIG_SCHEMA",
+        "review_action_workflow_request_from_config",
+    }
+
+    from map.ingestion import dagster_step_config
+
+    assert "os" not in dagster_step_config.__dict__
+    assert "int_env" not in dagster_step_config.__dict__
+    assert dagster_step_config.__all__ == [
+        "MediaStepPodSettings",
+        "sorted_media_metadata_step_pod_settings",
+        "unsorted_media_intake_step_pod_settings",
+    ]
+    for retired_accessor in (
+        "sorted_media_metadata_set_pod_concurrency",
+        "sorted_media_metadata_step_active_deadline_seconds",
+        "sorted_media_metadata_step_avoid_nodes",
+        "sorted_media_metadata_step_backoff_limit",
+        "unsorted_media_intake_set_pod_concurrency",
+        "unsorted_media_intake_step_active_deadline_seconds",
+        "unsorted_media_intake_step_avoid_nodes",
+        "unsorted_media_intake_step_backoff_limit",
+    ):
+        assert retired_accessor not in dagster_step_config.__dict__
+
+
+def test_standalone_output_adapters_expose_only_their_declared_operations() -> None:
+    """Standalone output adapters should not re-export their canonical helper functions."""
+
+    pytest.importorskip("dagster")
+    from map.ingestion import dagster_review_table_payloads, dagster_standalone_outputs
+
+    assert "report_stage_output" not in dagster_standalone_outputs.__dict__
+    assert dagster_standalone_outputs.__all__ == ["standalone_report_output"]
+
+    assert (
+        "write_unsorted_review_table_artifacts" not in dagster_review_table_payloads.__dict__
+    )
+    assert dagster_review_table_payloads.__all__ == ["unsorted_review_table_artifacts"]

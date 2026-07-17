@@ -8,7 +8,7 @@ from dashboard.thingsboard.thingsboard_soil_dashboard_helpers import (
     member_blocks_for_widget_group,
     widget_group_for_block,
 )
-from dashboard.thingsboard.thingsboard_dashboard_helpers import (
+from dashboard.thingsboard.thingsboard_dashboard_templates import (
     first_datakey,
     first_datasource,
     first_layout_payload,

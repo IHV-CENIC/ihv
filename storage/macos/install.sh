@@ -430,7 +430,9 @@ if [[ "${install_nightly_agent}" -eq 1 ]]; then
         "${scripts_dir}/reconcile_backup_before_upload.py"
     chmod +x "${scripts_dir}/reconcile_backup_before_upload.py"
     for helper in \
-        preupload_reconcile_actions.py \
+        preupload_reconcile_reports.py \
+        preupload_reconcile_sorted.py \
+        preupload_reconcile_unsorted.py \
         preupload_reconcile_runtime.py \
         align_local_sorted_to_s3_inventory.py \
         align_local_sorted_to_s3_folder_structure.py \

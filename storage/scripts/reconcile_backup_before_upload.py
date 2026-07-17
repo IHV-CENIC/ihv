@@ -23,11 +23,9 @@ SCRIPT_DIR = Path(__file__).resolve().parent
 if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 
-from preupload_reconcile_actions import (  # noqa: E402
-    fetch_report,
-    reconcile_processed_unsorted_sources,
-    reconcile_sorted_prefix_moves,
-)
+from preupload_reconcile_reports import fetch_report  # noqa: E402
+from preupload_reconcile_sorted import reconcile_sorted_prefix_moves  # noqa: E402
+from preupload_reconcile_unsorted import reconcile_processed_unsorted_sources  # noqa: E402
 from preupload_reconcile_runtime import MoveResult, rclone_s3_uri  # noqa: E402
 
 

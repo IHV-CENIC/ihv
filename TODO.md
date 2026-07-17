@@ -32,6 +32,54 @@
 
 ## Maintenance
 
+- [x] Split I360 capture discovery from general sorter source discovery.
+  - `scan_discovery_i360` now owns canonical capture keys, LRV proxy candidates, and preferred
+    I360 video-set construction; `scan_discovery_sources` retains suffix, Mini, drone, and
+    generic-folder policy.
+  - Sorter traversal, ExifTool GPS extraction, and reuse inventory import their direct owner;
+    focused regressions guard output and prevent I360 exports from returning to the generic module.
+
+- [x] Split ThingsBoard dashboard export readers from strict template extraction.
+  - `thingsboard_dashboard_templates` now owns required payload traversal and first
+    widget/datasource/data-key extraction; `thingsboard_dashboard_helpers` retains tolerant
+    layout, title, and size readers for existing-dashboard reuse.
+  - Generated builders and focused regressions import direct owners; dashboard/test docs and the
+    changelog describe the internal boundary without changing generated dashboard output.
+
+- [x] Split backup pre-upload reconciliation regression coverage by report, unsorted-source,
+      sorted-prefix, and CLI ownership.
+  - `test_preupload_reconcile_reports`, `..._unsorted`, and `..._sorted` now own direct report
+    retrieval plus local reconciliation behavior; `test_reconcile_backup_before_upload` owns CLI
+    and installed-agent integration only.
+  - Updated the test guide and changelog without changing backup-machine behavior.
+
+- [x] Split the oversized map-ingestion Dagster production regression suite by public surface,
+      pipeline wiring, and payload ownership.
+  - `test_map_ingestion_dagster_production_surfaces`, `..._pipeline`, and `..._payloads` now
+    own export checks, optional-definition/run-config/guidance coverage, and file-backed report
+    plus cluster-smoke execution while retaining shared Dagster test support.
+  - Updated the test guide and changelog without changing map-ingestion production behavior.
+
+- [x] Split the oversized map-ingestion Dagster regression suite by surface, artifact, and Kubernetes ownership.
+  - `test_map_ingestion_dagster_module_surfaces`, `..._definitions`, `..._artifacts`, and
+    `..._k8s` now own export/definition, file-backed artifact/preview, and Kubernetes runtime
+    coverage while retaining the shared optional-Dagster support.
+  - Updated the test guide and changelog without changing map-ingestion production behavior.
+
+- [x] Split backup pre-upload reconciliation by report, unsorted-source, and sorted-prefix
+      ownership.
+  - Removed the mixed `preupload_reconcile_actions` module; the backup-machine CLI and installer
+    now import/copy direct report, unsorted-source, and sorted-prefix owners.
+  - Preserved direct-S3 report access, optional sorted-mismatch behavior, dry-run semantics, and
+    conflict quarantine policy; focused regressions guard each owner surface and installer payload.
+
+- [x] Split sorted metadata-report inventory policy into a direct owner.
+  - `sorted_metadata_report_inventory` now owns normalized S3 source handling, scannable-object
+    filtering, derivative exclusion, extractor-media limits, and set-path discovery for full
+    reports, selected-set extraction, and Dagster fan-out.
+  - `metadata_report` retains only public entrypoints, per-set cache routing, and payload
+    assembly; focused direct-owner regressions guard filtering, limits, and nested-set isolation.
+
 - [x] Split unsorted intake batch assembly from per-set record construction.
   - Move file extraction, GPS, spatial assignment, and sorting-candidate construction to a
     direct per-set owner; retain grouped iteration, set limits, and intake-object filtering.

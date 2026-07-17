@@ -2,6 +2,40 @@
 
 ## 2026-07-17
 
+- Split I360 capture discovery from generic sorter source discovery. Traversal, GPS extraction,
+  and reuse inventory now import direct capture-grouping or LRV proxy ownership, while the shared
+  source owner retains Mini, drone, generic-folder, and suffix policy without changing discovery
+  output.
+
+- Split ThingsBoard dashboard export reading from strict generated-template extraction.
+  Layout-preserving generators now use the direct tolerant-reader owner, while generated widget
+  builders use the direct required-payload owner; focused regressions protect both surfaces.
+
+- Split backup pre-upload reconciliation regressions into direct report retrieval,
+  processed-unsorted, sorted-prefix, and CLI/runtime owners. The focused suites retain direct
+  rclone report, canonical-move, conflict-quarantine, optional-alignment, and installed-agent
+  coverage without changing backup-machine behavior.
+
+- Split the map-ingestion Dagster production regression suite into direct public-surface,
+  pipeline-wiring, and payload-execution owners. The focused suites retain optional-definition,
+  run-config, guidance, file-backed report, and cluster-smoke coverage without changing
+  production ingestion behavior.
+
+- Split the oversized map-ingestion Dagster regression suite into direct module-surface,
+  definition-assembly, file-backed artifact/preview, and Kubernetes-runtime owners. The focused
+  suites retain optional-Dagster loading, run-time manifest, output, and public export coverage
+  without changing production ingestion behavior.
+
+- Split the backup pre-upload reconcile into direct report, processed-unsorted, and sorted-prefix
+  owners. The backup CLI and macOS installer now use those explicit dependencies, retaining
+  direct-S3 report access, optional sorted-alignment handling, dry-run behavior, and safe
+  conflict quarantine without the mixed action facade.
+
+- Split sorted metadata-report S3 inventory policy into a direct owner. Full reports,
+  selected-set extraction, and Dagster fan-out now share normalized-source handling, object
+  filtering, derivative exclusion, extractor-media limits, and set discovery while report
+  assembly and cache behavior remain unchanged.
+
 - Split unsorted-intake batch assembly from per-set record construction. The batch owner now
   keeps grouped iteration and GPS budgets, while the direct record owner handles extraction,
   spatial/sorting evidence, and serialized set payloads.
