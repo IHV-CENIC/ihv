@@ -32,6 +32,18 @@
 
 ## Maintenance
 
+- [x] Consolidate sorted and unsorted Dagster step-pod runtime settings into documented aggregate
+      contracts.
+  - `MediaStepPodSettings` now carries each job's full execution contract; both run-config
+    builders consume it directly, retain inherited unsorted defaults, and support explicit
+    empty-node overrides.
+
+- [x] Consolidate the public map's MapLibre source and layer payloads behind documented typed
+      factories, eliminating unchecked synchronization casts while preserving the existing map
+      rendering contract.
+  - `mapConfig.ts` now owns checked raster, GeoJSON, boundary, and sensor specifications;
+    `useMapLayerSync` only updates sources, visibility, and draw order.
+
 - [x] Consolidate UgCS route-boundary output planning so the KML exporter and CSV summaries
       share one deterministic path and duplicate-name policy.
   - `ugcs_route_outputs` now owns source-folder sanitization, route-name suffixing, and the

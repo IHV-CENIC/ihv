@@ -160,14 +160,14 @@ def test_react_frontend_uses_a_horizontal_control_bar_instead_of_a_sidebar() -> 
     assert '"panel:imagery": panelId === "panel:imagery" ? expanded : false' in panel
     assert '"panel:boundaries": panelId === "panel:boundaries" ? expanded : false' in panel
     assert '"panel:sensors": panelId === "panel:sensors" ? expanded : false' in panel
-    assert 'panel:reference' not in panel
+    assert "panel:reference" not in panel
     assert "grid-template-rows: auto minmax(0, 1fr);" in styles
     assert "grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);" in styles
     assert ".brand {\n  grid-column: 2;" in styles
     assert ".topbar-menu {\n  grid-column: 1;" in styles
     assert "@media (width <= 460px)" in styles
     assert ".topbar-menu .count" in styles
-    assert ".topbar-menu > [data-slot=\"accordion\"]" in styles
+    assert '.topbar-menu > [data-slot="accordion"]' in styles
     assert "position: absolute;" in styles
     assert "position: fixed;" in styles
 
@@ -177,6 +177,7 @@ def test_react_frontend_retains_the_raster_catalog_and_titiler_contract() -> Non
     layer_sync = (ROOT / "map/frontend/src/hooks/useMapLayerSync.ts").read_text()
     index = (ROOT / "map/frontend/index.html").read_text()
     utils = (ROOT / "map/frontend/src/mapUtils.ts").read_text()
+    config = (ROOT / "map/frontend/src/mapConfig.ts").read_text()
 
     assert 'export const STAC_SEARCH_URL = "/stac/search";' in utils
     assert 'export const TITILER_URL = "/titiler";' in utils
@@ -185,7 +186,11 @@ def test_react_frontend_retains_the_raster_catalog_and_titiler_contract() -> Non
     assert 'ndvi: "(b3-b1)/(b3+b1)"' in utils
     assert 'params.set("nodata", "0")' in utils
     assert 'params.set("colormap_name", "rdylgn")' in utils
-    assert "bounds: dataset.feature.bbox" in layer_sync
+    assert "catalogRasterSource" in layer_sync
+    assert "catalogRasterLayer" in layer_sync
+    assert "bounds: dataset.feature.bbox" in config
+    assert "function catalogRasterSource" in config
+    assert "function catalogRasterLayer" in config
     assert "dataset.enabled && (!selectedDate || dataset.date === selectedDate)" in layer_sync
     assert 'credentials: "omit"' in catalog
     assert (
@@ -202,22 +207,26 @@ def test_react_frontend_retains_boundary_and_sensor_map_behavior() -> None:
     runtime = (ROOT / "map/frontend/src/hooks/useMapRuntime.ts").read_text()
     geometry = (ROOT / "map/frontend/src/mapGeometry.ts").read_text()
     styles = (ROOT / "map/frontend/src/styles.css").read_text()
+    config = (ROOT / "map/frontend/src/mapConfig.ts").read_text()
 
     assert "displayBoundaryFeatures" in catalog
     assert "ugcsLabelFeatures" in layer_sync
     assert "getSource(BOUNDARY_SOURCE_ID)" in layer_sync
-    assert 'id: "ihv-boundary-fill"' in layer_sync
-    assert 'id: "ihv-boundary-labels"' in layer_sync
-    assert 'id: "ihv-sensor-points"' in layer_sync
-    assert 'id: "ihv-sensor-labels"' in layer_sync
+    assert "boundaryLayers" in layer_sync
+    assert "sensorLayers" in layer_sync
+    assert 'id: "ihv-boundary-fill"' in config
+    assert 'id: "ihv-boundary-labels"' in config
+    assert 'id: "ihv-sensor-points"' in config
+    assert 'id: "ihv-sensor-labels"' in config
     assert "sensorLabelsVisibleAtScale" in layer_sync
     assert "BOUNDARY_DISPLAY_NAMES" in geometry
     assert "geometryContainsPoint" in geometry
     assert "exteriorBoundaryLabelPoint" in geometry
-    assert '"text-offset": ["get", "display_text_offset"]' in layer_sync
-    assert '"text-allow-overlap": true' in layer_sync
-    assert '"fill-pattern": UGCS_STIPPLE_PATTERN_IMAGE_ID' in layer_sync
-    assert '"text-font": ["Open Sans Italic", "Arial Unicode MS Regular"]' in layer_sync
+    assert '"text-offset": ["get", "display_text_offset"]' in config
+    assert '"text-allow-overlap": true' in config
+    assert '"fill-pattern": UGCS_STIPPLE_PATTERN_IMAGE_ID' in config
+    assert '"text-font": ["Open Sans Italic", "Arial Unicode MS Regular"]' in config
+    assert "as any" not in layer_sync
     assert 'new maplibregl.ScaleControl({ maxWidth: 120, unit: "metric" })' in runtime
     assert "MapScaleLegend" in app
     assert 'from "@/components/ui/collapsible"' in overlay

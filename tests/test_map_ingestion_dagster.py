@@ -332,6 +332,22 @@ def test_dagster_configuration_modules_expose_only_configuration_operations() ->
 
     assert "os" not in dagster_step_config.__dict__
     assert "int_env" not in dagster_step_config.__dict__
+    assert dagster_step_config.__all__ == [
+        "MediaStepPodSettings",
+        "sorted_media_metadata_step_pod_settings",
+        "unsorted_media_intake_step_pod_settings",
+    ]
+    for retired_accessor in (
+        "sorted_media_metadata_set_pod_concurrency",
+        "sorted_media_metadata_step_active_deadline_seconds",
+        "sorted_media_metadata_step_avoid_nodes",
+        "sorted_media_metadata_step_backoff_limit",
+        "unsorted_media_intake_set_pod_concurrency",
+        "unsorted_media_intake_step_active_deadline_seconds",
+        "unsorted_media_intake_step_avoid_nodes",
+        "unsorted_media_intake_step_backoff_limit",
+    ):
+        assert retired_accessor not in dagster_step_config.__dict__
 
 
 def test_standalone_output_adapters_expose_only_their_declared_operations() -> None:

@@ -1,8 +1,19 @@
 /** Shared MapLibre source, basemap, and display configuration for the public map. */
 
+import type { FeatureCollection } from "geojson";
 import type * as MapLibre from "maplibre-gl";
+import type {
+  CircleLayerSpecification,
+  FillLayerSpecification,
+  GeoJSONSourceSpecification,
+  LayerSpecification,
+  LineLayerSpecification,
+  RasterLayerSpecification,
+  RasterSourceSpecification,
+  SymbolLayerSpecification,
+} from "maplibre-gl";
 
-import type { Basemap, MapFeature } from "./types";
+import type { Basemap, Dataset, MapFeature } from "./types";
 
 export const DEFAULT_CENTER: [number, number] = [-122.9, 38.45];
 export const DEFAULT_ZOOM = 12;
@@ -68,8 +79,170 @@ export function basemapStyle(basemap: Basemap): MapLibre.StyleSpecification {
 }
 
 /** Convert map feature arrays into the GeoJSON collection shape MapLibre sources require. */
-export function featureCollection(features: MapFeature[]) {
+export function featureCollection(features: MapFeature[]): FeatureCollection {
   return { type: "FeatureCollection" as const, features };
+}
+
+/** Build the raster source for one TiTiler-backed catalog dataset. */
+export function catalogRasterSource(dataset: Dataset): RasterSourceSpecification {
+  return {
+    type: "raster",
+    tiles: [dataset.tileUrl],
+    tileSize: 256,
+    attribution: "IHV imagery · TiTiler",
+    ...(Array.isArray(dataset.feature.bbox) ? { bounds: dataset.feature.bbox } : {}),
+  };
+}
+
+/** Build the raster layer that renders one catalog dataset at its established opacity. */
+export function catalogRasterLayer(dataset: Dataset): RasterLayerSpecification {
+  return {
+    id: dataset.layerId,
+    type: "raster",
+    source: dataset.layerId,
+    paint: {
+      "raster-opacity": dataset.kind === "vegetation_index" ? 0.8 : 0.72,
+      "raster-fade-duration": 0,
+    },
+  };
+}
+
+/** Build a typed GeoJSON source for boundary, label, or sensor feature collections. */
+export function mapFeatureSource(features: MapFeature[]): GeoJSONSourceSpecification {
+  return { type: "geojson", data: featureCollection(features) };
+}
+
+/** Return the reference boundary layers in their required visual stack order. */
+export function boundaryLayers(): LayerSpecification[] {
+  const ugcsFilter: FillLayerSpecification["filter"] = [
+    "==",
+    ["get", "display_is_ugcs"],
+    true,
+  ];
+  const regularBoundaryFilter: FillLayerSpecification["filter"] = [
+    "==",
+    ["get", "display_is_ugcs"],
+    false,
+  ];
+  const ugcsFill: FillLayerSpecification = {
+    id: "ihv-ugcs-fill",
+    type: "fill",
+    source: BOUNDARY_SOURCE_ID,
+    filter: ugcsFilter,
+    paint: {
+      "fill-color": ["get", "display_color"],
+      "fill-opacity": ["get", "display_fill_opacity"],
+    },
+  };
+  const ugcsStipple: FillLayerSpecification = {
+    id: "ihv-ugcs-stipple",
+    type: "fill",
+    source: BOUNDARY_SOURCE_ID,
+    filter: ugcsFilter,
+    paint: { "fill-pattern": UGCS_STIPPLE_PATTERN_IMAGE_ID, "fill-opacity": 0.9 },
+  };
+  const ugcsLines: LineLayerSpecification = {
+    id: "ihv-ugcs-boundary-lines",
+    type: "line",
+    source: BOUNDARY_SOURCE_ID,
+    filter: ugcsFilter,
+    paint: {
+      "line-color": ["get", "display_color"],
+      "line-opacity": 0.9,
+      "line-width": 1.5,
+    },
+  };
+  const regularFill: FillLayerSpecification = {
+    id: "ihv-boundary-fill",
+    type: "fill",
+    source: BOUNDARY_SOURCE_ID,
+    filter: regularBoundaryFilter,
+    paint: {
+      "fill-color": ["get", "display_color"],
+      "fill-opacity": ["get", "display_fill_opacity"],
+    },
+  };
+  const regularLines: LineLayerSpecification = {
+    id: "ihv-boundary-lines",
+    type: "line",
+    source: BOUNDARY_SOURCE_ID,
+    filter: regularBoundaryFilter,
+    paint: {
+      "line-color": ["get", "display_color"],
+      "line-opacity": 0.9,
+      "line-width": 1.5,
+    },
+  };
+  const regularLabels: SymbolLayerSpecification = {
+    id: "ihv-boundary-labels",
+    type: "symbol",
+    source: BOUNDARY_SOURCE_ID,
+    filter: regularBoundaryFilter,
+    layout: {
+      "text-field": ["get", "display_name"],
+      "text-size": 11,
+      "text-allow-overlap": false,
+    },
+    paint: { "text-color": "#eef6ef", "text-halo-color": "#10231f", "text-halo-width": 1.5 },
+  };
+  const ugcsLabels: SymbolLayerSpecification = {
+    id: "ihv-ugcs-boundary-labels",
+    type: "symbol",
+    source: UGCS_LABEL_SOURCE_ID,
+    layout: {
+      "text-field": ["get", "display_name"],
+      "text-font": ["Open Sans Italic", "Arial Unicode MS Regular"],
+      "text-size": 12,
+      "text-anchor": ["get", "display_text_anchor"],
+      "text-offset": ["get", "display_text_offset"],
+      "text-allow-overlap": true,
+    },
+    paint: { "text-color": "#f7f0ff", "text-halo-color": "#10231f", "text-halo-width": 1.5 },
+  };
+  return [
+    ugcsFill,
+    ugcsStipple,
+    ugcsLines,
+    regularFill,
+    regularLines,
+    regularLabels,
+    ugcsLabels,
+  ];
+}
+
+/** Return the static sensor point and label layers in their required visual order. */
+export function sensorLayers(): [CircleLayerSpecification, SymbolLayerSpecification] {
+  return [
+    {
+      id: "ihv-sensor-points",
+      type: "circle",
+      source: SENSOR_SOURCE_ID,
+      paint: {
+        "circle-color": "#f6c453",
+        "circle-opacity": 0.95,
+        "circle-radius": 5,
+        "circle-stroke-color": "#10231f",
+        "circle-stroke-width": 1.5,
+      },
+    },
+    {
+      id: "ihv-sensor-labels",
+      type: "symbol",
+      source: SENSOR_SOURCE_ID,
+      layout: {
+        "text-field": ["get", "label"],
+        "text-size": 11,
+        "text-offset": [0, 1.1],
+        "text-anchor": "top",
+        "text-allow-overlap": false,
+      },
+      paint: {
+        "text-color": "#fff4c9",
+        "text-halo-color": "#10231f",
+        "text-halo-width": 1.5,
+      },
+    },
+  ];
 }
 
 /** Add the sparse white stipple used to distinguish UGCS boundary fills. */

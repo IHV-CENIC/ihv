@@ -105,6 +105,9 @@ an operational comparison path, not the long-term owner of new map logic.
 map shell, and its focused owners. `hooks/useMapCatalogData.ts` loads and normalizes the three
 public sources, `hooks/useMapRuntime.ts` creates the one MapLibre instance and replaces its
 basemap style, and `hooks/useMapLayerSync.ts` mirrors React state into map sources and layers.
+`mapConfig.ts` owns the typed MapLibre raster, GeoJSON source, boundary, and sensor layer
+specifications; the synchronization hook only decides when those established specifications
+are created, updated, shown, or reordered.
 `components/ImageryControls.tsx`, `BoundaryControls.tsx`, and `SensorControls.tsx` own the
 top-bar interactions; `MapOverlayCard.tsx` owns the bounded draggable timeline and vegetation
 legend. This split keeps catalog requests, MapLibre lifecycle work, and control markup isolated

@@ -21,7 +21,7 @@ from map.ingestion.dagster_run_config import (
     unsorted_media_review_table_run_config,
     unsorted_review_intake_defaults,
 )
-from map.ingestion.dagster_step_config import unsorted_media_intake_step_avoid_nodes
+from map.ingestion.dagster_step_config import unsorted_media_intake_step_pod_settings
 from tests.map_ingestion_dagster_test_support import (
     dagster_op_config,
     dagster_op_names,
@@ -258,24 +258,36 @@ def test_sorted_metadata_step_pods_can_recover_from_bad_nodes(
     }
 
 
-def test_unsorted_step_pods_inherit_sorted_bad_node_exclusions(
+def test_unsorted_step_pods_inherit_sorted_runtime_settings(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Unsorted extraction steps should share sorted node exclusions by default."""
+    """Unsorted extraction steps should share every sorted setting by default."""
 
     monkeypatch.setenv("MAP_SORTED_MEDIA_STEP_AVOID_NODES", "node-a.example,node-b.example,,")
+    monkeypatch.setenv("MAP_SORTED_MEDIA_SET_POD_CONCURRENCY", "7")
+    monkeypatch.setenv("MAP_SORTED_MEDIA_STEP_BACKOFF_LIMIT", "4")
+    monkeypatch.setenv("MAP_SORTED_MEDIA_STEP_POD_ACTIVE_DEADLINE_SECONDS", "2400")
     monkeypatch.delenv("MAP_UNSORTED_MEDIA_STEP_AVOID_NODES", raising=False)
 
+    settings = unsorted_media_intake_step_pod_settings()
     run_config = unsorted_media_review_table_run_config()
-    pod_spec_config = run_config["execution"]["config"]["step_k8s_config"]["pod_spec_config"]
+    execution_config = run_config["execution"]["config"]
+    step_k8s_config = execution_config["step_k8s_config"]
+    pod_spec_config = step_k8s_config["pod_spec_config"]
     match_expression = pod_spec_config["affinity"]["node_affinity"][
         "required_during_scheduling_ignored_during_execution"
     ]["node_selector_terms"][0]["match_expressions"][0]
 
-    assert unsorted_media_intake_step_avoid_nodes() == [
+    assert settings.max_concurrent == 7
+    assert settings.backoff_limit == 4
+    assert settings.active_deadline_seconds == 2400
+    assert settings.avoid_nodes == (
         "node-a.example",
         "node-b.example",
-    ]
+    )
+    assert execution_config["max_concurrent"] == 7
+    assert step_k8s_config["job_spec_config"]["backoff_limit"] == 4
+    assert pod_spec_config["active_deadline_seconds"] == 2400
     assert match_expression == {
         "key": "kubernetes.io/hostname",
         "operator": "NotIn",
@@ -291,14 +303,14 @@ def test_unsorted_step_avoid_nodes_can_override_or_clear_sorted_exclusions(
     monkeypatch.setenv("MAP_SORTED_MEDIA_STEP_AVOID_NODES", "node-a.example")
     monkeypatch.setenv("MAP_UNSORTED_MEDIA_STEP_AVOID_NODES", "node-c.example, node-d.example")
 
-    assert unsorted_media_intake_step_avoid_nodes() == [
+    assert unsorted_media_intake_step_pod_settings().avoid_nodes == (
         "node-c.example",
         "node-d.example",
-    ]
+    )
 
     monkeypatch.setenv("MAP_UNSORTED_MEDIA_STEP_AVOID_NODES", "")
 
-    assert unsorted_media_intake_step_avoid_nodes() == []
+    assert unsorted_media_intake_step_pod_settings().avoid_nodes == ()
 
 
 def test_validation_reports_job_is_zero_config_ready() -> None:

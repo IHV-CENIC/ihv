@@ -1,6 +1,19 @@
 # Changelog
 
+## 2026-07-17
+
+- Fixed the shared subprocess runner to omit an unset timeout while still forwarding explicit
+  timeout values, preserving its documented default invocation contract.
+
 ## 2026-07-16
+
+- Consolidated sorted and unsorted Dagster media step-pod settings into one documented immutable
+  contract per job. Both run-config builders now consume the full payload; unsorted overrides
+  still inherit sorted defaults and can explicitly clear inherited node exclusions.
+
+- Centralized the public map's MapLibre raster, GeoJSON, boundary, and sensor specifications in
+  typed `mapConfig` factories. The synchronization hook now only applies those contracts and
+  contains no unchecked MapLibre payload casts.
 
 - Centralized UgCS route-boundary output planning. KML export and CSV summary links now share
   one documented, duplicate-safe filename policy, so each `route_kml` reference names the file

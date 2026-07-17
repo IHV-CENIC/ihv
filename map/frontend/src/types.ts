@@ -1,4 +1,5 @@
 export type MapFeature = {
+  type: "Feature";
   id?: string | number;
   bbox?: [number, number, number, number];
   properties: Record<string, any>;

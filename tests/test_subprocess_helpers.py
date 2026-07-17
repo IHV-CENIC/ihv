@@ -9,10 +9,27 @@ import subprocess
 from pathlib import Path
 import zipfile
 
-from ihv.subprocess_helpers import run_text_command
+import pytest
+
+from ihv.subprocess_helpers import require_binary, run_text_command
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
+
+
+def test_require_binary_returns_the_resolved_path(monkeypatch):
+    """Return the executable location resolved from the caller's path."""
+    monkeypatch.setattr("ihv.subprocess_helpers.shutil.which", lambda _name: "/usr/bin/tool")
+
+    assert require_binary("tool") == "/usr/bin/tool"
+
+
+def test_require_binary_reports_a_missing_executable(monkeypatch):
+    """Raise a clear error when the requested executable is unavailable."""
+    monkeypatch.setattr("ihv.subprocess_helpers.shutil.which", lambda _name: None)
+
+    with pytest.raises(FileNotFoundError, match="tool"):
+        require_binary("tool")
 
 
 def test_run_text_command_uses_text_capture_defaults(monkeypatch):
@@ -62,6 +79,30 @@ def test_run_text_command_honors_check_flag(monkeypatch):
         "input": None,
         "encoding": "utf-8",
         "errors": "replace",
+    }
+
+
+def test_run_text_command_forwards_an_explicit_timeout(monkeypatch):
+    """Pass a timeout through only when the caller explicitly supplies one."""
+    recorded: dict[str, object] = {}
+
+    def fake_run(args: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
+        """Capture explicit timeout options without starting a child process."""
+        recorded["kwargs"] = kwargs
+        return subprocess.CompletedProcess(args, 0, stdout="done", stderr="")
+
+    monkeypatch.setattr(subprocess, "run", fake_run)
+
+    run_text_command(["tool"], timeout=2.5)
+
+    assert recorded["kwargs"] == {
+        "check": False,
+        "capture_output": True,
+        "text": True,
+        "input": None,
+        "encoding": "utf-8",
+        "errors": "replace",
+        "timeout": 2.5,
     }
 
 

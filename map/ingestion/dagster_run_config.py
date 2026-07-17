@@ -65,12 +65,7 @@ def unsorted_media_review_table_run_config() -> dict[str, _Any]:
         }
     )
     run_config["execution"] = _k8s_step_execution_config(
-        max_concurrent=_dagster_step_config.unsorted_media_intake_set_pod_concurrency(),
-        backoff_limit=_dagster_step_config.unsorted_media_intake_step_backoff_limit(),
-        active_deadline_seconds=(
-            _dagster_step_config.unsorted_media_intake_step_active_deadline_seconds()
-        ),
-        avoid_nodes=_dagster_step_config.unsorted_media_intake_step_avoid_nodes(),
+        _dagster_step_config.unsorted_media_intake_step_pod_settings()
     )
     return run_config
 
@@ -102,30 +97,18 @@ def sorted_media_metadata_run_config() -> dict[str, _Any]:
         }
     )
     run_config["execution"] = _k8s_step_execution_config(
-        max_concurrent=_dagster_step_config.sorted_media_metadata_set_pod_concurrency(),
-        backoff_limit=_dagster_step_config.sorted_media_metadata_step_backoff_limit(),
-        active_deadline_seconds=(
-            _dagster_step_config.sorted_media_metadata_step_active_deadline_seconds()
-        ),
-        avoid_nodes=_dagster_step_config.sorted_media_metadata_step_avoid_nodes(),
+        _dagster_step_config.sorted_media_metadata_step_pod_settings()
     )
     return run_config
 
 
 def _k8s_step_execution_config(
-    *,
-    max_concurrent: int,
-    backoff_limit: int,
-    active_deadline_seconds: int,
-    avoid_nodes: list[str],
+    settings: _dagster_step_config.MediaStepPodSettings,
 ) -> dict[str, _Any]:
     """Build shared Kubernetes step-executor run config.
 
     Args:
-        max_concurrent: Maximum number of Dagster step pods running at once.
-        backoff_limit: Kubernetes retry count for failed step pods.
-        active_deadline_seconds: Optional pod deadline; non-positive values omit it.
-        avoid_nodes: Kubernetes hostnames excluded from step-pod placement.
+        settings: Complete Kubernetes step-pod contract for the Dagster media job.
 
     Returns:
         Dagster Kubernetes executor configuration with optional deadline and affinity settings.
@@ -133,20 +116,20 @@ def _k8s_step_execution_config(
 
     step_k8s_config: dict[str, _Any] = {
         "job_spec_config": {
-            "backoff_limit": backoff_limit,
+            "backoff_limit": settings.backoff_limit,
         },
     }
     pod_spec_config: dict[str, _Any] = {}
-    if active_deadline_seconds > 0:
-        pod_spec_config["active_deadline_seconds"] = active_deadline_seconds
-    if avoid_nodes:
-        pod_spec_config["affinity"] = _node_avoidance_affinity(avoid_nodes)
+    if settings.active_deadline_seconds > 0:
+        pod_spec_config["active_deadline_seconds"] = settings.active_deadline_seconds
+    if settings.avoid_nodes:
+        pod_spec_config["affinity"] = _node_avoidance_affinity(list(settings.avoid_nodes))
     if pod_spec_config:
         step_k8s_config["pod_spec_config"] = pod_spec_config
 
     return {
         "config": {
-            "max_concurrent": max_concurrent,
+            "max_concurrent": settings.max_concurrent,
             "step_k8s_config": step_k8s_config,
         },
     }
