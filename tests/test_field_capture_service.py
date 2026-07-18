@@ -318,6 +318,7 @@ def test_canary_image_installs_only_the_required_nemo_asr_extra() -> None:
     dockerfile = Path("map/k8s/Dockerfile.field-capture-stt").read_text(encoding="utf-8")
 
     assert '"nemo_toolkit[asr] @ git+https://github.com/NVIDIA/NeMo.git"' in dockerfile
+    assert '"peft>=0.15.0,<1"' in dockerfile
     assert "nemo_toolkit[asr,tts]" not in dockerfile
 
 
