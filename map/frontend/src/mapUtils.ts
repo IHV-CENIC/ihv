@@ -31,6 +31,8 @@ const DATASET_SOURCE_DISPLAY_NAMES: Record<string, string> = {
 export const SENSOR_LABEL_MAX_SCALE_METERS = 100;
 const SENSOR_LABEL_REFERENCE_PIXELS = 100;
 const EARTH_CIRCUMFERENCE_METERS = 40075016.68557849;
+export const MINIMUM_VISIBLE_ORTHOMOSAIC_DIMENSION_METERS = 50;
+const EARTH_RADIUS_METERS = 6_371_008.8;
 
 export function featureStateId(feature: MapFeature): string | null {
   return feature.id == null ? null : String(feature.id);
@@ -117,6 +119,36 @@ function datasetMetadataText(feature: MapFeature): string {
     .map((value) => (typeof value === "string" ? value : JSON.stringify(value)))
     .join(" ")
     .toLowerCase();
+}
+
+/** Return whether a published raster is too small to be useful in the public map. */
+export function isTinyOrthomosaicCog(feature: MapFeature, asset: RasterAsset): boolean {
+  const metadata = datasetMetadataText(feature);
+  const isOrthomosaic = metadata.includes("orthomosaic") || metadata.includes("orthophoto");
+  const isCog =
+    String(asset.type || "").toLowerCase().includes("cloud-optimized") ||
+    /\.cog\.tiff?(?:$|\?)/i.test(asset.href);
+  if (!isOrthomosaic || !isCog || !Array.isArray(feature.bbox) || feature.bbox.length !== 4) {
+    return false;
+  }
+  const [minLongitude, minLatitude, maxLongitude, maxLatitude] = feature.bbox;
+  if (
+    ![minLongitude, minLatitude, maxLongitude, maxLatitude].every(Number.isFinite) ||
+    minLongitude >= maxLongitude ||
+    minLatitude >= maxLatitude
+  ) {
+    return false;
+  }
+  const toRadians = (degrees: number) => (degrees * Math.PI) / 180;
+  const widthMeters =
+    EARTH_RADIUS_METERS *
+    Math.abs(toRadians(maxLongitude - minLongitude)) *
+    Math.cos(toRadians((minLatitude + maxLatitude) / 2));
+  const heightMeters = EARTH_RADIUS_METERS * Math.abs(toRadians(maxLatitude - minLatitude));
+  return (
+    widthMeters < MINIMUM_VISIBLE_ORTHOMOSAIC_DIMENSION_METERS &&
+    heightMeters < MINIMUM_VISIBLE_ORTHOMOSAIC_DIMENSION_METERS
+  );
 }
 
 function datasetGenerationSource(feature: MapFeature): string {

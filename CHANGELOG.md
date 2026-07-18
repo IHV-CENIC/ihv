@@ -2,6 +2,15 @@
 
 ## 2026-07-17
 
+- Hid cloud-optimized orthomosaic layers smaller than 50 m by 50 m from the public map's
+  imagery catalog. The STAC records and source assets remain available for audit and future
+  mosaicking; only non-actionable map layers are omitted.
+
+- Recreated the 38 pending approved direct-ODM backlog Jobs without an NVIDIA node selector,
+  GPU request, or GPU taint tolerance. The three already-running Jobs retain their original
+  allocation; all replacements preserve the established 32-CPU, 160-GiB-memory, and
+  100-GiB-ephemeral-storage profile and remain unconstrained by a local concurrency cap.
+
 - Added a durable, capacity-driven Dagster direct-ODM backlog flow. An explicit approval
   manifest admits ready still-image M3M sets and excludes video-only sets; the first approved
   run submits every independent direct GPU Job without a local concurrency cap, while Kubernetes
@@ -13,6 +22,12 @@
 - Baked the complete `map.ingestion` workspace into the immutable Dagster runtime image and its
   in-cluster Kaniko build context. This removes the oversized source-code ConfigMap delivery
   path so the webserver, daemon, and Kubernetes-launched runs always execute the same revision.
+
+- Preserved the first direct-ODM batch attempt and requeued its 42 never-started still-image
+  Jobs after correcting literal `+` continuation tokens in the direct ODM/COG shell renderer.
+  While the registry finalizes the next immutable image, the deployed v2 image uses two explicit
+  single-file source-contract overlays; they are not a replacement for the packaged
+  `map.ingestion` image and must be absorbed by the next image build.
 
 - Adopted the proven direct GPU ODM Jobs as the canonical production path for map
   orthomosaics. The ScaleODM API/Argo integration, including its unresolved executor-RBAC,

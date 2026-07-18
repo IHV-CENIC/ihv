@@ -163,7 +163,9 @@ explicit HTTP(S) GeoTIFF assets, and labels each layer as
 `ODM - Orthomosaic - Ca`). The source label uses published STAC provenance, the format derives
 from product metadata, and missing block IDs render as `All`. It groups TiTiler layers into RGB
 and multispectral categories; static vegetation products remain in the multispectral group and
-show their index type. Each multispectral orthomosaic exposes an NDVI, NDRE, or GNDVI selector
+show their index type. The public map omits cloud-optimized orthomosaics whose STAC footprint is
+smaller than 50 m in both dimensions, while retaining their source and catalog records. Each
+multispectral orthomosaic exposes an NDVI, NDRE, or GNDVI selector
 that renders the matching TiTiler expression against the confirmed Red, Green, NIR, and RedEdge
 band layout. The current Pix4D orthomosaic has only Red, Green, Blue, and Alpha bands, so it
 stays RGB: it can support a display-only false-color composite, but cannot produce these
@@ -273,7 +275,7 @@ the intended end-to-end flow is:
 8. Review queue catches missing GPS, ambiguous multi-block assignments, unknown media types,
    and conflicting timestamps.
 9. Derivative jobs create COGs, NDVI or other vegetation-index rasters, thumbnails, proxy
-   videos, and ODM outputs. The direct GPU ODM Job is the canonical production route for a
+   videos, and ODM outputs. The direct ODM Job is the canonical production route for a
    selected M3M set; it produces the calibrated orthophoto before COG publication and
    public-COG-gated STAC registration. `scaleodm-submit` and its API integration remain a
    paused audit reference only, not an execution route; see [SCALEODM.md](SCALEODM.md).
@@ -524,9 +526,9 @@ the selected-set ScaleODM reference job. Its first launch writes
 `direct-odm-batch-approval.json` from the current sorted metadata report, queues every ready
 `drone_multispectral` and `drone_rgb_image` M3M set, and explicitly excludes ready
 `drone_rgb_video` source sets. The job has no operator-defined concurrency cap: it creates one
-independent direct GPU ODM Job per approved still-image set, and Kubernetes starts every Job
-whose requested GPU, CPU, memory, and ephemeral storage fit now while keeping the remainder
-pending. Each later ten-minute Dagster tick advances successful ODM workspaces through the
+independent CPU-only direct ODM Job per approved still-image set, and Kubernetes starts every Job
+whose requested CPU, memory, and ephemeral storage fit now while keeping the remainder pending.
+Each later ten-minute Dagster tick advances successful ODM workspaces through the
 full-resolution COG Job, public HTTP range inspection, TiTiler `cog/info`, live source/derived
 STAC registration, and durable per-set plan/registration reports. Before activating the job,
 apply its least-privilege cross-namespace Job RBAC:
@@ -1023,7 +1025,7 @@ shows a readable preview in materialization metadata.
 
 The in-cluster Dagster webserver and daemon scaffold is [k8s/dagster.yaml](k8s/dagster.yaml).
 The live deployments currently use
-`gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster:20260717-direct-odm-batch-v3`
+`gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster:20260717-direct-odm-batch-v2`
 for the webserver, daemon, and Kubernetes-launched run pods.
 
 Build the packaged Dagster runtime image whenever `map.ingestion` product code, a Python
@@ -1054,6 +1056,11 @@ dagster-webserver, awscli, and the complete `map.ingestion` workspace. The build
 `ihv` helpers, GIS scripts, sorter helpers, and fixtures remain separately mounted Kubernetes
 ConfigMaps; ingestion code is not a ConfigMap and cannot drift from the webserver, daemon, or
 Kubernetes-launched run pods.
+
+If a source-contract correction must be deployed while a new image push is unavailable, use a
+separate one-file temporary overlay such as `map-dagster-odm-contract-hotfix` or
+`map-dagster-direct-odm-job-hotfix`, and retain its exact source in the next immutable image.
+These must never become a second full ingestion-code ConfigMap.
 
 The build script performs these steps:
 
@@ -1104,6 +1111,12 @@ After the image exists, update [k8s/dagster.yaml](k8s/dagster.yaml) with its imm
 refresh the remaining mounted helpers and fixtures, then apply the service:
 
 ```bash
+kubectl -n ihv-cenic create configmap map-dagster-odm-contract-hotfix \
+  --from-file=map/ingestion/sorted_odm_contracts.py \
+  --dry-run=client -o yaml | kubectl apply --server-side --force-conflicts -f -
+kubectl -n ihv-cenic create configmap map-dagster-direct-odm-job-hotfix \
+  --from-file=map/ingestion/direct_odm_batch_jobs.py \
+  --dry-run=client -o yaml | kubectl apply --server-side --force-conflicts -f -
 kubectl -n ihv-cenic create configmap map-dagster-scripts \
   --from-file=scripts/__init__.py --from-file=scripts/json_helpers.py \
   --dry-run=client -o yaml | kubectl apply --server-side --force-conflicts -f -

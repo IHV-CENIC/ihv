@@ -262,6 +262,17 @@
     a 49,600,572-point dense cloud, and completed the 23,092 x 31,307 Red/Green/NIR/RedEdge
     orthophoto. The ScaleODM API path remains blocked by the upstream Argo
     `workflowtaskresults` RBAC and S3-endpoint configuration failures.
+  - [/] The explicitly approved July 17 M3M backlog has a durable 45-still-image manifest from
+    the 48 ready primary candidates; its three video-only source sets are excluded. Three
+    pre-existing public COGs were range-read, TiTiler/spatially inspected, and registered with
+    preserved reports. Dagster run `630ad3b6-de64-4928-be32-ed1d6d073834` submitted all remaining
+    42 direct ODM Jobs without a local cap after preserving and requeuing the failed renderer
+    attempt. The three already-running Jobs retain their original GPU allocation; the 38 pending
+    Jobs are recreated as CPU-only ODM Jobs with no NVIDIA selector or GPU request, while
+    retaining the 32-CPU, 160-GiB, and 100-GiB ephemeral-storage production profile. The first
+    corrected Job entered ODM with 3,940 images, 0.1 m orthophoto resolution, and camera
+    radiometric calibration; follow-up schedule ticks own COG publication, public inspection,
+    and live STAC registration for each successful workspace.
   - The next ready F M3M set completed through direct-GPU fallback
     `scaleodm-odm-f-202607031233`: its 18.8 GB source materialized, ODM produced the full
     22,326 x 19,434 five-band orthophoto, and its workspace upload completed. The direct path

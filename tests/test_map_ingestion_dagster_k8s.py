@@ -107,7 +107,7 @@ def test_dagster_runtime_image_includes_ps_and_sorted_set_pod_cap() -> None:
     assert "import boto3" in dockerfile
     assert "ps -o pid= -p 1" in dockerfile
     assert manifest.count("command -v ps >/dev/null") == 2
-    assert manifest.count("20260717-direct-odm-batch-v3") == 3
+    assert manifest.count("20260717-direct-odm-batch-v2") == 3
     assert manifest.count("MAP_REVIEW_ACTION_COPY_WORKERS") == 3
     assert manifest.count("MAP_REVIEW_ACTION_S3_RUNTIME") == 3
     assert manifest.count("MAP_SORTED_EXTRACTOR_RESOURCE_PROFILE") == 3
@@ -143,6 +143,8 @@ def test_dagster_runtime_bakes_ingestion_code_into_the_immutable_image() -> None
     assert "map-dagster-ingestion-code" not in manifest
     assert "COPY map/ingestion/ /workspace/map/ingestion/" in dockerfile
     assert 'cp -R "${root}/map/ingestion" "${tmpdir}/context/map/ingestion"' in build_script
+    assert manifest.count("map-dagster-odm-contract-hotfix") == 4
+    assert manifest.count("map-dagster-direct-odm-job-hotfix") == 4
 
 
 def test_dagster_step_executor_has_required_rbac() -> None:

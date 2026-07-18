@@ -23,7 +23,7 @@ def fullres_cog_job_name(dataset_id: str) -> str:
 
 
 def build_direct_odm_job(entry: Mapping[str, Any], *, batch_id: str) -> dict[str, Any]:
-    """Build one full-resolution direct GPU ODM Job from an approved entry."""
+    """Build one full-resolution direct ODM Job from an approved entry."""
 
     dataset_id = str(entry["dataset_id"])
     source_prefix = str(entry["set_prefix"]).strip("/")
@@ -44,13 +44,7 @@ def build_direct_odm_job(entry: Mapping[str, Any], *, batch_id: str) -> dict[str
                 "metadata": {"labels": labels},
                 "spec": {
                     "restartPolicy": "Never",
-                    "nodeSelector": {
-                        "feature.node.kubernetes.io/pci-10de.present": "true",
-                        "kubernetes.io/os": "linux",
-                    },
-                    "tolerations": [
-                        {"key": "nvidia.com/gpu", "operator": "Exists", "effect": "NoSchedule"}
-                    ],
+                    "nodeSelector": {"kubernetes.io/os": "linux"},
                     "initContainers": [
                         _download_container(source_prefix, workdir),
                     ],
@@ -116,7 +110,7 @@ def _download_container(source_prefix: str, workdir: str) -> dict[str, Any]:
         "args": [
             _rclone_config_script()
             + f"mkdir -p '{workdir}/images'\n"
-            + f"rclone copy 's3:ihv-cenic/{source_prefix}/' '{workdir}/images' \\\n+  --config /config/rclone/rclone.conf \\\n+  --filter '- derivatives/**' \\\n+  --filter '- output/**' \\\n+  --filter '- **/output/**' \\\n+  --filter '+ *.jpg' \\\n+  --filter '+ *.jpeg' \\\n+  --filter '+ *.JPG' \\\n+  --filter '+ *.JPEG' \\\n+  --filter '+ *.tiff' \\\n+  --filter '+ *.tif' \\\n+  --filter '+ *.TIFF' \\\n+  --filter '+ *.TIF' \\\n+  --filter '- *'\n"
+            + f"rclone copy 's3:ihv-cenic/{source_prefix}/' '{workdir}/images' \\\n  --config /config/rclone/rclone.conf \\\n  --filter '- derivatives/**' \\\n  --filter '- output/**' \\\n  --filter '- **/output/**' \\\n  --filter '+ *.jpg' \\\n  --filter '+ *.jpeg' \\\n  --filter '+ *.JPG' \\\n  --filter '+ *.JPEG' \\\n  --filter '+ *.tiff' \\\n  --filter '+ *.tif' \\\n  --filter '+ *.TIFF' \\\n  --filter '+ *.TIF' \\\n  --filter '- *'\n"
             + f"test -n \"$(find '{workdir}/images' -type f -print -quit)\"\n"
         ],
         "envFrom": [{"secretRef": {"name": "scaleodm-secrets"}}],
@@ -144,15 +138,12 @@ def _process_container(job_id: str, workdir: str, odm_options: str) -> dict[str,
             + "if old in source: path.write_text(source.replace(old, new, 1))\n"
             + "elif new not in source: raise SystemExit('expected exifread expression not found')\n"
             + "PY\n"
-            + f"python3 run.py {odm_options} --feature-type sift --max-concurrency 4 \\\n+  --orthophoto-resolution \"${{MAP_SCALEODM_ORTHOPHOTO_RESOLUTION:-0.1}}\" \\\n+  --project-path /workspace '{job_id}'\n"
+            + f"python3 run.py {odm_options} --feature-type sift --max-concurrency 4 \\\n  --orthophoto-resolution \"$MAP_SCALEODM_ORTHOPHOTO_RESOLUTION\" \\\n  --project-path /workspace '{job_id}'\n"
         ],
-        "env": [
-            {"name": "MAP_SCALEODM_ORTHOPHOTO_RESOLUTION", "value": "0.1"},
-            {"name": "NVIDIA_DRIVER_CAPABILITIES", "value": "compute,utility"},
-        ],
+        "env": [{"name": "MAP_SCALEODM_ORTHOPHOTO_RESOLUTION", "value": "0.1"}],
         "envFrom": [{"secretRef": {"name": "scaleodm-secrets"}}],
         "resources": _resources(
-            cpu="32", memory="160Gi", ephemeral_request="100Gi", ephemeral_limit="300Gi", gpu="1"
+            cpu="32", memory="160Gi", ephemeral_request="100Gi", ephemeral_limit="300Gi"
         ),
         "volumeMounts": _mounts("workspace", "/workspace"),
     }
@@ -168,7 +159,7 @@ def _workspace_upload_container(source_prefix: str, workdir: str) -> dict[str, A
             + "while [ ! -f /workspace/.process-status ]; do sleep 10; done\n"
             + "test \"$(cat /workspace/.process-status)\" = 0\n"
             + f"rm -rf '{workdir}/images'\n"
-            + f"rclone copy '{workdir}' 's3:ihv-cenic/{source_prefix}/derivatives/odm/' \\\n+  --config /config/rclone/rclone.conf \\\n+  --exclude 'images/**' --exclude '.process-status'\n"
+            + f"rclone copy '{workdir}' 's3:ihv-cenic/{source_prefix}/derivatives/odm/' \\\n  --config /config/rclone/rclone.conf \\\n  --exclude 'images/**' --exclude '.process-status'\n"
         ],
         "envFrom": [{"secretRef": {"name": "scaleodm-secrets"}}],
         "resources": _resources(cpu="1", memory="2Gi", ephemeral_request="2Gi", ephemeral_limit="10Gi"),
@@ -183,7 +174,7 @@ def _cog_download_container(source_uri: str) -> dict[str, Any]:
         "command": ["/bin/sh", "-c"],
         "args": [
             _rclone_config_script()
-            + f"rclone copyto '{_rclone_uri(source_uri)}' /work/input/odm_orthophoto.tif \\\n+  --config /config/rclone/rclone.conf\n"
+            + f"rclone copyto '{_rclone_uri(source_uri)}' /work/input/odm_orthophoto.tif \\\n  --config /config/rclone/rclone.conf\n"
             + "test -s /work/input/odm_orthophoto.tif\n"
         ],
         "envFrom": [{"secretRef": {"name": "scaleodm-secrets"}}],
@@ -202,7 +193,7 @@ def _cog_container() -> dict[str, Any]:
             "status_file=/work/.cog-status\n"
             "finish() { rc=$?; trap - EXIT; printf '%s\\n' \"$rc\" > \"$status_file\"; exit \"$rc\"; }\n"
             "trap finish EXIT\n"
-            "gdal_translate -of COG -co COMPRESS=DEFLATE -co PREDICTOR=2 -co BIGTIFF=IF_SAFER \\\n+  -co BLOCKSIZE=512 -co NUM_THREADS=ALL_CPUS -co RESAMPLING=AVERAGE \\\n+  /work/input/odm_orthophoto.tif /work/odm_orthophoto.cog.tif\n"
+            "gdal_translate -of COG -co COMPRESS=DEFLATE -co PREDICTOR=2 -co BIGTIFF=IF_SAFER \\\n  -co BLOCKSIZE=512 -co NUM_THREADS=ALL_CPUS -co RESAMPLING=AVERAGE \\\n  /work/input/odm_orthophoto.tif /work/odm_orthophoto.cog.tif\n"
             "python3 - <<'PY'\n"
             "import json, subprocess\n"
             "source = json.loads(subprocess.check_output(['gdalinfo', '-json', '/work/input/odm_orthophoto.tif']))\n"
@@ -226,7 +217,7 @@ def _cog_upload_container(destination_uri: str) -> dict[str, Any]:
             "set -eu\n"
             "while [ ! -f /work/.cog-status ]; do sleep 5; done\n"
             "test \"$(cat /work/.cog-status)\" = 0\n"
-            f"rclone copyto /work/odm_orthophoto.cog.tif '{_rclone_uri(destination_uri)}' \\\n+  --config /config/rclone/rclone.conf\n"
+            f"rclone copyto /work/odm_orthophoto.cog.tif '{_rclone_uri(destination_uri)}' \\\n  --config /config/rclone/rclone.conf\n"
             f"rclone lsl '{_rclone_uri(destination_uri)}' --config /config/rclone/rclone.conf\n"
         ],
         "envFrom": [{"secretRef": {"name": "scaleodm-secrets"}}],
@@ -244,11 +235,9 @@ def _rclone_config_script() -> str:
     )
 
 
-def _resources(*, cpu: str, memory: str, ephemeral_request: str, ephemeral_limit: str, gpu: str | None = None) -> dict[str, dict[str, str]]:
+def _resources(*, cpu: str, memory: str, ephemeral_request: str, ephemeral_limit: str) -> dict[str, dict[str, str]]:
     requests = {"cpu": cpu, "memory": memory, "ephemeral-storage": ephemeral_request}
     limits = {"cpu": cpu, "memory": memory, "ephemeral-storage": ephemeral_limit}
-    if gpu:
-        limits["nvidia.com/gpu"] = gpu
     return {"requests": requests, "limits": limits}
 
 

@@ -5,6 +5,7 @@ import {
   datasetDate,
   datasetKind,
   findRasterAsset,
+  isTinyOrthomosaicCog,
   safeLayerId,
   sensorName,
   tileUrl,
@@ -38,7 +39,7 @@ export function buildMapDatasets(
 ): Dataset[] {
   const datasets = sourceFeatures(payload).flatMap((feature) => {
     const asset = findRasterAsset(feature);
-    if (!asset) return [];
+    if (!asset || isTinyOrthomosaicCog(feature, asset)) return [];
     const kind = datasetKind(feature);
     const vegetationIndex =
       kind === "multispectral" ? "ndvi" : vegetationIndexFromFeature(feature);

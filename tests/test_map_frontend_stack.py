@@ -207,6 +207,11 @@ def test_react_frontend_retains_the_raster_catalog_and_titiler_contract() -> Non
     assert "MAX_CATALOG_RASTER_ZOOM = 24" in config
     assert "maxzoom: MAX_CATALOG_RASTER_ZOOM" in config
     assert "maxZoom: MAX_CATALOG_RASTER_ZOOM" in runtime
+    assert "MINIMUM_VISIBLE_ORTHOMOSAIC_DIMENSION_METERS = 50" in utils
+    assert "isTinyOrthomosaicCog" in utils
+    assert "widthMeters < MINIMUM_VISIBLE_ORTHOMOSAIC_DIMENSION_METERS" in utils
+    assert "heightMeters < MINIMUM_VISIBLE_ORTHOMOSAIC_DIMENSION_METERS" in utils
+    assert "isTinyOrthomosaicCog(feature, asset)" in catalog_records
     assert "function catalogRasterSource" in config
     assert "function catalogRasterLayer" in config
     assert "dataset.enabled && (!selectedDate || dataset.date === selectedDate)" in layer_sync

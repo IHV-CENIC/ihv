@@ -1,7 +1,14 @@
 # Dagster webserver scaffold for the map ingestion assets.
 #
 # The map.ingestion workspace is baked into the immutable Dagster runtime image. Refresh only
-# non-Python ConfigMaps from the local repo before applying this manifest:
+# non-Python ConfigMaps and the temporary one-file ODM source-contract hotfixes before applying this
+# manifest:
+#   kubectl -n ihv-cenic create configmap map-dagster-odm-contract-hotfix \
+#     --from-file=map/ingestion/sorted_odm_contracts.py \
+#     --dry-run=client -o yaml | kubectl apply --server-side --force-conflicts -f -
+#   kubectl -n ihv-cenic create configmap map-dagster-direct-odm-job-hotfix \
+#     --from-file=map/ingestion/direct_odm_batch_jobs.py \
+#     --dry-run=client -o yaml | kubectl apply --server-side --force-conflicts -f -
 #   kubectl -n ihv-cenic create configmap map-dagster-scripts \
 #     --from-file=scripts/__init__.py --from-file=scripts/json_helpers.py \
 #     --dry-run=client -o yaml | kubectl apply --server-side --force-conflicts -f -
@@ -71,7 +78,7 @@ data:
       config:
         job_namespace: ihv-cenic
         service_account_name: map-dagster
-        job_image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster:20260717-direct-odm-batch-v3
+        job_image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster:20260717-direct-odm-batch-v2
         image_pull_policy: IfNotPresent
         dagster_home: /dagster-home
         instance_config_map: map-dagster-instance
@@ -98,6 +105,14 @@ data:
           - name: dagster-data
             mount_path: /var/lib/map-ingestion
             sub_path: map-ingestion
+          - name: odm-contract-hotfix
+            mount_path: /workspace/map/ingestion/sorted_odm_contracts.py
+            sub_path: sorted_odm_contracts.py
+            read_only: true
+          - name: direct-odm-job-hotfix
+            mount_path: /workspace/map/ingestion/direct_odm_batch_jobs.py
+            sub_path: direct_odm_batch_jobs.py
+            read_only: true
           - name: scripts
             mount_path: /workspace/scripts
             read_only: true
@@ -124,6 +139,12 @@ data:
           - name: dagster-data
             persistent_volume_claim:
               claim_name: map-dagster-data-v5
+          - name: odm-contract-hotfix
+            config_map:
+              name: map-dagster-odm-contract-hotfix
+          - name: direct-odm-job-hotfix
+            config_map:
+              name: map-dagster-direct-odm-job-hotfix
           - name: scripts
             config_map:
               name: map-dagster-scripts
@@ -343,7 +364,7 @@ spec:
       serviceAccountName: map-dagster
       containers:
         - name: webserver
-          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster:20260717-direct-odm-batch-v3
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster:20260717-direct-odm-batch-v2
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
@@ -457,6 +478,14 @@ spec:
             - name: dagster-data
               mountPath: /var/lib/map-ingestion
               subPath: map-ingestion
+            - name: odm-contract-hotfix
+              mountPath: /workspace/map/ingestion/sorted_odm_contracts.py
+              subPath: sorted_odm_contracts.py
+              readOnly: true
+            - name: direct-odm-job-hotfix
+              mountPath: /workspace/map/ingestion/direct_odm_batch_jobs.py
+              subPath: direct_odm_batch_jobs.py
+              readOnly: true
             - name: scripts
               mountPath: /workspace/scripts
               readOnly: true
@@ -488,6 +517,12 @@ spec:
         - name: dagster-data
           persistentVolumeClaim:
             claimName: map-dagster-data-v5
+        - name: odm-contract-hotfix
+          configMap:
+            name: map-dagster-odm-contract-hotfix
+        - name: direct-odm-job-hotfix
+          configMap:
+            name: map-dagster-direct-odm-job-hotfix
         - name: scripts
           configMap:
             name: map-dagster-scripts
@@ -532,7 +567,7 @@ spec:
       serviceAccountName: map-dagster
       containers:
         - name: daemon
-          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster:20260717-direct-odm-batch-v3
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster:20260717-direct-odm-batch-v2
           imagePullPolicy: IfNotPresent
           env:
             - name: DAGSTER_HOME
@@ -628,6 +663,14 @@ spec:
             - name: dagster-data
               mountPath: /var/lib/map-ingestion
               subPath: map-ingestion
+            - name: odm-contract-hotfix
+              mountPath: /workspace/map/ingestion/sorted_odm_contracts.py
+              subPath: sorted_odm_contracts.py
+              readOnly: true
+            - name: direct-odm-job-hotfix
+              mountPath: /workspace/map/ingestion/direct_odm_batch_jobs.py
+              subPath: direct_odm_batch_jobs.py
+              readOnly: true
             - name: scripts
               mountPath: /workspace/scripts
               readOnly: true
@@ -659,6 +702,12 @@ spec:
         - name: dagster-data
           persistentVolumeClaim:
             claimName: map-dagster-data-v5
+        - name: odm-contract-hotfix
+          configMap:
+            name: map-dagster-odm-contract-hotfix
+        - name: direct-odm-job-hotfix
+          configMap:
+            name: map-dagster-direct-odm-job-hotfix
         - name: scripts
           configMap:
             name: map-dagster-scripts
