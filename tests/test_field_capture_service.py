@@ -367,4 +367,6 @@ def test_field_capture_images_use_kaniko_tar_and_skopeo_push() -> None:
     assert "- --tarPath=/workspace/image.tar" in template
     assert "- --no-push" in template
     assert "name: skopeo-push" in template
+    assert "- --command-timeout=__SKOPEO_COMMAND_TIMEOUT__" in template
     assert "docker-archive:/workspace/image.tar:__DESTINATION_IMAGE__" in template
+    assert 'SKOPEO_COMMAND_TIMEOUT="${SKOPEO_COMMAND_TIMEOUT}"' in builder

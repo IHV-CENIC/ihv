@@ -100,6 +100,8 @@ spec:
           imagePullPolicy: IfNotPresent
           command: ["skopeo"]
           args:
+            # Keep the stalled-push recovery path bounded as well as the original build Job.
+            - --command-timeout=__SKOPEO_COMMAND_TIMEOUT__
             - copy
             - --debug
             - --dest-authfile=/kaniko/.docker/config.json

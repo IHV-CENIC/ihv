@@ -203,6 +203,9 @@ spec:
           imagePullPolicy: IfNotPresent
           command: ["skopeo"]
           args:
+            # Bound a registry-side hung request. The Job backoff retries the complete
+            # standard Kaniko tar -> Skopeo push without ever enabling Kaniko registry push.
+            - --command-timeout=__SKOPEO_COMMAND_TIMEOUT__
             - copy
             - --debug
             - --dest-authfile=/kaniko/.docker/config.json

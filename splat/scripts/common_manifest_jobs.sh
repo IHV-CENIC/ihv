@@ -67,6 +67,7 @@ repls = {
 	"__KANIKO_REGISTRY_MIRROR__": os.environ.get("KANIKO_REGISTRY_MIRROR", ""),
 	"__KANIKO_IMAGE_DOWNLOAD_RETRY__": os.environ.get("KANIKO_IMAGE_DOWNLOAD_RETRY", ""),
 	"__SKOPEO_IMAGE__": os.environ.get("SKOPEO_IMAGE", ""),
+	"__SKOPEO_COMMAND_TIMEOUT__": os.environ.get("SKOPEO_COMMAND_TIMEOUT", "30m"),
 	"__DOCKERFILE__": dockerfile,
 	"__IMAGE_TAR_PATH__": os.environ.get("IMAGE_TAR_PATH", ""),
 }
