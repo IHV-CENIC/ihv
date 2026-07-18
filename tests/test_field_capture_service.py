@@ -346,8 +346,8 @@ def test_field_capture_image_has_only_its_runtime_dependencies() -> None:
     assert "openapi_url=None" in stt_server
 
 
-def test_field_capture_images_are_pushed_directly_from_kaniko() -> None:
-    """Keep the native Kubernetes build path independent of local Docker and Skopeo tar pushes."""
+def test_field_capture_images_use_kaniko_tar_and_skopeo_push() -> None:
+    """Keep native builds on the established Kaniko-to-tar then Skopeo push path."""
 
     builder = Path("map/scripts/build_field_capture_image_in_k8s.sh").read_text(
         encoding="utf-8"
@@ -355,9 +355,15 @@ def test_field_capture_images_are_pushed_directly_from_kaniko() -> None:
     template = Path("splat/k8s/jobs/build-train-image.job.yaml").read_text(
         encoding="utf-8"
     )
+    renderer = Path("splat/scripts/common_manifest_jobs.sh").read_text(
+        encoding="utf-8"
+    )
 
-    assert "KANIKO_OUTPUT_ARGS_BLOCK=\"\"" in builder
-    assert "--skip-push-permission-check" in builder
-    assert "name: image-pushed" in builder
-    assert "# __KANIKO_OUTPUT_ARGS_BLOCK__" in template
-    assert "# __PUSH_CONTAINER_BLOCK__" in template
+    assert "KANIKO_OUTPUT_ARGS_BLOCK" not in builder
+    assert "--skip-push-permission-check" not in builder
+    assert "KANIKO_OUTPUT_ARGS_BLOCK" not in renderer
+    assert "PUSH_CONTAINER_BLOCK" not in renderer
+    assert "- --tarPath=/workspace/image.tar" in template
+    assert "- --no-push" in template
+    assert "name: skopeo-push" in template
+    assert "docker-archive:/workspace/image.tar:__DESTINATION_IMAGE__" in template

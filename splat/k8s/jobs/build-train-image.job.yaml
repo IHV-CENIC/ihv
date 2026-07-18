@@ -175,7 +175,8 @@ spec:
             - --dockerfile=__DOCKERFILE__
             - --context=__CONTEXT__
             - --destination=__DESTINATION_IMAGE__
-            # __KANIKO_OUTPUT_ARGS_BLOCK__
+            - --tarPath=/workspace/image.tar
+            - --no-push
             - --registry-mirror=__KANIKO_REGISTRY_MIRROR__
             - --image-download-retry=__KANIKO_IMAGE_DOWNLOAD_RETRY__
             - --snapshot-mode=redo
@@ -197,7 +198,31 @@ spec:
               cpu: "4"
               memory: "32Gi"
       containers:
-        # __PUSH_CONTAINER_BLOCK__
+        - name: skopeo-push
+          image: __SKOPEO_IMAGE__
+          imagePullPolicy: IfNotPresent
+          command: ["skopeo"]
+          args:
+            - copy
+            - --debug
+            - --dest-authfile=/kaniko/.docker/config.json
+            - --retry-times=20
+            - docker-archive:/workspace/image.tar:__DESTINATION_IMAGE__
+            - docker://__DESTINATION_IMAGE__
+          volumeMounts:
+            - name: docker-config
+              mountPath: /kaniko/.docker
+            - name: src
+              mountPath: /workspace
+            - name: image-tar
+              mountPath: /image-tar
+          resources:
+            requests:
+              cpu: "2"
+              memory: "4Gi"
+            limits:
+              cpu: "2"
+              memory: "4Gi"
       volumes:
         - name: docker-config
           secret:
