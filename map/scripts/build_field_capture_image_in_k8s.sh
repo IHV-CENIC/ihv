@@ -1,0 +1,143 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Build and push one protected field-capture image inside Kubernetes. The build context is staged
+# in S3 and Kaniko runs on a native Linux node, so this workflow never depends on a local Docker
+# daemon, laptop CPU architecture, or local registry credentials.
+#
+# Usage:
+#   eval "$(FIELD_CAPTURE_COMPONENT=api TAG=20260718-field-capture bash map/scripts/build_field_capture_image_in_k8s.sh)"
+#   eval "$(FIELD_CAPTURE_COMPONENT=stt TAG=20260718-field-capture bash map/scripts/build_field_capture_image_in_k8s.sh)"
+#
+# Components:
+#   api (default)  map/k8s/Dockerfile.field-capture; also emits the worker image export.
+#   stt            map/k8s/Dockerfile.field-capture-stt.
+
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+root="$(cd "${here}/../.." && pwd)"
+
+: "${FIELD_CAPTURE_COMPONENT:=api}"
+: "${K8S_NAMESPACE:=ihv-cenic}"
+: "${REGISTRY_REPO:=gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv}"
+: "${TAG:=$(date +%Y%m%d-%H%M%S)}"
+: "${REGISTRY_SECRET_NAME:=gitlab-registry-push}"
+: "${S3_SECRET_NAME:=s3-credentials}"
+: "${S3_CONTEXT_BUCKET:=ihv-cenic}"
+: "${S3_CONTEXT_KEY_PREFIX:=buildctx}"
+: "${KANIKO_REGISTRY_MIRROR:=mirror.gcr.io}"
+: "${KANIKO_IMAGE_DOWNLOAD_RETRY:=3}"
+: "${SKOPEO_IMAGE:=quay.io/skopeo/stable:v1.21.0}"
+: "${UPLOAD_BUILDCTX_HELPER:=${root}/splat/scripts/upload_buildctx_from_archive.sh}"
+: "${WAIT_JOB_HELPER:=${root}/scripts/wait_job.sh}"
+: "${REGISTRY_PROBE:=${root}/scripts/dev/gitlab_registry_v2_probe.py}"
+
+# shellcheck disable=SC1091
+source "${root}/splat/scripts/common_manifest_jobs.sh"
+# shellcheck disable=SC1091
+source "${root}/scripts/k8s_image_build_common.sh"
+
+k8s_image_require_cmd kubectl
+k8s_image_require_cmd python3
+k8s_image_require_cmd tar
+
+case "${FIELD_CAPTURE_COMPONENT}" in
+api)
+    dockerfile_name="Dockerfile.field-capture"
+    image_name="ihv-map-field-capture"
+    export_name="MAP_FIELD_CAPTURE_IMAGE"
+    ;;
+stt)
+    dockerfile_name="Dockerfile.field-capture-stt"
+    image_name="ihv-map-field-capture-stt"
+    export_name="MAP_FIELD_CAPTURE_STT_IMAGE"
+    ;;
+*)
+    echo "FIELD_CAPTURE_COMPONENT must be api or stt, got: ${FIELD_CAPTURE_COMPONENT}" >&2
+    exit 2
+    ;;
+esac
+
+dockerfile_path="${root}/map/k8s/${dockerfile_name}"
+template_path="${root}/splat/k8s/jobs/build-train-image.job.yaml"
+[[ -f "${dockerfile_path}" ]] || { echo "Missing ${dockerfile_path}" >&2; exit 2; }
+[[ -f "${template_path}" ]] || { echo "Missing ${template_path}" >&2; exit 2; }
+[[ -f "${UPLOAD_BUILDCTX_HELPER}" ]] || { echo "Missing ${UPLOAD_BUILDCTX_HELPER}" >&2; exit 2; }
+[[ -x "${WAIT_JOB_HELPER}" ]] || { echo "Missing ${WAIT_JOB_HELPER}" >&2; exit 2; }
+[[ -f "${REGISTRY_PROBE}" ]] || { echo "Missing ${REGISTRY_PROBE}" >&2; exit 2; }
+
+TAG="$(k8s_image_sanitize_tag "${TAG}")"
+[[ -n "${TAG}" ]] || { echo "Resolved empty registry tag." >&2; exit 2; }
+
+destination_image="${REGISTRY_REPO}/${image_name}:${TAG}"
+job_name="$(k8s_image_sanitize_k8s_name "build-${image_name}-${TAG}-$(date +%H%M%S)")"
+s3_context_key="${S3_CONTEXT_KEY_PREFIX%/}/${image_name}-${TAG}.tgz"
+
+tmpdir="$(mktemp -d)"
+trap 'rm -rf "${tmpdir}"' EXIT
+mkdir -p "${tmpdir}/context/map/k8s" "${tmpdir}/context/map"
+cp "${dockerfile_path}" "${tmpdir}/context/map/k8s/${dockerfile_name}"
+cp "${root}/map/__init__.py" "${tmpdir}/context/map/__init__.py"
+cp -R "${root}/map/field_capture" "${tmpdir}/context/map/field_capture"
+find "${tmpdir}/context" -type d -name __pycache__ -prune -exec rm -rf {} +
+
+archive_path="${tmpdir}/${image_name}-context.tgz"
+tar -czf "${archive_path}" -C "${tmpdir}/context" .
+
+ARCHIVE_PATH="${archive_path}" \
+K8S_NAMESPACE="${K8S_NAMESPACE}" \
+S3_SECRET_NAME="${S3_SECRET_NAME}" \
+S3_CONTEXT_BUCKET="${S3_CONTEXT_BUCKET}" \
+S3_CONTEXT_KEY="${s3_context_key}" \
+bash "${UPLOAD_BUILDCTX_HELPER}"
+
+job_yaml="${tmpdir}/build-${image_name}.yaml"
+KANIKO_CONTEXT="/workspace" \
+IMAGE_TAR_PATH="/image-tar/${job_name}/image.tar" \
+IMAGE_TAR_VOLUME_BLOCK=$'        - name: image-tar\n          emptyDir: {}' \
+REGISTRY_SECRET_NAME="${REGISTRY_SECRET_NAME}" \
+GIT_CLONE_URL="" \
+GIT_CLONE_REF="" \
+GIT_AUTH_ENV_BLOCK="" \
+S3_SECRET_NAME="${S3_SECRET_NAME}" \
+S3_CONTEXT_BUCKET="${S3_CONTEXT_BUCKET}" \
+S3_CONTEXT_KEY="${s3_context_key}" \
+KANIKO_REGISTRY_MIRROR="${KANIKO_REGISTRY_MIRROR}" \
+KANIKO_IMAGE_DOWNLOAD_RETRY="${KANIKO_IMAGE_DOWNLOAD_RETRY}" \
+SKOPEO_IMAGE="${SKOPEO_IMAGE}" \
+GIT_SSH_ENV_BLOCK="" \
+GIT_SSH_VOLUME_BLOCK="" \
+GIT_SSH_VOLUME_MOUNT_BLOCK="" \
+KANIKO_BUILD_ARGS_BLOCK="" \
+render_kaniko_job_template \
+    "${template_path}" \
+    "${job_name}" \
+    "${destination_image}" \
+    "/workspace/map/k8s/${dockerfile_name}" >"${job_yaml}"
+
+kubectl -n "${K8S_NAMESPACE}" apply -f "${job_yaml}"
+"${WAIT_JOB_HELPER}" "${job_name}" "${K8S_NAMESPACE}"
+
+registry_repo="${REGISTRY_REPO#*/}"
+probe_output="$(
+    python3 "${REGISTRY_PROBE}" \
+        --registry-host "${REGISTRY_REPO%%/*}" \
+        --registry-repo "${registry_repo}/${image_name}" \
+        --tag "${TAG}" \
+        --secret-namespace "${K8S_NAMESPACE}" \
+        --secret-name "${REGISTRY_SECRET_NAME}" \
+        --layer-limit 0
+)"
+image_digest="$(awk '$1 == "MANIFEST_GET" && $3 ~ /^sha256:[0-9a-f]+$/ && length($3) == 71 { print $3; exit }' <<<"${probe_output}")"
+if [[ -z "${image_digest}" ]]; then
+    echo "Registry probe did not return a manifest digest for ${destination_image}." >&2
+    echo "${probe_output}" >&2
+    exit 1
+fi
+
+immutable_image="${REGISTRY_REPO}/${image_name}@${image_digest}"
+echo "Built and pushed immutable field-capture image: ${immutable_image}" >&2
+echo "export ${export_name}=${immutable_image}"
+if [[ "${FIELD_CAPTURE_COMPONENT}" == "api" ]]; then
+    echo "export MAP_FIELD_CAPTURE_WORKER_IMAGE=${immutable_image}"
+fi
+echo "export MAP_FIELD_CAPTURE_BUILD_JOB=${job_name}"
