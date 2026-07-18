@@ -344,3 +344,19 @@ def test_field_capture_image_has_only_its_runtime_dependencies() -> None:
     assert '"/v1/audio/transcriptions"' in stt_server
     assert "response_model=None" in stt_server
     assert "openapi_url=None" in stt_server
+
+
+def test_field_capture_images_are_pushed_directly_from_kaniko() -> None:
+    """Keep the native Kubernetes build path independent of local Docker and Skopeo tar pushes."""
+
+    builder = Path("map/scripts/build_field_capture_image_in_k8s.sh").read_text(
+        encoding="utf-8"
+    )
+    template = Path("splat/k8s/jobs/build-train-image.job.yaml").read_text(
+        encoding="utf-8"
+    )
+
+    assert "KANIKO_OUTPUT_ARGS_BLOCK=\"\"" in builder
+    assert "name: image-pushed" in builder
+    assert "# __KANIKO_OUTPUT_ARGS_BLOCK__" in template
+    assert "# __PUSH_CONTAINER_BLOCK__" in template

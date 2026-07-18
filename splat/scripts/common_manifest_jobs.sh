@@ -87,6 +87,44 @@ text = text.replace(
 	os.environ.get("KANIKO_BUILD_ARGS_BLOCK", "").rstrip("\n"),
 )
 text = text.replace(
+	"            # __KANIKO_OUTPUT_ARGS_BLOCK__",
+	os.environ.get(
+		"KANIKO_OUTPUT_ARGS_BLOCK",
+		"            - --tarPath=/workspace/image.tar\n            - --no-push",
+	).rstrip("\n"),
+)
+text = text.replace(
+	"        # __PUSH_CONTAINER_BLOCK__",
+	os.environ.get(
+		"PUSH_CONTAINER_BLOCK",
+		"""        - name: skopeo-push
+          image: __SKOPEO_IMAGE__
+          imagePullPolicy: IfNotPresent
+          command: [\"skopeo\"]
+          args:
+            - copy
+            - --debug
+            - --dest-authfile=/kaniko/.docker/config.json
+            - --retry-times=20
+            - docker-archive:/workspace/image.tar:__DESTINATION_IMAGE__
+            - docker://__DESTINATION_IMAGE__
+          volumeMounts:
+            - name: docker-config
+              mountPath: /kaniko/.docker
+            - name: src
+              mountPath: /workspace
+            - name: image-tar
+              mountPath: /image-tar
+          resources:
+            requests:
+              cpu: \"2\"
+              memory: \"4Gi\"
+            limits:
+              cpu: \"2\"
+              memory: \"4Gi\"""",
+	).replace("__SKOPEO_IMAGE__", os.environ.get("SKOPEO_IMAGE", "")).rstrip("\n"),
+)
+text = text.replace(
 	"        # __IMAGE_TAR_VOLUME_BLOCK__",
 	os.environ.get("IMAGE_TAR_VOLUME_BLOCK", "").rstrip("\n"),
 )
