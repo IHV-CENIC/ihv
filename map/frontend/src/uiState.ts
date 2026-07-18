@@ -9,7 +9,8 @@ import type {
   VegetationIndex,
   Viewport,
 } from "./types";
-import { featureStateId, isVegetationIndex } from "./mapUtils";
+import { isVegetationIndex } from "./mapCatalogDatasets";
+import { featureStateId } from "./mapFeatureState";
 
 export const UI_STATE_STORAGE_KEY = "ihv-map-ui-state-v2";
 const UI_STATE_VERSION = 2;

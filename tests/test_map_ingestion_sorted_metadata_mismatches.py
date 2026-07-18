@@ -6,14 +6,55 @@ import csv
 import json
 from pathlib import Path
 
+from map.ingestion import metadata_set_validation, metadata_set_validation_findings
 from map.ingestion.metadata_report import build_sorted_media_metadata_report
 from map.ingestion.metadata_report_options import MetadataReportOptions
 from map.ingestion.metadata_set_validation import build_sorted_set_validation
+from map.ingestion.metadata_set_validation_findings import (
+    SortedSetFindingContext,
+    build_sorted_set_findings,
+)
 from map.ingestion.sorted_media_tag_mismatches import (
     build_sorted_media_tag_mismatch_report,
     write_sorted_media_tag_mismatch_reports,
 )
 from tests.map_ingestion_unsorted_report_support import h4_block_polygons
+
+
+def test_sorted_set_validation_assembly_and_finding_owners_are_bounded() -> None:
+    """Set assembly should remain separate from path and evidence review policy."""
+
+    assert metadata_set_validation.__all__ == ["build_sorted_set_validation"]
+    assert metadata_set_validation_findings.__all__ == [
+        "SortedSetFindingContext",
+        "build_sorted_set_findings",
+    ]
+    for module in (metadata_set_validation, metadata_set_validation_findings):
+        for name in ("classify_sorted_media_set", "is_route_boundary", "SortedMediaSet"):
+            assert name not in module.__dict__
+
+    findings = build_sorted_set_findings(
+        SortedSetFindingContext(
+            path_metadata={"block_id": "H4"},
+            asset_class="drone_rgb_image",
+            modality="image",
+            classification_confidence="high",
+            classification_reasons=(),
+            extracted_metadata={
+                "spatial_assignment": {
+                    "block_id": "H5",
+                    "assignment_confidence": "high",
+                }
+            },
+        )
+    )
+    assert findings == [
+        {
+            "category": "spatial_discrepancy",
+            "priority": "high",
+            "message": "sorted path block H4 does not match GPS-assigned block H5",
+        }
+    ]
 
 
 def _split_block_polygons() -> dict[str, list[list[tuple[float, float]]]]:

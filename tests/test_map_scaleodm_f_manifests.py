@@ -26,7 +26,7 @@ def test_f_direct_odm_job_is_gpu_bounded_and_uploads_only_derivatives() -> None:
     assert manifest["metadata"]["labels"]["ihv.cenic/dataset"] == "m3m-f-202607031233-004"
     assert spec["nodeSelector"]["feature.node.kubernetes.io/pci-10de.present"] == "true"
     assert process["resources"]["limits"]["nvidia.com/gpu"] == "1"
-    assert "--max-concurrency 4" in process["args"][0]
+    assert "--max-concurrency 32" in process["args"][0]
     assert F_PREFIX in download["args"][0]
     assert "- derivatives/**" in download["args"][0]
     assert f"{F_PREFIX}/derivatives/odm/" in upload["args"][0]

@@ -2,9 +2,9 @@
 
 This module owns public report entrypoints, per-set cache routing, and report-envelope
 assembly. Configuration lives in ``map.ingestion.metadata_report_options``; sorted S3 inventory
-policy lives in
-``map.ingestion.sorted_metadata_report_inventory``; current-intake record adaptation and
-embedded-GPS cache annotation live in ``map.ingestion.sorted_metadata_report_records``.
+policy lives in ``map.ingestion.sorted_metadata_report_inventory``; current-intake assembly and
+embedded-GPS cache annotation live in ``map.ingestion.sorted_metadata_report_assembly``;
+sorted-path and sidecar adaptation live in ``map.ingestion.sorted_metadata_report_adaptation``.
 """
 
 from __future__ import annotations
@@ -30,7 +30,7 @@ from map.ingestion.sorted_metadata_report_inventory import (
     list_sorted_metadata_set_objects as _list_sorted_metadata_set_objects,
     sorted_metadata_report_source as _sorted_metadata_report_source,
 )
-from map.ingestion.sorted_metadata_report_records import (
+from map.ingestion.sorted_metadata_report_assembly import (
     build_sorted_set_records as _build_sorted_set_records,
 )
 from map.ingestion.sorted_metadata_report_payload import (

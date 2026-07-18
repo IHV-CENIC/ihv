@@ -3,19 +3,50 @@
 from __future__ import annotations
 
 import csv
+import importlib.util
 import json
 from pathlib import Path
 from typing import Any
 
-from map.ingestion import sorted_mismatch_s3 as mismatch_s3
+from map.ingestion import (
+    sorted_mismatch_contracts,
+    sorted_mismatch_plan_builder,
+    sorted_mismatch_plan_split,
+    sorted_mismatch_s3 as mismatch_s3,
+)
 from map.ingestion.sorted_mismatch_corrections import (
     SortedMismatchCorrectionRequest,
     apply_sorted_mismatch_corrections,
 )
-from map.ingestion.sorted_mismatch_plan import (
+from map.ingestion.sorted_mismatch_contracts import (
     SortedMismatchS3Root,
+)
+from map.ingestion.sorted_mismatch_plan_builder import (
     build_sorted_mismatch_correction_plan,
 )
+
+
+def test_sorted_mismatch_planning_owners_are_direct_and_bounded() -> None:
+    """Planning contracts, moves, and splits should have direct focused modules."""
+
+    assert importlib.util.find_spec("map.ingestion.sorted_mismatch_plan") is None
+    assert sorted_mismatch_contracts.__all__ == [
+        "ObjectLister",
+        "SortedMismatchCorrectionPlan",
+        "SortedMismatchS3Root",
+        "record_planned_destination",
+        "same_object",
+        "same_size",
+    ]
+    assert sorted_mismatch_plan_builder.__all__ == ["build_sorted_mismatch_correction_plan"]
+    assert sorted_mismatch_plan_split.__all__ == ["add_split_candidate_plan"]
+    for module in (
+        sorted_mismatch_contracts,
+        sorted_mismatch_plan_builder,
+        sorted_mismatch_plan_split,
+    ):
+        for name in ("Callable", "dataclass", "json", "sorted_mismatch_plan"):
+            assert name not in module.__dict__
 
 
 def test_sorted_mismatch_s3_helpers_parse_root_and_page_objects(

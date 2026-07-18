@@ -9,7 +9,8 @@ import pytest
 from dashboard.thingsboard.sync_thingsboard_device_blocks import (
     load_live_devices as sync_load_live_devices,
 )
-from dashboard.thingsboard.thingsboard_telemetry_keys import load_device_attribute_records
+from dashboard.thingsboard import thingsboard_telemetry_keys
+from dashboard.thingsboard.thingsboard_device_inventory import load_device_attribute_records
 from GIS.scripts.coordinate_parsing import (
     parse_canonical_lon_lat_pairs,
     parse_first_canonical_coordinate_pair,
@@ -32,6 +33,24 @@ def test_normalize_helpers_trim_values() -> None:
     assert normalize_block("-") is None
     assert normalize_eui_hint(" dd933 ") == "dd933"
     assert normalize_eui_hint("not seen") is None
+
+
+def test_telemetry_key_cli_does_not_retain_shared_inventory_runtime() -> None:
+    """Keep GIS and sync consumers off the telemetry-key command module."""
+    retired_names = {
+        "DeviceAttributeRecord",
+        "DeviceInfoSession",
+        "collect_inventory",
+        "device_id",
+        "device_name",
+        "fetch_device_attributes",
+        "fetch_device_infos",
+        "fetch_timeseries_keys",
+        "load_device_attribute_records",
+        "load_device_info_session",
+    }
+
+    assert not retired_names.intersection(thingsboard_telemetry_keys.__dict__)
 
 
 def test_shared_text_helpers_keep_device_map_and_enrichment_aligned() -> None:

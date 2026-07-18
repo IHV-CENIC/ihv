@@ -84,9 +84,10 @@ external-tool execution over every object.
   skip reporting, and local STAC or live pgSTAC registration.
 - `map.ingestion.stac_query` owns the normalized STAC-style query contract and serialization;
   `map.ingestion.stac` owns local FeatureCollection assembly and dataset-record matching.
-- `map.ingestion.live_catalog_sql_params` owns pure JSON/GeoJSON and SQL-parameter serialization;
-  `map.ingestion.live_catalog_sql` owns connection-backed lookups, boundary/sensor upserts, and
-  audit writes used by the live catalog store.
+- `map.ingestion.live_catalog_related_records` owns live asset/product reads, upserts, and their
+  audit writes. `map.ingestion.live_catalog_sql_params` owns pure JSON/GeoJSON and SQL-parameter
+  serialization; `map.ingestion.live_catalog_sql` owns connection-backed lookups,
+  boundary/sensor upserts, and shared audit writes used by the live catalog store.
 - `map.ingestion.publish_service` applies registration-report publish decisions, either
   promoting selected datasets to `published` or recording catalog-only audit events while
   preserving current dataset state.
@@ -103,9 +104,14 @@ external-tool execution over every object.
 - `map.ingestion.metadata_report.build_sorted_media_metadata_report` owns public sorted-report
   entrypoints, per-set cache routing, and envelope assembly for object-level metadata, parsed
   path fields, and sidecar pairings.
-- `map.ingestion.sorted_metadata_report_records` reuses current unsorted-intake set assembly for
-  sorted reports, then adds sorted-path metadata, sidecar links, and embedded-GPS cache status
-  before sorted-path validation runs.
+- `map.ingestion.metadata_set_validation` groups sorted files, classifies each set, and builds
+  validation summary counts.
+- `map.ingestion.metadata_set_validation_findings` compares sorted paths with classifier, split,
+  and spatial evidence to produce the set's review findings.
+- `map.ingestion.sorted_metadata_report_assembly` reuses current unsorted-intake set assembly
+  for sorted reports and preserves embedded-GPS cache status before validation runs.
+- `map.ingestion.sorted_metadata_report_adaptation` adds sorted-path metadata, sidecar links,
+  sidecar content evidence, and coordinate summaries to those set records.
 - `map/k8s/Dockerfile.dagster` packages the cluster runtime tools used by extractor-capable
   Dagster jobs.
 
@@ -172,8 +178,11 @@ external-tool execution over every object.
 - [map/ingestion/extractor_execution.py](ingestion/extractor_execution.py)
 - [map/ingestion/unsorted_intake_metadata.py](ingestion/unsorted_intake_metadata.py)
 - [map/ingestion/metadata_report.py](ingestion/metadata_report.py)
+- [map/ingestion/metadata_set_validation.py](ingestion/metadata_set_validation.py)
+- [map/ingestion/metadata_set_validation_findings.py](ingestion/metadata_set_validation_findings.py)
 - [map/ingestion/sorted_metadata_report_inventory.py](ingestion/sorted_metadata_report_inventory.py)
-- [map/ingestion/sorted_metadata_report_records.py](ingestion/sorted_metadata_report_records.py)
+- [map/ingestion/sorted_metadata_report_assembly.py](ingestion/sorted_metadata_report_assembly.py)
+- [map/ingestion/sorted_metadata_report_adaptation.py](ingestion/sorted_metadata_report_adaptation.py)
 - [map/ingestion/asset_organizer.py](ingestion/asset_organizer.py)
 - [map/ingestion/derivative_planning.py](ingestion/derivative_planning.py)
 - [map/ingestion/derivative_generator.py](ingestion/derivative_generator.py)
@@ -185,6 +194,7 @@ external-tool execution over every object.
 - [map/ingestion/stac_registrar.py](ingestion/stac_registrar.py)
 - [map/ingestion/live_catalog_sql_params.py](ingestion/live_catalog_sql_params.py)
 - [map/ingestion/live_catalog_sql.py](ingestion/live_catalog_sql.py)
+- [map/ingestion/live_catalog_related_records.py](ingestion/live_catalog_related_records.py)
 - [map/ingestion/publish_service.py](ingestion/publish_service.py)
 - [map/ingestion/spatial_classifier.py](ingestion/spatial_classifier.py)
 - [map/ingestion/spatial_geometry.py](ingestion/spatial_geometry.py)

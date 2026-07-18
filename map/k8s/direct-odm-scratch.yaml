@@ -1,0 +1,16 @@
+# Shared direct-ODM workspace handoff. Compute Jobs write one dataset-scoped
+# directory here; a separate small upload Job publishes and removes it.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: map-direct-odm-scratch
+  namespace: ihv-cenic
+  labels:
+    app.kubernetes.io/name: map-direct-odm-batch
+spec:
+  accessModes:
+    - ReadWriteMany
+  storageClassName: rook-cephfs-pacific
+  resources:
+    requests:
+      storage: 2Ti

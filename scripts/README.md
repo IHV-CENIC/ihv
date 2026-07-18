@@ -14,7 +14,9 @@ Use this directory for reusable repo-level utilities. Put storage-only helpers i
 - `gitlab_push_https.sh`: pushes this repo to the NRP GitLab remote using credentials from
   `.env`.
 - `nextcloud_share.py`: Nextcloud public-share URL parser and normalized share details.
-- `nextcloud_webdav.py`: WebDAV client for listing and downloading public-share entries.
+- `nextcloud_webdav_protocol.py`: WebDAV entry model plus pure HTTP-date and PROPFIND parsing.
+- `nextcloud_webdav.py`: authenticated WebDAV client for listing and downloading public-share
+  entries.
 - `list_nextcloud_share.py`: lists share contents for the configured Nextcloud path.
 - GIS and KMZ entrypoints live under `GIS/kmz/` and `GIS/scripts/`; see `GIS/README.md` for the
   current commands.

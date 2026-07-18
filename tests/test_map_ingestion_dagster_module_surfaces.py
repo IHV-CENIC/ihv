@@ -4,7 +4,42 @@ from __future__ import annotations
 
 import pytest
 
-from map.ingestion import dagster_asset_payloads, dagster_previews
+from map.ingestion import (
+    dagster_artifact_io,
+    dagster_asset_payloads,
+    dagster_previews,
+    dagster_report_writers,
+)
+
+
+def test_dagster_artifact_io_and_report_coordination_have_direct_boundaries() -> None:
+    """Keep artifact transport separate from Dagster report coordination."""
+
+    for name in (
+        "ArtifactLocation",
+        "is_s3_uri",
+        "join_artifact_uri",
+        "publish_local_artifacts_to_s3",
+        "read_json_report",
+        "read_json_reports",
+        "write_json_report",
+    ):
+        assert name not in dagster_report_writers.__dict__
+    assert set(dagster_report_writers.__all__) == {
+        "partial_report_artifact_path",
+        "positive_int_or_none",
+        "set_mapping_key",
+        "write_configured_report",
+    }
+    assert dagster_artifact_io.__all__ == [
+        "ArtifactLocation",
+        "is_s3_uri",
+        "join_artifact_uri",
+        "publish_local_artifacts_to_s3",
+        "read_json_report",
+        "read_json_reports",
+        "write_json_report",
+    ]
 
 
 def test_dagster_asset_payloads_exposes_only_payload_operations() -> None:

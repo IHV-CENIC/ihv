@@ -12,7 +12,7 @@ from __future__ import annotations
 import os as _os
 from typing import Any
 
-from map.ingestion.dagster_report_writers import (
+from map.ingestion.dagster_artifact_io import (
     publish_local_artifacts_to_s3 as _publish_local_artifacts_to_s3,
 )
 from map.ingestion.review_actions import (

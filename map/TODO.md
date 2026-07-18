@@ -48,6 +48,14 @@
   - [ ] Add a Scout menu/layer: filter by date, user, source, event type, and severity; click
         entries for media playback, note details, and route context.
 
+## Frontend maintenance
+
+- [x] Split public-map source, dataset, feature-state, sensor, and ordering utility ownership.
+  - Replaced `mapUtils.ts` with direct owners for same-origin sources, STAC datasets, stable
+    feature state, sensor presentation, and drag ordering. Catalog, controls, persistence, and
+    MapLibre code now import only their required behavior; an absence regression protects the
+    retired mixed module.
+
 - [x] roll out webui updates and verify
   - Built `ihv-map-frontend:20260717-webui-rollout` in-cluster and deployed immutable digest
     `sha256:5c6b5bcf2487ba283258f6c37d48f09e81409c47d6c11ca0ebfc25ed426f49ea`. The first
@@ -223,7 +231,8 @@
 **Rough estimate:** ~2-4 weeks.
 
 - [x] Remove the superseded sorted-metadata file/set builders now that
-      `sorted_metadata_report_records` owns the current intake-based path.
+      `sorted_metadata_report_assembly` and `sorted_metadata_report_adaptation` own the
+      current intake-based path.
   - `metadata_report` switched to the current unsorted-intake record assembly in the July 11
     refactor. Removed both now-unreferenced builder modules and corrected `map/SORTING.md` to
     name the active owner.

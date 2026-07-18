@@ -307,8 +307,15 @@ The behavior in this document is distributed across these focused owners:
 - `dagster_production_assets.py` — ordered production stages.
 - `unsorted_intake_paths.py` — grouping, source, date, and placeholder destination fields.
 - `unsorted_intake_metadata.py` and `classifier.py` — file evidence and classification.
-- `unsorted_intake_sets.py` and `sorted_metadata_report_records.py` — current-intake set
-  assembly plus sorted-path, sidecar, and cache adaptation for sorted reports.
+- `unsorted_i360_segment_evidence.py`, `unsorted_i360_segment_grouping.py`, and
+  `unsorted_i360_segments.py` — ready-capture path/GPS normalization, temporal-spatial
+  adjacency policy and catalog annotation, and intake-record orchestration.
+- `unsorted_intake_sets.py` and `sorted_metadata_report_assembly.py` — current-intake set
+  assembly plus embedded-GPS cache-status preservation for sorted reports.
+- `sorted_metadata_report_adaptation.py` — sorted-path, sidecar, and coordinate adaptation for
+  sorted reports.
+- `metadata_set_validation.py` and `metadata_set_validation_findings.py` — sorted-set grouping
+  and classification plus path, classifier, split, and spatial review-finding policy.
 - `spatial_capture_context.py` and `spatial_route_boundaries.py` — source-specific polygon
   scope.
 - `spatial_assignment.py` and `spatial_best_fit.py` — point counts, confidence, and
@@ -319,10 +326,14 @@ The behavior in this document is distributed across these focused owners:
   thresholds.
 - `sorted_media_tag_mismatch_rows.py` and `sorted_media_tag_mismatch_values.py` — flattened
   sorted-path mismatch rows and their report-cell normalization.
-- `sorted_mismatch_plan.py`, `sorted_mismatch_s3.py`, and `sorted_mismatch_corrections.py` —
-  approval-gated sorted-prefix move planning and execution.
-- `review_queue.py` and `review_table_split_rows.py` — operator-facing review routing and
-  split-row eligibility/identity decisions.
+- `sorted_mismatch_contracts.py`, `sorted_mismatch_plan_builder.py`, and
+  `sorted_mismatch_plan_split.py` — shared S3 identity contracts, ordinary move planning, and
+  approved split-candidate object routing.
+- `sorted_mismatch_s3.py` and `sorted_mismatch_corrections.py` — approval-gated S3 execution
+  and report assembly for those plans.
+- `review_queue.py`, `review_table_base_rows.py`, and `review_table_rows.py` — operator-facing
+  review routing, base evidence cells, and duplicate/sort/count row orchestration.
+- `review_table_split_rows.py` — split-row eligibility, identity, and destination decisions.
 - `review_table_split_cells.py` — split-candidate review-table columns, blank cells, and section
   evidence serialization.
 - `asset_organizer.py` and `sorting_approval.py` — canonical destinations and approval

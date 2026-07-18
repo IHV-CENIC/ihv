@@ -9,6 +9,9 @@ import re
 from collections.abc import Mapping
 from typing import Any
 
+DIRECT_ODM_JOB_NAMESPACE = "ihv-cenic"
+DIRECT_ODM_SCRATCH_CLAIM = "map-direct-odm-scratch"
+
 
 def direct_odm_job_name(dataset_id: str) -> str:
     """Return a bounded, deterministic direct-ODM Job name."""
@@ -22,8 +25,14 @@ def fullres_cog_job_name(dataset_id: str) -> str:
     return _job_name("map-cog", dataset_id)
 
 
+def direct_odm_workspace_upload_job_name(dataset_id: str) -> str:
+    """Return a bounded name for the low-resource ODM workspace upload Job."""
+
+    return _job_name("map-upload", dataset_id)
+
+
 def build_direct_odm_job(entry: Mapping[str, Any], *, batch_id: str) -> dict[str, Any]:
-    """Build one full-resolution direct ODM Job from an approved entry."""
+    """Build the high-resource direct ODM compute Job from an approved entry."""
 
     dataset_id = str(entry["dataset_id"])
     source_prefix = str(entry["set_prefix"]).strip("/")
@@ -35,7 +44,7 @@ def build_direct_odm_job(entry: Mapping[str, Any], *, batch_id: str) -> dict[str
     return {
         "apiVersion": "batch/v1",
         "kind": "Job",
-        "metadata": {"name": job_name, "namespace": "scaleodm", "labels": labels},
+        "metadata": {"name": job_name, "namespace": DIRECT_ODM_JOB_NAMESPACE, "labels": labels},
         "spec": {
             "backoffLimit": 0,
             "activeDeadlineSeconds": 43200,
@@ -50,10 +59,47 @@ def build_direct_odm_job(entry: Mapping[str, Any], *, batch_id: str) -> dict[str
                     ],
                     "containers": [
                         _process_container(job_id, workdir, odm_options),
-                        _workspace_upload_container(source_prefix, workdir),
                     ],
                     "volumes": [
-                        {"name": "workspace", "emptyDir": {}},
+                        _scratch_workspace_volume(),
+                        {"name": "rclone-config", "emptyDir": {}},
+                    ],
+                },
+            },
+        },
+    }
+
+
+def build_direct_odm_workspace_upload_job(
+    entry: Mapping[str, Any], *, batch_id: str
+) -> dict[str, Any]:
+    """Build the low-resource Job that publishes and removes one CephFS workspace."""
+
+    dataset_id = str(entry["dataset_id"])
+    source_prefix = str(entry["set_prefix"]).strip("/")
+    job_id = f"odm-{_slug(dataset_id)}"
+    workdir = f"/workspace/{job_id}"
+    labels = _labels(batch_id, dataset_id, "workspace-upload")
+    return {
+        "apiVersion": "batch/v1",
+        "kind": "Job",
+        "metadata": {
+            "name": direct_odm_workspace_upload_job_name(dataset_id),
+            "namespace": DIRECT_ODM_JOB_NAMESPACE,
+            "labels": labels,
+        },
+        "spec": {
+            "backoffLimit": 0,
+            "activeDeadlineSeconds": 43200,
+            "ttlSecondsAfterFinished": 604800,
+            "template": {
+                "metadata": {"labels": labels},
+                "spec": {
+                    "restartPolicy": "Never",
+                    "nodeSelector": {"kubernetes.io/os": "linux"},
+                    "containers": [_workspace_upload_container(source_prefix, workdir)],
+                    "volumes": [
+                        _scratch_workspace_volume(),
                         {"name": "rclone-config", "emptyDir": {}},
                     ],
                 },
@@ -76,7 +122,7 @@ def build_fullres_cog_job(
         "kind": "Job",
         "metadata": {
             "name": fullres_cog_job_name(dataset_id),
-            "namespace": "scaleodm",
+            "namespace": DIRECT_ODM_JOB_NAMESPACE,
             "labels": labels,
         },
         "spec": {
@@ -109,6 +155,7 @@ def _download_container(source_prefix: str, workdir: str) -> dict[str, Any]:
         "command": ["/bin/sh", "-c"],
         "args": [
             _rclone_config_script()
+            + f"rm -rf '{workdir}'\n"
             + f"mkdir -p '{workdir}/images'\n"
             + f"rclone copy 's3:ihv-cenic/{source_prefix}/' '{workdir}/images' \\\n  --config /config/rclone/rclone.conf \\\n  --filter '- derivatives/**' \\\n  --filter '- output/**' \\\n  --filter '- **/output/**' \\\n  --filter '+ *.jpg' \\\n  --filter '+ *.jpeg' \\\n  --filter '+ *.JPG' \\\n  --filter '+ *.JPEG' \\\n  --filter '+ *.tiff' \\\n  --filter '+ *.tif' \\\n  --filter '+ *.TIFF' \\\n  --filter '+ *.TIF' \\\n  --filter '- *'\n"
             + f"test -n \"$(find '{workdir}/images' -type f -print -quit)\"\n"
@@ -122,13 +169,12 @@ def _download_container(source_prefix: str, workdir: str) -> dict[str, Any]:
 def _process_container(job_id: str, workdir: str, odm_options: str) -> dict[str, Any]:
     return {
         "name": "process",
-        "image": "docker.io/opendronemap/odm:gpu",
+        # CPU-only Jobs must use the CPU image. The GPU image links dense-reconstruction
+        # binaries against libcuda and fails once it reaches those stages without a GPU mount.
+        "image": "docker.io/opendronemap/odm:latest",
         "command": ["/bin/bash", "-c"],
         "args": [
             "set -euo pipefail\n"
-            + "status_file='/workspace/.process-status'\n"
-            + "finish() { rc=$?; trap - EXIT; printf '%s\\n' \"$rc\" > \"$status_file\"; exit \"$rc\"; }\n"
-            + "trap finish EXIT\n"
             + "python3 - <<'PY'\n"
             + "from pathlib import Path\n"
             + "path = Path('/code/venv/lib/python3.12/site-packages/exifread/core/exif_header.py')\n"
@@ -138,7 +184,7 @@ def _process_container(job_id: str, workdir: str, odm_options: str) -> dict[str,
             + "if old in source: path.write_text(source.replace(old, new, 1))\n"
             + "elif new not in source: raise SystemExit('expected exifread expression not found')\n"
             + "PY\n"
-            + f"python3 run.py {odm_options} --feature-type sift --max-concurrency 4 \\\n  --orthophoto-resolution \"$MAP_SCALEODM_ORTHOPHOTO_RESOLUTION\" \\\n  --project-path /workspace '{job_id}'\n"
+            + f"python3 run.py {odm_options} --feature-type sift --max-concurrency 32 \\\n  --orthophoto-resolution \"$MAP_SCALEODM_ORTHOPHOTO_RESOLUTION\" \\\n  --project-path /workspace '{job_id}'\n"
         ],
         "env": [{"name": "MAP_SCALEODM_ORTHOPHOTO_RESOLUTION", "value": "0.1"}],
         "envFrom": [{"secretRef": {"name": "scaleodm-secrets"}}],
@@ -155,11 +201,11 @@ def _workspace_upload_container(source_prefix: str, workdir: str) -> dict[str, A
         "image": "docker.io/rclone/rclone:1",
         "command": ["/bin/sh", "-c"],
         "args": [
-            "set -eu\n"
-            + "while [ ! -f /workspace/.process-status ]; do sleep 10; done\n"
-            + "test \"$(cat /workspace/.process-status)\" = 0\n"
+            _rclone_config_script()
+            + f"test -d '{workdir}'\n"
             + f"rm -rf '{workdir}/images'\n"
-            + f"rclone copy '{workdir}' 's3:ihv-cenic/{source_prefix}/derivatives/odm/' \\\n  --config /config/rclone/rclone.conf \\\n  --exclude 'images/**' --exclude '.process-status'\n"
+            + f"rclone copy '{workdir}' 's3:ihv-cenic/{source_prefix}/derivatives/odm/' \\\n  --config /config/rclone/rclone.conf \\\n  --exclude 'images/**'\n"
+            + f"rm -rf '{workdir}'\n"
         ],
         "envFrom": [{"secretRef": {"name": "scaleodm-secrets"}}],
         "resources": _resources(cpu="1", memory="2Gi", ephemeral_request="2Gi", ephemeral_limit="10Gi"),
@@ -241,6 +287,13 @@ def _resources(*, cpu: str, memory: str, ephemeral_request: str, ephemeral_limit
     return {"requests": requests, "limits": limits}
 
 
+def _scratch_workspace_volume() -> dict[str, Any]:
+    return {
+        "name": "workspace",
+        "persistentVolumeClaim": {"claimName": DIRECT_ODM_SCRATCH_CLAIM},
+    }
+
+
 def _mounts(name: str, path: str) -> list[dict[str, str]]:
     return [{"name": name, "mountPath": path}]
 
@@ -279,8 +332,12 @@ def _rclone_uri(uri: str) -> str:
 
 
 __all__ = [
+    "DIRECT_ODM_JOB_NAMESPACE",
+    "DIRECT_ODM_SCRATCH_CLAIM",
     "build_direct_odm_job",
+    "build_direct_odm_workspace_upload_job",
     "build_fullres_cog_job",
     "direct_odm_job_name",
+    "direct_odm_workspace_upload_job_name",
     "fullres_cog_job_name",
 ]

@@ -1,7 +1,7 @@
 """Expose the PostGIS and pgSTAC-backed catalog store for live map ingestion.
 
-``LiveCatalogStore`` is the public adapter; SQL, schema, dataset, and pgSTAC helpers remain
-owned by their focused modules and are private implementation dependencies here.
+``LiveCatalogStore`` is the public adapter; SQL, schema, dataset, related-record, and pgSTAC
+helpers remain owned by focused modules and are private implementation dependencies here.
 """
 
 from __future__ import annotations
@@ -15,13 +15,16 @@ from map.ingestion.dataset_contracts import (
     validate_dataset_record as _validate_dataset_record,
 )
 from map.ingestion.live_catalog_datasets import save_live_dataset as _save_live_dataset
+from map.ingestion.live_catalog_related_records import (
+    load_live_assets as _load_live_assets,
+    load_live_products as _load_live_products,
+    save_live_asset as _save_live_asset,
+    save_live_product as _save_live_product,
+)
 from map.ingestion.live_catalog_schema import (
     initialize_live_catalog_schema as _initialize_live_catalog_schema,
 )
-from map.ingestion.live_catalog_sql_params import json_adapter as _json_adapter
 from map.ingestion.live_catalog_sql import (
-    load_related as _load_related,
-    previous_record as _previous_record,
     upsert_boundary as _upsert_boundary,
     upsert_sensor as _upsert_sensor,
     write_audit as _write_audit,
@@ -113,88 +116,22 @@ class LiveCatalogStore:
     def save_asset(self, dataset_id: str, asset: Mapping[str, Any]) -> str:
         """Upsert asset metadata and append an audit entry."""
 
-        payload = dict(asset)
-        asset_id = str(payload["asset_id"])
-        with self.connection, self.connection.cursor() as cursor:
-            return self._save_related_record(
-                cursor,
-                dataset_id=dataset_id,
-                record_id=asset_id,
-                table="map_catalog_assets",
-                record_type="asset",
-                action="asset_attached",
-                payload=payload,
-                query=f"""
-                    insert into {self.schema}.map_catalog_assets (
-                        dataset_id, asset_id, role, asset_uri, record, created_at, updated_at
-                    )
-                    values (%s, %s, %s, %s, %s, now(), now())
-                    on conflict (dataset_id, asset_id) do update set
-                        role = excluded.role,
-                        asset_uri = excluded.asset_uri,
-                        record = excluded.record,
-                        updated_at = now()
-                    """,
-                params=(
-                    dataset_id,
-                    asset_id,
-                    payload["role"],
-                    payload["asset_uri"],
-                    _json_adapter(payload),
-                ),
-            )
+        return _save_live_asset(self.connection, self.schema, dataset_id, asset)
 
     def load_assets(self, dataset_id: str) -> list[dict[str, Any]]:
         """Load asset metadata for one dataset."""
 
-        return _load_related(
-            self.connection,
-            self.schema,
-            "map_catalog_assets",
-            dataset_id,
-        )
+        return _load_live_assets(self.connection, self.schema, dataset_id)
 
     def save_product(self, dataset_id: str, product: Mapping[str, Any]) -> str:
         """Upsert processed-product metadata and append an audit entry."""
 
-        payload = dict(product)
-        product_name = str(payload["product_name"])
-        with self.connection, self.connection.cursor() as cursor:
-            return self._save_related_record(
-                cursor,
-                dataset_id=dataset_id,
-                record_id=product_name,
-                table="map_catalog_products",
-                record_type="product",
-                action="asset_processed",
-                payload=payload,
-                query=f"""
-                    insert into {self.schema}.map_catalog_products (
-                        dataset_id, product_name, asset_uri, record, created_at, updated_at
-                    )
-                    values (%s, %s, %s, %s, now(), now())
-                    on conflict (dataset_id, product_name) do update set
-                        asset_uri = excluded.asset_uri,
-                        record = excluded.record,
-                        updated_at = now()
-                    """,
-                params=(
-                    dataset_id,
-                    product_name,
-                    payload.get("asset_uri"),
-                    _json_adapter(payload),
-                ),
-            )
+        return _save_live_product(self.connection, self.schema, dataset_id, product)
 
     def load_products(self, dataset_id: str) -> list[dict[str, Any]]:
         """Load processed products for one dataset."""
 
-        return _load_related(
-            self.connection,
-            self.schema,
-            "map_catalog_products",
-            dataset_id,
-        )
+        return _load_live_products(self.connection, self.schema, dataset_id)
 
     def save_boundary(self, boundary: Mapping[str, Any]) -> str:
         """Upsert a vineyard boundary geometry and append an audit entry."""
@@ -262,34 +199,6 @@ class LiveCatalogStore:
                 previous_state,
                 created_at=created_at,
             )
-
-    def _save_related_record(
-        self,
-        cursor: Any,
-        *,
-        dataset_id: str,
-        record_id: str,
-        table: str,
-        record_type: str,
-        action: str,
-        payload: Mapping[str, Any],
-        query: str,
-        params: tuple[Any, ...],
-    ) -> str:
-        """Upsert an asset/product row and append the matching audit record."""
-
-        previous = _previous_record(cursor, self.schema, table, dataset_id, record_id)
-        cursor.execute(query, params)
-        _write_audit(
-            cursor,
-            self.schema,
-            record_type,
-            f"{dataset_id}/{record_id}",
-            action,
-            dict(payload),
-            previous,
-        )
-        return f"postgresql://{self.schema}.{table}/{dataset_id}/{record_id}"
 
 
 __all__ = ["LiveCatalogStore"]

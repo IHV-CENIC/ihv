@@ -6,12 +6,12 @@ import {
   datasetKind,
   findRasterAsset,
   isTinyOrthomosaicCog,
-  safeLayerId,
-  sensorName,
   tileUrl,
   usesVegetationScale,
   vegetationIndexFromFeature,
-} from "../mapUtils";
+} from "../mapCatalogDatasets";
+import { safeLayerId } from "../mapFeatureState";
+import { sensorName } from "../mapSensorPresentation";
 import type { Boundary, Dataset, MapFeature, PersistedUiState, Sensor } from "../types";
 import {
   restoreDatasetOrder,

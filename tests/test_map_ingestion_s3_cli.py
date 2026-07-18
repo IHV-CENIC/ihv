@@ -7,6 +7,7 @@ import subprocess
 import pytest
 
 from map.ingestion import (
+    dagster_artifact_io,
     dagster_report_writers,
     embedded_gps_s3,
     extractor_s3_materialization,
@@ -25,6 +26,7 @@ def test_aws_cli_command_construction_and_execution_have_one_owner() -> None:
         s3_inventory,
         extractor_s3_materialization,
         embedded_gps_s3,
+        dagster_artifact_io,
         dagster_report_writers,
         review_action_cli_s3,
     ):

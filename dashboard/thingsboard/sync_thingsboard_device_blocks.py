@@ -23,7 +23,7 @@ from dashboard.thingsboard.thingsboard_device_block_sync_plan import (
     collect_updates,
 )
 from dashboard.thingsboard.thingsboard_api import api_request as _api_request
-from dashboard.thingsboard.thingsboard_telemetry_keys import (
+from dashboard.thingsboard.thingsboard_device_inventory import (
     device_id,
     device_name,
     load_device_info_session,

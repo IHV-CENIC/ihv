@@ -3,9 +3,13 @@
 from __future__ import annotations
 
 from map.ingestion.direct_odm_batch_jobs import (
+    DIRECT_ODM_JOB_NAMESPACE,
+    DIRECT_ODM_SCRATCH_CLAIM,
     build_direct_odm_job,
+    build_direct_odm_workspace_upload_job,
     build_fullres_cog_job,
     direct_odm_job_name,
+    direct_odm_workspace_upload_job_name,
     fullres_cog_job_name,
 )
 
@@ -15,9 +19,13 @@ def test_batch_jobs_preserve_full_resolution_resources_and_paths() -> None:
 
     entry = _entry()
     direct = build_direct_odm_job(entry, batch_id="20260717-45-image-sets")
+    workspace_upload = build_direct_odm_workspace_upload_job(
+        entry, batch_id="20260717-45-image-sets"
+    )
     cog = build_fullres_cog_job(entry, _product(), batch_id="20260717-45-image-sets")
 
     process = direct["spec"]["template"]["spec"]["containers"][0]
+    upload = workspace_upload["spec"]["template"]["spec"]["containers"][0]
     assert process["resources"]["requests"] == {
         "cpu": "32",
         "memory": "160Gi",
@@ -25,11 +33,30 @@ def test_batch_jobs_preserve_full_resolution_resources_and_paths() -> None:
     }
     assert "nvidia.com/gpu" not in process["resources"]["limits"]
     assert "nvidia.com/gpu" not in process["resources"]["requests"]
+    assert process["image"] == "docker.io/opendronemap/odm:latest"
     pod_spec = direct["spec"]["template"]["spec"]
+    assert direct["metadata"]["namespace"] == DIRECT_ODM_JOB_NAMESPACE
+    assert workspace_upload["metadata"]["namespace"] == DIRECT_ODM_JOB_NAMESPACE
+    assert cog["metadata"]["namespace"] == DIRECT_ODM_JOB_NAMESPACE
     assert pod_spec["nodeSelector"] == {"kubernetes.io/os": "linux"}
     assert "tolerations" not in pod_spec
     assert process["env"] == [{"name": "MAP_SCALEODM_ORTHOPHOTO_RESOLUTION", "value": "0.1"}]
     assert "--radiometric-calibration camera" in process["args"][0]
+    assert "--max-concurrency 32" in process["args"][0]
+    assert all(container["name"] != "upload" for container in pod_spec["containers"])
+    assert pod_spec["volumes"][0] == {
+        "name": "workspace",
+        "persistentVolumeClaim": {"claimName": DIRECT_ODM_SCRATCH_CLAIM},
+    }
+    assert upload["resources"]["requests"] == {
+        "cpu": "1",
+        "memory": "2Gi",
+        "ephemeral-storage": "2Gi",
+    }
+    workspace = "/workspace/odm-drone-multispectral-20260108-h4-dji-202601081557-002"
+    upload_script = upload["args"][0]
+    assert f"test -d '{workspace}'" in upload_script
+    assert f"rm -rf '{workspace}'" in upload_script
     source_uri = (
         "s3:ihv-cenic/IHV_UPLOAD/_sorted_data/BLOCKS/H4/2026-01-08/m3m/"
         "DJI_202601081557_002/"
@@ -57,11 +84,15 @@ def test_batch_job_names_are_stable_kubernetes_names() -> None:
 
     dataset_id = "drone-multispectral-20260108-h4-dji-202601081557-002"
     direct = direct_odm_job_name(dataset_id)
+    workspace_upload = direct_odm_workspace_upload_job_name(dataset_id)
     cog = fullres_cog_job_name(dataset_id)
 
     assert len(direct) <= 63
+    assert len(workspace_upload) <= 63
     assert len(cog) <= 63
     assert direct != cog
+    assert direct != workspace_upload
+    assert workspace_upload != cog
 
 
 def _entry() -> dict[str, str]:

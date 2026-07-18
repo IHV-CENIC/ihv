@@ -34,7 +34,7 @@ from GIS.scripts.enrich_sensor_sheet_kmz import (
     select_fix_quality,
 )
 from GIS.scripts.text_normalization import normalize_text
-from dashboard.thingsboard.thingsboard_telemetry_keys import (
+from dashboard.thingsboard.thingsboard_device_inventory import (
     load_device_attribute_records,
 )
 

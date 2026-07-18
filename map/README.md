@@ -111,6 +111,12 @@ persisted-selection-aware datasets, boundaries, and sensors. `hooks/useMapCatalo
 only the cancellable React lifecycle state around those two catalog owners.
 `hooks/useMapRuntime.ts` creates the one MapLibre instance and replaces its basemap style, and
 `hooks/useMapLayerSync.ts` mirrors React state into map sources and layers.
+`mapPublicSources.ts` owns only same-origin endpoint paths; `mapCatalogDatasets.ts` turns STAC
+feature metadata into validated raster choices, labels, and TiTiler URLs. `mapFeatureState.ts`
+owns stable feature IDs, safe MapLibre layer IDs, and fit bounds, while
+`mapSensorPresentation.ts` owns sensor display/grouping rules and label-scale visibility.
+`mapDatasetOrdering.ts` owns the persisted Active Layers reorder operation. This keeps catalog,
+MapLibre, persistence, sensor, and drag-control consumers from importing a mixed utility module.
 `mapConfig.ts` owns the typed MapLibre raster, GeoJSON source, boundary, and sensor layer
 specifications; the synchronization hook only decides when those established specifications
 are created, updated, shown, or reordered.
@@ -528,14 +534,20 @@ the selected-set ScaleODM reference job. Its first launch writes
 `drone_rgb_video` source sets. The job has no operator-defined concurrency cap: it creates one
 independent CPU-only direct ODM Job per approved still-image set, and Kubernetes starts every Job
 whose requested CPU, memory, and ephemeral storage fit now while keeping the remainder pending.
-Each later ten-minute Dagster tick advances successful ODM workspaces through the
-full-resolution COG Job, public HTTP range inspection, TiTiler `cog/info`, live source/derived
-STAC registration, and durable per-set plan/registration reports. Before activating the job,
-apply its least-privilege cross-namespace Job RBAC:
+New direct-ODM work runs in `ihv-cenic` and uses the shared CephFS scratch claim below. The
+32-CPU/160-GiB processing Job writes one dataset-scoped workspace and ends; a separate
+1-CPU/2-GiB upload Job copies that workspace to S3 and removes it. This releases the processor
+reservation before network upload and does not impose a concurrency cap. Create the scratch
+claim before submitting a new direct-ODM entry:
 
 ```bash
-kubectl apply -f map/k8s/direct-odm-batch-rbac.yaml
+kubectl -n ihv-cenic apply -f map/k8s/direct-odm-scratch.yaml
 ```
+
+Each later ten-minute Dagster tick advances the upload through the full-resolution COG Job,
+public HTTP range inspection, TiTiler `cog/info`, live source/derived STAC registration, and
+durable per-set plan/registration reports. The runner records each Job namespace and continues
+to observe already-submitted legacy `scaleodm` Jobs until they finish.
 
 The manifest is the approval boundary. Set `create_approval=true`, `submit=true`,
 `store_kind=live`, and an explicit `approved_by` value only for the initial approved launch;
@@ -913,8 +925,9 @@ The Dagster UI intentionally exposes a small operator surface:
 - `map_sorted_extractor_job`: select one source-only sorted set, then explicitly run bounded
   ExifTool/ffprobe/GDAL/Rasterio extraction through temporary S3 downloads.
 - `map_direct_odm_batch_job`: persist an explicit M3M still-image approval manifest, submit all
-  queued direct ODM Jobs without a local concurrency cap, and resume them through full-resolution
-  COG publication, public inspection, TiTiler, and live STAC registration.
+  queued direct ODM compute Jobs without a local concurrency cap, hand each completed CephFS
+  workspace to a separate low-resource uploader, then resume through full-resolution COG
+  publication, public inspection, TiTiler, and live STAC registration.
 - `standalone_sorted_media_metadata_report_job`: refresh only the sorted file-level metadata
   report by discovering sorted sets, extracting each set through the current unsorted intake
   set logic in its own Kubernetes step pod, and merging the partial reports into the standard
@@ -1015,9 +1028,11 @@ bounded S3 header range before falling back to a full object download. Within ea
 the selected local range/full downloads are parsed through batched ExifTool calls instead of
 one ExifTool process per media file. `map.ingestion.metadata_report_options` owns the immutable
 sorted-report configuration shared by the CLI, Dagster, inventory, and record assembly.
-`map.ingestion.sorted_metadata_report_records` adapts the sorted report to the maintained
-unsorted-intake assembly, which owns extraction, cache identity, sidecar-skip payloads, and M3M
-band reuse.
+`map.ingestion.sorted_metadata_report_assembly` adapts sorted-report options to the maintained
+unsorted-intake assembly and preserves embedded-GPS cache status. Its output passes through
+`map.ingestion.sorted_metadata_report_adaptation` for sorted-path, sidecar, and coordinate
+evidence; the shared intake owns extraction, cache identity, sidecar-skip payloads, and M3M band
+reuse.
 
 The Dagster UI can launch `standalone_sorted_media_metadata_report_job` without pasting a
 run-config YAML block; the job ships with defaults for every config field, and the run page
@@ -1058,9 +1073,10 @@ ConfigMaps; ingestion code is not a ConfigMap and cannot drift from the webserve
 Kubernetes-launched run pods.
 
 If a source-contract correction must be deployed while a new image push is unavailable, use a
-separate one-file temporary overlay such as `map-dagster-odm-contract-hotfix` or
-`map-dagster-direct-odm-job-hotfix`, and retain its exact source in the next immutable image.
-These must never become a second full ingestion-code ConfigMap.
+separate one-file temporary overlay such as `map-dagster-odm-contract-hotfix`, and retain its
+exact source in the next immutable image. The direct-ODM batch renderer is already part of the
+immutable runtime image and must not be overlaid by a ConfigMap. These overlays must never become
+a second full ingestion-code ConfigMap.
 
 The build script performs these steps:
 
@@ -1113,9 +1129,6 @@ refresh the remaining mounted helpers and fixtures, then apply the service:
 ```bash
 kubectl -n ihv-cenic create configmap map-dagster-odm-contract-hotfix \
   --from-file=map/ingestion/sorted_odm_contracts.py \
-  --dry-run=client -o yaml | kubectl apply --server-side --force-conflicts -f -
-kubectl -n ihv-cenic create configmap map-dagster-direct-odm-job-hotfix \
-  --from-file=map/ingestion/direct_odm_batch_jobs.py \
   --dry-run=client -o yaml | kubectl apply --server-side --force-conflicts -f -
 kubectl -n ihv-cenic create configmap map-dagster-scripts \
   --from-file=scripts/__init__.py --from-file=scripts/json_helpers.py \

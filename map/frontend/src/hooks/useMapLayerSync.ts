@@ -17,7 +17,8 @@ import {
   mapFeatureSource,
   sensorLayers,
 } from "../mapConfig";
-import { featureBounds, sensorLabelsVisibleAtScale } from "../mapUtils";
+import { featureBounds } from "../mapFeatureState";
+import { sensorLabelsVisibleAtScale } from "../mapSensorPresentation";
 import type { Boundary, Dataset, Sensor, Viewport } from "../types";
 
 type UseMapLayerSyncOptions = {

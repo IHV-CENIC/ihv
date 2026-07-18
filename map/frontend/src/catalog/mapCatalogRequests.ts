@@ -4,7 +4,7 @@ import {
   BOUNDARY_GEOJSON_URL,
   SENSOR_GEOJSON_URL,
   STAC_SEARCH_URL,
-} from "../mapUtils";
+} from "../mapPublicSources";
 
 /** JSON payload shape shared by the public map sources. */
 export type MapSourcePayload = {

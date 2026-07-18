@@ -7,6 +7,9 @@ from pathlib import Path
 
 import pytest
 from map.ingestion import unsorted_intake
+from map.ingestion import unsorted_i360_segment_evidence
+from map.ingestion import unsorted_i360_segment_grouping
+from map.ingestion import unsorted_i360_segments
 from map.ingestion import unsorted_intake_set_records
 from map.ingestion import unsorted_intake_sets
 from map.ingestion import unsorted_set_report_cache
@@ -109,6 +112,35 @@ def test_unsorted_intake_owners_keep_batching_and_set_construction_separate() ->
     assert unsorted_intake_set_records.__all__ == ["build_set_record"]
     for name in ("_set_record", "_spatial_assignment"):
         assert name not in unsorted_intake_sets.__dict__
+
+
+def test_i360_segment_owners_keep_evidence_grouping_and_orchestration_separate() -> None:
+    """I360 catalog grouping should expose direct evidence and policy owners."""
+
+    assert set(unsorted_i360_segment_evidence.__all__) == {
+        "I360SegmentEvidence",
+        "I360SegmentMember",
+        "handoff_distance_meters",
+        "i360_segment_evidence",
+    }
+    assert set(unsorted_i360_segment_grouping.__all__) == {
+        "I360_MAX_SEGMENT_GAP_SECONDS",
+        "I360_MAX_SEGMENT_HANDOFF_METERS",
+        "annotate_i360_segment_cluster",
+        "cluster_i360_segment_members",
+    }
+    assert unsorted_i360_segments.__all__ == ["tag_i360_video_segment_groups"]
+    for name in (
+        "I360_MAX_SEGMENT_GAP_SECONDS",
+        "I360_MAX_SEGMENT_HANDOFF_METERS",
+        "I360SegmentEvidence",
+        "I360SegmentMember",
+        "handoff_distance_meters",
+        "i360_segment_evidence",
+        "annotate_i360_segment_cluster",
+        "cluster_i360_segment_members",
+    ):
+        assert name not in unsorted_i360_segments.__dict__
 
 
 def test_group_path_collapses_i360_video_into_capture_key() -> None:

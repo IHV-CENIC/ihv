@@ -1,0 +1,204 @@
+"""Persist related asset and product records for the live map catalog.
+
+``LiveCatalogStore`` exposes these operations through the shared catalog-store
+protocol. This module owns their PostGIS upserts, related-record reads, and
+matching audit entries.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Any, Mapping
+
+from map.ingestion.live_catalog_sql import (
+    load_related as _load_related,
+    previous_record as _previous_record,
+    write_audit as _write_audit,
+)
+from map.ingestion.live_catalog_sql_params import json_adapter as _json_adapter
+
+
+@dataclass(frozen=True)
+class _LiveRelatedRecordWrite:
+    """Bundle the persistence and audit details for one related catalog record."""
+
+    dataset_id: str
+    record_id: str
+    table: str
+    record_type: str
+    action: str
+    payload: Mapping[str, Any]
+    query: str
+    params: tuple[Any, ...]
+
+
+def save_live_asset(
+    connection: Any,
+    schema: str,
+    dataset_id: str,
+    asset: Mapping[str, Any],
+) -> str:
+    """Upsert asset metadata for a dataset and append its audit entry.
+
+    Args:
+        connection: Open Postgres connection that owns the transaction.
+        schema: Schema containing the live catalog tables.
+        dataset_id: Dataset that owns the asset.
+        asset: Asset payload with ``asset_id``, ``role``, and ``asset_uri``.
+
+    Returns:
+        Stable Postgres-style URI for the persisted asset record.
+    """
+
+    payload = dict(asset)
+    asset_id = str(payload["asset_id"])
+    with connection, connection.cursor() as cursor:
+        return _save_live_related_record(
+            cursor,
+            schema=schema,
+            write=_LiveRelatedRecordWrite(
+                dataset_id=dataset_id,
+                record_id=asset_id,
+                table="map_catalog_assets",
+                record_type="asset",
+                action="asset_attached",
+                payload=payload,
+                query=f"""
+                    insert into {schema}.map_catalog_assets (
+                        dataset_id, asset_id, role, asset_uri, record, created_at, updated_at
+                    )
+                    values (%s, %s, %s, %s, %s, now(), now())
+                    on conflict (dataset_id, asset_id) do update set
+                        role = excluded.role,
+                        asset_uri = excluded.asset_uri,
+                        record = excluded.record,
+                        updated_at = now()
+                    """,
+                params=(
+                    dataset_id,
+                    asset_id,
+                    payload["role"],
+                    payload["asset_uri"],
+                    _json_adapter(payload),
+                ),
+            ),
+        )
+
+
+def load_live_assets(
+    connection: Any,
+    schema: str,
+    dataset_id: str,
+) -> list[dict[str, Any]]:
+    """Load asset metadata for one dataset from the live catalog.
+
+    Args:
+        connection: Open Postgres connection used for the lookup.
+        schema: Schema containing the live catalog tables.
+        dataset_id: Dataset whose attached assets should be read.
+
+    Returns:
+        Asset records in the stable order used by the shared SQL reader.
+    """
+
+    return _load_related(connection, schema, "map_catalog_assets", dataset_id)
+
+
+def save_live_product(
+    connection: Any,
+    schema: str,
+    dataset_id: str,
+    product: Mapping[str, Any],
+) -> str:
+    """Upsert processed-product metadata for a dataset and append its audit entry.
+
+    Args:
+        connection: Open Postgres connection that owns the transaction.
+        schema: Schema containing the live catalog tables.
+        dataset_id: Dataset that owns the processed product.
+        product: Product payload with ``product_name`` and an optional ``asset_uri``.
+
+    Returns:
+        Stable Postgres-style URI for the persisted product record.
+    """
+
+    payload = dict(product)
+    product_name = str(payload["product_name"])
+    with connection, connection.cursor() as cursor:
+        return _save_live_related_record(
+            cursor,
+            schema=schema,
+            write=_LiveRelatedRecordWrite(
+                dataset_id=dataset_id,
+                record_id=product_name,
+                table="map_catalog_products",
+                record_type="product",
+                action="asset_processed",
+                payload=payload,
+                query=f"""
+                    insert into {schema}.map_catalog_products (
+                        dataset_id, product_name, asset_uri, record, created_at, updated_at
+                    )
+                    values (%s, %s, %s, %s, now(), now())
+                    on conflict (dataset_id, product_name) do update set
+                        asset_uri = excluded.asset_uri,
+                        record = excluded.record,
+                        updated_at = now()
+                    """,
+                params=(
+                    dataset_id,
+                    product_name,
+                    payload.get("asset_uri"),
+                    _json_adapter(payload),
+                ),
+            ),
+        )
+
+
+def load_live_products(
+    connection: Any,
+    schema: str,
+    dataset_id: str,
+) -> list[dict[str, Any]]:
+    """Load processed-product metadata for one dataset from the live catalog.
+
+    Args:
+        connection: Open Postgres connection used for the lookup.
+        schema: Schema containing the live catalog tables.
+        dataset_id: Dataset whose processed products should be read.
+
+    Returns:
+        Product records in the stable order used by the shared SQL reader.
+    """
+
+    return _load_related(connection, schema, "map_catalog_products", dataset_id)
+
+
+def _save_live_related_record(
+    cursor: Any,
+    *,
+    schema: str,
+    write: _LiveRelatedRecordWrite,
+) -> str:
+    """Write one related record and its previous-state-aware catalog audit row."""
+
+    previous = _previous_record(cursor, schema, write.table, write.dataset_id, write.record_id)
+    cursor.execute(write.query, write.params)
+    _write_audit(
+        cursor,
+        schema,
+        write.record_type,
+        f"{write.dataset_id}/{write.record_id}",
+        write.action,
+        dict(write.payload),
+        previous,
+    )
+    return f"postgresql://{schema}.{write.table}/{write.dataset_id}/{write.record_id}"
+
+
+__all__ = [
+    "load_live_assets",
+    "load_live_products",
+    "save_live_asset",
+    "save_live_product",
+]

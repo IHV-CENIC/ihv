@@ -10,8 +10,8 @@ import {
   VEGETATION_INDEX_LABELS,
   formatDatasetName,
   formatDate,
-  reorderedDatasetItems,
-} from "../mapUtils";
+} from "../mapCatalogDatasets";
+import { reorderedDatasetItems } from "../mapDatasetOrdering";
 import type { Dataset } from "../types";
 
 type ActiveLayerStackProps = {

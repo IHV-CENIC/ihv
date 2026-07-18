@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from map.ingestion import dagster_report_writers
+from map.ingestion import dagster_artifact_io
 from map.ingestion.dagster_asset_payloads import (
     sorted_metadata_report_output,
     unsorted_intake_report_output,
@@ -35,12 +35,12 @@ def test_publish_local_artifacts_to_s3_copies_finished_reports(
 
     monkeypatch.setenv("MAP_AWS_CLI", "aws")
     monkeypatch.setattr(
-        dagster_report_writers,
+        dagster_artifact_io,
         "_run_aws",
         lambda command, **_kwargs: calls.append(command),
     )
 
-    published = dagster_report_writers.publish_local_artifacts_to_s3(
+    published = dagster_artifact_io.publish_local_artifacts_to_s3(
         {"review_csv": report},
         "s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports",
     )

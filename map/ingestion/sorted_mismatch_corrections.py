@@ -9,10 +9,12 @@ from pathlib import Path
 from typing import Any
 
 import map.ingestion.sorted_mismatch_s3 as mismatch_s3
-from map.ingestion.sorted_mismatch_plan import (
-    SortedMismatchS3Root,
-    build_sorted_mismatch_correction_plan,
-    same_size,
+from map.ingestion.sorted_mismatch_contracts import (
+    SortedMismatchS3Root as _SortedMismatchS3Root,
+    same_size as _same_size,
+)
+from map.ingestion.sorted_mismatch_plan_builder import (
+    build_sorted_mismatch_correction_plan as _build_sorted_mismatch_correction_plan,
 )
 from scripts.json_helpers import write_json
 
@@ -78,7 +80,7 @@ def apply_sorted_mismatch_corrections(
     }
     try:
         rows = _read_rows(Path(request.mismatch_csv_path))
-        plan = build_sorted_mismatch_correction_plan(
+        plan = _build_sorted_mismatch_correction_plan(
             rows,
             root,
             lambda prefix, plan_root: mismatch_s3.list_objects(prefix, plan_root, runtime),
@@ -241,7 +243,7 @@ def _prepare_destination_conflicts(
     planned_by_dest_key: dict[str, dict[str, Any]],
     destination_objects: dict[str, dict[str, Any]],
     *,
-    root: SortedMismatchS3Root,
+    root: _SortedMismatchS3Root,
     runtime: mismatch_s3.SortedMismatchRuntime,
     backup_prefix: str,
     execute: bool,
@@ -250,7 +252,7 @@ def _prepare_destination_conflicts(
     copy_repairs: list[dict[str, Any]] = []
     for destination_key, item in planned_by_dest_key.items():
         existing = destination_objects.get(destination_key)
-        if existing is None or same_size(item["source"], existing):
+        if existing is None or _same_size(item["source"], existing):
             continue
         backup_key = f"{backup_prefix}/size-conflict/{destination_key}"
         report["backups"].append(

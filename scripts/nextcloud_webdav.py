@@ -1,19 +1,24 @@
-"""WebDAV client and response parsing for public Nextcloud shares."""
+"""Send authenticated WebDAV requests for public Nextcloud shares.
+
+WebDAV response parsing and entry modeling live in
+:mod:`scripts.nextcloud_webdav_protocol`. This client owns share authentication,
+network requests, recursive traversal, and file downloads.
+"""
 
 from __future__ import annotations
 
 import base64
-import dataclasses
-import datetime as dt
-import email.utils
 from collections.abc import Iterable
 from pathlib import Path
 import urllib.error
 import urllib.parse
 import urllib.request
-import xml.etree.ElementTree as ET
 
 from scripts.nextcloud_share import NextcloudShareError, parse_nextcloud_share_url
+from scripts.nextcloud_webdav_protocol import (
+    WebDavEntry as _WebDavEntry,
+    parse_propfind_entries as _parse_propfind_entries,
+)
 
 
 def basic_auth_header(username: str, password: str) -> str:
@@ -31,44 +36,16 @@ def basic_auth_header(username: str, password: str) -> str:
     return "Basic " + base64.b64encode(raw).decode("ascii")
 
 
-def parse_http_date(value: str) -> dt.datetime | None:
-    """Parse an RFC 2822-style HTTP date into a UTC datetime when possible.
-
-    Args:
-        value: Raw HTTP date string from a WebDAV response header or property.
-
-    Returns:
-        A timezone-aware UTC datetime, or ``None`` when parsing fails.
-    """
-
-    value = (value or "").strip()
-    if not value:
-        return None
-    try:
-        parsed = email.utils.parsedate_to_datetime(value)
-    except (TypeError, ValueError):
-        return None
-    if parsed.tzinfo is None:
-        return parsed.replace(tzinfo=dt.timezone.utc)
-    return parsed.astimezone(dt.timezone.utc)
-
-
-@dataclasses.dataclass(frozen=True)
-class WebDavEntry:
-    """Metadata for one file or directory returned from a WebDAV PROPFIND call."""
-
-    path: str
-    is_dir: bool
-    size: int | None
-    etag: str | None
-    last_modified: dt.datetime | None
-
-
-_DAV_NS = "{DAV:}"
-
-
 class NextcloudPublicShareWebDav:
-    """A small WebDAV client for a public Nextcloud share."""
+    """Send authenticated WebDAV requests for one public Nextcloud share.
+
+    The client derives the share token and WebDAV endpoint once during construction, then uses
+    the same authentication, User-Agent, and timeout policy for listing, recursive traversal,
+    and downloads. Response parsing remains delegated to the protocol owner.
+
+    Attributes:
+        info: Normalized public-share URL details and derived WebDAV endpoint.
+    """
 
     def __init__(
         self,
@@ -160,7 +137,7 @@ class NextcloudPublicShareWebDav:
                 f"Nextcloud WebDAV request failed: {method} {url}: {e}"
             ) from e
 
-    def _propfind(self, remote_path: str, *, depth: int = 1) -> list[WebDavEntry]:
+    def _propfind(self, remote_path: str, *, depth: int = 1) -> list[_WebDavEntry]:
         """Send a WebDAV PROPFIND and return parsed directory entries.
 
         Args:
@@ -197,67 +174,12 @@ class NextcloudPublicShareWebDav:
             body=body,
         )
 
-        try:
-            root = ET.fromstring(raw)
-        except ET.ParseError as e:
-            raise NextcloudShareError("Failed to parse WebDAV PROPFIND response as XML") from e
+        return _parse_propfind_entries(
+            raw,
+            webdav_path_prefix=self._webdav_path_prefix,
+        )
 
-        entries: list[WebDavEntry] = []
-        for resp in root.findall(f"{_DAV_NS}response"):
-            href_el = resp.find(f"{_DAV_NS}href")
-            if href_el is None or not (href_el.text or "").strip():
-                continue
-
-            href = urllib.parse.unquote((href_el.text or "").strip())
-            parsed_href = urllib.parse.urlparse(href)
-            href_path = parsed_href.path or href
-
-            # Convert /public.php/webdav/<path> -> /<path>.
-            rel = href_path
-            if rel.startswith(self._webdav_path_prefix):
-                rel = rel[len(self._webdav_path_prefix) :]
-            if not rel.startswith("/"):
-                rel = "/" + rel
-            rel = rel.rstrip("/") or "/"
-
-            propstat = resp.find(f"{_DAV_NS}propstat")
-            prop = propstat.find(f"{_DAV_NS}prop") if propstat is not None else None
-
-            is_dir = False
-            size: int | None = None
-            etag: str | None = None
-            last_modified: dt.datetime | None = None
-
-            if prop is not None:
-                rt = prop.find(f"{_DAV_NS}resourcetype")
-                if rt is not None and rt.find(f"{_DAV_NS}collection") is not None:
-                    is_dir = True
-
-                length_el = prop.find(f"{_DAV_NS}getcontentlength")
-                if length_el is not None and (length_el.text or "").strip().isdigit():
-                    size = int((length_el.text or "0").strip())
-
-                etag_el = prop.find(f"{_DAV_NS}getetag")
-                if etag_el is not None and (etag_el.text or "").strip():
-                    etag = (etag_el.text or "").strip().strip('"')
-
-                lm_el = prop.find(f"{_DAV_NS}getlastmodified")
-                if lm_el is not None and (lm_el.text or "").strip():
-                    last_modified = parse_http_date(lm_el.text or "")
-
-            entries.append(
-                WebDavEntry(
-                    path=rel,
-                    is_dir=is_dir,
-                    size=size,
-                    etag=etag,
-                    last_modified=last_modified,
-                )
-            )
-
-        return entries
-
-    def listdir(self, remote_dir: str = "/") -> list[WebDavEntry]:
+    def listdir(self, remote_dir: str = "/") -> list[_WebDavEntry]:
         """List immediate children of a share-relative directory.
 
         Args:
@@ -277,7 +199,7 @@ class NextcloudPublicShareWebDav:
             entry for entry in entries if (entry.path.rstrip("/") or "/") != normalized_dir
         ]
 
-    def iter_files(self, remote_dir: str = "/") -> Iterable[WebDavEntry]:
+    def iter_files(self, remote_dir: str = "/") -> Iterable[_WebDavEntry]:
         """Recursively yield files beneath a share-relative directory.
 
         Args:
@@ -326,4 +248,4 @@ class NextcloudPublicShareWebDav:
             ) from e
 
 
-__all__ = ["NextcloudPublicShareWebDav", "WebDavEntry", "basic_auth_header", "parse_http_date"]
+__all__ = ["NextcloudPublicShareWebDav", "basic_auth_header"]

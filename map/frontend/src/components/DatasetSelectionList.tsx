@@ -18,7 +18,7 @@ import {
   formatDatasetName,
   formatDate,
   tileUrl,
-} from "../mapUtils";
+} from "../mapCatalogDatasets";
 import type { Dataset, VegetationIndex } from "../types";
 import { disclosureAccordion } from "./MapControlPanel";
 

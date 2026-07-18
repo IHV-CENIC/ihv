@@ -6,6 +6,7 @@ import hashlib
 import json
 from collections.abc import Mapping
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 from typing import Any
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
@@ -18,10 +19,16 @@ from map.ingestion.direct_odm_batch_jobs import (
     build_direct_odm_job as _build_direct_job,
 )
 from map.ingestion.direct_odm_batch_jobs import (
+    build_direct_odm_workspace_upload_job as _build_workspace_upload_job,
+)
+from map.ingestion.direct_odm_batch_jobs import (
     build_fullres_cog_job as _build_cog_job,
 )
 from map.ingestion.direct_odm_batch_jobs import (
     direct_odm_job_name as _direct_job_name,
+)
+from map.ingestion.direct_odm_batch_jobs import (
+    direct_odm_workspace_upload_job_name as _workspace_upload_job_name,
 )
 from map.ingestion.direct_odm_batch_jobs import (
     fullres_cog_job_name as _cog_job_name,
@@ -41,6 +48,7 @@ from map.ingestion.sorted_odm_registration import (
 from scripts.json_helpers import write_json
 
 DEFAULT_TITILER_URL = "http://map-titiler.ihv-cenic.svc:8000"
+LEGACY_DIRECT_ODM_JOB_NAMESPACE = "scaleodm"
 
 
 def advance_direct_odm_batch(
@@ -166,22 +174,68 @@ def _advance_entry(
                 report_directory,
             )
         if submit:
-            _create_job(batch_api, _build_direct_job(entry, batch_id=batch_id))
-            execution["direct_odm_job_name"] = _direct_job_name(dataset_id)
+            direct_job = _build_direct_job(entry, batch_id=batch_id)
+            _create_job(batch_api, direct_job)
+            execution["direct_odm_job_name"] = str(direct_job["metadata"]["name"])
+            execution["direct_odm_job_namespace"] = str(direct_job["metadata"]["namespace"])
             execution["state"] = "odm_submitted"
         return {"dataset_id": dataset_id, "state": str(execution["state"])}
     if state == "odm_submitted":
-        job_state = _job_state(batch_api, _direct_job_name(dataset_id))
+        direct_job_namespace = _job_namespace(execution, "direct_odm_job_namespace")
+        job_state = _job_state(
+            batch_api,
+            str(execution.get("direct_odm_job_name") or _direct_job_name(dataset_id)),
+            namespace=direct_job_namespace,
+        )
         if job_state == "failed":
             execution["state"] = "failed"
             execution["reason"] = "direct_odm_job_failed"
         elif job_state == "succeeded" and submit:
-            _create_job(batch_api, _build_cog_job(entry, product, batch_id=batch_id))
-            execution["cog_job_name"] = _cog_job_name(dataset_id)
+            if direct_job_namespace == LEGACY_DIRECT_ODM_JOB_NAMESPACE:
+                # Jobs submitted before the CephFS handoff used an in-Pod uploader
+                # sidecar. Their workspace has already reached S3, so only schedule
+                # the COG publication and never look for a scratch workspace.
+                cog_job = _build_cog_job(entry, product, batch_id=batch_id)
+                _create_job(batch_api, cog_job)
+                execution["cog_job_name"] = str(cog_job["metadata"]["name"])
+                execution["cog_job_namespace"] = str(cog_job["metadata"]["namespace"])
+                execution["state"] = "cog_submitted"
+            else:
+                workspace_upload_job = _build_workspace_upload_job(entry, batch_id=batch_id)
+                _create_job(batch_api, workspace_upload_job)
+                execution["workspace_upload_job_name"] = str(
+                    workspace_upload_job["metadata"]["name"]
+                )
+                execution["workspace_upload_job_namespace"] = str(
+                    workspace_upload_job["metadata"]["namespace"]
+                )
+                execution["state"] = "workspace_upload_submitted"
+        return {"dataset_id": dataset_id, "state": str(execution["state"])}
+    if state == "workspace_upload_submitted":
+        job_state = _job_state(
+            batch_api,
+            str(
+                execution.get("workspace_upload_job_name")
+                or _workspace_upload_job_name(dataset_id)
+            ),
+            namespace=_job_namespace(execution, "workspace_upload_job_namespace"),
+        )
+        if job_state == "failed":
+            execution["state"] = "failed"
+            execution["reason"] = "workspace_upload_job_failed"
+        elif job_state == "succeeded" and submit:
+            cog_job = _build_cog_job(entry, product, batch_id=batch_id)
+            _create_job(batch_api, cog_job)
+            execution["cog_job_name"] = str(cog_job["metadata"]["name"])
+            execution["cog_job_namespace"] = str(cog_job["metadata"]["namespace"])
             execution["state"] = "cog_submitted"
         return {"dataset_id": dataset_id, "state": str(execution["state"])}
     if state == "cog_submitted":
-        job_state = _job_state(batch_api, _cog_job_name(dataset_id))
+        job_state = _job_state(
+            batch_api,
+            str(execution.get("cog_job_name") or _cog_job_name(dataset_id)),
+            namespace=_job_namespace(execution, "cog_job_namespace"),
+        )
         if job_state == "failed":
             execution["state"] = "failed"
             execution["reason"] = "fullres_cog_job_failed"
@@ -321,16 +375,24 @@ def _titiler_cog_info(public_uri: str, titiler_url: str) -> dict[str, Any] | Non
 
 
 def _create_job(batch_api: Any, body: Mapping[str, Any]) -> None:
+    metadata = dict(body.get("metadata") or {})
+    namespace = str(metadata.get("namespace") or LEGACY_DIRECT_ODM_JOB_NAMESPACE)
     try:
-        batch_api.create_namespaced_job(namespace="scaleodm", body=dict(body))
+        batch_api.create_namespaced_job(namespace=namespace, body=dict(body))
     except Exception as exc:  # Kubernetes ApiException is optional outside the cluster.
         if getattr(exc, "status", None) != 409:
             raise
 
 
-def _job_state(batch_api: Any, name: str) -> str:
+def _job_namespace(execution: Mapping[str, Any], field: str) -> str:
+    """Keep already-submitted scaleodm Jobs observable during namespace migration."""
+
+    return str(execution.get(field) or LEGACY_DIRECT_ODM_JOB_NAMESPACE)
+
+
+def _job_state(batch_api: Any, name: str, *, namespace: str) -> str:
     try:
-        job = batch_api.read_namespaced_job(name=name, namespace="scaleodm")
+        job = batch_api.read_namespaced_job(name=name, namespace=namespace)
     except Exception as exc:  # Kubernetes ApiException is optional outside the cluster.
         if getattr(exc, "status", None) == 404:
             return "missing"
@@ -387,10 +449,21 @@ def _read_object(path: Path) -> dict[str, Any]:
 
 
 def _write_object(path: Path, payload: Mapping[str, Any]) -> None:
+    """Atomically replace ``path`` without sharing a temporary file with another tick."""
+
     path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_suffix(path.suffix + ".tmp")
-    write_json(temporary, payload, create_parents=True, sort_keys=True)
-    temporary.replace(path)
+    with NamedTemporaryFile(
+        dir=path.parent,
+        prefix=f".{path.name}.",
+        suffix=".tmp",
+        delete=False,
+    ) as temporary_file:
+        temporary = Path(temporary_file.name)
+    try:
+        write_json(temporary, payload, create_parents=True, sort_keys=True)
+        temporary.replace(path)
+    finally:
+        temporary.unlink(missing_ok=True)
 
 
 __all__ = ["DEFAULT_TITILER_URL", "advance_direct_odm_batch"]

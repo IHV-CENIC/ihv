@@ -30,13 +30,15 @@ from map.ingestion.dagster_operator_schemas import (
 from map.ingestion.dagster_previews import (
     unsorted_media_intake_preview as _unsorted_media_intake_preview,
 )
-from map.ingestion.dagster_report_writers import (
-    partial_report_artifact_path as _partial_report_artifact_path,
+from map.ingestion.dagster_artifact_io import (
     publish_local_artifacts_to_s3 as _publish_local_artifacts_to_s3,
     read_json_reports as _read_json_reports,
+    write_json_report as _write_json_report,
+)
+from map.ingestion.dagster_report_writers import (
+    partial_report_artifact_path as _partial_report_artifact_path,
     set_mapping_key as _set_mapping_key,
     write_configured_report as _write_configured_report,
-    write_json_report as _write_json_report,
 )
 from map.ingestion.dagster_review_table_payloads import (
     unsorted_review_table_artifacts as _unsorted_review_table_artifacts,

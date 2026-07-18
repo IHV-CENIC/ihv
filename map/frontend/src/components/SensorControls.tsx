@@ -12,7 +12,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 
-import { sensorBlock, sensorName } from "../mapUtils";
+import { sensorBlock, sensorName } from "../mapSensorPresentation";
 import type { Sensor } from "../types";
 import { FeatureSelectionActions } from "./FeatureSelectionActions";
 import { disclosureAccordion, MapControlPanel } from "./MapControlPanel";

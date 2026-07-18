@@ -8,7 +8,7 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
-from map.ingestion.dagster_report_writers import (
+from map.ingestion.dagster_artifact_io import (
     ArtifactLocation as _ArtifactLocation,
     is_s3_uri as _is_s3_uri,
     join_artifact_uri as _join_artifact_uri,

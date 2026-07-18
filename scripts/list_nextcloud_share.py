@@ -25,9 +25,10 @@ bootstrap_repo_paths()
 
 from scripts.nextcloud_share import NextcloudShareError  # noqa: E402
 from scripts.nextcloud_webdav import NextcloudPublicShareWebDav  # noqa: E402
+from scripts.nextcloud_webdav_protocol import WebDavEntry as _WebDavEntry  # noqa: E402
 
 
-def _as_record(entry) -> dict:
+def _as_record(entry: _WebDavEntry) -> dict[str, object]:
     """Convert a WebDAV entry object into the serialized output record shape.
 
     Args:

@@ -1,22 +1,27 @@
-import type { Dataset, DatasetKind, MapFeature, RasterAsset, VegetationIndex } from "./types";
+/** Interpret STAC raster records as display-ready, TiTiler-backed public-map datasets. */
 
-export const STAC_SEARCH_URL = "/stac/search";
-export const TITILER_URL = "/titiler";
-export const BOUNDARY_GEOJSON_URL = "/boundaries.geojson";
-export const SENSOR_GEOJSON_URL = "/sensors.geojson";
+import { TITILER_URL } from "./mapPublicSources";
+import type { DatasetKind, MapFeature, RasterAsset, VegetationIndex } from "./types";
+
+/** Display labels for the dataset groups and static index products shown in map controls. */
 export const DATASET_LABELS: Record<DatasetKind, string> = {
   rgb: "RGB",
   multispectral: "Multispectral",
   vegetation_index: "Vegetation index",
 };
+/** Display labels and selectable values for multispectral index rendering. */
 export const VEGETATION_INDEX_LABELS: Record<VegetationIndex, string> = {
   ndvi: "NDVI",
   ndre: "NDRE",
   gndvi: "GNDVI",
 };
+/** Select-control options derived from the supported public-map index labels. */
 export const VEGETATION_INDEX_OPTIONS = Object.entries(VEGETATION_INDEX_LABELS).map(
   ([value, label]) => ({ value: value as VegetationIndex, label }),
 );
+/** Smallest orthomosaic side that remains useful in the public map. */
+export const MINIMUM_VISIBLE_ORTHOMOSAIC_DIMENSION_METERS = 50;
+
 const VEGETATION_INDEX_EXPRESSIONS: Record<VegetationIndex, string> = {
   ndvi: "(b3-b1)/(b3+b1)",
   ndre: "(b3-b4)/(b3+b4)",
@@ -28,20 +33,9 @@ const DATASET_SOURCE_DISPLAY_NAMES: Record<string, string> = {
   i360: "I360",
   m3m: "M3M",
 };
-export const SENSOR_LABEL_MAX_SCALE_METERS = 100;
-const SENSOR_LABEL_REFERENCE_PIXELS = 100;
-const EARTH_CIRCUMFERENCE_METERS = 40075016.68557849;
-export const MINIMUM_VISIBLE_ORTHOMOSAIC_DIMENSION_METERS = 50;
 const EARTH_RADIUS_METERS = 6_371_008.8;
 
-export function featureStateId(feature: MapFeature): string | null {
-  return feature.id == null ? null : String(feature.id);
-}
-
-export function safeLayerId(datasetId: string | number | undefined): string {
-  return `ihv-raster-${String(datasetId || "dataset").replace(/[^a-zA-Z0-9_-]/g, "-")}`;
-}
-
+/** Derive the public-map group from the catalog record's ID and metadata. */
 export function datasetKind(feature: MapFeature): DatasetKind {
   const values = [
     feature.id,
@@ -57,6 +51,7 @@ export function datasetKind(feature: MapFeature): DatasetKind {
   return "rgb";
 }
 
+/** Return whether a persisted value names a supported multispectral index. */
 export function isVegetationIndex(value: unknown): value is VegetationIndex {
   return (
     typeof value === "string" &&
@@ -64,6 +59,7 @@ export function isVegetationIndex(value: unknown): value is VegetationIndex {
   );
 }
 
+/** Infer a static vegetation-index product type from catalog metadata. */
 export function vegetationIndexFromFeature(feature: MapFeature): VegetationIndex | null {
   const values = [
     feature.id,
@@ -81,6 +77,7 @@ export function vegetationIndexFromFeature(feature: MapFeature): VegetationIndex
   );
 }
 
+/** Return whether one catalog asset is a publicly reachable GeoTIFF raster. */
 export function assetIsRaster(asset: RasterAsset): boolean {
   const href = typeof asset?.href === "string" ? asset.href : "";
   const mediaType = typeof asset?.type === "string" ? asset.type : "";
@@ -90,10 +87,12 @@ export function assetIsRaster(asset: RasterAsset): boolean {
   );
 }
 
+/** Find the first public GeoTIFF asset supplied by a catalog feature. */
 export function findRasterAsset(feature: MapFeature): RasterAsset | null {
   return Object.values(feature.assets || {}).find(assetIsRaster) || null;
 }
 
+/** Normalize a catalog capture timestamp into the map's stable day-level filter value. */
 export function datasetDate(feature: MapFeature): string | null {
   const datetime = feature.properties?.datetime || feature.properties?.start_datetime;
   if (!datetime) return null;
@@ -101,10 +100,12 @@ export function datasetDate(feature: MapFeature): string | null {
   return Number.isNaN(date.valueOf()) ? null : date.toISOString().slice(0, 10);
 }
 
+/** Format a catalog capture date for the map controls. */
 export function formatDate(feature: MapFeature): string {
   return datasetDate(feature) || "Date unknown";
 }
 
+/** Collapse relevant catalog metadata into a case-normalized product-classification string. */
 function datasetMetadataText(feature: MapFeature): string {
   const properties = feature.properties || {};
   return [
@@ -121,13 +122,14 @@ function datasetMetadataText(feature: MapFeature): string {
     .toLowerCase();
 }
 
-/** Return whether a published raster is too small to be useful in the public map. */
+/** Return whether a published orthomosaic COG is too small for the public map. */
 export function isTinyOrthomosaicCog(feature: MapFeature, asset: RasterAsset): boolean {
   const metadata = datasetMetadataText(feature);
   const isOrthomosaic = metadata.includes("orthomosaic") || metadata.includes("orthophoto");
   const isCog =
-    String(asset.type || "").toLowerCase().includes("cloud-optimized") ||
-    /\.cog\.tiff?(?:$|\?)/i.test(asset.href);
+    String(asset.type || "")
+      .toLowerCase()
+      .includes("cloud-optimized") || /\.cog\.tiff?(?:$|\?)/i.test(asset.href);
   if (!isOrthomosaic || !isCog || !Array.isArray(feature.bbox) || feature.bbox.length !== 4) {
     return false;
   }
@@ -151,6 +153,7 @@ export function isTinyOrthomosaicCog(feature: MapFeature, asset: RasterAsset): b
   );
 }
 
+/** Return the provenance label used at the start of a visible raster name. */
 function datasetGenerationSource(feature: MapFeature): string {
   const metadata = datasetMetadataText(feature);
   if (metadata.includes("pix4d")) return "Pix4D";
@@ -165,23 +168,27 @@ function datasetGenerationSource(feature: MapFeature): string {
   return source ? DATASET_SOURCE_DISPLAY_NAMES[source.toLowerCase()] || source : "Unknown";
 }
 
+/** Return the product-format portion of the public raster label. */
 function datasetFormat(feature: MapFeature): string {
   const metadata = datasetMetadataText(feature);
   const vegetationIndex = vegetationIndexFromFeature(feature);
   if (vegetationIndex) return VEGETATION_INDEX_LABELS[vegetationIndex];
   if (metadata.includes("vegetation")) return "Vegetation index";
-  if (metadata.includes("orthomosaic") || metadata.includes("orthophoto"))
+  if (metadata.includes("orthomosaic") || metadata.includes("orthophoto")) {
     return "Orthomosaic";
+  }
   if (metadata.includes("multispectral")) return "Multispectral";
   if (metadata.includes("rgb")) return "RGB";
   return "Raster";
 }
 
+/** Return the block label portion of the public raster name. */
 function datasetBlock(feature: MapFeature): string {
   const block = String(feature.properties?.["ihv:block_id"] || "").trim();
   return block || "All";
 }
 
+/** Build the stable `source - format - block` label used by dataset controls. */
 export function formatDatasetName(feature: MapFeature): string {
   return [
     datasetGenerationSource(feature),
@@ -190,14 +197,17 @@ export function formatDatasetName(feature: MapFeature): string {
   ].join(" - ");
 }
 
+/** Return whether an asset explicitly represents an RGB-only product. */
 function assetLooksRgbProduct(asset: RasterAsset): boolean {
   return /(?:\.rgb\.|rgb)/i.test(asset.href);
 }
 
+/** Return whether a raster should use the standard vegetation color scale. */
 export function usesVegetationScale(asset: RasterAsset, kind: DatasetKind): boolean {
   return kind !== "rgb" && !assetLooksRgbProduct(asset);
 }
 
+/** Build the TiTiler URL for one catalog asset and selected vegetation presentation. */
 export function tileUrl(
   asset: RasterAsset,
   kind: DatasetKind,
@@ -213,50 +223,4 @@ export function tileUrl(
     params.set("colormap_name", "rdylgn");
   }
   return `${TITILER_URL}/cog/tiles/WebMercatorQuad/{z}/{x}/{y}.png?${params}`;
-}
-
-export function featureBounds(
-  feature: MapFeature,
-): [[number, number], [number, number]] | null {
-  if (!Array.isArray(feature.bbox) || feature.bbox.length !== 4) return null;
-  const [minX, minY, maxX, maxY] = feature.bbox;
-  return [
-    [minX, minY],
-    [maxX, maxY],
-  ];
-}
-
-export function sensorBlock(feature: MapFeature): string {
-  return String(feature.properties?.block_id || "").trim() || "Unassigned";
-}
-
-export function sensorName(feature: MapFeature): string {
-  return (
-    feature.properties?.sensor_name ||
-    feature.properties?.influx_device_id ||
-    feature.properties?.sensor_id ||
-    "Unnamed sensor"
-  );
-}
-
-export function sensorLabelsVisibleAtScale(latitude: number, zoom: number): boolean {
-  const metersPerPixel =
-    (EARTH_CIRCUMFERENCE_METERS * Math.cos((latitude * Math.PI) / 180)) / 2 ** (zoom + 8);
-  return metersPerPixel * SENSOR_LABEL_REFERENCE_PIXELS <= SENSOR_LABEL_MAX_SCALE_METERS;
-}
-
-export function reorderedDatasetItems(
-  datasets: Dataset[],
-  draggedLayerId: string,
-  targetLayerId: string,
-  placeAfter: boolean,
-): Dataset[] | null {
-  const ordered = [...datasets];
-  const draggedIndex = ordered.findIndex(({ layerId }) => layerId === draggedLayerId);
-  const targetIndex = ordered.findIndex(({ layerId }) => layerId === targetLayerId);
-  if (draggedIndex < 0 || targetIndex < 0 || draggedIndex === targetIndex) return null;
-  const [draggedDataset] = ordered.splice(draggedIndex, 1);
-  const currentTargetIndex = ordered.findIndex(({ layerId }) => layerId === targetLayerId);
-  ordered.splice(currentTargetIndex + (placeAfter ? 1 : 0), 0, draggedDataset);
-  return ordered;
 }

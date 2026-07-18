@@ -2,13 +2,38 @@
 
 from __future__ import annotations
 
+from map.ingestion import review_table_base_rows, review_table_rows
 from map.ingestion.review_table import build_unsorted_review_table
+from map.ingestion.review_table_base_rows import build_base_review_row
 from map.ingestion.review_table_rendering import render_review_table_markdown
 from test_map_ingestion_review_table_support import (
     duplicate_ready_report,
     review_report,
     split_payload_report,
 )
+
+
+def test_review_table_base_row_and_orchestration_owners_are_bounded() -> None:
+    """Base evidence should stay separate from duplicate and split orchestration."""
+
+    assert review_table_base_rows.__all__ == ["build_base_review_row"]
+    assert set(review_table_rows.__all__) == {
+        "REVIEW_TABLE_COLUMNS",
+        "build_review_rows",
+    }
+    for module in (review_table_base_rows, review_table_rows):
+        for name in (
+            "build_review_gps_cells",
+            "duplicate_set_contexts",
+            "split_review_rows",
+        ):
+            assert name not in module.__dict__
+
+    report = review_report()
+    base_row = build_base_review_row(report["sets"][0], {}, None)
+    assert base_row["source"] == "i360"
+    assert base_row["type"] == "360"
+    assert base_row["split_action"] == ""
 
 
 def test_build_unsorted_review_table_sorts_and_summarizes_rows() -> None:

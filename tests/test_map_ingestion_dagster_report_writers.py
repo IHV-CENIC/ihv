@@ -7,6 +7,7 @@ from pathlib import Path
 import subprocess
 from typing import Any
 
+from map.ingestion import dagster_artifact_io as artifact_io
 from map.ingestion import dagster_report_writers as writers
 from map.ingestion import s3_cli
 
@@ -14,11 +15,11 @@ from map.ingestion import s3_cli
 def test_join_artifact_uri_handles_local_and_s3_roots(tmp_path: Path) -> None:
     """Artifact path joins should preserve local paths and S3 URI roots."""
 
-    assert writers.join_artifact_uri(tmp_path, "run", "part.json") == (
+    assert artifact_io.join_artifact_uri(tmp_path, "run", "part.json") == (
         tmp_path / "run" / "part.json"
     )
     assert (
-        writers.join_artifact_uri(
+        artifact_io.join_artifact_uri(
             "s3://ihv-cenic/root/",
             "/run/",
             "part.json",
@@ -59,9 +60,9 @@ def test_write_and_read_json_report_handles_local_paths(tmp_path: Path) -> None:
 
     path = tmp_path / "nested" / "report.json"
 
-    writers.write_json_report(path, {"ok": True})
+    artifact_io.write_json_report(path, {"ok": True})
 
-    assert writers.read_json_report(path) == {"ok": True}
+    assert artifact_io.read_json_report(path) == {"ok": True}
 
 
 def test_write_json_report_uses_aws_cli_for_s3(
@@ -79,9 +80,9 @@ def test_write_json_report_uses_aws_cli_for_s3(
         assert json.loads(payload_path.read_text(encoding="utf-8")) == {"ok": True}
         return subprocess.CompletedProcess(command, 0, "", "")
 
-    monkeypatch.setattr(writers, "_run_aws", fake_run_aws)
+    monkeypatch.setattr(artifact_io, "_run_aws", fake_run_aws)
 
-    writers.write_json_report("s3://ihv-cenic/root/report.json", {"ok": True})
+    artifact_io.write_json_report("s3://ihv-cenic/root/report.json", {"ok": True})
 
     assert calls
     assert calls[0][-1] == "s3://ihv-cenic/root/report.json"
@@ -115,9 +116,9 @@ def test_read_json_reports_batches_same_s3_parent(
             )
         return subprocess.CompletedProcess(command, 0, "", "")
 
-    monkeypatch.setattr(writers, "_run_aws", fake_run_aws)
+    monkeypatch.setattr(artifact_io, "_run_aws", fake_run_aws)
 
-    reports = writers.read_json_reports(
+    reports = artifact_io.read_json_reports(
         [
             "s3://ihv-cenic/root/run/b.json",
             "s3://ihv-cenic/root/run/a.json",
@@ -150,13 +151,13 @@ def test_run_aws_retries_transient_cli_failure(monkeypatch) -> None:
         return subprocess.CompletedProcess(command, 0, "", "")
 
     monkeypatch.setattr(s3_cli.subprocess, "run", fake_run)
-    monkeypatch.setattr(writers.time, "sleep", lambda seconds: sleeps.append(seconds))
+    monkeypatch.setattr(artifact_io.time, "sleep", lambda seconds: sleeps.append(seconds))
 
-    result = writers._run_aws(["aws", "s3", "cp", "source", "dest"])
+    result = artifact_io._run_aws(["aws", "s3", "cp", "source", "dest"])
 
     assert result.returncode == 0
     assert calls == [
         ["aws", "s3", "cp", "source", "dest"],
         ["aws", "s3", "cp", "source", "dest"],
     ]
-    assert sleeps == [writers.AWS_CLI_RETRY_DELAY_SECONDS]
+    assert sleeps == [artifact_io.AWS_CLI_RETRY_DELAY_SECONDS]

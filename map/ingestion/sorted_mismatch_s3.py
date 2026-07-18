@@ -9,10 +9,10 @@ from dataclasses import dataclass
 from typing import Any
 from urllib.parse import quote
 
-from map.ingestion.sorted_mismatch_plan import (
-    SortedMismatchS3Root,
-    same_object,
-    same_size,
+from map.ingestion.sorted_mismatch_contracts import (
+    SortedMismatchS3Root as _SortedMismatchS3Root,
+    same_object as _same_object,
+    same_size as _same_size,
 )
 
 
@@ -37,7 +37,7 @@ def runtime_from_request(
     )
 
 
-def parse_s3_root(uri: str) -> SortedMismatchS3Root:
+def parse_s3_root(uri: str) -> _SortedMismatchS3Root:
     """Parse a sorted-media correction root S3 URI into bucket and prefix parts."""
 
     if not uri.startswith("s3://"):
@@ -46,10 +46,10 @@ def parse_s3_root(uri: str) -> SortedMismatchS3Root:
     bucket, _, prefix = bucket_and_prefix.partition("/")
     if not bucket:
         raise ValueError(f"root_uri is missing bucket: {uri}")
-    return SortedMismatchS3Root(bucket=bucket, prefix=prefix.strip("/"))
+    return _SortedMismatchS3Root(bucket=bucket, prefix=prefix.strip("/"))
 
 
-def backup_prefix(root: SortedMismatchS3Root, configured: str, timestamp: str) -> str:
+def backup_prefix(root: _SortedMismatchS3Root, configured: str, timestamp: str) -> str:
     """Return the destination prefix used for correction safety backups."""
 
     if configured:
@@ -63,7 +63,7 @@ def backup_prefix(root: SortedMismatchS3Root, configured: str, timestamp: str) -
 
 def destination_objects(
     destination_prefixes: list[str],
-    root: SortedMismatchS3Root,
+    root: _SortedMismatchS3Root,
     runtime: SortedMismatchRuntime,
 ) -> dict[str, dict[str, Any]]:
     """List existing destination objects keyed by S3 key."""
@@ -81,7 +81,7 @@ def mismatched_after_sync(
     planned_by_dest_key: dict[str, dict[str, Any]],
     destination_prefixes: list[str],
     *,
-    root: SortedMismatchS3Root,
+    root: _SortedMismatchS3Root,
     runtime: SortedMismatchRuntime,
 ) -> list[dict[str, Any]]:
     """Return planned destination writes that are still absent or size-mismatched."""
@@ -90,7 +90,7 @@ def mismatched_after_sync(
     repairs: list[dict[str, Any]] = []
     for destination_key, item in planned_by_dest_key.items():
         destination = existing_destinations.get(destination_key)
-        if destination is None or not same_size(item["source"], destination):
+        if destination is None or not _same_size(item["source"], destination):
             repairs.append(item)
     return repairs
 
@@ -99,7 +99,7 @@ def verify_all_destinations(
     planned_by_dest_key: dict[str, dict[str, Any]],
     destination_prefixes: list[str],
     *,
-    root: SortedMismatchS3Root,
+    root: _SortedMismatchS3Root,
     runtime: SortedMismatchRuntime,
 ) -> None:
     """Raise when any planned destination object is missing or size-mismatched."""
@@ -120,13 +120,13 @@ def verify_all_destinations(
 def verify_key_matches(
     source: dict[str, Any],
     destination_key: str,
-    root: SortedMismatchS3Root,
+    root: _SortedMismatchS3Root,
     runtime: SortedMismatchRuntime,
 ) -> None:
     """Raise when a copied destination key does not match the expected source object."""
 
     destination = head_object(destination_key, root, runtime)
-    if not same_object(source, destination):
+    if not _same_object(source, destination):
         raise RuntimeError(f"copy verification failed for {destination_key}")
 
 
@@ -151,7 +151,7 @@ def copy_object(
     source_key: str,
     destination_key: str,
     *,
-    root: SortedMismatchS3Root,
+    root: _SortedMismatchS3Root,
     runtime: SortedMismatchRuntime,
 ) -> None:
     """Copy one S3 object inside the sorted-media correction root bucket."""
@@ -172,7 +172,7 @@ def copy_object(
 def delete_keys(
     keys: list[str],
     *,
-    root: SortedMismatchS3Root,
+    root: _SortedMismatchS3Root,
     runtime: SortedMismatchRuntime,
 ) -> int:
     """Delete source S3 keys in bounded batches and return the deleted count."""
@@ -199,7 +199,7 @@ def delete_keys(
 
 def list_objects(
     prefix: str,
-    root: SortedMismatchS3Root,
+    root: _SortedMismatchS3Root,
     runtime: SortedMismatchRuntime,
 ) -> list[dict[str, Any]]:
     """List all S3 objects under one correction prefix."""
@@ -228,7 +228,7 @@ def list_objects(
 
 def head_object(
     key: str,
-    root: SortedMismatchS3Root,
+    root: _SortedMismatchS3Root,
     runtime: SortedMismatchRuntime,
 ) -> dict[str, Any]:
     """Return an AWS CLI head-object payload for one S3 key."""

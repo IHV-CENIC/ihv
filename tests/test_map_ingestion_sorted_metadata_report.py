@@ -2,13 +2,17 @@
 
 from __future__ import annotations
 
+import importlib.util
 import json
 import subprocess
 from pathlib import Path
 
 import pytest
 from map.ingestion import metadata_report
-from map.ingestion import sorted_metadata_report_records
+from map.ingestion import (
+    sorted_metadata_report_adaptation,
+    sorted_metadata_report_assembly,
+)
 from map.ingestion.cli import main as ingestion_main
 from map.ingestion.dagster_previews import sorted_media_metadata_preview
 from map.ingestion.metadata_report import (
@@ -51,21 +55,26 @@ def test_metadata_report_options_exposes_only_the_configuration_contract() -> No
     assert set(metadata_report_options.__all__) == {"MetadataReportOptions"}
 
 
-def test_sorted_metadata_report_records_exposes_only_record_operations() -> None:
-    """The record owner should not publish imported implementation helpers."""
+def test_sorted_metadata_report_owners_are_direct_and_bounded() -> None:
+    """Assembly and adaptation are separate direct owners with no mixed facade."""
 
-    for name in (
-        "MetadataReportOptions",
-        "build_set_records",
-        "cached_unsorted_embedded_gps_metadata",
-        "metadata_report_files",
-        "write_json",
+    assert importlib.util.find_spec("map.ingestion.sorted_metadata_report_records") is None
+    assert sorted_metadata_report_assembly.__all__ == ["build_sorted_set_records"]
+    assert sorted_metadata_report_adaptation.__all__ == [
+        "adapt_sorted_set_record_for_validation"
+    ]
+    for module in (
+        sorted_metadata_report_assembly,
+        sorted_metadata_report_adaptation,
     ):
-        assert name not in sorted_metadata_report_records.__dict__
-    assert set(sorted_metadata_report_records.__all__) == {
-        "adapt_sorted_set_record_for_validation",
-        "build_sorted_set_records",
-    }
+        for name in (
+            "MetadataReportOptions",
+            "build_set_records",
+            "cached_unsorted_embedded_gps_metadata",
+            "metadata_report_files",
+            "write_json",
+        ):
+            assert name not in module.__dict__
 
 
 def test_load_s3_text_object_uses_configured_aws_cli(

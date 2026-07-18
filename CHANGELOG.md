@@ -1,6 +1,55 @@
 # Changelog
 
+## 2026-07-18
+
+- Made Direct-ODM report publication safe for overlapping Dagster scheduler ticks. Each report
+  now uses a unique same-directory temporary file before atomic replacement, with cleanup after
+  write failures and a concurrent-writer regression for the former shared `*.json.tmp` race.
+
+- Split live catalog asset/product persistence from the public PostGIS store adapter. Related
+  record reads, upserts, and audit writes now have a focused direct owner while backend callers
+  retain the same `LiveCatalogStore` protocol.
+
+- Split unsorted I360 catalog grouping into typed evidence normalization, temporal-spatial
+  adjacency and annotation policy, and a small report-record orchestration owner. Intake output
+  and its stable public grouping operation remain unchanged.
+
+- Split sorted-set validation assembly from review-finding policy. Grouping and classifier
+  summaries remain in the report-facing validation owner, while a typed direct finding context
+  evaluates path, classification, split-candidate, and spatial discrepancy evidence.
+
+- Split review-table base evidence cells from duplicate and split-row orchestration. The row
+  owner now focuses on stable schema, fan-out, ordering, and counts, while the direct base-row
+  owner handles flattened classification, GPS, duplicate, timestamp, and destination evidence.
+
+- Split sorted-mismatch correction planning into direct contracts, ordinary move assembly, and
+  split-candidate routing owners. The AWS executor and correction service now import only their
+  required owners, and the former mixed planner module is gone.
+
+- Split sorted metadata-report assembly from sorted-record adaptation. Direct owners now keep
+  current-intake option translation and embedded-GPS cache status separate from sorted-path,
+  sidecar, and coordinate enrichment; the mixed records facade is gone.
+
+- Split Nextcloud WebDAV transport from protocol parsing. The client now owns authenticated
+  requests, traversal, and downloads, while a direct protocol owner handles WebDAV entry
+  modeling, HTTP dates, and PROPFIND XML for the listing CLI and future consumers.
+
+- Split Dagster report artifact transport from report coordination. The new direct artifact-I/O
+  owner centralizes local/S3 paths, JSON persistence, publication, and AWS retry policy, while
+  cache and pipeline callers now import it directly and report coordination keeps only
+  configuration and stable fan-out naming.
+
 ## 2026-07-17
+
+- Split the public-map utility catch-all into direct public-source, catalog-dataset,
+  feature-state, sensor-presentation, and dataset-ordering owners. Catalog, controls,
+  persistence, and MapLibre code now import only their required behavior; a focused regression
+  keeps the former `mapUtils.ts` facade absent.
+
+- **Release direct-ODM compute reservations before workspace upload**: Moved new canonical
+  direct-ODM and COG Jobs into `ihv-cenic` and added a shared 2 TiB CephFS scratch handoff.
+  The 32-CPU/160-GiB ODM Job now ends after processing; a distinct 1-CPU/2-GiB Job uploads the
+  workspace to S3 and removes it before full-resolution COG publication continues.
 
 - Hid cloud-optimized orthomosaic layers smaller than 50 m by 50 m from the public map's
   imagery catalog. The STAC records and source assets remain available for audit and future
@@ -10,6 +59,10 @@
   GPU request, or GPU taint tolerance. The three already-running Jobs retain their original
   allocation; all replacements preserve the established 32-CPU, 160-GiB-memory, and
   100-GiB-ephemeral-storage profile and remain unconstrained by a local concurrency cap.
+
+- Corrected CPU-only direct-ODM Jobs to use the CPU ODM image and align ODM's worker
+  concurrency with their 32-CPU reservation. This avoids the GPU image's libcuda.so.1
+  failure during dense reconstruction and removes the artificial four-worker ceiling.
 
 - Added a durable, capacity-driven Dagster direct-ODM backlog flow. An explicit approval
   manifest admits ready still-image M3M sets and excludes video-only sets; the first approved
@@ -81,6 +134,10 @@
 - Split ThingsBoard session/REST transport and dashboard reads from the inventory CLI. Import,
   export, variable, telemetry, and device-block workflows now import direct clients; focused
   regressions keep the inventory coordinator from becoming a compatibility surface again.
+
+- Split ThingsBoard live-device inventory ownership from the telemetry-key CLI. GIS enrichment
+  and device-block syncing now import the documented direct runtime for device pages, identity,
+  attributes, and telemetry keys; the command module keeps only CLI presentation and exit logic.
 
 - Split sorted metadata-report configuration into a documented direct contract. CLI, Dagster,
   record assembly, extractors, and tests now import `metadata_report_options` without depending
