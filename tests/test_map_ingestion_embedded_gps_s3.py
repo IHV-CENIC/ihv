@@ -34,7 +34,6 @@ def test_load_s3_embedded_gps_points_passes_sample_density(
         "map.ingestion.embedded_gps_local.extract_local_embedded_gps_metadata",
         fake_extract,
     )
-
     points = load_s3_embedded_gps_points(
         "ihv-cenic",
         "IHV_UPLOAD/_sorted_data/BLOCKS/H4/video.mp4",
@@ -166,6 +165,7 @@ def test_load_s3_embedded_gps_points_falls_back_after_empty_image_range(
         "map.ingestion.embedded_gps_local.extract_local_embedded_gps_metadata",
         fake_extract,
     )
+    monkeypatch.setenv("MAP_AWS_CLI", "aws")
 
     points = load_s3_embedded_gps_points(
         "ihv-cenic",
