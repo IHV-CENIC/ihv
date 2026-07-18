@@ -70,6 +70,8 @@ TAG="$(k8s_image_sanitize_tag "${TAG}")"
 
 destination_image="${REGISTRY_REPO}/${image_name}:${TAG}"
 job_name="$(k8s_image_sanitize_k8s_name "build-${image_name}-${TAG}-$(date +%H%M%S)")"
+job_name="${job_name:0:63}"
+job_name="${job_name%-}"
 s3_context_key="${S3_CONTEXT_KEY_PREFIX%/}/${image_name}-${TAG}.tgz"
 
 tmpdir="$(mktemp -d)"
