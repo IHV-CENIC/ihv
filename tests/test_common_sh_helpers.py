@@ -10,6 +10,17 @@ from shell_script_test_support import run_shell, write_executable
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 COMMON_SH = REPO_ROOT / "splat" / "scripts" / "common.sh"
+PUSH_IMAGE_FROM_POD_SH = REPO_ROOT / "scripts" / "push_image_from_pod.sh"
+
+
+def test_push_image_from_pod_uses_live_splat_helpers_and_templates():
+    """Keep the stalled-Skopeo recovery entrypoint aligned with the splat layout."""
+
+    script = PUSH_IMAGE_FROM_POD_SH.read_text(encoding="utf-8")
+
+    assert 'source "${root}/splat/scripts/common.sh"' in script
+    assert '"${root}/splat/k8s/rbac/push-image-from-pod.rbac.yaml"' in script
+    assert '"${root}/splat/k8s/jobs/push-image-from-pod.job.yaml"' in script
 
 
 def test_common_sh_bootstraps_incluster_kubectl_config(tmp_path: Path):

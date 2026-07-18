@@ -11,8 +11,8 @@ set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="$(cd "${here}/.." && pwd)"
 
-# shellcheck source=./common.sh
-source "${here}/common.sh"
+# shellcheck source=../splat/scripts/common.sh
+source "${root}/splat/scripts/common.sh"
 
 require K8S_NAMESPACE
 require SOURCE_POD
@@ -136,14 +136,14 @@ wait_for_relay_job() {
 }
 
 render_placeholder_template \
-	"${root}/k8s/rbac/push-image-from-pod.rbac.yaml" \
+	"${root}/splat/k8s/rbac/push-image-from-pod.rbac.yaml" \
 	"K8S_NAMESPACE" "${K8S_NAMESPACE}" \
 	"SOURCE_NAMESPACE" "${SOURCE_NAMESPACE}" >"${tmpdir}/rbac.yaml"
 
 # Render the relay Job once up front so retries can keep reapplying the same staged manifest
 # instead of regenerating slightly different YAML mid-run.
 render_placeholder_template \
-	"${root}/k8s/jobs/push-image-from-pod.job.yaml" \
+	"${root}/splat/k8s/jobs/push-image-from-pod.job.yaml" \
 	"JOB_NAME" "${IMAGE_PUSH_JOB_NAME}" \
 	"POD_ACTIVE_DEADLINE_SECONDS" "${POD_ACTIVE_DEADLINE_SECONDS}" \
 	"KUBECTL_IMAGE" "${KUBECTL_IMAGE}" \
