@@ -22,7 +22,7 @@ RUN python -m pip install --disable-pip-version-check --no-cache-dir \
       "fastapi>=0.115.0,<1" \
       "python-multipart>=0.0.20,<1" \
       "uvicorn[standard]>=0.30.0,<1" \
-      "nemo_toolkit[asr,tts] @ git+https://github.com/NVIDIA/NeMo.git"
+      "nemo_toolkit[asr] @ git+https://github.com/NVIDIA/NeMo.git"
 
 WORKDIR /workspace
 COPY map/__init__.py /workspace/map/__init__.py

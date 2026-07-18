@@ -312,6 +312,15 @@ def test_canary_manifest_is_gpu_backed_and_has_no_public_ingress() -> None:
     )
 
 
+def test_canary_image_installs_only_the_required_nemo_asr_extra() -> None:
+    """Avoid NeMo TTS dependencies that need a compiler in the runtime image."""
+
+    dockerfile = Path("map/k8s/Dockerfile.field-capture-stt").read_text(encoding="utf-8")
+
+    assert '"nemo_toolkit[asr] @ git+https://github.com/NVIDIA/NeMo.git"' in dockerfile
+    assert "nemo_toolkit[asr,tts]" not in dockerfile
+
+
 def test_field_capture_image_has_only_its_runtime_dependencies() -> None:
     """The independently deployable image contains the API's runtime contracts."""
 
@@ -331,7 +340,7 @@ def test_field_capture_image_has_only_its_runtime_dependencies() -> None:
 
     stt_dockerfile = Path("map/k8s/Dockerfile.field-capture-stt").read_text()
     stt_server = Path("map/field_capture/stt_server.py").read_text()
-    assert "nemo_toolkit[asr,tts] @ git+https://github.com/NVIDIA/NeMo.git" in stt_dockerfile
+    assert "nemo_toolkit[asr] @ git+https://github.com/NVIDIA/NeMo.git" in stt_dockerfile
     assert '"/v1/audio/transcriptions"' in stt_server
     assert "response_model=None" in stt_server
     assert "openapi_url=None" in stt_server
