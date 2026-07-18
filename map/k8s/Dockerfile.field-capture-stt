@@ -20,10 +20,13 @@ RUN apt-get update \
 
 RUN python -m pip install --disable-pip-version-check --no-cache-dir \
       "fastapi>=0.115.0,<1" \
-      "peft>=0.15.0,<1" \
       "python-multipart>=0.0.20,<1" \
       "uvicorn[standard]>=0.30.0,<1" \
       "nemo_toolkit[asr] @ git+https://github.com/NVIDIA/NeMo.git"
+
+# Keep SALM's adapter dependency separate so its small correction reuses the large NeMo layer.
+RUN python -m pip install --disable-pip-version-check --no-cache-dir \
+      "peft>=0.15.0,<1"
 
 WORKDIR /workspace
 COPY map/__init__.py /workspace/map/__init__.py
