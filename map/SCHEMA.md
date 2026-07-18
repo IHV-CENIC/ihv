@@ -181,6 +181,32 @@ Search and attachment fields:
   optional tags.
 - `created_at` / `updated_at`: Catalog timestamps for audit and synchronization.
 
+### Protected Field-Capture Records
+
+The private field-capture API uses dedicated PostGIS tables rather than expanding the public
+catalog contract. A verified Clerk `sub` becomes `owner_id` on every record, and every parent
+session/event lookup is constrained by that owner before the API generates an S3 presigned URL.
+
+- `gis.field_capture_sessions`: User-owned capture windows with start/end timestamps and
+  JSON metadata.
+- `gis.field_capture_track_points`: Timestamped WGS84 `Point` GPS samples, accuracy, altitude,
+  heading, and speed linked to a session.
+- `gis.field_capture_events`: Point-backed `note` and `scout_observation` records, with text,
+  severity, timestamp, optional session link, and JSON metadata.
+- `gis.field_capture_media`: S3 bucket/key identities, declared media type/size, SHA-256 when
+  supplied, processing state, and an eventual editable transcript. The client never chooses the
+  stored key.
+- `gis.field_capture_media_jobs`: Durable `process_media` work records. The job metadata keeps
+  the selected STT endpoint and model but never its API key; a worker reads any endpoint
+  credential only from its environment. The initial internal Canary endpoint does not require
+  an application API key. KEDA polls queued/running records to scale the worker and the GPU
+  adapter from zero; an expired worker lease is returned to `queued` for safe retry.
+
+Media begins as `awaiting_upload`, becomes `processing_queued` only after S3 `HeadObject`
+confirms its declared size, and eventually moves to `processed` or `failed`. These records are
+private operational data; no public STAC, TiTiler, or MapLibre endpoint may expose them without
+an explicitly authorized private-workspace query layer.
+
 ## Sensor Record
 
 Sensor records join PostGIS physical deployment references with InfluxDB identity. Live sensor

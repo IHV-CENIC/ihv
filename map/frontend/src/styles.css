@@ -385,6 +385,48 @@ body {
   flex: 1;
 }
 
+.imagery-selection-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  align-items: end;
+  padding: 0 0.55rem 0.55rem;
+}
+
+.imagery-selection-toolbar .selection-actions {
+  flex: 1 1 10rem;
+  width: auto;
+  padding: 0;
+}
+
+.imagery-browse-control {
+  display: grid;
+  gap: 0.18rem;
+  color: #9cb4a2;
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.imagery-browse-control select,
+.dataset-index-select {
+  min-height: 1.7rem;
+  color: #e7f1e9;
+  font: inherit;
+  font-size: 0.72rem;
+  letter-spacing: normal;
+  text-transform: none;
+  background: rgb(0 0 0 / 22%);
+  border: 1px solid rgb(168 217 178 / 28%);
+  border-radius: 0.4rem;
+}
+
+.imagery-browse-control select {
+  min-width: 5.75rem;
+  padding: 0.1rem 1.35rem 0.1rem 0.45rem;
+}
+
 button:not([data-slot="button"]) {
   padding: 0.42rem 0.5rem;
   color: #dce9df;
@@ -471,7 +513,6 @@ button:not([data-slot="button"]):focus-visible {
 }
 
 .dataset-index-select {
-  min-height: 1.7rem;
   padding: 0.1rem 1.35rem 0.1rem 0.45rem;
   color: #d7eadc;
   font: inherit;

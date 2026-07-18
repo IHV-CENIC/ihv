@@ -170,6 +170,10 @@ def find_ratio_violations(
         and the offending CPU and/or memory ratios.
     """
 
+    # Manifest paths are resolved below.  Normalize the caller-supplied root as
+    # well so a macOS temporary checkout under /var (which resolves through
+    # /private/var) remains a common ancestor of those manifest paths.
+    root = root.resolve()
     violations: list[str] = []
     yaml_files: list[Path] = []
     for relative_dir in manifest_dirs:

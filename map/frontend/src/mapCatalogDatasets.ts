@@ -1,7 +1,13 @@
 /** Interpret STAC raster records as display-ready, TiTiler-backed public-map datasets. */
 
 import { TITILER_URL } from "./mapPublicSources";
-import type { DatasetKind, MapFeature, RasterAsset, VegetationIndex } from "./types";
+import type {
+  DatasetKind,
+  MapFeature,
+  RasterAsset,
+  RgbRendering,
+  VegetationIndex,
+} from "./types";
 
 /** Display labels for the dataset groups and static index products shown in map controls. */
 export const DATASET_LABELS: Record<DatasetKind, string> = {
@@ -14,11 +20,18 @@ export const VEGETATION_INDEX_LABELS: Record<VegetationIndex, string> = {
   ndvi: "NDVI",
   ndre: "NDRE",
   gndvi: "GNDVI",
+  msavi: "MSAVI",
+  evi: "EVI",
+  ndwi: "NDWI",
 };
 /** Select-control options derived from the supported public-map index labels. */
 export const VEGETATION_INDEX_OPTIONS = Object.entries(VEGETATION_INDEX_LABELS).map(
   ([value, label]) => ({ value: value as VegetationIndex, label }),
 );
+export const RGB_RENDERING_OPTIONS: ReadonlyArray<{ label: string; value: RgbRendering }> = [
+  { value: "rgb", label: "RGB" },
+  { value: "vari", label: "VARI" },
+];
 /** Smallest orthomosaic side that remains useful in the public map. */
 export const MINIMUM_VISIBLE_ORTHOMOSAIC_DIMENSION_METERS = 50;
 
@@ -26,7 +39,11 @@ const VEGETATION_INDEX_EXPRESSIONS: Record<VegetationIndex, string> = {
   ndvi: "(b3-b1)/(b3+b1)",
   ndre: "(b3-b4)/(b3+b4)",
   gndvi: "(b3-b2)/(b3+b2)",
+  msavi: "(2*b3+1-sqrt((2*b3+1)*(2*b3+1)-8*(b3-b1)))/2",
+  evi: "2.5*(b3-b1)/(b3+6*b1-7.5*b2+1)",
+  ndwi: "(b2-b3)/(b2+b3)",
 };
+const VARI_EXPRESSION = "(b2-b1)/(b2+b1-b3)";
 const DATASET_SOURCE_DISPLAY_NAMES: Record<string, string> = {
   dji: "DJI",
   gis: "GIS",
@@ -46,7 +63,9 @@ export function datasetKind(feature: MapFeature): DatasetKind {
     .filter(Boolean)
     .join(" ")
     .toLowerCase();
-  if (values.includes("ndvi") || values.includes("vegetation")) return "vegetation_index";
+  if (vegetationIndexFromFeature(feature) || values.includes("vegetation")) {
+    return "vegetation_index";
+  }
   if (values.includes("multispectral")) return "multispectral";
   return "rgb";
 }
@@ -57,6 +76,11 @@ export function isVegetationIndex(value: unknown): value is VegetationIndex {
     typeof value === "string" &&
     Object.prototype.hasOwnProperty.call(VEGETATION_INDEX_LABELS, value)
   );
+}
+
+/** Return whether a persisted value names an RGB orthomosaic presentation. */
+export function isRgbRendering(value: unknown): value is RgbRendering {
+  return value === "rgb" || value === "vari";
 }
 
 /** Infer a static vegetation-index product type from catalog metadata. */
@@ -182,8 +206,8 @@ function datasetFormat(feature: MapFeature): string {
   return "Raster";
 }
 
-/** Return the block label portion of the public raster name. */
-function datasetBlock(feature: MapFeature): string {
+/** Return the normalized vineyard block label used by public raster controls. */
+export function datasetBlock(feature: MapFeature): string {
   const block = String(feature.properties?.["ihv:block_id"] || "").trim();
   return block || "All";
 }
@@ -202,22 +226,43 @@ function assetLooksRgbProduct(asset: RasterAsset): boolean {
   return /(?:\.rgb\.|rgb)/i.test(asset.href);
 }
 
-/** Return whether a raster should use the standard vegetation color scale. */
-export function usesVegetationScale(asset: RasterAsset, kind: DatasetKind): boolean {
-  return kind !== "rgb" && !assetLooksRgbProduct(asset);
+/** Return whether a catalog item is an RGB orthomosaic whose bands support VARI rendering. */
+export function supportsRgbVari(feature: MapFeature, asset: RasterAsset): boolean {
+  const metadata = datasetMetadataText(feature);
+  const isOrthomosaic =
+    metadata.includes("orthomosaic") ||
+    metadata.includes("orthophoto") ||
+    /orthomosaic|orthophoto/i.test(asset.href);
+  return (
+    datasetKind(feature) === "rgb" &&
+    isOrthomosaic &&
+    (metadata.includes("rgb") || assetLooksRgbProduct(asset))
+  );
 }
 
-/** Build the TiTiler URL for one catalog asset and selected vegetation presentation. */
+/** Return whether a raster should use the standard vegetation color scale. */
+export function usesVegetationScale(
+  asset: RasterAsset,
+  kind: DatasetKind,
+  rgbRendering: RgbRendering | null = null,
+): boolean {
+  return rgbRendering === "vari" || (kind !== "rgb" && !assetLooksRgbProduct(asset));
+}
+
+/** Build the TiTiler URL for one catalog asset and selected index or RGB presentation. */
 export function tileUrl(
   asset: RasterAsset,
   kind: DatasetKind,
   vegetationIndex: VegetationIndex | null = null,
+  rgbRendering: RgbRendering | null = null,
 ): string {
   const params = new URLSearchParams({ url: asset.href });
-  if (usesVegetationScale(asset, kind)) {
-    if (kind === "multispectral") {
-      params.set("expression", VEGETATION_INDEX_EXPRESSIONS[vegetationIndex || "ndvi"]);
-    }
+  if (kind === "multispectral") {
+    params.set("expression", VEGETATION_INDEX_EXPRESSIONS[vegetationIndex || "ndvi"]);
+  } else if (rgbRendering === "vari") {
+    params.set("expression", VARI_EXPRESSION);
+  }
+  if (usesVegetationScale(asset, kind, rgbRendering)) {
     params.set("nodata", "0");
     params.set("rescale", "-1,1");
     params.set("colormap_name", "rdylgn");

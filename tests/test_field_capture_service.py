@@ -1,0 +1,337 @@
+"""Regression coverage for the protected field-capture service scaffold."""
+
+from __future__ import annotations
+
+from pathlib import Path
+from types import SimpleNamespace
+from uuid import uuid4
+
+import pytest
+import yaml
+
+from map.field_capture.auth import ClerkTokenVerifier
+from map.field_capture.contracts import PresignUploadRequest
+from map.field_capture.repository import FieldCaptureNotFoundError, MediaProcessingJob
+from map.field_capture.service import FieldCaptureService
+from map.field_capture.settings import ConfigurationError, FieldCaptureSettings
+from map.field_capture.storage import S3Presigner
+from map.field_capture.stt_runtime import (
+    CANARY_QWEN_MODEL,
+    CanarySettings,
+    SttConfigurationError,
+)
+from map.field_capture.worker import MediaWorker, MediaWorkerSettings
+
+
+def _settings_values() -> dict[str, str]:
+    return {
+        "FIELD_CAPTURE_CLERK_ISSUER": "https://clerk.example.test",
+        "FIELD_CAPTURE_CLERK_JWKS_URL": "https://clerk.example.test/.well-known/jwks.json",
+        "FIELD_CAPTURE_CLERK_AUDIENCE": "field-capture-api",
+        "S3_BUCKET": "ihv-cenic",
+        "S3_ENDPOINT_URL": "https://s3.example.test",
+        "FIELD_CAPTURE_S3_REGION": "us-west-2",
+        "FIELD_CAPTURE_UPLOAD_PREFIX": "IHV/SCOUT",
+        "AWS_ACCESS_KEY_ID": "s3-key",
+        "AWS_SECRET_ACCESS_KEY": "s3-secret",
+        "POSTGRES_HOST": "map-postgis",
+        "POSTGRES_DB": "ihv-cenic",
+        "POSTGRES_USER": "ihv-cenic",
+        "POSTGRES_PASSWORD": "database-password",
+        "FIELD_CAPTURE_STT_URL": "http://map-field-capture-stt:8080/v1/audio/transcriptions",
+        "FIELD_CAPTURE_STT_API_KEY": "stt-secret",
+        "FIELD_CAPTURE_STT_MODEL": CANARY_QWEN_MODEL,
+    }
+
+
+def test_settings_require_explicit_clerk_s3_postgis_and_stt_contracts() -> None:
+    """Missing secrets fail before an accidentally public API can start."""
+
+    settings = FieldCaptureSettings.from_env(_settings_values())
+
+    assert settings.clerk.audience == "field-capture-api"
+    assert settings.s3.bucket == "ihv-cenic"
+    assert settings.s3.presign_ttl_seconds == 900
+    assert settings.postgres.host == "map-postgis"
+    assert settings.stt.model == CANARY_QWEN_MODEL
+
+    default_prefix_values = _settings_values()
+    del default_prefix_values["FIELD_CAPTURE_UPLOAD_PREFIX"]
+    assert FieldCaptureSettings.from_env(default_prefix_values).s3.upload_prefix == "IHV/SCOUT"
+
+    internal_stt_values = _settings_values()
+    del internal_stt_values["FIELD_CAPTURE_STT_API_KEY"]
+    assert FieldCaptureSettings.from_env(internal_stt_values).stt.api_key is None
+
+    values = _settings_values()
+    del values["FIELD_CAPTURE_CLERK_JWKS_URL"]
+    with pytest.raises(ConfigurationError, match="FIELD_CAPTURE_CLERK_JWKS_URL is required"):
+        FieldCaptureSettings.from_env(values)
+
+
+def test_clerk_verifier_requires_a_valid_bearer_claim_set(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The verifier passes configured issuer/audience into cryptographic JWT decoding."""
+
+    decode_calls: list[dict[str, object]] = []
+
+    class FakeJwks:
+        def __init__(self, url: str) -> None:
+            assert url.endswith("/jwks.json")
+
+        def get_signing_key_from_jwt(self, token: str) -> object:
+            assert token == "signed-token"
+            return SimpleNamespace(key="public-key")
+
+    def decode(token: str, key: str, **kwargs: object) -> dict[str, object]:
+        assert token == "signed-token"
+        assert key == "public-key"
+        decode_calls.append(kwargs)
+        return {"sub": "user_123", "exp": 1, "iat": 1}
+
+    monkeypatch.setitem(
+        __import__("sys").modules,
+        "jwt",
+        SimpleNamespace(PyJWKClient=FakeJwks, decode=decode),
+    )
+    identity = ClerkTokenVerifier(
+        FieldCaptureSettings.from_env(_settings_values()).clerk
+    ).verify_header("Bearer signed-token")
+
+    assert identity.user_id == "user_123"
+    assert decode_calls == [
+        {
+            "algorithms": ["RS256"],
+            "audience": "field-capture-api",
+            "issuer": "https://clerk.example.test",
+            "options": {"require": ["exp", "iat", "sub"]},
+        }
+    ]
+
+
+def test_internal_canary_runtime_accepts_only_the_selected_model(
+    tmp_path: Path,
+) -> None:
+    """The internal endpoint cannot be used to fetch a caller-selected Hugging Face model."""
+
+    settings = CanarySettings.from_env({"FIELD_CAPTURE_STT_WORK_DIR": str(tmp_path)})
+
+    assert settings.model == CANARY_QWEN_MODEL
+    assert settings.segment_seconds == 35
+
+    with pytest.raises(SttConfigurationError, match="FIELD_CAPTURE_STT_MODEL"):
+        CanarySettings.from_env(
+            {
+                "FIELD_CAPTURE_STT_WORK_DIR": str(tmp_path),
+                "FIELD_CAPTURE_STT_MODEL": "other/model",
+            }
+        )
+
+
+def test_media_worker_finalizes_photo_without_starting_stt() -> None:
+    """Photo jobs drain from the durable queue without a needless GPU cold start."""
+
+    class RecordingRepository:
+        completed: list[tuple[object, object]] = []
+
+        def complete_media_job(self, job_id: object, transcript: object = None) -> None:
+            self.completed.append((job_id, transcript))
+
+        def fail_media_job(self, *_: object) -> None:
+            raise AssertionError("a photo job must not fail")
+
+    repository = RecordingRepository()
+    worker = MediaWorker(
+        settings=FieldCaptureSettings.from_env(_settings_values()),
+        worker_settings=MediaWorkerSettings.from_env({}),
+        repository=repository,  # type: ignore[arg-type]
+        storage=SimpleNamespace(),  # type: ignore[arg-type]
+    )
+    job = MediaProcessingJob(
+        job_id=uuid4(),
+        media_id=uuid4(),
+        bucket="ihv-cenic",
+        object_key="IHV/SCOUT/user/session/media/photo.jpg",
+        media_kind="photo",
+        content_type="image/jpeg",
+        content_length=42,
+    )
+
+    worker._process(job)
+
+    assert repository.completed == [(job.job_id, None)]
+
+
+def test_s3_presign_uses_server_owned_key_and_signed_content_type() -> None:
+    """Client filenames cannot select an arbitrary S3 prefix or object key."""
+
+    calls: list[dict[str, object]] = []
+
+    class FakeS3:
+        def generate_presigned_url(self, _: str, **kwargs: object) -> str:
+            calls.append(kwargs)
+            return "https://s3.example.test/signed"
+
+    settings = FieldCaptureSettings.from_env(_settings_values())
+    upload = S3Presigner(settings.s3, FakeS3()).create_upload(
+        owner_id="user_123",
+        parent_id=uuid4(),
+        media_id=uuid4(),
+        filename="../../grape-photo.jpg",
+        content_type="image/jpeg",
+        content_length=42,
+    )
+
+    assert upload.object_key.startswith("IHV/SCOUT/user_123/")
+    assert upload.object_key.endswith("/grape-photo.jpg")
+    assert calls[0]["Params"] and calls[0]["ExpiresIn"] == 900
+
+
+def test_unauthorized_upload_parent_is_checked_before_s3_presigning() -> None:
+    """A caller cannot obtain an S3 URL by guessing another user's event UUID."""
+
+    class RejectingRepository:
+        def require_owned_media_parent(self, *_: object) -> None:
+            raise FieldCaptureNotFoundError("event")
+
+    class RecordingPresigner:
+        called = False
+
+        def create_upload(self, **_: object) -> object:
+            self.called = True
+            raise AssertionError("unauthorized request must not be presigned")
+
+    presigner = RecordingPresigner()
+    request = PresignUploadRequest(
+        event_id=uuid4(),
+        filename="note.m4a",
+        media_kind="audio",
+        content_type="audio/mp4",
+        content_length=42,
+    )
+    service = FieldCaptureService(
+        FieldCaptureSettings.from_env(_settings_values()),
+        RejectingRepository(),
+        presigner,  # type: ignore[arg-type]
+    )
+
+    with pytest.raises(FieldCaptureNotFoundError):
+        service.presign_upload("user_123", request)
+    assert presigner.called is False
+
+
+def test_field_capture_manifest_wires_secrets_private_ingress_and_init_migration() -> None:
+    """The Deployment has no inline secrets and starts only after schema setup."""
+
+    documents = [
+        document
+        for document in yaml.safe_load_all(Path("map/k8s/field-capture.yaml").read_text())
+        if document
+    ]
+    deployment = next(document for document in documents if document["kind"] == "Deployment")
+    service = next(document for document in documents if document["kind"] == "Service")
+    ingress = next(document for document in documents if document["kind"] == "Ingress")
+    pod_spec = deployment["spec"]["template"]["spec"]
+    init = pod_spec["initContainers"][0]
+    api = pod_spec["containers"][0]
+
+    assert deployment["metadata"]["name"] == "map-field-capture-api"
+    assert init["command"] == ["python", "-m", "map.field_capture.migrate"]
+    assert init["image"] == "__MAP_FIELD_CAPTURE_IMAGE__"
+    assert api["readinessProbe"]["httpGet"]["path"] == "/healthz"
+    assert pod_spec["automountServiceAccountToken"] is False
+    assert [item["secretRef"]["name"] for item in api["envFrom"]] == [
+        "map-field-capture-runtime",
+        "s3-credentials",
+        "map-postgis-credentials",
+    ]
+    assert service["spec"]["selector"] == {"app": "map-field-capture-api"}
+    assert ingress["spec"]["rules"][0]["host"] == "field-capture-ihv-cenic.nrp-nautilus.io"
+
+
+def test_canary_manifest_is_gpu_backed_and_has_no_public_ingress() -> None:
+    """KEDA starts the worker and GPU endpoint only while the durable queue has work."""
+
+    documents = [
+        document
+        for document in yaml.safe_load_all(Path("map/k8s/field-capture-stt.yaml").read_text())
+        if document
+    ]
+    deployments = [document for document in documents if document["kind"] == "Deployment"]
+    deployment = next(
+        document
+        for document in deployments
+        if document["metadata"]["name"] == "map-field-capture-stt"
+    )
+    worker = next(
+        document
+        for document in deployments
+        if document["metadata"]["name"] == "map-field-capture-media-worker"
+    )
+    service = next(document for document in documents if document["kind"] == "Service")
+    container = deployment["spec"]["template"]["spec"]["containers"][0]
+    worker_container = worker["spec"]["template"]["spec"]["containers"][0]
+    scaled_objects = [document for document in documents if document["kind"] == "ScaledObject"]
+    trigger_auth = next(
+        document for document in documents if document["kind"] == "TriggerAuthentication"
+    )
+
+    assert {document["kind"] for document in documents} == {
+        "Deployment",
+        "Service",
+        "TriggerAuthentication",
+        "ScaledObject",
+    }
+    assert deployment["metadata"]["name"] == "map-field-capture-stt"
+    assert deployment["spec"]["replicas"] == 0
+    assert container["image"] == "__MAP_FIELD_CAPTURE_STT_IMAGE__"
+    assert container["resources"]["requests"]["nvidia.com/gpu"] == "1"
+    assert {item["name"]: item.get("value") for item in container["env"]}[
+        "FIELD_CAPTURE_STT_MODEL"
+    ] == CANARY_QWEN_MODEL
+    assert service["spec"]["type"] == "ClusterIP"
+    assert worker["spec"]["replicas"] == 0
+    assert worker_container["command"] == ["python", "-m", "map.field_capture.worker"]
+    assert [item["key"] for item in trigger_auth["spec"]["secretTargetRef"]] == [
+        "PGUSER",
+        "PGPASSWORD",
+        "PGDATABASE",
+    ]
+    assert {item["spec"]["scaleTargetRef"]["name"] for item in scaled_objects} == {
+        "map-field-capture-media-worker",
+        "map-field-capture-stt",
+    }
+    assert (
+        "media.media_kind IN ('audio', 'video')"
+        in next(
+            item
+            for item in scaled_objects
+            if item["metadata"]["name"] == "map-field-capture-stt"
+        )["spec"]["triggers"][0]["metadata"]["query"]
+    )
+
+
+def test_field_capture_image_has_only_its_runtime_dependencies() -> None:
+    """The independently deployable image contains the API's runtime contracts."""
+
+    dockerfile = Path("map/k8s/Dockerfile.field-capture").read_text()
+    api = Path("map/field_capture/api.py").read_text()
+
+    assert '"fastapi>=0.115.0,<1"' in dockerfile
+    assert '"PyJWT[crypto]>=2.10.0,<3"' in dockerfile
+    assert '"psycopg2-binary>=2.9.9,<3"' in dockerfile
+    assert '"boto3>=1.34.0,<2"' in dockerfile
+    assert '"requests>=2.32.0,<3"' in dockerfile
+    assert '"uvicorn[standard]>=0.30.0,<1"' in dockerfile
+    assert 'app.post("/v1/media/presign"' in api
+    assert 'app.post("/v1/media/{media_id}/complete"' in api
+    assert 'app.get("/healthz"' in api
+    assert "openapi_url=None" in api
+
+    stt_dockerfile = Path("map/k8s/Dockerfile.field-capture-stt").read_text()
+    stt_server = Path("map/field_capture/stt_server.py").read_text()
+    assert "nemo_toolkit[asr,tts] @ git+https://github.com/NVIDIA/NeMo.git" in stt_dockerfile
+    assert '"/v1/audio/transcriptions"' in stt_server
+    assert "response_model=None" in stt_server
+    assert "openapi_url=None" in stt_server

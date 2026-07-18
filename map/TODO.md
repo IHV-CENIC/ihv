@@ -1,5 +1,3 @@
-<!-- working-on: Execute the approved production side effects: full extractor runs, canonical S3 copy/tagging, derivative processors, and processed-output uploads. -->
-
 # Map Application TODO
 
 ## MVP Checklist
@@ -30,21 +28,44 @@
 
 ## Priority Task
 
-- [ ] add these vegetation indices to the dropdown: MSAVI, EVI, NDWI; for rgb orthomosaics, add
-      dropdown to select RGB and VARI
+- [ ] layer sorting: add button to cycle through ascending/descending sort order to the right
+      of the sort dropdown
 
-- [ ] webui: Build a protected field-capture API: sessions/tracks, notes/scout events,
-      presigned media uploads, PostGIS writes, and async media/STT processing.
+- [x] currently imagery layers are grouped by type (RGB, multispectral) - add a dropdown next
+      to the selection buttons to change the grouping (none, type, block, date); add a dropdown
+      to sort layers (type, block, date)
+  - Added validated, persisted grouping and sorting preferences without changing Active Layers
+    draw order. The imagery browser supports no grouping or type/block/date groups, with a
+    separate type/block/date sort selector and group-wide selection controls.
+
+- [x] add these vegetation indices to the dropdown: MSAVI, EVI, NDWI; for rgb orthomosaics, add
+      dropdown to select RGB and VARI
+  - Added MSAVI, EVI, and NDWI expressions to the persisted multispectral selector and an
+    RGB/VARI selector for true RGB orthomosaics. Public TiTiler requests validated every new
+    expression; MSAVI uses explicit multiplication because TiTiler interprets `^` as XOR.
+
+- [/] webui: Build a protected field-capture API: sessions/tracks, notes/scout events,
+  presigned media uploads, PostGIS writes, and async media/STT processing.
   - [ ] implement user accounts with clerk
         (<https://github.com/robskinney/shadcn-ui-clerk-blocks>)
-  - [ ] Build a protected field-capture API: sessions/tracks, notes/scout events, presigned
+  - [x] Build a protected field-capture API: sessions/tracks, notes/scout events, presigned
         media uploads, PostGIS writes, and async media/STT processing.
+    - Added `map.field_capture` as a separate private FastAPI service with Clerk JWKS bearer
+      verification, owner-constrained sessions/tracks/events, server-owned S3 PUT presigning,
+      additive PostGIS media/job tables, and an immutable-image Kubernetes Deployment/Service.
+      The durable job payload records STT endpoint/model but never the STT API key; the public
+      imagery map remains cookie-free and unchanged.
   - [ ] Add user authentication and a private field workspace to the frontend—without changing
         the public imagery map.
   - [ ] Build note/scout submission UI: GPS or draggable pin, typed metadata, attached
         photos/audio/video, upload status, and editable transcript.
   - [ ] scout mode: when enabled, records gps track, optional streaming audio/video recording;
         audio transcript STT and geolocated notes added to track
+  - [/] implement stt with NVIDIA NeMo Canary
+    - [x] Added a ClusterIP-only GPU Canary-Qwen-2.5B adapter, a PostGIS queue worker that
+      downloads server-owned S3 objects and persists transcripts, and KEDA PostgreSQL scalers
+      that start the worker/GPU only for queued audio or video and return both to zero after the
+      queue drains. In-cluster image/model-load proof remains required before live media jobs.
   - [ ] Add a Scout menu/layer: filter by date, user, source, event type, and severity; click
         entries for media playback, note details, and route context.
 
@@ -231,8 +252,8 @@
 **Rough estimate:** ~2-4 weeks.
 
 - [x] Remove the superseded sorted-metadata file/set builders now that
-      `sorted_metadata_report_assembly` and `sorted_metadata_report_adaptation` own the
-      current intake-based path.
+      `sorted_metadata_report_assembly` and `sorted_metadata_report_adaptation` own the current
+      intake-based path.
   - `metadata_report` switched to the current unsorted-intake record assembly in the July 11
     refactor. Removed both now-unreferenced builder modules and corrected `map/SORTING.md` to
     name the active owner.
@@ -274,12 +295,12 @@
   - [/] The explicitly approved July 17 M3M backlog has a durable 45-still-image manifest from
     the 48 ready primary candidates; its three video-only source sets are excluded. Three
     pre-existing public COGs were range-read, TiTiler/spatially inspected, and registered with
-    preserved reports. Dagster run `630ad3b6-de64-4928-be32-ed1d6d073834` submitted all remaining
-    42 direct ODM Jobs without a local cap after preserving and requeuing the failed renderer
-    attempt. The three already-running Jobs retain their original GPU allocation; the 38 pending
-    Jobs are recreated as CPU-only ODM Jobs with no NVIDIA selector or GPU request, while
-    retaining the 32-CPU, 160-GiB, and 100-GiB ephemeral-storage production profile. The first
-    corrected Job entered ODM with 3,940 images, 0.1 m orthophoto resolution, and camera
+    preserved reports. Dagster run `630ad3b6-de64-4928-be32-ed1d6d073834` submitted all
+    remaining 42 direct ODM Jobs without a local cap after preserving and requeuing the failed
+    renderer attempt. The three already-running Jobs retain their original GPU allocation; the
+    38 pending Jobs are recreated as CPU-only ODM Jobs with no NVIDIA selector or GPU request,
+    while retaining the 32-CPU, 160-GiB, and 100-GiB ephemeral-storage production profile. The
+    first corrected Job entered ODM with 3,940 images, 0.1 m orthophoto resolution, and camera
     radiometric calibration; follow-up schedule ticks own COG publication, public inspection,
     and live STAC registration for each successful workspace.
   - The next ready F M3M set completed through direct-GPU fallback

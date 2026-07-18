@@ -1,0 +1,179 @@
+"""Scale-to-zero worker that drains durable PostGIS jobs through the internal STT Service."""
+
+from __future__ import annotations
+
+import os
+import tempfile
+import time
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Mapping
+
+from map.field_capture.repository import FieldCaptureRepository, MediaProcessingJob
+from map.field_capture.settings import FieldCaptureSettings
+from map.field_capture.storage import S3Presigner
+
+
+class MediaWorkerError(RuntimeError):
+    """Raised when an object cannot be processed by the private media worker."""
+
+
+@dataclass(frozen=True)
+class MediaWorkerSettings:
+    """Bounded poll, lease, and cold-start retry values for a KEDA-managed worker."""
+
+    poll_seconds: int
+    lease_seconds: int
+    stt_ready_timeout_seconds: int
+
+    @classmethod
+    def from_env(cls, environ: Mapping[str, str] | None = None) -> "MediaWorkerSettings":
+        """Read worker-only values without widening the public API configuration contract."""
+
+        values = os.environ if environ is None else environ
+        return cls(
+            poll_seconds=_bounded_int(
+                values,
+                "FIELD_CAPTURE_WORKER_POLL_SECONDS",
+                default=5,
+                minimum=1,
+                maximum=60,
+            ),
+            lease_seconds=_bounded_int(
+                values,
+                "FIELD_CAPTURE_WORKER_LEASE_SECONDS",
+                default=900,
+                minimum=60,
+                maximum=4 * 3600,
+            ),
+            stt_ready_timeout_seconds=_bounded_int(
+                values,
+                "FIELD_CAPTURE_STT_READY_TIMEOUT_SECONDS",
+                default=600,
+                minimum=30,
+                maximum=1800,
+            ),
+        )
+
+
+@dataclass
+class MediaWorker:
+    """Claim one job at a time so one GPU STT pod remains sufficient for this first slice."""
+
+    settings: FieldCaptureSettings
+    worker_settings: MediaWorkerSettings
+    repository: FieldCaptureRepository
+    storage: S3Presigner
+
+    def run_forever(self) -> None:
+        """Drain queued jobs until KEDA observes no work and scales this Deployment to zero."""
+
+        while True:
+            self.repository.requeue_stale_media_jobs(self.worker_settings.lease_seconds)
+            job = self.repository.claim_next_media_job()
+            if job is None:
+                time.sleep(self.worker_settings.poll_seconds)
+                continue
+            self._process(job)
+
+    def _process(self, job: MediaProcessingJob) -> None:
+        try:
+            if job.media_kind == "photo":
+                self.repository.complete_media_job(job.job_id)
+                return
+            transcript = self._transcribe(job)
+            self.repository.complete_media_job(job.job_id, transcript)
+        except Exception as exc:
+            self.repository.fail_media_job(job.job_id, _safe_error(exc))
+
+    def _transcribe(self, job: MediaProcessingJob) -> str:
+        with tempfile.TemporaryDirectory() as temporary_dir:
+            filename = Path(job.object_key).name or "recording"
+            media_path = Path(temporary_dir) / filename
+            self.storage.download_file(job.bucket, job.object_key, media_path)
+            if media_path.stat().st_size != job.content_length:
+                raise MediaWorkerError(
+                    "downloaded object size did not match the queued media record"
+                )
+            return self._request_transcript(media_path, job.content_type)
+
+    def _request_transcript(self, media_path: Path, content_type: str) -> str:
+        import requests
+
+        deadline = time.monotonic() + self.worker_settings.stt_ready_timeout_seconds
+        headers = (
+            {"Authorization": f"Bearer {self.settings.stt.api_key}"}
+            if self.settings.stt.api_key
+            else {}
+        )
+        while True:
+            try:
+                with media_path.open("rb") as media:
+                    response = requests.post(
+                        self.settings.stt.url,
+                        data={"model": self.settings.stt.model, "response_format": "json"},
+                        files={"file": (media_path.name, media, content_type)},
+                        headers=headers,
+                        timeout=(10, self.settings.stt.timeout_seconds),
+                    )
+            except requests.RequestException as exc:
+                last_error: Exception = exc
+            else:
+                if 400 <= response.status_code < 500:
+                    raise MediaWorkerError(
+                        f"STT service rejected the media with HTTP {response.status_code}"
+                    )
+                if response.status_code < 500:
+                    try:
+                        payload = response.json()
+                    except ValueError as exc:
+                        raise MediaWorkerError("STT response was not valid JSON") from exc
+                    transcript = payload.get("text")
+                    if not isinstance(transcript, str):
+                        raise MediaWorkerError(
+                            "STT response did not contain a text transcript"
+                        )
+                    return transcript
+                last_error = MediaWorkerError(f"STT service returned {response.status_code}")
+            if time.monotonic() >= deadline:
+                raise MediaWorkerError(
+                    "internal STT service did not become ready in time"
+                ) from last_error
+            time.sleep(self.worker_settings.poll_seconds)
+
+
+def main() -> None:
+    """Run the private worker process controlled by KEDA's PostgreSQL queue scaler."""
+
+    settings = FieldCaptureSettings.from_env()
+    repository = FieldCaptureRepository.from_settings(settings.postgres)
+    try:
+        MediaWorker(
+            settings=settings,
+            worker_settings=MediaWorkerSettings.from_env(),
+            repository=repository,
+            storage=S3Presigner(settings.s3),
+        ).run_forever()
+    finally:
+        repository.close()
+
+
+def _bounded_int(
+    values: Mapping[str, str], name: str, *, default: int, minimum: int, maximum: int
+) -> int:
+    raw = values.get(name, str(default))
+    try:
+        value = int(raw)
+    except ValueError as exc:
+        raise MediaWorkerError(f"{name} must be an integer") from exc
+    if not minimum <= value <= maximum:
+        raise MediaWorkerError(f"{name} must be between {minimum} and {maximum}")
+    return value
+
+
+def _safe_error(error: Exception) -> str:
+    """Persist a bounded operational summary without retaining endpoint response bodies."""
+
+    if isinstance(error, MediaWorkerError):
+        return str(error)
+    return f"{type(error).__name__}: media processing failed"

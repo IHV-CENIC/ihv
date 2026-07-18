@@ -1,0 +1,100 @@
+/** Derive the public imagery browser's grouping and stable catalog sort order. */
+
+import {
+  DATASET_LABELS,
+  datasetBlock,
+  formatDate,
+  formatDatasetName,
+} from "./mapCatalogDatasets";
+import type { Dataset, DatasetGrouping, DatasetSort } from "./types";
+
+export const DATASET_GROUPING_OPTIONS: ReadonlyArray<{
+  label: string;
+  value: DatasetGrouping;
+}> = [
+  { value: "none", label: "No groups" },
+  { value: "type", label: "Type" },
+  { value: "block", label: "Block" },
+  { value: "date", label: "Date" },
+];
+
+export const DATASET_SORT_OPTIONS: ReadonlyArray<{
+  label: string;
+  value: DatasetSort;
+}> = [
+  { value: "type", label: "Type" },
+  { value: "block", label: "Block" },
+  { value: "date", label: "Date" },
+];
+
+export type DatasetBrowserGroup = {
+  datasets: Dataset[];
+  key: string;
+  label: string | null;
+};
+
+const collator = new Intl.Collator("en", { numeric: true, sensitivity: "base" });
+
+function typeLabel(dataset: Dataset): string {
+  return dataset.kind === "rgb" ? DATASET_LABELS.rgb : DATASET_LABELS.multispectral;
+}
+
+function sortValue(dataset: Dataset, sort: DatasetSort): string {
+  if (sort === "type") return typeLabel(dataset);
+  if (sort === "block") return datasetBlock(dataset.feature);
+  return dataset.date || "9999-12-31";
+}
+
+/** Sort catalog items predictably while retaining a readable name and layer-ID tie breaker. */
+export function sortedDatasets(datasets: Dataset[], sort: DatasetSort): Dataset[] {
+  return [...datasets].sort(
+    (left, right) =>
+      collator.compare(sortValue(left, sort), sortValue(right, sort)) ||
+      collator.compare(formatDatasetName(left.feature), formatDatasetName(right.feature)) ||
+      collator.compare(left.layerId, right.layerId),
+  );
+}
+
+function groupDefinition(dataset: Dataset, grouping: Exclude<DatasetGrouping, "none">) {
+  if (grouping === "type") {
+    const label = typeLabel(dataset);
+    return { key: `type:${label.toLowerCase()}`, label };
+  }
+  if (grouping === "block") {
+    const block = datasetBlock(dataset.feature);
+    return { key: `block:${block}`, label: `Block ${block}` };
+  }
+  const date = formatDate(dataset.feature);
+  return { key: `date:${date}`, label: date === "Date unknown" ? date : `Captured ${date}` };
+}
+
+function compareBrowserGroups(
+  left: DatasetBrowserGroup,
+  right: DatasetBrowserGroup,
+  grouping: Exclude<DatasetGrouping, "none">,
+): number {
+  if (grouping === "type") {
+    const typeOrder = (group: DatasetBrowserGroup) => (group.key === "type:rgb" ? 0 : 1);
+    return typeOrder(left) - typeOrder(right);
+  }
+  return collator.compare(left.label || "", right.label || "");
+}
+
+/** Group a sorted catalog list for the imagery chooser without changing map draw order. */
+export function browserDatasetGroups(
+  datasets: Dataset[],
+  grouping: DatasetGrouping,
+  sort: DatasetSort,
+): DatasetBrowserGroup[] {
+  const sorted = sortedDatasets(datasets, sort);
+  if (grouping === "none") return [{ key: "all", label: null, datasets: sorted }];
+
+  const groups = new Map<string, DatasetBrowserGroup>();
+  for (const dataset of sorted) {
+    const { key, label } = groupDefinition(dataset, grouping);
+    const group = groups.get(key) || { key, label, datasets: [] };
+    group.datasets.push(dataset);
+    groups.set(key, group);
+  }
+  return [...groups.values()].sort((left, right) => compareBrowserGroups(left, right, grouping));
+}

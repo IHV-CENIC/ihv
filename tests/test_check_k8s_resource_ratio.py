@@ -79,6 +79,56 @@ spec:
     ]
 
 
+def test_find_ratio_violations_normalizes_a_symlinked_checkout_root(
+    tmp_path: Path,
+) -> None:
+    """Use resolved paths when a staged checkout root passes through a symlink."""
+
+    checkout_root = tmp_path / "checkout"
+    manifest_dir = checkout_root / "map" / "k8s"
+    manifest_dir.mkdir(parents=True)
+    (manifest_dir / "pod.yaml").write_text(
+        """
+apiVersion: v1
+kind: Pod
+metadata:
+  name: over-provisioned
+spec:
+  containers:
+    - name: app
+      resources:
+        requests:
+          cpu: "500m"
+        limits:
+          cpu: "1"
+""".lstrip(),
+        encoding="utf-8",
+    )
+    symlinked_root = tmp_path / "staged-checkout"
+    symlinked_root.symlink_to(checkout_root, target_is_directory=True)
+
+    assert find_ratio_violations(
+        symlinked_root,
+        1.2,
+        [],
+        ["map/k8s/pod.yaml"],
+    ) == ["map/k8s/pod.yaml:8: cpu 500m->1 ratio=2.00"]
+
+
+def test_field_capture_manifests_satisfy_resource_ratio_policy() -> None:
+    """Keep the newly added protected service compatible with the staged hook."""
+
+    assert (
+        find_ratio_violations(
+            DEFAULT_ROOT,
+            1.2,
+            [],
+            ["map/k8s/field-capture.yaml", "map/k8s/field-capture-stt.yaml"],
+        )
+        == []
+    )
+
+
 def test_manifest_path_scan_and_advisory_mode_support_staged_commit_checks(
     tmp_path: Path, monkeypatch, capsys
 ) -> None:

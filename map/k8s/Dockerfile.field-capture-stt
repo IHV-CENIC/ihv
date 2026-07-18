@@ -1,0 +1,33 @@
+# Internal GPU transcription adapter for nvidia/canary-qwen-2.5b.
+# The model card requires current NeMo and PyTorch 2.6+; model weights load at runtime so they
+# never become an image-layer secret and an optional HF_TOKEN can be supplied by Kubernetes.
+FROM pytorch/pytorch:2.6.0-cuda12.6-cudnn9-runtime
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    HF_HOME=/var/cache/huggingface
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+      ca-certificates \
+      ffmpeg \
+      git \
+      libsndfile1 \
+    && rm -rf /var/lib/apt/lists/* \
+    && groupadd --gid 10001 fieldcapture \
+    && useradd --uid 10001 --gid 10001 --create-home fieldcapture
+
+RUN python -m pip install --disable-pip-version-check --no-cache-dir \
+      "fastapi>=0.115.0,<1" \
+      "python-multipart>=0.0.20,<1" \
+      "uvicorn[standard]>=0.30.0,<1" \
+      "nemo_toolkit[asr,tts] @ git+https://github.com/NVIDIA/NeMo.git"
+
+WORKDIR /workspace
+COPY map/__init__.py /workspace/map/__init__.py
+COPY map/field_capture/ /workspace/map/field_capture/
+
+USER fieldcapture
+EXPOSE 8080
+CMD ["uvicorn", "map.field_capture.stt_server:app", "--host", "0.0.0.0", "--port", "8080"]

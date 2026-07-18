@@ -1,0 +1,295 @@
+# Internal-only NeMo Canary-Qwen STT adapter. There is deliberately no Ingress: only workloads
+# in the cluster can resolve map-field-capture-stt. The caller's FIELD_CAPTURE_STT_URL must be
+# http://map-field-capture-stt:8080/v1/audio/transcriptions.
+#
+# Build and push map/k8s/Dockerfile.field-capture-stt and map/k8s/Dockerfile.field-capture,
+# resolve both manifest digests, then render:
+#   MAP_FIELD_CAPTURE_STT_IMAGE='registry.example/ihv-map-field-capture-stt@sha256:...'
+#   MAP_FIELD_CAPTURE_WORKER_IMAGE='registry.example/ihv-map-field-capture@sha256:...'
+#   sed -e "s|__MAP_FIELD_CAPTURE_STT_IMAGE__|$MAP_FIELD_CAPTURE_STT_IMAGE|g" \
+#       -e "s|__MAP_FIELD_CAPTURE_WORKER_IMAGE__|$MAP_FIELD_CAPTURE_WORKER_IMAGE|g" \
+#     map/k8s/field-capture-stt.yaml | kubectl -n ihv-cenic apply -f -
+#
+# nvidia/canary-qwen-2.5b is public, so HF_TOKEN is optional. If Hugging Face requires an
+# authenticated download, load the existing local .env token into this narrowly scoped Secret:
+#   kubectl -n ihv-cenic create secret generic map-field-capture-stt-huggingface \
+#     --from-literal=HF_TOKEN="$HF_TOKEN"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: map-field-capture-stt
+  namespace: ihv-cenic
+  labels:
+    app: map-field-capture-stt
+    app.kubernetes.io/part-of: map-field-capture
+spec:
+  # KEDA owns this replica count and starts the GPU only for queued audio/video work.
+  replicas: 0
+  selector:
+    matchLabels:
+      app: map-field-capture-stt
+  template:
+    metadata:
+      labels:
+        app: map-field-capture-stt
+        app.kubernetes.io/part-of: map-field-capture
+    spec:
+      automountServiceAccountToken: false
+      nodeSelector:
+        feature.node.kubernetes.io/pci-10de.present: "true"
+        kubernetes.io/os: linux
+      tolerations:
+        - key: nvidia.com/gpu
+          operator: Exists
+          effect: NoSchedule
+      securityContext:
+        fsGroup: 10001
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: stt
+          image: __MAP_FIELD_CAPTURE_STT_IMAGE__
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: FIELD_CAPTURE_STT_MODEL
+              value: nvidia/canary-qwen-2.5b
+            - name: FIELD_CAPTURE_STT_MAX_UPLOAD_BYTES
+              value: "536870912"
+            - name: FIELD_CAPTURE_STT_MAX_DURATION_SECONDS
+              value: "3600"
+            - name: FIELD_CAPTURE_STT_SEGMENT_SECONDS
+              value: "35"
+            - name: FIELD_CAPTURE_STT_MAX_NEW_TOKENS
+              value: "256"
+            - name: FIELD_CAPTURE_STT_WORK_DIR
+              value: /tmp
+            - name: HF_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: map-field-capture-stt-huggingface
+                  key: HF_TOKEN
+                  optional: true
+            - name: HF_HOME
+              value: /var/cache/huggingface
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 20
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 18
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 180
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 3
+          securityContext:
+            runAsUser: 10001
+            runAsGroup: 10001
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          resources:
+            requests:
+              cpu: "8"
+              memory: 48Gi
+              ephemeral-storage: 48Gi
+              nvidia.com/gpu: "1"
+            limits:
+              cpu: "8"
+              memory: 48Gi
+              ephemeral-storage: 48Gi
+              nvidia.com/gpu: "1"
+          volumeMounts:
+            - name: model-cache
+              mountPath: /var/cache/huggingface
+            - name: work
+              mountPath: /tmp
+      volumes:
+        - name: model-cache
+          emptyDir:
+            sizeLimit: 16Gi
+        - name: work
+          emptyDir:
+            sizeLimit: 8Gi
+      imagePullSecrets:
+        - name: gitlab-registry-push
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: map-field-capture-stt
+  namespace: ihv-cenic
+  labels:
+    app: map-field-capture-stt
+    app.kubernetes.io/part-of: map-field-capture
+spec:
+  type: ClusterIP
+  selector:
+    app: map-field-capture-stt
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: map-field-capture-media-worker
+  namespace: ihv-cenic
+  labels:
+    app: map-field-capture-media-worker
+    app.kubernetes.io/part-of: map-field-capture
+spec:
+  # KEDA owns this replica count and starts one worker for durable PostGIS jobs.
+  replicas: 0
+  selector:
+    matchLabels:
+      app: map-field-capture-media-worker
+  template:
+    metadata:
+      labels:
+        app: map-field-capture-media-worker
+        app.kubernetes.io/part-of: map-field-capture
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: worker
+          image: __MAP_FIELD_CAPTURE_WORKER_IMAGE__
+          imagePullPolicy: IfNotPresent
+          command: ["python", "-m", "map.field_capture.worker"]
+          envFrom:
+            - secretRef:
+                name: map-field-capture-runtime
+            - secretRef:
+                name: s3-credentials
+            - secretRef:
+                name: map-postgis-credentials
+          env:
+            - name: POSTGRES_HOST
+              value: map-postgis
+            - name: PGPORT
+              value: "5432"
+            - name: S3_BUCKET
+              value: ihv-cenic
+            - name: AWS_DEFAULT_REGION
+              value: us-west-2
+            - name: FIELD_CAPTURE_WORKER_POLL_SECONDS
+              value: "5"
+            - name: FIELD_CAPTURE_WORKER_LEASE_SECONDS
+              value: "900"
+            - name: FIELD_CAPTURE_STT_READY_TIMEOUT_SECONDS
+              value: "600"
+            - name: FIELD_CAPTURE_MAX_UPLOAD_BYTES
+              value: "536870912"
+          securityContext:
+            runAsUser: 10001
+            runAsGroup: 10001
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          resources:
+            requests:
+              cpu: "1"
+              memory: 2Gi
+              ephemeral-storage: 4Gi
+            limits:
+              cpu: "1"
+              memory: 2Gi
+              ephemeral-storage: 4Gi
+          volumeMounts:
+            - name: work
+              mountPath: /tmp
+      volumes:
+        - name: work
+          emptyDir:
+            sizeLimit: 2Gi
+      imagePullSecrets:
+        - name: gitlab-registry-push
+---
+apiVersion: keda.sh/v1alpha1
+kind: TriggerAuthentication
+metadata:
+  name: map-field-capture-postgres
+  namespace: ihv-cenic
+spec:
+  secretTargetRef:
+    - parameter: userName
+      name: map-postgis-credentials
+      key: PGUSER
+    - parameter: password
+      name: map-postgis-credentials
+      key: PGPASSWORD
+    - parameter: dbName
+      name: map-postgis-credentials
+      key: PGDATABASE
+---
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: map-field-capture-media-worker
+  namespace: ihv-cenic
+spec:
+  scaleTargetRef:
+    name: map-field-capture-media-worker
+  pollingInterval: 15
+  cooldownPeriod: 300
+  minReplicaCount: 0
+  maxReplicaCount: 1
+  triggers:
+    - type: postgresql
+      authenticationRef:
+        name: map-field-capture-postgres
+      metadata:
+        host: map-postgis.ihv-cenic.svc.cluster.local
+        port: "5432"
+        sslmode: disable
+        query: >-
+          SELECT COUNT(*) FROM gis.field_capture_media_jobs
+          WHERE status IN ('queued', 'running')
+        targetQueryValue: "1"
+        activationTargetQueryValue: "0"
+---
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: map-field-capture-stt
+  namespace: ihv-cenic
+spec:
+  scaleTargetRef:
+    name: map-field-capture-stt
+  pollingInterval: 15
+  cooldownPeriod: 300
+  minReplicaCount: 0
+  maxReplicaCount: 1
+  triggers:
+    - type: postgresql
+      authenticationRef:
+        name: map-field-capture-postgres
+      metadata:
+        host: map-postgis.ihv-cenic.svc.cluster.local
+        port: "5432"
+        sslmode: disable
+        query: >-
+          SELECT COUNT(*) FROM gis.field_capture_media_jobs AS job
+          JOIN gis.field_capture_media AS media ON media.media_id = job.media_id
+          WHERE job.status IN ('queued', 'running')
+            AND media.media_kind IN ('audio', 'video')
+        targetQueryValue: "1"
+        activationTargetQueryValue: "0"

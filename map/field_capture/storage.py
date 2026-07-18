@@ -1,0 +1,112 @@
+"""Server-owned S3 presigning and confirmation helpers."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from pathlib import Path, PurePath
+from uuid import UUID
+
+from map.field_capture.settings import S3Settings
+
+
+class UploadValidationError(ValueError):
+    """Raised when a requested upload cannot safely receive a presigned URL."""
+
+
+@dataclass(frozen=True)
+class PresignedUpload:
+    """One short-lived PUT URL and the immutable object identity it targets."""
+
+    url: str
+    bucket: str
+    object_key: str
+    expires_in_seconds: int
+
+
+class S3Presigner:
+    """Generate constrained S3 PUT URLs; callers never choose a raw object key."""
+
+    def __init__(self, settings: S3Settings, client: object | None = None) -> None:
+        self._settings = settings
+        self._client = client or self._new_client()
+
+    def create_upload(
+        self,
+        *,
+        owner_id: str,
+        parent_id: UUID,
+        media_id: UUID,
+        filename: str,
+        content_type: str,
+        content_length: int,
+    ) -> PresignedUpload:
+        """Create a PUT URL beneath an owner/session-scoped S3 prefix."""
+
+        if content_length > self._settings.max_upload_bytes:
+            raise UploadValidationError("upload exceeds FIELD_CAPTURE_MAX_UPLOAD_BYTES")
+        if not _allowed_content_type(content_type):
+            raise UploadValidationError("content_type must be an image, audio, or video type")
+        safe_name = _safe_filename(filename)
+        object_key = "/".join(
+            (self._settings.upload_prefix, owner_id, str(parent_id), str(media_id), safe_name)
+        )
+        url = self._client.generate_presigned_url(
+            "put_object",
+            Params={
+                "Bucket": self._settings.bucket,
+                "Key": object_key,
+                "ContentType": content_type,
+                "Metadata": {
+                    "field-capture-owner": owner_id,
+                    "field-capture-media": str(media_id),
+                },
+            },
+            ExpiresIn=self._settings.presign_ttl_seconds,
+            HttpMethod="PUT",
+        )
+        return PresignedUpload(
+            url=str(url),
+            bucket=self._settings.bucket,
+            object_key=object_key,
+            expires_in_seconds=self._settings.presign_ttl_seconds,
+        )
+
+    def object_matches_expected_size(self, bucket: str, object_key: str, size: int) -> bool:
+        """Confirm that S3 contains the upload before enqueueing background work."""
+
+        try:
+            response = self._client.head_object(Bucket=bucket, Key=object_key)
+        except Exception:
+            return False
+        return int(response.get("ContentLength", -1)) == size
+
+    def download_file(self, bucket: str, object_key: str, destination: Path) -> None:
+        """Download a worker-owned object without generating a reusable client URL."""
+
+        self._client.download_file(bucket, object_key, str(destination))
+
+    def _new_client(self) -> object:
+        import boto3
+        from botocore.config import Config
+
+        return boto3.client(
+            "s3",
+            endpoint_url=self._settings.endpoint_url,
+            region_name=self._settings.region,
+            aws_access_key_id=self._settings.access_key_id,
+            aws_secret_access_key=self._settings.secret_access_key,
+            config=Config(
+                signature_version="s3v4", retries={"max_attempts": 3, "mode": "standard"}
+            ),
+        )
+
+
+def _safe_filename(value: str) -> str:
+    name = PurePath(value).name.strip()
+    if not name or name in {".", ".."} or "\x00" in name:
+        raise UploadValidationError("filename must be a single safe file name")
+    return name
+
+
+def _allowed_content_type(value: str) -> bool:
+    return value.startswith(("image/", "audio/", "video/"))

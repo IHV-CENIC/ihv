@@ -80,6 +80,8 @@ export function ActiveLayerStack({ datasets, setDatasets }: ActiveLayerStackProp
               <span className="dataset-meta">
                 {dataset.vegetationIndex
                   ? VEGETATION_INDEX_LABELS[dataset.vegetationIndex]
+                  : dataset.rgbRendering === "vari"
+                    ? "VARI"
                   : DATASET_LABELS[dataset.kind]}{" "}
                 · {formatDate(dataset.feature)}
               </span>

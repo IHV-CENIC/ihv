@@ -6,6 +6,7 @@ import {
   datasetKind,
   findRasterAsset,
   isTinyOrthomosaicCog,
+  supportsRgbVari,
   tileUrl,
   usesVegetationScale,
   vegetationIndexFromFeature,
@@ -16,6 +17,7 @@ import type { Boundary, Dataset, MapFeature, PersistedUiState, Sensor } from "..
 import {
   restoreDatasetOrder,
   restoreEnabledFeatures,
+  restoreRgbRenderings,
   restoreVegetationIndices,
 } from "../uiState";
 import type { MapSourcePayload } from "./mapCatalogRequests";
@@ -43,6 +45,8 @@ export function buildMapDatasets(
     const kind = datasetKind(feature);
     const vegetationIndex =
       kind === "multispectral" ? "ndvi" : vegetationIndexFromFeature(feature);
+    const supportsVari = supportsRgbVari(feature, asset);
+    const rgbRendering = supportsVari ? "rgb" : null;
     return [
       {
         asset,
@@ -51,25 +55,40 @@ export function buildMapDatasets(
         feature,
         kind,
         layerId: safeLayerId(feature.id),
-        tileUrl: tileUrl(asset, kind, vegetationIndex),
-        usesVegetationScale: usesVegetationScale(asset, kind),
+        rgbRendering,
+        supportsRgbVari: supportsVari,
+        tileUrl: tileUrl(asset, kind, vegetationIndex, rgbRendering),
+        usesVegetationScale: usesVegetationScale(asset, kind, rgbRendering),
         vegetationIndex,
       } satisfies Dataset,
     ];
   });
-  return restoreVegetationIndices(
-    restoreDatasetOrder(
-      restoreEnabledFeatures(
-        datasets,
-        initialUiState.enabledDatasetIds,
-        initialUiState.knownDatasetIds,
+  return restoreRgbRenderings(
+    restoreVegetationIndices(
+      restoreDatasetOrder(
+        restoreEnabledFeatures(
+          datasets,
+          initialUiState.enabledDatasetIds,
+          initialUiState.knownDatasetIds,
+        ),
+        initialUiState.orderedDatasetIds,
       ),
-      initialUiState.orderedDatasetIds,
+      initialUiState.vegetationIndexByDatasetId,
     ),
-    initialUiState.vegetationIndexByDatasetId,
+    initialUiState.rgbRenderingByDatasetId,
   ).map((dataset) => ({
     ...dataset,
-    tileUrl: tileUrl(dataset.asset, dataset.kind, dataset.vegetationIndex),
+    tileUrl: tileUrl(
+      dataset.asset,
+      dataset.kind,
+      dataset.vegetationIndex,
+      dataset.rgbRendering,
+    ),
+    usesVegetationScale: usesVegetationScale(
+      dataset.asset,
+      dataset.kind,
+      dataset.rgbRendering,
+    ),
   }));
 }
 

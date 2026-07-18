@@ -1,0 +1,183 @@
+# Protected field-capture API and its PostGIS schema initializer.
+#
+# This service is intentionally on a separate host from the cookie-free public map. Every
+# application endpoint except /healthz requires a Clerk Bearer JWT verified against the configured
+# JWKS; media bytes go directly to S3 using server-generated, short-lived PUT URLs.
+#
+# Build and push map/k8s/Dockerfile.field-capture, resolve its manifest digest, then render this
+# template with the digest. Never apply a mutable image tag:
+#   MAP_FIELD_CAPTURE_IMAGE='registry.example/ihv-map-field-capture@sha256:...'
+#   sed "s|__MAP_FIELD_CAPTURE_IMAGE__|$MAP_FIELD_CAPTURE_IMAGE|g" \
+#     map/k8s/field-capture.yaml | kubectl -n ihv-cenic apply -f -
+#
+# Create the runtime Secret separately. Do not put Clerk keys, S3 keys, database passwords, or
+# STT keys in this manifest. The existing s3-credentials and map-postgis-credentials Secrets are
+# also required:
+#   kubectl -n ihv-cenic create secret generic map-field-capture-runtime \
+#     --from-literal=FIELD_CAPTURE_CLERK_ISSUER='https://...' \
+#     --from-literal=FIELD_CAPTURE_CLERK_JWKS_URL='https://.../.well-known/jwks.json' \
+#     --from-literal=FIELD_CAPTURE_CLERK_AUDIENCE='field-capture-api' \
+#     --from-literal=FIELD_CAPTURE_UPLOAD_PREFIX='IHV/SCOUT' \
+#     --from-literal=FIELD_CAPTURE_STT_URL='http://map-field-capture-stt:8080/v1/audio/transcriptions' \
+#     --from-literal=FIELD_CAPTURE_STT_MODEL='nvidia/canary-qwen-2.5b' \
+#     --from-literal=FIELD_CAPTURE_ALLOWED_ORIGINS='https://field-capture-ihv-cenic.nrp-nautilus.io'
+#
+# FIELD_CAPTURE_STT_URL is the complete OpenAI-compatible transcription endpoint. The API stores
+# only its endpoint/model in PostGIS job metadata. The in-cluster Canary adapter is defined in
+# field-capture-stt.yaml and needs no application API key.
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: map-field-capture-api
+  namespace: ihv-cenic
+  labels:
+    app: map-field-capture-api
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: map-field-capture-api
+  template:
+    metadata:
+      labels:
+        app: map-field-capture-api
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        - name: migrate
+          image: __MAP_FIELD_CAPTURE_IMAGE__
+          imagePullPolicy: IfNotPresent
+          command: ["python", "-m", "map.field_capture.migrate"]
+          envFrom:
+            - secretRef:
+                name: map-field-capture-runtime
+            - secretRef:
+                name: s3-credentials
+            - secretRef:
+                name: map-postgis-credentials
+          env:
+            - name: POSTGRES_HOST
+              value: map-postgis
+            - name: PGPORT
+              value: "5432"
+            - name: S3_BUCKET
+              value: ihv-cenic
+            - name: AWS_DEFAULT_REGION
+              value: us-west-2
+            - name: FIELD_CAPTURE_MAX_UPLOAD_BYTES
+              value: "536870912"
+          securityContext:
+            runAsUser: 10001
+            runAsGroup: 10001
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          resources:
+            requests:
+              cpu: 250m
+              memory: 256Mi
+            limits:
+              cpu: 250m
+              memory: 256Mi
+      containers:
+        - name: api
+          image: __MAP_FIELD_CAPTURE_IMAGE__
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8080
+          envFrom:
+            - secretRef:
+                name: map-field-capture-runtime
+            - secretRef:
+                name: s3-credentials
+            - secretRef:
+                name: map-postgis-credentials
+          env:
+            - name: POSTGRES_HOST
+              value: map-postgis
+            - name: PGPORT
+              value: "5432"
+            - name: S3_BUCKET
+              value: ihv-cenic
+            - name: AWS_DEFAULT_REGION
+              value: us-west-2
+            - name: FIELD_CAPTURE_MAX_UPLOAD_BYTES
+              value: "536870912"
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 20
+            timeoutSeconds: 5
+            failureThreshold: 3
+          securityContext:
+            runAsUser: 10001
+            runAsGroup: 10001
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          resources:
+            requests:
+              cpu: "1"
+              memory: 1Gi
+            limits:
+              cpu: "1"
+              memory: 1Gi
+      imagePullSecrets:
+        - name: gitlab-registry-push
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: map-field-capture-api
+  namespace: ihv-cenic
+  labels:
+    app: map-field-capture-api
+spec:
+  type: ClusterIP
+  selector:
+    app: map-field-capture-api
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: map-field-capture-api
+  namespace: ihv-cenic
+spec:
+  ingressClassName: haproxy
+  rules:
+    - host: field-capture-ihv-cenic.nrp-nautilus.io
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: map-field-capture-api
+                port:
+                  number: 8080
+  tls:
+    - hosts:
+        - field-capture-ihv-cenic.nrp-nautilus.io

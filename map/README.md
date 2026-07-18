@@ -102,6 +102,78 @@ assignment, and catalog registration remain in modular `map.ingestion` component
 workflows may import those modules when they need the same map rules; the standalone sorter is
 an operational comparison path, not the long-term owner of new map logic.
 
+### Protected field-capture API
+
+`map/field_capture/` is a separate FastAPI service for the future private field workspace. It
+does not change the cookie-free public imagery map or proxy through its Nginx image. Its only
+unauthenticated endpoint is `/healthz`; every `/v1/` endpoint requires a Clerk Bearer token
+verified with the configured issuer, audience, and JWKS. The initial API creates owned capture
+sessions, appends GPS track points, records note/scout events, issues server-owned S3 PUT URLs,
+and queues media processing only after S3 confirms the declared object size.
+
+The additive PostGIS schema is isolated from the public catalog in these tables:
+`gis.field_capture_sessions`, `gis.field_capture_track_points`, `gis.field_capture_events`,
+`gis.field_capture_media`, and `gis.field_capture_media_jobs`. The API does not persist the STT
+key: it records only the configured endpoint and model in the durable job record. The KEDA-started
+media worker claims those `queued` jobs, reads the private object from S3, calls the internal STT
+endpoint, and updates the media status/transcript.
+
+Scout bytes are stored in the existing `ihv-cenic` bucket at the server-generated key
+`IHV/SCOUT/<clerk-sub>/<session-or-event-uuid>/<media-uuid>/<safe-filename>`. The browser
+never chooses that key or receives reusable credentials. Sessions, WGS84 track points, note/scout
+event geometry and metadata, media identity, processing state, and resulting transcript remain
+in the private PostGIS `gis.field_capture_*` tables; nothing is added to public STAC or MapLibre.
+The current presign and internal STT contracts cap each media object at 512 MiB.
+
+[k8s/field-capture.yaml](k8s/field-capture.yaml) defines the private
+`map-field-capture-api` Deployment, ClusterIP Service, and separate
+`field-capture-ihv-cenic.nrp-nautilus.io` Ingress. Its init container applies the additive
+schema before the API starts. Build the image from the repository root, push it to the private
+registry, resolve the immutable digest, then render the manifest only with that digest:
+
+```bash
+docker build -f map/k8s/Dockerfile.field-capture -t ihv-map-field-capture:local .
+MAP_FIELD_CAPTURE_IMAGE='registry.example/ihv-map-field-capture@sha256:...'
+sed "s|__MAP_FIELD_CAPTURE_IMAGE__|$MAP_FIELD_CAPTURE_IMAGE|g" \
+  map/k8s/field-capture.yaml | kubectl -n ihv-cenic apply -f -
+```
+
+Before deployment, create `map-field-capture-runtime` as documented in the manifest, and retain
+the existing `s3-credentials` and `map-postgis-credentials` Secrets. Its required contract is
+`FIELD_CAPTURE_CLERK_ISSUER`, `FIELD_CAPTURE_CLERK_JWKS_URL`,
+`FIELD_CAPTURE_CLERK_AUDIENCE`, `FIELD_CAPTURE_UPLOAD_PREFIX`, `FIELD_CAPTURE_STT_URL`,
+and `FIELD_CAPTURE_STT_MODEL`. `FIELD_CAPTURE_STT_API_KEY` is optional and is only needed when
+the configured endpoint uses API-key authentication. The API falls back to the project
+standard `S3_BUCKET` and `S3_ENDPOINT_URL`; AWS keys and the endpoint stay in
+`s3-credentials`, while PostGIS values remain in `map-postgis-credentials`. Set
+`FIELD_CAPTURE_ALLOWED_ORIGINS` only to the future private
+workspace origin. Configure the S3 bucket CORS policy separately to permit that exact origin to
+PUT the signed `IHV/SCOUT/` objects; do not add the public map host by default.
+
+### Internal Canary STT service
+
+[k8s/field-capture-stt.yaml](k8s/field-capture-stt.yaml) deploys a separate GPU-backed,
+ClusterIP-only adapter for `nvidia/canary-qwen-2.5b`; it has no Ingress. Configure the API and
+media worker with
+`FIELD_CAPTURE_STT_URL=http://map-field-capture-stt:8080/v1/audio/transcriptions` and
+`FIELD_CAPTURE_STT_MODEL=nvidia/canary-qwen-2.5b`. The adapter exposes the minimal
+OpenAI-compatible `/v1/audio/transcriptions` multipart shape, normalizes audio/video to 16 kHz
+mono WAV, and breaks it into 35-second segments before invoking NeMo. This keeps every segment
+inside the model card's 40-second training duration while handling longer field recordings.
+
+The model is public, so the local `HF_TOKEN` is not required by default. If a cluster pull is
+rate-limited or later requires authentication, create the narrowly scoped
+`map-field-capture-stt-huggingface` Secret from the existing `HF_TOKEN`; the manifest reads it
+optionally and never exposes it through the API or PostGIS. KEDA is already installed in the
+cluster: its PostgreSQL scaler polls `gis.field_capture_media_jobs` every 15 seconds and scales
+both the worker and the GPU Service from zero to one only while work is `queued` or `running`.
+Photos drain through the worker without starting the GPU; audio/video start both components, and
+they return to zero after five idle minutes. Build both images, resolve their immutable digests,
+and apply the manifest as documented in that file. The requested GPU, memory, cache, and scratch
+allocations still need a successful in-cluster image and model-load check before live media jobs
+are enabled. Canary-Qwen is English ASR, so the private workspace should not promise reliable
+transcription for other languages.
+
 ### Frontend ownership
 
 `map/frontend/src/MapApp.tsx` is the composition boundary for persisted UI state, the public
@@ -115,8 +187,10 @@ only the cancellable React lifecycle state around those two catalog owners.
 feature metadata into validated raster choices, labels, and TiTiler URLs. `mapFeatureState.ts`
 owns stable feature IDs, safe MapLibre layer IDs, and fit bounds, while
 `mapSensorPresentation.ts` owns sensor display/grouping rules and label-scale visibility.
-`mapDatasetOrdering.ts` owns the persisted Active Layers reorder operation. This keeps catalog,
-MapLibre, persistence, sensor, and drag-control consumers from importing a mixed utility module.
+`mapDatasetOrdering.ts` owns the persisted Active Layers reorder operation, while
+`mapDatasetBrowsing.ts` owns the imagery menu's grouping and catalog sort rules. This keeps
+catalog, MapLibre, persistence, sensor, drag-control, and imagery-browser consumers from
+importing a mixed utility module.
 `mapConfig.ts` owns the typed MapLibre raster, GeoJSON source, boundary, and sensor layer
 specifications; the synchronization hook only decides when those established specifications
 are created, updated, shown, or reordered.
@@ -167,15 +241,17 @@ assets through `POST /stac/search`, filters to
 explicit HTTP(S) GeoTIFF assets, and labels each layer as
 `<generation source> - <map format> - <block>` (for example, `Pix4D - Orthomosaic - All` and
 `ODM - Orthomosaic - Ca`). The source label uses published STAC provenance, the format derives
-from product metadata, and missing block IDs render as `All`. It groups TiTiler layers into RGB
-and multispectral categories; static vegetation products remain in the multispectral group and
-show their index type. The public map omits cloud-optimized orthomosaics whose STAC footprint is
+from product metadata, and missing block IDs render as `All`. The imagery toolbar beside the
+all/none/invert actions can show no groups or group layers by type, block, or date, and can
+independently sort the catalog controls by type, block, or date. Type grouping retains RGB and
+multispectral categories; static vegetation products remain in the multispectral group and show
+their index type. The public map omits cloud-optimized orthomosaics whose STAC footprint is
 smaller than 50 m in both dimensions, while retaining their source and catalog records. Each
-multispectral orthomosaic exposes an NDVI, NDRE, or GNDVI selector
-that renders the matching TiTiler expression against the confirmed Red, Green, NIR, and RedEdge
-band layout. The current Pix4D orthomosaic has only Red, Green, Blue, and Alpha bands, so it
-stays RGB: it can support a display-only false-color composite, but cannot produce these
-vegetation indices without NIR or RedEdge input. All, none, and invert controls apply to every
+multispectral orthomosaic exposes an NDVI, NDRE, GNDVI, MSAVI, EVI, or NDWI selector that
+renders the matching TiTiler expression against the confirmed Red, Green, NIR, and RedEdge band
+layout. The current Pix4D orthomosaic has only Red, Green, Blue, and Alpha bands, so it exposes
+an RGB/VARI selector instead: VARI uses its RGB bands but it cannot produce the NIR- or
+RedEdge-dependent multispectral indices. All, none, and invert controls apply to every
 imagery layer while preserving the selected-date filter. It provides a bottom timeline whose
 availability markers and slider range contain only currently enabled imagery dates; if a layer
 toggle removes the selected date, it moves to the newest remaining enabled date. Above the
@@ -198,8 +274,9 @@ panel also shows the 40 verified sensor locations from the generated inventory G
 individual selectors are grouped by their canonical vineyard block and update the static
 MapLibre source client-side. This remains a static map layer, while a live PostGIS sensor-query
 API remains Phase 4 work. Footprint inspection and metadata panels remain follow-up Phase 3
-work. The browser retains the map viewport, selected imagery date, imagery/boundary/sensor
-selections, sensor visibility, and collapsed control groups in versioned local storage under
+work. The browser retains the map viewport, selected imagery date, imagery grouping, sort, and
+per-layer render choices, imagery/boundary/sensor selections, sensor visibility, and collapsed
+control groups in versioned local storage under
 `ihv-map-ui-state-v2`. The state uses stable STAC and GeoJSON feature IDs, validates every
 stored field before reuse, ignores prior schema versions, and never writes preferences back to
 the catalog or map services. Public catalog and tile requests omit browser cookies, so stale

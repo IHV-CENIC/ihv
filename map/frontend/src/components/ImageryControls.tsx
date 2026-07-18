@@ -2,7 +2,11 @@
 
 import type { Dispatch, SetStateAction } from "react";
 
-import type { Dataset } from "../types";
+import {
+  DATASET_GROUPING_OPTIONS,
+  DATASET_SORT_OPTIONS,
+} from "../mapDatasetBrowsing";
+import type { Dataset, DatasetGrouping, DatasetSort } from "../types";
 import { DatasetSelectionList } from "./DatasetSelectionList";
 import { FeatureSelectionActions } from "./FeatureSelectionActions";
 import { MapControlPanel } from "./MapControlPanel";
@@ -10,8 +14,12 @@ import { MapControlPanel } from "./MapControlPanel";
 type ImageryControlsProps = {
   datasets: Dataset[];
   disclosures: Record<string, boolean>;
+  grouping: DatasetGrouping;
   setDatasets: Dispatch<SetStateAction<Dataset[]>>;
   setDisclosures: Dispatch<SetStateAction<Record<string, boolean>>>;
+  setGrouping: Dispatch<SetStateAction<DatasetGrouping>>;
+  setSort: Dispatch<SetStateAction<DatasetSort>>;
+  sort: DatasetSort;
   status: { message: string; state: "ready" | "error" };
 };
 
@@ -19,8 +27,12 @@ type ImageryControlsProps = {
 export function ImageryControls({
   datasets,
   disclosures,
+  grouping,
   setDatasets,
   setDisclosures,
+  setGrouping,
+  setSort,
+  sort,
   status,
 }: ImageryControlsProps) {
   const selectedDatasetCount = datasets.filter(({ enabled }) => enabled).length;
@@ -42,28 +54,60 @@ export function ImageryControls({
       <p className="status" data-state={status.state} role="status">
         {status.message}
       </p>
-      <FeatureSelectionActions
-        ariaLabel="Imagery selection actions"
-        className="imagery-selection-actions"
-        onAll={() =>
-          setDatasets((current) => current.map((dataset) => ({ ...dataset, enabled: true })))
-        }
-        onInvert={() =>
-          setDatasets((current) =>
-            current.map((dataset) => ({ ...dataset, enabled: !dataset.enabled })),
-          )
-        }
-        onNone={() =>
-          setDatasets((current) => current.map((dataset) => ({ ...dataset, enabled: false })))
-        }
-      />
+      <div className="imagery-selection-toolbar">
+        <FeatureSelectionActions
+          ariaLabel="Imagery selection actions"
+          className="imagery-selection-actions"
+          onAll={() =>
+            setDatasets((current) => current.map((dataset) => ({ ...dataset, enabled: true })))
+          }
+          onInvert={() =>
+            setDatasets((current) =>
+              current.map((dataset) => ({ ...dataset, enabled: !dataset.enabled })),
+            )
+          }
+          onNone={() =>
+            setDatasets((current) => current.map((dataset) => ({ ...dataset, enabled: false })))
+          }
+        />
+        <label className="imagery-browse-control">
+          <span>Group</span>
+          <select
+            aria-label="Group imagery layers"
+            onChange={(event) => setGrouping(event.target.value as DatasetGrouping)}
+            value={grouping}
+          >
+            {DATASET_GROUPING_OPTIONS.map(({ label, value }) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="imagery-browse-control">
+          <span>Sort</span>
+          <select
+            aria-label="Sort imagery layers"
+            onChange={(event) => setSort(event.target.value as DatasetSort)}
+            value={sort}
+          >
+            {DATASET_SORT_OPTIONS.map(({ label, value }) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
       {datasets.length ? (
         <div className="dataset-groups">
           <DatasetSelectionList
             datasets={datasets}
             disclosures={disclosures}
+            grouping={grouping}
             setDatasets={setDatasets}
             setDisclosures={setDisclosures}
+            sort={sort}
           />
         </div>
       ) : (

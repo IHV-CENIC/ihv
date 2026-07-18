@@ -2,6 +2,32 @@
 
 ## 2026-07-18
 
+- Fixed the staged-manifest resource-ratio guard for macOS temporary checkouts whose `/var`
+  paths resolve through `/private/var`.
+
+- Added a separately deployed, Clerk-protected field-capture API scaffold. It uses
+  server-owned S3 presigned uploads, dedicated PostGIS sessions/tracks/events/media/job tables,
+  and environment-only STT credentials while keeping the public imagery map unchanged.
+
+- Added a separate internal GPU service scaffold for `nvidia/canary-qwen-2.5b`. It provides a
+  bounded OpenAI-compatible transcription adapter over a ClusterIP Service, optional Hugging
+  Face token injection, and no public Ingress; the field-capture API now targets that internal
+  endpoint contract.
+
+- Added a KEDA-managed PostGIS media worker and queue scalers for field capture. Audio/video
+  jobs now start the private worker and Canary GPU from zero, while photos finish without a GPU;
+  both deployments return to zero after the durable queue drains.
+
+- Moved server-generated scout-media S3 keys to the private `IHV/SCOUT/` prefix in the existing
+  `ihv-cenic` bucket.
+
+- Added persisted imagery-browser grouping and sorting controls. Public map layers can now be
+  displayed without groups or grouped by type, vineyard block, or capture date, while each
+  group can be sorted independently by type, block, or date without changing MapLibre draw order.
+
+- Extended public vegetation rendering with MSAVI, EVI, and NDWI for five-band multispectral
+  orthomosaics, and added a persisted RGB/VARI selector for qualifying RGB orthomosaics.
+
 - Made Direct-ODM report publication safe for overlapping Dagster scheduler ticks. Each report
   now uses a unique same-directory temporary file before atomic replacement, with cleanup after
   write failures and a concurrent-writer regression for the former shared `*.json.tmp` race.

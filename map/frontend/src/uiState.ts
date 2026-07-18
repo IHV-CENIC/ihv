@@ -2,14 +2,17 @@ import type {
   Basemap,
   Boundary,
   Dataset,
+  DatasetGrouping,
+  DatasetSort,
   MapFeature,
   OverlayCardPositions,
   PersistedUiState,
+  RgbRendering,
   Sensor,
   VegetationIndex,
   Viewport,
 } from "./types";
-import { isVegetationIndex } from "./mapCatalogDatasets";
+import { isRgbRendering, isVegetationIndex } from "./mapCatalogDatasets";
 import { featureStateId } from "./mapFeatureState";
 
 export const UI_STATE_STORAGE_KEY = "ihv-map-ui-state-v2";
@@ -40,9 +43,24 @@ function basemap(value: unknown): Basemap | undefined {
   return value === "street" || value === "topo" || value === "satellite" ? value : undefined;
 }
 
+function datasetGrouping(value: unknown): DatasetGrouping | undefined {
+  return value === "none" || value === "type" || value === "block" || value === "date"
+    ? value
+    : undefined;
+}
+
+function datasetSort(value: unknown): DatasetSort | undefined {
+  return value === "type" || value === "block" || value === "date" ? value : undefined;
+}
+
 function vegetationIndexRecord(value: unknown): Record<string, VegetationIndex> | undefined {
   if (!record(value) || !Object.values(value).every(isVegetationIndex)) return undefined;
   return value as Record<string, VegetationIndex>;
+}
+
+function rgbRenderingRecord(value: unknown): Record<string, RgbRendering> | undefined {
+  if (!record(value) || !Object.values(value).every(isRgbRendering)) return undefined;
+  return value as Record<string, RgbRendering>;
 }
 
 function viewport(value: unknown): Viewport | undefined {
@@ -85,6 +103,8 @@ function parsedUiState(value: unknown): PersistedUiState {
   const next = emptyUiState();
   const disclosures = booleanRecord(value.disclosures);
   const savedBasemap = basemap(value.basemap);
+  const savedImageryGrouping = datasetGrouping(value.imageryGrouping);
+  const savedImagerySort = datasetSort(value.imagerySort);
   const enabledBoundaryIds = stringArray(value.enabledBoundaryIds);
   const enabledDatasetIds = stringArray(value.enabledDatasetIds);
   const enabledSensorIds = stringArray(value.enabledSensorIds);
@@ -93,9 +113,12 @@ function parsedUiState(value: unknown): PersistedUiState {
   const knownSensorIds = stringArray(value.knownSensorIds);
   const positions = overlayCardPositions(value.overlayCardPositions);
   const orderedDatasetIds = stringArray(value.orderedDatasetIds);
+  const rgbRenderings = rgbRenderingRecord(value.rgbRenderingByDatasetId);
   const vegetationIndices = vegetationIndexRecord(value.vegetationIndexByDatasetId);
   const savedViewport = viewport(value.viewport);
   if (savedBasemap) next.basemap = savedBasemap;
+  if (savedImageryGrouping) next.imageryGrouping = savedImageryGrouping;
+  if (savedImagerySort) next.imagerySort = savedImagerySort;
   if (disclosures) next.disclosures = disclosures;
   if (enabledBoundaryIds) next.enabledBoundaryIds = enabledBoundaryIds;
   if (enabledDatasetIds) next.enabledDatasetIds = enabledDatasetIds;
@@ -105,6 +128,7 @@ function parsedUiState(value: unknown): PersistedUiState {
   if (knownSensorIds) next.knownSensorIds = knownSensorIds;
   if (positions) next.overlayCardPositions = positions;
   if (orderedDatasetIds) next.orderedDatasetIds = orderedDatasetIds;
+  if (rgbRenderings) next.rgbRenderingByDatasetId = rgbRenderings;
   if (typeof value.selectedDate === "string" || value.selectedDate === null) {
     next.selectedDate = value.selectedDate;
   }
@@ -174,6 +198,19 @@ export function restoreVegetationIndices(
   });
 }
 
+/** Restore RGB/VARI settings only for current RGB orthomosaics that expose that choice. */
+export function restoreRgbRenderings(
+  datasets: Dataset[],
+  rgbRenderingByDatasetId: unknown,
+): Dataset[] {
+  if (!record(rgbRenderingByDatasetId)) return datasets;
+  return datasets.map((dataset) => {
+    const stored = rgbRenderingByDatasetId[featureStateId(dataset.feature) || ""];
+    if (!dataset.supportsRgbVari || !isRgbRendering(stored)) return dataset;
+    return { ...dataset, rgbRendering: stored };
+  });
+}
+
 function selectedFeatureIds(
   items: Array<{ enabled: boolean; feature: MapFeature }>,
 ): string[] {
@@ -193,6 +230,8 @@ export function persistUiState({
   boundaries,
   datasets,
   disclosures,
+  imageryGrouping,
+  imagerySort,
   overlayCardPositions,
   selectedDate,
   sensors,
@@ -203,6 +242,8 @@ export function persistUiState({
   boundaries?: Boundary[];
   datasets?: Dataset[];
   disclosures: Record<string, boolean>;
+  imageryGrouping?: DatasetGrouping;
+  imagerySort?: DatasetSort;
   overlayCardPositions?: OverlayCardPositions;
   selectedDate?: string | null;
   sensors?: Sensor[];
@@ -213,6 +254,8 @@ export function persistUiState({
     const current = loadPersistedUiState();
     const next: PersistedUiState = { ...current, disclosures, version: UI_STATE_VERSION };
     if (basemap) next.basemap = basemap;
+    if (imageryGrouping) next.imageryGrouping = imageryGrouping;
+    if (imagerySort) next.imagerySort = imagerySort;
     if (overlayCardPositions) next.overlayCardPositions = overlayCardPositions;
     if (datasets) {
       next.enabledDatasetIds = selectedFeatureIds(datasets);
@@ -222,6 +265,12 @@ export function persistUiState({
         datasets.flatMap(({ feature, vegetationIndex }) => {
           const id = featureStateId(feature);
           return id && vegetationIndex ? [[id, vegetationIndex]] : [];
+        }),
+      );
+      next.rgbRenderingByDatasetId = Object.fromEntries(
+        datasets.flatMap(({ feature, rgbRendering, supportsRgbVari }) => {
+          const id = featureStateId(feature);
+          return id && supportsRgbVari && rgbRendering ? [[id, rgbRendering]] : [];
         }),
       );
       next.selectedDate = selectedDate || null;

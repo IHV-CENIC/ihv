@@ -441,6 +441,71 @@ def test_react_frontend_keeps_persistence_and_drag_stack_contracts() -> None:
     assert ".dataset-order-card.is-drop-target" in styles
 
 
+def test_react_frontend_can_group_and_sort_the_imagery_browser() -> None:
+    """Keep grouping independent from persisted map draw order and layer selection."""
+    app = (ROOT / "map/frontend/src/MapApp.tsx").read_text()
+    controls = (ROOT / "map/frontend/src/components/ImageryControls.tsx").read_text()
+    selection_list = (
+        ROOT / "map/frontend/src/components/DatasetSelectionList.tsx"
+    ).read_text()
+    browsing = (ROOT / "map/frontend/src/mapDatasetBrowsing.ts").read_text()
+    catalog_datasets = (ROOT / "map/frontend/src/mapCatalogDatasets.ts").read_text()
+    state = (ROOT / "map/frontend/src/uiState.ts").read_text()
+    styles = (ROOT / "map/frontend/src/styles.css").read_text()
+
+    assert "imageryGrouping" in app
+    assert "imagerySort" in app
+    assert 'initialUiState.imageryGrouping || "type"' in app
+    assert 'initialUiState.imagerySort || "date"' in app
+    assert 'aria-label="Group imagery layers"' in controls
+    assert 'aria-label="Sort imagery layers"' in controls
+    assert "DATASET_GROUPING_OPTIONS" in controls
+    assert "DATASET_SORT_OPTIONS" in controls
+    assert "browserDatasetGroups(datasets, grouping, sort)" in selection_list
+    assert "updateGroupEnabled(" in selection_list
+    assert "sortedDatasets" in browsing
+    assert 'value: "none"' in browsing
+    assert 'value: "type"' in browsing
+    assert 'value: "block"' in browsing
+    assert 'value: "date"' in browsing
+    assert "datasetBlock" in catalog_datasets
+    assert "datasetGrouping(value.imageryGrouping)" in state
+    assert "datasetSort(value.imagerySort)" in state
+    assert ".imagery-selection-toolbar" in styles
+    assert ".imagery-browse-control" in styles
+
+
+def test_react_frontend_supports_extended_indices_and_rgb_vari_rendering() -> None:
+    """Protect valid five-band index math and the RGB-only VARI presentation path."""
+    catalog_datasets = (ROOT / "map/frontend/src/mapCatalogDatasets.ts").read_text()
+    catalog_records = (ROOT / "map/frontend/src/catalog/mapCatalogRecords.ts").read_text()
+    selection_list = (
+        ROOT / "map/frontend/src/components/DatasetSelectionList.tsx"
+    ).read_text()
+    active_layers = (ROOT / "map/frontend/src/components/ActiveLayerStack.tsx").read_text()
+    state = (ROOT / "map/frontend/src/uiState.ts").read_text()
+
+    assert 'msavi: "MSAVI"' in catalog_datasets
+    assert 'evi: "EVI"' in catalog_datasets
+    assert 'ndwi: "NDWI"' in catalog_datasets
+    assert 'msavi: "(2*b3+1-sqrt((2*b3+1)*(2*b3+1)-8*(b3-b1)))/2"' in catalog_datasets
+    assert 'evi: "2.5*(b3-b1)/(b3+6*b1-7.5*b2+1)"' in catalog_datasets
+    assert 'ndwi: "(b2-b3)/(b2+b3)"' in catalog_datasets
+    assert 'const VARI_EXPRESSION = "(b2-b1)/(b2+b1-b3)"' in catalog_datasets
+    assert "supportsRgbVari" in catalog_datasets
+    assert "RGB_RENDERING_OPTIONS" in selection_list
+    assert (
+        'aria-label={`RGB rendering for ${formatDatasetName(dataset.feature)}`}'
+        in selection_list
+    )
+    assert "updateDatasetRgbRendering" in selection_list
+    assert "rgbRendering" in catalog_records
+    assert "restoreRgbRenderings" in catalog_records
+    assert "rgbRenderingByDatasetId" in state
+    assert "restoreRgbRenderings" in state
+    assert 'dataset.rgbRendering === "vari"' in active_layers
+
+
 def test_react_frontend_uses_focused_public_map_utility_owners() -> None:
     """Prevent the retired mixed utility module from returning as a frontend facade."""
     public_sources = (ROOT / "map/frontend/src/mapPublicSources.ts").read_text()

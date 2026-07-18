@@ -1,0 +1,131 @@
+"""FastAPI application for the Clerk-protected field-capture service."""
+
+from __future__ import annotations
+
+from typing import Annotated
+from uuid import UUID
+
+from fastapi import Depends, FastAPI, Header, HTTPException, status
+from fastapi.middleware.cors import CORSMiddleware
+
+from map.field_capture.auth import AuthenticationError, ClerkIdentity, ClerkTokenVerifier
+from map.field_capture.contracts import (
+    CompleteUploadRequest,
+    PresignUploadRequest,
+    ScoutEventCreateRequest,
+    SessionCreateRequest,
+    TrackPointCreateRequest,
+)
+from map.field_capture.repository import FieldCaptureNotFoundError, FieldCaptureRepository
+from map.field_capture.service import FieldCaptureService, UploadValidationError
+from map.field_capture.settings import FieldCaptureSettings
+from map.field_capture.storage import S3Presigner
+
+
+def create_app() -> FastAPI:
+    """Create the fail-closed protected field-capture API."""
+
+    settings = FieldCaptureSettings.from_env()
+    repository = FieldCaptureRepository.from_settings(settings.postgres)
+    service = FieldCaptureService(settings, repository, S3Presigner(settings.s3))
+    verifier = ClerkTokenVerifier(settings.clerk)
+    app = FastAPI(
+        title="IHV field-capture API",
+        version="0.1.0",
+        docs_url=None,
+        redoc_url=None,
+        openapi_url=None,
+    )
+    if settings.allowed_origins:
+        app.add_middleware(
+            CORSMiddleware,
+            allow_origins=list(settings.allowed_origins),
+            allow_credentials=False,
+            allow_methods=["GET", "POST"],
+            allow_headers=["Authorization", "Content-Type"],
+        )
+
+    @app.on_event("shutdown")
+    def close_repository() -> None:
+        repository.close()
+
+    def current_identity(
+        authorization: Annotated[str | None, Header()] = None,
+    ) -> ClerkIdentity:
+        try:
+            return verifier.verify_header(authorization)
+        except AuthenticationError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="valid Clerk bearer token required",
+                headers={"WWW-Authenticate": "Bearer"},
+            ) from exc
+
+    Identity = Annotated[ClerkIdentity, Depends(current_identity)]
+
+    @app.get("/healthz", include_in_schema=False)
+    def healthz() -> dict[str, str]:
+        """Expose only configuration-complete process health to Kubernetes probes."""
+
+        return {"status": "ok"}
+
+    @app.post("/v1/sessions", status_code=status.HTTP_201_CREATED)
+    def create_session(request: SessionCreateRequest, identity: Identity) -> dict[str, str]:
+        session_id = service.create_session(identity.user_id, request)
+        return {"session_id": str(session_id)}
+
+    @app.post("/v1/sessions/{session_id}/track-points", status_code=status.HTTP_201_CREATED)
+    def add_track_point(
+        session_id: UUID, request: TrackPointCreateRequest, identity: Identity
+    ) -> dict[str, str]:
+        try:
+            point_id = service.add_track_point(session_id, identity.user_id, request)
+        except FieldCaptureNotFoundError as exc:
+            raise _not_found() from exc
+        return {"track_point_id": str(point_id)}
+
+    @app.post("/v1/events", status_code=status.HTTP_201_CREATED)
+    def create_event(request: ScoutEventCreateRequest, identity: Identity) -> dict[str, str]:
+        try:
+            event_id = service.create_event(identity.user_id, request)
+        except FieldCaptureNotFoundError as exc:
+            raise _not_found() from exc
+        return {"event_id": str(event_id)}
+
+    @app.post("/v1/media/presign", status_code=status.HTTP_201_CREATED)
+    def presign_media(request: PresignUploadRequest, identity: Identity) -> dict[str, object]:
+        try:
+            media_id, upload = service.presign_upload(identity.user_id, request)
+        except FieldCaptureNotFoundError as exc:
+            raise _not_found() from exc
+        except UploadValidationError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)
+            ) from exc
+        return {
+            "media_id": str(media_id),
+            "upload_url": upload.url,
+            "bucket": upload.bucket,
+            "object_key": upload.object_key,
+            "expires_in_seconds": upload.expires_in_seconds,
+        }
+
+    @app.post("/v1/media/{media_id}/complete", status_code=status.HTTP_202_ACCEPTED)
+    def complete_media(
+        media_id: UUID, request: CompleteUploadRequest, identity: Identity
+    ) -> dict[str, str]:
+        try:
+            job_id = service.complete_upload(media_id, identity.user_id, request)
+        except FieldCaptureNotFoundError as exc:
+            raise _not_found() from exc
+        except UploadValidationError as exc:
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
+        return {"media_job_id": str(job_id), "status": "queued"}
+
+    return app
+
+
+def _not_found() -> HTTPException:
+    return HTTPException(
+        status_code=status.HTTP_404_NOT_FOUND, detail="field-capture record not found"
+    )

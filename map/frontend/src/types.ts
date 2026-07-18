@@ -14,7 +14,16 @@ export type RasterAsset = {
 
 export type DatasetKind = "rgb" | "multispectral" | "vegetation_index";
 
-export type VegetationIndex = "ndvi" | "ndre" | "gndvi";
+/** Ways the imagery browser can divide the catalog into independently selectable sections. */
+export type DatasetGrouping = "none" | "type" | "block" | "date";
+
+/** Catalog metadata fields available for ordering imagery inside a browser section. */
+export type DatasetSort = "type" | "block" | "date";
+
+export type VegetationIndex = "ndvi" | "ndre" | "gndvi" | "msavi" | "evi" | "ndwi";
+
+/** Renderings available for RGB orthomosaics with red, green, and blue bands. */
+export type RgbRendering = "rgb" | "vari";
 
 export type Basemap = "street" | "topo" | "satellite";
 
@@ -25,6 +34,8 @@ export type Dataset = {
   feature: MapFeature;
   kind: DatasetKind;
   layerId: string;
+  rgbRendering: RgbRendering | null;
+  supportsRgbVari: boolean;
   tileUrl: string;
   usesVegetationScale: boolean;
   vegetationIndex: VegetationIndex | null;
@@ -63,8 +74,11 @@ export type PersistedUiState = {
   knownBoundaryIds?: string[];
   knownDatasetIds?: string[];
   knownSensorIds?: string[];
+  imageryGrouping?: DatasetGrouping;
+  imagerySort?: DatasetSort;
   overlayCardPositions?: OverlayCardPositions;
   orderedDatasetIds?: string[];
+  rgbRenderingByDatasetId?: Record<string, RgbRendering>;
   selectedDate?: string | null;
   sensorsVisible?: boolean;
   vegetationIndexByDatasetId?: Record<string, VegetationIndex>;

@@ -17,6 +17,8 @@ import { useMapLayerSync } from "./hooks/useMapLayerSync";
 import { useMapRuntime } from "./hooks/useMapRuntime";
 import type {
   Basemap,
+  DatasetGrouping,
+  DatasetSort,
   OverlayCardId,
   OverlayCardPosition,
   OverlayCardPositions,
@@ -39,6 +41,12 @@ export default function MapApp() {
   const [viewport, setViewport] = useState<Viewport>(initialViewport);
   const [disclosures, setDisclosures] = useState<Record<string, boolean>>(
     initialUiState.disclosures || {},
+  );
+  const [imageryGrouping, setImageryGrouping] = useState<DatasetGrouping>(
+    initialUiState.imageryGrouping || "type",
+  );
+  const [imagerySort, setImagerySort] = useState<DatasetSort>(
+    initialUiState.imagerySort || "date",
   );
   const [overlayCardPositions, setOverlayCardPositions] = useState<OverlayCardPositions>(
     initialUiState.overlayCardPositions || {},
@@ -81,6 +89,8 @@ export default function MapApp() {
       boundaries: boundariesLoaded ? boundaries : undefined,
       datasets: datasetsLoaded ? datasets : undefined,
       disclosures,
+      imageryGrouping,
+      imagerySort,
       overlayCardPositions,
       selectedDate,
       sensors: sensorsLoaded ? sensors : undefined,
@@ -94,6 +104,8 @@ export default function MapApp() {
     datasets,
     datasetsLoaded,
     disclosures,
+    imageryGrouping,
+    imagerySort,
     overlayCardPositions,
     selectedDate,
     sensors,
@@ -153,8 +165,12 @@ export default function MapApp() {
           <ImageryControls
             datasets={datasets}
             disclosures={disclosures}
+            grouping={imageryGrouping}
             setDatasets={setDatasets}
             setDisclosures={setDisclosures}
+            setGrouping={setImageryGrouping}
+            setSort={setImagerySort}
+            sort={imagerySort}
             status={status}
           />
           <BoundaryControls
