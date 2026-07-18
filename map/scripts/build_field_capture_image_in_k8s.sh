@@ -109,7 +109,7 @@ SKOPEO_IMAGE="${SKOPEO_IMAGE}" \
 GIT_SSH_ENV_BLOCK="" \
 GIT_SSH_VOLUME_BLOCK="" \
 GIT_SSH_VOLUME_MOUNT_BLOCK="" \
-KANIKO_BUILD_ARGS_BLOCK="" \
+KANIKO_BUILD_ARGS_BLOCK="            - --skip-push-permission-check" \
 KANIKO_OUTPUT_ARGS_BLOCK="" \
 PUSH_CONTAINER_BLOCK=$'        - name: image-pushed\n          image: alpine:3.19\n          imagePullPolicy: IfNotPresent\n          command: ["sh", "-c"]\n          args: ["echo field-capture image pushed by Kaniko"]\n          resources:\n            requests:\n              cpu: "100m"\n              memory: "128Mi"\n            limits:\n              cpu: "100m"\n              memory: "128Mi"' \
 render_kaniko_job_template \

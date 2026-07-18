@@ -357,6 +357,7 @@ def test_field_capture_images_are_pushed_directly_from_kaniko() -> None:
     )
 
     assert "KANIKO_OUTPUT_ARGS_BLOCK=\"\"" in builder
+    assert "--skip-push-permission-check" in builder
     assert "name: image-pushed" in builder
     assert "# __KANIKO_OUTPUT_ARGS_BLOCK__" in template
     assert "# __PUSH_CONTAINER_BLOCK__" in template
