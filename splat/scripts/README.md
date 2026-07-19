@@ -42,7 +42,6 @@ Image build helpers live under `splat/images/`, not here:
   auth is unavailable or `BUILD_CONTEXT_SOURCE=s3` is set, and builds the trainer base image
   first, then the thin trainer image. Set `IMAGE_TAR_PVC_NAME=<pvc>` when you need the
   generated `/workspace/image.tar` staged on a PVC instead of the pod-local `emptyDir`.
-- `../images/build_push.sh`: optional local Docker build/push helper
 
 Configs:
 

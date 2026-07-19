@@ -38,7 +38,7 @@ RUN apt-get update \
 
 RUN python3 -m pip install --no-cache-dir pyyaml
 
-# Build context is `splat/` (see `splat/images/build_push.sh`).
+# Build context is `splat/` (the checked-in in-cluster image-build workflow stages it there).
 COPY configs/colmap.yaml /opt/splat/configs/colmap.yaml
 COPY images/splat-trainer/pipeline_common.sh /opt/splat/bin/pipeline_common.sh
 COPY images/colmap-runner/colmap_helpers.sh /opt/splat/bin/colmap_helpers.sh

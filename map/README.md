@@ -128,12 +128,14 @@ The current presign and internal STT contracts cap each media object at 512 MiB.
 [k8s/field-capture.yaml](k8s/field-capture.yaml) defines the private
 `map-field-capture-api` Deployment, ClusterIP Service, and separate
 `field-capture-ihv-cenic.nrp-nautilus.io` Ingress. Its init container applies the additive
-schema before the API starts. Build the image from the repository root, push it to the private
-registry, resolve the immutable digest, then render the manifest only with that digest:
+schema before the API starts. Build and push only through the checked-in in-cluster workflow:
+Kaniko writes an image tarball without pushing, then the Job's Skopeo sidecar pushes that tarball
+to the private registry and the script resolves its immutable digest. Do not use a local Docker
+build or Kaniko's direct registry push path.
 
 ```bash
-docker build -f map/k8s/Dockerfile.field-capture -t ihv-map-field-capture:local .
-MAP_FIELD_CAPTURE_IMAGE='registry.example/ihv-map-field-capture@sha256:...'
+eval "$(FIELD_CAPTURE_COMPONENT=api TAG=field-capture-api bash \
+  map/scripts/build_field_capture_image_in_k8s.sh)"
 sed "s|__MAP_FIELD_CAPTURE_IMAGE__|$MAP_FIELD_CAPTURE_IMAGE|g" \
   map/k8s/field-capture.yaml | kubectl -n ihv-cenic apply -f -
 ```

@@ -65,7 +65,10 @@
     - [x] Added a ClusterIP-only GPU Canary-Qwen-2.5B adapter, a PostGIS queue worker that
       downloads server-owned S3 objects and persists transcripts, and KEDA PostgreSQL scalers
       that start the worker/GPU only for queued audio or video and return both to zero after the
-      queue drains. In-cluster image/model-load proof remains required before live media jobs.
+      queue drains.
+    - [x] Published immutable in-cluster images for the API/worker and STT adapter, then ran
+      Kubernetes import smokes against both. The STT smoke imported NeMo SALM and the adapter;
+      live model-weight startup remains gated on the protected runtime deployment.
   - [ ] Add a Scout menu/layer: filter by date, user, source, event type, and severity; click
         entries for media playback, note details, and route context.
 

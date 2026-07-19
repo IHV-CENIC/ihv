@@ -456,49 +456,6 @@ you explicitly set `BUILD_CONTEXT_SOURCE=s3`, make the tarball root the contents
 `images/splat-trainer/` so the trainer Kaniko job only snapshots the trainer Dockerfiles,
 `run_train.sh`, `pipeline_common.sh`, and `nerfstudio_helpers.sh`.
 
----
-
-Alternative: build locally (only if you explicitly want local builds)
-
-Build:
-
-```bash
-docker build -t <registry>/<namespace>/colmap-runner:latest \
-  -f images/colmap-runner/Dockerfile .
-docker build -t <registry>/<namespace>/splat-trainer-base:latest images/splat-trainer
-docker build -t <registry>/<namespace>/splat-trainer:latest \
-  --build-arg BASE_TRAIN_IMAGE=<registry>/<namespace>/splat-trainer-base:latest \
-  -f images/splat-trainer/Dockerfile.patch images/splat-trainer
-```
-
-Notes:
-
-- The trainer base image installs Nerfstudio from GitHub; pin it via build args:
-  - Default is pinned in the Dockerfile: `50e0e3c70c775e89333256213363badbf074f29d`
-  - Override via `--build-arg NERFSTUDIO_GIT_REF=<commit-or-tag>`
-  - `--build-arg TORCH_CUDA_INDEX_URL=https://download.pytorch.org/whl/cu118`
-  - Because `NERFSTUDIO_GIT_REF` is overrideable, the training runtime probes `ns-train --help`
-    once and picks whichever checkpoint flag spelling that ref exposes (`--steps-per-save` or
-    `--logging.steps-per-save`).
-- Or use the helper script [images/build_push.sh](images/build_push.sh):
-  - Forwards `NERFSTUDIO_GIT_REF` and `TORCH_CUDA_INDEX_URL` env vars to the base build.
-  - Pushes `splat-trainer-base:<tag>` first, then the thin `splat-trainer:<tag>` image.
-  - If you set `REGISTRY_USERNAME`/`REGISTRY_PASSWORD`, it performs a non-interactive
-    `docker login` to the derived registry host before pushing.
-  - Set `REGISTRY_HOST` when the login host should differ from the first path segment of
-    `REGISTRY_REPO`.
-  - If `TAG` is not set, it auto-tags images as `ns-<nerfstudio_ref_short>` for traceability.
-
-Push:
-
-```bash
-docker push <registry>/<namespace>/colmap-runner:latest
-docker push <registry>/<namespace>/splat-trainer-base:latest
-docker push <registry>/<namespace>/splat-trainer:latest
-```
-
----
-
 Override COLMAP preset config without rebuilding the image
 
 If you want to tune `splat/configs/colmap.yaml` (e.g., thread counts) without rebuilding

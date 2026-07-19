@@ -152,16 +152,20 @@ For ExifTool option semantics, see the official
 
 ## Sorter Image
 
-Build a local sorter image with:
+Build and push the sorter image only in Kubernetes:
 
 ```bash
-docker build -f mcp/Dockerfile.sort-unsorted -t ihv-sort-unsorted:latest .
+IMAGE_NAME=ihv-sort-unsorted \
+TAG=sorter-<tag> \
+DOCKERFILE=mcp/Dockerfile.sort-unsorted \
+bash mcp/scripts/build_mcp_image_in_k8s.sh
 ```
 
 Then pass the tag when launching a Job or installing the CronJob:
 
 ```bash
-SORTER_IMAGE=ihv-sort-unsorted:latest bash scripts/trigger_sort_unsorted_job.sh
+SORTER_IMAGE=gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-sort-unsorted:sorter-<tag> \
+  bash scripts/trigger_sort_unsorted_job.sh
 ```
 
 The image installs a current `Image::ExifTool` from CPAN plus `psycopg2-binary` for the PostGIS

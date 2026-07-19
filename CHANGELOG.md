@@ -2,6 +2,11 @@
 
 ## 2026-07-18
 
+- Retired the local Docker image-build helper and its test, plus all current local-build
+  instructions for field capture, splat, MCP, and sorter images. The checked-in in-cluster
+  tarball build plus Skopeo push workflows are now the only documented image publication paths;
+  direct Kaniko registry pushes remain unsupported.
+
 - Fixed the staged-manifest resource-ratio guard for macOS temporary checkouts whose `/var`
   paths resolve through `/private/var`.
 
