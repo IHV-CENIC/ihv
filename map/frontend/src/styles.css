@@ -127,16 +127,31 @@ body {
   }
 }
 
-.workspace-link {
+.scout-link {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  min-height: 2.25rem;
+  padding: 0.25rem 0.65rem;
   color: #d8ecdd;
-  font-size: 0.75rem;
-  font-weight: 700;
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.25rem;
+  background: rgb(255 255 255 / 7%);
+  border: 1px solid rgb(255 255 255 / 10%);
+  border-radius: 0.5rem;
   text-decoration: none;
+  transition: background 150ms ease, border-color 150ms ease, color 150ms ease;
 }
 
-.workspace-link:hover {
+.scout-link:hover {
   color: #a8d9b2;
-  text-decoration: underline;
+  background: rgb(255 255 255 / 11%);
+}
+
+.scout-link:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
 }
 
 .auth-page {

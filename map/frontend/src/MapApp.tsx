@@ -176,8 +176,8 @@ export default function MapApp() {
           <p className="lede">Explore imagery and sensor data from the catalog.</p>
         </div>
         <nav aria-label="Map layer controls" className="topbar-menu">
-          <a className="workspace-link" href="/field-capture">
-            Field workspace
+          <a aria-label="Open Scout workspace" className="scout-link" href="/field-capture">
+            Scout
           </a>
           <ImageryControls
             datasets={datasets}

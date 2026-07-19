@@ -28,41 +28,6 @@
 
 ## Priority Task
 
-- [x] webapp: i tried to create an account, after filling out the form and clicking 'create' it
-      went back to the empty create account form with no other info; unclear if the account was
-      successfully created? if it was successful, it should progress; exercise the account
-      creation flow e2e and confirm you can create one and log in successfully
-  - Live E2E on 2026-07-19 created an isolated account, showed the explicit sign-in/verification
-    state after submission, verified the emailed link, and reached `Ready for field capture`.
-    The email URL normalizer now preserves Better Auth's existing `/api/auth/` prefix instead of
-    emitting the broken `/api/auth/api/auth/verify-email` link; the corrected auth broker is
-    deployed at digest `sha256:1c2aee35374c15f128801ae1ce66ebd4e5e1a330e7b77064ba3346d35f33064c`.
-
-- [x] layer sorting: add button to cycle through ascending/descending sort order to the right
-      of the sort dropdown
-  - Added an accessible, persisted ascending/descending toggle beside the catalog sort
-    selector. It reverses imagery browser groups and entries without changing MapLibre Active
-    Layers draw order.
-
-- [x] webapp: replace floating vegetation index scale with fixed scale to the right of the
-      distance scale element
-  - Replaced the draggable overlay with a fixed MapLibre control immediately right of the
-    metric scale. It appears only while an enabled vegetation-index layer is visible and no
-    longer persists a floating-card position.
-
-- [x] currently imagery layers are grouped by type (RGB, multispectral) - add a dropdown next
-      to the selection buttons to change the grouping (none, type, block, date); add a dropdown
-      to sort layers (type, block, date)
-  - Added validated, persisted grouping and sorting preferences without changing Active Layers
-    draw order. The imagery browser supports no grouping or type/block/date groups, with a
-    separate type/block/date sort selector and group-wide selection controls.
-
-- [x] add these vegetation indices to the dropdown: MSAVI, EVI, NDWI; for rgb orthomosaics, add
-      dropdown to select RGB and VARI
-  - Added MSAVI, EVI, and NDWI expressions to the persisted multispectral selector and an
-    RGB/VARI selector for true RGB orthomosaics. Public TiTiler requests validated every new
-    expression; MSAVI uses explicit multiplication because TiTiler interprets `^` as XOR.
-
 - [/] webui: Build a protected field-capture API: sessions/tracks, notes/scout events,
   presigned media uploads, PostGIS writes, and async media/STT processing.
   - [x] implement user accounts with Better Auth and a private field-workspace UI

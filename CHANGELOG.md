@@ -2,6 +2,8 @@
 
 ## 2026-07-19
 
+- Replaced the plain Field workspace link with a Scout button styled to match the layer controls.
+
 - Defaulted the native MapLibre attribution control to collapsed and right-aligned the map brand
   so it no longer overlaps the layer-control cluster.
 
