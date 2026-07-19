@@ -30,6 +30,7 @@ root="$(cd "${here}/../.." && pwd)"
 # A registry request can hang after all layer bytes have been sent. Keep that bounded so the
 # Job's normal backoff can retry the same Kaniko-tar/Skopeo-push workflow.
 : "${SKOPEO_COMMAND_TIMEOUT:=30m}"
+: "${SKOPEO_IDLE_TIMEOUT_SECONDS:=180}"
 : "${UPLOAD_BUILDCTX_HELPER:=${root}/splat/scripts/upload_buildctx_from_archive.sh}"
 : "${WAIT_JOB_HELPER:=${root}/scripts/wait_job.sh}"
 : "${REGISTRY_PROBE:=${root}/scripts/dev/gitlab_registry_v2_probe.py}"
@@ -110,6 +111,7 @@ KANIKO_REGISTRY_MIRROR="${KANIKO_REGISTRY_MIRROR}" \
 KANIKO_IMAGE_DOWNLOAD_RETRY="${KANIKO_IMAGE_DOWNLOAD_RETRY}" \
 SKOPEO_IMAGE="${SKOPEO_IMAGE}" \
 SKOPEO_COMMAND_TIMEOUT="${SKOPEO_COMMAND_TIMEOUT}" \
+SKOPEO_IDLE_TIMEOUT_SECONDS="${SKOPEO_IDLE_TIMEOUT_SECONDS}" \
 GIT_SSH_ENV_BLOCK="" \
 GIT_SSH_VOLUME_BLOCK="" \
 GIT_SSH_VOLUME_MOUNT_BLOCK="" \

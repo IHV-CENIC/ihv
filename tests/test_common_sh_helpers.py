@@ -23,6 +23,7 @@ def test_push_image_from_pod_uses_live_splat_helpers_and_templates():
     assert '"${root}/splat/k8s/jobs/push-image-from-pod.job.yaml"' in script
     assert 'SOURCE_TAR_FETCH_RETRIES:=5' in script
     assert 'SKOPEO_COMMAND_TIMEOUT:=30m' in script
+    assert 'SKOPEO_IDLE_TIMEOUT_SECONDS:=180' in script
 
 
 def test_common_sh_bootstraps_incluster_kubectl_config(tmp_path: Path):

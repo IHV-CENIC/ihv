@@ -98,16 +98,37 @@ spec:
         - name: skopeo-push
           image: __SKOPEO_IMAGE__
           imagePullPolicy: IfNotPresent
-          command: ["skopeo"]
+          command: ["sh", "-ceu"]
           args:
-            # Keep the stalled-push recovery path bounded as well as the original build Job.
-            - --command-timeout=__SKOPEO_COMMAND_TIMEOUT__
-            - copy
-            - --debug
-            - --dest-authfile=/kaniko/.docker/config.json
-            - --retry-times=20
-            - docker-archive:/workspace/image.tar:__DESTINATION_IMAGE__
-            - docker://__DESTINATION_IMAGE__
+            # Preserve the Skopeo-only relay while failing a dead registry request promptly.
+            - |
+              skopeo --command-timeout=__SKOPEO_COMMAND_TIMEOUT__ copy --debug \
+                --dest-authfile=/kaniko/.docker/config.json --retry-times=20 \
+                docker-archive:/workspace/image.tar:__DESTINATION_IMAGE__ \
+                docker://__DESTINATION_IMAGE__ &
+              skopeo_pid="$!"
+              idle_seconds=0
+              previous_tx=""
+              previous_cpu=""
+              while kill -0 "${skopeo_pid}" 2>/dev/null; do
+                tx="$(awk 'NR > 2 { total += $10 } END { print total + 0 }' /proc/${skopeo_pid}/net/dev 2>/dev/null || printf 0)"
+                cpu="$(awk '{ total += $14 + $15 } END { print total + 0 }' /proc/${skopeo_pid}/task/*/stat 2>/dev/null || printf 0)"
+                if [ "${tx}" = "${previous_tx}" ] && [ "${cpu}" = "${previous_cpu}" ]; then
+                  idle_seconds=$((idle_seconds + 15))
+                  if [ "${idle_seconds}" -ge __SKOPEO_IDLE_TIMEOUT_SECONDS__ ]; then
+                    echo "Skopeo made no CPU or egress progress for ${idle_seconds}s; retrying Job." >&2
+                    kill -TERM "${skopeo_pid}" 2>/dev/null || true
+                    wait "${skopeo_pid}" || true
+                    exit 1
+                  fi
+                else
+                  idle_seconds=0
+                fi
+                previous_tx="${tx}"
+                previous_cpu="${cpu}"
+                sleep 15
+              done
+              wait "${skopeo_pid}"
           volumeMounts:
             - name: docker-config
               mountPath: /kaniko/.docker
