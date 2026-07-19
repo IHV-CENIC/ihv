@@ -6,12 +6,9 @@ import json
 from pathlib import Path
 from typing import Any, Mapping
 
-from map.ingestion.review_action_requests import ReviewActionWorkflowRequest
 from map.ingestion.review_action_copy_move import copy_move_report
-from map.ingestion.review_action_cli_s3 import (
-    CommandRunner,
-    execute_rollback_operation_cli_s3,
-)
+from map.ingestion.review_action_python_s3 import execute_rollback_operation_python_s3
+from map.ingestion.review_action_requests import ReviewActionWorkflowRequest
 from map.ingestion.s3_operation_reports import (
     S3OperationReportSpec,
     s3_operation_report,
@@ -27,8 +24,6 @@ def run_copy_tagging_request(
     execute_copy_tagging: bool,
     max_copy_operations: int = 0,
     endpoint_url: str | None = None,
-    aws_cli: str | None = None,
-    runner: CommandRunner | None = None,
 ) -> dict[str, Any]:
     """Build a copy/tagging report from approved sorting candidates.
 
@@ -41,13 +36,10 @@ def run_copy_tagging_request(
     Args:
         approval_plan: Approval manifest produced by the sorting approval workflow.
         trigger_copy_tagging: Whether to include selected operation rows in the report.
-        execute_copy_tagging: Whether selected rows should call the AWS CLI instead of staying
+        execute_copy_tagging: Whether selected rows should call boto3 instead of staying
             in dry-run status.
         max_copy_operations: Maximum selected operations; ``0`` means no explicit limit.
-        endpoint_url: Optional S3-compatible endpoint URL passed to ``aws s3api``.
-        aws_cli: Optional AWS CLI executable path. ``MAP_AWS_CLI`` or ``aws`` is used when
-            omitted.
-        runner: Optional command runner used by tests or callers that need command injection.
+        endpoint_url: Optional S3-compatible endpoint URL passed to boto3.
 
     Returns:
         Report payload containing trigger flags, operation rows, and summary counts for
@@ -66,8 +58,6 @@ def run_copy_tagging_request(
         execute_copy_tagging=execute_copy_tagging,
         max_copy_operations=max_copy_operations,
         endpoint_url=endpoint_url,
-        aws_cli=aws_cli,
-        runner=runner,
     )
 
 
@@ -78,8 +68,6 @@ def run_rollback_request(
     execute_rollback: bool,
     max_rollback_operations: int = 0,
     endpoint_url: str | None = None,
-    aws_cli: str | None = None,
-    runner: CommandRunner | None = None,
 ) -> dict[str, Any]:
     """Build a rollback report from approved destination-copy operations.
 
@@ -90,12 +78,10 @@ def run_rollback_request(
     Args:
         rollback_plan: Rollback manifest produced from an approval plan.
         trigger_rollback: Whether to include selected rollback rows in the report.
-        execute_rollback: Whether selected rows should call the AWS CLI instead of staying in
+        execute_rollback: Whether selected rows should call boto3 instead of staying in
             dry-run status.
         max_rollback_operations: Maximum selected operations; ``0`` means no explicit limit.
         endpoint_url: Optional S3-compatible endpoint URL.
-        aws_cli: Optional AWS CLI executable path.
-        runner: Optional command runner used by tests or callers that need command injection.
 
     Returns:
         Report payload containing trigger flags, operation rows, and summary counts for
@@ -118,8 +104,6 @@ def run_rollback_request(
             operation,
             execute=execute_rollback,
             endpoint_url=endpoint_url,
-            aws_cli=aws_cli,
-            runner=runner,
         ),
     )
 
@@ -129,17 +113,13 @@ def _rollback_result(
     *,
     execute: bool,
     endpoint_url: str | None,
-    aws_cli: str | None,
-    runner: CommandRunner | None,
 ) -> dict[str, Any]:
     """Return one rollback result row, executing destination deletion when requested.
 
     Args:
         operation: Rollback operation from the rollback manifest.
-        execute: Whether to call the AWS CLI or leave the row in dry-run status.
+        execute: Whether to call boto3 or leave the row in dry-run status.
         endpoint_url: Optional S3-compatible endpoint URL.
-        aws_cli: Optional AWS CLI executable path.
-        runner: Optional command runner for tests or custom execution environments.
 
     Returns:
         Result row with ``dry_run``, ``deleted``, or ``failed`` status. Exceptions from the
@@ -155,8 +135,8 @@ def _rollback_result(
     if not execute:
         return result
     try:
-        execute_rollback_operation_cli_s3(operation, endpoint_url, aws_cli, runner)
-    except Exception as exc:  # pragma: no cover - exercised through tests with fake runners.
+        execute_rollback_operation_python_s3(operation, endpoint_url)
+    except Exception as exc:  # pragma: no cover - exercised through fake boto3 clients.
         return {**result, "status": "failed", "error": str(exc)}
     return {**result, "status": "deleted"}
 
@@ -168,7 +148,7 @@ def write_review_action_execution_reports(
 
     Args:
         request: Review-action workflow request containing manifest paths,
-            execution gates, S3 endpoint settings, and optional command runner.
+            execution gates, and S3 endpoint settings.
 
     Returns:
         Output paths and summary payloads for copy/tagging and rollback
@@ -189,8 +169,6 @@ def write_review_action_execution_reports(
         execute_copy_tagging=request.execute_copy_tagging,
         max_copy_operations=request.max_copy_operations,
         endpoint_url=request.endpoint_url,
-        aws_cli=request.aws_cli,
-        runner=request.runner,
     )
     copy_report_file = Path(request.copy_report_output_path)
     write_json(copy_report_file, copy_report, create_parents=True, sort_keys=True)
@@ -200,8 +178,6 @@ def write_review_action_execution_reports(
         execute_rollback=request.execute_rollback,
         max_rollback_operations=request.max_rollback_operations,
         endpoint_url=request.endpoint_url,
-        aws_cli=request.aws_cli,
-        runner=request.runner,
     )
     rollback_report_file = Path(
         request.rollback_report_output_path

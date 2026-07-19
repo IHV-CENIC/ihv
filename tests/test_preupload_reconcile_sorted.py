@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 from typing import Sequence
 
-from preupload_reconcile_sorted import reconcile_sorted_prefix_moves
+from storage.scripts.preupload_reconcile_sorted import reconcile_sorted_prefix_moves
 
 
 def test_reconcile_sorted_prefix_moves_uses_rclone_moveto(tmp_path: Path) -> None:

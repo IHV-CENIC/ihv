@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from align_local_sorted_to_s3_execution import apply_plans, prune_empty_dirs
-from align_local_sorted_to_s3_planning import MovePlan
+from storage.scripts.align_local_sorted_to_s3_execution import apply_plans, prune_empty_dirs
+from storage.scripts.align_local_sorted_to_s3_planning import MovePlan
 
 
 def test_apply_plans_removes_duplicates_when_enabled(tmp_path: Path) -> None:

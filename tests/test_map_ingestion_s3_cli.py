@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from dataclasses import fields
+from importlib.util import find_spec
 import subprocess
 
 import pytest
@@ -11,7 +13,10 @@ from map.ingestion import (
     dagster_report_writers,
     embedded_gps_s3,
     extractor_s3_materialization,
-    review_action_cli_s3,
+    review_action_copy_move,
+    review_action_execution_reports,
+    review_action_python_s3,
+    review_action_requests,
     s3_inventory,
 )
 from map.ingestion import s3_cli
@@ -21,16 +26,34 @@ from map.ingestion.s3_inventory import list_s3_objects
 def test_aws_cli_command_construction_and_execution_have_one_owner() -> None:
     """Keep shared AWS CLI setup and text execution out of operation modules."""
 
-    assert s3_cli.__all__ == ["aws_cli_base", "run_aws_cli"]
+    assert s3_cli.__all__ == ["AwsCliTextRunner", "aws_cli_base", "run_aws_cli"]
     for module in (
         s3_inventory,
         extractor_s3_materialization,
         embedded_gps_s3,
         dagster_artifact_io,
         dagster_report_writers,
-        review_action_cli_s3,
     ):
         assert "subprocess" not in module.__dict__
+
+
+def test_review_actions_do_not_restore_cli_runtime_dispatch() -> None:
+    """Keep guarded review actions on the image-guaranteed boto3 owner."""
+
+    assert find_spec("map.ingestion.review_action_cli_s3") is None
+    assert find_spec("map.ingestion.review_action_s3_execution") is None
+    request_field_names = {
+        field.name for field in fields(review_action_requests.ReviewActionWorkflowRequest)
+    }
+    assert request_field_names.isdisjoint({"aws_cli", "runner"})
+    for module in (
+        review_action_copy_move,
+        review_action_execution_reports,
+        review_action_python_s3,
+        review_action_requests,
+    ):
+        assert "AwsCliTextRunner" not in module.__dict__
+        assert "MAP_REVIEW_ACTION_S3_RUNTIME" not in module.__dict__
 
 
 def test_run_aws_cli_captures_decoded_output(monkeypatch: pytest.MonkeyPatch) -> None:

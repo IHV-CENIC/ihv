@@ -1,9 +1,10 @@
-"""Tests for review-action S3 execution and rollback behavior."""
+"""Tests for boto3-only review-action S3 execution and rollback behavior."""
 
 from __future__ import annotations
 
-import subprocess
+from typing import Any
 
+import boto3
 from botocore.exceptions import ClientError
 
 import map.ingestion.review_action_python_s3 as python_s3
@@ -21,8 +22,8 @@ def _single_operation_approval(
     set_id: str = "m3m-2026-03-25-dji-001",
     size: int | None = None,
     source_etag: str = "etag-jpg",
-) -> dict:
-    """Build a minimal approved copy-operation payload for execution tests.
+) -> dict[str, object]:
+    """Build the smallest approved copy-operation payload for an execution test.
 
     Args:
         source_key: S3 key that the operation should copy from unsorted storage.
@@ -32,10 +33,10 @@ def _single_operation_approval(
         source_etag: Source ETag recorded in the approval payload.
 
     Returns:
-        Approval payload accepted by ``run_copy_tagging_request``.
+        Approval payload accepted by :func:`run_copy_tagging_request`.
     """
 
-    operation = {
+    operation: dict[str, object] = {
         "source_key": source_key,
         "source_etag": source_etag,
         "destination_key": destination_key,
@@ -55,92 +56,100 @@ def _single_operation_approval(
     }
 
 
-def test_copy_tagging_execution_uses_s3_preflights(monkeypatch) -> None:
+class _FakeManagedCopyClient:
+    """Small boto3-like S3 client double for guarded review-action operations."""
+
+    def __init__(self, objects: dict[str, dict[str, object]]) -> None:
+        """Store independent object-head payloads keyed by S3 key."""
+
+        self.objects = {key: dict(payload) for key, payload in objects.items()}
+        self.copy_calls: list[dict[str, object]] = []
+        self.deleted_keys: list[str] = []
+
+    def head_object(self, *, Bucket: str, Key: str) -> dict[str, object]:
+        """Return the configured object head or a boto3-style missing-key error."""
+
+        del Bucket
+        if Key not in self.objects:
+            raise ClientError({"Error": {"Code": "404"}}, "HeadObject")
+        return dict(self.objects[Key])
+
+    def copy(
+        self,
+        *,
+        CopySource: dict[str, str],
+        Bucket: str,
+        Key: str,
+        ExtraArgs: dict[str, str],
+    ) -> None:
+        """Record a managed copy and expose a multipart-style destination ETag."""
+
+        self.copy_calls.append(
+            {
+                "CopySource": dict(CopySource),
+                "Bucket": Bucket,
+                "Key": Key,
+                "ExtraArgs": dict(ExtraArgs),
+            }
+        )
+        self.objects[Key] = {
+            **self.objects[CopySource["Key"]],
+            "ETag": '"managed-copy-etag-4"',
+        }
+
+    def delete_object(self, *, Bucket: str, Key: str) -> None:
+        """Record a delete and remove the configured object."""
+
+        del Bucket
+        self.deleted_keys.append(Key)
+        self.objects.pop(Key, None)
+
+
+def _source_payload(
+    etag: str = "etag-jpg",
+    size: int = 20,
+) -> dict[str, object]:
+    """Build the object-head payload used for a review-action source object."""
+
+    return {"ETag": f'"{etag}"', "ContentLength": size}
+
+
+def _use_client(
+    monkeypatch: Any,
+    client: _FakeManagedCopyClient,
+) -> list[str | None]:
+    """Patch the sole review-action S3 owner and return captured endpoint values."""
+
+    endpoints: list[str | None] = []
+
+    def client_factory(endpoint_url: str | None) -> _FakeManagedCopyClient:
+        """Record the endpoint sent to the client owner and return the test client."""
+
+        endpoints.append(endpoint_url)
+        return client
+
+    monkeypatch.setattr(python_s3, "python_s3_client", client_factory)
+    return endpoints
+
+
+def test_copy_tagging_execution_uses_boto3_preflights(monkeypatch) -> None:
     """Executing copy/tagging should verify copies and delete accepted sources."""
 
-    monkeypatch.setenv("S3_ENDPOINT_URL", "https://s3.example.test")
-    calls: list[list[str]] = []
-    copied_destinations: set[str] = set()
-    deleted_sources: set[str] = set()
     source_key = "IHV_UPLOAD/_unsorted/M3M/DJI_202603251450_001/DJI_20260325150238_0001_D.JPG"
     destination_key = "IHV_UPLOAD/_sorted_data/BLOCKS/H4/file.JPG"
-
-    def runner(args):
-        """Record AWS CLI calls and fake copy/tagging preflight responses."""
-
-        calls.append(list(args))
-        key = args[args.index("--key") + 1]
-        if "head-object" in args and key == source_key:
-            if key in deleted_sources:
-                return subprocess.CompletedProcess(args, 1, "", "not found")
-            return subprocess.CompletedProcess(
-                args,
-                0,
-                '{"ETag": "etag-jpg", "ContentLength": 20}',
-                "",
-            )
-        if "head-object" in args:
-            if key in copied_destinations:
-                return subprocess.CompletedProcess(
-                    args,
-                    0,
-                    '{"ETag": "etag-jpg", "ContentLength": 20}',
-                    "",
-                )
-            return subprocess.CompletedProcess(args, 1, "", "not found")
-        if "copy-object" in args:
-            copied_destinations.add(key)
-            return subprocess.CompletedProcess(args, 0, "{}", "")
-        if "delete-object" in args:
-            deleted_sources.add(key)
-            return subprocess.CompletedProcess(args, 0, "{}", "")
-        return subprocess.CompletedProcess(args, 0, "{}", "")
+    client = _FakeManagedCopyClient({source_key: _source_payload()})
+    endpoints = _use_client(monkeypatch, client)
 
     result = run_copy_tagging_request(
         _single_operation_approval(source_key, destination_key),
         trigger_copy_tagging=True,
         execute_copy_tagging=True,
-        runner=runner,
+        endpoint_url="https://s3.example.test",
     )
 
     assert result["summary"]["executed_operation_count"] == 1
     assert result["summary"]["moved_operation_count"] == 1
-    assert any(
-        "--endpoint-url" in call and "https://s3.example.test" in call for call in calls
-    )
-    assert any("copy-object" in call for call in calls)
-    assert any("delete-object" in call and source_key in call for call in calls)
-    assert result["operations"][0]["status"] == "moved"
-
-
-def test_python_copy_tagging_uses_managed_copy(monkeypatch) -> None:
-    """The boto3 runtime should use managed copy so large objects can multipart-copy."""
-
-    monkeypatch.delenv("MAP_REVIEW_ACTION_S3_RUNTIME", raising=False)
-    source_key = "IHV_UPLOAD/_unsorted/I360/VID_20251217_132916_00_019.insv"
-    destination_key = (
-        "IHV_UPLOAD/_sorted_data/BLOCKS/H4/2025-12-17/i360/"
-        "20251217_132916_019/VID_20251217_132916_00_019.insv"
-    )
-    client = _FakeManagedCopyClient(source_key, source_etag="etag-jpg-10")
-    monkeypatch.setattr(
-        python_s3,
-        "python_s3_client",
-        lambda endpoint_url: client,
-    )
-
-    result = run_copy_tagging_request(
-        _single_operation_approval(
-            source_key,
-            destination_key,
-            size=20,
-            source_etag="etag-jpg-10",
-        ),
-        trigger_copy_tagging=True,
-        execute_copy_tagging=True,
-    )
-
-    assert result["summary"]["moved_operation_count"] == 1
+    assert endpoints == ["https://s3.example.test", "https://s3.example.test"]
     assert client.copy_calls == [
         {
             "CopySource": {"Bucket": "ihv-cenic", "Key": source_key},
@@ -152,8 +161,8 @@ def test_python_copy_tagging_uses_managed_copy(monkeypatch) -> None:
             },
         }
     ]
-    assert client.copy_object_calls == 0
-    assert client.deleted_sources == [source_key]
+    assert client.deleted_keys == [source_key]
+    assert result["operations"][0]["status"] == "moved"
 
 
 def test_python_s3_client_uses_bounded_timeout_config(monkeypatch) -> None:
@@ -162,6 +171,8 @@ def test_python_s3_client_uses_bounded_timeout_config(monkeypatch) -> None:
     captured: dict[str, object] = {}
 
     def fake_client(service_name: str, **kwargs: object) -> object:
+        """Capture boto3 client configuration without creating a network client."""
+
         captured["service_name"] = service_name
         captured.update(kwargs)
         return object()
@@ -172,9 +183,6 @@ def test_python_s3_client_uses_bounded_timeout_config(monkeypatch) -> None:
     monkeypatch.setenv("MAP_REVIEW_ACTION_S3_RETRY_MODE", "standard")
     monkeypatch.setenv("MAP_REVIEW_ACTION_S3_POOL_CONNECTIONS", "96")
     monkeypatch.setattr(python_s3._THREAD_LOCAL, "s3_clients", {}, raising=False)
-
-    import boto3
-
     monkeypatch.setattr(boto3, "client", fake_client)
 
     python_s3.python_s3_client("https://s3.example.test")
@@ -200,141 +208,68 @@ def test_python_s3_client_uses_bounded_timeout_config(monkeypatch) -> None:
     assert fallback_config.retries["mode"] == "adaptive"
 
 
-def test_copy_tagging_execution_treats_matching_destination_as_move_ready() -> None:
-    """Reruns should delete the source when an earlier apply already copied it."""
+def test_copy_tagging_treats_matching_destination_as_move_ready(monkeypatch) -> None:
+    """Reruns should delete a source when a prior apply copied a matching destination."""
 
-    calls: list[list[str]] = []
-    deleted_sources: set[str] = set()
     source_key = "IHV_UPLOAD/_unsorted/M3M/DJI_202603251450_001/DJI_20260325150238_0001_D.JPG"
     destination_key = "IHV_UPLOAD/_sorted_data/BLOCKS/H4/file.JPG"
-
-    def runner(args):
-        """Record AWS CLI calls and fake an existing matching destination."""
-
-        calls.append(list(args))
-        key = args[args.index("--key") + 1]
-        if "head-object" in args and key == source_key:
-            if key in deleted_sources:
-                return subprocess.CompletedProcess(args, 1, "", "not found")
-            return subprocess.CompletedProcess(
-                args,
-                0,
-                '{"ETag": "etag-jpg", "ContentLength": 20}',
-                "",
-            )
-        if "head-object" in args:
-            return subprocess.CompletedProcess(
-                args,
-                0,
-                '{"ETag": "etag-jpg", "ContentLength": 20}',
-                "",
-            )
-        if "delete-object" in args:
-            deleted_sources.add(key)
-            return subprocess.CompletedProcess(args, 0, "{}", "")
-        return subprocess.CompletedProcess(args, 0, "{}", "")
+    client = _FakeManagedCopyClient(
+        {
+            source_key: _source_payload(),
+            destination_key: _source_payload(),
+        }
+    )
+    _use_client(monkeypatch, client)
 
     result = run_copy_tagging_request(
         _single_operation_approval(source_key, destination_key),
         trigger_copy_tagging=True,
         execute_copy_tagging=True,
-        runner=runner,
     )
 
-    assert result["summary"]["executed_operation_count"] == 1
     assert result["summary"]["moved_operation_count"] == 1
-    assert not any("copy-object" in call for call in calls)
-    assert any("delete-object" in call and source_key in call for call in calls)
+    assert client.copy_calls == []
+    assert client.deleted_keys == [source_key]
 
 
-def test_copy_tagging_execution_is_idempotent_after_source_move() -> None:
-    """Reruns should succeed when the source is gone but the destination matches."""
+def test_copy_tagging_is_idempotent_after_source_move(monkeypatch) -> None:
+    """Reruns should report success when a verified destination outlives its source."""
 
-    calls: list[list[str]] = []
     source_key = "IHV_UPLOAD/_unsorted/M3M/DJI_202603251450_001/DJI_20260325150238_0001_D.JPG"
-
-    def runner(args):
-        """Record AWS CLI calls and fake an already-moved source object."""
-
-        calls.append(list(args))
-        key = args[args.index("--key") + 1]
-        if "head-object" in args and key == source_key:
-            return subprocess.CompletedProcess(args, 1, "", "not found")
-        if "head-object" in args:
-            return subprocess.CompletedProcess(
-                args,
-                0,
-                '{"ETag": "etag-jpg", "ContentLength": 20}',
-                "",
-            )
-        return subprocess.CompletedProcess(args, 0, "{}", "")
+    destination_key = "IHV_UPLOAD/_sorted_data/BLOCKS/H4/file.JPG"
+    client = _FakeManagedCopyClient({destination_key: _source_payload()})
+    _use_client(monkeypatch, client)
 
     result = run_copy_tagging_request(
-        _single_operation_approval(
-            source_key,
-            "IHV_UPLOAD/_sorted_data/BLOCKS/H4/file.JPG",
-            size=20,
-        ),
+        _single_operation_approval(source_key, destination_key, size=20),
         trigger_copy_tagging=True,
         execute_copy_tagging=True,
-        runner=runner,
     )
 
     assert result["summary"]["executed_operation_count"] == 1
     assert result["summary"]["source_already_absent_operation_count"] == 1
     assert result["operations"][0]["source_delete_status"] == "already_absent"
-    assert not any("delete-object" in call for call in calls)
+    assert client.deleted_keys == []
 
 
-def test_copy_tagging_deletes_duplicate_source_after_all_destinations() -> None:
-    """Split-style duplicate source keys should be deleted once after every copy."""
+def test_copy_tagging_deletes_duplicate_source_after_all_destinations(monkeypatch) -> None:
+    """One source should be deleted after every selected destination has been copied."""
 
-    calls: list[list[str]] = []
-    copied_destinations: set[str] = set()
-    deleted_sources: set[str] = set()
     source_key = "IHV_UPLOAD/_unsorted/M3M/DJI_202603251450_001/DJI_20260325150238_0001_D.JPG"
-
-    def runner(args):
-        """Record AWS CLI calls for a duplicate-source move group."""
-
-        calls.append(list(args))
-        key = args[args.index("--key") + 1]
-        if "head-object" in args and key == source_key:
-            if key in deleted_sources:
-                return subprocess.CompletedProcess(args, 1, "", "not found")
-            return subprocess.CompletedProcess(
-                args,
-                0,
-                '{"ETag": "etag-jpg", "ContentLength": 20}',
-                "",
-            )
-        if "head-object" in args:
-            if key in copied_destinations:
-                return subprocess.CompletedProcess(
-                    args,
-                    0,
-                    '{"ETag": "etag-jpg", "ContentLength": 20}',
-                    "",
-                )
-            return subprocess.CompletedProcess(args, 1, "", "not found")
-        if "copy-object" in args:
-            copied_destinations.add(key)
-            return subprocess.CompletedProcess(args, 0, "{}", "")
-        if "delete-object" in args:
-            deleted_sources.add(key)
-            return subprocess.CompletedProcess(args, 0, "{}", "")
-        return subprocess.CompletedProcess(args, 0, "{}", "")
-
+    first_destination = "IHV_UPLOAD/_sorted_data/BLOCKS/H4/file.JPG"
+    second_destination = "IHV_UPLOAD/_sorted_data/BLOCKS/H5/file.JPG"
+    client = _FakeManagedCopyClient({source_key: _source_payload()})
+    _use_client(monkeypatch, client)
     approval = {
         "approval_candidates": [
             _single_operation_approval(
                 source_key,
-                "IHV_UPLOAD/_sorted_data/BLOCKS/H4/file.JPG",
+                first_destination,
                 set_id="m3m-2026-03-25-dji-001-split-h4",
             )["approval_candidates"][0],
             _single_operation_approval(
                 source_key,
-                "IHV_UPLOAD/_sorted_data/BLOCKS/H5/file.JPG",
+                second_destination,
                 set_id="m3m-2026-03-25-dji-001-split-h5",
             )["approval_candidates"][0],
         ]
@@ -344,53 +279,30 @@ def test_copy_tagging_deletes_duplicate_source_after_all_destinations() -> None:
         approval,
         trigger_copy_tagging=True,
         execute_copy_tagging=True,
-        runner=runner,
     )
 
-    copy_indexes = [index for index, call in enumerate(calls) if "copy-object" in call]
-    delete_indexes = [index for index, call in enumerate(calls) if "delete-object" in call]
     assert result["summary"]["moved_operation_count"] == 2
-    assert len(copy_indexes) == 2
-    assert len(delete_indexes) == 1
-    assert delete_indexes[0] > max(copy_indexes)
+    assert [call["Key"] for call in client.copy_calls] == [
+        first_destination,
+        second_destination,
+    ]
+    assert client.deleted_keys == [source_key]
 
 
-def test_copy_tagging_deletes_same_size_duplicate_destination_source() -> None:
-    """Duplicate source folders can share one sorted destination with the same size."""
+def test_copy_tagging_deletes_same_size_duplicate_destination_sources(monkeypatch) -> None:
+    """Same-size duplicate sources may safely reuse an already-created destination."""
 
-    calls: list[list[str]] = []
-    deleted_sources: set[str] = set()
     primary_source = "IHV_UPLOAD/_unsorted/Mini/2026-1-8/DCIM/DJI_001/file.MP4"
     duplicate_source = "IHV_UPLOAD/_unsorted/Mini/2026-01-08/DCIM/DJI_001/file.MP4"
     destination_key = "IHV_UPLOAD/_sorted_data/BLOCKS/I/2026-01-08/mini/DJI_001/file.MP4"
-
-    def runner(args):
-        """Record AWS CLI calls for duplicate source folders targeting one destination."""
-
-        calls.append(list(args))
-        key = args[args.index("--key") + 1]
-        if "head-object" in args and key in {primary_source, duplicate_source}:
-            if key in deleted_sources:
-                return subprocess.CompletedProcess(args, 1, "", "not found")
-            etag = "etag-primary" if key == primary_source else "etag-duplicate"
-            return subprocess.CompletedProcess(
-                args,
-                0,
-                f'{{"ETag": "{etag}", "ContentLength": 100}}',
-                "",
-            )
-        if "head-object" in args:
-            return subprocess.CompletedProcess(
-                args,
-                0,
-                '{"ETag": "etag-primary", "ContentLength": 100}',
-                "",
-            )
-        if "delete-object" in args:
-            deleted_sources.add(key)
-            return subprocess.CompletedProcess(args, 0, "{}", "")
-        return subprocess.CompletedProcess(args, 0, "{}", "")
-
+    client = _FakeManagedCopyClient(
+        {
+            primary_source: _source_payload("etag-primary", 100),
+            duplicate_source: _source_payload("etag-duplicate", 100),
+            destination_key: _source_payload("etag-primary", 100),
+        }
+    )
+    _use_client(monkeypatch, client)
     approval = {
         "approval_candidates": [
             _single_operation_approval(
@@ -414,47 +326,37 @@ def test_copy_tagging_deletes_same_size_duplicate_destination_source() -> None:
         approval,
         trigger_copy_tagging=True,
         execute_copy_tagging=True,
-        runner=runner,
     )
 
     assert result["summary"]["moved_operation_count"] == 2
     assert result["summary"]["source_deleted_operation_count"] == 2
-    assert {item["source_key"] for item in result["operations"]} == {
-        primary_source,
-        duplicate_source,
-    }
+    assert client.copy_calls == []
+    assert set(client.deleted_keys) == {primary_source, duplicate_source}
     assert any(
         item.get("destination_state") == "existing_same_size_destination"
         for item in result["operations"]
     )
-    assert any("delete-object" in call and duplicate_source in call for call in calls)
 
 
-def test_rollback_execution_verifies_source_and_deletes_destination() -> None:
-    """Executing rollback should verify source ETag before deleting destination copies."""
+def test_rollback_execution_verifies_source_and_deletes_destination(monkeypatch) -> None:
+    """Rollback should verify the approved source ETag before deleting its destination."""
 
-    calls: list[list[str]] = []
-
-    def runner(args):
-        """Record AWS CLI calls and fake rollback preflight responses."""
-
-        calls.append(list(args))
-        if "head-object" in args and "_unsorted/" in args[-1]:
-            return subprocess.CompletedProcess(args, 0, '{"ETag": "etag-jpg"}', "")
-        if "head-object" in args:
-            return subprocess.CompletedProcess(args, 0, '{"ETag": "dest-etag"}', "")
-        return subprocess.CompletedProcess(args, 0, "{}", "")
-
+    source_key = "IHV_UPLOAD/_unsorted/M3M/DJI_202603251450_001/DJI_20260325150238_0001_D.JPG"
+    destination_key = "IHV_UPLOAD/_sorted_data/file.JPG"
+    client = _FakeManagedCopyClient(
+        {
+            source_key: _source_payload(),
+            destination_key: _source_payload("dest-etag"),
+        }
+    )
+    _use_client(monkeypatch, client)
     rollback = {
         "rollback_operations": [
             {
                 "set_id": "m3m-2026-03-25-dji-001",
-                "destination_uri": "s3://ihv-cenic/IHV_UPLOAD/_sorted_data/file.JPG",
-                "destination_key": "IHV_UPLOAD/_sorted_data/file.JPG",
-                "source_key": (
-                    "IHV_UPLOAD/_unsorted/M3M/DJI_202603251450_001/"
-                    "DJI_20260325150238_0001_D.JPG"
-                ),
+                "destination_uri": f"s3://ihv-cenic/{destination_key}",
+                "destination_key": destination_key,
+                "source_key": source_key,
                 "source_etag": "etag-jpg",
             }
         ]
@@ -464,57 +366,8 @@ def test_rollback_execution_verifies_source_and_deletes_destination() -> None:
         rollback,
         trigger_rollback=True,
         execute_rollback=True,
-        runner=runner,
     )
 
     assert result["summary"]["executed_operation_count"] == 1
-    assert any("delete-object" in call for call in calls)
-
-
-class _FakeManagedCopyClient:
-    """Small boto3-like S3 client for managed-copy execution tests."""
-
-    def __init__(self, source_key: str, *, source_etag: str = "etag-jpg") -> None:
-        self.objects = {
-            source_key: {
-                "ETag": f'"{source_etag}"',
-                "ContentLength": 20,
-            }
-        }
-        self.copy_calls: list[dict[str, object]] = []
-        self.copy_object_calls = 0
-        self.deleted_sources: list[str] = []
-
-    def head_object(self, *, Bucket: str, Key: str) -> dict[str, object]:
-        if Key not in self.objects:
-            raise ClientError({"Error": {"Code": "404"}}, "HeadObject")
-        return dict(self.objects[Key])
-
-    def copy(
-        self,
-        *,
-        CopySource: dict[str, str],
-        Bucket: str,
-        Key: str,
-        ExtraArgs: dict[str, str],
-    ) -> None:
-        self.copy_calls.append(
-            {
-                "CopySource": dict(CopySource),
-                "Bucket": Bucket,
-                "Key": Key,
-                "ExtraArgs": dict(ExtraArgs),
-            }
-        )
-        self.objects[Key] = {
-            **self.objects[CopySource["Key"]],
-            "ETag": '"managed-copy-etag-4"',
-        }
-
-    def copy_object(self, **_kwargs: object) -> None:
-        self.copy_object_calls += 1
-        raise AssertionError("copy_object should not be used by the boto3 runtime")
-
-    def delete_object(self, *, Bucket: str, Key: str) -> None:
-        self.deleted_sources.append(Key)
-        self.objects.pop(Key, None)
+    assert result["operations"][0]["status"] == "deleted"
+    assert client.deleted_keys == [destination_key]

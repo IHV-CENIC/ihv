@@ -112,8 +112,8 @@ def test_rclone_wrapper_skips_upload_on_success(tmp_path: Path) -> None:
     )
 
 
-def test_rclone_wrapper_ignores_removed_job_name_alias(tmp_path: Path) -> None:
-    """Use POD_NAME instead of the removed JOB_NAME compatibility alias."""
+def test_rclone_wrapper_ignores_removed_compatibility_aliases(tmp_path: Path) -> None:
+    """Use canonical defaults instead of removed job and namespace aliases."""
 
     wrapper = REPO_ROOT / "scripts" / "run_with_rclone_failure_logging.sh"
     rclone_harness = setup_shell_arg_logger_harness(
@@ -128,6 +128,7 @@ def test_rclone_wrapper_ignores_removed_job_name_alias(tmp_path: Path) -> None:
         AWS_ACCESS_KEY_ID="demo-access",
         AWS_SECRET_ACCESS_KEY="demo-secret",
         JOB_NAME="removed-alias",
+        NAMESPACE="removed-alias",
         POD_NAME="demo-pod",
     )
 

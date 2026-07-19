@@ -92,11 +92,11 @@ def test_build_sorted_media_metadata_report_reuses_embedded_gps_cache(
         key: str,
         endpoint_url: str | None,
         max_points: int,
-    ) -> list[tuple[float, float]]:
+    ) -> dict[str, object]:
         seen_embedded_keys.append(key)
-        return [(-122.4001, 38.5001)]
+        return {"points": [(-122.4001, 38.5001)]}
 
-    def unexpected_embedded_gps_loader(*_args: object) -> list[tuple[float, float]]:
+    def unexpected_embedded_gps_loader(*_args: object) -> dict[str, object]:
         raise AssertionError("embedded GPS loader should not run on cache hit")
 
     options = MetadataReportOptions(
@@ -150,11 +150,11 @@ def test_sorted_media_metadata_report_for_set_reuses_set_report_cache(
         key: str,
         endpoint_url: str | None,
         max_points: int,
-    ) -> list[tuple[float, float]]:
+    ) -> dict[str, object]:
         seen_embedded_keys.append(key)
-        return [(-122.4001, 38.5001)]
+        return {"points": [(-122.4001, 38.5001)]}
 
-    def unexpected_embedded_gps_loader(*_args: object) -> list[tuple[float, float]]:
+    def unexpected_embedded_gps_loader(*_args: object) -> dict[str, object]:
         raise AssertionError("embedded GPS loader should not run on set cache hit")
 
     options = MetadataReportOptions(

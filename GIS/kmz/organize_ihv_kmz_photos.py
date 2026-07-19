@@ -14,15 +14,8 @@ from pathlib import Path
 from typing import Any
 from xml.dom import Node, minidom
 
-try:
-    from GIS.kmz.direct_script_bootstrap import bootstrap_repo_root
-except ModuleNotFoundError:  # Direct execution from GIS/kmz.
-    from direct_script_bootstrap import bootstrap_repo_root
-
-bootstrap_repo_root()
-
-from GIS.kmz.kml_text_helpers import is_photo_description  # noqa: E402
-from GIS.kmz.kmz_io import rewrite_kmz_doc  # noqa: E402
+from GIS.kmz.kml_text_helpers import is_photo_description
+from GIS.kmz.kmz_io import rewrite_kmz_doc
 
 
 def get_child_text(parent: Any, tag_name: str) -> str | None:

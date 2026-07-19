@@ -13,20 +13,11 @@ import json
 import urllib.error
 import urllib.request
 
-try:
-    from scripts.dev.direct_script_bootstrap import bootstrap_repo_root
-except ModuleNotFoundError:  # Direct execution from scripts/dev.
-    from direct_script_bootstrap import bootstrap_repo_root
-
-bootstrap_repo_root()
-
-from scripts.subprocess_bootstrap import load_run_text_command  # noqa: E402
-from scripts.dev.registry_secret_helpers import (  # noqa: E402
+from ihv.subprocess_helpers import run_text_command
+from scripts.dev.registry_secret_helpers import (
     extract_registry_credentials,
     load_secret,
 )
-
-run_text_command = load_run_text_command()
 
 
 def fetch(url: str, token: str) -> tuple[int, str]:

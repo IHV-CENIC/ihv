@@ -5,11 +5,11 @@ from __future__ import annotations
 from pathlib import Path
 
 from align_local_sorted_to_s3_test_support import object_entry
-from align_local_sorted_to_s3_planning import (
+from storage.scripts.align_local_sorted_to_s3_planning import (
     plan_local_alignment,
     plan_prefix_alignment,
 )
-from align_local_sorted_to_s3_report import PrefixMove
+from storage.scripts.align_local_sorted_to_s3_report import PrefixMove
 
 
 def test_case_normalized_exact_match_moves_to_canonical_path(tmp_path: Path) -> None:

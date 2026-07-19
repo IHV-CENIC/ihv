@@ -4,22 +4,15 @@ from __future__ import annotations
 
 from pathlib import Path
 
-try:
-    from GIS.scripts.direct_script_bootstrap import bootstrap_repo_root
-except ModuleNotFoundError:  # Direct execution from GIS/scripts.
-    from direct_script_bootstrap import bootstrap_repo_root
-
-bootstrap_repo_root()
-
-from GIS.scripts.coordinate_parsing import parse_canonical_lon_lat_pairs  # noqa: E402
-from GIS.scripts.enrich_sensor_sheet_inventory import inventory_base_name  # noqa: E402
-from map.ingestion.spatial_kml import parse_kml_polygons  # noqa: E402
-from scripts.ihv_sorter.kml_blocks import (  # noqa: E402
+from GIS.scripts.coordinate_parsing import parse_canonical_lon_lat_pairs
+from GIS.scripts.enrich_sensor_sheet_inventory import inventory_base_name
+from GIS.scripts.text_normalization import normalize_text
+from map.ingestion.spatial_kml import parse_kml_polygons
+from scripts.ihv_sorter.kml_blocks import (
     blocks_for_point,
     build_block_bounds,
 )
-from scripts.ihv_sorter.kml_distance import nearest_block_across_points  # noqa: E402
-from GIS.scripts.text_normalization import normalize_text  # noqa: E402
+from scripts.ihv_sorter.kml_distance import nearest_block_across_points
 
 
 def coordinate_points_from_row(row: dict[str, str]) -> list[tuple[float, float]]:

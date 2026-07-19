@@ -249,20 +249,19 @@ correction report:
 
 ```bash
 stamp="$(date -u +%Y%m%dT%H%M%SZ)"
-python3 storage/scripts/align_local_sorted_to_s3.py \
+python3 -m storage.scripts.align_local_sorted_to_s3 \
+  --local-root /path/to/IHV-UPLOAD/_sorted_data/BLOCKS \
   --folder-structure folder_structure.txt \
   --sync-report /Users/josephording/mnt/map-dagster-reports/sorted-media-mismatch-apply-report-20260623T032046Z.json \
   --emit-shell-script "storage/scripts/align_local_sorted_to_s3_moves-${stamp}.sh" \
   --plan-csv storage/scripts/align_local_sorted_to_s3_moves.csv
 ```
 
-The Python planner can also still be run directly from a `BLOCKS/` folder against the current
-S3 inventory when a fresh report is not available. If copying the planner to another machine,
-copy `align_local_sorted_to_s3.py` together with its sibling
-`align_local_sorted_to_s3_inventory.py`, `align_local_sorted_to_s3_folder_structure.py`,
-`align_local_sorted_to_s3_matching.py`, `align_local_sorted_to_s3_planning.py`,
-`align_local_sorted_to_s3_execution.py`, `align_local_sorted_to_s3_report.py`, and
-`align_local_sorted_to_s3_shell.py` helpers.
+Run the Python planner from the repository root so its package imports stay explicit; pass
+`--local-root /path/to/IHV-UPLOAD/_sorted_data/BLOCKS` when generating a plan from the current
+S3 inventory. For another machine, copy the complete `storage/` package without flattening it,
+then run `PYTHONPATH=/path/to/ihv python3 -m storage.scripts.align_local_sorted_to_s3 ...`.
+Direct execution or copying of loose sibling Python files is not a supported runtime.
 
 ### Manual S3 → CephFS trigger
 
@@ -385,13 +384,11 @@ storage/macos/install_nightly.sh
 # Or: storage/macos/install.sh --only-nightly --install-rclone
 ```
 
-This installs only `com.ihv.nightly-upload` plus the scripts it calls:
-`run-nightly-upload.sh`, `upload_ihv_data.sh`, `reconcile_backup_before_upload.py`, the
-`preupload_reconcile_reports.py`, `preupload_reconcile_unsorted.py`,
-`preupload_reconcile_sorted.py`, and `preupload_reconcile_runtime.py` owners, and the local
-sorted-alignment helpers. Report retrieval, processed-unsorted reconciliation, and sorted-prefix
-alignment remain direct dependencies of the installed CLI; it creates `~/.config/ihv/upload.env`
-if missing, but does not overwrite an existing env file.
+This installs only `com.ihv.nightly-upload`, `run-nightly-upload.sh`, `upload_ihv_data.sh`, and
+the required `storage.scripts` package modules. The launcher invokes the package reconcile
+entrypoint directly, so report retrieval, processed-unsorted reconciliation, and sorted-prefix
+alignment keep their explicit module dependencies. It creates `~/.config/ihv/upload.env` if
+missing, but does not overwrite an existing env file.
 
 Prerequisites:
 

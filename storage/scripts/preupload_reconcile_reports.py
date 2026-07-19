@@ -9,9 +9,9 @@ from __future__ import annotations
 from pathlib import Path
 import sys
 
-from preupload_reconcile_runtime import is_remote_uri as _is_remote_uri
-from preupload_reconcile_runtime import normalize_report_uri as _normalize_report_uri
-from preupload_reconcile_runtime import run_command as _run_command
+from .preupload_reconcile_runtime import is_remote_uri as _is_remote_uri
+from .preupload_reconcile_runtime import normalize_report_uri as _normalize_report_uri
+from .preupload_reconcile_runtime import run_command as _run_command
 
 
 def fetch_report(

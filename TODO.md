@@ -50,6 +50,97 @@
 
 ## Maintenance
 
+- [x] Retire storage direct-script import bootstraps.
+  - Backup reconciliation and sorted alignment now use canonical `storage.scripts` imports and
+    `python -m` entrypoints. The macOS payload installs their package hierarchy, while operator
+    docs and regressions keep loose copied Python siblings and path mutation absent.
+
+- [x] Retire stale Job-helper source fallbacks.
+  - `check_job.sh` now sources the canonical Splat config owner directly, while the Bash
+    CronJob wrapper requires its paired job-resolution helper. The generated ConfigMap,
+    operator docs, and direct-source regressions stay synchronized.
+
+- [x] Retire inherited sorted Dagster step-pod settings.
+  - Unsorted extraction now directly owns its complete `MAP_UNSORTED_MEDIA_*` contract in code
+    and live manifests; the sorted-environment fallback is gone, independent tuning is
+    documented, and regressions preserve the existing deployed values.
+
+- [x] Retire the MCP server script facade.
+  - Local, container, Kubernetes, launchd, and Supervisor startup now use the canonical
+    `python -m ihv.mcp_server` package entrypoint; the delegating script is gone, operator docs
+    name the direct command, and a regression protects every runtime command.
+
+- [x] Retire review-action CLI S3 compatibility runtime.
+  - The image-required boto3 client now solely owns guarded copy, delete, and rollback actions;
+    the CLI dispatcher, runtime selector configuration, and injection hooks are removed, while
+    Dagster, operator docs, and direct-owner boundary regressions stay aligned.
+
+- [x] Retire splat CLI dynamic-bootstrap facade.
+  - Local scene-config and frame-extraction commands now import their shared package owner
+    directly; the path-mutating `runpy` bridge is gone, canonical module commands are
+    documented, and a regression protects the boundary.
+
+- [x] Retire operator-script subprocess bootstrap facade.
+  - Retry and development diagnostics now import the canonical subprocess owner directly;
+    Nextcloud resolves its local root without mutation, build/docs commands declare package paths,
+    and a regression protects the removed bridge.
+
+- [x] Retire MCP script-local `sys.path` bootstrap shim.
+  - The nine entrypoints now rely on explicit local and container `PYTHONPATH` configuration;
+    the path-mutating facade is removed, and a regression protects the script and runtime
+    boundary.
+
+- [x] Retire sorter direct-execution bootstrap shim.
+  - The standalone sorter and KMZ helper now use the canonical `ihv_sorter` package, both
+    production templates include that package root, asset staging omits the path-mutating helper,
+    and package/manifest regressions protect the boundary.
+
+- [x] Retire development-script direct-execution bootstrap shim.
+  - Migrated four Kubernetes and registry diagnostic modules to canonical
+    `python -m scripts.dev...` entrypoints, removed the path-mutating fallback module, updated
+    every operator command reference, and added a package-boundary regression.
+
+- [x] Retire ThingsBoard direct-script bootstrap shim.
+  - Removed the path-mutating bootstrap from nine command/support modules, documented canonical
+    `python -m dashboard.thingsboard...` entrypoints, and added a boundary regression that keeps
+    the retired module and fallback imports absent.
+
+- [ ] Reconcile the stale Dagster image-marker regression.
+  - `test_dagster_runtime_image_includes_ps_and_sorted_set_pod_cap` expects three
+    `20260718-direct-odm-cephfs-handoff` markers, but the unchanged current
+    `map/k8s/dagster.yaml` contains none; align the test with the supported manifest contract.
+
+- [x] Retire duplicated GIS direct-script bootstrap shims.
+  - Removed both `sys.path`-mutating facades and their fallback imports from eleven GIS modules.
+    GIS command documentation now uses canonical `python -m GIS...` entrypoints, and a focused
+    boundary regression keeps the removed bootstrap modules and references absent.
+
+- [x] Retire the review-action CLI `CommandRunner` facade.
+  - Review-action requests, reports, copy execution, and runtime dispatch now import
+    `s3_cli.AwsCliTextRunner` directly. The CLI owner no longer republishes the type, and a
+    module-boundary regression keeps the removed compatibility name absent.
+
+- [x] Retire the field-capture service exception facade.
+  - The API now imports `FieldCaptureNotFoundError` and `UploadValidationError` from their
+    repository and storage owners. `FieldCaptureService` exposes only orchestration, and a
+    module-boundary regression keeps both compatibility exports absent.
+
+- [x] Retire raw embedded-GPS point-loader compatibility APIs.
+  - The canonical loader contract now requires rich metadata mappings. Removed the unreferenced
+    local/S3 raw-point helpers, migrated injected loaders to the mapping shape, and added
+    regressions for rejected bare lists and absent exports.
+
+- [x] Retire redundant Makefile S3 target compatibility aliases.
+  - `s3-mount` and `s3-unmount` now call their script owners directly. The unreferenced `s3`,
+    `s3 mount`, and `s3 unmount` forwarding targets are absent, with dry-run regressions covering
+    both the canonical commands and the removed names.
+
+- [x] Retire obsolete `NAMESPACE` failure-log wrapper compatibility fallback.
+  - Checked-in and live wrapper workloads use the canonical Downward-API
+    `POD_NAMESPACE`; the Bash, Python, and rclone wrappers now ignore the generic alias while
+    retaining `K8S_NAMESPACE` for manual operator runs. The generated ConfigMap and focused
+    regressions were updated together.
+
 - [x] Retire terminal direct-ODM ScaleODM namespace migration compatibility.
   - Live validation on 2026-07-19 found no active direct-ODM batch Jobs in either namespace;
     the mounted 45-entry approval manifest is terminal (36 completed, 9 failed) and records no

@@ -6,7 +6,7 @@ exchange advertised by the registry challenge, fetches one manifest, and prints 
 trace for the config blob plus a configurable number of layer blobs.
 
 Examples:
-    python3 scripts/dev/gitlab_registry_v2_probe.py \
+    PYTHONPATH=mcp/src python3 -m scripts.dev.gitlab_registry_v2_probe \
       --registry-repo ihv-cenic1/ihv/colmap-runner \
       --tag 20260414-rebuild3
 """
@@ -21,24 +21,8 @@ import urllib.error
 import urllib.request
 from typing import Any, cast
 
-try:
-    from scripts.dev.direct_script_bootstrap import bootstrap_repo_root
-except ModuleNotFoundError:  # Direct execution from scripts/dev.
-    from direct_script_bootstrap import bootstrap_repo_root
-
-bootstrap_repo_root()
-
-from scripts.subprocess_bootstrap import (  # noqa: E402
-    bootstrap_repo_paths,
-    load_run_text_command,
-)
-
-bootstrap_repo_paths()
-from scripts.dev.registry_secret_helpers import (  # noqa: E402
-    extract_registry_credentials,
-    load_secret,
-)
-from scripts.dev.gitlab_registry_v2_probe_helpers import (  # noqa: E402
+from ihv.subprocess_helpers import run_text_command
+from scripts.dev.gitlab_registry_v2_probe_helpers import (
     build_basic_auth_header,
     build_manifest_url,
     build_parser,
@@ -47,8 +31,10 @@ from scripts.dev.gitlab_registry_v2_probe_helpers import (  # noqa: E402
     filter_trace_lines,
     parse_www_authenticate,
 )
-
-run_text_command = load_run_text_command()
+from scripts.dev.registry_secret_helpers import (
+    extract_registry_credentials,
+    load_secret,
+)
 
 
 def fetch_registry_token(manifest_url: str, username: str, password: str) -> tuple[str, str]:

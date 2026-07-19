@@ -12,9 +12,13 @@ from map.field_capture.contracts import (
     SessionCreateRequest,
     TrackPointCreateRequest,
 )
-from map.field_capture.repository import FieldCaptureNotFoundError, FieldCaptureRepository
+from map.field_capture.repository import FieldCaptureRepository
 from map.field_capture.settings import FieldCaptureSettings
-from map.field_capture.storage import PresignedUpload, S3Presigner, UploadValidationError
+from map.field_capture.storage import (
+    PresignedUpload,
+    S3Presigner,
+    UploadValidationError as _UploadValidationError,
+)
 
 
 @dataclass
@@ -86,14 +90,12 @@ class FieldCaptureService:
         if not self.presigner.object_matches_expected_size(
             str(media["bucket"]), str(media["object_key"]), int(media["content_length"])
         ):
-            raise UploadValidationError("uploaded object is missing or has an unexpected size")
+            raise _UploadValidationError(
+                "uploaded object is missing or has an unexpected size"
+            )
         return self.repository.queue_media_processing(
             media_id, owner_id, request.sha256, self.settings.stt
         )
 
 
-__all__ = [
-    "FieldCaptureNotFoundError",
-    "FieldCaptureService",
-    "UploadValidationError",
-]
+__all__ = ["FieldCaptureService"]

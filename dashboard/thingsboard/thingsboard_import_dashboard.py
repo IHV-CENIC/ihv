@@ -10,11 +10,6 @@ from pathlib import Path
 from typing import Any
 from urllib.error import HTTPError, URLError
 
-if __package__ in {None, ""}:
-    from direct_script_bootstrap import bootstrap_repo_root
-
-    bootstrap_repo_root()
-
 from scripts.json_helpers import load_json_object, write_json
 from dashboard.thingsboard.thingsboard_api import api_request as _api_request
 from dashboard.thingsboard.thingsboard_api import (

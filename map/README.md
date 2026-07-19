@@ -1053,11 +1053,9 @@ The Dagster UI intentionally exposes a small operator surface:
   set logic in its own Kubernetes step pod, and merging the partial reports into the standard
   report path. Sorted path-versus-GPS validation remains layered on top. Set
   `MAP_SORTED_MEDIA_SET_POD_CONCURRENCY` or override `execution.config.max_concurrent` to cap
-  simultaneous set pods for one run. Use `MAP_SORTED_MEDIA_STEP_AVOID_NODES` to exclude
-  Kubernetes hostnames that repeatedly hang extraction pods, and
-  `MAP_SORTED_MEDIA_STEP_POD_ACTIVE_DEADLINE_SECONDS` to let Kubernetes recycle stuck step pods
-  through the Job backoff policy. Unsorted review-table set pods inherit the same node
-  exclusions unless `MAP_UNSORTED_MEDIA_STEP_AVOID_NODES` is set.
+  simultaneous sorted set pods. Unsorted review-table set pods use the matching independent
+  `MAP_UNSORTED_MEDIA_*` family. Both jobs can set their own concurrency, backoff, deadline, and
+  node-exclusion values without one job inheriting the other's environment.
 
 Unsorted and sorted per-set partial reports, embedded GPS caches, and per-set report caches
 default to S3 under `s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/`. Override
@@ -1221,7 +1219,7 @@ kubectl -n ihv-cenic get job "$MAP_DAGSTER_BUILD_JOB"
 Verify the pushed tag through the registry before rolling it out:
 
 ```bash
-./.venv/bin/python scripts/dev/gitlab_registry_v2_probe.py \
+PYTHONPATH=mcp/src ./.venv/bin/python -m scripts.dev.gitlab_registry_v2_probe \
   --registry-repo ihv-cenic1/ihv/ihv-map-dagster \
   --tag "${MAP_DAGSTER_IMAGE##*:}" \
   --layer-limit 0
@@ -1302,10 +1300,11 @@ that should be added to a `NotIn` node-affinity rule for sorted extraction steps
 `MAP_SORTED_MEDIA_STEP_POD_ACTIVE_DEADLINE_SECONDS` sets a finite pod lifetime so a step stuck
 in startup or CephFS disk sleep can be failed by Kubernetes and retried by the Job controller;
 the live sorted-report launcher uses a 14400-second default to accommodate the largest current
-unsorted-intake metadata sets. Unsorted review-table extraction steps use the same
-step-executor config: when `MAP_UNSORTED_MEDIA_STEP_AVOID_NODES` is unset they inherit the
-sorted exclusion list, when it is set they use that comma-separated list, and when it is set to
-an empty string they clear the inherited sorted exclusions.
+unsorted-intake metadata sets. Unsorted review-table extraction independently uses
+`MAP_UNSORTED_MEDIA_SET_POD_CONCURRENCY`, `MAP_UNSORTED_MEDIA_STEP_BACKOFF_LIMIT`,
+`MAP_UNSORTED_MEDIA_STEP_AVOID_NODES`, and
+`MAP_UNSORTED_MEDIA_STEP_POD_ACTIVE_DEADLINE_SECONDS`. The live manifest declares the same
+values for both jobs, but operators can tune either job without an inherited configuration.
 
 The `map-dagster-run-launcher` Role grants pod delete only for core `pods`, while keeping
 `pods/log` and `events` read-only. Dagster's Kubernetes step executor needs that pod delete

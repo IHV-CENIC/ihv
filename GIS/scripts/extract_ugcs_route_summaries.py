@@ -12,25 +12,18 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
-try:
-    from GIS.scripts.direct_script_bootstrap import bootstrap_repo_root
-except ModuleNotFoundError:  # Direct execution from GIS/scripts.
-    from direct_script_bootstrap import bootstrap_repo_root
-
-bootstrap_repo_root()
-
-from GIS.scripts.extract_ugcs_route_boundaries import DEFAULT_OUTPUT_DIR  # noqa: E402
-from GIS.scripts.ugcs_route_geometry import COORDINATE_UNITS  # noqa: E402
-from GIS.scripts.ugcs_route_outputs import plan_route_boundary_outputs  # noqa: E402
-from GIS.scripts.ugcs_route_summary_rows import route_summary_rows  # noqa: E402
-from GIS.scripts.ugcs_route_sources import (  # noqa: E402
+from GIS.scripts.extract_ugcs_route_boundaries import DEFAULT_OUTPUT_DIR
+from GIS.scripts.ugcs_route_geometry import COORDINATE_UNITS
+from GIS.scripts.ugcs_route_outputs import plan_route_boundary_outputs
+from GIS.scripts.ugcs_route_summary_rows import route_summary_rows
+from GIS.scripts.ugcs_route_sources import (
     DEFAULT_ENDPOINT_URL,
     DEFAULT_SOURCE_S3_URI,
     SourcePayload,
     load_local_sources,
     load_s3_sources,
 )
-from map.ingestion.spatial_kml import BlockPolygons, parse_kml_polygons  # noqa: E402
+from map.ingestion.spatial_kml import BlockPolygons, parse_kml_polygons
 
 
 CSV_COLUMNS = (

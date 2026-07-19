@@ -74,4 +74,4 @@ def _aws_cli_executable() -> str:
     return "aws"
 
 
-__all__ = ["aws_cli_base", "run_aws_cli"]
+__all__ = ["AwsCliTextRunner", "aws_cli_base", "run_aws_cli"]

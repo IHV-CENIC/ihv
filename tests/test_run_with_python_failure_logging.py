@@ -127,8 +127,8 @@ def test_python_wrapper_skips_helper_on_success(tmp_path: Path) -> None:
     )
 
 
-def test_python_wrapper_ignores_removed_job_name_alias(tmp_path: Path) -> None:
-    """Persist metadata using POD_NAME when only the removed JOB_NAME alias exists."""
+def test_python_wrapper_ignores_removed_compatibility_aliases(tmp_path: Path) -> None:
+    """Use canonical defaults when only removed job and namespace aliases are set."""
 
     wrapper = REPO_ROOT / "scripts" / "run_with_python_failure_logging.py"
     helper_harness = setup_python_arg_logger_harness(
@@ -140,6 +140,7 @@ def test_python_wrapper_ignores_removed_job_name_alias(tmp_path: Path) -> None:
 
     env = helper_harness.env_with(
         JOB_NAME="removed-alias",
+        NAMESPACE="removed-alias",
         PERSIST_PYTHON_K8S_LOGS_HELPER=helper_harness.executable,
         POD_NAME="demo-pod",
     )

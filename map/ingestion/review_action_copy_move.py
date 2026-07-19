@@ -14,11 +14,11 @@ from typing import Any, Mapping
 
 from map.ingestion.review_action_copy_groups import copy_move_groups
 from map.ingestion.review_action_copy_report import copy_move_summary, copy_result_row
-from map.ingestion.review_action_cli_s3 import CommandRunner
-from map.ingestion.review_action_s3_execution import (
-    execute_copy_operation,
-    execute_source_delete_operation,
+from map.ingestion.review_action_python_s3 import (
+    execute_copy_operation_python_s3,
+    execute_source_delete_python_s3,
 )
+from map.ingestion.review_action_s3_destinations import operation_size
 
 
 def copy_move_report(
@@ -28,19 +28,15 @@ def copy_move_report(
     execute_copy_tagging: bool,
     max_copy_operations: int,
     endpoint_url: str | None,
-    aws_cli: str | None,
-    runner: CommandRunner | None,
 ) -> dict[str, Any]:
     """Return the copy/move report envelope for approved source operations.
 
     Args:
         operations: Approved candidate and copy-operation pairs.
         trigger_copy_tagging: Whether selected operation rows should be emitted.
-        execute_copy_tagging: Whether selected operation rows should execute S3 writes.
+        execute_copy_tagging: Whether selected operation rows should execute boto3 S3 writes.
         max_copy_operations: Maximum selected operations; ``0`` means no explicit limit.
         endpoint_url: Optional S3-compatible endpoint URL.
-        aws_cli: Optional AWS CLI executable path.
-        runner: Optional command runner for tests or custom execution environments.
 
     Returns:
         Copy/move report payload with trigger flags, worker count, summary counts, and rows.
@@ -60,8 +56,6 @@ def copy_move_report(
             selected,
             all_operations=operations,
             endpoint_url=endpoint_url,
-            aws_cli=aws_cli,
-            runner=runner,
             worker_count=worker_count,
         )
     return {
@@ -84,7 +78,7 @@ def _copy_worker_count(execute_copy_tagging: bool) -> int:
 
     if not execute_copy_tagging:
         return 1
-    default_workers = "8" if os.environ.get("MAP_REVIEW_ACTION_S3_RUNTIME") == "cli" else "4"
+    default_workers = "4"
     try:
         workers = int(os.environ.get("MAP_REVIEW_ACTION_COPY_WORKERS", default_workers))
     except ValueError:
@@ -107,8 +101,6 @@ def _execute_copy_move_groups(
     *,
     all_operations: list[tuple[Mapping[str, Any], Mapping[str, Any]]],
     endpoint_url: str | None,
-    aws_cli: str | None,
-    runner: CommandRunner | None,
     worker_count: int,
 ) -> list[dict[str, Any]]:
     """Execute selected copy operations grouped by source key before source deletion."""
@@ -117,8 +109,6 @@ def _execute_copy_move_groups(
     execute_group = partial(
         _execute_copy_move_group,
         endpoint_url=endpoint_url,
-        aws_cli=aws_cli,
-        runner=runner,
     )
 
     if max(1, worker_count) == 1 or len(groups) <= 1:
@@ -135,8 +125,6 @@ def _execute_copy_move_group(
     group: Mapping[str, Any],
     *,
     endpoint_url: str | None,
-    aws_cli: str | None,
-    runner: CommandRunner | None,
 ) -> list[dict[str, Any]]:
     """Copy all destinations for one source key, then delete the source once."""
 
@@ -145,12 +133,18 @@ def _execute_copy_move_group(
     items = list(group.get("items") or [])
     for index, candidate, operation in items:
         try:
-            execution = execute_copy_operation(
-                operation,
-                candidate,
+            bucket = str((candidate.get("destination") or {}).get("bucket") or "")
+            execution = execute_copy_operation_python_s3(
+                bucket,
+                str(operation.get("source_key") or ""),
+                str(operation.get("destination_key") or ""),
+                str(operation.get("source_etag") or "").strip('"'),
+                operation_size(operation),
+                dict(operation.get("copy_tags") or {}),
                 endpoint_url,
-                aws_cli,
-                runner,
+                allow_size_only_destination=bool(
+                    operation.get("allow_existing_destination_size_match")
+                ),
             )
         except Exception as exc:
             failed_rows.append(
@@ -190,14 +184,13 @@ def _execute_copy_move_group(
         ]
     try:
         _, delete_candidate, delete_operation = items[0]
-        delete_status = execute_source_delete_operation(
-            delete_operation,
-            delete_candidate,
+        delete_status = execute_source_delete_python_s3(
+            str((delete_candidate.get("destination") or {}).get("bucket") or ""),
+            str(delete_operation.get("source_key") or ""),
+            str(delete_operation.get("source_etag") or "").strip('"'),
             endpoint_url,
-            aws_cli,
-            runner,
         )
-    except Exception as exc:  # pragma: no cover - exercised through tests with fake runners.
+    except Exception as exc:  # pragma: no cover - fake boto3 client tests cover this.
         return [
             {
                 **row,

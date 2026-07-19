@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from align_local_sorted_to_s3_inventory import ObjectEntry
+from storage.scripts.align_local_sorted_to_s3_inventory import ObjectEntry
 
 
 def object_entry(relative_path: str, size: int = 10) -> ObjectEntry:

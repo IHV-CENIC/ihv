@@ -29,9 +29,9 @@ def test_build_sorted_media_metadata_report_uses_embedded_gps_fallback() -> None
         key: str,
         endpoint_url: str | None,
         max_points: int,
-    ) -> list[tuple[float, float]]:
+    ) -> dict[str, object]:
         assert key == video_key
-        return [(-122.4001, 38.5001)]
+        return {"points": [(-122.4001, 38.5001)]}
 
     report = build_sorted_media_metadata_report(
         MetadataReportOptions(
@@ -84,7 +84,7 @@ def test_build_sorted_media_metadata_report_skips_embedded_gps_with_sidecars() -
         key: str,
         endpoint_url: str | None,
         max_points: int,
-    ) -> list[tuple[float, float]]:
+    ) -> dict[str, object]:
         raise AssertionError("embedded GPS loader should not run when sidecar GPS exists")
 
     report = build_sorted_media_metadata_report(
@@ -193,10 +193,10 @@ def test_build_sorted_media_metadata_report_processes_all_embedded_media() -> No
         key: str,
         endpoint_url: str | None,
         max_points: int,
-    ) -> list[tuple[float, float]]:
+    ) -> dict[str, object]:
         seen_embedded_keys.append(key)
         offset = len(seen_embedded_keys) / 10000
-        return [(-122.4001 - offset, 38.5001 + offset)]
+        return {"points": [(-122.4001 - offset, 38.5001 + offset)]}
 
     report = build_sorted_media_metadata_report(
         MetadataReportOptions(
@@ -262,10 +262,10 @@ def test_build_sorted_media_metadata_report_batches_default_embedded_loader() ->
         batch_keys: Sequence[str],
         endpoint_url: str | None,
         max_points: int,
-    ) -> dict[str, list[tuple[float, float]]]:
+    ) -> dict[str, dict[str, object]]:
         seen_batches.append(list(batch_keys))
         return {
-            key: [(-122.4001 - index / 10000, 38.5001 + index / 10000)]
+            key: {"points": [(-122.4001 - index / 10000, 38.5001 + index / 10000)]}
             for index, key in enumerate(batch_keys)
         }
 
@@ -314,9 +314,9 @@ def test_build_sorted_media_metadata_report_uses_current_m3m_band_extraction() -
         key: str,
         endpoint_url: str | None,
         max_points: int,
-    ) -> list[tuple[float, float]]:
+    ) -> dict[str, object]:
         seen_embedded_keys.append(key)
-        return [(-122.4001, 38.5001)]
+        return {"points": [(-122.4001, 38.5001)]}
 
     report = build_sorted_media_metadata_report(
         MetadataReportOptions(

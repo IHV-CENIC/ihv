@@ -48,7 +48,7 @@ set -euo pipefail
 # Useful verification after a successful run:
 #   eval "$(TAG=20260622-sorted-set-pods-ps bash map/scripts/build_dagster_image_in_k8s.sh)"
 #   kubectl -n ihv-cenic get job "$MAP_DAGSTER_BUILD_JOB"
-#   ./.venv/bin/python scripts/dev/gitlab_registry_v2_probe.py \
+#   PYTHONPATH=mcp/src ./.venv/bin/python -m scripts.dev.gitlab_registry_v2_probe \
 #     --registry-repo ihv-cenic1/ihv/ihv-map-dagster \
 #     --tag "${MAP_DAGSTER_IMAGE##*:}" \
 #     --layer-limit 0

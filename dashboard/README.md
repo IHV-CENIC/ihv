@@ -327,10 +327,13 @@ column and `${entityLabel}` widget templates can use the GIS label directly.
 
 Recommended workflow:
 
+Run ThingsBoard command modules from the repository root with canonical package entrypoints
+(`python3 -m dashboard.thingsboard.<module>`). Direct file execution is not supported.
+
 1. Preview the write plan first:
 
 ```bash
-python3 dashboard/thingsboard/sync_thingsboard_device_blocks.py
+python3 -m dashboard.thingsboard.sync_thingsboard_device_blocks
 ```
 
 2. Confirm the matched and unmatched devices look correct.
@@ -338,7 +341,7 @@ python3 dashboard/thingsboard/sync_thingsboard_device_blocks.py
 3. Apply the updates to the live tenant:
 
 ```bash
-python3 dashboard/thingsboard/sync_thingsboard_device_blocks.py --apply
+python3 -m dashboard.thingsboard.sync_thingsboard_device_blocks --apply
 ```
 
 Under the hood, the script uses the ThingsBoard Attributes API endpoint:

@@ -1,8 +1,6 @@
 """Payload builders for Dagster cluster-smoke map-ingestion runs."""
 
 from __future__ import annotations
-
-import os
 from collections.abc import Mapping, Sequence
 from typing import Any
 
@@ -37,8 +35,6 @@ def cluster_smoke_review_request(
         trigger_copy_tagging=True,
         execute_copy_tagging=False,
         max_copy_operations=int(defaults["max_copy_operations"]),
-        endpoint_url=os.environ.get("S3_ENDPOINT_URL") or None,
-        aws_cli=os.environ.get("MAP_AWS_CLI") or None,
     )
 
 

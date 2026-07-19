@@ -17,7 +17,8 @@ Use this directory for reusable repo-level utilities. Put storage-only helpers i
 - `nextcloud_webdav_protocol.py`: WebDAV entry model plus pure HTTP-date and PROPFIND parsing.
 - `nextcloud_webdav.py`: authenticated WebDAV client for listing and downloading public-share
   entries.
-- `list_nextcloud_share.py`: lists share contents for the configured Nextcloud path.
+- `list_nextcloud_share.py`: lists share contents for the configured Nextcloud path; run it as
+  `python3 -m scripts.list_nextcloud_share` from the repo root.
 - GIS and KMZ entrypoints live under `GIS/kmz/` and `GIS/scripts/`; see `GIS/README.md` for the
   current commands.
 - Dashboard entrypoints live under `dashboard/thingsboard/`, `dashboard/influxdb/`, and
@@ -37,13 +38,15 @@ Use this directory for reusable repo-level utilities. Put storage-only helpers i
 - `apply_restart_failure_logging_manifests.sh`: reapplies the restart-family failure-logging
   manifests and recreates the controlled restart validation Job, optionally rendering an
   override restart-tools image into the manifests when `RESTART_TOOLS_IMAGE` or `TAG` is set.
-- `check_job.sh`: checks or waits on a Kubernetes Job, prints pod/log triage output, and now
-  persists failed-wait and failed-inspection bundles through `persist_k8s_failure_logs.sh`.
+- `check_job.sh`: checks or waits on a Kubernetes Job, loads scene defaults from the canonical
+  `splat/scripts/common.sh` owner, prints pod/log triage output, and persists failed-wait and
+  failed-inspection bundles through `persist_k8s_failure_logs.sh`.
 - `wait_job.sh`: shared Kubernetes Job wait helper reused by splat submit/build flows; failed
   waits now persist the same S3-backed triage bundles used by manual operators.
 - `push_image_from_pod.sh`: relays a built `/workspace/image.tar` from a source pod into a push
   job.
-- `retry_k8s_job.py`: recreates a Kubernetes Job from a previous manifest/spec.
+- `retry_k8s_job.py`: recreates a Kubernetes Job from a previous manifest/spec; run it as
+  `PYTHONPATH=mcp/src python3 -m scripts.retry_k8s_job` from the repo root.
 
 Developer-only diagnostics live under `scripts/dev/`.
 
@@ -53,9 +56,9 @@ removed emoji characters does not produce a false positive, and it accepts repea
 `--ignore-path` globs for narrower sweeps. It exits non-zero when matches are found and prints
 root-relative `path:line` locations for each match.
 
-Use `python3 scripts/dev/audit_cluster.py --namespace ihv-cenic --threshold-days 3` to list
-pods, jobs, deployments, cronjobs, and statefulsets with computed UTC age plus an `OLD` marker
-for resources older than the configured threshold.
+Use `PYTHONPATH=mcp/src python3 -m scripts.dev.audit_cluster --namespace ihv-cenic
+--threshold-days 3` to list pods, jobs, deployments, cronjobs, and statefulsets with computed
+UTC age plus an `OLD` marker for resources older than the configured threshold.
 
 Use `make k8s-resource-ratio-advisory` to report CPU and memory limit/request ratios above the
 cluster policy threshold across maintained deployment manifests. Use `make k8s-resource-ratio`
@@ -131,14 +134,15 @@ VS Code's Git extension.
 For registry-specific diagnostics, use:
 
 ```bash
-python3 scripts/dev/gitlab_registry_diagnose.py \
+PYTHONPATH=mcp/src python3 -m scripts.dev.gitlab_registry_diagnose \
   --project-path <group>/<repo> \
   --registry-repo <group>/<repo>/<image> \
   --tag <tag>
 ```
 
 Use
-`python3 scripts/dev/gitlab_registry_v2_probe.py --registry-repo <group>/<repo>/<image> --tag <tag>`
+`PYTHONPATH=mcp/src python3 -m scripts.dev.gitlab_registry_v2_probe --registry-repo
+<group>/<repo>/<image> --tag <tag>`
 when you need the live Bearer-token exchange, manifest fetch, and blob redirect/header trace
 from the `gitlab-registry-push` Secret rather than the higher-level GitLab API metadata check.
 

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 
-from align_local_sorted_to_s3_report import (
+from storage.scripts.align_local_sorted_to_s3_report import (
     PrefixMove,
     load_prefix_moves_from_report,
     prefix_move_from_report_sync,

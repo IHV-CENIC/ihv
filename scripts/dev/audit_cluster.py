@@ -6,8 +6,9 @@ its creation timestamp, and marks resources older than a configurable threshold 
 hygiene checks do not require a sequence of ad-hoc ``kubectl get`` calls.
 
 Examples:
-    python3 scripts/dev/audit_cluster.py
-    python3 scripts/dev/audit_cluster.py --namespace ihv-cenic --threshold-days 7
+    PYTHONPATH=mcp/src python3 -m scripts.dev.audit_cluster
+    PYTHONPATH=mcp/src python3 -m scripts.dev.audit_cluster \
+        --namespace ihv-cenic --threshold-days 7
 """
 
 from __future__ import annotations
@@ -17,22 +18,10 @@ import json
 import subprocess
 import sys
 from datetime import datetime, timedelta, timezone
-from typing import TYPE_CHECKING, Any, cast
+from typing import Any, cast
 
-try:
-    from scripts.dev.direct_script_bootstrap import bootstrap_repo_root
-except ModuleNotFoundError:  # Direct execution from scripts/dev.
-    from direct_script_bootstrap import bootstrap_repo_root
-
-bootstrap_repo_root()
-
-from scripts.subprocess_bootstrap import (  # noqa: E402
-    bootstrap_repo_paths,
-    load_run_text_command,
-)
-
-if TYPE_CHECKING:
-    from scripts.dev.audit_cluster_summary import AuditRow
+from ihv.subprocess_helpers import run_text_command
+from scripts.dev.audit_cluster_summary import AuditRow, render_section, summarize_item
 
 
 RESOURCE_TITLES = {
@@ -43,12 +32,6 @@ RESOURCE_TITLES = {
     "statefulsets": "STATEFULSETS",
 }
 RESOURCE_ORDER = tuple(RESOURCE_TITLES)
-
-
-bootstrap_repo_paths()
-from scripts.dev.audit_cluster_summary import summarize_item, render_section  # noqa: E402
-
-run_text_command = load_run_text_command()
 
 
 def parse_args() -> argparse.Namespace:

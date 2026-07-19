@@ -10,26 +10,19 @@ import zipfile
 from pathlib import Path
 from typing import Literal
 
-try:
-    from GIS.kmz.direct_script_bootstrap import bootstrap_repo_root
-except ModuleNotFoundError:  # Direct execution from GIS/kmz.
-    from direct_script_bootstrap import bootstrap_repo_root
-
-bootstrap_repo_root()
-
-from GIS.kmz.kmz_io import rewrite_kmz_doc  # noqa: E402
-from GIS.kmz.kmz_placemark_normalization import (  # noqa: E402
+from GIS.kmz.kmz_io import rewrite_kmz_doc
+from GIS.kmz.kmz_placemark_normalization import (
     is_device_point_placemark,
     sanitize_kml_payload,
 )
-from GIS.kmz.kmz_sensor_description import load_sensor_rows  # noqa: E402
-from GIS.kmz.kml_style_helpers import (  # noqa: E402
+from GIS.kmz.kmz_sensor_description import load_sensor_rows
+from GIS.kmz.kml_style_helpers import (
     clone_style_selector_tree,
     label_style_scale,
     set_label_style_scale,
     unique_style_id,
 )
-from GIS.kmz.kml_tree_helpers import (  # noqa: E402
+from GIS.kmz.kml_tree_helpers import (
     KML,
     iter_placemarks,
     placemark_style_id,
@@ -37,8 +30,8 @@ from GIS.kmz.kml_tree_helpers import (  # noqa: E402
     set_placemark_style_id,
     visible_name,
 )
-from GIS.scripts.se0x_names import normalize_kmz_name, se0x_sensor_number  # noqa: E402
-from GIS.scripts.text_normalization import (  # noqa: E402
+from GIS.scripts.se0x_names import normalize_kmz_name, se0x_sensor_number
+from GIS.scripts.text_normalization import (
     normalize_optional_text,
     normalize_text,
 )

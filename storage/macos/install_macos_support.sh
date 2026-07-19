@@ -156,28 +156,29 @@ macos_install_s3_mountpoint_daemon() {
 }
 
 macos_install_nightly_payload() {
-    local helper
+    local package_file
 
     macos_install_copy_wrapper_script "run-nightly-upload.sh"
     cp "${MACOS_INSTALL_REPO_ROOT}/storage/scripts/upload_ihv_data.sh" \
         "${MACOS_INSTALL_SCRIPTS_DIR}/upload_ihv_data.sh"
     chmod +x "${MACOS_INSTALL_SCRIPTS_DIR}/upload_ihv_data.sh"
-    cp "${MACOS_INSTALL_REPO_ROOT}/storage/scripts/reconcile_backup_before_upload.py" \
-        "${MACOS_INSTALL_SCRIPTS_DIR}/reconcile_backup_before_upload.py"
-    chmod +x "${MACOS_INSTALL_SCRIPTS_DIR}/reconcile_backup_before_upload.py"
-    for helper in \
-        preupload_reconcile_reports.py \
-        preupload_reconcile_sorted.py \
-        preupload_reconcile_unsorted.py \
-        preupload_reconcile_runtime.py \
-        align_local_sorted_to_s3_inventory.py \
-        align_local_sorted_to_s3_folder_structure.py \
-        align_local_sorted_to_s3_matching.py \
-        align_local_sorted_to_s3_planning.py \
-        align_local_sorted_to_s3_report.py
+    mkdir -p "${MACOS_INSTALL_SCRIPTS_DIR}/storage/scripts"
+    for package_file in \
+        __init__.py \
+        scripts/__init__.py \
+        scripts/reconcile_backup_before_upload.py \
+        scripts/preupload_reconcile_reports.py \
+        scripts/preupload_reconcile_sorted.py \
+        scripts/preupload_reconcile_unsorted.py \
+        scripts/preupload_reconcile_runtime.py \
+        scripts/align_local_sorted_to_s3_inventory.py \
+        scripts/align_local_sorted_to_s3_folder_structure.py \
+        scripts/align_local_sorted_to_s3_matching.py \
+        scripts/align_local_sorted_to_s3_planning.py \
+        scripts/align_local_sorted_to_s3_report.py
     do
-        cp "${MACOS_INSTALL_REPO_ROOT}/storage/scripts/${helper}" \
-            "${MACOS_INSTALL_SCRIPTS_DIR}/${helper}"
+        cp "${MACOS_INSTALL_REPO_ROOT}/storage/${package_file}" \
+            "${MACOS_INSTALL_SCRIPTS_DIR}/storage/${package_file}"
     done
     macos_install_plist "com.ihv.nightly-upload.plist.tpl"
 }

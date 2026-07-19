@@ -7,8 +7,6 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from map.ingestion.review_action_cli_s3 import CommandRunner
-
 
 @dataclass(frozen=True)
 class ReviewActionWorkflowRequest:
@@ -27,14 +25,12 @@ class ReviewActionWorkflowRequest:
         block_overrides: Additional set-id to block-id overrides.
         reviewed_by: Operator identity that takes precedence over sheet-level reviewer values.
         trigger_copy_tagging: Whether to build copy/tagging operation rows.
-        execute_copy_tagging: Whether selected copy/tagging rows should call the AWS CLI.
+        execute_copy_tagging: Whether selected copy/tagging rows should call boto3.
         trigger_rollback: Whether to build rollback operation rows.
         execute_rollback: Whether selected rollback rows should delete destination copies.
         max_copy_operations: Maximum copy/tagging operations; ``0`` means no explicit limit.
         max_rollback_operations: Maximum rollback operations; ``0`` means no explicit limit.
-        endpoint_url: Optional S3-compatible endpoint URL passed to AWS CLI helpers.
-        aws_cli: Optional AWS CLI executable path.
-        runner: Optional command runner used by tests and injected execution environments.
+        endpoint_url: Optional S3-compatible endpoint URL passed to boto3.
     """
 
     report_path: str | Path
@@ -54,8 +50,6 @@ class ReviewActionWorkflowRequest:
     max_copy_operations: int = 0
     max_rollback_operations: int = 0
     endpoint_url: str | None = None
-    aws_cli: str | None = None
-    runner: CommandRunner | None = None
 
 
 __all__ = ["ReviewActionWorkflowRequest"]

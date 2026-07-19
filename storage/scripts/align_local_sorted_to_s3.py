@@ -16,33 +16,23 @@ from pathlib import Path
 import sys
 from typing import Sequence
 
-
-SCRIPT_DIR = Path(__file__).resolve().parent
-if str(SCRIPT_DIR) not in sys.path:
-    sys.path.insert(0, str(SCRIPT_DIR))
-
-from align_local_sorted_to_s3_inventory import (  # noqa: E402
+from .align_local_sorted_to_s3_execution import apply_plans, prune_empty_dirs
+from .align_local_sorted_to_s3_folder_structure import list_folder_structure_entries
+from .align_local_sorted_to_s3_inventory import (
     DEFAULT_S3_ROOT,
     list_s3_entries,
     list_local_entries,
     parse_s3_uri,
     resolve_blocks_root,
 )
-from align_local_sorted_to_s3_folder_structure import (  # noqa: E402
-    list_folder_structure_entries,
-)
-from align_local_sorted_to_s3_execution import (  # noqa: E402
-    apply_plans,
-    prune_empty_dirs,
-)
-from align_local_sorted_to_s3_planning import (  # noqa: E402
+from .align_local_sorted_to_s3_planning import (
     action_counts,
     plan_local_alignment,
     plan_prefix_alignment,
     write_plan_csv,
 )
-from align_local_sorted_to_s3_report import load_prefix_moves_from_report  # noqa: E402
-from align_local_sorted_to_s3_shell import write_shell_script  # noqa: E402
+from .align_local_sorted_to_s3_report import load_prefix_moves_from_report
+from .align_local_sorted_to_s3_shell import write_shell_script
 
 
 def parse_args(argv: Sequence[str]) -> argparse.Namespace:

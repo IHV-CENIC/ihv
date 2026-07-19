@@ -48,18 +48,12 @@ def sorted_media_metadata_step_pod_settings() -> MediaStepPodSettings:
 
 
 def unsorted_media_intake_step_pod_settings() -> MediaStepPodSettings:
-    """Return the complete step-pod contract for unsorted intake extraction.
-
-    Unsorted extraction inherits every sorted-media setting unless its matching
-    ``MAP_UNSORTED_MEDIA_*`` environment variable is set. An explicitly empty
-    ``MAP_UNSORTED_MEDIA_STEP_AVOID_NODES`` value clears inherited exclusions.
-    """
+    """Return the ``MAP_UNSORTED_MEDIA_*`` step-pod contract for intake extraction."""
 
     return _step_pod_settings(
         env_prefix="MAP_UNSORTED_MEDIA",
-        defaults=sorted_media_metadata_step_pod_settings(),
+        defaults=_DEFAULT_MEDIA_STEP_POD_SETTINGS,
         avoid_nodes_env_name=_UNSORTED_MEDIA_STEP_AVOID_NODES_ENV,
-        fallback_avoid_nodes_env_name=_SORTED_MEDIA_STEP_AVOID_NODES_ENV,
     )
 
 
@@ -68,7 +62,6 @@ def _step_pod_settings(
     env_prefix: str,
     defaults: MediaStepPodSettings,
     avoid_nodes_env_name: str,
-    fallback_avoid_nodes_env_name: str | None = None,
 ) -> MediaStepPodSettings:
     """Build one media step-pod contract from an environment-variable family.
 
@@ -76,8 +69,6 @@ def _step_pod_settings(
         env_prefix: Shared prefix for concurrency, retry, and deadline variables.
         defaults: Values used when the matching environment variable is unset.
         avoid_nodes_env_name: Primary comma-separated node-exclusion variable.
-        fallback_avoid_nodes_env_name: Node-exclusion variable used only when the primary
-            variable is unset.
 
     Returns:
         Parsed step-pod settings for one Dagster media job.
@@ -96,24 +87,14 @@ def _step_pod_settings(
             f"{env_prefix}_STEP_POD_ACTIVE_DEADLINE_SECONDS",
             defaults.active_deadline_seconds,
         ),
-        avoid_nodes=_node_avoidance_env_nodes(
-            avoid_nodes_env_name,
-            fallback_env_name=fallback_avoid_nodes_env_name,
-        ),
+        avoid_nodes=_node_avoidance_env_nodes(avoid_nodes_env_name),
     )
 
 
-def _node_avoidance_env_nodes(
-    env_name: str, *, fallback_env_name: str | None = None
-) -> tuple[str, ...]:
-    """Return trimmed node hostnames from a comma-separated environment variable.
-
-    An explicitly empty primary value produces an empty tuple instead of applying a fallback.
-    """
+def _node_avoidance_env_nodes(env_name: str) -> tuple[str, ...]:
+    """Return trimmed node hostnames from a comma-separated environment variable."""
 
     value = _os.environ.get(env_name)
-    if value is None and fallback_env_name is not None:
-        value = _os.environ.get(fallback_env_name)
     return tuple(node.strip() for node in (value or "").split(",") if node.strip())
 
 

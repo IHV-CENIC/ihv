@@ -29,6 +29,10 @@ A reusable wrapper script that:
 - Invokes the shared SMTP alert helper when alert configuration is available
 - Exits with original command's exit code
 
+The Bash wrapper directly sources `job_failure_logging_common.sh`; that paired helper is a
+required entry in the generated failure-logging ConfigMap, so a partial mount now fails during
+startup instead of reaching an undefined job-resolution function later.
+
 **Usage:**
 
 ```bash
@@ -40,7 +44,9 @@ Python-only jobs use `scripts/run_with_python_failure_logging.py` with
 through the Kubernetes API and upload with direct path-style SigV4 requests. Rclone/sync jobs
 use `scripts/run_with_rclone_failure_logging.sh`, which mirrors command output and uploads with
 the container's existing `rclone` binary. All wrapper families share the same failure reason,
-object-prefix slug rules, and optional SMTP alert helper.
+object-prefix slug rules, and optional SMTP alert helper. In a workload, they resolve the target
+namespace from the Downward-API `POD_NAMESPACE`; manual operator runs may set
+`K8S_NAMESPACE` instead. The former generic `NAMESPACE` alias is not supported.
 
 ### 2. ConfigMap Generator: `scripts/generate_failure_logging_configmap.sh`
 

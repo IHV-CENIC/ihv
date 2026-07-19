@@ -10,20 +10,20 @@ from __future__ import annotations
 from collections.abc import Sequence
 from pathlib import Path
 
-from align_local_sorted_to_s3_inventory import list_local_entries as _list_local_entries
-from align_local_sorted_to_s3_planning import MovePlan as _MovePlan
-from align_local_sorted_to_s3_planning import action_counts as _action_counts
-from align_local_sorted_to_s3_planning import plan_prefix_alignment as _plan_prefix_alignment
-from align_local_sorted_to_s3_planning import write_plan_csv as _write_plan_csv
-from align_local_sorted_to_s3_report import (
+from .align_local_sorted_to_s3_inventory import list_local_entries as _list_local_entries
+from .align_local_sorted_to_s3_planning import MovePlan as _MovePlan
+from .align_local_sorted_to_s3_planning import action_counts as _action_counts
+from .align_local_sorted_to_s3_planning import plan_prefix_alignment as _plan_prefix_alignment
+from .align_local_sorted_to_s3_planning import write_plan_csv as _write_plan_csv
+from .align_local_sorted_to_s3_report import (
     load_prefix_moves_from_report as _load_prefix_moves_from_report,
 )
-from preupload_reconcile_runtime import CommandRunner as _CommandRunner
-from preupload_reconcile_runtime import MoveResult as _MoveResult
-from preupload_reconcile_runtime import move_local_path as _move_local_path
-from preupload_reconcile_runtime import prune_empty_directories as _prune_empty_directories
-from preupload_reconcile_runtime import run_command as _run_command
-from preupload_reconcile_runtime import unique_path as _unique_path
+from .preupload_reconcile_runtime import CommandRunner as _CommandRunner
+from .preupload_reconcile_runtime import MoveResult as _MoveResult
+from .preupload_reconcile_runtime import move_local_path as _move_local_path
+from .preupload_reconcile_runtime import prune_empty_directories as _prune_empty_directories
+from .preupload_reconcile_runtime import run_command as _run_command
+from .preupload_reconcile_runtime import unique_path as _unique_path
 
 
 def reconcile_sorted_prefix_moves(

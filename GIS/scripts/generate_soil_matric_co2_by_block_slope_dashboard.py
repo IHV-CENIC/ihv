@@ -8,41 +8,34 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-try:
-    from GIS.scripts.direct_script_bootstrap import bootstrap_repo_root
-except ModuleNotFoundError:  # Direct execution from GIS/scripts.
-    from direct_script_bootstrap import bootstrap_repo_root
-
-bootstrap_repo_root()
-
-from dashboard.thingsboard.thingsboard_dashboard_generation_io import (  # noqa: E402
+from dashboard.thingsboard.thingsboard_dashboard_generation_io import (
     load_dashboard_generation_sources,
     load_optional_dashboard,
     write_dashboard_export,
 )
-from dashboard.thingsboard.thingsboard_generated_dashboard_helpers import (  # noqa: E402
+from dashboard.thingsboard.thingsboard_generated_dashboard_helpers import (
     chart_widget_template_parts,
     prepare_generated_dashboard_export,
     replace_generated_dashboard_widgets,
 )
-from dashboard.thingsboard.thingsboard_grouped_layout_order import (  # noqa: E402
+from dashboard.thingsboard.thingsboard_grouped_layout_order import (
     ordered_group_keys,
 )
-from dashboard.thingsboard.thingsboard_grouped_layout_placement import (  # noqa: E402
+from dashboard.thingsboard.thingsboard_grouped_layout_placement import (
     default_layout_positions,
     exact_layout_positions,
 )
-from dashboard.thingsboard.thingsboard_grouped_layout_source import (  # noqa: E402
+from dashboard.thingsboard.thingsboard_grouped_layout_source import (
     preferred_widget_size,
     title_to_layout_cells,
 )
-from dashboard.thingsboard.thingsboard_datasource_helpers import clone_layout_cell  # noqa: E402
-from dashboard.thingsboard.thingsboard_metric_dashboard_generation import (  # noqa: E402
+from dashboard.thingsboard.thingsboard_datasource_helpers import clone_layout_cell
+from dashboard.thingsboard.thingsboard_metric_dashboard_generation import (
     MetricWidgetRenderRequest,
     configure_widget,
     widget_id_for_group,
 )
-from dashboard.thingsboard.thingsboard_metric_entries import (  # noqa: E402
+from dashboard.thingsboard.thingsboard_metric_entries import (
     device_entries,
     group_key_parts,
     grouped_entries,

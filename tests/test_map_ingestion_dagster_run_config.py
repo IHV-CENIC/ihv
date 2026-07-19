@@ -258,16 +258,30 @@ def test_sorted_metadata_step_pods_can_recover_from_bad_nodes(
     }
 
 
-def test_unsorted_step_pods_inherit_sorted_runtime_settings(
+def test_unsorted_step_pods_use_only_unsorted_runtime_settings(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Unsorted extraction steps should share every sorted setting by default."""
+    """Unsorted extraction should not inherit the sorted environment family."""
 
-    monkeypatch.setenv("MAP_SORTED_MEDIA_STEP_AVOID_NODES", "node-a.example,node-b.example,,")
-    monkeypatch.setenv("MAP_SORTED_MEDIA_SET_POD_CONCURRENCY", "7")
-    monkeypatch.setenv("MAP_SORTED_MEDIA_STEP_BACKOFF_LIMIT", "4")
-    monkeypatch.setenv("MAP_SORTED_MEDIA_STEP_POD_ACTIVE_DEADLINE_SECONDS", "2400")
+    monkeypatch.setenv("MAP_SORTED_MEDIA_STEP_AVOID_NODES", "sorted-node.example")
+    monkeypatch.setenv("MAP_SORTED_MEDIA_SET_POD_CONCURRENCY", "3")
+    monkeypatch.setenv("MAP_SORTED_MEDIA_STEP_BACKOFF_LIMIT", "1")
+    monkeypatch.setenv("MAP_SORTED_MEDIA_STEP_POD_ACTIVE_DEADLINE_SECONDS", "300")
     monkeypatch.delenv("MAP_UNSORTED_MEDIA_STEP_AVOID_NODES", raising=False)
+    monkeypatch.delenv("MAP_UNSORTED_MEDIA_SET_POD_CONCURRENCY", raising=False)
+    monkeypatch.delenv("MAP_UNSORTED_MEDIA_STEP_BACKOFF_LIMIT", raising=False)
+    monkeypatch.delenv("MAP_UNSORTED_MEDIA_STEP_POD_ACTIVE_DEADLINE_SECONDS", raising=False)
+
+    assert unsorted_media_intake_step_pod_settings().max_concurrent == 12
+    assert unsorted_media_intake_step_pod_settings().backoff_limit == 2
+    assert unsorted_media_intake_step_pod_settings().active_deadline_seconds == 0
+    assert unsorted_media_intake_step_pod_settings().avoid_nodes == ()
+
+    unsorted_avoid_nodes = "node-a.example,node-b.example,,"
+    monkeypatch.setenv("MAP_UNSORTED_MEDIA_STEP_AVOID_NODES", unsorted_avoid_nodes)
+    monkeypatch.setenv("MAP_UNSORTED_MEDIA_SET_POD_CONCURRENCY", "7")
+    monkeypatch.setenv("MAP_UNSORTED_MEDIA_STEP_BACKOFF_LIMIT", "4")
+    monkeypatch.setenv("MAP_UNSORTED_MEDIA_STEP_POD_ACTIVE_DEADLINE_SECONDS", "2400")
 
     settings = unsorted_media_intake_step_pod_settings()
     run_config = unsorted_media_review_table_run_config()
@@ -295,12 +309,11 @@ def test_unsorted_step_pods_inherit_sorted_runtime_settings(
     }
 
 
-def test_unsorted_step_avoid_nodes_can_override_or_clear_sorted_exclusions(
+def test_unsorted_step_avoid_nodes_can_be_configured_or_cleared(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Operators should be able to diverge unsorted scheduling from sorted runs."""
+    """Operators can configure or clear unsorted node exclusions directly."""
 
-    monkeypatch.setenv("MAP_SORTED_MEDIA_STEP_AVOID_NODES", "node-a.example")
     monkeypatch.setenv("MAP_UNSORTED_MEDIA_STEP_AVOID_NODES", "node-c.example, node-d.example")
 
     assert unsorted_media_intake_step_pod_settings().avoid_nodes == (

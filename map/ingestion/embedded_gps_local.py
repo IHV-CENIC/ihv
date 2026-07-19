@@ -16,7 +16,6 @@ from map.ingestion.embedded_gps_exiftool import (
     update_exiftool_gps_metadata_results as _update_exiftool_gps_metadata_results,
 )
 from scripts.ihv_sorter.gps_exiftool_parsing import (
-    parse_exiftool_latlon_lines as _parse_exiftool_latlon_lines,
     parse_insta360_embedded_gps_text as _parse_insta360_embedded_gps_text,
 )
 
@@ -53,102 +52,6 @@ def extract_local_embedded_gps_metadata(
     return dict(
         results.get(str(path), {"points": [], "altitudes": [], "altitude_samples": []})
     )
-
-
-def extract_local_embedded_gps_points(
-    media_path: str | Path,
-    *,
-    exiftool_cmd: str | None = None,
-    sample_every: int = 10,
-    max_points: int = 500,
-    runner: Callable[..., subprocess.CompletedProcess[str]] | None = None,
-) -> list[tuple[float, float]]:
-    """Extract embedded GPS points from one local media file with ExifTool.
-
-    Args:
-        media_path: Local media file to inspect.
-        exiftool_cmd: Optional ExifTool executable override.
-        sample_every: Video telemetry sampling cadence.
-        max_points: Maximum points returned for the file.
-        runner: Optional subprocess runner used by tests or callers needing injection.
-
-    Returns:
-        Valid ``(longitude, latitude)`` points in source order, or an empty list when
-        ExifTool is unavailable or returns no usable data.
-    """
-
-    path = Path(media_path)
-    if runner is None:
-        try:
-            from ihv_sorter.gps_exiftool import exiftool_points
-        except ModuleNotFoundError:
-            pass
-        else:
-            return exiftool_points(
-                exiftool_cmd or os.environ.get("MAP_EXIFTOOL_CMD", "exiftool"),
-                path,
-                sample_every=sample_every,
-                max_points=max_points,
-            )
-
-    command = [
-        exiftool_cmd or os.environ.get("MAP_EXIFTOOL_CMD", "exiftool"),
-        "-n",
-        "-GPSLatitude",
-        "-GPSLongitude",
-        "-p",
-        "$GPSLatitude,$GPSLongitude",
-    ]
-    if path.suffix.lower() in _VIDEO_EXTENSIONS:
-        command.insert(1, "-ee")
-    command.append(str(path))
-    try:
-        completed = (runner or subprocess.run)(
-            command,
-            check=False,
-            capture_output=True,
-            text=True,
-        )
-    except OSError:
-        return []
-    if completed.returncode not in (0, 1):
-        return []
-    return _parse_exiftool_latlon_lines(
-        completed.stdout,
-        sample_every=sample_every,
-        max_points=max_points,
-    )
-
-
-def extract_local_embedded_gps_points_batch(
-    media_paths: Sequence[str | Path],
-    *,
-    exiftool_cmd: str | None = None,
-    sample_every: int = 10,
-    max_points: int = 500,
-    runner: Callable[..., subprocess.CompletedProcess[str]] | None = None,
-) -> dict[str, list[tuple[float, float]]]:
-    """Extract embedded GPS points for many local files with one ExifTool process.
-
-    Args:
-        media_paths: Local media files to inspect.
-        exiftool_cmd: Optional ExifTool executable override.
-        sample_every: Video telemetry sampling cadence.
-        max_points: Maximum points returned per file.
-        runner: Optional subprocess runner used by tests or callers needing injection.
-
-    Returns:
-        Mapping from each input path string to its extracted GPS points.
-    """
-
-    metadata = extract_local_embedded_gps_metadata_batch(
-        media_paths,
-        exiftool_cmd=exiftool_cmd,
-        sample_every=sample_every,
-        max_points=max_points,
-        runner=runner,
-    )
-    return {source: list(payload.get("points") or []) for source, payload in metadata.items()}
 
 
 def extract_local_embedded_gps_metadata_batch(
@@ -265,6 +168,4 @@ def _extract_expanded_video_gps_metadata(
 __all__ = [
     "extract_local_embedded_gps_metadata",
     "extract_local_embedded_gps_metadata_batch",
-    "extract_local_embedded_gps_points",
-    "extract_local_embedded_gps_points_batch",
 ]

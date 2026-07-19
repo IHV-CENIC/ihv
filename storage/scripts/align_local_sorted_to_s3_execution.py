@@ -6,7 +6,7 @@ from pathlib import Path
 import shutil
 from typing import Sequence
 
-from align_local_sorted_to_s3_planning import MovePlan, same_existing_file
+from .align_local_sorted_to_s3_planning import MovePlan, same_existing_file
 
 
 def apply_plans(plans: Sequence[MovePlan], *, remove_duplicates: bool) -> None:

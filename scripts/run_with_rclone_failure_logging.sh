@@ -126,7 +126,7 @@ if [ "$#" -eq 0 ]; then
 	exit 2
 fi
 
-namespace="${POD_NAMESPACE:-${NAMESPACE:-${K8S_NAMESPACE:-ihv-cenic}}}"
+namespace="${POD_NAMESPACE:-${K8S_NAMESPACE:-ihv-cenic}}"
 resource_type="${RESOURCE_TYPE:-job}"
 resource_name="${RESOURCE_NAME:-${POD_NAME:-unknown}}"
 failure_alert_helper="${FAILURE_ALERT_HELPER:-${script_dir}/send_k8s_failure_alert.py}"

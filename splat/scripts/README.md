@@ -24,7 +24,8 @@ Core entrypoints:
   original push step stalls; the helper retries failed push jobs with bounded backoff so
   transient registry disconnects can recover without rerunning the build
 - `upload_local_images.sh`: stage local input imagery to the configured S3 prefix
-- `submit_scene_config.py`: invoke `submit_scene.sh` from a checked-in scene YAML config
+- `submit_scene_config.py`: invoke `submit_scene.sh` from a checked-in scene YAML config; run
+  `python3 -m splat.scripts.submit_scene_config <scene-config.yaml>` from the repo root
 - `common.sh`: shared helpers for config loading, secret syncing, bounded K8s naming, and
   reusable ConfigMap/job-submit scaffolding
 

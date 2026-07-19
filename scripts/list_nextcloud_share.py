@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
-"""List files in a public Nextcloud share (no downloads).
+"""List files in a public Nextcloud share without downloading.
 
 Reads `NEXTCLOUD_SHARE` from the environment (a URL like `https://host/s/<token>`) and
 uses WebDAV (`/public.php/webdav`) to list entries.
 
 This is intentionally a *listing-only* tool so you can validate connectivity and
 inventory large shares before mirroring to S3.
+
+Usage:
+    python -m scripts.list_nextcloud_share --share-url https://host/s/<token>
 """
 
 from __future__ import annotations
@@ -16,16 +19,12 @@ import os
 import sys
 from pathlib import Path
 
-try:
-    from scripts.subprocess_bootstrap import REPO_ROOT, bootstrap_repo_paths
-except ModuleNotFoundError:  # Direct execution from scripts/.
-    from subprocess_bootstrap import REPO_ROOT, bootstrap_repo_paths
+from scripts.nextcloud_share import NextcloudShareError
+from scripts.nextcloud_webdav import NextcloudPublicShareWebDav
+from scripts.nextcloud_webdav_protocol import WebDavEntry as _WebDavEntry
 
-bootstrap_repo_paths()
 
-from scripts.nextcloud_share import NextcloudShareError  # noqa: E402
-from scripts.nextcloud_webdav import NextcloudPublicShareWebDav  # noqa: E402
-from scripts.nextcloud_webdav_protocol import WebDavEntry as _WebDavEntry  # noqa: E402
+REPO_ROOT = Path(__file__).resolve().parents[1]
 
 
 def _as_record(entry: _WebDavEntry) -> dict[str, object]:

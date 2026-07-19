@@ -1,9 +1,8 @@
-"""Python S3 runtime helpers for guarded review-action execution.
+"""boto3 helpers for guarded review-action execution.
 
-This module owns the optional in-process S3 runtime used by review-action copy and delete
-operations. The caller still decides which objects are safe to copy or delete; these helpers
-cache boto3/botocore clients, normalize head-object checks, and execute verified copy/delete
-side effects.
+The Dagster image requires boto3, so this module is the sole transport owner for review-action
+copy, source-delete, and rollback side effects. Callers still decide which objects are safe to
+change; these helpers cache clients and verify guarded S3 operations.
 """
 
 from __future__ import annotations
@@ -24,44 +23,32 @@ _NOT_FOUND_ERROR_CODES = frozenset({"404", "NoSuchKey", "NotFound"})
 
 
 def python_s3_client(endpoint_url: str | None) -> object:
-    """Return a thread-local boto3 or botocore S3 client.
+    """Return a thread-local boto3 S3 client.
 
     Args:
         endpoint_url: Optional S3-compatible endpoint URL. ``S3_ENDPOINT_URL`` is used when
             this argument is empty.
 
     Returns:
-        Cached S3 client for the configured runtime, endpoint, region, and connection pool.
+        Cached S3 client for the configured endpoint, region, and connection pool.
     """
 
     clients = getattr(_THREAD_LOCAL, "s3_clients", None)
     if clients is None:
         clients = {}
         _THREAD_LOCAL.s3_clients = clients
-    runtime = os.environ.get("MAP_REVIEW_ACTION_S3_RUNTIME", "boto3").lower()
     effective_endpoint_url = endpoint_url or os.environ.get("S3_ENDPOINT_URL") or None
-    key = f"{runtime}:{effective_endpoint_url or ''}"
+    key = effective_endpoint_url or ""
     if key not in clients:
         config = _python_s3_config()
-        if runtime == "botocore":
-            import botocore.session
+        import boto3
 
-            session = botocore.session.get_session()
-            clients[key] = session.create_client(
-                "s3",
-                endpoint_url=effective_endpoint_url,
-                region_name=os.environ.get("AWS_DEFAULT_REGION", "us-west-2"),
-                config=config,
-            )
-        else:
-            import boto3
-
-            clients[key] = boto3.client(
-                "s3",
-                endpoint_url=effective_endpoint_url,
-                region_name=os.environ.get("AWS_DEFAULT_REGION", "us-west-2"),
-                config=config,
-            )
+        clients[key] = boto3.client(
+            "s3",
+            endpoint_url=effective_endpoint_url,
+            region_name=os.environ.get("AWS_DEFAULT_REGION", "us-west-2"),
+            config=config,
+        )
     return clients[key]
 
 
@@ -223,6 +210,58 @@ def execute_source_delete_python_s3(
     return "deleted"
 
 
+def execute_rollback_operation_python_s3(
+    operation: Mapping[str, object],
+    endpoint_url: str | None,
+) -> None:
+    """Delete one approved destination after verifying its source object.
+
+    Args:
+        operation: Rollback operation with source ETag and destination URI fields.
+        endpoint_url: Optional S3-compatible endpoint URL.
+
+    Raises:
+        FileNotFoundError: If the approved destination no longer exists.
+        RuntimeError: If source verification or destination inspection fails.
+        ValueError: If the rollback operation has no destination or the source ETag changed.
+    """
+
+    from botocore.exceptions import ClientError
+
+    bucket = _bucket_from_s3_uri(str(operation.get("destination_uri") or ""))
+    source_key = str(operation.get("source_key") or "")
+    destination_key = str(operation.get("destination_key") or "")
+    expected_etag = str(operation.get("source_etag") or "").strip('"')
+    if not bucket or not destination_key:
+        raise ValueError("rollback operation is missing destination bucket or key")
+    client = python_s3_client(endpoint_url)
+    source_payload = python_s3_head_source_or_none(
+        client,
+        bucket,
+        source_key,
+        expected_etag,
+    )
+    if source_payload is None:
+        raise RuntimeError(f"source object check failed for {source_key}: source is missing")
+    try:
+        client.head_object(Bucket=bucket, Key=destination_key)
+    except ClientError as exc:
+        if client_error_code(exc) in _NOT_FOUND_ERROR_CODES:
+            raise FileNotFoundError(destination_key) from exc
+        raise RuntimeError(
+            f"destination object check failed for {destination_key}: {exc}"
+        ) from exc
+    client.delete_object(Bucket=bucket, Key=destination_key)
+
+
+def _bucket_from_s3_uri(uri: str) -> str:
+    """Return the bucket component of an S3 URI, or an empty string for invalid values."""
+
+    if not uri.startswith("s3://"):
+        return ""
+    return uri.removeprefix("s3://").split("/", 1)[0]
+
+
 def client_error_code(exc: Exception) -> str:
     """Return the botocore client error code if present.
 
@@ -240,6 +279,7 @@ def client_error_code(exc: Exception) -> str:
 __all__ = [
     "client_error_code",
     "execute_copy_operation_python_s3",
+    "execute_rollback_operation_python_s3",
     "execute_source_delete_python_s3",
     "python_s3_client",
     "python_s3_head_source_or_none",

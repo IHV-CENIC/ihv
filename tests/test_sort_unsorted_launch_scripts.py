@@ -23,6 +23,15 @@ def test_sort_unsorted_templates_use_postgis_and_retry_failed_jobs() -> None:
         assert (
             'python "${postgis_helper}" export --output-dir /work/repo/GIS/BLOCKS' in template
         )
+        assert (
+            'export PYTHONPATH="/work/repo/scripts:/work/repo'
+            '${PYTHONPATH:+:${PYTHONPATH}}"' in template
+        )
+        assert "python -m ihv_sorter.sort_unsorted_media_by_block" in template
+        assert (
+            "python /work/repo/scripts/ihv_sorter/"
+            "sort_unsorted_media_by_block.py" not in template
+        )
         assert "map-postgis-credentials" in template
         assert "S3_KMZ_PREFIX" not in template
         assert "archive.testzip()" not in template

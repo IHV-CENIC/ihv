@@ -6,9 +6,9 @@ from pathlib import Path
 
 import pytest
 
-import preupload_reconcile_reports as reconcile_reports
-import preupload_reconcile_sorted as reconcile_sorted
-import preupload_reconcile_unsorted as reconcile_unsorted
+from storage.scripts import preupload_reconcile_reports as reconcile_reports
+from storage.scripts import preupload_reconcile_sorted as reconcile_sorted
+from storage.scripts import preupload_reconcile_unsorted as reconcile_unsorted
 
 
 def test_preupload_reconcile_owners_expose_only_direct_operations() -> None:

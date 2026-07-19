@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from align_local_sorted_to_s3_test_support import ObjectEntry
-from align_local_sorted_to_s3_inventory import (
+from storage.scripts.align_local_sorted_to_s3_inventory import (
     list_s3_objects_command,
     object_entries_from_s3_page,
 )

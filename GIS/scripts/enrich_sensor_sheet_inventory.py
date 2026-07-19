@@ -6,18 +6,10 @@ import re
 import zipfile
 from dataclasses import dataclass
 from pathlib import Path
-
 from typing import Any
 
-try:
-    from GIS.scripts.direct_script_bootstrap import bootstrap_repo_root
-except ModuleNotFoundError:  # Direct execution from GIS/scripts.
-    from direct_script_bootstrap import bootstrap_repo_root
-
-bootstrap_repo_root()
-
-from GIS.scripts.text_normalization import normalize_text  # noqa: E402
-from GIS.scripts.xlsx_workbook import (  # noqa: E402
+from GIS.scripts.text_normalization import normalize_text
+from GIS.scripts.xlsx_workbook import (
     iter_xlsx_rows,
     xlsx_shared_strings,
     xlsx_sheet_targets,

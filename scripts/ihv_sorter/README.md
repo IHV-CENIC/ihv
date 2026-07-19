@@ -11,7 +11,9 @@ Dagster-backed map workflow.
 
 The cluster entrypoint remains
 [../trigger_sort_unsorted_job.sh](../trigger_sort_unsorted_job.sh). The Python CLI entrypoint
-is [sort_unsorted_media_by_block.py](sort_unsorted_media_by_block.py).
+is [sort_unsorted_media_by_block.py](sort_unsorted_media_by_block.py). Run it from the repository
+root as `PYTHONPATH=scripts:mcp/src ./.venv/bin/python -m ihv_sorter.sort_unsorted_media_by_block`;
+direct file execution is not supported.
 
 ## What It Does
 

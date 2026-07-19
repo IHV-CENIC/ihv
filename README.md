@@ -85,6 +85,10 @@ python3 -m venv .venv
 # Make target discovery
 make help
 
+# Mount or unmount the configured S3 bucket
+make s3-mount
+make s3-unmount
+
 # Markdown dependencies
 npm install
 

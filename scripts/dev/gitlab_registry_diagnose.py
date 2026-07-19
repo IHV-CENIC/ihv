@@ -17,14 +17,7 @@ import urllib.request
 from enum import Enum
 from typing import Any, cast
 
-try:
-    from scripts.dev.direct_script_bootstrap import bootstrap_repo_root
-except ModuleNotFoundError:  # Direct execution from scripts/dev.
-    from direct_script_bootstrap import bootstrap_repo_root
-
-bootstrap_repo_root()
-
-from scripts.dev.gitlab_registry_v2_probe_helpers import (  # noqa: E402
+from scripts.dev.gitlab_registry_v2_probe_helpers import (
     build_manifest_url,
     parse_www_authenticate,
 )

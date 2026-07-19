@@ -9,24 +9,17 @@ import xml.etree.ElementTree as ET
 import zipfile
 from pathlib import Path
 
-try:
-    from GIS.kmz.direct_script_bootstrap import bootstrap_repo_root
-except ModuleNotFoundError:  # Direct execution from GIS/kmz.
-    from direct_script_bootstrap import bootstrap_repo_root
-
-bootstrap_repo_root()
-
-from GIS.kmz.kmz_io import rewrite_kmz_doc  # noqa: E402
-from GIS.kmz.kmz_placemark_normalization import (  # noqa: E402
+from GIS.kmz.kmz_io import rewrite_kmz_doc
+from GIS.kmz.kmz_placemark_normalization import (
     is_device_point_placemark,
     sanitize_kml_payload,
 )
-from GIS.kmz.kml_style_helpers import (  # noqa: E402
+from GIS.kmz.kml_style_helpers import (
     collect_placemark_style_ids,
     collect_style_dependencies,
     prune_unused_styles,
 )
-from GIS.kmz.kml_tree_helpers import (  # noqa: E402
+from GIS.kmz.kml_tree_helpers import (
     CONTAINER_TAGS,
     KML,
     has_polygon_geometry,

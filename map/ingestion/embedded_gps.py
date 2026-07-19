@@ -30,7 +30,7 @@ EMBEDDED_GPS_MEDIA_EXTENSIONS = VIDEO_EXTENSIONS | frozenset(
     }
 )
 
-EmbeddedGpsResult = Mapping[str, Any] | Sequence[tuple[float, float]]
+EmbeddedGpsResult = Mapping[str, Any]
 EmbeddedGpsLoader = Callable[[str, str, str | None, int], EmbeddedGpsResult]
 EmbeddedGpsBatchLoader = Callable[
     [str, Sequence[str], str | None, int],
@@ -39,10 +39,10 @@ EmbeddedGpsBatchLoader = Callable[
 
 
 def normalize_embedded_gps_result(result: EmbeddedGpsResult | None) -> dict[str, Any]:
-    """Normalize point-list and rich loader results into one metadata shape.
+    """Normalize one metadata loader result into the canonical report shape.
 
     Args:
-        result: Loader output containing points, optional altitude values, or ``None``.
+        result: Metadata mapping containing points and optional altitude values, or ``None``.
 
     Returns:
         Mapping with validated ``points``, ``altitudes``, and ``altitude_samples`` lists.
@@ -51,13 +51,13 @@ def normalize_embedded_gps_result(result: EmbeddedGpsResult | None) -> dict[str,
 
     if result is None:
         return {"points": [], "altitudes": [], "altitude_samples": []}
-    if isinstance(result, Mapping):
-        return {
-            "points": _coerce_gps_points(result.get("points") or []),
-            "altitudes": _coerce_altitudes_m(result.get("altitudes") or []),
-            "altitude_samples": _coerce_altitude_samples(result.get("altitude_samples") or []),
-        }
-    return {"points": _coerce_gps_points(result), "altitudes": [], "altitude_samples": []}
+    if not isinstance(result, Mapping):
+        raise TypeError("embedded GPS loader results must be metadata mappings")
+    return {
+        "points": _coerce_gps_points(result.get("points") or []),
+        "altitudes": _coerce_altitudes_m(result.get("altitudes") or []),
+        "altitude_samples": _coerce_altitude_samples(result.get("altitude_samples") or []),
+    }
 
 
 def embedded_gps_summary(
@@ -100,7 +100,7 @@ def embedded_gps_summary(
 
 
 def _coerce_gps_points(points: Any) -> list[tuple[float, float]]:
-    """Return valid ``(lon, lat)`` pairs from a legacy payload."""
+    """Return valid ``(lon, lat)`` pairs from untrusted metadata values."""
 
     coerced: list[tuple[float, float]] = []
     if not isinstance(points, Sequence) or isinstance(points, (str, bytes)):

@@ -19,7 +19,6 @@ set -euo pipefail
 #   RESOURCE_TYPE          Optional explicit target resource type.
 #   RESOURCE_NAME          Optional explicit target resource name.
 #   POD_NAMESPACE          Namespace override.
-#   NAMESPACE              Fallback namespace override.
 #   K8S_NAMESPACE          Fallback namespace override.
 #
 # The script will:
@@ -37,17 +36,16 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=./failure_logging_path_common.sh
 source "${HERE}/failure_logging_path_common.sh"
 
-if [[ -f "${HERE}/job_failure_logging_common.sh" ]]; then
-    # shellcheck source=/dev/null
-    source "${HERE}/job_failure_logging_common.sh"
-fi
+# The generated ConfigMap always ships this paired job-resolution helper.
+# shellcheck source=./job_failure_logging_common.sh
+source "${HERE}/job_failure_logging_common.sh"
 
 if [[ $# -eq 0 ]]; then
     usage
     exit 2
 fi
 
-namespace="${POD_NAMESPACE:-${NAMESPACE:-${K8S_NAMESPACE:-ihv-cenic}}}"
+namespace="${POD_NAMESPACE:-${K8S_NAMESPACE:-ihv-cenic}}"
 persist_logs="${PERSIST_FAILURE_LOGS:-1}"
 persist_logs_helper="${PERSIST_K8S_LOGS_HELPER:-${HERE}/persist_k8s_failure_logs.sh}"
 failure_alert_helper="${FAILURE_ALERT_HELPER:-${HERE}/send_k8s_failure_alert.py}"

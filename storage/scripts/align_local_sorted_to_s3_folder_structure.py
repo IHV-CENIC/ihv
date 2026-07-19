@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from align_local_sorted_to_s3_inventory import ObjectEntry, should_ignore
+from .align_local_sorted_to_s3_inventory import ObjectEntry, should_ignore
 
 
 def list_folder_structure_entries(path: Path, *, include_hidden: bool) -> list[ObjectEntry]:

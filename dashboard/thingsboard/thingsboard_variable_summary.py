@@ -5,11 +5,6 @@ from __future__ import annotations
 from collections.abc import Iterator
 from typing import Any
 
-if __package__ in {None, ""}:
-    from direct_script_bootstrap import bootstrap_repo_root
-
-    bootstrap_repo_root()
-
 from dashboard.thingsboard.thingsboard_dashboards import (
     dashboard_id_from_item as _dashboard_id_from_item,
 )

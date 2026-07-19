@@ -109,13 +109,16 @@ def test_dagster_runtime_image_includes_ps_and_sorted_set_pod_cap() -> None:
     assert manifest.count("command -v ps >/dev/null") == 2
     assert manifest.count("20260718-direct-odm-cephfs-handoff") == 3
     assert manifest.count("MAP_REVIEW_ACTION_COPY_WORKERS") == 3
-    assert manifest.count("MAP_REVIEW_ACTION_S3_RUNTIME") == 3
+    assert "MAP_REVIEW_ACTION_S3_RUNTIME" not in manifest
     assert manifest.count("MAP_SORTED_EXTRACTOR_RESOURCE_PROFILE") == 3
     assert manifest.count("import boto3") == 2
     assert manifest.count("MAP_SORTED_MEDIA_STEP_AVOID_NODES") == 3
     assert manifest.count("MAP_SORTED_MEDIA_STEP_POD_ACTIVE_DEADLINE_SECONDS") == 3
     assert "MAP_REVIEW_ACTION_COPY_WORKERS=4" in launcher_config["env_vars"]
-    assert "MAP_REVIEW_ACTION_S3_RUNTIME=boto3" in launcher_config["env_vars"]
+    assert not any(
+        item.startswith("MAP_REVIEW_ACTION_S3_RUNTIME=")
+        for item in launcher_config["env_vars"]
+    )
     assert "MAP_SORTED_EXTRACTOR_RESOURCE_PROFILE=throughput" in launcher_config["env_vars"]
     assert "MAP_SORTED_MEDIA_SET_POD_CONCURRENCY=12" in launcher_config["env_vars"]
     assert "MAP_SORTED_MEDIA_STEP_BACKOFF_LIMIT=2" in launcher_config["env_vars"]
@@ -129,6 +132,49 @@ def test_dagster_runtime_image_includes_ps_and_sorted_set_pod_cap() -> None:
         "MAP_SORTED_MEDIA_STEP_POD_ACTIVE_DEADLINE_SECONDS=14400"
         in launcher_config["env_vars"]
     )
+
+
+def test_dagster_manifest_declares_direct_unsorted_step_pod_settings() -> None:
+    """Unsorted extraction must own its deployed step-pod environment family."""
+
+    manifest = Path("map/k8s/dagster.yaml").read_text(encoding="utf-8")
+    documents = [document for document in yaml.safe_load_all(manifest) if document]
+    instance = next(
+        item
+        for item in documents
+        if item.get("kind") == "ConfigMap"
+        and item["metadata"]["name"] == "map-dagster-instance"
+    )
+    launcher_env = yaml.safe_load(instance["data"]["dagster.yaml"])["run_launcher"]["config"][
+        "env_vars"
+    ]
+    expected_env = {
+        "MAP_UNSORTED_MEDIA_SET_POD_CONCURRENCY": "12",
+        "MAP_UNSORTED_MEDIA_STEP_BACKOFF_LIMIT": "2",
+        "MAP_UNSORTED_MEDIA_STEP_POD_ACTIVE_DEADLINE_SECONDS": "14400",
+        "MAP_UNSORTED_MEDIA_STEP_AVOID_NODES": (
+            "k8s-a100-01.suncorridor.org,pas.loui.net.internet2.edu,"
+            "msu-nrp.aglt2.org,nautilus-it-gpu05.fullerton.edu,"
+            "nautilus-it-gpu06.fullerton.edu,hpc-nrp-g1.nmsu.edu"
+        ),
+    }
+
+    for name, value in expected_env.items():
+        assert manifest.count(name) == 3
+        assert f"{name}={value}" in launcher_env
+
+    for deployment_name in ("map-dagster-webserver", "map-dagster-daemon"):
+        deployment = next(
+            item
+            for item in documents
+            if item.get("kind") == "Deployment" and item["metadata"]["name"] == deployment_name
+        )
+        deployment_env = {
+            item["name"]: str(item["value"])
+            for item in deployment["spec"]["template"]["spec"]["containers"][0]["env"]
+            if item["name"] in expected_env
+        }
+        assert deployment_env == expected_env
 
 
 def test_dagster_runtime_bakes_ingestion_code_into_the_immutable_image() -> None:

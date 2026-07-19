@@ -5,8 +5,8 @@ from __future__ import annotations
 from pathlib import Path
 import subprocess
 
-from align_local_sorted_to_s3_planning import MovePlan
-from align_local_sorted_to_s3_shell import write_shell_script
+from storage.scripts.align_local_sorted_to_s3_planning import MovePlan
+from storage.scripts.align_local_sorted_to_s3_shell import write_shell_script
 
 
 def test_write_shell_script_uses_relative_move_commands(tmp_path: Path) -> None:

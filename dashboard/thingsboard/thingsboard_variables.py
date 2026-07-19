@@ -9,11 +9,6 @@ from pathlib import Path
 from typing import Any
 from urllib.error import HTTPError, URLError
 
-if __package__ in {None, ""}:
-    from direct_script_bootstrap import bootstrap_repo_root
-
-    bootstrap_repo_root()
-
 from scripts.json_helpers import write_json
 from dashboard.thingsboard.thingsboard_api import (
     load_authenticated_session as _load_authenticated_session,

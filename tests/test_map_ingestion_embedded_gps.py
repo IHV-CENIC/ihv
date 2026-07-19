@@ -5,17 +5,17 @@ from __future__ import annotations
 import subprocess
 from pathlib import Path
 
-from ihv_sorter import gps_exiftool
+import pytest
+
 from map.ingestion.altitude_samples import AltitudeSample
 from map.ingestion import embedded_gps, embedded_gps_local
 from map.ingestion.embedded_gps_local import (
+    extract_local_embedded_gps_metadata,
     extract_local_embedded_gps_metadata_batch,
-    extract_local_embedded_gps_points,
-    extract_local_embedded_gps_points_batch,
 )
 
 
-def test_extract_local_embedded_gps_points_uses_video_track_flag(tmp_path: Path) -> None:
+def test_extract_local_embedded_gps_metadata_uses_video_track_flag(tmp_path: Path) -> None:
     """Video files should use ExifTool embedded-track extraction."""
 
     seen_commands: list[list[str]] = []
@@ -33,68 +33,28 @@ def test_extract_local_embedded_gps_points_uses_video_track_flag(tmp_path: Path)
         return subprocess.CompletedProcess(
             command,
             1,
-            stdout="38.5001,-122.4001\n",
+            stdout=(f"SourceFile,GPSLatitude,GPSLongitude\n{media_path},38.5001,-122.4001\n"),
             stderr="minor warning",
         )
 
-    points = extract_local_embedded_gps_points(
+    metadata = extract_local_embedded_gps_metadata(
         media_path,
         exiftool_cmd="exiftool",
         runner=fake_runner,
     )
 
-    assert points == [(-122.4001, 38.5001)]
+    assert metadata["points"] == [(-122.4001, 38.5001)]
     assert seen_commands[0][:6] == [
         "exiftool",
         "-ee",
+        "-csv",
         "-n",
         "-GPSLatitude",
         "-GPSLongitude",
-        "-p",
     ]
 
 
-def test_extract_local_embedded_gps_points_delegates_to_sorter_exiftool(
-    tmp_path: Path,
-    monkeypatch,
-) -> None:
-    """Map ingestion should reuse the sorter ExifTool GPS parser when available."""
-
-    media_path = tmp_path / "LRV_20260107_120100_01_022.lrv"
-    media_path.write_text("placeholder", encoding="utf-8")
-    seen: dict[str, object] = {}
-
-    def fake_exiftool_points(
-        exiftool_cmd: str,
-        media_file: Path,
-        sample_every: int,
-        max_points: int,
-    ) -> list[tuple[float, float]]:
-        seen["exiftool_cmd"] = exiftool_cmd
-        seen["media_file"] = media_file
-        seen["sample_every"] = sample_every
-        seen["max_points"] = max_points
-        return [(-122.4001, 38.5001)]
-
-    monkeypatch.setattr(gps_exiftool, "exiftool_points", fake_exiftool_points)
-
-    points = extract_local_embedded_gps_points(
-        media_path,
-        exiftool_cmd="sorter-exiftool",
-        sample_every=7,
-        max_points=12,
-    )
-
-    assert points == [(-122.4001, 38.5001)]
-    assert seen == {
-        "exiftool_cmd": "sorter-exiftool",
-        "media_file": media_path,
-        "sample_every": 7,
-        "max_points": 12,
-    }
-
-
-def test_extract_local_embedded_gps_points_batch_maps_points_by_source(
+def test_extract_local_embedded_gps_metadata_batch_maps_points_by_source(
     tmp_path: Path,
 ) -> None:
     """Batch ExifTool output should preserve per-file GPS points."""
@@ -125,7 +85,7 @@ def test_extract_local_embedded_gps_points_batch_maps_points_by_source(
             stderr="",
         )
 
-    points = extract_local_embedded_gps_points_batch(
+    metadata = extract_local_embedded_gps_metadata_batch(
         [image_path, video_path],
         exiftool_cmd="exiftool",
         sample_every=2,
@@ -135,8 +95,8 @@ def test_extract_local_embedded_gps_points_batch_maps_points_by_source(
 
     assert len(seen_commands) == 1
     assert "-ee" in seen_commands[0]
-    assert points[str(image_path)] == [(-122.4001, 38.5001)]
-    assert points[str(video_path)] == [(-122.4002, 38.5002)]
+    assert metadata[str(image_path)]["points"] == [(-122.4001, 38.5001)]
+    assert metadata[str(video_path)]["points"] == [(-122.4002, 38.5002)]
 
 
 def test_extract_local_embedded_gps_metadata_batch_downsamples_full_point_stream(
@@ -299,7 +259,7 @@ def test_extract_local_embedded_gps_metadata_batch_prefers_i360_text_track(
     ] == [(-122.896603, 38.455897), (-122.896597, 38.455903)]
 
 
-def test_extract_local_embedded_gps_points_handles_missing_exiftool(
+def test_extract_local_embedded_gps_metadata_handles_missing_exiftool(
     tmp_path: Path,
 ) -> None:
     """Missing ExifTool should not crash an opt-in Dagster extraction run."""
@@ -316,7 +276,11 @@ def test_extract_local_embedded_gps_points_handles_missing_exiftool(
     ) -> subprocess.CompletedProcess[str]:
         raise FileNotFoundError(command[0])
 
-    assert extract_local_embedded_gps_points(media_path, runner=fake_runner) == []
+    assert extract_local_embedded_gps_metadata(media_path, runner=fake_runner) == {
+        "points": [],
+        "altitudes": [],
+        "altitude_samples": [],
+    }
 
 
 def test_embedded_gps_local_exposes_only_extraction_operations() -> None:
@@ -326,12 +290,19 @@ def test_embedded_gps_local_exposes_only_extraction_operations() -> None:
     assert "EXPANDED_VIDEO_GPS_EXTENSIONS" not in embedded_gps_local.__dict__
     assert "parse_exiftool_latlon_lines" not in embedded_gps_local.__dict__
     assert "parse_insta360_embedded_gps_text" not in embedded_gps_local.__dict__
+    assert "extract_local_embedded_gps_points" not in embedded_gps_local.__dict__
+    assert "extract_local_embedded_gps_points_batch" not in embedded_gps_local.__dict__
     assert set(embedded_gps_local.__all__) == {
         "extract_local_embedded_gps_metadata",
         "extract_local_embedded_gps_metadata_batch",
-        "extract_local_embedded_gps_points",
-        "extract_local_embedded_gps_points_batch",
     }
+
+
+def test_embedded_gps_metadata_contract_rejects_raw_point_lists() -> None:
+    """Raw point-list loader results must not restore the retired compatibility path."""
+
+    with pytest.raises(TypeError, match="metadata mappings"):
+        embedded_gps.normalize_embedded_gps_result([(-122.4001, 38.5001)])  # type: ignore[arg-type]
 
 
 def test_embedded_gps_does_not_reexport_altitude_helpers() -> None:

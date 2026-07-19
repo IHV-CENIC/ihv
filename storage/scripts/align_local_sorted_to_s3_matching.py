@@ -5,8 +5,8 @@ from __future__ import annotations
 from pathlib import PurePosixPath
 from typing import Sequence
 
-from align_local_sorted_to_s3_inventory import ObjectEntry
-from align_local_sorted_to_s3_report import PrefixMove
+from .align_local_sorted_to_s3_inventory import ObjectEntry
+from .align_local_sorted_to_s3_report import PrefixMove
 
 
 def matching_prefix_move(

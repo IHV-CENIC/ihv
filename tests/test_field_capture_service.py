@@ -10,6 +10,7 @@ from uuid import uuid4
 import pytest
 import yaml
 
+import map.field_capture.service as field_capture_service
 from map.field_capture.auth import BetterAuthTokenVerifier
 from map.field_capture.contracts import PresignUploadRequest
 from map.field_capture.repository import FieldCaptureNotFoundError, MediaProcessingJob
@@ -22,6 +23,14 @@ from map.field_capture.stt_runtime import (
     SttConfigurationError,
 )
 from map.field_capture.worker import MediaWorker, MediaWorkerSettings
+
+
+def test_service_exposes_only_orchestration_contract() -> None:
+    """Keep exception ownership with repository and storage instead of the service facade."""
+
+    assert field_capture_service.__all__ == ["FieldCaptureService"]
+    assert "FieldCaptureNotFoundError" not in field_capture_service.__dict__
+    assert "UploadValidationError" not in field_capture_service.__dict__
 
 
 def _settings_values() -> dict[str, str]:

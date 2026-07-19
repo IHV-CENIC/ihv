@@ -118,10 +118,10 @@ def test_unsorted_intake_embedded_gps_only_runs_when_sidecars_have_no_points() -
         key: str,
         endpoint_url: str | None,
         max_points: int,
-    ) -> list[tuple[float, float]]:
+    ) -> dict[str, object]:
         """Return I360 embedded GPS and record which object was localized."""
         seen_embedded_keys.append(key)
-        return [(-122.4002, 38.5002)]
+        return {"points": [(-122.4002, 38.5002)]}
 
     report = build_unsorted_media_intake_report(
         UnsortedIntakeOptions(
@@ -227,9 +227,9 @@ def test_unsorted_intake_limits_embedded_gps_sets() -> None:
         key: str,
         endpoint_url: str | None,
         max_points: int,
-    ) -> list[tuple[float, float]]:
+    ) -> dict[str, object]:
         seen_embedded_keys.append(key)
-        return [(-122.4001, 38.5001)]
+        return {"points": [(-122.4001, 38.5001)]}
 
     second_i360_key = f"{UNSORTED_PREFIX}/I360/DCIM/Camera01/VID_20260107_120200_00_023.insv"
     second_i360_lrv_key = (
@@ -332,9 +332,9 @@ def test_unsorted_intake_skips_embedded_gps_when_media_exceeds_size_cap() -> Non
         key: str,
         endpoint_url: str | None,
         max_points: int,
-    ) -> list[tuple[float, float]]:
+    ) -> dict[str, object]:
         seen_embedded_keys.append(key)
-        return [(-122.4001, 38.5001)]
+        return {"points": [(-122.4001, 38.5001)]}
 
     report = build_unsorted_media_intake_report(
         UnsortedIntakeOptions(

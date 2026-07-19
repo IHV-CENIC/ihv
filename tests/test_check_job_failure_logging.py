@@ -12,6 +12,16 @@ from failure_log_s3_test_support import setup_fake_s3_failure_log_harness
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
 
+def test_check_job_sources_the_canonical_splat_config_owner() -> None:
+    """Keep the deleted local common-helper probe from returning."""
+
+    source = (REPO_ROOT / "scripts" / "check_job.sh").read_text(encoding="utf-8")
+
+    assert 'source "${here}/../splat/scripts/common.sh"' in source
+    assert 'common_sh="${here}/common.sh"' not in source
+    assert 'if [[ ! -f "${common_sh}" ]]' not in source
+
+
 def test_check_job_persists_failure_logs_to_s3(tmp_path: Path) -> None:
     """Persist a structured S3 triage bundle when the job checker sees a failed wait."""
     check_job = REPO_ROOT / "scripts" / "check_job.sh"

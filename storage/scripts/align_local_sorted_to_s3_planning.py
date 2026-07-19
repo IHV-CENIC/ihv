@@ -7,15 +7,15 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Iterable, Sequence
 
-from align_local_sorted_to_s3_inventory import (
+from .align_local_sorted_to_s3_inventory import (
     ObjectEntry,
 )
-from align_local_sorted_to_s3_matching import (
+from .align_local_sorted_to_s3_matching import (
     choose_target,
     matching_prefix_move,
     normalize_path,
 )
-from align_local_sorted_to_s3_report import PrefixMove
+from .align_local_sorted_to_s3_report import PrefixMove
 
 
 @dataclass(frozen=True)

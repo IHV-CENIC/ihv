@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 from pathlib import Path
+import subprocess
+import sys
 
 import pytest
 
-import reconcile_backup_before_upload as reconcile_cli
-from preupload_reconcile_runtime import relative_key_under_prefix, rclone_env
+from storage.scripts import reconcile_backup_before_upload as reconcile_cli
+from storage.scripts.preupload_reconcile_runtime import relative_key_under_prefix, rclone_env
 
 
 def test_relative_key_under_prefix_and_rclone_env_defaults() -> None:
@@ -39,17 +41,21 @@ def test_nightly_wrapper_runs_reconcile_and_clears_delete() -> None:
     """The installed LaunchAgent wrapper reconciles before the non-deleting upload."""
 
     script = Path("storage/macos/run-nightly-upload.sh").read_text(encoding="utf-8")
-    assert '"${reconcile_script}"' in script
+    reconcile_command = "python3 -m storage.scripts.reconcile_backup_before_upload"
+    assert reconcile_command in script
+    assert 'PYTHONPATH="${storage_package_root}${PYTHONPATH:+:${PYTHONPATH}}"' in script
     assert 'PREUPLOAD_RECONCILE_REQUIRED="${PREUPLOAD_RECONCILE_REQUIRED:-1}"' in script
     assert "export DELETE_REMOVED=0" in script
-    assert script.index('"${reconcile_script}"') < script.index('exec "${upload_script}"')
+    assert script.index(reconcile_command) < script.index('exec "${upload_script}"')
 
 
-def test_nightly_installer_support_copies_each_direct_reconcile_owner() -> None:
-    """The installed backup CLI must retain every direct sibling dependency."""
+def test_nightly_installer_support_copies_the_reconcile_package() -> None:
+    """The installed backup CLI keeps package ownership without loose sibling copies."""
 
     installer = Path("storage/macos/install_macos_support.sh").read_text(encoding="utf-8")
 
+    assert 'mkdir -p "${MACOS_INSTALL_SCRIPTS_DIR}/storage/scripts"' in installer
+    assert '"${MACOS_INSTALL_SCRIPTS_DIR}/storage/${package_file}"' in installer
     for helper in (
         "preupload_reconcile_reports.py",
         "preupload_reconcile_unsorted.py",
@@ -58,6 +64,30 @@ def test_nightly_installer_support_copies_each_direct_reconcile_owner() -> None:
     ):
         assert helper in installer
     assert "preupload_reconcile_actions.py" not in installer
+
+
+def test_storage_reconcile_entrypoints_are_package_only() -> None:
+    """Run both storage CLIs through their direct package module paths."""
+
+    repo_root = Path(__file__).resolve().parents[1]
+    for module_name, source_name in (
+        (
+            "storage.scripts.reconcile_backup_before_upload",
+            "reconcile_backup_before_upload.py",
+        ),
+        ("storage.scripts.align_local_sorted_to_s3", "align_local_sorted_to_s3.py"),
+    ):
+        source = (repo_root / "storage" / "scripts" / source_name).read_text(encoding="utf-8")
+        proc = subprocess.run(
+            [sys.executable, "-m", module_name, "--help"],
+            check=False,
+            capture_output=True,
+            text=True,
+            cwd=repo_root,
+        )
+
+        assert "sys.path.insert" not in source
+        assert proc.returncode == 0, proc.stderr
 
 
 def test_sorted_alignment_requirement_is_independent_of_copy_requirement(monkeypatch) -> None:

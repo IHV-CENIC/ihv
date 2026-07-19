@@ -338,9 +338,9 @@ The behavior in this document is distributed across these focused owners:
   evidence serialization.
 - `asset_organizer.py` and `sorting_approval.py` — canonical destinations and approval
   manifests.
-- `review_action_execution_reports.py`, `review_action_s3_execution.py`,
-  `review_action_python_s3.py`, and `review_action_s3_config.py` — guarded S3 write paths,
-  Python-client runtime policy, and operation reports.
+- `review_action_execution_reports.py`, `review_action_copy_move.py`,
+  `review_action_python_s3.py`, and `review_action_s3_config.py` — the sole guarded boto3 S3
+  write path, client configuration, and operation reports.
 
 When behavior changes, update this document together with the owning module's tests and
 `map/TODO.md`.

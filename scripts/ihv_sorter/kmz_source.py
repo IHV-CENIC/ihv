@@ -13,15 +13,8 @@ import zipfile
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-try:
-    from scripts.ihv_sorter.direct_script_bootstrap import bootstrap_sorter_paths
-except ModuleNotFoundError:
-    from direct_script_bootstrap import bootstrap_sorter_paths
-
-bootstrap_sorter_paths()
-
-from GIS.scripts.coordinate_parsing import parse_kml_coordinate_points  # noqa: E402
-from ihv.subprocess_helpers import run_text_command  # noqa: E402
+from GIS.scripts.coordinate_parsing import parse_kml_coordinate_points
+from ihv.subprocess_helpers import run_text_command
 
 
 def select_latest_kmz_key(bucket: str, prefix: str, endpoint_url: str | None) -> str:

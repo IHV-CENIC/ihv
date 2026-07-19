@@ -20,28 +20,6 @@ import map.ingestion.s3_cli as _s3_cli
 DEFAULT_IMAGE_HEADER_RANGE_BYTES = 4 * 1024 * 1024
 
 
-def load_s3_embedded_gps_points(
-    bucket: str,
-    key: str,
-    endpoint_url: str | None,
-    max_points: int,
-    *,
-    sample_every: int = 10,
-) -> list[tuple[float, float]]:
-    """Download one S3 media object to a temp file and extract embedded GPS points."""
-
-    return list(
-        load_s3_embedded_gps_metadata(
-            bucket,
-            key,
-            endpoint_url,
-            max_points,
-            sample_every=sample_every,
-        ).get("points")
-        or []
-    )
-
-
 def load_s3_embedded_gps_metadata(
     bucket: str,
     key: str,
@@ -73,28 +51,6 @@ def load_s3_embedded_gps_metadata(
             sample_every=sample_every,
             max_points=max_points,
         )
-
-
-def load_s3_embedded_gps_points_batch(
-    bucket: str,
-    keys: Sequence[str],
-    endpoint_url: str | None,
-    max_points: int,
-    *,
-    sample_every: int = 10,
-) -> dict[str, list[tuple[float, float]]]:
-    """Download many S3 media objects and batch local ExifTool GPS extraction."""
-
-    return {
-        key: list(payload.get("points") or [])
-        for key, payload in load_s3_embedded_gps_metadata_batch(
-            bucket,
-            keys,
-            endpoint_url,
-            max_points,
-            sample_every=sample_every,
-        ).items()
-    }
 
 
 def load_s3_embedded_gps_metadata_batch(
@@ -245,6 +201,4 @@ def _s3_batch_local_path(tmp_dir: Path, key: str, label: str) -> Path:
 __all__ = [
     "load_s3_embedded_gps_metadata",
     "load_s3_embedded_gps_metadata_batch",
-    "load_s3_embedded_gps_points",
-    "load_s3_embedded_gps_points_batch",
 ]

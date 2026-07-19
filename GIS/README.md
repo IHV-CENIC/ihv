@@ -25,8 +25,12 @@ Geospatial reference assets for the Iron Horse Vineyard (IHV) capture area.
 - `Field Capture Schedule.md` — field-day planning notes for drone and Insta360 I360 capture
   runs.
 
+Run the GIS utilities from the repository root with package-module entrypoints; this keeps
+shared `GIS`, `dashboard`, `map`, and `scripts` imports explicit and avoids per-script path
+bootstrapping.
+
 Normalize device placemark naming and icon styling inside `IHV-2026-06-24.kmz` with
-`python3 GIS/kmz/normalize_ihv_kmz.py`. The helper renames any SE0X child placemarks that are
+`python3 -m GIS.kmz.normalize_ihv_kmz`. The helper renames any SE0X child placemarks that are
 not already in the `SE0X-LS-# Sensor n` form, reuses the cross-icon style from
 `SE0X-LS-2 SOIL 1` for all non-photo point placemarks except block-label anchors, leaves
 polygon and photo placemark styles untouched, strips trailing `.kml` suffixes from imported
@@ -43,36 +47,36 @@ Description fields are filled from `IHV Sensors.csv` when available, with KMZ de
 fallbacks for `Slope`, `Fix Quality`, and `EUID`.
 
 Rebuild the canonical `Block Labels` folder inside `IHV-2026-06-24.kmz` with
-`python3 GIS/kmz/add_block_labels_to_kmz.py`. The helper recomputes label placemarks from the
+`python3 -m GIS.kmz.add_block_labels_to_kmz`. The helper recomputes label placemarks from the
 block polygons, preserves the dedicated block-label styles, and consumes any temporary
 `<Block> Label Here` point placemarks that operators used as one-off manual anchors.
 
 Group direct photo placemarks into per-block `<block> Photos` folders with
-`python3 GIS/kmz/organize_ihv_kmz_photos.py 'GIS/IHV-2026-06-24.kmz'`. The helper moves photo
+`python3 -m GIS.kmz.organize_ihv_kmz_photos 'GIS/IHV-2026-06-24.kmz'`. The helper moves photo
 placemarks that still sit directly under each block `Document` into a dedicated photo folder so
 the KMZ stays easier to browse after new field-photo imports.
 
 Promote per-block presentation folders into shared top-level `Photos` and `Markers` folders
-with `python3 GIS/kmz/reorganize_kmz_presentation.py`. The helper defaults to the canonical
+with `python3 -m GIS.kmz.reorganize_kmz_presentation`. The helper defaults to the canonical
 `IHV-2026-06-24.kmz` asset, preserves moved placemark style references by cloning any required
 styles to the top level, and can recolor icon/label styles bright green with `--bright-green`
 for review-oriented exports.
 
-Create the sensor/block-only review export with `python3 GIS/kmz/create_sensor_block_kmz.py`.
+Create the sensor/block-only review export with `python3 -m GIS.kmz.create_sensor_block_kmz`.
 The helper reads `IHV-2026-06-24.kmz` and writes `IHV-2026-06-24 sensors-blocks.kmz`, retaining
 only device sensor point placemarks and vineyard block polygon placemarks while pruning photo
 placemarks, block-label placemarks, marker folders, unused styles, and embedded photo
 resources.
 
 Extract route boundary polygons from a UgCS JSON export with
-`python3 GIS/scripts/extract_ugcs_route_boundaries.py`. The helper reads a local JSON
+`python3 -m GIS.scripts.extract_ugcs_route_boundaries`. The helper reads a local JSON
 file/directory or an S3 prefix, skips hidden AppleDouble sidecars and waypoint-only routes,
 converts radian-looking UgCS coordinates into KML degrees, and writes one KML file per
 polygon-bearing route under a source-filename folder. The June 24 export can be regenerated
 with:
 
 ```bash
-python3 GIS/scripts/extract_ugcs_route_boundaries.py \
+python3 -m GIS.scripts.extract_ugcs_route_boundaries \
   --s3-uri s3://ihv-cenic/IHV_UPLOAD/GIS/ugcs-export-2026-06-24/ \
   --endpoint-url https://s3-west.nrp-nautilus.io \
   --output GIS/ugcs-export-2026-06-24-boundaries \
@@ -80,7 +84,7 @@ python3 GIS/scripts/extract_ugcs_route_boundaries.py \
 ```
 
 Write route-parameter CSV summaries beside those KML folders with
-`python3 GIS/scripts/extract_ugcs_route_summaries.py`. The helper reads the same UgCS JSON
+`python3 -m GIS.scripts.extract_ugcs_route_summaries`. The helper reads the same UgCS JSON
 sources, skips non-mission JSON payloads, links each row to its generated route KML when the
 route has a boundary, infers covered blocks from `GIS/BLOCKS`, and records vehicle profile,
 route altitude/speed settings, pattern parameters, waypoint coordinates, and camera actions.
@@ -90,19 +94,19 @@ export before regenerating summaries when rebuilding the output directory.
 The June 24 CSVs can be regenerated with:
 
 ```bash
-python3 GIS/scripts/extract_ugcs_route_summaries.py \
+python3 -m GIS.scripts.extract_ugcs_route_summaries \
   --s3-uri s3://ihv-cenic/IHV_UPLOAD/GIS/ugcs-export-2026-06-24/ \
   --endpoint-url https://s3-west.nrp-nautilus.io \
   --output GIS/ugcs-export-2026-06-24-boundaries
 ```
 
-Create the large sensor-label review export with `python3 GIS/kmz/create_sensor_label_kmz.py`.
+Create the large sensor-label review export with `python3 -m GIS.kmz.create_sensor_label_kmz`.
 The helper reads `IHV-2026-06-24.kmz`, loads `Label` and `Slope` values from `IHV Sensors.csv`,
 writes `IHV-2026-06-24 sensor-labels.kmz`, scales sensor label styles by 1.5x, and assigns
 no-label styles to SE0X child sensor placemarks so only each quad parent shows the visible
 label.
 
-Refresh the sensor sheet enrichment with `python3 GIS/scripts/enrich_sensor_sheet.py`. The
+Refresh the sensor sheet enrichment with `python3 -m GIS.scripts.enrich_sensor_sheet`. The
 helper uses `IHV-LoRaWAN devices.xlsx` as the authoritative source for `IDB Device Name` and
 `euid`, appends any workbook devices that are missing from `IHV Sensors.csv`, then refreshes
 live `Thingsboard coords` from device attributes and `kmz coords` from point placemarks in

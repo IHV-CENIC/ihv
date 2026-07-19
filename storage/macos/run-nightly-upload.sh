@@ -40,17 +40,18 @@ if [[ -f "${ENV_FILE}" ]]; then
     set +a
 fi
 
-# Resolve upload_ihv_data.sh relative to this script's location so the LaunchAgent keeps working
-# whether it is running from the repo checkout or from the installed macOS wrapper directory.
+# Resolve the uploader and storage package root so launchd works from either the repo checkout
+# or the installed macOS payload directory.
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 upload_script="${here}/upload_ihv_data.sh"
-reconcile_script="${here}/reconcile_backup_before_upload.py"
 if [[ ! -x "${upload_script}" ]]; then
     upload_script="${here}/../scripts/upload_ihv_data.sh"
 fi
-if [[ ! -x "${reconcile_script}" ]]; then
-    reconcile_script="${here}/../scripts/reconcile_backup_before_upload.py"
+storage_package_root="${here}"
+if [[ ! -f "${storage_package_root}/storage/scripts/reconcile_backup_before_upload.py" ]]; then
+    storage_package_root="$(cd "${here}/../.." && pwd)"
 fi
+reconcile_module_path="${storage_package_root}/storage/scripts/reconcile_backup_before_upload.py"
 
 if [[ ! -x "${upload_script}" ]]; then
     echo "upload_ihv_data.sh not found or not executable: ${upload_script}" >&2
@@ -59,12 +60,13 @@ fi
 
 echo "=== IHV nightly upload: $(date -u +%Y-%m-%dT%H:%M:%SZ) ===" >&2
 if [[ "${PREUPLOAD_RECONCILE:-1}" != "0" ]]; then
-    if [[ ! -x "${reconcile_script}" ]]; then
-        echo "reconcile_backup_before_upload.py not found or not executable: ${reconcile_script}" >&2
+    if [[ ! -f "${reconcile_module_path}" ]]; then
+        echo "storage reconcile module not found: ${reconcile_module_path}" >&2
         exit 1
     fi
     PREUPLOAD_RECONCILE_REQUIRED="${PREUPLOAD_RECONCILE_REQUIRED:-1}" \
-        "${reconcile_script}"
+        PYTHONPATH="${storage_package_root}${PYTHONPATH:+:${PYTHONPATH}}" \
+        python3 -m storage.scripts.reconcile_backup_before_upload
 fi
 if [[ "${DELETE_REMOVED:-0}" == "1" ]]; then
     echo "DELETE_REMOVED=1 ignored for nightly upload after pre-upload reconcile." >&2

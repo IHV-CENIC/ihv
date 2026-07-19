@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
-"""Extract video frames for COLMAP preprocessing.
+"""Extract video frames for local COLMAP preprocessing.
 
-This helper is used both as a checked-in script and as the copy baked into the COLMAP runtime
-image so local preprocessing and in-cluster execution share the same frame selection behavior.
+This package entrypoint handles local video inputs; in-cluster jobs invoke their own runtime
+wrapper.
 
-Typical usage:
-        python3 extract_video_frames.py --input video.mp4 --output frames/ --fps 1
-        python3 extract_video_frames.py --input video.mp4 --output frames/ --interval 30
-        python3 extract_video_frames.py --input vid1.mp4 vid2.mp4 --output frames/ --fps 2
+Examples:
+    PYTHONPATH=mcp/src python3 -m splat.scripts.extract_video_frames \
+        --input video.mp4 --output frames/ --fps 1
+    PYTHONPATH=mcp/src python3 -m splat.scripts.extract_video_frames \
+        --input video.mp4 --output frames/ --interval 30
 """
 
 from __future__ import annotations
@@ -16,16 +17,12 @@ import argparse
 import subprocess
 from collections.abc import Sequence
 from pathlib import Path
-from runpy import run_path
+
+from ihv.subprocess_helpers import run_text_command
+from splat.scripts.cli_utils import prefixed_stderr_logger, run_cli
 
 
-_cli_bootstrap = run_path(str(Path(__file__).resolve().with_name("cli_bootstrap.py")))
-_cli_utils = _cli_bootstrap["load_cli_utils"](__file__)
-from ihv.subprocess_helpers import run_text_command  # noqa: E402
-
-
-run_cli = _cli_utils["run_cli"]
-log = _cli_utils["prefixed_stderr_logger"]("extract_frames")
+log = prefixed_stderr_logger("extract_frames")
 
 
 def extract_frames_ffmpeg(

@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Sequence, TextIO
 
-from align_local_sorted_to_s3_planning import MovePlan
+from .align_local_sorted_to_s3_planning import MovePlan
 
 
 FOLDER_STRUCTURE_CAPTURE_COMMAND = "find . -print | sed -e 's;[^/]*/;|____;g;s;____|; |;g'"

@@ -6,18 +6,11 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-try:
-    from GIS.scripts.direct_script_bootstrap import bootstrap_repo_root
-except ModuleNotFoundError:  # Direct execution from GIS/scripts.
-    from direct_script_bootstrap import bootstrap_repo_root
-
-bootstrap_repo_root()
-
-from dashboard.thingsboard.thingsboard_dashboard_generation_io import (  # noqa: E402
+from dashboard.thingsboard.thingsboard_dashboard_generation_io import (
     load_dashboard_template_sources,
     write_dashboard_export,
 )
-from dashboard.thingsboard.thingsboard_device_health_generation import (  # noqa: E402
+from dashboard.thingsboard.thingsboard_device_health_generation import (
     generate_dashboard as generate_device_health_dashboard,
 )
 

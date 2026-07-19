@@ -10,13 +10,6 @@ from typing import Any
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote
 
-if __package__ in {None, ""}:
-    from direct_script_bootstrap import REPO_ROOT, bootstrap_repo_root
-
-    bootstrap_repo_root()
-else:
-    from dashboard.thingsboard.direct_script_bootstrap import REPO_ROOT
-
 from scripts.json_helpers import load_json_object
 from dashboard.thingsboard.thingsboard_device_block_sync_plan import (
     build_device_entity_payload,
@@ -29,6 +22,7 @@ from dashboard.thingsboard.thingsboard_device_inventory import (
     load_device_info_session,
 )
 
+REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_MAPPING_PATH = REPO_ROOT / "dashboard" / "device_block_map.json"
 DEFAULT_CONFIG_PATH = REPO_ROOT / "dashboard" / "thingsboard-credentials.secret.yaml"
 

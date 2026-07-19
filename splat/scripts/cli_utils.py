@@ -1,4 +1,4 @@
-"""Shared helpers for standalone splat Python CLI entrypoints."""
+"""Shared helpers for package-based splat Python CLI entrypoints."""
 
 from __future__ import annotations
 

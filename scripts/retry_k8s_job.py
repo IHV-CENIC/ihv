@@ -2,7 +2,7 @@
 """Clone a failed Kubernetes Job into a new Job name for manual retry.
 
 Usage:
-    retry_k8s_job.py <job-name> [--namespace NS] [--new-name NAME]
+    PYTHONPATH=mcp/src python -m scripts.retry_k8s_job <job-name> <new-job> [--namespace NS]
 
 Reads the existing Job spec, strips cluster-managed fields, and submits a
 fresh Job under a new name so the failed run can be replayed without editing
@@ -17,13 +17,7 @@ import json
 import subprocess
 import sys
 
-try:
-    from scripts.subprocess_bootstrap import load_run_text_command
-except ModuleNotFoundError:  # Direct execution from scripts/.
-    from subprocess_bootstrap import load_run_text_command
-
-
-run_text_command = load_run_text_command()
+from ihv.subprocess_helpers import run_text_command
 
 
 def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:

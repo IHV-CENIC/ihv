@@ -15,13 +15,11 @@ import subprocess
 import sys
 from collections.abc import Sequence
 from pathlib import Path
-from runpy import run_path
 from typing import Any
 
 import yaml  # type: ignore[import-untyped]
 
-_cli_bootstrap = run_path(str(Path(__file__).resolve().with_name("cli_bootstrap.py")))
-run_cli = _cli_bootstrap["load_cli_utils"](__file__)["run_cli"]
+from splat.scripts.cli_utils import run_cli
 
 
 def _load_scene_config(path: Path) -> dict[str, Any]:

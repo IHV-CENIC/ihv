@@ -15,14 +15,11 @@ usage() {
 }
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-common_sh="${here}/common.sh"
-if [[ ! -f "${common_sh}" ]]; then
-	common_sh="${here}/../splat/scripts/common.sh"
-fi
 # shellcheck source=scripts/job_failure_logging_common.sh
 source "${here}/job_failure_logging_common.sh"
-# shellcheck source=/dev/null # The checked-in common helper has a runtime fallback path.
-source "${common_sh}"
+# The canonical scene-config owner lives with the Splat operator scripts.
+# shellcheck source=../splat/scripts/common.sh
+source "${here}/../splat/scripts/common.sh"
 load_scene_config
 failure_log_require_command kubectl || exit 2
 

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from align_local_sorted_to_s3_folder_structure import (
+from storage.scripts.align_local_sorted_to_s3_folder_structure import (
     list_folder_structure_entries,
     parse_folder_structure_line,
 )

@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
-from align_local_sorted_to_s3_matching import (
+from storage.scripts.align_local_sorted_to_s3_matching import (
     choose_target,
     common_suffix_score,
     matching_prefix_move,
     normalize_path,
 )
-from align_local_sorted_to_s3_report import PrefixMove
+from storage.scripts.align_local_sorted_to_s3_report import PrefixMove
 from align_local_sorted_to_s3_test_support import object_entry
 
 

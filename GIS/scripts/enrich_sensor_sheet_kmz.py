@@ -7,36 +7,29 @@ import zipfile
 from pathlib import Path
 from typing import Any
 
-try:
-    from GIS.scripts.direct_script_bootstrap import bootstrap_repo_root
-except ModuleNotFoundError:  # Direct execution from GIS/scripts.
-    from direct_script_bootstrap import bootstrap_repo_root
-
-bootstrap_repo_root()
-
-from GIS.kmz.kml_tree_helpers import (  # noqa: E402
+from GIS.kmz.kml_tree_helpers import (
     child_text,
     iter_kml_descendants,
     iter_placemarks,
     visible_name,
 )
-from GIS.kmz.kml_text_helpers import (  # noqa: E402
+from GIS.kmz.kml_text_helpers import (
     clean_fix_value,
     clean_kml_text,
     extract_description_euid,
     extract_fix_quality,
 )
-from GIS.scripts.coordinate_parsing import (  # noqa: E402
+from GIS.scripts.coordinate_parsing import (
     format_coordinate_pair,
     parse_first_kml_coordinate_point,
 )
-from GIS.scripts.enrich_sensor_sheet_inventory import inventory_base_name  # noqa: E402
-from GIS.scripts.se0x_names import (  # noqa: E402
+from GIS.scripts.enrich_sensor_sheet_inventory import inventory_base_name
+from GIS.scripts.se0x_names import (
     normalize_kmz_name,
     se0x_parent_name,
     se0x_sensor_number,
 )
-from GIS.scripts.text_normalization import normalize_eui_hint, normalize_text  # noqa: E402
+from GIS.scripts.text_normalization import normalize_eui_hint, normalize_text
 
 REFRESHED_HEADERS = {
     "Fix",

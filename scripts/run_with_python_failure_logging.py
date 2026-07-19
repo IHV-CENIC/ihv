@@ -80,10 +80,7 @@ class FailureLogTarget:
         """
 
         namespace = (
-            os.environ.get("POD_NAMESPACE")
-            or os.environ.get("NAMESPACE")
-            or os.environ.get("K8S_NAMESPACE")
-            or "ihv-cenic"
+            os.environ.get("POD_NAMESPACE") or os.environ.get("K8S_NAMESPACE") or "ihv-cenic"
         )
         return cls(
             resource_type=os.environ.get("RESOURCE_TYPE") or "pod",

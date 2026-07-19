@@ -7,12 +7,12 @@ from pathlib import Path
 
 from map.ingestion import embedded_gps_s3
 from map.ingestion.embedded_gps_s3 import (
-    load_s3_embedded_gps_points,
-    load_s3_embedded_gps_points_batch,
+    load_s3_embedded_gps_metadata,
+    load_s3_embedded_gps_metadata_batch,
 )
 
 
-def test_load_s3_embedded_gps_points_passes_sample_density(
+def test_load_s3_embedded_gps_metadata_passes_sample_density(
     monkeypatch,
 ) -> None:
     """S3 embedded extraction should preserve the requested GPS sample density."""
@@ -34,7 +34,7 @@ def test_load_s3_embedded_gps_points_passes_sample_density(
         "map.ingestion.embedded_gps_local.extract_local_embedded_gps_metadata",
         fake_extract,
     )
-    points = load_s3_embedded_gps_points(
+    metadata = load_s3_embedded_gps_metadata(
         "ihv-cenic",
         "IHV_UPLOAD/_sorted_data/BLOCKS/H4/video.mp4",
         "https://s3-west.nrp-nautilus.io",
@@ -42,13 +42,13 @@ def test_load_s3_embedded_gps_points_passes_sample_density(
         sample_every=1,
     )
 
-    assert points == [(-122.4001, 38.5001)]
+    assert metadata["points"] == [(-122.4001, 38.5001)]
     assert seen["sample_every"] == 1
     assert seen["max_points"] == 90
     assert seen["local_path_suffix"] == ".mp4"
 
 
-def test_load_s3_embedded_gps_points_batch_batches_local_exiftool(
+def test_load_s3_embedded_gps_metadata_batch_batches_local_exiftool(
     monkeypatch,
 ) -> None:
     """Batched S3 extraction should download many files but batch local parsing."""
@@ -80,7 +80,7 @@ def test_load_s3_embedded_gps_points_batch_batches_local_exiftool(
         fake_batch,
     )
 
-    points = load_s3_embedded_gps_points_batch(
+    metadata = load_s3_embedded_gps_metadata_batch(
         "ihv-cenic",
         keys,
         "https://s3-west.nrp-nautilus.io",
@@ -88,8 +88,8 @@ def test_load_s3_embedded_gps_points_batch_batches_local_exiftool(
         sample_every=1,
     )
 
-    assert sorted(points) == keys
-    assert all(points[key] for key in keys)
+    assert sorted(metadata) == keys
+    assert all(metadata[key]["points"] for key in keys)
     assert [command[1] for command in commands] == ["--endpoint-url", "--endpoint-url"]
     assert commands[0][3:5] == ["s3api", "get-object"]
     assert commands[1][3:5] == ["s3", "cp"]
@@ -97,7 +97,7 @@ def test_load_s3_embedded_gps_points_batch_batches_local_exiftool(
     assert batch_sizes == [1, 1]
 
 
-def test_load_s3_embedded_gps_points_uses_image_header_range(
+def test_load_s3_embedded_gps_metadata_uses_image_header_range(
     monkeypatch,
 ) -> None:
     """Still images should try bounded S3 range reads before full downloads."""
@@ -118,14 +118,14 @@ def test_load_s3_embedded_gps_points_uses_image_header_range(
         fake_extract,
     )
 
-    points = load_s3_embedded_gps_points(
+    metadata = load_s3_embedded_gps_metadata(
         "ihv-cenic",
         "IHV_UPLOAD/_sorted_data/BLOCKS/H4/DJI_001/image.JPG",
         "https://s3-west.nrp-nautilus.io",
         90,
     )
 
-    assert points == [(-122.4001, 38.5001)]
+    assert metadata["points"] == [(-122.4001, 38.5001)]
     assert seen["local_path_name"] == "media-range.JPG"
     assert seen["download_command"][1:] == [
         "--endpoint-url",
@@ -142,7 +142,7 @@ def test_load_s3_embedded_gps_points_uses_image_header_range(
     ]
 
 
-def test_load_s3_embedded_gps_points_falls_back_after_empty_image_range(
+def test_load_s3_embedded_gps_metadata_falls_back_after_empty_image_range(
     monkeypatch,
 ) -> None:
     """Still images should fall back to full download when range metadata is empty."""
@@ -167,14 +167,14 @@ def test_load_s3_embedded_gps_points_falls_back_after_empty_image_range(
     )
     monkeypatch.setenv("MAP_AWS_CLI", "aws")
 
-    points = load_s3_embedded_gps_points(
+    metadata = load_s3_embedded_gps_metadata(
         "ihv-cenic",
         "IHV_UPLOAD/_sorted_data/BLOCKS/H4/DJI_001/image.JPG",
         None,
         90,
     )
 
-    assert points == [(-122.4001, 38.5001)]
+    assert metadata["points"] == [(-122.4001, 38.5001)]
     assert [command[0] for command in commands] == ["aws", "aws"]
     assert commands[0][1:4] == ["s3api", "get-object", "--bucket"]
     assert commands[1][1:3] == ["s3", "cp"]
@@ -187,9 +187,9 @@ def test_s3_loader_does_not_reexport_local_extraction_helpers() -> None:
     assert "extract_local_embedded_gps_metadata" not in embedded_gps_s3.__dict__
     assert "extract_local_embedded_gps_metadata_batch" not in embedded_gps_s3.__dict__
     assert "VIDEO_EXTENSIONS" not in embedded_gps_s3.__dict__
+    assert "load_s3_embedded_gps_points" not in embedded_gps_s3.__dict__
+    assert "load_s3_embedded_gps_points_batch" not in embedded_gps_s3.__dict__
     assert set(embedded_gps_s3.__all__) == {
         "load_s3_embedded_gps_metadata",
         "load_s3_embedded_gps_metadata_batch",
-        "load_s3_embedded_gps_points",
-        "load_s3_embedded_gps_points_batch",
     }

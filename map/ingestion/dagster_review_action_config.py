@@ -71,7 +71,6 @@ OPERATOR_REVIEW_ACTIONS_CONFIG_SCHEMA = {
     "max_copy_operations": _Field(_Int, default_value=0),
     "max_rollback_operations": _Field(_Int, default_value=0),
     "endpoint_url": _Field(_String, default_value=""),
-    "aws_cli": _Field(_String, default_value="/opt/map-dagster-venv/bin/aws"),
 }
 
 
@@ -106,7 +105,6 @@ def review_action_workflow_request_from_config(
         max_copy_operations=int(config["max_copy_operations"]),
         max_rollback_operations=int(config["max_rollback_operations"]),
         endpoint_url=config["endpoint_url"] or None,
-        aws_cli=config["aws_cli"] or None,
     )
 
 

@@ -11,15 +11,17 @@ import json
 from collections.abc import Mapping, Sequence
 from pathlib import Path, PurePosixPath
 
-from preupload_reconcile_runtime import CommandRunner as _CommandRunner
-from preupload_reconcile_runtime import MoveResult as _MoveResult
-from preupload_reconcile_runtime import move_local_path as _move_local_path
-from preupload_reconcile_runtime import prune_empty_directories as _prune_empty_directories
-from preupload_reconcile_runtime import relative_key_under_prefix as _relative_key_under_prefix
-from preupload_reconcile_runtime import remove_local_duplicate as _remove_local_duplicate
-from preupload_reconcile_runtime import run_command as _run_command
-from preupload_reconcile_runtime import same_file_contents as _same_file_contents
-from preupload_reconcile_runtime import unique_path as _unique_path
+from .preupload_reconcile_runtime import CommandRunner as _CommandRunner
+from .preupload_reconcile_runtime import MoveResult as _MoveResult
+from .preupload_reconcile_runtime import move_local_path as _move_local_path
+from .preupload_reconcile_runtime import prune_empty_directories as _prune_empty_directories
+from .preupload_reconcile_runtime import (
+    relative_key_under_prefix as _relative_key_under_prefix,
+)
+from .preupload_reconcile_runtime import remove_local_duplicate as _remove_local_duplicate
+from .preupload_reconcile_runtime import run_command as _run_command
+from .preupload_reconcile_runtime import same_file_contents as _same_file_contents
+from .preupload_reconcile_runtime import unique_path as _unique_path
 
 
 def reconcile_processed_unsorted_sources(

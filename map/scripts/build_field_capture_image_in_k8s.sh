@@ -133,7 +133,7 @@ kubectl -n "${K8S_NAMESPACE}" apply -f "${job_yaml}"
 
 registry_repo="${REGISTRY_REPO#*/}"
 probe_output="$(
-    python3 "${REGISTRY_PROBE}" \
+    PYTHONPATH="${root}:${root}/mcp/src${PYTHONPATH:+:${PYTHONPATH}}" python3 "${REGISTRY_PROBE}" \
         --registry-host "${REGISTRY_REPO%%/*}" \
         --registry-repo "${registry_repo}/${image_name}" \
         --tag "${TAG}" \

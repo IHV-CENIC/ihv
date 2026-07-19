@@ -8,42 +8,35 @@ import copy
 from pathlib import Path
 from typing import Any
 
-try:
-    from GIS.scripts.direct_script_bootstrap import bootstrap_repo_root
-except ModuleNotFoundError:  # Direct execution from GIS/scripts.
-    from direct_script_bootstrap import bootstrap_repo_root
-
-bootstrap_repo_root()
-
-from dashboard.thingsboard.thingsboard_dashboard_generation_io import (  # noqa: E402
+from dashboard.thingsboard.thingsboard_dashboard_generation_io import (
     load_dashboard_generation_sources,
     load_optional_dashboard,
     write_dashboard_export,
 )
-from dashboard.thingsboard.thingsboard_dashboard_helpers import (  # noqa: E402
+from dashboard.thingsboard.thingsboard_dashboard_helpers import (
     main_layout_from_dashboard,
 )
-from dashboard.thingsboard.thingsboard_generated_dashboard_helpers import (  # noqa: E402
+from dashboard.thingsboard.thingsboard_generated_dashboard_helpers import (
     prepare_generated_dashboard_export,
     replace_generated_dashboard_widgets,
 )
-from dashboard.thingsboard.thingsboard_soil_block_dashboard_generation import (  # noqa: E402
+from dashboard.thingsboard.thingsboard_soil_block_dashboard_generation import (
     widget_id_for_block,
 )
-from dashboard.thingsboard.thingsboard_soil_block_entry_discovery import (  # noqa: E402
+from dashboard.thingsboard.thingsboard_soil_block_entry_discovery import (
     is_supported_soil_entry,
     ordered_widget_groups,
     widget_entries,
 )
-from dashboard.thingsboard.thingsboard_soil_block_quad_entries import quad_entries  # noqa: E402
-from dashboard.thingsboard.thingsboard_soil_block_dashboard_layout import (  # noqa: E402
+from dashboard.thingsboard.thingsboard_soil_block_quad_entries import quad_entries
+from dashboard.thingsboard.thingsboard_soil_block_dashboard_layout import (
     configured_widget,
     existing_widget_id_for_group,
     existing_widget_maps,
     layout_payload,
     preferred_widget_size,
 )
-from dashboard.thingsboard.thingsboard_soil_dashboard_helpers import (  # noqa: E402
+from dashboard.thingsboard.thingsboard_soil_dashboard_helpers import (
     widget_group_for_block,
 )
 

@@ -12,23 +12,16 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Any, Sequence
 
-try:
-    from GIS.scripts.direct_script_bootstrap import bootstrap_repo_root
-except ModuleNotFoundError:  # Direct execution from GIS/scripts.
-    from direct_script_bootstrap import bootstrap_repo_root
-
-bootstrap_repo_root()
-
-from GIS.kmz.kml_tree_helpers import KML, KML_NS_URI  # noqa: E402
-from GIS.scripts.ugcs_route_geometry import (  # noqa: E402
+from GIS.kmz.kml_tree_helpers import KML, KML_NS_URI
+from GIS.scripts.ugcs_route_geometry import (
     COORDINATE_UNITS,
     UgcsBoundaryPolygon,
     UgcsRouteBoundaries,
 )
-from GIS.scripts.ugcs_route_outputs import (  # noqa: E402
+from GIS.scripts.ugcs_route_outputs import (
     plan_route_boundary_outputs,
 )
-from GIS.scripts.ugcs_route_sources import (  # noqa: E402
+from GIS.scripts.ugcs_route_sources import (
     DEFAULT_ENDPOINT_URL,
     DEFAULT_SOURCE_S3_URI,
     SourcePayload,
