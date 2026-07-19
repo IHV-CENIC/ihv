@@ -63,11 +63,35 @@ def test_frontend_manifest_uses_an_immutable_image_and_proxies_one_origin() -> N
     assert pod_spec["imagePullSecrets"] == [{"name": "gitlab-registry-push"}]
     assert "proxy_pass http://map-stac-api:8080/;" in nginx_conf
     assert "proxy_pass http://map-titiler:8000/;" in nginx_conf
-    assert nginx_conf.count('proxy_set_header Cookie "";') == 2
+    assert "proxy_pass http://map-better-auth:3000/api/auth/;" in nginx_conf
+    assert "proxy_pass http://map-field-capture-api:8080/;" in nginx_conf
+    assert nginx_conf.count('proxy_set_header Cookie "";') == 3
     assert "location = / {" in nginx_conf
     assert 'add_header Cache-Control "no-cache";' in nginx_conf
     assert ingress["spec"]["rules"][0]["host"] == "map-ihv-cenic.nrp-nautilus.io"
     assert container["securityContext"]["runAsNonRoot"] is True
+
+
+def test_field_workspace_uses_same_origin_auth_without_coupling_public_map_requests() -> None:
+    """A missing or stale auth cookie affects only the private route, not map loading."""
+
+    entrypoint = (ROOT / "map/frontend/src/main.tsx").read_text()
+    workspace = (ROOT / "map/frontend/src/FieldCaptureWorkspace.tsx").read_text()
+    auth_client = (ROOT / "map/frontend/src/authClient.ts").read_text()
+    catalog_requests = (ROOT / "map/frontend/src/catalog/mapCatalogRequests.ts").read_text()
+    nginx_conf = (ROOT / "map/frontend/nginx.conf").read_text()
+
+    assert 'window.location.pathname === "/field-capture"' in entrypoint
+    assert 'fetch("/api/auth/token", { credentials: "include" })' in auth_client
+    assert 'fetch("/field-capture-api/v1/sessions"' in workspace
+    assert "authClient.signIn.oauth2" in workspace
+    assert "authClient.signUp.email" in workspace
+    assert "authClient.signIn.email" in workspace
+    assert "Create field account" in workspace
+    assert 'minLength={8}' in workspace
+    assert 'credentials: "omit"' in catalog_requests
+    assert 'location /field-capture-api/' in nginx_conf
+    assert 'proxy_set_header Cookie "";' in nginx_conf
 
 
 def test_react_vite_frontend_keeps_the_static_deployment_contract() -> None:
@@ -93,7 +117,7 @@ def test_react_vite_frontend_keeps_the_static_deployment_contract() -> None:
     entrypoint = (ROOT / "map/frontend/src/main.tsx").read_text()
     deploy = (ROOT / "map/scripts/deploy_map_stack.sh").read_text()
 
-    assert {"react", "react-dom"} <= frontend_package["dependencies"].keys()
+    assert {"better-auth", "react", "react-dom"} <= frontend_package["dependencies"].keys()
     assert "@mui/base" in frontend_package["dependencies"]
     assert {
         "vite",
@@ -343,7 +367,14 @@ def test_frontend_release_builds_an_image_and_deploys_its_digest() -> None:
     assert "__MAP_FRONTEND_IMAGE__" in deploy
     assert "rollout restart deployment/map-frontend" not in deploy
     assert "create configmap map-frontend-static" not in deploy
-    assert 'kubectl -n "$namespace" apply -f "$rendered_manifest"' in deploy
+    assert 'kubectl -n "$namespace" apply -f "$rendered_auth_manifest"' in deploy
+    assert 'kubectl -n "$namespace" apply -f "$rendered_field_capture_manifest"' in deploy
+    assert 'kubectl -n "$namespace" apply -f "$rendered_frontend_manifest"' in deploy
+    assert "MAP_BETTER_AUTH_IMAGE must be an immutable image digest" in deploy
+    assert "MAP_FIELD_CAPTURE_IMAGE must be an immutable image digest" in deploy
+    assert deploy.index('apply -f "$rendered_field_capture_manifest"') < deploy.index(
+        'apply -f "$rendered_frontend_manifest"'
+    )
 
 
 def test_react_frontend_keeps_persistence_and_drag_stack_contracts() -> None:

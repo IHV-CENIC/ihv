@@ -65,7 +65,7 @@ class FieldCaptureRepository:
     def create_session(
         self, owner_id: str, started_at: datetime, metadata: Mapping[str, object]
     ) -> UUID:
-        """Create one active capture session owned by the verified Clerk subject."""
+        """Create one active capture session owned by the verified Better Auth subject."""
 
         session_id = uuid4()
         record = {

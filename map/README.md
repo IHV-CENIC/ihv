@@ -90,67 +90,95 @@ frontend with Pannellum for 360 inspection and Cesium for later 3D/digital-twin 
 The serving stack now includes a live TiTiler Deployment and a React/TypeScript MapLibre
 frontend built with Vite, shadcn/ui controls, and an unstyled MUI Base timeline slider. The
 frontend loads the current 44-feature vineyard boundary layer from
-`map/frontend/public/boundaries.geojson`, searches the existing
-STAC API for HTTP(S) raster assets, sends their explicit COG URLs to the internal TiTiler
-Service, and renders the returned WebMercator tiles as toggleable raster layers. The Nginx
-frontend proxy keeps `/stac/` and `/titiler/` same-origin with the public UI, so the first
-slice does not require public catalog or tile-service hostnames or browser CORS exceptions.
-Catalog raster sources and the MapLibre camera request TiTiler tiles through zoom 24, avoiding
-the default zoom-22 ceiling for close inspection of published imagery.
-Map-domain parsing, metadata extraction, sorting candidates, classification, spatial
-assignment, and catalog registration remain in modular `map.ingestion` components. Shared
-workflows may import those modules when they need the same map rules; the standalone sorter is
-an operational comparison path, not the long-term owner of new map logic.
+`map/frontend/public/boundaries.geojson`, searches the existing STAC API for HTTP(S) raster
+assets, sends their explicit COG URLs to the internal TiTiler Service, and renders the returned
+WebMercator tiles as toggleable raster layers. The Nginx frontend proxy keeps `/stac/` and
+`/titiler/` same-origin with the public UI, so the first slice does not require public catalog
+or tile-service hostnames or browser CORS exceptions. Catalog raster sources and the MapLibre
+camera request TiTiler tiles through zoom 24, avoiding the default zoom-22 ceiling for close
+inspection of published imagery. Map-domain parsing, metadata extraction, sorting candidates,
+classification, spatial assignment, and catalog registration remain in modular `map.ingestion`
+components. Shared workflows may import those modules when they need the same map rules; the
+standalone sorter is an operational comparison path, not the long-term owner of new map logic.
 
 ### Protected field-capture API
 
-`map/field_capture/` is a separate FastAPI service for the future private field workspace. It
-does not change the cookie-free public imagery map or proxy through its Nginx image. Its only
-unauthenticated endpoint is `/healthz`; every `/v1/` endpoint requires a Clerk Bearer token
-verified with the configured issuer, audience, and JWKS. The initial API creates owned capture
-sessions, appends GPS track points, records note/scout events, issues server-owned S3 PUT URLs,
-and queues media processing only after S3 confirms the declared object size.
+`map/field_capture/` is a separate FastAPI service for the private field workspace. Better Auth
+accepts either a native email/password field-workspace account or a CILogon login at the same
+map origin and stores its secure session cookie there; the workspace exchanges that session for
+a short-lived JWT before each `/field-capture-api/v1/` request. The FastAPI service verifies
+the JWT locally against Better Auth's JWKS, issuer, and audience. Its only unauthenticated
+endpoint is `/healthz`; every `/v1/` endpoint requires that Bearer token. The initial workspace
+can create an account with an email and an at-least-eight-character password, sign in with that
+account, or continue with CILogon, then start an owned field session. The API creates owned
+capture sessions, appends GPS track points, records note/scout events, issues server-owned S3
+PUT URLs, and queues media processing only after S3 confirms the declared object size.
+
+The public map and its STAC/TiTiler requests remain usable with no session or with an expired
+cookie: those public source requests explicitly omit credentials, while the Nginx proxy strips
+cookies before forwarding them. A stale Better Auth session therefore returns the field
+workspace to its sign-in state without affecting catalog, imagery, boundary, or sensor loading.
 
 The additive PostGIS schema is isolated from the public catalog in these tables:
 `gis.field_capture_sessions`, `gis.field_capture_track_points`, `gis.field_capture_events`,
 `gis.field_capture_media`, and `gis.field_capture_media_jobs`. The API does not persist the STT
-key: it records only the configured endpoint and model in the durable job record. The KEDA-started
-media worker claims those `queued` jobs, reads the private object from S3, calls the internal STT
-endpoint, and updates the media status/transcript.
+key: it records only the configured endpoint and model in the durable job record. The
+KEDA-started media worker claims those `queued` jobs, reads the private object from S3, calls
+the internal STT endpoint, and updates the media status/transcript.
 
 Scout bytes are stored in the existing `ihv-cenic` bucket at the server-generated key
-`IHV/SCOUT/<clerk-sub>/<session-or-event-uuid>/<media-uuid>/<safe-filename>`. The browser
-never chooses that key or receives reusable credentials. Sessions, WGS84 track points, note/scout
-event geometry and metadata, media identity, processing state, and resulting transcript remain
-in the private PostGIS `gis.field_capture_*` tables; nothing is added to public STAC or MapLibre.
-The current presign and internal STT contracts cap each media object at 512 MiB.
+`IHV/SCOUT/<better-auth-sub>/<session-or-event-uuid>/<media-uuid>/<safe-filename>`. The browser
+never chooses that key or receives reusable credentials. Sessions, WGS84 track points,
+note/scout event geometry and metadata, media identity, processing state, and resulting
+transcript remain in the private PostGIS `gis.field_capture_*` tables; nothing is added to
+public STAC or MapLibre. The current presign and internal STT contracts cap each media object
+at 512 MiB.
 
-[k8s/field-capture.yaml](k8s/field-capture.yaml) defines the private
-`map-field-capture-api` Deployment, ClusterIP Service, and separate
-`field-capture-ihv-cenic.nrp-nautilus.io` Ingress. Its init container applies the additive
-schema before the API starts. Build and push only through the checked-in in-cluster workflow:
-Kaniko writes an image tarball without pushing, then the Job's Skopeo sidecar pushes that tarball
-to the private registry and the script resolves its immutable digest. Do not use a local Docker
-build or Kaniko's direct registry push path.
+The private API is ClusterIP-only. The public map frontend owns the same-origin
+`/field-capture-api/` proxy, forwarding an explicit Bearer token but never the browser cookie.
+[k8s/better-auth.yaml](k8s/better-auth.yaml) defines the Better Auth/CILogon broker and its
+isolated Postgres `auth` schema; [k8s/field-capture.yaml](k8s/field-capture.yaml) defines the
+protected API and its additive `gis.field_capture_*` schema. Their init containers apply the
+respective schema before accepting traffic. Build and push only through the checked-in
+in-cluster workflow: Kaniko writes an image tarball without pushing, then the Job's Skopeo
+sidecar pushes that tarball to the private registry and the script resolves its immutable
+digest. Do not use a local Docker build or Kaniko's direct registry push path.
 
 ```bash
+eval "$(FIELD_CAPTURE_COMPONENT=auth TAG=field-capture-auth bash \
+  map/scripts/build_field_capture_image_in_k8s.sh)"
 eval "$(FIELD_CAPTURE_COMPONENT=api TAG=field-capture-api bash \
   map/scripts/build_field_capture_image_in_k8s.sh)"
+sed "s|__MAP_BETTER_AUTH_IMAGE__|$MAP_BETTER_AUTH_IMAGE|g" \
+  map/k8s/better-auth.yaml | kubectl -n ihv-cenic apply -f -
 sed "s|__MAP_FIELD_CAPTURE_IMAGE__|$MAP_FIELD_CAPTURE_IMAGE|g" \
   map/k8s/field-capture.yaml | kubectl -n ihv-cenic apply -f -
 ```
 
-Before deployment, create `map-field-capture-runtime` as documented in the manifest, and retain
-the existing `s3-credentials` and `map-postgis-credentials` Secrets. Its required contract is
-`FIELD_CAPTURE_CLERK_ISSUER`, `FIELD_CAPTURE_CLERK_JWKS_URL`,
-`FIELD_CAPTURE_CLERK_AUDIENCE`, `FIELD_CAPTURE_UPLOAD_PREFIX`, `FIELD_CAPTURE_STT_URL`,
+Before deployment, create `map-better-auth-runtime` and `map-field-capture-runtime` as
+documented in their manifests, and retain the existing `s3-credentials` and
+`map-postgis-credentials` Secrets. Better Auth reads the CILogon client secret directly from
+the JupyterHub-owned `cilogon-oauth` Secret's `client-secret` key, so do not copy it into a
+second Secret. Register
+`https://map-ihv-cenic.nrp-nautilus.io/api/auth/oauth2/callback/cilogon` with the existing
+CILogon client. Better Auth requires `BETTER_AUTH_URL`, a high-entropy `BETTER_AUTH_SECRET`,
+the CILogon client ID, trusted map origin, and allowed CILogon email domains (defaulting to the
+existing Sonoma State, UC San Diego, and UC Riverside domains). Native field-workspace accounts
+do not require CILogon or an additional runtime secret. Email verification and password-reset
+delivery are deliberately not configured until a transactional mail service is selected; the
+field-workspace form therefore does not advertise either flow. The field API requires
+`FIELD_CAPTURE_BETTER_AUTH_ISSUER`, `FIELD_CAPTURE_BETTER_AUTH_JWKS_URL`,
+`FIELD_CAPTURE_BETTER_AUTH_AUDIENCE`, `FIELD_CAPTURE_UPLOAD_PREFIX`, `FIELD_CAPTURE_STT_URL`,
 and `FIELD_CAPTURE_STT_MODEL`. `FIELD_CAPTURE_STT_API_KEY` is optional and is only needed when
-the configured endpoint uses API-key authentication. The API falls back to the project
-standard `S3_BUCKET` and `S3_ENDPOINT_URL`; AWS keys and the endpoint stay in
-`s3-credentials`, while PostGIS values remain in `map-postgis-credentials`. Set
-`FIELD_CAPTURE_ALLOWED_ORIGINS` only to the future private
-workspace origin. Configure the S3 bucket CORS policy separately to permit that exact origin to
-PUT the signed `IHV/SCOUT/` objects; do not add the public map host by default.
+the configured endpoint uses API-key authentication. The API falls back to the project standard
+`S3_BUCKET` and `S3_ENDPOINT_URL`; AWS keys and the endpoint stay in `s3-credentials`, while
+PostGIS values remain in `map-postgis-credentials`. Configure the S3 bucket CORS policy to
+permit the map origin to PUT signed `IHV/SCOUT/` objects.
+
+Better Auth trusts the `10.0.0.0/8` internal proxy range when resolving a client address from
+Nginx's forwarded-address chain. The broker remains a ClusterIP Service, so public traffic
+cannot bypass the map frontend to supply that header; this preserves per-client authentication
+rate limits instead of forcing every user into one shared bucket.
 
 ### Internal Canary STT service
 
@@ -169,12 +197,12 @@ rate-limited or later requires authentication, create the narrowly scoped
 optionally and never exposes it through the API or PostGIS. KEDA is already installed in the
 cluster: its PostgreSQL scaler polls `gis.field_capture_media_jobs` every 15 seconds and scales
 both the worker and the GPU Service from zero to one only while work is `queued` or `running`.
-Photos drain through the worker without starting the GPU; audio/video start both components, and
-they return to zero after five idle minutes. Build both images, resolve their immutable digests,
-and apply the manifest as documented in that file. The requested GPU, memory, cache, and scratch
-allocations still need a successful in-cluster image and model-load check before live media jobs
-are enabled. Canary-Qwen is English ASR, so the private workspace should not promise reliable
-transcription for other languages.
+Photos drain through the worker without starting the GPU; audio/video start both components,
+and they return to zero after five idle minutes. Build both images, resolve their immutable
+digests, and apply the manifest as documented in that file. The requested GPU, memory, cache,
+and scratch allocations still need a successful in-cluster image and model-load check before
+live media jobs are enabled. Canary-Qwen is English ASR, so the private workspace should not
+promise reliable transcription for other languages.
 
 ### Frontend ownership
 
@@ -192,18 +220,17 @@ owns stable feature IDs, safe MapLibre layer IDs, and fit bounds, while
 `mapDatasetOrdering.ts` owns the persisted Active Layers reorder operation, while
 `mapDatasetBrowsing.ts` owns the imagery menu's grouping and catalog sort rules. This keeps
 catalog, MapLibre, persistence, sensor, drag-control, and imagery-browser consumers from
-importing a mixed utility module.
-`mapConfig.ts` owns the typed MapLibre raster, GeoJSON source, boundary, and sensor layer
-specifications; the synchronization hook only decides when those established specifications
-are created, updated, shown, or reordered.
-`components/ImageryControls.tsx` composes the focused `DatasetSelectionList.tsx` catalog browser.
-`MapApp.tsx` places the `ActiveLayerStack.tsx` draw-order owner in its own movable map overlay.
-`FeatureSelectionActions.tsx` owns the shared
-All/None/Invert control chrome while `BoundaryControls.tsx` and `SensorControls.tsx` retain
-their feature-specific state updates. `MapOverlayCard.tsx` owns the bounded draggable timeline
-and vegetation legend, while `MapApp.tsx` imports MUI Base's Slider directly and scopes its slot
-styles to the timeline. This split keeps catalog requests, MapLibre lifecycle work, and control
-markup isolated while preserving the single public map route and browser-persistence contract.
+importing a mixed utility module. `mapConfig.ts` owns the typed MapLibre raster, GeoJSON
+source, boundary, and sensor layer specifications; the synchronization hook only decides when
+those established specifications are created, updated, shown, or reordered.
+`components/ImageryControls.tsx` composes the focused `DatasetSelectionList.tsx` catalog
+browser. `MapApp.tsx` places the `ActiveLayerStack.tsx` draw-order owner in its own movable map
+overlay. `FeatureSelectionActions.tsx` owns the shared All/None/Invert control chrome while
+`BoundaryControls.tsx` and `SensorControls.tsx` retain their feature-specific state updates.
+`MapOverlayCard.tsx` owns the bounded draggable timeline and vegetation legend, while
+`MapApp.tsx` imports MUI Base's Slider directly and scopes its slot styles to the timeline.
+This split keeps catalog requests, MapLibre lifecycle work, and control markup isolated while
+preserving the single public map route and browser-persistence contract.
 
 ### Deploy the serving stack
 
@@ -213,8 +240,14 @@ work without exposing credentials to the browser. Build and push the frontend, t
 its immutable manifest digest with:
 
 ```bash
+eval "$(FIELD_CAPTURE_COMPONENT=auth TAG=20260718-field-capture-auth bash \
+  map/scripts/build_field_capture_image_in_k8s.sh)"
+eval "$(FIELD_CAPTURE_COMPONENT=api TAG=20260718-field-capture-api bash \
+  map/scripts/build_field_capture_image_in_k8s.sh)"
 eval "$(TAG=20260716-frontend-image bash map/scripts/build_frontend_image_in_k8s.sh)"
-MAP_FRONTEND_IMAGE="$MAP_FRONTEND_IMAGE" bash map/scripts/deploy_map_stack.sh
+MAP_BETTER_AUTH_IMAGE="$MAP_BETTER_AUTH_IMAGE" MAP_FIELD_CAPTURE_IMAGE="$MAP_FIELD_CAPTURE_IMAGE" \
+  MAP_FRONTEND_IMAGE="$MAP_FRONTEND_IMAGE" \
+  bash map/scripts/deploy_map_stack.sh
 curl -fsS https://map-ihv-cenic.nrp-nautilus.io/healthz
 ```
 
@@ -228,20 +261,19 @@ image; the pinned MapLibre `5.24.0` JavaScript and stylesheet remain loaded from
 The public UI is `https://map-ihv-cenic.nrp-nautilus.io`. The first route loads the checked-in
 vineyard boundaries into a collapsible per-block selector with all, none, and invert actions.
 Its `UGCS` subgroup presents the four `Big */Still boundary` polygons as `Big 1` through
-`Big 4` and `C High PG boundary` as `Ca`; the canonical GeoJSON properties remain
-unchanged. Boundaries use stable pseudo-random display colors that differ from spatial
-neighbors. Regular blocks use solid 50% fills; the UGCS subgroup uses 10% sparse-stipple fills
-below the block layers. Big 1–4 use stable, feature-owned points on their own outer edges;
-each label has a small fixed screen-space offset outward and uses the edge with the clearest
-separation from the other UgCS boundaries. Their position therefore does not change while
-panning or zooming. `Ca` uses a stable free-space point inside Big 1 while staying outside every
-other boundary. Frontend ownership keeps pure polygon predicates in
-`mapBoundaryGeometry.ts`, map-only names/colors/fill fields in `mapBoundaryPresentation.ts`, and
-feature-anchored UgCS label features in `mapUgcsLabels.ts`; catalog loading, boundary controls,
-and MapLibre synchronization each import only the owner they need. It discovers registered raster
-assets through `POST /stac/search`, filters to
-explicit HTTP(S) GeoTIFF assets, and labels each layer as
-`<generation source> - <map format> - <block>` (for example, `Pix4D - Orthomosaic - All` and
+`Big 4` and `C High PG boundary` as `Ca`; the canonical GeoJSON properties remain unchanged.
+Boundaries use stable pseudo-random display colors that differ from spatial neighbors. Regular
+blocks use solid 50% fills; the UGCS subgroup uses 10% sparse-stipple fills below the block
+layers. Big 1–4 use stable, feature-owned points on their own outer edges; each label has a
+small fixed screen-space offset outward and uses the edge with the clearest separation from the
+other UgCS boundaries. Their position therefore does not change while panning or zooming. `Ca`
+uses a stable free-space point inside Big 1 while staying outside every other boundary.
+Frontend ownership keeps pure polygon predicates in `mapBoundaryGeometry.ts`, map-only
+names/colors/fill fields in `mapBoundaryPresentation.ts`, and feature-anchored UgCS label
+features in `mapUgcsLabels.ts`; catalog loading, boundary controls, and MapLibre
+synchronization each import only the owner they need. It discovers registered raster assets
+through `POST /stac/search`, filters to explicit HTTP(S) GeoTIFF assets, and labels each layer
+as `<generation source> - <map format> - <block>` (for example, `Pix4D - Orthomosaic - All` and
 `ODM - Orthomosaic - Ca`). The source label uses published STAC provenance, the format derives
 from product metadata, and missing block IDs render as `All`. The imagery toolbar beside the
 all/none/invert actions can show no groups or group layers by type, block, or date, and can
@@ -253,36 +285,34 @@ multispectral orthomosaic exposes an NDVI, NDRE, GNDVI, MSAVI, EVI, or NDWI sele
 renders the matching TiTiler expression against the confirmed Red, Green, NIR, and RedEdge band
 layout. The current Pix4D orthomosaic has only Red, Green, Blue, and Alpha bands, so it exposes
 an RGB/VARI selector instead: VARI uses its RGB bands but it cannot produce the NIR- or
-RedEdge-dependent multispectral indices. All, none, and invert controls apply to every
-imagery layer while preserving the selected-date filter. It provides a bottom timeline whose
+RedEdge-dependent multispectral indices. All, none, and invert controls apply to every imagery
+layer while preserving the selected-date filter. It provides a bottom timeline whose
 availability markers and slider range contain only currently enabled imagery dates; if a layer
 toggle removes the selected date, it moves to the newest remaining enabled date. Above the
-category selectors, each category checkbox enables or disables its complete RGB or multispectral
-group. The drag-enabled Active Layers floating card lists only selected rasters from top to bottom
-and hides when none are selected; dropping a layer changes its MapLibre draw order while keeping
-vineyard boundaries and sensors above every raster layer. The saved UI state also retains this
-imagery order and each floating-card position across reloads. The full-width map is paired with a
-horizontal top control
-bar: the project text stays centered while Imagery layers, Boundaries, and Sensors align left as
-independently scrollable menus, so their full controls remain available without reserving a
-permanent sidebar.
-The map also has a compact Street, Topo, and Satellite basemap switcher. Its selection is
-persisted locally and changing it rehydrates the current camera and selected IHV layers.
-Bottom-left map controls include a metric distance scale plus a red-to-green `RdYlGn` legend
-while a visible vegetation-index layer uses the `-1` to `+1` scale. Sensor `label` values
-appear beside their markers only at a visual scale below 100 m, avoiding clutter while viewing
-the whole vineyard. The layer-list date uses the unambiguous `YYYY-MM-DD` form. The reference
-panel also shows the 40 verified sensor locations from the generated inventory GeoJSON; its
-individual selectors are grouped by their canonical vineyard block and update the static
-MapLibre source client-side. This remains a static map layer, while a live PostGIS sensor-query
-API remains Phase 4 work. Footprint inspection and metadata panels remain follow-up Phase 3
-work. The browser retains the map viewport, selected imagery date, imagery grouping, sort, and
-per-layer render choices, imagery/boundary/sensor selections, sensor visibility, and collapsed
-control groups in versioned local storage under
-`ihv-map-ui-state-v2`. The state uses stable STAC and GeoJSON feature IDs, validates every
-stored field before reuse, ignores prior schema versions, and never writes preferences back to
-the catalog or map services. Public catalog and tile requests omit browser cookies, so stale
-browser sessions cannot affect map data requests.
+category selectors, each category checkbox enables or disables its complete RGB or
+multispectral group. The drag-enabled Active Layers floating card lists only selected rasters
+from top to bottom and hides when none are selected; dropping a layer changes its MapLibre draw
+order while keeping vineyard boundaries and sensors above every raster layer. The saved UI
+state also retains this imagery order and each floating-card position across reloads. The
+full-width map is paired with a horizontal top control bar: the project text stays centered
+while Imagery layers, Boundaries, and Sensors align left as independently scrollable menus, so
+their full controls remain available without reserving a permanent sidebar. The map also has a
+compact Street, Topo, and Satellite basemap switcher. Its selection is persisted locally and
+changing it rehydrates the current camera and selected IHV layers. Bottom-left map controls
+include a metric distance scale plus a red-to-green `RdYlGn` legend while a visible
+vegetation-index layer uses the `-1` to `+1` scale. Sensor `label` values appear beside their
+markers only at a visual scale below 100 m, avoiding clutter while viewing the whole vineyard.
+The layer-list date uses the unambiguous `YYYY-MM-DD` form. The reference panel also shows the
+40 verified sensor locations from the generated inventory GeoJSON; its individual selectors are
+grouped by their canonical vineyard block and update the static MapLibre source client-side.
+This remains a static map layer, while a live PostGIS sensor-query API remains Phase 4 work.
+Footprint inspection and metadata panels remain follow-up Phase 3 work. The browser retains the
+map viewport, selected imagery date, imagery grouping, sort, and per-layer render choices,
+imagery/boundary/sensor selections, sensor visibility, and collapsed control groups in
+versioned local storage under `ihv-map-ui-state-v2`. The state uses stable STAC and GeoJSON
+feature IDs, validates every stored field before reuse, ignores prior schema versions, and
+never writes preferences back to the catalog or map services. Public catalog and tile requests
+omit browser cookies, so stale browser sessions cannot affect map data requests.
 
 Regenerate the static boundary layer after updating the canonical June 24 KMZ with:
 
@@ -360,10 +390,10 @@ the intended end-to-end flow is:
 8. Review queue catches missing GPS, ambiguous multi-block assignments, unknown media types,
    and conflicting timestamps.
 9. Derivative jobs create COGs, NDVI or other vegetation-index rasters, thumbnails, proxy
-   videos, and ODM outputs. The direct ODM Job is the canonical production route for a
-   selected M3M set; it produces the calibrated orthophoto before COG publication and
-   public-COG-gated STAC registration. `scaleodm-submit` and its API integration remain a
-   paused audit reference only, not an execution route; see [SCALEODM.md](SCALEODM.md).
+   videos, and ODM outputs. The direct ODM Job is the canonical production route for a selected
+   M3M set; it produces the calibrated orthophoto before COG publication and public-COG-gated
+   STAC registration. `scaleodm-submit` and its API integration remain a paused audit reference
+   only, not an execution route; see [SCALEODM.md](SCALEODM.md).
 10. Registrar writes STAC items to pgSTAC and spatial geometry to PostGIS.
 11. stac-fastapi, TiTiler, and the frontend expose datasets by block, time, modality, and
     layer.
@@ -404,10 +434,10 @@ Current limitations:
 
 The first ingestion slice lives in [ingestion/](ingestion/). It provides:
 
-- Dataset metadata validation against the fields in [SCHEMA.md](SCHEMA.md). Dataset registration,
-  STAC, and path-normalization code import `map.ingestion.dataset_contracts` directly; operator
-  observations use the independent `map.ingestion.note_contracts` schema, while
-  `map.ingestion.validation` owns their common error and timestamp primitives.
+- Dataset metadata validation against the fields in [SCHEMA.md](SCHEMA.md). Dataset
+  registration, STAC, and path-normalization code import `map.ingestion.dataset_contracts`
+  directly; operator observations use the independent `map.ingestion.note_contracts` schema,
+  while `map.ingestion.validation` owns their common error and timestamp primitives.
 - IHV S3 prefix helpers for canonical `IHV/SORTED/BLOCK/DATE/SOURCE/set/`,
   `IHV/SORTED/BLOCK/DATE/SOURCE/<processed>/`, and `IHV/UNSORTED/set/` layouts. Operational
   intake and sorted scans continue to use `IHV_UPLOAD/_unsorted/` and
@@ -611,13 +641,13 @@ the selected-set ScaleODM reference job. Its first launch writes
 `direct-odm-batch-approval.json` from the current sorted metadata report, queues every ready
 `drone_multispectral` and `drone_rgb_image` M3M set, and explicitly excludes ready
 `drone_rgb_video` source sets. The job has no operator-defined concurrency cap: it creates one
-independent CPU-only direct ODM Job per approved still-image set, and Kubernetes starts every Job
-whose requested CPU, memory, and ephemeral storage fit now while keeping the remainder pending.
-New direct-ODM work runs in `ihv-cenic` and uses the shared CephFS scratch claim below. The
-32-CPU/160-GiB processing Job writes one dataset-scoped workspace and ends; a separate
-1-CPU/2-GiB upload Job copies that workspace to S3 and removes it. This releases the processor
-reservation before network upload and does not impose a concurrency cap. Create the scratch
-claim before submitting a new direct-ODM entry:
+independent CPU-only direct ODM Job per approved still-image set, and Kubernetes starts every
+Job whose requested CPU, memory, and ephemeral storage fit now while keeping the remainder
+pending. New direct-ODM work runs in `ihv-cenic` and uses the shared CephFS scratch claim
+below. The 32-CPU/160-GiB processing Job writes one dataset-scoped workspace and ends; a
+separate 1-CPU/2-GiB upload Job copies that workspace to S3 and removes it. This releases the
+processor reservation before network upload and does not impose a concurrency cap. Create the
+scratch claim before submitting a new direct-ODM entry:
 
 ```bash
 kubectl -n ihv-cenic apply -f map/k8s/direct-odm-scratch.yaml
@@ -999,8 +1029,8 @@ The Dagster UI intentionally exposes a small operator surface:
 - `map_ingestion_production_pipeline_job`: run the ordered production asset sequence from
   unsorted intake through publish decision and final summary.
 - `map_sorted_odm_pipeline_job`: select one ready sorted M3M RGB or multispectral set, write
-  its ODM/COG plan and paused ScaleODM audit record, then register only a publicly verified COG.
-  Direct ODM execution is an explicit operator-led Kubernetes Job.
+  its ODM/COG plan and paused ScaleODM audit record, then register only a publicly verified
+  COG. Direct ODM execution is an explicit operator-led Kubernetes Job.
 - `map_sorted_extractor_job`: select one source-only sorted set, then explicitly run bounded
   ExifTool/ffprobe/GDAL/Rasterio extraction through temporary S3 downloads.
 - `map_direct_odm_batch_job`: persist an explicit M3M still-image approval manifest, submit all
@@ -1110,8 +1140,8 @@ sorted-report configuration shared by the CLI, Dagster, inventory, and record as
 `map.ingestion.sorted_metadata_report_assembly` adapts sorted-report options to the maintained
 unsorted-intake assembly and preserves embedded-GPS cache status. Its output passes through
 `map.ingestion.sorted_metadata_report_adaptation` for sorted-path, sidecar, and coordinate
-evidence; the shared intake owns extraction, cache identity, sidecar-skip payloads, and M3M band
-reuse.
+evidence; the shared intake owns extraction, cache identity, sidecar-skip payloads, and M3M
+band reuse.
 
 The Dagster UI can launch `standalone_sorted_media_metadata_report_job` without pasting a
 run-config YAML block; the job ships with defaults for every config field, and the run page
@@ -1124,7 +1154,8 @@ for the webserver, daemon, and Kubernetes-launched run pods.
 
 Build the packaged Dagster runtime image whenever `map.ingestion` product code, a Python
 package, a system package, or an extractor binary changes. The canonical path is an in-cluster
-Kaniko + skopeo build through [scripts/build_dagster_image_in_k8s.sh](scripts/build_dagster_image_in_k8s.sh):
+Kaniko + skopeo build through
+[scripts/build_dagster_image_in_k8s.sh](scripts/build_dagster_image_in_k8s.sh):
 
 ```bash
 TAG=20260625-exiftool-1359-cache-bump bash map/scripts/build_dagster_image_in_k8s.sh
@@ -1145,17 +1176,17 @@ Prerequisites for that command:
 
 The image is built from [k8s/Dockerfile.dagster](k8s/Dockerfile.dagster) and carries ExifTool,
 ffmpeg/ffprobe, GDAL, procps/`ps`, Rasterio, Dagster, dagster-k8s, dagster-postgres,
-dagster-webserver, awscli, and the complete `map.ingestion` workspace. The build context carries
-`map/k8s/Dockerfile.dagster` and `map/ingestion` at their repository-relative paths. Shared
-`ihv` helpers, GIS scripts, sorter helpers, and fixtures remain separately mounted Kubernetes
-ConfigMaps; ingestion code is not a ConfigMap and cannot drift from the webserver, daemon, or
-Kubernetes-launched run pods.
+dagster-webserver, awscli, and the complete `map.ingestion` workspace. The build context
+carries `map/k8s/Dockerfile.dagster` and `map/ingestion` at their repository-relative paths.
+Shared `ihv` helpers, GIS scripts, sorter helpers, and fixtures remain separately mounted
+Kubernetes ConfigMaps; ingestion code is not a ConfigMap and cannot drift from the webserver,
+daemon, or Kubernetes-launched run pods.
 
 If a source-contract correction must be deployed while a new image push is unavailable, use a
 separate one-file temporary overlay such as `map-dagster-odm-contract-hotfix`, and retain its
 exact source in the next immutable image. The direct-ODM batch renderer is already part of the
-immutable runtime image and must not be overlaid by a ConfigMap. These overlays must never become
-a second full ingestion-code ConfigMap.
+immutable runtime image and must not be overlaid by a ConfigMap. These overlays must never
+become a second full ingestion-code ConfigMap.
 
 The build script performs these steps:
 

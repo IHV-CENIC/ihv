@@ -24,6 +24,15 @@ export default defineConfig({
         changeOrigin: true,
         rewrite: (path) => path.replace(/^\/titiler/, ""),
       },
+      "/api/auth": {
+        target: "http://127.0.0.1:3000",
+        changeOrigin: true,
+      },
+      "/field-capture-api": {
+        target: "http://127.0.0.1:8081",
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/field-capture-api/, ""),
+      },
     },
   },
   build: {

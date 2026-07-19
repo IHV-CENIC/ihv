@@ -4,31 +4,73 @@ set -euo pipefail
 namespace="${MAP_NAMESPACE:-ihv-cenic}"
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 : "${MAP_FRONTEND_IMAGE:?Set MAP_FRONTEND_IMAGE to the digest emitted by build_frontend_image_in_k8s.sh.}"
+: "${MAP_BETTER_AUTH_IMAGE:?Set MAP_BETTER_AUTH_IMAGE to the auth image digest emitted by build_field_capture_image_in_k8s.sh.}"
+: "${MAP_FIELD_CAPTURE_IMAGE:?Set MAP_FIELD_CAPTURE_IMAGE to the API digest emitted by build_field_capture_image_in_k8s.sh.}"
 
 if [[ ! "${MAP_FRONTEND_IMAGE}" =~ @sha256:[0-9a-f]{64}$ ]]; then
   echo "MAP_FRONTEND_IMAGE must be an immutable image digest, not a tag: ${MAP_FRONTEND_IMAGE}" >&2
   exit 2
 fi
+if [[ ! "${MAP_BETTER_AUTH_IMAGE}" =~ @sha256:[0-9a-f]{64}$ ]]; then
+  echo "MAP_BETTER_AUTH_IMAGE must be an immutable image digest, not a tag: ${MAP_BETTER_AUTH_IMAGE}" >&2
+  exit 2
+fi
+if [[ ! "${MAP_FIELD_CAPTURE_IMAGE}" =~ @sha256:[0-9a-f]{64}$ ]]; then
+  echo "MAP_FIELD_CAPTURE_IMAGE must be an immutable image digest, not a tag: ${MAP_FIELD_CAPTURE_IMAGE}" >&2
+  exit 2
+fi
 
-rendered_manifest="$(mktemp)"
-trap 'rm -f "$rendered_manifest"' EXIT
+rendered_frontend_manifest="$(mktemp)"
+rendered_auth_manifest="$(mktemp)"
+rendered_field_capture_manifest="$(mktemp)"
+trap 'rm -f "$rendered_frontend_manifest" "$rendered_auth_manifest" "$rendered_field_capture_manifest"' EXIT
 sed "s|__MAP_FRONTEND_IMAGE__|${MAP_FRONTEND_IMAGE}|g" \
-  "$repo_root/map/k8s/map-frontend.yaml" >"$rendered_manifest"
+  "$repo_root/map/k8s/map-frontend.yaml" >"$rendered_frontend_manifest"
+sed "s|__MAP_BETTER_AUTH_IMAGE__|${MAP_BETTER_AUTH_IMAGE}|g" \
+  "$repo_root/map/k8s/better-auth.yaml" >"$rendered_auth_manifest"
+sed "s|__MAP_FIELD_CAPTURE_IMAGE__|${MAP_FIELD_CAPTURE_IMAGE}|g" \
+  "$repo_root/map/k8s/field-capture.yaml" >"$rendered_field_capture_manifest"
 
-if grep -Fq '__MAP_FRONTEND_IMAGE__' "$rendered_manifest"; then
+if grep -Fq '__MAP_FRONTEND_IMAGE__' "$rendered_frontend_manifest"; then
   echo "Frontend manifest image placeholder was not rendered." >&2
+  exit 2
+fi
+if grep -Fq '__MAP_BETTER_AUTH_IMAGE__' "$rendered_auth_manifest"; then
+  echo "Better Auth manifest image placeholder was not rendered." >&2
+  exit 2
+fi
+if grep -Fq '__MAP_FIELD_CAPTURE_IMAGE__' "$rendered_field_capture_manifest"; then
+  echo "Field-capture manifest image placeholder was not rendered." >&2
   exit 2
 fi
 
 kubectl -n "$namespace" apply -f "$repo_root/map/k8s/titiler.yaml"
-kubectl -n "$namespace" apply -f "$rendered_manifest"
+kubectl -n "$namespace" apply -f "$rendered_auth_manifest"
+kubectl -n "$namespace" apply -f "$rendered_field_capture_manifest"
+kubectl -n "$namespace" apply -f "$rendered_frontend_manifest"
 
 kubectl -n "$namespace" rollout status deployment/map-titiler --timeout=180s
+kubectl -n "$namespace" rollout status deployment/map-better-auth --timeout=180s
+kubectl -n "$namespace" rollout status deployment/map-field-capture-api --timeout=180s
 kubectl -n "$namespace" rollout status deployment/map-frontend --timeout=180s
 
 deployed_image="$(kubectl -n "$namespace" get deployment/map-frontend \
   -o jsonpath='{.spec.template.spec.containers[?(@.name=="nginx")].image}')"
 if [[ "$deployed_image" != "$MAP_FRONTEND_IMAGE" ]]; then
   echo "map-frontend rollout did not retain requested image digest: $deployed_image" >&2
+  exit 1
+fi
+
+deployed_auth_image="$(kubectl -n "$namespace" get deployment/map-better-auth \
+  -o jsonpath='{.spec.template.spec.containers[?(@.name=="auth")].image}')"
+if [[ "$deployed_auth_image" != "$MAP_BETTER_AUTH_IMAGE" ]]; then
+  echo "map-better-auth rollout did not retain requested image digest: $deployed_auth_image" >&2
+  exit 1
+fi
+
+deployed_field_capture_image="$(kubectl -n "$namespace" get deployment/map-field-capture-api \
+  -o jsonpath='{.spec.template.spec.containers[?(@.name=="api")].image}')"
+if [[ "$deployed_field_capture_image" != "$MAP_FIELD_CAPTURE_IMAGE" ]]; then
+  echo "map-field-capture-api rollout did not retain requested image digest: $deployed_field_capture_image" >&2
   exit 1
 fi

@@ -184,8 +184,9 @@ Search and attachment fields:
 ### Protected Field-Capture Records
 
 The private field-capture API uses dedicated PostGIS tables rather than expanding the public
-catalog contract. A verified Clerk `sub` becomes `owner_id` on every record, and every parent
-session/event lookup is constrained by that owner before the API generates an S3 presigned URL.
+catalog contract. A verified Better Auth `sub` becomes `owner_id` on every record, and every
+parent session/event lookup is constrained by that owner before the API generates an S3
+presigned URL.
 
 - `gis.field_capture_sessions`: User-owned capture windows with start/end timestamps and
   JSON metadata.

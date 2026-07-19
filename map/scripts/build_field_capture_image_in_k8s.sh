@@ -8,10 +8,12 @@ set -euo pipefail
 # Usage:
 #   eval "$(FIELD_CAPTURE_COMPONENT=api TAG=20260718-field-capture bash map/scripts/build_field_capture_image_in_k8s.sh)"
 #   eval "$(FIELD_CAPTURE_COMPONENT=stt TAG=20260718-field-capture bash map/scripts/build_field_capture_image_in_k8s.sh)"
+#   eval "$(FIELD_CAPTURE_COMPONENT=auth TAG=20260718-field-capture bash map/scripts/build_field_capture_image_in_k8s.sh)"
 #
 # Components:
 #   api (default)  map/k8s/Dockerfile.field-capture; also emits the worker image export.
 #   stt            map/k8s/Dockerfile.field-capture-stt.
+#   auth           map/k8s/Dockerfile.better-auth.
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="$(cd "${here}/../.." && pwd)"
@@ -51,8 +53,13 @@ stt)
     image_name="ihv-map-field-capture-stt"
     export_name="MAP_FIELD_CAPTURE_STT_IMAGE"
     ;;
+auth)
+    dockerfile_name="Dockerfile.better-auth"
+    image_name="ihv-map-better-auth"
+    export_name="MAP_BETTER_AUTH_IMAGE"
+    ;;
 *)
-    echo "FIELD_CAPTURE_COMPONENT must be api or stt, got: ${FIELD_CAPTURE_COMPONENT}" >&2
+    echo "FIELD_CAPTURE_COMPONENT must be api, stt, or auth, got: ${FIELD_CAPTURE_COMPONENT}" >&2
     exit 2
     ;;
 esac
@@ -78,8 +85,13 @@ tmpdir="$(mktemp -d)"
 trap 'rm -rf "${tmpdir}"' EXIT
 mkdir -p "${tmpdir}/context/map/k8s" "${tmpdir}/context/map"
 cp "${dockerfile_path}" "${tmpdir}/context/map/k8s/${dockerfile_name}"
-cp "${root}/map/__init__.py" "${tmpdir}/context/map/__init__.py"
-cp -R "${root}/map/field_capture" "${tmpdir}/context/map/field_capture"
+if [[ "${FIELD_CAPTURE_COMPONENT}" == "auth" ]]; then
+    cp -R "${root}/map/better_auth" "${tmpdir}/context/map/better_auth"
+    rm -rf "${tmpdir}/context/map/better_auth/node_modules"
+else
+    cp "${root}/map/__init__.py" "${tmpdir}/context/map/__init__.py"
+    cp -R "${root}/map/field_capture" "${tmpdir}/context/map/field_capture"
+fi
 find "${tmpdir}/context" -type d -name __pycache__ -prune -exec rm -rf {} +
 
 archive_path="${tmpdir}/${image_name}-context.tgz"

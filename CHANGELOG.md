@@ -2,6 +2,13 @@
 
 ## 2026-07-18
 
+- Enabled native email/password field-workspace accounts alongside CILogon. The same-origin
+  Better Auth broker now creates an immediate session after an at-least-eight-character
+  password sign-up, and the private workspace provides accessible sign-in and account-creation
+  controls. The broker also resolves client IPs through the internal Nginx proxy chain,
+  preserving per-client authentication rate limits. Email verification and password recovery
+  remain intentionally unavailable until a transactional mail service is configured.
+
 - Retired the local Docker image-build helper and its test, plus all current local-build
   instructions for field capture, splat, MCP, and sorter images. The checked-in in-cluster
   tarball build plus Skopeo push workflows are now the only documented image publication paths;
@@ -10,9 +17,19 @@
 - Fixed the staged-manifest resource-ratio guard for macOS temporary checkouts whose `/var`
   paths resolve through `/private/var`.
 
-- Added a separately deployed, Clerk-protected field-capture API scaffold. It uses
-  server-owned S3 presigned uploads, dedicated PostGIS sessions/tracks/events/media/job tables,
-  and environment-only STT credentials while keeping the public imagery map unchanged.
+- Replaced the Clerk field-capture plan with a self-hosted Better Auth/CILogon broker, a
+  same-origin private field-workspace sign-in UI, and short-lived JWTs verified by the FastAPI
+  service. The static public map tolerates stale or absent auth cookies, while private API
+  calls receive an explicit Bearer token and the API no longer exposes a separate public
+  Ingress.
+
+- Deployed immutable Better Auth, field-capture API, and frontend images for the private
+  workspace. Better Auth consumes the shared `cilogon-oauth` client-secret Secret directly;
+  public map, JWKS, and field API health routes are live, and stale auth cookies leave public
+  STAC available.
+
+- Fixed the auth image's Kaniko build workspace so production dependencies persist in its final
+  image, and made the release helper deploy the field-capture API before Nginx references it.
 
 - Added a separate internal GPU service scaffold for `nvidia/canary-qwen-2.5b`. It provides a
   bounded OpenAI-compatible transcription adapter over a ClusterIP Service, optional Hugging
@@ -20,15 +37,16 @@
   endpoint contract.
 
 - Added a KEDA-managed PostGIS media worker and queue scalers for field capture. Audio/video
-  jobs now start the private worker and Canary GPU from zero, while photos finish without a GPU;
-  both deployments return to zero after the durable queue drains.
+  jobs now start the private worker and Canary GPU from zero, while photos finish without a
+  GPU; both deployments return to zero after the durable queue drains.
 
 - Moved server-generated scout-media S3 keys to the private `IHV/SCOUT/` prefix in the existing
   `ihv-cenic` bucket.
 
 - Added persisted imagery-browser grouping and sorting controls. Public map layers can now be
   displayed without groups or grouped by type, vineyard block, or capture date, while each
-  group can be sorted independently by type, block, or date without changing MapLibre draw order.
+  group can be sorted independently by type, block, or date without changing MapLibre draw
+  order.
 
 - Extended public vegetation rendering with MSAVI, EVI, and NDWI for five-band multispectral
   orthomosaics, and added a persisted RGB/VARI selector for qualifying RGB orthomosaics.
@@ -78,8 +96,8 @@
   keeps the former `mapUtils.ts` facade absent.
 
 - **Release direct-ODM compute reservations before workspace upload**: Moved new canonical
-  direct-ODM and COG Jobs into `ihv-cenic` and added a shared 2 TiB CephFS scratch handoff.
-  The 32-CPU/160-GiB ODM Job now ends after processing; a distinct 1-CPU/2-GiB Job uploads the
+  direct-ODM and COG Jobs into `ihv-cenic` and added a shared 2 TiB CephFS scratch handoff. The
+  32-CPU/160-GiB ODM Job now ends after processing; a distinct 1-CPU/2-GiB Job uploads the
   workspace to S3 and removes it before full-resolution COG publication continues.
 
 - Hid cloud-optimized orthomosaic layers smaller than 50 m by 50 m from the public map's
@@ -92,16 +110,17 @@
   100-GiB-ephemeral-storage profile and remain unconstrained by a local concurrency cap.
 
 - Corrected CPU-only direct-ODM Jobs to use the CPU ODM image and align ODM's worker
-  concurrency with their 32-CPU reservation. This avoids the GPU image's libcuda.so.1
-  failure during dense reconstruction and removes the artificial four-worker ceiling.
+  concurrency with their 32-CPU reservation. This avoids the GPU image's libcuda.so.1 failure
+  during dense reconstruction and removes the artificial four-worker ceiling.
 
 - Added a durable, capacity-driven Dagster direct-ODM backlog flow. An explicit approval
   manifest admits ready still-image M3M sets and excludes video-only sets; the first approved
-  run submits every independent direct GPU Job without a local concurrency cap, while Kubernetes
-  schedules resource-fit work and preserves the remainder pending. Later ticks retain per-set
-  ODM workspace, full-resolution COG, public range/TiTiler, and live STAC registration reports.
-  A separate least-privilege Role in `scaleodm` grants the Dagster service account only direct
-  Job lifecycle access and does not modify the paused ScaleODM API/Argo executor.
+  run submits every independent direct GPU Job without a local concurrency cap, while
+  Kubernetes schedules resource-fit work and preserves the remainder pending. Later ticks
+  retain per-set ODM workspace, full-resolution COG, public range/TiTiler, and live STAC
+  registration reports. A separate least-privilege Role in `scaleodm` grants the Dagster
+  service account only direct Job lifecycle access and does not modify the paused ScaleODM
+  API/Argo executor.
 
 - Baked the complete `map.ingestion` workspace into the immutable Dagster runtime image and its
   in-cluster Kaniko build context. This removes the oversized source-code ConfigMap delivery
@@ -109,37 +128,38 @@
 
 - Preserved the first direct-ODM batch attempt and requeued its 42 never-started still-image
   Jobs after correcting literal `+` continuation tokens in the direct ODM/COG shell renderer.
-  While the registry finalizes the next immutable image, the deployed v2 image uses two explicit
-  single-file source-contract overlays; they are not a replacement for the packaged
+  While the registry finalizes the next immutable image, the deployed v2 image uses two
+  explicit single-file source-contract overlays; they are not a replacement for the packaged
   `map.ingestion` image and must be absorbed by the next image build.
 
-- Adopted the proven direct GPU ODM Jobs as the canonical production path for map
-  orthomosaics. The ScaleODM API/Argo integration, including its unresolved executor-RBAC,
-  worker-S3, and GPU-workflow limitations, is retained as paused future reference and will not
-  be pursued without an explicit decision to reopen it.
+- Adopted the proven direct GPU ODM Jobs as the canonical production path for map orthomosaics.
+  The ScaleODM API/Argo integration, including its unresolved executor-RBAC, worker-S3, and
+  GPU-workflow limitations, is retained as paused future reference and will not be pursued
+  without an explicit decision to reopen it.
 
 - Verified that `a3503a15abd3c28ba263c72b041103a256c0e68d` is pushed to GitLab and the GitHub
   mirror. The public MapLibre application is healthy in a fresh browser session: its catalog,
   boundaries, sensors, and F NDVI tile all load without console errors. Refreshed the mounted
-  Dagster ingestion/sorter and failure-logging ConfigMaps, rolled the Dagster services, verified
-  their live owner hashes, and completed a post-rollout launcher-pod health check.
+  Dagster ingestion/sorter and failure-logging ConfigMaps, rolled the Dagster services,
+  verified their live owner hashes, and completed a post-rollout launcher-pod health check.
 
 - Rolled out the MapLibre frontend as the immutable
   `ihv-map-frontend@sha256:5c6b5bcf2487ba283258f6c37d48f09e81409c47d6c11ca0ebfc25ed426f49ea`
-  image. The public UI, catalog-backed imagery, boundaries, sensors, Active Layers, and timeline
-  now have live browser verification after the replacement pod was safely rescheduled.
+  image. The public UI, catalog-backed imagery, boundaries, sensors, Active Layers, and
+  timeline now have live browser verification after the replacement pod was safely rescheduled.
 
 - Completed the F M3M direct-ODM fallback through public COG publication and live STAC
   registration. The new five-band, 6.16 GB full-resolution COG is range-readable and TiTiler
   verified; its source and derived records are now cataloged with the COG-derived footprint.
 
-- Added RGB and multispectral category checkboxes that report partial selection and toggle every
-  layer in their group. Moved the persisted, drag-enabled Active Layers order control out of the
-  imagery menu into its own movable map card.
+- Added RGB and multispectral category checkboxes that report partial selection and toggle
+  every layer in their group. Moved the persisted, drag-enabled Active Layers order control out
+  of the imagery menu into its own movable map card.
 
 - Extended public catalog raster sources and the MapLibre camera through zoom 24 instead of the
-  default 22. Live Ca NDVI and H4 GNDVI TiTiler requests returned image tiles at that close zoom,
-  so published multispectral imagery keeps its native tile coverage during close inspection.
+  default 22. Live Ca NDVI and H4 GNDVI TiTiler requests returned image tiles at that close
+  zoom, so published multispectral imagery keeps its native tile coverage during close
+  inspection.
 
 - Replaced the public imagery timeline's Radix wrapper with MUI Base Slider. Its direct scalar
   date selection and availability range now follow enabled imagery only, moving an invalid
@@ -150,17 +170,19 @@
   assembler now composes direct file/GPS and derived-evidence owners, preserving the intake
   payload while focused export-boundary coverage prevents the mixed implementation returning.
 
-- Split soil-by-block dashboard template discovery from quad-device enrichment. The generator and
-  layout now import direct owners for device/block grouping, datasource cloning, and numbered quad
-  telemetry expansion without retaining the mixed entry module.
+- Split soil-by-block dashboard template discovery from quad-device enrichment. The generator
+  and layout now import direct owners for device/block grouping, datasource cloning, and
+  numbered quad telemetry expansion without retaining the mixed entry module.
 
-- Split map-ingestion altitude normalization from report aggregation. Sidecar and ExifTool parsers
-  now use the direct sample/provenance contract, while embedded-GPS and set reporting use the
-  direct summary owner; spatial route filtering imports only the altitude policy it needs.
+- Split map-ingestion altitude normalization from report aggregation. Sidecar and ExifTool
+  parsers now use the direct sample/provenance contract, while embedded-GPS and set reporting
+  use the direct summary owner; spatial route filtering imports only the altitude policy it
+  needs.
 
-- Split sorter S3 media localization from GPS sidecar parsing. A direct owner now handles virtual
-  path conversion, S3 key construction, download retries, and temporary media/sidecar staging;
-  sorter consumers import it directly while GPS sidecar lookup keeps its focused parsing surface.
+- Split sorter S3 media localization from GPS sidecar parsing. A direct owner now handles
+  virtual path conversion, S3 key construction, download retries, and temporary media/sidecar
+  staging; sorter consumers import it directly while GPS sidecar lookup keeps its focused
+  parsing surface.
 
 - Split ThingsBoard session/REST transport and dashboard reads from the inventory CLI. Import,
   export, variable, telemetry, and device-block workflows now import direct clients; focused
@@ -168,15 +190,17 @@
 
 - Split ThingsBoard live-device inventory ownership from the telemetry-key CLI. GIS enrichment
   and device-block syncing now import the documented direct runtime for device pages, identity,
-  attributes, and telemetry keys; the command module keeps only CLI presentation and exit logic.
+  attributes, and telemetry keys; the command module keeps only CLI presentation and exit
+  logic.
 
 - Split sorted metadata-report configuration into a documented direct contract. CLI, Dagster,
   record assembly, extractors, and tests now import `metadata_report_options` without depending
   on report orchestration, and focused regressions prevent the old options re-export returning.
 
-- Split macOS installer ownership into a narrow command-line coordinator plus direct support and
-  summary owners. Launchd/filesystem/payload effects and mode-specific operator guidance retain
-  their behavior while focused regressions protect the owner boundary and nightly dependencies.
+- Split macOS installer ownership into a narrow command-line coordinator plus direct support
+  and summary owners. Launchd/filesystem/payload effects and mode-specific operator guidance
+  retain their behavior while focused regressions protect the owner boundary and nightly
+  dependencies.
 
 - Split Bash Kubernetes failure-log persistence into direct capture, Kubernetes-Secret
   credential, and AWS CLI upload owners. The coordinator, job helpers, generated ConfigMap, and
@@ -190,15 +214,16 @@
   only runtime defaults and repository paths, while dedicated ConfigMap and manifest helpers
   stage sorter sources and render/apply deployment templates for both manual and nightly runs.
 
-- Split map-ingestion dataset and operator-note validation into dedicated owners. Catalog, STAC,
-  live-store, and source-classification paths now import `dataset_contracts` directly; notes use
-  `note_contracts`, and a small shared validation owner supplies only the error and timestamp
-  primitives. Removed the mixed compatibility module and added a direct-boundary regression.
+- Split map-ingestion dataset and operator-note validation into dedicated owners. Catalog,
+  STAC, live-store, and source-classification paths now import `dataset_contracts` directly;
+  notes use `note_contracts`, and a small shared validation owner supplies only the error and
+  timestamp primitives. Removed the mixed compatibility module and added a direct-boundary
+  regression.
 
 - Split I360 capture discovery from generic sorter source discovery. Traversal, GPS extraction,
-  and reuse inventory now import direct capture-grouping or LRV proxy ownership, while the shared
-  source owner retains Mini, drone, generic-folder, and suffix policy without changing discovery
-  output.
+  and reuse inventory now import direct capture-grouping or LRV proxy ownership, while the
+  shared source owner retains Mini, drone, generic-folder, and suffix policy without changing
+  discovery output.
 
 - Split ThingsBoard dashboard export reading from strict generated-template extraction.
   Layout-preserving generators now use the direct tolerant-reader owner, while generated widget
@@ -219,10 +244,10 @@
   suites retain optional-Dagster loading, run-time manifest, output, and public export coverage
   without changing production ingestion behavior.
 
-- Split the backup pre-upload reconcile into direct report, processed-unsorted, and sorted-prefix
-  owners. The backup CLI and macOS installer now use those explicit dependencies, retaining
-  direct-S3 report access, optional sorted-alignment handling, dry-run behavior, and safe
-  conflict quarantine without the mixed action facade.
+- Split the backup pre-upload reconcile into direct report, processed-unsorted, and
+  sorted-prefix owners. The backup CLI and macOS installer now use those explicit dependencies,
+  retaining direct-S3 report access, optional sorted-alignment handling, dry-run behavior, and
+  safe conflict quarantine without the mixed action facade.
 
 - Split sorted metadata-report S3 inventory policy into a direct owner. Full reports,
   selected-set extraction, and Dagster fan-out now share normalized-source handling, object
@@ -233,14 +258,14 @@
   keeps grouped iteration and GPS budgets, while the direct record owner handles extraction,
   spatial/sorting evidence, and serialized set payloads.
 
-- Split selected-ODM source and public-COG product contracts from report orchestration.
-  The contract owner now validates ready M3M imagery, builds stable source and derived IDs,
-  and creates publication payloads; the planner retains selection and report assembly, while
+- Split selected-ODM source and public-COG product contracts from report orchestration. The
+  contract owner now validates ready M3M imagery, builds stable source and derived IDs, and
+  creates publication payloads; the planner retains selection and report assembly, while
   Dagster defaults import the public origin from the direct owner.
 
 - Split optional extractor-output recording from local extractor execution. Intake and sorted
-  reports now import direct owners for mounted/S3-temporary input attachment or command/Rasterio
-  execution and summary aggregation, without retaining the old mixed module.
+  reports now import direct owners for mounted/S3-temporary input attachment or
+  command/Rasterio execution and summary aggregation, without retaining the old mixed module.
 
 - Split the public map catalog flow into direct request, record-normalization, and React
   lifecycle owners. Same-origin STAC, boundary, and sensor requests remain cookie-free, while
@@ -265,9 +290,9 @@
 
 ## 2026-07-16
 
-- Consolidated sorted and unsorted Dagster media step-pod settings into one documented immutable
-  contract per job. Both run-config builders now consume the full payload; unsorted overrides
-  still inherit sorted defaults and can explicitly clear inherited node exclusions.
+- Consolidated sorted and unsorted Dagster media step-pod settings into one documented
+  immutable contract per job. Both run-config builders now consume the full payload; unsorted
+  overrides still inherit sorted defaults and can explicitly clear inherited node exclusions.
 
 - Centralized the public map's MapLibre raster, GeoJSON, boundary, and sensor specifications in
   typed `mapConfig` factories. The synchronization hook now only applies those contracts and

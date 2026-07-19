@@ -31,6 +31,9 @@
 - [ ] layer sorting: add button to cycle through ascending/descending sort order to the right
       of the sort dropdown
 
+- [ ] webapp: replace floating vegetation index scale with fixed scale to the right of the
+      distance scale element
+
 - [x] currently imagery layers are grouped by type (RGB, multispectral) - add a dropdown next
       to the selection buttons to change the grouping (none, type, block, date); add a dropdown
       to sort layers (type, block, date)
@@ -46,29 +49,48 @@
 
 - [/] webui: Build a protected field-capture API: sessions/tracks, notes/scout events,
   presigned media uploads, PostGIS writes, and async media/STT processing.
-  - [ ] implement user accounts with clerk
-        (<https://github.com/robskinney/shadcn-ui-clerk-blocks>)
+  - [x] implement user accounts with Better Auth and a private field-workspace UI
+    - Added a self-hosted Better Auth broker that exchanges CILogon sessions for short-lived,
+      JWKS-verifiable field-capture JWTs. The broker preserves the existing Sonoma State, UC
+      San Diego, and UC Riverside access boundary, applies its own isolated Postgres schema,
+      and is served behind the map's same-origin auth proxy.
+    - [x] Enabled native email/password field-workspace accounts that do not require CILogon.
+          The production sign-up endpoint rejects a deliberately too-short password without
+          creating an account, and the public map remains available with a stale auth cookie.
+  - [/] Deploy the Better Auth/CILogon broker and private field workspace to `ihv-cenic`.
+    - Deployed the immutable Better Auth, field-capture API, and frontend images with the
+      shared `cilogon-oauth` client-secret Secret. The live public map, Better Auth JWKS, and
+      field API health routes return `200`; native email/password sign-up is live; and a
+      deliberately stale auth cookie still receives a `200` from public STAC. Interactive
+      CILogon sign-in remains blocked until CILogon registers
+      `https://map-ihv-cenic.nrp-nautilus.io/api/auth/oauth2/callback/cilogon` for client
+      `cilogon:/client_id/676ea24c778ee2e30433392f40bb72fb`.
+  - [ ] Configure transactional email delivery, then require verification and add password
+        recovery for native field-workspace accounts.
   - [x] Build a protected field-capture API: sessions/tracks, notes/scout events, presigned
         media uploads, PostGIS writes, and async media/STT processing.
-    - Added `map.field_capture` as a separate private FastAPI service with Clerk JWKS bearer
-      verification, owner-constrained sessions/tracks/events, server-owned S3 PUT presigning,
-      additive PostGIS media/job tables, and an immutable-image Kubernetes Deployment/Service.
-      The durable job payload records STT endpoint/model but never the STT API key; the public
-      imagery map remains cookie-free and unchanged.
-  - [ ] Add user authentication and a private field workspace to the frontend—without changing
-        the public imagery map.
+    - Added `map.field_capture` as a separate private FastAPI service with Better Auth JWKS
+      bearer verification, owner-constrained sessions/tracks/events, server-owned S3 PUT
+      presigning, additive PostGIS media/job tables, and an immutable-image Kubernetes
+      Deployment/Service. The durable job payload records STT endpoint/model but never the STT
+      API key.
+  - [x] Add user authentication and a private field workspace to the frontend while keeping the
+        public imagery map resilient to stale or absent sessions.
+    - Added a CILogon sign-in/sign-out view at `/field-capture`, a first field-session action,
+      same-origin authenticated API routing, and cookie-free STAC/TiTiler forwarding. A stale
+      auth cookie returns only the field workspace to sign-in and cannot block public map data.
   - [ ] Build note/scout submission UI: GPS or draggable pin, typed metadata, attached
         photos/audio/video, upload status, and editable transcript.
   - [ ] scout mode: when enabled, records gps track, optional streaming audio/video recording;
         audio transcript STT and geolocated notes added to track
   - [/] implement stt with NVIDIA NeMo Canary
     - [x] Added a ClusterIP-only GPU Canary-Qwen-2.5B adapter, a PostGIS queue worker that
-      downloads server-owned S3 objects and persists transcripts, and KEDA PostgreSQL scalers
-      that start the worker/GPU only for queued audio or video and return both to zero after the
-      queue drains.
+          downloads server-owned S3 objects and persists transcripts, and KEDA PostgreSQL
+          scalers that start the worker/GPU only for queued audio or video and return both to
+          zero after the queue drains.
     - [x] Published immutable in-cluster images for the API/worker and STT adapter, then ran
-      Kubernetes import smokes against both. The STT smoke imported NeMo SALM and the adapter;
-      live model-weight startup remains gated on the protected runtime deployment.
+          Kubernetes import smokes against both. The STT smoke imported NeMo SALM and the
+          adapter; live model-weight startup remains gated on the protected runtime deployment.
   - [ ] Add a Scout menu/layer: filter by date, user, source, event type, and severity; click
         entries for media playback, note details, and route context.
 

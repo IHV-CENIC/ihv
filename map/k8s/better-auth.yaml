@@ -1,0 +1,148 @@
+# Better Auth broker for the private field workspace.
+#
+# It is reached only through the same-origin `/api/auth/` proxy on the map frontend. The auth
+# database tables live in the isolated Postgres `auth` schema; `migrate` creates them before the
+# broker accepts requests. Build an immutable image with FIELD_CAPTURE_COMPONENT=auth, then:
+#   MAP_BETTER_AUTH_IMAGE='registry.example/ihv-map-better-auth@sha256:...'
+#   sed "s|__MAP_BETTER_AUTH_IMAGE__|$MAP_BETTER_AUTH_IMAGE|g" map/k8s/better-auth.yaml | \
+#     kubectl -n ihv-cenic apply -f -
+#
+# Create `map-better-auth-runtime` separately. It contains the Better Auth secret and public
+# CILogon client ID; no credential belongs in this manifest. The existing JupyterHub
+# `cilogon-oauth` Secret supplies the CILogon client secret directly at runtime:
+#   kubectl -n ihv-cenic create secret generic map-better-auth-runtime \
+#     --from-literal=BETTER_AUTH_URL='https://map-ihv-cenic.nrp-nautilus.io' \
+#     --from-literal=BETTER_AUTH_SECRET='<at-least-32-random-bytes>' \
+#     --from-literal=BETTER_AUTH_CILOGON_CLIENT_ID='cilogon:/client_id/...' \
+#     --from-literal=BETTER_AUTH_TRUSTED_ORIGINS='https://map-ihv-cenic.nrp-nautilus.io' \
+#     --from-literal=BETTER_AUTH_ALLOWED_EMAIL_DOMAINS='sonoma.edu,ucsd.edu,ucr.edu'
+#
+# Register this exact callback with CILogon before rollout:
+# https://map-ihv-cenic.nrp-nautilus.io/api/auth/oauth2/callback/cilogon
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: map-better-auth
+  namespace: ihv-cenic
+  labels:
+    app: map-better-auth
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: map-better-auth
+  template:
+    metadata:
+      labels:
+        app: map-better-auth
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        - name: migrate
+          image: __MAP_BETTER_AUTH_IMAGE__
+          imagePullPolicy: IfNotPresent
+          command: ["node", "src/migrate.js"]
+          envFrom:
+            - secretRef:
+                name: map-better-auth-runtime
+            - secretRef:
+                name: map-postgis-credentials
+          env:
+            - name: BETTER_AUTH_CILOGON_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: cilogon-oauth
+                  key: client-secret
+            - name: POSTGRES_HOST
+              value: map-postgis
+            - name: PGPORT
+              value: "5432"
+          securityContext:
+            runAsUser: 1000
+            runAsGroup: 1000
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          resources:
+            requests:
+              cpu: 210m
+              memory: 224Mi
+            limits:
+              cpu: 250m
+              memory: 256Mi
+      containers:
+        - name: auth
+          image: __MAP_BETTER_AUTH_IMAGE__
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 3000
+          envFrom:
+            - secretRef:
+                name: map-better-auth-runtime
+            - secretRef:
+                name: map-postgis-credentials
+          env:
+            - name: BETTER_AUTH_CILOGON_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: cilogon-oauth
+                  key: client-secret
+            - name: POSTGRES_HOST
+              value: map-postgis
+            - name: PGPORT
+              value: "5432"
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 20
+            timeoutSeconds: 5
+          securityContext:
+            runAsUser: 1000
+            runAsGroup: 1000
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          resources:
+            requests:
+              cpu: 420m
+              memory: 448Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+      imagePullSecrets:
+        - name: gitlab-registry-push
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: map-better-auth
+  namespace: ihv-cenic
+  labels:
+    app: map-better-auth
+spec:
+  type: ClusterIP
+  selector:
+    app: map-better-auth
+  ports:
+    - name: http
+      port: 3000
+      targetPort: http

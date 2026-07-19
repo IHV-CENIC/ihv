@@ -41,10 +41,10 @@ The map stack was rechecked in the repository and against the live `ihv-cenic` n
 The sweep found and fixed the Compose host binding: its database and STAC ports no longer bind
 on all host interfaces. A regression test now protects that local-only contract.
 
-The map PostGIS Secret, CILogon client secret, WebDAV Secret, dashboard credential files, and
-GitLab token are runtime credentials and must not be populated in tracked files. Values that
-were previously exposed in repository history should be rotated outside this repository;
-deleting them from the working tree does not revoke them.
+The map PostGIS Secret, Better Auth secret, CILogon client secret, WebDAV Secret, dashboard
+credential files, and GitLab token are runtime credentials and must not be populated in tracked
+files. Values that were previously exposed in repository history should be rotated outside this
+repository; deleting them from the working tree does not revoke them.
 
 Published HTTPS COG assets are intentionally anonymous-read data products and are not treated
 as interactive portals. Keep that public-read policy limited to the published prefix.

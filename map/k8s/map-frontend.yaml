@@ -4,7 +4,9 @@
 # returned by map/scripts/build_frontend_image_in_k8s.sh. Do not apply this template directly.
 #
 #   eval "$(TAG=20260716-frontend-image bash map/scripts/build_frontend_image_in_k8s.sh)"
-#   MAP_FRONTEND_IMAGE="$MAP_FRONTEND_IMAGE" bash map/scripts/deploy_map_stack.sh
+#   MAP_BETTER_AUTH_IMAGE="$MAP_BETTER_AUTH_IMAGE" MAP_FIELD_CAPTURE_IMAGE="$MAP_FIELD_CAPTURE_IMAGE" \
+#     MAP_FRONTEND_IMAGE="$MAP_FRONTEND_IMAGE" \
+#     bash map/scripts/deploy_map_stack.sh
 #
 # Public UI: https://map-ihv-cenic.nrp-nautilus.io
 ---

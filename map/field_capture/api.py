@@ -1,4 +1,4 @@
-"""FastAPI application for the Clerk-protected field-capture service."""
+"""FastAPI application for the Better Auth-protected field-capture service."""
 
 from __future__ import annotations
 
@@ -8,7 +8,11 @@ from uuid import UUID
 from fastapi import Depends, FastAPI, Header, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
 
-from map.field_capture.auth import AuthenticationError, ClerkIdentity, ClerkTokenVerifier
+from map.field_capture.auth import (
+    AuthenticationError,
+    BetterAuthIdentity,
+    BetterAuthTokenVerifier,
+)
 from map.field_capture.contracts import (
     CompleteUploadRequest,
     PresignUploadRequest,
@@ -28,7 +32,7 @@ def create_app() -> FastAPI:
     settings = FieldCaptureSettings.from_env()
     repository = FieldCaptureRepository.from_settings(settings.postgres)
     service = FieldCaptureService(settings, repository, S3Presigner(settings.s3))
-    verifier = ClerkTokenVerifier(settings.clerk)
+    verifier = BetterAuthTokenVerifier(settings.better_auth)
     app = FastAPI(
         title="IHV field-capture API",
         version="0.1.0",
@@ -51,17 +55,17 @@ def create_app() -> FastAPI:
 
     def current_identity(
         authorization: Annotated[str | None, Header()] = None,
-    ) -> ClerkIdentity:
+    ) -> BetterAuthIdentity:
         try:
             return verifier.verify_header(authorization)
         except AuthenticationError as exc:
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="valid Clerk bearer token required",
+                detail="valid Better Auth bearer token required",
                 headers={"WWW-Authenticate": "Bearer"},
             ) from exc
 
-    Identity = Annotated[ClerkIdentity, Depends(current_identity)]
+    Identity = Annotated[BetterAuthIdentity, Depends(current_identity)]
 
     @app.get("/healthz", include_in_schema=False)
     def healthz() -> dict[str, str]:

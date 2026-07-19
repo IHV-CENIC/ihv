@@ -12,8 +12,8 @@ class ConfigurationError(ValueError):
 
 
 @dataclass(frozen=True)
-class ClerkSettings:
-    """Configuration required to verify Clerk-issued bearer tokens."""
+class BetterAuthSettings:
+    """Configuration required to verify Better Auth-issued bearer tokens."""
 
     issuer: str
     jwks_url: str
@@ -59,7 +59,7 @@ class SttSettings:
 class FieldCaptureSettings:
     """All explicit settings required by the protected API and worker."""
 
-    clerk: ClerkSettings
+    better_auth: BetterAuthSettings
     s3: S3Settings
     postgres: PostgresSettings
     stt: SttSettings
@@ -70,10 +70,10 @@ class FieldCaptureSettings:
         """Load a fail-closed service configuration from environment variables."""
 
         values = os.environ if environ is None else environ
-        clerk = ClerkSettings(
-            issuer=_required(values, "FIELD_CAPTURE_CLERK_ISSUER"),
-            jwks_url=_required(values, "FIELD_CAPTURE_CLERK_JWKS_URL"),
-            audience=_required(values, "FIELD_CAPTURE_CLERK_AUDIENCE"),
+        better_auth = BetterAuthSettings(
+            issuer=_required(values, "FIELD_CAPTURE_BETTER_AUTH_ISSUER"),
+            jwks_url=_required(values, "FIELD_CAPTURE_BETTER_AUTH_JWKS_URL"),
+            audience=_required(values, "FIELD_CAPTURE_BETTER_AUTH_AUDIENCE"),
         )
         s3 = S3Settings(
             bucket=_required_any(values, "FIELD_CAPTURE_S3_BUCKET", "S3_BUCKET"),
@@ -127,7 +127,13 @@ class FieldCaptureSettings:
             for origin in values.get("FIELD_CAPTURE_ALLOWED_ORIGINS", "").split(",")
             if origin.strip()
         )
-        return cls(clerk=clerk, s3=s3, postgres=postgres, stt=stt, allowed_origins=origins)
+        return cls(
+            better_auth=better_auth,
+            s3=s3,
+            postgres=postgres,
+            stt=stt,
+            allowed_origins=origins,
+        )
 
 
 def _required(values: Mapping[str, str], name: str) -> str:

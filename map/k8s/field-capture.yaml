@@ -1,8 +1,9 @@
 # Protected field-capture API and its PostGIS schema initializer.
 #
-# This service is intentionally on a separate host from the cookie-free public map. Every
-# application endpoint except /healthz requires a Clerk Bearer JWT verified against the configured
-# JWKS; media bytes go directly to S3 using server-generated, short-lived PUT URLs.
+# This service is private behind the map frontend's same-origin `/field-capture-api/` proxy.
+# Every application endpoint except /healthz requires a Better Auth Bearer JWT verified against
+# the broker's configured JWKS; media bytes go directly to S3 using server-generated,
+# short-lived PUT URLs.
 #
 # Build and push map/k8s/Dockerfile.field-capture, resolve its manifest digest, then render this
 # template with the digest. Never apply a mutable image tag:
@@ -10,17 +11,17 @@
 #   sed "s|__MAP_FIELD_CAPTURE_IMAGE__|$MAP_FIELD_CAPTURE_IMAGE|g" \
 #     map/k8s/field-capture.yaml | kubectl -n ihv-cenic apply -f -
 #
-# Create the runtime Secret separately. Do not put Clerk keys, S3 keys, database passwords, or
-# STT keys in this manifest. The existing s3-credentials and map-postgis-credentials Secrets are
-# also required:
+# Create the runtime Secret separately. Do not put Better Auth settings, S3 keys, database
+# passwords, or STT keys in this manifest. The existing s3-credentials and
+# map-postgis-credentials Secrets are also required:
 #   kubectl -n ihv-cenic create secret generic map-field-capture-runtime \
-#     --from-literal=FIELD_CAPTURE_CLERK_ISSUER='https://...' \
-#     --from-literal=FIELD_CAPTURE_CLERK_JWKS_URL='https://.../.well-known/jwks.json' \
-#     --from-literal=FIELD_CAPTURE_CLERK_AUDIENCE='field-capture-api' \
+#     --from-literal=FIELD_CAPTURE_BETTER_AUTH_ISSUER='https://map-ihv-cenic.nrp-nautilus.io' \
+#     --from-literal=FIELD_CAPTURE_BETTER_AUTH_JWKS_URL='http://map-better-auth:3000/api/auth/jwks' \
+#     --from-literal=FIELD_CAPTURE_BETTER_AUTH_AUDIENCE='field-capture-api' \
 #     --from-literal=FIELD_CAPTURE_UPLOAD_PREFIX='IHV/SCOUT' \
 #     --from-literal=FIELD_CAPTURE_STT_URL='http://map-field-capture-stt:8080/v1/audio/transcriptions' \
 #     --from-literal=FIELD_CAPTURE_STT_MODEL='nvidia/canary-qwen-2.5b' \
-#     --from-literal=FIELD_CAPTURE_ALLOWED_ORIGINS='https://field-capture-ihv-cenic.nrp-nautilus.io'
+#     --from-literal=FIELD_CAPTURE_ALLOWED_ORIGINS='https://map-ihv-cenic.nrp-nautilus.io'
 #
 # FIELD_CAPTURE_STT_URL is the complete OpenAI-compatible transcription endpoint. The API stores
 # only its endpoint/model in PostGIS job metadata. The in-cluster Canary adapter is defined in
@@ -159,25 +160,3 @@ spec:
     - name: http
       port: 8080
       targetPort: http
----
-apiVersion: networking.k8s.io/v1
-kind: Ingress
-metadata:
-  name: map-field-capture-api
-  namespace: ihv-cenic
-spec:
-  ingressClassName: haproxy
-  rules:
-    - host: field-capture-ihv-cenic.nrp-nautilus.io
-      http:
-        paths:
-          - path: /
-            pathType: Prefix
-            backend:
-              service:
-                name: map-field-capture-api
-                port:
-                  number: 8080
-  tls:
-    - hosts:
-        - field-capture-ihv-cenic.nrp-nautilus.io

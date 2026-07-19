@@ -9,7 +9,7 @@ from uuid import uuid4
 import pytest
 import yaml
 
-from map.field_capture.auth import ClerkTokenVerifier
+from map.field_capture.auth import BetterAuthTokenVerifier
 from map.field_capture.contracts import PresignUploadRequest
 from map.field_capture.repository import FieldCaptureNotFoundError, MediaProcessingJob
 from map.field_capture.service import FieldCaptureService
@@ -25,9 +25,9 @@ from map.field_capture.worker import MediaWorker, MediaWorkerSettings
 
 def _settings_values() -> dict[str, str]:
     return {
-        "FIELD_CAPTURE_CLERK_ISSUER": "https://clerk.example.test",
-        "FIELD_CAPTURE_CLERK_JWKS_URL": "https://clerk.example.test/.well-known/jwks.json",
-        "FIELD_CAPTURE_CLERK_AUDIENCE": "field-capture-api",
+        "FIELD_CAPTURE_BETTER_AUTH_ISSUER": "https://map.example.test",
+        "FIELD_CAPTURE_BETTER_AUTH_JWKS_URL": "https://auth.example.test/api/auth/jwks",
+        "FIELD_CAPTURE_BETTER_AUTH_AUDIENCE": "field-capture-api",
         "S3_BUCKET": "ihv-cenic",
         "S3_ENDPOINT_URL": "https://s3.example.test",
         "FIELD_CAPTURE_S3_REGION": "us-west-2",
@@ -44,12 +44,12 @@ def _settings_values() -> dict[str, str]:
     }
 
 
-def test_settings_require_explicit_clerk_s3_postgis_and_stt_contracts() -> None:
+def test_settings_require_explicit_better_auth_s3_postgis_and_stt_contracts() -> None:
     """Missing secrets fail before an accidentally public API can start."""
 
     settings = FieldCaptureSettings.from_env(_settings_values())
 
-    assert settings.clerk.audience == "field-capture-api"
+    assert settings.better_auth.audience == "field-capture-api"
     assert settings.s3.bucket == "ihv-cenic"
     assert settings.s3.presign_ttl_seconds == 900
     assert settings.postgres.host == "map-postgis"
@@ -64,12 +64,14 @@ def test_settings_require_explicit_clerk_s3_postgis_and_stt_contracts() -> None:
     assert FieldCaptureSettings.from_env(internal_stt_values).stt.api_key is None
 
     values = _settings_values()
-    del values["FIELD_CAPTURE_CLERK_JWKS_URL"]
-    with pytest.raises(ConfigurationError, match="FIELD_CAPTURE_CLERK_JWKS_URL is required"):
+    del values["FIELD_CAPTURE_BETTER_AUTH_JWKS_URL"]
+    with pytest.raises(
+        ConfigurationError, match="FIELD_CAPTURE_BETTER_AUTH_JWKS_URL is required"
+    ):
         FieldCaptureSettings.from_env(values)
 
 
-def test_clerk_verifier_requires_a_valid_bearer_claim_set(
+def test_better_auth_verifier_requires_a_valid_bearer_claim_set(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """The verifier passes configured issuer/audience into cryptographic JWT decoding."""
@@ -78,7 +80,7 @@ def test_clerk_verifier_requires_a_valid_bearer_claim_set(
 
     class FakeJwks:
         def __init__(self, url: str) -> None:
-            assert url.endswith("/jwks.json")
+            assert url.endswith("/api/auth/jwks")
 
         def get_signing_key_from_jwt(self, token: str) -> object:
             assert token == "signed-token"
@@ -95,16 +97,16 @@ def test_clerk_verifier_requires_a_valid_bearer_claim_set(
         "jwt",
         SimpleNamespace(PyJWKClient=FakeJwks, decode=decode),
     )
-    identity = ClerkTokenVerifier(
-        FieldCaptureSettings.from_env(_settings_values()).clerk
+    identity = BetterAuthTokenVerifier(
+        FieldCaptureSettings.from_env(_settings_values()).better_auth
     ).verify_header("Bearer signed-token")
 
     assert identity.user_id == "user_123"
     assert decode_calls == [
         {
-            "algorithms": ["RS256"],
+            "algorithms": ["EdDSA"],
             "audience": "field-capture-api",
-            "issuer": "https://clerk.example.test",
+            "issuer": "https://map.example.test",
             "options": {"require": ["exp", "iat", "sub"]},
         }
     ]
@@ -221,8 +223,8 @@ def test_unauthorized_upload_parent_is_checked_before_s3_presigning() -> None:
     assert presigner.called is False
 
 
-def test_field_capture_manifest_wires_secrets_private_ingress_and_init_migration() -> None:
-    """The Deployment has no inline secrets and starts only after schema setup."""
+def test_field_capture_manifest_wires_secrets_and_init_migration() -> None:
+    """The API stays ClusterIP-only and starts only after schema setup."""
 
     documents = [
         document
@@ -231,7 +233,6 @@ def test_field_capture_manifest_wires_secrets_private_ingress_and_init_migration
     ]
     deployment = next(document for document in documents if document["kind"] == "Deployment")
     service = next(document for document in documents if document["kind"] == "Service")
-    ingress = next(document for document in documents if document["kind"] == "Ingress")
     pod_spec = deployment["spec"]["template"]["spec"]
     init = pod_spec["initContainers"][0]
     api = pod_spec["containers"][0]
@@ -247,7 +248,61 @@ def test_field_capture_manifest_wires_secrets_private_ingress_and_init_migration
         "map-postgis-credentials",
     ]
     assert service["spec"]["selector"] == {"app": "map-field-capture-api"}
-    assert ingress["spec"]["rules"][0]["host"] == "field-capture-ihv-cenic.nrp-nautilus.io"
+    assert {document["kind"] for document in documents} == {"Deployment", "Service"}
+
+
+def test_better_auth_broker_owns_same_origin_sessions_and_jwks() -> None:
+    """Better Auth supports CILogon and local accounts while FastAPI verifies JWTs locally."""
+
+    documents = [
+        document
+        for document in yaml.safe_load_all(Path("map/k8s/better-auth.yaml").read_text())
+        if document
+    ]
+    deployment = next(document for document in documents if document["kind"] == "Deployment")
+    service = next(document for document in documents if document["kind"] == "Service")
+    auth = Path("map/better_auth/src/auth.js").read_text()
+    config = Path("map/better_auth/src/config.js").read_text()
+    server = Path("map/better_auth/src/server.js").read_text()
+    migration = Path("map/better_auth/src/migrate.js").read_text()
+    dockerfile = Path("map/k8s/Dockerfile.better-auth").read_text()
+    verifier = Path("map/field_capture/auth.py").read_text()
+
+    assert deployment["metadata"]["name"] == "map-better-auth"
+    assert deployment["spec"]["template"]["spec"]["automountServiceAccountToken"] is False
+    assert deployment["spec"]["template"]["spec"]["initContainers"][0]["command"] == [
+        "node",
+        "src/migrate.js",
+    ]
+    for container in [
+        deployment["spec"]["template"]["spec"]["initContainers"][0],
+        deployment["spec"]["template"]["spec"]["containers"][0],
+    ]:
+        cilogon_secret = next(
+            item
+            for item in container["env"]
+            if item["name"] == "BETTER_AUTH_CILOGON_CLIENT_SECRET"
+        )
+        assert cilogon_secret["valueFrom"]["secretKeyRef"] == {
+            "name": "cilogon-oauth",
+            "key": "client-secret",
+        }
+    assert service["spec"]["type"] == "ClusterIP"
+    assert 'basePath: "/api/auth"' in auth
+    assert 'providerId: "cilogon"' in auth
+    assert "emailAndPassword" in auth
+    assert "enabled: true" in auth
+    assert "minPasswordLength: 8" in auth
+    assert 'trustedProxies: ["10.0.0.0/8"]' in auth
+    assert 'audience: "field-capture-api"' in auth
+    assert "BETTER_AUTH_ALLOWED_EMAIL_DOMAINS" in config
+    assert "must be at least 32 characters" in config
+    assert "WORKDIR /app" in dockerfile
+    assert "RUN npm ci --omit=dev" in dockerfile
+    assert 'app.on(["GET", "POST"], "/api/auth/*"' in server
+    assert 'create schema if not exists auth' in migration
+    assert "BetterAuthTokenVerifier" in verifier
+    assert 'algorithms=["EdDSA"]' in verifier
 
 
 def test_canary_manifest_is_gpu_backed_and_has_no_public_ingress() -> None:
@@ -364,6 +419,7 @@ def test_field_capture_images_use_kaniko_tar_and_skopeo_push() -> None:
     assert "--skip-push-permission-check" not in builder
     assert "KANIKO_OUTPUT_ARGS_BLOCK" not in renderer
     assert "PUSH_CONTAINER_BLOCK" not in renderer
+    assert '"${tmpdir}/context/map/better_auth/node_modules"' in builder
     assert "- --tarPath=/workspace/image.tar" in template
     assert "- --no-push" in template
     assert "name: skopeo-push" in template
