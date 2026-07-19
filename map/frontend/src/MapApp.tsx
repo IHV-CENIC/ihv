@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Slider } from "@mui/base/Slider";
+import { MapIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
@@ -40,6 +41,7 @@ export default function MapApp() {
   );
   const [sensorsVisible, setSensorsVisible] = useState(initialUiState.sensorsVisible ?? true);
   const [basemap, setBasemap] = useState<Basemap>(initialUiState.basemap || "street");
+  const [basemapMenuOpen, setBasemapMenuOpen] = useState(false);
   const [viewport, setViewport] = useState<Viewport>(initialViewport);
   const [disclosures, setDisclosures] = useState<Record<string, boolean>>(
     initialUiState.disclosures || {},
@@ -213,24 +215,47 @@ export default function MapApp() {
         ref={mapPanelElement}
       >
         <div className="map" ref={mapElement} />
-        <div aria-label="Basemap" className="basemap-control" role="group">
-          <span className="basemap-control-label">Basemap</span>
-          <ButtonGroup aria-label="Basemap options">
-            {(Object.entries(BASEMAPS) as [Basemap, (typeof BASEMAPS)[Basemap]][]).map(
-              ([key, definition]) => (
-                <Button
-                  aria-pressed={basemap === key}
-                  key={key}
-                  onClick={() => setBasemap(key)}
-                  size="xs"
-                  type="button"
-                  variant={basemap === key ? "default" : "outline"}
-                >
-                  {definition.label}
-                </Button>
-              ),
-            )}
-          </ButtonGroup>
+        <div className="basemap-control">
+          <Button
+            aria-controls="basemap-options"
+            aria-expanded={basemapMenuOpen}
+            aria-label="Choose basemap"
+            className="basemap-control-toggle"
+            onClick={() => setBasemapMenuOpen((open) => !open)}
+            size="icon"
+            title="Choose basemap"
+            type="button"
+            variant="outline"
+          >
+            <MapIcon aria-hidden="true" />
+          </Button>
+          {basemapMenuOpen ? (
+            <ButtonGroup
+              aria-label="Basemap options"
+              className="basemap-control-options"
+              id="basemap-options"
+              orientation="vertical"
+            >
+              {(Object.entries(BASEMAPS) as [Basemap, (typeof BASEMAPS)[Basemap]][]).map(
+                ([key, definition]) => (
+                  <Button
+                    aria-pressed={basemap === key}
+                    className="basemap-control-option"
+                    key={key}
+                    onClick={() => {
+                      setBasemap(key);
+                      setBasemapMenuOpen(false);
+                    }}
+                    size="sm"
+                    type="button"
+                    variant="outline"
+                  >
+                    {definition.label}
+                  </Button>
+                ),
+              )}
+            </ButtonGroup>
+          ) : null}
         </div>
         {datasets.some((dataset) => dataset.enabled) ? (
           <MapOverlayCard
@@ -301,7 +326,6 @@ export default function MapApp() {
             </p>
           </MapOverlayCard>
         ) : null}
-        <div className="map-attribution">{BASEMAPS[basemap].attribution} · Imagery © IHV</div>
       </section>
     </main>
   );

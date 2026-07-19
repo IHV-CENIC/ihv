@@ -28,10 +28,15 @@
 
 ## Priority Task
 
-- [ ] webapp: i tried to create an account, after filling out the form and clicking 'create' it
+- [x] webapp: i tried to create an account, after filling out the form and clicking 'create' it
       went back to the empty create account form with no other info; unclear if the account was
       successfully created? if it was successful, it should progress; exercise the account
       creation flow e2e and confirm you can create one and log in successfully
+  - Live E2E on 2026-07-19 created an isolated account, showed the explicit sign-in/verification
+    state after submission, verified the emailed link, and reached `Ready for field capture`.
+    The email URL normalizer now preserves Better Auth's existing `/api/auth/` prefix instead of
+    emitting the broken `/api/auth/api/auth/verify-email` link; the corrected auth broker is
+    deployed at digest `sha256:1c2aee35374c15f128801ae1ce66ebd4e5e1a330e7b77064ba3346d35f33064c`.
 
 - [x] layer sorting: add button to cycle through ascending/descending sort order to the right
       of the sort dropdown

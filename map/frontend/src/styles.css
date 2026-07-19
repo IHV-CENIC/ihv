@@ -733,23 +733,57 @@ button:not([data-slot="button"]):focus-visible {
 
 .basemap-control {
   position: absolute;
-  z-index: 2;
-  top: 0.75rem;
-  left: 0.75rem;
-  display: flex;
-  gap: 0.45rem;
-  align-items: center;
-  padding: 0.35rem 0.45rem;
-  color: #dce9df;
-  background: rgb(16 35 31 / 92%);
-  border: 1px solid rgb(255 255 255 / 14%);
-  border-radius: 0.65rem;
-  box-shadow: 0 0.35rem 0.9rem rgb(0 0 0 / 25%);
+  z-index: 3;
+  top: calc(0.75rem + 5.75rem);
+  right: 0.75rem;
 }
 
-.basemap-control-label {
-  font-size: 0.7rem;
-  font-weight: 700;
+.basemap-control-toggle {
+  width: 29px;
+  height: 29px;
+  padding: 0;
+  color: #333;
+  background: #fff;
+  border: 0;
+  border-radius: 4px;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 30%);
+}
+
+.basemap-control-toggle:hover,
+.basemap-control-toggle[aria-expanded="true"] {
+  color: #111;
+  background: #f2f2f2;
+}
+
+.basemap-control-options {
+  position: absolute;
+  top: calc(100% + 0.35rem);
+  right: 0;
+  display: grid;
+  min-width: 6.25rem;
+  overflow: hidden;
+  background: #fff;
+  border-radius: 4px;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 30%);
+}
+
+.basemap-control-option {
+  width: 100%;
+  height: 29px;
+  min-height: 29px;
+  padding: 0 0.65rem;
+  color: #333;
+  font-size: 0.75rem;
+  background: #fff;
+  border: 0;
+  border-radius: 0;
+  justify-content: flex-start;
+}
+
+.basemap-control-option:hover,
+.basemap-control-option[aria-pressed="true"] {
+  color: #111;
+  background: #f2f2f2;
 }
 
 .map-overlay-card.is-dragging {
@@ -851,17 +885,6 @@ button:not([data-slot="button"]):focus-visible {
   margin-top: 0.3rem;
   color: #c6d7c9;
   font-size: 0.61rem;
-}
-
-.map-attribution {
-  position: absolute;
-  right: 0.6rem;
-  bottom: 0.35rem;
-  padding: 0.2rem 0.4rem;
-  color: #dce9df;
-  font-size: 0.65rem;
-  background: rgb(16 35 31 / 80%);
-  border-radius: 0.25rem;
 }
 
 .timeline {
@@ -994,14 +1017,8 @@ button:not([data-slot="button"]):focus-visible {
   }
 
   .basemap-control {
-    top: 0.5rem;
-    left: 0.5rem;
-    gap: 0.3rem;
-    padding: 0.3rem 0.35rem;
-  }
-
-  .basemap-control-label {
-    display: none;
+    top: calc(0.5rem + 5.75rem);
+    right: 0.5rem;
   }
 
   .active-layers {

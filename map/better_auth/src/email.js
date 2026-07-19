@@ -1,6 +1,7 @@
 import nodemailer from "nodemailer";
 
 import { config } from "./config.js";
+import { brokerActionUrl } from "./email_url.js";
 
 const transport = nodemailer.createTransport({
   auth: {
@@ -15,17 +16,8 @@ const transport = nodemailer.createTransport({
   },
 });
 
-function brokerUrl(url) {
-  const destination = new URL(url);
-  if (destination.origin !== config.baseURL) {
-    throw new Error("Better Auth generated an email action URL for an unexpected origin.");
-  }
-  destination.pathname = `/api/auth${destination.pathname}`;
-  return destination.toString();
-}
-
 async function sendActionEmail({ actionLabel, subject, to, url }) {
-  const actionUrl = brokerUrl(url);
+  const actionUrl = brokerActionUrl(url, config.baseURL);
   await transport.sendMail({
     from: config.smtp.from,
     html: `<p>IHV field workspace</p><p><a href="${actionUrl}">${actionLabel}</a></p><p>If you did not request this, you can safely ignore this message.</p>`,

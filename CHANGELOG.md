@@ -2,6 +2,15 @@
 
 ## 2026-07-19
 
+- Simplified public-map corner controls: removed the redundant static attribution badge and
+  replaced the Basemap text strip with a MapLibre-style map-icon button below navigation. Its
+  Street, Topo, and Satellite choices expand downward while the native attribution control stays
+  available.
+
+- Fixed native field-workspace email verification URLs that duplicated the `/api/auth` proxy
+  prefix. Sign-up now gives a clear verification prompt, emailed links resolve through the
+  same-origin broker, and a live create-verify-sign-in exercise reached the private workspace.
+
 - Retired the relay-job wait-helper fallback. Image-push recovery now invokes the canonical Job
   waiter with its existing four-hour timeout; the override and duplicate polling diagnostics are
   gone, while relay guides and regression coverage use the direct owner.
