@@ -53,8 +53,6 @@
     RGB/VARI selector for true RGB orthomosaics. Public TiTiler requests validated every new
     expression; MSAVI uses explicit multiplication because TiTiler interprets `^` as XOR.
 
-<!-- working-on: Configure transactional email delivery, then require verification and add password recovery for native field-workspace accounts. -->
-
 - [/] webui: Build a protected field-capture API: sessions/tracks, notes/scout events,
   presigned media uploads, PostGIS writes, and async media/STT processing.
   - [x] implement user accounts with Better Auth and a private field-workspace UI
@@ -73,8 +71,14 @@
       CILogon sign-in remains blocked until CILogon registers
       `https://map-ihv-cenic.nrp-nautilus.io/api/auth/oauth2/callback/cilogon` for client
       `cilogon:/client_id/676ea24c778ee2e30433392f40bb72fb`.
-  - [/] Configure transactional email delivery, then require verification and add password
-    recovery for native field-workspace accounts.
+  - [x] Configure transactional email delivery, then require verification and add password
+        recovery for native field-workspace accounts.
+    - The broker now reads its Gmail SMTP settings from the dedicated `map-better-auth-email`
+      Secret, requires native-account verification before sign-in, resends verification on an
+      unverified sign-in attempt, and revokes sessions after a token-backed password reset. The
+      immutable Better Auth and frontend images were rolled out to `ihv-cenic`; the running
+      broker verified the SMTP transport, and live map health, JWKS, and password-reset
+      endpoint checks returned successfully.
   - [x] Build a protected field-capture API: sessions/tracks, notes/scout events, presigned
         media uploads, PostGIS writes, and async media/STT processing.
     - Added `map.field_capture` as a separate private FastAPI service with Better Auth JWKS
