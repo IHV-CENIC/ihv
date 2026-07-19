@@ -50,6 +50,16 @@
 
 ## Maintenance
 
+- [x] Retire terminal direct-ODM ScaleODM namespace migration compatibility.
+  - Live validation on 2026-07-19 found no active direct-ODM batch Jobs in either namespace;
+    the mounted 45-entry approval manifest is terminal (36 completed, 9 failed) and records no
+    `scaleodm` job namespace. Removed the source-level fallback, the obsolete cross-namespace
+    RBAC manifest, and its stale test; the direct runner uses only the canonical `ihv-cenic`
+    namespace and the workspace-upload transition.
+  - The already-applied cluster Role/RoleBinding was intentionally left untouched by this
+    code-only change; remove that orphaned live resource during an explicitly authorized
+    infrastructure reconciliation.
+
 - [x] Make Direct-ODM report publication safe for overlapping Dagster ticks.
   - Every report write now uses a unique same-directory temporary file, atomically replaces the
     target, and cleans up after errors. Concurrent-writer coverage prevents the former shared

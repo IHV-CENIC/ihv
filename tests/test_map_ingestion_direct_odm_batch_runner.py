@@ -8,6 +8,9 @@ from threading import Barrier, Thread
 from typing import Any
 
 import map.ingestion.direct_odm_batch_runner as direct_odm_batch_runner
+from map.ingestion.direct_odm_batch_jobs import (
+    DIRECT_ODM_JOB_NAMESPACE,
+)
 from map.ingestion.direct_odm_batch_runner import advance_direct_odm_batch
 
 
@@ -172,52 +175,16 @@ def test_workspace_upload_releases_odm_resources_before_cog_publication(
     )
 
 
-def test_legacy_scaleodm_job_skips_cephfs_workspace_upload(
-    tmp_path: Path, monkeypatch
-) -> None:
-    """An already-running sidecar-upload Job advances directly to COG publication."""
+def test_direct_odm_runner_keeps_one_canonical_namespace_owner() -> None:
+    """Missing namespace metadata resolves to the canonical direct-ODM owner only."""
 
-    metadata_path = tmp_path / "sorted-media-metadata-report.json"
-    metadata_path.write_text(json.dumps(_report()), encoding="utf-8")
-    manifest_path = tmp_path / "direct-odm-batch-approval.json"
-    api = _BatchApi()
-    monkeypatch.setattr(
-        "map.ingestion.direct_odm_batch_runner._public_asset_is_available",
-        lambda _uri: False,
+    source = Path(direct_odm_batch_runner.__file__).read_text(encoding="utf-8")
+
+    assert (
+        direct_odm_batch_runner._job_namespace({}, "direct_odm_job_namespace")
+        == DIRECT_ODM_JOB_NAMESPACE
     )
-    args = {
-        "metadata_report_path": metadata_path,
-        "approval_manifest_path": manifest_path,
-        "report_root": tmp_path,
-        "approved_by": "operator@example.com",
-        "create_approval": True,
-        "submit": True,
-        "store_kind": "local",
-        "store_root": tmp_path / "catalog",
-        "batch_api": api,
-    }
-
-    advance_direct_odm_batch(**args)
-    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-    legacy_entry, current_entry = manifest["candidates"]
-    legacy_execution = legacy_entry["execution"]
-    legacy_name = legacy_execution["direct_odm_job_name"]
-    legacy_execution.pop("direct_odm_job_namespace")
-    api.states[("scaleodm", legacy_name)] = "succeeded"
-    api.states[("ihv-cenic", current_entry["execution"]["direct_odm_job_name"])] = "active"
-    manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
-    created_before = len(api.created)
-
-    args["create_approval"] = False
-    result = advance_direct_odm_batch(**args)
-
-    assert result["summary"]["candidate_states"] == {
-        "cog_submitted": 1,
-        "odm_submitted": 1,
-    }
-    newly_created = api.created[created_before:]
-    assert len(newly_created) == 1
-    assert newly_created[0]["metadata"]["name"].startswith("map-cog-")
+    assert "scale" + "odm" not in source.lower()
 
 
 def test_published_cog_verification_preserves_range_spatial_and_titiler_evidence(

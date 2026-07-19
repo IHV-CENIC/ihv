@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-07-19
+
+- Retired the terminal direct-ODM `scaleodm` namespace migration path. The batch runner now
+  defaults missing Job namespace metadata to the canonical `ihv-cenic` owner and always uses
+  the workspace-upload stage before COG publication; the obsolete cross-namespace RBAC manifest
+  and its test are gone. Live inspection found no active batch Jobs and a terminal 45-entry
+  approval manifest before the source cleanup.
+
 ## 2026-07-18
 
 - Configured Gmail-backed transactional delivery through a dedicated Better Auth-only

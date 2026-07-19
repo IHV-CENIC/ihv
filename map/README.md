@@ -664,10 +664,10 @@ scratch claim before submitting a new direct-ODM entry:
 kubectl -n ihv-cenic apply -f map/k8s/direct-odm-scratch.yaml
 ```
 
-Each later ten-minute Dagster tick advances the upload through the full-resolution COG Job,
-public HTTP range inspection, TiTiler `cog/info`, live source/derived STAC registration, and
-durable per-set plan/registration reports. The runner records each Job namespace and continues
-to observe already-submitted legacy `scaleodm` Jobs until they finish.
+Each later ten-minute Dagster tick advances the canonical workspace upload through the
+full-resolution COG Job, public HTTP range inspection, TiTiler `cog/info`, live source/derived
+STAC registration, and durable per-set plan/registration reports. The runner records the
+canonical Job namespace with each state transition.
 
 The manifest is the approval boundary. Set `create_approval=true`, `submit=true`,
 `store_kind=live`, and an explicit `approved_by` value only for the initial approved launch;
