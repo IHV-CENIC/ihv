@@ -21,8 +21,9 @@ Core entrypoints:
   for a scene/run
 - `../scripts/push_image_from_pod.sh`: shared relay helper that recovers a finished
   `/workspace/image.tar` from a source pod into a dedicated in-cluster skopeo push job when the
-  original push step stalls; the helper retries failed push jobs with bounded backoff so
-  transient registry disconnects can recover without rerunning the build
+  original push step stalls; it waits through `../scripts/wait_job.sh` with its existing
+  four-hour bound and retries failed push jobs with bounded backoff so transient registry
+  disconnects can recover without rerunning the build
 - `upload_local_images.sh`: stage local input imagery to the configured S3 prefix
 - `submit_scene_config.py`: invoke `submit_scene.sh` from a checked-in scene YAML config; run
   `python3 -m splat.scripts.submit_scene_config <scene-config.yaml>` from the repo root
@@ -33,8 +34,8 @@ S3 build-context helpers:
 
 - `prepare_colmap_buildctx.sh`: stage a minimal COLMAP runner build context under `tmp/` and
   archive it for S3 build-context mode
-- `upload_splat_buildctx.sh`: archive the current `splat/` tree, load it into the
-  `buildctx-latest` ConfigMap, and run `k8s/jobs/upload-buildctx.job.yaml`
+- `upload_buildctx_from_archive.sh`: upload a caller-provided tarball with the checked-in
+  `k8s/jobs/upload-buildctx.job.yaml` flow; set `ARCHIVE_PATH` to that tarball
 
 Image build helpers live under `splat/images/`, not here:
 

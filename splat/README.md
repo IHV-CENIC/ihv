@@ -73,11 +73,15 @@ large image tarballs are hitting `unexpected EOF` on the build pod's local `empt
 helper keep the same interface while the tarball lives off the build-context volume.
 
 When you need to refresh the S3 build-context tarballs manually, use
-`./splat/scripts/prepare_colmap_buildctx.sh` for the minimal COLMAP context or
-`./splat/scripts/upload_splat_buildctx.sh` to archive and upload the current `splat/` tree
-through the checked-in `upload-buildctx` Job. If you already have a prepared build-context
-tarball, upload it directly with
-`ARCHIVE_PATH=/path/to/buildctx.tgz ./splat/scripts/upload_buildctx_from_archive.sh`.
+`./splat/scripts/prepare_colmap_buildctx.sh` for the minimal COLMAP context. To archive the
+current `splat/` tree, then upload it through the checked-in `upload-buildctx` Job, use the
+canonical archive owner directly:
+
+```bash
+mkdir -p tmp
+tar -C . -czf tmp/splat-buildctx.tgz splat
+ARCHIVE_PATH=tmp/splat-buildctx.tgz bash splat/scripts/upload_buildctx_from_archive.sh
+```
 
 2. Point the scene at your data and load the scene defaults.
 
@@ -361,7 +365,8 @@ container stalls, use [../scripts/push_image_from_pod.sh](../scripts/push_image_
 keep the recovery path in-cluster. It launches a separate relay Job that streams the tarball
 from the source pod over `kubectl exec` and then runs only the registry push step. If you set
 `IMAGE_TAR_PVC_NAME` on the original build, the same `/workspace/image.tar` path is still valid
-inside the source pod, so the relay flow does not need a different fetch path.
+inside the source pod, so the relay flow does not need a different fetch path. Completion uses
+the canonical `scripts/wait_job.sh` diagnostics with the relay's four-hour timeout.
 
 Note for NRP GitLab registry: the registry path is tied to a GitLab project. If the project
 doesn’t exist yet (e.g. pushing to `gitlab-registry.nrp-nautilus.io/<user>/ihv/...`), the push

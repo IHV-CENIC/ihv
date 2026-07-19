@@ -2,6 +2,30 @@
 
 ## 2026-07-19
 
+- Retired the relay-job wait-helper fallback. Image-push recovery now invokes the canonical Job
+  waiter with its existing four-hour timeout; the override and duplicate polling diagnostics are
+  gone, while relay guides and regression coverage use the direct owner.
+
+- Retired macOS mode-installer facade scripts. The three forwarding installers are gone;
+  storage guides, launchd templates, and recovery text now use the canonical `install.sh` mode
+  flags, with a direct-boundary regression protecting the simplified interface.
+
+- Retired the Splat build-context archive/upload facade. The unreferenced wrapper is gone;
+  Splat operator guides now pair an explicit tar archive with the canonical archive uploader,
+  and regression coverage keeps the retired executable absent.
+
+- Retired in-cluster image-builder helper executable overrides. MCP, map, and restart-tools
+  builders now call the checked-in build-context upload and Job-wait owners directly; one
+  regression keeps the five build paths on those canonical helpers.
+
+- Retired map-image registry-probe executable override paths. Frontend and field-capture image
+  builders now run `scripts.dev.gitlab_registry_v2_probe` as a package module; regression
+  coverage and map build guidance keep the canonical command in place.
+
+- Retired the sorter PostGIS boundary-export direct-script invocation. The manual Job and nightly
+  CronJob now run the staged `scripts.ihv_sorter.postgis_boundaries` module; regression coverage
+  and operator guidance keep that package command canonical.
+
 - Retired failure-log executable override compatibility paths. Python and shell wrappers now
   invoke package-owned persistence and alert modules directly; the ConfigMap, tests, and operator
   guide no longer retain `PERSIST_PYTHON_K8S_LOGS_HELPER` or `FAILURE_ALERT_HELPER`.

@@ -18,11 +18,11 @@ def test_sort_unsorted_templates_use_postgis_and_retry_failed_jobs() -> None:
     for template_name in ("sort-unsorted-job.yaml", "sort-unsorted-cronjob.yaml"):
         template = (repo_root / "mcp" / "k8s" / template_name).read_text(encoding="utf-8")
         assert (
-            'postgis_helper="/work/repo/scripts/ihv_sorter/postgis_boundaries.py"' in template
-        )
-        assert (
-            'python "${postgis_helper}" export --output-dir /work/repo/GIS/BLOCKS' in template
-        )
+            "python -m scripts.ihv_sorter.postgis_boundaries export "
+            "--output-dir /work/repo/GIS/BLOCKS"
+        ) in template
+        assert "postgis_helper=" not in template
+        assert 'python "${postgis_helper}"' not in template
         assert 'export PYTHONPATH="/work/repo${PYTHONPATH:+:${PYTHONPATH}}"' in template
         assert "python -m scripts.ihv_sorter.sort_unsorted_media_by_block" in template
         assert (

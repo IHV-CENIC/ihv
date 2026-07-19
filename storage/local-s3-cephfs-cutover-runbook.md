@@ -98,8 +98,8 @@ For local mounts only, without automated uploads:
 
 ```bash
 cd /path/to/ihv-repo
-storage/macos/install_s3_mount.sh
-storage/macos/install_cephfs_mount.sh
+storage/macos/install.sh --only-s3-mount --install-rclone
+storage/macos/install.sh --only-cephfs-mount --install-rclone
 ```
 
 For the backup Mac that should also run the nightly local-volume S3 upload:
@@ -154,7 +154,8 @@ chmod 600 ~/.config/ihv/upload.env
 
 ### 2c. Harden the local S3 volume across restart, sleep, and network changes
 
-`storage/macos/install_s3_mount.sh` installs two jobs for the local S3 volume:
+`storage/macos/install.sh --only-s3-mount --install-rclone` installs two jobs for the local S3
+volume:
 
 - `com.ihv.s3-mountpoint`, a root LaunchDaemon that recreates `/Volumes/ihv-s3` after macOS
   removes stale `/Volumes` entries.
@@ -164,7 +165,7 @@ chmod 600 ~/.config/ihv/upload.env
 If `/Volumes/ihv-s3` is missing after reboot or sleep, rerun:
 
 ```bash
-storage/macos/install_s3_mount.sh
+storage/macos/install.sh --only-s3-mount --install-rclone
 launchctl kickstart -k gui/$(id -u)/com.ihv.s3-mount
 ```
 

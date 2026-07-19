@@ -53,9 +53,6 @@ Install IHV macOS LaunchAgents.
 
 Usage:
   storage/macos/install.sh [--only-s3-mount|--only-cephfs-mount|--only-nightly] [--install-rclone]
-  storage/macos/install_s3_mount.sh
-  storage/macos/install_cephfs_mount.sh
-  storage/macos/install_nightly.sh
 
 Options:
   --only-s3-mount  Install only com.ihv.s3-mount and its S3 env scaffold.

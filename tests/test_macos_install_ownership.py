@@ -4,6 +4,11 @@ from pathlib import Path
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
+RETIRED_MODE_INSTALLERS = (
+    "install_s3_mount.sh",
+    "install_cephfs_mount.sh",
+    "install_nightly.sh",
+)
 
 
 def test_macos_install_coordinator_uses_direct_support_and_summary_owners() -> None:
@@ -40,3 +45,26 @@ def test_macos_install_coordinator_uses_direct_support_and_summary_owners() -> N
     assert "macos_install_nightly_payload()" in support
     assert "macos_install_print_summary()" in summary
     assert "launchctl bootstrap" not in summary
+
+
+def test_macos_mode_installer_facades_stay_absent() -> None:
+    """Keep every macOS agent mode on the canonical install-script flags."""
+
+    macos_dir = REPO_ROOT / "storage" / "macos"
+    for filename in RETIRED_MODE_INSTALLERS:
+        assert not (macos_dir / filename).exists()
+
+    for relative_path in (
+        "storage/README.md",
+        "storage/local-s3-cephfs-cutover-runbook.md",
+        "storage/local-s3-cephfs-migration-plan.md",
+        "storage/macos/com.ihv.s3-mount.plist.tpl",
+        "storage/macos/com.ihv.s3-mountpoint.plist.tpl",
+        "storage/macos/install.sh",
+        "storage/macos/run-s3-mount.sh",
+    ):
+        source = (REPO_ROOT / relative_path).read_text(encoding="utf-8")
+        assert "storage/macos/install.sh" in source
+        assert "--only-" in source
+        for filename in RETIRED_MODE_INSTALLERS:
+            assert filename not in source

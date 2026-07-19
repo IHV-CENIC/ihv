@@ -18,6 +18,12 @@ BUILD_PROBE_SCRIPTS = (
     "map/scripts/build_field_capture_image_in_k8s.sh",
     "map/scripts/build_frontend_image_in_k8s.sh",
 )
+IMAGE_BUILD_SCRIPTS = (
+    "mcp/scripts/build_mcp_image_in_k8s.sh",
+    "scripts/build_restart_tools_image_in_k8s.sh",
+    "map/scripts/build_dagster_image_in_k8s.sh",
+    *BUILD_PROBE_SCRIPTS,
+)
 
 
 def test_operator_modules_do_not_restore_subprocess_bootstrap() -> None:
@@ -38,9 +44,23 @@ def test_operator_modules_do_not_restore_subprocess_bootstrap() -> None:
 
 
 def test_build_probe_scripts_declare_operator_package_paths() -> None:
-    """Keep direct registry-probe execution explicit about both package roots."""
+    """Keep image builders on the registry probe's package-owned module command."""
 
     expected_path = 'PYTHONPATH="${root}:${root}/mcp/src${PYTHONPATH:+:${PYTHONPATH}}"'
     for relative_path in BUILD_PROBE_SCRIPTS:
         source = (REPO_ROOT / relative_path).read_text(encoding="utf-8")
         assert expected_path in source
+        assert "python3 -m scripts.dev.gitlab_registry_v2_probe" in source
+        assert "REGISTRY_PROBE" not in source
+        assert "gitlab_registry_v2_probe.py" not in source
+
+
+def test_image_build_scripts_use_checked_in_upload_and_wait_owners() -> None:
+    """Keep image builds on their canonical shared helpers without executable overrides."""
+
+    for relative_path in IMAGE_BUILD_SCRIPTS:
+        source = (REPO_ROOT / relative_path).read_text(encoding="utf-8")
+        assert 'bash "${root}/splat/scripts/upload_buildctx_from_archive.sh"' in source
+        assert '"${root}/scripts/wait_job.sh"' in source
+        assert "UPLOAD_BUILDCTX_HELPER" not in source
+        assert "WAIT_JOB_HELPER" not in source

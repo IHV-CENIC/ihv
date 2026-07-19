@@ -27,3 +27,9 @@ def test_dev_modules_do_not_restore_direct_execution_bootstrap() -> None:
         source = Path(module_spec.origin).read_text(encoding="utf-8")
         assert "direct_script_bootstrap" not in source
         assert "bootstrap_repo_root" not in source
+
+    registry_access_source = Path(
+        find_spec("scripts.dev.check_registry_access").origin
+    ).read_text(encoding="utf-8")
+    assert "scripts.dev.gitlab_registry_v2_probe" in registry_access_source
+    assert "gitlab_registry_v2_probe.py" not in registry_access_source

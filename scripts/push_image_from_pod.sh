@@ -7,12 +7,26 @@ set -euo pipefail
 # stalled in the original registry push step. The tarball stays in-cluster: the relay init
 # container streams it from the source pod over `kubectl exec`, then the relay `skopeo` step
 # pushes the requested destination tag.
+#
+# Required environment:
+#   K8S_NAMESPACE, SOURCE_POD, DESTINATION_IMAGE.
+#
+# Important optional environment:
+#   WAIT_FOR_COMPLETION          Set to 0 to submit without waiting.
+#   POD_WAIT_TIMEOUT_SECONDS     Canonical Job-wait timeout (default: 14400).
+#   PUSH_JOB_RETRIES             Full relay-job attempts (default: 3).
+#   PUSH_JOB_RETRY_DELAY_SECONDS Delay between failed attempts (default: 15).
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="$(cd "${here}/.." && pwd)"
 
 # shellcheck source=../splat/scripts/common.sh
 source "${root}/splat/scripts/common.sh"
+
+[[ -x "${root}/scripts/wait_job.sh" ]] || {
+	echo "Missing canonical Job wait helper: ${root}/scripts/wait_job.sh" >&2
+	exit 2
+}
 
 require K8S_NAMESPACE
 require SOURCE_POD
@@ -30,10 +44,7 @@ require DESTINATION_IMAGE
 : "${POD_WAIT_TIMEOUT_SECONDS:=14400}"
 : "${PUSH_JOB_RETRIES:=3}"
 : "${PUSH_JOB_RETRY_DELAY_SECONDS:=15}"
-: "${WAIT_JOB_HELPER:=${root}/scripts/wait_job.sh}"
 : "${SECRET_SOURCE_NAMESPACE:=$(current_kubectl_namespace)}"
-
-wait_job_helper="${WAIT_JOB_HELPER}"
 
 if [[ -z "${SOURCE_CONTAINER+x}" ]]; then
 	# The build pods in this workflow normally push from the skopeo sidecar, so keep that as the
@@ -64,20 +75,6 @@ submit_push_job() {
 	apply_staged_k8s_manifest "${job_yaml}" "${K8S_NAMESPACE}"
 }
 
-wait_for_push_job_completion() {
-	local job_name="$1"
-	local namespace="$2"
-	local timeout_seconds="$3"
-
-	# Prefer the shared wait helper when it is present so relay jobs report status the same way as
-	# other in-cluster maintenance jobs, but keep a local standalone path when that helper is absent.
-	if [[ -x "${wait_job_helper}" ]]; then
-		"${wait_job_helper}" "${job_name}" "${namespace}"
-	else
-		wait_for_relay_job "${job_name}" "${namespace}" "${timeout_seconds}"
-	fi
-}
-
 run_push_job_attempt() {
 	local job_name="$1"
 	local job_yaml="$2"
@@ -90,7 +87,8 @@ run_push_job_attempt() {
 		return 0
 	fi
 
-	if wait_for_push_job_completion "${job_name}" "${K8S_NAMESPACE}" "${POD_WAIT_TIMEOUT_SECONDS}"; then
+	if WAIT_TIMEOUT="${POD_WAIT_TIMEOUT_SECONDS}s" "${root}/scripts/wait_job.sh" \
+		"${job_name}" "${K8S_NAMESPACE}"; then
 		return 0
 	fi
 
@@ -104,38 +102,6 @@ run_push_job_attempt() {
 
 	return 1
 }
-
-wait_for_relay_job() {
-	local job_name="$1"
-	local namespace="$2"
-	local timeout_seconds="$3"
-	local started_at current_time completed failed
-
-	started_at="$(date +%s)"
-	while true; do
-		completed="$(kubectl -n "${namespace}" get job "${job_name}" -o jsonpath='{.status.conditions[?(@.type=="Complete")].status}' 2>/dev/null || true)"
-		failed="$(kubectl -n "${namespace}" get job "${job_name}" -o jsonpath='{.status.failed}' 2>/dev/null || true)"
-		failed="${failed:-0}"
-		if [[ "${failed}" -ge 1 ]]; then
-			kubectl -n "${namespace}" describe "job/${job_name}" >&2 || true
-			kubectl -n "${namespace}" get pods -l "job-name=${job_name}" -o wide >&2 || true
-			kubectl -n "${namespace}" logs -l "job-name=${job_name}" --all-containers --tail=200 >&2 || true
-			return 1
-		fi
-		if [[ "${completed}" == "True" ]]; then
-			return 0
-		fi
-
-		current_time="$(date +%s)"
-		if (( current_time - started_at >= timeout_seconds )); then
-			echo "Timed out waiting for job ${job_name} in namespace ${namespace}" >&2
-			return 1
-		fi
-
-		sleep 10
-	done
-}
-
 render_placeholder_template \
 	"${root}/splat/k8s/rbac/push-image-from-pod.rbac.yaml" \
 	"K8S_NAMESPACE" "${K8S_NAMESPACE}" \

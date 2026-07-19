@@ -33,8 +33,6 @@ root="$(cd "${here}/.." && pwd)"
 : "${KANIKO_REGISTRY_MIRROR:=mirror.gcr.io}"
 : "${KANIKO_IMAGE_DOWNLOAD_RETRY:=3}"
 : "${SKOPEO_IMAGE:=quay.io/skopeo/stable:v1.21.0}"
-: "${UPLOAD_BUILDCTX_HELPER:=${root}/splat/scripts/upload_buildctx_from_archive.sh}"
-: "${WAIT_JOB_HELPER:=${root}/scripts/wait_job.sh}"
 
 dockerfile_path="${root}/k8s/Dockerfile.restart-tools"
 template_path="${root}/splat/k8s/jobs/build-train-image.job.yaml"
@@ -59,8 +57,14 @@ k8s_image_require_cmd kubectl
 k8s_image_require_cmd python3
 [[ -f "${dockerfile_path}" ]] || { echo "Missing Dockerfile: ${dockerfile_path}" >&2; exit 2; }
 [[ -f "${template_path}" ]] || { echo "Missing job template: ${template_path}" >&2; exit 2; }
-[[ -f "${UPLOAD_BUILDCTX_HELPER}" ]] || { echo "Missing upload helper: ${UPLOAD_BUILDCTX_HELPER}" >&2; exit 2; }
-[[ -x "${WAIT_JOB_HELPER}" ]] || { echo "Missing wait helper: ${WAIT_JOB_HELPER}" >&2; exit 2; }
+[[ -f "${root}/splat/scripts/upload_buildctx_from_archive.sh" ]] || {
+	echo "Missing upload helper: ${root}/splat/scripts/upload_buildctx_from_archive.sh" >&2
+	exit 2
+}
+[[ -x "${root}/scripts/wait_job.sh" ]] || {
+	echo "Missing wait helper: ${root}/scripts/wait_job.sh" >&2
+	exit 2
+}
 
 TAG="$(k8s_image_sanitize_tag "${TAG}")"
 if [[ -z "${TAG}" ]]; then
@@ -84,7 +88,7 @@ K8S_NAMESPACE="${K8S_NAMESPACE}" \
 S3_SECRET_NAME="${S3_SECRET_NAME}" \
 S3_CONTEXT_BUCKET="${S3_CONTEXT_BUCKET}" \
 S3_CONTEXT_KEY="${s3_context_key}" \
-bash "${UPLOAD_BUILDCTX_HELPER}"
+bash "${root}/splat/scripts/upload_buildctx_from_archive.sh"
 
 job_yaml="${tmpdir}/build-restart-tools.yaml"
 KANIKO_CONTEXT="/workspace" \
@@ -107,7 +111,7 @@ KANIKO_BUILD_ARGS_BLOCK="" \
 render_kaniko_job_template "${template_path}" "${job_name}" "${destination_image}" "/workspace/Dockerfile.restart-tools" >"${job_yaml}"
 
 kubectl -n "${K8S_NAMESPACE}" apply -f "${job_yaml}"
-"${WAIT_JOB_HELPER}" "${job_name}" "${K8S_NAMESPACE}"
+"${root}/scripts/wait_job.sh" "${job_name}" "${K8S_NAMESPACE}"
 
 echo "Built & pushed in-cluster: ${destination_image}" >&2
 echo "export RESTART_TOOLS_IMAGE=${destination_image}"

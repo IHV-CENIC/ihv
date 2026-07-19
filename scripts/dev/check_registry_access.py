@@ -3,8 +3,10 @@
 
 The helper loads the ``gitlab-registry-push`` Kubernetes Secret, reuses the shared Docker
 config credential extraction helper, and uses GitLab API v4 endpoints to confirm project and
-registry repository visibility. Use ``gitlab_registry_v2_probe.py`` for Docker Registry HTTP
-API v2 Bearer-token, manifest, and blob transfer diagnostics.
+registry repository visibility.
+
+For Docker Registry HTTP API v2 Bearer-token, manifest, and blob transfer diagnostics, use
+``scripts.dev.gitlab_registry_v2_probe``.
 """
 
 from __future__ import annotations

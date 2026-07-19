@@ -7,11 +7,10 @@
 
   Prerequisites:
     - macFUSE installed: https://osxfuse.github.io
-    - rclone installed (or let install_s3_mount.sh install it)
+    - rclone installed (or pass --install-rclone to the canonical installer)
     - ~/.config/ihv/upload.env exists (created by the installer)
 
   Install:
-    storage/macos/install_s3_mount.sh
     storage/macos/install.sh --only-s3-mount --install-rclone
 
   Manual load/unload:

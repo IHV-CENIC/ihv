@@ -42,7 +42,7 @@ Helper: use `./scripts/check_job.sh <job> <ns>` for quick status/log tails.
   - [x] align checked-in splat scene/storage defaults and README examples with the active
         `ihv-cenic` bucket so fresh validation renders target the documented P-block S3 paths
   - [x] add a reusable in-cluster image-tar relay recovery path for stalled `skopeo-push`
-        builds via `splat/scripts/push_image_from_pod.sh` plus the companion relay Job/RBAC
+        builds via `scripts/push_image_from_pod.sh` plus the companion relay Job/RBAC
         manifests, so completed `/workspace/image.tar` artifacts can be re-pushed without
         routing the payload through the operator laptop
   - [x] align the server-side scene runner's embedded COLMAP/trainer memory limits with the

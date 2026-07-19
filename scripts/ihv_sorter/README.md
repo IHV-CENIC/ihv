@@ -74,6 +74,10 @@ allows one replacement pod for a failed attempt. Embedded ExifTool GPS extractio
 the reduced proxy is read directly on CephFS, and expanded ExifTool reads request only GPS tags
 instead of dumping the full Insta360 telemetry atom.
 
+Before the sorter runs, both templates use the staged package command
+`python -m scripts.ihv_sorter.postgis_boundaries export` to materialize transient KML files from
+PostGIS. Direct execution of the staged `postgis_boundaries.py` file is not supported.
+
 ## Insta360 Timed Metadata and Accelerometer Extraction
 
 An Insta360 `.insv` file stores its timed telemetry in the QuickTime `inst` trailer/atom. It is

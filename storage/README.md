@@ -283,10 +283,7 @@ local-volume S3 backup agent.
 
 | File                               | Purpose                                                                                               |
 | ---------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| `install_s3_mount.sh`              | One-time installer for only `com.ihv.s3-mount`; auto-installs `rclone` if needed                      |
-| `install_cephfs_mount.sh`          | One-time installer for only `com.ihv.cephfs-mount`; auto-installs `rclone` if needed                  |
-| `install_nightly.sh`               | One-time installer for only `com.ihv.nightly-upload`; does not install macFUSE-dependent mounts       |
-| `install.sh`                       | CLI coordinator that selects the requested agents, loads settings, and invokes the installation owners |
+| `install.sh`                       | Canonical CLI for all agent modes; selects agents, loads settings, and invokes installation owners     |
 | `install_env_scaffolds.sh`          | Sourced by `install.sh` to create the mode-specific credential/configuration scaffold             |
 | `install_macos_support.sh`          | Direct owner for prerequisite checks, copied payloads, launchd rendering, filesystem setup, and agent loading |
 | `install_macos_summary.sh`          | Direct owner for the mode-specific post-install operator guidance                                  |
@@ -308,15 +305,14 @@ without chasing the installed plist templates first.
 
 ```bash
 cd /path/to/ihv-repo
-storage/macos/install_s3_mount.sh
+storage/macos/install.sh --only-s3-mount --install-rclone
 # Edit ~/.config/ihv/upload.env with S3 credentials
 launchctl kickstart -k gui/$(id -u)/com.ihv.s3-mount
 ```
 
-`storage/macos/install_s3_mount.sh` is the narrow field-machine entrypoint when the Mac only
-needs the Finder-visible S3 mount. It wraps
-`storage/macos/install.sh --only-s3-mount --install-rclone`, provisions `/Volumes/ihv-s3` for
-the LaunchAgent, installs the root `com.ihv.s3-mountpoint` LaunchDaemon to recreate that
+`storage/macos/install.sh --only-s3-mount --install-rclone` is the canonical field-machine
+entrypoint when the Mac only needs the Finder-visible S3 mount. It provisions `/Volumes/ihv-s3`
+for the LaunchAgent, installs the root `com.ihv.s3-mountpoint` LaunchDaemon to recreate that
 mountpoint after restarts or sleep, may ask for `sudo` once to install that daemon under
 `/Library`, and installs `rclone` with the official upstream installer when it is missing.
 
@@ -333,31 +329,31 @@ The S3 mount uses two launchd jobs:
 If the volume disappears, rerun the S3 installer once and then restart the user agent:
 
 ```bash
-storage/macos/install_s3_mount.sh
+storage/macos/install.sh --only-s3-mount --install-rclone
 launchctl kickstart -k gui/$(id -u)/com.ihv.s3-mount
 ```
 
 The installer preserves an existing `~/.config/ihv/upload.env`. If you later add the CephFS
-mount with `install_cephfs_mount.sh`, add the `WEBDAV_URL`, `WEBDAV_USER`, and `WEBDAV_PASS`
-keys to the existing env file yourself.
+mount with `storage/macos/install.sh --only-cephfs-mount --install-rclone`, add the
+`WEBDAV_URL`, `WEBDAV_USER`, and `WEBDAV_PASS` keys to the existing env file yourself.
 
 ### Install only the local CephFS mount
 
 ```bash
 cd /path/to/ihv-repo
-storage/macos/install_cephfs_mount.sh
+storage/macos/install.sh --only-cephfs-mount --install-rclone
 # Edit ~/.config/ihv/upload.env with WEBDAV_URL, WEBDAV_USER, WEBDAV_PASS
 launchctl kickstart -k gui/$(id -u)/com.ihv.cephfs-mount
 ```
 
-`storage/macos/install_cephfs_mount.sh` is the narrow field-machine entrypoint when the Mac
-only needs the CephFS WebDAV mount. It wraps
-`storage/macos/install.sh --only-cephfs-mount --install-rclone`, provisions `~/mnt/ihv-cephfs`
-by default, installs only `com.ihv.cephfs-mount`, and does not install the S3 mount or nightly
-upload agents.
+`storage/macos/install.sh --only-cephfs-mount --install-rclone` is the canonical entrypoint
+when the Mac only needs the CephFS WebDAV mount. It provisions `~/mnt/ihv-cephfs` by default,
+installs only `com.ihv.cephfs-mount`, and does not install the S3 mount or nightly upload
+agents.
 
 The installer preserves an existing `~/.config/ihv/upload.env`. If you later add the S3 mount
-with `install_s3_mount.sh`, add the S3 keys to the existing env file yourself.
+with `storage/macos/install.sh --only-s3-mount --install-rclone`, add the S3 keys to the
+existing env file yourself.
 
 ### Install all three macOS agents
 
@@ -380,8 +376,7 @@ or CephFS mounts:
 
 ```bash
 cd /path/to/ihv-repo
-storage/macos/install_nightly.sh
-# Or: storage/macos/install.sh --only-nightly --install-rclone
+storage/macos/install.sh --only-nightly --install-rclone
 ```
 
 This installs only `com.ihv.nightly-upload`, `run-nightly-upload.sh`, `upload_ihv_data.sh`, and

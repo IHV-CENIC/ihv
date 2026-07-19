@@ -50,6 +50,31 @@
 
 ## Maintenance
 
+- [x] Retire relay-job wait-helper fallback.
+  - Image-push relay completion now uses the canonical Job waiter with its existing four-hour
+    timeout; the executable override and duplicate polling diagnostics are gone.
+
+- [x] Retire macOS mode-installer facade scripts.
+  - The three mode-specific forwarding installers are gone; macOS operator guidance, templates,
+    and recovery text use the canonical `install.sh` flags, with a boundary regression.
+
+- [x] Retire the Splat build-context archive/upload facade.
+  - The unreferenced archive-and-delegate wrapper is gone; operator guides use the canonical
+    archive uploader directly, and a regression keeps the retired executable absent.
+
+- [x] Retire in-cluster image-builder helper executable overrides.
+  - MCP, map, and restart-tools image builds now call the checked-in upload and wait helpers;
+    one cross-builder regression keeps configurable executable-path overrides absent.
+
+- [x] Retire map-image registry-probe executable override paths.
+  - The frontend and field-capture image builders now use the canonical
+    `scripts.dev.gitlab_registry_v2_probe` package module; tests and build guidance prevent the
+    executable override from returning.
+
+- [x] Retire sorter PostGIS boundary-export direct-script invocation.
+  - Both sorter workloads now run the staged `scripts.ihv_sorter.postgis_boundaries` module;
+    ConfigMap regressions and operator guidance keep the export on the package-owned CLI.
+
 - [x] Retire failure-log executable override compatibility paths.
   - Python and shell wrappers now invoke the package-owned persistence and alert modules directly;
     ConfigMap staging, boundary tests, and the operator guide no longer retain the two overrides.

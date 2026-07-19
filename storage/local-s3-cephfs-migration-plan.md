@@ -107,21 +107,21 @@ storage/scripts/trigger_s3_to_cephfs_now.sh
 ### 5. macOS CephFS mount LaunchAgent
 
 **Files:** `storage/macos/com.ihv.cephfs-mount.plist.tpl`, `storage/macos/run-cephfs-mount.sh`,
-`storage/macos/install_cephfs_mount.sh`
+`storage/macos/install.sh`
 
 - Mounts the WebDAV endpoint at `~/mnt/ihv-cephfs` on login via `rclone mount :webdav:`.
 - Credentials sourced from `~/.config/ihv/upload.env` (`WEBDAV_URL`, `WEBDAV_USER`,
   `WEBDAV_PASS`).
 - Password obscured at runtime for rclone on-the-fly remote syntax.
-- Installed by `storage/macos/install_cephfs_mount.sh` when only the CephFS WebDAV mount is
-  needed, or by `storage/macos/install.sh` when the Mac should also run the S3 mount and
-  nightly local-volume upload agent.
+- Installed by `storage/macos/install.sh --only-cephfs-mount --install-rclone` when only the
+  CephFS WebDAV mount is needed, or by `storage/macos/install.sh` when the Mac should also run
+  the S3 mount and nightly local-volume upload agent.
 
 Install:
 
 ```sh
 cd /path/to/ihv-repo
-storage/macos/install_cephfs_mount.sh
+storage/macos/install.sh --only-cephfs-mount --install-rclone
 # Then edit ~/.config/ihv/upload.env: fill WEBDAV_URL, WEBDAV_USER, WEBDAV_PASS
 launchctl kickstart -k gui/$(id -u)/com.ihv.cephfs-mount
 ```
@@ -146,8 +146,8 @@ trigger or K8s manifests for that path.
    `LOCAL_DIR=/Volumes/ihv-cenic-nvme/IHV-UPLOAD`, `EXPECTED_VOLUME_NAME=ihv-cenic-nvme`, S3
    credentials, and optional WebDAV credentials.
 5. **Install / reload LaunchAgents**: use `storage/macos/install.sh` on the backup Mac that
-   should run the S3 mount, CephFS mount, and nightly upload agent. Use the mount-only wrappers
-   (`storage/macos/install_s3_mount.sh`, `storage/macos/install_cephfs_mount.sh`) on machines
+   should run the S3 mount, CephFS mount, and nightly upload agent. Use
+   `--only-s3-mount --install-rclone` or `--only-cephfs-mount --install-rclone` on machines
    that should not install `com.ihv.nightly-upload`.
 6. **Verify local upload on the backup Mac**: when `com.ihv.nightly-upload` is installed, run
    `DRY_RUN=1 storage/scripts/upload_ihv_data.sh`, then trigger `com.ihv.nightly-upload` and
@@ -172,7 +172,6 @@ trigger or K8s manifests for that path.
 - `storage/scripts/trigger_s3_to_cephfs_now.sh` — created
 - `storage/macos/run-cephfs-mount.sh` — created
 - `storage/macos/com.ihv.cephfs-mount.plist.tpl` — created
-- `storage/macos/install_cephfs_mount.sh` — created for CephFS-only local mount installs
 - `storage/macos/install.sh` — updated for the local S3 backup and mount-only install modes
 - `mcp/k8s/nextcloud-mirror-cronjob.yaml` — deleted after cutover
 - `mcp/k8s/nextcloud-mirror-rbac.yaml` — deleted after cutover

@@ -29,9 +29,6 @@ root="$(cd "${here}/../.." && pwd)"
 : "${KANIKO_REGISTRY_MIRROR:=mirror.gcr.io}"
 : "${KANIKO_IMAGE_DOWNLOAD_RETRY:=3}"
 : "${SKOPEO_IMAGE:=quay.io/skopeo/stable:v1.21.0}"
-: "${UPLOAD_BUILDCTX_HELPER:=${root}/splat/scripts/upload_buildctx_from_archive.sh}"
-: "${WAIT_JOB_HELPER:=${root}/scripts/wait_job.sh}"
-: "${REGISTRY_PROBE:=${root}/scripts/dev/gitlab_registry_v2_probe.py}"
 
 # shellcheck disable=SC1091
 source "${root}/splat/scripts/common_manifest_jobs.sh"
@@ -68,9 +65,14 @@ dockerfile_path="${root}/map/k8s/${dockerfile_name}"
 template_path="${root}/splat/k8s/jobs/build-train-image.job.yaml"
 [[ -f "${dockerfile_path}" ]] || { echo "Missing ${dockerfile_path}" >&2; exit 2; }
 [[ -f "${template_path}" ]] || { echo "Missing ${template_path}" >&2; exit 2; }
-[[ -f "${UPLOAD_BUILDCTX_HELPER}" ]] || { echo "Missing ${UPLOAD_BUILDCTX_HELPER}" >&2; exit 2; }
-[[ -x "${WAIT_JOB_HELPER}" ]] || { echo "Missing ${WAIT_JOB_HELPER}" >&2; exit 2; }
-[[ -f "${REGISTRY_PROBE}" ]] || { echo "Missing ${REGISTRY_PROBE}" >&2; exit 2; }
+[[ -f "${root}/splat/scripts/upload_buildctx_from_archive.sh" ]] || {
+    echo "Missing ${root}/splat/scripts/upload_buildctx_from_archive.sh" >&2
+    exit 2
+}
+[[ -x "${root}/scripts/wait_job.sh" ]] || {
+    echo "Missing ${root}/scripts/wait_job.sh" >&2
+    exit 2
+}
 
 TAG="$(k8s_image_sanitize_tag "${TAG}")"
 [[ -n "${TAG}" ]] || { echo "Resolved empty registry tag." >&2; exit 2; }
@@ -102,7 +104,7 @@ K8S_NAMESPACE="${K8S_NAMESPACE}" \
 S3_SECRET_NAME="${S3_SECRET_NAME}" \
 S3_CONTEXT_BUCKET="${S3_CONTEXT_BUCKET}" \
 S3_CONTEXT_KEY="${s3_context_key}" \
-bash "${UPLOAD_BUILDCTX_HELPER}"
+bash "${root}/splat/scripts/upload_buildctx_from_archive.sh"
 
 job_yaml="${tmpdir}/build-${image_name}.yaml"
 KANIKO_CONTEXT="/workspace" \
@@ -129,11 +131,11 @@ render_kaniko_job_template \
     "/workspace/map/k8s/${dockerfile_name}" >"${job_yaml}"
 
 kubectl -n "${K8S_NAMESPACE}" apply -f "${job_yaml}"
-"${WAIT_JOB_HELPER}" "${job_name}" "${K8S_NAMESPACE}"
+"${root}/scripts/wait_job.sh" "${job_name}" "${K8S_NAMESPACE}"
 
 registry_repo="${REGISTRY_REPO#*/}"
 probe_output="$(
-    PYTHONPATH="${root}:${root}/mcp/src${PYTHONPATH:+:${PYTHONPATH}}" python3 "${REGISTRY_PROBE}" \
+    PYTHONPATH="${root}:${root}/mcp/src${PYTHONPATH:+:${PYTHONPATH}}" python3 -m scripts.dev.gitlab_registry_v2_probe \
         --registry-host "${REGISTRY_REPO%%/*}" \
         --registry-repo "${registry_repo}/${image_name}" \
         --tag "${TAG}" \

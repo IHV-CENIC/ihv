@@ -146,8 +146,9 @@ isolated Postgres `auth` schema; [k8s/field-capture.yaml](k8s/field-capture.yaml
 protected API and its additive `gis.field_capture_*` schema. Their init containers apply the
 respective schema before accepting traffic. Build and push only through the checked-in
 in-cluster workflow: Kaniko writes an image tarball without pushing, then the Job's Skopeo
-sidecar pushes that tarball to the private registry and the script resolves its immutable
-digest. Do not use a local Docker build or Kaniko's direct registry push path.
+sidecar pushes that tarball to the private registry and the package-owned
+`scripts.dev.gitlab_registry_v2_probe` command resolves its immutable digest. Do not use a local
+Docker build or Kaniko's direct registry push path.
 
 ```bash
 eval "$(FIELD_CAPTURE_COMPONENT=auth TAG=field-capture-auth bash \
