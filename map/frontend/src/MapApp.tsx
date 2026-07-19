@@ -9,16 +9,18 @@ import { ButtonGroup } from "@/components/ui/button-group";
 import { BoundaryControls } from "./components/BoundaryControls";
 import { ActiveLayerStack } from "./components/ActiveLayerStack";
 import { ImageryControls } from "./components/ImageryControls";
-import { MapOverlayCard, MapScaleLegend } from "./components/MapOverlayCard";
+import { MapOverlayCard } from "./components/MapOverlayCard";
 import { SensorControls } from "./components/SensorControls";
 import { DEFAULT_CENTER, DEFAULT_ZOOM, BASEMAPS } from "./mapConfig";
 import { useMapCatalogData } from "./hooks/useMapCatalogData";
 import { useMapLayerSync } from "./hooks/useMapLayerSync";
 import { useMapRuntime } from "./hooks/useMapRuntime";
+import { useMapVegetationScaleControl } from "./hooks/useMapVegetationScaleControl";
 import type {
   Basemap,
   DatasetGrouping,
   DatasetSort,
+  DatasetSortDirection,
   OverlayCardId,
   OverlayCardPosition,
   OverlayCardPositions,
@@ -47,6 +49,9 @@ export default function MapApp() {
   );
   const [imagerySort, setImagerySort] = useState<DatasetSort>(
     initialUiState.imagerySort || "date",
+  );
+  const [imagerySortDirection, setImagerySortDirection] = useState<DatasetSortDirection>(
+    initialUiState.imagerySortDirection || "ascending",
   );
   const [overlayCardPositions, setOverlayCardPositions] = useState<OverlayCardPositions>(
     initialUiState.overlayCardPositions || {},
@@ -91,6 +96,7 @@ export default function MapApp() {
       disclosures,
       imageryGrouping,
       imagerySort,
+      imagerySortDirection,
       overlayCardPositions,
       selectedDate,
       sensors: sensorsLoaded ? sensors : undefined,
@@ -106,6 +112,7 @@ export default function MapApp() {
     disclosures,
     imageryGrouping,
     imagerySort,
+    imagerySortDirection,
     overlayCardPositions,
     selectedDate,
     sensors,
@@ -138,6 +145,11 @@ export default function MapApp() {
       (!selectedDate || dataset.date === selectedDate) &&
       dataset.usesVegetationScale,
   );
+  useMapVegetationScaleControl({
+    mapReady,
+    mapRef,
+    visible: showVegetationLegend,
+  });
   const overlayExpanded = (key: string, defaultExpanded = true) =>
     disclosures[key] ?? defaultExpanded;
   const setOverlayExpanded = (key: string, expanded: boolean) => {
@@ -173,7 +185,9 @@ export default function MapApp() {
             setDisclosures={setDisclosures}
             setGrouping={setImageryGrouping}
             setSort={setImagerySort}
+            setSortDirection={setImagerySortDirection}
             sort={imagerySort}
+            sortDirection={imagerySortDirection}
             status={status}
           />
           <BoundaryControls
@@ -218,15 +232,6 @@ export default function MapApp() {
             )}
           </ButtonGroup>
         </div>
-        {showVegetationLegend ? (
-          <MapScaleLegend
-            expanded={overlayExpanded("overlay:vegetation")}
-            mapPanelRef={mapPanelElement}
-            onExpandedChange={(expanded) => setOverlayExpanded("overlay:vegetation", expanded)}
-            onPositionChange={setOverlayCardPosition}
-            position={overlayCardPositions.vegetation}
-          />
-        ) : null}
         {datasets.some((dataset) => dataset.enabled) ? (
           <MapOverlayCard
             ariaLabel="Active layers draw order"

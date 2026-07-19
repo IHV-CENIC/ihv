@@ -9,13 +9,22 @@
 #
 # Create `map-better-auth-runtime` separately. It contains the Better Auth secret and public
 # CILogon client ID; no credential belongs in this manifest. The existing JupyterHub
-# `cilogon-oauth` Secret supplies the CILogon client secret directly at runtime:
+# `cilogon-oauth` Secret supplies the CILogon client secret directly at runtime. Create the
+# separate `map-better-auth-email` Secret for transactional delivery; it is mounted only by this
+# broker and must contain the `BETTER_AUTH_SMTP_*` values plus `BETTER_AUTH_EMAIL_FROM`:
 #   kubectl -n ihv-cenic create secret generic map-better-auth-runtime \
 #     --from-literal=BETTER_AUTH_URL='https://map-ihv-cenic.nrp-nautilus.io' \
 #     --from-literal=BETTER_AUTH_SECRET='<at-least-32-random-bytes>' \
 #     --from-literal=BETTER_AUTH_CILOGON_CLIENT_ID='cilogon:/client_id/...' \
 #     --from-literal=BETTER_AUTH_TRUSTED_ORIGINS='https://map-ihv-cenic.nrp-nautilus.io' \
 #     --from-literal=BETTER_AUTH_ALLOWED_EMAIL_DOMAINS='sonoma.edu,ucsd.edu,ucr.edu'
+#   kubectl -n ihv-cenic create secret generic map-better-auth-email \
+#     --from-literal=BETTER_AUTH_SMTP_HOST='smtp.gmail.com' \
+#     --from-literal=BETTER_AUTH_SMTP_PORT='465' \
+#     --from-literal=BETTER_AUTH_SMTP_SECURE='true' \
+#     --from-literal=BETTER_AUTH_SMTP_USER='field-workspace@example.org' \
+#     --from-literal=BETTER_AUTH_SMTP_PASSWORD='<app-password>' \
+#     --from-literal=BETTER_AUTH_EMAIL_FROM='IHV Field Workspace <field-workspace@example.org>'
 #
 # Register this exact callback with CILogon before rollout:
 # https://map-ihv-cenic.nrp-nautilus.io/api/auth/oauth2/callback/cilogon
@@ -49,6 +58,8 @@ spec:
           envFrom:
             - secretRef:
                 name: map-better-auth-runtime
+            - secretRef:
+                name: map-better-auth-email
             - secretRef:
                 name: map-postgis-credentials
           env:
@@ -86,6 +97,8 @@ spec:
           envFrom:
             - secretRef:
                 name: map-better-auth-runtime
+            - secretRef:
+                name: map-better-auth-email
             - secretRef:
                 name: map-postgis-credentials
           env:

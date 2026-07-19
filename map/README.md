@@ -109,10 +109,15 @@ map origin and stores its secure session cookie there; the workspace exchanges t
 a short-lived JWT before each `/field-capture-api/v1/` request. The FastAPI service verifies
 the JWT locally against Better Auth's JWKS, issuer, and audience. Its only unauthenticated
 endpoint is `/healthz`; every `/v1/` endpoint requires that Bearer token. The initial workspace
-can create an account with an email and an at-least-eight-character password, sign in with that
-account, or continue with CILogon, then start an owned field session. The API creates owned
-capture sessions, appends GPS track points, records note/scout events, issues server-owned S3
-PUT URLs, and queues media processing only after S3 confirms the declared object size.
+can create an account with an email and an at-least-eight-character password, verify the
+address from its email link, sign in with that account, recover a forgotten password, or
+continue with CILogon, then start an owned field session. The API creates owned capture
+sessions, appends GPS track points, records note/scout events, issues server-owned S3 PUT URLs,
+and queues media processing only after S3 confirms the declared object size. The workspace
+submits geolocated notes or scout observations with typed source/severity metadata, editable
+transcript drafts, and photo/audio/video attachments. It uses current browser GPS when
+available, retains manual coordinate entry as a fallback, and shows each file's secure-upload
+or processing-queue state.
 
 The public map and its STAC/TiTiler requests remain usable with no session or with an expired
 cookie: those public source requests explicitly omit credentials, while the Nginx proxy strips
@@ -155,25 +160,29 @@ sed "s|__MAP_FIELD_CAPTURE_IMAGE__|$MAP_FIELD_CAPTURE_IMAGE|g" \
   map/k8s/field-capture.yaml | kubectl -n ihv-cenic apply -f -
 ```
 
-Before deployment, create `map-better-auth-runtime` and `map-field-capture-runtime` as
-documented in their manifests, and retain the existing `s3-credentials` and
-`map-postgis-credentials` Secrets. Better Auth reads the CILogon client secret directly from
-the JupyterHub-owned `cilogon-oauth` Secret's `client-secret` key, so do not copy it into a
-second Secret. Register
+Before deployment, create `map-better-auth-runtime`, the broker-only `map-better-auth-email`,
+and `map-field-capture-runtime` Secrets as documented in their manifests, and retain the
+existing `s3-credentials` and `map-postgis-credentials` Secrets. `map-better-auth-email` holds
+`BETTER_AUTH_SMTP_HOST`, `BETTER_AUTH_SMTP_PORT`, `BETTER_AUTH_SMTP_SECURE`,
+`BETTER_AUTH_SMTP_USER`, `BETTER_AUTH_SMTP_PASSWORD`, and `BETTER_AUTH_EMAIL_FROM`; keep its
+SMTP credential outside the repository. Better Auth reads the CILogon client secret directly
+from the JupyterHub-owned `cilogon-oauth` Secret's `client-secret` key, so do not copy it into
+a second Secret. Register
 `https://map-ihv-cenic.nrp-nautilus.io/api/auth/oauth2/callback/cilogon` with the existing
 CILogon client. Better Auth requires `BETTER_AUTH_URL`, a high-entropy `BETTER_AUTH_SECRET`,
 the CILogon client ID, trusted map origin, and allowed CILogon email domains (defaulting to the
 existing Sonoma State, UC San Diego, and UC Riverside domains). Native field-workspace accounts
-do not require CILogon or an additional runtime secret. Email verification and password-reset
-delivery are deliberately not configured until a transactional mail service is selected; the
-field-workspace form therefore does not advertise either flow. The field API requires
-`FIELD_CAPTURE_BETTER_AUTH_ISSUER`, `FIELD_CAPTURE_BETTER_AUTH_JWKS_URL`,
-`FIELD_CAPTURE_BETTER_AUTH_AUDIENCE`, `FIELD_CAPTURE_UPLOAD_PREFIX`, `FIELD_CAPTURE_STT_URL`,
-and `FIELD_CAPTURE_STT_MODEL`. `FIELD_CAPTURE_STT_API_KEY` is optional and is only needed when
-the configured endpoint uses API-key authentication. The API falls back to the project standard
-`S3_BUCKET` and `S3_ENDPOINT_URL`; AWS keys and the endpoint stay in `s3-credentials`, while
-PostGIS values remain in `map-postgis-credentials`. Configure the S3 bucket CORS policy to
-permit the map origin to PUT signed `IHV/SCOUT/` objects.
+must verify their email before they can sign in. The broker sends a new verification link on an
+unverified sign-in attempt and serves password-reset links through `/api/auth/` before
+returning the browser to `/field-capture`; reset requests retain Better Auth's non-enumerating
+response. The field API requires `FIELD_CAPTURE_BETTER_AUTH_ISSUER`,
+`FIELD_CAPTURE_BETTER_AUTH_JWKS_URL`, `FIELD_CAPTURE_BETTER_AUTH_AUDIENCE`,
+`FIELD_CAPTURE_UPLOAD_PREFIX`, `FIELD_CAPTURE_STT_URL`, and `FIELD_CAPTURE_STT_MODEL`.
+`FIELD_CAPTURE_STT_API_KEY` is optional and is only needed when the configured endpoint uses
+API-key authentication. The API falls back to the project standard `S3_BUCKET` and
+`S3_ENDPOINT_URL`; AWS keys and the endpoint stay in `s3-credentials`, while PostGIS values
+remain in `map-postgis-credentials`. Configure the S3 bucket CORS policy to permit the map
+origin to PUT signed `IHV/SCOUT/` objects.
 
 Better Auth trusts the `10.0.0.0/8` internal proxy range when resolving a client address from
 Nginx's forwarded-address chain. The broker remains a ClusterIP Service, so public traffic
@@ -277,29 +286,31 @@ as `<generation source> - <map format> - <block>` (for example, `Pix4D - Orthomo
 `ODM - Orthomosaic - Ca`). The source label uses published STAC provenance, the format derives
 from product metadata, and missing block IDs render as `All`. The imagery toolbar beside the
 all/none/invert actions can show no groups or group layers by type, block, or date, and can
-independently sort the catalog controls by type, block, or date. Type grouping retains RGB and
-multispectral categories; static vegetation products remain in the multispectral group and show
-their index type. The public map omits cloud-optimized orthomosaics whose STAC footprint is
-smaller than 50 m in both dimensions, while retaining their source and catalog records. Each
-multispectral orthomosaic exposes an NDVI, NDRE, GNDVI, MSAVI, EVI, or NDWI selector that
-renders the matching TiTiler expression against the confirmed Red, Green, NIR, and RedEdge band
-layout. The current Pix4D orthomosaic has only Red, Green, Blue, and Alpha bands, so it exposes
-an RGB/VARI selector instead: VARI uses its RGB bands but it cannot produce the NIR- or
-RedEdge-dependent multispectral indices. All, none, and invert controls apply to every imagery
-layer while preserving the selected-date filter. It provides a bottom timeline whose
-availability markers and slider range contain only currently enabled imagery dates; if a layer
-toggle removes the selected date, it moves to the newest remaining enabled date. Above the
-category selectors, each category checkbox enables or disables its complete RGB or
-multispectral group. The drag-enabled Active Layers floating card lists only selected rasters
-from top to bottom and hides when none are selected; dropping a layer changes its MapLibre draw
-order while keeping vineyard boundaries and sensors above every raster layer. The saved UI
-state also retains this imagery order and each floating-card position across reloads. The
-full-width map is paired with a horizontal top control bar: the project text stays centered
-while Imagery layers, Boundaries, and Sensors align left as independently scrollable menus, so
-their full controls remain available without reserving a permanent sidebar. The map also has a
-compact Street, Topo, and Satellite basemap switcher. Its selection is persisted locally and
-changing it rehydrates the current camera and selected IHV layers. Bottom-left map controls
-include a metric distance scale plus a red-to-green `RdYlGn` legend while a visible
+independently sort the catalog controls by type, block, or date. A button immediately right of
+the sort selector reverses the catalog between ascending and descending order without changing
+the Active Layers draw order. Type grouping retains RGB and multispectral categories; static
+vegetation products remain in the multispectral group and show their index type. The public map
+omits cloud-optimized orthomosaics whose STAC footprint is smaller than 50 m in both
+dimensions, while retaining their source and catalog records. Each multispectral orthomosaic
+exposes an NDVI, NDRE, GNDVI, MSAVI, EVI, or NDWI selector that renders the matching TiTiler
+expression against the confirmed Red, Green, NIR, and RedEdge band layout. The current Pix4D
+orthomosaic has only Red, Green, Blue, and Alpha bands, so it exposes an RGB/VARI selector
+instead: VARI uses its RGB bands but it cannot produce the NIR- or RedEdge-dependent
+multispectral indices. All, none, and invert controls apply to every imagery layer while
+preserving the selected-date filter. It provides a bottom timeline whose availability markers
+and slider range contain only currently enabled imagery dates; if a layer toggle removes the
+selected date, it moves to the newest remaining enabled date. Above the category selectors,
+each category checkbox enables or disables its complete RGB or multispectral group. The
+drag-enabled Active Layers floating card lists only selected rasters from top to bottom and
+hides when none are selected; dropping a layer changes its MapLibre draw order while keeping
+vineyard boundaries and sensors above every raster layer. The saved UI state also retains this
+imagery order and each floating-card position across reloads. The full-width map is paired with
+a horizontal top control bar: the project text stays centered while Imagery layers, Boundaries,
+and Sensors align left as independently scrollable menus, so their full controls remain
+available without reserving a permanent sidebar. The map also has a compact Street, Topo, and
+Satellite basemap switcher. Its selection is persisted locally and changing it rehydrates the
+current camera and selected IHV layers. Bottom-left MapLibre controls include a metric distance
+scale plus a fixed red-to-green `RdYlGn` legend immediately to its right while a visible
 vegetation-index layer uses the `-1` to `+1` scale. Sensor `label` values appear beside their
 markers only at a visual scale below 100 m, avoiding clutter while viewing the whole vineyard.
 The layer-list date uses the unambiguous `YYYY-MM-DD` form. The reference panel also shows the
@@ -307,12 +318,12 @@ The layer-list date uses the unambiguous `YYYY-MM-DD` form. The reference panel 
 grouped by their canonical vineyard block and update the static MapLibre source client-side.
 This remains a static map layer, while a live PostGIS sensor-query API remains Phase 4 work.
 Footprint inspection and metadata panels remain follow-up Phase 3 work. The browser retains the
-map viewport, selected imagery date, imagery grouping, sort, and per-layer render choices,
-imagery/boundary/sensor selections, sensor visibility, and collapsed control groups in
-versioned local storage under `ihv-map-ui-state-v2`. The state uses stable STAC and GeoJSON
-feature IDs, validates every stored field before reuse, ignores prior schema versions, and
-never writes preferences back to the catalog or map services. Public catalog and tile requests
-omit browser cookies, so stale browser sessions cannot affect map data requests.
+map viewport, selected imagery date, imagery grouping, sort field and direction, and per-layer
+render choices, imagery/boundary/sensor selections, sensor visibility, and collapsed control
+groups in versioned local storage under `ihv-map-ui-state-v2`. The state uses stable STAC and
+GeoJSON feature IDs, validates every stored field before reuse, ignores prior schema versions,
+and never writes preferences back to the catalog or map services. Public catalog and tile
+requests omit browser cookies, so stale browser sessions cannot affect map data requests.
 
 Regenerate the static boundary layer after updating the canonical June 24 KMZ with:
 

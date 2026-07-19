@@ -20,6 +20,9 @@ export type DatasetGrouping = "none" | "type" | "block" | "date";
 /** Catalog metadata fields available for ordering imagery inside a browser section. */
 export type DatasetSort = "type" | "block" | "date";
 
+/** Direction applied to the imagery browser's catalog sort without changing map draw order. */
+export type DatasetSortDirection = "ascending" | "descending";
+
 export type VegetationIndex = "ndvi" | "ndre" | "gndvi" | "msavi" | "evi" | "ndwi";
 
 /** Renderings available for RGB orthomosaics with red, green, and blue bands. */
@@ -56,7 +59,7 @@ export type Viewport = {
   zoom: number;
 };
 
-export type OverlayCardId = "activeLayers" | "timeline" | "vegetation";
+export type OverlayCardId = "activeLayers" | "timeline";
 
 export type OverlayCardPosition = {
   x: number;
@@ -76,6 +79,7 @@ export type PersistedUiState = {
   knownSensorIds?: string[];
   imageryGrouping?: DatasetGrouping;
   imagerySort?: DatasetSort;
+  imagerySortDirection?: DatasetSortDirection;
   overlayCardPositions?: OverlayCardPositions;
   orderedDatasetIds?: string[];
   rgbRenderingByDatasetId?: Record<string, RgbRendering>;

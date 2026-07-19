@@ -6,7 +6,7 @@ import {
   formatDate,
   formatDatasetName,
 } from "./mapCatalogDatasets";
-import type { Dataset, DatasetGrouping, DatasetSort } from "./types";
+import type { Dataset, DatasetGrouping, DatasetSort, DatasetSortDirection } from "./types";
 
 export const DATASET_GROUPING_OPTIONS: ReadonlyArray<{
   label: string;
@@ -45,14 +45,20 @@ function sortValue(dataset: Dataset, sort: DatasetSort): string {
   return dataset.date || "9999-12-31";
 }
 
-/** Sort catalog items predictably while retaining a readable name and layer-ID tie breaker. */
-export function sortedDatasets(datasets: Dataset[], sort: DatasetSort): Dataset[] {
-  return [...datasets].sort(
-    (left, right) =>
+/** Sort catalog items predictably while retaining readable name and layer-ID tie breakers. */
+export function sortedDatasets(
+  datasets: Dataset[],
+  sort: DatasetSort,
+  direction: DatasetSortDirection = "ascending",
+): Dataset[] {
+  const multiplier = direction === "descending" ? -1 : 1;
+  return [...datasets].sort((left, right) => {
+    const comparison =
       collator.compare(sortValue(left, sort), sortValue(right, sort)) ||
       collator.compare(formatDatasetName(left.feature), formatDatasetName(right.feature)) ||
-      collator.compare(left.layerId, right.layerId),
-  );
+      collator.compare(left.layerId, right.layerId);
+    return comparison * multiplier;
+  });
 }
 
 function groupDefinition(dataset: Dataset, grouping: Exclude<DatasetGrouping, "none">) {
@@ -72,12 +78,16 @@ function compareBrowserGroups(
   left: DatasetBrowserGroup,
   right: DatasetBrowserGroup,
   grouping: Exclude<DatasetGrouping, "none">,
+  direction: DatasetSortDirection,
 ): number {
+  let comparison: number;
   if (grouping === "type") {
     const typeOrder = (group: DatasetBrowserGroup) => (group.key === "type:rgb" ? 0 : 1);
-    return typeOrder(left) - typeOrder(right);
+    comparison = typeOrder(left) - typeOrder(right);
+  } else {
+    comparison = collator.compare(left.label || "", right.label || "");
   }
-  return collator.compare(left.label || "", right.label || "");
+  return direction === "descending" ? -comparison : comparison;
 }
 
 /** Group a sorted catalog list for the imagery chooser without changing map draw order. */
@@ -85,8 +95,9 @@ export function browserDatasetGroups(
   datasets: Dataset[],
   grouping: DatasetGrouping,
   sort: DatasetSort,
+  direction: DatasetSortDirection = "ascending",
 ): DatasetBrowserGroup[] {
-  const sorted = sortedDatasets(datasets, sort);
+  const sorted = sortedDatasets(datasets, sort, direction);
   if (grouping === "none") return [{ key: "all", label: null, datasets: sorted }];
 
   const groups = new Map<string, DatasetBrowserGroup>();
@@ -96,5 +107,7 @@ export function browserDatasetGroups(
     group.datasets.push(dataset);
     groups.set(key, group);
   }
-  return [...groups.values()].sort((left, right) => compareBrowserGroups(left, right, grouping));
+  return [...groups.values()].sort((left, right) =>
+    compareBrowserGroups(left, right, grouping, direction),
+  );
 }

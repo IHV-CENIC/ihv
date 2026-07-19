@@ -28,11 +28,17 @@
 
 ## Priority Task
 
-- [ ] layer sorting: add button to cycle through ascending/descending sort order to the right
+- [x] layer sorting: add button to cycle through ascending/descending sort order to the right
       of the sort dropdown
+  - Added an accessible, persisted ascending/descending toggle beside the catalog sort
+    selector. It reverses imagery browser groups and entries without changing MapLibre Active
+    Layers draw order.
 
-- [ ] webapp: replace floating vegetation index scale with fixed scale to the right of the
+- [x] webapp: replace floating vegetation index scale with fixed scale to the right of the
       distance scale element
+  - Replaced the draggable overlay with a fixed MapLibre control immediately right of the
+    metric scale. It appears only while an enabled vegetation-index layer is visible and no
+    longer persists a floating-card position.
 
 - [x] currently imagery layers are grouped by type (RGB, multispectral) - add a dropdown next
       to the selection buttons to change the grouping (none, type, block, date); add a dropdown
@@ -46,6 +52,8 @@
   - Added MSAVI, EVI, and NDWI expressions to the persisted multispectral selector and an
     RGB/VARI selector for true RGB orthomosaics. Public TiTiler requests validated every new
     expression; MSAVI uses explicit multiplication because TiTiler interprets `^` as XOR.
+
+<!-- working-on: Configure transactional email delivery, then require verification and add password recovery for native field-workspace accounts. -->
 
 - [/] webui: Build a protected field-capture API: sessions/tracks, notes/scout events,
   presigned media uploads, PostGIS writes, and async media/STT processing.
@@ -65,8 +73,8 @@
       CILogon sign-in remains blocked until CILogon registers
       `https://map-ihv-cenic.nrp-nautilus.io/api/auth/oauth2/callback/cilogon` for client
       `cilogon:/client_id/676ea24c778ee2e30433392f40bb72fb`.
-  - [ ] Configure transactional email delivery, then require verification and add password
-        recovery for native field-workspace accounts.
+  - [/] Configure transactional email delivery, then require verification and add password
+    recovery for native field-workspace accounts.
   - [x] Build a protected field-capture API: sessions/tracks, notes/scout events, presigned
         media uploads, PostGIS writes, and async media/STT processing.
     - Added `map.field_capture` as a separate private FastAPI service with Better Auth JWKS
@@ -79,8 +87,10 @@
     - Added a CILogon sign-in/sign-out view at `/field-capture`, a first field-session action,
       same-origin authenticated API routing, and cookie-free STAC/TiTiler forwarding. A stale
       auth cookie returns only the field workspace to sign-in and cannot block public map data.
-  - [ ] Build note/scout submission UI: GPS or draggable pin, typed metadata, attached
+  - [x] Build note/scout submission UI: GPS or draggable pin, typed metadata, attached
         photos/audio/video, upload status, and editable transcript.
+    - Added a session-bound private form with current-GPS/manual coordinates, typed metadata,
+      editable transcript drafts, signed media PUTs, and per-file upload/queue status.
   - [ ] scout mode: when enabled, records gps track, optional streaming audio/video recording;
         audio transcript STT and geolocated notes added to track
   - [/] implement stt with NVIDIA NeMo Canary

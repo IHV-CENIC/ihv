@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 from types import SimpleNamespace
 from uuid import uuid4
@@ -263,9 +264,11 @@ def test_better_auth_broker_owns_same_origin_sessions_and_jwks() -> None:
     service = next(document for document in documents if document["kind"] == "Service")
     auth = Path("map/better_auth/src/auth.js").read_text()
     config = Path("map/better_auth/src/config.js").read_text()
+    email = Path("map/better_auth/src/email.js").read_text()
     server = Path("map/better_auth/src/server.js").read_text()
     migration = Path("map/better_auth/src/migrate.js").read_text()
     dockerfile = Path("map/k8s/Dockerfile.better-auth").read_text()
+    package = json.loads(Path("map/better_auth/package.json").read_text())
     verifier = Path("map/field_capture/auth.py").read_text()
 
     assert deployment["metadata"]["name"] == "map-better-auth"
@@ -287,20 +290,35 @@ def test_better_auth_broker_owns_same_origin_sessions_and_jwks() -> None:
             "name": "cilogon-oauth",
             "key": "client-secret",
         }
+        assert [item["secretRef"]["name"] for item in container["envFrom"]] == [
+            "map-better-auth-runtime",
+            "map-better-auth-email",
+            "map-postgis-credentials",
+        ]
     assert service["spec"]["type"] == "ClusterIP"
     assert 'basePath: "/api/auth"' in auth
     assert 'providerId: "cilogon"' in auth
     assert "emailAndPassword" in auth
     assert "enabled: true" in auth
     assert "minPasswordLength: 8" in auth
+    assert "requireEmailVerification: true" in auth
+    assert "revokeSessionsOnPasswordReset: true" in auth
+    assert "sendResetPassword: sendPasswordResetEmail" in auth
+    assert "sendOnSignIn: true" in auth
+    assert "sendVerificationEmail," in auth
     assert 'trustedProxies: ["10.0.0.0/8"]' in auth
     assert 'audience: "field-capture-api"' in auth
     assert "BETTER_AUTH_ALLOWED_EMAIL_DOMAINS" in config
+    assert "BETTER_AUTH_SMTP_PASSWORD" in config
+    assert "BETTER_AUTH_EMAIL_FROM" in config
     assert "must be at least 32 characters" in config
+    assert "nodemailer" in package["dependencies"]
+    assert "destination.pathname = `/api/auth${destination.pathname}`" in email
+    assert "verifyTransactionalEmailTransport" in email
     assert "WORKDIR /app" in dockerfile
     assert "RUN npm ci --omit=dev" in dockerfile
     assert 'app.on(["GET", "POST"], "/api/auth/*"' in server
-    assert 'create schema if not exists auth' in migration
+    assert "create schema if not exists auth" in migration
     assert "BetterAuthTokenVerifier" in verifier
     assert 'algorithms=["EdDSA"]' in verifier
 
@@ -408,12 +426,8 @@ def test_field_capture_images_use_kaniko_tar_and_skopeo_push() -> None:
     builder = Path("map/scripts/build_field_capture_image_in_k8s.sh").read_text(
         encoding="utf-8"
     )
-    template = Path("splat/k8s/jobs/build-train-image.job.yaml").read_text(
-        encoding="utf-8"
-    )
-    renderer = Path("splat/scripts/common_manifest_jobs.sh").read_text(
-        encoding="utf-8"
-    )
+    template = Path("splat/k8s/jobs/build-train-image.job.yaml").read_text(encoding="utf-8")
+    renderer = Path("splat/scripts/common_manifest_jobs.sh").read_text(encoding="utf-8")
 
     assert "KANIKO_OUTPUT_ARGS_BLOCK" not in builder
     assert "--skip-push-permission-check" not in builder

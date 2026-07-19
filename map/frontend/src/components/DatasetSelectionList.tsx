@@ -26,6 +26,7 @@ import type {
   Dataset,
   DatasetGrouping,
   DatasetSort,
+  DatasetSortDirection,
   RgbRendering,
   VegetationIndex,
 } from "../types";
@@ -38,6 +39,7 @@ type DatasetSelectionListProps = {
   setDatasets: Dispatch<SetStateAction<Dataset[]>>;
   setDisclosures: Dispatch<SetStateAction<Record<string, boolean>>>;
   sort: DatasetSort;
+  sortDirection: DatasetSortDirection;
 };
 
 /** Render catalog groups and update each raster's visibility or selected vegetation index. */
@@ -48,6 +50,7 @@ export function DatasetSelectionList({
   setDatasets,
   setDisclosures,
   sort,
+  sortDirection,
 }: DatasetSelectionListProps) {
   const updateDatasetEnabled = (layerId: string, enabled: boolean) => {
     setDatasets((current) =>
@@ -167,55 +170,61 @@ export function DatasetSelectionList({
 
   return (
     <>
-      {browserDatasetGroups(datasets, grouping, sort).map(({ key, label, datasets: group }) => {
-        if (!group.length) return null;
-        if (!label) {
-          return (
-            <div className="dataset-list" key={key}>
-              {controls(group)}
-            </div>
-          );
-        }
-        const accordionKey = `dataset-group:${key}`;
-        const enabledCount = group.filter((dataset) => dataset.enabled).length;
-        const groupChecked: boolean | "indeterminate" =
-          enabledCount === 0 ? false : enabledCount === group.length ? true : "indeterminate";
-        const groupId = `dataset-group-${key.replace(/[^a-z0-9_-]/gi, "-")}`;
-        return (
-          <Accordion
-            className="layer-group"
-            key={accordionKey}
-            {...disclosureAccordion(disclosures, setDisclosures, accordionKey)}
-          >
-            <AccordionItem className="border-none" value={accordionKey}>
-              <div className="layer-group-heading">
-                <Checkbox
-                  aria-label={`Toggle ${label} imagery`}
-                  checked={groupChecked}
-                  id={groupId}
-                  onCheckedChange={(checked) =>
-                    updateGroupEnabled(
-                      group.map((dataset) => dataset.layerId),
-                      checked === true,
-                    )
-                  }
-                />
-                <AccordionTrigger className="hover:no-underline">
-                  <span className="accordion-title">
-                    <span>{label}</span>
-                    <span className="group-count">
-                      {enabledCount}/{group.length}
-                    </span>
-                  </span>
-                </AccordionTrigger>
+      {browserDatasetGroups(datasets, grouping, sort, sortDirection).map(
+        ({ key, label, datasets: group }) => {
+          if (!group.length) return null;
+          if (!label) {
+            return (
+              <div className="dataset-list" key={key}>
+                {controls(group)}
               </div>
-              <AccordionContent className="pb-0">
-                <div className="dataset-list">{controls(group)}</div>
-              </AccordionContent>
-            </AccordionItem>
-          </Accordion>
-        );
-      })}
+            );
+          }
+          const accordionKey = `dataset-group:${key}`;
+          const enabledCount = group.filter((dataset) => dataset.enabled).length;
+          const groupChecked: boolean | "indeterminate" =
+            enabledCount === 0
+              ? false
+              : enabledCount === group.length
+                ? true
+                : "indeterminate";
+          const groupId = `dataset-group-${key.replace(/[^a-z0-9_-]/gi, "-")}`;
+          return (
+            <Accordion
+              className="layer-group"
+              key={accordionKey}
+              {...disclosureAccordion(disclosures, setDisclosures, accordionKey)}
+            >
+              <AccordionItem className="border-none" value={accordionKey}>
+                <div className="layer-group-heading">
+                  <Checkbox
+                    aria-label={`Toggle ${label} imagery`}
+                    checked={groupChecked}
+                    id={groupId}
+                    onCheckedChange={(checked) =>
+                      updateGroupEnabled(
+                        group.map((dataset) => dataset.layerId),
+                        checked === true,
+                      )
+                    }
+                  />
+                  <AccordionTrigger className="hover:no-underline">
+                    <span className="accordion-title">
+                      <span>{label}</span>
+                      <span className="group-count">
+                        {enabledCount}/{group.length}
+                      </span>
+                    </span>
+                  </AccordionTrigger>
+                </div>
+                <AccordionContent className="pb-0">
+                  <div className="dataset-list">{controls(group)}</div>
+                </AccordionContent>
+              </AccordionItem>
+            </Accordion>
+          );
+        },
+      )}
     </>
   );
 }

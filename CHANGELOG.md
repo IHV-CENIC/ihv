@@ -2,6 +2,24 @@
 
 ## 2026-07-18
 
+- Configured Gmail-backed transactional delivery through a dedicated Better Auth-only
+  Kubernetes Secret. Native field-workspace accounts now must verify their email before signing
+  in, receive a fresh verification link when needed, and can complete a token-backed password
+  recovery flow from the same-origin workspace; reset sessions are revoked after the password
+  changes.
+
+- Added private field-workspace submission controls for geolocated notes and scout
+  observations, typed metadata, editable transcript drafts, and direct photo/audio/video
+  uploads with visible per-file queue status.
+
+- Replaced the draggable vegetation-index legend with a fixed MapLibre control immediately
+  right of the metric distance scale. It appears only for active vegetation-index imagery and
+  no longer saves a floating-card position.
+
+- Added an accessible ascending/descending direction button beside the public imagery browser's
+  catalog sort selector. The selected direction persists across reloads and reorders browser
+  groups and layers without changing MapLibre's Active Layers draw order.
+
 - Enabled native email/password field-workspace accounts alongside CILogon. The same-origin
   Better Auth broker now creates an immediate session after an at-least-eight-character
   password sign-up, and the private workspace provides accessible sign-in and account-creation

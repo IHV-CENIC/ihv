@@ -19,6 +19,22 @@ function splitOrigins(value) {
     .filter(Boolean);
 }
 
+function requiredPort(name) {
+  const value = Number(required(name));
+  if (!Number.isInteger(value) || value < 1 || value > 65535) {
+    throw new Error(`${name} must be an integer between 1 and 65535`);
+  }
+  return value;
+}
+
+function requiredBoolean(name) {
+  const value = required(name);
+  if (value !== "true" && value !== "false") {
+    throw new Error(`${name} must be true or false`);
+  }
+  return value === "true";
+}
+
 export const config = {
   baseURL: required("BETTER_AUTH_URL").replace(/\/$/, ""),
   allowedEmailDomains: splitOrigins(
@@ -27,6 +43,14 @@ export const config = {
   cilogonClientId: required("BETTER_AUTH_CILOGON_CLIENT_ID"),
   cilogonClientSecret: required("BETTER_AUTH_CILOGON_CLIENT_SECRET"),
   secret: requiredSecret("BETTER_AUTH_SECRET"),
+  smtp: {
+    from: required("BETTER_AUTH_EMAIL_FROM"),
+    host: required("BETTER_AUTH_SMTP_HOST"),
+    password: required("BETTER_AUTH_SMTP_PASSWORD"),
+    port: requiredPort("BETTER_AUTH_SMTP_PORT"),
+    secure: requiredBoolean("BETTER_AUTH_SMTP_SECURE"),
+    user: required("BETTER_AUTH_SMTP_USER"),
+  },
   trustedOrigins: splitOrigins(
     process.env.BETTER_AUTH_TRUSTED_ORIGINS || required("BETTER_AUTH_URL"),
   ),

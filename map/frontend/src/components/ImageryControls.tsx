@@ -2,11 +2,9 @@
 
 import type { Dispatch, SetStateAction } from "react";
 
-import {
-  DATASET_GROUPING_OPTIONS,
-  DATASET_SORT_OPTIONS,
-} from "../mapDatasetBrowsing";
-import type { Dataset, DatasetGrouping, DatasetSort } from "../types";
+import { DATASET_GROUPING_OPTIONS, DATASET_SORT_OPTIONS } from "../mapDatasetBrowsing";
+import type { Dataset, DatasetGrouping, DatasetSort, DatasetSortDirection } from "../types";
+import { Button } from "./ui/button";
 import { DatasetSelectionList } from "./DatasetSelectionList";
 import { FeatureSelectionActions } from "./FeatureSelectionActions";
 import { MapControlPanel } from "./MapControlPanel";
@@ -19,7 +17,9 @@ type ImageryControlsProps = {
   setDisclosures: Dispatch<SetStateAction<Record<string, boolean>>>;
   setGrouping: Dispatch<SetStateAction<DatasetGrouping>>;
   setSort: Dispatch<SetStateAction<DatasetSort>>;
+  setSortDirection: Dispatch<SetStateAction<DatasetSortDirection>>;
   sort: DatasetSort;
+  sortDirection: DatasetSortDirection;
   status: { message: string; state: "ready" | "error" };
 };
 
@@ -32,7 +32,9 @@ export function ImageryControls({
   setDisclosures,
   setGrouping,
   setSort,
+  setSortDirection,
   sort,
+  sortDirection,
   status,
 }: ImageryControlsProps) {
   const selectedDatasetCount = datasets.filter(({ enabled }) => enabled).length;
@@ -67,7 +69,9 @@ export function ImageryControls({
             )
           }
           onNone={() =>
-            setDatasets((current) => current.map((dataset) => ({ ...dataset, enabled: false })))
+            setDatasets((current) =>
+              current.map((dataset) => ({ ...dataset, enabled: false })),
+            )
           }
         />
         <label className="imagery-browse-control">
@@ -84,20 +88,40 @@ export function ImageryControls({
             ))}
           </select>
         </label>
-        <label className="imagery-browse-control">
-          <span>Sort</span>
-          <select
-            aria-label="Sort imagery layers"
-            onChange={(event) => setSort(event.target.value as DatasetSort)}
-            value={sort}
+        <div className="imagery-sort-control">
+          <label className="imagery-browse-control">
+            <span>Sort</span>
+            <select
+              aria-label="Sort imagery layers"
+              onChange={(event) => setSort(event.target.value as DatasetSort)}
+              value={sort}
+            >
+              {DATASET_SORT_OPTIONS.map(({ label, value }) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <Button
+            aria-label={`Use ${sortDirection === "ascending" ? "descending" : "ascending"} imagery sort order`}
+            aria-pressed={sortDirection === "descending"}
+            className="imagery-sort-direction"
+            data-sort-direction={sortDirection}
+            onClick={() =>
+              setSortDirection((current) =>
+                current === "ascending" ? "descending" : "ascending",
+              )
+            }
+            size="icon-xs"
+            title={`Currently ${sortDirection}; activate to reverse`}
+            type="button"
+            variant="outline"
           >
-            {DATASET_SORT_OPTIONS.map(({ label, value }) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </label>
+            <span aria-hidden="true">{sortDirection === "ascending" ? "↑" : "↓"}</span>
+            <span className="sr-only">{sortDirection}</span>
+          </Button>
+        </div>
       </div>
       {datasets.length ? (
         <div className="dataset-groups">
@@ -108,6 +132,7 @@ export function ImageryControls({
             setDatasets={setDatasets}
             setDisclosures={setDisclosures}
             sort={sort}
+            sortDirection={sortDirection}
           />
         </div>
       ) : (

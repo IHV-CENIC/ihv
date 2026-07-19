@@ -77,6 +77,9 @@ def test_field_workspace_uses_same_origin_auth_without_coupling_public_map_reque
 
     entrypoint = (ROOT / "map/frontend/src/main.tsx").read_text()
     workspace = (ROOT / "map/frontend/src/FieldCaptureWorkspace.tsx").read_text()
+    submission = (
+        ROOT / "map/frontend/src/components/FieldCaptureSubmissionForm.tsx"
+    ).read_text()
     auth_client = (ROOT / "map/frontend/src/authClient.ts").read_text()
     catalog_requests = (ROOT / "map/frontend/src/catalog/mapCatalogRequests.ts").read_text()
     nginx_conf = (ROOT / "map/frontend/nginx.conf").read_text()
@@ -87,11 +90,22 @@ def test_field_workspace_uses_same_origin_auth_without_coupling_public_map_reque
     assert "authClient.signIn.oauth2" in workspace
     assert "authClient.signUp.email" in workspace
     assert "authClient.signIn.email" in workspace
+    assert "authClient.requestPasswordReset" in workspace
+    assert "authClient.resetPassword" in workspace
+    assert "Forgot password?" in workspace
+    assert "Check your inbox to verify your email before signing in." in workspace
     assert "Create field account" in workspace
-    assert 'minLength={8}' in workspace
+    assert "minLength={8}" in workspace
     assert 'credentials: "omit"' in catalog_requests
-    assert 'location /field-capture-api/' in nginx_conf
+    assert "location /field-capture-api/" in nginx_conf
     assert 'proxy_set_header Cookie "";' in nginx_conf
+    assert "FieldCaptureSubmissionForm" in workspace
+    assert "navigator.geolocation.getCurrentPosition" in submission
+    assert 'accept="image/*,audio/*,video/*"' in submission
+    assert 'privateJson<EventResponse>("/events"' in submission
+    assert 'privateJson<PresignResponse>("/media/presign"' in submission
+    assert "privateJson(`/media/${upload.media_id}/complete`, {})" in submission
+    assert "Editable transcript" in submission
 
 
 def test_react_vite_frontend_keeps_the_static_deployment_contract() -> None:
@@ -247,6 +261,9 @@ def test_react_frontend_retains_boundary_and_sensor_map_behavior() -> None:
     layer_sync = (ROOT / "map/frontend/src/hooks/useMapLayerSync.ts").read_text()
     overlay = (ROOT / "map/frontend/src/components/MapOverlayCard.tsx").read_text()
     runtime = (ROOT / "map/frontend/src/hooks/useMapRuntime.ts").read_text()
+    vegetation_scale = (
+        ROOT / "map/frontend/src/hooks/useMapVegetationScaleControl.ts"
+    ).read_text()
     boundary_geometry = (ROOT / "map/frontend/src/mapBoundaryGeometry.ts").read_text()
     presentation = (ROOT / "map/frontend/src/mapBoundaryPresentation.ts").read_text()
     ugcs_labels = (ROOT / "map/frontend/src/mapUgcsLabels.ts").read_text()
@@ -277,12 +294,20 @@ def test_react_frontend_retains_boundary_and_sensor_map_behavior() -> None:
     assert '"text-font": ["Open Sans Italic", "Arial Unicode MS Regular"]' in config
     assert "as any" not in layer_sync
     assert 'new maplibregl.ScaleControl({ maxWidth: 120, unit: "metric" })' in runtime
-    assert "MapScaleLegend" in app
+    assert "useMapVegetationScaleControl" in app
+    assert "MapScaleLegend" not in app
+    assert 'map.addControl(control, "bottom-left")' in vegetation_scale
+    assert '"maplibregl-ctrl map-vegetation-scale-control"' in vegetation_scale
+    assert "container.hidden = !visible" in vegetation_scale
+    assert "map.hasControl(control)" in vegetation_scale
     assert 'from "@/components/ui/collapsible"' in overlay
     assert "<MapOverlayCard" in app
     assert "onPointerDown={startDragging}" in overlay
     assert "overlayCardPositions" in app
     assert "linear-gradient(" in styles
+    assert ".maplibregl-ctrl-bottom-left .map-vegetation-scale-control" in styles
+    assert "clear: none;" in styles
+    assert ".map-scale-legend" not in styles
 
 
 def test_ugcs_label_anchors_stay_with_their_own_boundaries_across_zoom_levels() -> None:
@@ -486,15 +511,21 @@ def test_react_frontend_can_group_and_sort_the_imagery_browser() -> None:
 
     assert "imageryGrouping" in app
     assert "imagerySort" in app
+    assert "imagerySortDirection" in app
     assert 'initialUiState.imageryGrouping || "type"' in app
     assert 'initialUiState.imagerySort || "date"' in app
+    assert 'initialUiState.imagerySortDirection || "ascending"' in app
     assert 'aria-label="Group imagery layers"' in controls
     assert 'aria-label="Sort imagery layers"' in controls
+    assert "data-sort-direction={sortDirection}" in controls
+    assert "setSortDirection" in controls
     assert "DATASET_GROUPING_OPTIONS" in controls
     assert "DATASET_SORT_OPTIONS" in controls
-    assert "browserDatasetGroups(datasets, grouping, sort)" in selection_list
+    assert "browserDatasetGroups(datasets, grouping, sort, sortDirection)" in selection_list
     assert "updateGroupEnabled(" in selection_list
     assert "sortedDatasets" in browsing
+    assert 'direction === "descending" ? -1 : 1' in browsing
+    assert "compareBrowserGroups(left, right, grouping, direction)" in browsing
     assert 'value: "none"' in browsing
     assert 'value: "type"' in browsing
     assert 'value: "block"' in browsing
@@ -502,8 +533,11 @@ def test_react_frontend_can_group_and_sort_the_imagery_browser() -> None:
     assert "datasetBlock" in catalog_datasets
     assert "datasetGrouping(value.imageryGrouping)" in state
     assert "datasetSort(value.imagerySort)" in state
+    assert "datasetSortDirection(value.imagerySortDirection)" in state
     assert ".imagery-selection-toolbar" in styles
     assert ".imagery-browse-control" in styles
+    assert ".imagery-sort-control" in styles
+    assert ".imagery-sort-direction" in styles
 
 
 def test_react_frontend_supports_extended_indices_and_rgb_vari_rendering() -> None:
@@ -526,7 +560,7 @@ def test_react_frontend_supports_extended_indices_and_rgb_vari_rendering() -> No
     assert "supportsRgbVari" in catalog_datasets
     assert "RGB_RENDERING_OPTIONS" in selection_list
     assert (
-        'aria-label={`RGB rendering for ${formatDatasetName(dataset.feature)}`}'
+        "aria-label={`RGB rendering for ${formatDatasetName(dataset.feature)}`}"
         in selection_list
     )
     assert "updateDatasetRgbRendering" in selection_list

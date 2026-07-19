@@ -4,6 +4,7 @@ import type {
   Dataset,
   DatasetGrouping,
   DatasetSort,
+  DatasetSortDirection,
   MapFeature,
   OverlayCardPositions,
   PersistedUiState,
@@ -53,6 +54,10 @@ function datasetSort(value: unknown): DatasetSort | undefined {
   return value === "type" || value === "block" || value === "date" ? value : undefined;
 }
 
+function datasetSortDirection(value: unknown): DatasetSortDirection | undefined {
+  return value === "ascending" || value === "descending" ? value : undefined;
+}
+
 function vegetationIndexRecord(value: unknown): Record<string, VegetationIndex> | undefined {
   if (!record(value) || !Object.values(value).every(isVegetationIndex)) return undefined;
   return value as Record<string, VegetationIndex>;
@@ -83,7 +88,7 @@ function viewport(value: unknown): Viewport | undefined {
 function overlayCardPositions(value: unknown): OverlayCardPositions | undefined {
   if (!record(value)) return undefined;
   const next: OverlayCardPositions = {};
-  for (const cardId of ["activeLayers", "timeline", "vegetation"] as const) {
+  for (const cardId of ["activeLayers", "timeline"] as const) {
     const position = value[cardId];
     if (
       record(position) &&
@@ -105,6 +110,7 @@ function parsedUiState(value: unknown): PersistedUiState {
   const savedBasemap = basemap(value.basemap);
   const savedImageryGrouping = datasetGrouping(value.imageryGrouping);
   const savedImagerySort = datasetSort(value.imagerySort);
+  const savedImagerySortDirection = datasetSortDirection(value.imagerySortDirection);
   const enabledBoundaryIds = stringArray(value.enabledBoundaryIds);
   const enabledDatasetIds = stringArray(value.enabledDatasetIds);
   const enabledSensorIds = stringArray(value.enabledSensorIds);
@@ -119,6 +125,7 @@ function parsedUiState(value: unknown): PersistedUiState {
   if (savedBasemap) next.basemap = savedBasemap;
   if (savedImageryGrouping) next.imageryGrouping = savedImageryGrouping;
   if (savedImagerySort) next.imagerySort = savedImagerySort;
+  if (savedImagerySortDirection) next.imagerySortDirection = savedImagerySortDirection;
   if (disclosures) next.disclosures = disclosures;
   if (enabledBoundaryIds) next.enabledBoundaryIds = enabledBoundaryIds;
   if (enabledDatasetIds) next.enabledDatasetIds = enabledDatasetIds;
@@ -232,6 +239,7 @@ export function persistUiState({
   disclosures,
   imageryGrouping,
   imagerySort,
+  imagerySortDirection,
   overlayCardPositions,
   selectedDate,
   sensors,
@@ -244,6 +252,7 @@ export function persistUiState({
   disclosures: Record<string, boolean>;
   imageryGrouping?: DatasetGrouping;
   imagerySort?: DatasetSort;
+  imagerySortDirection?: DatasetSortDirection;
   overlayCardPositions?: OverlayCardPositions;
   selectedDate?: string | null;
   sensors?: Sensor[];
@@ -256,6 +265,7 @@ export function persistUiState({
     if (basemap) next.basemap = basemap;
     if (imageryGrouping) next.imageryGrouping = imageryGrouping;
     if (imagerySort) next.imagerySort = imagerySort;
+    if (imagerySortDirection) next.imagerySortDirection = imagerySortDirection;
     if (overlayCardPositions) next.overlayCardPositions = overlayCardPositions;
     if (datasets) {
       next.enabledDatasetIds = selectedFeatureIds(datasets);

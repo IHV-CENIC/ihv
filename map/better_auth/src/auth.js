@@ -2,6 +2,7 @@ import { betterAuth } from "better-auth";
 import { genericOAuth, jwt } from "better-auth/plugins";
 
 import { config, pool } from "./config.js";
+import { sendPasswordResetEmail, sendVerificationEmail } from "./email.js";
 
 function mapCilogonProfile(profile) {
   const email = typeof profile.email === "string" ? profile.email.trim().toLowerCase() : "";
@@ -28,6 +29,14 @@ export const auth = betterAuth({
   emailAndPassword: {
     enabled: true,
     minPasswordLength: 8,
+    requireEmailVerification: true,
+    revokeSessionsOnPasswordReset: true,
+    sendResetPassword: sendPasswordResetEmail,
+  },
+  emailVerification: {
+    sendOnSignIn: true,
+    sendOnSignUp: true,
+    sendVerificationEmail,
   },
   plugins: [
     genericOAuth({

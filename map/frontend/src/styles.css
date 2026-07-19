@@ -223,11 +223,64 @@ body {
   line-height: 1.45;
 }
 
+.auth-success {
+  margin: 0;
+  color: #a8d9b2;
+  font-size: 0.85rem;
+  line-height: 1.45;
+}
+
 .workspace-status {
   margin: 0;
   color: #ccebd1;
   font-size: 0.85rem;
   line-height: 1.5;
+}
+
+.capture-composer,
+.capture-form-grid,
+.capture-location,
+.capture-upload-status {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.capture-form-grid,
+.capture-location {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.capture-location > [data-slot="button"] {
+  align-self: end;
+}
+
+.capture-composer textarea {
+  min-height: 5rem;
+  resize: vertical;
+}
+
+.capture-upload-status {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.capture-upload-status li {
+  display: flex;
+  gap: 0.5rem;
+  justify-content: space-between;
+  padding: 0.45rem 0.55rem;
+  font-size: 0.78rem;
+  background: rgb(0 0 0 / 13%);
+  border-radius: 0.45rem;
+}
+
+.capture-upload-status li[data-status="failed"] {
+  color: #ffb4a9;
+}
+
+.capture-upload-status li[data-status="queued"] {
+  color: #ccebd1;
 }
 
 .workspace-links {
@@ -545,6 +598,17 @@ body {
   padding: 0.1rem 1.35rem 0.1rem 0.45rem;
 }
 
+.imagery-sort-control {
+  display: flex;
+  gap: 0.25rem;
+  align-items: end;
+}
+
+.imagery-sort-direction {
+  margin-bottom: 0.03rem;
+  font-size: 0.9rem;
+}
+
 button:not([data-slot="button"]) {
   padding: 0.42rem 0.5rem;
   color: #dce9df;
@@ -730,17 +794,23 @@ button:not([data-slot="button"]):focus-visible {
   cursor: grabbing;
 }
 
-.map-scale-legend {
+.maplibregl-ctrl-bottom-left .map-vegetation-scale-control {
+  display: grid;
   width: 10.5rem;
-  bottom: 1.4rem;
-  left: 0.75rem;
-}
-
-.map-scale-legend [data-slot="card"] {
+  padding: 0.45rem 0.55rem;
+  clear: none;
+  color: #dce9df;
+  background: rgb(16 35 31 / 90%);
+  border: 1px solid rgb(168 217 178 / 24%);
+  border-radius: 0.45rem;
   box-shadow: 0 0.45rem 1.2rem rgb(0 0 0 / 28%);
 }
 
-.map-scale-legend-title {
+.maplibregl-ctrl-bottom-left .map-vegetation-scale-control[hidden] {
+  display: none;
+}
+
+.map-vegetation-scale-control-title {
   display: block;
   margin-bottom: 0.38rem;
   font-size: 0.7rem;
@@ -761,7 +831,7 @@ button:not([data-slot="button"]):focus-visible {
   font-size: 0.85rem;
 }
 
-.map-scale-legend-ramp {
+.map-vegetation-scale-ramp {
   height: 0.55rem;
   background: linear-gradient(
     90deg,
@@ -775,7 +845,7 @@ button:not([data-slot="button"]):focus-visible {
   border-radius: 999px;
 }
 
-.map-scale-legend-labels {
+.map-vegetation-scale-labels {
   display: flex;
   justify-content: space-between;
   margin-top: 0.3rem;

@@ -1,4 +1,4 @@
-/** Draggable, collapsible map overlays used by the imagery timeline and vegetation legend. */
+/** Draggable, collapsible map overlays used by the imagery timeline and active-layer stack. */
 
 import {
   useCallback,
@@ -192,41 +192,5 @@ export function MapOverlayCard({
         </Card>
       </Collapsible>
     </div>
-  );
-}
-
-type MapScaleLegendProps = Pick<
-  MapOverlayCardProps,
-  "expanded" | "mapPanelRef" | "onExpandedChange" | "onPositionChange" | "position"
->;
-
-/** Render the floating legend used only while a vegetation layer is visible. */
-export function MapScaleLegend({
-  expanded,
-  mapPanelRef,
-  onExpandedChange,
-  onPositionChange,
-  position,
-}: MapScaleLegendProps) {
-  return (
-    <MapOverlayCard
-      ariaLabel="Vegetation index color scale"
-      cardId="vegetation"
-      className="map-scale-legend map-react-scale-legend"
-      expanded={expanded}
-      mapPanelRef={mapPanelRef}
-      onExpandedChange={onExpandedChange}
-      onPositionChange={onPositionChange}
-      position={position}
-      size="sm"
-      title={<strong className="map-scale-legend-title">Vegetation index</strong>}
-    >
-      <div aria-hidden="true" className="map-scale-legend-ramp" />
-      <div className="map-scale-legend-labels">
-        <span>Low −1</span>
-        <span>0</span>
-        <span>High +1</span>
-      </div>
-    </MapOverlayCard>
   );
 }
