@@ -2,11 +2,6 @@
 
 ## 2026-07-18
 
-- Bound in-cluster Skopeo registry uploads with a three-minute idle watchdog and a 30-minute
-  absolute timeout, so a hung registry request fails into the Job's normal retry instead of
-  waiting through the entire build deadline. Both the standard Kaniko-to-tar build and the
-  tar-relay recovery retain Skopeo-only registry pushes.
-
 - Fixed the staged-manifest resource-ratio guard for macOS temporary checkouts whose `/var`
   paths resolve through `/private/var`.
 
