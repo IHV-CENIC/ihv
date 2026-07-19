@@ -11,10 +11,9 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass
 import os
-import textwrap
 from pathlib import Path
 
-from shell_script_test_support import read_lines, write_arg_logger_executable, write_executable
+from shell_script_test_support import read_lines, write_arg_logger_executable
 
 
 def wrapped_command_failure_alert_args(
@@ -72,6 +71,12 @@ def wrapped_command_ok_alert_args(
     ]
 
 
+def alert_module_call(args: list[str]) -> str:
+    """Return the canonical Python module command with the supplied alert arguments."""
+
+    return " ".join(["-m", "scripts.send_k8s_failure_alert", *args])
+
+
 def wrapped_command_failure_log_args(
     resource_type: str,
     resource_name: str,
@@ -127,37 +132,6 @@ def wrapped_command_failure_log_shell_args(
     )
 
 
-def write_python_arg_logger_executable(
-    path: Path,
-    log_env_var: str,
-    *,
-    separator: str = "\n",
-) -> None:
-    """Write a Python command double that records argv to a log file.
-
-    Args:
-        path: Destination executable path.
-        log_env_var: Environment variable whose value points at the log file.
-        separator: String inserted between recorded arguments.
-    """
-    write_executable(
-        path,
-        textwrap.dedent(
-            f"""\
-            #!/usr/bin/env python3
-            import os
-            import sys
-            from pathlib import Path
-
-            Path(os.environ[{log_env_var!r}]).write_text(
-                {separator!r}.join(sys.argv[1:]) + "\\n",
-                encoding="utf-8",
-            )
-            """
-        ),
-    )
-
-
 @dataclass(frozen=True)
 class LoggedCommandHarness:
     """Generated command double plus the log and environment needed to invoke it.
@@ -204,40 +178,6 @@ class LoggedCommandHarness:
         """
 
         return read_lines(self.log)
-
-
-def setup_python_arg_logger_harness(
-    tmp_path: Path,
-    *,
-    executable_name: str,
-    log_name: str,
-    log_env_var: str,
-    base_env: Mapping[str, str] | None = None,
-    separator: str = "\n",
-) -> LoggedCommandHarness:
-    """Stage a Python argv-logging command double and matching environment.
-
-    The generated command writes one argument per line by default, matching the Python-native
-    helper and SMTP alert assertions that inspect positional arguments independently.
-
-    Args:
-        tmp_path: Pytest temporary directory used for the executable and log.
-        executable_name: Filename for the generated command double.
-        log_name: Filename for the command double's argv log.
-        log_env_var: Environment variable that points the command double at ``log``.
-        base_env: Optional starting environment. Defaults to the current process environment.
-        separator: String inserted between recorded arguments.
-
-    Returns:
-        Harness with executable, log, and environment ready for subprocess tests.
-    """
-
-    executable = tmp_path / executable_name
-    log = tmp_path / log_name
-    write_python_arg_logger_executable(executable, log_env_var, separator=separator)
-    env = dict(os.environ if base_env is None else base_env)
-    env[log_env_var] = str(log)
-    return LoggedCommandHarness(executable=executable, log=log, env=env)
 
 
 def setup_shell_arg_logger_harness(
@@ -290,36 +230,31 @@ def setup_shell_arg_logger_harness(
     return LoggedCommandHarness(executable=executable_path, log=log, env=env)
 
 
-def setup_wrapped_command_alert_harness(
+def setup_alert_module_python_harness(
     tmp_path: Path,
     *,
     base_env: Mapping[str, str] | None = None,
 ) -> LoggedCommandHarness:
-    """Stage a fake SMTP alert helper and matching wrapper environment.
+    """Stage a fake Python binary that records the canonical alert module invocation.
 
-    The returned harness is the same logged-command shape used by the persistence helpers, with
-    ``FAILURE_ALERT_HELPER`` prewired to the generated command double. Tests can pass its
-    environment as ``base_env`` when staging the wrapper's persistence command so both helpers
-    are available to the same subprocess invocation.
+    The fake replaces ``python3`` through ``PATH`` only in shell-wrapper tests. Production
+    wrappers still invoke ``scripts.send_k8s_failure_alert`` directly, so test setup cannot
+    exercise a retired helper-path override.
 
     Args:
         tmp_path: Pytest temporary directory used for the fake helper and log.
         base_env: Optional starting environment. Defaults to the current process environment.
 
     Returns:
-        Logged-command harness whose environment contains ``ALERT_LOG`` and
-        ``FAILURE_ALERT_HELPER`` for wrapped-command alert assertions.
+        Logged-command harness whose environment contains ``ALERT_MODULE_LOG`` and a
+        ``PATH`` that resolves the fake Python binary first.
     """
 
-    harness = setup_python_arg_logger_harness(
+    return setup_shell_arg_logger_harness(
         tmp_path,
-        executable_name="alert-helper.py",
-        log_name="alert.log",
-        log_env_var="ALERT_LOG",
+        executable_path=tmp_path / "bin" / "python3",
+        log_name="alert-module.log",
+        log_env_var="ALERT_MODULE_LOG",
         base_env=base_env,
-    )
-    return LoggedCommandHarness(
-        executable=harness.executable,
-        log=harness.log,
-        env=harness.env_with(FAILURE_ALERT_HELPER=harness.executable),
+        prepend_executable_dir_to_path=True,
     )

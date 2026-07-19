@@ -5,8 +5,8 @@ from __future__ import annotations
 from collections import Counter
 from pathlib import Path
 
-from ihv_sorter import gps_assignment_projection
-from ihv_sorter.models import FileAssignment
+from scripts.ihv_sorter import gps_assignment_projection
+from scripts.ihv_sorter.models import FileAssignment
 
 
 def _assignment(file_name: str, block: str) -> FileAssignment:

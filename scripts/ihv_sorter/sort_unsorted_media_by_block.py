@@ -13,25 +13,25 @@ Outputs a report named `SORTED <date>.txt` by default.
 
 from __future__ import annotations
 
-from ihv_sorter.orchestration_discovery import discover_sorter_media_sets
-from ihv_sorter.orchestration_final_outputs import (
+from scripts.ihv_sorter.orchestration_discovery import discover_sorter_media_sets
+from scripts.ihv_sorter.orchestration_final_outputs import (
     FinalSorterOutputRequest,
     write_final_sorter_outputs,
 )
-from ihv_sorter.orchestration_inventory import prepare_sorter_inventory
-from ihv_sorter.orchestration_initial_outputs import (
+from scripts.ihv_sorter.orchestration_inventory import prepare_sorter_inventory
+from scripts.ihv_sorter.orchestration_initial_outputs import (
     initialize_sorter_outputs,
     write_discovered_sets_output,
 )
-from ihv_sorter.orchestration_support import load_block_context
-from ihv_sorter.orchestration_gps_settings import build_gps_assignment_settings
-from ihv_sorter.orchestration_run_setup import resolve_sorter_run_setup
-from ihv_sorter.orchestration_set_processing import (
+from scripts.ihv_sorter.orchestration_support import load_block_context
+from scripts.ihv_sorter.orchestration_gps_settings import build_gps_assignment_settings
+from scripts.ihv_sorter.orchestration_run_setup import resolve_sorter_run_setup
+from scripts.ihv_sorter.orchestration_set_processing import (
     build_set_processing_request,
     process_discovered_sets,
 )
-from ihv_sorter.runtime import parse_args
-from ihv_sorter.set_reuse import count_reused_set_reports
+from scripts.ihv_sorter.runtime import parse_args
+from scripts.ihv_sorter.set_reuse import count_reused_set_reports
 
 
 def main() -> int:

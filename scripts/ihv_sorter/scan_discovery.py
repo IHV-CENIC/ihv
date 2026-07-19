@@ -2,7 +2,7 @@
 
 The helpers in this module scan local or S3-backed media roots and group files into the set
 structures consumed by the sorter. Low-level file collection lives in
-:mod:`ihv_sorter.scan_discovery_media`.
+:mod:`scripts.ihv_sorter.scan_discovery_media`.
 """
 
 from __future__ import annotations

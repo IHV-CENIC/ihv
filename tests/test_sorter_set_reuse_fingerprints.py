@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from ihv_sorter import set_reuse_fingerprints
+from scripts.ihv_sorter import set_reuse_fingerprints
 
 
 def test_fingerprint_match_tolerates_one_sided_etag() -> None:

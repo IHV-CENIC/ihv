@@ -4,12 +4,12 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from ihv_sorter import runtime
-from ihv_sorter.runtime import (
+from scripts.ihv_sorter import runtime
+from scripts.ihv_sorter.runtime import (
     default_unsorted_root,
     resolve_exiftool_runtime,
 )
-from ihv_sorter.runtime_s3 import (
+from scripts.ihv_sorter.runtime_s3 import (
     list_s3_objects,
     parse_s3_uri,
     resolve_sorter_input_context,

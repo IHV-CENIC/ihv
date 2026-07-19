@@ -5,8 +5,8 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from ihv_sorter.models import MediaSet
-from ihv_sorter.set_report_records import build_base_set_report_record
+from scripts.ihv_sorter.models import MediaSet
+from scripts.ihv_sorter.set_report_records import build_base_set_report_record
 
 
 def build_failed_set_report_record(

@@ -6,8 +6,8 @@ import datetime as dt
 from pathlib import Path
 from typing import Any
 
-from ihv_sorter.field_extraction import as_dict, text_field
-from ihv_sorter.set_reuse import count_reused_set_reports
+from scripts.ihv_sorter.field_extraction import as_dict, text_field
+from scripts.ihv_sorter.set_reuse import count_reused_set_reports
 
 
 def previous_generated_at_from_report(previous_report: dict[str, Any] | None) -> str | None:

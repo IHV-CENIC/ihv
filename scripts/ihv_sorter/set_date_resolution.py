@@ -2,7 +2,7 @@
 
 These helpers combine filename-derived dates, S3 LastModified timestamps, and embedded
 metadata to resolve the final set date that gets recorded in the sorter outputs. Cache-backed
-metadata candidate helpers live in :mod:`ihv_sorter.set_date_metadata_resolution`.
+metadata candidate helpers live in :mod:`scripts.ihv_sorter.set_date_metadata_resolution`.
 """
 
 from __future__ import annotations
@@ -12,9 +12,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable
 
-from ihv_sorter.set_date_candidate_collection import collect_set_date_candidates
-from ihv_sorter.set_date_candidates import SetDateCandidate, parse_date_text
-from ihv_sorter.set_date_metadata_resolution import (
+from scripts.ihv_sorter.set_date_candidate_collection import collect_set_date_candidates
+from scripts.ihv_sorter.set_date_candidates import SetDateCandidate, parse_date_text
+from scripts.ihv_sorter.set_date_metadata_resolution import (
     record_created_date_resolution as _record_created_date_resolution,
     resolve_metadata_date_candidate as _resolve_metadata_date_candidate,
 )

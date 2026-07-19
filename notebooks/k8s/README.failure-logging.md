@@ -18,7 +18,7 @@ This is now split by image family instead of assuming one universal wrapper surf
 
 - Bash-capable restart jobs use `wrap_k8s_job_with_logging.sh` with a dedicated restart-tools
   image
-- Python jobs use `run_with_python_failure_logging.py` plus `persist_k8s_failure_logs.py`
+- Python jobs use `run_with_python_failure_logging.py` plus `scripts.persist_k8s_failure_logs`
 - Rclone/shell sync jobs use `run_with_rclone_failure_logging.sh`
 
 That avoids the earlier runtime mismatch where the stock `kubectl`, `python:3.12-alpine`, and
@@ -48,7 +48,7 @@ RBAC and the Python/rclone validation Jobs now live at
 `notebooks/k8s/failure-log-validation-python-rclone.jobs.yaml` instead of under `tmp/`.
 
 SMTP alerts are transition-based. The wrappers report both failing and successful child
-commands to `send_k8s_failure_alert.py`; the helper sends a failure email only when the stored
+commands to `scripts.send_k8s_failure_alert`; the helper sends a failure email only when the stored
 workload state moves from OK/unknown to failing. Repeated failing runs update the state file
 but do not resend mail. Set `SEND_RECOVERY_ALERTS=1` when a workload should also send a
 recovery email on failing-to-OK transitions.
@@ -64,11 +64,11 @@ Contains the scripts needed for failure log capture:
 - `failure_log_k8s_credentials.sh` - Optional Kubernetes Secret lookup for missing S3 credentials
 - `failure_log_aws_upload.sh` - AWS CLI uploader for one captured bundle
 - `persist_k8s_failure_logs.sh` - CLI coordinator for Bash capture, credentials, and upload
-- `failure_log_upload.py` - Python-native S3 settings, object-prefix, and SigV4 upload helper
-- `k8s_failure_capture.py` - Python-native Kubernetes API capture helper
-- `persist_k8s_failure_logs.py` - Python-native capture CLI and S3 uploader for Python jobs
-- `k8s_failure_alert_state.py` - JSON state persistence for workload alert transitions
-- `send_k8s_failure_alert.py` - Shared SMTP failure-alert sender used by wrapper entrypoints
+- `scripts.failure_log_upload` - Python-native S3 settings, object-prefix, and SigV4 upload helper
+- `scripts.k8s_failure_capture` - Python-native Kubernetes API capture helper
+- `scripts.persist_k8s_failure_logs` - Python-native capture CLI and S3 uploader for Python jobs
+- `scripts.k8s_failure_alert_state` - JSON state persistence for workload alert transitions
+- `scripts.send_k8s_failure_alert` - Shared SMTP failure-alert sender used by wrapper entrypoints
 - `job_failure_logging_common.sh` - Shared helper functions
 - `wrap_k8s_job_with_logging.sh` - Bash wrapper entrypoint for restart-tools jobs
 - `run_with_python_failure_logging.py` - Python wrapper entrypoint for Python jobs
@@ -204,8 +204,6 @@ In your job's error handler:
 | `LOG_S3_PREFIX`                  | `_logs`                                | Prefix path within the bucket             |
 | `LOG_S3_ENDPOINT_URL`            | (from secret)                          | S3 endpoint URL override                  |
 | `S3_ENDPOINT_URL`                | `https://s3-west.nrp-nautilus.io`      | Fallback S3 endpoint                      |
-| `PERSIST_PYTHON_K8S_LOGS_HELPER` | `/scripts/persist_k8s_failure_logs.py` | Python helper override                    |
-| `FAILURE_ALERT_HELPER`           | `/scripts/send_k8s_failure_alert.py`   | SMTP alert helper override                |
 | `RESOURCE_TYPE`                  | `job` or `pod`                         | Target resource type override             |
 | `RESOURCE_NAME`                  | (derived from the pod when possible)   | Target resource name override             |
 | `POD_NAME`                       | (from `metadata.name`)                 | Lets the wrapper resolve the current Job  |

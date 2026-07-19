@@ -8,9 +8,9 @@ from __future__ import annotations
 
 from collections import Counter
 
-import ihv_sorter.set_report_nearest as _set_report_nearest
-from ihv_sorter.kml_blocks import UNKNOWN_BLOCK, ranked_block_counts
-from ihv_sorter.models import FileAssignment, MediaSet
+import scripts.ihv_sorter.set_report_nearest as _set_report_nearest
+from scripts.ihv_sorter.kml_blocks import UNKNOWN_BLOCK, ranked_block_counts
+from scripts.ihv_sorter.models import FileAssignment, MediaSet
 
 
 def choose_primary_block(counts: Counter[str]) -> tuple[str, str | None]:

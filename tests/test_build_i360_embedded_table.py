@@ -5,8 +5,8 @@ from __future__ import annotations
 from collections import Counter
 from pathlib import Path
 
-from ihv_sorter.build_i360_embedded_table import INPUT_FILES, OUT_FILE, REPO_ROOT
-from ihv_sorter.embedded_table_summary import build_summary_rows
+from scripts.ihv_sorter.build_i360_embedded_table import INPUT_FILES, OUT_FILE, REPO_ROOT
+from scripts.ihv_sorter.embedded_table_summary import build_summary_rows
 
 
 TEST_REPO_ROOT = Path(__file__).resolve().parents[1]

@@ -5,9 +5,9 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from ihv_sorter.gps_sidecar import SIDECAR_POINT_EXTS
-from ihv_sorter.kml_blocks import UNKNOWN_BLOCK
-from ihv_sorter.set_report_records import GPS_ASSIGNMENT_REPORT_VERSION
+from scripts.ihv_sorter.gps_sidecar import SIDECAR_POINT_EXTS
+from scripts.ihv_sorter.kml_blocks import UNKNOWN_BLOCK
+from scripts.ihv_sorter.set_report_records import GPS_ASSIGNMENT_REPORT_VERSION
 
 
 def _record_gps_assignment_version(record: dict[str, Any]) -> int:

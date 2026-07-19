@@ -6,7 +6,7 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
-from ihv_sorter import (
+from scripts.ihv_sorter import (
     set_report_assignment_summary,
     set_report_block_mix,
     set_report_chunks,
@@ -15,8 +15,8 @@ from ihv_sorter import (
     set_report_waypoints,
     set_reports,
 )
-from ihv_sorter.models import FileAssignment
-from ihv_sorter.set_report_records import GPS_ASSIGNMENT_REPORT_VERSION
+from scripts.ihv_sorter.models import FileAssignment
+from scripts.ihv_sorter.set_report_records import GPS_ASSIGNMENT_REPORT_VERSION
 
 from sorter_reporting_support import (
     build_media_set,

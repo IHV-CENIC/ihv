@@ -23,11 +23,8 @@ def test_sort_unsorted_templates_use_postgis_and_retry_failed_jobs() -> None:
         assert (
             'python "${postgis_helper}" export --output-dir /work/repo/GIS/BLOCKS' in template
         )
-        assert (
-            'export PYTHONPATH="/work/repo/scripts:/work/repo'
-            '${PYTHONPATH:+:${PYTHONPATH}}"' in template
-        )
-        assert "python -m ihv_sorter.sort_unsorted_media_by_block" in template
+        assert 'export PYTHONPATH="/work/repo${PYTHONPATH:+:${PYTHONPATH}}"' in template
+        assert "python -m scripts.ihv_sorter.sort_unsorted_media_by_block" in template
         assert (
             "python /work/repo/scripts/ihv_sorter/"
             "sort_unsorted_media_by_block.py" not in template
@@ -163,6 +160,7 @@ def test_install_sort_unsorted_cronjob_uses_shared_render_apply_helper(
     assert "--from-file=sort_unsorted_media_by_block.py=" in create_line
     assert "--from-file=ihv_sorter__postgis_boundaries.py=" in create_line
     assert "--from-file=ihv_sorter__kmz_source.py=" not in create_line
+    assert "--from-file=scripts____init__.py=" in create_line
     assert "--from-file=ihv__subprocess_helpers.py=" in create_line
     assert "--from-file=GIS_scripts__coordinate_parsing.py=" in create_line
     assert "--from-file=GIS_scripts__text_normalization.py=" in create_line

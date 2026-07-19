@@ -8,7 +8,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-import ihv_sorter.set_reuse_inventory as _reuse_inventory
+import scripts.ihv_sorter.set_reuse_inventory as _reuse_inventory
 
 
 @dataclass(frozen=True)

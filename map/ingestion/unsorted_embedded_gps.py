@@ -156,13 +156,11 @@ def _attach_embedded_gps_metadata(
 
     payload = _normalize_embedded_gps_result(result)
     points = payload["points"]
-    altitudes = payload["altitudes"]
     altitude_samples = payload["altitude_samples"]
     metadata = _build_embedded_gps_summary(
         points,
         parsed=True,
-        reason=None if points or altitudes else "no embedded GPS points extracted",
-        altitudes=altitudes,
+        reason=None if points or altitude_samples else "no embedded GPS points extracted",
         altitude_samples=altitude_samples,
     )
     _annotate_embedded_gps_metadata(metadata, sample_every)

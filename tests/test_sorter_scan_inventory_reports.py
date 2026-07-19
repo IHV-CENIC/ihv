@@ -7,8 +7,8 @@ from pathlib import Path
 
 import pytest
 
-from ihv_sorter.scan_inventory import normalize_inventory_entry
-from ihv_sorter.scan_inventory_reports import (
+from scripts.ihv_sorter.scan_inventory import normalize_inventory_entry
+from scripts.ihv_sorter.scan_inventory_reports import (
     build_inventory_tree,
     describe_inventory_change,
     diff_inventory,

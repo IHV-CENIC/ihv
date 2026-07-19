@@ -14,7 +14,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from ihv_sorter.reporting import build_set_report_lines as _build_set_report_lines
+from scripts.ihv_sorter.reporting import build_set_report_lines as _build_set_report_lines
 
 
 def write_progress_update(

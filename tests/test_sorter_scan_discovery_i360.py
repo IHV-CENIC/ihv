@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from ihv_sorter import scan_discovery_sources
-from ihv_sorter.scan_discovery_i360 import (
+from scripts.ihv_sorter import scan_discovery_sources
+from scripts.ihv_sorter.scan_discovery_i360 import (
     build_i360_video_sets,
     canonical_i360_video_key,
     i360_lrv_proxy_names,

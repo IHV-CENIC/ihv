@@ -11,12 +11,12 @@ from __future__ import annotations
 
 from typing import Any
 
-import ihv_sorter.report_section_chunks as _report_section_chunks
-import ihv_sorter.report_section_failed_set as _report_section_failed_set
-import ihv_sorter.report_section_gps_seam as _report_section_gps_seam
-import ihv_sorter.report_section_positions as _report_section_positions
-import ihv_sorter.report_section_routing_detail as _report_section_routing_detail
-import ihv_sorter.report_section_set_created as _report_section_set_created
+import scripts.ihv_sorter.report_section_chunks as _report_section_chunks
+import scripts.ihv_sorter.report_section_failed_set as _report_section_failed_set
+import scripts.ihv_sorter.report_section_gps_seam as _report_section_gps_seam
+import scripts.ihv_sorter.report_section_positions as _report_section_positions
+import scripts.ihv_sorter.report_section_routing_detail as _report_section_routing_detail
+import scripts.ihv_sorter.report_section_set_created as _report_section_set_created
 
 
 def build_set_report_lines(set_record: dict[str, Any]) -> list[str]:

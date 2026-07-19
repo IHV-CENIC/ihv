@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
-from ihv_sorter import orchestration_gps_settings
-from ihv_sorter.models import ExiftoolRuntime
+from scripts.ihv_sorter import orchestration_gps_settings
+from scripts.ihv_sorter.models import ExiftoolRuntime
 
 
 def _args(**kwargs: object) -> SimpleNamespace:

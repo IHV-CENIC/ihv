@@ -5,18 +5,18 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from ihv_sorter.models import S3Context
-from ihv_sorter.runtime import iso_utc_from_mtime
-from ihv_sorter.s3_media_localization import s3_key_from_rel
-from ihv_sorter.scan_inventory import (
+from scripts.ihv_sorter.models import S3Context
+from scripts.ihv_sorter.runtime import iso_utc_from_mtime
+from scripts.ihv_sorter.s3_media_localization import s3_key_from_rel
+from scripts.ihv_sorter.scan_inventory import (
     build_local_inventory,
     build_s3_inventory,
 )
-from ihv_sorter.scan_inventory_reports import (
+from scripts.ihv_sorter.scan_inventory_reports import (
     build_inventory_tree,
     diff_inventory,
 )
-from ihv_sorter.set_date_metadata_resolution import load_media_metadata_cache
+from scripts.ihv_sorter.set_date_metadata_resolution import load_media_metadata_cache
 
 
 def prepare_sorter_inventory(

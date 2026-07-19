@@ -28,6 +28,11 @@
 
 ## Priority Task
 
+- [ ] webapp: i tried to create an account, after filling out the form and clicking 'create' it
+      went back to the empty create account form with no other info; unclear if the account was
+      successfully created? if it was successful, it should progress; exercise the account
+      creation flow e2e and confirm you can create one and log in successfully
+
 - [x] layer sorting: add button to cycle through ascending/descending sort order to the right
       of the sort dropdown
   - Added an accessible, persisted ascending/descending toggle beside the catalog sort

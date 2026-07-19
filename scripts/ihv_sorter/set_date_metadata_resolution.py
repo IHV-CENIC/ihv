@@ -6,14 +6,14 @@ import datetime as dt
 from pathlib import Path
 from typing import Any, Callable
 
-from ihv_sorter.field_extraction import as_dict, text_field
-from ihv_sorter.media_analysis import analyze_localized_media_file
-from ihv_sorter.set_date_cache import (
+from scripts.ihv_sorter.field_extraction import as_dict, text_field
+from scripts.ihv_sorter.media_analysis import analyze_localized_media_file
+from scripts.ihv_sorter.set_date_cache import (
     MediaCacheDetails,
     build_media_metadata_cache_key,
     update_media_metadata_cache_entry,
 )
-from ihv_sorter.set_date_candidates import (
+from scripts.ihv_sorter.set_date_candidates import (
     SetDateCandidate,
     extract_metadata_capture_date,
     parse_date_text,

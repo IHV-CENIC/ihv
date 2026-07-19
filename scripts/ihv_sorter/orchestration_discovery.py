@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from ihv_sorter.models import MediaSet, S3Context
-from ihv_sorter.runtime import resolve_sorter_sources
-from ihv_sorter.scan_discovery import discover_sets, discover_sets_from_s3
+from scripts.ihv_sorter.models import MediaSet, S3Context
+from scripts.ihv_sorter.runtime import resolve_sorter_sources
+from scripts.ihv_sorter.scan_discovery import discover_sets, discover_sets_from_s3
 
 
 def discover_media_sets_for_source(

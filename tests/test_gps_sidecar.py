@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from ihv_sorter import gps_localization, gps_sidecar, s3_media_localization
-from ihv_sorter.models import S3Context
+from scripts.ihv_sorter import gps_localization, gps_sidecar, s3_media_localization
+from scripts.ihv_sorter.models import S3Context
 
 
 def test_extract_sidecar_points_parses_srt_sidecar(tmp_path: Path) -> None:

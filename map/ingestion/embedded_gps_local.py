@@ -38,7 +38,7 @@ def extract_local_embedded_gps_metadata(
         runner: Optional subprocess runner used by tests or callers needing injection.
 
     Returns:
-        Normalized payload containing ``points``, ``altitudes``, and ``altitude_samples``.
+        Normalized payload containing ``points`` and ``altitude_samples``.
     """
 
     path = Path(media_path)
@@ -49,9 +49,7 @@ def extract_local_embedded_gps_metadata(
         max_points=max_points,
         runner=runner,
     )
-    return dict(
-        results.get(str(path), {"points": [], "altitudes": [], "altitude_samples": []})
-    )
+    return dict(results.get(str(path), {"points": [], "altitude_samples": []}))
 
 
 def extract_local_embedded_gps_metadata_batch(
@@ -78,7 +76,7 @@ def extract_local_embedded_gps_metadata_batch(
 
     paths = [Path(path) for path in media_paths]
     results: dict[str, dict[str, Any]] = {
-        str(path): {"points": [], "altitudes": [], "altitude_samples": []} for path in paths
+        str(path): {"points": [], "altitude_samples": []} for path in paths
     }
     if not paths:
         return results

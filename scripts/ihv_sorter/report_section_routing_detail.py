@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from ihv_sorter.field_extraction import as_dict, int_field, text_field
+from scripts.ihv_sorter.field_extraction import as_dict, int_field, text_field
 
 
 def build_assignment_evidence_line(set_record: dict[str, Any]) -> str | None:

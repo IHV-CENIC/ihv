@@ -50,6 +50,54 @@
 
 ## Maintenance
 
+- [x] Retire failure-log executable override compatibility paths.
+  - Python and shell wrappers now invoke the package-owned persistence and alert modules directly;
+    ConfigMap staging, boundary tests, and the operator guide no longer retain the two overrides.
+
+- [x] Retire the top-level sorter import bootstrap.
+  - Sorter modules, map consumers, test imports, and operational commands now use
+    `scripts.ihv_sorter`.
+  - Dagster and Job assets stage the package parent and use only repository roots in
+    `PYTHONPATH`; the old top-level `ihv_sorter` import is unavailable.
+  - Failure-log helpers now use their `scripts.*` package identities too; the shared ConfigMap
+    stages `scripts/__init__.py` and wrapper defaults run the canonical modules.
+
+- [x] Retire MCP operational-script CLI facades.
+  - The SSE smoke and Qdrant count probes now use package-owned `python -m ihv.*` commands;
+    their direct script paths are absent.
+  - The operator runbook and a direct-boundary regression keep both operational commands on the
+    canonical `PYTHONPATH=mcp/src` package path.
+
+- [x] Retire value-only embedded-GPS altitude compatibility contract.
+  - Embedded-GPS local/S3 loaders, ExifTool parsing, unsorted intake, and summaries now carry
+    only provenance-aware altitude samples instead of duplicated raw values.
+  - The raw sidecar parser wrapper and value-only helper exports are absent; boundary coverage
+    keeps the canonical sample contract in place.
+
+- [x] Retire sidecar GPS value-only altitude compatibility input.
+  - The sidecar report owner accepts only provenance-aware parsed samples; its unreferenced
+    value-only fallback and public helper surface are gone.
+  - A direct boundary regression keeps the retired helper, raw-altitude parameter, and conversion
+    import from returning.
+
+- [x] Retire MCP data-preparation script CLI facades.
+  - PDF extraction, page chunking, embedding, and Qdrant upsert now use package-owned module
+    commands; the retired direct scripts are absent.
+  - Pipeline guidance and a direct-boundary regression keep all four stages on canonical
+    `PYTHONPATH=mcp/src python -m ihv.*` entrypoints.
+
+- [x] Retire MCP indexing-script CLI facades.
+  - Paper, code, image, and video indexer command ownership now lives in the `ihv` package;
+    runtime/docs use canonical module paths and the retired script files are absent.
+  - Package CLI modules, the GPU ingestion Job, operator guidance, and a direct-boundary
+    regression now agree on the canonical `python -m ihv.index_*` commands.
+
+- [x] Retire dashboard coordinate-tool direct-script bootstrap shim.
+  - Dashboard-to-GIS coordinate comparison and CSV updates now use canonical package
+    entrypoints without runtime repository-path mutation.
+  - Removed the direct-file path bootstrap, documented both module commands, and added a
+    package-boundary regression.
+
 - [x] Retire storage direct-script import bootstraps.
   - Backup reconciliation and sorted alignment now use canonical `storage.scripts` imports and
     `python -m` entrypoints. The macOS payload installs their package hierarchy, while operator
@@ -91,7 +139,7 @@
     boundary.
 
 - [x] Retire sorter direct-execution bootstrap shim.
-  - The standalone sorter and KMZ helper now use the canonical `ihv_sorter` package, both
+  - The standalone sorter and KMZ helper now use the canonical `scripts.ihv_sorter` package, both
     production templates include that package root, asset staging omits the path-mutating helper,
     and package/manifest regressions protect the boundary.
 
@@ -105,10 +153,10 @@
     `python -m dashboard.thingsboard...` entrypoints, and added a boundary regression that keeps
     the retired module and fallback imports absent.
 
-- [ ] Reconcile the stale Dagster image-marker regression.
-  - `test_dagster_runtime_image_includes_ps_and_sorted_set_pod_cap` expects three
-    `20260718-direct-odm-cephfs-handoff` markers, but the unchanged current
-    `map/k8s/dagster.yaml` contains none; align the test with the supported manifest contract.
+- [x] Reconcile the stale Dagster image-marker regression.
+  - The runtime-cap regression no longer pins the removed
+    `20260718-direct-odm-cephfs-handoff` rollout label; it verifies the supported image-runtime
+    and sorted step-pod contract instead.
 
 - [x] Retire duplicated GIS direct-script bootstrap shims.
   - Removed both `sys.path`-mutating facades and their fallback imports from eleven GIS modules.

@@ -2,167 +2,148 @@
 
 from __future__ import annotations
 
+import os
 import subprocess
 import sys
 from pathlib import Path
 
-from failure_logging_test_support import (
-    setup_python_arg_logger_harness,
-    setup_wrapped_command_alert_harness,
-    wrapped_command_failure_alert_args,
-    wrapped_command_failure_log_args,
-    wrapped_command_ok_alert_args,
-)
+from scripts import run_with_python_failure_logging as failure_wrapper
 
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
+def test_python_wrapper_persists_with_the_canonical_package_module(
+    tmp_path: Path,
+    monkeypatch,
+) -> None:
+    """Invoke persistence through its package module without an executable override."""
 
+    recorded: dict[str, object] = {}
 
-def test_python_wrapper_persists_bundle_on_failure(tmp_path: Path) -> None:
-    """Invoke the configured helper with the captured bundle after a child failure."""
+    def fake_run(args: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
+        """Record the canonical persistence invocation without starting a subprocess."""
 
-    wrapper = REPO_ROOT / "scripts" / "run_with_python_failure_logging.py"
-    alert_harness = setup_wrapped_command_alert_harness(tmp_path)
-    helper_harness = setup_python_arg_logger_harness(
+        recorded["args"] = args
+        recorded["kwargs"] = kwargs
+        return subprocess.CompletedProcess(args, 0, stdout="", stderr="")
+
+    monkeypatch.setattr(failure_wrapper.subprocess, "run", fake_run)
+    monkeypatch.setenv("PYTHONPATH", "mcp/src")
+
+    failure_wrapper._persist_failure_logs(
         tmp_path,
-        executable_name="persist-helper.py",
-        log_name="helper.log",
-        log_env_var="HELPER_LOG",
-        base_env=alert_harness.env,
-    )
-
-    env = helper_harness.env_with(
-        K8S_NAMESPACE="demo-ns",
-        PERSIST_PYTHON_K8S_LOGS_HELPER=helper_harness.executable,
-        RESOURCE_NAME="demo-sts",
-        RESOURCE_TYPE="statefulset",
-    )
-
-    proc = subprocess.run(
-        [
-            sys.executable,
-            str(wrapper),
-            "--",
-            sys.executable,
-            "-c",
-            (
-                "import sys; "
-                "print('demo stdout'); "
-                "print('demo stderr', file=sys.stderr); "
-                "raise SystemExit(7)"
-            ),
-        ],
-        check=False,
-        capture_output=True,
-        text=True,
-        env=env,
-    )
-
-    assert proc.returncode == 7
-    assert "demo stdout" in proc.stdout
-    assert "demo stderr" in proc.stderr
-    helper_lines = helper_harness.recorded_args()
-    assert helper_lines[:7] == wrapped_command_failure_log_args(
-        "statefulset",
-        "demo-sts",
-        "demo-ns",
         7,
+        failure_wrapper.FailureLogTarget("statefulset", "demo-sts", "demo-ns"),
     )
-    assert helper_lines[7] == "--include-dir"
-    assert helper_lines[8]
-    alert_lines = alert_harness.recorded_args()
-    expected_alert_args = wrapped_command_failure_alert_args(
+
+    assert recorded["args"] == [
+        sys.executable,
+        "-m",
+        "scripts.persist_k8s_failure_logs",
         "statefulset",
         "demo-sts",
         "demo-ns",
-        7,
-    )
-    assert alert_lines[: len(expected_alert_args)] == expected_alert_args
-    assert alert_lines[len(expected_alert_args)] == "--details-file"
-    assert alert_lines[len(expected_alert_args) + 1]
-
-
-def test_python_wrapper_skips_helper_on_success(tmp_path: Path) -> None:
-    """Leave the helper untouched when the wrapped command succeeds."""
-
-    wrapper = REPO_ROOT / "scripts" / "run_with_python_failure_logging.py"
-    alert_harness = setup_wrapped_command_alert_harness(tmp_path)
-    helper_harness = setup_python_arg_logger_harness(
-        tmp_path,
-        executable_name="persist-helper.py",
-        log_name="helper.log",
-        log_env_var="HELPER_LOG",
-        base_env=alert_harness.env,
-    )
-
-    env = helper_harness.env_with(
-        K8S_NAMESPACE="demo-ns",
-        PERSIST_PYTHON_K8S_LOGS_HELPER=helper_harness.executable,
-        RESOURCE_NAME="demo-sts",
-        RESOURCE_TYPE="statefulset",
-    )
-
-    proc = subprocess.run(
-        [
-            sys.executable,
-            str(wrapper),
-            "--",
-            sys.executable,
-            "-c",
-            "print('ok')",
-        ],
-        check=False,
-        capture_output=True,
-        text=True,
-        env=env,
-    )
-
-    assert proc.returncode == 0
-    assert proc.stdout.strip() == "ok"
-    assert not helper_harness.log.exists()
-    assert alert_harness.recorded_args() == wrapped_command_ok_alert_args(
-        "statefulset",
-        "demo-sts",
-        "demo-ns",
-    )
-
-
-def test_python_wrapper_ignores_removed_compatibility_aliases(tmp_path: Path) -> None:
-    """Use canonical defaults when only removed job and namespace aliases are set."""
-
-    wrapper = REPO_ROOT / "scripts" / "run_with_python_failure_logging.py"
-    helper_harness = setup_python_arg_logger_harness(
-        tmp_path,
-        executable_name="persist-helper.py",
-        log_name="helper.log",
-        log_env_var="HELPER_LOG",
-    )
-
-    env = helper_harness.env_with(
-        JOB_NAME="removed-alias",
-        NAMESPACE="removed-alias",
-        PERSIST_PYTHON_K8S_LOGS_HELPER=helper_harness.executable,
-        POD_NAME="demo-pod",
-    )
-
-    proc = subprocess.run(
-        [
-            sys.executable,
-            str(wrapper),
-            "--",
-            sys.executable,
-            "-c",
-            "raise SystemExit(4)",
-        ],
-        check=False,
-        capture_output=True,
-        text=True,
-        env=env,
-    )
-
-    assert proc.returncode == 4
-    assert helper_harness.recorded_args()[:3] == [
-        "pod",
-        "demo-pod",
-        "ihv-cenic",
+        "--reason",
+        "wrapped command failed with exit code 7",
+        "--tail",
+        "2000",
+        "--include-dir",
+        str(tmp_path),
     ]
+    expected_environment = dict(os.environ)
+    expected_environment["PYTHONPATH"] = "/:mcp/src"
+    assert recorded["kwargs"] == {"check": False, "env": expected_environment}
+
+
+def test_python_wrapper_records_alerts_with_the_canonical_package_module(
+    tmp_path: Path,
+    monkeypatch,
+) -> None:
+    """Invoke alerts through their package module without an executable override."""
+
+    recorded: dict[str, object] = {}
+
+    def fake_run(args: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
+        """Record the canonical alert invocation without starting a subprocess."""
+
+        recorded["args"] = args
+        recorded["kwargs"] = kwargs
+        return subprocess.CompletedProcess(args, 0, stdout="", stderr="")
+
+    monkeypatch.setattr(failure_wrapper.subprocess, "run", fake_run)
+    monkeypatch.delenv("PYTHONPATH", raising=False)
+
+    failure_wrapper._record_alert_status(
+        tmp_path,
+        7,
+        failure_wrapper.FailureLogTarget("statefulset", "demo-sts", "demo-ns"),
+    )
+
+    assert recorded["args"] == [
+        sys.executable,
+        "-m",
+        "scripts.send_k8s_failure_alert",
+        "statefulset",
+        "demo-sts",
+        "demo-ns",
+        "--reason",
+        "wrapped command failed with exit code 7",
+        "--status",
+        "failing",
+        "--exit-code",
+        "7",
+        "--details-file",
+        str(tmp_path / "stderr.log"),
+    ]
+    expected_environment = dict(os.environ)
+    expected_environment["PYTHONPATH"] = "/"
+    assert recorded["kwargs"] == {"check": False, "env": expected_environment}
+
+
+def test_python_wrapper_main_preserves_a_failed_child_status(monkeypatch) -> None:
+    """Keep the child status while forwarding its resolved target to both helpers."""
+
+    persisted: list[tuple[Path, int, failure_wrapper.FailureLogTarget]] = []
+    alerted: list[tuple[Path, int, failure_wrapper.FailureLogTarget]] = []
+    monkeypatch.setattr(
+        failure_wrapper, "_persist_failure_logs", lambda *args: persisted.append(args)
+    )
+    monkeypatch.setattr(
+        failure_wrapper, "_record_alert_status", lambda *args: alerted.append(args)
+    )
+    monkeypatch.setenv("K8S_NAMESPACE", "demo-ns")
+    monkeypatch.setenv("RESOURCE_NAME", "demo-sts")
+    monkeypatch.setenv("RESOURCE_TYPE", "statefulset")
+
+    assert failure_wrapper.main(["--", sys.executable, "-c", "raise SystemExit(7)"]) == 7
+    expected_target = failure_wrapper.FailureLogTarget("statefulset", "demo-sts", "demo-ns")
+    assert persisted[0][1:] == (7, expected_target)
+    assert alerted[0][1:] == (7, expected_target)
+
+
+def test_python_wrapper_main_skips_persistence_after_success(monkeypatch) -> None:
+    """Record an OK alert transition without persisting a successful child run."""
+
+    persisted: list[object] = []
+    alerted: list[tuple[Path, int, failure_wrapper.FailureLogTarget]] = []
+    monkeypatch.setattr(
+        failure_wrapper, "_persist_failure_logs", lambda *args: persisted.append(args)
+    )
+    monkeypatch.setattr(
+        failure_wrapper, "_record_alert_status", lambda *args: alerted.append(args)
+    )
+    monkeypatch.setenv("POD_NAME", "demo-pod")
+
+    assert failure_wrapper.main(["--", sys.executable, "-c", "raise SystemExit(0)"]) == 0
+    assert persisted == []
+    expected_target = failure_wrapper.FailureLogTarget("pod", "demo-pod", "ihv-cenic")
+    assert alerted[0][1:] == (0, expected_target)
+
+
+def test_python_wrapper_does_not_restore_executable_override_names() -> None:
+    """Keep persistence and alert execution on the package-only command boundary."""
+
+    source = Path(failure_wrapper.__file__).read_text(encoding="utf-8")
+
+    assert "PERSIST_PYTHON_K8S_LOGS_HELPER" not in source
+    assert "FAILURE_ALERT_HELPER" not in source
+    assert "scripts.persist_k8s_failure_logs" in source
+    assert "scripts.send_k8s_failure_alert" in source

@@ -26,9 +26,10 @@ Use this directory for reusable repo-level utilities. Put storage-only helpers i
 - `persist_k8s_failure_logs.sh`: captures one pod/job/deployment/statefulset triage bundle and
   uploads it to `s3://ihv-cenic/_logs/<resource-type>/<namespace>/<name>/<timestamp>/`.
   Its Bash implementation delegates Kubernetes capture, optional Secret credential lookup, and
-  AWS CLI upload to direct helper scripts included with the mounted ConfigMap.
-- `k8s_failure_alert_state.py` and `send_k8s_failure_alert.py`: persist transition-aware
-  workload state and send optional SMTP alerts for the wrapper entrypoints.
+  AWS CLI upload to helper files included with the mounted ConfigMap. Its Python helpers run as
+  `scripts.*` modules from that mounted package.
+- `scripts.k8s_failure_alert_state` and `scripts.send_k8s_failure_alert`: persist
+  transition-aware workload state and send optional SMTP alerts for the wrapper entrypoints.
 - `wrap_k8s_job_with_logging.sh`, `run_with_python_failure_logging.py`, and
   `run_with_rclone_failure_logging.sh`: wrapper entrypoints for Bash/kubectl, Python-only, and
   rclone/sync jobs that need S3-backed diagnostics plus optional SMTP alerts on nonzero exit.

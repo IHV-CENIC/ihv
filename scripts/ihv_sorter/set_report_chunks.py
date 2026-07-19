@@ -8,10 +8,10 @@ from __future__ import annotations
 
 from typing import Any
 
-import ihv_sorter.set_report_nearest as _set_report_nearest
-from ihv_sorter.kml_blocks import UNKNOWN_BLOCK
-from ihv_sorter.models import FileAssignment, MediaSet
-from ihv_sorter.set_report_ranges import compress_value_ranges
+import scripts.ihv_sorter.set_report_nearest as _set_report_nearest
+from scripts.ihv_sorter.kml_blocks import UNKNOWN_BLOCK
+from scripts.ihv_sorter.models import FileAssignment, MediaSet
+from scripts.ihv_sorter.set_report_ranges import compress_value_ranges
 
 
 def build_destination_path(

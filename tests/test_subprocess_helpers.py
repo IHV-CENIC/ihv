@@ -108,7 +108,7 @@ def test_run_text_command_forwards_an_explicit_timeout(monkeypatch):
 
 def test_retry_k8s_job_uses_shared_runner(monkeypatch):
     """Route retry-job kubectl calls through the shared subprocess helper."""
-    retry_k8s_job = importlib.import_module("retry_k8s_job")
+    retry_k8s_job = importlib.import_module("scripts.retry_k8s_job")
     recorded: dict[str, object] = {}
 
     def fake_run(args: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
@@ -140,7 +140,7 @@ def test_retry_k8s_job_uses_shared_runner(monkeypatch):
 
 def test_retry_k8s_job_main_accepts_explicit_argv(monkeypatch):
     """Run the retry-job entrypoint with an explicit argument vector."""
-    retry_k8s_job = importlib.import_module("retry_k8s_job")
+    retry_k8s_job = importlib.import_module("scripts.retry_k8s_job")
     calls: dict[str, object] = {}
     loaded_job = {"metadata": {"name": "source-job"}}
     sanitized_job = {"metadata": {"name": "retry-job"}}
@@ -185,7 +185,7 @@ def test_retry_k8s_job_main_accepts_explicit_argv(monkeypatch):
 
 def test_kmz_source_uses_shared_runner_and_extracts_placemarks(tmp_path: Path, monkeypatch):
     """Use the shared runner for KMZ discovery while preserving placemark extraction."""
-    kmz_source = importlib.import_module("ihv_sorter.kmz_source")
+    kmz_source = importlib.import_module("scripts.ihv_sorter.kmz_source")
     recorded: dict[str, object] = {}
 
     def fake_run(args: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
@@ -261,7 +261,7 @@ def test_kmz_source_uses_shared_runner_and_extracts_placemarks(tmp_path: Path, m
 
 def test_check_registry_access_uses_shared_runner(monkeypatch, capsys):
     """Use the shared runner when the registry access helper reads Kubernetes secrets."""
-    check_registry_access = importlib.import_module("dev.check_registry_access")
+    check_registry_access = importlib.import_module("scripts.dev.check_registry_access")
     secret_payload = {
         "data": {
             ".dockerconfigjson": base64.b64encode(

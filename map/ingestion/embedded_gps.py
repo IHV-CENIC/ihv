@@ -13,9 +13,7 @@ from map.ingestion.altitude_samples import (
     coerce_altitude_samples as _coerce_altitude_samples,
 )
 from map.ingestion.altitude_summaries import (
-    altitude_summary as _altitude_summary,
     altitude_summary_from_samples as _altitude_summary_from_samples,
-    coerce_altitudes_m as _coerce_altitudes_m,
 )
 
 VIDEO_EXTENSIONS = frozenset({".avi", ".insv", ".lrf", ".lrv", ".m4v", ".mkv", ".mov", ".mp4"})
@@ -42,20 +40,19 @@ def normalize_embedded_gps_result(result: EmbeddedGpsResult | None) -> dict[str,
     """Normalize one metadata loader result into the canonical report shape.
 
     Args:
-        result: Metadata mapping containing points and optional altitude values, or ``None``.
+        result: Metadata mapping containing points and optional altitude samples, or ``None``.
 
     Returns:
-        Mapping with validated ``points``, ``altitudes``, and ``altitude_samples`` lists.
-        Missing or invalid values are represented by empty lists.
+        Mapping with validated ``points`` and ``altitude_samples`` lists. Missing or invalid
+        values are represented by empty lists.
     """
 
     if result is None:
-        return {"points": [], "altitudes": [], "altitude_samples": []}
+        return {"points": [], "altitude_samples": []}
     if not isinstance(result, Mapping):
         raise TypeError("embedded GPS loader results must be metadata mappings")
     return {
         "points": _coerce_gps_points(result.get("points") or []),
-        "altitudes": _coerce_altitudes_m(result.get("altitudes") or []),
         "altitude_samples": _coerce_altitude_samples(result.get("altitude_samples") or []),
     }
 
@@ -65,8 +62,7 @@ def embedded_gps_summary(
     *,
     parsed: bool,
     reason: str | None = None,
-    altitudes: Sequence[float] | None = None,
-    altitude_samples: Sequence[Any] | None = None,
+    altitude_samples: Sequence[Any] = (),
 ) -> dict[str, Any]:
     """Serialize embedded-GPS extraction metadata for one media object.
 
@@ -74,7 +70,6 @@ def embedded_gps_summary(
         points: Valid ``(longitude, latitude)`` points in source order.
         parsed: Whether the source was successfully inspected.
         reason: Optional explanation for skipped or empty extraction.
-        altitudes: Value-only altitude samples used when tagged samples are absent.
         altitude_samples: Tagged altitude samples with reference metadata.
 
     Returns:
@@ -90,10 +85,7 @@ def embedded_gps_summary(
     }
     if points:
         summary["points"] = [list(point) for point in points]
-    if altitude_samples:
-        summary.update(_altitude_summary_from_samples(altitude_samples))
-    else:
-        summary.update(_altitude_summary(altitudes))
+    summary.update(_altitude_summary_from_samples(altitude_samples))
     if reason is not None:
         summary["reason"] = reason
     return summary

@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from ihv_sorter.kml_blocks import UNKNOWN_BLOCK
-from ihv_sorter.models import FileAssignment
+from scripts.ihv_sorter.kml_blocks import UNKNOWN_BLOCK
+from scripts.ihv_sorter.models import FileAssignment
 
 
 def build_assignment_stats(assignments: Sequence[FileAssignment]) -> dict[str, int]:

@@ -8,14 +8,14 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from ihv_sorter.gps_sidecar import (
+from scripts.ihv_sorter.gps_sidecar import (
     SIDECAR_POINT_EXTS,
     extract_sidecar_points,
     parse_folder_sidecar_points,
 )
-from ihv_sorter.gps_parsing import parse_points_file
-from ihv_sorter.models import S3Context
-from ihv_sorter.s3_media_localization import (
+from scripts.ihv_sorter.gps_parsing import parse_points_file
+from scripts.ihv_sorter.models import S3Context
+from scripts.ihv_sorter.s3_media_localization import (
     cleanup_local_temp_path as _cleanup_local_temp_path,
     rel_posix_from_virtual as _rel_posix_from_virtual,
     s3_download_rel as _s3_download_rel,

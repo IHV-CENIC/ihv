@@ -64,7 +64,6 @@ EOF
 
 send_failure_alert() {
     failure_log_send_wrapped_command_alert_if_enabled \
-        "${failure_alert_helper}" \
         "${resource_type}" \
         "${resource_name}" \
         "${namespace}" \
@@ -74,7 +73,6 @@ send_failure_alert() {
 
 record_ok_alert() {
     failure_log_record_wrapped_command_ok_if_enabled \
-        "${failure_alert_helper}" \
         "${resource_type}" \
         "${resource_name}" \
         "${namespace}"
@@ -129,7 +127,6 @@ fi
 namespace="${POD_NAMESPACE:-${K8S_NAMESPACE:-ihv-cenic}}"
 resource_type="${RESOURCE_TYPE:-job}"
 resource_name="${RESOURCE_NAME:-${POD_NAME:-unknown}}"
-failure_alert_helper="${FAILURE_ALERT_HELPER:-${script_dir}/send_k8s_failure_alert.py}"
 bucket="${LOG_S3_BUCKET:-ihv-cenic}"
 prefix="$(failure_log_normalize_prefix "${LOG_S3_PREFIX:-_logs}")"
 timestamp="$(date -u +%Y%m%dT%H%M%SZ)"

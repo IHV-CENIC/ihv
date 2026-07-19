@@ -6,11 +6,11 @@ import argparse
 from dataclasses import dataclass
 from pathlib import Path
 
-from ihv_sorter.models import SorterInputContext, SorterOutputPaths
-from ihv_sorter.orchestration_support import SorterProgressTracker
-from ihv_sorter.reporting_paths import build_source_payload, resolve_output_paths
-from ihv_sorter.runtime import validate_sorter_paths
-from ihv_sorter.runtime_s3 import resolve_sorter_input_context
+from scripts.ihv_sorter.models import SorterInputContext, SorterOutputPaths
+from scripts.ihv_sorter.orchestration_support import SorterProgressTracker
+from scripts.ihv_sorter.reporting_paths import build_source_payload, resolve_output_paths
+from scripts.ihv_sorter.runtime import validate_sorter_paths
+from scripts.ihv_sorter.runtime_s3 import resolve_sorter_input_context
 
 
 @dataclass(frozen=True)

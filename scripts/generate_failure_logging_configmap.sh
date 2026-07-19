@@ -40,6 +40,7 @@ while [[ $# -gt 0 ]]; do
 done
 
 scripts=(
+    "${REPO_ROOT}/scripts/__init__.py"
     "${REPO_ROOT}/scripts/failure_logging_path_common.sh"
     "${REPO_ROOT}/scripts/k8s_failure_log_capture.sh"
     "${REPO_ROOT}/scripts/failure_log_k8s_credentials.sh"

@@ -9,13 +9,15 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from ihv_sorter.models import MediaSet
-from ihv_sorter.orchestration_support import SorterProgressTracker
-from ihv_sorter.reporting_io import append_report_set as _append_report_set
-from ihv_sorter.set_report_failures import (
+from scripts.ihv_sorter.models import MediaSet
+from scripts.ihv_sorter.orchestration_support import SorterProgressTracker
+from scripts.ihv_sorter.reporting_io import append_report_set as _append_report_set
+from scripts.ihv_sorter.set_report_failures import (
     build_failed_set_report_record as _build_failed_set_report_record,
 )
-from ihv_sorter.set_reuse_inventory import media_set_relative_path as _media_set_relative_path
+from scripts.ihv_sorter.set_reuse_inventory import (
+    media_set_relative_path as _media_set_relative_path,
+)
 
 
 def mark_set_processed(

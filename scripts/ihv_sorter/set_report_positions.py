@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from ihv_sorter.models import FileAssignment
+from scripts.ihv_sorter.models import FileAssignment
 
 
 def build_set_position_records(

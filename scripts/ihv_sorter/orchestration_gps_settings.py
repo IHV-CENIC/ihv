@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import argparse
 
-from ihv_sorter.gps_assignment_sets import GpsAssignmentSettings
-from ihv_sorter.models import S3Context
-from ihv_sorter.runtime import resolve_exiftool_runtime
+from scripts.ihv_sorter.gps_assignment_sets import GpsAssignmentSettings
+from scripts.ihv_sorter.models import S3Context
+from scripts.ihv_sorter.runtime import resolve_exiftool_runtime
 
 
 def build_gps_assignment_settings(

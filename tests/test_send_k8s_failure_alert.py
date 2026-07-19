@@ -7,12 +7,36 @@ import os
 import subprocess
 import sys
 from email.message import EmailMessage
+from importlib.util import find_spec
 from pathlib import Path
 
-import send_k8s_failure_alert
+from scripts import send_k8s_failure_alert
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
+
+
+def test_alert_helper_uses_only_the_scripts_package_contract() -> None:
+    """Keep the alert family on package imports and ConfigMap package staging."""
+
+    configmap_manifest = (
+        REPO_ROOT / "notebooks" / "k8s" / "k8s-failure-logging-scripts.configmap.yaml"
+    ).read_text(encoding="utf-8")
+    package_imports = {
+        "k8s_failure_capture.py": "from scripts.failure_log_upload import",
+        "persist_k8s_failure_logs.py": "from scripts.k8s_failure_capture import",
+        "send_k8s_failure_alert.py": "from scripts.k8s_failure_alert_state import",
+    }
+
+    assert find_spec("send_k8s_failure_alert") is None
+    for module_name, expected_import in package_imports.items():
+        source = (REPO_ROOT / "scripts" / module_name).read_text(encoding="utf-8")
+        assert expected_import in source
+    assert "  __init__.py: |" in configmap_manifest
+    assert "scripts.send_k8s_failure_alert" in configmap_manifest
+    assert "from k8s_failure_alert_state import" not in configmap_manifest
+    assert "from k8s_failure_capture import" not in configmap_manifest
+    assert "from failure_log_upload import" not in configmap_manifest
 
 
 def _set_required_smtp_env(monkeypatch) -> None:
@@ -29,7 +53,6 @@ def _set_required_smtp_env(monkeypatch) -> None:
 def test_alert_helper_skips_when_smtp_env_is_missing(tmp_path: Path) -> None:
     """Missing SMTP configuration should not mask the wrapped job failure path."""
 
-    helper = REPO_ROOT / "scripts" / "send_k8s_failure_alert.py"
     state_file = tmp_path / "alert-state.json"
     env = {
         key: value
@@ -40,7 +63,8 @@ def test_alert_helper_skips_when_smtp_env_is_missing(tmp_path: Path) -> None:
     proc = subprocess.run(
         [
             sys.executable,
-            str(helper),
+            "-m",
+            "scripts.send_k8s_failure_alert",
             "job",
             "demo-job",
             "demo-ns",

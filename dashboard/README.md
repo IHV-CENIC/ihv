@@ -325,10 +325,28 @@ The sync also deletes stale pre-canonical `lat` / `lon` keys before writing the 
 The sync now updates the actual ThingsBoard device entity `label`, so the Devices table Label
 column and `${entityLabel}` widget templates can use the GIS label directly.
 
+Reconcile the checked-in dashboard map with the GIS sensor sheet before making location updates:
+
+```bash
+python3 -m dashboard.compare_sensor_locations
+```
+
+After reviewing the comparison and confirming the map contains the intended canonical values,
+write those coordinates and blocks into the GIS sheet with:
+
+```bash
+python3 -m dashboard.update_csv_locations
+```
+
+The update command rewrites only the `kmz coords` and `Nearest block (kmz)` columns in
+`GIS/IHV Sensors.csv`.
+
 Recommended workflow:
 
-Run ThingsBoard command modules from the repository root with canonical package entrypoints
-(`python3 -m dashboard.thingsboard.<module>`). Direct file execution is not supported.
+Run dashboard command modules from the repository root with canonical package entrypoints:
+`python3 -m dashboard.<module>` for coordinate tools and
+`python3 -m dashboard.thingsboard.<module>` for ThingsBoard tools. Direct file execution is
+not supported.
 
 1. Preview the write plan first:
 

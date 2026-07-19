@@ -1,8 +1,9 @@
 """Per-set reuse and fresh-processing decision loop for sorter orchestration.
 
 Fresh set assignment/date/report construction lives in
-:mod:`ihv_sorter.orchestration_set_fresh`. Result appends and completed-set progress updates
-live in :mod:`ihv_sorter.orchestration_set_results`.
+:mod:`scripts.ihv_sorter.orchestration_set_fresh`. Result appends and completed-set progress
+updates
+live in :mod:`scripts.ihv_sorter.orchestration_set_results`.
 
 Only the request type, request builder, and set-processing entrypoint are public here; sibling
 orchestration modules remain private implementation dependencies.
@@ -15,14 +16,14 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from ihv_sorter.gps_assignment_sets import GpsAssignmentSettings
-import ihv_sorter.orchestration_set_fresh as _orchestration_set_fresh
-import ihv_sorter.orchestration_set_results as _orchestration_set_results
-from ihv_sorter.models import MediaSet, SorterOutputPaths
-from ihv_sorter.orchestration_support import SorterProgressTracker
-from ihv_sorter.set_reuse import reusable_set_record
-from ihv_sorter.set_reuse_index import build_set_reuse_index
-from ihv_sorter.set_reuse_inventory import build_inventory_path_index
+from scripts.ihv_sorter.gps_assignment_sets import GpsAssignmentSettings
+import scripts.ihv_sorter.orchestration_set_fresh as _orchestration_set_fresh
+import scripts.ihv_sorter.orchestration_set_results as _orchestration_set_results
+from scripts.ihv_sorter.models import MediaSet, SorterOutputPaths
+from scripts.ihv_sorter.orchestration_support import SorterProgressTracker
+from scripts.ihv_sorter.set_reuse import reusable_set_record
+from scripts.ihv_sorter.set_reuse_index import build_set_reuse_index
+from scripts.ihv_sorter.set_reuse_inventory import build_inventory_path_index
 
 
 @dataclass(frozen=True)

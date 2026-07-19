@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from ihv_sorter.kml_distance import (
+from scripts.ihv_sorter.kml_distance import (
     haversine_dist_m,
     nearest_block_across_points,
     nearest_block_for_point,

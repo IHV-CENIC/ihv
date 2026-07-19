@@ -1,8 +1,8 @@
 """Build report-facing altitude summaries from normalized altitude samples.
 
-This module owns value-only, provenance-aware, and weighted set-level
-aggregation. Parsers should use ``altitude_samples`` to create samples rather
-than depending on summary implementation details.
+This module owns provenance-aware file summaries and weighted set-level aggregation. Parsers
+provide ``altitude_samples`` so reference and source-tag evidence survives into reports; the
+numeric aggregation helpers remain implementation details.
 """
 
 from __future__ import annotations
@@ -19,8 +19,8 @@ from map.ingestion.altitude_samples import (
 )
 
 
-def coerce_altitudes_m(values: Sequence[Any] | None) -> list[float]:
-    """Return finite altitude values from one sequence.
+def _coerce_altitudes_m(values: Sequence[Any] | None) -> list[float]:
+    """Return finite altitude values for internal sample aggregation.
 
     Args:
         values: Numeric values or text containing numeric altitudes.
@@ -36,8 +36,8 @@ def coerce_altitudes_m(values: Sequence[Any] | None) -> list[float]:
     return altitudes
 
 
-def altitude_summary(values: Sequence[Any] | None) -> dict[str, Any]:
-    """Summarize value-only altitude evidence in meters.
+def _altitude_summary(values: Sequence[Any] | None) -> dict[str, Any]:
+    """Summarize altitude values after callers normalize their samples.
 
     Args:
         values: Numeric values or text containing numeric altitudes.
@@ -46,7 +46,7 @@ def altitude_summary(values: Sequence[Any] | None) -> dict[str, Any]:
         Empty mapping when no valid values exist; otherwise count, average,
         bounds, and first/last values rounded to millimeter precision.
     """
-    altitudes = coerce_altitudes_m(values)
+    altitudes = _coerce_altitudes_m(values)
     if not altitudes:
         return {}
     return {
@@ -70,7 +70,7 @@ def altitude_summary_from_samples(samples: Sequence[Any] | None) -> dict[str, An
         augmented with selected tag and reference provenance.
     """
     parsed_samples = _coerce_altitude_samples(samples)
-    summary = altitude_summary([sample.altitude_m for sample in parsed_samples])
+    summary = _altitude_summary([sample.altitude_m for sample in parsed_samples])
     if not summary:
         return {}
     summary.update(_altitude_provenance_summary(parsed_samples))
@@ -237,9 +237,7 @@ def _string_int_counts(value: Any) -> Counter[str]:
 
 __all__ = [
     "aggregate_altitude_summaries",
-    "altitude_summary",
     "altitude_summary_from_samples",
-    "coerce_altitudes_m",
     "has_only_altitude_reference",
     "has_only_relative_altitude_reference",
 ]

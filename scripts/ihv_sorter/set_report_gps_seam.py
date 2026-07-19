@@ -10,10 +10,10 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from ihv_sorter.kml_blocks import UNKNOWN_BLOCK
-from ihv_sorter.kml_distance import haversine_dist_m
-from ihv_sorter.models import FileAssignment
-from ihv_sorter.set_report_ranges import compress_value_ranges
+from scripts.ihv_sorter.kml_blocks import UNKNOWN_BLOCK
+from scripts.ihv_sorter.kml_distance import haversine_dist_m
+from scripts.ihv_sorter.models import FileAssignment
+from scripts.ihv_sorter.set_report_ranges import compress_value_ranges
 
 
 def _locate_seam_boundary(

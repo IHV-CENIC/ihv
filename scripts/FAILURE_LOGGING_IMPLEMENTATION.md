@@ -40,7 +40,7 @@ startup instead of reaching an undefined job-resolution function later.
 ```
 
 Python-only jobs use `scripts/run_with_python_failure_logging.py` with
-`scripts/persist_k8s_failure_logs.py` and `scripts/failure_log_upload.py`, which capture
+`scripts.persist_k8s_failure_logs` and `scripts.failure_log_upload`, which capture
 through the Kubernetes API and upload with direct path-style SigV4 requests. Rclone/sync jobs
 use `scripts/run_with_rclone_failure_logging.sh`, which mirrors command output and uploads with
 the container's existing `rclone` binary. All wrapper families share the same failure reason,
@@ -57,11 +57,11 @@ Generates and optionally applies the `k8s-failure-logging-scripts` ConfigMap con
 - `failure_log_k8s_credentials.sh` - Optional Kubernetes Secret S3 credential lookup
 - `failure_log_aws_upload.sh` - AWS CLI S3 bundle upload with path-style endpoint settings
 - `persist_k8s_failure_logs.sh` - CLI coordinator for Bash capture, credentials, and upload
-- `failure_log_upload.py` - Python-native S3 settings, object-prefix, and SigV4 upload helper
-- `k8s_failure_capture.py` - Python-native Kubernetes API capture helper
-- `persist_k8s_failure_logs.py` - Python-native capture CLI and S3 upload coordinator
-- `k8s_failure_alert_state.py` - JSON state persistence and workload transition identity
-- `send_k8s_failure_alert.py` - Shared SMTP alert sender for wrapped failures
+- `scripts.failure_log_upload` - Python-native S3 settings, object-prefix, and SigV4 upload helper
+- `scripts.k8s_failure_capture` - Python-native Kubernetes API capture helper
+- `scripts.persist_k8s_failure_logs` - Python-native capture CLI and S3 upload coordinator
+- `scripts.k8s_failure_alert_state` - JSON state persistence and workload transition identity
+- `scripts.send_k8s_failure_alert` - Shared SMTP alert sender for wrapped failures
 - `job_failure_logging_common.sh` - Shared helper functions
 - `wrap_k8s_job_with_logging.sh` - Wrapper entrypoint used directly by CronJobs
 - `run_with_python_failure_logging.py` - Wrapper entrypoint for Python-only jobs

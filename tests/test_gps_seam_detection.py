@@ -8,9 +8,9 @@ from pathlib import Path
 
 import pytest
 
-from ihv_sorter.kml_distance import haversine_dist_m
-from ihv_sorter.models import FileAssignment
-from ihv_sorter.set_report_gps_seam import (
+from scripts.ihv_sorter.kml_distance import haversine_dist_m
+from scripts.ihv_sorter.models import FileAssignment
+from scripts.ihv_sorter.set_report_gps_seam import (
     _locate_seam_boundary,
     build_folder_gps_seam_summary,
 )

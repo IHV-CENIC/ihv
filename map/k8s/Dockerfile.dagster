@@ -5,8 +5,8 @@ ARG EXIFTOOL_VERSION=13.59
 ENV VIRTUAL_ENV=/opt/map-dagster-venv
 ENV PATH="${VIRTUAL_ENV}/bin:${PATH}"
 
-RUN mkdir -p /workspace/map /var/lib/map-ingestion \
-    && touch /workspace/map/__init__.py
+RUN mkdir -p /workspace/map /workspace/scripts /var/lib/map-ingestion \
+    && touch /workspace/map/__init__.py /workspace/scripts/__init__.py
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \

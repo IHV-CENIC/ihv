@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from importlib.util import find_spec
 
+from map.ingestion import altitude_summaries
 from map.ingestion.altitude_samples import altitude_sample
 from map.ingestion.altitude_summaries import (
     aggregate_altitude_summaries,
@@ -88,3 +89,11 @@ def test_altitude_summary_preserves_selected_tag_reference_counts() -> None:
 def test_altitude_contract_does_not_restore_the_mixed_compatibility_module() -> None:
     """Keep parsing/provenance and aggregation on their direct owner modules."""
     assert find_spec("map.ingestion.altitude_metadata") is None
+    assert "altitude_summary" not in altitude_summaries.__dict__
+    assert "coerce_altitudes_m" not in altitude_summaries.__dict__
+    assert set(altitude_summaries.__all__) == {
+        "aggregate_altitude_summaries",
+        "altitude_summary_from_samples",
+        "has_only_altitude_reference",
+        "has_only_relative_altitude_reference",
+    }

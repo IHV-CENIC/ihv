@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from inspect import signature
+
+from map.ingestion import unsorted_intake_sidecar_gps
 from map.ingestion.unsorted_intake_sidecar_gps import (
     parse_sidecar_gps_points_text,
     sidecar_gps_metadata,
@@ -51,6 +54,15 @@ def test_sidecar_gps_metadata_loads_and_serializes_supported_sidecars() -> None:
     assert metadata["altitude_reference_counts"] == {"relative": 2}
     assert metadata["altitude_tag_counts"] == {"rel_alt": 2}
     assert metadata["average_altitude_m"] == 32.5
+
+
+def test_sidecar_summary_does_not_restore_value_only_altitude_compatibility() -> None:
+    """Sidecar summaries accept parsed samples, not a legacy raw-altitude input."""
+
+    assert not hasattr(unsorted_intake_sidecar_gps, "build_sidecar_gps_summary")
+    parameters = signature(unsorted_intake_sidecar_gps._build_sidecar_gps_summary).parameters
+    assert "altitudes" not in parameters
+    assert "altitude_sample" not in unsorted_intake_sidecar_gps.__dict__
 
 
 def test_sidecar_gps_metadata_samples_serialized_points_across_full_stream() -> None:

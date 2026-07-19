@@ -14,8 +14,8 @@ import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 
-from failure_log_upload import FailureLogUploadSettings
-from k8s_failure_capture import (
+from scripts.failure_log_upload import FailureLogUploadSettings
+from scripts.k8s_failure_capture import (
     KubernetesClient,
     capture_controller_bundle,
     capture_job_bundle,

@@ -5,15 +5,15 @@ from __future__ import annotations
 from pathlib import Path
 
 from map.ingestion.dji_capture_keys import dji_capture_key
-from ihv_sorter.models import MediaSet, S3Context
-from ihv_sorter.scan_discovery import discover_sets, discover_sets_from_s3
-from ihv_sorter.scan_discovery_sources import (
+from scripts.ihv_sorter.models import MediaSet, S3Context
+from scripts.ihv_sorter.scan_discovery import discover_sets, discover_sets_from_s3
+from scripts.ihv_sorter.scan_discovery_sources import (
     MEDIA_EXTS,
     MINI_TIMESTAMP_SET_MODE,
     VIDEO_EXTS,
     build_drone_source_sets,
 )
-from ihv_sorter.set_report_chunks import build_destination_path
+from scripts.ihv_sorter.set_report_chunks import build_destination_path
 
 
 def _media_names(media_set: MediaSet) -> list[str]:

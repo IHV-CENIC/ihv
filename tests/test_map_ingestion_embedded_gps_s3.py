@@ -6,6 +6,7 @@ import subprocess
 from pathlib import Path
 
 from map.ingestion import embedded_gps_s3
+from map.ingestion.altitude_samples import AltitudeSample
 from map.ingestion.embedded_gps_s3 import (
     load_s3_embedded_gps_metadata,
     load_s3_embedded_gps_metadata_batch,
@@ -27,7 +28,7 @@ def test_load_s3_embedded_gps_metadata_passes_sample_density(
         seen["local_path_suffix"] = Path(local_path).suffix
         seen["sample_every"] = sample_every
         seen["max_points"] = max_points
-        return {"points": [(-122.4001, 38.5001)], "altitudes": [31.2]}
+        return {"points": [(-122.4001, 38.5001)], "altitude_samples": [AltitudeSample(31.2)]}
 
     monkeypatch.setattr("map.ingestion.s3_cli.subprocess.run", fake_run)
     monkeypatch.setattr(
@@ -69,7 +70,7 @@ def test_load_s3_embedded_gps_metadata_batch_batches_local_exiftool(
         return {
             str(local_path): {
                 "points": [(-122.4001 - index / 10000, 38.5001 + index / 10000)],
-                "altitudes": [30.0 + index],
+                "altitude_samples": [AltitudeSample(30.0 + index)],
             }
             for index, local_path in enumerate(local_paths)
         }
@@ -110,7 +111,7 @@ def test_load_s3_embedded_gps_metadata_uses_image_header_range(
 
     def fake_extract(local_path, *, sample_every, max_points):
         seen["local_path_name"] = Path(local_path).name
-        return {"points": [(-122.4001, 38.5001)], "altitudes": [31.2]}
+        return {"points": [(-122.4001, 38.5001)], "altitude_samples": [AltitudeSample(31.2)]}
 
     monkeypatch.setattr("map.ingestion.s3_cli.subprocess.run", fake_run)
     monkeypatch.setattr(
@@ -157,8 +158,8 @@ def test_load_s3_embedded_gps_metadata_falls_back_after_empty_image_range(
     def fake_extract(local_path, *, sample_every, max_points):
         extracted_paths.append(Path(local_path).name)
         if len(extracted_paths) == 1:
-            return {"points": [], "altitudes": []}
-        return {"points": [(-122.4001, 38.5001)], "altitudes": [31.2]}
+            return {"points": [], "altitude_samples": []}
+        return {"points": [(-122.4001, 38.5001)], "altitude_samples": [AltitudeSample(31.2)]}
 
     monkeypatch.setattr("map.ingestion.s3_cli.subprocess.run", fake_run)
     monkeypatch.setattr(

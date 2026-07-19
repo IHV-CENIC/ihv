@@ -5,8 +5,8 @@ from __future__ import annotations
 from collections.abc import Iterable
 from typing import Any
 
-from ihv_sorter.kml_blocks import UNKNOWN_BLOCK
-from ihv_sorter.models import FileAssignment
+from scripts.ihv_sorter.kml_blocks import UNKNOWN_BLOCK
+from scripts.ihv_sorter.models import FileAssignment
 
 
 def format_nearest_block_tag(block: str, dist_m: float) -> str:

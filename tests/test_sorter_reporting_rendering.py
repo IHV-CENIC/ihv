@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from ihv_sorter import (
+from scripts.ihv_sorter import (
     report_section_chunks,
     report_section_failed_set,
     report_section_gps_seam,

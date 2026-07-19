@@ -3,8 +3,8 @@
 
 The wrapper is used by lightweight Python images that do not carry ``kubectl`` or the AWS CLI.
 It mirrors child stdout/stderr into a temporary bundle, delegates Kubernetes API capture to
-``persist_k8s_failure_logs.py`` after nonzero exits, and invokes the shared SMTP alert helper
-when alert configuration is available.
+``scripts.persist_k8s_failure_logs`` after nonzero exits, and invokes the shared SMTP alert
+helper when alert configuration is available.
 """
 
 from __future__ import annotations
@@ -20,8 +20,18 @@ from pathlib import Path
 from typing import TextIO
 
 
-DEFAULT_HELPER_PATH = "/scripts/persist_k8s_failure_logs.py"
-DEFAULT_ALERT_HELPER_PATH = "/scripts/send_k8s_failure_alert.py"
+DEFAULT_HELPER_MODULE = "scripts.persist_k8s_failure_logs"
+DEFAULT_ALERT_MODULE = "scripts.send_k8s_failure_alert"
+
+
+def _failure_log_module_environment() -> dict[str, str]:
+    """Return an environment that imports the mounted ``/scripts`` package."""
+
+    environment = dict(os.environ)
+    environment["PYTHONPATH"] = (
+        f"/:{environment['PYTHONPATH']}" if environment.get("PYTHONPATH") else "/"
+    )
+    return environment
 
 
 def _usage() -> None:
@@ -138,16 +148,12 @@ def _persist_failure_logs(
     if os.environ.get("PERSIST_FAILURE_LOGS", "1") == "0":
         return
 
-    helper_path = Path(os.environ.get("PERSIST_PYTHON_K8S_LOGS_HELPER", DEFAULT_HELPER_PATH))
-    if not helper_path.exists():
-        print(f"WARNING: failure-log helper not found: {helper_path}", file=sys.stderr)
-        return
-
     persist_log_tail = os.environ.get("PERSIST_LOG_TAIL", "2000")
     subprocess.run(
         [
             sys.executable,
-            str(helper_path),
+            "-m",
+            DEFAULT_HELPER_MODULE,
             target.resource_type,
             target.resource_name,
             target.namespace,
@@ -159,6 +165,7 @@ def _persist_failure_logs(
             str(bundle_dir),
         ],
         check=False,
+        env=_failure_log_module_environment(),
     )
 
 
@@ -178,19 +185,14 @@ def _record_alert_status(
     if os.environ.get("SEND_FAILURE_ALERTS", "1") == "0":
         return
 
-    helper_path = Path(os.environ.get("FAILURE_ALERT_HELPER", DEFAULT_ALERT_HELPER_PATH))
-    if not helper_path.exists():
-        if exit_code != 0:
-            print(f"WARNING: failure-alert helper not found: {helper_path}", file=sys.stderr)
-        return
-
     status = "ok" if exit_code == 0 else "failing"
     reason = (
         "wrapped command succeeded" if exit_code == 0 else _wrapped_command_reason(exit_code)
     )
     command = [
         sys.executable,
-        str(helper_path),
+        "-m",
+        DEFAULT_ALERT_MODULE,
         target.resource_type,
         target.resource_name,
         target.namespace,
@@ -203,7 +205,7 @@ def _record_alert_status(
     ]
     if exit_code != 0:
         command.extend(["--details-file", str(bundle_dir / "stderr.log")])
-    subprocess.run(command, check=False)
+    subprocess.run(command, check=False, env=_failure_log_module_environment())
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -257,6 +259,8 @@ def main(argv: list[str] | None = None) -> int:
     exit_code = process.wait()
     stdout_thread.join()
     stderr_thread.join()
+    process.stdout.close()
+    process.stderr.close()
 
     try:
         target = FailureLogTarget.from_environment()

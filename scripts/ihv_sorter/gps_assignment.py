@@ -10,27 +10,27 @@ from __future__ import annotations
 from collections import Counter
 from pathlib import Path
 
-from ihv_sorter.media_analysis import analyze_localized_media_file
-from ihv_sorter.kml_blocks import (
+from scripts.ihv_sorter.media_analysis import analyze_localized_media_file
+from scripts.ihv_sorter.kml_blocks import (
     UNKNOWN_BLOCK,
     blocks_for_point,
     count_point_block_hits,
     ranked_block_counts,
 )
-from ihv_sorter.kml_distance import (
+from scripts.ihv_sorter.kml_distance import (
     nearest_block_across_points,
     nearest_block_for_point,
 )
-from ihv_sorter.gps_exiftool import exiftool_points
-from ihv_sorter.gps_sampling import (
+from scripts.ihv_sorter.gps_exiftool import exiftool_points
+from scripts.ihv_sorter.gps_sampling import (
     sample_points_at_percent_intervals,
 )
-from ihv_sorter.gps_sidecar import (
+from scripts.ihv_sorter.gps_sidecar import (
     extract_sidecar_points_with_diagnostics,
 )
-from ihv_sorter.models import FileAssignment, S3Context
-from ihv_sorter.scan_discovery_sources import VIDEO_EXTS
-from ihv_sorter.s3_media_localization import ensure_s3_media_local
+from scripts.ihv_sorter.models import FileAssignment, S3Context
+from scripts.ihv_sorter.scan_discovery_sources import VIDEO_EXTS
+from scripts.ihv_sorter.s3_media_localization import ensure_s3_media_local
 
 
 def _unknown_block_assignment(

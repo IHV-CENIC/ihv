@@ -6,8 +6,9 @@ import subprocess
 from pathlib import Path
 
 from failure_logging_test_support import (
+    alert_module_call,
+    setup_alert_module_python_harness,
     setup_shell_arg_logger_harness,
-    setup_wrapped_command_alert_harness,
     wrapped_command_failure_alert_args,
     wrapped_command_ok_alert_args,
 )
@@ -20,7 +21,7 @@ def test_rclone_wrapper_uploads_bundle_on_failure(tmp_path: Path) -> None:
     """Mirror child output and invoke rclone on nonzero exit."""
 
     wrapper = REPO_ROOT / "scripts" / "run_with_rclone_failure_logging.sh"
-    alert_harness = setup_wrapped_command_alert_harness(tmp_path)
+    alert_harness = setup_alert_module_python_harness(tmp_path)
     rclone_harness = setup_shell_arg_logger_harness(
         tmp_path,
         executable_path=tmp_path / "bin" / "rclone",
@@ -62,23 +63,23 @@ def test_rclone_wrapper_uploads_bundle_on_failure(tmp_path: Path) -> None:
     assert len(rclone_args) == 1
     assert rclone_args[0].startswith("copy ")
     assert "failurelogs:demo-bucket/_logs/job-run/demo-ns/demo-job-name/" in rclone_args[0]
-    alert_lines = alert_harness.recorded_args()
+    alert_call = alert_harness.recorded_args()[0]
     expected_alert_args = wrapped_command_failure_alert_args(
         "job/run",
         "demo job/name",
         "demo ns",
         6,
     )
-    assert alert_lines[: len(expected_alert_args)] == expected_alert_args
-    assert alert_lines[len(expected_alert_args)] == "--details-file"
-    assert alert_lines[len(expected_alert_args) + 1].endswith("/stderr.log")
+    assert alert_call.startswith(alert_module_call(expected_alert_args))
+    assert " --details-file " in alert_call
+    assert alert_call.endswith("/stderr.log")
 
 
 def test_rclone_wrapper_skips_upload_on_success(tmp_path: Path) -> None:
     """Successful commands do not invoke rclone."""
 
     wrapper = REPO_ROOT / "scripts" / "run_with_rclone_failure_logging.sh"
-    alert_harness = setup_wrapped_command_alert_harness(tmp_path)
+    alert_harness = setup_alert_module_python_harness(tmp_path)
     rclone_harness = setup_shell_arg_logger_harness(
         tmp_path,
         executable_path=tmp_path / "bin" / "rclone",
@@ -105,11 +106,9 @@ def test_rclone_wrapper_skips_upload_on_success(tmp_path: Path) -> None:
     assert proc.returncode == 0
     assert proc.stdout == "ok\n"
     assert not rclone_harness.log.exists()
-    assert alert_harness.recorded_args() == wrapped_command_ok_alert_args(
-        "job",
-        "demo-job",
-        "demo-ns",
-    )
+    assert alert_harness.recorded_args() == [
+        alert_module_call(wrapped_command_ok_alert_args("job", "demo-job", "demo-ns"))
+    ]
 
 
 def test_rclone_wrapper_ignores_removed_compatibility_aliases(tmp_path: Path) -> None:

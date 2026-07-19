@@ -6,12 +6,12 @@ import subprocess
 from pathlib import Path
 
 import pytest
-from ihv_sorter import gps_exiftool
-from ihv_sorter.gps_exiftool_parsing import (
+from scripts.ihv_sorter import gps_exiftool
+from scripts.ihv_sorter.gps_exiftool_parsing import (
     parse_exiftool_latlon_lines,
     parse_insta360_embedded_gps_text,
 )
-from ihv_sorter.scan_discovery_sources import VIDEO_EXTS
+from scripts.ihv_sorter.scan_discovery_sources import VIDEO_EXTS
 
 
 def test_exiftool_uses_discovery_video_extensions_for_mini_lrf(

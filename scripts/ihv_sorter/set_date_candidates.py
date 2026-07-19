@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from ihv.subprocess_helpers import run_text_command
-from ihv_sorter.field_extraction import as_dict
+from scripts.ihv_sorter.field_extraction import as_dict
 
 METADATA_DATE_TAGS = (
     "DateTimeOriginal",

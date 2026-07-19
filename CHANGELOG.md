@@ -2,6 +2,43 @@
 
 ## 2026-07-19
 
+- Retired failure-log executable override compatibility paths. Python and shell wrappers now
+  invoke package-owned persistence and alert modules directly; the ConfigMap, tests, and operator
+  guide no longer retain `PERSIST_PYTHON_K8S_LOGS_HELPER` or `FAILURE_ALERT_HELPER`.
+
+- Removed the obsolete Dagster image-marker assertion from the runtime-cap regression. It now
+  validates the supported image capabilities and sorted step-pod configuration without pinning a
+  retired rollout label.
+
+- Retired the top-level sorter import bootstrap. Sorter code, map consumers, test imports, and
+  Dagster/Job launch paths now use `scripts.ihv_sorter`; deployment stages an explicit `scripts`
+  package and no test or runtime entrypoint prepends `scripts/` to `PYTHONPATH`. The shared
+  failure-log helpers now use the same package identities and ConfigMap staging.
+
+- Retired MCP operational-script CLI facades. The SSE smoke probe and Qdrant count probe now
+  use package-owned `python -m ihv.*` commands; the runbook and boundary regression no longer
+  retain direct script paths.
+
+- Retired the value-only embedded-GPS altitude compatibility contract. Local/S3 extraction,
+  ExifTool parsing, sidecar parsing, unsorted intake, and summary aggregation now use only
+  provenance-aware altitude samples, without duplicated raw values or wrapper APIs.
+
+- Retired the sidecar-GPS value-only altitude compatibility input. The report owner now accepts
+  only provenance-aware parsed samples, keeping the summary path private and aligned with the
+  current sidecar parser contract.
+
+- Retired the MCP data-preparation script CLI facades. PDF extraction, chunking, embedding, and
+  Qdrant upsert now run through package-owned `python -m ihv.*` commands; the pipeline guide and
+  boundary regression use the same paths without retained scripts.
+
+- Retired the MCP indexing-script CLI facades. Paper, code, image, and video indexing now run
+  through package-owned `python -m ihv.index_*` commands; the GPU Job, runbook, and regression
+  coverage use the same paths without retained scripts.
+
+- Retired the dashboard coordinate-tool direct-script bootstrap. Comparison and CSV-update
+  commands now use canonical `python3 -m dashboard...` entrypoints, with runbook guidance and
+  a boundary regression preventing runtime `sys.path` mutation from returning.
+
 - Retired storage direct-script import bootstraps. Backup reconciliation and sorted alignment
   now use `storage.scripts` package imports and `python -m` entrypoints; the macOS payload,
   operator guidance, and regressions all use the same package hierarchy without `sys.path`

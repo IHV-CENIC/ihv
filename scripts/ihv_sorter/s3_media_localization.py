@@ -11,8 +11,8 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Iterator
 
-from ihv_sorter.models import S3Context
-from ihv_sorter.runtime_s3 import aws_cli_base_cmd
+from scripts.ihv_sorter.models import S3Context
+from scripts.ihv_sorter.runtime_s3 import aws_cli_base_cmd
 from ihv.subprocess_helpers import run_text_command
 
 S3_DOWNLOAD_ATTEMPTS = 5

@@ -7,7 +7,7 @@ This module handles geometry lookup concerns for the sorter's block system:
 
 KML/KMZ polygon loading is shared with map ingestion through
 ``map.ingestion.spatial_kml.parse_kml_polygons``. Distance and nearest-block review helpers
-live in ``ihv_sorter.kml_distance``.
+live in ``scripts.ihv_sorter.kml_distance``.
 """
 
 from __future__ import annotations

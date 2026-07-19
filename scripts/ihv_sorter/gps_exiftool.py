@@ -13,9 +13,9 @@ import sys
 from pathlib import Path
 
 from ihv.subprocess_helpers import run_text_command
-import ihv_sorter.gps_exiftool_parsing as _gps_exiftool_parsing
-from ihv_sorter.scan_discovery_i360 import i360_lrv_proxy_names
-from ihv_sorter.scan_discovery_sources import VIDEO_EXTS as _VIDEO_EXTS
+import scripts.ihv_sorter.gps_exiftool_parsing as _gps_exiftool_parsing
+from scripts.ihv_sorter.scan_discovery_i360 import i360_lrv_proxy_names
+from scripts.ihv_sorter.scan_discovery_sources import VIDEO_EXTS as _VIDEO_EXTS
 
 EXPANDED_VIDEO_GPS_EXTS = {".insv"}
 DEFAULT_EXIFTOOL_TIMEOUT_SECONDS = 900.0

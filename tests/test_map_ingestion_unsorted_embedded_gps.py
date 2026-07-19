@@ -5,6 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
+from map.ingestion.altitude_samples import AltitudeSample
 from map.ingestion import unsorted_embedded_gps
 from map.ingestion import unsorted_embedded_gps_cache
 from map.ingestion.unsorted_embedded_gps_cache import (
@@ -62,7 +63,7 @@ def test_add_embedded_gps_metadata_reuses_unsorted_cache(tmp_path: Path) -> None
         assert bucket == "ihv-cenic"
         assert endpoint_url is None
         assert max_points == 12
-        return {"points": [(-122.4001, 38.5001)], "altitudes": [34.25]}
+        return {"points": [(-122.4001, 38.5001)], "altitude_samples": [AltitudeSample(34.25)]}
 
     add_embedded_gps_metadata(
         "ihv-cenic",

@@ -5,10 +5,10 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from ihv_sorter.models import SorterOutputPaths
-from ihv_sorter.orchestration_support import SorterProgressTracker
-from ihv_sorter.reporting_io import write_report_header
-from ihv_sorter.scan_inventory_reports import load_json_report
+from scripts.ihv_sorter.models import SorterOutputPaths
+from scripts.ihv_sorter.orchestration_support import SorterProgressTracker
+from scripts.ihv_sorter.reporting_io import write_report_header
+from scripts.ihv_sorter.scan_inventory_reports import load_json_report
 
 
 def initialize_sorter_outputs(

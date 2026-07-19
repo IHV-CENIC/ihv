@@ -6,9 +6,9 @@ import datetime as dt
 from pathlib import Path
 from typing import Any
 
-from ihv_sorter.kml_blocks import UNKNOWN_BLOCK
-from ihv_sorter.models import MediaSet
-from ihv_sorter.set_date_resolution import SetDateInfo
+from scripts.ihv_sorter.kml_blocks import UNKNOWN_BLOCK
+from scripts.ihv_sorter.models import MediaSet
+from scripts.ihv_sorter.set_date_resolution import SetDateInfo
 
 GPS_ASSIGNMENT_REPORT_VERSION = 3
 

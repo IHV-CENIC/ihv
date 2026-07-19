@@ -1,4 +1,4 @@
-"""Load GPS points and serialize metadata summaries for unsorted-intake sidecars.
+"""Load GPS points and provenance-aware metadata for unsorted-intake sidecars.
 
 Format-specific altitude parsing is owned by ``unsorted_intake_sidecar_altitude``;
 this module keeps the sidecar loader contract, point parsing, bounded point sampling,
@@ -10,10 +10,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from map.ingestion.altitude_samples import (
-    AltitudeSample,
-    altitude_sample,
-)
+from map.ingestion.altitude_samples import AltitudeSample
 from map.ingestion.altitude_summaries import (
     altitude_summary_from_samples,
 )
@@ -83,7 +80,7 @@ def sidecar_gps_metadata(
         }
     points = parse_sidecar_gps_points_text(text, extension)
     altitude_samples = parse_sidecar_altitude_samples_text(text, extension)
-    metadata = build_sidecar_gps_summary(
+    metadata = _build_sidecar_gps_summary(
         points,
         parsed=True,
         reason=None,
@@ -143,21 +140,19 @@ def parse_mrk_points_text(text: str) -> list[tuple[float, float]]:
     return points
 
 
-def build_sidecar_gps_summary(
+def _build_sidecar_gps_summary(
     points: list[tuple[float, float]],
     *,
     parsed: bool,
     reason: str | None,
-    altitudes: list[float] | None = None,
-    altitude_samples: list[AltitudeSample] | None = None,
+    altitude_samples: list[AltitudeSample],
 ) -> dict[str, Any]:
-    """Serialize summary metadata for a parsed sidecar GPS payload.
+    """Serialize one parsed sidecar's GPS and altitude-sample metadata.
 
     Args:
         points: GPS points in ``(lon, lat)`` order.
         parsed: Whether the sidecar content was successfully parsed.
         reason: Optional status reason for an unparsed or partially parsed payload.
-        altitudes: Legacy value-only altitude input used when samples are unavailable.
         altitude_samples: Parsed altitude samples with source and reference metadata.
 
     Returns:
@@ -169,14 +164,7 @@ def build_sidecar_gps_summary(
         "first_point": list(points[0]) if points else None,
         "last_point": list(points[-1]) if points else None,
     }
-    if altitude_samples is not None:
-        summary.update(altitude_summary_from_samples(altitude_samples))
-    else:
-        summary.update(
-            altitude_summary_from_samples(
-                [altitude_sample(value) for value in altitudes or []]
-            )
-        )
+    summary.update(altitude_summary_from_samples(altitude_samples))
     if reason is not None:
         summary["reason"] = reason
     return summary

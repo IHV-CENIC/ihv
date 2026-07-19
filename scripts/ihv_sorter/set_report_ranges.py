@@ -2,7 +2,7 @@
 
 The helpers in this module collapse repeated assignment values into compact spans used by
 chunk and seam-summary builders. Seam policy itself lives in
-``ihv_sorter.set_report_gps_seam``.
+``scripts.ihv_sorter.set_report_gps_seam``.
 """
 
 from __future__ import annotations

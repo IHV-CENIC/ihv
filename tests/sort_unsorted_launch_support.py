@@ -93,6 +93,7 @@ def setup_sort_unsorted_repo(tmp_path: Path) -> Path:
         "#!/usr/bin/env python3\nprint('postgis helper')\n",
         encoding="utf-8",
     )
+    (temp_repo / "scripts" / "__init__.py").write_text("", encoding="utf-8")
     (temp_repo / "mcp" / "src" / "ihv" / "__init__.py").write_text(
         "",
         encoding="utf-8",

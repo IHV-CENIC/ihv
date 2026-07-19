@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from ihv_sorter.field_extraction import as_dict, text_field
+from scripts.ihv_sorter.field_extraction import as_dict, text_field
 
 
 def build_set_created_hint_line(

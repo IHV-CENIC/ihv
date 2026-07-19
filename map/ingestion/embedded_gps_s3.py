@@ -45,7 +45,7 @@ def load_s3_embedded_gps_metadata(
             if _has_embedded_gps_metadata(range_metadata):
                 return range_metadata
         if not _download_s3_object(bucket, key, endpoint_url, local_path):
-            return {"points": [], "altitudes": [], "altitude_samples": []}
+            return {"points": [], "altitude_samples": []}
         return _embedded_gps_local.extract_local_embedded_gps_metadata(
             local_path,
             sample_every=sample_every,
@@ -64,7 +64,7 @@ def load_s3_embedded_gps_metadata_batch(
     """Download many S3 media objects and batch local GPS/altitude extraction."""
 
     results: dict[str, dict[str, Any]] = {
-        key: {"points": [], "altitudes": [], "altitude_samples": []} for key in keys
+        key: {"points": [], "altitude_samples": []} for key in keys
     }
     if not keys:
         return results
@@ -89,7 +89,7 @@ def load_s3_embedded_gps_metadata_batch(
         for key, local_path in range_paths.items():
             metadata = range_results.get(
                 str(local_path),
-                {"points": [], "altitudes": [], "altitude_samples": []},
+                {"points": [], "altitude_samples": []},
             )
             if _has_embedded_gps_metadata(metadata):
                 results[key] = metadata
@@ -109,7 +109,7 @@ def load_s3_embedded_gps_metadata_batch(
         for key, local_path in full_paths.items():
             results[key] = full_results.get(
                 str(local_path),
-                {"points": [], "altitudes": [], "altitude_samples": []},
+                {"points": [], "altitude_samples": []},
             )
     return results
 
@@ -129,9 +129,9 @@ def _load_s3_image_header_gps_metadata(
         os.environ.get("MAP_EMBEDDED_GPS_IMAGE_RANGE_BYTES", DEFAULT_IMAGE_HEADER_RANGE_BYTES)
     )
     if range_bytes <= 0:
-        return {"points": [], "altitudes": [], "altitude_samples": []}
+        return {"points": [], "altitude_samples": []}
     if not _download_s3_image_header_range(bucket, key, endpoint_url, local_path):
-        return {"points": [], "altitudes": [], "altitude_samples": []}
+        return {"points": [], "altitude_samples": []}
     return _embedded_gps_local.extract_local_embedded_gps_metadata(
         local_path,
         sample_every=sample_every,
@@ -187,7 +187,7 @@ def _download_s3_object(
 def _has_embedded_gps_metadata(metadata: Mapping[str, Any]) -> bool:
     """Return whether a metadata payload contains GPS points or altitude samples."""
 
-    return bool(metadata.get("points") or metadata.get("altitudes"))
+    return bool(metadata.get("points") or metadata.get("altitude_samples"))
 
 
 def _s3_batch_local_path(tmp_dir: Path, key: str, label: str) -> Path:

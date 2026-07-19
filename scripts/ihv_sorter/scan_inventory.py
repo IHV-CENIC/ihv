@@ -11,7 +11,7 @@ import os
 from pathlib import Path
 from typing import Any
 
-from ihv_sorter.models import S3Context
+from scripts.ihv_sorter.models import S3Context
 
 
 def inventory_entry_signature(entry: dict[str, Any]) -> str:

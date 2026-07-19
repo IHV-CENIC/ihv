@@ -2,19 +2,22 @@
 
 from __future__ import annotations
 
+from importlib.util import find_spec
 from pathlib import Path
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-MCP_SCRIPT_ENTRYPOINTS = (
-    "chunk_pages.py",
-    "embed_chunks.py",
-    "extract_papers.py",
-    "index_code.py",
-    "index_images.py",
-    "index_papers.py",
-    "index_videos.py",
-    "upsert_points.py",
+MCP_CLI_MODULES = (
+    ("ihv.index_papers", "index_papers.py"),
+    ("ihv.index_code", "index_code.py"),
+    ("ihv.index_images", "index_images.py"),
+    ("ihv.index_videos", "index_videos.py"),
+    ("ihv.extract_papers", "extract_papers.py"),
+    ("ihv.chunk_pages", "chunk_pages.py"),
+    ("ihv.embed_chunks", "embed_chunks.py"),
+    ("ihv.upsert_points", "upsert_points.py"),
+    ("ihv.qdrant_counts", "qdrant_counts.py"),
+    ("ihv.smoke_mcp_sse", "smoke_mcp_sse.py"),
 )
 CONTAINER_RUNTIME_SOURCES = (
     "mcp/Dockerfile",
@@ -35,16 +38,10 @@ MCP_SERVER_RUNTIME_COMMANDS = {
 
 
 def test_mcp_scripts_do_not_restore_path_mutating_bootstrap() -> None:
-    """Keep every direct MCP script dependent on configured package paths."""
+    """Keep the retired direct-script bootstrap absent."""
 
     bootstrap_path = REPO_ROOT / "mcp" / "scripts" / "mcp_script_bootstrap.py"
     assert not bootstrap_path.exists()
-
-    for entrypoint in MCP_SCRIPT_ENTRYPOINTS:
-        source = (REPO_ROOT / "mcp" / "scripts" / entrypoint).read_text(encoding="utf-8")
-        assert "mcp_script_bootstrap" not in source
-        assert "ensure_mcp_src_on_path" not in source
-        assert "sys.path" not in source
 
 
 def test_mcp_runtime_entrypoints_configure_the_package_path() -> None:
@@ -52,7 +49,7 @@ def test_mcp_runtime_entrypoints_configure_the_package_path() -> None:
 
     readme = (REPO_ROOT / "mcp" / "README.md").read_text(encoding="utf-8")
     assert "PYTHONPATH=mcp/src python -m ihv.mcp_server" in readme
-    assert "PYTHONPATH=mcp/src python mcp/scripts/<entrypoint>.py" in readme
+    assert "PYTHONPATH=mcp/src python -m ihv.<entrypoint>" in readme
 
     macos_bootstrap = (REPO_ROOT / "mcp" / "scripts" / "macos_bootstrap.sh").read_text(
         encoding="utf-8"
@@ -63,6 +60,42 @@ def test_mcp_runtime_entrypoints_configure_the_package_path() -> None:
         source = (REPO_ROOT / relative_path).read_text(encoding="utf-8")
         assert "PYTHONPATH" in source
         assert "/app/mcp/src" in source
+
+
+def test_mcp_cli_modules_replace_script_facades() -> None:
+    """Keep retrieval and operational commands on package-owned CLI modules."""
+
+    for module_name, script_name in MCP_CLI_MODULES:
+        module_spec = find_spec(module_name)
+        assert module_spec is not None
+        assert module_spec.origin is not None
+
+        source = Path(module_spec.origin).read_text(encoding="utf-8")
+        assert 'if __name__ == "__main__":' in source
+        assert not (REPO_ROOT / "mcp" / "scripts" / script_name).exists()
+
+    ingestion_manifest = (REPO_ROOT / "mcp" / "k8s" / "ingest-gpu-job.yaml").read_text(
+        encoding="utf-8"
+    )
+    assert "python -m ihv.index_papers" in ingestion_manifest
+    assert "mcp/scripts/index_papers.py" not in ingestion_manifest
+
+    readme = (REPO_ROOT / "mcp" / "README.md").read_text(encoding="utf-8")
+    for module_name in (
+        "ihv.extract_papers",
+        "ihv.chunk_pages",
+        "ihv.embed_chunks",
+        "ihv.upsert_points",
+        "ihv.qdrant_counts",
+        "ihv.smoke_mcp_sse",
+    ):
+        assert f"PYTHONPATH=mcp/src python -m {module_name}" in readme
+    assert "mcp/scripts/chunk_pages.py" not in readme
+    assert "mcp/scripts/embed_chunks.py" not in readme
+    assert "mcp/scripts/extract_papers.py" not in readme
+    assert "mcp/scripts/upsert_points.py" not in readme
+    assert "mcp/scripts/qdrant_counts.py" not in readme
+    assert "mcp/scripts/smoke_mcp_sse.py" not in readme
 
 
 def test_mcp_server_uses_the_package_entrypoint_without_a_script_facade() -> None:

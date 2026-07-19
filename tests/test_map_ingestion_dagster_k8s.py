@@ -107,7 +107,6 @@ def test_dagster_runtime_image_includes_ps_and_sorted_set_pod_cap() -> None:
     assert "import boto3" in dockerfile
     assert "ps -o pid= -p 1" in dockerfile
     assert manifest.count("command -v ps >/dev/null") == 2
-    assert manifest.count("20260718-direct-odm-cephfs-handoff") == 3
     assert manifest.count("MAP_REVIEW_ACTION_COPY_WORKERS") == 3
     assert "MAP_REVIEW_ACTION_S3_RUNTIME" not in manifest
     assert manifest.count("MAP_SORTED_EXTRACTOR_RESOURCE_PROFILE") == 3

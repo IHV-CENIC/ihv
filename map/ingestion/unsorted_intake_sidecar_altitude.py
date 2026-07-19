@@ -49,23 +49,6 @@ _ABSOLUTE_ALTITUDE_LABELS = (
 )
 
 
-def parse_sidecar_altitudes_text(text: str, extension: str) -> list[float]:
-    """Parse altitude values from supported sidecar text.
-
-    Args:
-        text: Sidecar content to inspect.
-        extension: Lowercase or mixed-case extension, including the leading dot.
-
-    Returns:
-        Altitude values in source order, preferring relative flight height when a
-        sidecar record contains both relative and absolute values.
-    """
-
-    return [
-        sample.altitude_m for sample in parse_sidecar_altitude_samples_text(text, extension)
-    ]
-
-
 def parse_sidecar_altitude_samples_text(
     text: str,
     extension: str,

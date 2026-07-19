@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from ihv_sorter.models import MediaSet
+from scripts.ihv_sorter.models import MediaSet
 from map.ingestion.dji_capture_keys import dji_capture_key
 
 IMAGE_EXTS = {

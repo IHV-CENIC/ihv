@@ -23,10 +23,10 @@ def parse_exiftool_gps_metadata_csv(
     *,
     sample_every: int = 1,
     max_points: int = 0,
-) -> dict[str, dict[str, list[tuple[float, float]] | list[float] | list[_AltitudeSample]]]:
+) -> dict[str, dict[str, list[tuple[float, float]] | list[_AltitudeSample]]]:
     """Parse ExifTool CSV output into source-file GPS and altitude samples."""
 
-    results: dict[str, dict[str, list[tuple[float, float]] | list[float]]] = {}
+    results: dict[str, dict[str, list[tuple[float, float]] | list[_AltitudeSample]]] = {}
     update_exiftool_gps_metadata_results(
         output,
         results,
@@ -58,7 +58,7 @@ def update_exiftool_gps_metadata_results(
         if result_payload is None:
             if not source:
                 continue
-            result_payload = {"points": [], "altitudes": [], "altitude_samples": []}
+            result_payload = {"points": [], "altitude_samples": []}
             results[source] = result_payload
             result_source = source
         row_index = row_counts.get(result_source, 0)
@@ -67,7 +67,6 @@ def update_exiftool_gps_metadata_results(
             continue
         altitude = _row_altitude_sample(row)
         if altitude is not None:
-            result_payload.setdefault("altitudes", []).append(altitude.altitude_m)
             result_payload.setdefault("altitude_samples", []).append(altitude)
         points = result_payload.setdefault("points", [])
         point = _row_gps_point(row)
@@ -83,13 +82,6 @@ def _row_gps_point(row: Mapping[str, Any]) -> tuple[float, float] | None:
     """Return one valid ``(lon, lat)`` point from an ExifTool CSV row."""
 
     return _coerce_nonzero_gps_point(row.get("GPSLongitude"), row.get("GPSLatitude"))
-
-
-def _row_altitude(row: Mapping[str, Any]) -> float | None:
-    """Return the preferred altitude value from an ExifTool CSV row."""
-
-    sample = _row_altitude_sample(row)
-    return sample.altitude_m if sample is not None else None
 
 
 def _row_altitude_sample(row: Mapping[str, Any]) -> _AltitudeSample | None:

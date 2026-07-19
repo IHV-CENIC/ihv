@@ -7,8 +7,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from ihv.subprocess_helpers import run_text_command
-from ihv_sorter.models import MediaSet, S3Context
-from ihv_sorter.scan_discovery_sources import (
+from scripts.ihv_sorter.models import MediaSet, S3Context
+from scripts.ihv_sorter.scan_discovery_sources import (
     MEDIA_EXTS,
     build_drone_source_sets,
 )

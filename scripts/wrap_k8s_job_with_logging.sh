@@ -13,7 +13,6 @@ set -euo pipefail
 # Environment:
 #   PERSIST_FAILURE_LOGS   Set to 0 to disable failure log capture.
 #   PERSIST_K8S_LOGS_HELPER Override the capture helper path.
-#   FAILURE_ALERT_HELPER    Override the SMTP alert helper path.
 #   SEND_FAILURE_ALERTS     Set to 0 to disable SMTP failure alerts.
 #   PERSIST_LOG_TAIL       Tail size to pass to the capture helper (default: 2000).
 #   RESOURCE_TYPE          Optional explicit target resource type.
@@ -48,7 +47,6 @@ fi
 namespace="${POD_NAMESPACE:-${K8S_NAMESPACE:-ihv-cenic}}"
 persist_logs="${PERSIST_FAILURE_LOGS:-1}"
 persist_logs_helper="${PERSIST_K8S_LOGS_HELPER:-${HERE}/persist_k8s_failure_logs.sh}"
-failure_alert_helper="${FAILURE_ALERT_HELPER:-${HERE}/send_k8s_failure_alert.py}"
 persist_log_tail="${PERSIST_LOG_TAIL:-2000}"
 resource_type="${RESOURCE_TYPE:-}"
 resource_name="${RESOURCE_NAME:-}"
@@ -64,7 +62,6 @@ exit_code=0
 
 if [[ "${exit_code}" -eq 0 ]]; then
     failure_log_record_wrapped_command_ok_if_enabled \
-        "${failure_alert_helper}" \
         "${resource_type}" \
         "${resource_name}" \
         "${namespace}"
@@ -76,7 +73,6 @@ failure_reason="$(failure_log_wrapped_command_reason "${exit_code}")"
 
 send_failure_alert() {
     failure_log_send_wrapped_command_alert_if_enabled \
-        "${failure_alert_helper}" \
         "${resource_type}" \
         "${resource_name}" \
         "${namespace}" \

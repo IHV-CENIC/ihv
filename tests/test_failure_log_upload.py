@@ -2,27 +2,14 @@
 
 from __future__ import annotations
 
-import importlib.util
-import sys
-from pathlib import Path
+import importlib
 from types import ModuleType
 
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
-
-
 def load_failure_log_upload() -> ModuleType:
-    """Load the upload helper module for direct pure-helper assertions."""
+    """Load the failure-log upload helper from its canonical package identity."""
 
-    module_name = "failure_log_upload_under_test"
-    module_path = REPO_ROOT / "scripts" / "failure_log_upload.py"
-    spec = importlib.util.spec_from_file_location(module_name, module_path)
-    assert spec is not None
-    assert spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    sys.modules[module_name] = module
-    spec.loader.exec_module(module)
-    return module
+    return importlib.import_module("scripts.failure_log_upload")
 
 
 def test_upload_settings_read_environment_and_build_slugged_prefix(monkeypatch) -> None:

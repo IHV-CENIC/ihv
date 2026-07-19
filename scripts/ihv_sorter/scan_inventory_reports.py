@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from ihv_sorter.scan_inventory import normalize_inventory_entry
+from scripts.ihv_sorter.scan_inventory import normalize_inventory_entry
 
 
 def inventory_counts(inventory: dict[str, dict[str, Any]]) -> dict[str, int]:

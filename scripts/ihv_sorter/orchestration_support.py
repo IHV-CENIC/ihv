@@ -6,9 +6,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from ihv_sorter.kml_blocks import build_block_bounds
+from scripts.ihv_sorter.kml_blocks import build_block_bounds
 from map.ingestion.spatial_kml import parse_kml_polygons
-from ihv_sorter.reporting_io import write_progress_update
+from scripts.ihv_sorter.reporting_io import write_progress_update
 
 
 @dataclass

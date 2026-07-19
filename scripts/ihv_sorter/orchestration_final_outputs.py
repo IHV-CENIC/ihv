@@ -6,20 +6,20 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from ihv_sorter.models import S3Context, SorterOutputPaths
-from ihv_sorter.orchestration_support import SorterProgressTracker
-from ihv_sorter.reporting_io import (
+from scripts.ihv_sorter.models import S3Context, SorterOutputPaths
+from scripts.ihv_sorter.orchestration_support import SorterProgressTracker
+from scripts.ihv_sorter.reporting_io import (
     append_change_summary,
     write_json_report,
 )
-from ihv_sorter.reporting_payload import (
+from scripts.ihv_sorter.reporting_payload import (
     build_json_report_payload,
     collect_discrepancy_notes,
     previous_generated_at_from_report,
 )
-from ihv_sorter.reporting_paths import build_source_payload
-from ihv_sorter.scan_inventory_reports import inventory_counts
-from ihv_sorter.set_reuse import count_reused_set_reports
+from scripts.ihv_sorter.reporting_paths import build_source_payload
+from scripts.ihv_sorter.scan_inventory_reports import inventory_counts
+from scripts.ihv_sorter.set_reuse import count_reused_set_reports
 
 
 @dataclass(frozen=True)

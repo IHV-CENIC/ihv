@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import inspect
 import subprocess
 from pathlib import Path
 
@@ -142,7 +143,6 @@ def test_extract_local_embedded_gps_metadata_batch_downsamples_full_point_stream
         "altitude_samples": [
             AltitudeSample(31.2, tag="RelativeAltitude", reference="relative")
         ],
-        "altitudes": [31.2],
         "points": [(-122.4001, 38.5001)],
     }
     assert metadata[str(video_path)] == {
@@ -151,7 +151,6 @@ def test_extract_local_embedded_gps_metadata_batch_downsamples_full_point_stream
             AltitudeSample(33.2, tag="RelativeAltitude", reference="relative"),
             AltitudeSample(34.2, tag="RelativeAltitude", reference="relative"),
         ],
-        "altitudes": [32.2, 33.2, 34.2],
         "points": [(-122.4002, 38.5002), (-122.4004, 38.5004)],
     }
 
@@ -202,7 +201,7 @@ def test_extract_local_embedded_gps_metadata_batch_falls_back_to_i360_text(
 
     assert len(commands) == 2
     assert commands[1] == ["exiftool", "-ee", str(video_path)]
-    assert metadata[str(video_path)]["altitudes"] == []
+    assert metadata[str(video_path)]["altitude_samples"] == []
     assert [
         (round(lon, 4), round(lat, 4)) for lon, lat in metadata[str(video_path)]["points"]
     ] == [(-122.4001, 38.5001), (-122.4002, 38.5002)]
@@ -253,7 +252,9 @@ def test_extract_local_embedded_gps_metadata_batch_prefers_i360_text_track(
         runner=fake_runner,
     )
 
-    assert metadata[str(video_path)]["altitudes"] == [38.0]
+    assert metadata[str(video_path)]["altitude_samples"] == [
+        AltitudeSample(38.0, tag="GPSAltitude", reference="gps")
+    ]
     assert [
         (round(lon, 6), round(lat, 6)) for lon, lat in metadata[str(video_path)]["points"]
     ] == [(-122.896603, 38.455897), (-122.896597, 38.455903)]
@@ -278,7 +279,6 @@ def test_extract_local_embedded_gps_metadata_handles_missing_exiftool(
 
     assert extract_local_embedded_gps_metadata(media_path, runner=fake_runner) == {
         "points": [],
-        "altitudes": [],
         "altitude_samples": [],
     }
 
@@ -299,10 +299,13 @@ def test_embedded_gps_local_exposes_only_extraction_operations() -> None:
 
 
 def test_embedded_gps_metadata_contract_rejects_raw_point_lists() -> None:
-    """Raw point-list loader results must not restore the retired compatibility path."""
+    """Loader results stay mapping-shaped and discard retired raw-altitude values."""
 
     with pytest.raises(TypeError, match="metadata mappings"):
         embedded_gps.normalize_embedded_gps_result([(-122.4001, 38.5001)])  # type: ignore[arg-type]
+    assert embedded_gps.normalize_embedded_gps_result(
+        {"points": [(-122.4001, 38.5001)], "altitudes": [31.2]}
+    ) == {"points": [(-122.4001, 38.5001)], "altitude_samples": []}
 
 
 def test_embedded_gps_does_not_reexport_altitude_helpers() -> None:
@@ -312,6 +315,7 @@ def test_embedded_gps_does_not_reexport_altitude_helpers() -> None:
     assert "altitude_summary_from_samples" not in embedded_gps.__dict__
     assert "coerce_altitudes_m" not in embedded_gps.__dict__
     assert "coerce_altitude_samples" not in embedded_gps.__dict__
+    assert "altitudes" not in inspect.signature(embedded_gps.embedded_gps_summary).parameters
     assert set(embedded_gps.__all__) == {
         "EMBEDDED_GPS_MEDIA_EXTENSIONS",
         "EXPANDED_VIDEO_GPS_EXTENSIONS",

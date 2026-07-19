@@ -11,11 +11,11 @@ import datetime as dt
 from pathlib import Path
 from typing import Any
 
-from ihv_sorter.models import MediaSet
-import ihv_sorter.set_reuse_fingerprints as _reuse_fingerprints
-import ihv_sorter.set_reuse_inventory as _reuse_inventory
-import ihv_sorter.set_reuse_refresh_policy as _reuse_refresh_policy
-from ihv_sorter.set_reuse_index import SetReuseIndex as _SetReuseIndex
+from scripts.ihv_sorter.models import MediaSet
+import scripts.ihv_sorter.set_reuse_fingerprints as _reuse_fingerprints
+import scripts.ihv_sorter.set_reuse_inventory as _reuse_inventory
+import scripts.ihv_sorter.set_reuse_refresh_policy as _reuse_refresh_policy
+from scripts.ihv_sorter.set_reuse_index import SetReuseIndex as _SetReuseIndex
 
 
 def reusable_set_record(

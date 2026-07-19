@@ -16,6 +16,9 @@ metadata:
   name: k8s-failure-logging-scripts
   namespace: ihv-cenic
 data:
+  __init__.py: |
+    """Helper scripts package."""
+
   failure_logging_path_common.sh: |
     #!/bin/sh
 
@@ -75,24 +78,16 @@ data:
         printf 'wrapped command failed with exit code %s' "$1"
     }
 
-    failure_log_run_alert_helper_if_enabled() {
-        failure_log_alert_helper="$1"
-        failure_log_alert_resource_type="$2"
-        failure_log_alert_resource_name="$3"
-        failure_log_alert_namespace="$4"
-        failure_log_alert_status="$5"
-        failure_log_alert_reason="$6"
-        failure_log_alert_exit_code="${7:-}"
-        failure_log_alert_details_file="${8:-}"
+    failure_log_run_alert_if_enabled() {
+        failure_log_alert_resource_type="$1"
+        failure_log_alert_resource_name="$2"
+        failure_log_alert_namespace="$3"
+        failure_log_alert_status="$4"
+        failure_log_alert_reason="$5"
+        failure_log_alert_exit_code="${6:-}"
+        failure_log_alert_details_file="${7:-}"
 
         if [ "${SEND_FAILURE_ALERTS:-1}" = "0" ]; then
-            return 0
-        fi
-        if [ ! -f "${failure_log_alert_helper}" ]; then
-            if [ "${failure_log_alert_status}" = "ok" ]; then
-                return 0
-            fi
-            echo "WARNING: failure-alert helper not found: ${failure_log_alert_helper}" >&2
             return 0
         fi
         failure_log_alert_python_bin="$(failure_log_python_bin)" || {
@@ -103,7 +98,8 @@ data:
         }
 
         if [ -n "${failure_log_alert_details_file}" ]; then
-            "${failure_log_alert_python_bin}" "${failure_log_alert_helper}" \
+            PYTHONPATH="/${PYTHONPATH:+:${PYTHONPATH}}" \
+                "${failure_log_alert_python_bin}" -m scripts.send_k8s_failure_alert \
                 "${failure_log_alert_resource_type}" \
                 "${failure_log_alert_resource_name}" \
                 "${failure_log_alert_namespace}" \
@@ -114,7 +110,8 @@ data:
             return 0
         fi
 
-        "${failure_log_alert_python_bin}" "${failure_log_alert_helper}" \
+        PYTHONPATH="/${PYTHONPATH:+:${PYTHONPATH}}" \
+            "${failure_log_alert_python_bin}" -m scripts.send_k8s_failure_alert \
             "${failure_log_alert_resource_type}" \
             "${failure_log_alert_resource_name}" \
             "${failure_log_alert_namespace}" \
@@ -124,16 +121,14 @@ data:
     }
 
     failure_log_send_wrapped_command_alert_if_enabled() {
-        failure_log_alert_helper="$1"
-        failure_log_alert_resource_type="$2"
-        failure_log_alert_resource_name="$3"
-        failure_log_alert_namespace="$4"
-        failure_log_alert_exit_code="$5"
-        failure_log_alert_details_file="${6:-}"
+        failure_log_alert_resource_type="$1"
+        failure_log_alert_resource_name="$2"
+        failure_log_alert_namespace="$3"
+        failure_log_alert_exit_code="$4"
+        failure_log_alert_details_file="${5:-}"
         failure_log_alert_reason="$(failure_log_wrapped_command_reason "${failure_log_alert_exit_code}")"
 
-        failure_log_run_alert_helper_if_enabled \
-            "${failure_log_alert_helper}" \
+        failure_log_run_alert_if_enabled \
             "${failure_log_alert_resource_type}" \
             "${failure_log_alert_resource_name}" \
             "${failure_log_alert_namespace}" \
@@ -144,11 +139,10 @@ data:
     }
 
     failure_log_record_wrapped_command_ok_if_enabled() {
-        failure_log_run_alert_helper_if_enabled \
+        failure_log_run_alert_if_enabled \
             "$1" \
             "$2" \
             "$3" \
-            "$4" \
             "ok" \
             "wrapped command succeeded" \
             "0"
@@ -838,7 +832,7 @@ data:
     from pathlib import Path
     from typing import Any
 
-    from failure_log_upload import slugify_path_component
+    from scripts.failure_log_upload import slugify_path_component
 
 
     def write_json(path: Path, payload: Any) -> None:
@@ -1062,8 +1056,8 @@ data:
     from datetime import datetime, timezone
     from pathlib import Path
 
-    from failure_log_upload import FailureLogUploadSettings
-    from k8s_failure_capture import (
+    from scripts.failure_log_upload import FailureLogUploadSettings
+    from scripts.k8s_failure_capture import (
         KubernetesClient,
         capture_controller_bundle,
         capture_job_bundle,
@@ -1360,7 +1354,7 @@ data:
     from email.message import EmailMessage
     from pathlib import Path
 
-    from k8s_failure_alert_state import (
+    from scripts.k8s_failure_alert_state import (
         STATUS_FAILING,
         STATUS_OK,
         load_state,
@@ -1708,7 +1702,6 @@ data:
     # Environment:
     #   PERSIST_FAILURE_LOGS   Set to 0 to disable failure log capture.
     #   PERSIST_K8S_LOGS_HELPER Override the capture helper path.
-    #   FAILURE_ALERT_HELPER    Override the SMTP alert helper path.
     #   SEND_FAILURE_ALERTS     Set to 0 to disable SMTP failure alerts.
     #   PERSIST_LOG_TAIL       Tail size to pass to the capture helper (default: 2000).
     #   RESOURCE_TYPE          Optional explicit target resource type.
@@ -1743,7 +1736,6 @@ data:
     namespace="${POD_NAMESPACE:-${K8S_NAMESPACE:-ihv-cenic}}"
     persist_logs="${PERSIST_FAILURE_LOGS:-1}"
     persist_logs_helper="${PERSIST_K8S_LOGS_HELPER:-${HERE}/persist_k8s_failure_logs.sh}"
-    failure_alert_helper="${FAILURE_ALERT_HELPER:-${HERE}/send_k8s_failure_alert.py}"
     persist_log_tail="${PERSIST_LOG_TAIL:-2000}"
     resource_type="${RESOURCE_TYPE:-}"
     resource_name="${RESOURCE_NAME:-}"
@@ -1759,7 +1751,6 @@ data:
 
     if [[ "${exit_code}" -eq 0 ]]; then
         failure_log_record_wrapped_command_ok_if_enabled \
-            "${failure_alert_helper}" \
             "${resource_type}" \
             "${resource_name}" \
             "${namespace}"
@@ -1771,7 +1762,6 @@ data:
 
     send_failure_alert() {
         failure_log_send_wrapped_command_alert_if_enabled \
-            "${failure_alert_helper}" \
             "${resource_type}" \
             "${resource_name}" \
             "${namespace}" \
@@ -1807,8 +1797,8 @@ data:
 
     The wrapper is used by lightweight Python images that do not carry ``kubectl`` or the AWS CLI.
     It mirrors child stdout/stderr into a temporary bundle, delegates Kubernetes API capture to
-    ``persist_k8s_failure_logs.py`` after nonzero exits, and invokes the shared SMTP alert helper
-    when alert configuration is available.
+    ``scripts.persist_k8s_failure_logs`` after nonzero exits, and invokes the shared SMTP alert
+    helper when alert configuration is available.
     """
 
     from __future__ import annotations
@@ -1824,8 +1814,18 @@ data:
     from typing import TextIO
 
 
-    DEFAULT_HELPER_PATH = "/scripts/persist_k8s_failure_logs.py"
-    DEFAULT_ALERT_HELPER_PATH = "/scripts/send_k8s_failure_alert.py"
+    DEFAULT_HELPER_MODULE = "scripts.persist_k8s_failure_logs"
+    DEFAULT_ALERT_MODULE = "scripts.send_k8s_failure_alert"
+
+
+    def _failure_log_module_environment() -> dict[str, str]:
+        """Return an environment that imports the mounted ``/scripts`` package."""
+
+        environment = dict(os.environ)
+        environment["PYTHONPATH"] = (
+            f"/:{environment['PYTHONPATH']}" if environment.get("PYTHONPATH") else "/"
+        )
+        return environment
 
 
     def _usage() -> None:
@@ -1884,9 +1884,7 @@ data:
             """
 
             namespace = (
-                os.environ.get("POD_NAMESPACE")
-                or os.environ.get("K8S_NAMESPACE")
-                or "ihv-cenic"
+                os.environ.get("POD_NAMESPACE") or os.environ.get("K8S_NAMESPACE") or "ihv-cenic"
             )
             return cls(
                 resource_type=os.environ.get("RESOURCE_TYPE") or "pod",
@@ -1944,16 +1942,12 @@ data:
         if os.environ.get("PERSIST_FAILURE_LOGS", "1") == "0":
             return
 
-        helper_path = Path(os.environ.get("PERSIST_PYTHON_K8S_LOGS_HELPER", DEFAULT_HELPER_PATH))
-        if not helper_path.exists():
-            print(f"WARNING: failure-log helper not found: {helper_path}", file=sys.stderr)
-            return
-
         persist_log_tail = os.environ.get("PERSIST_LOG_TAIL", "2000")
         subprocess.run(
             [
                 sys.executable,
-                str(helper_path),
+                "-m",
+                DEFAULT_HELPER_MODULE,
                 target.resource_type,
                 target.resource_name,
                 target.namespace,
@@ -1965,6 +1959,7 @@ data:
                 str(bundle_dir),
             ],
             check=False,
+            env=_failure_log_module_environment(),
         )
 
 
@@ -1984,19 +1979,14 @@ data:
         if os.environ.get("SEND_FAILURE_ALERTS", "1") == "0":
             return
 
-        helper_path = Path(os.environ.get("FAILURE_ALERT_HELPER", DEFAULT_ALERT_HELPER_PATH))
-        if not helper_path.exists():
-            if exit_code != 0:
-                print(f"WARNING: failure-alert helper not found: {helper_path}", file=sys.stderr)
-            return
-
         status = "ok" if exit_code == 0 else "failing"
         reason = (
             "wrapped command succeeded" if exit_code == 0 else _wrapped_command_reason(exit_code)
         )
         command = [
             sys.executable,
-            str(helper_path),
+            "-m",
+            DEFAULT_ALERT_MODULE,
             target.resource_type,
             target.resource_name,
             target.namespace,
@@ -2009,7 +1999,7 @@ data:
         ]
         if exit_code != 0:
             command.extend(["--details-file", str(bundle_dir / "stderr.log")])
-        subprocess.run(command, check=False)
+        subprocess.run(command, check=False, env=_failure_log_module_environment())
 
 
     def main(argv: list[str] | None = None) -> int:
@@ -2063,6 +2053,8 @@ data:
         exit_code = process.wait()
         stdout_thread.join()
         stderr_thread.join()
+        process.stdout.close()
+        process.stderr.close()
 
         try:
             target = FailureLogTarget.from_environment()
@@ -2146,7 +2138,6 @@ data:
 
     send_failure_alert() {
         failure_log_send_wrapped_command_alert_if_enabled \
-            "${failure_alert_helper}" \
             "${resource_type}" \
             "${resource_name}" \
             "${namespace}" \
@@ -2156,7 +2147,6 @@ data:
 
     record_ok_alert() {
         failure_log_record_wrapped_command_ok_if_enabled \
-            "${failure_alert_helper}" \
             "${resource_type}" \
             "${resource_name}" \
             "${namespace}"
@@ -2211,7 +2201,6 @@ data:
     namespace="${POD_NAMESPACE:-${K8S_NAMESPACE:-ihv-cenic}}"
     resource_type="${RESOURCE_TYPE:-job}"
     resource_name="${RESOURCE_NAME:-${POD_NAME:-unknown}}"
-    failure_alert_helper="${FAILURE_ALERT_HELPER:-${script_dir}/send_k8s_failure_alert.py}"
     bucket="${LOG_S3_BUCKET:-ihv-cenic}"
     prefix="$(failure_log_normalize_prefix "${LOG_S3_PREFIX:-_logs}")"
     timestamp="$(date -u +%Y%m%dT%H%M%SZ)"

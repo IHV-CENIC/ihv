@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from map.ingestion.altitude_samples import AltitudeSample
 from map.ingestion.unsorted_intake import (
     UnsortedIntakeOptions,
     build_unsorted_media_intake_report,
@@ -34,7 +35,7 @@ def test_unsorted_intake_assigns_block_from_embedded_media_gps() -> None:
         """Return one embedded GPS point inside the fixture H4 polygon."""
         seen_embedded_keys.append(key)
         assert max_points == 12
-        return {"points": [(-122.4001, 38.5001)], "altitudes": [34.25]}
+        return {"points": [(-122.4001, 38.5001)], "altitude_samples": [AltitudeSample(34.25)]}
 
     report = build_unsorted_media_intake_report(
         UnsortedIntakeOptions(

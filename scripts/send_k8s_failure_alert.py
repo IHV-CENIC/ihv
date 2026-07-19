@@ -18,7 +18,7 @@ import sys
 from email.message import EmailMessage
 from pathlib import Path
 
-from k8s_failure_alert_state import (
+from scripts.k8s_failure_alert_state import (
     STATUS_FAILING,
     STATUS_OK,
     load_state,

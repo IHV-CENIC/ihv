@@ -5,12 +5,12 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any, Callable
 
-from ihv_sorter.set_date_cache import (
+from scripts.ihv_sorter.set_date_cache import (
     MediaCacheDetails,
     build_media_cache_details,
     update_media_metadata_cache_entry,
 )
-from ihv_sorter.set_date_candidates import (
+from scripts.ihv_sorter.set_date_candidates import (
     SetDateCandidate,
     infer_filename_date_for_path,
     parse_date_text,

@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
 
-from ihv_sorter.models import S3Context, SorterOutputPaths
+from scripts.ihv_sorter.models import S3Context, SorterOutputPaths
 
 
 def current_report_date() -> str:

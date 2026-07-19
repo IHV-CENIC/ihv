@@ -1,14 +1,14 @@
 """Structured successful-set report assembly for the unsorted-media sorter.
 
 This module owns full successful set report assembly. Failed-set placeholder records live in
-:mod:`ihv_sorter.set_report_failures`. Block-mix policy lives in
-:mod:`ihv_sorter.set_report_block_mix`, chunk/destination payloads live in
-:mod:`ihv_sorter.set_report_chunks`, lower-level record-shape helpers live in
-:mod:`ihv_sorter.set_report_records`, GPS seam policy lives in
-:mod:`ihv_sorter.set_report_gps_seam`, nearest-block review fields live in
-:mod:`ihv_sorter.set_report_nearest`, position payloads live in
-:mod:`ihv_sorter.set_report_positions`, and M3M waypoint policy lives in
-:mod:`ihv_sorter.set_report_waypoints`.
+:mod:`scripts.ihv_sorter.set_report_failures`. Block-mix policy lives in
+:mod:`scripts.ihv_sorter.set_report_block_mix`, chunk/destination payloads live in
+:mod:`scripts.ihv_sorter.set_report_chunks`, lower-level record-shape helpers live in
+:mod:`scripts.ihv_sorter.set_report_records`, GPS seam policy lives in
+:mod:`scripts.ihv_sorter.set_report_gps_seam`, nearest-block review fields live in
+:mod:`scripts.ihv_sorter.set_report_nearest`, position payloads live in
+:mod:`scripts.ihv_sorter.set_report_positions`, and M3M waypoint policy lives in
+:mod:`scripts.ihv_sorter.set_report_waypoints`.
 
 Only :func:`build_set_report_record` is part of this module's public surface; the specialized
 report helpers remain private implementation dependencies.
@@ -19,16 +19,16 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-import ihv_sorter.set_report_assignment_summary as _set_report_assignment_summary
-import ihv_sorter.set_report_block_mix as _set_report_block_mix
-import ihv_sorter.set_report_chunks as _set_report_chunks
-import ihv_sorter.set_report_gps_seam as _set_report_gps_seam
-import ihv_sorter.set_report_nearest as _set_report_nearest
-import ihv_sorter.set_report_positions as _set_report_positions
-import ihv_sorter.set_report_records as _set_report_records
-import ihv_sorter.set_report_waypoints as _set_report_waypoints
-from ihv_sorter.models import FileAssignment, MediaSet
-from ihv_sorter.set_date_resolution import SetDateInfo
+import scripts.ihv_sorter.set_report_assignment_summary as _set_report_assignment_summary
+import scripts.ihv_sorter.set_report_block_mix as _set_report_block_mix
+import scripts.ihv_sorter.set_report_chunks as _set_report_chunks
+import scripts.ihv_sorter.set_report_gps_seam as _set_report_gps_seam
+import scripts.ihv_sorter.set_report_nearest as _set_report_nearest
+import scripts.ihv_sorter.set_report_positions as _set_report_positions
+import scripts.ihv_sorter.set_report_records as _set_report_records
+import scripts.ihv_sorter.set_report_waypoints as _set_report_waypoints
+from scripts.ihv_sorter.models import FileAssignment, MediaSet
+from scripts.ihv_sorter.set_date_resolution import SetDateInfo
 
 
 def build_set_report_record(

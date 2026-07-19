@@ -6,7 +6,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
-from ihv_sorter import orchestration_inventory
+from scripts.ihv_sorter import orchestration_inventory
 
 
 def test_prepare_sorter_inventory_builds_local_payloads(tmp_path: Path, monkeypatch) -> None:

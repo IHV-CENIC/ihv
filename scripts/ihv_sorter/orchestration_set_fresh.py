@@ -9,16 +9,16 @@ from __future__ import annotations
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-import ihv_sorter.orchestration_set_results as _orchestration_set_results
-from ihv_sorter.gps_assignment_sets import assign_media_set
-from ihv_sorter.gps_localization import first_file_gps_point
-from ihv_sorter.models import MediaSet
-from ihv_sorter.s3_media_localization import ensure_s3_media_local, s3_key_from_rel
-from ihv_sorter.set_date_resolution import build_set_date_info
-from ihv_sorter.set_reports import build_set_report_record
+import scripts.ihv_sorter.orchestration_set_results as _orchestration_set_results
+from scripts.ihv_sorter.gps_assignment_sets import assign_media_set
+from scripts.ihv_sorter.gps_localization import first_file_gps_point
+from scripts.ihv_sorter.models import MediaSet
+from scripts.ihv_sorter.s3_media_localization import ensure_s3_media_local, s3_key_from_rel
+from scripts.ihv_sorter.set_date_resolution import build_set_date_info
+from scripts.ihv_sorter.set_reports import build_set_report_record
 
 if TYPE_CHECKING:
-    from ihv_sorter.orchestration_set_processing import SorterSetProcessingRequest
+    from scripts.ihv_sorter.orchestration_set_processing import SorterSetProcessingRequest
 
 
 def media_files_for_analysis(

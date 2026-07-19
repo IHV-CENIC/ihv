@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from failure_log_upload import slugify_path_component
+from scripts.failure_log_upload import slugify_path_component
 
 
 def write_json(path: Path, payload: Any) -> None:
