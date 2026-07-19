@@ -2,6 +2,13 @@
 
 ## 2026-07-19
 
+- Defaulted the native MapLibre attribution control to collapsed and right-aligned the map brand
+  so it no longer overlaps the layer-control cluster.
+
+- Replaced the expanding, draggable imagery timeline card with a compact fixed control. The
+  MUI Slider now owns the discrete timestamp marks, keeping every enabled capture date visible
+  directly on the timeline while using far less vertical space.
+
 - Simplified public-map corner controls: removed the redundant static attribution badge and
   replaced the Basemap text strip with a MapLibre-style map-icon button below navigation. Its
   Street, Topo, and Satellite choices expand downward while the native attribution control stays

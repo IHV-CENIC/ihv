@@ -1,7 +1,6 @@
 /** Compose the public map's persisted state, focused control surfaces, and MapLibre hooks. */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Slider } from "@mui/base/Slider";
 import { MapIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -12,6 +11,7 @@ import { ActiveLayerStack } from "./components/ActiveLayerStack";
 import { ImageryControls } from "./components/ImageryControls";
 import { MapOverlayCard } from "./components/MapOverlayCard";
 import { SensorControls } from "./components/SensorControls";
+import { TimelineControl } from "./components/TimelineControl";
 import { DEFAULT_CENTER, DEFAULT_ZOOM, BASEMAPS } from "./mapConfig";
 import { useMapCatalogData } from "./hooks/useMapCatalogData";
 import { useMapLayerSync } from "./hooks/useMapLayerSync";
@@ -281,50 +281,11 @@ export default function MapApp() {
           </MapOverlayCard>
         ) : null}
         {dates.length ? (
-          <MapOverlayCard
-            cardId="timeline"
-            className="timeline"
-            expanded={overlayExpanded("overlay:timeline")}
-            labelledBy="timeline-heading"
-            mapPanelRef={mapPanelElement}
-            onExpandedChange={(expanded) => setOverlayExpanded("overlay:timeline", expanded)}
-            onPositionChange={setOverlayCardPosition}
-            position={overlayCardPositions.timeline}
-            title={
-              <div>
-                <p className="eyebrow">Capture date</p>
-                <h2 id="timeline-heading">Imagery timeline</h2>
-              </div>
-            }
-          >
-            <Slider
-              aria-label="Select imagery date"
-              aria-valuetext={selectedDate || dates.at(-1)}
-              max={dates.length - 1}
-              min={0}
-              onChange={(_, value) => {
-                const dateIndex = Array.isArray(value) ? value[0] : value;
-                const date = dateIndex === undefined ? undefined : dates[dateIndex];
-                if (date) setSelectedDate(date);
-              }}
-              step={1}
-              value={selectedDate ? dates.indexOf(selectedDate) : dates.length - 1}
-            />
-            <div className="timeline-dates">
-              {dates.map((date) => (
-                <span
-                  aria-label={`Enabled imagery available ${date}`}
-                  key={date}
-                  title={date}
-                />
-              ))}
-            </div>
-            <p className="timeline-selection">
-              {selectedDate
-                ? `${selectedDate} · ${datasets.filter((dataset) => dataset.enabled && dataset.date === selectedDate).length} enabled layer(s)`
-                : "No enabled imagery dates"}
-            </p>
-          </MapOverlayCard>
+          <TimelineControl
+            dates={dates}
+            selectedDate={selectedDate}
+            setSelectedDate={setSelectedDate}
+          />
         ) : null}
       </section>
     </main>

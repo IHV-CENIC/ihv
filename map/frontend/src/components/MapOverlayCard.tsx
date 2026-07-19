@@ -1,4 +1,4 @@
-/** Draggable, collapsible map overlays used by the imagery timeline and active-layer stack. */
+/** Draggable, collapsible map overlay used by the active-layer stack. */
 
 import {
   useCallback,

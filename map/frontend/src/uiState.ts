@@ -88,7 +88,7 @@ function viewport(value: unknown): Viewport | undefined {
 function overlayCardPositions(value: unknown): OverlayCardPositions | undefined {
   if (!record(value)) return undefined;
   const next: OverlayCardPositions = {};
-  for (const cardId of ["activeLayers", "timeline"] as const) {
+  for (const cardId of ["activeLayers"] as const) {
     const position = value[cardId];
     if (
       record(position) &&

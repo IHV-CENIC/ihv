@@ -43,6 +43,7 @@ export function useMapRuntime({
   useEffect(() => {
     if (!mapElement.current) return;
     const map = new maplibregl.Map({
+      attributionControl: false,
       container: mapElement.current,
       center: initialViewport.center,
       maxZoom: MAX_CATALOG_RASTER_ZOOM,
@@ -50,6 +51,10 @@ export function useMapRuntime({
       style: basemapStyle(basemap),
     });
     mapRef.current = map;
+    const attributionControl = new maplibregl.AttributionControl();
+    map.addControl(attributionControl, "bottom-right");
+    // MapLibre initially expands its compact attribution control. Start it in the collapsed state.
+    attributionControl._updateCompactMinimize();
     map.addControl(new maplibregl.NavigationControl(), "top-right");
     map.addControl(
       new maplibregl.ScaleControl({ maxWidth: 120, unit: "metric" }),

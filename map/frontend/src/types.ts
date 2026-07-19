@@ -59,7 +59,7 @@ export type Viewport = {
   zoom: number;
 };
 
-export type OverlayCardId = "activeLayers" | "timeline";
+export type OverlayCardId = "activeLayers";
 
 export type OverlayCardPosition = {
   x: number;
