@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Annotated
 from uuid import UUID
 
@@ -65,8 +66,6 @@ def create_app() -> FastAPI:
                 headers={"WWW-Authenticate": "Bearer"},
             ) from exc
 
-    Identity = Annotated[BetterAuthIdentity, Depends(current_identity)]
-
     @app.get("/healthz", include_in_schema=False)
     def healthz() -> dict[str, str]:
         """Expose only configuration-complete process health to Kubernetes probes."""
@@ -74,13 +73,18 @@ def create_app() -> FastAPI:
         return {"status": "ok"}
 
     @app.post("/v1/sessions", status_code=status.HTTP_201_CREATED)
-    def create_session(request: SessionCreateRequest, identity: Identity) -> dict[str, str]:
+    def create_session(
+        request: SessionCreateRequest,
+        identity: BetterAuthIdentity = Depends(current_identity),
+    ) -> dict[str, str]:
         session_id = service.create_session(identity.user_id, request)
         return {"session_id": str(session_id)}
 
     @app.post("/v1/sessions/{session_id}/track-points", status_code=status.HTTP_201_CREATED)
     def add_track_point(
-        session_id: UUID, request: TrackPointCreateRequest, identity: Identity
+        session_id: UUID,
+        request: TrackPointCreateRequest,
+        identity: BetterAuthIdentity = Depends(current_identity),
     ) -> dict[str, str]:
         try:
             point_id = service.add_track_point(session_id, identity.user_id, request)
@@ -89,15 +93,60 @@ def create_app() -> FastAPI:
         return {"track_point_id": str(point_id)}
 
     @app.post("/v1/events", status_code=status.HTTP_201_CREATED)
-    def create_event(request: ScoutEventCreateRequest, identity: Identity) -> dict[str, str]:
+    def create_event(
+        request: ScoutEventCreateRequest,
+        identity: BetterAuthIdentity = Depends(current_identity),
+    ) -> dict[str, str]:
         try:
             event_id = service.create_event(identity.user_id, request)
         except FieldCaptureNotFoundError as exc:
             raise _not_found() from exc
         return {"event_id": str(event_id)}
 
+    @app.get("/v1/scout/events")
+    def list_scout_events(
+        identity: BetterAuthIdentity = Depends(current_identity),
+        date_from: datetime | None = None,
+        date_to: datetime | None = None,
+        event_type: str | None = None,
+        severity: str | None = None,
+        source: str | None = None,
+        user: str | None = None,
+    ) -> dict[str, object]:
+        """List only the signed-in user's private scout records and media metadata."""
+
+        if user is not None and user != identity.user_id:
+            raise _not_found()
+        return {
+            "events": service.list_scout_events(
+                identity.user_id,
+                date_from=date_from,
+                date_to=date_to,
+                event_type=event_type,
+                severity=severity,
+                source=source,
+            )
+        }
+
+    @app.get("/v1/sessions/{session_id}/track-points")
+    def list_track_points(
+        session_id: UUID,
+        observed_at: datetime,
+        identity: BetterAuthIdentity = Depends(current_identity),
+    ) -> dict[str, object]:
+        """Return route context without exposing another user's private observation."""
+
+        try:
+            points = service.list_track_points(session_id, identity.user_id, observed_at)
+        except FieldCaptureNotFoundError as exc:
+            raise _not_found() from exc
+        return {"track_points": points}
+
     @app.post("/v1/media/presign", status_code=status.HTTP_201_CREATED)
-    def presign_media(request: PresignUploadRequest, identity: Identity) -> dict[str, object]:
+    def presign_media(
+        request: PresignUploadRequest,
+        identity: BetterAuthIdentity = Depends(current_identity),
+    ) -> dict[str, object]:
         try:
             media_id, upload = service.presign_upload(identity.user_id, request)
         except FieldCaptureNotFoundError as exc:
@@ -116,7 +165,9 @@ def create_app() -> FastAPI:
 
     @app.post("/v1/media/{media_id}/complete", status_code=status.HTTP_202_ACCEPTED)
     def complete_media(
-        media_id: UUID, request: CompleteUploadRequest, identity: Identity
+        media_id: UUID,
+        request: CompleteUploadRequest,
+        identity: BetterAuthIdentity = Depends(current_identity),
     ) -> dict[str, str]:
         try:
             job_id = service.complete_upload(media_id, identity.user_id, request)
@@ -125,6 +176,21 @@ def create_app() -> FastAPI:
         except UploadValidationError as exc:
             raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
         return {"media_job_id": str(job_id), "status": "queued"}
+
+    @app.get("/v1/media/{media_id}/download")
+    def download_media(
+        media_id: UUID,
+        identity: BetterAuthIdentity = Depends(current_identity),
+    ) -> dict[str, str]:
+        """Issue one authenticated user's short-lived media playback URL."""
+
+        try:
+            url = service.presign_media_download(media_id, identity.user_id)
+        except FieldCaptureNotFoundError as exc:
+            raise _not_found() from exc
+        except UploadValidationError as exc:
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
+        return {"download_url": url}
 
     return app
 

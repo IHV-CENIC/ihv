@@ -9,33 +9,14 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 
-import { authClient, fieldCaptureToken } from "./authClient";
+import { authClient } from "./authClient";
 import { FieldCaptureSubmissionForm } from "./components/FieldCaptureSubmissionForm";
+import { ScoutModeControls } from "./components/ScoutModeControls";
+import { ScoutRecordsPanel } from "./components/ScoutRecordsPanel";
+import { createCaptureSession } from "./fieldCaptureApi";
+import { useScoutMode } from "./hooks/useScoutMode";
 
-type CaptureSessionResponse = { session_id: string };
-type AccountMode = "sign-in" | "sign-up" | "recover" | "reset";
-
-async function createCaptureSession(): Promise<CaptureSessionResponse> {
-  const token = await fieldCaptureToken();
-  const response = await fetch("/field-capture-api/v1/sessions", {
-    body: JSON.stringify({
-      metadata: { client: "ihv-map-web" },
-      started_at: new Date().toISOString(),
-    }),
-    headers: {
-      Authorization: `Bearer ${token}`,
-      "Content-Type": "application/json",
-    },
-    method: "POST",
-  });
-  if (!response.ok) {
-    const payload = (await response.json().catch(() => null)) as { detail?: unknown } | null;
-    throw new Error(
-      typeof payload?.detail === "string" ? payload.detail : "Could not start field capture.",
-    );
-  }
-  return (await response.json()) as CaptureSessionResponse;
-}
+type AccountMode = "sign-in" | "sign-up" | "recover" | "reset" | "verify-email";
 
 export default function FieldCaptureWorkspace() {
   const { data: session, isPending, refetch } = authClient.useSession();
@@ -52,6 +33,7 @@ export default function FieldCaptureWorkspace() {
   const [captureSessionId, setCaptureSessionId] = useState<string | null>(null);
   const [isSubmittingAccount, setIsSubmittingAccount] = useState(false);
   const [isStartingCapture, setIsStartingCapture] = useState(false);
+  const scoutMode = useScoutMode(captureSessionId);
 
   function switchAccountMode(mode: AccountMode) {
     setAccountMode(mode);
@@ -143,8 +125,7 @@ export default function FieldCaptureWorkspace() {
       setPassword("");
       setPasswordConfirmation("");
       if (accountMode === "sign-up") {
-        setAccountMode("sign-in");
-        setActionMessage("Check your inbox to verify your email before signing in.");
+        setAccountMode("verify-email");
         return;
       }
       await refetch();
@@ -170,6 +151,10 @@ export default function FieldCaptureWorkspace() {
 
   async function signOut() {
     setActionError(null);
+    if (scoutMode.isActive) {
+      setActionError("Stop scout mode and wait for any media upload before signing out.");
+      return;
+    }
     const result = await authClient.signOut();
     if (result.error) {
       setActionError(result.error.message || "Unable to sign out.");
@@ -209,14 +194,18 @@ export default function FieldCaptureWorkspace() {
                 ? "Recover your password"
                 : accountMode === "reset"
                   ? "Set a new password"
-                  : "Sign in or create an account"}
+                  : accountMode === "verify-email"
+                    ? "Confirm your email"
+                    : "Sign in or create an account"}
             </CardTitle>
             <CardDescription>
               {accountMode === "recover"
                 ? "We will email a one-time link if this address has a field-workspace account."
                 : accountMode === "reset"
                   ? "Choose a new at-least-eight-character password for your field-workspace account."
-                  : "Create a field-workspace account with your email and password, or use CILogon. The public map does not require a session."}
+                  : accountMode === "verify-email"
+                    ? "Your account is ready. Open the verification link in your inbox, then return here to sign in."
+                    : "Create a field-workspace account with your email and password, or use CILogon. The public map does not require a session."}
             </CardDescription>
           </CardHeader>
           <CardContent className="auth-card-actions">
@@ -240,71 +229,81 @@ export default function FieldCaptureWorkspace() {
                 </Button>
               </div>
             ) : null}
-            <form className="auth-form" onSubmit={(event) => void submitAccount(event)}>
-              {accountMode === "sign-up" ? (
-                <label className="auth-field">
-                  <span>Name</span>
-                  <input
-                    autoComplete="name"
-                    onChange={(event) => setName(event.target.value)}
-                    required
-                    type="text"
-                    value={name}
-                  />
-                </label>
-              ) : null}
-              {accountMode !== "reset" ? (
-                <label className="auth-field">
-                  <span>Email</span>
-                  <input
-                    autoComplete="email"
-                    onChange={(event) => setEmail(event.target.value)}
-                    required
-                    type="email"
-                    value={email}
-                  />
-                </label>
-              ) : null}
-              {accountMode !== "recover" ? (
-                <label className="auth-field">
-                  <span>{accountMode === "reset" ? "New password" : "Password"}</span>
-                  <input
-                    autoComplete={
-                      accountMode === "sign-in" ? "current-password" : "new-password"
-                    }
-                    minLength={8}
-                    onChange={(event) => setPassword(event.target.value)}
-                    required
-                    type="password"
-                    value={password}
-                  />
-                </label>
-              ) : null}
-              {accountMode === "sign-up" || accountMode === "reset" ? (
-                <label className="auth-field">
-                  <span>Confirm password</span>
-                  <input
-                    autoComplete="new-password"
-                    minLength={8}
-                    onChange={(event) => setPasswordConfirmation(event.target.value)}
-                    required
-                    type="password"
-                    value={passwordConfirmation}
-                  />
-                </label>
-              ) : null}
-              <Button disabled={isSubmittingAccount} type="submit">
-                {isSubmittingAccount
-                  ? "Working…"
-                  : accountMode === "sign-up"
-                    ? "Create field account"
-                    : accountMode === "recover"
-                      ? "Email reset link"
-                      : accountMode === "reset"
-                        ? "Set new password"
-                        : "Sign in with email"}
-              </Button>
-            </form>
+            {accountMode === "verify-email" ? (
+              <div aria-live="polite" className="auth-confirmation" role="status">
+                <strong>Check your inbox</strong>
+                <span>
+                  Confirm your address from the email we sent. After confirmation, return here
+                  and sign in with your new account.
+                </span>
+              </div>
+            ) : (
+              <form className="auth-form" onSubmit={(event) => void submitAccount(event)}>
+                {accountMode === "sign-up" ? (
+                  <label className="auth-field">
+                    <span>Name</span>
+                    <input
+                      autoComplete="name"
+                      onChange={(event) => setName(event.target.value)}
+                      required
+                      type="text"
+                      value={name}
+                    />
+                  </label>
+                ) : null}
+                {accountMode !== "reset" ? (
+                  <label className="auth-field">
+                    <span>Email</span>
+                    <input
+                      autoComplete="email"
+                      onChange={(event) => setEmail(event.target.value)}
+                      required
+                      type="email"
+                      value={email}
+                    />
+                  </label>
+                ) : null}
+                {accountMode !== "recover" ? (
+                  <label className="auth-field">
+                    <span>{accountMode === "reset" ? "New password" : "Password"}</span>
+                    <input
+                      autoComplete={
+                        accountMode === "sign-in" ? "current-password" : "new-password"
+                      }
+                      minLength={8}
+                      onChange={(event) => setPassword(event.target.value)}
+                      required
+                      type="password"
+                      value={password}
+                    />
+                  </label>
+                ) : null}
+                {accountMode === "sign-up" || accountMode === "reset" ? (
+                  <label className="auth-field">
+                    <span>Confirm password</span>
+                    <input
+                      autoComplete="new-password"
+                      minLength={8}
+                      onChange={(event) => setPasswordConfirmation(event.target.value)}
+                      required
+                      type="password"
+                      value={passwordConfirmation}
+                    />
+                  </label>
+                ) : null}
+                <Button disabled={isSubmittingAccount} type="submit">
+                  {isSubmittingAccount
+                    ? "Working…"
+                    : accountMode === "sign-up"
+                      ? "Create field account"
+                      : accountMode === "recover"
+                        ? "Email reset link"
+                        : accountMode === "reset"
+                          ? "Set new password"
+                          : "Sign in with email"}
+                </Button>
+              </form>
+            )}
             {accountMode === "sign-in" ? (
               <Button
                 onClick={() => switchAccountMode("recover")}
@@ -314,7 +313,9 @@ export default function FieldCaptureWorkspace() {
                 Forgot password?
               </Button>
             ) : null}
-            {accountMode === "recover" || accountMode === "reset" ? (
+            {accountMode === "recover" ||
+            accountMode === "reset" ||
+            accountMode === "verify-email" ? (
               <Button
                 onClick={() => switchAccountMode("sign-in")}
                 type="button"
@@ -373,13 +374,18 @@ export default function FieldCaptureWorkspace() {
           >
             {isStartingCapture ? "Starting capture…" : "Start a field session"}
           </Button>
+          <ScoutRecordsPanel currentUserId={session.user.id} />
           {captureSessionId ? (
             <>
               <p className="workspace-status">
                 Field session active. Notes, scout observations, and media stay attached to
                 this session.
               </p>
-              <FieldCaptureSubmissionForm captureSessionId={captureSessionId} />
+              <ScoutModeControls scoutMode={scoutMode} />
+              <FieldCaptureSubmissionForm
+                captureSessionId={captureSessionId}
+                trackedPosition={scoutMode.latestPosition}
+              />
             </>
           ) : null}
           {actionError ? <p className="auth-error">{actionError}</p> : null}

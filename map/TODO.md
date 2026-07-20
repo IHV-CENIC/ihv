@@ -1,3 +1,5 @@
+<!-- working-on: webui: Build a protected field-capture API: sessions/tracks, notes/scout events, presigned media uploads, PostGIS writes, and async media/STT processing. -->
+
 # Map Application TODO
 
 ## MVP Checklist
@@ -46,6 +48,10 @@
       CILogon sign-in remains blocked until CILogon registers
       `https://map-ihv-cenic.nrp-nautilus.io/api/auth/oauth2/callback/cilogon` for client
       `cilogon:/client_id/676ea24c778ee2e30433392f40bb72fb`.
+    - Rolled out the Scout frontend and field-capture API updates as immutable images. The
+      public map renders its Scout entry point without console errors; the private workspace
+      exposes its sign-in boundary; and the protected scout-records endpoint returns the
+      expected `401` bearer challenge before any account data is accepted.
   - [x] Configure transactional email delivery, then require verification and add password
         recovery for native field-workspace accounts.
     - The broker now reads its Gmail SMTP settings from the dedicated `map-better-auth-email`
@@ -54,6 +60,9 @@
       immutable Better Auth and frontend images were rolled out to `ihv-cenic`; the running
       broker verified the SMTP transport, and live map health, JWKS, and password-reset
       endpoint checks returned successfully.
+    - The broker now collapses duplicated `/api/auth` prefixes in email actions. Successful
+      native registration ends on a dedicated email-confirmation screen with the next steps and
+      a return-to-sign-in control instead of returning immediately to the account form.
   - [x] Build a protected field-capture API: sessions/tracks, notes/scout events, presigned
         media uploads, PostGIS writes, and async media/STT processing.
     - Added `map.field_capture` as a separate private FastAPI service with Better Auth JWKS
@@ -70,8 +79,12 @@
         photos/audio/video, upload status, and editable transcript.
     - Added a session-bound private form with current-GPS/manual coordinates, typed metadata,
       editable transcript drafts, signed media PUTs, and per-file upload/queue status.
-  - [ ] scout mode: when enabled, records gps track, optional streaming audio/video recording;
+  - [x] scout mode: when enabled, records gps track, optional streaming audio/video recording;
         audio transcript STT and geolocated notes added to track
+    - The private workspace now opt-in records browser GPS at a bounded five-second cadence,
+      keeps submitted notes at the current track point, and turns each audio/video recording
+      into a geolocated scout event. On stop, it uses the existing server-owned signed upload
+      and durable STT queue; media capture does not start before a field session and GPS point.
   - [/] implement stt with NVIDIA NeMo Canary
     - [x] Added a ClusterIP-only GPU Canary-Qwen-2.5B adapter, a PostGIS queue worker that
           downloads server-owned S3 objects and persists transcripts, and KEDA PostgreSQL
@@ -80,8 +93,15 @@
     - [x] Published immutable in-cluster images for the API/worker and STT adapter, then ran
           Kubernetes import smokes against both. The STT smoke imported NeMo SALM and the
           adapter; live model-weight startup remains gated on the protected runtime deployment.
-  - [ ] Add a Scout menu/layer: filter by date, user, source, event type, and severity; click
+    - The live `ihv-cenic` namespace does not yet contain the media-worker or STT Deployments,
+      so audio/video jobs remain queued until the protected GPU runtime is enabled.
+  - [x] Add a Scout menu/layer: filter by date, user, source, event type, and severity; click
         entries for media playback, note details, and route context.
+    - Added owner-scoped event filtering, expiring playback URLs, and ±15-minute route-context
+      reads to the protected API. The workspace presents date/source/type/severity filters,
+      note/transcript details, playable photo/audio/video, and a compact route layer. The user
+      filter intentionally stays at the signed-in account because field-capture ownership is
+      enforced per user and this project has no cross-account sharing policy.
 
 ## Frontend maintenance
 

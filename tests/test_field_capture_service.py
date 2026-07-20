@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from datetime import datetime
 from pathlib import Path
 from types import SimpleNamespace
 from uuid import uuid4
@@ -13,7 +14,11 @@ import yaml
 import map.field_capture.service as field_capture_service
 from map.field_capture.auth import BetterAuthTokenVerifier
 from map.field_capture.contracts import PresignUploadRequest
-from map.field_capture.repository import FieldCaptureNotFoundError, MediaProcessingJob
+from map.field_capture.repository import (
+    FieldCaptureNotFoundError,
+    MediaProcessingJob,
+    ScoutEvent,
+)
 from map.field_capture.service import FieldCaptureService
 from map.field_capture.settings import ConfigurationError, FieldCaptureSettings
 from map.field_capture.storage import S3Presigner
@@ -231,6 +236,122 @@ def test_unauthorized_upload_parent_is_checked_before_s3_presigning() -> None:
     with pytest.raises(FieldCaptureNotFoundError):
         service.presign_upload("user_123", request)
     assert presigner.called is False
+
+
+def test_scout_records_and_playback_remain_scoped_to_the_verified_owner() -> None:
+    """The workspace can browse only its own events, routes, and expiring playback URLs."""
+
+    event_id = uuid4()
+    session_id = uuid4()
+    media_id = uuid4()
+    observed_at = datetime.fromisoformat("2026-07-19T12:00:00+00:00")
+
+    class RecordingRepository:
+        list_calls: list[tuple[object, dict[str, object]]] = []
+
+        def list_scout_events(self, owner_id: str, **kwargs: object) -> list[ScoutEvent]:
+            self.list_calls.append((owner_id, kwargs))
+            return [
+                ScoutEvent(
+                    event_id=event_id,
+                    session_id=session_id,
+                    owner_id=owner_id,
+                    event_type="scout_observation",
+                    severity="high",
+                    observed_at=observed_at,
+                    text="Leafroll pressure",
+                    longitude=-122.4,
+                    latitude=38.5,
+                    source="scout-mode",
+                    media=[
+                        {
+                            "media_id": str(media_id),
+                            "media_kind": "audio",
+                            "processing_status": "processed",
+                        }
+                    ],
+                )
+            ]
+
+        def list_track_points(self, *args: object) -> list[dict[str, object]]:
+            assert args[:2] == (session_id, "user_123")
+            return [{"latitude": 38.5, "longitude": -122.4}]
+
+        def media_storage(
+            self, requested_media_id: object, owner_id: str
+        ) -> dict[str, object]:
+            assert requested_media_id == media_id
+            assert owner_id == "user_123"
+            return {
+                "bucket": "ihv-cenic",
+                "object_key": "IHV/SCOUT/user_123/private.wav",
+                "processing_status": "processed",
+            }
+
+    class RecordingPresigner:
+        def create_download(self, bucket: str, object_key: str) -> str:
+            assert (bucket, object_key) == ("ihv-cenic", "IHV/SCOUT/user_123/private.wav")
+            return "https://s3.example.test/expiring-playback-url"
+
+    repository = RecordingRepository()
+    service = FieldCaptureService(
+        FieldCaptureSettings.from_env(_settings_values()),
+        repository,  # type: ignore[arg-type]
+        RecordingPresigner(),  # type: ignore[arg-type]
+    )
+
+    records = service.list_scout_events(
+        "user_123",
+        event_type="scout_observation",
+        severity="high",
+        source="scout-mode",
+    )
+
+    assert repository.list_calls == [
+        (
+            "user_123",
+            {
+                "date_from": None,
+                "date_to": None,
+                "event_type": "scout_observation",
+                "severity": "high",
+                "source": "scout-mode",
+            },
+        )
+    ]
+    assert records == [
+        {
+            "event_id": str(event_id),
+            "session_id": str(session_id),
+            "owner_id": "user_123",
+            "event_type": "scout_observation",
+            "severity": "high",
+            "observed_at": "2026-07-19T12:00:00+00:00",
+            "text": "Leafroll pressure",
+            "longitude": -122.4,
+            "latitude": 38.5,
+            "source": "scout-mode",
+            "media": [
+                {
+                    "media_id": str(media_id),
+                    "media_kind": "audio",
+                    "processing_status": "processed",
+                }
+            ],
+        }
+    ]
+    assert service.list_track_points(session_id, "user_123", observed_at) == [
+        {"latitude": 38.5, "longitude": -122.4}
+    ]
+    assert service.presign_media_download(media_id, "user_123").endswith("playback-url")
+
+    repository_source = Path("map/field_capture/repository.py").read_text()
+    api_source = Path("map/field_capture/api.py").read_text()
+    assert "event.owner_id = %s" in repository_source
+    assert '@app.get("/v1/scout/events")' in api_source
+    assert "identity: BetterAuthIdentity = Depends(current_identity)" in api_source
+    assert "user != identity.user_id" in api_source
+    assert '@app.get("/v1/media/{media_id}/download")' in api_source
 
 
 def test_field_capture_manifest_wires_secrets_and_init_migration() -> None:

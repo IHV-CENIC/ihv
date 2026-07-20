@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import datetime
 from uuid import UUID, uuid4
 
 from map.field_capture.contracts import (
@@ -96,6 +97,48 @@ class FieldCaptureService:
         return self.repository.queue_media_processing(
             media_id, owner_id, request.sha256, self.settings.stt
         )
+
+    def list_scout_events(
+        self,
+        owner_id: str,
+        *,
+        date_from: datetime | None = None,
+        date_to: datetime | None = None,
+        event_type: str | None = None,
+        severity: str | None = None,
+        source: str | None = None,
+    ) -> list[dict[str, object]]:
+        """Return one user's filtered scout records without a cross-account query path."""
+
+        return [
+            event.to_api_record()
+            for event in self.repository.list_scout_events(
+                owner_id,
+                date_from=date_from,
+                date_to=date_to,
+                event_type=event_type,
+                severity=severity,
+                source=source,
+            )
+        ]
+
+    def list_track_points(
+        self,
+        session_id: UUID,
+        owner_id: str,
+        observed_at: datetime,
+    ) -> list[dict[str, object]]:
+        """Return the route context for one owner-scoped observation session."""
+
+        return self.repository.list_track_points(session_id, owner_id, observed_at)
+
+    def presign_media_download(self, media_id: UUID, owner_id: str) -> str:
+        """Return an expiring playback URL only for the authenticated media owner."""
+
+        media = self.repository.media_storage(media_id, owner_id)
+        if media["processing_status"] == "awaiting_upload":
+            raise _UploadValidationError("media upload is not complete")
+        return self.presigner.create_download(str(media["bucket"]), str(media["object_key"]))
 
 
 __all__ = ["FieldCaptureService"]

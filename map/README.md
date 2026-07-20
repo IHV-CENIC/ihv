@@ -109,8 +109,9 @@ map origin and stores its secure session cookie there; the workspace exchanges t
 a short-lived JWT before each `/field-capture-api/v1/` request. The FastAPI service verifies
 the JWT locally against Better Auth's JWKS, issuer, and audience. Its only unauthenticated
 endpoint is `/healthz`; every `/v1/` endpoint requires that Bearer token. The initial workspace
-can create an account with an email and an at-least-eight-character password, verify the
-address from its email link, sign in with that account, recover a forgotten password, or
+can create an account with an email and an at-least-eight-character password, then sees a
+dedicated confirmation screen that explains the email-verification next step. The verification
+link returns to the workspace for sign-in; users can also recover a forgotten password or
 continue with CILogon, then start an owned field session. The API creates owned capture
 sessions, appends GPS track points, records note/scout events, issues server-owned S3 PUT URLs,
 and queues media processing only after S3 confirms the declared object size. The workspace
@@ -118,6 +119,23 @@ submits geolocated notes or scout observations with typed source/severity metada
 transcript drafts, and photo/audio/video attachments. It uses current browser GPS when
 available, retains manual coordinate entry as a fallback, and shows each file's secure-upload
 or processing-queue state.
+
+After a field session starts, Scout mode is opt-in: it records high-accuracy browser GPS points
+to that private session no more than once every five seconds and updates the note form to the
+latest tracked point. Its audio and video controls first create a geolocated `scout_observation`
+on the same session, then capture a browser `MediaRecorder` stream. Stopping the recorder sends
+the completed blob through the normal server-owned signed upload flow, so audio/video continue
+to the durable worker and Canary STT queue without exposing a new media endpoint or recording
+outside an owned session. Stop Scout mode before signing out so any in-flight recording can
+finish its secure upload.
+
+The private Scout records panel filters the signed-in user's notes and observations by date,
+source, event type, and severity; its user filter is intentionally fixed to that account. A
+selected record shows its note and finished transcript, obtains a fresh expiring playback URL
+for each owned photo/audio/video item, and can render GPS points from 15 minutes before and
+after the event as a compact route-context layer. The public map never requests or displays
+these records. Supporting multi-user filtering requires an explicit field-workspace sharing
+policy rather than relaxing the owner checks in this API.
 
 The public map and its STAC/TiTiler requests remain usable with no session or with an expired
 cookie: those public source requests explicitly omit credentials, while the Nginx proxy strips
@@ -174,7 +192,8 @@ CILogon client. Better Auth requires `BETTER_AUTH_URL`, a high-entropy `BETTER_A
 the CILogon client ID, trusted map origin, and allowed CILogon email domains (defaulting to the
 existing Sonoma State, UC San Diego, and UC Riverside domains). Native field-workspace accounts
 must verify their email before they can sign in. The broker sends a new verification link on an
-unverified sign-in attempt and serves password-reset links through `/api/auth/` before
+unverified sign-in attempt, normalizes duplicate `/api/auth` action prefixes, and serves
+password-reset links through `/api/auth/` before
 returning the browser to `/field-capture`; reset requests retain Better Auth's non-enumerating
 response. The field API requires `FIELD_CAPTURE_BETTER_AUTH_ISSUER`,
 `FIELD_CAPTURE_BETTER_AUTH_JWKS_URL`, `FIELD_CAPTURE_BETTER_AUTH_AUDIENCE`,
@@ -183,7 +202,8 @@ response. The field API requires `FIELD_CAPTURE_BETTER_AUTH_ISSUER`,
 API-key authentication. The API falls back to the project standard `S3_BUCKET` and
 `S3_ENDPOINT_URL`; AWS keys and the endpoint stay in `s3-credentials`, while PostGIS values
 remain in `map-postgis-credentials`. Configure the S3 bucket CORS policy to permit the map
-origin to PUT signed `IHV/SCOUT/` objects.
+origin to PUT and GET signed `IHV/SCOUT/` objects; browser playback uses a short-lived signed
+GET URL after the protected API checks owner access.
 
 Better Auth trusts the `10.0.0.0/8` internal proxy range when resolving a client address from
 Nginx's forwarded-address chain. The broker remains a ClusterIP Service, so public traffic

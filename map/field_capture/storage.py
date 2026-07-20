@@ -80,6 +80,18 @@ class S3Presigner:
             return False
         return int(response.get("ContentLength", -1)) == size
 
+    def create_download(self, bucket: str, object_key: str) -> str:
+        """Create a short-lived GET URL only after the API checked record ownership."""
+
+        return str(
+            self._client.generate_presigned_url(
+                "get_object",
+                Params={"Bucket": bucket, "Key": object_key},
+                ExpiresIn=self._settings.presign_ttl_seconds,
+                HttpMethod="GET",
+            )
+        )
+
     def download_file(self, bucket: str, object_key: str, destination: Path) -> None:
         """Download a worker-owned object without generating a reusable client URL."""
 

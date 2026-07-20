@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
+import json
 from typing import Any, Mapping
 from uuid import UUID, uuid4
 
@@ -26,6 +27,40 @@ class MediaProcessingJob:
     media_kind: str
     content_type: str
     content_length: int
+
+
+@dataclass(frozen=True)
+class ScoutEvent:
+    """One owner-scoped scout record with only its media display metadata."""
+
+    event_id: UUID
+    session_id: UUID | None
+    owner_id: str
+    event_type: str
+    severity: str
+    observed_at: datetime
+    text: str
+    longitude: float
+    latitude: float
+    source: str | None
+    media: list[dict[str, object]]
+
+    def to_api_record(self) -> dict[str, object]:
+        """Serialize typed private records without leaking an S3 object key."""
+
+        return {
+            "event_id": str(self.event_id),
+            "session_id": str(self.session_id) if self.session_id else None,
+            "owner_id": self.owner_id,
+            "event_type": self.event_type,
+            "severity": self.severity,
+            "observed_at": self.observed_at.isoformat(),
+            "text": self.text,
+            "longitude": self.longitude,
+            "latitude": self.latitude,
+            "source": self.source,
+            "media": self.media,
+        }
 
 
 @dataclass
@@ -199,7 +234,7 @@ class FieldCaptureRepository:
         with self.connection.cursor() as cursor:
             cursor.execute(
                 f"""
-                select bucket, object_key, content_length, processing_status
+                select bucket, object_key, content_length, processing_status, content_type
                 from {self.schema}.field_capture_media
                 where media_id = %s and owner_id = %s
                 """,
@@ -213,7 +248,118 @@ class FieldCaptureRepository:
             "object_key": str(row[1]),
             "content_length": int(row[2]),
             "processing_status": str(row[3]),
+            "content_type": str(row[4]),
         }
+
+    def list_scout_events(
+        self,
+        owner_id: str,
+        *,
+        date_from: datetime | None = None,
+        date_to: datetime | None = None,
+        event_type: str | None = None,
+        severity: str | None = None,
+        source: str | None = None,
+    ) -> list[ScoutEvent]:
+        """List only one owner's scout records and their non-secret media metadata."""
+
+        conditions = ["event.owner_id = %s"]
+        parameters: list[object] = [owner_id]
+        if date_from is not None:
+            conditions.append("event.observed_at >= %s")
+            parameters.append(date_from)
+        if date_to is not None:
+            conditions.append("event.observed_at <= %s")
+            parameters.append(date_to)
+        if event_type is not None:
+            conditions.append("event.event_type = %s")
+            parameters.append(event_type)
+        if severity is not None:
+            conditions.append("event.severity = %s")
+            parameters.append(severity)
+        if source is not None:
+            conditions.append("coalesce(event.record #>> '{metadata,source}', '') = %s")
+            parameters.append(source)
+        where_clause = " and ".join(conditions)
+        with self.connection.cursor() as cursor:
+            cursor.execute(
+                f"""
+                select event.event_id, event.session_id, event.owner_id, event.event_type,
+                       event.severity, event.observed_at, event.text,
+                       st_x(event.geom), st_y(event.geom),
+                       nullif(event.record #>> '{{metadata,source}}', ''),
+                       coalesce(media.items, '[]'::json)
+                from {self.schema}.field_capture_events as event
+                left join lateral (
+                    select json_agg(
+                        json_build_object(
+                            'media_id', media.media_id,
+                            'media_kind', media.media_kind,
+                            'content_type', media.content_type,
+                            'processing_status', media.processing_status,
+                            'transcript', media.transcript,
+                            'filename', media.record ->> 'filename'
+                        ) order by media.created_at
+                    ) as items
+                    from {self.schema}.field_capture_media as media
+                    where media.event_id = event.event_id and media.owner_id = event.owner_id
+                ) as media on true
+                where {where_clause}
+                order by event.observed_at desc
+                limit 250
+                """,
+                parameters,
+            )
+            rows = cursor.fetchall()
+        return [
+            ScoutEvent(
+                event_id=UUID(str(row[0])),
+                session_id=UUID(str(row[1])) if row[1] is not None else None,
+                owner_id=str(row[2]),
+                event_type=str(row[3]),
+                severity=str(row[4]),
+                observed_at=row[5],
+                text=str(row[6]),
+                longitude=float(row[7]),
+                latitude=float(row[8]),
+                source=str(row[9]) if row[9] is not None else None,
+                media=_media_records(row[10]),
+            )
+            for row in rows
+        ]
+
+    def list_track_points(
+        self,
+        session_id: UUID,
+        owner_id: str,
+        observed_at: datetime,
+        window_minutes: int = 15,
+    ) -> list[dict[str, object]]:
+        """Return an owned session's ordered route context around one scout observation."""
+
+        self._require_owned_session(session_id, owner_id)
+        delta = timedelta(minutes=window_minutes)
+        with self.connection.cursor() as cursor:
+            cursor.execute(
+                f"""
+                select observed_at, st_x(geom), st_y(geom), accuracy_meters
+                from {self.schema}.field_capture_track_points
+                where session_id = %s and owner_id = %s
+                  and observed_at between %s and %s
+                order by observed_at
+                """,
+                (session_id, owner_id, observed_at - delta, observed_at + delta),
+            )
+            rows = cursor.fetchall()
+        return [
+            {
+                "observed_at": row[0].isoformat(),
+                "longitude": float(row[1]),
+                "latitude": float(row[2]),
+                "accuracy_meters": float(row[3]) if row[3] is not None else None,
+            }
+            for row in rows
+        ]
 
     def queue_media_processing(
         self, media_id: UUID, owner_id: str, sha256: str | None, stt: SttSettings
@@ -401,3 +547,10 @@ def json_adapter(value: object) -> object:
     except ImportError:
         return value
     return Json(value)
+
+
+def _media_records(value: object) -> list[dict[str, object]]:
+    """Normalize psycopg's JSON return shape without widening repository callers."""
+
+    decoded = json.loads(value) if isinstance(value, str) else value
+    return [dict(item) for item in decoded] if isinstance(decoded, list) else []

@@ -12,6 +12,13 @@ test("keeps Better Auth email actions at the public proxy path", () => {
   );
 });
 
+test("collapses a repeated public proxy path from a Better Auth action", () => {
+  assert.equal(
+    brokerActionUrl(`${baseURL}/api/auth/api/auth/verify-email?token=one`, baseURL),
+    `${baseURL}/api/auth/verify-email?token=one`,
+  );
+});
+
 test("prefixes an unproxied email action exactly once", () => {
   assert.equal(
     brokerActionUrl(`${baseURL}/verify-email?token=one`, baseURL),

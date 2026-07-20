@@ -1,34 +1,24 @@
 /** Submit geolocated field notes and media through the private capture API. */
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 
 import { Button } from "@/components/ui/button";
 
-import { fieldCaptureToken } from "../authClient";
+import {
+  createCaptureEvent,
+  type CapturePosition,
+  uploadCaptureMedia,
+} from "../fieldCaptureApi";
 
-type FieldCaptureSubmissionFormProps = { captureSessionId: string };
+type FieldCaptureSubmissionFormProps = {
+  captureSessionId: string;
+  trackedPosition?: CapturePosition | null;
+};
 type EventType = "note" | "scout_observation";
 type Severity = "info" | "low" | "medium" | "high" | "critical";
 type MediaKind = "photo" | "audio" | "video";
 type UploadStatus = "pending" | "uploading" | "queued" | "failed";
 type UploadItem = { file: File; message: string; status: UploadStatus };
-
-type EventResponse = { event_id: string };
-type PresignResponse = { media_id: string; upload_url: string };
-
-async function privateJson<T>(path: string, body: object): Promise<T> {
-  const token = await fieldCaptureToken();
-  const response = await fetch(`/field-capture-api/v1${path}`, {
-    body: JSON.stringify(body),
-    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-    method: "POST",
-  });
-  if (!response.ok) {
-    const payload = (await response.json().catch(() => null)) as { detail?: unknown } | null;
-    throw new Error(typeof payload?.detail === "string" ? payload.detail : "Request failed.");
-  }
-  return (await response.json()) as T;
-}
 
 function mediaKind(file: File): MediaKind | null {
   if (file.type.startsWith("image/")) return "photo";
@@ -40,6 +30,7 @@ function mediaKind(file: File): MediaKind | null {
 /** Capture one note or scout event, then upload attached media through short-lived PUT URLs. */
 export function FieldCaptureSubmissionForm({
   captureSessionId,
+  trackedPosition = null,
 }: FieldCaptureSubmissionFormProps) {
   const [eventType, setEventType] = useState<EventType>("note");
   const [severity, setSeverity] = useState<Severity>("info");
@@ -51,6 +42,12 @@ export function FieldCaptureSubmissionForm({
   const [files, setFiles] = useState<UploadItem[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!trackedPosition) return;
+    setLatitude(String(trackedPosition.latitude));
+    setLongitude(String(trackedPosition.longitude));
+  }, [trackedPosition]);
 
   function updateUpload(file: File, status: UploadStatus, message: string) {
     setFiles((current) =>
@@ -82,21 +79,13 @@ export function FieldCaptureSubmissionForm({
     }
     try {
       updateUpload(file, "uploading", "Requesting secure upload…");
-      const upload = await privateJson<PresignResponse>("/media/presign", {
-        content_length: file.size,
-        content_type: file.type,
-        event_id: eventId,
+      await uploadCaptureMedia({
+        blob: file,
+        eventId,
         filename: file.name,
-        media_kind: kind,
-        session_id: captureSessionId,
+        mediaKind: kind,
+        sessionId: captureSessionId,
       });
-      const response = await fetch(upload.upload_url, {
-        body: file,
-        headers: { "Content-Type": file.type },
-        method: "PUT",
-      });
-      if (!response.ok) throw new Error(`Upload failed (${response.status}).`);
-      await privateJson(`/media/${upload.media_id}/complete`, {});
       updateUpload(file, "queued", "Uploaded and queued for processing.");
     } catch (error) {
       updateUpload(file, "failed", error instanceof Error ? error.message : "Upload failed.");
@@ -114,17 +103,19 @@ export function FieldCaptureSubmissionForm({
     }
     setIsSubmitting(true);
     try {
-      const created = await privateJson<EventResponse>("/events", {
-        event_type: eventType,
-        latitude: parsedLatitude,
-        longitude: parsedLongitude,
+      const created = await createCaptureEvent({
+        eventType,
         metadata: {
-          source: "ihv-map-web",
+          source: trackedPosition ? "scout-mode" : "ihv-map-web",
           title: title.trim() || null,
           transcript_draft: transcript.trim() || null,
         },
-        observed_at: new Date().toISOString(),
-        session_id: captureSessionId,
+        position: {
+          latitude: parsedLatitude,
+          longitude: parsedLongitude,
+          observedAt: new Date().toISOString(),
+        },
+        sessionId: captureSessionId,
         severity,
         text: note.trim() || transcript.trim(),
       });
@@ -220,6 +211,11 @@ export function FieldCaptureSubmissionForm({
           />
         </label>
       </div>
+      {trackedPosition ? (
+        <p className="workspace-status">
+          Scout mode keeps this record at the latest track point.
+        </p>
+      ) : null}
       <label className="auth-field">
         <span>Photos, audio, or video</span>
         <input

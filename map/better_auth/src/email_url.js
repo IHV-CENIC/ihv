@@ -6,6 +6,13 @@ export function brokerActionUrl(url, baseURL) {
   }
 
   const authPath = "/api/auth";
+  const repeatedAuthPath = `${authPath}${authPath}`;
+  while (
+    destination.pathname === repeatedAuthPath ||
+    destination.pathname.startsWith(`${repeatedAuthPath}/`)
+  ) {
+    destination.pathname = destination.pathname.slice(authPath.length);
+  }
   if (destination.pathname !== authPath && !destination.pathname.startsWith(`${authPath}/`)) {
     destination.pathname = `${authPath}${destination.pathname}`;
   }

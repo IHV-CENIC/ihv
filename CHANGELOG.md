@@ -2,6 +2,14 @@
 
 ## 2026-07-19
 
+- Added private opt-in Scout mode to the field workspace. It records an owned GPS track at a
+  bounded cadence, keeps notes geolocated to that track, and turns browser audio/video streams
+  into geolocated scout events that use the existing signed upload and Canary STT queue.
+
+- Added a private Scout records layer with date/source/type/severity filtering, selected note
+  and transcript details, expiring photo/audio/video playback, and compact route context. All
+  reads remain restricted to the signed-in owner; a future multi-user view needs a sharing policy.
+
 - Replaced the plain Field workspace link with a Scout button styled to match the layer controls.
 
 - Defaulted the native MapLibre attribution control to collapsed and right-aligned the map brand
@@ -16,9 +24,9 @@
   Street, Topo, and Satellite choices expand downward while the native attribution control stays
   available.
 
-- Fixed native field-workspace email verification URLs that duplicated the `/api/auth` proxy
-  prefix. Sign-up now gives a clear verification prompt, emailed links resolve through the
-  same-origin broker, and a live create-verify-sign-in exercise reached the private workspace.
+- Fixed native field-workspace email verification URLs that duplicate the `/api/auth` proxy
+  prefix. The broker now collapses the repeated path, and successful native registration ends on
+  a dedicated confirmation screen that explains the email-verification next step before sign-in.
 
 - Retired the relay-job wait-helper fallback. Image-push recovery now invokes the canonical Job
   waiter with its existing four-hour timeout; the override and duplicate polling diagnostics are
