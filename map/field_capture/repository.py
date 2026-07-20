@@ -235,7 +235,7 @@ class FieldCaptureRepository:
     def media_storage(self, media_id: UUID, owner_id: str) -> dict[str, object]:
         """Return one owned media object's storage identity and declared size."""
 
-        with self.connection.cursor() as cursor:
+        with self.connection, self.connection.cursor() as cursor:
             cursor.execute(
                 f"""
                 select bucket, object_key, content_length, processing_status, content_type
@@ -341,7 +341,7 @@ class FieldCaptureRepository:
     def public_media_storage(self, media_id: UUID) -> dict[str, object]:
         """Return storage details only when the media belongs to a public event."""
 
-        with self.connection.cursor() as cursor:
+        with self.connection, self.connection.cursor() as cursor:
             cursor.execute(
                 f"""
                 select media.bucket, media.object_key, media.content_length,
@@ -369,7 +369,7 @@ class FieldCaptureRepository:
     ) -> list[dict[str, object]]:
         """Return route context only for the public observation that owns the time window."""
 
-        with self.connection.cursor() as cursor:
+        with self.connection, self.connection.cursor() as cursor:
             cursor.execute(
                 f"""
                 select session_id, owner_id, observed_at
@@ -393,7 +393,7 @@ class FieldCaptureRepository:
         """Run a display-safe record query after its caller sets the visibility scope."""
 
         where_clause = " and ".join(conditions)
-        with self.connection.cursor() as cursor:
+        with self.connection, self.connection.cursor() as cursor:
             cursor.execute(
                 f"""
                 select event.event_id, event.session_id, event.owner_id, event.event_type,
@@ -452,7 +452,7 @@ class FieldCaptureRepository:
 
         self._require_owned_session(session_id, owner_id)
         delta = timedelta(minutes=window_minutes)
-        with self.connection.cursor() as cursor:
+        with self.connection, self.connection.cursor() as cursor:
             cursor.execute(
                 f"""
                 select observed_at, st_x(geom), st_y(geom), accuracy_meters
@@ -627,7 +627,7 @@ class FieldCaptureRepository:
         self._require_owned_parent(owner_id, session_id, event_id)
 
     def _require_owned_session(self, session_id: UUID, owner_id: str) -> None:
-        with self.connection.cursor() as cursor:
+        with self.connection, self.connection.cursor() as cursor:
             cursor.execute(
                 f"select 1 from {self.schema}.field_capture_sessions "
                 "where session_id = %s and owner_id = %s",
@@ -642,7 +642,7 @@ class FieldCaptureRepository:
         if session_id is not None:
             self._require_owned_session(session_id, owner_id)
         if event_id is not None:
-            with self.connection.cursor() as cursor:
+            with self.connection, self.connection.cursor() as cursor:
                 cursor.execute(
                     f"select 1 from {self.schema}.field_capture_events "
                     "where event_id = %s and owner_id = %s",

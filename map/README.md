@@ -58,6 +58,8 @@ named `map-dagster-pvc` to point at that endpoint. The editable review sheet is
 
 ## Documents
 
+- [WEBAPP.md](WEBAPP.md) - user-facing map and field-workspace functionality guide
+- [ARCHITECTURE.md](ARCHITECTURE.md) - deployed and planned map stack plus operator runbook
 - [MAP.md](MAP.md) - product goals, target users, core workflows, and desired user experience
 - [ASSET_SOURCES.md](ASSET_SOURCES.md) - source-of-truth rules for imagery, GIS assets,
   standalone-sorter boundaries, sensor data, and metadata exports
@@ -354,11 +356,11 @@ preserving the selected-date filter. It provides a bottom timeline whose availab
 and slider range contain only currently enabled imagery dates; if a layer toggle removes the
 selected date, it moves to the newest remaining enabled date. Above the category selectors,
 each category checkbox enables or disables its complete RGB or multispectral group. The
-drag-enabled Active Layers floating card lists only selected rasters from top to bottom and
-hides when none are selected; dropping a layer changes its MapLibre draw order while keeping
+drag-enabled Active Layers floating card lists selected rasters from top to bottom and appears
+only when more than one is selected; dropping a layer changes its MapLibre draw order while keeping
 vineyard boundaries and sensors above every raster layer. The saved UI state also retains this
 imagery order and each floating-card position across reloads. The full-width map is paired with
-a horizontal top control bar: the project text stays centered while Imagery layers, Boundaries,
+a horizontal top control bar: the project text stays centered while Imagery, Boundaries,
 and Sensors align left as independently scrollable menus, so their full controls remain
 available without reserving a permanent sidebar. The map also has a compact Street, Topo, and
 Satellite basemap switcher. Its selection is persisted locally and changing it rehydrates the

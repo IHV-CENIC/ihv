@@ -103,14 +103,14 @@ export function catalogRasterSource(dataset: Dataset): RasterSourceSpecification
   };
 }
 
-/** Build the raster layer that renders one catalog dataset at its established opacity. */
+/** Build the raster layer that renders every visible catalog dataset fully opaque. */
 export function catalogRasterLayer(dataset: Dataset): RasterLayerSpecification {
   return {
     id: dataset.layerId,
     type: "raster",
     source: dataset.layerId,
     paint: {
-      "raster-opacity": dataset.kind === "vegetation_index" ? 0.8 : 0.72,
+      "raster-opacity": 1,
       "raster-fade-duration": 0,
     },
   };

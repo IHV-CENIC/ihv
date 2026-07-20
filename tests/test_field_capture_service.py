@@ -168,6 +168,42 @@ def test_repository_connection_registers_psycopg_uuid_adaptation(
     ]
 
 
+def test_public_scout_queries_complete_their_database_transaction() -> None:
+    """Keep public reads from holding a relation lock across unrelated requests."""
+
+    class Cursor:
+        def __enter__(self) -> "Cursor":
+            return self
+
+        def __exit__(self, *_: object) -> None:
+            return None
+
+        def execute(self, *_: object) -> None:
+            return None
+
+        def fetchall(self) -> list[object]:
+            return []
+
+    class Connection:
+        def __init__(self) -> None:
+            self.transaction_exits = 0
+
+        def __enter__(self) -> "Connection":
+            return self
+
+        def __exit__(self, *_: object) -> None:
+            self.transaction_exits += 1
+
+        def cursor(self) -> Cursor:
+            return Cursor()
+
+    connection = Connection()
+    repository = FieldCaptureRepository(connection)
+
+    assert repository.list_public_scout_events() == []
+    assert connection.transaction_exits == 1
+
+
 def test_repository_json_adapter_requires_the_packaged_psycopg_driver(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

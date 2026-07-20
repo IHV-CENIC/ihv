@@ -13,6 +13,7 @@ import { MapOverlayCard } from "./components/MapOverlayCard";
 import { ScoutPublicMapControls } from "./components/ScoutPublicMapControls";
 import { SensorControls } from "./components/SensorControls";
 import { TimelineControl } from "./components/TimelineControl";
+import { VegetationIndexHelpDialog } from "./components/VegetationIndexHelpDialog";
 import { DEFAULT_CENTER, DEFAULT_ZOOM, BASEMAPS } from "./mapConfig";
 import { useMapCatalogData } from "./hooks/useMapCatalogData";
 import { useMapLayerSync } from "./hooks/useMapLayerSync";
@@ -43,6 +44,7 @@ export default function MapApp() {
   const [sensorsVisible, setSensorsVisible] = useState(initialUiState.sensorsVisible ?? true);
   const [basemap, setBasemap] = useState<Basemap>(initialUiState.basemap || "street");
   const [basemapMenuOpen, setBasemapMenuOpen] = useState(false);
+  const [vegetationHelpOpen, setVegetationHelpOpen] = useState(false);
   const [viewport, setViewport] = useState<Viewport>(initialViewport);
   const [disclosures, setDisclosures] = useState<Record<string, boolean>>(
     initialUiState.disclosures || {},
@@ -135,6 +137,7 @@ export default function MapApp() {
         .sort(),
     [datasets],
   );
+  const enabledDatasetCount = datasets.filter(({ enabled }) => enabled).length;
   useEffect(() => {
     if (!datasetsLoaded) return;
     setSelectedDate((currentDate) => {
@@ -178,9 +181,9 @@ export default function MapApp() {
         </div>
         <nav aria-label="Map layer controls" className="topbar-menu">
           <Button asChild className="workspace-link" size="sm" variant="secondary">
-            <a aria-label="Open Scout field workspace" href="/field-capture">
+            <a aria-label="Open Scout workspace" href="/field-capture">
               <MapPinIcon aria-hidden="true" />
-              Field workspace
+              Workspace
             </a>
           </Button>
           <ScoutPublicMapControls
@@ -226,6 +229,20 @@ export default function MapApp() {
         ref={mapPanelElement}
       >
         <div className="map" ref={mapElement} />
+        <Button
+          aria-controls="vegetation-index-help"
+          aria-expanded={vegetationHelpOpen}
+          aria-haspopup="dialog"
+          aria-label="Open vegetation index guide"
+          className="vegetation-index-help-trigger"
+          onClick={() => setVegetationHelpOpen(true)}
+          size="icon"
+          title="Vegetation index guide"
+          type="button"
+          variant="outline"
+        >
+          <span aria-hidden="true">?</span>
+        </Button>
         <div className="basemap-control">
           <Button
             aria-controls="basemap-options"
@@ -268,7 +285,7 @@ export default function MapApp() {
             </ButtonGroup>
           ) : null}
         </div>
-        {datasets.some((dataset) => dataset.enabled) ? (
+        {enabledDatasetCount > 1 ? (
           <MapOverlayCard
             ariaLabel="Active layers draw order"
             cardId="activeLayers"
@@ -298,6 +315,10 @@ export default function MapApp() {
             setSelectedDate={setSelectedDate}
           />
         ) : null}
+        <VegetationIndexHelpDialog
+          onOpenChange={setVegetationHelpOpen}
+          open={vegetationHelpOpen}
+        />
       </section>
     </main>
   );

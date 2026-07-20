@@ -1,4 +1,4 @@
-<!-- working-on: webui: Build a protected field-capture API: sessions/tracks, notes/scout events, presigned media uploads, PostGIS writes, and async media/STT processing. -->
+<!-- working-on: Monitor the approved direct-ODM recovery set: three ODM Jobs, five COG Jobs, and one workspace-upload Job now running from the durable manifest. -->
 
 # Map Application TODO
 
@@ -30,16 +30,35 @@
 
 ## Priority Task
 
-- [ ] create map/WEBAPP.md and document the webapp thoroughly from a user/functionality
+- [x] rename 'Imagery layers' accordion button to 'Imagery'; rename the 'Field workspace'
+      button to 'Workspace'; match all accordion button text to the 'Workspace' button's text
+      styling
+
+- [ ] scout accordion menu: width doesn't fit contents so they are truncated; resize the menu
+      so all elements fit without horizontal scrolling; group the 'show/hide' public scout
+      points toggle and filter elements in an expandable 'filters' container
+
+- [ ] give the 'selection action' button group element a label 'Selection' to match the styling
+      of the 'group' and 'sort' dropdown labels
+
+- [ ] update imagery timestamps in webapp to show YYYY-MM-DD HH:MM
+
+- [x] create map/WEBAPP.md and document the webapp thoroughly from a user/functionality
       framework
 
-- [ ] imagery layers need to be 100% opaque
+- [x] create map/ARCHITECTURE.md and document the existing and planned software stack in
+      detail, including implementation and administration information; include the entire
+      pipeline from backup machine uploading > dagster > etc.
 
-- [ ] only show the draw order floater when >1 imagery layer is enabled
+- [x] imagery layers need to be 100% opaque
 
-- [ ] webapp veg index scale - in upper right corner add a round ? button that pops up a modal
-      with a list of each of the veg/reg indices we have available and a short description of
-      the purpose/meaning of each
+- [x] only show the draw order floater when >1 imagery layer is enabled
+
+- [/] webapp veg index scale - in upper right corner add a round ? button that pops up a modal
+  with a list of each of the veg/reg indices we have available and a short description of the
+  purpose/meaning of each
+  - [ ] move this into the <class="map-vegetation-scale-control-title">Vegetation index>
+        element
 
 - [x] webapp: audit CSS/styling - improve aesthetics and functionality; use shadcn/base assets
       where possible for consistency;
@@ -61,7 +80,12 @@
       public map renders its Scout entry point without console errors; the private workspace
       exposes its sign-in boundary; and the protected scout-records endpoint returns the
       expected `401` bearer challenge before any account data is accepted.
-  - [/] implement stt with NVIDIA NeMo Canary
+    - On 2026-07-20, replaced the stale API image with immutable
+      `sha256:3259647646f1ecad09c6c8994d057e8fc86f0bd9a8205584cfc521a9a7e0af65` after fixing
+      read-only repository calls to complete their PostgreSQL transactions. The proxy health
+      route returns `200`, the public map loads Scout data, and PostGIS showed no idle-in-
+      transaction session after that public read.
+  - [x] implement stt with NVIDIA NeMo Canary
     - On 2026-07-20, the in-cluster build Job
       `build-ihv-map-field-capture-stt-20260720-1445-field-capture-stt` completed and published
       `ihv-map-field-capture-stt@sha256:83fdb5e417b3f00c78b28f4f06f881e1f62cc0735945b1335cc08fec8c242765`.
@@ -74,8 +98,10 @@
       without reprocessing the multi-page historical upload tree, launches one catalog-only
       production run for each subsequent complete-batch marker, and scales only the
       field-capture worker/STT Deployments from the durable Postgres queue. The daemon-only
-      ServiceAccount has those two `deployments/scale` targets; rollout and in-image sensor
-      validation remain pending.
+      ServiceAccount has those two `deployments/scale` targets. On 2026-07-20, the deployed
+      `map-dagster-daemon` logged the in-image `map_unified_upload_watcher` checks and its
+      expected `No settled upload change; queue worker=0, stt=0` skip result; both
+      scale-to-zero Deployments remain ready for the next durable queue transition.
   - [x] Add a Scout map layer: filter by date, user, source, event type, and severity; click
         entries for media playback, note details, route context, and public/private visibility.
     - Added private-by-default event visibility, owner-only visibility updates, and a
@@ -170,16 +196,16 @@
     orthophoto. The ScaleODM API path remains blocked by the upstream Argo
     `workflowtaskresults` RBAC and S3-endpoint configuration failures.
   - [/] The explicitly approved July 17 M3M backlog has a durable 45-still-image manifest from
-    the 48 ready primary candidates; its three video-only source sets are excluded. Three
-    pre-existing public COGs were range-read, TiTiler/spatially inspected, and registered with
-    preserved reports. Dagster run `630ad3b6-de64-4928-be32-ed1d6d073834` submitted all
-    remaining 42 direct ODM Jobs without a local cap after preserving and requeuing the failed
-    renderer attempt. The three already-running Jobs retain their original GPU allocation; the
-    38 pending Jobs are recreated as CPU-only ODM Jobs with no NVIDIA selector or GPU request,
-    while retaining the 32-CPU, 160-GiB, and 100-GiB ephemeral-storage production profile. The
-    first corrected Job entered ODM with 3,940 images, 0.1 m orthophoto resolution, and camera
-    radiometric calibration; follow-up schedule ticks own COG publication, public inspection,
-    and live STAC registration for each successful workspace.
+    48 ready primary candidates; its three video-only source sets are excluded and two
+    candidates are skipped. Live Kubernetes evidence on 2026-07-20 shows all 45 direct-ODM Jobs
+    were dispatched: 42 succeeded and three failed (`H4/2025-12-16/m3m/DJI_202512161333_007`,
+    `H4/2025-12-16/m3m/DJI_202512161357_008`, and `F/2026-03-03/m3m/DJI_202603031350_001`). The
+    manifest records 36 end-to-end completed COG/STAC publications and nine failures: those
+    three direct-ODM jobs plus five COG-publication failures and one workspace-upload failure.
+    After the 2026-07-20 tracker refresh, all nine exact manifest entries were retried through
+    their failed stage only: three ODM Jobs, five COG Jobs, and one workspace-upload Job. At
+    `2026-07-20T19:35Z`, all nine replacements were running; retry audits preserve the previous
+    terminal state and no other manifest candidate was requeued.
   - The next ready F M3M set completed through direct-GPU fallback
     `scaleodm-odm-f-202607031233`: its 18.8 GB source materialized, ODM produced the full
     22,326 x 19,434 five-band orthophoto, and its workspace upload completed. The direct path

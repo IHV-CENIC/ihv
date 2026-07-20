@@ -44,7 +44,7 @@ export function ImageryControls({
       disclosures={disclosures}
       heading={
         <>
-          <span className="accordion-title">Imagery layers</span>
+          <span className="accordion-title">Imagery</span>
           <span className="count" aria-live="polite">
             {selectedDatasetCount}/{datasets.length}
           </span>

@@ -32,6 +32,44 @@ export const RGB_RENDERING_OPTIONS: ReadonlyArray<{ label: string; value: RgbRen
   { value: "rgb", label: "RGB" },
   { value: "vari", label: "VARI" },
 ];
+/** Explain every vegetation or visible-band index the public-map controls can select. */
+export const VEGETATION_INDEX_HELP_ITEMS = [
+  {
+    label: "NDVI",
+    description:
+      "A broad canopy-vigor signal from near-infrared and red light. Compare it across like-for-like captures to find relative vegetation differences.",
+  },
+  {
+    label: "NDRE",
+    description:
+      "A near-infrared and red-edge signal that can show chlorophyll variation in established or denser canopy where NDVI may level off.",
+  },
+  {
+    label: "GNDVI",
+    description:
+      "A near-infrared and green-light signal useful for comparing chlorophyll-related canopy variation.",
+  },
+  {
+    label: "MSAVI",
+    description:
+      "A soil-adjusted vegetation signal intended to reduce exposed-soil influence when canopy cover is sparse or early in the season.",
+  },
+  {
+    label: "EVI",
+    description:
+      "An enhanced vegetation signal that can retain contrast in denser canopy. Interpret it with capture and processing context.",
+  },
+  {
+    label: "NDWI",
+    description:
+      "A green and near-infrared water-contrast signal. It is not a direct vine-water measurement and needs field context.",
+  },
+  {
+    label: "VARI",
+    description:
+      "A visible-band vegetation signal for RGB imagery. It helps compare visible vegetation variation but has no near-infrared or red-edge information.",
+  },
+] as const;
 /** Smallest orthomosaic side that remains useful in the public map. */
 export const MINIMUM_VISIBLE_ORTHOMOSAIC_DIMENSION_METERS = 50;
 

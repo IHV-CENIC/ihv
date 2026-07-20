@@ -1,0 +1,407 @@
+# IHV-CENIC Map Architecture
+
+## Scope and current-state rule
+
+This is the implementation and operations guide for the map stack. It describes the components
+that currently own data, serving, authentication, and processing; it also identifies planned
+components without presenting them as deployed. The user-facing behavior is documented in
+[WEBAPP.md](WEBAPP.md). Data contracts are documented in [SCHEMA.md](SCHEMA.md), and the
+current sorting decision process is documented in [SORTING.md](SORTING.md).
+
+The stack is intentionally split by responsibility:
+
+- S3 stores immutable or durable media and reports.
+- PostGIS stores spatial records and private field-capture records.
+- pgSTAC stores STAC collections and items.
+- Dagster coordinates ingestion, review, processing, and durable reports.
+- stac-fastapi and TiTiler publish catalog and raster views.
+- The React/MapLibre frontend is the public map and the same-origin gateway to private services.
+- Better Auth, the field-capture API, and the internal STT adapter support private Scout work.
+
+All production map resources live in the `ihv-cenic` Kubernetes namespace. The checked-in local
+Compose stack is for development and inspection; it is not a substitute for the deployed
+services or a production-control plane.
+
+## System context
+
+```text
+Backup Mac
+  /Volumes/ihv-cenic-nvme/IHV-UPLOAD
+       |
+       | scheduled sync
+       v
+S3: s3://ihv-cenic/IHV_UPLOAD/
+  |_ _unsorted/ -----------------------+
+  |_ _sorted_data/                     |
+  |_ _dagster_artifacts/                | inventory, metadata, classification,
+  |_ _watch/ ready markers              | review, approved copy/tagging
+       |                                v
+       +--> CephFS mirror --> Dagster webserver / daemon --> run pods and reports PVC
+                                                   |
+                                                   +--> canonical S3: IHV/SORTED/...
+                                                   +--> derivative workspaces and COG publication
+                                                                    |
+                                                                    v
+                         PostGIS spatial records <---- registration ----> pgSTAC items
+                                   |                                      |
+                                   |                                      v
+Public browser --> Map frontend / Nginx --> /stac/ --> stac-fastapi ----> catalog search
+                     |                    /titiler/ --> TiTiler --------> COG tiles from S3
+                     +--> MapLibre: imagery, boundaries, sensors, public Scout projection
+```
+
+The private field-capture path is deliberately separate from the catalog path:
+
+```text
+Field browser --> map frontend / Nginx --> /api/auth/ --> Better Auth
+     |                                             |
+     | short-lived JWT                             +--> auth schema in PostGIS
+     v
+/field-capture-api/ --> FastAPI --> private gis.field_capture_* tables
+     |                     |
+     | server-issued PUT   +--> queued media jobs --> Dagster watcher
+     v                                                  |
+S3: IHV/SCOUT/... <-------------------------------------+
+                                                        +--> media worker --> internal Canary STT
+```
+
+Only intentionally public Scout records are projected back into the public map. Field-capture
+records do not become STAC items.
+
+## Data domains and durable locations
+
+| Domain | Owner | Current durable location | Operational meaning |
+| --- | --- | --- | --- |
+| Raw field intake | Backup Mac and S3 | `IHV_UPLOAD/_unsorted/` | New files waiting for inventory, classification, and review. |
+| Operational sorted intake | Dagster/sorter | `IHV_UPLOAD/_sorted_data/BLOCKS/` | Candidate or validated sorted structure used by current report paths. |
+| Canonical organized media | Approved organizer actions | `IHV/SORTED/<block>/<date>/<source>/<set>/` | Reviewed production organization. |
+| Intermediate artifacts | Dagster | `IHV_UPLOAD/_dagster_artifacts/map-ingestion/` | Per-set parts, caches, and report artifacts; not user-facing media. |
+| Published raster delivery | COG publisher | `IHV/PUBLISHED/COG/` | Public COGs eligible for TiTiler and catalog exposure after registration. |
+| Private Scout media | Field-capture API | `IHV/SCOUT/<owner>/<session-or-event>/<media>/...` | Server-owned, access-controlled attachments. |
+| Operational reports | Dagster | `map-dagster-data-v5` PVC, mounted locally at `~/mnt/map-dagster-reports` | Review tables, run reports, manifests, and audit artifacts. |
+| Spatial and catalog metadata | PostGIS and pgSTAC | `map-postgis` | Boundaries, sensors, spatial records, STAC collections/items, and private field-capture tables. |
+| Sensor measurements | InfluxDB | Existing Influx deployment | Live readings; the public map currently uses only the PostGIS-linked location inventory. |
+
+The backup Mac reads `/Volumes/ihv-cenic-nvme/IHV-UPLOAD` and synchronizes it to
+`s3://ihv-cenic/IHV_UPLOAD/`. The `ihv-s3-to-cephfs-nightly` CronJob mirrors that upload prefix
+to `/home/shared/ihv-data/IHV_UPLOAD` on the shared CephFS PVC so cluster workloads and
+JupyterHub users can read the operational intake.
+
+S3 remains the durable media authority. The CephFS copy, Dagster PVC, local rclone report mount,
+and browser cache are operational replicas or views and must not be treated as independent
+sources of truth.
+
+## Ingestion and publication pipeline
+
+### Intake trigger and safety boundary
+
+The ordinary map intake path is a scheduled Dagster inventory/report refresh or an intentional
+manual run. The current schedules refresh sorted-media metadata at `03:00 UTC` and the unsorted
+review table at `04:00 UTC`. There is no deployed direct S3 event-notification trigger for this
+workflow.
+
+The separate `map_unified_upload_watcher` Dagster sensor is not an S3 event listener. It checks
+the bounded snapshot of immutable ready markers under `IHV_UPLOAD/_watch/` every 15 seconds,
+records the settled starting snapshot without replaying historic uploads, and starts a
+catalog-only production pipeline only when a later complete-batch marker appears. It also scales
+the private field-capture worker and STT Deployment from the durable media-job queue. Uploaders
+must write a ready marker only after the batch is complete.
+
+An intake or report run is safe to launch only when it is configured for report-local catalog
+state and no-copy actions. Any production copy, tag, delete, derivative, or live-catalog action
+requires the corresponding explicit approval and production settings; no run should infer that
+authority merely because data is present in `_unsorted`.
+
+### Processing stages
+
+The production asset sequence in `map_ingestion_production_pipeline_job` is:
+
+1. Inventory grouped raw upload sets from `_unsorted`.
+2. Parse file paths and metadata; record the external extractor requirements and bounded output
+   for ExifTool, ffmpeg/ffprobe, GDAL, Rasterio, and available GPS sidecars.
+3. Classify source, modality, date, and capture-set shape; calculate spatial block/route evidence
+   from the current KMZ boundary source.
+4. Produce a review queue for missing timestamps or GPS, ambiguous block assignments, unknown
+   media, conflicting evidence, and duplicate cases.
+5. Propose canonical organization and derivative plans without mutating S3 by default.
+6. After explicit review approval, verify source ETags, copy/tag to the approved canonical
+   destination, verify all destinations, and only then remove a complete source group when the
+   approved action permits removal.
+7. Run selected derivative processors. For approved M3M still-image work, the direct ODM Job is
+   the production execution route; the legacy ScaleODM API integration is retained as reference,
+   not an execution route.
+8. Publish COGs, range-inspect public outputs, validate them through TiTiler, and register source
+   and derived items plus spatial geometry in the live catalog.
+9. Apply the publish decision. Catalog-only decisions retain registered records without exposing
+   a data class in the frontend; publishing refreshes the STAC items that public map search sees.
+
+The review-table workflow is the normal human gate. `operator_review_table_job` writes Markdown,
+CSV, JSON, and an editable decisions CSV to the Dagster reports PVC. The decision sheet accepts
+approval, rejection, block override, or split decisions. `operator_review_actions_job` consumes
+those decisions and emits approval, rollback, copy, and audit reports. It defaults to dry-run
+behavior and must remain guarded when running against production media.
+
+### Current and planned processing scope
+
+| Capability | State | Notes |
+| --- | --- | --- |
+| Inventory, path parsing, grouping, classification, and review records | Current | Implemented in `map.ingestion` and surfaced through Dagster reports/jobs. |
+| Live spatial/catalog registration | Current when deliberately selected | Writes explicit PostGIS spatial tables and pgSTAC/STAC records. |
+| Review-gated copy/tagging | Current | Requires an approved decision/manifest; default workflows are non-destructive. |
+| Direct ODM, COG publication, and derived STAC registration | Current for explicitly selected approved sets | Resource-heavy processing is not an automatic consequence of a scan. |
+| Direct S3 notification for ordinary intake | Planned | The ready-marker sensor is an intentional bounded trigger, not this capability. |
+| Full automatic processing of every future source set | Planned | Requires explicit policy, capacity, and approval decisions. |
+| 360 viewer, 3D/3DGS/NeRF delivery, and map sensor charts | Planned | These need serving and frontend work beyond current catalog/map functionality. |
+
+## Serving components
+
+| Component | Deployment and interface | Responsibility | Administration notes |
+| --- | --- | --- |
+| Map frontend | `map-frontend`, public HTTPS Ingress | Vite-built React UI served by Nginx; same-origin proxy for public and private paths. | Deploy only an immutable frontend image digest built by `build_frontend_image_in_k8s.sh`. |
+| STAC API | `map-stac-api`, ClusterIP | stac-fastapi search over pgSTAC. | The frontend issues cookie-free `POST /stac/search` requests. |
+| TiTiler | `map-titiler`, ClusterIP | Raster tile and COG inspection service. | Reads S3 credentials only in-cluster when needed; a browser receives tiles, never S3 credentials. |
+| PostGIS/pgSTAC | `map-postgis`, ClusterIP and PVC | Spatial tables, pgSTAC schema, catalog records, and private API tables. | Migrations run before dependent services accept traffic. |
+| Dagster | Webserver, daemon, run pods, reports PVC | Asset graph, schedules, sensors, jobs, materializations, and reports. | The daemon receives narrow scale RBAC; run pods use a separate service account. |
+| Better Auth | `map-better-auth`, ClusterIP | Native account, verification/reset, and CILogon session broker. | Owns the isolated `auth` schema and reads its secrets only at runtime. |
+| Field-capture API | `map-field-capture-api`, ClusterIP | Owner-scoped sessions, tracks, events, media presign/complete, playback, and visibility checks. | Public access is limited to health and visibility-gated Scout reads. |
+| Field media worker | `map-field-capture-media-worker`, normally scaled to zero | Claims durable media jobs and updates processing status/transcripts. | The watcher scales it only when work is queued or running. |
+| Canary STT adapter | `map-field-capture-stt`, ClusterIP, GPU, normally scaled to zero | Converts audio/video and invokes `nvidia/canary-qwen-2.5b`. | Starts only for audio/video work and returns to zero after idle time. |
+
+### Public request path
+
+The public browser reaches `https://map-ihv-cenic.nrp-nautilus.io`. Nginx serves the static
+frontend and proxies:
+
+- `/stac/` to stac-fastapi.
+- `/titiler/` to TiTiler.
+- `/api/auth/` to Better Auth.
+- `/field-capture-api/` to the FastAPI field-capture service.
+
+The public catalog, imagery, boundary, sensor, and public Scout requests omit browser
+credentials. Nginx removes cookies before forwarding public-source requests, so an expired
+Better Auth cookie cannot affect public map loading. The browser sends a short-lived Bearer JWT,
+not its auth cookie, for protected field-capture requests.
+
+The React application gets boundaries and sensors from static GeoJSON packaged in the frontend
+image. It gets map-loadable imagery by searching STAC for HTTP(S) GeoTIFF assets and asks TiTiler
+to render those explicit COG URLs. MapLibre owns map presentation; it does not access PostGIS,
+S3, or InfluxDB directly.
+
+### Catalog and spatial stores
+
+PostGIS holds the operational spatial source of truth. Important schemas and tables include:
+
+- `gis.map_catalog_boundaries` for loaded KMZ boundary records.
+- `gis.map_catalog_sensors` for physical deployment locations and Influx identity links.
+- `gis.map_catalog_datasets`, capture paths, and footprints for registered spatial datasets.
+- `gis.field_capture_sessions`, track points, events, media, and media jobs for private Scout
+  records.
+- `auth` for Better Auth data, isolated from catalog and Scout tables.
+
+pgSTAC owns STAC collections and items. stac-fastapi is the catalog HTTP interface, not the
+authoritative write API. The registrar writes PostGIS spatial records and pgSTAC metadata as
+explicit steps so a failed processing or catalog action can be retried without silently changing
+unrelated storage.
+
+InfluxDB remains the time-series authority. The current sensor loader joins location inventory to
+Influx device identifiers/tags where available, but it does not make the frontend a direct
+Influx client. A future map-facing sensor-query service must keep credentials and query policy
+server-side.
+
+## Private Scout and transcription architecture
+
+Better Auth stores a same-origin secure session after native email/password or configured
+CILogon sign-in. The workspace exchanges that session for a short-lived JWT. The FastAPI service
+validates the token against the broker's issuer, audience, and JWKS before every owner route.
+Owner checks constrain session, event, media, playback, route, and visibility operations to the
+JWT subject.
+
+The API generates S3 keys under `IHV/SCOUT/` and issues short-lived PUT URLs. After the browser
+uploads the declared bytes, the API uses `HeadObject` to confirm the expected size before it
+queues processing. A media row moves from `awaiting_upload` to queued/processing and eventually
+to processed or failed. The private job queue is durable in PostGIS; no browser request keeps a
+worker or GPU allocated.
+
+The Dagster daemon checks the queue every sensor tick. Photos need only the media worker. Audio
+and video scale both the worker and internal STT Deployment. The STT adapter normalizes input to
+16 kHz mono WAV, splits it into 35-second segments, invokes Canary-Qwen, and returns an
+OpenAI-compatible transcription payload to the worker. The adapter is ClusterIP-only and has no
+public Ingress. Its current model is English ASR, so callers must not promise reliable results
+for other languages.
+
+An owner can independently mark one event public. Public list, route, and media-download paths
+each repeat the visibility check; a private record is never exposed merely because a list result
+or old playback URL was cached. Public Scout data is a visibility-filtered projection from the
+private records, not a second store.
+
+## Kubernetes permissions, secrets, and image policy
+
+### Least privilege
+
+Application Pods default to no Kubernetes API access. The Dagster run service account can create
+and observe its Job/Pod resources. The separate Dagster daemon service account has an additional
+role limited to `deployments/scale` on exactly `map-field-capture-media-worker` and
+`map-field-capture-stt`. The webserver and launched run pods cannot use that scale permission.
+
+The field-capture API, Better Auth, frontend, TiTiler, and STT service are ClusterIP services
+behind the frontend ingress boundary. The public ingress exposes only `map-frontend`; it is not
+valid to add a direct public route to internal APIs just to simplify browser debugging.
+
+### Secrets and configuration
+
+Do not commit secrets into manifests, docs, images, or Dagster run config. Runtime manifests map
+the existing S3 and map-Postgres Secret keys into component-specific environment variables. The
+important dedicated Secrets are:
+
+| Secret | Consumer | Purpose |
+| --- | --- | --- |
+| `map-postgis-credentials` | PostGIS clients | Database name, user, and password. |
+| `s3-credentials` | TiTiler, field capture, Dagster jobs | S3 endpoint and scoped runtime credentials. |
+| `map-better-auth-runtime` | Better Auth | Broker URL, high-entropy secret, allowed domains, and public CILogon client ID. |
+| `map-better-auth-email` | Better Auth only | SMTP delivery configuration and credential. |
+| `cilogon-oauth` | Better Auth | Existing JupyterHub-owned CILogon client secret; do not duplicate it. |
+| `map-field-capture-runtime` | Field-capture API/worker | JWT contract, private upload prefix, STT endpoint/model, and allowed origin. |
+| `map-field-capture-stt-huggingface` | STT adapter, optional | Model-hub token only if a future pull requires it. |
+
+Every container runs non-root with a read-only root filesystem where its runtime supports it, no
+privilege escalation, and dropped Linux capabilities. Preserve these settings when a manifest is
+changed.
+
+### Immutable builds and rollout
+
+The build helpers create minimal contexts, use in-cluster Kaniko to produce an image tarball,
+push through the namespace registry secret with a Skopeo sidecar, and resolve an immutable
+manifest digest. `deploy_map_stack.sh` rejects mutable image tags. Build and deploy the frontend,
+Better Auth, and field-capture API together when their same-origin proxy contract changes.
+
+Use the checked-in helpers rather than a local Docker build or a direct Kaniko registry push:
+
+```bash
+eval "$(FIELD_CAPTURE_COMPONENT=auth TAG=field-capture-auth bash \
+  map/scripts/build_field_capture_image_in_k8s.sh)"
+eval "$(FIELD_CAPTURE_COMPONENT=api TAG=field-capture-api bash \
+  map/scripts/build_field_capture_image_in_k8s.sh)"
+eval "$(TAG=map-frontend bash map/scripts/build_frontend_image_in_k8s.sh)"
+MAP_BETTER_AUTH_IMAGE="$MAP_BETTER_AUTH_IMAGE" \
+  MAP_FIELD_CAPTURE_IMAGE="$MAP_FIELD_CAPTURE_IMAGE" \
+  MAP_FRONTEND_IMAGE="$MAP_FRONTEND_IMAGE" \
+  bash map/scripts/deploy_map_stack.sh
+```
+
+## Operator procedures
+
+### Local access to cluster services
+
+Install the per-user port-forward and report-mount LaunchAgent once with:
+
+```bash
+map/macos/install.sh
+```
+
+The installer deliberately leaves it unloaded. Start it only when local access is needed:
+
+```bash
+launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.ihv.map-port-forwards.plist
+launchctl kickstart -k gui/$(id -u)/com.ihv.map-port-forwards
+```
+
+The agent supervises independent `kubectl port-forward` processes and mounts the Dagster reports
+PVC through the `map-dagster-pvc` rclone remote. Its configuration lives in
+`~/.config/ihv/map-port-forwards.env`; it selects the local STAC port, restart interval, and
+report-mount location. The normal local service endpoints are:
+
+| Service | Local address | Cluster service |
+| --- | --- | --- |
+| Dagster | `http://127.0.0.1:13000` | `map-dagster-webserver:3000` |
+| STAC API | `http://127.0.0.1:${MAP_STAC_API_LOCAL_PORT}` | `map-stac-api:8080` |
+| Frontend | `http://127.0.0.1:4173` | `map-frontend:8080` |
+| TiTiler | `http://127.0.0.1:8000` | `map-titiler:8000` |
+| PostGIS | `postgresql://127.0.0.1:15432/ihv-cenic` | `map-postgis:5432` |
+| Dagster reports | `~/mnt/map-dagster-reports` | `ihv-dagster-webdav:8080` |
+
+Stop the LaunchAgent when the access window ends:
+
+```bash
+launchctl bootout gui/$(id -u)/com.ihv.map-port-forwards
+```
+
+Use the managed access path rather than an ad hoc long-running port-forward. It keeps a Dagster
+pod restart from taking down unrelated access tunnels and preserves one documented report path.
+
+### Local development stack
+
+For a production-like local read path, start the local PostGIS/pgSTAC services, build the
+frontend, then start the local STAC API, TiTiler, and Nginx frontend:
+
+```bash
+cd map
+docker compose up -d postgis
+docker compose run --rm pgstac-migrate
+cd ..
+npm run map:build
+cd map
+docker compose up -d stac-api titiler frontend
+open http://127.0.0.1:4173
+```
+
+For frontend iteration, `npm run map:dev` runs Vite and proxies `/stac/` and `/titiler/` to the
+loopback services. Validate a frontend change with `npm run map:typecheck` and `npm run map:build`
+before creating a deployment image. The Compose stack uses a local data volume and intentionally
+has no restart policy; do not point it at production credentials or mistake its catalog for the
+live one.
+
+After a canonical boundary KMZ or sensor inventory changes, regenerate the GeoJSON copied into
+the frontend image before rebuilding it:
+
+```bash
+./.venv/bin/python -m map.scripts.export_boundary_geojson
+./.venv/bin/python -m map.scripts.export_sensor_geojson
+```
+
+### Routine operational checks
+
+Use the smallest read-only check that establishes the relevant layer of the system:
+
+| Question | Preferred evidence |
+| --- | --- |
+| Is the public map serving? | `curl -fsS https://map-ihv-cenic.nrp-nautilus.io/healthz` and a browser load. |
+| Is catalog data queryable? | A STAC search through the frontend proxy or local port-forward. |
+| Does a COG render? | TiTiler `cog/info` and a bounded tile request against the registered public COG. |
+| Did an intake make a decision? | The named Dagster run plus its report/decision artifacts on the reports PVC. |
+| Is a production copy safe to run? | An explicit approved manifest, source ETags, and dry-run/report evidence. |
+| Is private media draining? | Queue state in `gis.field_capture_media_jobs` and worker/STT Deployment scale state. |
+| Are run pods healthy? | The scheduled `map-dagster-run-pod-health` results and targeted pod logs. |
+
+Do not treat a healthy TiTiler, a successful STAC search, or a completed intake report as proof
+that a browser-visible layer is useful. Verify the named map surface after a deployment, and use
+the report/manifest for a data-processing claim.
+
+### Failure and recovery boundaries
+
+- A report or smoke run is not approval to move or delete source objects.
+- A completed derivative Job is not public delivery until COG validation and STAC registration
+  both succeed.
+- A catalog-only registration intentionally does not make a dataset visible to public map search.
+- A queue retry must retain ownership checks and the durable media status transition; do not
+  re-upload media from an arbitrary local path to bypass the API.
+- If the local rclone report mount is unavailable, use the WebDAV service or restore the managed
+  mount; do not create a separate unsynchronized review sheet.
+- If CILogon registration or SMTP delivery is not configured, native account flows should retain
+  their verification/error state; do not weaken email verification or redirect handling.
+
+## Source ownership and change map
+
+| Change area | Primary owner | Related contracts |
+| --- | --- | --- |
+| Public map composition and UI state | `map/frontend/src/MapApp.tsx`, `uiState.ts` | [WEBAPP.md](WEBAPP.md) and current frontend tests. |
+| Catalog requests and MapLibre synchronization | `frontend/src/catalog/`, `frontend/src/hooks/`, `mapConfig.ts` | Same-origin source paths and STAC/TiTiler contracts. |
+| Public Scout controls and layer | `ScoutPublicMapControls.tsx`, `useScoutPublicMapLayer.ts` | Public visibility-gated field-capture API. |
+| Private workspace and capture client | `FieldCaptureWorkspace.tsx`, `fieldCaptureApi.ts`, `field_capture/` | Better Auth JWT and PostGIS/S3 media contract. |
+| Ingestion and registration | `map/ingestion/` | [SORTING.md](SORTING.md), [SCHEMA.md](SCHEMA.md), and Dagster definitions. |
+| Kubernetes stack | `map/k8s/` | Secrets, ServiceAccounts, immutable image policy, and namespace resources. |
+| Image/deployment helpers | `map/scripts/` | In-cluster build and digest rollout contract. |
+| Local access | `map/macos/` | Per-user launchd configuration and rclone report mount. |
+
+Keep this guide synchronized whenever a public route, storage authority, Dagster trigger,
+component owner, secret boundary, or operator command changes. Keep implementation detail in its
+specific owner documentation when it does not change the cross-stack contract.

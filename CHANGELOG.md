@@ -2,6 +2,36 @@
 
 ## 2026-07-20
 
+- Refreshed the approved direct-ODM tracker from live Kubernetes state: 42 of 45 direct-ODM Jobs
+  succeeded, and the manifest had 36 complete public COG/STAC publications plus nine terminal
+  failures. Retried all nine exact failed stages under audited manifest updates: three H4/F ODM
+  Jobs, five COG-publication Jobs, and one workspace-upload Job. At `2026-07-20T19:35Z`, all
+  replacements were running; successful ODM work was retained for the six publication-only
+  recoveries.
+
+- Added `map/WEBAPP.md`, a user-facing guide to the public map, imagery comparison, privacy-aware
+  Scout sharing, and the account-scoped field-capture workflow; linked it from the map document
+  index.
+
+- Added `map/ARCHITECTURE.md`, covering the backup-to-S3/Dagster/catalog pipeline, public and
+  private serving paths, security boundaries, immutable rollouts, and operator procedures.
+
+- Made all enabled catalog imagery layers fully opaque, preserving date selection and draw-order
+  comparison as the ways to distinguish overlapping captures.
+
+- Renamed the public-map entry controls to **Workspace** and **Imagery**, and aligned all
+  top-bar accordion trigger text with the Workspace control while retaining each accordion's
+  own surface and interaction styling. The immutable frontend rollout is live and
+  browser-verified.
+
+- Added an upper-right vegetation-index guide with a round help control, native modal, and concise
+  NDVI, NDRE, GNDVI, MSAVI, EVI, NDWI, and VARI interpretation notes. The immutable frontend
+  rollout is live and browser-verified.
+
+- Fixed field-capture read transactions so public Scout queries no longer retain PostgreSQL
+  relation locks between requests. Rolled out the immutable API image and verified the public
+  proxy health route plus the absence of idle-in-transaction sessions after a live public read.
+
 - Refined the public map's control hierarchy: the field workspace now uses the shared Shadcn
   button, long active-layer stacks are bounded, controls fit the responsive map shell, and the
   imagery timeline exposes its selected capture date.

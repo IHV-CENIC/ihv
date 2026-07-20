@@ -250,6 +250,31 @@ def test_react_frontend_uses_a_horizontal_control_bar_instead_of_a_sidebar() -> 
     assert "position: fixed;" in styles
 
 
+def test_topbar_labels_and_accordion_triggers_match_the_workspace_control() -> None:
+    """Keep the public-map entry point and category controls visually and verbally aligned."""
+
+    app = (ROOT / "map/frontend/src/MapApp.tsx").read_text()
+    imagery = (ROOT / "map/frontend/src/components/ImageryControls.tsx").read_text()
+    styles = (ROOT / "map/frontend/src/styles.css").read_text()
+
+    assert 'aria-label="Open Scout workspace"' in app
+    assert "Workspace" in app
+    assert "Field workspace" not in app
+    assert '<span className="accordion-title">Imagery</span>' in imagery
+    assert "Imagery layers" not in imagery
+    assert ".workspace-link {" in styles
+    assert ".topbar-menu .panel-heading {" in styles
+    workspace_style = styles.split(".workspace-link {", maxsplit=1)[1].split("}", maxsplit=1)[0]
+    accordion_text_style = styles.split(".topbar-menu .panel-heading {", maxsplit=1)[1].split(
+        "}", maxsplit=1
+    )[0]
+    assert "font-size: 0.8rem;" not in workspace_style
+    assert "font-weight: 500;" not in workspace_style
+    assert "color: #e9f7ec;" in accordion_text_style
+    assert "font-size: 0.8rem;" in accordion_text_style
+    assert "font-weight: 500;" in accordion_text_style
+
+
 def test_react_frontend_retains_the_raster_catalog_and_titiler_contract() -> None:
     catalog_requests = (ROOT / "map/frontend/src/catalog/mapCatalogRequests.ts").read_text()
     catalog_records = (ROOT / "map/frontend/src/catalog/mapCatalogRecords.ts").read_text()
@@ -280,6 +305,7 @@ def test_react_frontend_retains_the_raster_catalog_and_titiler_contract() -> Non
     assert "isTinyOrthomosaicCog(feature, asset)" in catalog_records
     assert "function catalogRasterSource" in config
     assert "function catalogRasterLayer" in config
+    assert '"raster-opacity": 1' in config
     assert "dataset.enabled && (!selectedDate || dataset.date === selectedDate)" in layer_sync
     assert 'credentials: "omit"' in catalog_requests
     assert "Promise.allSettled" in catalog_requests
@@ -495,6 +521,8 @@ def test_react_frontend_keeps_persistence_and_drag_stack_contracts() -> None:
     assert "ActiveLayerStack" not in imagery_controls
     assert "ActiveLayerStack" in app
     assert 'cardId="activeLayers"' in app
+    assert "const enabledDatasetCount = datasets.filter(({ enabled }) => enabled).length;" in app
+    assert "{enabledDatasetCount > 1 ? (" in app
     assert "DatasetSelectionList" in imagery_controls
     assert "ButtonGroup" not in imagery_controls
     assert "ButtonGroup" not in boundary_controls
@@ -579,13 +607,18 @@ def test_react_frontend_can_group_and_sort_the_imagery_browser() -> None:
 
 def test_react_frontend_supports_extended_indices_and_rgb_vari_rendering() -> None:
     """Protect valid five-band index math and the RGB-only VARI presentation path."""
+    app = (ROOT / "map/frontend/src/MapApp.tsx").read_text()
     catalog_datasets = (ROOT / "map/frontend/src/mapCatalogDatasets.ts").read_text()
     catalog_records = (ROOT / "map/frontend/src/catalog/mapCatalogRecords.ts").read_text()
+    index_help = (
+        ROOT / "map/frontend/src/components/VegetationIndexHelpDialog.tsx"
+    ).read_text()
     selection_list = (
         ROOT / "map/frontend/src/components/DatasetSelectionList.tsx"
     ).read_text()
     active_layers = (ROOT / "map/frontend/src/components/ActiveLayerStack.tsx").read_text()
     state = (ROOT / "map/frontend/src/uiState.ts").read_text()
+    styles = (ROOT / "map/frontend/src/styles.css").read_text()
 
     assert 'msavi: "MSAVI"' in catalog_datasets
     assert 'evi: "EVI"' in catalog_datasets
@@ -606,6 +639,14 @@ def test_react_frontend_supports_extended_indices_and_rgb_vari_rendering() -> No
     assert "rgbRenderingByDatasetId" in state
     assert "restoreRgbRenderings" in state
     assert 'dataset.rgbRendering === "vari"' in active_layers
+    assert "VegetationIndexHelpDialog" in app
+    assert 'aria-label="Open vegetation index guide"' in app
+    assert "VEGETATION_INDEX_HELP_ITEMS" in catalog_datasets
+    assert "VARI" in catalog_datasets
+    assert "<dialog" in index_help
+    assert "showModal" in index_help
+    assert "vegetation-index-help-trigger" in styles
+    assert "vegetation-index-help-dialog" in styles
 
 
 def test_react_frontend_uses_focused_public_map_utility_owners() -> None:
