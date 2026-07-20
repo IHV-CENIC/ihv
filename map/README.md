@@ -714,27 +714,33 @@ the selected-set ScaleODM reference job. Its first launch writes
 `direct-odm-batch-approval.json` from the current sorted metadata report, queues every ready
 `drone_multispectral` and `drone_rgb_image` M3M set, and explicitly excludes ready
 `drone_rgb_video` source sets. The job has no operator-defined concurrency cap: it creates one
-independent CPU-only direct ODM Job per approved still-image set, and Kubernetes starts every
-Job whose requested CPU, memory, and ephemeral storage fit now while keeping the remainder
-pending. New direct-ODM work runs in `ihv-cenic` and uses the shared CephFS scratch claim
-below. The 32-CPU/160-GiB processing Job writes one dataset-scoped workspace and ends; a
-separate 1-CPU/2-GiB upload Job copies that workspace to S3 and removes it. This releases the
-processor reservation before network upload and does not impose a concurrency cap. Create the
-scratch claim before submitting a new direct-ODM entry:
+independent source-transfer/ODM sequence per approved still-image set, and Kubernetes starts
+every Job whose requested CPU, memory, and ephemeral storage fit now while keeping the remainder
+pending. New direct-ODM work runs in `ihv-cenic` and uses the shared CephFS scratch claim below.
+Each entry first copies its selected source files with a separate low-resource Job; the
+resource-heavy ODM processor is not scheduled until that CephFS workspace is ready. The processor
+uses the approved entry's source-object count and total bytes for a conservative profile:
+compact (`<=512` objects and `<=8 GiB`) uses 8 CPU/48 GiB, balanced (`<=1200` and `<=16 GiB`)
+uses 16 CPU/96 GiB, and every larger or incomplete inventory retains the proven 32 CPU/160 GiB
+profile. ODM's concurrency equals its selected CPU tier. A separate 1-CPU/2-GiB upload Job then
+copies the workspace to S3 and removes it. This prevents a full processor reservation from idling
+during transfer while preserving the full profile for large or uncertain sets. Create the scratch
+claim before submitting a new direct-ODM entry:
 
 ```bash
 kubectl -n ihv-cenic apply -f map/k8s/direct-odm-scratch.yaml
 ```
 
-Each later ten-minute Dagster tick advances the canonical workspace upload through the
-full-resolution COG Job, public HTTP range inspection, TiTiler `cog/info`, live source/derived
-STAC registration, and durable per-set plan/registration reports. The runner records the
-canonical Job namespace with each state transition. COG conversion is an init stage ahead of the
-uploader, so an OOM or conversion error fails its Job instead of leaving an upload sidecar waiting
-for an unwritten status marker. COG conversion uses a bounded eight-thread GDAL profile with a
-64-GiB memory reservation and 8-GiB GDAL cache. The runner automatically replaces a failed or
-missing workspace-upload or COG Job up to twice; expensive direct-ODM Jobs remain terminal after
-a failure so an operator must explicitly reapprove their retry within the durable manifest.
+Each later ten-minute Dagster tick advances a completed source-transfer Job to its ODM processor,
+then advances the canonical workspace upload through the full-resolution COG Job, public HTTP
+range inspection, TiTiler `cog/info`, live source/derived STAC registration, and durable per-set
+plan/registration reports. The runner records the canonical Job namespace with each state
+transition. COG conversion is an init stage ahead of the uploader, so an OOM or conversion error
+fails its Job instead of leaving an upload sidecar waiting for an unwritten status marker. COG
+conversion uses a bounded eight-thread GDAL profile with a 64-GiB memory reservation and 8-GiB
+GDAL cache. The runner automatically replaces a failed or missing workspace-upload or COG Job up
+to twice; expensive direct-ODM Jobs remain terminal after a failure so an operator must explicitly
+reapprove their retry within the durable manifest.
 
 The manifest is the approval boundary. Set `create_approval=true`, `submit=true`,
 `store_kind=live`, and an explicit `approved_by` value only for the initial approved launch;

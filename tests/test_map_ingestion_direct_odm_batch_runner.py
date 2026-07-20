@@ -102,9 +102,9 @@ def test_first_tick_persists_approval_and_submits_every_still_image(
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     assert manifest["source_report"] == str(metadata_path)
     assert result["summary"]["approved_candidate_count"] == 2
-    assert result["summary"]["candidate_states"] == {"odm_submitted": 2}
+    assert result["summary"]["candidate_states"] == {"odm_download_submitted": 2}
     assert len(api.created) == 2
-    assert all(job["metadata"]["name"].startswith("map-odm-") for job in api.created)
+    assert all(job["metadata"]["name"].startswith("map-download-") for job in api.created)
     assert api.created_namespaces == ["ihv-cenic", "ihv-cenic"]
     assert manifest["summary"]["excluded_video_only_count"] == 1
     assert (tmp_path / "direct-odm-batch-latest.json").exists()
@@ -180,6 +180,11 @@ def test_workspace_upload_releases_odm_resources_before_cog_publication(
     for job in api.created:
         api.states[("ihv-cenic", job["metadata"]["name"])] = "succeeded"
     args["create_approval"] = False
+    processor_result = advance_direct_odm_batch(**args)
+    assert processor_result["summary"]["candidate_states"] == {"odm_submitted": 2}
+    for job in api.created:
+        if job["metadata"]["name"].startswith("map-odm-"):
+            api.states[("ihv-cenic", job["metadata"]["name"])] = "succeeded"
     result = advance_direct_odm_batch(**args)
 
     assert result["summary"]["candidate_states"] == {"workspace_upload_submitted": 2}
@@ -191,6 +196,47 @@ def test_workspace_upload_releases_odm_resources_before_cog_publication(
         job["spec"]["template"]["spec"]["containers"][0]["resources"]["requests"]["cpu"] == "1"
         for job in workspace_uploads
     )
+
+
+def test_failed_source_download_surfaces_before_the_high_resource_odm_job(
+    tmp_path: Path, monkeypatch
+) -> None:
+    """A failed copy never leaves the processor reserved or silently submitted."""
+
+    metadata_path = tmp_path / "sorted-media-metadata-report.json"
+    metadata_path.write_text(json.dumps(_report()), encoding="utf-8")
+    manifest_path = tmp_path / "direct-odm-batch-approval.json"
+    api = _BatchApi()
+    monkeypatch.setattr(
+        "map.ingestion.direct_odm_batch_runner._public_asset_is_available",
+        lambda _uri: False,
+    )
+    args = {
+        "metadata_report_path": metadata_path,
+        "approval_manifest_path": manifest_path,
+        "report_root": tmp_path,
+        "approved_by": "operator@example.com",
+        "create_approval": True,
+        "submit": True,
+        "store_kind": "local",
+        "store_root": tmp_path / "catalog",
+        "batch_api": api,
+    }
+
+    advance_direct_odm_batch(**args)
+    for job in api.created:
+        api.states[("ihv-cenic", job["metadata"]["name"])] = "failed"
+    args["create_approval"] = False
+
+    result = advance_direct_odm_batch(**args)
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+
+    assert result["summary"]["candidate_states"] == {"failed": 2}
+    assert all(
+        entry["execution"]["reason"] == "direct_odm_download_job_failed"
+        for entry in manifest["candidates"]
+    )
+    assert all(not job["metadata"]["name"].startswith("map-odm-") for job in api.created)
 
 
 def test_failed_cog_jobs_are_deleted_and_resubmitted_with_a_bounded_retry(
@@ -222,6 +268,10 @@ def test_failed_cog_jobs_are_deleted_and_resubmitted_with_a_bounded_retry(
     for job in api.created:
         api.states[("ihv-cenic", job["metadata"]["name"])] = "succeeded"
     args["create_approval"] = False
+    advance_direct_odm_batch(**args)
+    for job in api.created:
+        if job["metadata"]["name"].startswith("map-odm-"):
+            api.states[("ihv-cenic", job["metadata"]["name"])] = "succeeded"
     advance_direct_odm_batch(**args)
     for job in api.created:
         if job["metadata"]["name"].startswith("map-upload-"):
@@ -278,6 +328,10 @@ def test_failed_workspace_upload_is_deleted_and_resubmitted(
     for job in api.created:
         api.states[("ihv-cenic", job["metadata"]["name"])] = "succeeded"
     args["create_approval"] = False
+    advance_direct_odm_batch(**args)
+    for job in api.created:
+        if job["metadata"]["name"].startswith("map-odm-"):
+            api.states[("ihv-cenic", job["metadata"]["name"])] = "succeeded"
     advance_direct_odm_batch(**args)
     for job in api.created:
         if job["metadata"]["name"].startswith("map-upload-"):

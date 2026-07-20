@@ -19,6 +19,9 @@ from map.ingestion.direct_odm_batch_jobs import (
     DIRECT_ODM_JOB_NAMESPACE as _DIRECT_ODM_JOB_NAMESPACE,
 )
 from map.ingestion.direct_odm_batch_jobs import (
+    build_direct_odm_download_job as _build_download_job,
+)
+from map.ingestion.direct_odm_batch_jobs import (
     build_direct_odm_job as _build_direct_job,
 )
 from map.ingestion.direct_odm_batch_jobs import (
@@ -26,6 +29,9 @@ from map.ingestion.direct_odm_batch_jobs import (
 )
 from map.ingestion.direct_odm_batch_jobs import (
     build_fullres_cog_job as _build_cog_job,
+)
+from map.ingestion.direct_odm_batch_jobs import (
+    direct_odm_download_job_name as _download_job_name,
 )
 from map.ingestion.direct_odm_batch_jobs import (
     direct_odm_job_name as _direct_job_name,
@@ -69,9 +75,9 @@ def advance_direct_odm_batch(
 ) -> dict[str, Any]:
     """Create, advance, and persist all approved direct-ODM batch entries.
 
-    A tick submits every queued entry when ``submit`` is enabled. Kubernetes
-    decides how many run immediately; completed ODM Jobs advance to COG Jobs on
-    a later tick, and only publicly readable TiTiler-valid COGs are registered.
+    A tick first copies each source set with a low-resource Job. Kubernetes
+    schedules the size-tiered ODM processor only after that copy succeeds;
+    completed processors then advance to COG publication and registration.
     """
 
     metadata_path = Path(metadata_report_path)
@@ -187,6 +193,27 @@ def _advance_entry(
                 report_directory,
             )
         if submit:
+            download_job = _build_download_job(entry, batch_id=batch_id)
+            _create_job(batch_api, download_job)
+            execution["direct_odm_download_job_name"] = str(download_job["metadata"]["name"])
+            execution["direct_odm_download_job_namespace"] = str(
+                download_job["metadata"]["namespace"]
+            )
+            execution["state"] = "odm_download_submitted"
+        return {"dataset_id": dataset_id, "state": str(execution["state"])}
+    if state == "odm_download_submitted":
+        job_state = _job_state(
+            batch_api,
+            str(
+                execution.get("direct_odm_download_job_name")
+                or _download_job_name(dataset_id)
+            ),
+            namespace=_job_namespace(execution, "direct_odm_download_job_namespace"),
+        )
+        if job_state in {"failed", "missing"}:
+            execution["state"] = "failed"
+            execution["reason"] = f"direct_odm_download_job_{job_state}"
+        elif job_state == "succeeded" and submit:
             direct_job = _build_direct_job(entry, batch_id=batch_id)
             _create_job(batch_api, direct_job)
             execution["direct_odm_job_name"] = str(direct_job["metadata"]["name"])

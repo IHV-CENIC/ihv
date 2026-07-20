@@ -7,16 +7,74 @@ from __future__ import annotations
 import hashlib
 import re
 from collections.abc import Mapping
+from dataclasses import dataclass
 from typing import Any
 
 DIRECT_ODM_JOB_NAMESPACE = "ihv-cenic"
 DIRECT_ODM_SCRATCH_CLAIM = "map-direct-odm-scratch"
+_GIBIBYTE = 1024**3
+
+
+@dataclass(frozen=True)
+class _DirectOdmResourceProfile:
+    """A conservative CPU and memory tier for one known source inventory."""
+
+    name: str
+    cpu: str
+    memory: str
+    ephemeral_request: str
+    ephemeral_limit: str
+    download_cpu: str
+    download_memory: str
+    download_ephemeral_request: str
+    download_ephemeral_limit: str
+
+
+_COMPACT_DIRECT_ODM_PROFILE = _DirectOdmResourceProfile(
+    name="compact",
+    cpu="8",
+    memory="48Gi",
+    ephemeral_request="40Gi",
+    ephemeral_limit="120Gi",
+    download_cpu="1",
+    download_memory="4Gi",
+    download_ephemeral_request="10Gi",
+    download_ephemeral_limit="50Gi",
+)
+_BALANCED_DIRECT_ODM_PROFILE = _DirectOdmResourceProfile(
+    name="balanced",
+    cpu="16",
+    memory="96Gi",
+    ephemeral_request="75Gi",
+    ephemeral_limit="225Gi",
+    download_cpu="2",
+    download_memory="8Gi",
+    download_ephemeral_request="20Gi",
+    download_ephemeral_limit="100Gi",
+)
+_FULL_DIRECT_ODM_PROFILE = _DirectOdmResourceProfile(
+    name="full",
+    cpu="32",
+    memory="160Gi",
+    ephemeral_request="100Gi",
+    ephemeral_limit="300Gi",
+    download_cpu="2",
+    download_memory="8Gi",
+    download_ephemeral_request="20Gi",
+    download_ephemeral_limit="100Gi",
+)
 
 
 def direct_odm_job_name(dataset_id: str) -> str:
     """Return a bounded, deterministic direct-ODM Job name."""
 
     return _job_name("map-odm", dataset_id)
+
+
+def direct_odm_download_job_name(dataset_id: str) -> str:
+    """Return a bounded name for the low-resource source-copy Job."""
+
+    return _job_name("map-download", dataset_id)
 
 
 def fullres_cog_job_name(dataset_id: str) -> str:
@@ -32,15 +90,16 @@ def direct_odm_workspace_upload_job_name(dataset_id: str) -> str:
 
 
 def build_direct_odm_job(entry: Mapping[str, Any], *, batch_id: str) -> dict[str, Any]:
-    """Build the high-resource direct ODM compute Job from an approved entry."""
+    """Build the processor-only direct ODM Job from an already copied source set."""
 
     dataset_id = str(entry["dataset_id"])
-    source_prefix = str(entry["set_prefix"]).strip("/")
     job_name = direct_odm_job_name(dataset_id)
     job_id = f"odm-{_slug(dataset_id)}"
     workdir = f"/workspace/{job_id}"
     odm_options = _odm_options(str(entry["asset_class"]))
+    profile = _direct_odm_resource_profile(entry)
     labels = _labels(batch_id, dataset_id, "direct-odm")
+    labels["ihv.cenic/resource-profile"] = profile.name
     return {
         "apiVersion": "batch/v1",
         "kind": "Job",
@@ -54,12 +113,46 @@ def build_direct_odm_job(entry: Mapping[str, Any], *, batch_id: str) -> dict[str
                 "spec": {
                     "restartPolicy": "Never",
                     "nodeSelector": {"kubernetes.io/os": "linux"},
-                    "initContainers": [
-                        _download_container(source_prefix, workdir),
-                    ],
                     "containers": [
-                        _process_container(job_id, workdir, odm_options),
+                        _process_container(job_id, workdir, odm_options, profile),
                     ],
+                    "volumes": [_scratch_workspace_volume()],
+                },
+            },
+        },
+    }
+
+
+def build_direct_odm_download_job(
+    entry: Mapping[str, Any], *, batch_id: str
+) -> dict[str, Any]:
+    """Build the low-resource source-copy Job before the ODM processor is scheduled."""
+
+    dataset_id = str(entry["dataset_id"])
+    source_prefix = str(entry["set_prefix"]).strip("/")
+    job_id = f"odm-{_slug(dataset_id)}"
+    workdir = f"/workspace/{job_id}"
+    profile = _direct_odm_resource_profile(entry)
+    labels = _labels(batch_id, dataset_id, "source-download")
+    labels["ihv.cenic/resource-profile"] = profile.name
+    return {
+        "apiVersion": "batch/v1",
+        "kind": "Job",
+        "metadata": {
+            "name": direct_odm_download_job_name(dataset_id),
+            "namespace": DIRECT_ODM_JOB_NAMESPACE,
+            "labels": labels,
+        },
+        "spec": {
+            "backoffLimit": 0,
+            "activeDeadlineSeconds": 43200,
+            "ttlSecondsAfterFinished": 604800,
+            "template": {
+                "metadata": {"labels": labels},
+                "spec": {
+                    "restartPolicy": "Never",
+                    "nodeSelector": {"kubernetes.io/os": "linux"},
+                    "containers": [_download_container(source_prefix, workdir, profile)],
                     "volumes": [
                         _scratch_workspace_volume(),
                         {"name": "rclone-config", "emptyDir": {}},
@@ -151,7 +244,11 @@ def build_fullres_cog_job(
     }
 
 
-def _download_container(source_prefix: str, workdir: str) -> dict[str, Any]:
+def _download_container(
+    source_prefix: str,
+    workdir: str,
+    profile: _DirectOdmResourceProfile,
+) -> dict[str, Any]:
     return {
         "name": "download",
         "image": "docker.io/rclone/rclone:1",
@@ -164,12 +261,22 @@ def _download_container(source_prefix: str, workdir: str) -> dict[str, Any]:
             + f"test -n \"$(find '{workdir}/images' -type f -print -quit)\"\n"
         ],
         "envFrom": [{"secretRef": {"name": "scaleodm-secrets"}}],
-        "resources": _resources(cpu="2", memory="8Gi", ephemeral_request="20Gi", ephemeral_limit="100Gi"),
+        "resources": _resources(
+            cpu=profile.download_cpu,
+            memory=profile.download_memory,
+            ephemeral_request=profile.download_ephemeral_request,
+            ephemeral_limit=profile.download_ephemeral_limit,
+        ),
         "volumeMounts": _mounts("workspace", "/workspace") + _mounts("rclone-config", "/config/rclone"),
     }
 
 
-def _process_container(job_id: str, workdir: str, odm_options: str) -> dict[str, Any]:
+def _process_container(
+    job_id: str,
+    workdir: str,
+    odm_options: str,
+    profile: _DirectOdmResourceProfile,
+) -> dict[str, Any]:
     return {
         "name": "process",
         # CPU-only Jobs must use the CPU image. The GPU image links dense-reconstruction
@@ -178,6 +285,7 @@ def _process_container(job_id: str, workdir: str, odm_options: str) -> dict[str,
         "command": ["/bin/bash", "-c"],
         "args": [
             "set -euo pipefail\n"
+            + f"test -n \"$(find '{workdir}/images' -type f -print -quit)\"\n"
             + "python3 - <<'PY'\n"
             + "from pathlib import Path\n"
             + "path = Path('/code/venv/lib/python3.12/site-packages/exifread/core/exif_header.py')\n"
@@ -187,12 +295,15 @@ def _process_container(job_id: str, workdir: str, odm_options: str) -> dict[str,
             + "if old in source: path.write_text(source.replace(old, new, 1))\n"
             + "elif new not in source: raise SystemExit('expected exifread expression not found')\n"
             + "PY\n"
-            + f"python3 run.py {odm_options} --feature-type sift --max-concurrency 32 \\\n  --orthophoto-resolution \"$MAP_SCALEODM_ORTHOPHOTO_RESOLUTION\" \\\n  --project-path /workspace '{job_id}'\n"
+            + f"python3 run.py {odm_options} --feature-type sift --max-concurrency {profile.cpu} \\\n  --orthophoto-resolution \"$MAP_SCALEODM_ORTHOPHOTO_RESOLUTION\" \\\n  --project-path /workspace '{job_id}'\n"
         ],
         "env": [{"name": "MAP_SCALEODM_ORTHOPHOTO_RESOLUTION", "value": "0.1"}],
         "envFrom": [{"secretRef": {"name": "scaleodm-secrets"}}],
         "resources": _resources(
-            cpu="32", memory="160Gi", ephemeral_request="100Gi", ephemeral_limit="300Gi"
+            cpu=profile.cpu,
+            memory=profile.memory,
+            ephemeral_request=profile.ephemeral_request,
+            ephemeral_limit=profile.ephemeral_limit,
         ),
         "volumeMounts": _mounts("workspace", "/workspace"),
     }
@@ -280,6 +391,30 @@ def _rclone_config_script() -> str:
     )
 
 
+def _direct_odm_resource_profile(entry: Mapping[str, Any]) -> _DirectOdmResourceProfile:
+    """Choose the smallest safe profile from the approved source inventory."""
+
+    file_count = _nonnegative_int(entry.get("file_count"))
+    total_size = _nonnegative_int(entry.get("total_size"))
+    if file_count is None or total_size is None:
+        return _FULL_DIRECT_ODM_PROFILE
+    if file_count <= 512 and total_size <= 8 * _GIBIBYTE:
+        return _COMPACT_DIRECT_ODM_PROFILE
+    if file_count <= 1200 and total_size <= 16 * _GIBIBYTE:
+        return _BALANCED_DIRECT_ODM_PROFILE
+    return _FULL_DIRECT_ODM_PROFILE
+
+
+def _nonnegative_int(value: object) -> int | None:
+    """Return a nonnegative integer only when the manifest value is trustworthy."""
+
+    try:
+        number = int(value)  # Source reports serialize counts and byte totals as JSON numbers.
+    except (TypeError, ValueError):
+        return None
+    return number if number >= 0 else None
+
+
 def _resources(*, cpu: str, memory: str, ephemeral_request: str, ephemeral_limit: str) -> dict[str, dict[str, str]]:
     requests = {"cpu": cpu, "memory": memory, "ephemeral-storage": ephemeral_request}
     limits = {"cpu": cpu, "memory": memory, "ephemeral-storage": ephemeral_limit}
@@ -333,9 +468,11 @@ def _rclone_uri(uri: str) -> str:
 __all__ = [
     "DIRECT_ODM_JOB_NAMESPACE",
     "DIRECT_ODM_SCRATCH_CLAIM",
+    "build_direct_odm_download_job",
     "build_direct_odm_job",
     "build_direct_odm_workspace_upload_job",
     "build_fullres_cog_job",
+    "direct_odm_download_job_name",
     "direct_odm_job_name",
     "direct_odm_workspace_upload_job_name",
     "fullres_cog_job_name",

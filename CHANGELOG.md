@@ -2,6 +2,11 @@
 
 ## 2026-07-20
 
+- Split direct-ODM source transfer into its own low-resource CephFS Job, so the size-tiered
+  processing Job does not reserve compute while downloading. Complete small inventories now use
+  8 CPU/48 GiB or 16 CPU/96 GiB profiles, while large or incomplete inventories retain the
+  proven 32 CPU/160 GiB profile; ODM concurrency follows the selected CPU tier.
+
 - Fixed direct-ODM COG recovery so conversion is an init stage rather than an uploader sidecar
   dependency: an OOM now fails the Job promptly instead of leaving upload waiting for an unwritten
   status file. The COG profile uses a 64-GiB, bounded-eight-thread GDAL worker, and the durable

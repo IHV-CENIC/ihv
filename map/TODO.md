@@ -1,4 +1,4 @@
-<!-- working-on: Fix direct-ODM COG OOM/stuck publication Jobs and add bounded automatic recovery for failed workspace-upload and COG stages. -->
+<!-- working-on: Split direct-ODM source transfer from size-tiered processing so high-resource Pods never idle during S3 copies. -->
 
 # Map Application TODO
 
@@ -212,7 +212,10 @@
     stuck COG Jobs were deleted, but the NRP admission webhook rejected the replacements because
     the account's currently active Pods are below its resource-utilization threshold; leave their
     durable manifest entries for the next approved in-cluster requeue rather than starting a
-    costly new ODM run or using an off-cluster build path.
+    costly new ODM run or using an off-cluster build path. The next native runtime rollout also
+    separates source download from processing and chooses 8-CPU/48-GiB, 16-CPU/96-GiB, or
+    32-CPU/160-GiB processing from each approved entry's source-object count and total bytes;
+    only complete small inventories receive a smaller tier.
   - The next ready F M3M set completed through direct-GPU fallback
     `scaleodm-odm-f-202607031233`: its 18.8 GB source materialized, ODM produced the full
     22,326 x 19,434 five-band orthophoto, and its workspace upload completed. The direct path

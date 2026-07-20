@@ -127,9 +127,10 @@ The production asset sequence in `map_ingestion_production_pipeline_job` is:
 6. After explicit review approval, verify source ETags, copy/tag to the approved canonical
    destination, verify all destinations, and only then remove a complete source group when the
    approved action permits removal.
-7. Run selected derivative processors. For approved M3M still-image work, the direct ODM Job is
-   the production execution route; the legacy ScaleODM API integration is retained as reference,
-   not an execution route.
+7. Run selected derivative processors. For approved M3M still-image work, a low-resource source
+   transfer Job first materializes the selected set on CephFS; only then does the size-tiered
+   direct ODM processor reserve its CPU and memory. The legacy ScaleODM API integration is
+   retained as reference, not an execution route.
 8. Publish COGs, range-inspect public outputs, validate them through TiTiler, and register source
    and derived items plus spatial geometry in the live catalog.
 9. Apply the publish decision. Catalog-only decisions retain registered records without exposing
