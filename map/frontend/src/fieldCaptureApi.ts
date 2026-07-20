@@ -12,9 +12,10 @@ export type CapturePosition = {
   speedMps: number | null;
 };
 
-type EventType = "note" | "scout_observation";
+export type EventType = "note" | "scout_observation";
 type MediaKind = "photo" | "audio" | "video";
-type Severity = "info" | "low" | "medium" | "high" | "critical";
+export type Severity = "info" | "low" | "medium" | "high" | "critical";
+export type ScoutVisibility = "private" | "public";
 
 type CaptureSessionResponse = { session_id: string };
 type EventResponse = { event_id: string };
@@ -41,6 +42,7 @@ export type ScoutRecord = {
   severity: Severity;
   source: string | null;
   text: string;
+  visibility: ScoutVisibility;
 };
 
 export type ScoutTrackPoint = {
@@ -62,7 +64,7 @@ export type ScoutRecordFilters = {
 export async function fieldCaptureJson<T>(
   path: string,
   body: object,
-  method: "POST" | "GET" = "POST",
+  method: "POST" | "GET" | "PATCH" = "POST",
 ): Promise<T> {
   const token = await fieldCaptureToken();
   const response = await fetch(`/field-capture-api/v1${path}`, {
@@ -72,6 +74,19 @@ export async function fieldCaptureJson<T>(
       ...(method === "GET" ? {} : { "Content-Type": "application/json" }),
     },
     method,
+  });
+  if (!response.ok) {
+    const payload = (await response.json().catch(() => null)) as { detail?: unknown } | null;
+    throw new Error(typeof payload?.detail === "string" ? payload.detail : "Request failed.");
+  }
+  return (await response.json()) as T;
+}
+
+/** Read intentionally public scout data without sending browser credentials or an identity token. */
+async function publicFieldCaptureJson<T>(path: string): Promise<T> {
+  const response = await fetch(`/field-capture-api/v1/public${path}`, {
+    credentials: "omit",
+    method: "GET",
   });
   if (!response.ok) {
     const payload = (await response.json().catch(() => null)) as { detail?: unknown } | null;
@@ -112,13 +127,15 @@ export async function createCaptureEvent({
   sessionId,
   severity = "info",
   text,
+  visibility = "private",
 }: {
   eventType: EventType;
   metadata: Record<string, object | string | null>;
   position: Pick<CapturePosition, "latitude" | "longitude" | "observedAt">;
-  sessionId: string;
+  sessionId?: string | null;
   severity?: Severity;
   text: string;
+  visibility?: ScoutVisibility;
 }): Promise<EventResponse> {
   return fieldCaptureJson<EventResponse>("/events", {
     event_type: eventType,
@@ -126,10 +143,23 @@ export async function createCaptureEvent({
     longitude: position.longitude,
     metadata,
     observed_at: position.observedAt,
-    session_id: sessionId,
+    ...(sessionId ? { session_id: sessionId } : {}),
     severity,
     text,
+    visibility,
   });
+}
+
+function scoutRecordParameters(filters: ScoutRecordFilters) {
+  const parameters = new URLSearchParams();
+  if (filters.dateFrom) parameters.set("date_from", `${filters.dateFrom}T00:00:00Z`);
+  if (filters.dateTo) parameters.set("date_to", `${filters.dateTo}T23:59:59.999Z`);
+  if (filters.eventType) parameters.set("event_type", filters.eventType);
+  if (filters.severity) parameters.set("severity", filters.severity);
+  if (filters.source) parameters.set("source", filters.source);
+  if (filters.userId) parameters.set("user", filters.userId);
+  const query = parameters.toString();
+  return query ? `?${query}` : "";
 }
 
 /** Upload one browser-captured object through the API's short-lived, server-owned S3 URL. */
@@ -144,7 +174,7 @@ export async function uploadCaptureMedia({
   eventId: string;
   filename: string;
   mediaKind: MediaKind;
-  sessionId: string;
+  sessionId?: string | null;
 }): Promise<void> {
   if (!blob.size) throw new Error("The recording did not contain any media.");
   const contentType = blob.type || `${mediaKind}/webm`;
@@ -154,7 +184,7 @@ export async function uploadCaptureMedia({
     event_id: eventId,
     filename,
     media_kind: mediaKind,
-    session_id: sessionId,
+    ...(sessionId ? { session_id: sessionId } : {}),
   });
   const response = await fetch(upload.upload_url, {
     body: blob,
@@ -169,19 +199,33 @@ export async function uploadCaptureMedia({
 export async function listScoutRecords(
   filters: ScoutRecordFilters,
 ): Promise<{ events: ScoutRecord[] }> {
-  const parameters = new URLSearchParams();
-  if (filters.dateFrom) parameters.set("date_from", `${filters.dateFrom}T00:00:00Z`);
-  if (filters.dateTo) parameters.set("date_to", `${filters.dateTo}T23:59:59.999Z`);
-  if (filters.eventType) parameters.set("event_type", filters.eventType);
-  if (filters.severity) parameters.set("severity", filters.severity);
-  if (filters.source) parameters.set("source", filters.source);
-  if (filters.userId) parameters.set("user", filters.userId);
-  const query = parameters.toString();
   return fieldCaptureJson<{ events: ScoutRecord[] }>(
-    `/scout/events${query ? `?${query}` : ""}`,
+    `/scout/events${scoutRecordParameters(filters)}`,
     {},
     "GET",
   );
+}
+
+/** Read only scout events their owners deliberately made visible on the public map. */
+export async function listPublicScoutRecords(
+  filters: ScoutRecordFilters,
+): Promise<{ events: ScoutRecord[] }> {
+  return publicFieldCaptureJson<{ events: ScoutRecord[] }>(
+    `/scout/events${scoutRecordParameters(filters)}`,
+  );
+}
+
+/** Change one signed-in user's event visibility without broadening private-record access. */
+export async function updateScoutRecordVisibility(
+  eventId: string,
+  visibility: ScoutVisibility,
+): Promise<ScoutVisibility> {
+  const payload = await fieldCaptureJson<{ visibility: ScoutVisibility }>(
+    `/events/${eventId}/visibility`,
+    { visibility },
+    "PATCH",
+  );
+  return payload.visibility;
 }
 
 /** Request a short-lived playback URL only for an owned private media record. */
@@ -190,6 +234,14 @@ export async function scoutMediaDownload(mediaId: string): Promise<string> {
     `/media/${mediaId}/download`,
     {},
     "GET",
+  );
+  return payload.download_url;
+}
+
+/** Request a playback URL only after the API confirms the attached event is public. */
+export async function publicScoutMediaDownload(mediaId: string): Promise<string> {
+  const payload = await publicFieldCaptureJson<{ download_url: string }>(
+    `/scout/media/${mediaId}/download`,
   );
   return payload.download_url;
 }
@@ -204,6 +256,14 @@ export async function scoutRouteContext(
     `/sessions/${sessionId}/track-points?${parameters}`,
     {},
     "GET",
+  );
+  return payload.track_points;
+}
+
+/** Read a bounded route window only after the API confirms the selected event is public. */
+export async function publicScoutRouteContext(eventId: string): Promise<ScoutTrackPoint[]> {
+  const payload = await publicFieldCaptureJson<{ track_points: ScoutTrackPoint[] }>(
+    `/scout/events/${eventId}/route`,
   );
   return payload.track_points;
 }

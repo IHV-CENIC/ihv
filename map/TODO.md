@@ -32,14 +32,6 @@
 
 - [/] webui: Build a protected field-capture API: sessions/tracks, notes/scout events,
   presigned media uploads, PostGIS writes, and async media/STT processing.
-  - [x] implement user accounts with Better Auth and a private field-workspace UI
-    - Added a self-hosted Better Auth broker that exchanges CILogon sessions for short-lived,
-      JWKS-verifiable field-capture JWTs. The broker preserves the existing Sonoma State, UC
-      San Diego, and UC Riverside access boundary, applies its own isolated Postgres schema,
-      and is served behind the map's same-origin auth proxy.
-    - [x] Enabled native email/password field-workspace accounts that do not require CILogon.
-          The production sign-up endpoint rejects a deliberately too-short password without
-          creating an account, and the public map remains available with a stale auth cookie.
   - [/] Deploy the Better Auth/CILogon broker and private field workspace to `ihv-cenic`.
     - Deployed the immutable Better Auth, field-capture API, and frontend images with the
       shared `cilogon-oauth` client-secret Secret. The live public map, Better Auth JWKS, and
@@ -52,210 +44,31 @@
       public map renders its Scout entry point without console errors; the private workspace
       exposes its sign-in boundary; and the protected scout-records endpoint returns the
       expected `401` bearer challenge before any account data is accepted.
-  - [x] Configure transactional email delivery, then require verification and add password
-        recovery for native field-workspace accounts.
-    - The broker now reads its Gmail SMTP settings from the dedicated `map-better-auth-email`
-      Secret, requires native-account verification before sign-in, resends verification on an
-      unverified sign-in attempt, and revokes sessions after a token-backed password reset. The
-      immutable Better Auth and frontend images were rolled out to `ihv-cenic`; the running
-      broker verified the SMTP transport, and live map health, JWKS, and password-reset
-      endpoint checks returned successfully.
-    - The broker now collapses duplicated `/api/auth` prefixes in email actions. Successful
-      native registration ends on a dedicated email-confirmation screen with the next steps and
-      a return-to-sign-in control instead of returning immediately to the account form.
-  - [x] Build a protected field-capture API: sessions/tracks, notes/scout events, presigned
-        media uploads, PostGIS writes, and async media/STT processing.
-    - Added `map.field_capture` as a separate private FastAPI service with Better Auth JWKS
-      bearer verification, owner-constrained sessions/tracks/events, server-owned S3 PUT
-      presigning, additive PostGIS media/job tables, and an immutable-image Kubernetes
-      Deployment/Service. The durable job payload records STT endpoint/model but never the STT
-      API key.
-  - [x] Add user authentication and a private field workspace to the frontend while keeping the
-        public imagery map resilient to stale or absent sessions.
-    - Added a CILogon sign-in/sign-out view at `/field-capture`, a first field-session action,
-      same-origin authenticated API routing, and cookie-free STAC/TiTiler forwarding. A stale
-      auth cookie returns only the field workspace to sign-in and cannot block public map data.
-  - [x] Build note/scout submission UI: GPS or draggable pin, typed metadata, attached
-        photos/audio/video, upload status, and editable transcript.
-    - Added a session-bound private form with current-GPS/manual coordinates, typed metadata,
-      editable transcript drafts, signed media PUTs, and per-file upload/queue status.
-  - [x] scout mode: when enabled, records gps track, optional streaming audio/video recording;
-        audio transcript STT and geolocated notes added to track
-    - The private workspace now opt-in records browser GPS at a bounded five-second cadence,
-      keeps submitted notes at the current track point, and turns each audio/video recording
-      into a geolocated scout event. On stop, it uses the existing server-owned signed upload
-      and durable STT queue; media capture does not start before a field session and GPS point.
   - [/] implement stt with NVIDIA NeMo Canary
-    - [x] Added a ClusterIP-only GPU Canary-Qwen-2.5B adapter, a PostGIS queue worker that
-          downloads server-owned S3 objects and persists transcripts, and KEDA PostgreSQL
-          scalers that start the worker/GPU only for queued audio or video and return both to
-          zero after the queue drains.
-    - [x] Published immutable in-cluster images for the API/worker and STT adapter, then ran
-          Kubernetes import smokes against both. The STT smoke imported NeMo SALM and the
-          adapter; live model-weight startup remains gated on the protected runtime deployment.
     - The live `ihv-cenic` namespace does not yet contain the media-worker or STT Deployments,
       so audio/video jobs remain queued until the protected GPU runtime is enabled.
-  - [x] Add a Scout menu/layer: filter by date, user, source, event type, and severity; click
-        entries for media playback, note details, and route context.
-    - Added owner-scoped event filtering, expiring playback URLs, and ±15-minute route-context
-      reads to the protected API. The workspace presents date/source/type/severity filters,
-      note/transcript details, playable photo/audio/video, and a compact route layer. The user
-      filter intentionally stays at the signed-in account because field-capture ownership is
-      enforced per user and this project has no cross-account sharing policy.
+  - [x] Add a Scout map layer: filter by date, user, source, event type, and severity; click
+        entries for media playback, note details, route context, and public/private visibility.
+    - Added private-by-default event visibility, owner-only visibility updates, and a public-only
+      event/media/route read path. Every public query and short-lived media URL independently
+      requires the event to be public; private owner checks remain unchanged.
+    - Rolled out immutable API `sha256:2e09a81f2833bf96c36965d43b4ae6de6069bd6b27ec1de2a665a28daac06064`
+      and frontend `sha256:d923fb8d9df43a58e15aff2dbe3771fd0e20cd1c931e6cb559e3c6a86b2aff6b`.
+      Live unauthenticated public listing returns `200` with no events, the owner listing still
+      returns the expected `401` challenge without a bearer token, and the browser shows the
+      public Scout filters and severity-point toggle.
+  - [x] Repair Scout-session writes and expose a standalone note path.
+    - Fixed the live `POST /v1/sessions` `psycopg2.ProgrammingError: can't adapt type 'UUID'`
+      failure by registering UUID adaptation on every API connection. The replacement pod
+      locally mogrifies a UUID as `::uuid` before any write.
+    - Rolled out API `sha256:317a5c73b538e5e63d90f564f61b3125c24f112c2971e3e20da9640fd457c628`
+      and frontend `sha256:7ec75c4b6139d8060ae9a7f129edb6270a569911930d85174be1f810df51b568`.
+      The field workspace now always displays a standalone-note form; an active Scout session
+      is optional and can be selected only for its GPS track, route context, or media capture.
 
 ## Frontend maintenance
 
-- [x] Split public-map source, dataset, feature-state, sensor, and ordering utility ownership.
-  - Replaced `mapUtils.ts` with direct owners for same-origin sources, STAC datasets, stable
-    feature state, sensor presentation, and drag ordering. Catalog, controls, persistence, and
-    MapLibre code now import only their required behavior; an absence regression protects the
-    retired mixed module.
-
-- [x] roll out webui updates and verify
-  - Built `ihv-map-frontend:20260717-webui-rollout` in-cluster and deployed immutable digest
-    `sha256:5c6b5bcf2487ba283258f6c37d48f09e81409c47d6c11ca0ebfc25ed426f49ea`. The first
-    replacement Pod stalled during image pull; deleting only that unready Pod retained the
-    healthy old replica and let the Deployment reschedule successfully. Public browser proof
-    shows 10 published raster layers, 44 vineyard boundaries, 40 sensor points, the imagery
-    controls, Active Layers, and timeline, with no console warnings or errors.
-
-- [x] refactor the timeline slider to use the MUI Base component
-  - Replaced the Radix slider wrapper with MUI Base Slider. Its scalar date selection and
-    availability markers now derive only from enabled imagery; toggling a layer moves an
-    invalid selection to the latest remaining enabled date, and the former Show all dates reset
-    is gone.
-
-- [x] make sure that all imagery is visible at all zoom levels; it looks like some of the ms
-      maps disappear when you zoom in close
-  - Catalog raster sources and the MapLibre camera now request through zoom 24 instead of the
-    default zoom-22 ceiling. Live Ca NDVI and H4 GNDVI TiTiler responses returned image tiles
-    at zoom 24.
-
-- [x] refactor the imagery layers menu: add checkboxes for the top-level categories (rgb,
-      multispectral, etc); separate the active layers to a floating card
-  - RGB and multispectral category checkboxes now report full, partial, or empty selection and
-    toggle their whole group. Active Layers is a collapsible, movable map card that preserves
-    its position while still hiding when no imagery is enabled.
-
-- [x] Keep each vineyard boundary label visually anchored to its own polygon at every map zoom
-      level.
-  - Big 1–4 now use stable points on their own exterior geometry edges plus a fixed text
-    offset, instead of viewport-selected free space. A frontend regression verifies each Big
-    label lies on its matching feature and stays identical across wide and close viewport
-    inputs.
-
-- [x] create an alternate page layout, replacing the 'sidebar' with a horizontal menu bar at
-      the top of the page
-  - Replaced the fixed control column with a compact horizontal control bar. Imagery,
-    boundaries, and sensor controls now open as mutually exclusive, scrollable menus over the
-    full-width map; the controls align left and the project text stays centered, including on
-    narrow layouts.
-  - A compact map control switches between Street, Topo, and Satellite basemaps without
-    resetting selected imagery, boundaries, sensors, overlays, or the current camera view.
-
-- [x] Layer stack: rename this 'Active Layers' and only list active layers; hide if no layers
-      selected
-  - The drag-enabled stack is now `Active Layers`, lists only selected rasters, and hides when
-    every imagery layer is disabled.
-
-- [x] for multispectral map layers; add an index selector to each multispectral orthomosaic =
-      replace each layer's 'multispectral' type with a dropdown to select the veg index to be
-      rendered; start with NDVI, NDRE, and GNDVI; remove 'vegetation indices' as a category and
-      list under multispectral; for static veg. indices then show the index type without a
-      dropdown; rename the current 'Ca/Cb/Cc' set to 'Ca' - i was mistaken that it was a mixed
-      set; does the existing pix4d rgb orthomosaic present separate bands so we could generate
-      false-color indices?
-  - Multispectral orthomosaics now have persisted NDVI, NDRE, and GNDVI selectors; static
-    vegetation products appear in the same category with their index label instead of a
-    selector. `Ca/Cb/Cc` now renders as `Ca` in the map layer and UGCS-boundary controls.
-  - Live TiTiler metadata on 2026-07-16 verified the Ca and H4 ODM COG layout as Red, Green,
-    NIR, RedEdge, Alpha, so their expressions use `(b3-b1)/(b3+b1)`, `(b3-b4)/(b3+b4)`, and
-    `(b3-b2)/(b3+b2)`. The current Pix4D orthomosaic is RGBA only; it can support display-only
-    false color, but has no NIR or RedEdge band for these indices.
-
-- [x] migrate the public MapLibre frontend to React, TypeScript, and a static Vite build while
-      retaining the immutable Nginx image deployment, MapLibre controls, catalog API contract,
-      browser persistence, and static boundary/sensor assets
-  - Added a self-contained `map/frontend` Vite package with React, TypeScript, Tailwind, and
-    shadcn/ui (Radix Nova) controls. Accordions, buttons, checkboxes, switches, cards, and drag
-    guidance use checked-in shadcn primitives; the imagery timeline uses an unstyled MUI Base
-    Slider, and MapLibre remains a custom imperative map integration.
-  - The production image builds hashed static assets plus the boundary/sensor GeoJSON files
-    from `map/frontend`, then pins the Nginx rollout to the pushed image digest. Root
-    `npm run map:*` commands delegate to the frontend package, and Vite dev mode proxies the
-    same-origin catalog routes to local STAC and TiTiler services.
-  - The image-build helper resolves the registry manifest digest after push; deployment rejects
-    mutable tags. MapLibre remains pinned to the prior `5.24.0` unpkg asset.
-  - Accordion content now sizes from its loaded children, so asynchronous catalog, boundary,
-    and sensor controls remain visible and reachable through the top-bar menus instead of being
-    clipped at their initial loading height.
-  - The imagery timeline and vegetation-index legend now use the same shadcn Card shell as the
-    rest of the controls, while their map/date behavior remains unchanged.
-  - Both map overlay Cards can be collapsed or repositioned from a dedicated drag handle; their
-    layout state persists locally and remains bounded inside the map.
-
-- [x] allow reordering imagery layers by dragging; render from top down; reference layers
-      always render on top when enabled
-  - Added a top-to-bottom draggable raster stack. Its selected order is persisted locally, and
-    each reordering moves raster layers immediately below the first enabled reference layer.
-
-- [x] <https://gitlab.nrp-nautilus.io/nrp/scaleodm/> - record the ScaleODM investigation for
-      future reference; the direct GPU ODM implementation is the canonical map production path.
-      The selected H4, February 8 Ca, and July 3 F M3M sets completed full-quality ODM
-      processing, full-resolution COG publication, live STAC registration, and TiTiler
-      verification through that direct path. Retain the report-driven `scaleodm-submit`
-      integration and related manifests as reference only; do not pursue ScaleODM API
-      submission, Helm/RBAC, or secret changes unless explicitly reopened.
-  - Rechecked on 2026-07-15: the strict API-created `odm-pipeline-6nbb4` pod remains failed.
-    Its `wait` container reports that `argo-odm` cannot create `workflowtaskresults`, and
-    `kubectl auth can-i` denies both create and patch. The Helm-managed
-    `scaleodm-workflow-executor` Role still omits those verbs; the existing `scaleodm-s3-creds`
-    S3 failure (`InvalidAccessKeyId`) remains a separate blocker. The direct Job uses the
-    separate working `scaleodm-secrets` source and completed. Fixing the API path requires the
-    ScaleODM Helm release owner to update its executor RBAC and S3 secret/endpoint
-    provisioning; do not copy credentials or patch the generated Role directly from this
-    repository.
-  - Rechecked on 2026-07-16: synchronized the worker secret from the proven direct-job secret,
-    including its in-cluster S3 endpoint, without exposing values. The service-account still
-    cannot create or patch `workflowtaskresults`; applying the additive Role is rejected
-    because the current Kubernetes identity cannot grant those verbs. A ScaleODM Helm-release
-    owner must add the executor permissions before a fresh API task can be safely verified.
-    This work is intentionally paused; do not reopen it from this repository without an
-    explicit decision.
-
-- [x] <https://map-ihv-cenic.nrp-nautilus.io/> - let's get a layer with the vineyard boundaries
-  - Added a toggleable MapLibre vineyard-boundary overlay sourced from the current 44-feature
-    June 24 KMZ export, with labels, fill/line styling, a generated static GeoJSON asset, and
-    deployment/test coverage.
-  - The image-backed public route serves all 44 features; the replacement pod's pinned Nginx
-    image pull timed out on its newly selected node while the existing pod stayed healthy.
-
-- [x] wire multispectral set > odm ms/rgb orthomosaic > STAC pipeline in dagster for sorted
-      sets
-  - Added `map_sorted_odm_pipeline_job`: selected ready M3M RGB/multispectral set -> ODM plan
-    and paused ScaleODM audit record -> verified-public-COG STAC registration. Live run
-    `549539be-94e6-4ae5-8a22-6617f79a483b` verified and report-locally registered the H4 M3M
-    orthomosaic with `apply=false`; no new processing job was submitted.
-
 ## Phase 0: Define Data Contracts
-
-- [x] Reconcile the four EM500 CO2 devices between live ThingsBoard/InfluxDB and the checked-in
-      inventory export: `EM500-CO2-915M-5` (`24e124126f426180`, B North), `EM500-CO2-915M-6`
-      (`24e124126f427032`, Ca), `EM500-CO2-915M-7` (`24e124126f427423`, F), and
-      `EM500-CO2-915M-8` (`24e124126f427446`, P). Confirm their live `device_name`, `dev_eui`,
-      block, and readings mappings, add the verified rows to the checked-in inventory export,
-      and refresh the PostGIS sensor links.
-  - Live ThingsBoard records match all four requested `device_name`, `dev_eui`, block, label,
-    and coordinate mappings. Live InfluxDB records use the same `device_name` and `dev_eui`
-    tags and expose current CO2, temperature, humidity, pressure, battery, and uplink fields
-    for all four.
-  - Added inventory rows 20-23 to `metadata/influxdb device query.csv`; the local loader now
-    matches 40 of 40 coordinate-bearing sensor rows to 24 unique device names.
-  - Refreshed the live catalog through the PostGIS port-forward; all four target rows and all
-    40 spatial sensor rows now carry `record.influx_device_id`.
-
-- [x] Complete the checked-in Influx identity join for all 40 spatial sensor rows. The
-      map-facing readings query and selected time-window support remain owned by Phase 4.
 
 ## Phase 1: MVP Foundation
 

@@ -39,6 +39,13 @@ class ScoutEventCreateRequest(BaseModel):
     longitude: Annotated[float, Field(ge=-180, le=180)]
     latitude: Annotated[float, Field(ge=-90, le=90)]
     metadata: dict[str, object] = Field(default_factory=dict)
+    visibility: Literal["private", "public"] = "private"
+
+
+class ScoutEventVisibilityUpdateRequest(BaseModel):
+    """Change one authenticated owner's event visibility without changing its contents."""
+
+    visibility: Literal["private", "public"]
 
 
 class PresignUploadRequest(BaseModel):

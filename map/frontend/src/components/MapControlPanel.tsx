@@ -9,7 +9,11 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 
-export type MapControlPanelId = "panel:imagery" | "panel:boundaries" | "panel:sensors";
+export type MapControlPanelId =
+  | "panel:imagery"
+  | "panel:boundaries"
+  | "panel:sensors"
+  | "panel:scout";
 
 type DisclosureState = Record<string, boolean>;
 type SetDisclosures = Dispatch<SetStateAction<DisclosureState>>;
@@ -58,6 +62,7 @@ export function MapControlPanel({
           "panel:imagery": panelId === "panel:imagery" ? expanded : false,
           "panel:boundaries": panelId === "panel:boundaries" ? expanded : false,
           "panel:sensors": panelId === "panel:sensors" ? expanded : false,
+          "panel:scout": panelId === "panel:scout" ? expanded : false,
         }));
       }}
       type="single"

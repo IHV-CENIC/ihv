@@ -13,9 +13,10 @@ import yaml
 
 import map.field_capture.service as field_capture_service
 from map.field_capture.auth import BetterAuthTokenVerifier
-from map.field_capture.contracts import PresignUploadRequest
+from map.field_capture.contracts import PresignUploadRequest, ScoutEventVisibilityUpdateRequest
 from map.field_capture.repository import (
     FieldCaptureNotFoundError,
+    FieldCaptureRepository,
     MediaProcessingJob,
     ScoutEvent,
 )
@@ -84,6 +85,50 @@ def test_settings_require_explicit_better_auth_s3_postgis_and_stt_contracts() ->
         ConfigurationError, match="FIELD_CAPTURE_BETTER_AUTH_JWKS_URL is required"
     ):
         FieldCaptureSettings.from_env(values)
+
+
+def test_repository_connection_registers_psycopg_uuid_adaptation(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """All session, event, and media UUID parameters must be writable through psycopg2."""
+
+    connection = object()
+    connect_calls: list[dict[str, object]] = []
+    register_calls: list[object] = []
+
+    def connect(**kwargs: object) -> object:
+        connect_calls.append(kwargs)
+        return connection
+
+    def register_uuid(*, conn_or_curs: object) -> None:
+        register_calls.append(conn_or_curs)
+
+    monkeypatch.setitem(
+        __import__("sys").modules,
+        "psycopg2",
+        SimpleNamespace(connect=connect),
+    )
+    monkeypatch.setitem(
+        __import__("sys").modules,
+        "psycopg2.extras",
+        SimpleNamespace(register_uuid=register_uuid),
+    )
+
+    repository = FieldCaptureRepository.from_settings(
+        FieldCaptureSettings.from_env(_settings_values()).postgres
+    )
+
+    assert repository.connection is connection
+    assert register_calls == [connection]
+    assert connect_calls == [
+        {
+            "dbname": "ihv-cenic",
+            "host": "map-postgis",
+            "password": "database-password",
+            "port": 5432,
+            "user": "ihv-cenic",
+        }
+    ]
 
 
 def test_better_auth_verifier_requires_a_valid_bearer_claim_set(
@@ -258,6 +303,7 @@ def test_scout_records_and_playback_remain_scoped_to_the_verified_owner() -> Non
                     owner_id=owner_id,
                     event_type="scout_observation",
                     severity="high",
+                    visibility="private",
                     observed_at=observed_at,
                     text="Leafroll pressure",
                     longitude=-122.4,
@@ -277,6 +323,48 @@ def test_scout_records_and_playback_remain_scoped_to_the_verified_owner() -> Non
             assert args[:2] == (session_id, "user_123")
             return [{"latitude": 38.5, "longitude": -122.4}]
 
+        def list_public_scout_events(self, **kwargs: object) -> list[ScoutEvent]:
+            assert kwargs == {
+                "date_from": None,
+                "date_to": None,
+                "event_type": "scout_observation",
+                "severity": "high",
+                "source": "scout-mode",
+                "user": "public_scout",
+            }
+            return [
+                ScoutEvent(
+                    event_id=event_id,
+                    session_id=session_id,
+                    owner_id="public_scout",
+                    event_type="scout_observation",
+                    severity="high",
+                    visibility="public",
+                    observed_at=observed_at,
+                    text="Shared leafroll pressure",
+                    longitude=-122.4,
+                    latitude=38.5,
+                    source="scout-mode",
+                    media=[],
+                )
+            ]
+
+        def set_event_visibility(
+            self, requested_event_id: object, owner_id: str, visibility: str
+        ) -> str:
+            assert (requested_event_id, owner_id, visibility) == (
+                event_id,
+                "user_123",
+                "public",
+            )
+            return visibility
+
+        def list_public_track_points(
+            self, requested_event_id: object
+        ) -> list[dict[str, object]]:
+            assert requested_event_id == event_id
+            return [{"latitude": 38.5, "longitude": -122.4}]
+
         def media_storage(
             self, requested_media_id: object, owner_id: str
         ) -> dict[str, object]:
@@ -288,9 +376,21 @@ def test_scout_records_and_playback_remain_scoped_to_the_verified_owner() -> Non
                 "processing_status": "processed",
             }
 
+        def public_media_storage(self, requested_media_id: object) -> dict[str, object]:
+            assert requested_media_id == media_id
+            return {
+                "bucket": "ihv-cenic",
+                "object_key": "IHV/SCOUT/public_scout/public.wav",
+                "processing_status": "processed",
+            }
+
     class RecordingPresigner:
         def create_download(self, bucket: str, object_key: str) -> str:
-            assert (bucket, object_key) == ("ihv-cenic", "IHV/SCOUT/user_123/private.wav")
+            assert bucket == "ihv-cenic"
+            assert object_key in {
+                "IHV/SCOUT/user_123/private.wav",
+                "IHV/SCOUT/public_scout/public.wav",
+            }
             return "https://s3.example.test/expiring-playback-url"
 
     repository = RecordingRepository()
@@ -326,6 +426,7 @@ def test_scout_records_and_playback_remain_scoped_to_the_verified_owner() -> Non
             "owner_id": "user_123",
             "event_type": "scout_observation",
             "severity": "high",
+            "visibility": "private",
             "observed_at": "2026-07-19T12:00:00+00:00",
             "text": "Leafroll pressure",
             "longitude": -122.4,
@@ -344,14 +445,60 @@ def test_scout_records_and_playback_remain_scoped_to_the_verified_owner() -> Non
         {"latitude": 38.5, "longitude": -122.4}
     ]
     assert service.presign_media_download(media_id, "user_123").endswith("playback-url")
+    assert service.set_event_visibility(
+        event_id,
+        "user_123",
+        ScoutEventVisibilityUpdateRequest(visibility="public"),
+    ) == "public"
+    assert service.list_public_scout_events(
+        event_type="scout_observation",
+        severity="high",
+        source="scout-mode",
+        user="public_scout",
+    ) == [
+        {
+            "event_id": str(event_id),
+            "session_id": str(session_id),
+            "owner_id": "public_scout",
+            "event_type": "scout_observation",
+            "severity": "high",
+            "visibility": "public",
+            "observed_at": "2026-07-19T12:00:00+00:00",
+            "text": "Shared leafroll pressure",
+            "longitude": -122.4,
+            "latitude": 38.5,
+            "source": "scout-mode",
+            "media": [],
+        }
+    ]
+    assert service.list_public_track_points(event_id) == [
+        {"latitude": 38.5, "longitude": -122.4}
+    ]
+    assert service.presign_public_media_download(media_id).endswith("playback-url")
 
     repository_source = Path("map/field_capture/repository.py").read_text()
     api_source = Path("map/field_capture/api.py").read_text()
+    schema_source = Path("map/field_capture/schema.py").read_text()
+    frontend_api = Path("map/frontend/src/fieldCaptureApi.ts").read_text()
+    public_controls = Path(
+        "map/frontend/src/components/ScoutPublicMapControls.tsx"
+    ).read_text()
+    public_layer = Path("map/frontend/src/hooks/useScoutPublicMapLayer.ts").read_text()
     assert "event.owner_id = %s" in repository_source
+    assert "event.visibility = 'public'" in repository_source
+    assert "add column if not exists visibility" in schema_source
     assert '@app.get("/v1/scout/events")' in api_source
+    assert '@app.get("/v1/public/scout/events")' in api_source
+    assert '@app.patch("/v1/events/{event_id}/visibility")' in api_source
     assert "identity: BetterAuthIdentity = Depends(current_identity)" in api_source
     assert "user != identity.user_id" in api_source
     assert '@app.get("/v1/media/{media_id}/download")' in api_source
+    assert 'fetch(`/field-capture-api/v1/public${path}`' in frontend_api
+    assert 'credentials: "omit"' in frontend_api
+    assert "listPublicScoutRecords" in public_controls
+    assert "publicScoutMediaDownload" in public_controls
+    assert "publicScoutRouteContext" in public_controls
+    assert "SCOUT_PUBLIC_POINT_LAYER_ID" in public_layer
 
 
 def test_field_capture_manifest_wires_secrets_and_init_migration() -> None:
@@ -395,6 +542,7 @@ def test_better_auth_broker_owns_same_origin_sessions_and_jwks() -> None:
     auth = Path("map/better_auth/src/auth.js").read_text()
     config = Path("map/better_auth/src/config.js").read_text()
     email = Path("map/better_auth/src/email.js").read_text()
+    email_url = Path("map/better_auth/src/email_url.js").read_text()
     server = Path("map/better_auth/src/server.js").read_text()
     migration = Path("map/better_auth/src/migrate.js").read_text()
     dockerfile = Path("map/k8s/Dockerfile.better-auth").read_text()
@@ -443,7 +591,9 @@ def test_better_auth_broker_owns_same_origin_sessions_and_jwks() -> None:
     assert "BETTER_AUTH_EMAIL_FROM" in config
     assert "must be at least 32 characters" in config
     assert "nodemailer" in package["dependencies"]
-    assert "destination.pathname = `/api/auth${destination.pathname}`" in email
+    assert 'import { brokerActionUrl } from "./email_url.js"' in email
+    assert "repeatedAuthPath" in email_url
+    assert "destination.pathname = `${authPath}${destination.pathname}`" in email_url
     assert "verifyTransactionalEmailTransport" in email
     assert "WORKDIR /app" in dockerfile
     assert "RUN npm ci --omit=dev" in dockerfile

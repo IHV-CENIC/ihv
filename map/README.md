@@ -106,19 +106,23 @@ standalone sorter is an operational comparison path, not the long-term owner of 
 `map/field_capture/` is a separate FastAPI service for the private field workspace. Better Auth
 accepts either a native email/password field-workspace account or a CILogon login at the same
 map origin and stores its secure session cookie there; the workspace exchanges that session for
-a short-lived JWT before each `/field-capture-api/v1/` request. The FastAPI service verifies
-the JWT locally against Better Auth's JWKS, issuer, and audience. Its only unauthenticated
-endpoint is `/healthz`; every `/v1/` endpoint requires that Bearer token. The initial workspace
-can create an account with an email and an at-least-eight-character password, then sees a
-dedicated confirmation screen that explains the email-verification next step. The verification
-link returns to the workspace for sign-in; users can also recover a forgotten password or
-continue with CILogon, then start an owned field session. The API creates owned capture
-sessions, appends GPS track points, records note/scout events, issues server-owned S3 PUT URLs,
-and queues media processing only after S3 confirms the declared object size. The workspace
-submits geolocated notes or scout observations with typed source/severity metadata, editable
-transcript drafts, and photo/audio/video attachments. It uses current browser GPS when
-available, retains manual coordinate entry as a fallback, and shows each file's secure-upload
-or processing-queue state.
+a short-lived JWT before each protected `/field-capture-api/v1/` request. The FastAPI service
+verifies the JWT locally against Better Auth's JWKS, issuer, and audience. `/healthz` and the
+deliberately limited `/v1/public/scout/*` read path are unauthenticated; all writes and owner
+workspace reads require that Bearer token. The initial workspace can create an account with an
+email and an at-least-eight-character password, then sees a dedicated confirmation screen that
+explains the email-verification next step. Its callback URL retains that confirmation state, so
+an auth-page reload cannot return a newly registered user to the account form without an
+explanation. The verification link returns to the workspace for sign-in; users can also recover
+a forgotten password or continue with CILogon. The workspace
+always presents a standalone note form, so a field session is not required for a note or its
+attachments. Users start an owned Scout session only when they want browser GPS tracking, route
+context, or browser audio/video capture. The API creates owned sessions, appends GPS track
+points, records note/scout events, issues server-owned S3 PUT URLs, and queues media processing
+only after S3 confirms the declared object size. The workspace submits geolocated notes or scout
+observations with typed source/severity metadata, editable transcript drafts, and
+photo/audio/video attachments. It uses current browser GPS when available, retains manual
+coordinate entry as a fallback, and shows each file's secure-upload or processing-queue state.
 
 After a field session starts, Scout mode is opt-in: it records high-accuracy browser GPS points
 to that private session no more than once every five seconds and updates the note form to the
@@ -129,13 +133,21 @@ to the durable worker and Canary STT queue without exposing a new media endpoint
 outside an owned session. Stop Scout mode before signing out so any in-flight recording can
 finish its secure upload.
 
-The private Scout records panel filters the signed-in user's notes and observations by date,
-source, event type, and severity; its user filter is intentionally fixed to that account. A
-selected record shows its note and finished transcript, obtains a fresh expiring playback URL
-for each owned photo/audio/video item, and can render GPS points from 15 minutes before and
-after the event as a compact route-context layer. The public map never requests or displays
-these records. Supporting multi-user filtering requires an explicit field-workspace sharing
-policy rather than relaxing the owner checks in this API.
+The owner workspace keeps the Scout records panel scoped to the signed-in account, filtered by
+date, source, event type, and severity. A selected record shows its note and finished
+transcript, obtains a fresh expiring playback URL for each owned photo/audio/video item, and
+renders GPS points from 15 minutes before and after the event as compact route context. Each
+record is private by default. Its owner can make that one record public or private without
+changing any other account's access.
+
+The public map's Scout layer fetches only events whose owner marked them `public`. It filters by
+date, public user ID, source, event type, and severity, renders points colored by severity, and
+opens a selected entry's note, processed media, and bounded route context. Making an event
+public intentionally publishes its event note, coordinates, display metadata, processed
+attachments, and the 15-minute route context; it also exposes the stable owner ID needed for
+the public user filter. The public route/media handlers independently recheck that event
+visibility before returning route points or an expiring download URL. No private event, route,
+or media is included in this public path.
 
 The public map and its STAC/TiTiler requests remain usable with no session or with an expired
 cookie: those public source requests explicitly omit credentials, while the Nginx proxy strips
@@ -153,12 +165,13 @@ Scout bytes are stored in the existing `ihv-cenic` bucket at the server-generate
 `IHV/SCOUT/<better-auth-sub>/<session-or-event-uuid>/<media-uuid>/<safe-filename>`. The browser
 never chooses that key or receives reusable credentials. Sessions, WGS84 track points,
 note/scout event geometry and metadata, media identity, processing state, and resulting
-transcript remain in the private PostGIS `gis.field_capture_*` tables; nothing is added to
-public STAC or MapLibre. The current presign and internal STT contracts cap each media object
-at 512 MiB.
+transcript remain in the private PostGIS `gis.field_capture_*` tables. The public Scout layer
+does not add anything to STAC; it reads a strictly visibility-filtered projection from those
+tables. The current presign and internal STT contracts cap each media object at 512 MiB.
 
 The private API is ClusterIP-only. The public map frontend owns the same-origin
-`/field-capture-api/` proxy, forwarding an explicit Bearer token but never the browser cookie.
+`/field-capture-api/` proxy, forwarding an explicit Bearer token for owner routes but never the
+browser cookie. Public Scout calls omit credentials and send no authorization header.
 [k8s/better-auth.yaml](k8s/better-auth.yaml) defines the Better Auth/CILogon broker and its
 isolated Postgres `auth` schema; [k8s/field-capture.yaml](k8s/field-capture.yaml) defines the
 protected API and its additive `gis.field_capture_*` schema. Their init containers apply the
@@ -243,6 +256,9 @@ persisted-selection-aware datasets, boundaries, and sensors. `hooks/useMapCatalo
 only the cancellable React lifecycle state around those two catalog owners.
 `hooks/useMapRuntime.ts` creates the one MapLibre instance and replaces its basemap style, and
 `hooks/useMapLayerSync.ts` mirrors React state into map sources and layers.
+`components/ScoutPublicMapControls.tsx` owns the unauthenticated public Scout filters, selected
+entry detail, route/media actions, and visibility-safe API calls; its
+`hooks/useScoutPublicMapLayer.ts` counterpart mirrors only that public projection into MapLibre.
 `mapPublicSources.ts` owns only same-origin endpoint paths; `mapCatalogDatasets.ts` turns STAC
 feature metadata into validated raster choices, labels, and TiTiler URLs. `mapFeatureState.ts`
 owns stable feature IDs, safe MapLibre layer IDs, and fit bounds, while
@@ -251,8 +267,8 @@ owns stable feature IDs, safe MapLibre layer IDs, and fit bounds, while
 `mapDatasetBrowsing.ts` owns the imagery menu's grouping and catalog sort rules. This keeps
 catalog, MapLibre, persistence, sensor, drag-control, and imagery-browser consumers from
 importing a mixed utility module. `mapConfig.ts` owns the typed MapLibre raster, GeoJSON
-source, boundary, and sensor layer specifications; the synchronization hook only decides when
-those established specifications are created, updated, shown, or reordered.
+source, boundary, sensor, and public-Scout layer specifications; the synchronization hooks only
+decide when those established specifications are created, updated, shown, or reordered.
 `components/ImageryControls.tsx` composes the focused `DatasetSelectionList.tsx` catalog
 browser. `MapApp.tsx` places the `ActiveLayerStack.tsx` draw-order owner in its own movable map
 overlay. `FeatureSelectionActions.tsx` owns the shared All/None/Invert control chrome while

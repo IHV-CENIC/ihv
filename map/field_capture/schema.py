@@ -51,6 +51,8 @@ def initialize_field_capture_schema(cursor: Any, schema: str = "gis") -> None:
             severity text not null check (
                 severity in ('info', 'low', 'medium', 'high', 'critical')
             ),
+            visibility text not null default 'private'
+                check (visibility in ('private', 'public')),
             observed_at timestamptz not null,
             text text not null,
             record jsonb not null,
@@ -58,6 +60,13 @@ def initialize_field_capture_schema(cursor: Any, schema: str = "gis") -> None:
             created_at timestamptz not null default now(),
             updated_at timestamptz not null default now()
         )
+        """
+    )
+    cursor.execute(
+        f"""
+        alter table {schema}.field_capture_events
+        add column if not exists visibility text not null default 'private'
+        check (visibility in ('private', 'public'))
         """
     )
     cursor.execute(
@@ -114,6 +123,13 @@ def initialize_field_capture_schema(cursor: Any, schema: str = "gis") -> None:
         f"""
         create index if not exists field_capture_events_geom_idx
         on {schema}.field_capture_events using gist (geom)
+        """
+    )
+    cursor.execute(
+        f"""
+        create index if not exists field_capture_events_public_lookup_idx
+        on {schema}.field_capture_events (observed_at desc)
+        where visibility = 'public'
         """
     )
     cursor.execute(

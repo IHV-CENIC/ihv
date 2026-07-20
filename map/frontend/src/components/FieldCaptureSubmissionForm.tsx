@@ -7,15 +7,17 @@ import { Button } from "@/components/ui/button";
 import {
   createCaptureEvent,
   type CapturePosition,
+  type EventType,
+  type ScoutVisibility,
+  type Severity,
   uploadCaptureMedia,
 } from "../fieldCaptureApi";
 
 type FieldCaptureSubmissionFormProps = {
-  captureSessionId: string;
+  captureSessionId?: string | null;
   trackedPosition?: CapturePosition | null;
 };
-type EventType = "note" | "scout_observation";
-type Severity = "info" | "low" | "medium" | "high" | "critical";
+type RecordScope = "standalone" | "session";
 type MediaKind = "photo" | "audio" | "video";
 type UploadStatus = "pending" | "uploading" | "queued" | "failed";
 type UploadItem = { file: File; message: string; status: UploadStatus };
@@ -29,11 +31,15 @@ function mediaKind(file: File): MediaKind | null {
 
 /** Capture one note or scout event, then upload attached media through short-lived PUT URLs. */
 export function FieldCaptureSubmissionForm({
-  captureSessionId,
+  captureSessionId = null,
   trackedPosition = null,
 }: FieldCaptureSubmissionFormProps) {
   const [eventType, setEventType] = useState<EventType>("note");
   const [severity, setSeverity] = useState<Severity>("info");
+  const [visibility, setVisibility] = useState<ScoutVisibility>("private");
+  const [recordScope, setRecordScope] = useState<RecordScope>(
+    captureSessionId ? "session" : "standalone",
+  );
   const [title, setTitle] = useState("");
   const [note, setNote] = useState("");
   const [transcript, setTranscript] = useState("");
@@ -42,12 +48,17 @@ export function FieldCaptureSubmissionForm({
   const [files, setFiles] = useState<UploadItem[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const sessionId = recordScope === "session" ? captureSessionId : null;
 
   useEffect(() => {
-    if (!trackedPosition) return;
+    if (!trackedPosition || !sessionId) return;
     setLatitude(String(trackedPosition.latitude));
     setLongitude(String(trackedPosition.longitude));
-  }, [trackedPosition]);
+  }, [sessionId, trackedPosition]);
+
+  useEffect(() => {
+    setRecordScope(captureSessionId ? "session" : "standalone");
+  }, [captureSessionId]);
 
   function updateUpload(file: File, status: UploadStatus, message: string) {
     setFiles((current) =>
@@ -84,7 +95,7 @@ export function FieldCaptureSubmissionForm({
         eventId,
         filename: file.name,
         mediaKind: kind,
-        sessionId: captureSessionId,
+        sessionId,
       });
       updateUpload(file, "queued", "Uploaded and queued for processing.");
     } catch (error) {
@@ -106,7 +117,7 @@ export function FieldCaptureSubmissionForm({
       const created = await createCaptureEvent({
         eventType,
         metadata: {
-          source: trackedPosition ? "scout-mode" : "ihv-map-web",
+          source: sessionId && trackedPosition ? "scout-mode" : "ihv-map-web",
           title: title.trim() || null,
           transcript_draft: transcript.trim() || null,
         },
@@ -115,9 +126,10 @@ export function FieldCaptureSubmissionForm({
           longitude: parsedLongitude,
           observedAt: new Date().toISOString(),
         },
-        sessionId: captureSessionId,
+        sessionId,
         severity,
         text: note.trim() || transcript.trim(),
+        visibility,
       });
       await Promise.all(files.map(({ file }) => uploadFile(file, created.event_id)));
       setMessage(
@@ -137,7 +149,29 @@ export function FieldCaptureSubmissionForm({
 
   return (
     <form className="capture-composer" onSubmit={(event) => void submit(event)}>
+      <div className="capture-composer-heading">
+        <div>
+          <h3>{sessionId ? "Session field record" : "Standalone field note"}</h3>
+          <p>
+            {sessionId
+              ? "This record will use the active Scout session and its GPS context."
+              : "Save a note and attachments without starting a GPS-tracking Scout session."}
+          </p>
+        </div>
+      </div>
       <div className="capture-form-grid">
+        {captureSessionId ? (
+          <label className="auth-field">
+            <span>Save as</span>
+            <select
+              onChange={(event) => setRecordScope(event.target.value as RecordScope)}
+              value={recordScope}
+            >
+              <option value="standalone">Standalone note</option>
+              <option value="session">Active Scout session record</option>
+            </select>
+          </label>
+        ) : null}
         <label className="auth-field">
           <span>Record type</span>
           <select
@@ -161,7 +195,23 @@ export function FieldCaptureSubmissionForm({
             ))}
           </select>
         </label>
+        <label className="auth-field">
+          <span>Visibility</span>
+          <select
+            onChange={(event) => setVisibility(event.target.value as ScoutVisibility)}
+            value={visibility}
+          >
+            <option value="private">Private — only you can view it</option>
+            <option value="public">Public — share it on the map</option>
+          </select>
+        </label>
       </div>
+      {visibility === "public" ? (
+        <p className="workspace-status">
+          Public records share this note, location, attachments, and a bounded nearby route with
+          anyone who opens the map.
+        </p>
+      ) : null}
       <label className="auth-field">
         <span>Title / source</span>
         <input onChange={(event) => setTitle(event.target.value)} type="text" value={title} />
@@ -211,7 +261,7 @@ export function FieldCaptureSubmissionForm({
           />
         </label>
       </div>
-      {trackedPosition ? (
+      {sessionId && trackedPosition ? (
         <p className="workspace-status">
           Scout mode keeps this record at the latest track point.
         </p>

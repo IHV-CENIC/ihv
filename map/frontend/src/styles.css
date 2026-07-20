@@ -335,6 +335,12 @@ body {
   border-radius: 0.7rem;
 }
 
+.public-scout-panel {
+  display: grid;
+  width: min(42rem, calc(100vw - 2rem));
+  gap: 0.75rem;
+}
+
 .scout-records-heading {
   display: flex;
   gap: 0.9rem;
@@ -450,11 +456,28 @@ body {
 }
 
 .capture-composer,
+.capture-composer-heading,
 .capture-form-grid,
 .capture-location,
 .capture-upload-status {
   display: grid;
   gap: 0.75rem;
+}
+
+.capture-composer-heading h3,
+.capture-composer-heading p {
+  margin: 0;
+}
+
+.capture-composer-heading h3 {
+  color: #d8ecdd;
+  font-size: 0.9rem;
+}
+
+.capture-composer-heading p {
+  color: #a9bdb1;
+  font-size: 0.78rem;
+  line-height: 1.45;
 }
 
 .capture-form-grid,

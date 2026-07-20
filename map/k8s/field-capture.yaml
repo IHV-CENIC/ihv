@@ -1,9 +1,9 @@
 # Protected field-capture API and its PostGIS schema initializer.
 #
 # This service is private behind the map frontend's same-origin `/field-capture-api/` proxy.
-# Every application endpoint except /healthz requires a Better Auth Bearer JWT verified against
-# the broker's configured JWKS; media bytes go directly to S3 using server-generated,
-# short-lived PUT URLs.
+# Owner routes require a Better Auth Bearer JWT verified against the broker's configured JWKS.
+# Only /healthz and the public-visibility-gated /v1/public/scout/ reads are unauthenticated;
+# media bytes go directly to S3 using server-generated, short-lived URLs.
 #
 # Build and push map/k8s/Dockerfile.field-capture, resolve its manifest digest, then render this
 # template with the digest. Never apply a mutable image tag:

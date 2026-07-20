@@ -10,6 +10,7 @@ import { BoundaryControls } from "./components/BoundaryControls";
 import { ActiveLayerStack } from "./components/ActiveLayerStack";
 import { ImageryControls } from "./components/ImageryControls";
 import { MapOverlayCard } from "./components/MapOverlayCard";
+import { ScoutPublicMapControls } from "./components/ScoutPublicMapControls";
 import { SensorControls } from "./components/SensorControls";
 import { TimelineControl } from "./components/TimelineControl";
 import { DEFAULT_CENTER, DEFAULT_ZOOM, BASEMAPS } from "./mapConfig";
@@ -179,6 +180,13 @@ export default function MapApp() {
           <a aria-label="Open Scout workspace" className="scout-link" href="/field-capture">
             Scout
           </a>
+          <ScoutPublicMapControls
+            disclosures={disclosures}
+            mapReady={mapReady}
+            mapRef={mapRef}
+            setDisclosures={setDisclosures}
+            styleRevision={styleRevision}
+          />
           <ImageryControls
             datasets={datasets}
             disclosures={disclosures}

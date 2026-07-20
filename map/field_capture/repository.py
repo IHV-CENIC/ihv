@@ -31,13 +31,14 @@ class MediaProcessingJob:
 
 @dataclass(frozen=True)
 class ScoutEvent:
-    """One owner-scoped scout record with only its media display metadata."""
+    """One owner-visible or deliberately public scout record without storage identities."""
 
     event_id: UUID
     session_id: UUID | None
     owner_id: str
     event_type: str
     severity: str
+    visibility: str
     observed_at: datetime
     text: str
     longitude: float
@@ -46,7 +47,7 @@ class ScoutEvent:
     media: list[dict[str, object]]
 
     def to_api_record(self) -> dict[str, object]:
-        """Serialize typed private records without leaking an S3 object key."""
+        """Serialize display-safe records without leaking an S3 object key."""
 
         return {
             "event_id": str(self.event_id),
@@ -54,6 +55,7 @@ class ScoutEvent:
             "owner_id": self.owner_id,
             "event_type": self.event_type,
             "severity": self.severity,
+            "visibility": self.visibility,
             "observed_at": self.observed_at.isoformat(),
             "text": self.text,
             "longitude": self.longitude,
@@ -75,16 +77,17 @@ class FieldCaptureRepository:
         """Open a dedicated PostGIS connection for API or worker execution."""
 
         import psycopg2
+        from psycopg2.extras import register_uuid
 
-        return cls(
-            psycopg2.connect(
-                host=settings.host,
-                port=settings.port,
-                dbname=settings.database,
-                user=settings.user,
-                password=settings.password,
-            )
+        connection = psycopg2.connect(
+            host=settings.host,
+            port=settings.port,
+            dbname=settings.database,
+            user=settings.user,
+            password=settings.password,
         )
+        register_uuid(conn_or_curs=connection)
+        return cls(connection)
 
     def close(self) -> None:
         """Close the owned database connection."""
@@ -154,7 +157,7 @@ class FieldCaptureRepository:
         return point_id
 
     def create_event(self, owner_id: str, event: Mapping[str, object]) -> UUID:
-        """Persist a protected note or scout observation point."""
+        """Persist a private-by-default note or scout observation point."""
 
         session_value = event.get("session_id")
         session_id = UUID(str(session_value)) if session_value is not None else None
@@ -166,10 +169,10 @@ class FieldCaptureRepository:
             cursor.execute(
                 f"""
                 insert into {self.schema}.field_capture_events (
-                    event_id, session_id, owner_id, event_type, severity, observed_at,
-                    text, record, geom
+                    event_id, session_id, owner_id, event_type, severity, visibility,
+                    observed_at, text, record, geom
                 ) values (
-                    %s, %s, %s, %s, %s, %s, %s, %s,
+                    %s, %s, %s, %s, %s, %s, %s, %s, %s,
                     ST_SetSRID(ST_MakePoint(%s, %s), 4326)
                 )
                 """,
@@ -179,6 +182,7 @@ class FieldCaptureRepository:
                     owner_id,
                     event["event_type"],
                     event["severity"],
+                    event["visibility"],
                     event["observed_at"],
                     event["text"],
                     json_adapter(record),
@@ -280,12 +284,120 @@ class FieldCaptureRepository:
         if source is not None:
             conditions.append("coalesce(event.record #>> '{metadata,source}', '') = %s")
             parameters.append(source)
+        return self._list_scout_events(conditions, parameters)
+
+    def list_public_scout_events(
+        self,
+        *,
+        date_from: datetime | None = None,
+        date_to: datetime | None = None,
+        event_type: str | None = None,
+        severity: str | None = None,
+        source: str | None = None,
+        user: str | None = None,
+    ) -> list[ScoutEvent]:
+        """List only explicitly public events; private rows never enter this query."""
+
+        conditions = ["event.visibility = 'public'"]
+        parameters: list[object] = []
+        if date_from is not None:
+            conditions.append("event.observed_at >= %s")
+            parameters.append(date_from)
+        if date_to is not None:
+            conditions.append("event.observed_at <= %s")
+            parameters.append(date_to)
+        if event_type is not None:
+            conditions.append("event.event_type = %s")
+            parameters.append(event_type)
+        if severity is not None:
+            conditions.append("event.severity = %s")
+            parameters.append(severity)
+        if source is not None:
+            conditions.append("coalesce(event.record #>> '{metadata,source}', '') = %s")
+            parameters.append(source)
+        if user is not None:
+            conditions.append("event.owner_id = %s")
+            parameters.append(user)
+        return self._list_scout_events(conditions, parameters)
+
+    def set_event_visibility(self, event_id: UUID, owner_id: str, visibility: str) -> str:
+        """Let only an event owner make the event and its attached media publicly readable."""
+
+        with self.connection, self.connection.cursor() as cursor:
+            cursor.execute(
+                f"""
+                update {self.schema}.field_capture_events
+                set visibility = %s, updated_at = now()
+                where event_id = %s and owner_id = %s
+                returning visibility
+                """,
+                (visibility, event_id, owner_id),
+            )
+            row = cursor.fetchone()
+        if row is None:
+            raise FieldCaptureNotFoundError(str(event_id))
+        return str(row[0])
+
+    def public_media_storage(self, media_id: UUID) -> dict[str, object]:
+        """Return storage details only when the media belongs to a public event."""
+
+        with self.connection.cursor() as cursor:
+            cursor.execute(
+                f"""
+                select media.bucket, media.object_key, media.content_length,
+                       media.processing_status, media.content_type
+                from {self.schema}.field_capture_media as media
+                join {self.schema}.field_capture_events as event
+                  on event.event_id = media.event_id
+                where media.media_id = %s and event.visibility = 'public'
+                """,
+                (media_id,),
+            )
+            row = cursor.fetchone()
+        if row is None:
+            raise FieldCaptureNotFoundError(str(media_id))
+        return {
+            "bucket": str(row[0]),
+            "object_key": str(row[1]),
+            "content_length": int(row[2]),
+            "processing_status": str(row[3]),
+            "content_type": str(row[4]),
+        }
+
+    def list_public_track_points(
+        self, event_id: UUID, window_minutes: int = 15
+    ) -> list[dict[str, object]]:
+        """Return route context only for the public observation that owns the time window."""
+
+        with self.connection.cursor() as cursor:
+            cursor.execute(
+                f"""
+                select session_id, owner_id, observed_at
+                from {self.schema}.field_capture_events
+                where event_id = %s and visibility = 'public'
+                """,
+                (event_id,),
+            )
+            row = cursor.fetchone()
+        if row is None:
+            raise FieldCaptureNotFoundError(str(event_id))
+        if row[0] is None:
+            return []
+        return self.list_track_points(
+            UUID(str(row[0])), str(row[1]), row[2], window_minutes=window_minutes
+        )
+
+    def _list_scout_events(
+        self, conditions: list[str], parameters: list[object]
+    ) -> list[ScoutEvent]:
+        """Run a display-safe record query after its caller sets the visibility scope."""
+
         where_clause = " and ".join(conditions)
         with self.connection.cursor() as cursor:
             cursor.execute(
                 f"""
                 select event.event_id, event.session_id, event.owner_id, event.event_type,
-                       event.severity, event.observed_at, event.text,
+                       event.severity, event.visibility, event.observed_at, event.text,
                        st_x(event.geom), st_y(event.geom),
                        nullif(event.record #>> '{{metadata,source}}', ''),
                        coalesce(media.items, '[]'::json)
@@ -318,12 +430,13 @@ class FieldCaptureRepository:
                 owner_id=str(row[2]),
                 event_type=str(row[3]),
                 severity=str(row[4]),
-                observed_at=row[5],
-                text=str(row[6]),
-                longitude=float(row[7]),
-                latitude=float(row[8]),
-                source=str(row[9]) if row[9] is not None else None,
-                media=_media_records(row[10]),
+                visibility=str(row[5]),
+                observed_at=row[6],
+                text=str(row[7]),
+                longitude=float(row[8]),
+                latitude=float(row[9]),
+                source=str(row[10]) if row[10] is not None else None,
+                media=_media_records(row[11]),
             )
             for row in rows
         ]

@@ -6,9 +6,20 @@
   bounded cadence, keeps notes geolocated to that track, and turns browser audio/video streams
   into geolocated scout events that use the existing signed upload and Canary STT queue.
 
+- Fixed Scout-session persistence by registering PostgreSQL UUID adaptation before API writes.
+  The workspace now keeps a clearly labelled standalone note form available without a session;
+  an active Scout session can be selected only when GPS tracking, route context, or browser
+  media capture is wanted.
+
 - Added a private Scout records layer with date/source/type/severity filtering, selected note
   and transcript details, expiring photo/audio/video playback, and compact route context. All
   reads remain restricted to the signed-in owner; a future multi-user view needs a sharing policy.
+
+- Added an explicit per-record public/private Scout visibility setting and a public map layer.
+  Owners can share or withdraw one event without relaxing private owner checks; the credential-
+  free public path filters deliberately public entries by date, user, source, type, and severity,
+  renders severity-coded MapLibre points, and rechecks public visibility before exposing selected
+  notes, processed media playback, or a bounded route context.
 
 - Replaced the plain Field workspace link with a Scout button styled to match the layer controls.
 
@@ -27,6 +38,7 @@
 - Fixed native field-workspace email verification URLs that duplicate the `/api/auth` proxy
   prefix. The broker now collapses the repeated path, and successful native registration ends on
   a dedicated confirmation screen that explains the email-verification next step before sign-in.
+  Its callback URL retains that state across an auth redirect or page reload.
 
 - Retired the relay-job wait-helper fallback. Image-push recovery now invokes the canonical Job
   waiter with its existing four-hour timeout; the override and duplicate polling diagnostics are

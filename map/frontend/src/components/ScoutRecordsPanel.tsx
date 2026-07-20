@@ -8,6 +8,7 @@ import {
   listScoutRecords,
   scoutMediaDownload,
   scoutRouteContext,
+  updateScoutRecordVisibility,
   type ScoutMedia,
   type ScoutRecord,
   type ScoutRecordFilters,
@@ -26,7 +27,7 @@ const EMPTY_FILTERS: Omit<ScoutRecordFilters, "userId"> = {
   source: "",
 };
 
-/** Keep search and display state local to the authenticated field workspace. */
+/** Keep an owner's personal scout records and visibility controls in the field workspace. */
 export function ScoutRecordsPanel({ currentUserId }: ScoutRecordsPanelProps) {
   const [filters, setFilters] = useState<ScoutRecordFilters>({
     ...EMPTY_FILTERS,
@@ -36,7 +37,7 @@ export function ScoutRecordsPanel({ currentUserId }: ScoutRecordsPanelProps) {
   const [selected, setSelected] = useState<ScoutRecord | null>(null);
   const [playback, setPlayback] = useState<Playback>(null);
   const [route, setRoute] = useState<ScoutTrackPoint[] | null>(null);
-  const [status, setStatus] = useState("Loading your private scout records…");
+  const [status, setStatus] = useState("Loading your scout records…");
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -46,7 +47,7 @@ export function ScoutRecordsPanel({ currentUserId }: ScoutRecordsPanelProps) {
   useEffect(() => {
     let cancelled = false;
     setError(null);
-    setStatus("Loading your private scout records…");
+    setStatus("Loading your scout records…");
     void listScoutRecords(filters)
       .then(({ events }) => {
         if (cancelled) return;
@@ -60,7 +61,7 @@ export function ScoutRecordsPanel({ currentUserId }: ScoutRecordsPanelProps) {
         setRoute(null);
         setStatus(
           events.length
-            ? `${events.length} private scout records.`
+            ? `${events.length} scout records.`
             : "No scout records match.",
         );
       })
@@ -123,12 +124,34 @@ export function ScoutRecordsPanel({ currentUserId }: ScoutRecordsPanelProps) {
     }
   }
 
+  async function toggleVisibility(record: ScoutRecord) {
+    const visibility = record.visibility === "public" ? "private" : "public";
+    setError(null);
+    try {
+      const updatedVisibility = await updateScoutRecordVisibility(record.event_id, visibility);
+      const updated = { ...record, visibility: updatedVisibility };
+      setRecords((current) =>
+        current.map((event) => (event.event_id === updated.event_id ? updated : event)),
+      );
+      setSelected((current) => (current?.event_id === updated.event_id ? updated : current));
+      setStatus(
+        updatedVisibility === "public"
+          ? "Record is now visible on the public Scout map."
+          : "Record is now private and removed from the public Scout map.",
+      );
+    } catch (requestError) {
+      setError(
+        requestError instanceof Error ? requestError.message : "Could not change visibility.",
+      );
+    }
+  }
+
   return (
     <section aria-labelledby="scout-records-heading" className="scout-records">
       <div className="scout-records-heading">
         <div>
           <h3 id="scout-records-heading">Scout records</h3>
-          <p>Only your private records are available in this workspace.</p>
+          <p>Only your records are available here; you control each record's public visibility.</p>
         </div>
         <Button
           onClick={() => setFilters({ ...EMPTY_FILTERS, userId: currentUserId })}
@@ -158,7 +181,7 @@ export function ScoutRecordsPanel({ currentUserId }: ScoutRecordsPanelProps) {
         <label className="auth-field">
           <span>User</span>
           <select disabled value={filters.userId}>
-            <option value={currentUserId}>Your private records</option>
+            <option value={currentUserId}>Your records</option>
           </select>
         </label>
         <label className="auth-field">
@@ -237,9 +260,21 @@ export function ScoutRecordsPanel({ currentUserId }: ScoutRecordsPanelProps) {
             <p>{selected.text}</p>
             <p className="workspace-status">
               {selected.latitude.toFixed(6)}, {selected.longitude.toFixed(6)} ·{" "}
-              {selected.source || "No source"} · {selected.severity}
+              {selected.source || "No source"} · {selected.severity} · {selected.visibility}
+            </p>
+            <p className="workspace-status">
+              {selected.visibility === "public"
+                ? "This record, its attachments, and its nearby route are visible on the public Scout map."
+                : "This record is private. Making it public shares its note, location, attachments, and nearby route."}
             </p>
             <div className="scout-record-actions">
+              <Button
+                onClick={() => void toggleVisibility(selected)}
+                type="button"
+                variant="outline"
+              >
+                {selected.visibility === "public" ? "Make private" : "Make public"}
+              </Button>
               <Button onClick={() => void showRoute(selected)} type="button" variant="outline">
                 Show route context
               </Button>

@@ -1,4 +1,4 @@
-/** Draw a compact private route-context layer for a selected scout observation. */
+/** Draw a compact route-context layer for a selected scout observation. */
 
 import type { ScoutRecord, ScoutTrackPoint } from "../fieldCaptureApi";
 
@@ -19,7 +19,7 @@ function projectRoute(points: ScoutTrackPoint[]) {
   });
 }
 
-/** Present coordinate context without loading private events or tracks into the public map. */
+/** Present the bounded route context the surrounding view was authorized to load. */
 export function ScoutRouteContext({ event, points }: ScoutRouteContextProps) {
   if (!points.length) {
     return <p className="workspace-status">No saved GPS points near this observation.</p>;
@@ -38,7 +38,7 @@ export function ScoutRouteContext({ event, points }: ScoutRouteContextProps) {
         <circle cx={selected.x} cy={selected.y} fill="currentColor" r="4" />
       </svg>
       <figcaption>
-        {points.length} private GPS points within 15 minutes of this observation.
+        {points.length} saved GPS points within 15 minutes of this observation.
       </figcaption>
     </figure>
   );

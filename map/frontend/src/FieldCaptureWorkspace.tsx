@@ -18,11 +18,15 @@ import { useScoutMode } from "./hooks/useScoutMode";
 
 type AccountMode = "sign-in" | "sign-up" | "recover" | "reset" | "verify-email";
 
+const EMAIL_VERIFICATION_PENDING_PATH = "/field-capture?registration=pending";
+
 export default function FieldCaptureWorkspace() {
   const { data: session, isPending, refetch } = authClient.useSession();
-  const resetToken = new URLSearchParams(window.location.search).get("token");
+  const searchParameters = new URLSearchParams(window.location.search);
+  const resetToken = searchParameters.get("token");
+  const registrationPending = searchParameters.get("registration") === "pending";
   const [accountMode, setAccountMode] = useState<AccountMode>(
-    resetToken ? "reset" : "sign-in",
+    resetToken ? "reset" : registrationPending ? "verify-email" : "sign-in",
   );
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
@@ -36,6 +40,9 @@ export default function FieldCaptureWorkspace() {
   const scoutMode = useScoutMode(captureSessionId);
 
   function switchAccountMode(mode: AccountMode) {
+    if (mode === "sign-in" && registrationPending) {
+      window.history.replaceState({}, "", "/field-capture");
+    }
     setAccountMode(mode);
     setActionError(null);
     setActionMessage(null);
@@ -98,7 +105,7 @@ export default function FieldCaptureWorkspace() {
       const result =
         accountMode === "sign-up"
           ? await authClient.signUp.email({
-              callbackURL: "/field-capture",
+              callbackURL: EMAIL_VERIFICATION_PENDING_PATH,
               email: email.trim(),
               name: name.trim(),
               password,
@@ -125,6 +132,7 @@ export default function FieldCaptureWorkspace() {
       setPassword("");
       setPasswordConfirmation("");
       if (accountMode === "sign-up") {
+        window.history.replaceState({}, "", EMAIL_VERIFICATION_PENDING_PATH);
         setAccountMode("verify-email");
         return;
       }
@@ -367,27 +375,31 @@ export default function FieldCaptureWorkspace() {
           </CardDescription>
         </CardHeader>
         <CardContent className="auth-card-actions">
+          <p className="workspace-status">
+            Save a standalone field note below whenever you do not need a GPS track. Start a
+            Scout session only for live tracking, route context, or browser audio/video capture.
+          </p>
           <Button
             disabled={isStartingCapture}
             onClick={() => void startCapture()}
             type="button"
           >
-            {isStartingCapture ? "Starting capture…" : "Start a field session"}
+            {isStartingCapture ? "Starting Scout session…" : "Start a Scout session"}
           </Button>
-          <ScoutRecordsPanel currentUserId={session.user.id} />
           {captureSessionId ? (
             <>
               <p className="workspace-status">
-                Field session active. Notes, scout observations, and media stay attached to
-                this session.
+                Scout session active. You can attach the form below to it or switch the form
+                back to a standalone note.
               </p>
               <ScoutModeControls scoutMode={scoutMode} />
-              <FieldCaptureSubmissionForm
-                captureSessionId={captureSessionId}
-                trackedPosition={scoutMode.latestPosition}
-              />
             </>
           ) : null}
+          <FieldCaptureSubmissionForm
+            captureSessionId={captureSessionId}
+            trackedPosition={scoutMode.latestPosition}
+          />
+          <ScoutRecordsPanel currentUserId={session.user.id} />
           {actionError ? <p className="auth-error">{actionError}</p> : null}
           <div className="workspace-links">
             <a href="/">Public map</a>

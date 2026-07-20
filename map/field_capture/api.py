@@ -18,6 +18,7 @@ from map.field_capture.contracts import (
     CompleteUploadRequest,
     PresignUploadRequest,
     ScoutEventCreateRequest,
+    ScoutEventVisibilityUpdateRequest,
     SessionCreateRequest,
     TrackPointCreateRequest,
 )
@@ -46,7 +47,7 @@ def create_app() -> FastAPI:
             CORSMiddleware,
             allow_origins=list(settings.allowed_origins),
             allow_credentials=False,
-            allow_methods=["GET", "POST"],
+            allow_methods=["GET", "POST", "PATCH"],
             allow_headers=["Authorization", "Content-Type"],
         )
 
@@ -103,6 +104,64 @@ def create_app() -> FastAPI:
             raise _not_found() from exc
         return {"event_id": str(event_id)}
 
+    @app.patch("/v1/events/{event_id}/visibility")
+    def update_event_visibility(
+        event_id: UUID,
+        request: ScoutEventVisibilityUpdateRequest,
+        identity: BetterAuthIdentity = Depends(current_identity),
+    ) -> dict[str, str]:
+        """Change public visibility only when the event belongs to the caller."""
+
+        try:
+            visibility = service.set_event_visibility(event_id, identity.user_id, request)
+        except FieldCaptureNotFoundError as exc:
+            raise _not_found() from exc
+        return {"visibility": visibility}
+
+    @app.get("/v1/public/scout/events")
+    def list_public_scout_events(
+        date_from: datetime | None = None,
+        date_to: datetime | None = None,
+        event_type: str | None = None,
+        severity: str | None = None,
+        source: str | None = None,
+        user: str | None = None,
+    ) -> dict[str, object]:
+        """List only explicitly public scout entries for the public map layer."""
+
+        return {
+            "events": service.list_public_scout_events(
+                date_from=date_from,
+                date_to=date_to,
+                event_type=event_type,
+                severity=severity,
+                source=source,
+                user=user,
+            )
+        }
+
+    @app.get("/v1/public/scout/events/{event_id}/route")
+    def list_public_scout_route(event_id: UUID) -> dict[str, object]:
+        """Return the selected public event's bounded route context."""
+
+        try:
+            points = service.list_public_track_points(event_id)
+        except FieldCaptureNotFoundError as exc:
+            raise _not_found() from exc
+        return {"track_points": points}
+
+    @app.get("/v1/public/scout/media/{media_id}/download")
+    def download_public_scout_media(media_id: UUID) -> dict[str, str]:
+        """Issue one short-lived playback URL for media attached to a public entry."""
+
+        try:
+            url = service.presign_public_media_download(media_id)
+        except FieldCaptureNotFoundError as exc:
+            raise _not_found() from exc
+        except UploadValidationError as exc:
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
+        return {"download_url": url}
+
     @app.get("/v1/scout/events")
     def list_scout_events(
         identity: BetterAuthIdentity = Depends(current_identity),
@@ -113,7 +172,7 @@ def create_app() -> FastAPI:
         source: str | None = None,
         user: str | None = None,
     ) -> dict[str, object]:
-        """List only the signed-in user's private scout records and media metadata."""
+        """List only the signed-in user's Scout records and media metadata."""
 
         if user is not None and user != identity.user_id:
             raise _not_found()

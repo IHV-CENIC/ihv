@@ -98,6 +98,9 @@ def test_field_workspace_uses_same_origin_auth_without_coupling_public_map_reque
     assert "authClient.requestPasswordReset" in workspace
     assert "authClient.resetPassword" in workspace
     assert "Forgot password?" in workspace
+    assert '"/field-capture?registration=pending"' in workspace
+    assert 'get("registration") === "pending"' in workspace
+    assert "EMAIL_VERIFICATION_PENDING_PATH" in workspace
     assert 'setAccountMode("verify-email")' in workspace
     assert "Confirm your email" in workspace
     assert "Check your inbox" in workspace
@@ -107,10 +110,14 @@ def test_field_workspace_uses_same_origin_auth_without_coupling_public_map_reque
     assert "location /field-capture-api/" in nginx_conf
     assert 'proxy_set_header Cookie "";' in nginx_conf
     assert "FieldCaptureSubmissionForm" in workspace
+    assert "Start a Scout session" in workspace
     assert "navigator.geolocation.getCurrentPosition" in submission
     assert 'accept="image/*,audio/*,video/*"' in submission
     assert "createCaptureEvent" in submission
     assert "uploadCaptureMedia" in submission
+    assert 'captureSessionId?: string | null' in submission
+    assert "Standalone field note" in submission
+    assert "Save a note and attachments without starting" in submission
     assert '"/sessions"' in field_capture_api
     assert '"/events"' in field_capture_api
     assert '"/media/presign"' in field_capture_api
@@ -130,7 +137,7 @@ def test_field_workspace_uses_same_origin_auth_without_coupling_public_map_reque
     assert "listScoutRecords" in scout_records
     assert "scoutMediaDownload" in scout_records
     assert "scoutRouteContext" in scout_records
-    assert "Your private records" in scout_records
+    assert "Your records" in scout_records
     assert "ScoutRouteContext" in scout_route
     assert "Editable transcript" in submission
 
@@ -142,6 +149,7 @@ def test_react_vite_frontend_keeps_the_static_deployment_contract() -> None:
     index = (ROOT / "map/frontend/index.html").read_text()
     config = (ROOT / "map/frontend/vite.config.ts").read_text()
     app = (ROOT / "map/frontend/src/MapApp.tsx").read_text()
+    timeline = (ROOT / "map/frontend/src/components/TimelineControl.tsx").read_text()
     controls = "\n".join(
         (ROOT / path).read_text()
         for path in (
@@ -187,15 +195,15 @@ def test_react_vite_frontend_keeps_the_static_deployment_contract() -> None:
     assert 'from "@/components/ui/accordion"' in controls
     assert 'from "@/components/ui/button"' in app
     assert 'from "@/components/ui/checkbox"' in controls
-    assert 'from "@mui/base/Slider"' in app
+    assert 'from "@mui/base/Slider"' in timeline
+    assert "TimelineControl" in app
     assert not (ROOT / "map/frontend/src/components/ui/slider.tsx").exists()
     assert "onValueChange" not in app
-    assert "Array.isArray(value)" in app
-    assert "value={selectedDate ? dates.indexOf(selectedDate) : dates.length - 1}" in app
+    assert "Array.isArray(value)" in timeline
+    assert "value={Math.max(0, selectedIndex)}" in timeline
     assert "Show all dates" not in app
     assert "datasets.filter((dataset) => dataset.enabled)" in app
     assert "dates.includes(savedDate)" in app
-    assert "Enabled imagery available ${date}" in app
     assert ".base-Slider-root" in (ROOT / "map/frontend/src/styles.css").read_text()
     assert 'from "@/components/ui/switch"' in controls
     assert "TooltipProvider" in entrypoint
@@ -232,7 +240,7 @@ def test_react_frontend_uses_a_horizontal_control_bar_instead_of_a_sidebar() -> 
     assert '"panel:sensors": panelId === "panel:sensors" ? expanded : false' in panel
     assert "panel:reference" not in panel
     assert "grid-template-rows: auto minmax(0, 1fr);" in styles
-    assert "grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);" in styles
+    assert "grid-template-columns: minmax(0, 1fr) auto;" in styles
     assert ".brand {\n  grid-column: 2;" in styles
     assert ".topbar-menu {\n  grid-column: 1;" in styles
     assert "@media (width <= 460px)" in styles
@@ -500,7 +508,7 @@ def test_react_frontend_keeps_persistence_and_drag_stack_contracts() -> None:
     assert "BASEMAPS" in app
     assert "map.setStyle(basemapStyle(basemap))" in runtime
     assert "setStyleRevision((revision) => revision + 1)" in runtime
-    assert 'aria-label="Basemap"' in app
+    assert 'aria-label="Choose basemap"' in app
     assert "Street" in config
     assert "Topo" in config
     assert "Satellite" in config
