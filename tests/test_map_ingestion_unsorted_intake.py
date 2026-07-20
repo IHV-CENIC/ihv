@@ -9,7 +9,6 @@ import pytest
 from map.ingestion import unsorted_intake
 from map.ingestion import unsorted_i360_segment_evidence
 from map.ingestion import unsorted_i360_segment_grouping
-from map.ingestion import unsorted_i360_segments
 from map.ingestion import unsorted_intake_set_records
 from map.ingestion import unsorted_intake_sets
 from map.ingestion import unsorted_set_report_cache
@@ -114,7 +113,7 @@ def test_unsorted_intake_owners_keep_batching_and_set_construction_separate() ->
         assert name not in unsorted_intake_sets.__dict__
 
 
-def test_i360_segment_owners_keep_evidence_grouping_and_orchestration_separate() -> None:
+def test_i360_segment_grouping_has_no_orchestration_facade() -> None:
     """I360 catalog grouping should expose direct evidence and policy owners."""
 
     assert set(unsorted_i360_segment_evidence.__all__) == {
@@ -128,19 +127,16 @@ def test_i360_segment_owners_keep_evidence_grouping_and_orchestration_separate()
         "I360_MAX_SEGMENT_HANDOFF_METERS",
         "annotate_i360_segment_cluster",
         "cluster_i360_segment_members",
+        "tag_i360_video_segment_groups",
     }
-    assert unsorted_i360_segments.__all__ == ["tag_i360_video_segment_groups"]
     for name in (
-        "I360_MAX_SEGMENT_GAP_SECONDS",
-        "I360_MAX_SEGMENT_HANDOFF_METERS",
         "I360SegmentEvidence",
         "I360SegmentMember",
         "handoff_distance_meters",
         "i360_segment_evidence",
-        "annotate_i360_segment_cluster",
-        "cluster_i360_segment_members",
     ):
-        assert name not in unsorted_i360_segments.__dict__
+        assert name not in unsorted_i360_segment_grouping.__dict__
+    assert not (Path(__file__).parents[1] / "map/ingestion/unsorted_i360_segments.py").exists()
 
 
 def test_group_path_collapses_i360_video_into_capture_key() -> None:
@@ -149,6 +145,13 @@ def test_group_path_collapses_i360_video_into_capture_key() -> None:
     group = group_path("I360/DCIM/Camera01/VID_20260107_120100_00_022.insv")
 
     assert group == "I360/DCIM/Camera01/20260107_120100_022"
+
+
+def test_group_path_rejects_suffix_preserving_i360_lrv_proxy() -> None:
+    """Reject the retired segmented LRV proxy name instead of treating it as a sidecar."""
+
+    with pytest.raises(ValueError, match="Unsupported Insta360 LRV proxy"):
+        group_path("I360/DCIM/Camera01/LRV_20260107_120100_01_022-004.lrv")
 
 
 def test_group_path_collapses_m3m_dcim_files_to_camera_folder() -> None:
@@ -170,6 +173,13 @@ def test_group_path_collapses_mini_files_by_dji_capture_token() -> None:
     assert group_path("Mini/2025-12-15/DCIM/DJI_001/DJI_20251214155315_0002_D.JPG") == expected
 
 
+def test_group_path_rejects_non_dji_mini_media() -> None:
+    """Do not restore the former Mini folder-grouping fallback."""
+
+    with pytest.raises(ValueError, match="Unsupported Mini intake object"):
+        group_path("Mini/2025-12-15/DCIM/DJI_001/CLIP0001.MP4")
+
+
 @pytest.mark.parametrize(
     ("path", "expected_source"),
     [
@@ -185,6 +195,14 @@ def test_source_from_path_normalizes_iphone_folder_labels(
     """iPhone exports use one stable source token regardless of folder label."""
 
     assert source_from_path(path) == expected_source
+
+
+def test_source_from_path_rejects_retired_insta360_source_alias() -> None:
+    """Legacy source folder names should not become canonical I360 records."""
+
+    source = "Insta360/DCIM/Camera01/VID_20260107_120100_00_022.insv"
+
+    assert source_from_path(source) == "unknown"
 
 
 def test_set_listing_prefix_lists_m3m_flight_folder_directly() -> None:

@@ -60,7 +60,6 @@ if asset is not None:
         "backup_prefix": Field(String, default_value=""),
         "execute": Field(Bool, default_value=False),
         "endpoint_url": Field(String, default_value=""),
-        "aws_cli": Field(String, default_value="/opt/map-dagster-venv/bin/aws"),
         "final_report_root": Field(
             String,
             default_value=_dagster_artifact_root_default("reports"),
@@ -86,7 +85,6 @@ if asset is not None:
                 backup_prefix=config["backup_prefix"],
                 execute=bool(config["execute"]),
                 endpoint_url=config["endpoint_url"] or None,
-                aws_cli=config["aws_cli"] or None,
             )
         )
         published_artifacts = publish_sorted_mismatch_apply_report(

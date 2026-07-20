@@ -59,9 +59,8 @@ def iso_utc_from_mtime(mtime_seconds: float) -> str:
 def parse_args() -> argparse.Namespace:
     """Parse command-line arguments for the sorter entrypoint.
 
-    The parser wires repo-relative defaults for the unsorted-media root, block
-    KML directory, and report date so the CLI can run without extra flags on a
-    typical workstation setup.
+    The parser wires repo-relative defaults for the unsorted-media root, current boundary KMZ,
+    and report date so the CLI can run without extra flags on a typical workstation setup.
 
     Returns:
         Parsed CLI arguments for one sorter invocation.
@@ -79,10 +78,10 @@ def parse_args() -> argparse.Namespace:
         help="Path to IHV_UPLOAD/_unsorted root, or s3://<bucket>/<prefix>",
     )
     parser.add_argument(
-        "--kml-dir",
+        "--boundary-source",
         type=Path,
-        default=repo_root / "GIS" / "BLOCKS",
-        help="Directory containing block KML files",
+        default=repo_root / "GIS" / "IHV-2026-06-24.kmz",
+        help="KMZ or KML source containing vineyard block boundaries",
     )
     parser.add_argument(
         "--date",
@@ -187,14 +186,14 @@ def parse_args() -> argparse.Namespace:
 def validate_sorter_paths(
     *,
     unsorted_root: Path,
-    kml_dir: Path,
+    boundary_source: Path,
     s3_mode: bool,
 ) -> None:
-    """Validate the sorter input and KML paths before processing.
+    """Validate the sorter input and boundary source before processing.
 
     Args:
         unsorted_root: Resolved unsorted-media root.
-        kml_dir: Directory containing block KML files.
+        boundary_source: KMZ, KML, or directory source containing block boundaries.
         s3_mode: Whether the run is operating on S3-backed input and can skip
             the local unsorted-root directory check.
 
@@ -203,8 +202,8 @@ def validate_sorter_paths(
     """
     if not s3_mode and not unsorted_root.is_dir():
         raise SystemExit(f"Unsorted root not found: {unsorted_root}")
-    if not kml_dir.is_dir():
-        raise SystemExit(f"KML dir not found: {kml_dir}")
+    if not boundary_source.exists():
+        raise SystemExit(f"Boundary source not found: {boundary_source}")
 
 
 def resolve_exiftool_runtime(

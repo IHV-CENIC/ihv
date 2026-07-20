@@ -39,7 +39,7 @@ def test_rclone_wrapper_uploads_bundle_on_failure(tmp_path: Path) -> None:
         POD_NAMESPACE="demo ns",
         RESOURCE_NAME="demo job/name",
         RESOURCE_TYPE="job/run",
-        S3_ENDPOINT_URL="https://s3.example.test",
+        LOG_S3_ENDPOINT_URL="https://s3.example.test",
     )
 
     proc = subprocess.run(

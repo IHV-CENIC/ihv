@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 
 from map.ingestion import (
     dagster_config,
     dagster_operational_config,
+    dagster_review_actions,
     dagster_run_config,
     dagster_run_config_helpers,
 )
@@ -14,6 +17,7 @@ from map.ingestion.dagster_config import (
     DEFAULT_DAGSTER_S3_ARTIFACT_ROOT,
     SORTED_MEDIA_REGISTRATION_DEFAULTS,
 )
+from map.ingestion.dagster_production_config import map_production_ingestion_defaults
 from map.ingestion.dagster_run_config import (
     map_cluster_smoke_run_config,
     map_validation_reports_run_config,
@@ -123,6 +127,110 @@ def test_dagster_defaults_put_intermediate_artifacts_on_s3() -> None:
     assert sorted_extract["partial_output_root"].startswith(
         f"{DEFAULT_DAGSTER_S3_ARTIFACT_ROOT}/reports/"
     )
+
+
+def test_dagster_boundary_source_overrides_are_scope_specific(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A retired generic boundary setting cannot affect unrelated Dagster jobs."""
+
+    scoped_names = (
+        "MAP_UNSORTED_BLOCK_KML_DIR",
+        "MAP_SORTED_MEDIA_BLOCK_KML_DIR",
+        "MAP_VALIDATION_UNSORTED_BLOCK_KML_DIR",
+        "MAP_PRODUCTION_BLOCK_KML_DIR",
+    )
+    for name in scoped_names:
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("MAP_BLOCK_KML_DIR", "/tmp/legacy-boundaries.kmz")
+
+    assert dagster_config.unsorted_media_intake_defaults()["block_kml_dir"] == (
+        "/var/lib/map-ingestion/gis/IHV-current.kmz"
+    )
+    assert dagster_config.sorted_media_metadata_defaults()["block_kml_dir"] == (
+        "/var/lib/map-ingestion/gis/IHV-current.kmz"
+    )
+    assert dagster_run_config_helpers.review_unsorted_intake_config(
+        output_path="/tmp/review.json",
+        max_sets=0,
+        parse_embedded_gps_content=True,
+    )["block_kml_dir"] == "/var/lib/map-ingestion/gis/IHV-current.kmz"
+    assert map_production_ingestion_defaults()["block_kml_dir"] == (
+        "/var/lib/map-ingestion/gis/IHV-current.kmz"
+    )
+
+    expected_sources = {
+        "MAP_UNSORTED_BLOCK_KML_DIR": "/tmp/unsorted-boundaries.kmz",
+        "MAP_SORTED_MEDIA_BLOCK_KML_DIR": "/tmp/sorted-boundaries.kmz",
+        "MAP_VALIDATION_UNSORTED_BLOCK_KML_DIR": "/tmp/validation-boundaries.kmz",
+        "MAP_PRODUCTION_BLOCK_KML_DIR": "/tmp/production-boundaries.kmz",
+    }
+    for name, source in expected_sources.items():
+        monkeypatch.setenv(name, source)
+
+    assert dagster_config.unsorted_media_intake_defaults()["block_kml_dir"] == (
+        expected_sources["MAP_UNSORTED_BLOCK_KML_DIR"]
+    )
+    assert dagster_config.sorted_media_metadata_defaults()["block_kml_dir"] == (
+        expected_sources["MAP_SORTED_MEDIA_BLOCK_KML_DIR"]
+    )
+    assert dagster_run_config_helpers.review_unsorted_intake_config(
+        output_path="/tmp/review.json",
+        max_sets=0,
+        parse_embedded_gps_content=True,
+    )["block_kml_dir"] == expected_sources["MAP_VALIDATION_UNSORTED_BLOCK_KML_DIR"]
+    assert map_production_ingestion_defaults()["block_kml_dir"] == expected_sources[
+        "MAP_PRODUCTION_BLOCK_KML_DIR"
+    ]
+
+
+def test_dagster_artifact_and_report_overrides_are_scope_specific(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Keep retired shared artifact aliases out of independent Dagster jobs."""
+
+    artifact_root = "s3://canonical/artifacts"
+    monkeypatch.setenv("MAP_DAGSTER_ARTIFACT_ROOT", artifact_root)
+    monkeypatch.setenv("MAP_DAGSTER_S3_ARTIFACT_ROOT", "s3://retired/artifacts")
+    monkeypatch.setenv(
+        "MAP_UNSORTED_EMBEDDED_GPS_CACHE_ROOT",
+        "s3://canonical/unsorted-cache",
+    )
+    monkeypatch.setenv(
+        "MAP_SORTED_MEDIA_EMBEDDED_GPS_CACHE_ROOT",
+        "s3://retired/sorted-cache",
+    )
+    monkeypatch.setenv(
+        "MAP_UNSORTED_FINAL_REPORT_ROOT",
+        "s3://canonical/unsorted-reports",
+    )
+    monkeypatch.setenv(
+        "MAP_SORTED_MEDIA_FINAL_REPORT_ROOT",
+        "s3://canonical/sorted-reports",
+    )
+    monkeypatch.setenv("MAP_DAGSTER_FINAL_REPORT_ROOT", "s3://retired/reports")
+
+    assert dagster_config.dagster_artifact_root_default() == artifact_root
+    assert dagster_config.unsorted_media_intake_defaults()[
+        "embedded_gps_cache_root"
+    ] == "s3://canonical/unsorted-cache"
+    assert dagster_config.sorted_media_metadata_defaults()[
+        "final_report_root"
+    ] == "s3://canonical/sorted-reports"
+    assert dagster_operational_config.unsorted_media_review_table_defaults()[
+        "final_report_root"
+    ] == "s3://canonical/unsorted-reports"
+
+    owners = (
+        dagster_config,
+        dagster_operational_config,
+        dagster_review_actions,
+    )
+    owner_source = "\n".join(
+        Path(module.__file__).read_text(encoding="utf-8") for module in owners
+    )
+    assert "MAP_DAGSTER_S3_ARTIFACT_ROOT" not in owner_source
+    assert "MAP_DAGSTER_FINAL_REPORT_ROOT" not in owner_source
 
 
 def test_unsorted_review_table_run_config_is_zero_config_ready() -> None:

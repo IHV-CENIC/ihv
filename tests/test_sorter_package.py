@@ -12,6 +12,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 
 
 SORTER_MODULES_WITH_RETIRED_BOOTSTRAP = (
+    "scripts.ihv_sorter.dji_capture_keys",
     "scripts.ihv_sorter.kmz_source",
     "scripts.ihv_sorter.sort_unsorted_media_by_block",
 )

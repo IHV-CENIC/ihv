@@ -43,9 +43,11 @@ def test_nightly_wrapper_runs_reconcile_and_clears_delete() -> None:
     script = Path("storage/macos/run-nightly-upload.sh").read_text(encoding="utf-8")
     reconcile_command = "python3 -m storage.scripts.reconcile_backup_before_upload"
     assert reconcile_command in script
-    assert 'PYTHONPATH="${storage_package_root}${PYTHONPATH:+:${PYTHONPATH}}"' in script
+    assert 'PYTHONPATH="${payload_root}${PYTHONPATH:+:${PYTHONPATH}}"' in script
     assert 'PREUPLOAD_RECONCILE_REQUIRED="${PREUPLOAD_RECONCILE_REQUIRED:-1}"' in script
     assert "export DELETE_REMOVED=0" in script
+    assert 'upload_script="${here}/../scripts/upload_ihv_data.sh"' not in script
+    assert 'payload_root="$(cd "${here}/../.." && pwd)"' not in script
     assert script.index(reconcile_command) < script.index('exec "${upload_script}"')
 
 
@@ -56,6 +58,7 @@ def test_nightly_installer_support_copies_the_reconcile_package() -> None:
 
     assert 'mkdir -p "${MACOS_INSTALL_SCRIPTS_DIR}/storage/scripts"' in installer
     assert '"${MACOS_INSTALL_SCRIPTS_DIR}/storage/${package_file}"' in installer
+    assert "nightly-upload payload was not installed completely" in installer
     for helper in (
         "preupload_reconcile_reports.py",
         "preupload_reconcile_unsorted.py",

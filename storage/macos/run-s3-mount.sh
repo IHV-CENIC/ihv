@@ -12,6 +12,10 @@
 # Installer entrypoints:
 #   storage/macos/install.sh --only-s3-mount --install-rclone
 #
+# Runtime layout: The installer places this LaunchAgent wrapper beside its required
+# s3_mount_paths.sh helper under ~/Library/Scripts/ihv. For a manual checkout mount, use
+# storage/scripts/mount_s3_local.sh instead.
+#
 # Exit codes:
 #   1: rclone is missing, the mountpoint cannot be prepared, or the mount command fails.
 #
@@ -30,13 +34,8 @@ set -euo pipefail
 export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:${PATH:-}"
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-if [[ -f "${script_dir}/s3_mount_paths.sh" ]]; then
-    # shellcheck source=../scripts/s3_mount_paths.sh
-    source "${script_dir}/s3_mount_paths.sh"
-else
-    # shellcheck source=../scripts/s3_mount_paths.sh
-    source "${script_dir}/../scripts/s3_mount_paths.sh"
-fi
+# shellcheck source=s3_mount_paths.sh
+source "${script_dir}/s3_mount_paths.sh"
 
 ENV_FILE="${HOME}/.config/ihv/upload.env"
 if [[ -f "${ENV_FILE}" ]]; then

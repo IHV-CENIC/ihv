@@ -23,9 +23,6 @@ failure_log_load_k8s_s3_credentials() {
     if [[ "${PERSIST_LOAD_K8S_SECRET:-1}" == "0" ]]; then
         return 0
     fi
-    if [[ -n "${AWS_ACCESS_KEY_ID:-}" && -n "${AWS_SECRET_ACCESS_KEY:-}" ]]; then
-        return 0
-    fi
     if ! command -v kubectl >/dev/null 2>&1; then
         return 0
     fi
@@ -40,9 +37,9 @@ failure_log_load_k8s_s3_credentials() {
         AWS_SECRET_ACCESS_KEY="$(_failure_log_decode_base64 "${field_value}")"
         export AWS_SECRET_ACCESS_KEY
     fi
-    if [[ -z "${S3_ENDPOINT_URL:-}" ]]; then
+    if [[ -z "${LOG_S3_ENDPOINT_URL:-}" ]]; then
         field_value="$(kubectl -n "${namespace}" get secret "${secret_name}" -o 'jsonpath={.data.S3_ENDPOINT_URL}' 2>/dev/null || true)"
-        S3_ENDPOINT_URL="$(_failure_log_decode_base64 "${field_value}")"
-        export S3_ENDPOINT_URL
+        LOG_S3_ENDPOINT_URL="$(_failure_log_decode_base64 "${field_value}")"
+        export LOG_S3_ENDPOINT_URL
     fi
 }

@@ -1,9 +1,12 @@
-"""Run local ExifTool extraction for embedded GPS and altitude metadata."""
+"""Run local ExifTool extraction for embedded GPS and altitude metadata.
+
+The packaged runtime supplies ``exiftool`` on ``PATH``. Callers can pass an explicit executable
+only for direct integration or test injection; environment state never changes the command.
+"""
 
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
-import os
 from pathlib import Path
 import subprocess
 from typing import Any
@@ -32,7 +35,8 @@ def extract_local_embedded_gps_metadata(
 
     Args:
         media_path: Local media file to inspect.
-        exiftool_cmd: Optional ExifTool executable override.
+        exiftool_cmd: Optional direct ExifTool executable override; defaults to the
+            PATH-resolved ``exiftool`` command.
         sample_every: Video telemetry sampling cadence.
         max_points: Maximum points returned for the file.
         runner: Optional subprocess runner used by tests or callers needing injection.
@@ -64,7 +68,8 @@ def extract_local_embedded_gps_metadata_batch(
 
     Args:
         media_paths: Local media files to inspect.
-        exiftool_cmd: Optional ExifTool executable override.
+        exiftool_cmd: Optional direct ExifTool executable override; defaults to the
+            PATH-resolved ``exiftool`` command.
         sample_every: Video telemetry sampling cadence.
         max_points: Maximum points returned per file.
         runner: Optional subprocess runner used by tests or callers needing injection.
@@ -80,8 +85,9 @@ def extract_local_embedded_gps_metadata_batch(
     }
     if not paths:
         return results
+    executable = exiftool_cmd or "exiftool"
     command = [
-        exiftool_cmd or os.environ.get("MAP_EXIFTOOL_CMD", "exiftool"),
+        executable,
         "-csv",
         "-n",
         "-GPSLatitude",
@@ -113,7 +119,7 @@ def extract_local_embedded_gps_metadata_batch(
     _extract_expanded_video_gps_metadata(
         paths,
         results,
-        exiftool_cmd=exiftool_cmd,
+        exiftool_cmd=executable,
         sample_every=sample_every,
         max_points=max_points,
         runner=runner,
@@ -125,7 +131,7 @@ def _extract_expanded_video_gps_metadata(
     paths: Sequence[Path],
     results: dict[str, dict[str, Any]],
     *,
-    exiftool_cmd: str | None,
+    exiftool_cmd: str,
     sample_every: int,
     max_points: int,
     runner: Callable[..., subprocess.CompletedProcess[str]] | None,
@@ -133,7 +139,7 @@ def _extract_expanded_video_gps_metadata(
     """Parse expanded ExifTool video telemetry when standard CSV fields are empty."""
 
     command_base = [
-        exiftool_cmd or os.environ.get("MAP_EXIFTOOL_CMD", "exiftool"),
+        exiftool_cmd,
         "-ee",
     ]
     for path in paths:

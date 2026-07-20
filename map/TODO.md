@@ -30,6 +30,8 @@
 
 ## Priority Task
 
+- [ ] webapp: audit CSS/styling - improve aesthetics and functionality;
+
 - [/] webui: Build a protected field-capture API: sessions/tracks, notes/scout events,
   presigned media uploads, PostGIS writes, and async media/STT processing.
   - [/] Deploy the Better Auth/CILogon broker and private field workspace to `ihv-cenic`.
@@ -49,12 +51,13 @@
       so audio/video jobs remain queued until the protected GPU runtime is enabled.
   - [x] Add a Scout map layer: filter by date, user, source, event type, and severity; click
         entries for media playback, note details, route context, and public/private visibility.
-    - Added private-by-default event visibility, owner-only visibility updates, and a public-only
-      event/media/route read path. Every public query and short-lived media URL independently
-      requires the event to be public; private owner checks remain unchanged.
-    - Rolled out immutable API `sha256:2e09a81f2833bf96c36965d43b4ae6de6069bd6b27ec1de2a665a28daac06064`
-      and frontend `sha256:d923fb8d9df43a58e15aff2dbe3771fd0e20cd1c931e6cb559e3c6a86b2aff6b`.
-      Live unauthenticated public listing returns `200` with no events, the owner listing still
+    - Added private-by-default event visibility, owner-only visibility updates, and a
+      public-only event/media/route read path. Every public query and short-lived media URL
+      independently requires the event to be public; private owner checks remain unchanged.
+    - Rolled out immutable API
+      `sha256:2e09a81f2833bf96c36965d43b4ae6de6069bd6b27ec1de2a665a28daac06064` and frontend
+      `sha256:d923fb8d9df43a58e15aff2dbe3771fd0e20cd1c931e6cb559e3c6a86b2aff6b`. Live
+      unauthenticated public listing returns `200` with no events, the owner listing still
       returns the expected `401` challenge without a bearer token, and the browser shows the
       public Scout filters and severity-point toggle.
   - [x] Repair Scout-session writes and expose a standalone note path.

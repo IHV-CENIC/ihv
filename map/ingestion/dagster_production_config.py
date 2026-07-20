@@ -69,6 +69,8 @@ def _production_report_output_defaults() -> dict[str, str]:
 def map_production_ingestion_defaults() -> dict[str, Any]:
     """Return defaults for the report-driven production ingestion job.
 
+    ``MAP_PRODUCTION_BLOCK_KML_DIR`` may override the built-in cluster boundary source.
+
     Returns:
         Production report-chain output paths, boundary source, sorted prefix,
         asset root, catalog-store settings, registration limit, and publish
@@ -81,7 +83,7 @@ def map_production_ingestion_defaults() -> dict[str, Any]:
     return {
         **_production_report_output_defaults(),
         "block_kml_dir": _os.environ.get(
-            "MAP_BLOCK_KML_DIR",
+            "MAP_PRODUCTION_BLOCK_KML_DIR",
             _DEFAULT_CLUSTER_BOUNDARY_SOURCE,
         ),
         "sorted_prefix": _os.environ.get("MAP_SORTED_PREFIX", _DEFAULT_SORTED_PREFIX),

@@ -19,6 +19,7 @@ from map.field_capture.repository import (
     FieldCaptureRepository,
     MediaProcessingJob,
     ScoutEvent,
+    json_adapter,
 )
 from map.field_capture.service import FieldCaptureService
 from map.field_capture.settings import ConfigurationError, FieldCaptureSettings
@@ -44,16 +45,16 @@ def _settings_values() -> dict[str, str]:
         "FIELD_CAPTURE_BETTER_AUTH_ISSUER": "https://map.example.test",
         "FIELD_CAPTURE_BETTER_AUTH_JWKS_URL": "https://auth.example.test/api/auth/jwks",
         "FIELD_CAPTURE_BETTER_AUTH_AUDIENCE": "field-capture-api",
-        "S3_BUCKET": "ihv-cenic",
-        "S3_ENDPOINT_URL": "https://s3.example.test",
+        "FIELD_CAPTURE_S3_BUCKET": "ihv-cenic",
+        "FIELD_CAPTURE_S3_ENDPOINT_URL": "https://s3.example.test",
         "FIELD_CAPTURE_S3_REGION": "us-west-2",
         "FIELD_CAPTURE_UPLOAD_PREFIX": "IHV/SCOUT",
-        "AWS_ACCESS_KEY_ID": "s3-key",
-        "AWS_SECRET_ACCESS_KEY": "s3-secret",
-        "POSTGRES_HOST": "map-postgis",
-        "POSTGRES_DB": "ihv-cenic",
-        "POSTGRES_USER": "ihv-cenic",
-        "POSTGRES_PASSWORD": "database-password",
+        "FIELD_CAPTURE_S3_ACCESS_KEY_ID": "s3-key",
+        "FIELD_CAPTURE_S3_SECRET_ACCESS_KEY": "s3-secret",
+        "FIELD_CAPTURE_POSTGRES_HOST": "map-postgis",
+        "FIELD_CAPTURE_POSTGRES_DATABASE": "ihv-cenic",
+        "FIELD_CAPTURE_POSTGRES_USER": "ihv-cenic",
+        "FIELD_CAPTURE_POSTGRES_PASSWORD": "database-password",
         "FIELD_CAPTURE_STT_URL": "http://map-field-capture-stt:8080/v1/audio/transcriptions",
         "FIELD_CAPTURE_STT_API_KEY": "stt-secret",
         "FIELD_CAPTURE_STT_MODEL": CANARY_QWEN_MODEL,
@@ -85,6 +86,42 @@ def test_settings_require_explicit_better_auth_s3_postgis_and_stt_contracts() ->
         ConfigurationError, match="FIELD_CAPTURE_BETTER_AUTH_JWKS_URL is required"
     ):
         FieldCaptureSettings.from_env(values)
+
+
+def test_settings_reject_generic_s3_and_postgis_compatibility_aliases() -> None:
+    """Field-capture processes accept only their dedicated configuration contract."""
+
+    legacy_aliases = {
+        "FIELD_CAPTURE_S3_BUCKET": "S3_BUCKET",
+        "FIELD_CAPTURE_S3_ACCESS_KEY_ID": "AWS_ACCESS_KEY_ID",
+        "FIELD_CAPTURE_S3_SECRET_ACCESS_KEY": "AWS_SECRET_ACCESS_KEY",
+        "FIELD_CAPTURE_POSTGRES_HOST": "POSTGRES_HOST",
+        "FIELD_CAPTURE_POSTGRES_DATABASE": "POSTGRES_DB",
+        "FIELD_CAPTURE_POSTGRES_USER": "POSTGRES_USER",
+        "FIELD_CAPTURE_POSTGRES_PASSWORD": "POSTGRES_PASSWORD",
+    }
+
+    for required_name, generic_name in legacy_aliases.items():
+        values = _settings_values()
+        values[generic_name] = values.pop(required_name)
+
+        with pytest.raises(ConfigurationError, match=f"{required_name} is required"):
+            FieldCaptureSettings.from_env(values)
+
+    endpoint_values = _settings_values()
+    endpoint_values["S3_ENDPOINT_URL"] = endpoint_values.pop(
+        "FIELD_CAPTURE_S3_ENDPOINT_URL"
+    )
+    assert FieldCaptureSettings.from_env(endpoint_values).s3.endpoint_url is None
+
+    default_values = _settings_values()
+    default_values.pop("FIELD_CAPTURE_S3_REGION")
+    default_values["AWS_DEFAULT_REGION"] = "eu-west-1"
+    default_values["FIELD_CAPTURE_POSTGRES_PORT"] = "6543"
+    default_values["PGPORT"] = default_values.pop("FIELD_CAPTURE_POSTGRES_PORT")
+    settings = FieldCaptureSettings.from_env(default_values)
+    assert settings.s3.region == "us-west-2"
+    assert settings.postgres.port == 5432
 
 
 def test_repository_connection_registers_psycopg_uuid_adaptation(
@@ -129,6 +166,28 @@ def test_repository_connection_registers_psycopg_uuid_adaptation(
             "user": "ihv-cenic",
         }
     ]
+
+
+def test_repository_json_adapter_requires_the_packaged_psycopg_driver(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Keep field-capture JSON writes on the image's explicit psycopg2 contract."""
+
+    source = Path("map/field_capture/repository.py").read_text(encoding="utf-8")
+
+    class Json:
+        def __init__(self, value: object) -> None:
+            self.value = value
+
+    monkeypatch.setitem(
+        __import__("sys").modules, "psycopg2.extras", SimpleNamespace(Json=Json)
+    )
+
+    adapted = json_adapter({"capture": "record"})
+
+    assert isinstance(adapted, Json)
+    assert adapted.value == {"capture": "record"}
+    assert "except ImportError" not in source
 
 
 def test_better_auth_verifier_requires_a_valid_bearer_claim_set(
@@ -520,11 +579,47 @@ def test_field_capture_manifest_wires_secrets_and_init_migration() -> None:
     assert init["image"] == "__MAP_FIELD_CAPTURE_IMAGE__"
     assert api["readinessProbe"]["httpGet"]["path"] == "/healthz"
     assert pod_spec["automountServiceAccountToken"] is False
-    assert [item["secretRef"]["name"] for item in api["envFrom"]] == [
-        "map-field-capture-runtime",
-        "s3-credentials",
-        "map-postgis-credentials",
-    ]
+    for container in (init, api):
+        assert [item["secretRef"]["name"] for item in container["envFrom"]] == [
+            "map-field-capture-runtime"
+        ]
+        env = {item["name"]: item for item in container["env"]}
+        assert env["FIELD_CAPTURE_S3_BUCKET"]["value"] == "ihv-cenic"
+        assert env["FIELD_CAPTURE_S3_REGION"]["value"] == "us-west-2"
+        assert env["FIELD_CAPTURE_POSTGRES_HOST"]["value"] == "map-postgis"
+        assert env["FIELD_CAPTURE_POSTGRES_PORT"]["value"] == "5432"
+        assert {
+            name: item["valueFrom"]["secretKeyRef"]
+            for name, item in env.items()
+            if "valueFrom" in item
+        } == {
+            "FIELD_CAPTURE_S3_ENDPOINT_URL": {
+                "name": "s3-credentials",
+                "key": "S3_ENDPOINT_URL",
+                "optional": True,
+            },
+            "FIELD_CAPTURE_S3_ACCESS_KEY_ID": {
+                "name": "s3-credentials",
+                "key": "AWS_ACCESS_KEY_ID",
+            },
+            "FIELD_CAPTURE_S3_SECRET_ACCESS_KEY": {
+                "name": "s3-credentials",
+                "key": "AWS_SECRET_ACCESS_KEY",
+            },
+            "FIELD_CAPTURE_POSTGRES_DATABASE": {
+                "name": "map-postgis-credentials",
+                "key": "POSTGRES_DB",
+            },
+            "FIELD_CAPTURE_POSTGRES_USER": {
+                "name": "map-postgis-credentials",
+                "key": "POSTGRES_USER",
+            },
+            "FIELD_CAPTURE_POSTGRES_PASSWORD": {
+                "name": "map-postgis-credentials",
+                "key": "POSTGRES_PASSWORD",
+            },
+        }
+        assert not {"POSTGRES_HOST", "PGPORT", "S3_BUCKET", "AWS_DEFAULT_REGION"} & set(env)
     assert service["spec"]["selector"] == {"app": "map-field-capture-api"}
     assert {document["kind"] for document in documents} == {"Deployment", "Service"}
 
@@ -646,6 +741,21 @@ def test_canary_manifest_is_gpu_backed_and_has_no_public_ingress() -> None:
     assert service["spec"]["type"] == "ClusterIP"
     assert worker["spec"]["replicas"] == 0
     assert worker_container["command"] == ["python", "-m", "map.field_capture.worker"]
+    assert [item["secretRef"]["name"] for item in worker_container["envFrom"]] == [
+        "map-field-capture-runtime"
+    ]
+    worker_env = {item["name"]: item for item in worker_container["env"]}
+    assert worker_env["FIELD_CAPTURE_S3_BUCKET"]["value"] == "ihv-cenic"
+    assert worker_env["FIELD_CAPTURE_POSTGRES_HOST"]["value"] == "map-postgis"
+    assert worker_env["FIELD_CAPTURE_S3_ACCESS_KEY_ID"]["valueFrom"]["secretKeyRef"] == {
+        "name": "s3-credentials",
+        "key": "AWS_ACCESS_KEY_ID",
+    }
+    assert worker_env["FIELD_CAPTURE_POSTGRES_PASSWORD"]["valueFrom"]["secretKeyRef"] == {
+        "name": "map-postgis-credentials",
+        "key": "POSTGRES_PASSWORD",
+    }
+    assert not {"POSTGRES_HOST", "PGPORT", "S3_BUCKET", "AWS_DEFAULT_REGION"} & set(worker_env)
     assert [item["key"] for item in trigger_auth["spec"]["secretTargetRef"]] == [
         "PGUSER",
         "PGPASSWORD",

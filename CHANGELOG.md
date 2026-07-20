@@ -1,6 +1,99 @@
 # Changelog
 
+## 2026-07-20
+
+- Retired the map ExifTool runtime environment fallback. Embedded-GPS extraction now invokes the
+  packaged PATH-resolved `exiftool` command unless its direct API injection is used; the
+  unadvertised `MAP_EXIFTOOL_CMD` override is gone with source-boundary coverage.
+
+- Retired paused ScaleODM task-level S3 overrides. The retained API plan now sends only task
+  identity, S3 prefixes, and processing options; the ScaleODM deployment alone owns endpoint,
+  region, and credentials.
+
+- Retired the sorted-mismatch AWS CLI configuration override. The approved-correction request
+  and Dagster job now use the shared `MAP_AWS_CLI`/`PATH` command owner instead of accepting an
+  unadvertised per-job executable or hard-coded image path.
+
+- Retired live-catalog psycopg2 JSON-adapter fallbacks. Field-capture and Dagster live writers
+  now require their packaged driver for JSON adaptation; the Dagster image declares that runtime
+  dependency directly, and boundary tests prevent raw Python mappings from returning.
+
+- Retired the map CLI live-store capability shim. Boundary and sensor loaders now use the
+  explicit initialized PostGIS/pgSTAC store contract, reject local stores before reading input,
+  and no longer probe generic catalog backends for optional persistence methods.
+
+- Retired map-ingestion AWS CLI environment and image-path discovery fallbacks. Map S3 command
+  owners now use an explicit `MAP_AWS_CLI` or the PATH-resolved `aws` executable, and sorted
+  mismatch correction uses that shared contract rather than its own environment lookup.
+
+- Retired generic Dagster artifact and final-report environment aliases. Intermediate paths now
+  use `MAP_DAGSTER_ARTIFACT_ROOT`, and unsorted, sorted, and review-action publication retain
+  only their scoped overrides; a boundary regression keeps the retired shared aliases absent.
+
+- Retired the unused Nextcloud public-share client. The direct S3/CephFS cutover now has no
+  standalone share-listing CLI, URL parser, or public WebDAV transport in the repository; an
+  absence regression prevents the retired modules and operator documentation from returning.
+
+- Retired the legacy `GIS/BLOCKS` per-block KML extract. The sorter and UgCS summary CLI now use
+  an explicit KMZ boundary source, live PostGIS export writes one transient KMZ for Kubernetes
+  runs, and the 39 duplicate checked-in KML files are gone with a source-absence regression.
+
 ## 2026-07-19
+
+- Retired the map `insta360` source alias. Raw intake, metadata, spatial filtering, review, and
+  split policy now require canonical `i360` source tokens; operator docs retain Insta360 only as
+  the camera product name, and a regression keeps the alias absent from policy owners.
+
+- Retired the FastMCP tool-registry compatibility fallback. The MCP server now requires FastMCP
+  v2, validates its fixed tool contract through public `get_tools()`, and no longer silently skips
+  validation against old `tools` or `_tools` fields.
+
+- Retired the I360 segment-grouping facade. The temporal-spatial grouping owner now directly
+  normalizes ready intake records and adds catalog annotations; current-intake and merged-report
+  paths import it directly, and a source-absence regression prevents the pass-through module
+  from returning.
+
+- Retired map-intake suffix-preserving Insta360 LRV compatibility. Intake grouping and sidecar
+  association now accept only canonical capture-level `LRV_..._01_NNN.lrv` objects, while
+  segmented INSV media still group normally; the live unsorted inventory has no legacy proxies.
+
+- Retired suffix-preserving Insta360 LRV proxy lookup. Discovery, ExifTool GPS extraction, and
+  reuse fingerprints now use one canonical capture-level LRV name; the live unsorted I360
+  inventory has no legacy proxy objects.
+
+- Retired legacy Mini non-DJI fallback grouping. The standalone sorter and map intake now share
+  the DJI timestamp/index contract and reject unsupported Mini media instead of silently applying
+  folder or per-video behavior; live unsorted inventory contained no meaningful exception.
+
+- Retired generic map-ingestion Postgres and artifact S3 environment aliases. The live catalog,
+  sorter boundary export, and Dagster artifact I/O now consume only the canonical
+  `POSTGRES_*` and `S3_ENDPOINT_URL` contract; the PostGIS manifest documents retained `PG*`
+  keys as third-party pgSTAC/stac-fastapi requirements rather than IHV fallbacks.
+
+- Retired generic S3 failure-log environment fallbacks. Bash, Python, rclone, and manual
+  inspection now use only `LOG_S3_*` settings; every deployed failure-log wrapper maps the
+  existing Secret endpoint key explicitly, and the manual checker reuses shared credential
+  loading rather than its duplicate decoder.
+
+- Retired the MCP LaunchAgent global-Python fallback. Installation and runtime now require the
+  repository virtualenv, so the local MCP/ngrok pair cannot silently start under an arbitrary
+  interpreter; the MCP runbook and missing-venv regression use the same contract.
+
+- Retired failure-log persistence helper-path overrides. Local Job tools, the CronJob wrapper,
+  MCP restart validation, and the generated ConfigMap now use the colocated persistence owner
+  through `job_failure_logging_common.sh`; end-to-end tests retain real persisted-bundle coverage.
+
+- Retired the generic Dagster boundary-source environment alias. Unsorted, sorted, validation,
+  and production jobs now use only their scoped `MAP_*_BLOCK_KML_DIR` settings or the built-in
+  cluster KMZ default; deployment and boundary-source guidance no longer distribute the alias.
+
+- Retired the field-capture generic S3, AWS, and PostGIS environment fallbacks. The API,
+  migration, and media worker now receive explicit `FIELD_CAPTURE_*` settings mapped from the
+  existing shared Secrets, with configuration and manifest boundary coverage.
+
+- Retired local S3-mount rclone binary overrides and private-path fallbacks. Manual root and
+  import/export mounts now use the same PATH-resolved `rclone` contract as the macOS installer
+  and LaunchAgent, with regression coverage for both Linux mount flows.
 
 - Added private opt-in Scout mode to the field workspace. It records an owned GPS track at a
   bounded cadence, keeps notes geolocated to that track, and turns browser audio/video streams
@@ -177,6 +270,14 @@
   the workspace-upload stage before COG publication; the obsolete cross-namespace RBAC manifest
   and its test are gone. Live inspection found no active batch Jobs and a terminal 45-entry
   approval manifest before the source cleanup.
+
+- Retired the sorter map-ingestion DJI capture-key compatibility asset. Mini grouping and map
+  intake now import the sorter-owned parser directly, while sorter ConfigMaps stage no map helper
+  solely for that legacy dependency.
+
+- Retired macOS LaunchAgent checkout fallbacks. The S3-mount and nightly-upload wrappers now
+  require the payload installed beside them, while manual checkout operations use the canonical
+  mount and upload CLIs; installer and regression checks ensure that payload is complete.
 
 ## 2026-07-18
 

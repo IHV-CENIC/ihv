@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from map.ingestion.dji_capture_keys import dji_capture_key
+import pytest
+
 from scripts.ihv_sorter.models import MediaSet, S3Context
 from scripts.ihv_sorter.scan_discovery import discover_sets, discover_sets_from_s3
 from scripts.ihv_sorter.scan_discovery_sources import (
@@ -25,13 +26,6 @@ def _touch(path: Path) -> None:
     """Create one empty media fixture file."""
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(b"")
-
-
-def test_dji_capture_key_reads_timestamp_and_index() -> None:
-    """Normalize Mini capture keys from DJI media filenames."""
-    assert dji_capture_key("DJI_20260325150238_0001_D.MP4") == "DJI_20260325150238_0001"
-    assert dji_capture_key("dji_20260325150238.lrf") == "DJI_20260325150238"
-    assert dji_capture_key("VID_20260325150238_0001.MP4") == ""
 
 
 def test_mini_source_sets_group_files_by_capture_timestamp() -> None:
@@ -181,27 +175,23 @@ def test_s3_m3m_discovery_uses_direct_child_media_only(tmp_path: Path) -> None:
     assert _media_names(sets[1]) == ["loose.JPG"]
 
 
-def test_mini_source_sets_keep_legacy_fallback_for_unmatched_files() -> None:
-    """Keep unmatched Mini files in the old video/image fallback flow."""
+def test_mini_source_sets_reject_non_dji_media() -> None:
+    """Reject non-DJI Mini media instead of restoring fallback grouping."""
     source_root = Path("/unsorted/Mini")
     child = source_root / "misc"
 
-    sets = build_drone_source_sets(
-        "mini",
-        source_root=source_root,
-        child_media_files={
-            child: [
-                child / "CLIP0001.MP4",
-                child / "IMG0001.JPG",
-            ]
-        },
-        loose_media=[],
-    )
-
-    assert [(media_set.mode, media_set.set_path) for media_set in sets] == [
-        ("i360-video-set", child / "CLIP0001.MP4"),
-        ("folder-set", child),
-    ]
+    with pytest.raises(ValueError, match="Unsupported Mini media filename"):
+        build_drone_source_sets(
+            "mini",
+            source_root=source_root,
+            child_media_files={
+                child: [
+                    child / "CLIP0001.MP4",
+                    child / "IMG0001.JPG",
+                ]
+            },
+            loose_media=[],
+        )
 
 
 def test_mini_timestamp_set_destination_uses_logical_set_leaf() -> None:

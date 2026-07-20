@@ -55,6 +55,52 @@ def test_extract_local_embedded_gps_metadata_uses_video_track_flag(tmp_path: Pat
     ]
 
 
+def test_extract_local_embedded_gps_metadata_ignores_retired_env_override(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The packaged PATH command remains authoritative over retired environment state."""
+
+    media_path = tmp_path / "DJI_20260325150238_0001_D.JPG"
+    media_path.write_text("placeholder", encoding="utf-8")
+    seen_commands: list[list[str]] = []
+    monkeypatch.setenv("MAP_EXIFTOOL_CMD", "retired-exiftool")
+
+    def fake_runner(
+        command: list[str],
+        *,
+        check: bool,
+        capture_output: bool,
+        text: bool,
+    ) -> subprocess.CompletedProcess[str]:
+        seen_commands.append(command)
+        return subprocess.CompletedProcess(
+            command,
+            0,
+            stdout="SourceFile,GPSLatitude,GPSLongitude\n",
+            stderr="",
+        )
+
+    extract_local_embedded_gps_metadata(media_path, runner=fake_runner)
+
+    assert seen_commands == [
+        [
+            "exiftool",
+            "-csv",
+            "-n",
+            "-GPSLatitude",
+            "-GPSLongitude",
+            "-GPSAltitude",
+            "-AbsoluteAltitude",
+            "-RelativeAltitude",
+            str(media_path),
+        ]
+    ]
+    assert "MAP_EXIFTOOL_CMD" not in Path(embedded_gps_local.__file__).read_text(
+        encoding="utf-8"
+    )
+
+
 def test_extract_local_embedded_gps_metadata_batch_maps_points_by_source(
     tmp_path: Path,
 ) -> None:

@@ -28,7 +28,13 @@ Set boundaries are source-specific: I360 captures are one video per set, M3M cap
 immediate child folder, and Mini captures use the leading DJI timestamp/index token on matching
 `.mp4`, `.lrf`, and still-image filenames. That Mini rule lets one shared subfolder produce
 multiple logical video sets while keeping each media file paired with its per-file `.srt`,
-`.csv`, or `.gpx` sidecar during GPS assignment.
+`.csv`, or `.gpx` sidecar during GPS assignment. Mini media must use that DJI filename contract;
+the sorter rejects non-DJI Mini media instead of silently falling back to folder or per-video
+grouping.
+
+`dji_capture_keys.py` owns the shared DJI filename parser and Mini suffix allowlist. Map intake
+imports that sorter owner directly, so both paths apply the same grouping rule without staging a
+map-ingestion compatibility module in the sorter Job ConfigMap.
 
 In cluster runs, the Job reads media directly from the `ihv-data-cephfs` PVC and uploads report
 artifacts to the configured S3 output prefix. When a previous `unsorted_media_report.json` is
@@ -183,6 +189,8 @@ can import `scripts.ihv_sorter`.
 - Unsorted media root: `CEPHFS_SOURCE_PATH`, defaulting to `IHV_UPLOAD/_unsorted`
 - Block geometry: `POSTGIS_BOUNDARY_TYPE` rows from `POSTGIS_SCHEMA`, defaulting to
   `vineyard_block` in `gis` on the `map-postgis` service
+- PostGIS connection: canonical `POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_DB`,
+  `POSTGRES_USER`, and `POSTGRES_PASSWORD` values from `map-postgis-credentials`
 - Previous report state: `unsorted_media_report.json` under `S3_OUTPUT_PREFIX`
 
 Without an explicit unsorted-root override, local runs first probe
@@ -195,7 +203,9 @@ install paths.
 
 When reading from S3 paths, the sorter has a separate local-CLI staging mode for one media file
 and sidecars at a time. That mode is not used by the mounted-CephFS I360 path described above;
-the I360 LRV proxy is read in place and is never copied to local scratch.
+the canonical capture-level I360 LRV proxy is read in place and is never copied to local scratch.
+Segmented INSV files use that same capture-level proxy name; suffix-preserving LRV names are not
+supported.
 
 Internally, `s3_media_localization` owns virtual-path conversion, object-key construction,
 download retries, and temporary staging cleanup. `gps_localization` owns only per-file and

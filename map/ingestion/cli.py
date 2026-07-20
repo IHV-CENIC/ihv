@@ -32,6 +32,37 @@ def run_with_args(args: argparse.Namespace) -> dict[str, Any]:
     if args.command == "scaleodm-submit":
         return _cli_report_commands.run_scaleodm_submit_command(args)
 
+    if args.command == "load-boundaries":
+        store = _catalog_backends.live_catalog_store_from_settings(
+            store_kind=args.store_kind,
+        )
+        records = _boundaries.boundary_records_from_source(
+            args.source,
+            boundary_type=args.boundary_type,
+        )
+        paths = [store.save_boundary(record) for record in records]
+        return {
+            "boundary_count": len(records),
+            "boundary_type": args.boundary_type,
+            "source": args.source,
+            "paths": paths,
+        }
+    if args.command == "load-sensors":
+        store = _catalog_backends.live_catalog_store_from_settings(
+            store_kind=args.store_kind,
+        )
+        records = _sensors.sensor_records_from_csv(
+            args.source,
+            influx_source=args.influx_device_source,
+        )
+        paths = [store.save_sensor(record) for record in records]
+        return {
+            "sensor_count": len(records),
+            "source": args.source,
+            "influx_device_source": args.influx_device_source,
+            "paths": paths,
+        }
+
     store = _catalog_backends.catalog_store_from_settings(
         store_kind=args.store_kind,
         store_root=args.store_root,
@@ -104,34 +135,6 @@ def run_with_args(args: argparse.Namespace) -> dict[str, Any]:
         return _cli_report_commands.run_publish_report_command(args, store)
     if args.command == "sorting-approval-plan":
         return _cli_report_commands.run_sorting_approval_command(args)
-    if args.command == "load-boundaries":
-        records = _boundaries.boundary_records_from_source(
-            args.source,
-            boundary_type=args.boundary_type,
-        )
-        if not hasattr(store, "save_boundary"):
-            raise ValueError("load-boundaries requires --store-kind live")
-        paths = [store.save_boundary(record) for record in records]
-        return {
-            "boundary_count": len(records),
-            "boundary_type": args.boundary_type,
-            "source": args.source,
-            "paths": paths,
-        }
-    if args.command == "load-sensors":
-        records = _sensors.sensor_records_from_csv(
-            args.source,
-            influx_source=args.influx_device_source,
-        )
-        if not hasattr(store, "save_sensor"):
-            raise ValueError("load-sensors requires --store-kind live")
-        paths = [store.save_sensor(record) for record in records]
-        return {
-            "sensor_count": len(records),
-            "source": args.source,
-            "influx_device_source": args.influx_device_source,
-            "paths": paths,
-        }
     raise ValueError(f"unknown command: {args.command}")
 
 

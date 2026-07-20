@@ -31,7 +31,9 @@ A reusable wrapper script that:
 
 The Bash wrapper directly sources `job_failure_logging_common.sh`; that paired helper is a
 required entry in the generated failure-logging ConfigMap, so a partial mount now fails during
-startup instead of reaching an undefined job-resolution function later.
+startup instead of reaching an undefined job-resolution function later. The common helper owns
+the paired `persist_k8s_failure_logs.sh` path, so all Bash callers use the colocated persistence
+entrypoint rather than accepting a helper-path override.
 
 **Usage:**
 
@@ -129,6 +131,7 @@ Each failure bundle includes:
 | `FAILURE_ALERT_STATE_FILE` | `/tmp/ihv-k8s-failure-alert-state.json` | JSON alert-dedupe state file      |
 | `LOG_S3_BUCKET`            | `ihv-cenic`                              | S3 bucket                         |
 | `LOG_S3_PREFIX`            | `_logs`                                  | S3 prefix                         |
+| `LOG_S3_ENDPOINT_URL`      | `https://s3-west.nrp-nautilus.io`        | Map from the S3 Secret key        |
 | `RESOURCE_TYPE`            | `job`/`pod`                              | Target resource type              |
 | `RESOURCE_NAME`            | (derived from pod)                       | Target resource name              |
 
@@ -152,6 +155,9 @@ stringData:
 Jobs that should send SMTP alerts also mount `jhub-hub-restart-email` with `optional: true`.
 That Secret supplies `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURITY`, `SMTP_USERNAME`,
 `SMTP_PASSWORD`, `SMTP_FROM`, and `ALERT_EMAIL_TO`.
+
+Failure-log wrappers map the `s3-credentials` Secret's `S3_ENDPOINT_URL` key directly to
+`LOG_S3_ENDPOINT_URL`; they do not inherit the generic S3 endpoint setting as a fallback.
 
 ## Deployment Steps
 

@@ -130,9 +130,9 @@ def _route_boundary_best_fit_row(base_row: Mapping[str, Any]) -> bool:
 
 
 def _i360_row(base_row: Mapping[str, Any]) -> bool:
-    """Return whether this review row came from an I360/Insta360 source."""
+    """Return whether this review row came from the canonical I360 source."""
 
-    return str(base_row.get("source") or "").strip().lower() in {"i360", "insta360"}
+    return str(base_row.get("source") or "").strip().lower() == "i360"
 
 
 def _shared_context(split_candidate: Mapping[str, Any]) -> Mapping[str, Any]:

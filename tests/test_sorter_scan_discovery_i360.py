@@ -4,11 +4,12 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from scripts.ihv_sorter import scan_discovery_i360
 from scripts.ihv_sorter import scan_discovery_sources
 from scripts.ihv_sorter.scan_discovery_i360 import (
     build_i360_video_sets,
     canonical_i360_video_key,
-    i360_lrv_proxy_names,
+    i360_lrv_proxy_name,
 )
 
 
@@ -21,13 +22,13 @@ def test_canonical_i360_video_key_normalizes_segmented_capture_names() -> None:
     assert canonical_i360_video_key("CLIP_0001.mov") == ""
 
 
-def test_i360_lrv_proxy_names_include_exact_and_capture_level_candidates() -> None:
-    """Preserve both legacy segmented and current capture-level LRV names."""
-    assert i360_lrv_proxy_names("VID_20260107_120100_00_023-004.insv") == (
-        "LRV_20260107_120100_01_023-004.lrv",
-        "LRV_20260107_120100_01_023.lrv",
+def test_i360_lrv_proxy_name_uses_only_capture_level_name() -> None:
+    """Keep segmented INSV media on the canonical LRV proxy name."""
+    assert (
+        i360_lrv_proxy_name("VID_20260107_120100_00_023-004.insv")
+        == "LRV_20260107_120100_01_023.lrv"
     )
-    assert i360_lrv_proxy_names("VID_20260107_120100_00_023.mp4") == ()
+    assert i360_lrv_proxy_name("VID_20260107_120100_00_023.mp4") == ""
 
 
 def test_i360_video_sets_prefer_insv_and_keep_unkeyed_videos() -> None:
@@ -60,7 +61,8 @@ def test_generic_source_owner_does_not_reexport_i360_capture_policy() -> None:
     for name in (
         "build_i360_video_sets",
         "canonical_i360_video_key",
-        "i360_lrv_proxy_names",
+        "i360_lrv_proxy_name",
     ):
         assert name not in scan_discovery_sources.__all__
         assert not hasattr(scan_discovery_sources, name)
+    assert not hasattr(scan_discovery_i360, "i360_lrv_proxy_names")

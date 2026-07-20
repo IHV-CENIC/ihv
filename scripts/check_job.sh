@@ -23,8 +23,6 @@ source "${here}/../splat/scripts/common.sh"
 load_scene_config
 failure_log_require_command kubectl || exit 2
 
-persist_logs_helper="${PERSIST_K8S_LOGS_HELPER:-${here}/persist_k8s_failure_logs.sh}"
-
 job_name="${1:-}"
 namespace="${2:-${K8S_NAMESPACE:-ihv-cenic}}"
 shift_count=0
@@ -100,7 +98,6 @@ if [[ "${wait_mode}" == "1" ]]; then
 		if [[ "${failed}" -ge 1 ]]; then
 			print_k8s_job_failure_diagnostics "${job_name}" "${namespace}" 1 1
 			persist_k8s_failure_logs_if_enabled \
-				"${persist_logs_helper}" \
 				"job" \
 				"${job_name}" \
 				"${namespace}" \
@@ -117,7 +114,6 @@ if [[ "${wait_mode}" == "1" ]]; then
 			echo "Timed out waiting for job: ${job_name} (ns=${namespace})" >&2
 			print_k8s_job_failure_diagnostics "${job_name}" "${namespace}" 1 0
 			persist_k8s_failure_logs_if_enabled \
-				"${persist_logs_helper}" \
 				"job" \
 				"${job_name}" \
 				"${namespace}" \
@@ -154,7 +150,6 @@ fi
 
 if [[ "${failed}" -ge 1 ]]; then
 	persist_k8s_failure_logs_if_enabled \
-		"${persist_logs_helper}" \
 		"job" \
 		"${job_name}" \
 		"${namespace}" \

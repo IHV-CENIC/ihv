@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from typing import Any
 from urllib.parse import quote
 
+from map.ingestion.s3_cli import aws_cli_base as _aws_cli_base
 from map.ingestion.sorted_mismatch_contracts import (
     SortedMismatchS3Root as _SortedMismatchS3Root,
     same_object as _same_object,
@@ -26,13 +27,12 @@ class SortedMismatchRuntime:
 
 def runtime_from_request(
     *,
-    aws_cli: str | None,
     endpoint_url: str | None,
 ) -> SortedMismatchRuntime:
-    """Build AWS CLI runtime settings from request values and environment defaults."""
+    """Build runtime settings from the shared AWS CLI and S3 endpoint owners."""
 
     return SortedMismatchRuntime(
-        aws=aws_cli or os.environ.get("MAP_AWS_CLI") or "aws",
+        aws=_aws_cli_base(None)[0],
         endpoint_url=endpoint_url or os.environ.get("S3_ENDPOINT_URL") or None,
     )
 

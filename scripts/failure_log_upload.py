@@ -189,11 +189,7 @@ class FailureLogUploadSettings:
             Settings populated from ``LOG_S3_*`` and AWS environment variables.
         """
 
-        endpoint_url = (
-            os.environ.get("LOG_S3_ENDPOINT_URL")
-            or os.environ.get("S3_ENDPOINT_URL")
-            or DEFAULT_ENDPOINT
-        )
+        endpoint_url = os.environ.get("LOG_S3_ENDPOINT_URL") or DEFAULT_ENDPOINT
         return cls(
             bucket=os.environ.get("LOG_S3_BUCKET", "ihv-cenic"),
             prefix=os.environ.get("LOG_S3_PREFIX", "_logs"),

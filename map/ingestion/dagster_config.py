@@ -40,10 +40,7 @@ def dagster_artifact_root_default(*parts: str) -> str:
 
     root = _os.environ.get(
         "MAP_DAGSTER_ARTIFACT_ROOT",
-        _os.environ.get(
-            "MAP_DAGSTER_S3_ARTIFACT_ROOT",
-            DEFAULT_DAGSTER_S3_ARTIFACT_ROOT,
-        ),
+        DEFAULT_DAGSTER_S3_ARTIFACT_ROOT,
     )
     clean_parts = [part.strip("/") for part in parts if part.strip("/")]
     return "/".join([root.rstrip("/"), *clean_parts])
@@ -51,6 +48,8 @@ def dagster_artifact_root_default(*parts: str) -> str:
 
 def unsorted_media_intake_defaults() -> dict[str, _Any]:
     """Return defaults used by the unsorted intake asset and schedule.
+
+    ``MAP_UNSORTED_BLOCK_KML_DIR`` alone may override the built-in cluster boundary source.
 
     Returns:
         Dagster op config for scanning unsorted media, including source URI,
@@ -80,7 +79,7 @@ def unsorted_media_intake_defaults() -> dict[str, _Any]:
         "parse_sidecar_content": _bool_env("MAP_UNSORTED_PARSE_SIDECAR_CONTENT", True),
         "block_kml_dir": _os.environ.get(
             "MAP_UNSORTED_BLOCK_KML_DIR",
-            _os.environ.get("MAP_BLOCK_KML_DIR", DEFAULT_CLUSTER_BOUNDARY_SOURCE),
+            DEFAULT_CLUSTER_BOUNDARY_SOURCE,
         ),
         "parse_embedded_gps_content": _bool_env(
             "MAP_UNSORTED_PARSE_EMBEDDED_GPS_CONTENT",
@@ -106,10 +105,7 @@ def unsorted_media_intake_defaults() -> dict[str, _Any]:
         ),
         "embedded_gps_cache_root": _os.environ.get(
             "MAP_UNSORTED_EMBEDDED_GPS_CACHE_ROOT",
-            _os.environ.get(
-                "MAP_SORTED_MEDIA_EMBEDDED_GPS_CACHE_ROOT",
-                dagster_artifact_root_default("cache", "embedded-gps"),
-            ),
+            dagster_artifact_root_default("cache", "embedded-gps"),
         ),
         "set_report_cache_root": _os.environ.get(
             "MAP_UNSORTED_SET_REPORT_CACHE_ROOT",
@@ -138,6 +134,8 @@ def unsorted_media_intake_defaults() -> dict[str, _Any]:
 def sorted_media_metadata_defaults() -> dict[str, _Any]:
     """Return defaults used by the sorted metadata asset and schedule.
 
+    ``MAP_SORTED_MEDIA_BLOCK_KML_DIR`` alone may override the built-in cluster boundary source.
+
     Returns:
         Dagster op config for sorted-media metadata reports, including source
         URI, output path, sidecar parsing, and extractor-output controls.
@@ -163,7 +161,7 @@ def sorted_media_metadata_defaults() -> dict[str, _Any]:
         "parse_sidecar_content": _bool_env("MAP_SORTED_MEDIA_PARSE_SIDECAR_CONTENT", True),
         "block_kml_dir": _os.environ.get(
             "MAP_SORTED_MEDIA_BLOCK_KML_DIR",
-            _os.environ.get("MAP_BLOCK_KML_DIR", DEFAULT_CLUSTER_BOUNDARY_SOURCE),
+            DEFAULT_CLUSTER_BOUNDARY_SOURCE,
         ),
         "parse_embedded_gps_content": _bool_env(
             "MAP_SORTED_MEDIA_PARSE_EMBEDDED_GPS_CONTENT",
@@ -204,10 +202,7 @@ def sorted_media_metadata_defaults() -> dict[str, _Any]:
         ),
         "final_report_root": _os.environ.get(
             "MAP_SORTED_MEDIA_FINAL_REPORT_ROOT",
-            _os.environ.get(
-                "MAP_DAGSTER_FINAL_REPORT_ROOT",
-                dagster_artifact_root_default("reports"),
-            ),
+            dagster_artifact_root_default("reports"),
         ),
         "record_extractor_outputs": _bool_env(
             "MAP_SORTED_MEDIA_RECORD_EXTRACTOR_OUTPUTS",

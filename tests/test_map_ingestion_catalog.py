@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from argparse import Namespace
 import json
 from pathlib import Path
 
@@ -48,6 +49,7 @@ def test_catalog_backend_selection_has_a_dedicated_owner(tmp_path: Path) -> None
     assert set(catalog_backends.__all__) == {
         "catalog_store_from_config",
         "catalog_store_from_settings",
+        "live_catalog_store_from_settings",
     }
     assert catalog_store_module.__all__ == ["CatalogStore"]
     for name in ("catalog_store_from_config", "catalog_store_from_settings"):
@@ -60,6 +62,100 @@ def test_catalog_backend_selection_has_a_dedicated_owner(tmp_path: Path) -> None
 
     assert isinstance(store, CatalogStore)
     assert store.root == tmp_path
+    with pytest.raises(ValueError, match="requires --store-kind live"):
+        catalog_backends.live_catalog_store_from_settings(store_kind="local")
+
+
+def test_live_only_cli_loaders_use_the_explicit_live_store_owner(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Keep boundary and sensor commands out of generic-store capability dispatch."""
+
+    with pytest.raises(ValueError, match="requires --store-kind live"):
+        ingestion_cli.run_with_args(
+            Namespace(
+                command="load-boundaries",
+                store_kind="local",
+                source="ignored.kmz",
+                boundary_type="vineyard_block",
+            )
+        )
+
+    saved: list[tuple[str, dict[str, str]]] = []
+    store_kinds: list[str | None] = []
+
+    class FakeLiveStore:
+        """Capture live-only loader persistence calls without PostGIS."""
+
+        def save_boundary(self, record: dict[str, str]) -> str:
+            """Record one boundary payload and return its synthetic destination."""
+
+            saved.append(("boundary", record))
+            return "live://boundary"
+
+        def save_sensor(self, record: dict[str, str]) -> str:
+            """Record one sensor payload and return its synthetic destination."""
+
+            saved.append(("sensor", record))
+            return "live://sensor"
+
+    def live_store(*, store_kind: str | None) -> FakeLiveStore:
+        """Return the fake live store while recording its requested backend."""
+
+        store_kinds.append(store_kind)
+        return FakeLiveStore()
+
+    def unexpected_generic_store(**_kwargs: object) -> None:
+        """Fail if a live-only loader returns to generic backend selection."""
+
+        raise AssertionError("live-only loader selected a generic catalog backend")
+
+    monkeypatch.setattr(
+        ingestion_cli._catalog_backends,
+        "live_catalog_store_from_settings",
+        live_store,
+    )
+    monkeypatch.setattr(
+        ingestion_cli._catalog_backends,
+        "catalog_store_from_settings",
+        unexpected_generic_store,
+    )
+    monkeypatch.setattr(
+        ingestion_cli._boundaries,
+        "boundary_records_from_source",
+        lambda source, *, boundary_type: [{"source": source, "type": boundary_type}],
+    )
+    monkeypatch.setattr(
+        ingestion_cli._sensors,
+        "sensor_records_from_csv",
+        lambda source, *, influx_source: [{"source": source, "influx": influx_source}],
+    )
+
+    boundaries = ingestion_cli.run_with_args(
+        Namespace(
+            command="load-boundaries",
+            store_kind="live",
+            source="canonical.kmz",
+            boundary_type="vineyard_block",
+        )
+    )
+    sensors = ingestion_cli.run_with_args(
+        Namespace(
+            command="load-sensors",
+            store_kind="live",
+            source="sensors.csv",
+            influx_device_source="influx.csv",
+        )
+    )
+
+    assert boundaries["paths"] == ["live://boundary"]
+    assert sensors["paths"] == ["live://sensor"]
+    assert saved == [
+        ("boundary", {"source": "canonical.kmz", "type": "vineyard_block"}),
+        ("sensor", {"source": "sensors.csv", "influx": "influx.csv"}),
+    ]
+    assert store_kinds == ["live", "live"]
+    assert "hasattr" not in Path(ingestion_cli.__file__).read_text(encoding="utf-8")
 
 
 def test_dataset_and_note_contracts_have_direct_owner_surfaces() -> None:
@@ -84,6 +180,24 @@ def test_dataset_and_note_contracts_have_direct_owner_surfaces() -> None:
     assert "validate_dataset_record" not in note_contracts.__dict__
     assert validation.__all__ == ["ValidationError", "utc_timestamp"]
     assert not (Path("map/ingestion/contracts.py")).exists()
+
+
+def test_i360_source_alias_stays_absent_from_map_policy_owners() -> None:
+    """Only the canonical I360 token should activate map-specific source policy."""
+
+    assert dataset_contracts.normalize_source("I360") == "i360"
+    assert dataset_contracts.normalize_source("Insta360") == "insta360"
+    source_paths = (
+        "map/ingestion/dataset_contracts.py",
+        "map/ingestion/i360_embedded_metadata.py",
+        "map/ingestion/spatial_route_boundaries.py",
+        "map/ingestion/unsorted_intake_extracted_metadata.py",
+        "map/ingestion/unsorted_intake_set_record_analysis.py",
+        "map/ingestion/review_table_split_rows.py",
+        "map/ingestion/split_candidates.py",
+    )
+    for source_path in source_paths:
+        assert "insta360" not in Path(source_path).read_text(encoding="utf-8")
 
 
 def test_validate_dataset_record_and_prefixes() -> None:

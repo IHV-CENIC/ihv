@@ -51,16 +51,18 @@ def test_relevant_inventory_paths_include_file_sidecars_and_lrv_proxy(
     assert paths == [proxy_rel, media_rel, sidecar_rel]
 
 
-def test_relevant_inventory_paths_include_capture_proxy_for_segmented_insv(
+def test_relevant_inventory_paths_exclude_legacy_proxy_for_segmented_insv(
     tmp_path: Path,
 ) -> None:
-    """Fingerprint the capture-level LRV proxy for segmented INSV media."""
+    """Fingerprint only the canonical capture-level LRV proxy for segmented INSV media."""
     unsorted_root = tmp_path / "unsorted"
     media_rel = "I360/Camera01/VID_20260602_120000_00_001-004.insv"
     proxy_rel = "I360/Camera01/LRV_20260602_120000_01_001.lrv"
+    legacy_proxy_rel = "I360/Camera01/LRV_20260602_120000_01_001-004.lrv"
     inventory = {
         media_rel: _entry(media_rel, size=100),
         proxy_rel: _entry(proxy_rel, size=50),
+        legacy_proxy_rel: _entry(legacy_proxy_rel, size=50),
     }
     media_set = MediaSet(
         source="I360",

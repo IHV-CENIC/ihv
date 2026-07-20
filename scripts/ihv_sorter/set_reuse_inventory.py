@@ -8,7 +8,7 @@ from typing import Any
 
 from scripts.ihv_sorter.gps_sidecar import SIDECAR_POINT_EXTS
 from scripts.ihv_sorter.models import MediaSet
-from scripts.ihv_sorter.scan_discovery_i360 import i360_lrv_proxy_names
+from scripts.ihv_sorter.scan_discovery_i360 import i360_lrv_proxy_name
 from scripts.ihv_sorter.scan_inventory import normalize_inventory_entry
 
 
@@ -92,22 +92,19 @@ def _media_file_relative_path(media_file: Path, unsorted_root: Path) -> str:
     return media_file.relative_to(unsorted_root).as_posix().strip("/")
 
 
-def _insv_proxy_rel_paths(media_rel: str) -> tuple[str, ...]:
-    """Return relative LRV proxy candidates for an INSV file."""
-    media_path = Path(media_rel)
-    return tuple(
-        (media_path.parent / proxy_name).as_posix()
-        for proxy_name in i360_lrv_proxy_names(media_path.name)
-    )
-
-
 def _add_media_sidecars(
     paths: set[str],
     *,
     media_rel: str,
     inventory_index: InventoryPathIndex,
 ) -> None:
-    """Add per-file GPS sidecars and INSV LRV proxy files for one media path."""
+    """Add GPS sidecars and the canonical INSV LRV proxy for one media file.
+
+    Args:
+        paths: Mutable relative-path accumulator for the current media set.
+        media_rel: Media path relative to the unsorted root.
+        inventory_index: Lookup indexes for the current inventory snapshot.
+    """
 
     media_path = Path(media_rel)
     parent = str(media_path.parent)
@@ -121,7 +118,9 @@ def _add_media_sidecars(
         if sibling_path.suffix.lower() in SIDECAR_POINT_EXTS:
             paths.add(sibling)
 
-    for proxy_rel in _insv_proxy_rel_paths(media_rel):
+    proxy_name = i360_lrv_proxy_name(media_path.name)
+    if proxy_name:
+        proxy_rel = (media_path.parent / proxy_name).as_posix()
         if proxy_rel in inventory_index.entries:
             paths.add(proxy_rel)
 

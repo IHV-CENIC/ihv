@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import fields
 from importlib.util import find_spec
+from pathlib import Path
 import subprocess
 
 import pytest
@@ -18,6 +19,8 @@ from map.ingestion import (
     review_action_python_s3,
     review_action_requests,
     s3_inventory,
+    sorted_mismatch_corrections,
+    sorted_mismatch_s3,
 )
 from map.ingestion import s3_cli
 from map.ingestion.s3_inventory import list_s3_objects
@@ -46,6 +49,11 @@ def test_review_actions_do_not_restore_cli_runtime_dispatch() -> None:
         field.name for field in fields(review_action_requests.ReviewActionWorkflowRequest)
     }
     assert request_field_names.isdisjoint({"aws_cli", "runner"})
+    mismatch_request_field_names = {
+        field.name
+        for field in fields(sorted_mismatch_corrections.SortedMismatchCorrectionRequest)
+    }
+    assert "aws_cli" not in mismatch_request_field_names
     for module in (
         review_action_copy_move,
         review_action_execution_reports,
@@ -111,19 +119,15 @@ def test_list_s3_objects_uses_configured_aws_cli(
     ]
 
 
-def test_list_s3_objects_uses_packaged_dagster_venv_aws(
+def test_list_s3_objects_uses_path_aws_without_an_explicit_override(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Use the packaged Dagster image AWS CLI when no explicit path is configured."""
+    """Keep obsolete environment and image-path discovery out of CLI resolution."""
 
     commands: list[list[str]] = []
     monkeypatch.delenv("MAP_AWS_CLI", raising=False)
-    monkeypatch.delenv("DAGSTER_HOME", raising=False)
-    monkeypatch.delenv("VIRTUAL_ENV", raising=False)
-    monkeypatch.setattr(
-        "map.ingestion.s3_cli.Path.exists",
-        lambda path: str(path) == "/opt/map-dagster-venv/bin/aws",
-    )
+    monkeypatch.setenv("DAGSTER_HOME", "/retired/dagster-home")
+    monkeypatch.setenv("VIRTUAL_ENV", "/retired/virtualenv")
 
     def fake_aws_cli_json(command: list[str]) -> dict[str, object]:
         commands.append(command)
@@ -132,4 +136,30 @@ def test_list_s3_objects_uses_packaged_dagster_venv_aws(
     monkeypatch.setattr(s3_inventory, "_aws_cli_json", fake_aws_cli_json)
 
     assert list_s3_objects("ihv-cenic", "IHV_UPLOAD/_unsorted") == []
-    assert commands[0][0] == "/opt/map-dagster-venv/bin/aws"
+    assert commands[0][0] == "aws"
+    source = Path(s3_cli.__file__).read_text(encoding="utf-8")
+    assert "DAGSTER_HOME" not in source
+    assert "VIRTUAL_ENV" not in source
+    assert "/opt/map-dagster-venv/bin/aws" not in source
+
+
+def test_sorted_mismatch_runtime_uses_the_shared_aws_cli_owner(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Keep mismatch correction from restoring its own CLI environment lookup."""
+
+    monkeypatch.setenv("MAP_AWS_CLI", "/configured/map-aws")
+
+    runtime = sorted_mismatch_s3.runtime_from_request(
+        endpoint_url="https://s3.example.test",
+    )
+
+    assert runtime.aws == "/configured/map-aws"
+    assert runtime.endpoint_url == "https://s3.example.test"
+    source = Path(sorted_mismatch_s3.__file__).read_text(encoding="utf-8")
+    assert "MAP_AWS_CLI" not in source
+    dagster_source = Path(
+        "map/ingestion/dagster_sorted_mismatch_corrections.py"
+    ).read_text(encoding="utf-8")
+    assert "aws_cli" not in dagster_source
+    assert "/opt/map-dagster-venv/bin/aws" not in dagster_source

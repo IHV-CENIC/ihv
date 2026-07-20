@@ -36,8 +36,8 @@ def test_upload_settings_read_environment_and_build_slugged_prefix(monkeypatch) 
     )
 
 
-def test_upload_settings_fall_back_to_generic_s3_endpoint(monkeypatch) -> None:
-    """Use S3_ENDPOINT_URL only when the failure-log endpoint is absent."""
+def test_upload_settings_ignore_generic_s3_endpoint(monkeypatch) -> None:
+    """Use the failure-log default when its dedicated endpoint is absent."""
 
     upload = load_failure_log_upload()
     monkeypatch.delenv("LOG_S3_ENDPOINT_URL", raising=False)
@@ -45,7 +45,7 @@ def test_upload_settings_fall_back_to_generic_s3_endpoint(monkeypatch) -> None:
 
     settings = upload.FailureLogUploadSettings.from_environment()
 
-    assert settings.endpoint_url == "https://generic-s3.example.test"
+    assert settings.endpoint_url == upload.DEFAULT_ENDPOINT
 
 
 def test_upload_settings_require_credentials(monkeypatch) -> None:

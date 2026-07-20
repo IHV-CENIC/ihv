@@ -204,7 +204,7 @@ Map-specific source and schema notes:
 
 ### Field and GIS Reference Data
 
-- Vineyard block boundaries in `GIS/BLOCKS/` and current vineyard KMZ exports.
+- Vineyard block boundaries in the current `GIS/IHV-2026-06-24.kmz` export.
 - Sensor serial number and deployment references in `GIS/IHV Sensors.csv`.
 - QGIS project files for inspecting block polygons, vineyard boundaries, and sensor locations.
 

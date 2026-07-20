@@ -25,7 +25,6 @@ FIELD_BLOCK_KIND = "field_block"
 ROUTE_BOUNDARY_KIND = "route_boundary"
 BIG_ROUTE_BOUNDARY_RE = re.compile(r"^big\s*\d+\b")
 BIG_ROUTE_BOUNDARY_MIN_AVERAGE_AGL_M = 50.0
-I360_SOURCES = frozenset({"i360", "insta360"})
 
 
 def boundary_kind(block_id: str) -> str:
@@ -102,7 +101,7 @@ def _has_supported_big_route_altitude_reference(
 def field_blocks_only_for_capture(*, source: str | None) -> bool:
     """Return whether this capture source should ignore all route boundaries."""
 
-    return str(source or "").strip().lower() in I360_SOURCES
+    return str(source or "").strip().lower() == "i360"
 
 
 def filter_big_route_boundaries_for_capture(
@@ -172,7 +171,6 @@ def route_boundary_review_reason(block_id: str) -> str:
 __all__ = [
     "BIG_ROUTE_BOUNDARY_MIN_AVERAGE_AGL_M",
     "FIELD_BLOCK_KIND",
-    "I360_SOURCES",
     "ROUTE_BOUNDARY_KIND",
     "big_route_boundaries_apply_to",
     "boundary_kind",

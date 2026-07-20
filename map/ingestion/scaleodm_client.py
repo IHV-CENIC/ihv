@@ -27,14 +27,12 @@ class ScaleODMError(RuntimeError):
 
 @dataclass(frozen=True)
 class ScaleODMTaskRequest:
-    """Describe one S3-backed task to create in ScaleODM."""
+    """Describe one S3-backed task against the deployment-owned storage contract."""
 
     name: str
     read_s3_path: str
     write_s3_path: str
     options: tuple[tuple[str, object], ...]
-    s3_endpoint: str | None = None
-    s3_region: str | None = None
 
     def payload(self) -> dict[str, object]:
         """Return the JSON request body expected by ScaleODM."""
@@ -47,10 +45,6 @@ class ScaleODMTaskRequest:
                 [{"name": name, "value": value} for name, value in self.options]
             ),
         }
-        if self.s3_endpoint:
-            payload["s3Endpoint"] = self.s3_endpoint
-        if self.s3_region:
-            payload["s3Region"] = self.s3_region
         return payload
 
 
@@ -169,8 +163,6 @@ def build_scaleodm_task_request(job: Mapping[str, Any]) -> ScaleODMTaskRequest:
         read_s3_path=_s3_directory(source_uri),
         write_s3_path=_s3_directory(destination_uri),
         options=options,
-        s3_endpoint=os.getenv("MAP_SCALEODM_S3_ENDPOINT") or None,
-        s3_region=os.getenv("MAP_SCALEODM_S3_REGION") or None,
     )
 
 

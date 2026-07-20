@@ -57,15 +57,15 @@ class LiveCatalogStore:
 
     @classmethod
     def from_env(cls) -> "LiveCatalogStore":
-        """Create a live catalog store from standard Postgres environment variables."""
+        """Create a live catalog store from the canonical IHV ``POSTGRES_*`` settings."""
 
         return cls(
             _connect(
-                host=os.environ.get("POSTGRES_HOST") or os.environ.get("PGHOST", "localhost"),
-                port=int(os.environ.get("PGPORT", "5432")),
-                dbname=os.environ.get("POSTGRES_DB") or os.environ.get("PGDATABASE"),
-                user=os.environ.get("POSTGRES_USER") or os.environ.get("PGUSER"),
-                password=os.environ.get("POSTGRES_PASSWORD") or os.environ.get("PGPASSWORD"),
+                host=os.environ.get("POSTGRES_HOST", "localhost"),
+                port=int(os.environ.get("POSTGRES_PORT", "5432")),
+                dbname=os.environ.get("POSTGRES_DB"),
+                user=os.environ.get("POSTGRES_USER"),
+                password=os.environ.get("POSTGRES_PASSWORD"),
             )
         )
 

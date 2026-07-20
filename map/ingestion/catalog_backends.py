@@ -1,16 +1,53 @@
 """Select the local or live catalog backend for map-ingestion workflows.
 
 The filesystem-backed :class:`CatalogStore` remains owned by ``map.ingestion.store``. This
-module owns only backend selection so CLI and Dagster configuration paths do not make the local
-store module responsible for importing the optional PostGIS/pgSTAC implementation.
+module owns backend selection and live-only store contracts so CLI and Dagster configuration
+paths do not make the local store module responsible for importing the optional PostGIS/pgSTAC
+implementation.
 """
 
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any, Mapping
+from typing import Any, Mapping, Protocol
 
 from map.ingestion.store import CatalogStore as _CatalogStore
+
+
+class _LiveSpatialCatalogStore(Protocol):
+    """Persistence operations required by the live spatial-loader commands."""
+
+    def save_boundary(self, boundary: Mapping[str, Any]) -> str:
+        """Persist one parsed boundary and return its live location."""
+
+    def save_sensor(self, sensor: Mapping[str, Any]) -> str:
+        """Persist one parsed sensor and return its live location."""
+
+
+def live_catalog_store_from_settings(
+    *,
+    store_kind: str | None,
+) -> _LiveSpatialCatalogStore:
+    """Build the live PostGIS/pgSTAC catalog backend for live-only operations.
+
+    Args:
+        store_kind: Selected backend kind. It must be ``"live"`` for this factory.
+
+    Returns:
+        An initialized live catalog backend with boundary and sensor persistence operations.
+
+    Raises:
+        ValueError: If a non-live backend is selected.
+        ImportError: If the live backend dependency is unavailable when initialization begins.
+    """
+
+    if str(store_kind or "local").strip().lower() != "live":
+        raise ValueError("this command requires --store-kind live")
+    from map.ingestion.live_catalog import LiveCatalogStore
+
+    store = LiveCatalogStore.from_env()
+    store.initialize()
+    return store
 
 
 def catalog_store_from_settings(
@@ -34,11 +71,7 @@ def catalog_store_from_settings(
     """
 
     if str(store_kind or "local").strip().lower() == "live":
-        from map.ingestion.live_catalog import LiveCatalogStore
-
-        store = LiveCatalogStore.from_env()
-        store.initialize()
-        return store
+        return live_catalog_store_from_settings(store_kind=store_kind)
     return _CatalogStore.from_path(store_root)
 
 
@@ -62,4 +95,8 @@ def catalog_store_from_config(
     )
 
 
-__all__ = ["catalog_store_from_config", "catalog_store_from_settings"]
+__all__ = [
+    "catalog_store_from_config",
+    "catalog_store_from_settings",
+    "live_catalog_store_from_settings",
+]

@@ -33,6 +33,9 @@ The namespace uses `scaleodm-s3-creds` for worker credentials and the in-cluster
 Ceph endpoint. Keep credential values out of reports and source control. The
 checked-in `scaleodm-workflowtaskresults-rbac.yaml` records the missing minimum
 Argo executor permission; it must not be applied as part of normal map work.
+The retained map plan sends only its task name, S3 prefixes, and processing options. Endpoint
+and region configuration remain deployment-owned; map jobs do not accept `MAP_SCALEODM_S3_*`
+task overrides.
 
 The ScaleODM API path is paused because its `argo-odm` service account cannot
 create or patch `workflowtaskresults`, its worker S3 credentials previously

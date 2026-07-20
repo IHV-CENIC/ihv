@@ -175,19 +175,46 @@ spec:
           envFrom:
             - secretRef:
                 name: map-field-capture-runtime
-            - secretRef:
-                name: s3-credentials
-            - secretRef:
-                name: map-postgis-credentials
           env:
-            - name: POSTGRES_HOST
-              value: map-postgis
-            - name: PGPORT
-              value: "5432"
-            - name: S3_BUCKET
+            - name: FIELD_CAPTURE_S3_BUCKET
               value: ihv-cenic
-            - name: AWS_DEFAULT_REGION
+            - name: FIELD_CAPTURE_S3_ENDPOINT_URL
+              valueFrom:
+                secretKeyRef:
+                  name: s3-credentials
+                  key: S3_ENDPOINT_URL
+                  optional: true
+            - name: FIELD_CAPTURE_S3_REGION
               value: us-west-2
+            - name: FIELD_CAPTURE_S3_ACCESS_KEY_ID
+              valueFrom:
+                secretKeyRef:
+                  name: s3-credentials
+                  key: AWS_ACCESS_KEY_ID
+            - name: FIELD_CAPTURE_S3_SECRET_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: s3-credentials
+                  key: AWS_SECRET_ACCESS_KEY
+            - name: FIELD_CAPTURE_POSTGRES_HOST
+              value: map-postgis
+            - name: FIELD_CAPTURE_POSTGRES_PORT
+              value: "5432"
+            - name: FIELD_CAPTURE_POSTGRES_DATABASE
+              valueFrom:
+                secretKeyRef:
+                  name: map-postgis-credentials
+                  key: POSTGRES_DB
+            - name: FIELD_CAPTURE_POSTGRES_USER
+              valueFrom:
+                secretKeyRef:
+                  name: map-postgis-credentials
+                  key: POSTGRES_USER
+            - name: FIELD_CAPTURE_POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: map-postgis-credentials
+                  key: POSTGRES_PASSWORD
             - name: FIELD_CAPTURE_WORKER_POLL_SECONDS
               value: "5"
             - name: FIELD_CAPTURE_WORKER_LEASE_SECONDS

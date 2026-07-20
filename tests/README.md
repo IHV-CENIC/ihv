@@ -39,11 +39,12 @@ elsewhere in the repo do not run during normal validation.
 | `test_map_ingestion_sorted_scan.py`            | sorted-media S3 scanning and path parsing     |
 | `test_map_ingestion_unsorted_intake.py`        | unsorted-intake helpers, CLI, and previews    |
 | `test_map_ingestion_unsorted_intake_set_record_owners.py` | direct set-record owner surfaces |
-| `test_nextcloud_share.py`                      | Nextcloud share URL and WebDAV client boundaries |
+| `test_mcp_server.py`                           | FastMCP v2 tool-registry contract             |
 | `test_preupload_reconcile_reports.py`          | pre-upload report retrieval and public owners |
 | `test_preupload_reconcile_unsorted.py`         | processed-unsorted local reconciliation       |
 | `test_preupload_reconcile_sorted.py`           | sorted-prefix local reconciliation             |
 | `test_reconcile_backup_before_upload.py`       | pre-upload CLI, runtime, and installer wiring |
+| `test_s3_mount_rclone.py`                      | canonical local rclone mount boundary         |
 | `test_map_ingestion_unsorted_intake_sidecar_gps.py` | GPS sidecar points and metadata summaries |
 | `test_map_ingestion_unsorted_intake_sidecar_altitude.py` | sidecar altitude format parsing     |
 | `test_map_ingestion_unsorted_intake_report.py` | unsorted-intake reports and review routing    |
@@ -62,6 +63,7 @@ elsewhere in the repo do not run during normal validation.
 | `test_sorter_reporting_paths.py`               | report path/date resolution and cache helpers |
 | `test_sorter_reporting_records.py`             | sorter waypoint and position record helpers   |
 | `test_sorter_reporting_rendering.py`           | sorter report line rendering helpers          |
+| `test_sorter_dji_capture_keys.py`              | DJI capture-key owner and map boundary        |
 | `test_sorter_scan_discovery_i360.py`           | direct I360 capture and LRV discovery ownership |
 | `test_sort_unsorted_launch_scripts.py`         | sort-unsorted CronJob launcher regressions    |
 | `test_sort_unsorted_trigger_launch.py`         | sort-unsorted manual Job trigger regressions  |
@@ -103,7 +105,7 @@ path classification use `dataset_contracts.py`; observation validation uses `not
 and `validation.py` contains only their shared error and timestamp primitives. The catalog
 regression guards those exports and the absence of the former mixed contract module.
 
-I360 capture discovery owns canonical video keys, segmented LRV proxy candidates, and preferred
+I360 capture discovery owns canonical video keys, capture-level LRV proxy naming, and preferred
 one-video set construction. The Mini/drone/generic source owner retains shared media suffixes and
 non-I360 set construction; focused coverage checks both direct behavior and the absence of I360
 exports from that generic owner.

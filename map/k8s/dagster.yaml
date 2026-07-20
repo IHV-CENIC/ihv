@@ -86,7 +86,6 @@ data:
           - AWS_DEFAULT_REGION=us-west-2
           - DAGSTER_HOME=/dagster-home
           - MAP_AWS_CLI=/opt/map-dagster-venv/bin/aws
-          - MAP_BLOCK_KML_DIR=/var/lib/map-ingestion/gis/IHV-current.kmz
           - MAP_INGESTION_STORE_ROOT=/var/lib/map-ingestion
           - MAP_REVIEW_ACTION_COPY_WORKERS=4
           - MAP_SORTED_EXTRACTOR_RESOURCE_PROFILE=throughput
@@ -292,6 +291,11 @@ spec:
                   value: "ihv-cenic"
                 - name: LOG_S3_PREFIX
                   value: "_logs"
+                - name: LOG_S3_ENDPOINT_URL
+                  valueFrom:
+                    secretKeyRef:
+                      name: s3-credentials
+                      key: S3_ENDPOINT_URL
               envFrom:
                 - secretRef:
                     name: s3-credentials
@@ -369,8 +373,6 @@ spec:
               value: /var/lib/map-ingestion
             - name: MAP_SORTED_EXTRACTOR_RESOURCE_PROFILE
               value: throughput
-            - name: MAP_BLOCK_KML_DIR
-              value: /var/lib/map-ingestion/gis/IHV-current.kmz
             - name: MAP_REVIEW_ACTION_COPY_WORKERS
               value: "4"
             - name: MAP_SORTED_MEDIA_STEP_AVOID_NODES
@@ -568,8 +570,6 @@ spec:
               value: /var/lib/map-ingestion
             - name: MAP_SORTED_EXTRACTOR_RESOURCE_PROFILE
               value: throughput
-            - name: MAP_BLOCK_KML_DIR
-              value: /var/lib/map-ingestion/gis/IHV-current.kmz
             - name: MAP_REVIEW_ACTION_COPY_WORKERS
               value: "4"
             - name: MAP_SORTED_MEDIA_STEP_AVOID_NODES

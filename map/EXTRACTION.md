@@ -13,7 +13,9 @@ optionally record bounded ExifTool, ffprobe, GDAL, and Rasterio output for local
 objects, link parsed I360 embedded GPS summaries to the `metadata/I360_EMBEDDED.csv` field
 catalog, and pass parsed GPS points into block assignment when KML boundaries are configured.
 The Dagster runtime image now packages ExifTool, ffmpeg/ffprobe, GDAL, and Rasterio for live
-cluster runs. Ready intake candidates can be rewritten into the canonical `IHV/SORTED/...`
+cluster runs. Embedded-GPS extraction invokes the packaged PATH-resolved `exiftool` command;
+there is no map-specific environment override. Ready intake candidates can be rewritten into the
+canonical `IHV/SORTED/...`
 layout for approval planning, and ready organized reports can produce non-destructive
 derivative-generation plans. Ready report sets can also be explicitly registered through the
 local catalog or live PostGIS/pgSTAC store, then report-driven publish decisions can either
@@ -131,8 +133,8 @@ external-tool execution over every object.
 - Optional per-file `extractor_outputs` records and per-report/set extractor-output summaries
   when `record_extractor_outputs` is enabled.
 - GPS sidecar summaries for review planning.
-- Sidecar and embedded-GPS block assignment evidence when those extractors and block KMLs are
-  configured.
+- Sidecar and embedded-GPS block assignment evidence when those extractors and the boundary
+  source are configured.
 - Capture geometry derived from bounded GPS samples, including `capture_path`, `footprint`, and
   `spatial_record_candidates` payloads in the unsorted intake report.
 - I360 embedded metadata catalog links for captures whose embedded GPS points were parsed.

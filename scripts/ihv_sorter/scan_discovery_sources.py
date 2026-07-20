@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from scripts.ihv_sorter.models import MediaSet
-from map.ingestion.dji_capture_keys import dji_capture_key
+from scripts.ihv_sorter.dji_capture_keys import dji_capture_key
 
 IMAGE_EXTS = {
     ".jpg",
@@ -70,17 +70,27 @@ def _build_folder_drone_source_sets(
 
 def _partition_mini_timestamp_media(
     media_files: list[Path],
-) -> tuple[dict[str, list[Path]], list[Path]]:
-    """Split Mini files into timestamp-keyed groups and unmatched fallbacks."""
+) -> dict[str, list[Path]]:
+    """Split Mini files into DJI timestamp-keyed groups.
+
+    Raises:
+        ValueError: If a Mini media filename does not start with a supported DJI capture token.
+    """
     groups: dict[str, list[Path]] = {}
-    unmatched: list[Path] = []
+    unsupported: list[Path] = []
     for media_file in sorted(media_files, key=lambda path: path.name.lower()):
         key = dji_capture_key(media_file.name)
         if key:
             groups.setdefault(key, []).append(media_file)
         else:
-            unmatched.append(media_file)
-    return groups, unmatched
+            unsupported.append(media_file)
+    if unsupported:
+        filenames = ", ".join(path.name for path in unsupported)
+        raise ValueError(
+            "Unsupported Mini media filename(s); expected DJI timestamp/index tokens: "
+            f"{filenames}"
+        )
+    return groups
 
 
 def build_mini_timestamp_sets(
@@ -94,18 +104,16 @@ def build_mini_timestamp_sets(
 
     Args:
         source_name: Logical source label for the discovered media.
-        source_root: Source root directory used for loose-media fallback sets.
+        source_root: Source root directory used for loose-media timestamp sets.
         child_media_files: Immediate child folders mapped to discovered media files.
         loose_media: Media files found directly under ``source_root``.
 
     Returns:
-        Timestamp-keyed Mini media sets followed by legacy fallback sets for unmatched files.
+        Timestamp-keyed Mini media sets.
     """
     sets: list[MediaSet] = []
-    unmatched_child_media: dict[Path, list[Path]] = {}
-
     for child_path in sorted(child_media_files, key=lambda path: path.as_posix()):
-        groups, unmatched = _partition_mini_timestamp_media(child_media_files[child_path])
+        groups = _partition_mini_timestamp_media(child_media_files[child_path])
         for key in sorted(groups):
             sets.append(
                 MediaSet(
@@ -115,10 +123,7 @@ def build_mini_timestamp_sets(
                     media_files=groups[key],
                 )
             )
-        if unmatched:
-            unmatched_child_media[child_path] = unmatched
-
-    loose_groups, unmatched_loose = _partition_mini_timestamp_media(loose_media)
+    loose_groups = _partition_mini_timestamp_media(loose_media)
     for key in sorted(loose_groups):
         sets.append(
             MediaSet(
@@ -129,14 +134,6 @@ def build_mini_timestamp_sets(
             )
         )
 
-    sets.extend(
-        _build_folder_drone_source_sets(
-            source_name,
-            source_root=source_root,
-            child_media_files=unmatched_child_media,
-            loose_media=unmatched_loose,
-        )
-    )
     return sets
 
 

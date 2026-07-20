@@ -653,12 +653,10 @@ class FieldCaptureRepository:
 
 
 def json_adapter(value: object) -> object:
-    """Adapt JSON values only when the live psycopg driver is available."""
+    """Wrap a JSON value for the repository's required psycopg2 connection."""
 
-    try:
-        from psycopg2.extras import Json
-    except ImportError:
-        return value
+    from psycopg2.extras import Json
+
     return Json(value)
 
 

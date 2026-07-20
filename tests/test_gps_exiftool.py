@@ -300,6 +300,16 @@ def test_insv_lrv_proxy_resolves_segmented_insv_to_capture_proxy(tmp_path: Path)
     assert gps_exiftool.insv_lrv_proxy(insv) == lrv
 
 
+def test_insv_lrv_proxy_does_not_restore_segmented_lrv_fallback(tmp_path: Path) -> None:
+    """Ignore the retired suffix-preserving LRV proxy name."""
+    insv = tmp_path / "VID_20250826_120921_00_001-004.insv"
+    insv.write_bytes(b"")
+    legacy_lrv = tmp_path / "LRV_20250826_120921_01_001-004.lrv"
+    legacy_lrv.write_bytes(b"")
+
+    assert gps_exiftool.insv_lrv_proxy(insv) is None
+
+
 def test_insv_lrv_proxy_returns_none_when_lrv_missing(tmp_path: Path) -> None:
     """Return `None` when the expected `.lrv` proxy file is absent."""
     insv = tmp_path / "VID_20250826_120921_00_001.insv"

@@ -14,7 +14,7 @@ from pathlib import Path
 
 from ihv.subprocess_helpers import run_text_command
 import scripts.ihv_sorter.gps_exiftool_parsing as _gps_exiftool_parsing
-from scripts.ihv_sorter.scan_discovery_i360 import i360_lrv_proxy_names
+from scripts.ihv_sorter.scan_discovery_i360 import i360_lrv_proxy_name
 from scripts.ihv_sorter.scan_discovery_sources import VIDEO_EXTS as _VIDEO_EXTS
 
 EXPANDED_VIDEO_GPS_EXTS = {".insv"}
@@ -45,12 +45,20 @@ def _is_network_path(path: Path) -> bool:
 
 
 def insv_lrv_proxy(insv_path: Path) -> Path | None:
-    """Return the matching LRV proxy for an INSV file, or ``None``."""
-    for proxy_name in i360_lrv_proxy_names(insv_path.name):
-        proxy_path = insv_path.with_name(proxy_name)
-        if proxy_path.exists():
-            return proxy_path
-    return None
+    """Return the canonical capture-level LRV proxy for an INSV file.
+
+    Args:
+        insv_path: Source Insta360 video path whose sibling proxy is inspected.
+
+    Returns:
+        The existing capture-level LRV sibling, or ``None`` when the source name is not an
+        Insta360 INSV capture or its canonical proxy is absent.
+    """
+    proxy_name = i360_lrv_proxy_name(insv_path.name)
+    if not proxy_name:
+        return None
+    proxy_path = insv_path.with_name(proxy_name)
+    return proxy_path if proxy_path.exists() else None
 
 
 def _exiftool_timeout_seconds() -> float:

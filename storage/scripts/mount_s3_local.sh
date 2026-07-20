@@ -12,7 +12,6 @@ set -euo pipefail
 #
 # Optional env vars:
 #   S3_ENDPOINT_URL   (default: https://s3-west.nrp-nautilus.io)
-#   RCLONE_BIN        (default: rclone)
 #   RCLONE_DAEMON     (default: 1)
 #   RCLONE_LOG_LEVEL  (default: INFO)
 #   RCLONE_DIR_CACHE_TIME (default: 15m)
@@ -51,7 +50,6 @@ Modes:
 Common options (or env vars):
 	--bucket <name>             (S3_BUCKET)
 	--endpoint <url>            (S3_ENDPOINT_URL)
-	--rclone-bin <path>         (RCLONE_BIN)
 	--daemon <0|1>              (RCLONE_DAEMON)
 	--log-level <level>         (RCLONE_LOG_LEVEL)
 
@@ -95,10 +93,6 @@ parse_args() {
 				;;
 			--endpoint)
 				S3_ENDPOINT_URL="$2"
-				shift 2
-				;;
-			--rclone-bin)
-				RCLONE_BIN="$2"
 				shift 2
 				;;
 			--daemon)

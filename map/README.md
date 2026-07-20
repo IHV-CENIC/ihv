@@ -212,11 +212,16 @@ response. The field API requires `FIELD_CAPTURE_BETTER_AUTH_ISSUER`,
 `FIELD_CAPTURE_BETTER_AUTH_JWKS_URL`, `FIELD_CAPTURE_BETTER_AUTH_AUDIENCE`,
 `FIELD_CAPTURE_UPLOAD_PREFIX`, `FIELD_CAPTURE_STT_URL`, and `FIELD_CAPTURE_STT_MODEL`.
 `FIELD_CAPTURE_STT_API_KEY` is optional and is only needed when the configured endpoint uses
-API-key authentication. The API falls back to the project standard `S3_BUCKET` and
-`S3_ENDPOINT_URL`; AWS keys and the endpoint stay in `s3-credentials`, while PostGIS values
-remain in `map-postgis-credentials`. Configure the S3 bucket CORS policy to permit the map
-origin to PUT and GET signed `IHV/SCOUT/` objects; browser playback uses a short-lived signed
-GET URL after the protected API checks owner access.
+API-key authentication. The service also requires its dedicated
+`FIELD_CAPTURE_S3_BUCKET`, `FIELD_CAPTURE_S3_ACCESS_KEY_ID`,
+`FIELD_CAPTURE_S3_SECRET_ACCESS_KEY`, `FIELD_CAPTURE_POSTGRES_HOST`,
+`FIELD_CAPTURE_POSTGRES_DATABASE`, `FIELD_CAPTURE_POSTGRES_USER`, and
+`FIELD_CAPTURE_POSTGRES_PASSWORD` settings; its S3 endpoint and region are optional. The
+field-capture manifests map the existing generic keys from `s3-credentials` and
+`map-postgis-credentials` into those names, so the API and worker never inherit broad project
+S3 or Postgres configuration. Configure the S3 bucket CORS policy to permit the map origin to
+PUT and GET signed `IHV/SCOUT/` objects; browser playback uses a short-lived signed GET URL
+after the protected API checks owner access.
 
 Better Auth trusts the `10.0.0.0/8` internal proxy range when resolving a client address from
 Nginx's forwarded-address chain. The broker remains a ClusterIP Service, so public traffic
@@ -539,9 +544,10 @@ stac-fastapi: block, bounding box, time range, modality, source, scale, asset cl
 processing state.
 
 For a live catalog smoke run inside the cluster or through the local PostGIS port-forward, use
-the live backend. It reads the standard `POSTGRES_*`/`PG*` environment variables, initializes
-the `gis.map_catalog_*` tables, writes spatial geometry fields when present, and uses pgSTAC
-for collection/item upserts:
+the live backend. It reads only the canonical `POSTGRES_HOST`, `POSTGRES_PORT`,
+`POSTGRES_DB`, `POSTGRES_USER`, and `POSTGRES_PASSWORD` settings, initializes the
+`gis.map_catalog_*` tables, writes spatial geometry fields when present, and uses pgSTAC for
+collection/item upserts:
 
 ```bash
 python -m map.ingestion.cli --store-kind live register \
@@ -574,6 +580,10 @@ python -m map.ingestion.cli --store-kind live load-boundaries \
 This upserts one `gis.map_catalog_boundaries` row per parsed polygon placemark, stores the
 source KMZ path and GeoJSON geometry, and appends boundary audit rows to
 `gis.map_catalog_audit`.
+
+`load-boundaries` and `load-sensors` are live-catalog commands: both require
+`--store-kind live` and initialize the PostGIS/pgSTAC backend before reading their source files.
+They do not write to the local JSON catalog.
 
 Load the enriched sensor sheet into PostGIS after copying it into the shared report PVC or when
 running locally from the repo root:
@@ -636,7 +646,7 @@ python -m map.ingestion.cli unsorted-intake \
   --endpoint-url https://s3-west.nrp-nautilus.io \
   --max-sets 10 \
   --parse-sidecar-content \
-  --block-kml-dir GIS/BLOCKS \
+  --block-kml-dir GIS/IHV-2026-06-24.kmz \
   --parse-embedded-gps \
   --max-embedded-gps-files-per-set 1 \
   --output tmp/unsorted-media-intake-report.json
@@ -649,8 +659,8 @@ under `/var/lib/map-ingestion/reports/`, for example
 passes, leave `parse_sidecar_content` and embedded GPS parsing disabled. Full cluster
 extraction runs may enable both sidecar and embedded GPS parsing when they run through Dagster
 with the shared report PVC, per-set report cache, and cluster S3 credentials. When
-`--block-kml-dir` / `block_kml_dir` points at the vineyard KML block directory, parsed sidecar
-GPS points are intersected with block polygons. Single-block evidence can produce a `ready`
+`--block-kml-dir` / `block_kml_dir` points at the vineyard boundary source; parsed sidecar GPS
+points are intersected with block polygons. Single-block evidence can produce a `ready`
 sorting candidate under that block; missing, outside, or multi-block evidence remains in
 `_review`. Embedded GPS parsing localizes sampled media objects, runs ExifTool for embedded
 GPS, and feeds those points into the same block-assignment path. Keep
@@ -1068,7 +1078,9 @@ The Dagster UI intentionally exposes a small operator surface:
 - `operator_sorted_mismatch_corrections_job`: apply approved sorted-media tag mismatch rows by
   relocating sorted set prefixes to the accepted GPS-suggested block, with conflict backups
   written outside `BLOCKS/`. The completed `sorted-media-mismatch-apply-report.json` is also
-  published to the configured Dagster S3 report root for backup-machine reconciliation.
+  published to the configured Dagster S3 report root for backup-machine reconciliation. It uses
+  the launcher-provided `MAP_AWS_CLI`, or `aws` from `PATH` for a local run; it has no per-job
+  executable override.
 - `standalone_validation_reports_job`: refresh the full sorted and unsorted validation reports,
   report-local sorted catalog, review-table artifacts, and combined summary.
 - `standalone_cluster_smoke_job`: run a bounded non-destructive cluster smoke pass across
@@ -1096,10 +1108,17 @@ The Dagster UI intentionally exposes a small operator surface:
 
 Unsorted and sorted per-set partial reports, embedded GPS caches, and per-set report caches
 default to S3 under `s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/`. Override
-`MAP_DAGSTER_ARTIFACT_ROOT` to move all intermediate roots together, or use the specific
-`MAP_UNSORTED_*` / `MAP_SORTED_MEDIA_*` cache and partial-root variables for one report type.
-Final operator-facing JSON/CSV/Markdown reports still write to `/var/lib/map-ingestion/reports`
-so they remain available through the reports PVC/WebDAV mount.
+`MAP_DAGSTER_ARTIFACT_ROOT` to move all intermediate roots together, or use the scoped
+`MAP_UNSORTED_*` / `MAP_SORTED_MEDIA_*` cache, partial-root, and final-report variables for one
+report type. Review-action publication uses the separate
+`MAP_OPERATOR_REVIEW_ACTIONS_FINAL_REPORT_ROOT`. Final operator-facing JSON/CSV/Markdown reports
+still write to `/var/lib/map-ingestion/reports` so they remain available through the reports
+PVC/WebDAV mount.
+
+Map S3 command owners use `MAP_AWS_CLI` when the runtime supplies an explicit executable; local
+commands otherwise resolve `aws` from `PATH`. Dagster run pods set `MAP_AWS_CLI` in their launcher
+configuration, so they do not infer an executable from the Dagster home, virtual environment, or
+an image-specific path.
 
 In the asset catalog, the same surfaces are split into explicit groups so `default` does not
 look like a safe all-purpose launch point:
@@ -1222,11 +1241,12 @@ Prerequisites for that command:
 
 The image is built from [k8s/Dockerfile.dagster](k8s/Dockerfile.dagster) and carries ExifTool,
 ffmpeg/ffprobe, GDAL, procps/`ps`, Rasterio, Dagster, dagster-k8s, dagster-postgres,
-dagster-webserver, awscli, and the complete `map.ingestion` workspace. The build context
-carries `map/k8s/Dockerfile.dagster` and `map/ingestion` at their repository-relative paths.
-Shared `ihv` helpers, GIS scripts, sorter helpers, and fixtures remain separately mounted
-Kubernetes ConfigMaps; ingestion code is not a ConfigMap and cannot drift from the webserver,
-daemon, or Kubernetes-launched run pods.
+dagster-webserver, `psycopg2-binary`, awscli, and the complete `map.ingestion` workspace. The
+live catalog requires that packaged driver for every JSON write; it does not silently send raw
+Python mappings to Postgres. The build context carries `map/k8s/Dockerfile.dagster` and
+`map/ingestion` at their repository-relative paths. Shared `ihv` helpers, GIS scripts, sorter
+helpers, and fixtures remain separately mounted Kubernetes ConfigMaps; ingestion code is not a
+ConfigMap and cannot drift from the webserver, daemon, or Kubernetes-launched run pods.
 
 If a source-contract correction must be deployed while a new image push is unavailable, use a
 separate one-file temporary overlay such as `map-dagster-odm-contract-hotfix`, and retain its

@@ -5,6 +5,8 @@
 # Credentials and path configuration are sourced from ~/.config/ihv/upload.env.
 # This wrapper exists so launchd can execute one stable script while the reconcile and upload
 # logic stay in the shared operator-facing CLIs under storage/scripts/.
+# The canonical installer stages the wrapper, uploader, and storage package together under
+# ~/Library/Scripts/ihv. For a manual checkout upload, invoke storage/scripts/upload_ihv_data.sh.
 #
 # Usage:
 #   launchctl kickstart -k gui/$(id -u)/com.ihv.nightly-upload
@@ -40,18 +42,11 @@ if [[ -f "${ENV_FILE}" ]]; then
     set +a
 fi
 
-# Resolve the uploader and storage package root so launchd works from either the repo checkout
-# or the installed macOS payload directory.
+# The canonical installer stages this complete payload beside the LaunchAgent wrapper.
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 upload_script="${here}/upload_ihv_data.sh"
-if [[ ! -x "${upload_script}" ]]; then
-    upload_script="${here}/../scripts/upload_ihv_data.sh"
-fi
-storage_package_root="${here}"
-if [[ ! -f "${storage_package_root}/storage/scripts/reconcile_backup_before_upload.py" ]]; then
-    storage_package_root="$(cd "${here}/../.." && pwd)"
-fi
-reconcile_module_path="${storage_package_root}/storage/scripts/reconcile_backup_before_upload.py"
+payload_root="${here}"
+reconcile_module_path="${payload_root}/storage/scripts/reconcile_backup_before_upload.py"
 
 if [[ ! -x "${upload_script}" ]]; then
     echo "upload_ihv_data.sh not found or not executable: ${upload_script}" >&2
@@ -65,7 +60,7 @@ if [[ "${PREUPLOAD_RECONCILE:-1}" != "0" ]]; then
         exit 1
     fi
     PREUPLOAD_RECONCILE_REQUIRED="${PREUPLOAD_RECONCILE_REQUIRED:-1}" \
-        PYTHONPATH="${storage_package_root}${PYTHONPATH:+:${PYTHONPATH}}" \
+        PYTHONPATH="${payload_root}${PYTHONPATH:+:${PYTHONPATH}}" \
         python3 -m storage.scripts.reconcile_backup_before_upload
 fi
 if [[ "${DELETE_REMOVED:-0}" == "1" ]]; then

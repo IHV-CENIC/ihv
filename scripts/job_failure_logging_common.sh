@@ -6,28 +6,30 @@ job_failure_logging_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=scripts/failure_logging_path_common.sh
 source "${job_failure_logging_dir}/failure_logging_path_common.sh"
 
+failure_log_persist_helper="${job_failure_logging_dir}/persist_k8s_failure_logs.sh"
+
 # persist_k8s_failure_logs_if_enabled captures one triage bundle when configured.
 # Args:
-#   $1: helper script path
-#   $2: resource type
-#   $3: resource name
-#   $4: namespace
-#   $5: reason string
+#   $1: resource type
+#   $2: resource name
+#   $3: namespace
+#   $4: reason string
+#   $5: tail lines (optional, default: 2000)
 persist_k8s_failure_logs_if_enabled() {
-	local persist_logs_helper="$1"
-	local resource_type="$2"
-	local resource_name="$3"
-	local namespace="$4"
-	local reason="$5"
+    local resource_type="$1"
+    local resource_name="$2"
+    local namespace="$3"
+    local reason="$4"
+    local persist_log_tail="${5:-2000}"
 
 	if [[ "${PERSIST_FAILURE_LOGS:-1}" == "0" ]]; then
 		return 0
 	fi
-	if [[ ! -f "${persist_logs_helper}" ]]; then
-		echo "WARNING: failure-log helper not found: ${persist_logs_helper}" >&2
-		return 0
-	fi
-	bash "${persist_logs_helper}" "${resource_type}" "${resource_name}" "${namespace}" --reason "${reason}" --tail 2000 || true
+    if [[ ! -f "${failure_log_persist_helper}" ]]; then
+        echo "WARNING: failure-log helper not found: ${failure_log_persist_helper}" >&2
+        return 0
+    fi
+    bash "${failure_log_persist_helper}" "${resource_type}" "${resource_name}" "${namespace}" --reason "${reason}" --tail "${persist_log_tail}" || true
 }
 
 # resolve_failure_log_target chooses the workload resource whose logs should be persisted.
@@ -61,24 +63,21 @@ resolve_failure_log_target() {
 
 # persist_current_k8s_failure_logs_if_enabled resolves the active workload target first.
 # Args:
-#   $1: helper script path
-#   $2: namespace
-#   $3: reason string
-#   $4: default resource type (optional, default: pod)
-#   $5: default resource name (optional, default: POD_NAME or hostname)
+#   $1: namespace
+#   $2: reason string
+#   $3: default resource type (optional, default: pod)
+#   $4: default resource name (optional, default: POD_NAME or hostname)
 persist_current_k8s_failure_logs_if_enabled() {
-	local persist_logs_helper="$1"
-	local namespace="$2"
-	local reason="$3"
-	local default_type="${4:-pod}"
-	local default_name="${5:-${POD_NAME:-$(hostname)}}"
-	local target resource_type resource_name
+    local namespace="$1"
+    local reason="$2"
+    local default_type="${3:-pod}"
+    local default_name="${4:-${POD_NAME:-$(hostname)}}"
+    local target resource_type resource_name
 
 	target="$(resolve_failure_log_target "${namespace}" "${default_type}" "${default_name}")"
 	resource_type="${target%%$'\t'*}"
 	resource_name="${target#*$'\t'}"
 	persist_k8s_failure_logs_if_enabled \
-		"${persist_logs_helper}" \
 		"${resource_type}" \
 		"${resource_name}" \
 		"${namespace}" \

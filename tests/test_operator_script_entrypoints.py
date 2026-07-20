@@ -11,8 +11,13 @@ OPERATOR_MODULES_WITH_RETIRED_BOOTSTRAP = (
     "scripts.dev.audit_cluster",
     "scripts.dev.check_registry_access",
     "scripts.dev.gitlab_registry_v2_probe",
-    "scripts.list_nextcloud_share",
     "scripts.retry_k8s_job",
+)
+RETIRED_NEXTCLOUD_CLIENT_PATHS = (
+    "scripts/list_nextcloud_share.py",
+    "scripts/nextcloud_share.py",
+    "scripts/nextcloud_webdav.py",
+    "scripts/nextcloud_webdav_protocol.py",
 )
 BUILD_PROBE_SCRIPTS = (
     "map/scripts/build_field_capture_image_in_k8s.sh",
@@ -41,6 +46,17 @@ def test_operator_modules_do_not_restore_subprocess_bootstrap() -> None:
         assert "subprocess_bootstrap" not in source
         assert "load_run_text_command" not in source
         assert "sys.path" not in source
+
+
+def test_retired_nextcloud_client_paths_stay_absent() -> None:
+    """Keep the direct S3/CephFS storage path free of its retired share client."""
+    assert all(
+        not (REPO_ROOT / relative_path).exists()
+        for relative_path in RETIRED_NEXTCLOUD_CLIENT_PATHS
+    )
+    assert "nextcloud" not in (REPO_ROOT / "scripts" / "README.md").read_text(
+        encoding="utf-8"
+    ).lower()
 
 
 def test_build_probe_scripts_declare_operator_package_paths() -> None:

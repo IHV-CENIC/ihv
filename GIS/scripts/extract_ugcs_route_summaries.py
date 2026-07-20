@@ -170,10 +170,10 @@ def build_arg_parser() -> argparse.ArgumentParser:
         ),
     )
     parser.add_argument(
-        "--block-kml-dir",
+        "--boundary-source",
         type=Path,
-        default=Path("GIS/BLOCKS"),
-        help="KML directory used to infer blocks covered by route points.",
+        default=Path("GIS/IHV-2026-06-24.kmz"),
+        help="KMZ or KML source used to infer blocks covered by route points.",
     )
     parser.add_argument(
         "--endpoint-url",
@@ -214,7 +214,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     if not sources:
         parser.error("No UgCS JSON source files found")
-    block_polygons = parse_kml_polygons(args.block_kml_dir) if args.block_kml_dir else {}
+    block_polygons = parse_kml_polygons(args.boundary_source) if args.boundary_source else {}
     manifest = export_route_summaries(
         sources,
         args.output,

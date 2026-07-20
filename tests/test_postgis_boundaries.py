@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from zipfile import ZipFile
 
 import pytest
 
@@ -11,7 +12,7 @@ from scripts.ihv_sorter.postgis_boundaries import export_boundary_rows
 
 
 def test_export_boundary_rows_preserves_named_multipolygons(tmp_path: Path) -> None:
-    """Exported PostGIS rows remain individually addressable by the KML loader."""
+    """Exported PostGIS rows remain individually addressable from one KMZ."""
     rows = [
         (
             "Big 1/Still boundary",
@@ -38,9 +39,13 @@ def test_export_boundary_rows_preserves_named_multipolygons(tmp_path: Path) -> N
         ),
     ]
 
-    assert export_boundary_rows(rows, tmp_path) == 2
+    output_kmz = tmp_path / "boundaries.kmz"
+    assert export_boundary_rows(rows, output_kmz) == 2
 
-    polygons = parse_kml_polygons(tmp_path)
+    with ZipFile(output_kmz) as archive:
+        assert archive.namelist() == ["doc.kml"]
+
+    polygons = parse_kml_polygons(output_kmz)
     assert set(polygons) == {"Big 1/Still boundary", "C1"}
     assert len(polygons["Big 1/Still boundary"]) == 2
     assert len(polygons["C1"]) == 1
@@ -51,5 +56,34 @@ def test_export_boundary_rows_rejects_empty_geometry(tmp_path: Path) -> None:
     with pytest.raises(ValueError, match="no usable polygon rings"):
         export_boundary_rows(
             [("empty", {"type": "MultiPolygon", "coordinates": []})],
-            tmp_path,
+            tmp_path / "boundaries.kmz",
         )
+
+
+def test_export_boundary_rows_requires_a_kmz_output(tmp_path: Path) -> None:
+    """Do not restore the per-block KML-directory output compatibility path."""
+    with pytest.raises(ValueError, match="must be a .kmz file"):
+        export_boundary_rows([], tmp_path / "blocks")
+
+
+def test_boundary_owners_do_not_restore_the_legacy_blocks_extract() -> None:
+    """Keep runtime defaults and launch templates on KMZ boundary sources."""
+    repo_root = Path(__file__).resolve().parents[1]
+    owners = {
+        "runtime": "scripts/ihv_sorter/runtime.py",
+        "run_setup": "scripts/ihv_sorter/orchestration_run_setup.py",
+        "postgis_export": "scripts/ihv_sorter/postgis_boundaries.py",
+        "ugcs_summary": "GIS/scripts/extract_ugcs_route_summaries.py",
+        "manual_job": "mcp/k8s/sort-unsorted-job.yaml",
+        "nightly_job": "mcp/k8s/sort-unsorted-cronjob.yaml",
+    }
+    sources = {
+        name: (repo_root / relative_path).read_text(encoding="utf-8")
+        for name, relative_path in owners.items()
+    }
+
+    assert all("GIS/BLOCKS" not in source for source in sources.values())
+    assert "--kml-dir" not in sources["runtime"]
+    assert "--boundary-source" in sources["runtime"]
+    assert "--boundary-source" in sources["ugcs_summary"]
+    assert "--output-kmz" in sources["postgis_export"]

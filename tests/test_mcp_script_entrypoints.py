@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from importlib.util import find_spec
 from pathlib import Path
+import subprocess
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -48,7 +49,7 @@ def test_mcp_runtime_entrypoints_configure_the_package_path() -> None:
     """Keep local and container entrypoints explicit about the ``ihv`` package path."""
 
     readme = (REPO_ROOT / "mcp" / "README.md").read_text(encoding="utf-8")
-    assert "PYTHONPATH=mcp/src python -m ihv.mcp_server" in readme
+    assert "PYTHONPATH=mcp/src ./.venv/bin/python -m ihv.mcp_server" in readme
     assert "PYTHONPATH=mcp/src python -m ihv.<entrypoint>" in readme
 
     macos_bootstrap = (REPO_ROOT / "mcp" / "scripts" / "macos_bootstrap.sh").read_text(
@@ -108,3 +109,34 @@ def test_mcp_server_uses_the_package_entrypoint_without_a_script_facade() -> Non
         source = (REPO_ROOT / relative_path).read_text(encoding="utf-8")
         assert command in source
         assert "run_mcp_server.py" not in source
+
+
+def test_macos_launchagent_scripts_require_the_repository_virtualenv(tmp_path: Path) -> None:
+    """Reject missing managed environments before launchd or a global interpreter is used."""
+
+    staged_root = tmp_path / "repo"
+    staged_scripts = staged_root / "mcp" / "scripts"
+    staged_scripts.mkdir(parents=True)
+    home = tmp_path / "home"
+    env = {"HOME": str(home), "PATH": "/usr/bin:/bin"}
+
+    for script_name in ("macos_bootstrap.sh", "install_launchagent.sh"):
+        source_path = REPO_ROOT / "mcp" / "scripts" / script_name
+        staged_path = staged_scripts / script_name
+        staged_path.write_text(source_path.read_text(encoding="utf-8"), encoding="utf-8")
+
+        proc = subprocess.run(
+            ["sh", str(staged_path)],
+            check=False,
+            capture_output=True,
+            text=True,
+            env=env,
+        )
+
+        assert proc.returncode == 1
+        expected_error = f"Missing MCP virtualenv interpreter: {staged_root}/.venv/bin/python"
+        assert expected_error in proc.stderr
+
+    bootstrap_source = (staged_scripts / "macos_bootstrap.sh").read_text(encoding="utf-8")
+    assert "command -v python3" not in bootstrap_source
+    assert not (home / "Library" / "LaunchAgents").exists()

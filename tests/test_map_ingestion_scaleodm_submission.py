@@ -58,6 +58,25 @@ def test_scaleodm_task_request_uses_s3_prefixes_and_multispectral_calibration() 
     )
 
 
+def test_scaleodm_task_request_keeps_s3_configuration_on_the_deployment(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Map plans must not recreate retired per-task S3 endpoint or region overrides."""
+
+    monkeypatch.setenv("MAP_SCALEODM_S3_ENDPOINT", "https://legacy.example.test")
+    monkeypatch.setenv("MAP_SCALEODM_S3_REGION", "legacy-region")
+
+    request = build_scaleodm_task_request(_job(asset_class="drone_multispectral"))
+
+    assert "s3_endpoint" not in ScaleODMTaskRequest.__dataclass_fields__
+    assert "s3_region" not in ScaleODMTaskRequest.__dataclass_fields__
+    assert "s3Endpoint" not in request.payload()
+    assert "s3Region" not in request.payload()
+    source = Path(scaleodm_client.__file__).read_text(encoding="utf-8")
+    assert "MAP_SCALEODM_S3_ENDPOINT" not in source
+    assert "MAP_SCALEODM_S3_REGION" not in source
+
+
 def test_scaleodm_task_request_accepts_configured_orthophoto_resolution(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

@@ -69,7 +69,8 @@ Contains the scripts needed for failure log capture:
 - `scripts.persist_k8s_failure_logs` - Python-native capture CLI and S3 uploader for Python jobs
 - `scripts.k8s_failure_alert_state` - JSON state persistence for workload alert transitions
 - `scripts.send_k8s_failure_alert` - Shared SMTP failure-alert sender used by wrapper entrypoints
-- `job_failure_logging_common.sh` - Shared helper functions
+- `job_failure_logging_common.sh` - Shared target-resolution functions and the colocated Bash
+  persistence entrypoint
 - `wrap_k8s_job_with_logging.sh` - Bash wrapper entrypoint for restart-tools jobs
 - `run_with_python_failure_logging.py` - Python wrapper entrypoint for Python jobs
 - `run_with_rclone_failure_logging.sh` - Shell wrapper entrypoint for rclone/sync jobs
@@ -111,6 +112,11 @@ containers:
         value: "ihv-cenic"
       - name: LOG_S3_PREFIX
         value: "_logs"
+      - name: LOG_S3_ENDPOINT_URL
+        valueFrom:
+          secretKeyRef:
+            name: s3-credentials
+            key: S3_ENDPOINT_URL
       - name: POD_NAME
         valueFrom:
           fieldRef:
@@ -125,7 +131,7 @@ containers:
         value: "my-deployment"
     envFrom:
       - secretRef:
-          name: s3-credentials # Must contain AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, S3_ENDPOINT_URL
+          name: s3-credentials # Supplies AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY
       - secretRef:
           name: jhub-hub-restart-email
           optional: true
@@ -202,13 +208,11 @@ In your job's error handler:
 | `FAILURE_ALERT_STATE_FILE`       | `/tmp/ihv-k8s-failure-alert-state.json` | JSON state used for alert dedupe        |
 | `LOG_S3_BUCKET`                  | `ihv-cenic`                            | S3 bucket for log storage                 |
 | `LOG_S3_PREFIX`                  | `_logs`                                | Prefix path within the bucket             |
-| `LOG_S3_ENDPOINT_URL`            | (from secret)                          | S3 endpoint URL override                  |
-| `S3_ENDPOINT_URL`                | `https://s3-west.nrp-nautilus.io`      | Fallback S3 endpoint                      |
+| `LOG_S3_ENDPOINT_URL`            | `https://s3-west.nrp-nautilus.io`      | Failure-log endpoint; map Secret key explicitly |
 | `RESOURCE_TYPE`                  | `job` or `pod`                         | Target resource type override             |
 | `RESOURCE_NAME`                  | (derived from the pod when possible)   | Target resource name override             |
 | `POD_NAME`                       | (from `metadata.name`)                 | Lets the wrapper resolve the current Job  |
 | `POD_NAMESPACE`                  | (from `metadata.namespace`)            | Namespace override for the capture target |
-| `NAMESPACE`                      | `ihv-cenic`                            | Fallback namespace override               |
 
 ## Required Secrets
 
@@ -227,7 +231,9 @@ stringData:
   S3_ENDPOINT_URL: https://s3-west.nrp-nautilus.io
 ```
 
-The secret is mounted via `envFrom` in the CronJob spec.
+Map the Secret's `S3_ENDPOINT_URL` key explicitly to `LOG_S3_ENDPOINT_URL` for every
+failure-log wrapper. Credentials may still be supplied through `envFrom`; generic S3 settings
+are not failure-log configuration fallbacks.
 
 Wrapper-based CronJobs also read the optional `jhub-hub-restart-email` Secret for SMTP failure
 alerts. The live Gmail-backed secret is built from local `.env` values without committing
@@ -298,7 +304,7 @@ kubectl -n ihv-cenic apply -f notebooks/k8s/failure-log-validation-python-rclone
 Use the provided check script:
 
 ```bash
-LOG_S3_ENDPOINT_URL=https://s3-west.nrp-nautilus.io bash scripts/check_failure_logs_s3.sh
+bash scripts/check_failure_logs_s3.sh
 ```
 
 Or directly with AWS CLI:

@@ -40,6 +40,7 @@ RUN python -m venv "${VIRTUAL_ENV}" \
       "dagster-k8s==0.24.13" \
       "dagster-postgres==0.24.13" \
       "dagster-webserver==1.8.13" \
+      "psycopg2-binary>=2.9.9,<3" \
       "rasterio==1.4.3"
 
 RUN exiftool -ver >/dev/null \

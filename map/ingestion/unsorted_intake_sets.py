@@ -25,7 +25,7 @@ from map.ingestion.metadata_report_files import SidecarLoader as _SidecarLoader
 from map.ingestion.s3_scanner import SortedMediaObject as _SortedMediaObject
 from map.ingestion.spatial_kml import BlockPolygons as _BlockPolygons
 from map.ingestion.s3_inventory import is_ignored_object_name as _is_ignored_object_name
-from map.ingestion.unsorted_i360_segments import (
+from map.ingestion.unsorted_i360_segment_grouping import (
     tag_i360_video_segment_groups as _tag_i360_video_segment_groups,
 )
 from map.ingestion.unsorted_intake_paths import (

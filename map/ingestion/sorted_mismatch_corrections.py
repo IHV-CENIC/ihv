@@ -37,7 +37,6 @@ class SortedMismatchCorrectionRequest:
     backup_prefix: str = ""
     execute: bool = False
     endpoint_url: str | None = None
-    aws_cli: str | None = None
 
 
 def apply_sorted_mismatch_corrections(
@@ -54,10 +53,7 @@ def apply_sorted_mismatch_corrections(
 
     started_at = _utc_now()
     root = mismatch_s3.parse_s3_root(request.root_uri)
-    runtime = mismatch_s3.runtime_from_request(
-        aws_cli=request.aws_cli,
-        endpoint_url=request.endpoint_url,
-    )
+    runtime = mismatch_s3.runtime_from_request(endpoint_url=request.endpoint_url)
     backup_prefix = mismatch_s3.backup_prefix(root, request.backup_prefix, started_at)
     report: dict[str, Any] = {
         "schema_version": 1,

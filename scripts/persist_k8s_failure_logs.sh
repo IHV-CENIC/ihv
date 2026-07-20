@@ -79,9 +79,9 @@ esac
 failure_log_require_command kubectl
 failure_log_load_k8s_s3_credentials "${namespace}"
 
-bucket="${LOG_S3_BUCKET:-${S3_BUCKET:-ihv-cenic}}"
+bucket="${LOG_S3_BUCKET:-ihv-cenic}"
 prefix="$(failure_log_normalize_prefix "${LOG_S3_PREFIX:-_logs}")"
-endpoint_url="${LOG_S3_ENDPOINT_URL:-${S3_ENDPOINT_URL:-https://s3-west.nrp-nautilus.io}}"
+endpoint_url="${LOG_S3_ENDPOINT_URL:-https://s3-west.nrp-nautilus.io}"
 if [[ -z "${AWS_ACCESS_KEY_ID:-}" || -z "${AWS_SECRET_ACCESS_KEY:-}" ]]; then
     echo "WARNING: S3 credentials not set and could not be loaded from k8s secret; upload will fail." >&2
     echo "  Ensure kubectl is configured for namespace '${namespace}' or set AWS_ACCESS_KEY_ID/AWS_SECRET_ACCESS_KEY." >&2

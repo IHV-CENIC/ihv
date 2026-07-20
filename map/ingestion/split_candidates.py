@@ -190,9 +190,9 @@ def _is_multi_block_review(spatial_assignment: Mapping[str, Any] | None) -> bool
 
 
 def _is_i360_capture(context: SpatialCaptureContext) -> bool:
-    """Return whether this source should never generate split candidates."""
+    """Return whether the canonical I360 source should never generate split candidates."""
 
-    return str(context.source or "").strip().lower() in {"i360", "insta360"}
+    return str(context.source or "").strip().lower() == "i360"
 
 
 def _candidate_message(

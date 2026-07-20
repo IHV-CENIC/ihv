@@ -94,9 +94,14 @@ macos_install_copy_wrapper_script() {
 }
 
 macos_install_copy_s3_mount_helper() {
-    cp "${MACOS_INSTALL_REPO_ROOT}/storage/scripts/s3_mount_paths.sh" \
-        "${MACOS_INSTALL_SCRIPTS_DIR}/s3_mount_paths.sh"
-    chmod +x "${MACOS_INSTALL_SCRIPTS_DIR}/s3_mount_paths.sh"
+    local destination="${MACOS_INSTALL_SCRIPTS_DIR}/s3_mount_paths.sh"
+
+    cp "${MACOS_INSTALL_REPO_ROOT}/storage/scripts/s3_mount_paths.sh" "${destination}"
+    chmod +x "${destination}"
+    if [[ ! -x "${destination}" ]]; then
+        echo "ERROR: S3 mount helper was not installed: ${destination}" >&2
+        return 1
+    fi
 }
 
 macos_install_plist() {
@@ -180,6 +185,11 @@ macos_install_nightly_payload() {
         cp "${MACOS_INSTALL_REPO_ROOT}/storage/${package_file}" \
             "${MACOS_INSTALL_SCRIPTS_DIR}/storage/${package_file}"
     done
+    if [[ ! -x "${MACOS_INSTALL_SCRIPTS_DIR}/upload_ihv_data.sh" || \
+        ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/storage/scripts/reconcile_backup_before_upload.py" ]]; then
+        echo "ERROR: nightly-upload payload was not installed completely." >&2
+        return 1
+    fi
     macos_install_plist "com.ihv.nightly-upload.plist.tpl"
 }
 

@@ -77,10 +77,7 @@ if _asset is not None:
             },
             _os.environ.get(
                 "MAP_OPERATOR_REVIEW_ACTIONS_FINAL_REPORT_ROOT",
-                _os.environ.get(
-                    "MAP_DAGSTER_FINAL_REPORT_ROOT",
-                    _dagster_artifact_root_default("reports"),
-                ),
+                _dagster_artifact_root_default("reports"),
             ),
         )
         metadata = {

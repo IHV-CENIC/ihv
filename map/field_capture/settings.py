@@ -57,7 +57,10 @@ class SttSettings:
 
 @dataclass(frozen=True)
 class FieldCaptureSettings:
-    """All explicit settings required by the protected API and worker."""
+    """Dedicated settings required by the protected API and worker.
+
+    Deployment owners must map shared Secret keys into this service-specific contract.
+    """
 
     better_auth: BetterAuthSettings
     s3: S3Settings
@@ -76,15 +79,11 @@ class FieldCaptureSettings:
             audience=_required(values, "FIELD_CAPTURE_BETTER_AUTH_AUDIENCE"),
         )
         s3 = S3Settings(
-            bucket=_required_any(values, "FIELD_CAPTURE_S3_BUCKET", "S3_BUCKET"),
-            endpoint_url=_optional_any(
-                values, "FIELD_CAPTURE_S3_ENDPOINT_URL", "S3_ENDPOINT_URL"
-            ),
-            region=values.get("FIELD_CAPTURE_S3_REGION")
-            or values.get("AWS_DEFAULT_REGION")
-            or "us-west-2",
-            access_key_id=_required(values, "AWS_ACCESS_KEY_ID"),
-            secret_access_key=_required(values, "AWS_SECRET_ACCESS_KEY"),
+            bucket=_required(values, "FIELD_CAPTURE_S3_BUCKET"),
+            endpoint_url=_optional(values, "FIELD_CAPTURE_S3_ENDPOINT_URL"),
+            region=_optional(values, "FIELD_CAPTURE_S3_REGION") or "us-west-2",
+            access_key_id=_required(values, "FIELD_CAPTURE_S3_ACCESS_KEY_ID"),
+            secret_access_key=_required(values, "FIELD_CAPTURE_S3_SECRET_ACCESS_KEY"),
             upload_prefix=_upload_prefix(
                 values.get("FIELD_CAPTURE_UPLOAD_PREFIX", "IHV/SCOUT")
             ),
@@ -104,11 +103,17 @@ class FieldCaptureSettings:
             ),
         )
         postgres = PostgresSettings(
-            host=_required(values, "POSTGRES_HOST"),
-            port=_bounded_int(values, "PGPORT", default=5432, minimum=1, maximum=65535),
-            database=_required_any(values, "POSTGRES_DB", "PGDATABASE"),
-            user=_required_any(values, "POSTGRES_USER", "PGUSER"),
-            password=_required_any(values, "POSTGRES_PASSWORD", "PGPASSWORD"),
+            host=_required(values, "FIELD_CAPTURE_POSTGRES_HOST"),
+            port=_bounded_int(
+                values,
+                "FIELD_CAPTURE_POSTGRES_PORT",
+                default=5432,
+                minimum=1,
+                maximum=65535,
+            ),
+            database=_required(values, "FIELD_CAPTURE_POSTGRES_DATABASE"),
+            user=_required(values, "FIELD_CAPTURE_POSTGRES_USER"),
+            password=_required(values, "FIELD_CAPTURE_POSTGRES_PASSWORD"),
         )
         stt = SttSettings(
             url=_required(values, "FIELD_CAPTURE_STT_URL").rstrip("/"),
@@ -143,24 +148,9 @@ def _required(values: Mapping[str, str], name: str) -> str:
     return value
 
 
-def _required_any(values: Mapping[str, str], *names: str) -> str:
-    for name in names:
-        if values.get(name, "").strip():
-            return values[name].strip()
-    raise ConfigurationError(f"one of {', '.join(names)} is required")
-
-
 def _optional(values: Mapping[str, str], name: str) -> str | None:
     value = values.get(name, "").strip()
     return value or None
-
-
-def _optional_any(values: Mapping[str, str], *names: str) -> str | None:
-    for name in names:
-        value = _optional(values, name)
-        if value:
-            return value
-    return None
 
 
 def _bounded_int(

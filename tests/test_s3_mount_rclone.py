@@ -1,0 +1,131 @@
+"""Regression coverage for the canonical local rclone mount boundary."""
+
+from __future__ import annotations
+
+import os
+from pathlib import Path
+
+from shell_script_test_support import read_lines, run_shell, write_executable
+
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+RCLONE_MOUNT_HELPER = REPO_ROOT / "storage" / "scripts" / "mount_s3_rclone.sh"
+MOUNT_CLI = REPO_ROOT / "storage" / "scripts" / "mount_s3_local.sh"
+
+
+def test_local_mount_scripts_do_not_restore_binary_override_fallbacks() -> None:
+    """Keep local S3 mounts on the canonical PATH-resolved rclone command."""
+
+    helper_source = RCLONE_MOUNT_HELPER.read_text(encoding="utf-8")
+    cli_source = MOUNT_CLI.read_text(encoding="utf-8")
+
+    for retired_surface in (
+        "resolve_rclone_bin",
+        "RCLONE_BIN",
+        "rclone-official",
+        "/usr/local/bin/rclone",
+        "/opt/homebrew/bin/rclone",
+    ):
+        assert retired_surface not in helper_source
+        assert retired_surface not in cli_source
+
+    assert "command -v rclone" in helper_source
+    assert 'rclone mount "${src}" "${MOUNT_POINT}"' in helper_source
+
+
+def test_root_mount_uses_rclone_from_path(tmp_path: Path) -> None:
+    """Run the root mount through a PATH-provided rclone without private-path probing."""
+
+    fake_bin = tmp_path / "bin"
+    fake_bin.mkdir()
+    mount_point = tmp_path / "mount"
+    rclone_log = tmp_path / "rclone.log"
+    write_executable(
+        fake_bin / "rclone",
+        "#!/usr/bin/env bash\n"
+        "set -euo pipefail\n"
+        'printf "%s\\n" "$*" >>"${RCLONE_LOG}"\n',
+    )
+    env = os.environ.copy()
+    env.update(
+        {
+            "HOME": str(tmp_path / "home"),
+            "PATH": f"{fake_bin}:/usr/bin:/bin",
+            "RCLONE_LOG": str(rclone_log),
+        }
+    )
+    script = f"""
+        set -euo pipefail
+        source "{RCLONE_MOUNT_HELPER}"
+        export OSTYPE=linux-gnu
+        export S3_BUCKET=demo-bucket
+        export AWS_ACCESS_KEY_ID=demo-key
+        export AWS_SECRET_ACCESS_KEY=demo-secret
+        export S3_ENDPOINT_URL=https://s3.example.test
+        export RCLONE_DAEMON=0
+        export RCLONE_DIR_CACHE_TIME=15m
+        export RCLONE_ATTR_TIMEOUT=1m
+        export RCLONE_LOG_LEVEL=INFO
+        export MOUNT_POINT="{mount_point}"
+        mount_with_rclone root
+    """
+
+    proc = run_shell(script, env)
+
+    assert proc.returncode == 0, proc.stderr
+    assert read_lines(rclone_log)[0].startswith(
+        f"mount nautilus:demo-bucket {mount_point} --config "
+    )
+
+
+def test_import_export_mount_uses_rclone_from_path_without_macos_array_fallbacks(
+    tmp_path: Path,
+) -> None:
+    """Run both prefix mounts on Linux without expanding empty macOS-only flag arrays."""
+
+    fake_bin = tmp_path / "bin"
+    fake_bin.mkdir()
+    rclone_log = tmp_path / "rclone.log"
+    write_executable(
+        fake_bin / "rclone",
+        "#!/usr/bin/env bash\n"
+        "set -euo pipefail\n"
+        'printf "%s\\n" "$*" >>"${RCLONE_LOG}"\n',
+    )
+    env = os.environ.copy()
+    env.update(
+        {
+            "HOME": str(tmp_path / "home"),
+            "PATH": f"{fake_bin}:/usr/bin:/bin",
+            "RCLONE_LOG": str(rclone_log),
+        }
+    )
+    mount_root = tmp_path / "mount-root"
+    script = f"""
+        set -euo pipefail
+        source "{RCLONE_MOUNT_HELPER}"
+        require() {{
+            [[ -n "${{!1:-}}" ]]
+        }}
+        export OSTYPE=linux-gnu
+        export S3_BUCKET=demo-bucket
+        export AWS_ACCESS_KEY_ID=demo-key
+        export AWS_SECRET_ACCESS_KEY=demo-secret
+        export S3_ENDPOINT_URL=https://s3.example.test
+        export RCLONE_DAEMON=0
+        export RCLONE_DIR_CACHE_TIME=15m
+        export RCLONE_ATTR_TIMEOUT=1m
+        export RCLONE_LOG_LEVEL=INFO
+        export S3_PREFIX_IN=IHV_UPLOAD/incoming
+        export S3_PREFIX_OUT=IHV_UPLOAD/outgoing
+        export MOUNT_ROOT="{mount_root}"
+        mount_with_rclone import-export
+    """
+
+    proc = run_shell(script, env)
+
+    assert proc.returncode == 0, proc.stderr
+    logged_commands = read_lines(rclone_log)
+    assert len(logged_commands) == 2
+    assert logged_commands[0].startswith("mount nautilus:demo-bucket/IHV_UPLOAD/incoming ")
+    assert logged_commands[1].startswith("mount nautilus:demo-bucket/IHV_UPLOAD/outgoing ")

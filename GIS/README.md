@@ -86,8 +86,9 @@ python3 -m GIS.scripts.extract_ugcs_route_boundaries \
 Write route-parameter CSV summaries beside those KML folders with
 `python3 -m GIS.scripts.extract_ugcs_route_summaries`. The helper reads the same UgCS JSON
 sources, skips non-mission JSON payloads, links each row to its generated route KML when the
-route has a boundary, infers covered blocks from `GIS/BLOCKS`, and records vehicle profile,
-route altitude/speed settings, pattern parameters, waypoint coordinates, and camera actions.
+route has a boundary, infers covered blocks from `IHV-2026-06-24.kmz`, and records vehicle
+profile, route altitude/speed settings, pattern parameters, waypoint coordinates, and camera
+actions.
 Both commands use the same deterministic boundary-output planner, so each CSV `route_kml` link
 matches the emitted KML path exactly, including duplicate route-name suffixes. Run the boundary
 export before regenerating summaries when rebuilding the output directory.
@@ -112,17 +113,14 @@ helper uses `IHV-LoRaWAN devices.xlsx` as the authoritative source for `IDB Devi
 live `Thingsboard coords` from device attributes and `kmz coords` from point placemarks in
 `IHV-2026-06-24.kmz`. When a workbook-appended row still has a blank `Block` but its gathered
 coordinate evidence falls cleanly inside one vineyard polygon, the helper now backfills that
-`Block` from `GIS/BLOCKS`. For `SE0X-LS-*` quad sensors, parent rows now use the dedicated SE0X
-parent placemark coordinates in `kmz coords`, while the CSV output still includes separate rows
+`Block` from `IHV-2026-06-24.kmz`. For `SE0X-LS-*` quad sensors, parent rows now use the
+dedicated SE0X parent placemark coordinates in `kmz coords`, while the CSV output still includes separate rows
 for each `SE0X-LS-* Sensor 1-4` placemark alongside the parent row.
 
-### BLOCKS/
+### IHV-2026-06-24.kmz
 
-Per-block KML boundary polygons used by the media sorter to assign captured files to their
-vineyard block. This is the **active** block-boundary dataset.
-
-Default `--kml-dir` in [`scripts/ihv_sorter/runtime.py`](../scripts/ihv_sorter/runtime.py)
-points here (`GIS/BLOCKS`).
+The current vineyard boundary source used by the media sorter and UgCS route summaries. The
+sorter defaults to this file through its `--boundary-source` option.
 
 ### field_capture/
 
@@ -149,7 +147,7 @@ QGIS project files for visualizing IHV spatial data:
 
 Superseded GIS assets kept for historical reference:
 
-- `BLOCKS/` — copy of the block KML files before they were promoted to `GIS/BLOCKS/`.
+- `BLOCKS/` — archived per-block KML extract.
 - `BLOCKS.tar` — tarball of the same data.
 - `IHV 2026-03-16.kmz`, `IHV 20260309.kmz`, `IHV_archive.kmz`, `IHV_dupes.kmz` — older vineyard
   boundary exports.
@@ -159,8 +157,8 @@ Superseded GIS assets kept for historical reference:
 
 ## Related
 
-- `scripts/ihv_sorter/` — pipeline that consumes `BLOCKS/` KML files for GPS-based media
-  assignment; see `--kml-dir` flag in `runtime.py`.
+- `scripts/ihv_sorter/` — pipeline that uses the current KMZ boundary source for GPS-based
+  media assignment; see `--boundary-source` in `runtime.py`.
 - `metadata/I360_EMBEDDED.csv` — embedded camera metadata cross-referenced with GIS data.
 - `field_capture/README.md` — index of the field-capture planning helper, cached inputs,
   checked-in metadata dumps, and roundtrip validation artifacts.

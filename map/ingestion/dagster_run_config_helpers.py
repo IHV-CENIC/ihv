@@ -36,6 +36,9 @@ def review_unsorted_intake_config(
 ) -> dict[str, _Any]:
     """Return the review-oriented unsorted intake config shared by cluster jobs.
 
+    ``MAP_VALIDATION_UNSORTED_BLOCK_KML_DIR`` may override the built-in cluster boundary
+    source for validation only.
+
     Args:
         output_path: Report path for the unsorted-intake output.
         max_sets: Maximum number of sets to inspect, where zero means unlimited.
@@ -78,7 +81,7 @@ def review_unsorted_intake_config(
         ),
         "parse_sidecar_content": True,
         "block_kml_dir": _os.environ.get(
-            "MAP_BLOCK_KML_DIR",
+            "MAP_VALIDATION_UNSORTED_BLOCK_KML_DIR",
             _DEFAULT_CLUSTER_BOUNDARY_SOURCE,
         ),
         "parse_embedded_gps_content": parse_embedded_gps_content,

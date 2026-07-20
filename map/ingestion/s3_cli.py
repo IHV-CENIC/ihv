@@ -10,7 +10,6 @@ from __future__ import annotations
 import os
 import subprocess
 from collections.abc import Callable, Sequence
-from pathlib import Path
 from typing import TypeAlias
 
 AwsCliTextResult: TypeAlias = subprocess.CompletedProcess[str]
@@ -53,25 +52,9 @@ def run_aws_cli(command: Sequence[str]) -> AwsCliTextResult:
 
 
 def _aws_cli_executable() -> str:
-    """Return the AWS CLI executable path for local and in-cluster runs."""
+    """Return the explicit map CLI override or the PATH-resolved AWS command."""
 
-    configured = os.environ.get("MAP_AWS_CLI")
-    if configured:
-        return configured
-    dagster_home = os.environ.get("DAGSTER_HOME")
-    if dagster_home:
-        candidate = Path(dagster_home) / "venv" / "bin" / "aws"
-        if candidate.exists():
-            return str(candidate)
-    virtual_env = os.environ.get("VIRTUAL_ENV")
-    if virtual_env:
-        candidate = Path(virtual_env) / "bin" / "aws"
-        if candidate.exists():
-            return str(candidate)
-    packaged_candidate = Path("/opt/map-dagster-venv/bin/aws")
-    if packaged_candidate.exists():
-        return str(packaged_candidate)
-    return "aws"
+    return os.environ.get("MAP_AWS_CLI") or "aws"
 
 
 __all__ = ["AwsCliTextRunner", "aws_cli_base", "run_aws_cli"]

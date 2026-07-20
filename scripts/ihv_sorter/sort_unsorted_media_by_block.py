@@ -57,7 +57,9 @@ def main() -> int:
             unsorted_root=unsorted_root,
         )
 
-        block_polygons, block_bounds, block_order = load_block_context(run_setup.kml_dir)
+        block_polygons, block_bounds, block_order = load_block_context(
+            run_setup.boundary_source
+        )
 
         max_sets = args.max_sets
         inventory, media_metadata, tree, changes = prepare_sorter_inventory(

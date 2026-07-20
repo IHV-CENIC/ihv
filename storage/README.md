@@ -132,7 +132,9 @@ rclone copy /path/to/source-dir ":s3:${S3_BUCKET}/IHV_UPLOAD/source-dir"
 default mount path used by Make, mount, unmount, installer, and LaunchAgent wrapper paths.
 Shared rclone mount execution lives in `mount_s3_rclone.sh`, which now documents config-file
 handling and error-reporting flow inline so operators can inspect the sourced implementation
-without reverse-engineering the mount flags.
+without reverse-engineering the mount flags. The local CLI uses the canonical `rclone` command
+on `PATH`, matching the macOS installer and LaunchAgent; install or upgrade rclone before
+running it instead of pointing the command at a private binary path.
 
 ### S3 bucket management
 
@@ -300,6 +302,11 @@ local-volume S3 backup agent.
 The three `run-*.sh` wrappers now document their `launchctl` entrypoints, env-file contract,
 and failure modes inline so operators can debug LaunchAgent issues from the script headers
 without chasing the installed plist templates first.
+
+The wrappers are installed-only runtime payloads: rerun the canonical installer after changing
+them so it refreshes their adjacent helpers and package files under `~/Library/Scripts/ihv`.
+They do not fall back to a repository checkout. For a manual S3 mount or upload from a checkout,
+use `storage/scripts/mount_s3_local.sh` or `storage/scripts/upload_ihv_data.sh` directly.
 
 ### Install only the local S3 mount
 

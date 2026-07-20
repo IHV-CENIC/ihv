@@ -13,6 +13,19 @@ HELPER_SH = REPO_ROOT / "scripts" / "job_failure_logging_common.sh"
 PATH_HELPER_SH = REPO_ROOT / "scripts" / "failure_logging_path_common.sh"
 
 
+def test_common_helper_owns_the_colocated_persistence_entrypoint() -> None:
+    """Keep callers on the shared colocated persistence owner, not a path override."""
+
+    source = HELPER_SH.read_text(encoding="utf-8")
+    colocated_owner = (
+        'failure_log_persist_helper="${job_failure_logging_dir}/'
+        'persist_k8s_failure_logs.sh"'
+    )
+
+    assert colocated_owner in source
+    assert "PERSIST_K8S_LOGS_HELPER" not in source
+
+
 def test_failure_log_object_prefix_normalizes_path_segments() -> None:
     """Build the shared shell S3 object prefix with the canonical slug rules."""
 

@@ -68,3 +68,24 @@ def test_macos_mode_installer_facades_stay_absent() -> None:
         assert "--only-" in source
         for filename in RETIRED_MODE_INSTALLERS:
             assert filename not in source
+
+
+def test_macos_launchagent_wrappers_require_installed_payloads() -> None:
+    """Keep LaunchAgent wrappers on the installer-owned payload without checkout fallbacks."""
+
+    s3_wrapper = (REPO_ROOT / "storage/macos/run-s3-mount.sh").read_text(encoding="utf-8")
+    nightly_wrapper = (REPO_ROOT / "storage/macos/run-nightly-upload.sh").read_text(
+        encoding="utf-8"
+    )
+    support = (REPO_ROOT / "storage/macos/install_macos_support.sh").read_text(
+        encoding="utf-8"
+    )
+
+    assert 'source "${script_dir}/s3_mount_paths.sh"' in s3_wrapper
+    assert 'source "${script_dir}/../scripts/s3_mount_paths.sh"' not in s3_wrapper
+    assert 'upload_script="${here}/upload_ihv_data.sh"' in nightly_wrapper
+    assert 'payload_root="${here}"' in nightly_wrapper
+    assert 'upload_script="${here}/../scripts/upload_ihv_data.sh"' not in nightly_wrapper
+    assert 'payload_root="$(cd "${here}/../.." && pwd)"' not in nightly_wrapper
+    assert "macos_install_copy_s3_mount_helper()" in support
+    assert "macos_install_nightly_payload()" in support

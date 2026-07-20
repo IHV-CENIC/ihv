@@ -52,10 +52,7 @@ def unsorted_media_review_table_defaults() -> dict[str, _Any]:
         ),
         "final_report_root": _os.environ.get(
             "MAP_UNSORTED_FINAL_REPORT_ROOT",
-            _os.environ.get(
-                "MAP_DAGSTER_FINAL_REPORT_ROOT",
-                _dagster_artifact_root_default("reports"),
-            ),
+            _dagster_artifact_root_default("reports"),
         ),
     }
 

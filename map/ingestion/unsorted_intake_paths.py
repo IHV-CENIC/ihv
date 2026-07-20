@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Any, Mapping, Sequence
 
 from map.ingestion.dataset_contracts import normalize_source
-from map.ingestion.dji_capture_keys import groupable_dji_capture_key
+from scripts.ihv_sorter.dji_capture_keys import groupable_dji_capture_key
 from map.ingestion.grouping_helpers import latest_timestamp
 from map.ingestion.s3_scanner import SortedMediaObject
 from map.ingestion.unsorted_intake_i360 import i360_group_path
@@ -34,8 +34,12 @@ def group_path(relative_path: str) -> str:
             return i360_group
     if source == "mini":
         mini_group = _mini_group_path(parts)
-        if mini_group is not None:
-            return mini_group
+        if mini_group is None:
+            raise ValueError(
+                "Unsupported Mini intake object; expected a DJI timestamp/index filename: "
+                f"{relative_path}"
+            )
+        return mini_group
     if source in {"m3m", "mini"}:
         for index, part in enumerate(parts[1:], start=1):
             if DJI_SET_RE.match(part):

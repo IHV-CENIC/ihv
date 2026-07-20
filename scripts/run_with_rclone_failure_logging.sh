@@ -45,7 +45,7 @@ upload_bundle() {
 		return 0
 	fi
 
-	endpoint_url="${LOG_S3_ENDPOINT_URL:-${S3_ENDPOINT_URL:-https://s3-west.nrp-nautilus.io}}"
+    endpoint_url="${LOG_S3_ENDPOINT_URL:-https://s3-west.nrp-nautilus.io}"
 	config_path="${bundle_dir}/rclone.conf"
 	cat >"${config_path}" <<EOF
 [failurelogs]

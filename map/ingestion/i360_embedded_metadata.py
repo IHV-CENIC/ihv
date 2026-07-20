@@ -13,7 +13,6 @@ DEFAULT_I360_EMBEDDED_CATALOG_SOURCE = "metadata/I360_EMBEDDED.csv"
 DEFAULT_I360_EMBEDDED_CATALOG_PATH = (
     Path(__file__).resolve().parents[2] / DEFAULT_I360_EMBEDDED_CATALOG_SOURCE
 )
-I360_SOURCES = frozenset({"i360", "insta360"})
 GPS_TELEMETRY_CATEGORY = "GPS telemetry"
 
 
@@ -25,7 +24,7 @@ def i360_embedded_metadata_reference(
 ) -> dict[str, Any] | None:
     """Return a catalog reference for parsed I360 embedded GPS metadata."""
 
-    if source.lower() not in I360_SOURCES:
+    if source.strip().lower() != "i360":
         return None
     point_count = _int_value(embedded_gps_summary.get("point_count"))
     if point_count <= 0:

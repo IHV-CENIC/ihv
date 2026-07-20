@@ -13,7 +13,6 @@ set -euo pipefail
 #   WAIT_TIMEOUT   Override the `kubectl wait` timeout (default: 20m).
 #   K8S_NAMESPACE  Default namespace when the second CLI argument is omitted.
 #   PERSIST_FAILURE_LOGS   Set to 0 to disable S3-backed failure triage capture.
-#   PERSIST_K8S_LOGS_HELPER Override the capture helper path.
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
@@ -22,7 +21,6 @@ source "${here}/job_failure_logging_common.sh"
 
 job_name="${1:-}"
 namespace="${2:-${K8S_NAMESPACE:-ihv-cenic}}"
-persist_logs_helper="${PERSIST_K8S_LOGS_HELPER:-${here}/persist_k8s_failure_logs.sh}"
 
 if [[ -z "${job_name}" ]]; then
 	echo "Usage: $0 <job-name> <namespace>" >&2
@@ -40,7 +38,6 @@ if ! kubectl -n "${namespace}" wait --for=condition=complete --timeout="${wait_t
 	echo "Job did not complete: ${job_name}" >&2
 	print_k8s_job_failure_diagnostics "${job_name}" "${namespace}" 0 1
 	persist_k8s_failure_logs_if_enabled \
-		"${persist_logs_helper}" \
 		"job" \
 		"${job_name}" \
 		"${namespace}" \

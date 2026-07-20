@@ -19,8 +19,10 @@ def test_sort_unsorted_templates_use_postgis_and_retry_failed_jobs() -> None:
         template = (repo_root / "mcp" / "k8s" / template_name).read_text(encoding="utf-8")
         assert (
             "python -m scripts.ihv_sorter.postgis_boundaries export "
-            "--output-dir /work/repo/GIS/BLOCKS"
+            "--output-kmz /work/boundaries.kmz"
         ) in template
+        assert "--boundary-source /work/boundaries.kmz" in template
+        assert "GIS/BLOCKS" not in template
         assert "postgis_helper=" not in template
         assert 'python "${postgis_helper}"' not in template
         assert 'export PYTHONPATH="/work/repo${PYTHONPATH:+:${PYTHONPATH}}"' in template
@@ -158,13 +160,14 @@ def test_install_sort_unsorted_cronjob_uses_shared_render_apply_helper(
     )
     assert "--dry-run=client -o yaml" in create_line
     assert "--from-file=sort_unsorted_media_by_block.py=" in create_line
+    assert "--from-file=ihv_sorter__dji_capture_keys.py=" in create_line
     assert "--from-file=ihv_sorter__postgis_boundaries.py=" in create_line
     assert "--from-file=ihv_sorter__kmz_source.py=" not in create_line
     assert "--from-file=scripts____init__.py=" in create_line
     assert "--from-file=ihv__subprocess_helpers.py=" in create_line
     assert "--from-file=GIS_scripts__coordinate_parsing.py=" in create_line
     assert "--from-file=GIS_scripts__text_normalization.py=" in create_line
-    assert "--from-file=map_ingestion__dji_capture_keys.py=" in create_line
+    assert "--from-file=map_ingestion__dji_capture_keys.py=" not in create_line
     assert "--from-file=map_ingestion__spatial_kml.py=" in create_line
     assert "--from-file=GIS_kmz__kml_tree_helpers.py=" in create_line
     assert any(line.startswith("-n demo-ns replace -f ") for line in kubectl_lines)

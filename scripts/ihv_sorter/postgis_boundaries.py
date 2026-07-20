@@ -1,21 +1,23 @@
-"""Export live PostGIS vineyard boundaries as transient KML files.
+"""Export live PostGIS vineyard boundaries as one transient KMZ source.
 
 The sorter still consumes the established KML polygon parser, but the launch path obtains the
 geometry from the live ``gis.map_catalog_boundaries`` table instead of downloading a KMZ
 export.
-The generated files are written inside the sorter pod and are never copied to the developer
-machine or used as a media staging area.
+The generated KMZ is written inside the sorter pod and is never copied to the developer machine
+or used as a media staging area.
 """
 
 from __future__ import annotations
 
 import argparse
+from io import BytesIO
 import json
 import os
 from collections.abc import Iterable, Iterator, Sequence
 from pathlib import Path
 import re
 import xml.etree.ElementTree as ET
+from zipfile import ZIP_DEFLATED, ZipFile
 
 KML_NS_URI = "http://www.opengis.net/kml/2.2"
 KML = f"{{{KML_NS_URI}}}"
@@ -87,10 +89,12 @@ def _coordinate_text(ring: Iterable[Coordinate]) -> str:
     return " ".join(f"{longitude:.9f},{latitude:.9f},0" for longitude, latitude in ring)
 
 
-def _boundary_tree(boundary_name: str, geometry: str | Geometry) -> ET.ElementTree:
-    """Build one KML document for one named PostGIS boundary."""
-    root = ET.Element(f"{KML}kml")
-    document = ET.SubElement(root, f"{KML}Document")
+def _append_boundary_placemark(
+    document: ET.Element,
+    boundary_name: str,
+    geometry: str | Geometry,
+) -> None:
+    """Append one named PostGIS boundary to a KMZ KML document."""
     placemark = ET.SubElement(document, f"{KML}Placemark")
     ET.SubElement(placemark, f"{KML}name").text = boundary_name
     multi_geometry = ET.SubElement(placemark, f"{KML}MultiGeometry")
@@ -109,19 +113,21 @@ def _boundary_tree(boundary_name: str, geometry: str | Geometry) -> ET.ElementTr
 
     if polygon_count == 0:
         raise ValueError(f"PostGIS boundary has no usable polygon rings: {boundary_name!r}")
-    return ET.ElementTree(root)
 
 
 def export_boundary_rows(
     rows: Iterable[tuple[str, str | Geometry]],
-    output_dir: str | Path,
+    output_kmz: str | Path,
 ) -> int:
-    """Write one KML file per named boundary and return the exported row count."""
+    """Write named PostGIS boundaries to one KMZ and return the exported row count."""
     ET.register_namespace("", KML_NS_URI)
-    destination = Path(output_dir)
-    destination.mkdir(parents=True, exist_ok=True)
-    for old_file in destination.glob("block-*.kml"):
-        old_file.unlink()
+    destination = Path(output_kmz)
+    if destination.suffix.lower() != ".kmz":
+        raise ValueError(f"PostGIS boundary output must be a .kmz file: {destination}")
+    destination.parent.mkdir(parents=True, exist_ok=True)
+
+    root = ET.Element(f"{KML}kml")
+    document = ET.SubElement(root, f"{KML}Document")
 
     count = 0
     for count, row in enumerate(rows, start=1):
@@ -131,38 +137,38 @@ def export_boundary_rows(
         name = str(boundary_name).strip()
         if not name:
             raise ValueError("PostGIS returned a boundary without a name")
-        tree = _boundary_tree(name, geometry)
-        tree.write(
-            destination / f"block-{count:04d}.kml",
-            encoding="utf-8",
-            xml_declaration=True,
-        )
+        _append_boundary_placemark(document, name, geometry)
+
+    payload = BytesIO()
+    ET.ElementTree(root).write(payload, encoding="utf-8", xml_declaration=True)
+    with ZipFile(destination, "w", compression=ZIP_DEFLATED) as archive:
+        archive.writestr("doc.kml", payload.getvalue())
     return count
 
 
 def _connect_from_env() -> object:
-    """Connect to PostGIS using the standard Kubernetes Secret environment variables."""
+    """Connect to PostGIS using the canonical IHV ``POSTGRES_*`` environment variables."""
     try:
         import psycopg2
     except ImportError as exc:
         raise RuntimeError("psycopg2 is required for the PostGIS sorter source") from exc
 
-    database = os.environ.get("POSTGRES_DB") or os.environ.get("PGDATABASE")
-    user = os.environ.get("POSTGRES_USER") or os.environ.get("PGUSER")
-    password = os.environ.get("POSTGRES_PASSWORD") or os.environ.get("PGPASSWORD")
+    database = os.environ.get("POSTGRES_DB")
+    user = os.environ.get("POSTGRES_USER")
+    password = os.environ.get("POSTGRES_PASSWORD")
     if not database or not user or not password:
         raise RuntimeError("POSTGRES_DB, POSTGRES_USER, and POSTGRES_PASSWORD are required")
     return psycopg2.connect(
-        host=os.environ.get("POSTGRES_HOST") or os.environ.get("PGHOST", "localhost"),
-        port=int(os.environ.get("POSTGRES_PORT") or os.environ.get("PGPORT", "5432")),
+        host=os.environ.get("POSTGRES_HOST", "localhost"),
+        port=int(os.environ.get("POSTGRES_PORT", "5432")),
         dbname=database,
         user=user,
         password=password,
     )
 
 
-def export_from_postgis(output_dir: str | Path) -> int:
-    """Query the live boundary table and export its polygon rows to KML."""
+def export_from_postgis(output_kmz: str | Path) -> int:
+    """Query the live boundary table and export its polygon rows to a KMZ."""
     schema = os.environ.get("POSTGIS_SCHEMA", "gis")
     boundary_type = os.environ.get("POSTGIS_BOUNDARY_TYPE", "vineyard_block")
     if not _IDENTIFIER_RE.fullmatch(schema):
@@ -182,7 +188,7 @@ def export_from_postgis(output_dir: str | Path) -> int:
                     (boundary_type,),
                 )
                 rows = cursor.fetchall()
-        return export_boundary_rows(rows, output_dir)
+        return export_boundary_rows(rows, output_kmz)
     finally:
         connection.close()
 
@@ -190,8 +196,8 @@ def export_from_postgis(output_dir: str | Path) -> int:
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     subparsers = parser.add_subparsers(dest="command", required=True)
-    export_parser = subparsers.add_parser("export", help="export PostGIS blocks as KML files")
-    export_parser.add_argument("--output-dir", required=True, type=Path)
+    export_parser = subparsers.add_parser("export", help="export PostGIS blocks as one KMZ")
+    export_parser.add_argument("--output-kmz", required=True, type=Path)
     return parser
 
 
@@ -199,8 +205,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     """Run the PostGIS boundary export CLI."""
     args = _build_parser().parse_args(argv)
     if args.command == "export":
-        count = export_from_postgis(args.output_dir)
-        print(f"Exported {count} PostGIS boundaries to {args.output_dir}")
+        count = export_from_postgis(args.output_kmz)
+        print(f"Exported {count} PostGIS boundaries to {args.output_kmz}")
         return 0
     raise AssertionError(f"Unhandled command: {args.command}")
 

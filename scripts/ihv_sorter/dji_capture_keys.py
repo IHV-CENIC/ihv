@@ -1,4 +1,4 @@
-"""DJI capture filename key helpers shared by map intake and legacy sorter code."""
+"""Parse DJI capture keys for sorter grouping and map-intake reuse."""
 
 from __future__ import annotations
 
@@ -22,6 +22,7 @@ def dji_capture_key(name: str) -> str:
         Uppercase ``DJI_YYYYMMDDHHMMSS[_NNN]`` prefix when the name starts with a
         DJI capture token, otherwise an empty string.
     """
+
     base = Path(name).stem
     match = DJI_CAPTURE_RE.match(base)
     if not match:
@@ -39,6 +40,7 @@ def groupable_dji_capture_key(path: str | Path) -> str:
         A normalized capture key when the suffix participates in Mini timestamp grouping and
         the filename starts with a DJI capture token; otherwise an empty string.
     """
+
     item_path = Path(path)
     if item_path.suffix.lower() not in DJI_CAPTURE_GROUP_EXTENSIONS:
         return ""

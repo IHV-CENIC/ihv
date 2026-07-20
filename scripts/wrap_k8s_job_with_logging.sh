@@ -12,7 +12,6 @@ set -euo pipefail
 #
 # Environment:
 #   PERSIST_FAILURE_LOGS   Set to 0 to disable failure log capture.
-#   PERSIST_K8S_LOGS_HELPER Override the capture helper path.
 #   SEND_FAILURE_ALERTS     Set to 0 to disable SMTP failure alerts.
 #   PERSIST_LOG_TAIL       Tail size to pass to the capture helper (default: 2000).
 #   RESOURCE_TYPE          Optional explicit target resource type.
@@ -46,7 +45,6 @@ fi
 
 namespace="${POD_NAMESPACE:-${K8S_NAMESPACE:-ihv-cenic}}"
 persist_logs="${PERSIST_FAILURE_LOGS:-1}"
-persist_logs_helper="${PERSIST_K8S_LOGS_HELPER:-${HERE}/persist_k8s_failure_logs.sh}"
 persist_log_tail="${PERSIST_LOG_TAIL:-2000}"
 resource_type="${RESOURCE_TYPE:-}"
 resource_name="${RESOURCE_NAME:-}"
@@ -85,18 +83,12 @@ if [[ "${persist_logs}" == "0" ]]; then
     exit "${exit_code}"
 fi
 
-if [[ ! -f "${persist_logs_helper}" ]]; then
-    echo "WARNING: failure-log helper not found: ${persist_logs_helper}" >&2
-    send_failure_alert
-    exit "${exit_code}"
-fi
-
-bash "${persist_logs_helper}" \
+persist_k8s_failure_logs_if_enabled \
     "${resource_type}" \
     "${resource_name}" \
     "${namespace}" \
-    --reason "${failure_reason}" \
-    --tail "${persist_log_tail}" || true
+    "${failure_reason}" \
+    "${persist_log_tail}"
 
 send_failure_alert
 

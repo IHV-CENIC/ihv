@@ -86,9 +86,7 @@ def analyze_set_record(
     set_name = _set_name_from_path(relative_set_path)
     capture = _capture_date_for_set(files, relative_set_path, list(members))
     classification = _classify_unsorted_files(source, files)
-    altitude_summary = (
-        _set_altitude_summary(files) if source.lower() not in {"i360", "insta360"} else {}
-    )
+    altitude_summary = _set_altitude_summary(files) if source.lower() != "i360" else {}
     capture_context = _SpatialCaptureContext.from_classification(
         source=source,
         classification=classification,

@@ -13,14 +13,18 @@ set -euo pipefail
 # Environment:
 #   LOG_S3_BUCKET            Bucket to inspect (default: ihv-cenic).
 #   LOG_S3_PREFIX            Prefix to list (default: _logs).
-#   LOG_S3_ENDPOINT_URL      S3 endpoint override.
-#   S3_ENDPOINT_URL          Fallback endpoint.
+#   LOG_S3_ENDPOINT_URL      S3 endpoint override (auto-loaded from the Secret when absent).
 #   AWS_ACCESS_KEY_ID        S3 access key (auto-loaded from k8s Secret when absent).
 #   AWS_SECRET_ACCESS_KEY    S3 secret key (auto-loaded from k8s Secret when absent).
 #   K8S_NAMESPACE            Namespace used for k8s Secret lookup (default: ihv-cenic).
 #   PERSIST_K8S_SECRET_NAME  Secret name to read credentials from (default: s3-credentials).
 
-bucket="${LOG_S3_BUCKET:-${S3_BUCKET:-ihv-cenic}}"
+script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+# shellcheck source=scripts/failure_log_k8s_credentials.sh
+source "${script_dir}/failure_log_k8s_credentials.sh"
+
+bucket="${LOG_S3_BUCKET:-ihv-cenic}"
 prefix="${LOG_S3_PREFIX:-_logs}"
 prefix="${prefix#/}"
 prefix="${prefix%/}"
@@ -41,40 +45,13 @@ while [[ $# -gt 0 ]]; do
 	esac
 done
 
-# _b64dec decodes a base64 value, handling GNU and BSD/macOS base64 variants.
-_b64dec() {
-	local v="$1"
-	[[ -z "${v}" ]] && return 0
-	if base64 --decode >/dev/null 2>&1 <<<"${v}"; then
-		base64 --decode <<<"${v}"
-	else
-		base64 -D <<<"${v}"
-	fi
-}
-
-# Load S3 credentials from the k8s Secret when not already in the environment.
-if [[ -z "${AWS_ACCESS_KEY_ID:-}" || -z "${AWS_SECRET_ACCESS_KEY:-}" ]]; then
-	if command -v kubectl >/dev/null 2>&1; then
-		echo "Loading S3 credentials from k8s Secret '${secret_name}' (ns: ${namespace}) ..." >&2
-		field_val="$(kubectl -n "${namespace}" get secret "${secret_name}" -o 'jsonpath={.data.AWS_ACCESS_KEY_ID}' 2>/dev/null || true)"
-		AWS_ACCESS_KEY_ID="$(_b64dec "${field_val}")"
-		export AWS_ACCESS_KEY_ID
-		field_val="$(kubectl -n "${namespace}" get secret "${secret_name}" -o 'jsonpath={.data.AWS_SECRET_ACCESS_KEY}' 2>/dev/null || true)"
-		AWS_SECRET_ACCESS_KEY="$(_b64dec "${field_val}")"
-		export AWS_SECRET_ACCESS_KEY
-		if [[ -z "${S3_ENDPOINT_URL:-}" ]]; then
-			field_val="$(kubectl -n "${namespace}" get secret "${secret_name}" -o 'jsonpath={.data.S3_ENDPOINT_URL}' 2>/dev/null || true)"
-			S3_ENDPOINT_URL="$(_b64dec "${field_val}")"
-			export S3_ENDPOINT_URL
-		fi
-	else
-		echo "WARNING: kubectl not found; cannot auto-load credentials." >&2
-	fi
-else
-	echo "Using S3 credentials from environment." >&2
+export PERSIST_K8S_SECRET_NAME="${secret_name}"
+if [[ -z "${AWS_ACCESS_KEY_ID:-}" || -z "${AWS_SECRET_ACCESS_KEY:-}" || -z "${LOG_S3_ENDPOINT_URL:-}" ]]; then
+	echo "Loading S3 credentials from k8s Secret '${secret_name}' (ns: ${namespace}) ..." >&2
 fi
+failure_log_load_k8s_s3_credentials "${namespace}"
 
-endpoint_url="${LOG_S3_ENDPOINT_URL:-${S3_ENDPOINT_URL:-https://s3-west.nrp-nautilus.io}}"
+endpoint_url="${LOG_S3_ENDPOINT_URL:-https://s3-west.nrp-nautilus.io}"
 
 if [[ -z "${AWS_ACCESS_KEY_ID:-}" || -z "${AWS_SECRET_ACCESS_KEY:-}" ]]; then
 	echo "ERROR: AWS S3 credentials not available." >&2

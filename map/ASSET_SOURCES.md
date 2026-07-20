@@ -11,12 +11,10 @@ Use the repo's GIS assets as the authoritative boundary source:
 
 - `GIS/IHV-2026-06-24.kmz` is the current checked-in vineyard KMZ export and active boundary
   source of truth.
-- `GIS/BLOCKS/` is the legacy per-block KML extract retained for compatibility and local
-  comparison.
 - `GIS/_archive/` contains superseded boundary assets for historical reference only.
 
 Do not create a separate map-only copy of the block polygons. The map backend should load from
-the same KML/KMZ sources that the sorter and field-planning docs already use.
+the same current KMZ source that the sorter and field-planning docs already use.
 
 ## Sensor Source of Truth
 
@@ -90,8 +88,9 @@ Treat existing drone data as distinct map asset classes:
 `map.ingestion.unsorted_intake_paths` and `map.ingestion.unsorted_intake_sets` own the map
 intake grouping for drone folder sets and video sets. Mini DCIM folders can contain multiple
 logical video sets, so DJI timestamp/index file tokens define the starting Mini set boundary
-before downstream GPS, split-candidate, and review routing logic runs. Use the standalone
-sorter output as an operational comparison source, then add catalog fields for raster products,
+before downstream GPS, split-candidate, and review routing logic runs. Intake rejects Mini media
+without that DJI contract rather than silently grouping it by folder. Use the standalone sorter
+output as an operational comparison source, then add catalog fields for raster products,
 footprints, flight paths, and derived vegetation-index outputs in the map pipeline.
 
 ## Raw and Derived Storage Rules
@@ -147,7 +146,7 @@ The standalone sorter still runs operationally, but map-domain ownership now liv
 `map.ingestion`. Treat the sorter as a source of current behavior to compare against when
 validating map outputs, not as the place for new map ingestion decisions.
 
-- `map.ingestion.spatial_assignment` parses per-block KML polygons, builds bounds, maps GPS
+- `map.ingestion.spatial_assignment` parses boundary polygons, builds bounds, maps GPS
   points to blocks, and records nearest-block evidence for no-hit samples.
 - `map.ingestion.unsorted_intake_sets` groups I360 videos, drone videos, and drone folder-based
   image sets before sorting-candidate generation.
@@ -165,8 +164,8 @@ keep genuinely generic infrastructure outside `map/`.
 
 Map datasets should store the boundary evidence used for each assignment:
 
-- `boundary_source`: `GIS/BLOCKS`, checked-in KMZ, or selected S3 KMZ object.
-- `boundary_source_path`: repository path, S3 key, or extracted KML path.
+- `boundary_source`: current checked-in KMZ or selected S3 KMZ object.
+- `boundary_source_path`: repository path or S3 key.
 - `boundary_source_version`: file name plus mtime, object version/ETag, or commit reference.
 - `block_id`: normalized block label matching the KML stem, such as `B North`, `Ca`, or `H4`.
 - `assignment_method`: direct polygon hit, dominant GPS sample, nearest block, manual review,
@@ -181,9 +180,11 @@ file, route, image, or derived product was assigned there.
 ## Initial Boundary Workflow
 
 1. Use `GIS/IHV-2026-06-24.kmz` as the current boundary source of truth.
-2. In cluster workflows, mount that KMZ as `/var/lib/map-ingestion/gis/IHV-current.kmz` and
-   point `MAP_BLOCK_KML_DIR` at it. The variable name is retained for compatibility, but the
-   parser accepts KMZ, single KML, or a directory of KML files.
+2. In cluster workflows, mount that KMZ as `/var/lib/map-ingestion/gis/IHV-current.kmz`. That
+   is the built-in default; use only the owning override when another source is necessary:
+   `MAP_UNSORTED_BLOCK_KML_DIR`, `MAP_SORTED_MEDIA_BLOCK_KML_DIR`,
+   `MAP_VALIDATION_UNSORTED_BLOCK_KML_DIR`, or `MAP_PRODUCTION_BLOCK_KML_DIR`. The parser
+   accepts KMZ, single KML, or a directory of KML files.
 3. Parse block polygons with `map.ingestion.spatial_kml.parse_kml_polygons`.
 4. Assign capture assets to blocks from parsed sidecar or embedded GPS point sequences.
 5. Mark assets as `needs_review` when GPS is missing, points land outside known polygons, known

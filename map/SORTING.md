@@ -60,9 +60,10 @@ for grouping and source detection.
 
 `unsorted_intake_paths.group_path` determines the set key from the relative object path:
 
-- `i360` objects are grouped by the `VID_YYYYMMDD_HHMMSS_XX_NNN` or
-  `LRV_YYYYMMDD_HHMMSS_XX_NNN` capture token when present. The two-digit camera token is not
-  part of the set key, so the resulting group is based on date, time, and sequence.
+- `i360` objects are grouped by the `VID_YYYYMMDD_HHMMSS_XX_NNN` capture token or canonical
+  `LRV_YYYYMMDD_HHMMSS_01_NNN.lrv` proxy name. The two-digit video camera token is not part of
+  the set key, so the resulting group is based on date, time, and sequence. A suffix-preserving
+  LRV filename is rejected instead of being treated as a compatible proxy.
 - `mini` objects use a `DJI_YYYYMMDDHHMMSS[_NNN]` key when the file extension participates in
   Mini grouping: `.jpg`, `.jpeg`, `.lrf`, `.mp4`, or `.srt`. If no key is available, a `DCIM`
   child folder is used when present.
@@ -139,7 +140,7 @@ Before point-in-polygon matching, the workflow creates a `SpatialCaptureContext`
 source, asset class, modality, and set-level altitude summary. That context filters the loaded
 KML/KMZ polygons:
 
-- I360/Insta360 keeps field-block polygons only. All route-boundary polygons, including
+- I360 keeps field-block polygons only. All route-boundary polygons, including
   Big-number routes, are excluded before matching.
 - M3M and Mini keep field blocks and non-Big route boundaries. Big-number route boundaries are
   removed unless the capture passes the M3M multispectral altitude gate below.
@@ -213,7 +214,7 @@ No candidate status means that S3 writes are authorized. Approval is a separate 
 
 | Source               | What it can match automatically                                                                               | What forces review                                                                                                   | Split behavior                                                                   |
 | -------------------- | ------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| I360/Insta360        | One field block with high/medium GPS assignment and a reliable date                                           | No GPS, multiple/adjacent field blocks, any route boundary, missing date, or classification issue                    | Never creates split candidates or split review rows                              |
+| I360                 | One field block with high/medium GPS assignment and a reliable date                                           | No GPS, multiple/adjacent field blocks, any route boundary, missing date, or classification issue                    | Never creates split candidates or split review rows                              |
 | M3M multispectral    | One field block; eligible Big-route evidence is reported but not used as a canonical block                    | Big-route-only result, weak/multiple field evidence, failed altitude gate, missing date/GPS, or classification issue | May create a field-block split candidate when ordered evidence passes all limits |
 | M3M RGB/video        | One field block with medium/high assignment                                                                   | Big routes are filtered; non-Big route matches and mixed blocks remain review evidence                               | May create a field-block split candidate when the ordered evidence qualifies     |
 | Mini RGB/image/video | One field block with medium/high assignment                                                                   | Big routes are filtered; non-Big route matches and mixed blocks remain review evidence                               | May create a field-block split candidate when the ordered evidence qualifies     |
@@ -228,7 +229,7 @@ is the final authorization check.
 
 Split detection is a review aid for a genuinely mixed set. It does not copy or delete files by
 itself. The detector runs only when the assignment is a tied or multi-block review, boundaries
-and ordered GPS evidence are available, and the source is not I360/Insta360.
+and ordered GPS evidence are available, and the source is not canonical I360.
 
 The ordered field-section rules are:
 
@@ -307,9 +308,8 @@ The behavior in this document is distributed across these focused owners:
 - `dagster_production_assets.py` — ordered production stages.
 - `unsorted_intake_paths.py` — grouping, source, date, and placeholder destination fields.
 - `unsorted_intake_metadata.py` and `classifier.py` — file evidence and classification.
-- `unsorted_i360_segment_evidence.py`, `unsorted_i360_segment_grouping.py`, and
-  `unsorted_i360_segments.py` — ready-capture path/GPS normalization, temporal-spatial
-  adjacency policy and catalog annotation, and intake-record orchestration.
+- `unsorted_i360_segment_evidence.py` and `unsorted_i360_segment_grouping.py` — ready-capture
+  path/GPS normalization plus temporal-spatial adjacency policy and catalog annotation.
 - `unsorted_intake_sets.py` and `sorted_metadata_report_assembly.py` — current-intake set
   assembly plus embedded-GPS cache-status preservation for sorted reports.
 - `sorted_metadata_report_adaptation.py` — sorted-path, sidecar, and coordinate adaptation for

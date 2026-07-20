@@ -49,11 +49,11 @@ _REQUIRED_FIELDS = (
 
 
 def normalize_source(value: Any) -> str:
-    """Normalize known capture-source aliases used in path-derived records.
+    """Normalize device-labelled iPhone source paths while preserving other tokens.
 
     iPhone exports are commonly stored under device-labelled folders such as ``iphone16`` while
     the catalog source contract uses the stable ``iphone`` value. Other source labels retain
-    their lower-cased spelling so unknown future sources remain visible to review.
+    their lower-cased spelling so noncanonical values remain visible to review.
 
     Args:
         value: Raw source label from a path, inventory entry, or metadata payload.
@@ -66,8 +66,6 @@ def normalize_source(value: Any) -> str:
     compact = re.sub(r"[^a-z0-9]+", "", source)
     if compact.startswith("iphone"):
         return "iphone"
-    if compact in {"i360", "insta360"}:
-        return "i360"
     return source or "unknown"
 
 

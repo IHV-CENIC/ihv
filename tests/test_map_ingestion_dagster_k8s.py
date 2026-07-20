@@ -104,6 +104,7 @@ def test_dagster_runtime_image_includes_ps_and_sorted_set_pod_cap() -> None:
 
     assert "procps" in dockerfile
     assert "boto3>=1.34.0" in dockerfile
+    assert '"psycopg2-binary>=2.9.9,<3"' in dockerfile
     assert "import boto3" in dockerfile
     assert "ps -o pid= -p 1" in dockerfile
     assert manifest.count("command -v ps >/dev/null") == 2
@@ -113,7 +114,11 @@ def test_dagster_runtime_image_includes_ps_and_sorted_set_pod_cap() -> None:
     assert manifest.count("import boto3") == 2
     assert manifest.count("MAP_SORTED_MEDIA_STEP_AVOID_NODES") == 3
     assert manifest.count("MAP_SORTED_MEDIA_STEP_POD_ACTIVE_DEADLINE_SECONDS") == 3
+    assert "MAP_BLOCK_KML_DIR" not in manifest
     assert "MAP_REVIEW_ACTION_COPY_WORKERS=4" in launcher_config["env_vars"]
+    assert not any(
+        item.startswith("MAP_BLOCK_KML_DIR=") for item in launcher_config["env_vars"]
+    )
     assert not any(
         item.startswith("MAP_REVIEW_ACTION_S3_RUNTIME=")
         for item in launcher_config["env_vars"]

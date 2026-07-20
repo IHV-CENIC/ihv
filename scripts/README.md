@@ -13,12 +13,6 @@ Use this directory for reusable repo-level utilities. Put storage-only helpers i
 - `ihv_sorter/`: Python package that discovers, analyzes, routes, and reports unsorted media.
 - `gitlab_push_https.sh`: pushes this repo to the NRP GitLab remote using credentials from
   `.env`.
-- `nextcloud_share.py`: Nextcloud public-share URL parser and normalized share details.
-- `nextcloud_webdav_protocol.py`: WebDAV entry model plus pure HTTP-date and PROPFIND parsing.
-- `nextcloud_webdav.py`: authenticated WebDAV client for listing and downloading public-share
-  entries.
-- `list_nextcloud_share.py`: lists share contents for the configured Nextcloud path; run it as
-  `python3 -m scripts.list_nextcloud_share` from the repo root.
 - GIS and KMZ entrypoints live under `GIS/kmz/` and `GIS/scripts/`; see `GIS/README.md` for the
   current commands.
 - Dashboard entrypoints live under `dashboard/thingsboard/`, `dashboard/influxdb/`, and
@@ -33,6 +27,8 @@ Use this directory for reusable repo-level utilities. Put storage-only helpers i
 - `wrap_k8s_job_with_logging.sh`, `run_with_python_failure_logging.py`, and
   `run_with_rclone_failure_logging.sh`: wrapper entrypoints for Bash/kubectl, Python-only, and
   rclone/sync jobs that need S3-backed diagnostics plus optional SMTP alerts on nonzero exit.
+  The Bash wrapper, `check_job.sh`, and `wait_job.sh` use the colocated persistence coordinator
+  through `job_failure_logging_common.sh`; it is not configurable as a separate helper path.
 - `build_restart_tools_image_in_k8s.sh`: builds and pushes the restart-tools image inside the
   cluster from `k8s/Dockerfile.restart-tools`, using the shared Kaniko+skopeo Job template and
   the in-cluster S3 build-context upload path.

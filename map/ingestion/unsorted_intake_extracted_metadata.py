@@ -79,7 +79,7 @@ def build_extracted_metadata(
             }
         ),
     }
-    if source.lower() not in {"i360", "insta360"}:
+    if source.lower() != "i360":
         altitude = set_altitude_summary(files)
         if altitude:
             metadata["altitude_summary"] = altitude

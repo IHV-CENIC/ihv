@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
-from typing import Any, Sequence
+from typing import Any, Mapping, Sequence
 
 from map.ingestion.unsorted_i360_segment_evidence import (
-    I360SegmentMember,
-    handoff_distance_meters,
+    I360SegmentMember as _I360SegmentMember,
+    handoff_distance_meters as _handoff_distance_meters,
+    i360_segment_evidence as _i360_segment_evidence,
 )
 from map.ingestion.unsorted_intake_paths import set_id_for_path
 
@@ -15,14 +16,14 @@ I360_MAX_SEGMENT_HANDOFF_METERS = 75.0
 
 
 def cluster_i360_segment_members(
-    members: Sequence[I360SegmentMember],
+    members: Sequence[_I360SegmentMember],
     *,
     max_gap_seconds: int,
     max_handoff_meters: float,
-) -> list[list[I360SegmentMember]]:
+) -> list[list[_I360SegmentMember]]:
     """Cluster matching I360 segments when time and GPS handoff evidence is close."""
 
-    grouped: dict[tuple[str, str, str], list[I360SegmentMember]] = {}
+    grouped: dict[tuple[str, str, str], list[_I360SegmentMember]] = {}
     for member in members:
         evidence = member.evidence
         grouped.setdefault(
@@ -41,7 +42,7 @@ def cluster_i360_segment_members(
 
 
 def annotate_i360_segment_cluster(
-    cluster: Sequence[I360SegmentMember],
+    cluster: Sequence[_I360SegmentMember],
 ) -> None:
     """Attach shared catalog-group metadata to every intake record in ``cluster``."""
 
@@ -58,17 +59,50 @@ def annotate_i360_segment_cluster(
         record["extracted_metadata"] = extracted
 
 
+def tag_i360_video_segment_groups(
+    sets: Sequence[Mapping[str, Any]],
+    *,
+    max_gap_seconds: int = I360_MAX_SEGMENT_GAP_SECONDS,
+    max_handoff_meters: float = I360_MAX_SEGMENT_HANDOFF_METERS,
+) -> list[dict[str, Any]]:
+    """Annotate adjacent ready I360 video records with catalog-group metadata.
+
+    Args:
+        sets: Serialized intake records to inspect and copy before annotation.
+        max_gap_seconds: Maximum start-time gap allowed within one catalog group.
+        max_handoff_meters: Maximum GPS handoff distance allowed within one catalog group.
+
+    Returns:
+        Copied intake records with adjacent eligible I360 segments annotated.
+    """
+
+    records = [dict(item) for item in sets]
+    members = [
+        _I360SegmentMember(record=record, evidence=evidence)
+        for record in records
+        if (evidence := _i360_segment_evidence(record)) is not None
+    ]
+    for cluster in cluster_i360_segment_members(
+        members,
+        max_gap_seconds=max_gap_seconds,
+        max_handoff_meters=max_handoff_meters,
+    ):
+        if len(cluster) > 1:
+            annotate_i360_segment_cluster(cluster)
+    return records
+
+
 def _i360_segment_clusters(
-    members: Sequence[I360SegmentMember],
+    members: Sequence[_I360SegmentMember],
     *,
     max_gap_seconds: int,
     max_handoff_meters: float,
-) -> list[list[I360SegmentMember]]:
+) -> list[list[_I360SegmentMember]]:
     """Return ordered clusters from one parent/date/block I360 group."""
 
     ordered = sorted(members, key=lambda member: member.evidence.start_at)
-    clusters: list[list[I360SegmentMember]] = []
-    current: list[I360SegmentMember] = []
+    clusters: list[list[_I360SegmentMember]] = []
+    current: list[_I360SegmentMember] = []
     for member in ordered:
         if not current:
             current = [member]
@@ -88,8 +122,8 @@ def _i360_segment_clusters(
 
 
 def _i360_segments_are_adjacent(
-    left: I360SegmentMember,
-    right: I360SegmentMember,
+    left: _I360SegmentMember,
+    right: _I360SegmentMember,
     *,
     max_gap_seconds: int,
     max_handoff_meters: float,
@@ -99,12 +133,12 @@ def _i360_segments_are_adjacent(
     gap_seconds = (right.evidence.start_at - left.evidence.start_at).total_seconds()
     if gap_seconds < 0 or gap_seconds > max_gap_seconds:
         return False
-    distance = handoff_distance_meters(left.evidence.last_point, right.evidence.first_point)
+    distance = _handoff_distance_meters(left.evidence.last_point, right.evidence.first_point)
     return distance <= max_handoff_meters
 
 
 def _i360_segment_group_payload(
-    cluster: Sequence[I360SegmentMember],
+    cluster: Sequence[_I360SegmentMember],
 ) -> dict[str, Any]:
     """Return shared catalog-group metadata for one adjacent I360 segment cluster."""
 
@@ -130,7 +164,7 @@ def _i360_segment_group_payload(
                 ),
                 "handoff_from_previous_m": (
                     round(
-                        handoff_distance_meters(previous.last_point, evidence.first_point),
+                        _handoff_distance_meters(previous.last_point, evidence.first_point),
                         3,
                     )
                     if previous
@@ -165,4 +199,5 @@ __all__ = [
     "I360_MAX_SEGMENT_HANDOFF_METERS",
     "annotate_i360_segment_cluster",
     "cluster_i360_segment_members",
+    "tag_i360_video_segment_groups",
 ]

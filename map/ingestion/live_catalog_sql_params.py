@@ -13,12 +13,9 @@ from map.ingestion.dataset_contracts import DatasetRecord as _DatasetRecord
 
 
 def json_adapter(value: Any) -> Any:
-    """Return a psycopg JSON adapter without importing psycopg at module import time."""
+    """Return a psycopg2 JSON adapter for a live-catalog write."""
 
-    try:
-        from psycopg2.extras import Json
-    except ImportError:
-        return value
+    from psycopg2.extras import Json
 
     return Json(value)
 

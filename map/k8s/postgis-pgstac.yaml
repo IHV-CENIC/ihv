@@ -14,6 +14,9 @@
 #     --from-literal=PGPASSWORD="$POSTGRES_PASSWORD"
 #   unset POSTGRES_PASSWORD
 #
+# ``PG*`` keys remain only for the third-party pgSTAC migration and stac-fastapi containers;
+# IHV-owned catalog and sorter code reads the canonical ``POSTGRES_*`` keys.
+#
 # The pgSTAC migration Job is intentionally separate from the database StatefulSet so upgrades
 # can be rerun deliberately after changing the pinned pypgstac package version.
 ---

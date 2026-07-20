@@ -245,9 +245,9 @@ def _split_s3_uri(uri: str) -> tuple[str, str]:
 
 
 def _s3_endpoint_url() -> str | None:
-    """Return the configured S3 endpoint URL for artifact operations."""
+    """Return the canonical ``S3_ENDPOINT_URL`` for artifact operations."""
 
-    return os.environ.get("S3_ENDPOINT_URL") or os.environ.get("AWS_ENDPOINT_URL")
+    return os.environ.get("S3_ENDPOINT_URL")
 
 
 def _run_aws(command: list[str]) -> _s3_cli.AwsCliTextResult:

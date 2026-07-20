@@ -46,16 +46,16 @@ class SorterProgressTracker:
 
 
 def load_block_context(
-    kml_dir: Path,
+    boundary_source: Path,
 ) -> tuple[
     dict[str, list[list[tuple[float, float]]]],
     dict[str, list[tuple[float, float, float, float]]],
     dict[str, int],
 ]:
-    """Load block polygons, bounds, and block ordering from the KML directory."""
-    block_polygons = parse_kml_polygons(kml_dir)
+    """Load block polygons, bounds, and block ordering from the boundary source."""
+    block_polygons = parse_kml_polygons(boundary_source)
     if not block_polygons:
-        raise SystemExit(f"No usable KML polygons found in: {kml_dir}")
+        raise SystemExit(f"No usable boundary polygons found in: {boundary_source}")
     return (
         block_polygons,
         build_block_bounds(block_polygons),
