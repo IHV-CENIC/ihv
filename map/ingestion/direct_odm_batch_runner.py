@@ -51,6 +51,7 @@ from map.ingestion.sorted_odm_registration import (
 from scripts.json_helpers import write_json
 
 DEFAULT_TITILER_URL = "http://map-titiler.ihv-cenic.svc:8000"
+_PUBLICATION_AUTO_RETRY_LIMIT = 2
 
 
 def advance_direct_odm_batch(
@@ -164,6 +165,16 @@ def _advance_entry(
     _write_object(plan_path, plan)
     execution.setdefault("report_paths", {})["plan"] = str(plan_path)
     product = dict(plan["orthomosaic_products"][0])
+    if state in {"workspace_upload_retry_queued", "cog_retry_queued"}:
+        return _resume_publication_retry(
+            entry,
+            execution,
+            product,
+            batch_id=batch_id,
+            submit=submit,
+            batch_api=batch_api,
+            state=state,
+        )
     if state == "queued":
         if _public_asset_is_available(str(product["public_asset_uri"])):
             return _register_entry(
@@ -212,9 +223,23 @@ def _advance_entry(
             ),
             namespace=_job_namespace(execution, "workspace_upload_job_namespace"),
         )
-        if job_state == "failed":
-            execution["state"] = "failed"
-            execution["reason"] = "workspace_upload_job_failed"
+        if job_state in {"failed", "missing"}:
+            return _queue_publication_retry(
+                entry,
+                execution,
+                stage="workspace_upload",
+                failure_reason=(
+                    "workspace_upload_job_failed"
+                    if job_state == "failed"
+                    else "workspace_upload_job_missing"
+                ),
+                job_name=str(
+                    execution.get("workspace_upload_job_name")
+                    or _workspace_upload_job_name(dataset_id)
+                ),
+                job_namespace=_job_namespace(execution, "workspace_upload_job_namespace"),
+                batch_api=batch_api,
+            )
         elif job_state == "succeeded" and submit:
             cog_job = _build_cog_job(entry, product, batch_id=batch_id)
             _create_job(batch_api, cog_job)
@@ -228,9 +253,20 @@ def _advance_entry(
             str(execution.get("cog_job_name") or _cog_job_name(dataset_id)),
             namespace=_job_namespace(execution, "cog_job_namespace"),
         )
-        if job_state == "failed":
-            execution["state"] = "failed"
-            execution["reason"] = "fullres_cog_job_failed"
+        if job_state in {"failed", "missing"}:
+            return _queue_publication_retry(
+                entry,
+                execution,
+                stage="cog",
+                failure_reason=(
+                    "fullres_cog_job_failed"
+                    if job_state == "failed"
+                    else "fullres_cog_job_missing"
+                ),
+                job_name=str(execution.get("cog_job_name") or _cog_job_name(dataset_id)),
+                job_namespace=_job_namespace(execution, "cog_job_namespace"),
+                batch_api=batch_api,
+            )
         elif job_state == "succeeded":
             execution["state"] = "awaiting_public_cog"
         return {"dataset_id": dataset_id, "state": str(execution["state"])}
@@ -247,6 +283,83 @@ def _advance_entry(
     execution["state"] = "failed"
     execution["reason"] = f"unknown_execution_state:{state}"
     return {"dataset_id": dataset_id, "state": "failed"}
+
+
+def _queue_publication_retry(
+    entry: Mapping[str, Any],
+    execution: dict[str, Any],
+    *,
+    stage: str,
+    failure_reason: str,
+    job_name: str,
+    job_namespace: str,
+    batch_api: Any,
+) -> dict[str, str]:
+    """Delete one failed low-resource publication Job and queue its bounded replacement."""
+
+    attempts = execution.setdefault("publication_retry_attempts", {})
+    previous_attempts = int(attempts.get(stage) or 0)
+    dataset_id = str(entry["dataset_id"])
+    if previous_attempts >= _PUBLICATION_AUTO_RETRY_LIMIT:
+        execution["state"] = "failed"
+        execution["reason"] = f"{failure_reason}_auto_retry_exhausted"
+        return {"dataset_id": dataset_id, "state": "failed"}
+    attempts[stage] = previous_attempts + 1
+    execution.setdefault("retry_history", []).append(
+        {
+            "attempt": previous_attempts + 1,
+            "automatic": True,
+            "job_name": job_name,
+            "job_namespace": job_namespace,
+            "reason": failure_reason,
+            "stage": stage,
+        }
+    )
+    execution["state"] = f"{stage}_retry_queued"
+    execution["reason"] = failure_reason
+    _delete_job(batch_api, name=job_name, namespace=job_namespace)
+    return {"dataset_id": dataset_id, "state": str(execution["state"])}
+
+
+def _resume_publication_retry(
+    entry: Mapping[str, Any],
+    execution: dict[str, Any],
+    product: Mapping[str, Any],
+    *,
+    batch_id: str,
+    submit: bool,
+    batch_api: Any,
+    state: str,
+) -> dict[str, str]:
+    """Submit a replacement only after the previous deterministic Job is gone."""
+
+    dataset_id = str(entry["dataset_id"])
+    if state == "workspace_upload_retry_queued":
+        stage = "workspace_upload"
+        job = _build_workspace_upload_job(entry, batch_id=batch_id)
+        submitted_state = "workspace_upload_submitted"
+    else:
+        stage = "cog"
+        job = _build_cog_job(entry, product, batch_id=batch_id)
+        submitted_state = "cog_submitted"
+    metadata = dict(job["metadata"])
+    job_name = str(metadata["name"])
+    job_namespace = str(metadata["namespace"])
+    job_state = _job_state(batch_api, job_name, namespace=job_namespace)
+    if job_state == "failed":
+        _delete_job(batch_api, name=job_name, namespace=job_namespace)
+        return {"dataset_id": dataset_id, "state": state}
+    if job_state == "missing":
+        if not submit:
+            return {"dataset_id": dataset_id, "state": state}
+        _create_job(batch_api, job)
+    elif job_state not in {"missing", "running", "succeeded"}:
+        return {"dataset_id": dataset_id, "state": state}
+    execution[f"{stage}_job_name"] = job_name
+    execution[f"{stage}_job_namespace"] = job_namespace
+    execution.pop("reason", None)
+    execution["state"] = submitted_state
+    return {"dataset_id": dataset_id, "state": submitted_state}
 
 
 def _register_entry(
@@ -373,6 +486,20 @@ def _create_job(batch_api: Any, body: Mapping[str, Any]) -> None:
         batch_api.create_namespaced_job(namespace=namespace, body=dict(body))
     except Exception as exc:  # Kubernetes ApiException is optional outside the cluster.
         if getattr(exc, "status", None) != 409:
+            raise
+
+
+def _delete_job(batch_api: Any, *, name: str, namespace: str) -> None:
+    """Request deletion of one deterministic Job so the next tick can recreate it."""
+
+    try:
+        batch_api.delete_namespaced_job(
+            name=name,
+            namespace=namespace,
+            propagation_policy="Background",
+        )
+    except Exception as exc:  # Kubernetes ApiException is optional outside the cluster.
+        if getattr(exc, "status", None) != 404:
             raise
 
 

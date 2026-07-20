@@ -68,8 +68,20 @@ def test_batch_jobs_preserve_full_resolution_resources_and_paths() -> None:
     assert "\n+  --orthophoto" not in process["args"][0]
     assert cog["metadata"]["name"] == fullres_cog_job_name(entry["dataset_id"])
     assert "IHV/PUBLISHED/COG/BLOCKS/H4/2026-01-08/m3m/DJI_202601081557_002" in (
-        cog["spec"]["template"]["spec"]["containers"][1]["args"][0]
+        cog["spec"]["template"]["spec"]["containers"][0]["args"][0]
     )
+    cog_pod_spec = cog["spec"]["template"]["spec"]
+    assert [container["name"] for container in cog_pod_spec["initContainers"]] == [
+        "download",
+        "cog",
+    ]
+    assert [container["name"] for container in cog_pod_spec["containers"]] == ["upload"]
+    cog_worker = cog_pod_spec["initContainers"][1]
+    assert cog_worker["env"] == [{"name": "GDAL_CACHEMAX", "value": "8192"}]
+    assert cog_worker["resources"]["requests"]["memory"] == "64Gi"
+    assert "NUM_THREADS=8" in cog_worker["args"][0]
+    assert ".cog-status" not in cog_worker["args"][0]
+    assert ".cog-status" not in cog_pod_spec["containers"][0]["args"][0]
     for container in (
         *direct["spec"]["template"]["spec"]["initContainers"],
         *direct["spec"]["template"]["spec"]["containers"],

@@ -1,4 +1,4 @@
-<!-- working-on: Monitor the approved direct-ODM recovery set: three ODM Jobs, five COG Jobs, and one workspace-upload Job now running from the durable manifest. -->
+<!-- working-on: Fix direct-ODM COG OOM/stuck publication Jobs and add bounded automatic recovery for failed workspace-upload and COG stages. -->
 
 # Map Application TODO
 
@@ -205,7 +205,14 @@
     After the 2026-07-20 tracker refresh, all nine exact manifest entries were retried through
     their failed stage only: three ODM Jobs, five COG Jobs, and one workspace-upload Job. At
     `2026-07-20T19:35Z`, all nine replacements were running; retry audits preserve the previous
-    terminal state and no other manifest candidate was requeued.
+    terminal state and no other manifest candidate was requeued. Investigation then confirmed
+    that the two remaining COG Jobs were OOM-killed at 32 GiB, while their upload sidecars waited
+    forever for an EXIT-trap marker that SIGKILL cannot create. Their corrected replacements use
+    a sequential 64-GiB COG init stage and bounded automatic publication retries. The two old
+    stuck COG Jobs were deleted, but the NRP admission webhook rejected the replacements because
+    the account's currently active Pods are below its resource-utilization threshold; leave their
+    durable manifest entries for the next approved in-cluster requeue rather than starting a
+    costly new ODM run or using an off-cluster build path.
   - The next ready F M3M set completed through direct-GPU fallback
     `scaleodm-odm-f-202607031233`: its 18.8 GB source materialized, ODM produced the full
     22,326 x 19,434 five-band orthophoto, and its workspace upload completed. The direct path

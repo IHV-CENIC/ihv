@@ -133,11 +133,14 @@ def build_fullres_cog_job(
                 "metadata": {"labels": labels},
                 "spec": {
                     "restartPolicy": "Never",
-                    "initContainers": [_cog_download_container(source_uri)],
-                    "containers": [
+                    # COG creation is an init stage so an OOM or conversion failure terminates
+                    # the Pod. An upload sidecar cannot otherwise observe SIGKILL and would wait
+                    # forever for a status marker that the killed converter never writes.
+                    "initContainers": [
+                        _cog_download_container(source_uri),
                         _cog_container(),
-                        _cog_upload_container(destination_uri),
                     ],
+                    "containers": [_cog_upload_container(destination_uri)],
                     "volumes": [
                         {"name": "work", "emptyDir": {}},
                         {"name": "rclone-config", "emptyDir": {}},
@@ -236,10 +239,7 @@ def _cog_container() -> dict[str, Any]:
         "command": ["/bin/bash", "-c"],
         "args": [
             "set -euo pipefail\n"
-            "status_file=/work/.cog-status\n"
-            "finish() { rc=$?; trap - EXIT; printf '%s\\n' \"$rc\" > \"$status_file\"; exit \"$rc\"; }\n"
-            "trap finish EXIT\n"
-            "gdal_translate -of COG -co COMPRESS=DEFLATE -co PREDICTOR=2 -co BIGTIFF=IF_SAFER \\\n  -co BLOCKSIZE=512 -co NUM_THREADS=ALL_CPUS -co RESAMPLING=AVERAGE \\\n  /work/input/odm_orthophoto.tif /work/odm_orthophoto.cog.tif\n"
+            "gdal_translate -of COG -co COMPRESS=DEFLATE -co PREDICTOR=2 -co BIGTIFF=IF_SAFER \\\n  -co BLOCKSIZE=512 -co NUM_THREADS=8 -co RESAMPLING=AVERAGE \\\n  /work/input/odm_orthophoto.tif /work/odm_orthophoto.cog.tif\n"
             "python3 - <<'PY'\n"
             "import json, subprocess\n"
             "source = json.loads(subprocess.check_output(['gdalinfo', '-json', '/work/input/odm_orthophoto.tif']))\n"
@@ -249,7 +249,8 @@ def _cog_container() -> dict[str, Any]:
             "print(json.dumps({'source_size': source.get('size'), 'cog_size': cog.get('size'), 'bands': len(cog.get('bands', []))}))\n"
             "PY\n"
         ],
-        "resources": _resources(cpu="16", memory="32Gi", ephemeral_request="300Gi", ephemeral_limit="400Gi"),
+        "env": [{"name": "GDAL_CACHEMAX", "value": "8192"}],
+        "resources": _resources(cpu="16", memory="64Gi", ephemeral_request="300Gi", ephemeral_limit="400Gi"),
         "volumeMounts": _mounts("work", "/work"),
     }
 
@@ -261,8 +262,6 @@ def _cog_upload_container(destination_uri: str) -> dict[str, Any]:
         "command": ["/bin/sh", "-c"],
         "args": [
             "set -eu\n"
-            "while [ ! -f /work/.cog-status ]; do sleep 5; done\n"
-            "test \"$(cat /work/.cog-status)\" = 0\n"
             f"rclone copyto /work/odm_orthophoto.cog.tif '{_rclone_uri(destination_uri)}' \\\n  --config /config/rclone/rclone.conf\n"
             f"rclone lsl '{_rclone_uri(destination_uri)}' --config /config/rclone/rclone.conf\n"
         ],

@@ -2,6 +2,12 @@
 
 ## 2026-07-20
 
+- Fixed direct-ODM COG recovery so conversion is an init stage rather than an uploader sidecar
+  dependency: an OOM now fails the Job promptly instead of leaving upload waiting for an unwritten
+  status file. The COG profile uses a 64-GiB, bounded-eight-thread GDAL worker, and the durable
+  runner automatically retries failed or missing workspace-upload and COG stages twice before
+  recording an explicit exhausted-retry failure; costly direct-ODM retries remain operator-controlled.
+
 - Refreshed the approved direct-ODM tracker from live Kubernetes state: 42 of 45 direct-ODM Jobs
   succeeded, and the manifest had 36 complete public COG/STAC publications plus nine terminal
   failures. Retried all nine exact failed stages under audited manifest updates: three H4/F ODM

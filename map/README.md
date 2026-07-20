@@ -729,7 +729,12 @@ kubectl -n ihv-cenic apply -f map/k8s/direct-odm-scratch.yaml
 Each later ten-minute Dagster tick advances the canonical workspace upload through the
 full-resolution COG Job, public HTTP range inspection, TiTiler `cog/info`, live source/derived
 STAC registration, and durable per-set plan/registration reports. The runner records the
-canonical Job namespace with each state transition.
+canonical Job namespace with each state transition. COG conversion is an init stage ahead of the
+uploader, so an OOM or conversion error fails its Job instead of leaving an upload sidecar waiting
+for an unwritten status marker. COG conversion uses a bounded eight-thread GDAL profile with a
+64-GiB memory reservation and 8-GiB GDAL cache. The runner automatically replaces a failed or
+missing workspace-upload or COG Job up to twice; expensive direct-ODM Jobs remain terminal after
+a failure so an operator must explicitly reapprove their retry within the durable manifest.
 
 The manifest is the approval boundary. Set `create_approval=true`, `submit=true`,
 `store_kind=live`, and an explicit `approved_by` value only for the initial approved launch;

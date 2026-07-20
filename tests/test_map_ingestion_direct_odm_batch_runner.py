@@ -14,12 +14,20 @@ from map.ingestion.direct_odm_batch_jobs import (
 from map.ingestion.direct_odm_batch_runner import advance_direct_odm_batch
 
 
+class _ApiError(Exception):
+    """Minimal Kubernetes-style error with a status code."""
+
+    def __init__(self, status: int) -> None:
+        self.status = status
+
+
 class _BatchApi:
     """Record Jobs submitted by the batch runner without contacting Kubernetes."""
 
     def __init__(self) -> None:
         self.created: list[dict[str, Any]] = []
         self.created_namespaces: list[str] = []
+        self.deleted: list[tuple[str, str]] = []
         self.states: dict[tuple[str, str], str] = {}
 
     def create_namespaced_job(self, *, namespace: str, body: dict[str, Any]) -> None:
@@ -28,12 +36,22 @@ class _BatchApi:
         self.created_namespaces.append(namespace)
 
     def read_namespaced_job(self, *, name: str, namespace: str) -> dict[str, object]:
-        state = self.states[(namespace, name)]
+        state = self.states.get((namespace, name))
+        if state is None:
+            raise _ApiError(404)
         if state == "succeeded":
             return {"status": {"succeeded": 1}}
         if state == "failed":
             return {"status": {"failed": 1}}
         return {"status": {"active": 1}}
+
+    def delete_namespaced_job(
+        self, *, name: str, namespace: str, propagation_policy: str
+    ) -> None:
+        assert namespace == "ihv-cenic"
+        assert propagation_policy == "Background"
+        self.deleted.append((namespace, name))
+        self.states.pop((namespace, name), None)
 
 
 class _Response:
@@ -173,6 +191,222 @@ def test_workspace_upload_releases_odm_resources_before_cog_publication(
         job["spec"]["template"]["spec"]["containers"][0]["resources"]["requests"]["cpu"] == "1"
         for job in workspace_uploads
     )
+
+
+def test_failed_cog_jobs_are_deleted_and_resubmitted_with_a_bounded_retry(
+    tmp_path: Path, monkeypatch
+) -> None:
+    """A failed publication Job advances through a durable replacement state."""
+
+    metadata_path = tmp_path / "sorted-media-metadata-report.json"
+    metadata_path.write_text(json.dumps(_report()), encoding="utf-8")
+    manifest_path = tmp_path / "direct-odm-batch-approval.json"
+    api = _BatchApi()
+    monkeypatch.setattr(
+        "map.ingestion.direct_odm_batch_runner._public_asset_is_available",
+        lambda _uri: False,
+    )
+    args = {
+        "metadata_report_path": metadata_path,
+        "approval_manifest_path": manifest_path,
+        "report_root": tmp_path,
+        "approved_by": "operator@example.com",
+        "create_approval": True,
+        "submit": True,
+        "store_kind": "local",
+        "store_root": tmp_path / "catalog",
+        "batch_api": api,
+    }
+
+    advance_direct_odm_batch(**args)
+    for job in api.created:
+        api.states[("ihv-cenic", job["metadata"]["name"])] = "succeeded"
+    args["create_approval"] = False
+    advance_direct_odm_batch(**args)
+    for job in api.created:
+        if job["metadata"]["name"].startswith("map-upload-"):
+            api.states[("ihv-cenic", job["metadata"]["name"])] = "succeeded"
+    advance_direct_odm_batch(**args)
+    for job in api.created:
+        if job["metadata"]["name"].startswith("map-cog-"):
+            api.states[("ihv-cenic", job["metadata"]["name"])] = "failed"
+
+    retry_queued = advance_direct_odm_batch(**args)
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+
+    assert retry_queued["summary"]["candidate_states"] == {"cog_retry_queued": 2}
+    assert len(api.deleted) == 2
+    assert all(name.startswith("map-cog-") for _namespace, name in api.deleted)
+    assert all(
+        entry["execution"]["publication_retry_attempts"] == {"cog": 1}
+        for entry in manifest["candidates"]
+    )
+
+    resubmitted = advance_direct_odm_batch(**args)
+
+    assert resubmitted["summary"]["candidate_states"] == {"cog_submitted": 2}
+    cogs = [job for job in api.created if job["metadata"]["name"].startswith("map-cog-")]
+    assert len(cogs) == 4
+
+
+def test_failed_workspace_upload_is_deleted_and_resubmitted(
+    tmp_path: Path, monkeypatch
+) -> None:
+    """A failed low-resource workspace upload cannot strand a completed ODM run."""
+
+    metadata_path = tmp_path / "sorted-media-metadata-report.json"
+    metadata_path.write_text(json.dumps(_report()), encoding="utf-8")
+    manifest_path = tmp_path / "direct-odm-batch-approval.json"
+    api = _BatchApi()
+    monkeypatch.setattr(
+        "map.ingestion.direct_odm_batch_runner._public_asset_is_available",
+        lambda _uri: False,
+    )
+    args = {
+        "metadata_report_path": metadata_path,
+        "approval_manifest_path": manifest_path,
+        "report_root": tmp_path,
+        "approved_by": "operator@example.com",
+        "create_approval": True,
+        "submit": True,
+        "store_kind": "local",
+        "store_root": tmp_path / "catalog",
+        "batch_api": api,
+    }
+
+    advance_direct_odm_batch(**args)
+    for job in api.created:
+        api.states[("ihv-cenic", job["metadata"]["name"])] = "succeeded"
+    args["create_approval"] = False
+    advance_direct_odm_batch(**args)
+    for job in api.created:
+        if job["metadata"]["name"].startswith("map-upload-"):
+            api.states[("ihv-cenic", job["metadata"]["name"])] = "failed"
+
+    retry_queued = advance_direct_odm_batch(**args)
+
+    assert retry_queued["summary"]["candidate_states"] == {
+        "workspace_upload_retry_queued": 2
+    }
+    assert len(api.deleted) == 2
+    assert all(name.startswith("map-upload-") for _namespace, name in api.deleted)
+
+    resubmitted = advance_direct_odm_batch(**args)
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+
+    assert resubmitted["summary"]["candidate_states"] == {
+        "workspace_upload_submitted": 2
+    }
+    assert all(
+        entry["execution"]["publication_retry_attempts"] == {"workspace_upload": 1}
+        for entry in manifest["candidates"]
+    )
+
+
+def test_publication_retry_stops_after_the_bounded_attempt_limit(
+    tmp_path: Path, monkeypatch
+) -> None:
+    """Publication retries surface an actionable terminal state instead of looping forever."""
+
+    metadata_path = tmp_path / "sorted-media-metadata-report.json"
+    metadata_path.write_text(json.dumps(_report()), encoding="utf-8")
+    manifest_path = tmp_path / "direct-odm-batch-approval.json"
+    manifest_path.write_text(
+        json.dumps(
+            {
+                "candidates": [
+                    {
+                        "dataset_id": "drone-multispectral-20260717-h4-dji-ms",
+                        "relative_set_path": "H4/2026-07-17/m3m/DJI_MS",
+                        "execution": {
+                            "state": "cog_submitted",
+                            "cog_job_name": "map-cog-drone-multispectral-20260717-h4-dji-ms",
+                            "cog_job_namespace": "ihv-cenic",
+                            "publication_retry_attempts": {"cog": 2},
+                            "report_paths": {},
+                        },
+                    }
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+    api = _BatchApi()
+    api.states[("ihv-cenic", "map-cog-drone-multispectral-20260717-h4-dji-ms")] = "failed"
+    monkeypatch.setattr(
+        "map.ingestion.direct_odm_batch_runner._public_asset_is_available",
+        lambda _uri: False,
+    )
+
+    result = advance_direct_odm_batch(
+        metadata_report_path=metadata_path,
+        approval_manifest_path=manifest_path,
+        report_root=tmp_path,
+        approved_by="operator@example.com",
+        create_approval=False,
+        submit=True,
+        store_kind="local",
+        store_root=tmp_path / "catalog",
+        batch_api=api,
+    )
+
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    assert result["summary"]["candidate_states"] == {"failed": 1}
+    assert manifest["candidates"][0]["execution"]["reason"] == (
+        "fullres_cog_job_failed_auto_retry_exhausted"
+    )
+    assert api.deleted == []
+
+
+def test_missing_cog_job_reenters_the_durable_publication_retry_queue(
+    tmp_path: Path, monkeypatch
+) -> None:
+    """A removed COG Job cannot leave its approved entry permanently submitted."""
+
+    metadata_path = tmp_path / "sorted-media-metadata-report.json"
+    metadata_path.write_text(json.dumps(_report()), encoding="utf-8")
+    manifest_path = tmp_path / "direct-odm-batch-approval.json"
+    manifest_path.write_text(
+        json.dumps(
+            {
+                "candidates": [
+                    {
+                        "dataset_id": "drone-multispectral-20260717-h4-dji-ms",
+                        "relative_set_path": "H4/2026-07-17/m3m/DJI_MS",
+                        "execution": {
+                            "state": "cog_submitted",
+                            "cog_job_name": "map-cog-drone-multispectral-20260717-h4-dji-ms",
+                            "cog_job_namespace": "ihv-cenic",
+                            "report_paths": {},
+                        },
+                    }
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(
+        "map.ingestion.direct_odm_batch_runner._public_asset_is_available",
+        lambda _uri: False,
+    )
+
+    result = advance_direct_odm_batch(
+        metadata_report_path=metadata_path,
+        approval_manifest_path=manifest_path,
+        report_root=tmp_path,
+        approved_by="operator@example.com",
+        create_approval=False,
+        submit=True,
+        store_kind="local",
+        store_root=tmp_path / "catalog",
+        batch_api=_BatchApi(),
+    )
+
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    assert result["summary"]["candidate_states"] == {"cog_retry_queued": 1}
+    execution = manifest["candidates"][0]["execution"]
+    assert execution["reason"] == "fullres_cog_job_missing"
+    assert execution["publication_retry_attempts"] == {"cog": 1}
 
 
 def test_direct_odm_runner_keeps_one_canonical_namespace_owner() -> None:
