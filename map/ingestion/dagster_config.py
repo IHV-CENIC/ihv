@@ -230,6 +230,9 @@ def sorted_media_metadata_defaults() -> dict[str, _Any]:
 def sorted_media_registration_defaults() -> dict[str, _Any]:
     """Return default config for sorted-media registration in Dagster.
 
+    Registration and sorted-metadata reporting share ``MAP_SORTED_MEDIA_URI``. A Dagster
+    ``s3_uri`` op-config value is the explicit way to target a different source for one run.
+
     Returns:
         Dagster op config for registering sorted media into the configured
         catalog store.
@@ -239,10 +242,7 @@ def sorted_media_registration_defaults() -> dict[str, _Any]:
     """
 
     return {
-        "s3_uri": _os.environ.get(
-            "MAP_REGISTER_SORTED_MEDIA_URI",
-            _os.environ.get("MAP_SORTED_MEDIA_URI", _DEFAULT_SORTED_MEDIA_URI),
-        ),
+        "s3_uri": _os.environ.get("MAP_SORTED_MEDIA_URI", _DEFAULT_SORTED_MEDIA_URI),
         "endpoint_url": _os.environ.get("S3_ENDPOINT_URL", ""),
         "max_sets": _int_env("MAP_REGISTER_SORTED_MEDIA_MAX_SETS", 0),
         "sample_limit": _int_env("MAP_REGISTER_SORTED_MEDIA_SAMPLE_LIMIT", 25),

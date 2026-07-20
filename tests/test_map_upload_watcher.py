@@ -1,0 +1,288 @@
+"""Focused regression coverage for the Dagster-resident upload/queue watcher."""
+
+from __future__ import annotations
+
+from datetime import UTC, datetime
+from pathlib import Path
+
+import pytest
+import yaml
+
+from map.ingestion.dagster_upload_watcher import (
+    MediaQueueCounts,
+    ScaleDecision,
+    UploadSnapshot,
+    UploadWatcherSettings,
+    UploadWatcherState,
+    apply_scale_decision,
+    next_watcher_state,
+    stable_upload_snapshot,
+)
+
+
+class _S3Client:
+    def __init__(self, responses: list[dict[str, object]]) -> None:
+        self.responses = responses
+        self.requests: list[dict[str, object]] = []
+
+    def list_objects_v2(self, **kwargs: object) -> dict[str, object]:
+        self.requests.append(kwargs)
+        return self.responses.pop(0)
+
+
+class _ScaleClient:
+    def __init__(self) -> None:
+        self.calls: list[tuple[str, str, dict[str, object]]] = []
+
+    def patch_namespaced_deployment_scale(
+        self,
+        name: str,
+        namespace: str,
+        body: dict[str, object],
+    ) -> None:
+        self.calls.append((name, namespace, body))
+
+
+def test_settings_require_a_bounded_ready_marker_source_and_controls() -> None:
+    settings = UploadWatcherSettings.from_env(
+        {
+            "MAP_UPLOAD_WATCHER_URI": "s3://bucket/watch/",
+            "MAP_UPLOAD_WATCHER_MAX_OBJECTS": "12",
+            "MAP_UPLOAD_WATCHER_SETTLE_SECONDS": "30",
+            "MAP_UPLOAD_WATCHER_POLL_SECONDS": "15",
+            "MAP_UPLOAD_WATCHER_COOLDOWN_SECONDS": "300",
+            "POD_NAMESPACE": "watcher-ns",
+        }
+    )
+
+    assert settings.bucket == "bucket"
+    assert settings.prefix == "watch/"
+    assert settings.max_objects == 12
+    assert settings.settle_seconds == 30
+    assert settings.poll_seconds == 15
+    assert settings.cooldown_seconds == 300
+    assert settings.namespace == "watcher-ns"
+
+    with pytest.raises(ValueError, match="MAP_UPLOAD_WATCHER_URI"):
+        UploadWatcherSettings.from_env({"MAP_UPLOAD_WATCHER_URI": "bucket/watch"})
+    with pytest.raises(ValueError, match="MAP_UPLOAD_WATCHER_POLL_SECONDS"):
+        UploadWatcherSettings.from_env({"MAP_UPLOAD_WATCHER_POLL_SECONDS": "1"})
+
+
+def test_upload_snapshot_waits_for_settle_window_and_paginates() -> None:
+    now_epoch = 1_000
+    client = _S3Client(
+        [
+            {
+                "Contents": [
+                    {
+                        "Key": "new/a.jpg",
+                        "ETag": '"etag-a"',
+                        "Size": 5,
+                        "LastModified": datetime.fromtimestamp(900, UTC),
+                    },
+                    {
+                        "Key": "new/too-new.mp4",
+                        "ETag": '"etag-new"',
+                        "Size": 7,
+                        "LastModified": datetime.fromtimestamp(980, UTC),
+                    },
+                ],
+                "IsTruncated": True,
+                "NextContinuationToken": "second-page",
+            },
+            {
+                "Contents": [
+                    {
+                        "Key": "new/b.jpg",
+                        "ETag": '"etag-b"',
+                        "Size": 6,
+                        "LastModified": datetime.fromtimestamp(890, UTC),
+                    },
+                    {
+                        "Key": "new/folder/",
+                        "ETag": '"folder"',
+                        "Size": 0,
+                        "LastModified": datetime.fromtimestamp(890, UTC),
+                    },
+                ],
+                "IsTruncated": False,
+            },
+        ]
+    )
+    settings = UploadWatcherSettings(
+        bucket="bucket",
+        prefix="new/",
+        max_objects=2,
+        settle_seconds=90,
+        poll_seconds=15,
+        cooldown_seconds=300,
+        namespace="ihv-cenic",
+    )
+
+    snapshot = stable_upload_snapshot(client, settings, now_epoch=now_epoch)
+
+    assert snapshot.object_count == 2
+    assert len(snapshot.fingerprint) == 64
+    assert client.requests == [
+        {"Bucket": "bucket", "Prefix": "new/"},
+        {
+            "Bucket": "bucket",
+            "Prefix": "new/",
+            "ContinuationToken": "second-page",
+        },
+    ]
+
+
+def test_upload_snapshot_rejects_a_partial_listing() -> None:
+    client = _S3Client(
+        [
+            {
+                "Contents": [
+                    {
+                        "Key": "new/a.jpg",
+                        "ETag": "etag-a",
+                        "Size": 5,
+                        "LastModified": 1,
+                    },
+                    {
+                        "Key": "new/b.jpg",
+                        "ETag": "etag-b",
+                        "Size": 5,
+                        "LastModified": 1,
+                    },
+                ],
+                "IsTruncated": False,
+            }
+        ]
+    )
+    settings = UploadWatcherSettings(
+        bucket="bucket",
+        prefix="new/",
+        max_objects=1,
+        settle_seconds=0,
+        poll_seconds=15,
+        cooldown_seconds=300,
+        namespace="ihv-cenic",
+    )
+
+    with pytest.raises(RuntimeError, match="MAX_OBJECTS"):
+        stable_upload_snapshot(client, settings, now_epoch=1_000)
+
+
+def test_state_arms_then_combines_upload_change_with_queue_cooldown() -> None:
+    initial_snapshot = UploadSnapshot("initial", 2)
+    state, decision, uploads_changed = next_watcher_state(
+        UploadWatcherState(),
+        initial_snapshot,
+        MediaQueueCounts(worker_jobs=0, stt_jobs=0),
+        now_epoch=100,
+        cooldown_seconds=300,
+    )
+
+    assert not uploads_changed
+    assert decision == ScaleDecision(worker_replicas=None, stt_replicas=None)
+    assert state.upload_fingerprint == "initial"
+    assert state.idle_since_epoch == 100
+
+    state, decision, uploads_changed = next_watcher_state(
+        state,
+        UploadSnapshot("changed", 3),
+        MediaQueueCounts(worker_jobs=2, stt_jobs=1),
+        now_epoch=110,
+        cooldown_seconds=300,
+    )
+
+    assert uploads_changed
+    assert decision == ScaleDecision(worker_replicas=1, stt_replicas=1)
+    assert state.idle_since_epoch is None
+
+    state, decision, uploads_changed = next_watcher_state(
+        state,
+        UploadSnapshot("changed", 3),
+        MediaQueueCounts(worker_jobs=0, stt_jobs=0),
+        now_epoch=120,
+        cooldown_seconds=300,
+    )
+
+    assert not uploads_changed
+    assert decision == ScaleDecision(worker_replicas=None, stt_replicas=None)
+    assert state.idle_since_epoch == 120
+
+    state, decision, _ = next_watcher_state(
+        state,
+        UploadSnapshot("changed", 3),
+        MediaQueueCounts(worker_jobs=0, stt_jobs=0),
+        now_epoch=420,
+        cooldown_seconds=300,
+    )
+
+    assert decision == ScaleDecision(worker_replicas=0, stt_replicas=0)
+    assert state.worker_replicas == 0
+    assert state.stt_replicas == 0
+    assert UploadWatcherState.from_cursor(state.to_cursor()) == state
+
+
+def test_scale_decision_touches_only_the_two_allowed_deployments() -> None:
+    client = _ScaleClient()
+
+    apply_scale_decision(
+        client,
+        ScaleDecision(worker_replicas=1, stt_replicas=None),
+        namespace="ihv-cenic",
+    )
+
+    assert client.calls == [
+        (
+            "map-field-capture-media-worker",
+            "ihv-cenic",
+            {"spec": {"replicas": 1}},
+        )
+    ]
+
+
+def test_dagster_daemon_has_only_the_watcher_scale_permission() -> None:
+    documents = [
+        document
+        for document in yaml.safe_load_all(Path("map/k8s/dagster.yaml").read_text())
+        if document
+    ]
+    daemon = next(
+        document
+        for document in documents
+        if document["kind"] == "Deployment"
+        and document["metadata"]["name"] == "map-dagster-daemon"
+    )
+    watcher_role = next(
+        document
+        for document in documents
+        if document["kind"] == "Role"
+        and document["metadata"]["name"] == "map-dagster-field-capture-watcher"
+    )
+    watcher_binding = next(
+        document
+        for document in documents
+        if document["kind"] == "RoleBinding"
+        and document["metadata"]["name"] == "map-dagster-field-capture-watcher"
+    )
+
+    assert daemon["spec"]["template"]["spec"]["serviceAccountName"] == "map-dagster-daemon"
+    assert daemon["spec"]["template"]["spec"]["automountServiceAccountToken"] is True
+    assert watcher_role["rules"] == [
+        {
+            "apiGroups": ["apps"],
+            "resources": ["deployments/scale"],
+            "resourceNames": [
+                "map-field-capture-media-worker",
+                "map-field-capture-stt",
+            ],
+            "verbs": ["get", "patch", "update"],
+        }
+    ]
+    assert watcher_binding["subjects"] == [
+        {
+            "kind": "ServiceAccount",
+            "name": "map-dagster-daemon",
+            "namespace": "ihv-cenic",
+        }
+    ]

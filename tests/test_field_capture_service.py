@@ -699,7 +699,7 @@ def test_better_auth_broker_owns_same_origin_sessions_and_jwks() -> None:
 
 
 def test_canary_manifest_is_gpu_backed_and_has_no_public_ingress() -> None:
-    """KEDA starts the worker and GPU endpoint only while the durable queue has work."""
+    """The Dagster daemon starts the worker and GPU endpoint from durable queue state."""
 
     documents = [
         document
@@ -720,24 +720,18 @@ def test_canary_manifest_is_gpu_backed_and_has_no_public_ingress() -> None:
     service = next(document for document in documents if document["kind"] == "Service")
     container = deployment["spec"]["template"]["spec"]["containers"][0]
     worker_container = worker["spec"]["template"]["spec"]["containers"][0]
-    scaled_objects = [document for document in documents if document["kind"] == "ScaledObject"]
-    trigger_auth = next(
-        document for document in documents if document["kind"] == "TriggerAuthentication"
-    )
 
     assert {document["kind"] for document in documents} == {
         "Deployment",
         "Service",
-        "TriggerAuthentication",
-        "ScaledObject",
     }
     assert deployment["metadata"]["name"] == "map-field-capture-stt"
     assert deployment["spec"]["replicas"] == 0
     assert container["image"] == "__MAP_FIELD_CAPTURE_STT_IMAGE__"
     assert container["resources"]["requests"]["nvidia.com/gpu"] == "1"
-    assert {item["name"]: item.get("value") for item in container["env"]}[
-        "FIELD_CAPTURE_STT_MODEL"
-    ] == CANARY_QWEN_MODEL
+    stt_env = {item["name"]: item for item in container["env"]}
+    assert stt_env["FIELD_CAPTURE_STT_MODEL"]["value"] == CANARY_QWEN_MODEL
+    assert stt_env["NUMBA_DISABLE_JIT"]["value"] == "1"
     assert service["spec"]["type"] == "ClusterIP"
     assert worker["spec"]["replicas"] == 0
     assert worker_container["command"] == ["python", "-m", "map.field_capture.worker"]
@@ -756,23 +750,7 @@ def test_canary_manifest_is_gpu_backed_and_has_no_public_ingress() -> None:
         "key": "POSTGRES_PASSWORD",
     }
     assert not {"POSTGRES_HOST", "PGPORT", "S3_BUCKET", "AWS_DEFAULT_REGION"} & set(worker_env)
-    assert [item["key"] for item in trigger_auth["spec"]["secretTargetRef"]] == [
-        "PGUSER",
-        "PGPASSWORD",
-        "PGDATABASE",
-    ]
-    assert {item["spec"]["scaleTargetRef"]["name"] for item in scaled_objects} == {
-        "map-field-capture-media-worker",
-        "map-field-capture-stt",
-    }
-    assert (
-        "media.media_kind IN ('audio', 'video')"
-        in next(
-            item
-            for item in scaled_objects
-            if item["metadata"]["name"] == "map-field-capture-stt"
-        )["spec"]["triggers"][0]["metadata"]["query"]
-    )
+    assert "FIELD_CAPTURE_KEDA_POSTGRES_PASSWORD" not in stt_env
 
 
 def test_canary_image_installs_only_the_required_nemo_asr_extra() -> None:

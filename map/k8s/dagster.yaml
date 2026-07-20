@@ -75,7 +75,7 @@ data:
       config:
         job_namespace: ihv-cenic
         service_account_name: map-dagster
-        job_image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster:20260718-b2a3bc86-map-all
+        job_image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:5a8a6577520e90e76a21b82ea098c160a6a772d488a6d94e945548c633529e9a
         image_pull_policy: IfNotPresent
         dagster_home: /dagster-home
         instance_config_map: map-dagster-instance
@@ -195,6 +195,12 @@ metadata:
   name: map-dagster
   namespace: ihv-cenic
 ---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: map-dagster-daemon
+  namespace: ihv-cenic
+---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:
@@ -227,6 +233,47 @@ roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: Role
   name: map-dagster-run-launcher
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: map-dagster-daemon-run-launcher
+  namespace: ihv-cenic
+subjects:
+  - kind: ServiceAccount
+    name: map-dagster-daemon
+    namespace: ihv-cenic
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: map-dagster-run-launcher
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: map-dagster-field-capture-watcher
+  namespace: ihv-cenic
+rules:
+  - apiGroups: ["apps"]
+    resources: ["deployments/scale"]
+    resourceNames:
+      - map-field-capture-media-worker
+      - map-field-capture-stt
+    verbs: ["get", "patch", "update"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: map-dagster-field-capture-watcher
+  namespace: ihv-cenic
+subjects:
+  - kind: ServiceAccount
+    name: map-dagster-daemon
+    namespace: ihv-cenic
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: map-dagster-field-capture-watcher
 ---
 apiVersion: batch/v1
 kind: CronJob
@@ -361,7 +408,7 @@ spec:
       serviceAccountName: map-dagster
       containers:
         - name: webserver
-          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster:20260718-b2a3bc86-map-all
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:5a8a6577520e90e76a21b82ea098c160a6a772d488a6d94e945548c633529e9a
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
@@ -558,10 +605,11 @@ spec:
       labels:
         app: map-dagster-daemon
     spec:
-      serviceAccountName: map-dagster
+      serviceAccountName: map-dagster-daemon
+      automountServiceAccountToken: true
       containers:
         - name: daemon
-          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster:20260718-b2a3bc86-map-all
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:5a8a6577520e90e76a21b82ea098c160a6a772d488a6d94e945548c633529e9a
           imagePullPolicy: IfNotPresent
           env:
             - name: DAGSTER_HOME
@@ -572,6 +620,22 @@ spec:
               value: throughput
             - name: MAP_REVIEW_ACTION_COPY_WORKERS
               value: "4"
+            # Uploaders write one immutable marker here after a complete batch;
+            # the daemon never repeatedly inventories the historical source tree.
+            - name: MAP_UPLOAD_WATCHER_URI
+              value: s3://ihv-cenic/IHV_UPLOAD/_watch/
+            - name: MAP_UPLOAD_WATCHER_MAX_OBJECTS
+              value: "5000"
+            - name: MAP_UPLOAD_WATCHER_SETTLE_SECONDS
+              value: "90"
+            - name: MAP_UPLOAD_WATCHER_POLL_SECONDS
+              value: "15"
+            - name: MAP_UPLOAD_WATCHER_COOLDOWN_SECONDS
+              value: "300"
+            - name: POD_NAMESPACE
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.namespace
             - name: MAP_SORTED_MEDIA_STEP_AVOID_NODES
               value: k8s-a100-01.suncorridor.org,pas.loui.net.internet2.edu,msu-nrp.aglt2.org,nautilus-it-gpu05.fullerton.edu,nautilus-it-gpu06.fullerton.edu,hpc-nrp-g1.nmsu.edu
             - name: MAP_SORTED_MEDIA_STEP_BACKOFF_LIMIT

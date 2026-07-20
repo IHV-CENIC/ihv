@@ -7,7 +7,7 @@ prebuilt jobs remain private dependencies of that assembly.
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Mapping, Sequence
 
@@ -50,6 +50,9 @@ from map.ingestion.dagster_sorted_metadata_parallel import (
 from map.ingestion.dagster_unsorted_intake_parallel import (
     operator_review_table_job as _operator_review_table_job,
 )
+from map.ingestion.dagster_upload_watcher import (
+    build_unified_upload_watcher_sensor as _build_unified_upload_watcher_sensor,
+)
 
 if TYPE_CHECKING:
     from map.ingestion.dagster_standalone_assets import StandaloneDagsterAssetSet
@@ -61,6 +64,7 @@ class DagsterJobDefinitions:
 
     jobs: list[Any]
     schedules: list[Any]
+    sensors: list[Any] = field(default_factory=list)
 
 
 @dataclass(frozen=True)
@@ -233,6 +237,11 @@ def build_dagster_job_definitions(
             operator_review_table_schedule,
             standalone_sorted_media_metadata_schedule,
             map_direct_odm_batch_schedule,
+        ],
+        sensors=[
+            _build_unified_upload_watcher_sensor(
+                jobs_by_name["map_ingestion_production_pipeline_job"]
+            )
         ],
     )
 

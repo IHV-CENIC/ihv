@@ -37,6 +37,11 @@
 
 ## Maintenance
 
+- [x] Retire the unadvertised sorted-registration source override.
+  - Keep Dagster sorted-media registration on the canonical `MAP_SORTED_MEDIA_URI` source shared
+    with metadata reporting; remove the unreferenced `MAP_REGISTER_SORTED_MEDIA_URI` divergence
+    with configuration-boundary coverage.
+
 - [x] Retire map ExifTool runtime environment fallback.
   - Keep the packaged PATH-resolved `exiftool` runtime contract; remove the unadvertised
     `MAP_EXIFTOOL_CMD` fallback while retaining explicit executable and runner injection with

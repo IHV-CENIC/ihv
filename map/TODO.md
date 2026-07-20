@@ -30,7 +30,22 @@
 
 ## Priority Task
 
-- [ ] webapp: audit CSS/styling - improve aesthetics and functionality;
+- [ ] create map/WEBAPP.md and document the webapp thoroughly from a user/functionality
+      framework
+
+- [ ] imagery layers need to be 100% opaque
+
+- [ ] only show the draw order floater when >1 imagery layer is enabled
+
+- [ ] webapp veg index scale - in upper right corner add a round ? button that pops up a modal
+      with a list of each of the veg/reg indices we have available and a short description of
+      the purpose/meaning of each
+
+- [x] webapp: audit CSS/styling - improve aesthetics and functionality; use shadcn/base assets
+      where possible for consistency;
+  - Unified the map-control surface with the existing Shadcn button, card, and theme tokens;
+    clarified the field-workspace link; preserved map-native controls; bounded long layer
+    panels; and made the timeline's selected capture date visible.
 
 - [/] webui: Build a protected field-capture API: sessions/tracks, notes/scout events,
   presigned media uploads, PostGIS writes, and async media/STT processing.
@@ -47,8 +62,20 @@
       exposes its sign-in boundary; and the protected scout-records endpoint returns the
       expected `401` bearer challenge before any account data is accepted.
   - [/] implement stt with NVIDIA NeMo Canary
-    - The live `ihv-cenic` namespace does not yet contain the media-worker or STT Deployments,
-      so audio/video jobs remain queued until the protected GPU runtime is enabled.
+    - On 2026-07-20, the in-cluster build Job
+      `build-ihv-map-field-capture-stt-20260720-1445-field-capture-stt` completed and published
+      `ihv-map-field-capture-stt@sha256:83fdb5e417b3f00c78b28f4f06f881e1f62cc0735945b1335cc08fec8c242765`.
+      Its zero-replica STT and media-worker Deployments and ClusterIP-only Service are live. A
+      temporary manual scale-to-one loaded `nvidia/canary-qwen-2.5b` on an NVIDIA GeForce RTX
+      2080 Ti, returned `200` from `/healthz`, completed an internal multipart WAV request with
+      `200`, and returned the GPU Deployment to `0/0`.
+    - Replaced KEDA ScaledObjects with the Dagster-daemon `map_unified_upload_watcher`
+      scaffold. It arms on the current settled `IHV_UPLOAD/_watch/` ready-marker snapshot
+      without reprocessing the multi-page historical upload tree, launches one catalog-only
+      production run for each subsequent complete-batch marker, and scales only the
+      field-capture worker/STT Deployments from the durable Postgres queue. The daemon-only
+      ServiceAccount has those two `deployments/scale` targets; rollout and in-image sensor
+      validation remain pending.
   - [x] Add a Scout map layer: filter by date, user, source, event type, and severity; click
         entries for media playback, note details, route context, and public/private visibility.
     - Added private-by-default event visibility, owner-only visibility updates, and a

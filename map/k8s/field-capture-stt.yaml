@@ -24,7 +24,7 @@ metadata:
     app: map-field-capture-stt
     app.kubernetes.io/part-of: map-field-capture
 spec:
-  # KEDA owns this replica count and starts the GPU only for queued audio/video work.
+  # The Dagster daemon owns this replica count from durable Postgres queue state.
   replicas: 0
   selector:
     matchLabels:
@@ -58,6 +58,11 @@ spec:
           env:
             - name: FIELD_CAPTURE_STT_MODEL
               value: nvidia/canary-qwen-2.5b
+            # librosa's packaged cache target has no usable locator in the
+            # read-only Conda runtime; this preserves CUDA inference while
+            # bypassing only Numba's import-time JIT/cache decorator.
+            - name: NUMBA_DISABLE_JIT
+              value: "1"
             - name: FIELD_CAPTURE_STT_MAX_UPLOAD_BYTES
               value: "536870912"
             - name: FIELD_CAPTURE_STT_MAX_DURATION_SECONDS
@@ -152,7 +157,7 @@ metadata:
     app: map-field-capture-media-worker
     app.kubernetes.io/part-of: map-field-capture
 spec:
-  # KEDA owns this replica count and starts one worker for durable PostGIS jobs.
+  # The Dagster daemon owns this replica count from durable Postgres queue state.
   replicas: 0
   selector:
     matchLabels:
@@ -249,74 +254,3 @@ spec:
             sizeLimit: 2Gi
       imagePullSecrets:
         - name: gitlab-registry-push
----
-apiVersion: keda.sh/v1alpha1
-kind: TriggerAuthentication
-metadata:
-  name: map-field-capture-postgres
-  namespace: ihv-cenic
-spec:
-  secretTargetRef:
-    - parameter: userName
-      name: map-postgis-credentials
-      key: PGUSER
-    - parameter: password
-      name: map-postgis-credentials
-      key: PGPASSWORD
-    - parameter: dbName
-      name: map-postgis-credentials
-      key: PGDATABASE
----
-apiVersion: keda.sh/v1alpha1
-kind: ScaledObject
-metadata:
-  name: map-field-capture-media-worker
-  namespace: ihv-cenic
-spec:
-  scaleTargetRef:
-    name: map-field-capture-media-worker
-  pollingInterval: 15
-  cooldownPeriod: 300
-  minReplicaCount: 0
-  maxReplicaCount: 1
-  triggers:
-    - type: postgresql
-      authenticationRef:
-        name: map-field-capture-postgres
-      metadata:
-        host: map-postgis.ihv-cenic.svc.cluster.local
-        port: "5432"
-        sslmode: disable
-        query: >-
-          SELECT COUNT(*) FROM gis.field_capture_media_jobs
-          WHERE status IN ('queued', 'running')
-        targetQueryValue: "1"
-        activationTargetQueryValue: "0"
----
-apiVersion: keda.sh/v1alpha1
-kind: ScaledObject
-metadata:
-  name: map-field-capture-stt
-  namespace: ihv-cenic
-spec:
-  scaleTargetRef:
-    name: map-field-capture-stt
-  pollingInterval: 15
-  cooldownPeriod: 300
-  minReplicaCount: 0
-  maxReplicaCount: 1
-  triggers:
-    - type: postgresql
-      authenticationRef:
-        name: map-field-capture-postgres
-      metadata:
-        host: map-postgis.ihv-cenic.svc.cluster.local
-        port: "5432"
-        sslmode: disable
-        query: >-
-          SELECT COUNT(*) FROM gis.field_capture_media_jobs AS job
-          JOIN gis.field_capture_media AS media ON media.media_id = job.media_id
-          WHERE job.status IN ('queued', 'running')
-            AND media.media_kind IN ('audio', 'video')
-        targetQueryValue: "1"
-        activationTargetQueryValue: "0"

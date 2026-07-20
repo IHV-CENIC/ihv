@@ -27,6 +27,14 @@ export function TimelineControl({
 
   return (
     <section aria-label="Imagery timeline" className="timeline-control">
+      <div className="timeline-heading">
+        <span>Capture timeline</span>
+        <output aria-live="polite">
+          {selectedDate
+            ? timestampFormatter.format(new Date(`${selectedDate}T00:00:00Z`))
+            : "All capture dates"}
+        </output>
+      </div>
       <Slider
         aria-label="Select imagery date"
         className="timeline-slider"

@@ -69,6 +69,7 @@ if _asset is not None:
         ],
         jobs=_dagster_jobs.jobs,
         schedules=_dagster_jobs.schedules,
+        sensors=_dagster_jobs.sensors,
     )
 else:
     defs = None

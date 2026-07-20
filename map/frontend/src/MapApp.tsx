@@ -1,7 +1,7 @@
 /** Compose the public map's persisted state, focused control surfaces, and MapLibre hooks. */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { MapIcon } from "lucide-react";
+import { MapIcon, MapPinIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
@@ -177,9 +177,12 @@ export default function MapApp() {
           <p className="lede">Explore imagery and sensor data from the catalog.</p>
         </div>
         <nav aria-label="Map layer controls" className="topbar-menu">
-          <a aria-label="Open Scout workspace" className="scout-link" href="/field-capture">
-            Scout
-          </a>
+          <Button asChild className="workspace-link" size="sm" variant="secondary">
+            <a aria-label="Open Scout field workspace" href="/field-capture">
+              <MapPinIcon aria-hidden="true" />
+              Field workspace
+            </a>
+          </Button>
           <ScoutPublicMapControls
             disclosures={disclosures}
             mapReady={mapReady}

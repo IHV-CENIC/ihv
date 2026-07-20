@@ -158,7 +158,7 @@ The additive PostGIS schema is isolated from the public catalog in these tables:
 `gis.field_capture_sessions`, `gis.field_capture_track_points`, `gis.field_capture_events`,
 `gis.field_capture_media`, and `gis.field_capture_media_jobs`. The API does not persist the STT
 key: it records only the configured endpoint and model in the durable job record. The
-KEDA-started media worker claims those `queued` jobs, reads the private object from S3, calls
+Dagster-started media worker claims those `queued` jobs, reads the private object from S3, calls
 the internal STT endpoint, and updates the media status/transcript.
 
 Scout bytes are stored in the existing `ihv-cenic` bucket at the server-generated key
@@ -238,19 +238,30 @@ media worker with
 OpenAI-compatible `/v1/audio/transcriptions` multipart shape, normalizes audio/video to 16 kHz
 mono WAV, and breaks it into 35-second segments before invoking NeMo. This keeps every segment
 inside the model card's 40-second training duration while handling longer field recordings.
+`NUMBA_DISABLE_JIT=1` avoids an upstream `librosa` import-time cache that cannot resolve a
+writable locator in this read-only Conda runtime; CUDA inference remains enabled.
 
 The model is public, so the local `HF_TOKEN` is not required by default. If a cluster pull is
 rate-limited or later requires authentication, create the narrowly scoped
 `map-field-capture-stt-huggingface` Secret from the existing `HF_TOKEN`; the manifest reads it
 optionally and never exposes it through the API or PostGIS. KEDA is already installed in the
-cluster: its PostgreSQL scaler polls `gis.field_capture_media_jobs` every 15 seconds and scales
-both the worker and the GPU Service from zero to one only while work is `queued` or `running`.
-Photos drain through the worker without starting the GPU; audio/video start both components,
-and they return to zero after five idle minutes. Build both images, resolve their immutable
-digests, and apply the manifest as documented in that file. The requested GPU, memory, cache,
-and scratch allocations still need a successful in-cluster image and model-load check before
-live media jobs are enabled. Canary-Qwen is English ASR, so the private workspace should not
-promise reliable transcription for other languages.
+cluster, but field capture does not depend on it. The perpetual Dagster daemon's
+`map_unified_upload_watcher` sensor evaluates every 15 seconds. Uploaders write one immutable
+ready marker under `IHV_UPLOAD/_watch/` only after a batch is complete; the sensor first records
+the current settled marker snapshot without processing historical objects, then launches the
+catalog-only production pipeline whenever that bounded marker snapshot changes. In the same
+sensor tick it reads
+`gis.field_capture_media_jobs` and uses the Kubernetes `deployments/scale` subresource to start
+the worker for `queued` or `running` work and the GPU Service only for audio/video work. Its
+daemon-only ServiceAccount can scale exactly those two Deployments; the webserver and launched
+run pods cannot. Photos drain through the worker without starting the GPU; audio/video start both
+components, and they return to zero after five idle minutes. The deployed watcher has loaded and
+evaluated its empty marker/queue in-cluster, and its daemon identity has passed a real
+`deployments/scale` dry run. The STT image has loaded Canary-Qwen on the requested GPU and
+passed its internal health and multipart request checks. A real future ready marker and queued
+field-media job will exercise the later pipeline-launch and scale-up paths; do not manufacture
+production work merely to test them. Canary-Qwen is English ASR, so the private workspace should
+not promise reliable transcription for other languages.
 
 ### Frontend ownership
 
@@ -634,9 +645,11 @@ python -m map.ingestion.cli --store-root tmp/map-ingestion ingest-sorted-s3 \
 ```
 
 The matching Dagster asset is `standalone_sorted_media_registration`, which is materialized by
-`standalone_validation_reports_job` as part of the report-local validation catalog. Do not use
-`_test/unsorted_media_report.json` as the map ingestion source of truth; generate fresh reports
-from the sorted and unsorted S3 prefixes instead.
+`standalone_validation_reports_job` as part of the report-local validation catalog. It shares the
+canonical `MAP_SORTED_MEDIA_URI` source with sorted-metadata reporting; set that once for normal
+operations, or provide the asset's `s3_uri` op config for an explicit one-run exception. Do not
+use `_test/unsorted_media_report.json` as the map ingestion source of truth; generate fresh
+reports from the sorted and unsorted S3 prefixes instead.
 
 Before sorted registration, run unsorted intake against the upload prefix:
 

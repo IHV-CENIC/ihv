@@ -2,6 +2,20 @@
 
 ## 2026-07-20
 
+- Refined the public map's control hierarchy: the field workspace now uses the shared Shadcn
+  button, long active-layer stacks are bounded, controls fit the responsive map shell, and the
+  imagery timeline exposes its selected capture date.
+
+- Replaced and removed field-capture's two KEDA ScaledObjects in favor of a deployed unified
+  Dagster-daemon watcher. It arms safely from the current S3 ready-marker snapshot, starts the
+  catalog-only production pipeline for later complete batches, and has a daemon-only scale
+  permission for the internal worker and GPU adapter; the adapter retains its CUDA-safe
+  `librosa`/Numba cache workaround.
+
+- Retired the unadvertised sorted-registration source override. Dagster registration now shares
+  `MAP_SORTED_MEDIA_URI` with sorted-metadata reporting; a deliberate different source belongs in
+  the per-run `s3_uri` config, not a hidden process environment fallback.
+
 - Retired the map ExifTool runtime environment fallback. Embedded-GPS extraction now invokes the
   packaged PATH-resolved `exiftool` command unless its direct API injection is used; the
   unadvertised `MAP_EXIFTOOL_CMD` override is gone with source-boundary coverage.
