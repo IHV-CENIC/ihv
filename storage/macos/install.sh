@@ -172,4 +172,7 @@ if [[ "${install_nightly_agent}" -eq 1 ]]; then
     macos_install_load_agent "com.ihv.nightly-upload" "${uid}"
 fi
 
-macos_install_print_summary "${install_mode}" "${uid}"
+macos_install_print_summary \
+    "${install_mode}" \
+    "${uid}" \
+    "${MACOS_INSTALL_ENV_SCAFFOLD_CREATED}"

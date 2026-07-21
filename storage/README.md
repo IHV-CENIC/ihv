@@ -344,6 +344,9 @@ launchctl kickstart -k gui/$(id -u)/com.ihv.s3-mount
 The installer preserves an existing `~/.config/ihv/upload.env`. If you later add the CephFS
 mount with `storage/macos/install.sh --only-cephfs-mount --install-rclone`, add the
 `WEBDAV_URL`, `WEBDAV_USER`, and `WEBDAV_PASS` keys to the existing env file yourself.
+When the env file already exists, the installer reports that it retained the configuration and
+omits the fresh-setup `Next steps` block; it only prints those credential-edit instructions after
+creating a new scaffold.
 
 ### Install only the local CephFS mount
 

@@ -2,7 +2,8 @@
 # Purpose: Create the per-user environment scaffold used by IHV macOS agents.
 # Usage: Source this file from install.sh after defining MACOS_INSTALL_ENV_FILE and mode flags.
 # Inputs: MACOS_INSTALL_ENV_FILE, only_s3_mount, only_cephfs_mount, and only_nightly shell variables.
-# Outputs: A chmod-600 credential/configuration scaffold when one does not already exist.
+# Outputs: A chmod-600 credential/configuration scaffold when one does not already exist, plus
+#          MACOS_INSTALL_ENV_SCAFFOLD_CREATED=1 when this invocation created it (otherwise 0).
 # Notes: Existing env files are never overwritten.
 
 # The caller defines these mode and path variables before invoking the functions below.
@@ -99,10 +100,13 @@ EOF
 }
 
 create_env_scaffold_if_absent() {
+    MACOS_INSTALL_ENV_SCAFFOLD_CREATED=0
     if [[ -f "${MACOS_INSTALL_ENV_FILE}" ]]; then
         echo "Existing env file found: ${MACOS_INSTALL_ENV_FILE} (not modified)"
         return 0
     fi
+
+    MACOS_INSTALL_ENV_SCAFFOLD_CREATED=1
 
     if [[ "${only_s3_mount}" -eq 1 ]]; then
         write_s3_only_env_scaffold

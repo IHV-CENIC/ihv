@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 
 # Purpose: Print mode-specific next steps after installing IHV macOS storage agents.
-# Usage: Source from storage/macos/install.sh and call macos_install_print_summary <mode> <uid>.
+# Usage: Source from storage/macos/install.sh and call
+#        macos_install_print_summary <mode> <uid> <env-scaffold-created>.
 # Environment: Reads MACOS_INSTALL_* paths plus the loaded S3_BUCKET, s3_prefix, and mount values.
 # Notes: This owner only formats operator guidance and performs no installation side effects.
 
@@ -9,6 +10,20 @@
 macos_install_print_summary() {
     local install_mode="$1"
     local uid="$2"
+    local env_scaffold_created="$3"
+
+    if [[ "${env_scaffold_created}" != 1 ]]; then
+        cat <<EOF
+
+Installation complete.
+
+Existing configuration retained:
+    ${MACOS_INSTALL_ENV_FILE}
+
+The selected agents were reinstalled with that configuration. No fresh-setup steps are needed.
+EOF
+        return 0
+    fi
 
     case "${install_mode}" in
         s3)

@@ -44,6 +44,8 @@ def test_macos_install_coordinator_uses_direct_support_and_summary_owners() -> N
     assert "macos_install_s3_mountpoint_daemon()" in support
     assert "macos_install_nightly_payload()" in support
     assert "macos_install_print_summary()" in summary
+    assert '"${MACOS_INSTALL_ENV_SCAFFOLD_CREATED}"' in coordinator
+    assert "env_scaffold_created" in summary
     assert "launchctl bootstrap" not in summary
 
 

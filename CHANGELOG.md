@@ -2,6 +2,10 @@
 
 ## 2026-07-21
 
+- Made macOS storage-installer summaries aware of a preserved `upload.env`. Reinstalls now report
+  that the existing configuration was retained and omit fresh-setup instructions; newly created
+  credential scaffolds continue to show the required next steps.
+
 - Fixed the macOS S3 mount watchdog's no-mount recovery path. A clean rclone exit after sleep or
   a network transition now causes the minute-level root watchdog to restart the user mount agent,
   rather than only recreating the empty `/Volumes/ihv-s3` directory; regression coverage protects
