@@ -1,3 +1,5 @@
+<!-- working-on: webui: Build a protected field-capture API: sessions/tracks, notes/scout events, presigned media uploads, PostGIS writes, and async media/STT processing. -->
+
 # Map Application TODO
 
 ## MVP Checklist
@@ -32,32 +34,32 @@
   - The 2026-07-21 tiled render completed but its processor exited `127` at the first
     `gdalbuildvrt` call because the floating CPU ODM image no longer provided that executable.
     CPU processors now pin `opendronemap/odm:3.5.6` and preflight `gdalbuildvrt`,
-    `gdal_translate`, and `gdalinfo` before expensive work. The explicit, manifest-audited retry
-    `map-odm-retry-drone-multispectral-20251216-h4-dji-2025-bba65695` reuses the H4 CephFS
-    workspace, is Running on `stratus1`, and logged all three tool paths at startup. The failed
-    source Job remains available for diagnostics while the normal batch tick will advance the
-    replacement after it succeeds.
+    `gdal_translate`, and `gdalinfo` before expensive work. The explicit, manifest-audited
+    retry `map-odm-retry-drone-multispectral-20251216-h4-dji-2025-bba65695` reuses the H4
+    CephFS workspace, is Running on `stratus1`, and logged all three tool paths at startup. The
+    failed source Job remains available for diagnostics while the normal batch tick will
+    advance the replacement after it succeeds.
 
 - [x] Finish the orphaned NodeODM deployment in `ihv-cenic`.
   - Restored a pinned upstream NodeODM Deployment behind `nodeodm-service`; its Ready Pod has
-    zero restarts, the Service has a Ready endpoint, and an in-cluster `GET /info` returned `200`
-    from NodeODM 2.2.3 / ODM 3.5.0. It queues one explicit, at-most-512-image task at a time with
-    four-way ODM concurrency, durable task data, and matching 4-CPU/16-GiB requests and limits.
-    The separate ScaleODM API remains a legacy reference while large or
+    zero restarts, the Service has a Ready endpoint, and an in-cluster `GET /info` returned
+    `200` from NodeODM 2.2.3 / ODM 3.5.0. It queues one explicit, at-most-512-image task at a
+    time with four-way ODM concurrency, durable task data, and matching 4-CPU/16-GiB requests
+    and limits. The separate ScaleODM API remains a legacy reference while large or
     multispectral selected sets use size-tiered direct-ODM Jobs.
 
 - [x] rename 'Imagery layers' accordion button to 'Imagery'; rename the 'Field workspace'
       button to 'Workspace'; match all accordion button text to the 'Workspace' button's text
       styling
 
-- [ ] scout accordion menu: width doesn't fit contents so they are truncated; resize the menu
+- [x] scout accordion menu: width doesn't fit contents so they are truncated; resize the menu
       so all elements fit without horizontal scrolling; group the 'show/hide' public scout
       points toggle and filter elements in an expandable 'filters' container
 
-- [ ] give the 'selection action' button group element a label 'Selection' to match the styling
+- [x] give the 'selection action' button group element a label 'Selection' to match the styling
       of the 'group' and 'sort' dropdown labels
 
-- [ ] update imagery timestamps in webapp to show YYYY-MM-DD HH:MM
+- [x] update imagery timestamps in webapp to show YYYY-MM-DD HH:MM
 
 - [x] create map/WEBAPP.md and document the webapp thoroughly from a user/functionality
       framework
@@ -70,10 +72,10 @@
 
 - [x] only show the draw order floater when >1 imagery layer is enabled
 
-- [/] webapp veg index scale - in upper right corner add a round ? button that pops up a modal
-  with a list of each of the veg/reg indices we have available and a short description of the
-  purpose/meaning of each
-  - [ ] move this into the <class="map-vegetation-scale-control-title">Vegetation index>
+- [x] webapp veg index scale - in upper right corner add a round ? button that pops up a modal
+      with a list of each of the veg/reg indices we have available and a short description of
+      the purpose/meaning of each
+  - [x] move this into the <class="map-vegetation-scale-control-title">Vegetation index>
         element
 
 - [x] webapp: audit CSS/styling - improve aesthetics and functionality; use shadcn/base assets
@@ -137,6 +139,13 @@
       and frontend `sha256:7ec75c4b6139d8060ae9a7f129edb6270a569911930d85174be1f810df51b568`.
       The field workspace now always displays a standalone-note form; an active Scout session
       is optional and can be selected only for its GPS track, route context, or media capture.
+    - On 2026-07-21, live `GET /field-capture-api/v1/public/scout/events` returned `500`
+      because its long-lived psycopg2 connection was closed. The repository now reconnects
+      through its UUID-enabled settings factory, and focused regression coverage passes. The
+      immutable API build context uploaded, but the NRP admission webhook rejected its build
+      Job because this account's active resource utilization is below the required threshold;
+      no Deployment was changed. Retry the build after the account satisfies that external NRP
+      policy.
 
 ## Frontend maintenance
 
@@ -222,48 +231,49 @@
     their failed stage only: three ODM Jobs, five COG Jobs, and one workspace-upload Job. At
     `2026-07-20T19:35Z`, all nine replacements were running; retry audits preserve the previous
     terminal state and no other manifest candidate was requeued. Investigation then confirmed
-    that the two remaining COG Jobs were OOM-killed at 32 GiB, while their upload sidecars waited
-    forever for an EXIT-trap marker that SIGKILL cannot create. Their corrected replacements use
-    a sequential 64-GiB COG init stage and bounded automatic publication retries. The two old
-    stuck COG Jobs were deleted, but the NRP admission webhook initially rejected their
-    replacements because the account's active resource utilization was too low. At
-    `2026-07-21T00:28Z`, that pressure had cleared: the stale 32-GiB COG sidecar Job for
+    that the two remaining COG Jobs were OOM-killed at 32 GiB, while their upload sidecars
+    waited forever for an EXIT-trap marker that SIGKILL cannot create. Their corrected
+    replacements use a sequential 64-GiB COG init stage and bounded automatic publication
+    retries. The two old stuck COG Jobs were deleted, but the NRP admission webhook initially
+    rejected their replacements because the account's active resource utilization was too low.
+    At `2026-07-21T00:28Z`, that pressure had cleared: the stale 32-GiB COG sidecar Job for
     `H4/2025-12-16/m3m/DJI_202512161357_008` was removed, and corrected sequential 64-GiB COG
     Jobs for it plus `Cd/2025-12-17/m3m/DJI_202512171218_012` and
     `H5/2025-12-16/m3m/DJI_202512161645_010` were all admitted and completed. The remaining
     `H4/2025-12-16/m3m/DJI_202512161333_007` processor had been OOM-killed despite its
-    32-CPU/160-GiB reservation because ODM used half of the host's visible memory—471 GiB—as its
-    GDAL cache while rendering the orthophoto. At `2026-07-21T03:14Z`, its already materialized
-    859-file/8.03-GiB CephFS workspace was retried without another source transfer at the
-    inventory-selected 16 CPU/96 GiB profile, 16-way concurrency, and an 8-GiB GDAL cache cap.
-    That bounded run still OOM-killed at the renderer, proving it is a genuine high-memory
-    orthophoto outlier rather than just a cache-sizing failure. At `2026-07-21T03:22Z`, the
-    explicit `high-memory` recovery profile was admitted on the retained workspace: 16 CPU,
-    192 GiB, the same 16-way concurrency, and the same 8-GiB cache cap. It too OOM-killed during
-    the same orthophoto render after five minutes; no upload or COG Job was created. Direct
-    inspection then measured a 698.22 m × 1,363.18 m mesh bounding box. At ODM's 0.23 cm/pixel
-    native GSD that is a 307,059 × 599,491, 184-billion-pixel four-band render with a 1,371-GiB
-    16-bit raw-raster lower bound. NRP rejects any Pod above its 1-TiB memory ceiling, so the
-    first 1.8-TiB request never created a Pod. At `2026-07-21T06:27Z`, the durable manifest was
-    explicitly requeued at that maximum: 16 CPU/1 TiB, the same 16-way concurrency and 8-GiB
-    GDAL cache, reusing CephFS, and it was admitted on `stratus1.nrp-espm.berkeley.edu`. It
-    OOM-killed after 14 minutes, confirming that a four-band renderer cannot fit in NRP's hard
-    1-TiB ceiling. Inspection verified that all four textured meshes have the same 167,424
-    vertices and exact bounds. At `2026-07-21T07:09Z`, the replacement began the Red, Green, NIR,
-    and RedEdge renders sequentially at the original GSD, then streams the four aligned TIFFs
-    into the canonical four-band output. It reuses the same CephFS workspace and starts with the
-    Red mesh, so it no longer holds four texture sets in one renderer process. The Red-only
-    render nevertheless OOM-killed at the same 1-TiB ceiling at `2026-07-21T07:22Z`. The
-    measured recovery now divides each band mesh into four spatial tiles at the same GSD, mosaics
-    each band, and only then assembles the canonical four-band TIFF. Its first attempt exposed
-    ODM's relative texture-map lookup; the tile directories now symlink the retained source
-    textures. That retry then failed before raster allocation because ODM rejects a filtered OBJ
-    face/material sequence even though every retained texture is a float32 TIFF. A 1-pixel/m
-    probe proved the unmodified source mesh succeeds while the filtered tile fails independently
-    of memory. The corrected tile preserves its complete source material and face sequence,
-    collapsing non-tile faces to a zero-area in-tile anchor; the same 1-pixel/m tile probe then
-    completed. The corrected 16-CPU/1-TiB Job was admitted at `2026-07-21T15:41Z`, still reusing
-    the retained CephFS workspace and rendering all tiles at the original GSD.
+    32-CPU/160-GiB reservation because ODM used half of the host's visible memory—471 GiB—as
+    its GDAL cache while rendering the orthophoto. At `2026-07-21T03:14Z`, its already
+    materialized 859-file/8.03-GiB CephFS workspace was retried without another source transfer
+    at the inventory-selected 16 CPU/96 GiB profile, 16-way concurrency, and an 8-GiB GDAL
+    cache cap. That bounded run still OOM-killed at the renderer, proving it is a genuine
+    high-memory orthophoto outlier rather than just a cache-sizing failure. At
+    `2026-07-21T03:22Z`, the explicit `high-memory` recovery profile was admitted on the
+    retained workspace: 16 CPU, 192 GiB, the same 16-way concurrency, and the same 8-GiB cache
+    cap. It too OOM-killed during the same orthophoto render after five minutes; no upload or
+    COG Job was created. Direct inspection then measured a 698.22 m × 1,363.18 m mesh bounding
+    box. At ODM's 0.23 cm/pixel native GSD that is a 307,059 × 599,491, 184-billion-pixel
+    four-band render with a 1,371-GiB 16-bit raw-raster lower bound. NRP rejects any Pod above
+    its 1-TiB memory ceiling, so the first 1.8-TiB request never created a Pod. At
+    `2026-07-21T06:27Z`, the durable manifest was explicitly requeued at that maximum: 16 CPU/1
+    TiB, the same 16-way concurrency and 8-GiB GDAL cache, reusing CephFS, and it was admitted
+    on `stratus1.nrp-espm.berkeley.edu`. It OOM-killed after 14 minutes, confirming that a
+    four-band renderer cannot fit in NRP's hard 1-TiB ceiling. Inspection verified that all
+    four textured meshes have the same 167,424 vertices and exact bounds. At
+    `2026-07-21T07:09Z`, the replacement began the Red, Green, NIR, and RedEdge renders
+    sequentially at the original GSD, then streams the four aligned TIFFs into the canonical
+    four-band output. It reuses the same CephFS workspace and starts with the Red mesh, so it
+    no longer holds four texture sets in one renderer process. The Red-only render nevertheless
+    OOM-killed at the same 1-TiB ceiling at `2026-07-21T07:22Z`. The measured recovery now
+    divides each band mesh into four spatial tiles at the same GSD, mosaics each band, and only
+    then assembles the canonical four-band TIFF. Its first attempt exposed ODM's relative
+    texture-map lookup; the tile directories now symlink the retained source textures. That
+    retry then failed before raster allocation because ODM rejects a filtered OBJ face/material
+    sequence even though every retained texture is a float32 TIFF. A 1-pixel/m probe proved the
+    unmodified source mesh succeeds while the filtered tile fails independently of memory. The
+    corrected tile preserves its complete source material and face sequence, collapsing
+    non-tile faces to a zero-area in-tile anchor; the same 1-pixel/m tile probe then completed.
+    The corrected 16-CPU/1-TiB Job was admitted at `2026-07-21T15:41Z`, still reusing the
+    retained CephFS workspace and rendering all tiles at the original GSD.
   - The next ready F M3M set completed through direct-GPU fallback
     `scaleodm-odm-f-202607031233`: its 18.8 GB source materialized, ODM produced the full
     22,326 x 19,434 five-band orthophoto, and its workspace upload completed. The direct path

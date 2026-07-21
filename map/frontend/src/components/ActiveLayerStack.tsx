@@ -8,8 +8,8 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import {
   DATASET_LABELS,
   VEGETATION_INDEX_LABELS,
+  formatCaptureTimestamp,
   formatDatasetName,
-  formatDate,
 } from "../mapCatalogDatasets";
 import { reorderedDatasetItems } from "../mapDatasetOrdering";
 import type { Dataset } from "../types";
@@ -82,8 +82,8 @@ export function ActiveLayerStack({ datasets, setDatasets }: ActiveLayerStackProp
                   ? VEGETATION_INDEX_LABELS[dataset.vegetationIndex]
                   : dataset.rgbRendering === "vari"
                     ? "VARI"
-                  : DATASET_LABELS[dataset.kind]}{" "}
-                · {formatDate(dataset.feature)}
+                    : DATASET_LABELS[dataset.kind]}{" "}
+                · {formatCaptureTimestamp(dataset.feature)}
               </span>
             </span>
           </Card>

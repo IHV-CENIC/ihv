@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 import json
-from typing import Any, Mapping
+from threading import Lock
+from typing import Any, Callable, Mapping
 from uuid import UUID, uuid4
 
 from map.field_capture.schema import initialize_field_capture_schema
@@ -69,12 +70,23 @@ class ScoutEvent:
 class FieldCaptureRepository:
     """Use dedicated PostGIS tables without widening public catalog table contracts."""
 
-    connection: Any
+    _connection: Any
     schema: str = "gis"
+    _reconnect: Callable[[], Any] | None = field(default=None, repr=False)
+    _reconnect_lock: Lock = field(default_factory=Lock, repr=False)
 
     @classmethod
     def from_settings(cls, settings: PostgresSettings) -> "FieldCaptureRepository":
         """Open a dedicated PostGIS connection for API or worker execution."""
+
+        return cls(
+            cls._open_connection(settings),
+            _reconnect=lambda: cls._open_connection(settings),
+        )
+
+    @staticmethod
+    def _open_connection(settings: PostgresSettings) -> Any:
+        """Open and UUID-enable one database connection from the owned settings."""
 
         import psycopg2
         from psycopg2.extras import register_uuid
@@ -87,12 +99,32 @@ class FieldCaptureRepository:
             password=settings.password,
         )
         register_uuid(conn_or_curs=connection)
-        return cls(connection)
+        return connection
+
+    @property
+    def connection(self) -> Any:
+        """Return a live connection, recreating an API-owned one after a disconnect."""
+
+        if not self._connection_is_closed(self._connection):
+            return self._connection
+        if self._reconnect is None:
+            return self._connection
+        with self._reconnect_lock:
+            if self._connection_is_closed(self._connection):
+                self._connection = self._reconnect()
+        return self._connection
+
+    @staticmethod
+    def _connection_is_closed(connection: Any) -> bool:
+        """Support psycopg2's numeric state while keeping test doubles straightforward."""
+
+        return bool(getattr(connection, "closed", False))
 
     def close(self) -> None:
         """Close the owned database connection."""
 
-        self.connection.close()
+        if not self._connection_is_closed(self._connection):
+            self._connection.close()
 
     def initialize(self) -> None:
         """Apply the additive field-capture schema before serving traffic."""

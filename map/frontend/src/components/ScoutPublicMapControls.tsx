@@ -13,6 +13,12 @@ import {
 import type * as MapLibre from "maplibre-gl";
 
 import { Button } from "@/components/ui/button";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 
@@ -26,7 +32,7 @@ import {
   type ScoutTrackPoint,
 } from "../fieldCaptureApi";
 import { useScoutPublicMapLayer } from "../hooks/useScoutPublicMapLayer";
-import { MapControlPanel } from "./MapControlPanel";
+import { disclosureAccordion, MapControlPanel } from "./MapControlPanel";
 import { ScoutRouteContext } from "./ScoutRouteContext";
 
 type ScoutPublicMapControlsProps = {
@@ -81,7 +87,11 @@ export function ScoutPublicMapControls({
         setSelected((current) =>
           current ? events.find((event) => event.event_id === current.event_id) || null : null,
         );
-        setStatus(events.length ? `${events.length} public Scout records.` : "No public Scout records match.");
+        setStatus(
+          events.length
+            ? `${events.length} public Scout records.`
+            : "No public Scout records match.",
+        );
       })
       .catch((requestError: unknown) => {
         if (cancelled) return;
@@ -125,7 +135,9 @@ export function ScoutPublicMapControls({
       } catch (requestError) {
         if (selectionVersion.current !== selection) return;
         setError(
-          requestError instanceof Error ? requestError.message : "Could not load route context.",
+          requestError instanceof Error
+            ? requestError.message
+            : "Could not load route context.",
         );
       }
     },
@@ -180,91 +192,120 @@ export function ScoutPublicMapControls({
             <h3 id="public-scout-heading">Public Scout layer</h3>
             <p>Shows entries only when their owner explicitly shared them.</p>
           </div>
-          <Button onClick={() => setFilters(EMPTY_FILTERS)} type="button" variant="outline">
-            Clear filters
-          </Button>
         </div>
-        <Label className="layer-control" htmlFor="show-public-scout-records">
-          <Switch
-            checked={visible}
-            id="show-public-scout-records"
-            onCheckedChange={setVisible}
-          />
-          <span>
-            <span className="dataset-name">Show public Scout points</span>
-            <span className="dataset-meta">Severity colors identify each point on the map.</span>
-          </span>
-        </Label>
-        <div className="scout-record-filters">
-          <label className="auth-field">
-            <span>From date</span>
-            <input
-              onChange={(event) => updateFilter("dateFrom", event.target.value)}
-              type="date"
-              value={filters.dateFrom}
-            />
-          </label>
-          <label className="auth-field">
-            <span>To date</span>
-            <input
-              onChange={(event) => updateFilter("dateTo", event.target.value)}
-              type="date"
-              value={filters.dateTo}
-            />
-          </label>
-          <label className="auth-field">
-            <span>Public user ID</span>
-            <input
-              onChange={(event) => updateFilter("userId", event.target.value)}
-              placeholder="Owner ID"
-              type="text"
-              value={filters.userId}
-            />
-          </label>
-          <label className="auth-field">
-            <span>Source</span>
-            <select
-              onChange={(event) => updateFilter("source", event.target.value)}
-              value={filters.source}
-            >
-              <option value="">All sources</option>
-              {sources.map((source) => (
-                <option key={source} value={source}>
-                  {source}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="auth-field">
-            <span>Event type</span>
-            <select
-              onChange={(event) =>
-                updateFilter("eventType", event.target.value as ScoutRecordFilters["eventType"])
-              }
-              value={filters.eventType}
-            >
-              <option value="">All event types</option>
-              <option value="note">Note</option>
-              <option value="scout_observation">Scout observation</option>
-            </select>
-          </label>
-          <label className="auth-field">
-            <span>Severity</span>
-            <select
-              onChange={(event) =>
-                updateFilter("severity", event.target.value as ScoutRecordFilters["severity"])
-              }
-              value={filters.severity}
-            >
-              <option value="">All severities</option>
-              {(["info", "low", "medium", "high", "critical"] as const).map((severity) => (
-                <option key={severity} value={severity}>
-                  {severity}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
+        <Accordion
+          {...disclosureAccordion(disclosures, setDisclosures, "scout:filters")}
+          className="scout-filter-disclosure"
+        >
+          <AccordionItem className="border-none" value="scout:filters">
+            <AccordionTrigger className="scout-filter-trigger">
+              <span>Filters</span>{" "}
+              <span className="scout-filter-summary">Visibility and record matching</span>
+            </AccordionTrigger>
+            <AccordionContent className="scout-filter-content">
+              <div className="scout-filter-actions">
+                <Label className="layer-control" htmlFor="show-public-scout-records">
+                  <Switch
+                    checked={visible}
+                    id="show-public-scout-records"
+                    onCheckedChange={setVisible}
+                  />
+                  <span>
+                    <span className="dataset-name">Show public Scout points</span>
+                    <span className="dataset-meta">
+                      Severity colors identify each point on the map.
+                    </span>
+                  </span>
+                </Label>
+                <Button
+                  onClick={() => setFilters(EMPTY_FILTERS)}
+                  type="button"
+                  variant="outline"
+                >
+                  Clear filters
+                </Button>
+              </div>
+              <div className="scout-record-filters">
+                <label className="auth-field">
+                  <span>From date</span>
+                  <input
+                    onChange={(event) => updateFilter("dateFrom", event.target.value)}
+                    type="date"
+                    value={filters.dateFrom}
+                  />
+                </label>
+                <label className="auth-field">
+                  <span>To date</span>
+                  <input
+                    onChange={(event) => updateFilter("dateTo", event.target.value)}
+                    type="date"
+                    value={filters.dateTo}
+                  />
+                </label>
+                <label className="auth-field">
+                  <span>Public user ID</span>
+                  <input
+                    onChange={(event) => updateFilter("userId", event.target.value)}
+                    placeholder="Owner ID"
+                    type="text"
+                    value={filters.userId}
+                  />
+                </label>
+                <label className="auth-field">
+                  <span>Source</span>
+                  <select
+                    onChange={(event) => updateFilter("source", event.target.value)}
+                    value={filters.source}
+                  >
+                    <option value="">All sources</option>
+                    {sources.map((source) => (
+                      <option key={source} value={source}>
+                        {source}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="auth-field">
+                  <span>Event type</span>
+                  <select
+                    onChange={(event) =>
+                      updateFilter(
+                        "eventType",
+                        event.target.value as ScoutRecordFilters["eventType"],
+                      )
+                    }
+                    value={filters.eventType}
+                  >
+                    <option value="">All event types</option>
+                    <option value="note">Note</option>
+                    <option value="scout_observation">Scout observation</option>
+                  </select>
+                </label>
+                <label className="auth-field">
+                  <span>Severity</span>
+                  <select
+                    onChange={(event) =>
+                      updateFilter(
+                        "severity",
+                        event.target.value as ScoutRecordFilters["severity"],
+                      )
+                    }
+                    value={filters.severity}
+                  >
+                    <option value="">All severities</option>
+                    {(["info", "low", "medium", "high", "critical"] as const).map(
+                      (severity) => (
+                        <option key={severity} value={severity}>
+                          {severity}
+                        </option>
+                      ),
+                    )}
+                  </select>
+                </label>
+              </div>
+            </AccordionContent>
+          </AccordionItem>
+        </Accordion>
         <p aria-live="polite" className="workspace-status">
           {status}
         </p>
@@ -311,7 +352,9 @@ export function ScoutPublicMapControls({
                 ))}
               </div>
               {selected.media.map((media) =>
-                media.transcript ? <p key={`${media.media_id}-transcript`}>{media.transcript}</p> : null,
+                media.transcript ? (
+                  <p key={`${media.media_id}-transcript`}>{media.transcript}</p>
+                ) : null,
               )}
               {playback?.media.media_kind === "photo" ? (
                 <img alt={playback.media.filename || "Scout photo"} src={playback.url} />

@@ -329,7 +329,8 @@ body {
 
 .public-scout-panel {
   display: grid;
-  width: min(42rem, calc(100vw - 2rem));
+  width: 100%;
+  min-width: 0;
   gap: 0.75rem;
 }
 
@@ -363,6 +364,39 @@ body {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.65rem;
+}
+
+.scout-filter-disclosure {
+  min-width: 0;
+  background: rgb(0 0 0 / 10%);
+  border: 1px solid rgb(255 255 255 / 12%);
+  border-radius: 0.7rem;
+}
+
+.scout-filter-trigger {
+  gap: 0.75rem;
+  padding: 0.7rem 0.8rem;
+  color: #d8ecdd;
+}
+
+.scout-filter-summary {
+  margin-left: auto;
+  color: #a9bdb1;
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.scout-filter-content {
+  display: grid;
+  gap: 0.7rem;
+  padding: 0 0.8rem 0.8rem;
+}
+
+.scout-filter-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.65rem;
+  align-items: center;
 }
 
 .scout-record-layout {
@@ -526,6 +560,7 @@ body {
   .scout-records-heading,
   .scout-record-filters,
   .scout-record-layout,
+  .scout-filter-actions,
   .capture-location,
   .capture-form-grid {
     grid-template-columns: 1fr;
@@ -537,6 +572,10 @@ body {
 
   .scout-records-heading {
     display: grid;
+  }
+
+  .scout-filter-summary {
+    display: none;
   }
 }
 
@@ -588,6 +627,14 @@ body {
   border-radius: 0.9rem;
   box-shadow: var(--control-shadow);
   backdrop-filter: blur(1rem);
+}
+
+.topbar-menu
+  > [data-map-control-panel="panel:scout"]
+  > [data-slot="accordion-item"]
+  > [data-slot="accordion-content"] {
+  width: min(42rem, calc(100vw - 2rem));
+  overflow-x: hidden;
 }
 
 .topbar-menu
@@ -809,9 +856,24 @@ body {
   padding: 0 0.45rem 0.35rem !important;
 }
 
-.selection-actions {
+.selection-action-control,
+.imagery-browse-control {
+  display: grid;
+  gap: 0.18rem;
+  color: #9cb4a2;
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.selection-action-control {
   width: 100%;
   padding: 0 0.55rem 0.55rem;
+}
+
+.selection-actions {
+  width: 100%;
 }
 
 .selection-actions > [data-slot="button"] {
@@ -826,20 +888,10 @@ body {
   padding: 0 0.55rem 0.55rem;
 }
 
-.imagery-selection-toolbar .selection-actions {
+.imagery-selection-toolbar .selection-action-control {
   flex: 1 1 10rem;
   width: auto;
   padding: 0;
-}
-
-.imagery-browse-control {
-  display: grid;
-  gap: 0.18rem;
-  color: #9cb4a2;
-  font-size: 0.65rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
 .imagery-browse-control select,
@@ -986,29 +1038,6 @@ button:not([data-slot="button"]):focus-visible {
 .map {
   width: 100%;
   height: 100%;
-}
-
-.vegetation-index-help-trigger {
-  position: absolute;
-  z-index: 3;
-  top: 0.75rem;
-  right: 0.75rem;
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  color: #17302a;
-  font-size: 1.05rem;
-  font-weight: 850;
-  background: #dff5e3;
-  border: 1px solid rgb(15 23 42 / 16%);
-  border-radius: 50%;
-  box-shadow: 0 0.25rem 0.85rem rgb(0 0 0 / 26%);
-}
-
-.vegetation-index-help-trigger:hover,
-.vegetation-index-help-trigger[aria-expanded="true"] {
-  color: #10231f;
-  background: #fff;
 }
 
 .vegetation-index-help-dialog {
@@ -1207,10 +1236,36 @@ button:not([data-slot="button"]):focus-visible {
 }
 
 .map-vegetation-scale-control-title {
-  display: block;
+  display: flex;
+  gap: 0.4rem;
+  align-items: center;
+  justify-content: space-between;
   margin-bottom: 0.38rem;
   font-size: 0.7rem;
   letter-spacing: 0.02em;
+}
+
+.map-vegetation-scale-help-trigger {
+  display: inline-grid;
+  width: 1.25rem;
+  height: 1.25rem;
+  padding: 0;
+  place-items: center;
+  color: #17302a;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 850;
+  line-height: 1;
+  background: #dff5e3;
+  border: 1px solid rgb(15 23 42 / 16%);
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.map-vegetation-scale-help-trigger:hover,
+.map-vegetation-scale-help-trigger[aria-expanded="true"] {
+  color: #10231f;
+  background: #fff;
 }
 
 .active-layers {
@@ -1420,11 +1475,6 @@ button:not([data-slot="button"]):focus-visible {
 
   .basemap-control {
     top: calc(0.5rem + 5.75rem);
-    right: 0.5rem;
-  }
-
-  .vegetation-index-help-trigger {
-    top: 0.5rem;
     right: 0.5rem;
   }
 

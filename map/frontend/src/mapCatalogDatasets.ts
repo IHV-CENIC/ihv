@@ -154,17 +154,22 @@ export function findRasterAsset(feature: MapFeature): RasterAsset | null {
   return Object.values(feature.assets || {}).find(assetIsRaster) || null;
 }
 
-/** Normalize a catalog capture timestamp into the map's stable day-level filter value. */
-export function datasetDate(feature: MapFeature): string | null {
+/** Parse the catalog capture timestamp shared by map filter and display helpers. */
+function captureDate(feature: MapFeature): Date | null {
   const datetime = feature.properties?.datetime || feature.properties?.start_datetime;
   if (!datetime) return null;
   const date = new Date(datetime);
-  return Number.isNaN(date.valueOf()) ? null : date.toISOString().slice(0, 10);
+  return Number.isNaN(date.valueOf()) ? null : date;
 }
 
-/** Format a catalog capture date for the map controls. */
-export function formatDate(feature: MapFeature): string {
-  return datasetDate(feature) || "Date unknown";
+/** Normalize a catalog capture timestamp into the map's stable day-level filter value. */
+export function datasetDate(feature: MapFeature): string | null {
+  return captureDate(feature)?.toISOString().slice(0, 10) || null;
+}
+
+/** Format a catalog capture timestamp in the UTC minute precision shown by imagery controls. */
+export function formatCaptureTimestamp(feature: MapFeature): string {
+  return captureDate(feature)?.toISOString().slice(0, 16).replace("T", " ") || "Date unknown";
 }
 
 /** Collapse relevant catalog metadata into a case-normalized product-classification string. */

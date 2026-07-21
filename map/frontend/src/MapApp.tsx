@@ -151,9 +151,12 @@ export default function MapApp() {
       (!selectedDate || dataset.date === selectedDate) &&
       dataset.usesVegetationScale,
   );
+  const openVegetationHelp = useCallback(() => setVegetationHelpOpen(true), []);
   useMapVegetationScaleControl({
+    helpOpen: vegetationHelpOpen,
     mapReady,
     mapRef,
+    onOpenHelp: openVegetationHelp,
     visible: showVegetationLegend,
   });
   const overlayExpanded = (key: string, defaultExpanded = true) =>
@@ -229,20 +232,6 @@ export default function MapApp() {
         ref={mapPanelElement}
       >
         <div className="map" ref={mapElement} />
-        <Button
-          aria-controls="vegetation-index-help"
-          aria-expanded={vegetationHelpOpen}
-          aria-haspopup="dialog"
-          aria-label="Open vegetation index guide"
-          className="vegetation-index-help-trigger"
-          onClick={() => setVegetationHelpOpen(true)}
-          size="icon"
-          title="Vegetation index guide"
-          type="button"
-          variant="outline"
-        >
-          <span aria-hidden="true">?</span>
-        </Button>
         <div className="basemap-control">
           <Button
             aria-controls="basemap-options"

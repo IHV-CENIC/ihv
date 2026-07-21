@@ -16,8 +16,8 @@ import {
   RGB_RENDERING_OPTIONS,
   VEGETATION_INDEX_LABELS,
   VEGETATION_INDEX_OPTIONS,
+  formatCaptureTimestamp,
   formatDatasetName,
-  formatDate,
   tileUrl,
   usesVegetationScale,
 } from "../mapCatalogDatasets";
@@ -161,7 +161,7 @@ export function DatasetSelectionList({
               ) : (
                 DATASET_LABELS[dataset.kind]
               )}{" "}
-              · {formatDate(dataset.feature)}
+              · {formatCaptureTimestamp(dataset.feature)}
             </span>
           </span>
         </Label>

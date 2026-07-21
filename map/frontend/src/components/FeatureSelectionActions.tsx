@@ -20,19 +20,23 @@ export function FeatureSelectionActions({
   onNone,
 }: FeatureSelectionActionsProps) {
   return (
-    <ButtonGroup
-      aria-label={ariaLabel}
-      className={className ? `selection-actions ${className}` : "selection-actions"}
+    <div
+      className={
+        className ? `selection-action-control ${className}` : "selection-action-control"
+      }
     >
-      <Button onClick={onAll} size="xs" type="button" variant="outline">
-        All
-      </Button>
-      <Button onClick={onNone} size="xs" type="button" variant="outline">
-        None
-      </Button>
-      <Button onClick={onInvert} size="xs" type="button" variant="outline">
-        Invert
-      </Button>
-    </ButtonGroup>
+      <span>Selection</span>
+      <ButtonGroup aria-label={ariaLabel} className="selection-actions">
+        <Button onClick={onAll} size="xs" type="button" variant="outline">
+          All
+        </Button>
+        <Button onClick={onNone} size="xs" type="button" variant="outline">
+          None
+        </Button>
+        <Button onClick={onInvert} size="xs" type="button" variant="outline">
+          Invert
+        </Button>
+      </ButtonGroup>
+    </div>
   );
 }

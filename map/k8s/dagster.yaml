@@ -511,11 +511,11 @@ spec:
             timeoutSeconds: 5
           resources:
             requests:
-              cpu: "2"
-              memory: 4Gi
+              cpu: "1"
+              memory: 2Gi
             limits:
-              cpu: "2"
-              memory: 4Gi
+              cpu: "1"
+              memory: 2Gi
           volumeMounts:
             - name: dagster-home
               mountPath: /dagster-home
@@ -706,15 +706,16 @@ spec:
               cd /workspace
               exec "$VENV/bin/dagster-daemon" run
           # The daemon evaluates schedules and launches per-run Kubernetes Jobs.
-          # Keep enough headroom for run monitoring and schedule evaluation; heavy
-          # asset work belongs in the launched run pods.
+          # Heavy asset work belongs in the launched run pods, so retain bounded
+          # headroom for run monitoring and schedule evaluation rather than a
+          # workload-sized baseline reservation.
           resources:
             requests:
-              cpu: "4"
-              memory: 16Gi
+              cpu: "1"
+              memory: 2Gi
             limits:
-              cpu: "4"
-              memory: 16Gi
+              cpu: "1"
+              memory: 2Gi
           volumeMounts:
             - name: dagster-home
               mountPath: /dagster-home

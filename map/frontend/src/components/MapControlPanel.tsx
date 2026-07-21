@@ -55,6 +55,7 @@ export function MapControlPanel({
     <Accordion
       className="panel filter-panel"
       collapsible
+      data-map-control-panel={panelId}
       onValueChange={(value) => {
         const expanded = value === panelId;
         setDisclosures((current) => ({

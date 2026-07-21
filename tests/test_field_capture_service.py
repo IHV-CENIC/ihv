@@ -109,9 +109,7 @@ def test_settings_reject_generic_s3_and_postgis_compatibility_aliases() -> None:
             FieldCaptureSettings.from_env(values)
 
     endpoint_values = _settings_values()
-    endpoint_values["S3_ENDPOINT_URL"] = endpoint_values.pop(
-        "FIELD_CAPTURE_S3_ENDPOINT_URL"
-    )
+    endpoint_values["S3_ENDPOINT_URL"] = endpoint_values.pop("FIELD_CAPTURE_S3_ENDPOINT_URL")
     assert FieldCaptureSettings.from_env(endpoint_values).s3.endpoint_url is None
 
     default_values = _settings_values()
@@ -166,6 +164,46 @@ def test_repository_connection_registers_psycopg_uuid_adaptation(
             "user": "ihv-cenic",
         }
     ]
+
+
+def test_repository_reopens_a_closed_settings_connection(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Public API reads recover when Postgres drops the process-owned idle connection."""
+
+    class Connection:
+        def __init__(self) -> None:
+            self.closed = 0
+
+    initial_connection = Connection()
+    replacement_connection = Connection()
+    connections = iter([initial_connection, replacement_connection])
+    register_calls: list[Connection] = []
+
+    def connect(**_: object) -> Connection:
+        return next(connections)
+
+    def register_uuid(*, conn_or_curs: Connection) -> None:
+        register_calls.append(conn_or_curs)
+
+    monkeypatch.setitem(
+        __import__("sys").modules,
+        "psycopg2",
+        SimpleNamespace(connect=connect),
+    )
+    monkeypatch.setitem(
+        __import__("sys").modules,
+        "psycopg2.extras",
+        SimpleNamespace(register_uuid=register_uuid),
+    )
+
+    repository = FieldCaptureRepository.from_settings(
+        FieldCaptureSettings.from_env(_settings_values()).postgres
+    )
+    initial_connection.closed = 1
+
+    assert repository.connection is replacement_connection
+    assert register_calls == [initial_connection, replacement_connection]
 
 
 def test_public_scout_queries_complete_their_database_transaction() -> None:
@@ -540,11 +578,14 @@ def test_scout_records_and_playback_remain_scoped_to_the_verified_owner() -> Non
         {"latitude": 38.5, "longitude": -122.4}
     ]
     assert service.presign_media_download(media_id, "user_123").endswith("playback-url")
-    assert service.set_event_visibility(
-        event_id,
-        "user_123",
-        ScoutEventVisibilityUpdateRequest(visibility="public"),
-    ) == "public"
+    assert (
+        service.set_event_visibility(
+            event_id,
+            "user_123",
+            ScoutEventVisibilityUpdateRequest(visibility="public"),
+        )
+        == "public"
+    )
     assert service.list_public_scout_events(
         event_type="scout_observation",
         severity="high",
@@ -588,7 +629,7 @@ def test_scout_records_and_playback_remain_scoped_to_the_verified_owner() -> Non
     assert "identity: BetterAuthIdentity = Depends(current_identity)" in api_source
     assert "user != identity.user_id" in api_source
     assert '@app.get("/v1/media/{media_id}/download")' in api_source
-    assert 'fetch(`/field-capture-api/v1/public${path}`' in frontend_api
+    assert "fetch(`/field-capture-api/v1/public${path}`" in frontend_api
     assert 'credentials: "omit"' in frontend_api
     assert "listPublicScoutRecords" in public_controls
     assert "publicScoutMediaDownload" in public_controls

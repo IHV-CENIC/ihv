@@ -3,7 +3,7 @@
 import {
   DATASET_LABELS,
   datasetBlock,
-  formatDate,
+  datasetDate,
   formatDatasetName,
 } from "./mapCatalogDatasets";
 import type { Dataset, DatasetGrouping, DatasetSort, DatasetSortDirection } from "./types";
@@ -70,7 +70,7 @@ function groupDefinition(dataset: Dataset, grouping: Exclude<DatasetGrouping, "n
     const block = datasetBlock(dataset.feature);
     return { key: `block:${block}`, label: `Block ${block}` };
   }
-  const date = formatDate(dataset.feature);
+  const date = datasetDate(dataset.feature) || "Date unknown";
   return { key: `date:${date}`, label: date === "Date unknown" ? date : `Captured ${date}` };
 }
 

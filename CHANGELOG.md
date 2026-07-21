@@ -2,42 +2,59 @@
 
 ## 2026-07-21
 
-- Made macOS storage-installer summaries aware of a preserved `upload.env`. Reinstalls now report
-  that the existing configuration was retained and omit fresh-setup instructions; newly created
-  credential scaffolds continue to show the required next steps.
+- Widened the public Scout accordion to match its three-column controls without horizontal
+  scrolling, and grouped point visibility plus all record filters in an expandable **Filters**
+  section.
 
-- Fixed the macOS S3 mount watchdog's no-mount recovery path. A clean rclone exit after sleep or
-  a network transition now causes the minute-level root watchdog to restart the user mount agent,
-  rather than only recreating the empty `/Volumes/ihv-s3` directory; regression coverage protects
-  both absent and stale-FUSE recovery.
+- Added a consistently styled **Selection** label above the imagery, boundary, and sensor bulk
+  action groups.
 
-- Pinned CPU direct-ODM processors to the verified `opendronemap/odm:3.5.6` GDAL toolchain after
-  the H4 tiled-recovery renderer completed but the floating image lacked `gdalbuildvrt`. Every
-  processor now preflights `gdalbuildvrt`, `gdal_translate`, and `gdalinfo`; the new explicit
-  targeted-retry command creates a distinct Job, preserves failed-job evidence, reuses CephFS,
-  and records the selected-set retry in the durable batch manifest and audit report. The H4
-  retry `map-odm-retry-drone-multispectral-20251216-h4-dji-2025-bba65695` is Running on
+- Added UTC minute precision to imagery timestamps in the layer browser and active-layer stack,
+  while retaining date-level grouping and timeline filters.
+
+- Moved the vegetation-index guide's round **?** into the visible legend title, keeping its
+  dialog control alongside the scale it explains.
+
+- Made the field-capture repository reopen a dropped process-owned PostgreSQL connection before
+  public or authenticated work resumes, preventing an idle database disconnect from turning the
+  public Scout listing into a `500`.
+
+- Made macOS storage-installer summaries aware of a preserved `upload.env`. Reinstalls now
+  report that the existing configuration was retained and omit fresh-setup instructions; newly
+  created credential scaffolds continue to show the required next steps.
+
+- Fixed the macOS S3 mount watchdog's no-mount recovery path. A clean rclone exit after sleep
+  or a network transition now causes the minute-level root watchdog to restart the user mount
+  agent, rather than only recreating the empty `/Volumes/ihv-s3` directory; regression coverage
+  protects both absent and stale-FUSE recovery.
+
+- Pinned CPU direct-ODM processors to the verified `opendronemap/odm:3.5.6` GDAL toolchain
+  after the H4 tiled-recovery renderer completed but the floating image lacked `gdalbuildvrt`.
+  Every processor now preflights `gdalbuildvrt`, `gdal_translate`, and `gdalinfo`; the new
+  explicit targeted-retry command creates a distinct Job, preserves failed-job evidence, reuses
+  CephFS, and records the selected-set retry in the durable batch manifest and audit report.
+  The H4 retry `map-odm-retry-drone-multispectral-20251216-h4-dji-2025-bba65695` is Running on
   `stratus1` after logging the verified tool paths.
 
 - Restored the orphaned `ihv-cenic` NodeODM Service as a maintained, internal Deployment. The
-  pinned upstream worker exposes the standard `/info` health API, persists API-owned task data on
-  `nodeodm-results-pvc`, processes one explicitly submitted set at a time, and caps admission at
-  512 images, four ODM workers, and a 12-hour runtime. Its matching 4-CPU/16-GiB request and
-  limit keeps the service bounded; large or multispectral sets continue through the size-tiered
-  direct-ODM Job path. The unrelated raw `nodeodm-images-pvc` archive remains unmounted so it is
-  not accidentally treated as a task.
+  pinned upstream worker exposes the standard `/info` health API, persists API-owned task data
+  on `nodeodm-results-pvc`, processes one explicitly submitted set at a time, and caps
+  admission at 512 images, four ODM workers, and a 12-hour runtime. Its matching 4-CPU/16-GiB
+  request and limit keeps the service bounded; large or multispectral sets continue through the
+  size-tiered direct-ODM Job path. The unrelated raw `nodeodm-images-pvc` archive remains
+  unmounted so it is not accidentally treated as a task.
 
 ## 2026-07-20
 
 - Added an operator-selected spatially tiled ODM recovery for a measured four-band raster that
-  exceeds NRP's 1-TiB per-Pod limit even one band at a time. It tiles each verified aligned Red,
-  Green, NIR, and RedEdge mesh at the original GSD, mosaics each band, then streams the canonical
-  four-band TIFF.
+  exceeds NRP's 1-TiB per-Pod limit even one band at a time. It tiles each verified aligned
+  Red, Green, NIR, and RedEdge mesh at the original GSD, mosaics each band, then streams the
+  canonical four-band TIFF.
 
-- Added the explicit `maximum-memory` direct-ODM recovery tier for a measured 184-billion-pixel,
-  four-band orthophoto: the NRP per-Pod ceiling of 16 CPU/1 TiB with the 8-GiB GDAL cache cap
-  and 16-way concurrency. It remains an operator-selected exception, never a source-inventory
-  inference.
+- Added the explicit `maximum-memory` direct-ODM recovery tier for a measured
+  184-billion-pixel, four-band orthophoto: the NRP per-Pod ceiling of 16 CPU/1 TiB with the
+  8-GiB GDAL cache cap and 16-way concurrency. It remains an operator-selected exception, never
+  a source-inventory inference.
 
 - Bounded direct-ODM's GDAL cache per size tier after a 32-CPU/160-GiB H4 run inherited a
   471-GiB host-memory cache target and was OOM-killed while rendering its orthophoto. Compact,
@@ -45,8 +62,8 @@
   matching 8-, 16-, and 32-way ODM concurrency.
 
 - Added an explicit high-memory direct-ODM recovery tier for a confirmed orthophoto OOM after
-  the normal cache-bounded profile: 16 CPU/192 GiB, 16-way concurrency, and the 8-GiB cache cap.
-  It is operator-selected in the already approved manifest, never inferred for new work.
+  the normal cache-bounded profile: 16 CPU/192 GiB, 16-way concurrency, and the 8-GiB cache
+  cap. It is operator-selected in the already approved manifest, never inferred for new work.
 
 - Split direct-ODM source transfer into its own low-resource CephFS Job, so the size-tiered
   processing Job does not reserve compute while downloading. Complete small inventories now use
@@ -54,36 +71,37 @@
   proven 32 CPU/160 GiB profile; ODM concurrency follows the selected CPU tier.
 
 - Fixed direct-ODM COG recovery so conversion is an init stage rather than an uploader sidecar
-  dependency: an OOM now fails the Job promptly instead of leaving upload waiting for an unwritten
-  status file. The COG profile uses a 64-GiB, bounded-eight-thread GDAL worker, and the durable
-  runner automatically retries failed or missing workspace-upload and COG stages twice before
-  recording an explicit exhausted-retry failure; costly direct-ODM retries remain operator-controlled.
+  dependency: an OOM now fails the Job promptly instead of leaving upload waiting for an
+  unwritten status file. The COG profile uses a 64-GiB, bounded-eight-thread GDAL worker, and
+  the durable runner automatically retries failed or missing workspace-upload and COG stages
+  twice before recording an explicit exhausted-retry failure; costly direct-ODM retries remain
+  operator-controlled.
 
-- Refreshed the approved direct-ODM tracker from live Kubernetes state: 42 of 45 direct-ODM Jobs
-  succeeded, and the manifest had 36 complete public COG/STAC publications plus nine terminal
-  failures. Retried all nine exact failed stages under audited manifest updates: three H4/F ODM
-  Jobs, five COG-publication Jobs, and one workspace-upload Job. At `2026-07-20T19:35Z`, all
-  replacements were running; successful ODM work was retained for the six publication-only
-  recoveries.
+- Refreshed the approved direct-ODM tracker from live Kubernetes state: 42 of 45 direct-ODM
+  Jobs succeeded, and the manifest had 36 complete public COG/STAC publications plus nine
+  terminal failures. Retried all nine exact failed stages under audited manifest updates: three
+  H4/F ODM Jobs, five COG-publication Jobs, and one workspace-upload Job. At
+  `2026-07-20T19:35Z`, all replacements were running; successful ODM work was retained for the
+  six publication-only recoveries.
 
-- Added `map/WEBAPP.md`, a user-facing guide to the public map, imagery comparison, privacy-aware
-  Scout sharing, and the account-scoped field-capture workflow; linked it from the map document
-  index.
+- Added `map/WEBAPP.md`, a user-facing guide to the public map, imagery comparison,
+  privacy-aware Scout sharing, and the account-scoped field-capture workflow; linked it from
+  the map document index.
 
 - Added `map/ARCHITECTURE.md`, covering the backup-to-S3/Dagster/catalog pipeline, public and
   private serving paths, security boundaries, immutable rollouts, and operator procedures.
 
-- Made all enabled catalog imagery layers fully opaque, preserving date selection and draw-order
-  comparison as the ways to distinguish overlapping captures.
+- Made all enabled catalog imagery layers fully opaque, preserving date selection and
+  draw-order comparison as the ways to distinguish overlapping captures.
 
 - Renamed the public-map entry controls to **Workspace** and **Imagery**, and aligned all
   top-bar accordion trigger text with the Workspace control while retaining each accordion's
   own surface and interaction styling. The immutable frontend rollout is live and
   browser-verified.
 
-- Added an upper-right vegetation-index guide with a round help control, native modal, and concise
-  NDVI, NDRE, GNDVI, MSAVI, EVI, NDWI, and VARI interpretation notes. The immutable frontend
-  rollout is live and browser-verified.
+- Added an upper-right vegetation-index guide with a round help control, native modal, and
+  concise NDVI, NDRE, GNDVI, MSAVI, EVI, NDWI, and VARI interpretation notes. The immutable
+  frontend rollout is live and browser-verified.
 
 - Fixed field-capture read transactions so public Scout queries no longer retain PostgreSQL
   relation locks between requests. Rolled out the immutable API image and verified the public
@@ -100,11 +118,11 @@
   `librosa`/Numba cache workaround.
 
 - Retired the unadvertised sorted-registration source override. Dagster registration now shares
-  `MAP_SORTED_MEDIA_URI` with sorted-metadata reporting; a deliberate different source belongs in
-  the per-run `s3_uri` config, not a hidden process environment fallback.
+  `MAP_SORTED_MEDIA_URI` with sorted-metadata reporting; a deliberate different source belongs
+  in the per-run `s3_uri` config, not a hidden process environment fallback.
 
-- Retired the map ExifTool runtime environment fallback. Embedded-GPS extraction now invokes the
-  packaged PATH-resolved `exiftool` command unless its direct API injection is used; the
+- Retired the map ExifTool runtime environment fallback. Embedded-GPS extraction now invokes
+  the packaged PATH-resolved `exiftool` command unless its direct API injection is used; the
   unadvertised `MAP_EXIFTOOL_CMD` override is gone with source-boundary coverage.
 
 - Retired paused ScaleODM task-level S3 overrides. The retained API plan now sends only task
@@ -116,8 +134,8 @@
   unadvertised per-job executable or hard-coded image path.
 
 - Retired live-catalog psycopg2 JSON-adapter fallbacks. Field-capture and Dagster live writers
-  now require their packaged driver for JSON adaptation; the Dagster image declares that runtime
-  dependency directly, and boundary tests prevent raw Python mappings from returning.
+  now require their packaged driver for JSON adaptation; the Dagster image declares that
+  runtime dependency directly, and boundary tests prevent raw Python mappings from returning.
 
 - Retired the map CLI live-store capability shim. Boundary and sensor loaders now use the
   explicit initialized PostGIS/pgSTAC store contract, reject local stores before reading input,
@@ -135,24 +153,25 @@
   standalone share-listing CLI, URL parser, or public WebDAV transport in the repository; an
   absence regression prevents the retired modules and operator documentation from returning.
 
-- Retired the legacy `GIS/BLOCKS` per-block KML extract. The sorter and UgCS summary CLI now use
-  an explicit KMZ boundary source, live PostGIS export writes one transient KMZ for Kubernetes
-  runs, and the 39 duplicate checked-in KML files are gone with a source-absence regression.
+- Retired the legacy `GIS/BLOCKS` per-block KML extract. The sorter and UgCS summary CLI now
+  use an explicit KMZ boundary source, live PostGIS export writes one transient KMZ for
+  Kubernetes runs, and the 39 duplicate checked-in KML files are gone with a source-absence
+  regression.
 
 ## 2026-07-19
 
 - Retired the map `insta360` source alias. Raw intake, metadata, spatial filtering, review, and
-  split policy now require canonical `i360` source tokens; operator docs retain Insta360 only as
-  the camera product name, and a regression keeps the alias absent from policy owners.
+  split policy now require canonical `i360` source tokens; operator docs retain Insta360 only
+  as the camera product name, and a regression keeps the alias absent from policy owners.
 
 - Retired the FastMCP tool-registry compatibility fallback. The MCP server now requires FastMCP
-  v2, validates its fixed tool contract through public `get_tools()`, and no longer silently skips
-  validation against old `tools` or `_tools` fields.
+  v2, validates its fixed tool contract through public `get_tools()`, and no longer silently
+  skips validation against old `tools` or `_tools` fields.
 
 - Retired the I360 segment-grouping facade. The temporal-spatial grouping owner now directly
-  normalizes ready intake records and adds catalog annotations; current-intake and merged-report
-  paths import it directly, and a source-absence regression prevents the pass-through module
-  from returning.
+  normalizes ready intake records and adds catalog annotations; current-intake and
+  merged-report paths import it directly, and a source-absence regression prevents the
+  pass-through module from returning.
 
 - Retired map-intake suffix-preserving Insta360 LRV compatibility. Intake grouping and sidecar
   association now accept only canonical capture-level `LRV_..._01_NNN.lrv` objects, while
@@ -163,13 +182,14 @@
   inventory has no legacy proxy objects.
 
 - Retired legacy Mini non-DJI fallback grouping. The standalone sorter and map intake now share
-  the DJI timestamp/index contract and reject unsupported Mini media instead of silently applying
-  folder or per-video behavior; live unsorted inventory contained no meaningful exception.
+  the DJI timestamp/index contract and reject unsupported Mini media instead of silently
+  applying folder or per-video behavior; live unsorted inventory contained no meaningful
+  exception.
 
 - Retired generic map-ingestion Postgres and artifact S3 environment aliases. The live catalog,
-  sorter boundary export, and Dagster artifact I/O now consume only the canonical
-  `POSTGRES_*` and `S3_ENDPOINT_URL` contract; the PostGIS manifest documents retained `PG*`
-  keys as third-party pgSTAC/stac-fastapi requirements rather than IHV fallbacks.
+  sorter boundary export, and Dagster artifact I/O now consume only the canonical `POSTGRES_*`
+  and `S3_ENDPOINT_URL` contract; the PostGIS manifest documents retained `PG*` keys as
+  third-party pgSTAC/stac-fastapi requirements rather than IHV fallbacks.
 
 - Retired generic S3 failure-log environment fallbacks. Bash, Python, rclone, and manual
   inspection now use only `LOG_S3_*` settings; every deployed failure-log wrapper maps the
@@ -182,7 +202,8 @@
 
 - Retired failure-log persistence helper-path overrides. Local Job tools, the CronJob wrapper,
   MCP restart validation, and the generated ConfigMap now use the colocated persistence owner
-  through `job_failure_logging_common.sh`; end-to-end tests retain real persisted-bundle coverage.
+  through `job_failure_logging_common.sh`; end-to-end tests retain real persisted-bundle
+  coverage.
 
 - Retired the generic Dagster boundary-source environment alias. Unsorted, sorted, validation,
   and production jobs now use only their scoped `MAP_*_BLOCK_KML_DIR` settings or the built-in
@@ -207,36 +228,38 @@
 
 - Added a private Scout records layer with date/source/type/severity filtering, selected note
   and transcript details, expiring photo/audio/video playback, and compact route context. All
-  reads remain restricted to the signed-in owner; a future multi-user view needs a sharing policy.
+  reads remain restricted to the signed-in owner; a future multi-user view needs a sharing
+  policy.
 
 - Added an explicit per-record public/private Scout visibility setting and a public map layer.
   Owners can share or withdraw one event without relaxing private owner checks; the credential-
-  free public path filters deliberately public entries by date, user, source, type, and severity,
-  renders severity-coded MapLibre points, and rechecks public visibility before exposing selected
-  notes, processed media playback, or a bounded route context.
+  free public path filters deliberately public entries by date, user, source, type, and
+  severity, renders severity-coded MapLibre points, and rechecks public visibility before
+  exposing selected notes, processed media playback, or a bounded route context.
 
-- Replaced the plain Field workspace link with a Scout button styled to match the layer controls.
+- Replaced the plain Field workspace link with a Scout button styled to match the layer
+  controls.
 
-- Defaulted the native MapLibre attribution control to collapsed and right-aligned the map brand
-  so it no longer overlaps the layer-control cluster.
+- Defaulted the native MapLibre attribution control to collapsed and right-aligned the map
+  brand so it no longer overlaps the layer-control cluster.
 
-- Replaced the expanding, draggable imagery timeline card with a compact fixed control. The
-  MUI Slider now owns the discrete timestamp marks, keeping every enabled capture date visible
+- Replaced the expanding, draggable imagery timeline card with a compact fixed control. The MUI
+  Slider now owns the discrete timestamp marks, keeping every enabled capture date visible
   directly on the timeline while using far less vertical space.
 
 - Simplified public-map corner controls: removed the redundant static attribution badge and
   replaced the Basemap text strip with a MapLibre-style map-icon button below navigation. Its
-  Street, Topo, and Satellite choices expand downward while the native attribution control stays
-  available.
+  Street, Topo, and Satellite choices expand downward while the native attribution control
+  stays available.
 
 - Fixed native field-workspace email verification URLs that duplicate the `/api/auth` proxy
-  prefix. The broker now collapses the repeated path, and successful native registration ends on
-  a dedicated confirmation screen that explains the email-verification next step before sign-in.
-  Its callback URL retains that state across an auth redirect or page reload.
+  prefix. The broker now collapses the repeated path, and successful native registration ends
+  on a dedicated confirmation screen that explains the email-verification next step before
+  sign-in. Its callback URL retains that state across an auth redirect or page reload.
 
 - Retired the relay-job wait-helper fallback. Image-push recovery now invokes the canonical Job
-  waiter with its existing four-hour timeout; the override and duplicate polling diagnostics are
-  gone, while relay guides and regression coverage use the direct owner.
+  waiter with its existing four-hour timeout; the override and duplicate polling diagnostics
+  are gone, while relay guides and regression coverage use the direct owner.
 
 - Retired macOS mode-installer facade scripts. The three forwarding installers are gone;
   storage guides, launchd templates, and recovery text now use the canonical `install.sh` mode
@@ -254,22 +277,22 @@
   builders now run `scripts.dev.gitlab_registry_v2_probe` as a package module; regression
   coverage and map build guidance keep the canonical command in place.
 
-- Retired the sorter PostGIS boundary-export direct-script invocation. The manual Job and nightly
-  CronJob now run the staged `scripts.ihv_sorter.postgis_boundaries` module; regression coverage
-  and operator guidance keep that package command canonical.
+- Retired the sorter PostGIS boundary-export direct-script invocation. The manual Job and
+  nightly CronJob now run the staged `scripts.ihv_sorter.postgis_boundaries` module; regression
+  coverage and operator guidance keep that package command canonical.
 
 - Retired failure-log executable override compatibility paths. Python and shell wrappers now
-  invoke package-owned persistence and alert modules directly; the ConfigMap, tests, and operator
-  guide no longer retain `PERSIST_PYTHON_K8S_LOGS_HELPER` or `FAILURE_ALERT_HELPER`.
+  invoke package-owned persistence and alert modules directly; the ConfigMap, tests, and
+  operator guide no longer retain `PERSIST_PYTHON_K8S_LOGS_HELPER` or `FAILURE_ALERT_HELPER`.
 
 - Removed the obsolete Dagster image-marker assertion from the runtime-cap regression. It now
-  validates the supported image capabilities and sorted step-pod configuration without pinning a
-  retired rollout label.
+  validates the supported image capabilities and sorted step-pod configuration without pinning
+  a retired rollout label.
 
 - Retired the top-level sorter import bootstrap. Sorter code, map consumers, test imports, and
-  Dagster/Job launch paths now use `scripts.ihv_sorter`; deployment stages an explicit `scripts`
-  package and no test or runtime entrypoint prepends `scripts/` to `PYTHONPATH`. The shared
-  failure-log helpers now use the same package identities and ConfigMap staging.
+  Dagster/Job launch paths now use `scripts.ihv_sorter`; deployment stages an explicit
+  `scripts` package and no test or runtime entrypoint prepends `scripts/` to `PYTHONPATH`. The
+  shared failure-log helpers now use the same package identities and ConfigMap staging.
 
 - Retired MCP operational-script CLI facades. The SSE smoke probe and Qdrant count probe now
   use package-owned `python -m ihv.*` commands; the runbook and boundary regression no longer
@@ -284,16 +307,16 @@
   current sidecar parser contract.
 
 - Retired the MCP data-preparation script CLI facades. PDF extraction, chunking, embedding, and
-  Qdrant upsert now run through package-owned `python -m ihv.*` commands; the pipeline guide and
-  boundary regression use the same paths without retained scripts.
+  Qdrant upsert now run through package-owned `python -m ihv.*` commands; the pipeline guide
+  and boundary regression use the same paths without retained scripts.
 
 - Retired the MCP indexing-script CLI facades. Paper, code, image, and video indexing now run
   through package-owned `python -m ihv.index_*` commands; the GPU Job, runbook, and regression
   coverage use the same paths without retained scripts.
 
 - Retired the dashboard coordinate-tool direct-script bootstrap. Comparison and CSV-update
-  commands now use canonical `python3 -m dashboard...` entrypoints, with runbook guidance and
-  a boundary regression preventing runtime `sys.path` mutation from returning.
+  commands now use canonical `python3 -m dashboard...` entrypoints, with runbook guidance and a
+  boundary regression preventing runtime `sys.path` mutation from returning.
 
 - Retired storage direct-script import bootstraps. Backup reconciliation and sorted alignment
   now use `storage.scripts` package imports and `python -m` entrypoints; the macOS payload,
@@ -330,11 +353,11 @@
   deleted bootstrap and hidden path mutations from returning.
 
 - Retired the sorter direct-execution bootstrap shim. The Job and CronJob now run the canonical
-  package entrypoint, asset staging no longer carries the path-mutating helper, and a regression
-  keeps the module and fallback references absent.
+  package entrypoint, asset staging no longer carries the path-mutating helper, and a
+  regression keeps the module and fallback references absent.
 
-- Retired the development-script direct-execution bootstrap shim. Kubernetes and GitLab registry
-  diagnostics now use canonical `python -m scripts.dev...` commands, while a boundary
+- Retired the development-script direct-execution bootstrap shim. Kubernetes and GitLab
+  registry diagnostics now use canonical `python -m scripts.dev...` commands, while a boundary
   regression keeps the path-mutating fallback module absent.
 
 - Retired the ThingsBoard direct-script bootstrap shim. Dashboard commands now use canonical
@@ -349,10 +372,10 @@
   runtime-dispatch modules now use `s3_cli.AwsCliTextRunner` directly, while a boundary
   regression keeps the former compatibility export absent.
 
-- Retired the field-capture service exception facade. The API imports `FieldCaptureNotFoundError`
-  and `UploadValidationError` from their repository and storage owners; the service now exposes
-  only its orchestration contract, with a regression preventing those compatibility exports from
-  returning.
+- Retired the field-capture service exception facade. The API imports
+  `FieldCaptureNotFoundError` and `UploadValidationError` from their repository and storage
+  owners; the service now exposes only its orchestration contract, with a regression preventing
+  those compatibility exports from returning.
 
 - Retired the redundant Makefile S3 forwarding aliases. `s3-mount` and `s3-unmount` now call
   their script owners directly; the unreferenced `s3`, `s3 mount`, and `s3 unmount` target
@@ -373,8 +396,8 @@
   approval manifest before the source cleanup.
 
 - Retired the sorter map-ingestion DJI capture-key compatibility asset. Mini grouping and map
-  intake now import the sorter-owned parser directly, while sorter ConfigMaps stage no map helper
-  solely for that legacy dependency.
+  intake now import the sorter-owned parser directly, while sorter ConfigMaps stage no map
+  helper solely for that legacy dependency.
 
 - Retired macOS LaunchAgent checkout fallbacks. The S3-mount and nightly-upload wrappers now
   require the payload installed beside them, while manual checkout operations use the canonical
