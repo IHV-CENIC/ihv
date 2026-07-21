@@ -295,6 +295,7 @@ def test_direct_odm_spatially_tiled_recovery_renders_tiles_before_bands() -> Non
     assert "odm_mesh_tiles.py" in script
     assert "render_band_tiles Red red" in script
     assert "render_band_tiles RedEdge rededge" in script
+    assert "ln -s \"$texture\"" in script
     assert "gdalbuildvrt \"$output_dir" not in script
     assert "gdalbuildvrt -separate" in script
     assert "python3 run.py" not in script
