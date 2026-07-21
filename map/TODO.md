@@ -223,10 +223,14 @@
     That bounded run still OOM-killed at the renderer, proving it is a genuine high-memory
     orthophoto outlier rather than just a cache-sizing failure. At `2026-07-21T03:22Z`, the
     explicit `high-memory` recovery profile was admitted on the retained workspace: 16 CPU,
-    192 GiB, the same 16-way concurrency, and the same 8-GiB cache cap. The next native runtime
-    rollout also separates source download from processing and chooses 8-CPU/48-GiB,
-    16-CPU/96-GiB, or 32-CPU/160-GiB processing from each approved entry's source-object count
-    and total bytes; only complete small inventories receive a smaller tier.
+    192 GiB, the same 16-way concurrency, and the same 8-GiB cache cap. It too OOM-killed during
+    the same orthophoto render after five minutes; no upload or COG Job was created. The durable
+    manifest is terminal again rather than silently retrying a fourth costly run. This set now
+    needs a different orthophoto execution strategy or a measured larger memory profile, not a
+    further blind retry. The next native runtime rollout also separates source download from
+    processing and chooses 8-CPU/48-GiB, 16-CPU/96-GiB, or 32-CPU/160-GiB processing from each
+    approved entry's source-object count and total bytes; only complete small inventories receive
+    a smaller tier.
   - The next ready F M3M set completed through direct-GPU fallback
     `scaleodm-odm-f-202607031233`: its 18.8 GB source materialized, ODM produced the full
     22,326 x 19,434 five-band orthophoto, and its workspace upload completed. The direct path
