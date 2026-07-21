@@ -129,7 +129,9 @@ The production asset sequence in `map_ingestion_production_pipeline_job` is:
    approved action permits removal.
 7. Run selected derivative processors. For approved M3M still-image work, a low-resource source
    transfer Job first materializes the selected set on CephFS; only then does the size-tiered
-   direct ODM processor reserve its CPU and memory. The legacy ScaleODM API integration is
+   direct ODM processor reserve its CPU and memory. A measured output-grid outlier can opt into
+   the 1-TiB per-Pod recovery ceiling; a larger raster must be spatially tiled, rather than
+   asking Kubernetes for an inadmissible single Pod. The legacy ScaleODM API integration is
    retained as reference, not an execution route.
 8. Publish COGs, range-inspect public outputs, validate them through TiTiler, and register source
    and derived items plus spatial geometry in the live catalog.

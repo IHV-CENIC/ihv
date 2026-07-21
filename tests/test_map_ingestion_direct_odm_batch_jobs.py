@@ -175,20 +175,20 @@ def test_direct_odm_high_memory_recovery_profile_keeps_concurrency_and_cache_bou
     }
 
 
-def test_direct_odm_ultra_memory_recovery_profile_reserves_the_raster_budget() -> None:
-    """An explicitly measured output grid can request memory beyond inventory-based tiers."""
+def test_direct_odm_maximum_memory_recovery_profile_uses_the_per_pod_ceiling() -> None:
+    """An explicitly measured grid can use the available per-Pod memory ceiling."""
 
     entry = _entry() | {
         "file_count": 859,
         "total_size": 8627112168,
-        "odm_resource_profile": "ultra-memory",
+        "odm_resource_profile": "maximum-memory",
     }
-    direct = build_direct_odm_job(entry, batch_id="ultra-memory-recovery")
+    direct = build_direct_odm_job(entry, batch_id="maximum-memory-recovery")
     process = direct["spec"]["template"]["spec"]["containers"][0]
 
-    assert direct["metadata"]["labels"]["ihv.cenic/resource-profile"] == "ultra-memory"
+    assert direct["metadata"]["labels"]["ihv.cenic/resource-profile"] == "maximum-memory"
     assert process["resources"]["requests"]["cpu"] == "16"
-    assert process["resources"]["requests"]["memory"] == "1800Gi"
+    assert process["resources"]["requests"]["memory"] == "1Ti"
     assert process["resources"]["requests"]["ephemeral-storage"] == "300Gi"
     assert "--max-concurrency 16" in process["args"][0]
     assert process["env"][1] == {
