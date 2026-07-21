@@ -23,6 +23,15 @@ mount_point="${1:-}"
 owner="${2:-}"
 group="${3:-}"
 
+start_mount_agent() {
+    local uid service
+
+    uid="$(id -u "${owner}")"
+    service="gui/${uid}/com.ihv.s3-mount"
+    echo "Starting S3 mount agent: ${service}" >&2
+    launchctl kickstart -k "${service}"
+}
+
 prepare_mountpoint() {
     if [[ -e "${mount_point}" && ! -d "${mount_point}" ]]; then
         echo "Refusing to replace non-directory mountpoint path: ${mount_point}" >&2
@@ -89,9 +98,12 @@ if s3_mount_is_active "${mount_point}"; then
     fi
 
     prepare_mountpoint
-    echo "Starting S3 mount agent: ${service}" >&2
-    launchctl kickstart -k "${service}"
+    start_mount_agent
     exit 0
 fi
 
 prepare_mountpoint
+# rclone can exit cleanly when macOS tears down FUSE during sleep, logout, or a network
+# transition. `NetworkState` alone does not restart a cleanly exited LaunchAgent, so make the
+# root watchdog repair the no-mount state as well as stale listed mounts.
+start_mount_agent

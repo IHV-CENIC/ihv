@@ -289,11 +289,11 @@ local-volume S3 backup agent.
 | `install_env_scaffolds.sh`          | Sourced by `install.sh` to create the mode-specific credential/configuration scaffold             |
 | `install_macos_support.sh`          | Direct owner for prerequisite checks, copied payloads, launchd rendering, filesystem setup, and agent loading |
 | `install_macos_summary.sh`          | Direct owner for the mode-specific post-install operator guidance                                  |
-| `com.ihv.s3-mountpoint.plist.tpl`  | Root LaunchDaemon that recreates and health-checks `/Volumes/ihv-s3` after reboot, sleep, or `/Volumes` cleanup |
+| `com.ihv.s3-mountpoint.plist.tpl`  | Root LaunchDaemon that restores and health-checks `/Volumes/ihv-s3` after reboot, sleep, or `/Volumes` cleanup |
 | `com.ihv.s3-mount.plist.tpl`       | Mounts `s3://ihv-cenic` at `/Volumes/ihv-s3` on login                                                 |
 | `com.ihv.cephfs-mount.plist.tpl`   | Mounts CephFS WebDAV at `~/mnt/ihv-cephfs` on login                                                   |
 | `com.ihv.nightly-upload.plist.tpl` | Backs up `/Volumes/ihv-cenic-nvme/IHV-UPLOAD` to `s3://ihv-cenic/IHV_UPLOAD/` nightly                 |
-| `ensure-s3-mountpoint.sh`          | Creates the mountpoint and restarts the user agent when an active FUSE mount is unhealthy            |
+| `ensure-s3-mountpoint.sh`          | Creates the mountpoint and restarts the user agent when the mount is absent or unhealthy              |
 | `s3_mount_health.sh`               | Bounded local `df` probe for stale, zero-capacity, or `Device not configured` FUSE mounts            |
 | `run-s3-mount.sh`                  | Called by the s3-mount LaunchAgent                                                                    |
 | `run-cephfs-mount.sh`              | Called by the cephfs-mount LaunchAgent                                                                |
@@ -326,9 +326,10 @@ mountpoint after restarts or sleep, may ask for `sudo` once to install that daem
 The S3 mount uses two launchd jobs:
 
 - `com.ihv.s3-mountpoint` runs as root at boot and every minute to keep `/Volumes/ihv-s3`
-  present and owned by the logged-in user. When `mount` still lists the path but a bounded
-  `df -kP` probe reports `Device not configured`, zero capacity, invalid capacity, or a timeout,
-  it stops `com.ihv.s3-mount`, force-unmounts the stale FUSE path, and starts the user agent again.
+  present and owned by the logged-in user. It starts `com.ihv.s3-mount` whenever the filesystem is
+  absent. When `mount` still lists the path but a bounded `df -kP` probe reports `Device not
+  configured`, zero capacity, invalid capacity, or a timeout, it stops `com.ihv.s3-mount`,
+  force-unmounts the stale FUSE path, and starts the user agent again.
 - `com.ihv.s3-mount` runs as the user and owns the `rclone mount` process. It starts at login,
   restarts after non-zero exits, and is kept alive when macOS reports network availability. The
   root health probe handles mounts whose rclone process remains alive after a network failure.

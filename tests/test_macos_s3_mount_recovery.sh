@@ -61,4 +61,16 @@ launchctl kickstart -k gui/501/com.ihv.s3-mount
 EOF
 diff -u "${expected}" "${fixture}/actions"
 
+rm -f "${fixture}/actions" "${fixture}/mounted"
+PATH="${fixture}/bin:/usr/bin:/bin" \
+    "${fixture}/scripts/ensure-s3-mountpoint.sh" /Volumes/ihv-s3 testuser staff
+
+cat >"${expected}" <<'EOF'
+mkdir -p /Volumes/ihv-s3
+chown testuser:staff /Volumes/ihv-s3
+chmod 755 /Volumes/ihv-s3
+launchctl kickstart -k gui/501/com.ihv.s3-mount
+EOF
+diff -u "${expected}" "${fixture}/actions"
+
 printf 'macOS S3 stale-mount recovery checks passed\n'

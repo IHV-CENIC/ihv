@@ -2,6 +2,11 @@
 
 ## 2026-07-21
 
+- Fixed the macOS S3 mount watchdog's no-mount recovery path. A clean rclone exit after sleep or
+  a network transition now causes the minute-level root watchdog to restart the user mount agent,
+  rather than only recreating the empty `/Volumes/ihv-s3` directory; regression coverage protects
+  both absent and stale-FUSE recovery.
+
 - Pinned CPU direct-ODM processors to the verified `opendronemap/odm:3.5.6` GDAL toolchain after
   the H4 tiled-recovery renderer completed but the floating image lacked `gdalbuildvrt`. Every
   processor now preflights `gdalbuildvrt`, `gdal_translate`, and `gdalinfo`; the new explicit
