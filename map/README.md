@@ -744,6 +744,11 @@ GDAL cache. The runner automatically replaces a failed or missing workspace-uplo
 to twice; expensive direct-ODM Jobs remain terminal after a failure so an operator must explicitly
 reapprove their retry within the durable manifest.
 
+An operator may record `odm_resource_profile: high-memory` on a previously approved entry only
+after a confirmed orthophoto OOM with its normal tier. That recovery profile uses 16 CPU/192 GiB,
+16-way concurrency, and the same 8-GiB GDAL cache cap: it adds only the memory the renderer needs,
+without restoring host-sized caching or the previous 32-way parallelism.
+
 The manifest is the approval boundary. Set `create_approval=true`, `submit=true`,
 `store_kind=live`, and an explicit `approved_by` value only for the initial approved launch;
 the enabled `map_direct_odm_batch_schedule` then resumes the same manifest with

@@ -7,6 +7,10 @@
   balanced, and full profiles now cap that cache at 4, 8, and 16 GiB while preserving their
   matching 8-, 16-, and 32-way ODM concurrency.
 
+- Added an explicit high-memory direct-ODM recovery tier for a confirmed orthophoto OOM after
+  the normal cache-bounded profile: 16 CPU/192 GiB, 16-way concurrency, and the 8-GiB cache cap.
+  It is operator-selected in the already approved manifest, never inferred for new work.
+
 - Split direct-ODM source transfer into its own low-resource CephFS Job, so the size-tiered
   processing Job does not reserve compute while downloading. Complete small inventories now use
   8 CPU/48 GiB or 16 CPU/96 GiB profiles, while large or incomplete inventories retain the

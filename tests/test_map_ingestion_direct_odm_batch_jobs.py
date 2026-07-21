@@ -154,6 +154,27 @@ def test_direct_odm_resources_scale_only_for_complete_small_source_inventories()
         assert downloader["resources"]["requests"]["cpu"] == download_cpu
 
 
+def test_direct_odm_high_memory_recovery_profile_keeps_concurrency_and_cache_bounded() -> None:
+    """A verified orthophoto OOM can opt into memory, not more workers or cache."""
+
+    entry = _entry() | {
+        "file_count": 859,
+        "total_size": 8627112168,
+        "odm_resource_profile": "high-memory",
+    }
+    direct = build_direct_odm_job(entry, batch_id="high-memory-recovery")
+    process = direct["spec"]["template"]["spec"]["containers"][0]
+
+    assert direct["metadata"]["labels"]["ihv.cenic/resource-profile"] == "high-memory"
+    assert process["resources"]["requests"]["cpu"] == "16"
+    assert process["resources"]["requests"]["memory"] == "192Gi"
+    assert "--max-concurrency 16" in process["args"][0]
+    assert process["env"][1] == {
+        "name": "MAP_ODM_GDAL_CACHE_MAX_MIB",
+        "value": "8192",
+    }
+
+
 def _entry() -> dict[str, str]:
     """Return a representative approved multispectral entry."""
 
