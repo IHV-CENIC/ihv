@@ -1,4 +1,4 @@
-<!-- working-on: Monitor the corrected direct-ODM COG publication retries admitted after NRP resource pressure cleared. -->
+<!-- working-on: Monitor the cache-bounded, balanced-resource H4 direct-ODM retry. -->
 
 # Map Application TODO
 
@@ -214,12 +214,16 @@
     `2026-07-21T00:28Z`, that pressure had cleared: the stale 32-GiB COG sidecar Job for
     `H4/2025-12-16/m3m/DJI_202512161357_008` was removed, and corrected sequential 64-GiB COG
     Jobs for it plus `Cd/2025-12-17/m3m/DJI_202512171218_012` and
-    `H5/2025-12-16/m3m/DJI_202512161645_010` were all admitted and scheduled. The H5 conversion
-    reached its 64-GiB COG init stage without an OOM; the other two were transferring their
-    source orthophotos. The next native runtime rollout also separates source download from
-    processing and chooses 8-CPU/48-GiB, 16-CPU/96-GiB, or 32-CPU/160-GiB processing from each
-    approved entry's source-object count and total bytes; only complete small inventories receive
-    a smaller tier.
+    `H5/2025-12-16/m3m/DJI_202512161645_010` were all admitted and completed. The remaining
+    `H4/2025-12-16/m3m/DJI_202512161333_007` processor had been OOM-killed despite its
+    32-CPU/160-GiB reservation because ODM used half of the host's visible memory—471 GiB—as its
+    GDAL cache while rendering the orthophoto. At `2026-07-21T03:14Z`, its already materialized
+    859-file/8.03-GiB CephFS workspace was retried without another source transfer at the
+    inventory-selected 16 CPU/96 GiB profile, 16-way concurrency, and an 8-GiB GDAL cache cap;
+    live logs confirm that bounded orthophoto command. The next native runtime rollout also
+    separates source download from processing and chooses 8-CPU/48-GiB, 16-CPU/96-GiB, or
+    32-CPU/160-GiB processing from each approved entry's source-object count and total bytes;
+    only complete small inventories receive a smaller tier.
   - The next ready F M3M set completed through direct-GPU fallback
     `scaleodm-odm-f-202607031233`: its 18.8 GB source materialized, ODM produced the full
     22,326 x 19,434 five-band orthophoto, and its workspace upload completed. The direct path
