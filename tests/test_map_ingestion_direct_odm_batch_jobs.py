@@ -175,6 +175,28 @@ def test_direct_odm_high_memory_recovery_profile_keeps_concurrency_and_cache_bou
     }
 
 
+def test_direct_odm_ultra_memory_recovery_profile_reserves_the_raster_budget() -> None:
+    """An explicitly measured output grid can request memory beyond inventory-based tiers."""
+
+    entry = _entry() | {
+        "file_count": 859,
+        "total_size": 8627112168,
+        "odm_resource_profile": "ultra-memory",
+    }
+    direct = build_direct_odm_job(entry, batch_id="ultra-memory-recovery")
+    process = direct["spec"]["template"]["spec"]["containers"][0]
+
+    assert direct["metadata"]["labels"]["ihv.cenic/resource-profile"] == "ultra-memory"
+    assert process["resources"]["requests"]["cpu"] == "16"
+    assert process["resources"]["requests"]["memory"] == "1800Gi"
+    assert process["resources"]["requests"]["ephemeral-storage"] == "300Gi"
+    assert "--max-concurrency 16" in process["args"][0]
+    assert process["env"][1] == {
+        "name": "MAP_ODM_GDAL_CACHE_MAX_MIB",
+        "value": "8192",
+    }
+
+
 def _entry() -> dict[str, str]:
     """Return a representative approved multispectral entry."""
 

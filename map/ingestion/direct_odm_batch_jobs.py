@@ -67,6 +67,20 @@ _HIGH_MEMORY_DIRECT_ODM_PROFILE = _DirectOdmResourceProfile(
     download_ephemeral_limit="100Gi",
     gdal_cache_max_mib="8192",
 )
+_ULTRA_MEMORY_DIRECT_ODM_PROFILE = _DirectOdmResourceProfile(
+    # This profile is intentionally operator-selected. It covers an orthophoto whose four-band
+    # uncompressed raster lower bound exceeds one tebibyte; source-image bytes cannot predict it.
+    name="ultra-memory",
+    cpu="16",
+    memory="1800Gi",
+    ephemeral_request="300Gi",
+    ephemeral_limit="600Gi",
+    download_cpu="2",
+    download_memory="8Gi",
+    download_ephemeral_request="20Gi",
+    download_ephemeral_limit="100Gi",
+    gdal_cache_max_mib="8192",
+)
 _FULL_DIRECT_ODM_PROFILE = _DirectOdmResourceProfile(
     name="full",
     cpu="32",
@@ -422,6 +436,8 @@ def _rclone_config_script() -> str:
 def _direct_odm_resource_profile(entry: Mapping[str, Any]) -> _DirectOdmResourceProfile:
     """Choose the smallest safe profile from the approved source inventory."""
 
+    if entry.get("odm_resource_profile") == "ultra-memory":
+        return _ULTRA_MEMORY_DIRECT_ODM_PROFILE
     if entry.get("odm_resource_profile") == "high-memory":
         return _HIGH_MEMORY_DIRECT_ODM_PROFILE
     file_count = _nonnegative_int(entry.get("file_count"))

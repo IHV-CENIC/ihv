@@ -2,6 +2,10 @@
 
 ## 2026-07-20
 
+- Added the explicit `ultra-memory` direct-ODM recovery tier for a measured 184-billion-pixel,
+  four-band orthophoto: 16 CPU/1.8 TiB with the 8-GiB GDAL cache cap and 16-way concurrency. It
+  remains an operator-selected exception, never a source-inventory inference.
+
 - Bounded direct-ODM's GDAL cache per size tier after a 32-CPU/160-GiB H4 run inherited a
   471-GiB host-memory cache target and was OOM-killed while rendering its orthophoto. Compact,
   balanced, and full profiles now cap that cache at 4, 8, and 16 GiB while preserving their

@@ -1,4 +1,4 @@
-<!-- working-on: Monitor the cache-bounded, balanced-resource H4 direct-ODM retry. -->
+<!-- working-on: Complete the measured ultra-memory H4 direct-ODM recovery. -->
 
 # Map Application TODO
 
