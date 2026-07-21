@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-07-21
+
+- Restored the orphaned `ihv-cenic` NodeODM Service as a maintained, internal Deployment. The
+  pinned upstream worker exposes the standard `/info` health API, persists API-owned task data on
+  `nodeodm-results-pvc`, processes one explicitly submitted set at a time, and caps admission at
+  512 images, four ODM workers, and a 12-hour runtime. Its matching 4-CPU/16-GiB request and
+  limit keeps the service bounded; large or multispectral sets continue through the size-tiered
+  direct-ODM Job path. The unrelated raw `nodeodm-images-pvc` archive remains unmounted so it is
+  not accidentally treated as a task.
+
 ## 2026-07-20
 
 - Added an operator-selected spatially tiled ODM recovery for a measured four-band raster that

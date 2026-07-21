@@ -1,5 +1,3 @@
-<!-- working-on: Complete the measured spatially tiled H4 direct-ODM recovery. -->
-
 # Map Application TODO
 
 ## MVP Checklist
@@ -29,6 +27,14 @@
 - 3D / 3DGS / NeRF integration.
 
 ## Priority Task
+
+- [x] Finish the orphaned NodeODM deployment in `ihv-cenic`.
+  - Restored a pinned upstream NodeODM Deployment behind `nodeodm-service`; its Ready Pod has
+    zero restarts, the Service has a Ready endpoint, and an in-cluster `GET /info` returned `200`
+    from NodeODM 2.2.3 / ODM 3.5.0. It queues one explicit, at-most-512-image task at a time with
+    four-way ODM concurrency, durable task data, and matching 4-CPU/16-GiB requests and limits.
+    The separate ScaleODM API remains a legacy reference while large or
+    multispectral selected sets use size-tiered direct-ODM Jobs.
 
 - [x] rename 'Imagery layers' accordion button to 'Imagery'; rename the 'Field workspace'
       button to 'Workspace'; match all accordion button text to the 'Workspace' button's text

@@ -133,8 +133,10 @@ The production asset sequence in `map_ingestion_production_pipeline_job` is:
    the 1-TiB per-Pod recovery ceiling. When its verified multispectral meshes align, the recovery
    tiles each mesh and renders every band/tile at the original GSD, mosaics each band, then streams
    them into the same four-band TIFF instead of asking Kubernetes for an inadmissible larger single-
-   Pod renderer. The legacy ScaleODM API integration is retained as reference, not an execution
-   route.
+   Pod renderer. `nodeodm-service` is a separate, bounded internal API for explicitly submitted
+   small image sets: it queues one task at a time, rejects sets over 512 images, and limits ODM to
+   four-way concurrency. It is not a ScaleODM worker and it does not replace the direct-ODM Job
+   route. The legacy ScaleODM API integration is retained as reference, not an execution route.
 8. Publish COGs, range-inspect public outputs, validate them through TiTiler, and register source
    and derived items plus spatial geometry in the live catalog.
 9. Apply the publish decision. Catalog-only decisions retain registered records without exposing
@@ -154,6 +156,7 @@ behavior and must remain guarded when running against production media.
 | Live spatial/catalog registration | Current when deliberately selected | Writes explicit PostGIS spatial tables and pgSTAC/STAC records. |
 | Review-gated copy/tagging | Current | Requires an approved decision/manifest; default workflows are non-destructive. |
 | Direct ODM, COG publication, and derived STAC registration | Current for explicitly selected approved sets | Resource-heavy processing is not an automatic consequence of a scan. |
+| Bounded NodeODM API task execution | Current for explicitly submitted small sets | Internal `nodeodm-service` accepts standard NodeODM tasks, one at a time; direct ODM remains the route for large, multispectral, or resource-profiled work. |
 | Direct S3 notification for ordinary intake | Planned | The ready-marker sensor is an intentional bounded trigger, not this capability. |
 | Full automatic processing of every future source set | Planned | Requires explicit policy, capacity, and approval decisions. |
 | 360 viewer, 3D/3DGS/NeRF delivery, and map sensor charts | Planned | These need serving and frontend work beyond current catalog/map functionality. |
@@ -165,12 +168,34 @@ behavior and must remain guarded when running against production media.
 | Map frontend | `map-frontend`, public HTTPS Ingress | Vite-built React UI served by Nginx; same-origin proxy for public and private paths. | Deploy only an immutable frontend image digest built by `build_frontend_image_in_k8s.sh`. |
 | STAC API | `map-stac-api`, ClusterIP | stac-fastapi search over pgSTAC. | The frontend issues cookie-free `POST /stac/search` requests. |
 | TiTiler | `map-titiler`, ClusterIP | Raster tile and COG inspection service. | Reads S3 credentials only in-cluster when needed; a browser receives tiles, never S3 credentials. |
+| NodeODM | `nodeodm-service`, ClusterIP | Standard NodeODM API for bounded, explicitly submitted small image sets. | One 512-image task at a time; `/info` is the health endpoint. Uses `nodeodm-results-pvc` at `/var/www/data`, not the raw source-archive PVC. |
 | PostGIS/pgSTAC | `map-postgis`, ClusterIP and PVC | Spatial tables, pgSTAC schema, catalog records, and private API tables. | Migrations run before dependent services accept traffic. |
 | Dagster | Webserver, daemon, run pods, reports PVC | Asset graph, schedules, sensors, jobs, materializations, and reports. | The daemon receives narrow scale RBAC; run pods use a separate service account. |
 | Better Auth | `map-better-auth`, ClusterIP | Native account, verification/reset, and CILogon session broker. | Owns the isolated `auth` schema and reads its secrets only at runtime. |
 | Field-capture API | `map-field-capture-api`, ClusterIP | Owner-scoped sessions, tracks, events, media presign/complete, playback, and visibility checks. | Public access is limited to health and visibility-gated Scout reads. |
 | Field media worker | `map-field-capture-media-worker`, normally scaled to zero | Claims durable media jobs and updates processing status/transcripts. | The watcher scales it only when work is queued or running. |
 | Canary STT adapter | `map-field-capture-stt`, ClusterIP, GPU, normally scaled to zero | Converts audio/video and invokes `nvidia/canary-qwen-2.5b`. | Starts only for audio/video work and returns to zero after idle time. |
+
+### NodeODM boundary and operation
+
+`map/k8s/nodeodm.yaml` owns the single-replica `nodeodm` Deployment and its existing
+`nodeodm-service` Service in `ihv-cenic`. The deployment uses a `Recreate` strategy because its
+task-data PVC is `ReadWriteOnce`; a replacement cannot attach the task store concurrently. It
+requests and limits 4 CPU and 16 GiB, so the service cannot burst beyond its admitted reservation.
+NodeODM enforces one queue slot, a 512-image maximum, four-way ODM concurrency, a 12-hour task runtime,
+one-day stale-upload cleanup, and one-week completed-task retention.
+
+The retained `nodeodm-images-pvc` is a 50-GiB raw-source archive and is intentionally not mounted
+into the API worker. A preloaded directory has no NodeODM task identity or lifecycle and must not
+be mistaken for a submit-ready job. API clients submit a task through NodeODM; NodeODM owns its
+uploads, task metadata, logs, and results under `/var/www/data` on the separate 500-GiB
+`nodeodm-results-pvc`. The Service is ClusterIP-only and exposes no public Ingress. Its health
+check is `GET http://nodeodm-service.ihv-cenic.svc.cluster.local:3000/info`.
+
+ScaleODM is a distinct deployment in the separate `scaleodm` namespace. Its S3-backed,
+NodeODM-compatible request shape does not make it a client of this local NodeODM Service. The map
+pipeline's direct-ODM transfer and processor Jobs remain the current selected-set execution path,
+including their size-specific resource profiles and recovery stages.
 
 ### Public request path
 

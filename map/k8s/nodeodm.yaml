@@ -1,0 +1,139 @@
+# Internal NodeODM API for bounded, interactive-size image sets.  Large or
+# multispectral outliers stay on the direct-ODM Job path, where each selected
+# set receives an explicit resource profile.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: nodeodm-images-pvc
+  namespace: ihv-cenic
+  labels:
+    app.kubernetes.io/name: nodeodm
+    app.kubernetes.io/component: source-archive
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: rook-ceph-block
+  resources:
+    requests:
+      storage: 50Gi
+---
+# NodeODM creates and owns task directories below /var/www/data.  The retained
+# source archive above is intentionally not mounted: raw files are not valid
+# NodeODM tasks and must be submitted through its per-task API.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: nodeodm-results-pvc
+  namespace: ihv-cenic
+  labels:
+    app.kubernetes.io/name: nodeodm
+    app.kubernetes.io/component: task-data
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: rook-ceph-block
+  resources:
+    requests:
+      storage: 500Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nodeodm
+  namespace: ihv-cenic
+  labels:
+    app.kubernetes.io/name: nodeodm
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: nodeodm
+  template:
+    metadata:
+      labels:
+        app: nodeodm
+        app.kubernetes.io/name: nodeodm
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 300
+      nodeSelector:
+        kubernetes.io/arch: amd64
+      containers:
+        - name: nodeodm
+          image: opendronemap/nodeodm@sha256:84b073896282f03bc82e3c0364bccb1e36d817f11ec344621ea0e90f4ebe5773
+          imagePullPolicy: IfNotPresent
+          args:
+            - --port
+            - "3000"
+            - --parallel_queue_processing
+            - "1"
+            - --max_images
+            - "512"
+            - --max_concurrency
+            - "4"
+            - --max_runtime
+            - "720"
+            - --cleanup_tasks_after
+            - "10080"
+            - --cleanup_uploads_after
+            - "1440"
+          ports:
+            - name: http
+              containerPort: 3000
+              protocol: TCP
+          resources:
+            requests:
+              cpu: "4"
+              memory: 16Gi
+              ephemeral-storage: 20Gi
+            limits:
+              cpu: "4"
+              memory: 16Gi
+              ephemeral-storage: 20Gi
+          startupProbe:
+            httpGet:
+              path: /info
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 30
+          readinessProbe:
+            httpGet:
+              path: /info
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 6
+          livenessProbe:
+            httpGet:
+              path: /info
+              port: http
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 4
+          volumeMounts:
+            - name: task-data
+              mountPath: /var/www/data
+      volumes:
+        - name: task-data
+          persistentVolumeClaim:
+            claimName: nodeodm-results-pvc
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: nodeodm-service
+  namespace: ihv-cenic
+  labels:
+    app.kubernetes.io/name: nodeodm
+spec:
+  type: ClusterIP
+  selector:
+    app: nodeodm
+  ports:
+    - name: http
+      protocol: TCP
+      port: 3000
+      targetPort: http
