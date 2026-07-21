@@ -309,15 +309,23 @@ def _process_container(
     profile: _DirectOdmResourceProfile,
     entry: Mapping[str, Any],
 ) -> dict[str, Any]:
-    sequential_settings = _sequential_band_orthophoto_settings(entry)
-    if sequential_settings is None:
+    strategy = entry.get("odm_orthophoto_strategy")
+    if strategy is None:
         script = _standard_process_script(job_id, workdir, odm_options, profile)
-    else:
+    elif strategy == "sequential-bands":
         script = _sequential_band_orthophoto_process_script(
             workdir,
             profile,
-            sequential_settings,
+            _recovery_orthophoto_settings(entry),
         )
+    elif strategy == "spatially-tiled-bands":
+        script = _spatially_tiled_band_orthophoto_process_script(
+            workdir,
+            profile,
+            _recovery_orthophoto_settings(entry),
+        )
+    else:
+        raise ValueError(f"unsupported direct ODM orthophoto strategy: {strategy}")
     return {
         "name": "process",
         # CPU-only Jobs must use the CPU image. The GPU image links dense-reconstruction
@@ -371,14 +379,9 @@ def _standard_process_script(
     )
 
 
-def _sequential_band_orthophoto_settings(entry: Mapping[str, Any]) -> Mapping[str, Any] | None:
+def _recovery_orthophoto_settings(entry: Mapping[str, Any]) -> Mapping[str, Any]:
     """Return an explicit measured render specification for an oversized four-band raster."""
 
-    strategy = entry.get("odm_orthophoto_strategy")
-    if strategy is None:
-        return None
-    if strategy != "sequential-bands":
-        raise ValueError(f"unsupported direct ODM orthophoto strategy: {strategy}")
     settings = entry.get("odm_orthophoto_settings")
     if not isinstance(settings, Mapping):
         raise ValueError("sequential-bands ODM recovery requires odm_orthophoto_settings")
@@ -432,6 +435,195 @@ def _sequential_band_orthophoto_process_script(
         + f"gdalinfo -json {output_dir}/odm_orthophoto.tif | python3 -c \\\n"
         + "'import json, sys; assert len(json.load(sys.stdin).get(\"bands\", [])) == 4'\n"
         + f"rm -f {output_dir}/band-*.tif {output_dir}/odm_orthophoto.vrt\n"
+    )
+
+
+_MESH_TILE_SCRIPT = r"""
+import json
+import sys
+from pathlib import Path
+
+
+source_path = Path(sys.argv[1])
+destination = Path(sys.argv[2])
+columns = int(sys.argv[3])
+rows = int(sys.argv[4])
+destination.mkdir(parents=True, exist_ok=True)
+
+vertices = []
+texture_coordinates = []
+normals = []
+faces = [[] for _ in range(columns * rows)]
+material = None
+material_library = None
+xmin = ymin = float("inf")
+xmax = ymax = float("-inf")
+
+
+def index(reference, length):
+    value = int(reference)
+    return value - 1 if value > 0 else length + value
+
+
+for raw in source_path.read_text().splitlines():
+    parts = raw.split()
+    if not parts:
+        continue
+    if parts[0] == "mtllib":
+        material_library = " ".join(parts[1:])
+    elif parts[0] == "v":
+        x, y = float(parts[1]), float(parts[2])
+        vertices.append((raw, x, y))
+        xmin, xmax = min(xmin, x), max(xmax, x)
+        ymin, ymax = min(ymin, y), max(ymax, y)
+    elif parts[0] == "vt":
+        texture_coordinates.append(raw)
+    elif parts[0] == "vn":
+        normals.append(raw)
+    elif parts[0] == "usemtl":
+        material = " ".join(parts[1:])
+    elif parts[0] == "f":
+        refs = parts[1:]
+        xy = [vertices[index(reference.split("/")[0], len(vertices))] for reference in refs]
+        cx = sum(point[1] for point in xy) / len(xy)
+        cy = sum(point[2] for point in xy) / len(xy)
+        col = min(columns - 1, max(0, int((cx - xmin) / (xmax - xmin) * columns)))
+        row = min(rows - 1, max(0, int((cy - ymin) / (ymax - ymin) * rows)))
+        faces[row * columns + col].append((material, refs))
+
+if material_library is None:
+    raise SystemExit("mesh is missing an mtllib declaration")
+material_path = (source_path.parent / material_library).resolve()
+metadata = []
+
+
+def remap(reference, vertex_ids, texture_ids, normal_ids):
+    parts = reference.split("/")
+    rendered = [str(vertex_ids[index(parts[0], len(vertices))] + 1)]
+    if len(parts) > 1:
+        rendered.append("" if not parts[1] else str(texture_ids[index(parts[1], len(texture_coordinates))] + 1))
+    if len(parts) > 2:
+        rendered.append("" if not parts[2] else str(normal_ids[index(parts[2], len(normals))] + 1))
+    return "/".join(rendered)
+
+
+for tile_index, tile_faces in enumerate(faces):
+    if not tile_faces:
+        continue
+    vertex_indices = set()
+    texture_indices = set()
+    normal_indices = set()
+    for _, refs in tile_faces:
+        for reference in refs:
+            parts = reference.split("/")
+            vertex_indices.add(index(parts[0], len(vertices)))
+            if len(parts) > 1 and parts[1]:
+                texture_indices.add(index(parts[1], len(texture_coordinates)))
+            if len(parts) > 2 and parts[2]:
+                normal_indices.add(index(parts[2], len(normals)))
+    ordered_vertices = sorted(vertex_indices)
+    ordered_textures = sorted(texture_indices)
+    ordered_normals = sorted(normal_indices)
+    vertex_ids = {old: new for new, old in enumerate(ordered_vertices)}
+    texture_ids = {old: new for new, old in enumerate(ordered_textures)}
+    normal_ids = {old: new for new, old in enumerate(ordered_normals)}
+    row, col = divmod(tile_index, columns)
+    tile_path = destination / f"tile-{row}-{col}.obj"
+    with tile_path.open("w") as output:
+        output.write(f"mtllib {material_path}\n")
+        for old in ordered_vertices:
+            output.write(vertices[old][0] + "\n")
+        for old in ordered_textures:
+            output.write(texture_coordinates[old] + "\n")
+        for old in ordered_normals:
+            output.write(normals[old] + "\n")
+        previous_material = None
+        for face_material, refs in tile_faces:
+            if face_material != previous_material:
+                output.write(f"usemtl {face_material}\n")
+                previous_material = face_material
+            output.write("f " + " ".join(remap(ref, vertex_ids, texture_ids, normal_ids) for ref in refs) + "\n")
+    xs = [vertices[old][1] for old in ordered_vertices]
+    ys = [vertices[old][2] for old in ordered_vertices]
+    metadata.append(
+        {
+            "faces": len(tile_faces),
+            "path": str(tile_path),
+            "row": row,
+            "column": col,
+            "bounds": [min(xs), min(ys), max(xs), max(ys)],
+        }
+    )
+
+if not metadata:
+    raise SystemExit("mesh tiling produced no faces")
+(destination / "tiles.json").write_text(json.dumps(metadata, indent=2, sort_keys=True) + "\n")
+"""
+
+
+def _spatially_tiled_band_orthophoto_process_script(
+    workdir: str,
+    profile: _DirectOdmResourceProfile,
+    settings: Mapping[str, Any],
+) -> str:
+    """Render each band as mesh tiles, then stream its mosaic and the four-band product."""
+
+    try:
+        columns = int(settings["tile_columns"])
+        rows = int(settings["tile_rows"])
+    except (KeyError, TypeError, ValueError) as exc:
+        raise ValueError("spatially-tiled-bands ODM recovery needs integer tile rows and columns") from exc
+    if columns < 2 or rows < 2:
+        raise ValueError("spatially-tiled-bands ODM recovery needs at least a 2 by 2 grid")
+    quoted_workdir = shlex.quote(workdir)
+    pixels_per_meter = shlex.quote(str(settings["pixels_per_meter"]))
+    north_offset = shlex.quote(str(settings["utm_north_offset"]))
+    east_offset = shlex.quote(str(settings["utm_east_offset"]))
+    srs = shlex.quote(str(settings["a_srs"]))
+    output_dir = f"{quoted_workdir}/odm_orthophoto"
+    model_dir = f"{quoted_workdir}/odm_texturing_25d"
+    return (
+        "set -euo pipefail\n"
+        + "shopt -s nullglob\n"
+        + f"test -n \"$(find {quoted_workdir}/images -type f -print -quit)\"\n"
+        + f"mkdir -p {output_dir}/mesh-tiles\n"
+        + f"export GDAL_CACHEMAX={profile.gdal_cache_max_mib}\n"
+        + "cat > /tmp/odm_mesh_tiles.py <<'PY'\n"
+        + _MESH_TILE_SCRIPT
+        + "PY\n"
+        + "render_band_tiles() {\n"
+        + "  band=$1\n  short=$2\n  model=$3\n"
+        + f"  tile_dir={output_dir}/mesh-tiles/\"$short\"\n"
+        + "  rm -rf \"$tile_dir\"\n"
+        + f"  python3 /tmp/odm_mesh_tiles.py \"$model\" \"$tile_dir\" {columns} {rows}\n"
+        + "  tile_meshes=(\"$tile_dir\"/*.obj)\n"
+        + "  ((${#tile_meshes[@]}))\n"
+        + "  for mesh in \"${tile_meshes[@]}\"; do\n"
+        + "    tile=$(basename \"$mesh\" .obj)\n"
+        + f"    output={output_dir}/tile-\"$short\"-\"$tile\".tif\n"
+        + "    /code/SuperBuild/install/bin/odm_orthophoto \\\n"
+        + "      -inputFiles \"$mesh\" -logFile \"$output.log\" -outputFile \"$output\" \\\n"
+        + f"      -resolution {pixels_per_meter} -verbose -outputCornerFile \"$output.corners\" \\\n"
+        + "      -bands \"$band\" \\\n"
+        + f"      -utm_north_offset {north_offset} -utm_east_offset {east_offset} -a_srs {srs} \\\n"
+        + "      -co TILED=YES -co COMPRESS=DEFLATE -co PREDICTOR=2 -co BIGTIFF=IF_SAFER \\\n"
+        + f"      -co BLOCKXSIZE=512 -co BLOCKYSIZE=512 -co NUM_THREADS={profile.cpu}\n"
+        + "  done\n"
+        + f"  gdalbuildvrt {output_dir}/band-\"$short\".vrt {output_dir}/tile-\"$short\"-*.tif\n"
+        + "  rm -rf \"$tile_dir\"\n"
+        + "}\n"
+        + f"render_band_tiles Red red {model_dir}/red/odm_textured_model_geo.obj\n"
+        + f"render_band_tiles Green green {model_dir}/odm_textured_model_geo.obj\n"
+        + f"render_band_tiles NIR nir {model_dir}/nir/odm_textured_model_geo.obj\n"
+        + f"render_band_tiles RedEdge rededge {model_dir}/rededge/odm_textured_model_geo.obj\n"
+        + f"gdalbuildvrt -separate {output_dir}/odm_orthophoto.vrt \\\n"
+        + f"  {output_dir}/band-red.vrt {output_dir}/band-green.vrt {output_dir}/band-nir.vrt {output_dir}/band-rededge.vrt\n"
+        + "gdal_translate -of GTiff -co TILED=YES -co COMPRESS=DEFLATE -co PREDICTOR=2 \\\n"
+        + f"  -co BIGTIFF=IF_SAFER -co BLOCKXSIZE=512 -co BLOCKYSIZE=512 -co NUM_THREADS={profile.cpu} \\\n"
+        + f"  {output_dir}/odm_orthophoto.vrt {output_dir}/odm_orthophoto.tif\n"
+        + f"gdalinfo -json {output_dir}/odm_orthophoto.tif | python3 -c \\\n"
+        + "'import json, sys; assert len(json.load(sys.stdin).get(\"bands\", [])) == 4'\n"
+        + f"rm -f {output_dir}/tile-*.tif {output_dir}/band-*.vrt {output_dir}/odm_orthophoto.vrt\n"
     )
 
 

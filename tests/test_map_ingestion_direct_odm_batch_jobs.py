@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import subprocess
+import sys
+
 from map.ingestion.direct_odm_batch_jobs import (
     DIRECT_ODM_JOB_NAMESPACE,
     DIRECT_ODM_SCRATCH_CLAIM,
@@ -14,6 +17,7 @@ from map.ingestion.direct_odm_batch_jobs import (
     direct_odm_workspace_upload_job_name,
     fullres_cog_job_name,
 )
+from map.ingestion.direct_odm_batch_jobs import _MESH_TILE_SCRIPT
 
 
 def test_batch_jobs_preserve_full_resolution_resources_and_paths() -> None:
@@ -222,6 +226,77 @@ def test_direct_odm_sequential_band_recovery_avoids_four_band_renderer_memory() 
     assert "render_band RedEdge" in script
     assert "gdalbuildvrt -separate" in script
     assert "gdal_translate -of GTiff" in script
+    assert "python3 run.py" not in script
+
+
+def test_direct_odm_spatially_tiled_band_recovery_remaps_mesh_tiles(tmp_path) -> None:
+    """A tile mesh retains only its local faces while preserving valid OBJ references."""
+
+    source = tmp_path / "source.obj"
+    source.write_text(
+        "\n".join(
+            (
+                "mtllib source.mtl",
+                "v 0 0 0",
+                "v 1 0 0",
+                "v 0 1 0",
+                "v 3 0 0",
+                "v 4 0 0",
+                "v 3 1 0",
+                "v 0 3 0",
+                "v 1 3 0",
+                "v 0 4 0",
+                "v 3 3 0",
+                "v 4 3 0",
+                "v 3 4 0",
+                "usemtl material0000",
+                "f 1 2 3",
+                "f 4 5 6",
+                "f 7 8 9",
+                "f 10 11 12",
+            )
+        )
+        + "\n"
+    )
+    (tmp_path / "source.mtl").write_text("newmtl material0000\n")
+    tiles = tmp_path / "tiles"
+
+    subprocess.run(
+        [sys.executable, "-c", _MESH_TILE_SCRIPT, str(source), str(tiles), "2", "2"],
+        check=True,
+    )
+
+    rendered_tiles = sorted(tiles.glob("*.obj"))
+    assert len(rendered_tiles) == 4
+    material_reference = "mtllib " + str((tmp_path / "source.mtl").resolve())
+    assert all(material_reference in path.read_text() for path in rendered_tiles)
+    assert all(path.read_text().count("\nf ") == 1 for path in rendered_tiles)
+
+
+def test_direct_odm_spatially_tiled_recovery_renders_tiles_before_bands() -> None:
+    """The renderer bounds each band before streaming the canonical four-band TIFF."""
+
+    entry = _entry() | {
+        "odm_resource_profile": "maximum-memory",
+        "odm_orthophoto_strategy": "spatially-tiled-bands",
+        "odm_orthophoto_settings": {
+            "pixels_per_meter": 439.7740374032467,
+            "utm_north_offset": 4256337,
+            "utm_east_offset": 508934,
+            "a_srs": "+proj=utm +zone=10 +datum=WGS84 +units=m +no_defs +type=crs",
+            "tile_columns": 2,
+            "tile_rows": 2,
+        },
+    }
+    script = build_direct_odm_job(entry, batch_id="spatial-tile-recovery")["spec"]["template"][
+        "spec"
+    ]["containers"][0]["args"][0]
+
+    assert "odm_mesh_tiles.py" in script
+    assert "render_band_tiles Red red" in script
+    assert "render_band_tiles RedEdge rededge" in script
+    assert "gdalbuildvrt \"$output_dir" not in script
+    assert "gdalbuildvrt -separate" in script
     assert "python3 run.py" not in script
 
 

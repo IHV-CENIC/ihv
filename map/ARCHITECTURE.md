@@ -131,9 +131,10 @@ The production asset sequence in `map_ingestion_production_pipeline_job` is:
    transfer Job first materializes the selected set on CephFS; only then does the size-tiered
    direct ODM processor reserve its CPU and memory. A measured output-grid outlier can opt into
    the 1-TiB per-Pod recovery ceiling. When its verified multispectral meshes align, the recovery
-   renders each band in sequence and streams them into the same four-band TIFF, instead of asking
-   Kubernetes for an inadmissible larger single-Pod renderer. The legacy ScaleODM API integration is
-   retained as reference, not an execution route.
+   tiles each mesh and renders every band/tile at the original GSD, mosaics each band, then streams
+   them into the same four-band TIFF instead of asking Kubernetes for an inadmissible larger single-
+   Pod renderer. The legacy ScaleODM API integration is retained as reference, not an execution
+   route.
 8. Publish COGs, range-inspect public outputs, validate them through TiTiler, and register source
    and derived items plus spatial geometry in the live catalog.
 9. Apply the publish decision. Catalog-only decisions retain registered records without exposing
