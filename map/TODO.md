@@ -1,4 +1,4 @@
-<!-- working-on: Complete the measured maximum-memory H4 direct-ODM recovery. -->
+<!-- working-on: Complete the measured sequential-band H4 direct-ODM recovery. -->
 
 # Map Application TODO
 
@@ -230,9 +230,13 @@
     16-bit raw-raster lower bound. NRP rejects any Pod above its 1-TiB memory ceiling, so the
     first 1.8-TiB request never created a Pod. At `2026-07-21T06:27Z`, the durable manifest was
     explicitly requeued at that maximum: 16 CPU/1 TiB, the same 16-way concurrency and 8-GiB
-    GDAL cache, reusing CephFS, and it was admitted on `stratus1.nrp-espm.berkeley.edu`. If that
-    final admissible single-Pod attempt OOM-kills, retain the resolution but spatially tile the
-    orthophoto; requesting more memory is not an available recovery.
+    GDAL cache, reusing CephFS, and it was admitted on `stratus1.nrp-espm.berkeley.edu`. It
+    OOM-killed after 14 minutes, confirming that a four-band renderer cannot fit in NRP's hard
+    1-TiB ceiling. Inspection verified that all four textured meshes have the same 167,424
+    vertices and exact bounds. At `2026-07-21T07:09Z`, the replacement began the Red, Green, NIR,
+    and RedEdge renders sequentially at the original GSD, then streams the four aligned TIFFs
+    into the canonical four-band output. It reuses the same CephFS workspace and starts with the
+    Red mesh, so it no longer holds four texture sets in one renderer process.
   - The next ready F M3M set completed through direct-GPU fallback
     `scaleodm-odm-f-202607031233`: its 18.8 GB source materialized, ODM produced the full
     22,326 x 19,434 five-band orthophoto, and its workspace upload completed. The direct path
