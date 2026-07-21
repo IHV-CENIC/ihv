@@ -28,6 +28,16 @@
 
 ## Priority Task
 
+- [x] Repair and retry the H4 direct-ODM recovery after its missing-GDAL-tool failure.
+  - The 2026-07-21 tiled render completed but its processor exited `127` at the first
+    `gdalbuildvrt` call because the floating CPU ODM image no longer provided that executable.
+    CPU processors now pin `opendronemap/odm:3.5.6` and preflight `gdalbuildvrt`,
+    `gdal_translate`, and `gdalinfo` before expensive work. The explicit, manifest-audited retry
+    `map-odm-retry-drone-multispectral-20251216-h4-dji-2025-bba65695` reuses the H4 CephFS
+    workspace, is Running on `stratus1`, and logged all three tool paths at startup. The failed
+    source Job remains available for diagnostics while the normal batch tick will advance the
+    replacement after it succeeds.
+
 - [x] Finish the orphaned NodeODM deployment in `ihv-cenic`.
   - Restored a pinned upstream NodeODM Deployment behind `nodeodm-service`; its Ready Pod has
     zero restarts, the Service has a Ready endpoint, and an in-cluster `GET /info` returned `200`

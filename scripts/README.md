@@ -44,6 +44,10 @@ Use this directory for reusable repo-level utilities. Put storage-only helpers i
   job, then uses `wait_job.sh` for its bounded completion and failure diagnostics.
 - `retry_k8s_job.py`: recreates a Kubernetes Job from a previous manifest/spec; run it as
   `PYTHONPATH=mcp/src python3 -m scripts.retry_k8s_job` from the repo root.
+- `retry_direct_odm_batch.py`: requeues one explicitly selected failed direct-ODM processor with
+  a fresh Job name, preserved failed-job evidence, its retained CephFS workspace, and a durable
+  batch-manifest audit. Run it with
+  `PYTHONPATH=mcp/src ./.venv/bin/python -m scripts.retry_direct_odm_batch`.
 
 Developer-only diagnostics live under `scripts/dev/`.
 

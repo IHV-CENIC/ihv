@@ -2,6 +2,14 @@
 
 ## 2026-07-21
 
+- Pinned CPU direct-ODM processors to the verified `opendronemap/odm:3.5.6` GDAL toolchain after
+  the H4 tiled-recovery renderer completed but the floating image lacked `gdalbuildvrt`. Every
+  processor now preflights `gdalbuildvrt`, `gdal_translate`, and `gdalinfo`; the new explicit
+  targeted-retry command creates a distinct Job, preserves failed-job evidence, reuses CephFS,
+  and records the selected-set retry in the durable batch manifest and audit report. The H4
+  retry `map-odm-retry-drone-multispectral-20251216-h4-dji-2025-bba65695` is Running on
+  `stratus1` after logging the verified tool paths.
+
 - Restored the orphaned `ihv-cenic` NodeODM Service as a maintained, internal Deployment. The
   pinned upstream worker exposes the standard `/info` health API, persists API-owned task data on
   `nodeodm-results-pvc`, processes one explicitly submitted set at a time, and caps admission at

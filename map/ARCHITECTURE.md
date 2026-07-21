@@ -137,6 +137,9 @@ The production asset sequence in `map_ingestion_production_pipeline_job` is:
    small image sets: it queues one task at a time, rejects sets over 512 images, and limits ODM to
    four-way concurrency. It is not a ScaleODM worker and it does not replace the direct-ODM Job
    route. The legacy ScaleODM API integration is retained as reference, not an execution route.
+   CPU direct-ODM processors pin their GDAL-capable image and preflight the renderer's GDAL
+   executables before expensive work; an operator-selected retry receives a distinct Job name and
+   retains both the failed-job evidence and the CephFS workspace.
 8. Publish COGs, range-inspect public outputs, validate them through TiTiler, and register source
    and derived items plus spatial geometry in the live catalog.
 9. Apply the publish decision. Catalog-only decisions retain registered records without exposing

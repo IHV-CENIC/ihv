@@ -11,7 +11,10 @@ import map.ingestion.direct_odm_batch_runner as direct_odm_batch_runner
 from map.ingestion.direct_odm_batch_jobs import (
     DIRECT_ODM_JOB_NAMESPACE,
 )
-from map.ingestion.direct_odm_batch_runner import advance_direct_odm_batch
+from map.ingestion.direct_odm_batch_runner import (
+    advance_direct_odm_batch,
+    retry_failed_direct_odm_entry,
+)
 
 
 class _ApiError(Exception):
@@ -473,6 +476,88 @@ def test_direct_odm_runner_keeps_one_canonical_namespace_owner() -> None:
         == DIRECT_ODM_JOB_NAMESPACE
     )
     assert "scale" + "odm" not in source.lower()
+
+
+def test_targeted_direct_odm_retry_keeps_failure_evidence_and_reuses_workspace(
+    tmp_path: Path,
+) -> None:
+    """One operator-selected retry gets a new Job and a durable manifest/audit trail."""
+
+    dataset_id = "drone-multispectral-20251216-h4-dji-202512161333-007"
+    manifest_path = tmp_path / "direct-odm-batch-approval.json"
+    manifest_path.write_text(
+        json.dumps(
+            {
+                "candidates": [
+                    {
+                        "asset_class": "drone_multispectral",
+                        "dataset_id": dataset_id,
+                        "set_prefix": (
+                            "IHV_UPLOAD/_sorted_data/BLOCKS/H4/2025-12-16/m3m/DJI_MS"
+                        ),
+                        "execution": {
+                            "direct_odm_job_name": "map-odm-original-failure",
+                            "direct_odm_job_namespace": "ihv-cenic",
+                            "reason": "direct_odm_job_failed",
+                            "state": "failed",
+                        },
+                    }
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+    api = _BatchApi()
+    api.states[("ihv-cenic", "map-odm-original-failure")] = "failed"
+
+    result = retry_failed_direct_odm_entry(
+        approval_manifest_path=manifest_path,
+        report_root=tmp_path,
+        dataset_id=dataset_id,
+        retry_token="gdal-toolchain-20260721",
+        reason="pinned-gdal-toolchain-after-missing-gdalbuildvrt",
+        batch_api=api,
+        retried_at="2026-07-21T17:00:00Z",
+    )
+
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    execution = manifest["candidates"][0]["execution"]
+    retry = api.created[0]
+    assert result == {
+        "dataset_id": dataset_id,
+        "job_name": retry["metadata"]["name"],
+        "state": "odm_submitted",
+    }
+    assert retry["metadata"]["name"].startswith("map-odm-retry-")
+    assert retry["metadata"]["labels"]["ihv.cenic/retry-of"] == "map-odm-original-failure"
+    assert retry["spec"]["template"]["spec"]["containers"][0]["image"] == (
+        "docker.io/opendronemap/odm:3.5.6"
+    )
+    assert api.deleted == []
+    assert execution["state"] == "odm_submitted"
+    assert execution["direct_odm_job_name"] == retry["metadata"]["name"]
+    assert execution["retry_history"][-1] == {
+        "at": "2026-07-21T17:00:00Z",
+        "job_name": retry["metadata"]["name"],
+        "job_namespace": "ihv-cenic",
+        "previous_job_name": "map-odm-original-failure",
+        "previous_job_namespace": "ihv-cenic",
+        "previous_reason": "direct_odm_job_failed",
+        "previous_state": "failed",
+        "reason": "pinned-gdal-toolchain-after-missing-gdalbuildvrt",
+        "retry_token": "gdal-toolchain-20260721",
+        "reused_cephfs_workspace": True,
+    }
+    audit = (
+        tmp_path
+        / "direct-odm-batch"
+        / "retry-audits"
+        / "2026-07-21T170000Z-gdal-toolchain-20260721.json"
+    )
+    assert (
+        json.loads(audit.read_text(encoding="utf-8"))["created_job"]
+        == retry["metadata"]["name"]
+    )
 
 
 def test_published_cog_verification_preserves_range_spatial_and_titiler_evidence(

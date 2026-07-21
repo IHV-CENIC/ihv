@@ -6,6 +6,7 @@ import subprocess
 import sys
 
 from map.ingestion.direct_odm_batch_jobs import (
+    DIRECT_ODM_PROCESS_IMAGE,
     DIRECT_ODM_JOB_NAMESPACE,
     DIRECT_ODM_SCRATCH_CLAIM,
     build_direct_odm_download_job,
@@ -41,7 +42,7 @@ def test_batch_jobs_preserve_full_resolution_resources_and_paths() -> None:
     }
     assert "nvidia.com/gpu" not in process["resources"]["limits"]
     assert "nvidia.com/gpu" not in process["resources"]["requests"]
-    assert process["image"] == "docker.io/opendronemap/odm:latest"
+    assert process["image"] == DIRECT_ODM_PROCESS_IMAGE
     pod_spec = direct["spec"]["template"]["spec"]
     assert direct["metadata"]["namespace"] == DIRECT_ODM_JOB_NAMESPACE
     assert download["metadata"]["namespace"] == DIRECT_ODM_JOB_NAMESPACE
@@ -57,6 +58,7 @@ def test_batch_jobs_preserve_full_resolution_resources_and_paths() -> None:
     ]
     assert "--radiometric-calibration camera" in process["args"][0]
     assert "--max-concurrency 32" in process["args"][0]
+    assert "for tool in gdalbuildvrt gdal_translate gdalinfo" in process["args"][0]
     assert "test -n \"$(find" in process["args"][0]
     assert all(container["name"] != "upload" for container in pod_spec["containers"])
     assert pod_spec["volumes"][0] == {
@@ -225,6 +227,7 @@ def test_direct_odm_sequential_band_recovery_avoids_four_band_renderer_memory() 
     assert "render_band NIR" in script
     assert "render_band RedEdge" in script
     assert "gdalbuildvrt -separate" in script
+    assert "for tool in gdalbuildvrt gdal_translate gdalinfo" in script
     assert "gdal_translate -of GTiff" in script
     assert "python3 run.py" not in script
 
@@ -302,6 +305,7 @@ def test_direct_odm_spatially_tiled_recovery_renders_tiles_before_bands() -> Non
     assert "ln -s \"$texture\"" in script
     assert "gdalbuildvrt \"$output_dir" not in script
     assert "gdalbuildvrt -separate" in script
+    assert "for tool in gdalbuildvrt gdal_translate gdalinfo" in script
     assert "python3 run.py" not in script
 
 

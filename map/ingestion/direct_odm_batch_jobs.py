@@ -13,6 +13,7 @@ from typing import Any
 
 DIRECT_ODM_JOB_NAMESPACE = "ihv-cenic"
 DIRECT_ODM_SCRATCH_CLAIM = "map-direct-odm-scratch"
+DIRECT_ODM_PROCESS_IMAGE = "docker.io/opendronemap/odm:3.5.6"
 _GIBIBYTE = 1024**3
 
 
@@ -100,6 +101,12 @@ def direct_odm_job_name(dataset_id: str) -> str:
     """Return a bounded, deterministic direct-ODM Job name."""
 
     return _job_name("map-odm", dataset_id)
+
+
+def direct_odm_retry_job_name(dataset_id: str, retry_token: str) -> str:
+    """Return a distinct, auditable Job name for one operator-selected retry."""
+
+    return _job_name("map-odm-retry", f"{dataset_id}-{retry_token}")
 
 
 def direct_odm_download_job_name(dataset_id: str) -> str:
@@ -330,7 +337,7 @@ def _process_container(
         "name": "process",
         # CPU-only Jobs must use the CPU image. The GPU image links dense-reconstruction
         # binaries against libcuda and fails once it reaches those stages without a GPU mount.
-        "image": "docker.io/opendronemap/odm:latest",
+        "image": DIRECT_ODM_PROCESS_IMAGE,
         "command": ["/bin/bash", "-c"],
         "args": [script],
         "env": [
@@ -356,6 +363,7 @@ def _standard_process_script(
 ) -> str:
     return (
         "set -euo pipefail\n"
+        + _gdal_tool_preflight()
         + f"test -n \"$(find '{workdir}/images' -type f -print -quit)\"\n"
             + "python3 - <<'PY'\n"
             + "from pathlib import Path\n"
@@ -410,6 +418,7 @@ def _sequential_band_orthophoto_process_script(
     model_dir = f"{quoted_workdir}/odm_texturing_25d"
     return (
         "set -euo pipefail\n"
+        + _gdal_tool_preflight()
         + f"test -n \"$(find {quoted_workdir}/images -type f -print -quit)\"\n"
         + f"mkdir -p {output_dir}\n"
         + f"export GDAL_CACHEMAX={profile.gdal_cache_max_mib}\n"
@@ -581,6 +590,7 @@ def _spatially_tiled_band_orthophoto_process_script(
     model_dir = f"{quoted_workdir}/odm_texturing_25d"
     return (
         "set -euo pipefail\n"
+        + _gdal_tool_preflight()
         + "shopt -s nullglob\n"
         + f"test -n \"$(find {quoted_workdir}/images -type f -print -quit)\"\n"
         + f"mkdir -p {output_dir}/mesh-tiles\n"
@@ -707,6 +717,12 @@ def _rclone_config_script() -> str:
         "region = ${AWS_DEFAULT_REGION:-us-east-1}\nendpoint = ${AWS_S3_ENDPOINT}\n"
         "force_path_style = true\nEOF\n"
     )
+
+
+def _gdal_tool_preflight() -> str:
+    """Fail before expensive rendering when the pinned processor lacks a required GDAL tool."""
+
+    return "for tool in gdalbuildvrt gdal_translate gdalinfo; do command -v \"$tool\"; done\n"
 
 
 def _direct_odm_resource_profile(entry: Mapping[str, Any]) -> _DirectOdmResourceProfile:

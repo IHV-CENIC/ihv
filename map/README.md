@@ -60,6 +60,8 @@ named `map-dagster-pvc` to point at that endpoint. The editable review sheet is
 
 - [WEBAPP.md](WEBAPP.md) - user-facing map and field-workspace functionality guide
 - [ARCHITECTURE.md](ARCHITECTURE.md) - deployed and planned map stack plus operator runbook
+- [SCALEODM.md](SCALEODM.md) - direct-ODM execution, paused ScaleODM reference, and recovery
+  operations
 - [MAP.md](MAP.md) - product goals, target users, core workflows, and desired user experience
 - [ASSET_SOURCES.md](ASSET_SOURCES.md) - source-of-truth rules for imagery, GIS assets,
   standalone-sorter boundaries, sensor data, and metadata exports

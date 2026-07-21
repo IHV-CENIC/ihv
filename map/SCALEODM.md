@@ -61,6 +61,33 @@ workflow builder still hardcodes `node-type: cpu` and does not expose a GPU
 resource limit, so changing only `SCALEODM_ODM_IMAGE` would not enable CUDA
 for API-created workflows.
 
+### Direct CPU processor recovery
+
+The `ihv-cenic` size-tiered CPU direct-ODM processor is separate from the GPU reference Job
+above. It pins `docker.io/opendronemap/odm:3.5.6` instead of using a floating `latest` tag and
+preflights `gdalbuildvrt`, `gdal_translate`, and `gdalinfo` before it reserves time for a costly
+render. This prevents a toolchain drift from being discovered only after mesh rendering has
+finished.
+
+When an operator has established a concrete processor-only remedy, use the durable targeted
+retry owner rather than cloning a Job by hand. It requires the exact failed dataset, a unique
+retry token, and the observed cause; it creates a distinct Job, retains the failed Job's logs,
+reuses the existing CephFS workspace, and records both the replacement and audit in the approval
+manifest/report directory:
+
+```bash
+PYTHONPATH=mcp/src ./.venv/bin/python -m scripts.retry_direct_odm_batch \
+  --manifest ~/mnt/map-dagster-reports/direct-odm-batch-approval.json \
+  --report-root ~/mnt/map-dagster-reports \
+  --dataset-id <failed-dataset-id> \
+  --retry-token <unique-remedy-token> \
+  --reason <observed-cause-and-remedy>
+```
+
+This is intentionally not an automatic direct-ODM retry: expensive processors must have an
+operator-selected root cause and remedy. The normal batch tick observes the replacement Job and
+then advances it to workspace upload, COG publication, and registration after success.
+
 ## Map report flow
 
 `derivative-plan` continues to be report-only. `scaleodm-submit` remains as a
