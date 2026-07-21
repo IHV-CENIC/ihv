@@ -229,8 +229,8 @@ def test_direct_odm_sequential_band_recovery_avoids_four_band_renderer_memory() 
     assert "python3 run.py" not in script
 
 
-def test_direct_odm_spatially_tiled_band_recovery_remaps_mesh_tiles(tmp_path) -> None:
-    """A tile mesh retains only its local faces while preserving valid OBJ references."""
+def test_direct_odm_spatially_tiled_band_recovery_preserves_odm_mesh_layout(tmp_path) -> None:
+    """A tile retains the source face sequence but collapses nonlocal faces to its anchor."""
 
     source = tmp_path / "source.obj"
     source.write_text(
@@ -270,7 +270,11 @@ def test_direct_odm_spatially_tiled_band_recovery_remaps_mesh_tiles(tmp_path) ->
     assert len(rendered_tiles) == 4
     material_reference = "mtllib " + str((tmp_path / "source.mtl").resolve())
     assert all(material_reference in path.read_text() for path in rendered_tiles)
-    assert all(path.read_text().count("\nf ") == 1 for path in rendered_tiles)
+    for path in rendered_tiles:
+        lines = path.read_text().splitlines()
+        faces = [line.split()[1:] for line in lines if line.startswith("f ")]
+        assert len(faces) == 4
+        assert sum(len(set(face)) == 3 for face in faces) == 1
 
 
 def test_direct_odm_spatially_tiled_recovery_renders_tiles_before_bands() -> None:

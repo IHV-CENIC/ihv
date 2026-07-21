@@ -454,6 +454,7 @@ vertices = []
 texture_coordinates = []
 normals = []
 faces = [[] for _ in range(columns * rows)]
+face_records = []
 material = None
 material_library = None
 xmin = ymin = float("inf")
@@ -489,7 +490,9 @@ for raw in source_path.read_text().splitlines():
         cy = sum(point[2] for point in xy) / len(xy)
         col = min(columns - 1, max(0, int((cx - xmin) / (xmax - xmin) * columns)))
         row = min(rows - 1, max(0, int((cy - ymin) / (ymax - ymin) * rows)))
-        faces[row * columns + col].append((material, refs))
+        tile_index = row * columns + col
+        faces[tile_index].append((material, refs))
+        face_records.append((material, refs, tile_index))
 
 if material_library is None:
     raise SystemExit("mesh is missing an mtllib declaration")
@@ -497,54 +500,48 @@ material_path = (source_path.parent / material_library).resolve()
 metadata = []
 
 
-def remap(reference, vertex_ids, texture_ids, normal_ids):
-    parts = reference.split("/")
-    rendered = [str(vertex_ids[index(parts[0], len(vertices))] + 1)]
-    if len(parts) > 1:
-        rendered.append("" if not parts[1] else str(texture_ids[index(parts[1], len(texture_coordinates))] + 1))
-    if len(parts) > 2:
-        rendered.append("" if not parts[2] else str(normal_ids[index(parts[2], len(normals))] + 1))
-    return "/".join(rendered)
-
-
 for tile_index, tile_faces in enumerate(faces):
     if not tile_faces:
         continue
     vertex_indices = set()
-    texture_indices = set()
-    normal_indices = set()
     for _, refs in tile_faces:
         for reference in refs:
             parts = reference.split("/")
             vertex_indices.add(index(parts[0], len(vertices)))
-            if len(parts) > 1 and parts[1]:
-                texture_indices.add(index(parts[1], len(texture_coordinates)))
-            if len(parts) > 2 and parts[2]:
-                normal_indices.add(index(parts[2], len(normals)))
-    ordered_vertices = sorted(vertex_indices)
-    ordered_textures = sorted(texture_indices)
-    ordered_normals = sorted(normal_indices)
-    vertex_ids = {old: new for new, old in enumerate(ordered_vertices)}
-    texture_ids = {old: new for new, old in enumerate(ordered_textures)}
-    normal_ids = {old: new for new, old in enumerate(ordered_normals)}
+    anchor = vertices[min(vertex_indices)][0]
+    anchor_index = min(vertex_indices)
     row, col = divmod(tile_index, columns)
     tile_path = destination / f"tile-{row}-{col}.obj"
     with tile_path.open("w") as output:
         output.write(f"mtllib {material_path}\n")
-        for old in ordered_vertices:
-            output.write(vertices[old][0] + "\n")
-        for old in ordered_textures:
-            output.write(texture_coordinates[old] + "\n")
-        for old in ordered_normals:
-            output.write(normals[old] + "\n")
+        # Preserve every source index. ODM's OBJ reader has a nonstandard texture-coordinate
+        # reconciliation path; compactly renumbering a partial mesh changes that path and can
+        # make its otherwise homogeneous float textures appear incompatible. Unused vertices are
+        # collapsed to an in-tile anchor so they cannot expand the orthophoto bounds.
+        for vertex_index, vertex in enumerate(vertices):
+            output.write((vertex[0] if vertex_index in vertex_indices else anchor) + "\n")
+        for texture_coordinate in texture_coordinates:
+            output.write(texture_coordinate + "\n")
+        for normal in normals:
+            output.write(normal + "\n")
+        # Retain the original material and face sequence. ODM/PCL treats that sequence as part
+        # of its texture state; omitting faces makes homogeneous float textures look incompatible.
+        # Faces outside this tile collapse onto the in-tile anchor, so they have no raster area.
         previous_material = None
-        for face_material, refs in tile_faces:
+        for face_material, refs, face_tile_index in face_records:
             if face_material != previous_material:
                 output.write(f"usemtl {face_material}\n")
                 previous_material = face_material
-            output.write("f " + " ".join(remap(ref, vertex_ids, texture_ids, normal_ids) for ref in refs) + "\n")
-    xs = [vertices[old][1] for old in ordered_vertices]
-    ys = [vertices[old][2] for old in ordered_vertices]
+            if face_tile_index == tile_index:
+                rendered = refs
+            else:
+                rendered = [
+                    str(anchor_index + 1) + ("/" + ref.split("/", 1)[1] if "/" in ref else "")
+                    for ref in refs
+                ]
+            output.write("f " + " ".join(rendered) + "\n")
+    xs = [vertices[old][1] for old in vertex_indices]
+    ys = [vertices[old][2] for old in vertex_indices]
     metadata.append(
         {
             "faces": len(tile_faces),
