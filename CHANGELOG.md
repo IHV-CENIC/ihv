@@ -2,6 +2,10 @@
 
 ## 2026-07-20
 
+- Added an operator-selected sequential-band ODM recovery for a measured four-band raster that
+  exceeds NRP's 1-TiB per-Pod limit. It renders the verified aligned Red, Green, NIR, and RedEdge
+  meshes one at a time at the original GSD, then streams them into the canonical four-band TIFF.
+
 - Added the explicit `maximum-memory` direct-ODM recovery tier for a measured 184-billion-pixel,
   four-band orthophoto: the NRP per-Pod ceiling of 16 CPU/1 TiB with the 8-GiB GDAL cache cap
   and 16-way concurrency. It remains an operator-selected exception, never a source-inventory

@@ -197,6 +197,34 @@ def test_direct_odm_maximum_memory_recovery_profile_uses_the_per_pod_ceiling() -
     }
 
 
+def test_direct_odm_sequential_band_recovery_avoids_four_band_renderer_memory() -> None:
+    """Measured aligned mesh bounds can preserve resolution without a four-band renderer."""
+
+    entry = _entry() | {
+        "odm_resource_profile": "maximum-memory",
+        "odm_orthophoto_strategy": "sequential-bands",
+        "odm_orthophoto_settings": {
+            "pixels_per_meter": 439.7740374032467,
+            "utm_north_offset": 4256337,
+            "utm_east_offset": 508934,
+            "a_srs": "+proj=utm +zone=10 +datum=WGS84 +units=m +no_defs +type=crs",
+        },
+    }
+    process = build_direct_odm_job(entry, batch_id="sequential-band-recovery")["spec"][
+        "template"
+    ]["spec"]["containers"][0]
+    script = process["args"][0]
+
+    assert script.count("/code/SuperBuild/install/bin/odm_orthophoto") == 1
+    assert "render_band Red" in script
+    assert "render_band Green" in script
+    assert "render_band NIR" in script
+    assert "render_band RedEdge" in script
+    assert "gdalbuildvrt -separate" in script
+    assert "gdal_translate -of GTiff" in script
+    assert "python3 run.py" not in script
+
+
 def _entry() -> dict[str, str]:
     """Return a representative approved multispectral entry."""
 

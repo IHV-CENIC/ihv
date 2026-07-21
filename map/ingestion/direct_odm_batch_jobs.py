@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import hashlib
 import re
+import shlex
 from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any
@@ -144,7 +145,7 @@ def build_direct_odm_job(entry: Mapping[str, Any], *, batch_id: str) -> dict[str
                     "restartPolicy": "Never",
                     "nodeSelector": {"kubernetes.io/os": "linux"},
                     "containers": [
-                        _process_container(job_id, workdir, odm_options, profile),
+                        _process_container(job_id, workdir, odm_options, profile, entry),
                     ],
                     "volumes": [_scratch_workspace_volume()],
                 },
@@ -306,16 +307,48 @@ def _process_container(
     workdir: str,
     odm_options: str,
     profile: _DirectOdmResourceProfile,
+    entry: Mapping[str, Any],
 ) -> dict[str, Any]:
+    sequential_settings = _sequential_band_orthophoto_settings(entry)
+    if sequential_settings is None:
+        script = _standard_process_script(job_id, workdir, odm_options, profile)
+    else:
+        script = _sequential_band_orthophoto_process_script(
+            workdir,
+            profile,
+            sequential_settings,
+        )
     return {
         "name": "process",
         # CPU-only Jobs must use the CPU image. The GPU image links dense-reconstruction
         # binaries against libcuda and fails once it reaches those stages without a GPU mount.
         "image": "docker.io/opendronemap/odm:latest",
         "command": ["/bin/bash", "-c"],
-        "args": [
-            "set -euo pipefail\n"
-            + f"test -n \"$(find '{workdir}/images' -type f -print -quit)\"\n"
+        "args": [script],
+        "env": [
+            {"name": "MAP_SCALEODM_ORTHOPHOTO_RESOLUTION", "value": "0.1"},
+            {"name": "MAP_ODM_GDAL_CACHE_MAX_MIB", "value": profile.gdal_cache_max_mib},
+        ],
+        "envFrom": [{"secretRef": {"name": "scaleodm-secrets"}}],
+        "resources": _resources(
+            cpu=profile.cpu,
+            memory=profile.memory,
+            ephemeral_request=profile.ephemeral_request,
+            ephemeral_limit=profile.ephemeral_limit,
+        ),
+        "volumeMounts": _mounts("workspace", "/workspace"),
+    }
+
+
+def _standard_process_script(
+    job_id: str,
+    workdir: str,
+    odm_options: str,
+    profile: _DirectOdmResourceProfile,
+) -> str:
+    return (
+        "set -euo pipefail\n"
+        + f"test -n \"$(find '{workdir}/images' -type f -print -quit)\"\n"
             + "python3 - <<'PY'\n"
             + "from pathlib import Path\n"
             + "path = Path('/code/venv/lib/python3.12/site-packages/exifread/core/exif_header.py')\n"
@@ -335,20 +368,71 @@ def _process_container(
             + "elif new not in source: raise SystemExit('expected ODM memory expression not found')\n"
             + "PY\n"
             + f"python3 run.py {odm_options} --feature-type sift --max-concurrency {profile.cpu} \\\n  --orthophoto-resolution \"$MAP_SCALEODM_ORTHOPHOTO_RESOLUTION\" \\\n  --project-path /workspace '{job_id}'\n"
-        ],
-        "env": [
-            {"name": "MAP_SCALEODM_ORTHOPHOTO_RESOLUTION", "value": "0.1"},
-            {"name": "MAP_ODM_GDAL_CACHE_MAX_MIB", "value": profile.gdal_cache_max_mib},
-        ],
-        "envFrom": [{"secretRef": {"name": "scaleodm-secrets"}}],
-        "resources": _resources(
-            cpu=profile.cpu,
-            memory=profile.memory,
-            ephemeral_request=profile.ephemeral_request,
-            ephemeral_limit=profile.ephemeral_limit,
-        ),
-        "volumeMounts": _mounts("workspace", "/workspace"),
-    }
+    )
+
+
+def _sequential_band_orthophoto_settings(entry: Mapping[str, Any]) -> Mapping[str, Any] | None:
+    """Return an explicit measured render specification for an oversized four-band raster."""
+
+    strategy = entry.get("odm_orthophoto_strategy")
+    if strategy is None:
+        return None
+    if strategy != "sequential-bands":
+        raise ValueError(f"unsupported direct ODM orthophoto strategy: {strategy}")
+    settings = entry.get("odm_orthophoto_settings")
+    if not isinstance(settings, Mapping):
+        raise ValueError("sequential-bands ODM recovery requires odm_orthophoto_settings")
+    required = ("pixels_per_meter", "utm_north_offset", "utm_east_offset", "a_srs")
+    missing = [name for name in required if not settings.get(name)]
+    if missing:
+        raise ValueError(f"sequential-bands ODM recovery missing settings: {', '.join(missing)}")
+    if float(settings["pixels_per_meter"]) <= 0:
+        raise ValueError("sequential-bands ODM pixels_per_meter must be positive")
+    return settings
+
+
+def _sequential_band_orthophoto_process_script(
+    workdir: str,
+    profile: _DirectOdmResourceProfile,
+    settings: Mapping[str, Any],
+) -> str:
+    """Render aligned multispectral meshes one at a time, then stream them into one GeoTIFF."""
+
+    quoted_workdir = shlex.quote(workdir)
+    pixels_per_meter = shlex.quote(str(settings["pixels_per_meter"]))
+    north_offset = shlex.quote(str(settings["utm_north_offset"]))
+    east_offset = shlex.quote(str(settings["utm_east_offset"]))
+    srs = shlex.quote(str(settings["a_srs"]))
+    output_dir = f"{quoted_workdir}/odm_orthophoto"
+    model_dir = f"{quoted_workdir}/odm_texturing_25d"
+    return (
+        "set -euo pipefail\n"
+        + f"test -n \"$(find {quoted_workdir}/images -type f -print -quit)\"\n"
+        + f"mkdir -p {output_dir}\n"
+        + f"export GDAL_CACHEMAX={profile.gdal_cache_max_mib}\n"
+        + "render_band() {\n"
+        + "  band=$1\n  model=$2\n  output=$3\n"
+        + "  /code/SuperBuild/install/bin/odm_orthophoto \\\n"
+        + "    -inputFiles \"$model\" -logFile \"$output.log\" -outputFile \"$output\" \\\n"
+        + f"    -resolution {pixels_per_meter} -verbose -outputCornerFile \"$output.corners\" \\\n"
+        + "    -bands \"$band\" \\\n"
+        + f"    -utm_north_offset {north_offset} -utm_east_offset {east_offset} -a_srs {srs} \\\n"
+        + "    -co TILED=YES -co COMPRESS=DEFLATE -co PREDICTOR=2 -co BIGTIFF=IF_SAFER \\\n"
+        + f"    -co BLOCKXSIZE=512 -co BLOCKYSIZE=512 -co NUM_THREADS={profile.cpu}\n"
+        + "}\n"
+        + f"render_band Red {model_dir}/red/odm_textured_model_geo.obj {output_dir}/band-red.tif\n"
+        + f"render_band Green {model_dir}/odm_textured_model_geo.obj {output_dir}/band-green.tif\n"
+        + f"render_band NIR {model_dir}/nir/odm_textured_model_geo.obj {output_dir}/band-nir.tif\n"
+        + f"render_band RedEdge {model_dir}/rededge/odm_textured_model_geo.obj {output_dir}/band-rededge.tif\n"
+        + f"gdalbuildvrt -separate {output_dir}/odm_orthophoto.vrt \\\n"
+        + f"  {output_dir}/band-red.tif {output_dir}/band-green.tif {output_dir}/band-nir.tif {output_dir}/band-rededge.tif\n"
+        + "gdal_translate -of GTiff -co TILED=YES -co COMPRESS=DEFLATE -co PREDICTOR=2 \\\n"
+        + f"  -co BIGTIFF=IF_SAFER -co BLOCKXSIZE=512 -co BLOCKYSIZE=512 -co NUM_THREADS={profile.cpu} \\\n"
+        + f"  {output_dir}/odm_orthophoto.vrt {output_dir}/odm_orthophoto.tif\n"
+        + f"gdalinfo -json {output_dir}/odm_orthophoto.tif | python3 -c \\\n"
+        + "'import json, sys; assert len(json.load(sys.stdin).get(\"bands\", [])) == 4'\n"
+        + f"rm -f {output_dir}/band-*.tif {output_dir}/odm_orthophoto.vrt\n"
+    )
 
 
 def _workspace_upload_container(source_prefix: str, workdir: str) -> dict[str, Any]:
