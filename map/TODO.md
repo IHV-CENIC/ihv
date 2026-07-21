@@ -219,11 +219,14 @@
     32-CPU/160-GiB reservation because ODM used half of the host's visible memory—471 GiB—as its
     GDAL cache while rendering the orthophoto. At `2026-07-21T03:14Z`, its already materialized
     859-file/8.03-GiB CephFS workspace was retried without another source transfer at the
-    inventory-selected 16 CPU/96 GiB profile, 16-way concurrency, and an 8-GiB GDAL cache cap;
-    live logs confirm that bounded orthophoto command. The next native runtime rollout also
-    separates source download from processing and chooses 8-CPU/48-GiB, 16-CPU/96-GiB, or
-    32-CPU/160-GiB processing from each approved entry's source-object count and total bytes;
-    only complete small inventories receive a smaller tier.
+    inventory-selected 16 CPU/96 GiB profile, 16-way concurrency, and an 8-GiB GDAL cache cap.
+    That bounded run still OOM-killed at the renderer, proving it is a genuine high-memory
+    orthophoto outlier rather than just a cache-sizing failure. At `2026-07-21T03:22Z`, the
+    explicit `high-memory` recovery profile was admitted on the retained workspace: 16 CPU,
+    192 GiB, the same 16-way concurrency, and the same 8-GiB cache cap. The next native runtime
+    rollout also separates source download from processing and chooses 8-CPU/48-GiB,
+    16-CPU/96-GiB, or 32-CPU/160-GiB processing from each approved entry's source-object count
+    and total bytes; only complete small inventories receive a smaller tier.
   - The next ready F M3M set completed through direct-GPU fallback
     `scaleodm-odm-f-202607031233`: its 18.8 GB source materialized, ODM produced the full
     22,326 x 19,434 five-band orthophoto, and its workspace upload completed. The direct path
