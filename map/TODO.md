@@ -241,9 +241,13 @@
     measured recovery now divides each band mesh into four spatial tiles at the same GSD, mosaics
     each band, and only then assembles the canonical four-band TIFF. Its first attempt exposed
     ODM's relative texture-map lookup; the tile directories now symlink the retained source
-    textures, and the corrected 16-CPU/1-TiB Job started at `2026-07-21T07:35Z`. It successfully
-    opened every Red-tile texture and entered the renderer, with the first 176,184-m² tile at
-    82.9 GiB at the latest live check—well below the Pod limit.
+    textures. That retry then failed before raster allocation because ODM rejects a filtered OBJ
+    face/material sequence even though every retained texture is a float32 TIFF. A 1-pixel/m
+    probe proved the unmodified source mesh succeeds while the filtered tile fails independently
+    of memory. The corrected tile preserves its complete source material and face sequence,
+    collapsing non-tile faces to a zero-area in-tile anchor; the same 1-pixel/m tile probe then
+    completed. The corrected 16-CPU/1-TiB Job was admitted at `2026-07-21T15:41Z`, still reusing
+    the retained CephFS workspace and rendering all tiles at the original GSD.
   - The next ready F M3M set completed through direct-GPU fallback
     `scaleodm-odm-f-202607031233`: its 18.8 GB source materialized, ODM produced the full
     22,326 x 19,434 five-band orthophoto, and its workspace upload completed. The direct path
