@@ -724,8 +724,10 @@ compact (`<=512` objects and `<=8 GiB`) uses 8 CPU/48 GiB, balanced (`<=1200` an
 uses 16 CPU/96 GiB, and every larger or incomplete inventory retains the proven 32 CPU/160 GiB
 profile. ODM's concurrency equals its selected CPU tier. A separate 1-CPU/2-GiB upload Job then
 copies the workspace to S3 and removes it. This prevents a full processor reservation from idling
-during transfer while preserving the full profile for large or uncertain sets. Create the scratch
-claim before submitting a new direct-ODM entry:
+during transfer while preserving the full profile for large or uncertain sets. Each tier also
+caps ODM's host-visible GDAL cache at 4, 8, or 16 GiB respectively, so orthophoto rendering cannot
+overcommit its Pod from the node's larger memory report. Create the scratch claim before submitting
+a new direct-ODM entry:
 
 ```bash
 kubectl -n ihv-cenic apply -f map/k8s/direct-odm-scratch.yaml

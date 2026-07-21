@@ -47,7 +47,10 @@ def test_batch_jobs_preserve_full_resolution_resources_and_paths() -> None:
     assert pod_spec.get("initContainers") is None
     assert "tolerations" not in pod_spec
     assert direct["metadata"]["labels"]["ihv.cenic/resource-profile"] == "full"
-    assert process["env"] == [{"name": "MAP_SCALEODM_ORTHOPHOTO_RESOLUTION", "value": "0.1"}]
+    assert process["env"] == [
+        {"name": "MAP_SCALEODM_ORTHOPHOTO_RESOLUTION", "value": "0.1"},
+        {"name": "MAP_ODM_GDAL_CACHE_MAX_MIB", "value": "16384"},
+    ]
     assert "--radiometric-calibration camera" in process["args"][0]
     assert "--max-concurrency 32" in process["args"][0]
     assert "test -n \"$(find" in process["args"][0]
@@ -127,12 +130,12 @@ def test_direct_odm_resources_scale_only_for_complete_small_source_inventories()
     """Both count and bytes must fit a tier before the processor reservation shrinks."""
 
     cases = (
-        (512, 8 * 1024**3, "compact", "8", "48Gi", "1"),
-        (1200, 16 * 1024**3, "balanced", "16", "96Gi", "2"),
-        (1201, 16 * 1024**3, "full", "32", "160Gi", "2"),
-        (512, 16 * 1024**3 + 1, "full", "32", "160Gi", "2"),
+        (512, 8 * 1024**3, "compact", "8", "48Gi", "1", "4096"),
+        (1200, 16 * 1024**3, "balanced", "16", "96Gi", "2", "8192"),
+        (1201, 16 * 1024**3, "full", "32", "160Gi", "2", "16384"),
+        (512, 16 * 1024**3 + 1, "full", "32", "160Gi", "2", "16384"),
     )
-    for file_count, total_size, profile, cpu, memory, download_cpu in cases:
+    for file_count, total_size, profile, cpu, memory, download_cpu, cache_max_mib in cases:
         entry = _entry() | {"file_count": file_count, "total_size": total_size}
         direct = build_direct_odm_job(entry, batch_id="capacity-test")
         download = build_direct_odm_download_job(entry, batch_id="capacity-test")
@@ -143,6 +146,11 @@ def test_direct_odm_resources_scale_only_for_complete_small_source_inventories()
         assert process["resources"]["requests"]["cpu"] == cpu
         assert process["resources"]["requests"]["memory"] == memory
         assert f"--max-concurrency {cpu}" in process["args"][0]
+        assert "expected ODM memory expression not found" in process["args"][0]
+        assert process["env"][1] == {
+            "name": "MAP_ODM_GDAL_CACHE_MAX_MIB",
+            "value": cache_max_mib,
+        }
         assert downloader["resources"]["requests"]["cpu"] == download_cpu
 
 

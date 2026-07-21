@@ -28,6 +28,7 @@ class _DirectOdmResourceProfile:
     download_memory: str
     download_ephemeral_request: str
     download_ephemeral_limit: str
+    gdal_cache_max_mib: str
 
 
 _COMPACT_DIRECT_ODM_PROFILE = _DirectOdmResourceProfile(
@@ -40,6 +41,7 @@ _COMPACT_DIRECT_ODM_PROFILE = _DirectOdmResourceProfile(
     download_memory="4Gi",
     download_ephemeral_request="10Gi",
     download_ephemeral_limit="50Gi",
+    gdal_cache_max_mib="4096",
 )
 _BALANCED_DIRECT_ODM_PROFILE = _DirectOdmResourceProfile(
     name="balanced",
@@ -51,6 +53,7 @@ _BALANCED_DIRECT_ODM_PROFILE = _DirectOdmResourceProfile(
     download_memory="8Gi",
     download_ephemeral_request="20Gi",
     download_ephemeral_limit="100Gi",
+    gdal_cache_max_mib="8192",
 )
 _FULL_DIRECT_ODM_PROFILE = _DirectOdmResourceProfile(
     name="full",
@@ -62,6 +65,7 @@ _FULL_DIRECT_ODM_PROFILE = _DirectOdmResourceProfile(
     download_memory="8Gi",
     download_ephemeral_request="20Gi",
     download_ephemeral_limit="100Gi",
+    gdal_cache_max_mib="16384",
 )
 
 
@@ -295,9 +299,21 @@ def _process_container(
             + "if old in source: path.write_text(source.replace(old, new, 1))\n"
             + "elif new not in source: raise SystemExit('expected exifread expression not found')\n"
             + "PY\n"
+            + "python3 - <<'PY'\n"
+            + "from pathlib import Path\n"
+            + "path = Path('/code/opendm/concurrency.py')\n"
+            + "source = path.read_text()\n"
+            + "old = 'return max(minimum, (virtual_memory().available / 1024 / 1024) * use_at_most)'\n"
+            + "new = \"return max(minimum, min(int(os.environ.get('MAP_ODM_GDAL_CACHE_MAX_MIB', '8192')), (virtual_memory().available / 1024 / 1024) * use_at_most))\"\n"
+            + "if old in source: path.write_text(source.replace(old, new, 1))\n"
+            + "elif new not in source: raise SystemExit('expected ODM memory expression not found')\n"
+            + "PY\n"
             + f"python3 run.py {odm_options} --feature-type sift --max-concurrency {profile.cpu} \\\n  --orthophoto-resolution \"$MAP_SCALEODM_ORTHOPHOTO_RESOLUTION\" \\\n  --project-path /workspace '{job_id}'\n"
         ],
-        "env": [{"name": "MAP_SCALEODM_ORTHOPHOTO_RESOLUTION", "value": "0.1"}],
+        "env": [
+            {"name": "MAP_SCALEODM_ORTHOPHOTO_RESOLUTION", "value": "0.1"},
+            {"name": "MAP_ODM_GDAL_CACHE_MAX_MIB", "value": profile.gdal_cache_max_mib},
+        ],
         "envFrom": [{"secretRef": {"name": "scaleodm-secrets"}}],
         "resources": _resources(
             cpu=profile.cpu,

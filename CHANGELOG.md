@@ -2,6 +2,11 @@
 
 ## 2026-07-20
 
+- Bounded direct-ODM's GDAL cache per size tier after a 32-CPU/160-GiB H4 run inherited a
+  471-GiB host-memory cache target and was OOM-killed while rendering its orthophoto. Compact,
+  balanced, and full profiles now cap that cache at 4, 8, and 16 GiB while preserving their
+  matching 8-, 16-, and 32-way ODM concurrency.
+
 - Split direct-ODM source transfer into its own low-resource CephFS Job, so the size-tiered
   processing Job does not reserve compute while downloading. Complete small inventories now use
   8 CPU/48 GiB or 16 CPU/96 GiB profiles, while large or incomplete inventories retain the
