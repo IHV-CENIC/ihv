@@ -1,4 +1,4 @@
-<!-- working-on: Complete the measured sequential-band H4 direct-ODM recovery. -->
+<!-- working-on: Complete the measured spatially tiled H4 direct-ODM recovery. -->
 
 # Map Application TODO
 
@@ -236,7 +236,14 @@
     vertices and exact bounds. At `2026-07-21T07:09Z`, the replacement began the Red, Green, NIR,
     and RedEdge renders sequentially at the original GSD, then streams the four aligned TIFFs
     into the canonical four-band output. It reuses the same CephFS workspace and starts with the
-    Red mesh, so it no longer holds four texture sets in one renderer process.
+    Red mesh, so it no longer holds four texture sets in one renderer process. The Red-only
+    render nevertheless OOM-killed at the same 1-TiB ceiling at `2026-07-21T07:22Z`. The
+    measured recovery now divides each band mesh into four spatial tiles at the same GSD, mosaics
+    each band, and only then assembles the canonical four-band TIFF. Its first attempt exposed
+    ODM's relative texture-map lookup; the tile directories now symlink the retained source
+    textures, and the corrected 16-CPU/1-TiB Job started at `2026-07-21T07:35Z`. It successfully
+    opened every Red-tile texture and entered the renderer, with the first 176,184-m² tile at
+    82.9 GiB at the latest live check—well below the Pod limit.
   - The next ready F M3M set completed through direct-GPU fallback
     `scaleodm-odm-f-202607031233`: its 18.8 GB source materialized, ODM produced the full
     22,326 x 19,434 five-band orthophoto, and its workspace upload completed. The direct path
