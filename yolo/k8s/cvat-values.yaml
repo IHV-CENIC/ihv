@@ -91,8 +91,10 @@ cvat:
           value: https://cvat-ihv-cenic.nrp-nautilus.io
       resources:
         requests:
-          cpu: "1"
-          memory: 2Gi
+          # The colocated nginx sidecar has the namespace-minimum 1m/5Mi
+          # reservation. Keep the complete server Pod at exactly 1 CPU/2 GiB.
+          cpu: 999m
+          memory: 2043Mi
         limits:
           cpu: "1"
           memory: 2Gi

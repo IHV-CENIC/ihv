@@ -15,7 +15,7 @@
 #   1: The shared uploader cannot be found or the delegated upload exits non-zero.
 #
 # Env vars read from ~/.config/ihv/upload.env:
-#   LOCAL_DIR                — directory to upload (default: /Volumes/ihv-cenic-nvme/IHV-UPLOAD)
+#   LOCAL_DIR                — directory to upload (default: /Volumes/ihv-studio-ext/IHV-UPLOAD)
 #   S3_BUCKET                — bucket name (default: ihv-cenic)
 #   S3_ENDPOINT_URL          — Ceph endpoint (default: https://s3-west.nrp-nautilus.io)
 #   AWS_ACCESS_KEY_ID        — S3 access key (required)
@@ -23,7 +23,7 @@
 #   S3_PREFIX                — optional destination prefix inside the bucket
 #                              (default: IHV_UPLOAD)
 #   SORTED_LOCAL_DIR          — canonical sorted source
-#                               (default: /Volumes/ihv-cenic-nvme/IHV/SORTED)
+#                               (default: /Volumes/ihv-studio-ext/IHV/SORTED)
 #   SORTED_S3_PREFIX          — canonical sorted destination (default: IHV/SORTED)
 #   PREUPLOAD_RECONCILE      — set to 0 to skip the local quarantine/alignment pass
 #   PREUPLOAD_RECONCILE_REQUIRED — set to 0 only to allow upload when the sorting-copy report

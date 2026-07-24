@@ -34,6 +34,7 @@ def test_push_image_from_pod_uses_direct_splat_helpers_and_templates() -> None:
     assert '"${root}/splat/k8s/rbac/push-image-from-pod.rbac.yaml"' in script
     assert '"${root}/splat/k8s/jobs/push-image-from-pod.job.yaml"' in script
     assert "SOURCE_TAR_FETCH_RETRIES:=5" in script
+    assert "SOURCE_IMAGE_REFERENCE:=${DESTINATION_IMAGE}" in script
     assert canonical_wait in script
     assert "WAIT_JOB_HELPER" not in script
     assert "wait_for_push_job_completion" not in script

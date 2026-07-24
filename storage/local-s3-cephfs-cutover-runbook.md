@@ -87,7 +87,7 @@ kubectl -n ihv-cenic apply -f storage/k8s/s3-to-cephfs-cronjob.yaml
 ## Phase 2 — Verify macOS LaunchAgents on macOS
 
 Run the full install **on the backup Mac** (the machine with
-`/Volumes/ihv-cenic-nvme/IHV-UPLOAD`). Run the mount-only installers on any operator Mac that
+`/Volumes/ihv-studio-ext/IHV-UPLOAD`). Run the mount-only installers on any operator Mac that
 needs local S3 and/or CephFS access without automated uploads.
 
 ### 2a. Install or re-install LaunchAgents
@@ -130,7 +130,7 @@ Edit `~/.config/ihv/upload.env` (created by the installer if absent):
 
 ```bash
 # Required for S3 mount and S3 upload
-LOCAL_DIR=/Volumes/ihv-cenic-nvme/IHV-UPLOAD
+LOCAL_DIR=/Volumes/ihv-studio-ext/IHV-UPLOAD
 S3_BUCKET=ihv-cenic
 S3_ENDPOINT_URL=https://s3-west.nrp-nautilus.io
 AWS_ACCESS_KEY_ID=<your-key>
@@ -174,8 +174,8 @@ launchctl kickstart -k gui/$(id -u)/com.ihv.s3-mount
 Only required on the backup Mac when `com.ihv.nightly-upload` is installed.
 
 ```bash
-diskutil info /Volumes/ihv-cenic-nvme
-# Expected: Volume Name: ihv-cenic-nvme
+diskutil info /Volumes/ihv-studio-ext
+# Expected: Volume Name: ihv-studio-ext
 ```
 
 ---
@@ -256,7 +256,7 @@ The repo-side cleanup that matches the live cluster state is now complete as wel
 ## Quick-reference: what each LaunchAgent does
 
 - `com.ihv.nightly-upload` (02:00 daily): `run-nightly-upload.sh` → `upload_ihv_data.sh` →
-  `aws s3 sync /Volumes/ihv-cenic-nvme/IHV-UPLOAD s3://ihv-cenic/IHV_UPLOAD/`
+  `aws s3 sync /Volumes/ihv-studio-ext/IHV-UPLOAD s3://ihv-cenic/IHV_UPLOAD/`
 - `com.ihv.s3-mount` (login): `run-s3-mount.sh` → rclone mounts `s3://ihv-cenic` at
   `/Volumes/ihv-s3`
 - `com.ihv.cephfs-mount` (login): `run-cephfs-mount.sh` → rclone mounts WebDAV at

@@ -105,11 +105,16 @@ container_indent = ""
 resources = [
     "          resources:\n",
     "            requests:\n",
-    "              cpu: 100m\n",
-    "              memory: 256Mi\n",
+    # The namespace LimitRange requires at least 1m CPU and 5Mi memory for every
+    # container. The backend request is correspondingly reduced by that amount
+    # in cvat-values.yaml so their Pod total remains exactly 1 CPU and 2 GiB.
+    "              cpu: 1m\n",
+    "              memory: 5Mi\n",
     "            limits:\n",
-    "              cpu: 500m\n",
-    "              memory: 1Gi\n",
+    "              cpu: 200m\n",
+    # 429,496,730 bytes rounds 0.4 GiB up to the nearest whole byte. Together
+    # with the backend's 2 GiB limit this is the requested 1.2x Pod limit.
+    "              memory: \"429496730\"\n",
 ]
 
 for line in lines:

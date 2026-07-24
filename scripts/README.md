@@ -41,7 +41,9 @@ Use this directory for reusable repo-level utilities. Put storage-only helpers i
 - `wait_job.sh`: shared Kubernetes Job wait helper reused by splat submit/build flows; failed
   waits now persist the same S3-backed triage bundles used by manual operators.
 - `push_image_from_pod.sh`: relays a built `/workspace/image.tar` from a source pod into a push
-  job, then uses `wait_job.sh` for its bounded completion and failure diagnostics.
+  job, then uses `wait_job.sh` for its bounded completion and failure diagnostics. Set
+  `SOURCE_IMAGE_REFERENCE` when retagging an archive whose embedded source reference differs
+  from `DESTINATION_IMAGE`.
 - `retry_k8s_job.py`: recreates a Kubernetes Job from a previous manifest/spec; run it as
   `PYTHONPATH=mcp/src python3 -m scripts.retry_k8s_job` from the repo root.
 - `retry_direct_odm_batch.py`: requeues one explicitly selected failed direct-ODM processor with

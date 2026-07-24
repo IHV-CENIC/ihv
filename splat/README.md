@@ -3,7 +3,7 @@
 This repo is a framework for running a reproducible, per-scene pipeline on the NRP/Nautilus
 Kubernetes cluster:
 
-- back up field data from the macOS external volume (`/Volumes/ihv-cenic-nvme/IHV-UPLOAD`) to
+- back up field data from the macOS external volume (`/Volumes/ihv-studio-ext/IHV-UPLOAD`) to
   `s3://ihv-cenic/IHV_UPLOAD/`, then mirror that prefix into CephFS with the K8s CronJob
   `ihv-s3-to-cephfs-nightly` — mostly image and video data collected from various sources
   (mavic m3m and hero mini drones, insta360 camera) - organized by block/date/source

@@ -5,7 +5,7 @@
 #   com.ihv.s3-mount      — mounts the configured S3 bucket at /Volumes/ihv-s3 on login
 #   com.ihv.s3-mountpoint — root helper that recreates /Volumes/ihv-s3 after reboot/sleep
 #   com.ihv.cephfs-mount  — mounts CephFS WebDAV at ~/mnt/ihv-cephfs on login
-#   com.ihv.nightly-upload — backs up /Volumes/ihv-cenic-nvme/IHV-UPLOAD to S3 at 02:00
+#   com.ihv.nightly-upload — backs up /Volumes/ihv-studio-ext/IHV-UPLOAD to S3 at 02:00
 #
 # Purpose: Select the requested agent mode, load environment settings, and coordinate direct
 #          macOS installation and summary owners.
@@ -140,7 +140,7 @@ source "${MACOS_INSTALL_ENV_FILE}"
 S3_BUCKET="${S3_BUCKET:-ihv-s3}"
 s3_mount_point="${IHV_MOUNT_POINT:-$(default_s3_mount_point "${S3_BUCKET}")}"
 cephfs_mount_point="${CEPHFS_MOUNT_POINT:-${HOME}/mnt/ihv-cephfs}"
-local_dir="${LOCAL_DIR:-/Volumes/ihv-cenic-nvme/IHV-UPLOAD}"
+local_dir="${LOCAL_DIR:-/Volumes/ihv-studio-ext/IHV-UPLOAD}"
 s3_prefix="${S3_PREFIX:-IHV_UPLOAD}"
 
 if [[ "${install_s3_agent}" -eq 1 ]]; then

@@ -12,7 +12,7 @@ MACOS_INSTALL_DAEMON_LOGS_DIR="/tmp/daemon-logs"
 S3_BUCKET="ihv-cenic"
 s3_mount_point="/Volumes/ihv-s3"
 cephfs_mount_point="/tmp/ihv-cephfs"
-local_dir="/Volumes/ihv-cenic-nvme/IHV-UPLOAD"
+local_dir="/Volumes/ihv-studio-ext/IHV-UPLOAD"
 s3_prefix="IHV_UPLOAD"
 
 for install_mode in s3 cephfs nightly all; do

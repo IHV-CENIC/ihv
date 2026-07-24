@@ -123,6 +123,16 @@ def test_reconcile_defaults_canonical_storage_to_the_sibling_ihv_tree(
     assert Path(args.sorted_root) == tmp_path / "IHV/SORTED/BLOCKS"
 
 
+def test_reconcile_default_raw_root_uses_the_studio_external_drive(monkeypatch) -> None:
+    """The backup reconcile defaults to the current external-drive topology."""
+
+    monkeypatch.delenv("LOCAL_DIR", raising=False)
+
+    args = reconcile_cli.parse_args([])
+
+    assert Path(args.local_root) == Path("/Volumes/ihv-studio-ext/IHV-UPLOAD")
+
+
 def test_required_reconcile_cannot_skip_sorted_alignment(monkeypatch) -> None:
     """Required mode rejects an explicit alignment bypass."""
 

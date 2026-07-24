@@ -25,10 +25,11 @@
     task ID in a manifest so the derived video is auditable and safely reusable.
 
 - [x] Reduce CVAT's idle resource footprint without weakening active annotation capacity.
-  - Helm revision 16 runs the server, every persistent worker, and its short-lived initializer
-    at the 1-CPU/2-GiB baseline; SAM3 stays at zero until explicitly scaled for an annotation
-    session. The initializer completed, and the in-cluster CVAT smoke test and public API
-    returned `200` after rollout.
+  - Helm revision 17 runs every persistent worker and its short-lived initializer at the
+    1-CPU/2-GiB baseline. The server's colocated nginx sidecar is budgeted so the full Pod
+    requests 1 CPU/2 GiB and limits itself to 1.2 CPU/2.4 GiB; SAM3 stays at zero until
+    explicitly scaled for an annotation session. The initializer completed, and the in-cluster
+    CVAT smoke test and public API returned `200` after rollout.
 
 - [x] deploy CVAT to cluster in ihv-cenic namespace; see
       <https://docs.cvat.ai/docs/administration/community/advanced/k8s_deployment_with_helm/#deployment>

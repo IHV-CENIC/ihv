@@ -253,7 +253,7 @@ exported as `NOTEBOOK_DATA_ROOT`, so notebook workflows can use it as the defaul
 data root. Treat this mount as read-only input data; write derived outputs to a scratch PVC,
 home directory, or S3 export path.
 
-The PVC is populated by the storage backup flow: `/Volumes/ihv-cenic-nvme/IHV-UPLOAD` on the
+The PVC is populated by the storage backup flow: `/Volumes/ihv-studio-ext/IHV-UPLOAD` on the
 backup Mac → `s3://ihv-cenic/IHV_UPLOAD/` → `ihv-s3-to-cephfs-nightly` →
 `/home/shared/ihv-data/IHV_UPLOAD` in JupyterHub.
 

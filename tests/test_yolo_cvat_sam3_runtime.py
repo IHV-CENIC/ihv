@@ -70,7 +70,10 @@ def test_cvat_limits_idle_worker_reservations_and_parks_sam3() -> None:
         "limits": {"cpu": "1", "memory": "2Gi"},
     }
     assert backend["initializer"]["resources"] == baseline_resources
-    assert backend["server"]["resources"] == baseline_resources
+    assert backend["server"]["resources"] == {
+        "requests": {"cpu": "999m", "memory": "2043Mi"},
+        "limits": {"cpu": "1", "memory": "2Gi"},
+    }
 
     workers = backend["worker"]
     for worker_name in ("chunks", "export", "import"):
@@ -85,6 +88,12 @@ def test_cvat_limits_idle_worker_reservations_and_parks_sam3() -> None:
         "requests": {"cpu": "4", "memory": "24Gi", "nvidia.com/gpu": "1"},
         "limits": {"cpu": "4", "memory": "24Gi", "nvidia.com/gpu": "1"},
     }
+
+    deploy_script = (REPO_ROOT / "yolo" / "scripts" / "deploy_cvat.sh").read_text()
+    assert '"              cpu: 1m\\n",' in deploy_script
+    assert '"              memory: 5Mi\\n",' in deploy_script
+    assert '"              cpu: 200m\\n",' in deploy_script
+    assert '"              memory: \\"429496730\\"\\n",' in deploy_script
 
 
 def test_cvat_check_uses_a_single_pod_for_optional_sam3_smoke_checks() -> None:

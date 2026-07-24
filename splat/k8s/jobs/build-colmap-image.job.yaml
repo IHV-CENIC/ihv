@@ -234,16 +234,18 @@ spec:
         - name: skopeo-push
           image: __SKOPEO_IMAGE__
           imagePullPolicy: IfNotPresent
-          command: ["skopeo"]
+          command: ["/bin/sh", "-ceu"]
           args:
-            - copy
-            - --debug
-            - --dest-authfile=/kaniko/.docker/config.json
-            - --dest-compress
-            - --dest-compress-format=gzip
-            - --retry-times=20
-            - docker-archive:/workspace/image.tar:__DESTINATION_IMAGE__
-            - docker://__DESTINATION_IMAGE__
+            - |
+              skopeo copy \
+                --debug \
+                --dest-authfile=/kaniko/.docker/config.json \
+                --dest-compress \
+                --dest-compress-format=gzip \
+                --retry-times=20 \
+                docker-archive:/workspace/image.tar:__DESTINATION_IMAGE__ \
+                docker://__DESTINATION_IMAGE__
+              echo "OK: image push complete: __DESTINATION_IMAGE__"
           volumeMounts:
             - name: docker-config
               mountPath: /kaniko/.docker

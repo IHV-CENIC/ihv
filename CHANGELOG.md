@@ -2,6 +2,11 @@
 
 ## 2026-07-24
 
+- Tuned the live CVAT server Pod at Helm revision 17 to request exactly 1 CPU/2 GiB and limit
+  CPU/memory to 1.2 CPU/2.4 GiB. The colocated nginx sidecar retains only the namespace-minimum
+  1m CPU/5 MiB scheduling request, while CVAT's backend preserves its 1 CPU/2 GiB active limit.
+  The in-cluster smoke request and public CVAT API both returned `200` after rollout.
+
 - Completed the canonical sorted-media S3 cutover. The backup Mac checked 214,040 retained
   legacy-prefix files against its new local canonical tree with zero differences, copied 2.919
   TiB to `IHV/SORTED/`, and verified the canonical S3 prefix. Its updated no-delete nightly
@@ -9,6 +14,17 @@
   and `IHV/SORTED/` separately. It skips historical correction rows wholly inside the retired
   prefix while keeping mixed or noncanonical rows as hard errors. Direct two-way S3 jobs remain
   off: their no-write previews require more backup-disk headroom than the 494 GiB available.
+
+- Rolled the Dagster webserver, daemon, and future run pods to immutable image
+  `sha256:8a04de45530e04a46ea7a454ed2e1f006562e23d9844296a53e8ddd6b7d478df`. The live source is
+  `s3://ihv-cenic/IHV/SORTED/BLOCKS/`; its in-cluster S3 inventory found 214,063 canonical
+  objects (3,210,013,564,092 bytes), zero retired-prefix objects, and healthy frontend/TiTiler
+  endpoints.
+
+- Made every in-cluster Skopeo push emit `OK: image push complete: …` only after its copy and
+  manifest write succeed. Recovery relays now also accept the archive's source image reference
+  separately from their destination tag, permitting a verified archive to be retagged without a
+  rebuild.
 
 - Published and runtime-validated the YOLO JupyterHub image. Its baseline-resource smoke Pod
   verified the three packaged workflows in `/usr/local/share/ihv-notebooks`, all required

@@ -68,7 +68,7 @@ the visible files with their tracked sources.
 
 The primary field-data path is local -> S3 -> CephFS:
 
-1. The backup Mac reads `/Volumes/ihv-cenic-nvme/IHV-UPLOAD` and syncs it to
+1. The backup Mac reads `/Volumes/ihv-studio-ext/IHV-UPLOAD` and syncs it to
    `s3://ihv-cenic/IHV_UPLOAD/`.
 2. The `ihv-s3-to-cephfs-nightly` CronJob mirrors that `IHV_UPLOAD/` prefix into the
    `ihv-data-cephfs` PVC at `/home/shared/ihv-data/IHV_UPLOAD`.

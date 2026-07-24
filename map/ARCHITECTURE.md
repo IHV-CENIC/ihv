@@ -26,8 +26,8 @@ services or a production-control plane.
 
 ```text
 Backup Mac
-  /Volumes/ihv-cenic-nvme/IHV-UPLOAD
-  /Volumes/ihv-cenic-nvme/IHV/SORTED
+  /Volumes/ihv-studio-ext/IHV-UPLOAD
+  /Volumes/ihv-studio-ext/IHV/SORTED
        |
        | scheduled sync
        v
@@ -80,11 +80,15 @@ records do not become STAC items.
 | Spatial and catalog metadata | PostGIS and pgSTAC | `map-postgis` | Boundaries, sensors, spatial records, STAC collections/items, and private field-capture tables. |
 | Sensor measurements | InfluxDB | Existing Influx deployment | Live readings; the public map currently uses only the PostGIS-linked location inventory. |
 
-At the synchronized backup-machine rollout, the staged uploader will synchronize raw intake
-from `/Volumes/ihv-cenic-nvme/IHV-UPLOAD` to `s3://ihv-cenic/IHV_UPLOAD/`, then synchronizes
-the sibling `/Volumes/ihv-cenic-nvme/IHV/SORTED` tree to `s3://ihv-cenic/IHV/SORTED/`. Until
-then no deployment is permitted. The `ihv-s3-to-cephfs-nightly` CronJob continues to mirror the
-operational intake prefix to `/home/shared/ihv-data/IHV_UPLOAD` on the shared CephFS PVC.
+The synchronized backup-machine rollout is complete. Its no-delete nightly uploader first
+reconciles the local backup, then synchronizes raw intake from
+`/Volumes/ihv-studio-ext/IHV-UPLOAD` to `s3://ihv-cenic/IHV_UPLOAD/` and the sibling
+`/Volumes/ihv-studio-ext/IHV/SORTED` tree to `s3://ihv-cenic/IHV/SORTED/`. Direct two-way S3
+reconciliation remains deliberately disabled: its previews exceed the backup disk's safe
+headroom, so neither recurring direct-bisync agent may be loaded until capacity is added or an
+explicit retention cleanup is approved. The `ihv-s3-to-cephfs-nightly` CronJob continues to
+mirror the operational intake prefix to `/home/shared/ihv-data/IHV_UPLOAD` on the shared CephFS
+PVC.
 
 S3 remains the durable media authority. The CephFS copy, Dagster PVC, local rclone report mount,
 and browser cache are operational replicas or views and must not be treated as independent

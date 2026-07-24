@@ -162,14 +162,16 @@ spec:
         - name: skopeo-push
           image: quay.io/skopeo/stable:v1.14.0
           imagePullPolicy: IfNotPresent
-          command: ["skopeo"]
+          command: ["/bin/sh", "-ceu"]
           args:
-            - copy
-            - --debug
-            - --dest-authfile=/docker-config/config.json
-            - --retry-times=20
-            - docker-archive:/workspace/image.tar
-            - docker://gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/nerfstudio-jupyterhub:latest
+            - |
+              skopeo copy \
+                --debug \
+                --dest-authfile=/docker-config/config.json \
+                --retry-times=20 \
+                docker-archive:/workspace/image.tar \
+                docker://gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/nerfstudio-jupyterhub:latest
+              echo "OK: image push complete: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/nerfstudio-jupyterhub:latest"
           volumeMounts:
             - name: docker-config
               mountPath: /docker-config

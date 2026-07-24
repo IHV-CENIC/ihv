@@ -80,9 +80,11 @@ It requires cluster-scoped Nuclio CRDs that this namespace cannot install. The o
 namespace-scoped controller assets remain under `k8s/cvat-nuclio-values.yaml` and
 `k8s/nuclio-namespace-values.yaml`; use them only for an intentional native-function rollout.
 
-Idle capacity is deliberately bounded: long-lived CVAT server and worker pods use at most 1 CPU
-and 2 GiB, and chunk, export, and import each retain only one worker. SAM3 is on demand rather
-than holding a GPU and its 4-CPU/24-GiB model process while idle. Run
+Idle capacity is deliberately bounded: each long-lived CVAT worker uses at most 1 CPU and 2 GiB.
+The server's backend-plus-nginx Pod requests exactly 1 CPU/2 GiB and limits itself to 1.2 CPU/2.4
+GiB; the sidecar holds only the namespace-minimum 1m CPU/5 MiB request. Chunk, export, and import
+each retain only one worker. SAM3 is on demand rather than holding a GPU and its 4-CPU/24-GiB
+model process while idle. Run
 `SAM3_SHIM_REQUIRED=1 yolo/scripts/check_cvat.sh` only while SAM3 is deliberately scaled up.
 
 YOLO JupyterHub Profile

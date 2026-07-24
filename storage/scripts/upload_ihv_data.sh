@@ -4,8 +4,8 @@ set -euo pipefail
 # Back up a local filesystem tree to IHV's primary S3 bucket.
 #
 # This is the local-machine side of the local → S3 → CephFS flow. By default it backs up the
-# IHV-UPLOAD folder on the external "ihv-cenic-nvme" volume mounted at
-# /Volumes/ihv-cenic-nvme to the historical IHV_UPLOAD/ prefix in the existing S3 bucket.
+# IHV-UPLOAD folder on the external "ihv-studio-ext" volume mounted at
+# /Volumes/ihv-studio-ext to the historical IHV_UPLOAD/ prefix in the existing S3 bucket.
 # Canonical sorted media lives below the sibling IHV/SORTED/BLOCKS tree. The IHV/SORTED parent is
 # synced separately to S3 so newly organized media never returns to the operational intake tree.
 #
@@ -17,11 +17,11 @@ set -euo pipefail
 # Optional env vars:
 #   S3_ENDPOINT_URL        — override endpoint (recommended for laptop uploads;
 #                            e.g. https://s3-west.nrp-nautilus.io)
-#   LOCAL_DIR              — source directory (default: /Volumes/ihv-cenic-nvme/IHV-UPLOAD)
+#   LOCAL_DIR              — source directory (default: /Volumes/ihv-studio-ext/IHV-UPLOAD)
 #   S3_PREFIX              — optional destination prefix inside the bucket
 #                            (default: IHV_UPLOAD)
 #   SORTED_LOCAL_DIR        — canonical sorted directory
-#                            (default: /Volumes/ihv-cenic-nvme/IHV/SORTED)
+#                            (default: /Volumes/ihv-studio-ext/IHV/SORTED)
 #   SORTED_S3_PREFIX        — canonical sorted destination (default: IHV/SORTED)
 #   DELETE_REMOVED         — set to 1 to delete S3 objects missing locally (default: 0)
 #   DRY_RUN                — set to 1 to print the aws command without executing it
@@ -29,7 +29,7 @@ set -euo pipefail
 #                            optional — omit to skip the device check (disk identifiers
 #                            can change between reconnects; volume name is the primary guard)
 #   EXPECTED_VOLUME_NAME   — macOS volume name to verify when diskutil exists
-#                            (default: ihv-cenic-nvme)
+#                            (default: ihv-studio-ext)
 #   SKIP_VOLUME_CHECK      — set to 1 to skip diskutil device/name verification
 #
 # Example:
@@ -55,7 +55,7 @@ fi
 : "${AWS_ACCESS_KEY_ID:?AWS_ACCESS_KEY_ID is required}"
 : "${AWS_SECRET_ACCESS_KEY:?AWS_SECRET_ACCESS_KEY is required}"
 
-local_dir="${1:-${LOCAL_DIR:-/Volumes/ihv-cenic-nvme/IHV-UPLOAD}}"
+local_dir="${1:-${LOCAL_DIR:-/Volumes/ihv-studio-ext/IHV-UPLOAD}}"
 
 if [[ ! -d "${local_dir}" ]]; then
     echo "Local directory not found: ${local_dir}" >&2
@@ -84,7 +84,7 @@ verify_expected_volume() {
     fi
 
     expected_device="${EXPECTED_VOLUME_DEVICE:-}"
-    expected_name="${EXPECTED_VOLUME_NAME:-ihv-cenic-nvme}"
+    expected_name="${EXPECTED_VOLUME_NAME:-ihv-studio-ext}"
     diskutil_target="${local_dir%/}"
     if [[ "${diskutil_target}" == /Volumes/*/* ]]; then
         volume_subpath="${diskutil_target#/Volumes/}"
@@ -116,7 +116,7 @@ verify_expected_volume() {
 
 verify_expected_volume
 
-sorted_local_dir="${SORTED_LOCAL_DIR:-/Volumes/ihv-cenic-nvme/IHV/SORTED}"
+sorted_local_dir="${SORTED_LOCAL_DIR:-/Volumes/ihv-studio-ext/IHV/SORTED}"
 legacy_sorted_dir="${local_dir%/}/_sorted_data"
 if [[ ! -d "${sorted_local_dir}" ]]; then
     echo "Canonical sorted directory not found: ${sorted_local_dir}" >&2

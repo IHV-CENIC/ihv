@@ -20,8 +20,8 @@ RUN apt-get update \
       procps \
     && rm -rf /var/lib/apt/lists/*
 
-RUN curl -fsSL \
-      "https://downloads.sourceforge.net/project/exiftool/Image-ExifTool-${EXIFTOOL_VERSION}.tar.gz" \
+RUN curl --retry 4 --retry-all-errors --connect-timeout 30 --max-time 600 -fsSL \
+      "https://phoenixnap.dl.sourceforge.net/project/exiftool/Image-ExifTool-${EXIFTOOL_VERSION}.tar.gz" \
       -o /tmp/Image-ExifTool.tar.gz \
     && mkdir -p /tmp/Image-ExifTool \
     && tar -xzf /tmp/Image-ExifTool.tar.gz -C /tmp/Image-ExifTool --strip-components=1 \

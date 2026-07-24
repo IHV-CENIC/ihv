@@ -1,4 +1,4 @@
-<!-- working-on: change the canonical 'sorted' folder from s3:ihv-cenic/IHV_UPLOAD/_sorted_data to s3:ihv-cenic/IHV/SORTED -->
+<!-- working-on: Priority Task — change the canonical 'sorted' folder from s3:ihv-cenic/IHV_UPLOAD/_sorted_data to s3:ihv-cenic/IHV/SORTED -->
 
 # Map Application TODO
 
@@ -52,9 +52,35 @@
     volume has only 494 GiB free. Do not load either recurring job until backup capacity is
     increased or an explicit retention cleanup has created safe headroom.
   - [x] Install the canonical no-delete nightly uploader on the backup Mac. It now validates
-    the retired local root is absent, reconciles in dry-run mode without moving files, and
-    uploads `IHV_UPLOAD/` and sibling `IHV/SORTED/` separately. The 2026-07-24 live dry-run
-    passed; the `com.ihv.nightly-upload` LaunchAgent is loaded for its next 02:00 run.
+        the retired local root is absent, reconciles in dry-run mode without moving files, and
+        uploads `IHV_UPLOAD/` and sibling `IHV/SORTED/` separately. The 2026-07-24 live dry-run
+        passed; the `com.ihv.nightly-upload` LaunchAgent is loaded for its next 02:00 run.
+  - On 2026-07-24, rolled the Dagster webserver, daemon, and future run-pod image to immutable
+    `sha256:8a04de45530e04a46ea7a454ed2e1f006562e23d9844296a53e8ddd6b7d478df`. The live runtime
+    reports `s3://ihv-cenic/IHV/SORTED/BLOCKS/`; an in-cluster direct-S3 inventory found
+    214,063 canonical objects (3,210,013,564,092 bytes) and zero objects in the retired prefix.
+    Frontend and TiTiler health checks returned `200`.
+  - This workstation does not currently have an SSH identity accepted by
+    `IHV-Mac-Studio.local`, so it could not directly invoke or inspect the backup LaunchAgent
+    after rollout. The existing 2026-07-24 backup dry-run and loaded-agent evidence remains
+    recorded above; grant an accepted SSH key to refresh that live-machine check.
+
+- [ ] investigate and fix the cause of this alert: Namespace: ihv-cenic Target:
+      pod/map-dagster-run-pod-health-29748650-6g4kt Status: failing Observed at:
+      2026-07-24T18:50:22Z Exit code: 1 Pod: map-dagster-run-pod-health-29748650-6g4kt
+
+wrapped command failed with exit code 1
+
+Dagster run pod health check found 2 issue(s) at 2026-07-24T18:50:11Z:
+
+- pod/dagster-run-4e099043-2891-4b6f-b629-b4077648ee34-ktsn8 phase=Pending age_seconds=2369
+  reason=Pending
+- pod/dagster-run-c1d7b153-f015-4213-899d-abcffb335960-rdgpg phase=Pending age_seconds=2970
+  reason=Pending
+
+- [ ] dagster seems to have duplicate/redundant/deprecated/single-use assets mingled; the
+      'operator guide' asset seems pretty useless; let's audit these deployments/jobs/groups
+      and see if we can't structure them in a more intuitive way
 
 - [/] webui: Build a protected field-capture API: sessions/tracks, notes/scout events,
   presigned media uploads, PostGIS writes, and async media/STT processing.
@@ -140,8 +166,9 @@
   open.
 - The staged storage contract distinguishes raw intake (`IHV_UPLOAD/_unsorted/`), canonical map
   organization (`IHV/SORTED/BLOCKS/...`), and published raster delivery
-  (`IHV/PUBLISHED/COG/...`). The canonical-prefix rollout remains held until the backup-machine
-  update is deployed in sync. Dedicated 360 and 3D production objects do not exist yet, so
+  (`IHV/PUBLISHED/COG/...`). The canonical-prefix rollout is live; direct two-way S3
+  reconciliation remains deliberately disabled until backup capacity grows or an explicit
+  retention cleanup is approved. Dedicated 360 and 3D production objects do not exist yet, so
   those portions remain a contract rather than a live-data claim.
 - The checked-in Influx identity join is complete for the 40 coordinate-bearing sensor rows and
   the live PostGIS rows now contain 40 `record.influx_device_id` values. Phase 4 owns the

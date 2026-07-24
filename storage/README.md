@@ -27,7 +27,7 @@ storage/
 
 ```text
 Field machine (macOS)
-  └── /Volumes/ihv-cenic-nvme/
+  └── /Volumes/ihv-studio-ext/
         ├── IHV-UPLOAD/ ── nightly aws s3 sync ──> s3://ihv-cenic/IHV_UPLOAD/
         │     └── _unsorted/
         └── IHV/SORTED/ ── nightly aws s3 sync ──> s3://ihv-cenic/IHV/SORTED/
@@ -37,8 +37,8 @@ Field machine (macOS)
   /home/shared/ihv-data/IHV_UPLOAD
 ```
 
-The staged backup source is `/Volumes/ihv-cenic-nvme/IHV-UPLOAD` on the external
-`ihv-cenic-nvme` volume. `upload_ihv_data.sh` verifies the mounted volume root on macOS before
+The staged backup source is `/Volumes/ihv-studio-ext/IHV-UPLOAD` on the external
+`ihv-studio-ext` volume. `upload_ihv_data.sh` verifies the mounted volume root on macOS before
 syncing to S3 even when `LOCAL_DIR` points at a subdirectory within that volume. The device
 identifier check is opt-in via `EXPECTED_VOLUME_DEVICE`; the default guard is the mounted
 volume name unless `SKIP_VOLUME_CHECK=1` is set. When `S3_PREFIX` is unset or blank, the script
@@ -185,7 +185,7 @@ set -a && source ~/.config/ihv/upload.env && set +a
 ./storage/scripts/upload_ihv_data.sh
 ```
 
-Backs up raw intake from `/Volumes/ihv-cenic-nvme/IHV-UPLOAD` to
+Backs up raw intake from `/Volumes/ihv-studio-ext/IHV-UPLOAD` to
 `s3://ihv-cenic/IHV_UPLOAD/` and the required sibling local `IHV/SORTED` tree to
 `s3://ihv-cenic/IHV/SORTED/`. Set `S3_PREFIX`, `SORTED_LOCAL_DIR`, or `SORTED_S3_PREFIX` only
 when intentionally changing those destinations. The script does not delete S3 objects unless
@@ -197,7 +197,7 @@ The installed nightly LaunchAgent runs `reconcile_backup_before_upload.py` befor
 mount, to fetch the latest `sorting-copy-report.json` from the Dagster report prefix. Any local
 `_unsorted` file whose S3 source key was already moved or copied by review actions is moved to the
 reported local `IHV/SORTED/BLOCKS/...` destination. Historical copies already in
-`/Volumes/ihv-cenic-nvme/IHV-UPLOAD-QUARANTINE/` are drained into canonical storage during the
+`/Volumes/ihv-studio-ext/IHV-UPLOAD-QUARANTINE/` are drained into canonical storage during the
 same pass, and byte-identical duplicates are removed only after comparison with that canonical
 destination. A timestamped quarantine sibling is used only for unsafe report rows or differing
 destination conflicts. If a sorted mismatch correction report is
@@ -302,7 +302,7 @@ local-volume S3 backup agent.
 | `com.ihv.s3-mountpoint.plist.tpl`  | Root LaunchDaemon that restores and health-checks `/Volumes/ihv-s3` after reboot, sleep, or `/Volumes` cleanup |
 | `com.ihv.s3-mount.plist.tpl`       | Mounts `s3://ihv-cenic` at `/Volumes/ihv-s3` on login                                                 |
 | `com.ihv.cephfs-mount.plist.tpl`   | Mounts CephFS WebDAV at `~/mnt/ihv-cephfs` on login                                                   |
-| `com.ihv.nightly-upload.plist.tpl` | Backs up `/Volumes/ihv-cenic-nvme/IHV-UPLOAD` to `s3://ihv-cenic/IHV_UPLOAD/` nightly                 |
+| `com.ihv.nightly-upload.plist.tpl` | Backs up `/Volumes/ihv-studio-ext/IHV-UPLOAD` to `s3://ihv-cenic/IHV_UPLOAD/` nightly                 |
 | `ensure-s3-mountpoint.sh`          | Creates the mountpoint and restarts the user agent when the mount is absent or unhealthy              |
 | `s3_mount_health.sh`               | Bounded local `df` probe for stale, zero-capacity, or `Device not configured` FUSE mounts            |
 | `run-s3-mount.sh`                  | Called by the s3-mount LaunchAgent                                                                    |

@@ -11,6 +11,11 @@ set -euo pipefail
 # Required environment:
 #   K8S_NAMESPACE, SOURCE_POD, DESTINATION_IMAGE.
 #
+# Optional image reference:
+#   SOURCE_IMAGE_REFERENCE       Image reference recorded inside the Docker archive. Defaults to
+#                                DESTINATION_IMAGE, but lets a verified archive be retagged by
+#                                a recovery relay without rebuilding it.
+#
 # Important optional environment:
 #   WAIT_FOR_COMPLETION          Set to 0 to submit without waiting.
 #   POD_WAIT_TIMEOUT_SECONDS     Canonical Job-wait timeout (default: 14400).
@@ -38,6 +43,7 @@ require DESTINATION_IMAGE
 
 : "${SOURCE_NAMESPACE:=${K8S_NAMESPACE}}"
 : "${SOURCE_IMAGE_TAR_PATH:=/workspace/image.tar}"
+: "${SOURCE_IMAGE_REFERENCE:=${DESTINATION_IMAGE}}"
 : "${REGISTRY_SECRET_NAME:=gitlab-registry-push}"
 : "${KUBECTL_IMAGE:=bitnami/kubectl:latest}"
 : "${SKOPEO_IMAGE:=quay.io/skopeo/stable:v1.21.0}"
@@ -124,6 +130,7 @@ render_placeholder_template \
 	"SOURCE_POD" "${SOURCE_POD}" \
 	"SOURCE_CONTAINER" "${SOURCE_CONTAINER}" \
 	"SOURCE_IMAGE_TAR_PATH" "${SOURCE_IMAGE_TAR_PATH}" \
+	"SOURCE_IMAGE_REFERENCE" "${SOURCE_IMAGE_REFERENCE}" \
 	"SOURCE_WAIT_TIMEOUT_SECONDS" "${SOURCE_WAIT_TIMEOUT_SECONDS}" \
 	"SOURCE_TAR_FETCH_RETRIES" "${SOURCE_TAR_FETCH_RETRIES}" \
 	"DESTINATION_IMAGE" "${DESTINATION_IMAGE}" >"${tmpdir}/push-image.job.yaml"

@@ -24,7 +24,7 @@ from .preupload_reconcile_sorted import reconcile_sorted_prefix_moves
 from .preupload_reconcile_unsorted import reconcile_processed_unsorted_sources
 
 
-DEFAULT_LOCAL_ROOT = "/Volumes/ihv-cenic-nvme/IHV-UPLOAD"
+DEFAULT_LOCAL_ROOT = "/Volumes/ihv-studio-ext/IHV-UPLOAD"
 DEFAULT_BUCKET = "ihv-cenic"
 DEFAULT_PREFIX = "IHV_UPLOAD"
 REPORTS_SUFFIX = "_dagster_artifacts/map-ingestion/reports"

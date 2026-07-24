@@ -53,19 +53,19 @@ S3_BUCKET=ihv-cenic
 S3_ENDPOINT_URL=https://s3-west.nrp-nautilus.io
 
 # Local backup source and S3 destination:
-LOCAL_DIR=/Volumes/ihv-cenic-nvme/IHV-UPLOAD
+LOCAL_DIR=/Volumes/ihv-studio-ext/IHV-UPLOAD
 S3_PREFIX=IHV_UPLOAD  # historical destination prefix inside the bucket
-SORTED_LOCAL_DIR=/Volumes/ihv-cenic-nvme/IHV/SORTED
+SORTED_LOCAL_DIR=/Volumes/ihv-studio-ext/IHV/SORTED
 SORTED_S3_PREFIX=IHV/SORTED
 DELETE_REMOVED=0    # nightly wrapper clears this before upload
-EXPECTED_VOLUME_NAME=ihv-cenic-nvme  # volume name guard; device check is optional
+EXPECTED_VOLUME_NAME=ihv-studio-ext  # volume name guard; device check is optional
 # EXPECTED_VOLUME_DEVICE=   # uncomment and set if you also want to pin the disk identifier
 
 # Pre-upload reconcile options:
 # PREUPLOAD_RECONCILE=1
 # PREUPLOAD_RECONCILE_DRY_RUN=0
 # PREUPLOAD_RECONCILE_REQUIRED=1  # require the sorting-copy report
-# PREUPLOAD_RECONCILE_QUARANTINE_ROOT=/Volumes/ihv-cenic-nvme/IHV-UPLOAD-QUARANTINE
+# PREUPLOAD_RECONCILE_QUARANTINE_ROOT=/Volumes/ihv-studio-ext/IHV-UPLOAD-QUARANTINE
 # SORTING_COPY_REPORT_URI=          # default: latest stable Dagster sorting-copy-report.json
 # SORTED_MISMATCH_REPORT_URI=       # default: latest stable sorted-mismatch apply report
 EOF
@@ -83,12 +83,12 @@ S3_BUCKET=ihv-s3
 S3_ENDPOINT_URL=https://s3-west.nrp-nautilus.io
 
 # Local backup source and S3 destination:
-LOCAL_DIR=/Volumes/ihv-cenic-nvme/IHV-UPLOAD
+LOCAL_DIR=/Volumes/ihv-studio-ext/IHV-UPLOAD
 S3_PREFIX=IHV_UPLOAD  # historical destination prefix inside the bucket
-SORTED_LOCAL_DIR=/Volumes/ihv-cenic-nvme/IHV/SORTED
+SORTED_LOCAL_DIR=/Volumes/ihv-studio-ext/IHV/SORTED
 SORTED_S3_PREFIX=IHV/SORTED
 DELETE_REMOVED=0    # set to 1 only when S3 should exactly mirror LOCAL_DIR
-EXPECTED_VOLUME_NAME=ihv-cenic-nvme  # volume name guard (disk identifiers can change; device check is optional)
+EXPECTED_VOLUME_NAME=ihv-studio-ext  # volume name guard (disk identifiers can change; device check is optional)
 # EXPECTED_VOLUME_DEVICE=   # uncomment and set if you also want to pin the disk identifier
 
 # S3 mount options:
